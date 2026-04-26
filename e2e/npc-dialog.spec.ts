@@ -3,6 +3,7 @@ import {
   getCurrentMapKey,
   getConversation,
   gotoGame,
+  movePlayerToNpc,
   setPlayerPosition,
 } from "@/e2e/helpers/gameTestApi"
 
@@ -11,7 +12,7 @@ test("shows npc response choices after the manager greeting", async ({
 }) => {
   await gotoGame(page)
 
-  await setPlayerPosition(page, 352, 288)
+  await expect.poll(async () => movePlayerToNpc(page, "manager")).toBe(true)
 
   await page.keyboard.press("e")
 

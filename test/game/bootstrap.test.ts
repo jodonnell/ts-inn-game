@@ -129,7 +129,7 @@ const fixtureMaps = vi.hoisted(() => ({
     layers: [],
     tilesets: [],
   },
-  hallway: {
+  tiledRoom: {
     width: 1,
     height: 1,
     tilewidth: 32,
@@ -504,6 +504,7 @@ describe("game bootstrap", () => {
         mapsByKey: fixtureMaps,
       }),
     )
+    expect(loadRoom).toHaveBeenCalledWith("tiledRoom")
 
     globalThis.window = originalWindow
   })

@@ -147,9 +147,9 @@ export const initializeGame = async (): Promise<GameState> => {
     hallway: hallwayMap,
   }
   const fixtureName = params.has("e2e") ? params.get("fixture") : null
-  const mapsByKey = fixtureName
-    ? (getE2EMapFixture(fixtureName) ?? defaultMapsByKey)
-    : defaultMapsByKey
+  const fixtureMaps = fixtureName ? getE2EMapFixture(fixtureName) : null
+  const mapsByKey = fixtureMaps ?? defaultMapsByKey
+  const initialMapKey = fixtureMaps ? "tiledRoom" : "hallway"
   const tilesetBaseByKey = {
     inn: `${assetBase}/assets/maps`,
     room: `${assetBase}/assets/tiled`,
@@ -184,7 +184,7 @@ export const initializeGame = async (): Promise<GameState> => {
     roomState,
     camera,
   })
-  roomLoader("hallway")
+  roomLoader(initialMapKey)
 
   return {
     app,
