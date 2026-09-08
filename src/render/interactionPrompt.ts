@@ -1,7 +1,9 @@
+import { findKeyRackSlot, KEY_RACK } from "@/src/game/keys"
 import { Position } from "@/src/ecs/components"
 import type { GameWorld } from "@/src/ecs/world"
 import {
   getCurrentInteractionPoint,
+  getFixtureInteractionPoint,
   isWithinInteractionRange,
 } from "@/src/game/fixtureInteraction"
 import type { RoomState } from "@/src/game/roomState"
@@ -12,6 +14,7 @@ export type PromptLike = {
   x: number
   y: number
   visible: boolean
+  text?: string
 }
 
 export type PromptStore = {
@@ -57,7 +60,21 @@ export const createInteractionPromptSystem =
     const prompt = ensurePrompt(store)
     const playerX = Position.x[player]
     const playerY = Position.y[player]
-    const interaction = getCurrentInteractionPoint(roomState)
+    const slot = roomState.activeFixtureId
+      ? null
+      : findKeyRackSlot(roomState, playerX, playerY)
+    const interaction = slot
+      ? getFixtureInteractionPoint(slot)
+      : getCurrentInteractionPoint(roomState)
+    if (slot) {
+      const held = roomState.rooms.find((room) => room.keyHolder === "player")
+      prompt.text =
+        held && held.id !== slot.roomId
+          ? `Return Room ${KEY_RACK.slots.find((item) => item.roomId === held.id)?.label} key first`
+          : `E: ${held ? "Return" : "Take"} Room ${slot.label} key`
+    } else {
+      prompt.text = "Press E"
+    }
     const offsetY = interaction.offsetY ?? 0
 
     prompt.x = interaction.x

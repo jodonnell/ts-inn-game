@@ -94,6 +94,7 @@ export const createRoomLoader = <TSprite extends TileSpriteLike>({
 
   const unloadRoom = () => {
     activeMapKey = null
+    roomState.activeMapKey = null
     clearMapContainers()
     roomState.replaceCollisionWalls(collisionFallback)
     roomState.replaceInteractionPoint(interactionFallback)
@@ -111,6 +112,7 @@ export const createRoomLoader = <TSprite extends TileSpriteLike>({
     const tileSpriteFactory = tileSpriteFactories[mapKey]
     if (!tileSpriteFactory) return false
     activeMapKey = mapKey
+    roomState.activeMapKey = mapKey
     camera?.setBounds(resolveMapBounds(map))
 
     clearMapContainers()

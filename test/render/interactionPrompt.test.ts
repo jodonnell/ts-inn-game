@@ -27,6 +27,36 @@ vi.mock("pixi.js", () => {
 })
 
 describe("interaction prompt system", () => {
+  it("labels taking and returning keys and explains when another key is already held", () => {
+    const world = createGameWorld()
+    const player = spawnPlayer(world, { x: 552, y: 208 })
+    const prompt = { x: 0, y: 0, visible: false, text: "Press E" }
+    const store: PromptStore = {
+      prompt,
+      createPrompt: () => prompt,
+      addPrompt: () => {},
+    }
+    const state = createRoomState()
+    state.activeMapKey = "hallway"
+    const system = createInteractionPromptSystem(player, store, state)
+    system(world, 0)
+    expect(prompt).toMatchObject({
+      visible: true,
+      text: "E: Take Room 1 key",
+      x: 552,
+    })
+    state.toggleRoomKey("room-1")
+    system(world, 0)
+    expect(prompt.text).toBe("E: Return Room 1 key")
+    Position.x[player] = 592
+    system(world, 0)
+    expect(prompt.text).toBe("Return Room 1 key first")
+    state.activeMapKey = "room"
+    system(world, 0)
+    expect(prompt.visible).toBe(false)
+    expect(prompt.text).toBe("Press E")
+  })
+
   it("creates prompt text using the new pixi signature", () => {
     const container = { addChild: vi.fn() } as never
     const store = createPromptStore(container, {

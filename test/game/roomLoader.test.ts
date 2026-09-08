@@ -79,6 +79,44 @@ describe("room loader", () => {
     expect(freshState.fixtures[0].state).toBe("dirty")
   })
 
+  it("preserves room occupancy and carried keys through unload and loader recreation", () => {
+    const world = createGameWorld()
+    const player = spawnPlayer(world, { x: 0, y: 0 })
+    const roomState = createRoomState()
+    const map: TiledMap = {
+      width: 20,
+      height: 12,
+      tilewidth: 32,
+      tileheight: 32,
+      layers: [],
+      tilesets: [],
+    }
+    const makeLoader = () =>
+      createRoomLoader({
+        mapsByKey: { hallway: map, room: map },
+        player,
+        roomState,
+        mapContainer: { addChild: vi.fn(), removeChildren: vi.fn() },
+        tileSpriteFactories: {
+          hallway: () => ({ x: 0, y: 0 }),
+          room: () => ({ x: 0, y: 0 }),
+        },
+      })
+    const load = makeLoader()
+    load("hallway")
+    expect(roomState.activeMapKey).toBe("hallway")
+    roomState.toggleRoomKey("room-1")
+    roomState.rooms[1].occupiedGuestId = "guest-2"
+    load("room")
+    expect(roomState.activeMapKey).toBe("room")
+    load.unloadRoom()
+    expect(roomState.activeMapKey).toBeNull()
+    makeLoader()("hallway")
+    expect(roomState.rooms[0].keyHolder).toBe("player")
+    expect(roomState.rooms[1].occupiedGuestId).toBe("guest-2")
+    expect(createRoomState().rooms[1].occupiedGuestId).toBeNull()
+  })
+
   it("loads map data into room state and moves the player", () => {
     const map: TiledMap = {
       width: 1,

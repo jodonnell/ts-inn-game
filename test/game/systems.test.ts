@@ -1,3 +1,4 @@
+import { createKeyRackSystem } from "@/src/render/keyRack"
 import { describe, expect, it, vi } from "vitest"
 import { createGameSystems } from "@/src/game/systems"
 import type { GameState } from "@/src/game/gameState"
@@ -22,6 +23,11 @@ import { createNpcRenderSystem } from "@/src/render/npcRender"
 import { createTimeDisplaySystem } from "@/src/render/timeDisplay"
 import { createConversationDialogSystem } from "@/src/render/conversationDialog"
 import { createInputFlushSystem } from "@/src/input/router"
+
+const keyRackSystem = vi.fn()
+vi.mock("@/src/render/keyRack", () => ({
+  createKeyRackSystem: vi.fn(() => keyRackSystem),
+}))
 
 const inputSystem = vi.fn()
 const movementSystem = vi.fn()
@@ -147,11 +153,17 @@ describe("game systems", () => {
       renderStore: { fixtureStore: {}, npcStore: {} },
       cleaningProgressStore: {},
       promptStore: {},
+      keyRackStore: {},
       timeDisplayStore: {},
       conversationDialogStore: {},
     } as unknown as GameState
 
     const systems = createGameSystems(state)
+    expect(createKeyRackSystem).toHaveBeenCalledWith(
+      state.player,
+      state.roomState,
+      state.keyRackStore,
+    )
 
     expect(systems.simulationSystems).toEqual([
       inputSystem,
@@ -170,6 +182,7 @@ describe("game systems", () => {
       cameraSystem,
       playerRenderSystem,
       fixtureRenderSystem,
+      keyRackSystem,
       npcRenderSystem,
       cleaningProgressSystem,
       promptSystem,

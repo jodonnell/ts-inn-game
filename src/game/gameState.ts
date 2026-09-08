@@ -1,3 +1,4 @@
+import { createKeyRackStore } from "@/src/render/keyRack"
 import { type InputState } from "@/src/ecs/systems/movement"
 import { createGameTimeState, type GameTimeState } from "@/src/ecs/systems/time"
 import { createGameWorld, type GameWorld } from "@/src/ecs/world"
@@ -64,6 +65,7 @@ export type GameState = {
   cleaningInput: FixtureCleaningInput
   camera: ReturnType<typeof createCameraAdapter>
   cleaningProgressStore: ReturnType<typeof createCleaningProgressStore>
+  keyRackStore: ReturnType<typeof createKeyRackStore>
   promptStore: ReturnType<typeof createPromptStore>
   timeDisplayStore: ReturnType<typeof createTimeDisplayStore>
   nightOverlayStore: ReturnType<typeof createNightOverlayStore>
@@ -139,6 +141,7 @@ export const initializeGame = async (): Promise<GameState> => {
   worldContainer.addChild(mapContainer)
   worldContainer.addChild(actorContainer)
   worldContainer.addChild(foregroundMapContainer)
+  const keyRackStore = createKeyRackStore(actorContainer)
   const renderStore = createPixiRenderStore(app, spritesheet, actorContainer)
   const defaultMapsByKey = {
     inn: innMap,
@@ -196,6 +199,7 @@ export const initializeGame = async (): Promise<GameState> => {
     camera,
     cleaningProgressStore,
     promptStore,
+    keyRackStore,
     timeDisplayStore,
     nightOverlayStore,
     conversationDialogStore,

@@ -21,7 +21,17 @@ export type RoomNpc = {
   height: number
 }
 
+export type GuestRoom = {
+  id: string
+  mapKey: string
+  occupiedGuestId: string | null
+  keyHolder: "rack" | "player"
+}
+
 export type RoomState = {
+  activeMapKey: string | null
+  rooms: GuestRoom[]
+  toggleRoomKey: (roomId: string) => boolean
   collisionWalls: CollisionWall[]
   interactionPoint: InteractionPoint
   fixtures: RoomFixture[]
@@ -67,6 +77,33 @@ export const createRoomState = (): RoomState => {
   const npcs: RoomNpc[] = []
   const teleportState: TeleportState = { zones: [] }
   const roomState: RoomState = {
+    activeMapKey: null,
+    rooms: [
+      {
+        id: "room-1",
+        mapKey: "room",
+        occupiedGuestId: null,
+        keyHolder: "rack",
+      },
+      {
+        id: "room-2",
+        mapKey: "room1",
+        occupiedGuestId: null,
+        keyHolder: "rack",
+      },
+    ],
+    toggleRoomKey: (roomId) => {
+      const room = roomState.rooms.find((room) => room.id === roomId)
+      if (!room) return false
+      if (room.keyHolder === "player") {
+        room.keyHolder = "rack"
+        return true
+      }
+      if (roomState.rooms.some((room) => room.keyHolder === "player"))
+        return false
+      room.keyHolder = "player"
+      return true
+    },
     collisionWalls,
     interactionPoint,
     fixtures,

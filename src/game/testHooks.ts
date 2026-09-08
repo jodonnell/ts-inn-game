@@ -19,6 +19,7 @@ export type GameTestState = {
 }
 
 export type GameTestApi = {
+  getRooms: () => RoomState["rooms"]
   setPlayerPosition: (x: number, y: number) => void
   teleportTo: (mapKey: string, spawnId?: string) => boolean
   movePlayerToInteraction: () => void
@@ -34,6 +35,7 @@ export type GameTestApi = {
 }
 
 export const createGameTestApi = (state: GameTestState): GameTestApi => ({
+  getRooms: () => state.roomState.rooms.map((room) => ({ ...room })),
   setPlayerPosition: (x, y) => {
     Position.x[state.player] = x
     Position.y[state.player] = y

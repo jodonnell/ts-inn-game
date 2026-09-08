@@ -1,10 +1,74 @@
 import { describe, expect, it, vi } from "vitest"
+import { Position } from "@/src/ecs/components"
 import { createGameWorld } from "@/src/ecs/world"
 import { spawnPlayer } from "@/src/ecs/entities/player"
 import { createInteractionSystem } from "@/src/ecs/systems/interaction"
 import { createRoomState } from "@/src/game/roomState"
 
 describe("interaction system", () => {
+  it("takes and returns the nearest rack key only on interaction in the rack map", () => {
+    const world = createGameWorld()
+    const player = spawnPlayer(world, { x: 552, y: 208 })
+    const state = createRoomState()
+    const input = { consume: vi.fn(() => true) }
+    const sound = { play: vi.fn() }
+    const system = createInteractionSystem(player, input, state, sound)
+    state.activeMapKey = "room"
+    system(world, 0)
+    expect(state.rooms[0].keyHolder).toBe("rack")
+    expect(input.consume).not.toHaveBeenCalled()
+    state.activeMapKey = "hallway"
+    input.consume.mockReturnValue(false)
+    system(world, 0)
+    expect(state.rooms[0].keyHolder).toBe("rack")
+    input.consume.mockReturnValue(true)
+    system(world, 0)
+    expect(state.rooms.map((room) => room.keyHolder)).toEqual([
+      "player",
+      "rack",
+    ])
+    system(world, 0)
+    expect(state.rooms[0].keyHolder).toBe("rack")
+    Position.x[player] = 592
+    system(world, 0)
+    expect(state.rooms.map((room) => room.keyHolder)).toEqual([
+      "rack",
+      "player",
+    ])
+    Position.y[player] = 300
+    system(world, 0)
+    expect(state.rooms[1].keyHolder).toBe("player")
+    expect(sound.play).not.toHaveBeenCalled()
+  })
+
+  it("still talks to the manager beneath the wall-mounted rack", () => {
+    const world = createGameWorld()
+    const player = spawnPlayer(world, { x: 544, y: 240 })
+    const state = createRoomState()
+    state.activeMapKey = "hallway"
+    state.replaceNpcs([
+      {
+        id: "manager",
+        name: "Manager",
+        mapKey: "hallway",
+        x: 544,
+        y: 256,
+        width: 32,
+        height: 32,
+      },
+    ])
+    const conversation = { startConversation: vi.fn() }
+    createInteractionSystem(
+      player,
+      { consume: () => true },
+      state,
+      { play: vi.fn() },
+      conversation,
+    )(world, 0)
+    expect(conversation.startConversation).toHaveBeenCalledWith(state.npcs[0])
+    expect(state.rooms[0].keyHolder).toBe("rack")
+  })
+
   it("plays a sound when interacting within range", () => {
     const world = createGameWorld()
     const player = spawnPlayer(world, { x: 0, y: 0 })

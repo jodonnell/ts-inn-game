@@ -1,3 +1,4 @@
+import { createKeyRackStore, createKeyRackSystem } from "@/src/render/keyRack"
 import { describe, expect, it, vi } from "vitest"
 import { createGameLoop, startGame } from "@/src/game/bootstrap"
 import { initializeGame } from "@/src/game/gameState"
@@ -400,7 +401,11 @@ vi.mock("pixi.js", () => ({
 
 describe("game bootstrap", () => {
   it("initializes the game state and loads the default room", async () => {
-    await initializeGame()
+    const state = await initializeGame()
+    expect(createKeyRackStore).toHaveBeenCalled()
+    expect(state.keyRackStore).toBe(
+      vi.mocked(createKeyRackStore).mock.results.at(-1)?.value,
+    )
 
     expect(vi.mocked(createGameInputState)).toHaveBeenCalledWith({
       adapters: [
@@ -732,6 +737,7 @@ describe("game bootstrap", () => {
         cameraSystem,
         renderSystem,
         fixtureRenderSystem,
+        vi.mocked(createKeyRackSystem).mock.results.at(-1)?.value,
         npcRenderSystem,
         cleaningProgressSystem,
         promptSystem,
@@ -799,3 +805,8 @@ describe("game bootstrap", () => {
     globalThis.window = originalWindow
   })
 })
+
+vi.mock("@/src/render/keyRack", () => ({
+  createKeyRackStore: vi.fn(() => ({})),
+  createKeyRackSystem: vi.fn(() => () => {}),
+}))

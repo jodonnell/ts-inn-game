@@ -7,6 +7,22 @@ import { createRoomState } from "@/src/game/roomState"
 import { createConversationState } from "@/src/game/conversation"
 
 describe("game test hooks", () => {
+  it("reports room keys without exposing mutable world records", () => {
+    const world = createGameWorld()
+    const player = spawnPlayer(world, { x: 0, y: 0 })
+    const roomState = createRoomState()
+    const roomLoader = Object.assign(
+      vi.fn(() => true),
+      { getCurrentMapKey: () => "hallway" },
+    )
+    const api = createGameTestApi({ player, roomState, roomLoader })
+    roomState.toggleRoomKey("room-2")
+    const rooms = api.getRooms()
+    expect(rooms.map((room) => room.keyHolder)).toEqual(["rack", "player"])
+    rooms[0].keyHolder = "player"
+    expect(roomState.rooms[0].keyHolder).toBe("rack")
+  })
+
   it("sets the player position", () => {
     const world = createGameWorld()
     const player = spawnPlayer(world, { x: 0, y: 0 })

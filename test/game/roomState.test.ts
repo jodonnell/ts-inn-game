@@ -2,6 +2,48 @@ import { describe, expect, it } from "vitest"
 import { createRoomState } from "@/src/game/roomState"
 
 describe("room state", () => {
+  it("associates each room with a stable key and starts unoccupied", () => {
+    const state = createRoomState()
+    expect(state.rooms).toEqual([
+      {
+        id: "room-1",
+        mapKey: "room",
+        occupiedGuestId: null,
+        keyHolder: "rack",
+      },
+      {
+        id: "room-2",
+        mapKey: "room1",
+        occupiedGuestId: null,
+        keyHolder: "rack",
+      },
+    ])
+  })
+
+  it("takes and returns only the selected key, carrying at most one", () => {
+    const state = createRoomState()
+    expect(state.toggleRoomKey("missing")).toBe(false)
+    expect(state.toggleRoomKey("room-1")).toBe(true)
+    expect(state.rooms.map((room) => room.keyHolder)).toEqual([
+      "player",
+      "rack",
+    ])
+    expect(state.toggleRoomKey("room-2")).toBe(false)
+    expect(state.toggleRoomKey("room-1")).toBe(true)
+    expect(state.toggleRoomKey("room-2")).toBe(true)
+    expect(state.rooms.map((room) => room.keyHolder)).toEqual([
+      "rack",
+      "player",
+    ])
+    expect(state.rooms.map((room) => room.occupiedGuestId)).toEqual([
+      null,
+      null,
+    ])
+    expect(
+      createRoomState().rooms.every((room) => room.keyHolder === "rack"),
+    ).toBe(true)
+  })
+
   it("starts with interaction disabled", () => {
     const state = createRoomState()
 

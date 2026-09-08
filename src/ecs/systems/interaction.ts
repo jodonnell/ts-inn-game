@@ -1,3 +1,4 @@
+import { findKeyRackSlot } from "@/src/game/keys"
 import type { InputAction } from "@/src/input/actions"
 import { Position } from "@/src/ecs/components"
 import type { GameWorld } from "@/src/ecs/world"
@@ -35,6 +36,11 @@ export const createInteractionSystem =
     const playerX = Position.x[player]
     const playerY = Position.y[player]
     if (roomState.activeFixtureId) return
+    const slot = findKeyRackSlot(roomState, playerX, playerY)
+    if (slot) {
+      if (input.consume("interact")) roomState.toggleRoomKey(slot.roomId)
+      return
+    }
     const npc = findNpcInInteractionRange(playerX, playerY, roomState.npcs)
     if (npc) {
       if (!input.consume("interact")) return
