@@ -116,15 +116,28 @@ const formatTime = (minutes: number) => {
 }
 
 const SEASONS = ["Spring", "Summer", "Fall", "Winter"]
+const WEEKDAYS = [
+  "Friday",
+  "Saturday",
+  "Sunday",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+]
 const DAYS_PER_SEASON = 31
 const DAYS_PER_YEAR = DAYS_PER_SEASON * SEASONS.length
+const OPENING_DAY_OFFSET = 12
 
 const formatDate = (daysPassed: number) => {
   const normalizedDays =
-    ((daysPassed % DAYS_PER_YEAR) + DAYS_PER_YEAR) % DAYS_PER_YEAR
+    (((daysPassed + OPENING_DAY_OFFSET) % DAYS_PER_YEAR) + DAYS_PER_YEAR) %
+    DAYS_PER_YEAR
   const seasonIndex = Math.floor(normalizedDays / DAYS_PER_SEASON)
   const dayInSeason = (normalizedDays % DAYS_PER_SEASON) + 1
-  return `${SEASONS[seasonIndex]} ${dayInSeason}`
+  const weekdayIndex =
+    ((daysPassed % WEEKDAYS.length) + WEEKDAYS.length) % WEEKDAYS.length
+  return `${WEEKDAYS[weekdayIndex]}, ${SEASONS[seasonIndex]} ${dayInSeason}`
 }
 
 export const createTimeDisplaySystem =

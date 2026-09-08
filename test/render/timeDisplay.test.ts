@@ -29,7 +29,7 @@ describe("time display system", () => {
     system(world, 0)
 
     expect(store.display).toBe(display)
-    expect(display.text).toBe("Spring 1 01:05")
+    expect(display.text).toBe("Friday, Spring 13 01:05")
     expect(display.x).toBe(10)
     expect(display.y).toBe(20)
     expect(display.visible).toBe(true)
@@ -56,6 +56,6 @@ describe("time display system", () => {
     const system = createTimeDisplaySystem(time, store)
     system(world, 0)
 
-    expect(display.text).toContain("Summer 1")
+    expect(display.text).toContain("Monday, Summer 13")
   })
 })
