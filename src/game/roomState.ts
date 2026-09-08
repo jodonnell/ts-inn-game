@@ -39,8 +39,9 @@ export type RoomState = {
 }
 
 const replaceArray = <T>(target: T[], items: T[]) => {
+  const nextItems = [...items]
   target.length = 0
-  target.push(...items)
+  target.push(...nextItems)
 }
 
 const copyInteractionPoint = (

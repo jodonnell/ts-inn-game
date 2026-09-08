@@ -29,6 +29,7 @@ export type GameTestApi = {
   getFixtureState: (
     fixtureId: string,
   ) => { state: FixtureState; progressMs: number } | null
+  getCollisionWalls: () => RoomState["collisionWalls"]
   getCurrentMapKey: () => string | null
 }
 
@@ -79,6 +80,7 @@ export const createGameTestApi = (state: GameTestState): GameTestApi => ({
       progressMs: fixture.progressMs,
     }
   },
+  getCollisionWalls: () => state.roomState.collisionWalls,
   getCurrentMapKey: () => state.roomLoader.getCurrentMapKey(),
 })
 

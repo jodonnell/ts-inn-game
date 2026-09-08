@@ -175,6 +175,19 @@ describe("game test hooks", () => {
     expect(api.getCurrentMapKey()).toBe("room1")
   })
 
+  it("reports collision walls", () => {
+    const world = createGameWorld()
+    const player = spawnPlayer(world, { x: 0, y: 0 })
+    const roomState = createRoomState()
+    roomState.replaceCollisionWalls([{ x: 1, y: 2, width: 3, height: 4 }])
+    const roomLoader = vi.fn(() => true)
+    const api = createGameTestApi({ player, roomState, roomLoader })
+
+    expect(api.getCollisionWalls()).toEqual([
+      { x: 1, y: 2, width: 3, height: 4 },
+    ])
+  })
+
   it("installs the test api on the provided target", () => {
     const world = createGameWorld()
     const player = spawnPlayer(world, { x: 0, y: 0 })

@@ -106,4 +106,56 @@ describe("npc schedule", () => {
       }),
     )
   })
+
+  it("preserves room collision walls when the manager transfers rooms", () => {
+    const roomState = createRoomState()
+    roomState.replaceCollisionWalls([{ x: 32, y: 320, width: 768, height: 32 }])
+    const gameTime = createGameTimeState(4 * 60)
+    const scheduleState = createManagerScheduleState()
+    scheduleState.manager.mapKey = "room"
+    scheduleState.manager.x = 448
+    scheduleState.manager.y = 320
+    const system = createNpcScheduleSystem({
+      gameTime,
+      roomState,
+      scheduleState,
+      getCurrentMapKey: () => "hallway",
+    })
+
+    system({ entities: [] }, 1)
+    system({ entities: [] }, 1)
+
+    expect(roomState.collisionWalls).toContainEqual({
+      x: 32,
+      y: 320,
+      width: 768,
+      height: 32,
+    })
+  })
+
+  it("does not remove a map wall matching the old npc wall during transfer", () => {
+    const roomState = createRoomState()
+    const gameTime = createGameTimeState(5 * 60 + 30)
+    const scheduleState = createManagerScheduleState()
+    const system = createNpcScheduleSystem({
+      gameTime,
+      roomState,
+      scheduleState,
+      getCurrentMapKey: () => "hallway",
+    })
+
+    scheduleState.manager.x = 128
+    scheduleState.manager.y = 256
+    roomState.replaceCollisionWalls([{ x: 120, y: 248, width: 16, height: 8 }])
+    system({ entities: [] }, 0)
+    gameTime.minutes = 4 * 60
+    system({ entities: [] }, 1)
+
+    expect(roomState.collisionWalls).toContainEqual({
+      x: 120,
+      y: 248,
+      width: 16,
+      height: 8,
+    })
+  })
 })

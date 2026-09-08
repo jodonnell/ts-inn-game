@@ -71,11 +71,7 @@ const removePreviousNpcWall = (
 ) => {
   if (!state.lastCollisionWall) return roomState.collisionWalls
   return roomState.collisionWalls.filter(
-    (wall) =>
-      wall.x !== state.lastCollisionWall?.x ||
-      wall.y !== state.lastCollisionWall?.y ||
-      wall.width !== state.lastCollisionWall?.width ||
-      wall.height !== state.lastCollisionWall?.height,
+    (wall) => wall !== state.lastCollisionWall,
   )
 }
 
