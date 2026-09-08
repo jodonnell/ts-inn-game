@@ -94,6 +94,42 @@ describe("conversation", () => {
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 
+  it("reports the outcome of a completed dialog choice", () => {
+    const world = createGameWorld()
+    const state = createConversationState()
+    let pressed: string | null = "interact"
+    const input = {
+      consume: vi.fn((action: string) => {
+        if (pressed !== action) return false
+        pressed = null
+        return true
+      }),
+      popContext: vi.fn(),
+    }
+    const onClose = vi.fn()
+    state.openNode({
+      message: "Do you have a room?",
+      choices: [
+        {
+          label: "No",
+          next: {
+            message: "I'll keep walking.",
+            outcome: "guestTurnedAway",
+          },
+        },
+      ],
+    })
+    const system = createConversationSystem(state, input, onClose)
+
+    system(world, 0)
+    pressed = "interact"
+    system(world, 0)
+    pressed = "interact"
+    system(world, 0)
+
+    expect(onClose).toHaveBeenCalledWith("guestTurnedAway")
+  })
+
   it("waits for interact before closing an open dialog", () => {
     const world = createGameWorld()
     const state = createConversationState()

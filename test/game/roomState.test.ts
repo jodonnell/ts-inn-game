@@ -57,6 +57,18 @@ describe("room state", () => {
     })
   })
 
+  it("turns the waiting guest away without taking a key or payment", () => {
+    const state = createRoomState()
+
+    expect(state.turnAwayOpeningGuest()).toBe(true)
+
+    expect(state.openingGuest.status).toBe("departed")
+    expect(state.openingGuest.npc.dialogKey).toBe("guestTurnedAway")
+    expect(state.rooms.map((room) => room.keyHolder)).toEqual(["rack", "rack"])
+    expect(state.payments).toEqual([])
+    expect(state.turnAwayOpeningGuest()).toBe(false)
+  })
+
   it("replaces room data without changing references", () => {
     const state = createRoomState()
     const collisionRef = state.collisionWalls

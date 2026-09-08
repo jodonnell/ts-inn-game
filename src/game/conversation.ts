@@ -24,6 +24,7 @@ export type DialogChoice = {
 export type DialogNode = {
   choices?: DialogChoice[]
   message: string
+  outcome?: "guestTurnedAway"
 }
 
 export type ConversationState = {
@@ -36,7 +37,7 @@ export type ConversationState = {
   openNode: (node: DialogNode) => void
   close: () => void
   moveChoice: (delta: number) => void
-  select: () => void
+  select: () => DialogNode["outcome"] | undefined
 }
 
 const formatChoices = (choices: string[], selectedIndex: number) =>
@@ -96,16 +97,18 @@ export const createConversationState = (): ConversationState => {
     select: () => {
       if (mode === "message" && state.choices.length > 0) {
         showChoices()
-        return
+        return undefined
       }
       if (mode === "choices") {
         const nextNode = currentNode?.choices?.[state.selectedChoiceIndex]?.next
         if (nextNode) {
           setNode(nextNode)
-          return
+          return undefined
         }
       }
+      const outcome = currentNode?.outcome
       state.close()
+      return outcome
     },
   }
 
@@ -127,7 +130,7 @@ export const createConversationSystem =
   (
     state: ConversationState,
     input: Pick<ConversationInput, "consume" | "popContext">,
-    onClose: () => void = () => {},
+    onClose: (outcome?: DialogNode["outcome"]) => void = () => {},
   ) =>
   (_world: GameWorld, _dt: number) => {
     void _world
@@ -143,9 +146,9 @@ export const createConversationSystem =
     }
     if (!input.consume("interact")) return
 
-    state.select()
+    const outcome = state.select()
     if (!state.isOpen) {
       input.popContext()
-      onClose()
+      onClose(outcome)
     }
   }

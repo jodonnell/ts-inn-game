@@ -32,7 +32,13 @@ export type GuestRoom = {
 export type RoomState = {
   openingGuest: {
     npc: RoomNpc
-    status: "waiting" | "walking" | "staying" | "returning" | "complaining"
+    status:
+      | "waiting"
+      | "walking"
+      | "staying"
+      | "returning"
+      | "complaining"
+      | "departed"
     inspectionSeconds: number
     assignedRoomId?: string
     bellRang: boolean
@@ -40,6 +46,7 @@ export type RoomState = {
   }
   payments: { guestId: string; roomId: string; amount: number }[]
   handKeyToGuest: () => boolean
+  turnAwayOpeningGuest: () => boolean
   activeMapKey: string | null
   rooms: GuestRoom[]
   toggleRoomKey: (roomId: string) => boolean
@@ -103,6 +110,13 @@ export const createRoomState = (): RoomState => {
       inspectionSeconds: 0,
     },
     payments: [],
+    turnAwayOpeningGuest: () => {
+      const guest = roomState.openingGuest
+      if (guest.status !== "waiting") return false
+      guest.status = "departed"
+      guest.npc.dialogKey = "guestTurnedAway"
+      return true
+    },
     handKeyToGuest: () => {
       const guest = roomState.openingGuest
       const room = roomState.rooms.find((room) => room.keyHolder === "player")

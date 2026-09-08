@@ -29,6 +29,20 @@ const resources = {
             dialog: {
               message:
                 "Guest: That storm flooded the road. I'm soaked through and haven't slept all night. Do you have a room?",
+              choices: [
+                {
+                  label: "I'll see what I can do.",
+                  next: { message: "Guest: Thank you. I'll wait here." },
+                },
+                {
+                  label: "I'm sorry, we can't take you tonight.",
+                  next: {
+                    message:
+                      "Guest: I understand. I'll keep walking and hope somewhere else has space.",
+                    outcome: "guestTurnedAway",
+                  },
+                },
+              ],
             },
           },
           manager: {
@@ -82,6 +96,20 @@ const resources = {
             dialog: {
               message:
                 "Huésped: La tormenta inundó el camino. Estoy empapado y no he dormido en toda la noche. ¿Tiene una habitación?",
+              choices: [
+                {
+                  label: "Veré qué puedo hacer.",
+                  next: { message: "Huésped: Gracias. Esperaré aquí." },
+                },
+                {
+                  label: "Lo siento, no podemos alojarle esta noche.",
+                  next: {
+                    message:
+                      "Huésped: Entiendo. Seguiré caminando y espero que haya sitio en otro lugar.",
+                    outcome: "guestTurnedAway",
+                  },
+                },
+              ],
             },
           },
           manager: {

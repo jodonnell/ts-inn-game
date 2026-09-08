@@ -26,6 +26,14 @@ test("guest asks for a room and waits while the player investigates", async ({
   await page.screenshot({ path: testInfo.outputPath("guest-conversation.png") })
   await page.keyboard.press("e")
   await expect
+    .poll(async () => (await getConversation(page))?.message)
+    .toContain("I'll see what I can do")
+  await page.keyboard.press("e")
+  await expect
+    .poll(async () => (await getConversation(page))?.message)
+    .toContain("I'll wait here")
+  await page.keyboard.press("e")
+  await expect
     .poll(() => getConversation(page))
     .toEqual({ isOpen: false, message: "" })
   const before = await getPlayerPosition(page)
@@ -45,6 +53,40 @@ test("guest asks for a room and waits while the player investigates", async ({
   await expect
     .poll(async () => (await getConversation(page))?.isOpen)
     .toBe(true)
+  const rooms = await page.evaluate(() =>
+    (window.__gameTestApi as GameTestApi).getRooms(),
+  )
+  expect(rooms.map((room) => room.occupiedGuestId)).toEqual([null, null])
+  expect(rooms.map((room) => room.keyHolder)).toEqual(["rack", "rack"])
+})
+
+test("turns the opening guest away without a key or payment", async ({
+  page,
+}, testInfo) => {
+  await gotoGame(page)
+  await expect.poll(() => movePlayerToNpc(page, "guest")).toBe(true)
+  await setPlayerPosition(page, 544, 280)
+  await page.keyboard.press("e")
+  await expect
+    .poll(async () => (await getConversation(page))?.message)
+    .toContain("Do you have a room")
+
+  await page.keyboard.press("e")
+  await expect
+    .poll(async () => (await getConversation(page))?.message)
+    .toContain("I'll see what I can do")
+  await page.keyboard.press("ArrowDown")
+  await expect
+    .poll(async () => (await getConversation(page))?.message)
+    .toContain("> I'm sorry")
+  await page.keyboard.press("e")
+  await expect
+    .poll(async () => (await getConversation(page))?.message)
+    .toContain("keep walking")
+  await page.screenshot({ path: testInfo.outputPath("guest-turned-away.png") })
+  await page.keyboard.press("e")
+
+  await expect.poll(() => movePlayerToNpc(page, "guest")).toBe(false)
   const rooms = await page.evaluate(() =>
     (window.__gameTestApi as GameTestApi).getRooms(),
   )

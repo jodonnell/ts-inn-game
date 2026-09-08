@@ -97,7 +97,8 @@ export const createOpeningGuestSystem =
     const walls = room.collisionWalls.filter(
       (wall) => wall !== guest.collisionWall,
     )
-    const visible = room.activeMapKey === guest.npc.mapKey
+    const visible =
+      guest.status !== "departed" && room.activeMapKey === guest.npc.mapKey
     guest.collisionWall = visible ? getNpcCollisionWall(guest.npc) : undefined
     room.replaceNpcs(visible ? [guest.npc] : [])
     room.replaceCollisionWalls(

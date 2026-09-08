@@ -7,10 +7,38 @@ describe("game localization", () => {
     expect(createGameText("en").npcDialog({ id: "guest" })).toEqual({
       message:
         "Guest: That storm flooded the road. I'm soaked through and haven't slept all night. Do you have a room?",
+      choices: [
+        {
+          label: "I'll see what I can do.",
+          next: { message: "Guest: Thank you. I'll wait here." },
+        },
+        {
+          label: "I'm sorry, we can't take you tonight.",
+          next: {
+            message:
+              "Guest: I understand. I'll keep walking and hope somewhere else has space.",
+            outcome: "guestTurnedAway",
+          },
+        },
+      ],
     })
     expect(createGameText("es").npcGreeting({ id: "guest" })).toBe(
       "Huésped: La tormenta inundó el camino. Estoy empapado y no he dormido en toda la noche. ¿Tiene una habitación?",
     )
+  })
+
+  it("offers and explains turning the guest away in Spanish", () => {
+    const dialog = createGameText("es").npcDialog({ id: "guest" })
+
+    expect(dialog.choices?.map((choice) => choice.label)).toEqual([
+      "Veré qué puedo hacer.",
+      "Lo siento, no podemos alojarle esta noche.",
+    ])
+    expect(dialog.choices?.[1].next).toEqual({
+      message:
+        "Huésped: Entiendo. Seguiré caminando y espero que haya sitio en otro lugar.",
+      outcome: "guestTurnedAway",
+    })
   })
 
   it("translates the manager greeting by locale", () => {
