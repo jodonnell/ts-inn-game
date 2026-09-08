@@ -18,7 +18,7 @@ describe("npc render system", () => {
         height: 32,
       },
     ])
-    const sprites = new Map<string, { x: number; y: number }>()
+    const sprites = new Map<string, { x: number; y: number; tint?: number }>()
     const createdFrames: string[][] = []
     const addSprite = vi.fn()
     const stop = vi.fn()
@@ -49,6 +49,30 @@ describe("npc render system", () => {
     expect(sprites.get("manager")).toEqual(
       expect.objectContaining({ x: 352, y: 192, zIndex: 192 }),
     )
+  })
+
+  it("visually distinguishes the soaked opening guest", () => {
+    const world = createGameWorld()
+    const roomState = createRoomState()
+    roomState.replaceNpcs([roomState.openingGuest.npc])
+    const sprite = {
+      x: 0,
+      y: 0,
+      tint: 0xffffff,
+      play: vi.fn(),
+      stop: vi.fn(),
+      setFrames: vi.fn(),
+    }
+    const system = createNpcRenderSystem(roomState, {
+      sprites: new Map(),
+      createAnimatedSprite: vi.fn(() => sprite),
+      addSprite: vi.fn(),
+      removeSprite: vi.fn(),
+    })
+
+    system(world, 0)
+
+    expect(sprite.tint).toBe(0x9bc7dc)
   })
 
   it("plays the manager walking animation while an npc position changes", () => {

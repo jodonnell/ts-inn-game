@@ -73,6 +73,7 @@ export const createNpcRenderSystem = (
       sprite.x = npc.x
       sprite.y = npc.y
       sprite.zIndex = npc.y
+      sprite.tint = npc.id === "guest" ? 0x9bc7dc : 0xffffff
       lastPositions.set(npc.id, { x: npc.x, y: npc.y })
     }
   }

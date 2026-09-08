@@ -10,6 +10,7 @@ export type SpriteLike = {
   x: number
   y: number
   zIndex?: number
+  tint?: number
   play: () => void
   stop: () => void
   setFrames: (frames: string[]) => void
