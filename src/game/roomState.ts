@@ -4,7 +4,7 @@ import type { InteractionPoint } from "@/src/game/fixtureInteraction"
 import type { FixturePlacement, TeleportZone } from "@/src/maps/tiled"
 import { createDisabledInteractionPoint } from "@/src/game/fixtures"
 
-export type FixtureState = "dirty" | "cleaning" | "clean"
+export type FixtureState = "dirty" | "cleaning" | "clean" | "contained"
 
 export type RoomFixture = FixturePlacement & {
   state: FixtureState

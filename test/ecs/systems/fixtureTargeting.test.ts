@@ -143,3 +143,24 @@ describe("fixture targeting system", () => {
     expect(roomState.activeFixtureId).toBeNull()
   })
 })
+
+it("does not offer further work on a contained leak", () => {
+  const world = createGameWorld()
+  const player = spawnPlayer(world, { x: 110, y: 110 })
+  const room = createRoomState()
+  room.replaceFixtures([
+    {
+      id: "leak-1",
+      type: "leak",
+      x: 100,
+      y: 100,
+      width: 64,
+      height: 32,
+      durationMs: 8000,
+      state: "contained",
+      progressMs: 8000,
+    },
+  ])
+  createFixtureTargetingSystem(player, room)(world, 0)
+  expect(room.activeFixtureId).toBeNull()
+})

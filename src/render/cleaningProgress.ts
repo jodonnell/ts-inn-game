@@ -11,6 +11,7 @@ export type CleaningProgressBarLike = {
   x: number
   y: number
   visible: boolean
+  label?: string
   progress: number
   container: Container
   setProgress: (progress: number) => void
@@ -91,6 +92,12 @@ export const createCleaningProgressStore = (
       set visible(value) {
         root.visible = value
       },
+      get label() {
+        return label.text
+      },
+      set label(value: string) {
+        label.text = value
+      },
       progress: 0,
       container: root,
       setProgress: (progress) => {
@@ -124,6 +131,7 @@ export const createCleaningProgressSystem =
 
     bar.x = Position.x[player]
     bar.y = Position.y[player] - PLAYER_HEIGHT - CLEANING_PROGRESS_HEAD_MARGIN
+    bar.label = activeFixture.type === "leak" ? "Containing leak" : "Cleaning"
     bar.visible = true
     bar.setProgress(activeFixture.progressMs / activeFixture.durationMs)
   }

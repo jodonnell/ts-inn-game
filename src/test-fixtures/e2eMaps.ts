@@ -37,7 +37,33 @@ const createTeleportFixtureMaps = (): Record<string, TiledMap> => ({
   ),
 })
 
+const createCleaningFixtureMaps = (): Record<string, TiledMap> => {
+  const map = createEmptyRoomMap()
+  map.width = 20
+  map.height = 16
+  map.layers.push({
+    type: "objectgroup",
+    name: "fixtures",
+    objects: [
+      {
+        id: 1,
+        x: 416,
+        y: 224,
+        width: 64,
+        height: 64,
+        properties: [
+          { name: "fixtureType", type: "string", value: "bed" },
+          { name: "fixtureId", type: "string", value: "bed-1" },
+          { name: "durationMs", type: "int", value: 4000 },
+        ],
+      },
+    ],
+  })
+  return { tiledRoom: map }
+}
+
 const fixtures: Record<string, Record<string, TiledMap>> = {
+  cleaning: createCleaningFixtureMaps(),
   interaction: createInteractionFixtureMaps(),
   teleport: createTeleportFixtureMaps(),
 }

@@ -21,9 +21,7 @@ export const createOpeningGuestSystem =
       const doorX = firstRoom ? 128 : 384
       const npc = guest.npc
       const inHallway = npc.mapKey === "hallway"
-      const target = inHallway
-        ? { x: doorX, y: 256 }
-        : { x: firstRoom ? 288 : 96, y: firstRoom ? 352 : 224 }
+      const target = inHallway ? { x: doorX, y: 256 } : { x: 288, y: 352 }
       const dx = target.x - npc.x
       const dy = target.y - npc.y
       const remaining = Math.hypot(dx, dy)
@@ -33,8 +31,8 @@ export const createOpeningGuestSystem =
         npc.y += (dy / remaining) * distance
       } else if (inHallway) {
         npc.mapKey = assigned.mapKey
-        npc.x = firstRoom ? 288 : 96
-        npc.y = firstRoom ? 256 : 96
+        npc.x = 288
+        npc.y = 256
       } else {
         npc.x = target.x
         npc.y = target.y

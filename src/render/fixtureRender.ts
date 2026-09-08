@@ -1,3 +1,4 @@
+import type { InteractionSound } from "@/src/ecs/systems/interaction"
 import type { GameWorld } from "@/src/ecs/world"
 import type { RoomState } from "@/src/game/roomState"
 import type { FixtureAsset } from "@/src/render/fixtureAssets"
@@ -18,11 +19,23 @@ export type FixtureRenderStore = {
   removeSprite: (sprite: FixtureSpriteLike) => void
 }
 
-export const createFixtureRenderSystem =
-  (roomState: RoomState, store: FixtureRenderStore) =>
-  (_world: GameWorld, _dt: number) => {
+export const createFixtureRenderSystem = (
+  roomState: RoomState,
+  store: FixtureRenderStore,
+  dripSound?: InteractionSound,
+) => {
+  let dripSeconds = 0
+  return (_world: GameWorld, dt: number) => {
     void _world
-    void _dt
+    if (roomState.fixtures.some((fixture) => fixture.type === "leak")) {
+      dripSeconds += Math.max(0, dt)
+      if (dripSeconds >= 0.8) {
+        dripSound?.play()
+        dripSeconds %= 0.8
+      }
+    } else {
+      dripSeconds = 0
+    }
 
     const fixtureIds = new Set(roomState.fixtures.map((fixture) => fixture.id))
     for (const [fixtureId, sprite] of store.sprites) {
@@ -33,7 +46,11 @@ export const createFixtureRenderSystem =
 
     for (const fixture of roomState.fixtures) {
       let sprite = store.sprites.get(fixture.id)
-      const asset = getFixtureAsset(fixture)
+      const baseAsset = getFixtureAsset(fixture)
+      const asset =
+        fixture.type === "leak" && dripSeconds >= 0.4
+          ? { ...baseAsset, frame: { ...baseAsset.frame, y: 96 } }
+          : baseAsset
       const assetKey = getFixtureAssetKey(asset)
       if (!sprite) {
         sprite = store.createSprite(asset)
@@ -48,3 +65,4 @@ export const createFixtureRenderSystem =
       sprite.y = fixture.y + fixture.height
     }
   }
+}

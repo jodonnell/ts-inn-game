@@ -44,6 +44,7 @@ import innMap from "@/assets/maps/inn.json"
 import roomMapJson from "@/assets/tiled/room.tmj?raw"
 import room1Map from "@/assets/maps/room1.json"
 import hallwayMapJson from "@/assets/tiled/hallway.tmj?raw"
+import dripSfx from "@/assets/sfx/drip.wav"
 import bellSfx from "@/assets/sfx/bell.mp3"
 import { createPixiMultiTilesetSpriteFactory } from "@/src/render/tilemap"
 import { getE2EMapFixture } from "@/src/test-fixtures/e2eMaps"
@@ -70,6 +71,7 @@ export type GameState = {
   roomState: RoomState
   roomLoader: ReturnType<typeof createRoomLoader>
   renderStore: ReturnType<typeof createPixiRenderStore>
+  dripSound: InteractionSound
   bellSound: InteractionSound
   conversationState: ReturnType<typeof createConversationState>
   conversationStarter: ReturnType<typeof createConversationStarter>
@@ -118,6 +120,7 @@ export const initializeGame = async (): Promise<GameState> => {
   const conversationDialogStore = createConversationDialogStore(dialogContainer)
   const gameTime = createGameTimeState()
   const roomState = createRoomState()
+  const dripSound = new Howl({ src: [dripSfx], volume: 0.25 })
   const bellSound = new Howl({ src: [bellSfx] })
   const conversationState = createConversationState()
   const params = getSearchParams()
@@ -202,6 +205,7 @@ export const initializeGame = async (): Promise<GameState> => {
     roomLoader,
     renderStore,
     bellSound,
+    dripSound,
     conversationState,
     conversationStarter,
   }

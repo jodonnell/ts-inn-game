@@ -20,3 +20,12 @@ describe("fixture assets", () => {
     expect(getFixtureAsset({ type: "bed", state: "clean" })).toEqual(cleanBed)
   })
 })
+
+it("shows a puddle until containment, then a bucket beneath the still-active leak", () => {
+  const wet = getFixtureAsset({ type: "leak", state: "dirty" })
+  expect(wet.frame).toEqual({ x: 0, y: 0, width: 64, height: 96 })
+  expect(getFixtureAsset({ type: "leak", state: "cleaning" })).toEqual(wet)
+  const contained = getFixtureAsset({ type: "leak", state: "contained" })
+  expect(contained.source).toBe(wet.source)
+  expect(contained.frame).toEqual({ x: 64, y: 0, width: 64, height: 96 })
+})

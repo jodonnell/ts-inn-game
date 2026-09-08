@@ -97,28 +97,22 @@ for (const [id, keyX, doorX, mapKey] of [
     await expect
       .poll(
         () =>
-          page.evaluate(
-            (mapKey) =>
-              (window.__gameTestApi as GameTestApi)
-                .getCollisionWalls()
-                .some(
-                  (wall) =>
-                    wall.x === (mapKey === "room" ? 280 : 88) &&
-                    wall.y === (mapKey === "room" ? 344 : 216) &&
-                    wall.width === 16 &&
-                    wall.height === 8,
-                ),
-            mapKey,
+          page.evaluate(() =>
+            (window.__gameTestApi as GameTestApi)
+              .getCollisionWalls()
+              .some(
+                (wall) =>
+                  wall.x === 280 &&
+                  wall.y === 344 &&
+                  wall.width === 16 &&
+                  wall.height === 8,
+              ),
           ),
         { timeout: 12000 },
       )
       .toBe(true)
     await page.screenshot({ path: testInfo.outputPath("guest-in-room.png") })
-    await setPlayerPosition(
-      page,
-      mapKey === "room" ? 288 : 80,
-      mapKey === "room" ? 256 : 80,
-    )
+    await setPlayerPosition(page, 288, 256)
     await page.keyboard.press("e")
     await expect
       .poll(() =>

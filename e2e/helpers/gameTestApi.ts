@@ -1,3 +1,4 @@
+import type { FixtureState } from "@/src/game/roomState"
 import { expect, type Page } from "@playwright/test"
 
 declare global {
@@ -7,7 +8,7 @@ declare global {
       getConversation?: () => { isOpen: boolean; message: string }
       getFixtureState?: (
         fixtureId: string,
-      ) => { state: "dirty" | "cleaning" | "clean"; progressMs: number } | null
+      ) => { state: FixtureState; progressMs: number } | null
       getPlayerPosition: () => { x: number; y: number }
       movePlayerToFixture?: (fixtureId: string) => boolean
       movePlayerToNpc?: (npcId: string) => boolean

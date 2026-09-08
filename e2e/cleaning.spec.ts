@@ -8,9 +8,8 @@ import {
 } from "@/e2e/helpers/gameTestApi"
 
 test("cleans the bed fixture when holding interact", async ({ page }) => {
-  await gotoGame(page)
-  await page.keyboard.press("e")
-  await expect.poll(async () => getCurrentMapKey(page)).toBe("room")
+  await gotoGame(page, "cleaning")
+  await expect.poll(async () => getCurrentMapKey(page)).toBe("tiledRoom")
 
   expect(await movePlayerToFixture(page, "bed-1")).toBe(true)
   expect(await getPlayerPosition(page)).toEqual({ x: 448, y: 256 })

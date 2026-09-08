@@ -1,4 +1,5 @@
 import type { FixtureState } from "@/src/game/roomState"
+import leakTileset from "@/assets/spritesheets/leak.svg"
 import bathroomTileset from "@/assets/spritesheets/bathroom_tileset.png"
 
 export type FixtureAsset = {
@@ -11,7 +12,22 @@ export type FixtureAsset = {
   }
 }
 
+const wetLeak = {
+  source: leakTileset,
+  frame: { x: 0, y: 0, width: 64, height: 96 },
+}
+const containedLeak = {
+  source: leakTileset,
+  frame: { x: 64, y: 0, width: 64, height: 96 },
+}
+
 const fixtureAssetsByType = {
+  leak: {
+    dirty: wetLeak,
+    cleaning: wetLeak,
+    clean: containedLeak,
+    contained: containedLeak,
+  },
   bed: {
     dirty: {
       source: bathroomTileset,
@@ -48,5 +64,5 @@ export const getFixtureAsset = (fixture: {
   if (!assets) {
     throw new Error(`Unknown fixture type: ${fixture.type}`)
   }
-  return assets[fixture.state]
+  return assets[fixture.state === "contained" ? "clean" : fixture.state]
 }

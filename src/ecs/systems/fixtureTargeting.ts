@@ -7,7 +7,8 @@ import {
 import type { RoomFixture, RoomState } from "@/src/game/roomState"
 
 export const createFixtureTargetingSystem =
-  (player: number, roomState: RoomState) => (_world: GameWorld, _dt: number) => {
+  (player: number, roomState: RoomState) =>
+  (_world: GameWorld, _dt: number) => {
     void _world
     void _dt
 
@@ -17,7 +18,7 @@ export const createFixtureTargetingSystem =
     let closestDistance = Number.POSITIVE_INFINITY
 
     for (const fixture of roomState.fixtures) {
-      if (fixture.state === "clean") continue
+      if (fixture.state === "clean" || fixture.state === "contained") continue
       const interaction = getFixtureInteractionPoint(fixture)
       if (!isWithinInteractionRange(playerX, playerY, interaction)) continue
       const dx = interaction.x - playerX

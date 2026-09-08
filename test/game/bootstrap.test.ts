@@ -43,6 +43,7 @@ import {
 } from "@/src/render/pixi"
 import { createGamepadInputAdapter } from "@/src/input/gamepad"
 import { createKeyboardInputAdapter } from "@/src/input/keyboard"
+import leakTileset from "@/assets/spritesheets/leak.svg"
 import bathroomTileset from "@/assets/spritesheets/bathroom_tileset.png"
 import { Container } from "pixi.js"
 
@@ -464,6 +465,7 @@ describe("game bootstrap", () => {
       actorContainer,
     )
     expect(vi.mocked(loadFixtureTextures)).toHaveBeenCalledWith([
+      leakTileset,
       bathroomTileset,
     ])
     expect(vi.mocked(createCleaningProgressStore)).toHaveBeenCalledWith(
@@ -596,6 +598,7 @@ describe("game bootstrap", () => {
         createSprite: expect.any(Function),
         addSprite: expect.any(Function),
       }),
+      expect.objectContaining({ play: expect.any(Function) }),
     )
 
     expect(vi.mocked(createNpcRenderSystem)).toHaveBeenCalledWith(
@@ -662,6 +665,7 @@ describe("game bootstrap", () => {
     expect(vi.mocked(createFixtureRenderSystem)).toHaveBeenCalledWith(
       expect.any(Object),
       fixtureStore,
+      expect.objectContaining({ play: expect.any(Function) }),
     )
     expect(vi.mocked(createNpcRenderSystem)).toHaveBeenCalledWith(
       expect.any(Object),

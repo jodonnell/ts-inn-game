@@ -61,6 +61,7 @@ export type TeleportZone = {
 }
 
 export type FixturePlacement = {
+  initiallyClean?: boolean
   id: string
   type: string
   x: number
@@ -250,6 +251,9 @@ export const extractFixturePlacements = (map: TiledMap): FixturePlacement[] => {
       if (typeof durationMs !== "number") continue
       const position = resolveObjectPosition(layer, object)
       fixtures.push({
+        ...(getObjectProperty(object, "initiallyClean") === true
+          ? { initiallyClean: true }
+          : {}),
         id,
         type,
         x: position.x,

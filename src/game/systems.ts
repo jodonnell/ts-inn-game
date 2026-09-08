@@ -67,7 +67,11 @@ export const createGameSystems = (state: GameState): GameSystems => ({
     }),
     createCameraFollowSystem(state.player, state.camera),
     createPlayerRenderSystem(state.player, state.renderStore),
-    createFixtureRenderSystem(state.roomState, state.renderStore.fixtureStore),
+    createFixtureRenderSystem(
+      state.roomState,
+      state.renderStore.fixtureStore,
+      state.dripSound,
+    ),
     createKeyRackSystem(state.player, state.roomState, state.keyRackStore),
     createNpcRenderSystem(state.roomState, state.renderStore.npcStore),
     createCleaningProgressSystem(

@@ -23,7 +23,7 @@ describe("fixture cleaning system", () => {
       },
     ])
     roomState.setActiveFixtureId("bed-1")
-    const input = { isHeld: (_action: string) => true }
+    const input = { isHeld: () => true }
 
     const system = createFixtureCleaningSystem(player, input, roomState)
     system(world, 0.5)
@@ -54,7 +54,7 @@ describe("fixture cleaning system", () => {
       },
     ])
     roomState.setActiveFixtureId("bed-1")
-    const input = { isHeld: (_action: string) => true }
+    const input = { isHeld: () => true }
 
     const system = createFixtureCleaningSystem(player, input, roomState)
     system(world, 4)
@@ -85,7 +85,7 @@ describe("fixture cleaning system", () => {
       },
     ])
     roomState.setActiveFixtureId("bed-1")
-    const input = { isHeld: (_action: string) => false }
+    const input = { isHeld: () => false }
 
     const system = createFixtureCleaningSystem(player, input, roomState)
     system(world, 0.25)
@@ -115,7 +115,7 @@ describe("fixture cleaning system", () => {
         progressMs: 1500,
       },
     ])
-    const input = { isHeld: (_action: string) => true }
+    const input = { isHeld: () => true }
 
     const system = createFixtureCleaningSystem(player, input, roomState)
     system(world, 0.25)
@@ -127,4 +127,42 @@ describe("fixture cleaning system", () => {
       }),
     )
   })
+})
+
+it("contains a leak after eight seconds of manual work without permanently repairing it", () => {
+  const world = createGameWorld()
+  const room = createRoomState()
+  room.replaceFixtures([
+    {
+      id: "leak-1",
+      type: "leak",
+      x: 0,
+      y: 0,
+      width: 64,
+      height: 32,
+      durationMs: 8000,
+      state: "dirty",
+      progressMs: 0,
+    },
+  ])
+  room.setActiveFixtureId("leak-1")
+  let held = true
+  const step = createFixtureCleaningSystem(0, { isHeld: () => held }, room)
+  step(world, 4)
+  expect(room.fixtures[0]).toMatchObject({
+    state: "cleaning",
+    progressMs: 4000,
+  })
+  held = false
+  step(world, 1)
+  expect(room.fixtures[0].progressMs).toBeLessThan(4000)
+  held = true
+  step(world, 8)
+  expect(room.fixtures[0]).toMatchObject({
+    type: "leak",
+    state: "contained",
+    progressMs: 8000,
+  })
+  step(world, 1)
+  expect(room.fixtures[0].state).toBe("contained")
 })

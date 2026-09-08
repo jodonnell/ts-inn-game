@@ -191,3 +191,30 @@ it("does not offer to take a key held by the guest", () => {
   )(world, 0)
   expect(prompt.visible).toBe(false)
 })
+
+it("offers temporary leak containment as a held interaction", () => {
+  const world = createGameWorld()
+  const player = spawnPlayer(world, { x: 100, y: 120 })
+  const room = createRoomState()
+  room.replaceFixtures([
+    {
+      id: "leak-1",
+      type: "leak",
+      state: "dirty",
+      durationMs: 8000,
+      progressMs: 0,
+      x: 100,
+      y: 100,
+      width: 64,
+      height: 32,
+    },
+  ])
+  room.setActiveFixtureId("leak-1")
+  const prompt = { x: 0, y: 0, visible: false, text: "" }
+  createInteractionPromptSystem(
+    player,
+    { prompt, createPrompt: () => prompt, addPrompt: () => {} },
+    room,
+  )(world, 0)
+  expect(prompt).toMatchObject({ visible: true, text: "Hold E: Contain leak" })
+})

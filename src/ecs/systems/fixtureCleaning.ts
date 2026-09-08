@@ -15,7 +15,10 @@ const resetCleaningFixture = (roomState: RoomState) => {
   }
 }
 
-const decayCleaningFixture = (fixture: RoomState["fixtures"][number], dt: number) => {
+const decayCleaningFixture = (
+  fixture: RoomState["fixtures"][number],
+  dt: number,
+) => {
   fixture.progressMs = Math.max(0, fixture.progressMs - dt * 1000)
   fixture.state = fixture.progressMs > 0 ? "cleaning" : "dirty"
 }
@@ -39,7 +42,8 @@ export const createFixtureCleaningSystem =
       return
     }
 
-    if (activeFixture.state === "clean") return
+    if (activeFixture.state === "clean" || activeFixture.state === "contained")
+      return
 
     activeFixture.state = "cleaning"
     activeFixture.progressMs = Math.min(
@@ -48,7 +52,8 @@ export const createFixtureCleaningSystem =
     )
 
     if (activeFixture.progressMs >= activeFixture.durationMs) {
-      activeFixture.state = "clean"
+      activeFixture.state =
+        activeFixture.type === "leak" ? "contained" : "clean"
       activeFixture.progressMs = activeFixture.durationMs
     }
   }

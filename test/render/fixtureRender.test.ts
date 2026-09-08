@@ -160,3 +160,47 @@ describe("fixture render system", () => {
     expect(removeSprite).toHaveBeenCalledWith(bedSprite)
   })
 })
+
+it("animates and sounds drips only in the active room, including after containment", () => {
+  const world = createGameWorld()
+  const room = createRoomState()
+  room.replaceFixtures([
+    {
+      id: "leak-1",
+      type: "leak",
+      state: "dirty",
+      progressMs: 0,
+      durationMs: 8000,
+      x: 100,
+      y: 100,
+      width: 64,
+      height: 32,
+    },
+  ])
+  const setAsset = vi.fn()
+  const sound = { play: vi.fn() }
+  const store = {
+    sprites: new Map(),
+    createSprite: vi.fn(() => ({ x: 0, y: 0, setAsset })),
+    addSprite: vi.fn(),
+    removeSprite: vi.fn(),
+  }
+  const step = createFixtureRenderSystem(room, store, sound)
+  step(world, 0)
+  step(world, 0.4)
+  expect(setAsset).toHaveBeenCalledWith(
+    expect.objectContaining({ frame: { x: 0, y: 96, width: 64, height: 96 } }),
+  )
+  step(world, 0.4)
+  expect(sound.play).toHaveBeenCalledTimes(1)
+  room.fixtures[0].state = "contained"
+  step(world, 0.8)
+  expect(sound.play).toHaveBeenCalledTimes(2)
+  expect(setAsset).toHaveBeenLastCalledWith(
+    expect.objectContaining({ frame: { x: 64, y: 0, width: 64, height: 96 } }),
+  )
+  room.replaceFixtures([])
+  step(world, 10)
+  expect(sound.play).toHaveBeenCalledTimes(2)
+  expect(store.removeSprite).toHaveBeenCalledTimes(1)
+})

@@ -250,6 +250,7 @@ describe("game systems", () => {
     expect(vi.mocked(createFixtureRenderSystem)).toHaveBeenCalledWith(
       state.roomState,
       state.renderStore.fixtureStore,
+      state.dripSound,
     )
     expect(vi.mocked(createNpcRenderSystem)).toHaveBeenCalledWith(
       state.roomState,

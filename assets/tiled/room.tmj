@@ -548,6 +548,11 @@
                          "value":"bed-1"
                         }, 
                         {
+                         "name":"initiallyClean",
+                         "type":"bool",
+                         "value":true
+                        },
+                        {
                          "name":"fixtureType",
                          "type":"string",
                          "value":"bed"

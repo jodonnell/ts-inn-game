@@ -2,6 +2,7 @@ import { findKeyRackSlot, KEY_RACK } from "@/src/game/keys"
 import { Position } from "@/src/ecs/components"
 import type { GameWorld } from "@/src/ecs/world"
 import {
+  getActiveFixture,
   getCurrentInteractionPoint,
   getFixtureInteractionPoint,
   isWithinInteractionRange,
@@ -81,7 +82,10 @@ export const createInteractionPromptSystem =
           ? `Return Room ${KEY_RACK.slots.find((item) => item.roomId === held.id)?.label} key first`
           : `E: ${held ? "Return" : "Take"} Room ${slot.label} key`
     } else {
-      prompt.text = "Press E"
+      prompt.text =
+        getActiveFixture(roomState)?.type === "leak"
+          ? "Hold E: Contain leak"
+          : "Press E"
     }
     const offsetY = interaction.offsetY ?? 0
 

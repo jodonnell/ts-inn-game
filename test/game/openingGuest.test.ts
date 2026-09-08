@@ -37,7 +37,7 @@ it("keeps one waiting guest and rings once across time, map changes, and system 
 
 it.each([
   ["room-1", "room", 128, 288, 352],
-  ["room-2", "room1", 384, 96, 224],
+  ["room-2", "room1", 384, 288, 352],
 ] as const)(
   "walks to %s and stays across map changes",
   (id, mapKey, doorX, stayX, stayY) => {

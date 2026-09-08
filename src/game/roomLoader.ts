@@ -88,7 +88,7 @@ export const createRoomLoader = <TSprite extends TileSpriteLike>({
   const buildRoomFixtures = (map: TiledMap): RoomFixture[] =>
     extractFixturePlacements(map).map((fixture) => ({
       ...fixture,
-      state: "dirty",
+      state: fixture.initiallyClean ? "clean" : "dirty",
       progressMs: 0,
     }))
 

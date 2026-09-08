@@ -1,5 +1,10 @@
+import { createRoomState } from "@/src/game/roomState"
+import { createGameWorld } from "@/src/ecs/world"
 import { describe, expect, it, vi } from "vitest"
-import { createCleaningProgressStore } from "@/src/render/cleaningProgress"
+import {
+  createCleaningProgressStore,
+  createCleaningProgressSystem,
+} from "@/src/render/cleaningProgress"
 
 const { textConstructor } = vi.hoisted(() => ({
   textConstructor: vi.fn(),
@@ -71,4 +76,33 @@ describe("cleaning progress store", () => {
     expect(fill.roundRect).toHaveBeenCalledWith(-24, 0, 0, 6, 3)
     expect(label.x).toBe(0)
   })
+})
+
+it("labels leak work as containment and hides the bar when finished", () => {
+  const store = createCleaningProgressStore({ addChild: vi.fn() } as never)
+  const room = createRoomState()
+  room.replaceFixtures([
+    {
+      id: "leak-1",
+      type: "leak",
+      state: "cleaning",
+      durationMs: 8000,
+      progressMs: 4000,
+      x: 0,
+      y: 0,
+      width: 64,
+      height: 32,
+    },
+  ])
+  room.setActiveFixtureId("leak-1")
+  const world = createGameWorld()
+  const step = createCleaningProgressSystem(0, room, store)
+  step(world, 0)
+  expect(store.bar?.container.children[2]).toMatchObject({
+    text: "Containing leak",
+  })
+  expect(store.bar?.progress).toBe(0.5)
+  room.fixtures[0].state = "contained"
+  step(world, 0)
+  expect(store.bar?.visible).toBe(false)
 })
