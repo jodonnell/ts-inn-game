@@ -7,6 +7,18 @@ const resources = {
     translation: {
       conversation: {
         npcs: {
+          guestComplaint: {
+            dialog: {
+              message:
+                "Guest: There is water dripping from the ceiling and a puddle on the floor. I can't sleep in there. Do you have another room?",
+            },
+          },
+          guestReassigned: {
+            dialog: {
+              message:
+                "Guest: Thank you for the other room. Here is the old key for the rack. I'm glad I can finally rest.",
+            },
+          },
           guestAssigned: {
             dialog: {
               message:
@@ -48,6 +60,18 @@ const resources = {
     translation: {
       conversation: {
         npcs: {
+          guestComplaint: {
+            dialog: {
+              message:
+                "Huésped: Cae agua del techo y hay un charco en el suelo. No puedo dormir ahí. ¿Tiene otra habitación?",
+            },
+          },
+          guestReassigned: {
+            dialog: {
+              message:
+                "Huésped: Gracias por la otra habitación. Aquí tiene la llave anterior para el llavero. Por fin podré descansar.",
+            },
+          },
           guestAssigned: {
             dialog: {
               message:

@@ -56,3 +56,22 @@ it.each(["en", "es"] as const)(
     expect(text.npcGreeting(room.openingGuest.npc)).not.toContain("?")
   },
 )
+
+it.each([
+  ["en", "water", "other room"],
+  ["es", "agua", "otra habitación"],
+] as const)(
+  "explains the leak complaint and replacement in %s",
+  (locale, complaint, replacement) => {
+    const text = createGameText(locale)
+    expect(
+      text.npcGreeting({ id: "guest", dialogKey: "guestComplaint" }),
+    ).toContain(complaint)
+    const reply = text.npcGreeting({
+      id: "guest",
+      dialogKey: "guestReassigned",
+    })
+    expect(reply).toContain(replacement)
+    expect(reply).not.toContain("50")
+  },
+)

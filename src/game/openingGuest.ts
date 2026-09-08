@@ -13,7 +13,19 @@ export const createOpeningGuestSystem =
       bell.play()
       guest.bellRang = true
     }
-    if (guest.status === "walking" && room.activeNpcId !== guest.npc.id) {
+    if (guest.status === "staying" && guest.assignedRoomId === "room-2") {
+      const leak = room.fixturesByMap
+        .get("room1")
+        ?.find((fixture) => fixture.id === "leak-1")
+      // Unvisited rooms retain their initial, uncontained leak.
+      if (leak?.state !== "contained") {
+        guest.inspectionSeconds += Math.max(0, _dt)
+        if (guest.inspectionSeconds >= 3) guest.status = "returning"
+      }
+    } else if (
+      (guest.status === "walking" || guest.status === "returning") &&
+      room.activeNpcId !== guest.npc.id
+    ) {
       const assigned = room.rooms.find(
         (candidate) => candidate.id === guest.assignedRoomId,
       )!
@@ -21,7 +33,14 @@ export const createOpeningGuestSystem =
       const doorX = firstRoom ? 128 : 384
       const npc = guest.npc
       const inHallway = npc.mapKey === "hallway"
-      const target = inHallway ? { x: doorX, y: 256 } : { x: 288, y: 352 }
+      const returning = guest.status === "returning"
+      const target = returning
+        ? inHallway
+          ? { x: 544, y: 256 }
+          : { x: 288, y: 256 }
+        : inHallway
+          ? { x: doorX, y: 256 }
+          : { x: 288, y: 352 }
       const dx = target.x - npc.x
       const dy = target.y - npc.y
       const remaining = Math.hypot(dx, dy)
@@ -29,6 +48,15 @@ export const createOpeningGuestSystem =
       if (remaining > distance) {
         npc.x += (dx / remaining) * distance
         npc.y += (dy / remaining) * distance
+      } else if (returning && !inHallway) {
+        npc.mapKey = "hallway"
+        npc.x = doorX
+        npc.y = 256
+      } else if (returning) {
+        npc.x = target.x
+        npc.y = target.y
+        guest.status = "complaining"
+        npc.dialogKey = "guestComplaint"
       } else if (inHallway) {
         npc.mapKey = assigned.mapKey
         npc.x = 288

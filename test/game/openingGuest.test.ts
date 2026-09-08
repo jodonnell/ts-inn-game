@@ -1,3 +1,6 @@
+import room1Map from "@/assets/maps/room1.json"
+import { extractFixturePlacements, type TiledMap } from "@/src/maps/tiled"
+import type { RoomFixture } from "@/src/game/roomState"
 import { expect, it, vi } from "vitest"
 import { createRoomState } from "@/src/game/roomState"
 import { createGameWorld } from "@/src/ecs/world"
@@ -43,6 +46,11 @@ it.each([
   (id, mapKey, doorX, stayX, stayY) => {
     const world = createGameWorld()
     const room = createRoomState()
+    const fixtures = extractFixturePlacements(room1Map as TiledMap).map(
+      (fixture): RoomFixture => ({ ...fixture, state: "dirty", progressMs: 0 }),
+    )
+    fixtures.find((fixture) => fixture.type === "leak")!.state = "contained"
+    room.fixturesByMap.set("room1", fixtures)
     room.toggleRoomKey(id)
     room.handKeyToGuest()
     const guest = room.openingGuest
@@ -68,3 +76,99 @@ it.each([
     expect(room.payments).toHaveLength(1)
   },
 )
+
+it.each(["unvisited", "dirty", "cleaning"])(
+  "returns to complain about an %s leak after a delay, preserving progress offscreen",
+  (condition) => {
+    const world = createGameWorld()
+    const room = createRoomState()
+    if (condition !== "unvisited") {
+      const fixtures = extractFixturePlacements(room1Map as TiledMap).map(
+        (fixture): RoomFixture => ({
+          ...fixture,
+          state: "dirty",
+          progressMs: 0,
+        }),
+      )
+      fixtures.find((fixture) => fixture.type === "leak")!.state = condition as
+        | "dirty"
+        | "cleaning"
+      room.fixturesByMap.set("room1", fixtures)
+    }
+    room.toggleRoomKey("room-2")
+    room.handKeyToGuest()
+    const guest = room.openingGuest
+    const step = createOpeningGuestSystem(room, { play: vi.fn() })
+    step(world, 3)
+    step(world, 2)
+    expect(guest.status).toBe("staying")
+    step(world, 1)
+    expect(guest.status).toBe("staying")
+    room.activeMapKey = "room"
+    createOpeningGuestSystem(room, { play: vi.fn() })(world, 2)
+    expect(guest.status).toBe("returning")
+    expect(room.handKeyToGuest()).toBe(false)
+    step(world, 0.5)
+    expect(guest.npc.y).toBeLessThan(352)
+    expect(guest.npc.y).toBeGreaterThan(256)
+    step(world, 2)
+    expect(guest.npc).toMatchObject({ mapKey: "hallway", x: 384, y: 256 })
+    step(world, 0.5)
+    expect(guest.npc.x).toBeGreaterThan(384)
+    step(world, 2)
+    expect(guest).toMatchObject({
+      status: "complaining",
+      npc: { x: 544, y: 256, dialogKey: "guestComplaint" },
+    })
+    step(world, 86400)
+    expect(guest.status).toBe("complaining")
+    expect(room.rooms[1]).toMatchObject({
+      occupiedGuestId: "guest",
+      keyHolder: "guest",
+    })
+  },
+)
+
+it("exchanges keys on complaint recovery, releases the old room, and stays without a second payment", () => {
+  const room = createRoomState()
+  const world = createGameWorld()
+  const step = createOpeningGuestSystem(room, { play: vi.fn() })
+  room.toggleRoomKey("room-2")
+  room.handKeyToGuest()
+  for (let i = 0; i < 200; i++) step(world, 0.1)
+  expect(room.openingGuest.status).toBe("complaining")
+  expect(room.handKeyToGuest()).toBe(false)
+  room.toggleRoomKey("room-1")
+  room.rooms[0].occupiedGuestId = "another-guest"
+  expect(room.handKeyToGuest()).toBe(false)
+  expect(room.rooms[1].occupiedGuestId).toBe("guest")
+  room.rooms[0].occupiedGuestId = null
+  expect(room.handKeyToGuest()).toBe(true)
+  expect(room.openingGuest).toMatchObject({
+    status: "walking",
+    assignedRoomId: "room-1",
+    npc: { dialogKey: "guestReassigned" },
+  })
+  expect(room.rooms).toMatchObject([
+    { id: "room-1", occupiedGuestId: "guest", keyHolder: "guest" },
+    { id: "room-2", occupiedGuestId: null, keyHolder: "rack" },
+  ])
+  expect(room.payments).toEqual([
+    { guestId: "guest", roomId: "room-2", amount: 50 },
+  ])
+  room.activeNpcId = "guest"
+  step(world, 10)
+  expect(room.openingGuest.npc.x).toBe(544)
+  room.activeNpcId = null
+  for (let i = 0; i < 200; i++) step(world, 0.1)
+  room.activeMapKey = "room"
+  createOpeningGuestSystem(room, { play: vi.fn() })(world, 86400)
+  expect(room.openingGuest).toMatchObject({
+    status: "staying",
+    assignedRoomId: "room-1",
+    npc: { mapKey: "room", x: 288, y: 352 },
+  })
+  expect(room.npcs).toEqual([room.openingGuest.npc])
+  expect(room.handKeyToGuest()).toBe(false)
+  expect(room.payments).toHaveLength(1)
+})

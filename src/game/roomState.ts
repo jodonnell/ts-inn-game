@@ -32,7 +32,8 @@ export type GuestRoom = {
 export type RoomState = {
   openingGuest: {
     npc: RoomNpc
-    status: "waiting" | "walking" | "staying"
+    status: "waiting" | "walking" | "staying" | "returning" | "complaining"
+    inspectionSeconds: number
     assignedRoomId?: string
     bellRang: boolean
     collisionWall?: CollisionWall
@@ -99,23 +100,37 @@ export const createRoomState = (): RoomState => {
       },
       status: "waiting",
       bellRang: false,
+      inspectionSeconds: 0,
     },
     payments: [],
     handKeyToGuest: () => {
       const guest = roomState.openingGuest
       const room = roomState.rooms.find((room) => room.keyHolder === "player")
-      if (guest.status !== "waiting" || !room || room.occupiedGuestId)
+      const reassigning = guest.status === "complaining"
+      if (
+        (guest.status !== "waiting" && !reassigning) ||
+        !room ||
+        room.occupiedGuestId
+      )
         return false
+      if (reassigning) {
+        const previous = roomState.rooms.find(
+          (candidate) => candidate.id === guest.assignedRoomId,
+        )!
+        previous.occupiedGuestId = null
+        previous.keyHolder = "rack"
+      }
       room.keyHolder = "guest"
       room.occupiedGuestId = guest.npc.id
       guest.assignedRoomId = room.id
       guest.status = "walking"
-      guest.npc.dialogKey = "guestAssigned"
-      roomState.payments.push({
-        guestId: guest.npc.id,
-        roomId: room.id,
-        amount: 50,
-      })
+      guest.npc.dialogKey = reassigning ? "guestReassigned" : "guestAssigned"
+      if (!reassigning)
+        roomState.payments.push({
+          guestId: guest.npc.id,
+          roomId: room.id,
+          amount: 50,
+        })
       return true
     },
     activeMapKey: null,

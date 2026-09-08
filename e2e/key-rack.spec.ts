@@ -126,3 +126,81 @@ for (const [id, keyX, doorX, mapKey] of [
       .toBe(doorX === 128 ? 96 : 384)
   })
 }
+
+test("recovers from a leaking room by exchanging keys at reception", async ({
+  page,
+}, testInfo) => {
+  await gotoGame(page)
+  await setPlayerPosition(page, 592, 208)
+  await page.keyboard.press("e")
+  await setPlayerPosition(page, 544, 240)
+  await page.keyboard.press("e")
+  await expect
+    .poll(() =>
+      page.evaluate(() => window.__gameTestApi?.getConversation?.().message),
+    )
+    .toContain("50")
+  await page.keyboard.press("e")
+  await setPlayerPosition(page, 96, 280)
+  const guestAtReception = () =>
+    page.evaluate(() =>
+      (window.__gameTestApi as GameTestApi)
+        .getCollisionWalls()
+        .some(
+          (wall) =>
+            wall.x === 536 &&
+            wall.y === 248 &&
+            wall.width === 16 &&
+            wall.height === 8,
+        ),
+    )
+  await expect.poll(guestAtReception).toBe(false)
+  await expect.poll(guestAtReception, { timeout: 15000 }).toBe(true)
+  await setPlayerPosition(page, 544, 240)
+  await page.keyboard.press("e")
+  await expect
+    .poll(() =>
+      page.evaluate(() => window.__gameTestApi?.getConversation?.().message),
+    )
+    .toContain("water dripping")
+  await page.screenshot({ path: testInfo.outputPath("guest-complaint.png") })
+  await page.keyboard.press("e")
+  await setPlayerPosition(page, 552, 208)
+  await page.keyboard.press("e")
+  await setPlayerPosition(page, 544, 240)
+  await page.keyboard.press("e")
+  await expect
+    .poll(() =>
+      page.evaluate(() => window.__gameTestApi?.getConversation?.().message),
+    )
+    .toContain("other room")
+  expect(
+    await page.evaluate(() => (window.__gameTestApi as GameTestApi).getRooms()),
+  ).toMatchObject([
+    { id: "room-1", keyHolder: "guest", occupiedGuestId: "guest" },
+    { id: "room-2", keyHolder: "rack", occupiedGuestId: null },
+  ])
+  await page.keyboard.press("e")
+  await page.evaluate(() =>
+    (window.__gameTestApi as GameTestApi).teleportTo("room"),
+  )
+  await setPlayerPosition(page, 384, 352)
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() =>
+          (window.__gameTestApi as GameTestApi)
+            .getCollisionWalls()
+            .some(
+              (wall) =>
+                wall.x === 280 &&
+                wall.y === 344 &&
+                wall.width === 16 &&
+                wall.height === 8,
+            ),
+        ),
+      { timeout: 12000 },
+    )
+    .toBe(true)
+  await page.screenshot({ path: testInfo.outputPath("replacement-room.png") })
+})
