@@ -1,0 +1,698 @@
+# Implementation Progress
+
+Keep this section current after each implementation task so a fresh context can continue from this document. Verify the repository state before starting; do not assume a task is complete merely because code or a branch exists.
+
+* Completed work: PR 1 — Persistent fixture/world state (committed with this progress update; commit subject: "Persist fixture state across map transitions"). Cleaned beds survive map transitions and loader recreation. Regression coverage verifies room isolation even with matching fixture IDs, clearing active interaction on unload, and fresh-game isolation. Expected failing test confirmed before implementation; prettier, lint, and all 204 tests passed.
+* Next atomic task: PR 2 — Persistent room and key state. Follow its scope below, starting with the smallest failing test for stable room/key association.
+* Decisions to preserve: the user requests direct atomic commits, not actual PRs; the PR numbers below identify implementation steps. Follow their order and AGENTS.md's strict TDD and required checks. Keep progress here rather than in a duplicate task document. RoomState owns fixturesByMap; the active fixtures array references those persistent records. Map unload clears the active view, not the persistent records.
+* Blockers: none identified.
+* Remaining gaps: disk save/load and expansion of the existing active-map-only snapshot are outside step 1. Later details to settle when relevant: the two candidate rooms' layout and visual differences, and original-key handling during complaint recovery.
+
+For each completed task, record the PR or commit reference when available, behavior delivered, verification results, and any remaining gaps. Update the next task, decisions, and blockers rather than accumulating stale status notes.
+
+Fresh-context starting instruction:
+
+> Read AGENTS.md and mvp.org, check the repository's current state, and implement the next unfinished atomic task using strict TDD. Update this progress section when finished.
+
+---
+
+# Goal
+
+Implement the first complete inn-management gameplay loop around a single walk-in guest.
+
+This slice should become the opening of Day 1 in the full game, not a disposable tutorial.
+
+The purpose of the milestone is to prove the central gameplay idea:
+
+**A guest needs something, the player physically investigates the inn, makes a judgment call, commits to a room, and experiences visible consequences from that decision.**
+
+Do not expand into broader management systems until this loop is playable and feels good.
+
+---
+
+# Opening Scenario
+
+It is Friday the 13th, shortly after 5:32 AM.
+
+An overnight storm has passed.
+
+The manager is asleep in the bedroom connected to reception.
+
+A front-desk bell wakes the manager.
+
+One employee has called in sick and another has quit by text. These details may be presented narratively, but no staffing simulation is required yet.
+
+A soaked walk-in guest is waiting at reception and wants a room.
+
+The player should be allowed to handle this first guest without unrelated interruptions.
+
+---
+
+# Core Design Rules
+
+## The player physically inspects rooms
+
+Do not provide a room-status menu, readiness panel, checklist, or label such as:
+
+* Ready
+* Dirty
+* Available
+* Leaking
+
+The player should determine room condition by entering the room and looking at it.
+
+Room state should be communicated through the environment.
+
+Examples:
+
+* an unmade or dirty bed is visibly unmade or dirty;
+* a clean bed visibly looks ready;
+* a leak is visible and audible;
+* water or a puddle is present beneath the leak;
+* occupied rooms are eventually communicated through physical state such as the missing room key and guest presence.
+
+The player can make mistakes because they failed to inspect carefully.
+
+That is intentional.
+
+---
+
+# Initial Rooms
+
+The opening should provide two candidate rooms.
+
+## Lower-quality room
+
+This room is:
+
+* available;
+* already ready for a guest;
+* visually less desirable than the nicer room;
+* usable immediately.
+
+Assigning this room should be a reasonable managerial decision, not a failure state.
+
+The guest may be mildly disappointed but should accept it.
+
+## Nicer room
+
+This room is:
+
+* available;
+* visibly nicer;
+* affected by a leak caused by the storm.
+
+The leak makes the room unacceptable in its initial state.
+
+The player should be able to interact with the leak to **contain** it.
+
+Do not implement a full repair system yet.
+
+Containment represents a temporary practical response such as placing a bucket, dealing with standing water, or otherwise making the room tolerable.
+
+The resulting conceptual state is:
+
+`unacceptable -> compromised but usable`
+
+not:
+
+`broken -> permanently repaired`
+
+The permanent repair can become a later problem.
+
+---
+
+# Guest Flow
+
+## 1. Bell wakes player
+
+At the beginning of the slice:
+
+* the player is in or near the bedroom;
+* the front-desk bell rings;
+* the guest is waiting at reception.
+
+The current prototype starting time of 4:00 AM should be changed for this slice so the opening occurs at approximately 5:32 AM.
+
+The guest should not immediately begin losing meaningful satisfaction while the player is still learning the basic situation.
+
+They can eventually display impatience visually or through dialogue, but the first task should remain forgiving.
+
+---
+
+## 2. Initial conversation
+
+Talking to the guest establishes:
+
+* they arrived because of the storm;
+* they are wet and tired;
+* they need a room.
+
+The conversation should not automatically assign a room.
+
+The player should be free to leave reception and investigate.
+
+Avoid explicit tutorial dialogue such as:
+
+> Go inspect the rooms and find one that is ready.
+
+The situation itself should imply what the player needs to do.
+
+---
+
+## 3. Player investigates
+
+The player can walk into both rooms.
+
+The lower-quality room visibly appears usable.
+
+The nicer room visibly has a leak.
+
+The player can choose to:
+
+* immediately use the ready room;
+* spend time containing the leak;
+* ignore the leak and assign the nicer room anyway;
+* turn the guest away.
+
+There should not be a hidden rule preventing a bad room assignment.
+
+If the player gives a guest a bad room, the game should allow the decision and produce the consequence afterward.
+
+---
+
+# Physical Key Assignment
+
+Room assignment should happen through physical room keys at reception.
+
+Implement a simple key rack or equivalent physical fixture.
+
+Each available room has a corresponding key.
+
+Example:
+
+* Room 1 key
+* Room 2 key
+
+The interaction flow should be approximately:
+
+1. player interacts with a key;
+2. player is now holding/carrying that room key;
+3. player interacts with the guest;
+4. guest receives that key;
+5. the room becomes assigned/occupied;
+6. the key is no longer visible/available on the rack.
+
+Avoid implementing a full room-selection management UI.
+
+The physical key should be the room-selection mechanism.
+
+The player should be able to pick the key for either room regardless of whether the room is actually suitable.
+
+---
+
+# Guest Movement After Assignment
+
+After receiving a key:
+
+* the guest pays;
+* the guest reacts briefly;
+* the guest physically walks from reception to the assigned room;
+* the guest enters/stays in that room.
+
+The player does not need to escort the guest.
+
+---
+
+# Mud / Water Consequence
+
+The guest is soaked from the storm.
+
+As the guest walks through the inn, they should leave a small amount of visible mud/water behind.
+
+This is important to the design.
+
+It teaches the principle:
+
+**Serving guests generates additional work.**
+
+Do not present the resulting mess as an explicit tutorial objective.
+
+The player should simply see the mess appear and be able to clean it.
+
+The mess can initially use the same general interaction philosophy as the existing bed-cleaning mechanic.
+
+Keep the amount small enough that it feels like a consequence rather than punishment.
+
+---
+
+# Guest Outcome: Ready Lower-Quality Room
+
+If the player gives the guest the ready lower-quality room:
+
+* guest accepts it;
+* guest stays;
+* guest pays;
+* guest may have a mildly disappointed or neutral reaction;
+* no complaint is generated.
+
+This should be a completely valid outcome.
+
+The design must not imply that spending time fixing the nicer room is automatically the correct answer.
+
+---
+
+# Guest Outcome: Contained Nicer Room
+
+If the player contains the leak first and then assigns the nicer room:
+
+* guest accepts the room;
+* guest stays;
+* guest may acknowledge the remaining inconvenience;
+* guest pays;
+* no immediate complaint is generated.
+
+This outcome may eventually justify slightly better payment or satisfaction, but avoid balancing complex economics during this milestone.
+
+---
+
+# Guest Outcome: Uncontained Leaking Room
+
+If the player assigns the nicer room while the leak is still unacceptable:
+
+1. guest takes the key;
+2. guest walks to the room;
+3. guest discovers the problem;
+4. after a short delay, guest leaves the room;
+5. guest physically returns to reception;
+6. guest complains.
+
+The complaint should be a real interruption in the world, not a hidden reputation penalty.
+
+The player should then be allowed to recover.
+
+Minimum recovery path:
+
+* give the guest the other available room.
+
+Optional if inexpensive to implement:
+
+* contain the leak and send the guest back.
+
+Do not make this mistake catastrophic during the first playable slice.
+
+The important lesson is:
+
+**Poor decisions create future work.**
+
+---
+
+# Turning the Guest Away
+
+The initial interaction should eventually allow the player to decline the guest.
+
+For the first version, this can be a simple dialogue choice.
+
+Turning the guest away should:
+
+* end this guest interaction;
+* provide no payment;
+* produce an understandable disappointed response.
+
+Do not implement a large reputation penalty system yet.
+
+---
+
+# Outcome Model
+
+Do not build separate full systems for:
+
+* reputation;
+* guest satisfaction;
+* room-rating calculation;
+* dynamic pricing;
+* long-term economy.
+
+Internally, the guest may have a simple outcome state such as:
+
+* satisfied;
+* acceptable;
+* unhappy;
+* lost.
+
+Expose concrete consequences rather than abstract numbers wherever possible.
+
+Money may be shown because payment for a room is intuitive.
+
+Use fixed or nearly fixed prices initially.
+
+Do not implement price negotiation or player-selected discounts yet.
+
+---
+
+# Persistent World State
+
+This milestone requires room and fixture state to survive map transitions.
+
+The current behavior where cleaning state resets when a room is unloaded must be fixed as part of this work.
+
+At minimum, the world state must persist:
+
+* bed cleanliness;
+* leak state;
+* leak containment state;
+* floor/mud cleanliness;
+* room occupancy;
+* which guest occupies which room;
+* key availability;
+* guest progression state.
+
+Do not solve persistence through ad hoc map-local variables.
+
+Represent these states in the existing simulation/world-state architecture so map loading/unloading merely renders the current persistent state.
+
+Player-facing disk save/load is not required for this milestone.
+
+The existing versioned snapshot work may be used if appropriate, but avoid broad save-system work unless required by the gameplay implementation.
+
+---
+
+# Suggested Minimal State Model
+
+Exact naming can follow existing project conventions.
+
+## Room
+
+Conceptually needs:
+
+* room ID;
+* occupied guest ID or null;
+* fixtures/environment state.
+
+Do not require a single calculated `roomReady` boolean if the game can derive suitability from fixture state.
+
+The player should not see such a boolean even if one exists internally.
+
+## Bed
+
+At minimum:
+
+* clean / dirty.
+
+Preserve existing cleaning behavior.
+
+## Leak
+
+At minimum:
+
+* active/uncontained;
+* contained.
+
+Permanent repair does not exist yet.
+
+## Key
+
+At minimum:
+
+* associated room ID;
+* available/on rack;
+* held by player;
+* held by guest.
+
+Only one key needs to exist per room for this slice.
+
+## Guest
+
+At minimum:
+
+* waiting at reception;
+* assigned room;
+* walking to room;
+* staying in room;
+* returning to complain;
+* waiting for complaint resolution;
+* resolved/departed.
+
+Include assigned room ID where appropriate.
+
+---
+
+# Avoid Premature Systems
+
+Do not implement the following unless they are absolutely necessary for the slice:
+
+* hiring;
+* employee AI;
+* delegation;
+* work schedules;
+* full reputation system;
+* procedural guest generation;
+* multiple guest archetypes;
+* inventory;
+* maintenance materials;
+* permanent plumbing repair;
+* dynamic room pricing;
+* discounts;
+* bookkeeping screens;
+* day-end scoring;
+* a full simulated Friday;
+* a general quest/objective framework;
+* a broad notification system.
+
+This milestone is about proving one management decision.
+
+---
+
+# Playable Milestone Definition
+
+The milestone is complete when a fresh playthrough can produce the following sequence:
+
+1. game begins around 5:32 AM;
+2. bell draws the player to reception;
+3. soaked guest asks for a room;
+4. player can freely leave the guest and inspect rooms;
+5. lower-quality room visibly appears ready;
+6. nicer room visibly has a leak;
+7. player can optionally contain the leak;
+8. player returns to reception;
+9. player physically takes a room key;
+10. player gives the key to the guest;
+11. guest pays and walks to that specific room;
+12. guest creates a small muddy/wet trail;
+13. room becomes occupied and its key remains unavailable;
+14. mud can be manually cleaned;
+15. correct room assignment results in the guest staying;
+16. assigning the uncontained leaking room causes the guest to return and complain;
+17. the player can recover from the complaint by assigning the other room;
+18. relevant world state survives room/map transitions.
+
+A playtester should be able to understand what happened without being told the underlying rules.
+
+---
+
+# Recommended PR Breakdown
+
+Keep PRs atomic and playable wherever practical.
+
+## PR 1 — Persistent fixture/world state
+
+Goal:
+
+Make room fixture state survive map transitions.
+
+Include:
+
+* persistent bed cleanliness;
+* tests proving leaving/re-entering a room does not reset state;
+* move relevant state ownership out of map-local initialization.
+
+Do not add new gameplay yet.
+
+---
+
+## PR 2 — Persistent room and key state
+
+Goal:
+
+Introduce the minimum persistent room-assignment model.
+
+Include:
+
+* stable room IDs;
+* room occupancy state;
+* key-to-room association;
+* key rack fixture/entity;
+* ability to take and return/transfer a key;
+* visual indication that a key is absent from the rack.
+
+No guest assignment required yet if that makes the PR cleaner.
+
+---
+
+## PR 3 — Opening guest waiting state
+
+Goal:
+
+Turn the current dialogue/NPC demonstration into the first real guest interaction.
+
+Include:
+
+* opening time around 5:32 AM;
+* initial bell event;
+* guest waiting at reception;
+* initial conversation;
+* ability for player to walk away after conversation;
+* guest remains waiting.
+
+Keep the guest uninterrupted by other systems.
+
+---
+
+## PR 4 — Room assignment via key
+
+Goal:
+
+Complete the happy-path guest assignment.
+
+Include:
+
+* player takes room key;
+* player gives key to guest;
+* guest stores assigned room;
+* room becomes occupied;
+* guest walks to assigned room;
+* guest remains there;
+* key remains unavailable;
+* basic payment event.
+
+This should support assigning either room.
+
+Do not yet special-case the leak.
+
+---
+
+## PR 5 — Leak containment
+
+Goal:
+
+Make the nicer room visibly problematic but salvageable.
+
+Include:
+
+* visible/audible leak;
+* puddle/wet-area representation;
+* short manual containment interaction;
+* persistent contained state;
+* visual change after containment.
+
+Keep the interaction short.
+
+Prefer roughly 5–15 seconds of active manual work rather than a long hold.
+
+Do not implement permanent repair.
+
+---
+
+## PR 6 — Bad-room complaint loop
+
+Goal:
+
+Create the first consequence/recovery loop.
+
+Include:
+
+* guest detects unacceptable leaking-room condition;
+* guest leaves room after a short delay;
+* guest walks back to reception;
+* guest complains;
+* guest can receive the other room key;
+* previous room becomes unoccupied;
+* assignment updates correctly;
+* guest then stays in replacement room.
+
+This is the first major management consequence.
+
+---
+
+## PR 7 — Mud/water trail
+
+Goal:
+
+Make successful service generate visible follow-up work.
+
+Include:
+
+* soaked guest creates several mud/water spots while walking;
+* spots persist across map transitions;
+* player can clean them;
+* no explicit quest/tutorial prompt is required.
+
+Reuse existing cleaning concepts where practical without forcing every cleaning interaction into identical implementation.
+
+---
+
+## PR 8 — First-slice polish pass
+
+Only after the complete loop is playable.
+
+Evaluate:
+
+* timing;
+* guest walking speed;
+* room-readability;
+* leak readability;
+* key interaction clarity;
+* cleaning duration;
+* dialogue length;
+* payment feedback;
+* whether complaint timing feels fair;
+* whether the lower-quality room feels like a legitimate choice.
+
+Prefer tuning existing mechanics over adding systems.
+
+---
+
+# TDD Expectations
+
+Continue strict test-driven development.
+
+For each gameplay state transition, add deterministic simulation-level tests before implementation where feasible.
+
+High-value tests include:
+
+* cleaned bed remains clean after map unload/reload;
+* contained leak remains contained after leaving room;
+* taking Room 1 key marks only Room 1 key unavailable;
+* assigning a guest occupies the correct room;
+* guest navigation target matches assigned room;
+* occupied room cannot simultaneously be assigned to another guest;
+* guest assigned to acceptable room transitions to staying;
+* guest assigned to uncontained leaking room transitions to complaint flow;
+* complaint resolution releases old room and occupies replacement room;
+* guest carrying a key and key-rack state cannot diverge;
+* mud spawned by guest persists until cleaned.
+
+Browser/integration tests should cover the critical player-visible flow, but avoid making every animation or timing detail brittle.
+
+Prefer asserting meaningful state changes over exact frame counts.
+
+---
+
+# Design Validation Before Expanding Scope
+
+Once this slice works, playtest it before adding the second guest.
+
+The main questions are:
+
+1. Is physically checking rooms enjoyable or merely slow?
+2. Does taking a key feel clear and satisfying?
+3. Is the choice between the ready mediocre room and compromised nice room genuinely interesting?
+4. Does leak containment feel like a meaningful cost in player attention?
+5. Does a guest returning to complain feel like a consequence of the player's decision rather than arbitrary punishment?
+6. Does the muddy trail make the inn feel more alive without becoming tedious?
+7. Does walking around the inn create useful pressure?
+8. Does the player naturally start thinking, “What should I deal with first?”
+
+If the answer to the last question is yes, the core direction is working.
+
+Do not design the rest of Day 1 until this loop has been played and evaluated.

@@ -25,6 +25,7 @@ export type RoomState = {
   collisionWalls: CollisionWall[]
   interactionPoint: InteractionPoint
   fixtures: RoomFixture[]
+  fixturesByMap: Map<string, RoomFixture[]>
   npcs: RoomNpc[]
   activeFixtureId: string | null
   activeNpcId: string | null
@@ -69,6 +70,7 @@ export const createRoomState = (): RoomState => {
     collisionWalls,
     interactionPoint,
     fixtures,
+    fixturesByMap: new Map(),
     npcs,
     activeFixtureId: null,
     activeNpcId: null,

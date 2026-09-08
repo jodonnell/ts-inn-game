@@ -136,7 +136,11 @@ export const createRoomLoader = <TSprite extends TileSpriteLike>({
     Position.x[player] = spawn.x
     Position.y[player] = spawn.y
 
-    const nextFixtures = buildRoomFixtures(map)
+    let nextFixtures = roomState.fixturesByMap.get(mapKey)
+    if (!nextFixtures) {
+      nextFixtures = buildRoomFixtures(map)
+      roomState.fixturesByMap.set(mapKey, nextFixtures)
+    }
     const nextWalls = extractCollisionWalls(map)
     const fixtureWalls = nextFixtures.map(({ x, y, width, height }) => ({
       x,

@@ -5,8 +5,80 @@ import { spawnPlayer } from "@/src/ecs/entities/player"
 import { Position } from "@/src/ecs/components"
 import type { TiledMap } from "@/src/maps/tiled"
 import { createRoomState } from "@/src/game/roomState"
+import { createFixtureCleaningSystem } from "@/src/ecs/systems/fixtureCleaning"
 
 describe("room loader", () => {
+  it("preserves a cleaned bed across maps and loader recreation without sharing room or game state", () => {
+    const map: TiledMap = {
+      width: 20,
+      height: 12,
+      tilewidth: 32,
+      tileheight: 32,
+      layers: [
+        {
+          type: "objectgroup",
+          name: "fixtures",
+          objects: [
+            {
+              id: 1,
+              x: 100,
+              y: 100,
+              width: 64,
+              height: 32,
+              properties: [
+                { name: "fixtureType", type: "string", value: "bed" },
+                { name: "fixtureId", type: "string", value: "bed-1" },
+                { name: "durationMs", type: "int", value: 4000 },
+              ],
+            },
+          ],
+        },
+      ],
+      tilesets: [{ firstgid: 1 }],
+    }
+    const world = createGameWorld()
+    const player = spawnPlayer(world, { x: 0, y: 0 })
+    const roomState = createRoomState()
+    const makeLoader = (state = roomState) =>
+      createRoomLoader({
+        mapsByKey: { room1: map, room2: map },
+        player,
+        roomState: state,
+        mapContainer: { addChild: vi.fn(), removeChildren: vi.fn() },
+        tileSpriteFactories: {
+          room1: () => ({ x: 0, y: 0 }),
+          room2: () => ({ x: 0, y: 0 }),
+        },
+      })
+    const load = makeLoader()
+    load("room1")
+    roomState.setActiveFixtureId("bed-1")
+    createFixtureCleaningSystem(
+      player,
+      { isHeld: () => true },
+      roomState,
+    )(world, 4)
+    expect(roomState.fixtures[0].state).toBe("clean")
+
+    load("room2")
+    expect(roomState.fixtures[0].state).toBe("dirty")
+    expect(roomState.activeFixtureId).toBeNull()
+    load("room1")
+    expect(roomState.fixtures[0]).toMatchObject({
+      state: "clean",
+      progressMs: 4000,
+    })
+
+    load.unloadRoom()
+    expect(roomState.fixtures).toEqual([])
+    makeLoader()("room1")
+    expect(roomState.fixtures[0].state).toBe("clean")
+
+    const freshState = createRoomState()
+    makeLoader(freshState)("room1")
+    expect(freshState.fixtures[0].state).toBe("dirty")
+  })
+
   it("loads map data into room state and moves the player", () => {
     const map: TiledMap = {
       width: 1,
