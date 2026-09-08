@@ -821,3 +821,50 @@ describe("room loader", () => {
     expect(foregroundMapContainer.removeChildren).toHaveBeenCalledTimes(1)
   })
 })
+
+it("reloads persistent mud without blocking walking over the trail", () => {
+  const roomState = createRoomState()
+  const spot = {
+    id: "guest-mud-1",
+    type: "mud",
+    x: 492,
+    y: 264,
+    width: 24,
+    height: 12,
+    state: "dirty" as const,
+    durationMs: 2000,
+    progressMs: 0,
+  }
+  roomState.fixturesByMap.set("hallway", [spot])
+  const map: TiledMap = {
+    width: 20,
+    height: 12,
+    tilewidth: 32,
+    tileheight: 32,
+    layers: [],
+    tilesets: [],
+  }
+  const world = createGameWorld()
+  const player = spawnPlayer(world, { x: 0, y: 0 })
+  const load = createRoomLoader({
+    mapsByKey: { hallway: map },
+    player,
+    roomState,
+    mapContainer: { addChild: vi.fn(), removeChildren: vi.fn() },
+    tileSpriteFactories: { hallway: () => ({ x: 0, y: 0 }) },
+    fallbackCollisionWalls: [],
+  })
+  load("hallway")
+  expect(roomState.fixtures).toEqual([spot])
+  expect(roomState.collisionWalls).toEqual([])
+  roomState.activeFixtureId = spot.id
+  createFixtureCleaningSystem(
+    player,
+    { isHeld: () => true },
+    roomState,
+  )(world, 2)
+  load.unloadRoom()
+  load("hallway")
+  expect(roomState.fixtures[0].state).toBe("clean")
+  expect(roomState.collisionWalls).toEqual([])
+})

@@ -45,6 +45,33 @@ export const createOpeningGuestSystem =
       const dy = target.y - npc.y
       const remaining = Math.hypot(dx, dy)
       const distance = 80 * Math.max(0, _dt)
+      if (inHallway && !returning && distance > 0) {
+        const fixtures = room.fixturesByMap.get("hallway") ?? []
+        const reachedX = npc.x - Math.min(remaining, distance)
+        for (let index = 0; index < 3; index++) {
+          const x = 504 - index * 40
+          const id = `guest-mud-${index + 1}`
+          if (
+            npc.x > x &&
+            reachedX <= x &&
+            !fixtures.some((spot) => spot.id === id)
+          ) {
+            fixtures.push({
+              id,
+              type: "mud",
+              x: x - 12,
+              y: 264,
+              width: 24,
+              height: 12,
+              durationMs: 2000,
+              state: "dirty",
+              progressMs: 0,
+            })
+          }
+        }
+        room.fixturesByMap.set("hallway", fixtures)
+        if (room.activeMapKey === "hallway") room.replaceFixtures(fixtures)
+      }
       if (remaining > distance) {
         npc.x += (dx / remaining) * distance
         npc.y += (dy / remaining) * distance

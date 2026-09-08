@@ -204,3 +204,31 @@ it("animates and sounds drips only in the active room, including after containme
   expect(sound.play).toHaveBeenCalledTimes(2)
   expect(store.removeSprite).toHaveBeenCalledTimes(1)
 })
+
+it("removes cleaned mud from the floor", () => {
+  const room = createRoomState()
+  room.replaceFixtures([
+    {
+      id: "mud-1",
+      type: "mud",
+      x: 0,
+      y: 0,
+      width: 24,
+      height: 12,
+      state: "clean",
+      durationMs: 2000,
+      progressMs: 2000,
+    },
+  ])
+  const sprite = { x: 0, y: 0, setAsset: vi.fn() }
+  const store = {
+    sprites: new Map([["mud-1", sprite]]),
+    createSprite: vi.fn(),
+    addSprite: vi.fn(),
+    removeSprite: vi.fn(),
+  }
+  createFixtureRenderSystem(room, store)(createGameWorld(), 0)
+  expect(store.removeSprite).toHaveBeenCalledWith(sprite)
+  expect(store.sprites.size).toBe(0)
+  expect(store.createSprite).not.toHaveBeenCalled()
+})

@@ -37,14 +37,17 @@ export const createFixtureRenderSystem = (
       dripSeconds = 0
     }
 
-    const fixtureIds = new Set(roomState.fixtures.map((fixture) => fixture.id))
+    const visibleFixtures = roomState.fixtures.filter(
+      (fixture) => fixture.type !== "mud" || fixture.state !== "clean",
+    )
+    const fixtureIds = new Set(visibleFixtures.map((fixture) => fixture.id))
     for (const [fixtureId, sprite] of store.sprites) {
       if (fixtureIds.has(fixtureId)) continue
       store.removeSprite(sprite)
       store.sprites.delete(fixtureId)
     }
 
-    for (const fixture of roomState.fixtures) {
+    for (const fixture of visibleFixtures) {
       let sprite = store.sprites.get(fixture.id)
       const baseAsset = getFixtureAsset(fixture)
       const asset =

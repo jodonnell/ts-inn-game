@@ -1,3 +1,4 @@
+import mudTileset from "@/assets/spritesheets/mud.svg"
 import type { FixtureState } from "@/src/game/roomState"
 import leakTileset from "@/assets/spritesheets/leak.svg"
 import bathroomTileset from "@/assets/spritesheets/bathroom_tileset.png"
@@ -21,7 +22,13 @@ const containedLeak = {
   frame: { x: 64, y: 0, width: 64, height: 96 },
 }
 
+const mud = {
+  source: mudTileset,
+  frame: { x: 0, y: 0, width: 24, height: 12 },
+}
+
 const fixtureAssetsByType = {
+  mud: { dirty: mud, cleaning: mud, clean: mud },
   leak: {
     dirty: wetLeak,
     cleaning: wetLeak,

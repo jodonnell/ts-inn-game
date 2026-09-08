@@ -1,3 +1,4 @@
+import { createFixtureCleaningSystem } from "@/src/ecs/systems/fixtureCleaning"
 import room1Map from "@/assets/maps/room1.json"
 import { extractFixturePlacements, type TiledMap } from "@/src/maps/tiled"
 import type { RoomFixture } from "@/src/game/roomState"
@@ -172,3 +173,43 @@ it("exchanges keys on complaint recovery, releases the old room, and stays witho
   expect(room.handKeyToGuest()).toBe(false)
   expect(room.payments).toHaveLength(1)
 })
+
+it.each(["room-1", "room-2"])(
+  "leaves only three persistent, cleanable spots while walking to %s",
+  (roomId) => {
+    const world = createGameWorld()
+    const room = createRoomState()
+    room.activeMapKey = "hallway"
+    room.fixturesByMap.set("hallway", [])
+    const step = createOpeningGuestSystem(room, { play: vi.fn() })
+    step(world, 10)
+    expect(room.fixtures).toEqual([])
+    room.toggleRoomKey(roomId)
+    room.handKeyToGuest()
+    room.activeNpcId = "guest"
+    step(world, 10)
+    expect(room.fixtures).toEqual([])
+    room.activeNpcId = null
+    step(world, 0.5)
+    expect(room.fixtures).toHaveLength(1)
+    expect(room.fixtures[0]).toMatchObject({
+      type: "mud",
+      state: "dirty",
+      durationMs: 2000,
+    })
+    step(world, 10)
+    expect(room.fixtures).toHaveLength(3)
+    expect(new Set(room.fixtures.map((spot) => spot.x)).size).toBe(3)
+    expect(room.fixturesByMap.get("hallway")).toEqual(room.fixtures)
+    room.activeFixtureId = room.fixtures[0].id
+    createFixtureCleaningSystem(0, { isHeld: () => true }, room)(world, 2)
+    expect(room.fixtures[0].state).toBe("clean")
+    room.activeMapKey = "room"
+    room.replaceFixtures([])
+    const recreated = createOpeningGuestSystem(room, { play: vi.fn() })
+    for (let i = 0; i < 100; i++) recreated(world, 1)
+    expect(room.fixtures).toEqual([])
+    expect(room.fixturesByMap.get("hallway")).toHaveLength(3)
+    expect(room.fixturesByMap.get("hallway")![0].state).toBe("clean")
+  },
+)

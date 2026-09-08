@@ -29,3 +29,9 @@ it("shows a puddle until containment, then a bucket beneath the still-active lea
   expect(contained.source).toBe(wet.source)
   expect(contained.frame).toEqual({ x: 64, y: 0, width: 64, height: 96 })
 })
+
+it("renders a small muddy puddle until cleaning finishes", () => {
+  const dirty = getFixtureAsset({ type: "mud", state: "dirty" })
+  expect(dirty.frame).toEqual({ x: 0, y: 0, width: 24, height: 12 })
+  expect(getFixtureAsset({ type: "mud", state: "cleaning" })).toEqual(dirty)
+})

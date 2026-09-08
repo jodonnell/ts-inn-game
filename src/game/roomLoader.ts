@@ -144,12 +144,14 @@ export const createRoomLoader = <TSprite extends TileSpriteLike>({
       roomState.fixturesByMap.set(mapKey, nextFixtures)
     }
     const nextWalls = extractCollisionWalls(map)
-    const fixtureWalls = nextFixtures.map(({ x, y, width, height }) => ({
-      x,
-      y,
-      width,
-      height,
-    }))
+    const fixtureWalls = nextFixtures
+      .filter((fixture) => fixture.type !== "mud")
+      .map(({ x, y, width, height }) => ({
+        x,
+        y,
+        width,
+        height,
+      }))
     const collisionWalls = [
       ...(nextWalls.length > 0 ? nextWalls : collisionFallback),
       ...fixtureWalls,

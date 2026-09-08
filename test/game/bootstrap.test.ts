@@ -1,3 +1,4 @@
+import mudTileset from "@/assets/spritesheets/mud.svg"
 import { createKeyRackStore, createKeyRackSystem } from "@/src/render/keyRack"
 import { describe, expect, it, vi } from "vitest"
 import { createGameLoop, startGame } from "@/src/game/bootstrap"
@@ -465,6 +466,7 @@ describe("game bootstrap", () => {
       actorContainer,
     )
     expect(vi.mocked(loadFixtureTextures)).toHaveBeenCalledWith([
+      mudTileset,
       leakTileset,
       bathroomTileset,
     ])
