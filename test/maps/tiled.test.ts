@@ -427,8 +427,8 @@ describe("tiled map helpers", () => {
         y: 192,
         width: 64,
         height: 32,
-        targetMapKey: "room",
-        spawnId: "a",
+        targetMapKey: "room1",
+        spawnId: "pointA",
         interactionRequired: true,
       },
       {

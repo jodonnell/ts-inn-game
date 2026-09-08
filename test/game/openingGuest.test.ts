@@ -34,3 +34,37 @@ it("keeps one waiting guest and rings once across time, map changes, and system 
   expect(createRoomState().openingGuest).not.toBe(guest)
   expect(createRoomState().openingGuest.bellRang).toBe(false)
 })
+
+it.each([
+  ["room-1", "room", 128, 288, 352],
+  ["room-2", "room1", 384, 96, 224],
+] as const)(
+  "walks to %s and stays across map changes",
+  (id, mapKey, doorX, stayX, stayY) => {
+    const world = createGameWorld()
+    const room = createRoomState()
+    room.toggleRoomKey(id)
+    room.handKeyToGuest()
+    const guest = room.openingGuest
+    const step = createOpeningGuestSystem(room, { play: vi.fn() })
+    room.activeMapKey = "hallway"
+    room.activeNpcId = "guest"
+    step(world, 1)
+    expect(guest.npc.x).toBe(544)
+    room.activeNpcId = null
+    step(world, 0.5)
+    expect(guest.npc.x).toBeLessThan(544)
+    expect(guest.npc.x).toBeGreaterThan(doorX)
+    for (let i = 0; i < 300; i++) step(world, 0.05)
+    expect(guest).toMatchObject({
+      status: "staying",
+      assignedRoomId: id,
+      npc: { mapKey, x: stayX, y: stayY },
+    })
+    expect(room.npcs).toEqual([])
+    room.activeMapKey = mapKey
+    createOpeningGuestSystem(room, { play: vi.fn() })(world, 100)
+    expect(room.npcs).toEqual([guest.npc])
+    expect(room.payments).toHaveLength(1)
+  },
+)

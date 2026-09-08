@@ -1,3 +1,4 @@
+import { createRoomState } from "@/src/game/roomState"
 import { describe, expect, it } from "vitest"
 import { createGameText } from "@/src/game/localization"
 
@@ -43,3 +44,15 @@ describe("game localization", () => {
     })
   })
 })
+
+it.each(["en", "es"] as const)(
+  "acknowledges payment after handoff in %s",
+  (locale) => {
+    const room = createRoomState()
+    room.toggleRoomKey("room-2")
+    room.handKeyToGuest()
+    const text = createGameText(locale)
+    expect(text.npcGreeting(room.openingGuest.npc)).toContain("50")
+    expect(text.npcGreeting(room.openingGuest.npc)).not.toContain("?")
+  },
+)

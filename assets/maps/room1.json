@@ -179,7 +179,7 @@
                         {
                          "name":"teleport_spawn",
                          "type":"string",
-                         "value":"a"
+                         "value":"b"
                         }],
                  "rotation":0,
                  "type":"",

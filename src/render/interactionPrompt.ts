@@ -63,6 +63,14 @@ export const createInteractionPromptSystem =
     const slot = roomState.activeFixtureId
       ? null
       : findKeyRackSlot(roomState, playerX, playerY)
+    if (
+      slot &&
+      roomState.rooms.find((room) => room.id === slot.roomId)?.keyHolder ===
+        "guest"
+    ) {
+      prompt.visible = false
+      return
+    }
     const interaction = slot
       ? getFixtureInteractionPoint(slot)
       : getCurrentInteractionPoint(roomState)

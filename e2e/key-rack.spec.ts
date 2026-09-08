@@ -40,3 +40,95 @@ test("takes either key, carries it through rooms, and returns it to its hook", a
   await expect.poll(holders).toEqual(["rack", "rack"])
   expect(errors).toEqual([])
 })
+
+for (const [id, keyX, doorX, mapKey] of [
+  ["room-1", 552, 128, "room"],
+  ["room-2", 592, 384, "room1"],
+] as const) {
+  test(`assigns ${id}, follows the guest, and returns through its door`, async ({
+    page,
+  }, testInfo) => {
+    await gotoGame(page)
+    await setPlayerPosition(page, keyX, 208)
+    await page.keyboard.press("e")
+    await expect
+      .poll(() =>
+        page.evaluate(
+          (id) =>
+            (window.__gameTestApi as GameTestApi)
+              .getRooms()
+              .find((room) => room.id === id)?.keyHolder,
+          id,
+        ),
+      )
+      .toBe("player")
+    await setPlayerPosition(page, 544, 240)
+    await page.keyboard.press("e")
+    await expect
+      .poll(() =>
+        page.evaluate(() => window.__gameTestApi?.getConversation?.().message),
+      )
+      .toContain("50")
+    await expect
+      .poll(() =>
+        page.evaluate(
+          (id) =>
+            (window.__gameTestApi as GameTestApi)
+              .getRooms()
+              .find((room) => room.id === id),
+          id,
+        ),
+      )
+      .toMatchObject({ keyHolder: "guest", occupiedGuestId: "guest" })
+    await page.screenshot({ path: testInfo.outputPath("payment.png") })
+    await page.keyboard.press("e")
+    await expect
+      .poll(() =>
+        page.evaluate(() => window.__gameTestApi?.getConversation?.().isOpen),
+      )
+      .toBe(false)
+    await setPlayerPosition(page, doorX, 224)
+    await page.keyboard.press("e")
+    await expect
+      .poll(() =>
+        page.evaluate(() => window.__gameTestApi?.getCurrentMapKey?.()),
+      )
+      .toBe(mapKey)
+    await expect
+      .poll(
+        () =>
+          page.evaluate(
+            (mapKey) =>
+              (window.__gameTestApi as GameTestApi)
+                .getCollisionWalls()
+                .some(
+                  (wall) =>
+                    wall.x === (mapKey === "room" ? 280 : 88) &&
+                    wall.y === (mapKey === "room" ? 344 : 216) &&
+                    wall.width === 16 &&
+                    wall.height === 8,
+                ),
+            mapKey,
+          ),
+        { timeout: 12000 },
+      )
+      .toBe(true)
+    await page.screenshot({ path: testInfo.outputPath("guest-in-room.png") })
+    await setPlayerPosition(
+      page,
+      mapKey === "room" ? 288 : 80,
+      mapKey === "room" ? 256 : 80,
+    )
+    await page.keyboard.press("e")
+    await expect
+      .poll(() =>
+        page.evaluate(() => window.__gameTestApi?.getCurrentMapKey?.()),
+      )
+      .toBe("hallway")
+    await expect
+      .poll(() =>
+        page.evaluate(() => window.__gameTestApi?.getPlayerPosition().x),
+      )
+      .toBe(doorX === 128 ? 96 : 384)
+  })
+}

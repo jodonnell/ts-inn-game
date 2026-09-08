@@ -224,3 +224,42 @@ describe("interaction system", () => {
     expect(roomState.activeNpcId).toBeNull()
   })
 })
+
+it.each(["room-1", "room-2"])(
+  "hands %s to the waiting guest and records payment only once",
+  (id) => {
+    const world = createGameWorld()
+    const player = spawnPlayer(world, { x: 544, y: 240 })
+    const state = createRoomState()
+    state.activeMapKey = "hallway"
+    state.replaceNpcs([state.openingGuest.npc])
+    const conversation = { startConversation: vi.fn() }
+    const step = createInteractionSystem(
+      player,
+      { consume: () => true },
+      state,
+      { play: vi.fn() },
+      conversation,
+    )
+    step(world, 0)
+    expect(state.openingGuest.status).toBe("waiting")
+    state.toggleRoomKey(id)
+    step(world, 0)
+    expect(state.openingGuest).toMatchObject({
+      status: "walking",
+      assignedRoomId: id,
+    })
+    expect(state.rooms.find((room) => room.id === id)).toMatchObject({
+      keyHolder: "guest",
+      occupiedGuestId: "guest",
+    })
+    expect(state.payments).toEqual([
+      { guestId: "guest", roomId: id, amount: 50 },
+    ])
+    expect(state.toggleRoomKey(id)).toBe(false)
+    state.toggleRoomKey(id === "room-1" ? "room-2" : "room-1")
+    step(world, 0)
+    expect(state.payments).toHaveLength(1)
+    expect(state.rooms.filter((room) => room.occupiedGuestId)).toHaveLength(1)
+  },
+)

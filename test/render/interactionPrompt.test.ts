@@ -175,3 +175,19 @@ describe("interaction prompt system", () => {
     expect(prompt.y).toBe(100)
   })
 })
+
+it("does not offer to take a key held by the guest", () => {
+  const world = createGameWorld()
+  const player = spawnPlayer(world, { x: 552, y: 208 })
+  const prompt = { x: 0, y: 0, visible: true, text: "" }
+  const state = createRoomState()
+  state.activeMapKey = "hallway"
+  state.toggleRoomKey("room-1")
+  state.handKeyToGuest()
+  createInteractionPromptSystem(
+    player,
+    { prompt, createPrompt: () => prompt, addPrompt: () => {} },
+    state,
+  )(world, 0)
+  expect(prompt.visible).toBe(false)
+})

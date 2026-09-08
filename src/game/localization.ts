@@ -7,6 +7,12 @@ const resources = {
     translation: {
       conversation: {
         npcs: {
+          guestAssigned: {
+            dialog: {
+              message:
+                "Guest: Thank you for the key. Here is 50 for the room. I can finally get some rest.",
+            },
+          },
           guest: {
             dialog: {
               message:
@@ -42,6 +48,12 @@ const resources = {
     translation: {
       conversation: {
         npcs: {
+          guestAssigned: {
+            dialog: {
+              message:
+                "Huésped: Gracias por la llave. Aquí tiene 50 por la habitación. Por fin podré descansar.",
+            },
+          },
           guest: {
             dialog: {
               message:
@@ -86,9 +98,9 @@ export const getGameLocale = (
 }
 
 export type GameText = {
-  npcDialog: (npc: Pick<RoomNpc, "id">) => DialogNode
-  npcGreeting: (npc: Pick<RoomNpc, "id">) => string
-  npcResponses: (npc: Pick<RoomNpc, "id">) => string[]
+  npcDialog: (npc: Pick<RoomNpc, "id" | "dialogKey">) => DialogNode
+  npcGreeting: (npc: Pick<RoomNpc, "id" | "dialogKey">) => string
+  npcResponses: (npc: Pick<RoomNpc, "id" | "dialogKey">) => string[]
 }
 
 export const createGameText = (locale: GameLocale = "en"): GameText => {
@@ -104,8 +116,8 @@ export const createGameText = (locale: GameLocale = "en"): GameText => {
     resources,
   })
 
-  const npcDialog = (npc: Pick<RoomNpc, "id">) =>
-    i18n.t(`conversation.npcs.${npc.id}.dialog`, {
+  const npcDialog = (npc: Pick<RoomNpc, "id" | "dialogKey">) =>
+    i18n.t(`conversation.npcs.${npc.dialogKey ?? npc.id}.dialog`, {
       defaultValue: i18n.t("conversation.npcs.manager.dialog", {
         returnObjects: true,
       }),

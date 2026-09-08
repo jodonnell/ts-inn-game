@@ -14,6 +14,7 @@ export type RoomFixture = FixturePlacement & {
 export type RoomNpc = {
   id: string
   name: string
+  dialogKey?: string
   mapKey: string
   x: number
   y: number
@@ -25,16 +26,19 @@ export type GuestRoom = {
   id: string
   mapKey: string
   occupiedGuestId: string | null
-  keyHolder: "rack" | "player"
+  keyHolder: "rack" | "player" | "guest"
 }
 
 export type RoomState = {
   openingGuest: {
     npc: RoomNpc
-    status: "waiting"
+    status: "waiting" | "walking" | "staying"
+    assignedRoomId?: string
     bellRang: boolean
     collisionWall?: CollisionWall
   }
+  payments: { guestId: string; roomId: string; amount: number }[]
+  handKeyToGuest: () => boolean
   activeMapKey: string | null
   rooms: GuestRoom[]
   toggleRoomKey: (roomId: string) => boolean
@@ -96,6 +100,24 @@ export const createRoomState = (): RoomState => {
       status: "waiting",
       bellRang: false,
     },
+    payments: [],
+    handKeyToGuest: () => {
+      const guest = roomState.openingGuest
+      const room = roomState.rooms.find((room) => room.keyHolder === "player")
+      if (guest.status !== "waiting" || !room || room.occupiedGuestId)
+        return false
+      room.keyHolder = "guest"
+      room.occupiedGuestId = guest.npc.id
+      guest.assignedRoomId = room.id
+      guest.status = "walking"
+      guest.npc.dialogKey = "guestAssigned"
+      roomState.payments.push({
+        guestId: guest.npc.id,
+        roomId: room.id,
+        amount: 50,
+      })
+      return true
+    },
     activeMapKey: null,
     rooms: [
       {
@@ -113,7 +135,7 @@ export const createRoomState = (): RoomState => {
     ],
     toggleRoomKey: (roomId) => {
       const room = roomState.rooms.find((room) => room.id === roomId)
-      if (!room) return false
+      if (!room || room.keyHolder === "guest") return false
       if (room.keyHolder === "player") {
         room.keyHolder = "rack"
         return true

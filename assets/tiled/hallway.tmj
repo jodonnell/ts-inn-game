@@ -219,12 +219,12 @@
                         {
                          "name":"teleport",
                          "type":"string",
-                         "value":"room"
+                         "value":"room1"
                         }, 
                         {
                          "name":"teleport_spawn",
                          "type":"string",
-                         "value":"a"
+                         "value":"pointA"
                         }, 
                         {
                          "name":"interactionRequired",
@@ -378,6 +378,24 @@
                  "width":32,
                  "x":96,
                  "y":224
+                },
+                {
+                 "height":32,
+                 "id":18,
+                 "name":"",
+                 "opacity":1,
+                 "properties":[
+                        {
+                         "name":"player_spawn",
+                         "type":"string",
+                         "value":"b"
+                        }],
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":32,
+                 "x":384,
+                 "y":224
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -386,7 +404,7 @@
          "y":0
         }],
  "nextlayerid":7,
- "nextobjectid":18,
+ "nextobjectid":19,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.12.1",

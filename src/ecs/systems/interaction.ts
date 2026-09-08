@@ -44,6 +44,7 @@ export const createInteractionSystem =
     const npc = findNpcInInteractionRange(playerX, playerY, roomState.npcs)
     if (npc) {
       if (!input.consume("interact")) return
+      if (npc.id === roomState.openingGuest.npc.id) roomState.handKeyToGuest()
       roomState.setActiveNpcId(npc.id)
       conversation.startConversation(npc)
       return
