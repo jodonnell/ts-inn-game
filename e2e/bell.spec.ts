@@ -20,3 +20,9 @@ test("rings the bell when interacting", async ({ page }) => {
   const playCountAfter = await getAudioPlayCount(page)
   expect(playCountAfter).toBeGreaterThan(playCountBefore)
 })
+
+test("rings the opening bell before the player interacts", async ({ page }) => {
+  await installAudioSpy(page)
+  await gotoGame(page)
+  await waitForAudioPlayCountToIncrease(page, 0)
+})

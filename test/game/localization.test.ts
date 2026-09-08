@@ -2,6 +2,16 @@ import { describe, expect, it } from "vitest"
 import { createGameText } from "@/src/game/localization"
 
 describe("game localization", () => {
+  it("lets the soaked guest request a room without assigning one", () => {
+    expect(createGameText("en").npcDialog({ id: "guest" })).toEqual({
+      message:
+        "Guest: That storm flooded the road. I'm soaked through and haven't slept all night. Do you have a room?",
+    })
+    expect(createGameText("es").npcGreeting({ id: "guest" })).toBe(
+      "Huésped: La tormenta inundó el camino. Estoy empapado y no he dormido en toda la noche. ¿Tiene una habitación?",
+    )
+  })
+
   it("translates the manager greeting by locale", () => {
     expect(createGameText("en").npcGreeting({ id: "manager" })).toBe(
       "Chief: I'm so hungry for lunch maybe I'll eat some chocolate covered almonds with a 10oz whiskey to wash it down!",

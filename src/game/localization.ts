@@ -7,6 +7,12 @@ const resources = {
     translation: {
       conversation: {
         npcs: {
+          guest: {
+            dialog: {
+              message:
+                "Guest: That storm flooded the road. I'm soaked through and haven't slept all night. Do you have a room?",
+            },
+          },
           manager: {
             dialog: {
               message:
@@ -36,6 +42,12 @@ const resources = {
     translation: {
       conversation: {
         npcs: {
+          guest: {
+            dialog: {
+              message:
+                "Huésped: La tormenta inundó el camino. Estoy empapado y no he dormido en toda la noche. ¿Tiene una habitación?",
+            },
+          },
           manager: {
             dialog: {
               message:

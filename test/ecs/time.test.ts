@@ -3,6 +3,10 @@ import { createGameWorld } from "@/src/ecs/world"
 import { createGameTimeState, createTimeSystem } from "@/src/ecs/systems/time"
 
 describe("ecs time system", () => {
+  it("opens Day 1 at 5:32 AM", () => {
+    expect(createGameTimeState()).toEqual({ minutes: 332, daysPassed: 0 })
+  })
+
   it("advances game minutes based on real minutes per day", () => {
     const world = createGameWorld()
     const state = createGameTimeState(0)

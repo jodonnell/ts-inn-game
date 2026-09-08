@@ -24,7 +24,7 @@ import { createTeleportSystem } from "@/src/ecs/systems/teleport"
 import { createRoomLoader } from "@/src/game/roomLoader"
 import { installGameTestApi } from "@/src/game/testHooks"
 import { createConversationSystem } from "@/src/game/conversation"
-import { createNpcScheduleSystem } from "@/src/game/npcSchedule"
+import { createOpeningGuestSystem } from "@/src/game/openingGuest"
 import { createTimeDisplayStore } from "@/src/render/timeDisplay"
 import {
   createConversationDialogStore,
@@ -65,7 +65,7 @@ const cameraSystem = vi.fn()
 const promptSystem = vi.fn()
 const interactionSystem = vi.fn()
 const conversationSystem = vi.fn()
-const npcScheduleSystem = vi.fn()
+const openingGuestSystem = vi.fn()
 const timeSystem = vi.fn()
 const timeState = { minutes: 0 }
 const timeDisplaySystem = vi.fn()
@@ -229,11 +229,12 @@ vi.mock("@/src/game/conversation", async (importOriginal) => {
   }
 })
 
-vi.mock("@/src/game/npcSchedule", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/src/game/npcSchedule")>()
+vi.mock("@/src/game/openingGuest", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/src/game/openingGuest")>()
   return {
     ...actual,
-    createNpcScheduleSystem: vi.fn(() => npcScheduleSystem),
+    createOpeningGuestSystem: vi.fn(() => openingGuestSystem),
   }
 })
 
@@ -690,8 +691,7 @@ describe("game bootstrap", () => {
     )
     const [, , onConversationClose] =
       vi.mocked(createConversationSystem).mock.calls[0] ?? []
-    const [{ roomState }] =
-      vi.mocked(createNpcScheduleSystem).mock.calls[0] ?? []
+    const [roomState] = vi.mocked(createOpeningGuestSystem).mock.calls[0] ?? []
     roomState.setActiveNpcId("manager")
     onConversationClose()
     expect(roomState.activeNpcId).toBeNull()
@@ -708,14 +708,10 @@ describe("game bootstrap", () => {
         flushQueuedActions: expect.any(Function),
       }),
     )
-    expect(vi.mocked(createNpcScheduleSystem)).toHaveBeenCalledWith({
-      gameTime: timeState,
-      roomState: expect.any(Object),
-      scheduleState: expect.objectContaining({
-        manager: expect.objectContaining({ id: "manager" }),
-      }),
-      getCurrentMapKey: loadRoom.getCurrentMapKey,
-    })
+    expect(vi.mocked(createOpeningGuestSystem)).toHaveBeenCalledWith(
+      roomState,
+      expect.objectContaining({ play: expect.any(Function) }),
+    )
 
     expect(vi.mocked(createLoop)).toHaveBeenCalledWith({
       world,
@@ -727,7 +723,7 @@ describe("game bootstrap", () => {
         interactionSystem,
         teleportSystem,
         timeSystem,
-        npcScheduleSystem,
+        openingGuestSystem,
         fixtureTargetingSystem,
         fixtureCleaningSystem,
         inputFlushSystem,

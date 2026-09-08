@@ -29,6 +29,12 @@ export type GuestRoom = {
 }
 
 export type RoomState = {
+  openingGuest: {
+    npc: RoomNpc
+    status: "waiting"
+    bellRang: boolean
+    collisionWall?: CollisionWall
+  }
   activeMapKey: string | null
   rooms: GuestRoom[]
   toggleRoomKey: (roomId: string) => boolean
@@ -77,6 +83,19 @@ export const createRoomState = (): RoomState => {
   const npcs: RoomNpc[] = []
   const teleportState: TeleportState = { zones: [] }
   const roomState: RoomState = {
+    openingGuest: {
+      npc: {
+        id: "guest",
+        name: "Soaked guest",
+        mapKey: "hallway",
+        x: 544,
+        y: 256,
+        width: 32,
+        height: 32,
+      },
+      status: "waiting",
+      bellRang: false,
+    },
     activeMapKey: null,
     rooms: [
       {

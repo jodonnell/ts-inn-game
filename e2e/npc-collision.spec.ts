@@ -1,31 +1,19 @@
+import type { GameTestApi } from "@/src/game/testHooks"
 import { expect, test } from "@playwright/test"
-import { getPlayerPosition, gotoGame } from "@/e2e/helpers/gameTestApi"
+import {
+  getPlayerPosition,
+  gotoGame,
+  movePlayerToNpc,
+} from "@/e2e/helpers/gameTestApi"
 
-test("keeps room collision after the manager transfers there", async ({
+test("keeps room collision while the guest waits at reception", async ({
   page,
 }) => {
   await gotoGame(page)
-  await page.waitForTimeout(12000)
-
-  await page.evaluate(() => {
-    const api = window.__gameTestApi as typeof window.__gameTestApi & {
-      teleportTo?: (mapKey: string, spawnId?: string) => boolean
-    }
-    api.teleportTo?.("room")
-  })
-
-  await expect
-    .poll(
-      () =>
-        page.evaluate(() => {
-          const api = window.__gameTestApi as typeof window.__gameTestApi & {
-            movePlayerToNpc?: (npcId: string) => boolean
-          }
-          return api.movePlayerToNpc?.("manager") ?? false
-        }),
-      { timeout: 15_000 },
-    )
-    .toBe(true)
+  await page.evaluate(() =>
+    (window.__gameTestApi as GameTestApi).teleportTo("room"),
+  )
+  expect(await movePlayerToNpc(page, "guest")).toBe(false)
 
   const hallwayLoad = await page.evaluate(() => {
     const api = window.__gameTestApi as typeof window.__gameTestApi & {
