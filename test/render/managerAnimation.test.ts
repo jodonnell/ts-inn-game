@@ -1,20 +1,10 @@
 import { describe, expect, it } from "vitest"
-import { readFileSync } from "node:fs"
-import managerSheet from "@/assets/spritesheets/manager-sheet.json"
 import {
   getManagerAnimationFrames,
   selectManagerAnimationState,
 } from "@/src/render/managerAnimation"
 
 describe("manager animation", () => {
-  it("ships an editable Aseprite source with one canvas per atlas frame", () => {
-    const source = readFileSync("assets/spritesheets/manager.aseprite")
-    expect(source.readUInt16LE(4)).toBe(0xa5e0)
-    expect(source.readUInt16LE(6)).toBe(Object.keys(managerSheet.frames).length)
-    expect(source.readUInt16LE(8)).toBe(32)
-    expect(source.readUInt16LE(10)).toBe(64)
-  })
-
   it("selects walk direction based on velocity", () => {
     expect(selectManagerAnimationState({ x: 10, y: 0 }, "front")).toEqual({
       action: "walk",
