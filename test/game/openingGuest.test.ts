@@ -175,7 +175,7 @@ it("exchanges keys on complaint recovery, releases the old room, and stays witho
 })
 
 it.each(["room-1", "room-2"])(
-  "leaves only three persistent, cleanable spots while walking to %s",
+  "leaves persistent, cleanable spots along the hallway route to %s",
   (roomId) => {
     const world = createGameWorld()
     const room = createRoomState()
@@ -198,8 +198,10 @@ it.each(["room-1", "room-2"])(
       durationMs: 2000,
     })
     step(world, 10)
-    expect(room.fixtures).toHaveLength(3)
-    expect(new Set(room.fixtures.map((spot) => spot.x)).size).toBe(3)
+    expect(room.fixtures).toHaveLength(roomId === "room-1" ? 10 : 4)
+    expect(new Set(room.fixtures.map((spot) => spot.x)).size).toBe(
+      roomId === "room-1" ? 10 : 4,
+    )
     expect(room.fixturesByMap.get("hallway")).toEqual(room.fixtures)
     room.activeFixtureId = room.fixtures[0].id
     createFixtureCleaningSystem(0, { isHeld: () => true }, room)(world, 2)
@@ -209,7 +211,44 @@ it.each(["room-1", "room-2"])(
     const recreated = createOpeningGuestSystem(room, { play: vi.fn() })
     for (let i = 0; i < 100; i++) recreated(world, 1)
     expect(room.fixtures).toEqual([])
-    expect(room.fixturesByMap.get("hallway")).toHaveLength(3)
+    expect(room.fixturesByMap.get("hallway")).toHaveLength(
+      roomId === "room-1" ? 10 : 8,
+    )
     expect(room.fixturesByMap.get("hallway")![0].state).toBe("clean")
   },
 )
+
+it("spaces mud along actual movement across ticks and system recreation", () => {
+  const world = createGameWorld()
+  const room = createRoomState()
+  room.activeMapKey = "hallway"
+  room.toggleRoomKey("room-1")
+  room.handKeyToGuest()
+  room.openingGuest.npc.x = 224
+  room.openingGuest.npc.y = 328
+  const step = createOpeningGuestSystem(room, { play: vi.fn() })
+  step(world, 0.25)
+  expect(room.fixtures).toEqual([])
+  createOpeningGuestSystem(room, { play: vi.fn() })(world, 0.25)
+  expect(room.fixtures).toHaveLength(1)
+  expect(room.fixtures[0]).toMatchObject({ x: 180, y: 296 })
+  step(world, 10)
+  expect(room.fixtures.map(({ x, y }) => ({ x, y }))).toEqual([
+    { x: 180, y: 296 },
+    { x: 148, y: 272 },
+    { x: 116, y: 248 },
+  ])
+})
+
+it("leaves a visible trail at the game's 60 Hz simulation rate", () => {
+  const world = createGameWorld()
+  const room = createRoomState()
+  room.activeMapKey = "hallway"
+  room.toggleRoomKey("room-1")
+  room.handKeyToGuest()
+  const step = createOpeningGuestSystem(room, { play: vi.fn() })
+  for (let frame = 0; frame < 300; frame++) step(world, 1 / 60)
+  expect(room.fixtures).toHaveLength(10)
+  expect(room.fixtures[0].x).toBeCloseTo(492)
+  expect(room.fixtures[9].x).toBeCloseTo(132)
+})

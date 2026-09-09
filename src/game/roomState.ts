@@ -39,6 +39,7 @@ export type RoomState = {
       | "returning"
       | "complaining"
       | "departed"
+    mudDistance?: number
     inspectionSeconds: number
     assignedRoomId?: string
     bellRang: boolean
