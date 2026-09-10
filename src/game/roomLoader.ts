@@ -99,7 +99,7 @@ export const createRoomLoader = <TSprite extends TileSpriteLike>({
     roomState.replaceCollisionWalls(collisionFallback)
     roomState.replaceInteractionPoint(interactionFallback)
     roomState.replaceFixtures([])
-    roomState.replaceNpcs([])
+    roomState.projectNpcs(null)
     roomState.replaceTeleportZones([])
     camera?.setBounds(emptyBounds)
   }
@@ -163,7 +163,7 @@ export const createRoomLoader = <TSprite extends TileSpriteLike>({
     roomState.replaceInteractionPoint(nextInteraction)
 
     roomState.replaceFixtures(nextFixtures)
-    roomState.replaceNpcs([])
+    roomState.projectNpcs(mapKey)
     roomState.replaceTeleportZones(extractTeleportZones(map))
 
     return true

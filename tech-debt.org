@@ -13,7 +13,7 @@ Architecture review backlog focused on extending the game beyond the opening gue
 - Run =npm run prettier=, =npm run lint=, and =npm run test= after every change.
 - Priority A: address before expanding guests and rooms. Priority B: address before expanding the affected subsystem.
 
-* IN_PROGRESS [#A] Give the NPC population a single owner
+* DONE [#A] Give the NPC population a single owner
 ** Evidence and impact
 [[file:src/game/openingGuest.ts][openingGuest.ts]] replaces the active NPC list with either the opening guest or an empty array on every tick. [[file:src/game/npcSchedule.ts][npcSchedule.ts]] similarly replaces it with the manager or nothing.
 
@@ -23,7 +23,7 @@ Maintain a shared NPC registry keyed by stable ID. Individual behaviors update t
 ** Completion criteria
 - [X] Two independently updated NPCs remain visible and interactable in the same map.
 - [X] Moving or removing one NPC preserves the other NPC and its collision body.
-- [ ] Map transitions derive visibility from persistent NPC locations.
+- [X] Map transitions derive visibility from persistent NPC locations.
 - [X] Behavior systems no longer replace the complete active NPC list.
 ** DONE First atomic step: shared NPC population projection
 Add a failing coexistence test and extract shared population projection without changing the opening guest's behavior.
@@ -32,7 +32,10 @@ Add a failing coexistence test and extract shared population projection without 
 - Regression coverage exercises both system orders, interaction targeting, movement, departure, and preservation of map collision walls.
 - Confirmed the coexistence tests failed before implementation; formatting, lint, and all 249 tests now pass.
 - The manager schedule remains unregistered, preserving the current opening scene.
-- Next atomic step: project registered NPC locations immediately when loading/unloading maps, with transition and revisit coverage. The loader currently clears the active NPC list until a behavior projects it again.
+** DONE Second atomic step: project NPCs during map transitions
+- Map loading now projects registered NPC locations immediately; unloading clears the projection while preserving the registry.
+- Regression coverage verifies initial visibility, transitions, target cleanup, collision preservation, and revisits after an offscreen location update without a behavior tick.
+- Confirmed the regression failed before implementation; formatting, lint, and all 250 tests pass.
 
 
 * TODO [#A] Move room-specific navigation and configuration into content data

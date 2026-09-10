@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest"
+import { getNpcCollisionWall } from "@/src/game/npcs"
 import { createRoomLoader } from "@/src/game/roomLoader"
 import { createGameWorld } from "@/src/ecs/world"
 import { spawnPlayer } from "@/src/ecs/entities/player"
@@ -8,6 +9,69 @@ import { createRoomState } from "@/src/game/roomState"
 import { createFixtureCleaningSystem } from "@/src/ecs/systems/fixtureCleaning"
 
 describe("room loader", () => {
+  it("projects persistent NPC locations on transitions, unload, and revisits without a behavior tick", () => {
+    const world = createGameWorld()
+    const player = spawnPlayer(world, { x: 0, y: 0 })
+    const roomState = createRoomState()
+    const guest = { ...roomState.openingGuest.npc }
+    const manager = { ...guest, id: "manager", mapKey: "room", x: 100 }
+    roomState.updateNpc(guest)
+    roomState.updateNpc(manager)
+    const map: TiledMap = {
+      width: 20,
+      height: 12,
+      tilewidth: 32,
+      tileheight: 32,
+      layers: [],
+      tilesets: [],
+    }
+    const wall = { x: 0, y: 0, width: 32, height: 32 }
+    const load = createRoomLoader({
+      mapsByKey: { hallway: map, room: map },
+      player,
+      roomState,
+      mapContainer: { addChild: vi.fn(), removeChildren: vi.fn() },
+      tileSpriteFactories: {
+        hallway: () => ({ x: 0, y: 0 }),
+        room: () => ({ x: 0, y: 0 }),
+      },
+      fallbackCollisionWalls: [wall],
+    })
+
+    load("hallway")
+    expect(roomState.npcs).toEqual([guest])
+    expect(roomState.collisionWalls).toEqual([wall, getNpcCollisionWall(guest)])
+    roomState.setActiveNpcId(guest.id)
+
+    load("room")
+    expect(roomState.npcs).toEqual([manager])
+    expect(roomState.activeNpcId).toBeNull()
+    expect(roomState.collisionWalls).toEqual([
+      wall,
+      getNpcCollisionWall(manager),
+    ])
+    roomState.setActiveNpcId(manager.id)
+    load.unloadRoom()
+    expect(roomState.npcs).toEqual([])
+    expect(roomState.activeNpcId).toBeNull()
+    expect(roomState.collisionWalls).toEqual([wall])
+
+    roomState.updateNpc({ ...guest, mapKey: "room", x: 200 })
+    load("hallway")
+    expect(roomState.npcs).toEqual([])
+    expect(roomState.collisionWalls).toEqual([wall])
+    load("room")
+    expect(roomState.npcs).toEqual([
+      { ...guest, mapKey: "room", x: 200 },
+      manager,
+    ])
+    expect(roomState.collisionWalls).toEqual([
+      wall,
+      getNpcCollisionWall({ ...guest, x: 200 }),
+      getNpcCollisionWall(manager),
+    ])
+  })
+
   it("preserves a cleaned bed across maps and loader recreation without sharing room or game state", () => {
     const map: TiledMap = {
       width: 20,
