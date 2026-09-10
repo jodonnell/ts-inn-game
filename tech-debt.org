@@ -25,7 +25,7 @@ Maintain a shared NPC registry keyed by stable ID. Individual behaviors update t
 - [X] Moving or removing one NPC preserves the other NPC and its collision body.
 - [ ] Map transitions derive visibility from persistent NPC locations.
 - [X] Behavior systems no longer replace the complete active NPC list.
-** First atomic step
+** DONE First atomic step: shared NPC population projection
 Add a failing coexistence test and extract shared population projection without changing the opening guest's behavior.
 ** Progress (2026-09-09)
 - Completed the first atomic step: =RoomState= owns a stable-ID NPC registry and shared visibility/collision projection. Both behaviors update their own record and invoke that projection.
