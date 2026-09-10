@@ -47,17 +47,22 @@ Room definitions live in [[file:src/game/roomState.ts][roomState.ts]], key slots
 Define rooms using stable map and marker references for entrances, guest destinations, and key slots. Resolve room-condition checks from assigned-room fixture data. Keep opening-story choices explicit while removing assumptions about the number and layout of rooms.
 ** Completion criteria
 - [X] A third room can be registered without a new branch in guest movement logic.
-- [ ] Player and NPC door destinations reference authored map data.
-- [ ] Moving a destination marker changes the guest destination without a behavior-code edit.
+- [X] Player and NPC door destinations reference authored map data.
+- [X] Moving a destination marker changes the guest destination without a behavior-code edit.
 - [ ] Complaint checks inspect the assigned room's relevant fixtures instead of a fixed room/leak pair.
-- [ ] Invalid room or marker references fail validation with useful diagnostics.
+- [X] Invalid room or marker references fail validation with useful diagnostics.
 ** DONE First atomic step: room-defined guest destinations
 - Existing room definitions now own hallway entrances, interior entrances, and guest destinations; guest movement reads those coordinates in both directions without a room-ID branch.
 - Regression coverage changes all destination coordinates for both existing room IDs and registers a third room, then verifies arrival, staying, and return to the complaint location.
 - Confirmed all three regression cases failed before implementation; formatting, lint, and all 253 tests pass.
 - Navigation coordinates are still defined in =roomState.ts=. Authored map-marker references and validation, shared player/NPC destinations, key-slot configuration, and assigned-room fixture checks remain follow-up work. General pathfinding remains deferred.
+** DONE Second atomic step: validated authored navigation markers
+- =roomContent.ts= defines room navigation using map/marker references and resolves them at state creation with room-specific diagnostics for missing maps or markers. Player map loading and room navigation share the authored map registry and spawn-point resolver.
+- Added guest destination markers to both bedrooms, corrected the second hallway door's stale =pointA= reference to =a=, and aligned the first hallway return marker at x=128 with the existing guest entrance.
+- Regression tests move authored markers (including layer offsets and object height), verify guest travel in both directions and shared player destinations, and reject missing maps/markers. Bootstrap fixtures now include required navigation markers.
+- Confirmed the regressions failed before implementation; formatting, lint, all 256 tests, and the production build pass. Standalone TypeScript checking remains blocked by repository type errors, including the deprecated =baseUrl= option.
 ** Next atomic step
-Replace room navigation coordinates with validated authored map-marker references, sharing door destination markers with player teleportation.
+Resolve complaint checks from the assigned room's relevant authored fixtures instead of the fixed room/leak pair. Key-slot configuration remains follow-up work.
 
 * TODO [#A] Separate persistent world state from the active map view
 ** Evidence and impact

@@ -1,3 +1,6 @@
+import hallwayJson from "@/assets/tiled/hallway.tmj?raw"
+import roomJson from "@/assets/tiled/room.tmj?raw"
+import { findSpawnPoint, extractTeleportZones } from "@/src/maps/tiled"
 import { createFixtureCleaningSystem } from "@/src/ecs/systems/fixtureCleaning"
 import room1Map from "@/assets/maps/room1.json"
 import { extractFixturePlacements, type TiledMap } from "@/src/maps/tiled"
@@ -302,3 +305,87 @@ it.each(["room-1", "room-2", "room-3"])(
     })
   },
 )
+
+const navigationMaps = (): Record<string, TiledMap> => {
+  const maps = {
+    hallway: JSON.parse(hallwayJson) as TiledMap,
+    room: JSON.parse(roomJson) as TiledMap,
+    room1: structuredClone(room1Map) as TiledMap,
+  }
+  for (const map of [maps.room, maps.room1]) {
+    for (const layer of map.layers) {
+      if (layer.type === "objectgroup")
+        layer.objects = layer.objects.filter(
+          (object) => object.name !== "guest_destination",
+        )
+    }
+    map.layers.push({
+      type: "objectgroup",
+      name: "guest markers",
+      objects: [
+        {
+          id: 999,
+          name: "guest_destination",
+          x: 224,
+          y: 304,
+          width: 0,
+          height: 16,
+        },
+      ],
+    })
+  }
+  return maps
+}
+
+it.each(["room-1", "room-2"])(
+  "resolves moved authored markers for %s and shares player door destinations",
+  (id) => {
+    const maps = navigationMaps()
+    for (const map of Object.values(maps)) {
+      for (const layer of map.layers) {
+        if (layer.type !== "objectgroup" || layer.name !== "spawns") continue
+        layer.offsetx = 16
+        layer.offsety = 8
+      }
+    }
+    const room = createRoomState(maps)
+    const assigned = room.rooms.find((candidate) => candidate.id === id)!
+    const entry = extractTeleportZones(maps.hallway).find(
+      (zone) => zone.targetMapKey === assigned.mapKey,
+    )!
+    const exit = extractTeleportZones(maps[assigned.mapKey]).find(
+      (zone) => zone.targetMapKey === "hallway",
+    )!
+    const interior = findSpawnPoint(maps[assigned.mapKey], entry.spawnId!)
+    const hallway = findSpawnPoint(maps.hallway, exit.spawnId!)
+    expect(interior).not.toBeNull()
+    expect(assigned.navigation.interiorEntrance).toEqual(interior)
+    expect(assigned.navigation.hallwayEntrance).toEqual(hallway)
+    room.toggleRoomKey(id)
+    room.handKeyToGuest()
+    const world = createGameWorld()
+    const step = createOpeningGuestSystem(room, { play: vi.fn() })
+    step(world, 20)
+    expect(room.openingGuest.npc).toMatchObject({
+      mapKey: assigned.mapKey,
+      ...interior,
+    })
+    step(world, 20)
+    expect(room.openingGuest.npc).toMatchObject({ x: 224, y: 320 })
+    room.openingGuest.status = "returning"
+    step(world, 20)
+    expect(room.openingGuest.npc).toMatchObject({
+      mapKey: "hallway",
+      ...hallway,
+    })
+  },
+)
+
+it("validates missing room maps and navigation markers with room context", () => {
+  const maps = navigationMaps()
+  delete maps.room
+  expect(() => createRoomState(maps)).toThrow(/room-1.*room/)
+  const missingMarker = navigationMaps()
+  missingMarker.room.layers = []
+  expect(() => createRoomState(missingMarker)).toThrow(/room-1.*room.*a/)
+})

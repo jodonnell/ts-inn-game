@@ -39,11 +39,8 @@ import {
 } from "@/src/game/conversation"
 import { createGameText, getGameLocale } from "@/src/game/localization"
 import { createConversationDialogStore } from "@/src/render/conversationDialog"
-import type { TiledMap } from "@/src/maps/tiled"
 import innMap from "@/assets/maps/inn.json"
-import roomMapJson from "@/assets/tiled/room.tmj?raw"
-import room1Map from "@/assets/maps/room1.json"
-import hallwayMapJson from "@/assets/tiled/hallway.tmj?raw"
+import { guestRoomMaps } from "@/src/game/roomContent"
 import dripSfx from "@/assets/sfx/drip.wav"
 import bellSfx from "@/assets/sfx/bell.mp3"
 import { createPixiMultiTilesetSpriteFactory } from "@/src/render/tilemap"
@@ -76,9 +73,6 @@ export type GameState = {
   conversationState: ReturnType<typeof createConversationState>
   conversationStarter: ReturnType<typeof createConversationStarter>
 }
-
-const hallwayMap = JSON.parse(hallwayMapJson) as TiledMap
-const roomMap = JSON.parse(roomMapJson) as TiledMap
 
 const getSearchParams = () => {
   if (typeof window === "undefined") return new URLSearchParams()
@@ -142,9 +136,7 @@ export const initializeGame = async (): Promise<GameState> => {
   const renderStore = createPixiRenderStore(app, spritesheet, actorContainer)
   const defaultMapsByKey = {
     inn: innMap,
-    room: roomMap,
-    room1: room1Map,
-    hallway: hallwayMap,
+    ...guestRoomMaps,
   }
   const fixtureName = params.has("e2e") ? params.get("fixture") : null
   const fixtureMaps = fixtureName ? getE2EMapFixture(fixtureName) : null

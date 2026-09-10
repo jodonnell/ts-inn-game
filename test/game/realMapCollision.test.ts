@@ -49,7 +49,7 @@ describe("real map collision", () => {
       movementSystem(world, 1 / 60)
     }
 
-    expect(Position.x[player]).toBe(96)
+    expect(Position.x[player]).toBe(128)
     expect(Position.y[player]).toBe(302)
   })
 })

@@ -1,3 +1,10 @@
+import {
+  guestRoomMaps,
+  guestRoomDefinitions,
+  resolveGuestRooms,
+  type GuestRoomDefinition,
+} from "@/src/game/roomContent"
+import type { TiledMap } from "@/src/maps/tiled"
 import { getNpcCollisionWall } from "@/src/game/npcs"
 import type { CollisionWall } from "@/src/ecs/systems/movement"
 import type { TeleportState } from "@/src/ecs/systems/teleport"
@@ -96,7 +103,10 @@ const copyInteractionPoint = (
   target.bounds.height = source.bounds.height
 }
 
-export const createRoomState = (): RoomState => {
+export const createRoomState = (
+  maps: Record<string, TiledMap> = guestRoomMaps,
+  definitions: GuestRoomDefinition[] = guestRoomDefinitions,
+): RoomState => {
   const collisionWalls: CollisionWall[] = []
   const interactionPoint = createDisabledInteractionPoint()
   const fixtures: RoomFixture[] = []
@@ -158,30 +168,7 @@ export const createRoomState = (): RoomState => {
       return true
     },
     activeMapKey: null,
-    rooms: [
-      {
-        id: "room-1",
-        mapKey: "room",
-        navigation: {
-          hallwayEntrance: { x: 128, y: 256 },
-          interiorEntrance: { x: 288, y: 256 },
-          guestDestination: { x: 288, y: 352 },
-        },
-        occupiedGuestId: null,
-        keyHolder: "rack",
-      },
-      {
-        id: "room-2",
-        mapKey: "room1",
-        navigation: {
-          hallwayEntrance: { x: 384, y: 256 },
-          interiorEntrance: { x: 288, y: 256 },
-          guestDestination: { x: 288, y: 352 },
-        },
-        occupiedGuestId: null,
-        keyHolder: "rack",
-      },
-    ],
+    rooms: resolveGuestRooms(maps, definitions),
     toggleRoomKey: (roomId) => {
       const room = roomState.rooms.find((room) => room.id === roomId)
       if (!room || room.keyHolder === "guest") return false

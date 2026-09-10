@@ -83,6 +83,18 @@ const map = vi.hoisted(() => ({
   tileheight: 32,
   layers: [
     {
+      type: "objectgroup",
+      name: "navigation",
+      objects: ["a", "b", "guest_destination"].map((name, id) => ({
+        id,
+        name,
+        x: 32,
+        y: 32,
+        width: 0,
+        height: 0,
+      })),
+    },
+    {
       type: "tilelayer",
       name: "ground",
       width: 2,
@@ -105,6 +117,18 @@ const roomTmjMap = vi.hoisted(() => ({
   tilewidth: 32,
   tileheight: 32,
   layers: [
+    {
+      type: "objectgroup",
+      name: "navigation",
+      objects: ["a", "b", "guest_destination"].map((name, id) => ({
+        id,
+        name,
+        x: 32,
+        y: 32,
+        width: 0,
+        height: 0,
+      })),
+    },
     {
       type: "tilelayer",
       name: "ground",

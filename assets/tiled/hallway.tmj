@@ -224,7 +224,7 @@
                         {
                          "name":"teleport_spawn",
                          "type":"string",
-                         "value":"pointA"
+                         "value":"a"
                         }, 
                         {
                          "name":"interactionRequired",
@@ -376,7 +376,7 @@
                  "type":"",
                  "visible":true,
                  "width":32,
-                 "x":96,
+                 "x":128,
                  "y":224
                 },
                 {
