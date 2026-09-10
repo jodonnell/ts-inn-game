@@ -1,3 +1,4 @@
+import { getNpcCollisionWall } from "@/src/game/npcs"
 import type { CollisionWall } from "@/src/ecs/systems/movement"
 import type { TeleportState } from "@/src/ecs/systems/teleport"
 import type { InteractionPoint } from "@/src/game/fixtureInteraction"
@@ -43,7 +44,6 @@ export type RoomState = {
     inspectionSeconds: number
     assignedRoomId?: string
     bellRang: boolean
-    collisionWall?: CollisionWall
   }
   payments: { guestId: string; roomId: string; amount: number }[]
   handKeyToGuest: () => boolean
@@ -62,6 +62,8 @@ export type RoomState = {
   replaceCollisionWalls: (walls: CollisionWall[]) => void
   replaceInteractionPoint: (point: InteractionPoint) => void
   replaceFixtures: (fixtures: RoomFixture[]) => void
+  updateNpc: (npc: RoomNpc, present?: boolean) => void
+  projectNpcs: (mapKey: string | null) => void
   replaceNpcs: (npcs: RoomNpc[]) => void
   setActiveFixtureId: (fixtureId: string | null) => void
   setActiveNpcId: (npcId: string | null) => void
@@ -94,6 +96,8 @@ export const createRoomState = (): RoomState => {
   const interactionPoint = createDisabledInteractionPoint()
   const fixtures: RoomFixture[] = []
   const npcs: RoomNpc[] = []
+  const npcRegistry = new Map<string, RoomNpc>()
+  let npcWalls = new Set<CollisionWall>()
   const teleportState: TeleportState = { zones: [] }
   const roomState: RoomState = {
     openingGuest: {
@@ -196,6 +200,19 @@ export const createRoomState = (): RoomState => {
       ) {
         roomState.activeFixtureId = null
       }
+    },
+    updateNpc: (npc, present = true) => {
+      if (present) npcRegistry.set(npc.id, npc)
+      else npcRegistry.delete(npc.id)
+    },
+    projectNpcs: (mapKey) => {
+      const baseWalls = collisionWalls.filter((wall) => !npcWalls.has(wall))
+      const visible = [...npcRegistry.values()].filter(
+        (npc) => npc.mapKey === mapKey,
+      )
+      npcWalls = new Set(visible.map(getNpcCollisionWall))
+      roomState.replaceNpcs(visible)
+      roomState.replaceCollisionWalls([...baseWalls, ...npcWalls])
     },
     replaceNpcs: (nextNpcs) => {
       replaceArray(npcs, nextNpcs)

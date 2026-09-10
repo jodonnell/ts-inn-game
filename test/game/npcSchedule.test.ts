@@ -3,6 +3,9 @@ import {
   createManagerScheduleState,
   createNpcScheduleSystem,
 } from "@/src/game/npcSchedule"
+import { createOpeningGuestSystem } from "@/src/game/openingGuest"
+import { findNpcInInteractionRange } from "@/src/game/npcInteraction"
+import { getNpcCollisionWall } from "@/src/game/npcs"
 import { createGameTimeState } from "@/src/ecs/systems/time"
 import { createRoomState } from "@/src/game/roomState"
 
@@ -159,3 +162,49 @@ describe("npc schedule", () => {
     })
   })
 })
+
+it.each([true, false])(
+  "preserves both NPCs with manager first: %s",
+  (managerFirst) => {
+    const room = createRoomState()
+    room.activeMapKey = "hallway"
+    const wall = { x: 0, y: 0, width: 32, height: 32 }
+    room.replaceCollisionWalls([wall])
+    const schedule = createManagerScheduleState()
+    schedule.manager.x = 300
+    const manager = createNpcScheduleSystem({
+      gameTime: createGameTimeState(4 * 60),
+      roomState: room,
+      scheduleState: schedule,
+      getCurrentMapKey: () => room.activeMapKey,
+    })
+    const guest = createOpeningGuestSystem(room, { play: () => {} })
+    const world = { entities: [] }
+    const steps = managerFirst ? [manager, guest] : [guest, manager]
+    for (const step of steps) step(world, 0)
+
+    expect(room.npcs).toHaveLength(2)
+    for (const npc of [schedule.manager, room.openingGuest.npc]) {
+      expect(findNpcInInteractionRange(npc.x, npc.y, room.npcs)).toBe(npc)
+    }
+    room.setActiveNpcId("guest")
+    manager(world, 0.5)
+    expect(room.activeNpcId).toBe("guest")
+    expect(room.collisionWalls).toEqual(
+      expect.arrayContaining([
+        wall,
+        getNpcCollisionWall(schedule.manager),
+        getNpcCollisionWall(room.openingGuest.npc),
+      ]),
+    )
+    expect(room.collisionWalls).toHaveLength(3)
+
+    room.turnAwayOpeningGuest()
+    guest(world, 0)
+    expect(room.npcs).toEqual([schedule.manager])
+    expect(room.collisionWalls).toEqual([
+      wall,
+      getNpcCollisionWall(schedule.manager),
+    ])
+  },
+)

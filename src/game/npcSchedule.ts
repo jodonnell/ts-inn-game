@@ -1,6 +1,5 @@
 import type { GameWorld } from "@/src/ecs/world"
 import type { GameTimeState } from "@/src/ecs/systems/time"
-import { getNpcCollisionWall } from "@/src/game/npcs"
 import type { RoomNpc, RoomState } from "@/src/game/roomState"
 
 const MANAGER_SPEED = 120
@@ -19,7 +18,6 @@ type NpcTarget = {
 
 export type ManagerScheduleState = {
   manager: RoomNpc
-  lastCollisionWall?: ReturnType<typeof getNpcCollisionWall>
 }
 
 export type NpcScheduleOptions = {
@@ -63,36 +61,6 @@ const moveToward = (npc: RoomNpc, target: NpcTarget, distance: number) => {
 
   npc.x += (dx / remaining) * distance
   npc.y += (dy / remaining) * distance
-}
-
-const removePreviousNpcWall = (
-  roomState: RoomState,
-  state: ManagerScheduleState,
-) => {
-  if (!state.lastCollisionWall) return roomState.collisionWalls
-  return roomState.collisionWalls.filter(
-    (wall) => wall !== state.lastCollisionWall,
-  )
-}
-
-const projectManagerIntoCurrentRoom = (
-  roomState: RoomState,
-  state: ManagerScheduleState,
-  currentMapKey: string | null,
-) => {
-  const baseWalls = removePreviousNpcWall(roomState, state)
-
-  if (state.manager.mapKey !== currentMapKey) {
-    roomState.replaceNpcs([])
-    roomState.replaceCollisionWalls(baseWalls)
-    state.lastCollisionWall = undefined
-    return
-  }
-
-  const wall = getNpcCollisionWall(state.manager)
-  roomState.replaceNpcs([state.manager])
-  roomState.replaceCollisionWalls([...baseWalls, wall])
-  state.lastCollisionWall = wall
 }
 
 const updateManagerSchedule = (
@@ -148,5 +116,6 @@ export const createNpcScheduleSystem =
     if (roomState.activeNpcId !== scheduleState.manager.id) {
       updateManagerSchedule(scheduleState, gameTime, dt)
     }
-    projectManagerIntoCurrentRoom(roomState, scheduleState, getCurrentMapKey())
+    roomState.updateNpc(scheduleState.manager)
+    roomState.projectNpcs(getCurrentMapKey())
   }
