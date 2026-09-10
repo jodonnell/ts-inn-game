@@ -38,7 +38,7 @@ Add a failing coexistence test and extract shared population projection without 
 - Confirmed the regression failed before implementation; formatting, lint, and all 250 tests pass.
 
 
-* TODO [#A] Move room-specific navigation and configuration into content data
+* IN_PROGRESS [#A] Move room-specific navigation and configuration into content data
 ** Evidence and impact
 [[file:src/game/openingGuest.ts][openingGuest.ts]] hardcodes room IDs, leak ID, hallway door positions, and interior destinations. Its first-room/otherwise branch assigns every additional room the second door's coordinates.
 
@@ -46,13 +46,18 @@ Room definitions live in [[file:src/game/roomState.ts][roomState.ts]], key slots
 ** Proposed direction
 Define rooms using stable map and marker references for entrances, guest destinations, and key slots. Resolve room-condition checks from assigned-room fixture data. Keep opening-story choices explicit while removing assumptions about the number and layout of rooms.
 ** Completion criteria
-- [ ] A third room can be registered without a new branch in guest movement logic.
+- [X] A third room can be registered without a new branch in guest movement logic.
 - [ ] Player and NPC door destinations reference authored map data.
 - [ ] Moving a destination marker changes the guest destination without a behavior-code edit.
 - [ ] Complaint checks inspect the assigned room's relevant fixtures instead of a fixed room/leak pair.
 - [ ] Invalid room or marker references fail validation with useful diagnostics.
-** First atomic step
-Test and replace hardcoded guest destinations with room definitions for the existing two rooms. Defer general pathfinding to a separate need.
+** DONE First atomic step: room-defined guest destinations
+- Existing room definitions now own hallway entrances, interior entrances, and guest destinations; guest movement reads those coordinates in both directions without a room-ID branch.
+- Regression coverage changes all destination coordinates for both existing room IDs and registers a third room, then verifies arrival, staying, and return to the complaint location.
+- Confirmed all three regression cases failed before implementation; formatting, lint, and all 253 tests pass.
+- Navigation coordinates are still defined in =roomState.ts=. Authored map-marker references and validation, shared player/NPC destinations, key-slot configuration, and assigned-room fixture checks remain follow-up work. General pathfinding remains deferred.
+** Next atomic step
+Replace room navigation coordinates with validated authored map-marker references, sharing door destination markers with player teleportation.
 
 * TODO [#A] Separate persistent world state from the active map view
 ** Evidence and impact

@@ -252,3 +252,53 @@ it("leaves a visible trail at the game's 60 Hz simulation rate", () => {
   expect(room.fixtures[0].x).toBeCloseTo(492)
   expect(room.fixtures[9].x).toBeCloseTo(132)
 })
+
+it.each(["room-1", "room-2", "room-3"])(
+  "uses configured entrances and guest destinations for %s in both directions",
+  (id) => {
+    const room = createRoomState()
+    const world = createGameWorld()
+    const configuredRoom = {
+      id,
+      mapKey: `interior-${id}`,
+      occupiedGuestId: null,
+      keyHolder: "rack" as const,
+      navigation: {
+        hallwayEntrance: { x: 464, y: 296 },
+        interiorEntrance: { x: 160, y: 192 },
+        guestDestination: { x: 224, y: 320 },
+      },
+    }
+    const index = room.rooms.findIndex((candidate) => candidate.id === id)
+    if (index < 0) room.rooms.push(configuredRoom)
+    else room.rooms[index] = configuredRoom
+    room.toggleRoomKey(id)
+    expect(room.handKeyToGuest()).toBe(true)
+    const guest = room.openingGuest
+    const step = createOpeningGuestSystem(room, { play: vi.fn() })
+    guest.npc.x = 464
+    guest.npc.y = 296
+    step(world, 0)
+    expect(guest.npc).toMatchObject({
+      mapKey: configuredRoom.mapKey,
+      x: 160,
+      y: 192,
+    })
+    step(world, 10)
+    expect(guest).toMatchObject({
+      status: "staying",
+      npc: { x: 224, y: 320 },
+    })
+    guest.status = "returning"
+    step(world, 0.5)
+    expect(guest.npc.x).toBeLessThan(224)
+    expect(guest.npc.y).toBeLessThan(320)
+    step(world, 10)
+    expect(guest.npc).toMatchObject({ mapKey: "hallway", x: 464, y: 296 })
+    step(world, 10)
+    expect(guest).toMatchObject({
+      status: "complaining",
+      npc: { mapKey: "hallway", x: 544, y: 256 },
+    })
+  },
+)

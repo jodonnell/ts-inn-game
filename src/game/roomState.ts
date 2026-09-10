@@ -24,6 +24,11 @@ export type RoomNpc = {
 }
 
 export type GuestRoom = {
+  navigation: {
+    hallwayEntrance: { x: number; y: number }
+    interiorEntrance: { x: number; y: number }
+    guestDestination: { x: number; y: number }
+  }
   id: string
   mapKey: string
   occupiedGuestId: string | null
@@ -157,12 +162,22 @@ export const createRoomState = (): RoomState => {
       {
         id: "room-1",
         mapKey: "room",
+        navigation: {
+          hallwayEntrance: { x: 128, y: 256 },
+          interiorEntrance: { x: 288, y: 256 },
+          guestDestination: { x: 288, y: 352 },
+        },
         occupiedGuestId: null,
         keyHolder: "rack",
       },
       {
         id: "room-2",
         mapKey: "room1",
+        navigation: {
+          hallwayEntrance: { x: 384, y: 256 },
+          interiorEntrance: { x: 288, y: 256 },
+          guestDestination: { x: 288, y: 352 },
+        },
         occupiedGuestId: null,
         keyHolder: "rack",
       },

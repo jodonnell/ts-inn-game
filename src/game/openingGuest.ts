@@ -28,18 +28,18 @@ export const createOpeningGuestSystem =
       const assigned = room.rooms.find(
         (candidate) => candidate.id === guest.assignedRoomId,
       )!
-      const firstRoom = assigned.id === "room-1"
-      const doorX = firstRoom ? 128 : 384
+      const { hallwayEntrance, interiorEntrance, guestDestination } =
+        assigned.navigation
       const npc = guest.npc
       const inHallway = npc.mapKey === "hallway"
       const returning = guest.status === "returning"
       const target = returning
         ? inHallway
           ? { x: 544, y: 256 }
-          : { x: 288, y: 256 }
+          : interiorEntrance
         : inHallway
-          ? { x: doorX, y: 256 }
-          : { x: 288, y: 352 }
+          ? hallwayEntrance
+          : guestDestination
       const dx = target.x - npc.x
       const dy = target.y - npc.y
       const remaining = Math.hypot(dx, dy)
@@ -73,8 +73,8 @@ export const createOpeningGuestSystem =
         npc.y += (dy / remaining) * distance
       } else if (returning && !inHallway) {
         npc.mapKey = "hallway"
-        npc.x = doorX
-        npc.y = 256
+        npc.x = hallwayEntrance.x
+        npc.y = hallwayEntrance.y
       } else if (returning) {
         npc.x = target.x
         npc.y = target.y
@@ -82,8 +82,8 @@ export const createOpeningGuestSystem =
         npc.dialogKey = "guestComplaint"
       } else if (inHallway) {
         npc.mapKey = assigned.mapKey
-        npc.x = 288
-        npc.y = 256
+        npc.x = interiorEntrance.x
+        npc.y = interiorEntrance.y
       } else {
         npc.x = target.x
         npc.y = target.y
