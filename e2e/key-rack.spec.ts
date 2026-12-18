@@ -4,7 +4,7 @@ import {
   holdKeyUntil,
   setPlayerPosition,
 } from "./helpers/gameTestApi"
-import type { GameTestApi } from "@/src/game/testHooks"
+import type { GameTestApi } from "@/src/old/game/testHooks"
 
 // A queued press acts wherever the player stands when the next tick runs, so
 // wait for its result before moving the player again.

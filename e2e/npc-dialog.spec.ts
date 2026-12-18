@@ -1,4 +1,4 @@
-import type { GameTestApi } from "@/src/game/testHooks"
+import type { GameTestApi } from "@/src/old/game/testHooks"
 import { expect, test } from "@playwright/test"
 import {
   getCurrentMapKey,

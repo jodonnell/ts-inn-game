@@ -66,7 +66,7 @@ being needed in more places at once than you have people.
       fixes. The old tests run at 120 steps a second and the game at 60, which hid it.
 - [x] 0.2 **Checks that cover everything.** Quote the file patterns in `package.json`, which skip nested
       folders, and type-check `src/`.
-- [ ] 0.3 **Set the old game aside.** Move it to `src/old/`, changing only import paths. The new one starts
+- [x] 0.3 **Set the old game aside.** Move it to `src/old/`, changing only import paths. The new one starts
       with `?new`.
 - [ ] 0.4 **The new folders,** React, and the lint rules between folders, with Hue And Me's test of them.
 

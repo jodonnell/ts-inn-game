@@ -1,4 +1,4 @@
-import type {} from "@/src/game/testHooks"
+import type {} from "@/src/old/game/testHooks"
 import { expect, type Page } from "@playwright/test"
 
 export const gotoGame = async (page: Page, fixture?: string) => {
