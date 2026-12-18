@@ -1,0 +1,172 @@
+import {
+  CatmullRomCurve3,
+  Group,
+  Mesh,
+  PlaneGeometry,
+  TubeGeometry,
+  Vector3,
+  type BufferGeometry,
+  type Material,
+} from "three"
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js"
+import { CONFIG } from "@/src/sim/config"
+import type { Lamp, OnWall, RoomMap, Window } from "@/src/sim/world"
+import { ball, block, join, paint, post } from "./shapes"
+import { toSpace, type SpacePoint } from "./space"
+
+/*
+ * The windows and lamps on the walls of a room. Each is built as if on a wall
+ * that faces south, around the middle of it on the floor, and then put there.
+ */
+
+const FRAME_COLOR = 0xf1dfc4
+const BRASS = 0xe3b552
+
+/** How tall the glass of a window is, in tiles, and the bars across it. */
+export const GLASS = { height: 0.75, bar: 0.045 }
+const FRAME = 0.09
+
+/** How far up and from the wall the middle of a lamp's bulb is, and its size. */
+const LAMPS = {
+  wall: { height: 1.4, away: 0.27, size: 1 },
+  bedside: { height: 1.16, away: 0.22, size: 0.8 },
+}
+const BULB = 0.11
+
+const putOnWall = (shape: BufferGeometry, { facing, ...at }: OnWall) => {
+  const { x, z } = toSpace(at)
+  if (facing === "east") shape.rotateY(Math.PI / 2)
+  return shape.translate(x, 0, z)
+}
+
+/** The hole in the wall that a window lets light through. */
+export type Opening = Readonly<{
+  facing: OnWall["facing"]
+  /** Where the wall is: its z if it faces south, its x if it faces east. */
+  wall: number
+  /** Along the wall, and up it. */
+  from: number
+  to: number
+  bottom: number
+  top: number
+}>
+
+export const openingOf = ({ facing, width, sill, ...at }: Window): Opening => {
+  const { x, z } = toSpace(at)
+  const [wall, middle] = facing === "south" ? [z, x] : [x, z]
+  const half = width / CONFIG.unitsPerTile / 2
+  return {
+    ...{ facing, wall, from: middle - half, to: middle + half },
+    ...{ bottom: sill, top: sill + GLASS.height },
+  }
+}
+
+const frameShape = ({ width, sill, ...at }: Window) => {
+  const wide = width / CONFIG.unitsPerTile
+  const { height, bar } = GLASS
+  const part = (
+    x: number,
+    across: number,
+    bottom: number,
+    tall: number,
+    depth: number,
+  ) =>
+    block(
+      { x: x - across / 2, z: 0, width: across, depth },
+      bottom,
+      tall,
+      FRAME_COLOR,
+      0.015,
+    )
+  const side = wide / 2 + FRAME / 2
+  return putOnWall(
+    join([
+      part(-side, FRAME, sill, height, 0.06),
+      part(side, FRAME, sill, height, 0.06),
+      part(0, wide + 2 * FRAME, sill + height, FRAME, 0.07),
+      part(0, wide + 2 * FRAME + 0.1, sill - FRAME, FRAME, 0.1),
+      part(0, bar, sill, height, 0.04),
+      part(0, wide, sill + height / 2 - bar / 2, bar, 0.04),
+    ]),
+    at,
+  )
+}
+
+/** Its texture coordinates go from 0 to 1 over the whole window. */
+const glassShape = ({ width, sill, ...at }: Window) =>
+  putOnWall(
+    new PlaneGeometry(width / CONFIG.unitsPerTile, GLASS.height).translate(
+      0,
+      sill + GLASS.height / 2,
+      0.012,
+    ),
+    at,
+  )
+
+/** A brass plate, with an arm that bends over and holds a cap on the bulb. */
+const armShape = ({ kind, ...at }: Lamp) => {
+  const { height, away, size } = LAMPS[kind]
+  const middle = { x: 0, z: away }
+  const up = (by: number) => height + by * size
+  const bend = new CatmullRomCurve3([
+    new Vector3(0, up(0.1), 0),
+    new Vector3(0, up(0.24), away * 0.25),
+    new Vector3(0, up(0.31), away * 0.7),
+    new Vector3(0, up(0.17), away),
+  ])
+  return putOnWall(
+    join([
+      post({ x: 0, z: 0 }, 0.085 * size, 0.085 * size, 0, 0.04, BRASS)
+        .rotateX(Math.PI / 2)
+        .translate(0, up(0.1), 0),
+      paint(new TubeGeometry(bend, 16, 0.022 * size, 8), BRASS),
+      post(middle, 0.1 * size, 0.04 * size, up(0.07), 0.11 * size, BRASS),
+    ]),
+    at,
+  )
+}
+
+const bulbShape = ({ kind, ...at }: Lamp) => {
+  const { height, away, size } = LAMPS[kind]
+  return putOnWall(ball({ x: 0, z: away }, height, BULB * size, 0xffffff), at)
+}
+
+/** Where each lamp's light comes from: its bulb. */
+export const lampSpots = ({ lamps }: RoomMap): SpacePoint[] =>
+  lamps.map(({ kind, facing, ...at }) => {
+    const { height, away } = LAMPS[kind]
+    const { x, z } = toSpace(at)
+    return facing === "south"
+      ? { x, y: height, z: z + away }
+      : { x: x + away, y: height, z }
+  })
+
+export type WallMaterials = Readonly<{
+  /** For what is lit like the rest of the room. */
+  solid: Material
+  /** For the glass of windows, and for bulbs: both shine by themselves. */
+  pane: Material
+  shade: Material
+}>
+
+export const buildWallThings = (
+  { windows, lamps }: RoomMap,
+  { solid, pane, shade }: WallMaterials,
+): Group => {
+  const group = new Group()
+  const add = (name: string, shapes: BufferGeometry[], material: Material) => {
+    if (shapes.length === 0) return
+    const mesh = new Mesh(mergeGeometries(shapes), material)
+    shapes.forEach((shape) => shape.dispose())
+    mesh.name = name
+    mesh.receiveShadow = material === solid
+    // So that the graphics card can take it in before it is in view.
+    mesh.frustumCulled = false
+    group.add(mesh)
+  }
+  add("windows", windows.map(frameShape), solid)
+  add("panes", windows.map(glassShape), pane)
+  add("lamps", lamps.map(armShape), solid)
+  add("shades", lamps.map(bulbShape), shade)
+  return group
+}

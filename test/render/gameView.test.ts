@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import type { Camera } from "three"
+import { WebGLRenderTarget, type Camera } from "three"
 import { toScreen } from "@/src/render/camera"
 import type { Frame } from "@/src/render/frame"
 import {
@@ -8,6 +8,7 @@ import {
   pixelRatioFor,
   type Picture,
 } from "@/src/render/gameView"
+import { PLAINEST, QUALITY_STEPS } from "@/src/render/quality"
 import { toSpace } from "@/src/render/space"
 import { viewFrom } from "@/src/render/view"
 import { innWorld } from "@/src/sim/rooms"
@@ -41,9 +42,9 @@ describe("the view of the game", () => {
   let frames: FrameRequestCallback[]
   let reducedMotion: boolean
 
-  const drawFrame = () => {
+  const drawFrame = (now = 0) => {
     const [draw] = frames.splice(0, 1)
-    draw(0)
+    draw(now)
   }
   const resize = (width: number, height: number, ratio = 1) => {
     Object.assign(window, {
@@ -52,12 +53,13 @@ describe("the view of the game", () => {
       devicePixelRatio: ratio,
     })
   }
-  const create = () =>
+  const create = (quality?: number) =>
     createGameView({
       world: innWorld,
       playerId: "ann",
       getFrame: () => frame,
       container: document.body,
+      quality,
     })
 
   beforeEach(() => {
@@ -65,6 +67,7 @@ describe("the view of the game", () => {
     frames = []
     reducedMotion = false
     FakeRenderer.canStart = true
+    FakeRenderer.card = "A real one"
     vi.stubGlobal("requestAnimationFrame", (draw: FrameRequestCallback) => {
       frames.push(draw)
       return frames.length
@@ -82,15 +85,20 @@ describe("the view of the game", () => {
     document.body.replaceChildren()
   })
 
-  it("has everything drawn once, and the game over that at once", () => {
+  it("has everything drawn at its best and its plainest, then the game", () => {
     create()
     const { drawings } = FakeRenderer.last
-    expect(drawings).toHaveLength(2)
-    expect(drawings[1]).toEqual(expect.arrayContaining(["ann", "key rack"]))
-    expect(drawings[1]).not.toContain("spare")
-    expect(drawings[0]).toEqual(
-      expect.arrayContaining(["spare", "bed-2: unmade", "leak-1: bucket"]),
-    )
+    expect(drawings).toHaveLength(3)
+    expect(drawings[2]).toEqual(expect.arrayContaining(["ann", "key rack"]))
+    expect(drawings[2]).not.toContain("spare")
+    for (const drawing of drawings.slice(0, 2)) {
+      expect(drawing).toEqual(
+        expect.arrayContaining(["spare", "bed-2: unmade", "leak-1: bucket"]),
+      )
+    }
+    expect(drawings[0]).not.toContain("beams")
+    expect(drawings[1]).toContain("beams")
+    expect(drawings[2]).toContain("beams")
   })
 
   it("fills the window, under everything else on the page", () => {
@@ -117,14 +125,60 @@ describe("the view of the game", () => {
     }
     frame = { previous: state, current: inside, alpha: 0.5 }
     drawFrame()
-    expect(drawings).toHaveLength(4)
+    expect(drawings).toHaveLength(5)
     expect(drawings.at(-1)).toContain("bed-1: made")
     expect(drawings.at(-1)).not.toContain("bob")
   })
 
+  describe("taking turns with shadows and the glow", () => {
+    /** Draws a frame. Tells which of the two it worked out anew. */
+    const drawnAnew = () => {
+      const { withShadows, setRenderTarget } = FakeRenderer.last
+      setRenderTarget.mockClear()
+      drawFrame()
+      // Only the glow takes more than the scene, its shade, and the canvas.
+      const glow = setRenderTarget.mock.calls.length > 5
+      return { shadows: withShadows.at(-1), glow }
+    }
+    const everything = { shadows: true, glow: true }
+
+    it("works out one of them in each frame", () => {
+      create()
+      const turns = Array.from({ length: 4 }, drawnAnew)
+      expect(turns[0].shadows).not.toBe(turns[1].shadows)
+      turns.forEach(({ shadows, glow }, i) => {
+        expect(glow).toBe(!shadows)
+        expect(shadows).toBe(turns[i % 2].shadows)
+      })
+    })
+
+    it("works out both at once in another room", () => {
+      create()
+      const place = { ...innWorld.playerStart, ...innWorld.desk, map: "room-1" }
+      const players = [{ id: "ann", place }, state.players[1]]
+      for (const wait of [0, 1]) {
+        Array.from({ length: wait }, drawnAnew)
+        frame = {
+          ...frame,
+          current: frame.current === state ? { ...state, players } : state,
+        }
+        expect(drawnAnew()).toEqual(everything)
+      }
+    })
+
+    it("works out both at once in another size", () => {
+      create()
+      for (const width of [900, 800]) {
+        drawnAnew()
+        resize(width, 700)
+        expect(drawnAnew()).toEqual(everything)
+      }
+    })
+  })
+
   it("has its player where viewFrom puts them, in a window of any size", () => {
     create()
-    const { render, setSize, setPixelRatio } = FakeRenderer.last
+    const { drawScene, setSize, setPixelRatio } = FakeRenderer.last
     for (const [width, height, ratio] of [
       [1280, 720, 1],
       [500, 900, 2],
@@ -133,8 +187,10 @@ describe("the view of the game", () => {
       resize(width, height, ratio)
       drawFrame()
       expect(setSize).toHaveBeenLastCalledWith(width, height, false)
-      expect(setPixelRatio).toHaveBeenLastCalledWith(ratio)
-      const [, camera] = render.mock.lastCall as [unknown, Camera]
+      expect(setPixelRatio).toHaveBeenLastCalledWith(
+        Math.min(ratio, QUALITY_STEPS[0].ratio),
+      )
+      const [, camera] = drawScene.mock.lastCall as [unknown, Camera]
       const place = state.players[0].place
       const { x, y, z } = toSpace(place)
       const seen = toScreen(viewFrom(innWorld, place, { width, height }), {
@@ -163,13 +219,13 @@ describe("the view of the game", () => {
         { id: "ann", place: innWorld.guestRooms["room-2"].guestDestination },
       ],
     })
-    const { render } = FakeRenderer.last
+    const { drawScene } = FakeRenderer.last
     const dropAt = (step: number) => {
       const now = inRoom2(step)
       frame = { previous: now, current: now, alpha: 0 }
       drawFrame()
-      return render.mock.lastCall![0].getObjectByName("leak-1: drop")!.position
-        .y
+      return drawScene.mock.lastCall![0].getObjectByName("leak-1: drop")!
+        .position.y
     }
     expect(dropAt(3)).not.toBe(dropAt(9))
     reducedMotion = true
@@ -182,7 +238,7 @@ describe("the view of the game", () => {
     drawFrame()
     const before = drawings.length
     canvas.dispatchEvent(new Event("webglcontextrestored"))
-    expect(drawings).toHaveLength(before + 2)
+    expect(drawings).toHaveLength(before + 3)
     expect(drawings.at(-2)).toEqual(
       expect.arrayContaining(["spare", "bed-2: unmade"]),
     )
@@ -191,7 +247,7 @@ describe("the view of the game", () => {
 
     view?.dispose()
     canvas.dispatchEvent(new Event("webglcontextrestored"))
-    expect(drawings).toHaveLength(before + 2)
+    expect(drawings).toHaveLength(before + 3)
   })
 
   it("draws only the background while its player isn't in the game", () => {
@@ -240,7 +296,7 @@ describe("the view of the game", () => {
         { width: 300, height: 600 },
       ),
     )
-    expect(drawnBy).toEqual([2, 3])
+    expect(drawnBy).toEqual([3, 4])
 
     // There is no place to look from without them.
     const without = { ...state, players: [] }
@@ -250,16 +306,83 @@ describe("the view of the game", () => {
     expect(pictures[2]).toBeNull()
   })
 
+  describe("with frames that stay slow", () => {
+    /** Draws for so many seconds, a frame each so many milliseconds. */
+    const play = (seconds: number, frameMs: number) => {
+      for (let now = 1; now < seconds * 1000; now += frameMs) drawFrame(now)
+    }
+    const sharpness = () =>
+      FakeRenderer.last.setPixelRatio.mock.lastCall?.[0] as number
+
+    it("draws fewer pixels, over the same window", () => {
+      resize(1440, 900, 2)
+      create()
+      const before = sharpness()
+      expect(before).toBe(QUALITY_STEPS[0].ratio)
+      play(12, 30)
+      expect(sharpness()).toBeLessThan(before)
+      expect(FakeRenderer.last.setSize).toHaveBeenLastCalledWith(
+        ...([1440, 900, false] as const),
+      )
+    })
+
+    it("stays at the quality it is asked for, if it is", () => {
+      resize(1440, 900, 2)
+      create(1)
+      const before = sharpness()
+      play(12, 30)
+      expect(sharpness()).toBe(before)
+      expect(before).toBe(QUALITY_STEPS[1].ratio)
+    })
+  })
+
+  it("draws at the lowest quality without a graphics card, and prepares no other", () => {
+    FakeRenderer.card = "SwiftShader"
+    resize(1440, 900, 2)
+    create()
+    drawFrame()
+    const { drawings, setRenderTarget } = FakeRenderer.last
+    // Straight onto the canvas
+    const targets = setRenderTarget.mock.calls.map(([target]) => target as null)
+    expect(targets.every((target) => target === null)).toBe(true)
+    expect(drawings).toHaveLength(3)
+    expect(drawings.flat()).not.toContain("beams")
+    expect(FakeRenderer.last.setPixelRatio).toHaveBeenLastCalledWith(
+      QUALITY_STEPS[PLAINEST].ratio,
+    )
+  })
+
+  it("frees every picture that it drew on the way", () => {
+    const freed = new Set<unknown>()
+    const free = vi
+      .spyOn(WebGLRenderTarget.prototype, "dispose")
+      .mockImplementation(function (this: unknown) {
+        freed.add(this)
+      })
+    const view = create()
+    drawFrame()
+    const used = new Set(
+      FakeRenderer.last.setRenderTarget.mock.calls
+        .map(([target]) => target as unknown)
+        .filter((target) => target !== null),
+    )
+    expect(used.size).toBeGreaterThan(3)
+    freed.clear()
+    view?.dispose()
+    free.mockRestore()
+    for (const target of used) expect(freed).toContain(target)
+  })
+
   it("stops and frees everything at the end", () => {
     const view = create()
-    const { render, dispose, forceContextLoss } = FakeRenderer.last
+    const { drawScene, dispose, forceContextLoss } = FakeRenderer.last
     drawFrame()
-    render.mockClear()
+    drawScene.mockClear()
 
     view?.dispose()
 
     expect(frames).toEqual([])
-    expect(render).not.toHaveBeenCalled()
+    expect(drawScene).not.toHaveBeenCalled()
     expect(document.body.childElementCount).toBe(0)
     expect(dispose).toHaveBeenCalledOnce()
     expect(forceContextLoss).toHaveBeenCalledOnce()

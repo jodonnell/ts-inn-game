@@ -1,0 +1,315 @@
+import {
+  AdditiveBlending,
+  BoxGeometry,
+  BufferAttribute,
+  BufferGeometry,
+  Color,
+  DoubleSide,
+  Group,
+  Mesh,
+  PlaneGeometry,
+  ShaderMaterial,
+  Vector2,
+  Vector3,
+} from "three"
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js"
+import type { RoomMap } from "@/src/sim/world"
+import { createCamera } from "./camera"
+import type { Daylight } from "./daylight"
+import { toSpace } from "./space"
+import { lampSpots, openingOf } from "./wallThings"
+
+/*
+ * What shines by itself: the sky in the windows, the bulbs of lamps, and the light
+ * that hangs in the air around lamps and under windows. Nothing here moves by
+ * itself, so it is the same with reduced motion.
+ */
+
+const BEAM = { strength: 0.5 }
+const HALO = { size: 1.9, strength: 0.2 }
+
+const WORLD_VERTEX = /* glsl */ `
+  varying vec2 vUv;
+  varying vec3 vPlace;
+  void main() {
+    vUv = uv;
+    vPlace = (modelMatrix * vec4(position, 1.0)).xyz;
+    gl_Position = projectionMatrix * viewMatrix * vec4(vPlace, 1.0);
+  }
+`
+
+const createPane = () =>
+  new ShaderMaterial({
+    uniforms: {
+      uHigh: { value: new Color() },
+      uLow: { value: new Color() },
+    },
+    vertexShader: WORLD_VERTEX,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uHigh;
+      uniform vec3 uLow;
+      varying vec2 vUv;
+      varying vec3 vPlace;
+      float hash(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+      }
+      void main() {
+        // Along the wall, whichever way it faces, so each window has its own view.
+        float along = vPlace.x - vPlace.z;
+        vec3 sky = mix(uLow, uHigh, smoothstep(0.05, 0.9, vUv.y));
+        // Stars, once the sky is dark enough for them.
+        float dark = 1.0 - smoothstep(0.01, 0.06, uHigh.g);
+        vec2 cell = vec2(along, vPlace.y) * 14.0;
+        float star = step(0.93, hash(floor(cell))) *
+                     (1.0 - smoothstep(0.08, 0.2, length(fract(cell) - 0.5)));
+        sky += dark * star * vec3(0.8, 0.85, 1.0);
+        float far = 0.24 + 0.05 * sin(along * 2.3 + 1.0) + 0.03 * sin(along * 5.7);
+        float near = 0.13 + 0.04 * sin(along * 3.1 + 4.0) + 0.05 * abs(sin(along * 9.0));
+        vec3 color = mix(sky, mix(uLow, uHigh, 0.5) * 0.26, 1.0 - smoothstep(far - 0.015, far + 0.015, vUv.y));
+        color = mix(color, uHigh * vec3(0.07, 0.11, 0.08), 1.0 - smoothstep(near - 0.015, near + 0.015, vUv.y));
+        gl_FragColor = vec4(color * 1.25, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `,
+  })
+
+/** Milky glass: as bright as the day around it, and shining when it is on. */
+const createBulb = () =>
+  new ShaderMaterial({
+    uniforms: { uLight: { value: new Color() }, uDay: { value: new Color() } },
+    vertexShader: /* glsl */ `
+      varying vec3 vFacing;
+      void main() {
+        vFacing = normalize(normalMatrix * normal);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uLight;
+      uniform vec3 uDay;
+      varying vec3 vFacing;
+      void main() {
+        float lit = 0.7 + 0.3 * dot(normalize(vFacing), vec3(-0.45, 0.75, 0.48));
+        float body = 0.6 + 0.4 * clamp(vFacing.z, 0.0, 1.0);
+        gl_FragColor = vec4(uDay * lit + uLight * body, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `,
+  })
+
+const createHalo = () =>
+  new ShaderMaterial({
+    uniforms: { uLight: { value: new Color() } },
+    transparent: true,
+    depthWrite: false,
+    blending: AdditiveBlending,
+    vertexShader: WORLD_VERTEX,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uLight;
+      varying vec2 vUv;
+      void main() {
+        float away = length(vUv - 0.5) * 2.0;
+        float light = pow(clamp(1.0 - away, 0.0, 1.0), 2.4);
+        gl_FragColor = vec4(uLight * light, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `,
+  })
+
+/**
+ * Air that the sun shines through, from a window down to the floor. Each is a
+ * box in the shader's own terms: along the window, up it, and down the beam.
+ */
+const createBeam = () => {
+  const into = createCamera().position.normalize().negate()
+  return new ShaderMaterial({
+    uniforms: {
+      uShift: { value: new Vector2(1, 1) },
+      uLight: { value: new Color() },
+      uInto: { value: new Vector3().copy(into) },
+    },
+    transparent: true,
+    depthWrite: false,
+    side: DoubleSide,
+    blending: AdditiveBlending,
+    vertexShader: /* glsl */ `
+      uniform vec2 uShift;
+      // The window: along from, along to, bottom and top, and the wall it is in.
+      attribute vec4 opening;
+      attribute vec2 wall;
+      // The floor it falls on: its west, east, north and south.
+      attribute vec4 ground;
+      varying vec3 vPlace;
+      varying vec4 vOpening;
+      varying vec2 vWall;
+      varying vec4 vGround;
+      void main() {
+        float fall = position.z;
+        vec2 start = wall.y > 0.5 ? vec2(wall.x, position.x) : vec2(position.x, wall.x);
+        vec2 at = start + uShift * fall;
+        vPlace = vec3(at.x, position.y - fall, at.y);
+        vOpening = opening;
+        vWall = wall;
+        vGround = ground;
+        gl_Position = projectionMatrix * viewMatrix * vec4(vPlace, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform vec2 uShift;
+      uniform vec3 uLight;
+      uniform vec3 uInto;
+      varying vec3 vPlace;
+      varying vec4 vOpening;
+      varying vec2 vWall;
+      varying vec4 vGround;
+      float hash(float n) { return fract(sin(n * 41.3) * 43758.5); }
+      float noise(float n) {
+        float f = fract(n);
+        return mix(hash(floor(n)), hash(floor(n) + 1.0), f * f * (3.0 - 2.0 * f));
+      }
+      // A place or direction in the beam's own terms.
+      vec3 inBeam(vec3 p) {
+        bool east = vWall.y > 0.5;
+        float fall = east ? p.x / uShift.x : p.z / uShift.y;
+        return vec3(east ? p.z - fall * uShift.y : p.x - fall * uShift.x, p.y + fall, fall);
+      }
+      void main() {
+        bool east = vWall.y > 0.5;
+        vec3 wall = east ? vec3(vWall.x, 0.0, 0.0) : vec3(0.0, 0.0, vWall.x);
+        vec3 from = inBeam(vPlace - wall);
+        vec3 dir = inBeam(uInto);
+        dir += vec3(lessThan(abs(dir), vec3(1e-4))) * 1e-4;
+        vec3 low = vec3(vOpening.x, vOpening.z, 0.0);
+        vec3 high = vec3(vOpening.y, vOpening.w, vOpening.w);
+        // How far the line of sight goes through it, until the floor at most.
+        vec3 exits = max((low - from) / dir, (high - from) / dir);
+        float through = min(min(exits.x, min(exits.y, exits.z)), vPlace.y / -uInto.y);
+        if (through <= 0.001) discard;
+        vec3 middle = from + dir * through * 0.5;
+        float streaks = 0.6 + 0.8 * noise(middle.x * 8.0) * noise(middle.y * 7.0 + 3.0) * 1.6;
+        float light = through * exp(-middle.z * 0.75) * streaks;
+        // Behind it is the window itself: its view shouldn't be lost in it.
+        if (exits.z <= min(exits.x, exits.y)) light *= 0.25;
+        // None past the low walls in front.
+        vec2 place = (vPlace + uInto * through * 0.5).xz;
+        vec2 inside = smoothstep(vec2(0.0), vec2(0.3), vGround.yw - place);
+        gl_FragColor = vec4(uLight * light * inside.x * inside.y, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `,
+  })
+}
+
+const beamShape = (room: RoomMap) => {
+  const corners = new BoxGeometry(1, 1, 1)
+    .translate(0.5, 0.5, 0.5)
+    .toNonIndexed()
+  const { position } = corners.attributes
+  const places: number[] = []
+  const openings: number[] = []
+  const walls: number[] = []
+  const grounds: number[] = []
+  const floors = room.floors.map((floor) => {
+    const start = toSpace(floor)
+    const end = toSpace({ x: floor.x + floor.width, y: floor.y + floor.height })
+    return { west: start.x, east: end.x, north: start.z, south: end.z }
+  })
+  for (const opening of room.windows.map(openingOf)) {
+    const { facing, wall, from, to, bottom, top } = opening
+    const { west, east, north, south } = floors.find((floor) =>
+      facing === "south"
+        ? floor.north === wall && floor.west <= from && floor.east >= to
+        : floor.west === wall && floor.north <= from && floor.south >= to,
+    )!
+    for (let i = 0; i < position.count; i += 1) {
+      places.push(
+        from + (to - from) * position.getX(i),
+        bottom + (top - bottom) * position.getY(i),
+        top * position.getZ(i),
+      )
+      openings.push(from, to, bottom, top)
+      walls.push(wall, facing === "east" ? 1 : 0)
+      grounds.push(west, east, north, south)
+    }
+  }
+  corners.dispose()
+  const attribute = (values: number[], size: number) =>
+    new BufferAttribute(new Float32Array(values), size)
+  return new BufferGeometry()
+    .setAttribute("position", attribute(places, 3))
+    .setAttribute("opening", attribute(openings, 4))
+    .setAttribute("wall", attribute(walls, 2))
+    .setAttribute("ground", attribute(grounds, 4))
+}
+
+/** Flat discs towards the camera, near enough to it to clear the wall. */
+const haloShape = (room: RoomMap) => {
+  const camera = createCamera()
+  const nearer = camera.position.clone().normalize()
+  const discs = lampSpots(room).map(({ x, y, z }) =>
+    new PlaneGeometry(HALO.size, HALO.size)
+      .applyQuaternion(camera.quaternion)
+      .translate(x + nearer.x, y + nearer.y, z + nearer.z),
+  )
+  const shape = mergeGeometries(discs)
+  discs.forEach((disc) => disc.dispose())
+  return shape
+}
+
+/** The colour of the light of lamps. */
+export const LAMPLIGHT = 0xffdab2
+const MILKY = 0xf6ecdc
+
+export const createShine = () => {
+  const pane = createPane()
+  const shade = createBulb()
+  const halo = createHalo()
+  const beam = createBeam()
+  return {
+    pane,
+    shade,
+    /** The light in the air of a room. */
+    inAir(room: RoomMap): Group {
+      const group = new Group()
+      const add = (
+        name: string,
+        shape: BufferGeometry,
+        material: ShaderMaterial,
+      ) => {
+        const mesh = new Mesh(shape, material)
+        mesh.name = name
+        mesh.frustumCulled = false
+        // It is only light: what is behind it is what one sees.
+        mesh.raycast = () => {}
+        mesh.renderOrder = 1
+        group.add(mesh)
+      }
+      if (room.lamps.length > 0) add("halos", haloShape(room), halo)
+      if (room.windows.length > 0) add("beams", beamShape(room), beam)
+      return group
+    },
+    follow({ pane: { high, low }, sky, lamps, sun, shift }: Daylight) {
+      pane.uniforms.uHigh.value.copy(high)
+      pane.uniforms.uLow.value.copy(low)
+      shade.uniforms.uDay.value
+        .set(MILKY)
+        .multiply(sky.color)
+        .multiplyScalar(0.55 * sky.strength)
+      shade.uniforms.uLight.value.set(LAMPLIGHT).multiplyScalar(2.6 * lamps)
+      halo.uniforms.uLight.value
+        .set(LAMPLIGHT)
+        .multiplyScalar(HALO.strength * lamps)
+      beam.uniforms.uShift.value.set(shift.x, shift.z)
+      beam.uniforms.uLight.value
+        .copy(sun.color)
+        .multiplyScalar((BEAM.strength * sun.strength) / 18)
+    },
+    dispose() {
+      for (const material of [pane, shade, halo, beam]) material.dispose()
+    },
+  }
+}

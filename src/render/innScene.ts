@@ -1,22 +1,26 @@
 import {
   Color,
-  DirectionalLight,
   Group,
-  HemisphereLight,
   Mesh,
   MeshLambertMaterial,
   Scene,
   type BufferGeometry,
+  type Object3D,
 } from "three"
-import { clockAt } from "@/src/sim/clock"
+import { minuteOfDayAt } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import type { GameState, Guest, Player } from "@/src/sim/state"
-import type { Fixture, Place, RoomMap, World } from "@/src/sim/world"
+import type { Fixture, Place, World } from "@/src/sim/world"
+import { daylightAt } from "./daylight"
 import type { Frame } from "./frame"
+import { createLights, shadeWindowLight } from "./lights"
 import { makePeopleShapes } from "./people"
+import type { Quality } from "./quality"
 import { areaOf, buildRoom } from "./room"
+import { createShine } from "./shine"
 import { placeBetween } from "./smoothing"
 import { toSpace, type SpacePoint } from "./space"
+import { createSurroundings } from "./surroundings"
 import {
   bucket,
   BUCKET_WATER,
@@ -29,6 +33,7 @@ import {
   puddle,
   unmadeBed,
 } from "./things"
+import { buildWallThings } from "./wallThings"
 
 export type InnScene = Readonly<{
   scene: Scene
@@ -42,27 +47,12 @@ export type InnScene = Readonly<{
     playerId: string,
     reducedMotion?: boolean,
   ) => Place | undefined
-  /** Shows every shape there is, for the graphics card to take in. */
+  /** Shows every shape that this quality has, for the graphics card to take in. */
   showEverything: () => void
+  setQuality: (quality: Quality) => void
   /** Frees everything. The scene can't be drawn again. */
   dispose: () => void
 }>
-
-/** Light and the colour around the rooms, by day and in the middle of night. */
-const DAY = {
-  ...{ sun: 2.1, sunColor: 0xfff0dc, sky: 1.7, skyColor: 0xffffff },
-  ...{ groundColor: 0xc9a994, outside: 0xb9a793 },
-}
-const NIGHT: typeof DAY = {
-  ...{ sun: 1, sunColor: 0xb9c6ff, sky: 1.2, skyColor: 0xa9b2e0 },
-  ...{ groundColor: 0x6a5c86, outside: 0x1d2036 },
-}
-
-/**
- * Where the sun is from the middle of a room: in the south-east, so the tall
- * walls throw no shadow into it. Its shadows reach over any room of the inn.
- */
-const SUN = { x: 7, y: 20, z: 12, reach: 20, shadowPixels: 2048 }
 
 /** How high someone bobs as they walk, in tiles, and how often in a second. */
 const BOB = { height: 0.07, perSecond: 5 }
@@ -94,53 +84,51 @@ export const createInnScene = (world: World, config = CONFIG): InnScene => {
   const material = new MeshLambertMaterial({ vertexColors: true })
   const people = makePeopleShapes()
 
-  const sun = new DirectionalLight()
-  sun.castShadow = true
-  sun.shadow.mapSize.set(SUN.shadowPixels, SUN.shadowPixels)
-  sun.shadow.normalBias = 0.03
-  const { camera } = sun.shadow
-  camera.left = camera.bottom = -SUN.reach
-  camera.right = camera.top = SUN.reach
-  camera.far = 60
-  const sky = new HemisphereLight()
+  const lights = createLights(Object.values(world.maps))
+  lights.light(material)
+  const shine = createShine()
+  const surroundings = createSurroundings(Object.values(world.maps))
   const outside = new Color()
   scene.background = outside
   /** Everything but the light. */
   const inn = new Group()
-  scene.add(sun, sun.target, sky, inn)
+  inn.add(surroundings.object)
+  scene.add(lights.group, inn)
 
-  const showLight = (state: GameState) => {
-    const { night } = clockAt(state.step, config)
-    const between = (day: number, dark: number) => day + (dark - day) * night
-    const mix = (color: Color, day: number, dark: number) =>
-      color.set(day).lerp(nightColor.set(dark), night)
-    sun.intensity = between(DAY.sun, NIGHT.sun)
-    sky.intensity = between(DAY.sky, NIGHT.sky)
-    mix(sun.color, DAY.sunColor, NIGHT.sunColor)
-    mix(sky.color, DAY.skyColor, NIGHT.skyColor)
-    mix(sky.groundColor, DAY.groundColor, NIGHT.groundColor)
-    mix(outside, DAY.outside, NIGHT.outside)
+  const showLight = ({ current, alpha }: Frame) => {
+    const daylight = daylightAt(minuteOfDayAt(current.step + alpha, config))
+    lights.follow(daylight)
+    outside.copy(daylight.outside)
+    shine.follow(daylight)
+    surroundings.follow(daylight)
   }
-  const aimSun = ({ width, height }: RoomMap) => {
-    const { x, z } = toSpace({ x: width / 2, y: height / 2 }, 0, config)
-    sun.target.position.set(x, 0, z)
-    sun.position.set(x + SUN.x, SUN.y, z + SUN.z)
-  }
-  const nightColor = new Color()
 
   const meshOf = (shape: BufferGeometry, name: string) => {
     const mesh = new Mesh(shape, material)
     mesh.name = name
     mesh.castShadow = true
     mesh.receiveShadow = true
+    shadeWindowLight(mesh)
     // So that the graphics card can take it in before it is in view.
     mesh.frustumCulled = false
     return mesh
   }
 
   const rooms = new Map<string, Group>()
+  /** What is left out of the plainest picture. */
+  const inTheAir: Object3D[] = []
+  let isPlain = false
+  /** The map of the room that the lights are in. */
+  let litMap: string | undefined
   for (const [map, room] of Object.entries(world.maps)) {
     const group = buildRoom(room, material, config)
+    const furniture = group.getObjectByName("furniture")
+    if (furniture) shadeWindowLight(furniture)
+    const { pane, shade } = shine
+    group.add(buildWallThings(room, { solid: material, pane, shade }))
+    const air = shine.inAir(room)
+    group.add(air)
+    inTheAir.push(...air.children)
     rooms.set(map, group)
     inn.add(group)
   }
@@ -356,7 +344,12 @@ export const createInnScene = (world: World, config = CONFIG): InnScene => {
     show(frame, playerId, reducedMotion = false) {
       const { previous, current, alpha } = frame
       const viewer = current.players.find(({ id }) => id === playerId)
-      showLight(current)
+      if (viewer && viewer.place.map !== litMap) {
+        litMap = viewer.place.map
+        lights.moveTo(world.maps[litMap])
+        surroundings.moveTo(world.maps[litMap])
+      }
+      showLight(frame)
       inn.visible = viewer !== undefined
       if (!viewer) return undefined
       const { map } = viewer.place
@@ -364,7 +357,6 @@ export const createInnScene = (world: World, config = CONFIG): InnScene => {
         room.visible = name === map
       })
       spares.visible = false
-      aimSun(world.maps[map])
       const drops = (current.step + alpha) / config.dripSteps
       const fallen = reducedMotion ? 0.7 : drops % 1
       fixtures.forEach((showFixture) => showFixture(current, fallen))
@@ -374,9 +366,14 @@ export const createInnScene = (world: World, config = CONFIG): InnScene => {
       const before = previous.players.find(({ id }) => id === playerId)
       return placeBetween(before?.place, viewer.place, alpha)
     },
+    setQuality(quality) {
+      isPlain = quality.plain
+      lights.setPlain(isPlain)
+      for (const each of inTheAir) each.visible = !isPlain
+    },
     showEverything() {
-      scene.traverse((object) => {
-        object.visible = true
+      inn.traverse((object) => {
+        object.visible = !(isPlain && inTheAir.includes(object))
       })
     },
     dispose() {
@@ -385,8 +382,7 @@ export const createInnScene = (world: World, config = CONFIG): InnScene => {
         if (object instanceof Mesh) shapes.add(object.geometry)
       })
       shapes.forEach((shape) => shape.dispose())
-      material.dispose()
-      sun.dispose()
+      for (const each of [material, shine, lights, surroundings]) each.dispose()
     },
   }
 }

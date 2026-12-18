@@ -93,7 +93,7 @@ export type PeopleShapes = Readonly<{
 
 export const makePeopleShapes = (): PeopleShapes => ({
   managers: [
-    manager(0x35528c, 0x2a3a60, 0x4a3328),
+    manager(0x4b72bd, 0x3c5287, 0x4a3328),
     manager(0xc4473f, 0x54343a, 0x8a5a34),
   ],
   guest: guest(),

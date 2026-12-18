@@ -1,0 +1,112 @@
+import {
+  Color,
+  Mesh,
+  PlaneGeometry,
+  ShaderMaterial,
+  Vector4,
+  type Object3D,
+} from "three"
+import type { RoomMap } from "@/src/sim/world"
+import type { Daylight } from "./daylight"
+import { LAMPLIGHT } from "./shine"
+import { toSpace } from "./space"
+import { WALL_THICKNESS } from "./view"
+
+/*
+ * The dark ground around a room, with the light that the room spills on it. It
+ * is kept quiet, so that the room is what one looks at.
+ */
+
+/** Just under where the walls end, in tiles. */
+const DEPTH = -0.11
+/** Half its size, in tiles: past the edge of any window from any room. */
+const REACH = 60
+
+export type Surroundings = Readonly<{
+  object: Object3D
+  /** Goes around this room from now on. */
+  moveTo: (room: RoomMap) => void
+  follow: (daylight: Daylight) => void
+  /** Frees its material. Its shape is freed with all others of the scene. */
+  dispose: () => void
+}>
+
+export const createSurroundings = (rooms: readonly RoomMap[]): Surroundings => {
+  const most = Math.max(1, ...rooms.map(({ floors }) => floors.length))
+  const uniforms = {
+    /** The middle of each floor with the walls around it, and half its size. */
+    uFloors: { value: Array.from({ length: most }, () => new Vector4()) },
+    uGround: { value: new Color() },
+    uSpill: { value: new Color() },
+  }
+  const material = new ShaderMaterial({
+    uniforms,
+    // Left out of the depth, so that nothing shades it.
+    depthWrite: false,
+    vertexShader: /* glsl */ `
+      varying vec2 vAt;
+      void main() {
+        vec4 place = modelMatrix * vec4(position, 1.0);
+        vAt = place.xz;
+        gl_Position = projectionMatrix * viewMatrix * place;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform vec4 uFloors[${most}];
+      uniform vec3 uGround;
+      uniform vec3 uSpill;
+      varying vec2 vAt;
+      void main() {
+        float away = 1000.0;
+        for (int i = 0; i < ${most}; i++) {
+          vec2 past = abs(vAt - uFloors[i].xy) - uFloors[i].zw;
+          away = min(away, length(max(past, 0.0)));
+        }
+        // Light that spills out, and the soft shadow at the foot of the walls.
+        float spill = 0.6 * exp(-away * away / 3.5) + 0.4 * exp(-away * 0.5);
+        float shadow = 1.0 - 0.6 * exp(-away * 3.0);
+        // The further from the room, the darker.
+        float dim = 0.3 + 0.7 * exp(-away * 0.11);
+        gl_FragColor = vec4((uGround * dim + uSpill * spill) * shadow, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `,
+  })
+  const object = new Mesh(
+    new PlaneGeometry(2 * REACH, 2 * REACH).rotateX(-Math.PI / 2),
+    material,
+  )
+  object.frustumCulled = false
+  // Last of what is solid, so that none is worked out under the room.
+  object.renderOrder = 1
+  // One looks at what stands on it.
+  object.raycast = () => {}
+  return {
+    object,
+    moveTo({ floors }) {
+      uniforms.uFloors.value.forEach((value, index) => {
+        // A room with fewer has its last one again.
+        const floor = floors[Math.min(index, floors.length - 1)]
+        const start = toSpace(floor)
+        const half = toSpace({ x: floor.width / 2, y: floor.height / 2 })
+        value.set(
+          start.x + half.x,
+          start.z + half.z,
+          half.x + WALL_THICKNESS,
+          half.z + WALL_THICKNESS,
+        )
+      })
+      const { x, y } = uniforms.uFloors.value[0]
+      object.position.set(x, DEPTH, y)
+    },
+    follow({ outside, lamps, key, sky }) {
+      uniforms.uGround.value.copy(outside)
+      uniforms.uSpill.value
+        .set(LAMPLIGHT)
+        .multiplyScalar(0.07 * lamps)
+        .add(sky.color.clone().multiplyScalar(0.022 * key.strength))
+    },
+    dispose: () => material.dispose(),
+  }
+}

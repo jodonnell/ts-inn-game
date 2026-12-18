@@ -12,7 +12,7 @@ using its working code where it fits and skipping what it tried and dropped.
 >
 > **The order now, biggest difference first:**
 >
-> 1. Light and the finish: 1.8, 2.2, 2.3, 2.5, with 1.10 and 2.1 to keep it fast.
+> 1. Light and the finish: 1.8, 2.2, 2.3, 2.5, with 1.10 and 2.1 to keep it fast. **Done.**
 > 2. Surfaces: 1.4 and 2.4.
 > 3. Furniture and things to look at: 1.3, 1.5, 1.6 and 5.2.
 > 4. People: 1.7, then 4.1 to 4.4.
@@ -62,6 +62,16 @@ don't change. Two things do:
 - **Done means:** `npm run prettier; npm run lint; npm run test`, the Playwright suite, and screenshots of
   the hallway and both bedrooms at 5:32 AM, midday and night.
 
+## For later rounds, from the light
+
+- Pass every new lit material through `lights.light(material)`, and call `shadeWindowLight` on furniture
+  that should block light from the windows. Keep tall furniture off the patches of sun.
+- Never change the number or order of lights, as every shader would be made again during play.
+- Custom shaders need three.js's tone mapping and colour space parts, or the plainest step shows them wrong.
+- Things that only glow or fade get a `raycast` that does nothing.
+- The plainest step (no shadows, window light or finish) is what browser tests mostly see, and must stay
+  cheap: the whole Playwright suite takes about 85 s.
+
 ## Stage 0: solid ground
 
 - [x] 0.1 **Fix the browser tests.** 3 of 15 fail today, every run, all in `e2e/key-rack.spec.ts`.
@@ -105,9 +115,13 @@ split so each part can be reviewed.
       the carried key. Each state as clear as it is now.
 - [ ] 1.7 **People.** The manager with his moustache, navy suit and badge, and the guest as a different
       person, soaked, rather than a tinted manager. They turn, walk and stand.
-- [ ] 1.8 **Light and time of day.** Sun, sky and lamps follow the game clock, replacing the dark overlay.
+- [x] 1.8 **Light and time of day.** Sun, sky and lamps follow the game clock, replacing the dark overlay.
 - [x] 1.9 **UI in HTML** (a PR each): clock, interaction prompt, dialogue, cleaning bar.
-- [ ] 1.10 **Automatic quality and a loading screen,** from Hue And Me's `quality.ts`.
+- [x] 1.10 **Automatic quality and a loading screen,** from Hue And Me's `quality.ts`.
+
+      Quality is done. **The loading screen is put off:** everything takes about 0.12 s to build on an M3.
+      Add it when that grows noticeable, or with the packaged game (core plan, stage 5).
+
 - [ ] 1.11 **Test the 3D view.** The full Playwright suite with `?view=3d` (the three tests that walk with
       arrow keys need the turned directions), a whole playthrough of each
       choice (room 1, room 2 leaking, room 2 contained, turned away), and the packaged Electron app.
@@ -116,14 +130,29 @@ split so each part can be reviewed.
 
 ## Stage 2: light and materials
 
-- [ ] 2.1 **A speed test.** A fixed scene with frame times, after `perf-store.mjs`. Write the starting
+- [x] 2.1 **A speed test.** A fixed scene with frame times, after `perf-store.mjs`. Write the starting
       figures here, and compare later changes side by side with the code before them.
-- [ ] 2.2 **Windows.** The rooms have none, so there's no daylight to see. Add them to the north and
+
+      `node scripts/perf-inn.mjs http://localhost:5173/ 8`, headless Chrome on an M3 and mains power, after
+      round 1. Time to draw a frame in ms, median / 95th percentile, where 60 fps allows 16.7:
+
+      | Scene              | Frame       | Graphics card |
+      | ------------------ | ----------- | ------------- |
+      | Hallway, 5:32      | 5.4 / 8.6   | 3.7 / 6.4     |
+      | Hallway, midday    | 7.9 / 11.5  | 5.4 / 8.4     |
+      | Room 2, 5:32       | 8.1 / 11.6  | 5.4 / 8.5     |
+      | Room 2, midday     | 8.3 / 11.3  | 5.5 / 8.0     |
+      | Two windows, each  | 11.2 / 14.4 | 3.4 / 6.6     |
+
+      The same code varies a lot between runs, so compare old and new back to back. If room is needed,
+      starting at 1.5 sharpness instead of 1.75 saves about 1.5 ms with two windows.
+
+- [x] 2.2 **Windows.** The rooms have none, so there's no daylight to see. Add them to the north and
       west walls, with light falling across the floor.
-- [ ] 2.3 **Lamps.** Wall and bedside lamps with warm pools of light. At 5:32 AM the inn should be warm lamps
+- [x] 2.3 **Lamps.** Wall and bedside lamps with warm pools of light. At 5:32 AM the inn should be warm lamps
       against a cold blue dawn.
 - [ ] 2.4 **Materials.** Varnished boards, striped wallpaper with slight sheen, glazed tiles, brass, linen.
-- [ ] 2.5 **The finish.** Corner shading, glow and colour in one pass, from `post.ts`.
+- [x] 2.5 **The finish.** Corner shading, glow and colour in one pass, from `post.ts`.
 - [ ] 2.6 **Floor reflections,** faint, from `reflections.ts`.
 
 ## Stage 3: water and the storm

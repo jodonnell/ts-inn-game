@@ -1,18 +1,32 @@
-import { PCFShadowMap, WebGLRenderer } from "three"
+import { NeutralToneMapping, PCFShadowMap, WebGLRenderer } from "three"
 import type { World } from "@/src/sim/world"
 import { aimCamera, createCamera, type View, type WindowSize } from "./camera"
+import { createFinish, EXPOSURE } from "./finish"
 import type { Frame } from "./frame"
 import { createInnScene } from "./innScene"
+import {
+  createQualityWatch,
+  isDrawnBySoftware,
+  PLAINEST,
+  QUALITY_STEPS,
+} from "./quality"
 import { viewFrom } from "./view"
 
 /** More pixels than this to a CSS pixel can't be told apart. */
 const SHARPEST = 2
+
 /** As many as a 4K screen has. */
 const MOST_PIXELS = 3840 * 2160
 
-/** How many pixels to draw for each CSS pixel, on a screen that has so many. */
-export const pixelRatioFor = ({ width, height }: WindowSize, screen: number) =>
-  Math.min(screen, SHARPEST, Math.sqrt(MOST_PIXELS / (width * height)))
+/**
+ * How many pixels to draw for each CSS pixel, on a screen that has so many. More
+ * than two can't be told apart, and a lower quality asks for fewer.
+ */
+export const pixelRatioFor = (
+  { width, height }: WindowSize,
+  screen: number,
+  most = SHARPEST,
+) => Math.min(screen, most, Math.sqrt(MOST_PIXELS / (width * height)))
 
 /** A picture of the game that was drawn. */
 export type Picture = Readonly<{
@@ -33,15 +47,31 @@ type Options = Readonly<{
    * once. It is null while the player isn't in the game, as nothing is seen then.
    */
   onDraw?: (picture: Picture | null) => void
+  /**
+   * Which of `QUALITY_STEPS` to stay at. Without it, it starts with everything
+   * and goes by how long frames take.
+   */
+  quality?: number
 }>
 
 const startRenderer = (canvas: HTMLCanvasElement) => {
   try {
-    return new WebGLRenderer({ canvas, antialias: true })
+    // The finish smooths the edges, so the canvas needn't.
+    return new WebGLRenderer({ canvas, antialias: false })
   } catch {
     // three.js has put the reason on the console.
     return null
   }
+}
+
+/** Whether there is no graphics card, as in browser tests. */
+const isWithoutCard = (renderer: WebGLRenderer) => {
+  const gl = renderer.getContext()
+  const names = gl.getExtension("WEBGL_debug_renderer_info")
+  const name: unknown = gl.getParameter(
+    names ? names.UNMASKED_RENDERER_WEBGL : gl.RENDERER,
+  )
+  return isDrawnBySoftware(String(name))
 }
 
 /**
@@ -54,6 +84,7 @@ export const createGameView = ({
   getFrame,
   container,
   onDraw,
+  quality,
 }: Options): Readonly<{ dispose: () => void }> | null => {
   const canvas = document.createElement("canvas")
   const renderer = startRenderer(canvas)
@@ -68,35 +99,85 @@ export const createGameView = ({
   container.append(canvas)
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = PCFShadowMap
+  // See `drawScene`.
+  renderer.shadowMap.autoUpdate = false
 
   const inn = createInnScene(world)
   const camera = createCamera()
   const motion = window.matchMedia("(prefers-reduced-motion: reduce)")
+  const watch = createQualityWatch()
+  /** The only step it is ever drawn at, if there is one. */
+  const onlyStep = quality ?? (isWithoutCard(renderer) ? PLAINEST : undefined)
+  /** What is done to every picture but the plainest. */
+  const finish =
+    onlyStep === PLAINEST
+      ? undefined
+      : createFinish(renderer, inn.scene, camera)
+  renderer.toneMapping = NeutralToneMapping
+  renderer.toneMappingExposure = EXPOSURE
+  /** Nothing of the picture before can be used again. */
+  let anew = true
+  let shadowsNext = true
+  let step = -1
+  const goTo = (next: number) => {
+    if (next === step) return
+    step = next
+    anew = true
+    finish?.setQuality(QUALITY_STEPS[step])
+    inn.setQuality(QUALITY_STEPS[step])
+  }
+  goTo(onlyStep ?? 0)
   /** The size of the picture. */
   let size = { width: 0, height: 0, ratio: 0 }
 
+  const resize = (next: typeof size) => {
+    const { width, height, ratio } = (size = next)
+    anew = true
+    renderer.setPixelRatio(ratio)
+    renderer.setSize(width, height, false)
+    finish?.setSize(Math.floor(width * ratio), Math.floor(height * ratio))
+  }
   const fitWindow = () => {
     // A minimised window can have no size.
     const width = Math.max(1, window.innerWidth)
     const height = Math.max(1, window.innerHeight)
-    const ratio = pixelRatioFor({ width, height }, window.devicePixelRatio)
+    const ratio = pixelRatioFor(
+      { width, height },
+      window.devicePixelRatio,
+      QUALITY_STEPS[step].ratio,
+    )
     if (
       width !== size.width ||
       height !== size.height ||
       ratio !== size.ratio
     ) {
-      size = { width, height, ratio }
-      renderer.setPixelRatio(ratio)
-      renderer.setSize(width, height, false)
+      resize({ width, height, ratio })
     }
   }
+  /**
+   * Shadows and the glow take turns, as a frame late can't be seen in either,
+   * and each frame then has less to do.
+   */
+  const drawScene = () => {
+    const shadows = anew || shadowsNext
+    renderer.shadowMap.needsUpdate = shadows
+    if (finish && !QUALITY_STEPS[step].plain) finish.render(anew || !shadows)
+    else renderer.render(inn.scene, camera)
+    shadowsNext = !shadows
+    anew = false
+  }
+  let room: string | undefined
   const draw = () => {
     fitWindow()
     const frame = getFrame()
+    const { players } = frame.current
+    const now = players.find(({ id }) => id === playerId)?.place.map
+    if (now !== room) anew = true
+    room = now
     const place = inn.show(frame, playerId, motion.matches)
     const view = place && viewFrom(world, place, size)
     if (view) aimCamera(camera, view)
-    renderer.render(inn.scene, camera)
+    drawScene()
     onDraw?.(view ? { frame, view } : null)
   }
   /**
@@ -104,8 +185,18 @@ export const createGameView = ({
    * middle of the game, where it would be felt.
    */
   const takeIn = () => {
-    inn.showEverything()
-    renderer.render(inn.scene, camera)
+    // Only a dot of it, as the shapes and shaders are what takes time.
+    // As it may be drawn later too, whatever it is drawn at now. The steps in
+    // between need nothing that the first doesn't have.
+    const now = step
+    const steps = onlyStep === undefined ? [PLAINEST, 0] : [onlyStep]
+    for (const each of steps) {
+      goTo(each)
+      resize({ width: 1, height: 1, ratio: 1 })
+      inn.showEverything()
+      drawScene()
+    }
+    goTo(now)
     // Over that at once, so it is never seen.
     draw()
   }
@@ -115,8 +206,13 @@ export const createGameView = ({
   canvas.addEventListener("webglcontextrestored", takeIn)
 
   let nextFrame = 0
-  const onFrame = () => {
+  const onFrame = (now: number) => {
     nextFrame = requestAnimationFrame(onFrame)
+    if (onlyStep === undefined) {
+      const { players } = getFrame().current
+      const place = players.find(({ id }) => id === playerId)?.place
+      goTo(watch.frame(now, place?.map ?? "", window.devicePixelRatio))
+    }
     draw()
   }
   nextFrame = requestAnimationFrame(onFrame)
@@ -125,6 +221,7 @@ export const createGameView = ({
     dispose() {
       cancelAnimationFrame(nextFrame)
       canvas.removeEventListener("webglcontextrestored", takeIn)
+      finish?.dispose()
       inn.dispose()
       renderer.dispose()
       // Browsers allow only a few at once, and are slow to give them back.

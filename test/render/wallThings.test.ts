@@ -1,0 +1,122 @@
+import { describe, expect, it } from "vitest"
+import { Box3, Group, MeshBasicMaterial } from "three"
+import { buildRoom } from "@/src/render/room"
+import { toSpace } from "@/src/render/space"
+import { WALL_HEIGHT } from "@/src/render/view"
+import { buildWallThings, lampSpots } from "@/src/render/wallThings"
+import { CONFIG } from "@/src/sim/config"
+import { innWorld } from "@/src/sim/rooms"
+import { isInSight, seenAt } from "./looking"
+
+const plain = new MeshBasicMaterial()
+const rooms = Object.entries(innWorld.maps)
+
+/** A room with what hangs on its walls. */
+const build = (map: string) => {
+  const room = innWorld.maps[map]
+  return new Group().add(
+    buildRoom(room, plain),
+    buildWallThings(room, { solid: plain, pane: plain, shade: plain }),
+  )
+}
+
+describe("what hangs on the walls", () => {
+  it.each(rooms)("has nothing in front of the windows of %s", (map, room) => {
+    const scene = build(map)
+    for (const { x, y, facing, width, sill } of room.windows) {
+      // Beside the bars in the middle
+      for (const along of [-0.3, -0.12, 0.12, 0.3]) {
+        const by = along * width
+        const spot = facing === "south" ? { x: x + by, y } : { x, y: y + by }
+        for (const up of [0.1, 0.6]) {
+          const at = toSpace(spot, sill + up)
+          const towardsRoom =
+            facing === "south"
+              ? { ...at, z: at.z + 0.02 }
+              : { ...at, x: at.x + 0.02 }
+          expect(seenAt(scene, towardsRoom), `${along}, ${up}`).toBe("panes")
+        }
+      }
+    }
+  })
+
+  it.each(rooms)("has every lamp of %s in sight", (map, room) => {
+    const scene = build(map)
+    const spots = lampSpots(room)
+    expect(spots).toHaveLength(room.lamps.length)
+    for (const spot of spots) expect(seenAt(scene, spot)).toBe("shades")
+  })
+
+  it.each(rooms)("has an arm to see over every bulb of %s", (map, room) => {
+    const scene = build(map)
+    for (const { x, y, z } of lampSpots(room)) {
+      const seen = [0.14, 0.18, 0.22, 0.26].map((up) =>
+        seenAt(scene, { x, y: y + up, z }),
+      )
+      expect(seen).toContain("lamps")
+    }
+  })
+
+  it.each(rooms)("hides no door and no key of %s", (map, room) => {
+    const scene = build(map)
+    for (const { x, y, width } of room.doors) {
+      for (const share of [0.22, 0.5, 0.78]) {
+        for (const up of [0.2, 0.9, 1.5]) {
+          const at = toSpace({ x: x + width * share, y }, up)
+          const name = seenAt(scene, at)
+          // In the guest rooms the wardrobe stands in front of some of it.
+          expect(["doors", "furniture"]).toContain(name)
+        }
+      }
+    }
+    for (const { keySlot } of Object.values(innWorld.guestRooms)) {
+      if (keySlot.map !== map) continue
+      const middle = { x: keySlot.x + keySlot.width / 2, y: 6 * 3200 }
+      expect(isInSight(scene, { ...toSpace(middle, 1.2), z: 6.2 })).toBe(true)
+    }
+  })
+
+  it.each(rooms)("stays flat against the walls of %s", (_, room) => {
+    const things = buildWallThings(room, {
+      solid: plain,
+      pane: plain,
+      shade: plain,
+    })
+    things.updateMatrixWorld()
+    const reach = 0.5
+    for (const mesh of things.children) {
+      expect(new Box3().setFromObject(mesh).max.y).toBeLessThan(WALL_HEIGHT)
+    }
+    // So nobody walks through one, as they are a body's half from any wall.
+    for (const { x, z } of lampSpots(room)) {
+      const distance = Math.min(
+        ...room.walls.map((wall) => {
+          const start = toSpace(wall, 0, CONFIG)
+          const end = toSpace(
+            { x: wall.x + wall.width, y: wall.y + wall.height },
+            0,
+            CONFIG,
+          )
+          return Math.max(x - end.x, z - end.z, start.x - x, start.z - z)
+        }),
+      )
+      expect(distance).toBeGreaterThan(0)
+      expect(distance).toBeLessThan(reach)
+    }
+  })
+
+  it("is named for what it shows, and can be drawn before it is in view", () => {
+    const things = buildWallThings(innWorld.maps.hallway, {
+      solid: plain,
+      pane: plain,
+      shade: plain,
+    })
+    expect(things.children.map(({ name }) => name).sort()).toEqual([
+      "lamps",
+      "panes",
+      "shades",
+      "windows",
+    ])
+    for (const mesh of things.children) expect(mesh.frustumCulled).toBe(false)
+  })
+})

@@ -3,16 +3,21 @@ import {
   Box3,
   BufferGeometry,
   Color,
+  Layers,
   Light,
   Material,
   Mesh,
+  PointLight,
   Vector3,
+  type DirectionalLight,
   type Scene,
 } from "three"
 import { createInnScene } from "@/src/render/innScene"
 import type { Frame } from "@/src/render/frame"
+import { PLAINEST, QUALITY_STEPS } from "@/src/render/quality"
 import { toSpace } from "@/src/render/space"
 import { BUCKET_WATER } from "@/src/render/things"
+import { lampSpots } from "@/src/render/wallThings"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState, type Mud } from "@/src/sim/state"
@@ -79,7 +84,10 @@ const spotOf = (scene: Scene, name: string) => {
   return find(scene, name).getWorldPosition(new Vector3())
 }
 
-const ROOM_PARTS = ["doors", "floor", "furniture", "walls"]
+const ROOM_PARTS = [
+  ...["doors", "floor", "furniture", "walls"],
+  ...["beams", "halos", "lamps", "panes", "shades", "windows"],
+]
 
 describe("the inn's scene", () => {
   it("shows a player the room they are in, with everyone in it", () => {
@@ -91,8 +99,10 @@ describe("the inn's scene", () => {
 
     inn.show(still(state), "ann")
     expect(shownIn(inn.scene)).toEqual([
-      ...["ann", ...ROOM_PARTS.slice(0, 3), "gus", "gus: drops"],
-      ...["key of room-1", "key of room-2", "key rack", "walls"],
+      ...["ann", "beams", "doors", "floor", "furniture"],
+      ...["gus", "gus: drops", "halos"],
+      ...["key of room-1", "key of room-2", "key rack", "lamps", "panes"],
+      ...["shades", "walls", "windows"],
     ])
     for (const id of ["bob", "cat"]) {
       inn.show(still(state), id)
@@ -572,28 +582,115 @@ describe("keys", () => {
 })
 
 describe("the light", () => {
-  const { stepsPerDay } = CONFIG
-  /** 5:32 AM plus so many hours. */
-  const hoursIn = (hours: number) => Math.round((stepsPerDay * hours) / 24)
+  /** The step so many hours after 5:32 AM. */
+  const hoursIn = (hours: number) =>
+    Math.round((CONFIG.stepsPerDay * hours) / 24)
+  const [START, NOON, NIGHT] = [0, 7, 18].map(hoursIn)
 
-  const lightAt = (step: number) => {
-    const { scene } = sceneOf(game({ ann: hall }, { step }))
-    let total = 0
-    scene.traverse((object) => {
-      if (object instanceof Light) total += object.intensity
+  const lightsIn = (scene: Scene) => {
+    const found: Light[] = []
+    scene.traverseVisible((object) => {
+      if (object instanceof Light) found.push(object)
     })
-    return { total, outside: (scene.background as Color).getHSL({} as never).l }
+    return found
   }
+  const lampsIn = (scene: Scene) =>
+    lightsIn(scene).filter((light) => light instanceof PointLight)
 
-  it("is the same all day, and low but not gone at night", () => {
-    const [start, noon, dusk, night] = [0, 6.5, 15, 18].map((hours) =>
-      lightAt(hoursIn(hours)),
-    )
-    expect(start).toEqual(noon)
-    expect(dusk.total).toBeLessThan(noon.total)
-    expect(night.total).toBeLessThan(dusk.total)
-    expect(night.outside).toBeLessThan(noon.outside)
-    expect(night.total).toBeGreaterThan(noon.total * 0.3)
+  it("comes from every lamp in the room", () => {
+    for (const place of [hall, room1, room2]) {
+      const { scene } = sceneOf(game({ ann: place }))
+      const lit = lampsIn(scene).filter(({ intensity }) => intensity > 0)
+      const bulbs = lampSpots(innWorld.maps[place.map])
+      expect(lit).toHaveLength(bulbs.length)
+      lit.forEach(({ position }, index) => {
+        // Not at the bulb itself, or the wall beside it would burn out.
+        const away = position.distanceTo(bulbs[index] as Vector3)
+        expect(away).toBeGreaterThan(0.1)
+        expect(away).toBeLessThan(0.5)
+      })
+    }
+  })
+
+  it("has as many lights in every room and at every hour", () => {
+    const { scene, show } = sceneOf(game({ ann: hall }))
+    const before = lightsIn(scene)
+    for (const place of [room1, room2, hall]) {
+      for (const step of [START, NOON, NIGHT]) {
+        show(still(game({ ann: place }, { step })), "ann")
+        // With one more or less, every shader would be made again.
+        expect(lightsIn(scene)).toEqual(before)
+        expect(
+          lightsIn(scene).filter(({ castShadow }) => castShadow),
+        ).toHaveLength(2)
+      }
+    }
+  })
+
+  it("is simple in the plainest picture, with no light through windows", () => {
+    const { scene, setQuality } = sceneOf(game({ ann: hall }))
+    const before = lightsIn(scene)
+    setQuality(QUALITY_STEPS[PLAINEST])
+    const plain = lightsIn(scene)
+    expect(plain.filter(({ castShadow }) => castShadow)).toEqual([])
+    expect(plain.length).toBeLessThan(before.length)
+    expect(shownIn(scene)).not.toContain("beams")
+    expect(shownIn(scene)).not.toContain("halos")
+    setQuality(QUALITY_STEPS[0])
+    expect(lightsIn(scene)).toEqual(before)
+    expect(shownIn(scene)).toContain("beams")
+  })
+
+  it("is mostly lamps as the game starts, and not by day", () => {
+    const { scene, show } = sceneOf(game({ ann: hall }, { step: START }))
+    const brightest = () =>
+      Math.max(...lampsIn(scene).map(({ intensity }) => intensity))
+    const early = brightest()
+    show(still(game({ ann: hall }, { step: NOON })), "ann")
+    expect(brightest()).toBeLessThan(early / 2)
+    show(still(game({ ann: hall }, { step: NIGHT })), "ann")
+    expect(brightest()).toBeCloseTo(early)
+  })
+
+  it("goes on between the steps of the game", () => {
+    const { scene, show } = sceneOf(game({ ann: hall }))
+    const levelAt = (step: number, alpha: number) => {
+      show({ ...still(game({ ann: hall }, { step })), alpha }, "ann")
+      return lampsIn(scene)[0].intensity
+    }
+    const step = hoursIn(2)
+    expect(levelAt(step, 0.5)).toBeLessThan(levelAt(step, 0))
+    expect(levelAt(step, 0.5)).toBeGreaterThan(levelAt(step + 1, 0))
+  })
+
+  it("comes through windows, where walls cast no shadow but people do", () => {
+    const { scene } = sceneOf(game({ ann: hall }))
+    const casters = (light: Light) => {
+      const { camera } = (light as DirectionalLight).shadow
+      const names: string[] = []
+      // As three.js goes by: only with another layer than the first one are
+      // they the camera's own.
+      const layers = camera.layers.mask > 1 ? camera.layers : new Layers()
+      scene.traverseVisible((object) => {
+        if (object.castShadow && object.layers.test(layers)) {
+          names.push(object.name)
+        }
+      })
+      return names
+    }
+    const [key, sun] = lightsIn(scene).filter(({ castShadow }) => castShadow)
+    expect(casters(key)).toEqual(expect.arrayContaining(["walls", "ann"]))
+    expect(casters(sun)).toEqual(expect.arrayContaining(["furniture", "ann"]))
+    expect(casters(sun)).not.toContain("walls")
+  })
+
+  it("darkens what is around the rooms at night", () => {
+    const outsideAt = (step: number) => {
+      const { scene } = sceneOf(game({ ann: hall }, { step }))
+      return (scene.background as Color).getHSL({} as never).l
+    }
+    expect(outsideAt(NIGHT)).toBeLessThan(outsideAt(NOON))
+    expect(outsideAt(NOON)).toBeLessThan(0.3)
   })
 })
 

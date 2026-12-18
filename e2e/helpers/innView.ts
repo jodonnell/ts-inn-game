@@ -1,0 +1,192 @@
+import { toScreen } from "@/src/render/camera"
+import { PLAINEST } from "@/src/render/quality"
+import type { SpacePoint } from "@/src/render/space"
+import { viewFrom } from "@/src/render/view"
+import { CONFIG } from "@/src/sim/config"
+import { innWorld } from "@/src/sim/rooms"
+import { createGame, type GameState } from "@/src/sim/state"
+import type { Place } from "@/src/sim/world"
+import type { Page } from "@playwright/test"
+import { getPicture } from "./newGame"
+
+/*
+ * Draws the inn at any moment without a game, for tests of what it looks like.
+ */
+
+const SIZE = { width: 800, height: 500 }
+
+/** Every kind of light and the glow, but no shade in the corners. */
+export const ALL_LIGHT = PLAINEST - 1
+
+export const DAWN = 5 + 32 / 60
+export const MIDDAY = 12.5
+export const NIGHT = 23.5
+
+/** The step of the game it is so many hours after midnight. */
+export const stepAt = (hour: number) => {
+  const { startMinute, stepsPerDay } = CONFIG
+  const day = 24 * 60
+  const minutes = (hour * 60 - startMinute + day) % day
+  return Math.round((minutes * stepsPerDay) / day)
+}
+
+/** A still moment of the inn, with one player and nobody else. */
+export const momentAt = (
+  hour: number,
+  place: Place,
+  changes: Partial<GameState> = {},
+): GameState => ({
+  ...createGame(innWorld, { seed: 1, players: ["ann"] }),
+  players: [{ id: "ann", place }],
+  guests: [],
+  step: stepAt(hour),
+  ...changes,
+})
+
+/** Opens an empty page, with nothing of the game but what is asked for. */
+export const openEmptyPage = async (page: Page) => {
+  await page.setViewportSize(SIZE)
+  await page.route("**/empty-page", (route) =>
+    route.fulfill({ contentType: "text/html", body: "<body></body>" }),
+  )
+  await page.goto("/empty-page")
+}
+
+/**
+ * Draws this moment, in place of the one before. It takes time only for the
+ * first at a quality, as nothing goes on by itself in between.
+ */
+export const showInn = (page: Page, state: GameState, quality = PLAINEST) =>
+  page.evaluate(
+    async ({ state, quality, plain }) => {
+      type Shown = {
+        quality: number
+        state: GameState
+        drawNext: () => Promise<void>
+        dispose: () => void
+      }
+      const inPage = window as unknown as {
+        shown?: Shown
+        onScreen?: typeof requestAnimationFrame
+      }
+      if (inPage.shown?.quality === quality) {
+        inPage.shown.state = state
+        await inPage.shown.drawNext()
+        // Shadows and the glow take turns: the plainest has neither.
+        if (!plain) await inPage.shown.drawNext()
+        return
+      }
+      inPage.shown?.dispose()
+      // Vite serves these as they are in the game.
+      const load = (path: string) => import(/* @vite-ignore */ path)
+      const { createGameView } = await load("/src/render/gameView.ts")
+      const { innWorld } = await load("/src/sim/rooms.ts")
+      // The browser's own, which the first view has replaced below.
+      const onScreen = (inPage.onScreen ??=
+        window.requestAnimationFrame.bind(window))
+      let next: FrameRequestCallback = () => {}
+      window.requestAnimationFrame = (callback) => {
+        next = callback
+        return 1
+      }
+      const shown: Shown = {
+        ...{ quality, state },
+        drawNext: () =>
+          new Promise((resolve) =>
+            onScreen((now) => {
+              next(now)
+              resolve()
+            }),
+          ),
+        dispose: () => view.dispose(),
+      }
+      const view = createGameView({
+        world: innWorld,
+        playerId: "ann",
+        getFrame: () => ({
+          ...{ previous: shown.state, current: shown.state, alpha: 0 },
+        }),
+        container: document.body,
+        quality,
+      })
+      inPage.shown = shown
+    },
+    { state, quality, plain: quality === PLAINEST },
+  )
+
+export type Seen = Readonly<{ r: number; g: number; b: number; light: number }>
+
+/** The colours seen at these points in the room, each the mean of a few pixels. */
+export const lookAt = async (
+  page: Page,
+  place: Place,
+  points: readonly SpacePoint[],
+): Promise<Seen[]> => {
+  const pixels = await getPicture(page)
+  const view = viewFrom(innWorld, place, SIZE)
+  return points.map((point) => {
+    const { x, y } = toScreen(view, point)
+    const sum = [0, 0, 0]
+    const reach = 2
+    for (let down = -reach; down <= reach; down += 1) {
+      for (let right = -reach; right <= reach; right += 1) {
+        const at = (Math.round(y) + down) * SIZE.width + Math.round(x) + right
+        const color = pixels[at]
+        sum[0] += color & 0xff
+        sum[1] += (color >> 8) & 0xff
+        sum[2] += (color >> 16) & 0xff
+      }
+    }
+    const [r, g, b] = sum.map((each) => each / (2 * reach + 1) ** 2)
+    return { r, g, b, light: 0.2126 * r + 0.7152 * g + 0.0722 * b }
+  })
+}
+
+/** A colour as eyes see it (CIE L*a*b*). */
+const toLab = (color: readonly number[]) => {
+  const [r, g, b] = color.map((each) => {
+    const part = each / 255
+    return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4
+  })
+  const [x, y, z] = [
+    (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.9505,
+    0.2126 * r + 0.7152 * g + 0.0722 * b,
+    (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.089,
+  ].map((t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116))
+  return [116 * y - 16, 500 * (x - y), 200 * (y - z)]
+}
+
+const distanceBetween = (one: readonly number[], other: readonly number[]) => {
+  const [a, b] = [toLab(one), toLab(other)]
+  return Math.hypot(...a.map((each, i) => each - b[i]))
+}
+/** How far apart two colours are, as eyes see them. */
+export const contrastOf = (one: Seen, other: Seen) =>
+  distanceBetween([one.r, one.g, one.b], [other.r, other.g, other.b])
+
+const partsOf = (color: number) =>
+  [0, 8, 16].map((bits) => (color >> bits) & 0xff)
+
+/**
+ * How much two pictures differ around a point in the room: the mean distance
+ * between their colours, of the pixels that aren't as good as the same.
+ */
+export const contrastAround = (
+  one: number[],
+  other: number[],
+  place: Place,
+  point: SpacePoint,
+) => {
+  const { x, y } = toScreen(viewFrom(innWorld, place, SIZE), point)
+  const reach = 14
+  const distances: number[] = []
+  for (let down = -reach; down <= reach; down += 1) {
+    for (let right = -reach; right <= reach; right += 1) {
+      const at = (Math.round(y) + down) * SIZE.width + Math.round(x) + right
+      const distance = distanceBetween(partsOf(one[at]), partsOf(other[at]))
+      if (distance > 2) distances.push(distance)
+    }
+  }
+  if (distances.length < 20) return 0
+  return distances.reduce((sum, each) => sum + each, 0) / distances.length
+}

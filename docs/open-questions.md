@@ -56,3 +56,6 @@
 - (2.5) When two players press E for the same key at once, one gets it, and the other's press can start a conversation with the guest beside the rack. Should a press that came too late do nothing? Default: left as it is.
 - (2.5) Two players start a tile apart, so one's prompt can cover the other's head at first. Further apart? Default: left as it is.
 - (3.6) Should player 1 be told when player 2 has gone? Default for now: no, player 2 just stands still.
+- (graphics 2.3) At midday the lamps are almost off, with white bulbs. Should they go fully dark, or stay lit? Default: almost off.
+- (graphics 1.10) The picture is drawn at up to 1.75 times the window's size instead of 2, which saves time and looks the same in close-ups. Too soft on your screen? Default: 1.75.
+- (graphics 1.10) A computer whose screen is set to 30 fps to save battery shows the plainest graphics for about 5 seconds, once, while the game finds out that less doesn't help. Default: fine.

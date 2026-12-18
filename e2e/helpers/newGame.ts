@@ -23,9 +23,18 @@ export const getPicture = async (page: Page) => {
   }, png)
 }
 
-/** How much of the picture differs, from 0 to 1. */
-export const differenceOf = (one: number[], other: number[]) =>
-  one.filter((color, index) => color !== other[index]).length / one.length
+/**
+ * How much of the picture differs, from 0 to 1. Only a change of `least` in red,
+ * green or blue (of 255) counts: the light changes a little with every minute.
+ */
+export const differenceOf = (one: number[], other: number[], least = 24) =>
+  one.filter((color, index) =>
+    [0, 8, 16].some(
+      (bits) =>
+        Math.abs(((color >> bits) & 0xff) - ((other[index] >> bits) & 0xff)) >=
+        least,
+    ),
+  ).length / one.length
 
 export const getState = (page: Page) =>
   page.evaluate(() => window.__newGameTestApi!.getState())
