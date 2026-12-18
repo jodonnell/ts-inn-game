@@ -1,3 +1,7 @@
+import { mountUi } from "./ui"
+
 export const startGame = () => {
-  document.body.textContent = "New game"
+  const root = document.createElement("div")
+  document.body.append(root)
+  mountUi(root)
 }

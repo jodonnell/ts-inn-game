@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    // The rules are pure: no browser and no Node, so using either fails here.
+    "lib": ["ESNext"],
+    "types": []
+  },
+  "include": ["src/sim"]
+}

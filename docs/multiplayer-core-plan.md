@@ -68,7 +68,7 @@ being needed in more places at once than you have people.
       folders, and type-check `src/`.
 - [x] 0.3 **Set the old game aside.** Move it to `src/old/`, changing only import paths. The new one starts
       with `?new`.
-- [ ] 0.4 **The new folders,** React, and the lint rules between folders, with Hue And Me's test of them.
+- [x] 0.4 **The new folders,** React, and the lint rules between folders, with Hue And Me's test of them.
 
 ## Stage 1: the rules, with no screen
 
