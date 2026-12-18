@@ -146,6 +146,9 @@ export const puddle = ({ x, z, width, depth }: Area) =>
     ),
   ])
 
+/** How high the water in a bucket is, in tiles. */
+export const BUCKET_WATER = 0.51
+
 /** A bucket under a leak, with water in it and none on the floor. */
 export const bucket = ({ x, z, width, depth }: Area) => {
   const middle = { x: x + width / 2, z: z + depth / 2 }
@@ -158,7 +161,7 @@ export const bucket = ({ x, z, width, depth }: Area) => {
     )
   return join([
     post(middle, 0.27, 0.36, 0, 0.5, STEEL),
-    post(middle, 0.32, 0.32, 0.49, 0.02, WATER),
+    post(middle, 0.32, 0.32, BUCKET_WATER - 0.02, 0.02, WATER),
     rim(0.5, 0.36),
     rim(0.28, 0.325),
   ])

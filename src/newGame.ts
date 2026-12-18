@@ -3,10 +3,12 @@ import { createControls } from "./session/controls"
 import { createGamepad } from "./session/gamepad"
 import { createKeyboard } from "./session/keyboard"
 import { createLocalGame } from "./session/localGame"
+import { createEars } from "./session/sounds"
 import { innWorld } from "./sim/rooms"
 import type { GameState } from "./sim/state"
 import { mountUi } from "./ui"
 import { createPictures } from "./ui/pictures"
+import { createSounds } from "./ui/sounds"
 import { localeOf } from "./ui/words"
 
 declare global {
@@ -51,12 +53,18 @@ export const startGame = () => {
   if (isBrowserTest()) {
     window.__newGameTestApi = { getState: () => game.getFrame().current }
   }
+  // A game that can't be drawn doesn't run, so it loads no sounds either.
+  const sounds = view && createSounds()
+  if (sounds) {
+    game.watch(createEars({ world: innWorld, playerId, play: sounds.play }))
+  }
   // Last. Anything that must see the game's first state, like the bell, has to
   // call `game.watch` above, and not in a React effect: that may run later.
   if (view) game.start()
 
   return () => {
     game.stop()
+    sounds?.dispose()
     view?.dispose()
     controls.dispose()
     unmountUi()

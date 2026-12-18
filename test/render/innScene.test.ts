@@ -12,6 +12,7 @@ import {
 import { createInnScene } from "@/src/render/innScene"
 import type { Frame } from "@/src/render/frame"
 import { toSpace } from "@/src/render/space"
+import { BUCKET_WATER } from "@/src/render/things"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState, type Mud } from "@/src/sim/state"
@@ -388,7 +389,8 @@ describe("what players judge a room by", () => {
       const inn = createInnScene(innWorld)
       const state = withFixture("leak-1", false)
       return Array.from({ length: 100 }, (_, step) => {
-        inn.show(still({ ...state, step }), "ann", reducedMotion)
+        const frame = { ...still({ ...state, step }), alpha: 0.9 }
+        inn.show(frame, "ann", reducedMotion)
         return spotOf(inn.scene, "leak-1: drop").y
       })
     }
@@ -398,6 +400,37 @@ describe("what players judge a room by", () => {
     const changes = falling.slice(1).map((each, i) => each - falling[i])
     expect(changes.filter((change) => change > 0).length).toBeGreaterThan(1)
     expect(new Set(heights(true)).size).toBe(1)
+  })
+
+  it.each([
+    ["the puddle", false, 0],
+    ["the water in the bucket, and not through it", true, BUCKET_WATER],
+  ])("has the drop fall to %s", (_, isContained, surface) => {
+    const inn = createInnScene(innWorld)
+    const state = withFixture("leak-1", isContained)
+    const { dripSteps } = CONFIG
+    const bottoms = Array.from({ length: dripSteps * 100 }, (_, i) => {
+      const step = Math.floor(i / 100)
+      inn.show({ ...still({ ...state, step }), alpha: (i % 100) / 100 }, "ann")
+      inn.scene.updateMatrixWorld()
+      const falling = find(inn.scene, "leak-1: drop")
+      return new Box3().setFromObject(falling).min.y
+    })
+    expect(Math.min(...bottoms)).toBeGreaterThanOrEqual(surface)
+    expect(bottoms.at(-1)).toBeLessThan(surface + 0.03)
+  })
+
+  it("has the drop land in the step whose drip is heard", () => {
+    const inn = createInnScene(innWorld, { ...CONFIG, dripSteps: 10 })
+    const state = withFixture("leak-1", false)
+    const heightAt = (step: number, alpha: number) => {
+      inn.show({ ...still({ ...state, step }), alpha }, "ann")
+      return spotOf(inn.scene, "leak-1: drop").y
+    }
+    for (const step of [10, 20]) {
+      expect(heightAt(step - 1, 0.99)).toBeLessThan(0.2)
+      expect(heightAt(step, 0)).toBeGreaterThan(2)
+    }
   })
 
   it("is the mud in their own room, until it is cleaned", () => {

@@ -1,0 +1,192 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { createSounds, type Sounds } from "@/src/ui/sounds"
+import { FakeContext, Howl, Howler, resetHowler } from "./fakeHowler"
+
+vi.mock("howler", () => import("./fakeHowler"))
+
+describe("createSounds", () => {
+  let sounds: Sounds
+  let isHidden: boolean
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    resetHowler()
+    isHidden = false
+    vi.spyOn(document, "visibilityState", "get").mockImplementation(() =>
+      isHidden ? "hidden" : "visible",
+    )
+  })
+  afterEach(() => {
+    sounds.dispose()
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
+
+  /** Lets this much time go by, and whatever was waiting happen. */
+  const wait = (ms = 0) => vi.advanceTimersByTimeAsync(ms)
+  const setHidden = (hidden: boolean) => {
+    isHidden = hidden
+    document.dispatchEvent(new Event("visibilitychange"))
+    return wait()
+  }
+
+  it("plays each sound as loud as in the old game, as often as asked", async () => {
+    sounds = createSounds()
+    expect(Howl.of("bell").options.volume ?? 1).toBe(1)
+    expect(Howl.of("drip").options.volume).toBe(0.25)
+    expect(Howl.started).toEqual([])
+    for (const sound of ["bell", "drip", "drip"] as const) {
+      sounds.play(sound)
+      await wait()
+    }
+    expect(Howl.started).toEqual(["bell", "drip", "drip"])
+  })
+
+  it("plays where a browser has no Web Audio", async () => {
+    Howler.ctx = null
+    sounds = createSounds()
+    sounds.play("bell")
+    await wait()
+    expect(Howl.started).toEqual(["bell"])
+  })
+
+  describe("while the browser blocks sound", () => {
+    let context: FakeContext
+    beforeEach(() => {
+      context = Howler.ctx = new FakeContext(true)
+      sounds = createSounds()
+    })
+
+    it("rings the bell once the player presses something", async () => {
+      sounds.play("bell")
+      await wait(9000)
+      expect(Howl.started).toEqual([])
+      context.unblock()
+      await wait()
+      expect(Howl.started).toEqual(["bell"])
+    })
+
+    it("forgets a bell that would come too late", async () => {
+      sounds.play("bell")
+      await wait(11000)
+      context.unblock()
+      await wait()
+      expect(Howl.started).toEqual([])
+    })
+
+    it("saves up no drips, and plays those from then on", async () => {
+      for (let i = 0; i < 5; i += 1) {
+        sounds.play("drip")
+        await wait(1200)
+      }
+      context.unblock()
+      await wait()
+      expect(Howl.started).toEqual([])
+      sounds.play("drip")
+      await wait()
+      expect(Howl.started).toEqual(["drip"])
+    })
+
+    it("carries on if the browser refuses", async () => {
+      vi.spyOn(context, "resume").mockRejectedValueOnce(new Error("No"))
+      sounds.play("drip")
+      await wait(1200)
+      sounds.play("drip")
+      context.unblock()
+      await wait()
+      expect(Howl.started).toEqual(["drip"])
+    })
+  })
+
+  it("plays a sound once its file has loaded, unless it is too late", async () => {
+    Howl.loadsAtOnce = false
+    sounds = createSounds()
+    sounds.play("bell")
+    sounds.play("drip")
+    await wait(1000)
+    expect(Howl.started).toEqual([])
+    Howl.of("drip").finishLoading()
+    Howl.of("bell").finishLoading()
+    await wait()
+    expect(Howl.started).toEqual(["bell"])
+  })
+
+  it("plays the others when one file never loads", async () => {
+    Howl.loadsAtOnce = false
+    sounds = createSounds()
+    Howl.of("drip").finishLoading()
+    sounds.play("bell")
+    sounds.play("drip")
+    await wait()
+    expect(Howl.started).toEqual(["drip"])
+  })
+
+  it("pauses in a hidden tab, and plays nothing new there", async () => {
+    sounds = createSounds()
+    sounds.play("bell")
+    await wait()
+    await setHidden(true)
+    expect(Howl.of("bell").sound).toBe("paused")
+    sounds.play("drip")
+    await wait(5000)
+    await setHidden(false)
+    expect(Howl.of("bell").sound).toBe("playing")
+    expect(Howl.started).toEqual(["bell"])
+  })
+
+  it("rings the bell no more in a tab that is hidden again later", async () => {
+    sounds = createSounds()
+    sounds.play("bell")
+    await wait()
+    await setHidden(true)
+    await setHidden(false)
+    Howl.of("bell").end()
+    await setHidden(true)
+    await setHidden(false)
+    expect(Howl.started).toEqual(["bell"])
+    expect(Howl.of("bell").playing()).toBe(false)
+  })
+
+  it("rings a bell from while it was hidden, unless it is too late", async () => {
+    for (const [hiddenFor, heard] of [
+      [9000, ["bell"]],
+      [11000, []],
+    ] as const) {
+      resetHowler()
+      sounds = createSounds()
+      await setHidden(true)
+      sounds.play("bell")
+      sounds.play("drip")
+      await wait(hiddenFor)
+      expect(Howl.started).toEqual([])
+      await setHidden(false)
+      expect(Howl.started).toEqual(heard)
+      sounds.dispose()
+    }
+  })
+
+  it("starts nothing in a tab hidden while the sound was waiting", async () => {
+    const context = (Howler.ctx = new FakeContext(true))
+    sounds = createSounds()
+    sounds.play("bell")
+    await setHidden(true)
+    context.unblock()
+    await wait()
+    expect(Howl.started).toEqual([])
+    await setHidden(false)
+    expect(Howl.started).toEqual(["bell"])
+  })
+
+  it("stops and unloads everything when it is disposed of", async () => {
+    const context = (Howler.ctx = new FakeContext(true))
+    sounds = createSounds()
+    sounds.play("bell")
+    sounds.dispose()
+    context.unblock()
+    await setHidden(true)
+    await setHidden(false)
+    expect(Howl.started).toEqual([])
+    expect(Howl.all.map(({ isUnloaded }) => isUnloaded)).toEqual([true, true])
+  })
+})

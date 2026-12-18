@@ -38,6 +38,11 @@ export type Config = Readonly<{
   mudEvery: number
   /** The size of a patch of mud, and where it lies from the guest's feet. */
   mudPatch: Rect
+  /**
+   * How many steps a leak's drop takes to fall: it lands, and is heard, in each
+   * step that is a multiple of this. The same for all leaks.
+   */
+  dripSteps: number
   /** What a guest pays for a room. The words in src/ui/words.ts name it too. */
   roomPrice: number
   /** How many steps a day and night take. */
@@ -78,6 +83,8 @@ export const CONFIG: Config = {
   mudEvery: 4000,
   // 24 by 12 px
   mudPatch: { x: -1200, y: -800, width: 2400, height: 1200 },
+  // 0.8 seconds
+  dripSteps: 16,
   roomPrice: 50,
   // 15 minutes
   stepsPerDay: 18000,

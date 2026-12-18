@@ -1,5 +1,5 @@
-import { Raycaster, Vector3, type Object3D } from "three"
-import { createCamera } from "@/src/render/camera"
+import { Mesh, Ray, Raycaster, Vector3, type Object3D } from "three"
+import { createCamera, flatten } from "@/src/render/camera"
 import type { SpacePoint } from "@/src/render/space"
 
 /**
@@ -13,6 +13,53 @@ export const seenAt = (scene: Object3D, { x, y, z }: SpacePoint) =>
 export const isInSight = (scene: Object3D, point: SpacePoint) => {
   const hit = hitAt(scene, point)
   return !hit || hit.distance > hit.toPoint - 0.001
+}
+
+type Triangle = readonly [Vector3, Vector3, Vector3]
+
+/**
+ * Answers the same as `isInSight`, but quickly for thousands of points of a
+ * scene that stays as it is. It sorts every triangle by the square tiles of the
+ * screen that it may cover, so each point is checked only against those there.
+ */
+export const createSight = (scene: Object3D) => {
+  scene.updateMatrixWorld()
+  const tiles = new Map<string, Triangle[]>()
+  const add = (triangle: Triangle) => {
+    const seen = triangle.map(flatten)
+    const [xs, ys] = [seen.map(({ x }) => x), seen.map(({ y }) => y)]
+    for (let x = Math.floor(Math.min(...xs)); x <= Math.max(...xs); x += 1) {
+      for (let y = Math.floor(Math.min(...ys)); y <= Math.max(...ys); y += 1) {
+        const tile = tiles.get(`${x},${y}`)
+        if (tile) tile.push(triangle)
+        else tiles.set(`${x},${y}`, [triangle])
+      }
+    }
+  }
+  scene.traverseVisible((object) => {
+    if (!(object instanceof Mesh)) return
+    const { index, attributes } = object.geometry
+    const corner = (i: number) =>
+      new Vector3()
+        .fromBufferAttribute(attributes.position, index ? index.getX(i) : i)
+        .applyMatrix4(object.matrixWorld)
+    const { count } = index ?? attributes.position
+    for (let i = 0; i < count; i += 3) {
+      add([corner(i), corner(i + 1), corner(i + 2)])
+    }
+  })
+
+  const towards = createCamera().position.normalize()
+  return (point: SpacePoint) => {
+    const { x, y } = flatten(point)
+    const from = new Vector3(point.x, point.y, point.z)
+    const ray = new Ray(from.addScaledVector(towards, 0.001), towards)
+    const here = tiles.get(`${Math.floor(x)},${Math.floor(y)}`) ?? []
+    // Only fronts hide anything, and from here they are seen from behind.
+    return !here.some(([a, b, c]) =>
+      ray.intersectTriangle(c, b, a, true, new Vector3()),
+    )
+  }
 }
 
 const AWAY = 50

@@ -7,7 +7,7 @@ import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { isStuck } from "@/src/sim/walking"
 import type { Rect } from "@/src/sim/world"
-import { isInSight, seenAt } from "./looking"
+import { createSight, isInSight, seenAt } from "./looking"
 
 const build = (map: string) =>
   buildRoom(innWorld.maps[map], new MeshLambertMaterial())
@@ -136,16 +136,21 @@ describe("a room", () => {
   })
 
   it.each(rooms)("never hides anyone's head or chest in %s", (map) => {
-    const room = build(map)
+    const isSeen = createSight(build(map))
     const { floors } = innWorld.maps[map]
     const spots = spotsIn(floors).filter(
       (spot) => !isStuck(spot, innWorld.maps[map], CONFIG),
     )
     expect(spots.length).toBeGreaterThan(50)
+    // Furniture does hide the floor behind it, so this would see it.
+    const behind = spotsIn(floors).filter(
+      (spot) => !isSeen(toSpace(spot, 0.05)),
+    )
+    expect(behind.length).toBeGreaterThan(0)
     for (const spot of spots) {
       for (const height of [0.8, 1.2]) {
         expect(
-          isInSight(room, toSpace(spot, height)),
+          isSeen(toSpace(spot, height)),
           `${JSON.stringify(spot)} at ${height}`,
         ).toBe(true)
       }

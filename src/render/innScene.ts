@@ -19,6 +19,7 @@ import { placeBetween } from "./smoothing"
 import { toSpace, type SpacePoint } from "./space"
 import {
   bucket,
+  BUCKET_WATER,
   drop,
   KEY_COLORS,
   keyRack,
@@ -66,8 +67,8 @@ const SUN = { x: 7, y: 20, z: 12, reach: 20, shadowPixels: 2048 }
 /** How high someone bobs as they walk, in tiles, and how often in a second. */
 const BOB = { height: 0.07, perSecond: 5 }
 
-/** A drop falls from this height, in tiles, once in this many seconds. */
-const DROP = { from: 2.1, to: 0.1, seconds: 1.2 }
+/** A drop falls from this height until its middle is this far above the water. */
+const DROP = { from: 2.1, above: 0.1 }
 
 /** How high the hooks on the wall are, in tiles. */
 const HOOK_HEIGHT = 1.35
@@ -168,8 +169,9 @@ export const createInnScene = (world: World, config = CONFIG): InnScene => {
     falling.castShadow = false
     falling.position.set(area.x + area.width / 2, 0, area.z + area.depth / 2)
     room.add(falling)
-    fixtures.push((_, fallen) => {
-      falling.position.y = DROP.from + (DROP.to - DROP.from) * fallen ** 2
+    fixtures.push(({ fixtures: states }, fallen) => {
+      const to = DROP.above + (states[id].done ? BUCKET_WATER : 0)
+      falling.position.y = DROP.from + (to - DROP.from) * fallen ** 2
     })
   }
   for (const [map, { fixtures: list }] of Object.entries(world.maps)) {
@@ -363,8 +365,7 @@ export const createInnScene = (world: World, config = CONFIG): InnScene => {
       })
       spares.visible = false
       aimSun(world.maps[map])
-      const drops =
-        (current.step + alpha) / config.stepsPerSecond / DROP.seconds
+      const drops = (current.step + alpha) / config.dripSteps
       const fallen = reducedMotion ? 0.7 : drops % 1
       fixtures.forEach((showFixture) => showFixture(current, fallen))
       showMud(current, map)

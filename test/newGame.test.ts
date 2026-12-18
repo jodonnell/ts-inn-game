@@ -3,6 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, screen } from "@testing-library/react"
 import { startGame } from "@/src/newGame"
 import { FakeRenderer } from "./render/fakeRenderer"
+import { Howl, resetHowler } from "./ui/fakeHowler"
+
+vi.mock("howler", () => import("./ui/fakeHowler"))
 
 vi.mock("three", async (original) => ({
   ...(await original<typeof import("three")>()),
@@ -27,6 +30,7 @@ describe("startGame", () => {
     // jsdom has no matchMedia.
     window.matchMedia = () => ({ matches: false }) as MediaQueryList
     FakeRenderer.canStart = true
+    resetHowler()
   })
   afterEach(async () => {
     await stop()
@@ -107,9 +111,20 @@ describe("startGame", () => {
     expect(document.querySelector("canvas")).toBeNull()
     await new Promise((resolve) => setTimeout(resolve, 150))
     expect(stateNow()?.step).toBe(0)
+    expect(Howl.all).toEqual([])
 
     await stop()
     expect(document.body.childElementCount).toBe(0)
+  })
+
+  it("rings the bell once as the game starts, and unloads it at the end", async () => {
+    window.history.replaceState(null, "", "/?new&e2e=1")
+    await start()
+    await vi.waitFor(() => expect(stateNow()?.step).toBeGreaterThan(4))
+    expect(Howl.started).toEqual(["bell"])
+
+    await stop()
+    expect(Howl.all.map(({ isUnloaded }) => isUnloaded)).toEqual([true, true])
   })
 
   it("walks with a gamepad too", async () => {
@@ -141,19 +156,25 @@ describe("startGame", () => {
 
   it("leaves nothing behind when the game ends", async () => {
     window.history.replaceState(null, "", "/?new&e2e=1")
-    const open = new Set<string>()
+    type Listener = EventListenerOrEventListenerObject
+    /** Every listener there is, and what it listens to. */
+    const open: { name: string; listener: Listener }[] = []
     const trackListeners = (name: string, target: Window | Document) => {
       const add = target.addEventListener.bind(target)
       const remove = target.removeEventListener.bind(target)
       vi.spyOn(target, "addEventListener").mockImplementation(
-        (type: string, listener: EventListenerOrEventListenerObject) => {
-          open.add(`${name} ${type}`)
+        (type: string, listener: Listener) => {
+          open.push({ name: `${name} ${type}`, listener })
           add(type, listener)
         },
       )
       vi.spyOn(target, "removeEventListener").mockImplementation(
-        (type: string, listener: EventListenerOrEventListenerObject) => {
-          open.delete(`${name} ${type}`)
+        (type: string, listener: Listener) => {
+          const index = open.findIndex(
+            (each) =>
+              each.name === `${name} ${type}` && each.listener === listener,
+          )
+          if (index >= 0) open.splice(index, 1)
           remove(type, listener)
         },
       )
@@ -166,13 +187,13 @@ describe("startGame", () => {
     const requestFrame = vi.spyOn(window, "requestAnimationFrame")
 
     await start()
-    expect([...open]).toEqual(
+    expect(open.map(({ name }) => name)).toEqual(
       expect.arrayContaining(["window keydown", "document visibilitychange"]),
     )
     expect(requestFrame).toHaveBeenCalled()
     await stop()
 
-    expect([...open]).toEqual([])
+    expect(open).toEqual([])
     expect(document.body.childElementCount).toBe(0)
     expect(window.__newGameTestApi).toBeUndefined()
     requestFrame.mockClear()

@@ -1,4 +1,7 @@
 import type {} from "@/src/newGame"
+import { CONFIG } from "@/src/sim/config"
+import { innWorld } from "@/src/sim/rooms"
+import type { Place } from "@/src/sim/world"
 import { expect, test, type Page } from "@playwright/test"
 
 const getPlace = (page: Page) =>
@@ -66,6 +69,8 @@ test("walks up the screen and opens a door with E", async ({ page }) => {
   expect(beside).toMatchObject({ map: "hallway" })
   expect(beside.y).toBeLessThan(start.y - 1000)
 
+  // They may have gone past the door by now.
+  await walkTo(page, doorOf("room-1"), "Go into Room 1")
   await page.keyboard.press("e")
   await expect.poll(() => getPlace(page)).toMatchObject({ map: "room-1" })
 })
@@ -97,6 +102,8 @@ test("draws the inn, and what changes in it", async ({ page }) => {
   expect(walked).toBeGreaterThan(0.001)
   expect(walked).toBeLessThan(0.1)
 
+  // They may have gone past the door by now.
+  await walkTo(page, doorOf("room-1"), "Go into Room 1")
   await page.keyboard.press("e")
   await expect.poll(() => getPlace(page)).toMatchObject({ map: "room-1" })
   expect(differenceOf(hallway, await getPicture(page))).toBeGreaterThan(0.3)
@@ -105,26 +112,93 @@ test("draws the inn, and what changes in it", async ({ page }) => {
 const getState = (page: Page) =>
   page.evaluate(() => window.__newGameTestApi!.getState())
 
-/** Walks with these keys until a prompt says this, as a person would. */
-const walkUntil = async (page: Page, keys: string[], prompt: string) => {
-  for (const key of keys) await page.keyboard.down(key)
-  // This looks in every frame, where `expect` could miss it walking by.
-  await page.waitForFunction(
-    (text) =>
-      [...document.querySelectorAll(".prompt")].some((each) =>
-        each.textContent?.endsWith(` ${text}`),
-      ),
-    prompt,
+/**
+ * Walks along the hallway towards a spot until a prompt says this, and stops.
+ *
+ * It looks and steers in the page, in every frame. Playwright's own key presses
+ * can come half a second late on a busy machine, and then two keys pressed
+ * together first walk somewhere else, or a key is let go of too far along.
+ */
+const walkTo = async (page: Page, spot: Place, prompt: string) => {
+  await page.evaluate(
+    async ({ spot, prompt, tile }) => {
+      const nextFrame = () =>
+        new Promise((resolve) => requestAnimationFrame(resolve))
+      const isShown = () =>
+        [...document.querySelectorAll(".prompt")].some((each) =>
+          each.textContent?.endsWith(` ${prompt}`),
+        )
+      let held: string[] = []
+      const hold = (codes: string[]) => {
+        const send = (type: string, code: string) =>
+          window.dispatchEvent(new KeyboardEvent(type, { code }))
+        held
+          .filter((code) => !codes.includes(code))
+          .forEach((code) => send("keyup", code))
+        codes
+          .filter((code) => !held.includes(code))
+          .forEach((code) => send("keydown", code))
+        held = codes
+      }
+      /** Which way to go along an axis, or neither when it is near enough. */
+      const towards = (from: number, to: number) =>
+        Math.abs(to - from) < tile / 4 ? 0 : Math.sign(to - from)
+      /** The keys that walk each way on the map, by its x and then its y. */
+      const KEYS: Record<string, string[]> = {
+        "0,0": [],
+        "1,0": ["ArrowRight", "ArrowDown"],
+        "-1,0": ["ArrowLeft", "ArrowUp"],
+        "0,1": ["ArrowLeft", "ArrowDown"],
+        "0,-1": ["ArrowRight", "ArrowUp"],
+        "1,1": ["ArrowDown"],
+        "-1,-1": ["ArrowUp"],
+        "1,-1": ["ArrowRight"],
+        "-1,1": ["ArrowLeft"],
+      }
+      for (;;) {
+        if (isShown()) {
+          hold([])
+          // Where they have stopped may be a little further on.
+          await nextFrame()
+          await nextFrame()
+          if (isShown()) return
+        }
+        const { place } = window.__newGameTestApi!.getState().players[0]
+        // Along the middle of the hallway, clear of the cabinets by its wall.
+        const isFar = Math.abs(spot.x - place.x) > 1.5 * tile
+        const y = isFar ? 8.5 * tile : spot.y
+        hold(KEYS[`${towards(place.x, spot.x)},${towards(place.y, y)}`])
+        await nextFrame()
+      }
+    },
+    { spot, prompt, tile: CONFIG.unitsPerTile },
   )
-  for (const key of keys) await page.keyboard.up(key)
-  await expect(page.getByText(prompt, { exact: true })).toBeVisible()
+}
+
+/*
+ * Spots to walk to. Each is well in reach of what is there, not just in reach,
+ * as `walkTo` is content a quarter of a tile away.
+ */
+const hookOf = (room: string): Place => {
+  const { map, x, y, width, height } = innWorld.guestRooms[room].keySlot
+  return {
+    map,
+    x: x + width / 2,
+    y: y + height + 0.6 * CONFIG.unitsPerTile,
+  }
+}
+const doorOf = (room: string): Place => {
+  const { hallwayEntrance } = innWorld.guestRooms[room]
+  const y = hallwayEntrance.y - 0.5 * CONFIG.unitsPerTile
+  return { ...hallwayEntrance, y }
 }
 
 /** Walks east along the hallway to the guest, and greets them. */
 const greetGuest = async (page: Page) => {
   await page.goto("/?new&e2e=1")
   await expect(page.getByText("Go into Room 1")).toBeVisible()
-  await walkUntil(page, ["ArrowRight", "ArrowDown"], "Talk")
+  await walkTo(page, innWorld.desk, "Talk")
+  await expect(page.getByText("Talk", { exact: true })).toBeVisible()
   await page.keyboard.press("e")
   await expect(page.getByRole("heading", { name: "Guest" })).toBeVisible()
   await expect(page.getByText("Do you have a room?")).toBeVisible()
@@ -156,10 +230,12 @@ test("greets the guest and gives them a key, by keyboard", async ({ page }) => {
   await page.keyboard.up("e")
   await expect(page.getByRole("heading")).toBeHidden()
 
-  await walkUntil(page, ["ArrowRight"], "Take the Room 1 key")
+  await walkTo(page, hookOf("room-1"), "Take the Room 1 key")
+  await expect(page.getByText("Take the Room 1 key")).toBeVisible()
   await page.keyboard.press("e")
   await expect(page.getByText("Put back the Room 1 key")).toBeVisible()
-  await walkUntil(page, ["ArrowLeft", "ArrowDown"], "Give the Room 1 key")
+  await walkTo(page, innWorld.desk, "Give the Room 1 key")
+  await expect(page.getByText("Give the Room 1 key")).toBeVisible()
   await page.keyboard.press("e")
   await expect(page.getByText("Thank you for the key.")).toBeVisible()
   const { keys, payments } = await getState(page)
@@ -172,15 +248,18 @@ test("greets the guest and gives them a key, by keyboard", async ({ page }) => {
   await expect
     .poll(async () => (await getState(page)).guests[0].plan, { timeout: 15000 })
     .toBe("stay")
-  await walkUntil(page, ["ArrowLeft", "ArrowUp"], "Clean up the mud")
-  const { length } = (await getState(page)).mud
+  const { mud } = await getState(page)
+  await walkTo(page, mud[0], "Clean up the mud")
+  await expect(page.getByText("Clean up the mud")).toBeVisible()
   await page.keyboard.down("e")
   await expect(
     page.getByRole("progressbar", { name: "Cleaning up" }),
   ).toBeVisible()
-  await expect
-    .poll(async () => (await getState(page)).mud.length)
-    .toBe(length - 1)
+  // This looks in every frame: if E stays down, they go on with the next patch.
+  await page.waitForFunction(
+    (left) => window.__newGameTestApi!.getState().mud.length === left,
+    mud.length - 1,
+  )
   await page.keyboard.up("e")
 })
 
@@ -240,4 +319,59 @@ test("says so when the browser can't draw in 3D", async ({ page }) => {
   await page.goto("/?new")
   await expect(page.getByRole("alert")).toContainText("WebGL")
   await expect(page.locator("canvas")).toHaveCount(0)
+})
+
+/**
+ * Keeps a list of the sounds that start in the page, by how many seconds each
+ * lasts: the bell is 2.7 and the drip 0.2. Only a file that loaded has a length.
+ */
+const listenToPage = (page: Page) =>
+  page.addInitScript(() => {
+    const started: number[] = []
+    Object.assign(window, { __soundsStarted: started })
+    const { start } = AudioBufferSourceNode.prototype
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      // Howler also plays nothing at all for a moment, to wake the browser up.
+      const { duration } = this.buffer!
+      if (duration > 0.01) started.push(Number(duration.toFixed(1)))
+      return start.apply(this, args)
+    }
+  })
+
+const soundsStarted = (page: Page) =>
+  page.evaluate(
+    () => (window as unknown as { __soundsStarted: number[] }).__soundsStarted,
+  )
+
+const BELL = 2.7
+const DRIP = 0.2
+
+test("rings the bell once, and drips only by the leak", async ({ page }) => {
+  test.slow()
+  await page.setViewportSize({ width: 640, height: 360 })
+  await listenToPage(page)
+  await page.goto("/?new&e2e=1")
+  // Browsers play nothing until a real key is pressed. This one does nothing
+  // else, but is pressed only once the game is there to be unblocked by it.
+  await expect(page.getByText("Go into Room 1")).toBeVisible()
+  await page.keyboard.press("x")
+  await expect.poll(() => soundsStarted(page)).toEqual([BELL])
+
+  await walkTo(page, doorOf("room-2"), "Go into Room 2")
+  await expect(page.getByText("Go into Room 2")).toBeVisible()
+  expect(await soundsStarted(page)).toEqual([BELL])
+  await page.keyboard.press("e")
+  await expect
+    .poll(async () => (await soundsStarted(page)).length)
+    .toBeGreaterThan(2)
+  const [bell, ...drips] = await soundsStarted(page)
+  expect(bell).toBe(BELL)
+  expect(new Set(drips)).toEqual(new Set([DRIP]))
+
+  await page.keyboard.press("e")
+  await expect.poll(() => getPlace(page)).toMatchObject({ map: "hallway" })
+  const { length } = await soundsStarted(page)
+  // Long enough for three more drops.
+  await page.waitForTimeout(2600)
+  expect(await soundsStarted(page)).toHaveLength(length)
 })
