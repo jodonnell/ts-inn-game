@@ -30,3 +30,5 @@
 ## Multiplayer Core Plan
 
 - (0.2) Should `AGENTS.md` list `npm run typecheck` with the checks to run after every change? Default: left as it is; the do-plan skill runs it.
+- (1.3) Should players be able to get into the guest room bathrooms? The doorway is exactly as wide as a player, so nobody fits through, in the old game too. Default: left as it is. Widening it is a small change in `src/sim/rooms.ts`; worth deciding when you play 2.5.
+- (1.9) Should guests block players? In the old game they do, but with guests walking about on their own, one could pin a player in place. Default: players and guests walk through each other, as players do.

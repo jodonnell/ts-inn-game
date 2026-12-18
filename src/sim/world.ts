@@ -1,4 +1,5 @@
 import { CONFIG, type Config } from "./config"
+import { isStuck } from "./walking"
 
 /*
  * Every type here is read-only: all games in a program share one world, so no
@@ -149,6 +150,12 @@ const buildRoom = (plan: RoomPlan, config: Config): RoomMap => ({
   fixtures: plan.fixtures.map((fixture) => buildFixture(fixture, config)),
 })
 
+const isInside = (rect: Rect, room: RoomMap) =>
+  rect.x >= 0 &&
+  rect.y >= 0 &&
+  rect.x + rect.width <= room.width &&
+  rect.y + rect.height <= room.height
+
 /** What is wrong with the rooms that the types can't rule out. */
 const findProblems = (
   maps: Record<string, RoomMap>,
@@ -157,9 +164,9 @@ const findProblems = (
 ): string[] => {
   const problems: string[] = []
   const checkSize = (name: string, size: { width: number; height: number }) => {
-    if (!(size.width > 0 && size.height > 0)) {
-      problems.push(`${name}: its size must be above zero`)
-    }
+    const isRight = size.width > 0 && size.height > 0
+    if (!isRight) problems.push(`${name}: its size must be above zero`)
+    return isRight
   }
   const checkRoomExists = (name: string, map: string) => {
     const exists = Object.hasOwn(maps, map)
@@ -176,18 +183,35 @@ const findProblems = (
   const roomOfFixture = new Map<string, string>()
   for (const [key, room] of Object.entries(maps)) {
     const roomName = `Room "${key}"`
-    checkSize(roomName, room)
+    const roomHasSize = checkSize(roomName, room)
+    const checkInside = (name: string, rect: Rect) => {
+      // In a room with no size, everything would be outside.
+      const inside = !roomHasSize || isInside(rect, room)
+      if (!inside) problems.push(`${name}: it is outside the room`)
+      return inside
+    }
     room.walls.forEach((wall, index) =>
       checkSize(`${roomName}, wall ${index + 1}`, wall),
     )
+    for (const [marker, point] of Object.entries(room.markers)) {
+      const name = `${roomName}, marker "${marker}"`
+      if (
+        checkInside(name, { ...point, width: 0, height: 0 }) &&
+        isStuck(point, room, config)
+      ) {
+        problems.push(`${name}: a player there would be stuck`)
+      }
+    }
     room.doors.forEach((door, index) => {
       const name = `${roomName}, door ${index + 1}`
       checkSize(name, door)
+      checkInside(name, door)
       checkMarker(name, door.to)
     })
     for (const fixture of room.fixtures) {
       const name = `${roomName}, fixture "${fixture.id}"`
       checkSize(name, fixture)
+      checkInside(name, fixture)
       if (!(fixture.workSteps > 0)) {
         problems.push(`${name}: its work must take at least one step`)
       }

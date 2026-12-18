@@ -150,6 +150,8 @@ describe("buildWorld", () => {
     const world = buildWorld(smallInn(), {
       unitsPerTile: 10,
       stepsPerSecond: 2,
+      playerSpeed: 1,
+      playerHalfSize: 5,
     })
     expect(world.playerStart).toEqual({ map: "hall", x: 40, y: 20 })
     expect(world.maps.den).toMatchObject({ width: 100, height: 50 })
@@ -238,6 +240,53 @@ describe("buildWorld", () => {
     expect(problemsOf(inn)).toEqual([
       'Room "den", fixture "bed": its id is already used in room "hall"',
       'Room "den", fixture "bed": its id is already used in room "den"',
+    ])
+  })
+
+  it("reports every marker, door and fixture outside its room", () => {
+    const inn = smallInn()
+    const { hall, den } = inn.rooms
+    const { to } = hall.doors[0]
+    hall.markers.corner = { x: 10, y: 5 }
+    hall.markers.left = { x: -0.1, y: 1 }
+    hall.markers.below = { x: 1, y: 5.1 }
+    hall.markers.lost = { x: 1, y: NaN }
+    hall.doors = [
+      { ...box(8, 4, 2, 1), to },
+      { ...box(9, 1, 2, 1), to },
+      { ...box(1, NaN, 2, 1), to },
+    ]
+    const [bed] = den.fixtures
+    den.fixtures = [
+      { ...bed, x: 8.1 },
+      { ...bed, id: "cot", y: -1 },
+      { ...bed, id: "crib", x: NaN },
+    ]
+    expect(problemsOf(inn)).toEqual([
+      'Room "hall", marker "left": it is outside the room',
+      'Room "hall", marker "below": it is outside the room',
+      'Room "hall", marker "lost": it is outside the room',
+      'Room "hall", door 2: it is outside the room',
+      'Room "hall", door 3: it is outside the room',
+      'Room "den", fixture "bed": it is outside the room',
+      'Room "den", fixture "cot": it is outside the room',
+      'Room "den", fixture "crib": it is outside the room',
+    ])
+  })
+
+  it("reports every marker where a body would be stuck", () => {
+    const inn = smallInn()
+    const { hall, den } = inn.rooms
+    // A body reaches half a tile each way, and touching counts as stuck.
+    hall.walls = [box(6, 0, 1, 5)]
+    hall.markers.touching = { x: 5.5, y: 2 }
+    hall.markers.near = { x: 5.49, y: 2 }
+    hall.markers.inWall = { x: 6.5, y: 2 }
+    den.markers.onBed = { x: 8, y: 2 }
+    expect(problemsOf(inn)).toEqual([
+      'Room "hall", marker "touching": a player there would be stuck',
+      'Room "hall", marker "inWall": a player there would be stuck',
+      'Room "den", marker "onBed": a player there would be stuck',
     ])
   })
 })

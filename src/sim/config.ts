@@ -4,10 +4,21 @@ export type Config = Readonly<{
   unitsPerTile: number
   /** The rules run in fixed steps, and all time is counted in them. */
   stepsPerSecond: number
+  /** How far a player walks in a step, in any direction. */
+  playerSpeed: number
+  /**
+   * A player's body is a square that reaches this far each way. It must be a
+   * whole number, or places next to a wall wouldn't be.
+   */
+  playerHalfSize: number
 }>
 
 export const CONFIG: Config = {
   // 100 to an old map pixel, 32 px to a tile
   unitsPerTile: 3200,
   stepsPerSecond: 20,
+  // The old game's 120 px a second
+  playerSpeed: 600,
+  // 16 px
+  playerHalfSize: 1600,
 }

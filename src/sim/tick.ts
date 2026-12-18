@@ -1,6 +1,7 @@
-import type { Config } from "./config"
-import type { Inputs } from "./input"
+import { CONFIG, type Config } from "./config"
+import { inputOf, type Inputs } from "./input"
 import type { GameState } from "./state"
+import { walk } from "./walking"
 import type { World } from "./world"
 
 type Tick = (
@@ -10,11 +11,20 @@ type Tick = (
   config?: Config,
 ) => GameState
 
+/** The list with each item changed, or the same list if no item did. */
+const mapShared = <T>(list: readonly T[], change: (item: T) => T) => {
+  const next = list.map(change)
+  return next.every((item, index) => item === list[index]) ? list : next
+}
+
 /**
  * Runs one step of the game. It returns a new state, sharing what didn't
  * change, and never writes to anything it is given.
  */
-export const tick: Tick = (_world, state) => ({
+export const tick: Tick = (world, state, inputs, config = CONFIG) => ({
   ...state,
   step: state.step + 1,
+  players: mapShared(state.players, (player) =>
+    walk(world, player, inputOf(inputs, player.id), config),
+  ),
 })
