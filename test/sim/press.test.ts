@@ -19,7 +19,14 @@ const job = (id: string, x: number, y: number): Fixture => ({
 })
 
 /** A door and a leak side by side in the hall, and a leak inside the den. */
-const room = { width: 60000, height: 60000, walls: [], markers: {} }
+const room = {
+  width: 60000,
+  height: 60000,
+  walls: [],
+  furniture: [],
+  floors: [],
+  markers: {},
+}
 const world: World = {
   maps: {
     hall: {

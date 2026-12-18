@@ -47,10 +47,20 @@ const door: Door = {
 /** In the hall, from left to right: the den's hook, the loft's and a door. */
 const world: World = {
   maps: {
-    hall: { ...size, walls: [], markers: {}, doors: [door], fixtures: [] },
+    hall: {
+      ...size,
+      walls: [],
+      furniture: [],
+      floors: [],
+      markers: {},
+      doors: [door],
+      fixtures: [],
+    },
     den: {
       ...size,
       walls: [],
+      furniture: [],
+      floors: [],
       markers: { inside: { x: 5000, y: 5000 } },
       doors: [],
       fixtures: [],

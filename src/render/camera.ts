@@ -9,6 +9,12 @@ import type { SpacePoint } from "./space"
 
 const PITCH = Math.PI / 6
 
+/**
+ * How far something a tile tall hides the floor behind it, in tiles to the west
+ * and as many to the north.
+ */
+export const HIDDEN_PER_HEIGHT = Math.SQRT1_2 / Math.tan(PITCH)
+
 /** A point on the screen, x to the right and y down. */
 export type ScreenPoint = Readonly<{ x: number; y: number }>
 

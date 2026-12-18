@@ -22,6 +22,8 @@ const room = (fields: Partial<RoomMap> = {}): RoomMap => ({
   width: 60000,
   height: 60000,
   walls: [],
+  furniture: [],
+  floors: [],
   markers: {},
   doors: [],
   fixtures: [],
@@ -161,6 +163,13 @@ describe("walking into things", () => {
     expect(placesAfter(world, against, away)).toEqual({
       ann: { ...start, ...back },
     })
+  })
+
+  it("stops at furniture as at a wall", () => {
+    const world = worldWith({ furniture: [{ ...right, kind: "wardrobe" }] })
+    expect(placesAfter(world, { ann: start }, { ann: walk(1, 0) }, 20)).toEqual(
+      { ann: { ...start, x: 22399 } },
+    )
   })
 
   it("stops at the first wall in the way, however far a step goes", () => {

@@ -47,7 +47,14 @@ describe("the doors of the inn", () => {
   })
 })
 
-const room = { width: 60000, height: 60000, walls: [], fixtures: [] }
+const room = {
+  width: 60000,
+  height: 60000,
+  walls: [],
+  furniture: [],
+  floors: [],
+  fixtures: [],
+}
 
 /** A hall with these doors, and a den with none. */
 const worldWith = (doors: readonly Door[]): World => ({

@@ -56,7 +56,14 @@ const worldWith = (
   hall: readonly Fixture[],
   den: readonly Fixture[] = [],
 ): World => {
-  const room = { width: 60000, height: 60000, walls: [], markers: {} }
+  const room = {
+    width: 60000,
+    height: 60000,
+    walls: [],
+    furniture: [],
+    floors: [],
+    markers: {},
+  }
   return {
     maps: {
       hall: { ...room, doors: [door], fixtures: hall },

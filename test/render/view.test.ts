@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest"
 import { toScreen, type WindowSize } from "@/src/render/camera"
 import { toSpace } from "@/src/render/space"
-import { viewFrom, WALL_HEIGHT } from "@/src/render/view"
+import { viewFrom, WALL_HEIGHT, WALL_THICKNESS } from "@/src/render/view"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import type { Place, RoomMap, World } from "@/src/sim/world"
 
 const tiles = (count: number) => count * CONFIG.unitsPerTile
 
-/** A room with a wall around it, from its corner and of this size in tiles. */
+/** A room with a wall a tile wide around it, from its corner and of this size in tiles. */
 const walledRoom = (width: number, height: number): RoomMap => {
   const wall = (x: number, y: number, w: number, h: number) => ({
     x: tiles(x),
@@ -26,6 +26,8 @@ const walledRoom = (width: number, height: number): RoomMap => {
       wall(0, 0, 1, height),
       wall(width - 1, 0, 1, height),
     ],
+    furniture: [],
+    floors: [{ ...wall(1, 1, width - 2, height - 2), kind: "hallway" }],
     markers: {},
     doors: [],
     fixtures: [],
@@ -71,7 +73,10 @@ describe("the view of a player", () => {
     expect(zoom("big", { ...desktop, width: 4000 })).toBe(zoom("big", desktop))
   })
 
-  /** The edges of a walled room of this size, in the window. */
+  /**
+   * The edges of a walled room of this size, in the window: of its walls as
+   * they are drawn, which is only their inner part.
+   */
   const edgesOf = (
     map: string,
     size: [number, number],
@@ -81,11 +86,13 @@ describe("the view of a player", () => {
     const view = viewFrom(world, player, window)
     const corner = (x: number, y: number, height = 0) =>
       toScreen(view, toSpace(at(map, x, y), height))
+    const start = 1 - WALL_THICKNESS
+    const [east, south] = size.map((length) => length - start)
     return {
-      left: corner(0, size[1]).x,
-      right: corner(size[0], 0).x,
-      top: corner(0, 0, WALL_HEIGHT).y,
-      bottom: corner(...size).y,
+      left: corner(start, south).x,
+      right: corner(east, start).x,
+      top: corner(start, start, WALL_HEIGHT).y,
+      bottom: corner(east, south).y,
     }
   }
 

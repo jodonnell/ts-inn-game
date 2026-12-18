@@ -31,7 +31,15 @@ const world: World = {
     }).map(([map, fixtures]): [string, RoomMap] => [
       map,
       {
-        ...{ width: 90000, height: 60000, walls: [], markers: {}, doors: [] },
+        ...{
+          width: 90000,
+          height: 60000,
+          walls: [],
+          furniture: [],
+          floors: [],
+          markers: {},
+          doors: [],
+        },
         fixtures,
       },
     ]),

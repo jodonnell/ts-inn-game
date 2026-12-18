@@ -4,6 +4,26 @@ import { expect, test, type Page } from "@playwright/test"
 const getPlace = (page: Page) =>
   page.evaluate(() => window.__newGameTestApi?.getState().players[0].place)
 
+/** What is drawn on the page, as the colour of each pixel of it. */
+const getPicture = async (page: Page) => {
+  const png = (await page.screenshot()).toString("base64")
+  return page.evaluate(async (data) => {
+    const response = await fetch(`data:image/png;base64,${data}`)
+    const image = await createImageBitmap(await response.blob())
+    const canvas = new OffscreenCanvas(image.width, image.height)
+    const context = canvas.getContext("2d")!
+    context.drawImage(image, 0, 0)
+    const { data: bytes } = context.getImageData(
+      ...([0, 0, image.width, image.height] as const),
+    )
+    return [...new Uint32Array(bytes.buffer)]
+  }, png)
+}
+
+/** How much of the picture differs, from 0 to 1. */
+const differenceOf = (one: number[], other: number[]) =>
+  one.filter((color, index) => color !== other[index]).length / one.length
+
 test("starts the new game without loading the old one", async ({ page }) => {
   const requests: string[] = []
   page.on("request", (request) => requests.push(request.url()))
@@ -25,7 +45,9 @@ test("starts the old game by default without loading the new one", async ({
   await expect(page.locator("canvas").first()).toBeVisible()
   expect(requests.filter((url) => /\/src\/old\//.test(url))).not.toEqual([])
   expect(
-    requests.filter((url) => /deps\/react|\/src\/(newGame|ui)/.test(url)),
+    requests.filter((url) =>
+      /deps\/(react|three)|\/src\/(newGame|ui|render|session|sim)/.test(url),
+    ),
   ).toEqual([])
 })
 
@@ -46,4 +68,54 @@ test("walks up the screen and opens a door with E", async ({ page }) => {
 
   await page.keyboard.press("e")
   await expect.poll(() => getPlace(page)).toMatchObject({ map: "room-1" })
+})
+
+test("draws the inn, and what changes in it", async ({ page }) => {
+  // Small, as test browsers draw without a graphics card.
+  await page.setViewportSize({ width: 640, height: 360 })
+  await page.goto("/?new&e2e=1")
+  await expect.poll(() => getPlace(page)).toMatchObject({ map: "hallway" })
+
+  const hallway = await getPicture(page)
+  // Not blank: no colour fills it, and there are many.
+  const counts = new Map<number, number>()
+  for (const color of hallway) counts.set(color, (counts.get(color) ?? 0) + 1)
+  expect(Math.max(...counts.values())).toBeLessThan(hallway.length * 0.8)
+  expect(counts.size).toBeGreaterThan(50)
+  // Nothing moves by itself in the hallway.
+  expect(differenceOf(hallway, await getPicture(page))).toBe(0)
+
+  const start = (await getPlace(page))!
+  await page.keyboard.down("ArrowRight")
+  await expect
+    .poll(async () => (await getPlace(page))!.x)
+    .toBeGreaterThan(start.x + 2000)
+  await page.keyboard.up("ArrowRight")
+  const walked = differenceOf(hallway, await getPicture(page))
+  expect(walked).toBeGreaterThan(0.001)
+  expect(walked).toBeLessThan(0.1)
+
+  await page.keyboard.press("e")
+  await expect.poll(() => getPlace(page)).toMatchObject({ map: "room-1" })
+  expect(differenceOf(hallway, await getPicture(page))).toBeGreaterThan(0.3)
+})
+
+test("fits the window again when its size changes", async ({ page }) => {
+  await page.goto("/?new&e2e=1")
+  const sizeOf = () =>
+    page
+      .locator("canvas")
+      .evaluate(({ width, height }: HTMLCanvasElement) => [width, height])
+  await expect.poll(sizeOf).toEqual([1280, 720])
+  await page.setViewportSize({ width: 700, height: 900 })
+  await expect.poll(sizeOf).toEqual([700, 900])
+})
+
+test("says so when the browser can't draw in 3D", async ({ page }) => {
+  await page.addInitScript(() => {
+    HTMLCanvasElement.prototype.getContext = () => null
+  })
+  await page.goto("/?new")
+  await expect(page.getByRole("alert")).toContainText("WebGL")
+  await expect(page.locator("canvas")).toHaveCount(0)
 })

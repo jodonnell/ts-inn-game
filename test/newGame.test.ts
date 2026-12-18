@@ -2,6 +2,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, screen } from "@testing-library/react"
 import { startGame } from "@/src/newGame"
+import { FakeRenderer } from "./render/fakeRenderer"
+
+vi.mock("three", async (original) => ({
+  ...(await original<typeof import("three")>()),
+  WebGLRenderer: (await import("./render/fakeRenderer")).FakeRenderer,
+}))
 
 describe("startGame", () => {
   let stopGame: (() => void) | undefined
@@ -18,6 +24,9 @@ describe("startGame", () => {
   beforeEach(() => {
     // jsdom counts a page as having focus only once something in it does.
     vi.spyOn(document, "hasFocus").mockReturnValue(true)
+    // jsdom has no matchMedia.
+    window.matchMedia = () => ({ matches: false }) as MediaQueryList
+    FakeRenderer.canStart = true
   })
   afterEach(async () => {
     await stop()
@@ -50,6 +59,33 @@ describe("startGame", () => {
       expect(place.x).toBeLessThan(before[0].place.x)
       expect(place.y).toBeLessThan(before[0].place.y)
     })
+  })
+
+  it("draws the player's room as the game goes on", async () => {
+    await start()
+    expect(document.querySelectorAll("canvas")).toHaveLength(1)
+    const { drawings } = FakeRenderer.last
+    await vi.waitFor(() =>
+      expect(drawings.at(-1)).toEqual(
+        expect.arrayContaining(["p1", "soaked-guest", "key rack"]),
+      ),
+    )
+    window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyE" }))
+    await vi.waitFor(() => expect(drawings.at(-1)).toContain("bed-1: made"))
+    expect(drawings.at(-1)).not.toContain("soaked-guest")
+  })
+
+  it("says so and runs no game when the browser can't draw it", async () => {
+    window.history.replaceState(null, "", "/?new&e2e=1")
+    FakeRenderer.canStart = false
+    await start()
+    expect(screen.getByRole("alert")).toBeDefined()
+    expect(document.querySelector("canvas")).toBeNull()
+    await new Promise((resolve) => setTimeout(resolve, 150))
+    expect(stateNow()?.step).toBe(0)
+
+    await stop()
+    expect(document.body.childElementCount).toBe(0)
   })
 
   it("walks with a gamepad too", async () => {

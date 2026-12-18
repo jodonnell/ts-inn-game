@@ -23,7 +23,7 @@ const isWithin = (value: number, { from, to }: Span) =>
 
 /** Everything in a room that blocks walking. */
 const blockedSpans = (room: RoomMap, config: Config) =>
-  [...room.walls, ...room.fixtures].map((rect) => ({
+  [...room.walls, ...room.furniture, ...room.fixtures].map((rect) => ({
     x: spanAround(rect.x, rect.width, config),
     y: spanAround(rect.y, rect.height, config),
   }))

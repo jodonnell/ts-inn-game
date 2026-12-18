@@ -1,10 +1,13 @@
-import { CONFIG } from "@/src/sim/config"
+import { CONFIG, type Config } from "@/src/sim/config"
 import type { Place, Rect, RoomMap, World } from "@/src/sim/world"
 import { flatten, type View, type WindowSize } from "./camera"
 import { toSpace } from "./space"
 
 /** How tall the walls at the back of a room stand, in tiles. */
 export const WALL_HEIGHT = 2
+
+/** How thick the walls around a room are drawn, in tiles. */
+export const WALL_THICKNESS = 0.35
 
 /**
  * How many tiles across the screen a window shows at least, whatever its shape.
@@ -15,15 +18,17 @@ const SHOWN = { width: 18, height: 15 }
 /** How many tiles across the screen are left free around a room. */
 const MARGIN = 0.5
 
-/** The part of a map its walls take up: the rest of it is unused. */
-const builtPart = ({ walls }: RoomMap): Rect => {
-  const x = Math.min(...walls.map((wall) => wall.x))
-  const y = Math.min(...walls.map((wall) => wall.y))
+/** The part of a map that is drawn: its floors, and the walls around them. */
+const drawnPart = ({ floors }: RoomMap, { unitsPerTile }: Config): Rect => {
+  const edge = WALL_THICKNESS * unitsPerTile
+  const x = Math.min(...floors.map((floor) => floor.x)) - edge
+  const y = Math.min(...floors.map((floor) => floor.y)) - edge
   return {
     x,
     y,
-    width: Math.max(...walls.map((wall) => wall.x + wall.width)) - x,
-    height: Math.max(...walls.map((wall) => wall.y + wall.height)) - y,
+    width: Math.max(...floors.map((floor) => floor.x + floor.width)) + edge - x,
+    height:
+      Math.max(...floors.map((floor) => floor.y + floor.height)) + edge - y,
   }
 }
 
@@ -52,7 +57,7 @@ export const viewFrom = (
   const width = Math.max(1, window.width)
   const height = Math.max(1, window.height)
   const pixelsPerTile = Math.min(width / SHOWN.width, height / SHOWN.height)
-  const room = builtPart(world.maps[place.map])
+  const room = drawnPart(world.maps[place.map], config)
   const corner = (x: number, y: number, up = 0) =>
     flatten(toSpace({ x, y }, up, config))
   const east = room.x + room.width

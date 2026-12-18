@@ -10,6 +10,8 @@ const room = (fields: Partial<Draft<RoomPlan>> = {}): Draft<RoomPlan> => ({
   width: 10,
   height: 5,
   walls: [],
+  furniture: [],
+  floors: [],
   markers: {},
   doors: [],
   fixtures: [],
@@ -80,6 +82,21 @@ describe("buildWorld", () => {
       walls: [{ x: 3200, y: 6400, width: 9600, height: 1600 }],
     })
     expect(maps.attic).toMatchObject({ width: 3520, walls: [] })
+  })
+
+  it("turns furniture and floors into units, keeping their kind", () => {
+    const { hall } = buildMaps({
+      hall: room({
+        furniture: [{ ...box(1, 2, 1, 0.5), kind: "vase" }],
+        floors: [{ ...box(0, 1, 2, 3), kind: "bathroom" }],
+      }),
+    })
+    expect(hall.furniture).toEqual([
+      { x: 3200, y: 6400, width: 3200, height: 1600, kind: "vase" },
+    ])
+    expect(hall.floors).toEqual([
+      { x: 0, y: 3200, width: 6400, height: 9600, kind: "bathroom" },
+    ])
   })
 
   it("turns markers and doors into units", () => {
@@ -228,6 +245,8 @@ describe("buildWorld", () => {
     const inn = smallInn()
     inn.rooms.hall.width = 0
     inn.rooms.hall.walls = [box(1, 1, 1, 1), box(1, 1, -1, 1)]
+    inn.rooms.hall.furniture = [{ ...box(1, 1, 0, 1), kind: "vase" }]
+    inn.rooms.hall.floors = [{ ...box(1, 1, 1, 0), kind: "hallway" }]
     inn.rooms.hall.doors[0].height = 0
     inn.rooms.den.height = NaN
     inn.rooms.den.fixtures[0].width = 0.0001
@@ -236,6 +255,8 @@ describe("buildWorld", () => {
     expect(problemsOf(inn)).toEqual([
       'Room "hall": its size must be above zero',
       'Room "hall", wall 2: its size must be above zero',
+      'Room "hall", furniture 1: its size must be above zero',
+      'Room "hall", floor 1: its size must be above zero',
       'Room "hall", door 1: its size must be above zero',
       'Room "den": its size must be above zero',
       'Room "den", fixture "bed": its size must be above zero',

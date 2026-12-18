@@ -20,6 +20,14 @@ export type MarkerRef = Readonly<{ map: string; marker: string }>
 /** Opened with a press by someone near it, who arrives at the marker. */
 export type Door = Rect & Readonly<{ to: MarkerRef }>
 
+/** Something that stands on the floor and only blocks walking, like a wall. */
+export type Furniture = Rect &
+  Readonly<{ kind: "cabinet" | "wardrobe" | "vase" | "plant" | "toilet" }>
+
+/** Where the inside of a room is. It only matters to how the room looks. */
+export type Floor = Rect &
+  Readonly<{ kind: "hallway" | "bedroom" | "bathroom" }>
+
 /**
  * Something to clean or contain that is there from the start. Nobody can walk
  * through it, just like a wall, though it isn't listed in the room's walls.
@@ -47,6 +55,8 @@ export type RoomPlan = Readonly<{
   width: number
   height: number
   walls: readonly Rect[]
+  furniture: readonly Furniture[]
+  floors: readonly Floor[]
   /** Spots where people arrive or stand, by name. */
   markers: ByName<Point>
   doors: readonly Door[]
@@ -91,8 +101,10 @@ export type Fixture = StartingFixture & Readonly<{ workSteps: number }>
 export type RoomMap = Readonly<{
   width: number
   height: number
-  /** Fixtures block walking too. */
+  /** Furniture and fixtures block walking too. */
   walls: readonly Rect[]
+  furniture: readonly Furniture[]
+  floors: readonly Floor[]
   markers: ByName<Point>
   doors: readonly Door[]
   fixtures: readonly Fixture[]
@@ -148,6 +160,14 @@ const buildRoom = (plan: RoomPlan, config: Config): RoomMap => ({
   width: toUnits(plan.width, config),
   height: toUnits(plan.height, config),
   walls: plan.walls.map((wall) => rectToUnits(wall, config)),
+  furniture: plan.furniture.map((piece) => ({
+    ...piece,
+    ...rectToUnits(piece, config),
+  })),
+  floors: plan.floors.map((floor) => ({
+    ...floor,
+    ...rectToUnits(floor, config),
+  })),
   markers: mapValues(plan.markers, (point) => pointToUnits(point, config)),
   doors: plan.doors.map((door) => ({ ...door, ...rectToUnits(door, config) })),
   fixtures: plan.fixtures.map((fixture) => buildFixture(fixture, config)),
@@ -195,6 +215,12 @@ const findProblems = (
     }
     room.walls.forEach((wall, index) =>
       checkSize(`${roomName}, wall ${index + 1}`, wall),
+    )
+    room.furniture.forEach((piece, index) =>
+      checkSize(`${roomName}, furniture ${index + 1}`, piece),
+    )
+    room.floors.forEach((floor, index) =>
+      checkSize(`${roomName}, floor ${index + 1}`, floor),
     )
     for (const [marker, point] of Object.entries(room.markers)) {
       const name = `${roomName}, marker "${marker}"`

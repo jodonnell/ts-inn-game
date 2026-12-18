@@ -90,7 +90,7 @@ describe("the inn's layout compared with the old game's", () => {
       units(old.width * old.tilewidth),
       units(old.height * old.tileheight),
     ])
-    expect(tilesOf(room.walls)).toEqual(
+    expect(tilesOf([...room.walls, ...room.furniture])).toEqual(
       tilesOf(extractCollisionWalls(old).map(rect)),
     )
     expect(
@@ -124,6 +124,26 @@ describe("the inn's layout compared with the old game's", () => {
         startsDone: fixture.initiallyClean === true,
       })),
     )
+  })
+
+  it("has nothing but furniture and fixtures standing on its floors", () => {
+    for (const { walls, furniture, fixtures, floors, markers } of Object.values(
+      innWorld.maps,
+    )) {
+      const floor = new Set(tilesOf(floors))
+      const isFloor = (tile: string) => floor.has(tile)
+      expect(tilesOf(walls).filter(isFloor)).toEqual([])
+      expect(tilesOf([...furniture, ...fixtures]).every(isFloor)).toBe(true)
+      expect(tilesOf(floors)).toHaveLength(
+        floors.reduce(
+          (sum, each) => sum + (each.width * each.height) / 3200 ** 2,
+          0,
+        ),
+      )
+      for (const { x, y } of Object.values(markers)) {
+        expect(isFloor(`${x / 3200},${y / 3200}`)).toBe(true)
+      }
+    }
   })
 
   it("matches in where players start", () => {

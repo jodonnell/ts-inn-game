@@ -4,7 +4,7 @@ import { box, buildWorld, type InnPlan, type RoomPlan } from "./world"
  * The rooms of the inn, written by hand in tiles: x goes right and y goes down
  * from a room's top left corner, and box() takes x, y, width, height.
  *
- * Beds and leaks are listed only as fixtures, not as walls too.
+ * Walls, furniture and fixtures all block walking. Each thing is listed once.
  */
 
 const hallway: RoomPlan = {
@@ -15,11 +15,14 @@ const hallway: RoomPlan = {
     box(0, 6, 1, 4), // left wall
     box(25, 6, 1, 4), // right wall
     box(1, 10, 24, 1), // front wall
-    // Furniture to the right of each door
-    box(7, 6, 1, 1),
-    box(15, 6, 1, 1),
-    box(23, 6, 1, 1),
   ],
+  furniture: [
+    // To the right of each door
+    { ...box(7, 6, 1, 1), kind: "cabinet" },
+    { ...box(15, 6, 1, 1), kind: "cabinet" },
+    { ...box(23, 6, 1, 1), kind: "cabinet" },
+  ],
+  floors: [{ ...box(1, 6, 24, 4), kind: "hallway" }],
   markers: {
     "room-1-door": { x: 4, y: 8 },
     "room-2-door": { x: 12, y: 8 },
@@ -35,7 +38,7 @@ const hallway: RoomPlan = {
 }
 
 /** Both guest rooms are built alike: a bedroom with a bathroom on its left. */
-const guestRoomShape = {
+const guestRoomShape: Omit<RoomPlan, "doors" | "fixtures"> = {
   width: 34,
   height: 18,
   walls: [
@@ -45,16 +48,23 @@ const guestRoomShape = {
     box(6, 15, 11, 1), // front wall
     box(5, 5, 1, 5), // left wall, above the bathroom doorway
     box(5, 11, 1, 4), // left wall, below it
-    box(10, 7, 2, 1), // wardrobe
-    box(12, 7, 1, 1), // vase left of the bed
-    box(16, 7, 1, 1), // vase right of the bed
-    box(7, 14, 1, 1), // small tree
-    box(15, 13, 1, 1), // potted plant
     // Bathroom
     box(1, 5, 4, 3), // back wall
     box(0, 5, 1, 7), // left wall
     box(0, 12, 5, 1), // front wall
-    box(2, 8, 1, 1), // toilet
+  ],
+  furniture: [
+    { ...box(10, 7, 2, 1), kind: "wardrobe" },
+    { ...box(12, 7, 1, 1), kind: "vase" },
+    { ...box(16, 7, 1, 1), kind: "vase" },
+    { ...box(7, 14, 1, 1), kind: "plant" },
+    { ...box(15, 13, 1, 1), kind: "plant" },
+    { ...box(2, 8, 1, 1), kind: "toilet" },
+  ],
+  floors: [
+    { ...box(6, 7, 11, 8), kind: "bedroom" },
+    { ...box(1, 8, 4, 4), kind: "bathroom" },
+    { ...box(5, 10, 1, 1), kind: "bathroom" }, // doorway
   ],
   markers: {
     entrance: { x: 9, y: 8 },
