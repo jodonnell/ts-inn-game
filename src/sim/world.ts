@@ -29,6 +29,18 @@ export type Floor = Rect &
   Readonly<{ kind: "hallway" | "bedroom" | "bathroom" }>
 
 /**
+ * The middle of something on the inside of a wall, which faces south or east
+ * like every wall that is seen. It never blocks walking.
+ */
+export type OnWall = Point & Readonly<{ facing: "south" | "east" }>
+
+/** `width` is along the wall, and `sill` how many tiles up it starts. */
+export type Window = OnWall & Readonly<{ width: number; sill: number }>
+
+/** A lamp high on the wall, or a small one beside a bed. */
+export type Lamp = OnWall & Readonly<{ kind: "wall" | "bedside" }>
+
+/**
  * Something to clean or contain that is there from the start. Nobody can walk
  * through it, just like a wall, though it isn't listed in the room's walls.
  */
@@ -57,6 +69,8 @@ export type RoomPlan = Readonly<{
   walls: readonly Rect[]
   furniture: readonly Furniture[]
   floors: readonly Floor[]
+  windows: readonly Window[]
+  lamps: readonly Lamp[]
   /** Spots where people arrive or stand, by name. */
   markers: ByName<Point>
   doors: readonly Door[]
@@ -105,6 +119,9 @@ export type RoomMap = Readonly<{
   walls: readonly Rect[]
   furniture: readonly Furniture[]
   floors: readonly Floor[]
+  /** They only matter to how the room looks. */
+  windows: readonly Window[]
+  lamps: readonly Lamp[]
   markers: ByName<Point>
   doors: readonly Door[]
   fixtures: readonly Fixture[]
@@ -167,6 +184,15 @@ const buildRoom = (plan: RoomPlan, config: Config): RoomMap => ({
   floors: plan.floors.map((floor) => ({
     ...floor,
     ...rectToUnits(floor, config),
+  })),
+  windows: plan.windows.map((window) => ({
+    ...window,
+    ...pointToUnits(window, config),
+    width: toUnits(window.width, config),
+  })),
+  lamps: plan.lamps.map((lamp) => ({
+    ...lamp,
+    ...pointToUnits(lamp, config),
   })),
   markers: mapValues(plan.markers, (point) => pointToUnits(point, config)),
   doors: plan.doors.map((door) => ({ ...door, ...rectToUnits(door, config) })),

@@ -64,6 +64,8 @@ const worldWith = (
     walls: [],
     furniture: [],
     floors: [],
+    windows: [],
+    lamps: [],
     markers: {},
   }
   return {

@@ -37,6 +37,8 @@ const world: World = {
           walls: [],
           furniture: [],
           floors: [],
+          windows: [],
+          lamps: [],
           markers: {},
           doors: [],
         },

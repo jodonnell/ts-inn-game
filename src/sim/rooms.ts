@@ -23,6 +23,20 @@ const hallway: RoomPlan = {
     { ...box(23, 6, 1, 1), kind: "cabinet" },
   ],
   floors: [{ ...box(1, 6, 24, 4), kind: "hallway" }],
+  // Between the doors, the cabinets and the key rack
+  windows: [
+    { x: 1, y: 8, facing: "east", width: 1.8, sill: 0.8 },
+    { x: 8.9, y: 6, facing: "south", width: 1.4, sill: 0.85 },
+    { x: 14, y: 6, facing: "south", width: 1.4, sill: 0.85 },
+    { x: 22.3, y: 6, facing: "south", width: 1.4, sill: 0.85 },
+  ],
+  lamps: [
+    { x: 2, y: 6, facing: "south", kind: "wall" },
+    { x: 5.9, y: 6, facing: "south", kind: "wall" },
+    { x: 10.45, y: 6, facing: "south", kind: "wall" },
+    { x: 15.9, y: 6, facing: "south", kind: "wall" },
+    { x: 23.9, y: 6, facing: "south", kind: "wall" },
+  ],
   markers: {
     "room-1-door": { x: 4, y: 8 },
     "room-2-door": { x: 12, y: 8 },
@@ -65,6 +79,17 @@ const guestRoomShape: Omit<RoomPlan, "doors" | "fixtures"> = {
     { ...box(6, 7, 11, 8), kind: "bedroom" },
     { ...box(1, 8, 4, 4), kind: "bathroom" },
     { ...box(5, 10, 1, 1), kind: "bathroom" }, // doorway
+  ],
+  windows: [
+    { x: 6.8, y: 7, facing: "south", width: 1, sill: 0.85 },
+    { x: 14, y: 7, facing: "south", width: 1.7, sill: 1.12 }, // over the bed
+    { x: 1, y: 10.1, facing: "east", width: 1.2, sill: 0.95 }, // bathroom
+  ],
+  lamps: [
+    { x: 7.8, y: 7, facing: "south", kind: "wall" },
+    { x: 12.6, y: 7, facing: "south", kind: "bedside" },
+    { x: 15.4, y: 7, facing: "south", kind: "bedside" },
+    { x: 3.9, y: 8, facing: "south", kind: "wall" }, // bathroom
   ],
   markers: {
     entrance: { x: 9, y: 8 },

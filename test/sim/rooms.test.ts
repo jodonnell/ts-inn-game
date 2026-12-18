@@ -48,6 +48,97 @@ describe("the inn", () => {
   })
 })
 
+describe("the inn's windows and lamps", () => {
+  type OnWall = (typeof innWorld.maps)[string]["lamps"][number]
+  const TILE = 3200
+  /** What each covers along its wall, from where to where. */
+  const spanOf = ({ x, y, facing }: Omit<OnWall, "kind">, width: number) => {
+    const middle = facing === "south" ? x : y
+    return [middle - width / 2, middle + width / 2] as const
+  }
+  const onWalls = ({ windows, lamps }: (typeof innWorld.maps)[string]) => [
+    ...windows.map((each) => ({ each, span: spanOf(each, each.width) })),
+    ...lamps.map((each) => ({ each, span: spanOf(each, 0.3 * TILE) })),
+  ]
+  const overlap = (one: readonly number[], other: readonly number[]) =>
+    Math.min(one[1], other[1]) - Math.max(one[0], other[0])
+
+  it.each(Object.entries(innWorld.maps))("are there in %s", (_, room) => {
+    expect(room.windows.map(({ facing }) => facing)).toEqual(
+      expect.arrayContaining(["south", "east"]),
+    )
+    expect(room.lamps.length).toBeGreaterThan(2)
+  })
+
+  it.each(Object.entries(innWorld.maps))(
+    "hang on a wall, beside a floor, in %s",
+    (_, room) => {
+      for (const { each, span } of onWalls(room)) {
+        const { facing } = each
+        const line = facing === "south" ? each.y : each.x
+        const isBeside = room.floors.some((floor) =>
+          facing === "south"
+            ? floor.y === line &&
+              floor.x <= span[0] &&
+              floor.x + floor.width >= span[1]
+            : floor.x === line &&
+              floor.y <= span[0] &&
+              floor.y + floor.height >= span[1],
+        )
+        const hasWall = room.walls.some((wall) =>
+          facing === "south"
+            ? wall.y + wall.height === line &&
+              wall.x <= span[0] &&
+              wall.x + wall.width >= span[1]
+            : wall.x + wall.width === line &&
+              wall.y <= span[0] &&
+              wall.y + wall.height >= span[1],
+        )
+        expect([isBeside, hasWall], JSON.stringify(each)).toEqual([true, true])
+      }
+    },
+  )
+
+  it.each(Object.entries(innWorld.maps))(
+    "keep clear of doors, keys and each other in %s",
+    (map, room) => {
+      const all = onWalls(room)
+      const keys = Object.values(innWorld.guestRooms)
+        .map(({ keySlot }) => keySlot)
+        .filter((slot) => slot.map === map)
+      for (const { each, span } of all) {
+        if (each.facing === "south") {
+          for (const { x, width } of [...room.doors, ...keys]) {
+            expect(overlap(span, [x, x + width])).toBeLessThanOrEqual(0)
+          }
+        }
+        for (const other of all) {
+          if (other.each === each || other.each.facing !== each.facing) continue
+          const sameWall =
+            each.facing === "south"
+              ? other.each.y === each.y
+              : other.each.x === each.x
+          if (sameWall) expect(overlap(span, other.span)).toBeLessThan(0)
+        }
+      }
+    },
+  )
+
+  it("stand by both sides of every bed", () => {
+    for (const { lamps, fixtures } of Object.values(innWorld.maps)) {
+      for (const bed of fixtures.filter(({ type }) => type === "bed")) {
+        const beside = lamps.filter(({ kind }) => kind === "bedside")
+        expect(beside.map(({ y }) => y)).toEqual([bed.y, bed.y])
+        const [left, right] = beside.map(({ x }) => x).sort((a, b) => a - b)
+        expect(bed.x - left).toBeGreaterThan(0)
+        expect(bed.x - left).toBeLessThan(TILE)
+        expect(right - bed.x - bed.width).toBeGreaterThan(0)
+        expect(right - bed.x - bed.width).toBeLessThan(TILE)
+      }
+    }
+  })
+})
+
 /*
  * The old game's rooms, read from its map files. This goes when it does (5.1).
  */

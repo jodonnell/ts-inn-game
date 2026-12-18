@@ -12,6 +12,8 @@ const room = (fields: Partial<Draft<RoomPlan>> = {}): Draft<RoomPlan> => ({
   walls: [],
   furniture: [],
   floors: [],
+  windows: [],
+  lamps: [],
   markers: {},
   doors: [],
   fixtures: [],
@@ -96,6 +98,21 @@ describe("buildWorld", () => {
     ])
     expect(hall.floors).toEqual([
       { x: 0, y: 3200, width: 6400, height: 9600, kind: "bathroom" },
+    ])
+  })
+
+  it("turns windows and lamps into units, but not how high they are", () => {
+    const { hall } = buildMaps({
+      hall: room({
+        windows: [{ x: 2.5, y: 1, facing: "south", width: 1.25, sill: 0.9 }],
+        lamps: [{ x: 0, y: 2, facing: "east", kind: "bedside" }],
+      }),
+    })
+    expect(hall.windows).toEqual([
+      { x: 8000, y: 3200, facing: "south", width: 4000, sill: 0.9 },
+    ])
+    expect(hall.lamps).toEqual([
+      { x: 0, y: 6400, facing: "east", kind: "bedside" },
     ])
   })
 

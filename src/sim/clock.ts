@@ -43,15 +43,29 @@ const darknessAt = (
   return isNight ? Math.min(1, gone / nightFade, left / nightFade) : 0
 }
 
+/** Minutes since the game's first midnight. */
+const minutesAt = (
+  step: number,
+  { stepsPerDay, startMinute }: Config,
+): number =>
+  // One division of whole numbers, so that no error builds up over the days.
+  startMinute + (step * MINUTES_PER_DAY) / stepsPerDay
+
+/**
+ * The time of day in minutes after midnight, with any part of a minute. The
+ * step may be between two steps, for a picture that is.
+ */
+export const minuteOfDayAt = (step: number, config: Config = CONFIG) =>
+  minutesAt(step, config) % MINUTES_PER_DAY
+
 /**
  * The clock after some steps of the game. It isn't kept in the state, as the
  * step says it all. After winter comes spring again, and the days of the week
  * just go on.
  */
 export const clockAt = (step: number, config: Config = CONFIG): Clock => {
-  const { stepsPerDay, startMinute, startDay, daysPerSeason } = config
-  // One division of whole numbers, so that no error builds up over the days.
-  const minutes = startMinute + (step * MINUTES_PER_DAY) / stepsPerDay
+  const { startDay, daysPerSeason } = config
+  const minutes = minutesAt(step, config)
   const days = Math.floor(minutes / MINUTES_PER_DAY)
   const minuteOfDay = minutes % MINUTES_PER_DAY
   const date = startDay - 1 + days

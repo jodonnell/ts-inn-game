@@ -28,6 +28,8 @@ const walledRoom = (width: number, height: number): RoomMap => {
     ],
     furniture: [],
     floors: [{ ...wall(1, 1, width - 2, height - 2), kind: "hallway" }],
+    windows: [],
+    lamps: [],
     markers: {},
     doors: [],
     fixtures: [],

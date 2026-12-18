@@ -53,6 +53,8 @@ const room = {
   walls: [],
   furniture: [],
   floors: [],
+  windows: [],
+  lamps: [],
   fixtures: [],
 }
 

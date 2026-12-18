@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { clockAt } from "@/src/sim/clock"
+import { clockAt, minuteOfDayAt } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { createGameWorld } from "@/src/old/ecs/world"
 import {
@@ -179,4 +179,21 @@ it("shows the same times, dates and darkness as the old game", () => {
   const gaps = times.new.map((at, index) => Math.abs(at - times.old[index]))
   expect(Math.max(...gaps)).toBeLessThanOrEqual(1)
   expect(nightGap).toBeLessThan(0.001)
+})
+
+describe("minuteOfDayAt", () => {
+  it("is the time of day, part of a minute too", () => {
+    expect(minuteOfDayAt(0)).toBe(5 * 60 + 32)
+    // 12.5 steps to a minute
+    expect(minuteOfDayAt(25)).toBe(5 * 60 + 34)
+    expect(minuteOfDayAt(0.5)).toBeCloseTo(5 * 60 + 32.04)
+  })
+
+  it("starts again at midnight", () => {
+    const { stepsPerDay, startMinute } = CONFIG
+    const toMidnight = ((24 * 60 - startMinute) * stepsPerDay) / (24 * 60)
+    expect(minuteOfDayAt(toMidnight)).toBeCloseTo(0)
+    expect(minuteOfDayAt(toMidnight + 25)).toBeCloseTo(2)
+    expect(minuteOfDayAt(stepsPerDay * 3)).toBeCloseTo(startMinute)
+  })
 })

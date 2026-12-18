@@ -24,6 +24,8 @@ const room = (fields: Partial<RoomMap> = {}): RoomMap => ({
   walls: [],
   furniture: [],
   floors: [],
+  windows: [],
+  lamps: [],
   markers: {},
   doors: [],
   fixtures: [],
