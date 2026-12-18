@@ -1,0 +1,190 @@
+# Graphics upgrade plan: from PixiJS to three.js
+
+Draw the inn as a solid, lit 3D place instead of flat tiles, then improve it in rounds. This follows
+what we did in Hue And Me (`../hue-and-me/main/docs/graphics-upgrade-plan.md` and `characters-plan.md`),
+using its working code where it fits and skipping what it tried and dropped.
+
+Work through the stages in order. Each item is one PR unless it says otherwise. The flat game stays the
+default until 1.12, and every stage leaves the game playable, so we can stop after any of them.
+
+## Choices made
+
+- **Camera:** Hue And Me's diagonal view, from the south-east. North and west walls stand tall at the
+  back; south and east walls are cut low. Every door, and the key rack, is on a north wall, so they all
+  face the camera and the maps keep their layout.
+- **Look:** smooth and softly lit, like Hue And Me. The pixel art goes. This replaces the decided 640×360
+  integer-scaled, nearest-filtered policy in `ARCHITECTURE.md`.
+- **Text and UI:** HTML over the 3D picture, and PixiJS is removed. Hue And Me kept it for its many
+  floating labels; the inn has four pieces of UI (clock, prompt, dialogue, cleaning bar), and text that
+  changes was slow in PixiJS there.
+- **TDD:** no exceptions. Most 3D code can be tested in Vitest without a screen, as Hue And Me's
+  `store3d.test.ts` does. Shaders need a graphics card, so each starts with a failing Playwright test of
+  what it should do on screen (the puddle is shinier than the floor). How good it looks is judged by eye.
+
+## How it lines up
+
+The simulation keeps its coordinates, in pixels, and knows nothing about 3D. One 32 px map tile is one
+3D unit: sim x goes east, sim y south, and height is up. Collisions, saves, door zones and test positions
+don't change. Two things do:
+
+- **Movement keys go by the screen,** as in Hue And Me: up walks up the screen, which is north-west in the
+  map. Only the direction handed to the simulation turns, for keyboard and gamepad alike.
+- **Anything drawn over the world** (the prompt, the cleaning bar) finds its place with one tested
+  function from a map point and height to the screen.
+
+## Rules for every item
+
+- **Looks only.** No change to game rules, timing, collisions or interaction ranges. The turned movement
+  keys (1.2) are the one exception. Adding scenery data to the maps is fine.
+- **Room condition stays readable.** Players judge a room by looking, with no status labels. A leak, a
+  puddle, mud, an unmade bed and a missing key must be clear at every hour, night included.
+- **Nothing decorative looks like a job.** Mud and puddles are things to clean here, so no decorative
+  footprints, spills or drips on floors.
+- **Acting follows the game.** Nobody waits for an animation, and moving drops a pose at once.
+- **Made while loading.** All rooms, people and shaders are built before play, behind a loading screen.
+- **Still versions.** Moving effects stop with the system's reduced-motion setting.
+- **It stays smooth.** 60 fps on the development Mac. A costly effect gets a place in the quality steps,
+  or is dropped.
+- **Done means:** `npm run prettier; npm run lint; npm run test`, the Playwright suite, and screenshots of
+  the hallway and both bedrooms at 5:32 AM, midday and night.
+
+## Stage 0: solid ground
+
+- [ ] 0.1 **Fix the browser tests.** 3 of 15 fail today, every run, all in `e2e/key-rack.spec.ts`.
+      "assigns room-1" expects the player at x = 96, but `d2cefb9` moved that marker to 128. The cause
+      of "recovers from a leaking room" and "cleans the guest's trail" isn't found yet.
+
+      These tests are our main proof that the move breaks nothing.
+
+- [ ] 0.2 **Make the checks cover everything.** The unquoted `src/**/*.ts` in `package.json` only reaches
+      one folder deep, so `src/ecs/systems/` is never linted or formatted, and `src/render/three/`
+      wouldn't be either. Quote the patterns and fix what appears (5 lint errors, 4 unformatted files).
+- [ ] 0.3 **Type-check `src/`.** Nothing runs `tsc` now, and it reports errors in 7 files under `src/`. Add
+      `npm run typecheck` for `src/`, and leave the test files' errors for later.
+- [ ] 0.4 **Loading a room stops drawing it.** `roomLoader.ts` makes tile sprites as it sets up collisions
+      and fixtures. Split them, so a view draws whatever `roomState.activeMapKey` says. This also
+      covers part of "Separate persistent world state from the active map view" in `tech-debt.org`.
+
+## Stage 1: the same game in 3D
+
+Everything here sits behind `?view=3d` until 1.12. Hue And Me did this in one 5,000-line commit; here it's
+split so each part can be reviewed.
+
+- [ ] 1.1 **The coordinates.** `src/render/three/space.ts`, pure, adapted from Hue And Me's `space.ts` and
+      `iso.ts`: map to 3D and map to screen, tested against a real three.js camera at several positions
+      and window sizes.
+- [ ] 1.2 **A blockout.** The 3D canvas under the PixiJS one, with a plain floor, a box for each collision
+      wall, simple figures and a camera that follows the manager. Movement keys go by the screen in this
+      view only. Maps without scenery (the test maps) keep this look.
+
+      **Stop here and look.** Walk around and judge the zoom, scale and controls before any art is made.
+
+- [ ] 1.3 **Scenery data.** A `scenery` object layer in the Tiled maps with floors, walls, doors and props,
+      each with a kind and style. Parsed and validated like the navigation markers, with clear errors.
+      Collision objects stay as they are.
+- [ ] 1.4 **Rooms.** Floors, walls with thickness, skirting, door frames and the bathroom doorway. South and
+      east walls are cut low. So is the wall between bedroom and bathroom, which would otherwise hide the
+      bathroom behind it.
+- [ ] 1.5 **Furniture** (a PR per room): hallway chests, vase and cacti; bedroom wardrobe, pictures, rug,
+      vases and plants; bathroom toilet, sink, bath, curtain and mat.
+- [ ] 1.6 **Things you use.** Bed (made and unmade), leak with its puddle and bucket, mud, the key rack and
+      the carried key. Each state as clear as it is now.
+- [ ] 1.7 **People.** The manager with his moustache, navy suit and badge, and the guest as a different
+      person, soaked, rather than a tinted manager. They turn, walk and stand.
+- [ ] 1.8 **Light and time of day.** Sun, sky and lamps follow the game clock, replacing the dark overlay.
+- [ ] 1.9 **UI in HTML** (a PR each): clock, interaction prompt, dialogue, cleaning bar.
+- [ ] 1.10 **Automatic quality and a loading screen,** from Hue And Me's `quality.ts`.
+- [ ] 1.11 **Test the 3D view.** The full Playwright suite with `?view=3d` (the three tests that walk with
+      arrow keys need the turned directions), a whole playthrough of each
+      choice (room 1, room 2 leaking, room 2 contained, turned away), and the packaged Electron app.
+- [ ] 1.12 **Switch over.** 3D becomes the only view. Remove PixiJS, the tile drawing, unused sheets and
+      `?view`. If 3D can't start, say so. Update `ARCHITECTURE.md`.
+
+## Stage 2: light and materials
+
+- [ ] 2.1 **A speed test.** A fixed scene with frame times, after `perf-store.mjs`. Write the starting
+      figures here, and compare later changes side by side with the code before them.
+- [ ] 2.2 **Windows.** The rooms have none, so there's no daylight to see. Add them to the north and
+      west walls, with light falling across the floor.
+- [ ] 2.3 **Lamps.** Wall and bedside lamps with warm pools of light. At 5:32 AM the inn should be warm lamps
+      against a cold blue dawn.
+- [ ] 2.4 **Materials.** Varnished boards, striped wallpaper with slight sheen, glazed tiles, brass, linen.
+- [ ] 2.5 **The finish.** Corner shading, glow and colour in one pass, from `post.ts`.
+- [ ] 2.6 **Floor reflections,** faint, from `reflections.ts`.
+
+## Stage 3: water and the storm
+
+Water is the first day's main problem, as paint is in Hue And Me, so it gets the same care.
+
+- [ ] 3.1 **The leak.** A damp ceiling patch, drops that fall and splash in time with the drip sound, and
+      ripples in the puddle.
+- [ ] 3.2 **Containing it.** The bucket goes down, drops land in it, and the water in it ripples. The room
+      must look usable but not repaired.
+- [ ] 3.3 **Mud.** Wet, shiny footprints that shrink as they're scrubbed.
+- [ ] 3.4 **The soaked guest.** Dark wet clothes, flat hair, drips off the coat. Any water on the floor stays
+      the cleanable kind the game already makes.
+- [ ] 3.5 **After the storm.** Wet windows and dripping eaves that clear through the first morning. Weather
+      on other days waits for the world seed, which `ARCHITECTURE.md` leaves open.
+
+## Stage 4: people who act
+
+Poses as pure, tested functions, as in `acting.ts`, with three.js only applying them.
+
+- [ ] 4.1 **The pose layer,** and `?poses` to line every pose up for screenshots.
+- [ ] 4.2 **Manager's work:** scrubbing, making a bed, placing the bucket, taking and handing over a key.
+- [ ] 4.3 **Guest's feelings:** shivering while waiting, relief at a key, dismay at the leak, crossed arms when
+      complaining, slumped shoulders when turned away. Both people face each other to talk.
+- [ ] 4.4 **Idle life:** blinking, breathing, a look round.
+
+## Stage 5: rooms with character
+
+- [ ] 5.1 **Plain and nice rooms.** Apart from the leak, the two bedrooms differ by little more than a rug.
+      Make room 1 tired but honest (worn boards, faded paper, thin blanket) and room 2 clearly better.
+- [ ] 5.2 **A real reception.** A desk, bell, guest book and lamp, kept clear of where people walk.
+- [ ] 5.3 **Door numbers** to match the keys. Decide first what the third door is: it opens room 1 today.
+- [ ] 5.4 **Small life:** curtains that stir, a ticking clock showing the game's time, dust in sunlight.
+
+## Stage 6: moments
+
+- [ ] 6.1 **Doors that open,** with a quick fade between rooms, never delaying control.
+- [ ] 6.2 **Payoffs:** the bell shakes as it rings, coins at payment, a glint on a freshly made bed.
+- [ ] 6.3 **Camera:** a smooth follow, and a slight push in during conversations.
+
+## Using Hue And Me's code
+
+Copy and adapt, rather than share a package: the two games will drift apart.
+
+| Take                                                         | Leave                                             |
+| ------------------------------------------------------------ | ------------------------------------------------- |
+| `space.ts`, `iso.ts`, `camera.ts`                            | `stations.ts`, `cans.ts`, `paint.ts`, `gauges.ts` |
+| `builder.ts`, `batching.ts`, `quality.ts`, `upscale.ts`      | `street.ts`, `shopfronts.ts`, `passersBy.ts`      |
+| `post.ts`, `reflections.ts`, parts of `finishes.ts`          |                                                   |
+| The approach of `materials.ts`, `acting.ts`, `characters.ts` |                                                   |
+
+Copied code comes in with its tests, or with new ones written first.
+
+## Already learned there
+
+Tried and dropped, so not in this plan: bounced light (flat, slow), shadows from lamps (barely visible,
+10-30% slower) and the miniature blur (too subtle).
+
+What caused hitches:
+
+- **Changing the number of lights** rebuilds every lit shader. Every room here must have the same number,
+  with spare ones unlit, or each door will stutter.
+- **Freeing the last material using a shader** throws the shader away. Keep all rooms built, and hide them.
+- **Building shapes during play.** Mud appears mid-game, so make its shapes while loading.
+- **One material on both single and grouped meshes** makes three.js redo its shader on every draw.
+- **Measuring only in Chrome** hid problems that Safari had.
+
+## Riskiest parts
+
+| Part               | Risk                                   | If it goes wrong                              |
+| ------------------ | -------------------------------------- | --------------------------------------------- |
+| 1.2 Long hallway   | It runs off screen as a diagonal strip | Zoom out a little, and look ahead when moving |
+| 1.2 Controls       | Walking along walls takes two keys     | Offer keys that follow the walls instead      |
+| 1.5 Furniture      | Built from code, it looks crude        | Use bought or Blender models for key pieces   |
+| 1.7 People         | They lose the sprite's charm           | Bigger heads; keep moustache, suit and badge  |
+| 1.8 Night          | Leaks and mud are too dark to see      | Raise the darkest light level                 |
+| 1.11 Browser tests | Too slow without a graphics card       | Run them at the lowest quality                |
+| 4 Acting           | Arms hide the thing being worked on    | Use the arm further from the camera           |
