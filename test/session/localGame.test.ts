@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { InputSource } from "@/src/session/controls"
-import { createLocalGame, type LocalGame } from "@/src/session/localGame"
+import { createLocalGame, type Game } from "@/src/session/localGame"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
 import { innWorld } from "@/src/sim/rooms"
@@ -28,7 +28,7 @@ const setVisibility = (visibility: DocumentVisibilityState) => {
 describe("a game on this computer", () => {
   let now: number
   let frames: (() => void)[]
-  let games: LocalGame[]
+  let games: Game[]
   beforeEach(() => {
     now = 1000
     frames = []

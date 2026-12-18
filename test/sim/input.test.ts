@@ -61,6 +61,13 @@ describe("inputOf", () => {
     expect(inputOf(Object.create({ ann: input }), "ann")).toEqual(NO_INPUT)
   })
 
+  it("knows an input that stands in for a late one", () => {
+    const late = { ...input, isLate: true }
+    expect(inputOf({ ann: late }, "ann")).toStrictEqual(late)
+    const not = { ...input, isLate: "yes" }
+    expect(inputOf({ ann: not }, "ann")).toStrictEqual(input)
+  })
+
   it("keeps only the fields it knows, as plain data", () => {
     const read = inputOf({ ann: { ...input, moveX: -0, cash: 9 } }, "ann")
     expect(read).toStrictEqual({ ...input, moveX: 0 })

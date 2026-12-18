@@ -23,6 +23,13 @@ const bodyOf = ({ place }: Guest, { guestSize }: Config): Rect => ({
 export const isTalkedTo = (players: readonly Player[], guestId: string) =>
   players.some(({ talk }) => talk?.guest === guestId)
 
+/** What a player is being told, if they are talking. */
+export const lineTo = (
+  { players }: Pick<GameState, "players">,
+  playerId: string,
+): LineId | null =>
+  players.find(({ id }) => id === playerId)?.talk?.line ?? null
+
 /** The guests in a room that nobody is talking to yet, each to be tapped. */
 export const talkTapsIn = (
   { guests, players }: GameState,

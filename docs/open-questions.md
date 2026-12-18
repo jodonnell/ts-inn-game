@@ -52,3 +52,7 @@
 - (2.5) Nobody has heard the new game's sounds yet. Are the bell and the drip loud enough, and is a drip every 0.8 seconds annoying? Default: the old game's files, volumes and pace.
 - (2.5) Browsers block sound until a key or a click. The bell still rings if that comes within 10 seconds, and is skipped after that. Someone with only a gamepad probably hears nothing until they press a key or click. Default: left so until there is a menu to click through.
 - (2.5) In the old game, E at the desk bell rang it. The new game has no such thing. Bring it back? Default: no.
+- (2.5) Player 2's own walking shows about 0.12 seconds after a key press, and player 1's after 0.04. Is that fine until 3.4, which is there to remove it? Default: yes.
+- (2.5) When two players press E for the same key at once, one gets it, and the other's press can start a conversation with the guest beside the rack. Should a press that came too late do nothing? Default: left as it is.
+- (2.5) Two players start a tile apart, so one's prompt can cover the other's head at first. Further apart? Default: left as it is.
+- (3.6) Should player 1 be told when player 2 has gone? Default for now: no, player 2 just stands still.

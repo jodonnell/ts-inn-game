@@ -320,6 +320,22 @@ describe("the controls", () => {
       expect(controls.takeInput("willWait")).toEqual(NO_INPUT)
     })
 
+    it("doesn't count twice on a line that is slow to go away", () => {
+      controls.takeInput("willWait")
+      controls.goOn()
+      expect(controls.takeInput("willWait")).toEqual(pressed)
+      controls.goOn()
+      expect(controls.takeInput("willWait")).toEqual(NO_INPUT)
+      // But it does if the line is still there after half a second.
+      for (let i = 0; i < 10; i += 1) controls.takeInput("willWait")
+      controls.goOn()
+      expect(controls.takeInput("willWait")).toEqual(pressed)
+      // And on the next line, or the same one another time.
+      controls.takeInput(null)
+      controls.goOn()
+      expect(controls.takeInput("willWait")).toEqual(pressed)
+    })
+
     it("is forgotten when everything is let go", () => {
       controls.goOn()
       controls.release()

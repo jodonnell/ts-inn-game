@@ -25,7 +25,7 @@ import {
   type Keys,
   type Player,
 } from "@/src/sim/state"
-import { keyToGive } from "@/src/sim/talking"
+import { keyToGive, lineTo } from "@/src/sim/talking"
 import { tick } from "@/src/sim/tick"
 import { walk } from "@/src/sim/walking"
 import {
@@ -415,6 +415,15 @@ describe("a player who is talking", () => {
 const annHas = { kind: "player", id: "ann" } as const
 const bobHas = { kind: "player", id: "bob" } as const
 const gusHas = { kind: "guest", id: "gus" } as const
+
+it("knows what each player is being told", () => {
+  const talk = { guest: "soaked-guest", line: "needsRoom" } as const
+  const { players } = createGame(innWorld, { seed: 1, players: ["ann", "bob"] })
+  const state = { players: [{ ...players[0], talk }, players[1]] }
+  expect(lineTo(state, "ann")).toBe("needsRoom")
+  expect(lineTo(state, "bob")).toBeNull()
+  expect(lineTo(state, "cid")).toBeNull()
+})
 
 describe("turning a guest away", () => {
   it("sends them off once the conversation ends", () => {

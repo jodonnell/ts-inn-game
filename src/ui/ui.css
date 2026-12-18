@@ -212,6 +212,9 @@
 }
 
 .message {
+  /* Over the game's own notes */
+  position: relative;
+  z-index: 2;
   box-sizing: border-box;
   width: min(34em, 100% - 2rem);
   margin: 20vh auto 0;

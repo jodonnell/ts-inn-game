@@ -1,0 +1,156 @@
+import { innWorld } from "@/src/sim/rooms"
+import { expect, test, type BrowserContext, type Page } from "@playwright/test"
+import {
+  differenceOf,
+  doorOf,
+  getPicture,
+  getState,
+  walkTo,
+} from "./helpers/newGame"
+
+// Two pages draw at once, without a graphics card.
+test.describe.configure({ timeout: 120_000 })
+
+/** Opens a window as one of the two players. Playwright keeps all in view. */
+const openSeat = async (context: BrowserContext, seat: number) => {
+  const page = await context.newPage()
+  await page.setViewportSize({ width: 480, height: 320 })
+  await page.goto(`/?new&e2e=1&seat=${seat}`)
+  return page
+}
+
+const playersIn = async (page: Page) => {
+  const [one, two] = (await getState(page)).players
+  return { one, two }
+}
+
+const isPlaying = (page: Page) =>
+  expect
+    .poll(() => page.evaluate(() => Boolean(window.__newGameTestApi)))
+    .toBe(true)
+
+const LEAK = innWorld.maps["room-2"].fixtures.find(
+  ({ type }) => type === "leak",
+)!
+/** On the floor beside the leak, clear of the bed. */
+const BY_LEAK = {
+  map: "room-2",
+  x: LEAK.x - 0.6 * LEAK.height,
+  y: LEAK.y + 1.6 * LEAK.height,
+}
+
+test("two windows play together", async ({ context }) => {
+  const one = await openSeat(context, 1)
+  await expect(one.getByText("Waiting for player 2.")).toBeVisible()
+  const two = await openSeat(context, 2)
+  const both = [one, two]
+  for (const page of both) {
+    await isPlaying(page)
+    await expect(page.getByText("Waiting for")).toHaveCount(0)
+    await expect(page.getByText("Go into Room 1")).toBeVisible()
+    // Otherwise it would draw nothing, and window 1 would run nothing.
+    expect(await page.evaluate(() => document.visibilityState)).toBe("visible")
+  }
+  const start = await playersIn(one)
+  expect(start.one.place).not.toEqual(start.two.place)
+
+  // Player 2 walks to room 2, and goes in.
+  await one.addStyleTag({ content: ".ui { visibility: hidden }" })
+  const together = await getPicture(one)
+  await walkTo(two, doorOf("room-2"), "Go into Room 2", "p2")
+  // Playwright's own keys, for real.
+  await two.keyboard.press("e")
+  await expect(two.getByText("Go out to the hallway")).toBeVisible()
+  for (const page of both) {
+    await expect
+      .poll(async () => (await playersIn(page)).two.place.map)
+      .toBe("room-2")
+    expect((await playersIn(page)).one).toEqual(start.one)
+  }
+  // Player 1 still sees the hallway, but nobody beside them.
+  const alone = differenceOf(together, await getPicture(one))
+  expect(alone).toBeGreaterThan(0.001)
+  expect(alone).toBeLessThan(0.1)
+  await one.addStyleTag({ content: ".ui { visibility: visible }" })
+
+  // Player 2 starts on the leak, and player 1 comes to help.
+  await walkTo(two, BY_LEAK, "Contain the leak", "p2")
+  await walkTo(one, doorOf("room-2"), "Go into Room 2")
+  await one.keyboard.press("e")
+  await expect(one.getByText("Go out to the hallway")).toBeVisible()
+  await expect
+    .poll(async () => (await playersIn(two)).one.place.map)
+    .toBe("room-2")
+  await walkTo(one, BY_LEAK, "Contain the leak")
+
+  /** How much of it is done in a step, at most, until it all is. */
+  const watchWork = one.evaluate(async (id) => {
+    const read = () => {
+      const { step, fixtures } = window.__newGameTestApi!.getState()
+      return { step, ...fixtures[id] }
+    }
+    let most = 0
+    for (let before = read(); !before.done;) {
+      await new Promise((resolve) => requestAnimationFrame(resolve))
+      const now = read()
+      const steps = now.step - before.step
+      if (steps > 0) most = Math.max(most, (now.work - before.work) / steps)
+      before = now
+    }
+    return most
+  }, LEAK.id)
+  await two.keyboard.down("e")
+  for (const page of both) {
+    await expect(
+      page.getByRole("progressbar", { name: "Containing the leak" }),
+    ).toBeVisible()
+  }
+  await one.keyboard.down("e")
+  expect(await watchWork).toBe(2)
+  for (const page of both) {
+    await page.keyboard.up("e")
+    await expect
+      .poll(async () => (await getState(page)).fixtures[LEAK.id].done)
+      .toBe(true)
+    await expect(page.getByRole("progressbar")).toHaveCount(0)
+  }
+})
+
+test("windows come back after a reload, and share no seat", async ({
+  context,
+}) => {
+  const two = await openSeat(context, 2)
+  await expect(two.getByText("Waiting for player 1.")).toBeVisible()
+  const one = await openSeat(context, 1)
+  await isPlaying(two)
+  await two.keyboard.press("e")
+  await expect
+    .poll(async () => (await playersIn(one)).two.place.map)
+    .toBe("room-1")
+
+  // Window 2 comes back to where its player was.
+  await two.reload()
+  await expect(two.getByText("Go out to the hallway")).toBeVisible()
+  expect((await playersIn(one)).two.place.map).toBe("room-1")
+
+  const other = await openSeat(context, 2)
+  await expect(
+    other.getByText("Player 2 is already playing in another window."),
+  ).toBeVisible()
+  await expect(two.getByText("Go out to the hallway")).toBeVisible()
+  await other.close()
+
+  // Window 1 starts a new game, for both.
+  await one.reload()
+  await isPlaying(one)
+  await expect(two.getByText("Go into Room 1")).toBeVisible()
+  for (const page of [one, two]) {
+    expect((await playersIn(page)).two.place.map).toBe("hallway")
+  }
+
+  // Without window 1 there is no game, and then there is one again.
+  await one.close()
+  await expect(two.getByText("Waiting for player 1.")).toBeVisible()
+  await openSeat(context, 1)
+  await isPlaying(two)
+})

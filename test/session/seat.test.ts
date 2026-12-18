@@ -1,0 +1,470 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import type { CloseReason, Connection, Transport } from "@/src/net/connection"
+import { createWindowTransport } from "@/src/net/windows"
+import type { InputSource } from "@/src/session/controls"
+import type { Game } from "@/src/session/localGame"
+import { startSeat, type Seat, type SeatView } from "@/src/session/seat"
+import { createEars } from "@/src/session/sounds"
+import { CONFIG } from "@/src/sim/config"
+import type { LineId } from "@/src/sim/dialogue"
+import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
+import { innWorld } from "@/src/sim/rooms"
+import { createGame, type GameState } from "@/src/sim/state"
+import { createFakeChannels } from "../net/fakeChannel"
+import { fakeFrames, setVisibility } from "./fakeFrames"
+
+const STEP_MS = 1000 / CONFIG.stepsPerSecond
+
+const east = { moveX: 1 } as const
+const press = { interactPressed: true, interactHeld: true } as const
+const hold = { interactHeld: true } as const
+
+let channels: ReturnType<typeof createFakeChannels>
+let windows: { stop: () => void }[]
+beforeEach(() => {
+  channels = createFakeChannels()
+  windows = []
+})
+afterEach(() => {
+  windows.forEach((each) => each.stop())
+  setVisibility("visible")
+})
+
+/** A window that plays as a seat, as src/newGame.ts does. */
+const openWindow = async (
+  seat: Seat,
+  {
+    seed = 7,
+    isFree = true,
+    transport,
+  }: { seed?: number; isFree?: boolean; transport?: Transport } = {},
+) => {
+  const frames = fakeFrames()
+  const release = vi.fn()
+  const views: SeatView[] = []
+  const heard: string[] = []
+  const told: (LineId | null)[] = []
+  /** What the player does next, and then does on and on. */
+  let plan: Partial<PlayerInput>[] = []
+  let always: Partial<PlayerInput> = {}
+  const controls: InputSource = {
+    update: () => {},
+    takeInput(line) {
+      told.push(line)
+      return { ...NO_INPUT, ...(plan.shift() ?? always) }
+    },
+    release: vi.fn(() => {
+      plan = []
+    }),
+  }
+  let shown: Game | null = null
+  const stop = startSeat({
+    seat,
+    seed: () => seed,
+    controls,
+    claim: async () => (isFree ? release : null),
+    openTransport: () =>
+      transport ?? createWindowTransport(channels.openChannel),
+    onChange(view) {
+      views.push(view)
+      if (view.game === shown) return
+      shown?.stop()
+      shown = view.game
+      if (!shown) return
+      const ears = createEars({
+        world: innWorld,
+        playerId: `p${seat}`,
+        play: (sound) => heard.push(sound),
+      })
+      shown.watch(ears)
+      shown.start()
+    },
+    ...frames.options,
+  })
+  const each = {
+    release,
+    views,
+    heard,
+    told,
+    controls,
+    stop,
+    pass: frames.pass,
+    status: () => views.at(-1)?.status,
+    game: () => views.at(-1)!.game!,
+    state: () => views.at(-1)!.game!.getFrame().current,
+    do(next: Partial<PlayerInput>[], then: Partial<PlayerInput> = {}) {
+      plan = next
+      always = then
+    },
+  }
+  windows.push(each)
+  await Promise.resolve()
+  await Promise.resolve()
+  return each
+}
+type Opened = Awaited<ReturnType<typeof openWindow>>
+
+const playerIn = (state: GameState, id: string) =>
+  state.players.find((player) => player.id === id)!
+
+/** Lets steps go by in both windows, drawing at 60 frames a second or so. */
+const play = (steps: number, ...each: Opened[]) => {
+  for (let i = 0; i < steps * 3; i += 1) {
+    for (const one of each) {
+      one.pass(STEP_MS / 3)
+      channels.deliver()
+    }
+  }
+}
+
+const openBoth = async () => {
+  const one = await openWindow(1)
+  const two = await openWindow(2)
+  channels.deliver()
+  return { one, two }
+}
+
+describe("two windows", () => {
+  it.each([
+    [1, 2],
+    [2, 1],
+  ] as const)(
+    "wait for each other when %i opens first, and start together",
+    async (first, second) => {
+      const early = await openWindow(first)
+      channels.deliver()
+      early.pass(STEP_MS * 10)
+      expect(early.views).toEqual([{ status: "waiting", game: null }])
+      const late = await openWindow(second)
+      channels.deliver()
+      expect([early.status(), late.status()]).toEqual(["playing", "playing"])
+      expect(early.state().step).toBe(0)
+      expect(late.state()).toEqual(early.state())
+      expect(early.state().players.map(({ id }) => id)).toEqual(["p1", "p2"])
+
+      play(10, early, late)
+      expect(early.heard).toEqual(["bell"])
+      expect(late.heard).toEqual(["bell"])
+    },
+  )
+
+  it("each walk their own player, and see the other's", async () => {
+    const { one, two } = await openBoth()
+    const start = one.state()
+    one.do([], { moveY: 1 })
+    two.do([], east)
+    play(20, one, two)
+    for (const each of [one, two]) {
+      const { players } = each.state()
+      expect(players[0].place.y).toBeGreaterThan(start.players[0].place.y)
+      expect(players[0].place.x).toBe(start.players[0].place.x)
+      expect(players[1].place.x).toBeGreaterThan(start.players[1].place.x)
+      expect(players[1].place.y).toBe(start.players[1].place.y)
+    }
+  })
+
+  it("show smoothly in window 2 what moves", async () => {
+    const { one, two } = await openBoth()
+    two.do([], east)
+    play(20, one, two)
+    const seen: number[] = []
+    for (let i = 0; i < 30; i += 1) {
+      play(1 / 3, one, two)
+      const { previous, current, alpha } = two.game().getFrame()
+      const [from, to] = [previous, current].map(
+        (state) => playerIn(state, "p2").place.x,
+      )
+      seen.push(from + (to - from) * alpha)
+    }
+    const moves = seen.slice(1).map((x, index) => x - seen[index])
+    const even = CONFIG.playerSpeed / 3
+    for (const move of moves) {
+      expect(move).toBeGreaterThan(even * 0.7)
+      expect(move).toBeLessThan(even * 1.3)
+    }
+  })
+
+  it("can be in different rooms", async () => {
+    const { one, two } = await openBoth()
+    two.do([press])
+    play(8, one, two)
+    for (const each of [one, two]) {
+      expect(playerIn(each.state(), "p1").place.map).toBe("hallway")
+      expect(playerIn(each.state(), "p2").place.map).toBe("room-1")
+    }
+  })
+
+  it("give a key to one of two who reach for it in the same step", async () => {
+    const { one, two } = await openBoth()
+    /** East along the hallway, and up to the rack. */
+    const go = (steps: number) => [
+      ...Array(steps).fill(east),
+      ...Array(8).fill({ moveY: -1 }),
+    ]
+    // p2 starts a tile ahead
+    one.do(go(69))
+    two.do(go(64))
+    play(90, one, two)
+    const carrying = () =>
+      Object.values(one.state().keys).filter((holder) => holder !== "rack")
+    expect(carrying()).toEqual([])
+    one.do([press])
+    two.do([press])
+    play(8, one, two)
+    expect(carrying()).toEqual([{ kind: "player", id: "p1" }])
+    expect(two.state().keys).toEqual(one.state().keys)
+  })
+
+  it("tell the controls what the player is being told", async () => {
+    const { one, two } = await openBoth()
+    two.do([...Array(60).fill(east), press])
+    play(70, one, two)
+    expect(playerIn(two.state(), "p2").talk?.line).toBe("needsRoom")
+    expect(two.told.at(-1)).toBe("needsRoom")
+    expect(one.told.at(-1)).toBeNull()
+  })
+
+  it("use a press from window 2 once, however unevenly they run", async () => {
+    const { one, two } = await openBoth()
+    for (let time = 1; time <= 9; time += 1) {
+      two.do([press, hold])
+      // Window 1 draws nothing for a while, and then window 2.
+      for (let i = 0; i < time; i += 1) two.pass(STEP_MS)
+      channels.deliver()
+      for (let i = 0; i < 9 - time; i += 1) one.pass(STEP_MS)
+      play(12, one, two)
+      const { map } = playerIn(one.state(), "p2").place
+      expect(map).toBe(time % 2 ? "room-1" : "hallway")
+    }
+  })
+})
+
+describe("when window 2 goes", () => {
+  it("leaves its player standing still, with nothing held", async () => {
+    const { one, two } = await openBoth()
+    two.do([], { ...east, ...hold })
+    play(10, one, two)
+    two.stop()
+    channels.deliver()
+    const { place } = playerIn(one.state(), "p2")
+    play(10, one)
+    expect(playerIn(one.state(), "p2").place).toEqual(place)
+    expect(one.status()).toBe("playing")
+    expect(one.state().step).toBeGreaterThan(15)
+  })
+
+  it("lets it back into the same game, without another bell", async () => {
+    const { one, two } = await openBoth()
+    two.do([], east)
+    play(10, one, two)
+    two.stop()
+    channels.deliver()
+    play(10, one)
+
+    const back = await openWindow(2)
+    channels.deliver()
+    expect(back.state()).toEqual(one.state())
+    expect(back.state().step).toBeGreaterThan(15)
+    const before = playerIn(one.state(), "p2").place.x
+    back.do([], east)
+    play(10, one, back)
+    expect(playerIn(one.state(), "p2").place.x).toBeGreaterThan(before)
+    expect(back.heard).toEqual([])
+    expect(one.heard).toEqual(["bell"])
+    expect(one.views.filter(({ game }) => game)).toHaveLength(1)
+  })
+})
+
+it("starts a new game for both when window 1 comes back", async () => {
+  const { one, two } = await openBoth()
+  play(10, one, two)
+  const old = two.game()
+  one.stop()
+  channels.deliver()
+  expect(two.views.at(-1)).toEqual({ status: "waiting", game: null })
+
+  const back = await openWindow(1, { seed: 9 })
+  channels.deliver()
+  expect(two.status()).toBe("playing")
+  expect(two.game()).not.toBe(old)
+  expect(two.state()).toEqual(back.state())
+  expect(two.state().step).toBe(0)
+  play(10, back, two)
+  expect(two.state().random).toBe(back.state().random)
+  expect(two.heard).toEqual(["bell", "bell"])
+  expect(back.heard).toEqual(["bell"])
+})
+
+describe("when window 2 hears nothing", () => {
+  it("says so after a second, and goes on by itself", async () => {
+    const { one, two } = await openBoth()
+    play(10, one, two)
+    const { step } = one.state()
+    for (let i = 0; i < 18; i += 1) two.pass(STEP_MS)
+    expect(two.status()).toBe("playing")
+    for (let i = 0; i < 4; i += 1) two.pass(STEP_MS)
+    expect(two.status()).toBe("lost")
+    expect(two.game()).not.toBeNull()
+    const asked = two.told.length
+    // What is pressed meanwhile does nothing.
+    two.do([press])
+    for (let i = 0; i < 200; i += 1) two.pass(STEP_MS)
+    expect(two.told).toHaveLength(asked)
+
+    // Window 1 was held up for ten seconds, and doesn't catch up on it all.
+    one.pass(200 * STEP_MS)
+    expect(one.state().step).toBeLessThanOrEqual(step + 5)
+    play(10, one, two)
+    expect(two.status()).toBe("playing")
+    expect(playerIn(one.state(), "p2").place.map).toBe("hallway")
+  })
+
+  it("forgets what was pressed while it was hidden itself", async () => {
+    const { one, two } = await openBoth()
+    play(5, one, two)
+    setVisibility("hidden")
+    two.do([press])
+    setVisibility("visible")
+    play(10, one, two)
+    expect(playerIn(one.state(), "p2").place.map).toBe("hallway")
+  })
+
+  it("doesn't take its own standstill for that", async () => {
+    const { one, two } = await openBoth()
+    two.pass(STEP_MS * 100)
+    expect(two.status()).toBe("playing")
+    play(2, one, two)
+    expect(two.views.map(({ status }) => status)).not.toContain("lost")
+  })
+
+  it("forgets what was pressed while window 1 was hidden", async () => {
+    const { one, two } = await openBoth()
+    play(5, one, two)
+    two.do([press])
+    two.pass(STEP_MS)
+    two.pass(STEP_MS)
+    setVisibility("hidden")
+    channels.deliver()
+    one.pass(STEP_MS * 100)
+    const { step } = one.state()
+    setVisibility("visible")
+    play(10, one, two)
+    expect(one.state().step).toBeLessThanOrEqual(step + 11)
+    expect(playerIn(one.state(), "p2").place.map).toBe("hallway")
+  })
+})
+
+/** A link whose other end is the test. */
+const fakeLink = () => {
+  const sent: unknown[] = []
+  const onMessage: ((message: unknown) => void)[] = []
+  const onClose: ((reason: CloseReason) => void)[] = []
+  const connection: Connection = {
+    send: (message) => sent.push(message),
+    onMessage: (listener) => onMessage.push(listener),
+    onClose: (listener) => onClose.push(listener),
+    close: vi.fn((reason = "gone") => onClose.forEach((each) => each(reason))),
+  }
+  return {
+    sent,
+    connection,
+    receive: (message: unknown) => onMessage.forEach((each) => each(message)),
+  }
+}
+
+describe("each link", () => {
+  /** Plays as a seat, with links that the test makes. */
+  const withLinks = async (seat: Seat) => {
+    let onConnection: (connection: Connection) => void = () => {}
+    const take = (listener: typeof onConnection) => {
+      onConnection = listener
+    }
+    const transport = { listen: take, connect: take, close() {} }
+    const each = await openWindow(seat, { transport })
+    return { each, connect: (link: Connection) => onConnection(link) }
+  }
+
+  it("is replaced when a new window 2 comes, though the old said nothing", async () => {
+    const { each, connect } = await withLinks(1)
+    const [old, next] = [fakeLink(), fakeLink()]
+    connect(old.connection)
+    connect(next.connection)
+    expect(old.connection.close).toHaveBeenCalledExactlyOnceWith("replaced")
+    expect(next.connection.close).not.toHaveBeenCalled()
+    const { length } = old.sent
+    for (let i = 0; i < 5; i += 1) each.pass(STEP_MS)
+    expect(old.sent).toHaveLength(length)
+    expect(next.sent).toHaveLength(6)
+  })
+
+  it("is sent nothing once it is closed", async () => {
+    const { each, connect } = await withLinks(1)
+    const { sent, connection } = fakeLink()
+    connect(connection)
+    each.pass(STEP_MS)
+    expect(sent).toHaveLength(2)
+    connection.close()
+    for (let i = 0; i < 5; i += 1) each.pass(STEP_MS)
+    expect(sent).toHaveLength(2)
+  })
+
+  it("passes on no state that is old or comes again", async () => {
+    const { each, connect } = await withLinks(2)
+    const { connection, receive } = fakeLink()
+    connect(connection)
+    const first = createGame(innWorld, { seed: 1, players: ["p1", "p2"] })
+    receive({ kind: "state", state: { ...first, step: 3 } })
+    const seen: number[] = []
+    each.game().watch(({ step }) => seen.push(step))
+    for (const step of [5, 4, 5, 6])
+      receive({ kind: "state", state: { ...first, step } })
+    expect(seen).toEqual([3, 5, 6])
+  })
+})
+
+it("leaves the game to a newer window 2, where browsers have no locks", async () => {
+  const { one, two: old } = await openBoth()
+  play(5, one, old)
+  const two = await openWindow(2)
+  channels.deliver()
+  expect(old.views.at(-1)).toEqual({ status: "taken", game: null })
+  expect(two.status()).toBe("playing")
+  play(20, one, old, two)
+  expect(old.views).toHaveLength(3)
+  expect(two.views).toHaveLength(2)
+  expect(two.state().step).toBeGreaterThan(20)
+})
+
+describe("a seat", () => {
+  it("says so when another window has it, and opens no channel", async () => {
+    const taken = await openWindow(1, { isFree: false })
+    expect(taken.views).toEqual([{ status: "taken", game: null }])
+    expect(channels.count()).toBe(0)
+  })
+
+  it("is given back when the window is done with it", async () => {
+    const one = await openWindow(1)
+    expect(one.release).not.toHaveBeenCalled()
+    one.stop()
+    expect(one.release).toHaveBeenCalledOnce()
+    expect(channels.count()).toBe(0)
+  })
+
+  it("is given back even if that comes before it is there", async () => {
+    const release = vi.fn()
+    const openTransport = vi.fn()
+    startSeat({
+      seat: 1,
+      seed: () => 1,
+      controls: { update() {}, release() {}, takeInput: () => NO_INPUT },
+      claim: async () => release,
+      openTransport,
+      onChange: () => expect.unreachable(),
+    })()
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(release).toHaveBeenCalledOnce()
+    expect(openTransport).not.toHaveBeenCalled()
+  })
+})

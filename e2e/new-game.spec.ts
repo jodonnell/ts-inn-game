@@ -1,31 +1,14 @@
-import type {} from "@/src/newGame"
-import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
-import type { Place } from "@/src/sim/world"
 import { expect, test, type Page } from "@playwright/test"
-
-const getPlace = (page: Page) =>
-  page.evaluate(() => window.__newGameTestApi?.getState().players[0].place)
-
-/** What is drawn on the page, as the colour of each pixel of it. */
-const getPicture = async (page: Page) => {
-  const png = (await page.screenshot()).toString("base64")
-  return page.evaluate(async (data) => {
-    const response = await fetch(`data:image/png;base64,${data}`)
-    const image = await createImageBitmap(await response.blob())
-    const canvas = new OffscreenCanvas(image.width, image.height)
-    const context = canvas.getContext("2d")!
-    context.drawImage(image, 0, 0)
-    const { data: bytes } = context.getImageData(
-      ...([0, 0, image.width, image.height] as const),
-    )
-    return [...new Uint32Array(bytes.buffer)]
-  }, png)
-}
-
-/** How much of the picture differs, from 0 to 1. */
-const differenceOf = (one: number[], other: number[]) =>
-  one.filter((color, index) => color !== other[index]).length / one.length
+import {
+  differenceOf,
+  doorOf,
+  getPicture,
+  getPlace,
+  getState,
+  hookOf,
+  walkTo,
+} from "./helpers/newGame"
 
 test("starts the new game without loading the old one", async ({ page }) => {
   const requests: string[] = []
@@ -49,7 +32,9 @@ test("starts the old game by default without loading the new one", async ({
   expect(requests.filter((url) => /\/src\/old\//.test(url))).not.toEqual([])
   expect(
     requests.filter((url) =>
-      /deps\/(react|three)|\/src\/(newGame|ui|render|session|sim)/.test(url),
+      /deps\/(react|three)|\/src\/(newGame|ui|render|session|net|sim)/.test(
+        url,
+      ),
     ),
   ).toEqual([])
 })
@@ -108,90 +93,6 @@ test("draws the inn, and what changes in it", async ({ page }) => {
   await expect.poll(() => getPlace(page)).toMatchObject({ map: "room-1" })
   expect(differenceOf(hallway, await getPicture(page))).toBeGreaterThan(0.3)
 })
-
-const getState = (page: Page) =>
-  page.evaluate(() => window.__newGameTestApi!.getState())
-
-/**
- * Walks along the hallway towards a spot until a prompt says this, and stops.
- *
- * It looks and steers in the page, in every frame. Playwright's own key presses
- * can come half a second late on a busy machine, and then two keys pressed
- * together first walk somewhere else, or a key is let go of too far along.
- */
-const walkTo = async (page: Page, spot: Place, prompt: string) => {
-  await page.evaluate(
-    async ({ spot, prompt, tile }) => {
-      const nextFrame = () =>
-        new Promise((resolve) => requestAnimationFrame(resolve))
-      const isShown = () =>
-        [...document.querySelectorAll(".prompt")].some((each) =>
-          each.textContent?.endsWith(` ${prompt}`),
-        )
-      let held: string[] = []
-      const hold = (codes: string[]) => {
-        const send = (type: string, code: string) =>
-          window.dispatchEvent(new KeyboardEvent(type, { code }))
-        held
-          .filter((code) => !codes.includes(code))
-          .forEach((code) => send("keyup", code))
-        codes
-          .filter((code) => !held.includes(code))
-          .forEach((code) => send("keydown", code))
-        held = codes
-      }
-      /** Which way to go along an axis, or neither when it is near enough. */
-      const towards = (from: number, to: number) =>
-        Math.abs(to - from) < tile / 4 ? 0 : Math.sign(to - from)
-      /** The keys that walk each way on the map, by its x and then its y. */
-      const KEYS: Record<string, string[]> = {
-        "0,0": [],
-        "1,0": ["ArrowRight", "ArrowDown"],
-        "-1,0": ["ArrowLeft", "ArrowUp"],
-        "0,1": ["ArrowLeft", "ArrowDown"],
-        "0,-1": ["ArrowRight", "ArrowUp"],
-        "1,1": ["ArrowDown"],
-        "-1,-1": ["ArrowUp"],
-        "1,-1": ["ArrowRight"],
-        "-1,1": ["ArrowLeft"],
-      }
-      for (;;) {
-        if (isShown()) {
-          hold([])
-          // Where they have stopped may be a little further on.
-          await nextFrame()
-          await nextFrame()
-          if (isShown()) return
-        }
-        const { place } = window.__newGameTestApi!.getState().players[0]
-        // Along the middle of the hallway, clear of the cabinets by its wall.
-        const isFar = Math.abs(spot.x - place.x) > 1.5 * tile
-        const y = isFar ? 8.5 * tile : spot.y
-        hold(KEYS[`${towards(place.x, spot.x)},${towards(place.y, y)}`])
-        await nextFrame()
-      }
-    },
-    { spot, prompt, tile: CONFIG.unitsPerTile },
-  )
-}
-
-/*
- * Spots to walk to. Each is well in reach of what is there, not just in reach,
- * as `walkTo` is content a quarter of a tile away.
- */
-const hookOf = (room: string): Place => {
-  const { map, x, y, width, height } = innWorld.guestRooms[room].keySlot
-  return {
-    map,
-    x: x + width / 2,
-    y: y + height + 0.6 * CONFIG.unitsPerTile,
-  }
-}
-const doorOf = (room: string): Place => {
-  const { hallwayEntrance } = innWorld.guestRooms[room]
-  const y = hallwayEntrance.y - 0.5 * CONFIG.unitsPerTile
-  return { ...hallwayEntrance, y }
-}
 
 /** Walks east along the hallway to the guest, and greets them. */
 const greetGuest = async (page: Page) => {

@@ -1,9 +1,10 @@
-import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
+import { lineTo } from "@/src/sim/talking"
 import { tick } from "@/src/sim/tick"
 import type { InputSource } from "./controls"
-import { createFixedStepClock } from "./fixedStep"
+import { createLoop, type LoopTime } from "./loop"
+import { createWatchers, type Watchers } from "./watchers"
 
 /** What to draw now: some of the way from one state to the next. */
 export type GameFrame = Readonly<{
@@ -13,8 +14,8 @@ export type GameFrame = Readonly<{
   alpha: number
 }>
 
-/** A game whose rules run on this computer. */
-export type LocalGame = Readonly<{
+/** A game to show and hear, wherever its rules run. */
+export type Game = Readonly<{
   /** Ask for it whenever the screen is drawn. */
   getFrame: () => GameFrame
   /**
@@ -22,115 +23,54 @@ export type LocalGame = Readonly<{
    * before the game starts to be given a new game's first state, which the bell
    * needs: see `bellRings`. Returns a function that stops watching.
    */
-  watch: (listener: (state: GameState) => void) => () => void
+  watch: Watchers<GameState>["watch"]
   /** Runs the game, except while the page is hidden. */
   start: () => void
   stop: () => void
 }>
 
-type LocalGameOptions = Readonly<{
-  seed: number
-  /** Everyone who plays on this computer, by player id. */
-  players: Readonly<Record<string, InputSource>>
-  /** The time in milliseconds. */
-  now?: () => number
-  /** Calls back before the next drawing. Returns a function that cancels it. */
-  scheduleFrame?: (callback: () => void) => () => void
-}>
+type LocalGameOptions = LoopTime &
+  Readonly<{
+    seed: number
+    /** Where each player's input comes from, by player id. */
+    players: Readonly<Record<string, InputSource>>
+  }>
 
-const nextAnimationFrame = (callback: () => void) => {
-  const id = requestAnimationFrame(callback)
-  return () => cancelAnimationFrame(id)
-}
-
+/** A game whose rules run in this window. */
 export const createLocalGame = ({
   seed,
   players,
-  now = () => performance.now(),
-  scheduleFrame = nextAnimationFrame,
-}: LocalGameOptions): LocalGame => {
+  ...time
+}: LocalGameOptions): Game => {
   let current = createGame(innWorld, { seed, players: Object.keys(players) })
   let previous = current
-  /** It is missing while the game isn't running. */
-  let cancelFrame: (() => void) | null = null
-  /** How far drawing had got when the game last stopped running. */
-  let stoppedAlpha = 0
-  const listeners = new Set<(state: GameState) => void>()
+  const watchers = createWatchers(() => current)
   const sources = Object.values(players)
 
-  const clock = createFixedStepClock(1000 / CONFIG.stepsPerSecond, () => {
-    // Someone watching may have stopped it while it was catching up.
-    if (!cancelFrame) return
-    const lineTo = (id: string) =>
-      current.players.find((player) => player.id === id)?.talk?.line ?? null
-    const inputs = Object.fromEntries(
-      Object.entries(players).map(([id, source]) => [
-        id,
-        source.takeInput(lineTo(id)),
-      ]),
-    )
-    previous = current
-    current = tick(innWorld, current, inputs)
-    for (const listener of listeners) {
-      try {
-        listener(current)
-      } catch (error) {
-        // It shows up as uncaught, but everyone else still gets the state.
-        reportError(error)
-      }
-    }
+  const loop = createLoop({
+    ...time,
+    onRun: () => sources.forEach((source) => source.release()),
+    onFrame: () => sources.forEach((source) => source.update()),
+    step() {
+      const inputs = Object.fromEntries(
+        Object.entries(players).map(([id, source]) => [
+          id,
+          source.takeInput(lineTo(current, id)),
+        ]),
+      )
+      previous = current
+      current = tick(innWorld, current, inputs)
+      watchers.tell(current)
+    },
   })
-
-  const advance = () => {
-    if (!cancelFrame) return
-    sources.forEach((source) => source.update())
-    clock.advance(now())
-  }
-  const onFrame = () => {
-    const thisFrame = cancelFrame
-    try {
-      advance()
-    } finally {
-      // Not if it was stopped, even if it was started again: that has its own.
-      if (cancelFrame && cancelFrame === thisFrame) {
-        cancelFrame = scheduleFrame(onFrame)
-      }
-    }
-  }
-  const run = () => {
-    if (cancelFrame) return
-    sources.forEach((source) => source.release())
-    clock.reset(now(), stoppedAlpha)
-    cancelFrame = scheduleFrame(onFrame)
-  }
-  const pause = () => {
-    if (!cancelFrame) return
-    stoppedAlpha = clock.alpha(now())
-    cancelFrame()
-    cancelFrame = null
-  }
-  const runIfSeen = () =>
-    document.visibilityState === "hidden" ? pause() : run()
 
   return {
     getFrame() {
-      // A view may draw before this game's own frame, when a step is due.
-      advance()
-      const alpha = cancelFrame ? clock.alpha(now()) : stoppedAlpha
-      return { previous, current, alpha }
+      loop.advance()
+      return { previous, current, alpha: loop.alpha() }
     },
-    watch(listener) {
-      listeners.add(listener)
-      listener(current)
-      return () => listeners.delete(listener)
-    },
-    start() {
-      document.addEventListener("visibilitychange", runIfSeen)
-      runIfSeen()
-    },
-    stop() {
-      document.removeEventListener("visibilitychange", runIfSeen)
-      pause()
-    },
+    watch: watchers.watch,
+    start: loop.start,
+    stop: loop.stop,
   }
 }

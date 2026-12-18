@@ -19,7 +19,7 @@ export type Press = Readonly<{
  */
 export const stepPress = (
   workIn: number | undefined,
-  { interactPressed, interactHeld }: PlayerInput,
+  { interactPressed, interactHeld, isLate }: PlayerInput,
   { tap, hold }: Interactions,
   config: Config,
 ): Press => {
@@ -29,7 +29,7 @@ export const stepPress = (
   }
   if (workIn === undefined) return { action: null }
   if (!interactHeld) return { action: workIn > 0 ? "tap" : null }
-  return holding(Math.max(0, workIn - 1))
+  return holding(isLate ? workIn : Math.max(0, workIn - 1))
 }
 
 const holding = (workIn: number): Press => ({

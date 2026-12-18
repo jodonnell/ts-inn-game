@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest"
+import { CONFIG } from "@/src/sim/config"
 import { seedRandom } from "@/src/sim/random"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame } from "@/src/sim/state"
+import { isStuck } from "@/src/sim/walking"
 
 const start = { map: "hallway", x: 12800, y: 25600 }
 
@@ -34,11 +36,19 @@ describe("createGame", () => {
     })
   })
 
-  it("starts any number of players on the same spot, in the order given", () => {
+  it("starts any number of players side by side, in the order given", () => {
     const players = ["bob", "ann", "cid"]
-    expect(createGame(innWorld, { seed: 7, players }).players).toEqual(
-      players.map((id) => ({ id, place: start })),
-    )
+    expect(createGame(innWorld, { seed: 7, players }).players).toEqual([
+      { id: "bob", place: start },
+      { id: "ann", place: { ...start, x: start.x + 3200 } },
+      { id: "cid", place: { ...start, x: start.x + 6400 } },
+    ])
+  })
+
+  it("starts each player where they can walk", () => {
+    const players = ["ann", "bob", "cid", "dee"]
+    for (const { place } of createGame(innWorld, { seed: 7, players }).players)
+      expect(isStuck(place, innWorld.maps[place.map], CONFIG)).toBe(false)
   })
 
   it("refuses two players with the same id", () => {

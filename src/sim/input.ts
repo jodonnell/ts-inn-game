@@ -13,6 +13,11 @@ export type PlayerInput = Readonly<{
    * text: one that isn't on the player's current line does nothing.
    */
   choice: string | null
+  /**
+   * The player's own input for this step hasn't come yet, so this stands in for
+   * it. They go on as they were, but how long interact is held doesn't count.
+   */
+  isLate?: true
 }>
 
 /** Each player's input for one step, by player id. */
@@ -50,11 +55,12 @@ export const inputOf = (inputs: unknown, playerId: string): PlayerInput => {
   const interactPressed = ownField(sent, "interactPressed")
   const interactHeld = ownField(sent, "interactHeld")
   const choice = ownField(sent, "choice")
+  const late = ownField(sent, "isLate") === true && { isLate: true as const }
   return moveX !== undefined &&
     moveY !== undefined &&
     typeof interactPressed === "boolean" &&
     typeof interactHeld === "boolean" &&
     (choice === null || typeof choice === "string")
-    ? { moveX, moveY, interactPressed, interactHeld, choice }
+    ? { moveX, moveY, interactPressed, interactHeld, choice, ...late }
     : NO_INPUT
 }

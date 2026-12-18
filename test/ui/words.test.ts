@@ -128,7 +128,9 @@ it("has every word in both languages, none of them the same", () => {
     const day = 18000
     return [
       ...[words.guest(), words.talking(), words.goOn(), words.needsWebGL()],
-      ...[words.hold(), words.unfinished()],
+      ...[words.hold(), words.unfinished(), words.lost()],
+      ...[words.waitingFor(1), words.waitingFor(2)],
+      ...[words.taken(1), words.taken(2)],
       ...(["mud", "bed", "leak"] as const).flatMap((job) => [
         words.job(job),
         words.working(job),

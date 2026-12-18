@@ -121,6 +121,28 @@ describe("E where it could both tap and clean", () => {
     expect(workOf(ann(atBoth, [press, hold, hold], config))).toBe(1)
   })
 
+  it("waits on while an input is late, neither cleaning nor letting go", () => {
+    const late = { ...hold, isLate: true } as const
+    const waiting = ann(atBoth, [press, hold, ...held(20).map(() => late)])
+    expect(placeOf(waiting)).toEqual(atBoth)
+    expect(workOf(waiting)).toBe(0)
+    expect(placeOf(run(waiting, [{ ann: up }]))).toEqual(inside)
+    expect(workOf(run(waiting, [{ ann: hold }]))).toBe(0)
+    expect(
+      workOf(
+        run(
+          waiting,
+          held(4).map(() => ({ ann: hold })),
+        ),
+      ),
+    ).toBe(1)
+  })
+
+  it("goes on cleaning while an input is late", () => {
+    const late = { ...hold, isLate: true } as const
+    expect(workOf(ann(atBoth, [press, ...held(5), late, late]))).toBe(3)
+  })
+
   it("waits for each player alone, in different rooms", () => {
     const start = gameOf({ ann: atBoth, bob: inside })
     const both = { ann: press, bob: press }

@@ -1,4 +1,5 @@
 import i18next from "i18next"
+import type { Seat } from "@/src/session/claimSeat"
 import type { Clock, Season, Weekday } from "@/src/sim/clock"
 import type { ChoiceId, LineId } from "@/src/sim/dialogue"
 import type { Job } from "@/src/sim/jobs"
@@ -31,6 +32,9 @@ type Language = Readonly<{
   goOn: string
   talking: string
   needsWebGL: string
+  waitingFor: string
+  taken: string
+  lost: string
 }>
 
 export const LOCALES = ["en", "es"] as const
@@ -96,6 +100,11 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     talking: "Talking",
     needsWebGL:
       "This game needs 3D graphics (WebGL), and your browser can't start them. Try updating it, turning on hardware acceleration in its settings, or using another browser.",
+    waitingFor:
+      "Waiting for player {{seat}}. Open this address in another window, with seat={{seat}} instead of seat={{own}}, and keep both windows in view, side by side.",
+    taken:
+      "Player {{seat}} is already playing in another window. Go on there, or close that window and reload this one.",
+    lost: "Player 1's window has gone quiet, so the game has stopped. Keep both windows in view, side by side, and it goes on by itself.",
   },
   es: {
     line: {
@@ -156,6 +165,11 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     talking: "Hablando",
     needsWebGL:
       "Este juego necesita gráficos 3D (WebGL) y tu navegador no puede iniciarlos. Prueba a actualizarlo, a activar la aceleración por hardware en sus ajustes o a usar otro navegador.",
+    waitingFor:
+      "Esperando al jugador {{seat}}. Abre esta dirección en otra ventana, con seat={{seat}} en vez de seat={{own}}, y deja las dos a la vista, una al lado de la otra.",
+    taken:
+      "El jugador {{seat}} ya está jugando en otra ventana. Sigue allí, o cierra esa ventana y recarga esta.",
+    lost: "La ventana del jugador 1 no responde y el juego se ha parado. Deja las dos ventanas a la vista, una al lado de la otra, y seguirá solo.",
   },
 }
 
@@ -198,6 +212,12 @@ export const createWords = (locale: Locale) => {
     goOn: () => i18n.t("goOn"),
     talking: () => i18n.t("talking"),
     needsWebGL: () => i18n.t("needsWebGL"),
+    /** The window of the player in the other seat isn't there. */
+    waitingFor: (seat: Seat) => i18n.t("waitingFor", { seat, own: 3 - seat }),
+    /** Another window plays as this one's player. */
+    taken: (seat: Seat) => i18n.t("taken", { seat }),
+    /** Nothing has come from the window that runs the game for a while. */
+    lost: () => i18n.t("lost"),
   }
 }
 

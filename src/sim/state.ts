@@ -1,3 +1,4 @@
+import { CONFIG } from "./config"
 import type { LineId } from "./dialogue"
 import { openingGuests } from "./opening"
 import { seedRandom } from "./random"
@@ -97,18 +98,26 @@ export type GameOptions = Readonly<{
   players: readonly string[]
 }>
 
-/** A new game, with every player where players start and a guest waiting. */
+/**
+ * A new game, with a guest waiting. The first player is where players start,
+ * and each other one a tile further right, so that nobody hides another.
+ */
 export const createGame = (
   world: World,
   { seed, players }: GameOptions,
 ): GameState => {
+  const { playerStart } = world
+  const placeOf = (index: number) => ({
+    ...playerStart,
+    x: playerStart.x + index * CONFIG.unitsPerTile,
+  })
   if (new Set(players).size < players.length) {
     throw new Error(`Two players have the same id: ${players.join(", ")}`)
   }
   return {
     step: 0,
     random: seedRandom(seed),
-    players: players.map((id) => ({ id, place: world.playerStart })),
+    players: players.map((id, index) => ({ id, place: placeOf(index) })),
     fixtures: Object.fromEntries(
       Object.values(world.maps).flatMap((room) =>
         room.fixtures.map(({ id, startsDone }) => [

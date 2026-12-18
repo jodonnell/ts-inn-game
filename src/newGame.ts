@@ -1,12 +1,15 @@
+import { createWindowTransport } from "./net/windows"
 import { createGameView } from "./render/gameView"
-import { createControls } from "./session/controls"
+import { createControls, type Controls } from "./session/controls"
 import { createGamepad } from "./session/gamepad"
 import { createKeyboard } from "./session/keyboard"
-import { createLocalGame } from "./session/localGame"
+import { createLocalGame, type Game } from "./session/localGame"
+import { PLAYERS, startSeat, type Seat } from "./session/seat"
 import { createEars } from "./session/sounds"
 import { innWorld } from "./sim/rooms"
 import type { GameState } from "./sim/state"
 import { mountUi } from "./ui"
+import type { Notice } from "./ui/App"
 import { createPictures } from "./ui/pictures"
 import { createSounds } from "./ui/sounds"
 import { localeOf } from "./ui/words"
@@ -23,33 +26,27 @@ const searchParams = () => new URLSearchParams(window.location.search)
 const isBrowserTest = () =>
   import.meta.env.MODE !== "production" && searchParams().has("e2e")
 
-/**
- * Starts a game for one player, unless it can't be drawn. Returns a function
- * that ends it.
- */
-export const startGame = () => {
-  const playerId = "p1"
-  const controls = createControls([createKeyboard(), createGamepad()])
-  const game = createLocalGame({
-    seed: Math.floor(Math.random() * 2 ** 32),
-    players: { [playerId]: controls },
-  })
+/** The seat asked for, or null to play alone. */
+const seatOf = (text: string | null): Seat | null =>
+  text === "1" ? 1 : text === "2" ? 2 : null
+
+const newSeed = () => Math.floor(Math.random() * 2 ** 32)
+
+/** Draws a game, lets it be heard, and starts it, unless it can't be drawn. */
+const showGame = (
+  game: Game,
+  playerId: string,
+  controls: Controls,
+  container: HTMLElement,
+) => {
   const pictures = createPictures()
   const view = createGameView({
     world: innWorld,
     playerId,
     getFrame: game.getFrame,
-    container: document.body,
+    container,
     onDraw: pictures.show,
   })
-
-  const root = document.createElement("div")
-  document.body.append(root)
-  const unmountUi = mountUi(root, {
-    locale: localeOf(searchParams().get("locale") ?? navigator.language),
-    playing: view && { world: innWorld, playerId, pictures, controls },
-  })
-
   if (isBrowserTest()) {
     window.__newGameTestApi = { getState: () => game.getFrame().current }
   }
@@ -62,13 +59,82 @@ export const startGame = () => {
   // call `game.watch` above, and not in a React effect: that may run later.
   if (view) game.start()
 
+  return {
+    game,
+    /** What the UI goes by, or null if the game can't be drawn. */
+    playing: view && { world: innWorld, playerId, pictures, controls },
+    end() {
+      game.stop()
+      sounds?.dispose()
+      view?.dispose()
+      delete window.__newGameTestApi
+    },
+  }
+}
+
+/** Starts the game in this window. Returns a function that ends it. */
+export const startGame = (reload = () => window.location.reload()) => {
+  const controls = createControls([createKeyboard(), createGamepad()])
+  const stage = document.createElement("div")
+  const root = document.createElement("div")
+  document.body.append(stage, root)
+  const locale = localeOf(searchParams().get("locale") ?? navigator.language)
+  const ui = mountUi(root, { locale, playing: null, notice: null })
+  let shown: ReturnType<typeof showGame> | null = null
+
+  /** Shows this game, if there is one, instead of the one before. */
+  const show = (playerId: string, game: Game | null, notice: Notice | null) => {
+    if (game !== (shown?.game ?? null)) {
+      shown?.end()
+      shown = game && showGame(game, playerId, controls, stage)
+    }
+    const playing = shown?.playing ?? null
+    const cannotDraw = shown && !playing
+    ui.update({
+      locale,
+      playing,
+      notice: cannotDraw ? { kind: "needsWebGL" } : notice,
+    })
+  }
+
+  const playAlone = () => {
+    const players = { p1: controls }
+    show("p1", createLocalGame({ seed: newSeed(), players }), null)
+  }
+  /** Plays with another window of this browser. Returns a function that leaves. */
+  const playTogether = (seat: Seat) =>
+    startSeat({
+      seat,
+      seed: newSeed,
+      controls,
+      openTransport: createWindowTransport,
+      onChange({ status, game }) {
+        const notices: Record<typeof status, Notice | null> = {
+          taken: { kind: "taken", seat },
+          waiting: { kind: "waiting", seat: seat === 1 ? 2 : 1 },
+          playing: null,
+          lost: { kind: "lost" },
+        }
+        show(PLAYERS[seat], game, notices[status])
+      },
+    })
+
+  /** A page the browser kept, and shows again, has lost its link for good. */
+  const reloadIfKept = ({ persisted }: PageTransitionEvent) => {
+    if (persisted) reload()
+  }
+
+  const seat = seatOf(searchParams().get("seat"))
+  if (seat) window.addEventListener("pageshow", reloadIfKept)
+  const leave = seat ? playTogether(seat) : playAlone()
+
   return () => {
-    game.stop()
-    sounds?.dispose()
-    view?.dispose()
+    window.removeEventListener("pageshow", reloadIfKept)
+    leave?.()
+    shown?.end()
     controls.dispose()
-    unmountUi()
+    ui.unmount()
     root.remove()
-    delete window.__newGameTestApi
+    stage.remove()
   }
 }

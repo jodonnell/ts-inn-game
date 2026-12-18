@@ -113,7 +113,7 @@ being needed in more places at once than you have people.
 - [x] 2.3 **Prompts, dialogue, clock and progress** in React.
 - [x] 2.4 **Sounds:** bell and drip, heard by whoever is in the room. Test that the bell rings once when
       states are skipped, and not again after loading or rejoining (`bellRings` in `src/sim/opening.ts`).
-- [ ] 2.5 **Two tabs as two players,** with `?seat=1` and `?seat=2`, as Hue And Me does for testing.
+- [x] 2.5 **Two tabs as two players,** with `?seat=1` and `?seat=2`, as Hue And Me does for testing.
 
       **Stop here and play.** Judge the camera, controls and how two people share the inn.
 
@@ -126,6 +126,14 @@ being needed in more places at once than you have people.
       is dropped.
 - [ ] 3.4 **The guest's loop:** moves itself at once and is corrected. Going through a door is the new case
       Hue And Me never had, so test it with delay and lost time.
+
+      **From 2.5, for stage 3:** keep `Transport` and `Connection` (3.1 adds PeerJS behind them, passing on
+      why a link closed, so a window that was replaced never reconnects), the input queue, the loop and
+      the timeline. 3.2 must check states too, and strip `isLate` from what the guest sends. 3.3 replaces
+      the host's `requestAnimationFrame` loop, and should settle that a half-second stall in the guest's
+      window ends a hold. 3.4 needs numbered inputs, and states that say which input they include. 3.6 must
+      free a guest whose talking player has gone.
+
 - [ ] 3.5 **Menu and lobby:** play alone, host, join by code or link, names, ready.
 - [ ] 3.6 **Dropping out and coming back.** Whoever left keeps their place and their key. If the host leaves,
       the game ends for both until it's hosted again.

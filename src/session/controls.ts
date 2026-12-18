@@ -60,6 +60,13 @@ export type Controls = InputSource &
     dispose: () => void
   }>
 
+/**
+ * How many steps a click to go on can take to show. In a game that runs in
+ * another window, the line stays up for a few, and a double click there must
+ * not press interact again once the conversation is over.
+ */
+const GO_ON_STEPS = 10
+
 const directionOf = (value: number) => Math.sign(value) as Direction
 
 const choicesOf = (line: LineId | null): readonly ChoiceId[] =>
@@ -72,6 +79,8 @@ export const createControls = (devices: readonly InputDevice[]): Controls => {
   let cursor: ChoiceId | null = null
   let chosen: ChoiceId | null = null
   let goesOn = false
+  /** How many steps more the last click to go on has to show. */
+  let goingOn = 0
   const watchers = new Set<() => void>()
 
   const moveCursor = (choice: ChoiceId | null) => {
@@ -110,6 +119,7 @@ export const createControls = (devices: readonly InputDevice[]): Controls => {
         // It can have been clicked since the screen showed the line.
         moveCursor(choices.find((id) => id === chosen) ?? choices[0] ?? null)
       }
+      goingOn = line === told ? Math.max(0, goingOn - 1) : 0
       told = line
       const isAsked = cursor !== null
       catchUp()
@@ -121,7 +131,8 @@ export const createControls = (devices: readonly InputDevice[]): Controls => {
       const right = along("right", "left")
       const below = along("down", "up")
       const choice = chosen
-      const isClicked = goesOn && line !== null
+      const isClicked = goesOn && line !== null && goingOn === 0
+      if (isClicked) goingOn = GO_ON_STEPS
       chosen = null
       goesOn = false
       return {
@@ -138,6 +149,7 @@ export const createControls = (devices: readonly InputDevice[]): Controls => {
       devices.forEach((device) => device.release())
       chosen = null
       goesOn = false
+      goingOn = 0
     },
     cursor: () => cursor,
     watchCursor(listener) {

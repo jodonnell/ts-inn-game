@@ -2,6 +2,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, screen } from "@testing-library/react"
 import { startGame } from "@/src/newGame"
+import { createWindowTransport } from "@/src/net/windows"
+import { startSeat, type SeatView } from "@/src/session/seat"
+import { NO_INPUT } from "@/src/sim/input"
+import { createFakeChannels } from "./net/fakeChannel"
 import { FakeRenderer } from "./render/fakeRenderer"
 import { Howl, resetHowler } from "./ui/fakeHowler"
 
@@ -14,9 +18,10 @@ vi.mock("three", async (original) => ({
 
 describe("startGame", () => {
   let stopGame: (() => void) | undefined
+  const reload = vi.fn()
   const start = () =>
     act(async () => {
-      stopGame = startGame()
+      stopGame = startGame(reload)
     })
   const stop = () =>
     act(async () => {
@@ -199,6 +204,178 @@ describe("startGame", () => {
     requestFrame.mockClear()
     await new Promise((resolve) => setTimeout(resolve, 60))
     expect(requestFrame).not.toHaveBeenCalled()
+  })
+
+  describe("with a seat", () => {
+    let channels: ReturnType<typeof createFakeChannels>
+    let stopOther: (() => void) | undefined
+    // Called with `new`, so not an arrow function
+    const openChannel = function () {
+      return channels.openChannel()
+    }
+    const deliver = () =>
+      act(async () => {
+        // By then a window has its seat, and has opened its channel.
+        await new Promise((resolve) => setTimeout(resolve))
+        channels.deliver()
+      })
+    beforeEach(() => {
+      channels = createFakeChannels()
+      vi.stubGlobal("BroadcastChannel", openChannel)
+    })
+    afterEach(() => {
+      stopOther?.()
+      stopOther = undefined
+      vi.unstubAllGlobals()
+    })
+
+    /** The other window, which only runs its game. */
+    const openOther = async (seat: 1 | 2) => {
+      let view: SeatView | undefined
+      const stop = startSeat({
+        seat,
+        seed: () => 1,
+        controls: { update() {}, release() {}, takeInput: () => NO_INPUT },
+        claim: async () => () => {},
+        openTransport: () => createWindowTransport(openChannel),
+        onChange(next) {
+          if (next.game !== view?.game) view?.game?.stop()
+          if (next.game && next.game !== view?.game) next.game.start()
+          view = next
+        },
+      })
+      stopOther = () => {
+        view?.game?.stop()
+        stop()
+      }
+      await deliver()
+      return () => view
+    }
+
+    it.each([1, 2] as const)(
+      "waits for the other player in seat %i, and then plays with them",
+      async (seat) => {
+        window.history.replaceState(null, "", `/?new&e2e=1&seat=${seat}`)
+        await start()
+        const other = seat === 1 ? 2 : 1
+        expect(screen.getByRole("status").textContent).toContain(
+          `seat=${other} `,
+        )
+        expect(document.querySelector("canvas")).toBeNull()
+        expect(stateNow()).toBeUndefined()
+
+        await openOther(other)
+        expect(screen.queryByRole("status")).toBeNull()
+        expect(document.querySelectorAll("canvas")).toHaveLength(1)
+        expect(stateNow()?.players.map(({ id }) => id)).toEqual(["p1", "p2"])
+        expect(Howl.started).toEqual([])
+        const before = stateNow()!
+
+        window.dispatchEvent(new KeyboardEvent("keydown", { code: "ArrowUp" }))
+        await vi.waitFor(() => {
+          channels.deliver()
+          const walked = stateNow()!.players.map(
+            ({ place }, index) => place.x < before.players[index].place.x,
+          )
+          expect(walked).toEqual([seat === 1, seat === 2])
+        })
+        expect(Howl.started).toEqual(["bell"])
+      },
+    )
+
+    it("follows window 1 from one game to the next", async () => {
+      window.history.replaceState(null, "", "/?new&e2e=1&seat=2")
+      await openOther(1)
+      await start()
+      await deliver()
+      expect(stateNow()).toBeDefined()
+      stopOther!()
+      await deliver()
+      expect(screen.getByRole("status").textContent).toContain("player 1")
+      expect(document.querySelector("canvas")).toBeNull()
+      expect(stateNow()).toBeUndefined()
+
+      await openOther(1)
+      expect(document.querySelectorAll("canvas")).toHaveLength(1)
+      expect(stateNow()?.players).toHaveLength(2)
+      await stop()
+      expect(document.body.childElementCount).toBe(0)
+      expect(window.__newGameTestApi).toBeUndefined()
+    })
+
+    it("says over the game when window 1 goes quiet", async () => {
+      window.history.replaceState(null, "", "/?new&e2e=1&seat=2")
+      await start()
+      const other = await openOther(1)
+      other()!.game!.stop()
+      await vi.waitFor(
+        () => expect(screen.getByRole("status").textContent).toMatch(/quiet/),
+        { timeout: 4000 },
+      )
+      expect(document.querySelectorAll("canvas")).toHaveLength(1)
+    })
+
+    it("leaves the seat when the game is stopped", async () => {
+      window.history.replaceState(null, "", "/?new&seat=1")
+      await start()
+      const other = await openOther(2)
+      expect(other()?.status).toBe("playing")
+      await stop()
+      await deliver()
+      expect(other()?.status).toBe("waiting")
+      expect(channels.count()).toBe(1)
+    })
+
+    it.each([
+      ["&seat=2", true, 1],
+      ["&seat=2", false, 0],
+      ["", true, 0],
+    ])(
+      "with %j, when the page is shown again and was kept: %s, reloads %i times",
+      async (seat, persisted, times) => {
+        window.history.replaceState(null, "", `/?new${seat}`)
+        await start()
+        const shown = () =>
+          window.dispatchEvent(
+            Object.assign(new Event("pageshow"), { persisted }),
+          )
+        shown()
+        expect(reload).toHaveBeenCalledTimes(times)
+        await stop()
+        shown()
+        expect(reload).toHaveBeenCalledTimes(times)
+      },
+    )
+
+    it("says so when another window has the seat", async () => {
+      vi.stubGlobal("navigator", {
+        language: "en",
+        getGamepads: () => [],
+        locks: { request: () => Promise.reject(new Error("too late")) },
+      })
+      window.history.replaceState(null, "", "/?new&seat=1")
+      await start()
+      expect(screen.getByRole("status").textContent).toMatch(/already playing/)
+      expect(channels.count()).toBe(0)
+    })
+
+    it("says so, and stands still, when the game can't be drawn", async () => {
+      window.history.replaceState(null, "", "/?new&seat=2")
+      FakeRenderer.canStart = false
+      await start()
+      await openOther(1)
+      expect(screen.getByRole("alert").textContent).toContain("WebGL")
+    })
+
+    it.each(["", "&seat=3", "&seat=", "&seat=01"])(
+      "plays alone and opens no channel with %j",
+      async (seat) => {
+        window.history.replaceState(null, "", `/?new&e2e=1${seat}`)
+        await start()
+        expect(stateNow()?.players).toHaveLength(1)
+        expect(channels.count()).toBe(0)
+      },
+    )
   })
 
   it("takes the UI down when the game ends", async () => {

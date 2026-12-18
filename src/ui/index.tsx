@@ -4,16 +4,21 @@ import { App, type AppProps } from "./App"
 import "./ui.css"
 
 /**
- * The React side of the game: menus, lobby, dialogue, clock, prompts, sound.
- * If the game can't be drawn, it says so instead. Returns a function that takes
- * it away again.
+ * The React side of the game: menus, lobby, dialogue, clock, prompts, sound,
+ * and notices like why there is no game.
  */
 export const mountUi = (container: HTMLElement, props: AppProps) => {
   const root = createRoot(container)
-  root.render(
-    <StrictMode>
-      <App {...props} />
-    </StrictMode>,
-  )
-  return () => root.unmount()
+  const update = (next: AppProps) =>
+    root.render(
+      <StrictMode>
+        <App {...next} />
+      </StrictMode>,
+    )
+  update(props)
+  return {
+    /** Shows this from now on. */
+    update,
+    unmount: () => root.unmount(),
+  }
 }
