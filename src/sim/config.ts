@@ -23,6 +23,10 @@ export type Config = Readonly<{
    * cleans, and letting go sooner taps.
    */
   tapSteps: number
+  /** How wide and how tall a guest is to reach, up from their feet. */
+  guestSize: number
+  /** What a guest pays for a room. The words in src/ui/words.ts name it too. */
+  roomPrice: number
 }>
 
 export const CONFIG: Config = {
@@ -39,4 +43,7 @@ export const CONFIG: Config = {
   mudWorkSteps: 40,
   // A quarter of a second
   tapSteps: 5,
+  // 32 px
+  guestSize: 3200,
+  roomPrice: 50,
 }

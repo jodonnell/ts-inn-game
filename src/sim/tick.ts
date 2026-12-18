@@ -7,6 +7,13 @@ import { tapKey, type KeyTap } from "./keys"
 import { stepPress } from "./press"
 import { shared } from "./shared"
 import type { GameState, Player } from "./state"
+import {
+  startTalk,
+  stepTalk,
+  turnAway,
+  type Outcome,
+  type TalkTap,
+} from "./talking"
 import { walk } from "./walking"
 import type { World } from "./world"
 
@@ -29,11 +36,14 @@ type Stepped = Readonly<{
   player: Player
   /** The id of the job they worked on. */
   worked: string | null
-  /** A tap at something others can tap too, still to be settled among them. */
-  tapped: KeyTap | null
+  /** Something they did to what others can use too, still to be settled. */
+  did: KeyTap | TalkTap | Outcome | null
 }>
 
-/** Walks, and then acts from where that took the player. */
+/**
+ * Walks, and then acts from where that took the player. Someone talking only
+ * goes on with that.
+ */
 const stepPlayer = (
   world: World,
   state: GameState,
@@ -41,10 +51,14 @@ const stepPlayer = (
   input: PlayerInput,
   config: Config,
 ): Stepped => {
+  if (player.talk) {
+    const talked = stepTalk(player, player.talk, input)
+    return { player: talked.player, worked: null, did: talked.outcome }
+  }
   const walked = walk(world, player, input, config)
   const { workIn } = walked
   if (!input.interactPressed && workIn === undefined) {
-    return { player: walked, worked: null, tapped: null }
+    return { player: walked, worked: null, did: null }
   }
   const can = interactionsOf(world, state, walked, config)
   const press = stepPress(workIn, input, can, config)
@@ -53,47 +67,58 @@ const stepPlayer = (
   const tap = press.action === "tap" ? can.tap : null
   if (tap?.kind === "door") {
     const player = goThrough(world, pressed, tap.door)
-    return { player, worked, tapped: null }
+    return { player, worked, did: null }
   }
-  return { player: pressed, worked, tapped: tap }
+  return { player: pressed, worked, did: tap }
 }
 
+/** What several players can act on in the same step. */
+type Shared = Pick<GameState, "players" | "keys" | "guests" | "payments">
+
 /**
- * The state after every tap at something shared, one player at a time in the
- * order they are listed. So the first of two reaching for a key gets it.
+ * The state after everything done to what is shared, one player at a time in
+ * the order they are listed. So the first of two reaching for a key or a guest
+ * gets it.
  */
-const settleTaps = (
-  { keys }: GameState,
+const settle = (
+  { keys, guests, payments }: GameState,
   stepped: readonly Stepped[],
-): Pick<GameState, "keys"> => ({
-  keys: stepped.reduce(
-    (current, { player, tapped }) =>
-      tapped ? tapKey(current, tapped, player.id) : current,
-    keys,
-  ),
-})
+  config: Config,
+): Shared =>
+  stepped.reduce<Shared>(
+    (current, { player, did }) => {
+      if (!did) return current
+      switch (did.kind) {
+        case "talk":
+          return startTalk(current, player.id, did.guest, config)
+        case "turnAway":
+          return turnAway(current, did.guest)
+        default:
+          return { ...current, keys: tapKey(current.keys, did, player.id) }
+      }
+    },
+    { keys, guests, payments, players: stepped.map(({ player }) => player) },
+  )
 
 /**
  * Runs one step of the game. It returns a new state, sharing what didn't
  * change, and never writes to anything it is given.
  *
  * Everyone chooses what to do from the state as the step began, so their order
- * doesn't matter for walking, doors or work. It matters only when several tap
- * the same shared thing: see `settleTaps`.
+ * doesn't matter for walking, doors or work. It matters only when several act
+ * on the same shared thing: see `settle`.
  */
 export const tick: Tick = (world, state, inputs, config = CONFIG) => {
   const stepped = state.players.map((player) =>
     stepPlayer(world, state, player, inputOf(inputs, player.id), config),
   )
   const worked = stepped.flatMap(({ worked }) => worked ?? [])
+  const settled = settle(state, stepped, config)
   return {
     ...state,
-    ...settleTaps(state, stepped),
+    ...settled,
     ...stepJobs(world, state, worked, config),
     step: state.step + 1,
-    players: shared(
-      state.players,
-      stepped.map(({ player }) => player),
-    ),
+    players: shared(state.players, settled.players),
   }
 }

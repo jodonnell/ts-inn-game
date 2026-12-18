@@ -36,3 +36,5 @@
 - (1.6) What happens to a half-done job nobody is working on? The old game loses it slowly while you stand beside it, and all at once when you walk away. Default: it always goes slowly, so a friend can pick up where you left off.
 - (3.3) If a player's input is lost online while E is waiting to be a tap or a hold, should that count as letting go? Default: yes, so at worst they go through a door they had just pressed E beside.
 - (2.3) Should the prompt still say "Return Room 1 key first" at another key's hook? E now skips a hook that would do nothing, so it can use the door or hook beside it. Default: no such hint.
+- (1.9) Should a guest who is turned away be seen walking out? Default: they vanish at once, as in the old game.
+- (2.5) If a friend starts talking to a guest just before your own press, your E goes to whatever else is in reach, which beside a door means going through it. Default: left as it is. It can't happen at the desk.

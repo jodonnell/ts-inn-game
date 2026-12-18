@@ -8,6 +8,11 @@ export type PlayerInput = Readonly<{
   /** Interact went down since the last step. */
   interactPressed: boolean
   interactHeld: boolean
+  /**
+   * The id of the choice just picked in a conversation, if any. It can be any
+   * text: one that isn't on the player's current line does nothing.
+   */
+  choice: string | null
 }>
 
 /** Each player's input for one step, by player id. */
@@ -18,6 +23,7 @@ export const NO_INPUT: PlayerInput = {
   moveY: 0,
   interactPressed: false,
   interactHeld: false,
+  choice: null,
 }
 
 /** A field of untrusted data, if it is a record with that field of its own. */
@@ -43,10 +49,12 @@ export const inputOf = (inputs: unknown, playerId: string): PlayerInput => {
   const moveY = directionOf("moveY")
   const interactPressed = ownField(sent, "interactPressed")
   const interactHeld = ownField(sent, "interactHeld")
+  const choice = ownField(sent, "choice")
   return moveX !== undefined &&
     moveY !== undefined &&
     typeof interactPressed === "boolean" &&
-    typeof interactHeld === "boolean"
-    ? { moveX, moveY, interactPressed, interactHeld }
+    typeof interactHeld === "boolean" &&
+    (choice === null || typeof choice === "string")
+    ? { moveX, moveY, interactPressed, interactHeld, choice }
     : NO_INPUT
 }

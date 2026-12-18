@@ -3,10 +3,12 @@ import { jobsIn, type Job } from "./jobs"
 import { keyTapAt, type KeyTap } from "./keys"
 import { nearestInReach } from "./reach"
 import type { GameState, Player } from "./state"
+import { talkTapsIn, type TalkTap } from "./talking"
 import type { Door, World } from "./world"
 
 /** What a tap would act on. */
-export type TapTarget = KeyTap | Readonly<{ kind: "door"; door: Door }>
+export type TapTarget =
+  KeyTap | TalkTap | Readonly<{ kind: "door"; door: Door }>
 
 /**
  * What interact would do for one player. A tap and a hold are answered apart,
@@ -26,7 +28,7 @@ const hooksFor = (world: World, state: GameState, { id, place }: Player) =>
     return tap ? [{ ...keySlot, tap }] : []
   })
 
-/** Doors come last: anything else in reach to tap goes ahead of them. */
+/** The rack goes ahead of guests, and doors come last. */
 const tapTarget = (
   world: World,
   state: GameState,
@@ -36,6 +38,9 @@ const tapTarget = (
   const { place } = player
   const hook = nearestInReach(place, hooksFor(world, state, player), config)
   if (hook) return hook.tap
+  const guests = talkTapsIn(state, place.map, config)
+  const guest = nearestInReach(place, guests, config)
+  if (guest) return guest.tap
   const door = nearestInReach(place, world.maps[place.map].doors, config)
   if (door) return { kind: "door", door }
   return null
@@ -45,19 +50,23 @@ const tapTarget = (
  * The one answer to what interact does for a player, from where they stand.
  * The rules act on it and the prompts show it, so they agree for the same
  * state and place. A press is answered after that step's walk, which can give
- * a different answer from the prompt the player last saw.
+ * a different answer from the prompt the player last saw. While they talk,
+ * interact only goes on with the conversation: see talking.ts.
  */
 export const interactionsOf = (
   world: World,
   state: GameState,
   player: Player,
   config: Config,
-): Interactions => ({
-  tap: tapTarget(world, state, player, config),
-  hold:
-    nearestInReach(
-      player.place,
-      jobsIn(world, state, player.place.map, config),
-      config,
-    ) ?? null,
-})
+): Interactions =>
+  player.talk
+    ? { tap: null, hold: null }
+    : {
+        tap: tapTarget(world, state, player, config),
+        hold:
+          nearestInReach(
+            player.place,
+            jobsIn(world, state, player.place.map, config),
+            config,
+          ) ?? null,
+      }

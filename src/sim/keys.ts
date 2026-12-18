@@ -6,6 +6,13 @@ export type KeyTap = Readonly<{ kind: "takeKey" | "returnKey"; room: string }>
 const isPlayer = (holder: KeyHolder, playerId: string) =>
   holder !== "rack" && holder.kind === "player" && holder.id === playerId
 
+/** The room whose key a player carries, if any. They carry one at a time. */
+export const keyCarriedBy = (
+  keys: Keys,
+  playerId: string,
+): string | undefined =>
+  Object.keys(keys).find((room) => isPlayer(keys[room], playerId))
+
 /**
  * What this player's tap at the hook of a room's key would do, if anything.
  * They carry one key at a time, and can put back only that one.
@@ -16,7 +23,7 @@ export const keyTapAt = (
   playerId: string,
 ): KeyTap | null => {
   if (isPlayer(keys[room], playerId)) return { kind: "returnKey", room }
-  const carriesOne = Object.values(keys).some((key) => isPlayer(key, playerId))
+  const carriesOne = keyCarriedBy(keys, playerId) !== undefined
   return keys[room] === "rack" && !carriesOne ? { kind: "takeKey", room } : null
 }
 

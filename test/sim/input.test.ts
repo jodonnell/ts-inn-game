@@ -6,11 +6,12 @@ const input: PlayerInput = {
   moveY: 1,
   interactPressed: true,
   interactHeld: false,
+  choice: "yes",
 }
 
 describe("inputOf", () => {
   it("reads each player's own input", () => {
-    const other = { ...input, moveX: 0, interactHeld: true }
+    const other = { ...input, moveX: 0, interactHeld: true, choice: null }
     const inputs = { ann: input, bob: other }
     expect(inputOf(inputs, "ann")).toEqual(input)
     expect(inputOf(inputs, "bob")).toEqual(other)
@@ -22,6 +23,7 @@ describe("inputOf", () => {
       moveY: 0,
       interactPressed: false,
       interactHeld: false,
+      choice: null,
     })
     expect(inputOf({ bob: input }, "ann")).toEqual(NO_INPUT)
     expect(inputOf({}, "toString")).toEqual(NO_INPUT)
@@ -46,6 +48,9 @@ describe("inputOf", () => {
     ["a direction as text", { ...input, moveX: "1" }],
     ["a press as a number", { ...input, interactPressed: 1 }],
     ["a hold as text", { ...input, interactHeld: "false" }],
+    ["no word on a choice", { ...input, choice: undefined }],
+    ["a choice by number", { ...input, choice: 0 }],
+    ["a list of choices", { ...input, choice: ["yes"] }],
     ["inherited fields", Object.create(input)],
     ["an inherited field", Object.assign(Object.create(input), { moveX: 1 })],
   ])("is no input at all when a player sends %s", (_, sent) => {

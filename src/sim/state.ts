@@ -1,3 +1,4 @@
+import type { LineId } from "./dialogue"
 import { seedRandom } from "./random"
 import type { Place, Rect, World } from "./world"
 
@@ -10,6 +11,11 @@ export type Player = Readonly<{
    * up, and when its press has tapped: holding on then does nothing.
    */
   workIn?: number
+  /**
+   * The conversation they are in: the guest's id, and the line being said. It
+   * is missing when they aren't talking. Nobody else can talk to that guest.
+   */
+  talk?: Readonly<{ guest: string; line: LineId }>
 }>
 
 /** What can change about a bed or leak. */
@@ -37,6 +43,25 @@ export type KeyHolder =
 /** Who has the key of each guest room, by the name of the room's map. */
 export type Keys = Readonly<Record<string, KeyHolder>>
 
+/** Someone staying at the inn, or hoping to. Players walk through them. */
+export type Guest = Readonly<{
+  id: string
+  /** Where their feet are. */
+  place: Place
+  /**
+   * What they are doing: waiting to be given a room, going to the one they
+   * have, or complaining about it.
+   */
+  plan: "wait" | "walk" | "complain"
+  /** The room they were given last, by the name of its map. */
+  room: string | null
+  /** They were given another room after their first. */
+  moved: boolean
+}>
+
+/** Money taken from a guest for a room, by the name of the room's map. */
+export type Payment = Readonly<{ guest: string; room: string; amount: number }>
+
 /**
  * Everything that changes during a game. It is plain JSON data, so it can be
  * sent, saved and compared, and read-only: `tick` makes the next one.
@@ -53,6 +78,9 @@ export type GameState = Readonly<{
   keys: Keys
   /** In every room, oldest first. */
   mud: readonly Mud[]
+  guests: readonly Guest[]
+  /** Oldest first. */
+  payments: readonly Payment[]
 }>
 
 export type GameOptions = Readonly<{
@@ -85,5 +113,7 @@ export const createGame = (
       Object.keys(world.guestRooms).map((room) => [room, "rack"]),
     ),
     mud: [],
+    guests: [],
+    payments: [],
   }
 }

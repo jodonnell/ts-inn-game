@@ -1,0 +1,905 @@
+import { describe, expect, it } from "vitest"
+import { Position } from "@/src/old/ecs/components"
+import { spawnPlayer } from "@/src/old/ecs/entities/player"
+import { createInteractionSystem } from "@/src/old/ecs/systems/interaction"
+import { createTeleportSystem } from "@/src/old/ecs/systems/teleport"
+import { createGameWorld } from "@/src/old/ecs/world"
+import { guestRoomMaps } from "@/src/old/game/roomContent"
+import { createRoomState } from "@/src/old/game/roomState"
+import { extractTeleportZones } from "@/src/old/maps/tiled"
+import { CONFIG } from "@/src/sim/config"
+import {
+  NO_INPUT,
+  type Direction,
+  type Inputs,
+  type PlayerInput,
+} from "@/src/sim/input"
+import { interactionsOf } from "@/src/sim/interaction"
+import { randomBelow, seedRandom } from "@/src/sim/random"
+import { innWorld } from "@/src/sim/rooms"
+import {
+  createGame,
+  type GameState,
+  type Guest,
+  type Keys,
+  type Player,
+} from "@/src/sim/state"
+import { walk } from "@/src/sim/walking"
+import {
+  box,
+  type Door,
+  type GuestRoom,
+  type Place,
+  type World,
+} from "@/src/sim/world"
+import { deepFreeze, frozenTick } from "./frozen"
+
+const size = { width: 60000, height: 60000 }
+const inside: Place = { map: "den", x: 5000, y: 5000 }
+
+const guestRoom = (hookX: number, label: string): GuestRoom => ({
+  hallwayEntrance: { map: "hall", x: 31000, y: 23000 },
+  interiorEntrance: inside,
+  guestDestination: inside,
+  keySlot: { ...box(hookX, 20000, 2000, 2000), map: "hall", label },
+})
+
+const door: Door = {
+  ...box(28000, 20000, 6400, 2000),
+  to: { map: "den", marker: "inside" },
+}
+
+/** In the hall, from left to right: the den's hook, the loft's and a door. */
+const world: World = {
+  maps: {
+    hall: { ...size, walls: [], markers: {}, doors: [door], fixtures: [] },
+    den: {
+      ...size,
+      walls: [],
+      markers: { inside: { x: 5000, y: 5000 } },
+      doors: [],
+      fixtures: [],
+    },
+  },
+  playerStart: { map: "hall", x: 5000, y: 5000 },
+  guestRooms: { den: guestRoom(20000, "1"), loft: guestRoom(24000, "2") },
+}
+
+const inHall = (x: number, y: number): Place => ({ map: "hall", x, y })
+
+/** Their feet are here, so their box is 29400 to 32600 by 24800 to 28000. */
+const gus: Guest = {
+  id: "gus",
+  place: inHall(31000, 28000),
+  plan: "wait",
+  room: null,
+  moved: false,
+}
+
+// The door is in reach of both, and nearer. The second has a hook in reach too.
+const atGus = inHall(31000, 23500)
+const atAll = inHall(28500, 23000)
+// Only the guest is in reach.
+const below = inHall(31000, 30000)
+
+type Change = Partial<GameState>
+
+const gameOf = (places: Record<string, Place>, change: Change = {}) => ({
+  ...createGame(world, { seed: 1, players: [] }),
+  players: Object.entries(places).map(([id, place]): Player => ({ id, place })),
+  guests: [gus],
+  ...change,
+})
+
+/** What interact would do for each player, by id. */
+const answersIn = (state: GameState, config = CONFIG) => {
+  deepFreeze([world, state, config])
+  return Object.fromEntries(
+    state.players.map((player) => [
+      player.id,
+      interactionsOf(world, state, player, config),
+    ]),
+  )
+}
+const tapsIn = (state: GameState, config = CONFIG) =>
+  Object.fromEntries(
+    Object.entries(answersIn(state, config)).map(([id, { tap }]) => [id, tap]),
+  )
+
+const talkTo = (guest: string) => ({ kind: "talk", guest })
+const open = { kind: "door", door }
+
+describe("what a tap near a guest would do", () => {
+  it("is to talk, for whoever is near them in the same room", () => {
+    const places = {
+      ann: below,
+      bob: { ...below, map: "den" },
+      cid: inHall(50000, 50000),
+    }
+    expect(tapsIn(gameOf(places))).toEqual({
+      ann: talkTo("gus"),
+      bob: null,
+      cid: null,
+    })
+  })
+
+  it("comes after the rack's hooks and before doors", () => {
+    expect(tapsIn(gameOf({ ann: atAll, bob: atGus }))).toEqual({
+      ann: { kind: "takeKey", room: "loft" },
+      bob: talkTo("gus"),
+    })
+  })
+
+  // Their box ends at 32600 across, and at 28000 down.
+  it.each([
+    [inHall(35800, 26000), talkTo("gus")],
+    [inHall(35801, 26000), null],
+    [inHall(31000, 31200), talkTo("gus")],
+    [inHall(31000, 31201), null],
+  ])("counts reach from the edge of their body: %#", (place, tap) => {
+    expect(tapsIn(gameOf({ ann: place })).ann).toEqual(tap)
+  })
+
+  it("has the guest's size in the config", () => {
+    const state = gameOf({ ann: inHall(31000, 22000) })
+    const tapWith = (guestSize: number) =>
+      tapsIn(state, { ...CONFIG, guestSize }).ann
+    expect(tapWith(2800)).toEqual(talkTo("gus"))
+    expect(tapWith(2799)).toEqual(open)
+  })
+
+  it("is to talk to the nearest of several", () => {
+    const pat = { ...gus, id: "pat", place: inHall(35000, 28000) }
+    const places = { ann: inHall(32999, 26000), bob: inHall(33001, 26000) }
+    expect(tapsIn(gameOf(places, { guests: [pat, gus] }))).toEqual({
+      ann: talkTo("gus"),
+      bob: talkTo("pat"),
+    })
+  })
+
+  it("isn't to talk to a guest someone else is talking to", () => {
+    const state = gameOf(
+      {},
+      {
+        players: [
+          { id: "ann", place: below },
+          { id: "bob", place: atGus },
+          {
+            id: "cid",
+            place: inside,
+            talk: { guest: "gus", line: "needsRoom" },
+          },
+        ],
+      },
+    )
+    expect(tapsIn(state)).toEqual({ ann: null, bob: open, cid: null })
+  })
+})
+
+describe("what interact would do for someone talking", () => {
+  it("is nothing else, whatever is in reach", () => {
+    const mud = { ...atAll, width: 2000, height: 1000, id: "mud", work: 0 }
+    const state = gameOf({ ann: atAll }, { mud: [mud] })
+    const talk = { guest: "gus", line: "needsRoom" } as const
+    expect(answersIn(state).ann).not.toEqual({ tap: null, hold: null })
+    const players = [{ id: "ann", place: atAll, talk }]
+    expect(answersIn({ ...state, players }).ann).toEqual({
+      tap: null,
+      hold: null,
+    })
+  })
+})
+
+const press = { ...NO_INPUT, interactPressed: true, interactHeld: true }
+const hold = { ...NO_INPUT, interactHeld: true }
+const tap = { ...NO_INPUT, interactPressed: true }
+const pick = (choice: string): PlayerInput => ({ ...NO_INPUT, choice })
+
+const run = (state: GameState, ...steps: Inputs[]) =>
+  steps.reduce((current, inputs) => frozenTick(world, current, inputs), state)
+
+type Line = NonNullable<Player["talk"]>["line"]
+
+const saying = (line: Line, guest = "gus") => ({ talk: { guest, line } })
+
+/** Ann beside gus and talking to him, and bob beside the den's hook. */
+const talking = (line: Line, change: Change = {}): GameState =>
+  gameOf(
+    {},
+    {
+      players: [
+        { id: "ann", place: below, ...saying(line) },
+        { id: "bob", place: inHall(19000, 23000) },
+      ],
+      ...change,
+    },
+  )
+
+describe("a tap at a guest", () => {
+  it("starts a conversation, and changes nothing else", () => {
+    const start = gameOf({ ann: below, bob: inside })
+    const next = run(start, { ann: tap, bob: tap })
+    expect(next).toStrictEqual({
+      ...start,
+      step: 1,
+      players: [
+        { id: "ann", place: below, ...saying("needsRoom") },
+        { id: "bob", place: inside },
+      ],
+    })
+    expect(next.guests).toBe(start.guests)
+  })
+
+  it.each<[string, Partial<Guest>, Line]>([
+    ["going to their first room", { plan: "walk", room: "den" }, "assigned"],
+    [
+      "going to another room",
+      { plan: "walk", room: "den", moved: true },
+      "reassigned",
+    ],
+    ["complaining", { plan: "complain", room: "den" }, "complaint"],
+    [
+      "complaining again",
+      { plan: "complain", room: "den", moved: true },
+      "complaint",
+    ],
+  ])("starts with what they say when %s", (_, change, line) => {
+    const guests = [{ ...gus, ...change }]
+    const start = gameOf({ ann: below }, { guests })
+    const next = run(start, { ann: press })
+    expect(next.players).toStrictEqual([
+      { id: "ann", place: below, ...saying(line) },
+    ])
+    expect(next.guests).toBe(start.guests)
+    expect(next.payments).toBe(start.payments)
+  })
+
+  it("is settled in the order of the players when two start at once", () => {
+    const both = { ann: press, bob: press }
+    const start = gameOf({ ann: below, bob: atGus })
+    const next = run(start, both)
+    expect(next.players).toStrictEqual([
+      { id: "ann", place: below, ...saying("needsRoom") },
+      // He doesn't go through the door beside him instead.
+      { id: "bob", place: atGus },
+    ])
+    const players = start.players.toReversed()
+    expect(run({ ...start, players }, both).players).toStrictEqual([
+      { id: "bob", place: atGus, ...saying("needsRoom") },
+      { id: "ann", place: below },
+    ])
+    // Now that she is talking, his next press is at the door.
+    expect(run(next, { bob: press }).players[1].place).toEqual(inside)
+  })
+
+  it("lets two players talk to a guest each, in different rooms", () => {
+    const pat = { ...gus, id: "pat", place: inside }
+    const start = gameOf({ ann: below, bob: inside }, { guests: [gus, pat] })
+    const next = run(start, { ann: press, bob: press })
+    expect(next.players.map(({ talk }) => talk)).toEqual([
+      saying("needsRoom").talk,
+      saying("needsRoom", "pat").talk,
+    ])
+    const later = run(next, { bob: pick("seeWhatICanDo") })
+    expect(later.players.map(({ talk }) => talk?.line)).toEqual([
+      "needsRoom",
+      "willWait",
+    ])
+  })
+
+  it("beside mud is a quick tap, where holding cleans", () => {
+    const mud = { ...below, width: 2000, height: 1000, id: "mud", work: 0 }
+    const start = gameOf({ ann: below }, { mud: [mud] })
+    const waiting = run(start, { ann: press })
+    expect(waiting.players[0].talk).toBeUndefined()
+    expect(run(waiting, {}).players).toStrictEqual([
+      { id: "ann", place: below, ...saying("needsRoom") },
+    ])
+    const held = Array.from({ length: CONFIG.tapSteps }, () => ({ ann: hold }))
+    const cleaned = run(waiting, ...held, {})
+    expect(cleaned.players).toStrictEqual(start.players)
+  })
+})
+
+describe("a player who is talking", () => {
+  it("doesn't walk, work, take keys or open doors", () => {
+    const mud = { ...atAll, width: 2000, height: 1000, id: "mud", work: 0 }
+    const players = [{ id: "ann", place: atAll, ...saying("needsRoom") }]
+    const start = gameOf({}, { players, mud: [mud] })
+    const moves = { moveX: 1, moveY: 1 } as const
+    const busy = [press, hold, hold, hold, hold, hold, hold, NO_INPUT, press]
+    const steps = busy.map((input) => ({ ann: { ...input, ...moves } }))
+    const next = run(start, ...steps)
+    expect(next).toStrictEqual({ ...start, step: busy.length })
+    expect(next.players).toBe(players)
+  })
+
+  it("doesn't stop anyone else", () => {
+    const start = talking("needsRoom")
+    const taken = run(start, { bob: press })
+    expect(taken.keys.den).toEqual({ kind: "player", id: "bob" })
+    const right = { ...NO_INPUT, moveX: 1 } as const
+    const walked = run(taken, { ann: right, bob: right })
+    expect(walked.players).toStrictEqual([
+      start.players[0],
+      { id: "bob", place: inHall(19600, 23000) },
+    ])
+  })
+
+  it("stays on a line with choices until one is picked", () => {
+    const start = talking("needsRoom")
+    const next = run(start, { ann: press }, { ann: hold }, {}, { ann: press })
+    expect(next.players).toBe(start.players)
+  })
+
+  it.each<[string, PlayerInput]>([
+    ["alone", pick("seeWhatICanDo")],
+    ["with E", { ...press, choice: "seeWhatICanDo" }],
+  ])("gets the answer to the choice they pick, %s", (_, input) => {
+    const next = run(talking("needsRoom"), { ann: input }, { ann: hold })
+    expect(next.players[0]).toStrictEqual({
+      id: "ann",
+      place: below,
+      ...saying("willWait"),
+    })
+  })
+
+  it.each(["", "toString", "__proto__", "0", "willWait"])(
+    "stays where they are after a choice of %o, which isn't there",
+    (choice) => {
+      const start = talking("needsRoom")
+      const input = { ...press, choice }
+      expect(run(start, { ann: input }).players).toBe(start.players)
+    },
+  )
+
+  it("isn't moved on by a choice that comes late", () => {
+    // Pressing E twice before the screen shows the answer sends it twice.
+    const start = talking("willWait")
+    const late = { ...tap, choice: "noRoomTonight" }
+    expect(run(start, { ann: late }).players).toBe(start.players)
+    const notTalking = gameOf({ ann: below, bob: inside })
+    const inputs = { ann: pick("noRoomTonight"), bob: late }
+    const next = run(notTalking, inputs)
+    expect(next.players).toStrictEqual(notTalking.players)
+    expect(next.guests).toBe(notTalking.guests)
+  })
+
+  it.each<Line>(["willWait", "assigned", "reassigned", "complaint"])(
+    "ends the conversation with a press on the line %s",
+    (line) => {
+      const start = talking(line)
+      expect(run(start, { ann: hold }, {}).players).toBe(start.players)
+      const next = run(start, { ann: press })
+      expect(next).toStrictEqual({
+        ...start,
+        step: 1,
+        players: [{ id: "ann", place: below }, start.players[1]],
+      })
+    },
+  )
+
+  it("needs a new press to do anything after ending it", () => {
+    const mud = { ...below, width: 2000, height: 1000, id: "mud", work: 0 }
+    const start = talking("willWait", { mud: [mud] })
+    const ended = run(start, { ann: press })
+    const held = Array.from({ length: 10 }, () => ({ ann: hold }))
+    const later = run(ended, ...held, {})
+    expect(later.players).toBe(ended.players)
+    expect(later.mud).toBe(start.mud)
+    const again = run(later, { ann: tap })
+    expect(again.players[0].talk).toEqual(saying("needsRoom").talk)
+  })
+})
+
+const annHas = { kind: "player", id: "ann" } as const
+const bobHas = { kind: "player", id: "bob" } as const
+const gusHas = { kind: "guest", id: "gus" } as const
+
+describe("turning a guest away", () => {
+  it("sends them off once the conversation ends", () => {
+    const start = talking("needsRoom")
+    const told = run(start, { ann: pick("noRoomTonight") })
+    expect(told.players[0]).toEqual({
+      id: "ann",
+      place: below,
+      ...saying("turnedAway"),
+    })
+    expect(told.guests).toBe(start.guests)
+    const next = run(told, { ann: press })
+    expect(next).toStrictEqual({
+      ...start,
+      step: 2,
+      players: [{ id: "ann", place: below }, start.players[1]],
+      guests: [],
+    })
+  })
+
+  it("leaves the other guests", () => {
+    const pat = { ...gus, id: "pat" }
+    const start = talking("turnedAway", { guests: [pat, gus] })
+    expect(run(start, { ann: press }).guests).toEqual([pat])
+  })
+
+  it.each<Partial<Guest>>([
+    { plan: "walk", room: "den" },
+    { plan: "complain", room: "den" },
+  ])("only works on one who is still waiting: %#", (change) => {
+    const guests = [{ ...gus, ...change }]
+    const next = run(talking("turnedAway", { guests }), { ann: press })
+    expect(next.players[0].talk).toBeUndefined()
+    expect(next.guests).toBe(guests)
+  })
+
+  it("ends the conversation even if they are gone", () => {
+    const next = run(talking("turnedAway", { guests: [] }), { ann: press })
+    expect(next.players[0].talk).toBeUndefined()
+    expect(next.guests).toEqual([])
+  })
+
+  it("leaves the key with a friend who stands there with one", () => {
+    const keys = { den: "rack", loft: bobHas } as const
+    const players = [
+      { id: "ann", place: below, ...saying("turnedAway") },
+      { id: "bob", place: atGus },
+    ]
+    for (const each of [players, players.toReversed()]) {
+      const start = gameOf({}, { players: each, keys })
+      const next = run(start, { ann: press, bob: press })
+      expect(next.guests).toEqual([])
+      expect(next.keys).toBe(keys)
+      expect(next.payments).toEqual([])
+      // His tap was at the door, as she was still talking to the guest.
+      expect(next.players.find(({ id }) => id === "bob")?.place).toEqual(inside)
+    }
+  })
+})
+
+describe("a tap at a guest while carrying a key", () => {
+  const complaining: Guest = { ...gus, plan: "complain", room: "den" }
+  const paidForDen = [{ guest: "gus", room: "den", amount: 50 }]
+
+  it("gives a waiting guest the key and the room, and takes the money", () => {
+    const keys = { den: "rack", loft: annHas } as const
+    const start = gameOf({ ann: below, bob: inside }, { keys })
+    const next = run(start, { ann: press })
+    expect(next).toStrictEqual({
+      ...start,
+      step: 1,
+      players: [
+        { id: "ann", place: below, ...saying("assigned") },
+        { id: "bob", place: inside },
+      ],
+      keys: { den: "rack", loft: gusHas },
+      guests: [{ ...gus, plan: "walk", room: "loft" }],
+      payments: [{ guest: "gus", room: "loft", amount: 50 }],
+    })
+  })
+
+  it("takes the price in the config, after what others paid", () => {
+    const before = [{ guest: "pat", room: "loft", amount: 50 }]
+    const keys = { den: annHas, loft: "rack" } as const
+    const start = gameOf({ ann: below }, { keys, payments: before })
+    const config = { ...CONFIG, roomPrice: 70 }
+    const next = frozenTick(world, start, { ann: press }, config)
+    expect(next.payments).toEqual([
+      ...before,
+      { guest: "gus", room: "den", amount: 70 },
+    ])
+  })
+
+  it("swaps a complaining guest's key and room, without a second payment", () => {
+    const start = gameOf(
+      { ann: below },
+      {
+        keys: { den: gusHas, loft: annHas },
+        guests: [complaining],
+        payments: paidForDen,
+      },
+    )
+    const next = run(start, { ann: press })
+    expect(next).toStrictEqual({
+      ...start,
+      step: 1,
+      players: [{ id: "ann", place: below, ...saying("reassigned") }],
+      keys: { den: "rack", loft: gusHas },
+      guests: [{ ...gus, plan: "walk", room: "loft", moved: true }],
+    })
+    expect(next.payments).toBe(start.payments)
+  })
+
+  it("keeps the key from a guest on the way to their room", () => {
+    const keys = { den: gusHas, loft: annHas } as const
+    const guests = [{ ...gus, plan: "walk", room: "den" } as const]
+    const start = gameOf({ ann: below }, { keys, guests })
+    const next = run(start, { ann: press })
+    expect(next.players[0].talk).toEqual(saying("assigned").talk)
+    expect([next.keys, next.guests]).toEqual([keys, guests])
+    expect(next.payments).toEqual([])
+  })
+
+  it.each<[Guest, Line]>([
+    [gus, "needsRoom"],
+    [complaining, "complaint"],
+  ])("keeps the key to a room that already has a guest: %#", (guest, line) => {
+    const pat: Guest = {
+      ...gus,
+      id: "pat",
+      place: inside,
+      plan: "walk",
+      room: "loft",
+    }
+    const keys = { den: "rack", loft: annHas } as const
+    const guests = [guest, pat]
+    const start = gameOf({ ann: below }, { keys, guests })
+    const next = run(start, { ann: press })
+    expect(next.players[0].talk).toEqual(saying(line).talk)
+    expect([next.keys, next.guests]).toEqual([keys, guests])
+    expect(next.payments).toEqual([])
+  })
+
+  it("does nothing with a key someone else carries", () => {
+    const keys = { den: "rack", loft: bobHas } as const
+    const start = gameOf({ ann: below, bob: inside }, { keys })
+    const next = run(start, { ann: press })
+    expect(next.players[0].talk).toEqual(saying("needsRoom").talk)
+    expect(next.keys).toBe(start.keys)
+  })
+
+  it.each<[Guest, Line]>([
+    [gus, "assigned"],
+    [{ ...complaining, room: "attic" }, "reassigned"],
+  ])(
+    "gives one key when two players hand one each at once: %#",
+    (guest, line) => {
+      const attic: Keys = guest.room ? { attic: gusHas } : {}
+      const keys: Keys = { ...attic, den: annHas, loft: bobHas }
+      const start = gameOf(
+        { ann: below, bob: atGus },
+        { keys, guests: [guest] },
+      )
+      const both = { ann: press, bob: press }
+      const rackedAttic = guest.room ? { attic: "rack" } : {}
+      const paid = guest.room ? [] : [{ guest: "gus", room: "den", amount: 50 }]
+
+      const next = run(start, both)
+      expect(next.keys).toEqual({ ...rackedAttic, den: gusHas, loft: bobHas })
+      expect(next.guests[0].room).toBe("den")
+      expect(next.payments).toEqual(paid)
+      expect(next.players).toStrictEqual([
+        { id: "ann", place: below, ...saying(line) },
+        { id: "bob", place: atGus },
+      ])
+
+      const players = start.players.toReversed()
+      const reversed = run({ ...start, players }, both)
+      expect(reversed.keys).toEqual({
+        ...rackedAttic,
+        den: annHas,
+        loft: gusHas,
+      })
+      expect(reversed.guests[0].room).toBe("loft")
+    },
+  )
+
+  it("gives nothing when a friend without a key gets to the guest first", () => {
+    const keys = { den: "rack", loft: bobHas } as const
+    const start = gameOf({ ann: below, bob: atGus }, { keys })
+    const both = { ann: press, bob: press }
+    const next = run(start, both)
+    expect(next.players).toStrictEqual([
+      { id: "ann", place: below, ...saying("needsRoom") },
+      { id: "bob", place: atGus },
+    ])
+    expect(next.keys).toEqual(keys)
+    expect(next.guests).toEqual([gus])
+    expect(next.payments).toEqual([])
+
+    const players = start.players.toReversed()
+    const reversed = run({ ...start, players }, both)
+    expect(reversed.players).toStrictEqual([
+      { id: "bob", place: atGus, ...saying("assigned") },
+      { id: "ann", place: below },
+    ])
+    expect(reversed.keys).toEqual({ den: "rack", loft: gusHas })
+    expect(reversed.guests).toEqual([{ ...gus, plan: "walk", room: "loft" }])
+    expect(reversed.payments).toEqual([
+      { guest: "gus", room: "loft", amount: 50 },
+    ])
+  })
+
+  it("works in the step a friend turns another guest away", () => {
+    const pat: Guest = { ...gus, id: "pat", place: inside }
+    const keys = { den: "rack", loft: bobHas } as const
+    const players = [
+      { id: "ann", place: below, ...saying("turnedAway") },
+      { id: "bob", place: inside },
+    ]
+    for (const each of [players, players.toReversed()]) {
+      const start = gameOf({}, { players: each, keys, guests: [gus, pat] })
+      const next = run(start, { ann: press, bob: press })
+      expect(next.guests).toEqual([{ ...pat, plan: "walk", room: "loft" }])
+      expect(next.keys).toEqual({
+        den: "rack",
+        loft: { kind: "guest", id: "pat" },
+      })
+      expect(next.payments).toEqual([
+        { guest: "pat", room: "loft", amount: 50 },
+      ])
+      const talks = Object.fromEntries(
+        next.players.map(({ id, talk }) => [id, talk]),
+      )
+      expect(talks).toEqual({
+        ann: undefined,
+        bob: saying("assigned", "pat").talk,
+      })
+    }
+  })
+
+  it("can be a friend's, once the one who was talking is done", () => {
+    const keys = { den: "rack", loft: bobHas } as const
+    const players = [
+      { id: "ann", place: below, ...saying("willWait") },
+      { id: "bob", place: below },
+    ]
+    const both = { ann: tap, bob: tap }
+    const ended = run(gameOf({}, { players, keys }), both)
+    // She was still talking as the step began, so his tap had nothing to do.
+    expect(ended.players.map(({ talk }) => talk)).toEqual([
+      undefined,
+      undefined,
+    ])
+    const given = run(ended, { bob: tap })
+    expect(given.players[1].talk).toEqual(saying("assigned").talk)
+    expect(given.keys.loft).toEqual(gusHas)
+    const after = run(given, { bob: tap })
+    expect(after.players[1].talk).toBeUndefined()
+    expect(after.payments).toHaveLength(1)
+  })
+})
+
+/** Where the opening guest waits. */
+const atDesk: Place = { map: "hallway", x: 54400, y: 25600 }
+
+/*
+ * Presses all over the hallway in both games, with the guest waiting and every
+ * key on the rack. This goes when the old game does (5.1).
+ */
+it("talks from the same places as the old game", () => {
+  const oldWorld = createGameWorld()
+  const player = spawnPlayer(oldWorld, { x: 0, y: 0 })
+  const room = createRoomState()
+  room.activeMapKey = "hallway"
+  room.replaceNpcs([room.openingGuest.npc])
+  let did = "nothing"
+  let isPressed = false
+  const input = {
+    consume: () => {
+      const was = isPressed
+      isPressed = false
+      return was
+    },
+  }
+  const systems = [
+    createInteractionSystem(
+      player,
+      input,
+      room,
+      { play: () => {} },
+      {
+        startConversation: () => {
+          did = "talk"
+        },
+      },
+    ),
+    createTeleportSystem(
+      player,
+      { zones: extractTeleportZones(guestRoomMaps.hallway) },
+      input,
+      () => {
+        did = "door"
+      },
+    ),
+  ]
+  const tapOld = (x: number, y: number) => {
+    Position.x[player] = x / 100
+    Position.y[player] = y / 100
+    for (const each of room.rooms) each.keyHolder = "rack"
+    did = "nothing"
+    isPressed = true
+    for (const system of systems) system(oldWorld, 1 / 60)
+    return room.rooms.some(({ keyHolder }) => keyHolder === "player")
+      ? "takeKey"
+      : did
+  }
+  const game = {
+    ...createGame(innWorld, { seed: 1, players: ["ann"] }),
+    guests: [{ ...gus, place: atDesk }],
+  }
+  const tapNew = (x: number, y: number) => {
+    const ann = { id: "ann", place: { map: "hallway", x, y } }
+    const { tap } = interactionsOf(innWorld, game, ann, CONFIG)
+    return tap?.kind ?? "nothing"
+  }
+  const { width, height } = innWorld.maps.hallway
+  const taps = { old: [] as string[], new: [] as string[] }
+  for (let x = 0; x <= width; x += 800) {
+    for (let y = 0; y <= height; y += 800) {
+      taps.old.push(`${x},${y}: ${tapOld(x, y)}`)
+      taps.new.push(`${x},${y}: ${tapNew(x, y)}`)
+    }
+  }
+  for (const each of ["talk", "door", "takeKey", "nothing"]) {
+    expect(taps.old.some((line) => line.endsWith(each))).toBe(true)
+  }
+  expect(taps.new).toEqual(taps.old)
+})
+
+describe("guests and keys in random play", () => {
+  const ids = ["ann", "bob", "cid", "dee"]
+  const { "room-1": one, "room-2": two } = innWorld.guestRooms
+  const hook = (x: number, label: string): GuestRoom => ({
+    ...two,
+    keySlot: { ...two.keySlot, x, label },
+  })
+  /** The inn with more keys than guests, so a complaint can be settled. */
+  const bigInn: World = {
+    ...innWorld,
+    guestRooms: {
+      "room-1": one,
+      "room-2": two,
+      "room-3": hook(50400, "3"),
+      "room-4": hook(46400, "4"),
+    },
+  }
+  const spots = [atDesk, { ...atDesk, x: 48000 }, { ...atDesk, y: 30000 }]
+
+  it.each([1, 2, 3, 4, 5])("are never lost or doubled, seed %i", (seed) => {
+    let random = seedRandom(seed)
+    const draw = (max: number) => {
+      const next = randomBelow(random, max)
+      random = next.random
+      return next.value
+    }
+    let arrivals = 0
+    const arrive = (spot: number): Guest => {
+      arrivals += 1
+      return { ...gus, id: `guest-${arrivals}`, place: spots[spot] }
+    }
+    const isAt = (spot: number) => (guest: Guest) =>
+      guest.place.x === spots[spot].x && guest.place.y === spots[spot].y
+
+    let state: GameState = {
+      ...createGame(bigInn, { seed, players: ids }),
+      guests: spots.map((_, spot) => arrive(spot)),
+    }
+    state = {
+      ...state,
+      players: ids.map((id) => ({ id, place: { ...atDesk, y: 28000 } })),
+    }
+    const ways = new Map<string, Pick<PlayerInput, "moveX" | "moveY">>()
+    const choices = [null, null, "seeWhatICanDo", "noRoomTonight", "toString"]
+    const paid: GameState["payments"][number][] = []
+    const seen = { given: 0, moved: 0, turnedAway: 0, contested: 0, ended: 0 }
+
+    for (let step = 0; step < 3000; step += 1) {
+      // What 1.9 and 1.10 will do: guests complain, leave and arrive, but never
+      // while someone is talking to them.
+      const guest = state.guests[draw(state.guests.length || 1)]
+      const isFree =
+        guest?.plan === "walk" &&
+        !state.players.some(({ talk }) => talk?.guest === guest.id)
+      if (isFree && draw(50) === 0) {
+        state = {
+          ...state,
+          guests: state.guests.map((each) =>
+            each === guest ? { ...guest, plan: "complain" } : each,
+          ),
+        }
+      } else if (isFree && guest.room !== null && draw(200) === 0) {
+        state = {
+          ...state,
+          guests: state.guests.filter((each) => each !== guest),
+          keys: { ...state.keys, [guest.room]: "rack" },
+        }
+      }
+      const empty = spots.findIndex((_, spot) => !state.guests.some(isAt(spot)))
+      if (empty >= 0) {
+        state = { ...state, guests: [...state.guests, arrive(empty)] }
+      }
+
+      const inputs = Object.fromEntries(
+        ids.map((id): [string, PlayerInput] => {
+          if (step === 0 || draw(8) === 0) {
+            // Wanders, but always back towards the guests or a room's door.
+            const { place } = state.players.find((each) => each.id === id)!
+            const goal = place.map === "hallway" ? atDesk : one.interiorEntrance
+            const back = Math.sign(goal.x - place.x) as Direction
+            const way = () => ([-1, 0, 1] as const)[draw(3)]
+            ways.set(id, { moveX: draw(2) ? back : way(), moveY: way() })
+          }
+          const interactPressed = draw(4) === 0
+          const interactHeld = draw(2) === 0
+          const choice = choices[draw(choices.length)]
+          const buttons = { interactPressed, interactHeld, choice }
+          return [id, { ...ways.get(id)!, ...buttons }]
+        }),
+      )
+      const next = frozenTick(bigInn, state, inputs)
+
+      // Every key is in one place: on the rack, with one player who carries no
+      // other, or with the guest whose room it is.
+      expect(Object.keys(next.keys)).toEqual(Object.keys(bigInn.guestRooms))
+      const holders = Object.entries(next.keys).flatMap(([room, holder]) =>
+        holder === "rack" ? [] : [{ room, ...holder }],
+      )
+      const people = holders.map(({ kind, id }) => `${kind} ${id}`)
+      expect(new Set(people).size).toBe(people.length)
+      expect(
+        holders
+          .filter(({ kind }) => kind === "guest")
+          .map(({ id, room }) => `${id} ${room}`)
+          .toSorted(),
+      ).toEqual(
+        next.guests
+          .flatMap(({ id, room }) => (room === null ? [] : [`${id} ${room}`]))
+          .toSorted(),
+      )
+
+      for (const before of state.guests) {
+        const after = next.guests.find(({ id }) => id === before.id)
+        if (!after) {
+          expect(before.plan).toBe("wait")
+          seen.turnedAway += 1
+          continue
+        }
+        expect(after.plan === "wait").toBe(after.room === null)
+        if (after.room === before.room || after.room === null) continue
+        if (before.room === null) {
+          paid.push({ guest: after.id, room: after.room, amount: 50 })
+          seen.given += 1
+        } else {
+          expect(before.plan).toBe("complain")
+          expect(next.keys[before.room]).toBe("rack")
+          seen.moved += 1
+        }
+      }
+      expect(next.payments).toEqual(paid)
+
+      // Each guest talks to one player, who stays where they are.
+      const talkedTo = next.players.flatMap(({ talk }) => talk?.guest ?? [])
+      expect(new Set(talkedTo).size).toBe(talkedTo.length)
+      for (const id of talkedTo) {
+        expect(next.guests.map((each) => each.id)).toContain(id)
+      }
+      const wanted = state.players.flatMap((before, index) => {
+        const after = next.players[index]
+        if (before.talk) {
+          expect(after.place).toEqual(before.place)
+          if (!after.talk) seen.ended += 1
+          return []
+        }
+        const walked = walk(bigInn, before, inputs[before.id], CONFIG)
+        const can = interactionsOf(bigInn, state, walked, CONFIG)
+        return inputs[before.id].interactPressed && can.tap?.kind === "talk"
+          ? [can.tap.guest]
+          : []
+      })
+      if (new Set(wanted).size < wanted.length) seen.contested += 1
+      state = next
+    }
+    for (const count of Object.values(seen)) expect(count).toBeGreaterThan(0)
+
+    // Whatever line they are on, a choice and a press get everyone out.
+    const all = (input: PlayerInput) =>
+      Object.fromEntries(ids.map((id) => [id, input]))
+    const picked = frozenTick(bigInn, state, all(pick("seeWhatICanDo")))
+    const still = picked.players.filter(({ talk }) => talk).map(({ id }) => id)
+    const ended = frozenTick(
+      bigInn,
+      picked,
+      Object.fromEntries(still.map((id) => [id, tap])),
+    )
+    expect(ended.players.filter(({ talk }) => talk)).toEqual([])
+  })
+})

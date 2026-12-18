@@ -453,7 +453,7 @@ describe("the rack compared with the old game", () => {
         innWorld,
       )
       if (!tap) return "nothing"
-      if (tap.kind === "door") return "door"
+      if (tap.kind === "door" || tap.kind === "talk") return tap.kind
       return `${tap.kind === "takeKey" ? "player" : "rack"} ${tap.room}`
     }
 
@@ -508,7 +508,8 @@ describe("keys in random play", () => {
           }
           const interactPressed = draw(2) === 0
           const interactHeld = draw(2) === 0
-          return [id, { ...ways.get(id)!, interactPressed, interactHeld }]
+          const buttons = { interactPressed, interactHeld, choice: null }
+          return [id, { ...ways.get(id)!, ...buttons }]
         }),
       )
       const next = frozenTick(innWorld, state, inputs)

@@ -97,7 +97,7 @@ being needed in more places at once than you have people.
 - [x] 1.6 **Jobs.** Cleaning mud and beds, and containing the leak. Letting go loses progress slowly, as now.
       Where E could both tap and clean, a quick tap acts on release and holding a quarter of a second cleans.
 - [x] 1.7 **Keys.** One each. Two players reaching for the same key: one gets it.
-- [ ] 1.8 **Dialogue.** The branches and outcomes once, with English and Spanish supplying only the words.
+- [x] 1.8 **Dialogue.** The branches and outcomes once, with English and Spanish supplying only the words.
 - [ ] 1.9 **Guests.** A general system in place of `openingGuest.ts`: each guest has needs, a room and a plan
       (wait, walk, inspect, stay, complain, leave). A room is judged by its own fixtures, not by its
       name. Mud follows any wet guest. Tested with two guests at once, though the game still has one.
