@@ -16,6 +16,13 @@ export type Config = Readonly<{
    * measured from their centre. Exactly this far is near enough.
    */
   reach: number
+  /** How many steps one person takes to clean a patch of mud. */
+  mudWorkSteps: number
+  /**
+   * Where interact could both tap and clean, holding it for this many steps
+   * cleans, and letting go sooner taps.
+   */
+  tapSteps: number
 }>
 
 export const CONFIG: Config = {
@@ -28,4 +35,8 @@ export const CONFIG: Config = {
   playerHalfSize: 1600,
   // 32 px
   reach: 3200,
+  // 2 seconds
+  mudWorkSteps: 40,
+  // A quarter of a second
+  tapSteps: 5,
 }

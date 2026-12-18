@@ -1,0 +1,38 @@
+import type { Config } from "./config"
+import type { PlayerInput } from "./input"
+import type { Interactions } from "./interaction"
+
+/** What interact does for a player in one step. */
+export type Press = Readonly<{
+  action: "tap" | "work" | null
+  /** The player's `workIn` after the step. */
+  workIn?: number
+}>
+
+/**
+ * Tells a tap from a hold. What was possible when interact went down decides
+ * it: only a tap acts at once, only a hold works at once, and if both were
+ * possible, letting go early taps and holding on works.
+ *
+ * A hold whose press was never seen does nothing. So after lost input, which
+ * counts as letting go, it takes a new press to do anything more.
+ */
+export const stepPress = (
+  workIn: number | undefined,
+  { interactPressed, interactHeld }: PlayerInput,
+  { tap, hold }: Interactions,
+  config: Config,
+): Press => {
+  if (interactPressed) {
+    if (tap && !(hold && interactHeld)) return { action: "tap" }
+    return interactHeld ? holding(tap ? config.tapSteps : 0) : { action: null }
+  }
+  if (workIn === undefined) return { action: null }
+  if (!interactHeld) return { action: workIn > 0 ? "tap" : null }
+  return holding(Math.max(0, workIn - 1))
+}
+
+const holding = (workIn: number): Press => ({
+  action: workIn === 0 ? "work" : null,
+  workIn,
+})

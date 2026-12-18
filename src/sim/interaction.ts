@@ -1,7 +1,8 @@
 import type { Config } from "./config"
+import { jobsIn, type Job } from "./jobs"
 import { nearestInReach } from "./reach"
 import type { GameState, Player } from "./state"
-import type { Door, Fixture, World } from "./world"
+import type { Door, World } from "./world"
 
 /** What a tap would act on. */
 export type TapTarget = Readonly<{ kind: "door"; door: Door }>
@@ -12,8 +13,8 @@ export type TapTarget = Readonly<{ kind: "door"; door: Door }>
  */
 export type Interactions = Readonly<{
   tap: TapTarget | null
-  /** The fixture that holding would work on. */
-  hold: Fixture | null
+  /** The job that holding would work on. */
+  hold: Job | null
 }>
 
 /** Doors come last: anything else in reach to tap goes ahead of them. */
@@ -25,19 +26,6 @@ const tapTarget = (
   const door = nearestInReach(place, world.maps[place.map].doors, config)
   if (door) return { kind: "door", door }
   return null
-}
-
-/** The fixture in reach that still needs work. */
-const holdTarget = (
-  world: World,
-  state: GameState,
-  { place }: Player,
-  config: Config,
-): Fixture | null => {
-  const needingWork = world.maps[place.map].fixtures.filter(
-    ({ id }) => !state.fixtures[id].done,
-  )
-  return nearestInReach(place, needingWork, config) ?? null
 }
 
 /**
@@ -53,5 +41,10 @@ export const interactionsOf = (
   config: Config,
 ): Interactions => ({
   tap: tapTarget(world, player, config),
-  hold: holdTarget(world, state, player, config),
+  hold:
+    nearestInReach(
+      player.place,
+      jobsIn(world, state, player.place.map, config),
+      config,
+    ) ?? null,
 })

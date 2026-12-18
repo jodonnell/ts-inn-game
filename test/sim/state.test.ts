@@ -6,16 +6,17 @@ import { createGame } from "@/src/sim/state"
 const start = { map: "hallway", x: 12800, y: 25600 }
 
 describe("createGame", () => {
-  it("starts at step 0, with one player in the hallway", () => {
+  it("starts at step 0, with one player in the hallway and no mud", () => {
     expect(createGame(innWorld, { seed: 7, players: ["ann"] })).toEqual({
       step: 0,
       random: seedRandom(7),
       players: [{ id: "ann", place: start }],
       fixtures: {
-        "bed-1": { done: true },
-        "bed-2": { done: true },
-        "leak-1": { done: false },
+        "bed-1": { done: true, work: 0 },
+        "bed-2": { done: true, work: 0 },
+        "leak-1": { done: false, work: 0 },
       },
+      mud: [],
     })
   })
 

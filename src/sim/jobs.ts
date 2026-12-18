@@ -1,0 +1,73 @@
+import type { Config } from "./config"
+import { shared } from "./shared"
+import type { FixtureState, GameState, Mud } from "./state"
+import type { Fixture, Rect, World } from "./world"
+
+/** Something to clean or contain: a bed or leak of the world, or mud. */
+export type Job = Rect &
+  Readonly<{
+    id: string
+    type: "bed" | "leak" | "mud"
+    /** How many steps one person takes to finish it. */
+    workSteps: number
+  }>
+
+/** What still needs work in a room: its fixtures first, then its mud. */
+export const jobsIn = (
+  world: World,
+  state: GameState,
+  map: string,
+  config: Config,
+): Job[] => [
+  ...world.maps[map].fixtures.filter(({ id }) => !state.fixtures[id].done),
+  ...state.mud
+    .filter((mud) => mud.map === map)
+    .map(({ id, x, y, width, height }) => ({
+      ...{ id, x, y, width, height },
+      type: "mud" as const,
+      workSteps: config.mudWorkSteps,
+    })),
+]
+
+type Jobs = Pick<GameState, "fixtures" | "mud">
+
+/**
+ * The jobs after one step, given the id of the job each person worked on. Each
+ * of them adds a step of work, and a job nobody worked on loses one.
+ */
+export const stepJobs = (
+  world: World,
+  { fixtures, mud }: Jobs,
+  worked: readonly string[],
+  config: Config,
+): Jobs => {
+  const workAfter = (id: string, work: number) => {
+    const people = worked.filter((each) => each === id).length
+    return people > 0 ? work + people : Math.max(0, work - 1)
+  }
+  const stepFixture = ({ id, workSteps }: Fixture): FixtureState => {
+    const fixture = fixtures[id]
+    if (fixture.done) return fixture
+    const work = workAfter(id, fixture.work)
+    if (work >= workSteps) return { done: true, work: 0 }
+    return work === fixture.work ? fixture : { ...fixture, work }
+  }
+  const stepMud = (patch: Mud): Mud => {
+    const work = workAfter(patch.id, patch.work)
+    return work === patch.work ? patch : { ...patch, work }
+  }
+  return {
+    fixtures: shared(
+      fixtures,
+      Object.fromEntries(
+        Object.values(world.maps).flatMap((room) =>
+          room.fixtures.map((fixture) => [fixture.id, stepFixture(fixture)]),
+        ),
+      ),
+    ),
+    mud: shared(
+      mud,
+      mud.map(stepMud).filter(({ work }) => work < config.mudWorkSteps),
+    ),
+  }
+}

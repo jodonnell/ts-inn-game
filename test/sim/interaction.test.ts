@@ -9,7 +9,7 @@ import { extractFixturePlacements } from "@/src/old/maps/tiled"
 import { CONFIG } from "@/src/sim/config"
 import { interactionsOf } from "@/src/sim/interaction"
 import { innWorld } from "@/src/sim/rooms"
-import { createGame, type GameState } from "@/src/sim/state"
+import { createGame, type GameState, type Mud } from "@/src/sim/state"
 import {
   box,
   type Door,
@@ -110,7 +110,7 @@ describe("what a hold would do", () => {
   it("goes by the state of the fixtures, not by how they started", () => {
     const world = worldWith([bed])
     const game = gameOf(world, { ann: nearBoth })
-    const state = { ...game, fixtures: { bed: { done: true } } }
+    const state = { ...game, fixtures: { bed: { done: true, work: 0 } } }
     expect(answersIn(world, state).ann.hold).toBeNull()
   })
 })
@@ -205,6 +205,49 @@ describe("the fixture a hold would pick", () => {
   })
 })
 
+describe("mud a hold would pick", () => {
+  const mud: Mud = {
+    ...inHall(22000, 26000),
+    width: 2400,
+    height: 1200,
+    id: "mud",
+    work: 3,
+  }
+  const answer = {
+    ...box(22000, 26000, 2400, 1200),
+    id: "mud",
+    type: "mud",
+    workSteps: 40,
+  }
+  const muddy = (world: World, places: Record<string, Place>, ...all: Mud[]) =>
+    answersIn(world, { ...gameOf(world, places), mud: all })
+
+  it("is in the player's own room, without hiding the door", () => {
+    const places = { ann: nearBoth, bob: { ...nearBoth, map: "den" } }
+    expect(muddy(worldWith([]), places, mud)).toEqual({
+      ann: { tap: { kind: "door", door }, hold: answer },
+      bob: { tap: null, hold: null },
+    })
+  })
+
+  it("is chosen among fixtures by the nearest centre", () => {
+    const world = worldWith([bed])
+    const holdAt = (y: number) =>
+      muddy(world, { ann: inHall(23200, y) }, mud).ann.hold?.id
+    // The centres are at 26600 and 29600, so half way is 28100.
+    expect(holdAt(28099)).toBe("mud")
+    expect(holdAt(28101)).toBe("bed")
+  })
+
+  it("comes after a fixture as near, and then goes by the oldest", () => {
+    const places = { ann: inHall(23200, 28100) }
+    const newer = { ...mud, id: "newer" }
+    const hold = (world: World) => muddy(world, places, mud, newer).ann.hold?.id
+    expect(hold(worldWith([bed]))).toBe("bed")
+    expect(hold(worldWith([]))).toBe("mud")
+  })
+})
+
 describe("the answers when the inn opens", () => {
   const markerPlace = (map: string, marker: string): Place => ({
     map,
@@ -263,7 +306,7 @@ describe("holding, compared with the old game", () => {
         const game = gameOf(innWorld, { ann: { map: "room-2", x, y } })
         const state = {
           ...game,
-          fixtures: { ...game.fixtures, "bed-2": { done: false } },
+          fixtures: { ...game.fixtures, "bed-2": { done: false, work: 0 } },
         }
         const { hold } = answersIn(innWorld, state).ann
         held.new.push(`${x},${y}: ${hold?.id}`)

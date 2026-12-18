@@ -94,7 +94,7 @@ being needed in more places at once than you have people.
 - [x] 1.5 **One answer to "what does E do?"** Worked out per player after they move, and used by both the
       action and the prompt. A tap talks, takes a key or opens a door. Holding cleans. So mud can no
       longer block talking.
-- [ ] 1.6 **Jobs.** Cleaning mud and beds, and containing the leak. Letting go loses progress slowly, as now.
+- [x] 1.6 **Jobs.** Cleaning mud and beds, and containing the leak. Letting go loses progress slowly, as now.
       Where E could both tap and clean, a quick tap acts on release and holding a quarter of a second cleans.
 - [ ] 1.7 **Keys.** One each. Two players reaching for the same key: one gets it.
 - [ ] 1.8 **Dialogue.** The branches and outcomes once, with English and Spanish supplying only the words.

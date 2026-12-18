@@ -196,7 +196,7 @@ describe("when a door opens", () => {
     expect(placesIn(next)).toEqual({ ann: inRoom, bob: atDoor })
   })
 
-  it("is beside a fixture that needs work too", () => {
+  it("is when let go, beside a fixture that needs work too", () => {
     const hallDoor = { ...box(20000, 20000, 2000, 2000), to: toLeft }
     const world = worldWith([hallDoor])
     const leak = {
@@ -209,10 +209,12 @@ describe("when a door opens", () => {
     const hall = { ...world.maps.hall, fixtures: [leak] }
     const leaking = { ...world, maps: { ...world.maps, hall } }
     const state = gameOf(leaking, { ann: inHall(21000, 23000) })
-    const next = frozenTick(leaking, state, { ann: press })
-    expect(next).toEqual({
+    const waiting = frozenTick(leaking, state, { ann: press })
+    expect(placesIn(waiting)).toEqual(placesIn(state))
+    const next = frozenTick(leaking, waiting, { ann: NO_INPUT })
+    expect(next).toStrictEqual({
       ...state,
-      step: 1,
+      step: 2,
       players: [{ id: "ann", place: left }],
     })
   })
@@ -274,7 +276,8 @@ describe("doors of the inn compared with the old game", () => {
         if (timesOpened > timesBefore) opened.old.push(`${x},${y}`)
         const state = gameOf(innWorld, { ann: { map, x, y } })
         const next = frozenTick(innWorld, state, { ann: press })
-        if (next.players !== state.players) opened.new.push(`${x},${y}`)
+        if (next.players[0].place !== state.players[0].place)
+          opened.new.push(`${x},${y}`)
       }
     }
     expect(opened.old.length).toBeGreaterThan(0)

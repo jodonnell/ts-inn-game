@@ -1,0 +1,294 @@
+import { describe, expect, it } from "vitest"
+import { NO_INPUT, type Inputs, type PlayerInput } from "@/src/sim/input"
+import { innWorld } from "@/src/sim/rooms"
+import { createGame, type GameState, type Mud } from "@/src/sim/state"
+import {
+  box,
+  type Fixture,
+  type Place,
+  type RoomMap,
+  type World,
+} from "@/src/sim/world"
+import { frozenTick } from "./frozen"
+
+const press = { ...NO_INPUT, interactPressed: true, interactHeld: true }
+const hold = { ...NO_INPUT, interactHeld: true }
+
+const fixture = (id: string, x: number, workSteps: number): Fixture => ({
+  ...box(x, 20000, 2000, 2000),
+  id,
+  type: "bed",
+  startsDone: false,
+  workSteps,
+})
+
+/** Jobs of 10 and 4 steps in the hall, and one of 10 in the den. */
+const world: World = {
+  maps: Object.fromEntries(
+    Object.entries({
+      hall: [fixture("cot", 20000, 10), fixture("crib", 24000, 4)],
+      den: [fixture("sofa", 20000, 10)],
+    }).map(([map, fixtures]): [string, RoomMap] => [
+      map,
+      {
+        ...{ width: 90000, height: 60000, walls: [], markers: {}, doors: [] },
+        fixtures,
+      },
+    ]),
+  ),
+  playerStart: { map: "hall", x: 5000, y: 5000 },
+  guestRooms: {},
+}
+
+const atCot: Place = { map: "hall", x: 21000, y: 24000 }
+const atCrib: Place = { map: "hall", x: 25000, y: 24000 }
+const atSofa: Place = { map: "den", x: 21000, y: 24000 }
+const nowhere: Place = { map: "hall", x: 60000, y: 24000 }
+
+const puddle: Mud = {
+  ...{ map: "hall", x: 59000, y: 24000, width: 2400, height: 1200 },
+  id: "puddle",
+  work: 0,
+}
+
+const gameOf = (
+  inWorld: World,
+  places: Record<string, Place>,
+  mud: Mud[] = [],
+): GameState => ({
+  ...createGame(inWorld, { seed: 1, players: [] }),
+  players: Object.entries(places).map(([id, place]) => ({ id, place })),
+  mud,
+})
+
+/** The state after each player presses E, and then holds it, for some steps. */
+const holdFor = (
+  inWorld: World,
+  start: GameState,
+  steps: number,
+  ids: string[],
+) => {
+  const all = (input: PlayerInput): Inputs =>
+    Object.fromEntries(ids.map((id) => [id, input]))
+  let state = start
+  for (let i = 0; i < steps; i += 1) {
+    state = frozenTick(inWorld, state, all(i === 0 ? press : hold))
+  }
+  return state
+}
+
+/** The work each job has had, or "done". Cleaned mud isn't listed. */
+const workIn = ({ fixtures, mud }: GameState) =>
+  Object.fromEntries([
+    ...Object.entries(fixtures).map(([id, { done, work }]) => {
+      if (done) expect(work).toBe(0)
+      return [id, done ? "done" : work]
+    }),
+    ...mud.map(({ id, work }) => [id, work]),
+  ])
+
+describe("holding E at a job", () => {
+  it("does a step of work from the step E goes down, until it's done", () => {
+    const start = gameOf(world, { ann: atCot, bob: atSofa })
+    const work = (steps: number) =>
+      workIn(holdFor(world, start, steps, ["ann"]))
+    expect(work(1)).toEqual({ cot: 1, crib: 0, sofa: 0 })
+    expect(work(9)).toEqual({ cot: 9, crib: 0, sofa: 0 })
+    expect(work(10)).toEqual({ cot: "done", crib: 0, sofa: 0 })
+  })
+
+  it("goes on to the next job in reach, without pressing again", () => {
+    const between = { ...atCot, x: 22900 }
+    const start = gameOf(world, { ann: between })
+    const work = (steps: number) =>
+      workIn(holdFor(world, start, steps, ["ann"]))
+    expect(work(11)).toEqual({ cot: "done", crib: 1, sofa: 0 })
+    expect(work(20)).toEqual({ cot: "done", crib: "done", sofa: 0 })
+  })
+
+  it("removes mud once it is clean, and only that mud", () => {
+    const other = { ...puddle, id: "other", map: "den" }
+    const start = gameOf(world, { ann: nowhere }, [puddle, other])
+    expect(holdFor(world, start, 39, ["ann"]).mud).toEqual([
+      { ...puddle, work: 39 },
+      other,
+    ])
+    expect(holdFor(world, start, 40, ["ann"]).mud).toEqual([other])
+  })
+
+  it("never has mud in the way of walking", () => {
+    const start = gameOf(world, { ann: { ...nowhere, x: 57000 } }, [puddle])
+    let state = start
+    for (let i = 0; i < 10; i += 1) {
+      state = frozenTick(world, state, { ann: { ...NO_INPUT, moveX: 1 } })
+    }
+    expect(state.players[0].place).toEqual({ ...nowhere, x: 63000 })
+  })
+
+  it("starts on a job walked up to with E already down", () => {
+    const start = gameOf(world, { ann: { map: "hall", x: 14000, y: 21000 } })
+    let state = frozenTick(world, start, { ann: { ...press, moveX: 1 } })
+    for (let i = 0; i < 4; i += 1) {
+      expect(workIn(state)).toMatchObject({ cot: 0 })
+      state = frozenTick(world, state, { ann: { ...hold, moveX: 1 } })
+    }
+    // Reach starts at 16800, and five steps of 600 reach 17000.
+    expect(workIn(state)).toMatchObject({ cot: 1 })
+  })
+
+  it("needs the press to have been seen, and E to still be down", () => {
+    const start = gameOf(world, { ann: atCot, bob: atSofa })
+    const tap = { ...NO_INPUT, interactPressed: true }
+    const next = frozenTick(world, start, { ann: hold, bob: tap })
+    expect(next).toEqual({ ...start, step: 1 })
+    expect(next.players).toBe(start.players)
+    expect(next.fixtures).toBe(start.fixtures)
+    expect(next.mud).toBe(start.mud)
+  })
+})
+
+describe("two players", () => {
+  it("finish one job twice as fast, and never past its total", () => {
+    const start = gameOf(world, { ann: atCrib, bob: atCrib })
+    expect(workIn(holdFor(world, start, 1, ["ann", "bob"]))).toMatchObject({
+      crib: 2,
+    })
+    const started = { ...start.fixtures, crib: { done: false, work: 3 } }
+    expect(
+      workIn(
+        holdFor(world, { ...start, fixtures: started }, 1, ["ann", "bob"]),
+      ),
+    ).toEqual({ cot: 0, crib: "done", sofa: 0 })
+  })
+
+  it("both finish jobs in different rooms on the same step", () => {
+    const start = gameOf(world, { ann: atCot, bob: atSofa })
+    const work = (steps: number) =>
+      workIn(holdFor(world, start, steps, ["ann", "bob"]))
+    expect(work(9)).toEqual({ cot: 9, crib: 0, sofa: 9 })
+    expect(work(10)).toEqual({ cot: "done", crib: 0, sofa: "done" })
+  })
+
+  it("clean the same mud together", () => {
+    const start = gameOf(world, { ann: nowhere, bob: nowhere }, [puddle])
+    const mudAfter = (steps: number) =>
+      workIn(holdFor(world, start, steps, ["ann", "bob"])).puddle
+    expect(mudAfter(19)).toBe(38)
+    expect(mudAfter(20)).toBeUndefined()
+
+    // Together they would go one step past its total.
+    const nearlyDone = { ...start, mud: [{ ...puddle, work: 39 }] }
+    expect(holdFor(world, nearlyDone, 1, ["ann", "bob"]).mud).toEqual([])
+  })
+
+  it("get the same result in either order", () => {
+    const ann = { id: "ann", place: atCot }
+    const bob = { id: "bob", place: { ...atCot, x: 22900 } }
+    const start = gameOf(world, {})
+    const run = (players: GameState["players"]) =>
+      holdFor(world, { ...start, players }, 11, ["ann", "bob"])
+    const [one, other] = [run([ann, bob]), run([bob, ann])]
+    expect(workIn(one)).toEqual({ cot: "done", crib: "done", sofa: 0 })
+    expect(other).toEqual({ ...one, players: one.players.toReversed() })
+  })
+})
+
+/** The same state, with this much work already done on some fixtures. */
+const withWork = (state: GameState, work: Record<string, number>) => ({
+  ...state,
+  fixtures: {
+    ...state.fixtures,
+    ...Object.fromEntries(
+      Object.entries(work).map(([id, steps]) => [
+        id,
+        { done: false, work: steps },
+      ]),
+    ),
+  },
+})
+
+describe("a job nobody is working on", () => {
+  const start = withWork(
+    gameOf(world, { ann: atCot, bob: atSofa }, [{ ...puddle, work: 2 }]),
+    { cot: 5, sofa: 1 },
+  )
+
+  it("loses a step of work each step, down to none, in every room", () => {
+    const one = frozenTick(world, start)
+    expect(workIn(one)).toEqual({ cot: 4, crib: 0, sofa: 0, puddle: 1 })
+    let state = one
+    for (let i = 0; i < 4; i += 1) state = frozenTick(world, state)
+    expect(workIn(state)).toEqual({ cot: 0, crib: 0, sofa: 0, puddle: 0 })
+    const after = frozenTick(world, state)
+    expect(after.fixtures).toBe(state.fixtures)
+    expect(after.mud).toBe(state.mud)
+  })
+
+  it("loses it while others are worked on, and keeps it when taken over", () => {
+    const next = frozenTick(world, start, { bob: press })
+    expect(workIn(next)).toEqual({ cot: 4, crib: 0, sofa: 2, puddle: 1 })
+    expect(next.fixtures.crib).toBe(start.fixtures.crib)
+    const taken = frozenTick(world, next, { ann: press, bob: hold })
+    expect(workIn(taken)).toEqual({ cot: 5, crib: 0, sofa: 3, puddle: 0 })
+  })
+
+  it("loses nothing when one lets go and the other carries on", () => {
+    const both = withWork(gameOf(world, { ann: atCot, bob: atCot }), { cot: 2 })
+    const together = frozenTick(world, both, { ann: press, bob: press })
+    expect(workIn(together).cot).toBe(4)
+    const alone = frozenTick(world, together, { bob: hold })
+    expect(workIn(alone).cot).toBe(5)
+    expect(workIn(frozenTick(world, alone)).cot).toBe(4)
+  })
+
+  it("loses it slowly when whoever was working walks away", () => {
+    const away = { ...hold, moveY: 1 } as const
+    const atReach = { ...atCot, y: 25200 }
+    const working = withWork(gameOf(world, { ann: atReach }), { cot: 5 })
+    const next = frozenTick(world, working, { ann: { ...press, moveY: 1 } })
+    expect(workIn(next).cot).toBe(4)
+    expect(workIn(frozenTick(world, next, { ann: away })).cot).toBe(3)
+  })
+
+  it("stays done once it is, and can need doing again", () => {
+    const made = holdFor(world, gameOf(world, { ann: atCot }), 10, ["ann"])
+    const later = frozenTick(world, made)
+    expect(later.fixtures).toBe(made.fixtures)
+    const unmade = withWork(later, { cot: 0 })
+    expect(workIn(holdFor(world, unmade, 10, ["ann"])).cot).toBe("done")
+  })
+
+  it("carries on the same from a copy sent as JSON", () => {
+    const halfway = holdFor(world, start, 3, ["ann", "bob"])
+    const copy = JSON.parse(JSON.stringify(halfway)) as GameState
+    const inputs = { ann: hold }
+    const next = frozenTick(world, copy, inputs)
+    expect(next).toStrictEqual(frozenTick(world, halfway, inputs))
+    expect(workIn(next)).toEqual({ cot: 9, crib: 0, sofa: 3, puddle: 0 })
+  })
+})
+
+describe("the jobs of the inn", () => {
+  // A second is 20 steps.
+  it.each<[string, Place, number, number]>([
+    ["bed-1", { map: "room-1", x: 44800, y: 30400 }, 1, 80],
+    ["bed-1", { map: "room-1", x: 44800, y: 30400 }, 2, 40],
+    ["bed-2", { map: "room-2", x: 41000, y: 30400 }, 1, 80],
+    ["leak-1", { map: "room-2", x: 43000, y: 40000 }, 1, 160],
+    ["leak-1", { map: "room-2", x: 43000, y: 40000 }, 2, 80],
+  ])("%s from %o, by %i, takes %i steps", (id, place, people, steps) => {
+    const ids = ["ann", "bob"].slice(0, people)
+    const game = gameOf(
+      innWorld,
+      Object.fromEntries(ids.map((each) => [each, place])),
+    )
+    const start = {
+      ...game,
+      fixtures: { ...game.fixtures, [id]: { done: false, work: 0 } },
+    }
+    const after = (count: number) =>
+      holdFor(innWorld, start, count, ids).fixtures[id].done
+    expect(after(steps - 1)).toBe(false)
+    expect(after(steps)).toBe(true)
+  })
+})
