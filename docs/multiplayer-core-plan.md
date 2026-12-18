@@ -1,0 +1,142 @@
+# Multiplayer core plan
+
+Rebuild the rules of the game around several players, then put them online. The maps, dialogue, story and
+design docs stay. The structure, networking and parts of the drawing come from Hue And Me
+(`/Users/jacobodonnell/programming/hue-and-me/main`), copied in small reviewed pieces with their tests.
+
+The graphics plan (`graphics-upgrade-plan.md`) carries on after this one.
+
+## Choices made
+
+| Choice                | Assumed                                                           |
+| --------------------- | ----------------------------------------------------------------- |
+| Kind of multiplayer   | Online co-op. One player hosts, a friend joins with a room code   |
+| How many              | Two at first. The rules take any number; the networking takes two |
+| Playing alone         | Always possible: a game with nobody else in it                    |
+| Who the second one is | A co-manager with the same powers, dressed differently            |
+| Work together         | Two people on one job finish it twice as fast                     |
+| Bumping into others   | Players walk through each other, so nobody blocks a doorway       |
+| Talking to a guest    | One player at a time; the other keeps playing, and time goes on   |
+| Losing a connection   | The game pauses and waits for the friend to come back             |
+| Joining               | From the lobby before starting, or back into a game you were in   |
+
+This replaces the dedicated server in `ARCHITECTURE.md`. The connection sits behind one interface, so
+Steam's networking or a server could be added later. Until then it relies on PeerJS's free public service
+to introduce players, and some strict networks may need a paid relay.
+
+`concept.md` is about "the one person holding the operation together". With two, the pressure comes from
+being needed in more places at once than you have people.
+
+## How it works
+
+    src/sim/      rules and numbers: plain data in, plain data out
+    src/net/      connection, messages, room codes
+    src/save/     saves
+    src/session/  host loop, guest loop, solo play, input
+    src/render/   three.js, reads the state and draws it
+    src/ui/       React: menus, lobby, dialogue, clock, prompts
+
+- **Folder rules are enforced by lint,** as in Hue And Me. `sim` imports nothing else: no three.js, React,
+  browser or network, no `Math.random` and no clock.
+- **One game state,** plain data that can be sent, saved and compared. bitECS goes: it gives little with a
+  handful of people, and its global arrays are awkward to send or run twice in one test.
+- **Everyone and everything has a room.** Each player, guest and fixture says which map it's in, and every
+  room exists from the start. There is no "active room" in the rules; each screen draws the room its own
+  player is in.
+- **Nothing is "the player".** A key is held by the rack, or by the id of a player or guest. What someone is
+  near, doing or saying belongs to that person.
+- **Fixed steps of 20 a second,** whole-number positions, smoothed when drawn. The host runs the rules. The
+  guest sends its keys, moves itself at once, and is corrected by the host.
+- **Words stay out of the state.** It holds dialogue ids, so each player reads their own language.
+
+## Rules for every item
+
+- Strict TDD, as in `AGENTS.md`, including for code copied from Hue And Me.
+- One small PR per item. Hue And Me is read-only.
+- Every rule is tested with two players in **different** rooms, as well as one alone.
+- The host checks every action. No key, payment or job may ever be doubled or lost.
+- Numbers live in one config file. Speeds, reach and job times match today's unless an item says so.
+- The old game stays playable until 5.1.
+- **Done means:** prettier, lint, type-check, unit tests, build and browser tests all pass.
+
+## Stage 0: get ready
+
+- [ ] 0.1 **Finish the browser test fix.** Two of the three are right. "Recovers from a leaking room" passes
+      only at the tests' speed, since at normal speed mud blocks talking to the returned guest. Make it
+      scrub first, as a player must.
+- [ ] 0.2 **Checks that cover everything.** Quote the file patterns in `package.json`, which skip nested
+      folders, and type-check `src/`.
+- [ ] 0.3 **Set the old game aside.** Move it to `src/old/`, changing only import paths. The new one starts
+      with `?new`.
+- [ ] 0.4 **The new folders,** React, and the lint rules between folders, with Hue And Me's test of them.
+
+## Stage 1: the rules, with no screen
+
+- [ ] 1.1 **Rooms from the maps.** Walls, doors, markers and fixtures of every Tiled map, read once and
+      checked, with clear errors.
+- [ ] 1.2 **State and step.** The game state, the seeded random numbers, and one `tick(state, inputs)`.
+- [ ] 1.3 **Walking,** with today's speed and walls, for any number of players.
+- [ ] 1.4 **Doors.** A player goes through alone; the other stays where they are.
+- [ ] 1.5 **One answer to "what does E do?"** Worked out per player after they move, and used by both the
+      action and the prompt. A tap talks, takes a key or opens a door. Holding cleans. So mud can no
+      longer block talking.
+- [ ] 1.6 **Jobs.** Cleaning mud and beds, and containing the leak. Letting go loses progress slowly, as now.
+- [ ] 1.7 **Keys.** One each. Two players reaching for the same key: one gets it.
+- [ ] 1.8 **Dialogue.** The branches and outcomes once, with English and Spanish supplying only the words.
+- [ ] 1.9 **Guests.** A general system in place of `openingGuest.ts`: each guest has needs, a room and a plan
+      (wait, walk, inspect, stay, complain, leave). A room is judged by its own fixtures, not by its
+      name. Mud follows any wet guest. Tested with two guests at once, though the game still has one.
+- [ ] 1.10 **The clock and the opening:** 5:32 AM on Friday the 13th, the bell, the waiting guest.
+- [ ] 1.11 **The whole story as tests:** room 1; room 2 leaking, then moved; room 2 contained; turned away.
+      Each played alone, and by two players sharing the work.
+
+## Stage 2: playable on one computer
+
+- [ ] 2.1 **The game loop and controls,** keyboard and gamepad, with up walking up the screen.
+- [ ] 2.2 **A simple 3D view:** plain floors, boxes and figures from the diagonal camera, each state of a
+      fixture told apart. This is 1.1 and 1.2 of the graphics plan.
+- [ ] 2.3 **Prompts, dialogue, clock and progress** in React.
+- [ ] 2.4 **Sounds:** bell and drip, heard by whoever is in the room.
+- [ ] 2.5 **Two tabs as two players,** with `?seat=1` and `?seat=2`, as Hue And Me does for testing.
+
+      **Stop here and play.** Judge the camera, controls and how two people share the inn.
+
+## Stage 3: online
+
+- [ ] 3.1 **The connection:** the transport interface, its in-memory fake for tests, PeerJS, room codes.
+- [ ] 3.2 **Messages.** Versioned, and everything received is checked before use.
+- [ ] 3.3 **The host's loop:** runs the rules, sends the state, keeps going in a hidden tab.
+- [ ] 3.4 **The guest's loop:** moves itself at once and is corrected. Going through a door is the new case
+      Hue And Me never had, so test it with delay and lost time.
+- [ ] 3.5 **Menu and lobby:** play alone, host, join by code or link, names, ready.
+- [ ] 3.6 **Dropping out and coming back.** Whoever left keeps their place and their key. If the host leaves,
+      the game ends for both until it's hosted again.
+- [ ] 3.7 **Browser tests with two pages,** playing the whole story together.
+
+      **Stop here and play with a friend,** on two different home networks. Hue And Me's graphics
+      play-test only covered one computer, so don't assume this part works.
+
+## Stage 4: saving
+
+- [ ] 4.1 **Save and load** the whole state, with a version number and checks on loading.
+- [ ] 4.2 **Autosave and continue,** by the host, with a copy for the friend so either can host next time.
+- [ ] 4.3 **Save codes,** to move a game between computers.
+
+## Stage 5: switch over
+
+- [ ] 5.1 **The new game becomes the game.** Every browser test scenario has a match in the new one. Then
+      remove `src/old/`, bitECS, PixiJS and the sheets they used.
+- [ ] 5.2 **The desktop app.** Check the packaged Electron build, online play included.
+- [ ] 5.3 **Docs.** Rewrite `ARCHITECTURE.md`, and close or update `tech-debt.org`.
+
+Then the graphics plan, from its item 1.3.
+
+## Riskiest parts
+
+| Part                | Risk                                          | If it goes wrong                              |
+| ------------------- | --------------------------------------------- | --------------------------------------------- |
+| 1.9 Guests          | Built too general for one guest               | Only what today's story and a second one need |
+| 2.5 Two players     | One guest isn't enough work for two           | Bring guests and jobs forward before stage 3  |
+| 3.4 Doors           | The guest flickers between rooms when it lags | Wait for the host before changing room        |
+| 3.6 Strict networks | Some pairs can't connect                      | Add a paid relay; Hue And Me has the setting  |
+| Whole plan          | A long time with no new gameplay              | Playable at stage 2; stop and play there      |
