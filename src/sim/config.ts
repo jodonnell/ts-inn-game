@@ -11,6 +11,11 @@ export type Config = Readonly<{
    * whole number, or places next to a wall wouldn't be.
    */
   playerHalfSize: number
+  /**
+   * How far a player can be from the nearest edge of something to use it,
+   * measured from their centre. Exactly this far is near enough.
+   */
+  reach: number
 }>
 
 export const CONFIG: Config = {
@@ -21,4 +26,6 @@ export const CONFIG: Config = {
   playerSpeed: 600,
   // 16 px
   playerHalfSize: 1600,
+  // 32 px
+  reach: 3200,
 }

@@ -90,7 +90,7 @@ being needed in more places at once than you have people.
       with today's layout, and checked for doors that lead nowhere and the like.
 - [x] 1.2 **State and step.** The game state, the seeded random numbers, and one `tick(state, inputs)`.
 - [x] 1.3 **Walking,** with today's speed and walls, for any number of players.
-- [ ] 1.4 **Doors.** A player goes through alone; the other stays where they are.
+- [x] 1.4 **Doors.** A player goes through alone; the other stays where they are.
 - [ ] 1.5 **One answer to "what does E do?"** Worked out per player after they move, and used by both the
       action and the prompt. A tap talks, takes a key or opens a door. Holding cleans. So mud can no
       longer block talking.

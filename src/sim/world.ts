@@ -243,22 +243,24 @@ const findProblems = (
   return problems
 }
 
+/** The place of a marker. */
+export const placeOf = (
+  maps: ByName<RoomMap>,
+  { map, marker }: MarkerRef,
+): Place => ({ map, ...maps[map].markers[marker] })
+
 /** Throws an error listing everything wrong with the plan, a line each. */
 export const buildWorld = (plan: InnPlan, config = CONFIG): World => {
   const maps = mapValues(plan.rooms, (room) => buildRoom(room, config))
   const problems = findProblems(maps, plan, config)
   if (problems.length > 0) throw new Error(problems.join("\n"))
-  const placeOf = ({ map, marker }: MarkerRef): Place => ({
-    map,
-    ...maps[map].markers[marker],
-  })
   return {
     maps,
-    playerStart: placeOf(plan.playerStart),
+    playerStart: placeOf(maps, plan.playerStart),
     guestRooms: mapValues(plan.guestRooms, (room, map) => ({
-      hallwayEntrance: placeOf(room.hallwayEntrance),
-      interiorEntrance: placeOf({ map, marker: room.interiorEntrance }),
-      guestDestination: placeOf({ map, marker: room.guestDestination }),
+      hallwayEntrance: placeOf(maps, room.hallwayEntrance),
+      interiorEntrance: placeOf(maps, { map, marker: room.interiorEntrance }),
+      guestDestination: placeOf(maps, { map, marker: room.guestDestination }),
       keySlot: { ...room.keySlot, ...rectToUnits(room.keySlot, config) },
     })),
   }

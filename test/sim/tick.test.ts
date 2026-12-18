@@ -17,9 +17,13 @@ const inDifferentRooms: GameState = {
   ],
 }
 
-const inputs: Inputs = {
+/** Everyone starts next to a door, so pressing takes ann through it. */
+const pressing: Inputs = {
   ann: { ...NO_INPUT, interactPressed: true, interactHeld: true },
 }
+
+/** Holding on its own changes nothing. */
+const holding: Inputs = { ann: { ...NO_INPUT, interactHeld: true } }
 
 describe.each([
   ["one player", alone],
@@ -27,7 +31,7 @@ describe.each([
 ])("tick, with %s", (_, state) => {
   it("counts the step and leaves the old state alone", () => {
     const before = structuredClone(state)
-    expect(frozenTick(innWorld, state, inputs)).toEqual({
+    expect(frozenTick(innWorld, state, holding)).toEqual({
       ...before,
       step: 1,
     })
@@ -35,15 +39,15 @@ describe.each([
   })
 
   it("shares what didn't change", () => {
-    expect(frozenTick(innWorld, state, inputs).players).toBe(state.players)
+    expect(frozenTick(innWorld, state, holding).players).toBe(state.players)
   })
 
   it("goes on the same from a copy sent as JSON", () => {
     const copy = JSON.parse(JSON.stringify(state)) as GameState
     let [original, copied] = [state, copy]
     for (let i = 0; i < 5; i += 1) {
-      original = frozenTick(innWorld, original, inputs)
-      copied = frozenTick(innWorld, copied, inputs)
+      original = frozenTick(innWorld, original, pressing)
+      copied = frozenTick(innWorld, copied, pressing)
     }
     expect(original.step).toBe(5)
     expect(copied).toStrictEqual(original)
@@ -53,7 +57,7 @@ describe.each([
 describe("tick", () => {
   it("runs two games side by side without mixing them", () => {
     const run = (states: GameState[]) =>
-      states.map((state) => tick(innWorld, state, inputs))
+      states.map((state) => tick(innWorld, state, pressing))
     const together = run(run([alone, inDifferentRooms]))
     expect(together).toEqual([
       ...run(run([alone])),
