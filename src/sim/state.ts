@@ -30,6 +30,13 @@ export type Mud = Place &
     work: number
   }>
 
+/** The rack, where the key hangs on its hook, or the person carrying it. */
+export type KeyHolder =
+  "rack" | Readonly<{ kind: "player" | "guest"; id: string }>
+
+/** Who has the key of each guest room, by the name of the room's map. */
+export type Keys = Readonly<Record<string, KeyHolder>>
+
 /**
  * Everything that changes during a game. It is plain JSON data, so it can be
  * sent, saved and compared, and read-only: `tick` makes the next one.
@@ -42,6 +49,8 @@ export type GameState = Readonly<{
   players: readonly Player[]
   /** Every fixture of every room, by its id. */
   fixtures: Readonly<Record<string, FixtureState>>
+  /** The only record of who holds a key: it isn't on the player too. */
+  keys: Keys
   /** In every room, oldest first. */
   mud: readonly Mud[]
 }>
@@ -71,6 +80,9 @@ export const createGame = (
           { done: startsDone, work: 0 },
         ]),
       ),
+    ),
+    keys: Object.fromEntries(
+      Object.keys(world.guestRooms).map((room) => [room, "rack"]),
     ),
     mud: [],
   }

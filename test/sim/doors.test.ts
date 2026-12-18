@@ -245,7 +245,8 @@ describe("when a door opens", () => {
 
 /*
  * Presses all over each room in both games. This goes when the old game does
- * (5.1).
+ * (5.1). It compares doors alone, without the key rack, which both games put
+ * ahead of them: keys.test.ts compares the two together.
  */
 describe("doors of the inn compared with the old game", () => {
   it.each([
@@ -254,6 +255,7 @@ describe("doors of the inn compared with the old game", () => {
     ["room-2", "room1"],
   ])("open from the same places in %s", (map, oldMap) => {
     const zones = extractTeleportZones(guestRoomMaps[oldMap])
+    const noRack = { ...innWorld, guestRooms: {} }
     const oldWorld = createGameWorld()
     const player = spawnPlayer(oldWorld, { x: 0, y: 0 })
     let timesOpened = 0
@@ -274,8 +276,8 @@ describe("doors of the inn compared with the old game", () => {
         const timesBefore = timesOpened
         pressOld(oldWorld, 1 / 60)
         if (timesOpened > timesBefore) opened.old.push(`${x},${y}`)
-        const state = gameOf(innWorld, { ann: { map, x, y } })
-        const next = frozenTick(innWorld, state, { ann: press })
+        const state = gameOf(noRack, { ann: { map, x, y } })
+        const next = frozenTick(noRack, state, { ann: press })
         if (next.players[0].place !== state.players[0].place)
           opened.new.push(`${x},${y}`)
       }

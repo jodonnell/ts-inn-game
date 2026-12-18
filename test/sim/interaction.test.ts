@@ -267,10 +267,8 @@ describe("the answers when the inn opens", () => {
       innWorld,
       gameOf(innWorld, { ann: place }),
     ).ann
-    expect([tap?.door.to.map ?? null, hold?.id ?? null]).toEqual([
-      leadsTo,
-      fixture,
-    ])
+    const tapped = tap?.kind === "door" ? tap.door.to.map : tap
+    expect([tapped, hold?.id ?? null]).toEqual([leadsTo, fixture])
   })
 })
 

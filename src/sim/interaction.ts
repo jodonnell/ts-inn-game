@@ -1,11 +1,12 @@
 import type { Config } from "./config"
 import { jobsIn, type Job } from "./jobs"
+import { keyTapAt, type KeyTap } from "./keys"
 import { nearestInReach } from "./reach"
 import type { GameState, Player } from "./state"
 import type { Door, World } from "./world"
 
 /** What a tap would act on. */
-export type TapTarget = Readonly<{ kind: "door"; door: Door }>
+export type TapTarget = KeyTap | Readonly<{ kind: "door"; door: Door }>
 
 /**
  * What interact would do for one player. A tap and a hold are answered apart,
@@ -17,12 +18,24 @@ export type Interactions = Readonly<{
   hold: Job | null
 }>
 
+/** The hooks in a player's room where their tap would do something, and what. */
+const hooksFor = (world: World, state: GameState, { id, place }: Player) =>
+  Object.entries(world.guestRooms).flatMap(([room, { keySlot }]) => {
+    const tap =
+      keySlot.map === place.map ? keyTapAt(state.keys, room, id) : null
+    return tap ? [{ ...keySlot, tap }] : []
+  })
+
 /** Doors come last: anything else in reach to tap goes ahead of them. */
 const tapTarget = (
   world: World,
-  { place }: Player,
+  state: GameState,
+  player: Player,
   config: Config,
 ): TapTarget | null => {
+  const { place } = player
+  const hook = nearestInReach(place, hooksFor(world, state, player), config)
+  if (hook) return hook.tap
   const door = nearestInReach(place, world.maps[place.map].doors, config)
   if (door) return { kind: "door", door }
   return null
@@ -40,7 +53,7 @@ export const interactionsOf = (
   player: Player,
   config: Config,
 ): Interactions => ({
-  tap: tapTarget(world, player, config),
+  tap: tapTarget(world, state, player, config),
   hold:
     nearestInReach(
       player.place,

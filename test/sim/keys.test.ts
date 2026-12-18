@@ -1,0 +1,568 @@
+import { describe, expect, it } from "vitest"
+import { Position } from "@/src/old/ecs/components"
+import { spawnPlayer } from "@/src/old/ecs/entities/player"
+import { createInteractionSystem } from "@/src/old/ecs/systems/interaction"
+import { createTeleportSystem } from "@/src/old/ecs/systems/teleport"
+import { createGameWorld } from "@/src/old/ecs/world"
+import { guestRoomMaps } from "@/src/old/game/roomContent"
+import { createRoomState } from "@/src/old/game/roomState"
+import { extractTeleportZones } from "@/src/old/maps/tiled"
+import { CONFIG } from "@/src/sim/config"
+import {
+  NO_INPUT,
+  type Direction,
+  type Inputs,
+  type PlayerInput,
+} from "@/src/sim/input"
+import { interactionsOf } from "@/src/sim/interaction"
+import { randomBelow, seedRandom } from "@/src/sim/random"
+import { innWorld } from "@/src/sim/rooms"
+import { createGame, type GameState, type Keys } from "@/src/sim/state"
+import { walk } from "@/src/sim/walking"
+import {
+  box,
+  type Door,
+  type GuestRoom,
+  type Place,
+  type Rect,
+  type World,
+} from "@/src/sim/world"
+import { deepFreeze, frozenTick } from "./frozen"
+
+const size = { width: 60000, height: 60000 }
+const inside: Place = { map: "den", x: 5000, y: 5000 }
+
+const guestRoom = (hook: Rect, label: string): GuestRoom => ({
+  hallwayEntrance: { map: "hall", x: 31000, y: 23000 },
+  interiorEntrance: inside,
+  guestDestination: inside,
+  keySlot: { ...hook, map: "hall", label },
+})
+
+const door: Door = {
+  ...box(28000, 20000, 6400, 2000),
+  to: { map: "den", marker: "inside" },
+}
+
+/** In the hall, from left to right: the den's hook, the loft's and a door. */
+const world: World = {
+  maps: {
+    hall: { ...size, walls: [], markers: {}, doors: [door], fixtures: [] },
+    den: {
+      ...size,
+      walls: [],
+      markers: { inside: { x: 5000, y: 5000 } },
+      doors: [],
+      fixtures: [],
+    },
+  },
+  playerStart: { map: "hall", x: 5000, y: 5000 },
+  guestRooms: {
+    den: guestRoom(box(20000, 20000, 2000, 2000), "1"),
+    loft: guestRoom(box(24000, 20000, 2000, 2000), "2"),
+  },
+}
+
+const inHall = (x: number, y = 23000): Place => ({ map: "hall", x, y })
+const atDenHook = inHall(19000)
+// Both hooks and the door are in reach, with the loft's hook the nearest.
+const atAll = inHall(25000)
+// The door and the loft's hook are in reach, with the door the nearer.
+const atLoftAndDoor = inHall(28500)
+
+const ann = { kind: "player", id: "ann" } as const
+const bob = { kind: "player", id: "bob" } as const
+
+const guest = (id: string) => ({ kind: "guest", id }) as const
+
+const gameOf = (
+  places: Record<string, Place>,
+  keys: Keys = {},
+  inWorld = world,
+): GameState => {
+  const game = createGame(inWorld, { seed: 1, players: [] })
+  return {
+    ...game,
+    players: Object.entries(places).map(([id, place]) => ({ id, place })),
+    keys: { ...game.keys, ...keys },
+  }
+}
+
+/** What a tap would do for each player, by id. */
+const tapsIn = (state: GameState, inWorld = world, config = CONFIG) => {
+  deepFreeze([inWorld, state, config])
+  return Object.fromEntries(
+    state.players.map((player) => [
+      player.id,
+      interactionsOf(inWorld, state, player, config).tap,
+    ]),
+  )
+}
+
+const take = (room: string) => ({ kind: "takeKey", room })
+const giveBack = (room: string) => ({ kind: "returnKey", room })
+const open = { kind: "door", door }
+
+describe("what a tap at the rack would do", () => {
+  it("is to take the key hanging there, for whoever is near it", () => {
+    const places = {
+      ann: atDenHook,
+      bob: { ...atDenHook, map: "den" },
+      cid: inHall(50000),
+    }
+    expect(tapsIn(gameOf(places))).toEqual({
+      ann: take("den"),
+      bob: null,
+      cid: null,
+    })
+  })
+
+  it("is to put back the key the player carries", () => {
+    const places = { ann: atDenHook, bob: atLoftAndDoor }
+    const keys = { den: ann, loft: bob }
+    expect(tapsIn(gameOf(places, keys))).toEqual({
+      ann: giveBack("den"),
+      bob: giveBack("loft"),
+    })
+  })
+
+  it("passes over a hook that would do nothing, for one further or a door", () => {
+    const tapOf = (place: Place, keys: Keys) =>
+      tapsIn(gameOf({ ann: place }, keys)).ann
+    // Someone else has the nearest key.
+    expect(tapOf(atAll, { loft: bob })).toEqual(take("den"))
+    expect(tapOf(atAll, { loft: bob, den: ann })).toEqual(giveBack("den"))
+    expect(tapOf(atAll, { loft: bob, den: guest("gus") })).toEqual(open)
+    // Carrying a key, the only other hook in reach is another key's.
+    expect(tapOf(atAll, { den: ann })).toEqual(giveBack("den"))
+    expect(tapOf(atLoftAndDoor, { den: ann })).toEqual(open)
+  })
+
+  it("tells a guest from a player with the same id", () => {
+    expect(tapsIn(gameOf({ ann: atDenHook }, { den: guest("ann") }))).toEqual({
+      ann: null,
+    })
+    const carriedByGuest = gameOf({ ann: atLoftAndDoor }, { den: guest("ann") })
+    expect(tapsIn(carriedByGuest)).toEqual({ ann: take("loft") })
+  })
+
+  it("goes ahead of a door, even a nearer one", () => {
+    expect(tapsIn(gameOf({ ann: atLoftAndDoor, bob: inHall(30000) }))).toEqual({
+      ann: take("loft"),
+      bob: open,
+    })
+  })
+
+  it("is at the nearest of the hooks that would do something", () => {
+    // The centres are at 21000 and 25000.
+    const places = { ann: inHall(22999), bob: inHall(23001), cid: atAll }
+    expect(tapsIn(gameOf(places))).toEqual({
+      ann: take("den"),
+      bob: take("loft"),
+      cid: take("loft"),
+    })
+  })
+
+  it("has the reach in the config", () => {
+    const state = gameOf({ ann: inHall(21000, 22100) })
+    const tapWith = (reach: number) =>
+      tapsIn(state, world, { ...CONFIG, reach }).ann
+    expect(tapWith(100)).toEqual(take("den"))
+    expect(tapWith(99)).toBeNull()
+  })
+})
+
+const press = { ...NO_INPUT, interactPressed: true, interactHeld: true }
+
+/** The players who press E together, in the order they are listed. */
+const pressing = (...ids: string[]): Inputs =>
+  Object.fromEntries(ids.map((id) => [id, press]))
+
+describe("a tap at the rack", () => {
+  it("takes the key, and the next puts it back", () => {
+    const start = gameOf({ ann: atDenHook, bob: inside })
+    const taken = frozenTick(world, start, pressing("ann"))
+    expect(taken).toEqual({
+      ...start,
+      step: 1,
+      keys: { den: ann, loft: "rack" },
+    })
+    expect(taken.players).toBe(start.players)
+    const back = frozenTick(world, taken, pressing("ann"))
+    expect(back).toEqual({ ...start, step: 2 })
+  })
+
+  it("does nothing more while E is held", () => {
+    let state = gameOf({ ann: atDenHook })
+    state = frozenTick(world, state, pressing("ann"))
+    const { keys } = state
+    for (let i = 0; i < 10; i += 1) {
+      state = frozenTick(world, state, {
+        ann: { ...NO_INPUT, interactHeld: true },
+      })
+      expect(state.keys).toBe(keys)
+    }
+  })
+})
+
+describe("two players at the rack in the same step", () => {
+  const both = pressing("ann", "bob")
+
+  /** The keys after both press, with the players listed either way round. */
+  const keysAfter = (state: GameState) => {
+    const players = state.players.toReversed()
+    return [state, { ...state, players }].map((each) => {
+      const next = frozenTick(world, each, both)
+      // Nobody goes through the door beside the rack, or anywhere else.
+      expect(next.players.map(({ place }) => place)).toEqual(
+        each.players.map(({ place }) => place),
+      )
+      return next.keys
+    })
+  }
+
+  it("give the key both reach for to whoever is listed first", () => {
+    const start = gameOf({ ann: atLoftAndDoor, bob: atAll })
+    expect(keysAfter(start)).toEqual([
+      { den: "rack", loft: ann },
+      { den: "rack", loft: bob },
+    ])
+  })
+
+  it("give the loser nothing else, even with another key in reach", () => {
+    const start = gameOf({ ann: atAll, bob: atAll, cid: atAll })
+    const next = frozenTick(world, start, pressing("cid", "bob", "ann"))
+    expect(next.keys).toEqual({ den: "rack", loft: ann })
+    expect(next.players).toBe(start.players)
+  })
+
+  it("take a key each", () => {
+    const start = gameOf({ ann: atDenHook, bob: atAll })
+    expect(keysAfter(start)).toEqual([
+      { den: ann, loft: bob },
+      { den: ann, loft: bob },
+    ])
+  })
+
+  it("put a key each back", () => {
+    const start = gameOf({ ann: atAll, bob: atAll }, { den: ann, loft: bob })
+    expect(keysAfter(start)).toEqual([
+      { den: "rack", loft: "rack" },
+      { den: "rack", loft: "rack" },
+    ])
+  })
+
+  it("put one back and take the other", () => {
+    const start = gameOf({ ann: atDenHook, bob: atAll }, { den: ann })
+    expect(keysAfter(start)).toEqual([
+      { den: "rack", loft: bob },
+      { den: "rack", loft: bob },
+    ])
+  })
+
+  it("can't take a key in the step the other puts it back", () => {
+    const start = gameOf({ ann: atDenHook, bob: atDenHook }, { den: ann })
+    expect(keysAfter(start)).toEqual([
+      { den: "rack", loft: "rack" },
+      { den: "rack", loft: "rack" },
+    ])
+    const back = frozenTick(world, start, both)
+    const next = frozenTick(world, back, pressing("bob"))
+    expect(next.keys).toEqual({ den: bob, loft: "rack" })
+  })
+
+  it("each do as their prompt said when one puts a key back", () => {
+    // The key is still ann's as the step begins, so bob's tap is at the door.
+    const start = gameOf({ ann: atAll, bob: atLoftAndDoor }, { loft: ann })
+    for (const players of [start.players, start.players.toReversed()]) {
+      const next = frozenTick(world, { ...start, players }, both)
+      expect(next.keys).toEqual({ den: "rack", loft: "rack" })
+      const places = Object.fromEntries(
+        next.players.map(({ id, place }) => [id, place]),
+      )
+      expect(places).toEqual({ ann: atAll, bob: inside })
+    }
+  })
+})
+
+describe("a key someone carries", () => {
+  it("goes through doors with them, and stays with them", () => {
+    const start = gameOf({ ann: inHall(30000), bob: atAll }, { den: ann })
+    const through = frozenTick(world, start, pressing("ann", "bob"))
+    expect(through.players.map(({ place }) => place)).toEqual([inside, atAll])
+    expect(through.keys).toEqual({ den: ann, loft: bob })
+    const later = frozenTick(world, through, pressing("ann"))
+    expect(later.keys).toBe(through.keys)
+  })
+
+  it("leaves a step that goes on the same from a copy sent as JSON", () => {
+    const state = gameOf({ ann: atDenHook, bob: atAll }, { den: ann })
+    const copy = JSON.parse(JSON.stringify(state)) as GameState
+    const inputs = pressing("ann", "bob")
+    expect(frozenTick(world, copy, inputs)).toStrictEqual(
+      frozenTick(world, state, inputs),
+    )
+  })
+})
+
+describe("a key beside mud", () => {
+  const mud = {
+    ...{ ...atDenHook, width: 2000, height: 1000, id: "mud", work: 0 },
+  }
+  const hold = { ...NO_INPUT, interactHeld: true }
+  const muddy = { ...gameOf({ ann: atDenHook, bob: atDenHook }), mud: [mud] }
+
+  it("is taken by a quick tap, when let go", () => {
+    const waiting = frozenTick(world, muddy, pressing("ann"))
+    expect(waiting.keys).toBe(muddy.keys)
+    const next = frozenTick(world, waiting, {})
+    expect(next.keys).toEqual({ den: ann, loft: "rack" })
+    expect(next.players).toStrictEqual(muddy.players)
+    expect(next.mud).toEqual([mud])
+  })
+
+  it("stays on the rack while holding cleans, and after", () => {
+    let state = frozenTick(world, muddy, pressing("ann"))
+    for (let i = 0; i < CONFIG.tapSteps; i += 1) {
+      state = frozenTick(world, state, { ann: hold })
+    }
+    expect(state.mud[0].work).toBe(1)
+    state = frozenTick(world, state, {})
+    expect(state.keys).toBe(muddy.keys)
+  })
+
+  it("can be taken by a friend while one waits, whose tap does nothing", () => {
+    const waiting = frozenTick(world, muddy, pressing("ann"))
+    const letGo = { ...NO_INPUT, interactPressed: true }
+    const taken = frozenTick(world, waiting, { ann: hold, bob: letGo })
+    expect(taken.keys).toEqual({ den: bob, loft: "rack" })
+    const next = frozenTick(world, taken, {})
+    expect(next.keys).toBe(taken.keys)
+    expect(next.players).toStrictEqual(muddy.players)
+  })
+})
+
+/** Below both hooks and left of the third door, as near as walls allow. */
+const atRack: Place = { map: "hallway", x: 57600, y: 20801 }
+/** In front of the third door, with hook 2 in reach. */
+const atThirdDoor: Place = { map: "hallway", x: 61000, y: 20801 }
+
+describe("the inn's own rack", () => {
+  const entrance = innWorld.guestRooms["room-1"].interiorEntrance
+
+  it("gives a key, which goes into a room and comes back to its hook", () => {
+    const places = { ann: atRack, bob: entrance }
+    const start = gameOf(places, {}, innWorld)
+    const taken = frozenTick(innWorld, start, pressing("ann"))
+    expect(taken.keys).toEqual({ "room-1": "rack", "room-2": ann })
+    expect(tapsIn(taken, innWorld).ann).toEqual(giveBack("room-2"))
+
+    let state: GameState = {
+      ...taken,
+      players: [{ id: "ann", place: { ...atThirdDoor, x: 64000 } }],
+    }
+    state = frozenTick(innWorld, state, pressing("ann"))
+    expect(state.players[0].place).toEqual(entrance)
+    expect(state.keys).toBe(taken.keys)
+    state = frozenTick(innWorld, state, pressing("ann"))
+    expect(state.players[0].place.map).toBe("hallway")
+    expect(state.keys).toBe(taken.keys)
+
+    state = { ...state, players: [{ id: "ann", place: atThirdDoor }] }
+    state = frozenTick(innWorld, state, pressing("ann"))
+    expect(state.keys).toEqual(start.keys)
+    expect(state.players[0].place).toEqual(atThirdDoor)
+  })
+
+  it("is ahead of the third door only where a tap at it would do something", () => {
+    const places = { ann: atThirdDoor, bob: atThirdDoor }
+    const start = gameOf(places, {}, innWorld)
+    const next = frozenTick(innWorld, start, pressing("ann", "bob"))
+    expect(next.keys).toEqual({ "room-1": "rack", "room-2": ann })
+    expect(next.players).toBe(start.players)
+    // Bob can't use the rack now, so his next tap is at the door.
+    const later = frozenTick(innWorld, next, pressing("bob"))
+    expect(later.players[1].place).toEqual(entrance)
+    expect(later.keys).toBe(next.keys)
+  })
+})
+
+/*
+ * Presses all over the hallway in both games. This goes when the old game does
+ * (5.1). There, the nearest hook always took the press, so one whose key was
+ * with the guest, or another than the key carried, hid doors and other hooks.
+ */
+describe("the rack compared with the old game", () => {
+  type Holder = "rack" | "player" | "guest"
+
+  // Who has each key, and what a tap does now where it used to be wasted.
+  it.each<[Holder, Holder, string[]]>([
+    ["rack", "rack", []],
+    ["player", "rack", ["rack room-1", "nothing", "door"]],
+    ["rack", "player", ["rack room-2", "nothing"]],
+    ["guest", "rack", ["player room-2", "nothing"]],
+    ["rack", "guest", ["player room-1", "nothing", "door"]],
+    ["player", "guest", ["rack room-1", "nothing", "door"]],
+    ["guest", "player", ["rack room-2", "nothing"]],
+    ["guest", "guest", ["nothing", "door"]],
+  ])("with key 1: %s, key 2: %s", (one, two, instead) => {
+    const oldWorld = createGameWorld()
+    const player = spawnPlayer(oldWorld, { x: 0, y: 0 })
+    const room = createRoomState()
+    room.activeMapKey = "hallway"
+    const zones = extractTeleportZones(guestRoomMaps.hallway)
+    let isPressed = false
+    let opened = false
+    const input = {
+      consume: () => {
+        const was = isPressed
+        isPressed = false
+        return was
+      },
+    }
+    const systems = [
+      createInteractionSystem(player, input, room, { play: () => {} }),
+      createTeleportSystem(player, { zones }, input, () => {
+        opened = true
+      }),
+    ]
+    const tapOld = (x: number, y: number) => {
+      Position.x[player] = x / 100
+      Position.y[player] = y / 100
+      const before: Holder[] = [one, two]
+      room.rooms.forEach((each, index) => {
+        each.keyHolder = before[index]
+      })
+      isPressed = true
+      opened = false
+      for (const system of systems) system(oldWorld, 1 / 60)
+      const changed = room.rooms.find(
+        ({ keyHolder }, index) => keyHolder !== before[index],
+      )
+      if (changed) return `${changed.keyHolder} ${changed.id}`
+      if (opened) return "door"
+      return isPressed ? "nothing" : "wasted"
+    }
+
+    const holderOf = { rack: "rack", player: ann, guest: guest("gus") } as const
+    const keys = { "room-1": holderOf[one], "room-2": holderOf[two] }
+    const tapNew = (x: number, y: number) => {
+      const place = { map: "hallway", x, y }
+      const { ann: tap } = tapsIn(
+        gameOf({ ann: place }, keys, innWorld),
+        innWorld,
+      )
+      if (!tap) return "nothing"
+      if (tap.kind === "door") return "door"
+      return `${tap.kind === "takeKey" ? "player" : "rack"} ${tap.room}`
+    }
+
+    const { width, height } = innWorld.maps.hallway
+    const taps = { old: [] as string[], new: [] as string[] }
+    const insteadOfWasted = new Set<string>()
+    for (let x = 0; x <= width; x += 800) {
+      for (let y = 0; y <= height; y += 800) {
+        const [before, now] = [tapOld(x, y), tapNew(x, y)]
+        if (before === "wasted") insteadOfWasted.add(now)
+        else {
+          taps.old.push(`${x},${y}: ${before}`)
+          taps.new.push(`${x},${y}: ${now}`)
+        }
+      }
+    }
+    expect(taps.new).toEqual(taps.old)
+    expect([...insteadOfWasted].toSorted()).toEqual(instead.toSorted())
+  })
+})
+
+describe("keys in random play", () => {
+  const ids = ["ann", "bob", "cid", "dee"]
+  const entrance = innWorld.guestRooms["room-1"].interiorEntrance
+
+  it.each([1, 2, 3, 4, 5])("are never lost or doubled, seed %i", (seed) => {
+    let random = seedRandom(seed)
+    const draw = (max: number) => {
+      const next = randomBelow(random, max)
+      random = next.random
+      return next.value
+    }
+    const places = Object.fromEntries(ids.map((id) => [id, atRack]))
+    const gus = guest("gus")
+    // With an odd seed, a guest has the first key, which nobody may touch.
+    const isGuestIn = seed % 2 === 1
+    const startKeys: Keys = isGuestIn ? { "room-1": gus } : {}
+    let state = gameOf(places, startKeys, innWorld)
+    const seen = { taken: 0, returned: 0, contested: 0, carriedAway: 0 }
+    const ways = new Map<string, Pick<PlayerInput, "moveX" | "moveY">>()
+
+    for (let step = 0; step < 3000; step += 1) {
+      const inputs = Object.fromEntries(
+        ids.map((id): [string, PlayerInput] => {
+          if (step === 0 || draw(8) === 0) {
+            // Wanders, but always back towards the rack or a room's door.
+            const { place } = state.players.find((each) => each.id === id)!
+            const goal = place.map === "hallway" ? atRack : entrance
+            const back = Math.sign(goal.x - place.x) as Direction
+            const way = () => ([-1, 0, 1] as const)[draw(3)]
+            ways.set(id, { moveX: draw(2) ? back : way(), moveY: way() })
+          }
+          const interactPressed = draw(2) === 0
+          const interactHeld = draw(2) === 0
+          return [id, { ...ways.get(id)!, interactPressed, interactHeld }]
+        }),
+      )
+      const next = frozenTick(innWorld, state, inputs)
+
+      expect(Object.keys(next.keys)).toEqual(["room-1", "room-2"])
+      const carriers = Object.values(next.keys).flatMap((holder) =>
+        holder !== "rack" && holder.kind === "player" ? [holder.id] : [],
+      )
+      expect(new Set(carriers).size).toBe(carriers.length)
+      for (const id of carriers) expect(ids).toContain(id)
+      if (isGuestIn) expect(next.keys["room-1"]).toEqual(gus)
+
+      for (const [room, holder] of Object.entries(next.keys)) {
+        const before = state.keys[room]
+        if (holder === before) continue
+        // A key only ever goes between the rack and someone who pressed E.
+        const person = holder === "rack" ? before : holder
+        if (person === "rack") throw new Error("The key didn't move")
+        expect([holder, before]).toContain("rack")
+        expect(inputs[person.id].interactPressed).toBe(true)
+        seen[holder === "rack" ? "returned" : "taken"] += 1
+      }
+      const walked = {
+        ...state,
+        players: state.players.map((player) =>
+          walk(innWorld, player, inputs[player.id], CONFIG),
+        ),
+      }
+      const wanted = Object.entries(tapsIn(walked, innWorld)).flatMap(
+        ([id, tap]) =>
+          tap?.kind === "takeKey" && inputs[id].interactPressed
+            ? [tap.room]
+            : [],
+      )
+      const isContested = new Set(wanted).size < wanted.length
+      if (isContested) seen.contested += 1
+
+      // The order of the players matters only for who gets a contested key.
+      const players = state.players.toReversed()
+      const reversed = frozenTick(innWorld, { ...state, players }, inputs)
+      expect({
+        ...reversed,
+        players: reversed.players.toReversed(),
+        keys: isContested ? next.keys : reversed.keys,
+      }).toStrictEqual(next)
+      if (
+        next.players.some(
+          ({ id, place }) => place.map !== "hallway" && carriers.includes(id),
+        )
+      ) {
+        seen.carriedAway += 1
+      }
+      state = next
+    }
+    for (const count of Object.values(seen)) expect(count).toBeGreaterThan(0)
+  })
+})
