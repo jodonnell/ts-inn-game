@@ -1,0 +1,221 @@
+import { describe, expect, it } from "vitest"
+import { box, buildWorld, type InnPlan, type RoomPlan } from "@/src/sim/world"
+
+/** A made-up room of 10 by 5 tiles. */
+const room = (fields: Partial<RoomPlan> = {}): RoomPlan => ({
+  width: 10,
+  height: 5,
+  walls: [],
+  markers: {},
+  doors: [],
+  fixtures: [],
+  ...fields,
+})
+
+/** A hall and one guest room, joined by doors. */
+const smallInn = (): InnPlan => ({
+  rooms: {
+    hall: room({
+      markers: { outside: { x: 4, y: 2 } },
+      doors: [{ ...box(4, 1, 2, 1), to: { map: "den", marker: "inside" } }],
+    }),
+    den: room({
+      markers: { inside: { x: 1, y: 2 }, middle: { x: 5, y: 3 } },
+      doors: [{ ...box(1, 1, 2, 1), to: { map: "hall", marker: "outside" } }],
+      fixtures: [
+        {
+          ...box(7, 1, 2, 2),
+          id: "bed",
+          type: "bed",
+          seconds: 4,
+          startsDone: true,
+        },
+      ],
+    }),
+  },
+  guestRooms: {
+    den: {
+      hallwayEntrance: { map: "hall", marker: "outside" },
+      interiorEntrance: "inside",
+      guestDestination: "middle",
+      keySlot: { ...box(8, 0.5, 0.5, 0.5), map: "hall", label: "1" },
+    },
+  },
+})
+
+/** The lines of the error building the inn throws. */
+const problemsOf = (inn: InnPlan) => {
+  try {
+    buildWorld(inn)
+  } catch (error) {
+    return (error as Error).message.split("\n")
+  }
+  return []
+}
+
+describe("buildWorld", () => {
+  it("turns sizes and walls from tiles into units", () => {
+    const { maps } = buildWorld({
+      guestRooms: {},
+      rooms: {
+        hall: room({ walls: [box(1, 2, 3, 0.5)] }),
+        attic: room({ width: 1.1 }),
+      },
+    })
+    expect(maps.hall).toMatchObject({
+      width: 32000,
+      height: 16000,
+      walls: [{ x: 3200, y: 6400, width: 9600, height: 1600 }],
+    })
+    expect(maps.attic).toMatchObject({ width: 3520, walls: [] })
+  })
+
+  it("turns markers and doors into units", () => {
+    const { hall, attic } = buildWorld({
+      guestRooms: {},
+      rooms: {
+        hall: room({
+          markers: { ladder: { x: 4, y: 2.5 } },
+          doors: [
+            { ...box(4, 1, 2, 1), to: { map: "attic", marker: "hatch" } },
+          ],
+        }),
+        attic: room({ markers: { hatch: { x: 0, y: 1 } } }),
+      },
+    }).maps
+    expect(hall.markers).toEqual({ ladder: { x: 12800, y: 8000 } })
+    expect(hall.doors).toEqual([
+      {
+        x: 12800,
+        y: 3200,
+        width: 6400,
+        height: 3200,
+        to: { map: "attic", marker: "hatch" },
+      },
+    ])
+    expect(attic.markers).toEqual({ hatch: { x: 0, y: 3200 } })
+    expect(attic.doors).toEqual([])
+  })
+
+  it("turns fixtures into units, with their work in whole steps", () => {
+    const { fixtures } = buildWorld({
+      guestRooms: {},
+      rooms: {
+        hall: room({
+          fixtures: [
+            {
+              ...box(1, 1, 2, 2),
+              id: "bed",
+              type: "bed",
+              seconds: 4,
+              startsDone: true,
+            },
+            {
+              ...box(5, 1, 2, 1),
+              id: "leak",
+              type: "leak",
+              seconds: 0.51,
+              startsDone: false,
+            },
+          ],
+        }),
+      },
+    }).maps.hall
+    expect(fixtures).toEqual([
+      {
+        x: 3200,
+        y: 3200,
+        width: 6400,
+        height: 6400,
+        id: "bed",
+        type: "bed",
+        workSteps: 80,
+        startsDone: true,
+      },
+      {
+        x: 16000,
+        y: 3200,
+        width: 6400,
+        height: 3200,
+        id: "leak",
+        type: "leak",
+        workSteps: 10,
+        startsDone: false,
+      },
+    ])
+  })
+
+  it("finds each guest room's places and key slot", () => {
+    expect(buildWorld(smallInn()).guestRooms).toEqual({
+      den: {
+        hallwayEntrance: { map: "hall", x: 12800, y: 6400 },
+        interiorEntrance: { map: "den", x: 3200, y: 6400 },
+        guestDestination: { map: "den", x: 16000, y: 9600 },
+        keySlot: {
+          map: "hall",
+          label: "1",
+          x: 25600,
+          y: 1600,
+          width: 1600,
+          height: 1600,
+        },
+      },
+    })
+  })
+
+  it("reports every missing place together, naming the room and the thing", () => {
+    const inn = smallInn()
+    inn.rooms.hall.doors = [
+      { ...box(0, 1, 2, 1), to: { map: "den", marker: "inside" } },
+      { ...box(4, 1, 2, 1), to: { map: "cellar", marker: "a" } },
+      { ...box(8, 1, 2, 1), to: { map: "den", marker: "toString" } },
+    ]
+    inn.guestRooms.den.hallwayEntrance.marker = "nowhere"
+    inn.guestRooms.den.interiorEntrance = "gone"
+    inn.guestRooms.den.keySlot.map = "lobby"
+    inn.guestRooms.attic = {
+      ...smallInn().guestRooms.den,
+      guestDestination: "bed",
+    }
+    expect(problemsOf(inn)).toEqual([
+      'Room "hall", door 2: there is no room "cellar"',
+      'Room "hall", door 3: room "den" has no marker "toString"',
+      'Guest room "den", hallway entrance: room "hall" has no marker "nowhere"',
+      'Guest room "den", interior entrance: room "den" has no marker "gone"',
+      'Guest room "den", key slot: there is no room "lobby"',
+      'Guest room "attic", interior entrance: there is no room "attic"',
+      'Guest room "attic", guest destination: there is no room "attic"',
+    ])
+  })
+
+  it("reports every size and time that isn't above zero", () => {
+    const inn = smallInn()
+    inn.rooms.hall.width = 0
+    inn.rooms.hall.walls = [box(1, 1, 1, 1), box(1, 1, -1, 1)]
+    inn.rooms.hall.doors[0].height = 0
+    inn.rooms.den.height = NaN
+    inn.rooms.den.fixtures[0].width = 0.0001
+    inn.rooms.den.fixtures[0].seconds = 0.01
+    inn.guestRooms.den.keySlot.height = -1
+    expect(problemsOf(inn)).toEqual([
+      'Room "hall": its size must be above zero',
+      'Room "hall", wall 2: its size must be above zero',
+      'Room "hall", door 1: its size must be above zero',
+      'Room "den": its size must be above zero',
+      'Room "den", fixture "bed": its size must be above zero',
+      'Room "den", fixture "bed": its work must take at least one step',
+      'Guest room "den", key slot: its size must be above zero',
+    ])
+  })
+
+  it("reports a fixture id used twice, in one room or in two", () => {
+    const inn = smallInn()
+    const [bed] = inn.rooms.den.fixtures
+    inn.rooms.hall.fixtures = [bed]
+    inn.rooms.den.fixtures = [bed, { ...bed, id: "cot" }, bed]
+    expect(problemsOf(inn)).toEqual([
+      'Room "den", fixture "bed": its id is already used in room "hall"',
+      'Room "den", fixture "bed": its id is already used in room "den"',
+    ])
+  })
+})

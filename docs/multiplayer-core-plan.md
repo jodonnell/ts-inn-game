@@ -86,7 +86,7 @@ being needed in more places at once than you have people.
 
 ## Stage 1: the rules, with no screen
 
-- [ ] 1.1 **Rooms as data.** Walls, doors, markers and fixtures of every room, written in one readable file
+- [x] 1.1 **Rooms as data.** Walls, doors, markers and fixtures of every room, written in one readable file
       with today's layout, and checked for doors that lead nowhere and the like.
 - [ ] 1.2 **State and step.** The game state, the seeded random numbers, and one `tick(state, inputs)`.
 - [ ] 1.3 **Walking,** with today's speed and walls, for any number of players.
