@@ -95,8 +95,7 @@ it.each(["unvisited", "dirty", "cleaning"])(
         }),
       )
       fixtures.find((fixture) => fixture.type === "leak")!.state = condition as
-        | "dirty"
-        | "cleaning"
+        "dirty" | "cleaning"
       room.fixturesByMap.set("room1", fixtures)
     }
     room.toggleRoomKey("room-2")
