@@ -1,0 +1,20 @@
+import { CONFIG } from "@/src/sim/config"
+import type { Point } from "@/src/sim/world"
+
+/*
+ * The inn in 3D, as three.js has it. One tile is one unit: x is the map's x
+ * (east), z is its y (south), and y is the height above the floor.
+ */
+
+export type SpacePoint = Readonly<{ x: number; y: number; z: number }>
+
+/** A spot on a map in 3D, so many tiles above the floor. */
+export const toSpace = (
+  { x, y }: Point,
+  height = 0,
+  config = CONFIG,
+): SpacePoint => ({
+  x: x / config.unitsPerTile,
+  y: height,
+  z: y / config.unitsPerTile,
+})

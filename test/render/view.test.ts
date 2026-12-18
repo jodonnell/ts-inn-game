@@ -1,0 +1,164 @@
+import { describe, expect, it } from "vitest"
+import { toScreen, type WindowSize } from "@/src/render/camera"
+import { toSpace } from "@/src/render/space"
+import { viewFrom, WALL_HEIGHT } from "@/src/render/view"
+import { CONFIG } from "@/src/sim/config"
+import { innWorld } from "@/src/sim/rooms"
+import type { Place, RoomMap, World } from "@/src/sim/world"
+
+const tiles = (count: number) => count * CONFIG.unitsPerTile
+
+/** A room with a wall around it, from its corner and of this size in tiles. */
+const walledRoom = (width: number, height: number): RoomMap => {
+  const wall = (x: number, y: number, w: number, h: number) => ({
+    x: tiles(x),
+    y: tiles(y),
+    width: tiles(w),
+    height: tiles(h),
+  })
+  return {
+    // There is unused space on the map beside it, as on the inn's maps.
+    width: tiles(width + 30),
+    height: tiles(height + 30),
+    walls: [
+      wall(0, 0, width, 1),
+      wall(0, height - 1, width, 1),
+      wall(0, 0, 1, height),
+      wall(width - 1, 0, 1, height),
+    ],
+    markers: {},
+    doors: [],
+    fixtures: [],
+  }
+}
+
+const world: World = {
+  ...innWorld,
+  maps: { ...innWorld.maps, big: walledRoom(60, 60), small: walledRoom(8, 6) },
+}
+
+const at = (map: string, x: number, y: number): Place => ({
+  map,
+  x: tiles(x),
+  y: tiles(y),
+})
+
+const desktop = { width: 1920, height: 1080 }
+const narrow = { width: 390, height: 844 }
+
+/** Where someone at a place is in the window of a player at another. */
+const seenFrom = (player: Place, window: WindowSize, spot = player) =>
+  toScreen(viewFrom(world, player, window), toSpace(spot))
+
+describe("the view of a player", () => {
+  it("has them in the middle, in the middle of a big room", () => {
+    for (const window of [desktop, narrow]) {
+      const seen = seenFrom(at("big", 30, 30), window)
+      expect(seen.x).toBeCloseTo(window.width / 2)
+      expect(seen.y).toBeCloseTo(window.height / 2)
+    }
+  })
+
+  it("is as close up in every room, and goes by the window", () => {
+    const zoom = (map: string, window: WindowSize) =>
+      viewFrom(world, at(map, 4, 4), window).pixelsPerTile
+    expect(zoom("small", desktop)).toBe(zoom("big", desktop))
+    expect(zoom("big", { width: 960, height: 540 })).toBeCloseTo(
+      zoom("big", desktop) / 2,
+    )
+    // A tall window shows enough to its sides, and a wide one enough above.
+    expect(zoom("big", { ...narrow, height: 2000 })).toBe(zoom("big", narrow))
+    expect(zoom("big", { ...desktop, width: 4000 })).toBe(zoom("big", desktop))
+  })
+
+  /** The edges of a walled room of this size, in the window. */
+  const edgesOf = (
+    map: string,
+    size: [number, number],
+    player: Place,
+    window: WindowSize,
+  ) => {
+    const view = viewFrom(world, player, window)
+    const corner = (x: number, y: number, height = 0) =>
+      toScreen(view, toSpace(at(map, x, y), height))
+    return {
+      left: corner(0, size[1]).x,
+      right: corner(size[0], 0).x,
+      top: corner(0, 0, WALL_HEIGHT).y,
+      bottom: corner(...size).y,
+    }
+  }
+
+  it("stays still with a small room in the middle, walls and all", () => {
+    for (const window of [desktop, { width: 900, height: 700 }]) {
+      const edges = edgesOf("small", [8, 6], at("small", 2, 2), window)
+      expect((edges.left + edges.right) / 2).toBeCloseTo(window.width / 2)
+      expect((edges.top + edges.bottom) / 2).toBeCloseTo(window.height / 2)
+      expect(viewFrom(world, at("small", 6, 4), window)).toEqual(
+        viewFrom(world, at("small", 2, 2), window),
+      )
+    }
+  })
+
+  it.each([
+    ["north", 1, 1],
+    ["east", 59, 1],
+    ["south", 59, 59],
+    ["west", 1, 59],
+  ])("stops just past the edges of a big room, going %s", (_, x, y) => {
+    for (const window of [desktop, narrow]) {
+      const player = at("big", x, y)
+      const edges = edgesOf("big", [60, 60], player, window)
+      const margin = viewFrom(world, player, window).pixelsPerTile / 2
+      expect(edges.left).toBeLessThan(margin + 0.001)
+      expect(edges.top).toBeLessThan(margin + 0.001)
+      expect(edges.right).toBeGreaterThan(window.width - margin - 0.001)
+      expect(edges.bottom).toBeGreaterThan(window.height - margin - 0.001)
+
+      const seen = seenFrom(player, window)
+      expect(seen.x).toBeGreaterThan(margin)
+      expect(seen.x).toBeLessThan(window.width - margin)
+      expect(seen.y).toBeGreaterThan(margin)
+      expect(seen.y).toBeLessThan(window.height - margin)
+    }
+  })
+
+  it("shows every room of the inn whole in a 16:9 window, without moving", () => {
+    for (const [map, room] of Object.entries(innWorld.maps)) {
+      const [first, ...others] = Object.values(room.markers).map((marker) =>
+        viewFrom(innWorld, { map, ...marker }, desktop),
+      )
+      for (const other of others) expect(other).toEqual(first)
+      for (const { x, y, width, height } of room.walls) {
+        for (const [cornerX, cornerY, up] of [
+          [x, y, WALL_HEIGHT],
+          [x + width, y, 0],
+          [x, y + height, 0],
+          [x + width, y + height, 0],
+        ]) {
+          const seen = toScreen(first, toSpace({ x: cornerX, y: cornerY }, up))
+          expect(seen.x).toBeGreaterThan(0)
+          expect(seen.x).toBeLessThan(desktop.width)
+          expect(seen.y).toBeGreaterThan(0)
+          expect(seen.y).toBeLessThan(desktop.height)
+        }
+      }
+    }
+  })
+
+  it("is still a view in a window with no size, as when minimised", () => {
+    for (const window of [
+      { width: 0, height: 0 },
+      { width: 0, height: 600 },
+    ]) {
+      const { pixelsPerTile, centre } = viewFrom(
+        world,
+        at("big", 30, 30),
+        window,
+      )
+      expect(pixelsPerTile).toBeGreaterThan(0)
+      expect(centre.x).toBeCloseTo(0)
+      expect(Number.isFinite(centre.y)).toBe(true)
+    }
+  })
+})

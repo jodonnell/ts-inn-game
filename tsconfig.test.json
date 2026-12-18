@@ -4,5 +4,5 @@
     "types": ["vite/client", "node"]
   },
   // Not test/old, which goes with the old game.
-  "include": ["test/*.ts", "test/session", "test/sim", "test/ui"]
+  "include": ["test/*.ts", "test/render", "test/session", "test/sim", "test/ui"]
 }
