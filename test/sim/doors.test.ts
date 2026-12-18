@@ -17,6 +17,7 @@ const press = { ...NO_INPUT, interactPressed: true, interactHeld: true }
 const gameOf = (world: World, places: Record<string, Place>): GameState => ({
   ...createGame(world, { seed: 1, players: [] }),
   players: Object.entries(places).map(([id, place]) => ({ id, place })),
+  guests: [],
 })
 
 const placesIn = (state: GameState) =>

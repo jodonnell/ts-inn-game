@@ -40,6 +40,18 @@ export type Config = Readonly<{
   mudPatch: Rect
   /** What a guest pays for a room. The words in src/ui/words.ts name it too. */
   roomPrice: number
+  /** How many steps a day and night take. */
+  stepsPerDay: number
+  daysPerSeason: number
+  /** When the game starts, in minutes after midnight. */
+  startMinute: number
+  /** The day of the first season that the game starts on, from 1. */
+  startDay: number
+  /** When it starts to get dark and is light again, in minutes after midnight. */
+  nightStart: number
+  nightEnd: number
+  /** How many minutes it takes to get dark, and then light. Above 0. */
+  nightFade: number
 }>
 
 export const CONFIG: Config = {
@@ -67,4 +79,14 @@ export const CONFIG: Config = {
   // 24 by 12 px
   mudPatch: { x: -1200, y: -800, width: 2400, height: 1200 },
   roomPrice: 50,
+  // 15 minutes
+  stepsPerDay: 18000,
+  daysPerSeason: 31,
+  // 5:32 AM on Spring 13, a Friday
+  startMinute: 5 * 60 + 32,
+  startDay: 13,
+  // 8 PM to 5 AM, with an hour to get dark and an hour to get light
+  nightStart: 20 * 60,
+  nightEnd: 5 * 60,
+  nightFade: 60,
 }

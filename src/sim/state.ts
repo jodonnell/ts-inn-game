@@ -1,4 +1,5 @@
 import type { LineId } from "./dialogue"
+import { openingGuests } from "./opening"
 import { seedRandom } from "./random"
 import type { Place, Rect, World } from "./world"
 
@@ -96,7 +97,7 @@ export type GameOptions = Readonly<{
   players: readonly string[]
 }>
 
-/** A new game, with every player where players start. */
+/** A new game, with every player where players start and a guest waiting. */
 export const createGame = (
   world: World,
   { seed, players }: GameOptions,
@@ -120,7 +121,7 @@ export const createGame = (
       Object.keys(world.guestRooms).map((room) => [room, "rack"]),
     ),
     mud: [],
-    guests: [],
+    guests: openingGuests(world),
     payments: [],
   }
 }

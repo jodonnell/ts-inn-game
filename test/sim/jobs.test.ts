@@ -59,6 +59,7 @@ const gameOf = (
 ): GameState => ({
   ...createGame(inWorld, { seed: 1, players: [] }),
   players: Object.entries(places).map(([id, place]) => ({ id, place })),
+  guests: [],
   mud,
 })
 

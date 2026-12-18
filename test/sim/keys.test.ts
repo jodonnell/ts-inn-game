@@ -86,6 +86,7 @@ const gameOf = (
     ...game,
     players: Object.entries(places).map(([id, place]) => ({ id, place })),
     keys: { ...game.keys, ...keys },
+    guests: [],
   }
 }
 

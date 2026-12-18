@@ -54,6 +54,7 @@ const nowhere = inHall(50000, 50000)
 const gameOf = (places: Record<string, Place>): GameState => ({
   ...createGame(world, { seed: 1, players: [] }),
   players: Object.entries(places).map(([id, place]) => ({ id, place })),
+  guests: [],
 })
 
 const run = (state: GameState, steps: Inputs[], config = CONFIG) =>

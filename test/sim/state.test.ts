@@ -6,7 +6,7 @@ import { createGame } from "@/src/sim/state"
 const start = { map: "hallway", x: 12800, y: 25600 }
 
 describe("createGame", () => {
-  it("starts at step 0, with one player in the hallway, every key on the rack, and no mud, guests or payments", () => {
+  it("starts at step 0, with one player in the hallway, every key on the rack, a guest at the desk, and no mud or payments", () => {
     expect(createGame(innWorld, { seed: 7, players: ["ann"] })).toEqual({
       step: 0,
       random: seedRandom(7),
@@ -18,7 +18,18 @@ describe("createGame", () => {
       },
       keys: { "room-1": "rack", "room-2": "rack" },
       mud: [],
-      guests: [],
+      guests: [
+        {
+          id: "soaked-guest",
+          place: { map: "hallway", x: 54400, y: 25600 },
+          plan: "wait",
+          room: null,
+          moved: false,
+          looked: 0,
+          wet: true,
+          sinceMud: 0,
+        },
+      ],
       payments: [],
     })
   })

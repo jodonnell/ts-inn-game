@@ -41,6 +41,7 @@ const worldWith = (hall: Partial<RoomMap> = {}): World => ({
 const gameOf = (world: World, places: Record<string, Place>): GameState => ({
   ...createGame(world, { seed: 1, players: [] }),
   players: Object.entries(places).map(([id, place]) => ({ id, place })),
+  guests: [],
 })
 
 const walk = (moveX: Direction, moveY: Direction) => ({

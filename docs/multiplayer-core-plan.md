@@ -101,7 +101,7 @@ being needed in more places at once than you have people.
 - [x] 1.9 **Guests.** A general system in place of `openingGuest.ts`: each guest has needs, a room and a plan
       (wait, walk, inspect, stay, complain, leave). A room is judged by its own fixtures, not by its
       name. Mud follows any wet guest. Tested with two guests at once, though the game still has one.
-- [ ] 1.10 **The clock and the opening:** 5:32 AM on Friday the 13th, the bell, the waiting guest.
+- [x] 1.10 **The clock and the opening:** 5:32 AM on Friday the 13th, the bell, the waiting guest.
 - [ ] 1.11 **The whole story as tests:** room 1; room 2 leaking, then moved; room 2 contained; turned away.
       Each played alone, and by two players sharing the work.
 
@@ -111,7 +111,8 @@ being needed in more places at once than you have people.
 - [ ] 2.2 **A simple 3D view:** plain floors, boxes and figures from the diagonal camera, each state of a
       fixture told apart. This is 1.1 and 1.2 of the graphics plan.
 - [ ] 2.3 **Prompts, dialogue, clock and progress** in React.
-- [ ] 2.4 **Sounds:** bell and drip, heard by whoever is in the room.
+- [ ] 2.4 **Sounds:** bell and drip, heard by whoever is in the room. Test that the bell rings once when
+      states are skipped, and not again after loading or rejoining (`bellRings` in `src/sim/opening.ts`).
 - [ ] 2.5 **Two tabs as two players,** with `?seat=1` and `?seat=2`, as Hue And Me does for testing.
 
       **Stop here and play.** Judge the camera, controls and how two people share the inn.
@@ -120,7 +121,9 @@ being needed in more places at once than you have people.
 
 - [ ] 3.1 **The connection:** the transport interface, its in-memory fake for tests, PeerJS, room codes.
 - [ ] 3.2 **Messages.** Versioned, and everything received is checked before use.
-- [ ] 3.3 **The host's loop:** runs the rules, sends the state, keeps going in a hidden tab.
+- [ ] 3.3 **The host's loop:** runs the rules, sends the state, keeps going in a hidden tab. A new game's
+      very first state must reach the guest, or they never hear the bell. A state older than the last
+      is dropped.
 - [ ] 3.4 **The guest's loop:** moves itself at once and is corrected. Going through a door is the new case
       Hue And Me never had, so test it with delay and lost time.
 - [ ] 3.5 **Menu and lobby:** play alone, host, join by code or link, names, ready.
