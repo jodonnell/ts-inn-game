@@ -1,6 +1,28 @@
-import { expect, test } from "@playwright/test"
-import { gotoGame, setPlayerPosition } from "./helpers/gameTestApi"
+import { expect, test, type Page } from "@playwright/test"
+import { gotoGame, holdKeyUntil, setPlayerPosition } from "./helpers/gameTestApi"
 import type { GameTestApi } from "@/src/game/testHooks"
+
+// A queued press acts wherever the player stands when the next tick runs, so
+// wait for its result before moving the player again.
+const expectKeyInHand = (page: Page, roomId: string) =>
+  expect
+    .poll(() =>
+      page.evaluate(
+        (id) =>
+          (window.__gameTestApi as GameTestApi)
+            .getRooms()
+            .find((room) => room.id === id)?.keyHolder,
+        roomId,
+      ),
+    )
+    .toBe("player")
+
+const expectConversationClosed = (page: Page) =>
+  expect
+    .poll(() =>
+      page.evaluate(() => window.__gameTestApi?.getConversation?.().isOpen),
+    )
+    .toBe(false)
 
 test("takes either key, carries it through rooms, and returns it to its hook", async ({
   page,
@@ -29,6 +51,8 @@ test("takes either key, carries it through rooms, and returns it to its hook", a
   )
   await setPlayerPosition(page, 592, 208)
   await page.keyboard.press("e")
+  // Nothing should change, so step off to prove a tick has handled the press.
+  await holdKeyUntil(page, "s", (position) => (position?.y ?? 0) > 208)
   expect(await holders()).toEqual(["player", "rack"])
   await setPlayerPosition(page, 552, 208)
   await page.keyboard.press("e")
@@ -51,17 +75,7 @@ for (const [id, keyX, doorX, mapKey] of [
     await gotoGame(page)
     await setPlayerPosition(page, keyX, 208)
     await page.keyboard.press("e")
-    await expect
-      .poll(() =>
-        page.evaluate(
-          (id) =>
-            (window.__gameTestApi as GameTestApi)
-              .getRooms()
-              .find((room) => room.id === id)?.keyHolder,
-          id,
-        ),
-      )
-      .toBe("player")
+    await expectKeyInHand(page, id)
     await setPlayerPosition(page, 544, 240)
     await page.keyboard.press("e")
     await expect
@@ -82,11 +96,7 @@ for (const [id, keyX, doorX, mapKey] of [
       .toMatchObject({ keyHolder: "guest", occupiedGuestId: "guest" })
     await page.screenshot({ path: testInfo.outputPath("payment.png") })
     await page.keyboard.press("e")
-    await expect
-      .poll(() =>
-        page.evaluate(() => window.__gameTestApi?.getConversation?.().isOpen),
-      )
-      .toBe(false)
+    await expectConversationClosed(page)
     await setPlayerPosition(page, doorX, 224)
     await page.keyboard.press("e")
     await expect
@@ -123,7 +133,7 @@ for (const [id, keyX, doorX, mapKey] of [
       .poll(() =>
         page.evaluate(() => window.__gameTestApi?.getPlayerPosition().x),
       )
-      .toBe(doorX === 128 ? 96 : 384)
+      .toBe(doorX)
   })
 }
 
@@ -133,6 +143,7 @@ test("recovers from a leaking room by exchanging keys at reception", async ({
   await gotoGame(page)
   await setPlayerPosition(page, 592, 208)
   await page.keyboard.press("e")
+  await expectKeyInHand(page, "room-2")
   await setPlayerPosition(page, 544, 240)
   await page.keyboard.press("e")
   await expect
@@ -141,6 +152,7 @@ test("recovers from a leaking room by exchanging keys at reception", async ({
     )
     .toContain("50")
   await page.keyboard.press("e")
+  await expectConversationClosed(page)
   await setPlayerPosition(page, 96, 280)
   const guestAtReception = () =>
     page.evaluate(() =>
@@ -156,7 +168,25 @@ test("recovers from a leaking room by exchanging keys at reception", async ({
     )
   await expect.poll(guestAtReception).toBe(false)
   await expect.poll(guestAtReception, { timeout: 15000 }).toBe(true)
-  await setPlayerPosition(page, 544, 240)
+  // Mud in reach takes the interact key, so first scrub the spot at the guest's
+  // feet, from the south where only the mud is in reach. That last spot sits
+  // exactly at the end of the walk, so rounding can leave it out.
+  await setPlayerPosition(page, 544, 290)
+  await page.keyboard.down("e")
+  try {
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            (window.__gameTestApi as GameTestApi).getFixtureState("guest-mud-8")
+              ?.state ?? "clean",
+        ),
+      )
+      .toBe("clean")
+  } finally {
+    await page.keyboard.up("e")
+  }
+  await setPlayerPosition(page, 552, 228)
   await page.keyboard.press("e")
   await expect
     .poll(() =>
@@ -165,15 +195,17 @@ test("recovers from a leaking room by exchanging keys at reception", async ({
     .toContain("water dripping")
   await page.screenshot({ path: testInfo.outputPath("guest-complaint.png") })
   await page.keyboard.press("e")
+  await expectConversationClosed(page)
   await setPlayerPosition(page, 552, 208)
   await page.keyboard.press("e")
-  await setPlayerPosition(page, 544, 240)
+  await expectKeyInHand(page, "room-1")
+  await setPlayerPosition(page, 552, 228)
   await page.keyboard.press("e")
   await expect
     .poll(() =>
       page.evaluate(() => window.__gameTestApi?.getConversation?.().message),
     )
-    .toContain("other room")
+    .toContain("Thank you for the other room")
   expect(
     await page.evaluate(() => (window.__gameTestApi as GameTestApi).getRooms()),
   ).toMatchObject([
@@ -211,13 +243,14 @@ test("cleans the guest's trail and finds it still cleaned after returning", asyn
   await gotoGame(page)
   await setPlayerPosition(page, 552, 208)
   await page.keyboard.press("e")
+  await expectKeyInHand(page, "room-1")
   await setPlayerPosition(page, 544, 240)
   await page.keyboard.press("e")
   await expect.poll(() => page.evaluate(() => window.__gameTestApi?.getConversation?.().message)).toContain("50")
   await page.keyboard.press("e")
   const spot = (id: string) => page.evaluate(id => (window.__gameTestApi as GameTestApi).getFixtureState(id), id)
   await expect.poll(() => spot("guest-mud-3")).toMatchObject({ state: "dirty" })
-  await setPlayerPosition(page, 504, 296)
+  await setPlayerPosition(page, 504, 280)
   await page.screenshot({ path: testInfo.outputPath("mud-before.png") })
   await page.keyboard.down("e")
   try {
