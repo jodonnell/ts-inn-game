@@ -119,6 +119,9 @@ being needed in more places at once than you have people.
 
 ## Stage 3: online
 
+> Played and approved after 2.5, apart from the looks. The main rounds of `graphics-upgrade-plan.md` come
+> first, then this.
+
 - [ ] 3.1 **The connection:** the transport interface, its in-memory fake for tests, PeerJS, room codes.
 - [ ] 3.2 **Messages.** Versioned, and everything received is checked before use.
 - [ ] 3.3 **The host's loop:** runs the rules, sends the state, keeps going in a hidden tab. A new game's

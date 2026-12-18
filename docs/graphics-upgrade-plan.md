@@ -4,10 +4,19 @@ Draw the inn as a solid, lit 3D place instead of flat tiles, then improve it in 
 what we did in Hue And Me (`../hue-and-me/main/docs/graphics-upgrade-plan.md` and `characters-plan.md`),
 using its working code where it fits and skipping what it tried and dropped.
 
-> **Paused.** `multiplayer-core-plan.md` comes first. It does or replaces stage 0 and items 1.1, 1.2, 1.9
-> and 1.12 here, and there is no `?view=3d`: the new game is 3D from the start. This plan then carries on
-> from 1.3. Where an item names `roomState`, `roomLoader.ts` or PixiJS, read the new core instead. There are
-> no Tiled maps either: scenery (1.3) is written as data beside the rooms.
+> **Under way,** after stage 2 of `multiplayer-core-plan.md` and before its stage 3: the user played the new
+> game and approved it, apart from how it looks. The core plan did or replaced stage 0 and items 1.1, 1.2,
+> 1.9, 1.11 and 1.12 here. There is no `?view=3d`: the new game, `?new`, is 3D from the start. Where an item
+> names `roomState`, `roomLoader.ts` or PixiJS, read the new core instead. There are no Tiled maps either:
+> scenery (1.3) is written as data beside the rooms.
+>
+> **The order now, biggest difference first:**
+>
+> 1. Light and the finish: 1.8, 2.2, 2.3, 2.5, with 1.10 and 2.1 to keep it fast.
+> 2. Surfaces: 1.4 and 2.4.
+> 3. Furniture and things to look at: 1.3, 1.5, 1.6 and 5.2.
+> 4. People: 1.7, then 4.1 to 4.4.
+> 5. The rest in order. After 4, stop and compare with Hue And Me side by side.
 
 Work through the stages in order. Each item is one PR unless it says otherwise. The flat game stays the
 default until 1.12, and every stage leaves the game playable, so we can stop after any of them.
@@ -55,18 +64,18 @@ don't change. Two things do:
 
 ## Stage 0: solid ground
 
-- [ ] 0.1 **Fix the browser tests.** 3 of 15 fail today, every run, all in `e2e/key-rack.spec.ts`.
+- [x] 0.1 **Fix the browser tests.** 3 of 15 fail today, every run, all in `e2e/key-rack.spec.ts`.
       "assigns room-1" expects the player at x = 96, but `d2cefb9` moved that marker to 128. The cause
       of "recovers from a leaking room" and "cleans the guest's trail" isn't found yet.
 
       These tests are our main proof that the move breaks nothing.
 
-- [ ] 0.2 **Make the checks cover everything.** The unquoted `src/**/*.ts` in `package.json` only reaches
+- [x] 0.2 **Make the checks cover everything.** The unquoted `src/**/*.ts` in `package.json` only reaches
       one folder deep, so `src/ecs/systems/` is never linted or formatted, and `src/render/three/`
       wouldn't be either. Quote the patterns and fix what appears (5 lint errors, 4 unformatted files).
-- [ ] 0.3 **Type-check `src/`.** Nothing runs `tsc` now, and it reports errors in 7 files under `src/`. Add
+- [x] 0.3 **Type-check `src/`.** Nothing runs `tsc` now, and it reports errors in 7 files under `src/`. Add
       `npm run typecheck` for `src/`, and leave the test files' errors for later.
-- [ ] 0.4 **Loading a room stops drawing it.** `roomLoader.ts` makes tile sprites as it sets up collisions
+- [x] 0.4 **Loading a room stops drawing it.** `roomLoader.ts` makes tile sprites as it sets up collisions
       and fixtures. Split them, so a view draws whatever `roomState.activeMapKey` says. This also
       covers part of "Separate persistent world state from the active map view" in `tech-debt.org`.
 
@@ -75,10 +84,10 @@ don't change. Two things do:
 Everything here sits behind `?view=3d` until 1.12. Hue And Me did this in one 5,000-line commit; here it's
 split so each part can be reviewed.
 
-- [ ] 1.1 **The coordinates.** `src/render/three/space.ts`, pure, adapted from Hue And Me's `space.ts` and
+- [x] 1.1 **The coordinates.** `src/render/three/space.ts`, pure, adapted from Hue And Me's `space.ts` and
       `iso.ts`: map to 3D and map to screen, tested against a real three.js camera at several positions
       and window sizes.
-- [ ] 1.2 **A blockout.** The 3D canvas under the PixiJS one, with a plain floor, a box for each collision
+- [x] 1.2 **A blockout.** The 3D canvas under the PixiJS one, with a plain floor, a box for each collision
       wall, simple figures and a camera that follows the manager. Movement keys go by the screen in this
       view only. Maps without scenery (the test maps) keep this look.
 
@@ -97,7 +106,7 @@ split so each part can be reviewed.
 - [ ] 1.7 **People.** The manager with his moustache, navy suit and badge, and the guest as a different
       person, soaked, rather than a tinted manager. They turn, walk and stand.
 - [ ] 1.8 **Light and time of day.** Sun, sky and lamps follow the game clock, replacing the dark overlay.
-- [ ] 1.9 **UI in HTML** (a PR each): clock, interaction prompt, dialogue, cleaning bar.
+- [x] 1.9 **UI in HTML** (a PR each): clock, interaction prompt, dialogue, cleaning bar.
 - [ ] 1.10 **Automatic quality and a loading screen,** from Hue And Me's `quality.ts`.
 - [ ] 1.11 **Test the 3D view.** The full Playwright suite with `?view=3d` (the three tests that walk with
       arrow keys need the turned directions), a whole playthrough of each
