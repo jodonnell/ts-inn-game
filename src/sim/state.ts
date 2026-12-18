@@ -3,6 +3,12 @@ import type { Place, World } from "./world"
 
 export type Player = Readonly<{ id: string; place: Place }>
 
+/** What can change about a bed or leak. */
+export type FixtureState = Readonly<{
+  /** It needs no work now: the bed is made, or the leak contained. */
+  done: boolean
+}>
+
 /**
  * Everything that changes during a game. It is plain JSON data, so it can be
  * sent, saved and compared, and read-only: `tick` makes the next one.
@@ -13,6 +19,8 @@ export type GameState = Readonly<{
   /** The random number generator: see random.ts. */
   random: number
   players: readonly Player[]
+  /** Every fixture of every room, by its id. */
+  fixtures: Readonly<Record<string, FixtureState>>
 }>
 
 export type GameOptions = Readonly<{
@@ -33,5 +41,10 @@ export const createGame = (
     step: 0,
     random: seedRandom(seed),
     players: players.map((id) => ({ id, place: world.playerStart })),
+    fixtures: Object.fromEntries(
+      Object.values(world.maps).flatMap((room) =>
+        room.fixtures.map(({ id, startsDone }) => [id, { done: startsDone }]),
+      ),
+    ),
   }
 }

@@ -189,6 +189,34 @@ describe("when a door opens", () => {
     }
   })
 
+  it("is on a tap that was let go before the step", () => {
+    const tap = { ...NO_INPUT, interactPressed: true }
+    const state = gameOf(innWorld, { ann: atDoor, bob: inRoom })
+    const next = frozenTick(innWorld, state, { ann: tap, bob: tap })
+    expect(placesIn(next)).toEqual({ ann: inRoom, bob: atDoor })
+  })
+
+  it("is beside a fixture that needs work too", () => {
+    const hallDoor = { ...box(20000, 20000, 2000, 2000), to: toLeft }
+    const world = worldWith([hallDoor])
+    const leak = {
+      ...box(20000, 24000, 2000, 2000),
+      id: "leak",
+      type: "leak",
+      startsDone: false,
+      workSteps: 160,
+    } as const
+    const hall = { ...world.maps.hall, fixtures: [leak] }
+    const leaking = { ...world, maps: { ...world.maps, hall } }
+    const state = gameOf(leaking, { ann: inHall(21000, 23000) })
+    const next = frozenTick(leaking, state, { ann: press })
+    expect(next).toEqual({
+      ...state,
+      step: 1,
+      players: [{ id: "ann", place: left }],
+    })
+  })
+
   it("isn't by walking into it, or by holding", () => {
     const world = worldWith([{ ...box(20000, 20000, 2000, 2000), to: toLeft }])
     let state = gameOf(world, { ann: inHall(21000, 25000) })

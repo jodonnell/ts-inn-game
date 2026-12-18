@@ -32,3 +32,5 @@
 - (0.2) Should `AGENTS.md` list `npm run typecheck` with the checks to run after every change? Default: left as it is; the do-plan skill runs it.
 - (1.3) Should players be able to get into the guest room bathrooms? The doorway is exactly as wide as a player, so nobody fits through, in the old game too. Default: left as it is. Widening it is a small change in `src/sim/rooms.ts`; worth deciding when you play 2.5.
 - (1.9) Should guests block players? In the old game they do, but with guests walking about on their own, one could pin a player in place. Default: players and guests walk through each other, as players do.
+- (1.6) When E could both clean and do something else (mud beside a door or a guest), how should it tell them apart? Default: a quick tap opens or talks when you let go, and holding for a quarter of a second cleans. Where only one is possible, E acts at once. Judge the feel when you play 2.5.
+- (1.6) What happens to a half-done job nobody is working on? The old game loses it slowly while you stand beside it, and all at once when you walk away. Default: it always goes slowly, so a friend can pick up where you left off.

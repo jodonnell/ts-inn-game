@@ -1,6 +1,7 @@
 import { CONFIG, type Config } from "./config"
-import { doorInReach, goThrough } from "./doors"
+import { goThrough } from "./doors"
 import { inputOf, type Inputs, type PlayerInput } from "./input"
+import { interactionsOf } from "./interaction"
 import type { GameState, Player } from "./state"
 import { walk } from "./walking"
 import type { World } from "./world"
@@ -21,14 +22,15 @@ const mapShared = <T>(list: readonly T[], change: (item: T) => T) => {
 /** The player after walking, and then acting from where that took them. */
 const stepPlayer = (
   world: World,
+  state: GameState,
   player: Player,
   input: PlayerInput,
   config: Config,
 ): Player => {
   const walked = walk(world, player, input, config)
   if (!input.interactPressed) return walked
-  const door = doorInReach(world, walked.place, config)
-  return door ? goThrough(world, walked, door) : walked
+  const { tap } = interactionsOf(world, state, walked, config)
+  return tap ? goThrough(world, walked, tap.door) : walked
 }
 
 /**
@@ -39,6 +41,6 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => ({
   ...state,
   step: state.step + 1,
   players: mapShared(state.players, (player) =>
-    stepPlayer(world, player, inputOf(inputs, player.id), config),
+    stepPlayer(world, state, player, inputOf(inputs, player.id), config),
   ),
 })

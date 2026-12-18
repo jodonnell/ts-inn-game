@@ -11,6 +11,11 @@ describe("createGame", () => {
       step: 0,
       random: seedRandom(7),
       players: [{ id: "ann", place: start }],
+      fixtures: {
+        "bed-1": { done: true },
+        "bed-2": { done: true },
+        "leak-1": { done: false },
+      },
     })
   })
 

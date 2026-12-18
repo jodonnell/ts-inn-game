@@ -1,0 +1,277 @@
+import { describe, expect, it } from "vitest"
+import { Position } from "@/src/old/ecs/components"
+import { spawnPlayer } from "@/src/old/ecs/entities/player"
+import { createFixtureTargetingSystem } from "@/src/old/ecs/systems/fixtureTargeting"
+import { createGameWorld } from "@/src/old/ecs/world"
+import { guestRoomMaps } from "@/src/old/game/roomContent"
+import type { RoomState } from "@/src/old/game/roomState"
+import { extractFixturePlacements } from "@/src/old/maps/tiled"
+import { CONFIG } from "@/src/sim/config"
+import { interactionsOf } from "@/src/sim/interaction"
+import { innWorld } from "@/src/sim/rooms"
+import { createGame, type GameState } from "@/src/sim/state"
+import {
+  box,
+  type Door,
+  type Fixture,
+  type Place,
+  type World,
+} from "@/src/sim/world"
+import { deepFreeze } from "./frozen"
+
+const gameOf = (world: World, places: Record<string, Place>): GameState => ({
+  ...createGame(world, { seed: 1, players: [] }),
+  players: Object.entries(places).map(([id, place]) => ({ id, place })),
+})
+
+/** What interact would do for each player, by id. */
+const answersIn = (world: World, state: GameState, config = CONFIG) => {
+  deepFreeze([world, state, config])
+  const answers = Object.fromEntries(
+    state.players.map((player) => [
+      player.id,
+      interactionsOf(world, state, player, config),
+    ]),
+  )
+  expect(JSON.parse(JSON.stringify(answers))).toStrictEqual(answers)
+  return answers
+}
+
+const door: Door = {
+  ...box(20000, 20000, 6400, 3200),
+  to: { map: "den", marker: "middle" },
+}
+
+const bed: Fixture = {
+  ...box(20000, 28000, 6400, 3200),
+  id: "bed",
+  type: "bed",
+  startsDone: false,
+  workSteps: 80,
+}
+
+/** A hall and a den of the same size, with these fixtures in each. */
+const worldWith = (
+  hall: readonly Fixture[],
+  den: readonly Fixture[] = [],
+): World => {
+  const room = { width: 60000, height: 60000, walls: [], markers: {} }
+  return {
+    maps: {
+      hall: { ...room, doors: [door], fixtures: hall },
+      den: {
+        ...room,
+        markers: { middle: { x: 5000, y: 5000 } },
+        doors: [],
+        fixtures: den,
+      },
+    },
+    playerStart: { map: "den", x: 5000, y: 5000 },
+    guestRooms: {},
+  }
+}
+
+const inHall = (x: number, y: number): Place => ({ map: "hall", x, y })
+
+// The door's bottom edge is at 23200 and the bed's top edge at 28000.
+const nearBoth = inHall(23000, 25600)
+const nearDoor = inHall(23000, 24000)
+const nearNothing = inHall(5000, 5000)
+
+describe("what a tap would do", () => {
+  it("is to open the door in reach, or nothing", () => {
+    const world = worldWith([])
+    const state = gameOf(world, { ann: nearDoor, bob: nearNothing })
+    expect(answersIn(world, state)).toEqual({
+      ann: { tap: { kind: "door", door }, hold: null },
+      bob: { tap: null, hold: null },
+    })
+  })
+})
+
+describe("what a hold would do", () => {
+  it("is to work on the fixture in reach, without hiding the door", () => {
+    const world = worldWith([bed])
+    const state = gameOf(world, { ann: nearBoth, bob: nearDoor })
+    expect(answersIn(world, state)).toEqual({
+      ann: { tap: { kind: "door", door }, hold: bed },
+      bob: { tap: { kind: "door", door }, hold: null },
+    })
+  })
+
+  it("leaves out fixtures that are done, however near", () => {
+    const made = { ...bed, ...box(20000, 25700, 6400, 100), id: "made" }
+    const world = worldWith([{ ...made, startsDone: true }, bed])
+    const state = gameOf(world, { ann: nearBoth })
+    const { ann } = answersIn(world, state)
+    expect(ann.hold).toEqual(bed)
+  })
+
+  it("goes by the state of the fixtures, not by how they started", () => {
+    const world = worldWith([bed])
+    const game = gameOf(world, { ann: nearBoth })
+    const state = { ...game, fixtures: { bed: { done: true } } }
+    expect(answersIn(world, state).ann.hold).toBeNull()
+  })
+})
+
+describe("the fixture a hold would pick", () => {
+  // The top edge is at 28000 and reach is 3200.
+  it.each([
+    ["as far as reach goes", 24800, bed],
+    ["one unit further", 24799, null],
+  ])("counts from %s", (_, y, hold) => {
+    const world = worldWith([bed])
+    const state = gameOf(world, { ann: inHall(23000, y) })
+    expect(answersIn(world, state).ann.hold).toEqual(hold)
+  })
+
+  it("has the reach in the config", () => {
+    const world = worldWith([bed])
+    const state = gameOf(world, { ann: inHall(23000, 27900) })
+    const holdWith = (reach: number) =>
+      answersIn(world, state, { ...CONFIG, reach }).ann.hold
+    expect(holdWith(100)).toEqual(bed)
+    expect(holdWith(99)).toBeNull()
+  })
+
+  // Centres at 41000 and 44001, so half way is 42500.5.
+  const left = { ...bed, ...box(40000, 30000, 2000, 2000), id: "left" }
+  const right = { ...bed, ...box(43001, 30000, 2000, 2000), id: "right" }
+
+  it.each([
+    ["the nearer", [left, right], 42500, "left"],
+    ["the nearer", [left, right], 42501, "right"],
+    ["the nearer", [right, left], 42500, "left"],
+    ["the nearer", [right, left], 42501, "right"],
+  ])("is %s of two: %#", (_, fixtures, x, id) => {
+    const world = worldWith(fixtures)
+    const state = gameOf(world, { ann: inHall(x, 31000) })
+    expect(answersIn(world, state).ann.hold?.id).toBe(id)
+  })
+
+  // The wide one ends at 26401, with its centre at 23200.5. The small one
+  // starts at 28000, with its centre at 28500. Half way is 25850.25.
+  const wide = { ...bed, ...box(20000, 30000, 6401, 2000), id: "wide" }
+  const small = { ...bed, ...box(28000, 30000, 1000, 2000), id: "small" }
+
+  it.each([
+    ["the nearer centre, not the nearer edge", 26000, "small"],
+    ["the nearer centre by half a unit", 25850, "wide"],
+  ])("has %s", (_, x, id) => {
+    const world = worldWith([small, wide])
+    const state = gameOf(world, { ann: inHall(x, 31000) })
+    expect(answersIn(world, state).ann.hold?.id).toBe(id)
+  })
+
+  const upper = { ...bed, ...box(40000, 30000, 2000, 2000), id: "upper" }
+  const lower = { ...bed, ...box(40000, 34000, 2000, 2000), id: "lower" }
+
+  it.each([
+    [[upper, lower], 32999, "upper"],
+    [[upper, lower], 33001, "lower"],
+    [[lower, upper], 32999, "upper"],
+    [[lower, upper], 33001, "lower"],
+  ])("is the nearer of one above the other: %#", (fixtures, y, id) => {
+    const world = worldWith(fixtures)
+    const state = gameOf(world, { ann: inHall(41000, y) })
+    expect(answersIn(world, state).ann.hold?.id).toBe(id)
+  })
+
+  it("is the first listed of two as near", () => {
+    const even = { ...right, x: 43000 }
+    const pick = (fixtures: Fixture[]) => {
+      const world = worldWith(fixtures)
+      const state = gameOf(world, { ann: inHall(42500, 31000) })
+      return answersIn(world, state).ann.hold?.id
+    }
+    expect(pick([left, even])).toBe("left")
+    expect(pick([even, left])).toBe("right")
+  })
+
+  it("is in the player's own room, for each of two players", () => {
+    const denBed = { ...bed, id: "den-bed" }
+    const places = { ann: nearBoth, bob: { ...nearBoth, map: "den" } }
+    const both = worldWith([bed], [denBed])
+    expect(answersIn(both, gameOf(both, places))).toEqual({
+      ann: { tap: { kind: "door", door }, hold: bed },
+      bob: { tap: null, hold: denBed },
+    })
+    const onlyHall = worldWith([bed])
+    expect(answersIn(onlyHall, gameOf(onlyHall, places)).bob).toEqual({
+      tap: null,
+      hold: null,
+    })
+  })
+})
+
+describe("the answers when the inn opens", () => {
+  const markerPlace = (map: string, marker: string): Place => ({
+    map,
+    ...innWorld.maps[map].markers[marker],
+  })
+
+  it.each<[string, Place, string | null, string | null]>([
+    ["the start", innWorld.playerStart, "room-1", null],
+    ["room 2's door", markerPlace("hallway", "room-2-door"), "room-2", null],
+    ["inside room 1", markerPlace("room-1", "entrance"), "hallway", null],
+    ["inside room 2", markerPlace("room-2", "entrance"), "hallway", null],
+    ["bed 1", { map: "room-1", x: 44800, y: 30400 }, null, null],
+    ["bed 2", { map: "room-2", x: 41000, y: 30400 }, null, null],
+    ["the leak", { map: "room-2", x: 43000, y: 36800 }, null, "leak-1"],
+  ])("at %s", (_, place, leadsTo, fixture) => {
+    const { tap, hold } = answersIn(
+      innWorld,
+      gameOf(innWorld, { ann: place }),
+    ).ann
+    expect([tap?.door.to.map ?? null, hold?.id ?? null]).toEqual([
+      leadsTo,
+      fixture,
+    ])
+  })
+})
+
+/*
+ * Standing all over room 2 in both games, with the bed unmade and the leak
+ * dripping. This goes when the old game does (5.1).
+ */
+describe("holding, compared with the old game", () => {
+  it("works on the same fixture from the same places in room 2", () => {
+    const oldFixtures = extractFixturePlacements(guestRoomMaps.room1)
+    const oldWorld = createGameWorld()
+    const player = spawnPlayer(oldWorld, { x: 0, y: 0 })
+    let chosen: string | null = null
+    const target = createFixtureTargetingSystem(player, {
+      fixtures: oldFixtures.map((fixture) => ({
+        ...fixture,
+        state: "dirty",
+      })),
+      setActiveFixtureId: (id: string | null) => {
+        chosen = id
+      },
+    } as unknown as RoomState)
+    const { width, height, fixtures } = innWorld.maps["room-2"]
+    const oldIds = oldFixtures.map(({ id }) => id)
+    const held = { old: [] as string[], new: [] as string[] }
+    for (let x = 0; x <= width; x += 800) {
+      for (let y = 0; y <= height; y += 800) {
+        Position.x[player] = x / 100
+        Position.y[player] = y / 100
+        target(oldWorld, 1 / 60)
+        const oldFixture = fixtures[oldIds.indexOf(chosen ?? "")]
+        held.old.push(`${x},${y}: ${oldFixture?.id}`)
+        const game = gameOf(innWorld, { ann: { map: "room-2", x, y } })
+        const state = {
+          ...game,
+          fixtures: { ...game.fixtures, "bed-2": { done: false } },
+        }
+        const { hold } = answersIn(innWorld, state).ann
+        held.new.push(`${x},${y}: ${hold?.id}`)
+      }
+    }
+    for (const id of ["bed-2", "leak-1"]) {
+      expect(held.old.some((line) => line.endsWith(id))).toBe(true)
+    }
+    expect(held.new).toEqual(held.old)
+  })
+})
