@@ -1,0 +1,294 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import type { InputSource } from "@/src/session/controls"
+import { createLocalGame, type LocalGame } from "@/src/session/localGame"
+import { CONFIG } from "@/src/sim/config"
+import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
+import { innWorld } from "@/src/sim/rooms"
+import { createGame, type GameState } from "@/src/sim/state"
+import { frozenTick } from "../sim/frozen"
+
+const STEP_MS = 1000 / CONFIG.stepsPerSecond
+
+/** Someone who does the same in every step. */
+const playerWho = (input: Partial<PlayerInput> = {}) => ({
+  update: vi.fn<InputSource["update"]>(),
+  takeInput: vi.fn<InputSource["takeInput"]>(() => ({ ...NO_INPUT, ...input })),
+  release: vi.fn<InputSource["release"]>(),
+})
+
+const setVisibility = (visibility: DocumentVisibilityState) => {
+  Object.defineProperty(document, "visibilityState", {
+    value: visibility,
+    configurable: true,
+  })
+  document.dispatchEvent(new Event("visibilitychange"))
+}
+
+describe("a game on this computer", () => {
+  let now: number
+  let frames: (() => void)[]
+  let games: LocalGame[]
+  beforeEach(() => {
+    now = 1000
+    frames = []
+    games = []
+  })
+  afterEach(() => {
+    games.forEach((game) => game.stop())
+    Reflect.deleteProperty(document, "visibilityState")
+    vi.unstubAllGlobals()
+  })
+
+  const newGame = (players: Record<string, InputSource>) => {
+    const game = createLocalGame({
+      seed: 7,
+      players,
+      now: () => now,
+      scheduleFrame: (callback) => {
+        frames.push(callback)
+        return () => {
+          frames = frames.filter((each) => each !== callback)
+        }
+      },
+    })
+    games.push(game)
+    return game
+  }
+  /** Lets time go by, and then the browser draws a frame. */
+  const frame = (ms: number) => {
+    now += ms
+    const due = frames
+    frames = []
+    due.forEach((callback) => callback())
+  }
+
+  it("starts as a new game, and waits to be started", () => {
+    const game = newGame({ ana: playerWho(), ben: playerWho() })
+    const start = createGame(innWorld, { seed: 7, players: ["ana", "ben"] })
+
+    expect(game.getFrame().current).toEqual(start)
+    expect(game.getFrame().previous).toEqual(start)
+    expect(frames).toEqual([])
+  })
+
+  it("runs the rules at their own pace, with each player's input", () => {
+    const ana = { ...NO_INPUT, moveX: 1 } as const
+    const ben = { ...NO_INPUT, moveY: -1 } as const
+    const players = { ana: playerWho(ana), ben: playerWho(ben) }
+    const game = newGame(players)
+    const start = game.getFrame().current
+    const one = frozenTick(innWorld, start, { ana, ben })
+    const two = frozenTick(innWorld, one, { ana, ben })
+
+    game.start()
+    frame(STEP_MS / 2)
+    expect(game.getFrame().current).toBe(start)
+    frame(STEP_MS / 2)
+    expect(game.getFrame().current).toEqual(one)
+    frame(STEP_MS)
+
+    expect(game.getFrame()).toMatchObject({ previous: one, current: two })
+    expect(players.ana.takeInput).toHaveBeenCalledTimes(2)
+    expect(players.ben.takeInput).toHaveBeenCalledTimes(2)
+  })
+
+  it("looks at the controls in every frame, so no quick press is missed", () => {
+    const ana = playerWho()
+    newGame({ ana }).start()
+
+    frame(STEP_MS / 4)
+    frame(STEP_MS / 4)
+    expect(ana.update).toHaveBeenCalledTimes(2)
+    expect(ana.takeInput).not.toHaveBeenCalled()
+  })
+
+  it("tells how far it is between the last two states", () => {
+    const game = newGame({ ana: playerWho() })
+    game.start()
+
+    frame(STEP_MS * 1.25)
+    expect(game.getFrame().alpha).toBeCloseTo(0.25)
+    now += STEP_MS / 2
+    expect(game.getFrame().alpha).toBeCloseTo(0.75)
+  })
+
+  it("runs a step that is due when a view draws before the game's own frame", () => {
+    const game = newGame({ ana: playerWho() })
+    game.start()
+
+    now += STEP_MS * 1.5
+    expect(game.getFrame().current.step).toBe(1)
+    expect(game.getFrame().alpha).toBeCloseTo(0.5)
+  })
+
+  it("goes on after a long stall without running all of it", () => {
+    const game = newGame({ ana: playerWho() })
+    game.start()
+
+    frame(STEP_MS * 1000)
+    expect(game.getFrame().current.step).toBeLessThanOrEqual(5)
+  })
+
+  it("gives who watches the first state before any step, and then each one", () => {
+    const game = newGame({ ana: playerWho() })
+    const seen: GameState[] = []
+    const { current: start } = game.getFrame()
+    const unwatch = game.watch((state) => seen.push(state))
+    expect(seen).toEqual([start])
+
+    game.start()
+    frame(STEP_MS * 3)
+    expect(seen.map(({ step }) => step)).toEqual([0, 1, 2, 3])
+    expect(seen[3]).toBe(game.getFrame().current)
+
+    unwatch()
+    frame(STEP_MS)
+    expect(seen).toHaveLength(4)
+  })
+
+  it("gives everyone the states in order, even if one asks for a frame", () => {
+    const game = newGame({ ana: playerWho() })
+    const seen: number[] = []
+    game.watch(() => game.getFrame())
+    game.watch(({ step }) => seen.push(step))
+    game.start()
+
+    frame(STEP_MS * 3)
+    expect(seen).toEqual([0, 1, 2, 3])
+  })
+
+  it("starts with none of what was pressed before it", () => {
+    const ana = playerWho()
+    const game = newGame({ ana })
+    expect(ana.release).not.toHaveBeenCalled()
+
+    game.start()
+    expect(ana.release).toHaveBeenCalledOnce()
+    expect(ana.takeInput).not.toHaveBeenCalled()
+  })
+
+  it("runs once, even if it is started twice", () => {
+    const game = newGame({ ana: playerWho() })
+    game.start()
+    game.start()
+    expect(frames).toHaveLength(1)
+  })
+
+  it("stops while the page is hidden, and goes on from there", () => {
+    const ana = playerWho()
+    const game = newGame({ ana })
+    game.start()
+    frame(STEP_MS * 1.25)
+
+    setVisibility("hidden")
+    expect(frames).toEqual([])
+    now += STEP_MS * 100
+    expect(game.getFrame().current.step).toBe(1)
+    expect(game.getFrame().alpha).toBeCloseTo(0.25)
+
+    ana.release.mockClear()
+    setVisibility("visible")
+    expect(ana.release).toHaveBeenCalledOnce()
+    expect(game.getFrame().current.step).toBe(1)
+    expect(game.getFrame().alpha).toBeCloseTo(0.25)
+    frame(STEP_MS * 0.8)
+    expect(game.getFrame().current.step).toBe(2)
+  })
+
+  it("waits for the page to be seen if it starts hidden", () => {
+    const game = newGame({ ana: playerWho() })
+    setVisibility("hidden")
+    game.start()
+    expect(frames).toEqual([])
+
+    setVisibility("visible")
+    frame(STEP_MS)
+    expect(game.getFrame().current.step).toBe(1)
+  })
+
+  it("leaves nothing running once stopped", () => {
+    const game = newGame({ ana: playerWho() })
+    game.start()
+    frame(STEP_MS)
+
+    game.stop()
+    expect(frames).toEqual([])
+    setVisibility("hidden")
+    setVisibility("visible")
+    expect(frames).toEqual([])
+    now += STEP_MS * 3
+    expect(game.getFrame().current.step).toBe(1)
+  })
+
+  it("can be stopped by who watches, in the middle of catching up", () => {
+    const game = newGame({ ana: playerWho() })
+    game.watch(({ step }) => {
+      if (step === 2) game.stop()
+    })
+    game.start()
+
+    frame(STEP_MS * 4)
+    expect(game.getFrame().current.step).toBe(2)
+    expect(frames).toEqual([])
+  })
+
+  it("looks at the controls before it takes a step's input from them", () => {
+    const ana = playerWho()
+    newGame({ ana }).start()
+
+    frame(STEP_MS)
+    expect(ana.takeInput).toHaveBeenCalledOnce()
+    expect(ana.update.mock.invocationCallOrder[0]).toBeLessThan(
+      ana.takeInput.mock.invocationCallOrder[0],
+    )
+  })
+
+  it("goes on after a step that fails, and passes the error on", () => {
+    const ana = playerWho()
+    ana.takeInput.mockImplementationOnce(() => {
+      throw new Error("broken controls")
+    })
+    const game = newGame({ ana })
+    game.start()
+
+    expect(() => frame(STEP_MS)).toThrow("broken controls")
+    expect(frames).toHaveLength(1)
+    frame(STEP_MS)
+    expect(game.getFrame().current.step).toBe(1)
+  })
+
+  it("reports an error of who watches, and still gives others the state", () => {
+    const reportError = vi.fn()
+    vi.stubGlobal("reportError", reportError)
+    const error = new Error("broken sound")
+    const game = newGame({ ana: playerWho() })
+    const seen: number[] = []
+    game.watch(({ step }) => {
+      if (step === 1) throw error
+    })
+    game.watch(({ step }) => seen.push(step))
+    game.start()
+
+    frame(STEP_MS)
+    frame(STEP_MS)
+    expect(seen).toEqual([0, 1, 2])
+    expect(reportError.mock.calls).toEqual([[error]])
+  })
+
+  it("still runs once if who watches stops it and starts it again", () => {
+    const game = newGame({ ana: playerWho() })
+    game.watch(({ step }) => {
+      if (step !== 1) return
+      game.stop()
+      game.start()
+    })
+    game.start()
+
+    frame(STEP_MS)
+    expect(frames).toHaveLength(1)
+    frame(STEP_MS)
+    expect(frames).toHaveLength(1)
+    expect(game.getFrame().current.step).toBe(2)
+  })
+})

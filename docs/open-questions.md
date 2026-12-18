@@ -43,3 +43,4 @@
 - (2.5) If a friend finishes the mud beside a door just before you press E on it, your press opens the door. Should holding E beside a door never open it, for example by opening doors only on release? Default: left as it is.
 - (2.5) Should a guest who comes back to complain be able to keep room 2 if its leak is contained by then? Default: no, as in the old game.
 - (2.5) Nothing ever unmakes a bed, so nobody needs to make one. Should guests leave beds unmade? Default: no, as in the old game.
+- (2.5) Keys go by their position, so WASD keeps its shape on any keyboard layout. On a layout like Dvorak, the key that acts as E types something else. Should prompts show the player's own key? Default: no, prompts say E.

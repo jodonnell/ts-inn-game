@@ -1,0 +1,166 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it } from "vitest"
+import type { InputDevice } from "@/src/session/controls"
+import { createKeyboard } from "@/src/session/keyboard"
+
+const key = (
+  type: "keydown" | "keyup",
+  code: string,
+  init: KeyboardEventInit = {},
+) => {
+  const event = new KeyboardEvent(type, { code, cancelable: true, ...init })
+  window.dispatchEvent(event)
+  return event
+}
+
+describe("the keyboard", () => {
+  let keyboard: InputDevice
+  beforeEach(() => {
+    keyboard = createKeyboard()
+  })
+  afterEach(() => keyboard.dispose())
+
+  const held = () => [...keyboard.held()]
+  const pressed = () => [...keyboard.takePressed()]
+
+  it.each([
+    ["KeyW", "up"],
+    ["ArrowUp", "up"],
+    ["KeyS", "down"],
+    ["ArrowDown", "down"],
+    ["KeyA", "left"],
+    ["ArrowLeft", "left"],
+    ["KeyD", "right"],
+    ["ArrowRight", "right"],
+    ["KeyE", "interact"],
+  ])("holds %s for %s until it is let go", (code, action) => {
+    key("keydown", code)
+    expect(held()).toEqual([action])
+    key("keyup", code)
+    expect(held()).toEqual([])
+  })
+
+  it("ignores other keys", () => {
+    expect(key("keydown", "KeyQ").defaultPrevented).toBe(false)
+    expect(held()).toEqual([])
+  })
+
+  it("keeps its own keys from scrolling the page", () => {
+    expect(key("keydown", "ArrowDown").defaultPrevented).toBe(true)
+  })
+
+  it("holds on while either of two keys for the same thing is down", () => {
+    key("keydown", "KeyW")
+    key("keydown", "ArrowUp")
+    key("keyup", "KeyW")
+    expect(held()).toEqual(["up"])
+  })
+
+  it("hands out a press once, even if it is already over", () => {
+    key("keydown", "KeyE")
+    key("keyup", "KeyE")
+    expect(held()).toEqual([])
+    expect(pressed()).toEqual(["interact"])
+    expect(pressed()).toEqual([])
+  })
+
+  it("counts two presses before it is asked as one", () => {
+    key("keydown", "KeyE")
+    key("keyup", "KeyE")
+    key("keydown", "KeyE")
+    expect(pressed()).toEqual(["interact"])
+    expect(pressed()).toEqual([])
+    expect(held()).toEqual(["interact"])
+  })
+
+  it("doesn't take a repeating key for a press", () => {
+    key("keydown", "KeyE")
+    pressed()
+    key("keydown", "KeyE", { repeat: true })
+    expect(pressed()).toEqual([])
+  })
+
+  it("leaves shortcuts to the browser", () => {
+    for (const modifier of ["ctrlKey", "metaKey", "altKey"]) {
+      const event = key("keydown", "KeyD", { [modifier]: true })
+      expect(event.defaultPrevented).toBe(false)
+    }
+    expect(held()).toEqual([])
+    expect(pressed()).toEqual([])
+  })
+
+  it("lets go of everything when asked, until keys go down anew", () => {
+    key("keydown", "KeyE")
+    key("keydown", "KeyW")
+    keyboard.release()
+    key("keydown", "KeyE", { repeat: true })
+    expect(held()).toEqual([])
+    expect(pressed()).toEqual([])
+
+    key("keyup", "KeyE")
+    key("keydown", "KeyE")
+    expect(held()).toEqual(["interact"])
+    expect(pressed()).toEqual(["interact"])
+  })
+
+  it("lets go of everything when the window loses focus", () => {
+    key("keydown", "KeyE")
+    window.dispatchEvent(new Event("blur"))
+    expect(held()).toEqual([])
+    expect(pressed()).toEqual([])
+  })
+
+  it("lets go of everything with Cmd, as a Mac hides the keys let go with it", () => {
+    key("keydown", "KeyD")
+    key("keyup", "MetaLeft", { key: "Meta" })
+    expect(held()).toEqual([])
+  })
+
+  it("stops listening once disposed", () => {
+    key("keydown", "KeyW")
+    keyboard.dispose()
+    expect(held()).toEqual([])
+    expect(key("keydown", "KeyE").defaultPrevented).toBe(false)
+    expect(held()).toEqual([])
+    expect(pressed()).toEqual([])
+  })
+
+  it("keeps its own keys from scrolling the page as they repeat", () => {
+    key("keydown", "ArrowDown")
+    const event = key("keydown", "ArrowDown", { repeat: true })
+    expect(event.defaultPrevented).toBe(true)
+  })
+
+  it("walks on after Cmd if the key turns out to be down still", () => {
+    key("keydown", "KeyD")
+    pressed()
+    key("keyup", "MetaLeft", { key: "Meta" })
+    key("keydown", "KeyD", { repeat: true })
+    expect(held()).toEqual(["right"])
+    expect(pressed()).toEqual([])
+  })
+
+  it("doesn't go on holding E after Cmd", () => {
+    key("keydown", "KeyE")
+    key("keyup", "MetaLeft", { key: "Meta" })
+    key("keydown", "KeyE", { repeat: true })
+    expect(held()).toEqual([])
+    expect(pressed()).toEqual([])
+  })
+
+  it.each([
+    ["everything is let go", () => keyboard.release()],
+    ["focus is lost", () => window.dispatchEvent(new Event("blur"))],
+  ])("doesn't walk on after Cmd once %s", (_, letGo) => {
+    key("keydown", "KeyD")
+    key("keyup", "MetaLeft", { key: "Meta" })
+    letGo()
+    key("keydown", "KeyD", { repeat: true })
+    expect(held()).toEqual([])
+
+    key("keydown", "KeyW")
+    letGo()
+    key("keydown", "KeyW", { repeat: true })
+    expect(held()).toEqual([])
+  })
+})
