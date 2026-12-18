@@ -64,7 +64,7 @@ being needed in more places at once than you have people.
 - [x] 0.1 **Finish the browser test fix.** All three were out-of-date or racy tests, not new bugs. They did
       show that at normal speed, mud blocks talking to the returned guest until it's scrubbed, which 1.5
       fixes. The old tests run at 120 steps a second and the game at 60, which hid it.
-- [ ] 0.2 **Checks that cover everything.** Quote the file patterns in `package.json`, which skip nested
+- [x] 0.2 **Checks that cover everything.** Quote the file patterns in `package.json`, which skip nested
       folders, and type-check `src/`.
 - [ ] 0.3 **Set the old game aside.** Move it to `src/old/`, changing only import paths. The new one starts
       with `?new`.

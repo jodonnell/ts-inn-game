@@ -1,8 +1,5 @@
 import { expect, test } from "@playwright/test"
-import {
-  getCurrentMapKey,
-  gotoGame,
-} from "@/e2e/helpers/gameTestApi"
+import { getCurrentMapKey, gotoGame } from "@/e2e/helpers/gameTestApi"
 
 test("enters a bedroom when interacting with a hallway door", async ({
   page,
@@ -12,7 +9,5 @@ test("enters a bedroom when interacting with a hallway door", async ({
 
   await page.keyboard.press("e")
 
-  await expect
-    .poll(async () => getCurrentMapKey(page))
-    .toBe("room")
+  await expect.poll(async () => getCurrentMapKey(page)).toBe("room")
 })

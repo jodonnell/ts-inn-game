@@ -77,8 +77,10 @@ export type TilePlacement = {
   tileId: number
 }
 
-export type TilesetResolution = {
-  tileset: TiledTilesetRef
+export type TilesetResolution<
+  TTileset extends TiledTilesetRef = TiledTilesetRef,
+> = {
+  tileset: TTileset
   tileId: number
 }
 
@@ -112,12 +114,12 @@ export const buildTilePlacements = (
   return placements
 }
 
-export const resolveTilesetForGid = (
-  tilesets: TiledTilesetRef[],
+export const resolveTilesetForGid = <TTileset extends TiledTilesetRef>(
+  tilesets: TTileset[],
   gid: number,
-): TilesetResolution | null => {
+): TilesetResolution<TTileset> | null => {
   if (gid <= 0) return null
-  let match: TiledTilesetRef | null = null
+  let match: TTileset | null = null
   for (const tileset of tilesets) {
     if (gid < tileset.firstgid) continue
     if (!match || tileset.firstgid > match.firstgid) {

@@ -6,7 +6,7 @@ import {
 } from "@/src/input/actions"
 
 type KeyboardInputOptions = {
-  target?: Window | Document
+  target?: Window
 }
 
 const keyActions = new Map<string, InputAction>([

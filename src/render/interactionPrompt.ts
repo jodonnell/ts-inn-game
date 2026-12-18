@@ -18,16 +18,16 @@ export type PromptLike = {
   text?: string
 }
 
-export type PromptStore = {
-  prompt: PromptLike | null
-  createPrompt: () => PromptLike
-  addPrompt: (prompt: PromptLike) => void
+export type PromptStore<TPrompt extends PromptLike = PromptLike> = {
+  prompt: TPrompt | null
+  createPrompt: () => TPrompt
+  addPrompt: (prompt: TPrompt) => void
 }
 
 export const createPromptStore = (
   container: Container,
   options: { text?: string; color?: string; fontSize?: number } = {},
-): PromptStore => ({
+): PromptStore<Text> => ({
   prompt: null,
   createPrompt: () => {
     const prompt = new Text({
@@ -45,7 +45,9 @@ export const createPromptStore = (
   },
 })
 
-const ensurePrompt = (store: PromptStore): PromptLike => {
+const ensurePrompt = <TPrompt extends PromptLike>(
+  store: PromptStore<TPrompt>,
+): TPrompt => {
   if (store.prompt) return store.prompt
   const prompt = store.createPrompt()
   store.prompt = prompt
@@ -54,7 +56,11 @@ const ensurePrompt = (store: PromptStore): PromptLike => {
 }
 
 export const createInteractionPromptSystem =
-  (player: number, store: PromptStore, roomState: RoomState) =>
+  <TPrompt extends PromptLike>(
+    player: number,
+    store: PromptStore<TPrompt>,
+    roomState: RoomState,
+  ) =>
   (_world: GameWorld, _dt: number) => {
     void _world
     void _dt

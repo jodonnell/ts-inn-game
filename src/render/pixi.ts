@@ -247,9 +247,12 @@ export const loadTilesetTextures = async ({
   return textures
 }
 
-export type PixiRenderStore = RenderStore & {
-  fixtureStore: FixtureRenderStore
-  npcStore: NpcRenderStore
+type PixiAnimatedSprite = AnimatedSprite & SpriteLike
+type PixiFixtureSprite = Sprite & FixtureSpriteLike
+
+export type PixiRenderStore = RenderStore<PixiAnimatedSprite> & {
+  fixtureStore: FixtureRenderStore<PixiFixtureSprite>
+  npcStore: NpcRenderStore<PixiAnimatedSprite>
 }
 
 export const createPixiRenderStore = (
@@ -259,9 +262,9 @@ export const createPixiRenderStore = (
 ): PixiRenderStore => {
   void app
   container.sortableChildren = true
-  const sprites = new Map<number, SpriteLike>()
-  const fixtureSprites = new Map<string, FixtureSpriteLike>()
-  const npcSprites = new Map<string, SpriteLike>()
+  const sprites = new Map<number, PixiAnimatedSprite>()
+  const fixtureSprites = new Map<string, PixiFixtureSprite>()
+  const npcSprites = new Map<string, PixiAnimatedSprite>()
   const getTexture = (frame: string): Texture => {
     const texture = spritesheet.textures[frame]
     if (!texture) {
@@ -289,7 +292,7 @@ export const createPixiRenderStore = (
     sprites,
     createAnimatedSprite: (frames) => {
       const textures = frames.map(getTexture)
-      const sprite = new AnimatedSprite(textures) as AnimatedSprite & SpriteLike
+      const sprite = new AnimatedSprite(textures) as PixiAnimatedSprite
       sprite.anchor.set(0.5, 1)
       sprite.animationSpeed = 0.15
       sprite.setFrames = (nextFrames) => {
@@ -298,13 +301,12 @@ export const createPixiRenderStore = (
       return sprite
     },
     addSprite: (sprite) => {
-      container.addChild(sprite as Sprite)
+      container.addChild(sprite)
     },
     fixtureStore: {
       sprites: fixtureSprites,
       createSprite: (asset) => {
-        const sprite = new Sprite(getFixtureTexture(asset)) as Sprite &
-          FixtureSpriteLike
+        const sprite = new Sprite(getFixtureTexture(asset)) as PixiFixtureSprite
         sprite.anchor.set(0.5, 1)
         sprite.assetKey = getFixtureAssetKey(asset)
         sprite.setAsset = (nextAsset) => {
@@ -313,18 +315,17 @@ export const createPixiRenderStore = (
         return sprite
       },
       addSprite: (sprite) => {
-        container.addChild(sprite as Sprite)
+        container.addChild(sprite)
       },
       removeSprite: (sprite) => {
-        container.removeChild(sprite as Sprite)
+        container.removeChild(sprite)
       },
     },
     npcStore: {
       sprites: npcSprites,
       createAnimatedSprite: (frames) => {
         const textures = frames.map(getTexture)
-        const sprite = new AnimatedSprite(textures) as AnimatedSprite &
-          SpriteLike
+        const sprite = new AnimatedSprite(textures) as PixiAnimatedSprite
         sprite.anchor.set(0.5, 1)
         sprite.animationSpeed = 0.15
         sprite.setFrames = (nextFrames) => {
@@ -333,10 +334,10 @@ export const createPixiRenderStore = (
         return sprite
       },
       addSprite: (sprite) => {
-        container.addChild(sprite as Sprite)
+        container.addChild(sprite)
       },
       removeSprite: (sprite) => {
-        container.removeChild(sprite as Sprite)
+        container.removeChild(sprite)
       },
     },
   }

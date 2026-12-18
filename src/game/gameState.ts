@@ -40,6 +40,7 @@ import {
 import { createGameText, getGameLocale } from "@/src/game/localization"
 import { createConversationDialogStore } from "@/src/render/conversationDialog"
 import innMap from "@/assets/maps/inn.json"
+import type { TiledMap } from "@/src/maps/tiled"
 import { guestRoomMaps } from "@/src/game/roomContent"
 import dripSfx from "@/assets/sfx/drip.wav"
 import bellSfx from "@/assets/sfx/bell.mp3"
@@ -135,7 +136,7 @@ export const initializeGame = async (): Promise<GameState> => {
   const keyRackStore = createKeyRackStore(actorContainer)
   const renderStore = createPixiRenderStore(app, spritesheet, actorContainer)
   const defaultMapsByKey = {
-    inn: innMap,
+    inn: innMap as TiledMap,
     ...guestRoomMaps,
   }
   const fixtureName = params.has("e2e") ? params.get("fixture") : null

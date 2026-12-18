@@ -1,20 +1,5 @@
-import type { FixtureState } from "@/src/game/roomState"
+import type {} from "@/src/game/testHooks"
 import { expect, type Page } from "@playwright/test"
-
-declare global {
-  interface Window {
-    __gameTestApi?: {
-      getCurrentMapKey?: () => string | null
-      getConversation?: () => { isOpen: boolean; message: string }
-      getFixtureState?: (
-        fixtureId: string,
-      ) => { state: FixtureState; progressMs: number } | null
-      getPlayerPosition: () => { x: number; y: number }
-      movePlayerToFixture?: (fixtureId: string) => boolean
-      movePlayerToNpc?: (npcId: string) => boolean
-    }
-  }
-}
 
 export const gotoGame = async (page: Page, fixture?: string) => {
   const search = fixture ? `?e2e=1&fixture=${fixture}` : "?e2e=1"

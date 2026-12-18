@@ -16,15 +16,15 @@ export type SpriteLike = {
   setFrames: (frames: string[]) => void
 }
 
-export type RenderStore = {
-  sprites: Map<number, SpriteLike>
-  createAnimatedSprite: (frames: string[]) => SpriteLike
-  addSprite: (sprite: SpriteLike) => void
+export type RenderStore<TSprite extends SpriteLike = SpriteLike> = {
+  sprites: Map<number, TSprite>
+  createAnimatedSprite: (frames: string[]) => TSprite
+  addSprite: (sprite: TSprite) => void
 }
 
-export const createPlayerRenderSystem = (
+export const createPlayerRenderSystem = <TSprite extends SpriteLike>(
   player: number,
-  store: RenderStore,
+  store: RenderStore<TSprite>,
 ) => {
   let lastDirection: ManagerDirection = "front"
   let lastAnimationKey: string | null = null

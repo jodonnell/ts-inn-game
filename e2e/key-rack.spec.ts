@@ -1,5 +1,9 @@
 import { expect, test, type Page } from "@playwright/test"
-import { gotoGame, holdKeyUntil, setPlayerPosition } from "./helpers/gameTestApi"
+import {
+  gotoGame,
+  holdKeyUntil,
+  setPlayerPosition,
+} from "./helpers/gameTestApi"
 import type { GameTestApi } from "@/src/game/testHooks"
 
 // A queued press acts wherever the player stands when the next tick runs, so
@@ -237,30 +241,46 @@ test("recovers from a leaking room by exchanging keys at reception", async ({
   await page.screenshot({ path: testInfo.outputPath("replacement-room.png") })
 })
 
-test("cleans the guest's trail and finds it still cleaned after returning", async ({ page }, testInfo) => {
+test("cleans the guest's trail and finds it still cleaned after returning", async ({
+  page,
+}, testInfo) => {
   const errors: string[] = []
-  page.on("pageerror", error => errors.push(error.message))
+  page.on("pageerror", (error) => errors.push(error.message))
   await gotoGame(page)
   await setPlayerPosition(page, 552, 208)
   await page.keyboard.press("e")
   await expectKeyInHand(page, "room-1")
   await setPlayerPosition(page, 544, 240)
   await page.keyboard.press("e")
-  await expect.poll(() => page.evaluate(() => window.__gameTestApi?.getConversation?.().message)).toContain("50")
+  await expect
+    .poll(() =>
+      page.evaluate(() => window.__gameTestApi?.getConversation?.().message),
+    )
+    .toContain("50")
   await page.keyboard.press("e")
-  const spot = (id: string) => page.evaluate(id => (window.__gameTestApi as GameTestApi).getFixtureState(id), id)
+  const spot = (id: string) =>
+    page.evaluate(
+      (id) => (window.__gameTestApi as GameTestApi).getFixtureState(id),
+      id,
+    )
   await expect.poll(() => spot("guest-mud-3")).toMatchObject({ state: "dirty" })
   await setPlayerPosition(page, 504, 280)
   await page.screenshot({ path: testInfo.outputPath("mud-before.png") })
   await page.keyboard.down("e")
   try {
-    await expect.poll(() => spot("guest-mud-1"), { timeout: 5000 }).toMatchObject({ state: "clean" })
+    await expect
+      .poll(() => spot("guest-mud-1"), { timeout: 5000 })
+      .toMatchObject({ state: "clean" })
   } finally {
     await page.keyboard.up("e")
   }
   await page.screenshot({ path: testInfo.outputPath("mud-after.png") })
-  await page.evaluate(() => (window.__gameTestApi as GameTestApi).teleportTo("room"))
-  await page.evaluate(() => (window.__gameTestApi as GameTestApi).teleportTo("hallway"))
+  await page.evaluate(() =>
+    (window.__gameTestApi as GameTestApi).teleportTo("room"),
+  )
+  await page.evaluate(() =>
+    (window.__gameTestApi as GameTestApi).teleportTo("hallway"),
+  )
   expect(await spot("guest-mud-1")).toMatchObject({ state: "clean" })
   expect(await spot("guest-mud-2")).toMatchObject({ state: "dirty" })
   expect(await spot("guest-mud-3")).toMatchObject({ state: "dirty" })

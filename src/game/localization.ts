@@ -160,7 +160,7 @@ export const createGameText = (locale: GameLocale = "en"): GameText => {
 
   void i18n.init({
     fallbackLng: "en",
-    initImmediate: false,
+    initAsync: false,
     interpolation: {
       escapeValue: false,
     },

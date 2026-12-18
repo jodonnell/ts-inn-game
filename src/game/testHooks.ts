@@ -34,6 +34,12 @@ export type GameTestApi = {
   getCurrentMapKey: () => string | null
 }
 
+declare global {
+  interface Window {
+    __gameTestApi?: GameTestApi
+  }
+}
+
 export const createGameTestApi = (state: GameTestState): GameTestApi => ({
   getRooms: () => state.roomState.rooms.map((room) => ({ ...room })),
   setPlayerPosition: (x, y) => {

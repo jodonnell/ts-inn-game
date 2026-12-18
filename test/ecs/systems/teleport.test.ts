@@ -22,7 +22,12 @@ describe("teleport system", () => {
     }
     const input = { consume: vi.fn(() => false) }
     const teleportTo = vi.fn()
-    const system = createTeleportSystem(player, teleportState, input, teleportTo)
+    const system = createTeleportSystem(
+      player,
+      teleportState,
+      input,
+      teleportTo,
+    )
 
     Position.x[player] = 5
     Position.y[player] = 5
@@ -63,7 +68,12 @@ describe("teleport system", () => {
     }
     const input = { consume: vi.fn(() => false) }
     const teleportTo = vi.fn()
-    const system = createTeleportSystem(player, teleportState, input, teleportTo)
+    const system = createTeleportSystem(
+      player,
+      teleportState,
+      input,
+      teleportTo,
+    )
 
     Position.x[player] = 15
     Position.y[player] = 15
@@ -97,7 +107,12 @@ describe("teleport system", () => {
     }
     const input = { consume: vi.fn(() => true) }
     const teleportTo = vi.fn()
-    const system = createTeleportSystem(player, teleportState, input, teleportTo)
+    const system = createTeleportSystem(
+      player,
+      teleportState,
+      input,
+      teleportTo,
+    )
 
     Position.x[player] = 240
     Position.y[player] = 240
@@ -125,7 +140,12 @@ describe("teleport system", () => {
     }
     const input = { consume: vi.fn(() => true) }
     const teleportTo = vi.fn()
-    const system = createTeleportSystem(player, teleportState, input, teleportTo)
+    const system = createTeleportSystem(
+      player,
+      teleportState,
+      input,
+      teleportTo,
+    )
 
     Position.x[player] = 224
     Position.y[player] = 256

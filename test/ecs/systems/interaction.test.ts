@@ -72,7 +72,7 @@ describe("interaction system", () => {
   it("plays a sound when interacting within range", () => {
     const world = createGameWorld()
     const player = spawnPlayer(world, { x: 0, y: 0 })
-    const input = { consume: (_action: string) => true }
+    const input = { consume: () => true }
     const roomState = createRoomState()
     roomState.replaceInteractionPoint({
       x: 0,
@@ -91,7 +91,7 @@ describe("interaction system", () => {
   it("skips sound when interacting out of range", () => {
     const world = createGameWorld()
     const player = spawnPlayer(world, { x: 10, y: 10 })
-    const input = { consume: (_action: string) => true }
+    const input = { consume: () => true }
     const roomState = createRoomState()
     roomState.replaceInteractionPoint({
       x: 0,
@@ -129,7 +129,7 @@ describe("interaction system", () => {
   it("does not play the bell sound when a fixture is currently targeted", () => {
     const world = createGameWorld()
     const player = spawnPlayer(world, { x: 0, y: 0 })
-    const input = { consume: (_action: string) => true }
+    const input = { consume: () => true }
     const roomState = createRoomState()
     roomState.replaceInteractionPoint({
       x: 0,
@@ -162,7 +162,7 @@ describe("interaction system", () => {
   it("starts talking to an npc when interacting within range", () => {
     const world = createGameWorld()
     const player = spawnPlayer(world, { x: 352, y: 264 })
-    const input = { consume: (_action: string) => true }
+    const input = { consume: () => true }
     const roomState = createRoomState()
     roomState.replaceNpcs([
       {
@@ -203,7 +203,7 @@ describe("interaction system", () => {
   it("does not start talking to an npc when interacting out of range", () => {
     const world = createGameWorld()
     const player = spawnPlayer(world, { x: 352, y: 300 })
-    const input = { consume: (_action: string) => true }
+    const input = { consume: () => true }
     const roomState = createRoomState()
     roomState.replaceNpcs([
       {

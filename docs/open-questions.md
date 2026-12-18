@@ -26,3 +26,7 @@
 - The first meaningful choice is tied to room assignment under bad conditions.
 - The nicest room has a leak, so the best room on paper may not be sellable.
 - The storm can create muddy footprints and tracked-in water as an immediate cleanup problem.
+
+## Multiplayer Core Plan
+
+- (0.2) Should `AGENTS.md` list `npm run typecheck` with the checks to run after every change? Default: left as it is; the do-plan skill runs it.

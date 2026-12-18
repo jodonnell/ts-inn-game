@@ -12,16 +12,18 @@ export type FixtureSpriteLike = {
   setAsset: (asset: FixtureAsset) => void
 }
 
-export type FixtureRenderStore = {
-  sprites: Map<string, FixtureSpriteLike>
-  createSprite: (asset: FixtureAsset) => FixtureSpriteLike
-  addSprite: (sprite: FixtureSpriteLike) => void
-  removeSprite: (sprite: FixtureSpriteLike) => void
+export type FixtureRenderStore<
+  TSprite extends FixtureSpriteLike = FixtureSpriteLike,
+> = {
+  sprites: Map<string, TSprite>
+  createSprite: (asset: FixtureAsset) => TSprite
+  addSprite: (sprite: TSprite) => void
+  removeSprite: (sprite: TSprite) => void
 }
 
-export const createFixtureRenderSystem = (
+export const createFixtureRenderSystem = <TSprite extends FixtureSpriteLike>(
   roomState: RoomState,
-  store: FixtureRenderStore,
+  store: FixtureRenderStore<TSprite>,
   dripSound?: InteractionSound,
 ) => {
   let dripSeconds = 0

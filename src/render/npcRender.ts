@@ -7,16 +7,16 @@ import {
 } from "@/src/render/managerAnimation"
 import type { SpriteLike } from "@/src/render/playerRender"
 
-export type NpcRenderStore = {
-  sprites: Map<string, SpriteLike>
-  createAnimatedSprite: (frames: string[]) => SpriteLike
-  addSprite: (sprite: SpriteLike) => void
-  removeSprite: (sprite: SpriteLike) => void
+export type NpcRenderStore<TSprite extends SpriteLike = SpriteLike> = {
+  sprites: Map<string, TSprite>
+  createAnimatedSprite: (frames: string[]) => TSprite
+  addSprite: (sprite: TSprite) => void
+  removeSprite: (sprite: TSprite) => void
 }
 
-export const createNpcRenderSystem = (
+export const createNpcRenderSystem = <TSprite extends SpriteLike>(
   roomState: RoomState,
-  store: NpcRenderStore,
+  store: NpcRenderStore<TSprite>,
 ) => {
   const lastPositions = new Map<string, { x: number; y: number }>()
   const lastDirections = new Map<string, ManagerDirection>()

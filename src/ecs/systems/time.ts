@@ -15,7 +15,9 @@ export type GameTimeConfig = {
 const normalizeMinutes = (minutes: number) =>
   ((minutes % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY
 
-export const createGameTimeState = (startMinutes = 5 * 60 + 32): GameTimeState => ({
+export const createGameTimeState = (
+  startMinutes = 5 * 60 + 32,
+): GameTimeState => ({
   minutes: normalizeMinutes(startMinutes),
   daysPassed: 0,
 })
@@ -29,8 +31,7 @@ export const createTimeSystem =
     void _world
     const realMinutesPerDay =
       config.realMinutesPerDay ?? DEFAULT_REAL_MINUTES_PER_GAME_DAY
-    const gameMinutesPerSecond =
-      resolveGameMinutesPerSecond(realMinutesPerDay)
+    const gameMinutesPerSecond = resolveGameMinutesPerSecond(realMinutesPerDay)
     const nextMinutes = state.minutes + dt * gameMinutesPerSecond
     if (nextMinutes >= MINUTES_PER_DAY) {
       state.daysPassed += Math.floor(nextMinutes / MINUTES_PER_DAY)
