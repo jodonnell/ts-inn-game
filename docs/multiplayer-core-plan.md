@@ -1,7 +1,7 @@
 # Multiplayer core plan
 
-Rebuild the rules of the game around several players, then put them online. The maps, dialogue, story and
-design docs stay. The structure, networking and parts of the drawing come from Hue And Me
+Rebuild the rules of the game around several players, then put them online. The room layout, dialogue, story
+and design docs stay. The structure, networking and parts of the drawing come from Hue And Me
 (`/Users/jacobodonnell/programming/hue-and-me/main`), copied in small reviewed pieces with their tests.
 
 The graphics plan (`graphics-upgrade-plan.md`) carries on after this one.
@@ -51,9 +51,9 @@ being needed in more places at once than you have people.
 
 ### Shared shapes for stage 1
 
-- **`World`** is what never changes: each map's size, walls, doors, markers and starting fixtures, read from
-  the Tiled files. `src/session/` loads the files and hands plain data to a parser in `src/sim/`. It is
-  passed beside the state, never put in it, so it's never sent or saved.
+- **`World`** is what never changes: each room's size, walls, doors, markers and starting fixtures. It's
+  written by hand as plain TypeScript data in `src/sim/`, not read from Tiled files, which mostly held the
+  flat tile art. It is passed beside the state, never put in it, so it's never sent or saved.
 - **`GameState`** is everything that changes. Plain JSON: lists and records keyed by string ids, no classes,
   `Map`, `undefined` or cycles. `tick(world, state, inputs, config)` returns a new state and leaves the
   old one alone, sharing what didn't change.
@@ -86,8 +86,8 @@ being needed in more places at once than you have people.
 
 ## Stage 1: the rules, with no screen
 
-- [ ] 1.1 **Rooms from the maps.** Walls, doors, markers and fixtures of every Tiled map, read once and
-      checked, with clear errors.
+- [ ] 1.1 **Rooms as data.** Walls, doors, markers and fixtures of every room, written in one readable file
+      with today's layout, and checked for doors that lead nowhere and the like.
 - [ ] 1.2 **State and step.** The game state, the seeded random numbers, and one `tick(state, inputs)`.
 - [ ] 1.3 **Walking,** with today's speed and walls, for any number of players.
 - [ ] 1.4 **Doors.** A player goes through alone; the other stays where they are.
@@ -139,7 +139,7 @@ being needed in more places at once than you have people.
 ## Stage 5: switch over
 
 - [ ] 5.1 **The new game becomes the game.** Every browser test scenario has a match in the new one. Then
-      remove `src/old/`, bitECS, PixiJS and the sheets they used.
+      remove `src/old/`, bitECS, PixiJS, the Tiled maps and the sheets they used.
 - [ ] 5.2 **The desktop app.** Check the packaged Electron build, online play included.
 - [ ] 5.3 **Docs.** Rewrite `ARCHITECTURE.md`, and close or update `tech-debt.org`.
 

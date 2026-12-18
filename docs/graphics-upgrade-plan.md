@@ -6,7 +6,8 @@ using its working code where it fits and skipping what it tried and dropped.
 
 > **Paused.** `multiplayer-core-plan.md` comes first. It does or replaces stage 0 and items 1.1, 1.2, 1.9
 > and 1.12 here, and there is no `?view=3d`: the new game is 3D from the start. This plan then carries on
-> from 1.3. Where an item names `roomState`, `roomLoader.ts` or PixiJS, read the new core instead.
+> from 1.3. Where an item names `roomState`, `roomLoader.ts` or PixiJS, read the new core instead. There are
+> no Tiled maps either: scenery (1.3) is written as data beside the rooms.
 
 Work through the stages in order. Each item is one PR unless it says otherwise. The flat game stays the
 default until 1.12, and every stage leaves the game playable, so we can stop after any of them.
