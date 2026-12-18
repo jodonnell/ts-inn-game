@@ -11,7 +11,7 @@ export default defineConfig({
     },
   },
   test: {
-    include: ["test/**/*.{ts,tsx}"],
+    include: ["test/**/*.test.{ts,tsx}"],
     environment: "node",
     globals: true,
     clearMocks: true,

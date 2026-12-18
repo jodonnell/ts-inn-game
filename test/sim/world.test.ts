@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest"
 import { box, buildWorld, type InnPlan, type RoomPlan } from "@/src/sim/world"
 
+/** A plan that a test may change, to break it. */
+type Draft<T> = { -readonly [Key in keyof T]: Draft<T[Key]> }
+
 /** A made-up room of 10 by 5 tiles. */
-const room = (fields: Partial<RoomPlan> = {}): RoomPlan => ({
+const room = (fields: Partial<Draft<RoomPlan>> = {}): Draft<RoomPlan> => ({
   width: 10,
   height: 5,
   walls: [],
@@ -13,7 +16,7 @@ const room = (fields: Partial<RoomPlan> = {}): RoomPlan => ({
 })
 
 /** A hall and one guest room, joined by doors. */
-const smallInn = (): InnPlan => ({
+const smallInn = (): Draft<InnPlan> => ({
   rooms: {
     hall: room({
       markers: { outside: { x: 4, y: 2 } },
@@ -33,6 +36,7 @@ const smallInn = (): InnPlan => ({
       ],
     }),
   },
+  playerStart: { map: "hall", marker: "outside" },
   guestRooms: {
     den: {
       hallwayEntrance: { map: "hall", marker: "outside" },
@@ -42,6 +46,14 @@ const smallInn = (): InnPlan => ({
     },
   },
 })
+
+/** Builds only some rooms, beside a lobby where players start. */
+const buildMaps = (rooms: Record<string, RoomPlan>) =>
+  buildWorld({
+    guestRooms: {},
+    playerStart: { map: "lobby", marker: "start" },
+    rooms: { ...rooms, lobby: room({ markers: { start: { x: 0, y: 0 } } }) },
+  }).maps
 
 /** The lines of the error building the inn throws. */
 const problemsOf = (inn: InnPlan) => {
@@ -55,12 +67,9 @@ const problemsOf = (inn: InnPlan) => {
 
 describe("buildWorld", () => {
   it("turns sizes and walls from tiles into units", () => {
-    const { maps } = buildWorld({
-      guestRooms: {},
-      rooms: {
-        hall: room({ walls: [box(1, 2, 3, 0.5)] }),
-        attic: room({ width: 1.1 }),
-      },
+    const maps = buildMaps({
+      hall: room({ walls: [box(1, 2, 3, 0.5)] }),
+      attic: room({ width: 1.1 }),
     })
     expect(maps.hall).toMatchObject({
       width: 32000,
@@ -71,18 +80,13 @@ describe("buildWorld", () => {
   })
 
   it("turns markers and doors into units", () => {
-    const { hall, attic } = buildWorld({
-      guestRooms: {},
-      rooms: {
-        hall: room({
-          markers: { ladder: { x: 4, y: 2.5 } },
-          doors: [
-            { ...box(4, 1, 2, 1), to: { map: "attic", marker: "hatch" } },
-          ],
-        }),
-        attic: room({ markers: { hatch: { x: 0, y: 1 } } }),
-      },
-    }).maps
+    const { hall, attic } = buildMaps({
+      hall: room({
+        markers: { ladder: { x: 4, y: 2.5 } },
+        doors: [{ ...box(4, 1, 2, 1), to: { map: "attic", marker: "hatch" } }],
+      }),
+      attic: room({ markers: { hatch: { x: 0, y: 1 } } }),
+    })
     expect(hall.markers).toEqual({ ladder: { x: 12800, y: 8000 } })
     expect(hall.doors).toEqual([
       {
@@ -98,29 +102,26 @@ describe("buildWorld", () => {
   })
 
   it("turns fixtures into units, with their work in whole steps", () => {
-    const { fixtures } = buildWorld({
-      guestRooms: {},
-      rooms: {
-        hall: room({
-          fixtures: [
-            {
-              ...box(1, 1, 2, 2),
-              id: "bed",
-              type: "bed",
-              seconds: 4,
-              startsDone: true,
-            },
-            {
-              ...box(5, 1, 2, 1),
-              id: "leak",
-              type: "leak",
-              seconds: 0.51,
-              startsDone: false,
-            },
-          ],
-        }),
-      },
-    }).maps.hall
+    const { fixtures } = buildMaps({
+      hall: room({
+        fixtures: [
+          {
+            ...box(1, 1, 2, 2),
+            id: "bed",
+            type: "bed",
+            seconds: 4,
+            startsDone: true,
+          },
+          {
+            ...box(5, 1, 2, 1),
+            id: "leak",
+            type: "leak",
+            seconds: 0.51,
+            startsDone: false,
+          },
+        ],
+      }),
+    }).hall
     expect(fixtures).toEqual([
       {
         x: 3200,
@@ -145,6 +146,17 @@ describe("buildWorld", () => {
     ])
   })
 
+  it("follows the numbers it is given", () => {
+    const world = buildWorld(smallInn(), {
+      unitsPerTile: 10,
+      stepsPerSecond: 2,
+    })
+    expect(world.playerStart).toEqual({ map: "hall", x: 40, y: 20 })
+    expect(world.maps.den).toMatchObject({ width: 100, height: 50 })
+    expect(world.maps.den.fixtures[0]).toMatchObject({ x: 70, workSteps: 8 })
+    expect(world.guestRooms.den.keySlot).toMatchObject({ x: 80, width: 5 })
+  })
+
   it("finds each guest room's places and key slot", () => {
     expect(buildWorld(smallInn()).guestRooms).toEqual({
       den: {
@@ -163,6 +175,14 @@ describe("buildWorld", () => {
     })
   })
 
+  it("finds where players start", () => {
+    expect(buildWorld(smallInn()).playerStart).toEqual({
+      map: "hall",
+      x: 12800,
+      y: 6400,
+    })
+  })
+
   it("reports every missing place together, naming the room and the thing", () => {
     const inn = smallInn()
     inn.rooms.hall.doors = [
@@ -170,6 +190,7 @@ describe("buildWorld", () => {
       { ...box(4, 1, 2, 1), to: { map: "cellar", marker: "a" } },
       { ...box(8, 1, 2, 1), to: { map: "den", marker: "toString" } },
     ]
+    inn.playerStart.marker = "porch"
     inn.guestRooms.den.hallwayEntrance.marker = "nowhere"
     inn.guestRooms.den.interiorEntrance = "gone"
     inn.guestRooms.den.keySlot.map = "lobby"
@@ -180,6 +201,7 @@ describe("buildWorld", () => {
     expect(problemsOf(inn)).toEqual([
       'Room "hall", door 2: there is no room "cellar"',
       'Room "hall", door 3: room "den" has no marker "toString"',
+      'Player start: room "hall" has no marker "porch"',
       'Guest room "den", hallway entrance: room "hall" has no marker "nowhere"',
       'Guest room "den", interior entrance: room "den" has no marker "gone"',
       'Guest room "den", key slot: there is no room "lobby"',

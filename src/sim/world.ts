@@ -1,47 +1,58 @@
-import { STEPS_PER_SECOND, UNITS_PER_TILE } from "./config"
+import { CONFIG, type Config } from "./config"
 
-export type Point = { x: number; y: number }
-export type Rect = Point & { width: number; height: number }
+/*
+ * Every type here is read-only: all games in a program share one world, so no
+ * rule may write to it.
+ */
+
+type ByName<T> = Readonly<Record<string, T>>
+
+export type Point = Readonly<{ x: number; y: number }>
+export type Rect = Point & Readonly<{ width: number; height: number }>
 
 /** A spot in the inn, in units. */
-export type Place = Point & { map: string }
+export type Place = Point & Readonly<{ map: string }>
 
 /** A named spot in a map. */
-export type MarkerRef = { map: string; marker: string }
+export type MarkerRef = Readonly<{ map: string; marker: string }>
 
 /** Opened with a press by someone near it, who arrives at the marker. */
-export type Door = Rect & { to: MarkerRef }
+export type Door = Rect & Readonly<{ to: MarkerRef }>
 
-/** Something to clean or contain that is there from the start. */
-type StartingFixture = Rect & {
-  /** Unique in the whole inn. */
-  id: string
-  type: "bed" | "leak"
-  /** It needs no work at first, like a made bed. */
-  startsDone: boolean
-}
+/**
+ * Something to clean or contain that is there from the start. Nobody can walk
+ * through it, just like a wall, though it isn't listed in the room's walls.
+ */
+type StartingFixture = Rect &
+  Readonly<{
+    /** Unique in the whole inn. */
+    id: string
+    type: "bed" | "leak"
+    /** It needs no work at first, like a made bed. */
+    startsDone: boolean
+  }>
 
 /** Where a room's key hangs when nobody has it. */
-export type KeySlot = Rect & { map: string; label: string }
+export type KeySlot = Rect & Readonly<{ map: string; label: string }>
 
 /*
  * Plans: how rooms are written by hand, in tiles.
  */
 
 /** `seconds` is how long one person takes to finish it. */
-export type FixturePlan = StartingFixture & { seconds: number }
+export type FixturePlan = StartingFixture & Readonly<{ seconds: number }>
 
-export type RoomPlan = {
+export type RoomPlan = Readonly<{
   width: number
   height: number
-  walls: Rect[]
+  walls: readonly Rect[]
   /** Spots where people arrive or stand, by name. */
-  markers: Record<string, Point>
-  doors: Door[]
-  fixtures: FixturePlan[]
-}
+  markers: ByName<Point>
+  doors: readonly Door[]
+  fixtures: readonly FixturePlan[]
+}>
 
-export type GuestRoomPlan = {
+export type GuestRoomPlan = Readonly<{
   /** In the hallway, in front of the room's door. */
   hallwayEntrance: MarkerRef
   /** The room's own marker, just inside its door. */
@@ -49,13 +60,15 @@ export type GuestRoomPlan = {
   /** The room's own marker, where a guest settles. */
   guestDestination: string
   keySlot: KeySlot
-}
+}>
 
-export type InnPlan = {
-  rooms: Record<string, RoomPlan>
+export type InnPlan = Readonly<{
+  rooms: ByName<RoomPlan>
+  /** Every player starts here. */
+  playerStart: MarkerRef
   /** The rooms guests can be given, by the name of their map. */
-  guestRooms: Record<string, GuestRoomPlan>
-}
+  guestRooms: ByName<GuestRoomPlan>
+}>
 
 /** A rectangle, from its left and top. */
 export const box = (
@@ -70,45 +83,45 @@ export const box = (
  */
 
 /** `workSteps` is how many steps one person takes to finish it. */
-export type Fixture = StartingFixture & { workSteps: number }
+export type Fixture = StartingFixture & Readonly<{ workSteps: number }>
 
-export type RoomMap = {
+export type RoomMap = Readonly<{
   width: number
   height: number
-  walls: Rect[]
-  markers: Record<string, Point>
-  doors: Door[]
-  fixtures: Fixture[]
-}
+  /** Fixtures block walking too. */
+  walls: readonly Rect[]
+  markers: ByName<Point>
+  doors: readonly Door[]
+  fixtures: readonly Fixture[]
+}>
 
-export type GuestRoom = {
+export type GuestRoom = Readonly<{
   hallwayEntrance: Place
   interiorEntrance: Place
   guestDestination: Place
   keySlot: KeySlot
-}
+}>
 
-export type World = {
-  maps: Record<string, RoomMap>
+export type World = Readonly<{
+  maps: ByName<RoomMap>
+  playerStart: Place
   /** By the name of their map. */
-  guestRooms: Record<string, GuestRoom>
-}
+  guestRooms: ByName<GuestRoom>
+}>
 
-const toUnits = (tiles: number) => Math.round(tiles * UNITS_PER_TILE)
+const toUnits = (tiles: number, config: Config) =>
+  Math.round(tiles * config.unitsPerTile)
 
-const pointToUnits = ({ x, y }: Point): Point => ({
-  x: toUnits(x),
-  y: toUnits(y),
+const pointToUnits = ({ x, y }: Point, config: Config): Point => ({
+  x: toUnits(x, config),
+  y: toUnits(y, config),
 })
 
-const rectToUnits = ({ x, y, width, height }: Rect): Rect => ({
-  x: toUnits(x),
-  y: toUnits(y),
-  width: toUnits(width),
-  height: toUnits(height),
+const rectToUnits = (rect: Rect, config: Config): Rect => ({
+  ...pointToUnits(rect, config),
+  width: toUnits(rect.width, config),
+  height: toUnits(rect.height, config),
 })
-
-const toSteps = (seconds: number) => Math.round(seconds * STEPS_PER_SECOND)
 
 const mapValues = <T, U>(
   record: Record<string, T>,
@@ -118,25 +131,29 @@ const mapValues = <T, U>(
     Object.entries(record).map(([key, value]) => [key, convert(value, key)]),
   )
 
-const buildFixture = ({ seconds, ...fixture }: FixturePlan): Fixture => ({
+const buildFixture = (
+  { seconds, ...fixture }: FixturePlan,
+  config: Config,
+): Fixture => ({
   ...fixture,
-  ...rectToUnits(fixture),
-  workSteps: toSteps(seconds),
+  ...rectToUnits(fixture, config),
+  workSteps: Math.round(seconds * config.stepsPerSecond),
 })
 
-const buildRoom = (plan: RoomPlan): RoomMap => ({
-  width: toUnits(plan.width),
-  height: toUnits(plan.height),
-  walls: plan.walls.map(rectToUnits),
-  markers: mapValues(plan.markers, pointToUnits),
-  doors: plan.doors.map((door) => ({ ...door, ...rectToUnits(door) })),
-  fixtures: plan.fixtures.map(buildFixture),
+const buildRoom = (plan: RoomPlan, config: Config): RoomMap => ({
+  width: toUnits(plan.width, config),
+  height: toUnits(plan.height, config),
+  walls: plan.walls.map((wall) => rectToUnits(wall, config)),
+  markers: mapValues(plan.markers, (point) => pointToUnits(point, config)),
+  doors: plan.doors.map((door) => ({ ...door, ...rectToUnits(door, config) })),
+  fixtures: plan.fixtures.map((fixture) => buildFixture(fixture, config)),
 })
 
 /** What is wrong with the rooms that the types can't rule out. */
 const findProblems = (
   maps: Record<string, RoomMap>,
-  guestRooms: Record<string, GuestRoomPlan>,
+  { playerStart, guestRooms }: InnPlan,
+  config: Config,
 ): string[] => {
   const problems: string[] = []
   const checkSize = (name: string, size: { width: number; height: number }) => {
@@ -182,6 +199,8 @@ const findProblems = (
     }
   }
 
+  checkMarker("Player start", playerStart)
+
   for (const [map, room] of Object.entries(guestRooms)) {
     const roomName = `Guest room "${map}"`
     const { interiorEntrance, guestDestination, keySlot } = room
@@ -195,15 +214,15 @@ const findProblems = (
       marker: guestDestination,
     })
     checkRoomExists(`${roomName}, key slot`, keySlot.map)
-    checkSize(`${roomName}, key slot`, rectToUnits(keySlot))
+    checkSize(`${roomName}, key slot`, rectToUnits(keySlot, config))
   }
   return problems
 }
 
 /** Throws an error listing everything wrong with the plan, a line each. */
-export const buildWorld = (plan: InnPlan): World => {
-  const maps = mapValues(plan.rooms, buildRoom)
-  const problems = findProblems(maps, plan.guestRooms)
+export const buildWorld = (plan: InnPlan, config = CONFIG): World => {
+  const maps = mapValues(plan.rooms, (room) => buildRoom(room, config))
+  const problems = findProblems(maps, plan, config)
   if (problems.length > 0) throw new Error(problems.join("\n"))
   const placeOf = ({ map, marker }: MarkerRef): Place => ({
     map,
@@ -211,11 +230,12 @@ export const buildWorld = (plan: InnPlan): World => {
   })
   return {
     maps,
+    playerStart: placeOf(plan.playerStart),
     guestRooms: mapValues(plan.guestRooms, (room, map) => ({
       hallwayEntrance: placeOf(room.hallwayEntrance),
       interiorEntrance: placeOf({ map, marker: room.interiorEntrance }),
       guestDestination: placeOf({ map, marker: room.guestDestination }),
-      keySlot: { ...room.keySlot, ...rectToUnits(room.keySlot) },
+      keySlot: { ...room.keySlot, ...rectToUnits(room.keySlot, config) },
     })),
   }
 }

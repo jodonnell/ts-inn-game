@@ -1,0 +1,63 @@
+import { describe, expect, it } from "vitest"
+import { inputOf, NO_INPUT, type PlayerInput } from "@/src/sim/input"
+
+const input: PlayerInput = {
+  moveX: -1,
+  moveY: 1,
+  interactPressed: true,
+  interactHeld: false,
+}
+
+describe("inputOf", () => {
+  it("reads each player's own input", () => {
+    const other = { ...input, moveX: 0, interactHeld: true }
+    const inputs = { ann: input, bob: other }
+    expect(inputOf(inputs, "ann")).toEqual(input)
+    expect(inputOf(inputs, "bob")).toEqual(other)
+  })
+
+  it("is no input for a player who sent none", () => {
+    expect(NO_INPUT).toEqual({
+      moveX: 0,
+      moveY: 0,
+      interactPressed: false,
+      interactHeld: false,
+    })
+    expect(inputOf({ bob: input }, "ann")).toEqual(NO_INPUT)
+    expect(inputOf({}, "toString")).toEqual(NO_INPUT)
+  })
+
+  it.each([undefined, null, 1, "ann", [input], () => input])(
+    "is no input when the inputs are %o",
+    (inputs) => {
+      expect(inputOf(inputs, "0")).toEqual(NO_INPUT)
+    },
+  )
+
+  it.each([
+    ["nothing", undefined],
+    ["null", null],
+    ["text", "up"],
+    ["a list", [1, 0, true, true]],
+    ["an empty record", {}],
+    ["too far", { ...input, moveX: 2 }],
+    ["part of a step", { ...input, moveY: 0.5 }],
+    ["not a number", { ...input, moveY: NaN }],
+    ["a direction as text", { ...input, moveX: "1" }],
+    ["a press as a number", { ...input, interactPressed: 1 }],
+    ["a hold as text", { ...input, interactHeld: "false" }],
+    ["inherited fields", Object.create(input)],
+    ["an inherited field", Object.assign(Object.create(input), { moveX: 1 })],
+  ])("is no input at all when a player sends %s", (_, sent) => {
+    expect(inputOf({ ann: sent }, "ann")).toEqual(NO_INPUT)
+  })
+
+  it("is no input when a player's input is inherited", () => {
+    expect(inputOf(Object.create({ ann: input }), "ann")).toEqual(NO_INPUT)
+  })
+
+  it("keeps only the fields it knows, as plain data", () => {
+    const read = inputOf({ ann: { ...input, moveX: -0, cash: 9 } }, "ann")
+    expect(read).toStrictEqual({ ...input, moveX: 0 })
+  })
+})

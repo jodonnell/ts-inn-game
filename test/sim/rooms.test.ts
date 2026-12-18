@@ -62,7 +62,7 @@ describe("the inn's layout compared with the old game's", () => {
   })
 
   /** Every tile the walls cover. They must all lie on whole tiles. */
-  const tilesOf = (walls: Rect[]) => {
+  const tilesOf = (walls: readonly Rect[]) => {
     const tiles = new Set<string>()
     for (const wall of walls) {
       const [left, top, width, height] = [
@@ -122,6 +122,13 @@ describe("the inn's layout compared with the old game's", () => {
         startsDone: fixture.initiallyClean === true,
       })),
     )
+  })
+
+  it("matches in where players start", () => {
+    expect(innWorld.playerStart).toEqual({
+      map: "hallway",
+      ...point(findSpawnPoint(guestRoomMaps.hallway, "player_spawn")!),
+    })
   })
 
   it("matches in guest rooms and key slots", () => {

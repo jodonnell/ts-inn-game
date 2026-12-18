@@ -95,6 +95,7 @@ const room2: RoomPlan = {
 
 const inn: InnPlan = {
   rooms: { hallway, "room-1": room1, "room-2": room2 },
+  playerStart: { map: "hallway", marker: "room-1-door" },
   guestRooms: {
     "room-1": {
       hallwayEntrance: { map: "hallway", marker: "room-1-door" },

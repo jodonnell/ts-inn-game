@@ -1,0 +1,29 @@
+import { describe, expect, it } from "vitest"
+import { seedRandom } from "@/src/sim/random"
+import { innWorld } from "@/src/sim/rooms"
+import { createGame } from "@/src/sim/state"
+
+const start = { map: "hallway", x: 12800, y: 25600 }
+
+describe("createGame", () => {
+  it("starts at step 0, with one player in the hallway", () => {
+    expect(createGame(innWorld, { seed: 7, players: ["ann"] })).toEqual({
+      step: 0,
+      random: seedRandom(7),
+      players: [{ id: "ann", place: start }],
+    })
+  })
+
+  it("starts any number of players on the same spot, in the order given", () => {
+    const players = ["bob", "ann", "cid"]
+    expect(createGame(innWorld, { seed: 7, players }).players).toEqual(
+      players.map((id) => ({ id, place: start })),
+    )
+  })
+
+  it("refuses two players with the same id", () => {
+    expect(() =>
+      createGame(innWorld, { seed: 7, players: ["ann", "bob", "ann"] }),
+    ).toThrow("Two players have the same id: ann, bob, ann")
+  })
+})

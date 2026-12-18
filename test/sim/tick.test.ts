@@ -1,0 +1,64 @@
+import { describe, expect, it } from "vitest"
+import { NO_INPUT, type Inputs } from "@/src/sim/input"
+import { innWorld } from "@/src/sim/rooms"
+import { createGame, type GameState } from "@/src/sim/state"
+import { tick } from "@/src/sim/tick"
+import { frozenTick } from "./frozen"
+
+const { hallwayEntrance, guestDestination } = innWorld.guestRooms["room-2"]
+
+const alone = createGame(innWorld, { seed: 7, players: ["ann"] })
+
+const inDifferentRooms: GameState = {
+  ...createGame(innWorld, { seed: 8, players: ["ann", "bob"] }),
+  players: [
+    { id: "ann", place: hallwayEntrance },
+    { id: "bob", place: guestDestination },
+  ],
+}
+
+const inputs: Inputs = {
+  ann: { ...NO_INPUT, interactPressed: true, interactHeld: true },
+}
+
+describe.each([
+  ["one player", alone],
+  ["two players in different rooms", inDifferentRooms],
+])("tick, with %s", (_, state) => {
+  it("counts the step and leaves the old state alone", () => {
+    const before = structuredClone(state)
+    expect(frozenTick(innWorld, state, inputs)).toEqual({
+      ...before,
+      step: 1,
+    })
+    expect(state).toEqual(before)
+  })
+
+  it("shares what didn't change", () => {
+    expect(frozenTick(innWorld, state, inputs).players).toBe(state.players)
+  })
+
+  it("goes on the same from a copy sent as JSON", () => {
+    const copy = JSON.parse(JSON.stringify(state)) as GameState
+    let [original, copied] = [state, copy]
+    for (let i = 0; i < 5; i += 1) {
+      original = frozenTick(innWorld, original, inputs)
+      copied = frozenTick(innWorld, copied, inputs)
+    }
+    expect(original.step).toBe(5)
+    expect(copied).toStrictEqual(original)
+  })
+})
+
+describe("tick", () => {
+  it("runs two games side by side without mixing them", () => {
+    const run = (states: GameState[]) =>
+      states.map((state) => tick(innWorld, state, inputs))
+    const together = run(run([alone, inDifferentRooms]))
+    expect(together).toEqual([
+      ...run(run([alone])),
+      ...run(run([inDifferentRooms])),
+    ])
+    expect(together.map(({ step }) => step)).toEqual([2, 2])
+  })
+})

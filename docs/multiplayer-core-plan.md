@@ -60,7 +60,7 @@ being needed in more places at once than you have people.
 - **Places** are `{ map, x, y }` in whole units, 100 to a map pixel. At 20 steps a second a player's 120 px a
   second is 600 units a step, and a guest's 80 is 400.
 - **Inputs** are one per player per step: a direction (-1, 0 or 1 each way), whether E was just pressed,
-  whether it's held, and a dialogue choice. Anything malformed counts as no input.
+  whether it's held, and a dialogue choice (added in 1.8). Anything malformed counts as no input.
 - **Time** is counted in steps, never in seconds read from a clock.
 
 ## Rules for every item
@@ -88,7 +88,7 @@ being needed in more places at once than you have people.
 
 - [x] 1.1 **Rooms as data.** Walls, doors, markers and fixtures of every room, written in one readable file
       with today's layout, and checked for doors that lead nowhere and the like.
-- [ ] 1.2 **State and step.** The game state, the seeded random numbers, and one `tick(state, inputs)`.
+- [x] 1.2 **State and step.** The game state, the seeded random numbers, and one `tick(state, inputs)`.
 - [ ] 1.3 **Walking,** with today's speed and walls, for any number of players.
 - [ ] 1.4 **Doors.** A player goes through alone; the other stays where they are.
 - [ ] 1.5 **One answer to "what does E do?"** Worked out per player after they move, and used by both the
