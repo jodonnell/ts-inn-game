@@ -49,6 +49,20 @@ being needed in more places at once than you have people.
   guest sends its keys, moves itself at once, and is corrected by the host.
 - **Words stay out of the state.** It holds dialogue ids, so each player reads their own language.
 
+### Shared shapes for stage 1
+
+- **`World`** is what never changes: each map's size, walls, doors, markers and starting fixtures, read from
+  the Tiled files. `src/session/` loads the files and hands plain data to a parser in `src/sim/`. It is
+  passed beside the state, never put in it, so it's never sent or saved.
+- **`GameState`** is everything that changes. Plain JSON: lists and records keyed by string ids, no classes,
+  `Map`, `undefined` or cycles. `tick(world, state, inputs, config)` returns a new state and leaves the
+  old one alone, sharing what didn't change.
+- **Places** are `{ map, x, y }` in whole units, 100 to a map pixel. At 20 steps a second a player's 120 px a
+  second is 600 units a step, and a guest's 80 is 400.
+- **Inputs** are one per player per step: a direction (-1, 0 or 1 each way), whether E was just pressed,
+  whether it's held, and a dialogue choice. Anything malformed counts as no input.
+- **Time** is counted in steps, never in seconds read from a clock.
+
 ## Rules for every item
 
 - Strict TDD, as in `AGENTS.md`, including for code copied from Hue And Me.
