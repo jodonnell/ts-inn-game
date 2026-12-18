@@ -1,0 +1,203 @@
+import { describe, expect, it } from "vitest"
+import { CONFIG } from "@/src/sim/config"
+import { innWorld } from "@/src/sim/rooms"
+import type { GameState, Guest } from "@/src/sim/state"
+import { createHud, hudOf } from "@/src/ui/hud"
+import { createPictures } from "@/src/ui/pictures"
+import { deepFreeze } from "../sim/frozen"
+import {
+  BY_DOOR,
+  BY_GUEST,
+  BY_HOOK_1,
+  BY_HOOK_2,
+  BY_LEAK,
+  gameWith,
+  IN_HALLWAY,
+  IN_ROOM_2,
+  MUD,
+  pictureOf,
+} from "./inn"
+
+const hudFor = (
+  current: GameState,
+  playerId = "ann",
+  previous: GameState = current,
+) => {
+  const frame = deepFreeze({ previous, current, alpha: 0.5 })
+  return hudOf(innWorld, frame, playerId, CONFIG)
+}
+
+const annHas = { kind: "player", id: "ann" } as const
+const [guest] = gameWith({}).guests
+
+describe("the prompts", () => {
+  it("are for what the player themself can do", () => {
+    const state = gameWith({
+      ann: { place: BY_GUEST },
+      bob: { place: BY_DOOR },
+      cat: { place: IN_HALLWAY },
+      dan: { place: BY_LEAK },
+      eve: { place: { ...BY_DOOR, map: "room-1", x: 28800, y: 26000 } },
+    })
+    const promptsFor = (id: string) => {
+      const { tap, hold } = hudFor(state, id)!
+      return [tap, hold]
+    }
+    expect(promptsFor("ann")).toEqual([{ kind: "talk" }, null])
+    expect(promptsFor("bob")).toEqual([{ kind: "goIn", room: "1" }, null])
+    expect(promptsFor("cat")).toEqual([null, null])
+    expect(promptsFor("dan")).toEqual([null, "leak"])
+    expect(promptsFor("eve")).toEqual([{ kind: "goOut" }, null])
+  })
+
+  it("name the key to take, put back or give", () => {
+    const tapWith = (change: Partial<GameState>, place = BY_HOOK_2) =>
+      hudFor(gameWith({ ann: { place } }, change))?.tap
+    const keys = { "room-1": "rack", "room-2": annHas } as const
+    expect(tapWith({})).toEqual({ kind: "takeKey", room: "2" })
+    expect(tapWith({}, BY_HOOK_1)).toEqual({ kind: "takeKey", room: "1" })
+    expect(tapWith({ keys })).toEqual({ kind: "returnKey", room: "2" })
+    expect(tapWith({ keys }, BY_GUEST)).toEqual({ kind: "giveKey", room: "2" })
+    const stays: Guest = { ...guest, plan: "stay", room: "room-1" }
+    expect(tapWith({ keys, guests: [stays] }, BY_GUEST)).toEqual({
+      kind: "talk",
+    })
+  })
+
+  it("offer a key only to the player who carries it", () => {
+    const state = (carrier: string) =>
+      gameWith(
+        { ann: { place: BY_GUEST }, bob: { place: BY_GUEST } },
+        {
+          keys: {
+            "room-1": "rack",
+            "room-2": { kind: "player", id: carrier },
+          },
+        },
+      )
+    const give = { kind: "giveKey", room: "2" }
+    const talk = { kind: "talk" }
+    for (const [carrier, ann, bob] of [
+      ["ann", give, talk],
+      ["bob", talk, give],
+    ] as const) {
+      expect(hudFor(state(carrier), "ann")?.tap).toEqual(ann)
+      expect(hudFor(state(carrier), "bob")?.tap).toEqual(bob)
+    }
+  })
+
+  it("show a tap and a hold together, until holding works", () => {
+    const hudWith = (workIn?: number) =>
+      hudFor(
+        gameWith(
+          { ann: { place: BY_DOOR, ...(workIn !== undefined && { workIn }) } },
+          { mud: [MUD] },
+        ),
+      )
+    const both = { tap: { kind: "goIn", room: "1" }, hold: "mud" }
+    expect(hudWith()).toMatchObject(both)
+    expect(hudWith(2)).toMatchObject(both)
+    expect(hudWith(0)).toMatchObject({ tap: null, hold: null })
+  })
+
+  it("show what a tap does next while E is still down after a job", () => {
+    const state = gameWith({ ann: { place: BY_DOOR, workIn: 0 } })
+    expect(hudFor(state)?.tap).toEqual({ kind: "goIn", room: "1" })
+  })
+})
+
+describe("jobs under way", () => {
+  const working = (work: number, mud = 0): GameState =>
+    gameWith(
+      {
+        ann: { place: IN_ROOM_2 },
+        bob: { place: BY_LEAK, workIn: 0 },
+        cat: { place: IN_HALLWAY },
+      },
+      {
+        fixtures: {
+          "bed-1": { done: true, work: 0 },
+          "bed-2": { done: true, work: 0 },
+          "leak-1": { done: false, work },
+        },
+        mud: [{ ...MUD, work: mud }],
+      },
+    )
+
+  it("are seen by everyone in the room, and nobody else", () => {
+    const [before, now] = [working(20), working(21)]
+    const [, leak] = innWorld.maps["room-2"].fixtures
+    const jobs = [{ ...leak, isWorkedOn: true }]
+    expect(hudFor(now, "ann", before)?.jobs).toEqual(jobs)
+    expect(hudFor(now, "bob", before)?.jobs).toEqual(jobs)
+    expect(hudFor(now, "cat", before)?.jobs).toEqual([])
+  })
+
+  it("show on as nobody works on them, until nothing is left", () => {
+    const jobsAt = (before: number, now: number) =>
+      hudFor(working(0, now), "cat", working(0, before))?.jobs
+    const { map: _, work: __, ...area } = MUD
+    void [_, __]
+    const mud = { ...area, type: "mud", workSteps: 40 }
+    expect(jobsAt(9, 8)).toEqual([{ ...mud, isWorkedOn: false }])
+    expect(jobsAt(1, 0)).toEqual([])
+  })
+})
+
+describe("a conversation", () => {
+  const talk = { guest: "soaked-guest", line: "needsRoom" } as const
+  const state = gameWith({
+    ann: { place: BY_GUEST, talk },
+    bob: { place: BY_GUEST },
+    cat: { place: IN_ROOM_2 },
+  })
+
+  it("is heard only by the player in it, who gets no prompts", () => {
+    expect(hudFor(state)).toMatchObject({
+      ...{ line: "needsRoom", tap: null, hold: null, talking: [] },
+    })
+  })
+
+  it("is seen by others in the room, and nobody else", () => {
+    expect(hudFor(state, "bob")).toMatchObject({
+      line: null,
+      talking: [
+        { kind: "player", id: "ann" },
+        { kind: "guest", id: "soaked-guest" },
+      ],
+    })
+    expect(hudFor(state, "cat")).toMatchObject({ line: null, talking: [] })
+  })
+})
+
+it("has the time, and nothing for someone who isn't in the game", () => {
+  const state = gameWith({ ann: { place: BY_DOOR } })
+  expect(hudFor(state)?.clock).toEqual({
+    ...{ hour: 5, minute: 32, weekday: "friday", season: "spring", day: 13 },
+  })
+  expect(hudFor(state, "bob")).toBeNull()
+})
+
+describe("the HUD of a game", () => {
+  it("is a new one only when what it says changes", () => {
+    const pictures = createPictures()
+    const hud = createHud(innWorld, pictures, "ann")
+    expect(hud()).toBeNull()
+
+    const show = (step: number, x: number) => {
+      const place = { ...IN_HALLWAY, x }
+      pictures.show(pictureOf(gameWith({ ann: { place } }, { step })))
+      return hud()
+    }
+    const first = show(0, IN_HALLWAY.x)
+    expect(first?.clock.minute).toBe(32)
+    expect(show(1, IN_HALLWAY.x + 600)).toBe(first)
+    // Night falls bit by bit, which the clock doesn't tell.
+    expect(show(13, IN_HALLWAY.x)?.clock.minute).toBe(33)
+    expect(show(13, BY_DOOR.x)).not.toBe(first)
+
+    pictures.show(null)
+    expect(hud()).toBeNull()
+    expect(show(13, BY_DOOR.x)).not.toBeNull()
+  })
+})

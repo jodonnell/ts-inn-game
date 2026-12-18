@@ -25,6 +25,7 @@ import {
   type Keys,
   type Player,
 } from "@/src/sim/state"
+import { keyToGive } from "@/src/sim/talking"
 import { tick } from "@/src/sim/tick"
 import { walk } from "@/src/sim/walking"
 import {
@@ -755,6 +756,42 @@ it("talks from the same places as the old game", () => {
     expect(taps.old.some((line) => line.endsWith(each))).toBe(true)
   }
   expect(taps.new).toEqual(taps.old)
+})
+
+describe("the key a tap at a guest would give", () => {
+  const complaining: Guest = { ...gus, plan: "complain", room: "den" }
+  const pat: Guest = { ...gus, id: "pat", place: inside, room: "loft" }
+  const withLoft: Keys = { den: "rack", loft: annHas }
+
+  it.each<[string, Change, string | null]>([
+    ["the one carried", { keys: withLoft }, "loft"],
+    ["none carried", {}, null],
+    ["a friend's", { keys: { den: "rack", loft: bobHas } }, null],
+    ["to a complaint", { keys: withLoft, guests: [complaining] }, "loft"],
+    [
+      "to someone staying",
+      {
+        keys: withLoft,
+        guests: [{ ...complaining, plan: "stay" }],
+      },
+      null,
+    ],
+    ["to a taken room", { keys: withLoft, guests: [gus, pat] }, null],
+  ])("is what the tap then gives: %s", (_, change, room) => {
+    const start = gameOf({ ann: below, bob: inside }, change)
+    expect(keyToGive(start, "ann", "gus")).toBe(room)
+    const { keys } = run(start, { ann: press })
+    const given = Object.keys(keys).filter(
+      (each) => keys[each] !== start.keys[each] && keys[each] !== "rack",
+    )
+    expect(given).toEqual(room ? [room] : [])
+  })
+
+  it("is none for a guest who isn't there", () => {
+    expect(
+      keyToGive(gameOf({ ann: below }, { keys: withLoft }), "ann", "pat"),
+    ).toBeNull()
+  })
 })
 
 describe("guests and keys in random play", () => {

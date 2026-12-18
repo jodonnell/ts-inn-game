@@ -46,3 +46,6 @@
 - (2.5) Keys go by their position, so WASD keeps its shape on any keyboard layout. On a layout like Dvorak, the key that acts as E types something else. Should prompts show the player's own key? Default: no, prompts say E.
 - (2.5) Is the 3D view zoomed in enough? Default: each room fits whole in a 16:9 window, which makes people fairly small. Closer up, the hallway would scroll.
 - (2.5) The wardrobe hides part of the bedroom door from the new camera. Should it move? Default: it stays, as in the old game.
+- (2.5) When a guest asks for a room, "I'll see what I can do" is already marked, so tapping E twice accepts them. Should nothing be marked at first? Default: the first answer is marked.
+- (2.5) In a small window the conversation covers the lower part of the room, and can hide the player's feet. Should the view move up meanwhile? Default: no.
+- (5.1) In Spanish, "llavero" for the key rack reads more like a key ring. Change it to "tablero de llaves"? Default: left as in the old game.

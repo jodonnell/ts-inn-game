@@ -1,4 +1,4 @@
-import type { ChoiceId } from "@/src/sim/dialogue"
+import { DIALOGUE, type ChoiceId, type LineId } from "@/src/sim/dialogue"
 import type { Direction, PlayerInput } from "@/src/sim/input"
 
 /** What a key or button does. Directions go by the screen. */
@@ -9,8 +9,11 @@ export type InputDevice = Readonly<{
   /** Looks at it again, for a device that doesn't tell of changes by itself. */
   update?: () => void
   held: () => ReadonlySet<Action>
-  /** What went down since this was last asked, even if it is up again. */
-  takePressed: () => ReadonlySet<Action>
+  /**
+   * What went down since this was last asked, even if it is up again: every
+   * press, in the order they happened.
+   */
+  takePressed: () => readonly Action[]
   /** Forgets everything. What is still down counts once it goes down anew. */
   release: () => void
   /** Stops listening. */
@@ -21,8 +24,11 @@ export type InputDevice = Readonly<{
 export type InputSource = Readonly<{
   /** Looks at the devices again. Call it often, so no quick press is missed. */
   update: () => void
-  /** What the player does in the next step. Each press is given only once. */
-  takeInput: () => PlayerInput
+  /**
+   * What the player does in the next step, given the line they are being told,
+   * if they are talking. Each press is given only once.
+   */
+  takeInput: (line: LineId | null) => PlayerInput
   /**
    * Forgets everything, so what was pressed before the game or a menu could
    * take it does nothing. What is still down counts once it goes down anew.
@@ -32,48 +38,128 @@ export type InputSource = Readonly<{
 
 export type Controls = InputSource &
   Readonly<{
-    /** Puts a choice picked on the screen into the next step's input. */
+    /**
+     * The choice that interact would pick, or null if there is none to make.
+     * Up and down move it. It starts on the first choice of each line.
+     */
+    cursor: () => ChoiceId | null
+    /** Calls back when the cursor moves. Returns a function that stops it. */
+    watchCursor: (listener: () => void) => () => void
+    /** Moves the cursor, as a mouse over a choice does. */
+    pointAt: (choice: ChoiceId) => void
+    /** Picks the choice at the cursor, as interact does. */
+    confirm: () => void
+    /** Moves the cursor to a choice and picks it, as a click does. */
     choose: (choice: ChoiceId) => void
+    /**
+     * Goes on from a line without choices, as a click does. Unlike interact, it
+     * does nothing else if the conversation is over by then.
+     */
+    goOn: () => void
     /** Stops listening. */
     dispose: () => void
   }>
 
 const directionOf = (value: number) => Math.sign(value) as Direction
 
+const choicesOf = (line: LineId | null): readonly ChoiceId[] =>
+  line ? DIALOGUE[line].choices.map(({ id }) => id) : []
+
 /** One player's controls, from every device they can use. */
 export const createControls = (devices: readonly InputDevice[]): Controls => {
-  let choice: ChoiceId | null = null
+  /** What the player was being told in the last step. */
+  let told: LineId | null = null
+  let cursor: ChoiceId | null = null
+  let chosen: ChoiceId | null = null
+  let goesOn = false
+  const watchers = new Set<() => void>()
+
+  const moveCursor = (choice: ChoiceId | null) => {
+    if (choice === cursor) return
+    cursor = choice
+    watchers.forEach((watcher) => watcher())
+  }
+
+  const takePresses = () => devices.flatMap((device) => device.takePressed())
+
+  /**
+   * Uses up the presses so far on the question, in the order they happened.
+   * Whatever comes after a pick does nothing, as the question is answered.
+   */
+  const answerWith = (presses: readonly Action[]) => {
+    const choices = choicesOf(told)
+    for (const action of presses) {
+      if (!cursor || chosen) return
+      if (action === "interact") chosen = cursor
+      const by = Number(action === "down") - Number(action === "up")
+      const at = choices.indexOf(cursor) + by + choices.length
+      moveCursor(choices[at % choices.length])
+    }
+  }
+  /** Catches up with the devices before something is done on the screen. */
+  const catchUp = () => {
+    if (cursor) answerWith(takePresses())
+  }
+
   return {
     update: () => devices.forEach((device) => device.update?.()),
-    takeInput() {
+    takeInput(line) {
       const held = new Set(devices.flatMap((device) => [...device.held()]))
-      const pressed = new Set(
-        devices.flatMap((device) => [...device.takePressed()]),
-      )
+      if (line !== told) {
+        const choices = choicesOf(line)
+        // It can have been clicked since the screen showed the line.
+        moveCursor(choices.find((id) => id === chosen) ?? choices[0] ?? null)
+      }
+      told = line
+      const isAsked = cursor !== null
+      catchUp()
+      const pressed = new Set(takePresses())
       // A direction that went down and up since the last step still counts.
       const down = held.union(pressed)
       const along = (forward: Action, back: Action) =>
         Number(down.has(forward)) - Number(down.has(back))
       const right = along("right", "left")
       const below = along("down", "up")
-      const chosen = choice
-      choice = null
+      const choice = chosen
+      const isClicked = goesOn && line !== null
+      chosen = null
+      goesOn = false
       return {
         // The camera looks from the south-east: up the screen is north-west on
         // the map, and right is north-east.
         moveX: directionOf(right + below),
         moveY: directionOf(below - right),
-        interactPressed: pressed.has("interact"),
+        interactPressed: !isAsked && (pressed.has("interact") || isClicked),
         interactHeld: held.has("interact"),
-        choice: chosen,
+        choice,
       }
     },
     release() {
       devices.forEach((device) => device.release())
-      choice = null
+      chosen = null
+      goesOn = false
     },
-    choose(picked) {
-      choice = picked
+    cursor: () => cursor,
+    watchCursor(listener) {
+      watchers.add(listener)
+      return () => watchers.delete(listener)
+    },
+    pointAt(choice) {
+      catchUp()
+      if (!chosen && choicesOf(told).includes(choice)) moveCursor(choice)
+    },
+    confirm() {
+      catchUp()
+      chosen ??= cursor
+    },
+    choose(choice) {
+      catchUp()
+      if (chosen) return
+      chosen = choice
+      if (choicesOf(told).includes(choice)) moveCursor(choice)
+    },
+    goOn() {
+      goesOn = true
     },
     dispose: () => devices.forEach((device) => device.dispose()),
   }

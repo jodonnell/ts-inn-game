@@ -69,6 +69,15 @@ describe("the gamepad", () => {
     expect(pressed()).toEqual([])
   })
 
+  it("hands out every press in the order they went down, with repeats", () => {
+    for (const button of [A, 13, 13, A]) {
+      see(padWith([button]))
+      see(padWith([]))
+    }
+    expect(pressed()).toEqual(["interact", "down", "down", "interact"])
+    expect(pressed()).toEqual([])
+  })
+
   it("doesn't take holding on for another press", () => {
     see(padWith([A]))
     pressed()

@@ -43,8 +43,32 @@ describe("startGame", () => {
 
     await start()
 
-    expect(screen.getByRole("heading", { name: "New game" })).toBeDefined()
+    expect(screen.getByText(/^Friday, Spring 13/)).toBeDefined()
+    expect(screen.getByText("Go into Room 1")).toBeDefined()
     expect(screen.getByText("Already here")).toBeDefined()
+  })
+
+  it.each([
+    ["/?new&locale=es", "en-US", "Viernes, 13 de primavera"],
+    ["/?new", "es-MX", "Viernes, 13 de primavera"],
+    ["/?new&locale=en", "es-MX", "Friday, Spring 13"],
+    ["/?new", "fr-FR", "Friday, Spring 13"],
+  ])("speaks the language asked for: %s in %s", async (url, browser, date) => {
+    window.history.replaceState(null, "", url)
+    vi.spyOn(navigator, "language", "get").mockReturnValue(browser)
+    await start()
+    const clock = screen.getByText(new RegExp(`^${date}`))
+    const language = date.startsWith("Friday") ? "en" : "es"
+    expect(clock.closest("[lang]")?.getAttribute("lang")).toBe(language)
+  })
+
+  it("shows over the game what changes in it", async () => {
+    await start()
+    expect(screen.getByText("Go into Room 1")).toBeDefined()
+    window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyE" }))
+    await vi.waitFor(() =>
+      expect(screen.getByText("Go out to the hallway")).toBeDefined(),
+    )
   })
 
   it("runs a game with one player, who walks with the keys", async () => {

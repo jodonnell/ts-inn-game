@@ -1,0 +1,139 @@
+import { useMemo, useRef, useSyncExternalStore } from "react"
+import type { Frame } from "@/src/render/frame"
+import type { Controls } from "@/src/session/controls"
+import type { GameState } from "@/src/sim/state"
+import type { World } from "@/src/sim/world"
+import { Conversation } from "./Conversation"
+import { Floating, overPerson, underJob } from "./Floating"
+import { createHud, type Hud, type StartedJob } from "./hud"
+import { useEachPicture, type Pictures } from "./pictures"
+import type { Words } from "./words"
+
+/** A game as one player sees and plays it. */
+export type Playing = Readonly<{
+  world: World
+  playerId: string
+  pictures: Pictures
+  controls: Controls
+}>
+
+/** How much of a job is done in what is drawn, from 0 to 1. */
+const shareDone = (
+  { previous, current, alpha }: Frame,
+  { id, workSteps }: StartedJob,
+) => {
+  const workIn = ({ fixtures, mud }: GameState) =>
+    fixtures[id]?.work ?? mud.find((patch) => patch.id === id)?.work ?? 0
+  const before = workIn(previous)
+  return (before + (workIn(current) - before) * alpha) / workSteps
+}
+
+const Progress = ({
+  job,
+  words,
+  pictures,
+}: Readonly<{ job: StartedJob; words: Words; pictures: Pictures }>) => {
+  const bar = useRef<HTMLDivElement>(null)
+  const fill = useRef<HTMLDivElement>(null)
+  useEachPicture(pictures, ({ frame }) => {
+    const share = shareDone(frame, job)
+    if (fill.current) fill.current.style.transform = `scaleX(${share})`
+    // In steps of a tenth, for a screen reader to keep up with.
+    const tenths = String(Math.floor(share * 10) * 10)
+    if (bar.current?.getAttribute("aria-valuenow") !== tenths) {
+      bar.current?.setAttribute("aria-valuenow", tenths)
+    }
+  })
+  const label = job.isWorkedOn ? words.working(job.type) : words.unfinished()
+  return (
+    <div className="progress note" data-worked-on={job.isWorkedOn}>
+      <span>{label}</span>
+      <div ref={bar} className="bar" role="progressbar" aria-label={label}>
+        <div ref={fill} />
+      </div>
+    </div>
+  )
+}
+
+const Prompts = ({
+  hud: { tap, hold },
+  words,
+}: Readonly<{ hud: Hud; words: Words }>) => (
+  <div className="prompts note">
+    {tap && (
+      <p className="prompt">
+        <kbd>E</kbd> <span>{words.tap(tap)}</span>
+      </p>
+    )}
+    {hold && (
+      <p className="prompt">
+        <span>
+          {words.hold()} <kbd>E</kbd>
+        </span>{" "}
+        <span>{words.job(hold)}</span>
+      </p>
+    )}
+  </div>
+)
+
+type GameHudProps = Readonly<{ words: Words; playing: Playing }>
+
+/** Everything over the game: the clock, prompts, progress and conversations. */
+export const GameHud = ({ words, playing }: GameHudProps) => {
+  const { world, playerId, pictures, controls } = playing
+  const getHud = useMemo(
+    () => createHud(world, pictures, playerId),
+    [world, pictures, playerId],
+  )
+  const hud = useSyncExternalStore(pictures.watch, getHud)
+  if (!hud) return null
+  return (
+    <div className="hud">
+      <p className="clock note">
+        {words.date(hud.clock)} <time>{words.time(hud.clock)}</time>
+      </p>
+      {hud.jobs.map((job) => (
+        <Floating
+          key={job.id}
+          pictures={pictures}
+          side="under"
+          by={underJob(job)}
+        >
+          <Progress job={job} words={words} pictures={pictures} />
+        </Floating>
+      ))}
+      {hud.talking.map((person) => (
+        <Floating
+          key={`${person.kind} ${person.id}`}
+          pictures={pictures}
+          by={overPerson(person)}
+        >
+          <div className="talking note" role="img" aria-label={words.talking()}>
+            <i />
+            <i />
+            <i />
+          </div>
+        </Floating>
+      ))}
+      {(hud.tap || hud.hold) && (
+        <Floating
+          pictures={pictures}
+          by={overPerson({ kind: "player", id: playerId })}
+        >
+          <Prompts hud={hud} words={words} />
+        </Floating>
+      )}
+      <div aria-live="polite">
+        {hud.line && (
+          // Its own for each line, so no button keeps focus for the next one.
+          <Conversation
+            key={hud.line}
+            line={hud.line}
+            words={words}
+            controls={controls}
+          />
+        )}
+      </div>
+    </div>
+  )
+}

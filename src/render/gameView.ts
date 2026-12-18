@@ -30,9 +30,9 @@ type Options = Readonly<{
   container: HTMLElement
   /**
    * Called right after each drawing, for anything over it to move along at
-   * once. Not while the player isn't in the game, as there is no view then.
+   * once. It is null while the player isn't in the game, as nothing is seen then.
    */
-  onDraw?: (picture: Picture) => void
+  onDraw?: (picture: Picture | null) => void
 }>
 
 const startRenderer = (canvas: HTMLCanvasElement) => {
@@ -97,7 +97,7 @@ export const createGameView = ({
     const view = place && viewFrom(world, place, size)
     if (view) aimCamera(camera, view)
     renderer.render(inn.scene, camera)
-    if (view) onDraw?.({ frame, view })
+    onDraw?.(view ? { frame, view } : null)
   }
   /**
    * Has the graphics card take in every shape and shader now, and not in the

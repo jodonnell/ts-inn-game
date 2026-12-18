@@ -1,15 +1,24 @@
-type AppProps = Readonly<{
-  /** Whether the game can be drawn behind the UI. */
-  canDraw: boolean
+import { useMemo } from "react"
+import { GameHud, type Playing } from "./GameHud"
+import { createWords, type Locale } from "./words"
+
+export type AppProps = Readonly<{
+  locale: Locale
+  /** The game under the UI, or null if it can't be drawn. */
+  playing: Playing | null
 }>
 
-export const App = ({ canDraw }: AppProps) =>
-  canDraw ? (
-    <h1>New game</h1>
-  ) : (
-    <p role="alert">
-      This game needs 3D graphics (WebGL), and your browser can&apos;t start
-      them. Try updating it, turning on hardware acceleration in its settings,
-      or using another browser.
-    </p>
+export const App = ({ locale, playing }: AppProps) => {
+  const words = useMemo(() => createWords(locale), [locale])
+  return (
+    <div className="ui" lang={locale}>
+      {playing ? (
+        <GameHud words={words} playing={playing} />
+      ) : (
+        <p className="message note" role="alert">
+          {words.needsWebGL()}
+        </p>
+      )}
+    </div>
   )
+}

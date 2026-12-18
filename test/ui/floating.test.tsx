@@ -1,0 +1,135 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { render } from "@testing-library/react"
+import { toScreen } from "@/src/render/camera"
+import { toSpace } from "@/src/render/space"
+import { innWorld } from "@/src/sim/rooms"
+import {
+  Floating,
+  HEAD_HEIGHT,
+  overPerson,
+  placeBy,
+  underJob,
+  type Anchor,
+} from "@/src/ui/Floating"
+import { createPictures, type Pictures } from "@/src/ui/pictures"
+import { BY_DOOR, gameWith, IN_HALLWAY, MUD, pictureOf } from "./inn"
+
+describe("where something by a point goes", () => {
+  const size = { width: 100, height: 40 }
+  const window = { width: 800, height: 600 }
+  it.each([
+    ["above it, in the middle", { x: 400, y: 300 }, { x: 350, y: 260 }],
+    ["inside the left edge", { x: 20, y: 300 }, { x: 8, y: 260 }],
+    ["inside the right edge", { x: 790, y: 300 }, { x: 692, y: 260 }],
+    ["inside the top edge", { x: 400, y: 10 }, { x: 350, y: 8 }],
+    ["inside the bottom edge", { x: 400, y: 900 }, { x: 350, y: 552 }],
+    [
+      "on whole pixels, so text is sharp",
+      { x: 400.4, y: 300.3 },
+      { x: 350, y: 260 },
+    ],
+  ])("%s", (_, point, spot) => {
+    expect(placeBy("over", point, size, window)).toEqual(spot)
+  })
+
+  it("can go under it instead", () => {
+    const under = (y: number) => placeBy("under", { x: 400, y }, size, window)
+    expect(under(300)).toEqual({ x: 350, y: 300 })
+    expect(under(590)).toEqual({ x: 350, y: 552 })
+  })
+
+  it("is at the top left if the window is too small for it", () => {
+    const tiny = { width: 60, height: 30 }
+    expect(placeBy("over", { x: 30, y: 15 }, size, tiny)).toEqual({
+      x: 8,
+      y: 8,
+    })
+  })
+})
+
+describe("what things are put over", () => {
+  const before = gameWith({
+    ann: { place: BY_DOOR },
+    bob: { place: IN_HALLWAY },
+  })
+  const moved = { ...IN_HALLWAY, x: IN_HALLWAY.x + 600 }
+  const now = gameWith(
+    { ann: { place: BY_DOOR }, bob: { place: moved } },
+    { mud: [MUD] },
+  )
+  const picture = pictureOf(now, "ann", { previous: before, alpha: 0.5 })
+
+  it("is the head of someone, right where they are drawn", () => {
+    const halfway = { ...IN_HALLWAY, x: IN_HALLWAY.x + 300 }
+    expect(overPerson({ kind: "player", id: "bob" })(picture)).toEqual(
+      toScreen(picture.view, toSpace(halfway, HEAD_HEIGHT)),
+    )
+    const { desk } = innWorld
+    expect(overPerson({ kind: "guest", id: "soaked-guest" })(picture)).toEqual(
+      toScreen(picture.view, toSpace(desk, HEAD_HEIGHT)),
+    )
+    expect(overPerson({ kind: "player", id: "cat" })(picture)).toBeNull()
+  })
+
+  it("is the front of a job, clear of the heads of those working on it", () => {
+    const { x, y, width, height } = MUD
+    const corner = (right: number, down: number) =>
+      toScreen(
+        picture.view,
+        toSpace({ x: x + right * width, y: y + down * height }),
+      )
+    const spot = underJob(MUD)(picture)!
+    expect(spot.x).toBeCloseTo(corner(0.5, 0.5).x)
+    expect(spot.y).toBeCloseTo(corner(1, 1).y)
+  })
+})
+
+describe("something floating over the game", () => {
+  let pictures: Pictures
+  const state = gameWith({ ann: { place: BY_DOOR } })
+  beforeEach(() => {
+    pictures = createPictures()
+    // jsdom lays nothing out.
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(100)
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(40)
+  })
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it("is in place at once, and moves with each picture without React", () => {
+    const rendered = vi.fn(() => "Hello")
+    const Text = () => rendered()
+    let point: ReturnType<Anchor> = { x: 400, y: 300 }
+    const over: Anchor = () => point
+    pictures.show(pictureOf(state))
+    const { container, rerender, unmount } = render(
+      <Floating pictures={pictures} by={over}>
+        <Text />
+      </Floating>,
+    )
+    const element = container.firstElementChild as HTMLElement
+    expect(element.style.transform).toBe("translate(350px, 260px)")
+    expect(element.style.visibility).toBe("visible")
+
+    point = { x: 500, y: 300 }
+    pictures.show(pictureOf(state))
+    expect(element.style.transform).toBe("translate(450px, 260px)")
+    expect(rendered).toHaveBeenCalledOnce()
+
+    rerender(
+      <Floating pictures={pictures} side="under" by={over} children="" />,
+    )
+    expect(element.style.transform).toBe("translate(450px, 300px)")
+
+    point = null
+    pictures.show(pictureOf(state))
+    expect(element.style.visibility).toBe("hidden")
+
+    unmount()
+    point = { x: 100, y: 300 }
+    pictures.show(pictureOf(state))
+    expect(element.style.transform).toBe("translate(450px, 300px)")
+  })
+})

@@ -50,6 +50,8 @@ const bed: Fixture = {
   startsDone: false,
   workSteps: 80,
 }
+/** The bed as a job that nobody has started on. */
+const bedJob = { ...bed, work: 0 }
 
 /** A hall and a den of the same size, with these fixtures in each. */
 const worldWith = (
@@ -103,7 +105,7 @@ describe("what a hold would do", () => {
     const world = worldWith([bed])
     const state = gameOf(world, { ann: nearBoth, bob: nearDoor })
     expect(answersIn(world, state)).toEqual({
-      ann: { tap: { kind: "door", door }, hold: bed },
+      ann: { tap: { kind: "door", door }, hold: bedJob },
       bob: { tap: { kind: "door", door }, hold: null },
     })
   })
@@ -113,7 +115,14 @@ describe("what a hold would do", () => {
     const world = worldWith([{ ...made, startsDone: true }, bed])
     const state = gameOf(world, { ann: nearBoth })
     const { ann } = answersIn(world, state)
-    expect(ann.hold).toEqual(bed)
+    expect(ann.hold).toEqual(bedJob)
+  })
+
+  it("tells how much of the work has been done", () => {
+    const world = worldWith([bed])
+    const game = gameOf(world, { ann: nearBoth })
+    const state = { ...game, fixtures: { bed: { done: false, work: 30 } } }
+    expect(answersIn(world, state).ann.hold).toEqual({ ...bed, work: 30 })
   })
 
   it("goes by the state of the fixtures, not by how they started", () => {
@@ -127,7 +136,7 @@ describe("what a hold would do", () => {
 describe("the fixture a hold would pick", () => {
   // The top edge is at 28000 and reach is 3200.
   it.each([
-    ["as far as reach goes", 24800, bed],
+    ["as far as reach goes", 24800, bedJob],
     ["one unit further", 24799, null],
   ])("counts from %s", (_, y, hold) => {
     const world = worldWith([bed])
@@ -140,7 +149,7 @@ describe("the fixture a hold would pick", () => {
     const state = gameOf(world, { ann: inHall(23000, 27900) })
     const holdWith = (reach: number) =>
       answersIn(world, state, { ...CONFIG, reach }).ann.hold
-    expect(holdWith(100)).toEqual(bed)
+    expect(holdWith(100)).toEqual(bedJob)
     expect(holdWith(99)).toBeNull()
   })
 
@@ -203,8 +212,8 @@ describe("the fixture a hold would pick", () => {
     const places = { ann: nearBoth, bob: { ...nearBoth, map: "den" } }
     const both = worldWith([bed], [denBed])
     expect(answersIn(both, gameOf(both, places))).toEqual({
-      ann: { tap: { kind: "door", door }, hold: bed },
-      bob: { tap: null, hold: denBed },
+      ann: { tap: { kind: "door", door }, hold: bedJob },
+      bob: { tap: null, hold: { ...denBed, work: 0 } },
     })
     const onlyHall = worldWith([bed])
     expect(answersIn(onlyHall, gameOf(onlyHall, places)).bob).toEqual({
@@ -227,6 +236,7 @@ describe("mud a hold would pick", () => {
     id: "mud",
     type: "mud",
     workSteps: 40,
+    work: 3,
   }
   const muddy = (world: World, places: Record<string, Place>, ...all: Mud[]) =>
     answersIn(world, { ...gameOf(world, places), mud: all })

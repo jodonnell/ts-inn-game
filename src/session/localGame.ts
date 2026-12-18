@@ -61,8 +61,13 @@ export const createLocalGame = ({
   const clock = createFixedStepClock(1000 / CONFIG.stepsPerSecond, () => {
     // Someone watching may have stopped it while it was catching up.
     if (!cancelFrame) return
+    const lineTo = (id: string) =>
+      current.players.find((player) => player.id === id)?.talk?.line ?? null
     const inputs = Object.fromEntries(
-      Object.entries(players).map(([id, source]) => [id, source.takeInput()]),
+      Object.entries(players).map(([id, source]) => [
+        id,
+        source.takeInput(lineTo(id)),
+      ]),
     )
     previous = current
     current = tick(innWorld, current, inputs)

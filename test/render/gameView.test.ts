@@ -207,7 +207,7 @@ describe("the view of the game", () => {
   })
 
   it("tells what it has just drawn, and how, after every drawing", () => {
-    const pictures: Picture[] = []
+    const pictures: (Picture | null)[] = []
     const drawnBy: number[] = []
     createGameView({
       world: innWorld,
@@ -232,8 +232,8 @@ describe("the view of the game", () => {
     // So narrow that the view follows them
     resize(300, 600)
     drawFrame()
-    expect(pictures[1].frame).toBe(frame)
-    expect(pictures[1].view).toEqual(
+    expect(pictures[1]?.frame).toBe(frame)
+    expect(pictures[1]?.view).toEqual(
       viewFrom(
         innWorld,
         { ...start, x: start.x + 300 },
@@ -246,7 +246,8 @@ describe("the view of the game", () => {
     const without = { ...state, players: [] }
     frame = { previous: without, current: without, alpha: 0 }
     drawFrame()
-    expect(pictures).toHaveLength(2)
+    expect(pictures).toHaveLength(3)
+    expect(pictures[2]).toBeNull()
   })
 
   it("stops and frees everything at the end", () => {

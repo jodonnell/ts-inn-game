@@ -110,7 +110,7 @@ being needed in more places at once than you have people.
 - [x] 2.1 **The game loop and controls,** keyboard and gamepad, with up walking up the screen.
 - [x] 2.2 **A simple 3D view:** plain floors, boxes and figures from the diagonal camera, each state of a
       fixture told apart. This is 1.1 and 1.2 of the graphics plan.
-- [ ] 2.3 **Prompts, dialogue, clock and progress** in React.
+- [x] 2.3 **Prompts, dialogue, clock and progress** in React.
 - [ ] 2.4 **Sounds:** bell and drip, heard by whoever is in the room. Test that the bell rings once when
       states are skipped, and not again after loading or rejoining (`bellRings` in `src/sim/opening.ts`).
 - [ ] 2.5 **Two tabs as two players,** with `?seat=1` and `?seat=2`, as Hue And Me does for testing.

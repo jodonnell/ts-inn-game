@@ -1,0 +1,60 @@
+import type { Picture } from "@/src/render/gameView"
+import { viewFrom } from "@/src/render/view"
+import { CONFIG } from "@/src/sim/config"
+import { innWorld } from "@/src/sim/rooms"
+import { createGame, type GameState, type Player } from "@/src/sim/state"
+import type { Place } from "@/src/sim/world"
+
+/*
+ * Moments of a game in the real inn, for what is shown over it.
+ */
+
+/** A spot in a room, in tiles. */
+export const at = (map: string, x: number, y: number): Place => ({
+  map,
+  x: x * CONFIG.unitsPerTile,
+  y: y * CONFIG.unitsPerTile,
+})
+
+/** Near the first door, which is all there is to use. */
+export const BY_DOOR = at("hallway", 4, 7.5)
+/** Near the guest, and nothing else. */
+export const BY_GUEST = at("hallway", 16.5, 8.8)
+export const BY_HOOK_1 = at("hallway", 17, 6.6)
+export const BY_HOOK_2 = at("hallway", 18.8, 6.6)
+/** Near nothing. */
+export const IN_HALLWAY = at("hallway", 8, 9.3)
+export const IN_ROOM_2 = at("room-2", 9, 12)
+/** Near the leak, and nothing else. */
+export const BY_LEAK = at("room-2", 13.4, 12.6)
+
+/** A patch of mud in front of the first door, and near it. */
+export const MUD = {
+  ...at("hallway", 3.6, 7.2),
+  ...{ id: "mud-1", width: 2400, height: 1200, work: 0 },
+}
+
+type Someone = Omit<Player, "id">
+
+/** A new game with each player somewhere, changed as given. */
+export const gameWith = (
+  players: Readonly<Record<string, Someone>>,
+  change: Partial<GameState> = {},
+): GameState => ({
+  ...createGame(innWorld, { seed: 1, players: [] }),
+  players: Object.entries(players).map(([id, player]) => ({ id, ...player })),
+  ...change,
+})
+
+/** How a player sees a state, or the way to it from the one before. */
+export const pictureOf = (
+  current: GameState,
+  playerId = "ann",
+  { previous = current, alpha = 1, width = 1440, height = 900 } = {},
+): Picture => {
+  const { place } = current.players.find(({ id }) => id === playerId)!
+  return {
+    frame: { previous, current, alpha },
+    view: viewFrom(innWorld, place, { width, height }),
+  }
+}

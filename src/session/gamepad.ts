@@ -43,7 +43,7 @@ export const createGamepad = ({
   hasFocus = () => document.hasFocus(),
 }: GamepadOptions = {}): InputDevice => {
   let held: ReadonlySet<Action> = new Set()
-  const pressed = new Set<Action>()
+  let pressed: Action[] = []
   /** Still down from before everything was let go. */
   let ignored: ReadonlySet<Action> = new Set()
 
@@ -53,7 +53,7 @@ export const createGamepad = ({
   const release = () => {
     ignored = readDown()
     held = new Set()
-    pressed.clear()
+    pressed = []
   }
 
   return {
@@ -62,13 +62,13 @@ export const createGamepad = ({
       const down = readDown()
       ignored = ignored.intersection(down)
       const now = down.difference(ignored)
-      now.difference(held).forEach((action) => pressed.add(action))
+      pressed.push(...now.difference(held))
       held = now
     },
     held: () => held,
     takePressed() {
-      const taken = new Set(pressed)
-      pressed.clear()
+      const taken = pressed
+      pressed = []
       return taken
     },
     release,

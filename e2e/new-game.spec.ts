@@ -30,7 +30,7 @@ test("starts the new game without loading the old one", async ({ page }) => {
 
   await page.goto("/?new&e2e=1")
 
-  await expect(page.getByText("New game")).toBeVisible()
+  await expect(page.getByText("Friday, Spring 13")).toBeVisible()
   expect(requests.filter((url) => /pixi|\/src\/old\//.test(url))).toEqual([])
 })
 
@@ -75,6 +75,8 @@ test("draws the inn, and what changes in it", async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 360 })
   await page.goto("/?new&e2e=1")
   await expect.poll(() => getPlace(page)).toMatchObject({ map: "hallway" })
+  // Only the inn: the clock over it goes on by itself.
+  await page.addStyleTag({ content: ".ui { display: none }" })
 
   const hallway = await getPicture(page)
   // Not blank: no colour fills it, and there are many.
@@ -98,6 +100,126 @@ test("draws the inn, and what changes in it", async ({ page }) => {
   await page.keyboard.press("e")
   await expect.poll(() => getPlace(page)).toMatchObject({ map: "room-1" })
   expect(differenceOf(hallway, await getPicture(page))).toBeGreaterThan(0.3)
+})
+
+const getState = (page: Page) =>
+  page.evaluate(() => window.__newGameTestApi!.getState())
+
+/** Walks with these keys until a prompt says this, as a person would. */
+const walkUntil = async (page: Page, keys: string[], prompt: string) => {
+  for (const key of keys) await page.keyboard.down(key)
+  // This looks in every frame, where `expect` could miss it walking by.
+  await page.waitForFunction(
+    (text) =>
+      [...document.querySelectorAll(".prompt")].some((each) =>
+        each.textContent?.endsWith(` ${text}`),
+      ),
+    prompt,
+  )
+  for (const key of keys) await page.keyboard.up(key)
+  await expect(page.getByText(prompt, { exact: true })).toBeVisible()
+}
+
+/** Walks east along the hallway to the guest, and greets them. */
+const greetGuest = async (page: Page) => {
+  await page.goto("/?new&e2e=1")
+  await expect(page.getByText("Go into Room 1")).toBeVisible()
+  await walkUntil(page, ["ArrowRight", "ArrowDown"], "Talk")
+  await page.keyboard.press("e")
+  await expect(page.getByRole("heading", { name: "Guest" })).toBeVisible()
+  await expect(page.getByText("Do you have a room?")).toBeVisible()
+  await expect(page.getByText("Talk", { exact: true })).toBeHidden()
+}
+
+const marked = (page: Page) => page.locator("button[aria-current=true]")
+
+test("greets the guest and gives them a key, by keyboard", async ({ page }) => {
+  // It goes on for a while, and test browsers draw without a graphics card.
+  test.slow()
+  await page.setViewportSize({ width: 960, height: 540 })
+  await greetGuest(page)
+  // The E that opened it has picked nothing.
+  await expect(marked(page)).toContainText("I'll see what I can do.")
+
+  await page.keyboard.press("ArrowDown")
+  await expect(marked(page)).toContainText("I'm sorry")
+  await page.keyboard.press("w")
+  await expect(marked(page)).toContainText("I'll see what I can do.")
+  await page.keyboard.press("e")
+  await expect(page.getByText("Thank you. I'll wait here.")).toBeVisible()
+  expect((await getState(page)).guests[0].plan).toBe("wait")
+
+  // The E that ends it doesn't start it again.
+  await page.keyboard.down("e")
+  await expect(page.getByRole("heading")).toBeHidden()
+  await page.waitForTimeout(400)
+  await page.keyboard.up("e")
+  await expect(page.getByRole("heading")).toBeHidden()
+
+  await walkUntil(page, ["ArrowRight"], "Take the Room 1 key")
+  await page.keyboard.press("e")
+  await expect(page.getByText("Put back the Room 1 key")).toBeVisible()
+  await walkUntil(page, ["ArrowLeft", "ArrowDown"], "Give the Room 1 key")
+  await page.keyboard.press("e")
+  await expect(page.getByText("Thank you for the key.")).toBeVisible()
+  const { keys, payments } = await getState(page)
+  expect(keys["room-1"]).toEqual({ kind: "guest", id: "soaked-guest" })
+  expect(payments).toHaveLength(1)
+
+  await page.keyboard.press("e")
+  await expect(page.getByRole("heading")).toBeHidden()
+  // They go to their room, leaving mud, which holding E cleans up.
+  await expect
+    .poll(async () => (await getState(page)).guests[0].plan, { timeout: 15000 })
+    .toBe("stay")
+  await walkUntil(page, ["ArrowLeft", "ArrowUp"], "Clean up the mud")
+  const { length } = (await getState(page)).mud
+  await page.keyboard.down("e")
+  await expect(
+    page.getByRole("progressbar", { name: "Cleaning up" }),
+  ).toBeVisible()
+  await expect
+    .poll(async () => (await getState(page)).mud.length)
+    .toBe(length - 1)
+  await page.keyboard.up("e")
+})
+
+test("picks the marked choice with Tab, Down and Enter", async ({ page }) => {
+  await greetGuest(page)
+  await page.keyboard.press("Tab")
+  await expect(marked(page)).toBeFocused()
+  await expect(marked(page)).toContainText("I'll see what I can do.")
+  await page.keyboard.press("ArrowDown")
+  await expect(marked(page)).toContainText("I'm sorry")
+  await expect(marked(page)).toBeFocused()
+  await page.keyboard.press("Enter")
+  await expect(page.getByText("I understand.")).toBeVisible()
+})
+
+test("turns the guest away with the mouse, leaving nothing in focus", async ({
+  page,
+}) => {
+  // A mouse that happens to lie where the choices come up picks none.
+  await page.mouse.move(640, 660)
+  await greetGuest(page)
+  const no = page.getByRole("button", { name: "we can't take you tonight" })
+  const { x, y, width, height } = (await no.boundingBox())!
+  expect(x < 640 && x + width > 640 && y < 660 && y + height > 660).toBe(true)
+  await page.waitForTimeout(300)
+  await expect(marked(page)).toContainText("I'll see what I can do.")
+  await page.mouse.move(660, 662)
+  await expect(marked(page)).toContainText("I'm sorry")
+  await no.click()
+  await expect(page.getByText("I understand.")).toBeVisible()
+  expect((await getState(page)).guests).toHaveLength(1)
+  expect(await page.evaluate(() => document.activeElement?.tagName)).toBe(
+    "BODY",
+  )
+
+  await page.getByRole("button", { name: "Go on" }).click()
+  await expect(page.getByRole("heading")).toBeHidden()
+  expect((await getState(page)).guests).toEqual([])
+  await expect(page.getByText("Talk", { exact: true })).toBeHidden()
 })
 
 test("fits the window again when its size changes", async ({ page }) => {

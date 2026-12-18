@@ -10,6 +10,8 @@ export type Job = Rect &
     type: "bed" | "leak" | "mud"
     /** How many steps one person takes to finish it. */
     workSteps: number
+    /** How many steps of work it has had. */
+    work: number
   }>
 
 /** What still needs work in a room: its fixtures first, then its mud. */
@@ -19,11 +21,13 @@ export const jobsIn = (
   map: string,
   config: Config,
 ): Job[] => [
-  ...world.maps[map].fixtures.filter(({ id }) => !state.fixtures[id].done),
+  ...world.maps[map].fixtures
+    .filter(({ id }) => !state.fixtures[id].done)
+    .map((fixture) => ({ ...fixture, work: state.fixtures[fixture.id].work })),
   ...state.mud
     .filter((mud) => mud.map === map)
-    .map(({ id, x, y, width, height }) => ({
-      ...{ id, x, y, width, height },
+    .map(({ id, x, y, width, height, work }) => ({
+      ...{ id, x, y, width, height, work },
       type: "mud" as const,
       workSteps: config.mudWorkSteps,
     })),

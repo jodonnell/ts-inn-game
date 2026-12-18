@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest"
-import { createGameText } from "@/src/old/game/localization"
+import { createGameText, getGameLocale } from "@/src/old/game/localization"
 import { CONFIG } from "@/src/sim/config"
 import { DIALOGUE, type LineId } from "@/src/sim/dialogue"
-import { createWords, LOCALES } from "@/src/ui/words"
+import { clockAt } from "@/src/sim/clock"
+import { createWords, localeOf, LOCALES } from "@/src/ui/words"
 
 const lineIds = Object.keys(DIALOGUE) as LineId[]
 const choiceIds = Object.values(DIALOGUE).flatMap(({ choices }) =>
@@ -27,14 +28,15 @@ describe.each(LOCALES)("the words in %s", (locale) => {
   // This goes when the old game does (5.1).
   it("are the old game's", () => {
     const old = createGameText(locale)
+    const said = (line: LineId) => `${words.guest()}: ${words.line(line)}`
     const oldDialog = (dialogKey: string) =>
       old.npcDialog({ id: "guest", dialogKey })
     const asked = oldDialog("guest")
-    expect(words.line("needsRoom")).toBe(asked.message)
+    expect(said("needsRoom")).toBe(asked.message)
     expect(
       DIALOGUE.needsRoom.choices.map(({ id, next }) => ({
         label: words.choice(id),
-        message: words.line(next),
+        message: said(next),
         leaves: DIALOGUE[next].outcome === "turnAway",
       })),
     ).toEqual(
@@ -44,9 +46,9 @@ describe.each(LOCALES)("the words in %s", (locale) => {
         leaves: next.outcome === "guestTurnedAway",
       })),
     )
-    expect(words.line("complaint")).toBe(oldDialog("guestComplaint").message)
-    expect(words.line("assigned")).toBe(oldDialog("guestAssigned").message)
-    expect(words.line("reassigned")).toBe(oldDialog("guestReassigned").message)
+    expect(said("complaint")).toBe(oldDialog("guestComplaint").message)
+    expect(said("assigned")).toBe(oldDialog("guestAssigned").message)
+    expect(said("reassigned")).toBe(oldDialog("guestReassigned").message)
   })
 })
 
@@ -54,4 +56,109 @@ it("has English and Spanish side by side, each in its own words", () => {
   expect(LOCALES).toEqual(["en", "es"])
   const [en, es] = LOCALES.map(createWords)
   for (const id of lineIds) expect(en.line(id)).not.toBe(es.line(id))
+})
+
+describe("the words on prompts", () => {
+  const [en, es] = LOCALES.map(createWords)
+
+  it("say what a tap does, and with which room", () => {
+    expect([
+      en.tap({ kind: "talk" }),
+      en.tap({ kind: "giveKey", room: "2" }),
+      en.tap({ kind: "takeKey", room: "1" }),
+      en.tap({ kind: "returnKey", room: "1" }),
+      en.tap({ kind: "goIn", room: "2" }),
+      en.tap({ kind: "goOut" }),
+    ]).toEqual([
+      "Talk",
+      "Give the Room 2 key",
+      "Take the Room 1 key",
+      "Put back the Room 1 key",
+      "Go into Room 2",
+      "Go out to the hallway",
+    ])
+    expect(es.tap({ kind: "takeKey", room: "1" })).toBe(
+      "Tomar la llave de la habitación 1",
+    )
+  })
+
+  it("say what holding does, how it goes, and what is left", () => {
+    const jobs = ["mud", "bed", "leak"] as const
+    expect([en.hold(), es.hold()]).toEqual(["Hold", "Mantén"])
+    expect(jobs.map(en.job)).toEqual([
+      "Clean up the mud",
+      "Make the bed",
+      "Contain the leak",
+    ])
+    expect(jobs.map(en.working)).toEqual([
+      "Cleaning up",
+      "Making the bed",
+      "Containing the leak",
+    ])
+    expect(en.unfinished()).toBe("Unfinished")
+  })
+})
+
+describe("the words of the clock", () => {
+  const start = clockAt(0)
+
+  it("read like the old game's", () => {
+    const { date, time } = createWords("en")
+    expect(`${date(start)} ${time(start)}`).toBe("Friday, Spring 13 05:32")
+    const words = {
+      ...start,
+      weekday: "monday",
+      season: "fall",
+      day: 3,
+    } as const
+    expect(date(words)).toBe("Monday, Fall 3")
+    expect(time({ ...start, hour: 23, minute: 7 })).toBe("23:07")
+  })
+
+  it("follow the order of words in Spanish", () => {
+    const { date } = createWords("es")
+    expect(date(start)).toBe("Viernes, 13 de primavera")
+  })
+})
+
+it("has every word in both languages, none of them the same", () => {
+  const all = LOCALES.map((locale) => {
+    const words = createWords(locale)
+    const date = (step: number) => words.date(clockAt(step))
+    const day = 18000
+    return [
+      ...[words.guest(), words.talking(), words.goOn(), words.needsWebGL()],
+      ...[words.hold(), words.unfinished()],
+      ...(["mud", "bed", "leak"] as const).flatMap((job) => [
+        words.job(job),
+        words.working(job),
+      ]),
+      ...(["talk", "goOut"] as const).map((kind) => words.tap({ kind })),
+      ...(["giveKey", "takeKey", "returnKey", "goIn"] as const).map((kind) =>
+        words.tap({ kind, room: "1" }),
+      ),
+      ...[0, 1, 2, 3, 4, 5, 6].map((days) => date(days * day)),
+      ...[1, 2, 3].map((seasons) => date(seasons * 31 * day)),
+    ]
+  })
+  const [en, es] = all
+  // A missing one would show its key, or a gap for its room.
+  for (const text of all.flat()) expect(text).not.toMatch(/\w\.\w|\{|undefined/)
+  en.forEach((text, index) => expect(text).not.toBe(es[index]))
+  expect(new Set(en).size).toBe(en.length)
+  expect(new Set(es).size).toBe(es.length)
+})
+
+// As the old game does.
+it.each([
+  ["es", "es"],
+  ["es-MX", "es"],
+  ["en-GB", "en"],
+  ["fr", "en"],
+  ["", "en"],
+  [null, "en"],
+  [undefined, "en"],
+])("picks a language for %j: %s", (language, locale) => {
+  expect(localeOf(language)).toBe(locale)
+  expect(getGameLocale(language)).toBe(locale)
 })

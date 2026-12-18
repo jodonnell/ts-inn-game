@@ -46,9 +46,25 @@ const greetingOf = ({ plan, moved }: Guest): LineId => {
 type Handover = Pick<GameState, "keys" | "guests" | "payments">
 
 /**
- * Gives a guest the key the player carries and its room, if they want one and
- * nobody has that room. They pay for their first. For another, their old key
- * goes back on the rack.
+ * The room whose key a player's tap at a guest would give them: the one the
+ * player carries, if the guest wants a room and nobody has that one.
+ */
+export const keyToGive = (
+  { keys, guests }: Pick<GameState, "keys" | "guests">,
+  playerId: string,
+  guestId: string,
+): string | null => {
+  const plan = guests.find(({ id }) => id === guestId)?.plan
+  const room = keyCarriedBy(keys, playerId)
+  if ((plan !== "wait" && plan !== "complain") || room === undefined) {
+    return null
+  }
+  return guests.some((other) => other.room === room) ? null : room
+}
+
+/**
+ * Gives a guest the key that `keyToGive` says, and its room. They pay for their
+ * first. For another, their old key goes back on the rack.
  */
 const handKey = <T extends Handover>(
   state: T,
@@ -57,10 +73,8 @@ const handKey = <T extends Handover>(
   config: Config,
 ): T => {
   const { keys, guests, payments } = state
-  const room = keyCarriedBy(keys, playerId)
-  const wantsOne = guest.plan === "wait" || guest.plan === "complain"
-  if (!wantsOne || room === undefined) return state
-  if (guests.some((other) => other.room === room)) return state
+  const room = keyToGive(state, playerId, guest.id)
+  if (room === null) return state
   const holder: KeyHolder = { kind: "guest", id: guest.id }
   const settled: Guest = {
     ...guest,

@@ -23,11 +23,11 @@ const window = { width: 1280, height: 720 }
 const holding = (...actions: Action[]): PlayerInput => {
   const device: InputDevice = {
     held: () => new Set(actions),
-    takePressed: () => new Set(actions),
+    takePressed: () => actions,
     release: () => {},
     dispose: () => {},
   }
-  return createControls([device]).takeInput()
+  return createControls([device]).takeInput(null)
 }
 
 const newGame = () => createGame(innWorld, { seed: 1, players: ["a", "b"] })

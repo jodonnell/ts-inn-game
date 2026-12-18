@@ -93,6 +93,25 @@ describe("a game on this computer", () => {
     expect(players.ben.takeInput).toHaveBeenCalledTimes(2)
   })
 
+  it("tells each player's controls what they are being told", () => {
+    // She walks east to the guest, and then presses E.
+    const ana = playerWho()
+    const ben = playerWho()
+    const game = newGame({ ana, ben })
+    ana.takeInput.mockImplementation(() =>
+      game.getFrame().current.step < 65
+        ? { ...NO_INPUT, moveX: 1 }
+        : { ...NO_INPUT, interactPressed: true },
+    )
+    game.start()
+    for (let i = 0; i < 66; i += 1) frame(STEP_MS)
+    expect(game.getFrame().current.players[0].talk?.line).toBe("needsRoom")
+    expect(ana.takeInput).toHaveBeenLastCalledWith(null)
+    frame(STEP_MS)
+    expect(ana.takeInput).toHaveBeenLastCalledWith("needsRoom")
+    expect(ben.takeInput).toHaveBeenLastCalledWith(null)
+  })
+
   it("looks at the controls in every frame, so no quick press is missed", () => {
     const ana = playerWho()
     newGame({ ana }).start()

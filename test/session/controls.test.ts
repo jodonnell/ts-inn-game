@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 import {
   createControls,
   type Action,
@@ -10,16 +10,12 @@ import { NO_INPUT } from "@/src/sim/input"
 /** A device whose keys go down and up by hand. */
 const fakeDevice = () => {
   const held = new Set<Action>()
-  const pressed = new Set<Action>()
+  const pressed: Action[] = []
   const calls: string[] = []
   const device: InputDevice = {
     update: () => calls.push("update"),
     held: () => held,
-    takePressed() {
-      const taken = new Set(pressed)
-      pressed.clear()
-      return taken
-    },
+    takePressed: () => pressed.splice(0),
     release: () => calls.push("release"),
     dispose: () => calls.push("dispose"),
   }
@@ -29,7 +25,7 @@ const fakeDevice = () => {
     press(...actions: Action[]) {
       for (const action of actions) {
         held.add(action)
-        pressed.add(action)
+        pressed.push(action)
       }
     },
     letGo(...actions: Action[]) {
@@ -49,7 +45,7 @@ describe("the controls", () => {
   })
 
   it("does nothing while nothing is down", () => {
-    expect(controls.takeInput()).toEqual(NO_INPUT)
+    expect(controls.takeInput(null)).toEqual(NO_INPUT)
   })
 
   // The camera looks from the south-east: up the screen is north-west.
@@ -68,53 +64,65 @@ describe("the controls", () => {
     [["up", "down", "left", "right"], 0, 0],
   ])("walks %j as %i, %i on the map", (actions, moveX, moveY) => {
     keyboard.press(...actions)
-    expect(controls.takeInput()).toEqual({ ...NO_INPUT, moveX, moveY })
-    expect(controls.takeInput()).toEqual({ ...NO_INPUT, moveX, moveY })
+    expect(controls.takeInput(null)).toEqual({ ...NO_INPUT, moveX, moveY })
+    expect(controls.takeInput(null)).toEqual({ ...NO_INPUT, moveX, moveY })
   })
 
   it("walks a step for a direction that is already let go", () => {
     keyboard.press("up")
     keyboard.letGo("up")
-    expect(controls.takeInput()).toMatchObject({ moveX: -1, moveY: -1 })
-    expect(controls.takeInput()).toEqual(NO_INPUT)
+    expect(controls.takeInput(null)).toMatchObject({ moveX: -1, moveY: -1 })
+    expect(controls.takeInput(null)).toEqual(NO_INPUT)
   })
 
   it("combines what is down on every device", () => {
     keyboard.press("up")
     gamepad.press("right")
-    expect(controls.takeInput()).toMatchObject({ moveX: 0, moveY: -1 })
+    expect(controls.takeInput(null)).toMatchObject({ moveX: 0, moveY: -1 })
   })
 
   it("presses interact once, and then holds it", () => {
     keyboard.press("interact")
     const held = { ...NO_INPUT, interactHeld: true }
-    expect(controls.takeInput()).toEqual({ ...held, interactPressed: true })
-    expect(controls.takeInput()).toEqual(held)
+    expect(controls.takeInput(null)).toEqual({ ...held, interactPressed: true })
+    expect(controls.takeInput(null)).toEqual(held)
     keyboard.letGo("interact")
-    expect(controls.takeInput()).toEqual(NO_INPUT)
+    expect(controls.takeInput(null)).toEqual(NO_INPUT)
   })
 
   it("still presses interact if it is already up again, without holding", () => {
     gamepad.press("interact")
     gamepad.letGo("interact")
-    expect(controls.takeInput()).toEqual({ ...NO_INPUT, interactPressed: true })
-    expect(controls.takeInput()).toEqual(NO_INPUT)
+    expect(controls.takeInput(null)).toEqual({
+      ...NO_INPUT,
+      interactPressed: true,
+    })
+    expect(controls.takeInput(null)).toEqual(NO_INPUT)
   })
 
   it("takes a press on each device before a step as one", () => {
     keyboard.press("interact")
     gamepad.press("interact")
-    expect(controls.takeInput().interactPressed).toBe(true)
-    expect(controls.takeInput().interactPressed).toBe(false)
+    expect(controls.takeInput(null).interactPressed).toBe(true)
+    expect(controls.takeInput(null).interactPressed).toBe(false)
+  })
+
+  it("takes several presses on one device before a step as one", () => {
+    for (let i = 0; i < 2; i += 1) {
+      keyboard.press("interact")
+      keyboard.letGo("interact")
+    }
+    expect(controls.takeInput(null).interactPressed).toBe(true)
+    expect(controls.takeInput(null).interactPressed).toBe(false)
   })
 
   it("puts a choice into the next input only", () => {
     controls.choose("noRoomTonight")
-    expect(controls.takeInput()).toEqual({
+    expect(controls.takeInput(null)).toEqual({
       ...NO_INPUT,
       choice: "noRoomTonight",
     })
-    expect(controls.takeInput()).toEqual(NO_INPUT)
+    expect(controls.takeInput(null)).toEqual(NO_INPUT)
   })
 
   it("looks at every device again", () => {
@@ -128,12 +136,194 @@ describe("the controls", () => {
     controls.release()
     expect(keyboard.calls).toEqual(["release"])
     expect(gamepad.calls).toEqual(["release"])
-    expect(controls.takeInput()).toEqual(NO_INPUT)
+    expect(controls.takeInput(null)).toEqual(NO_INPUT)
   })
 
   it("disposes of every device", () => {
     controls.dispose()
     expect(keyboard.calls).toEqual(["dispose"])
     expect(gamepad.calls).toEqual(["dispose"])
+  })
+
+  describe("while the player is asked something", () => {
+    const [first, second] = ["seeWhatICanDo", "noRoomTonight"] as const
+    const asked = () => controls.takeInput("needsRoom")
+    const tap = (action: Action, device = keyboard) => {
+      device.press(action)
+      device.letGo(action)
+    }
+    beforeEach(() => {
+      asked()
+    })
+
+    it("has a cursor on the first choice, and otherwise none", () => {
+      expect(controls.cursor()).toBe(first)
+      controls.takeInput("willWait")
+      expect(controls.cursor()).toBeNull()
+      asked()
+      controls.takeInput(null)
+      expect(controls.cursor()).toBeNull()
+    })
+
+    it("moves the cursor up and down, once for a press, going around", () => {
+      keyboard.press("down")
+      asked()
+      expect(controls.cursor()).toBe(second)
+      asked()
+      expect(controls.cursor()).toBe(second)
+      tap("down", gamepad)
+      asked()
+      expect(controls.cursor()).toBe(first)
+      tap("up")
+      asked()
+      expect(controls.cursor()).toBe(second)
+    })
+
+    it("picks the choice at the cursor, and uses the press up on it", () => {
+      tap("down")
+      asked()
+      keyboard.press("interact")
+      expect(asked()).toEqual({
+        ...NO_INPUT,
+        interactHeld: true,
+        choice: second,
+      })
+      expect(asked()).toEqual({ ...NO_INPUT, interactHeld: true })
+    })
+
+    it.each<[Action[], string, string]>([
+      [["interact", "down"], first, first],
+      [["down", "interact"], second, second],
+      [["down", "down", "interact"], first, first],
+      [["down", "interact", "down", "interact"], second, second],
+    ])("takes presses within a step in order: %j", (actions, picked, at) => {
+      actions.forEach((action) => tap(action))
+      expect(asked().choice).toBe(picked)
+      expect(controls.cursor()).toBe(at)
+      expect(asked()).toEqual(NO_INPUT)
+    })
+
+    it("moves once for each press within a step", () => {
+      tap("down")
+      tap("down")
+      expect(asked()).toEqual(NO_INPUT)
+      expect(controls.cursor()).toBe(first)
+    })
+
+    it("confirms the choice at the cursor, after what was pressed before", () => {
+      controls.confirm()
+      expect(asked().choice).toBe(first)
+      tap("down")
+      controls.confirm()
+      tap("down")
+      expect(asked()).toEqual({ ...NO_INPUT, choice: second })
+      expect(controls.cursor()).toBe(second)
+      expect(asked()).toEqual(NO_INPUT)
+    })
+
+    it("confirms nothing where there is no choice", () => {
+      controls.takeInput("willWait")
+      controls.confirm()
+      expect(controls.takeInput("willWait")).toEqual(NO_INPUT)
+    })
+
+    it("lets the mouse come after what was pressed before it", () => {
+      tap("down")
+      controls.pointAt(first)
+      tap("interact")
+      expect(asked().choice).toBe(first)
+      tap("interact")
+      controls.choose(second)
+      expect(asked().choice).toBe(first)
+    })
+
+    it("has the cursor on a choice that is clicked", () => {
+      controls.choose(second)
+      expect(controls.cursor()).toBe(second)
+    })
+
+    it("has it there too if the click came before the first step", () => {
+      controls.takeInput(null)
+      controls.choose(second)
+      expect(asked().choice).toBe(second)
+      expect(controls.cursor()).toBe(second)
+    })
+
+    it("starts from the first choice again when asked again", () => {
+      tap("down")
+      asked()
+      controls.takeInput(null)
+      asked()
+      expect(controls.cursor()).toBe(first)
+    })
+
+    it("doesn't pick with the press that opened the conversation", () => {
+      controls.takeInput(null)
+      keyboard.press("interact")
+      expect(controls.takeInput(null).interactPressed).toBe(true)
+      expect(asked()).toEqual({ ...NO_INPUT, interactHeld: true })
+    })
+
+    it("can be pointed at a choice, which is then at the cursor", () => {
+      controls.pointAt(second)
+      expect(controls.cursor()).toBe(second)
+      tap("interact")
+      expect(asked().choice).toBe(second)
+    })
+
+    it("can't be pointed at something that isn't a choice now", () => {
+      controls.takeInput("willWait")
+      controls.pointAt(second)
+      expect(controls.cursor()).toBeNull()
+    })
+
+    it("takes a click on a choice over a press at the cursor", () => {
+      controls.choose(second)
+      tap("interact")
+      expect(asked()).toEqual({ ...NO_INPUT, choice: second })
+      expect(asked()).toEqual(NO_INPUT)
+    })
+
+    it("tells when the cursor moves, until that is stopped", () => {
+      const listener = vi.fn()
+      const stop = controls.watchCursor(listener)
+      asked()
+      expect(listener).not.toHaveBeenCalled()
+      tap("down")
+      asked()
+      expect(listener).toHaveBeenCalledTimes(1)
+      controls.pointAt(second)
+      expect(listener).toHaveBeenCalledTimes(1)
+      controls.pointAt(first)
+      expect(listener).toHaveBeenCalledTimes(2)
+      stop()
+      controls.takeInput(null)
+      expect(listener).toHaveBeenCalledTimes(2)
+    })
+  })
+
+  describe("going on with a click", () => {
+    const pressed = { ...NO_INPUT, interactPressed: true }
+
+    it("presses interact once, on a line without choices", () => {
+      controls.takeInput("willWait")
+      controls.goOn()
+      expect(controls.takeInput("willWait")).toEqual(pressed)
+      expect(controls.takeInput("willWait")).toEqual(NO_INPUT)
+    })
+
+    it("does nothing where it could talk again, open a door or pick", () => {
+      controls.goOn()
+      expect(controls.takeInput(null)).toEqual(NO_INPUT)
+      controls.goOn()
+      expect(controls.takeInput("needsRoom")).toEqual(NO_INPUT)
+      expect(controls.takeInput("willWait")).toEqual(NO_INPUT)
+    })
+
+    it("is forgotten when everything is let go", () => {
+      controls.goOn()
+      controls.release()
+      expect(controls.takeInput("willWait")).toEqual(NO_INPUT)
+    })
   })
 })

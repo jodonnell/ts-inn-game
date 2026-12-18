@@ -1,0 +1,300 @@
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, it, vi } from "vitest"
+import { act, fireEvent, render, screen, within } from "@testing-library/react"
+import {
+  createControls,
+  type Action,
+  type Controls,
+} from "@/src/session/controls"
+import type { LineId } from "@/src/sim/dialogue"
+import { innWorld } from "@/src/sim/rooms"
+import type { GameState } from "@/src/sim/state"
+import { GameHud } from "@/src/ui/GameHud"
+import { createPictures, type Pictures } from "@/src/ui/pictures"
+import { createWords, type Locale } from "@/src/ui/words"
+import {
+  BY_DOOR,
+  BY_GUEST,
+  BY_LEAK,
+  gameWith,
+  IN_HALLWAY,
+  IN_ROOM_2,
+  MUD,
+  pictureOf,
+} from "./inn"
+
+describe("what is shown over the game", () => {
+  let pictures: Pictures
+  let controls: Controls
+  /** What goes down on the player's device before the next step. */
+  let presses: Action[]
+  beforeEach(() => {
+    pictures = createPictures()
+    presses = []
+    controls = createControls([
+      {
+        held: () => new Set(),
+        takePressed: () => presses.splice(0),
+        release: () => {},
+        dispose: () => {},
+      },
+    ])
+  })
+
+  const show = (state: GameState, previous = state, alpha = 1, id = "ann") =>
+    act(async () => pictures.show(pictureOf(state, id, { previous, alpha })))
+  const mount = async (state: GameState, locale: Locale = "en", id = "ann") => {
+    const { container } = render(
+      <GameHud
+        words={createWords(locale)}
+        playing={{ world: innWorld, playerId: id, pictures, controls }}
+      />,
+    )
+    await show(state, state, 1, id)
+    return container
+  }
+  const telling = (line: LineId) =>
+    gameWith({
+      ann: { place: BY_GUEST, talk: { guest: "soaked-guest", line } },
+      bob: { place: IN_HALLWAY },
+    })
+  const prompts = () =>
+    [...document.querySelectorAll(".prompt")].map((each) => each.textContent)
+
+  it("is nothing until the game is drawn", async () => {
+    const { container } = render(
+      <GameHud
+        words={createWords("en")}
+        playing={{ world: innWorld, playerId: "ann", pictures, controls }}
+      />,
+    )
+    expect(container.textContent).toBe("")
+  })
+
+  it("has the date and time", async () => {
+    const container = await mount(gameWith({ ann: { place: IN_HALLWAY } }))
+    expect(container.textContent).toBe("Friday, Spring 13 05:32")
+    await show(gameWith({ ann: { place: IN_HALLWAY } }, { step: 13 }))
+    expect(container.textContent).toBe("Friday, Spring 13 05:33")
+  })
+
+  it("prompts for a tap, a hold, or both at once", async () => {
+    await mount(gameWith({ ann: { place: BY_GUEST } }))
+    expect(prompts()).toEqual(["E Talk"])
+    await show(gameWith({ ann: { place: BY_LEAK } }))
+    expect(prompts()).toEqual(["Hold E Contain the leak"])
+    await show(gameWith({ ann: { place: BY_DOOR } }, { mud: [MUD] }))
+    expect(prompts()).toEqual(["E Go into Room 1", "Hold E Clean up the mud"])
+    await show(gameWith({ ann: { place: IN_HALLWAY } }))
+    expect(prompts()).toEqual([])
+  })
+
+  it("is in the player's language", async () => {
+    const both = gameWith({ ann: { place: BY_DOOR } }, { mud: [MUD] })
+    await mount(both, "es")
+    expect(prompts()).toEqual([
+      "E Entrar en la habitación 1",
+      "Mantén E Limpiar el barro",
+    ])
+  })
+
+  it("shows how far a job is, moving it along with every picture", async () => {
+    const working = (work: number) =>
+      gameWith(
+        { ann: { place: IN_ROOM_2 }, bob: { place: BY_LEAK, workIn: 0 } },
+        {
+          fixtures: {
+            ...gameWith({}).fixtures,
+            "leak-1": { done: false, work },
+          },
+        },
+      )
+    await mount(working(0))
+    expect(screen.queryByRole("progressbar")).toBeNull()
+
+    await show(working(80), working(78), 0.5)
+    const bar = screen.getByRole("progressbar", { name: "Containing the leak" })
+    const fill = bar.firstElementChild as HTMLElement
+    const filled = () =>
+      Number(/scaleX\((.*)\)/.exec(fill.style.transform)?.[1])
+    expect(filled()).toBeCloseTo(79 / 160)
+    expect(bar.getAttribute("aria-valuenow")).toBe("40")
+    expect(screen.getByText("Containing the leak")).toBeDefined()
+
+    await show(working(80), working(78), 1)
+    expect(filled()).toBeCloseTo(0.5)
+    expect(bar.getAttribute("aria-valuenow")).toBe("50")
+
+    await show(working(79), working(80))
+    expect(screen.getByRole("progressbar", { name: "Unfinished" })).toBe(bar)
+    expect(filled()).toBeCloseTo(79 / 160)
+  })
+
+  it("shows that others are talking, but not what they say", async () => {
+    await mount(telling("needsRoom"), "en", "bob")
+    expect(screen.getAllByRole("img", { name: "Talking" })).toHaveLength(2)
+    expect(screen.queryByRole("heading")).toBeNull()
+  })
+
+  describe("a conversation", () => {
+    const button = (name: string) => screen.getByRole("button", { name })
+    const tell = async (line: LineId) => {
+      await show(telling(line))
+      // The game's next step
+      await act(async () => controls.takeInput(line))
+    }
+    const marked = () =>
+      screen
+        .getAllByRole("button")
+        .filter((each) => each.getAttribute("aria-current") === "true")
+        .map((each) => within(each).getByText(/ /).textContent)
+
+    beforeEach(async () => {
+      await mount(telling("needsRoom"))
+    })
+
+    it("shows who speaks, what they say and the choices", async () => {
+      expect(screen.getByRole("heading", { name: "Guest" })).toBeDefined()
+      expect(screen.getByText(/^That storm flooded the road/)).toBeDefined()
+      expect(screen.getAllByRole("button")).toHaveLength(2)
+      expect(marked()).toEqual(["I'll see what I can do."])
+      expect(screen.queryByRole("button", { name: "Go on" })).toBeNull()
+    })
+
+    it("marks the choice at the cursor, which a mouse or Tab moves", async () => {
+      await tell("needsRoom")
+      const no = button("I'm sorry, we can't take you tonight.")
+      fireEvent.pointerMove(no)
+      expect(controls.cursor()).toBe("noRoomTonight")
+      expect(marked()).toEqual(["I'm sorry, we can't take you tonight."])
+      act(() => button("I'll see what I can do.").focus())
+      expect(controls.cursor()).toBe("seeWhatICanDo")
+      expect(marked()).toEqual(["I'll see what I can do."])
+    })
+
+    it("picks a choice with a click, without giving it focus", async () => {
+      const no = button("I'm sorry, we can't take you tonight.")
+      expect(fireEvent.mouseDown(no)).toBe(false)
+      fireEvent.click(no)
+      expect(controls.takeInput("needsRoom").choice).toBe("noRoomTonight")
+    })
+
+    describe("with Tab and Enter", () => {
+      const yes = "I'll see what I can do."
+      const no = "I'm sorry, we can't take you tonight."
+      const step = async () => {
+        let choice: string | null = null
+        await act(async () => {
+          ;({ choice } = controls.takeInput("needsRoom"))
+        })
+        return choice
+      }
+      /** What a browser does: a key clicks the button, unless it is stopped. */
+      const pressOnFocused = (key: string, repeat = false) =>
+        act(async () => {
+          const focused = document.activeElement!
+          if (fireEvent.keyDown(focused, { key, repeat })) {
+            fireEvent.click(focused)
+          }
+        })
+      beforeEach(async () => {
+        await step()
+        act(() => button(yes).focus())
+      })
+
+      it.each([
+        ["down", "Enter"],
+        ["up", "Enter"],
+        ["down", " "],
+      ] as const)("picks the one marked, after %s: %j", async (way, key) => {
+        presses.push(way)
+        await step()
+        expect(marked()).toEqual([no])
+        expect(document.activeElement).toBe(button(no))
+        await pressOnFocused(key)
+        expect(await step()).toBe("noRoomTonight")
+      })
+
+      it("picks in the order pressed, even within a step", async () => {
+        presses.push("down")
+        await pressOnFocused("Enter")
+        expect(await step()).toBe("noRoomTonight")
+        expect(marked()).toEqual([no])
+      })
+
+      it("picks only once for a key held down", async () => {
+        await pressOnFocused("Enter", true)
+        expect(await step()).toBeNull()
+      })
+
+      it("keeps focus and mark together when a mouse marks another", async () => {
+        fireEvent.pointerMove(button(no))
+        expect(document.activeElement).toBe(button(no))
+        expect(marked()).toEqual([no])
+      })
+
+      it("picks what is clicked, marking it, wherever the cursor is", async () => {
+        presses.push("down")
+        await step()
+        // The mouse lay there all along.
+        fireEvent.pointerDown(button(yes))
+        expect(marked()).toEqual([yes])
+        fireEvent.click(button(yes))
+        expect(await step()).toBe("seeWhatICanDo")
+      })
+    })
+
+    it("never takes focus that isn't on a choice", async () => {
+      await tell("needsRoom")
+      presses.push("down")
+      await tell("needsRoom")
+      expect(marked()).toEqual(["I'm sorry, we can't take you tonight."])
+      expect(document.activeElement).toBe(document.body)
+    })
+
+    it("goes on from an answer with a click", async () => {
+      await tell("willWait")
+      expect(screen.getByText("Thank you. I'll wait here.")).toBeDefined()
+      const goOn = button("Go on")
+      expect(fireEvent.mouseDown(goOn)).toBe(false)
+      fireEvent.click(goOn)
+      expect(controls.takeInput("willWait").interactPressed).toBe(true)
+    })
+
+    it("never leaves focus on a button of the next line", async () => {
+      button("I'll see what I can do.").focus()
+      await tell("willWait")
+      expect(document.activeElement).toBe(document.body)
+    })
+
+    it("is told to screen readers", () => {
+      const live = screen.getByRole("heading").closest("[aria-live]")
+      expect(live?.getAttribute("aria-live")).toBe("polite")
+    })
+
+    it("closes when it is over", async () => {
+      await show(gameWith({ ann: { place: BY_GUEST } }))
+      expect(screen.queryByRole("heading")).toBeNull()
+      expect(screen.queryByRole("button")).toBeNull()
+      expect(prompts()).toEqual(["E Talk"])
+    })
+  })
+
+  it("renders nothing again while it says the same", async () => {
+    const words = createWords("en")
+    const tap = vi.spyOn(words, "tap")
+    render(
+      <GameHud
+        words={words}
+        playing={{ world: innWorld, playerId: "ann", pictures, controls }}
+      />,
+    )
+    await show(gameWith({ ann: { place: BY_GUEST } }))
+    tap.mockClear()
+    const { x } = BY_GUEST
+    await show(
+      gameWith({ ann: { place: { ...BY_GUEST, x: x + 300 } } }, { step: 1 }),
+    )
+    expect(tap).not.toHaveBeenCalled()
+  })
+})

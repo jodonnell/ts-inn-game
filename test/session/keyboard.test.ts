@@ -64,13 +64,14 @@ describe("the keyboard", () => {
     expect(pressed()).toEqual([])
   })
 
-  it("counts two presses before it is asked as one", () => {
-    key("keydown", "KeyE")
-    key("keyup", "KeyE")
-    key("keydown", "KeyE")
-    expect(pressed()).toEqual(["interact"])
+  it("hands out every press in the order they went down, with repeats", () => {
+    const tap = (code: string) => {
+      key("keydown", code)
+      key("keyup", code)
+    }
+    for (const code of ["KeyE", "ArrowDown", "KeyS", "KeyE"]) tap(code)
+    expect(pressed()).toEqual(["interact", "down", "down", "interact"])
     expect(pressed()).toEqual([])
-    expect(held()).toEqual(["interact"])
   })
 
   it("doesn't take a repeating key for a press", () => {

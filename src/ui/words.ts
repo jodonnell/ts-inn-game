@@ -1,72 +1,204 @@
 import i18next from "i18next"
+import type { Clock, Season, Weekday } from "@/src/sim/clock"
 import type { ChoiceId, LineId } from "@/src/sim/dialogue"
+import type { Job } from "@/src/sim/jobs"
 
-/** Everything said in one language. Leaving any of it out is a type error. */
-type Dialogue = Readonly<{
-  line: Readonly<Record<LineId, string>>
-  choice: Readonly<Record<ChoiceId, string>>
+/** What a tap would do, with the number of the room it is about. */
+export type TapPrompt =
+  | Readonly<{ kind: "talk" | "goOut" }>
+  | Readonly<{
+      kind: "giveKey" | "takeKey" | "returnKey" | "goIn"
+      room: string
+    }>
+
+type Texts<Id extends string> = Readonly<Record<Id, string>>
+
+/** Every word in one language. Leaving any of it out is a type error. */
+type Language = Readonly<{
+  line: Texts<LineId>
+  choice: Texts<ChoiceId>
+  tap: Texts<TapPrompt["kind"]>
+  /** What holding interact would do. */
+  job: Texts<Job["type"]>
+  /** What someone is doing who holds it. */
+  working: Texts<Job["type"]>
+  weekday: Texts<Weekday>
+  season: Texts<Season>
+  date: string
+  guest: string
+  hold: string
+  unfinished: string
+  goOn: string
+  talking: string
+  needsWebGL: string
 }>
 
 export const LOCALES = ["en", "es"] as const
 export type Locale = (typeof LOCALES)[number]
 
-const dialogue: Readonly<Record<Locale, Dialogue>> = {
+const LANGUAGES: Readonly<Record<Locale, Language>> = {
   en: {
     line: {
       needsRoom:
-        "Guest: That storm flooded the road. I'm soaked through and haven't slept all night. Do you have a room?",
-      willWait: "Guest: Thank you. I'll wait here.",
+        "That storm flooded the road. I'm soaked through and haven't slept all night. Do you have a room?",
+      willWait: "Thank you. I'll wait here.",
       turnedAway:
-        "Guest: I understand. I'll keep walking and hope somewhere else has space.",
+        "I understand. I'll keep walking and hope somewhere else has space.",
       assigned:
-        "Guest: Thank you for the key. Here is 50 for the room. I can finally get some rest.",
+        "Thank you for the key. Here is 50 for the room. I can finally get some rest.",
       reassigned:
-        "Guest: Thank you for the other room. Here is the old key for the rack. I'm glad I can finally rest.",
+        "Thank you for the other room. Here is the old key for the rack. I'm glad I can finally rest.",
       complaint:
-        "Guest: There is water dripping from the ceiling and a puddle on the floor. I can't sleep in there. Do you have another room?",
+        "There is water dripping from the ceiling and a puddle on the floor. I can't sleep in there. Do you have another room?",
     },
     choice: {
       seeWhatICanDo: "I'll see what I can do.",
       noRoomTonight: "I'm sorry, we can't take you tonight.",
     },
+    tap: {
+      talk: "Talk",
+      giveKey: "Give the Room {{room}} key",
+      takeKey: "Take the Room {{room}} key",
+      returnKey: "Put back the Room {{room}} key",
+      goIn: "Go into Room {{room}}",
+      goOut: "Go out to the hallway",
+    },
+    job: {
+      mud: "Clean up the mud",
+      bed: "Make the bed",
+      leak: "Contain the leak",
+    },
+    working: {
+      mud: "Cleaning up",
+      bed: "Making the bed",
+      leak: "Containing the leak",
+    },
+    weekday: {
+      friday: "Friday",
+      saturday: "Saturday",
+      sunday: "Sunday",
+      monday: "Monday",
+      tuesday: "Tuesday",
+      wednesday: "Wednesday",
+      thursday: "Thursday",
+    },
+    season: {
+      spring: "Spring",
+      summer: "Summer",
+      fall: "Fall",
+      winter: "Winter",
+    },
+    date: "{{weekday}}, {{season}} {{day}}",
+    guest: "Guest",
+    hold: "Hold",
+    unfinished: "Unfinished",
+    goOn: "Go on",
+    talking: "Talking",
+    needsWebGL:
+      "This game needs 3D graphics (WebGL), and your browser can't start them. Try updating it, turning on hardware acceleration in its settings, or using another browser.",
   },
   es: {
     line: {
       needsRoom:
-        "Huésped: La tormenta inundó el camino. Estoy empapado y no he dormido en toda la noche. ¿Tiene una habitación?",
-      willWait: "Huésped: Gracias. Esperaré aquí.",
+        "La tormenta inundó el camino. Estoy empapado y no he dormido en toda la noche. ¿Tiene una habitación?",
+      willWait: "Gracias. Esperaré aquí.",
       turnedAway:
-        "Huésped: Entiendo. Seguiré caminando y espero que haya sitio en otro lugar.",
+        "Entiendo. Seguiré caminando y espero que haya sitio en otro lugar.",
       assigned:
-        "Huésped: Gracias por la llave. Aquí tiene 50 por la habitación. Por fin podré descansar.",
+        "Gracias por la llave. Aquí tiene 50 por la habitación. Por fin podré descansar.",
       reassigned:
-        "Huésped: Gracias por la otra habitación. Aquí tiene la llave anterior para el llavero. Por fin podré descansar.",
+        "Gracias por la otra habitación. Aquí tiene la llave anterior para el llavero. Por fin podré descansar.",
       complaint:
-        "Huésped: Cae agua del techo y hay un charco en el suelo. No puedo dormir ahí. ¿Tiene otra habitación?",
+        "Cae agua del techo y hay un charco en el suelo. No puedo dormir ahí. ¿Tiene otra habitación?",
     },
     choice: {
       seeWhatICanDo: "Veré qué puedo hacer.",
       noRoomTonight: "Lo siento, no podemos alojarle esta noche.",
     },
+    tap: {
+      talk: "Hablar",
+      giveKey: "Dar la llave de la habitación {{room}}",
+      takeKey: "Tomar la llave de la habitación {{room}}",
+      returnKey: "Devolver la llave de la habitación {{room}}",
+      goIn: "Entrar en la habitación {{room}}",
+      goOut: "Salir al pasillo",
+    },
+    job: {
+      mud: "Limpiar el barro",
+      bed: "Hacer la cama",
+      leak: "Contener la gotera",
+    },
+    working: {
+      mud: "Limpiando",
+      bed: "Haciendo la cama",
+      leak: "Conteniendo la gotera",
+    },
+    weekday: {
+      friday: "Viernes",
+      saturday: "Sábado",
+      sunday: "Domingo",
+      monday: "Lunes",
+      tuesday: "Martes",
+      wednesday: "Miércoles",
+      thursday: "Jueves",
+    },
+    season: {
+      spring: "primavera",
+      summer: "verano",
+      fall: "otoño",
+      winter: "invierno",
+    },
+    date: "{{weekday}}, {{day}} de {{season}}",
+    guest: "Huésped",
+    hold: "Mantén",
+    unfinished: "Sin terminar",
+    goOn: "Continuar",
+    talking: "Hablando",
+    needsWebGL:
+      "Este juego necesita gráficos 3D (WebGL) y tu navegador no puede iniciarlos. Prueba a actualizarlo, a activar la aceleración por hardware en sus ajustes o a usar otro navegador.",
   },
 }
 
-export type Words = Readonly<{
-  line: (id: LineId) => string
-  choice: (id: ChoiceId) => string
-}>
+/** The language to use for one like "es-MX": Spanish, or English for the rest. */
+export const localeOf = (language: string | null | undefined): Locale =>
+  language?.split("-")[0] === "es" ? "es" : "en"
 
-/** The words for the ids in the game's state, in one language. */
-export const createWords = (locale: Locale): Words => {
+const twoDigits = (value: number) => String(value).padStart(2, "0")
+
+/** The words for what is in the game's state, in one language. */
+export const createWords = (locale: Locale) => {
   const i18n = i18next.createInstance()
   void i18n.init({
     initAsync: false,
     interpolation: { escapeValue: false },
     lng: locale,
-    resources: { [locale]: { translation: dialogue[locale] } },
+    resources: { [locale]: { translation: LANGUAGES[locale] } },
   })
   return {
-    line: (id) => i18n.t(`line.${id}`),
-    choice: (id) => i18n.t(`choice.${id}`),
+    line: (id: LineId) => i18n.t(`line.${id}`),
+    choice: (id: ChoiceId) => i18n.t(`choice.${id}`),
+    tap: (prompt: TapPrompt) => i18n.t(`tap.${prompt.kind}`, { ...prompt }),
+    job: (type: Job["type"]) => i18n.t(`job.${type}`),
+    working: (type: Job["type"]) => i18n.t(`working.${type}`),
+    date: ({ weekday, season, day }: Omit<Clock, "night">) =>
+      i18n.t("date", {
+        weekday: i18n.t(`weekday.${weekday}`),
+        season: i18n.t(`season.${season}`),
+        day,
+      }),
+    /** Like 05:32, in every language. */
+    time: ({ hour, minute }: Omit<Clock, "night">) =>
+      `${twoDigits(hour)}:${twoDigits(minute)}`,
+    guest: () => i18n.t("guest"),
+    /** Goes before the key that is held. */
+    hold: () => i18n.t("hold"),
+    /** A job with some work done that nobody is working on. */
+    unfinished: () => i18n.t("unfinished"),
+    /** Goes on with a conversation, or ends it. */
+    goOn: () => i18n.t("goOn"),
+    talking: () => i18n.t("talking"),
+    needsWebGL: () => i18n.t("needsWebGL"),
   }
 }
+
+export type Words = ReturnType<typeof createWords>

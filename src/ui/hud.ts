@@ -1,0 +1,123 @@
+import type { Frame } from "@/src/render/frame"
+import { clockAt, type Clock } from "@/src/sim/clock"
+import { CONFIG, type Config } from "@/src/sim/config"
+import type { LineId } from "@/src/sim/dialogue"
+import { interactionsOf, type TapTarget } from "@/src/sim/interaction"
+import { jobsIn, type Job } from "@/src/sim/jobs"
+import type { GameState, Player } from "@/src/sim/state"
+import { keyToGive } from "@/src/sim/talking"
+import type { World } from "@/src/sim/world"
+import type { Pictures } from "./pictures"
+import type { TapPrompt } from "./words"
+
+/** Someone in the inn. */
+export type Person = Readonly<{ kind: "player" | "guest"; id: string }>
+
+/** A job that has had some work. How much of it changes all the time. */
+export type StartedJob = Omit<Job, "work"> &
+  Readonly<{
+    /** Otherwise the work is slowly being lost. */
+    isWorkedOn: boolean
+  }>
+
+/**
+ * All that is shown over the game for one player, but for where it is and how
+ * far jobs are: those change all the time, and this only now and then.
+ */
+export type Hud = Readonly<{
+  clock: Omit<Clock, "night">
+  /** What they are being told. */
+  line: LineId | null
+  /** What a tap and a hold would do. Both are null while they work. */
+  tap: TapPrompt | null
+  hold: Job["type"] | null
+  /** The jobs in their room that have been started on, by anyone. */
+  jobs: readonly StartedJob[]
+  /** Everyone else in their room who is in a conversation. */
+  talking: readonly Person[]
+}>
+
+const promptFor = (
+  world: World,
+  state: GameState,
+  player: Player,
+  tap: TapTarget,
+): TapPrompt => {
+  const labelOf = (room: string) => world.guestRooms[room].keySlot.label
+  switch (tap.kind) {
+    case "talk": {
+      const room = keyToGive(state, player.id, tap.guest)
+      return room === null
+        ? { kind: "talk" }
+        : { kind: "giveKey", room: labelOf(room) }
+    }
+    case "door": {
+      const { map } = tap.door.to
+      return Object.hasOwn(world.guestRooms, map)
+        ? { kind: "goIn", room: labelOf(map) }
+        : { kind: "goOut" }
+    }
+    default:
+      return { kind: tap.kind, room: labelOf(tap.room) }
+  }
+}
+
+/** It is null for someone who isn't in the game. */
+export const hudOf = (
+  world: World,
+  { previous, current }: Frame,
+  playerId: string,
+  config: Config,
+): Hud | null => {
+  const player = current.players.find(({ id }) => id === playerId)
+  if (!player) return null
+  const { map } = player.place
+  const { tap, hold } = interactionsOf(world, current, player, config)
+  const isWorking = hold !== null && player.workIn === 0
+  const { night: _, ...clock } = clockAt(current.step, config)
+  void _
+  const before = new Map(
+    jobsIn(world, previous, map, config).map(({ id, work }) => [id, work]),
+  )
+  return {
+    clock,
+    line: player.talk?.line ?? null,
+    tap: tap && !isWorking ? promptFor(world, current, player, tap) : null,
+    hold: hold && !isWorking ? hold.type : null,
+    jobs: jobsIn(world, current, map, config)
+      .filter(({ work }) => work > 0)
+      .map(({ work, ...job }) => ({
+        ...job,
+        isWorkedOn: work > (before.get(job.id) ?? 0),
+      })),
+    talking: current.players.flatMap(({ id, place, talk }): Person[] =>
+      talk && id !== playerId && place.map === map
+        ? [
+            { kind: "player", id },
+            { kind: "guest", id: talk.guest },
+          ]
+        : [],
+    ),
+  }
+}
+
+/**
+ * What to show over the last picture. It is the same object for as long as it
+ * says the same, so React has nothing to do for most pictures.
+ */
+export const createHud = (
+  world: World,
+  pictures: Pictures,
+  playerId: string,
+): (() => Hud | null) => {
+  let seen: GameState | undefined
+  let hud: Hud | null = null
+  return () => {
+    const frame = pictures.latest()?.frame
+    if (frame?.current === seen) return hud
+    seen = frame?.current
+    const next = frame ? hudOf(world, frame, playerId, CONFIG) : null
+    if (JSON.stringify(next) !== JSON.stringify(hud)) hud = next
+    return hud
+  }
+}
