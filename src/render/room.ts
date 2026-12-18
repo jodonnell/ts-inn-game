@@ -1,29 +1,26 @@
 import { Group, Mesh, type BufferGeometry, type Material } from "three"
 import { CONFIG, type Config } from "@/src/sim/config"
-import type { Floor, Furniture, Rect, RoomMap } from "@/src/sim/world"
-import { HIDDEN_PER_HEIGHT } from "./camera"
-import { ball, block, join, post, type Area } from "./shapes"
-import { WALL_HEIGHT, WALL_THICKNESS } from "./view"
+import type { Floor, Furniture, RoomMap } from "@/src/sim/world"
+import { areaOf, around, inset, middleOf, overlap } from "./areas"
+import { TRIM, wallShapes } from "./panelling"
+import type { Pattern } from "./patterns"
+import {
+  ball,
+  block,
+  cover,
+  join,
+  POLISHED,
+  post,
+  raised,
+  type Area,
+} from "./shapes"
+import { DOOR } from "./walls"
 
 /*
  * Everything in a room that never changes, in plain shapes.
  */
 
-/** How tall the walls are that would otherwise hide the floor behind them. */
-const LOW_WALL_HEIGHT = 0.5
-
-const DOOR = { width: 1.3, height: 1.65, frame: 0.14 }
-
-/** For each kind of floor: two tints for its boards or tiles, and its walls. */
-const COLORS: Readonly<
-  Record<Floor["kind"], Readonly<{ floor: [number, number]; wall: number }>>
-> = {
-  hallway: { floor: [0xd9a873, 0xd2a06b], wall: 0xc9867c },
-  bedroom: { floor: [0xcf9f74, 0xc8976c], wall: 0x8fb3cc },
-  bathroom: { floor: [0xe6ecec, 0xc9dbe2], wall: 0xece4d6 },
-}
 const DOOR_COLOR = 0x7a4634
-const DOOR_FRAME_COLOR = 0xf1dfc4
 const BRASS = 0xf2c14e
 const WOOD = 0x9a6244
 const DARK_WOOD = 0x6f4433
@@ -31,151 +28,49 @@ const CHINA = 0xfaf6ee
 const CLAY = 0xe3b995
 const LEAVES = 0x5f9e5b
 
-/** What a rectangle of the map covers, in tiles. */
-export const areaOf = (rect: Rect, { unitsPerTile }: Config): Area => ({
-  x: rect.x / unitsPerTile,
-  z: rect.y / unitsPerTile,
-  width: rect.width / unitsPerTile,
-  depth: rect.height / unitsPerTile,
-})
-
-const middleOf = ({ x, z, width, depth }: Area) => ({
-  x: x + width / 2,
-  z: z + depth / 2,
-})
-
-/** The area without this much of it along its edges. */
-const inset = ({ x, z, width, depth }: Area, by: number): Area => ({
-  x: x + by,
-  z: z + by,
-  width: width - 2 * by,
-  depth: depth - 2 * by,
-})
-
-/**
- * Whether a wall of full height would hide some of a floor. What it hides is
- * the floor it would cover if it slid away from the camera, to the north-west.
- */
-const wouldHide = (wall: Area, floor: Area) => {
-  // It is over the floor while it has slid further than `from` but not `to`.
-  const from = Math.max(
-    0,
-    wall.x - floor.x - floor.width,
-    wall.z - floor.z - floor.depth,
-  )
-  const to = Math.min(
-    WALL_HEIGHT * HIDDEN_PER_HEIGHT,
-    wall.x + wall.width - floor.x,
-    wall.z + wall.depth - floor.z,
-  )
-  return from < to
+/** What each kind of floor is laid with, in its colour. */
+const FLOORS: Readonly<
+  Record<Floor["kind"], Readonly<{ pattern: Pattern; color: number }>>
+> = {
+  hallway: { pattern: "boards", color: 0xc9763f },
+  bedroom: { pattern: "parquet", color: 0xd89b5c },
+  bathroom: { pattern: "tiles", color: 0xf4f7f6 },
 }
 
-/** The area from one corner to the other. */
-const between = (
-  west: number,
-  north: number,
-  east: number,
-  south: number,
-): Area => ({ x: west, z: north, width: east - west, depth: south - north })
-
-/** What two areas share, if anything. */
-const overlap = (one: Area, other: Area): Area | null => {
-  const shared = between(
-    Math.max(one.x, other.x),
-    Math.max(one.z, other.z),
-    Math.min(one.x + one.width, other.x + other.width),
-    Math.min(one.z + one.depth, other.z + other.depth),
-  )
-  return shared.width > 0 && shared.depth > 0 ? shared : null
+const floorShape = (floor: Floor, config: Config) => {
+  const { pattern, color } = FLOORS[floor.kind]
+  return cover(block(areaOf(floor, config), -0.1, 0.1, color, 0), pattern, 1)
 }
 
-/**
- * The part of each wall that is drawn, if any: the map has walls as thick as it
- * likes, but only the edge around the floors matters. No two overlap, as faces
- * at the same spot would flicker.
- */
-const drawnParts = (walls: readonly Area[], floors: readonly Area[]) => {
-  const edges = floors.map((floor) => inset(floor, -WALL_THICKNESS))
-  const alongFloors = (wall: Area) => {
-    const beside = edges.flatMap((edge) => overlap(wall, edge) ?? [])
-    return beside.length > 0 ? around(beside) : null
-  }
-  const parts = walls.map(alongFloors)
-  // Then longer at both ends, to fill the corners: the thickest wall there does.
-  // Not where another wall or a doorway already is.
-  const thickness = (index: number) => {
-    const part = parts[index]
-    return part ? Math.min(part.width, part.depth) : 0
-  }
-  const thickestFirst = [...walls.keys()].sort(
-    (a, b) => thickness(b) - thickness(a),
-  )
-  thickestFirst.forEach((index) => {
-    const isLong = walls[index].width >= walls[index].depth
-    for (const by of [-WALL_THICKNESS, WALL_THICKNESS]) {
-      const part = parts[index]
-      if (!part) return
-      const moved = isLong
-        ? { ...part, x: part.x + by }
-        : { ...part, z: part.z + by }
-      const isFree = [...floors, ...parts].every(
-        (other) => !other || other === part || !overlap(moved, other),
-      )
-      if (isFree) parts[index] = alongFloors(around([part, moved]))
-    }
+/** A low sill where a door is, or where one kind of floor meets another. */
+const SILL = { height: 0.02, reach: 0.09, color: 0x7a4a2c }
+
+const sillShapes = (room: RoomMap, config: Config) => {
+  const floors = room.floors.map((floor) => ({
+    kind: floor.kind,
+    area: areaOf(floor, config),
+  }))
+  const atDoors = room.doors.map((door) => {
+    const { x, z, width } = areaOf(door, config)
+    const left = x + (width - DOOR.width) / 2
+    return { x: left, z: z - 0.05, width: DOOR.width, depth: 0.2 }
   })
-  return parts
-}
-
-/** The smallest area with all of these in it. */
-const around = (areas: readonly Area[]): Area =>
-  between(
-    Math.min(...areas.map(({ x }) => x)),
-    Math.min(...areas.map(({ z }) => z)),
-    Math.max(...areas.map(({ x, width }) => x + width)),
-    Math.max(...areas.map(({ z, depth }) => z + depth)),
+  const between = floors.flatMap((one, index) =>
+    floors.slice(index + 1).flatMap((other) => {
+      if (one.kind === other.kind) return []
+      const sides = [
+        overlap(inset(one.area, -SILL.reach), other.area),
+        overlap(inset(other.area, -SILL.reach), one.area),
+      ].filter((side) => side !== null)
+      return sides.length > 0 ? [around(sides)] : []
+    }),
   )
-
-/** Boards that run east, or square tiles in a bathroom. */
-const floorShapes = (floor: Floor, config: Config) => {
-  const area = areaOf(floor, config)
-  const size = 0.5
-  const length = floor.kind === "bathroom" ? size : area.width
-  const shapes: BufferGeometry[] = []
-  for (let row = 0; row * size < area.depth; row += 1) {
-    for (let column = 0; column * length < area.width; column += 1) {
-      const piece = {
-        x: area.x + column * length,
-        z: area.z + row * size,
-        width: length,
-        depth: size,
-      }
-      const color = COLORS[floor.kind].floor[(row + column) % 2]
-      shapes.push(block(piece, -0.1, 0.1, color, 0))
-    }
-  }
-  return shapes
-}
-
-/** The walls of a room as they are drawn, with how tall they stand. */
-export const drawnWalls = ({ walls, floors }: RoomMap, config = CONFIG) => {
-  const areas = floors.map((floor) => areaOf(floor, config))
-  const parts = drawnParts(
-    walls.map((wall) => areaOf(wall, config)),
-    areas,
-  )
-  return parts.flatMap((area) => {
-    if (!area) return []
-    const isLow = areas.some((floor) => wouldHide(area, floor))
-    const beside = areas.findIndex((floor) =>
-      overlap(area, inset(floor, -WALL_THICKNESS)),
-    )
-    return {
-      area,
-      height: isLow ? LOW_WALL_HEIGHT : WALL_HEIGHT,
-      color: COLORS[floors[beside].kind].wall,
-    }
+  return [
+    ...atDoors.map((area) => ({ area, turned: false })),
+    ...between.map((area) => ({ area, turned: area.depth > area.width })),
+  ].map(({ area, turned }) => {
+    const sill = block(area, -0.05, 0.05 + SILL.height, SILL.color, 0)
+    return cover(sill, "wood", 0.8, turned)
   })
 }
 
@@ -183,24 +78,40 @@ export const drawnWalls = ({ walls, floors }: RoomMap, config = CONFIG) => {
 const doorShapes = (zone: Area) => {
   const { width, height, frame } = DOOR
   const x = zone.x + (zone.width - width) / 2
-  const at = (from: number, size: number, depth: number): Area => ({
-    x: x + from,
-    z: zone.z - 0.1,
-    width: size,
-    depth: 0.1 + depth,
+  const at = (from: number, size: number, out: number): Area => ({
+    ...{ x: x + from, z: zone.z },
+    ...{ width: size, depth: out },
   })
-  const panel = (from: number, bottom: number) =>
-    block(at(from, 0.43, 0.11), bottom, 0.55, 0x915642)
+  const wooden = (shape: BufferGeometry) => cover(shape, "wood", 0.6, true)
+  const painted = (shape: BufferGeometry) => cover(shape, "plain", 0.5)
+  const panel = (from: number, bottom: number, tall: number) =>
+    wooden(raised(at(from, 0.43, 0.055), bottom, tall, 0xa5583a, "south", 0.05))
+  const knob = x + width - 0.1
   return [
-    block(
-      at(-frame, width + 2 * frame, 0.05),
-      0,
-      height + frame,
-      DOOR_FRAME_COLOR,
+    ...[-frame, width].flatMap((from) => [
+      painted(block(at(from, frame, 0.09), 0, height, TRIM, 0)),
+      // A taller foot to each post, as deep as the skirting beside it
+      painted(block(at(from - 0.01, frame + 0.02, 0.11), 0, 0.2, TRIM, 0)),
+    ]),
+    painted(block(at(-frame, width + 2 * frame, 0.09), height, frame, TRIM, 0)),
+    painted(
+      block(
+        at(-frame - 0.04, width + 2 * frame + 0.08, 0.14),
+        ...([height + frame, 0.05, TRIM, 0] as const),
+      ),
     ),
-    block(at(0, width, 0.08), 0, height, DOOR_COLOR),
-    ...[0.16, 0.71].flatMap((from) => [panel(from, 0.18), panel(from, 0.93)]),
-    ball({ x: x + width - 0.1, z: zone.z + 0.14 }, 0.83, 0.07, BRASS),
+    wooden(block(at(0, width, 0.03), 0, height, DOOR_COLOR, 0)),
+    ...[0.16, 0.71].flatMap((from) => [
+      panel(from, 0.18, 0.5),
+      panel(from, 0.83, 0.68),
+    ]),
+    ...[
+      block(
+        { x: knob - 0.045, z: zone.z, width: 0.09, depth: 0.04 },
+        ...([0.7, 0.26, BRASS, 0] as const),
+      ),
+      ball({ x: knob, z: zone.z + 0.11 }, 0.86, 0.065, BRASS),
+    ].map((shape) => cover(shape, "plain", POLISHED)),
   ]
 }
 
@@ -276,15 +187,17 @@ export const buildRoom = (
   material: Material,
   config = CONFIG,
 ): Group => {
+  // What is in front comes first, so that little is drawn and then hidden.
   const parts = {
-    floor: room.floors.flatMap((floor) => floorShapes(floor, config)),
-    walls: drawnWalls(room, config).map(({ area, height, color }) =>
-      block(area, -0.1, 0.1 + height, color),
-    ),
-    doors: room.doors.flatMap((door) => doorShapes(areaOf(door, config))),
     furniture: room.furniture.flatMap((piece) =>
       FURNITURE[piece.kind](areaOf(piece, config)),
     ),
+    doors: room.doors.flatMap((door) => doorShapes(areaOf(door, config))),
+    walls: wallShapes(room, config),
+    floor: [
+      ...room.floors.map((floor) => floorShape(floor, config)),
+      ...sillShapes(room, config),
+    ],
   }
   const group = new Group()
   for (const [name, shapes] of Object.entries(parts)) {

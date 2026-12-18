@@ -1,5 +1,13 @@
-import { Mesh, Ray, Raycaster, Vector3, type Object3D } from "three"
+import {
+  Mesh,
+  Ray,
+  Raycaster,
+  Vector3,
+  type BufferGeometry,
+  type Object3D,
+} from "three"
 import { createCamera, flatten } from "@/src/render/camera"
+import { PATTERNS, type Pattern } from "@/src/render/patterns"
 import type { SpacePoint } from "@/src/render/space"
 
 /**
@@ -85,4 +93,15 @@ export const shownIn = (scene: Object3D) => {
     if (object.name) names.push(object.name)
   })
   return names.sort()
+}
+
+/** Every way that the surface of a shape is covered: the pattern, and its gloss. */
+export const coversOf = (shape: BufferGeometry) => {
+  const surface = shape.getAttribute("surface")
+  const covers = new Map<string, { pattern: Pattern; gloss: number }>()
+  for (let i = 0; i < surface.count; i += 1) {
+    const cover = { pattern: PATTERNS[surface.getZ(i)], gloss: surface.getW(i) }
+    covers.set(JSON.stringify(cover), cover)
+  }
+  return [...covers.values()]
 }

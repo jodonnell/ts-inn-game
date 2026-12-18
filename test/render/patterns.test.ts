@@ -1,0 +1,57 @@
+import { describe, expect, it } from "vitest"
+import {
+  paintPatterns,
+  PATTERNS,
+  SIZE,
+  type Pattern,
+} from "@/src/render/patterns"
+
+const { width, height } = SIZE
+const pixels = paintPatterns()
+
+/** Red, green, blue and gloss of a pixel, which goes on past every edge. */
+const pixelAt = (name: Pattern, x: number, y: number) => {
+  const layer = PATTERNS.indexOf(name) * height
+  const at = ((layer + (y % height)) * width + (x % width)) * 4
+  return pixels.subarray(at, at + 4)
+}
+
+/** The most that pixels differ from the next one, in this column or row. */
+const mostBetween = (name: Pattern, at: number, way: "x" | "y") => {
+  let most = 0
+  for (let i = 0; i < (way === "x" ? height : width); i += 1) {
+    const [here, next] =
+      way === "x"
+        ? [pixelAt(name, at, i), pixelAt(name, at + 1, i)]
+        : [pixelAt(name, i, at), pixelAt(name, i, at + 1)]
+    for (let part = 0; part < 4; part += 1) {
+      most = Math.max(most, Math.abs(here[part] - next[part]))
+    }
+  }
+  return most
+}
+
+describe("the patterns of floors and walls", () => {
+  it("are all painted, with the plain one white", () => {
+    expect(pixels).toHaveLength(width * height * 4 * PATTERNS.length)
+    for (const name of PATTERNS) {
+      const seen = new Set<number>()
+      for (let x = 0; x < width; x += 7) {
+        for (let y = 0; y < height; y += 7) seen.add(pixelAt(name, x, y)[1])
+      }
+      if (name === "plain") expect([...seen]).toEqual([255])
+      else expect(seen.size).toBeGreaterThan(10)
+    }
+  })
+
+  it.each(PATTERNS)("repeat %s with no edge to be seen", (name) => {
+    for (const way of ["x", "y"] as const) {
+      const last = (way === "x" ? width : height) - 1
+      let inside = 0
+      for (let at = 0; at < last; at += 1) {
+        inside = Math.max(inside, mostBetween(name, at, way))
+      }
+      expect(mostBetween(name, last, way)).toBeLessThanOrEqual(inside)
+    }
+  })
+})

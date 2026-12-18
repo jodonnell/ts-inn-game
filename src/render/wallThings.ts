@@ -11,7 +11,7 @@ import {
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js"
 import { CONFIG } from "@/src/sim/config"
 import type { Lamp, OnWall, RoomMap, Window } from "@/src/sim/world"
-import { ball, block, join, paint, post } from "./shapes"
+import { ball, block, cover, join, paint, POLISHED, post } from "./shapes"
 import { toSpace, type SpacePoint } from "./space"
 
 /*
@@ -79,17 +79,15 @@ const frameShape = ({ width, sill, ...at }: Window) => {
       0.015,
     )
   const side = wide / 2 + FRAME / 2
-  return putOnWall(
-    join([
-      part(-side, FRAME, sill, height, 0.06),
-      part(side, FRAME, sill, height, 0.06),
-      part(0, wide + 2 * FRAME, sill + height, FRAME, 0.07),
-      part(0, wide + 2 * FRAME + 0.1, sill - FRAME, FRAME, 0.1),
-      part(0, bar, sill, height, 0.04),
-      part(0, wide, sill + height / 2 - bar / 2, bar, 0.04),
-    ]),
-    at,
-  )
+  const frame = join([
+    part(-side, FRAME, sill, height, 0.06),
+    part(side, FRAME, sill, height, 0.06),
+    part(0, wide + 2 * FRAME, sill + height, FRAME, 0.07),
+    part(0, wide + 2 * FRAME + 0.1, sill - FRAME, FRAME, 0.1),
+    part(0, bar, sill, height, 0.04),
+    part(0, wide, sill + height / 2 - bar / 2, bar, 0.04),
+  ])
+  return putOnWall(cover(frame, "plain", 0.5), at)
 }
 
 /** Its texture coordinates go from 0 to 1 over the whole window. */
@@ -114,16 +112,14 @@ const armShape = ({ kind, ...at }: Lamp) => {
     new Vector3(0, up(0.31), away * 0.7),
     new Vector3(0, up(0.17), away),
   ])
-  return putOnWall(
-    join([
-      post({ x: 0, z: 0 }, 0.085 * size, 0.085 * size, 0, 0.04, BRASS)
-        .rotateX(Math.PI / 2)
-        .translate(0, up(0.1), 0),
-      paint(new TubeGeometry(bend, 16, 0.022 * size, 8), BRASS),
-      post(middle, 0.1 * size, 0.04 * size, up(0.07), 0.11 * size, BRASS),
-    ]),
-    at,
-  )
+  const arm = join([
+    post({ x: 0, z: 0 }, 0.085 * size, 0.085 * size, 0, 0.04, BRASS)
+      .rotateX(Math.PI / 2)
+      .translate(0, up(0.1), 0),
+    paint(new TubeGeometry(bend, 16, 0.022 * size, 8), BRASS),
+    post(middle, 0.1 * size, 0.04 * size, up(0.07), 0.11 * size, BRASS),
+  ])
+  return putOnWall(cover(arm, "plain", POLISHED), at)
 }
 
 const bulbShape = ({ kind, ...at }: Lamp) => {

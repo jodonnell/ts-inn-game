@@ -1,5 +1,6 @@
-import { Color, Vector2, Vector4, type Material } from "three"
+import { Color, MathUtils, Vector2, Vector4, type Material } from "three"
 import type { Daylight } from "./daylight"
+import { replaceIn } from "./shaders"
 import { GLASS, type Opening } from "./wallThings"
 
 /*
@@ -20,6 +21,8 @@ const shared = (windows: number) => /* glsl */ `
   uniform vec2 uWalls[${windows}];
   uniform vec2 uSunShift;
   uniform vec3 uWindowGlow;
+  uniform vec3 uPaneHigh;
+  uniform vec3 uPaneLow;
   varying vec3 vPlace;
 
   // How much of the sun comes through a window to this place, from 0 to 1.
@@ -72,15 +75,35 @@ const shared = (windows: number) => /* glsl */ `
     }
     return uWindowGlow * light;
   }
+
+  // What is seen of the windows in something glossy, looking along this way.
+  vec3 shineOfWindows(vec3 way) {
+    vec3 shine = vec3(0.0);
+    for (int i = 0; i < ${windows}; i++) {
+      bool facesEast = uWalls[i].y > 0.5;
+      float off = facesEast ? vPlace.x - uWalls[i].x : vPlace.z - uWalls[i].x;
+      float speed = -(facesEast ? way.x : way.z);
+      if (off <= 0.0 || speed <= 0.01) continue;
+      float far = off / speed;
+      vec3 seen = vPlace + way * far;
+      vec2 at = vec2(facesEast ? seen.z : seen.x, seen.y);
+      vec4 opening = uOpenings[i];
+      // It is blurred more the further it is.
+      vec2 soft = vec2(0.05 + 0.07 * far);
+      vec2 inside = smoothstep(opening.xz - soft, opening.xz + soft, at) *
+                    (1.0 - smoothstep(opening.yw - soft, opening.yw + soft, at));
+      float up = clamp((at.y - opening.z) / max(0.01, opening.w - opening.z), 0.0, 1.0);
+      shine += mix(uPaneLow, uPaneHigh, up) * inside.x * inside.y;
+    }
+    return shine;
+  }
 `
 
-const replaceIn = (code: string, part: string, by: string) => {
-  if (!code.includes(part)) throw new Error(`The shader has no "${part}"`)
-  return code.replace(part, by)
-}
-
 export type WindowLight = Readonly<{
-  /** Has the light of windows fall on everything of this material. */
+  /**
+   * Has the light of windows fall on everything of this material. The shader
+   * has `WINDOW_LIGHT` defined while there is any.
+   */
   light: (material: Material) => void
   /** Leaves the light of windows out, or puts it back. */
   setPlain: (plain: boolean) => void
@@ -88,6 +111,12 @@ export type WindowLight = Readonly<{
   setOpenings: (openings: readonly Opening[]) => void
   follow: (daylight: Daylight) => void
 }>
+
+/**
+ * How much of a window is seen in what is glossy. Where the sun itself comes in,
+ * all of it would look like a stain beside that; by the moon it is welcome.
+ */
+const sheenBeside = (sun: number) => 1 - 0.5 * MathUtils.smoothstep(sun, 3, 12)
 
 /**
  * `most` is how many windows a room can have. Every shader works out as many,
@@ -102,6 +131,8 @@ export const createWindowLight = (
     uWalls: { value: Array.from({ length: most }, () => new Vector2()) },
     uSunShift: { value: new Vector2(1, 1) },
     uWindowGlow: { value: new Color() },
+    uPaneHigh: { value: new Color() },
+    uPaneLow: { value: new Color() },
   }
   const lights = [
     [
@@ -128,7 +159,11 @@ export const createWindowLight = (
   return {
     light(material) {
       lit.push(material)
-      material.onBeforeCompile = (shader) => {
+      /** What the material itself adds to its shader. */
+      const own = material.onBeforeCompile.bind(material)
+      const ownKey = material.customProgramCacheKey()
+      material.onBeforeCompile = (shader, renderer) => {
+        own(shader, renderer)
         if (isPlain) return
         Object.assign(shader.uniforms, uniforms)
         shader.vertexShader = replaceIn(
@@ -138,7 +173,7 @@ export const createWindowLight = (
         )
         shader.fragmentShader = replaceIn(
           replaceIn(
-            shader.fragmentShader,
+            `#define WINDOW_LIGHT\n${shader.fragmentShader}`,
             "#include <common>",
             `$&\n${shared(most)}`,
           ),
@@ -148,7 +183,7 @@ export const createWindowLight = (
       }
       // Each kind is made once, and kept while the other is drawn with.
       material.customProgramCacheKey = () =>
-        isPlain ? "plain" : `windows ${most}`
+        `${isPlain ? "plain" : `windows ${most}`} ${ownKey}`
     },
     setPlain(plain) {
       if (plain === isPlain) return
@@ -171,9 +206,12 @@ export const createWindowLight = (
         value.set(opening?.wall ?? 0, opening?.facing === "east" ? 1 : 0)
       })
     },
-    follow({ shift, glow }) {
+    follow({ shift, sun, glow, pane }) {
       uniforms.uSunShift.value.set(shift.x, shift.z)
       uniforms.uWindowGlow.value.copy(glow.color).multiplyScalar(glow.strength)
+      const sheen = sheenBeside(sun.strength)
+      uniforms.uPaneHigh.value.copy(pane.high).multiplyScalar(sheen)
+      uniforms.uPaneLow.value.copy(pane.low).multiplyScalar(sheen)
     },
   }
 }

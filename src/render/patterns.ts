@@ -1,0 +1,347 @@
+import { layBoards, parquetAt, randomFrom, wrap } from "./layout"
+
+/*
+ * Pictures of what floors and walls are covered with, painted pixel by pixel
+ * from numbers. They are pale: the colour of a thing is that of its shape, and
+ * this only tints it, so one pattern does for walls of any colour. Beside red,
+ * green and blue, each pixel has its gloss: seams and grout have none.
+ */
+
+/** Every pattern is as big as this, and they follow one another in this order. */
+export const SIZE = { width: 1024, height: 512 }
+export const PATTERNS = [
+  ...(["plain", "boards", "parquet", "wood"] as const),
+  ...(["tiles", "glazed", "stripes", "sprigs"] as const),
+] as const
+
+export type Pattern = (typeof PATTERNS)[number]
+
+/** How many tiles each covers from side to side: half as many up and down. */
+export const ACROSS: Readonly<Record<Pattern, number>> = {
+  ...{ plain: 1, boards: 8, parquet: 8, wood: 4 },
+  ...{ tiles: 4, glazed: 4, stripes: 4, sprigs: 4 },
+}
+
+/** How wide boards and the blocks of parquet are, in tiles. */
+const BOARD = 0.2
+const BLOCK = { width: 0.25, long: 4 }
+
+type Tint = readonly [red: number, green: number, blue: number]
+type Paint = (red: number, green: number, blue: number, gloss: number) => void
+
+const mix = (from: number, to: number, share: number) =>
+  from + (to - from) * share
+
+const smooth = (from: number, to: number, value: number) => {
+  const share = Math.min(1, Math.max(0, (value - from) / (to - from)))
+  return share * share * (3 - 2 * share)
+}
+
+/** Streaks from 0 to 1 that run along x, and repeat after this many pixels. */
+const GRAIN = 256
+const paintGrain = () => {
+  const random = randomFrom(5)
+  const grain = new Float32Array(GRAIN * GRAIN)
+  for (const [knots, thick, strength] of [
+    [2, 16, 0.4],
+    [4, 4, 0.3],
+    [8, 1, 0.3],
+  ]) {
+    const rows = GRAIN / thick
+    const values = Float32Array.from({ length: knots * rows }, random)
+    for (let y = 0; y < GRAIN; y += 1) {
+      const row = y / thick
+      const [above, below] = [Math.floor(row), (Math.floor(row) + 1) % rows]
+      for (let x = 0; x < GRAIN; x += 1) {
+        const knot = (x * knots) / GRAIN
+        const [left, right] = [Math.floor(knot), (Math.floor(knot) + 1) % knots]
+        const share = smooth(0, 1, knot - left)
+        const at = (line: number) =>
+          mix(values[line * knots + left], values[line * knots + right], share)
+        grain[y * GRAIN + x] += strength * mix(at(above), at(below), row % 1)
+      }
+    }
+  }
+  return grain
+}
+
+/** Wood of one tree is seldom the same: each board is tinted like one of these. */
+const WOODS: readonly Tint[] = [
+  [1, 1, 1],
+  [0.95, 0.91, 0.87],
+  [0.87, 0.82, 0.77],
+  [0.98, 0.93, 0.85],
+  [0.8, 0.73, 0.67],
+  [0.92, 0.9, 0.9],
+]
+
+/**
+ * A piece of wood, `along` and `across` its grain in pixels, and `inside` from
+ * the nearest edge of it.
+ */
+const paintWood = (
+  paint: Paint,
+  grain: Float32Array,
+  look: number,
+  along: number,
+  across: number,
+  inside: number,
+) => {
+  const [red, green, blue] = WOODS[Math.floor(look * WOODS.length)]
+  const start = Math.floor(look * 7919)
+  const streak =
+    grain[((across + start * 37) & 255) * GRAIN + ((along + start) & 255)]
+  // Dark in the gap, then a little worn and pale along the edge.
+  const gap = smooth(0.7, 2, inside)
+  const worn = 1 + 0.05 * (1 - smooth(2, 4.5, inside))
+  const light = (1.06 - 0.3 * streak) * worn * mix(0.36, 1, gap)
+  // Where it is darker it is redder, too.
+  const gloss = gap * (0.62 + 0.38 * ((look * 13) % 1)) * (1 - 0.35 * streak)
+  paint(
+    red * light,
+    green * light,
+    blue * light * (1.02 - 0.06 * streak),
+    gloss,
+  )
+}
+
+/** How far into something of this size a place is, from its nearer side. */
+const fromSide = (at: number, size: number) => Math.min(at, size - at)
+
+/** Paints one pattern: what it does for each of its pixels, from its corner. */
+type Painter = Readonly<{
+  /** Only so much is painted, and then repeated. */
+  width: number
+  height: number
+  at: (x: number, y: number, paint: Paint) => void
+}>
+
+const boards = (grain: Float32Array): Painter => {
+  const perTile = SIZE.width / ACROSS.boards
+  const rows = layBoards({
+    ...{ rows: SIZE.height / perTile / BOARD, length: ACROSS.boards },
+    ...{ shortest: 1, longest: 2.7 },
+  })
+  const deep = BOARD * perTile
+  /** For each pixel along each row: its board, and how far from an end it is. */
+  const laid = rows.map((row) =>
+    Array.from({ length: SIZE.width }, (_, x) => {
+      const place = (x + 0.5) / perTile
+      const along = place < row[0].from ? place + ACROSS.boards : place
+      const { from, to, look } = row.find((board) => along < board.to)!
+      return { look, inside: fromSide(along - from, to - from) * perTile }
+    }),
+  )
+  return {
+    ...SIZE,
+    at(x, y, paint) {
+      const row = Math.floor((y + 0.5) / deep)
+      const { look, inside } = laid[row][x]
+      const fromGap = Math.min(inside, fromSide(y + 0.5 - row * deep, deep))
+      paintWood(paint, grain, look, x, y, fromGap)
+    },
+  }
+}
+
+const parquet = (grain: Float32Array): Painter => {
+  const cell = (BLOCK.width * SIZE.width) / ACROSS.parquet
+  /** Cells along each side of what is painted. */
+  const side = SIZE.height / cell
+  const random = randomFrom(23)
+  const looks = Array.from({ length: side * side * 2 }, random)
+  return {
+    ...{ width: SIZE.height, height: SIZE.height },
+    at(x, y, paint) {
+      const [column, row] = [Math.floor(x / cell), Math.floor(y / cell)]
+      const block = parquetAt(column, row, BLOCK.long)
+      const { isUpright } = block
+      const [inX, inY] = [(x % cell) + 0.5, (y % cell) + 0.5]
+      const along = block.along * cell + (isUpright ? inY : inX)
+      const inside = Math.min(
+        fromSide(isUpright ? inX : inY, cell),
+        fromSide(along, BLOCK.long * cell),
+      )
+      const which = wrap(block.y, side) * side + wrap(block.x, side)
+      const look = looks[2 * which + (isUpright ? 1 : 0)]
+      if (isUpright) paintWood(paint, grain, look, y, x, inside)
+      else paintWood(paint, grain, look, x, y, inside)
+    },
+  }
+}
+
+/** Wood with no seams, for doors and rails: its grain runs from side to side. */
+const wood = (grain: Float32Array): Painter => ({
+  ...{ width: GRAIN, height: GRAIN },
+  at(x, y, paint) {
+    const light = 1.06 - 0.34 * grain[y * GRAIN + x]
+    paint(light, light * 0.99, light * 0.97, 0.75 + 0.25 * light)
+  },
+})
+
+/** Porcelain with a soft edge, and grout around it. */
+const paintTile = (
+  paint: Paint,
+  inside: number,
+  [red, green, blue]: Tint,
+  look: number,
+  grout = 0.7,
+) => {
+  const tile = smooth(1.2, 2.8, inside)
+  const edge = 1 - smooth(2.8, 9, inside)
+  const light = (0.95 + 0.05 * look) * (1 - 0.06 * edge)
+  const at = (color: number) => mix(grout, color * light, tile)
+  paint(at(red), at(green), at(blue) * 0.99, tile * (1 - 0.5 * edge))
+}
+
+const WHITE: Tint = [1, 1, 1]
+const BLUE: Tint = [0.4, 0.55, 0.66]
+
+/** Big white tiles on the floor, with a small blue one where four meet. */
+const tiles = (): Painter => {
+  const side = SIZE.width / ACROSS.tiles / 2
+  const small = side * 0.19
+  const looks = Array.from({ length: 16 }, randomFrom(3))
+  return {
+    ...{ width: side * 4, height: side * 4 },
+    at(x, y, paint) {
+      const [inX, inY] = [(x % side) + 0.5, (y % side) + 0.5]
+      const [sideX, sideY] = [fromSide(inX, side), fromSide(inY, side)]
+      const fromSmall = (sideX + sideY - small) * Math.SQRT1_2
+      const look = looks[Math.floor(y / side) * 4 + Math.floor(x / side)]
+      if (fromSmall < 0) paintTile(paint, -fromSmall, BLUE, look)
+      else paintTile(paint, Math.min(sideX, sideY, fromSmall), WHITE, look)
+    },
+  }
+}
+
+/** Small glazed bricks for walls, each a little different from the next. */
+const glazed = (): Painter => {
+  const perTile = SIZE.width / ACROSS.glazed
+  const [wide, tall] = [perTile / 4, perTile / 8]
+  const looks = Array.from({ length: 8 * 16 }, randomFrom(9))
+  return {
+    ...{ width: perTile * 2, height: perTile * 2 },
+    at(x, y, paint) {
+      const row = Math.floor(y / tall)
+      const along = (x + (row % 2) * (wide / 2)) % (perTile * 2)
+      const look = looks[row * 8 + Math.floor(along / wide)]
+      const inside = Math.min(
+        fromSide((along % wide) + 0.5, wide),
+        fromSide((y % tall) + 0.5, tall),
+      )
+      const tint = 0.88 + 0.12 * look
+      paintTile(paint, inside, [tint, 0.5 + 0.5 * tint, 1], look, 0.8)
+    },
+  }
+}
+
+/** Broad satin stripes, with a fine line beside each and buds in every other. */
+const stripes = (): Painter => {
+  const side = SIZE.width / ACROSS.stripes / 2
+  return {
+    ...{ width: side, height: side },
+    at(x, y, paint) {
+      const [across, up] = [(x + 0.5) / side, (y + 0.5) / side]
+      const dark =
+        smooth(0.49, 0.51, across) * (1 - smooth(0.99, 1.01, across)) +
+        (1 - smooth(-0.01, 0.01, across))
+      const line = 1 - smooth(0.008, 0.02, Math.abs(across - 0.25) - 0.19)
+      const fine = line * smooth(-0.02, -0.008, Math.abs(across - 0.25) - 0.19)
+      // A bud with a leaf to each side
+      const [right, rise] = [Math.abs(across - 0.25), up - 0.5]
+      const bud = Math.hypot(right, (rise - 0.06) * 0.7) - 0.045
+      const leaf = Math.hypot(right - 0.06, (rise + 0.08 - right) * 2.2) - 0.05
+      const print = 1 - smooth(-0.012, 0.012, Math.min(bud, leaf))
+      const tint = Math.max(0.8 * fine, print)
+      paint(
+        mix(mix(1, 0.88, dark), 0.8, tint),
+        mix(mix(1, 0.77, dark), 0.6, tint),
+        mix(mix(1, 0.76, dark), 0.58, tint),
+        mix(0.3, 1, dark),
+      )
+    },
+  }
+}
+
+/** Small flowers in a lattice of fine lines. */
+const sprigs = (): Painter => {
+  const side = SIZE.width / ACROSS.sprigs / 2
+  return {
+    ...{ width: side, height: side },
+    at(x, y, paint) {
+      // Around the nearest flower, which are in the corners and the middle
+      const near = (value: number) => Math.abs(value - Math.round(value))
+      const [across, up] = [(x + 0.5) / side, (y + 0.5) / side]
+      const corner = [near(across), near(up)]
+      const middle = [near(across - 0.5), near(up - 0.5)]
+      const [right, rise] =
+        corner[0] + corner[1] < middle[0] + middle[1] ? corner : middle
+      const away = Math.hypot(right, rise)
+      const petals = 0.085 + 0.05 * Math.cos(4 * Math.atan2(rise, right))
+      const flower = 1 - smooth(-0.015, 0.015, away - petals)
+      const heart = 1 - smooth(0.02, 0.04, away)
+      const lattice = 1 - smooth(0.008, 0.028, 0.5 - right - rise)
+      const tint = Math.max(flower * (1 - heart), 0.55 * lattice)
+      paint(
+        mix(1, 0.68, tint),
+        mix(1, 0.8, tint),
+        mix(1, 0.93, tint),
+        mix(0.3, 0.9, tint),
+      )
+    },
+  }
+}
+
+const PAINTERS: Readonly<
+  Record<Exclude<Pattern, "plain">, (grain: Float32Array) => Painter>
+> = { boards, parquet, wood, tiles, glazed, stripes, sprigs }
+
+/**
+ * How much light a tint leaves, where tints go as eyes see them. In amounts of
+ * light, the graphics card has far less to do to make its smaller copies.
+ */
+const byteOf = (tint: number) => 255 * Math.min(1, 0.95 * tint) ** 2
+
+/** All of them one after another, with red, green, blue and gloss in bytes. */
+const paintAll = () => {
+  const { width, height } = SIZE
+  const grain = paintGrain()
+  const pixels = new Uint8Array(width * height * 4 * PATTERNS.length)
+  PATTERNS.forEach((name, layer) => {
+    const start = layer * width * height * 4
+    const picture = pixels.subarray(start, start + width * height * 4)
+    if (name === "plain") {
+      picture.fill(255)
+      return
+    }
+    const painter = PAINTERS[name](grain)
+    let at = 0
+    const paint: Paint = (red, green, blue, gloss) => {
+      picture[at] = byteOf(red)
+      picture[at + 1] = byteOf(green)
+      picture[at + 2] = byteOf(blue)
+      picture[at + 3] = Math.min(255, gloss * 255)
+    }
+    for (let y = 0; y < painter.height; y += 1) {
+      const row = y * width * 4
+      at = row
+      for (let x = 0; x < painter.width; x += 1, at += 4) {
+        painter.at(x, y, paint)
+      }
+      const painted = picture.slice(row, row + painter.width * 4)
+      for (let x = painter.width; x < width; x += painter.width) {
+        picture.set(painted, row + x * 4)
+      }
+    }
+    const painted = painter.height * width * 4
+    for (let by = painted; by < picture.length; by += painted) {
+      picture.copyWithin(by, 0, painted)
+    }
+  })
+  return pixels
+}
+
+let painted: Uint8Array<ArrayBuffer> | undefined
+
+/** They are the same every time, so they are painted only once. */
+export const paintPatterns = () => (painted ??= paintAll())

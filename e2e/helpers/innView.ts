@@ -44,8 +44,8 @@ export const momentAt = (
 })
 
 /** Opens an empty page, with nothing of the game but what is asked for. */
-export const openEmptyPage = async (page: Page) => {
-  await page.setViewportSize(SIZE)
+export const openEmptyPage = async (page: Page, size = SIZE) => {
+  await page.setViewportSize(size)
   await page.route("**/empty-page", (route) =>
     route.fulfill({ contentType: "text/html", body: "<body></body>" }),
   )
@@ -116,31 +116,79 @@ export const showInn = (page: Page, state: GameState, quality = PLAINEST) =>
 
 export type Seen = Readonly<{ r: number; g: number; b: number; light: number }>
 
-/** The colours seen at these points in the room, each the mean of a few pixels. */
-export const lookAt = async (
-  page: Page,
-  place: Place,
-  points: readonly SpacePoint[],
-): Promise<Seen[]> => {
+/** Looks at what is drawn now, once for everything that is asked of it. */
+export const lookAround = async (page: Page, place: Place, size = SIZE) => {
   const pixels = await getPicture(page)
-  const view = viewFrom(innWorld, place, SIZE)
-  return points.map((point) => {
-    const { x, y } = toScreen(view, point)
+  const view = viewFrom(innWorld, place, size)
+  /** The mean colour of the pixels up to `reach` from here. */
+  const around = (x: number, y: number, reach: number): Seen => {
     const sum = [0, 0, 0]
-    const reach = 2
     for (let down = -reach; down <= reach; down += 1) {
       for (let right = -reach; right <= reach; right += 1) {
-        const at = (Math.round(y) + down) * SIZE.width + Math.round(x) + right
-        const color = pixels[at]
-        sum[0] += color & 0xff
-        sum[1] += (color >> 8) & 0xff
-        sum[2] += (color >> 16) & 0xff
+        const at = (Math.round(y) + down) * size.width + Math.round(x) + right
+        partsOf(pixels[at]).forEach((part, i) => {
+          sum[i] += part
+        })
       }
     }
     const [r, g, b] = sum.map((each) => each / (2 * reach + 1) ** 2)
     return { r, g, b, light: 0.2126 * r + 0.7152 * g + 0.0722 * b }
-  })
+  }
+  const lightAt = (x: number, y: number) => around(x, y, 0).light
+  return {
+    /**
+     * How dotted lines that run east are on the floor between two spots: how
+     * much every other pixel differs from the rest, where it is worst. On the
+     * screen such a line goes down one pixel for every two to the right.
+     */
+    dotsBetween(from: SpacePoint, to: SpacePoint) {
+      const [start, end] = [toScreen(view, from), toScreen(view, to)]
+      const [left, top] = [Math.round(start.x), Math.ceil(start.y)]
+      const slope = (end.x - start.x) / (end.y - start.y)
+      const rows = Array.from({ length: Math.floor(end.y - top) }, (_, i) => i)
+      const length = 16
+      return Math.max(
+        ...rows.map((row) => {
+          let dots = 0
+          for (let i = 0; i < length; i += 1) {
+            const [x, y] = [
+              left + Math.round(row * slope) + 2 * i,
+              top + row + i,
+            ]
+            const on = lightAt(x, y) + lightAt(x + 2, y + 1)
+            // Here the line goes between two pixels.
+            const between = lightAt(x + 1, y) + lightAt(x + 1, y + 1)
+            dots += (between - on) / 2 / length
+          }
+          return Math.abs(dots)
+        }),
+      )
+    },
+    /** The colour seen at a point in the room, the mean of a few pixels. */
+    at(point: SpacePoint) {
+      const { x, y } = toScreen(view, point)
+      return around(x, y, 2)
+    },
+    /** How bright each pixel is on the straight line between two points. */
+    along(from: SpacePoint, to: SpacePoint) {
+      const [start, end] = [toScreen(view, from), toScreen(view, to)]
+      const [right, down] = [end.x - start.x, end.y - start.y]
+      const steps = Math.ceil(Math.max(Math.abs(right), Math.abs(down)))
+      return Array.from({ length: steps + 1 }, (_, i) => {
+        const share = i / steps
+        const { x, y } = start
+        return around(x + right * share, y + down * share, 0).light
+      })
+    },
+  }
 }
+
+/** The colours seen at these points in the room. */
+export const lookAt = async (
+  page: Page,
+  place: Place,
+  points: readonly SpacePoint[],
+): Promise<Seen[]> => points.map((await lookAround(page, place)).at)
 
 /** A colour as eyes see it (CIE L*a*b*). */
 const toLab = (color: readonly number[]) => {

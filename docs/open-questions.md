@@ -59,3 +59,4 @@
 - (graphics 2.3) At midday the lamps are almost off, with white bulbs. Should they go fully dark, or stay lit? Default: almost off.
 - (graphics 1.10) The picture is drawn at up to 1.75 times the window's size instead of 2, which saves time and looks the same in close-ups. Too soft on your screen? Default: 1.75.
 - (graphics 1.10) A computer whose screen is set to 30 fps to save battery shows the plainest graphics for about 5 seconds, once, while the game finds out that less doesn't help. Default: fine.
+- (graphics 2.4) Are the colours right: green panels and rose stripes in the hallway, blue panels and herringbone in the bedrooms, sea-green paint in the bathrooms? Default: as they are. All are easy to change in `src/render/panelling.ts` and `patterns.ts`.

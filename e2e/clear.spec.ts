@@ -1,5 +1,5 @@
 import { daylightAt } from "@/src/render/daylight"
-import { areaOf } from "@/src/render/room"
+import { areaOf } from "@/src/render/areas"
 import type { SpacePoint } from "@/src/render/space"
 import { openingOf } from "@/src/render/wallThings"
 import { CONFIG } from "@/src/sim/config"

@@ -1,16 +1,25 @@
 import { describe, expect, it } from "vitest"
-import { Box3, MeshLambertMaterial, Vector3 } from "three"
-import { buildRoom, drawnWalls } from "@/src/render/room"
+import { Box3, MeshLambertMaterial, Vector3, type Mesh } from "three"
+import { ACROSS, PATTERNS, type Pattern } from "@/src/render/patterns"
+import { buildRoom } from "@/src/render/room"
 import { toSpace } from "@/src/render/space"
 import { WALL_HEIGHT, WALL_THICKNESS } from "@/src/render/view"
+import { drawnWalls } from "@/src/render/walls"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { isStuck } from "@/src/sim/walking"
 import type { Rect } from "@/src/sim/world"
-import { createSight, isInSight, seenAt } from "./looking"
+import { coversOf, createSight, isInSight, seenAt } from "./looking"
 
 const build = (map: string) =>
   buildRoom(innWorld.maps[map], new MeshLambertMaterial())
+
+/** How much a pattern on the walls shines, if it is there. */
+const glossOf = (map: string, pattern: Pattern) => {
+  const walls = build(map).getObjectByName("walls") as Mesh
+  return coversOf(walls.geometry).find((each) => each.pattern === pattern)
+    ?.gloss
+}
 
 const rooms = Object.entries(innWorld.maps)
 
@@ -49,6 +58,102 @@ describe("a room", () => {
       expect(seenAt(room, toSpace(face, 1))).toBe("doors")
       expect(seenAt(room, toSpace({ ...face, x: x - 1600 }, 1))).toBe("walls")
     }
+  })
+
+  /** The highest, or the furthest south, that a part of a room comes there. */
+  const mostOf = (
+    map: string,
+    part: string,
+    [west, east]: readonly [number, number],
+    [north, south]: readonly [number, number],
+    way: "y" | "z",
+  ) => {
+    const mesh = build(map).getObjectByName(part) as Mesh
+    const places = mesh.geometry.getAttribute("position")
+    let most = -Infinity
+    for (let i = 0; i < places.count; i += 1) {
+      const at = new Vector3().fromBufferAttribute(places as never, i)
+      const isThere =
+        at.x >= west && at.x <= east && at.z >= north && at.z <= south
+      if (isThere) most = Math.max(most, at[way])
+    }
+    return most
+  }
+
+  it.each(rooms)("has the doors of %s set back in their frames", (map) => {
+    for (const door of innWorld.maps[map].doors) {
+      const { x, z } = toSpace(door)
+      const middle = x + 1
+      const near = [z - 1, z + 0.5] as const
+      const comesOut = (from: number, to: number) =>
+        mostOf(map, "doors", [middle + from, middle + to], near, "z") - z
+      const leaf = comesOut(-0.5, 0.4)
+      for (const post of [comesOut(-0.8, -0.67), comesOut(0.67, 0.8)]) {
+        expect(post).toBeGreaterThan(leaf + 0.02)
+      }
+    }
+  })
+
+  it("has brass on its doors, which shines more than their varnish", () => {
+    const doors = build("hallway").getObjectByName("doors") as Mesh
+    const covers = coversOf(doors.geometry)
+    const varnish = covers.filter(({ pattern }) => pattern === "wood")
+    expect(varnish.length).toBeGreaterThan(0)
+    const most = Math.max(...varnish.map(({ gloss }) => gloss))
+    expect(most).toBeGreaterThan(0)
+    expect(Math.max(...covers.map(({ gloss }) => gloss))).toBeGreaterThan(
+      2 * most,
+    )
+  })
+
+  it("has the grain of its doors run up", () => {
+    const doors = build("hallway").getObjectByName("doors") as Mesh
+    const places = doors.geometry.getAttribute("position")
+    const normals = doors.geometry.getAttribute("normal")
+    const surface = doors.geometry.getAttribute("surface")
+    let wooden = 0
+    for (let i = 0; i < places.count; i += 1) {
+      if (PATTERNS[surface.getZ(i)] !== "wood") continue
+      if (normals.getZ(i) < 0.9) continue
+      wooden += 1
+      // Grain runs across the pattern.
+      expect(surface.getX(i) * ACROSS.wood).toBeCloseTo(places.getY(i))
+    }
+    expect(wooden).toBeGreaterThan(0)
+  })
+
+  it.each([
+    ["hallway", "stripes"],
+    ["room-1", "sprigs"],
+  ] as const)(
+    "has paper on the walls of %s, with a soft sheen",
+    (map, paper) => {
+      const gloss = glossOf(map, paper)
+      expect(gloss).toBeGreaterThan(0.1)
+      expect(gloss).toBeLessThan(0.6)
+    },
+  )
+
+  it("has glazed tiles on the walls of its bathroom", () => {
+    expect(glossOf("room-1", "glazed")).toBeGreaterThanOrEqual(1)
+  })
+
+  it.each(rooms)("has a threshold at every door of %s", (map) => {
+    const floorAt = (
+      ...[x, z]: [readonly [number, number], readonly [number, number]]
+    ) => mostOf(map, "floor", x, z, "y")
+    for (const door of innWorld.maps[map].doors) {
+      const { x, z } = toSpace(door)
+      const height = floorAt([x + 0.3, x + 1.7], [z - 0.1, z + 0.3])
+      expect(height).toBeGreaterThan(0)
+      // Too low to trip over, or to be taken for something to see to
+      expect(height).toBeLessThan(0.04)
+    }
+    if (map === "hallway") return
+    // Where the parquet of the bedroom meets the tiles of the bathroom
+    const height = floorAt([5.8, 6.2], [9.9, 11.1])
+    expect(height).toBeGreaterThan(0)
+    expect(height).toBeLessThan(0.04)
   })
 
   it("has tall walls at the back", () => {

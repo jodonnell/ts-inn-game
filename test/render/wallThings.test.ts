@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest"
-import { Box3, Group, MeshBasicMaterial } from "three"
+import { Box3, Group, MeshBasicMaterial, type Mesh } from "three"
 import { buildRoom } from "@/src/render/room"
 import { toSpace } from "@/src/render/space"
 import { WALL_HEIGHT } from "@/src/render/view"
 import { buildWallThings, lampSpots } from "@/src/render/wallThings"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
-import { isInSight, seenAt } from "./looking"
+import { coversOf, isInSight, seenAt } from "./looking"
 
 const plain = new MeshBasicMaterial()
 const rooms = Object.entries(innWorld.maps)
@@ -103,6 +103,18 @@ describe("what hangs on the walls", () => {
       expect(distance).toBeGreaterThan(0)
       expect(distance).toBeLessThan(reach)
     }
+  })
+
+  it("has lamps of brass, which shines more than anything painted", () => {
+    const things = build("hallway").children[1]
+    const glossOf = (name: string) =>
+      coversOf((things.getObjectByName(name) as Mesh).geometry).map(
+        ({ gloss }) => gloss,
+      )
+    expect(Math.min(...glossOf("lamps"))).toBeGreaterThan(1)
+    const [painted] = glossOf("windows")
+    expect(painted).toBeGreaterThan(0)
+    expect(painted).toBeLessThan(1)
   })
 
   it("is named for what it shows, and can be drawn before it is in view", () => {

@@ -13,7 +13,7 @@ using its working code where it fits and skipping what it tried and dropped.
 > **The order now, biggest difference first:**
 >
 > 1. Light and the finish: 1.8, 2.2, 2.3, 2.5, with 1.10 and 2.1 to keep it fast. **Done.**
-> 2. Surfaces: 1.4 and 2.4.
+> 2. Surfaces: 1.4 and 2.4. **Done.**
 > 3. Furniture and things to look at: 1.3, 1.5, 1.6 and 5.2.
 > 4. People: 1.7, then 4.1 to 4.4.
 > 5. The rest in order. After 4, stop and compare with Hue And Me side by side.
@@ -67,6 +67,13 @@ don't change. Two things do:
 - Pass every new lit material through `lights.light(material)`, and call `shadeWindowLight` on furniture
   that should block light from the windows. Keep tall furniture off the patches of sun.
 - Never change the number or order of lights, as every shader would be made again during play.
+- Give any surface its look with `cover(shape, pattern, gloss)`, and brass with `POLISHED`. Wood for furniture
+  is ready. A new pattern costs about 2 MB and some start-up time.
+- Thin straight lines along the walls run at exactly 1:2 on screen and break into dots. Patterns are read twice
+  to hide it; avoid modelling thin edges.
+- Window reflections in the varnish ignore furniture and people (2.6 may fix that).
+- Floors and walls cost no measurable time. Two windows at once take about 13 / 16.4 ms, old and new alike, so
+  there's little room left. The glow is the only clear cost found, up to 1 ms.
 - Custom shaders need three.js's tone mapping and colour space parts, or the plainest step shows them wrong.
 - Things that only glow or fade get a `raycast` that does nothing.
 - The plainest step (no shadows, window light or finish) is what browser tests mostly see, and must stay
@@ -106,7 +113,7 @@ split so each part can be reviewed.
 - [ ] 1.3 **Scenery data.** A `scenery` object layer in the Tiled maps with floors, walls, doors and props,
       each with a kind and style. Parsed and validated like the navigation markers, with clear errors.
       Collision objects stay as they are.
-- [ ] 1.4 **Rooms.** Floors, walls with thickness, skirting, door frames and the bathroom doorway. South and
+- [x] 1.4 **Rooms.** Floors, walls with thickness, skirting, door frames and the bathroom doorway. South and
       east walls are cut low. So is the wall between bedroom and bathroom, which would otherwise hide the
       bathroom behind it.
 - [ ] 1.5 **Furniture** (a PR per room): hallway chests, vase and cacti; bedroom wardrobe, pictures, rug,
@@ -151,7 +158,7 @@ split so each part can be reviewed.
       west walls, with light falling across the floor.
 - [x] 2.3 **Lamps.** Wall and bedside lamps with warm pools of light. At 5:32 AM the inn should be warm lamps
       against a cold blue dawn.
-- [ ] 2.4 **Materials.** Varnished boards, striped wallpaper with slight sheen, glazed tiles, brass, linen.
+- [x] 2.4 **Materials.** Varnished boards, striped wallpaper with slight sheen, glazed tiles, brass, linen.
 - [x] 2.5 **The finish.** Corner shading, glow and colour in one pass, from `post.ts`.
 - [ ] 2.6 **Floor reflections,** faint, from `reflections.ts`.
 

@@ -1,0 +1,56 @@
+import type { Config } from "@/src/sim/config"
+import type { Rect } from "@/src/sim/world"
+import type { Area } from "./shapes"
+
+/*
+ * Sums with what things cover of the floor, in tiles.
+ */
+
+/** What a rectangle of the map covers, in tiles. */
+export const areaOf = (rect: Rect, { unitsPerTile }: Config): Area => ({
+  x: rect.x / unitsPerTile,
+  z: rect.y / unitsPerTile,
+  width: rect.width / unitsPerTile,
+  depth: rect.height / unitsPerTile,
+})
+
+export const middleOf = ({ x, z, width, depth }: Area) => ({
+  x: x + width / 2,
+  z: z + depth / 2,
+})
+
+/** The area without this much of it along its edges. */
+export const inset = ({ x, z, width, depth }: Area, by: number): Area => ({
+  x: x + by,
+  z: z + by,
+  width: width - 2 * by,
+  depth: depth - 2 * by,
+})
+
+/** The area from one corner to the other. */
+export const between = (
+  west: number,
+  north: number,
+  east: number,
+  south: number,
+): Area => ({ x: west, z: north, width: east - west, depth: south - north })
+
+/** What two areas share, if anything. */
+export const overlap = (one: Area, other: Area): Area | null => {
+  const shared = between(
+    Math.max(one.x, other.x),
+    Math.max(one.z, other.z),
+    Math.min(one.x + one.width, other.x + other.width),
+    Math.min(one.z + one.depth, other.z + other.depth),
+  )
+  return shared.width > 0 && shared.depth > 0 ? shared : null
+}
+
+/** The smallest area with all of these in it. */
+export const around = (areas: readonly Area[]): Area =>
+  between(
+    Math.min(...areas.map(({ x }) => x)),
+    Math.min(...areas.map(({ z }) => z)),
+    Math.max(...areas.map(({ x, width }) => x + width)),
+    Math.max(...areas.map(({ z, depth }) => z + depth)),
+  )

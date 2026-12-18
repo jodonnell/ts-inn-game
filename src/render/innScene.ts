@@ -2,7 +2,6 @@ import {
   Color,
   Group,
   Mesh,
-  MeshLambertMaterial,
   Scene,
   type BufferGeometry,
   type Object3D,
@@ -11,15 +10,17 @@ import { minuteOfDayAt } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import type { GameState, Guest, Player } from "@/src/sim/state"
 import type { Fixture, Place, World } from "@/src/sim/world"
+import { areaOf } from "./areas"
 import { daylightAt } from "./daylight"
 import type { Frame } from "./frame"
 import { createLights, shadeWindowLight } from "./lights"
 import { makePeopleShapes } from "./people"
 import type { Quality } from "./quality"
-import { areaOf, buildRoom } from "./room"
+import { buildRoom } from "./room"
 import { createShine } from "./shine"
 import { placeBetween } from "./smoothing"
 import { toSpace, type SpacePoint } from "./space"
+import { createSurfaces } from "./surfaces"
 import { createSurroundings } from "./surroundings"
 import {
   bucket,
@@ -81,7 +82,8 @@ type Figure = {
 /** The whole inn in 3D. Everything is made here, and later only moved. */
 export const createInnScene = (world: World, config = CONFIG): InnScene => {
   const scene = new Scene()
-  const material = new MeshLambertMaterial({ vertexColors: true })
+  const surfaces = createSurfaces()
+  const { material } = surfaces
   const people = makePeopleShapes()
 
   const lights = createLights(Object.values(world.maps))
@@ -382,7 +384,7 @@ export const createInnScene = (world: World, config = CONFIG): InnScene => {
         if (object instanceof Mesh) shapes.add(object.geometry)
       })
       shapes.forEach((shape) => shape.dispose())
-      for (const each of [material, shine, lights, surroundings]) each.dispose()
+      for (const each of [surfaces, shine, lights, surroundings]) each.dispose()
     },
   }
 }

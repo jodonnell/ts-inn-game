@@ -1,0 +1,76 @@
+import { describe, expect, it } from "vitest"
+import { toSpace } from "@/src/render/space"
+import { WALL_HEIGHT, WALL_THICKNESS } from "@/src/render/view"
+import { LOW_WALL_HEIGHT, wallFaces } from "@/src/render/walls"
+import { innWorld } from "@/src/sim/rooms"
+
+const { hallway, "room-1": bedroom } = innWorld.maps
+const rooms = Object.entries(innWorld.maps)
+
+describe("the faces of walls that one sees", () => {
+  it("are those at the back of the hallway, up to its corner", () => {
+    const faces = wallFaces(hallway)
+    expect(faces).toHaveLength(2)
+    const [north, west] = ["south", "east"].map((facing) =>
+      faces.find((face) => face.facing === facing)!,
+    )
+    expect(north).toMatchObject({ wall: 6, height: WALL_HEIGHT })
+    expect(west).toMatchObject({ wall: 1, height: WALL_HEIGHT })
+    for (const [face, from, to] of [
+      [north, 1, 25],
+      [west, 6, 10],
+    ] as const) {
+      expect(face.kind).toBe("hallway")
+      expect(face.from).toBeLessThanOrEqual(from)
+      expect(face.to).toBeGreaterThanOrEqual(to)
+    }
+  })
+
+  it("stop short of the outside of the walls in front", () => {
+    // Or their panels would come out of it.
+    const faces = wallFaces(hallway)
+    const ends = { south: 25 + WALL_THICKNESS, east: 10 + WALL_THICKNESS }
+    for (const { facing, to } of faces)
+      expect(to).toBeLessThan(ends[facing] - 0.03)
+  })
+
+  it("have low ones too, towards the bedroom and in its bathroom doorway", () => {
+    const low = wallFaces(bedroom).filter(
+      ({ height }) => height === LOW_WALL_HEIGHT,
+    )
+    const towards = low.filter(({ facing }) => facing === "east")
+    expect(towards.map(({ wall, kind }) => [wall, kind])).toEqual([
+      [6, "bedroom"],
+      [6, "bedroom"],
+    ])
+    const inDoorway = low.filter(({ facing }) => facing === "south")
+    expect(inDoorway).toHaveLength(1)
+    expect(inDoorway[0]).toMatchObject({ wall: 10, from: 5, to: 6 })
+  })
+
+  it.each(rooms)("have every window, lamp and door of %s on one", (_, room) => {
+    const faces = wallFaces(room)
+    for (const { facing, ...at } of [...room.windows, ...room.lamps]) {
+      const { x, z } = toSpace(at)
+      const [wall, along] = facing === "south" ? [z, x] : [x, z]
+      const on = faces.filter(
+        (face) =>
+          face.facing === facing &&
+          face.wall === wall &&
+          face.from < along &&
+          face.to > along,
+      )
+      expect(on).toHaveLength(1)
+      expect(on[0].height).toBe(WALL_HEIGHT)
+    }
+    const gaps = faces.flatMap((face) => face.doors)
+    expect(gaps).toHaveLength(room.doors.length)
+    for (const door of room.doors) {
+      const middle = toSpace(door).x + 1
+      const gap = gaps.find(({ from, to }) => from < middle && to > middle)!
+      expect((gap.from + gap.to) / 2).toBeCloseTo(middle)
+      expect(gap.to - gap.from).toBeGreaterThan(1.5)
+      expect(gap.to - gap.from).toBeLessThan(1.8)
+    }
+  })
+})

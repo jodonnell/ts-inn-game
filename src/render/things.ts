@@ -1,6 +1,15 @@
 import { TorusGeometry, type BufferGeometry } from "three"
 import type { Rect } from "@/src/sim/world"
-import { ball, block, join, paint, post, type Area } from "./shapes"
+import {
+  ball,
+  block,
+  cover,
+  join,
+  paint,
+  POLISHED,
+  post,
+  type Area,
+} from "./shapes"
 
 /*
  * What players use and look after, in a shape for each state it can be in.
@@ -55,6 +64,9 @@ const bedFrame = ({ x, z, width, depth }: Area) => [
 const pillow = (x: number, z: number) =>
   block({ x, z, width: 0.68, depth: 0.42 }, 0.52, 0.16, PILLOW, 0.08)
 
+/** A quilt is stitched in a lattice, and the linen under it is plain. */
+const quilt = (shape: BufferGeometry) => cover(shape, "sprigs", 0)
+
 /** Smooth: the blanket pulled up and folded over, and two straight pillows. */
 export const madeBed = (area: Area) => {
   const { x, z, width, depth } = area
@@ -62,12 +74,11 @@ export const madeBed = (area: Area) => {
     ...bedFrame(area),
     pillow(x + 0.24, z + 0.2),
     pillow(x + width - 0.92, z + 0.2),
-    block(
-      { x: x + 0.06, z: z + 0.95, width: width - 0.12, depth: depth - 1.1 },
-      0.2,
-      0.4,
-      BLANKET,
-      0.07,
+    quilt(
+      block(
+        { x: x + 0.06, z: z + 0.95, width: width - 0.12, depth: depth - 1.1 },
+        ...([0.2, 0.4, BLANKET, 0.07] as const),
+      ),
     ),
     block(
       { x: x + 0.05, z: z + 0.72, width: width - 0.1, depth: 0.3 },
@@ -87,26 +98,34 @@ export const unmadeBed = (area: Area) => {
     ...bedFrame(area),
     turned(pillow(x + 0.3, z + 0.3), { x: x + 0.64, z: z + 0.51 }, 0.5),
     turned(pillow(x + 1.0, z + 0.62), { x: x + 1.34, z: z + 0.83 }, -0.9),
-    ball(heap, 0.58, 0.42, BLANKET, 0.55),
-    ball(
-      { x: heap.x - 0.42, z: heap.z + 0.14 },
-      0.56,
-      0.32,
-      BLANKET_LIGHT,
-      0.55,
-    ),
-    ball({ x: heap.x + 0.1, z: heap.z - 0.42 }, 0.58, 0.28, BLANKET_LIGHT, 0.6),
-    turned(
-      block(
-        { x: heap.x + 0.26, z: heap.z - 0.45, width: 0.26, depth: 0.75 },
-        0.06,
-        0.5,
-        BLANKET,
-        0.1,
+    ...[
+      ball(heap, 0.58, 0.42, BLANKET, 0.55),
+      ball(
+        { x: heap.x - 0.42, z: heap.z + 0.14 },
+        0.56,
+        0.32,
+        BLANKET_LIGHT,
+        0.55,
       ),
-      heap,
-      0.12,
-    ),
+      ball(
+        { x: heap.x + 0.1, z: heap.z - 0.42 },
+        0.58,
+        0.28,
+        BLANKET_LIGHT,
+        0.6,
+      ),
+      turned(
+        block(
+          { x: heap.x + 0.26, z: heap.z - 0.45, width: 0.26, depth: 0.75 },
+          0.06,
+          0.5,
+          BLANKET,
+          0.1,
+        ),
+        heap,
+        0.12,
+      ),
+    ].map(quilt),
   ])
 }
 
@@ -201,16 +220,30 @@ export const KEY_COLORS = [0xe8664d, 0x2fa8a0, 0x9a6fc4, 0x6f9e3f]
 /** A big brass key with a coloured tag, hanging from its middle, facing south. */
 export const keyShape = (color: number) =>
   join([
-    paint(new TorusGeometry(0.1, 0.035, 10, 24), BRASS),
-    block(
-      { x: -0.03, z: -0.03, width: 0.06, depth: 0.06 },
-      -0.42,
-      0.34,
-      BRASS,
-      0,
-    ),
-    block({ x: 0, z: -0.03, width: 0.14, depth: 0.06 }, -0.42, 0.06, BRASS, 0),
-    block({ x: 0, z: -0.03, width: 0.11, depth: 0.06 }, -0.32, 0.06, BRASS, 0),
+    ...[
+      paint(new TorusGeometry(0.1, 0.035, 10, 24), BRASS),
+      block(
+        { x: -0.03, z: -0.03, width: 0.06, depth: 0.06 },
+        -0.42,
+        0.34,
+        BRASS,
+        0,
+      ),
+      block(
+        { x: 0, z: -0.03, width: 0.14, depth: 0.06 },
+        -0.42,
+        0.06,
+        BRASS,
+        0,
+      ),
+      block(
+        { x: 0, z: -0.03, width: 0.11, depth: 0.06 },
+        -0.32,
+        0.06,
+        BRASS,
+        0,
+      ),
+    ].map((shape) => cover(shape, "plain", POLISHED)),
     block({ x: -0.2, z: -0.02, width: 0.15, depth: 0.05 }, -0.3, 0.22, color),
   ])
 
