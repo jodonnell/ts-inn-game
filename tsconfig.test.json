@@ -1,0 +1,8 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["vite/client", "node"]
+  },
+  // Not test/old, which goes with the old game.
+  "include": ["test/*.ts", "test/sim", "test/ui"]
+}

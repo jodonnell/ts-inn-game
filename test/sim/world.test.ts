@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { CONFIG } from "@/src/sim/config"
 import { box, buildWorld, type InnPlan, type RoomPlan } from "@/src/sim/world"
 
 /** A plan that a test may change, to break it. */
@@ -150,6 +151,7 @@ describe("buildWorld", () => {
 
   it("follows the numbers it is given", () => {
     const world = buildWorld(smallInn(), {
+      ...CONFIG,
       unitsPerTile: 10,
       stepsPerSecond: 2,
       playerSpeed: 1,

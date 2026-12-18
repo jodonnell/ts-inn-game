@@ -28,6 +28,7 @@ describe.each([
   })
 
   it("counts the ring even after the guest is turned away", () => {
-    expect(bellRings({ ...start, step: 500, guests: [] })).toBe(1)
+    const later: GameState = { ...start, step: 500, guests: [] }
+    expect(bellRings(later)).toBe(1)
   })
 })

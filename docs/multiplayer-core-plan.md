@@ -102,7 +102,7 @@ being needed in more places at once than you have people.
       (wait, walk, inspect, stay, complain, leave). A room is judged by its own fixtures, not by its
       name. Mud follows any wet guest. Tested with two guests at once, though the game still has one.
 - [x] 1.10 **The clock and the opening:** 5:32 AM on Friday the 13th, the bell, the waiting guest.
-- [ ] 1.11 **The whole story as tests:** room 1; room 2 leaking, then moved; room 2 contained; turned away.
+- [x] 1.11 **The whole story as tests:** room 1; room 2 leaking, then moved; room 2 contained; turned away.
       Each played alone, and by two players sharing the work.
 
 ## Stage 2: playable on one computer

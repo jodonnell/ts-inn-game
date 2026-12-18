@@ -9,7 +9,7 @@
     "test:e2e:ui": "playwright test --ui",
     "prettier": "prettier -w \"src/**/*.{ts,tsx}\" \"test/**/*.{ts,tsx}\" \"e2e/**/*.ts\" \"electron/**/*.js\" \"*.{ts,js}\"",
     "lint": "eslint \"src/**/*.{ts,tsx}\" \"test/**/*.{ts,tsx}\" \"e2e/**/*.ts\" \"electron/**/*.js\" \"*.{ts,js}\"",
-    "typecheck": "tsc -p tsconfig.src.json && tsc -p tsconfig.sim.json",
+    "typecheck": "tsc -p tsconfig.src.json && tsc -p tsconfig.sim.json && tsc -p tsconfig.test.json",
     "dev": "vite",
     "build": "vite build",
     "prepare:electron-assets": "mkdir -p dist/assets && cp -R assets/* dist/assets/",
