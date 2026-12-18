@@ -1,5 +1,6 @@
 import { CONFIG, type Config } from "./config"
 import { goThrough } from "./doors"
+import { stepGuests } from "./guests"
 import { inputOf, type Inputs, type PlayerInput } from "./input"
 import { interactionsOf } from "./interaction"
 import { stepJobs } from "./jobs"
@@ -114,10 +115,13 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
   )
   const worked = stepped.flatMap(({ worked }) => worked ?? [])
   const settled = settle(state, stepped, config)
+  const jobs = stepJobs(world, state, worked, config)
+  const around = { ...settled, ...jobs, step: state.step }
   return {
     ...state,
     ...settled,
-    ...stepJobs(world, state, worked, config),
+    ...jobs,
+    ...stepGuests(world, around, config),
     step: state.step + 1,
     players: shared(state.players, settled.players),
   }

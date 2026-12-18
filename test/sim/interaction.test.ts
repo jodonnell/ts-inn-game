@@ -67,6 +67,7 @@ const worldWith = (
       },
     },
     playerStart: { map: "den", x: 5000, y: 5000 },
+    desk: { map: "den", x: 5000, y: 5000 },
     guestRooms: {},
   }
 }

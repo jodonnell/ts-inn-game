@@ -1,3 +1,5 @@
+import type { Rect } from "./world"
+
 /** Every number of the game. Passed to the rules, so tests can change it. */
 export type Config = Readonly<{
   /** Places and sizes are in whole units. */
@@ -25,6 +27,17 @@ export type Config = Readonly<{
   tapSteps: number
   /** How wide and how tall a guest is to reach, up from their feet. */
   guestSize: number
+  /** How far a guest walks in a step, in any direction. */
+  guestSpeed: number
+  /** How many steps a guest puts up with a leak in their room. */
+  inspectSteps: number
+  /**
+   * How far a wet guest walks between one patch of mud and the next. It must be
+   * at least `guestSpeed`, as they leave no more than one in a step.
+   */
+  mudEvery: number
+  /** The size of a patch of mud, and where it lies from the guest's feet. */
+  mudPatch: Rect
   /** What a guest pays for a room. The words in src/ui/words.ts name it too. */
   roomPrice: number
 }>
@@ -45,5 +58,13 @@ export const CONFIG: Config = {
   tapSteps: 5,
   // 32 px
   guestSize: 3200,
+  // The old game's 80 px a second
+  guestSpeed: 400,
+  // 3 seconds
+  inspectSteps: 60,
+  // 40 px
+  mudEvery: 4000,
+  // 24 by 12 px
+  mudPatch: { x: -1200, y: -800, width: 2400, height: 1200 },
   roomPrice: 50,
 }

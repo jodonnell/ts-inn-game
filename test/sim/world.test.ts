@@ -37,6 +37,7 @@ const smallInn = (): Draft<InnPlan> => ({
     }),
   },
   playerStart: { map: "hall", marker: "outside" },
+  desk: { map: "hall", marker: "outside" },
   guestRooms: {
     den: {
       hallwayEntrance: { map: "hall", marker: "outside" },
@@ -52,6 +53,7 @@ const buildMaps = (rooms: Record<string, RoomPlan>) =>
   buildWorld({
     guestRooms: {},
     playerStart: { map: "lobby", marker: "start" },
+    desk: { map: "lobby", marker: "start" },
     rooms: { ...rooms, lobby: room({ markers: { start: { x: 0, y: 0 } } }) },
   }).maps
 
@@ -185,6 +187,12 @@ describe("buildWorld", () => {
     })
   })
 
+  it("finds the desk", () => {
+    const inn = smallInn()
+    inn.desk = { map: "den", marker: "middle" }
+    expect(buildWorld(inn).desk).toEqual({ map: "den", x: 16000, y: 9600 })
+  })
+
   it("reports every missing place together, naming the room and the thing", () => {
     const inn = smallInn()
     inn.rooms.hall.doors = [
@@ -193,6 +201,7 @@ describe("buildWorld", () => {
       { ...box(8, 1, 2, 1), to: { map: "den", marker: "toString" } },
     ]
     inn.playerStart.marker = "porch"
+    inn.desk.marker = "counter"
     inn.guestRooms.den.hallwayEntrance.marker = "nowhere"
     inn.guestRooms.den.interiorEntrance = "gone"
     inn.guestRooms.den.keySlot.map = "lobby"
@@ -204,6 +213,7 @@ describe("buildWorld", () => {
       'Room "hall", door 2: there is no room "cellar"',
       'Room "hall", door 3: room "den" has no marker "toString"',
       'Player start: room "hall" has no marker "porch"',
+      'Desk: room "hall" has no marker "counter"',
       'Guest room "den", hallway entrance: room "hall" has no marker "nowhere"',
       'Guest room "den", interior entrance: room "den" has no marker "gone"',
       'Guest room "den", key slot: there is no room "lobby"',

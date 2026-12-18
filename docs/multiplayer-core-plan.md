@@ -98,7 +98,7 @@ being needed in more places at once than you have people.
       Where E could both tap and clean, a quick tap acts on release and holding a quarter of a second cleans.
 - [x] 1.7 **Keys.** One each. Two players reaching for the same key: one gets it.
 - [x] 1.8 **Dialogue.** The branches and outcomes once, with English and Spanish supplying only the words.
-- [ ] 1.9 **Guests.** A general system in place of `openingGuest.ts`: each guest has needs, a room and a plan
+- [x] 1.9 **Guests.** A general system in place of `openingGuest.ts`: each guest has needs, a room and a plan
       (wait, walk, inspect, stay, complain, leave). A room is judged by its own fixtures, not by its
       name. Mud follows any wet guest. Tested with two guests at once, though the game still has one.
 - [ ] 1.10 **The clock and the opening:** 5:32 AM on Friday the 13th, the bell, the waiting guest.

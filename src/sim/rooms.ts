@@ -23,6 +23,7 @@ const hallway: RoomPlan = {
   markers: {
     "room-1-door": { x: 4, y: 8 },
     "room-2-door": { x: 12, y: 8 },
+    desk: { x: 17, y: 8 },
   },
   doors: [
     { ...box(3, 6, 2, 1), to: { map: "room-1", marker: "entrance" } },
@@ -96,6 +97,7 @@ const room2: RoomPlan = {
 const inn: InnPlan = {
   rooms: { hallway, "room-1": room1, "room-2": room2 },
   playerStart: { map: "hallway", marker: "room-1-door" },
+  desk: { map: "hallway", marker: "desk" },
   guestRooms: {
     "room-1": {
       hallwayEntrance: { map: "hallway", marker: "room-1-door" },

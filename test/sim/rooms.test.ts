@@ -5,6 +5,7 @@ import {
   resolveGuestRooms,
 } from "@/src/old/game/roomContent"
 import { KEY_RACK } from "@/src/old/game/keys"
+import { createRoomState } from "@/src/old/game/roomState"
 import {
   extractCollisionWalls,
   extractFixturePlacements,
@@ -20,6 +21,7 @@ describe("the inn", () => {
     expect(markers).toEqual({
       "room-1-door": { x: 12800, y: 25600 },
       "room-2-door": { x: 38400, y: 25600 },
+      desk: { x: 54400, y: 25600 },
     })
     expect(doors.map(({ x, to }) => [x, to])).toEqual([
       [9600, { map: "room-1", marker: "entrance" }],
@@ -129,6 +131,11 @@ describe("the inn's layout compared with the old game's", () => {
       map: "hallway",
       ...point(findSpawnPoint(guestRoomMaps.hallway, "player_spawn")!),
     })
+  })
+
+  it("matches in where guests wait", () => {
+    const { mapKey, x, y } = createRoomState().openingGuest.npc
+    expect(innWorld.desk).toEqual({ map: mapKey, ...point({ x, y }) })
   })
 
   it("matches in guest rooms and key slots", () => {

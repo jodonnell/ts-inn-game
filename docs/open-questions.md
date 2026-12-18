@@ -38,3 +38,5 @@
 - (2.3) Should the prompt still say "Return Room 1 key first" at another key's hook? E now skips a hook that would do nothing, so it can use the door or hook beside it. Default: no such hint.
 - (1.9) Should a guest who is turned away be seen walking out? Default: they vanish at once, as in the old game.
 - (2.5) If a friend starts talking to a guest just before your own press, your E goes to whatever else is in reach, which beside a door means going through it. Default: left as it is. It can't happen at the desk.
+- (2.5) The leak takes one person 8 seconds to contain, but the guest leaves after 3 in the room, as in the old game. So you must start before they arrive, or share it. Default: left as it is. Judge it when you play.
+- (2.5) When several guests are at the desk, they stand in a row to its left. Is that the right look? The game still has one guest.

@@ -57,6 +57,7 @@ const world: World = {
     },
   },
   playerStart: { map: "hall", x: 5000, y: 5000 },
+  desk: { map: "hall", x: 5000, y: 5000 },
   guestRooms: {
     den: guestRoom(box(20000, 20000, 2000, 2000), "1"),
     loft: guestRoom(box(24000, 20000, 2000, 2000), "2"),

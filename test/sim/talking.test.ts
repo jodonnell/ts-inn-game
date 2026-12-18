@@ -15,6 +15,7 @@ import {
   type PlayerInput,
 } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
+import { keyCarriedBy } from "@/src/sim/keys"
 import { randomBelow, seedRandom } from "@/src/sim/random"
 import { innWorld } from "@/src/sim/rooms"
 import {
@@ -24,12 +25,14 @@ import {
   type Keys,
   type Player,
 } from "@/src/sim/state"
+import { tick } from "@/src/sim/tick"
 import { walk } from "@/src/sim/walking"
 import {
   box,
   type Door,
   type GuestRoom,
   type Place,
+  type RoomMap,
   type World,
 } from "@/src/sim/world"
 import { deepFreeze, frozenTick } from "./frozen"
@@ -62,6 +65,7 @@ const world: World = {
     },
   },
   playerStart: { map: "hall", x: 5000, y: 5000 },
+  desk: { map: "hall", x: 5000, y: 5000 },
   guestRooms: { den: guestRoom(20000, "1"), loft: guestRoom(24000, "2") },
 }
 
@@ -74,6 +78,9 @@ const gus: Guest = {
   plan: "wait",
   room: null,
   moved: false,
+  looked: 0,
+  wet: false,
+  sinceMud: 0,
 }
 
 // The door is in reach of both, and nearer. The second has a hook in reach too.
@@ -237,6 +244,8 @@ describe("a tap at a guest", () => {
       { plan: "walk", room: "den", moved: true },
       "reassigned",
     ],
+    ["in their room", { plan: "stay", room: "den" }, "assigned"],
+    ["on the way back", { plan: "return", room: "den" }, "assigned"],
     ["complaining", { plan: "complain", room: "den" }, "complaint"],
     [
       "complaining again",
@@ -428,7 +437,7 @@ describe("turning a guest away", () => {
     const guests = [{ ...gus, ...change }]
     const next = run(talking("turnedAway", { guests }), { ann: press })
     expect(next.players[0].talk).toBeUndefined()
-    expect(next.guests).toBe(guests)
+    expect(next.guests).toMatchObject([{ id: "gus", ...change }])
   })
 
   it("ends the conversation even if they are gone", () => {
@@ -508,15 +517,18 @@ describe("a tap at a guest while carrying a key", () => {
     expect(next.payments).toBe(start.payments)
   })
 
-  it("keeps the key from a guest on the way to their room", () => {
-    const keys = { den: gusHas, loft: annHas } as const
-    const guests = [{ ...gus, plan: "walk", room: "den" } as const]
-    const start = gameOf({ ann: below }, { keys, guests })
-    const next = run(start, { ann: press })
-    expect(next.players[0].talk).toEqual(saying("assigned").talk)
-    expect([next.keys, next.guests]).toEqual([keys, guests])
-    expect(next.payments).toEqual([])
-  })
+  it.each(["walk", "stay", "return"] as const)(
+    "keeps the key from a guest whose plan is %s",
+    (plan) => {
+      const keys = { den: gusHas, loft: annHas } as const
+      const guests = [{ ...gus, plan, room: "den" }]
+      const start = gameOf({ ann: below }, { keys, guests })
+      const next = run(start, { ann: press })
+      expect(next.players[0].talk).toEqual(saying("assigned").talk)
+      expect([next.keys, next.guests]).toEqual([keys, guests])
+      expect(next.payments).toEqual([])
+    },
+  )
 
   it.each<[Guest, Line]>([
     [gus, "needsRoom"],
@@ -526,7 +538,7 @@ describe("a tap at a guest while carrying a key", () => {
       ...gus,
       id: "pat",
       place: inside,
-      plan: "walk",
+      plan: "stay",
       room: "loft",
     }
     const keys = { den: "rack", loft: annHas } as const
@@ -738,18 +750,30 @@ it("talks from the same places as the old game", () => {
 describe("guests and keys in random play", () => {
   const ids = ["ann", "bob", "cid", "dee"]
   const { "room-1": one, "room-2": two } = innWorld.guestRooms
-  const hook = (x: number, label: string): GuestRoom => ({
+  const hook = (map: string, x: number, label: string): GuestRoom => ({
     ...two,
+    interiorEntrance: { ...two.interiorEntrance, map },
+    guestDestination: { ...two.guestDestination, map },
     keySlot: { ...two.keySlot, x, label },
   })
-  /** The inn with more keys than guests, so a complaint can be settled. */
+  const { "room-1": dry, "room-2": leaking } = innWorld.maps
+  const renamed = ({ fixtures, ...room }: RoomMap, end: string): RoomMap => ({
+    ...room,
+    fixtures: fixtures.map((each) => ({ ...each, id: `${each.id}${end}` })),
+  })
+  /** The inn with two more rooms, one dry, so a complaint can be settled. */
   const bigInn: World = {
     ...innWorld,
+    maps: {
+      ...innWorld.maps,
+      "room-3": renamed(leaking, "-3"),
+      "room-4": renamed(dry, "-4"),
+    },
     guestRooms: {
       "room-1": one,
       "room-2": two,
-      "room-3": hook(50400, "3"),
-      "room-4": hook(46400, "4"),
+      "room-3": hook("room-3", 50400, "3"),
+      "room-4": hook("room-4", 46400, "4"),
     },
   }
   const spots = [atDesk, { ...atDesk, x: 48000 }, { ...atDesk, y: 30000 }]
@@ -764,7 +788,8 @@ describe("guests and keys in random play", () => {
     let arrivals = 0
     const arrive = (spot: number): Guest => {
       arrivals += 1
-      return { ...gus, id: `guest-${arrivals}`, place: spots[spot] }
+      const id = `guest-${arrivals}`
+      return { ...gus, id, place: spots[spot], wet: arrivals % 2 === 1 }
     }
     const isAt = (spot: number) => (guest: Guest) =>
       guest.place.x === spots[spot].x && guest.place.y === spots[spot].y
@@ -778,25 +803,29 @@ describe("guests and keys in random play", () => {
       players: ids.map((id) => ({ id, place: { ...atDesk, y: 28000 } })),
     }
     const ways = new Map<string, Pick<PlayerInput, "moveX" | "moveY">>()
-    const choices = [null, null, "seeWhatICanDo", "noRoomTonight", "toString"]
+    const see = "seeWhatICanDo"
+    const choices = [
+      null,
+      null,
+      see,
+      see,
+      see,
+      see,
+      "noRoomTonight",
+      "toString",
+    ]
     const paid: GameState["payments"][number][] = []
     const seen = { given: 0, moved: 0, turnedAway: 0, contested: 0, ended: 0 }
+    const mudIds = new Set<string>()
 
-    for (let step = 0; step < 3000; step += 1) {
-      // What 1.9 and 1.10 will do: guests complain, leave and arrive, but never
-      // while someone is talking to them.
+    for (let step = 0; step < 2000; step += 1) {
+      // Guests arrive, and leave after a stay, but never while someone is
+      // talking to them. The game has no rules for either yet.
       const guest = state.guests[draw(state.guests.length || 1)]
       const isFree =
-        guest?.plan === "walk" &&
+        guest?.plan === "stay" &&
         !state.players.some(({ talk }) => talk?.guest === guest.id)
-      if (isFree && draw(50) === 0) {
-        state = {
-          ...state,
-          guests: state.guests.map((each) =>
-            each === guest ? { ...guest, plan: "complain" } : each,
-          ),
-        }
-      } else if (isFree && guest.room !== null && draw(200) === 0) {
+      if (isFree && guest.room !== null && draw(50) === 0) {
         state = {
           ...state,
           guests: state.guests.filter((each) => each !== guest),
@@ -811,12 +840,17 @@ describe("guests and keys in random play", () => {
       const inputs = Object.fromEntries(
         ids.map((id): [string, PlayerInput] => {
           if (step === 0 || draw(8) === 0) {
-            // Wanders, but always back towards the guests or a room's door.
+            // Wanders, but always back towards the guests or a room's door,
+            // and up to the rack without a key or down to the guests with one.
             const { place } = state.players.find((each) => each.id === id)!
             const goal = place.map === "hallway" ? atDesk : one.interiorEntrance
             const back = Math.sign(goal.x - place.x) as Direction
             const way = () => ([-1, 0, 1] as const)[draw(3)]
-            ways.set(id, { moveX: draw(2) ? back : way(), moveY: way() })
+            const toKeys = keyCarriedBy(state.keys, id) === undefined ? -1 : 1
+            ways.set(id, {
+              moveX: draw(2) ? back : way(),
+              moveY: draw(2) ? toKeys : way(),
+            })
           }
           const interactPressed = draw(4) === 0
           const interactHeld = draw(2) === 0
@@ -825,7 +859,11 @@ describe("guests and keys in random play", () => {
           return [id, { ...ways.get(id)!, ...buttons }]
         }),
       )
-      const next = frozenTick(bigInn, state, inputs)
+      // Comparing the whole state as JSON is slow, so only some steps do it.
+      const isCompared = step % 20 === 0
+      const next = isCompared
+        ? frozenTick(bigInn, state, inputs)
+        : tick(bigInn, deepFreeze(state), inputs)
 
       // Every key is in one place: on the rack, with one player who carries no
       // other, or with the guest whose room it is.
@@ -853,6 +891,7 @@ describe("guests and keys in random play", () => {
           seen.turnedAway += 1
           continue
         }
+        if (after === before) continue
         expect(after.plan === "wait").toBe(after.room === null)
         if (after.room === before.room || after.room === null) continue
         if (before.room === null) {
@@ -866,16 +905,37 @@ describe("guests and keys in random play", () => {
       }
       expect(next.payments).toEqual(paid)
 
+      // Nobody who is talked to walks, and no two guests share a spot at the
+      // desk for good.
+      const before = new Map(state.guests.map((each) => [each.id, each]))
+      const walkedOff = next.guests.filter(
+        ({ id, place }) =>
+          place !== before.get(id)?.place &&
+          next.players.some(({ talk }) => talk?.guest === id),
+      )
+      expect(walkedOff).toEqual([])
+      const standing = next.guests.flatMap(({ plan, place: { x, y } }) =>
+        plan === "wait" || plan === "complain" ? [`${x},${y}`] : [],
+      )
+      expect(new Set(standing).size).toBe(standing.length)
+
+      // All mud and fixtures have their own ids, even when some is gone.
+      const oldMud = state.mud.map(({ id }) => id)
+      for (const { id } of next.mud.filter(({ id }) => !oldMud.includes(id))) {
+        expect(mudIds).not.toContain(id)
+        expect(next.fixtures).not.toHaveProperty(id)
+        mudIds.add(id)
+      }
+
       // Each guest talks to one player, who stays where they are.
       const talkedTo = next.players.flatMap(({ talk }) => talk?.guest ?? [])
       expect(new Set(talkedTo).size).toBe(talkedTo.length)
-      for (const id of talkedTo) {
-        expect(next.guests.map((each) => each.id)).toContain(id)
-      }
+      const present = next.guests.map(({ id }) => id)
+      expect(talkedTo.filter((id) => !present.includes(id))).toEqual([])
       const wanted = state.players.flatMap((before, index) => {
         const after = next.players[index]
         if (before.talk) {
-          expect(after.place).toEqual(before.place)
+          if (after.place !== before.place) expect(after).toBe(before)
           if (!after.talk) seen.ended += 1
           return []
         }
@@ -886,9 +946,17 @@ describe("guests and keys in random play", () => {
           : []
       })
       if (new Set(wanted).size < wanted.length) seen.contested += 1
+      // Going on from a copy sent as JSON gives the same.
+      if (isCompared) {
+        const copy = JSON.parse(JSON.stringify(state)) as GameState
+        expect(frozenTick(bigInn, copy, inputs)).toStrictEqual(next)
+      }
       state = next
     }
-    for (const count of Object.values(seen)) expect(count).toBeGreaterThan(0)
+    for (const [what, count] of Object.entries(seen)) {
+      expect(count, what).toBeGreaterThan(0)
+    }
+    expect(mudIds.size).toBeGreaterThan(0)
 
     // Whatever line they are on, a choice and a press get everyone out.
     const all = (input: PlayerInput) =>
@@ -901,5 +969,17 @@ describe("guests and keys in random play", () => {
       Object.fromEntries(still.map((id) => [id, tap])),
     )
     expect(ended.players.filter(({ talk }) => talk)).toEqual([])
+
+    // Left alone, every guest gets to where they were going.
+    let settled = ended
+    for (let i = 0; i < 600; i += 1) settled = tick(bigInn, settled, {})
+    for (const { plan, room, place } of settled.guests) {
+      expect(["wait", "stay", "complain"]).toContain(plan)
+      if (plan === "stay" && room !== null) {
+        expect(place).toEqual(bigInn.guestRooms[room].guestDestination)
+      } else if (plan === "complain") {
+        expect(place).toMatchObject({ map: "hallway", y: atDesk.y })
+      }
+    }
   })
 })

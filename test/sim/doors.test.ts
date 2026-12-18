@@ -59,6 +59,7 @@ const worldWith = (doors: readonly Door[]): World => ({
     },
   },
   playerStart: { map: "den", x: 5000, y: 5000 },
+  desk: { map: "den", x: 5000, y: 5000 },
   guestRooms: {},
 })
 

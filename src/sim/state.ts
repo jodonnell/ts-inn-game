@@ -49,14 +49,21 @@ export type Guest = Readonly<{
   /** Where their feet are. */
   place: Place
   /**
-   * What they are doing: waiting to be given a room, going to the one they
-   * have, or complaining about it.
+   * What they are doing. They wait at the desk to be given a room, walk to it
+   * and inspect it. They stay if it has no leak, and otherwise return to the
+   * desk and complain there.
    */
-  plan: "wait" | "walk" | "complain"
+  plan: "wait" | "walk" | "inspect" | "stay" | "return" | "complain"
   /** The room they were given last, by the name of its map. */
   room: string | null
   /** They were given another room after their first. */
   moved: boolean
+  /** How many steps they have looked at a leak in their room, inspecting it. */
+  looked: number
+  /** They leave mud as they walk through the hallway. */
+  wet: boolean
+  /** How far they have walked since they last left mud. */
+  sinceMud: number
 }>
 
 /** Money taken from a guest for a room, by the name of the room's map. */

@@ -67,6 +67,8 @@ export type InnPlan = Readonly<{
   rooms: ByName<RoomPlan>
   /** Every player starts here. */
   playerStart: MarkerRef
+  /** Where guests wait for a room, and come back to complain. */
+  desk: MarkerRef
   /** The rooms guests can be given, by the name of their map. */
   guestRooms: ByName<GuestRoomPlan>
 }>
@@ -106,6 +108,7 @@ export type GuestRoom = Readonly<{
 export type World = Readonly<{
   maps: ByName<RoomMap>
   playerStart: Place
+  desk: Place
   /** By the name of their map. */
   guestRooms: ByName<GuestRoom>
 }>
@@ -159,7 +162,7 @@ const isInside = (rect: Rect, room: RoomMap) =>
 /** What is wrong with the rooms that the types can't rule out. */
 const findProblems = (
   maps: Record<string, RoomMap>,
-  { playerStart, guestRooms }: InnPlan,
+  { playerStart, desk, guestRooms }: InnPlan,
   config: Config,
 ): string[] => {
   const problems: string[] = []
@@ -224,6 +227,7 @@ const findProblems = (
   }
 
   checkMarker("Player start", playerStart)
+  checkMarker("Desk", desk)
 
   for (const [map, room] of Object.entries(guestRooms)) {
     const roomName = `Guest room "${map}"`
@@ -257,6 +261,7 @@ export const buildWorld = (plan: InnPlan, config = CONFIG): World => {
   return {
     maps,
     playerStart: placeOf(maps, plan.playerStart),
+    desk: placeOf(maps, plan.desk),
     guestRooms: mapValues(plan.guestRooms, (room, map) => ({
       hallwayEntrance: placeOf(maps, room.hallwayEntrance),
       interiorEntrance: placeOf(maps, { map, marker: room.interiorEntrance }),
