@@ -13,11 +13,19 @@ It should:
 
 ## Opening Sequence
 
-The game opens at 5:32 AM with the front desk bell ringing.
+The game opens at 5:32 AM on Friday the 13th. A storm hit overnight and is still going.
 
-It is Friday the 13th, and a storm hit overnight.
+The scene plays in this order:
 
-The manager wakes in their bedroom, which opens directly into the front desk area. Before getting up, they see that one employee has called in sick and the other has quit by text with no notice.
+1. Black screen. The front desk bell rings once.
+2. A clap of thunder.
+3. The bell rings twice more.
+4. The picture appears: the manager in bed in their room. It is dark, with a little light coming through the window.
+5. Lightning flashes as light through the window.
+6. One second later, thunder again.
+7. The manager shouts, "One minute!"
+8. Before getting up, they see that one employee has called in sick and the other has quit by text with no notice.
+9. The player takes control. The bedroom opens directly into the front desk area.
 
 When the player reaches the desk, a soaked walk-in guest is waiting for a room.
 
