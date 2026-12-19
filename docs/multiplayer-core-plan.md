@@ -246,7 +246,19 @@ being needed in more places at once than you have people.
         does that if their input says so, as in `createHostGame` after a link has closed.
       - 4.2: the menu says that the game isn't saved (`paused` in `words.ts`), and so do the words for a
         host who leaves and a game that was lost. They change with saving.
-- [ ] 3.7 **Browser tests with two pages,** playing the whole story together.
+- [x] 3.7 **Browser tests with two pages,** playing the whole story together.
+
+      **From 3.7, for the next items:** `e2e/story.spec.ts` plays the story once, from the bell to the last
+      mud, with a friend who drops out in the middle. It takes 1.7 minutes, nearly as long as the
+      story does. What two pages need to meet is in `e2e/helpers/friends.ts`.
+
+      - Both pages keep every state they show. At the end, those of the same step must be the same, but for
+        where player 2 is. The list of who held the keys and of what was paid must be exactly right too.
+      - A change to the story changes this test. Its other endings are only in `test/sim/story.test.ts`.
+      - In tests, walk right up to things with `walkUpTo` before pressing E. `walkTo` stops at the edge of
+        reach, where window 1 can still have player 2 a little further back, so the press does nothing.
+      - `cleanMud` is for one player in a room: if another takes the patch they walk to, they wait for ever.
+      - 4.2: a game that is continued can be checked in the same way, against the states from before.
 
       **Stop here and play with a friend,** on two different home networks. Hue And Me's graphics
       play-test only covered one computer, so don't assume this part works.

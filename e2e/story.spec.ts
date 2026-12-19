@@ -1,0 +1,293 @@
+import { CONFIG } from "@/src/sim/config"
+import { innWorld } from "@/src/sim/rooms"
+import type { GameState } from "@/src/sim/state"
+import { expect, type Page } from "@playwright/test"
+import { isDeepStrictEqual } from "node:util"
+import { host, press, status, test } from "./helpers/friends"
+import { LOOPBACK } from "./helpers/localNetwork"
+import {
+  BEHIND_DESK,
+  BY_LEAK,
+  LEAK,
+  cleanMud,
+  getPlace,
+  getState,
+  goAroundDesk,
+  goBackToLobby,
+  goBehindDesk,
+  goIntoRoom,
+  goOutToHallway,
+  goToHallway,
+  goToLobby,
+  hasStarted,
+  leaveRoom,
+  takeKey,
+  walkUpTo,
+} from "./helpers/newGame"
+
+test.use({ launchOptions: { args: LOOPBACK } })
+// A whole story, and two pages draw at once, without a graphics card.
+test.describe.configure({ timeout: 300_000 })
+
+/**
+ * Keeps every state that a page shows, for `statesSeen`. Asking for them drives
+ * the game's loop too, so trouble that only comes from slow frames stays hidden.
+ */
+const keepStates = () => {
+  const kept = new Map<number, GameState>()
+  Object.assign(window, { __statesKept: kept })
+  // More often than there are states
+  setInterval(() => {
+    const state = window.__newGameTestApi?.getState()
+    if (state) kept.set(state.step, state)
+  }, 10)
+}
+
+/** Every state that a page has shown so far, by its step. */
+const statesSeen = async (page: Page) => {
+  const states = await page.evaluate(() =>
+    JSON.stringify([
+      ...(
+        window as unknown as { __statesKept: Map<number, GameState> }
+      ).__statesKept.values(),
+    ]),
+  )
+  return new Map(
+    (JSON.parse(states) as GameState[]).map((state) => [state.step, state]),
+  )
+}
+type Seen = Awaited<ReturnType<typeof statesSeen>>
+
+/** Window 2 shows its own player where they will be, ahead of window 1. */
+const withoutPlaceOf2 = ({ players, ...state }: GameState) => {
+  const [one, { place: _, ...two }] = players
+  void _
+  return { ...state, players: [one, two] }
+}
+
+/** Whatever both windows have shown of the same step was the same. */
+const expectSame = (one: Seen, two: Seen) => {
+  const shared = [...two.keys()].filter((step) => one.has(step))
+  // Either skips some while it is busy drawing, and on a slow computer many.
+  expect(shared.length).toBeGreaterThan(250)
+  const step = shared.find(
+    (step) =>
+      !isDeepStrictEqual(
+        withoutPlaceOf2(one.get(step)!),
+        withoutPlaceOf2(two.get(step)!),
+      ),
+  )
+  if (step === undefined) return
+  expect(withoutPlaceOf2(two.get(step)!), `step ${step}`).toEqual(
+    withoutPlaceOf2(one.get(step)!),
+  )
+}
+
+/**
+ * Each value that something in the game has had, in order. One that only lasts a
+ * step or two may be missing.
+ */
+const changesOf = <T>(seen: Seen, what: (state: GameState) => T) =>
+  [...seen.values()]
+    .map(what)
+    .filter((now, i, all) => i === 0 || !isDeepStrictEqual(now, all[i - 1]))
+
+const line = (page: Page, words: string) =>
+  expect(page.getByText(words)).toBeVisible()
+
+/** Waits for the game, and makes it small: they are drawn more often then. */
+const startSmall = async (page: Page) => {
+  await hasStarted(page)
+  await page.setViewportSize({ width: 320, height: 240 })
+}
+
+/** Presses E on the last words of a conversation, and it is over. */
+const hearOut = async (page: Page, words: string) => {
+  await line(page, words)
+  await page.keyboard.press("e")
+  await expect(page.getByRole("heading")).toBeHidden()
+}
+
+const GUEST = { kind: "guest", id: "soaked-guest" }
+const PAID = [
+  { guest: "soaked-guest", room: "room-2", amount: CONFIG.roomPrice },
+]
+
+test("two friends play the whole story, and one drops out of it and comes back", async ({
+  context,
+  openPage,
+}) => {
+  await context.addInitScript(keepStates)
+  const ana = await openPage()
+  await host(ana)
+  const shown = ana.getByRole("img", { name: /^Room code/ })
+  const code = (await shown.textContent())!
+  /** Comes in through the menu, with nothing but the code. */
+  const join = async () => {
+    const page = await openPage()
+    await press(page, "Play with a friend")
+    await page.getByLabel("Your name").fill("Bo")
+    await press(page, "Join with a code")
+    await page.getByLabel("Room code").fill(code)
+    await page.keyboard.press("Enter")
+    return page
+  }
+  let bo = await join()
+  /** Waits until both windows show this. */
+  const bothShow = async (what: (state: GameState) => unknown, is: unknown) => {
+    for (const page of [ana, bo])
+      await expect
+        .poll(async () => what(await getState(page)), { timeout: 20_000 })
+        .toEqual(is)
+  }
+  const guestPlan = ({ guests }: GameState) => guests.map(({ plan }) => plan)
+
+  // They sleep until the bell, and get up by themselves.
+  await expect(status(ana)).toHaveText(/^Bo is here/)
+  for (const page of [bo, ana]) await press(page, "Ready")
+  for (const page of [ana, bo]) await startSmall(page)
+  await Promise.all(
+    [ana, bo].map((page) =>
+      expect(page.getByText("I quit.")).toBeVisible({ timeout: 25_000 }),
+    ),
+  )
+  const wokeUp = Object.values(CONFIG.scene.steps).reduce((a, b) => a + b)
+  await bothShow(({ playFrom }) => playFrom, wokeUp)
+
+  // Ana greets the guest across the desk, while Bo starts on the leak.
+  await Promise.all([
+    (async () => {
+      await goToLobby(ana)
+      await walkUpTo(ana, BEHIND_DESK, "Talk")
+      await ana.keyboard.press("e")
+      await line(ana, "Do you have a room?")
+      await ana.keyboard.press("e")
+      await hearOut(ana, "Thank you. I'll wait here.")
+    })(),
+    (async () => {
+      await goToHallway(bo, "p2")
+      await goIntoRoom(bo, "room-2", "p2")
+      await walkUpTo(bo, BY_LEAK, "Contain the leak", "p2")
+      await bo.keyboard.down("e")
+    })(),
+  ])
+  const leak = ({ fixtures }: GameState) => fixtures[LEAK.id]
+  for (const page of [ana, bo])
+    await expect
+      .poll(async () => leak(await getState(page)).work)
+      .toBeGreaterThan(CONFIG.stepsPerSecond)
+
+  // He drops out in the middle of it, and the work he did is lost.
+  const seenBefore = await statesSeen(bo)
+  await bo.close()
+  await expect(ana.getByText("Bo lost the connection")).toBeVisible()
+  await expect
+    .poll(async () => leak(await getState(ana)), { timeout: 20_000 })
+    .toEqual({ done: false, work: 0 })
+
+  // Ana goes on alone: the guest gets the leaking room, and comes back.
+  await takeKey(ana, "room-2")
+  await walkUpTo(ana, BEHIND_DESK, "Give the Room 2 key")
+  await ana.keyboard.press("e")
+  await hearOut(ana, "Here is 50 for the room.")
+  await goAroundDesk(ana)
+  await cleanMud(ana, "lobby")
+  await goBehindDesk(ana)
+  await walkUpTo(ana, BEHIND_DESK, "Talk")
+
+  // Bo is back where he was, in the story as it is by now.
+  bo = await join()
+  // It only shows for a few seconds.
+  await expect(ana.getByText("Bo is back.")).toBeVisible({ timeout: 10_000 })
+  await startSmall(bo)
+  expect(await getPlace(bo, "p2")).toMatchObject({ map: "room-2" })
+  await bothShow(guestPlan, ["complain"])
+  await bothShow(({ payments }) => payments, PAID)
+  await bothShow(({ keys }) => keys, { "room-1": "rack", "room-2": GUEST })
+
+  // They change places: Bo fetches the other key, and Ana goes to the leak.
+  await Promise.all([
+    (async () => {
+      await ana.keyboard.press("e")
+      await hearOut(ana, "Do you have another room?")
+      await goAroundDesk(ana)
+      await goOutToHallway(ana)
+      await goIntoRoom(ana, "room-2")
+      await walkUpTo(ana, BY_LEAK, "Contain the leak")
+      await ana.keyboard.down("e")
+    })(),
+    (async () => {
+      await leaveRoom(bo, "room-2", "p2")
+      await goBackToLobby(bo, "p2")
+      await goBehindDesk(bo, "p2")
+      await takeKey(bo, "room-1", "p2")
+    })(),
+  ])
+  await bothShow(({ keys }) => keys, {
+    ...{ "room-1": { kind: "player", id: "p2" }, "room-2": GUEST },
+  })
+  await walkUpTo(bo, BEHIND_DESK, "Give the Room 1 key", "p2")
+  await bo.keyboard.press("e")
+  await hearOut(bo, "Here is the old key for the rack.")
+  await bothShow(leak, { done: true, work: 0 })
+  await ana.keyboard.up("e")
+  await bothShow(guestPlan, ["stay"])
+
+  // The mud is everywhere by now, and each cleans a room.
+  await Promise.all([
+    (async () => {
+      await leaveRoom(ana, "room-2")
+      await cleanMud(ana, "hallway")
+    })(),
+    (async () => {
+      await goAroundDesk(bo, "p2")
+      await cleanMud(bo, "lobby", "p2")
+      // And then he asks how the guest likes the new room.
+      await goOutToHallway(bo, "p2")
+      await goIntoRoom(bo, "room-1", "p2")
+      const { guestDestination } = innWorld.guestRooms["room-1"]
+      await walkUpTo(bo, guestDestination, "Talk", "p2")
+      await bo.keyboard.press("e")
+      await hearOut(bo, "I'm glad I can finally rest.")
+    })(),
+  ])
+
+  await bothShow(({ mud }) => mud, [])
+  await bothShow(
+    ({ players }) => players.map(({ id, place }) => [id, place.map]),
+    [
+      ["p1", "hallway"],
+      ["p2", "room-1"],
+    ],
+  )
+  // Both stand still by now, so window 2 no longer shows its player ahead.
+  const places = ({ players }: GameState) => players.map(({ place }) => place)
+  await bothShow(places, places(await getState(ana)))
+  const clock = (page: Page) => page.locator(".clock").textContent()
+  await expect
+    .poll(async () => {
+      const [one, two] = await Promise.all([clock(ana), clock(bo)])
+      return one === two && one
+    })
+    .toContain("Friday, Spring 13")
+
+  // All along, both have seen the same, and nothing came twice or got lost.
+  const seen = await statesSeen(ana)
+  expectSame(seen, seenBefore)
+  expectSame(seen, await statesSeen(bo))
+  expect(changesOf(seen, ({ payments }) => payments)).toEqual([[], PAID])
+  const rack = { "room-1": "rack", "room-2": "rack" }
+  const held = (id: string) => ({ kind: "player", id })
+  expect(changesOf(seen, ({ keys }) => keys)).toEqual([
+    rack,
+    { ...rack, "room-2": held("p1") },
+    { ...rack, "room-2": GUEST },
+    { "room-1": held("p2"), "room-2": GUEST },
+    { ...rack, "room-1": GUEST },
+  ])
+  // All but their look at the dry room, which takes no more than a step.
+  const plans = changesOf(seen, guestPlan).flat()
+  expect(plans.filter((plan) => plan !== "inspect")).toEqual([
+    ...["wait", "walk", "return", "complain", "walk", "stay"],
+  ])
+})

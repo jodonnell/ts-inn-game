@@ -1,6 +1,7 @@
 import type {} from "@/src/newGame"
-import { test as base, expect, type Page } from "@playwright/test"
-import { LOOPBACK, stayLocal } from "./helpers/localNetwork"
+import { expect } from "@playwright/test"
+import { host, press, status, test } from "./helpers/friends"
+import { LOOPBACK } from "./helpers/localNetwork"
 import {
   getPlace,
   getState,
@@ -9,61 +10,10 @@ import {
   hasStarted,
   hookOf,
   skipScene,
-  walkTo,
+  walkUpTo,
 } from "./helpers/newGame"
 
-/*
- * Two pages meet through the menu, over the real PeerJS and the browser's own
- * WebRTC, with the test itself as their broker.
- */
-const test = base.extend<{
-  network: Awaited<ReturnType<typeof stayLocal>>
-  openPage: (address?: string) => Promise<Page>
-}>({
-  network: async ({ context, baseURL }, use) => {
-    const network = await stayLocal(context, baseURL!)
-    await context.addInitScript((broker) => {
-      window.__newGameTestBroker = broker
-      // The real one is the clipboard of whoever runs the tests.
-      const clipboard = {
-        writeText: async (text: string) => void (document.title = text),
-      }
-      Object.defineProperty(navigator, "clipboard", { value: clipboard })
-    }, network.broker)
-    await use(network)
-    expect(network.strayed).toEqual([])
-  },
-  openPage: async ({ context, network }, use) => {
-    void network
-    await use(async (address = "/?new&e2e=1") => {
-      const page = await context.newPage()
-      // Small, as test browsers draw without a graphics card.
-      await page.setViewportSize({ width: 480, height: 640 })
-      await page.goto(address)
-      return page
-    })
-  },
-})
-
 test.use({ launchOptions: { args: LOOPBACK } })
-
-const press = (page: Page, name: string) =>
-  page.getByRole("button", { name }).click()
-const status = (page: Page) => page.getByRole("status")
-
-/** Opens a room as Ana, and gives the link that invites a friend. */
-const host = async (page: Page) => {
-  await press(page, "Play with a friend")
-  await page.getByLabel("Your name").fill("Ana")
-  await page.keyboard.press("Enter")
-  await expect(status(page)).toHaveText(/^Waiting for your friend/)
-  await press(page, "Copy invite link")
-  await expect(page.getByText(/^Copied/)).toBeVisible()
-  const link = new URL(await page.title())
-  expect(link.search).toBe("?new")
-  link.searchParams.set("e2e", "1")
-  return link.href
-}
 
 test("the menu reaches for nobody", async ({ openPage, context, network }) => {
   const asked: string[] = []
@@ -227,7 +177,7 @@ test.describe("with a friend", () => {
     for (const page of [closing, ana]) await press(page, "Ready")
     await skipScene(ana, closing)
     await goToLobby(closing, "p2")
-    await walkTo(closing, hookOf("room-1"), "Take the Room 1 key", "p2")
+    await walkUpTo(closing, hookOf("room-1"), "Take the Room 1 key", "p2")
     await closing.keyboard.press("e")
     await expect(closing.getByText("Put back the Room 1 key")).toBeVisible()
 

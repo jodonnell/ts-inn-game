@@ -1,6 +1,7 @@
-import { innWorld } from "@/src/sim/rooms"
 import { expect, test, type BrowserContext, type Page } from "@playwright/test"
 import {
+  BY_LEAK,
+  LEAK,
   betweenFlashes,
   differenceOf,
   doorOf,
@@ -10,6 +11,7 @@ import {
   hasStarted,
   skipScene,
   walkTo,
+  walkUpTo,
 } from "./helpers/newGame"
 
 // Two pages draw at once, without a graphics card.
@@ -26,16 +28,6 @@ const openSeat = async (context: BrowserContext, seat: number) => {
 const playersIn = async (page: Page) => {
   const [one, two] = (await getState(page)).players
   return { one, two }
-}
-
-const LEAK = innWorld.maps["room-2"].fixtures.find(
-  ({ type }) => type === "leak",
-)!
-/** On the floor beside the leak, clear of the bed. */
-const BY_LEAK = {
-  map: "room-2",
-  x: LEAK.x - 0.6 * LEAK.height,
-  y: LEAK.y + 1.6 * LEAK.height,
 }
 
 test("two windows play together", async ({ context }) => {
@@ -79,10 +71,10 @@ test("two windows play together", async ({ context }) => {
   await one.addStyleTag({ content: ".ui { visibility: visible }" })
 
   // Player 2 starts on the leak in room 2, and player 1 comes to help.
-  await walkTo(two, doorOf("room-2"), "Go into Room 2", "p2")
+  await walkUpTo(two, doorOf("room-2"), "Go into Room 2", "p2")
   await two.keyboard.press("e")
   await expect(two.getByText("Go out to the hallway")).toBeVisible()
-  await walkTo(two, BY_LEAK, "Contain the leak", "p2")
+  await walkUpTo(two, BY_LEAK, "Contain the leak", "p2")
   await goToHallway(one)
   await walkTo(one, doorOf("room-2"), "Go into Room 2")
   await one.keyboard.press("e")

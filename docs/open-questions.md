@@ -129,6 +129,9 @@
 - (3.6) Is the dim "Menu" button in the corner welcome, or distracting? Default: it stays, for the mouse and for who doesn't know of Escape.
 - (3.6) A gamepad can work the menu over the game, but not open it. Should its Start button? Default: not yet, as nobody has asked for one.
 - (3.6) Who plays alone, or is the friend, leaves by the menu without being asked again. Alone, that loses the game, as nothing is saved, and the menu says so. Ask too? Default: no, it takes two presses as it is.
+- (3.7) The test of the whole story takes 1.7 minutes, 20 seconds of it the opening scene, which nothing else watches with two windows. Skip the scene there to save time? Default: no.
+- (3.7) After a lag spike of about 0.3 seconds or more while the friend walks, the host has them up to a tile or so further back for about a second. E at the edge of reach may then do nothing, or take the other key when they stand between the hooks. Default: left as it is until the play-test on two networks. One fix could cover this and the next: send what the player saw E do along with the press, and the host does that or nothing. It changes the messages, so it needs a new `VERSION`.
+- (3.7) With no lag, if both players reach for the same key from between the hooks and one press lands a step later, that player gets the other key, as `hooksFor` leaves out empty hooks. Default: left as it is until then too.
 - (lobby 1) The hallway lost the 8 tiles where the desk, key rack and manager's door were, so it now fits the window whole. Too short? Default: so, as a longer one makes every walk between the desk and the rooms longer.
 - (lobby 1) The front door does nothing when pressed, and nothing says why. Should the manager say something about the storm? Default: nothing for now.
 - (lobby 1) The doorway from the hallway to the lobby is in the low wall at the front, so one sees it from behind: two posts and a door that stands open. Clear enough? Default: yes.
