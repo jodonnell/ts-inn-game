@@ -332,3 +332,17 @@ describe("the clock", () => {
     expect(timeAt(390 + 25, 390)).toMatchObject({ hour: 5, minute: 34 })
   })
 })
+
+it("shows who else in the room is away, but not in the opening scene", () => {
+  const away = true as const
+  const players = {
+    ann: { place: BY_DOOR, away },
+    bob: { place: IN_HALLWAY, away },
+    cat: { place: IN_HALLWAY },
+    dan: { place: IN_ROOM_2, away },
+  }
+  const bob = { kind: "player", id: "bob" }
+  expect(hudFor(gameWith(players))!.away).toEqual([bob])
+  const scene = gameWith(players, { playFrom: null })
+  expect(hudFor(scene)!.away).toEqual([])
+})

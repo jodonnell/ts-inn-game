@@ -1,6 +1,12 @@
 /** A step back, none, or a step forward, along one axis. */
 export type Direction = -1 | 0 | 1
 
+/**
+ * How a player is away whose window is gone: they may come back any moment, or
+ * they have left or been waited for long enough. See away.ts.
+ */
+export type Away = "briefly" | "forGood"
+
 /** What one player does in one step. */
 export type PlayerInput = Readonly<{
   moveX: Direction
@@ -18,6 +24,8 @@ export type PlayerInput = Readonly<{
    * it. They go on as they were, but how long interact is held doesn't count.
    */
   isLate?: true
+  /** Nobody plays this player now, so the rest of the input says nothing. */
+  away?: Away
 }>
 
 /** Each player's input for one step, by player id. */
@@ -41,6 +49,7 @@ const ownField = (data: unknown, key: string): unknown =>
     : undefined
 
 const DIRECTIONS: readonly Direction[] = [-1, 0, 1]
+const AWAY: readonly Away[] = ["briefly", "forGood"]
 
 /**
  * An input in data that may have come over the network, or null if any part of
@@ -55,12 +64,14 @@ export const readInput = (sent: unknown): PlayerInput | null => {
   const interactHeld = ownField(sent, "interactHeld")
   const choice = ownField(sent, "choice")
   const late = ownField(sent, "isLate") === true && { isLate: true as const }
+  const how = AWAY.find((each) => each === ownField(sent, "away"))
+  const away = how && { away: how }
   return moveX !== undefined &&
     moveY !== undefined &&
     typeof interactPressed === "boolean" &&
     typeof interactHeld === "boolean" &&
     (choice === null || typeof choice === "string")
-    ? { moveX, moveY, interactPressed, interactHeld, choice, ...late }
+    ? { moveX, moveY, interactPressed, interactHeld, choice, ...late, ...away }
     : null
 }
 

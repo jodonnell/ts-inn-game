@@ -19,6 +19,8 @@ export type Player = Readonly<{
   talk?: Readonly<{ guest: string; line: LineId }>
   /** They have asked to skip the opening scene. It is missing once it is over. */
   skips?: true
+  /** Their window is gone: see away.ts. It is missing while they are there. */
+  away?: true
 }>
 
 /** What can change about a bed or leak. */

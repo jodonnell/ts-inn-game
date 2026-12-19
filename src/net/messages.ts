@@ -88,9 +88,10 @@ export const inputIn = (
   const { number, input: sent } = fieldsOf(message, "input") ?? {}
   const read = readInput(sent)
   if (!read || !Number.isSafeInteger(number) || Number(number) < 1) return null
-  // Only the window that runs the rules fills in for what is late.
-  const { isLate: _, ...input } = read
-  void _
+  // Only the window that runs the rules fills in for what is late, and for who
+  // is away.
+  const { isLate: _, away: __, ...input } = read
+  void [_, __]
   if (input.choice !== null && !isChoice(input.choice)) return null
   return { number: Number(number), input }
 }

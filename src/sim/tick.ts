@@ -1,10 +1,11 @@
+import { comeBack, goAway } from "./away"
 import { CONFIG, type Config } from "./config"
 import { goThrough } from "./doors"
 import { stepGuests } from "./guests"
 import { inputOf, type Inputs, type PlayerInput } from "./input"
 import { interactionsOf } from "./interaction"
 import { stepJobs } from "./jobs"
-import { tapKey, type KeyTap } from "./keys"
+import { tapKey, withoutKeyOf, type KeyTap } from "./keys"
 import { stepPress } from "./press"
 import { stepScene } from "./scene"
 import { shared } from "./shared"
@@ -39,7 +40,7 @@ type Stepped = Readonly<{
   /** The id of the job they worked on. */
   worked: string | null
   /** Something they did to what others can use too, still to be settled. */
-  did: KeyTap | TalkTap | Outcome | null
+  did: KeyTap | TalkTap | Outcome | Readonly<{ kind: "giveUpKey" }> | null
 }>
 
 /**
@@ -49,10 +50,15 @@ type Stepped = Readonly<{
 const stepPlayer = (
   world: World,
   state: GameState,
-  player: Player,
+  before: Player,
   input: PlayerInput,
   config: Config,
 ): Stepped => {
+  if (input.away) {
+    const did = input.away === "forGood" ? { kind: "giveUpKey" as const } : null
+    return { player: goAway(before), worked: null, did }
+  }
+  const player = comeBack(before)
   if (player.talk) {
     const talked = stepTalk(player, player.talk, input)
     return { player: talked.player, worked: null, did: talked.outcome }
@@ -95,6 +101,8 @@ const settle = (
           return startTalk(current, player.id, did.guest, config)
         case "turnAway":
           return turnAway(current, did.guest)
+        case "giveUpKey":
+          return { ...current, keys: withoutKeyOf(current.keys, player.id) }
         default:
           return { ...current, keys: tapKey(current.keys, did, player.id) }
       }

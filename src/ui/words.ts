@@ -96,6 +96,7 @@ type Language = Readonly<{
   unfinished: string
   goOn: string
   talking: string
+  away: string
   needsWebGL: string
   waitingFor: string
   taken: string
@@ -176,6 +177,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     unfinished: "Unfinished",
     goOn: "Go on",
     talking: "Talking",
+    away: "Away",
     needsWebGL:
       "This game needs 3D graphics (WebGL), and your browser can't start them. Try updating it, turning on hardware acceleration in its settings, or using another browser.",
     waitingFor:
@@ -323,6 +325,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     unfinished: "Sin terminar",
     goOn: "Continuar",
     talking: "Hablando",
+    away: "Ausente",
     needsWebGL:
       "Este juego necesita gráficos 3D (WebGL) y tu navegador no puede iniciarlos. Prueba a actualizarlo, a activar la aceleración por hardware en sus ajustes o a usar otro navegador.",
     waitingFor:
@@ -451,6 +454,8 @@ export const createWords = (locale: Locale) => {
     /** Goes on with a conversation, or ends it. */
     goOn: () => i18n.t("goOn"),
     talking: () => i18n.t("talking"),
+    /** Over a player whose window is gone. */
+    away: () => i18n.t("away"),
     needsWebGL: () => i18n.t("needsWebGL"),
     /** The window of the player in the other seat isn't there. */
     waitingFor: (seat: Seat) => i18n.t("waitingFor", { seat, own: 3 - seat }),

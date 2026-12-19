@@ -355,6 +355,21 @@ describe("what is shown over the game", () => {
     expect(screen.queryByRole("heading")).toBeNull()
   })
 
+  it.each([
+    ["en", "Away"],
+    ["es", "Ausente"],
+  ] as const)(
+    "says over who is away that they are, in %s",
+    async (locale, word) => {
+      const ann = { place: IN_HALLWAY }
+      const bob = { place: IN_HALLWAY }
+      await mount(gameWith({ ann, bob: { ...bob, away: true } }), locale)
+      expect(screen.getByText(word).closest(".floating")).not.toBeNull()
+      await show(gameWith({ ann, bob }))
+      expect(screen.queryByText(word)).toBeNull()
+    },
+  )
+
   describe("a conversation", () => {
     const button = (name: string) => screen.getByRole("button", { name })
     const tell = async (line: LineId) => {

@@ -5,6 +5,7 @@ import {
   type InputMessage,
   type StateMessage,
 } from "@/src/net/messages"
+import { NO_INPUT } from "@/src/sim/input"
 import type { GameState } from "@/src/sim/state"
 import type { InputSource } from "./controls"
 import { createGuestGame, type GuestGame } from "./guestGame"
@@ -27,6 +28,12 @@ export const PLAYERS = { 1: "p1", 2: "p2" } as const
  * new game, and more than all of this with much mud about.
  */
 const MOST_WAITING_BYTES = 2048
+
+/**
+ * How long a player whose link was lost has their place, and the key they carry,
+ * for them alone. It takes them a moment to reload the page and press Join.
+ */
+export const KEPT_MS = 60_000
 
 /** Warns once. Else a mistake in the checks would leave no trace. */
 const createRefusal = () => {
@@ -52,19 +59,28 @@ export const createHostGame = ({
   controls,
   ...time
 }: HostGameOptions) => {
+  const { now = () => performance.now() } = time
   const inputs = createInputQueue()
+  /** When they are away for good, if nobody comes for player 2 until then. */
+  let keptUntil: number | null = null
+  const takeInput: InputSource["takeInput"] = (line) => {
+    if (keptUntil === null) return inputs.takeInput(line)
+    return { ...NO_INPUT, away: now() < keptUntil ? "briefly" : "forGood" }
+  }
   const game = createLocalGame({
     ...{ seed, scene, keepsGoing: true },
-    players: { [PLAYERS[1]]: controls, [PLAYERS[2]]: inputs },
+    players: { [PLAYERS[1]]: controls, [PLAYERS[2]]: { ...inputs, takeInput } },
     ...time,
   })
   return {
     game,
     /**
      * Has whoever is at the other end of a link play as player 2, until it
-     * closes. One at a time. Returns what takes their messages.
+     * closes. Player 2 is away then, until the next. One at a time. Returns what
+     * takes their messages.
      */
     admit(connection: Connection) {
+      keptUntil = null
       // It gets the first state here, before the game starts, or any later one.
       let isFirst = true
       const unwatch = game.watch((state) => {
@@ -75,7 +91,8 @@ export const createHostGame = ({
           ...{ kind: "state", state, used: inputs.used() },
         } satisfies StateMessage)
       })
-      connection.onClose(() => {
+      connection.onClose((reason) => {
+        keptUntil = now() + (reason === "gone" ? KEPT_MS : 0)
         unwatch()
         inputs.release()
       })

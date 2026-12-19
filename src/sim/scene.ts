@@ -1,5 +1,6 @@
+import { comeBack, goAway } from "./away"
 import { CONFIG, type Config } from "./config"
-import { inputOf, type Inputs } from "./input"
+import { inputOf, type Inputs, type PlayerInput } from "./input"
 import { shared } from "./shared"
 import type { GameState, Player } from "./state"
 import type { Strike } from "./storm"
@@ -94,7 +95,14 @@ export const sceneStrikes = (config: Config = CONFIG): readonly Strike[] => {
   ]
 }
 
-const askToSkip = (player: Player): Player => ({ ...player, skips: true })
+/** Whoever is away asks for nothing, and isn't waited for. */
+const stepViewer = (player: Player, input: PlayerInput): Player => {
+  if (input.away) return goAway(player)
+  const viewer = comeBack(player)
+  return input.interactPressed && !viewer.skips
+    ? { ...viewer, skips: true }
+    : viewer
+}
 const begin = ({ skips: _, ...player }: Player): Player => {
   void _
   return player
@@ -103,7 +111,7 @@ const begin = ({ skips: _, ...player }: Player): Player => {
 /**
  * The state after a step of the scene. Nobody can do anything yet, and the inn
  * stands still. Pressing interact asks to skip the scene, which ends at once
- * when everyone has, and otherwise by itself.
+ * when everyone there has, and otherwise by itself.
  *
  * Play then begins the same either way. The press is used up, so holding on
  * does nothing in play.
@@ -115,15 +123,13 @@ export const stepScene = (
 ): GameState => {
   const step = state.step + 1
   const players = state.players.map((player) =>
-    inputOf(inputs, player.id).interactPressed && !player.skips
-      ? askToSkip(player)
-      : player,
+    stepViewer(player, inputOf(inputs, player.id)),
   )
   const length = SCENE_PARTS.reduce(
     (sum, part) => sum + config.scene.steps[part],
     0,
   )
-  return step >= length || players.every(({ skips }) => skips)
+  return step >= length || players.every(({ skips, away }) => skips || away)
     ? { ...state, step, playFrom: step, players: players.map(begin) }
     : { ...state, step, players: shared(state.players, players) }
 }

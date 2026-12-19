@@ -70,12 +70,15 @@ it("reads no input that is malformed", () => {
     expect(inputIn(other)).toBeNull()
 })
 
-it("lets nobody say of their own input that it only stands in for one", () => {
-  const late = { ...input, isLate: true }
-  expect(
-    inputIn({ kind: "input", number: 1, input: late })?.input,
-  ).toStrictEqual(input)
-})
+it.each([{ isLate: true }, { away: "forGood" }])(
+  "lets nobody say of their own input what only the host can: %o",
+  (more) => {
+    const sent = { ...input, ...more }
+    expect(
+      inputIn({ kind: "input", number: 1, input: sent })?.input,
+    ).toStrictEqual(input)
+  },
+)
 
 it.each([
   ["Ana", "Ana"],

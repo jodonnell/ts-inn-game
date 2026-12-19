@@ -37,6 +37,8 @@ const playAll = () => {
         return fixtures["leak-1"].work > 20
       })
       yield* me.goTo(doorTo("hallway"))
+      for (const away of ["briefly", "forGood"] as const)
+        yield { ...NO_INPUT, away }
     },
   })
   return story.history
@@ -64,5 +66,5 @@ it("has a new version whenever the game isn't the same any more", () => {
     { version: VERSION, game },
     "Two windows with and without this change can't play together. Raise " +
       "VERSION in src/net/hello.ts, and put both here",
-  ).toEqual({ version: 5, game: "a18f7b6a8bb3" })
+  ).toEqual({ version: 6, game: "b90651eba51d" })
 })

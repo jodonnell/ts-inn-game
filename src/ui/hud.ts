@@ -96,6 +96,8 @@ export type Hud = Readonly<{
   jobs: readonly StartedJob[]
   /** Everyone else in their room who is in a conversation. */
   talking: readonly Person[]
+  /** Everyone else in their room whose window is gone. */
+  away: readonly Person[]
 }>
 
 const hintFor = (
@@ -165,6 +167,11 @@ export const hudOf = (
             { kind: "player", id },
             { kind: "guest", id: talk.guest },
           ]
+        : [],
+    ),
+    away: current.players.flatMap(({ id, place, away }): Person[] =>
+      away && !scene && id !== playerId && place.map === map
+        ? [{ kind: "player", id }]
         : [],
     ),
   }

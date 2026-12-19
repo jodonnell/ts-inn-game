@@ -19,7 +19,7 @@ const state: GameState = {
   step: 90,
   players: [
     { ...ann, talk: { guest: guest.id, line: "assigned" } },
-    { ...bob, workIn: 2 },
+    { ...bob, workIn: 2, away: true },
   ],
   fixtures: { ...game.fixtures, "leak-1": { done: false, work: 5 } },
   keys: {
@@ -122,6 +122,7 @@ describe("stateOf", () => {
       withAnn({ talk: { guest: guest.id, line: "constructor" } }),
     ],
     ["a skip that is no skip", withAnn({ skips: false })],
+    ["someone away who isn't", withAnn({ away: false })],
     ["a fixture missing", { fixtures: { "leak-1": { done: false, work: 0 } } }],
     ["a fixture done by half", withLeak({ done: 1 })],
     ["more work than there is", withLeak({ work: 160 })],

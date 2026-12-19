@@ -19,7 +19,7 @@ import { createCode } from "@/src/net/rooms"
 import type { InputSource } from "./controls"
 import type { Game } from "./localGame"
 import type { LoopTime } from "./loop"
-import { createHostGame, followHost, type HostGame } from "./together"
+import { createHostGame, followHost, KEPT_MS, type HostGame } from "./together"
 
 export type Friend = Readonly<{
   /** Empty if they gave none. */
@@ -89,13 +89,6 @@ type HostOptions = RoomOptions &
     makeCode?: () => string
   }>
 
-/**
- * How long the place of a friend whose link was lost is kept for them alone. It
- * takes them a moment to reload the page and press Join. After that it's for
- * whoever has the code, as they may come back in another window.
- */
-const KEPT_MS = 60_000
-
 /** The only place there is, once somebody has had it. */
 type Place = Readonly<{
   token: string
@@ -156,6 +149,8 @@ export const hostRoom = ({
   const takesPlace = (connection: Connection, message: unknown) => {
     const asked = joinIn(message)
     if (!asked) return
+    // After a while it is for whoever has the code, as the friend may come back
+    // in another window.
     const isKept =
       place?.connection || (place && now() - place.goneAt < KEPT_MS)
     if (isKept && asked.token !== place?.token) return connection.close("full")

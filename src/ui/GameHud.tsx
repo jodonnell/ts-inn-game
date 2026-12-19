@@ -128,6 +128,11 @@ export const GameHud = ({ words, playing }: GameHudProps) => {
           </div>
         </Floating>
       ))}
+      {hud.away.map((person) => (
+        <Floating key={person.id} pictures={pictures} by={overPerson(person)}>
+          <p className="away note">{words.away()}</p>
+        </Floating>
+      ))}
       <Hint hud={hud} words={words} />
       <div aria-live="polite">
         {hud.line && (

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { StateMessage } from "@/src/net/messages"
 import type { InputSource } from "@/src/session/controls"
 import { createHostGame, followHost } from "@/src/session/together"
@@ -48,6 +48,48 @@ it("lets in one after another to play as player 2", () => {
   frames.pass(STEP_MS)
   expect(second.sent.at(-1)!.used.input).toBe(1)
   game.stop()
+})
+
+describe("player 2, with nobody at the other end", () => {
+  const key = { kind: "player", id: "p2" }
+  /** A game that goes on after the link has closed, with a key in p2's hand. */
+  const playOn = (reason: "gone" | "left") => {
+    const { game, admit } = host()
+    game.start()
+    const { connection } = admit()
+    const state = () => game.getFrame().current
+    // They can walk to it, but only the rules are of interest here.
+    const keys = { ...state().keys, "room-1": key }
+    Object.assign(state(), { keys })
+    frames.pass(STEP_MS)
+    expect(state().keys["room-1"]).toEqual(key)
+    connection.close(reason)
+    frames.pass(STEP_MS)
+    return { state, admit, key: () => state().keys["room-1"] }
+  }
+
+  it("is away, with their key for a minute, and is played on from there", () => {
+    const { state, key: held, admit } = playOn("gone")
+    expect(state().players.map(({ away }) => away)).toEqual([undefined, true])
+    for (let i = 0; i < 59; i += 1) frames.pass(1000)
+    expect(held()).toEqual(key)
+    admit()
+    frames.pass(STEP_MS)
+    expect(state().players[1].away).toBeUndefined()
+    for (let i = 0; i < 9; i += 1) frames.pass(1000)
+    expect(held()).toEqual(key)
+  })
+
+  it("gives up the key after that", () => {
+    const { key: held, state } = playOn("gone")
+    for (let i = 0; i < 61; i += 1) frames.pass(1000)
+    expect(held()).toBe("rack")
+    expect(state().players[1].away).toBe(true)
+  })
+
+  it("gives it up at once when they have left", () => {
+    expect(playOn("left").key()).toBe("rack")
+  })
 })
 
 it("follows the host's game from the first state that comes", () => {

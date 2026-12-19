@@ -68,6 +68,15 @@ describe("inputOf", () => {
     expect(inputOf({ ann: not }, "ann")).toStrictEqual(input)
   })
 
+  it.each(["briefly", "forGood"])("knows a player who is away %s", (away) => {
+    expect(inputOf({ ann: { ...input, away } }, "ann")).toStrictEqual({
+      ...{ ...input, away },
+    })
+    expect(inputOf({ ann: { ...input, away: "no" } }, "ann")).toStrictEqual(
+      input,
+    )
+  })
+
   it("keeps only the fields it knows, as plain data", () => {
     const read = inputOf({ ann: { ...input, moveX: -0, cash: 9 } }, "ann")
     expect(read).toStrictEqual({ ...input, moveX: 0 })

@@ -41,3 +41,9 @@ export const tapKey = (
     kind === "takeKey" ? { kind: "player", id: playerId } : "rack"
   return { ...keys, [room]: holder }
 }
+
+/** The keys once a player has hung up the one they carry, wherever they are. */
+export const withoutKeyOf = (keys: Keys, playerId: string): Keys => {
+  const room = keyCarriedBy(keys, playerId)
+  return room === undefined ? keys : { ...keys, [room]: "rack" }
+}

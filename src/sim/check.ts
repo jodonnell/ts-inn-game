@@ -116,6 +116,7 @@ export const stateOf = (
     workIn: maybe(whole(0, config.tapSteps)),
     talk: maybe(recordOf({ guest: isId, line: keyOf<LineId>(DIALOGUE) })),
     skips: maybe(isTrue),
+    away: maybe(isTrue),
   })
 
   const isGuest = recordOf<Guest>({

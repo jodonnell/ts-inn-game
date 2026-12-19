@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { clockAt } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
+import { NO_INPUT } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { innWorld } from "@/src/sim/rooms"
 import type { GameState, Guest } from "@/src/sim/state"
@@ -241,6 +242,45 @@ describe("a guest given room 2 while it leaks", () => {
     expectGuestSettledIn(story, ROOM_1)
     expect(story.state.payments).toEqual(paidFor(ROOM_2))
     expect(contained(story.state)).toBe(true)
+    expectNothingHalfDone(story)
+  })
+})
+
+describe("a friend who never comes back", () => {
+  it("doesn't keep the only key that is left from the guest", () => {
+    const story = new Story(["ann", "bob"])
+    const minute = story.state.step + 60 * CONFIG.stepsPerSecond
+    story.play({
+      *ann(me) {
+        yield* giveFirstKey(me, story, ROOM_2)
+        yield* me.waitUntil("the guest is back", guestIs("complain"))
+        yield* me.goAndTap(theGuest)
+        yield* me.hearOut("complaint")
+        // Bob has the only one that would help.
+        expect(story.state.keys[ROOM_1]).toEqual(heldBy("bob"))
+        yield* me.waitUntil(
+          "the key is back",
+          ({ keys }) => keys[ROOM_1] === "rack",
+        )
+        yield* me.goAndTap(hookOf(ROOM_1))
+        yield* me.goAndTap(theGuest)
+        yield* me.hearOut("reassigned")
+        yield* me.waitUntil("the guest has settled in", guestIs("stay"))
+        yield* me.cleanAllMud()
+      },
+      *bob(me) {
+        yield* me.goAndTap(hookOf(ROOM_1))
+        while (story.state.step < minute) {
+          yield { ...NO_INPUT, away: "briefly" }
+        }
+        // For as long as Ann plays on
+        while (guestIn(story.state).plan !== "stay" || story.state.mud.length) {
+          yield { ...NO_INPUT, away: "forGood" }
+        }
+      },
+    })
+    expectGuestSettledIn(story, ROOM_1)
+    expect(story.state.payments).toEqual(paidFor(ROOM_2))
     expectNothingHalfDone(story)
   })
 })

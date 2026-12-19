@@ -347,15 +347,21 @@ describe("the opening scene", () => {
     expect(back.heard).toEqual(["bell", "bell"])
   })
 
-  it("goes on without a player who has gone, and ends", async () => {
-    const { one, two } = await openBoth({ scene: true })
-    play(10, one, two)
-    two.stop()
-    channels.deliver()
-    one.do([press])
-    play(SCENE, one)
-    expect(one.state().playFrom).toBe(SCENE)
-  })
+  it.each([
+    ["ends", [], SCENE],
+    ["can be skipped by the other", [press], 11],
+  ])(
+    "goes on without a player who has gone, and %s",
+    async (_, presses, playFrom) => {
+      const { one, two } = await openBoth({ scene: true })
+      play(10, one, two)
+      two.stop()
+      channels.deliver()
+      one.do(presses)
+      play(SCENE, one)
+      expect(one.state().playFrom).toBe(playFrom)
+    },
+  )
 })
 
 describe("when window 2 goes", () => {
