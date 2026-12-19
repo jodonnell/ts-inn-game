@@ -25,6 +25,56 @@
   padding: 0;
 }
 
+/* A lamp in the night, as the game starts in the dark */
+.start {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  gap: 2.2rem;
+  place-content: center;
+  justify-items: center;
+  background: radial-gradient(
+    ellipse 60% 55% at 50% 46%,
+    #4a3023,
+    #1d1a24 55%,
+    #0b0f1a
+  );
+  user-select: none;
+}
+
+.start h1 {
+  margin: 0;
+  color: var(--paper);
+  font-size: clamp(3rem, 9vw, 6.5rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  text-align: center;
+  text-shadow: 0 0 0.6em rgb(255 190 110 / 45%);
+}
+
+.start button {
+  min-width: 8em;
+  padding: 0.45em 1.6em;
+  border: 2px solid var(--edge);
+  border-radius: 0.6em;
+  background: var(--paper);
+  box-shadow: 0 2px 8px rgb(30 18 12 / 35%);
+  color: inherit;
+  font: inherit;
+  font-size: 1.35em;
+  cursor: pointer;
+}
+
+.start button:hover {
+  background: var(--paper-deep);
+}
+
+.start button:focus-visible {
+  outline: 3px solid #f0b465;
+  outline-offset: 4px;
+}
+
 .hud {
   position: fixed;
   inset: 0;
@@ -51,6 +101,40 @@
   margin-left: 0.35em;
   font-weight: 700;
   font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* Of the opening scene: dim, so that nobody looks there unless they want to */
+.skip {
+  position: absolute;
+  right: 1.25rem;
+  bottom: 1rem;
+  display: flex;
+  gap: 1em;
+  align-items: baseline;
+  color: rgb(253 243 223 / 55%);
+  font-size: 0.9em;
+}
+
+.skip button {
+  padding: 0.25em 0.8em;
+  border: 1px solid rgb(253 243 223 / 30%);
+  border-radius: 0.6em;
+  background: none;
+  color: inherit;
+  font: inherit;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.skip button:hover,
+.skip button:focus-visible {
+  border-color: currentcolor;
+  color: var(--paper);
+}
+
+.skip button:focus-visible {
+  outline: 2px solid var(--paper);
+  outline-offset: 2px;
 }
 
 .floating {
@@ -203,6 +287,20 @@
 @media (prefers-reduced-motion: no-preference) {
   .conversation {
     animation: conversation-opens 0.14s ease-out;
+  }
+
+  .skip button {
+    animation: appears 0.6s ease-out;
+  }
+
+  .clock {
+    animation: appears 0.33s ease-out;
+  }
+
+  @keyframes appears {
+    from {
+      opacity: 0;
+    }
   }
 
   @keyframes conversation-opens {

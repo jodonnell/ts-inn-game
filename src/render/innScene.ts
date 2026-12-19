@@ -20,6 +20,7 @@ import type { Frame } from "./frame"
 import { createFlight, hookOf } from "./handing"
 import { makeBed, unmakeBed } from "./beds"
 import { createLights, shadeWindowLight } from "./lights"
+import { openingAt } from "./opening"
 import type { Quality } from "./quality"
 import { buildRoom, FLOORS } from "./room"
 import { createShine } from "./shine"
@@ -84,15 +85,33 @@ export const createInnScene = (world: World, config = CONFIG): InnScene => {
   scene.add(lights.group, inn)
 
   const strikes = { scene: sceneStrikes(config), play: strikesOf(config) }
-  const showLight = ({ current, alpha }: Frame, isCalm: boolean) => {
+  /** The lightning of play, with what is left of the opening scene's. */
+  const flashIn = (
+    { current, alpha }: Frame,
+    left: number,
+    isCalm: boolean,
+  ) => {
+    const played = playStepAt(current, alpha)
+    const own = flashAt(strikes.play, played, isCalm, config)
+    if (left === 0) return own
+    // Where the scene was cut, it strikes no more.
+    const step = current.playFrom ?? current.step + alpha
+    const scenes = flashAt(strikes.scene, step, isCalm, config)
+    return {
+      room: Math.max(own.room, scenes.room * left),
+      sky: Math.max(own.sky, scenes.sky * left),
+    }
+  }
+  const showLight = (frame: Frame, isCalm: boolean) => {
+    const { current, alpha } = frame
+    const { lit, left } = openingAt(current, alpha, config)
     const step = current.step + alpha
     const played = playStepAt(current, alpha)
     const daylight = inStorm(
       daylightAt(minuteOfDayAt(played, config)),
       stormStrengthAt(played, config),
-      current.playFrom === null
-        ? flashAt(strikes.scene, step, isCalm, config)
-        : flashAt(strikes.play, played, isCalm, config),
+      flashIn(frame, left, isCalm),
+      lit,
     )
     lights.follow(daylight)
     outside.copy(daylight.outside)

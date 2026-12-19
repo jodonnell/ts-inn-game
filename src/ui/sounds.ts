@@ -25,6 +25,9 @@ const SOUNDS = {
  */
 const AFTER_PRESS = 150
 
+/** As long as the picture takes when the opening scene is skipped. */
+const HUSH_MS = 330
+
 /** Something that started, by Howler's id. A sound can overlap itself. */
 type Started = Readonly<{ sound: Sound; id: number }>
 /** More than ever play at once. */
@@ -33,7 +36,7 @@ const MOST_STARTED = 20
 /** Plays the game's sounds, but never in a hidden tab. */
 export type Sounds = Readonly<{
   play: (sound: Sound) => void
-  /** Ends them all, also those still waiting to start. */
+  /** Fades them all out quickly. Those still waiting to start never do. */
   hush: () => void
   /** Stops and frees them all. */
   dispose: () => void
@@ -90,6 +93,10 @@ export const createSounds = (): Sounds => {
     rumble: load(SOUNDS.rumble),
   }
 
+  // Safari may allow sound only if it is asked within the press that starts the
+  // game, and not at the first sound, a moment later. Blocked, it just waits.
+  void Howler.ctx?.resume().catch(() => {})
+
   let paused: Started[] = []
   let hiddenAt = 0
   const onVisibilityChange = () => {
@@ -118,7 +125,17 @@ export const createSounds = (): Sounds => {
     hush() {
       asked.clear()
       paused = []
-      Object.values(howls).forEach((howl) => howl.stop())
+      for (const { sound, id } of started) {
+        const howl = howls[sound]
+        const stop = () => void howl.stop(id)
+        if (!howl.playing(id)) {
+          stop()
+          continue
+        }
+        howl.once("fade", stop, id)
+        howl.fade(SOUNDS[sound].volume, 0, HUSH_MS, id)
+      }
+      started = []
     },
     dispose() {
       document.removeEventListener("visibilitychange", onVisibilityChange)

@@ -21,11 +21,30 @@ export type StartedJob = Omit<Job, "work"> &
   }>
 
 /**
+ * - on: nobody has asked to skip it
+ * - waiting: this player has asked, and waits for the others
+ * - waitedFor: someone else has asked, and waits for this player
+ */
+export type SceneHud = "on" | "waiting" | "waitedFor"
+
+const sceneFor = (
+  { players, playFrom }: GameState,
+  viewer: Player,
+): SceneHud | null => {
+  if (playFrom !== null) return null
+  if (viewer.skips) return "waiting"
+  return players.some(({ skips }) => skips) ? "waitedFor" : "on"
+}
+
+/**
  * All that is shown over the game for one player, but for where it is and how
  * far jobs are: those change all the time, and this only now and then.
  */
 export type Hud = Readonly<{
-  clock: Omit<Clock, "night">
+  /** It is null in the opening scene, which nothing is shown over. */
+  clock: Omit<Clock, "night"> | null
+  /** The opening scene, or null once play has begun. */
+  scene: SceneHud | null
   /** What they are being told. */
   line: LineId | null
   /** What a tap and a hold would do, for the hint. Null while they work. */
@@ -81,8 +100,10 @@ export const hudOf = (
   const before = new Map(
     jobsIn(world, previous, map, config).map(({ id, work }) => [id, work]),
   )
+  const scene = sceneFor(current, player)
   return {
-    clock,
+    clock: scene ? null : clock,
+    scene,
     line: player.talk?.line ?? null,
     tap: tap && !isWorking ? hintFor(world, current, player, tap) : null,
     hold: hold && !isWorking ? hold.type : null,

@@ -137,7 +137,8 @@ being needed in more places at once than you have people.
       window ends a hold. 3.4 needs numbered inputs, and states that say which input they include. 3.6 must
       free a guest whose talking player has gone.
 
-- [ ] 3.5 **Menu and lobby:** play alone, host, join by code or link, names, ready.
+- [ ] 3.5 **Menu and lobby:** play alone, host, join by code or link, names, ready. It grows from
+      `src/ui/StartScreen.tsx`, which has only "Play" so far, and windows with a seat skip it.
 - [ ] 3.6 **Dropping out and coming back.** Whoever left keeps their place and their key. If the host leaves,
       the game ends for both until it's hosted again.
 - [ ] 3.7 **Browser tests with two pages,** playing the whole story together.

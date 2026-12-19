@@ -60,6 +60,19 @@ export class Howl {
   stop(id?: number) {
     this.idsOf(id).forEach((each) => this.sounds.delete(each))
   }
+  private readonly onFaded = new Map<number | undefined, () => void>()
+  once(event: "fade", listener: () => void, id?: number) {
+    if (event === "fade") this.onFaded.set(id, listener)
+  }
+  fade(_from: number, _to: number, ms: number, id?: number) {
+    void _from
+    void _to
+    setTimeout(() => {
+      const listener = this.onFaded.get(id)
+      this.onFaded.delete(id)
+      listener?.()
+    }, ms)
+  }
   /** As when all of it has played to its end. */
   end() {
     this.sounds.clear()

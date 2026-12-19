@@ -1460,21 +1460,61 @@ describe("the light", () => {
     expect(sunAt(inScene - 4, null)).toBe(0)
     expect(sunAt(inScene, null)).toBeGreaterThan(10)
     expect(sunAt(inPlay, null)).toBe(0)
-    // Skipping it in a flash cuts that off.
-    expect(sunAt(inScene, inScene)).toBe(0)
+    // Skipping it in a flash has that fade, quickly.
+    const soon = (seconds: number) =>
+      sunAt(inScene + seconds * CONFIG.stepsPerSecond, inScene)
+    expect(soon(0)).toBeCloseTo(sunAt(inScene, null))
+    expect(soon(0.15)).toBeLessThan(soon(0))
+    expect(soon(0.15)).toBeGreaterThan(1)
+    expect(soon(0.35)).toBe(0)
+    // And skipping it just before brings none.
+    const before = sceneStrikes()[1].step - 1
+    expect(sunAt(before + 3, before)).toBe(0)
     expect(sunAt(390 + inPlay, 390)).toBeGreaterThan(10)
     expect(sunAt(390 + inScene, 390)).toBe(0)
   })
 
-  it("stays as dark as at the start through the opening scene", () => {
-    const outsideAt = (step: number, playFrom: number | null) => {
-      const state = game({ ann: hall }, { step, playFrom })
-      return (sceneOf(state).scene.background as Color).getHex()
+  /** The light of each lamp and all others, and the ground around the room. */
+  const lookOf = (step: number, playFrom: number | null, place = ownRoom) => {
+    const { scene } = sceneOf(game({ ann: place }, { step, playFrom }))
+    const lamps = lampsIn(scene).map(({ intensity }) => intensity)
+    const others = lightsIn(scene)
+      .filter((light) => !(light instanceof PointLight))
+      .map(({ intensity }) => intensity)
+    return { lamps, others, outside: scene.background as Color }
+  }
+
+  it("keeps the hour it was at the start through the opening scene", () => {
+    const start = lookOf(0, 0)
+    expect(lookOf(NOON, NOON)).toEqual(start)
+    expect(lookOf(NOON, 0)).not.toEqual(start)
+  })
+
+  it("is dark in the opening scene, with the lamps off until they get up", () => {
+    const play = lookOf(390, 390)
+    expect(play).toEqual(lookOf(0, 0))
+    const getUp = 360
+    for (const step of [120, 200, getUp]) {
+      const dark = lookOf(step, null)
+      expect(Math.max(...dark.lamps)).toBe(0)
+      const [key, , , sky] = dark.others
+      expect(key).toBeLessThan(0.6 * play.others[0])
+      expect(sky).toBeGreaterThan(0)
     }
-    const start = outsideAt(0, null)
-    expect(outsideAt(NOON, null)).toBe(start)
-    expect(outsideAt(NOON, NOON)).toBe(start)
-    expect(outsideAt(NOON, 0)).not.toBe(start)
+    const halfway = lookOf(getUp + 10, null)
+    expect(halfway.lamps[0]).toBeCloseTo(play.lamps[0] / 2)
+    // All of it is as in play before that begins.
+    const last = lookOf(389, null)
+    expect(last).toEqual(play)
+  })
+
+  it("has its lamps come on quickly when the scene is skipped", () => {
+    const lampAt = (step: number) => lookOf(step, 200).lamps[0]
+    const full = lookOf(390, 390).lamps[0]
+    expect(lampAt(200)).toBe(0)
+    expect(lampAt(203)).toBeGreaterThan(0.1 * full)
+    expect(lampAt(203)).toBeLessThan(0.9 * full)
+    expect(lampAt(207)).toBe(full)
   })
 
   it("goes by the steps of play at dusk, when no storm hides the hour", () => {

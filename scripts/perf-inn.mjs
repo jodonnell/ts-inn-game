@@ -82,7 +82,7 @@ const takeOver = () => {
 }
 
 /**
- * Starts the game at play, without the opening scene, and in another room or at
+ * Has the game start at play, without the opening scene, and in another room or at
  * another hour, by changing its code.
  */
 const startAt = async (page, { hour, map, marker, second }) => {
@@ -111,6 +111,8 @@ const open = async (context, place, search = "") => {
   await page.addInitScript(takeOver)
   await startAt(page, place)
   await page.goto(`${base}?new${search}`)
+  // Who plays alone is asked to start first.
+  if (!search) await page.click(".start button")
   return page
 }
 

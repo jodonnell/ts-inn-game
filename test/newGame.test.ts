@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { act, screen } from "@testing-library/react"
+import { act, fireEvent, screen } from "@testing-library/react"
 import { startGame } from "@/src/newGame"
 import { createWindowTransport } from "@/src/net/windows"
 import { startSeat, type SeatView } from "@/src/session/seat"
 import { NO_INPUT } from "@/src/sim/input"
 import { createFakeChannels } from "./net/fakeChannel"
 import { FakeRenderer } from "./render/fakeRenderer"
-import { Howl, resetHowler } from "./ui/fakeHowler"
+import { Howl, Howler, resetHowler } from "./ui/fakeHowler"
 
 vi.mock("howler", () => import("./ui/fakeHowler"))
 
@@ -19,10 +19,17 @@ vi.mock("three", async (original) => ({
 describe("startGame", () => {
   let stopGame: (() => void) | undefined
   const reload = vi.fn()
-  const start = () =>
+  const open = () =>
     act(async () => {
       stopGame = startGame(reload)
     })
+  const playButton = () => screen.queryByRole("button", { name: /Play|Jugar/ })
+  /** Opens the page, and presses Play if it is asked for. */
+  const start = async () => {
+    await open()
+    const play = playButton()
+    if (play) await act(async () => play.click())
+  }
   const stop = () =>
     act(async () => {
       stopGame?.()
@@ -53,7 +60,9 @@ describe("startGame", () => {
   const skipScene = async () => {
     send("keydown", "KeyE")
     send("keyup", "KeyE")
-    await vi.waitFor(() => expect(stateNow()?.playFrom).not.toBeNull())
+    await vi.waitFor(() =>
+      expect(document.querySelector(".clock")).not.toBeNull(),
+    )
   }
 
   /** Walks from the bed to the door with the keys, and out of it. */
@@ -71,10 +80,95 @@ describe("startGame", () => {
     send("keyup", "KeyE")
   }
 
+  describe("the start screen", () => {
+    beforeEach(() => {
+      window.history.replaceState(null, "", "/?new&e2e=1")
+    })
+
+    it("comes before the game, with nothing running, drawn or heard", async () => {
+      await open()
+      expect(playButton()).not.toBeNull()
+      await new Promise((resolve) => setTimeout(resolve, 60))
+      expect(stateNow()).toBeUndefined()
+      expect(document.querySelector("canvas")).toBeNull()
+      expect(Howl.all).toEqual([])
+    })
+
+    it("starts one game, however often it is pressed", async () => {
+      await open()
+      const play = playButton()!
+      await act(async () => {
+        play.click()
+        play.click()
+      })
+      expect(playButton()).toBeNull()
+      expect(document.querySelectorAll("canvas")).toHaveLength(1)
+      expect(Howl.all).toHaveLength(4)
+      expect(stateNow()).toMatchObject({ playFrom: null })
+    })
+
+    it.each([
+      ["a click, as Enter and Space are too", () => playButton()!.click()],
+      ["E", () => send("keydown", "KeyE")],
+    ])("wakes the sound within the press itself: %s", async (_, press) => {
+      await open()
+      const resume = vi.spyOn(Howler.ctx!, "resume")
+      let wakings = 0
+      await act(async () => {
+        press()
+        wakings = resume.mock.calls.length
+      })
+      expect(wakings).toBe(1)
+    })
+
+    it("starts with E, which doesn't skip the scene too", async () => {
+      await open()
+      send("keydown", "KeyE")
+      await vi.waitFor(() => expect(stateNow()?.step).toBeGreaterThan(3))
+      send("keyup", "KeyE")
+      const { step } = stateNow()!
+      await vi.waitFor(() => expect(stateNow()!.step).toBeGreaterThan(step + 2))
+      expect(stateNow()).toMatchObject({ playFrom: null })
+      await skipScene()
+    })
+
+    it("starts with a gamepad, whose button doesn't skip the scene too", async () => {
+      const button = { pressed: false }
+      const pad = { axes: [0, 0], buttons: [button] }
+      vi.stubGlobal("navigator", { getGamepads: () => [pad] })
+      await open()
+      button.pressed = true
+      await vi.waitFor(() => expect(stateNow()?.step).toBeGreaterThan(3))
+      expect(stateNow()).toMatchObject({ playFrom: null })
+      button.pressed = false
+      const { step } = stateNow()!
+      await vi.waitFor(() => expect(stateNow()!.step).toBeGreaterThan(step + 1))
+      button.pressed = true
+      await vi.waitFor(() => expect(stateNow()!.playFrom).not.toBeNull())
+      await stop()
+      vi.unstubAllGlobals()
+    })
+  })
+
+  it("skips the scene with a click on what comes up for it", async () => {
+    window.history.replaceState(null, "", "/?new&e2e=1")
+    await start()
+    expect(screen.queryByRole("button")).toBeNull()
+    expect(document.querySelector(".clock")).toBeNull()
+    await act(async () => send("keydown", "KeyX"))
+    fireEvent.click(screen.getByRole("button", { name: "Skip" }))
+    await vi.waitFor(() => expect(stateNow()!.playFrom).not.toBeNull())
+    await vi.waitFor(() =>
+      expect(document.querySelector(".clock")).not.toBeNull(),
+    )
+    expect(screen.queryByRole("button")).toBeNull()
+  })
+
   it("adds the React UI to the page, keeping what is there", async () => {
     document.body.innerHTML = "<p>Already here</p>"
 
     await start()
+    await skipScene()
 
     expect(screen.getByText(/^Friday, Spring 13/)).toBeDefined()
     expect(document.querySelector(".hint")).not.toBeNull()
@@ -90,6 +184,7 @@ describe("startGame", () => {
     window.history.replaceState(null, "", url)
     vi.spyOn(navigator, "language", "get").mockReturnValue(browser)
     await start()
+    await skipScene()
     const clock = screen.getByText(new RegExp(`^${date}`))
     const language = date.startsWith("Friday") ? "en" : "es"
     expect(clock.closest("[lang]")?.getAttribute("lang")).toBe(language)
@@ -129,7 +224,7 @@ describe("startGame", () => {
     expect(Howl.of("bell").playing()).toBe(true)
 
     await skipScene()
-    expect(Howl.of("bell").playing()).toBe(false)
+    await vi.waitFor(() => expect(Howl.of("bell").playing()).toBe(false))
   })
 
   it("draws the player's room as the game goes on", async () => {

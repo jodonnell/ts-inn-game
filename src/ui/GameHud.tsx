@@ -7,6 +7,7 @@ import { Conversation } from "./Conversation"
 import { Floating, overPerson, underJob } from "./Floating"
 import { createHud, type Hud, type StartedJob } from "./hud"
 import { useEachPicture, type Pictures } from "./pictures"
+import { SkipScene } from "./SkipScene"
 import type { Words } from "./words"
 
 /** A game as one player sees and plays it. */
@@ -79,9 +80,18 @@ export const GameHud = ({ words, playing }: GameHudProps) => {
   if (!hud) return null
   return (
     <div className="hud">
-      <p className="clock note">
-        {words.date(hud.clock)} <time>{words.time(hud.clock)}</time>
-      </p>
+      {hud.clock && (
+        <p className="clock note">
+          {words.date(hud.clock)} <time>{words.time(hud.clock)}</time>
+        </p>
+      )}
+      {hud.scene && (
+        <SkipScene
+          scene={hud.scene}
+          words={words}
+          onSkip={controls.skipScene}
+        />
+      )}
       {hud.jobs.map((job) => (
         <Floating
           key={job.id}

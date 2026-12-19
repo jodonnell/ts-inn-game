@@ -12,8 +12,8 @@ branch. Work through the items in order. Each item is one PR.
       there.
 - [x] 3 **Scene timeline.** The timed steps as tested logic, with the player's controls locked until the end.
       The bell goes from one ring to three.
-- [ ] 4 **Black screen and sound.** Start in black with the bell and thunder, then show the room.
-- [ ] 5 **Storm light.** A dark bedroom, with faint window light, and the storm's flash and thunder at their
+- [x] 4 **Black screen and sound.** Start in black with the bell and thunder, then show the room.
+- [x] 5 **Storm light.** A dark bedroom, with faint window light, and the storm's flash and thunder at their
       set moments.
 - [ ] 6 **In bed.** The manager lies in bed, shouts "One minute!" in English or Spanish, then gets up.
 - [ ] 7 **Staff texts.** The sick call and the resignation, on a phone by the bed.
@@ -43,13 +43,23 @@ branch. Work through the items in order. Each item is one PR.
   | Play            | 19.5 s | `sceneAt` is null                                 |
 
 - The sounds and the light of the flash are there already: see `sceneRings` and `sceneStrikes`. The first
-  thunder's lightning is 0.6 s before it, where the black screen is to hide it.
+  thunder's lightning is 0.6 s before it, behind the black screen.
+- **What the scene looks like:** `openingAt(state, alpha)` in `src/render/opening.ts` gives how much of the
+  picture is seen, how far the lamps are on (`lit`), and how much is left of the scene's own light. All of it
+  comes from the state. After a skip it goes on from where the scene was cut to play, in a third of a second.
+  Anything else the scene lights, like the glow of the phone, can fade out with `left`.
+- The black is the canvas itself, darkened by `src/render/gameView.ts`. It hides nothing that the UI draws, so
+  whatever the UI gets for the scene must not show before `dark`.
+- The colours of the dark room are `UNLIT` in `src/render/storm.ts`. The bedside lamp comes on with all others as
+  `getUp` starts, over a second. To have it come on alone needs a level for each lamp in `lights.ts`.
+- In the scene the HUD has only a "Skip" button in the lower right corner, and only once a key or the mouse is
+  used. Keep the shout and the texts clear of it. `Hud.scene` is null once play has begun.
 - The state's `step` never stops, so movement and rain go by it. `playFrom` is the step play began at, or null in
   the scene. Anything that goes by the inn's time, as the clock and the storm do, uses `playStepAt`.
 - A press of interact asks to skip the scene, and a player who has asked has `skips`. A cut can come at any
-  moment, so nothing may count on having seen `getUp`. `hush` in `src/ui/sounds.ts` then ends all sounds.
-- Games start at play, unless `scene: true` is asked for, as `src/newGame.ts` does. Browser tests skip the scene
-  with `skipScene`.
+  moment, so nothing may count on having seen `getUp`. `hush` in `src/ui/sounds.ts` then fades all sounds out.
+- Games start at play, unless `scene: true` is asked for, as `src/newGame.ts` does. Browser tests press Play with
+  `startNewGame`, and skip the scene with `skipScene`. Windows with `?seat=` start without Play.
 - After the scene, lightning goes on by chance, 12 seconds later at the soonest. Strikes of play at set moments can
   go in `storm.firstStrikes` in `src/sim/config.ts`.
 - The thunder comes from `node scripts/make-thunder.mjs`.

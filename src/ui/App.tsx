@@ -1,6 +1,7 @@
 import { useMemo } from "react"
 import type { Seat } from "@/src/session/claimSeat"
 import { GameHud, type Playing } from "./GameHud"
+import { StartScreen, type Start } from "./StartScreen"
 import { createWords, type Locale, type Words } from "./words"
 
 /** Something the player must know, on top of the game or in place of it. */
@@ -13,6 +14,8 @@ export type AppProps = Readonly<{
   /** The game under the UI, or null while there is none, as the notice says. */
   playing: Playing | null
   notice: Notice | null
+  /** What starts a game, while the player hasn't done so yet. */
+  start?: Start | null
 }>
 
 const textOf = (words: Words, notice: Notice) => {
@@ -28,10 +31,11 @@ const textOf = (words: Words, notice: Notice) => {
   }
 }
 
-export const App = ({ locale, playing, notice }: AppProps) => {
+export const App = ({ locale, playing, notice, start }: AppProps) => {
   const words = useMemo(() => createWords(locale), [locale])
   return (
     <div className="ui" lang={locale}>
+      {start && <StartScreen words={words} start={start} />}
       {playing && <GameHud words={words} playing={playing} />}
       {notice && (
         <p

@@ -176,6 +176,51 @@ describe("the light in a storm", () => {
     )
   })
 
+  it("is faint and cold in a room with its lamps off", () => {
+    const day = daylightAt(START)
+    const lit = inStorm(day, 1, DARK)
+    const dark = inStorm(day, 1, DARK, 0)
+    expect(dark.lamps).toBe(0)
+    expect(dark.sun.strength).toBe(0)
+    for (const part of ["key", "sky"] as const) {
+      const { color, strength } = dark[part]
+      // Little of it, but enough to make things out.
+      expect(strength, part).toBeLessThan(0.6 * lit[part].strength)
+      expect(strength, part).toBeGreaterThan(0.1 * lit[part].strength)
+      expect(color.b, part).toBeGreaterThan(1.3 * color.r)
+    }
+    // Most of what there is comes from the windows.
+    expect(dark.glow.strength).toBeGreaterThan(0.3 * lit.glow.strength)
+    expect(brightness(dark.outside)).toBeLessThan(brightness(lit.outside))
+    expect(dark.rain).toBe(1)
+  })
+
+  it("comes as strongly in a flash with the lamps off, and further in", () => {
+    const day = daylightAt(START)
+    const added = (lamps: number) => {
+      const [before, flash] = [DARK, { room: 1, sky: 1 }].map((each) =>
+        inStorm(day, 1, each, lamps),
+      )
+      return {
+        ...{ sun: flash.sun.strength, pane: flash.pane },
+        sky: flash.sky.strength - before.sky.strength,
+      }
+    }
+    expect(added(0).sun).toBe(added(1).sun)
+    expect(added(0).sky).toBeGreaterThan(1.5 * added(1).sky)
+    expect(added(0).pane).toEqual(added(1).pane)
+  })
+
+  it("warms up evenly as the lamps come on", () => {
+    const day = daylightAt(START)
+    const [off, half, on] = [0, 0.5, 1].map((lit) => inStorm(day, 1, DARK, lit))
+    expect(half.lamps).toBeCloseTo(0.5)
+    expect(half.key.strength).toBeCloseTo(
+      (off.key.strength + on.key.strength) / 2,
+    )
+    expect(on).toEqual(inStorm(day, 1, DARK))
+  })
+
   it("never has the light of a flash jump across the floor", () => {
     const shifts = Array.from({ length: 12 * 60 * 5 }, (_, step) =>
       inStorm(daylightAt(minuteOfDayAt(step)), stormStrengthAt(step), DARK),

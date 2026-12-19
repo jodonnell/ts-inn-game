@@ -4,6 +4,7 @@ import { aimCamera, createCamera, type View, type WindowSize } from "./camera"
 import { createFinish, EXPOSURE } from "./finish"
 import type { Frame } from "./frame"
 import { createInnScene, type InnScene } from "./innScene"
+import { openingAt } from "./opening"
 import {
   createQualityWatch,
   isDrawnBySoftware,
@@ -177,6 +178,9 @@ export const createGameView = ({
     const now = players.find(({ id }) => id === playerId)?.place.map
     if (now !== room) anew = true
     room = now
+    const { seen } = openingAt(frame.current, frame.alpha)
+    // Over the finished picture, so that nothing in it can shine through.
+    canvas.style.filter = seen < 1 ? `brightness(${seen})` : ""
     const place = inn.show(frame, playerId, motion.matches)
     const view = place && viewFrom(world, place, size)
     if (view) aimCamera(camera, view)

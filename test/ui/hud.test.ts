@@ -207,10 +207,10 @@ describe("the HUD of a game", () => {
       return hud()
     }
     const first = show(0, IN_HALLWAY.x)
-    expect(first?.clock.minute).toBe(32)
+    expect(first?.clock?.minute).toBe(32)
     expect(show(1, IN_HALLWAY.x + 600)).toBe(first)
     // Night falls bit by bit, which the clock doesn't tell.
-    expect(show(13, IN_HALLWAY.x)?.clock.minute).toBe(33)
+    expect(show(13, IN_HALLWAY.x)?.clock?.minute).toBe(33)
     expect(show(13, BY_DOOR.x)).not.toBe(first)
 
     pictures.show(null)
@@ -219,13 +219,37 @@ describe("the HUD of a game", () => {
   })
 })
 
+describe("the opening scene", () => {
+  it("is something to skip, and tells who has asked to, until play begins", () => {
+    const place = IN_HALLWAY
+    const sceneFor = (id: string, ...asked: string[]) =>
+      hudFor(
+        gameWith(
+          Object.fromEntries(
+            ["ann", "bob"].map((each) => [
+              each,
+              { place, ...(asked.includes(each) && { skips: true as const }) },
+            ]),
+          ),
+          { step: 30, playFrom: null },
+        ),
+        id,
+      )!.scene
+    expect(sceneFor("ann")).toBe("on")
+    expect(sceneFor("ann", "ann")).toBe("waiting")
+    expect(sceneFor("bob", "ann")).toBe("waitedFor")
+    const begun = gameWith({ ann: { place } }, { step: 30, playFrom: 30 })
+    expect(hudFor(begun)!.scene).toBeNull()
+  })
+})
+
 describe("the clock", () => {
-  it("stands at 5:32 during the opening scene, and goes on from there", () => {
+  it("is hidden during the opening scene, and goes on from 5:32", () => {
     const players = { ann: { place: IN_HALLWAY } }
     const timeAt = (step: number, playFrom: number | null) =>
       hudFor(gameWith(players, { step, playFrom }))!.clock
     const start = { hour: 5, minute: 32 }
-    expect(timeAt(300, null)).toMatchObject(start)
+    expect(timeAt(300, null)).toBeNull()
     expect(timeAt(390, 390)).toMatchObject(start)
     expect(timeAt(390 + 25, 390)).toMatchObject({ hour: 5, minute: 34 })
   })

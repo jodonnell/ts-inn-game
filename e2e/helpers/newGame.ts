@@ -47,15 +47,26 @@ export const differenceOf = (one: number[], other: number[], least = 24) =>
 export const getState = (page: Page) =>
   page.evaluate(() => window.__newGameTestApi!.getState())
 
+/** Opens the page and presses Play, as a player does who plays alone. */
+export const startNewGame = async (page: Page, search = "") => {
+  await page.goto(`/?new&e2e=1${search}`)
+  // Any key that presses a button, as a click would leave the mouse there.
+  await page.getByRole("button", { name: /Play|Jugar/ }).press("Enter")
+  await hasStarted(page)
+}
+
 /** Waits until there is a game in the page. */
 export const hasStarted = (page: Page) =>
   expect
     .poll(() => page.evaluate(() => Boolean(window.__newGameTestApi)))
     .toBe(true)
 
+/** How long the picture goes on changing after the scene, with room to spare. */
+const SETTLED_STEPS = 0.5 * CONFIG.stepsPerSecond
+
 /**
  * Waits for a new game and skips its opening scene, as players do: each of them
- * presses E, in a page of their own.
+ * presses E, in a page of their own. Then it waits for the room to have come up.
  */
 export const skipScene = async (...pages: Page[]) => {
   for (const page of pages) {
@@ -64,8 +75,8 @@ export const skipScene = async (...pages: Page[]) => {
   }
   for (const page of pages) {
     await expect
-      .poll(async () => (await getState(page)).playFrom)
-      .not.toBeNull()
+      .poll(async () => playStepAt(await getState(page)))
+      .toBeGreaterThan(SETTLED_STEPS)
   }
 }
 

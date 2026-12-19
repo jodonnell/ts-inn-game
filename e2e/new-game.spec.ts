@@ -8,9 +8,9 @@ import {
   getPlace,
   getState,
   goToHallway,
-  hasStarted,
   hookOf,
   skipScene,
+  startNewGame,
   walkTo,
 } from "./helpers/newGame"
 
@@ -18,7 +18,8 @@ test("starts the new game without loading the old one", async ({ page }) => {
   const requests: string[] = []
   page.on("request", (request) => requests.push(request.url()))
 
-  await page.goto("/?new&e2e=1")
+  await startNewGame(page)
+  await skipScene(page)
 
   await expect(page.getByText("Friday, Spring 13")).toBeVisible()
   expect(requests.filter((url) => /pixi|\/src\/old\//.test(url))).toEqual([])
@@ -44,7 +45,7 @@ test("starts the old game by default without loading the new one", async ({
 })
 
 test("walks up the screen and opens a door with E", async ({ page }) => {
-  await page.goto("/?new&e2e=1")
+  await startNewGame(page)
   await skipScene(page)
   await goToHallway(page)
   const start = (await getPlace(page))!
@@ -70,7 +71,7 @@ test("draws the inn, and what changes in it", async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 360 })
   // People breathe, blink and look round otherwise.
   await page.emulateMedia({ reducedMotion: "reduce" })
-  await page.goto("/?new&e2e=1")
+  await startNewGame(page)
   await skipScene(page)
   await goToHallway(page)
   // Away from the guest, who drips
@@ -113,7 +114,7 @@ test("shows nothing of what E does, and only tells screen readers", async ({
 }) => {
   // Small, as test browsers draw without a graphics card.
   await page.setViewportSize({ width: 640, height: 360 })
-  await page.goto("/?new&e2e=1")
+  await startNewGame(page)
   await skipScene(page)
   await goToHallway(page)
   const hint = page.locator(".hint")
@@ -145,7 +146,7 @@ test("shows nothing of what E does, and only tells screen readers", async ({
 
 /** Walks east along the hallway to the guest, and greets them. */
 const greetGuest = async (page: Page) => {
-  await page.goto("/?new&e2e=1")
+  await startNewGame(page)
   await skipScene(page)
   await goToHallway(page)
   await walkTo(page, innWorld.desk, "Talk")
@@ -279,7 +280,7 @@ test("turns the guest away with the mouse, leaving nothing in focus", async ({
 })
 
 test("fits the window again when its size changes", async ({ page }) => {
-  await page.goto("/?new&e2e=1")
+  await startNewGame(page)
   const sizeOf = () =>
     page
       .locator("canvas")
@@ -294,6 +295,7 @@ test("says so when the browser can't draw in 3D", async ({ page }) => {
     HTMLCanvasElement.prototype.getContext = () => null
   })
   await page.goto("/?new")
+  await page.getByRole("button", { name: "Play" }).click()
   await expect(page.getByRole("alert")).toContainText("WebGL")
   await expect(page.locator("canvas")).toHaveCount(0)
 })
@@ -333,11 +335,7 @@ test("rings the bell in the opening scene, and drips only by the leak", async ({
   test.slow()
   await page.setViewportSize({ width: 640, height: 360 })
   await listenToPage(page)
-  await page.goto("/?new&e2e=1")
-  // Browsers play nothing until a real key is pressed. This one does nothing
-  // else, but is pressed only once the game is there to be unblocked by it.
-  await hasStarted(page)
-  await page.keyboard.press("x")
+  await startNewGame(page)
   await expect.poll(async () => (await soundsStarted(page))[0]).toBe(BELL)
   await skipScene(page)
   const bells = await soundsStarted(page)
@@ -367,8 +365,7 @@ test("the opening scene locks the controls, and E skips it", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 640, height: 360 })
-  await page.goto("/?new&e2e=1")
-  await hasStarted(page)
+  await startNewGame(page)
   const start = await getState(page)
   expect(start.playFrom).toBeNull()
   await page.keyboard.down("ArrowRight")
@@ -391,19 +388,17 @@ test("the opening scene is heard, and ends by itself", async ({ page }) => {
   test.slow()
   await page.setViewportSize({ width: 640, height: 360 })
   await listenToPage(page)
-  await page.goto("/?new&e2e=1")
-  await hasStarted(page)
-  // Only to have the browser play sounds.
-  await page.keyboard.press("x")
+  await startNewGame(page)
   const [near] = THUNDER
   await expect
     .poll(() => allSoundsStarted(page), { timeout: 20_000 })
     .toEqual([BELL, near, BELL, BELL, near])
   expect(await getState(page)).toMatchObject({ playFrom: null })
-  await expect(page.locator(".clock")).toContainText("5:32")
+  await expect(page.locator(".clock")).toHaveCount(0)
 
   await expect
     .poll(async () => (await getState(page)).playFrom, { timeout: 20_000 })
     .toBe(390)
+  await expect(page.locator(".clock")).toContainText("5:3")
   await goToHallway(page)
 })

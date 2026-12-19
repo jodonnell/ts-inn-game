@@ -56,6 +56,8 @@ export type Controls = InputSource &
      * does nothing else if the conversation is over by then.
      */
     goOn: () => void
+    /** Asks to skip the opening scene, as interact does. */
+    skipScene: () => void
     /** Stops listening. */
     dispose: () => void
   }>
@@ -79,6 +81,7 @@ export const createControls = (devices: readonly InputDevice[]): Controls => {
   let cursor: ChoiceId | null = null
   let chosen: ChoiceId | null = null
   let goesOn = false
+  let skips = false
   /** How many steps more the last click to go on has to show. */
   let goingOn = 0
   const watchers = new Set<() => void>()
@@ -133,14 +136,16 @@ export const createControls = (devices: readonly InputDevice[]): Controls => {
       const choice = chosen
       const isClicked = goesOn && line !== null && goingOn === 0
       if (isClicked) goingOn = GO_ON_STEPS
+      const presses = pressed.has("interact") || isClicked || skips
       chosen = null
       goesOn = false
+      skips = false
       return {
         // The camera looks from the south-east: up the screen is north-west on
         // the map, and right is north-east.
         moveX: directionOf(right + below),
         moveY: directionOf(below - right),
-        interactPressed: !isAsked && (pressed.has("interact") || isClicked),
+        interactPressed: !isAsked && presses,
         interactHeld: held.has("interact"),
         choice,
       }
@@ -149,6 +154,7 @@ export const createControls = (devices: readonly InputDevice[]): Controls => {
       devices.forEach((device) => device.release())
       chosen = null
       goesOn = false
+      skips = false
       goingOn = 0
     },
     cursor: () => cursor,
@@ -172,6 +178,9 @@ export const createControls = (devices: readonly InputDevice[]): Controls => {
     },
     goOn() {
       goesOn = true
+    },
+    skipScene() {
+      skips = true
     },
     dispose: () => devices.forEach((device) => device.dispose()),
   }

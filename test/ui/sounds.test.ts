@@ -257,6 +257,12 @@ describe("createSounds", () => {
     expect(Howl.started).toEqual(["bell"])
   })
 
+  it("asks at once to be heard, as Safari allows it only during a press", () => {
+    const resume = vi.spyOn(Howler.ctx!, "resume")
+    sounds = createSounds()
+    expect(resume).toHaveBeenCalledTimes(1)
+  })
+
   it("can be hushed, with nothing that was waiting left to start", async () => {
     const context = (Howler.ctx = new FakeContext(true))
     sounds = createSounds()
@@ -268,12 +274,30 @@ describe("createSounds", () => {
 
     sounds.play("bell")
     await wait()
+    const fade = vi.spyOn(Howl.of("bell"), "fade")
     sounds.hush()
+    // It fades, as the picture does.
+    expect(fade).toHaveBeenCalledExactlyOnceWith(
+      ...[1, 0, expect.any(Number), Howl.lastId],
+    )
+    expect(Howl.of("bell").playing()).toBe(true)
+    await wait(400)
     expect(Howl.of("bell").playing()).toBe(false)
     // Play goes on with its own.
     sounds.play("drip")
     await wait()
     expect(Howl.started).toEqual(["bell", "drip"])
+  })
+
+  it("leaves a sound alone that starts while others fade", async () => {
+    sounds = createSounds()
+    sounds.play("thunderclap")
+    await wait()
+    sounds.hush()
+    sounds.play("thunderclap")
+    await wait(400)
+    expect(Howl.of("thunderclap").playing(Howl.lastId - 1)).toBe(false)
+    expect(Howl.of("thunderclap").playing(Howl.lastId)).toBe(true)
   })
 
   it("starts nothing again that was hushed in a hidden tab", async () => {

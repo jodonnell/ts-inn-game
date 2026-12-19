@@ -87,8 +87,10 @@ const shine = (color: number, strength: number): Shine => ({
   strength,
 })
 
+type Clouds = Omit<Daylight, "shift">
+
 /** The light under the thickest clouds, at any hour of the morning. */
-const STORM: Omit<Daylight, "shift"> = {
+const STORM: Clouds = {
   sun: shine(0xdfe8ff, 0),
   key: shine(0x8fa8d0, 0.85),
   sky: { ...shine(0x8a9fc2, 0.88), ground: new Color(0x5f6474) },
@@ -98,12 +100,23 @@ const STORM: Omit<Daylight, "shift"> = {
   outside: new Color(0x2c323c),
   rain: 1,
 }
+/** The same with the lamps off: what there is comes from the windows. */
+const UNLIT: Clouds = {
+  ...STORM,
+  key: shine(0x7391d0, 0.4),
+  sky: { ...shine(0x6c88c8, 0.52), ground: new Color(0x3a4468) },
+  glow: shine(0x7fa4e6, 9),
+  lamps: 0,
+  outside: new Color(0x151a24),
+}
 
 /** What a flash adds to the light, when it is right outside. */
 const LIGHTNING = {
   sun: shine(0xdce6ff, 22),
   glow: shine(0xcfdcff, 12),
   sky: 0.45,
+  /** This much more where no lamps are on, or the far corners would stay dark. */
+  unlitSky: 1.5,
   pane: { high: new Color(0xb9c8ee), low: new Color(0xeaf1ff) },
   outside: new Color(0x3e485a),
 }
@@ -126,18 +139,36 @@ const addShine = (to: Shine, { color, strength }: Shine, share: number) => {
   }
 }
 
-/** The day as it is in a storm so strong, from 0 to 1, with its lightning. */
+/** The light under the clouds with the lamps so far on. */
+const cloudsWith = (lit: number): Clouds => ({
+  ...STORM,
+  key: mixShines(UNLIT.key, STORM.key, lit),
+  sky: {
+    ...mixShines(UNLIT.sky, STORM.sky, lit),
+    ground: mixColors(UNLIT.sky.ground, STORM.sky.ground, lit),
+  },
+  glow: mixShines(UNLIT.glow, STORM.glow, lit),
+  lamps: mix(UNLIT.lamps, STORM.lamps, lit),
+  outside: mixColors(UNLIT.outside, STORM.outside, lit),
+})
+
+/**
+ * The day as it is in a storm so strong, from 0 to 1, with its lightning. `lit`
+ * is how far the lamps are on, which they always are but in the opening scene.
+ */
 export const inStorm = (
   day: Daylight,
   strength: number,
   flash: Flash,
+  lit = 1,
 ): Daylight => {
   if (strength <= 0) return day
+  const clouds = cloudsWith(lit)
   const { room } = flash
-  const sun = mixShines(day.sun, STORM.sun, strength)
-  const sky = mixShines(day.sky, STORM.sky, strength)
+  const sun = mixShines(day.sun, clouds.sun, strength)
+  const sky = mixShines(day.sky, clouds.sky, strength)
   const pane = (part: "high" | "low") =>
-    mixColors(day.pane[part], STORM.pane[part], strength).lerp(
+    mixColors(day.pane[part], clouds.pane[part], strength).lerp(
       LIGHTNING.pane[part],
       flash.sky,
     )
@@ -150,23 +181,25 @@ export const inStorm = (
       z: mix(LIGHTNING_SHIFT.z, day.shift.z, shines),
     },
     sun: addShine(sun, LIGHTNING.sun, room),
-    key: mixShines(day.key, STORM.key, strength),
+    key: mixShines(day.key, clouds.key, strength),
     sky: {
       color: sky.color,
-      strength: sky.strength + LIGHTNING.sky * room,
-      ground: mixColors(day.sky.ground, STORM.sky.ground, strength),
+      strength:
+        sky.strength +
+        (LIGHTNING.sky + LIGHTNING.unlitSky * (1 - clouds.lamps)) * room,
+      ground: mixColors(day.sky.ground, clouds.sky.ground, strength),
     },
     glow: addShine(
-      mixShines(day.glow, STORM.glow, strength),
+      mixShines(day.glow, clouds.glow, strength),
       LIGHTNING.glow,
       room,
     ),
-    lamps: mix(day.lamps, STORM.lamps, strength),
+    lamps: mix(day.lamps, clouds.lamps, strength),
     pane: { high: pane("high"), low: pane("low") },
-    outside: mixColors(day.outside, STORM.outside, strength).lerp(
+    outside: mixColors(day.outside, clouds.outside, strength).lerp(
       LIGHTNING.outside,
       room,
     ),
-    rain: STORM.rain * strength,
+    rain: clouds.rain * strength,
   }
 }

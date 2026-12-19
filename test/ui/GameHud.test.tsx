@@ -79,6 +79,63 @@ describe("what is shown over the game", () => {
     expect(container.textContent).toBe("Friday, Spring 13 05:33")
   })
 
+  describe("in the opening scene", () => {
+    const place = IN_HALLWAY
+    const scene = (...asked: string[]) =>
+      gameWith(
+        {
+          ann: { place, ...(asked.includes("ann") && { skips: true }) },
+          bob: { place, ...(asked.includes("bob") && { skips: true }) },
+        },
+        { step: 30, playFrom: null },
+      )
+    const skip = () => screen.queryByRole("button", { name: "Skip" })
+    const pointer = (type: string, clientX: number, clientY = 0) =>
+      fireEvent(window, new MouseEvent(type, { clientX, clientY }))
+
+    it("is nothing at all until a key or the mouse is used", async () => {
+      const container = await mount(scene())
+      expect(container.textContent).toBe("")
+      expect(skip()).toBeNull()
+      // Still down from before, as the key that started the game
+      fireEvent.keyDown(window, { key: "Enter", repeat: true })
+      // A hand that rests on the mouse
+      pointer("pointermove", 100)
+      pointer("pointermove", 103)
+      expect(skip()).toBeNull()
+
+      fireEvent.keyDown(window, { key: "x" })
+      expect(container.textContent).toBe("Skip")
+      expect(controls.takeInput(null).interactPressed).toBe(false)
+    })
+
+    it.each(["pointermove", "pointerdown"])(
+      "can be skipped with a click, after a %s",
+      async (type) => {
+        await mount(scene())
+        pointer("pointermove", 100)
+        pointer(type, 140)
+        fireEvent.click(skip()!)
+        expect(controls.takeInput(null).interactPressed).toBe(true)
+        await show(gameWith({ ann: { place } }, { step: 31, playFrom: 31 }))
+        expect(skip()).toBeNull()
+        expect(document.querySelector(".clock")).not.toBeNull()
+      },
+    )
+
+    it("tells who waits for whom, once one has asked to skip it", async () => {
+      await mount(scene("ann"))
+      const status = document.querySelector(".skip > [aria-live]")!
+      expect(status.textContent).toBe("Waiting for the other player")
+      expect(skip()).toBeNull()
+
+      await show(scene("bob"))
+      expect(status.textContent).toBe("The other player wants to skip")
+      fireEvent.click(skip()!)
+      expect(controls.takeInput(null).interactPressed).toBe(true)
+    })
+  })
+
   it("hints at a tap, a hold, or both at once", async () => {
     await mount(gameWith({ ann: { place: BY_GUEST } }))
     expect(hints()).toEqual(["E Talk"])

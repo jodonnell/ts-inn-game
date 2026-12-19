@@ -120,9 +120,16 @@ export const startGame = (reload = () => window.location.reload()) => {
   }
 
   const playAlone = () => {
+    // It may be pressed twice before the button is gone.
+    if (shown) return
     const players = { p1: controls }
     const game = createLocalGame({ seed: newSeed(), scene: true, players })
     show("p1", game, null)
+  }
+  /** Asks to play first, as browsers let no sound be heard before a press. */
+  const showStart = () => {
+    const start = { controls, onPlay: playAlone }
+    ui.update({ locale, playing: null, notice: null, start })
   }
   /** Plays with another window of this browser. Returns a function that leaves. */
   const playTogether = (seat: Seat) =>
@@ -150,7 +157,7 @@ export const startGame = (reload = () => window.location.reload()) => {
 
   const seat = seatOf(searchParams().get("seat"))
   if (seat) window.addEventListener("pageshow", reloadIfKept)
-  const leave = seat ? playTogether(seat) : playAlone()
+  const leave = seat ? playTogether(seat) : showStart()
 
   return () => {
     window.removeEventListener("pageshow", reloadIfKept)

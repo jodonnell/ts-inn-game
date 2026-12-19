@@ -302,6 +302,18 @@ describe("the controls", () => {
     })
   })
 
+  it("asks once to skip the scene with a click, unless all is let go", () => {
+    controls.skipScene()
+    expect(controls.takeInput(null)).toEqual({
+      ...NO_INPUT,
+      interactPressed: true,
+    })
+    expect(controls.takeInput(null)).toEqual(NO_INPUT)
+    controls.skipScene()
+    controls.release()
+    expect(controls.takeInput(null)).toEqual(NO_INPUT)
+  })
+
   describe("going on with a click", () => {
     const pressed = { ...NO_INPUT, interactPressed: true }
 

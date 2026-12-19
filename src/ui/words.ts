@@ -35,6 +35,10 @@ type Language = Readonly<{
   waitingFor: string
   taken: string
   lost: string
+  play: string
+  skip: string
+  skipWaiting: string
+  skipWaitedFor: string
 }>
 
 export const LOCALES = ["en", "es"] as const
@@ -106,6 +110,10 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     taken:
       "Player {{seat}} is already playing in another window. Go on there, or close that window and reload this one.",
     lost: "Player 1's window has gone quiet, so the game has stopped. Keep both windows in view, side by side, and it goes on by itself.",
+    play: "Play",
+    skip: "Skip",
+    skipWaiting: "Waiting for the other player",
+    skipWaitedFor: "The other player wants to skip",
   },
   es: {
     line: {
@@ -172,6 +180,10 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     taken:
       "El jugador {{seat}} ya está jugando en otra ventana. Sigue allí, o cierra esa ventana y recarga esta.",
     lost: "La ventana del jugador 1 no responde y el juego se ha parado. Deja las dos ventanas a la vista, una al lado de la otra, y seguirá solo.",
+    play: "Jugar",
+    skip: "Saltar",
+    skipWaiting: "Esperando al otro jugador",
+    skipWaitedFor: "El otro jugador quiere saltar",
   },
 }
 
@@ -220,6 +232,13 @@ export const createWords = (locale: Locale) => {
     taken: (seat: Seat) => i18n.t("taken", { seat }),
     /** Nothing has come from the window that runs the game for a while. */
     lost: () => i18n.t("lost"),
+    /** Starts a game. */
+    play: () => i18n.t("play"),
+    /** Skips the opening scene. */
+    skip: () => i18n.t("skip"),
+    /** Another player hasn't asked to skip it yet, or has when this one hasn't. */
+    skipWaiting: () => i18n.t("skipWaiting"),
+    skipWaitedFor: () => i18n.t("skipWaitedFor"),
   }
 }
 
