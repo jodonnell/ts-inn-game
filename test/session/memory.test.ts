@@ -32,6 +32,58 @@ it("keeps a token for a room as long as the window is there", () => {
   expect(createMemory().tokenFor("ABC234")).not.toBe(token)
 })
 
+it("hands a token on to the next window, as this one closes", () => {
+  const token = createMemory().tokenFor("ABC234")
+  // Another one, which is open beside it, is somebody else.
+  const beside = () => {
+    sessionStorage.clear()
+    return createMemory().tokenFor("ABC234")
+  }
+  expect(beside()).not.toBe(token)
+
+  const closing = createMemory()
+  const own = closing.tokenFor("ABC234")
+  closing.handOn()
+  expect(beside()).toBe(own)
+  // It is there for one window, and for this room.
+  expect(localStorage).toHaveLength(0)
+  expect(beside()).not.toBe(own)
+  const other = createMemory()
+  const last = other.tokenFor("XYZ789")
+  other.handOn()
+  expect(beside()).not.toBe(last)
+  expect(localStorage).toHaveLength(0)
+})
+
+it("takes what was handed on once its own token has been refused", () => {
+  const closing = createMemory()
+  const token = closing.tokenFor("ABC234")
+  const old = sessionStorage.getItem("inn-game/room")!
+  sessionStorage.clear()
+  const beside = createMemory()
+  const refused = beside.tokenFor("ABC234")
+  beside.dropToken()
+  // It has nothing to hand on, and takes nothing away.
+  sessionStorage.setItem("inn-game/room", old)
+  closing.handOn()
+  sessionStorage.clear()
+  beside.handOn()
+  expect(beside.tokenFor("ABC234")).toBe(token)
+  expect(refused).not.toBe(token)
+})
+
+it("leaves nothing for others once its own window has reloaded", () => {
+  const before = createMemory()
+  const token = before.tokenFor("ABC234")
+  before.handOn()
+  expect(createMemory().tokenFor("ABC234")).toBe(token)
+  expect(localStorage).toHaveLength(0)
+  // Nor when there was no room
+  sessionStorage.clear()
+  createMemory().handOn()
+  expect(localStorage).toHaveLength(0)
+})
+
 it.each(["", "{", "5", "null", '{"code":"ABC234","token":"x"}'])(
   "makes up a new token if what it kept is %j",
   (kept) => {

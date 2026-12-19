@@ -1,0 +1,70 @@
+import { useEffect, useRef, useState } from "react"
+import { inviteLink } from "@/src/net/rooms"
+import type { Words } from "./words"
+
+type InviteProps = Readonly<{ words: Words; code: string }>
+
+/** A room's code, which is read out character by character. */
+export const Code = ({ words, code }: InviteProps) => (
+  <p
+    className="code"
+    role="img"
+    aria-label={`${words.menu("code")}: ${[...code].join(" ")}`}
+  >
+    {code}
+  </p>
+)
+
+/**
+ * Copies the link that leads to a room, or shows it where the browser doesn't
+ * let it. During a game it never takes the focus, as the keys are the game's.
+ */
+export const CopyLink = ({
+  words,
+  code,
+  isInGame = false,
+}: InviteProps & Readonly<{ isInGame?: boolean }>) => {
+  const [copy, setCopy] = useState<"copied" | "failed" | null>(null)
+  const field = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (isInGame) return
+    field.current?.focus()
+    field.current?.select()
+  }, [copy, isInGame])
+  const link = inviteLink(window.location.href, code)
+  const onCopy = async () => {
+    try {
+      // Without https there is no clipboard.
+      await navigator.clipboard.writeText(link)
+      setCopy("copied")
+    } catch {
+      setCopy("failed")
+    }
+  }
+  return (
+    <>
+      <button
+        type="button"
+        className="primary"
+        data-focus
+        onMouseDown={(event) => {
+          if (isInGame) event.preventDefault()
+        }}
+        onClick={() => void onCopy()}
+      >
+        {words.menu("copy")}
+      </button>
+      <p className="copied" aria-live="polite">
+        {copy && words.menu(copy === "copied" ? "copied" : "notCopied")}
+      </p>
+      {copy === "failed" && (
+        <input
+          ref={field}
+          readOnly
+          value={link}
+          aria-label={words.menu("link")}
+        />
+      )}
+    </>
+  )
+}

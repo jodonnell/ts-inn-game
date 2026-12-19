@@ -367,7 +367,7 @@ describe("a room", () => {
 
   it.each([
     ["nobodyThere", /no room with this code/],
-    ["full", /is full/],
+    ["full", /^Nobody else can come in/],
     ["replaced", /another window/],
     ["lost", /was lost/],
   ] as const)("says why it is over, and what to do: %s", (problem, text) => {
@@ -379,6 +379,44 @@ describe("a room", () => {
     expect(menu.tryAgain).toHaveBeenCalledOnce()
     fireEvent.click(button("Back to the menu"))
     expect(menu.goToMain).toHaveBeenCalledOnce()
+  })
+
+  it.each([
+    ["en", /If you were in this game, try again in a minute/],
+    ["es", /Si estabas en esta partida, inténtalo otra vez en un minuto/],
+  ] as const)(
+    "tells who lost their window why they must wait, in %s",
+    (locale, text) => {
+      show(inRoom({ kind: "failed", problem: "full" }, "guest"), locale)
+      expect(status()).toMatch(text)
+    },
+  )
+
+  it("says for how long it tries to get back into a game", () => {
+    show(inRoom({ kind: "connecting", isBack: true }, "guest"))
+    expect(status()).toMatch(/two minutes at most/)
+  })
+
+  it.each([
+    ["en", /the game is over for both of you/, "Back to the menu"],
+    ["es", /la partida ha terminado para los dos/, "Volver al menú"],
+  ] as const)(
+    "has only the menu left once the host has ended the game, in %s",
+    (locale, text, toMenu) => {
+      const failed = { kind: "failed", problem: "gameOver" } as const
+      show(inRoom(failed, "guest"), locale)
+      expect(status()).toMatch(text)
+      expect(screen.getAllByRole("button")).toEqual([button(toMenu)])
+      expect(document.activeElement).toBe(button(toMenu))
+    },
+  )
+
+  it("doesn't claim to know what became of a game whose link was lost", () => {
+    show(inRoom({ kind: "failed", problem: "gameLost" }, "guest"))
+    expect(status()).toMatch(/^The connection to your friend was lost/)
+    expect(status()).toMatch(/If they closed the game, it is over for both/)
+    expect(status()).toMatch(/If they still play, try again/)
+    expect(document.activeElement).toBe(button("Try again"))
   })
 
   it("offers to reload where the version may be old", () => {

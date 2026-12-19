@@ -6,6 +6,7 @@ import { clockAt } from "@/src/sim/clock"
 import { STAFF_TEXTS } from "@/src/ui/StaffTexts"
 import {
   createWords,
+  FRIEND_IDS,
   localeOf,
   LOCALES,
   MENU_IDS,
@@ -183,9 +184,8 @@ it("has every word in both languages, none of them the same", () => {
       ...[words.skipWaiting("Ana"), words.skipWaitedFor("Ana")],
       ...MENU_IDS.map(words.menu),
       ...PROBLEM_IDS.map(words.problem),
-      ...(["isHere", "isReady", "waitingFor", "hasGone"] as const).map((id) =>
-        words.friend(id, "Ana"),
-      ),
+      ...FRIEND_IDS.map((id) => words.friend(id, "Ana")),
+      words.away(),
       ...[words.text("sick"), words.text("quits")],
       ...(["mud", "bed", "leak"] as const).flatMap((job) => [
         words.job(job),

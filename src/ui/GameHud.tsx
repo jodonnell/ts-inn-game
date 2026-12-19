@@ -1,11 +1,13 @@
 import { useMemo, useRef, useSyncExternalStore } from "react"
 import type { Frame } from "@/src/render/frame"
 import type { Controls } from "@/src/session/controls"
+import type { FriendNews } from "@/src/session/room"
 import type { GameState } from "@/src/sim/state"
 import type { World } from "@/src/sim/world"
 import { Conversation } from "./Conversation"
 import { Floating, overManager, overPerson, underJob } from "./Floating"
 import { createHud, type Hud, type StartedJob } from "./hud"
+import { News } from "./News"
 import { useEachPicture, type Pictures } from "./pictures"
 import { SkipScene } from "./SkipScene"
 import { StaffTexts } from "./StaffTexts"
@@ -19,6 +21,8 @@ export type Playing = Readonly<{
   controls: Controls
   /** The other player's name, if they gave one. */
   friend?: string | null
+  /** What became of them, for the host. */
+  news?: FriendNews | null
 }>
 
 /** How much of a job is done in what is drawn, from 0 to 1. */
@@ -74,7 +78,7 @@ type GameHudProps = Readonly<{ words: Words; playing: Playing }>
 
 /** Everything over the game: the clock, progress and conversations. */
 export const GameHud = ({ words, playing }: GameHudProps) => {
-  const { world, playerId, pictures, controls, friend } = playing
+  const { world, playerId, pictures, controls, friend, news } = playing
   const getHud = useMemo(
     () => createHud(world, pictures, playerId),
     [world, pictures, playerId],
@@ -89,6 +93,7 @@ export const GameHud = ({ words, playing }: GameHudProps) => {
           {words.date(hud.clock)} <time>{words.time(hud.clock)}</time>
         </p>
       )}
+      <News news={news ?? null} friend={friend ?? ""} words={words} />
       {hud.scene && (
         <SkipScene
           scene={hud.scene}

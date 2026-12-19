@@ -34,12 +34,34 @@ export type RoomNote = Readonly<
   | { kind: "otherVersion" }
 >
 
+/** What became of the friend during the game, for the host. */
+export type FriendNews = Readonly<
+  | {
+      /**
+       * Nobody is there:
+       * - gone: the link was lost, and their place is kept for them
+       * - givenUp: they didn't come back in time, so it is for anybody
+       * - left: they pressed Leave, so it is for anybody too
+       */
+      kind: "gone" | "givenUp" | "left"
+      /** For them to come back with, or for somebody else. */
+      code: string
+      isFindable: boolean
+    }
+  /** They are there again, or somebody who has the code is in their place. */
+  | { kind: "back" | "came" }
+>
+
 /** Why a room is over, for this window. */
 export type RoomProblem =
   | Problem
   | "otherVersion"
-  /** The link to the host was there, and won't come back. */
+  /** The link to the host was there, and didn't come back. */
   | "lost"
+  /** The same, in the middle of a game. */
+  | "gameLost"
+  /** The host has left in the middle of a game, or closed the page. */
+  | "gameOver"
 
 /** What there is to show of a room. */
 export type RoomView = Readonly<
@@ -56,8 +78,16 @@ export type RoomView = Readonly<
       isReady: boolean
       note: RoomNote | null
     }
-  /** The friend is there by name. It's lost while nothing comes from the host. */
-  | { kind: "playing"; game: Game; isLost: boolean; friend: string }
+  | {
+      kind: "playing"
+      game: Game
+      /** Nothing comes from the host. */
+      isLost: boolean
+      /** The friend's name. */
+      friend: string
+      /** It is null while there is none, and always for who joined. */
+      news: FriendNews | null
+    }
   /** It is over. Another try takes another room. */
   | { kind: "failed"; problem: RoomProblem }
 >
@@ -88,6 +118,9 @@ type HostOptions = RoomOptions &
     seed: () => number
     makeCode?: () => string
   }>
+
+/** How long it is said that a friend is there again. */
+const GREETING_MS = 4000
 
 /** The only place there is, once somebody has had it. */
 type Place = Readonly<{
@@ -121,20 +154,54 @@ export const hostRoom = ({
   /** Takes what the friend sends in the game. */
   let play: (message: unknown) => void = () => {}
   let hasLeft = false
+  /** The name of whoever had the place last. */
+  let friendName = ""
+  let news: FriendNews["kind"] | null = null
+  let nextNews: ReturnType<typeof setTimeout> | undefined
 
   const show = (view: RoomView) => {
     if (!hasLeft) onChange(view)
   }
-  /** Shows the lobby as it is now, here and to the friend. */
+  const newsNow = (): FriendNews | null => {
+    const kind = news
+    if (kind === null) return null
+    if (kind === "back" || kind === "came") return { kind }
+    return { kind, code, isFindable }
+  }
+  /** Shows the lobby or the game as it is now. */
+  const showNow = () => {
+    if (hosted) {
+      const { game } = hosted
+      return show({
+        ...{ kind: "playing", game, isLost: false, friend: friendName },
+        news: newsNow(),
+      })
+    }
+    const friend = place?.connection
+      ? { name: place.name, isReady: isFriendReady }
+      : null
+    show({ kind: "lobby", code, name, isFindable, friend, isReady, note })
+  }
+  /** Says it for so long, and then the next. It shows with whatever is shown. */
+  const setNews = (
+    kind: typeof news,
+    ms?: number,
+    next: typeof news = null,
+  ) => {
+    clearTimeout(nextNews)
+    news = kind
+    if (ms === undefined) return
+    nextNews = setTimeout(() => {
+      news = next
+      showNow()
+    }, ms)
+  }
+  /** Tells the friend how it is in the lobby now, and shows it here. */
   const tell = () => {
     place?.connection?.send({
       ...{ kind: "room", name, isReady, areYouReady: isFriendReady },
     } satisfies RoomMessage)
-    const friend = place?.connection
-      ? { name: place.name, isReady: isFriendReady }
-      : null
-    if (!hosted)
-      show({ kind: "lobby", code, name, isFindable, friend, isReady, note })
+    showNow()
   }
   /** Starts the game once both are ready. A friend who is back goes on in it. */
   const goOn = () => {
@@ -142,8 +209,7 @@ export const hostRoom = ({
     if (!place?.connection || !isReady || !isFriendReady) return
     hosted ??= createHostGame({ seed: seed(), scene: true, controls, ...time })
     play = hosted.admit(place.connection)
-    const { game } = hosted
-    show({ kind: "playing", game, isLost: false, friend: place.name })
+    showNow()
   }
 
   const takesPlace = (connection: Connection, message: unknown) => {
@@ -155,6 +221,9 @@ export const hostRoom = ({
       place?.connection || (place && now() - place.goneAt < KEPT_MS)
     if (isKept && asked.token !== place?.token) return connection.close("full")
     const before = place?.connection
+    if (hosted && !before)
+      setNews(asked.token === place?.token ? "back" : "came", GREETING_MS)
+    friendName = asked.name
     place = { ...asked, connection, goneAt: 0 }
     // Their window has reloaded or crashed, and this one hadn't heard of it yet.
     before?.close("replaced")
@@ -165,6 +234,8 @@ export const hostRoom = ({
       place =
         reason === "left" ? null : { ...place, connection: null, goneAt: now() }
       note = { kind: "gone", name: asked.name }
+      if (hosted && reason === "left") setNews("left")
+      else if (hosted) setNews("gone", KEPT_MS, "givenUp")
       isReady = isFriendReady = false
       tell()
     })
@@ -206,6 +277,16 @@ export const hostRoom = ({
     transport = openTransport(code)
     transport.listen(onConnection, onStatus)
   }
+  const leave = () => {
+    hasLeft = true
+    clearTimeout(nextNews)
+    window.removeEventListener("pagehide", leave)
+    place?.connection?.close("left")
+    transport?.close()
+  }
+  // The room and the game go with the page, so the friend needn't wait for them.
+  // The transport listens for this too, and comes later, as it only says "gone".
+  window.addEventListener("pagehide", leave)
   show({ kind: "connecting", isBack: false })
   open(MOST_CODES)
 
@@ -215,13 +296,12 @@ export const hostRoom = ({
       isReady = next
       goOn()
     },
-    leave() {
-      hasLeft = true
-      place?.connection?.close("left")
-      transport?.close()
-    },
+    leave,
   }
 }
+
+/** How long to try to get back to the host, however long each try takes. */
+const MOST_BACK_MS = 120_000
 
 type JoinOptions = RoomOptions &
   Readonly<{
@@ -244,24 +324,34 @@ export const joinRoom = ({
   const transport = openTransport(code)
   let link: Connection | null = null
   let wasIn = false
+  let hasPlayed = false
   let isOver = false
+  /** Runs out when it has tried to get back for long enough. */
+  let patience: ReturnType<typeof setTimeout> | undefined
 
   const show = (view: RoomView) => {
     if (!isOver) onChange(view)
   }
-  const fail = (problem: RoomProblem) => {
-    show({ kind: "failed", problem })
+  const end = () => {
     isOver = true
+    clearTimeout(patience)
     transport.close()
   }
+  const fail = (problem: RoomProblem) => {
+    show({ kind: "failed", problem })
+    end()
+  }
+  const lose = () => fail(hasPlayed ? "gameLost" : "lost")
 
   const onConnection = (connection: Connection) => {
     let host = ""
     link = connection
     const play = followHost(connection, {
       controls,
-      onPlay: (game, isLost) =>
-        show({ kind: "playing", game, isLost, friend: host }),
+      onPlay(game, isLost) {
+        hasPlayed = true
+        show({ kind: "playing", game, isLost, friend: host, news: null })
+      },
       ...time,
     })
     greet(connection, {
@@ -272,6 +362,7 @@ export const joinRoom = ({
         const room = roomIn(message)
         if (!room) return play(message)
         wasIn = true
+        clearTimeout(patience)
         host = room.name
         const { areYouReady, ...friend } = room
         // The game comes right after this.
@@ -284,14 +375,18 @@ export const joinRoom = ({
     })
     connection.onClose((reason) => {
       // Otherwise it's over, as the status says.
-      if (reason === "gone") show({ kind: "connecting", isBack: true })
+      if (reason !== "gone" || isOver) return
+      clearTimeout(patience)
+      patience = setTimeout(lose, MOST_BACK_MS)
+      show({ kind: "connecting", isBack: true })
     })
   }
   show({ kind: "connecting", isBack: false })
   transport.connect(onConnection, (status) => {
     if (status.kind !== "failed") return
     const { problem } = status
-    fail(wasIn && !isFinal(problem) ? "lost" : problem)
+    if (wasIn && !isFinal(problem)) return lose()
+    fail(hasPlayed && problem === "left" ? "gameOver" : problem)
   })
 
   return {
@@ -300,7 +395,7 @@ export const joinRoom = ({
     leave() {
       isOver = true
       link?.close("left")
-      transport.close()
+      end()
     },
   }
 }

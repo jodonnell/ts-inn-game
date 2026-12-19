@@ -661,6 +661,15 @@ describe("startGame", () => {
       await vi.waitFor(() =>
         expect(screen.getByText("Waiting for Bo")).toBeDefined(),
       )
+
+      // The game goes on when they leave, and says so.
+      await act(async () => other!.leave())
+      await vi.waitFor(() =>
+        expect(screen.getByText(/^Bo has left/)).toBeDefined(),
+      )
+      expect(stateNow()).toMatchObject({ players: [{}, { away: true }] })
+      expect(document.querySelector(".news .code")!.textContent).toBe(code)
+      expect(document.querySelectorAll("canvas")).toHaveLength(1)
     })
 
     it("joins them by a link, and goes back to the menu once they leave", async () => {
@@ -669,7 +678,7 @@ describe("startGame", () => {
       expect(otherView?.kind).toBe("playing")
       await act(async () => other!.leave())
       await vi.waitFor(() =>
-        expect(screen.getByRole("status").textContent).toMatch(/closed/),
+        expect(screen.getByRole("status").textContent).toMatch(/game is over/),
       )
       expect(document.querySelector("canvas")).toBeNull()
       expect(stateNow()).toBeUndefined()

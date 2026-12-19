@@ -27,11 +27,13 @@ const createStore = (open: () => Storage) => {
   }
 }
 
-const readRoom = (text: string): Partial<{ code: string; token: unknown }> => {
+/** The token that a store has for a room, if any. */
+const readToken = (text: string, code: string): string | null => {
   try {
-    return (JSON.parse(text) as object | null) ?? {}
+    const kept = JSON.parse(text) as Partial<{ code: string; token: unknown }>
+    return kept?.code === code && isToken(kept.token) ? kept.token : null
   } catch {
-    return {}
+    return null
   }
 }
 
@@ -44,15 +46,31 @@ export const createMemory = () => {
     name: () => readName(browser.get(NAME)),
     keepName: (typed: string) => browser.set(NAME, readName(typed)),
     /**
-     * What this window says to get its place in a room, and to get it back.
+     * What this window says to get its place in a room, and to get it back. If
+     * it is new, it takes over the place of one that was closed.
      * Never show or log it.
      */
     tokenFor(code: string): string {
-      const kept = readRoom(thisWindow.get(ROOM))
-      if (kept.code === code && isToken(kept.token)) return kept.token
-      const token = createToken()
+      const token =
+        readToken(thisWindow.get(ROOM), code) ??
+        readToken(browser.get(ROOM), code) ??
+        createToken()
+      browser.set(ROOM, "")
       thisWindow.set(ROOM, JSON.stringify({ code, token }))
       return token
+    },
+    /**
+     * Forgets this window's token, as it has no place in the room. The next one
+     * may be handed on by the window that has.
+     */
+    dropToken: () => thisWindow.set(ROOM, ""),
+    /**
+     * Leaves this window's token for the next, as it closes. While both are open
+     * they are two players, so it isn't shared before.
+     */
+    handOn() {
+      const token = thisWindow.get(ROOM)
+      if (token) browser.set(ROOM, token)
     },
   }
 }

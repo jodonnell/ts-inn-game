@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState } from "react"
-import { inviteLink } from "@/src/net/rooms"
 import type { Menu, MenuView } from "@/src/session/menu"
 import type { RoomView } from "@/src/session/room"
 import { Sheet } from "./FriendScreens"
+import { Code, CopyLink } from "./Invite"
 import type { Words } from "./words"
 
 type InRoom = Extract<MenuView, { kind: "room" }>
@@ -29,56 +28,13 @@ const statusOf = (words: Words, { role, room }: InRoom) => {
 }
 
 /** The code, and the link with it, for the host to send to their friend. */
-const Invite = ({ words, code }: Readonly<{ words: Words; code: string }>) => {
-  const [copy, setCopy] = useState<"copied" | "failed" | null>(null)
-  const field = useRef<HTMLInputElement>(null)
-  useEffect(() => {
-    field.current?.focus()
-    field.current?.select()
-  }, [copy])
-  const link = inviteLink(window.location.href, code)
-  const onCopy = async () => {
-    try {
-      // Without https there is no clipboard.
-      await navigator.clipboard.writeText(link)
-      setCopy("copied")
-    } catch {
-      setCopy("failed")
-    }
-  }
-  return (
-    <div className="invite">
-      <p>{words.menu("share")}</p>
-      {/* Read out one by one */}
-      <p
-        className="code"
-        role="img"
-        aria-label={`${words.menu("code")}: ${[...code].join(" ")}`}
-      >
-        {code}
-      </p>
-      <button
-        type="button"
-        className="primary"
-        data-focus
-        onClick={() => void onCopy()}
-      >
-        {words.menu("copy")}
-      </button>
-      <p className="copied" aria-live="polite">
-        {copy && words.menu(copy === "copied" ? "copied" : "notCopied")}
-      </p>
-      {copy === "failed" && (
-        <input
-          ref={field}
-          readOnly
-          value={link}
-          aria-label={words.menu("link")}
-        />
-      )}
-    </div>
-  )
-}
+const Invite = ({ words, code }: Readonly<{ words: Words; code: string }>) => (
+  <div className="invite">
+    <p>{words.menu("share")}</p>
+    <Code words={words} code={code} />
+    <CopyLink words={words} code={code} />
+  </div>
+)
 
 const readyMark = (words: Words, isReady: boolean) => (
   <small>{isReady ? `✓ ${words.menu("ready")}` : words.menu("notReady")}</small>
@@ -115,8 +71,10 @@ export const RoomScreen = ({
 }: Readonly<{ words: Words; menu: Menu; view: InRoom }>) => {
   const { role, room } = view
   const hasFailed = room.kind === "failed"
+  /** There is no room to try again, as the host ended the game. */
+  const isOver = hasFailed && room.problem === "gameOver"
   return (
-    <Sheet title={words.menu(hasFailed ? "failed" : "room")}>
+    <Sheet title={words.menu(isOver ? "over" : hasFailed ? "failed" : "room")}>
       {room.kind === "lobby" && role === "host" && (
         <Invite words={words} code={room.code} />
       )}
@@ -139,7 +97,7 @@ export const RoomScreen = ({
           </button>
         </>
       )}
-      {room.kind === "failed" && (
+      {hasFailed && !isOver && (
         <button
           type="button"
           className="primary"
@@ -151,7 +109,8 @@ export const RoomScreen = ({
       )}
       <button
         type="button"
-        className="quiet"
+        className={isOver ? "primary" : "quiet"}
+        data-focus={isOver ? true : undefined}
         onClick={hasFailed ? menu.goToMain : menu.goBack}
       >
         {words.menu(hasFailed ? "toMain" : "leave")}

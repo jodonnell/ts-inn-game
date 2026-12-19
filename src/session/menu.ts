@@ -4,7 +4,13 @@ import type { Seat } from "./claimSeat"
 import type { InputSource } from "./controls"
 import { createLocalGame, type Game } from "./localGame"
 import type { Memory } from "./memory"
-import { hostRoom, joinRoom, type Room, type RoomView } from "./room"
+import {
+  hostRoom,
+  joinRoom,
+  type FriendNews,
+  type Room,
+  type RoomView,
+} from "./room"
 
 /** What there is to show in a window without a seat. */
 export type MenuView = Readonly<
@@ -25,6 +31,7 @@ export type MenuView = Readonly<
       isLost: boolean
       /** The friend's name, which may be empty, or null when playing alone. */
       friend: string | null
+      news: FriendNews | null
     }
 >
 
@@ -68,6 +75,7 @@ export const createMenu = ({
   }
   const showRoom = (role: "host" | "guest") => (next: RoomView) => {
     if (next.kind === "lobby") ({ code } = next)
+    if (next.kind === "failed" && next.problem === "full") memory.dropToken()
     if (next.kind !== "playing") return show({ kind: "room", role, room: next })
     show({ ...next, seat: role === "host" ? 1 : 2 })
   }
@@ -108,10 +116,15 @@ export const createMenu = ({
     if (isHosting()) setAddress("")
   }
 
+  const onClose = () => {
+    if (room && !isHosting()) memory.handOn()
+  }
+
   return {
     /** Shows the first screen: to join, if the page was opened by a link. */
     open() {
       window.addEventListener("hashchange", onLink)
+      window.addEventListener("pagehide", onClose)
       const invited = codeInLink(window.location.href)
       show(invited ? { kind: "join", code: invited } : view)
     },
@@ -123,7 +136,8 @@ export const createMenu = ({
       if (view.kind !== "main") return
       const players = { p1: controls }
       const game = createLocalGame({ seed: seed(), scene: true, players })
-      show({ kind: "playing", seat: 1, game, isLost: false, friend: null })
+      const alone = { isLost: false, friend: null, news: null }
+      show({ kind: "playing", seat: 1, game, ...alone })
     },
     withFriend() {
       if (view.kind === "main") show({ kind: "friend" })
@@ -161,6 +175,7 @@ export const createMenu = ({
     goToMain: () => goTo({ kind: "main" }),
     dispose() {
       window.removeEventListener("hashchange", onLink)
+      window.removeEventListener("pagehide", onClose)
       room?.leave()
     },
   }

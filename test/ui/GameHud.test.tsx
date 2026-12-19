@@ -7,6 +7,7 @@ import {
   type Controls,
 } from "@/src/session/controls"
 import { bedsIn } from "@/src/render/inBed"
+import type { FriendNews } from "@/src/session/room"
 import type { LineId } from "@/src/sim/dialogue"
 import { innWorld } from "@/src/sim/rooms"
 import { sceneTexts } from "@/src/sim/scene"
@@ -78,6 +79,85 @@ describe("what is shown over the game", () => {
       />,
     )
     expect(container.textContent).toBe("")
+  })
+
+  describe("news of the friend, for the host", () => {
+    const state = gameWith({ ann: { place: IN_HALLWAY } })
+    const away = { code: "ABC234", isFindable: true }
+    const mountNews = async (locale: Locale = "en") => {
+      const hud = (news: FriendNews | null) => (
+        <GameHud
+          words={createWords(locale)}
+          playing={{
+            ...{ world: innWorld, playerId: "ann", pictures, controls },
+            ...{ friend: "Bo", news },
+          }}
+        />
+      )
+      const { rerender } = render(hud(null))
+      await show(state)
+      const note = document.querySelector(".news")!
+      return { note, tell: (news: FriendNews) => rerender(hud(news)) }
+    }
+    const copy = () => screen.queryByRole("button", { name: /Copy/ })
+
+    it.each([
+      ["gone", /^Bo lost the connection\. Waiting for them/],
+      ["givenUp", /^Bo hasn't come back\. Whoever has the code can/],
+      ["left", /^Bo has left\. Whoever has the code can/],
+    ] as const)(
+      "says that they are %s, and how they get in",
+      async (kind, text) => {
+        const writeText = vi.fn(async () => {})
+        vi.stubGlobal("navigator", { clipboard: { writeText } })
+        const { note, tell } = await mountNews()
+        expect(note.textContent).toBe("")
+        // Read out when it comes, without breaking in on anything.
+        expect(note.getAttribute("aria-live")).toBe("polite")
+        tell({ kind, ...away })
+        expect(note.textContent).toMatch(text)
+        expect(screen.getByRole("img", { name: /A B C 2 3 4/ })).toBeDefined()
+        // So that E, Enter and Space stay the game's
+        expect(document.activeElement).toBe(document.body)
+        expect(fireEvent.mouseDown(copy()!)).toBe(false)
+        await act(async () => fireEvent.click(copy()!))
+        expect(writeText).toHaveBeenCalledExactlyOnceWith(
+          expect.stringMatching(/#room=ABC234$/),
+        )
+        expect(note.textContent).toMatch(/Copied/)
+        vi.unstubAllGlobals()
+      },
+    )
+
+    it("shows a link that can't be copied, and leaves the focus alone", async () => {
+      vi.stubGlobal("navigator", {})
+      const { note, tell } = await mountNews()
+      tell({ kind: "gone", ...away })
+      await act(async () => fireEvent.click(copy()!))
+      const link = note.querySelector("input")!
+      expect(link.value).toMatch(/#room=ABC234$/)
+      expect(document.activeElement).toBe(document.body)
+      vi.unstubAllGlobals()
+    })
+
+    it("says when nobody can come in", async () => {
+      const { note, tell } = await mountNews()
+      tell({ kind: "gone", ...away, isFindable: false })
+      expect(note.textContent).toMatch(/Nobody can come in until/)
+    })
+
+    it.each([
+      ["back", "Bo is back."],
+      ["came", "Bo is here."],
+    ] as const)(
+      "says only that they are there again: %s",
+      async (kind, text) => {
+        const { note, tell } = await mountNews()
+        tell({ kind })
+        expect(note.textContent).toBe(text)
+        expect(copy()).toBeNull()
+      },
+    )
   })
 
   it("has the date and time", async () => {

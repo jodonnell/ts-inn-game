@@ -166,7 +166,7 @@ test.describe("with a friend", () => {
 
     const cy = await openPage(link)
     await press(cy, "Join")
-    await expect(status(cy)).toContainText("full")
+    await expect(status(cy)).toContainText("Nobody else can come in")
     await cy.close()
 
     await press(bo, "Ready")
@@ -195,8 +195,12 @@ test.describe("with a friend", () => {
     await hasStarted(bo)
     expect(await getPlace(bo, "p2")).toMatchObject({ map: "hallway" })
 
-    await ana.close()
-    await expect(status(bo)).toContainText("connection was lost")
+    // It crashes, and can't say that the game is over.
+    ana.goto("chrome://crash").catch(() => {})
+    await expect(status(bo)).toContainText("connection was lost", {
+      // A link is given up after five seconds of silence.
+      timeout: 10_000,
+    })
     await press(bo, "Leave the room")
     await bo.keyboard.press("Escape")
     await bo.keyboard.press("Escape")

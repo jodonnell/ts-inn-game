@@ -39,8 +39,17 @@ const openMenu = (address = "/?new") => {
   })
   stops.push(menu.dispose)
   expect(views).toEqual([])
+  const add = vi.spyOn(window, "addEventListener")
   menu.open()
-  return { ...menu, views, view: () => views.at(-1)! }
+  const goes = add.mock.calls.filter(([type]) => type === "pagehide")
+  add.mockRestore()
+  /** Closes this window alone, where the others are in the same page. */
+  const close = () => {
+    for (const [, listener] of goes)
+      (listener as (event: Event) => void)(new Event("pagehide"))
+    menu.dispose()
+  }
+  return { ...menu, close, views, view: () => views.at(-1)! }
 }
 
 /** A friend's room, on another computer. */
@@ -204,6 +213,60 @@ describe("joining", () => {
     expect(roomIn(back.view())).toMatchObject({ kind: "lobby" })
     expect(host.view()).toMatchObject({ friend: { isReady: false } })
   })
+
+  it("can get its place back in a new window, if the page was closed", async () => {
+    const close = () => {
+      window.dispatchEvent(new Event("pagehide"))
+      // What belongs to a window goes with it.
+      sessionStorage.clear()
+    }
+    const menu = openMenu("/?new#room=ABC234")
+    close()
+    expect(localStorage).toHaveLength(0)
+
+    menu.join("ABC234")
+    const token = createMemory().tokenFor("ABC234")
+    close()
+    expect(createMemory().tokenFor("ABC234")).toBe(token)
+    menu.dispose()
+    close()
+    expect(localStorage).toHaveLength(0)
+  })
+
+  it.each(["tryAgain", "goBack"] as const)(
+    "gets in beside its old window once that is closed: %s",
+    async (way) => {
+      const host = await openRoom()
+      const old = openMenu("/?new#room=ABC234")
+      old.setName("Bo")
+      old.join("ABC234")
+      await pass()
+      expect(host.view()).toMatchObject({ friend: { name: "Bo" } })
+      const kept = sessionStorage.getItem("inn-game/room")!
+
+      // The link opened again, in a window beside it
+      sessionStorage.clear()
+      const menu = openMenu("/?new#room=ABC234")
+      menu.join("ABC234")
+      await pass()
+      const full = { kind: "failed", problem: "full" }
+      expect(roomIn(menu.view())).toEqual(full)
+      const own = sessionStorage.getItem("inn-game/room")
+      sessionStorage.setItem("inn-game/room", kept)
+      old.close()
+      net.closeLinks()
+      if (own === null) sessionStorage.clear()
+      else sessionStorage.setItem("inn-game/room", own)
+      await pass()
+
+      if (way === "goBack") menu.goBack()
+      if (way === "goBack") menu.join("ABC234")
+      else menu.tryAgain()
+      await pass()
+      expect(roomIn(menu.view())).toMatchObject({ kind: "lobby" })
+      expect(host.view()).toMatchObject({ friend: { name: "Bo" } })
+    },
+  )
 
   it("has the page reload for another version, as it may be old", async () => {
     net

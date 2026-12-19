@@ -51,6 +51,7 @@ export const MENU_IDS = [
   "notFindable",
   "otherVersion",
   "failed",
+  "over",
   "you",
   "someone",
   "yourFriend",
@@ -72,10 +73,16 @@ export const PROBLEM_IDS = [
   "other",
   "otherVersion",
   "lost",
+  "gameLost",
+  "gameOver",
 ] as const satisfies readonly RoomProblem[]
 
-/** What is said of a friend in the lobby, by name. */
-type FriendId = "isHere" | "isReady" | "waitingFor" | "hasGone"
+/** What is said of a friend by name: in the lobby, and then in the game. */
+export const FRIEND_IDS = [
+  ...(["isHere", "isReady", "waitingFor", "hasGone"] as const),
+  ...(["gone", "givenUp", "left", "back", "came"] as const),
+] as const
+type FriendId = (typeof FRIEND_IDS)[number]
 
 type Texts<Id extends string> = Readonly<Record<Id, string>>
 
@@ -212,7 +219,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       room: "Your room",
       opening: "Opening a room…",
       connecting: "Connecting…",
-      comingBack: "The connection was lost. Trying to get back…",
+      comingBack:
+        "The connection was lost. Trying to get back, for two minutes at most…",
       share: "Your friend comes in with this code, or with a link.",
       copy: "Copy invite link",
       copied: "Copied. Now send it to your friend.",
@@ -224,6 +232,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       otherVersion:
         "Somebody came with another version of the game. Reload this page and theirs, and share the new code.",
       failed: "Not connected",
+      over: "The game is over",
       you: "you",
       someone: "Your friend",
       yourFriend: "your friend",
@@ -242,18 +251,26 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
         "Your friend's room is there, but your two networks let no connection through. Another network may help, such as a phone's.",
       replaced:
         "You are playing in another window now. Go on there, and close this one.",
-      full: "This room is full. Two are in it already.",
+      full: "Nobody else can come in now. If you were in this game, try again in a minute.",
       left: "Your friend has closed the room.",
       other: "Something went wrong with the connection. Try again.",
       otherVersion:
         "You two have different versions of the game. Reload both pages, and join with the new code.",
       lost: "The connection to your friend was lost, and didn't come back.",
+      gameLost:
+        "The connection to your friend was lost, and didn't come back. If they closed the game, it is over for both of you. If they still play, try again: you go on from where you were.",
+      gameOver: "Your friend has left, so the game is over for both of you.",
     },
     friend: {
       isHere: "{{name}} is here. Press Ready, both of you, to start.",
       isReady: "{{name}} is ready. Are you?",
       waitingFor: "Waiting for {{name}} to be ready…",
       hasGone: "{{name}} has gone. The same code lets them back in.",
+      gone: "{{name}} lost the connection. Waiting for them…",
+      givenUp: "{{name}} hasn't come back. Whoever has the code can come in.",
+      left: "{{name}} has left. Whoever has the code can come in.",
+      back: "{{name}} is back.",
+      came: "{{name}} is here.",
     },
     skip: "Skip",
     shout: "One minute!",
@@ -360,7 +377,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       room: "Vuestra sala",
       opening: "Abriendo una sala…",
       connecting: "Conectando…",
-      comingBack: "Se ha perdido la conexión. Intentando volver…",
+      comingBack:
+        "Se ha perdido la conexión. Intentando volver, durante dos minutos como mucho…",
       share: "La otra persona entra con este código o con un enlace.",
       copy: "Copiar enlace de invitación",
       copied: "Copiado. Ahora envíaselo a la otra persona.",
@@ -372,6 +390,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       otherVersion:
         "Alguien ha venido con otra versión del juego. Recargad las dos páginas y comparte el código nuevo.",
       failed: "Sin conexión",
+      over: "Fin de la partida",
       you: "tú",
       someone: "La otra persona",
       yourFriend: "la otra persona",
@@ -390,18 +409,27 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
         "La sala existe, pero vuestras dos redes no dejan pasar la conexión. Otra red puede ayudar, como la de un móvil.",
       replaced:
         "Ahora estás jugando en otra ventana. Sigue allí y cierra esta.",
-      full: "Esta sala está llena. Ya hay dos personas dentro.",
+      full: "Ahora no puede entrar nadie más. Si estabas en esta partida, inténtalo otra vez en un minuto.",
       left: "La otra persona ha cerrado la sala.",
       other: "Algo ha fallado en la conexión. Inténtalo de nuevo.",
       otherVersion:
         "Tenéis versiones distintas del juego. Recargad las dos páginas y entra con el código nuevo.",
       lost: "Se ha perdido la conexión con la otra persona, y no ha vuelto.",
+      gameLost:
+        "Se ha perdido la conexión con la otra persona, y no ha vuelto. Si ha cerrado el juego, la partida ha terminado para los dos. Si sigue jugando, inténtalo de nuevo: seguirás donde estabas.",
+      gameOver:
+        "La otra persona se ha ido, así que la partida ha terminado para los dos.",
     },
     friend: {
       isHere: "{{name}} ya está aquí. Pulsad «Listo» los dos para empezar.",
       isReady: "{{name}} quiere empezar. ¿Y tú?",
       waitingFor: "Esperando a {{name}}…",
       hasGone: "{{name}} se ha ido. Puede volver con el mismo código.",
+      gone: "{{name}} ha perdido la conexión. Esperando a que vuelva…",
+      givenUp: "{{name}} no ha vuelto. Puede entrar quien tenga el código.",
+      left: "{{name}} se ha ido. Puede entrar quien tenga el código.",
+      back: "{{name}} ha vuelto.",
+      came: "{{name}} ya está aquí.",
     },
     skip: "Saltar",
     shout: "¡Un momento!",

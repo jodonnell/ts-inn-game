@@ -8,6 +8,7 @@ import { createKeyboard } from "./session/keyboard"
 import type { Game } from "./session/localGame"
 import { createMemory } from "./session/memory"
 import { createMenu } from "./session/menu"
+import type { FriendNews } from "./session/room"
 import { PLAYERS, startSeat, type Seat } from "./session/seat"
 import { createEars } from "./session/sounds"
 import { innWorld } from "./sim/rooms"
@@ -119,15 +120,16 @@ export const startGame = (reload = () => window.location.reload()) => {
     game: Game | null
     notice: Notice | null
     friend?: string | null
+    news?: FriendNews | null
     onLeave?: (() => void) | null
   }>
   /** Shows this game, if there is one, instead of the one before. */
-  const show = ({ seat, game, notice, friend, onLeave }: Shown) => {
+  const show = ({ seat, game, notice, friend, news, onLeave }: Shown) => {
     if (game !== (shown?.game ?? null)) {
       shown?.end()
       shown = game && showGame(game, PLAYERS[seat], controls, stage)
     }
-    const playing = shown?.playing ? { ...shown.playing, friend } : null
+    const playing = shown?.playing ? { ...shown.playing, friend, news } : null
     const cannotDraw = shown && !playing
     ui.update({
       ...{ locale, playing, onLeave },

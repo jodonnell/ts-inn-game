@@ -377,6 +377,48 @@ describe("a link that is lost", () => {
     expect(friend.view()).toMatchObject({ kind: "playing", friend: "Ana" })
   })
 
+  it.each([
+    ["a Wi-Fi that went without a word", () => net.cutLinks(), 12_000],
+    [
+      "half a minute without any network",
+      () => {
+        net.setBroker("down")
+        net.cutLinks()
+        setTimeout(() => net.setBroker("up"), 30_000)
+      },
+      50_000,
+    ],
+  ])("has both play on as before after %s", async (_, lose, ms) => {
+    const { host, friend } = await startBoth(await openBoth())
+    const games = (views: RoomView[]) =>
+      new Set(
+        views.flatMap((view) => (view.kind === "playing" ? view.game : [])),
+      )
+    for (const each of [host, friend]) each.do({ interactPressed: true })
+    await pass(200)
+    host.do({})
+    friend.do({ moveX: 1 })
+    await pass(500)
+    lose()
+    await pass(ms)
+    for (const each of [host, friend]) {
+      expect(each.view()).toMatchObject({ kind: "playing", news: null })
+      expect(each.state().players.map(({ id }) => id)).toEqual(["p1", "p2"])
+    }
+    expect(games(host.views).size).toBe(1)
+    expect(games(friend.views).size).toBe(2)
+    // Their new window's keys count from the first, and are predicted.
+    const from = host.state().players[1].place.x
+    friend.do({ moveX: -1 })
+    await pass(60)
+    expect(friend.state().players[1].place.x).toBeLessThan(from)
+    await pass(500)
+    const { players } = host.state()
+    expect(players[1].place.x).toBeLessThan(from - 3000)
+    expect(players[1].away).toBeUndefined()
+    expect(friend.state().step).toBeGreaterThan(host.state().step - 5)
+  })
+
   it("is given up after a while when the host is gone for good", async () => {
     const { host, friend } = await startBoth(await openBoth())
     const view = host.view()
@@ -384,7 +426,140 @@ describe("a link that is lost", () => {
     net.setBroker("down")
     net.closeLinks()
     await pass(300_000)
+    expect(friend.view()).toEqual(failed("gameLost"))
+  })
+
+  it("is given up in the lobby too, where no game is over", async () => {
+    const { friend } = await openBoth()
+    net.setBroker("down")
+    net.closeLinks()
+    await pass(300_000)
     expect(friend.view()).toEqual(failed("lost"))
+  })
+
+  it("is tried for two minutes at most, however long each try takes", async () => {
+    const { friend } = await startBoth(await openBoth())
+    net.network.broker = "silent"
+    net.closeLinks()
+    await pass(119_000)
+    expect(friend.view()).toEqual({ kind: "connecting", isBack: true })
+    await pass(1500)
+    expect(friend.view()).toEqual(failed("gameLost"))
+    expect(net.peers.at(-1)!.destroyed).toBe(true)
+  })
+
+  it("doesn't end the game later on, once it is back", async () => {
+    const { friend } = await startBoth(await openBoth())
+    net.closeLinks()
+    await pass(130_000)
+    expect(friend.view()).toMatchObject({ kind: "playing", isLost: false })
+  })
+
+  it("has two minutes again after it was back", async () => {
+    const { friend } = await startBoth(await openBoth())
+    net.closeLinks()
+    await pass(2000)
+    await pass(117_500)
+    net.network.broker = "silent"
+    net.closeLinks()
+    await pass(60_000)
+    expect(friend.view()).toEqual({ kind: "connecting", isBack: true })
+  })
+})
+
+describe("the host in the game", () => {
+  const invite = { code: "ABC234", isFindable: true }
+
+  it("is told that the friend is gone, plays on, and that they are back", async () => {
+    const token = createToken()
+    const { host, friend } = await startBoth(await openBoth(token))
+    expect(host.view()).toMatchObject({ news: null })
+    net.closeLinks()
+    friend.leave()
+    await pass(100)
+    expect(host.view()).toMatchObject({
+      ...{ kind: "playing", isLost: false, friend: "Bo" },
+      news: { kind: "gone", ...invite },
+    })
+    const { step } = host.state()
+    await pass(1000)
+    expect(host.state().step).toBe(step + 20)
+
+    openFriend("Bo", token)
+    await pass(100)
+    expect(host.view()).toMatchObject({ friend: "Bo", news: { kind: "back" } })
+    await pass(5000)
+    expect(host.view()).toMatchObject({ friend: "Bo", news: null })
+  })
+
+  it("hears when the place is given up, and who comes instead", async () => {
+    const { host, friend } = await startBoth(await openBoth())
+    net.closeLinks()
+    friend.leave()
+    await pass(59_000)
+    expect(host.view()).toMatchObject({ news: { kind: "gone" } })
+    await pass(1500)
+    expect(host.view()).toMatchObject({
+      ...{ friend: "Bo", news: { kind: "givenUp", ...invite } },
+    })
+    openFriend("Cy")
+    await pass(100)
+    expect(host.view()).toMatchObject({ friend: "Cy", news: { kind: "came" } })
+  })
+
+  it("hears when the friend leaves, and can invite anybody at once", async () => {
+    const { host, friend } = await startBoth(await openBoth())
+    friend.leave()
+    await pass(100)
+    expect(host.view()).toMatchObject({
+      ...{ friend: "Bo", news: { kind: "left", ...invite } },
+    })
+    // No word of a minute that nobody waits for
+    await pass(61_000)
+    expect(host.view()).toMatchObject({ news: { kind: "left" } })
+    net.setBroker("down")
+    await pass(100)
+    expect(host.view()).toMatchObject({ news: { isFindable: false } })
+  })
+
+  it("isn't told of a friend who was back before they were missed", async () => {
+    const token = createToken()
+    const { host } = await startBoth(await openBoth(token))
+    const before = host.views.length
+    const back = openFriend("Bo", token)
+    await pass(6000)
+    expect(back.view()).toMatchObject({ kind: "playing" })
+    const since = host.views.slice(before)
+    expect(since.length).toBeGreaterThan(0)
+    for (const view of since) expect(view).toMatchObject({ news: null })
+  })
+
+  it("isn't told in the game of who was gone in the lobby", async () => {
+    const token = createToken()
+    const { host, friend } = await openBoth(token)
+    net.closeLinks()
+    friend.leave()
+    await pass(1000)
+    const back = openFriend("Bo", token)
+    await pass(100)
+    await startBoth({ host, friend: back })
+    expect(host.view()).toMatchObject({ kind: "playing", news: null })
+    await pass(61_000)
+    expect(host.view()).toMatchObject({ kind: "playing", news: null })
+  })
+
+  it("isn't told of the one before when the friend is gone twice", async () => {
+    const token = createToken()
+    const { host, friend } = await startBoth(await openBoth(token))
+    net.closeLinks()
+    friend.leave()
+    await pass(59_500)
+    const back = openFriend("Bo", token)
+    await pass(200)
+    net.closeLinks()
+    back.leave()
+    await pass(5000)
+    expect(host.view()).toMatchObject({ news: { kind: "gone" } })
   })
 })
 
@@ -396,7 +571,8 @@ describe("leaving", () => {
       const shown = host.views.length
       host.leave()
       await pass(100)
-      expect(friend.view()).toEqual(failed("left"))
+      const problem = where === "game" ? "gameOver" : "left"
+      expect(friend.view()).toEqual(failed(problem))
       const tries = net.peers.length
       await pass(60_000)
       expect(net.peers).toHaveLength(tries)
@@ -405,6 +581,56 @@ describe("leaving", () => {
       expect(length).toBe(shown)
       friend.leave()
     }
+  })
+
+  it("is what a host does who closes or reloads the page", async () => {
+    // Both are in one page here, and only the host's goes.
+    const add = vi.spyOn(window, "addEventListener")
+    const host = openHost()
+    const goes = add.mock.calls.filter(([type]) => type === "pagehide")
+    add.mockRestore()
+    await pass(100)
+    const friend = openFriend()
+    await pass(100)
+    await startBoth({ host, friend })
+    for (const [, listener] of goes)
+      (listener as (event: Event) => void)(new Event("pagehide"))
+    await pass(100)
+    expect(friend.view()).toEqual(failed("gameOver"))
+  })
+
+  it("leaves nothing that runs or listens, also while the link is lost", async () => {
+    const listeners = new Set<unknown>()
+    const { addEventListener: add, removeEventListener: remove } = window
+    vi.spyOn(window, "addEventListener").mockImplementation(
+      (type: string, listener: EventListenerOrEventListenerObject) => {
+        if (type === "pagehide") listeners.add(listener)
+        add.call(window, type, listener)
+      },
+    )
+    vi.spyOn(window, "removeEventListener").mockImplementation(
+      (type: string, listener: EventListenerOrEventListenerObject) => {
+        if (type === "pagehide") listeners.delete(listener)
+        remove.call(window, type, listener)
+      },
+    )
+    const { host, friend } = await startBoth(await openBoth())
+    const view = host.view()
+    expect(listeners.size).toBeGreaterThan(0)
+    net.network.broker = "silent"
+    net.closeLinks()
+    await pass(1000)
+    expect(host.view()).toMatchObject({ news: { kind: "gone" } })
+    expect(friend.view()).toEqual({ kind: "connecting", isBack: true })
+    host.leave()
+    friend.leave()
+    if (view?.kind === "playing") view.game.stop()
+    // What was on its way
+    await pass(1000)
+    expect(vi.getTimerCount()).toBe(0)
+    expect(listeners.size).toBe(0)
+    vi.mocked(window.addEventListener).mockRestore()
+    vi.mocked(window.removeEventListener).mockRestore()
   })
 
   it("works at any time, and nothing is shown after it", async () => {
