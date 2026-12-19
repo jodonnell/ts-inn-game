@@ -733,6 +733,87 @@ describe("someone with nothing to do", () => {
   })
 })
 
+describe("people in bed in the opening scene", () => {
+  const [DARK, TEXTS, LENGTH] = [130, 260, 390]
+  const opening = createGame(innWorld, {
+    ...{ seed: 1, players: ["ann", "bob", "cat"], scene: true },
+  })
+  const inn = createInnScene(innWorld)
+  const { scene } = inn
+  const showAt = (step: number, playFrom: number | null = null, alpha = 0) =>
+    inn.show({ ...still({ ...opening, step, playFrom }), alpha }, "ann")
+  const jointOf = (id: string, joint: (typeof JOINTS)[number]) => {
+    scene.updateMatrixWorld()
+    const { bones } = (find(scene, id) as SkinnedMesh).skeleton
+    return bones[JOINTS.indexOf(joint)]
+  }
+  const jointsOf = (id: string) =>
+    JOINTS.map((joint) => jointOf(id, joint).getWorldPosition(new Vector3()))
+  const clothOf = (name: string) =>
+    Float32Array.from(
+      (find(scene, name) as Mesh).geometry.getAttribute("position").array,
+    )
+
+  it("are asleep with their heads on their pillows, and the rest stand", () => {
+    showAt(DARK)
+    for (const [id, x, z] of [
+      ["ann", 1.5, 4.8],
+      ["bob", 1.6, 7.8],
+    ] as const) {
+      const [hips, neck] = [jointOf(id, "body"), jointOf(id, "head")].map(
+        (joint) => joint.getWorldPosition(new Vector3()),
+      )
+      expect(Math.abs(neck.x - x)).toBeLessThan(0.1)
+      expect(Math.abs(neck.z - z)).toBeLessThan(0.1)
+      expect(neck.y - hips.y).toBeLessThan(0.15)
+      expect(jointOf(id, "eyes").scale.y).toBeLessThan(0.1)
+    }
+    expect(spotOf(scene, "cat").y).toBe(0)
+    expect(
+      jointOf("cat", "head").getWorldPosition(new Vector3()).y,
+    ).toBeCloseTo(BODY.neck, 1)
+  })
+
+  it("lie under a quilt and a blanket, which are as ever in play", () => {
+    const made = ["quilt", "blanket"].map((name) => {
+      showAt(LENGTH, LENGTH)
+      const inPlay = clothOf(name)
+      showAt(DARK)
+      expect(clothOf(name)).not.toEqual(inPlay)
+      return [name, inPlay] as const
+    })
+    showAt(TEXTS, TEXTS)
+    showAt(TEXTS + 10, TEXTS)
+    for (const [name, inPlay] of made) expect(clothOf(name)).toEqual(inPlay)
+  })
+
+  it("are where play has them as it begins, without a jump", () => {
+    for (const id of ["ann", "bob"]) {
+      showAt(LENGTH - 1, null, 0.9)
+      const last = jointsOf(id)
+      showAt(LENGTH, LENGTH)
+      jointsOf(id).forEach((joint, i) => {
+        expect(joint.distanceTo(last[i])).toBeLessThan(0.02)
+      })
+      expect(spotOf(scene, id).y).toBe(0)
+    }
+  })
+
+  it("are shown the same to whoever comes in halfway", () => {
+    showAt(TEXTS + 20)
+    const shown = jointsOf("ann")
+    const late = createInnScene(innWorld)
+    late.show(still({ ...opening, step: TEXTS + 20 }), "ann")
+    late.scene.updateMatrixWorld()
+    const { bones } = (find(late.scene, "ann") as SkinnedMesh).skeleton
+    bones.forEach((bone, i) => {
+      const at = bone.getWorldPosition(new Vector3())
+      expect(at.distanceTo(shown[i])).toBeLessThan(0.02)
+    })
+    late.dispose()
+  })
+})
+
 describe("what players judge a room by", () => {
   const withFixture = (id: string, done: boolean) => {
     const state = game({ ann: room2 })
@@ -1563,6 +1644,13 @@ describe("the things the scene is made of", () => {
     inn.show(still(busy), "ann")
     const players = busy.players.map((each) => ({ ...each, workIn: 0 }))
     inn.show(still({ ...busy, players }), "ann")
+    // The opening scene, where someone is in bed
+    const scene = createGame(innWorld, {
+      ...{ seed: 1, players: ["ann", "bob"], scene: true },
+    })
+    for (const step of [130, 300, 375]) {
+      inn.show(still({ ...scene, step }), "ann")
+    }
     // Someone leaves, and comes back.
     inn.show(still(game({ ann: hall })), "ann")
     inn.show(still(game({ ann: hall, bob: hall }, { guests })), "ann")

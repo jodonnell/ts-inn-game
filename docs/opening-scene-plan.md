@@ -15,7 +15,7 @@ branch. Work through the items in order. Each item is one PR.
 - [x] 4 **Black screen and sound.** Start in black with the bell and thunder, then show the room.
 - [x] 5 **Storm light.** A dark bedroom, with faint window light, and the storm's flash and thunder at their
       set moments.
-- [ ] 6 **In bed.** The manager lies in bed, shouts "One minute!" in English or Spanish, then gets up.
+- [x] 6 **In bed.** The manager lies in bed, shouts "One minute!" in English or Spanish, then gets up.
 - [ ] 7 **Staff texts.** The sick call and the resignation, on a phone by the bed.
 
 ## Decided
@@ -50,6 +50,15 @@ branch. Work through the items in order. Each item is one PR.
   Anything else the scene lights, like the glow of the phone, can fade out with `left`.
 - The black is the canvas itself, darkened by `src/render/gameView.ts`. It hides nothing that the UI draws, so
   whatever the UI gets for the scene must not show before `dark`.
+- **Who is in bed:** `inBedAt(bed, state, alpha, isCalm)` in `src/render/inBed.ts` gives how someone lies and what
+  covers them, or null in play. It goes by who stands at `by-bed` and `by-daybed`; anyone else just stands. After a
+  skip they get up in the same third of a second as the light comes up. The quilt and the blanket are the ones of
+  play, moved by `src/render/bedding.ts`.
+- In `texts` the manager is up on the left hand, with the head at about (1.7, 1.3, 4.8) in tiles, and looks at
+  (2.5, 0.6, 4.4), on the nightstand, where the phone goes. `headOf` gives the head at any moment. No pose reaches
+  for the phone yet.
+- "One minute!" stays for 2.6 seconds, so for 1.1 seconds into `texts`: show the first text after that. It is
+  `Hud.shout`, over the manager's head (`overManager` in `src/ui/Floating.tsx`).
 - The colours of the dark room are `UNLIT` in `src/render/storm.ts`. The bedside lamp comes on with all others as
   `getUp` starts, over a second. To have it come on alone needs a level for each lamp in `lights.ts`.
 - In the scene the HUD has only a "Skip" button in the lower right corner, and only once a key or the mouse is

@@ -86,3 +86,8 @@
 - (opening 4) Only the keyboard and the mouse bring up the "Skip" button. On a gamepad, the button that would skip does so at once. Default: fine.
 - (opening 5) Is the dark room dark enough, or too dark on your screen? Default: the bed, daybed and door can just be made out. The colours are `UNLIT` in `src/render/storm.ts`.
 - (opening 5) All lamps come on together as they get up, as if by one switch. Should the bedside lamp come first? Default: together.
+- (opening 6) Everyone sleeps in what they wear by day, shoes and all. Nightclothes would have to change out of sight, and they get up in full view. Default: so for now; the quilt hides it until they sit up.
+- (opening 6) The quilt draws itself up behind the manager as they step away, so the bed is made when play begins. Default: so, as an unmade bed is a job.
+- (opening 6) What does the manager shout in Spanish? Default: "¡Un momento!", which is more usual there than "¡Un minuto!".
+- (opening 6) The first player is the manager, and only they shout. A third and fourth player stand in the dark room. Default: fine until there are more than two.
+- (opening 6) The mustard cushion of the daybed now lies at its north end in play too, to lay a head on. Default: it stays there.

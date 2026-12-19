@@ -287,6 +287,45 @@ describe("a guest's feelings", () => {
   })
 })
 
+describe("someone in bed", () => {
+  const of = (pose: PoseName, share = 1, seconds = 1) =>
+    poseAt(pose, {
+      seconds,
+      isCalm: false,
+      job: { spot: { x: 0, z: 0 }, share },
+    })
+  /** How far up from the bed the chest is bent. */
+  const leanOf = (pose: PoseName) => of(pose).body.lean
+
+  it("sleeps with eyes shut and slow breaths until they wake", () => {
+    const chests = Array.from(
+      { length: 40 },
+      (_, i) => of("wake", 0, i / 4).body.lean,
+    )
+    expect(Math.max(...chests) - Math.min(...chests)).toBeGreaterThan(0.01)
+    expect(of("wake", 0).face.eyes).toBe(0)
+    expect(of("wake", 1).face.eyes).toBeGreaterThan(0.6)
+    // On a pillow
+    expect(of("wake", 0).head.nod).toBeGreaterThan(0.2)
+  })
+
+  it("starts with wide eyes, and calls out with an open mouth", () => {
+    expect(of("startle").face.eyes).toBeGreaterThan(1.1)
+    expect(of("startle").body.lean).toBeGreaterThan(leanOf("wake"))
+    expect(of("callOut").face.open).toBeGreaterThan(0.4)
+  })
+
+  it("comes up bit by bit: to call, on a hand, and to the edge of the bed", () => {
+    expect(leanOf("callOut")).toBeGreaterThan(leanOf("wake") + 0.1)
+    expect(leanOf("propUp")).toBeGreaterThan(leanOf("callOut") + 0.2)
+    // They look to their left, where the nightstand is.
+    expect(of("propUp").head.turn).toBeGreaterThan(0.5)
+    const { body, legs } = of("perch")
+    expect(body.rise).toBeLessThan(-0.05)
+    for (const side of SIDES) expect(legs[side].ahead).toBeGreaterThan(0.1)
+  })
+})
+
 describe("someone who takes or gives a key", () => {
   const spot = { x: 0.2, y: 0.95, z: 0.22 }
   const reaching = (share: number, more: Partial<Doing> = {}) =>

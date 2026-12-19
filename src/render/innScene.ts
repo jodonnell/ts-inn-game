@@ -18,7 +18,9 @@ import { createCrowd } from "./crowd"
 import { daylightAt } from "./daylight"
 import type { Frame } from "./frame"
 import { createFlight, hookOf } from "./handing"
+import { createBedding } from "./bedding"
 import { makeBed, unmakeBed } from "./beds"
+import { bedsIn, inBedAt } from "./inBed"
 import { createLights, shadeWindowLight } from "./lights"
 import { openingAt } from "./opening"
 import type { Quality } from "./quality"
@@ -213,6 +215,19 @@ export const createInnScene = (world: World, config = CONFIG): InnScene => {
     }
   }
 
+  /** What people sleep under in the opening scene. */
+  const bedding = bedsIn(world, config).map((bed) => {
+    const { shape, lay } = createBedding(bed)
+    const name = bed.kind === "bed" ? "quilt" : "blanket"
+    rooms.get(bed.start.map)!.add(meshOf(shape, name))
+    return { bed, lay }
+  })
+  const showBedding = ({ current, alpha }: Frame, isCalm: boolean) => {
+    for (const { bed, lay } of bedding) {
+      lay(inBedAt(bed, current, alpha, isCalm, config)?.cover ?? null)
+    }
+  }
+
   /** Where each key hangs, by its room. */
   const hooks = Object.entries(world.guestRooms).map(
     ([room, { keySlot }], i) => ({
@@ -318,6 +333,7 @@ export const createInnScene = (world: World, config = CONFIG): InnScene => {
       const fallen = reducedMotion ? 0.7 : drops % 1
       fixtures.forEach((showFixture) => showFixture(current, fallen))
       showMud(current, map)
+      showBedding(frame, reducedMotion)
       crowd.show(frame, map, reducedMotion)
       showKeys(frame, map)
       const before = previous.players.find(({ id }) => id === playerId)

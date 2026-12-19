@@ -5,10 +5,11 @@ import {
   type WindowSize,
 } from "@/src/render/camera"
 import type { Picture } from "@/src/render/gameView"
+import { bedsIn, headOf, inBedAt } from "@/src/render/inBed"
 import { placeBetween } from "@/src/render/smoothing"
 import { toSpace } from "@/src/render/space"
 import type { GameState } from "@/src/sim/state"
-import type { Rect } from "@/src/sim/world"
+import type { Rect, World } from "@/src/sim/world"
 import type { Person } from "./hud"
 import { useEachPicture, type Pictures } from "./pictures"
 
@@ -33,6 +34,21 @@ export const overPerson =
     const drawn = placeBetween(placeIn(previous), place, alpha)
     return toScreen(view, toSpace(drawn, HEAD_HEIGHT))
   }
+
+/** From the middle of the manager's head to just above it, in tiles. */
+const OVER_HEAD = 0.42
+
+/** Over the manager's head while they are in bed, or get out of it. */
+export const overManager = (world: World): Anchor => {
+  const bed = bedsIn(world).find(({ kind }) => kind === "bed")
+  return ({ frame: { current, alpha }, view }) => {
+    // Their breaths would only make it tremble.
+    const now = bed && inBedAt(bed, current, alpha, true)
+    if (!now) return null
+    const { x, y, z } = headOf(now.lying)
+    return toScreen(view, { x, y: y + OVER_HEAD, z })
+  }
+}
 
 /**
  * Under a job, as the camera sees it: by the corner of its floor that is nearest

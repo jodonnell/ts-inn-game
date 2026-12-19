@@ -24,7 +24,7 @@ export type Opening = Readonly<{
 const SEEN_SECONDS = 1
 const LIT_SECONDS = 1
 /** How long play takes to look as it should, from wherever the scene was cut. */
-const CUT_SECONDS = 1 / 3
+export const CUT_SECONDS = 1 / 3
 
 type Moment = Pick<GameState, "step" | "playFrom">
 

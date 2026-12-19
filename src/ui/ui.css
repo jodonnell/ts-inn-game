@@ -201,6 +201,30 @@
   background: var(--ink);
 }
 
+/* Said out loud, with its tip towards who says it */
+.shout {
+  position: relative;
+  margin-bottom: 0.6em;
+  padding: 0.3em 0.9em 0.35em;
+  border-radius: 1.1em;
+  font-size: 1.35em;
+  font-weight: 700;
+}
+
+.shout::after {
+  position: absolute;
+  bottom: calc(-0.35em - 2px);
+  left: calc(50% - 0.35em);
+  width: 0.7em;
+  height: 0.7em;
+  border: solid var(--edge);
+  border-width: 0 2px 2px 0;
+  background: inherit;
+  content: "";
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+  rotate: 45deg;
+}
+
 .conversation {
   position: absolute;
   bottom: 1rem;
@@ -293,6 +317,11 @@
     animation: appears 0.6s ease-out;
   }
 
+  .shout {
+    transform-origin: 50% 120%;
+    animation: shouted 0.18s ease-out;
+  }
+
   .clock {
     animation: appears 0.33s ease-out;
   }
@@ -300,6 +329,13 @@
   @keyframes appears {
     from {
       opacity: 0;
+    }
+  }
+
+  @keyframes shouted {
+    from {
+      opacity: 0;
+      scale: 0.7;
     }
   }
 

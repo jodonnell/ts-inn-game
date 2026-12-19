@@ -20,7 +20,7 @@ import { strideOf, walkAt } from "./stride"
 /** A key is held up beside the head, clear of the body, for everyone to see. */
 const HOLDING = armTowards("left", { x: 0.37, y: 1.02, z: 0 }, 0.2)
 
-const mix = (from: Stance, to: Stance, share: number): Stance =>
+export const mix = (from: Stance, to: Stance, share: number): Stance =>
   share >= 1
     ? to
     : {

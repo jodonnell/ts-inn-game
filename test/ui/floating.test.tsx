@@ -2,11 +2,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { render } from "@testing-library/react"
 import { toScreen } from "@/src/render/camera"
+import { bedsIn } from "@/src/render/inBed"
 import { toSpace } from "@/src/render/space"
 import { innWorld } from "@/src/sim/rooms"
 import {
   Floating,
   HEAD_HEIGHT,
+  overManager,
   overPerson,
   placeBy,
   underJob,
@@ -70,6 +72,25 @@ describe("what things are put over", () => {
       toScreen(picture.view, toSpace(desk, HEAD_HEIGHT)),
     )
     expect(overPerson({ kind: "player", id: "cat" })(picture)).toBeNull()
+  })
+
+  it("is the head of the manager in bed, wherever it is as they sit up", () => {
+    const { start, area } = bedsIn(innWorld)[0]
+    const over = (step: number, playFrom: number | null = null) => {
+      const state = gameWith({ ann: { place: start } }, { step, playFrom })
+      return {
+        spot: overManager(innWorld)(pictureOf(state)),
+        ...pictureOf(state),
+      }
+    }
+    const { spot, view } = over(206)
+    const pillow = toScreen(view, { x: area.x + 0.5, y: 1.4, z: area.z + 0.5 })
+    expect(Math.abs(spot!.x - pillow.x)).toBeLessThan(40)
+    expect(Math.abs(spot!.y - pillow.y)).toBeLessThan(40)
+    const up = toScreen(view, toSpace(start, HEAD_HEIGHT))
+    const last = over(389).spot!
+    expect(Math.hypot(last.x - up.x, last.y - up.y)).toBeLessThan(15)
+    expect(over(500, 390).spot).toBeNull()
   })
 
   it("is the front of a job, clear of the heads of those working on it", () => {

@@ -50,7 +50,9 @@ test("is quite black at first, until the room comes up in the dark", async ({
   await waitFor(page, "secondThunder")
   const picture = await getPicture(page)
   expect(brightestOf(picture)).toBeGreaterThan(60)
-  // Nothing is over it, as the clock is in play.
+  // Nothing else is over it, as the clock is in play.
+  await expect(page.locator(".ui")).toHaveText("One minute!")
+  await waitFor(page, "texts")
   await expect(page.locator(".ui")).toHaveText("")
 })
 

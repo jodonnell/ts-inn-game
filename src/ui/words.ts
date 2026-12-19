@@ -37,6 +37,7 @@ type Language = Readonly<{
   lost: string
   play: string
   skip: string
+  shout: string
   skipWaiting: string
   skipWaitedFor: string
 }>
@@ -112,6 +113,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     lost: "Player 1's window has gone quiet, so the game has stopped. Keep both windows in view, side by side, and it goes on by itself.",
     play: "Play",
     skip: "Skip",
+    shout: "One minute!",
     skipWaiting: "Waiting for the other player",
     skipWaitedFor: "The other player wants to skip",
   },
@@ -182,6 +184,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     lost: "La ventana del jugador 1 no responde y el juego se ha parado. Deja las dos ventanas a la vista, una al lado de la otra, y seguirá solo.",
     play: "Jugar",
     skip: "Saltar",
+    shout: "¡Un momento!",
     skipWaiting: "Esperando al otro jugador",
     skipWaitedFor: "El otro jugador quiere saltar",
   },
@@ -236,6 +239,8 @@ export const createWords = (locale: Locale) => {
     play: () => i18n.t("play"),
     /** Skips the opening scene. */
     skip: () => i18n.t("skip"),
+    /** What the manager shouts at the bell, from bed. */
+    shout: () => i18n.t("shout"),
     /** Another player hasn't asked to skip it yet, or has when this one hasn't. */
     skipWaiting: () => i18n.t("skipWaiting"),
     skipWaitedFor: () => i18n.t("skipWaitedFor"),

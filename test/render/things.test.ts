@@ -7,9 +7,10 @@ import {
   Vector3,
   type BufferGeometry,
 } from "three"
-import { makeBed, ownBed, unmakeBed } from "@/src/render/beds"
+import { makeBed, ownQuilt, smoothOn, unmakeBed } from "@/src/render/beds"
 import { PATTERNS } from "@/src/render/patterns"
 import { RUG_HEIGHT } from "@/src/render/rugs"
+import { daybed } from "@/src/render/seats"
 import {
   bucket,
   BUCKET_WATER,
@@ -126,8 +127,10 @@ describe("the manager's own bed", () => {
   const quiltIn = (corners: readonly Seen[]) =>
     corners.filter(({ pattern }) => pattern === "sprigs")
 
+  const quilt = () => ownQuilt(area, smoothOn(area))
+
   it("is made, with a smooth blanket over it", () => {
-    const onTop = quiltIn(cornersOf(ownBed(area))).filter(
+    const onTop = quiltIn(cornersOf(quilt())).filter(
       ({ x, z }) => x > 1.25 && x < 1.75 && z > 5 && z < 5.7,
     )
     const heights = onTop.map(({ y }) => y)
@@ -145,7 +148,7 @@ describe("the manager's own bed", () => {
     const guests = [makeBed, unmakeBed].flatMap((bed) => [
       ...colorsOf(bed({ ...area, width: 2 })),
     ])
-    const own = [...colorsOf(ownBed(area))]
+    const own = [...colorsOf(quilt())]
     expect(own.length).toBeGreaterThan(1)
     for (const color of own) expect(guests).not.toContain(color)
   })
@@ -267,4 +270,28 @@ describe("keys", () => {
     expect(covers.some(({ pattern }) => pattern === "wood")).toBe(true)
     expect(Math.max(...covers.map(({ gloss }) => gloss))).toBeGreaterThan(1)
   })
+})
+
+it("has the pillow of the daybed lie on its seat, and not in it", () => {
+  const parts = daybed({ x: 0, z: 0, width: 1, depth: 2 }).map(
+    (shape) => new Mesh(shape, new MeshBasicMaterial()),
+  )
+  const isMustard = ({ geometry }: (typeof parts)[number]) =>
+    cornersOf(geometry).every(({ r, b }) => r > 0.5 && b < 0.2)
+  const [pillow, ...others] = parts.filter(isMustard)
+  expect(others).toEqual([])
+  const { min, max } = new Box3().setFromObject(pillow)
+  let seen = 0
+  const under: string[] = []
+  for (let x = min.x; x < max.x; x += 0.02) {
+    for (let z = min.z; z < max.z; z += 0.02) {
+      const down = new Raycaster(new Vector3(x, 3, z), new Vector3(0, -1, 0))
+      const hits = down.intersectObjects(parts)
+      if (!hits.some(({ object }) => object === pillow)) continue
+      seen += 1
+      if (hits[0].object !== pillow) under.push(`${x}, ${z}`)
+    }
+  }
+  expect(seen).toBeGreaterThan(200)
+  expect(under).toEqual([])
 })

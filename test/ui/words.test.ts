@@ -137,7 +137,7 @@ it("has every word in both languages, none of them the same", () => {
       ...[words.hold(), words.unfinished(), words.lost()],
       ...[words.waitingFor(1), words.waitingFor(2)],
       ...[words.taken(1), words.taken(2)],
-      ...[words.play(), words.skip()],
+      ...[words.play(), words.skip(), words.shout()],
       ...[words.skipWaiting(), words.skipWaitedFor()],
       ...(["mud", "bed", "leak"] as const).flatMap((job) => [
         words.job(job),

@@ -4,7 +4,7 @@ import type { Controls } from "@/src/session/controls"
 import type { GameState } from "@/src/sim/state"
 import type { World } from "@/src/sim/world"
 import { Conversation } from "./Conversation"
-import { Floating, overPerson, underJob } from "./Floating"
+import { Floating, overManager, overPerson, underJob } from "./Floating"
 import { createHud, type Hud, type StartedJob } from "./hud"
 import { useEachPicture, type Pictures } from "./pictures"
 import { SkipScene } from "./SkipScene"
@@ -76,6 +76,7 @@ export const GameHud = ({ words, playing }: GameHudProps) => {
     () => createHud(world, pictures, playerId),
     [world, pictures, playerId],
   )
+  const overShout = useMemo(() => overManager(world), [world])
   const hud = useSyncExternalStore(pictures.watch, getHud)
   if (!hud) return null
   return (
@@ -92,6 +93,13 @@ export const GameHud = ({ words, playing }: GameHudProps) => {
           onSkip={controls.skipScene}
         />
       )}
+      <div className="shouts" aria-live="polite">
+        {hud.shout && (
+          <Floating pictures={pictures} by={overShout}>
+            <p className="shout note">{words.shout()}</p>
+          </Floating>
+        )}
+      </div>
       {hud.jobs.map((job) => (
         <Floating
           key={job.id}

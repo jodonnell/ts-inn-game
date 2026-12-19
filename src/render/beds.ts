@@ -175,20 +175,30 @@ type Cover = Readonly<{
   patch: (column: number, row: number) => number
   blanket: number
   hem: number
-  pillows: readonly BufferGeometry[]
+  /** Whether it bends along the bed, and not only across it. */
+  isSoft?: boolean
 }>
 
-/** The quilt pulled up and smooth, and its sheet folded over. */
-const coveredBed = (area: Area, look: Cover) => {
-  const { x, z, width, depth } = area
-  const middle = x + width / 2
-  const [across, along] = look.patches
-  const flat = width / 2 - MATTRESS.side + 0.015
-  const hang = 0.26
-  const top = MATTRESS.top + 0.018
-  const [head, foot] = [z + 0.78, z + depth - MATTRESS.foot + 0.005]
-  /** Across the bed from -1 to 1, hanging down at both sides. */
-  const lie = (aside: number, down: number, lift: number) => {
+/** Where a quilt ends on a bed, and how it hangs, with the bed's top under it. */
+export const quiltOn = ({ x, z, width, depth }: Area) => ({
+  middle: x + width / 2,
+  flat: width / 2 - MATTRESS.side + 0.015,
+  hang: 0.26,
+  top: MATTRESS.top + 0.018,
+  head: z + 0.78,
+  foot: z + depth - MATTRESS.foot + 0.005,
+})
+
+/**
+ * Where a spot of a quilt lies on a bed: across it from -1 to 1, hanging down at
+ * both sides, so far south, and so far off the bed.
+ */
+export type Lay = (aside: number, down: number, lift: number) => Corner3
+
+/** How it lies on a bed that is made. */
+export const smoothOn = (area: Area): Lay => {
+  const { middle, flat, hang, top } = quiltOn(area)
+  return (aside, down, lift) => {
     const out = aside * (flat + hang)
     const over = Math.max(0, Math.abs(out) - flat)
     const fold = over > 0 ? 0.012 * Math.sin(down * 17) : 0
@@ -196,8 +206,14 @@ const coveredBed = (area: Area, look: Cover) => {
       middle + Math.sign(out) * (Math.min(flat, Math.abs(out)) + lift + fold),
       top + lift - over - (over > 0 ? 0 : 0.012 * Math.abs(aside) ** 6),
       down,
-    ] as const
+    ]
   }
+}
+
+/** A quilt pulled up, with its sheet folded over. */
+const quiltShapes = (area: Area, look: Cover, lie: Lay) => {
+  const { head, foot } = quiltOn(area)
+  const [across, along] = look.patches
   const strip = (
     [from, to]: readonly [number, number],
     lift: number,
@@ -210,55 +226,62 @@ const coveredBed = (area: Area, look: Cover) => {
       (u, v) => lie(2 * u - 1, to + (from - to) * v, lift),
       color,
     )
-  return join([
-    ...frame(area),
-    ...look.pillows,
+  return [
     quilted(
       strip(
         [head, foot],
         0,
         (u, v) => look.patch(Math.floor(u * across), Math.floor(v * along)),
-        12,
+        look.isSoft ? 24 : 12,
       ),
     ),
     // The sheet folded over it, and a blanket over its foot
-    strip([head - 0.02, head + 0.17], 0.014, SHEET),
+    strip([head - 0.02, head + 0.17], 0.014, SHEET, look.isSoft ? 5 : 1),
     strip([head + 0.13, head + 0.145], 0.0165, look.blanket),
-    strip([foot - 0.34, foot - 0.06], 0.012, look.blanket),
+    strip(
+      [foot - 0.34, foot - 0.06],
+      ...([0.012, look.blanket, look.isSoft ? 7 : 1] as const),
+    ),
     strip([foot - 0.31, foot - 0.28], 0.0145, look.hem),
     strip([foot - 0.12, foot - 0.09], 0.0145, look.hem),
-  ])
+  ]
 }
 
 /** A guest's bed, as it should be, with its pillows straight. */
 export const makeBed = (area: Area) => {
   const { x, z, width } = area
-  return coveredBed(area, {
+  const look: Cover = {
     ...{ patches: [7, 4], patch: patchwork, blanket: THROW, hem: HEM },
-    pillows: [
-      pillow(x + 0.55, z + 0.37),
-      pillow(x + width - 0.55, z + 0.37),
-      pillow(x + width / 2, z + 0.57, {
-        ...{ tip: 0.5, color: THROW, size: [0.42, 0.34, 0.15] },
-        bottom: MATTRESS.top + 0.04,
-      }),
-    ],
-  })
+  }
+  return join([
+    ...frame(area),
+    pillow(x + 0.55, z + 0.37),
+    pillow(x + width - 0.55, z + 0.37),
+    pillow(x + width / 2, z + 0.57, {
+      ...{ tip: 0.5, color: THROW, size: [0.42, 0.34, 0.15] },
+      bottom: MATTRESS.top + 0.04,
+    }),
+    ...quiltShapes(area, look, smoothOn(area)),
+  ])
 }
 
-/** The manager's: for one, always made, and in colours that no guest's has. */
-export const ownBed = (area: Area) => {
+/** The manager's, for one. Its quilt is apart, as they sleep under it. */
+export const ownBed = (area: Area) =>
+  join([
+    ...frame(area),
+    pillow(area.x + area.width / 2, area.z + 0.37, {
+      size: [0.62, 0.42, 0.19],
+    }),
+  ])
+
+/** The quilt of the manager's bed, in colours that no guest's has. */
+export const ownQuilt = (area: Area, lie: Lay) => {
   const quilt = [0xb5503a, 0xc4654a, 0xa34632]
-  return coveredBed(area, {
-    patches: [5, 4],
+  const look: Cover = {
+    ...{ patches: [5, 4], blanket: 0x3b5a94, hem: 0xe9c46a, isSoft: true },
     patch: (column, row) => quilt[(column + row * 2) % quilt.length],
-    ...{ blanket: 0x3b5a94, hem: 0xe9c46a },
-    pillows: [
-      pillow(area.x + area.width / 2, area.z + 0.37, {
-        size: [0.62, 0.42, 0.19],
-      }),
-    ],
-  })
+  }
+  return join(quiltShapes(area, look, lie))
 }
 
 /**

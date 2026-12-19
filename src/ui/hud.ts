@@ -4,6 +4,7 @@ import { CONFIG, type Config } from "@/src/sim/config"
 import type { LineId } from "@/src/sim/dialogue"
 import { interactionsOf, type TapTarget } from "@/src/sim/interaction"
 import { jobsIn, type Job } from "@/src/sim/jobs"
+import { sceneAt } from "@/src/sim/scene"
 import type { GameState, Player } from "@/src/sim/state"
 import { keyToGive } from "@/src/sim/talking"
 import type { World } from "@/src/sim/world"
@@ -36,6 +37,20 @@ const sceneFor = (
   return players.some(({ skips }) => skips) ? "waitedFor" : "on"
 }
 
+/** How long the manager's shout stays, from when it is heard: to read it twice. */
+const SHOUT_SECONDS = 2.6
+
+const isShouting = (state: GameState, config: Config) => {
+  const now = sceneAt(state, 0, config)
+  if (now?.part === "shout") return true
+  // It stays a little into the next part.
+  const { steps } = config.scene
+  return (
+    now?.part === "texts" &&
+    now.seconds + steps.shout / config.stepsPerSecond < SHOUT_SECONDS
+  )
+}
+
 /**
  * All that is shown over the game for one player, but for where it is and how
  * far jobs are: those change all the time, and this only now and then.
@@ -45,6 +60,8 @@ export type Hud = Readonly<{
   clock: Omit<Clock, "night"> | null
   /** The opening scene, or null once play has begun. */
   scene: SceneHud | null
+  /** Whether the manager in bed shouts now, or just has. */
+  shout: boolean
   /** What they are being told. */
   line: LineId | null
   /** What a tap and a hold would do, for the hint. Null while they work. */
@@ -104,6 +121,7 @@ export const hudOf = (
   return {
     clock: scene ? null : clock,
     scene,
+    shout: isShouting(current, config),
     line: player.talk?.line ?? null,
     tap: tap && !isWorking ? hintFor(world, current, player, tap) : null,
     hold: hold && !isWorking ? hold.type : null,

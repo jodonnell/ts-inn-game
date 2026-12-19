@@ -10,6 +10,7 @@ import {
   varnished,
   WALNUT,
   type Area,
+  type Corner3,
 } from "./shapes"
 
 /*
@@ -24,18 +25,21 @@ const RUST = 0xb5503a
 const soft = (...args: Parameters<typeof block>) =>
   cover(block(...args), "plain", 0.1)
 
+/** Where the parts of a daybed are that others go by. */
+const daybedOn = ({ x, z, width, depth }: Area) => ({
+  ...{ back: x + 0.07, front: x + width - 0.06 },
+  ...{ north: z + 0.04, south: z + depth - 0.04 },
+  ...{ arm: 0.17, armTop: 0.58 },
+})
+
 /**
  * A small sofa with its back to the west, as long as someone who lies on it. It
- * has cushions, and a blanket over one arm for whoever does.
+ * has cushions, the first of them to lay one's head on. See `daybedBlanket`.
  */
 export const daybed = (area: Area): BufferGeometry[] => {
-  const { x, z, depth } = area
-  const back = x + 0.07
-  const front = x + area.width - 0.06
-  const [north, south] = [z + 0.04, z + depth - 0.04]
-  const arm = 0.17
+  const { x } = area
+  const { back, front, north, south, arm, armTop } = daybedOn(area)
   const seat = { low: 0.16, cushion: 0.29, top: 0.45 }
-  const armTop = 0.58
   const arms = [north, south - arm]
   const half = (south - north - 2 * arm) / 2
   return [
@@ -113,43 +117,45 @@ export const daybed = (area: Area): BufferGeometry[] => {
         0.05,
       ),
     ),
-    pillow(x + 0.42, north + arm + 0.23, {
-      ...{ bottom: seat.top + 0.03, turn: 1.15, tip: 0.95 },
-      ...{ size: [0.42, 0.36, 0.14], color: MUSTARD },
+    pillow(x + 0.58, north + arm + 0.2, {
+      ...{ bottom: seat.top + 0.025, tip: 0.2 },
+      ...{ size: [0.5, 0.36, 0.15], color: MUSTARD },
     }),
     pillow(x + 0.4, south - arm - 0.22, {
       ...{ bottom: seat.top + 0.02, turn: 1.9, tip: 0.95 },
       ...{ size: [0.36, 0.32, 0.13], color: CREAM },
     }),
-    ...blanket(front, south - arm, arm, armTop),
   ]
 }
 
-/** Over an arm near its front, and down both sides of it. */
-const blanket = (front: number, from: number, wide: number, top: number) => {
+/** Where a spot of a blanket is, from 0 to 1 to the right and up. */
+export type LayFlat = (u: number, v: number) => Corner3
+
+/** The blanket that lies on a daybed. */
+export const daybedBlanket = (lie: LayFlat) =>
+  surface(16, 24, lie, (u) =>
+    [1, 3, 6].includes(Math.floor(u * 8)) ? CREAM : RUST,
+  )
+
+/** Over the south arm near its front, and down both sides of it. */
+export const overArm = (area: Area): LayFlat => {
+  const { front, south, arm: wide, armTop: top } = daybedOn(area)
+  const from = south - wide
   const [inner, outer] = [0.12, 0.3]
   const length = inner + wide + outer
-  return [
-    surface(
-      8,
-      14,
-      (u, v) => {
-        // From outside, up, over and down to the seat
-        const gone = v * length
-        const over = Math.min(wide, Math.max(0, gone - outer))
-        const down =
-          Math.max(0, outer - gone) + Math.max(0, gone - outer - wide)
-        const bend = 0.035 * Math.sin((Math.PI * over) / wide)
-        const out = gone < outer ? 0.012 : gone > outer + wide ? -0.012 : 0
-        return [
-          front - 0.42 + u * 0.34 + 0.006 * Math.sin(v * 9),
-          top + 0.006 - down + bend,
-          from + wide - over + out,
-        ]
-      },
-      (u) => ([1, 3, 6].includes(Math.floor(u * 8)) ? CREAM : RUST),
-    ),
-  ]
+  return (u, v) => {
+    // From outside, up, over and down to the seat
+    const gone = v * length
+    const over = Math.min(wide, Math.max(0, gone - outer))
+    const down = Math.max(0, outer - gone) + Math.max(0, gone - outer - wide)
+    const bend = 0.035 * Math.sin((Math.PI * over) / wide)
+    const out = gone < outer ? 0.012 : gone > outer + wide ? -0.012 : 0
+    return [
+      front - 0.42 + u * 0.34 + 0.006 * Math.sin(v * 9),
+      top + 0.006 - down + bend,
+      from + wide - over + out,
+    ]
+  }
 }
 
 /** A wooden chair that looks north, pushed up to a desk and turned a little. */

@@ -6,6 +6,7 @@ import {
   type Action,
   type Controls,
 } from "@/src/session/controls"
+import { bedsIn } from "@/src/render/inBed"
 import type { LineId } from "@/src/sim/dialogue"
 import { innWorld } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
@@ -133,6 +134,52 @@ describe("what is shown over the game", () => {
       expect(status.textContent).toBe("The other player wants to skip")
       fireEvent.click(skip()!)
       expect(controls.takeInput(null).interactPressed).toBe(true)
+    })
+  })
+
+  describe("the manager's shout", () => {
+    const { start } = bedsIn(innWorld)[0]
+    const opening = (step: number) =>
+      gameWith(
+        { ann: { place: start }, bob: { place: IN_HALLWAY } },
+        { step, playFrom: null },
+      )
+
+    it.each([
+      ["en", "One minute!"],
+      ["es", "¡Un momento!"],
+    ] as const)("is in a bubble over them, in %s", async (locale, words) => {
+      await mount(opening(199), locale)
+      expect(document.querySelector(".shout")).toBeNull()
+      await show(opening(206))
+      const shout = screen.getByText(words)
+      expect(shout.className).toContain("note")
+      const { transform, visibility } = shout.parentElement!.style
+      expect(visibility).toBe("visible")
+      expect(transform).toMatch(/^translate/)
+      await show(opening(300))
+      expect(document.querySelector(".shout")).toBeNull()
+    })
+
+    it("is told to screen readers once, for both players", async () => {
+      await mount(opening(190), "en", "bob")
+      // There before it, or it wouldn't be read out
+      const told = document.querySelector(".shouts")!
+      expect(told.getAttribute("aria-live")).toBe("polite")
+      const added: string[] = []
+      const watcher = new MutationObserver((changes) => {
+        for (const { addedNodes } of changes) {
+          addedNodes.forEach(({ textContent }) => added.push(textContent!))
+        }
+      })
+      watcher.observe(told, {
+        ...{ childList: true, subtree: true, characterData: true },
+      })
+      for (let step = 190; step < 300; step += 5) {
+        await show(opening(step), opening(step), 1, "bob")
+      }
+      expect(added).toEqual(["One minute!"])
+      watcher.disconnect()
     })
   })
 

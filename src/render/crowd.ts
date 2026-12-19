@@ -15,6 +15,7 @@ import { carryingSide, deedOf, type Who } from "./doing"
 import { createFigure, type Figure } from "./figures"
 import type { Frame } from "./frame"
 import { createHandings, hookOf, reachedOut, type Handing } from "./handing"
+import { bedsIn, inBedAt, layDown, sleeperOf } from "./inBed"
 import { createLife, rhythmOf } from "./life"
 import { shadeWindowLight } from "./lights"
 import { makePeopleShapes } from "./people"
@@ -172,6 +173,18 @@ export const createCrowd = (
   const tilesBetween = (from: Point, to: Point) =>
     Math.hypot(to.x - from.x, to.y - from.y) / config.unitsPerTile
 
+  const beds = bedsIn(world, config)
+  /** How someone is who is in bed, or gets out of it. */
+  const lyingOf = (
+    { id, kind }: Who,
+    { current, alpha }: Frame,
+    isCalm: boolean,
+  ) => {
+    if (kind === "guest") return null
+    const bed = beds.find((each) => sleeperOf(each, current)?.id === id)
+    return bed ? inBedAt(bed, current, alpha, isCalm, config)?.lying : null
+  }
+
   const handings = createHandings()
   /** Keys that change hands now. */
   let passing: readonly Handing[] = []
@@ -204,10 +217,11 @@ export const createCrowd = (
     who: Who,
     { place }: Player | Guest,
     before: Place | undefined,
-    { alpha, previous, current }: Frame,
+    frame: Frame,
     map: string,
     reducedMotion: boolean,
   ) => {
+    const { alpha, previous, current } = frame
     const member = members.get(nameOf(who)) ?? join(who, before ?? place)
     const { seen, figure } = member
     const face = ({ x, y }: Point) => {
@@ -258,7 +272,7 @@ export const createCrowd = (
     const { mesh } = figure
     const { x, z } = toSpace(placeBetween(before, place, alpha), 0, config)
     mesh.position.set(x, 0, z)
-    mesh.rotation.y = member.heading
+    mesh.rotation.set(0, member.heading, 0)
     mesh.visible = place.map === map
 
     const [sin, cos] = [Math.sin(member.heading), Math.cos(member.heading)]
@@ -306,8 +320,11 @@ export const createCrowd = (
       seconds,
       reducedMotion,
     )
-    const isAtRest = pose === "stand" && !isWalking && !reach
-    figure.hold(member.live(stance, isAtRest, seconds, reducedMotion))
+    const lying = lyingOf(who, frame, reducedMotion)
+    if (lying) layDown(mesh, lying)
+    const isAtRest = pose === "stand" && !isWalking && !reach && !lying
+    const held = lying?.stance ?? stance
+    figure.hold(member.live(held, isAtRest, seconds, reducedMotion))
     const moment = { seconds: seconds + beat, isCalm: reducedMotion, job }
     member.tools?.show(isWalking ? null : toolAt(pose, moment))
     return mesh

@@ -243,6 +243,26 @@ describe("the opening scene", () => {
   })
 })
 
+describe("the manager's shout", () => {
+  it("is heard by everyone for long enough to read, and once", () => {
+    const players = { ann: { place: IN_HALLWAY }, bob: { place: IN_HALLWAY } }
+    const isHeard = (step: number, playFrom: number | null, id = "ann") =>
+      hudFor(gameWith(players, { step, playFrom }), id)!.shout
+    const heard = Array.from({ length: 390 }, (_, step) => step).filter(
+      (step) => isHeard(step, null),
+    )
+    // From the part of the scene that is for it
+    expect(heard[0]).toBe(200)
+    expect(heard).toEqual(heard.map((_, i) => 200 + i))
+    const seconds = heard.length / CONFIG.stepsPerSecond
+    expect(seconds).toBeGreaterThanOrEqual(2)
+    expect(seconds).toBeLessThan(4)
+    expect(isHeard(210, null, "bob")).toBe(true)
+    // Nobody shouts once the scene is cut.
+    expect(isHeard(210, 209)).toBe(false)
+  })
+})
+
 describe("the clock", () => {
   it("is hidden during the opening scene, and goes on from 5:32", () => {
     const players = { ann: { place: IN_HALLWAY } }
