@@ -3,6 +3,8 @@ import { chooseGame } from "@/src/chooseGame"
 import {
   codeInLink,
   createCode,
+  createToken,
+  isToken,
   inviteLink,
   peerIdOf,
   readCode,
@@ -67,4 +69,20 @@ describe("an invite link", () => {
   ])("is read: %s", (link, code) => {
     expect(codeInLink(link)).toBe(code)
   })
+})
+
+describe("a token", () => {
+  it("is long, and another one each time", () => {
+    const tokens = Array.from({ length: 50 }, () => createToken())
+    expect(new Set(tokens).size).toBe(50)
+    for (const token of tokens) {
+      expect(token).toMatch(/^[A-Z2-9]{24}$/)
+      expect(isToken(token)).toBe(true)
+    }
+  })
+
+  it.each([null, 5, "", "ABC234", "a".repeat(24), "A".repeat(25)])(
+    "is not %j",
+    (other) => expect(isToken(other)).toBe(false),
+  )
 })

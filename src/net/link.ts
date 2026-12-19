@@ -1,4 +1,4 @@
-import type { CloseReason, Connection } from "./connection"
+import { isCloseReason, type CloseReason, type Connection } from "./connection"
 
 /** Brings text to the other end, in order, until either end closes it. */
 export type Wire = Readonly<{
@@ -100,8 +100,7 @@ export const createLink = (wire: Wire) => {
       const envelope = readEnvelope(data)
       if (envelope.kind === "data")
         onMessage.forEach((listener) => listener(envelope.message))
-      else if (envelope.kind === "gone" || envelope.kind === "replaced")
-        end(envelope.kind)
+      else if (isCloseReason(envelope.kind)) end(envelope.kind)
     },
     /** The wire closed by itself. */
     lose: () => end("gone"),

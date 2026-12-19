@@ -1,5 +1,13 @@
 import { expect, it } from "vitest"
-import { inputIn, stateIn } from "@/src/net/messages"
+import {
+  inputIn,
+  joinIn,
+  readName,
+  readyIn,
+  roomIn,
+  stateIn,
+} from "@/src/net/messages"
+import { createToken } from "@/src/net/rooms"
 import { NO_INPUT } from "@/src/sim/input"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame } from "@/src/sim/state"
@@ -67,4 +75,63 @@ it("lets nobody say of their own input that it only stands in for one", () => {
   expect(
     inputIn({ kind: "input", number: 1, input: late })?.input,
   ).toStrictEqual(input)
+})
+
+it.each([
+  ["Ana", "Ana"],
+  ["  José  María ", "José María"],
+  ["one\ntwo\tthree", "one two three"],
+  ["a name that goes on and on", "a name that goes on"],
+  ["🙂".repeat(30), "🙂".repeat(20)],
+  // Text that runs backwards, or can't be seen, or climbs over its neighbours
+  ["\u202eAna\u0000\u200b\ud800", "Ana"],
+  ["e" + "\u0301".repeat(50), "e\u0301\u0301"],
+  ["<b>$t(play) {{x}}", "<b>$t(play) {{x}}"],
+  ["x".repeat(100), "x".repeat(20)],
+  ["   ", ""],
+  // Blank letters, which aren't spaces
+  ["\u3164", ""],
+  ["\u2800\u2800", ""],
+  ["\u115f\u1160\uffa0", ""],
+  ["\u034f", ""],
+  ["Ana\u3164", "Ana"],
+])("reads a name that can be shown from %j", (sent, name) => {
+  expect(readName(sent)).toBe(name)
+})
+
+it("reads no name in what isn't text", () => {
+  for (const sent of [undefined, null, 5, {}, ["Ana"]])
+    expect(readName(sent)).toBe("")
+})
+
+it("reads who asks for a place, whatever they call themselves", () => {
+  const token = createToken()
+  expect(joinIn({ kind: "join", token, name: " Ana " })).toStrictEqual({
+    ...{ token, name: "Ana" },
+  })
+  expect(joinIn({ kind: "join", token })).toStrictEqual({ token, name: "" })
+  for (const wrong of [
+    ...[undefined, null, 5, "", "x", `${token}A`, token.toLowerCase()],
+    [token],
+  ])
+    expect(joinIn({ kind: "join", token: wrong, name: "Ana" })).toBeNull()
+  expect(joinIn({ kind: "ready", token, name: "Ana" })).toBeNull()
+})
+
+it("reads whether a player is ready", () => {
+  expect(readyIn({ kind: "ready", isReady: true })).toBe(true)
+  expect(readyIn({ kind: "ready", isReady: false })).toBe(false)
+  for (const other of [null, { kind: "ready", isReady: 1 }, { isReady: true }])
+    expect(readyIn(other)).toBeNull()
+})
+
+it("reads how it is in the room", () => {
+  const room = { name: "Ana", isReady: true, areYouReady: false }
+  expect(roomIn({ kind: "room", ...room, more: 1 })).toStrictEqual(room)
+  expect(roomIn({ kind: "room", ...room, name: 5 })?.name).toBe("")
+  for (const other of [
+    ...[null, room, { kind: "room", ...room, isReady: "yes" }],
+    { kind: "room", name: "Ana", isReady: true },
+  ])
+    expect(roomIn(other)).toBeNull()
 })

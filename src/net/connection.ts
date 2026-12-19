@@ -1,8 +1,22 @@
-/**
- * Why a link closed: its other side went, or has another window to talk to
- * instead of this one, which must then leave it alone.
- */
-export type CloseReason = "gone" | "replaced"
+/** Why the other side closed a link for good, so it must be left alone. */
+const FINAL_REASONS = [
+  /** It has another window to talk to instead of this one. */
+  "replaced",
+  /** Someone else has the only place there is. */
+  "full",
+  /** Its player has closed the room. */
+  "left",
+] as const
+type FinalReason = (typeof FINAL_REASONS)[number]
+
+/** Why a link closed. One that is only gone may come back. */
+export type CloseReason = "gone" | FinalReason
+
+export const isFinal = (reason: unknown): reason is FinalReason =>
+  FINAL_REASONS.some((each) => each === reason)
+
+export const isCloseReason = (reason: unknown): reason is CloseReason =>
+  reason === "gone" || isFinal(reason)
 
 /**
  * A link to another player's window. What is sent comes in order, each once,
@@ -39,8 +53,8 @@ export type Problem =
   | "unsupported"
   /** Both were introduced, but their networks let them find no way. */
   | "cannotReach"
-  /** The other side has another window to talk to instead of this one. */
-  | "replaced"
+  /** The other side closed the link for good. */
+  | FinalReason
   | "other"
 
 /** How it goes with listening or connecting. */
@@ -69,7 +83,7 @@ export type Transport = Readonly<{
   ) => void
   /**
    * Calls back once it reaches someone who listens. When that link closes, it
-   * tries again, for the next, unless this window was replaced.
+   * tries again, for the next, unless it was closed for good.
    */
   connect: (
     onConnection: (connection: Connection) => void,

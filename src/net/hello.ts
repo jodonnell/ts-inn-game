@@ -6,7 +6,7 @@ import type { Connection } from "./connection"
  * another way: the messages, the state, the rules, the rooms or the numbers.
  * test/net/version.test.ts fails after most of those.
  */
-export const VERSION = 2
+export const VERSION = 3
 
 /** Every version says hello like this, for others to know it by. */
 type Hello = Readonly<{ kind: "hello"; version: number }>

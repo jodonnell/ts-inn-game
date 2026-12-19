@@ -1,4 +1,11 @@
-import type { CloseReason, Connection, Status, Transport } from "./connection"
+import {
+  isCloseReason,
+  isFinal,
+  type CloseReason,
+  type Connection,
+  type Status,
+  type Transport,
+} from "./connection"
 
 /** The parts of a `BroadcastChannel` that are used. */
 export type Channel = Pick<
@@ -107,8 +114,8 @@ export const createWindowTransport = (
       knocking = null
       const end = addEnd(link)
       end.onClose((reason) => {
-        // If it knocked again, the two windows would replace each other forever.
-        if (reason === "replaced") {
+        // If one that was replaced knocked, the two would go on forever.
+        if (isFinal(reason)) {
           onConnection = null
           onStatus?.({ kind: "failed", problem: reason })
         }
@@ -120,7 +127,7 @@ export const createWindowTransport = (
       onConnection?.(end)
     } else if (kind === "data") {
       ends.get(link)?.receive(envelope.message)
-    } else if (kind === "gone" || kind === "replaced") {
+    } else if (isCloseReason(kind)) {
       ends.get(link)?.shut(kind)
     }
   }

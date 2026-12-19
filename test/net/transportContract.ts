@@ -109,17 +109,20 @@ export const itIsATransport = (createNetwork: () => Network) => {
     expect(host.heard).toEqual([[2, "from the other"]])
   })
 
-  it("never links again once it was replaced", async () => {
-    const { host, guest, settle } = await link()
-    host.connections[0].close("replaced")
-    await settle()
-    expect(guest.heard).toEqual([[1, "replaced"]])
-    expect(guest.connections).toHaveLength(1)
-    expect(guest.statuses.slice(2)).toEqual([
-      { kind: "failed", problem: "replaced" },
-    ])
-    expect(host.connections).toHaveLength(1)
-  })
+  it.each(["replaced", "full", "left"] as const)(
+    "never links again once the other window closed it as %s",
+    async (reason) => {
+      const { host, guest, settle } = await link()
+      host.connections[0].close(reason)
+      await settle()
+      expect(guest.heard).toEqual([[1, reason]])
+      expect(guest.connections).toHaveLength(1)
+      expect(guest.statuses.slice(2)).toEqual([
+        { kind: "failed", problem: reason },
+      ])
+      expect(host.connections).toHaveLength(1)
+    },
+  )
 
   it("passes on why, also when everything closes right after", async () => {
     const { host, guest, settle } = await link()

@@ -1,7 +1,13 @@
 import { createHash } from "node:crypto"
 import { expect, it } from "vitest"
 import { VERSION } from "@/src/net/hello"
-import type { InputMessage, StateMessage } from "@/src/net/messages"
+import type {
+  InputMessage,
+  JoinMessage,
+  ReadyMessage,
+  RoomMessage,
+  StateMessage,
+} from "@/src/net/messages"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT } from "@/src/sim/input"
 import { innWorld } from "@/src/sim/rooms"
@@ -44,8 +50,13 @@ it("has a new version whenever the game isn't the same any more", () => {
     ...{ kind: "state", state, used: { input: 1, ahead: 0 } },
   }))
   const input: InputMessage = { kind: "input", number: 1, input: NO_INPUT }
+  const lobby: [JoinMessage, RoomMessage, ReadyMessage] = [
+    { kind: "join", token: "A", name: "Ann" },
+    { kind: "room", name: "Bob", isReady: false, areYouReady: false },
+    { kind: "ready", isReady: true },
+  ]
   const all = JSON.stringify(
-    [CONFIG, innWorld, input, messages],
+    [CONFIG, innWorld, input, messages, lobby],
     (key, value: unknown) => (LOOKS.includes(key) ? undefined : value),
   )
   const game = createHash("sha256").update(all).digest("hex").slice(0, 12)
@@ -53,5 +64,5 @@ it("has a new version whenever the game isn't the same any more", () => {
     { version: VERSION, game },
     "Two windows with and without this change can't play together. Raise " +
       "VERSION in src/net/hello.ts, and put both here",
-  ).toEqual({ version: 2, game: "c8a8d93a3efe" })
+  ).toEqual({ version: 3, game: "e1ff679ac634" })
 })

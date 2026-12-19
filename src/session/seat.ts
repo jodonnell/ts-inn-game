@@ -1,29 +1,17 @@
 import type { Connection, Transport } from "@/src/net/connection"
 import { greet } from "@/src/net/hello"
-import {
-  inputIn,
-  stateIn,
-  type InputMessage,
-  type StateMessage,
-} from "@/src/net/messages"
-import type { GameState } from "@/src/sim/state"
 import { claimSeat, type Seat } from "./claimSeat"
 import type { InputSource } from "./controls"
-import { createGuestGame, type GuestGame } from "./guestGame"
-import { createInputQueue } from "./inputQueue"
-import { createLocalGame, type Game } from "./localGame"
+import type { Game } from "./localGame"
 import type { LoopTime } from "./loop"
-import type { Sent } from "./prediction"
+import { createHostGame, followHost, PLAYERS, type HostGame } from "./together"
 
 /*
  * Two windows of one browser play together: `?seat=1` runs the rules for both,
- * and `?seat=2` sends its player's input and shows the states it gets.
+ * and `?seat=2` joins it.
  */
 
-export type { Seat }
-
-/** The id of the player in each seat. */
-export const PLAYERS = { 1: "p1", 2: "p2" } as const
+export { PLAYERS, type Seat }
 
 export type SeatView = Readonly<{
   /**
@@ -57,37 +45,20 @@ type SeatOptions = LoopTime &
 
 type Playing = Omit<SeatOptions, "claim" | "openTransport" | "seat">
 
-/**
- * With more than this still waiting for a slow network, new states aren't sent,
- * as they would only come later and later. A state takes about 500 bytes in a
- * new game, and more than all of this with much mud about.
- */
-const MOST_WAITING_BYTES = 2048
-
-/** Warns once. Else a mistake in the checks would leave no trace. */
-const createRefusal = () => {
-  let isSaid = false
-  return () => {
-    if (!isSaid) console.warn("Something the other window sent was refused.")
-    isSaid = true
-  }
-}
-
 /** Runs the rules, from when the other window first comes. */
 const host = (
   transport: Transport,
   { seed, scene, controls, onChange, ...time }: Playing,
 ) => {
-  const inputs = createInputQueue()
-  let game: Game | null = null
+  let hosted: HostGame | null = null
   let guest: Connection | null = null
   /** Links to windows of another version. */
   const strangers = new Set<Connection>()
 
   const tell = () => {
     const isStrange = !guest && strangers.size > 0
-    const status = isStrange ? "otherVersion" : game ? "playing" : "waiting"
-    onChange({ status, game })
+    const status = isStrange ? "otherVersion" : hosted ? "playing" : "waiting"
+    onChange({ status, game: hosted?.game ?? null })
   }
 
   const play = (connection: Connection) => {
@@ -97,37 +68,20 @@ const host = (
     guest = connection
     // One that crashed never says that it has gone.
     strangers.clear()
-    game ??= createLocalGame({
-      seed: seed(),
-      scene,
-      keepsGoing: true,
-      players: { [PLAYERS[1]]: controls, [PLAYERS[2]]: inputs },
-      ...time,
-    })
-    // It gets the first state here, before the game starts, or any later one.
-    let isFirst = true
-    const unwatch = game.watch((state) => {
-      // Each has everything in it, so the next that is sent makes up for it.
-      if (!isFirst && connection.waiting() > MOST_WAITING_BYTES) return
-      isFirst = false
-      connection.send({
-        ...{ kind: "state", state, used: inputs.used() },
-      } satisfies StateMessage)
-    })
+    hosted ??= createHostGame({ seed: seed(), scene, controls, ...time })
+    const take = hosted.admit(connection)
     connection.onClose(() => {
-      unwatch()
       guest = null
-      inputs.release()
       tell()
     })
     tell()
+    return take
   }
 
   transport.listen((connection) => {
-    const refuse = createRefusal()
-    let lastNumber = 0
+    let take: (message: unknown) => void = () => {}
     greet(connection, {
-      onAgree: () => play(connection),
+      onAgree: () => (take = play(connection)),
       onMismatch() {
         strangers.add(connection)
         connection.onClose(() => {
@@ -136,16 +90,7 @@ const host = (
         })
         tell()
       },
-      onMessage(message) {
-        const sent = inputIn(message)
-        if (!sent) return refuse()
-        if (sent.number <= lastNumber) return
-        lastNumber = sent.number
-        inputs.add(sent.input, sent.number)
-        // Some systems let the timers of a hidden window wait for up to a quarter
-        // of a second. What comes from outside is on time, so it runs what is due.
-        game?.getFrame()
-      },
+      onMessage: (message) => take(message),
     })
   })
 }
@@ -154,35 +99,18 @@ const host = (
 const join = (
   transport: Transport,
   { controls, onChange, ...time }: Omit<Playing, "seed" | "scene">,
-) => {
-  const isPlayedHere = ({ players }: GameState) =>
-    players.some(({ id }) => id === PLAYERS[2])
-
+) =>
   transport.connect((connection) => {
-    const refuse = createRefusal()
-    let game: GuestGame | null = null
-    const send = (sent: Sent) =>
-      connection.send({ kind: "input", ...sent } satisfies InputMessage)
     greet(connection, {
       // The first state is on its way.
       onAgree() {},
       onMismatch: () => onChange({ status: "otherVersion", game: null }),
-      onMessage(message) {
-        const answer = stateIn(message)
-        if (!answer || !isPlayedHere(answer.state)) return refuse()
-        if (game) return game.receive(answer)
-        const joined = createGuestGame({
-          first: answer,
-          playerId: PLAYERS[2],
-          controls,
-          send,
-          onLost: (isLost) =>
-            onChange({ status: isLost ? "lost" : "playing", game: joined }),
-          ...time,
-        })
-        game = joined
-        onChange({ status: "playing", game })
-      },
+      onMessage: followHost(connection, {
+        controls,
+        onPlay: (game, isLost) =>
+          onChange({ status: isLost ? "lost" : "playing", game }),
+        ...time,
+      }),
     })
     // The next one is another game: nothing of this one goes on.
     connection.onClose((reason) =>
@@ -192,7 +120,6 @@ const join = (
       }),
     )
   })
-}
 
 /**
  * Plays as one of two windows, and tells what to show. Returns a function that

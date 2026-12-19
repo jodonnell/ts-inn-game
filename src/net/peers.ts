@@ -1,6 +1,12 @@
 import type { DataConnection, Peer } from "peerjs"
 import { brokerOf, type Broker } from "./broker"
-import type { Connection, Problem, Status, Transport } from "./connection"
+import {
+  isFinal,
+  type Connection,
+  type Problem,
+  type Status,
+  type Transport,
+} from "./connection"
 import { createLink, LAST_WORDS_MS } from "./link"
 import { createGuestId, peerIdOf } from "./rooms"
 
@@ -193,8 +199,8 @@ export const createPeerTransport = ({
           tries = 0
           const link = addLink(channel, () => guest.destroy())
           link.onClose((reason) =>
-            // If it came back, the two windows would replace each other forever.
-            reason === "replaced" ? fail(reason) : tryAgain("noNetwork"),
+            // If one that was replaced came back, the two would go on forever.
+            isFinal(reason) ? fail(reason) : tryAgain("noNetwork"),
           )
           tell({ kind: "open" })
           onConnection(link)

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import type { CloseReason, Connection, Transport } from "@/src/net/connection"
+import type { Connection, Transport } from "@/src/net/connection"
 import { VERSION } from "@/src/net/hello"
 import type { StateMessage } from "@/src/net/messages"
 import { createWindowTransport } from "@/src/net/windows"
@@ -15,6 +15,7 @@ import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { createFakeChannels } from "../net/fakeChannel"
 import { fakeFrames, setVisibility } from "./fakeFrames"
+import { fakeLink } from "./fakeLink"
 
 vi.mock("@/src/sim/rooms", () => import("../sim/hallwayStart"))
 
@@ -504,28 +505,6 @@ describe("when window 1 is hidden", () => {
     expect(one.timers()).toBe(0)
   })
 })
-
-/** A link whose other end is the test. */
-const fakeLink = (waiting = 0) => {
-  const sent: unknown[] = []
-  const onMessage: ((message: unknown) => void)[] = []
-  const onClose: ((reason: CloseReason) => void)[] = []
-  const link = { waiting }
-  const connection: Connection = {
-    send: (message) => sent.push(message),
-    waiting: () => link.waiting,
-    onMessage: (listener) => onMessage.push(listener),
-    onClose: (listener) => onClose.push(listener),
-    close: vi.fn((reason = "gone") => onClose.forEach((each) => each(reason))),
-  }
-  return {
-    sent,
-    connection,
-    /** How much waits to go out, for the test to set. */
-    link,
-    receive: (message: unknown) => onMessage.forEach((each) => each(message)),
-  }
-}
 
 describe("each link", () => {
   const first = createGame(innWorld, { seed: 7, players: ["p1", "p2"] })
