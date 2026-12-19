@@ -82,7 +82,7 @@
 - (opening 4) What is the game called? The start screen says "Inn Game", as the packaged app does, in both languages. The browser tab still says "Game Name". Default: so until there is a name.
 - (opening 4) Browsers don't count a gamepad button as a press that allows sound. Someone who starts with one hears nothing until they press a key or click. Default: left so. The packaged app could allow sound from the start.
 - (opening 4) Is the opening heard in Safari? Nobody has tried it. Sound is asked for within the press that starts the game, as Safari may need. Default: try it before sharing a link.
-- (opening 4) Should windows with `?seat=` ask for Play too? Default: no, they start at once, as a reload should bring a player straight back. The lobby (core 3.5) replaces them.
+- (opening 4) Should windows with `?seat=` ask for Play too? Default: no, they start at once, as a reload should bring a player straight back. The lobby (core 3.5) replaces them. **Settled 2026-12-19: the menu now asks for a press from each player online. Windows with a seat stay as they are, for trying things out.**
 - (opening 4) Only the keyboard and the mouse bring up the "Skip" button. On a gamepad, the button that would skip does so at once. Default: fine.
 - (opening 5) Is the dark room dark enough, or too dark on your screen? Default: the bed, daybed and door can just be made out. The colours are `UNLIT` in `src/render/storm.ts`.
 - (opening 5) All lamps come on together as they get up, as if by one switch. Should the bedside lamp come first? Default: together.
@@ -98,7 +98,7 @@
 - (3.1) Is the free PeerJS service good enough, with no relay? Some pairs of networks then can't connect. Default: yes, until you have played with a friend. A relay is only a setting (`VITE_ICE_SERVERS`), but costs money.
 - (3.1) How long should a lost link be tried for? Default: about a minute of waiting, plus the tries themselves, less and less often. After that the player has to ask for it. A host tries to be found again for as long as its window is open.
 - (3.1) A link counts as lost after 5 seconds of silence. Too soon on bad Wi-Fi? Default: 5.
-- (3.1) A room code is six letters and digits without look-alikes, and whoever has it can join. Enough? Default: yes, once the lobby (3.5) has only one place.
+- (3.1) A room code is six letters and digits without look-alikes, and whoever has it can join. Enough? Default: yes, once the lobby (3.5) has only one place. **Settled 2026-12-19: it has.**
 - (3.2) Every change to the rules, rooms or numbers needs a new `VERSION`, as two windows that differ can't play together. A test reminds you, and has a short code to update with it. Too much of a nuisance before anyone plays online? Default: keep it.
 - (3.2) When two versions meet, both players are only told that one of them is older, and to reload both windows. Should it say who? Default: no.
 - (3.3) What does a short stall in the other window do to a held E? Default: the hold goes on for up to a second without word from them, so a job isn't interrupted. Whoever lets go just then works up to a second longer. Walking still stops after a quarter of a second.
@@ -106,3 +106,15 @@
 - (3.4) Player 2 goes through a door at once, before window 1 has agreed. On a bad connection it sometimes says no, and they are put back, up to a round trip later. Wait for the answer at doors instead? Default: no, as it hardly ever happens otherwise.
 - (3.4) When player 2 ends a conversation and walks off, they walk at once, but the words stay up until window 1 has answered: nearly a second on a very slow connection. Hide the words at once? Default: no, talking goes by window 1 only.
 - (3.4) When player 2's connection stalls, player 2 is put right afterwards: up to two tiles slide over in about a second, and more than that jumps. Right? Default: yes.
+- (3.5) Are names all right as they are? A name is at most 20 characters and optional. Without one, the other player reads "Your friend". Two with the same name are allowed. Default: so.
+- (3.5) A friend whose link is lost has a minute in which nobody else can take their place. If they come back in another window or browser within it, they are told that the room is full. Default: a minute, as it's rare, and their own window gets in at once.
+- (3.5) After that minute, whoever has the code gets the place, with the key and all, in the middle of a game too. Default: yes, as the code is only known to friends, and otherwise a closed tab would lock them out for good. Look at it again in 3.6.
+- (3.5) The game starts by itself once both are ready, with no Start button for the host. Default: so.
+- (3.5) Opening an invite link in a page where a game runs leaves that game, as any link would. There is no saving yet, so it's lost. Ask first? Default: no.
+- (3.5) Player 2's address holds the room's code, so that a reload leads back with one press. It is in their browser's history for that. Default: fine, as an invite link is too.
+- (3.5) Escape leaves the lobby at once, without asking. Default: so, as the code or link leads back.
+- (3.5) In Spanish, "Ready" is "Listo", whoever says it, and a friend is "la otra persona". Better words? Default: these.
+- (3.5) The host isn't told which of their friends knocked while the room was full. Default: no.
+- (3.5) A host whose browser can't draw in 3D can still open a room. Their friend then has a game that doesn't move, is told that the other player has gone quiet, and can go to the menu. Find out before the room opens? Default: no, as it's rare.
+- (3.5) Enter in the name field hosts a game. Default: so, as hosting is the first button.
+- (3.5) When the friend leaves the lobby, neither is ready any more, and the host presses Ready again for whoever comes next. Default: so, so that no game starts by surprise.

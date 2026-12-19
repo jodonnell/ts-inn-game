@@ -32,6 +32,7 @@ export const stayLocal = async (context: BrowserContext, baseURL: string) => {
   const strayed: string[] = []
   const known = new Map<string, WebSocketRoute>()
   let isUp = true
+  let met = 0
 
   // With it, the browser uses addresses as they are. Without, it makes up names
   // for them, and asks the local network who has each.
@@ -71,6 +72,7 @@ export const stayLocal = async (context: BrowserContext, baseURL: string) => {
   await context.routeWebSocket(
     (url) => isLocal(url) && Number(url.port) === BROKER.port,
     (socket) => {
+      met += 1
       if (!isUp) return void socket.close()
       const tell = (to: WebSocketRoute, message: object) =>
         to.send(JSON.stringify(message))
@@ -94,6 +96,8 @@ export const stayLocal = async (context: BrowserContext, baseURL: string) => {
   return {
     broker: BROKER,
     strayed,
+    /** How many times a page has turned to the broker. */
+    met: () => met,
     setBroker(state: "up" | "down") {
       isUp = state === "up"
       if (isUp) return

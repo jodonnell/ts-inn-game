@@ -17,8 +17,8 @@ const isOpen = { kind: "open" }
 const failed = (problem: string) => ({ kind: "failed", problem })
 
 /*
- * The real PeerJS and the browser's own WebRTC, between two pages. No screen of
- * the game uses them yet, so the pages are empty, and load only src/net/.
+ * The real PeerJS and the browser's own WebRTC, between two pages that are empty
+ * but for src/net/. The game itself goes by them in lobby.spec.ts.
  */
 const test = base.extend<{
   network: Awaited<ReturnType<typeof stayLocal>>

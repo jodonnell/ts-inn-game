@@ -204,8 +204,25 @@ being needed in more places at once than you have people.
       - 3.7: in window 2, `getState` gives the player's own place as shown, up to a round trip before
         window 1 has it. Wait for window 1 where it matters.
 
-- [ ] 3.5 **Menu and lobby:** play alone, host, join by code or link, names, ready. It grows from
+- [x] 3.5 **Menu and lobby:** play alone, host, join by code or link, names, ready. It grows from
       `src/ui/StartScreen.tsx`, which has only "Play" so far, and windows with a seat skip it.
+
+      **From 3.5, for the next items:** `src/session/room.ts` is a room for two computers, from its
+      opening to the game. `menu.ts` is every screen before a game and what leads from one to the next,
+      and React only shows it. Seats and rooms share the game itself, in `together.ts`.
+
+      - 3.6: a friend's window makes up a token, kept for as long as the window is there, and says it as
+        it joins. It gets its place back with it, in the middle of a game too. After a lost link the place
+        is kept for that token alone for a minute (`KEPT_MS`), and then goes to whoever has the code. A
+        link now closes as `gone`, which may come back, or for good: `replaced`, `full`, or `left` when a
+        player pressed Leave. The host's game still goes on without the friend, and the host isn't told.
+        A host who reloads is back at the menu, and their room is gone: the friend tries for a while, is
+        told that the connection was lost, and can go to the menu. A player can't leave a running game
+        except by closing or reloading the page.
+      - 3.7: `e2e/lobby.spec.ts` has two pages meet, play and come back over real WebRTC. Its
+        `__newGameTestBroker`, only read with `?e2e`, keeps them on this computer.
+      - 4.2: what the browser keeps goes through `src/session/memory.ts`, which does without storage.
+      - 5.1: `inviteLink` still needs `?new`.
 - [ ] 3.6 **Dropping out and coming back.** Whoever left keeps their place and their key. If the host leaves,
       the game ends for both until it's hosted again.
 - [ ] 3.7 **Browser tests with two pages,** playing the whole story together.
