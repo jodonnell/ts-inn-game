@@ -1,4 +1,4 @@
-import type { CloseReason, Connection, Transport } from "./connection"
+import type { CloseReason, Connection, Status, Transport } from "./connection"
 
 /** The parts of a `BroadcastChannel` that are used. */
 export type Channel = Pick<
@@ -33,13 +33,17 @@ const readEnvelope = (data: unknown): Envelope | null => {
 
 const newId = () => Math.random().toString(36).slice(2)
 
-/** Links windows of one browser on one computer, without any network. */
+/**
+ * Links windows of one browser on one computer, without any network. One that
+ * connects waits for as long as it takes for another to listen.
+ */
 export const createWindowTransport = (
   openChannel: () => Channel = () => new BroadcastChannel("inn-game/1"),
 ): Transport => {
   const channel = openChannel()
   const ends = new Map<string, LinkEnd>()
   let onConnection: ((connection: Connection) => void) | null = null
+  let onStatus: ((status: Status) => void) | undefined
   let isListening = false
   /** The id this window knocks with, while it has no link. */
   let knocking: string | null = null
@@ -102,9 +106,15 @@ export const createWindowTransport = (
       const end = addEnd(link)
       end.onClose((reason) => {
         // If it knocked again, the two windows would replace each other forever.
-        if (reason === "replaced") onConnection = null
-        if (onConnection) knock()
+        if (reason === "replaced") {
+          onConnection = null
+          onStatus?.({ kind: "failed", problem: reason })
+        }
+        if (!onConnection) return
+        onStatus?.({ kind: "connecting" })
+        knock()
       })
+      onStatus?.({ kind: "open" })
       onConnection?.(end)
     } else if (kind === "data") {
       ends.get(link)?.receive(envelope.message)
@@ -120,6 +130,7 @@ export const createWindowTransport = (
   const close = () => {
     window.removeEventListener("pagehide", close)
     onConnection = null
+    onStatus = undefined
     ends.forEach((end) => end.close())
     channel.close()
   }
@@ -127,13 +138,17 @@ export const createWindowTransport = (
   window.addEventListener("pagehide", close)
 
   return {
-    listen(listener) {
+    listen(listener, statusListener) {
       onConnection = listener
+      onStatus = statusListener
       isListening = true
+      onStatus?.({ kind: "open" })
       post({ kind: "here" })
     },
-    connect(listener) {
+    connect(listener, statusListener) {
       onConnection = listener
+      onStatus = statusListener
+      onStatus?.({ kind: "connecting" })
       knock()
     },
     close,

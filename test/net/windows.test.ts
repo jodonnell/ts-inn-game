@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it } from "vitest"
 import type { Connection, Transport } from "@/src/net/connection"
 import { createWindowTransport } from "@/src/net/windows"
 import { createFakeChannels } from "./fakeChannel"
+import { itIsATransport } from "./transportContract"
 
 let channels: ReturnType<typeof createFakeChannels>
 let transports: Transport[]
@@ -11,6 +12,15 @@ beforeEach(() => {
   transports = []
 })
 afterEach(() => transports.forEach((transport) => transport.close()))
+
+itIsATransport(() => ({
+  openTransport() {
+    const transport = createWindowTransport(channels.openChannel)
+    transports.push(transport)
+    return transport
+  },
+  settle: async () => channels.deliver(),
+}))
 
 /** A window, and everything that happens to its connections. */
 const openWindow = (way: "listen" | "connect") => {
