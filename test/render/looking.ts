@@ -46,6 +46,8 @@ export const createSight = (scene: Object3D) => {
   }
   scene.traverseVisible((object) => {
     if (!(object instanceof Mesh)) return
+    // What is only light in the air says that nothing hits it.
+    if (object.raycast !== Mesh.prototype.raycast) return
     const { index, attributes } = object.geometry
     const corner = (i: number) =>
       new Vector3()

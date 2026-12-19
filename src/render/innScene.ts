@@ -9,14 +9,15 @@ import {
 import { minuteOfDayAt } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import type { GameState, Guest, Player } from "@/src/sim/state"
-import type { Fixture, Place, World } from "@/src/sim/world"
-import { areaOf } from "./areas"
+import type { Fixture, Place, RoomMap, World } from "@/src/sim/world"
+import { areaOf, overlap } from "./areas"
 import { daylightAt } from "./daylight"
 import type { Frame } from "./frame"
+import { makeBed, unmakeBed } from "./beds"
 import { createLights, shadeWindowLight } from "./lights"
 import { makePeopleShapes } from "./people"
 import type { Quality } from "./quality"
-import { buildRoom } from "./room"
+import { buildRoom, FLOORS } from "./room"
 import { createShine } from "./shine"
 import { placeBetween } from "./smoothing"
 import { toSpace, type SpacePoint } from "./space"
@@ -29,10 +30,8 @@ import {
   KEY_COLORS,
   keyRack,
   keyShape,
-  madeBed,
   mudPatch,
   puddle,
-  unmadeBed,
 } from "./things"
 import { buildWallThings } from "./wallThings"
 
@@ -139,15 +138,26 @@ export const createInnScene = (world: World, config = CONFIG): InnScene => {
 
   /** Draws each fixture as it is now. */
   const fixtures: ((state: GameState, fallen: number) => void)[] = []
-  const addFixture = (room: Group, fixture: Fixture) => {
+  const addFixture = (
+    room: Group,
+    fixture: Fixture,
+    floors: RoomMap["floors"],
+  ) => {
     const { id, type } = fixture
     const area = areaOf(fixture, config)
-    const [doneShape, undoneShape, doneName, undoneName] =
+    /** What the floor under it is laid with. */
+    const under = floors.find((floor) => overlap(areaOf(floor, config), area))
+    const { pattern } = FLOORS[under?.kind ?? "bedroom"]
+    const [done, undone] =
       type === "bed"
-        ? ([madeBed, unmadeBed, "made", "unmade"] as const)
-        : ([bucket, puddle, "bucket", "puddle"] as const)
-    const done = meshOf(doneShape(area), `${id}: ${doneName}`)
-    const undone = meshOf(undoneShape(area), `${id}: ${undoneName}`)
+        ? [
+            meshOf(makeBed(area), `${id}: made`),
+            meshOf(unmakeBed(area), `${id}: unmade`),
+          ]
+        : [
+            meshOf(bucket(area, pattern), `${id}: bucket`),
+            meshOf(puddle(area, pattern), `${id}: puddle`),
+          ]
     room.add(done, undone)
     fixtures.push(({ fixtures: states }) => {
       done.visible = states[id].done
@@ -164,15 +174,17 @@ export const createInnScene = (world: World, config = CONFIG): InnScene => {
       falling.position.y = DROP.from + (to - DROP.from) * fallen ** 2
     })
   }
-  for (const [map, { fixtures: list }] of Object.entries(world.maps)) {
-    list.forEach((fixture) => addFixture(rooms.get(map)!, fixture))
+  for (const [map, room] of Object.entries(world.maps)) {
+    for (const fixture of room.fixtures) {
+      addFixture(rooms.get(map)!, fixture, room.floors)
+    }
   }
 
   /** Where each key hangs, by its room. */
   const hooks = Object.entries(world.guestRooms).map(
     ([room, { keySlot }], i) => ({
       room,
-      map: keySlot.map,
+      ...{ map: keySlot.map, label: keySlot.label },
       color: KEY_COLORS[i % KEY_COLORS.length],
       ...toSpace(
         { x: keySlot.x + keySlot.width / 2, y: keySlot.y + keySlot.height },
@@ -186,7 +198,7 @@ export const createInnScene = (world: World, config = CONFIG): InnScene => {
     rooms.get(map)!.add(meshOf(keyRack(onWall), "key rack"))
   }
   const keys = hooks.map((hook) => {
-    const mesh = meshOf(keyShape(hook.color), `key of ${hook.room}`)
+    const mesh = meshOf(keyShape(hook.color, hook.label), `key of ${hook.room}`)
     // Beside whoever carries it, its shadow would look like mud.
     mesh.castShadow = false
     inn.add(mesh)

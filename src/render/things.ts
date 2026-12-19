@@ -1,287 +1,621 @@
 import { TorusGeometry, type BufferGeometry } from "three"
 import type { Rect } from "@/src/sim/world"
+import { middleOf } from "./areas"
+import { randomFrom } from "./layout"
+import type { Pattern } from "./patterns"
+import { RUG_HEIGHT } from "./rugs"
 import {
   ball,
   block,
   cover,
+  flat,
   join,
   paint,
-  POLISHED,
-  post,
+  polished,
+  rod,
+  spindle,
+  surface,
+  varnished,
   type Area,
+  type Corner,
+  type Corner3,
 } from "./shapes"
 
 /*
- * What players use and look after, in a shape for each state it can be in.
+ * What players use and look after, in a shape for each state it can be in. Beds
+ * are in `beds.ts`.
  */
 
-const WOOD = 0x8a5138
-const SHEET = 0xfdf9f0
-const PILLOW = 0xffffff
-const BLANKET = 0x3f8f86
-const BLANKET_LIGHT = 0x57a79c
-const WATER = 0x4aa3df
-const WATER_LIGHT = 0xa6dcff
+const WATER = { edge: 0x6cc4ee, deep: 0x3f9bd8, light: 0xe4f6ff }
+/** Boards under water are as much darker as this. */
+const DAMP = 0x8d5f3a
 const STEEL = 0xaab4bd
 const BRASS = 0xf6c445
 
-/** The shape turned about a spot on the floor, in radians. */
-const turned = (
-  shape: BufferGeometry,
-  { x, z }: Readonly<{ x: number; z: number }>,
-  angle: number,
-) => shape.translate(-x, 0, -z).rotateY(angle).translate(x, 0, z)
+/**
+ * An uneven outline that just fits from -1 to 1 both ways. `wobble` is how far
+ * it strays from round.
+ */
+const splash = (seed: number, wobble: number, count = 48): Corner[] => {
+  const random = randomFrom(seed)
+  const waves = [2, 3, 5, 7].map((times) => ({
+    ...{ times, start: random() * 2 * Math.PI },
+    size: (wobble * (0.6 + 0.8 * random())) / Math.sqrt(times),
+  }))
+  const corners = Array.from({ length: count }, (_, i): Corner => {
+    const way = (i / count) * 2 * Math.PI
+    const out = waves.reduce(
+      (sum, { times, start, size }) =>
+        sum + size * Math.sin(times * way + start),
+      1,
+    )
+    return [out * Math.cos(way), out * Math.sin(way)]
+  })
+  const fit = (which: 0 | 1) => {
+    const all = corners.map((corner) => corner[which])
+    const [low, high] = [Math.min(...all), Math.max(...all)]
+    return (value: number) => (2 * (value - low)) / (high - low) - 1
+  }
+  const [fitX, fitZ] = [fit(0), fit(1)]
+  return corners.map(([x, z]) => [fitX(x), fitZ(z)])
+}
 
-/** The frame and mattress of a bed, with its head to the north. */
-const bedFrame = ({ x, z, width, depth }: Area) => [
-  block(
-    { x: x + 0.04, z: z + 0.02, width: width - 0.08, depth: 0.12 },
-    0,
-    1.05,
-    WOOD,
-  ),
-  block(
-    { x: x + 0.04, z: z + depth - 0.14, width: width - 0.08, depth: 0.12 },
-    0,
-    0.5,
-    WOOD,
-  ),
-  block(
-    { x: x + 0.1, z: z + 0.1, width: width - 0.2, depth: depth - 0.2 },
-    0.12,
-    0.2,
-    WOOD,
-  ),
-  block(
-    { x: x + 0.12, z: z + 0.14, width: width - 0.24, depth: depth - 0.28 },
-    0.28,
-    0.26,
-    SHEET,
-    0.08,
-  ),
-]
-
-const pillow = (x: number, z: number) =>
-  block({ x, z, width: 0.68, depth: 0.42 }, 0.52, 0.16, PILLOW, 0.08)
-
-/** A quilt is stitched in a lattice, and the linen under it is plain. */
-const quilt = (shape: BufferGeometry) => cover(shape, "sprigs", 0)
-
-/** Smooth: the blanket pulled up and folded over, and two straight pillows. */
-export const madeBed = (area: Area) => {
-  const { x, z, width, depth } = area
-  return join([
-    ...bedFrame(area),
-    pillow(x + 0.24, z + 0.2),
-    pillow(x + width - 0.92, z + 0.2),
-    quilt(
-      block(
-        { x: x + 0.06, z: z + 0.95, width: width - 0.12, depth: depth - 1.1 },
-        ...([0.2, 0.4, BLANKET, 0.07] as const),
-      ),
-    ),
-    block(
-      { x: x + 0.05, z: z + 0.72, width: width - 0.1, depth: 0.3 },
-      0.24,
-      0.385,
-      SHEET,
-      0.06,
-    ),
+/** An outline from -1 to 1 laid over an area, and drawn in by so much. */
+const laidOver = (corners: readonly Corner[], area: Area, by = 1): Corner[] => {
+  const { x, z } = middleOf(area)
+  return corners.map(([right, down]) => [
+    x + (right * by * area.width) / 2,
+    z + (down * by * area.depth) / 2,
   ])
 }
 
-/** The sheet bare, pillows astray, and the blanket in a heap off one side. */
-export const unmadeBed = (area: Area) => {
-  const { x, z, width, depth } = area
-  const heap = { x: x + width - 0.5, z: z + depth - 0.6 }
-  return join([
-    ...bedFrame(area),
-    turned(pillow(x + 0.3, z + 0.3), { x: x + 0.64, z: z + 0.51 }, 0.5),
-    turned(pillow(x + 1.0, z + 0.62), { x: x + 1.34, z: z + 0.83 }, -0.9),
-    ...[
-      ball(heap, 0.58, 0.42, BLANKET, 0.55),
-      ball(
-        { x: heap.x - 0.42, z: heap.z + 0.14 },
-        0.56,
-        0.32,
-        BLANKET_LIGHT,
-        0.55,
-      ),
-      ball(
-        { x: heap.x + 0.1, z: heap.z - 0.42 },
-        0.58,
-        0.28,
-        BLANKET_LIGHT,
-        0.6,
-      ),
-      turned(
-        block(
-          { x: heap.x + 0.26, z: heap.z - 0.45, width: 0.26, depth: 0.75 },
-          0.06,
-          0.5,
-          BLANKET,
-          0.1,
-        ),
-        heap,
-        0.12,
-      ),
-    ].map(quilt),
-  ])
-}
-
-/** A flat round patch, stretched to `width` by `depth`. */
-const patch = (
-  { x, z, width, depth }: Area,
-  thickness: number,
+/** What an outline holds, with an edge that rises to this height. */
+const pool = (
+  corners: readonly Corner[],
+  [bottom, top]: readonly [number, number],
+  lip: number,
   color: number,
-) =>
-  ball({ x: 0, z: 0 }, 0, 0.5, color, thickness)
-    .scale(width, 1, depth)
-    .translate(x + width / 2, 0, z + depth / 2)
+) => {
+  const count = corners.length
+  const x = corners.reduce((sum, corner) => sum + corner[0], 0) / count
+  const z = corners.reduce((sum, corner) => sum + corner[1], 0) / count
+  const inner = corners.map(([right, down]): Corner => {
+    const out = Math.hypot(right - x, down - z)
+    const share = Math.max(0.2, 1 - lip / out)
+    return [x + (right - x) * share, z + (down - z) * share]
+  })
+  return [
+    surface(
+      ...([count, 1] as const),
+      (u, v) => {
+        const [right, down] = (v ? inner : corners)[
+          (count - Math.round(u * count)) % count
+        ]
+        return [right, v ? top : bottom, down]
+      },
+      color,
+    ),
+    flat(inner, top, color),
+  ]
+}
 
-/** Water spread over the floor under a leak. */
-export const puddle = ({ x, z, width, depth }: Area) =>
-  join([
-    patch({ x, z, width: width * 0.8, depth }, 0.05, WATER),
-    patch(
-      {
-        x: x + width * 0.35,
-        z: z + 0.05,
-        width: width * 0.65,
-        depth: depth * 0.85,
-      },
-      0.052,
-      WATER,
+/** A thin bright curve on water, around a spot. */
+const ripple = (
+  { x, z }: Readonly<{ x: number; z: number }>,
+  [across, deep]: readonly [number, number],
+  [from, to]: readonly [number, number],
+  height: number,
+  thick = 0.02,
+) =>
+  surface(
+    ...([24, 1] as const),
+    (u, v) => {
+      const way = -(from + (to - from) * u) * 2 * Math.PI
+      // Pointed at its ends
+      const wide = v * thick * (0.1 + 0.9 * Math.sin(Math.PI * u) ** 0.5)
+      return [
+        x + (across - wide) * Math.cos(way),
+        height,
+        z + (deep - wide * 0.8) * Math.sin(way),
+      ]
+    },
+    WATER.light,
+  )
+
+/** Water spread over the floor under a leak, which shows through it. */
+export const puddle = (area: Area, floor: Pattern) => {
+  const middle = middleOf(area)
+  const edge = splash(8, 0.13)
+  const wet = (shape: BufferGeometry, gloss: number) =>
+    cover(shape, floor, gloss)
+  const light = (shape: BufferGeometry) => cover(shape, "plain", 2)
+  return join([
+    wet(flat(laidOver(edge, area), 0.004, DAMP), 1),
+    ...pool(laidOver(edge, area, 0.93), [0.004, 0.018], 0.05, WATER.edge).map(
+      (shape) => wet(shape, 2),
     ),
-    patch(
-      {
-        x: x + width * 0.32,
-        z: z + depth * 0.3,
-        width: width * 0.36,
-        depth: depth * 0.4,
-      },
-      0.07,
-      WATER_LIGHT,
+    ...pool(laidOver(edge, area, 0.72), [0.0182, 0.0215], 0.1, WATER.deep).map(
+      (shape) => wet(shape, 2),
     ),
+    // Where the drop lands, and the light of the room on it
+    ...(
+      [
+        [0.13, 0.085, 0, 0.94],
+        [0.27, 0.17, 0.32, 0.86],
+        [0.42, 0.26, 0.05, 0.3],
+      ] as const
+    ).map(([across, deep, from, to]) =>
+      light(ripple(middle, [across, deep], [from, to], 0.023)),
+    ),
+    light(
+      ripple(
+        { x: middle.x - 0.05, z: middle.z },
+        ...([[0.78, 0.36], [0.53, 0.72], 0.023, 0.045] as const),
+      ),
+    ),
+    light(ripple(middle, [0.8, 0.36], [0.04, 0.17], 0.023, 0.04)),
   ])
+}
 
 /** How high the water in a bucket is, in tiles. */
-export const BUCKET_WATER = 0.51
+export const BUCKET_WATER = 0.43
 
 /** A bucket under a leak, with water in it and none on the floor. */
-export const bucket = ({ x, z, width, depth }: Area) => {
-  const middle = { x: x + width / 2, z: z + depth / 2 }
-  const rim = (height: number, radius: number) =>
-    paint(
-      new TorusGeometry(radius, 0.03, 8, 28)
-        .rotateX(Math.PI / 2)
-        .translate(middle.x, height, middle.z),
-      0xdfe6ea,
+export const bucket = (area: Area, floor: Pattern) => {
+  const middle = middleOf(area)
+  const rim = 0.52
+  const metal = (shape: BufferGeometry) => cover(shape, "plain", 1.6)
+  const at = (height: number, more = 0) => 0.26 + 0.2 * height + more
+  const hoop = (height: number) =>
+    metal(
+      spindle(
+        middle,
+        [
+          [at(height), height],
+          [at(height, 0.014), height + 0.012],
+          [at(height, 0.014), height + 0.03],
+          [at(height), height + 0.042],
+        ],
+        ...([0xc6ced4, 24] as const),
+      ),
     )
+  const damp = { ...area, x: middle.x - 0.62, z: middle.z - 0.46 }
   return join([
-    post(middle, 0.27, 0.36, 0, 0.5, STEEL),
-    post(middle, 0.32, 0.32, BUCKET_WATER - 0.02, 0.02, WATER),
-    rim(0.5, 0.36),
-    rim(0.28, 0.325),
+    cover(
+      flat(
+        laidOver(splash(5, 0.16), { ...damp, width: 1.24, depth: 0.92 }),
+        0.004,
+        DAMP,
+      ),
+      ...([floor, 1] as const),
+    ),
+    metal(
+      spindle(
+        middle,
+        [
+          [0, 0.005],
+          [0.26, 0.005],
+          [at(rim), rim],
+          [at(rim, 0.018), rim + 0.008],
+          [at(rim, 0.018), rim + 0.028],
+          [at(rim, -0.01), rim + 0.028],
+          [at(BUCKET_WATER, -0.014), BUCKET_WATER - 0.02],
+        ],
+        ...([STEEL, 28] as const),
+      ),
+    ),
+    ...[hoop(0.12), hoop(0.36)],
+    cover(
+      spindle(
+        middle,
+        [
+          [at(BUCKET_WATER, -0.012), BUCKET_WATER - 0.004],
+          [0, BUCKET_WATER - 0.004],
+        ],
+        ...([WATER.deep, 28] as const),
+      ),
+      ...(["plain", 1.6] as const),
+    ),
+    ...(
+      [
+        [0.1, 0, 0.94],
+        [0.21, 0.3, 1.1],
+      ] as const
+    ).map(([size, from, to]) =>
+      cover(
+        ripple(middle, [size, size], [from, to], BUCKET_WATER, 0.02),
+        ...(["plain", 2] as const),
+      ),
+    ),
+    // Its handle has fallen to the front, with a grip of wood.
+    ...[-1, 1].map((side) =>
+      metal(
+        ball(
+          { x: middle.x + side * at(rim, 0.015), z: middle.z },
+          ...([rim - 0.03, 0.028, STEEL] as const),
+        ),
+      ),
+    ),
+    metal(
+      rod(
+        Array.from({ length: 9 }, (_, i) => {
+          const way = (i / 8) * Math.PI
+          const out = at(rim, 0.03)
+          return [
+            middle.x - out * Math.cos(way),
+            rim - 0.03 - 0.16 * Math.sin(way),
+            middle.z + out * Math.sin(way),
+          ] as const
+        }),
+        ...([0.013, 0x7f8a94, 16] as const),
+      ),
+    ),
+    varnished(
+      rod(
+        [
+          [middle.x - 0.08, rim - 0.185, middle.z + at(rim, 0.026)],
+          [middle.x, rim - 0.19, middle.z + at(rim, 0.032)],
+          [middle.x + 0.08, rim - 0.185, middle.z + at(rim, 0.026)],
+        ],
+        ...([0.026, 0xb9783f, 4] as const),
+      ),
+    ),
   ])
 }
 
 /** A drop of water, around its middle. */
 export const drop = () =>
-  join([
-    ball({ x: 0, z: 0 }, 0, 0.08, WATER_LIGHT, 1.2),
-    post({ x: 0, z: 0 }, 0.065, 0.005, 0.03, 0.2, WATER_LIGHT),
-  ])
+  cover(
+    spindle(
+      { x: 0, z: 0 },
+      [
+        [0, -0.096],
+        [0.05, -0.078],
+        [0.074, -0.03],
+        [0.066, 0.03],
+        [0.034, 0.11],
+        [0, 0.23],
+      ],
+      ...([0x9ad8fb, 14] as const),
+    ),
+    ...(["plain", 2] as const),
+  )
 
-/** Muddy footprints in a patch of mud, around its middle. */
+/** The sole of a shoe that points east, from -1 to 1, and its heel. */
+const SOLE: readonly Corner[] = [
+  [-0.2, -0.42],
+  [0.1, -0.66],
+  [0.5, -0.8],
+  [0.82, -0.62],
+  [1, -0.1],
+  [0.92, 0.42],
+  [0.62, 0.72],
+  [0.2, 0.62],
+  [-0.2, 0.4],
+]
+const HEEL: readonly Corner[] = [
+  [-0.36, -0.46],
+  [-0.36, 0.44],
+  [-0.68, 0.56],
+  [-0.94, 0.36],
+  [-1, 0],
+  [-0.94, -0.36],
+  [-0.68, -0.58],
+]
+
+const MUD = { print: 0x26130a, smear: 0x5c3a20, wet: 0xb98f6a }
+
+/**
+ * Two muddy footprints in a patch of mud, around its middle, smeared and
+ * still wet. They lie on top of any rug.
+ */
 export const mudPatch = ({ width, height }: Rect, unitsPerTile: number) => {
-  const [across, along] = [width / unitsPerTile, height / unitsPerTile]
-  const blob = (
-    [x, z, w, d]: readonly [number, number, number, number],
-    thickness: number,
-    color: number,
-  ) =>
-    patch(
-      { x: x * across, z: z * along, width: w * across, depth: d * along },
-      thickness,
-      color,
+  const size = { width: width / unitsPerTile, depth: height / unitsPerTile }
+  const area = { x: -size.width / 2, z: -size.depth / 2, ...size }
+  const bottom = RUG_HEIGHT + 0.004
+  const wet = (shape: BufferGeometry, gloss: number) =>
+    cover(shape, "plain", gloss)
+  const part = ([x, z, w, d]: readonly [
+    number,
+    number,
+    number,
+    number,
+  ]): Area => ({
+    ...{ x: area.x + x * size.width, z: area.z + z * size.depth },
+    ...{ width: w * size.width, depth: d * size.depth },
+  })
+  const foot = (x: number, z: number, turn: number) =>
+    [SOLE, HEEL].flatMap((outline) =>
+      pool(
+        outline.toReversed().map(([right, down]): Corner => {
+          const [long, wide] = [right * 0.19, down * 0.105]
+          return [
+            x + long * Math.cos(turn) - wide * Math.sin(turn),
+            z + long * Math.sin(turn) + wide * Math.cos(turn),
+          ]
+        }),
+        ...([[bottom + 0.006, bottom + 0.018], 0.012, MUD.print] as const),
+      ).map((shape) => wet(shape, 0.5)),
     )
+  const drops: readonly Corner3[] = [
+    [0.03, 0.8, 0.028],
+    [0.95, 0.55, 0.024],
+    [0.52, 0.06, 0.02],
+    [0.45, 0.95, 0.016],
+    [0.9, 0.93, 0.018],
+  ]
   return join([
-    blob([-0.5, -0.5, 0.7, 0.75], 0.05, 0x5b3a24),
-    blob([-0.15, -0.3, 0.65, 0.8], 0.052, 0x5b3a24),
-    blob([-0.4, -0.35, 0.35, 0.4], 0.08, 0x452a19),
-    blob([0.02, -0.08, 0.35, 0.4], 0.08, 0x452a19),
+    // All of it is mud, pressed out from under the shoes.
+    ...pool(
+      laidOver(splash(12, 0.24), area),
+      ...([[bottom, bottom + 0.006], 0.02, MUD.smear] as const),
+    ).map((shape) => wet(shape, 0.1)),
+    ...foot(-0.17, -0.088, 0.05),
+    ...foot(0.17, 0.088, -0.04),
+    ...drops.map(([x, z, radius]) => {
+      const spot = part([x, z, 0, 0])
+      const reach = Math.min(
+        ...[radius, spot.x - area.x, area.x + area.width - spot.x],
+        ...[spot.z - area.z, area.z + area.depth - spot.z],
+      )
+      return wet(
+        flat(
+          Array.from({ length: 8 }, (_, i): Corner => {
+            const way = (i / 8) * 2 * Math.PI
+            return [
+              spot.x + reach * Math.cos(way),
+              spot.z + reach * Math.sin(way),
+            ]
+          }),
+          ...([bottom + 0.008, MUD.print] as const),
+        ),
+        1.5,
+      )
+    }),
+    // Light on what is still wet
+    ...(
+      [
+        [-0.1, -0.115, 0.06],
+        [0.21, 0.05, 0.06],
+        [-0.02, 0.1, 0.05],
+      ] as const
+    ).map(([x, z, long]) =>
+      wet(
+        flat(
+          [
+            [x - long, z + 0.002],
+            [x, z - 0.008],
+            [x + long, z],
+            [x, z + 0.006],
+          ],
+          ...([bottom + 0.0195, MUD.wet] as const),
+        ),
+        2,
+      ),
+    ),
   ])
 }
 
 /** In the order of the world's guest rooms: for each key and behind its hook. */
 export const KEY_COLORS = [0xe8664d, 0x2fa8a0, 0x9a6fc4, 0x6f9e3f]
 
-/** A big brass key with a coloured tag, hanging from its middle, facing south. */
-export const keyShape = (color: number) =>
-  join([
-    ...[
-      paint(new TorusGeometry(0.1, 0.035, 10, 24), BRASS),
-      block(
-        { x: -0.03, z: -0.03, width: 0.06, depth: 0.06 },
-        -0.42,
-        0.34,
-        BRASS,
-        0,
-      ),
-      block(
-        { x: 0, z: -0.03, width: 0.14, depth: 0.06 },
-        -0.42,
-        0.06,
-        BRASS,
-        0,
-      ),
-      block(
-        { x: 0, z: -0.03, width: 0.11, depth: 0.06 },
-        -0.32,
-        0.06,
-        BRASS,
-        0,
-      ),
-    ].map((shape) => cover(shape, "plain", POLISHED)),
-    block({ x: -0.2, z: -0.02, width: 0.15, depth: 0.05 }, -0.3, 0.22, color),
-  ])
+/** How each figure is written, from its bottom left to its top right corner. */
+const FIGURES: Readonly<Record<string, readonly Corner[]>> = {
+  1: [
+    [0.22, 0.74],
+    [0.55, 1],
+    [0.55, 0.5],
+    [0.55, 0],
+  ],
+  2: [
+    [0.12, 0.72],
+    [0.45, 1],
+    [0.85, 0.74],
+    [0.5, 0.36],
+    [0.1, 0.02],
+    [0.5, 0],
+    [0.92, 0.02],
+  ],
+  3: [
+    [0.12, 0.9],
+    [0.6, 0.98],
+    [0.75, 0.72],
+    [0.4, 0.53],
+    [0.82, 0.3],
+    [0.6, 0.02],
+    [0.1, 0.1],
+  ],
+  4: [
+    [0.7, 0],
+    [0.7, 1],
+    [0.05, 0.3],
+    [0.95, 0.3],
+  ],
+}
 
-/** A board on a wall that faces south, with a hook on a plate for each key. */
+/** The number of a room, this tall around a spot, on what faces south. */
+const numberOf = (
+  label: string,
+  [x, y, z]: readonly [number, number, number],
+  tall: number,
+  color: number,
+) => {
+  const wide = 0.62 * tall
+  return [...label].flatMap((figure, i) => {
+    const strokes = FIGURES[figure]
+    if (!strokes) return []
+    const left = x + (i - label.length / 2) * wide
+    return [
+      rod(
+        strokes.map(([right, up]) => [
+          left + right * wide,
+          y + (up - 0.5) * tall,
+          z,
+        ]),
+        ...([0.1 * tall, color] as const),
+      ),
+    ]
+  })
+}
+
+/** A big brass key with a coloured tag, hanging from its middle, facing south. */
+export const keyShape = (color: number, label: string) => {
+  const ring = (x: number, y: number, radius: number, thick: number) =>
+    paint(new TorusGeometry(radius, thick, 8, 18).translate(x, y, 0), BRASS)
+  const bar = (
+    ...[x, y, width, height]: readonly [number, number, number, number]
+  ) => block({ x, z: -0.028, width, depth: 0.056 }, y, height, BRASS, 0.012)
+  const collar = (y: number) =>
+    spindle(
+      { x: 0, z: 0 },
+      [
+        [0.03, y - 0.022],
+        [0.052, y],
+        [0.03, y + 0.022],
+      ],
+      ...([BRASS, 10] as const),
+    )
+  return join([
+    ...[
+      ring(0, 0, 0.1, 0.034),
+      ring(-0.078, -0.078, 0.034, 0.02),
+      ring(0.078, -0.078, 0.034, 0.02),
+      collar(-0.145),
+      collar(-0.19),
+      spindle(
+        { x: 0, z: 0 },
+        [
+          [0, -0.435],
+          [0.03, -0.43],
+          [0.034, -0.11],
+        ],
+        ...([BRASS, 10] as const),
+      ),
+      bar(0.01, -0.42, 0.14, 0.055),
+      bar(0.01, -0.335, 0.115, 0.05),
+      bar(0.1, -0.42, 0.05, 0.1),
+    ].map(polished),
+    rod(
+      [
+        [-0.03, -0.09, 0.025],
+        [-0.1, -0.06, 0.035],
+        [-0.125, -0.1, 0.025],
+      ],
+      ...([0.011, 0x5b3522] as const),
+    ),
+    block(
+      { x: -0.215, z: -0.02, width: 0.175, depth: 0.05 },
+      -0.325,
+      0.235,
+      color,
+      0.02,
+    ),
+    ...numberOf(label, [-0.1275, -0.215, 0.032], 0.13, 0xfdf6e3),
+  ])
+}
+
+/**
+ * A board on a wall that faces south, with a hook for each key, on a plate
+ * under the number of its room.
+ */
 export const keyRack = (
   hooks: readonly Readonly<{
     x: number
     y: number
     z: number
     color: number
+    label: string
   }>[],
 ) => {
-  const left = Math.min(...hooks.map(({ x }) => x)) - 0.45
-  const right = Math.max(...hooks.map(({ x }) => x)) + 0.45
+  const left = Math.min(...hooks.map(({ x }) => x)) - 0.43
+  const right = Math.max(...hooks.map(({ x }) => x)) + 0.43
   const [{ y, z }] = hooks
+  const [bottom, top] = [y - 0.62, y + 0.45]
+  const wide = right - left
+  const wood = (...args: Parameters<typeof block>) => varnished(block(...args))
+  const enamel = (shape: BufferGeometry) => cover(shape, "plain", 0.7)
   return join([
-    block(
-      { x: left, z: z - 0.1, width: right - left, depth: 0.14 },
-      y - 0.6,
-      0.95,
-      0x6b3f2c,
+    wood(
+      { x: left, z: z - 0.1, width: wide, depth: 0.12 },
+      bottom,
+      top - bottom,
+      0x5a2a1c,
+      0,
     ),
-    ...hooks.flatMap(({ x, color }) => [
-      block(
-        { x: x - 0.3, z: z - 0.05, width: 0.6, depth: 0.11 },
-        y - 0.52,
-        0.78,
-        0xf6e7cb,
+    // Its frame
+    wood(
+      { x: left - 0.03, z: z - 0.1, width: wide + 0.06, depth: 0.19 },
+      top - 0.01,
+      0.05,
+      0x94442b,
+      0.02,
+    ),
+    wood(
+      { x: left - 0.02, z: z - 0.1, width: wide + 0.04, depth: 0.17 },
+      bottom - 0.03,
+      0.055,
+      0x94442b,
+      0.02,
+    ),
+    ...[left, right - 0.05].map((x) =>
+      varnished(
+        block(
+          { x, z: z - 0.1, width: 0.05, depth: 0.15 },
+          bottom,
+          top - bottom,
+          0x8a3d27,
+          0.012,
+        ),
+        true,
       ),
-      block(
-        { x: x - 0.3, z: z - 0.05, width: 0.6, depth: 0.12 },
-        y + 0.17,
-        0.09,
-        color,
+    ),
+    ...hooks.flatMap(({ x, color, label }) => [
+      enamel(
+        block(
+          { x: x - 0.28, z: z - 0.05, width: 0.56, depth: 0.085 },
+          y - 0.53,
+          0.64,
+          0xf8ecd2,
+          0.015,
+        ),
       ),
-      post({ x: 0, z: 0 }, 0.03, 0.03, 0, 0.14, 0x4a3a33)
-        .rotateX(Math.PI / 2)
-        .translate(x, y + 0.07, z),
+      enamel(
+        spindle(
+          { x: 0, z: 0 },
+          [
+            [0.15, 0],
+            [0.15, 0.03],
+            [0.135, 0.045],
+            [0, 0.047],
+          ],
+          color,
+          24,
+        )
+          .rotateX(Math.PI / 2)
+          .translate(x, y + 0.28, z + 0.02),
+      ),
+      polished(
+        paint(
+          new TorusGeometry(0.15, 0.014, 6, 28).translate(
+            x,
+            y + 0.28,
+            z + 0.045,
+          ),
+          BRASS,
+        ),
+      ),
+      ...numberOf(label, [x, y + 0.28, z + 0.068], 0.17, 0xfffaf0),
+      polished(
+        rod(
+          [
+            [x, y + 0.085, z],
+            [x, y + 0.07, z + 0.1],
+            [x, y + 0.075, z + 0.15],
+            [x, y + 0.12, z + 0.165],
+          ],
+          ...([0.02, BRASS, 8] as const),
+        ),
+      ),
     ]),
   ])
 }

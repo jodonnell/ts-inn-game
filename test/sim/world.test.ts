@@ -116,6 +116,33 @@ describe("buildWorld", () => {
     ])
   })
 
+  it("turns scenery into units, and needs none", () => {
+    const { hall, attic } = buildMaps({
+      attic: room(),
+      hall: room({
+        scenery: {
+          rugs: [{ ...box(1, 2, 3, 0.5), kind: "runner" }],
+          standing: [{ ...box(4, 1, 1, 1), kind: "trunk" }],
+          hanging: [{ x: 2.5, y: 1, facing: "south", width: 0.5, kind: "map" }],
+          onTop: [{ x: 4.5, y: 1.5, kind: "flowers" }],
+        },
+      }),
+    })
+    expect(hall.scenery).toEqual({
+      rugs: [{ x: 3200, y: 6400, width: 9600, height: 1600, kind: "runner" }],
+      standing: [
+        { x: 12800, y: 3200, width: 3200, height: 3200, kind: "trunk" },
+      ],
+      hanging: [
+        { x: 8000, y: 3200, facing: "south", width: 1600, kind: "map" },
+      ],
+      onTop: [{ x: 14400, y: 4800, kind: "flowers" }],
+    })
+    expect(attic.scenery).toEqual({
+      ...{ rugs: [], standing: [], hanging: [], onTop: [] },
+    })
+  })
+
   it("turns markers and doors into units", () => {
     const { hall, attic } = buildMaps({
       hall: room({

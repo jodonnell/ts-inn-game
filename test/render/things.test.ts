@@ -1,24 +1,216 @@
 import { describe, expect, it } from "vitest"
-import { keyShape, madeBed, unmadeBed } from "@/src/render/things"
+import { Box3, Vector3, type BufferGeometry } from "three"
+import { makeBed, unmakeBed } from "@/src/render/beds"
+import { PATTERNS } from "@/src/render/patterns"
+import { RUG_HEIGHT } from "@/src/render/rugs"
+import {
+  bucket,
+  BUCKET_WATER,
+  keyRack,
+  keyShape,
+  mudPatch,
+  puddle,
+} from "@/src/render/things"
+import { CONFIG } from "@/src/sim/config"
 import { coversOf } from "./looking"
 
+/** Every corner of a shape, with its colour and what covers it. */
+const cornersOf = (shape: BufferGeometry) => {
+  const places = shape.getAttribute("position")
+  const normals = shape.getAttribute("normal")
+  const colors = shape.getAttribute("color")
+  const surface = shape.getAttribute("surface")
+  return Array.from({ length: places.count }, (_, i) => ({
+    ...{ x: places.getX(i), y: places.getY(i), z: places.getZ(i) },
+    ...{ r: colors.getX(i), g: colors.getY(i), b: colors.getZ(i) },
+    up: normals.getY(i),
+    ...{ pattern: PATTERNS[surface.getZ(i)], gloss: surface.getW(i) },
+  }))
+}
+type Seen = ReturnType<typeof cornersOf>[number]
+const boxOf = (corners: readonly Seen[]) =>
+  new Box3().setFromPoints(corners.map(({ x, y, z }) => new Vector3(x, y, z)))
+const trianglesIn = (shape: BufferGeometry) =>
+  shape.getAttribute("position").count / 3
+
 describe("a bed", () => {
-  it.each([
-    ["made", madeBed],
-    ["unmade", unmadeBed],
-  ])("has a quilt on plain linen when it is %s", (_, bed) => {
-    const covers = coversOf(bed({ x: 13, z: 7, width: 2, depth: 2 }))
-    expect(covers.map(({ pattern }) => pattern).sort()).toEqual([
-      "plain",
-      "sprigs",
-    ])
-    // Cloth doesn't shine.
-    for (const { gloss } of covers) expect(gloss).toBe(0)
+  const area = { x: 13, z: 7, width: 2, depth: 2 }
+  const states = [
+    ["made", makeBed],
+    ["unmade", unmakeBed],
+  ] as const
+
+  it.each(states)("has matt cloth on varnished wood when %s", (_, bed) => {
+    const covers = coversOf(bed(area))
+    const glossesOf = (wanted: string) =>
+      covers
+        .filter(({ pattern }) => pattern === wanted)
+        .map(({ gloss }) => gloss)
+    expect(glossesOf("sprigs")).toEqual([0])
+    expect(glossesOf("plain")).toEqual([0])
+    expect(Math.min(...glossesOf("wood"))).toBeGreaterThan(0.3)
+  })
+
+  it.each(states)("keeps to its place when %s", (_, bed) => {
+    const box = boxOf(cornersOf(bed(area)))
+    expect(box.min.y).toBeCloseTo(0)
+    // Under the window over it
+    expect(box.max.y).toBeLessThan(1.1)
+    for (const [low, high, from] of [
+      [box.min.x, box.max.x, area.x],
+      [box.min.z, box.max.z, area.z],
+    ]) {
+      expect(low).toBeGreaterThanOrEqual(from)
+      expect(high).toBeLessThanOrEqual(from + 2)
+    }
+    expect(trianglesIn(bed(area))).toBeLessThan(6000)
+  })
+
+  /** The quilt where it lies on the mattress, away from the edges. */
+  const quiltOn = (bed: typeof makeBed) =>
+    cornersOf(bed(area)).filter(
+      ({ pattern, x, z }) =>
+        pattern === "sprigs" && x > 13.25 && x < 14.75 && z > 8.1 && z < 8.7,
+    )
+  const spread = (values: readonly number[]) =>
+    Math.max(...values) - Math.min(...values)
+
+  it("has a smooth quilt over all of it only when it is made", () => {
+    const [made, unmade] = [makeBed, unmakeBed].map(quiltOn)
+    expect(spread(made.map(({ x }) => x))).toBeGreaterThan(1.2)
+    expect(spread(made.map(({ y }) => y))).toBeLessThan(0.03)
+    // In a heap at one side, with the sheet bare at the other
+    expect(Math.min(...unmade.map(({ x }) => x))).toBeGreaterThan(13.6)
+    expect(spread(unmade.map(({ y }) => y))).toBeGreaterThan(0.12)
+  })
+
+  it("has a quilt that slides to the floor when it is unmade", () => {
+    const lowest = (bed: typeof makeBed) =>
+      Math.min(
+        ...cornersOf(bed(area))
+          .filter(({ pattern }) => pattern === "sprigs")
+          .map(({ y }) => y),
+      )
+    expect(lowest(makeBed)).toBeGreaterThan(0.15)
+    expect(lowest(unmakeBed)).toBeLessThan(0.08)
+  })
+
+  it("has that quilt hang outside the rail, which never pokes through", () => {
+    const corners = cornersOf(unmakeBed(area))
+    const east = area.x + area.width
+    const side = boxOf(
+      corners.filter(
+        ({ pattern, x, y }) =>
+          pattern === "wood" && x > east - 0.12 && y > 0.2 && y < 0.21,
+      ),
+    ).max.x
+    const past = corners.filter(
+      ({ pattern, x, y }) =>
+        pattern !== "wood" && x > east - 0.12 && y > 0.14 && y < 0.44,
+    )
+    expect(past.length).toBeGreaterThan(20)
+    for (const { x } of past) expect(x).toBeGreaterThan(side)
   })
 })
 
-it("has brass keys with a matt tag", () => {
-  const glosses = coversOf(keyShape(0xff0000)).map(({ gloss }) => gloss)
-  expect(Math.min(...glosses)).toBe(0)
-  expect(Math.max(...glosses)).toBeGreaterThan(1)
+describe("a leak", () => {
+  const area = { x: 14, z: 11, width: 2, depth: 1 }
+  const middle = { x: 15, z: 11.5 }
+
+  it("is blue water that one sees the floor through", () => {
+    const corners = cornersOf(puddle(area, "parquet"))
+    const water = corners.filter(({ r, b }) => b > 2 * r)
+    expect(water.length).toBeGreaterThan(0)
+    expect(water.some(({ pattern }) => pattern === "parquet")).toBe(true)
+    // It shines more than varnish, and lies flat.
+    expect(Math.max(...water.map(({ gloss }) => gloss))).toBeGreaterThan(1)
+    expect(boxOf(corners).max.y).toBeLessThan(0.04)
+    for (const { up } of corners) expect(up).toBeGreaterThan(0)
+  })
+
+  it("has no even edge", () => {
+    const water = cornersOf(puddle(area, "parquet"))
+    const outAt = new Map<number, number>()
+    for (const { x, z } of water) {
+      const [right, down] = [x - middle.x, 2 * (z - middle.z)]
+      const way = Math.round(Math.atan2(down, right) * 4)
+      const out = Math.hypot(right, down)
+      outAt.set(way, Math.max(outAt.get(way) ?? 0, out))
+    }
+    const outs = [...outAt.values()]
+    expect(outs.length).toBeGreaterThan(20)
+    expect(Math.max(...outs) - Math.min(...outs)).toBeGreaterThan(0.12)
+  })
+
+  it("is contained by a bucket with water in it, on boards still damp", () => {
+    const corners = cornersOf(bucket(area, "parquet"))
+    const blue = corners.filter(({ r, b }) => b > 2 * r)
+    const box = boxOf(blue)
+    expect(box.max.y).toBeCloseTo(BUCKET_WATER)
+    // All in the bucket, under its rim, and none on the floor
+    expect(box.min.y).toBeGreaterThan(0.3)
+    expect(boxOf(corners).max.y).toBeGreaterThan(BUCKET_WATER + 0.04)
+    expect(box.max.x - box.min.x).toBeLessThan(0.8)
+    const damp = corners.filter(({ pattern }) => pattern === "parquet")
+    expect(boxOf(damp).max.x - boxOf(damp).min.x).toBeGreaterThan(0.8)
+  })
+})
+
+describe("mud", () => {
+  const { width, height } = CONFIG.mudPatch
+  const tile = CONFIG.unitsPerTile
+  const corners = cornersOf(mudPatch(CONFIG.mudPatch, tile))
+
+  it("keeps to its patch, on top of any rug", () => {
+    const box = boxOf(corners)
+    expect(box.min.x).toBeGreaterThanOrEqual(-width / tile / 2)
+    expect(box.max.x).toBeLessThanOrEqual(width / tile / 2)
+    expect(box.min.z).toBeGreaterThanOrEqual(-height / tile / 2)
+    expect(box.max.z).toBeLessThanOrEqual(height / tile / 2)
+    expect(box.max.x - box.min.x).toBeGreaterThan((0.85 * width) / tile)
+    expect(box.min.y).toBeGreaterThan(RUG_HEIGHT)
+    expect(box.max.y).toBeLessThan(0.06)
+  })
+
+  it("is wet, brown, and the marks of two shoes", () => {
+    for (const { r, g, b } of corners) {
+      expect(r).toBeGreaterThan(g)
+      expect(g).toBeGreaterThan(b)
+    }
+    expect(Math.max(...corners.map(({ gloss }) => gloss))).toBeGreaterThan(1)
+    // The prints are darkest, with a gap between one and the other.
+    const darkest = Math.min(...corners.map(({ r }) => r))
+    const prints = corners.filter(({ r }) => r < darkest + 0.001)
+    const sides = prints.map(({ z }) => z).sort((a, b) => a - b)
+    const gaps = sides.slice(1).map((z, i) => z - sides[i])
+    expect(Math.max(...gaps)).toBeGreaterThan(0.02)
+  })
+})
+
+describe("keys", () => {
+  it("are of brass, with a matt tag", () => {
+    const glosses = coversOf(keyShape(0xff0000, "1")).map(({ gloss }) => gloss)
+    expect(Math.min(...glosses)).toBe(0)
+    expect(Math.max(...glosses)).toBeGreaterThan(1)
+  })
+
+  it("have their room's number on them, and over their hook", () => {
+    const hook = { x: 1, y: 1.35, z: 6, color: 0xff0000 }
+    const places = (shape: BufferGeometry) =>
+      cornersOf(shape).map(({ x, y, z }) => [x, y, z].join())
+    for (const make of [
+      (label: string) => keyShape(0xff0000, label),
+      (label: string) => keyRack([{ ...hook, label }]),
+    ]) {
+      expect(places(make("1"))).toEqual(places(make("1")))
+      expect(places(make("1"))).not.toEqual(places(make("2")))
+    }
+  })
+
+  it("hang on hooks of brass on varnished wood", () => {
+    const hook = { x: 1, y: 1.35, z: 6, color: 0xff0000, label: "1" }
+    const covers = coversOf(keyRack([hook]))
+    expect(covers.some(({ pattern }) => pattern === "wood")).toBe(true)
+    expect(Math.max(...covers.map(({ gloss }) => gloss))).toBeGreaterThan(1)
+  })
 })

@@ -1,0 +1,595 @@
+import type { BufferGeometry } from "three"
+import type { Fixture, Furniture, Standing } from "@/src/sim/world"
+import { inset, middleOf } from "./areas"
+import { basin, bath, toilet } from "./bathroom"
+import { flowers, pottedPlant } from "./foliage"
+import {
+  ball,
+  BRASS,
+  block,
+  cutout,
+  cover,
+  glazed,
+  polished,
+  raised,
+  rod,
+  spindle,
+  varnished,
+  type Area,
+  type Corner,
+} from "./shapes"
+
+/*
+ * Everything that stands on the floor. Each piece keeps inside its area, with
+ * its back to the north, where its wall is.
+ */
+
+export type Piece = Furniture["kind"] | Standing["kind"]
+
+const WALNUT = { body: 0x7b4528, front: 0x9c5c36, dark: 0x5a301d }
+const MAHOGANY = { body: 0x74301f, front: 0x94442b, dark: 0x4f2016 }
+const LEATHER = 0x8c5a34
+
+type Wood = typeof WALNUT
+
+/** How high things stand that are put on these. */
+export const TOPS = {
+  ...{ cabinet: 0.82, desk: 0.88, wardrobe: 1.6, nightstand: 0.58 },
+} satisfies Partial<Record<Piece, number>>
+
+/** How high things are that sunlight in the air ends at, if they fill its way. */
+export const SOLID: Partial<Record<Piece | Fixture["type"], number>> = {
+  ...TOPS,
+  ...{ bed: 0.57, bath: 0.58 },
+}
+
+const wood = (...args: Parameters<typeof block>) => varnished(block(...args))
+const upright = (...args: Parameters<typeof block>) =>
+  varnished(block(...args), true)
+
+/** A turned foot under a corner, this wide at most. */
+const foot = (
+  x: number,
+  z: number,
+  top: number,
+  radius: number,
+  color: number,
+) =>
+  varnished(
+    spindle(
+      { x, z },
+      [
+        [0.5 * radius, 0],
+        [0.65 * radius, 0.12 * top],
+        [0.55 * radius, 0.25 * top],
+        [radius, 0.7 * top],
+        [0.75 * radius, 0.88 * top],
+        [radius, top],
+      ],
+      color,
+      10,
+    ),
+    true,
+  )
+
+/** A foot in each corner of an area. */
+const feet = (area: Area, top: number, radius: number, color: number) => {
+  const { x, z, width, depth } = inset(area, radius)
+  return [x, x + width].flatMap((east) =>
+    [z, z + depth].map((south) => foot(east, south, top, radius, color)),
+  )
+}
+
+/** A small round knob on something that faces south at this z. */
+const knob = (x: number, y: number, z: number, radius = 0.03) =>
+  polished(
+    spindle(
+      { x: 0, z: 0 },
+      [
+        [0.35 * radius, 0],
+        [0.4 * radius, 0.7 * radius],
+        [radius, 1.2 * radius],
+        [0.75 * radius, 1.7 * radius],
+        [0, 1.9 * radius],
+      ],
+      BRASS,
+      8,
+    )
+      .rotateX(Math.PI / 2)
+      .translate(x, y, z),
+  )
+
+/** A panel on the south side, from its left to its right. */
+const front = (
+  [from, to]: readonly [number, number],
+  z: number,
+  [bottom, top]: readonly [number, number],
+  color: number,
+  turned = false,
+) =>
+  varnished(
+    raised(
+      { x: from, z, width: to - from, depth: 0.03 },
+      bottom,
+      top - bottom,
+      color,
+      "south",
+      0.022,
+    ),
+    turned,
+  )
+
+/** A panel on the east side, from its back to its front. */
+const side = (
+  [from, to]: readonly [number, number],
+  x: number,
+  [bottom, top]: readonly [number, number],
+  color: number,
+) =>
+  varnished(
+    raised(
+      { x, z: from, width: 0.02, depth: to - from },
+      bottom,
+      top - bottom,
+      color,
+      "east",
+      0.03,
+    ),
+    true,
+  )
+
+/** The wavy rail under a chest, between its feet. */
+const apron = (
+  from: number,
+  to: number,
+  z: number,
+  top: number,
+  color: number,
+) => {
+  const steps = 12
+  const edge = Array.from({ length: steps + 1 }, (_, i): Corner => {
+    const share = i / steps
+    const wave = 0.5 + 0.5 * Math.cos(share * 4 * Math.PI)
+    const x = from + (to - from) * share
+    return [x, top - 0.02 - 0.045 * wave]
+  })
+  return varnished(cutout([...edge, [to, top], [from, top]], z, 0.03, color))
+}
+
+/** Two short drawers over two long ones, on turned feet. */
+const chest = (area: Area) => {
+  const { body, front: pale, dark }: Wood = WALNUT
+  const x = area.x + 0.07
+  const z = area.z + 0.03
+  const [width, depth] = [area.width - 0.14, 0.8 * area.depth]
+  const face = z + depth
+  const [top, bottom] = [TOPS.cabinet, 0.2]
+  const middle = x + width / 2
+  const edges = [x + 0.07, x + width - 0.07] as const
+  const rows = [
+    [0.235, 0.4],
+    [0.425, 0.575],
+  ] as const
+  return [
+    wood(
+      { x: x - 0.04, z, width: width + 0.08, depth: depth + 0.05 },
+      top - 0.055,
+      0.055,
+      pale,
+      0.025,
+    ),
+    wood(
+      { x: x - 0.015, z, width: width + 0.03, depth: depth + 0.02 },
+      top - 0.085,
+      0.03,
+      dark,
+      0,
+    ),
+    upright({ x, z, width, depth }, bottom, top - 0.085 - bottom, body, 0.02),
+    ...rows.map((row) => front(edges, face, row, pale)),
+    ...rows.flatMap(([low, high]) =>
+      [0.24, 0.76].map((share) =>
+        knob(x + share * width, (low + high) / 2, face + 0.028),
+      ),
+    ),
+    ...(
+      [
+        [edges[0], middle - 0.012],
+        [middle + 0.012, edges[1]],
+      ] as const
+    ).flatMap((half) => [
+      front(half, face, [0.6, 0.71], pale),
+      knob((half[0] + half[1]) / 2, 0.655, face + 0.028, 0.025),
+    ]),
+    side([z + 0.08, face - 0.08], x + width, [bottom + 0.06, top - 0.14], pale),
+    apron(x + 0.08, x + width - 0.08, face - 0.035, bottom + 0.01, body),
+    ...feet({ x, z, width, depth }, bottom + 0.01, 0.055, dark),
+  ]
+}
+
+/** Where guests are received: panelled, with a shelf for letters at its back. */
+const desk = (area: Area) => {
+  const { body, front: pale, dark }: Wood = MAHOGANY
+  const { x: left, z, width: whole } = area
+  const x = left + 0.06
+  const width = whole - 0.12
+  const depth = 0.86
+  const face = z + depth
+  const top = TOPS.desk
+  const shelf = { bottom: top, top: top + 0.3, depth: 0.2 }
+  const middle = x + width / 2
+  const slots = 5
+  const slot = (width - 0.06) / slots
+  const letters = [0xf6ead2, 0xe9d3b0, 0xdfe6ea, 0xf3c9b8]
+  return [
+    // The top, with leather let into it
+    wood(
+      { x: x - 0.05, z, width: width + 0.1, depth: depth + 0.08 },
+      top - 0.06,
+      0.055,
+      pale,
+      0.025,
+    ),
+    cover(
+      block(
+        { x: x + 0.02, z: z + 0.26, width: width - 0.04, depth: depth - 0.26 },
+        top - 0.01,
+        0.008,
+        0x2f6454,
+        0,
+      ),
+      "plain",
+      0.3,
+    ),
+    // A gilt line around the body
+    polished(
+      block(
+        { x: x - 0.012, z, width: width + 0.024, depth: depth + 0.012 },
+        top - 0.105,
+        0.018,
+        BRASS,
+        0,
+      ),
+    ),
+    upright({ x, z, width, depth }, 0.08, top - 0.14, body, 0.02),
+    wood(
+      { x: x - 0.025, z, width: width + 0.05, depth: depth + 0.025 },
+      0,
+      0.1,
+      dark,
+      0.02,
+    ),
+    ...(
+      [
+        [x + 0.06, middle - 0.03],
+        [middle + 0.03, x + width - 0.06],
+      ] as const
+    ).map((span) => front(span, face, [0.17, top - 0.16], pale, true)),
+    side([z + 0.08, face - 0.06], x + width, [0.17, top - 0.16], pale),
+    // Two small knobs: anything like a key would be taken for a room's.
+    ...[-0.075, 0.075].map((by) =>
+      polished(ball({ x: middle + by, z: face + 0.04 }, 0.5, 0.026, BRASS)),
+    ),
+    // Letters in their slots
+    wood(
+      { x, z, width, depth: shelf.depth },
+      shelf.top - 0.03,
+      0.03,
+      pale,
+      0.012,
+    ),
+    wood(
+      { x: x + 0.01, z, width: width - 0.02, depth: 0.03 },
+      shelf.bottom,
+      0.28,
+      dark,
+      0,
+    ),
+    ...Array.from({ length: slots + 1 }, (_, i) =>
+      upright(
+        { x: x + 0.02 + i * slot, z, width: 0.02, depth: shelf.depth - 0.015 },
+        shelf.bottom - 0.01,
+        0.285,
+        body,
+        0,
+      ),
+    ),
+    ...Array.from({ length: slots }, (_, i) =>
+      block(
+        {
+          x: x + 0.055 + i * slot,
+          z: z + 0.06 + 0.02 * (i % 2),
+          width: slot - 0.05,
+          depth: 0.03,
+        },
+
+        shelf.bottom,
+        0.13 + 0.035 * ((i * 2) % 3),
+        letters[i % letters.length],
+        0,
+      ),
+    ),
+  ]
+}
+
+/** Two tall doors of two panels each, under a cornice. */
+const wardrobe = (area: Area) => {
+  const { body, front: pale, dark }: Wood = MAHOGANY
+  const x = area.x + 0.1
+  const z = area.z + 0.04
+  const [width, depth] = [area.width - 0.2, 0.8 * area.depth]
+  const face = z + depth
+  const [bottom, top] = [0.12, TOPS.wardrobe]
+  const middle = x + width / 2
+  const doors = [
+    [x + 0.09, middle - 0.012],
+    [middle + 0.012, x + width - 0.09],
+  ] as const
+  const step = (
+    out: number,
+    low: number,
+    tall: number,
+    color: number,
+    edge = 0.012,
+  ) =>
+    wood(
+      { x: x - out, z, width: width + 2 * out, depth: depth + out },
+      low,
+      tall,
+      color,
+      edge,
+    )
+  return [
+    step(0.075, top - 0.05, 0.05, pale, 0.02),
+    step(0.045, top - 0.1, 0.05, dark),
+    step(0.015, top - 0.15, 0.05, pale),
+    upright(
+      { x, z, width, depth },
+      bottom + 0.06,
+      top - 0.2 - bottom,
+      body,
+      0.02,
+    ),
+    step(0.03, bottom, 0.12, dark, 0.02),
+    // Posts at its front corners
+    ...[x + 0.035, x + width - 0.035].map((at) =>
+      varnished(
+        spindle(
+          { x: at, z: face - 0.005 },
+          [
+            [0.038, 0.24],
+            [0.038, 0.32],
+            [0.024, 0.36],
+            [0.032, 0.8],
+            [0.024, 1.3],
+            [0.038, 1.34],
+            [0.038, top - 0.15],
+          ],
+          pale,
+          8,
+        ),
+        true,
+      ),
+    ),
+    ...doors.flatMap(([from, to]) => [
+      upright(
+        { x: from, z: face - 0.01, width: to - from, depth: 0.035 },
+        0.27,
+        top - 0.45,
+        pale,
+        0,
+      ),
+      front([from + 0.07, to - 0.07], face + 0.022, [0.36, 0.72], body, true),
+      front(
+        [from + 0.07, to - 0.07],
+        face + 0.022,
+        [0.82, top - 0.26],
+        body,
+        true,
+      ),
+    ]),
+    ...[-0.05, 0.05].flatMap((by) => [
+      knob(middle + by, 0.8, face + 0.025, 0.034),
+      polished(
+        block(
+          { x: middle + by - 0.014, z: face + 0.02, width: 0.028, depth: 0.01 },
+          0.66,
+          0.08,
+          BRASS,
+          0,
+        ),
+      ),
+    ]),
+    side([z + 0.08, face - 0.07], x + width, [0.33, 0.75], pale),
+    side([z + 0.08, face - 0.07], x + width, [0.83, top - 0.24], pale),
+    ...feet(
+      { x: x - 0.02, z, width: width + 0.04, depth: depth + 0.02 },
+      bottom + 0.01,
+      0.075,
+      dark,
+    ),
+  ]
+}
+
+/** A drawer over a low shelf, on four turned legs. */
+const nightstand = (area: Area) => {
+  const { body, front: pale, dark }: Wood = WALNUT
+  const { x: middle } = middleOf(area)
+  const [width, depth] = [0.62, 0.5]
+  const x = middle - width / 2
+  const z = area.z + 0.04
+  const face = z + depth
+  const top = TOPS.nightstand
+  return [
+    wood(
+      { x: x - 0.035, z, width: width + 0.07, depth: depth + 0.04 },
+      top - 0.045,
+      0.045,
+      pale,
+      0.02,
+    ),
+    wood({ x, z, width, depth }, top - 0.23, 0.19, body, 0.015),
+    front([x + 0.06, x + width - 0.06], face, [top - 0.205, top - 0.075], pale),
+    knob(middle, top - 0.14, face + 0.028),
+    side([z + 0.06, face - 0.05], x + width, [top - 0.205, top - 0.075], pale),
+    wood(
+      { x: x + 0.03, z: z + 0.03, width: width - 0.06, depth: depth - 0.06 },
+      0.12,
+      0.03,
+      pale,
+      0,
+    ),
+    ...feet({ x, z, width, depth }, top - 0.22, 0.038, dark),
+  ]
+}
+
+/** A travelling trunk, with straps over its lid. */
+const trunk = ({ x, z, width, depth }: Area) => {
+  const body = {
+    x: x + 0.06,
+    z: z + 0.06,
+    width: width - 0.12,
+    depth: depth - 0.12,
+  }
+  const around = (by: number): Area => inset(body, -by)
+  const band = (from: number, out: number): Area => ({
+    ...{ ...around(out), z: z + from, depth: 0.07 },
+  })
+  return [
+    cover(block(body, 0, 0.37, LEATHER, 0.03), "plain", 0.35),
+    cover(block(around(0.01), 0.37, 0.15, 0x9c683f, 0.07), "plain", 0.35),
+    ...[0.04, 0.33].map((bottom) =>
+      wood(around(0.012), bottom, 0.05, WALNUT.dark, 0),
+    ),
+    ...[0.28, depth - 0.35].flatMap((from) => [
+      cover(block(band(from, 0.02), 0.03, 0.505, 0x4d2f20, 0.03), "plain", 0.3),
+      polished(
+        block(
+          {
+            x: body.x + body.width + 0.015,
+            z: z + from - 0.01,
+            width: 0.02,
+            depth: 0.09,
+          },
+          0.27,
+          0.07,
+          BRASS,
+          0,
+        ),
+      ),
+    ]),
+    ...[body.z - 0.015, body.z + body.depth - 0.045].flatMap((south) =>
+      [0.03, 0.31].map((bottom) =>
+        polished(
+          block(
+            {
+              x: body.x + body.width - 0.045,
+              z: south,
+              width: 0.06,
+              depth: 0.06,
+            },
+            bottom,
+            0.07,
+            BRASS,
+            0,
+          ),
+        ),
+      ),
+    ),
+    // A handle on its end
+    rod(
+      [
+        [x + width / 2 - 0.1, 0.24, z + depth - 0.06],
+        [x + width / 2, 0.2, z + depth - 0.015],
+        [x + width / 2 + 0.1, 0.24, z + depth - 0.06],
+      ],
+      0.014,
+      0x4d2f20,
+    ),
+  ]
+}
+
+/** A tall pot with umbrellas and a stick in it. */
+const umbrellas = (area: Area) => {
+  const spot = middleOf(area)
+  const umbrella = (lean: number, way: number, color: number, handle: number) =>
+    [
+      cover(
+        spindle(
+          { x: 0, z: 0 },
+          [
+            [0.03, 0.1],
+            [0.055, 0.35],
+            [0.06, 0.55],
+            [0.02, 0.72],
+          ],
+          color,
+          8,
+        ),
+        "plain",
+        0.3,
+      ),
+      varnished(
+        rod(
+          [
+            [0, 0.7, 0],
+            [0, 0.92, 0],
+            [0.035, 0.97, 0],
+            [0.07, 0.92, 0],
+          ],
+          0.016,
+          handle,
+          8,
+        ),
+      ),
+    ].map((shape) =>
+      shape.rotateZ(lean).rotateY(way).translate(spot.x, 0.03, spot.z),
+    )
+  return [
+    glazed(
+      spindle(
+        spot,
+        [
+          [0, 0],
+          [0.15, 0],
+          [0.16, 0.03],
+          [0.14, 0.07],
+          [0.175, 0.44],
+          [0.2, 0.46],
+          [0.2, 0.49],
+          [0.165, 0.49],
+          [0.15, 0.3],
+          [0, 0.3],
+        ],
+        0xe9eef0,
+        20,
+      ),
+    ),
+    ...[0.13, 0.4].map((height) =>
+      glazed(
+        spindle(
+          spot,
+          [
+            [0.145 + 0.09 * (height - 0.07), height],
+            [0.15 + 0.095 * (height - 0.04), height + 0.03],
+          ],
+          0x3c6f96,
+          20,
+        ),
+      ),
+    ),
+    ...umbrella(0.12, 0.4, 0xb23a3a, 0xc98d4e),
+    ...umbrella(0.14, 2.6, 0x2c4a6e, 0x5a301d),
+    ...umbrella(0.1, 4.4, 0x3d6b4a, 0xc98d4e),
+  ]
+}
+
+export const FURNITURE: Readonly<
+  Record<Piece, (area: Area) => BufferGeometry[]>
+> = {
+  ...{ cabinet: chest, desk, wardrobe, nightstand, trunk, umbrellas },
+  ...{ toilet, bath, basin },
+  plant: (area) =>
+    pottedPlant(middleOf(area), 0, Math.min(1.02, 1.2 * area.width), 0xc9724a),
+  vase: (area) => flowers(middleOf(area), 0, 1.02),
+}

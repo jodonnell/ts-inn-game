@@ -11,6 +11,7 @@ import { interactionsOf } from "@/src/sim/interaction"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState, type Mud } from "@/src/sim/state"
 import {
+  NO_SCENERY,
   box,
   type Door,
   type Fixture,
@@ -66,6 +67,7 @@ const worldWith = (
     floors: [],
     windows: [],
     lamps: [],
+    scenery: NO_SCENERY,
     markers: {},
   }
   return {

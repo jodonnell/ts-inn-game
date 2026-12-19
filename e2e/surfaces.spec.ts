@@ -63,7 +63,7 @@ test("rooms have boards, parquet and tiles, under papered and panelled walls", a
   for (const [name, look, x, z] of [
     ["hallway", hallway, 21.2, 6],
     ["bedroom", room, 7.5, 7],
-    ["bathroom", room, 4.5, 8],
+    ["bathroom", room, 1.95, 8],
   ] as const) {
     const [above, rail, below] = [1.2, RAIL.bottom + RAIL.height / 2, 0.35].map(
       (y) => look.at({ x, y, z }),
@@ -100,8 +100,8 @@ test("patterns stay still as the view moves along with a player", async ({
   // Too narrow for the hallway to fit, so it moves
   const size = { width: 400, height: 500 }
   await openEmptyPage(page, size)
-  const spots = [on(9.3, 7.6), on(9.8, 8.7), on(16.2, 7.6), on(17.1, 8.7)]
-  spots.push({ x: 16.3, y: 1.2, z: 6 }, { x: 9.85, y: 1.3, z: 6 })
+  const spots = [on(9.3, 7.6), on(9.8, 8.7), on(16.2, 7.1), on(17.1, 8.7)]
+  spots.push({ x: 16.2, y: 1.75, z: 6 }, { x: 9.85, y: 1.3, z: 6 })
   const seen: number[][] = []
   for (let i = 0; i < 6; i += 1) {
     // Each time a fraction of a pixel further
@@ -132,18 +132,21 @@ test("the seams of boards are lines and not dots", async ({ page }) => {
   await openEmptyPage(page, size)
   await showInn(page, momentAt(MIDDAY, inHallway), ALL_LIGHT)
   const look = await lookAround(page, inHallway, size)
-  // Free stretches of floor, from the wall to where the low one hides it
-  const dots = [7.5, 8.5, 10.5, 12.5, 13.5].map((x) =>
-    look.dotsBetween(on(x, 7), on(x, 8.9)),
+  // Free stretches of floor, on both sides of the runner
+  const dots = [8.5, 10.5, 12.5, 13.5, 17.5].map((x) =>
+    Math.max(
+      look.dotsBetween(on(x, 6.2), on(x, 7.3)),
+      look.dotsBetween(on(x, 8.7), on(x, 9.3)),
+    ),
   )
   expect(meanOf(dots)).toBeLessThan(7)
 })
 
-/** The mean colour of the floor around a spot, over many boards. */
+/** The mean colour of the bare floor around a spot, over many boards. */
 const floorAround = (look: Look, x: number, z: number) => {
   const by = [-0.4, -0.2, 0, 0.2, 0.4]
   const seen = by.flatMap((east) =>
-    by.map((south) => look.at(on(x + east, z + south))),
+    by.map((south) => look.at(on(x + east, z + south / 2))),
   )
   return {
     blue: meanOf(seen.map(({ b }) => b)),
@@ -157,17 +160,17 @@ test("varnish catches the light of lamps and windows", async ({ page }) => {
   await openEmptyPage(page, size)
   await showInn(page, momentAt(NIGHT, inHallway), ALL_LIGHT)
   const night = await lookAround(page, inHallway, size)
-  for (const { x, y, z } of lampSpots(innWorld.maps.hallway).slice(1, 4)) {
-    const by = y * HIDDEN_PER_HEIGHT
-    // Where a mirror on the floor would show it, and as far on its other side
-    const gleam = floorAround(night, x + by, z + by)
-    const beside = floorAround(night, x - by, z + by)
-    expect.soft(gleam.light).toBeGreaterThan(beside.light * 1.12)
+  for (const { x, y } of lampSpots(innWorld.maps.hallway).slice(1, 4)) {
+    // Beside the runner, near where a mirror on the floor would show it. Dull
+    // boards would be lightest straight in front of the lamp.
+    const gleam = floorAround(night, x + y * HIDDEN_PER_HEIGHT + 0.4, 9)
+    const inFront = floorAround(night, x, 9)
+    expect.soft(gleam.light).toBeGreaterThan(inFront.light * 1.12)
   }
   await showInn(page, momentAt(DAWN, inHallway), ALL_LIGHT)
   const dawn = await lookAround(page, inHallway, size)
   // The blue of the early sky, where a mirror would show the window
-  const gleam = floorAround(dawn, 15.5, 7.5)
-  const beside = floorAround(dawn, 12.5, 7.5)
+  const gleam = floorAround(dawn, 10, 7.1)
+  const beside = floorAround(dawn, 12.5, 7.1)
   expect(gleam.blue).toBeGreaterThan(beside.blue + 25)
 })

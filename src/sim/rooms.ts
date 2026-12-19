@@ -5,6 +5,7 @@ import { box, buildWorld, type InnPlan, type RoomPlan } from "./world"
  * from a room's top left corner, and box() takes x, y, width, height.
  *
  * Walls, furniture and fixtures all block walking. Each thing is listed once.
+ * Scenery is only there to look at, and never blocks anything.
  */
 
 const hallway: RoomPlan = {
@@ -19,7 +20,7 @@ const hallway: RoomPlan = {
   furniture: [
     // To the right of each door
     { ...box(7, 6, 1, 1), kind: "cabinet" },
-    { ...box(15, 6, 1, 1), kind: "cabinet" },
+    { ...box(15, 6, 1, 1), kind: "desk" },
     { ...box(23, 6, 1, 1), kind: "cabinet" },
   ],
   floors: [{ ...box(1, 6, 24, 4), kind: "hallway" }],
@@ -37,6 +38,32 @@ const hallway: RoomPlan = {
     { x: 15.9, y: 6, facing: "south", kind: "wall" },
     { x: 23.9, y: 6, facing: "south", kind: "wall" },
   ],
+  scenery: {
+    rugs: [{ ...box(2.6, 7.4, 20.8, 1.2), kind: "runner" }],
+    // In the corner past the last cabinet
+    standing: [{ ...box(24.2, 6.1, 0.7, 0.7), kind: "umbrellas" }],
+    hanging: [
+      // Curtains there would hide the key of someone in front of them.
+      { x: 1, y: 8, facing: "east", width: 2.1, kind: "valance" },
+      { x: 8.9, y: 6, facing: "south", width: 1.9, kind: "curtains" },
+      { x: 14, y: 6, facing: "south", width: 1.9, kind: "curtains" },
+      { x: 22.3, y: 6, facing: "south", width: 1.9, kind: "curtains" },
+      { x: 2.6, y: 6, facing: "south", width: 0.65, kind: "landscape" },
+      { x: 5.18, y: 6, facing: "south", width: 0.42, kind: "portrait" },
+      { x: 6.55, y: 6, facing: "south", width: 0.6, kind: "seascape" },
+      { x: 7.5, y: 6, facing: "south", width: 0.6, kind: "mirror" },
+      { x: 16.36, y: 6, facing: "south", width: 0.5, kind: "map" },
+      { x: 24.5, y: 6, facing: "south", width: 0.8, kind: "hooks" },
+    ],
+    onTop: [
+      { x: 7.4, y: 6.45, kind: "flowers" },
+      { x: 7.75, y: 6.6, kind: "books" },
+      { x: 15.24, y: 6.36, kind: "lamp" },
+      { x: 15.48, y: 6.68, kind: "register" },
+      { x: 15.82, y: 6.66, kind: "bell" },
+      { x: 23.5, y: 6.45, kind: "fern" },
+    ],
+  },
   markers: {
     "room-1-door": { x: 4, y: 8 },
     "room-2-door": { x: 12, y: 8 },
@@ -69,7 +96,7 @@ const guestRoomShape: Omit<RoomPlan, "doors" | "fixtures"> = {
   ],
   furniture: [
     { ...box(10, 7, 2, 1), kind: "wardrobe" },
-    { ...box(12, 7, 1, 1), kind: "vase" },
+    { ...box(12, 7, 1, 1), kind: "nightstand" },
     { ...box(16, 7, 1, 1), kind: "vase" },
     { ...box(7, 14, 1, 1), kind: "plant" },
     { ...box(15, 13, 1, 1), kind: "plant" },
@@ -91,6 +118,37 @@ const guestRoomShape: Omit<RoomPlan, "doors" | "fixtures"> = {
     { x: 15.4, y: 7, facing: "south", kind: "bedside" },
     { x: 3.9, y: 8, facing: "south", kind: "wall" }, // bathroom
   ],
+  scenery: {
+    rugs: [
+      { ...box(10.3, 9.8, 3.3, 2.4), kind: "rug" },
+      { ...box(2.2, 9.8, 0.8, 1.3), kind: "mat" }, // beside the bath
+    ],
+    standing: [
+      { ...box(15.1, 7, 0.8, 0.8), kind: "nightstand" },
+      { ...box(16.1, 13.1, 0.8, 1.4), kind: "trunk" },
+      // Bathroom
+      { ...box(1.1, 9.2, 0.95, 2.1), kind: "bath" },
+      { ...box(4.05, 8, 0.85, 0.65), kind: "basin" },
+      { ...box(3.9, 11, 0.8, 0.8), kind: "plant" },
+    ],
+    hanging: [
+      { x: 6.8, y: 7, facing: "south", width: 1.45, kind: "curtains" },
+      { x: 14, y: 7, facing: "south", width: 2.3, kind: "curtains" },
+      { x: 16.05, y: 7, facing: "south", width: 0.5, kind: "seascape" },
+      { x: 16.65, y: 7, facing: "south", width: 0.45, kind: "portrait" },
+      // Bathroom
+      { x: 1, y: 10.1, facing: "east", width: 1.5, kind: "valance" },
+      { x: 1.5, y: 8, facing: "south", width: 0.5, kind: "landscape" },
+      { x: 3.4, y: 8, facing: "south", width: 0.6, kind: "towel" },
+      { x: 4.47, y: 8, facing: "south", width: 0.5, kind: "mirror" },
+    ],
+    onTop: [
+      { x: 11.2, y: 7.45, kind: "case" },
+      { x: 12.35, y: 7.35, kind: "flowers" },
+      { x: 12.72, y: 7.3, kind: "books" },
+      { x: 15.5, y: 7.4, kind: "books" },
+    ],
+  },
   markers: {
     entrance: { x: 9, y: 8 },
     "guest-spot": { x: 9, y: 11 },

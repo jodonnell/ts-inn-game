@@ -1,0 +1,123 @@
+import { describe, expect, it } from "vitest"
+import { Box3, Vector3 } from "three"
+import { FURNITURE, TOPS, type Piece } from "@/src/render/furniture"
+import { join, POLISHED } from "@/src/render/shapes"
+import { coversOf } from "./looking"
+
+/** How much of the floor each covers in the inn, where it isn't a tile. */
+const SIZES: Partial<Record<Piece, readonly [width: number, depth: number]>> = {
+  ...{ wardrobe: [2, 1], trunk: [0.8, 1.4], bath: [0.95, 2.1] },
+  ...{ nightstand: [0.8, 0.8], basin: [0.85, 0.65], umbrellas: [0.7, 0.7] },
+}
+const build = (piece: Piece) => {
+  const [width, depth] = SIZES[piece] ?? [1, 1]
+  const area = { x: 3, z: 5, width, depth }
+  const shape = join(FURNITURE[piece](area))
+  const places = shape.getAttribute("position")
+  const corners = Array.from({ length: places.count }, (_, i) =>
+    new Vector3().fromBufferAttribute(places as never, i),
+  )
+  return { area, shape, corners, box: new Box3().setFromPoints(corners) }
+}
+const pieces = Object.keys(FURNITURE) as Piece[]
+
+describe("furniture", () => {
+  it.each(pieces)("has a %s that stands on the floor in its place", (piece) => {
+    const { area, box, corners } = build(piece)
+    expect(box.min.y).toBeCloseTo(0)
+    // Below the camera's view over the walls at the back
+    expect(box.max.y).toBeLessThan(1.75)
+    expect(box.min.x).toBeGreaterThanOrEqual(area.x)
+    expect(box.max.x).toBeLessThanOrEqual(area.x + area.width)
+    expect(box.min.z).toBeGreaterThanOrEqual(area.z)
+    expect(box.max.z).toBeLessThanOrEqual(area.z + area.depth)
+    expect(corners.length / 3).toBeLessThan(2200)
+  })
+
+  it.each(["cabinet", "wardrobe", "nightstand", "bath"] as const)(
+    "has a %s on feet, so that one sees under it",
+    (piece) => {
+      const { corners, box } = build(piece)
+      const [width, depth] = [box.max.x - box.min.x, box.max.z - box.min.z]
+      const low = corners.filter(({ y }) => y < 0.06)
+      expect(low.length).toBeGreaterThan(0)
+      for (const { x, z } of low) {
+        const toSide = Math.min(x - box.min.x, box.max.x - x) / width
+        const toEnd = Math.min(z - box.min.z, box.max.z - z) / depth
+        expect(Math.max(toSide, toEnd)).toBeLessThan(0.3)
+      }
+    },
+  )
+
+  it.each(["cabinet", "desk", "wardrobe", "nightstand"] as const)(
+    "has a %s of varnished wood, with brass on it",
+    (piece) => {
+      const covers = coversOf(build(piece).shape)
+      const wood = covers.filter(({ pattern }) => pattern === "wood")
+      expect(wood.length).toBeGreaterThan(0)
+      for (const { gloss } of wood) {
+        expect(gloss).toBeGreaterThan(0.3)
+        expect(gloss).toBeLessThanOrEqual(1)
+      }
+      expect(covers).toContainEqual({ pattern: "plain", gloss: POLISHED })
+    },
+  )
+
+  it.each(Object.entries(TOPS) as [Piece, number][])(
+    "has a %s with a flat top to put things on",
+    (piece, height) => {
+      const { area, corners } = build(piece)
+      // Most of it, but for what it may have along the wall
+      const front = area.z + 0.45 * area.depth
+      const open = corners.filter(({ z }) => z > front)
+      expect(Math.max(...open.map(({ y }) => y))).toBeCloseTo(height, 1)
+    },
+  )
+
+  it.each(["toilet", "bath", "basin"] as const)(
+    "has a %s of glazed china",
+    (piece) => {
+      const glosses = coversOf(build(piece).shape).map(({ gloss }) => gloss)
+      expect(glosses).toContain(1)
+    },
+  )
+
+  it("has only small brass on the front of the desk, unlike a key", () => {
+    const { area, shape } = build("desk")
+    const places = shape.getAttribute("position")
+    const surface = shape.getAttribute("surface")
+    const heights: number[] = []
+    for (let i = 0; i < places.count; i += 1) {
+      if (surface.getW(i) !== POLISHED) continue
+      // Not the gilt line around it, under its top
+      const isOnDoors = places.getY(i) < TOPS.desk - 0.13
+      if (isOnDoors) heights.push(places.getY(i))
+      if (isOnDoors) expect(places.getZ(i)).toBeGreaterThan(area.z + 0.8)
+    }
+    expect(heights.length).toBeGreaterThan(0)
+    expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(0.1)
+  })
+
+  it("has a bath one can look into", () => {
+    const { area, corners, box } = build("bath")
+    const [x, z] = [area.x + area.width / 2, area.z + area.depth / 2]
+    const inside = corners.filter(
+      (at) => Math.abs(at.x - x) < 0.2 && Math.abs(at.z - z) < 0.5,
+    )
+    const rim = corners.filter((at) => at.z > z + 0.3).map(({ y }) => y)
+    expect(Math.max(...inside.map(({ y }) => y))).toBeLessThan(
+      Math.max(...rim) - 0.3,
+    )
+    expect(box.max.y).toBeGreaterThan(1)
+  })
+  it("has a curtain at one end of the bath, from its rail into the tub", () => {
+    const { area, corners } = build("bath")
+    const [x, z] = [area.x + area.width / 2, area.z + area.depth / 2]
+    const inFront = corners.filter((at) => at.x > x + 0.2 && at.y > 0.65)
+    const heights = inFront.map(({ y }) => y)
+    expect(Math.max(...heights)).toBeGreaterThan(1.5)
+    expect(Math.min(...heights)).toBeLessThan(0.8)
+    // Drawn aside, so that one still sees the tub and the window behind it
+    for (const at of inFront) expect(at.z).toBeLessThan(z - 0.3)
+  })
+})

@@ -1,0 +1,346 @@
+import type { BufferGeometry } from "three"
+import { middleOf } from "./areas"
+import {
+  BRASS,
+  block,
+  glazed,
+  polished,
+  rod,
+  spindle,
+  surface,
+  varnished,
+  type Area,
+  type Corner,
+} from "./shapes"
+
+/*
+ * What stands in a bathroom: white china and brass.
+ */
+
+const CHINA = 0xfdfbf6
+const SEAT = 0x8a4d2e
+
+type Spot = Readonly<{ x: number; z: number }>
+
+/** Turned like a spindle, but so much deeper than it is wide. */
+const oval = (
+  { x, z }: Spot,
+  deeper: number,
+  profile: readonly Corner[],
+  color: number,
+  sides = 22,
+) =>
+  spindle({ x: 0, z: 0 }, profile, color, sides)
+    .scale(1, 1, deeper)
+    .translate(x, 0, z)
+
+export const toilet = (area: Area): BufferGeometry[] => {
+  const { x } = middleOf(area)
+  const bowl = { x, z: area.z + 0.54 }
+  const wall = area.z + 0.02
+  return [
+    // The cistern, with its lid and lever
+    glazed(
+      block(
+        { x: x - 0.27, z: wall, width: 0.54, depth: 0.2 },
+        0.46,
+        0.36,
+        CHINA,
+        0.035,
+      ),
+    ),
+    glazed(
+      block(
+        { x: x - 0.295, z: wall, width: 0.59, depth: 0.23 },
+        0.81,
+        0.05,
+        CHINA,
+        0.02,
+      ),
+    ),
+    polished(
+      rod(
+        [
+          [x + 0.19, 0.75, wall + 0.2],
+          [x + 0.19, 0.75, wall + 0.25],
+          [x + 0.09, 0.73, wall + 0.25],
+        ],
+        0.014,
+        BRASS,
+      ),
+    ),
+    glazed(
+      block(
+        { x: x - 0.09, z: wall, width: 0.18, depth: 0.3 },
+        0.2,
+        0.28,
+        CHINA,
+        0.03,
+      ),
+    ),
+    glazed(
+      oval(
+        bowl,
+        1.25,
+        [
+          [0, 0],
+          [0.155, 0],
+          [0.16, 0.035],
+          [0.115, 0.1],
+          [0.12, 0.17],
+          [0.2, 0.3],
+          [0.225, 0.39],
+          [0.225, 0.41],
+        ],
+        CHINA,
+      ),
+    ),
+    varnished(
+      oval(
+        bowl,
+        1.25,
+        [
+          [0.215, 0.405],
+          [0.24, 0.415],
+          [0.24, 0.435],
+          [0.215, 0.45],
+          [0.2, 0.462],
+          [0, 0.468],
+        ],
+        SEAT,
+      ),
+    ),
+  ]
+}
+
+/** How far out a tub is at this angle, from -1 to 1: more square than round. */
+const square = (value: number) => Math.sign(value) * Math.abs(value) ** 0.72
+
+/** The side of a tub all round, as wide at each height as the profile says. */
+const shell = (
+  { x, z }: Spot,
+  [width, depth]: readonly [number, number],
+  profile: readonly Corner[],
+  color: number,
+) =>
+  surface(
+    28,
+    profile.length - 1,
+    (u, v) => {
+      const [out, height] = profile[Math.round(v * (profile.length - 1))]
+      const turn = u * 2 * Math.PI
+      return [
+        x - (out * width * square(Math.cos(turn))) / 2,
+        height,
+        z + (out * depth * square(Math.sin(turn))) / 2,
+      ]
+    },
+    color,
+  )
+
+/** A striped curtain drawn aside, on a rail that the pipe of a shower holds. */
+const showerCurtain = (pipe: Spot, east: number) => {
+  const [top, bottom] = [1.62, 0.66]
+  const [from, to] = [pipe.z + 0.03, pipe.z + 0.38]
+  return [
+    polished(
+      rod(
+        [
+          [pipe.x, 1.5, pipe.z],
+          [pipe.x + 0.04, top, pipe.z],
+          [east - 0.06, top, pipe.z],
+          [east, top, pipe.z + 0.06],
+          [east, top, to + 0.1],
+        ],
+        0.016,
+        BRASS,
+        20,
+      ),
+    ),
+    surface(
+      40,
+      5,
+      (u, v) => {
+        const fold = Math.sin(u * 5 * 2 * Math.PI)
+        // Gathered on the rail, and wider where it hangs free
+        const along = to - u * (to - from) * (1 - 0.14 * v)
+        return [
+          east + (0.028 + 0.014 * (1 - v)) * fold,
+          bottom + v * (top - bottom),
+          along,
+        ]
+      },
+      (u, v) =>
+        v < 0.25
+          ? 0x4c93b5
+          : u * 10 - Math.floor(u * 10) < 0.5
+            ? CHINA
+            : 0xe9f0f0,
+    ),
+  ]
+}
+
+/** A tub on four claws, with a shower over the end behind its curtain. */
+export const bath = (area: Area): BufferGeometry[] => {
+  const { x: west, z: north, width, depth } = area
+  const tub = { x: west + width / 2, z: north + 0.1 + (depth - 0.12) / 2 }
+  const size = [width - 0.1, depth - 0.16] as const
+  const pipe = { x: west + 0.3, z: north + 0.1 }
+  return [
+    glazed(
+      shell(
+        tub,
+        size,
+        [
+          [0, 0.12],
+          [0.62, 0.12],
+          [0.82, 0.2],
+          [0.92, 0.36],
+          [0.96, 0.54],
+        ],
+        0x4c7f8d,
+      ),
+    ),
+    glazed(
+      shell(
+        tub,
+        size,
+        [
+          [0.95, 0.53],
+          [1, 0.55],
+          [1.01, 0.575],
+          [0.98, 0.59],
+          [0.92, 0.58],
+          [0.87, 0.46],
+          [0.78, 0.26],
+          [0.6, 0.19],
+          [0, 0.18],
+        ],
+        CHINA,
+      ),
+    ),
+    ...[-0.24, 0.24].flatMap((east) =>
+      [-0.62, 0.62].map((south) =>
+        polished(
+          spindle(
+            { x: tub.x + east, z: tub.z + south },
+            [
+              [0.035, 0],
+              [0.055, 0.03],
+              [0.03, 0.07],
+              [0.06, 0.2],
+            ],
+            BRASS,
+            8,
+          ),
+        ),
+      ),
+    ),
+    ...showerCurtain(pipe, tub.x + size[0] / 2 - 0.05),
+    // Two taps, and the pipe up to the shower
+    polished(
+      rod(
+        [
+          [pipe.x, 0.45, pipe.z],
+          [pipe.x, 1.1, pipe.z],
+          [pipe.x, 1.52, pipe.z + 0.02],
+          [pipe.x, 1.56, pipe.z + 0.2],
+          [pipe.x, 1.44, pipe.z + 0.3],
+        ],
+        0.018,
+        BRASS,
+        12,
+      ),
+    ),
+    polished(
+      spindle(
+        { x: pipe.x, z: pipe.z + 0.31 },
+        [
+          [0.085, 1.38],
+          [0.085, 1.4],
+          [0.02, 1.45],
+        ],
+        BRASS,
+      ),
+    ),
+    ...[0.1, 0.32].map((by) =>
+      polished(
+        rod(
+          [
+            [pipe.x + by, 0.5, pipe.z + 0.06],
+            [pipe.x + by, 0.7, pipe.z + 0.06],
+            [pipe.x + by, 0.7, pipe.z + 0.19],
+            [pipe.x + by, 0.64, pipe.z + 0.21],
+          ],
+          0.018,
+          BRASS,
+          8,
+        ),
+      ),
+    ),
+  ]
+}
+
+/** A basin on a foot, with two taps. */
+export const basin = (area: Area): BufferGeometry[] => {
+  const { x } = middleOf(area)
+  const spot = { x, z: area.z + 0.33 }
+  const rim = 0.72
+  return [
+    glazed(
+      spindle(
+        { x, z: area.z + 0.27 },
+        [
+          [0, 0],
+          [0.14, 0],
+          [0.145, 0.04],
+          [0.085, 0.1],
+          [0.075, 0.4],
+          [0.12, rim - 0.12],
+        ],
+        CHINA,
+        16,
+      ),
+    ),
+    glazed(
+      block(
+        { x: x - 0.33, z: area.z + 0.02, width: 0.66, depth: 0.16 },
+        rim - 0.06,
+        0.1,
+        CHINA,
+        0.03,
+      ),
+    ),
+    glazed(
+      oval(
+        spot,
+        0.82,
+        [
+          [0.1, rim - 0.15],
+          [0.25, rim - 0.1],
+          [0.33, rim - 0.02],
+          [0.345, rim + 0.01],
+          [0.31, rim + 0.02],
+          [0.24, rim - 0.06],
+          [0, rim - 0.1],
+        ],
+        CHINA,
+      ),
+    ),
+    ...[-0.14, 0.14].map((by) =>
+      polished(
+        rod(
+          [
+            [x + by, rim, area.z + 0.1],
+            [x + by, rim + 0.12, area.z + 0.1],
+            [x + by, rim + 0.12, area.z + 0.21],
+            [x + by, rim + 0.07, area.z + 0.22],
+          ],
+          0.016,
+          BRASS,
+          8,
+        ),
+      ),
+    ),
+  ]
+}

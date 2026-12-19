@@ -27,15 +27,21 @@ import { getPicture } from "./helpers/newGame"
  */
 const CLEAR = 12
 
+/**
+ * How far mud is looked at from its middle, in pixels. Any further and it would
+ * cover some of the gold on the runner too, which even teal mud differs from.
+ */
+const MUD_REACH = 4
+
 const tile = CONFIG.unitsPerTile
 const guestAt = (place: Place): Guest => ({
   ...{ id: "guest", place, plan: "stay", room: null, moved: false },
   ...{ looked: 0, wet: false, sinceMud: 0 },
 })
-const mudAt = ({ map, x, y }: Place) => {
+const mudAt = ({ map, x, y }: Place, id = "mud") => {
   const { width, height } = CONFIG.mudPatch
   const corner = { x: x - width / 2, y: y - height / 2 }
-  return { id: "mud", work: 0, map, ...corner, width, height }
+  return { id, work: 0, map, ...corner, width, height }
 }
 const at = ({ x, y }: Place, up = 0): SpacePoint => ({
   ...{ x: x / tile, y: up, z: y / tile },
@@ -53,8 +59,10 @@ const guestSpots = {
 }
 const mudSpots = {
   "room-2": spot("room-2", 9, 13),
-  hallway: spot("hallway", 11, 8),
+  // On the runner, between two medallions, where the guest hides none of it
+  hallway: spot("hallway", 10.475, 8),
 }
+const onBoards = spot("hallway", 9.5, 9.15)
 /** On the floor of the hallway, where the midday sun shines through a window. */
 const inSun = () => {
   const { wall, from, to, bottom, top } = openingOf(
@@ -83,6 +91,7 @@ const ROOMS = [
     undone: [],
     things: {
       mud: at(mudSpots.hallway),
+      "mud beside the runner": at(onBoards),
       "a guest": at(guestSpots.hallway, 0.6),
       "a key": middleOf(keySlot, 1),
     },
@@ -121,7 +130,7 @@ for (const { name, place, undone, things } of ROOMS) {
           ...here,
           fixtures: fixtures(false),
           guests: [guestAt(guestSpots[name])],
-          mud: [mudAt(mudSpot)],
+          mud: [mudAt(mudSpot), mudAt(onBoards, "mud-2")],
         },
         quality,
       )
@@ -141,7 +150,8 @@ for (const { name, place, undone, things } of ROOMS) {
         ...things,
         mud: at(mudSpot),
       })) {
-        const contrast = contrastAround(there, gone, place, point)
+        const reach = thing.startsWith("mud") ? MUD_REACH : undefined
+        const contrast = contrastAround(there, gone, place, point, reach)
         expect
           .soft(contrast, `${thing} at ${hour}, quality ${quality}`)
           .toBeGreaterThan(CLEAR)

@@ -11,7 +11,17 @@ import {
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js"
 import { CONFIG } from "@/src/sim/config"
 import type { Lamp, OnWall, RoomMap, Window } from "@/src/sim/world"
-import { ball, block, cover, join, paint, POLISHED, post } from "./shapes"
+import { glowingShapes } from "./ornaments"
+import {
+  ball,
+  block,
+  cover,
+  facingCamera,
+  join,
+  paint,
+  POLISHED,
+  post,
+} from "./shapes"
 import { toSpace, type SpacePoint } from "./space"
 
 /*
@@ -33,7 +43,7 @@ const LAMPS = {
 }
 const BULB = 0.11
 
-const putOnWall = (shape: BufferGeometry, { facing, ...at }: OnWall) => {
+export const putOnWall = (shape: BufferGeometry, { facing, ...at }: OnWall) => {
   const { x, z } = toSpace(at)
   if (facing === "east") shape.rotateY(Math.PI / 2)
   return shape.translate(x, 0, z)
@@ -116,7 +126,7 @@ const armShape = ({ kind, ...at }: Lamp) => {
     post({ x: 0, z: 0 }, 0.085 * size, 0.085 * size, 0, 0.04, BRASS)
       .rotateX(Math.PI / 2)
       .translate(0, up(0.1), 0),
-    paint(new TubeGeometry(bend, 16, 0.022 * size, 8), BRASS),
+    paint(new TubeGeometry(bend, 12, 0.022 * size, 6), BRASS),
     post(middle, 0.1 * size, 0.04 * size, up(0.07), 0.11 * size, BRASS),
   ])
   return putOnWall(cover(arm, "plain", POLISHED), at)
@@ -146,13 +156,14 @@ export type WallMaterials = Readonly<{
 }>
 
 export const buildWallThings = (
-  { windows, lamps }: RoomMap,
+  room: RoomMap,
   { solid, pane, shade }: WallMaterials,
 ): Group => {
+  const { windows, lamps } = room
   const group = new Group()
   const add = (name: string, shapes: BufferGeometry[], material: Material) => {
     if (shapes.length === 0) return
-    const mesh = new Mesh(mergeGeometries(shapes), material)
+    const mesh = new Mesh(facingCamera(mergeGeometries(shapes)), material)
     shapes.forEach((shape) => shape.dispose())
     mesh.name = name
     mesh.receiveShadow = material === solid
@@ -163,6 +174,6 @@ export const buildWallThings = (
   add("windows", windows.map(frameShape), solid)
   add("panes", windows.map(glassShape), pane)
   add("lamps", lamps.map(armShape), solid)
-  add("shades", lamps.map(bulbShape), shade)
+  add("shades", [...lamps.map(bulbShape), ...glowingShapes(room)], shade)
   return group
 }

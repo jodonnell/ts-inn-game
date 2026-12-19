@@ -2,7 +2,20 @@ import { describe, expect, it, vi } from "vitest"
 import { Box3, Vector3, type BufferGeometry } from "three"
 import { createCamera } from "@/src/render/camera"
 import { ACROSS, PATTERNS } from "@/src/render/patterns"
-import { ball, block, cover, join, post, raised } from "@/src/render/shapes"
+import {
+  ball,
+  block,
+  bothSides,
+  cover,
+  cutout,
+  flat,
+  join,
+  post,
+  raised,
+  rod,
+  spindle,
+  surface,
+} from "@/src/render/shapes"
 
 const boundsOf = (shape: BufferGeometry) => {
   const { min, max } = new Box3().setFromBufferAttribute(
@@ -31,6 +44,115 @@ describe("shapes", () => {
     ])
     const { x, y, z } = new Vector3(...boundsOf(ball(spot, 1, 0.5, 0))[1])
     expect([x, y, z]).toEqual([2.5, 1.5, 3.5])
+  })
+
+  const trianglesIn = (shape: BufferGeometry) =>
+    shape.getAttribute("position").count / 3
+
+  it("takes few triangles for round edges, and fewer for what is small", () => {
+    const size = { width: 1, depth: 1 }
+    expect(trianglesIn(block({ ...spot, ...size }, 0, 1, 0))).toBe(108)
+    // Only soft things are round enough to see more of it.
+    expect(trianglesIn(block({ ...spot, ...size }, 0, 1, 0, 0.1))).toBe(300)
+    const thin = { width: 1, depth: 0.02 }
+    expect(trianglesIn(block({ ...spot, ...thin }, 0, 1, 0))).toBe(12)
+    expect(trianglesIn(ball(spot, 1, 0.05, 0))).toBeLessThan(
+      trianglesIn(ball(spot, 1, 0.5, 0)) / 2,
+    )
+    expect(trianglesIn(post(spot, 0.05, 0.05, 0, 1, 0))).toBeLessThan(
+      trianglesIn(post(spot, 0.5, 0.5, 0, 1, 0)),
+    )
+  })
+
+  /** The way each corner of a shape faces, with where it is. */
+  const facingsOf = (shape: BufferGeometry) => {
+    const places = shape.getAttribute("position")
+    const normals = shape.getAttribute("normal")
+    return Array.from({ length: places.count }, (_, i) => ({
+      place: new Vector3().fromBufferAttribute(places as never, i),
+      facing: new Vector3().fromBufferAttribute(normals as never, i),
+    }))
+  }
+
+  it("turns spindles on a lathe, solid from outside", () => {
+    const profile = [
+      [0.1, 0],
+      [0.3, 0.5],
+      [0.1, 1],
+    ] as const
+    const shape = spindle(spot, profile, 0xffffff)
+    const [low, high] = boundsOf(shape)
+    expect([low[1], high[1]]).toEqual([0, 1])
+    expect(high[0]).toBeCloseTo(2.3)
+    for (const { place, facing } of facingsOf(shape)) {
+      const out = new Vector3(place.x - spot.x, 0, place.z - spot.z)
+      expect(facing.dot(out)).toBeGreaterThan(0)
+    }
+  })
+
+  it("has soft surfaces, which face whoever sees u go right and v go up", () => {
+    const wall = surface(2, 2, (u, v) => [u, v, 0], 0)
+    const floor = surface(2, 2, (u, v) => [u, 0, -v], 0)
+    expect(trianglesIn(wall)).toBe(8)
+    for (const { facing } of facingsOf(wall)) expect(facing.z).toBe(1)
+    for (const { facing } of facingsOf(floor)) expect(facing.y).toBe(1)
+  })
+
+  it("has cloth sewn of patches, each in its own colour", () => {
+    const cloth = surface(
+      ...([2, 1] as const),
+      (u, v) => [u, v, 0],
+      (u) => (u < 0.5 ? 0xff0000 : 0x0000ff),
+    )
+    const colors = cloth.getAttribute("color")
+    facingsOf(cloth).forEach(({ place }, i) => {
+      const color = [colors.getX(i), colors.getZ(i)]
+      if (place.x < 0.5) expect(color).toEqual([1, 0])
+      if (place.x > 0.5) expect(color).toEqual([0, 1])
+    })
+  })
+
+  it("has thin things with both sides", () => {
+    const leaf = bothSides(surface(1, 1, (u, v) => [u, v, 0], 0))
+    expect(trianglesIn(leaf)).toBe(4)
+    const ways = facingsOf(leaf).map(({ facing }) => facing.z)
+    expect(ways.filter((z) => z === 1)).toHaveLength(6)
+    expect(ways.filter((z) => z === -1)).toHaveLength(6)
+  })
+
+  it("cuts outlines out of boards that face south, and flat ones", () => {
+    const outline = [
+      [0, 0],
+      [2, 0],
+      [1, 1],
+    ] as const
+    expect(boundsOf(cutout(outline, 3, 0.5, 0))).toEqual([
+      [0, 0, 3],
+      [2, 1, 3.5],
+    ])
+    const lying = flat(outline, 0.25, 0)
+    expect(boundsOf(lying)).toEqual([
+      [0, 0.25, 0],
+      [2, 0.25, 1],
+    ])
+    for (const { facing } of facingsOf(lying)) expect(facing.y).toBeCloseTo(1)
+  })
+
+  it("bends rods through points", () => {
+    const [low, high] = boundsOf(
+      rod(
+        [
+          [0, 0, 0],
+          [0, 1, 0],
+          [1, 1, 0],
+        ],
+        0.1,
+        0,
+      ),
+    )
+    expect(low[1]).toBeCloseTo(0)
+    expect(high[0]).toBeCloseTo(1)
+    expect(high[2]).toBeLessThanOrEqual(0.1)
   })
 
   it("joins shapes into one, each in its own colour", () => {

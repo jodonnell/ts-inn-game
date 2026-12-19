@@ -14,10 +14,14 @@ import {
 } from "three"
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js"
 import type { RoomMap } from "@/src/sim/world"
+import { CONFIG } from "@/src/sim/config"
+import { areaOf, overlap } from "./areas"
 import { createCamera } from "./camera"
 import type { Daylight } from "./daylight"
+import { SOLID } from "./furniture"
+import type { Area } from "./shapes"
 import { toSpace } from "./space"
-import { lampSpots, openingOf } from "./wallThings"
+import { lampSpots, openingOf, type Opening } from "./wallThings"
 
 /*
  * What shines by itself: the sky in the windows, the bulbs of lamps, and the light
@@ -142,10 +146,15 @@ const createBeam = () => {
       attribute vec2 wall;
       // The floor it falls on: its west, east, north and south.
       attribute vec4 ground;
+      // The furniture it falls on, as a box
+      attribute vec3 solidLow;
+      attribute vec3 solidHigh;
       varying vec3 vPlace;
       varying vec4 vOpening;
       varying vec2 vWall;
       varying vec4 vGround;
+      varying vec3 vSolidLow;
+      varying vec3 vSolidHigh;
       void main() {
         float fall = position.z;
         vec2 start = wall.y > 0.5 ? vec2(wall.x, position.x) : vec2(position.x, wall.x);
@@ -154,6 +163,8 @@ const createBeam = () => {
         vOpening = opening;
         vWall = wall;
         vGround = ground;
+        vSolidLow = solidLow;
+        vSolidHigh = solidHigh;
         gl_Position = projectionMatrix * viewMatrix * vec4(vPlace, 1.0);
       }
     `,
@@ -165,6 +176,8 @@ const createBeam = () => {
       varying vec4 vOpening;
       varying vec2 vWall;
       varying vec4 vGround;
+      varying vec3 vSolidLow;
+      varying vec3 vSolidHigh;
       float hash(float n) { return fract(sin(n * 41.3) * 43758.5); }
       float noise(float n) {
         float f = fract(n);
@@ -187,12 +200,21 @@ const createBeam = () => {
         // How far the line of sight goes through it, until the floor at most.
         vec3 exits = max((low - from) / dir, (high - from) / dir);
         float through = min(min(exits.x, min(exits.y, exits.z)), vPlace.y / -uInto.y);
+        // Nor into furniture: light behind its front isn't seen.
+        vec3 one = (vSolidLow - vPlace) / uInto;
+        vec3 other = (vSolidHigh - vPlace) / uInto;
+        vec3 near = min(one, other);
+        vec3 far = max(one, other);
+        float enter = max(near.x, max(near.y, near.z));
+        if (enter < min(far.x, min(far.y, far.z))) through = min(through, enter);
         if (through <= 0.001) discard;
         vec3 middle = from + dir * through * 0.5;
         float streaks = 0.6 + 0.8 * noise(middle.x * 8.0) * noise(middle.y * 7.0 + 3.0) * 1.6;
         float light = through * exp(-middle.z * 0.75) * streaks;
         // Behind it is the window itself: its view shouldn't be lost in it.
         if (exits.z <= min(exits.x, exits.y)) light *= 0.25;
+        // It melts away over the floor, or furniture in it would seem cut in two.
+        light *= smoothstep(0.05, 0.95, vPlace.y + uInto.y * through * 0.5);
         // None past the low walls in front.
         vec2 place = (vPlace + uInto * through * 0.5).xz;
         vec2 inside = smoothstep(vec2(0.0), vec2(0.3), vGround.yw - place);
@@ -204,6 +226,36 @@ const createBeam = () => {
   })
 }
 
+/** Far from any light */
+const NOTHING = { x: -99, z: -99, width: 0, depth: 0, top: 0 }
+/** How far light from a window gets along its wall, and out from it. */
+const REACH = { along: 1.3, out: 2 }
+
+/** What fills most of the way of the light from a window, if anything does. */
+const inTheWay = (
+  room: RoomMap,
+  { facing, wall, from, to }: Opening,
+): (Area & { top: number }) | undefined => {
+  const [along, length] = [from, to - from + REACH.along]
+  const light =
+    facing === "south"
+      ? { x: along, z: wall, width: length, depth: REACH.out }
+      : { x: wall, z: along, width: REACH.out, depth: length }
+  const fixtures = room.fixtures.map(({ type, ...rect }) => ({
+    ...rect,
+    kind: type,
+  }))
+  return [...room.furniture, ...room.scenery.standing, ...fixtures]
+    .map((piece) => {
+      const area = areaOf(piece, CONFIG)
+      const shared = overlap(area, light)
+      const size = shared ? shared.width * shared.depth : 0
+      return { ...area, top: SOLID[piece.kind] ?? 0, size }
+    })
+    .filter(({ top, size }) => top > 0 && size > 0)
+    .sort((one, other) => other.size - one.size)[0]
+}
+
 const beamShape = (room: RoomMap) => {
   const corners = new BoxGeometry(1, 1, 1)
     .translate(0.5, 0.5, 0.5)
@@ -213,6 +265,8 @@ const beamShape = (room: RoomMap) => {
   const openings: number[] = []
   const walls: number[] = []
   const grounds: number[] = []
+  const solidLow: number[] = []
+  const solidHigh: number[] = []
   const floors = room.floors.map((floor) => {
     const start = toSpace(floor)
     const end = toSpace({ x: floor.x + floor.width, y: floor.y + floor.height })
@@ -225,7 +279,13 @@ const beamShape = (room: RoomMap) => {
         ? floor.north === wall && floor.west <= from && floor.east >= to
         : floor.west === wall && floor.north <= from && floor.south >= to,
     )!
+    const solid = inTheWay(room, opening)
     for (let i = 0; i < position.count; i += 1) {
+      const { x, z, width, depth, top: up } = solid ?? NOTHING
+      // As wide and deep as pieces are in their tiles. Its bottom is below the
+      // floor, as their feet are too thin to matter.
+      solidLow.push(x + 0.07, -1, z)
+      solidHigh.push(x + width - 0.07, up, z + depth - 0.13)
       places.push(
         from + (to - from) * position.getX(i),
         bottom + (top - bottom) * position.getY(i),
@@ -244,6 +304,8 @@ const beamShape = (room: RoomMap) => {
     .setAttribute("opening", attribute(openings, 4))
     .setAttribute("wall", attribute(walls, 2))
     .setAttribute("ground", attribute(grounds, 4))
+    .setAttribute("solidLow", attribute(solidLow, 3))
+    .setAttribute("solidHigh", attribute(solidHigh, 3))
 }
 
 /** Flat discs towards the camera, near enough to it to clear the wall. */

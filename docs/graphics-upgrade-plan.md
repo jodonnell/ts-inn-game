@@ -14,8 +14,8 @@ using its working code where it fits and skipping what it tried and dropped.
 >
 > 1. Light and the finish: 1.8, 2.2, 2.3, 2.5, with 1.10 and 2.1 to keep it fast. **Done.**
 > 2. Surfaces: 1.4 and 2.4. **Done.**
-> 3. Furniture and things to look at: 1.3, 1.5, 1.6 and 5.2.
-> 4. People: 1.7, then 4.1 to 4.4.
+> 3. Furniture and things to look at: 1.3, 1.5, 1.6 and 5.2. **Done.**
+> 4. People: first 1.7 and 4.1, then 4.2 to 4.4.
 > 5. The rest in order. After 4, stop and compare with Hue And Me side by side.
 
 Work through the stages in order. Each item is one PR unless it says otherwise. The flat game stays the
@@ -74,6 +74,11 @@ don't change. Two things do:
 - Window reflections in the varnish ignore furniture and people (2.6 may fix that).
 - Floors and walls cost no measurable time. Two windows at once take about 13 / 16.4 ms, old and new alike, so
   there's little room left. The glow is the only clear cost found, up to 1 ms.
+- New decoration goes in a room's `scenery` in `src/sim/rooms.ts`, away from lamps. On walls that face east,
+  keep it above 1.3 tiles, or it hides a carried key. Rug lines need to be at least 0.06 tiles wide.
+- `facingCamera` drops triangles the camera never sees. It's only for things that cast no shadow and never turn.
+- A midday frame with two people is 42 draws and 72,000 triangles in the hallway, 35 and 83,000 in room 2. Two
+  windows at once sit at the 60 fps limit on a busy Mac, and one window is far from it.
 - Custom shaders need three.js's tone mapping and colour space parts, or the plainest step shows them wrong.
 - Things that only glow or fade get a `raycast` that does nothing.
 - The plainest step (no shadows, window light or finish) is what browser tests mostly see, and must stay
@@ -110,15 +115,15 @@ split so each part can be reviewed.
 
       **Stop here and look.** Walk around and judge the zoom, scale and controls before any art is made.
 
-- [ ] 1.3 **Scenery data.** A `scenery` object layer in the Tiled maps with floors, walls, doors and props,
+- [x] 1.3 **Scenery data.** A `scenery` object layer in the Tiled maps with floors, walls, doors and props,
       each with a kind and style. Parsed and validated like the navigation markers, with clear errors.
       Collision objects stay as they are.
 - [x] 1.4 **Rooms.** Floors, walls with thickness, skirting, door frames and the bathroom doorway. South and
       east walls are cut low. So is the wall between bedroom and bathroom, which would otherwise hide the
       bathroom behind it.
-- [ ] 1.5 **Furniture** (a PR per room): hallway chests, vase and cacti; bedroom wardrobe, pictures, rug,
+- [x] 1.5 **Furniture** (a PR per room): hallway chests, vase and cacti; bedroom wardrobe, pictures, rug,
       vases and plants; bathroom toilet, sink, bath, curtain and mat.
-- [ ] 1.6 **Things you use.** Bed (made and unmade), leak with its puddle and bucket, mud, the key rack and
+- [x] 1.6 **Things you use.** Bed (made and unmade), leak with its puddle and bucket, mud, the key rack and
       the carried key. Each state as clear as it is now.
 - [ ] 1.7 **People.** The manager with his moustache, navy suit and badge, and the guest as a different
       person, soaked, rather than a tinted manager. They turn, walk and stand.
@@ -190,7 +195,7 @@ Poses as pure, tested functions, as in `acting.ts`, with three.js only applying 
 
 - [ ] 5.1 **Plain and nice rooms.** Apart from the leak, the two bedrooms differ by little more than a rug.
       Make room 1 tired but honest (worn boards, faded paper, thin blanket) and room 2 clearly better.
-- [ ] 5.2 **A real reception.** A desk, bell, guest book and lamp, kept clear of where people walk.
+- [x] 5.2 **A real reception.** A desk, bell, guest book and lamp, kept clear of where people walk.
 - [ ] 5.3 **Door numbers** to match the keys. Decide first what the third door is: it opens room 1 today.
 - [ ] 5.4 **Small life:** curtains that stir, a ticking clock showing the game's time, dust in sunlight.
 

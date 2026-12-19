@@ -1,16 +1,20 @@
 import { Group, Mesh, type BufferGeometry, type Material } from "three"
 import { CONFIG, type Config } from "@/src/sim/config"
-import type { Floor, Furniture, RoomMap } from "@/src/sim/world"
-import { areaOf, around, inset, middleOf, overlap } from "./areas"
-import { TRIM, wallShapes } from "./panelling"
+import type { Floor, RoomMap } from "@/src/sim/world"
+import { areaOf, around, inset, overlap } from "./areas"
+import { FURNITURE } from "./furniture"
+import { hangingShapes } from "./hangings"
+import { ornamentShapes } from "./ornaments"
+import { MOULDING, TRIM, wallShapes } from "./panelling"
 import type { Pattern } from "./patterns"
+import { rugShapes } from "./rugs"
 import {
   ball,
   block,
   cover,
+  facingCamera,
   join,
   POLISHED,
-  post,
   raised,
   type Area,
 } from "./shapes"
@@ -22,14 +26,9 @@ import { DOOR } from "./walls"
 
 const DOOR_COLOR = 0x7a4634
 const BRASS = 0xf2c14e
-const WOOD = 0x9a6244
-const DARK_WOOD = 0x6f4433
-const CHINA = 0xfaf6ee
-const CLAY = 0xe3b995
-const LEAVES = 0x5f9e5b
 
 /** What each kind of floor is laid with, in its colour. */
-const FLOORS: Readonly<
+export const FLOORS: Readonly<
   Record<Floor["kind"], Readonly<{ pattern: Pattern; color: number }>>
 > = {
   hallway: { pattern: "boards", color: 0xc9763f },
@@ -97,7 +96,8 @@ const doorShapes = (zone: Area) => {
     painted(
       block(
         at(-frame - 0.04, width + 2 * frame + 0.08, 0.14),
-        ...([height + frame, 0.05, TRIM, 0] as const),
+        // Up to the moulding, or the wall between would be a line of dots
+        ...([height + frame, MOULDING - height - frame, TRIM, 0] as const),
       ),
     ),
     wooden(block(at(0, width, 0.03), 0, height, DOOR_COLOR, 0)),
@@ -115,71 +115,8 @@ const doorShapes = (zone: Area) => {
   ]
 }
 
-const plant = (area: Area) => {
-  const middle = middleOf(area)
-  return [
-    post(middle, 0.2, 0.28, 0, 0.35, CLAY),
-    ball(middle, 0.62, 0.36, LEAVES),
-    ball(middle, 0.92, 0.25, 0x74b06c),
-  ]
-}
-
-const vase = (area: Area) => {
-  const middle = middleOf(area)
-  return [
-    ball(middle, 0.32, 0.31, CLAY),
-    post(middle, 0.13, 0.19, 0.55, 0.16, CLAY),
-  ]
-}
-
-const cabinet = (area: Area) => {
-  const { x, z, width, depth } = inset(area, 0.08)
-  const front = { x: x + 0.08, z: z + depth - 0.02, width: width - 0.16 }
-  return [
-    block({ x, z, width, depth }, 0, 0.8, WOOD),
-    ...[0.12, 0.45].flatMap((bottom) => [
-      block({ ...front, depth: 0.05 }, bottom, 0.26, 0xb47753),
-      ball(
-        { x: x + width / 2, z: z + depth + 0.04 },
-        bottom + 0.13,
-        0.04,
-        BRASS,
-      ),
-    ]),
-  ]
-}
-
-const wardrobe = (area: Area) => {
-  const { x, z, width, depth } = inset(area, 0.06)
-  const half = (width - 0.2) / 2
-  const door = { z: z + depth - 0.02, width: half - 0.03, depth: 0.05 }
-  return [
-    block({ x, z, width, depth }, 0, 1.6, DARK_WOOD),
-    block({ ...door, x: x + 0.1 }, 0.14, 1.32, WOOD),
-    block({ ...door, x: x + 0.13 + half }, 0.14, 1.32, WOOD),
-    ...[-0.09, 0.09].map((by) =>
-      ball({ x: x + width / 2 + by, z: z + depth + 0.05 }, 0.8, 0.045, BRASS),
-    ),
-  ]
-}
-
-const toilet = (area: Area) => {
-  const { x, z } = middleOf(area)
-  return [
-    block(
-      { x: x - 0.28, z: area.z + 0.02, width: 0.56, depth: 0.24 },
-      0.3,
-      0.55,
-      CHINA,
-    ),
-    post({ x, z: z + 0.05 }, 0.16, 0.26, 0, 0.36, CHINA),
-    post({ x, z: z + 0.05 }, 0.29, 0.29, 0.36, 0.08, CHINA),
-  ]
-}
-
-const FURNITURE: Readonly<
-  Record<Furniture["kind"], (area: Area) => BufferGeometry[]>
-> = { cabinet, wardrobe, vase, plant, toilet }
+/** What lies or hangs so flat that its shadow would hardly be seen. */
+const SHADOWLESS = ["floor", "rugs", "hangings"]
 
 /** A room as it stands at any time, in meshes named for what they show. */
 export const buildRoom = (
@@ -187,13 +124,19 @@ export const buildRoom = (
   material: Material,
   config = CONFIG,
 ): Group => {
+  const { scenery } = room
   // What is in front comes first, so that little is drawn and then hidden.
   const parts = {
-    furniture: room.furniture.flatMap((piece) =>
+    furniture: [...room.furniture, ...scenery.standing].flatMap((piece) =>
       FURNITURE[piece.kind](areaOf(piece, config)),
     ),
+    ornaments: ornamentShapes(room),
+    hangings: hangingShapes(room),
     doors: room.doors.flatMap((door) => doorShapes(areaOf(door, config))),
     walls: wallShapes(room, config),
+    rugs: scenery.rugs.flatMap((rug) =>
+      rugShapes(rug.kind, areaOf(rug, config)),
+    ),
     floor: [
       ...room.floors.map((floor) => floorShape(floor, config)),
       ...sillShapes(room, config),
@@ -202,9 +145,11 @@ export const buildRoom = (
   const group = new Group()
   for (const [name, shapes] of Object.entries(parts)) {
     if (shapes.length === 0) continue
-    const mesh = new Mesh(join(shapes), material)
+    const isFlat = SHADOWLESS.includes(name)
+    const shape = join(shapes)
+    const mesh = new Mesh(isFlat ? facingCamera(shape) : shape, material)
     mesh.name = name
-    mesh.castShadow = name !== "floor"
+    mesh.castShadow = !isFlat
     mesh.receiveShadow = true
     // So that the graphics card can take it in before it is in view.
     mesh.frustumCulled = false

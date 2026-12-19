@@ -4,6 +4,7 @@ import { toSpace } from "@/src/render/space"
 import { viewFrom, WALL_HEIGHT, WALL_THICKNESS } from "@/src/render/view"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
+import { NO_SCENERY } from "@/src/sim/world"
 import type { Place, RoomMap, World } from "@/src/sim/world"
 
 const tiles = (count: number) => count * CONFIG.unitsPerTile
@@ -30,6 +31,7 @@ const walledRoom = (width: number, height: number): RoomMap => {
     floors: [{ ...wall(1, 1, width - 2, height - 2), kind: "hallway" }],
     windows: [],
     lamps: [],
+    scenery: NO_SCENERY,
     markers: {},
     doors: [],
     fixtures: [],

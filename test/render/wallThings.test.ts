@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { Box3, Group, MeshBasicMaterial, type Mesh } from "three"
+import { Box3, Group, MeshBasicMaterial, Vector3, type Mesh } from "three"
+import { createCamera } from "@/src/render/camera"
 import { buildRoom } from "@/src/render/room"
 import { toSpace } from "@/src/render/space"
 import { WALL_HEIGHT } from "@/src/render/view"
@@ -115,6 +116,29 @@ describe("what hangs on the walls", () => {
     const [painted] = glossOf("windows")
     expect(painted).toBeGreaterThan(0)
     expect(painted).toBeLessThan(1)
+  })
+
+  it("has no triangles that the camera only sees from behind", () => {
+    const things = build("hallway")
+    const towards = createCamera().position.normalize()
+    const parts = ["windows", "lamps", "shades", "hangings", "rugs"]
+    const [a, b, c] = [new Vector3(), new Vector3(), new Vector3()]
+    const counts = parts.map((name) => {
+      const mesh = things.getObjectByName(name) as Mesh
+      const places = mesh.geometry.getAttribute("position")
+      for (let i = 0; i < places.count; i += 3) {
+        ;[a, b, c].forEach((at, by) =>
+          at.fromBufferAttribute(places as never, i + by),
+        )
+        const front = b.clone().sub(a).cross(c.clone().sub(a))
+        expect(front.dot(towards), name).toBeGreaterThan(-1e-9)
+      }
+      // They cast no shadow that the other side would be needed for.
+      expect(mesh.castShadow, name).toBe(false)
+      return places.count / 3
+    })
+    const [windows, lamps, shades] = counts
+    expect(windows + lamps + shades).toBeLessThan(3500)
   })
 
   it("is named for what it shows, and can be drawn before it is in view", () => {

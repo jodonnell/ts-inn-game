@@ -5,6 +5,7 @@ import { areaOf, overlap } from "./areas"
 import { panelsAlong, stretches, type Span } from "./layout"
 import type { Pattern } from "./patterns"
 import { block, cover, raised, type Area } from "./shapes"
+import { WALL_HEIGHT } from "./view"
 import { drawnWalls, RAIL, wallFaces, type WallFace } from "./walls"
 
 /*
@@ -44,6 +45,8 @@ const LOOKS: Readonly<Record<Floor["kind"], Look>> = {
 
 const SATIN = 0.5
 const CAP = 0.07
+/** The moulding right under the cap of a tall wall: from here up to it. */
+export const MOULDING = WALL_HEIGHT - CAP - 0.06
 const SKIRTING = 0.12
 const PANEL = { width: 0.62, post: 0.05 }
 
@@ -146,7 +149,7 @@ const faceShapes = (face: WallFace): BufferGeometry[] => {
             ...([upper.pattern, upper.gloss] as const),
           ),
           // Under the cap
-          strip(face, top - 0.06, top, 0.035, TRIM),
+          strip(face, MOULDING, top, 0.035, TRIM),
         ]),
   ]
 }

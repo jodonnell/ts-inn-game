@@ -1,0 +1,242 @@
+import { describe, expect, it } from "vitest"
+import {
+  Box3,
+  Color,
+  Group,
+  Mesh,
+  MeshBasicMaterial,
+  Raycaster,
+  Vector3,
+  type BufferGeometry,
+} from "three"
+import { HIDDEN_PER_HEIGHT } from "@/src/render/camera"
+import { TOPS } from "@/src/render/furniture"
+import { buildRoom } from "@/src/render/room"
+import { RUG_HEIGHT, rugShapes } from "@/src/render/rugs"
+import { WALL_HEIGHT } from "@/src/render/view"
+import { buildWallThings } from "@/src/render/wallThings"
+import { innWorld } from "@/src/sim/rooms"
+import { NO_SCENERY, type Rect } from "@/src/sim/world"
+import { seenAt } from "./looking"
+
+const TILE = 3200
+const plain = new MeshBasicMaterial()
+const rooms = Object.entries(innWorld.maps)
+
+const meshOf = (group: Group, name: string) => {
+  const found = group.getObjectByName(name) as Mesh | undefined
+  if (!found) throw new Error(`There is no ${name}`)
+  return found
+}
+
+/** Every corner of a mesh, in tiles. */
+const cornersOf = ({ geometry }: Mesh) => {
+  const places = geometry.getAttribute("position")
+  return Array.from({ length: places.count }, (_, i) =>
+    new Vector3().fromBufferAttribute(places as never, i),
+  )
+}
+
+const tilesOf = ({ x, y, width, height }: Rect) => ({
+  ...{ west: x / TILE, east: (x + width) / TILE },
+  ...{ north: y / TILE, south: (y + height) / TILE },
+})
+
+describe("rugs", () => {
+  it.each(rooms)("lie flat in their places in %s", (map, { scenery }) => {
+    const room = buildRoom(innWorld.maps[map], plain)
+    const rugs = meshOf(room, "rugs")
+    // Too low to be seen as more than a rug, or to hide what lies on it
+    expect(RUG_HEIGHT).toBeLessThan(0.02)
+    const places = scenery.rugs.map(tilesOf)
+    for (const { x, y, z } of cornersOf(rugs)) {
+      expect(y).toBeGreaterThan(0)
+      expect(y).toBeLessThanOrEqual(RUG_HEIGHT + 1e-6)
+      const isInPlace = places.some(
+        ({ west, east, north, south }) =>
+          x > west - 1e-4 &&
+          x < east + 1e-4 &&
+          z > north - 1e-4 &&
+          z < south + 1e-4,
+      )
+      expect(isInPlace, `${x}, ${z}`).toBe(true)
+    }
+    for (const { west, east, north, south } of places) {
+      const middle = { x: (west + east) / 2, z: (north + south) / 2 }
+      expect(seenAt(room, { ...middle, y: 0 })).toBe("rugs")
+    }
+    expect(rugs.castShadow).toBe(false)
+    expect(rugs.receiveShadow).toBe(true)
+  })
+
+  /** How wide each stretch of one colour is, from one point to another. */
+  const stretches = (
+    shapes: readonly BufferGeometry[],
+    from: readonly [number, number],
+    to: readonly [number, number],
+  ) => {
+    const meshes = shapes.map((shape) => new Mesh(shape, plain))
+    const length = Math.hypot(to[0] - from[0], to[1] - from[1])
+    const steps = Math.round(length / 0.005)
+    const runs: { color: string; width: number }[] = []
+    for (let i = 1; i < steps; i += 1) {
+      const [x, z] = [0, 1].map(
+        (axis) => from[axis] + ((to[axis] - from[axis]) * i) / steps,
+      )
+      const down = new Raycaster(new Vector3(x, 1, z), new Vector3(0, -1, 0))
+      const [hit] = down.intersectObjects(meshes)
+      if (!hit) continue
+      const colors = (hit.object as Mesh).geometry.getAttribute("color")
+      const color = new Color()
+        .fromBufferAttribute(colors as never, hit.face!.a)
+        .getHexString()
+      const last = runs.at(-1)
+      if (last?.color === color) last.width += 0.005
+      else runs.push({ color, width: 0.005 })
+    }
+    return runs
+  }
+
+  it.each(["runner", "rug"] as const)(
+    "have no line on a %s too thin for a pixel",
+    (kind) => {
+      const area = { x: 0, z: 0, width: 5.2, depth: 1.2 }
+      const shapes = rugShapes(kind, area)
+      const across = [0.9, 2.1, 3.7].map((x) =>
+        // Through its border, into its field
+        stretches(shapes, [x, 0], [x, 0.36]),
+      )
+      // The ends of the borders, through the edge and its tassels
+      const ends = [0.45, 0.75].map((z) => stretches(shapes, [0, z], [0.4, z]))
+      for (const runs of [...across, ...ends]) {
+        expect(runs.length).toBeGreaterThan(2)
+        // It is cut off where it starts and ends.
+        const widths = runs.slice(1, -1).map(({ width }) => width)
+        expect(Math.min(...widths), JSON.stringify(runs)).toBeGreaterThan(0.054)
+      }
+      const tassels = stretches(shapes, [0.02, 0], [0.02, area.depth])
+      for (const { width } of tassels) expect(width).toBeGreaterThan(0.1)
+    },
+  )
+})
+
+describe("what else is only there to look at", () => {
+  it.each(rooms)("stands in its place in %s", (map, { scenery }) => {
+    const room = buildRoom(innWorld.maps[map], plain)
+    const corners = cornersOf(meshOf(room, "furniture"))
+    for (const piece of scenery.standing) {
+      const { west, east, north, south } = tilesOf(piece)
+      const inPlace = corners.filter(
+        ({ x, z }) => x > west && x < east && z > north && z < south,
+      )
+      const heights = inPlace.map(({ y }) => y)
+      expect(Math.max(...heights), piece.kind).toBeGreaterThan(0.4)
+      expect(Math.min(...heights), piece.kind).toBeCloseTo(0)
+    }
+  })
+
+  it.each(rooms)("hangs flat on the walls of %s", (map, { scenery }) => {
+    const room = buildRoom(innWorld.maps[map], plain)
+    const corners = cornersOf(meshOf(room, "hangings"))
+    const places = scenery.hanging.map(({ x, y, facing, width }) => ({
+      /** Along the wall, and how far from it. */
+      place: ({ x: east, z: south }: Vector3) =>
+        facing === "south"
+          ? ([east - x / TILE, south - y / TILE] as const)
+          : ([south - y / TILE, east - x / TILE] as const),
+      half: width / TILE / 2,
+    }))
+    const found = places.map(() => 0)
+    for (const corner of corners) {
+      const index = places.findIndex(({ place, half }) => {
+        const [along, out] = place(corner)
+        // Nobody's body gets nearer to a wall than half a tile.
+        return Math.abs(along) < half + 1e-4 && out > -1e-4 && out < 0.2
+      })
+      expect(index, JSON.stringify(corner)).toBeGreaterThanOrEqual(0)
+      found[index] += 1
+      expect(corner.y).toBeGreaterThan(0.45)
+      expect(corner.y).toBeLessThan(WALL_HEIGHT - 0.07)
+    }
+    expect(Math.min(...found)).toBeGreaterThan(0)
+  })
+
+  it("needs no shadows of what is flat on the walls", () => {
+    const room = buildRoom(innWorld.maps.hallway, plain)
+    expect(meshOf(room, "hangings").castShadow).toBe(false)
+    expect(meshOf(room, "furniture").castShadow).toBe(true)
+  })
+
+  it.each(rooms)("hangs over people's hands on the left of %s", (map) => {
+    // They hold keys there, right against a wall that faces east.
+    const here = innWorld.maps[map]
+    const toEast = here.scenery.hanging.filter(
+      ({ facing }) => facing === "east",
+    )
+    expect(toEast.length).toBeGreaterThan(0)
+    const only = { ...here, scenery: { ...NO_SCENERY, hanging: toEast } }
+    const heights = cornersOf(meshOf(buildRoom(only, plain), "hangings")).map(
+      ({ y }) => y,
+    )
+    expect(Math.min(...heights)).toBeGreaterThan(1.3)
+  })
+
+  it.each(rooms)("stands on the furniture of %s", (map, { scenery }) => {
+    const here = innWorld.maps[map]
+    const room = buildRoom(here, plain)
+    const corners = cornersOf(meshOf(room, "ornaments"))
+    for (const { x, y, kind } of scenery.onTop) {
+      const under = [...here.furniture, ...here.scenery.standing].find(
+        (piece) =>
+          x >= piece.x &&
+          y >= piece.y &&
+          x <= piece.x + piece.width &&
+          y <= piece.y + piece.height,
+      )!
+      const height = TOPS[under.kind as keyof typeof TOPS]
+      const near = corners.filter(
+        (at) => Math.hypot(at.x - x / TILE, at.z - y / TILE) < 0.3,
+      )
+      const bottom = Math.min(...near.map((at) => at.y))
+      expect(bottom, kind).toBeCloseTo(height, 2)
+    }
+  })
+
+  it("leaves a room without any as it is", () => {
+    const bare = { ...innWorld.maps.hallway, scenery: NO_SCENERY }
+    const names = buildRoom(bare, plain).children.map(({ name }) => name)
+    expect(names.sort()).toEqual(["doors", "floor", "furniture", "walls"])
+  })
+
+  it("has the lamp on the desk glow, with no light of its own", () => {
+    const { scenery } = innWorld.maps.hallway
+    const { x, y } = scenery.onTop.find(({ kind }) => kind === "lamp")!
+    const things = buildWallThings(innWorld.maps.hallway, {
+      ...{ solid: plain, pane: plain, shade: plain },
+    })
+    const shade = new Box3().setFromPoints(
+      cornersOf(meshOf(things, "shades")).filter(
+        (at) => Math.hypot(at.x - x / TILE, at.z - y / TILE) < 0.2,
+      ),
+    )
+    expect(shade.min.y).toBeGreaterThan(TOPS.desk + 0.1)
+    const middle = shade.getCenter(new Vector3())
+    const scene = new Group().add(
+      buildRoom(innWorld.maps.hallway, plain),
+      things,
+    )
+    expect(seenAt(scene, middle)).toBe("shades")
+  })
+
+  it("hides no key on its rack", () => {
+    const scene = buildRoom(innWorld.maps.hallway, plain)
+    for (const { keySlot } of Object.values(innWorld.guestRooms)) {
+      const x = (keySlot.x + keySlot.width / 2) / TILE
+      for (const y of [0.9, 1.2, 1.5]) {
+        // Right before the wall, as a ray goes that far out over the floor
+        const out = 0.1 * HIDDEN_PER_HEIGHT
+        expect(seenAt(scene, { x, y, z: 6 + out })).toBe("walls")
+      }
+    }
+  })
+})

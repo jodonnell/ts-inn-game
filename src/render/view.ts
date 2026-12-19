@@ -7,7 +7,7 @@ import { toSpace } from "./space"
 export const WALL_HEIGHT = 2
 
 /** How thick the walls around a room are drawn, in tiles. */
-export const WALL_THICKNESS = 0.35
+export const WALL_THICKNESS = 0.28
 
 /**
  * How many tiles across the screen a window shows at least, whatever its shape.

@@ -23,7 +23,7 @@ import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState, type Mud } from "@/src/sim/state"
 import { isStuck } from "@/src/sim/walking"
 import type { Place } from "@/src/sim/world"
-import { isInSight, seenAt, shownIn } from "./looking"
+import { createSight, isInSight, seenAt, shownIn } from "./looking"
 
 const at = (map: string, x: number, y: number): Place => ({
   map,
@@ -86,6 +86,7 @@ const spotOf = (scene: Scene, name: string) => {
 
 const ROOM_PARTS = [
   ...["doors", "floor", "furniture", "walls"],
+  ...["hangings", "ornaments", "rugs"],
   ...["beams", "halos", "lamps", "panes", "shades", "windows"],
 ]
 
@@ -100,9 +101,9 @@ describe("the inn's scene", () => {
     inn.show(still(state), "ann")
     expect(shownIn(inn.scene)).toEqual([
       ...["ann", "beams", "doors", "floor", "furniture"],
-      ...["gus", "gus: drops", "halos"],
-      ...["key of room-1", "key of room-2", "key rack", "lamps", "panes"],
-      ...["shades", "walls", "windows"],
+      ...["gus", "gus: drops", "halos", "hangings"],
+      ...["key of room-1", "key of room-2", "key rack", "lamps"],
+      ...["ornaments", "panes", "rugs", "shades", "walls", "windows"],
     ])
     for (const id of ["bob", "cat"]) {
       inn.show(still(state), id)
@@ -332,11 +333,12 @@ describe("people", () => {
       find(scene, "ann").visible = false
       // It is small, and gone in a moment.
       if (map === "room-2") find(scene, "leak-1: drop").visible = false
+      const isSeen = createSight(scene)
       for (let x = 6.6; x < 17; x += 0.2) {
         for (let y = 7.6; y < 15; y += 0.2) {
           const spot = at(map, x, y)
           if (isStuck(spot, innWorld.maps[map], CONFIG)) continue
-          expect(isInSight(scene, toSpace(spot, 0.8)), `${x}, ${y}`).toBe(true)
+          expect(isSeen(toSpace(spot, 0.8)), `${x}, ${y}`).toBe(true)
         }
       }
     }
@@ -543,6 +545,12 @@ describe("keys", () => {
         [0, -0.2],
         [-0.12, -0.2],
       ]
+      // Only they move: what is around them can be looked through once.
+      show(still(game({ ann: at(map, 9, 8.6) }, { keys })), "ann")
+      const moving = ["ann", key]
+      if (map === "room-2") moving.push("leak-1: drop")
+      for (const name of moving) find(scene, name).visible = false
+      const isPastRoom = createSight(scene)
       let spots = 0
       for (const floor of room.floors) {
         // From as near to the walls as anyone gets, two fifths of a tile at a time
@@ -553,14 +561,14 @@ describe("keys", () => {
             if (isStuck(spot, room, CONFIG)) continue
             spots += 1
             show(still(game({ ann: spot }, { keys })), "ann")
-            if (map === "room-2") find(scene, "leak-1: drop").visible = false
             scene.updateMatrixWorld()
+            const carried = find(scene, key)
             for (const [x, y] of parts) {
-              const part = find(scene, key).localToWorld(new Vector3(x, y, 0))
-              expect(
-                seenAt(scene, part),
-                `${x}, ${y} of it at ${spot.x / 3200}, ${spot.y / 3200}`,
-              ).toBe(key)
+              const part = carried.localToWorld(new Vector3(x, y, 0))
+              const where = `${x}, ${y} of it at ${spot.x / 3200}, ${spot.y / 3200}`
+              expect(seenAt(carried, part), where).toBe(key)
+              expect(isInSight(find(scene, "ann"), part), where).toBe(true)
+              expect(isPastRoom(part), where).toBe(true)
             }
           }
         }

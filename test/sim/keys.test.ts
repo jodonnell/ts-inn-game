@@ -20,6 +20,7 @@ import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState, type Keys } from "@/src/sim/state"
 import { walk } from "@/src/sim/walking"
 import {
+  NO_SCENERY,
   box,
   type Door,
   type GuestRoom,
@@ -54,6 +55,7 @@ const world: World = {
       floors: [],
       windows: [],
       lamps: [],
+      scenery: NO_SCENERY,
       markers: {},
       doors: [door],
       fixtures: [],
@@ -65,6 +67,7 @@ const world: World = {
       floors: [],
       windows: [],
       lamps: [],
+      scenery: NO_SCENERY,
       markers: { inside: { x: 5000, y: 5000 } },
       doors: [],
       fixtures: [],

@@ -217,16 +217,17 @@ const partsOf = (color: number) =>
 
 /**
  * How much two pictures differ around a point in the room: the mean distance
- * between their colours, of the pixels that aren't as good as the same.
+ * between their colours, of the pixels that aren't as good as the same. `reach`
+ * is how many pixels away from it they are at most.
  */
 export const contrastAround = (
   one: number[],
   other: number[],
   place: Place,
   point: SpacePoint,
+  reach = 14,
 ) => {
   const { x, y } = toScreen(viewFrom(innWorld, place, SIZE), point)
-  const reach = 14
   const distances: number[] = []
   for (let down = -reach; down <= reach; down += 1) {
     for (let right = -reach; right <= reach; right += 1) {

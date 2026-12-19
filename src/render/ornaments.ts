@@ -1,0 +1,294 @@
+import type { BufferGeometry } from "three"
+import { CONFIG } from "@/src/sim/config"
+import type { OnTop, RoomMap } from "@/src/sim/world"
+import { flowers, pottedPlant } from "./foliage"
+import { TOPS } from "./furniture"
+import {
+  BRASS,
+  block,
+  cover,
+  polished,
+  rod,
+  spindle,
+  surface,
+  type Corner,
+} from "./shapes"
+
+/*
+ * Small things that stand on furniture. Each is built around the middle of
+ * everything, and then put there.
+ */
+
+const ORIGIN = { x: 0, z: 0 }
+
+/** A book that lies there, so thick, with its back to the south. */
+const book = (
+  [width, depth]: readonly [number, number],
+  bottom: number,
+  thick: number,
+  color: number,
+  turn: number,
+) =>
+  [
+    ...[0, thick - 0.012].map((up) =>
+      block(
+        { x: -width / 2, z: -depth / 2, width, depth },
+        bottom + up,
+        0.012,
+        color,
+        0,
+      ),
+    ),
+    block(
+      { x: -width / 2, z: depth / 2 - 0.012, width, depth: 0.014 },
+      bottom,
+      thick,
+      color,
+      0,
+    ),
+    block(
+      {
+        x: 0.006 - width / 2,
+        z: 0.01 - depth / 2,
+        width: width - 0.016,
+        depth: depth - 0.02,
+      },
+      bottom + 0.01,
+      thick - 0.02,
+      0xf6ead2,
+      0,
+    ),
+  ].map((shape) => shape.rotateY(turn))
+
+const books = () => [
+  ...book([0.26, 0.19], 0, 0.055, 0x9c3f35, 0.1),
+  ...book([0.23, 0.17], 0.055, 0.045, 0x2f6272, -0.22),
+  ...book([0.19, 0.14], 0.1, 0.04, 0xd79b45, 0.3),
+]
+
+/** A suitcase with straps, and a round hat box beside it. */
+const luggage = () => {
+  const strap = (x: number) =>
+    block(
+      { x: x - 0.025, z: -0.195, width: 0.05, depth: 0.39 },
+      0,
+      0.205,
+      0x5b3522,
+      0.02,
+    )
+  const hatBox: readonly Corner[] = [
+    [0, 0],
+    [0.15, 0],
+    [0.15, 0.14],
+    [0.162, 0.14],
+    [0.162, 0.185],
+    [0, 0.19],
+  ]
+  return [
+    cover(
+      block(
+        { x: -0.5, z: -0.18, width: 0.6, depth: 0.36 },
+        0,
+        0.195,
+        0xc08a52,
+        0.035,
+      ),
+      "plain",
+      0.35,
+    ),
+    ...[-0.36, -0.04].map(strap),
+    rod(
+      [
+        [-0.27, 0.1, 0.18],
+        [-0.2, 0.11, 0.215],
+        [-0.13, 0.1, 0.18],
+      ],
+      0.014,
+      0x5b3522,
+    ),
+    spindle({ x: 0.36, z: 0 }, hatBox, 0x7fa9a3, 20),
+    spindle(
+      { x: 0.36, z: 0 },
+      [
+        [0.1515, 0.05],
+        [0.1515, 0.08],
+      ],
+      0xf3dfb6,
+      20,
+    ),
+  ]
+}
+
+/** How high the shade of a lamp on a desk starts and ends, and how wide it is. */
+const SHADE = { bottom: 0.25, top: 0.43, radius: 0.145, topRadius: 0.085 }
+
+const lamp = () => [
+  polished(
+    spindle(
+      ORIGIN,
+      [
+        [0, 0],
+        [0.09, 0],
+        [0.095, 0.015],
+        [0.06, 0.035],
+        [0.022, 0.06],
+        [0.035, 0.12],
+        [0.018, 0.17],
+        [0.018, SHADE.top + 0.02],
+        [0.028, SHADE.top + 0.035],
+        [0, SHADE.top + 0.06],
+      ],
+      BRASS,
+      14,
+    ),
+  ),
+]
+
+/** What glows of it: a bowl of milky glass. */
+const shade = () => {
+  const { bottom, top, radius, topRadius } = SHADE
+  return spindle(
+    ORIGIN,
+    [
+      [radius - 0.01, bottom],
+      [radius, bottom + 0.02],
+      [radius * 0.95, bottom + 0.07],
+      [topRadius, top - 0.02],
+      [0.02, top],
+    ],
+    0xffffff,
+    20,
+  )
+}
+
+/** To ring for the manager with. */
+const bell = () => [
+  cover(
+    spindle(
+      ORIGIN,
+      [
+        [0, 0],
+        [0.1, 0],
+        [0.1, 0.018],
+        [0.085, 0.026],
+      ],
+      0x3a2018,
+      18,
+    ),
+    "plain",
+    0.6,
+  ),
+  polished(
+    spindle(
+      ORIGIN,
+      [
+        [0.092, 0.03],
+        [0.088, 0.055],
+        [0.066, 0.088],
+        [0.03, 0.104],
+        [0.014, 0.106],
+        [0.014, 0.125],
+        [0.026, 0.13],
+        [0.022, 0.145],
+        [0, 0.15],
+      ],
+      0xf6c95a,
+      18,
+    ),
+  ),
+]
+
+/** The guest book, open, with names in it and a pen beside it. */
+const register = () => {
+  const turn = 0.12
+  const page = (side: 1 | -1) =>
+    surface(
+      4,
+      1,
+      (u, v) => {
+        const out = side === 1 ? u : 1 - u
+        return [
+          side * out * 0.17,
+          0.022 + 0.022 * Math.sin(Math.PI * Math.min(1, out * 1.1 + 0.12)),
+          0.12 - 0.24 * v,
+        ]
+      },
+      0xfdf6e3,
+    )
+  const lines = [-1, 1].flatMap((side) =>
+    [-0.07, -0.035, 0, 0.035, 0.07].map((z, i) =>
+      block(
+        {
+          x: side * 0.09 - 0.05,
+          z: z - 0.005,
+          width: 0.1 - 0.02 * (i % 3),
+          depth: 0.01,
+        },
+        0.0435,
+        0.002,
+        0x6d7f95,
+        0,
+      ),
+    ),
+  )
+  return [
+    block(
+      { x: -0.185, z: -0.13, width: 0.37, depth: 0.26 },
+      0,
+      0.018,
+      0x8e3a36,
+      0,
+    ),
+    ...[page(-1), page(1), ...lines],
+    cover(
+      rod(
+        [
+          [0.05, 0.06, 0.04],
+          [0.17, 0.085, -0.03],
+        ],
+        0.009,
+        0x24303f,
+        1,
+      ),
+      "plain",
+      1,
+    ),
+  ].map((shape) => shape.rotateY(turn))
+}
+
+const MAKERS: Readonly<
+  Record<OnTop["kind"], (seed: number) => BufferGeometry[]>
+> = {
+  ...{ books, case: luggage, lamp, bell, register },
+  flowers: (seed) => flowers(ORIGIN, 0, 0.62, 0x4f86a8, seed),
+  fern: (seed) => pottedPlant(ORIGIN, 0, 0.6, 0x4f86a8, seed),
+}
+
+const heightUnder = (room: RoomMap, { x, y }: OnTop) => {
+  const under = [...room.furniture, ...room.scenery.standing].find(
+    (piece) =>
+      x >= piece.x &&
+      x <= piece.x + piece.width &&
+      y >= piece.y &&
+      y <= piece.y + piece.height,
+  )
+  return (TOPS as Partial<Record<string, number>>)[under?.kind ?? ""] ?? 0
+}
+
+const put = (shape: BufferGeometry, room: RoomMap, piece: OnTop) =>
+  shape.translate(
+    piece.x / CONFIG.unitsPerTile,
+    heightUnder(room, piece),
+    piece.y / CONFIG.unitsPerTile,
+  )
+
+export const ornamentShapes = (room: RoomMap): BufferGeometry[] =>
+  room.scenery.onTop.flatMap((piece) =>
+    MAKERS[piece.kind](piece.x).map((shape) => put(shape, room, piece)),
+  )
+
+/** What shines by itself on furniture, like the bulbs of lamps on the walls. */
+export const glowingShapes = (room: RoomMap): BufferGeometry[] =>
+  room.scenery.onTop
+    .filter(({ kind }) => kind === "lamp")
+    .map((piece) => put(shade(), room, piece))

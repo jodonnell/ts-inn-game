@@ -15,7 +15,13 @@ import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type Direction, type Inputs } from "@/src/sim/input"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
-import { box, type Place, type RoomMap, type World } from "@/src/sim/world"
+import {
+  NO_SCENERY,
+  box,
+  type Place,
+  type RoomMap,
+  type World,
+} from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 
 const room = (fields: Partial<RoomMap> = {}): RoomMap => ({
@@ -26,6 +32,7 @@ const room = (fields: Partial<RoomMap> = {}): RoomMap => ({
   floors: [],
   windows: [],
   lamps: [],
+  scenery: NO_SCENERY,
   markers: {},
   doors: [],
   fixtures: [],

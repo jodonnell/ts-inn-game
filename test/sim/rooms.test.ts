@@ -12,8 +12,10 @@ import {
   extractTeleportZones,
   findSpawnPoint,
 } from "@/src/old/maps/tiled"
+import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
-import type { Point, Rect } from "@/src/sim/world"
+import { isStuck } from "@/src/sim/walking"
+import type { OnWall, Point, Rect, RoomMap } from "@/src/sim/world"
 
 describe("the inn", () => {
   it("has a hallway with a door to each room and a third to room 1", () => {
@@ -48,21 +50,25 @@ describe("the inn", () => {
   })
 })
 
+const TILE = CONFIG.unitsPerTile
+const rooms = Object.entries(innWorld.maps)
+
+/** What something covers along its wall, from where to where. */
+const spanOf = ({ x, y, facing }: OnWall, width: number) => {
+  const middle = facing === "south" ? x : y
+  return [middle - width / 2, middle + width / 2] as const
+}
+const shared = (one: readonly number[], other: readonly number[]) =>
+  Math.min(one[1], other[1]) - Math.max(one[0], other[0])
+const isSameWall = (one: OnWall, other: OnWall) =>
+  one.facing === other.facing &&
+  (one.facing === "south" ? one.y === other.y : one.x === other.x)
+
 describe("the inn's windows and lamps", () => {
-  type OnWall = (typeof innWorld.maps)[string]["lamps"][number]
-  const TILE = 3200
-  /** What each covers along its wall, from where to where. */
-  const spanOf = ({ x, y, facing }: Omit<OnWall, "kind">, width: number) => {
-    const middle = facing === "south" ? x : y
-    return [middle - width / 2, middle + width / 2] as const
-  }
   const onWalls = ({ windows, lamps }: (typeof innWorld.maps)[string]) => [
     ...windows.map((each) => ({ each, span: spanOf(each, each.width) })),
     ...lamps.map((each) => ({ each, span: spanOf(each, 0.3 * TILE) })),
   ]
-  const overlap = (one: readonly number[], other: readonly number[]) =>
-    Math.min(one[1], other[1]) - Math.max(one[0], other[0])
-
   it.each(Object.entries(innWorld.maps))("are there in %s", (_, room) => {
     expect(room.windows.map(({ facing }) => facing)).toEqual(
       expect.arrayContaining(["south", "east"]),
@@ -109,7 +115,7 @@ describe("the inn's windows and lamps", () => {
       for (const { each, span } of all) {
         if (each.facing === "south") {
           for (const { x, width } of [...room.doors, ...keys]) {
-            expect(overlap(span, [x, x + width])).toBeLessThanOrEqual(0)
+            expect(shared(span, [x, x + width])).toBeLessThanOrEqual(0)
           }
         }
         for (const other of all) {
@@ -118,7 +124,7 @@ describe("the inn's windows and lamps", () => {
             each.facing === "south"
               ? other.each.y === each.y
               : other.each.x === each.x
-          if (sameWall) expect(overlap(span, other.span)).toBeLessThan(0)
+          if (sameWall) expect(shared(span, other.span)).toBeLessThan(0)
         }
       }
     },
@@ -135,6 +141,140 @@ describe("the inn's windows and lamps", () => {
         expect(right - bed.x - bed.width).toBeGreaterThan(0)
         expect(right - bed.x - bed.width).toBeLessThan(TILE)
       }
+    }
+  })
+})
+
+describe("the inn's scenery", () => {
+  const isIn = (inner: Rect, outer: Rect) =>
+    inner.x >= outer.x &&
+    inner.y >= outer.y &&
+    inner.x + inner.width <= outer.x + outer.width &&
+    inner.y + inner.height <= outer.y + outer.height
+  const overlap = (one: Rect, other: Rect) =>
+    shared([one.x, one.x + one.width], [other.x, other.x + other.width]) > 0 &&
+    shared([one.y, one.y + one.height], [other.y, other.y + other.height]) > 0
+
+  /** What bodies can cover, an eighth of a tile apart, from where doors lead. */
+  const bodiesIn = (room: RoomMap): Rect[] => {
+    const step = TILE / 8
+    const half = CONFIG.playerHalfSize
+    const seen = new Map<string, Rect>()
+    const next = Object.values(room.markers)
+    for (let at = next.pop(); at; at = next.pop()) {
+      const { x, y } = at
+      if (seen.has(`${x}, ${y}`) || isStuck(at, room, CONFIG)) continue
+      const body = { x: x - half, y: y - half, width: 2 * half }
+      seen.set(`${x}, ${y}`, { ...body, height: 2 * half })
+      next.push({ x: x + step, y }, { x: x - step, y })
+      next.push({ x, y: y + step }, { x, y: y - step })
+    }
+    return [...seen.values()]
+  }
+
+  it.each(rooms)("is there in %s", (_, { scenery }) => {
+    for (const list of Object.values(scenery)) {
+      expect(list.length).toBeGreaterThan(0)
+    }
+  })
+
+  it.each(rooms)("lies and stands on the floor of %s", (_, room) => {
+    const { rugs, standing } = room.scenery
+    for (const piece of [...rugs, ...standing]) {
+      const name = JSON.stringify(piece)
+      expect(
+        room.floors.some((floor) => isIn(piece, floor)),
+        name,
+      ).toBe(true)
+      for (const solid of [...room.furniture, ...room.fixtures]) {
+        // A bed stands on the edge of its rug, but water shows best on boards.
+        if ("type" in solid && solid.type === "bed") continue
+        expect(overlap(piece, solid), name).toBe(false)
+      }
+    }
+  })
+
+  it.each(rooms)("stands only where nobody can walk in %s", (_, room) => {
+    const bodies = bodiesIn(room)
+    expect(bodies.length).toBeGreaterThan(50)
+    const { standing } = room.scenery
+    standing.forEach((piece, index) => {
+      const name = JSON.stringify(piece)
+      expect(
+        bodies.some((body) => overlap(piece, body)),
+        name,
+      ).toBe(false)
+      for (const other of standing.slice(index + 1)) {
+        expect(overlap(piece, other), name).toBe(false)
+      }
+      for (const door of room.doors) {
+        expect(overlap(piece, door), name).toBe(false)
+      }
+    })
+  })
+
+  it.each(rooms)(
+    "hangs on free stretches of the walls of %s",
+    (map, { scenery, floors, doors, lamps, windows }) => {
+      /** To each side of a door, for its frame. */
+      const frame = 0.2 * TILE
+      const ofDoors = doors.map(({ x, y, width }) => ({
+        ...({ x: x + width / 2, y, facing: "south" } as const),
+        width: 1.3 * TILE + 2 * frame,
+      }))
+      const keys = Object.values(innWorld.guestRooms)
+        .map(({ keySlot }) => keySlot)
+        .filter((slot) => slot.map === map)
+      const ofKeys = keys.map(({ x, width }) => ({
+        ...({ x: x + width / 2, y: 6 * TILE, facing: "south" } as const),
+        width: 1.2 * TILE,
+      }))
+      const taken = [
+        ...[...ofDoors, ...ofKeys],
+        ...lamps.map((lamp) => ({ ...lamp, width: 0.2 * TILE })),
+      ]
+      scenery.hanging.forEach((piece, index) => {
+        const name = JSON.stringify(piece)
+        const span = spanOf(piece, piece.width)
+        const [line, along] = piece.facing === "south" ? "yx" : "xy"
+        expect(
+          floors.some((floor) => {
+            const start = floor[along as "x"]
+            const end = start + (along === "x" ? floor.width : floor.height)
+            const isBeside = floor[line as "x"] === piece[line as "x"]
+            return isBeside && start <= span[0] && end >= span[1]
+          }),
+          name,
+        ).toBe(true)
+        // Curtains belong to a window, and go to both sides of it.
+        const isAtWindow = ["curtains", "valance"].includes(piece.kind)
+        if (isAtWindow) {
+          const ofThis = windows.filter(
+            ({ x, y, width }) =>
+              x === piece.x && y === piece.y && width < piece.width,
+          )
+          expect(ofThis, name).toHaveLength(1)
+        }
+        const others = [
+          ...[...taken, ...scenery.hanging.slice(index + 1)],
+          ...(isAtWindow ? [] : windows),
+        ]
+        for (const other of others) {
+          if (!isSameWall(piece, other)) continue
+          const both = shared(span, spanOf(other, other.width))
+          expect(both, `${name} and ${JSON.stringify(other)}`).toBeLessThan(0)
+        }
+      })
+    },
+  )
+
+  it.each(rooms)("stands on furniture of %s", (_, room) => {
+    const { onTop, standing } = room.scenery
+    for (const { x, y, kind } of onTop) {
+      const under = [...room.furniture, ...standing].filter((piece) =>
+        isIn({ x, y, width: 0, height: 0 }, piece),
+      )
+      expect(under, kind).toHaveLength(1)
     }
   })
 })

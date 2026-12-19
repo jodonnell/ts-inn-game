@@ -22,7 +22,16 @@ export type Door = Rect & Readonly<{ to: MarkerRef }>
 
 /** Something that stands on the floor and only blocks walking, like a wall. */
 export type Furniture = Rect &
-  Readonly<{ kind: "cabinet" | "wardrobe" | "vase" | "plant" | "toilet" }>
+  Readonly<{
+    kind:
+      | "cabinet"
+      | "desk"
+      | "wardrobe"
+      | "nightstand"
+      | "vase"
+      | "plant"
+      | "toilet"
+  }>
 
 /** Where the inside of a room is. It only matters to how the room looks. */
 export type Floor = Rect &
@@ -39,6 +48,51 @@ export type Window = OnWall & Readonly<{ width: number; sill: number }>
 
 /** A lamp high on the wall, or a small one beside a bed. */
 export type Lamp = OnWall & Readonly<{ kind: "wall" | "bedside" }>
+
+/** It lies flat, so people walk over it. */
+export type Rug = Rect & Readonly<{ kind: "runner" | "rug" | "mat" }>
+
+/**
+ * It never blocks walking, so it must stand where nobody gets to: behind
+ * furniture, or in a bathroom.
+ */
+export type Standing = Rect &
+  Readonly<{
+    kind: "nightstand" | "trunk" | "umbrellas" | "plant" | "bath" | "basin"
+  }>
+
+/**
+ * `width` is along the wall. Curtains go to both sides of a window, and a
+ * valance goes over it.
+ */
+export type Hanging = OnWall &
+  Readonly<{
+    width: number
+    kind:
+      | "curtains"
+      | "valance"
+      | "landscape"
+      | "seascape"
+      | "portrait"
+      | "map"
+      | "mirror"
+      | "hooks"
+      | "towel"
+  }>
+
+/** The middle of a small thing on a piece of furniture. */
+export type OnTop = Point &
+  Readonly<{
+    kind: "flowers" | "fern" | "books" | "case" | "lamp" | "bell" | "register"
+  }>
+
+/** What is only there to look at. No rule knows of it. */
+export type Scenery = Readonly<{
+  rugs: readonly Rug[]
+  standing: readonly Standing[]
+  hanging: readonly Hanging[]
+  onTop: readonly OnTop[]
+}>
 
 /**
  * Something to clean or contain that is there from the start. Nobody can walk
@@ -71,6 +125,7 @@ export type RoomPlan = Readonly<{
   floors: readonly Floor[]
   windows: readonly Window[]
   lamps: readonly Lamp[]
+  scenery?: Scenery
   /** Spots where people arrive or stand, by name. */
   markers: ByName<Point>
   doors: readonly Door[]
@@ -122,6 +177,7 @@ export type RoomMap = Readonly<{
   /** They only matter to how the room looks. */
   windows: readonly Window[]
   lamps: readonly Lamp[]
+  scenery: Scenery
   markers: ByName<Point>
   doors: readonly Door[]
   fixtures: readonly Fixture[]
@@ -173,6 +229,27 @@ const buildFixture = (
   workSteps: Math.round(seconds * config.stepsPerSecond),
 })
 
+export const NO_SCENERY: Scenery = {
+  ...{ rugs: [], standing: [], hanging: [], onTop: [] },
+}
+
+const buildScenery = (
+  { rugs, standing, hanging, onTop }: Scenery,
+  config: Config,
+): Scenery => ({
+  rugs: rugs.map((rug) => ({ ...rug, ...rectToUnits(rug, config) })),
+  standing: standing.map((piece) => ({
+    ...piece,
+    ...rectToUnits(piece, config),
+  })),
+  hanging: hanging.map((piece) => ({
+    ...piece,
+    ...pointToUnits(piece, config),
+    width: toUnits(piece.width, config),
+  })),
+  onTop: onTop.map((piece) => ({ ...piece, ...pointToUnits(piece, config) })),
+})
+
 const buildRoom = (plan: RoomPlan, config: Config): RoomMap => ({
   width: toUnits(plan.width, config),
   height: toUnits(plan.height, config),
@@ -194,6 +271,7 @@ const buildRoom = (plan: RoomPlan, config: Config): RoomMap => ({
     ...lamp,
     ...pointToUnits(lamp, config),
   })),
+  scenery: buildScenery(plan.scenery ?? NO_SCENERY, config),
   markers: mapValues(plan.markers, (point) => pointToUnits(point, config)),
   doors: plan.doors.map((door) => ({ ...door, ...rectToUnits(door, config) })),
   fixtures: plan.fixtures.map((fixture) => buildFixture(fixture, config)),

@@ -94,6 +94,22 @@ describe("a room", () => {
     }
   })
 
+  it.each(rooms)("leaves no sliver of wall over the doors of %s", (map) => {
+    const walls = build(map).getObjectByName("walls") as Mesh
+    const places = walls.geometry.getAttribute("position")
+    for (const door of innWorld.maps[map].doors) {
+      const { x, z } = toSpace(door)
+      const near = [z - 0.1, z + 0.5] as const
+      const top = mostOf(map, "doors", [x, x + 2], near, "y")
+      // What comes out of the wall over it: the moulding under the cap
+      const over = Array.from({ length: places.count }, (_, i) => ({
+        ...{ y: places.getY(i), out: places.getZ(i) - z },
+      })).filter(({ y, out }) => y > 1.7 && out > 0.03 && out < 0.04)
+      expect(over.length).toBeGreaterThan(0)
+      expect(Math.min(...over.map(({ y }) => y))).toBeCloseTo(top)
+    }
+  })
+
   it("has brass on its doors, which shines more than their varnish", () => {
     const doors = build("hallway").getObjectByName("doors") as Mesh
     const covers = coversOf(doors.geometry)
@@ -158,10 +174,10 @@ describe("a room", () => {
 
   it("has tall walls at the back", () => {
     const hallway = build("hallway")
-    expect(seenAt(hallway, { x: 9.5, y: 1.8, z: 6 })).toBe("walls")
+    expect(seenAt(hallway, { x: 10.1, y: 1.8, z: 6 })).toBe("walls")
     expect(seenAt(hallway, { x: 1, y: 1.8, z: 8 })).toBe("walls")
     const bedroom = build("room-1")
-    expect(seenAt(bedroom, { x: 14.5, y: 1.8, z: 7 })).toBe("walls")
+    expect(seenAt(bedroom, { x: 15.6, y: 1.8, z: 7 })).toBe("walls")
     expect(seenAt(bedroom, { x: 3.5, y: 1.8, z: 8 })).toBe("walls")
     expect(seenAt(bedroom, { x: 1, y: 1.8, z: 10 })).toBe("walls")
   })
@@ -170,8 +186,8 @@ describe("a room", () => {
     "hides nothing above the knees behind the walls of %s",
     (map) => {
       const room = build(map)
-      for (const other of ["furniture", "doors"]) {
-        room.getObjectByName(other)!.visible = false
+      for (const part of room.children) {
+        part.visible = ["walls", "floor"].includes(part.name)
       }
       for (const spot of spotsIn(innWorld.maps[map].floors)) {
         expect(isInSight(room, toSpace(spot, 0.45)), JSON.stringify(spot)).toBe(

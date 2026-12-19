@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type Inputs } from "@/src/sim/input"
 import { createGame, type GameState } from "@/src/sim/state"
-import { box, type Fixture, type Place, type World } from "@/src/sim/world"
+import {
+  NO_SCENERY,
+  box,
+  type Fixture,
+  type Place,
+  type World,
+} from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 
 const press = { ...NO_INPUT, interactPressed: true, interactHeld: true }
@@ -27,6 +33,7 @@ const room = {
   floors: [],
   windows: [],
   lamps: [],
+  scenery: NO_SCENERY,
   markers: {},
 }
 const world: World = {

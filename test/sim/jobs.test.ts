@@ -3,6 +3,7 @@ import { NO_INPUT, type Inputs, type PlayerInput } from "@/src/sim/input"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState, type Mud } from "@/src/sim/state"
 import {
+  NO_SCENERY,
   box,
   type Fixture,
   type Place,
@@ -39,6 +40,7 @@ const world: World = {
           floors: [],
           windows: [],
           lamps: [],
+          scenery: NO_SCENERY,
           markers: {},
           doors: [],
         },
