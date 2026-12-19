@@ -6,7 +6,7 @@ import {
   type Material,
   type SkinnedMesh,
 } from "three"
-import { armTowards, POSE_NAMES, poseAt } from "@/src/render/acting"
+import { armTowards, POSE_NAMES, poseAt } from "@/src/render/poses"
 import { createFigure, JOINTS } from "@/src/render/figures"
 import { makePeopleShapes } from "@/src/render/people"
 import { BODY, SIDES, standing, type Stance } from "@/src/render/stance"
@@ -147,6 +147,63 @@ describe.each(Object.entries(people))("%s", (_, shape) => {
     for (const stance of stances) {
       expect(lowest(stance)).toBeGreaterThan(-0.015)
     }
+  })
+})
+
+describe.each(Object.entries(people))("the face of %s", (_, shape) => {
+  /** How far each corner that moves goes up, with where it was. */
+  const movedBy = (face: Partial<Stance["face"]>) => {
+    const rest = standing()
+    const before = cornersOf(shape, rest)
+    const after = cornersOf(shape, { ...rest, face: { ...rest.face, ...face } })
+    return before.flatMap((from, i) => {
+      const up = after[i].y - from.y
+      return after[i].distanceTo(from) > 0.002 ? [{ from, up }] : []
+    })
+  }
+  const mean = (numbers: number[]) =>
+    numbers.reduce((sum, each) => sum + each, 0) / numbers.length
+
+  it("shuts its eyes", () => {
+    const moved = movedBy({ eyes: 0 })
+    expect(moved.length).toBeGreaterThan(20)
+    for (const { from, up } of moved) {
+      expect(Math.abs(from.y - 1.12)).toBeLessThan(0.07)
+      expect(from.z).toBeGreaterThan(0.2)
+      expect(Math.sign(up)).toBe(-Math.sign(from.y - 1.12))
+    }
+  })
+
+  it("has brows that go up, and tilt with worry or anger", () => {
+    const raised = movedBy({ brows: 1 })
+    expect(raised.length).toBeGreaterThan(20)
+    for (const { up } of raised) expect(up).toBeGreaterThan(0)
+    const inner = (worry: number) =>
+      mean(
+        movedBy({ worry })
+          .filter(({ from }) => Math.abs(from.x) < 0.08)
+          .map(({ up }) => up),
+      )
+    expect(inner(1)).toBeGreaterThan(0.005)
+    expect(inner(-1)).toBeLessThan(-0.005)
+  })
+
+  it("smiles with the corners of the mouth", () => {
+    for (const smile of [1, -1]) {
+      const moved = movedBy({ smile })
+      expect(moved.length).toBeGreaterThan(10)
+      for (const { from, up } of moved) {
+        expect(Math.sign(up)).toBe(smile)
+        expect(from.y).toBeLessThan(1.1)
+        expect(Math.abs(from.x)).toBeGreaterThan(0.005)
+      }
+    }
+  })
+
+  it("opens its mouth, of which nothing is seen when shut", () => {
+    const heights = movedBy({ open: 1 }).map(({ from }) => from.y)
+    expect(heights.length).toBeGreaterThan(20)
+    expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(0.002)
   })
 })
 

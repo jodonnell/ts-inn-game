@@ -1,11 +1,19 @@
 import { describe, expect, it } from "vitest"
-import { Box3, Vector3, type BufferGeometry } from "three"
+import {
+  Box3,
+  Mesh,
+  MeshBasicMaterial,
+  Raycaster,
+  Vector3,
+  type BufferGeometry,
+} from "three"
 import { makeBed, unmakeBed } from "@/src/render/beds"
 import { PATTERNS } from "@/src/render/patterns"
 import { RUG_HEIGHT } from "@/src/render/rugs"
 import {
   bucket,
   BUCKET_WATER,
+  bucketInHand,
   keyRack,
   keyShape,
   mudPatch,
@@ -153,6 +161,22 @@ describe("a leak", () => {
     expect(box.max.x - box.min.x).toBeLessThan(0.8)
     const damp = corners.filter(({ pattern }) => pattern === "parquet")
     expect(boxOf(damp).max.x - boxOf(damp).min.x).toBeGreaterThan(0.8)
+  })
+
+  it("isn't in a bucket on its way there, of which one sees the bottom", () => {
+    const corners = cornersOf(bucketInHand())
+    expect(corners.filter(({ r, b }) => b > 2 * r)).toEqual([])
+    // Whatever is first from above is inside it, and turned up.
+    const shape = new Mesh(bucketInHand(), new MeshBasicMaterial())
+    for (const out of [0, 0.1, 0.2]) {
+      const down = new Raycaster(
+        new Vector3(out, 2, 0.01),
+        new Vector3(0, -1, 0),
+      )
+      const [first] = down.intersectObject(shape)
+      expect(first.point.y).toBeGreaterThan(0.01)
+      expect(first.point.y).toBeLessThan(0.1)
+    }
   })
 })
 

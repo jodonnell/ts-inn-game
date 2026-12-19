@@ -3,18 +3,23 @@ import { minuteOfDayAt } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { createGame } from "@/src/sim/state"
 import type { World } from "@/src/sim/world"
-import { createActor, POSE_NAMES, type Doing } from "./acting"
+import { createActor, type Doing } from "./acting"
 import { keyIn } from "./crowd"
 import { daylightAt } from "./daylight"
 import { createFigure } from "./figures"
 import { createGameView } from "./gameView"
 import type { InnScene } from "./innScene"
+import { reachedOut } from "./handing"
+import { createLife, rhythmOf } from "./life"
 import { createLights } from "./lights"
 import { makePeopleShapes } from "./people"
+import { POSE_NAMES, toolAt } from "./poses"
 import { buildRoom } from "./room"
 import { createShine } from "./shine"
+import type { OwnSpot } from "./stance"
 import { createSurfaces } from "./surfaces"
-import { KEY_COLORS, keyShape } from "./things"
+import { bucketInHand, KEY_COLORS, keyShape, mop, mopHandle } from "./things"
+import { createTools } from "./tools"
 import { buildWallThings } from "./wallThings"
 
 /*
@@ -25,23 +30,30 @@ import { buildWallThings } from "./wallThings"
 
 const PEOPLE = ["manager 1", "manager 2", "guest"] as const
 
-type Shown = Readonly<{ name: string }> &
+type Shown = Readonly<{ name: string; reachesFor: OwnSpot | null }> &
   Pick<Doing, "pose" | "carrying" | "isWalking">
+const STANDING = {
+  ...({ pose: "stand", carrying: null, isWalking: false } as const),
+  reachesFor: null,
+}
 const SHOWN: readonly Shown[] = [
-  ...POSE_NAMES.map((pose) => ({
-    ...{ name: pose, pose, carrying: null, isWalking: false },
-  })),
-  { name: "key", pose: "stand", carrying: "right", isWalking: false },
-  { name: "walk", pose: "stand", carrying: null, isWalking: true },
-  { name: "walk with key", pose: "stand", carrying: "right", isWalking: true },
+  ...POSE_NAMES.map((pose) => ({ ...STANDING, name: pose, pose })),
+  { ...STANDING, name: "key", carrying: "right" },
+  { ...STANDING, name: "walk", isWalking: true },
+  { ...STANDING, name: "walk with key", carrying: "right", isWalking: true },
+  // A key on its hook, and one for somebody else
+  { ...STANDING, name: "take", reachesFor: { x: -0.1, y: 1.35, z: 0.7 } },
+  { ...STANDING, name: "give", reachesFor: { x: -0.06, y: 0.82, z: 0.6 } },
 ]
+/** How long a job takes here, and how often a hand goes out, in seconds. */
+const EVERY = { job: 5, reach: 1.4 }
 /** How many of them there is room for at once. */
 const ON_A_PAGE = 6
 export const PAGES = Math.ceil(SHOWN.length / ON_A_PAGE)
 
 /** Where they stand, in tiles: one row from the front, and one from behind. */
 const ROWS = [
-  { z: 9.3, heading: Math.PI / 4 },
+  { z: 9, heading: Math.PI / 4 },
   { z: 7.7, heading: Math.PI / 4 + Math.PI },
 ]
 const COLUMNS = { from: 1.7, apart: 1.27 }
@@ -49,17 +61,20 @@ const COLUMNS = { from: 1.7, apart: 1.27 }
 type Poser = Shown &
   Readonly<{ who: number; x: number; z: number; heading: number }>
 
-/** Who stands where on a page, counting from 1. */
-export const planPoses = (page: number): Poser[] =>
-  SHOWN.slice((page - 1) * ON_A_PAGE, page * ON_A_PAGE).flatMap((shown, i) =>
-    PEOPLE.flatMap((person, who) =>
-      ROWS.map((row) => ({
-        ...{ ...shown, ...row, who },
-        name: `${person}: ${shown.name}`,
-        x: COLUMNS.from + (i * PEOPLE.length + who) * COLUMNS.apart,
-      })),
-    ),
+/** Who stands where on a page, counting from 1. The last is as far as it goes. */
+export const planPoses = (wanted: number): Poser[] => {
+  const page = Math.min(PAGES, Math.max(1, wanted || 1))
+  return SHOWN.slice((page - 1) * ON_A_PAGE, page * ON_A_PAGE).flatMap(
+    (shown, i) =>
+      PEOPLE.flatMap((person, who) =>
+        ROWS.map((row) => ({
+          ...{ ...shown, ...row, who },
+          name: `${person}: ${shown.name}`,
+          x: COLUMNS.from + (i * PEOPLE.length + who) * COLUMNS.apart,
+        })),
+      ),
   )
+}
 
 /** Walking on the spot, at the pace of players. */
 const PACE = (CONFIG.playerSpeed * CONFIG.stepsPerSecond) / CONFIG.unitsPerTile
@@ -87,6 +102,12 @@ export const createPoseScene = (world: World, page: number): InnScene => {
   const { managers, guest } = makePeopleShapes()
   const brass = keyShape(KEY_COLORS[0], "1")
   const shapes = [...managers, guest.wet]
+  const tools = { mop: mop(), handle: mopHandle(), bucket: bucketInHand() }
+  const makeTools = () => ({
+    mop: new Mesh(tools.mop, material),
+    handle: new Mesh(tools.handle, material),
+    bucket: new Mesh(tools.bucket, material),
+  })
   const posers = planPoses(page).map((poser) => {
     const cloth = surfaces.makeMaterial()
     lights.light(cloth)
@@ -101,7 +122,11 @@ export const createPoseScene = (world: World, page: number): InnScene => {
     key.name = `key of ${poser.name}`
     key.rotation.y = Math.PI / 4
     if (poser.carrying) scene.add(key)
-    return { poser, figure, key, actor: createActor() }
+    const tools = createTools(makeTools)
+    tools.nameAfter(poser.name)
+    if (PEOPLE[poser.who] !== "guest") mesh.add(tools.group)
+    const live = createLife(rhythmOf(poser.name))
+    return { poser, figure, key, tools, live, actor: createActor() }
   })
 
   return {
@@ -113,9 +138,26 @@ export const createPoseScene = (world: World, page: number): InnScene => {
       shine.follow(daylight)
       outside.copy(daylight.outside)
       const seconds = step / CONFIG.stepsPerSecond
-      for (const { poser, figure, key, actor } of posers) {
-        const doing = { ...poser, walked: seconds * PACE, pace: PACE, beat: 0 }
-        figure.hold(actor.act(doing, seconds, reducedMotion))
+      const share = reducedMotion ? 0.5 : (seconds / EVERY.job) % 1
+      const job = { spot: { x: 0, z: 0.85 }, share }
+      const reached = reducedMotion ? 1 : reachedOut(seconds % EVERY.reach)
+      for (const { poser, figure, key, tools, live, actor } of posers) {
+        const { pose, reachesFor, isWalking } = poser
+        const doing = {
+          ...poser,
+          walked: seconds * PACE,
+          pace: PACE,
+          beat: 0,
+          job,
+          reach: reachesFor && {
+            ...{ side: "right" as const, spot: reachesFor, share: reached },
+          },
+        }
+        const stance = actor.act(doing, seconds, reducedMotion)
+        const isAtRest = pose === "stand" && !isWalking && !reachesFor
+        figure.hold(live(stance, isAtRest, seconds, reducedMotion))
+        const moment = { seconds, isCalm: reducedMotion, job }
+        tools.show(isWalking ? null : toolAt(pose, moment))
         figure.mesh.updateWorldMatrix(true, true)
         if (poser.carrying) keyIn(figure, poser.carrying, key.position)
       }

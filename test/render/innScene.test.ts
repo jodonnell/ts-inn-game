@@ -14,8 +14,9 @@ import {
   Vector3,
   type DirectionalLight,
   type Scene,
+  Line3,
 } from "three"
-import { TURN_SECONDS } from "@/src/render/acting"
+import { TURN_SECONDS } from "@/src/render/poses"
 import { JOINTS } from "@/src/render/figures"
 import { BODY } from "@/src/render/stance"
 import { createInnScene } from "@/src/render/innScene"
@@ -409,7 +410,13 @@ describe("people", () => {
       show(still({ ...at(20), step }), "ann")
       return cornersOf(scene, "ann")
     })
-    expect(stopped[0]).toEqual(stopped[1])
+    // All they do is breathe and look round, with their feet where they are.
+    const [feet, heights] = [
+      stopped.map((all) => all.filter(({ y }) => y < 0.1)),
+      stopped.map((all) => Math.max(...all.map(({ y }) => y))),
+    ]
+    expect(feet[0]).toEqual(feet[1])
+    expect(Math.abs(heights[0] - heights[1])).toBeLessThan(0.01)
   })
 
   it("don't bob with reduced motion", () => {
@@ -474,6 +481,251 @@ describe("people", () => {
         }
       }
     }
+  })
+})
+
+describe("people at work", () => {
+  const boxOf = (scene: Scene, name: string) => {
+    scene.updateMatrixWorld()
+    return new Box3().setFromObject(find(scene, name), true)
+  }
+  /** Ann at work, or not, beside mud in the hallway. */
+  const beside = (x: number, y: number, isWorking = true, work = 5) => {
+    const mud = { ...mudAt("a", hall), work }
+    const place = {
+      ...hall,
+      x: hall.x + CONFIG.mudPatch.width / 2 + x,
+      y: hall.y + CONFIG.mudPatch.height / 2 + y,
+    }
+    const state = game({ ann: place }, { mud: [mud] })
+    const [ann] = state.players
+    return {
+      ...state,
+      players: [isWorking ? { ...ann, workIn: 0 } : ann],
+    }
+  }
+  const middle = toSpace({
+    x: hall.x + CONFIG.mudPatch.width / 2,
+    y: hall.y + CONFIG.mudPatch.height / 2,
+  })
+
+  it.each([
+    ["west", -3600, 0],
+    ["south", 0, 3600],
+    ["north-east", 2400, -2400],
+  ])("have a mop on the mud from the %s of it", (_, x, y) => {
+    const { scene, show } = sceneOf(beside(x, y, false))
+    expect(shownIn(scene)).not.toContain("ann: mop")
+    show(later(still(beside(x, y))), "ann")
+    const { min, max } = boxOf(scene, "ann: mop")
+    expect(min.y).toBeGreaterThan(-0.05)
+    expect(min.y).toBeLessThan(0.1)
+    // The lowest part of it
+    const mop = find(scene, "ann: mop") as Mesh
+    const places = mop.geometry.getAttribute("position")
+    const low = Array.from({ length: places.count }, (_, i) =>
+      mop.localToWorld(new Vector3().fromBufferAttribute(places, i)),
+    ).filter((point) => point.y < min.y + 0.06)
+    const mean = low
+      .reduce((sum, point) => sum.add(point), new Vector3())
+      .divideScalar(low.length)
+    expect(Math.hypot(mean.x - middle.x, mean.z - middle.z)).toBeLessThan(0.3)
+    expect(max.y).toBeGreaterThan(0.5)
+    // Its strings lie on the floor, however far down the handle is.
+    const up = new Vector3(0, 1, 0).transformDirection(mop.matrixWorld)
+    expect(up.y).toBeGreaterThan(0.9)
+    // Gone again when they walk away
+    const { current } = later(still(beside(x, y)))
+    const left = { ...beside(x + 300, y), step: current.step + 1 }
+    show({ previous: current, current: left, alpha: 0.5 }, "ann")
+    expect(shownIn(scene)).not.toContain("ann: mop")
+  })
+
+  it("have their hands on the mop and their eyes on it, as it goes to and fro", () => {
+    for (const isCalm of [false, true]) {
+      const state = beside(0, 3600)
+      const { scene, show } = createInnScene(innWorld)
+      const feet: number[] = []
+      for (let step = 0; step < 300; step += 1) {
+        show(still({ ...state, step }), "ann", isCalm)
+        if (step < CONFIG.stepsPerSecond) continue
+        const { bones } = (find(scene, "ann") as SkinnedMesh).skeleton
+        // They don't look round or shift their weight in the middle of it.
+        expect(Math.abs(bones[JOINTS.indexOf("body")].rotation.z)).toBeLessThan(
+          1e-6,
+        )
+        const foot = spotOf(scene, "ann: mop")
+        feet.push(foot.x)
+        const [handle] = find(scene, "ann: mop").children
+        const line = new Line3(foot, handle.localToWorld(new Vector3(0, 1, 0)))
+        for (const name of ["leftForearm", "rightForearm"] as const) {
+          const hand = bones[JOINTS.indexOf(name)].localToWorld(
+            new Vector3(0, -BODY.arm.lower, 0),
+          )
+          const near = line.closestPointToPoint(hand, true, new Vector3())
+          expect(hand.distanceTo(near)).toBeLessThan(0.07)
+        }
+      }
+      const range = Math.max(...feet) - Math.min(...feet)
+      if (isCalm) expect(range).toBeLessThan(1e-6)
+      else expect(range).toBeGreaterThan(0.25)
+    }
+  })
+
+  it.each([
+    ...[-1, 0, 1].flatMap((x) => [-1, 1].map((y) => [x, y])),
+    ...[-1, 1].map((x) => [x, 0]),
+  ])("hide little of the mud they mop from %i, %i", (x, y) => {
+    const { scene, show } = createInnScene(innWorld)
+    const state = beside(x * 3000, y * 3000)
+    show(still(state), "ann")
+    show(later(still(state)), "ann")
+    const isSeen = createSight(scene)
+    const { width, height } = CONFIG.mudPatch
+    const parts = [-0.4, -0.2, 0, 0.2, 0.4].flatMap((right) =>
+      [-0.35, 0, 0.35].map((down) => ({
+        x: middle.x + (right * width) / CONFIG.unitsPerTile,
+        y: 0.06,
+        z: middle.z + (down * height) / CONFIG.unitsPerTile,
+      })),
+    )
+    const seen = parts.filter((part) => isSeen(part)).length
+    expect(seen / parts.length).toBeGreaterThan(0.4)
+  })
+
+  const [bed, leak] = innWorld.maps["room-2"].fixtures
+  const atLeak = (share: number, ids = ["ann"]) => {
+    const place = {
+      ...{ map: "room-2", x: leak.x - CONFIG.playerHalfSize - 1 },
+      y: leak.y + leak.height / 2,
+    }
+    const state = game(Object.fromEntries(ids.map((id) => [id, place])))
+    const work = share * leak.workSteps
+    return {
+      ...state,
+      players: state.players.map((each) => ({ ...each, workIn: 0 })),
+      fixtures: { ...state.fixtures, [leak.id]: { done: false, work } },
+    }
+  }
+
+  it("carry a bucket, and put it under the drip", () => {
+    const { scene, show } = sceneOf(atLeak(0.1))
+    show(later(still(atLeak(0.1))), "ann")
+    const carried = boxOf(scene, "ann: bucket")
+    expect(carried.min.y).toBeGreaterThan(0.2)
+    show(later(still(atLeak(0.98))), "ann")
+    const { min, max } = boxOf(scene, "ann: bucket")
+    expect(min.y).toBeCloseTo(0, 1)
+    // It is smaller in their hands, for them to see over.
+    expect(carried.max.y - carried.min.y).toBeLessThan(0.8 * (max.y - min.y))
+    const under = toSpace({
+      x: leak.x + leak.width / 2,
+      y: leak.y + leak.height / 2,
+    })
+    expect((min.x + max.x) / 2).toBeCloseTo(under.x, 1)
+    // Its handle hangs over the front.
+    expect(Math.abs((min.z + max.z) / 2 - under.z)).toBeLessThan(0.1)
+    // The real one is as large, and takes its place.
+    show(
+      later(
+        still({
+          ...atLeak(0),
+          fixtures: {
+            ...atLeak(0).fixtures,
+            [leak.id]: { done: true, work: 0 },
+          },
+        }),
+      ),
+      "ann",
+    )
+    expect(shownIn(scene)).not.toContain("ann: bucket")
+    expect(boxOf(scene, "leak-1: bucket").max.y).toBeCloseTo(max.y, 2)
+  })
+
+  it("have one bucket between two, and a mop for the puddle", () => {
+    const { scene, show } = sceneOf(atLeak(0.9, ["ann", "bob"]))
+    show(later(still(atLeak(0.9, ["ann", "bob"]))), "ann")
+    const [bucket, mop] = ["ann: bucket", "bob: mop"].map((name) =>
+      spotOf(scene, name).setY(0),
+    )
+    expect(bucket.distanceTo(mop)).toBeGreaterThan(0.35)
+    const shown = shownIn(scene)
+    expect(shown).toContain("ann: bucket")
+    expect(shown).toContain("bob: mop")
+    expect(shown).not.toContain("bob: bucket")
+  })
+
+  it("go on with it between two steps of the game, without jerks", () => {
+    const { scene, show } = sceneOf(atLeak(0.6))
+    const one = atLeak(0.6)
+    const { work } = one.fixtures[leak.id]
+    const next = {
+      ...one,
+      fixtures: { ...one.fixtures, [leak.id]: { done: false, work: work + 1 } },
+      step: 1,
+    }
+    const bucketAt = (alpha: number) => {
+      show({ previous: one, current: next, alpha }, "ann")
+      return spotOf(scene, "ann: bucket")
+    }
+    const [start, middle, end] = [0, 0.5, 1].map(bucketAt)
+    expect(start.distanceTo(end)).toBeGreaterThan(0.01)
+    expect(start.lerp(end, 0.5).distanceTo(middle)).toBeLessThan(0.002)
+  })
+
+  it("lean over the bed with their hands on it", () => {
+    const place = {
+      ...{ map: "room-2", x: bed.x + bed.width / 2 },
+      y: bed.y + bed.height + CONFIG.playerHalfSize + 1,
+    }
+    const state = game({ ann: place })
+    const making = {
+      ...state,
+      players: [{ ...state.players[0], workIn: 0 }],
+      fixtures: { ...state.fixtures, [bed.id]: { done: false, work: 10 } },
+    }
+    const { scene, show } = sceneOf(making)
+    show(later(still(making)), "ann")
+    scene.updateMatrixWorld()
+    const { skeleton } = find(scene, "ann") as SkinnedMesh
+    for (const name of ["leftForearm", "rightForearm"] as const) {
+      const hand = skeleton.bones[JOINTS.indexOf(name)].localToWorld(
+        new Vector3(0, -BODY.arm.lower, 0),
+      )
+      expect(hand.z).toBeLessThan(toSpace(place).z - 0.45)
+      expect(hand.y).toBeLessThan(0.75)
+    }
+  })
+})
+
+describe("someone with nothing to do", () => {
+  const [eyes, head] = ["eyes", "head"].map((name) =>
+    JOINTS.indexOf(name as (typeof JOINTS)[number]),
+  )
+  const watch = (reducedMotion = false) => {
+    const { scene, show } = createInnScene(innWorld)
+    const seen: Record<string, number[]> = { ann: [], bob: [], gus: [] }
+    const guests = [{ ...guestAt(hall), wet: false }]
+    for (let step = 0; step < 400; step += 1) {
+      const state = game({ ann: hall, bob: hall }, { guests, step })
+      show(still(state), "ann", reducedMotion)
+      for (const [name, list] of Object.entries(seen)) {
+        const { bones } = (find(scene, name) as SkinnedMesh).skeleton
+        list.push(bones[eyes].scale.y + 10 * bones[head].rotation.y)
+      }
+    }
+    return Object.values(seen)
+  }
+
+  it("blinks and looks round, each in their own time", () => {
+    const seen = watch()
+    for (const list of seen) expect(new Set(list).size).toBeGreaterThan(20)
+    expect(seen[0]).not.toEqual(seen[1])
+    expect(seen[1]).not.toEqual(seen[2])
+  })
+
+  it("is quite still with reduced motion", () => {
+    for (const list of watch(true)) expect(new Set(list).size).toBe(1)
   })
 })
 
@@ -757,6 +1009,249 @@ describe("keys", () => {
       expect(held(scene).distanceTo(before)).toBeCloseTo(0, 5)
     })
 
+    /** Draws states, each for so many steps, at three pictures a step. */
+    const play = (parts: readonly (readonly [GameState, number])[]) => {
+      const { scene, show } = createInnScene(innWorld)
+      const [first] = parts[0]
+      show(still(first), "ann")
+      let previous = later(still(first)).current
+      const spots: Vector3[] = []
+      const shown: boolean[] = []
+      for (const [state, steps] of parts) {
+        for (let i = 0; i < steps; i += 1) {
+          const moved = state.players.map((player) => {
+            const { x = 0, y = 0 } = goes.get(state) ?? {}
+            const was = previous.players.find(({ id }) => id === player.id)!
+            const place =
+              x || y
+                ? { ...was.place, x: was.place.x + x, y: was.place.y + y }
+                : player.place
+            return { ...player, place }
+          })
+          const current = {
+            ...{ ...state, players: moved },
+            step: previous.step + 1,
+          }
+          for (const alpha of [1 / 3, 2 / 3, 1]) {
+            show({ previous, current, alpha }, "ann")
+            spots.push(spotOf(scene, key))
+            shown.push(find(scene, key).visible)
+          }
+          previous = current
+        }
+      }
+      const jumps = spots.slice(1).map((spot, i) => spot.distanceTo(spots[i]))
+      return { scene, spots, shown, furthest: Math.max(...jumps) }
+    }
+    /** How far players walk in each step of a state, if they do. */
+    const goes = new Map<GameState, { x: number; y: number }>()
+    const going = (state: GameState, x: number, y: number) => {
+      const copy = { ...state }
+      goes.set(copy, { x, y })
+      return copy
+    }
+
+    /** A key on its way from one to another, and the hands of people. */
+    const watch = (from: GameState, to: GameState, isCalm = false) => {
+      const { scene, show } = createInnScene(innWorld)
+      show(still(from), "ann", isCalm)
+      show(later(still(from)), "ann", isCalm)
+      const { step } = later(still(from)).current
+      for (const alpha of [1 / 3, 2 / 3]) {
+        show({ ...later(still(from)), alpha }, "ann", isCalm)
+      }
+      const spots: Vector3[] = [spotOf(scene, key)]
+      const turns = [find(scene, key).rotation.y]
+      const hands: Record<string, Vector3>[] = []
+      for (let i = 0; i <= 60; i += 1) {
+        const now = { ...to, step: step + 1 + Math.floor(i / 3) }
+        show({ ...still(now), alpha: (i % 3) / 3 }, "ann", isCalm)
+        spots.push(spotOf(scene, key))
+        turns.push(find(scene, key).rotation.y)
+        hands.push(
+          Object.fromEntries(
+            now.players.concat(now.guests as never).map(({ id }) => {
+              const { bones } = (find(scene, id) as SkinnedMesh).skeleton
+              const ends = (["leftForearm", "rightForearm"] as const).map(
+                (name) =>
+                  bones[JOINTS.indexOf(name)].localToWorld(
+                    new Vector3(0, -BODY.arm.lower, 0),
+                  ),
+              )
+              // The one that is nearer to the key as it is now
+              const [near] = ends.toSorted(
+                (a, b) =>
+                  a.distanceTo(spots.at(-1)!) - b.distanceTo(spots.at(-1)!),
+              )
+              return [id, near]
+            }),
+          ),
+        )
+      }
+      const jumps = spots.slice(1).map((spot, i) => spot.distanceTo(spots[i]))
+      const turned = turns.slice(1).map((turn, i) => Math.abs(turn - turns[i]))
+      // It doesn't turn all at once either.
+      if (!isCalm) expect(Math.max(...turned)).toBeLessThan(0.2)
+      return { scene, spots, hands, furthest: Math.max(...jumps) }
+    }
+    const onHook = () => spotOf(sceneOf(game({ ann: hall })).scene, key)
+    const byRack = { ...hall, x: 17 * CONFIG.unitsPerTile, y: 7 * 3200 }
+
+    it("are reached for on their hook, and come to the hand", () => {
+      const [without, withKey] = [{}, { keys }].map((changes) =>
+        game({ ann: byRack }, changes),
+      )
+      const taking = watch(without, withKey)
+      const hook = onHook()
+      expect(taking.spots[1].distanceTo(hook)).toBeLessThan(0.05)
+      expect(taking.furthest).toBeLessThan(0.25)
+      const after = taking.spots.at(-1)!
+      expect(
+        after.distanceTo(spotOf(sceneOf(withKey).scene, "ann")),
+      ).toBeLessThan(1.3)
+      // The hand goes up to the hook, and they look there.
+      const reach = Math.min(
+        ...taking.hands.map(({ ann }) => ann.distanceTo(hook)),
+      )
+      expect(reach).toBeLessThan(toSpace(byRack, 0.75).z - hook.z)
+
+      const putBack = watch(withKey, without)
+      expect(putBack.spots[1].distanceTo(putBack.spots[0])).toBeLessThan(0.25)
+      expect(putBack.furthest).toBeLessThan(0.25)
+      expect(putBack.spots.at(-1)!.distanceTo(hook)).toBeLessThan(0.001)
+    })
+
+    it("go from a player's hand to the guest's, as both reach out", () => {
+      const place = { ...hall, x: hall.x + 4000 }
+      const before = game({ ann: hall }, { keys, guests: [guestAt(place)] })
+      const after = {
+        ...before,
+        keys: { ...keys, "room-1": { kind: "guest", id: "gus" } },
+        players: [
+          {
+            ...before.players[0],
+            talk: { guest: "gus", line: "assigned" },
+          },
+        ],
+      } as GameState
+      const { spots, hands, furthest, scene } = watch(before, after)
+      expect(furthest).toBeLessThan(0.25)
+      const gap = Math.min(...hands.map(({ ann, gus }) => ann.distanceTo(gus)))
+      expect(gap).toBeLessThan(0.5)
+      const gus = spotOf(scene, "gus")
+      expect(spots.at(-1)!.distanceTo(gus)).toBeLessThan(1.3)
+      expect(Math.abs(spots.at(-1)!.x - gus.x)).toBeLessThan(0.6)
+    })
+
+    const handsOf = (scene: Scene, id: string) => {
+      const { bones } = (find(scene, id) as SkinnedMesh).skeleton
+      return (["leftForearm", "rightForearm"] as const).map((name) =>
+        bones[JOINTS.indexOf(name)].localToWorld(
+          new Vector3(0, -BODY.arm.lower, 0),
+        ),
+      )
+    }
+
+    it("don't jump when they are put back as soon as they are taken", () => {
+      const [without, withKey] = [{}, { keys }].map((changes) =>
+        game({ ann: byRack }, changes),
+      )
+      for (const steps of [1, 2, 4, 6, 8, 10]) {
+        const { spots, furthest } = play([
+          ...([
+            [without, 4],
+            [withKey, steps],
+            [without, 30],
+          ] as const),
+        ])
+        expect(furthest, `after ${steps} steps`).toBeLessThan(0.25)
+        expect(spots.at(-1)!.distanceTo(onHook())).toBeLessThan(0.001)
+      }
+    })
+
+    it("don't jump when either of the two walks off", () => {
+      const place = { ...hall, x: hall.x + 4000 }
+      const before = game({ ann: hall }, { keys, guests: [guestAt(place)] })
+      const after: GameState = {
+        ...before,
+        keys: { ...keys, "room-1": { kind: "guest", id: "gus" } },
+      }
+      const [without, withKey] = [{}, { keys }].map((changes) =>
+        game({ ann: byRack }, changes),
+      )
+      const { playerSpeed } = CONFIG
+      for (const steps of [1, 2, 4, 6, 8, 10]) {
+        const given = play([
+          ...([
+            [before, 4],
+            [after, steps],
+          ] as const),
+          [going(after, -playerSpeed, 0), 25],
+        ])
+        expect(given.furthest, `given, ${steps} steps`).toBeLessThan(0.25)
+        const gus = spotOf(given.scene, "gus")
+        expect(given.spots.at(-1)!.distanceTo(gus)).toBeLessThan(1.3)
+
+        const taken = play([
+          ...([
+            [without, 4],
+            [withKey, steps],
+          ] as const),
+          [going(withKey, 0, playerSpeed), 8],
+        ])
+        expect(taken.furthest, `taken, ${steps} steps`).toBeLessThan(0.35)
+      }
+    })
+
+    it("are let go of by those who go through a door", () => {
+      const place = { ...hall, x: hall.x + 4000 }
+      const guests = [guestAt(place)]
+      const given = {
+        ...keys,
+        "room-1": { kind: "guest", id: "gus" },
+      } as const
+      const [free, taken] = [{}, { keys }].map((changes) =>
+        game({ ann: byRack }, changes),
+      )
+      const cases = [
+        ["the hook", free, taken, game({ ann: room1 }, { keys })],
+        [
+          "the guest",
+          game({ ann: hall }, { keys, guests }),
+          game({ ann: hall }, { keys: given, guests }),
+          game({ ann: room1 }, { keys: given, guests }),
+        ],
+      ] as const
+      for (const [what, before, after, gone] of cases) {
+        const start = [
+          ...([
+            [before, 4],
+            [after, 3],
+          ] as const),
+        ]
+        const soon = play([...start, [gone, 6]]).scene
+        const { scene } = play([...start, [gone, 60]])
+        expect(find(soon, "ann").rotation.y, what).toBeCloseTo(0)
+        const who = what === "the hook" ? ["ann"] : ["ann", "gus"]
+        for (const id of who) {
+          const [now, then] = [soon, scene].map((each) => handsOf(each, id))
+          now.forEach((hand, i) =>
+            expect(hand.distanceTo(then[i]), `${id}, ${what}`).toBeLessThan(
+              0.06,
+            ),
+          )
+        }
+      }
+    })
+
+    it("are there at once with reduced motion", () => {
+      const [without, withKey] = [{}, { keys }].map((changes) =>
+        game({ ann: byRack }, changes),
+      )
+      const { spots } = watch(withKey, without, true)
+      expect(spots[1].distanceTo(onHook())).toBeLessThan(0.001)
+    })
+
     it("go over into the other hand without a jump", () => {
       const { scene, show } = sceneOf(game({ ann: north }, { keys }))
       show(later(still(game({ ann: north }, { keys }))), "ann")
@@ -939,10 +1434,10 @@ describe("the things the scene is made of", () => {
     const before = partsOf(inn.scene)
     const mud = Array.from({ length: 300 }, (_, i) => mudAt(`${i}`, hall))
     const guests = [guestAt(hall), { ...guestAt(hall), id: "gil" }]
-    inn.show(
-      still(game({ ann: hall, bob: hall }, { mud, guests, step: 9000 })),
-      "ann",
-    )
+    const busy = game({ ann: hall, bob: hall }, { mud, guests, step: 9000 })
+    inn.show(still(busy), "ann")
+    const players = busy.players.map((each) => ({ ...each, workIn: 0 }))
+    inn.show(still({ ...busy, players }), "ann")
     // Someone leaves, and comes back.
     inn.show(still(game({ ann: hall })), "ann")
     inn.show(still(game({ ann: hall, bob: hall }, { guests })), "ann")

@@ -1,11 +1,9 @@
 import { type BufferGeometry } from "three"
 import { block, BRASS, cover, join, polished, rod, spindle } from "./shapes"
-import { SIDES, signOf } from "./stance"
+import { HEAD, onFace, SIDES, signOf } from "./stance"
 import {
-  HEAD,
   shade,
   blend,
-  onFace,
   lump,
   type Cut,
   onCut,
@@ -15,6 +13,7 @@ import {
   SUIT,
   face,
   mouth,
+  withCorners,
   capOfHair,
   ARM,
   limbs,
@@ -136,7 +135,7 @@ const firstManager = () => {
     ...shoes(0x2a1c1a, 0.8),
     ...withHead([
       ...face(skin, hair, 0.03),
-      ...moustache,
+      ...moustache.map((shape) => withCorners(shape, 0.1)),
       capOfHair(hair, 0.016, 0.62, 0.54),
       // Combed up and over from a parting
       ...(

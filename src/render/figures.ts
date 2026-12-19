@@ -9,7 +9,16 @@ import {
   type BufferGeometry,
   type Material,
 } from "three"
-import { BODY, SIDES, signOf, type Arm, type Leg, type Side } from "./stance"
+import {
+  BODY,
+  FACE,
+  onFace,
+  SIDES,
+  signOf,
+  type Arm,
+  type Leg,
+  type Side,
+} from "./stance"
 import type { Stance } from "./stance"
 import { replaceIn } from "./shaders"
 
@@ -22,6 +31,8 @@ export const JOINTS = [
   ...(["body", "head", "leftArm", "leftForearm", "rightArm"] as const),
   ...(["rightForearm", "leftThigh", "leftShin", "leftFoot"] as const),
   ...(["rightThigh", "rightShin", "rightFoot"] as const),
+  // Of the face
+  ...(["eyes", "leftBrow", "rightBrow", "corners", "gape"] as const),
 ] as const
 export type Joint = (typeof JOINTS)[number]
 
@@ -84,6 +95,23 @@ const makeJoints = () => {
       ]
     }),
   ) as Record<Side, { upper: Bone; lower: Bone; foot: Bone }>
+  const inFace = (turn: number, up: number) => {
+    const bone = new Bone()
+    const [x, y, z] = onFace(turn, up)
+    bone.position.set(x, y - neck, z)
+    head.add(bone)
+    return bone
+  }
+  const { eye, brow, mouth } = FACE
+  const face = {
+    eyes: inFace(0, eye.up),
+    brows: {
+      left: inFace(brow.turn, brow.up),
+      right: inFace(-brow.turn, brow.up),
+    },
+    corners: inFace(0, mouth.up),
+    gape: inFace(0, mouth.up),
+  }
   const list: Record<Joint, Bone> = {
     ...{ body, head },
     ...{ leftArm: arms.left.upper, leftForearm: arms.left.lower },
@@ -91,9 +119,11 @@ const makeJoints = () => {
     ...{ leftThigh: legs.left.upper, leftShin: legs.left.lower },
     ...{ rightThigh: legs.right.upper, rightShin: legs.right.lower },
     ...{ leftFoot: legs.left.foot, rightFoot: legs.right.foot },
+    ...{ leftBrow: face.brows.left, rightBrow: face.brows.right },
+    ...{ eyes: face.eyes, corners: face.corners, gape: face.gape },
   }
   return {
-    ...{ body, head, arms, legs },
+    ...{ body, head, arms, legs, face },
     all: JOINTS.map((name) => list[name]),
     /** Those that hang from nothing but the person. */
     roots: [
@@ -155,7 +185,7 @@ export const createFigure = (
   material: Material,
 ): Figure => {
   const mesh = new SkinnedMesh(shape, material)
-  const { body, head, arms, legs, all, roots } = makeJoints()
+  const { body, head, arms, legs, face, all, roots } = makeJoints()
   mesh.add(...roots)
   mesh.updateMatrixWorld(true)
   const skeleton = new Skeleton(all)
@@ -179,8 +209,8 @@ export const createFigure = (
     )
     const sign = signOf(side)
     arms[side].upper.quaternion
-      .setFromAxisAngle(AXES.z, sign * out)
-      .multiply(turn.setFromAxisAngle(AXES.x, -forward))
+      .setFromAxisAngle(AXES.x, -forward)
+      .multiply(turn.setFromAxisAngle(AXES.z, sign * out))
       .multiply(turn.setFromAxisAngle(AXES.y, -sign * elbow))
       .multiply(turn.setFromAxisAngle(AXES.x, lead))
     arms[side].lower.rotation.x = -bend
@@ -207,6 +237,22 @@ export const createFigure = (
     shin.rotation.x = bend
   }
 
+  const at = {
+    brow: face.brows.left.position.y,
+    corner: face.corners.position.y,
+  }
+  const holdFace = ({ eyes, brows, worry, smile, open }: Stance["face"]) => {
+    // Shut, they are only a line. Nothing can be scaled to 0.
+    face.eyes.scale.y = Math.max(0.08, eyes)
+    for (const side of SIDES) {
+      const { position, rotation } = face.brows[side]
+      position.y = at.brow + 0.025 * brows
+      rotation.z = -signOf(side) * 0.5 * worry
+    }
+    face.corners.position.y = at.corner + 0.026 * smile
+    face.gape.scale.setScalar(Math.max(0.001, open))
+  }
+
   return {
     mesh,
     hold(stance) {
@@ -215,6 +261,7 @@ export const createFigure = (
       body.rotation.set(lean, twist, roll)
       const { turn: aside, nod, tilt } = stance.head
       head.rotation.set(nod, aside, tilt)
+      holdFace(stance.face)
       for (const side of SIDES) {
         holdArm(side, stance.arms[side])
         holdLeg(side, stance.legs[side], rise)

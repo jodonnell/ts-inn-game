@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest"
 import { Light, SkinnedMesh, Vector3 } from "three"
-import { POSE_NAMES } from "@/src/render/acting"
+import { POSE_NAMES } from "@/src/render/poses"
 import { flatten } from "@/src/render/camera"
+import { BODY } from "@/src/render/stance"
+import { JOINTS } from "@/src/render/figures"
 import { createPoseScene, PAGES, planPoses } from "@/src/render/poseLineUp"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
@@ -13,13 +15,80 @@ const pages = Array.from({ length: PAGES }, (_, page) => planPoses(page + 1))
 describe("the line-up of every pose", () => {
   it("has every person in every pose, from the front and from behind", () => {
     for (const who of ["manager 1", "manager 2", "guest"]) {
-      for (const pose of [...POSE_NAMES, "key", "walk", "walk with key"]) {
+      for (const pose of [
+        ...POSE_NAMES,
+        ...["key", "walk", "walk with key", "take", "give"],
+      ]) {
         const same = pages
           .flat()
           .filter(({ name }) => name === `${who}: ${pose}`)
         expect(same).toHaveLength(2)
         expect(same[0].heading).not.toBe(same[1].heading)
       }
+    }
+  })
+
+  it("has its last page for numbers past it, and the first for none", () => {
+    expect(planPoses(PAGES).length).toBeGreaterThan(0)
+    expect(planPoses(PAGES + 1)).toEqual(planPoses(PAGES))
+    for (const page of [0, -1, NaN]) {
+      expect(planPoses(page)).toEqual(planPoses(1))
+    }
+  })
+
+  it.each(pages.map((posers, i) => ({ page: i + 1, posers })))(
+    "has managers with their tools, and all of them alive, on page $page",
+    ({ page, posers }) => {
+      const { scene, show } = createPoseScene(innWorld, page)
+      const state = createGame(innWorld, { seed: 1, players: ["p1"] })
+      const open = new Map<string, number>()
+      const blinked = new Set<string>()
+      for (let step = 0; step < 130; step += 1) {
+        const now = { ...state, step }
+        show({ previous: now, current: now, alpha: 0 }, "p1")
+        for (const { name } of posers) {
+          const person = scene.getObjectByName(name) as SkinnedMesh
+          const eyes = person.skeleton.bones[JOINTS.indexOf("eyes")].scale.y
+          const widest = Math.max(open.get(name) ?? 0, eyes)
+          open.set(name, widest)
+          if (eyes < widest / 2) blinked.add(name)
+        }
+      }
+      expect(blinked.size).toBe(new Set(posers.map(({ name }) => name)).size)
+
+      const tools = new Set<string>()
+      scene.traverseVisible(({ name }) => {
+        if (/: (mop|bucket)$/.test(name)) tools.add(name)
+      })
+      const needed = posers.flatMap(({ name }) => {
+        if (/^manager .: scrub$/.test(name)) return [`${name}: mop`]
+        if (/^manager .: placeBucket$/.test(name)) return [`${name}: bucket`]
+        return []
+      })
+      expect(tools).toEqual(new Set(needed))
+    },
+  )
+
+  it("has hands go out to take and to give, and come back", () => {
+    const { scene, show } = createPoseScene(innWorld, PAGES)
+    const state = createGame(innWorld, { seed: 1, players: ["p1"] })
+    const aheads: Record<string, number[]> = { take: [], give: [] }
+    for (let step = 0; step < 40; step += 1) {
+      const now = { ...state, step }
+      show({ previous: now, current: now, alpha: 0 }, "p1")
+      for (const [name, list] of Object.entries(aheads)) {
+        const person = scene.getObjectByName(
+          `manager 1: ${name}`,
+        ) as SkinnedMesh
+        const { bones } = person.skeleton
+        const hand = bones[JOINTS.indexOf("rightForearm")].localToWorld(
+          new Vector3(0, -BODY.arm.lower, 0),
+        )
+        list.push(person.worldToLocal(hand).z)
+      }
+    }
+    for (const list of Object.values(aheads)) {
+      expect(Math.max(...list) - Math.min(...list)).toBeGreaterThan(0.2)
     }
   })
 

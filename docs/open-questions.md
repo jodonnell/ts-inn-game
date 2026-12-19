@@ -62,3 +62,6 @@
 - (graphics 2.4) Are the colours right: green panels and rose stripes in the hallway, blue panels and herringbone in the bedrooms, sea-green paint in the bathrooms? Default: as they are. All are easy to change in `src/render/panelling.ts` and `patterns.ts`. **Answered 2026-12-18: yes, happy with them.**
 - (graphics 1.5) Is the teal runner in the hallway too bold? Default: it stays. Its colours are in `src/render/rugs.ts`. **Answered 2026-12-18: no, keep it.**
 - (graphics 1.7) Is a yellow raincoat right for the first guest? It was greyish blue. Default: yellow, easy to pick out from the navy and red players. **Answered 2026-12-18: yes.**
+- (graphics 4.3) A guest talking to someone often has their back to the camera, so relief or a slump shows only in how they stand. Should guests turn partly towards the camera while talking? Default: no, they face the player.
+- (graphics 4.2) When two players work on one leak and the first in the list joins or stops, the bucket jumps from one to the other. Should the rules record who brought it? Default: not yet.
+- (core 2.3) The "press E" prompts go, on request (2026-12-18). Nothing then shows which thing E will use when two are in reach. Would a faint glow on it help? Default: no glow.

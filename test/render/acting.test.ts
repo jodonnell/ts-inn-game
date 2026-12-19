@@ -1,18 +1,29 @@
 import { describe, expect, it } from "vitest"
+import { createActor, type Doing } from "@/src/render/acting"
 import {
+  armTo,
   armTowards,
-  createActor,
   POSE_NAMES,
   poseAt,
-  type Doing,
-} from "@/src/render/acting"
-import { BODY, standing, type Stance } from "@/src/render/stance"
+  toolAt,
+  type Job,
+  type PoseName,
+} from "@/src/render/poses"
+import { Euler, Vector3 } from "three"
+import {
+  BODY,
+  SIDES,
+  standing,
+  type OwnSpot,
+  type Side,
+  type Stance,
+} from "@/src/render/stance"
 import { strideOf, walkAt } from "@/src/render/stride"
 
 const PACE = 3.75
 const IDLE: Doing = {
   ...{ pose: "stand", carrying: null, isWalking: false },
-  ...{ walked: 0, pace: PACE, beat: 0 },
+  ...{ walked: 0, pace: PACE, beat: 0, job: null, reach: null },
 }
 
 /** Every number there is in how someone holds themselves. */
@@ -55,8 +66,8 @@ describe("every pose", () => {
   })
 })
 
-it("has work go on with the hands, and talk with a gesture", () => {
-  const handsOver = (pose: "work" | "talk" | "stand") => {
+it("has jobs go on with the hands, talk with a gesture, and shivers", () => {
+  const handsOver = (pose: PoseName) => {
     const all = Array.from({ length: 300 }, (_, i) => {
       const { arms } = poseAt(pose, { seconds: i / 60, isCalm: false })
       return numbersOf(arms)
@@ -68,7 +79,10 @@ it("has work go on with the hands, and talk with a gesture", () => {
       }),
     )
   }
-  expect(handsOver("work")).toBeGreaterThan(0.15)
+  for (const pose of ["scrub", "makeBed"] as const) {
+    expect(handsOver(pose)).toBeGreaterThan(0.15)
+  }
+  expect(handsOver("shiver")).toBeGreaterThan(0.02)
   expect(handsOver("talk")).toBeGreaterThan(0.15)
   expect(handsOver("stand")).toBe(0)
 })
@@ -91,7 +105,7 @@ describe("an arm held out to a spot", () => {
     expect(armTowards("right", { ...spot, x: -spot.x })).toEqual(
       armTowards("left", spot),
     )
-    expect(armTowards("left", spot).out).toBeGreaterThan(Math.PI / 2)
+    expect(armTowards("left", spot).out).toBeGreaterThan(0.3)
   })
 
   it("goes no further than the arm is long", () => {
@@ -99,17 +113,241 @@ describe("an arm held out to a spot", () => {
   })
 })
 
+/** Where a spot of the body is once it leans: its hips are what it turns on. */
+const leant = (
+  { lean, twist, roll, rise }: Stance["body"],
+  { x, y, z }: OwnSpot,
+): OwnSpot => {
+  const point = new Vector3(x, y - BODY.hip.y, z)
+    .applyEuler(new Euler(lean, twist, roll, "YXZ"))
+    .add({ x: 0, y: BODY.hip.y + rise, z: 0 })
+  return { x: point.x, y: point.y, z: point.z }
+}
+/** Where the hand is. */
+const handOf = ({ arms, body }: Stance, side: Side) => {
+  const { forward, out, reach } = arms[side]
+  const far = reach * (BODY.arm.upper + BODY.arm.lower)
+  const sign = side === "left" ? 1 : -1
+  return leant(body, {
+    x: sign * (BODY.shoulder.x + far * Math.sin(out)),
+    y: BODY.shoulder.y - far * Math.cos(out) * Math.cos(forward),
+    z: far * Math.cos(out) * Math.sin(forward),
+  })
+}
+const distance = (one: OwnSpot, other: OwnSpot) =>
+  Math.hypot(one.x - other.x, one.y - other.y, one.z - other.z)
+
+it("reaches a spot with the hand, however the body leans", () => {
+  const spot = { x: 0.1, y: 0.55, z: 0.24 }
+  for (const lean of [0, 0.4]) {
+    const rest = standing()
+    const body = { lean, twist: 0.2, roll: 0.1, rise: -0.05 }
+    const arms = { ...rest.arms, left: armTo(body, "left", spot) }
+    expect(
+      distance(handOf({ ...rest, body, arms }, "left"), spot),
+    ).toBeLessThan(0.001)
+  }
+})
+
+describe("the tools of a job", () => {
+  const at = (pose: PoseName, seconds: number, job?: Job) => {
+    const moment = { seconds, isCalm: false, job }
+    return { stance: poseAt(pose, moment), tool: toolAt(pose, moment) }
+  }
+  const times = Array.from({ length: 60 }, (_, i) => i / 20)
+
+  it("are a mop in both hands, going to and fro over the mud", () => {
+    for (const [x, z] of [
+      [0, 0.5],
+      [0.2, 0.9],
+      [-0.3, 1.2],
+    ]) {
+      const feet = times.map((seconds) => {
+        const { stance, tool } = at("scrub", seconds, {
+          ...{ spot: { x, z }, share: 0.5 },
+        })
+        if (tool?.kind !== "mop") throw new Error("There is no mop")
+        const { foot, grip } = tool
+        // Not further off than the patch is wide
+        expect(Math.abs(foot.x - x)).toBeLessThan(0.3)
+        expect(Math.abs(foot.z - z)).toBeLessThan(0.12)
+        expect(foot.y).toBeLessThan(0.1)
+        const way = new Vector3(grip.x, grip.y, grip.z).sub(foot)
+        for (const side of SIDES) {
+          const hand = new Vector3().copy(handOf(stance, side)).sub(foot)
+          const off = hand.clone().projectOnVector(way).distanceTo(hand)
+          expect(off, side).toBeLessThan(0.05)
+          expect(hand.length()).toBeLessThan(way.length() + 0.03)
+        }
+        return foot.x
+      })
+      expect(Math.max(...feet) - Math.min(...feet)).toBeGreaterThan(0.2)
+    }
+  })
+
+  it("keep to what they can reach of mud that is further", () => {
+    for (const z of [-0.5, 0, 0.1, 5]) {
+      const tool = at("scrub", 1, { spot: { x: 0, z }, share: 0 }).tool
+      if (tool?.kind !== "mop") throw new Error("There is no mop")
+      expect(tool.foot.z).toBeGreaterThan(0.25)
+      expect(tool.foot.z).toBeLessThan(1.5)
+    }
+  })
+
+  it("are a bucket: carried, set down, and pushed under the drip", () => {
+    const spot = { x: 0.1, z: 1.3 }
+    const bucketAt = (share: number) => {
+      const { stance, tool } = at("placeBucket", 1, { spot, share })
+      if (tool?.kind !== "bucket") throw new Error("There is no bucket")
+      return { stance, tool }
+    }
+    const carried = bucketAt(0.1)
+    expect(carried.tool.at.y).toBeGreaterThan(0.2)
+    for (const side of SIDES) {
+      const { x, z } = carried.tool.at
+      const hand = handOf(carried.stance, side)
+      expect(Math.hypot(hand.x - x, hand.z - z)).toBeLessThan(0.3)
+      expect(hand.y).toBeGreaterThan(carried.tool.at.y)
+    }
+    const placed = bucketAt(0.5).tool.at
+    expect(placed.y).toBe(0)
+    expect(placed.z).toBeLessThan(0.9)
+    const end = bucketAt(1).tool
+    expect(end.at).toEqual({ ...spot, y: 0 })
+    expect(end.size).toBe(1)
+    // With no jump on the way
+    for (let share = 0; share < 1; share += 0.01) {
+      const [one, next] = [share, share + 0.01].map(bucketAt)
+      expect(distance(one.tool.at, next.tool.at)).toBeLessThan(0.08)
+      expect(apart(one.stance, next.stance)).toBeLessThan(0.2)
+    }
+  })
+
+  it("are in no other hands", () => {
+    for (const pose of POSE_NAMES) {
+      const has = pose === "scrub" || pose === "placeBucket"
+      expect(at(pose, 1).tool !== null, pose).toBe(has)
+    }
+  })
+})
+
+it("has hands over the quilt, which smooth it apart and together", () => {
+  const wide = Array.from({ length: 60 }, (_, i) => {
+    const stance = poseAt("makeBed", { seconds: i / 20, isCalm: false })
+    const [left, right] = SIDES.map((side) => handOf(stance, side))
+    for (const { y, z } of [left, right]) {
+      expect(y).toBeGreaterThan(0.58)
+      expect(y).toBeLessThan(0.72)
+      expect(z).toBeGreaterThan(0.45)
+    }
+    return left.x - right.x
+  })
+  expect(Math.max(...wide) - Math.min(...wide)).toBeGreaterThan(0.2)
+})
+
+describe("a guest's feelings", () => {
+  const calm = { seconds: 1, isCalm: true }
+  const of = (pose: PoseName) => poseAt(pose, calm)
+
+  it("has arms round them while they shiver, or crossed to complain", () => {
+    for (const pose of ["shiver", "cross"] as const) {
+      // Each hand is past the middle, on the other side.
+      expect(handOf(of(pose), "left").x).toBeLessThan(-0.05)
+      expect(handOf(of(pose), "right").x).toBeGreaterThan(0.05)
+    }
+    // One is huddled up, and the other holds their head high.
+    const bent = ({ body, head }: Stance) => body.lean + head.nod
+    expect(bent(of("shiver"))).toBeGreaterThan(bent(of("cross")) + 0.3)
+  })
+
+  it("has hands at the cheeks in dismay", () => {
+    for (const side of SIDES) {
+      const { x, y, z } = handOf(of("dismay"), side)
+      expect(y).toBeGreaterThan(0.9)
+      expect(Math.hypot(x, y - BODY.head.y, z)).toBeGreaterThan(0.26)
+    }
+  })
+
+  it("has the head hang when they are turned away", () => {
+    const { body, head } = of("slump")
+    expect(body.lean + head.nod).toBeGreaterThan(0.45)
+  })
+
+  it("shows in the face", () => {
+    expect(of("relief").face.smile).toBeGreaterThan(0.5)
+    for (const pose of ["shiver", "dismay", "cross", "slump"] as const) {
+      expect(of(pose).face.smile).toBeLessThan(-0.3)
+    }
+    expect(of("dismay").face.open).toBeGreaterThan(0.5)
+    expect(of("cross").face.worry).toBeLessThan(-0.5)
+    for (const pose of ["shiver", "dismay", "slump"] as const) {
+      expect(of(pose).face.worry).toBeGreaterThan(0.5)
+    }
+    expect(of("stand").face).toEqual(standing().face)
+  })
+})
+
+describe("someone who takes or gives a key", () => {
+  const spot = { x: 0.2, y: 0.95, z: 0.22 }
+  const reaching = (share: number, more: Partial<Doing> = {}) =>
+    createActor().act(
+      { ...IDLE, reach: { side: "left", spot, share }, ...more },
+      1,
+      true,
+    )
+
+  it("has the hand there, and then as it is without", () => {
+    expect(distance(handOf(reaching(1), "left"), spot)).toBeLessThan(0.02)
+    expect(reaching(0)).toEqual(createActor().act(IDLE, 1, true))
+    expect(reaching(1).arms.right).toEqual(reaching(0).arms.right)
+    const carrying = { carrying: "left" } as const
+    expect(distance(handOf(reaching(1, carrying), "left"), spot)).toBeLessThan(
+      0.02,
+    )
+  })
+
+  it("doesn't while they walk", () => {
+    const walking = { isWalking: true, walked: 1 }
+    expect(reaching(1, walking)).toEqual(reaching(0, walking))
+  })
+})
+
+describe("small movements", () => {
+  const rangeOf = (pose: PoseName, valueOf: (stance: Stance) => number) => {
+    const values = Array.from({ length: 100 }, (_, i) =>
+      valueOf(poseAt(pose, { seconds: i / 20, isCalm: false })),
+    )
+    return Math.max(...values) - Math.min(...values)
+  }
+
+  it("are a foot that taps in anger, and a mouth that speaks", () => {
+    expect(rangeOf("cross", ({ legs }) => legs.right.toes)).toBeGreaterThan(0.2)
+    expect(rangeOf("talk", ({ face }) => face.open)).toBeGreaterThan(0.4)
+  })
+})
+
 describe("someone acting", () => {
+  it("changes faces as smoothly as poses", () => {
+    const { act } = createActor()
+    act(IDLE, 1, true)
+    const smileAt = (seconds: number) =>
+      act({ ...IDLE, pose: "relief" }, seconds, true).face.smile
+    const soon = smileAt(1.1)
+    expect(soon).toBeGreaterThan(0)
+    expect(soon).toBeLessThan(0.9)
+    expect(smileAt(2)).toBe(1)
+  })
+
   it("is in the pose they are first seen in at once", () => {
-    const stance = createActor().act({ ...IDLE, pose: "work" }, 5, false)
-    expect(stance).toEqual(poseAt("work", { seconds: 5, isCalm: false }))
+    const stance = createActor().act({ ...IDLE, pose: "scrub" }, 5, false)
+    expect(stance).toEqual(poseAt("scrub", { seconds: 5, isCalm: false }))
   })
 
   it("goes from one pose to the next over a short time", () => {
     const { act } = createActor()
     const before = act(IDLE, 1, true)
-    const working: Doing = { ...IDLE, pose: "work" }
-    const wanted = poseAt("work", { seconds: 0, isCalm: true })
+    const working: Doing = { ...IDLE, pose: "scrub" }
+    const wanted = poseAt("scrub", { seconds: 0, isCalm: true })
     const whole = apart(before, wanted)
     expect(apart(act(working, 1.01, true), before)).toBeLessThan(whole / 4)
     const half = apart(act(working, 1.12, true), wanted)
@@ -124,8 +362,8 @@ describe("someone acting", () => {
   it("changes their mind halfway without a jump", () => {
     const { act } = createActor()
     act(IDLE, 1, true)
-    act({ ...IDLE, pose: "work" }, 1.01, true)
-    const halfway = act({ ...IDLE, pose: "work" }, 1.1, true)
+    act({ ...IDLE, pose: "scrub" }, 1.01, true)
+    const halfway = act({ ...IDLE, pose: "scrub" }, 1.1, true)
     expect(apart(act(IDLE, 1.101, true), halfway)).toBeLessThan(0.05)
   })
 
@@ -145,9 +383,9 @@ describe("someone acting", () => {
   it.each([0.5, 1000])("is in the pose if time jumps to %s", (seconds) => {
     const { act } = createActor()
     act(IDLE, 100, true)
-    act({ ...IDLE, pose: "work" }, 100.05, true)
-    const stance = act({ ...IDLE, pose: "work" }, seconds, true)
-    expect(stance).toEqual(poseAt("work", { seconds, isCalm: true }))
+    act({ ...IDLE, pose: "scrub" }, 100.05, true)
+    const stance = act({ ...IDLE, pose: "scrub" }, seconds, true)
+    expect(stance).toEqual(poseAt("scrub", { seconds, isCalm: true }))
   })
 })
 
@@ -206,8 +444,9 @@ describe("someone who carries a key", () => {
           false,
         )
         // Higher than the shoulder, and off to the side
-        expect(arms[side].out).toBeGreaterThan(Math.PI / 2)
-        expect(arms[side].reach).toBeGreaterThan(0.8)
+        const { x, y } = handOf({ ...standing(), arms }, side)
+        expect(y).toBeGreaterThan(BODY.shoulder.y + 0.2)
+        expect(Math.abs(x)).toBeGreaterThan(BODY.shoulder.x + 0.1)
         expect(arms[other]).toEqual(free.arms[other])
       }
     }
@@ -218,8 +457,9 @@ describe("someone who carries a key", () => {
     const before = act(IDLE, 1, true)
     const lifted = createActor().act({ ...IDLE, carrying: "left" }, 1, true)
     const soon = act({ ...IDLE, carrying: "left" }, 1.05, true)
-    expect(soon.arms.left.out).toBeGreaterThan(before.arms.left.out)
-    expect(soon.arms.left.out).toBeLessThan(lifted.arms.left.out)
+    const highOf = (stance: Stance) => handOf(stance, "left").y
+    expect(highOf(soon)).toBeGreaterThan(highOf(before))
+    expect(highOf(soon)).toBeLessThan(highOf(lifted))
     expect(act({ ...IDLE, carrying: "left" }, 1.4, true)).toEqual(lifted)
     const swapped = createActor().act({ ...IDLE, carrying: "right" }, 1, true)
     act({ ...IDLE, carrying: "right" }, 1.41, true)

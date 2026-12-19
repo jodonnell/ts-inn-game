@@ -9,12 +9,13 @@ import {
 } from "three"
 import { minuteOfDayAt } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
-import type { GameState } from "@/src/sim/state"
+import type { GameState, KeyHolder } from "@/src/sim/state"
 import type { Fixture, Place, RoomMap, World } from "@/src/sim/world"
 import { areaOf, overlap } from "./areas"
 import { createCrowd } from "./crowd"
 import { daylightAt } from "./daylight"
 import type { Frame } from "./frame"
+import { createFlight, hookOf } from "./handing"
 import { makeBed, unmakeBed } from "./beds"
 import { createLights, shadeWindowLight } from "./lights"
 import type { Quality } from "./quality"
@@ -27,10 +28,13 @@ import { createSurroundings } from "./surroundings"
 import {
   bucket,
   BUCKET_WATER,
+  bucketInHand,
   drop,
   KEY_COLORS,
   keyRack,
   keyShape,
+  mop,
+  mopHandle,
   mudPatch,
   puddle,
 } from "./things"
@@ -57,9 +61,6 @@ export type InnScene = Readonly<{
 
 /** A drop falls from this height until its middle is this far above the water. */
 const DROP = { from: 2.1, above: 0.1 }
-
-/** How high the hooks on the wall are, in tiles. */
-const HOOK_HEIGHT = 1.35
 
 /** The whole inn in 3D. Everything is made here, and later only moved. */
 export const createInnScene = (world: World, config = CONFIG): InnScene => {
@@ -116,12 +117,20 @@ export const createInnScene = (world: World, config = CONFIG): InnScene => {
     inn.add(group)
   }
 
+  const tools = { mop: mop(), handle: mopHandle(), bucket: bucketInHand() }
   const crowd = createCrowd(
     world,
-    () => {
-      const cloth = surfaces.makeMaterial()
-      lights.light(cloth)
-      return cloth
+    {
+      material() {
+        const cloth = surfaces.makeMaterial()
+        lights.light(cloth)
+        return cloth
+      },
+      tools: () => ({
+        mop: meshOf(tools.mop, "mop"),
+        handle: meshOf(tools.handle, "handle"),
+        bucket: meshOf(tools.bucket, "bucket"),
+      }),
     },
     config,
   )
@@ -177,11 +186,7 @@ export const createInnScene = (world: World, config = CONFIG): InnScene => {
       room,
       ...{ map: keySlot.map, label: keySlot.label },
       color: KEY_COLORS[i % KEY_COLORS.length],
-      ...toSpace(
-        { x: keySlot.x + keySlot.width / 2, y: keySlot.y + keySlot.height },
-        HOOK_HEIGHT,
-        config,
-      ),
+      ...hookOf(keySlot, config),
     }),
   )
   for (const map of new Set(hooks.map((hook) => hook.map))) {
@@ -193,22 +198,39 @@ export const createInnScene = (world: World, config = CONFIG): InnScene => {
     // Beside whoever carries it, its shadow would look like mud.
     mesh.castShadow = false
     inn.add(mesh)
-    return { hook, mesh }
+    return { hook, mesh, flight: createFlight() }
   })
-  const showKeys = (state: GameState, map: string) => {
-    for (const { hook, mesh } of keys) {
-      const holder = state.keys[hook.room]
-      if (holder === "rack") {
-        mesh.visible = hook.map === map
-        mesh.position.set(hook.x, hook.y, hook.z + 0.1)
-        mesh.rotation.y = 0
-      } else {
-        const hand = crowd.keyOf(holder)
-        mesh.visible = hand !== null
-        if (hand) mesh.position.copy(hand)
+  const showKeys = ({ current, alpha }: Frame, map: string) => {
+    const seconds = (current.step + alpha) / config.stepsPerSecond
+    for (const { hook, mesh, flight } of keys) {
+      /** Where it is with them, if that can be seen, and which way it faces. */
+      const heldBy = (holder: KeyHolder) => {
+        if (holder === "rack") {
+          const at = { x: hook.x, y: hook.y, z: hook.z + 0.1 }
+          return hook.map === map ? { at, turn: 0 } : null
+        }
+        const at = crowd.keyOf(holder)
         // Towards the camera
-        mesh.rotation.y = Math.PI / 4
+        return at && { at, turn: Math.PI / 4 }
       }
+      const held = heldBy(current.keys[hook.room])
+      mesh.visible = held !== null
+      if (!held) {
+        flight.stop()
+        continue
+      }
+      const passing = crowd.passingOf(hook.room)
+      const from = passing && heldBy(passing.from)
+      const { at, turn } = flight.at(
+        held,
+        passing && {
+          id: [passing.since, from !== null, ...passing.walking].join(),
+          ...{ since: passing.since, from },
+        },
+        ...([seconds, map] as const),
+      )
+      mesh.position.copy(at)
+      mesh.rotation.y = turn
     }
   }
 
@@ -264,7 +286,7 @@ export const createInnScene = (world: World, config = CONFIG): InnScene => {
       fixtures.forEach((showFixture) => showFixture(current, fallen))
       showMud(current, map)
       crowd.show(frame, map, reducedMotion)
-      showKeys(current, map)
+      showKeys(frame, map)
       const before = previous.players.find(({ id }) => id === playerId)
       return placeBetween(before?.place, viewer.place, alpha)
     },

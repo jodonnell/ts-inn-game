@@ -4,6 +4,7 @@ import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT } from "@/src/sim/input"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
+import type { LineId } from "@/src/sim/dialogue"
 import { tick } from "@/src/sim/tick"
 import type { Place } from "@/src/sim/world"
 
@@ -33,10 +34,9 @@ describe("what someone is seen doing", () => {
     const state = withPlayers(guest.place, apart)
     for (const id of ["ann", "bob"]) {
       expect(deed(state, "player", id)).toEqual({
-        ...{ pose: "stand", towards: null, holdsKey: false },
+        ...{ pose: "stand", towards: null, holdsKey: false, job: null },
       })
     }
-    expect(deed(state, "guest", guest.id).pose).toBe("stand")
   })
 
   it("is talking to each other, for both of the two who talk", () => {
@@ -66,7 +66,7 @@ describe("what someone is seen doing", () => {
     const before = withPlayers(beside, apart)
     const working = tick(innWorld, before, { ann: hold })
     const { pose, towards } = deed(working, "player", "ann")
-    expect(pose).toBe("work")
+    expect(pose).toBe("placeBucket")
     expect(towards!.x).toBeGreaterThan(beside.x)
     expect(towards!.y).toBe(beside.y)
     expect(deed(working, "player", "bob").pose).toBe("stand")
@@ -87,7 +87,113 @@ describe("what someone is seen doing", () => {
       players: [{ id: "ann", place, workIn: 0 }],
     }
     expect(deed(state, "player", "ann")).toMatchObject({
-      ...{ pose: "work", towards: null },
+      ...{ pose: "scrub", towards: null },
+    })
+  })
+
+  it("is making a bed, from the side they stand at", () => {
+    const bed = innWorld.maps["room-2"].fixtures.find(
+      ({ type }) => type === "bed",
+    )!
+    const place = at("room-2", 14.2, 9.6)
+    const state: GameState = {
+      ...withPlayers(place, apart),
+      players: [{ id: "ann", place, workIn: 0 }],
+      fixtures: { ...started.fixtures, [bed.id]: { done: false, work: 20 } },
+    }
+    const { pose, towards, job } = deed(state, "player", "ann")
+    expect(pose).toBe("makeBed")
+    expect(towards).toEqual({ x: place.x, y: bed.y + bed.height })
+    expect(job!.share).toBeCloseTo(20 / bed.workSteps)
+  })
+
+  it("is mopping mud, and faces its middle from anywhere beside it", () => {
+    const mud = {
+      ...{ id: "mud", map: "hallway", work: 10, width: 2400, height: 1200 },
+      ...{ x: 10 * tile, y: 8 * tile },
+    }
+    const place = at("hallway", 10.1, 9.1)
+    const players = [{ id: "ann", place, workIn: 0 }]
+    const { pose, towards, job } = deed(
+      { ...started, mud: [mud], players },
+      "player",
+      "ann",
+    )
+    const middle = { x: mud.x + 1200, y: mud.y + 600 }
+    expect({ pose, towards }).toEqual({ pose: "scrub", towards: middle })
+    expect(job).toEqual({ at: middle, share: 10 / CONFIG.mudWorkSteps })
+  })
+
+  it("is mopping the leak's puddle if another has the bucket", () => {
+    const leak = innWorld.maps["room-2"].fixtures.find(
+      ({ type }) => type === "leak",
+    )!
+    const beside = { map: "room-2", x: leak.x - 1700, y: leak.y + 1600 }
+    const state = {
+      ...started,
+      players: ["ann", "bob"].map((id) => ({ id, place: beside, workIn: 0 })),
+    }
+    expect(deed(state, "player", "ann").pose).toBe("placeBucket")
+    expect(deed(state, "player", "bob").pose).toBe("scrub")
+  })
+
+  describe("as a guest", () => {
+    const leak = innWorld.maps["room-2"].fixtures.find(
+      ({ type }) => type === "leak",
+    )!
+    const guestWith = (changes: Partial<GameState["guests"][number]>) =>
+      deed(
+        { ...started, guests: [{ ...guest, ...changes }] },
+        "guest",
+        guest.id,
+      )
+    const told = (line: LineId, plan: typeof guest.plan = "wait") => {
+      const [ann, bob] = started.players
+      const talk = { guest: guest.id, line }
+      const state = {
+        ...started,
+        players: [{ ...ann, talk }, bob],
+        guests: [{ ...guest, plan }],
+      }
+      return deed(state, "guest", guest.id)
+    }
+
+    it("is shivering while they wait soaked, and not when dry", () => {
+      expect(guestWith({ plan: "wait", wet: true }).pose).toBe("shiver")
+      expect(guestWith({ plan: "wait", wet: false }).pose).toBe("stand")
+      expect(guestWith({ plan: "stay", room: "room-1" }).pose).toBe("stand")
+    })
+
+    it("is dismayed at the leak they look at", () => {
+      const looking = { plan: "inspect", room: "room-2" } as const
+      const place = innWorld.guestRooms["room-2"].guestDestination
+      const { pose, towards } = guestWith({ ...looking, place, looked: 5 })
+      expect(pose).toBe("dismay")
+      expect(towards).toEqual({
+        x: leak.x + leak.width / 2,
+        y: leak.y + leak.height / 2,
+      })
+      // Nobody has seen anything yet.
+      expect(guestWith({ ...looking, place }).pose).toBe("stand")
+    })
+
+    it("has their arms crossed to complain, listened to or not", () => {
+      expect(guestWith({ plan: "complain" }).pose).toBe("cross")
+      const { pose, towards } = told("complaint", "complain")
+      expect(pose).toBe("cross")
+      expect(towards).toBe(started.players[0].place)
+    })
+
+    it.each([
+      ["needsRoom", "talk"],
+      ["willWait", "talk"],
+      ["turnedAway", "slump"],
+      ["assigned", "relief"],
+      ["reassigned", "relief"],
+    ] as const)("takes %s with %s, facing who says it", (line, pose) => {
+      expect(told(line)).toMatchObject({
+        ...{ pose, towards: started.players[0].place },
+      })
     })
   })
 

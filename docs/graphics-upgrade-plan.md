@@ -15,7 +15,7 @@ using its working code where it fits and skipping what it tried and dropped.
 > 1. Light and the finish: 1.8, 2.2, 2.3, 2.5, with 1.10 and 2.1 to keep it fast. **Done.**
 > 2. Surfaces: 1.4 and 2.4. **Done.**
 > 3. Furniture and things to look at: 1.3, 1.5, 1.6 and 5.2. **Done.**
-> 4. People: first 1.7 and 4.1 (**done**), then 4.2 to 4.4.
+> 4. People: 1.7, then 4.1 to 4.4. **Done.**
 > 5. The rest in order. After 4, stop and compare with Hue And Me side by side.
 
 Work through the stages in order. Each item is one PR unless it says otherwise. The flat game stays the
@@ -79,8 +79,8 @@ don't change. Two things do:
 - `facingCamera` drops triangles the camera never sees. It's only for things that cast no shadow and never turn.
 - A midday frame with two people is 42 draws and 72,000 triangles in the hallway, 35 and 83,000 in room 2. Two
   windows at once sit at the 60 fps limit on a busy Mac, and one window is far from it.
-- A new pose is an entry in `POSES` (`acting.ts`) and a line in `deedOf` (`doing.ts`). `?new&poses` shows it by
-  itself. Faces have no joints yet.
+- A new pose is an entry in `POSES` (`poses.ts`) and a line in `deedOf` (`doing.ts`). `?new&poses` shows it by
+  itself. Eyes, brows and mouth have bones. A person's shaders use 116 of the 256 vertex vectors every card has.
 - People's materials come from `surfaces.makeMaterial()`, one each, with joints sent as plain numbers: three.js's
   own way, a texture per person per frame, cost 0.9 ms with two windows.
 - Custom shaders need three.js's tone mapping and colour space parts, or the plainest step shows them wrong.
@@ -190,10 +190,13 @@ Water is the first day's main problem, as paint is in Hue And Me, so it gets the
 Poses as pure, tested functions, as in `acting.ts`, with three.js only applying them.
 
 - [x] 4.1 **The pose layer,** and `?poses` to line every pose up for screenshots.
-- [ ] 4.2 **Manager's work:** scrubbing, making a bed, placing the bucket, taking and handing over a key.
-- [ ] 4.3 **Guest's feelings:** shivering while waiting, relief at a key, dismay at the leak, crossed arms when
+- [x] 4.2 **Manager's work:** scrubbing, making a bed, placing the bucket, taking and handing over a key.
+- [x] 4.3 **Guest's feelings:** shivering while waiting, relief at a key, dismay at the leak, crossed arms when
       complaining, slumped shoulders when turned away. Both people face each other to talk.
-- [ ] 4.4 **Idle life:** blinking, breathing, a look round.
+- [x] 4.4 **Idle life:** blinking, breathing, a look round.
+
+      What the rules don't record, so the picture can't know: when a key changed hands (it's noticed when the
+      holder changes), and who brought the bucket (with two on one leak, it goes to the first in the list).
 
 ## Stage 5: rooms with character
 

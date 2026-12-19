@@ -1,0 +1,409 @@
+import {
+  BODY,
+  SIDES,
+  signOf,
+  standing,
+  type Arm,
+  type Leg,
+  type OwnSpot,
+  type Side,
+  type Stance,
+} from "./stance"
+
+/*
+ * What people's bodies do about what they are doing. Each pose is a function of
+ * the picture's time alone, and of how far a job is, so it looks the same to
+ * everyone who plays.
+ *
+ * A new pose is one more entry in `POSES`. `?poses` shows it along with the rest.
+ */
+
+/** The job someone is at. */
+export type Job = Readonly<{
+  /** Its middle on the floor, in their own space. */
+  spot: Readonly<{ x: number; z: number }>
+  /** How much of it is done, from 0 to 1. */
+  share: number
+}>
+
+export type Moment = Readonly<{
+  /** The picture's time. */
+  seconds: number
+  /** With reduced motion, poses are held still. */
+  isCalm: boolean
+  job?: Job | null
+}>
+
+/** The arm whose hand is at a spot beside the body, or as near as it gets. */
+export const armTowards = (side: Side, spot: OwnSpot, elbow = 0.4): Arm => {
+  const { shoulder, arm } = BODY
+  const out = signOf(side) * spot.x - shoulder.x
+  const up = spot.y - shoulder.y
+  const far = Math.hypot(out, up, spot.z)
+  return {
+    forward: Math.atan2(spot.z, -up),
+    out: Math.asin(out / far),
+    reach: Math.min(1, far / (arm.upper + arm.lower)),
+    elbow,
+  }
+}
+
+/** The same for someone whose body leans or turns, which takes the arm along. */
+export const armTo = (
+  { lean, twist, roll, rise }: Stance["body"],
+  side: Side,
+  spot: OwnSpot,
+  elbow?: number,
+): Arm => {
+  const hip = BODY.hip.y
+  const turnBack = (a: number, b: number, angle: number) => [
+    a * Math.cos(angle) + b * Math.sin(angle),
+    b * Math.cos(angle) - a * Math.sin(angle),
+  ]
+  // It is turned, then leant and then rolled: undone the other way round.
+  const [z, x] = turnBack(spot.z, spot.x, twist)
+  const [up, ahead] = turnBack(spot.y - hip - rise, z, lean)
+  const [right, high] = turnBack(x, up, roll)
+  return armTowards(side, { x: right, y: high + hip, z: ahead }, elbow)
+}
+
+/** Goes to and fro between -1 and 1, so many times a second. Calm, it stays at 0. */
+const sway = ({ seconds, isCalm }: Moment, perSecond: number, ahead = 0) =>
+  isCalm ? 0 : Math.sin(2 * Math.PI * (seconds * perSecond + ahead))
+
+export const smooth = (share: number) => {
+  const s = Math.min(1, Math.max(0, share))
+  return s * s * (3 - 2 * s)
+}
+const between = (from: number, to: number, share: number) =>
+  from + (to - from) * share
+const lerpSpot = (from: OwnSpot, to: OwnSpot, share: number): OwnSpot => ({
+  x: between(from.x, to.x, share),
+  y: between(from.y, to.y, share),
+  z: between(from.z, to.z, share),
+})
+
+/** The same names, with numbers some of the way from the one to the other. */
+export const mixParts = <
+  T extends Arm | Leg | Stance["body"] | Stance["head"] | Stance["face"],
+>(
+  from: T,
+  to: T,
+  share: number,
+): T => {
+  const ends = Object.entries(to) as [keyof T, number][]
+  return Object.fromEntries(
+    ends.map(([name, end]) => [
+      name,
+      between(from[name] as number, end, share),
+    ]),
+  ) as T
+}
+
+const bothArms = (
+  body: Stance["body"],
+  spotOf: (side: Side) => OwnSpot,
+  elbow?: number,
+) => ({
+  left: armTo(body, "left", spotOf("left"), elbow),
+  right: armTo(body, "right", spotOf("right"), elbow),
+})
+/** One foot a little ahead, to stand firm on. */
+const braced = (apart: number): Stance["legs"] => ({
+  left: { ahead: apart, up: 0, toes: 0 },
+  right: { ahead: -apart, up: 0, toes: 0 },
+})
+
+const stand = standing
+
+/** Turns are taken in a conversation: a few words, and then a nod or two. */
+export const TURN_SECONDS = 4.8
+const talk = (moment: Moment): Stance => {
+  const rest = standing()
+  const at = moment.isCalm ? 0.25 : (moment.seconds / TURN_SECONDS) % 1
+  // Speaks in the first half, with a hand up, and listens in the other.
+  const speaks = smooth(at / 0.16) * smooth((0.6 - at) / 0.16)
+  const beat = speaks * sway(moment, 1.25)
+  const nods = (1 - speaks) * smooth(sway(moment, 1.25) * 0.8)
+  const raised = armTowards(
+    "right",
+    { x: -0.25 - 0.05 * beat, y: 0.64 + 0.04 * beat, z: 0.24 },
+    0.6,
+  )
+  return {
+    ...rest,
+    arms: {
+      left: rest.arms.left,
+      right: mixParts(rest.arms.right, raised, speaks),
+    },
+    body: { ...rest.body, lean: 0.05 * speaks, twist: 0.06 * speaks },
+    head: { turn: 0, nod: 0.16 * nods - 0.04 * speaks, tilt: 0.06 * beat },
+    face: {
+      ...rest.face,
+      brows: 0.5 * speaks,
+      open: speaks * (0.35 + 0.35 * sway(moment, 2.7)),
+    },
+  }
+}
+
+/** A job to be seen at when there is none, as in the line-up. */
+const jobOf = ({ job }: Moment): Job =>
+  job ?? { spot: { x: 0, z: 0.8 }, share: 0.5 }
+
+/** How near and how far a mop can be put to the floor. */
+const MOP = { near: 0.42, far: 1.3 }
+
+/** A mop: where it is on the floor, and the end of its handle. */
+const mopAt = (moment: Moment) => {
+  const { spot } = jobOf(moment)
+  const z = Math.min(MOP.far, Math.max(MOP.near, spot.z))
+  const x = Math.min(0.5, Math.max(-0.5, spot.x))
+  const foot = {
+    x: x + 0.17 * sway(moment, 1.3),
+    y: 0.02,
+    z: z + 0.05 * sway(moment, 0.65),
+  }
+  const held = { x: -0.02, y: 0.64, z: 0.31 }
+  // The handle goes on a little past the upper hand.
+  return { foot, held, grip: lerpSpot(foot, held, 1.12) }
+}
+
+/** Both hands at a mop, which goes over the mud. */
+const scrub = (moment: Moment): Stance => {
+  const { foot, held } = mopAt(moment)
+  const push = sway(moment, 1.3)
+  const body = { lean: 0.36, twist: 0.12 * push, roll: 0, rise: -0.045 }
+  const far = Math.hypot(foot.x - held.x, foot.y - held.y, foot.z - held.z)
+  const lower = lerpSpot(held, foot, 0.14 / far)
+  return {
+    ...standing(),
+    arms: {
+      left: armTo(body, "left", lower, 0.8),
+      right: armTo(body, "right", held, 0.8),
+    },
+    legs: braced(0.09),
+    body,
+    head: { turn: 0.1 * push, nod: 0.12, tilt: 0 },
+  }
+}
+
+/** Over the bed with both hands on the quilt, which go apart and together. */
+const makeBed = (moment: Moment): Stance => {
+  const wide = sway(moment, 0.85)
+  const body = {
+    lean: 0.66,
+    twist: 0.08 * sway(moment, 0.425),
+    roll: 0,
+    rise: -0.03,
+  }
+  return {
+    ...standing(),
+    arms: bothArms(
+      body,
+      (side) => ({
+        x: signOf(side) * (0.2 + 0.09 * wide),
+        y: 0.63,
+        z: 0.53,
+      }),
+      0.9,
+    ),
+    legs: braced(0.08),
+    body,
+    head: { turn: 0.12 * wide, nod: -0.25, tilt: 0 },
+  }
+}
+
+/** When the bucket is set down and pushed, as shares of the job. */
+const BUCKET = { down: [0.28, 0.42], push: [0.52, 0.72] } as const
+const partOf = ([from, to]: readonly [number, number], share: number) =>
+  smooth((share - from) / (to - from))
+
+/**
+ * The bucket is carried to its place, set down, and then pushed under the drip,
+ * which may be further away than arms can reach.
+ */
+const bucketOf = (moment: Moment) => {
+  const { spot, share } = jobOf(moment)
+  const down = partOf(BUCKET.down, share)
+  const push = partOf(BUCKET.push, share)
+  const carried = { x: 0, y: 0.3, z: 0.42 }
+  const placed = { x: 0, y: 0, z: 0.6 }
+  return {
+    ...{ down, push },
+    size: between(0.66, 1, push),
+    at: lerpSpot(lerpSpot(carried, placed, down), { ...spot, y: 0 }, push),
+  }
+}
+const placeBucket = (moment: Moment): Stance => {
+  const { at, size, down, push } = bucketOf(moment)
+  // Bent down to it until it is where it should be, and then up to have a look
+  const bent = down * (1 - 0.45 * partOf([0.78, 0.9], jobOf(moment).share))
+  const body = {
+    lean: 0.08 + 0.72 * bent,
+    twist: 0,
+    roll: 0,
+    rise: -0.06 * bent,
+  }
+  const rim = { wide: 0.33 * size, high: 0.5 * size }
+  return {
+    ...standing(),
+    arms: bothArms(
+      body,
+      (side) => ({
+        x: at.x * push + signOf(side) * rim.wide,
+        y: at.y + rim.high,
+        z: Math.min(at.z, 0.62) - 0.06,
+      }),
+      0.6,
+    ),
+    legs: braced(0.1 * down),
+    body,
+    head: { turn: 0, nod: -0.1 - 0.2 * bent, tilt: 0 },
+  }
+}
+
+/** Soaked and waiting: huddled up, arms round themselves, trembling. */
+const shiver = (moment: Moment): Stance => {
+  // It comes over them in waves.
+  const wave = 0.55 + 0.45 * sway(moment, 0.4)
+  const shake = wave * sway(moment, 8)
+  const body = {
+    lean: 0.2,
+    twist: 0.09 * shake,
+    roll: 0.035 * shake,
+    rise: -0.035,
+  }
+  return {
+    ...standing(),
+    arms: bothArms(
+      body,
+      (side) => ({
+        x: signOf(side) * -0.16 + 0.03 * shake,
+        y: side === "left" ? 0.66 : 0.56,
+        z: side === "left" ? 0.3 : 0.27,
+      }),
+      1.1,
+    ),
+    body,
+    head: { turn: 0.05 * shake, nod: 0.2, tilt: 0.03 * shake },
+    face: {
+      ...{ eyes: 0.75, brows: 0.3, worry: 1, smile: -1 },
+      open: 0.15 + 0.12 * shake,
+    },
+  }
+}
+
+/** A weight off their mind: a hand on the heart, a deep breath and a smile. */
+const relief = (moment: Moment): Stance => {
+  const sigh = sway(moment, 0.35)
+  const body = { lean: -0.06 + 0.04 * sigh, twist: 0, roll: 0, rise: 0 }
+  return {
+    ...standing(),
+    arms: {
+      left: standing().arms.left,
+      right: armTo(body, "right", { x: 0.03, y: 0.63, z: 0.23 }, 0.9),
+    },
+    body,
+    head: { turn: 0, nod: -0.1 + 0.05 * sigh, tilt: 0.1 },
+    face: { eyes: 0.85, brows: 0.8, worry: 0.3, smile: 1, open: 0 },
+  }
+}
+
+/** Both hands at the cheeks, and the mouth open. */
+const dismay = (moment: Moment): Stance => {
+  const shake = sway(moment, 0.9)
+  const body = { lean: -0.06, twist: 0, roll: 0.03 * shake, rise: 0 }
+  return {
+    ...standing(),
+    arms: bothArms(
+      body,
+      (side) => ({ x: signOf(side) * 0.23, y: 0.98, z: 0.22 }),
+      0.9,
+    ),
+    body,
+    head: { turn: 0.14 * shake, nod: -0.04, tilt: 0 },
+    face: { eyes: 1.25, brows: 1, worry: 1, smile: -1, open: 1 },
+  }
+}
+
+/** Arms crossed, chin up, tapping with a foot. */
+const cross = (moment: Moment): Stance => {
+  const tap = Math.max(0, sway(moment, 2.2))
+  const no = sway(moment, 0.7) * smooth(2 * sway(moment, 0.12))
+  const body = { lean: -0.08, twist: 0.04 * no, roll: 0, rise: 0 }
+  return {
+    ...standing(),
+    arms: bothArms(
+      body,
+      (side) => ({
+        x: signOf(side) * -0.15,
+        y: side === "left" ? 0.62 : 0.57,
+        z: side === "left" ? 0.24 : 0.2,
+      }),
+      1.3,
+    ),
+    legs: {
+      left: { ahead: 0, up: 0, toes: 0 },
+      right: { ahead: 0.1, up: 0.02, toes: -0.1 - 0.35 * tap },
+    },
+    body,
+    head: { turn: 0.2 * no, nod: -0.06, tilt: 0.05 },
+    face: { eyes: 0.8, brows: -0.4, worry: -1, smile: -1, open: 0 },
+  }
+}
+
+/** Turned away: the head hangs, and so do the arms. */
+const slump = (moment: Moment): Stance => {
+  const sigh = sway(moment, 0.3)
+  const arm: Arm = { forward: 0.22, out: 0.04, reach: 1, elbow: 0.1 }
+  return {
+    ...standing(),
+    arms: { left: arm, right: arm },
+    body: { lean: 0.22 + 0.02 * sigh, twist: 0, roll: 0, rise: -0.04 },
+    head: { turn: 0, nod: 0.34, tilt: 0.08 },
+    face: { eyes: 0.6, brows: 0.2, worry: 1, smile: -1, open: 0 },
+  }
+}
+
+const POSES = {
+  ...{ stand, talk },
+  // Jobs
+  ...{ scrub, makeBed, placeBucket },
+  // Feelings
+  ...{ shiver, relief, dismay, cross, slump },
+} as const satisfies Record<string, (moment: Moment) => Stance>
+export type PoseName = keyof typeof POSES
+export const POSE_NAMES = Object.keys(POSES) as PoseName[]
+
+export const poseAt = (pose: PoseName, moment: Moment): Stance =>
+  POSES[pose](moment)
+
+/** What someone works with, in their own space. */
+export type Tool =
+  | Readonly<{ kind: "mop"; foot: OwnSpot; grip: OwnSpot }>
+  | Readonly<{ kind: "bucket"; at: OwnSpot; size: number }>
+
+/** The tool that goes with a pose, just where the hands of it are. */
+export const toolAt = (pose: PoseName, moment: Moment): Tool | null => {
+  if (pose === "scrub") {
+    const { foot, grip } = mopAt(moment)
+    return { kind: "mop", foot, grip }
+  }
+  if (pose === "placeBucket") {
+    const { at, size } = bucketOf(moment)
+    return { kind: "bucket", at, size }
+  }
+  return null
+}
+
+/** Any number of sides, for arms and legs. */
+export const mixSides = <T extends Arm | Leg>(
+  one: Readonly<Record<Side, T>>,
+  other: Readonly<Record<Side, T>>,
+  share: number,
+) => {
+  const [left, right] = SIDES.map((side) =>
+    mixParts(one[side], other[side], share),
+  )
+  return { left, right }
+}

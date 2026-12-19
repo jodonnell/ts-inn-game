@@ -63,6 +63,8 @@ test("walks up the screen and opens a door with E", async ({ page }) => {
 test("draws the inn, and what changes in it", async ({ page }) => {
   // Small, as test browsers draw without a graphics card.
   await page.setViewportSize({ width: 640, height: 360 })
+  // People breathe, blink and look round otherwise.
+  await page.emulateMedia({ reducedMotion: "reduce" })
   await page.goto("/?new&e2e=1")
   await expect.poll(() => getPlace(page)).toMatchObject({ map: "hallway" })
   // Only the inn: the clock over it goes on by itself.
@@ -74,7 +76,7 @@ test("draws the inn, and what changes in it", async ({ page }) => {
   for (const color of hallway) counts.set(color, (counts.get(color) ?? 0) + 1)
   expect(Math.max(...counts.values())).toBeLessThan(hallway.length * 0.8)
   expect(counts.size).toBeGreaterThan(50)
-  // Nothing moves by itself in the hallway.
+  // Nothing moves by itself in the hallway with reduced motion.
   expect(differenceOf(hallway, await getPicture(page))).toBe(0)
 
   const start = (await getPlace(page))!

@@ -160,78 +160,75 @@ export const puddle = (area: Area, floor: Pattern) => {
 /** How high the water in a bucket is, in tiles. */
 export const BUCKET_WATER = 0.43
 
-/** A bucket under a leak, with water in it and none on the floor. */
-export const bucket = (area: Area, floor: Pattern) => {
-  const middle = middleOf(area)
+/** How far out the side of a bucket is at this height. */
+const sideOf = (height: number, more = 0) => 0.26 + 0.2 * height + more
+
+/** The water in a bucket around this spot. */
+const waterIn = (middle: Readonly<{ x: number; z: number }>) => [
+  cover(
+    spindle(
+      middle,
+      [
+        [sideOf(BUCKET_WATER, -0.012), BUCKET_WATER - 0.004],
+        [0, BUCKET_WATER - 0.004],
+      ],
+      ...([WATER.deep, 28] as const),
+    ),
+    ...(["plain", 1.6] as const),
+  ),
+  ...(
+    [
+      [0.1, 0, 0.94],
+      [0.21, 0.3, 1.1],
+    ] as const
+  ).map(([size, from, to]) =>
+    cover(
+      ripple(middle, [size, size], [from, to], BUCKET_WATER, 0.02),
+      ...(["plain", 2] as const),
+    ),
+  ),
+]
+
+/** An empty bucket around this spot. */
+const pail = (middle: Readonly<{ x: number; z: number }>) => {
   const rim = 0.52
   const metal = (shape: BufferGeometry) => cover(shape, "plain", 1.6)
-  const at = (height: number, more = 0) => 0.26 + 0.2 * height + more
   const hoop = (height: number) =>
     metal(
       spindle(
         middle,
         [
-          [at(height), height],
-          [at(height, 0.014), height + 0.012],
-          [at(height, 0.014), height + 0.03],
-          [at(height), height + 0.042],
+          [sideOf(height), height],
+          [sideOf(height, 0.014), height + 0.012],
+          [sideOf(height, 0.014), height + 0.03],
+          [sideOf(height), height + 0.042],
         ],
         ...([0xc6ced4, 24] as const),
       ),
     )
-  const damp = { ...area, x: middle.x - 0.62, z: middle.z - 0.46 }
-  return join([
-    cover(
-      flat(
-        laidOver(splash(5, 0.16), { ...damp, width: 1.24, depth: 0.92 }),
-        0.004,
-        DAMP,
-      ),
-      ...([floor, 1] as const),
-    ),
+  return [
     metal(
       spindle(
         middle,
         [
           [0, 0.005],
           [0.26, 0.005],
-          [at(rim), rim],
-          [at(rim, 0.018), rim + 0.008],
-          [at(rim, 0.018), rim + 0.028],
-          [at(rim, -0.01), rim + 0.028],
-          [at(BUCKET_WATER, -0.014), BUCKET_WATER - 0.02],
+          [sideOf(rim), rim],
+          [sideOf(rim, 0.018), rim + 0.008],
+          [sideOf(rim, 0.018), rim + 0.028],
+          [sideOf(rim, -0.01), rim + 0.028],
+          [sideOf(0.03, -0.014), 0.03],
+          [0, 0.03],
         ],
         ...([STEEL, 28] as const),
       ),
     ),
     ...[hoop(0.12), hoop(0.36)],
-    cover(
-      spindle(
-        middle,
-        [
-          [at(BUCKET_WATER, -0.012), BUCKET_WATER - 0.004],
-          [0, BUCKET_WATER - 0.004],
-        ],
-        ...([WATER.deep, 28] as const),
-      ),
-      ...(["plain", 1.6] as const),
-    ),
-    ...(
-      [
-        [0.1, 0, 0.94],
-        [0.21, 0.3, 1.1],
-      ] as const
-    ).map(([size, from, to]) =>
-      cover(
-        ripple(middle, [size, size], [from, to], BUCKET_WATER, 0.02),
-        ...(["plain", 2] as const),
-      ),
-    ),
     // Its handle has fallen to the front, with a grip of wood.
     ...[-1, 1].map((side) =>
       metal(
         ball(
-          { x: middle.x + side * at(rim, 0.015), z: middle.z },
+          { x: middle.x + side * sideOf(rim, 0.015), z: middle.z },
           ...([rim - 0.03, 0.028, STEEL] as const),
         ),
       ),
@@ -240,7 +237,7 @@ export const bucket = (area: Area, floor: Pattern) => {
       rod(
         Array.from({ length: 9 }, (_, i) => {
           const way = (i / 8) * Math.PI
-          const out = at(rim, 0.03)
+          const out = sideOf(rim, 0.03)
           return [
             middle.x - out * Math.cos(way),
             rim - 0.03 - 0.16 * Math.sin(way),
@@ -253,15 +250,77 @@ export const bucket = (area: Area, floor: Pattern) => {
     varnished(
       rod(
         [
-          [middle.x - 0.08, rim - 0.185, middle.z + at(rim, 0.026)],
-          [middle.x, rim - 0.19, middle.z + at(rim, 0.032)],
-          [middle.x + 0.08, rim - 0.185, middle.z + at(rim, 0.026)],
+          [middle.x - 0.08, rim - 0.185, middle.z + sideOf(rim, 0.026)],
+          [middle.x, rim - 0.19, middle.z + sideOf(rim, 0.032)],
+          [middle.x + 0.08, rim - 0.185, middle.z + sideOf(rim, 0.026)],
         ],
         ...([0.026, 0xb9783f, 4] as const),
       ),
     ),
+  ]
+}
+
+/** A bucket under a leak, and what is left of the puddle. */
+export const bucket = (area: Area, floor: Pattern) => {
+  const middle = middleOf(area)
+  const damp = { ...area, x: middle.x - 0.62, z: middle.z - 0.46 }
+  return join([
+    cover(
+      flat(
+        laidOver(splash(5, 0.16), { ...damp, width: 1.24, depth: 0.92 }),
+        0.004,
+        DAMP,
+      ),
+      ...([floor, 1] as const),
+    ),
+    ...pail(middle),
+    ...waterIn(middle),
   ])
 }
+
+/** An empty one in someone's hands, around its middle. */
+export const bucketInHand = () => join(pail({ x: 0, z: 0 }))
+
+/** The strings of a mop, as they lie on the floor. */
+export const mop = () => {
+  const strings = 9
+  return join([
+    ...Array.from({ length: strings }, (_, i) => {
+      const way = (i / strings) * 2 * Math.PI
+      const [x, z] = [Math.cos(way), Math.sin(way)]
+      return rod(
+        [
+          [0.02 * x, 0.1, 0.02 * z],
+          [0.075 * x, 0.06, 0.075 * z],
+          [0.125 * x, 0.03, 0.125 * z],
+        ],
+        ...([0.034, i % 3 ? 0xf6efdf : 0xdcd2bd, 4] as const),
+      )
+    }),
+    spindle(
+      { x: 0, z: 0 },
+      [
+        [0, 0.08],
+        [0.05, 0.085],
+        [0.045, 0.15],
+        [0, 0.16],
+      ],
+      ...([0xc23a34, 10] as const),
+    ),
+  ])
+}
+
+/** Its handle, from the floor to 1 above it. */
+export const mopHandle = () =>
+  varnished(
+    rod(
+      [
+        [0, 0.06, 0],
+        [0, 1, 0],
+      ],
+      ...([0.02, 0xd09a5a, 1] as const),
+    ),
+  )
 
 /** A drop of water, around its middle. */
 export const drop = () =>

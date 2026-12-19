@@ -54,7 +54,7 @@ export const walkAt = (
     reach: 0.93 - 0.1 * briskness,
     elbow: 0.3,
   })
-  const { head } = standing()
+  const { head, face } = standing()
   return {
     arms: { left: armAt("left"), right: armAt("right") },
     legs: {
@@ -75,5 +75,6 @@ export const walkAt = (
       turn: 0.7 * BOUNCE.twist * briskness * swing,
       nod: -0.5 * BOUNCE.lean * briskness,
     },
+    face,
   }
 }

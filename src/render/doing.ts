@@ -1,8 +1,9 @@
 import type { Config } from "@/src/sim/config"
 import { interactionsOf } from "@/src/sim/interaction"
-import type { GameState, Player } from "@/src/sim/state"
+import type { LineId } from "@/src/sim/dialogue"
+import type { GameState, Guest, Player } from "@/src/sim/state"
 import type { Point, Rect, World } from "@/src/sim/world"
-import type { PoseName } from "./acting"
+import type { PoseName } from "./poses"
 import type { Side } from "./stance"
 
 /*
@@ -17,6 +18,8 @@ export type Deed = Readonly<{
   /** What they face while they do it, if it makes any difference. */
   towards: Point | null
   holdsKey: boolean
+  /** What they work on: its middle, and how much of it is done, from 0 to 1. */
+  job: Readonly<{ at: Point; share: number }> | null
 }>
 
 /** The point of something that is nearest, unless one stands on it. */
@@ -27,21 +30,89 @@ const edgeOf = ({ x, y, width, height }: Rect, from: Point): Point | null => {
   }
   return point.x === from.x && point.y === from.y ? null : point
 }
+const middleOf = ({ x, y, width, height }: Rect): Point => ({
+  x: x + width / 2,
+  y: y + height / 2,
+})
 
-const doneBy = (
+type Doing = Omit<Deed, "holdsKey">
+const STANDING: Doing = { pose: "stand", towards: null, job: null }
+
+/** The job someone holds interact for. */
+const jobOf = (
   world: World,
   state: GameState,
   player: Player,
   config: Config,
-): Omit<Deed, "holdsKey"> | undefined => {
-  const { talk, workIn, place } = player
+) =>
+  player.workIn === 0 ? interactionsOf(world, state, player, config).hold : null
+
+const doneByPlayer = (
+  world: World,
+  state: GameState,
+  player: Player,
+  config: Config,
+): Doing => {
+  const { id, talk, place } = player
   if (talk) {
-    const guest = state.guests.find(({ id }) => id === talk.guest)
-    return { pose: "talk", towards: guest?.place ?? null }
+    const guest = state.guests.find((each) => each.id === talk.guest)
+    return { ...STANDING, pose: "talk", towards: guest?.place ?? null }
   }
-  if (workIn !== 0) return undefined
-  const { hold } = interactionsOf(world, state, player, config)
-  return hold ? { pose: "work", towards: edgeOf(hold, place) } : undefined
+  const job = jobOf(world, state, player, config)
+  if (!job) return STANDING
+  const edge = edgeOf(job, place)
+  const at = middleOf(job)
+  const share = job.work / job.workSteps
+  if (job.type === "bed") {
+    return { pose: "makeBed", towards: edge, job: { at, share } }
+  }
+  /** There is one bucket, and the first of them has it. */
+  const hasBucket = () =>
+    state.players.find(
+      (each) => jobOf(world, state, each, config)?.id === job.id,
+    )?.id === id
+  const towards = edge && at
+  if (job.type === "leak") {
+    if (hasBucket()) return { pose: "placeBucket", towards, job: { at, share } }
+    // The puddle on their side of it
+    const [side, part] = [edge ?? at, 0.75]
+    const beside = {
+      x: at.x + (side.x - at.x) * part,
+      y: at.y + (side.y - at.y) * part,
+    }
+    return { pose: "scrub", towards, job: { at: beside, share } }
+  }
+  return { pose: "scrub", towards, job: { at, share } }
+}
+
+/** How guests take what is said, if it is more than talk. */
+const TAKEN: Partial<Record<LineId, PoseName>> = {
+  turnedAway: "slump",
+  assigned: "relief",
+  reassigned: "relief",
+  complaint: "cross",
+}
+
+const doneByGuest = (
+  world: World,
+  { players }: GameState,
+  { id, plan, room, wet, looked }: Guest,
+): Doing => {
+  const host = players.find(({ talk }) => talk?.guest === id)
+  if (host?.talk) {
+    const pose = TAKEN[host.talk.line] ?? "talk"
+    return { ...STANDING, pose, towards: host.place }
+  }
+  if (plan === "wait" && wet) return { ...STANDING, pose: "shiver" }
+  if (plan === "complain") return { ...STANDING, pose: "cross" }
+  if (plan === "inspect" && looked > 0 && room !== null) {
+    const leak = world.maps[room].fixtures.find(({ type }) => type === "leak")
+    return {
+      ...{ ...STANDING, pose: "dismay" },
+      towards: leak ? middleOf(leak) : null,
+    }
+  }
+  return STANDING
 }
 
 export const deedOf = (
@@ -53,13 +124,14 @@ export const deedOf = (
   const holdsKey = Object.values(state.keys).some(
     (holder) => holder !== "rack" && holder.kind === kind && holder.id === id,
   )
-  const standing: Deed = { pose: "stand", towards: null, holdsKey }
   if (kind === "guest") {
-    const host = state.players.find(({ talk }) => talk?.guest === id)
-    return host ? { ...standing, pose: "talk", towards: host.place } : standing
+    const guest = state.guests.find((each) => each.id === id)
+    const doing = guest ? doneByGuest(world, state, guest) : STANDING
+    return { ...doing, holdsKey }
   }
   const player = state.players.find((each) => each.id === id)
-  return { ...standing, ...(player && doneBy(world, state, player, config)) }
+  const doing = player ? doneByPlayer(world, state, player, config) : STANDING
+  return { ...doing, holdsKey }
 }
 
 /** How much it counts which hand is further from the wall behind, if at all. */

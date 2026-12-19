@@ -12,30 +12,18 @@ import {
   type Corner,
   type Corner3,
 } from "./shapes"
-import { BODY, SIDES, signOf } from "./stance"
+import { BODY, FACE, HEAD, onFace, SIDES, signOf } from "./stance"
 
 /*
  * What people are put together from: heads with a face, hair, hands, clothes
  * and shoes. See `people.ts` for who wears what.
  */
 
-export const HEAD = { ...BODY.head, squash: 0.96 }
-
 /** Shades of a colour: darker below 1. */
 export const shade = (color: number, by: number) =>
   new Color(color).multiplyScalar(by).getHex()
 export const blend = (one: number, other: number, share: number) =>
   new Color(one).lerp(new Color(other), share).getHex()
-
-/** A place on the face, so far to their left and up from its middle (radians). */
-export const onFace = (turn: number, up: number, out = 0): Corner3 => {
-  const far = HEAD.radius + out
-  return [
-    Math.sin(turn) * Math.cos(up) * far,
-    HEAD.y + Math.sin(up) * far * HEAD.squash,
-    Math.cos(turn) * Math.cos(up) * far,
-  ]
-}
 
 type Sizes = readonly [x: number, y: number, z: number]
 /**
@@ -111,7 +99,7 @@ export const SUIT: Cut = [
 
 /** The head, and a face that looks ahead. */
 export const face = (skin: number, brow: number, browTilt: number) => {
-  const parts = [
+  const parts: BufferGeometry[] = [
     lump(
       [0, HEAD.y, 0],
       [HEAD.radius, HEAD.radius * HEAD.squash, HEAD.radius],
@@ -132,25 +120,29 @@ export const face = (skin: number, brow: number, browTilt: number) => {
     const sign = signOf(side)
     const at = (turn: number, up: number, out: number) =>
       onFace(sign * turn, up, out)
-    parts.push(
+    const { eye, brow: over } = FACE
+    const eyes = [
       cover(
-        lump(at(0.32, -0.03, -0.014), [0.032, 0.048, 0.026], 0x241d22, {
-          turn: sign * 0.32,
+        lump(at(eye.turn, eye.up, -0.014), [0.032, 0.048, 0.026], 0x241d22, {
+          turn: sign * eye.turn,
         }),
         ...(["plain", 1] as const),
       ),
       // A glint, on the same side of both
       lump(
-        onFace(sign * 0.32 + 0.035, 0.035, 0.011),
+        onFace(sign * eye.turn + 0.035, 0.035, 0.011),
         [0.009, 0.011, 0.007],
         0xffffff,
         { sides: 5, rings: 4 },
       ),
+    ]
+    parts.push(
+      ...eyes.map((shape) => moveWith(shape, "eyes")),
       lump(
         at(0.6, -0.25, -0.014),
         [0.05, 0.034, 0.02],
         blend(skin, 0xe8604e, 0.32),
-        { turn: sign * 0.6, sides: 8, rings: 5 },
+        { turn: sign * 0.6, sides: 8, rings: 4 },
       ),
       lump(
         [sign * HEAD.radius * 0.98, HEAD.y - 0.02, 0],
@@ -160,29 +152,54 @@ export const face = (skin: number, brow: number, browTilt: number) => {
           rings: 5,
         },
       ),
-      rod(
-        [
-          at(0.17, 0.2 + browTilt, 0.004),
-          at(0.32, 0.235, 0.004),
-          at(0.47, 0.2 - browTilt, 0.004),
-        ],
-        ...([0.013, brow, 4] as const),
+      moveWith(
+        rod(
+          [
+            at(over.turn - 0.15, 0.2 + browTilt, 0.004),
+            at(over.turn, over.up, 0.004),
+            at(over.turn + 0.15, 0.2 - browTilt, 0.004),
+          ],
+          ...([0.013, brow, 4] as const),
+        ),
+        `${side}Brow`,
       ),
     )
   }
-  return parts
+  return [...parts, gape()]
 }
 
-export const mouth = (skin: number, smile: number) => [
-  rod(
+/** Goes up and down with the corners of the mouth: wholly so far to the side. */
+export const withCorners = (shape: BufferGeometry, wide: number) =>
+  moveWith(shape, (x) => {
+    const part = within(Math.abs(x) / wide)
+    return [
+      ["head", 1 - part],
+      ["corners", part],
+    ]
+  })
+
+export const mouth = (skin: number, smile: number) => {
+  const { turn, up } = FACE.mouth
+  const shape = rod(
     [
-      onFace(-0.15, -0.32 + smile, 0.004),
-      onFace(0, -0.35, 0.005),
-      onFace(0.15, -0.32 + smile, 0.004),
+      onFace(-turn, up + 0.03 + smile, 0.004),
+      onFace(0, up, 0.005),
+      onFace(turn, up + 0.03 + smile, 0.004),
     ],
     ...([0.012, blend(shade(skin, 0.3), 0x8a2430, 0.4), 6] as const),
-  ),
-]
+  )
+  return [withCorners(shape, 0.042)]
+}
+
+/** The mouth when it is open. */
+const gape = () => {
+  const { up } = FACE.mouth
+  const shape = lump(onFace(0, up, 0), [0.036, 0.046, 0.012], 0x5a1f22, {
+    ...{ sides: 7, rings: 4 },
+    back: up,
+  })
+  return moveWith(shape, "gape")
+}
 
 /** Hair over the top and back of the head: a cap tipped back, off the face. */
 export const capOfHair = (
@@ -319,7 +336,10 @@ export const shoes = (color: number, gloss: number, size = 1) =>
 export const withBody = (shapes: readonly BufferGeometry[]) =>
   shapes.map((shape) => moveWith(shape, "body"))
 export const withHead = (shapes: readonly BufferGeometry[]) =>
-  shapes.map((shape) => moveWith(shape, "head"))
+  shapes.map((shape) =>
+    // Parts of the face have their own.
+    shape.hasAttribute("skinIndex") ? shape : moveWith(shape, "head"),
+  )
 
 /** The skirt of a long coat gives way to the legs, and the rest goes by the body. */
 export const withCoat = (shapes: readonly BufferGeometry[]) =>
