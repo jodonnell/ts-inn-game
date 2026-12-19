@@ -4,7 +4,7 @@ import { act, fireEvent, screen } from "@testing-library/react"
 import { startGame } from "@/src/newGame"
 import { createWindowTransport } from "@/src/net/windows"
 import { startSeat, type SeatView } from "@/src/session/seat"
-import { NO_INPUT } from "@/src/sim/input"
+import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
 import { PUBLIC_BROKER } from "@/src/net/broker"
 import { createToken } from "@/src/net/rooms"
 import {
@@ -181,7 +181,77 @@ describe("startGame", () => {
     await vi.waitFor(() =>
       expect(document.querySelector(".clock")).not.toBeNull(),
     )
-    expect(screen.queryByRole("button")).toBeNull()
+    expect(screen.queryByRole("button", { name: "Skip" })).toBeNull()
+  })
+
+  describe("the menu over the game", () => {
+    beforeEach(() => {
+      window.history.replaceState(null, "", "/?new&e2e=1")
+    })
+    const escape = () =>
+      act(async () => {
+        window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }))
+      })
+    const wait = (ms: number) =>
+      act(() => new Promise((resolve) => setTimeout(resolve, ms)))
+
+    it("pauses a game alone, and goes on where it was", async () => {
+      await start()
+      await skipScene()
+      await escape()
+      const before = stateNow()!
+      send("keydown", "ArrowUp")
+      await wait(200)
+      expect(stateNow()).toBe(before)
+      // Walking on would surprise whoever only closes it.
+      await escape()
+      await vi.waitFor(() =>
+        expect(stateNow()!.step).toBeGreaterThan(before.step + 2),
+      )
+      expect(stateNow()!.players).toEqual(before.players)
+      send("keyup", "ArrowUp")
+      send("keydown", "ArrowUp")
+      await vi.waitFor(() =>
+        expect(stateNow()!.players).not.toEqual(before.players),
+      )
+    })
+
+    it("leads back to the first screen, where nothing of the game runs", async () => {
+      await open()
+      // A game that runs listens for the page being hidden.
+      const listeners = new Set<unknown>()
+      const isIt = (type: string) => type === "visibilitychange"
+      const { addEventListener: add, removeEventListener: remove } = document
+      vi.spyOn(document, "addEventListener").mockImplementation(
+        (type: string, listener: EventListenerOrEventListenerObject) => {
+          if (isIt(type)) listeners.add(listener)
+          add.call(document, type, listener)
+        },
+      )
+      vi.spyOn(document, "removeEventListener").mockImplementation(
+        (type: string, listener: EventListenerOrEventListenerObject) => {
+          if (isIt(type)) listeners.delete(listener)
+          remove.call(document, type, listener)
+        },
+      )
+      await act(async () => playButton()!.click())
+      await skipScene()
+      expect(listeners.size).toBeGreaterThan(0)
+      await escape()
+      await act(async () =>
+        screen.getByRole("button", { name: "Leave the game" }).click(),
+      )
+      expect(document.activeElement).toBe(playButton())
+      expect(document.querySelector("canvas")).toBeNull()
+      expect(stateNow()).toBeUndefined()
+      expect(Howl.all.every(({ isUnloaded }) => isUnloaded)).toBe(true)
+      expect(listeners.size).toBe(0)
+
+      // And into another game, with the keys
+      await act(async () => playButton()!.click())
+      expect(stateNow()).toMatchObject({ playFrom: null })
+      await skipScene()
+    })
   })
 
   it("adds the React UI to the page, keeping what is there", async () => {
@@ -471,6 +541,41 @@ describe("startGame", () => {
       },
     )
 
+    it.each([1, 2] as const)(
+      "has the keys for the menu in seat %i, which leads nowhere else",
+      async (seat) => {
+        window.history.replaceState(null, "", `/?new&e2e=1&seat=${seat}`)
+        await start()
+        await openOther(seat === 1 ? 2 : 1)
+        /** Goes on with the game until this is so. */
+        const until = (check: () => void) =>
+          vi.waitFor(() => {
+            channels.deliver()
+            check()
+          })
+        await until(() => expect(stateNow()!.step).toBeGreaterThan(2))
+        send("keydown", "KeyE")
+        await until(() =>
+          expect(document.querySelector(".clock")).not.toBeNull(),
+        )
+        send("keyup", "KeyE")
+
+        await act(async () => {
+          window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }))
+        })
+        expect(
+          screen.getByRole("button", { name: "Keep playing" }),
+        ).toBeDefined()
+        expect(screen.queryByRole("button", { name: /Leave/ })).toBeNull()
+        const { step, players } = stateNow()!
+        send("keydown", "ArrowUp")
+        await until(() => expect(stateNow()!.step).toBeGreaterThan(step + 10))
+        send("keyup", "ArrowUp")
+        const placesOf = (all: typeof players) => all.map(({ place }) => place)
+        expect(placesOf(stateNow()!.players)).toEqual(placesOf(players))
+      },
+    )
+
     it("follows window 1 from one game to the next", async () => {
       window.history.replaceState(null, "", "/?new&e2e=1&seat=2")
       await openOther(1)
@@ -596,10 +701,12 @@ describe("startGame", () => {
 
     const press = (name: string) =>
       act(async () => screen.getByRole("button", { name }).click())
+    /** What they do in each step. */
+    let theirs: PlayerInput = NO_INPUT
     /** The friend's side of the room, on another computer. */
     const options = {
       name: "Bo",
-      controls: { update() {}, release() {}, takeInput: () => NO_INPUT },
+      controls: { update() {}, release() {}, takeInput: () => theirs },
       onChange(view: RoomView) {
         if (view.kind === "playing") view.game.start()
         otherView = view
@@ -636,7 +743,8 @@ describe("startGame", () => {
       expect(net.peers).toEqual([])
     })
 
-    it("opens a room for them, and runs the game", async () => {
+    /** Hosts in this page, with the friend on another computer. */
+    const hostThem = async () => {
       await open()
       await press("Play with a friend")
       await press("Host a game")
@@ -653,6 +761,15 @@ describe("startGame", () => {
         expect(screen.getByRole("status").textContent).toMatch(/^Bo is here/),
       )
       await startBoth()
+      return code
+    }
+    const escape = () =>
+      act(async () => {
+        window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }))
+      })
+
+    it("opens a room for them, and runs the game", async () => {
+      const code = await hostThem()
       expect(stateNow()).toMatchObject({ playFrom: null })
       expect(document.querySelectorAll("canvas")).toHaveLength(1)
       expect(document.querySelector(".start")).toBeNull()
@@ -684,6 +801,52 @@ describe("startGame", () => {
       expect(stateNow()).toBeUndefined()
       await press("Back to the menu")
       expect(playButton()).not.toBeNull()
+    })
+
+    it("goes on for both while one has the menu open, until they leave", async () => {
+      await joinThem()
+      await startBoth()
+      await vi.waitFor(() => expect(stateNow()!.step).toBeGreaterThan(2))
+      theirs = { ...NO_INPUT, interactPressed: true }
+      await skipScene()
+      theirs = NO_INPUT
+      await escape()
+      const { step, players } = stateNow()!
+      send("keydown", "ArrowUp")
+      await vi.waitFor(() =>
+        expect(stateNow()!.step).toBeGreaterThan(step + 10),
+      )
+      send("keyup", "ArrowUp")
+      expect(stateNow()!.players).toEqual(players)
+
+      // It is the host's game, so nobody is asked.
+      await press("Leave the game")
+      expect(playButton()).not.toBeNull()
+      expect(stateNow()).toBeUndefined()
+      await vi.waitFor(() =>
+        expect(otherView).toMatchObject({ news: { kind: "left" } }),
+      )
+    })
+
+    it("goes on for the friend while the host has the menu, who is asked once", async () => {
+      await hostThem()
+      await vi.waitFor(() => expect(stateNow()!.step).toBeGreaterThan(2))
+      theirs = { ...NO_INPUT, interactPressed: true }
+      await skipScene()
+      theirs = NO_INPUT
+      await escape()
+      const { step } = stateNow()!
+      await vi.waitFor(() =>
+        expect(stateNow()!.step).toBeGreaterThan(step + 10),
+      )
+      await press("Leave the game")
+      expect(otherView).toMatchObject({ kind: "playing" })
+      expect(stateNow()).toBeDefined()
+      await press("End the game")
+      expect(playButton()).not.toBeNull()
+      await vi.waitFor(() =>
+        expect(otherView).toEqual({ kind: "failed", problem: "gameOver" }),
+      )
     })
 
     it("offers the menu when the host goes quiet", async () => {

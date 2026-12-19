@@ -1,4 +1,11 @@
-import { useEffect, useLayoutEffect, type RefObject } from "react"
+import {
+  useEffect,
+  useLayoutEffect,
+  type KeyboardEvent as KeyPress,
+  type MouseEvent as Click,
+  type RefObject,
+  type SyntheticEvent,
+} from "react"
 import type { Controls } from "@/src/session/controls"
 
 type Screen = RefObject<HTMLElement | null>
@@ -41,8 +48,8 @@ export const useMenuKeys = (
       look()
     }
     nextFrame = requestAnimationFrame(onFrame)
-    const onKeyDown = ({ key, isComposing }: KeyboardEvent) => {
-      if (key === "Escape" && !isComposing) return onBack()
+    const onKeyDown = ({ key, repeat, isComposing }: KeyboardEvent) => {
+      if (key === "Escape" && !repeat && !isComposing) return onBack()
       // The controls have heard of the key by now. Safari may allow sound only
       // within the press itself, so this doesn't wait for the next frame.
       look()
@@ -53,6 +60,30 @@ export const useMenuKeys = (
       window.removeEventListener("keydown", onKeyDown)
     }
   }, [screen, controls, onBack])
+
+const ignore = (event: SyntheticEvent) => {
+  event.preventDefault()
+  event.stopPropagation()
+}
+
+/**
+ * Has a screen take each press once. The second click of a double click, or
+ * Enter held down, would press whatever the first one brought up in the same
+ * place.
+ */
+export const ONE_PRESS = {
+  onClickCapture(event: Click) {
+    if (event.detail > 1) ignore(event)
+  },
+  onKeyDownCapture(event: KeyPress) {
+    if (event.key === "Enter" && event.repeat) ignore(event)
+  },
+  // So that a click beside a button doesn't take the focus from it.
+  onMouseDown(event: Click) {
+    const isText = (event.target as Element).closest("input, label, .code")
+    if (!isText) event.preventDefault()
+  },
+}
 
 /**
  * Puts the focus where a screen says with `data-focus`, or on its heading, as

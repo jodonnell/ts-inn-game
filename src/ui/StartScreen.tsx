@@ -1,8 +1,9 @@
-import { useRef, type SyntheticEvent } from "react"
+import { useRef } from "react"
 import type { Controls } from "@/src/session/controls"
 import type { Menu, MenuView } from "@/src/session/menu"
 import { FriendScreen, JoinScreen } from "./FriendScreens"
-import { useMenuKeys, useScreenFocus } from "./menuKeys"
+import { HowToPlay } from "./HowToPlay"
+import { ONE_PRESS, useMenuKeys, useScreenFocus } from "./menuKeys"
 import { RoomScreen } from "./RoomScreen"
 import type { Words } from "./words"
 
@@ -14,29 +15,6 @@ export type Start = Readonly<{
   menu: Menu
   controls: Controls
 }>
-
-const HowToPlay = ({ words }: Readonly<{ words: Words }>) => (
-  <section className="how-to">
-    <h2>{words.menu("howTo")}</h2>
-    <dl>
-      <dt>
-        {[..."WASD"].map((key) => (
-          <kbd key={key}>{key}</kbd>
-        ))}{" "}
-        {words.menu("or")} {words.menu("arrows")}
-      </dt>
-      <dd>{words.menu("move")}</dd>
-      <dt>
-        <kbd>E</kbd>
-      </dt>
-      <dd>{words.menu("act")}</dd>
-      <dt>
-        {words.hold()} <kbd>E</kbd>
-      </dt>
-      <dd>{words.menu("work")}</dd>
-    </dl>
-  </section>
-)
 
 const MainScreen = ({
   words,
@@ -56,15 +34,6 @@ const MainScreen = ({
   </>
 )
 
-/**
- * The second click of a double click, or Enter held down, would press whatever
- * the first one brought up in the same place.
- */
-const ignore = (event: SyntheticEvent) => {
-  event.preventDefault()
-  event.stopPropagation()
-}
-
 const nameOf = (view: Start["view"]) =>
   view.kind === "room" ? `room ${view.room.kind}` : view.kind
 
@@ -80,21 +49,7 @@ export const StartScreen = ({
   useMenuKeys(screen, controls, menu.goBack)
   useScreenFocus(screen, nameOf(view))
   return (
-    <main
-      ref={screen}
-      className="start"
-      onClickCapture={(event) => {
-        if (event.detail > 1) ignore(event)
-      }}
-      onKeyDownCapture={(event) => {
-        if (event.key === "Enter" && event.repeat) ignore(event)
-      }}
-      // So that a click beside a button doesn't take the focus from it.
-      onMouseDown={(event) => {
-        const isText = (event.target as Element).closest("input, label, .code")
-        if (!isText) event.preventDefault()
-      }}
-    >
+    <main ref={screen} className="start" {...ONE_PRESS}>
       {view.kind === "main" && <MainScreen words={words} menu={menu} />}
       {view.kind === "friend" && <FriendScreen words={words} menu={menu} />}
       {view.kind === "join" && (

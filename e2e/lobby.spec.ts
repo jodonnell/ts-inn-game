@@ -5,8 +5,11 @@ import {
   getPlace,
   getState,
   goToHallway,
+  goToLobby,
   hasStarted,
+  hookOf,
   skipScene,
+  walkTo,
 } from "./helpers/newGame"
 
 /*
@@ -206,6 +209,59 @@ test.describe("with a friend", () => {
     await bo.keyboard.press("Escape")
     await expect(bo.getByRole("button", { name: "Play alone" })).toBeFocused()
     expect(new URL(bo.url()).hash).toBe("")
+  })
+
+  test("a friend comes back to their key, until the host ends the game", async ({
+    openPage,
+  }) => {
+    const ana = await openPage()
+    const link = await host(ana)
+    const join = async () => {
+      const bo = await openPage(link)
+      await bo.getByLabel("Your name").fill("Bo")
+      await press(bo, "Join")
+      return bo
+    }
+    const closing = await join()
+    await expect(status(ana)).toHaveText(/^Bo is here/)
+    for (const page of [closing, ana]) await press(page, "Ready")
+    await skipScene(ana, closing)
+    await goToLobby(closing, "p2")
+    await walkTo(closing, hookOf("room-1"), "Take the Room 1 key", "p2")
+    await closing.keyboard.press("e")
+    await expect(closing.getByText("Put back the Room 1 key")).toBeVisible()
+
+    // The page closes, and Ana plays on.
+    await closing.close()
+    await expect(ana.getByText("Bo lost the connection")).toBeVisible()
+    await expect
+      .poll(async () => (await getState(ana)).players[1].away)
+      .toBe(true)
+    await goToLobby(ana)
+    await expect(ana.getByText("Away", { exact: true })).toBeVisible()
+    await press(ana, "Copy invite link")
+    expect(await ana.title()).toContain(new URL(link).hash)
+
+    // Nothing but the link leads them back, in another window.
+    const bo = await join()
+    await hasStarted(bo)
+    await expect(bo.getByText("Put back the Room 1 key")).toBeVisible()
+    await expect(ana.getByText("Bo is back.")).toBeVisible()
+    await expect(ana.getByText("Away", { exact: true })).toBeHidden()
+    const { keys, players } = await getState(ana)
+    expect(keys["room-1"]).toEqual({ kind: "player", id: "p2" })
+    expect(players).toHaveLength(2)
+
+    await ana.keyboard.press("Escape")
+    await press(ana, "Leave the game")
+    await expect(ana.getByRole("dialog")).toContainText("over for both of you")
+    await expect(ana.getByRole("button", { name: "Back" })).toBeFocused()
+    await ana.keyboard.press("ArrowDown")
+    await ana.keyboard.press("Enter")
+    await expect(ana.getByRole("button", { name: "Play alone" })).toBeFocused()
+    await expect(status(bo)).toContainText("the game is over for both of you")
+    await bo.keyboard.press("Enter")
+    await expect(bo.getByRole("button", { name: "Play alone" })).toBeFocused()
   })
 
   test("a long name without a space fits on a small screen", async ({

@@ -55,7 +55,7 @@
 - (2.5) Player 2's own walking shows about 0.12 seconds after a key press, and player 1's after 0.04. Is that fine until 3.4, which is there to remove it? Default: yes. **Settled 2026-12-19: both now show after about 0.03 seconds.**
 - (2.5) When two players press E for the same key at once, one gets it, and the other's press can start a conversation with the guest beside the rack. Should a press that came too late do nothing? Default: left as it is.
 - (2.5) Two players start a tile apart, so one's prompt can cover the other's head at first. Further apart? Default: left as it is. **Settled 2026-12-18: prompts are gone.**
-- (3.6) Should player 1 be told when player 2 has gone? Default for now: no, player 2 just stands still.
+- (3.6) Should player 1 be told when player 2 has gone? Default for now: no, player 2 just stands still. **Settled 2026-12-19: yes, with a note in a corner, and "Away" over their head. With `?seat=` there is only the latter.**
 - (graphics 2.3) At midday the lamps are almost off, with white bulbs. Should they go fully dark, or stay lit? Default: almost off.
 - (graphics 1.10) The picture is drawn at up to 1.75 times the window's size instead of 2, which saves time and looks the same in close-ups. Too soft on your screen? Default: 1.75.
 - (graphics 1.10) A computer whose screen is set to 30 fps to save battery shows the plainest graphics for about 5 seconds, once, while the game finds out that less doesn't help. Default: fine.
@@ -107,8 +107,8 @@
 - (3.4) When player 2 ends a conversation and walks off, they walk at once, but the words stay up until window 1 has answered: nearly a second on a very slow connection. Hide the words at once? Default: no, talking goes by window 1 only.
 - (3.4) When player 2's connection stalls, player 2 is put right afterwards: up to two tiles slide over in about a second, and more than that jumps. Right? Default: yes.
 - (3.5) Are names all right as they are? A name is at most 20 characters and optional. Without one, the other player reads "Your friend". Two with the same name are allowed. Default: so.
-- (3.5) A friend whose link is lost has a minute in which nobody else can take their place. If they come back in another window or browser within it, they are told that the room is full. Default: a minute, as it's rare, and their own window gets in at once.
-- (3.5) After that minute, whoever has the code gets the place, with the key and all, in the middle of a game too. Default: yes, as the code is only known to friends, and otherwise a closed tab would lock them out for good. Look at it again in 3.6.
+- (3.5) A friend whose link is lost has a minute in which nobody else can take their place. If they come back in another window or browser within it, they are told that the room is full. Default: a minute, as it's rare, and their own window gets in at once. **Eased 2026-12-19: after closing the page, the next window of the same browser gets in too. Only after a crash, or in another browser, must they wait.**
+- (3.5) After that minute, whoever has the code gets the place, with the key and all, in the middle of a game too. Default: yes, as the code is only known to friends, and otherwise a closed tab would lock them out for good. Look at it again in 3.6. **Settled 2026-12-19: whoever comes then gets the place, but not the key, which is back on the rack.**
 - (3.5) The game starts by itself once both are ready, with no Start button for the host. Default: so.
 - (3.5) Opening an invite link in a page where a game runs leaves that game, as any link would. There is no saving yet, so it's lost. Ask first? Default: no.
 - (3.5) Player 2's address holds the room's code, so that a reload leads back with one press. It is in their browser's history for that. Default: fine, as an invite link is too.
@@ -118,6 +118,17 @@
 - (3.5) A host whose browser can't draw in 3D can still open a room. Their friend then has a game that doesn't move, is told that the other player has gone quiet, and can go to the menu. Find out before the room opens? Default: no, as it's rare.
 - (3.5) Enter in the name field hosts a game. Default: so, as hosting is the first button.
 - (3.5) When the friend leaves the lobby, neither is ready any more, and the host presses Ready again for whoever comes next. Default: so, so that no game starts by surprise.
+- (3.6) The host plays on while their friend is gone, although the plan first had the game pause. Right? Default: yes, as the host can finish the day alone, and a pause would let a bad connection stop both.
+- (3.6) A friend's key goes back on the rack after a minute, or at once when they press Leave. Without that, a guest who comes back from the leaking room could never be moved. Sooner, or only when it is needed? Default: a minute, as long as their place is kept.
+- (3.6) A conversation ends as soon as its player is known to be gone, which is after 5 seconds of silence at the latest. Back again, they press E once more, and the guest says the same. Wait a little first? Default: no.
+- (3.6) The figure of a friend who left for good stays where it was, with "Away" over it. Should it vanish? Default: it stays, as anybody with the code can take it over.
+- (3.6) The note with the code stays in the corner for as long as nobody is in the friend's place, also when they have left for good. Should the host be able to close it? Default: no, it is small and there is little behind it.
+- (3.6) Closing or reloading the host's page ends the game for both without asking, where the menu asks once. Should the browser ask too? Default: no. Look at it again once games are saved (4.2).
+- (3.6) The friend tries to get back for two minutes at most, though anybody can take their place after one. Right? Default: yes, as hardly anybody else has the code.
+- (3.6) Escape still does nothing in the opening scene and in conversations, so the menu can't be opened there. Should it be? Default: no, both are soon over.
+- (3.6) Is the dim "Menu" button in the corner welcome, or distracting? Default: it stays, for the mouse and for who doesn't know of Escape.
+- (3.6) A gamepad can work the menu over the game, but not open it. Should its Start button? Default: not yet, as nobody has asked for one.
+- (3.6) Who plays alone, or is the friend, leaves by the menu without being asked again. Alone, that loses the game, as nothing is saved, and the menu says so. Ask too? Default: no, it takes two presses as it is.
 - (lobby 1) The hallway lost the 8 tiles where the desk, key rack and manager's door were, so it now fits the window whole. Too short? Default: so, as a longer one makes every walk between the desk and the rooms longer.
 - (lobby 1) The front door does nothing when pressed, and nothing says why. Should the manager say something about the storm? Default: nothing for now.
 - (lobby 1) The doorway from the hallway to the lobby is in the low wall at the front, so one sees it from behind: two posts and a door that stands open. Clear enough? Default: yes.

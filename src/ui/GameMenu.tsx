@@ -1,0 +1,125 @@
+import { useCallback, useEffect, useId, useRef, useState } from "react"
+import type { Controls } from "@/src/session/controls"
+import { HowToPlay } from "./HowToPlay"
+import { ONE_PRESS, useMenuKeys, useScreenFocus } from "./menuKeys"
+import type { Words } from "./words"
+
+/** What the menu over a game can do. */
+export type GameMenuOptions = Readonly<{
+  /** Alone, the game is paused meanwhile. A host who leaves ends it for both. */
+  role: "alone" | "host" | "guest"
+  /** Leaves for the first screen. Windows with a seat have none. */
+  onLeave: (() => void) | null
+  /** Called as it opens and closes. It stays the same for as long as the game. */
+  onOpen: (isOpen: boolean) => void
+}>
+
+/**
+ * Whether the menu is open, and what opens it: Escape too, where nothing else is
+ * going on.
+ */
+export const useGameMenu = (
+  menu: GameMenuOptions | undefined,
+  canOpen: boolean,
+) => {
+  const [isOpen, setIsOpen] = useState(false)
+  const focusBefore = useRef<Element | null>(null)
+  const onOpen = menu?.onOpen
+  const open = useCallback(() => {
+    focusBefore.current = document.activeElement
+    setIsOpen(true)
+  }, [])
+  useEffect(() => {
+    if (!canOpen || isOpen) return
+    const onKeyDown = ({ key, repeat, isComposing }: KeyboardEvent) => {
+      if (key === "Escape" && !repeat && !isComposing) open()
+    }
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [canOpen, isOpen, open])
+  useEffect(() => {
+    if (!isOpen) return
+    onOpen?.(true)
+    return () => {
+      onOpen?.(false)
+      const { current } = focusBefore
+      if (current instanceof HTMLElement) current.focus()
+    }
+  }, [isOpen, onOpen])
+  return { isOpen, open, close: useCallback(() => setIsOpen(false), []) }
+}
+
+type GameMenuProps = Readonly<{
+  words: Words
+  controls: Controls
+  menu: GameMenuOptions
+  isLost: boolean
+  onClose: () => void
+}>
+
+/** The menu over a running game: to play on, see the keys, or leave. */
+export const GameMenu = ({
+  words,
+  controls,
+  menu: { role, onLeave },
+  isLost,
+  onClose,
+}: GameMenuProps) => {
+  const [isAsking, setIsAsking] = useState(false)
+  const screen = useRef<HTMLDivElement>(null)
+  const title = useId()
+  const goBack = useCallback(
+    () => (isAsking ? setIsAsking(false) : onClose()),
+    [isAsking, onClose],
+  )
+  useMenuKeys(screen, controls, goBack)
+  useScreenFocus(screen, isAsking ? "asking" : "menu")
+  return (
+    <div
+      ref={screen}
+      className="start over-game"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={title}
+      {...ONE_PRESS}
+    >
+      {isAsking ? (
+        <>
+          <h1 id={title}>{words.menu("leaveGame")}</h1>
+          <p>{words.menu("endsForBoth")}</p>
+          <div className="ways">
+            <button type="button" data-focus onClick={goBack}>
+              {words.menu("back")}
+            </button>
+            <button type="button" onClick={onLeave ?? undefined}>
+              {words.menu("endGame")}
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          <h1 id={title}>{words.menu("menu")}</h1>
+          <p aria-live="polite">
+            {isLost
+              ? words.lost()
+              : words.menu(role === "alone" ? "paused" : "goesOn")}
+          </p>
+          <div className="ways">
+            <button type="button" data-focus onClick={onClose}>
+              {words.menu("keepPlaying")}
+            </button>
+            {onLeave && (
+              <button
+                type="button"
+                onClick={role === "host" ? () => setIsAsking(true) : onLeave}
+              >
+                {words.menu("leaveGame")}
+              </button>
+            )}
+          </div>
+          <HowToPlay words={words} />
+        </>
+      )}
+    </div>
+  )
+}

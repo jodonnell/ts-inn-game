@@ -4,7 +4,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react"
 import { createControls } from "@/src/session/controls"
 import { innWorld } from "@/src/sim/rooms"
 import { mountUi } from "@/src/ui"
-import { App } from "@/src/ui/App"
+import { App, type Notice } from "@/src/ui/App"
 import { createPictures } from "@/src/ui/pictures"
 import { BY_DOOR, gameWith, pictureOf } from "./inn"
 
@@ -59,6 +59,42 @@ it("says over the game that it has stopped", () => {
   // It goes on in a hidden window too, so that is no help.
   expect(textContent).not.toMatch(/side by side/)
   expect(screen.queryByRole("button")).toBeNull()
+})
+
+it("has the menu over the game say that it has stopped", () => {
+  const pictures = createPictures()
+  pictures.show(pictureOf(gameWith({ ann: { place: BY_DOOR } })))
+  const controls = createControls([])
+  const onLeave = vi.fn()
+  const menu = { role: "guest", onLeave, onOpen: vi.fn() } as const
+  const app = (notice: Notice | null) => (
+    <App
+      locale="en"
+      playing={{ world: innWorld, playerId: "ann", pictures, controls, menu }}
+      notice={notice}
+      onLeave={onLeave}
+    />
+  )
+  const toMain = () => screen.queryByText("Back to the menu")
+  const { rerender } = render(app({ kind: "lost" }))
+  expect(toMain()).not.toBeNull()
+  fireEvent.keyDown(window, { key: "Escape" })
+  // The notice would be behind it, where Tab still got to its button.
+  expect(toMain()).toBeNull()
+  const dialog = screen.getByRole("dialog")
+  const line = dialog.querySelector("[aria-live=polite]")!
+  expect(line.textContent).toMatch(/gone quiet.* stopped/)
+  expect(dialog.textContent).not.toMatch(/goes on meanwhile/)
+
+  // It is read out as it changes, so it's the same line all along.
+  rerender(app(null))
+  expect(line.textContent).toBe("The game goes on meanwhile.")
+  rerender(app({ kind: "lost" }))
+  expect(line.textContent).toMatch(/gone quiet/)
+  expect(toMain()).toBeNull()
+  fireEvent.keyDown(window, { key: "Escape" })
+  expect(screen.queryByRole("dialog")).toBeNull()
+  expect(toMain()).not.toBeNull()
 })
 
 it("offers the menu with a notice, to who plays online", () => {

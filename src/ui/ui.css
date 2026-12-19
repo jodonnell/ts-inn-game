@@ -47,6 +47,30 @@
   justify-items: center;
 }
 
+/* The same over a game, which can still be seen behind it */
+.over-game {
+  gap: 1.4rem;
+  background: rgb(11 15 26 / 82%);
+  color: var(--paper);
+}
+
+.over-game h1 {
+  margin: 0;
+  font-size: 2.6em;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.over-game > :is(h1, p) {
+  text-align: center;
+  text-wrap: balance;
+}
+
+.over-game .ways {
+  margin-block: 0.4rem;
+  color: var(--ink);
+}
+
 .start .title {
   margin: 0;
   color: var(--paper);
@@ -321,6 +345,33 @@
   margin-left: 0.35em;
   font-weight: 700;
   font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* Dim, as the skip button is */
+.open-menu {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  padding: 0.25em 0.8em;
+  border: 1px solid rgb(253 243 223 / 40%);
+  border-radius: 0.6em;
+  background: rgb(11 15 26 / 45%);
+  color: rgb(253 243 223 / 75%);
+  font: inherit;
+  font-size: 0.9em;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.open-menu:hover,
+.open-menu:focus-visible {
+  border-color: currentcolor;
+  color: var(--paper);
+}
+
+.open-menu:focus-visible {
+  outline: 2px solid var(--paper);
+  outline-offset: 2px;
 }
 
 /* Of the friend, for the host: in a corner, to play on beside it */

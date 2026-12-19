@@ -17,7 +17,7 @@ The graphics plan (`graphics-upgrade-plan.md`) carries on after this one.
 | Work together         | Two people on one job finish it twice as fast                     |
 | Bumping into others   | Players walk through each other, so nobody blocks a doorway       |
 | Talking to a guest    | One player at a time; the other keeps playing, and time goes on   |
-| Losing a connection   | The game pauses and waits for the friend to come back             |
+| Losing a connection   | The host plays on, and the friend can come back (changed in 3.6)  |
 | Joining               | From the lobby before starting, or back into a game you were in   |
 
 This replaces the dedicated server in `ARCHITECTURE.md`. The connection sits behind one interface, so
@@ -223,8 +223,29 @@ being needed in more places at once than you have people.
         `__newGameTestBroker`, only read with `?e2e`, keeps them on this computer.
       - 4.2: what the browser keeps goes through `src/session/memory.ts`, which does without storage.
       - 5.1: `inviteLink` still needs `?new`.
-- [ ] 3.6 **Dropping out and coming back.** Whoever left keeps their place and their key. If the host leaves,
+- [x] 3.6 **Dropping out and coming back.** Whoever left keeps their place and their key. If the host leaves,
       the game ends for both until it's hosted again.
+
+      **From 3.6, for the next items:** a player whose window is gone is `away` in the state: see
+      `src/sim/away.ts`. Only window 1 says so, with `away` in their input. They stand still, end their
+      conversation at once, and aren't waited for to skip the scene. They keep their key for a minute
+      (`KEPT_MS` in `together.ts`), and then it goes back on the rack, or at once when they press Leave:
+      a guest who comes back from room 2 could never be moved otherwise.
+
+      - What the host is told of the friend is `news` in the room's view. The code and the link are in it.
+      - A friend who closes the page hands their token on to the next window of that browser
+        (`Memory.handOn`), also to one that was open beside it and was refused (`dropToken`). After
+        a crash it's lost, and another window has to wait out the minute.
+      - A host who closes or reloads the page ends the game, and the friend hears it at once. Only
+        a crash or a lost network has them try to get back, for two minutes at most.
+      - Escape opens the menu over a game (`GameMenu.tsx`), but not in the scene or a conversation. The
+        keys then reach the game through `gate.ts`, which shuts. Alone, the game stands still.
+      - 3.7: `lobby.spec.ts` has a friend come back with their key, and a host who leaves and one who
+        crashes. A test can tell by `players[1].away` that window 1 has noticed.
+      - 4.1: in a saved game, whoever isn't there yet when it is loaded should be `away`. The first step
+        does that if their input says so, as in `createHostGame` after a link has closed.
+      - 4.2: the menu says that the game isn't saved (`paused` in `words.ts`), and so do the words for a
+        host who leaves and a game that was lost. They change with saving.
 - [ ] 3.7 **Browser tests with two pages,** playing the whole story together.
 
       **Stop here and play with a friend,** on two different home networks. Hue And Me's graphics

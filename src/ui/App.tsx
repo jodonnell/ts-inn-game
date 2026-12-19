@@ -1,4 +1,4 @@
-import { useMemo } from "react"
+import { useMemo, useState } from "react"
 import type { Seat } from "@/src/session/claimSeat"
 import { GameHud, type Playing } from "./GameHud"
 import { StartScreen, type Start } from "./StartScreen"
@@ -37,11 +37,20 @@ const textOf = (words: Words, notice: Notice) => {
 
 export const App = ({ locale, playing, notice, start, onLeave }: AppProps) => {
   const words = useMemo(() => createWords(locale), [locale])
+  const [isMenuOpen, setIsMenuOpen] = useState(false)
   return (
     <div className="ui" lang={locale}>
       {start && <StartScreen words={words} start={start} />}
-      {playing && <GameHud words={words} playing={playing} />}
-      {notice && (
+      {playing && (
+        <GameHud
+          words={words}
+          playing={playing}
+          isLost={notice?.kind === "lost"}
+          onMenu={setIsMenuOpen}
+        />
+      )}
+      {/* The menu over a game says it itself, and has a way out too. */}
+      {notice && !isMenuOpen && (
         <div className="message note">
           <p role={notice.kind === "needsWebGL" ? "alert" : "status"}>
             {textOf(words, notice)}

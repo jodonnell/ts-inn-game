@@ -1,0 +1,29 @@
+import type { Words } from "./words"
+
+/** The keys of the game. */
+export const HowToPlay = ({ words }: Readonly<{ words: Words }>) => (
+  <section className="how-to">
+    <h2>{words.menu("howTo")}</h2>
+    <dl>
+      <dt>
+        {[..."WASD"].map((key) => (
+          <kbd key={key}>{key}</kbd>
+        ))}{" "}
+        {words.menu("or")} {words.menu("arrows")}
+      </dt>
+      <dd>{words.menu("move")}</dd>
+      <dt>
+        <kbd>E</kbd>
+      </dt>
+      <dd>{words.menu("act")}</dd>
+      <dt>
+        {words.hold()} <kbd>E</kbd>
+      </dt>
+      <dd>{words.menu("work")}</dd>
+      <dt>
+        <kbd>Esc</kbd>
+      </dt>
+      <dd>{words.menu("openMenu")}</dd>
+    </dl>
+  </section>
+)

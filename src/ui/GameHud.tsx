@@ -1,4 +1,4 @@
-import { useMemo, useRef, useSyncExternalStore } from "react"
+import { useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react"
 import type { Frame } from "@/src/render/frame"
 import type { Controls } from "@/src/session/controls"
 import type { FriendNews } from "@/src/session/room"
@@ -6,6 +6,7 @@ import type { GameState } from "@/src/sim/state"
 import type { World } from "@/src/sim/world"
 import { Conversation } from "./Conversation"
 import { Floating, overManager, overPerson, underJob } from "./Floating"
+import { GameMenu, useGameMenu, type GameMenuOptions } from "./GameMenu"
 import { createHud, type Hud, type StartedJob } from "./hud"
 import { News } from "./News"
 import { useEachPicture, type Pictures } from "./pictures"
@@ -23,6 +24,7 @@ export type Playing = Readonly<{
   friend?: string | null
   /** What became of them, for the host. */
   news?: FriendNews | null
+  menu?: GameMenuOptions
 }>
 
 /** How much of a job is done in what is drawn, from 0 to 1. */
@@ -74,24 +76,55 @@ const Hint = ({
   </div>
 )
 
-type GameHudProps = Readonly<{ words: Words; playing: Playing }>
+type GameHudProps = Readonly<{
+  words: Words
+  playing: Playing
+  /** Whether the game has stopped, as nothing comes from the other player. */
+  isLost?: boolean
+  /** Called as the menu over the game opens and closes. */
+  onMenu?: (isOpen: boolean) => void
+}>
 
 /** Everything over the game: the clock, progress and conversations. */
-export const GameHud = ({ words, playing }: GameHudProps) => {
-  const { world, playerId, pictures, controls, friend, news } = playing
+export const GameHud = ({
+  words,
+  playing,
+  isLost = false,
+  onMenu,
+}: GameHudProps) => {
+  const { world, playerId, pictures, controls, friend, news, menu } = playing
   const getHud = useMemo(
     () => createHud(world, pictures, playerId),
     [world, pictures, playerId],
   )
   const overShout = useMemo(() => overManager(world), [world])
   const hud = useSyncExternalStore(pictures.watch, getHud)
+  // The scene ends by itself, and a conversation with its last line.
+  const canOpen = Boolean(menu && hud && !hud.scene && !hud.line)
+  const { isOpen, open, close } = useGameMenu(menu, canOpen)
+  useLayoutEffect(() => {
+    if (!isOpen) return
+    onMenu?.(true)
+    return () => onMenu?.(false)
+  }, [isOpen, onMenu])
   if (!hud) return null
-  return (
-    <div className="hud">
+  const over = (
+    <div className="hud" inert={isOpen}>
       {hud.clock && (
         <p className="clock note">
           {words.date(hud.clock)} <time>{words.time(hud.clock)}</time>
         </p>
+      )}
+      {(canOpen || isOpen) && (
+        <button
+          type="button"
+          className="open-menu"
+          // So that a click never gives it focus.
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={open}
+        >
+          {words.menu("menu")}
+        </button>
       )}
       <News news={news ?? null} friend={friend ?? ""} words={words} />
       {hud.scene && (
@@ -151,5 +184,19 @@ export const GameHud = ({ words, playing }: GameHudProps) => {
         )}
       </div>
     </div>
+  )
+  return (
+    <>
+      {over}
+      {menu && isOpen && (
+        <GameMenu
+          words={words}
+          controls={controls}
+          menu={menu}
+          isLost={isLost}
+          onClose={close}
+        />
+      )}
+    </>
   )
 }

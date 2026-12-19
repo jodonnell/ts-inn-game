@@ -3,6 +3,7 @@ import { createPeerTransport } from "./net/peers"
 import { createWindowTransport } from "./net/windows"
 import { createGameView } from "./render/gameView"
 import { createControls, type Controls } from "./session/controls"
+import { createGate, type Gate } from "./session/gate"
 import { createGamepad } from "./session/gamepad"
 import { createKeyboard } from "./session/keyboard"
 import type { Game } from "./session/localGame"
@@ -15,6 +16,7 @@ import { innWorld } from "./sim/rooms"
 import type { GameState } from "./sim/state"
 import { mountUi } from "./ui"
 import type { Notice } from "./ui/App"
+import type { GameMenuOptions } from "./ui/GameMenu"
 import { createPictures } from "./ui/pictures"
 import { createSounds } from "./ui/sounds"
 import { localeOf } from "./ui/words"
@@ -41,6 +43,9 @@ const testBroker = () =>
 const seatOf = (text: string | null): Seat | null =>
   text === "1" ? 1 : text === "2" ? 2 : null
 
+/** Window 1 runs the rules for both. */
+const roleOf = (seat: Seat) => (seat === 1 ? "host" : "guest")
+
 const newSeed = () => Math.floor(Math.random() * 2 ** 32)
 
 /** Draws a game, lets it be heard, and starts it, unless it can't be drawn. */
@@ -48,6 +53,7 @@ const showGame = (
   game: Game,
   playerId: string,
   controls: Controls,
+  gate: Gate,
   container: HTMLElement,
 ) => {
   const pictures = createPictures()
@@ -60,6 +66,15 @@ const showGame = (
   })
   if (isBrowserTest()) {
     window.__newGameTestApi = { getState: () => game.getFrame().current }
+  }
+  /** Nobody else waits for a game alone, so it stands still for the menu. */
+  const isAlone = game.getFrame().current.players.length === 1
+  let hasEnded = false
+  const onOpen = (isOpen: boolean) => {
+    gate.shut(isOpen)
+    if (!isAlone || hasEnded) return
+    if (isOpen) game.stop()
+    else game.start()
   }
   // A game that can't be drawn doesn't run, so it loads no sounds either.
   const sounds = view && createSounds()
@@ -75,7 +90,10 @@ const showGame = (
     game,
     /** What the UI goes by, or null if the game can't be drawn. */
     playing: view && { world: innWorld, playerId, pictures, controls },
+    /** For the menu over it. */
+    onOpen,
     end() {
+      hasEnded = true
       game.stop()
       sounds?.dispose()
       view?.dispose()
@@ -108,6 +126,7 @@ export const startGame = (reload = () => window.location.reload()) => {
   const poses = searchParams().get("poses")
   if (poses !== null) return showPoses(Number(poses) || 1)
   const controls = createControls([createKeyboard(), createGamepad()])
+  const gate = createGate(controls)
   const stage = document.createElement("div")
   const root = document.createElement("div")
   document.body.append(stage, root)
@@ -122,14 +141,20 @@ export const startGame = (reload = () => window.location.reload()) => {
     friend?: string | null
     news?: FriendNews | null
     onLeave?: (() => void) | null
+    menu: Omit<GameMenuOptions, "onOpen">
   }>
   /** Shows this game, if there is one, instead of the one before. */
-  const show = ({ seat, game, notice, friend, news, onLeave }: Shown) => {
+  const show = ({ seat, game, notice, friend, news, onLeave, menu }: Shown) => {
     if (game !== (shown?.game ?? null)) {
       shown?.end()
-      shown = game && showGame(game, PLAYERS[seat], controls, stage)
+      shown = game && showGame(game, PLAYERS[seat], controls, gate, stage)
     }
-    const playing = shown?.playing ? { ...shown.playing, friend, news } : null
+    const playing = shown?.playing
+      ? {
+          ...{ ...shown.playing, friend, news },
+          menu: { ...menu, onOpen: shown.onOpen },
+        }
+      : null
     const cannotDraw = shown && !playing
     ui.update({
       ...{ locale, playing, onLeave },
@@ -138,15 +163,17 @@ export const startGame = (reload = () => window.location.reload()) => {
   }
 
   const menu = createMenu({
-    ...{ controls, seed: newSeed, memory: createMemory(), reload },
+    ...{ controls: gate.game, seed: newSeed, memory: createMemory(), reload },
     openTransport: (code) =>
       createPeerTransport({ code, broker: testBroker() }),
     onChange(view) {
       if (view.kind === "playing") {
-        const { friend, isLost } = view
-        const onLeave = friend === null ? null : menu.goToMain
+        const { friend, isLost, seat } = view
+        const isAlone = friend === null
+        const role = isAlone ? "alone" : roleOf(seat)
+        const onLeave = isAlone ? null : menu.goToMain
         return show({
-          ...view,
+          ...{ ...view, menu: { role, onLeave: menu.goToMain } },
           notice: isLost ? { kind: "lost" } : null,
           onLeave,
         })
@@ -163,7 +190,7 @@ export const startGame = (reload = () => window.location.reload()) => {
       seat,
       seed: newSeed,
       scene: true,
-      controls,
+      controls: gate.game,
       openTransport: createWindowTransport,
       onChange({ status, game }) {
         const notices: Record<typeof status, Notice | null> = {
@@ -173,7 +200,10 @@ export const startGame = (reload = () => window.location.reload()) => {
           playing: null,
           lost: { kind: "lost" },
         }
-        show({ seat, game, notice: notices[status] })
+        show({
+          ...{ seat, game, notice: notices[status] },
+          menu: { role: roleOf(seat), onLeave: null },
+        })
       },
     })
 

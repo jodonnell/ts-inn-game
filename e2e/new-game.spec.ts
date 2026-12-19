@@ -125,10 +125,10 @@ test("shows nothing of what E does, and only tells screen readers", async ({
   const saysOnlyE = page.getByText("E", { exact: true })
   await expect(saysOnlyE).toHaveCount(0)
 
-  // With the inn and the clock gone, the window is empty. Not for long: what is
+  // With the inn, the clock and the menu's button gone, the window is empty. Not for long: what is
   // drawn while hidden piles up, and the next page would have to wait for it.
   const hiding = await page.addStyleTag({
-    content: "canvas, .clock { visibility: hidden }",
+    content: "canvas, .clock, .open-menu { visibility: hidden }",
   })
   const picture = await getPicture(page)
   await hiding.evaluate((style) => (style as Element).remove())
