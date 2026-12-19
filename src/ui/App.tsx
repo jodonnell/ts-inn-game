@@ -6,7 +6,7 @@ import { createWords, type Locale, type Words } from "./words"
 
 /** Something the player must know, on top of the game or in place of it. */
 export type Notice =
-  | Readonly<{ kind: "needsWebGL" | "lost" }>
+  | Readonly<{ kind: "needsWebGL" | "otherVersion" | "lost" }>
   | Readonly<{ kind: "waiting" | "taken"; seat: Seat }>
 
 export type AppProps = Readonly<{
@@ -22,6 +22,8 @@ const textOf = (words: Words, notice: Notice) => {
   switch (notice.kind) {
     case "needsWebGL":
       return words.needsWebGL()
+    case "otherVersion":
+      return words.otherVersion()
     case "lost":
       return words.lost()
     case "waiting":

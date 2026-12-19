@@ -99,3 +99,5 @@
 - (3.1) How long should a lost link be tried for? Default: about a minute of waiting, plus the tries themselves, less and less often. After that the player has to ask for it. A host tries to be found again for as long as its window is open.
 - (3.1) A link counts as lost after 5 seconds of silence. Too soon on bad Wi-Fi? Default: 5.
 - (3.1) A room code is six letters and digits without look-alikes, and whoever has it can join. Enough? Default: yes, once the lobby (3.5) has only one place.
+- (3.2) Every change to the rules, rooms or numbers needs a new `VERSION`, as two windows that differ can't play together. A test reminds you, and has a short code to update with it. Too much of a nuisance before anyone plays online? Default: keep it.
+- (3.2) When two versions meet, both players are only told that one of them is older, and to reload both windows. Should it say who? Default: no.

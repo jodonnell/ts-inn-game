@@ -1,4 +1,5 @@
 import { expect } from "vitest"
+import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import type { ChoiceId, LineId } from "@/src/sim/dialogue"
 import {
@@ -306,6 +307,8 @@ export class Story {
       )
       this.inputs.push(inputs)
       this.state = frozenTick(innWorld, this.state, inputs)
+      // Others are sent it, and refuse what they don't know.
+      expect(stateOf(this.state, innWorld)).toBe(this.state)
       this.history.push(this.state)
     }
   }

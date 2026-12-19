@@ -1,10 +1,13 @@
 import type { Connection, Transport } from "@/src/net/connection"
+import { greet } from "@/src/net/hello"
 import {
   inputIn,
   stateIn,
   type InputMessage,
   type StateMessage,
 } from "@/src/net/messages"
+import type { PlayerInput } from "@/src/sim/input"
+import type { GameState } from "@/src/sim/state"
 import { claimSeat, type Seat } from "./claimSeat"
 import type { InputSource } from "./controls"
 import { createGuestGame, type GuestGame } from "./guestGame"
@@ -26,11 +29,16 @@ export type SeatView = Readonly<{
   /**
    * - taken: another window has this seat
    * - waiting: the other seat's window isn't there
+   * - otherVersion: the other seat's window has another version of the game,
+   *   until one of them reloads
    * - playing
    * - lost: nothing has come from the window that runs the rules for a while
    */
-  status: "taken" | "waiting" | "playing" | "lost"
-  /** Whoever shows it starts and stops it. It is there while playing or lost. */
+  status: "taken" | "waiting" | "otherVersion" | "playing" | "lost"
+  /**
+   * Whoever shows it starts and stops it. It is there while playing or lost, and
+   * can be there when player 2 comes back with another version.
+   */
   game: Game | null
 }>
 
@@ -49,6 +57,15 @@ type SeatOptions = LoopTime &
 
 type Playing = Omit<SeatOptions, "claim" | "openTransport" | "seat">
 
+/** Warns once. Else a mistake in the checks would leave no trace. */
+const createRefusal = () => {
+  let isSaid = false
+  return () => {
+    if (!isSaid) console.warn("Something the other window sent was refused.")
+    isSaid = true
+  }
+}
+
 /** Runs the rules, from when the other window first comes. */
 const host = (
   transport: Transport,
@@ -57,22 +74,27 @@ const host = (
   const inputs = createInputQueue()
   let game: Game | null = null
   let guest: Connection | null = null
+  /** Links to windows of another version. */
+  const strangers = new Set<Connection>()
 
-  transport.listen((connection) => {
+  const tell = () => {
+    const isStrange = !guest && strangers.size > 0
+    const status = isStrange ? "otherVersion" : game ? "playing" : "waiting"
+    onChange({ status, game })
+  }
+
+  const play = (connection: Connection) => {
     // The one before crashed without a goodbye, or is a second window 2, in a
     // browser without locks: see `claimSeat`.
     guest?.close("replaced")
     guest = connection
-    const isNew = game === null
+    // One that crashed never says that it has gone.
+    strangers.clear()
     game ??= createLocalGame({
       seed: seed(),
       scene,
       players: { [PLAYERS[1]]: controls, [PLAYERS[2]]: inputs },
       ...time,
-    })
-    connection.onMessage((message) => {
-      const input = inputIn(message)
-      if (input) inputs.add(input)
     })
     // It gets the first state here, before the game starts, or any later one.
     const unwatch = game.watch((state) => {
@@ -82,8 +104,32 @@ const host = (
       unwatch()
       guest = null
       inputs.release()
+      tell()
     })
-    if (isNew) onChange({ status: "playing", game })
+    tell()
+  }
+
+  transport.listen((connection) => {
+    const refuse = createRefusal()
+    let lastNumber = 0
+    greet(connection, {
+      onAgree: () => play(connection),
+      onMismatch() {
+        strangers.add(connection)
+        connection.onClose(() => {
+          strangers.delete(connection)
+          tell()
+        })
+        tell()
+      },
+      onMessage(message) {
+        const sent = inputIn(message)
+        if (!sent) return refuse()
+        if (sent.number <= lastNumber) return
+        lastNumber = sent.number
+        inputs.add(sent.input)
+      },
+    })
   })
 }
 
@@ -92,31 +138,47 @@ const join = (
   transport: Transport,
   { controls, onChange, ...time }: Omit<Playing, "seed" | "scene">,
 ) => {
+  const isPlayedHere = ({ players }: GameState) =>
+    players.some(({ id }) => id === PLAYERS[2])
+
   transport.connect((connection) => {
+    const refuse = createRefusal()
     let game: GuestGame | null = null
-    connection.onMessage((message) => {
-      const state = stateIn(message)
-      if (!state) return
-      if (game) return game.receive(state)
-      const joined = createGuestGame({
-        first: state,
-        playerId: PLAYERS[2],
-        controls,
-        send: (input) =>
-          connection.send({ kind: "input", input } satisfies InputMessage),
-        onLost: (isLost) =>
-          onChange({ status: isLost ? "lost" : "playing", game: joined }),
-        ...time,
-      })
-      game = joined
-      onChange({ status: "playing", game })
+    let lastNumber = 0
+    const send = (input: PlayerInput) => {
+      lastNumber += 1
+      connection.send({
+        ...{ kind: "input", number: lastNumber, input },
+      } satisfies InputMessage)
+    }
+    greet(connection, {
+      // The first state is on its way.
+      onAgree() {},
+      onMismatch: () => onChange({ status: "otherVersion", game: null }),
+      onMessage(message) {
+        const state = stateIn(message)
+        if (!state || !isPlayedHere(state)) return refuse()
+        if (game) return game.receive(state)
+        const joined = createGuestGame({
+          first: state,
+          playerId: PLAYERS[2],
+          controls,
+          send,
+          onLost: (isLost) =>
+            onChange({ status: isLost ? "lost" : "playing", game: joined }),
+          ...time,
+        })
+        game = joined
+        onChange({ status: "playing", game })
+      },
     })
-    connection.onClose((reason) => {
-      if (reason === "replaced")
-        return onChange({ status: "taken", game: null })
-      // The next one is another game: nothing of this one goes on.
-      if (game) onChange({ status: "waiting", game: null })
-    })
+    // The next one is another game: nothing of this one goes on.
+    connection.onClose((reason) =>
+      onChange({
+        status: reason === "replaced" ? "taken" : "waiting",
+        game: null,
+      }),
+    )
   })
 }
 
@@ -133,8 +195,12 @@ export const startSeat = ({
   let transport: Transport | null = null
   let giveBack: (() => void) | null = null
   let hasLeft = false
+  let last: SeatView | null = null
   const onChange = (view: SeatView) => {
-    if (!hasLeft) playing.onChange(view)
+    const isNew = view.status !== last?.status || view.game !== last.game
+    if (hasLeft || !isNew) return
+    last = view
+    playing.onChange(view)
   }
 
   void claim(seat).then((claimed) => {

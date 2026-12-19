@@ -128,6 +128,13 @@ describe("with too many waiting", () => {
   })
 })
 
+it("keeps only the last ten seconds of someone who sends far too many", () => {
+  add(...Array<PlayerInput>(100_000).fill(press), pick)
+  const taken = take(300)
+  expect(taken.filter((each) => each === press)).toHaveLength(199)
+  expect(taken).toContain(pick)
+})
+
 it("gives each press and choice once, whatever the timing", () => {
   let random = seedRandom(3)
   const below = (limit: number) => {

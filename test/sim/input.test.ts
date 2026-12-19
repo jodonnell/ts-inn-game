@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { inputOf, NO_INPUT, type PlayerInput } from "@/src/sim/input"
+import { inputOf, NO_INPUT, readInput, type PlayerInput } from "@/src/sim/input"
 
 const input: PlayerInput = {
   moveX: -1,
@@ -72,4 +72,10 @@ describe("inputOf", () => {
     const read = inputOf({ ann: { ...input, moveX: -0, cash: 9 } }, "ann")
     expect(read).toStrictEqual({ ...input, moveX: 0 })
   })
+})
+
+it("tells an input of nothing from one that is malformed", () => {
+  expect(readInput({ ...NO_INPUT, cash: 9 })).toStrictEqual(NO_INPUT)
+  expect(readInput({ ...input, moveX: 2 })).toBeNull()
+  expect(readInput(undefined)).toBeNull()
 })

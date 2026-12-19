@@ -151,7 +151,21 @@ being needed in more places at once than you have people.
       A build can name its own broker and relay: `VITE_PEER_HOST`, `_PORT`, `_PATH`, `_SECURE` and `_KEY`,
       and `VITE_ICE_SERVERS`, a JSON list of `RTCIceServer`. See `src/net/broker.ts`.
 
-- [ ] 3.2 **Messages.** Versioned, and everything received is checked before use.
+- [x] 3.2 **Messages.** Versioned, and everything received is checked before use.
+
+      **From 3.2, for the next items:** each side says hello with `VERSION` (`src/net/hello.ts`), and
+      nothing else is read until both agree. Raise it when the game changes; `version.test.ts` reminds
+      you. `stateOf` in `src/sim/check.ts` checks a whole state. A new field of the state fails the type
+      check there, and every story test, until it is listed.
+
+      - 3.4: inputs are numbered from 1 on each link, and the host drops repeats. States don't say yet
+        which input they include: the input queue would have to keep the numbers.
+      - 3.5: only a window that said hello with the same version takes player 2's place, or replaces who
+        has it. One that links and says nothing is left waiting, and never turned away. The status
+        `otherVersion` goes once either window reloads, as the link stays open.
+      - 4.1: loading can use `stateOf` too. It refuses fields it doesn't know, so an older save must be
+        brought up to date first. It only says whether a state is right, not what is wrong.
+
 - [ ] 3.3 **The host's loop:** runs the rules, sends the state, keeps going in a hidden tab. A new game's
       very first state must reach the guest, or they never hear the bell. A state older than the last
       is dropped.

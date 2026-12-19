@@ -1,0 +1,199 @@
+import { CONFIG, type Config } from "./config"
+import { DIALOGUE, type LineId } from "./dialogue"
+import type {
+  FixtureState,
+  GameState,
+  Guest,
+  KeyHolder,
+  Mud,
+  Payment,
+  Player,
+} from "./state"
+import type { Place, World } from "./world"
+
+/*
+ * Checks a state that came from outside: from another player, or a save. It
+ * must be one that this world could have, so that nothing that reads it can
+ * fail. It isn't checked whether a game could have led to it.
+ *
+ * Each type of the state has its fields listed here once. One that is missing
+ * fails the type check, and a field that isn't listed is refused, so every test
+ * of a whole story fails until it is.
+ */
+
+type Is<T> = (data: unknown) => data is T
+
+/** Every field of a type, also those that can be missing. */
+type Fields<T> = { readonly [K in keyof T]-?: Is<T[K]> }
+
+/** More players, guests, mud or payments than any game gets to. */
+const MOST_IN_LIST = 5000
+/** Years of play */
+const MOST_STEPS = 2 ** 40
+const MOST_MONEY = 1_000_000
+const LONGEST_ID = 64
+
+const isRecord = (data: unknown): data is Record<string, unknown> =>
+  typeof data === "object" && data !== null && !Array.isArray(data)
+
+/** A record with these fields and no others. */
+const recordOf =
+  <T>(fields: Fields<T>): Is<T> =>
+  (data): data is T =>
+    isRecord(data) &&
+    Object.keys(data).every((key) => Object.hasOwn(fields, key)) &&
+    Object.entries<Is<unknown>>(fields).every(([key, is]) => is(data[key]))
+
+const listOf =
+  <T>(is: Is<T>): Is<readonly T[]> =>
+  (data): data is readonly T[] =>
+    // Spread, as `every` passes over gaps in a list.
+    Array.isArray(data) && data.length <= MOST_IN_LIST && [...data].every(is)
+
+const maybe =
+  <T>(is: Is<T>): Is<T | undefined> =>
+  (data): data is T | undefined =>
+    data === undefined || is(data)
+
+const orNull =
+  <T>(is: Is<T>): Is<T | null> =>
+  (data): data is T | null =>
+    data === null || is(data)
+
+const isWhole: Is<number> = (data): data is number => Number.isInteger(data)
+
+/** One of which something more is so. */
+const where =
+  <T>(is: Is<T>, isSo: (value: T) => boolean): Is<T> =>
+  (data): data is T =>
+    is(data) && isSo(data)
+
+const whole =
+  (least: number, most: number): Is<number> =>
+  (data): data is number =>
+    isWhole(data) && data >= least && data <= most
+
+/** One of the keys of a record. */
+const keyOf =
+  <K extends string>(record: Readonly<Record<K, unknown>>): Is<K> =>
+  (data): data is K =>
+    typeof data === "string" && Object.hasOwn(record, data)
+
+const isBoolean: Is<boolean> = (data) => typeof data === "boolean"
+const isTrue: Is<true> = (data) => data === true
+const isId: Is<string> = (data): data is string =>
+  typeof data === "string" && data !== "" && data.length <= LONGEST_ID
+
+const isPlan = keyOf<Guest["plan"]>({
+  ...{ wait: 0, walk: 0, inspect: 0, stay: 0, return: 0, complain: 0 },
+})
+
+const idsOf = (list: readonly Readonly<{ id: string }>[]) =>
+  new Set(list.map(({ id }) => id))
+
+/** The state in this data, or null if any of it is wrong. */
+export const stateOf = (
+  data: unknown,
+  world: World,
+  config: Config = CONFIG,
+): GameState | null => {
+  const isGuestRoom = keyOf(world.guestRooms)
+
+  /** People stay inside, but mud can reach out a little. */
+  const isInside = ({ map, x, y }: Place) =>
+    [
+      [x, world.maps[map].width],
+      [y, world.maps[map].height],
+    ].every(([at, size]) =>
+      whole(-config.unitsPerTile, size + config.unitsPerTile)(at),
+    )
+  const place = { map: keyOf(world.maps), x: isWhole, y: isWhole }
+  const isPlace = where(recordOf<Place>(place), isInside)
+
+  const isPlayer = recordOf<Player>({
+    id: isId,
+    place: isPlace,
+    workIn: maybe(whole(0, config.tapSteps)),
+    talk: maybe(recordOf({ guest: isId, line: keyOf<LineId>(DIALOGUE) })),
+    skips: maybe(isTrue),
+  })
+
+  const isGuest = recordOf<Guest>({
+    id: isId,
+    place: isPlace,
+    plan: isPlan,
+    room: orNull(isGuestRoom),
+    moved: isBoolean,
+    looked: whole(0, config.inspectSteps - 1),
+    wet: isBoolean,
+    sinceMud: whole(0, config.mudEvery - 1),
+  })
+
+  const { width, height } = config.mudPatch
+  const isMud = recordOf<Mud>({
+    ...place,
+    id: isId,
+    width: whole(1, width),
+    height: whole(1, height),
+    work: whole(0, config.mudWorkSteps - 1),
+  })
+
+  const fixtures = Object.values(world.maps).flatMap((room) => room.fixtures)
+  const isFixture = (workSteps: number) =>
+    where(
+      recordOf<FixtureState>({
+        done: isBoolean,
+        work: whole(0, workSteps - 1),
+      }),
+      ({ done, work }) => !(done && work > 0),
+    )
+
+  const isPerson = recordOf<Exclude<KeyHolder, "rack">>({
+    kind: keyOf({ player: 0, guest: 0 }),
+    id: isId,
+  })
+  const isHolder: Is<KeyHolder> = (data) => data === "rack" || isPerson(data)
+
+  const isState = recordOf<GameState>({
+    step: whole(0, MOST_STEPS),
+    playFrom: orNull(whole(0, MOST_STEPS)),
+    random: whole(0, 2 ** 32 - 1),
+    players: listOf(isPlayer),
+    fixtures: recordOf(
+      Object.fromEntries(
+        fixtures.map(({ id, workSteps }) => [id, isFixture(workSteps)]),
+      ),
+    ),
+    keys: recordOf(
+      Object.fromEntries(
+        Object.keys(world.guestRooms).map((room) => [room, isHolder]),
+      ),
+    ),
+    mud: listOf(where(isMud, isInside)),
+    guests: listOf(
+      where(isGuest, ({ plan, room }) => (room === null) === (plan === "wait")),
+    ),
+    payments: listOf(
+      recordOf<Payment>({
+        guest: isId,
+        room: isGuestRoom,
+        amount: whole(0, MOST_MONEY),
+      }),
+    ),
+  })
+  if (!isState(data)) return null
+
+  const { step, playFrom, players, keys, mud, guests } = data
+  const ids = { player: idsOf(players), guest: idsOf(guests) }
+  const isRight =
+    (playFrom === null || playFrom <= step) &&
+    players.length > 0 &&
+    ids.player.size === players.length &&
+    ids.guest.size === guests.length &&
+    idsOf([...fixtures, ...mud]).size === fixtures.length + mud.length &&
+    players.every(({ talk }) => !talk || ids.guest.has(talk.guest)) &&
+    Object.values(keys).every(
+      (holder) => holder === "rack" || ids[holder.kind].has(holder.id),
+    )
+  return isRight ? data : null
+}

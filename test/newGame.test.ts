@@ -481,6 +481,16 @@ describe("startGame", () => {
       expect(document.querySelectorAll("canvas")).toHaveLength(1)
     })
 
+    it("says when the other window has another version", async () => {
+      window.history.replaceState(null, "", "/?new&locale=en&seat=2")
+      await start()
+      const host = createWindowTransport(openChannel)
+      host.listen((link) => link.send({ kind: "hello", version: 0 }))
+      await deliver()
+      expect(screen.getByRole("status").textContent).toMatch(/older version/)
+      host.close()
+    })
+
     it("leaves the seat when the game is stopped", async () => {
       window.history.replaceState(null, "", "/?new&seat=1")
       await start()

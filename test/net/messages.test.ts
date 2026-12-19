@@ -13,9 +13,42 @@ it("reads a state, and nothing else as one", () => {
     expect(stateIn(other)).toBeNull()
 })
 
-it("reads an input, which is none if it is malformed", () => {
-  expect(inputIn({ kind: "input", input })).toEqual(input)
-  expect(inputIn({ kind: "input", input: { moveX: 5 } })).toEqual(NO_INPUT)
-  for (const other of [null, "input", { kind: "state", state }, { input }])
+it("reads no state that this inn can't have", () => {
+  const [ann] = state.players
+  const lost = { ...ann, place: { ...ann.place, map: "attic" } }
+  expect(stateIn({ kind: "state" })).toBeNull()
+  expect(stateIn({ kind: "state", state: { step: 1 } })).toBeNull()
+  expect(
+    stateIn({ kind: "state", state: { ...state, players: [lost] } }),
+  ).toBeNull()
+})
+
+it("reads an input and its number", () => {
+  const message = { kind: "input", number: 3, input }
+  expect(inputIn(message)).toStrictEqual({ number: 3, input })
+  const answer = { ...input, choice: "noRoomTonight" }
+  expect(inputIn({ ...message, input: answer })?.input).toEqual(answer)
+})
+
+it("reads no input that is malformed", () => {
+  const message = { kind: "input", number: 3, input }
+  for (const other of [
+    ...[null, "input", { kind: "state", state }, { input }],
+    { kind: "input", number: 3 },
+    { ...message, input: { moveX: 5 } },
+    { ...message, input: { ...input, choice: "x" } },
+    { ...message, input: { ...input, choice: "x".repeat(100_000) } },
+    ...[undefined, 0, -1, 1.5, "3", 2 ** 60].map((number) => ({
+      ...message,
+      number,
+    })),
+  ])
     expect(inputIn(other)).toBeNull()
+})
+
+it("lets nobody say of their own input that it only stands in for one", () => {
+  const late = { ...input, isLate: true }
+  expect(
+    inputIn({ kind: "input", number: 1, input: late })?.input,
+  ).toStrictEqual(input)
 })

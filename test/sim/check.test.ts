@@ -1,0 +1,159 @@
+import { describe, expect, it } from "vitest"
+import { stateOf } from "@/src/sim/check"
+import { CONFIG } from "@/src/sim/config"
+import { innWorld } from "@/src/sim/rooms"
+import { createGame, type GameState, type Guest } from "@/src/sim/state"
+
+const game = createGame(innWorld, { seed: 1, players: ["ann", "bob"] })
+const [ann, bob] = game.players
+const guest: Guest = { ...game.guests[0], plan: "walk", room: "room-1" }
+const MUD = {
+  ...{ id: "mud-9-soaked-guest", map: "hallway", x: 30_000, y: 25_000 },
+  ...{ width: 2400, height: 1200, work: 3 },
+}
+const payment = { guest: guest.id, room: "room-1", amount: 50 }
+
+/** A state with something in every field. */
+const state: GameState = {
+  ...game,
+  step: 90,
+  players: [
+    { ...ann, talk: { guest: guest.id, line: "assigned" } },
+    { ...bob, workIn: 2 },
+  ],
+  fixtures: { ...game.fixtures, "leak-1": { done: false, work: 5 } },
+  keys: {
+    "room-1": { kind: "guest", id: guest.id },
+    "room-2": { kind: "player", id: "bob" },
+  },
+  mud: [MUD],
+  guests: [guest],
+  payments: [payment],
+}
+
+const read = (data: unknown) => stateOf(data, innWorld)
+const copy = (data: unknown) => JSON.parse(JSON.stringify(data)) as unknown
+
+describe("stateOf", () => {
+  it("gives back a state that came as JSON", () => {
+    expect(read(copy(game))).toEqual(game)
+    expect(read(copy(state))).toEqual(state)
+    const scene = createGame(innWorld, { seed: 1, players: ["a"], scene: true })
+    const asked = { ...scene, players: [{ ...scene.players[0], skips: true }] }
+    expect(read(copy(asked))).toEqual(asked)
+  })
+
+  it.each([undefined, null, 1, "state", [], [state], {}, () => state])(
+    "takes %o for no state",
+    (data) => expect(read(data)).toBeNull(),
+  )
+
+  it.each(Object.keys(state))("needs %s", (field) => {
+    expect(read({ ...state, [field]: undefined })).toBeNull()
+    expect(read({ ...state, [field]: "x" })).toBeNull()
+    expect(read({ ...state, [field]: {} })).toBeNull()
+  })
+
+  /*
+   * So a field that is new in the game fails here and in every story, until
+   * src/sim/check.ts knows it.
+   */
+  it.each<[string, object]>([
+    ["the game", { weather: "rain" }],
+    ["a player", { players: [{ ...ann, hat: "red" }, bob] }],
+    ["a place", { players: [{ ...ann, place: { ...ann.place, z: 1 } }, bob] }],
+    ["a guest", { guests: [{ ...guest, hat: "red" }] }],
+    ["mud", { mud: [{ ...MUD, depth: 2 }] }],
+    ["a payment", { payments: [{ ...payment, tip: 5 }] }],
+    [
+      "a fixture",
+      {
+        fixtures: { ...state.fixtures, "bed-1": { done: true, work: 0, x: 1 } },
+      },
+    ],
+    ["a key's holder", { keys: { "room-1": "rack", "room-2": {} } }],
+    ["one named like a prototype", JSON.parse('{ "__proto__": {} }') as object],
+  ])("refuses a field it doesn't know in %s", (_, change) => {
+    const changed = { ...state } as object
+    for (const [key, value] of Object.entries(change))
+      Object.defineProperty(changed, key, { value, enumerable: true })
+    expect(read(changed)).toBeNull()
+  })
+
+  const withAnn = (change: object) => ({
+    players: [{ ...ann, ...change }, bob],
+  })
+  const at = (change: object) => withAnn({ place: { ...ann.place, ...change } })
+  const withGuest = (change: object) => ({ guests: [{ ...guest, ...change }] })
+  const withMud = (change: object) => ({ mud: [{ ...MUD, ...change }] })
+  const withPaid = (change: object) => ({
+    payments: [{ ...payment, ...change }],
+  })
+  const withLeak = (change: object) => ({
+    fixtures: {
+      ...state.fixtures,
+      "leak-1": { done: false, work: 0, ...change },
+    },
+  })
+  const heldBy = (holder: unknown) => ({
+    keys: { "room-1": "rack", "room-2": holder },
+  })
+
+  it.each<[string, object]>([
+    ["a step that isn't whole", { step: 1.5 }],
+    ["a step below zero", { step: -1 }],
+    ["a step too far", { step: 1e300 }],
+    ["play from later than now", { playFrom: 91 }],
+    ["a random number out of range", { random: 2 ** 32 }],
+    ["nobody in it", { players: [], keys: game.keys }],
+    ["two players with one id", { players: [ann, bob, ann] }],
+    ["a player without a name", withAnn({ id: "" })],
+    ["a player with an endless name", withAnn({ id: "a".repeat(65) })],
+    ["a player in no room", at({ map: "attic" })],
+    ["a player in a room of every record", at({ map: "toString" })],
+    ["a player far outside", at({ x: 1e9 })],
+    ["a player left of everything", at({ x: -9000 })],
+    ["a player between two units", at({ y: 18_000.5 })],
+    ["a player nowhere", at({ x: null })],
+    ["a press that waits too long", withAnn({ workIn: CONFIG.tapSteps + 1 })],
+    ["a talk with nobody", withAnn({ talk: { guest: "x", line: "assigned" } })],
+    [
+      "a line nobody says",
+      withAnn({ talk: { guest: guest.id, line: "constructor" } }),
+    ],
+    ["a skip that is no skip", withAnn({ skips: false })],
+    ["a fixture missing", { fixtures: { "leak-1": { done: false, work: 0 } } }],
+    ["a fixture done by half", withLeak({ done: 1 })],
+    ["more work than there is", withLeak({ work: 160 })],
+    ["work on what is done", withLeak({ done: true, work: 1 })],
+    ["a key missing", { keys: { "room-1": "rack" } }],
+    ["a key held by a wall", heldBy({ kind: "wall", id: "ann" })],
+    ["a key held by nobody here", heldBy({ kind: "player", id: guest.id })],
+    ["a key held by no guest here", heldBy({ kind: "guest", id: "bob" })],
+    ["a plan nobody has", withGuest({ plan: "dance" })],
+    ["a room nobody can have", withGuest({ room: "hallway" })],
+    ["a guest who walks to no room", withGuest({ room: null })],
+    ["a guest who looked too long", withGuest({ looked: 60 })],
+    ["a guest neither wet nor dry", withGuest({ wet: null })],
+    ["mud that should be there by now", withGuest({ sinceMud: 4000 })],
+    ["two guests with one id", { guests: [guest, guest] }],
+    ["mud with no size", withMud({ width: 0 })],
+    ["mud bigger than the room", withMud({ height: 1e6 })],
+    ["mud that is clean", withMud({ work: CONFIG.mudWorkSteps })],
+    ["mud twice", { mud: [MUD, MUD] }],
+    ["mud with the id of a leak", withMud({ id: "leak-1" })],
+    ["a list with nothing in it but its length", { mud: new Array(3) }],
+    ["payments with a gap", { payments: [payment].concat(new Array(1)) }],
+    ["too much mud", { mud: Array(1e5).fill(MUD) }],
+    ["a payment for no room", withPaid({ room: "hallway" })],
+    ["a payment by nobody", withPaid({ guest: 5 })],
+    ["a payment of less than nothing", withPaid({ amount: -50 })],
+  ])("refuses %s", (_, change) => {
+    expect(read({ ...state, ...change })).toBeNull()
+  })
+
+  it("takes a payment of a guest who has left since", () => {
+    const left = { ...game, payments: [{ ...payment, guest: "someone" }] }
+    expect(read(left)).toBe(left)
+  })
+})

@@ -7,6 +7,8 @@ const MOST_LATE = 5
 /** With more waiting than this, they catch up at once, until few are left. */
 const MOST_WAITING = 5
 const FEW_WAITING = 2
+/** No one who plays gets this far behind, so only the last of them are kept. */
+const MOST_KEPT = 10 * CONFIG.stepsPerSecond
 /** With some left over for so many steps in a row, one is skipped. */
 const SPARE_STEPS = 10
 
@@ -58,6 +60,7 @@ export const createInputQueue = (): InputQueue => {
   return {
     add(input) {
       waiting.push(input)
+      if (waiting.length > MOST_KEPT) waiting.shift()
     },
     update() {},
     takeInput() {

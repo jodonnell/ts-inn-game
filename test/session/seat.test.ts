@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { CloseReason, Connection, Transport } from "@/src/net/connection"
+import { VERSION } from "@/src/net/hello"
 import { createWindowTransport } from "@/src/net/windows"
 import type { InputSource } from "@/src/session/controls"
 import type { Game } from "@/src/session/localGame"
@@ -449,7 +450,12 @@ const fakeLink = () => {
 }
 
 describe("each link", () => {
-  /** Plays as a seat, with links that the test makes. */
+  const first = createGame(innWorld, { seed: 7, players: ["p1", "p2"] })
+
+  /**
+   * Plays as a seat, with links that the test makes. Their other ends say hello
+   * as soon as they are there, unless they have no version.
+   */
   const withLinks = async (seat: Seat) => {
     let onConnection: (connection: Connection) => void = () => {}
     const take = (listener: typeof onConnection) => {
@@ -457,44 +463,155 @@ describe("each link", () => {
     }
     const transport = { listen: take, connect: take, close() {} }
     const each = await openWindow(seat, { transport })
-    return { each, connect: (link: Connection) => onConnection(link) }
+    const connect = (version: number | null = VERSION) => {
+      const link = fakeLink()
+      onConnection(link.connection)
+      if (version !== null) link.receive({ kind: "hello", version })
+      return link
+    }
+    return { each, connect }
   }
 
   it("is replaced when a new window 2 comes, though the old said nothing", async () => {
     const { each, connect } = await withLinks(1)
-    const [old, next] = [fakeLink(), fakeLink()]
-    connect(old.connection)
-    connect(next.connection)
+    const [old, next] = [connect(), connect()]
     expect(old.connection.close).toHaveBeenCalledExactlyOnceWith("replaced")
     expect(next.connection.close).not.toHaveBeenCalled()
     const { length } = old.sent
     for (let i = 0; i < 5; i += 1) each.pass(STEP_MS)
     expect(old.sent).toHaveLength(length)
-    expect(next.sent).toHaveLength(6)
+    // Its hello, the state as it was, and five more
+    expect(next.sent).toHaveLength(7)
   })
 
   it("is sent nothing once it is closed", async () => {
     const { each, connect } = await withLinks(1)
-    const { sent, connection } = fakeLink()
-    connect(connection)
+    const { sent, connection } = connect()
     each.pass(STEP_MS)
-    expect(sent).toHaveLength(2)
+    expect(sent).toHaveLength(3)
     connection.close()
     for (let i = 0; i < 5; i += 1) each.pass(STEP_MS)
-    expect(sent).toHaveLength(2)
+    expect(sent).toHaveLength(3)
   })
 
   it("passes on no state that is old or comes again", async () => {
     const { each, connect } = await withLinks(2)
-    const { connection, receive } = fakeLink()
-    connect(connection)
-    const first = createGame(innWorld, { seed: 1, players: ["p1", "p2"] })
+    const { receive } = connect()
     receive({ kind: "state", state: { ...first, step: 3 } })
     const seen: number[] = []
     each.game().watch(({ step }) => seen.push(step))
     for (const step of [5, 4, 5, 6])
       receive({ kind: "state", state: { ...first, step } })
     expect(seen).toEqual([3, 5, 6])
+  })
+
+  it("tells in both seats that the other window has another version", async () => {
+    for (const seat of [1, 2] as const) {
+      const { each, connect } = await withLinks(seat)
+      const { sent, receive, connection } = connect(VERSION + 1)
+      expect(sent).toEqual([{ kind: "hello", version: VERSION }])
+      expect(each.views.at(-1)).toEqual({ status: "otherVersion", game: null })
+      receive({ kind: "state", state: first })
+      expect(each.views).toHaveLength(2)
+      // It reloads, and is the same then.
+      connection.close()
+      expect(each.status()).toBe("waiting")
+      connect().receive({ kind: "state", state: first })
+      expect(each.status()).toBe("playing")
+    }
+  })
+
+  it.each([null, VERSION + 1])(
+    "leaves the game alone if who comes has version %o",
+    async (version) => {
+      const { each, connect } = await withLinks(1)
+      const guest = connect()
+      const other = connect(version)
+      each.pass(STEP_MS)
+      expect(guest.connection.close).not.toHaveBeenCalled()
+      expect(guest.sent).toHaveLength(3)
+      expect(other.sent).toHaveLength(1)
+      other.connection.close()
+      each.pass(STEP_MS)
+      expect(guest.sent).toHaveLength(4)
+      expect(each.views.map(({ status }) => status)).toEqual([
+        ...["waiting", "playing"],
+      ])
+    },
+  )
+
+  it("says so over a game whose player came back with another version", async () => {
+    const { each, connect } = await withLinks(1)
+    connect().connection.close()
+    const game = each.game()
+    const other = connect(VERSION + 1)
+    expect(each.views.at(-1)).toEqual({ status: "otherVersion", game })
+    other.connection.close()
+    expect(each.views.at(-1)).toEqual({ status: "playing", game })
+  })
+
+  it("forgets a window of another version once player 2 is back", async () => {
+    const { each, connect } = await withLinks(1)
+    // It crashes, and nobody is told.
+    connect(VERSION + 1)
+    connect().connection.close()
+    expect(each.status()).toBe("playing")
+  })
+
+  const rubbish = [
+    ...[null, 5, "state", [], {}, { kind: "hello" }, { kind: "state" }],
+    { kind: "state", state: { ...first, step: 1e300 } },
+    { kind: "state", state: { ...first, step: 50, guests: null } },
+    { kind: "input", number: 2 },
+    { kind: "input", number: "2", input: { ...NO_INPUT, ...press } },
+    { kind: "input", number: 2, input: { ...NO_INPUT, ...press, moveX: 9 } },
+  ]
+
+  it("doesn't let rubbish change or stop a game", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+    const one = await withLinks(1)
+    const guest = one.connect()
+    const two = await withLinks(2)
+    const host = two.connect()
+    rubbish.forEach(host.receive)
+    expect(two.each.status()).toBe("waiting")
+    host.receive({ kind: "state", state: first })
+    for (let i = 0; i < 8; i += 1) {
+      rubbish.forEach(guest.receive)
+      rubbish.forEach(host.receive)
+      one.each.pass(STEP_MS)
+    }
+    expect(one.each.state()).toEqual({ ...first, step: 8, random: 7 })
+    expect(two.each.state()).toEqual(first)
+    // Once for each link, so that a mistake in the check itself is no riddle.
+    const said = ["Something the other window sent was refused."]
+    expect(warn.mock.calls).toEqual([said, said])
+    warn.mockRestore()
+  })
+
+  it("takes no state without this window's player", async () => {
+    const { each, connect } = await withLinks(2)
+    const { receive } = connect()
+    const [p1] = first.players
+    receive({ kind: "state", state: { ...first, players: [p1] } })
+    expect(each.status()).toBe("waiting")
+  })
+
+  it("uses no input that is old or comes again", async () => {
+    const { each, connect } = await withLinks(1)
+    const go = { kind: "input", input: { ...NO_INPUT, ...press } }
+    const send = (link: ReturnType<typeof connect>, ...numbers: number[]) => {
+      numbers.forEach((number) => link.receive({ ...go, number }))
+      for (let i = 0; i < 12; i += 1) each.pass(STEP_MS)
+      return playerIn(each.state(), "p2").place.map
+    }
+    const guest = connect()
+    expect(send(guest, 2, 2, 1)).toBe("room-1")
+    expect(send(guest, 1, 2)).toBe("room-1")
+    expect(send(guest, 3)).toBe("hallway")
+    // A window that comes back counts from 1 again.
+    guest.connection.close()
+    expect(send(connect(), 1)).toBe("room-1")
   })
 })
 

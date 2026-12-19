@@ -37,6 +37,7 @@ type Language = Readonly<{
   needsWebGL: string
   waitingFor: string
   taken: string
+  otherVersion: string
   lost: string
   play: string
   skip: string
@@ -114,6 +115,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       "Waiting for player {{seat}}. Open this address in another window, with seat={{seat}} instead of seat={{own}}, and keep both windows in view, side by side.",
     taken:
       "Player {{seat}} is already playing in another window. Go on there, or close that window and reload this one.",
+    otherVersion:
+      "One of you has an older version of the game. Reload both windows to play together.",
     lost: "Player 1's window has gone quiet, so the game has stopped. Keep both windows in view, side by side, and it goes on by itself.",
     play: "Play",
     skip: "Skip",
@@ -189,6 +192,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       "Esperando al jugador {{seat}}. Abre esta dirección en otra ventana, con seat={{seat}} en vez de seat={{own}}, y deja las dos a la vista, una al lado de la otra.",
     taken:
       "El jugador {{seat}} ya está jugando en otra ventana. Sigue allí, o cierra esa ventana y recarga esta.",
+    otherVersion:
+      "Uno de los dos tiene una versión más antigua del juego. Recargad las dos ventanas para jugar juntos.",
     lost: "La ventana del jugador 1 no responde y el juego se ha parado. Deja las dos ventanas a la vista, una al lado de la otra, y seguirá solo.",
     play: "Jugar",
     skip: "Saltar",
@@ -245,6 +250,8 @@ export const createWords = (locale: Locale) => {
     waitingFor: (seat: Seat) => i18n.t("waitingFor", { seat, own: 3 - seat }),
     /** Another window plays as this one's player. */
     taken: (seat: Seat) => i18n.t("taken", { seat }),
+    /** The two windows have different versions of the game. */
+    otherVersion: () => i18n.t("otherVersion"),
     /** Nothing has come from the window that runs the game for a while. */
     lost: () => i18n.t("lost"),
     /** Starts a game. */

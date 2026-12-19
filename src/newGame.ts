@@ -143,6 +143,7 @@ export const startGame = (reload = () => window.location.reload()) => {
         const notices: Record<typeof status, Notice | null> = {
           taken: { kind: "taken", seat },
           waiting: { kind: "waiting", seat: seat === 1 ? 2 : 1 },
+          otherVersion: { kind: "otherVersion" },
           playing: null,
           lost: { kind: "lost" },
         }

@@ -43,11 +43,10 @@ const ownField = (data: unknown, key: string): unknown =>
 const DIRECTIONS: readonly Direction[] = [-1, 0, 1]
 
 /**
- * One player's input, from inputs that may have come over the network. If any
- * part of it is missing or malformed, all of it counts as no input.
+ * An input in data that may have come over the network, or null if any part of
+ * it is missing or malformed.
  */
-export const inputOf = (inputs: unknown, playerId: string): PlayerInput => {
-  const sent = ownField(inputs, playerId)
+export const readInput = (sent: unknown): PlayerInput | null => {
   const directionOf = (key: keyof PlayerInput) =>
     DIRECTIONS.find((direction) => direction === ownField(sent, key))
   const moveX = directionOf("moveX")
@@ -62,5 +61,9 @@ export const inputOf = (inputs: unknown, playerId: string): PlayerInput => {
     typeof interactHeld === "boolean" &&
     (choice === null || typeof choice === "string")
     ? { moveX, moveY, interactPressed, interactHeld, choice, ...late }
-    : NO_INPUT
+    : null
 }
+
+/** One player's input. If it is missing or malformed, it counts as none. */
+export const inputOf = (inputs: unknown, playerId: string): PlayerInput =>
+  readInput(ownField(inputs, playerId)) ?? NO_INPUT

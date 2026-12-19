@@ -40,6 +40,7 @@ it.each([
   [{ kind: "waiting", seat: 2 }, /^Waiting for player 2\b.*seat=2/],
   [{ kind: "waiting", seat: 1 }, /^Waiting for player 1\b.*seat=1/],
   [{ kind: "taken", seat: 1 }, /^Player 1 is already playing/],
+  [{ kind: "otherVersion" }, /^One of you has an older version\b.*reload/i],
 ] as const)("says why there is no game: %o", (notice, text) => {
   render(<App locale="en" playing={null} notice={notice} />)
   expect(screen.getByRole("status").textContent).toMatch(text)
