@@ -1,3 +1,4 @@
+import { NO_INPUT } from "@/src/sim/input"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { lineTo } from "@/src/sim/talking"
@@ -40,6 +41,8 @@ type LocalGameOptions = LoopTime &
     seed: number
     /** It starts with the opening scene, and not at once with play. */
     scene?: boolean
+    /** A saved game to go on with, instead of a new one. */
+    from?: GameState
     /** It goes on while the page is hidden, as somebody else plays in it too. */
     keepsGoing?: boolean
     /** Where each player's input comes from, by player id. */
@@ -50,12 +53,18 @@ type LocalGameOptions = LoopTime &
 export const createLocalGame = ({
   seed,
   scene,
+  from,
   players,
   ...time
 }: LocalGameOptions): Game => {
-  let current = createGame(innWorld, {
-    ...{ seed, scene, players: Object.keys(players) },
-  })
+  let current =
+    from ?? createGame(innWorld, { seed, scene, players: Object.keys(players) })
+  /** Whoever was in a saved game and isn't in this one. Nobody can join it. */
+  const gone = Object.fromEntries(
+    current.players
+      .filter(({ id }) => !Object.hasOwn(players, id))
+      .map(({ id }) => [id, { ...NO_INPUT, away: "forGood" as const }]),
+  )
   let previous = current
   const watchers = createWatchers(() => current)
   const sources = Object.values(players)
@@ -65,14 +74,14 @@ export const createLocalGame = ({
     onRun: () => sources.forEach((source) => source.release()),
     onFrame: () => sources.forEach((source) => source.update()),
     step() {
-      const inputs = Object.fromEntries(
+      const taken = Object.fromEntries(
         Object.entries(players).map(([id, source]) => [
           id,
           source.takeInput(lineTo(current, id)),
         ]),
       )
       previous = current
-      current = tick(innWorld, current, inputs)
+      current = tick(innWorld, current, { ...gone, ...taken })
       watchers.tell(current)
     },
   })

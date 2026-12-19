@@ -49,6 +49,11 @@ type HostGameOptions = LoopTime &
     seed: number
     /** It starts with the opening scene, and not at once with play. */
     scene?: boolean
+    /**
+     * A saved game to go on with, instead of a new one. Until somebody is let in,
+     * player 2 is as one whose link was lost.
+     */
+    from?: GameState
     controls: InputSource
   }>
 
@@ -56,19 +61,20 @@ type HostGameOptions = LoopTime &
 export const createHostGame = ({
   seed,
   scene,
+  from,
   controls,
   ...time
 }: HostGameOptions) => {
   const { now = () => performance.now() } = time
   const inputs = createInputQueue()
   /** When they are away for good, if nobody comes for player 2 until then. */
-  let keptUntil: number | null = null
+  let keptUntil: number | null = from ? now() + KEPT_MS : null
   const takeInput: InputSource["takeInput"] = (line) => {
     if (keptUntil === null) return inputs.takeInput(line)
     return { ...NO_INPUT, away: now() < keptUntil ? "briefly" : "forGood" }
   }
   const game = createLocalGame({
-    ...{ seed, scene, keepsGoing: true },
+    ...{ seed, scene, from, keepsGoing: true },
     players: { [PLAYERS[1]]: controls, [PLAYERS[2]]: { ...inputs, takeInput } },
     ...time,
   })

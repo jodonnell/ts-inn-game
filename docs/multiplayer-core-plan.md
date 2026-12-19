@@ -264,7 +264,31 @@ being needed in more places at once than you have people.
 
 ## Stage 4: saving
 
-- [ ] 4.1 **Save and load** the whole state, with a version number and checks on loading.
+- [x] 4.1 **Save and load** the whole state, with a version number and checks on loading.
+
+      **From 4.1, for the next items:** `writeSave(state)` in `src/save/format.ts` gives a text, and
+      `readSave(text)` the state, or the `problem` with it: `tooLong`, `notASave`, `newer` or `damaged`. It
+      never throws. `SAVE_VERSION` is apart from the network's `VERSION`, and only rises with an upgrade in
+      `UPGRADES`, which makes a save of one version into one of the next. `test/save/version.test.ts`
+      reminds you when one of these changes: the fields of the state, the guests' plans and lines, what
+      blocks the way in the rooms, where guests wait, and the numbers it lists. It doesn't notice other
+      limits in `check.ts`, or a new check there of how things fit together: think of older saves yourself
+      then. Until 4.2 is out there are none to upgrade, so it is enough to put what is new in the test.
+
+      - 4.2: `from` starts a saved game, in `createLocalGame` and `createHostGame`. Alone, everybody
+        else in it is away for good, and their key goes back on the rack. A host's player 2 is away until
+        somebody is let in, and keeps their key for a minute.
+      - 4.2: who is in the saved game isn't checked there. `createHostGame` needs `p1` and `p2`, so a game
+        begun alone has no place for a friend yet, and a friend who hosts from their copy would play `p1`,
+        the other one's manager. The names of the players aren't in a save either.
+      - 4.2: a game can be saved in any step, also in the scene or a conversation. It then goes on from
+        there, and the scene or the conversation isn't shown from its start.
+      - 4.2: a game saved in the quarter of a second in which E could still be a tap or a hold does the tap
+        on loading, as E is up then. Nothing is doubled or lost by it.
+      - 4.2: say each problem in words. A save that was cut off is `notASave`, as it is no JSON any more. So
+        never save over anything that couldn't be read, whatever the problem.
+      - If a wall or furniture moves, an upgrade must move whoever was saved in its place, or they are stuck.
+        A save edited by hand can put somebody in a wall too: nothing fails, but they can't walk.
 - [ ] 4.2 **Autosave and continue,** by the host, with a copy for the friend so either can host next time.
 - [ ] 4.3 **Save codes,** to move a game between computers.
 

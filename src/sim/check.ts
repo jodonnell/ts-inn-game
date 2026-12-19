@@ -186,15 +186,21 @@ export const stateOf = (
 
   const { step, playFrom, players, keys, mud, guests } = data
   const ids = { player: idsOf(players), guest: idsOf(guests) }
+  const talkedTo = players.flatMap(({ talk }) => talk?.guest ?? [])
   const isRight =
     (playFrom === null || playFrom <= step) &&
     players.length > 0 &&
     ids.player.size === players.length &&
     ids.guest.size === guests.length &&
     idsOf([...fixtures, ...mud]).size === fixtures.length + mud.length &&
-    players.every(({ talk }) => !talk || ids.guest.has(talk.guest)) &&
-    Object.values(keys).every(
-      (holder) => holder === "rack" || ids[holder.kind].has(holder.id),
+    talkedTo.every((id) => ids.guest.has(id)) &&
+    new Set(talkedTo).size === talkedTo.length &&
+    Object.entries(keys).every(
+      ([map, holder]) =>
+        holder === "rack" ||
+        (holder.kind === "player"
+          ? ids.player.has(holder.id)
+          : guests.some(({ id, room }) => id === holder.id && room === map)),
     )
   return isRight ? data : null
 }

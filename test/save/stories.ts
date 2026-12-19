@@ -1,0 +1,90 @@
+import { NO_INPUT } from "@/src/sim/input"
+import type { GameState } from "@/src/sim/state"
+import {
+  doorTo,
+  hookOf,
+  Story,
+  theGuest,
+  theLeak,
+  type Person,
+  type Script,
+} from "../sim/play"
+
+/* Stories in which a bit of everything happens, to save in the middle of. */
+
+/** Whether a state is one to save at. */
+export type Moment = (state: GameState) => boolean
+
+export const planIs =
+  (plan: string): Moment =>
+  ({ guests }) =>
+    guests.some((guest) => guest.plan === plan)
+export const hears =
+  (line: string): Moment =>
+  ({ players }) =>
+    players.some(({ talk }) => talk?.line === line)
+
+function* giveRoom2(me: Person): Script {
+  yield* me.goAndTap(theGuest)
+  yield* me.hear("needsRoom")
+  yield* me.answer("seeWhatICanDo")
+  yield* me.hearOut("willWait")
+  yield* me.goAndTap(hookOf("room-2"))
+  yield* me.goAndTap(theGuest)
+  yield* me.hearOut("assigned")
+}
+
+/** The guest comes back from the leak, and gets room 1. */
+function* moveToRoom1(me: Person): Script {
+  yield* me.waitUntil("the guest is back", planIs("complain"))
+  yield* me.goAndTap(theGuest)
+  yield* me.hearOut("complaint")
+  yield* me.goAndTap(hookOf("room-1"))
+  yield* me.goAndTap(theGuest)
+  yield* me.hearOut("reassigned")
+  yield* me.waitUntil("the guest has settled in", planIs("stay"))
+  yield* me.cleanAllMud()
+}
+
+export const playAlone = () => {
+  const alone = new Story(["ann"])
+  alone.play({
+    *ann(me) {
+      yield* giveRoom2(me)
+      yield* moveToRoom1(me)
+      yield* me.goThroughDoorTo("room-2")
+      yield* me.containLeak()
+    },
+  })
+  return alone
+}
+
+/** Two players, who are in different rooms for much of it. */
+export const playTogether = () => {
+  const together = new Story(["ann", "bob"])
+  together.play({
+    *ann(me) {
+      yield* me.waitUntil("Bob is there", ({ players }) => {
+        return players[1].place.map === "room-2"
+      })
+      yield* giveRoom2(me)
+      yield* me.waitUntil("the guest is back", planIs("complain"))
+      yield* me.waitUntil("the key is back", ({ keys }) => {
+        return keys["room-1"] === "rack"
+      })
+      yield* moveToRoom1(me)
+    },
+    *bob(me) {
+      yield* me.goThroughDoorTo("room-2")
+      yield* me.goTo(theLeak)
+      yield* me.holdUntil("Ann is done talking", hears("willWait"))
+      yield* me.goTo(doorTo("hallway"))
+      yield* me.goAndTap(hookOf("room-1"))
+      for (let i = 0; i < 100; i += 1) yield { ...NO_INPUT, away: "briefly" }
+      yield { ...NO_INPUT, away: "forGood" }
+      yield* me.waitUntil("there is mud", ({ mud }) => mud.length > 0)
+      yield* me.cleanAllMud()
+    },
+  })
+  return together
+}

@@ -5,6 +5,8 @@ import type { InputSource } from "@/src/session/controls"
 import { createHostGame, followHost } from "@/src/session/together"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT } from "@/src/sim/input"
+import { innWorld } from "@/src/sim/rooms"
+import { createGame, type GameState } from "@/src/sim/state"
 import { fakeFrames } from "./fakeFrames"
 import { fakeLink } from "./fakeLink"
 
@@ -17,8 +19,8 @@ beforeEach(() => {
   frames = fakeFrames()
 })
 
-const host = () => {
-  const host = createHostGame({ seed: 7, controls, ...frames.options })
+const host = (from?: GameState) => {
+  const host = createHostGame({ seed: 7, controls, from, ...frames.options })
   const admit = () => {
     const link = fakeLink()
     const take = host.admit(link.connection)
@@ -89,6 +91,35 @@ describe("player 2, with nobody at the other end", () => {
 
   it("gives it up at once when they have left", () => {
     expect(playOn("left").key()).toBe("rack")
+  })
+})
+
+describe("a saved game", () => {
+  const key = { kind: "player", id: "p2" } as const
+  const fresh = createGame(innWorld, { seed: 5, players: ["p1", "p2"] })
+  const saved = { ...fresh, step: 80, keys: { ...fresh.keys, "room-1": key } }
+
+  it("goes on with player 2, if somebody is there", () => {
+    const { game, admit } = host(saved)
+    const { sent } = admit()
+    expect(sent[0].state).toEqual(saved)
+    game.start()
+    frames.pass(STEP_MS)
+    expect(sent[1].state).toEqual({ ...saved, step: 81 })
+  })
+
+  it("has player 2 be away until somebody comes, with their key for a minute", () => {
+    const { game, admit } = host(saved)
+    game.start()
+    const state = () => game.getFrame().current
+    for (let i = 0; i < 59; i += 1) frames.pass(1000)
+    expect(state().players.map(({ away }) => away)).toEqual([undefined, true])
+    expect(state().keys["room-1"]).toEqual(key)
+    frames.pass(2000)
+    expect(state().keys["room-1"]).toBe("rack")
+    admit()
+    frames.pass(STEP_MS)
+    expect(state().players[1].away).toBeUndefined()
   })
 })
 

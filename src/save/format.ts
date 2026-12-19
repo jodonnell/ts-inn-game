@@ -1,0 +1,96 @@
+import { stateOf } from "@/src/sim/check"
+import { innWorld } from "@/src/sim/rooms"
+import type { GameState } from "@/src/sim/state"
+
+/**
+ * Makes the state in a save of one version into one of the next. Nothing has
+ * checked it yet, so anything can be wrong with it.
+ */
+export type Upgrade = (state: Readonly<Record<string, unknown>>) => unknown
+
+/**
+ * From version 1 to 2, from 2 to 3, and so on. None may ever go, and one that
+ * has been out may not change, or somebody's game is lost.
+ */
+const UPGRADES: readonly Upgrade[] = []
+
+const versionAfter = (upgrades: readonly Upgrade[]) => upgrades.length + 1
+
+/**
+ * Which version of saves this game writes. Only another upgrade raises it. It
+ * is apart from VERSION in src/net/hello.ts, which rises with any change of the
+ * rules: saves go on through most of those.
+ */
+export const SAVE_VERSION = versionAfter(UPGRADES)
+
+/**
+ * In characters. A game takes about a thousand, and a patch of mud a hundred
+ * more. So no game gets to it, but a text to choke on does.
+ */
+export const LONGEST_SAVE = 2 ** 20
+
+/** Why a save can't be loaded. */
+export type SaveProblem =
+  /** It is longer than any save. */
+  | "tooLong"
+  /** It is something else, or a save that was cut off: that is no JSON. */
+  | "notASave"
+  /** A newer version of the game wrote it. */
+  | "newer"
+  /** The game in it is incomplete, or no game that this inn could have. */
+  | "damaged"
+
+export type ReadSave =
+  | Readonly<{ ok: true; state: GameState }>
+  | Readonly<{ ok: false; problem: SaveProblem }>
+
+type Saved = Readonly<{ version: unknown; state: unknown }>
+
+/** A saved game as text. */
+export const writeSave = (state: GameState): string =>
+  JSON.stringify({ version: SAVE_VERSION, state })
+
+/** What JSON text holds, or undefined if it isn't any. */
+const parse = (text: unknown): unknown => {
+  if (typeof text !== "string") return undefined
+  try {
+    return JSON.parse(text)
+  } catch {
+    return undefined
+  }
+}
+
+const isVersion = (version: unknown): version is number =>
+  Number.isInteger(version) && Number(version) >= 1
+
+/** The state after these upgrades, or null if one of them can't read it. */
+const upgrade = (state: unknown, upgrades: readonly Upgrade[]): unknown => {
+  try {
+    return upgrades.reduce(
+      (before, next) => next(before as Parameters<Upgrade>[0]),
+      state,
+    )
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Reads a saved game. The text can be anything: this never throws. Tests pass
+ * their own upgrades.
+ */
+export const readSave = (
+  text: unknown,
+  upgrades: readonly Upgrade[] = UPGRADES,
+): ReadSave => {
+  if (typeof text === "string" && text.length > LONGEST_SAVE) {
+    return { ok: false, problem: "tooLong" }
+  }
+  const saved = parse(text) as Partial<Saved> | null | undefined
+  const version = saved?.version
+  if (!isVersion(version)) return { ok: false, problem: "notASave" }
+  if (version > versionAfter(upgrades)) return { ok: false, problem: "newer" }
+  const upgraded = upgrade(saved?.state, upgrades.slice(version - 1))
+  const state = stateOf(upgraded, innWorld)
+  return state ? { ok: true, state } : { ok: false, problem: "damaged" }
+}

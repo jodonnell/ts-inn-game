@@ -1,0 +1,164 @@
+import { createHash } from "node:crypto"
+import { expect, it } from "vitest"
+import { SAVE_VERSION } from "@/src/save/format"
+import { CONFIG } from "@/src/sim/config"
+import { DIALOGUE } from "@/src/sim/dialogue"
+import { NO_INPUT } from "@/src/sim/input"
+import { innWorld } from "@/src/sim/rooms"
+import { createGame, type GameState } from "@/src/sim/state"
+import { tick } from "@/src/sim/tick"
+import { playTogether } from "./stories"
+
+/** A scene that one of two has asked to skip. */
+const askedToSkip = () => {
+  const players = ["ann", "bob"]
+  const scene = createGame(innWorld, { seed: 1, players, scene: true })
+  return tick(innWorld, scene, { ann: { ...NO_INPUT, interactPressed: true } })
+}
+
+/** Every field in some data, and what it holds: `players[].id: string`. */
+const fieldsIn = (data: unknown, path = ""): string[] => {
+  if (Array.isArray(data))
+    return data.flatMap((each) => fieldsIn(each, `${path}[]`))
+  if (typeof data !== "object" || data === null)
+    return [`${path}: ${data === null ? "null" : typeof data}`]
+  return Object.entries(data).flatMap(([key, value]) =>
+    fieldsIn(value, path ? `${path}.${key}` : key),
+  )
+}
+
+const shapeOf = (states: readonly GameState[]) =>
+  [...new Set(states.flatMap((state) => fieldsIn(state)))].sort()
+
+const hashOf = (data: unknown) =>
+  createHash("sha256").update(JSON.stringify(data)).digest("hex").slice(0, 12)
+
+/** The words for what guests do, as far as the story has them. */
+const plansIn = (states: readonly GameState[]) => [
+  ...new Set(states.flatMap(({ guests }) => guests.map(({ plan }) => plan))),
+]
+
+/** The numbers that a saved one is counted in or held against. */
+const numbers = () => {
+  const { unitsPerTile, stepsPerSecond, tapSteps, inspectSteps } = CONFIG
+  const { playerHalfSize, mudEvery, mudWorkSteps, mudPatch } = CONFIG
+  return {
+    ...{ unitsPerTile, stepsPerSecond, tapSteps, inspectSteps },
+    ...{ playerHalfSize, mudEvery, mudWorkSteps, mudPatch },
+  }
+}
+
+/** The size of each room, and a hash of all that people can't walk through. */
+const rooms = () =>
+  Object.fromEntries(
+    Object.entries(innWorld.maps).map(([name, room]) => {
+      const { width, height, walls, furniture, fixtures } = room
+      const solid = hashOf([walls, furniture, fixtures])
+      return [name, `${width} x ${height}, ${solid}`]
+    }),
+  )
+
+/** Of version 1 */
+const SHAPE = [
+  "fixtures.bed-1.done: boolean",
+  "fixtures.bed-1.work: number",
+  "fixtures.bed-2.done: boolean",
+  "fixtures.bed-2.work: number",
+  "fixtures.leak-1.done: boolean",
+  "fixtures.leak-1.work: number",
+  "guests[].id: string",
+  "guests[].looked: number",
+  "guests[].moved: boolean",
+  "guests[].place.map: string",
+  "guests[].place.x: number",
+  "guests[].place.y: number",
+  "guests[].plan: string",
+  "guests[].room: null",
+  "guests[].room: string",
+  "guests[].sinceMud: number",
+  "guests[].wet: boolean",
+  "keys.room-1.id: string",
+  "keys.room-1.kind: string",
+  "keys.room-1: string",
+  "keys.room-2.id: string",
+  "keys.room-2.kind: string",
+  "keys.room-2: string",
+  "mud[].height: number",
+  "mud[].id: string",
+  "mud[].map: string",
+  "mud[].width: number",
+  "mud[].work: number",
+  "mud[].x: number",
+  "mud[].y: number",
+  "payments[].amount: number",
+  "payments[].guest: string",
+  "payments[].room: string",
+  "playFrom: null",
+  "playFrom: number",
+  "players[].away: boolean",
+  "players[].id: string",
+  "players[].place.map: string",
+  "players[].place.x: number",
+  "players[].place.y: number",
+  "players[].skips: boolean",
+  "players[].talk.guest: string",
+  "players[].talk.line: string",
+  "players[].workIn: number",
+  "random: number",
+  "step: number",
+]
+
+it("has a new version whenever older saves may not fit any more", () => {
+  const states = [askedToSkip(), ...playTogether().history]
+  const { guestRooms, desk, counter } = innWorld
+  expect(
+    {
+      version: SAVE_VERSION,
+      shape: shapeOf(states),
+      plans: plansIn(states).sort(),
+      lines: Object.keys(DIALOGUE).sort(),
+      numbers: numbers(),
+      rooms: rooms(),
+      ...{ guestRooms: Object.keys(guestRooms), desk, counter },
+    },
+    "Would an older save be refused now? Or would somebody in it be stuck in a " +
+      "wall, or wait at the wrong place? If so, add an upgrade for it in " +
+      "src/save/format.ts, which raises SAVE_VERSION. Then put what is new here",
+  ).toEqual({
+    version: 1,
+    shape: SHAPE,
+    counter: {
+      behind: { height: 6400, width: 22400, x: 3200, y: 16000 },
+      front: { height: 3200, width: 41600, x: 3200, y: 25600 },
+      map: "lobby",
+    },
+    desk: { map: "lobby", x: 16000, y: 27520 },
+    guestRooms: ["room-1", "room-2"],
+    lines: [
+      "assigned",
+      "complaint",
+      "needsRoom",
+      "reassigned",
+      "turnedAway",
+      "willWait",
+    ],
+    numbers: {
+      inspectSteps: 72,
+      mudEvery: 4000,
+      mudPatch: { height: 1200, width: 2400, x: -1200, y: -800 },
+      mudWorkSteps: 40,
+      playerHalfSize: 1600,
+      stepsPerSecond: 20,
+      tapSteps: 5,
+      unitsPerTile: 3200,
+    },
+    plans: ["complain", "inspect", "return", "stay", "wait", "walk"],
+    rooms: {
+      hallway: "57600 x 35200, 62a0a2e3f4b6",
+      lobby: "51200 x 48000, 5052f9ae2263",
+      "manager-room": "32000 x 32000, e193dcb45e4f",
+      "room-1": "108800 x 57600, c6afbfde2ade",
+      "room-2": "108800 x 57600, c4aaa7fb214c",
+    },
+  })
+})

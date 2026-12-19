@@ -334,6 +334,15 @@ export class Story {
     }
   }
 
+  /** This state of the story, and every one the same inputs lead to from it. */
+  goOnFrom(state: GameState): GameState[] {
+    const states = [state]
+    for (const inputs of this.inputs.slice(state.step)) {
+      states.push(frozenTick(innWorld, states.at(-1)!, inputs))
+    }
+    return states
+  }
+
   /** Where the same inputs lead again, all of it going through JSON each step. */
   replay(): GameState {
     const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T

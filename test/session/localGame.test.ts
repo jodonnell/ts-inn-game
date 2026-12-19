@@ -42,9 +42,13 @@ describe("a game on this computer", () => {
     vi.unstubAllGlobals()
   })
 
-  const newGame = (players: Record<string, InputSource>, scene = false) => {
+  const newGame = (
+    players: Record<string, InputSource>,
+    scene = false,
+    from?: GameState,
+  ) => {
     const game = createLocalGame({
-      ...{ seed: 7, players, scene },
+      ...{ seed: 7, players, scene, from },
       now: () => now,
       scheduleFrame: (callback) => {
         frames.push(callback)
@@ -79,6 +83,36 @@ describe("a game on this computer", () => {
     game.start()
     frame(STEP_MS)
     expect(game.getFrame().current).toMatchObject({ step: 1, playFrom: 1 })
+  })
+
+  describe("that was saved", () => {
+    const start = createGame(innWorld, { seed: 5, players: ["ana", "ben"] })
+    const input = { ...NO_INPUT, moveX: 1 } as const
+    const walked = { ana: input, ben: input }
+    const saved = frozenTick(innWorld, start, walked)
+
+    it("goes on from there", () => {
+      const players = { ana: playerWho(input), ben: playerWho(input) }
+      const game = newGame(players, true, saved)
+      expect(game.getFrame()).toMatchObject({ previous: saved, current: saved })
+      game.start()
+      frame(STEP_MS)
+      const next = frozenTick(innWorld, saved, walked)
+      expect(game.getFrame().current).toStrictEqual(next)
+    })
+
+    it("has who doesn't play in it now be away, without a key", () => {
+      const keys = { ...saved.keys, "room-1": { kind: "player", id: "ben" } }
+      const held = { ...saved, keys } as GameState
+      const game = newGame({ ana: playerWho(input) }, false, held)
+      game.start()
+      frame(STEP_MS)
+      const { players, keys: after } = game.getFrame().current
+      expect(players.map(({ away }) => away)).toEqual([undefined, true])
+      expect(after["room-1"]).toBe("rack")
+      frame(STEP_MS)
+      expect(game.getFrame().current.players[1]).toBe(players[1])
+    })
   })
 
   it("runs the rules at their own pace, with each player's input", () => {

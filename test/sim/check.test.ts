@@ -131,6 +131,19 @@ describe("stateOf", () => {
     ["a key held by a wall", heldBy({ kind: "wall", id: "ann" })],
     ["a key held by nobody here", heldBy({ kind: "player", id: guest.id })],
     ["a key held by no guest here", heldBy({ kind: "guest", id: "bob" })],
+    [
+      "a guest with the key to a room that isn't theirs",
+      heldBy({ kind: "guest", id: guest.id }),
+    ],
+    [
+      "two players talking to one guest",
+      {
+        players: [ann, bob].map((player) => ({
+          ...player,
+          talk: { guest: guest.id, line: "assigned" },
+        })),
+      },
+    ],
     ["a plan nobody has", withGuest({ plan: "dance" })],
     ["a room nobody can have", withGuest({ room: "hallway" })],
     ["a guest who walks to no room", withGuest({ room: null })],
