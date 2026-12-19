@@ -45,6 +45,10 @@ export type Furniture = Rect &
       | "settee"
       | "armchair"
       | "table"
+      | "stove"
+      // A table to play at, with a chair at both ends
+      | "games"
+      | "coatstand"
   }>
 
 /** Where the inside of a room is. It only matters to how the room looks. */
@@ -60,8 +64,8 @@ export type OnWall = Point & Readonly<{ facing: "south" | "east" }>
 /** `width` is along the wall, and `sill` how many tiles up it starts. */
 export type Window = OnWall & Readonly<{ width: number; sill: number }>
 
-/** A lamp high on the wall, or a small one beside a bed. */
-export type Lamp = OnWall & Readonly<{ kind: "wall" | "bedside" }>
+/** A lamp high on the wall, a small one beside a bed, or one at a front door. */
+export type Lamp = OnWall & Readonly<{ kind: "wall" | "bedside" | "lantern" }>
 
 /** It lies flat, so people walk over it. */
 export type Rug = Rect & Readonly<{ kind: "runner" | "rug" | "mat" | "kilim" }>

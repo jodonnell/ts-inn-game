@@ -3,6 +3,7 @@ import {
   Group,
   Mesh,
   Scene,
+  type ShaderMaterial,
   SkinnedMesh,
   type BufferGeometry,
   type Object3D,
@@ -26,7 +27,7 @@ import { openingAt } from "./opening"
 import { screenShapes } from "./ornaments"
 import type { Quality } from "./quality"
 import { buildRoom, FLOORS } from "./room"
-import { createShine } from "./shine"
+import { createShine, fireShapes } from "./shine"
 import { placeBetween } from "./smoothing"
 import { toSpace, type SpacePoint } from "./space"
 import { flashAt, inStorm } from "./storm"
@@ -120,9 +121,10 @@ export const createInnScene = (world: World, config = CONFIG): InnScene => {
     )
     lights.follow(daylight)
     outside.copy(daylight.outside)
-    const rained = isCalm ? 0 : step / config.stepsPerSecond
-    shine.follow(daylight, rained)
-    surroundings.follow(daylight, rained)
+    const seconds = isCalm ? 0 : step / config.stepsPerSecond
+    shine.follow(daylight, seconds)
+    shine.burn(seconds)
+    surroundings.follow(daylight, seconds)
     shine.lightScreens(phone)
     screens.forEach((screen) => {
       screen.visible = phone > 0
@@ -152,13 +154,23 @@ export const createInnScene = (world: World, config = CONFIG): InnScene => {
     if (furniture) shadeWindowLight(furniture)
     const { pane, shade } = shine
     group.add(buildWallThings(room, { solid: material, pane, shade }))
-    for (const shape of screenShapes(room)) {
-      const screen = new Mesh(shape, shine.screen)
-      screen.name = "screen"
+    const addShining = (
+      name: string,
+      shape: BufferGeometry,
+      own: ShaderMaterial,
+    ) => {
+      const mesh = new Mesh(shape, own)
+      mesh.name = name
       // So that the graphics card can take it in before it is in view.
-      screen.frustumCulled = false
-      screens.push(screen)
-      group.add(screen)
+      mesh.frustumCulled = false
+      group.add(mesh)
+      return mesh
+    }
+    for (const shape of screenShapes(room)) {
+      screens.push(addShining("screen", shape, shine.screen))
+    }
+    for (const shape of fireShapes(room)) {
+      addShining("fire", shape, shine.fire)
     }
     const air = shine.inAir(room)
     group.add(air)

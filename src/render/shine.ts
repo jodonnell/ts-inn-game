@@ -1,5 +1,6 @@
 import {
   AdditiveBlending,
+  Box3,
   BoxGeometry,
   BufferAttribute,
   BufferGeometry,
@@ -19,17 +20,36 @@ import { areaOf, overlap } from "./areas"
 import { createCamera } from "./camera"
 import type { Daylight } from "./daylight"
 import { SOLID } from "./furniture"
+import { RUG_HEIGHT } from "./rugs"
 import type { Area } from "./shapes"
 import { toSpace } from "./space"
+import { fireOf } from "./stove"
 import { lampSpots, openingOf, type Opening } from "./wallThings"
 
 /*
  * What shines by itself: the sky in the windows, the bulbs of lamps, and the light
- * that hangs in the air around lamps and under windows. Only rain moves by itself.
+ * that hangs in the air around lamps and under windows, and the fire in a stove.
+ * Only that and rain move by themselves.
  */
 
 const BEAM = { strength: 0.5 }
 const HALO = { size: 1.9, strength: 0.2 }
+/** The light of a fire: on the floor in front of it, and in the air around it. */
+const WARMTH = {
+  ...{ color: 0xff8a3c, strength: 0.42 },
+  // Its hearth, which is higher than the floor, ends so far before the fire.
+  floor: { width: 3, depth: 2.2, hearth: 0.316 },
+  air: 1.1,
+}
+
+/**
+ * How bright a fire is after so many seconds, around 1. It only breathes: light
+ * that flickers would draw the eye, and can make people ill.
+ */
+export const fireAt = (seconds: number) =>
+  0.97 +
+  0.07 * Math.sin(2 * Math.PI * 0.19 * seconds) +
+  0.04 * Math.sin(2 * Math.PI * 0.47 * seconds + 1)
 
 const WORLD_VERTEX = /* glsl */ `
   varying vec2 vUv;
@@ -142,6 +162,31 @@ const createBulb = () =>
         float lit = 0.7 + 0.3 * dot(normalize(vFacing), vec3(-0.45, 0.75, 0.48));
         float body = 0.6 + 0.4 * clamp(vFacing.z, 0.0, 1.0);
         gl_FragColor = vec4(uDay * lit + uLight * body, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `,
+  })
+
+/** Low flames over embers, rounder the higher they get. They lick slowly. */
+const createFire = () =>
+  new ShaderMaterial({
+    uniforms: { uSeconds: { value: 0 }, uLevel: { value: 1 } },
+    vertexShader: WORLD_VERTEX,
+    fragmentShader: /* glsl */ `
+      uniform float uSeconds;
+      uniform float uLevel;
+      varying vec2 vUv;
+      void main() {
+        float x = vUv.x * 6.2832;
+        float lick = 0.1 * sin(x * 2.0 + uSeconds * 1.1) +
+                     0.07 * sin(x * 3.0 - uSeconds * 1.7 + 2.0);
+        float tall = 0.62 + lick - 1.1 * pow(abs(vUv.x - 0.5), 2.0);
+        float flame = smoothstep(tall + 0.1, tall - 0.3, vUv.y);
+        float heart = smoothstep(tall - 0.12, tall - 0.5, vUv.y);
+        vec3 color = mix(vec3(0.16, 0.025, 0.01), vec3(1.9, 0.5, 0.08), flame);
+        color = mix(color, vec3(2.6, 1.35, 0.4), heart);
+        gl_FragColor = vec4(color * uLevel, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }
@@ -367,6 +412,49 @@ const haloShape = (room: RoomMap) => {
   return shape
 }
 
+/** What burns in a room, if anything does. */
+export const fireShapes = (room: RoomMap) =>
+  room.furniture
+    .filter(({ kind }) => kind === "stove")
+    .map((piece) => fireOf(areaOf(piece, CONFIG)))
+
+/**
+ * Where a fire shines: on the floor before it, and in the air right at its
+ * bars. Farther from them it would go through whoever warms up there, and end
+ * at a hard line across them.
+ */
+const warmthShape = (fires: readonly BufferGeometry[]) => {
+  const { floor, air } = WARMTH
+  const sheets = fires.flatMap((fire) => {
+    const { x, y, z } = new Box3()
+      .setFromBufferAttribute(fire.getAttribute("position") as BufferAttribute)
+      .getCenter(new Vector3())
+    const north = z - 0.2 * floor.depth
+    /** The floor's light from one share of its depth to another, so high up. */
+    const strip = (from: number, to: number, height: number) => {
+      const depth = (to - from) * floor.depth
+      const sheet = new PlaneGeometry(floor.width, depth)
+        .rotateX(-Math.PI / 2)
+        .translate(x, height, north + from * floor.depth + depth / 2)
+      const uv = sheet.getAttribute("uv")
+      for (let i = 0; i < uv.count; i += 1) {
+        uv.setY(i, 1 - to + uv.getY(i) * (to - from))
+      }
+      return sheet
+    }
+    const edge = (z + floor.hearth - north) / floor.depth
+    return [
+      strip(0, edge, 0.037),
+      // Over rugs, and under mud, which must stay dark
+      strip(edge, 1, RUG_HEIGHT + 0.002),
+      new PlaneGeometry(air, air).translate(x, y, z + 0.06),
+    ]
+  })
+  const shape = mergeGeometries(sheets)
+  sheets.forEach((sheet) => sheet.dispose())
+  return shape
+}
+
 /** The colour of the light of lamps. */
 export const LAMPLIGHT = 0xffdab2
 const MILKY = 0xf6ecdc
@@ -377,12 +465,16 @@ export const createShine = () => {
   /** Of a phone. It has the shader of bulbs, so it needs none of its own. */
   const screen = createBulb()
   const halo = createHalo()
+  const fire = createFire()
+  /** Its light. It has the shader of halos. */
+  const warmth = createHalo()
   const beam = createBeam()
   const screenLight = new Color(0x6a9bff).multiplyScalar(0.55)
   return {
     pane,
     shade,
     screen,
+    fire,
     /** The light in the air of a room. */
     inAir(room: RoomMap): Group {
       const group = new Group()
@@ -401,7 +493,18 @@ export const createShine = () => {
       }
       if (room.lamps.length > 0) add("halos", haloShape(room), halo)
       if (room.windows.length > 0) add("beams", beamShape(room), beam)
+      const fires = fireShapes(room)
+      if (fires.length > 0) add("warmth", warmthShape(fires), warmth)
+      fires.forEach((shape) => shape.dispose())
       return group
+    },
+    /** Has fires look as they do after so many seconds. */
+    burn(seconds: number) {
+      fire.uniforms.uSeconds.value = seconds
+      fire.uniforms.uLevel.value = fireAt(seconds)
+      warmth.uniforms.uLight.value
+        .set(WARMTH.color)
+        .multiplyScalar(WARMTH.strength * fireAt(seconds))
     },
     /** `seconds` is how long it has rained, for the rain to fall by. */
     follow(daylight: Daylight, seconds = 0) {
@@ -429,8 +532,8 @@ export const createShine = () => {
       screen.uniforms.uLight.value.copy(screenLight).multiplyScalar(level)
     },
     dispose() {
-      for (const material of [pane, shade, screen, halo, beam])
-        material.dispose()
+      const all = [pane, shade, screen, halo, beam, fire, warmth]
+      for (const material of all) material.dispose()
     },
   }
 }

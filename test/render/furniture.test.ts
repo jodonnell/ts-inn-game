@@ -2,13 +2,14 @@ import { describe, expect, it } from "vitest"
 import { Box3, Mesh, Raycaster, Vector3 } from "three"
 import { FURNITURE, TOPS, type Piece } from "@/src/render/furniture"
 import { join, POLISHED } from "@/src/render/shapes"
+import { fireOf } from "@/src/render/stove"
 import { coversOf } from "./looking"
 
 /** How much of the floor each covers in the inn, where it isn't a tile. */
 const SIZES: Partial<Record<Piece, readonly [width: number, depth: number]>> = {
   ...{ wardrobe: [2, 1], trunk: [0.8, 1.4], bath: [0.95, 2.1] },
   ...{ bed: [1, 2], daybed: [1, 2], bureau: [2, 1] },
-  ...{ desk: [7, 1], settee: [2, 1], table: [2, 1] },
+  ...{ games: [1, 3], desk: [7, 1], settee: [2, 1], table: [2, 1] },
   ...{ nightstand: [0.8, 0.8], basin: [0.85, 0.65], umbrellas: [0.7, 0.7] },
 }
 const build = (piece: Piece) => {
@@ -166,6 +167,87 @@ describe("furniture", () => {
     }
     expect(across(1)).toEqual([1])
     expect(across(7)).toEqual([1, 2, 3, 4, 5, 6, 7])
+  })
+
+  it("has a stove with a pipe into the wall, and a door to see the fire by", () => {
+    const { area, shape, corners, box } = build("stove")
+    const middle = area.x + area.width / 2
+    // The pipe is all there is above people's chests, and it ends in the wall.
+    const pipe = corners.filter(({ y }) => y > 1.1)
+    expect(box.max.y).toBeGreaterThan(1.4)
+    for (const { x, z } of pipe) {
+      expect(Math.abs(x - middle)).toBeLessThan(0.12)
+      expect(z).toBeLessThan(area.z + 0.35)
+    }
+    expect(Math.min(...pipe.map(({ z }) => z))).toBeLessThan(area.z + 0.03)
+    // Iron, with nothing on it that shines like a key
+    const colors = shape.getAttribute("color")
+    const dark = corners.filter((_, i) => colors.getX(i) < 0.1).length
+    expect(dark).toBeGreaterThan(corners.length / 3)
+
+    const fire = new Box3().setFromBufferAttribute(
+      fireOf(area).getAttribute("position") as never,
+    )
+    expect(fire.max.x - fire.min.x).toBeGreaterThan(0.3)
+    expect(fire.max.y - fire.min.y).toBeGreaterThan(0.2)
+    const ray = new Raycaster(
+      fire.getCenter(new Vector3()).setZ(area.z + 2),
+      new Vector3(0, 0, -1),
+    )
+    const [front] = ray.intersectObject(new Mesh(shape))
+    // Right in front of the iron
+    expect(fire.max.z - front.point.z).toBeGreaterThan(0)
+    expect(fire.max.z - front.point.z).toBeLessThan(0.02)
+  })
+
+  it("has a games table with a seat at both ends, and pieces on its board", () => {
+    const { area, shape, corners } = build("games")
+    const middle = { x: area.x + area.width / 2, z: area.z + area.depth / 2 }
+    const highAt = (z: number) => {
+      const above = new Vector3(middle.x + 0.02, 3, z)
+      const ray = new Raycaster(above, new Vector3(0, -1, 0))
+      return ray.intersectObject(new Mesh(shape))[0].point.y
+    }
+    const table = highAt(middle.z + 0.02)
+    expect(table).toBeGreaterThan(0.55)
+    expect(table).toBeLessThan(0.75)
+    for (const way of [-1, 1]) {
+      const seat = highAt(middle.z + way * 0.93)
+      expect(seat).toBeGreaterThan(0.35)
+      expect(seat).toBeLessThan(table)
+    }
+    const onBoard = corners.filter(
+      ({ x, y, z }) =>
+        y > table + 0.03 && Math.hypot(x - middle.x, z - middle.z) < 0.4,
+    )
+    expect(onBoard.length).toBeGreaterThan(0)
+  })
+
+  it("has a coat stand with coats at its top and umbrellas at its foot", () => {
+    const { area, shape, corners, box } = build("coatstand")
+    const middle = { x: area.x + area.width / 2, z: area.z + area.depth / 2 }
+    expect(box.max.y).toBeGreaterThan(1.5)
+    const widthAt = (low: number, high: number) =>
+      2 *
+      Math.max(
+        ...corners
+          .filter(({ y }) => y > low && y < high)
+          .map(({ x, z }) => Math.hypot(x - middle.x, z - middle.z)),
+      )
+    expect(widthAt(0.8, 1.2)).toBeGreaterThan(0.4)
+    expect(widthAt(0.3, 0.6)).toBeGreaterThan(0.3)
+    // Each has a collar, and an opening down its front, in colours of their own.
+    const colors = shape.getAttribute("color")
+    const cloths = new Set(
+      corners.flatMap(({ x, y, z }, i) =>
+        y > 0.75 && y < 1.46 && Math.hypot(x - middle.x, z - middle.z) > 0.1
+          ? [colors.getX(i) + 10 * colors.getY(i)]
+          : [],
+      ),
+    )
+    expect(cloths.size).toBeGreaterThanOrEqual(8)
+    // Slim past the coats, so that the window behind it is still seen
+    expect(widthAt(1.5, 1.75)).toBeLessThan(0.5)
   })
 
   it("has a bath one can look into", () => {

@@ -109,6 +109,15 @@ export const doorPlaces = (
   ...(frontDoor ? [placeOfDoor(frontDoor, true, config)] : []),
 ]
 
+/** The glass of the two leaves of a front door: where it is, and how far out. */
+export const frontPanes = ({ middle }: Pick<DoorPlace, "middle">) => {
+  const leaf = DOOR.width / 2
+  return [middle - leaf, middle].map((start) => ({
+    ...{ from: start + 0.108, to: start + leaf - 0.108 },
+    ...{ bottom: 0.72, top: 1.5, out: 0.036 },
+  }))
+}
+
 /** The walls of a room as they are drawn, with how tall they stand. */
 export const drawnWalls = (room: RoomMap, config = CONFIG) => {
   const { walls, floors } = room

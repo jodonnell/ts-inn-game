@@ -122,10 +122,11 @@ describe("the inn's scene", () => {
 
     inn.show(still(state), "ann")
     expect(shownIn(inn.scene)).toEqual([
-      ...["ann", "beams", "doors", "floor", "furniture"],
+      ...["ann", "beams", "doors", "fire", "floor", "furniture"],
       ...["gus", "halos", "hangings"],
       ...["key of room-1", "key of room-2", "key rack", "lamps"],
-      ...["ornaments", "panes", "rugs", "shades", "walls", "windows"],
+      ...["ornaments", "panes", "rugs", "shades"],
+      ...["walls", "warmth", "windows"],
     ])
     for (const id of ["bob", "cat"]) {
       inn.show(still(state), id)
@@ -908,6 +909,37 @@ describe("the phone by the bed", () => {
     expect(screenAt(0, 0).screen.visible).toBe(false)
     expect(screenAt(390, 390).screen.visible).toBe(false)
     expect(screenAt(first + 20, first + 10).screen.visible).toBe(false)
+  })
+})
+
+describe("the fire in the stove of the lobby", () => {
+  const stove = innWorld.maps.lobby.furniture.find(
+    ({ kind }) => kind === "stove",
+  )!
+  const fireOf = (scene: Scene) => find(scene, "fire") as Mesh
+
+  it("burns behind the bars of its door, at any hour", () => {
+    for (const step of [0, 5000, 12000]) {
+      const { scene } = sceneOf(game({ ann: lobby }, { step }))
+      const box = new Box3().setFromObject(fireOf(scene))
+      const middle = box.getCenter(new Vector3())
+      expect(middle.x).toBeCloseTo((stove.x + stove.width / 2) / 3200)
+      expect(seenAt(scene, middle)).toBe("fire")
+    }
+    const { scene } = sceneOf(game({ ann: hall }))
+    expect(shownIn(scene)).not.toContain("fire")
+  })
+
+  it("moves with the time, but not with reduced motion", () => {
+    const inn = createInnScene(innWorld)
+    const { uniforms } = fireOf(inn.scene).material as ShaderMaterial
+    const secondsAt = (step: number, isCalm: boolean) => {
+      inn.show(still(game({ ann: lobby }, { step })), "ann", isCalm)
+      return uniforms.uSeconds.value
+    }
+    expect(secondsAt(100, false)).toBe(5)
+    expect(secondsAt(130, false)).toBe(6.5)
+    expect(secondsAt(100, true)).toBe(secondsAt(130, true))
   })
 })
 

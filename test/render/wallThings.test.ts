@@ -41,6 +41,40 @@ describe("what hangs on the walls", () => {
     }
   })
 
+  it("shows the weather through the glass of the front door", () => {
+    const scene = build("lobby")
+    const { x, y, width } = innWorld.maps.lobby.frontDoor!
+    const middle = { x: x + width / 2, y }
+    for (const side of [-1, 1]) {
+      const pane = { ...middle, x: middle.x + side * 0.33 * 3200 }
+      const at = (height: number) => {
+        const spot = toSpace(pane, height)
+        return seenAt(scene, { ...spot, z: spot.z + 0.05 })
+      }
+      for (const height of [0.8, 1.1, 1.4]) expect(at(height)).toBe("panes")
+      // Its bars, its panel and its frame stay.
+      for (const height of [0.4, 0.98, 1.24, 1.6]) {
+        expect(at(height), `${height}`).toBe("doors")
+      }
+    }
+  })
+
+  it("has a lantern to each side of the front door: a cage with a light in it", () => {
+    const { frontDoor, lamps } = innWorld.maps.lobby
+    const middle = frontDoor!.x + frontDoor!.width / 2
+    const lanterns = lamps.filter(({ kind }) => kind === "lantern")
+    expect(lanterns.map(({ x }) => x - middle)).toEqual([-3200, 3200])
+    const scene = build("lobby")
+    lampSpots(innWorld.maps.lobby).forEach(({ x, y, z }, i) => {
+      const { kind } = innWorld.maps.lobby.lamps[i]
+      // Closed below, where other lamps shine down
+      const under = [-0.12, -0.15, -0.18].map((up) =>
+        seenAt(scene, { x, y: y + up, z }),
+      )
+      expect(under.includes("lamps"), kind).toBe(kind === "lantern")
+    })
+  })
+
   it.each(rooms)("has every lamp of %s in sight", (map, room) => {
     const scene = build(map)
     const spots = lampSpots(room)
@@ -74,7 +108,9 @@ describe("what hangs on the walls", () => {
               : toSpace({ x: x + width * share, y }, up)
           const name = seenAt(scene, at)
           // In the guest rooms the wardrobe stands in front of some of it.
-          expect(["doors", "furniture"]).toContain(name)
+          // The front door has glass of its own.
+          const own = door === front ? ["doors", "panes"] : ["doors"]
+          expect([...own, "furniture"]).toContain(name)
         }
       }
     }

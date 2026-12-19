@@ -20,7 +20,7 @@ import {
   type Area,
 } from "./shapes"
 import { WALL_THICKNESS } from "./view"
-import { DOOR, doorPlaces, type DoorPlace } from "./walls"
+import { DOOR, doorPlaces, frontPanes, type DoorPlace } from "./walls"
 
 /*
  * Everything in a room that never changes, in plain shapes.
@@ -145,11 +145,12 @@ const FRONT_DOOR = { wood: 0x24504a, panel: 0x2f6a60, glass: 0x8fb4c6 }
 const frontDoor = (middle: number, z: number) => {
   const { width, height } = DOOR
   const leaf = width / 2
-  return [-leaf, 0].flatMap((from) => {
-    const x = middle + from + 0.008
+  return frontPanes({ middle }).flatMap((pane, i) => {
+    const x = middle + (i - 1) * leaf + 0.008
     const wide = leaf - 0.016
-    const inner = { x: x + 0.1, z, width: wide - 0.2 }
-    const [bottom, tall] = [0.72, 0.78]
+    const inner = { x: pane.from, z, width: pane.to - pane.from }
+    const { bottom } = pane
+    const tall = pane.top - bottom
     const bar = (at: number) =>
       wooden(
         block(
@@ -157,7 +158,7 @@ const frontDoor = (middle: number, z: number) => {
           ...([at, 0.035, FRONT_DOOR.wood, 0] as const),
         ),
       )
-    const handle = { x: from < 0 ? middle - 0.06 : middle + 0.06, z: z + 0.042 }
+    const handle = { x: middle + (i ? 0.06 : -0.06), z: z + 0.042 }
     return [
       wooden(
         block(
@@ -173,7 +174,7 @@ const frontDoor = (middle: number, z: number) => {
       ),
       cover(
         block(
-          { ...inner, depth: 0.036 },
+          { ...inner, depth: pane.out },
           ...([bottom, tall, FRONT_DOOR.glass, 0] as const),
         ),
         ...(["plain", 2] as const),

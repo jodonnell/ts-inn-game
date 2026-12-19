@@ -4,6 +4,7 @@ import { inset, middleOf } from "./areas"
 import { basin, bath, toilet } from "./bathroom"
 import { ownBed } from "./beds"
 import { flowers, pottedPlant } from "./foliage"
+import { coatStand, games, umbrella } from "./lobbyThings"
 import { armchair, chair, daybed, settee } from "./seats"
 import {
   ball,
@@ -21,6 +22,8 @@ import {
   type Area,
   type Corner,
 } from "./shapes"
+
+import { stove } from "./stove"
 
 /*
  * Everything that stands on the floor. Each piece keeps inside its area, with
@@ -43,7 +46,7 @@ export const TOPS = {
 /** How high things are that sunlight in the air ends at, if they fill its way. */
 export const SOLID: Partial<Record<Piece | Fixture["type"], number>> = {
   ...TOPS,
-  ...{ bed: 0.57, bath: 0.58 },
+  ...{ bed: 0.57, bath: 0.58, stove: 0.8, coatstand: 1.35 },
 }
 
 const wood = (...args: Parameters<typeof block>) => varnished(block(...args))
@@ -601,39 +604,6 @@ const trunk = ({ x, z, width, depth }: Area) => {
 /** A tall pot with umbrellas and a stick in it. */
 const umbrellas = (area: Area) => {
   const spot = middleOf(area)
-  const umbrella = (lean: number, way: number, color: number, handle: number) =>
-    [
-      cover(
-        spindle(
-          { x: 0, z: 0 },
-          [
-            [0.03, 0.1],
-            [0.055, 0.35],
-            [0.06, 0.55],
-            [0.02, 0.72],
-          ],
-          color,
-          8,
-        ),
-        "plain",
-        0.3,
-      ),
-      varnished(
-        rod(
-          [
-            [0, 0.7, 0],
-            [0, 0.92, 0],
-            [0.035, 0.97, 0],
-            [0.07, 0.92, 0],
-          ],
-          0.016,
-          handle,
-          8,
-        ),
-      ),
-    ].map((shape) =>
-      shape.rotateZ(lean).rotateY(way).translate(spot.x, 0.03, spot.z),
-    )
   return [
     glazed(
       spindle(
@@ -667,9 +637,9 @@ const umbrellas = (area: Area) => {
         ),
       ),
     ),
-    ...umbrella(0.12, 0.4, 0xb23a3a, 0xc98d4e),
-    ...umbrella(0.14, 2.6, 0x2c4a6e, 0x5a301d),
-    ...umbrella(0.1, 4.4, 0x3d6b4a, 0xc98d4e),
+    ...umbrella(spot, 0.12, 0.4, 0xb23a3a, 0xc98d4e),
+    ...umbrella(spot, 0.14, 2.6, 0x2c4a6e, 0x5a301d),
+    ...umbrella(spot, 0.1, 4.4, 0x3d6b4a, 0xc98d4e),
   ]
 }
 
@@ -690,6 +660,7 @@ export const FURNITURE: Readonly<
 > = {
   ...{ cabinet: chest, desk, wardrobe, nightstand, trunk, umbrellas },
   ...{ toilet, bath, basin, daybed, bureau, chair, settee, armchair, table },
+  ...{ stove, games, coatstand: coatStand },
   bed: (area) => [ownBed(area)],
   plant: (area) =>
     pottedPlant(middleOf(area), 0, Math.min(1.02, 1.2 * area.width), 0xc9724a),

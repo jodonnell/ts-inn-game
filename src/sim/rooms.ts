@@ -21,20 +21,21 @@ const lobby: RoomPlan = {
   furniture: [
     // From the left wall, with the way around it at its right end
     { ...box(1, 7, 7, 1), kind: "desk" },
-    { ...box(9, 4, 1, 1), kind: "cabinet" },
+    { ...box(9, 4, 1, 1), kind: "stove" },
     // To wait in, clear of the ways between the desk and the doors
     { ...box(7, 10, 2, 1), kind: "settee" },
     { ...box(5, 11, 1, 1), kind: "armchair" },
     { ...box(5, 13, 1, 1), kind: "armchair" },
     { ...box(7, 12, 2, 1), kind: "table" },
-    { ...box(14, 4, 1, 1), kind: "plant" },
+    { ...box(14, 4, 1, 1), kind: "coatstand" },
+    { ...box(14, 10, 1, 3), kind: "games" },
     { ...box(14, 13, 1, 1), kind: "plant" },
     { ...box(1, 13, 1, 1), kind: "plant" },
   ],
   floors: [{ ...box(1, 4, 14, 10), kind: "lobby" }],
   windows: [
     // To both sides of the front door
-    { x: 9.8, y: 4, facing: "south", width: 1.3, sill: 0.85 },
+    { x: 10.3, y: 4, facing: "south", width: 0.9, sill: 0.85 },
     { x: 14, y: 4, facing: "south", width: 1.2, sill: 1.02 },
     { x: 1, y: 5.6, facing: "east", width: 1.3, sill: 0.8 },
     { x: 1, y: 12.3, facing: "east", width: 1.6, sill: 0.8 },
@@ -42,8 +43,8 @@ const lobby: RoomPlan = {
   lamps: [
     { x: 4.6, y: 4, facing: "south", kind: "wall" },
     { x: 8.4, y: 4, facing: "south", kind: "wall" },
-    { x: 11, y: 4, facing: "south", kind: "wall" },
-    { x: 13, y: 4, facing: "south", kind: "wall" },
+    { x: 11, y: 4, facing: "south", kind: "lantern" },
+    { x: 13, y: 4, facing: "south", kind: "lantern" },
     { x: 1, y: 8.5, facing: "east", kind: "wall" },
   ],
   scenery: {
@@ -54,7 +55,7 @@ const lobby: RoomPlan = {
     // Between the armchairs
     standing: [{ ...box(5.1, 12.1, 0.8, 0.8), kind: "nightstand" }],
     hanging: [
-      { x: 9.8, y: 4, facing: "south", width: 1.8, kind: "curtains" },
+      { x: 10.3, y: 4, facing: "south", width: 1.15, kind: "valance" },
       { x: 14, y: 4, facing: "south", width: 1.7, kind: "curtains" },
       { x: 1, y: 5.6, facing: "east", width: 1.7, kind: "valance" },
       { x: 1, y: 12.3, facing: "east", width: 2, kind: "valance" },
@@ -64,7 +65,6 @@ const lobby: RoomPlan = {
       { x: 1.8, y: 7.5, kind: "lamp" },
       { x: 3.6, y: 7.55, kind: "register" },
       { x: 5, y: 7.6, kind: "bell" },
-      { x: 9.4, y: 4.45, kind: "books" },
       { x: 5.5, y: 12.4, kind: "flowers" },
       { x: 7.6, y: 12.5, kind: "books" },
     ],

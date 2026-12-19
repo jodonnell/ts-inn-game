@@ -231,6 +231,35 @@ describe("the lobby", () => {
     }
   })
 
+  it("has a stove on the back wall, between the desk and the way out", () => {
+    const stoves = Object.values(innWorld.maps).flatMap(({ furniture }) =>
+      furniture.filter(({ kind }) => kind === "stove"),
+    )
+    expect(stoves).toHaveLength(1)
+    const [{ x, y, width }] = stoves
+    expect(lobby.furniture).toContain(stoves[0])
+    expect(y).toBe(lobby.floors[0].y)
+    expect(x).toBeGreaterThan(front.x + front.width)
+    expect(x + width).toBeLessThan(lobby.frontDoor!.x)
+    // Nothing on the wall is right over it, where it is hot.
+    const { hanging } = lobby.scenery
+    for (const piece of [...hanging, ...lobby.windows]) {
+      if (piece.facing === "east") continue
+      const half = piece.width / 2
+      const isPast = piece.x - half > x + 0.65 * width
+      expect(isPast || piece.x + half < x + 0.35 * width).toBe(true)
+    }
+  })
+
+  it("has a games table and a coat stand out of everyone's way", () => {
+    const { x: west, width: across } = lobby.floors[0]
+    for (const kind of ["games", "coatstand"]) {
+      const piece = lobby.furniture.find((each) => each.kind === kind)!
+      // Against the wall on the right
+      expect(piece.x + piece.width, kind).toBe(west + across)
+    }
+  })
+
   /** Several guests who complain, and so many who walk up to join them. */
   const guestsAtDesk = (count: number) => {
     const { guests } = createGame(innWorld, { seed: 1, players: ["ann"] })
