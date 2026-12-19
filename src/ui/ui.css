@@ -61,37 +61,14 @@
   max-width: calc(100% - 16px);
 }
 
-/* A key, as it looks on a keyboard. */
-.ui kbd {
-  display: inline-block;
-  box-sizing: border-box;
-  min-width: 1.6em;
-  padding: 0 0.4em;
-  border: 1px solid var(--ink);
-  border-bottom-width: 3px;
-  border-radius: 0.35em;
-  background: #fffdf7;
-  font:
-    700 0.85em/1.45 system-ui,
-    sans-serif;
-  text-align: center;
-}
-
-.prompts {
-  display: grid;
-  gap: 0.3em;
-  padding: 0.3em 0.7em 0.35em 0.4em;
-}
-
-/* Above progress and everyone's heads. */
-.floating:has(.prompts) {
-  z-index: 1;
-}
-
-.prompt {
-  display: flex;
-  gap: 0.5em;
-  align-items: center;
+/* For screen readers only, which skip what isn't displayed at all. */
+.hint {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .progress {
@@ -170,13 +147,11 @@
 }
 
 .conversation button {
-  display: flex;
-  gap: 0.6em;
-  align-items: center;
-  padding: 0.35em 0.8em 0.35em 0.5em;
+  display: block;
+  padding: 0.35em 0.8em;
   border: 2px solid transparent;
   border-radius: 0.45em;
-  background: none;
+  background: rgb(143 95 64 / 12%);
   color: inherit;
   font: inherit;
   text-align: left;
@@ -185,17 +160,11 @@
 
 .conversation li button {
   width: 100%;
-  background: rgb(143 95 64 / 12%);
 }
 
 .conversation button[aria-current="true"] {
   border-color: var(--accent);
   background: var(--paper-deep);
-}
-
-/* Only the choice that E would pick has the key, and the others its space. */
-.conversation button[aria-current="false"] kbd {
-  visibility: hidden;
 }
 
 .conversation button:focus-visible {
@@ -214,11 +183,21 @@
 .message {
   /* Over the game's own notes */
   position: relative;
-  z-index: 2;
   box-sizing: border-box;
   width: min(34em, 100% - 2rem);
   margin: 20vh auto 0;
   padding: 1em 1.3em;
+}
+
+/* With the colours of the system, which replace all of those above */
+@media (forced-colors: active) {
+  .conversation button[aria-current="true"] {
+    border-color: Highlight;
+    outline-color: CanvasText;
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {

@@ -8,7 +8,7 @@ import type { GameState, Player } from "@/src/sim/state"
 import { keyToGive } from "@/src/sim/talking"
 import type { World } from "@/src/sim/world"
 import type { Pictures } from "./pictures"
-import type { TapPrompt } from "./words"
+import type { TapHint } from "./words"
 
 /** Someone in the inn. */
 export type Person = Readonly<{ kind: "player" | "guest"; id: string }>
@@ -28,8 +28,8 @@ export type Hud = Readonly<{
   clock: Omit<Clock, "night">
   /** What they are being told. */
   line: LineId | null
-  /** What a tap and a hold would do. Both are null while they work. */
-  tap: TapPrompt | null
+  /** What a tap and a hold would do, for the hint. Null while they work. */
+  tap: TapHint | null
   hold: Job["type"] | null
   /** The jobs in their room that have been started on, by anyone. */
   jobs: readonly StartedJob[]
@@ -37,12 +37,12 @@ export type Hud = Readonly<{
   talking: readonly Person[]
 }>
 
-const promptFor = (
+const hintFor = (
   world: World,
   state: GameState,
   player: Player,
   tap: TapTarget,
-): TapPrompt => {
+): TapHint => {
   const labelOf = (room: string) => world.guestRooms[room].keySlot.label
   switch (tap.kind) {
     case "talk": {
@@ -82,7 +82,7 @@ export const hudOf = (
   return {
     clock,
     line: player.talk?.line ?? null,
-    tap: tap && !isWorking ? promptFor(world, current, player, tap) : null,
+    tap: tap && !isWorking ? hintFor(world, current, player, tap) : null,
     hold: hold && !isWorking ? hold.type : null,
     jobs: jobsIn(world, current, map, config)
       .filter(({ work }) => work > 0)

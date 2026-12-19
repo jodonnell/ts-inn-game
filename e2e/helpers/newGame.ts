@@ -40,7 +40,8 @@ export const getState = (page: Page) =>
   page.evaluate(() => window.__newGameTestApi!.getState())
 
 /**
- * Walks along the room towards a spot in it until a prompt says this, and stops.
+ * Walks along the room towards a spot in it until the hint says this, and stops.
+ * Only screen readers get that hint: nothing of it shows.
  *
  * It looks and steers in the page, in every frame. Playwright's own key presses
  * can come half a second late on a busy machine, and then two keys pressed
@@ -49,16 +50,16 @@ export const getState = (page: Page) =>
 export const walkTo = async (
   page: Page,
   spot: Place,
-  prompt: string,
+  hint: string,
   playerId = "p1",
 ) => {
   await page.evaluate(
-    async ({ spot, prompt, tile, playerId }) => {
+    async ({ spot, hint, tile, playerId }) => {
       const nextFrame = () =>
         new Promise((resolve) => requestAnimationFrame(resolve))
-      const isShown = () =>
-        [...document.querySelectorAll(".prompt")].some((each) =>
-          each.textContent?.endsWith(` ${prompt}`),
+      const isSaid = () =>
+        [...document.querySelectorAll(".hint > p")].some((each) =>
+          each.textContent?.endsWith(` ${hint}`),
         )
       let held: string[] = []
       const hold = (codes: string[]) => {
@@ -88,12 +89,12 @@ export const walkTo = async (
         "-1,1": ["ArrowLeft"],
       }
       for (;;) {
-        if (isShown()) {
+        if (isSaid()) {
           hold([])
           // Where they have stopped may be a little further on.
           await nextFrame()
           await nextFrame()
-          if (isShown()) return
+          if (isSaid()) return
         }
         const { players } = window.__newGameTestApi!.getState()
         const { place } = players.find(({ id }) => id === playerId)!
@@ -105,7 +106,7 @@ export const walkTo = async (
         await nextFrame()
       }
     },
-    { spot, prompt, tile: CONFIG.unitsPerTile, playerId },
+    { spot, hint, tile: CONFIG.unitsPerTile, playerId },
   )
 }
 

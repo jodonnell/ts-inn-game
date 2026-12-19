@@ -30,7 +30,7 @@ const hudFor = (
 const annHas = { kind: "player", id: "ann" } as const
 const [guest] = gameWith({}).guests
 
-describe("the prompts", () => {
+describe("the hints", () => {
   it("are for what the player themself can do", () => {
     const state = gameWith({
       ann: { place: BY_GUEST },
@@ -39,15 +39,15 @@ describe("the prompts", () => {
       dan: { place: BY_LEAK },
       eve: { place: { ...BY_DOOR, map: "room-1", x: 28800, y: 26000 } },
     })
-    const promptsFor = (id: string) => {
+    const hintsFor = (id: string) => {
       const { tap, hold } = hudFor(state, id)!
       return [tap, hold]
     }
-    expect(promptsFor("ann")).toEqual([{ kind: "talk" }, null])
-    expect(promptsFor("bob")).toEqual([{ kind: "goIn", room: "1" }, null])
-    expect(promptsFor("cat")).toEqual([null, null])
-    expect(promptsFor("dan")).toEqual([null, "leak"])
-    expect(promptsFor("eve")).toEqual([{ kind: "goOut" }, null])
+    expect(hintsFor("ann")).toEqual([{ kind: "talk" }, null])
+    expect(hintsFor("bob")).toEqual([{ kind: "goIn", room: "1" }, null])
+    expect(hintsFor("cat")).toEqual([null, null])
+    expect(hintsFor("dan")).toEqual([null, "leak"])
+    expect(hintsFor("eve")).toEqual([{ kind: "goOut" }, null])
   })
 
   it("name the key to take, put back or give", () => {
@@ -152,7 +152,7 @@ describe("a conversation", () => {
     cat: { place: IN_ROOM_2 },
   })
 
-  it("is heard only by the player in it, who gets no prompts", () => {
+  it("is heard only by the player in it, who gets no hints", () => {
     expect(hudFor(state)).toMatchObject({
       ...{ line: "needsRoom", tap: null, hold: null, talking: [] },
     })

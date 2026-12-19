@@ -290,7 +290,7 @@ describe("two players at the rack in the same step", () => {
     expect(next.keys).toEqual({ den: bob, loft: "rack" })
   })
 
-  it("each do as their prompt said when one puts a key back", () => {
+  it("each do as their hint said when one puts a key back", () => {
     // The key is still ann's as the step begins, so bob's tap is at the door.
     const start = gameOf({ ann: atAll, bob: atLoftAndDoor }, { loft: ann })
     for (const players of [start.players, start.players.toReversed()]) {

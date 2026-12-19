@@ -53,7 +53,7 @@ describe("startGame", () => {
     await start()
 
     expect(screen.getByText(/^Friday, Spring 13/)).toBeDefined()
-    expect(screen.getByText("Go into Room 1")).toBeDefined()
+    expect(screen.getByText("E Go into Room 1")).toBeDefined()
     expect(screen.getByText("Already here")).toBeDefined()
   })
 
@@ -73,10 +73,10 @@ describe("startGame", () => {
 
   it("shows over the game what changes in it", async () => {
     await start()
-    expect(screen.getByText("Go into Room 1")).toBeDefined()
+    expect(screen.getByText("E Go into Room 1")).toBeDefined()
     window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyE" }))
     await vi.waitFor(() =>
-      expect(screen.getByText("Go out to the hallway")).toBeDefined(),
+      expect(screen.getByText("E Go out to the hallway")).toBeDefined(),
     )
   })
 

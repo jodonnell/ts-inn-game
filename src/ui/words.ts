@@ -5,7 +5,7 @@ import type { ChoiceId, LineId } from "@/src/sim/dialogue"
 import type { Job } from "@/src/sim/jobs"
 
 /** What a tap would do, with the number of the room it is about. */
-export type TapPrompt =
+export type TapHint =
   | Readonly<{ kind: "talk" | "goOut" }>
   | Readonly<{
       kind: "giveKey" | "takeKey" | "returnKey" | "goIn"
@@ -18,7 +18,7 @@ type Texts<Id extends string> = Readonly<Record<Id, string>>
 type Language = Readonly<{
   line: Texts<LineId>
   choice: Texts<ChoiceId>
-  tap: Texts<TapPrompt["kind"]>
+  tap: Texts<TapHint["kind"]>
   /** What holding interact would do. */
   job: Texts<Job["type"]>
   /** What someone is doing who holds it. */
@@ -191,7 +191,7 @@ export const createWords = (locale: Locale) => {
   return {
     line: (id: LineId) => i18n.t(`line.${id}`),
     choice: (id: ChoiceId) => i18n.t(`choice.${id}`),
-    tap: (prompt: TapPrompt) => i18n.t(`tap.${prompt.kind}`, { ...prompt }),
+    tap: (hint: TapHint) => i18n.t(`tap.${hint.kind}`, { ...hint }),
     job: (type: Job["type"]) => i18n.t(`job.${type}`),
     working: (type: Job["type"]) => i18n.t(`working.${type}`),
     date: ({ weekday, season, day }: Omit<Clock, "night">) =>

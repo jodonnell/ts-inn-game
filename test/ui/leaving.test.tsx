@@ -64,7 +64,7 @@ it("takes everything away while the player isn't in the game", async () => {
 
   // They may come back.
   await drawNow(gameWith({ ann: { place: BY_GUEST }, bob }))
-  expect(screen.getByText("Talk")).toBeDefined()
+  expect(screen.getByText("E Talk")).toBeDefined()
   expect(screen.queryByRole("heading")).toBeNull()
 
   await drawNow(gameWith({ bob }))

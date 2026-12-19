@@ -63,16 +63,14 @@ export const Conversation = ({ line, words, controls }: ConversationProps) => {
                 onFocus={() => controls.pointAt(id)}
                 onClick={() => controls.choose(id)}
               >
-                <kbd aria-hidden>E</kbd>
-                <span>{words.choice(id)}</span>
+                {words.choice(id)}
               </button>
             </li>
           ))}
         </ul>
       ) : (
         <button type="button" className="go-on" onClick={controls.goOn}>
-          <kbd aria-hidden>E</kbd>
-          <span>{words.goOn()}</span>
+          {words.goOn()}
         </button>
       )}
     </section>

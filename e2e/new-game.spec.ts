@@ -1,5 +1,5 @@
 import { innWorld } from "@/src/sim/rooms"
-import { expect, test, type Page } from "@playwright/test"
+import { expect, test, type Locator, type Page } from "@playwright/test"
 import {
   differenceOf,
   doorOf,
@@ -96,19 +96,65 @@ test("draws the inn, and what changes in it", async ({ page }) => {
   expect(differenceOf(hallway, await getPicture(page))).toBeGreaterThan(0.3)
 })
 
+test("shows nothing of what E does, and only tells screen readers", async ({
+  page,
+}) => {
+  // Small, as test browsers draw without a graphics card.
+  await page.setViewportSize({ width: 640, height: 360 })
+  await page.goto("/?new&e2e=1")
+  const hint = page.locator(".hint")
+  await expect(hint).toHaveText("E Go into Room 1")
+  const { width, height } = (await hint.boundingBox())!
+  expect(Math.max(width, height)).toBeLessThanOrEqual(1)
+  const saysOnlyE = page.getByText("E", { exact: true })
+  await expect(saysOnlyE).toHaveCount(0)
+
+  // With the inn and the clock gone, the window is empty. Not for long: what is
+  // drawn while hidden piles up, and the next page would have to wait for it.
+  const hiding = await page.addStyleTag({
+    content: "canvas, .clock { visibility: hidden }",
+  })
+  const picture = await getPicture(page)
+  await hiding.evaluate((style) => (style as Element).remove())
+  await expect(hint).toHaveText("E Go into Room 1")
+  expect(new Set(picture).size).toBe(1)
+
+  // Nor is there any on the answers of a conversation, or on what ends it.
+  await walkTo(page, innWorld.desk, "Talk")
+  await page.keyboard.press("e")
+  await expect(marked(page)).toHaveText("I'll see what I can do.")
+  await expect(saysOnlyE).toHaveCount(0)
+  await page.keyboard.press("e")
+  await expect(page.getByRole("button")).toHaveText(["Go on"])
+  await expect(saysOnlyE).toHaveCount(0)
+})
+
 /** Walks east along the hallway to the guest, and greets them. */
 const greetGuest = async (page: Page) => {
   await page.goto("/?new&e2e=1")
   await expect(page.getByText("Go into Room 1")).toBeVisible()
   await walkTo(page, innWorld.desk, "Talk")
-  await expect(page.getByText("Talk", { exact: true })).toBeVisible()
+  await expect(page.getByText("E Talk", { exact: true })).toBeVisible()
   await page.keyboard.press("e")
   await expect(page.getByRole("heading", { name: "Guest" })).toBeVisible()
   await expect(page.getByText("Do you have a room?")).toBeVisible()
-  await expect(page.getByText("Talk", { exact: true })).toBeHidden()
+  await expect(page.getByText("E Talk", { exact: true })).toBeHidden()
 }
 
 const marked = (page: Page) => page.locator("button[aria-current=true]")
+
+const backgroundOf = (button: Locator) =>
+  button.evaluate((element) => getComputedStyle(element).backgroundColor)
+
+/** The colours down a button's left side, where it has no words yet. */
+const sideOf = async (page: Page, button: Locator) => {
+  const { x, y, height } = (await button.boundingBox())!
+  const { width } = page.viewportSize()!
+  const pixels = await getPicture(page)
+  const down = Array.from({ length: Math.floor(height) }, (_, i) => i)
+  const at = (row: number) => (Math.round(y) + row) * width + Math.round(x) + 8
+  return new Set(down.map((row) => pixels[at(row)]))
+}
 
 test("greets the guest and gives them a key, by keyboard", async ({ page }) => {
   // It goes on for a while, and test browsers draw without a graphics card.
@@ -122,8 +168,21 @@ test("greets the guest and gives them a key, by keyboard", async ({ page }) => {
   await expect(marked(page)).toContainText("I'm sorry")
   await page.keyboard.press("w")
   await expect(marked(page)).toContainText("I'll see what I can do.")
+
+  const other = page.locator("button[aria-current=false]")
+  const background = await backgroundOf(other)
+  // With the colours of the system, as in Windows High Contrast
+  await page.emulateMedia({ forcedColors: "active" })
+  expect(await sideOf(page, marked(page))).not.toEqual(
+    await sideOf(page, other),
+  )
+  await page.emulateMedia({ forcedColors: "none" })
+
   await page.keyboard.press("e")
   await expect(page.getByText("Thank you. I'll wait here.")).toBeVisible()
+  // It looks like something to click, as the answers do.
+  const goOn = page.getByRole("button", { name: "Go on" })
+  expect(await backgroundOf(goOn)).toBe(background)
   expect((await getState(page)).guests[0].plan).toBe("wait")
 
   // The E that ends it doesn't start it again.
@@ -201,7 +260,7 @@ test("turns the guest away with the mouse, leaving nothing in focus", async ({
   await page.getByRole("button", { name: "Go on" }).click()
   await expect(page.getByRole("heading")).toBeHidden()
   expect((await getState(page)).guests).toEqual([])
-  await expect(page.getByText("Talk", { exact: true })).toBeHidden()
+  await expect(page.getByText("E Talk", { exact: true })).toBeHidden()
 })
 
 test("fits the window again when its size changes", async ({ page }) => {

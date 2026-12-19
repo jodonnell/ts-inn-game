@@ -55,30 +55,20 @@ const Progress = ({
   )
 }
 
-const Prompts = ({
+/** What E does here, which only screen readers tell: on screen it distracts. */
+const Hint = ({
   hud: { tap, hold },
   words,
 }: Readonly<{ hud: Hud; words: Words }>) => (
-  <div className="prompts note">
-    {tap && (
-      <p className="prompt">
-        <kbd>E</kbd> <span>{words.tap(tap)}</span>
-      </p>
-    )}
-    {hold && (
-      <p className="prompt">
-        <span>
-          {words.hold()} <kbd>E</kbd>
-        </span>{" "}
-        <span>{words.job(hold)}</span>
-      </p>
-    )}
+  <div className="hint" aria-live="polite">
+    {tap && <p>{`E ${words.tap(tap)}`}</p>}
+    {hold && <p>{`${words.hold()} E ${words.job(hold)}`}</p>}
   </div>
 )
 
 type GameHudProps = Readonly<{ words: Words; playing: Playing }>
 
-/** Everything over the game: the clock, prompts, progress and conversations. */
+/** Everything over the game: the clock, progress and conversations. */
 export const GameHud = ({ words, playing }: GameHudProps) => {
   const { world, playerId, pictures, controls } = playing
   const getHud = useMemo(
@@ -115,14 +105,7 @@ export const GameHud = ({ words, playing }: GameHudProps) => {
           </div>
         </Floating>
       ))}
-      {(hud.tap || hud.hold) && (
-        <Floating
-          pictures={pictures}
-          by={overPerson({ kind: "player", id: playerId })}
-        >
-          <Prompts hud={hud} words={words} />
-        </Floating>
-      )}
+      <Hint hud={hud} words={words} />
       <div aria-live="polite">
         {hud.line && (
           // Its own for each line, so no button keeps focus for the next one.

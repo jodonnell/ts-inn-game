@@ -48,9 +48,9 @@ const tapTarget = (
 
 /**
  * The one answer to what interact does for a player, from where they stand.
- * The rules act on it and the prompts show it, so they agree for the same
+ * The rules act on it and the hint tells it, so they agree for the same
  * state and place. A press is answered after that step's walk, which can give
- * a different answer from the prompt the player last saw. While they talk,
+ * a different answer from the hint the player last got. While they talk,
  * interact only goes on with the conversation: see talking.ts.
  */
 export const interactionsOf = (

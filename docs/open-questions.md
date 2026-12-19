@@ -35,7 +35,7 @@
 - (1.6) When E could both clean and do something else (mud beside a door or a guest), how should it tell them apart? Default: a quick tap opens or talks when you let go, and holding for a quarter of a second cleans. Where only one is possible, E acts at once. Judge the feel when you play 2.5.
 - (1.6) What happens to a half-done job nobody is working on? The old game loses it slowly while you stand beside it, and all at once when you walk away. Default: it always goes slowly, so a friend can pick up where you left off.
 - (3.3) If a player's input is lost online while E is waiting to be a tap or a hold, should that count as letting go? Default: yes, so at worst they go through a door they had just pressed E beside.
-- (2.3) Should the prompt still say "Return Room 1 key first" at another key's hook? E now skips a hook that would do nothing, so it can use the door or hook beside it. Default: no such hint.
+- (2.3) Should the prompt still say "Return Room 1 key first" at another key's hook? E now skips a hook that would do nothing, so it can use the door or hook beside it. Default: no such hint. **Settled 2026-12-18: prompts are gone.**
 - (1.9) Should a guest who is turned away be seen walking out? Default: they vanish at once, as in the old game.
 - (2.5) If a friend starts talking to a guest just before your own press, your E goes to whatever else is in reach, which beside a door means going through it. Default: left as it is. It can't happen at the desk.
 - (2.5) The leak takes one person 8 seconds to contain, but the guest leaves after 3 in the room, as in the old game. So you must start before they arrive, or share it. Sharing is tight: two make it with about 0.2 seconds to spare, and only if one is already inside room 2 when the other takes the key. Default: left as it is. A more patient guest or a quicker leak would ease it. Judge it when you play.
@@ -43,7 +43,7 @@
 - (2.5) If a friend finishes the mud beside a door just before you press E on it, your press opens the door. Should holding E beside a door never open it, for example by opening doors only on release? Default: left as it is.
 - (2.5) Should a guest who comes back to complain be able to keep room 2 if its leak is contained by then? Default: no, as in the old game.
 - (2.5) Nothing ever unmakes a bed, so nobody needs to make one. Should guests leave beds unmade? Default: no, as in the old game.
-- (2.5) Keys go by their position, so WASD keeps its shape on any keyboard layout. On a layout like Dvorak, the key that acts as E types something else. Should prompts show the player's own key? Default: no, prompts say E.
+- (2.5) Keys go by their position, so WASD keeps its shape on any keyboard layout. On a layout like Dvorak, the key that acts as E types something else. Should prompts show the player's own key? Default: no, prompts say E. **Settled 2026-12-18: prompts are gone.**
 - (2.5) Is the 3D view zoomed in enough? Default: each room fits whole in a 16:9 window, which makes people fairly small. Closer up, the hallway would scroll. **Answered 2026-12-18: 25% closer, as tried side by side. The view follows the player where a room doesn't fit.**
 - (2.5) The wardrobe hides part of the bedroom door from the new camera. Should it move? Default: it stays, as in the old game.
 - (2.5) When a guest asks for a room, "I'll see what I can do" is already marked, so tapping E twice accepts them. Should nothing be marked at first? Default: the first answer is marked.
@@ -54,7 +54,7 @@
 - (2.5) In the old game, E at the desk bell rang it. The new game has no such thing. Bring it back? Default: no.
 - (2.5) Player 2's own walking shows about 0.12 seconds after a key press, and player 1's after 0.04. Is that fine until 3.4, which is there to remove it? Default: yes.
 - (2.5) When two players press E for the same key at once, one gets it, and the other's press can start a conversation with the guest beside the rack. Should a press that came too late do nothing? Default: left as it is.
-- (2.5) Two players start a tile apart, so one's prompt can cover the other's head at first. Further apart? Default: left as it is.
+- (2.5) Two players start a tile apart, so one's prompt can cover the other's head at first. Further apart? Default: left as it is. **Settled 2026-12-18: prompts are gone.**
 - (3.6) Should player 1 be told when player 2 has gone? Default for now: no, player 2 just stands still.
 - (graphics 2.3) At midday the lamps are almost off, with white bulbs. Should they go fully dark, or stay lit? Default: almost off.
 - (graphics 1.10) The picture is drawn at up to 1.75 times the window's size instead of 2, which saves time and looks the same in close-ups. Too soft on your screen? Default: 1.75.

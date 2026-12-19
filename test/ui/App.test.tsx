@@ -15,7 +15,7 @@ it("shows the game's HUD, with no message", () => {
   const playing = { world: innWorld, playerId: "ann", pictures, controls }
   render(<App locale="en" playing={playing} notice={null} />)
 
-  expect(screen.getByText("Go into Room 1")).toBeDefined()
+  expect(screen.getByText("E Go into Room 1")).toBeDefined()
   expect(screen.queryByRole("alert")).toBeNull()
   expect(screen.queryByRole("status")).toBeNull()
 })
@@ -52,7 +52,7 @@ it("says over the game that it has stopped", () => {
   const controls = createControls([])
   const playing = { world: innWorld, playerId: "ann", pictures, controls }
   render(<App locale="en" playing={playing} notice={{ kind: "lost" }} />)
-  expect(screen.getByText("Go into Room 1")).toBeDefined()
+  expect(screen.getByText("E Go into Room 1")).toBeDefined()
   expect(screen.getByRole("status").textContent).toMatch(/side by side/)
 })
 

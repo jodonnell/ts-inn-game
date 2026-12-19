@@ -130,7 +130,7 @@ describe.each(Object.entries(people))("%s", (_, shape) => {
     }
   })
 
-  it("is no taller or wider than the prompts over them expect", () => {
+  it("is no taller or wider than the signs over them expect", () => {
     const corners = cornersOf(shape, standing())
     expect(Math.max(...corners.map(({ y }) => y))).toBeLessThan(1.53)
     expect(Math.max(...corners.map(({ x }) => Math.abs(x)))).toBeLessThan(0.41)

@@ -58,8 +58,9 @@ describe("what is shown over the game", () => {
       ann: { place: BY_GUEST, talk: { guest: "soaked-guest", line } },
       bob: { place: IN_HALLWAY },
     })
-  const prompts = () =>
-    [...document.querySelectorAll(".prompt")].map((each) => each.textContent)
+  /** What E does, for screen readers only. */
+  const hints = () =>
+    [...document.querySelectorAll(".hint > p")].map((each) => each.textContent)
 
   it("is nothing until the game is drawn", async () => {
     const { container } = render(
@@ -78,21 +79,33 @@ describe("what is shown over the game", () => {
     expect(container.textContent).toBe("Friday, Spring 13 05:33")
   })
 
-  it("prompts for a tap, a hold, or both at once", async () => {
+  it("hints at a tap, a hold, or both at once", async () => {
     await mount(gameWith({ ann: { place: BY_GUEST } }))
-    expect(prompts()).toEqual(["E Talk"])
+    expect(hints()).toEqual(["E Talk"])
     await show(gameWith({ ann: { place: BY_LEAK } }))
-    expect(prompts()).toEqual(["Hold E Contain the leak"])
+    expect(hints()).toEqual(["Hold E Contain the leak"])
     await show(gameWith({ ann: { place: BY_DOOR } }, { mud: [MUD] }))
-    expect(prompts()).toEqual(["E Go into Room 1", "Hold E Clean up the mud"])
+    expect(hints()).toEqual(["E Go into Room 1", "Hold E Clean up the mud"])
     await show(gameWith({ ann: { place: IN_HALLWAY } }))
-    expect(prompts()).toEqual([])
+    expect(hints()).toEqual([])
+  })
+
+  it("tells screen readers the hint, which nothing floats over anyone for", async () => {
+    const container = await mount(gameWith({ ann: { place: IN_HALLWAY } }))
+    // It has to be there before its text, or that may not be read out.
+    const hint = container.querySelector(".hint")
+    expect(hint?.getAttribute("aria-live")).toBe("polite")
+    await show(gameWith({ ann: { place: BY_DOOR } }, { mud: [MUD] }))
+    expect(container.querySelector(".hint")).toBe(hint)
+    expect(hint?.children).toHaveLength(2)
+    expect(container.querySelector(".floating")).toBeNull()
+    expect(container.querySelector("kbd")).toBeNull()
   })
 
   it("is in the player's language", async () => {
     const both = gameWith({ ann: { place: BY_DOOR } }, { mud: [MUD] })
     await mount(both, "es")
-    expect(prompts()).toEqual([
+    expect(hints()).toEqual([
       "E Entrar en la habitación 1",
       "Mantén E Limpiar el barro",
     ])
@@ -159,6 +172,17 @@ describe("what is shown over the game", () => {
       expect(screen.getAllByRole("button")).toHaveLength(2)
       expect(marked()).toEqual(["I'll see what I can do."])
       expect(screen.queryByRole("button", { name: "Go on" })).toBeNull()
+    })
+
+    it("has only words on its buttons, and no key", async () => {
+      const onButtons = () =>
+        screen.getAllByRole("button").map((each) => each.textContent)
+      expect(onButtons()).toEqual([
+        "I'll see what I can do.",
+        "I'm sorry, we can't take you tonight.",
+      ])
+      await tell("willWait")
+      expect(onButtons()).toEqual(["Go on"])
     })
 
     it("marks the choice at the cursor, which a mouse or Tab moves", async () => {
@@ -276,7 +300,7 @@ describe("what is shown over the game", () => {
       await show(gameWith({ ann: { place: BY_GUEST } }))
       expect(screen.queryByRole("heading")).toBeNull()
       expect(screen.queryByRole("button")).toBeNull()
-      expect(prompts()).toEqual(["E Talk"])
+      expect(hints()).toEqual(["E Talk"])
     })
   })
 

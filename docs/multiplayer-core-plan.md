@@ -34,7 +34,7 @@ being needed in more places at once than you have people.
     src/save/     saves
     src/session/  host loop, guest loop, solo play, input
     src/render/   three.js, reads the state and draws it
-    src/ui/       React: menus, lobby, dialogue, clock, prompts
+    src/ui/       React: menus, lobby, dialogue, clock, progress
 
 - **Folder rules are enforced by lint,** as in Hue And Me. `sim` imports nothing else: no three.js, React,
   browser or network, no `Math.random` and no clock.

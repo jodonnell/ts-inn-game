@@ -58,7 +58,7 @@ it("has English and Spanish side by side, each in its own words", () => {
   for (const id of lineIds) expect(en.line(id)).not.toBe(es.line(id))
 })
 
-describe("the words on prompts", () => {
+describe("the words of hints", () => {
   const [en, es] = LOCALES.map(createWords)
 
   it("say what a tap does, and with which room", () => {

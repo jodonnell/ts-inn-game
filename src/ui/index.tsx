@@ -4,7 +4,7 @@ import { App, type AppProps } from "./App"
 import "./ui.css"
 
 /**
- * The React side of the game: menus, lobby, dialogue, clock, prompts, sound,
+ * The React side of the game: menus, lobby, dialogue, clock, progress, sound,
  * and notices like why there is no game.
  */
 export const mountUi = (container: HTMLElement, props: AppProps) => {
