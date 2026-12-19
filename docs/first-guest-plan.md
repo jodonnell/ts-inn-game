@@ -1,7 +1,7 @@
 # The first guest, again
 
 Asked for on 2026-12-19, after playing: the first choice felt thin, as you hand out a key without knowing anything
-about the rooms. **A draft: the user hasn't approved it yet.** It comes after saving (core plan 4.2 and 4.3). It
+about the rooms. Approved the same day, with the report and the guest's pick below. It comes after saving (core plan 4.2 and 4.3). It
 replaces the leak of `mvp.org` and `day-1-vertical-slice.md`.
 
 ## What it teaches
@@ -56,12 +56,12 @@ Each is a commit, test first, and the story test for two players (`e2e/story.spe
       and Spanish.
 - [ ] 7 **The score at the end.**
 
-## To decide
+## Decided
 
-- **When does the day end?** Nothing ends it yet. Default: a short report once the guest has settled in and the
+- **When does the day end?** Nothing ends it yet. So a short report once the guest has settled in and the
   floors are clean: money earned, how the guest's stay went, and what was left undone. Then you can play on. It
   moves to the real end of the day once there is one.
-- **Who picks when you offer both?** Default: this guest always takes the master bedroom. Later guests can differ:
+- **Who picks when you offer both?** This guest always takes the master bedroom. Later guests can differ:
   some want it cheap, some want it now.
 - **Prices.** Default: 50 and 90.
 - **Are things on the floor carried somewhere?** Default: no, picking one up is enough.
