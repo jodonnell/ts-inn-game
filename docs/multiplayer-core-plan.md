@@ -122,7 +122,35 @@ being needed in more places at once than you have people.
 > Played and approved after 2.5, apart from the looks. The main rounds of `graphics-upgrade-plan.md` come
 > first, then this.
 
-- [ ] 3.1 **The connection:** the transport interface, its in-memory fake for tests, PeerJS, room codes.
+- [x] 3.1 **The connection:** the transport interface, its in-memory fake for tests, PeerJS, room codes.
+
+      **From 3.1, for the next items:** `createPeerTransport({ code })` in `src/net/peers.ts` is used just
+      like the windows' transport. Both tell their status (connecting, open, or failed and why) to a
+      second listener. After "failed", or to change the code, make a new transport; `close()` gives up.
+      Tests use `test/net/fakeNetwork.ts`, which can delay, cut and close links and take the broker away.
+
+      - 3.2: what a message holds arrives unchecked. A message over 256 KB is not sent, only
+        warned about, as Chromium can't and PeerJS would close the link. What isn't JSON is dropped.
+      - 3.3: a slow link has no measure yet of what is still waiting to be sent. The heartbeat uses plain
+        timers, which a hidden tab or minimised app may slow down; silence of 5 of them ends a link.
+      - 3.5: the code in an invite link comes after `#`, so web servers never see it. Opening one in a
+        page that already shows the game doesn't reload it; listen for `hashchange`. For a new room, on
+        `codeTaken`, try again with a new `createCode()`. Say each `Problem` in words. Turn away a third
+        player with a close reason of its own, as after "gone" a guest tries again. Reload a page the
+        browser kept, as seats do.
+      - 3.6: a guest tries for a minute or more to come back, also when the host left on purpose.
+        A host who crashed and opens the same room again may hear `codeTaken`, as the broker can hold the
+        code for a while (about a minute). Try that code again for longer than that, not a new one.
+      - 5.2: in the packaged app, `inviteLink` needs the web address of the game, as `app://dist` is no
+        use to a friend. `electron/main.js` prints the page's console, where the browser itself may
+        write a room's id when the broker can't be reached. Nothing there blocks connecting: it sets no
+        content security policy, and `app://` counts as secure. It still has to be tried.
+      - Maybe later, from Hue And Me: the connection report for players (`diagnostics.ts`,
+        `attemptRecorder.ts`, `connectionReport.ts`, `scrub.ts`).
+
+      A build can name its own broker and relay: `VITE_PEER_HOST`, `_PORT`, `_PATH`, `_SECURE` and `_KEY`,
+      and `VITE_ICE_SERVERS`, a JSON list of `RTCIceServer`. See `src/net/broker.ts`.
+
 - [ ] 3.2 **Messages.** Versioned, and everything received is checked before use.
 - [ ] 3.3 **The host's loop:** runs the rules, sends the state, keeps going in a hidden tab. A new game's
       very first state must reach the guest, or they never hear the bell. A state older than the last

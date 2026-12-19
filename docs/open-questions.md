@@ -95,3 +95,7 @@
 - (opening 7) Nobody has listened to the phone's buzz yet. Too loud, or too faint on small speakers? Default: 0.4 of full loudness, in `src/ui/sounds.ts`.
 - (opening 7) The first text comes while "One minute!" still shows, for 1.1 seconds. Should it wait? Default: no, so that there is time to read both.
 - (opening 7) The phone stays on the nightstand in play and does nothing. Should the texts be readable there later? Default: no.
+- (3.1) Is the free PeerJS service good enough, with no relay? Some pairs of networks then can't connect. Default: yes, until you have played with a friend. A relay is only a setting (`VITE_ICE_SERVERS`), but costs money.
+- (3.1) How long should a lost link be tried for? Default: about a minute of waiting, plus the tries themselves, less and less often. After that the player has to ask for it. A host tries to be found again for as long as its window is open.
+- (3.1) A link counts as lost after 5 seconds of silence. Too soon on bad Wi-Fi? Default: 5.
+- (3.1) A room code is six letters and digits without look-alikes, and whoever has it can join. Enough? Default: yes, once the lobby (3.5) has only one place.
