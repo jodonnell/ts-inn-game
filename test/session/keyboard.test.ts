@@ -45,6 +45,30 @@ describe("the keyboard", () => {
     expect(held()).toEqual([])
   })
 
+  it("leaves what is typed in a text field alone", () => {
+    const field = document.createElement("input")
+    const button = document.createElement("button")
+    document.body.append(field, button)
+    const type = (target: HTMLElement, code: string) => {
+      const init = { code, cancelable: true, bubbles: true }
+      const event = new KeyboardEvent("keydown", init)
+      target.dispatchEvent(event)
+      return event.defaultPrevented
+    }
+    for (const code of ["KeyW", "KeyE", "ArrowLeft"])
+      expect(type(field, code)).toBe(false)
+    expect(held()).toEqual([])
+    expect(pressed()).toEqual([])
+    expect(type(button, "KeyE")).toBe(true)
+    expect(pressed()).toEqual(["interact"])
+    // What was held before doesn't stick.
+    const up = new KeyboardEvent("keyup", { code: "KeyE", bubbles: true })
+    field.dispatchEvent(up)
+    expect(held()).toEqual([])
+    field.remove()
+    button.remove()
+  })
+
   it("keeps its own keys from scrolling the page", () => {
     expect(key("keydown", "ArrowDown").defaultPrevented).toBe(true)
   })

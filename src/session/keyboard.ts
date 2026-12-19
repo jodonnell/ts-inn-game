@@ -13,6 +13,9 @@ const KEYS: ReadonlyMap<string, Action> = new Map([
   ["KeyE", "interact"],
 ])
 
+const isTyping = ({ target }: KeyboardEvent) =>
+  target instanceof HTMLInputElement
+
 export const createKeyboard = (): InputDevice => {
   /** Which key holds which action, as two keys can hold the same one. */
   const held = new Map<string, Action>()
@@ -29,6 +32,7 @@ export const createKeyboard = (): InputDevice => {
     const action = KEYS.get(event.code)
     // Shortcuts like Cmd+D are the browser's.
     if (!action || event.ctrlKey || event.metaKey || event.altKey) return
+    if (isTyping(event)) return
     event.preventDefault()
     if (event.repeat) {
       if (unsure.has(event.code)) held.set(event.code, action)
