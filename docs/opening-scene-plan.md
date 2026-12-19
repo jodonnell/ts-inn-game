@@ -3,17 +3,22 @@
 Build the opening described in `day-1-vertical-slice.md`, on top of the new 3D game from the `upgrade-graphics`
 branch. Work through the items in order. Each item is one PR.
 
-- [ ] 1 **Bedroom.** The manager's room, with a bed, a window and a door to the front desk. New games start
+- [ ] 1 **The storm.** Lightning and thunder, with rain and a dark, stormy sky outside every window. It's still
+      going when the game opens, and clears through the first morning. A flash lights the room through its
+      windows, and its thunder follows. Both players see and hear the same strikes. Flashes are soft, never
+      rapid, and calmer with the system's reduced-motion setting. The thunder sound is our own, made in code.
+      This replaces the weather half of 3.5 in `graphics-upgrade-plan.md`.
+- [ ] 2 **Bedroom.** The manager's room, with a bed, a window and a door to the front desk. New games start
       there.
-- [ ] 2 **Scene timeline.** The timed steps as tested logic, with the player's controls locked until the end.
+- [ ] 3 **Scene timeline.** The timed steps as tested logic, with the player's controls locked until the end.
       The bell goes from one ring to three.
-- [ ] 3 **Black screen and sound.** Start in black with the bell and thunder, then show the room. Needs a
-      thunder sound file.
-- [ ] 4 **Storm light.** A dark bedroom, with faint window light and the lightning flash.
-- [ ] 5 **In bed.** The manager lies in bed, shouts "One minute!" in English or Spanish, then gets up.
-- [ ] 6 **Staff texts.** The sick call and the resignation, on a phone by the bed.
+- [ ] 4 **Black screen and sound.** Start in black with the bell and thunder, then show the room.
+- [ ] 5 **Storm light.** A dark bedroom, with faint window light, and the storm's flash and thunder at their
+      set moments.
+- [ ] 6 **In bed.** The manager lies in bed, shouts "One minute!" in English or Spanish, then gets up.
+- [ ] 7 **Staff texts.** The sick call and the resignation, on a phone by the bed.
 
-## Still to decide
+## Decided
 
-- Can the scene be skipped? Suggested: yes.
-- What does the second player see in co-op? Suggested: both players watch the same scene.
+- The scene can be skipped.
+- In co-op, both players watch the same scene.
