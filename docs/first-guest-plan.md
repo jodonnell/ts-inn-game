@@ -1,0 +1,67 @@
+# The first guest, again
+
+Asked for on 2026-12-19, after playing: the first choice felt thin, as you hand out a key without knowing anything
+about the rooms. **A draft: the user hasn't approved it yet.** It comes after saving (core plan 4.2 and 4.3). It
+replaces the leak of `mvp.org` and `day-1-vertical-slice.md`.
+
+## What it teaches
+
+**You can spend more time to get paid more.** Room 1 can be given out at once. Room 2, the master bedroom, pays
+more but has to be made up first.
+
+## What was asked for
+
+- The text from whoever is sick says that Room 1 is made up, and that Room 2, the master bedroom, isn't.
+- Talking to the guest, you offer Room 1, offer Room 2, or offer both.
+- A guest who gets to Room 2 before it's made up comes back to complain, and that lowers the score at the end of
+  the day.
+- No leak. Room 2 has an unmade bed, and some things on the floor to pick up.
+
+## How it goes
+
+1. **The texts.** Sick: "So sorry, been hugging the toilet all night. Room 1's made up, but I never got to the
+   master bedroom, Room 2." The other one still quits.
+2. **The guest asks for a room,** and the answers show what each pays:
+   - "Room 1 is ready now. 50."
+   - "The master bedroom, if you can wait. 90."
+   - "You can choose." They pick the master bedroom, and like having been asked.
+   - "I'm sorry, we have no room."
+3. **The key is still handed over by hand.** Room 1's can be at once. For Room 2 they wait at the desk until you bring
+   the key, so when to bring it is up to you. Another key than the one you offered also works: they take it and pay
+   for that room.
+4. **Making up Room 2:** hold E to make the bed, and press E to pick up each thing on the floor: towels, a pillow,
+   a bottle, a tray. About 15 seconds alone, and less with a friend, as there are several things to do at once.
+5. **Too early?** They look around, come back to the desk, leave more mud, and say what was wrong: the bed, the
+   floor, or both. You can finish it and send them back, or give them Room 1 and the difference in money.
+6. **The score.** Each guest remembers how their stay went. Ready room: happy. Chose it themselves: a bit happier.
+   Had to complain: much less. Long wait at the desk: a little less.
+
+## Why not always Room 2?
+
+With one guest, waiting costs nothing, so Room 2 would always be right. Two things give time a price: this guest
+gets a little less happy after a long wait, and later a second guest will come while you're busy. The second
+guest isn't part of this plan.
+
+## Items
+
+Each is a commit, test first, and the story test for two players (`e2e/story.spec.ts`) changes with it.
+
+- [ ] 1 **Prices and offers.** Each room has a price. The guest's question has the new answers, and the key settles it.
+- [ ] 2 **Room 2 not made up.** Its bed is unmade, and things lie on its floor to pick up. Guests check for both.
+- [ ] 3 **No more leak.** It goes from the rules, the pictures, the sounds and the tests. Games saved before this
+      still open, by the first entry in `UPGRADES`.
+- [ ] 4 **Complaining, and going back.** They say what was wrong, and can be sent back to the same room once it's ready.
+- [ ] 5 **How the stay went,** kept for each guest.
+- [ ] 6 **The words:** the new text, the guest's lines and a sign for the master bedroom on the key wall, in English
+      and Spanish.
+- [ ] 7 **The score at the end.**
+
+## To decide
+
+- **When does the day end?** Nothing ends it yet. Default: a short report once the guest has settled in and the
+  floors are clean: money earned, how the guest's stay went, and what was left undone. Then you can play on. It
+  moves to the real end of the day once there is one.
+- **Who picks when you offer both?** Default: this guest always takes the master bedroom. Later guests can differ:
+  some want it cheap, some want it now.
+- **Prices.** Default: 50 and 90.
+- **Are things on the floor carried somewhere?** Default: no, picking one up is enough.
