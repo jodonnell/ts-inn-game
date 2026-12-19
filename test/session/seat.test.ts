@@ -23,6 +23,7 @@ const STEP_MS = 1000 / CONFIG.stepsPerSecond
 const east = { moveX: 1 } as const
 const press = { interactPressed: true, interactHeld: true } as const
 const hold = { interactHeld: true } as const
+const used = { input: 0, ahead: 0 }
 
 let channels: ReturnType<typeof createFakeChannels>
 let windows: { stop: () => void }[]
@@ -181,22 +182,27 @@ describe("two windows", () => {
 
   it("show smoothly in window 2 what moves", async () => {
     const { one, two } = await openBoth()
-    two.do([], east)
+    for (const each of [one, two]) each.do([], east)
     play(20, one, two)
-    const seen: number[] = []
+    const seen: number[][] = []
     for (let i = 0; i < 30; i += 1) {
       play(1 / 3, one, two)
-      const { previous, current, alpha } = two.game().getFrame()
-      const [from, to] = [previous, current].map(
-        (state) => playerIn(state, "p2").place.x,
-      )
-      seen.push(from + (to - from) * alpha)
+      const { previous, current, alpha, ownAlpha } = two.game().getFrame()
+      const drawn = (id: string, share = alpha) => {
+        const [from, to] = [previous, current].map(
+          (state) => playerIn(state, id).place.x,
+        )
+        return from + (to - from) * share
+      }
+      seen.push([drawn("p1"), drawn("p2", ownAlpha)])
     }
-    const moves = seen.slice(1).map((x, index) => x - seen[index])
     const even = CONFIG.playerSpeed / 3
-    for (const move of moves) {
-      expect(move).toBeGreaterThan(even * 0.7)
-      expect(move).toBeLessThan(even * 1.3)
+    for (const [index, places] of seen.slice(1).entries()) {
+      const [other, own] = places.map((x, i) => x - seen[index][i])
+      expect(other).toBeGreaterThan(even * 0.7)
+      expect(other).toBeLessThan(even * 1.3)
+      // Nothing of the way there and back is seen of its own player.
+      expect(own).toBeCloseTo(even)
     }
   })
 
@@ -569,11 +575,11 @@ describe("each link", () => {
   it("passes on no state that is old or comes again", async () => {
     const { each, connect } = await withLinks(2)
     const { receive } = connect()
-    receive({ kind: "state", state: { ...first, step: 3 } })
+    receive({ kind: "state", state: { ...first, step: 3 }, used })
     const seen: number[] = []
     each.game().watch(({ step }) => seen.push(step))
     for (const step of [5, 4, 5, 6])
-      receive({ kind: "state", state: { ...first, step } })
+      receive({ kind: "state", state: { ...first, step }, used })
     expect(seen).toEqual([3, 5, 6])
   })
 
@@ -603,12 +609,12 @@ describe("each link", () => {
       const { sent, receive, connection } = connect(VERSION + 1)
       expect(sent).toEqual([{ kind: "hello", version: VERSION }])
       expect(each.views.at(-1)).toEqual({ status: "otherVersion", game: null })
-      receive({ kind: "state", state: first })
+      receive({ kind: "state", state: first, used })
       expect(each.views).toHaveLength(2)
       // It reloads, and is the same then.
       connection.close()
       expect(each.status()).toBe("waiting")
-      connect().receive({ kind: "state", state: first })
+      connect().receive({ kind: "state", state: first, used })
       expect(each.status()).toBe("playing")
     }
   })
@@ -652,8 +658,9 @@ describe("each link", () => {
 
   const rubbish = [
     ...[null, 5, "state", [], {}, { kind: "hello" }, { kind: "state" }],
-    { kind: "state", state: { ...first, step: 1e300 } },
-    { kind: "state", state: { ...first, step: 50, guests: null } },
+    { kind: "state", state: { ...first, step: 1e300 }, used },
+    { kind: "state", state: { ...first, step: 50, guests: null }, used },
+    { kind: "state", state: { ...first, step: 50 } },
     { kind: "input", number: 2 },
     { kind: "input", number: "2", input: { ...NO_INPUT, ...press } },
     { kind: "input", number: 2, input: { ...NO_INPUT, ...press, moveX: 9 } },
@@ -667,7 +674,7 @@ describe("each link", () => {
     const host = two.connect()
     rubbish.forEach(host.receive)
     expect(two.each.status()).toBe("waiting")
-    host.receive({ kind: "state", state: first })
+    host.receive({ kind: "state", state: first, used })
     for (let i = 0; i < 8; i += 1) {
       rubbish.forEach(guest.receive)
       rubbish.forEach(host.receive)
@@ -685,8 +692,24 @@ describe("each link", () => {
     const { each, connect } = await withLinks(2)
     const { receive } = connect()
     const [p1] = first.players
-    receive({ kind: "state", state: { ...first, players: [p1] } })
+    receive({ kind: "state", state: { ...first, players: [p1] }, used })
     expect(each.status()).toBe("waiting")
+  })
+
+  it("is told which inputs each state has used", async () => {
+    const { each, connect } = await withLinks(1)
+    const { sent, receive } = connect()
+    const input = { ...NO_INPUT, ...east }
+    receive({ kind: "input", number: 1, input })
+    receive({ kind: "input", number: 2, input })
+    for (let i = 0; i < 4; i += 1) each.pass(STEP_MS)
+    expect((sent.slice(1) as StateMessage[]).map(({ used }) => used)).toEqual([
+      { input: 0, ahead: 0 },
+      { input: 1, ahead: 0 },
+      { input: 2, ahead: 0 },
+      { input: 2, ahead: 1 },
+      { input: 2, ahead: 2 },
+    ])
   })
 
   it("uses no input that is old or comes again", async () => {

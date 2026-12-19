@@ -181,7 +181,7 @@ being needed in more places at once than you have people.
       - 3.5: the words for `lost` still ask to keep both windows in view, which only window 2 needs now.
       - 3.6: the host's game also goes on, hidden or not, after the friend has gone.
 
-- [ ] 3.4 **The guest's loop:** moves itself at once and is corrected. Going through a door is the new case
+- [x] 3.4 **The guest's loop:** moves itself at once and is corrected. Going through a door is the new case
       Hue And Me never had, so test it with delay and lost time.
 
       **From 2.5, for stage 3:** keep `Transport` and `Connection` (3.1 adds PeerJS behind them, passing on
@@ -190,6 +190,19 @@ being needed in more places at once than you have people.
       the host's `requestAnimationFrame` loop, and should settle that a half-second stall in the guest's
       window ends a hold. 3.4 needs numbered inputs, and states that say which input they include. 3.6 must
       free a guest whose talking player has gone.
+
+      **From 3.4, for the next items:** `src/session/prediction.ts` runs the real `tick` on the last state
+      with the inputs it hasn't used yet, and takes only the player's own place from that. So any new
+      rule that moves a player is predicted too. Doors are gone through at once; if the host says no, the
+      player is put back, but only when that press itself has its answer. Each state says which inputs it
+      has `used`, and how far the host walked `ahead` of late ones, which then aren't walked again.
+
+      - 3.5: pictures of window 2 have an `ownAlpha`, as its own player is ahead of everyone else, and an
+        `ownWay`, by which the figure walks and turns while it is being put right.
+      - 3.6: a window that comes back makes a new guest game, which counts its inputs from 1 again. The
+        host forgets the old numbers when the link closes.
+      - 3.7: in window 2, `getState` gives the player's own place as shown, up to a round trip before
+        window 1 has it. Wait for window 1 where it matters.
 
 - [ ] 3.5 **Menu and lobby:** play alone, host, join by code or link, names, ready. It grows from
       `src/ui/StartScreen.tsx`, which has only "Play" so far, and windows with a seat skip it.

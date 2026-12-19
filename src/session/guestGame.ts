@@ -1,10 +1,13 @@
+import type { Answer } from "@/src/net/messages"
 import { CONFIG } from "@/src/sim/config"
-import type { PlayerInput } from "@/src/sim/input"
+import { innWorld } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { lineTo } from "@/src/sim/talking"
+import type { Place } from "@/src/sim/world"
 import type { InputSource } from "./controls"
 import type { Game } from "./localGame"
 import { createLoop, type LoopTime } from "./loop"
+import { createPrediction, type Sent } from "./prediction"
 import { createTimeline } from "./timeline"
 import { createWatchers } from "./watchers"
 
@@ -14,11 +17,11 @@ const LOST_STEPS = CONFIG.stepsPerSecond
 type GuestGameOptions = LoopTime &
   Readonly<{
     /** The first state that came. */
-    first: GameState
+    first: Answer
     playerId: string
     controls: InputSource
-    /** Takes what the player does, once for each step. */
-    send: (input: PlayerInput) => void
+    /** Takes what the player does, once for each step, numbered from 1. */
+    send: (sent: Sent) => void
     /** Called when the states stop coming, and when they come again. */
     onLost: (isLost: boolean) => void
   }>
@@ -26,12 +29,35 @@ type GuestGameOptions = LoopTime &
 export type GuestGame = Game &
   Readonly<{
     /** Takes the next state that came. */
-    receive: (state: GameState) => void
+    receive: (answer: Answer) => void
   }>
+
+/** Puts a player somewhere else in a state. */
+const moved = (state: GameState, playerId: string, place: Place): GameState => {
+  const players = state.players.map((player) =>
+    player.id === playerId ? { ...player, place } : player,
+  )
+  return { ...state, players }
+}
+type Moved = typeof moved
+
+/** The same, for each picture: it makes no new state while nothing changes. */
+const createMover = (): Moved => {
+  let before: Parameters<Moved> | null = null
+  let result: GameState
+  return (...now) => {
+    if (!before?.every((each, index) => each === now[index])) {
+      result = moved(...now)
+    }
+    before = now
+    return result
+  }
+}
 
 /**
  * A game whose rules run in another window. It sends what this player does, and
- * shows the states that come back.
+ * shows the states that come back. Only where this player is it works out
+ * itself, to show that at once: see prediction.ts.
  */
 export const createGuestGame = ({
   first,
@@ -42,8 +68,14 @@ export const createGuestGame = ({
   ...time
 }: GuestGameOptions): GuestGame => {
   const { now = () => performance.now() } = time
-  const timeline = createTimeline(first)
-  const watchers = createWatchers(timeline.latest)
+  const timeline = createTimeline(first.state)
+  const prediction = createPrediction(innWorld, first, playerId)
+  const movePrevious = createMover()
+  const moveCurrent = createMover()
+  const seen = () =>
+    moved(timeline.latest(), playerId, prediction.shown().current)
+  const watchers = createWatchers(seen)
+  let lastNumber = 0
   /** This window's own steps since the last state, so a stall here isn't many. */
   let quietSteps = 0
   let isLost = false
@@ -58,13 +90,18 @@ export const createGuestGame = ({
         isLost = true
         onLost(true)
       }
-      if (!isLost) send(controls.takeInput(lineTo(timeline.latest(), playerId)))
+      if (isLost) return prediction.step(null)
+      const input = controls.takeInput(lineTo(timeline.latest(), playerId))
+      const sent = { input, number: (lastNumber += 1) }
+      send(sent)
+      prediction.step(sent)
     },
   })
 
   return {
-    receive(state) {
-      if (!timeline.add(state)) return
+    receive(answer) {
+      if (!timeline.add(answer.state)) return
+      prediction.receive(answer)
       quietSteps = 0
       if (isLost) {
         isLost = false
@@ -72,11 +109,19 @@ export const createGuestGame = ({
         controls.release()
         onLost(false)
       }
-      watchers.tell(state)
+      watchers.tell(seen())
     },
     getFrame() {
       loop.advance()
-      return timeline.sample(now())
+      const { previous, current, alpha } = timeline.sample(now())
+      const own = prediction.shown()
+      return {
+        previous: movePrevious(previous, playerId, own.previous),
+        current: moveCurrent(current, playerId, own.current),
+        alpha,
+        ownAlpha: loop.alpha(),
+        ownWay: prediction.walked(),
+      }
     },
     watch: watchers.watch,
     start: loop.start,

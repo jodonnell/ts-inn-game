@@ -63,6 +63,89 @@ describe("with nothing waiting", () => {
   })
 })
 
+describe("says which inputs it has used", () => {
+  /** Adds an input with each of these numbers. */
+  const send = (from: number, ...inputs: PlayerInput[]) =>
+    inputs.forEach((each, index) => queue.add(each, from + index))
+
+  it("by the number of the last one", () => {
+    expect(queue.used()).toEqual({ input: 0, ahead: 0 })
+    send(1, right, press, hold)
+    take(2)
+    expect(queue.used()).toEqual({ input: 2, ahead: 0 })
+  })
+
+  it("counting those it skips, and those it forgets", () => {
+    send(1, ...Array<PlayerInput>(40).fill(right), left)
+    take(2)
+    expect(queue.used()).toEqual({ input: 40, ahead: 0 })
+    queue.release()
+    expect(queue.used()).toEqual({ input: 0, ahead: 0 })
+  })
+
+  it("and how many it walked ahead of", () => {
+    send(1, right)
+    const ahead = Array.from({ length: 8 }, () => {
+      take(1)
+      return queue.used().ahead
+    })
+    expect(ahead).toEqual([0, 1, 2, 3, 4, 5, 5, 5])
+    expect(queue.used().input).toBe(1)
+  })
+
+  it("but not while they stand, or it isn't clear if E taps or holds", () => {
+    for (const each of [NO_INPUT, hold, input({ ...press, moveX: 1 })]) {
+      send(1, each)
+      take(3)
+      expect(queue.used()).toEqual({ input: 1, ahead: 0 })
+    }
+  })
+})
+
+describe("after walking ahead of late inputs", () => {
+  it("doesn't walk them again when they come", () => {
+    add(right)
+    expect(take(3)[2]).toEqual({ ...right, isLate: true })
+    queue.add(right, 2)
+    queue.add(right, 3)
+    queue.add(right, 4)
+    expect(take(1)).toEqual([right])
+    expect(queue.used()).toEqual({ input: 4, ahead: 0 })
+  })
+
+  it("goes on ahead if too few have come", () => {
+    add(right)
+    take(3)
+    queue.add(right, 2)
+    expect(take(1)).toEqual([{ ...right, isLate: true }])
+    expect(queue.used()).toEqual({ input: 2, ahead: 2 })
+    expect(take(5).at(-1)).toEqual(NO_INPUT)
+  })
+
+  it("never stands still while one comes for each step, however late", () => {
+    add(right)
+    take(4)
+    for (let number = 2; number < 30; number += 1) {
+      queue.add(right, number)
+      expect(take(1)).toEqual([{ ...right, isLate: true }])
+      expect(queue.used()).toEqual({ input: number, ahead: 3 })
+    }
+  })
+
+  it("does all of what comes, if they did something else", () => {
+    for (const other of [left, NO_INPUT, input({ ...press, moveX: 1 })]) {
+      queue.release()
+      add(right)
+      take(3)
+      queue.add(other, 2)
+      queue.add(right, 3)
+      expect(take(1)).toEqual([other])
+      expect(queue.used()).toEqual({ input: 2, ahead: 0 })
+      expect(take(1)).toEqual([right])
+    }
+  })
+})
+
 describe("with too many waiting", () => {
   it("catches up at once by walking less", () => {
     add(...Array<PlayerInput>(40).fill(right), left)
@@ -124,20 +207,30 @@ describe("with too many waiting", () => {
   })
 
   it("skips one if one is always left over, to answer sooner", () => {
-    add(right)
+    add(NO_INPUT)
     const stepsUntil = (wanted: PlayerInput) => {
       add(wanted)
       for (let steps = 1; ; steps += 1) {
         if (take(1)[0] === wanted) return steps
-        add(right)
+        add(NO_INPUT)
       }
     }
-    expect(stepsUntil(left)).toBe(2)
+    expect(stepsUntil(press)).toBe(2)
     for (let i = 0; i < 20; i += 1) {
-      add(right)
+      add(NO_INPUT)
       take(1)
     }
-    expect(stepsUntil(left)).toBe(1)
+    expect(stepsUntil(press)).toBe(1)
+  })
+
+  it("but skips no walking for that, which would be seen", () => {
+    const walking = Array.from({ length: 40 }, () => input({ moveX: 1 }))
+    add(left, ...walking.slice(0, 1))
+    const taken = walking.slice(1).flatMap((each) => {
+      add(each)
+      return take(1)
+    })
+    taken.slice(1).forEach((each, i) => expect(each).toBe(walking[i]))
   })
 })
 
@@ -171,7 +264,7 @@ it("gives each press and choice once, whatever the timing", () => {
           choice: below(20) === 0 ? `choice ${i}.${each}` : null,
         })
         sent.push(next)
-        queue.add(next)
+        queue.add(next, sent.length)
       }
       taken.push(...take(below(3)))
     }

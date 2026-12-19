@@ -1,0 +1,393 @@
+import { describe, expect, it } from "vitest"
+import type { Answer } from "@/src/net/messages"
+import { createPrediction } from "@/src/session/prediction"
+import { CONFIG } from "@/src/sim/config"
+import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
+import { innWorld } from "@/src/sim/rooms"
+import { createGame, type GameState } from "@/src/sim/state"
+import { tick } from "@/src/sim/tick"
+import { isStuck } from "@/src/sim/walking"
+import type { Place } from "@/src/sim/world"
+
+const { playerSpeed } = CONFIG
+const right: PlayerInput = { ...NO_INPUT, moveX: 1 }
+const left: PlayerInput = { ...NO_INPUT, moveX: -1 }
+
+/** In the middle of the hallway, with room to walk all ways. */
+const start: Place = { ...innWorld.desk, x: 8 * 3200, y: 8 * 3200 }
+
+const stateWith = (
+  place: Place,
+  change: Partial<GameState> = {},
+): GameState => {
+  const game = createGame(innWorld, { seed: 1, players: ["bob", "me"] })
+  const [bob, me] = game.players
+  return { ...game, players: [bob, { ...me, place }], ...change }
+}
+const placeIn = ({ players }: GameState) => players[1].place
+
+const answerOf = (state: GameState, input = 0, ahead = 0): Answer => ({
+  ...{ state, used: { input, ahead } },
+})
+
+/** The window of "me", and the game as the other window runs it. */
+const startAt = (place: Place, change?: Partial<GameState>) => {
+  let state = stateWith(place, change)
+  let number = 0
+  const prediction = createPrediction(innWorld, answerOf(state), "me")
+  const { step, receive, shown, walked } = prediction
+  return {
+    receive,
+    shown,
+    walked,
+    /** Has the player do so in a step each. */
+    do: (...inputs: PlayerInput[]) =>
+      inputs.forEach((input) => step({ input, number: (number += 1) })),
+    /** What the rules make of inputs, with those before. */
+    run(...inputs: PlayerInput[]) {
+      for (const input of inputs) state = tick(innWorld, state, { me: input })
+      return state
+    },
+    now: () => shown().current,
+  }
+}
+
+it("walks at once, as the rules will have it", () => {
+  const me = startAt(start)
+  expect(me.shown()).toEqual({ previous: start, current: start })
+  me.do(right)
+  const next = { ...start, x: start.x + playerSpeed }
+  expect(me.shown()).toEqual({ previous: start, current: next })
+  me.do(left)
+  expect(me.shown()).toEqual({ previous: next, current: start })
+  me.do(NO_INPUT)
+  expect(me.shown()).toEqual({ previous: start, current: start })
+})
+
+it("changes nothing when the answers are as it thought", () => {
+  const me = startAt(start)
+  const inputs = [right, right, left, NO_INPUT, right, right, right]
+  me.do(...inputs)
+  const shown = me.shown()
+  inputs.forEach((input, index) => {
+    me.receive(answerOf(me.run(input), index + 1))
+    expect(me.shown()).toEqual(shown)
+  })
+  me.do(right)
+  expect(me.now()).toEqual(placeIn(me.run(right)))
+})
+
+describe("when the answer is another", () => {
+  it("shows nothing of it at once, and then little by little", () => {
+    const me = startAt(start)
+    me.do(right, right, right)
+    const shown = me.shown()
+    // One of them was skipped.
+    me.receive(answerOf(me.run(right, right), 3))
+    expect(me.shown()).toEqual(shown)
+    const wanted = start.x + 2 * playerSpeed
+    for (let before = me.now().x - wanted; before > 0;) {
+      me.do(NO_INPUT)
+      const now = me.now().x - wanted
+      expect(now).toBeLessThan(before)
+      expect(before - now).toBeLessThan(playerSpeed / 4)
+      before = now
+    }
+    me.do(right)
+    expect(me.now()).toEqual(placeIn(me.run(right)))
+  })
+
+  it("has them walk a little faster or slower meanwhile", () => {
+    const me = startAt(start)
+    me.do(right, right, right)
+    me.receive(answerOf(me.run(right, right, right, right), 3))
+    for (let i = 0; i < 20; i += 1) {
+      me.do(right)
+      const { previous, current } = me.shown()
+      expect(current.x - previous.x).toBeGreaterThanOrEqual(playerSpeed)
+      expect(current.x - previous.x).toBeLessThan(playerSpeed * 1.25)
+    }
+    expect(me.now().x).toBe(start.x + 24 * playerSpeed)
+  })
+
+  it("jumps there if it is far, or in another room", () => {
+    for (const place of [
+      { ...start, x: start.x + 3 * CONFIG.unitsPerTile },
+      innWorld.guestRooms["room-1"].interiorEntrance,
+    ]) {
+      const me = startAt(start)
+      me.do(right)
+      me.receive(answerOf(stateWith(place), 1))
+      expect(me.shown()).toEqual({ previous: place, current: place })
+    }
+  })
+
+  it("never shows them in furniture on the way", () => {
+    const { hallway } = innWorld.maps
+    const desk = hallway.furniture.find(({ kind }) => kind === "desk")!
+    const reach = CONFIG.playerHalfSize + 1
+    const x = desk.x - reach - 4 * playerSpeed
+    /** They walk by in front of it, and not against it, as they thought. */
+    const inFront = { map: "hallway", x, y: desk.y + desk.height + reach }
+    const me = startAt({ ...inFront, y: inFront.y - 1500 })
+    me.receive(answerOf(stateWith(inFront)))
+    for (let i = 0; i < 30; i += 1) {
+      me.do(right)
+      expect(isStuck(me.now(), hallway, CONFIG)).toBe(false)
+    }
+    expect(me.now()).toEqual({ ...inFront, x: x + 30 * playerSpeed })
+  })
+
+  it("slides them along furniture that is in the way", () => {
+    const desk = innWorld.maps.hallway.furniture.find(
+      ({ kind }) => kind === "desk",
+    )!
+    const reach = CONFIG.playerHalfSize + 1
+    const corner = { x: desk.x - reach, y: desk.y + desk.height + reach }
+    // Past the front of it, and up along its side.
+    for (const { from, off, way, along, across } of [
+      {
+        from: { x: corner.x - 600, y: corner.y },
+        off: { x: -1500, y: -1500 },
+        way: right,
+        along: "x",
+        across: "y",
+      },
+      {
+        from: { x: corner.x, y: corner.y - 400 },
+        off: { x: 1500, y: 800 },
+        way: { ...NO_INPUT, moveY: -1 },
+        along: "y",
+        across: "x",
+      },
+    ] as const) {
+      const place = { map: "hallway", ...from }
+      const shown = { ...place, x: from.x + off.x, y: from.y + off.y }
+      expect(isStuck(shown, innWorld.maps.hallway, CONFIG)).toBe(false)
+      const me = startAt(shown)
+      me.receive(answerOf(stateWith(place)))
+      const rule = startAt(place)
+      let slid = 0
+      for (let i = 0; i < 8; i += 1) {
+        me.do(way)
+        rule.do(way)
+        const [now, wanted] = [me.now(), rule.now()]
+        if (now[across] === wanted[across] && now[along] !== wanted[along]) {
+          slid += 1
+        }
+      }
+      expect(slid).toBeGreaterThan(0)
+    }
+  })
+
+  it("tells what they walked themselves, without that", () => {
+    const me = startAt(start)
+    me.do(right, right, right)
+    const { previous, current } = me.walked()
+    expect(current.x - previous.x).toBe(playerSpeed)
+    me.receive(answerOf(me.run(right, right), 3))
+    expect(me.walked()).toEqual({ previous, current })
+    me.do(NO_INPUT)
+    expect(me.shown().current).not.toEqual(me.shown().previous)
+    expect(me.walked()).toEqual({ previous: current, current })
+    me.do(right)
+    expect(me.walked().current.x).toBe(current.x + playerSpeed)
+    // They stand, when they are put somewhere else.
+    me.receive(answerOf(stateWith({ ...start, x: 12 * 3200 }), 5))
+    expect(me.walked().previous).toEqual(me.walked().current)
+  })
+})
+
+it("forgets what had no answer for ten seconds", () => {
+  const me = startAt(start)
+  me.do(...Array<PlayerInput>(12).fill(right))
+  me.do(...Array<PlayerInput>(200).fill(NO_INPUT))
+  me.receive(answerOf(stateWith(start)))
+  expect(me.now()).toEqual(start)
+})
+
+describe("when the other window walked on before inputs came", () => {
+  const walkedOn: PlayerInput = { ...right, isLate: true }
+
+  it("doesn't walk those again", () => {
+    const me = startAt(start)
+    me.do(right, right, right, right)
+    const shown = me.shown()
+    me.receive(answerOf(me.run(right, walkedOn, walkedOn), 1, 2))
+    expect(me.shown()).toEqual(shown)
+    me.do(right)
+    expect(me.now().x).toBe(start.x + 5 * playerSpeed)
+  })
+
+  it("does all they did from the first thing it didn't know of", () => {
+    const me = startAt(start)
+    me.do(right, right, left, right)
+    me.receive(answerOf(me.run(right, walkedOn, walkedOn), 1, 2))
+    for (let i = 0; i < 30; i += 1) me.do(NO_INPUT)
+    // It went one step too far, as it will find out.
+    expect(me.now().x).toBe(start.x + 3 * playerSpeed)
+  })
+
+  it("waits for the player to get there, if it is ahead of them", () => {
+    const me = startAt(start)
+    me.do(right, right)
+    const shown = me.shown()
+    me.receive(answerOf(me.run(right, right, walkedOn, walkedOn), 2, 2))
+    expect(me.shown()).toEqual(shown)
+    for (let steps = 3; steps < 7; steps += 1) {
+      me.do(right)
+      expect(me.now().x).toBe(start.x + steps * playerSpeed)
+    }
+    const other = startAt(start)
+    other.do(right)
+    other.receive(answerOf(other.run(right, walkedOn), 1, 1))
+    for (let i = 0; i < 30; i += 1) other.do(NO_INPUT)
+    expect(other.now().x).toBe(start.x + 2 * playerSpeed)
+  })
+})
+
+const press: PlayerInput = {
+  ...{ ...NO_INPUT, interactPressed: true, interactHeld: true },
+}
+
+describe("at a door", () => {
+  const { hallwayEntrance, interiorEntrance } = innWorld.guestRooms["room-1"]
+  const door = innWorld.maps.hallway.doors.find(
+    ({ to }) => to.map === "room-1",
+  )!
+  /** Just within reach of it, from the right. */
+  const edge = {
+    ...{ ...hallwayEntrance, x: door.x + door.width + CONFIG.reach },
+    y: door.y + door.height,
+  }
+  const outOfReach = { ...edge, x: edge.x + playerSpeed }
+
+  it("goes through at once, walks on, and comes back", () => {
+    const me = startAt(hallwayEntrance)
+    const inputs = [press, right, NO_INPUT, left, press, right]
+    const places = inputs.map((input) => {
+      me.do(input)
+      return me.now()
+    })
+    expect(places.map(({ map }) => map)).toEqual([
+      ...["room-1", "room-1", "room-1", "room-1", "hallway", "hallway"],
+    ])
+    expect(places[0]).toEqual(interiorEntrance)
+    const shown = me.shown()
+    inputs.forEach((input, index) => {
+      me.receive(answerOf(me.run(input), index + 1))
+      expect(me.shown()).toEqual(shown)
+    })
+  })
+
+  it("stays there until the press itself has its answer", () => {
+    const me = startAt(edge)
+    me.do(left, press, right)
+    const shown = me.shown()
+    expect(shown.current.map).toBe("room-1")
+    // From there it wouldn't have reached the door.
+    me.receive(answerOf(stateWith(outOfReach), 1))
+    me.receive(answerOf(stateWith(outOfReach), 1))
+    expect(me.shown()).toEqual(shown)
+    me.receive(answerOf(stateWith(outOfReach), 2))
+    const next = { ...outOfReach, x: outOfReach.x + playerSpeed }
+    expect(me.now()).toEqual(next)
+  })
+
+  it("goes through late if it turns out that it was near enough", () => {
+    const me = startAt(outOfReach)
+    me.do(NO_INPUT, press)
+    expect(me.now().map).toBe("hallway")
+    me.receive(answerOf(stateWith(edge), 1))
+    expect(me.now()).toEqual(interiorEntrance)
+  })
+
+  it("goes in with a later press if the first did nothing", () => {
+    const me = startAt(edge)
+    me.do(press, NO_INPUT, press)
+    expect(me.now()).toEqual(hallwayEntrance)
+    me.receive(answerOf(stateWith(edge), 1))
+    expect(me.now()).toEqual(interiorEntrance)
+  })
+
+  it("goes through none if an earlier press started a conversation", () => {
+    const me = startAt(outOfReach)
+    me.do(press, left, press)
+    expect(me.now()).toEqual(interiorEntrance)
+    const talk = { guest: "soaked-guest", line: "needsRoom" } as const
+    const state = stateWith(outOfReach)
+    const [bob, self] = state.players
+    const talking = { ...state, players: [bob, { ...self, talk }] }
+    me.receive(answerOf(talking, 1))
+    expect(me.now()).toEqual(outOfReach)
+  })
+
+  it("comes out right where the door leads, though they were a bit off", () => {
+    const me = startAt(hallwayEntrance)
+    me.receive(
+      answerOf(stateWith({ ...hallwayEntrance, x: hallwayEntrance.x + 600 })),
+    )
+    me.do(press)
+    expect(me.now()).toEqual(interiorEntrance)
+  })
+
+  it("goes through no second door if it never went through the first", () => {
+    const me = startAt(edge)
+    me.do(press, NO_INPUT, press)
+    expect(me.now()).toEqual(hallwayEntrance)
+    const talk = { guest: "soaked-guest", line: "needsRoom" } as const
+    const state = stateWith(edge)
+    const [bob, self] = state.players
+    const talking = { ...state, players: [bob, { ...self, talk }] }
+    me.receive(answerOf(talking, 1))
+    expect(me.now()).toEqual(edge)
+  })
+})
+
+describe("in a conversation", () => {
+  const { x, y } = innWorld.desk
+  const byGuest = { map: "hallway", x: x - 3200, y }
+
+  it("stands still from the press that starts it", () => {
+    const me = startAt(byGuest)
+    const inputs = [right, press, right, right]
+    me.do(...inputs)
+    const shown = me.shown()
+    expect(shown.previous).toEqual(shown.current)
+    const answers = inputs.map((input) => me.run(input))
+    expect(answers[1].players[1].talk).toBeDefined()
+    answers.forEach((state, index) => me.receive(answerOf(state, index + 1)))
+    expect(me.shown()).toEqual(shown)
+  })
+
+  it.each([right, { ...right, moveY: -1 } as const])(
+    "stands still at once where the answer says, with no sliding",
+    (way) => {
+      const me = startAt(byGuest)
+      me.do(way, way, press, right)
+      // One step was skipped.
+      const talking = me.run(way, press)
+      me.receive(answerOf(talking, 3))
+      const place = placeIn(talking)
+      expect(me.shown()).toEqual({ previous: place, current: place })
+      me.do(right)
+      expect(me.shown()).toEqual({ previous: place, current: place })
+    },
+  )
+})
+
+it("stays where it is in the opening scene, whatever it thinks comes next", () => {
+  const me = startAt(start, { playFrom: null })
+  // Player 1 has asked to skip it.
+  const scene = me.run()
+  const [bob, self] = scene.players
+  const players = [{ ...bob, skips: true as const }, self]
+  me.receive(answerOf({ ...scene, players }))
+  me.do(press, right, right)
+  expect(me.shown()).toEqual({ previous: start, current: start })
+  me.receive(answerOf({ ...scene, playFrom: 1 }, 1))
+  me.do(right)
+  expect(me.now().x).toBeGreaterThan(start.x)
+  for (let i = 0; i < 30; i += 1) me.do(NO_INPUT)
+  expect(me.now().x).toBe(start.x + 3 * playerSpeed)
+})

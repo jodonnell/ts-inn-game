@@ -5,22 +5,38 @@ import { innWorld } from "@/src/sim/rooms"
 import { createGame } from "@/src/sim/state"
 
 const state = createGame(innWorld, { seed: 1, players: ["ann"] })
+const used = { input: 3, ahead: 1 }
 const input = { ...NO_INPUT, moveX: 1 } as const
 
-it("reads a state, and nothing else as one", () => {
-  expect(stateIn({ kind: "state", state })).toBe(state)
-  for (const other of [null, "state", { kind: "input", input }, { state }])
+it("reads a state and which inputs it has used, and nothing else as one", () => {
+  const read = stateIn({ kind: "state", state, used, more: 1 })
+  expect(read).toStrictEqual({ state, used })
+  expect(read?.state).toBe(state)
+  for (const other of [
+    ...[null, "state", { kind: "input", input }, { state, used }],
+  ])
     expect(stateIn(other)).toBeNull()
 })
 
 it("reads no state that this inn can't have", () => {
   const [ann] = state.players
   const lost = { ...ann, place: { ...ann.place, map: "attic" } }
-  expect(stateIn({ kind: "state" })).toBeNull()
-  expect(stateIn({ kind: "state", state: { step: 1 } })).toBeNull()
+  expect(stateIn({ kind: "state", used })).toBeNull()
+  expect(stateIn({ kind: "state", state: { step: 1 }, used })).toBeNull()
   expect(
-    stateIn({ kind: "state", state: { ...state, players: [lost] } }),
+    stateIn({ kind: "state", state: { ...state, players: [lost] }, used }),
   ).toBeNull()
+})
+
+it("reads no state that doesn't say which inputs it has used", () => {
+  for (const wrong of [
+    ...[undefined, null, 3, {}, { input: 3 }, { input: -1, ahead: 0 }],
+    ...[
+      { input: 1.5, ahead: 0 },
+      { input: 1, ahead: "1" },
+    ],
+  ])
+    expect(stateIn({ kind: "state", state, used: wrong })).toBeNull()
 })
 
 it("reads an input and its number", () => {

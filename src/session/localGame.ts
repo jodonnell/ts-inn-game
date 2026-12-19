@@ -2,6 +2,7 @@ import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { lineTo } from "@/src/sim/talking"
 import { tick } from "@/src/sim/tick"
+import type { Point } from "@/src/sim/world"
 import type { InputSource } from "./controls"
 import { createLoop, type LoopTime } from "./loop"
 import { createWatchers, type Watchers } from "./watchers"
@@ -12,6 +13,10 @@ export type GameFrame = Readonly<{
   current: GameState
   /** How far it is from `previous` to `current`, from 0 to 1. */
   alpha: number
+  /** The same for this window's own player, if they are ahead of the rest. */
+  ownAlpha?: number
+  /** What that player walks by themselves, without being put right. */
+  ownWay?: Readonly<{ previous: Point; current: Point }>
 }>
 
 /** A game to show and hear, wherever its rules run. */

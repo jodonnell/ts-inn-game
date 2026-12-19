@@ -178,6 +178,24 @@ describe("the inn's scene", () => {
     expect(spotOf(scene, "ann")).toMatchObject({ x, z })
   })
 
+  it("has the player it is drawn for further on their way, if that is said", () => {
+    const next = { ...hall, x: hall.x + 600 }
+    const inn = sceneOf(game({ ann: hall, bob: hall }))
+    const frame: Frame = {
+      previous: game({ ann: hall, bob: hall }),
+      current: game({ ann: next, bob: next }),
+      alpha: 0.25,
+      ownAlpha: 0.75,
+    }
+    const place = { ...hall, x: hall.x + 450 }
+    expect(inn.show(frame, "ann")).toEqual(place)
+    const spots = ["ann", "bob"].map((id) => spotOf(inn.scene, id))
+    const ann = toSpace(place)
+    const bob = toSpace({ ...hall, x: hall.x + 150 })
+    expect(spots[0]).toMatchObject({ x: ann.x, z: ann.z })
+    expect(spots[1]).toMatchObject({ x: bob.x, z: bob.z })
+  })
+
   it("has guests some of the way between two states, too", () => {
     const next = { ...hall, y: hall.y + 400 }
     const { scene, show } = sceneOf(game({ ann: hall }))
@@ -249,6 +267,32 @@ describe("people", () => {
     show({ previous: game({ ann: hall }), current: next, alpha: 0 }, "ann")
     show(later(still(next)), "ann")
     expect(facing(scene, "ann")).toEqual(way)
+  })
+
+  it("stand as they did while they are only put right a little", () => {
+    const step = 2 * CONFIG.stepsPerSecond
+    const spot = moved(550, 0)
+    const drawn = (frame: Frame) => {
+      const { scene, show } = sceneOf(game({ ann: hall }))
+      show(later(still(game({ ann: moved(600, 0) }))), "ann")
+      show(frame, "ann")
+      return { way: facing(scene, "ann"), corners: cornersOf(scene, "ann") }
+    }
+    const eased = drawn({
+      previous: game({ ann: moved(600, 0) }, { step: step - 1 }),
+      current: game({ ann: moved(500, 0) }, { step }),
+      alpha: 0.5,
+      ownWay: { previous: moved(600, 0), current: moved(600, 0) },
+    })
+    expect(eased.way).toEqual([1, 0])
+    const standing = drawn({
+      ...still(game({ ann: spot }, { step })),
+      alpha: 0.5,
+      ownWay: { previous: moved(600, 0), current: moved(600, 0) },
+    })
+    eased.corners.forEach((corner, i) => {
+      expect(corner.distanceTo(standing.corners[i])).toBeLessThan(0.001)
+    })
   })
 
   it("turn there smoothly, and soon", () => {

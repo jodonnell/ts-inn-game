@@ -41,8 +41,7 @@ const LOOKS = ["windows", "lamps", "floors", "scenery"]
 
 it("has a new version whenever the game isn't the same any more", () => {
   const messages = playAll().map((state): StateMessage => ({
-    kind: "state",
-    state,
+    ...{ kind: "state", state, used: { input: 1, ahead: 0 } },
   }))
   const input: InputMessage = { kind: "input", number: 1, input: NO_INPUT }
   const all = JSON.stringify(
@@ -54,5 +53,5 @@ it("has a new version whenever the game isn't the same any more", () => {
     { version: VERSION, game },
     "Two windows with and without this change can't play together. Raise " +
       "VERSION in src/net/hello.ts, and put both here",
-  ).toEqual({ version: 1, game: "09ca4b035104" })
+  ).toEqual({ version: 2, game: "c8a8d93a3efe" })
 })

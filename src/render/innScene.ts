@@ -329,7 +329,7 @@ export const createInnScene = (world: World, config = CONFIG): InnScene => {
   return {
     scene,
     show(frame, playerId, reducedMotion = false) {
-      const { previous, current, alpha } = frame
+      const { previous, current, alpha, ownAlpha = alpha } = frame
       const viewer = current.players.find(({ id }) => id === playerId)
       if (viewer && viewer.place.map !== litMap) {
         litMap = viewer.place.map
@@ -349,10 +349,10 @@ export const createInnScene = (world: World, config = CONFIG): InnScene => {
       fixtures.forEach((showFixture) => showFixture(current, fallen))
       showMud(current, map)
       showBedding(frame, reducedMotion)
-      crowd.show(frame, map, reducedMotion)
+      crowd.show(frame, playerId, map, reducedMotion)
       showKeys(frame, map)
       const before = previous.players.find(({ id }) => id === playerId)
-      return placeBetween(before?.place, viewer.place, alpha)
+      return placeBetween(before?.place, viewer.place, ownAlpha)
     },
     setQuality(quality) {
       isPlain = quality.plain

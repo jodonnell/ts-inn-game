@@ -52,7 +52,7 @@
 - (2.5) Nobody has heard the new game's sounds yet. Are the bell and the drip loud enough, and is a drip every 0.8 seconds annoying? Default: the old game's files, volumes and pace.
 - (2.5) Browsers block sound until a key or a click. The bell still rings if that comes within 10 seconds, and is skipped after that. Someone with only a gamepad probably hears nothing until they press a key or click. Default: left so until there is a menu to click through. **Settled 2026-12-19 for playing alone: the game starts with a press of Play. Windows with `?seat=` still wait for a press.**
 - (2.5) In the old game, E at the desk bell rang it. The new game has no such thing. Bring it back? Default: no.
-- (2.5) Player 2's own walking shows about 0.12 seconds after a key press, and player 1's after 0.04. Is that fine until 3.4, which is there to remove it? Default: yes.
+- (2.5) Player 2's own walking shows about 0.12 seconds after a key press, and player 1's after 0.04. Is that fine until 3.4, which is there to remove it? Default: yes. **Settled 2026-12-19: both now show after about 0.03 seconds.**
 - (2.5) When two players press E for the same key at once, one gets it, and the other's press can start a conversation with the guest beside the rack. Should a press that came too late do nothing? Default: left as it is.
 - (2.5) Two players start a tile apart, so one's prompt can cover the other's head at first. Further apart? Default: left as it is. **Settled 2026-12-18: prompts are gone.**
 - (3.6) Should player 1 be told when player 2 has gone? Default for now: no, player 2 just stands still.
@@ -103,3 +103,6 @@
 - (3.2) When two versions meet, both players are only told that one of them is older, and to reload both windows. Should it say who? Default: no.
 - (3.3) What does a short stall in the other window do to a held E? Default: the hold goes on for up to a second without word from them, so a job isn't interrupted. Whoever lets go just then works up to a second longer. Walking still stops after a quarter of a second.
 - (3.3) With two players the game goes on while player 1's window is hidden, so its sounds are heard too. Playing alone still pauses. Right? Default: yes.
+- (3.4) Player 2 goes through a door at once, before window 1 has agreed. On a bad connection it sometimes says no, and they are put back, up to a round trip later. Wait for the answer at doors instead? Default: no, as it hardly ever happens otherwise.
+- (3.4) When player 2 ends a conversation and walks off, they walk at once, but the words stay up until window 1 has answered: nearly a second on a very slow connection. Hide the words at once? Default: no, talking goes by window 1 only.
+- (3.4) When player 2's connection stalls, player 2 is put right afterwards: up to two tiles slide over in about a second, and more than that jumps. Right? Default: yes.

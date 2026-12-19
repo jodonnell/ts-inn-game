@@ -6,7 +6,6 @@ import {
   type InputMessage,
   type StateMessage,
 } from "@/src/net/messages"
-import type { PlayerInput } from "@/src/sim/input"
 import type { GameState } from "@/src/sim/state"
 import { claimSeat, type Seat } from "./claimSeat"
 import type { InputSource } from "./controls"
@@ -14,6 +13,7 @@ import { createGuestGame, type GuestGame } from "./guestGame"
 import { createInputQueue } from "./inputQueue"
 import { createLocalGame, type Game } from "./localGame"
 import type { LoopTime } from "./loop"
+import type { Sent } from "./prediction"
 
 /*
  * Two windows of one browser play together: `?seat=1` runs the rules for both,
@@ -110,7 +110,9 @@ const host = (
       // Each has everything in it, so the next that is sent makes up for it.
       if (!isFirst && connection.waiting() > MOST_WAITING_BYTES) return
       isFirst = false
-      connection.send({ kind: "state", state } satisfies StateMessage)
+      connection.send({
+        ...{ kind: "state", state, used: inputs.used() },
+      } satisfies StateMessage)
     })
     connection.onClose(() => {
       unwatch()
@@ -139,7 +141,7 @@ const host = (
         if (!sent) return refuse()
         if (sent.number <= lastNumber) return
         lastNumber = sent.number
-        inputs.add(sent.input)
+        inputs.add(sent.input, sent.number)
         // Some systems let the timers of a hidden window wait for up to a quarter
         // of a second. What comes from outside is on time, so it runs what is due.
         game?.getFrame()
@@ -159,23 +161,18 @@ const join = (
   transport.connect((connection) => {
     const refuse = createRefusal()
     let game: GuestGame | null = null
-    let lastNumber = 0
-    const send = (input: PlayerInput) => {
-      lastNumber += 1
-      connection.send({
-        ...{ kind: "input", number: lastNumber, input },
-      } satisfies InputMessage)
-    }
+    const send = (sent: Sent) =>
+      connection.send({ kind: "input", ...sent } satisfies InputMessage)
     greet(connection, {
       // The first state is on its way.
       onAgree() {},
       onMismatch: () => onChange({ status: "otherVersion", game: null }),
       onMessage(message) {
-        const state = stateIn(message)
-        if (!state || !isPlayedHere(state)) return refuse()
-        if (game) return game.receive(state)
+        const answer = stateIn(message)
+        if (!answer || !isPlayedHere(answer.state)) return refuse()
+        if (game) return game.receive(answer)
         const joined = createGuestGame({
-          first: state,
+          first: answer,
           playerId: PLAYERS[2],
           controls,
           send,

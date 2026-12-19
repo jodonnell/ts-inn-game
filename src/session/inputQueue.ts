@@ -1,3 +1,4 @@
+import type { Used } from "@/src/net/messages"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
 import type { InputSource } from "./controls"
@@ -10,8 +11,11 @@ const MOST_LATE_HOLD = CONFIG.stepsPerSecond
 const MOST_WAITING = 5
 const FEW_WAITING = 2
 /** No one who plays gets this far behind, so only the last of them are kept. */
-const MOST_KEPT = 10 * CONFIG.stepsPerSecond
-/** With some left over for so many steps in a row, one is skipped. */
+export const MOST_KEPT = 10 * CONFIG.stepsPerSecond
+/**
+ * With some left over for so many steps in a row, one is skipped, unless they
+ * walk: their own window would show them being put back for it.
+ */
 const SPARE_STEPS = 10
 
 /**
@@ -21,16 +25,35 @@ const SPARE_STEPS = 10
  * So each press and choice is given once, however late it is. With nothing
  * waiting, the player goes on as they were for a moment, and then stands still,
  * but holds on to E for longer. What that does can't go wrong, as walking can.
+ * Steps they walked like that aren't walked again when their inputs come, unless
+ * they did something else by then.
  * With too many waiting, steps are skipped that only go on as the one before.
  * They walk and work less for it, but nothing else is lost. The first steps of
  * holding E are never skipped, as they tell a hold from a tap.
  */
 export type InputQueue = InputSource &
-  Readonly<{ add: (input: PlayerInput) => void }>
+  Readonly<{
+    /** Each has a higher number than the one before. */
+    add: (input: PlayerInput, number: number) => void
+    /** Which of them have had their effect by now. */
+    used: () => Used
+  }>
+
+/** Whether a player only goes on in a step as in the one before. */
+export const goesOn = (before: PlayerInput, next: PlayerInput) =>
+  !next.interactPressed &&
+  next.interactHeld === before.interactHeld &&
+  next.choice === null &&
+  next.moveX === before.moveX &&
+  next.moveY === before.moveY
+
+const isWalking = ({ moveX, moveY }: PlayerInput) => moveX !== 0 || moveY !== 0
 
 export const createInputQueue = (): InputQueue => {
-  let waiting: PlayerInput[] = []
+  let waiting: Readonly<{ input: PlayerInput; number: number }>[] = []
+  /** The last of their own inputs. */
   let last = NO_INPUT
+  let used: Used = { input: 0, ahead: 0 }
   /** How many steps in a row had nothing waiting. At first, they stand still. */
   let late = MOST_LATE
   /** How many steps in a row left something waiting. */
@@ -38,62 +61,76 @@ export const createInputQueue = (): InputQueue => {
   /** How many of the player's own steps E has been held for, since its press. */
   let held = 0
 
-  const canSkip = ({
-    moveX,
-    moveY,
-    interactPressed,
-    interactHeld,
-    choice,
-  }: PlayerInput) =>
-    !interactPressed &&
-    interactHeld === last.interactHeld &&
-    (!interactHeld || held > CONFIG.tapSteps) &&
-    choice === null &&
-    moveX === last.moveX &&
-    moveY === last.moveY
+  /** Whether it is clear by now if holding E is a tap or a hold. */
+  const isHoldClear = () => !last.interactHeld || held > CONFIG.tapSteps
+  const canSkip = (input: PlayerInput) => isHoldClear() && goesOn(last, input)
 
   /** What they do in a step that nothing has come for. */
   const standIn = (): PlayerInput => {
     const { interactHeld } = last
-    if (late <= MOST_LATE)
+    if (late <= MOST_LATE) {
+      if (isWalking(last) && isHoldClear()) {
+        used = { ...used, ahead: used.ahead + 1 }
+      }
       return { ...last, interactPressed: false, choice: null, isLate: true }
+    }
     return interactHeld && late <= MOST_LATE_HOLD
       ? { ...NO_INPUT, interactHeld, isLate: true }
       : NO_INPUT
   }
 
+  const next = () => {
+    const sent = waiting.shift()
+    if (sent) used = { ...used, input: sent.number }
+    return sent?.input
+  }
   /** Skips what it can until so many are left. */
   const skipTo = (count: number) => {
-    while (waiting.length > count && canSkip(waiting[0])) {
-      waiting.shift()
+    while (waiting.length > count && canSkip(waiting[0].input)) {
+      next()
       spare = 0
+    }
+  }
+  /** Drops what they have walked already. */
+  const dropWalked = () => {
+    while (used.ahead > 0 && waiting.length > 0) {
+      const isWalked = goesOn(last, waiting[0].input)
+      if (isWalked) next()
+      used = { ...used, ahead: isWalked ? used.ahead - 1 : 0 }
+      late = used.ahead
     }
   }
 
   return {
-    add(input) {
-      waiting.push(input)
+    add(input, number) {
+      waiting.push({ input, number })
       if (waiting.length > MOST_KEPT) waiting.shift()
     },
+    used: () => used,
     update() {},
     takeInput() {
+      dropWalked()
       if (waiting.length > MOST_WAITING) skipTo(FEW_WAITING)
-      else if (spare >= SPARE_STEPS && waiting.length > 1) {
+      else if (
+        spare >= SPARE_STEPS &&
+        waiting.length > 1 &&
+        !isWalking(waiting[0].input)
+      ) {
         skipTo(waiting.length - 1)
       }
-      const next = waiting.shift()
+      const input = next()
       spare = waiting.length > 0 ? spare + 1 : 0
-      late = next ? 0 : late + 1
-      if (next) {
-        const before = next.interactPressed ? 0 : held
-        held = next.interactHeld ? before + 1 : 0
-      }
-      last = next ?? standIn()
-      return last
+      late = input ? 0 : late + 1
+      if (!input) return standIn()
+      const before = input.interactPressed ? 0 : held
+      held = input.interactHeld ? before + 1 : 0
+      last = input
+      return input
     },
     release() {
       waiting = []
       last = NO_INPUT
+      used = { input: 0, ahead: 0 }
       late = MOST_LATE
       spare = 0
       held = 0

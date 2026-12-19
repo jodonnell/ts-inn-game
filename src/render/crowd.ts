@@ -55,7 +55,7 @@ type Member = {
   look: number
   figure: Figure
   actor: ReturnType<typeof createActor>
-  /** Where they were when last drawn, whether that was in sight or not. */
+  /** How far they had walked when last drawn, in sight or not, and the room. */
   seen: Place
   /** How many tiles they have walked. */
   walked: number
@@ -77,7 +77,13 @@ export type Crowd = Readonly<{
   group: Group
   /** Figures that nobody uses yet. */
   spares: Group
-  show: (frame: Frame, map: string, reducedMotion: boolean) => void
+  /** Shows those in a room, for the player with this id. */
+  show: (
+    frame: Frame,
+    playerId: string,
+    map: string,
+    reducedMotion: boolean,
+  ) => void
   /** A key that changes hands now, and which of the two walk. */
   passingOf: (
     room: string,
@@ -218,11 +224,18 @@ export const createCrowd = (
     { place }: Player | Guest,
     before: Place | undefined,
     frame: Frame,
+    /** How far they are on their way. */
+    along: number,
+    /** What they walk by themselves, if it isn't all that moves them. */
+    ownWay: Frame["ownWay"],
     map: string,
     reducedMotion: boolean,
   ) => {
     const { alpha, previous, current } = frame
-    const member = members.get(nameOf(who)) ?? join(who, before ?? place)
+    const way = ownWay ?? { previous: before ?? place, current: place }
+    const reached = { ...way.current, map: place.map }
+    const first = { ...way.previous, map: (before ?? place).map }
+    const member = members.get(nameOf(who)) ?? join(who, first)
     const { seen, figure } = member
     const face = ({ x, y }: Point) => {
       if (x === place.x && y === place.y) return
@@ -236,12 +249,13 @@ export const createCrowd = (
       // And nothing goes on from the room before, like a key changing hands.
       member.last = -Infinity
     } else {
-      member.walked += tilesBetween(seen, place)
-      face({ x: 2 * place.x - seen.x, y: 2 * place.y - seen.y })
+      member.walked += tilesBetween(seen, reached)
+      face({ x: place.x + reached.x - seen.x, y: place.y + reached.y - seen.y })
     }
-    member.seen = place
+    member.seen = reached
 
-    const step = before?.map === place.map ? tilesBetween(before, place) : 0
+    const step =
+      before?.map === place.map ? tilesBetween(way.previous, reached) : 0
     const isWalking = step > 0
     member.isWalking = isWalking
     const deed = deedOf(world, current, who, config)
@@ -270,7 +284,7 @@ export const createCrowd = (
         : Math.max(to, member.inRight - over)
 
     const { mesh } = figure
-    const { x, z } = toSpace(placeBetween(before, place, alpha), 0, config)
+    const { x, z } = toSpace(placeBetween(before, place, along), 0, config)
     mesh.position.set(x, 0, z)
     mesh.rotation.set(0, member.heading, 0)
     mesh.visible = place.map === map
@@ -313,7 +327,7 @@ export const createCrowd = (
     const stance = member.actor.act(
       {
         ...{ pose, isWalking, carrying: holdsKey ? hand : null },
-        walked: member.walked - (1 - alpha) * step,
+        walked: member.walked - (1 - along) * step,
         pace: (speed * config.stepsPerSecond) / config.unitsPerTile,
         ...{ beat, job, reach },
       },
@@ -339,8 +353,8 @@ export const createCrowd = (
 
   return {
     ...{ group, spares },
-    show(frame, map, reducedMotion) {
-      const { previous, current } = frame
+    show(frame, playerId, map, reducedMotion) {
+      const { previous, current, alpha, ownAlpha = alpha, ownWay } = frame
       const { stepsPerSecond } = config
       const now = (current.step + frame.alpha) / stepsPerSecond
       const seen = handings.at(current.keys, now, current.step / stepsPerSecond)
@@ -364,8 +378,20 @@ export const createCrowd = (
       for (const { kind, person } of everyone) {
         const who = { kind, id: person.id }
         const before = places.get(nameOf(who))
+        const isOwn = kind === "player" && person.id === playerId
+        const along = isOwn ? ownAlpha : alpha
+        const way = isOwn ? ownWay : undefined
         const mesh: SkinnedMesh = showPerson(
-          ...([who, person, before, frame, map, reducedMotion] as const),
+          ...([
+            who,
+            person,
+            before,
+            frame,
+            along,
+            way,
+            map,
+            reducedMotion,
+          ] as const),
         )
         if ("wet" in person) {
           mesh.geometry = person.wet ? shapes.guest.wet : shapes.guest.dry
