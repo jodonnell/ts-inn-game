@@ -1,4 +1,5 @@
 import type { Config } from "./config"
+import { passageTowards } from "./doors"
 import type { GameState, Guest, Mud } from "./state"
 import { isTalkedTo } from "./talking"
 import type { Place, World } from "./world"
@@ -32,8 +33,9 @@ const walkTowards = (
 
 /**
  * Walks a step of the way to anywhere in the inn, and says which place that
- * leads to. Nothing is in the way. Going to another room leads out of the guest
- * room they are in, if any, and then in at the door of the one they are going to.
+ * leads to. Nothing is in the way. Going to another room leads through every
+ * room between, in front of one door after another. Where no way leads, they
+ * stay where they are.
  */
 const walkToGoal = (
   world: World,
@@ -45,13 +47,11 @@ const walkToGoal = (
     const walked = walkTowards(from, goal, config)
     return { ...walked, place: walked.end }
   }
-  const isLeaving = isGuestRoom(world, from.map)
-  const room = world.guestRooms[isLeaving ? from.map : goal.map]
-  const [door, beyond] = isLeaving
-    ? [room.interiorEntrance, room.hallwayEntrance]
-    : [room.hallwayEntrance, room.interiorEntrance]
-  const walked = walkTowards(from, door, config)
-  return { ...walked, place: walked.end === door ? beyond : walked.end }
+  const passage = passageTowards(world, from.map, goal.map)
+  if (!passage) return { end: from, distance: 0, place: from }
+  const { at, beyond } = passage
+  const walked = walkTowards(from, at, config)
+  return { ...walked, place: walked.end === at ? beyond : walked.end }
 }
 
 const isGuestRoom = ({ guestRooms }: World, map: string) =>

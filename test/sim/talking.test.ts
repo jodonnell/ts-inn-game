@@ -825,6 +825,11 @@ describe("guests and keys in random play", () => {
     fixtures: fixtures.map((each) => ({ ...each, id: `${each.id}${end}` })),
   })
   const { hallway } = innWorld.maps
+  /** A door that guests take, and that is too far from the floor for players. */
+  const guestsDoorTo = (map: string) => ({
+    ...hallway.doors[0],
+    ...{ y: 0, to: { map, marker: "entrance" } },
+  })
   /**
    * The inn with two more rooms, one dry, so a complaint can be settled. No door
    * leads to the manager's room, where wanderers would only lose time.
@@ -835,14 +840,19 @@ describe("guests and keys in random play", () => {
       ...innWorld.maps,
       hallway: {
         ...hallway,
-        doors: hallway.doors.map((door) =>
-          door.to.map === "manager-room"
-            ? { ...door, to: hallway.doors[0].to }
-            : door,
-        ),
+        doors: [
+          ...hallway.doors.map((door) =>
+            door.to.map === "manager-room"
+              ? { ...door, to: hallway.doors[0].to }
+              : door,
+          ),
+          guestsDoorTo("room-3"),
+          guestsDoorTo("room-4"),
+        ],
       },
       "room-3": renamed(leaking, "-3"),
-      "room-4": renamed(dry, "-4"),
+      // Its door is where room 2's is.
+      "room-4": renamed({ ...dry, doors: leaking.doors }, "-4"),
     },
     guestRooms: {
       "room-1": one,

@@ -6,7 +6,16 @@ import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type Inputs } from "@/src/sim/input"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
-import type { Place, World } from "@/src/sim/world"
+import {
+  box,
+  buildWorld,
+  type Door,
+  type FixturePlan,
+  type Place,
+  type Point,
+  type RoomPlan,
+  type World,
+} from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 
 const { desk, guestRooms } = innWorld
@@ -549,6 +558,132 @@ describe("two guests at once", () => {
       { id: "pat", plan: "wait", place: desk },
       { id: "gus", plan: "stay", place: one.guestDestination },
     ])
+  })
+})
+
+describe("a guest whose room is further than through one door", () => {
+  const door = (map: string, marker: string): Door => ({
+    ...box(0, 0, 1, 1),
+    to: { map, marker },
+  })
+  const roomWith = (
+    markers: Record<string, Point>,
+    doors: Door[],
+    fixtures: FixturePlan[] = [],
+  ): RoomPlan => ({
+    ...{ width: 20, height: 20, walls: [], furniture: [], floors: [] },
+    ...{ windows: [], lamps: [], markers, doors, fixtures },
+  })
+  /**
+   * The front room leads to the hall, which leads to the den. There is a longer
+   * way around through the cellar, and the attic leads nowhere.
+   */
+  const world = buildWorld({
+    rooms: {
+      front: roomWith(
+        {
+          desk: { x: 5, y: 10 },
+          "by-cellar": { x: 5, y: 12 },
+          "by-hall": { x: 8, y: 10 },
+        },
+        [door("cellar", "by-front"), door("hall", "by-front")],
+      ),
+      cellar: roomWith(
+        { "by-front": { x: 2, y: 2 }, "by-hall": { x: 4, y: 2 } },
+        [door("front", "by-cellar"), door("hall", "by-cellar")],
+      ),
+      attic: roomWith({ "by-hall": { x: 2, y: 2 } }, [
+        door("hall", "by-attic"),
+      ]),
+      hall: roomWith(
+        {
+          "by-front": { x: 2, y: 5 },
+          "by-cellar": { x: 2, y: 9 },
+          "by-attic": { x: 4, y: 5 },
+          "by-den": { x: 10, y: 5 },
+        },
+        [
+          door("attic", "by-hall"),
+          door("cellar", "by-hall"),
+          door("front", "by-hall"),
+          door("den", "by-hall"),
+        ],
+      ),
+      den: roomWith(
+        { "by-hall": { x: 3, y: 3 }, middle: { x: 3, y: 6 } },
+        [door("hall", "by-den")],
+        [
+          {
+            ...box(8, 8, 1, 1),
+            ...{ id: "drip", type: "leak", seconds: 8, startsDone: false },
+          },
+        ],
+      ),
+    },
+    playerStarts: [{ map: "attic", marker: "by-hall" }],
+    desk: { map: "front", marker: "desk" },
+    guestRooms: {
+      den: {
+        hallwayEntrance: { map: "hall", marker: "by-den" },
+        interiorEntrance: "by-hall",
+        guestDestination: "middle",
+        keySlot: { ...box(6, 8, 1, 1), map: "front", label: "1" },
+      },
+    },
+  })
+  const start: GameState = {
+    ...createGame(world, { seed: 1, players: ["ann"] }),
+    guests: [{ ...gus, place: world.desk, room: "den", wet: true }],
+  }
+  /** Where they come into each room, over so many steps. */
+  const arrivals = (steps: number) => {
+    const places = [start.guests[0].place]
+    let state = start
+    for (let i = 0; i < steps; i += 1) {
+      state = frozenTick(world, state, {})
+      const { place } = state.guests[0]
+      if (place.map !== places.at(-1)!.map) places.push(place)
+    }
+    return places.slice(1)
+  }
+  const { markers } = world.maps.hall
+
+  it("goes the shortest way through every room between, and back by it", () => {
+    // 3 tiles in the front room, 8 in the hall and 3 in the den
+    expect(plansOver(400, start, world)).toEqual([
+      [0, "walk"],
+      [112, "inspect"],
+      [172, "return"],
+      [284, "complain"],
+    ])
+    expect(arrivals(400)).toEqual([
+      { map: "hall", ...markers["by-front"] },
+      world.guestRooms.den.interiorEntrance,
+      { map: "hall", ...markers["by-den"] },
+      { map: "front", ...world.maps.front.markers["by-hall"] },
+    ])
+    expect(after(400, start, world).guests[0].place).toEqual(world.desk)
+  })
+
+  it("leaves mud in every room but the guest's own", () => {
+    const { mud } = after(400, start, world)
+    expect(new Set(mud.map(({ map }) => map))).toEqual(
+      new Set(["front", "hall"]),
+    )
+    // 22 tiles in all, one every 1.25 of them
+    expect(mud).toHaveLength(17)
+  })
+
+  it("stays where they are if no way leads there", () => {
+    const { hall } = world.maps
+    const shut: World = {
+      ...world,
+      maps: { ...world.maps, hall: { ...hall, doors: [] } },
+    }
+    expect(after(200, start, shut).guests[0]).toMatchObject({
+      plan: "walk",
+      place: world.desk,
+    })
   })
 })
 
