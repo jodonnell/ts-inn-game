@@ -133,6 +133,13 @@ type StartingFixture = Rect &
 /** Where a room's key hangs when nobody has it. */
 export type KeySlot = Rect & Readonly<{ map: string; label: string }>
 
+/**
+ * People talk over it, though it is wider than anyone's reach: whoever stands in
+ * the area behind it reaches all guests who wait in the one in front. They
+ * reach no door or key from there.
+ */
+export type Counter = Readonly<{ map: string; behind: Rect; front: Rect }>
+
 /*
  * Plans: how rooms are written by hand, in tiles.
  */
@@ -171,6 +178,8 @@ export type InnPlan = Readonly<{
   playerStarts: readonly MarkerRef[]
   /** Where guests wait for a room, and come back to complain. */
   desk: MarkerRef
+  /** The one at the desk, if it has any. */
+  counter?: Counter
   /** The rooms guests can be given, by the name of their map. */
   guestRooms: ByName<GuestRoomPlan>
 }>
@@ -218,6 +227,7 @@ export type World = Readonly<{
   /** In the order of the players. There is at least one. */
   playerStarts: readonly Place[]
   desk: Place
+  counter?: Counter
   /** By the name of their map. */
   guestRooms: ByName<GuestRoom>
 }>
@@ -310,7 +320,7 @@ const isInside = (rect: Rect, room: RoomMap) =>
 /** What is wrong with the rooms that the types can't rule out. */
 const findProblems = (
   maps: Record<string, RoomMap>,
-  { playerStarts, desk, guestRooms }: InnPlan,
+  { playerStarts, desk, counter, guestRooms }: InnPlan,
   config: Config,
 ): string[] => {
   const problems: string[] = []
@@ -387,6 +397,11 @@ const findProblems = (
     checkMarker(`Player start ${index + 1}`, start),
   )
   checkMarker("Desk", desk)
+  if (counter) {
+    checkRoomExists("Counter", counter.map)
+    checkSize("Counter, behind it", counter.behind)
+    checkSize("Counter, in front of it", counter.front)
+  }
 
   for (const [map, room] of Object.entries(guestRooms)) {
     const roomName = `Guest room "${map}"`
@@ -417,10 +432,18 @@ export const buildWorld = (plan: InnPlan, config = CONFIG): World => {
   const maps = mapValues(plan.rooms, (room) => buildRoom(room, config))
   const problems = findProblems(maps, plan, config)
   if (problems.length > 0) throw new Error(problems.join("\n"))
+  const { counter } = plan
   return {
     maps,
     playerStarts: plan.playerStarts.map((start) => placeOf(maps, start)),
     desk: placeOf(maps, plan.desk),
+    ...(counter && {
+      counter: {
+        map: counter.map,
+        behind: rectToUnits(counter.behind, config),
+        front: rectToUnits(counter.front, config),
+      },
+    }),
     guestRooms: mapValues(plan.guestRooms, (room, map) => ({
       hallwayEntrance: placeOf(maps, room.hallwayEntrance),
       interiorEntrance: placeOf(maps, { map, marker: room.interiorEntrance }),

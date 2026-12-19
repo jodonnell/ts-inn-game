@@ -1,9 +1,9 @@
 import type { Config } from "./config"
 import { jobsIn, type Job } from "./jobs"
 import { keyTapAt, type KeyTap } from "./keys"
-import { nearestInReach } from "./reach"
+import { nearest, nearestInReach } from "./reach"
 import type { GameState, Player } from "./state"
-import { talkTapsIn, type TalkTap } from "./talking"
+import { isBehindCounter, talkTapsFrom, type TalkTap } from "./talking"
 import type { Door, World } from "./world"
 
 /** What a tap would act on. */
@@ -28,7 +28,11 @@ const hooksFor = (world: World, state: GameState, { id, place }: Player) =>
     return tap ? [{ ...keySlot, tap }] : []
   })
 
-/** The rack goes ahead of guests, and doors come last. */
+/**
+ * The rack goes ahead of guests, and doors come last. Behind a counter a tap is
+ * only for guests, whether or not there is one to talk to. So a press that comes
+ * too late never does something else there.
+ */
 const tapTarget = (
   world: World,
   state: GameState,
@@ -36,11 +40,13 @@ const tapTarget = (
   config: Config,
 ): TapTarget | null => {
   const { place } = player
-  const hook = nearestInReach(place, hooksFor(world, state, player), config)
+  const isServing = isBehindCounter(world, place)
+  const hooks = isServing ? [] : hooksFor(world, state, player)
+  const hook = nearestInReach(place, hooks, config)
   if (hook) return hook.tap
-  const guests = talkTapsIn(state, place.map, config)
-  const guest = nearestInReach(place, guests, config)
+  const guest = nearest(place, talkTapsFrom(world, state, place, config))
   if (guest) return guest.tap
+  if (isServing) return null
   const door = nearestInReach(place, world.maps[place.map].doors, config)
   if (door) return { kind: "door", door }
   return null

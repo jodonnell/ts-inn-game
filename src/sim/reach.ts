@@ -20,18 +20,33 @@ const squaredToCentre = ({ x, y }: Point, rect: Rect) => {
   return dx * dx + dy * dy
 }
 
+/** Whether something can be used from here: its nearest edge counts. */
+export const isInReach = (point: Point, thing: Rect, { reach }: Config) =>
+  squaredToEdge(point, thing) <= reach ** 2
+
+/** Whether a point is in an area, or on its edge. */
+export const isWithin = (point: Point, area: Rect) =>
+  squaredToEdge(point, area) === 0
+
+/** The one with the nearest centre. The first listed wins a tie. */
+export const nearest = <T extends Rect>(
+  point: Point,
+  things: readonly T[],
+): T | undefined =>
+  things.toSorted(
+    (a, b) => squaredToCentre(point, a) - squaredToCentre(point, b),
+  )[0]
+
 /**
  * The thing to use from here. As in the old game, reach is to its nearest
- * edge, but of several in reach it is the one with the nearest centre. The
- * first listed wins a tie.
+ * edge, but of several in reach it is the one with the nearest centre.
  */
 export const nearestInReach = <T extends Rect>(
   point: Point,
   things: readonly T[],
   config: Config,
 ): T | undefined =>
-  things
-    .filter((thing) => squaredToEdge(point, thing) <= config.reach ** 2)
-    .toSorted(
-      (a, b) => squaredToCentre(point, a) - squaredToCentre(point, b),
-    )[0]
+  nearest(
+    point,
+    things.filter((thing) => isInReach(point, thing, config)),
+  )

@@ -2,6 +2,7 @@ import type { Config } from "@/src/sim/config"
 import { interactionsOf } from "@/src/sim/interaction"
 import type { LineId } from "@/src/sim/dialogue"
 import type { GameState, Guest, Player } from "@/src/sim/state"
+import { counterOf } from "@/src/sim/talking"
 import type { Point, Rect, World } from "@/src/sim/world"
 import type { PoseName } from "./poses"
 import type { Side } from "./stance"
@@ -96,15 +97,20 @@ const TAKEN: Partial<Record<LineId, PoseName>> = {
 const doneByGuest = (
   world: World,
   { players }: GameState,
-  { id, plan, room, wet, looked }: Guest,
+  guest: Guest,
 ): Doing => {
+  const { id, plan, room, wet, looked, place } = guest
   const host = players.find(({ talk }) => talk?.guest === id)
   if (host?.talk) {
     const pose = TAKEN[host.talk.line] ?? "talk"
     return { ...STANDING, pose, towards: host.place }
   }
-  if (plan === "wait" && wet) return { ...STANDING, pose: "shiver" }
-  if (plan === "complain") return { ...STANDING, pose: "cross" }
+  if (plan === "wait" || plan === "complain") {
+    const pose = plan === "complain" ? "cross" : wet ? "shiver" : "stand"
+    const counter = counterOf(world, guest)
+    const towards = counter && edgeOf(counter.behind, place)
+    return { ...STANDING, pose, towards }
+  }
   if (plan === "inspect" && looked > 0 && room !== null) {
     const leak = world.maps[room].fixtures.find(({ type }) => type === "leak")
     return {

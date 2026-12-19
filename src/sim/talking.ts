@@ -2,8 +2,9 @@ import type { Config } from "./config"
 import { DIALOGUE, type LineId } from "./dialogue"
 import type { PlayerInput } from "./input"
 import { keyCarriedBy } from "./keys"
+import { isInReach, isWithin } from "./reach"
 import type { GameState, Guest, KeyHolder, Player } from "./state"
-import type { Rect } from "./world"
+import type { Place, Rect, World } from "./world"
 
 /** What a tap at a guest does. */
 export type TalkTap = Readonly<{ kind: "talk"; guest: string }>
@@ -30,18 +31,40 @@ export const lineTo = (
 ): LineId | null =>
   players.find(({ id }) => id === playerId)?.talk?.line ?? null
 
-/** The guests in a room that nobody is talking to yet, each to be tapped. */
-export const talkTapsIn = (
+/** The counter that a guest waits in front of, if they do. */
+export const counterOf = ({ counter }: World, { place, plan }: Guest) =>
+  (plan === "wait" || plan === "complain") &&
+  counter?.map === place.map &&
+  isWithin(place, counter.front)
+    ? counter
+    : null
+
+/** Whether someone there stands behind the counter. */
+export const isBehindCounter = ({ counter }: World, { map, x, y }: Place) =>
+  counter?.map === map && isWithin({ x, y }, counter.behind)
+
+/** Whether a guest waits at the counter that someone stands behind. */
+const isAcross = (world: World, from: Place, guest: Guest) =>
+  counterOf(world, guest) !== null && isBehindCounter(world, from)
+
+/**
+ * The guests that a player could talk to from here, each to be tapped: those in
+ * reach or across the counter that nobody is talking to yet.
+ */
+export const talkTapsFrom = (
+  world: World,
   { guests, players }: GameState,
-  map: string,
+  from: Place,
   config: Config,
 ): (Rect & Readonly<{ tap: TalkTap }>)[] =>
-  guests
-    .filter(({ id, place }) => place.map === map && !isTalkedTo(players, id))
-    .map((guest) => ({
-      ...bodyOf(guest, config),
-      tap: { kind: "talk", guest: guest.id },
-    }))
+  guests.flatMap((guest) => {
+    const { id, place } = guest
+    if (place.map !== from.map || isTalkedTo(players, id)) return []
+    const body = bodyOf(guest, config)
+    return isInReach(from, body, config) || isAcross(world, from, guest)
+      ? [{ ...body, tap: { kind: "talk", guest: id } }]
+      : []
+  })
 
 /** What a guest says first when someone starts talking to them. */
 const greetingOf = ({ plan, moved }: Guest): LineId => {

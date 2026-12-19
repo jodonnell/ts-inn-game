@@ -31,6 +31,7 @@ import { walk } from "@/src/sim/walking"
 import {
   NO_SCENERY,
   box,
+  type Counter,
   type Door,
   type GuestRoom,
   type Place,
@@ -807,6 +808,113 @@ describe("the key a tap at a guest would give", () => {
     expect(
       keyToGive(gameOf({ ann: below }, { keys: withLoft }), "ann", "pat"),
     ).toBeNull()
+  })
+})
+
+describe("talking across a counter", () => {
+  /** Staff stand south of it here, and guests north of it. */
+  const counter: Counter = {
+    map: "hall",
+    behind: box(20000, 36000, 20000, 6000),
+    front: box(20000, 26000, 20000, 4000),
+  }
+  const withCounter: World = { ...world, counter }
+  // Nearly four tiles from gus, where nothing else is in reach
+  const behind = inHall(30000, 40000)
+
+  const tapFrom = (
+    place: Place,
+    change: Change = {},
+    inWorld: World = withCounter,
+  ) => {
+    const state = gameOf({ ann: place }, change)
+    deepFreeze([inWorld, state])
+    return interactionsOf(inWorld, state, state.players[0], CONFIG).tap
+  }
+
+  it("reaches a guest who waits or complains there, from all over behind", () => {
+    const complaining: Guest = { ...gus, plan: "complain", room: "den" }
+    const { x, y, width, height } = counter.behind
+    for (const guests of [[gus], [complaining]]) {
+      for (const place of [
+        behind,
+        inHall(x, y),
+        inHall(x + width, y + height),
+      ]) {
+        expect(tapFrom(place, { guests })).toEqual(talkTo("gus"))
+      }
+    }
+    // Only a counter does that.
+    expect(tapFrom(behind, {}, world)).toBeNull()
+  })
+
+  it("reaches nobody from anywhere else", () => {
+    const { x, y, height } = counter.behind
+    expect(tapFrom(inHall(x - 1, y + 10))).toBeNull()
+    expect(tapFrom(inHall(x + 10, y - 1))).toBeNull()
+    expect(tapFrom(inHall(x + 10, y + height + 1))).toBeNull()
+    expect(tapFrom({ ...behind, map: "den" })).toBeNull()
+  })
+
+  it("reaches nobody who is elsewhere, on their way or talked to", () => {
+    const { x, y } = counter.front
+    const away = [
+      { ...gus, place: inHall(x - 1, y) },
+      { ...gus, place: inHall(x, y - 1) },
+      { ...gus, place: { ...gus.place, map: "den" } },
+      { ...gus, plan: "walk", room: "den" },
+      { ...gus, plan: "return", room: "den" },
+    ] as const
+    for (const guest of away)
+      expect(tapFrom(behind, { guests: [guest] })).toBeNull()
+
+    const talk = { guest: "gus", line: "needsRoom" } as const
+    const players = [
+      { id: "ann", place: behind },
+      { id: "bob", place: behind, talk },
+    ]
+    expect(tapFrom(behind, { players })).toBeNull()
+  })
+
+  it("picks the nearest of several who wait", () => {
+    const pat = { ...gus, id: "pat", place: inHall(27000, 28000) }
+    const guests = [gus, pat]
+    expect(tapFrom(inHall(29001, 40000), { guests })).toEqual(talkTo("gus"))
+    expect(tapFrom(inHall(28999, 40000), { guests })).toEqual(talkTo("pat"))
+  })
+
+  it("goes ahead of the keys and doors, which are for who stands past it", () => {
+    // Over the hooks and the door, with gus further down
+    const near: World = {
+      ...withCounter,
+      counter: { ...counter, behind: box(20000, 22000, 20000, 1500) },
+    }
+    const low = [{ ...gus, place: inHall(31000, 29900) }]
+    for (const x of [21000, 33000]) {
+      const at = inHall(x, 23000)
+      expect(tapFrom(at, { guests: low }, near)).toEqual(talkTo("gus"))
+      expect(tapFrom(at, { guests: [] }, near)).toBeNull()
+      // Only in the counter's own room
+      const elsewhere = { ...near.counter!, map: "den" }
+      const tap = tapFrom(at, { guests: [] }, { ...near, counter: elsewhere })
+      expect(tap?.kind).toBe(x === 21000 ? "takeKey" : "door")
+    }
+    expect(tapFrom(inHall(21000, 23501), { guests: low }, near)).toEqual({
+      ...{ kind: "takeKey", room: "den" },
+    })
+    expect(tapFrom(inHall(33000, 23501), { guests: low }, near)).toEqual(open)
+  })
+
+  it("starts a talk, and hands over the key one carries", () => {
+    const keys: Keys = { den: { kind: "player", id: "ann" }, loft: "rack" }
+    const start = gameOf({ ann: behind }, { keys })
+    const next = frozenTick(withCounter, start, {
+      ann: { ...NO_INPUT, interactPressed: true },
+    })
+    expect(lineTo(next, "ann")).toBe("assigned")
+    expect(next.players[0].place).toEqual(behind)
+    expect(next.keys.den).toEqual({ kind: "guest", id: "gus" })
+    expect(next.payments).toHaveLength(1)
   })
 })
 

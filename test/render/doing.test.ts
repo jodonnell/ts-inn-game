@@ -3,7 +3,7 @@ import { carryingSide, deedOf } from "@/src/render/doing"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT } from "@/src/sim/input"
 import { innWorld } from "@/src/sim/rooms"
-import { createGame, type GameState } from "@/src/sim/state"
+import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import type { LineId } from "@/src/sim/dialogue"
 import { tick } from "@/src/sim/tick"
 import type { Place } from "@/src/sim/world"
@@ -162,6 +162,27 @@ describe("what someone is seen doing", () => {
       expect(guestWith({ plan: "wait", wet: true }).pose).toBe("shiver")
       expect(guestWith({ plan: "wait", wet: false }).pose).toBe("stand")
       expect(guestWith({ plan: "stay", room: "room-1" }).pose).toBe("stand")
+    })
+
+    it("is facing the counter while they wait in front of it", () => {
+      const { map, x, y } = guest.place
+      const around = { x: x - 2 * tile, width: 6 * tile, height: 2 * tile }
+      const counter = {
+        map,
+        behind: { ...around, y: y - 4 * tile },
+        front: { ...around, y: y - tile },
+      }
+      const towardsOf = (change: Partial<Guest>) => {
+        const state = { ...started, guests: [{ ...guest, ...change }] }
+        const who = { kind: "guest", id: guest.id } as const
+        return deedOf({ ...innWorld, counter }, state, who, CONFIG).towards
+      }
+      const across = { x, y: y - 2 * tile }
+      expect(towardsOf({ plan: "wait" })).toEqual(across)
+      expect(towardsOf({ plan: "complain", room: "room-2" })).toEqual(across)
+      expect(towardsOf({ plan: "walk", room: "room-2" })).toBeNull()
+      const aside = { ...guest.place, y: y + 2 * tile }
+      expect(towardsOf({ plan: "wait", place: aside })).toBeNull()
     })
 
     it("is dismayed at the leak they look at", () => {

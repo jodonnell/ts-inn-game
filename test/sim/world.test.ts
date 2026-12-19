@@ -264,6 +264,29 @@ describe("buildWorld", () => {
     expect(buildWorld(inn).desk).toEqual({ map: "den", x: 16000, y: 9600 })
   })
 
+  it("finds the two sides of the counter, if there is one", () => {
+    const inn = smallInn()
+    expect(buildWorld(inn).counter).toBeUndefined()
+    inn.counter = {
+      map: "hall",
+      ...{ behind: box(1, 1, 4, 1), front: box(1, 3, 4, 1.5) },
+    }
+    expect(buildWorld(inn).counter).toEqual({
+      map: "hall",
+      behind: box(3200, 3200, 12800, 3200),
+      front: box(3200, 9600, 12800, 4800),
+    })
+    inn.counter = {
+      map: "lobby",
+      ...{ behind: box(1, 1, 0, 1), front: box(1, 3, 4, -1) },
+    }
+    expect(problemsOf(inn)).toEqual([
+      'Counter: there is no room "lobby"',
+      "Counter, behind it: its size must be above zero",
+      "Counter, in front of it: its size must be above zero",
+    ])
+  })
+
   it("reports every missing place together, naming the room and the thing", () => {
     const inn = smallInn()
     inn.rooms.hall.doors = [
