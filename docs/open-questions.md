@@ -44,7 +44,7 @@
 - (2.5) Should a guest who comes back to complain be able to keep room 2 if its leak is contained by then? Default: no, as in the old game.
 - (2.5) Nothing ever unmakes a bed, so nobody needs to make one. Should guests leave beds unmade? Default: no, as in the old game.
 - (2.5) Keys go by their position, so WASD keeps its shape on any keyboard layout. On a layout like Dvorak, the key that acts as E types something else. Should prompts show the player's own key? Default: no, prompts say E.
-- (2.5) Is the 3D view zoomed in enough? Default: each room fits whole in a 16:9 window, which makes people fairly small. Closer up, the hallway would scroll.
+- (2.5) Is the 3D view zoomed in enough? Default: each room fits whole in a 16:9 window, which makes people fairly small. Closer up, the hallway would scroll. **Answered 2026-12-18: 25% closer, as tried side by side. The view follows the player where a room doesn't fit.**
 - (2.5) The wardrobe hides part of the bedroom door from the new camera. Should it move? Default: it stays, as in the old game.
 - (2.5) When a guest asks for a room, "I'll see what I can do" is already marked, so tapping E twice accepts them. Should nothing be marked at first? Default: the first answer is marked.
 - (2.5) In a small window the conversation covers the lower part of the room, and can hide the player's feet. Should the view move up meanwhile? Default: no.
@@ -59,6 +59,6 @@
 - (graphics 2.3) At midday the lamps are almost off, with white bulbs. Should they go fully dark, or stay lit? Default: almost off.
 - (graphics 1.10) The picture is drawn at up to 1.75 times the window's size instead of 2, which saves time and looks the same in close-ups. Too soft on your screen? Default: 1.75.
 - (graphics 1.10) A computer whose screen is set to 30 fps to save battery shows the plainest graphics for about 5 seconds, once, while the game finds out that less doesn't help. Default: fine.
-- (graphics 2.4) Are the colours right: green panels and rose stripes in the hallway, blue panels and herringbone in the bedrooms, sea-green paint in the bathrooms? Default: as they are. All are easy to change in `src/render/panelling.ts` and `patterns.ts`.
-- (graphics 1.5) Is the teal runner in the hallway too bold? Default: it stays. Its colours are in `src/render/rugs.ts`.
-- (graphics 1.7) Is a yellow raincoat right for the first guest? It was greyish blue. Default: yellow, easy to pick out from the navy and red players.
+- (graphics 2.4) Are the colours right: green panels and rose stripes in the hallway, blue panels and herringbone in the bedrooms, sea-green paint in the bathrooms? Default: as they are. All are easy to change in `src/render/panelling.ts` and `patterns.ts`. **Answered 2026-12-18: yes, happy with them.**
+- (graphics 1.5) Is the teal runner in the hallway too bold? Default: it stays. Its colours are in `src/render/rugs.ts`. **Answered 2026-12-18: no, keep it.**
+- (graphics 1.7) Is a yellow raincoat right for the first guest? It was greyish blue. Default: yellow, easy to pick out from the navy and red players. **Answered 2026-12-18: yes.**
