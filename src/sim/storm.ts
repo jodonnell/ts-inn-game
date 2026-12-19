@@ -4,8 +4,9 @@ import { randomBelow, seedRandom } from "./random"
 
 /*
  * The storm that is still going when the game opens, and clears through the
- * first morning. Everything about it follows from the step alone, so it is the
- * same on every screen without anything being sent.
+ * first morning. Everything about it follows from the step of play alone (see
+ * `playStepAt`), so it is the same on every screen without anything being sent.
+ * During the opening scene it is at its worst, with lightning from scene.ts.
  */
 
 /**
@@ -24,6 +25,7 @@ export const stormStrengthAt = (
 
 /** A flash of lightning, and the thunder that follows it. */
 export type Strike = Readonly<{
+  /** Of play, or of the opening scene for one of its own. */
   step: number
   /** How many steps later its thunder is heard: the further off, the more. */
   thunderAfter: number

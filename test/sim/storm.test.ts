@@ -44,7 +44,9 @@ describe("lightning", () => {
   const { stepsPerSecond } = CONFIG
   /** Many other storms too, as one may have what is asked for by luck. */
   const storms = Array.from({ length: 40 }, (_, seed) =>
-    strikesOf(withStorm({ seed })),
+    strikesOf(
+      withStorm({ seed, firstStrikes: [{ step: 100, thunderAfter: 16 }] }),
+    ),
   )
   const gapsOf = (strikes: ReturnType<typeof strikesOf>) =>
     strikes
@@ -96,6 +98,13 @@ describe("lightning", () => {
     for (const strikes of storms) {
       expect(stormStrengthAt(strikes.at(-1)!.step)).toBeGreaterThan(0)
     }
+  })
+
+  it("comes soon after the opening scene, near, but not at once", () => {
+    const [first] = strikesOf()
+    expect(first.step / stepsPerSecond).toBeGreaterThanOrEqual(10)
+    expect(first.step / stepsPerSecond).toBeLessThan(15)
+    expect(nearnessOf(first)).toBeGreaterThan(0.9)
   })
 
   it("strikes first at moments that are set, and goes on by chance", () => {

@@ -1,3 +1,4 @@
+import type { ScenePart } from "./scene"
 import type { Strike } from "./storm"
 import type { Rect } from "./world"
 
@@ -58,12 +59,23 @@ export type Config = Readonly<{
   nightEnd: number
   /** How many minutes it takes to get dark, and then light. Above 0. */
   nightFade: number
+  /** The opening scene: see scene.ts. */
+  scene: Readonly<{
+    /** How many steps each of its parts takes. */
+    steps: Readonly<Record<ScenePart, number>>
+    /** How many steps there are from the second ring of the bell to the third. */
+    ringsApart: number
+    /** How many steps before the first thunder its lightning is. */
+    clapAfter: number
+  }>
   /** The storm of the first morning: see storm.ts. */
   storm: Readonly<{
     /** When it starts to clear and when it is over, in minutes of that day. */
     clearsFrom: number
     over: number
-    /** Lightning at set moments, in order. After it, it strikes by chance. */
+    /**
+     * Lightning at set moments of play, in order. After it, it strikes by chance.
+     */
     firstStrikes: readonly Strike[]
     /** A whole number that all the chance in it comes from. */
     seed: number
@@ -107,13 +119,33 @@ export const CONFIG: Config = {
   nightStart: 20 * 60,
   nightEnd: 5 * 60,
   nightFade: 60,
+  // 19.5 seconds in all
+  scene: {
+    steps: {
+      bell: 40,
+      thunder: 50,
+      moreBells: 30,
+      dark: 30,
+      // Its thunder comes as it ends: 1 second
+      lightning: 20,
+      secondThunder: 30,
+      shout: 30,
+      // 6.5 seconds, to read two short ones
+      texts: 130,
+      getUp: 30,
+    },
+    // 0.7 seconds: someone is getting impatient
+    ringsApart: 14,
+    // 0.6 seconds, so it is right outside
+    clapAfter: 12,
+  },
   storm: {
     // 6 AM to 10:30 AM, about 3 minutes of play
     clearsFrom: 6 * 60,
     over: 10 * 60 + 30,
-    // A near one after 5 seconds, when the bell has rung
-    firstStrikes: [{ step: 100, thunderAfter: 16 }],
-    // Near ones early, and then only far ones
-    seed: 4,
+    // None: the opening scene has its own, and chance leaves 13 seconds after it
+    firstStrikes: [],
+    // Near ones early, and only far ones by the end
+    seed: 2610,
   },
 }

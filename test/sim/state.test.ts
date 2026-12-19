@@ -11,6 +11,7 @@ describe("createGame", () => {
   it("starts at step 0, with one player in the manager's room, every key on the rack, a guest at the desk, and no mud or payments", () => {
     expect(createGame(innWorld, { seed: 7, players: ["ann"] })).toEqual({
       step: 0,
+      playFrom: 0,
       random: seedRandom(7),
       players: [{ id: "ann", place: starts[0] }],
       fixtures: {
@@ -33,6 +34,14 @@ describe("createGame", () => {
         },
       ],
       payments: [],
+    })
+  })
+
+  it("starts with the opening scene if asked to, and is otherwise the same", () => {
+    const options = { seed: 7, players: ["ann", "bob"] }
+    expect(createGame(innWorld, { ...options, scene: true })).toEqual({
+      ...createGame(innWorld, options),
+      playFrom: null,
     })
   })
 

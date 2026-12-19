@@ -112,7 +112,7 @@ being needed in more places at once than you have people.
       fixture told apart. This is 1.1 and 1.2 of the graphics plan.
 - [x] 2.3 **Prompts, dialogue, clock and progress** in React.
 - [x] 2.4 **Sounds:** bell and drip, heard by whoever is in the room. Test that the bell rings once when
-      states are skipped, and not again after loading or rejoining (`bellRings` in `src/sim/opening.ts`).
+      states are skipped, and not again after loading or rejoining (now `sceneRings` in `src/sim/scene.ts`).
 - [x] 2.5 **Two tabs as two players,** with `?seat=1` and `?seat=2`, as Hue And Me does for testing.
 
       **Stop here and play.** Judge the camera, controls and how two people share the inn.

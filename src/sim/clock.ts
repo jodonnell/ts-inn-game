@@ -1,4 +1,5 @@
 import { CONFIG, type Config } from "./config"
+import type { GameState } from "./state"
 
 const MINUTES_PER_HOUR = 60
 const MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR
@@ -43,6 +44,16 @@ const darknessAt = (
   return isNight ? Math.min(1, gone / nightFade, left / nightFade) : 0
 }
 
+/**
+ * How many steps of play have run, which the clock and the storm go by: none
+ * during the opening scene. `alpha` is how far a picture is past the state, in
+ * steps.
+ */
+export const playStepAt = (
+  { step, playFrom }: Pick<GameState, "step" | "playFrom">,
+  alpha = 0,
+): number => (playFrom === null ? 0 : step + alpha - playFrom)
+
 /** Minutes since the game's first midnight. */
 export const minutesAt = (
   step: number,
@@ -59,9 +70,9 @@ export const minuteOfDayAt = (step: number, config: Config = CONFIG) =>
   minutesAt(step, config) % MINUTES_PER_DAY
 
 /**
- * The clock after some steps of the game. It isn't kept in the state, as the
- * step says it all. After winter comes spring again, and the days of the week
- * just go on.
+ * The clock after some steps of play: see `playStepAt`. It isn't kept in the
+ * state, as those say it all. After winter comes spring again, and the days of
+ * the week just go on.
  */
 export const clockAt = (step: number, config: Config = CONFIG): Clock => {
   const { startDay, daysPerSeason } = config

@@ -1,7 +1,9 @@
 import { CONFIG, type Config } from "@/src/sim/config"
-import { bellRings, hearsBell } from "@/src/sim/opening"
+import { playStepAt } from "@/src/sim/clock"
+import { hearsBell } from "@/src/sim/opening"
+import { sceneRings, sceneStrikes } from "@/src/sim/scene"
 import type { GameState } from "@/src/sim/state"
-import { nearnessOf, strikesOf } from "@/src/sim/storm"
+import { nearnessOf, strikesOf, type Strike } from "@/src/sim/storm"
 import type { World } from "@/src/sim/world"
 
 /** What can be heard in the inn. */
@@ -9,14 +11,22 @@ export type Sound = "bell" | "drip" | "thunderclap" | "rumble"
 
 /** From strikes at least this near, thunder cracks before it rolls. */
 const CRACKS = 0.5
-/** With states skipped, thunder from longer ago than this isn't heard. */
-const THUNDER_LATE_SECONDS = 0.5
+/** With states skipped, what is from longer ago than this isn't heard. */
+const LATE_SECONDS = 0.5
+
+/** A sound that comes at a set step, of the opening scene or of play. */
+type Cue = Readonly<{ step: number; sound: Sound }>
 
 type EarsOptions = Readonly<{
   world: World
   /** Whose ears they are: what they hear depends on this player's room. */
   playerId: string
   play: (sound: Sound) => void
+  /**
+   * Ends every sound, also those still waiting to start. It is called as play
+   * begins, for nothing of a skipped scene to be heard in it.
+   */
+  hush: () => void
   config?: Config
 }>
 
@@ -29,6 +39,7 @@ export const createEars = ({
   world,
   playerId,
   play,
+  hush,
   config = CONFIG,
 }: EarsOptions) => {
   let before: GameState | undefined
@@ -42,37 +53,37 @@ export const createEars = ({
   const hasLeak = (room: string) =>
     world.maps[room].fixtures.some(({ type }) => type === "leak")
 
-  const thunder = strikesOf(config).map((strike) => ({
-    step: strike.step + strike.thunderAfter,
-    sound:
-      nearnessOf(strike, config) >= CRACKS
-        ? ("thunderclap" as const)
-        : ("rumble" as const),
-  }))
-  const mostLate = THUNDER_LATE_SECONDS * config.stepsPerSecond
+  const thunderOf = (strikes: readonly Strike[]) =>
+    strikes.map((strike): Cue => ({
+      step: strike.step + strike.thunderAfter,
+      sound: nearnessOf(strike, config) >= CRACKS ? "thunderclap" : "rumble",
+    }))
+  const cues = {
+    scene: [
+      ...sceneRings(config).map((step): Cue => ({ step, sound: "bell" })),
+      ...thunderOf(sceneStrikes(config)),
+    ],
+    play: thunderOf(strikesOf(config)),
+  }
+  const mostLate = LATE_SECONDS * config.stepsPerSecond
+  /** What was due after one step and by another, if it isn't too late. */
+  const dueIn = (among: readonly Cue[], after: number, by: number) =>
+    among.find(({ step }) => step > after && step <= by && step > by - mostLate)
+      ?.sound
 
   return (state: GameState) => {
     const last = before
     before = state
     if (!last) return
+    const isScene = state.playFrom === null
+    if (!isScene && last.playFrom === null) hush()
     const room = roomIn(state)
-    // With states skipped, they may have left since it rang.
-    const wasByBell = [roomIn(last), room].some(
-      (each) => each !== undefined && hearsBell(world, each),
-    )
-    if (bellRings(state) > bellRings(last) && wasByBell) play("bell")
-    if (
-      dropsLanded(state) > dropsLanded(last) &&
-      room !== undefined &&
-      hasLeak(room)
-    ) {
-      play("drip")
-    }
-    const heard = thunder.find(
-      ({ step }) =>
-        step > last.step && step <= state.step && step > state.step - mostLate,
-    )
-    // The whole inn hears it.
-    if (heard && room !== undefined) play(heard.sound)
+    if (room === undefined) return
+    if (dropsLanded(state) > dropsLanded(last) && hasLeak(room)) play("drip")
+    const due = isScene
+      ? dueIn(cues.scene, last.step, state.step)
+      : dueIn(cues.play, playStepAt(last), playStepAt(state))
+    // The whole inn hears thunder.
+    if (due && (due !== "bell" || hearsBell(world, room))) play(due)
   }
 }

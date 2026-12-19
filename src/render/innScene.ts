@@ -7,8 +7,9 @@ import {
   type BufferGeometry,
   type Object3D,
 } from "three"
-import { minuteOfDayAt } from "@/src/sim/clock"
+import { minuteOfDayAt, playStepAt } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
+import { sceneStrikes } from "@/src/sim/scene"
 import type { GameState, KeyHolder } from "@/src/sim/state"
 import { stormStrengthAt, strikesOf } from "@/src/sim/storm"
 import type { Fixture, Place, RoomMap, World } from "@/src/sim/world"
@@ -82,13 +83,16 @@ export const createInnScene = (world: World, config = CONFIG): InnScene => {
   inn.add(surroundings.object)
   scene.add(lights.group, inn)
 
-  const strikes = strikesOf(config)
+  const strikes = { scene: sceneStrikes(config), play: strikesOf(config) }
   const showLight = ({ current, alpha }: Frame, isCalm: boolean) => {
     const step = current.step + alpha
+    const played = playStepAt(current, alpha)
     const daylight = inStorm(
-      daylightAt(minuteOfDayAt(step, config)),
-      stormStrengthAt(step, config),
-      flashAt(strikes, step, isCalm, config),
+      daylightAt(minuteOfDayAt(played, config)),
+      stormStrengthAt(played, config),
+      current.playFrom === null
+        ? flashAt(strikes.scene, step, isCalm, config)
+        : flashAt(strikes.play, played, isCalm, config),
     )
     lights.follow(daylight)
     outside.copy(daylight.outside)

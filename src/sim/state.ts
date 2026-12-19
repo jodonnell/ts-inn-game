@@ -17,6 +17,8 @@ export type Player = Readonly<{
    * is missing when they aren't talking. Nobody else can talk to that guest.
    */
   talk?: Readonly<{ guest: string; line: LineId }>
+  /** They have asked to skip the opening scene. It is missing once it is over. */
+  skips?: true
 }>
 
 /** What can change about a bed or leak. */
@@ -75,8 +77,14 @@ export type Payment = Readonly<{ guest: string; room: string; amount: number }>
  * sent, saved and compared, and read-only: `tick` makes the next one.
  */
 export type GameState = Readonly<{
-  /** How many steps have run. */
+  /** How many steps have run. States are ordered by it, so it never stops. */
   step: number
+  /**
+   * The step at which play began, or null during the opening scene: see
+   * scene.ts. The inn's clock and its storm go by the steps since then, which
+   * `playStepAt` counts.
+   */
+  playFrom: number | null
   /** The random number generator: see random.ts. */
   random: number
   players: readonly Player[]
@@ -95,6 +103,8 @@ export type GameOptions = Readonly<{
   seed: number
   /** The id of each player. */
   players: readonly string[]
+  /** It starts with the opening scene, and not at once with play. */
+  scene?: boolean
 }>
 
 /**
@@ -103,7 +113,7 @@ export type GameOptions = Readonly<{
  */
 export const createGame = (
   world: World,
-  { seed, players }: GameOptions,
+  { seed, players, scene = false }: GameOptions,
 ): GameState => {
   const { playerStarts } = world
   if (new Set(players).size < players.length) {
@@ -111,6 +121,7 @@ export const createGame = (
   }
   return {
     step: 0,
+    playFrom: scene ? null : 0,
     random: seedRandom(seed),
     players: players.map((id, index) => ({
       id,

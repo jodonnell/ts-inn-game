@@ -18,11 +18,23 @@ const SOUNDS = {
   thunderclap: { src: thunderclap, volume: 0.7, patience: 500 },
   rumble: { src: rumble, volume: 0.45, patience: 500 },
 } satisfies Record<Sound, object>
-const NAMES = Object.keys(SOUNDS) as Sound[]
+
+/**
+ * A press that lets the browser play sound may also skip the opening scene. So
+ * what has waited for one waits this many milliseconds more, to be hushed first.
+ */
+const AFTER_PRESS = 150
+
+/** Something that started, by Howler's id. A sound can overlap itself. */
+type Started = Readonly<{ sound: Sound; id: number }>
+/** More than ever play at once. */
+const MOST_STARTED = 20
 
 /** Plays the game's sounds, but never in a hidden tab. */
 export type Sounds = Readonly<{
   play: (sound: Sound) => void
+  /** Ends them all, also those still waiting to start. */
+  hush: () => void
   /** Stops and frees them all. */
   dispose: () => void
 }>
@@ -32,6 +44,8 @@ export const createSounds = (): Sounds => {
   const asked = new Map<Sound, number>()
   /** It waits for the browser to let sound play. */
   let isWaking = false
+  /** The latest ones. Many of them have ended. */
+  let started: Started[] = []
 
   const isHidden = () => document.visibilityState === "hidden"
 
@@ -41,7 +55,8 @@ export const createSounds = (): Sounds => {
       const howl = howls[sound]
       if (howl.state() !== "loaded") continue
       asked.delete(sound)
-      if (performance.now() - at <= SOUNDS[sound].patience) howl.play()
+      if (performance.now() - at > SOUNDS[sound].patience) continue
+      started = [...started, { sound, id: howl.play() }].slice(-MOST_STARTED)
     }
   }
   /**
@@ -54,12 +69,15 @@ export const createSounds = (): Sounds => {
     if (!context || context.state === "running") return start()
     if (isWaking || asked.size === 0) return
     isWaking = true
+    const before = performance.now()
     const stopWaiting = () => {
       isWaking = false
     }
     context.resume().then(() => {
       stopWaiting()
-      start()
+      const wasBlocked = performance.now() - before > AFTER_PRESS
+      if (wasBlocked) setTimeout(start, AFTER_PRESS)
+      else start()
     }, stopWaiting)
   }
 
@@ -72,20 +90,20 @@ export const createSounds = (): Sounds => {
     rumble: load(SOUNDS.rumble),
   }
 
-  let paused: Sound[] = []
+  let paused: Started[] = []
   let hiddenAt = 0
   const onVisibilityChange = () => {
     if (isHidden()) {
       hiddenAt = performance.now()
-      paused = NAMES.filter((sound) => howls[sound].playing())
-      paused.forEach((sound) => howls[sound].pause())
+      paused = started.filter(({ sound, id }) => howls[sound].playing(id))
+      paused.forEach(({ sound, id }) => howls[sound].pause(id))
       return
     }
     const hiddenFor = performance.now() - hiddenAt
-    for (const sound of paused) {
+    for (const { sound, id } of paused) {
       // This goes on from where it was paused, unless that was too long ago.
-      if (hiddenFor <= SOUNDS[sound].patience) howls[sound].play()
-      else howls[sound].stop()
+      if (hiddenFor <= SOUNDS[sound].patience) howls[sound].play(id)
+      else howls[sound].stop(id)
     }
     paused = []
     startWhenAllowed()
@@ -96,6 +114,11 @@ export const createSounds = (): Sounds => {
     play(sound) {
       asked.set(sound, performance.now())
       startWhenAllowed()
+    },
+    hush() {
+      asked.clear()
+      paused = []
+      Object.values(howls).forEach((howl) => howl.stop())
     },
     dispose() {
       document.removeEventListener("visibilitychange", onVisibilityChange)

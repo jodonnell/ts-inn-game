@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { clockAt, minuteOfDayAt } from "@/src/sim/clock"
+import { clockAt, minuteOfDayAt, playStepAt } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { createGameWorld } from "@/src/old/ecs/world"
 import {
@@ -195,5 +195,17 @@ describe("minuteOfDayAt", () => {
     expect(minuteOfDayAt(toMidnight)).toBeCloseTo(0)
     expect(minuteOfDayAt(toMidnight + 25)).toBeCloseTo(2)
     expect(minuteOfDayAt(stepsPerDay * 3)).toBeCloseTo(startMinute)
+  })
+})
+
+describe("playStepAt", () => {
+  it("counts the steps since play began, and a part of one", () => {
+    expect(playStepAt({ step: 130, playFrom: 100 })).toBe(30)
+    expect(playStepAt({ step: 130, playFrom: 100 }, 0.5)).toBe(30.5)
+  })
+
+  it("stands still during the opening scene", () => {
+    expect(playStepAt({ step: 130, playFrom: null })).toBe(0)
+    expect(playStepAt({ step: 130, playFrom: null }, 0.5)).toBe(0)
   })
 })

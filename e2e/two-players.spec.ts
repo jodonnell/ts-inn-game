@@ -7,6 +7,8 @@ import {
   getPicture,
   getState,
   goToHallway,
+  hasStarted,
+  skipScene,
   walkTo,
 } from "./helpers/newGame"
 
@@ -26,11 +28,6 @@ const playersIn = async (page: Page) => {
   return { one, two }
 }
 
-const isPlaying = (page: Page) =>
-  expect
-    .poll(() => page.evaluate(() => Boolean(window.__newGameTestApi)))
-    .toBe(true)
-
 const LEAK = innWorld.maps["room-2"].fixtures.find(
   ({ type }) => type === "leak",
 )!
@@ -49,11 +46,12 @@ test("two windows play together", async ({ context }) => {
   const two = await openSeat(context, 2)
   const both = [one, two]
   for (const page of both) {
-    await isPlaying(page)
+    await hasStarted(page)
     await expect(page.getByText("Waiting for")).toHaveCount(0)
     // Otherwise it would draw nothing, and window 1 would run nothing.
     expect(await page.evaluate(() => document.visibilityState)).toBe("visible")
   }
+  await skipScene(one, two)
   const start = await playersIn(one)
   expect(start.one.place).not.toEqual(start.two.place)
 
@@ -133,7 +131,7 @@ test("windows come back after a reload, and share no seat", async ({
   const two = await openSeat(context, 2)
   await expect(two.getByText("Waiting for player 1.")).toBeVisible()
   const one = await openSeat(context, 1)
-  await isPlaying(two)
+  await skipScene(one, two)
   await goToHallway(two, "p2")
   await expect
     .poll(async () => (await playersIn(one)).two.place.map)
@@ -153,7 +151,7 @@ test("windows come back after a reload, and share no seat", async ({
 
   // Window 1 starts a new game, for both.
   await one.reload()
-  await isPlaying(one)
+  await hasStarted(one)
   await expect(two.getByText("Go into your room")).toHaveCount(0)
   for (const page of [one, two]) {
     await expect
@@ -165,5 +163,5 @@ test("windows come back after a reload, and share no seat", async ({
   await one.close()
   await expect(two.getByText("Waiting for player 1.")).toBeVisible()
   await openSeat(context, 1)
-  await isPlaying(two)
+  await hasStarted(two)
 })

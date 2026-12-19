@@ -91,7 +91,8 @@ describe("a flash of lightning", () => {
     )
     const lit = strikes.filter((_, i) => brightest[i] > 0.5)
     expect([3, 4]).toContain(lit.length)
-    const isEarly = ({ step }: typeof NEAR) => step < 60 * stepsPerSecond
+    const isEarly = ({ step }: typeof NEAR) =>
+      step < strikes[0].step + 55 * stepsPerSecond
     expect(strikes.filter(isEarly).length).toBeGreaterThanOrEqual(4)
     expect(lit.filter(isEarly).length).toBeGreaterThanOrEqual(3)
     expect(Math.min(...brightest)).toBe(0)

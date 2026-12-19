@@ -10,7 +10,7 @@ branch. Work through the items in order. Each item is one PR.
       This replaces the weather half of 3.5 in `graphics-upgrade-plan.md`.
 - [x] 2 **Bedroom.** The manager's room, with a bed, a window and a door to the front desk. New games start
       there.
-- [ ] 3 **Scene timeline.** The timed steps as tested logic, with the player's controls locked until the end.
+- [x] 3 **Scene timeline.** The timed steps as tested logic, with the player's controls locked until the end.
       The bell goes from one ring to three.
 - [ ] 4 **Black screen and sound.** Start in black with the bell and thunder, then show the room.
 - [ ] 5 **Storm light.** A dark bedroom, with faint window light, and the storm's flash and thunder at their
@@ -25,9 +25,33 @@ branch. Work through the items in order. Each item is one PR.
 
 ## For later items
 
-- Strikes at set moments go in `storm.firstStrikes` in `src/sim/config.ts`, each with its step and how many steps
-  later its thunder is heard: 20 is one second. After the last, lightning goes on by chance, 12 seconds later at
-  the soonest.
+- **Where the scene is:** `sceneAt(state, alpha)` in `src/sim/scene.ts` gives `{ part, seconds, share }`, how far
+  it is into that part, or null once play has begun. It needs only the state. `SCENE_PARTS` lists the parts in
+  order, and `scene` in `src/sim/config.ts` how long each takes.
+
+  | Part            | From   | What to draw                                      |
+  | --------------- | ------ | ------------------------------------------------- |
+  | `bell`          | 0 s    | Black. The bell rings once                        |
+  | `thunder`       | 2 s    | Black. Thunder, as it starts                      |
+  | `moreBells`     | 4.5 s  | Black. The bell rings as it starts, and 0.7 s on  |
+  | `dark`          | 6 s    | The picture appears, with the manager in bed      |
+  | `lightning`     | 7.5 s  | Lightning, as it starts                           |
+  | `secondThunder` | 8.5 s  | Its thunder, as it starts                         |
+  | `shout`         | 10 s   | "One minute!"                                     |
+  | `texts`         | 11.5 s | Still in bed: the two texts                       |
+  | `getUp`         | 18 s   | They get up                                       |
+  | Play            | 19.5 s | `sceneAt` is null                                 |
+
+- The sounds and the light of the flash are there already: see `sceneRings` and `sceneStrikes`. The first
+  thunder's lightning is 0.6 s before it, where the black screen is to hide it.
+- The state's `step` never stops, so movement and rain go by it. `playFrom` is the step play began at, or null in
+  the scene. Anything that goes by the inn's time, as the clock and the storm do, uses `playStepAt`.
+- A press of interact asks to skip the scene, and a player who has asked has `skips`. A cut can come at any
+  moment, so nothing may count on having seen `getUp`. `hush` in `src/ui/sounds.ts` then ends all sounds.
+- Games start at play, unless `scene: true` is asked for, as `src/newGame.ts` does. Browser tests skip the scene
+  with `skipScene`.
+- After the scene, lightning goes on by chance, 12 seconds later at the soonest. Strikes of play at set moments can
+  go in `storm.firstStrikes` in `src/sim/config.ts`.
 - The thunder comes from `node scripts/make-thunder.mjs`.
 - There's no sound of rain yet. It needs a sound that goes on and follows how strong the storm is, where
   `src/ui/sounds.ts` has only sounds that play once.

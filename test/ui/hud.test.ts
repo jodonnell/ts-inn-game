@@ -52,6 +52,14 @@ describe("the hints", () => {
     expect(hintsFor("eve")).toEqual([{ kind: "goOut" }, null])
   })
 
+  it("are none during the opening scene, when interact does nothing", () => {
+    const players = { ann: { place: BY_GUEST }, dan: { place: BY_LEAK } }
+    const state = gameWith(players, { playFrom: null })
+    for (const id of ["ann", "dan"]) {
+      expect(hudFor(state, id)).toMatchObject({ tap: null, hold: null })
+    }
+  })
+
   it("tell the manager's room from guest rooms, from both sides of its door", () => {
     const tapAt = (place: Place) => hudFor(gameWith({ ann: { place } }))?.tap
     const inside = { ...innWorld.maps["manager-room"].markers.entrance }
@@ -208,5 +216,17 @@ describe("the HUD of a game", () => {
     pictures.show(null)
     expect(hud()).toBeNull()
     expect(show(13, BY_DOOR.x)).not.toBeNull()
+  })
+})
+
+describe("the clock", () => {
+  it("stands at 5:32 during the opening scene, and goes on from there", () => {
+    const players = { ann: { place: IN_HALLWAY } }
+    const timeAt = (step: number, playFrom: number | null) =>
+      hudFor(gameWith(players, { step, playFrom }))!.clock
+    const start = { hour: 5, minute: 32 }
+    expect(timeAt(300, null)).toMatchObject(start)
+    expect(timeAt(390, 390)).toMatchObject(start)
+    expect(timeAt(390 + 25, 390)).toMatchObject({ hour: 5, minute: 34 })
   })
 })

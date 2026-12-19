@@ -74,3 +74,8 @@
 - (opening 2) A game of more than four players would have some start at the same spot. Default: fine, as players walk through each other.
 - (opening 2) Should guests or players be kept out of the manager's room? Default: guests never go there, and both players can at any time.
 - (opening 2) Players now reach the key rack from the manager's door, on the far side of it from room 2. Sharing the leak from there just fails, where it just worked from room 1's side, as in the (2.5) question above. Default: left as it is. Ease the leak or the guest's patience?
+- (opening 3) The opening scene takes 19.5 seconds, 6.5 of them for the two texts. Too long or too short? Default: as it is. The times are in `scene` in `src/sim/config.ts`.
+- (opening 3) In co-op the scene is skipped only once both have pressed E, and nothing yet shows that the other has asked. Show it? Default: not until item 4 draws over the scene.
+- (opening 3) Skipping cuts off the bell and the thunder at once, and during the flash its light too, from one picture to the next. Should they fade? Default: they are cut off.
+- (opening 3) Only E, or its gamepad button, skips the scene. Escape or a click too? Default: no.
+- (opening 3) If the browser blocks sound, a bell of the scene can still ring up to 10 seconds late, out of time with the rest, as bells could before. Default: left for item 4 and the menu, which get a key or a click first.

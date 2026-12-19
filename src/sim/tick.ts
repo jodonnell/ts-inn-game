@@ -6,6 +6,7 @@ import { interactionsOf } from "./interaction"
 import { stepJobs } from "./jobs"
 import { tapKey, type KeyTap } from "./keys"
 import { stepPress } from "./press"
+import { stepScene } from "./scene"
 import { shared } from "./shared"
 import type { GameState, Player } from "./state"
 import {
@@ -110,6 +111,7 @@ const settle = (
  * on the same shared thing: see `settle`.
  */
 export const tick: Tick = (world, state, inputs, config = CONFIG) => {
+  if (state.playFrom === null) return stepScene(state, inputs, config)
   const stepped = state.players.map((player) =>
     stepPlayer(world, state, player, inputOf(inputs, player.id), config),
   )

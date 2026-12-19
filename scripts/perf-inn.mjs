@@ -13,7 +13,8 @@
  * It first prints the name of the graphics card, and stops if that is only a
  * program. It draws 1440x900 at twice the pixels, in the hallway and room 2 at
  * 5:32 AM and midday, and then two pages of 720x900 at once, which play
- * together. Its player walks to and fro all the while. For each it prints:
+ * together. It leaves out the opening scene, and its player walks to and fro all
+ * the while. For each it prints:
  *
  * - `work`: how long one frame takes from start to finish, graphics card and
  *   all, when frames are drawn one after another without waiting for the
@@ -80,22 +81,26 @@ const takeOver = () => {
   }, 700)
 }
 
-/** Starts the game in another room or at another hour, by changing its code. */
+/**
+ * Starts the game at play, without the opening scene, and in another room or at
+ * another hour, by changing its code.
+ */
 const startAt = async (page, { hour, map, marker, second }) => {
   const change = (file, from, to) =>
-    page.route(`**/src/sim/${file}*`, async (route) => {
+    page.route(`**/src/${file}*`, async (route) => {
       const response = await route.fetch()
       const code = await response.text()
-      if (!from.test(code)) throw new Error(`${file} has changed`)
+      if (code.search(from) < 0) throw new Error(`${file} has changed`)
       await route.fulfill({ response, body: code.replace(from, to) })
     })
+  await change("newGame.ts", /scene: true/g, "scene: false")
   await change(
-    "config.ts",
+    "sim/config.ts",
     /startMinute: [^,]+,/,
     `startMinute: ${Math.round(hour * 60)},`,
   )
   await change(
-    "rooms.ts",
+    "sim/rooms.ts",
     /playerStarts: \[[^\]]+\]/,
     `playerStarts: ${JSON.stringify([marker, second ?? marker].map((each) => ({ map, marker: each })))}`,
   )

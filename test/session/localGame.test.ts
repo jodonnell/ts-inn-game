@@ -42,10 +42,9 @@ describe("a game on this computer", () => {
     vi.unstubAllGlobals()
   })
 
-  const newGame = (players: Record<string, InputSource>) => {
+  const newGame = (players: Record<string, InputSource>, scene = false) => {
     const game = createLocalGame({
-      seed: 7,
-      players,
+      ...{ seed: 7, players, scene },
       now: () => now,
       scheduleFrame: (callback) => {
         frames.push(callback)
@@ -72,6 +71,14 @@ describe("a game on this computer", () => {
     expect(game.getFrame().current).toEqual(start)
     expect(game.getFrame().previous).toEqual(start)
     expect(frames).toEqual([])
+  })
+
+  it("starts with the opening scene if asked to, which a press skips", () => {
+    const game = newGame({ ana: playerWho({ interactPressed: true }) }, true)
+    expect(game.getFrame().current.playFrom).toBeNull()
+    game.start()
+    frame(STEP_MS)
+    expect(game.getFrame().current).toMatchObject({ step: 1, playFrom: 1 })
   })
 
   it("runs the rules at their own pace, with each player's input", () => {

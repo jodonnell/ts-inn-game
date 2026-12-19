@@ -87,8 +87,19 @@ describe("createSounds", () => {
       await wait(9000)
       expect(Howl.started).toEqual([])
       context.unblock()
-      await wait()
+      await wait(150)
       expect(Howl.started).toEqual(["bell"])
+    })
+
+    it("starts no bell if the press that allows sound has it hushed", async () => {
+      sounds.play("bell")
+      await wait(1000)
+      context.unblock()
+      // The game takes the press in its next step.
+      await wait(50)
+      sounds.hush()
+      await wait(1000)
+      expect(Howl.started).toEqual([])
     })
 
     it("forgets a bell that would come too late", async () => {
@@ -159,6 +170,25 @@ describe("createSounds", () => {
     expect(Howl.started).toEqual(["bell"])
   })
 
+  it("goes on with each of two bells that overlap, and starts no other", async () => {
+    sounds = createSounds()
+    const { play } = Howl.of("bell")
+    const ids: number[] = []
+    vi.spyOn(Howl.of("bell"), "play").mockImplementation((id) => {
+      ids.push(play.call(Howl.of("bell"), id))
+      return ids.at(-1)!
+    })
+    sounds.play("bell")
+    await wait(700)
+    sounds.play("bell")
+    await wait()
+    await setHidden(true)
+    expect(Howl.of("bell").playing()).toBe(false)
+    await setHidden(false)
+    expect(Howl.started).toEqual(["bell", "bell"])
+    for (const id of ids) expect(Howl.of("bell").playing(id)).toBe(true)
+  })
+
   it("drops what is left of thunder from before the tab was hidden", async () => {
     sounds = createSounds()
     sounds.play("thunderclap")
@@ -225,6 +255,35 @@ describe("createSounds", () => {
     expect(Howl.started).toEqual([])
     await setHidden(false)
     expect(Howl.started).toEqual(["bell"])
+  })
+
+  it("can be hushed, with nothing that was waiting left to start", async () => {
+    const context = (Howler.ctx = new FakeContext(true))
+    sounds = createSounds()
+    sounds.play("bell")
+    sounds.hush()
+    context.unblock()
+    await wait()
+    expect(Howl.started).toEqual([])
+
+    sounds.play("bell")
+    await wait()
+    sounds.hush()
+    expect(Howl.of("bell").playing()).toBe(false)
+    // Play goes on with its own.
+    sounds.play("drip")
+    await wait()
+    expect(Howl.started).toEqual(["bell", "drip"])
+  })
+
+  it("starts nothing again that was hushed in a hidden tab", async () => {
+    sounds = createSounds()
+    sounds.play("bell")
+    await wait()
+    await setHidden(true)
+    sounds.hush()
+    await setHidden(false)
+    expect(Howl.of("bell").playing()).toBe(false)
   })
 
   it("stops and unloads everything when it is disposed of", async () => {

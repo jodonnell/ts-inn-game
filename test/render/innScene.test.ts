@@ -10,6 +10,7 @@ import {
   PointLight,
   ShaderLib,
   Skeleton,
+  type ShaderMaterial,
   SkinnedMesh,
   Vector3,
   type DirectionalLight,
@@ -28,6 +29,7 @@ import { lampSpots } from "@/src/render/wallThings"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState, type Mud } from "@/src/sim/state"
+import { sceneStrikes } from "@/src/sim/scene"
 import { strikesOf } from "@/src/sim/storm"
 import { isStuck } from "@/src/sim/walking"
 import type { Place } from "@/src/sim/world"
@@ -831,6 +833,25 @@ describe("what players judge a room by", () => {
     }
   })
 
+  it("has water fall through the opening scene too", () => {
+    const { scene, show } = createInnScene(innWorld)
+    const waterAt = (step: number) => {
+      const state = game({ ann: room2 }, { step, playFrom: null })
+      show(still(state), "ann")
+      const rained = new Set<unknown>()
+      scene.traverse((object) => {
+        if (!(object instanceof Mesh)) return
+        const { uniforms } = object.material as Partial<ShaderMaterial>
+        if (uniforms?.uSeconds) rained.add(uniforms.uSeconds.value)
+      })
+      return { drop: spotOf(scene, "leak-1: drop").y, rained: [...rained] }
+    }
+    const [before, after] = [waterAt(100), waterAt(106)]
+    expect(before.rained).toEqual([5])
+    expect(after.rained).toEqual([5.3])
+    expect(after.drop).toBeLessThan(before.drop - 0.5)
+  })
+
   it("is the mud in their own room, until it is cleaned", () => {
     const mud = [
       mudAt("a", at("hallway", 4, 8)),
@@ -1419,11 +1440,53 @@ describe("the light", () => {
     expect(sunAt(strike - 1)).toBe(0)
     const flash = sunAt(strike + 3)
     expect(flash).toBeGreaterThan(10)
-    expect(sunAt(strike + 5 * CONFIG.stepsPerSecond)).toBe(0)
+    // Before the storm clears and lets the sun through
+    expect(sunAt(strike + 2.5 * CONFIG.stepsPerSecond)).toBe(0)
 
     const calm = sunAt(strike + 18, true)
     expect(calm).toBeGreaterThan(1)
     expect(calm).toBeLessThan(flash / 2)
+  })
+
+  it("has the lightning of the opening scene, and then the storm's own", () => {
+    const { scene, show } = sceneOf(game({ ann: hall }))
+    const [, sun] = lightsIn(scene).filter(({ castShadow }) => castShadow)
+    const sunAt = (step: number, playFrom: number | null) => {
+      show(still(game({ ann: hall }, { step, playFrom })), "ann")
+      return sun.intensity
+    }
+    const inScene = sceneStrikes()[1].step + 3
+    const inPlay = strikesOf()[0].step + 3
+    expect(sunAt(inScene - 4, null)).toBe(0)
+    expect(sunAt(inScene, null)).toBeGreaterThan(10)
+    expect(sunAt(inPlay, null)).toBe(0)
+    // Skipping it in a flash cuts that off.
+    expect(sunAt(inScene, inScene)).toBe(0)
+    expect(sunAt(390 + inPlay, 390)).toBeGreaterThan(10)
+    expect(sunAt(390 + inScene, 390)).toBe(0)
+  })
+
+  it("stays as dark as at the start through the opening scene", () => {
+    const outsideAt = (step: number, playFrom: number | null) => {
+      const state = game({ ann: hall }, { step, playFrom })
+      return (sceneOf(state).scene.background as Color).getHex()
+    }
+    const start = outsideAt(0, null)
+    expect(outsideAt(NOON, null)).toBe(start)
+    expect(outsideAt(NOON, NOON)).toBe(start)
+    expect(outsideAt(NOON, 0)).not.toBe(start)
+  })
+
+  it("goes by the steps of play at dusk, when no storm hides the hour", () => {
+    const [dusk, scene] = [hoursIn(14.75), 390]
+    const lightAt = (step: number, playFrom: number) => {
+      const inn = sceneOf(game({ ann: hall }, { step, playFrom }))
+      const outside = (inn.scene.background as Color).getHex()
+      return [outside, ...lightsIn(inn.scene).map((each) => each.intensity)]
+    }
+    const now = lightAt(dusk + scene, scene)
+    expect(now).toEqual(lightAt(dusk, 0))
+    expect(now).not.toEqual(lightAt(dusk + scene, 0))
   })
 
   it("darkens what is around the rooms at night", () => {

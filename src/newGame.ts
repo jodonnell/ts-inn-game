@@ -53,7 +53,8 @@ const showGame = (
   // A game that can't be drawn doesn't run, so it loads no sounds either.
   const sounds = view && createSounds()
   if (sounds) {
-    game.watch(createEars({ world: innWorld, playerId, play: sounds.play }))
+    const { play, hush } = sounds
+    game.watch(createEars({ world: innWorld, playerId, play, hush }))
   }
   // Last. Anything that must see the game's first state, like the bell, has to
   // call `game.watch` above, and not in a React effect: that may run later.
@@ -120,13 +121,15 @@ export const startGame = (reload = () => window.location.reload()) => {
 
   const playAlone = () => {
     const players = { p1: controls }
-    show("p1", createLocalGame({ seed: newSeed(), players }), null)
+    const game = createLocalGame({ seed: newSeed(), scene: true, players })
+    show("p1", game, null)
   }
   /** Plays with another window of this browser. Returns a function that leaves. */
   const playTogether = (seat: Seat) =>
     startSeat({
       seat,
       seed: newSeed,
+      scene: true,
       controls,
       openTransport: createWindowTransport,
       onChange({ status, game }) {

@@ -1,5 +1,5 @@
 import type { Frame } from "@/src/render/frame"
-import { clockAt, type Clock } from "@/src/sim/clock"
+import { clockAt, playStepAt, type Clock } from "@/src/sim/clock"
 import { CONFIG, type Config } from "@/src/sim/config"
 import type { LineId } from "@/src/sim/dialogue"
 import { interactionsOf, type TapTarget } from "@/src/sim/interaction"
@@ -76,7 +76,7 @@ export const hudOf = (
   const { map } = player.place
   const { tap, hold } = interactionsOf(world, current, player, config)
   const isWorking = hold !== null && player.workIn === 0
-  const { night: _, ...clock } = clockAt(current.step, config)
+  const { night: _, ...clock } = clockAt(playStepAt(current), config)
   void _
   const before = new Map(
     jobsIn(world, previous, map, config).map(({ id, work }) => [id, work]),

@@ -1,4 +1,5 @@
 import type {} from "@/src/newGame"
+import { playStepAt } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { strikesOf } from "@/src/sim/storm"
@@ -46,15 +47,37 @@ export const differenceOf = (one: number[], other: number[], least = 24) =>
 export const getState = (page: Page) =>
   page.evaluate(() => window.__newGameTestApi!.getState())
 
+/** Waits until there is a game in the page. */
+export const hasStarted = (page: Page) =>
+  expect
+    .poll(() => page.evaluate(() => Boolean(window.__newGameTestApi)))
+    .toBe(true)
+
 /**
- * Waits until no lightning is seen, or about to be. It changes the whole
+ * Waits for a new game and skips its opening scene, as players do: each of them
+ * presses E, in a page of their own.
+ */
+export const skipScene = async (...pages: Page[]) => {
+  for (const page of pages) {
+    await hasStarted(page)
+    await page.keyboard.press("e")
+  }
+  for (const page of pages) {
+    await expect
+      .poll(async () => (await getState(page)).playFrom)
+      .not.toBeNull()
+  }
+}
+
+/**
+ * Waits until no lightning of play is seen, or about to be. It changes the whole
  * picture, for tests that compare two of them.
  */
 export const betweenFlashes = (page: Page) =>
   expect
     .poll(
       async () => {
-        const { step } = await getState(page)
+        const step = playStepAt(await getState(page))
         const { stepsPerSecond } = CONFIG
         return strikesOf().some(
           (strike) =>

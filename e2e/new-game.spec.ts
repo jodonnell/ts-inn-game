@@ -1,5 +1,4 @@
 import { innWorld } from "@/src/sim/rooms"
-import { strikesOf } from "@/src/sim/storm"
 import { expect, test, type Locator, type Page } from "@playwright/test"
 import {
   betweenFlashes,
@@ -9,7 +8,9 @@ import {
   getPlace,
   getState,
   goToHallway,
+  hasStarted,
   hookOf,
+  skipScene,
   walkTo,
 } from "./helpers/newGame"
 
@@ -44,6 +45,7 @@ test("starts the old game by default without loading the new one", async ({
 
 test("walks up the screen and opens a door with E", async ({ page }) => {
   await page.goto("/?new&e2e=1")
+  await skipScene(page)
   await goToHallway(page)
   const start = (await getPlace(page))!
 
@@ -69,6 +71,7 @@ test("draws the inn, and what changes in it", async ({ page }) => {
   // People breathe, blink and look round otherwise.
   await page.emulateMedia({ reducedMotion: "reduce" })
   await page.goto("/?new&e2e=1")
+  await skipScene(page)
   await goToHallway(page)
   // Away from the guest, who drips
   await walkTo(page, doorOf("room-1"), "Go into Room 1")
@@ -76,6 +79,8 @@ test("draws the inn, and what changes in it", async ({ page }) => {
   await page.addStyleTag({ content: ".ui { display: none }" })
 
   await betweenFlashes(page)
+  // They take a moment to come to a stop.
+  await page.waitForTimeout(500)
   const hallway = await getPicture(page)
   // Not blank: no colour fills it, and there are many.
   const counts = new Map<number, number>()
@@ -109,6 +114,7 @@ test("shows nothing of what E does, and only tells screen readers", async ({
   // Small, as test browsers draw without a graphics card.
   await page.setViewportSize({ width: 640, height: 360 })
   await page.goto("/?new&e2e=1")
+  await skipScene(page)
   await goToHallway(page)
   const hint = page.locator(".hint")
   await expect(hint).toHaveText("E Go into your room")
@@ -140,6 +146,7 @@ test("shows nothing of what E does, and only tells screen readers", async ({
 /** Walks east along the hallway to the guest, and greets them. */
 const greetGuest = async (page: Page) => {
   await page.goto("/?new&e2e=1")
+  await skipScene(page)
   await goToHallway(page)
   await walkTo(page, innWorld.desk, "Talk")
   await expect(page.getByText("E Talk", { exact: true })).toBeVisible()
@@ -320,29 +327,32 @@ const allSoundsStarted = (page: Page) =>
 const soundsStarted = async (page: Page) =>
   (await allSoundsStarted(page)).filter((each) => !THUNDER.includes(each))
 
-test("rings the bell once, and drips only by the leak", async ({ page }) => {
+test("rings the bell in the opening scene, and drips only by the leak", async ({
+  page,
+}) => {
   test.slow()
   await page.setViewportSize({ width: 640, height: 360 })
   await listenToPage(page)
   await page.goto("/?new&e2e=1")
   // Browsers play nothing until a real key is pressed. This one does nothing
   // else, but is pressed only once the game is there to be unblocked by it.
-  await expect.poll(() => getPlace(page)).toBeDefined()
+  await hasStarted(page)
   await page.keyboard.press("x")
-  await expect.poll(() => soundsStarted(page)).toEqual([BELL])
+  await expect.poll(async () => (await soundsStarted(page))[0]).toBe(BELL)
+  await skipScene(page)
+  const bells = await soundsStarted(page)
 
-  // It rings in the hallway, and is heard behind the manager's door.
   expect(await getPlace(page)).toMatchObject({ map: "manager-room" })
   await goToHallway(page)
   await walkTo(page, doorOf("room-2"), "Go into Room 2")
   await expect(page.getByText("Go into Room 2")).toBeVisible()
-  expect(await soundsStarted(page)).toEqual([BELL])
+  // Skipping the scene left no bell to ring later.
+  expect(await soundsStarted(page)).toEqual(bells)
   await page.keyboard.press("e")
   await expect
     .poll(async () => (await soundsStarted(page)).length)
-    .toBeGreaterThan(2)
-  const [bell, ...drips] = await soundsStarted(page)
-  expect(bell).toBe(BELL)
+    .toBeGreaterThan(bells.length + 1)
+  const drips = (await soundsStarted(page)).slice(bells.length)
   expect(new Set(drips)).toEqual(new Set([DRIP]))
 
   await page.keyboard.press("e")
@@ -353,17 +363,47 @@ test("rings the bell once, and drips only by the leak", async ({ page }) => {
   expect(await soundsStarted(page)).toHaveLength(length)
 })
 
-test("thunder follows the first flash", async ({ page }) => {
+test("the opening scene locks the controls, and E skips it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 640, height: 360 })
+  await page.goto("/?new&e2e=1")
+  await hasStarted(page)
+  const start = await getState(page)
+  expect(start.playFrom).toBeNull()
+  await page.keyboard.down("ArrowRight")
+  await expect
+    .poll(async () => (await getState(page)).step)
+    .toBeGreaterThan(start.step + 20)
+  const { playFrom, players } = await getState(page)
+  expect(playFrom).toBeNull()
+  expect(players).toEqual(start.players)
+
+  await skipScene(page)
+  await expect
+    .poll(async () => (await getPlace(page))!.x)
+    .toBeGreaterThan(start.players[0].place.x)
+  await page.keyboard.up("ArrowRight")
+})
+
+test("the opening scene is heard, and ends by itself", async ({ page }) => {
+  // The scene alone takes 20 seconds.
+  test.slow()
   await page.setViewportSize({ width: 640, height: 360 })
   await listenToPage(page)
   await page.goto("/?new&e2e=1")
-  await expect.poll(() => getPlace(page)).toBeDefined()
+  await hasStarted(page)
+  // Only to have the browser play sounds.
   await page.keyboard.press("x")
-  const [{ step, thunderAfter }] = strikesOf()
+  const [near] = THUNDER
   await expect
     .poll(() => allSoundsStarted(page), { timeout: 20_000 })
-    .toContain(THUNDER[0])
-  expect((await getState(page)).step).toBeGreaterThanOrEqual(
-    step + thunderAfter,
-  )
+    .toEqual([BELL, near, BELL, BELL, near])
+  expect(await getState(page)).toMatchObject({ playFrom: null })
+  await expect(page.locator(".clock")).toContainText("5:32")
+
+  await expect
+    .poll(async () => (await getState(page)).playFrom, { timeout: 20_000 })
+    .toBe(390)
+  await goToHallway(page)
 })

@@ -40,7 +40,13 @@ const openWindow = async (
     seed = 7,
     isFree = true,
     transport,
-  }: { seed?: number; isFree?: boolean; transport?: Transport } = {},
+    scene = false,
+  }: {
+    seed?: number
+    isFree?: boolean
+    transport?: Transport
+    scene?: boolean
+  } = {},
 ) => {
   const frames = fakeFrames()
   const release = vi.fn()
@@ -64,6 +70,7 @@ const openWindow = async (
   const stop = startSeat({
     seat,
     seed: () => seed,
+    scene,
     controls,
     claim: async () => (isFree ? release : null),
     openTransport: () =>
@@ -78,6 +85,7 @@ const openWindow = async (
         world: innWorld,
         playerId: `p${seat}`,
         play: (sound) => heard.push(sound),
+        hush: () => heard.push("hush"),
       })
       shown.watch(ears)
       shown.start()
@@ -120,8 +128,8 @@ const play = (steps: number, ...each: Opened[]) => {
   }
 }
 
-const openBoth = async () => {
-  const one = await openWindow(1)
+const openBoth = async ({ scene = false } = {}) => {
+  const one = await openWindow(1, { scene })
   const two = await openWindow(2)
   channels.deliver()
   return { one, two }
@@ -134,11 +142,11 @@ describe("two windows", () => {
   ] as const)(
     "wait for each other when %i opens first, and start together",
     async (first, second) => {
-      const early = await openWindow(first)
+      const early = await openWindow(first, { scene: true })
       channels.deliver()
       early.pass(STEP_MS * 10)
       expect(early.views).toEqual([{ status: "waiting", game: null }])
-      const late = await openWindow(second)
+      const late = await openWindow(second, { scene: true })
       channels.deliver()
       expect([early.status(), late.status()]).toEqual(["playing", "playing"])
       expect(early.state().step).toBe(0)
@@ -242,6 +250,72 @@ describe("two windows", () => {
   })
 })
 
+describe("the opening scene", () => {
+  const SCENE = 390
+
+  it("is the same in both windows, and leads to play by itself", async () => {
+    const { one, two } = await openBoth({ scene: true })
+    for (const each of [one, two]) each.do([], east)
+    const start = one.state()
+    play(SCENE - 20, one, two)
+    for (const each of [one, two]) {
+      expect(each.state().players).toEqual(start.players)
+      expect(each.state().playFrom).toBeNull()
+    }
+    play(40, one, two)
+    for (const each of [one, two]) {
+      expect(each.state().playFrom).toBe(SCENE)
+      expect(each.state().players).not.toEqual(start.players)
+      expect(each.heard).toEqual([
+        ...["bell", "thunderclap", "bell", "bell", "thunderclap", "hush"],
+      ])
+    }
+  })
+
+  it("is skipped for both once both have asked", async () => {
+    const { one, two } = await openBoth({ scene: true })
+    play(5, one, two)
+    two.do([press])
+    play(10, one, two)
+    for (const each of [one, two]) {
+      expect(each.state().playFrom).toBeNull()
+      expect(playerIn(each.state(), "p2").skips).toBe(true)
+    }
+    one.do([press, ...Array(100).fill(hold)])
+    play(50, one, two)
+    for (const each of [one, two]) {
+      expect(each.state().playFrom).toBeLessThan(20)
+      // p1 is at a door.
+      expect(playerIn(each.state(), "p1").place.map).toBe("hallway")
+      expect(each.heard).toEqual(["bell", "hush"])
+    }
+  })
+
+  it("goes on where it is for a window that comes back", async () => {
+    const { one, two } = await openBoth({ scene: true })
+    play(60, one, two)
+    two.stop()
+    channels.deliver()
+    play(10, one)
+    const back = await openWindow(2)
+    channels.deliver()
+    expect(back.state()).toEqual(one.state())
+    expect(back.state()).toMatchObject({ playFrom: null })
+    play(40, one, back)
+    expect(back.heard).toEqual(["bell", "bell"])
+  })
+
+  it("goes on without a player who has gone, and ends", async () => {
+    const { one, two } = await openBoth({ scene: true })
+    play(10, one, two)
+    two.stop()
+    channels.deliver()
+    one.do([press])
+    play(SCENE, one)
+    expect(one.state().playFrom).toBe(SCENE)
+  })
+})
+
 describe("when window 2 goes", () => {
   it("leaves its player standing still, with nothing held", async () => {
     const { one, two } = await openBoth()
@@ -256,7 +330,7 @@ describe("when window 2 goes", () => {
     expect(one.state().step).toBeGreaterThan(15)
   })
 
-  it("lets it back into the same game, without another bell", async () => {
+  it("lets it back into the same game", async () => {
     const { one, two } = await openBoth()
     two.do([], east)
     play(10, one, two)
@@ -272,21 +346,19 @@ describe("when window 2 goes", () => {
     back.do([], east)
     play(10, one, back)
     expect(playerIn(one.state(), "p2").place.x).toBeGreaterThan(before)
-    expect(back.heard).toEqual([])
-    expect(one.heard).toEqual(["bell"])
     expect(one.views.filter(({ game }) => game)).toHaveLength(1)
   })
 })
 
 it("starts a new game for both when window 1 comes back", async () => {
-  const { one, two } = await openBoth()
+  const { one, two } = await openBoth({ scene: true })
   play(10, one, two)
   const old = two.game()
   one.stop()
   channels.deliver()
   expect(two.views.at(-1)).toEqual({ status: "waiting", game: null })
 
-  const back = await openWindow(1, { seed: 9 })
+  const back = await openWindow(1, { seed: 9, scene: true })
   channels.deliver()
   expect(two.status()).toBe("playing")
   expect(two.game()).not.toBe(old)

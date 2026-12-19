@@ -20,8 +20,9 @@ export type Game = Readonly<{
   getFrame: () => GameFrame
   /**
    * Gives the state as it is at once, and then every new one, in order. Watch
-   * before the game starts to be given a new game's first state, which the bell
-   * needs: see `bellRings`. Returns a function that stops watching.
+   * before the game starts to be given a new game's first state, as the bell
+   * rings right after it: see `sceneRings`. Returns a function that stops
+   * watching.
    */
   watch: Watchers<GameState>["watch"]
   /** Runs the game, except while the page is hidden. */
@@ -32,6 +33,8 @@ export type Game = Readonly<{
 type LocalGameOptions = LoopTime &
   Readonly<{
     seed: number
+    /** It starts with the opening scene, and not at once with play. */
+    scene?: boolean
     /** Where each player's input comes from, by player id. */
     players: Readonly<Record<string, InputSource>>
   }>
@@ -39,10 +42,13 @@ type LocalGameOptions = LoopTime &
 /** A game whose rules run in this window. */
 export const createLocalGame = ({
   seed,
+  scene,
   players,
   ...time
 }: LocalGameOptions): Game => {
-  let current = createGame(innWorld, { seed, players: Object.keys(players) })
+  let current = createGame(innWorld, {
+    ...{ seed, scene, players: Object.keys(players) },
+  })
   let previous = current
   const watchers = createWatchers(() => current)
   const sources = Object.values(players)

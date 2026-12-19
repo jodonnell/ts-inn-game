@@ -9,6 +9,7 @@ type Options = { src: string[]; volume?: number; onload?: () => void }
 export class Howl {
   static all: Howl[] = []
   static loadsAtOnce = true
+  static lastId = 0
   /** The last one made for a file. */
   static of = (name: string) =>
     Howl.all.findLast(({ options }) => options.src[0].includes(name))!
@@ -17,8 +18,8 @@ export class Howl {
 
   isLoaded = false
   isUnloaded = false
-  /** It is null when it has ended or never started. */
-  sound: "playing" | "paused" | null = null
+  /** Those that haven't ended, by their ids, as a file can play over itself. */
+  private readonly sounds = new Map<number, "playing" | "paused">()
 
   constructor(readonly options: Options) {
     Howl.all.push(this)
@@ -29,25 +30,42 @@ export class Howl {
     this.options.onload?.()
   }
   state = () => (this.isLoaded ? "loaded" : "loading")
-  playing = () => this.sound === "playing"
-  play() {
-    if (this.sound !== "paused") {
-      Howl.started.push(/(\w+)\.\w+$/.exec(this.options.src[0])![1])
+  /** What the last one is doing, or null if it has ended or never started. */
+  get sound() {
+    return [...this.sounds.values()].at(-1) ?? null
+  }
+  playing = (id?: number) =>
+    id === undefined
+      ? [...this.sounds.values()].includes("playing")
+      : this.sounds.get(id) === "playing"
+  /** Without an id it goes on with a paused one, but only if that is the only one. */
+  play(id?: number) {
+    const paused = [...this.sounds].filter(([, state]) => state === "paused")
+    const which = id ?? (paused.length === 1 ? paused[0][0] : undefined)
+    if (which !== undefined) {
+      if (this.sounds.has(which)) this.sounds.set(which, "playing")
+      return which
     }
-    this.sound = "playing"
+    Howl.started.push(/(\w+)\.\w+$/.exec(this.options.src[0])![1])
+    this.sounds.set((Howl.lastId += 1), "playing")
+    return Howl.lastId
   }
-  pause() {
-    if (this.sound) this.sound = "paused"
+  private idsOf = (id?: number) =>
+    id === undefined ? [...this.sounds.keys()] : [id]
+  pause(id?: number) {
+    for (const each of this.idsOf(id)) {
+      if (this.sounds.has(each)) this.sounds.set(each, "paused")
+    }
   }
-  stop() {
-    this.sound = null
+  stop(id?: number) {
+    this.idsOf(id).forEach((each) => this.sounds.delete(each))
   }
-  /** As when it has played to its end. */
+  /** As when all of it has played to its end. */
   end() {
-    this.sound = null
+    this.sounds.clear()
   }
   unload() {
-    this.sound = null
+    this.sounds.clear()
     this.isUnloaded = true
   }
 }

@@ -39,6 +39,8 @@ type SeatOptions = LoopTime &
     seat: Seat
     /** Makes up the seed of a new game. */
     seed: () => number
+    /** A new game starts with the opening scene, and not at once with play. */
+    scene?: boolean
     controls: InputSource
     openTransport: () => Transport
     claim?: typeof claimSeat
@@ -50,7 +52,7 @@ type Playing = Omit<SeatOptions, "claim" | "openTransport" | "seat">
 /** Runs the rules, from when the other window first comes. */
 const host = (
   transport: Transport,
-  { seed, controls, onChange, ...time }: Playing,
+  { seed, scene, controls, onChange, ...time }: Playing,
 ) => {
   const inputs = createInputQueue()
   let game: Game | null = null
@@ -64,6 +66,7 @@ const host = (
     const isNew = game === null
     game ??= createLocalGame({
       seed: seed(),
+      scene,
       players: { [PLAYERS[1]]: controls, [PLAYERS[2]]: inputs },
       ...time,
     })
@@ -87,7 +90,7 @@ const host = (
 /** Shows each game that the other window runs. */
 const join = (
   transport: Transport,
-  { controls, onChange, ...time }: Omit<Playing, "seed">,
+  { controls, onChange, ...time }: Omit<Playing, "seed" | "scene">,
 ) => {
   transport.connect((connection) => {
     let game: GuestGame | null = null

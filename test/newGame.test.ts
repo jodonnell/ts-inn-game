@@ -47,10 +47,17 @@ describe("startGame", () => {
 
   const stateNow = () => window.__newGameTestApi?.getState()
 
+  const send = (type: string, code: string) =>
+    window.dispatchEvent(new KeyboardEvent(type, { code }))
+  /** Skips the opening scene, as a player does. */
+  const skipScene = async () => {
+    send("keydown", "KeyE")
+    send("keyup", "KeyE")
+    await vi.waitFor(() => expect(stateNow()?.playFrom).not.toBeNull())
+  }
+
   /** Walks from the bed to the door with the keys, and out of it. */
   const leaveBedroom = async () => {
-    const send = (type: string, code: string) =>
-      window.dispatchEvent(new KeyboardEvent(type, { code }))
     send("keydown", "ArrowRight")
     await vi.waitFor(
       () => expect(screen.getByText("E Go out to the hallway")).toBeDefined(),
@@ -91,12 +98,14 @@ describe("startGame", () => {
   it("shows over the game what changes in it", async () => {
     await start()
     expect(screen.queryByText(/^E /)).toBeNull()
+    await skipScene()
     await leaveBedroom()
   })
 
   it("runs a game with one player, who walks with the keys", async () => {
     window.history.replaceState(null, "", "/?new&e2e=1")
     await start()
+    await skipScene()
     const before = stateNow()?.players ?? []
     expect(before).toHaveLength(1)
 
@@ -106,6 +115,21 @@ describe("startGame", () => {
       expect(place.x).toBeLessThan(before[0].place.x)
       expect(place.y).toBeLessThan(before[0].place.y)
     })
+  })
+
+  it("starts with the opening scene, where the keys do nothing but skip it", async () => {
+    window.history.replaceState(null, "", "/?new&e2e=1")
+    await start()
+    const before = stateNow()!
+    expect(before.playFrom).toBeNull()
+    send("keydown", "ArrowUp")
+    await vi.waitFor(() => expect(stateNow()!.step).toBeGreaterThan(5))
+    expect(stateNow()).toMatchObject({ playFrom: null })
+    expect(stateNow()!.players).toEqual(before.players)
+    expect(Howl.of("bell").playing()).toBe(true)
+
+    await skipScene()
+    expect(Howl.of("bell").playing()).toBe(false)
   })
 
   it("draws the player's room as the game goes on", async () => {
@@ -118,6 +142,7 @@ describe("startGame", () => {
       ),
     )
     expect(drawings.at(-1)).not.toContain("soaked-guest")
+    await skipScene()
     await leaveBedroom()
     await vi.waitFor(() =>
       expect(drawings.at(-1)).toEqual(
@@ -168,6 +193,7 @@ describe("startGame", () => {
     let pads: object[] = []
     vi.stubGlobal("navigator", { getGamepads: () => pads })
     await start()
+    await skipScene()
     const before = stateNow()?.players ?? []
 
     pads = [pad]
@@ -259,13 +285,17 @@ describe("startGame", () => {
       vi.unstubAllGlobals()
     })
 
-    /** The other window, which only runs its game. */
+    /** The other window, which runs its game and keeps pressing E. */
     const openOther = async (seat: 1 | 2) => {
       let view: SeatView | undefined
       const stop = startSeat({
         seat,
         seed: () => 1,
-        controls: { update() {}, release() {}, takeInput: () => NO_INPUT },
+        scene: true,
+        controls: {
+          ...{ update() {}, release() {} },
+          takeInput: () => ({ ...NO_INPUT, interactPressed: true }),
+        },
         claim: async () => () => {},
         openTransport: () => createWindowTransport(openChannel),
         onChange(next) {
@@ -300,7 +330,18 @@ describe("startGame", () => {
         expect(stateNow()?.players.map(({ id }) => id)).toEqual(["p1", "p2"])
         expect(Howl.started).toEqual([])
         const before = stateNow()!
+        expect(before.playFrom).toBeNull()
+        await vi.waitFor(() => {
+          channels.deliver()
+          expect(Howl.started).toEqual(["bell"])
+        })
 
+        // The other has asked to skip the scene, and waits for this one.
+        send("keydown", "KeyE")
+        await vi.waitFor(() => {
+          channels.deliver()
+          expect(stateNow()!.playFrom).not.toBeNull()
+        })
         window.dispatchEvent(new KeyboardEvent("keydown", { code: "ArrowUp" }))
         await vi.waitFor(() => {
           channels.deliver()
