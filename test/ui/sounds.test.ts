@@ -43,6 +43,30 @@ describe("createSounds", () => {
     expect(Howl.started).toEqual(["bell", "drip", "drip"])
   })
 
+  it("plays thunder, the far quieter than the near", async () => {
+    sounds = createSounds()
+    for (const sound of ["thunderclap", "rumble"] as const) {
+      sounds.play(sound)
+      await wait()
+    }
+    expect(Howl.started).toEqual(["thunderclap", "rumble"])
+    const [near, far] = ["thunderclap", "rumble"].map(
+      (name) => Howl.of(name).options.volume!,
+    )
+    expect(near).toBeLessThan(1)
+    expect(far).toBeLessThan(near)
+  })
+
+  it("plays no thunder long after its flash", async () => {
+    const context = (Howler.ctx = new FakeContext(true))
+    sounds = createSounds()
+    sounds.play("thunderclap")
+    await wait(1000)
+    context.unblock()
+    await wait()
+    expect(Howl.started).toEqual([])
+  })
+
   it("plays where a browser has no Web Audio", async () => {
     Howler.ctx = null
     sounds = createSounds()
@@ -135,6 +159,31 @@ describe("createSounds", () => {
     expect(Howl.started).toEqual(["bell"])
   })
 
+  it("drops what is left of thunder from before the tab was hidden", async () => {
+    sounds = createSounds()
+    sounds.play("thunderclap")
+    await wait()
+    await setHidden(true)
+    await wait(60_000)
+    await setHidden(false)
+    expect(Howl.of("thunderclap").playing()).toBe(false)
+    // The next one is heard from its start.
+    sounds.play("thunderclap")
+    await wait()
+    expect(Howl.started).toEqual(["thunderclap", "thunderclap"])
+  })
+
+  it("goes on with thunder in a tab that was hidden for a moment", async () => {
+    sounds = createSounds()
+    sounds.play("thunderclap")
+    await wait()
+    await setHidden(true)
+    await wait(200)
+    await setHidden(false)
+    expect(Howl.of("thunderclap").playing()).toBe(true)
+    expect(Howl.started).toEqual(["thunderclap"])
+  })
+
   it("rings the bell no more in a tab that is hidden again later", async () => {
     sounds = createSounds()
     sounds.play("bell")
@@ -187,6 +236,8 @@ describe("createSounds", () => {
     await setHidden(true)
     await setHidden(false)
     expect(Howl.started).toEqual([])
-    expect(Howl.all.map(({ isUnloaded }) => isUnloaded)).toEqual([true, true])
+    expect(Howl.all.map(({ isUnloaded }) => isUnloaded)).toEqual(
+      Array(4).fill(true),
+    )
   })
 })

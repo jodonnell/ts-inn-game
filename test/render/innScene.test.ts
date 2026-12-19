@@ -28,6 +28,7 @@ import { lampSpots } from "@/src/render/wallThings"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState, type Mud } from "@/src/sim/state"
+import { strikesOf } from "@/src/sim/storm"
 import { isStuck } from "@/src/sim/walking"
 import type { Place } from "@/src/sim/world"
 import { createSight, isInSight, seenAt, shownIn } from "./looking"
@@ -1402,6 +1403,26 @@ describe("the light", () => {
     expect(casters(key)).toEqual(expect.arrayContaining(["walls", "ann"]))
     expect(casters(sun)).toEqual(expect.arrayContaining(["furniture", "ann"]))
     expect(casters(sun)).not.toContain("walls")
+  })
+
+  it("flashes through the windows when lightning strikes near", () => {
+    const strike = strikesOf()[0].step
+    const { scene, show } = sceneOf(game({ ann: hall }))
+    const lights = lightsIn(scene)
+    const [, sun] = lights.filter(({ castShadow }) => castShadow)
+    const sunAt = (step: number, isCalm = false) => {
+      show(still(game({ ann: hall }, { step })), "ann", isCalm)
+      expect(lightsIn(scene)).toEqual(lights)
+      return sun.intensity
+    }
+    expect(sunAt(strike - 1)).toBe(0)
+    const flash = sunAt(strike + 3)
+    expect(flash).toBeGreaterThan(10)
+    expect(sunAt(strike + 5 * CONFIG.stepsPerSecond)).toBe(0)
+
+    const calm = sunAt(strike + 18, true)
+    expect(calm).toBeGreaterThan(1)
+    expect(calm).toBeLessThan(flash / 2)
   })
 
   it("darkens what is around the rooms at night", () => {

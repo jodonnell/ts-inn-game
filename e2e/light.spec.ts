@@ -5,6 +5,7 @@ import { innWorld } from "@/src/sim/rooms"
 import { expect, test } from "@playwright/test"
 import {
   ALL_LIGHT,
+  CALM_DAWN,
   contrastOf,
   DAWN,
   lookAt,
@@ -72,7 +73,7 @@ test("the light in the hallway follows the day", async ({ page }) => {
       Object.keys(spots).map((name, index) => [name, seen[index]]),
     ) as Record<keyof typeof spots, Seen>
   }
-  const dawn = await look(DAWN)
+  const dawn = await look(CALM_DAWN)
   const midday = await look(MIDDAY)
   const night = await look(NIGHT)
 

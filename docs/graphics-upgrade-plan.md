@@ -185,6 +185,8 @@ Water is the first day's main problem, as paint is in Hue And Me, so it gets the
 - [ ] 3.5 **After the storm.** Wet windows and dripping eaves that clear through the first morning. Weather
       on other days waits for the world seed, which `ARCHITECTURE.md` leaves open.
 
+      The storm itself, with rain on the windows, is item 1 of `opening-scene-plan.md`. Dripping eaves are left.
+
 ## Stage 4: people who act
 
 Poses as pure, tested functions, as in `acting.ts`, with three.js only applying them.

@@ -65,3 +65,7 @@
 - (graphics 4.3) A guest talking to someone often has their back to the camera, so relief or a slump shows only in how they stand. Should guests turn partly towards the camera while talking? Default: no, they face the player.
 - (graphics 4.2) When two players work on one leak and the first in the list joins or stops, the bucket jumps from one to the other. Should the rules record who brought it? Default: not yet.
 - (core 2.3) The "press E" prompts go, on request (2026-12-18). Nothing then shows which thing E will use when two are in reach. Would a faint glow on it help? Default: no glow.
+- (opening 1) Should every game have the same storm? Default: yes. It is worked out from the step and a fixed number in `src/sim/config.ts`, as games keep no seed of their own that stays the same.
+- (opening 1) Nobody has listened to the thunder yet. Is it too loud, or too much like noise? Default: near thunder at 0.7 of full loudness and far at 0.45, in `src/ui/sounds.ts`.
+- (opening 1) Is the faint rain over the dark ground around the rooms welcome, or distracting? Default: it stays, as it shows the storm at first glance.
+- (opening 1) The storm lasts until 10:30 AM, about 3 minutes of play. Longer? Default: as it is.

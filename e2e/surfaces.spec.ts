@@ -7,8 +7,8 @@ import { innWorld } from "@/src/sim/rooms"
 import { expect, test } from "@playwright/test"
 import {
   ALL_LIGHT,
+  CALM_DAWN,
   contrastOf,
-  DAWN,
   lookAround,
   MIDDAY,
   momentAt,
@@ -167,7 +167,7 @@ test("varnish catches the light of lamps and windows", async ({ page }) => {
     const inFront = floorAround(night, x, 9)
     expect.soft(gleam.light).toBeGreaterThan(inFront.light * 1.12)
   }
-  await showInn(page, momentAt(DAWN, inHallway), ALL_LIGHT)
+  await showInn(page, momentAt(CALM_DAWN, inHallway), ALL_LIGHT)
   const dawn = await lookAround(page, inHallway, size)
   // The blue of the early sky, where a mirror would show the window
   const gleam = floorAround(dawn, 10, 7.1)

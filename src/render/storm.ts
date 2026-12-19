@@ -1,0 +1,172 @@
+import { Color } from "three"
+import { CONFIG } from "@/src/sim/config"
+import { nearnessOf, type Strike } from "@/src/sim/storm"
+import type { Daylight, Shine } from "./daylight"
+import { smooth } from "./poses"
+
+/*
+ * How the storm looks: its lightning, and what it does to the light of the day.
+ * When it strikes and how strong it is are up to the rules.
+ */
+
+/** How bright lightning is now, from 0 to 1. */
+export type Flash = Readonly<{
+  /** The light of it that falls into the room. */
+  room: number
+  sky: number
+}>
+
+/** One swell of light, with how long it takes to come and to go, in seconds. */
+type Glow = Readonly<{ at: number; rise: number; fall: number; size: number }>
+
+/**
+ * A flash is a soft swell and a slow fade, with a faint second glow in it. Never
+ * more than that: light that flickers can make people ill.
+ */
+const GLOWS: readonly Glow[] = [
+  { at: 0, rise: 0.15, fall: 0.5, size: 1 },
+  { at: 0.5, rise: 0.22, fall: 1.2, size: 0.34 },
+]
+/** With reduced motion, the sky only lightens for a while. */
+const CALM_GLOWS: readonly Glow[] = [{ at: 0, rise: 0.9, fall: 2, size: 0.3 }]
+
+/** Strikes nearer than this light up the room, and fully from `full`. */
+const IN_ROOM = { from: 0.35, full: 0.85 }
+/** How much of the sky the furthest strike lights. */
+const FAR_SKY = 0.4
+
+const glowAt = (seconds: number, { at, rise, fall, size }: Glow) => {
+  const since = seconds - at
+  if (since < rise) return size * smooth(since / rise)
+  return size * (1 - smooth((since - rise) / fall))
+}
+
+/**
+ * Each flash swells twice, so with this long from one to the next there are
+ * never more than three swells in a second. A strike that comes sooner has no
+ * flash of its own, only its thunder.
+ */
+const APART_SECONDS = 1
+
+const flashesOf = (strikes: readonly Strike[], { stepsPerSecond } = CONFIG) =>
+  strikes.reduce<readonly Strike[]>((flashes, strike) => {
+    const last = flashes.at(-1)
+    const isTooSoon =
+      last && strike.step - last.step < APART_SECONDS * stepsPerSecond
+    return isTooSoon ? flashes : [...flashes, strike]
+  }, [])
+
+/** What is seen of lightning at a step, which may be between two steps. */
+export const flashAt = (
+  strikes: readonly Strike[],
+  step: number,
+  isCalm: boolean,
+  config = CONFIG,
+): Flash => {
+  const glows = isCalm ? CALM_GLOWS : GLOWS
+  const { from, full } = IN_ROOM
+  const flashes = flashesOf(strikes, config).map((strike) => {
+    const seconds = (step - strike.step) / config.stepsPerSecond
+    const light = Math.max(...glows.map((glow) => glowAt(seconds, glow)))
+    const near = nearnessOf(strike, config)
+    return {
+      room: light * smooth((near - from) / (full - from)),
+      sky: light * (FAR_SKY + (1 - FAR_SKY) * near),
+    }
+  })
+  // The brightest of all, and not their sum or the last: one that starts while
+  // another fades neither adds to it nor cuts it off.
+  return {
+    room: Math.max(0, ...flashes.map(({ room }) => room)),
+    sky: Math.max(0, ...flashes.map(({ sky }) => sky)),
+  }
+}
+
+const shine = (color: number, strength: number): Shine => ({
+  color: new Color(color),
+  strength,
+})
+
+/** The light under the thickest clouds, at any hour of the morning. */
+const STORM: Omit<Daylight, "shift"> = {
+  sun: shine(0xdfe8ff, 0),
+  key: shine(0x8fa8d0, 0.85),
+  sky: { ...shine(0x8a9fc2, 0.88), ground: new Color(0x5f6474) },
+  glow: shine(0x93aed4, 13),
+  lamps: 1,
+  pane: { high: new Color(0x2c3541), low: new Color(0x70808f) },
+  outside: new Color(0x2c323c),
+  rain: 1,
+}
+
+/** What a flash adds to the light, when it is right outside. */
+const LIGHTNING = {
+  sun: shine(0xdce6ff, 22),
+  glow: shine(0xcfdcff, 12),
+  sky: 0.45,
+  pane: { high: new Color(0xb9c8ee), low: new Color(0xeaf1ff) },
+  outside: new Color(0x3e485a),
+}
+/** The way its light falls through the windows: well into the room. */
+const LIGHTNING_SHIFT = { x: 0.9, z: 1.35 }
+
+const mix = (from: number, to: number, share: number) =>
+  from + (to - from) * share
+const mixColors = (from: Color, to: Color, share: number) =>
+  from.clone().lerp(to, share)
+const mixShines = (from: Shine, to: Shine, share: number): Shine => ({
+  color: mixColors(from.color, to.color, share),
+  strength: mix(from.strength, to.strength, share),
+})
+const addShine = (to: Shine, { color, strength }: Shine, share: number) => {
+  const sum = to.strength + strength * share
+  return {
+    color: mixColors(to.color, color, sum > 0 ? (strength * share) / sum : 0),
+    strength: sum,
+  }
+}
+
+/** The day as it is in a storm so strong, from 0 to 1, with its lightning. */
+export const inStorm = (
+  day: Daylight,
+  strength: number,
+  flash: Flash,
+): Daylight => {
+  if (strength <= 0) return day
+  const { room } = flash
+  const sun = mixShines(day.sun, STORM.sun, strength)
+  const sky = mixShines(day.sky, STORM.sky, strength)
+  const pane = (part: "high" | "low") =>
+    mixColors(day.pane[part], STORM.pane[part], strength).lerp(
+      LIGHTNING.pane[part],
+      flash.sky,
+    )
+  // There is one light for both the sun and lightning. While the sun is too weak
+  // to be seen, it can be turned without anyone seeing it.
+  const shines = smooth(sun.strength)
+  return {
+    shift: {
+      x: mix(LIGHTNING_SHIFT.x, day.shift.x, shines),
+      z: mix(LIGHTNING_SHIFT.z, day.shift.z, shines),
+    },
+    sun: addShine(sun, LIGHTNING.sun, room),
+    key: mixShines(day.key, STORM.key, strength),
+    sky: {
+      color: sky.color,
+      strength: sky.strength + LIGHTNING.sky * room,
+      ground: mixColors(day.sky.ground, STORM.sky.ground, strength),
+    },
+    glow: addShine(
+      mixShines(day.glow, STORM.glow, strength),
+      LIGHTNING.glow,
+      room,
+    ),
+    lamps: mix(day.lamps, STORM.lamps, strength),
+    pane: { high: pane("high"), low: pane("low") },
+    outside: mixColors(day.outside, STORM.outside, strength).lerp(
+      LIGHTNING.outside,
+      room,
+    ),
+    rain: STORM.rain * strength,
+  }
+}

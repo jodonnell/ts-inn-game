@@ -44,7 +44,7 @@ const darknessAt = (
 }
 
 /** Minutes since the game's first midnight. */
-const minutesAt = (
+export const minutesAt = (
   step: number,
   { stepsPerDay, startMinute }: Config,
 ): number =>

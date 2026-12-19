@@ -1,0 +1,188 @@
+import { describe, expect, it } from "vitest"
+import { Color } from "three"
+import { daylightAt } from "@/src/render/daylight"
+import { flashAt, inStorm } from "@/src/render/storm"
+import { minuteOfDayAt } from "@/src/sim/clock"
+import { CONFIG } from "@/src/sim/config"
+import { stormStrengthAt, strikesOf } from "@/src/sim/storm"
+
+const { stepsPerSecond } = CONFIG
+/** One right outside, and one far away, with a long time between them. */
+const NEAR = { step: 200, thunderAfter: 12 }
+const FAR = { step: 800, thunderAfter: 78 }
+const strikes = [NEAR, FAR]
+
+/** The flash of a strike, in every picture from a second before it. */
+const flashOf = ({ step }: typeof NEAR, isCalm = false) =>
+  Array.from({ length: 60 * 6 }, (_, i) =>
+    flashAt(strikes, step + (i / 60 - 1) * stepsPerSecond, isCalm),
+  )
+const inRoom = (strike: typeof NEAR, isCalm?: boolean) =>
+  flashOf(strike, isCalm).map(({ room }) => room)
+const inSky = (strike: typeof NEAR, isCalm?: boolean) =>
+  flashOf(strike, isCalm).map(({ sky }) => sky)
+
+/** Each time it stops getting brighter. */
+const peaksOf = (light: readonly number[]) =>
+  light.filter((here, i) => here > light[i - 1] && here >= light[i + 1])
+/** The most it changes from one picture to the next. */
+const steepestOf = (light: readonly number[]) =>
+  Math.max(...light.slice(1).map((each, i) => Math.abs(each - light[i])))
+/** How many seconds it lasts. */
+const lengthOf = (light: readonly number[]) =>
+  light.filter((each) => each > 0.01).length / 60
+
+describe("a flash of lightning", () => {
+  it("swells softly, fades slowly, and is gone in about two seconds", () => {
+    const light = inRoom(NEAR)
+    expect(light.slice(0, 60).every((each) => each === 0)).toBe(true)
+    expect(Math.max(...light)).toBeGreaterThan(0.9)
+    expect(Math.max(...light)).toBeLessThanOrEqual(1)
+    expect(steepestOf(light)).toBeLessThan(0.2)
+    expect(lengthOf(light)).toBeGreaterThan(0.8)
+    expect(lengthOf(light)).toBeLessThan(2.5)
+    expect(light.at(-1)).toBe(0)
+  })
+
+  it("has no more than one faint second glow", () => {
+    const [first, second, ...more] = peaksOf(inSky(NEAR))
+    expect(second).toBeLessThan(0.5 * first)
+    expect(more).toEqual([])
+  })
+
+  it("lights the room when it is near, and only the sky when it is far", () => {
+    expect(Math.max(...inRoom(FAR))).toBe(0)
+    const far = Math.max(...inSky(FAR))
+    expect(far).toBeGreaterThan(0.2)
+    expect(far).toBeLessThan(0.7 * Math.max(...inSky(NEAR)))
+  })
+
+  it("never flickers, however close together strikes are set", () => {
+    for (const isCalm of [false, true]) {
+      for (let apart = 1; apart <= 60; apart += 1) {
+        // A far one now and then, as a dimmer one could cut a brighter one off.
+        const many = Array.from({ length: 8 }, (_, i) => ({
+          step: 100 + i * apart,
+          thunderAfter: i % 3 === 1 ? 50 : 12,
+        }))
+        const light = Array.from({ length: (8 * apart + 80) * 3 }, (_, i) =>
+          flashAt(many, 95 + i / 3, isCalm),
+        )
+        for (const part of ["room", "sky"] as const) {
+          const each = light.map((flash) => flash[part])
+          const name = `${part}, ${apart} steps apart`
+          expect(steepestOf(each), name).toBeLessThan(0.2)
+          const swells = each.flatMap((here, i) =>
+            here > each[i - 1] && here >= each[i + 1] ? i / 60 : [],
+          )
+          const inASecond = swells.map(
+            (from) => swells.filter((at) => at >= from && at < from + 1).length,
+          )
+          expect(Math.max(...inASecond), name).toBeLessThanOrEqual(3)
+        }
+      }
+    }
+  })
+
+  it("lights the room three or four times in this storm, most of them early", () => {
+    const strikes = strikesOf()
+    const brightest = strikes.map(({ step }) =>
+      Math.max(...[2, 3, 4].map((i) => flashAt(strikes, step + i, false).room)),
+    )
+    const lit = strikes.filter((_, i) => brightest[i] > 0.5)
+    expect([3, 4]).toContain(lit.length)
+    const isEarly = ({ step }: typeof NEAR) => step < 60 * stepsPerSecond
+    expect(strikes.filter(isEarly).length).toBeGreaterThanOrEqual(4)
+    expect(lit.filter(isEarly).length).toBeGreaterThanOrEqual(3)
+    expect(Math.min(...brightest)).toBe(0)
+  })
+
+  it("is a dim, slow glow with reduced motion", () => {
+    const calm = inRoom(NEAR, true)
+    expect(peaksOf(calm)).toHaveLength(1)
+    expect(Math.max(...calm)).toBeGreaterThan(0.1)
+    expect(Math.max(...calm)).toBeLessThan(0.35)
+    expect(steepestOf(calm)).toBeLessThan(0.02)
+    expect(Math.max(...inSky(NEAR, true))).toBeLessThan(0.4)
+    expect(calm.at(-1)).toBe(0)
+  })
+})
+
+const brightness = ({ r, g, b }: Color) => 0.2126 * r + 0.7152 * g + 0.0722 * b
+const saturation = (color: Color) => color.getHSL({ h: 0, s: 0, l: 0 }).s
+
+describe("the light in a storm", () => {
+  const DARK = { room: 0, sky: 0 }
+  const START = 5 * 60 + 32
+  const MORNING = 8 * 60
+
+  it("is that of the day when there is none", () => {
+    const day = daylightAt(MORNING)
+    expect(inStorm(day, 0, DARK)).toEqual(day)
+    expect(day.rain).toBe(0)
+  })
+
+  it("is grey and dim, with rain, the lamps on and no sun", () => {
+    for (const minute of [START, MORNING]) {
+      const day = daylightAt(minute)
+      const storm = inStorm(day, 1, DARK)
+      expect(storm.rain).toBe(1)
+      expect(storm.sun.strength).toBe(0)
+      expect(storm.lamps).toBeGreaterThan(0.9)
+      for (const part of ["key", "sky"] as const) {
+        expect(storm[part].strength, part).toBeLessThan(day[part].strength)
+        expect(storm[part].strength, part).toBeGreaterThan(0)
+      }
+      const { high, low } = storm.pane
+      expect(brightness(high)).toBeLessThan(0.5 * brightness(day.pane.high))
+      expect(brightness(low)).toBeLessThan(0.5 * brightness(day.pane.low))
+      expect(saturation(high)).toBeLessThan(0.45)
+      expect(saturation(storm.outside)).toBeLessThan(0.45)
+    }
+  })
+
+  it("gives way to the day little by little", () => {
+    const [none, half, full] = [0, 0.5, 1].map((strength) =>
+      inStorm(daylightAt(MORNING), strength, DARK),
+    )
+    for (const { sun, sky, rain } of [half]) {
+      expect(sun.strength).toBeCloseTo(none.sun.strength / 2)
+      expect(sky.strength).toBeLessThan(none.sky.strength)
+      expect(sky.strength).toBeGreaterThan(full.sky.strength)
+      expect(rain).toBe(0.5)
+    }
+  })
+
+  it("comes coldly through the windows in a near flash", () => {
+    const dark = inStorm(daylightAt(START), 1, DARK)
+    const lit = inStorm(daylightAt(START), 1, { room: 1, sky: 1 })
+    expect(lit.sun.strength).toBeGreaterThan(10)
+    expect(lit.sun.color.b).toBeGreaterThan(lit.sun.color.r)
+    expect(lit.glow.strength).toBeGreaterThan(dark.glow.strength)
+    expect(lit.sky.strength).toBeGreaterThan(dark.sky.strength)
+    expect(brightness(lit.pane.high)).toBeGreaterThan(
+      4 * brightness(dark.pane.high),
+    )
+    expect(lit.lamps).toBe(dark.lamps)
+  })
+
+  it("only lightens the sky in a far flash", () => {
+    const dark = inStorm(daylightAt(START), 1, DARK)
+    const lit = inStorm(daylightAt(START), 1, { room: 0, sky: 0.4 })
+    expect(lit).toEqual({ ...dark, pane: lit.pane })
+    expect(brightness(lit.pane.low)).toBeGreaterThan(
+      1.5 * brightness(dark.pane.low),
+    )
+  })
+
+  it("never has the light of a flash jump across the floor", () => {
+    const shifts = Array.from({ length: 12 * 60 * 5 }, (_, step) =>
+      inStorm(daylightAt(minuteOfDayAt(step)), stormStrengthAt(step), DARK),
+    ).map(({ shift }) => shift)
+    const moves = shifts
+      .slice(1)
+      .map(({ x, z }, i) => Math.hypot(x - shifts[i].x, z - shifts[i].z))
+    // Over a whole flash it moves by less than a tenth of a tile.
+    expect(Math.max(...moves) * 2 * stepsPerSecond).toBeLessThan(0.1)
+  })
+})

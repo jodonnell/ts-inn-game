@@ -39,6 +39,9 @@ export class Howl {
   pause() {
     if (this.sound) this.sound = "paused"
   }
+  stop() {
+    this.sound = null
+  }
   /** As when it has played to its end. */
   end() {
     this.sound = null

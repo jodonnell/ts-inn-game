@@ -1,8 +1,9 @@
 import type {} from "@/src/newGame"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
+import { strikesOf } from "@/src/sim/storm"
 import type { Place } from "@/src/sim/world"
-import type { Page } from "@playwright/test"
+import { expect, type Page } from "@playwright/test"
 
 export const getPlace = (page: Page) =>
   page.evaluate(() => window.__newGameTestApi?.getState().players[0].place)
@@ -38,6 +39,26 @@ export const differenceOf = (one: number[], other: number[], least = 24) =>
 
 export const getState = (page: Page) =>
   page.evaluate(() => window.__newGameTestApi!.getState())
+
+/**
+ * Waits until no lightning is seen, or about to be. It changes the whole
+ * picture, for tests that compare two of them.
+ */
+export const betweenFlashes = (page: Page) =>
+  expect
+    .poll(
+      async () => {
+        const { step } = await getState(page)
+        const { stepsPerSecond } = CONFIG
+        return strikesOf().some(
+          (strike) =>
+            step > strike.step - 1.5 * stepsPerSecond &&
+            step < strike.step + 3 * stepsPerSecond,
+        )
+      },
+      { timeout: 10_000 },
+    )
+    .toBe(false)
 
 /**
  * Walks along the room towards a spot in it until the hint says this, and stops.

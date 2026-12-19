@@ -18,15 +18,18 @@ const SIZE = { width: 800, height: 500 }
 /** Every kind of light and the glow, but no shade in the corners. */
 export const ALL_LIGHT = PLAINEST - 1
 
+/** As the game starts, in a storm. */
 export const DAWN = 5 + 32 / 60
+/** The same time the day after, when there is none. */
+export const CALM_DAWN = 24 + DAWN
 export const MIDDAY = 12.5
 export const NIGHT = 23.5
 
-/** The step of the game it is so many hours after midnight. */
+/** The step of the game it is so many hours after its first midnight. */
 export const stepAt = (hour: number) => {
   const { startMinute, stepsPerDay } = CONFIG
   const day = 24 * 60
-  const minutes = (hour * 60 - startMinute + day) % day
+  const minutes = hour * 60 - startMinute
   return Math.round((minutes * stepsPerDay) / day)
 }
 

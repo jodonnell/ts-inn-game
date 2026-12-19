@@ -1,18 +1,24 @@
 import { Howl, Howler } from "howler"
 import bell from "@/assets/sfx/bell.mp3"
 import drip from "@/assets/sfx/drip.wav"
+import rumble from "@/assets/sfx/rumble.wav"
+import thunderclap from "@/assets/sfx/thunderclap.wav"
 import type { Sound } from "@/src/session/sounds"
 
 /**
  * Each sound's file and loudness, and how many milliseconds late it may start.
  * It can be late if the file is still loading, if the tab is hidden, or if the
  * browser blocks sound until the player presses a key or clicks. After that it
- * isn't played at all.
+ * isn't played at all. A sound that a hidden tab broke off goes by the same.
  */
 const SOUNDS = {
   bell: { src: bell, volume: 1, patience: 10000 },
   drip: { src: drip, volume: 0.25, patience: 250 },
+  // Both are made by scripts/make-thunder.mjs.
+  thunderclap: { src: thunderclap, volume: 0.7, patience: 500 },
+  rumble: { src: rumble, volume: 0.45, patience: 500 },
 } satisfies Record<Sound, object>
+const NAMES = Object.keys(SOUNDS) as Sound[]
 
 /** Plays the game's sounds, but never in a hidden tab. */
 export type Sounds = Readonly<{
@@ -62,18 +68,25 @@ export const createSounds = (): Sounds => {
   const howls: Record<Sound, Howl> = {
     bell: load(SOUNDS.bell),
     drip: load(SOUNDS.drip),
+    thunderclap: load(SOUNDS.thunderclap),
+    rumble: load(SOUNDS.rumble),
   }
 
-  let paused: Howl[] = []
+  let paused: Sound[] = []
+  let hiddenAt = 0
   const onVisibilityChange = () => {
     if (isHidden()) {
-      const playing = Object.values(howls).filter((howl) => howl.playing())
-      playing.forEach((howl) => howl.pause())
-      paused.push(...playing)
+      hiddenAt = performance.now()
+      paused = NAMES.filter((sound) => howls[sound].playing())
+      paused.forEach((sound) => howls[sound].pause())
       return
     }
-    // This goes on from where each was paused.
-    paused.forEach((howl) => howl.play())
+    const hiddenFor = performance.now() - hiddenAt
+    for (const sound of paused) {
+      // This goes on from where it was paused, unless that was too long ago.
+      if (hiddenFor <= SOUNDS[sound].patience) howls[sound].play()
+      else howls[sound].stop()
+    }
     paused = []
     startWhenAllowed()
   }

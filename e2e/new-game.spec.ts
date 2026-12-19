@@ -1,6 +1,8 @@
 import { innWorld } from "@/src/sim/rooms"
+import { strikesOf } from "@/src/sim/storm"
 import { expect, test, type Locator, type Page } from "@playwright/test"
 import {
+  betweenFlashes,
   differenceOf,
   doorOf,
   getPicture,
@@ -70,6 +72,7 @@ test("draws the inn, and what changes in it", async ({ page }) => {
   // Only the inn: the clock over it goes on by itself.
   await page.addStyleTag({ content: ".ui { display: none }" })
 
+  await betweenFlashes(page)
   const hallway = await getPicture(page)
   // Not blank: no colour fills it, and there are many.
   const counts = new Map<number, number>()
@@ -85,6 +88,7 @@ test("draws the inn, and what changes in it", async ({ page }) => {
     .poll(async () => (await getPlace(page))!.x)
     .toBeGreaterThan(start.x + 2000)
   await page.keyboard.up("ArrowRight")
+  await betweenFlashes(page)
   const walked = differenceOf(hallway, await getPicture(page))
   expect(walked).toBeGreaterThan(0.001)
   expect(walked).toBeLessThan(0.1)
@@ -285,7 +289,8 @@ test("says so when the browser can't draw in 3D", async ({ page }) => {
 
 /**
  * Keeps a list of the sounds that start in the page, by how many seconds each
- * lasts: the bell is 2.7 and the drip 0.2. Only a file that loaded has a length.
+ * lasts: the bell is 2.7 and the drip 0.2. Thunder is left out, as it comes when
+ * it likes. Only a file that loaded has a length.
  */
 const listenToPage = (page: Page) =>
   page.addInitScript(() => {
@@ -300,13 +305,16 @@ const listenToPage = (page: Page) =>
     }
   })
 
-const soundsStarted = (page: Page) =>
+const BELL = 2.7
+const DRIP = 0.2
+const THUNDER = [6, 7.5]
+
+const allSoundsStarted = (page: Page) =>
   page.evaluate(
     () => (window as unknown as { __soundsStarted: number[] }).__soundsStarted,
   )
-
-const BELL = 2.7
-const DRIP = 0.2
+const soundsStarted = async (page: Page) =>
+  (await allSoundsStarted(page)).filter((each) => !THUNDER.includes(each))
 
 test("rings the bell once, and drips only by the leak", async ({ page }) => {
   test.slow()
@@ -336,4 +344,19 @@ test("rings the bell once, and drips only by the leak", async ({ page }) => {
   // Long enough for three more drops.
   await page.waitForTimeout(2600)
   expect(await soundsStarted(page)).toHaveLength(length)
+})
+
+test("thunder follows the first flash", async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 360 })
+  await listenToPage(page)
+  await page.goto("/?new&e2e=1")
+  await expect(page.getByText("Go into Room 1")).toBeVisible()
+  await page.keyboard.press("x")
+  const [{ step, thunderAfter }] = strikesOf()
+  await expect
+    .poll(() => allSoundsStarted(page), { timeout: 20_000 })
+    .toContain(THUNDER[0])
+  expect((await getState(page)).step).toBeGreaterThanOrEqual(
+    step + thunderAfter,
+  )
 })

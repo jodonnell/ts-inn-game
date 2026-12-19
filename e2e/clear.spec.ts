@@ -1,11 +1,14 @@
-import { daylightAt } from "@/src/render/daylight"
+import { daylightAt, type Daylight } from "@/src/render/daylight"
 import { areaOf } from "@/src/render/areas"
 import type { SpacePoint } from "@/src/render/space"
+import { flashAt, inStorm } from "@/src/render/storm"
 import { openingOf } from "@/src/render/wallThings"
 import { CONFIG } from "@/src/sim/config"
 import { PLAINEST } from "@/src/render/quality"
 import { innWorld } from "@/src/sim/rooms"
+import { minuteOfDayAt } from "@/src/sim/clock"
 import type { Guest } from "@/src/sim/state"
+import { strikesOf } from "@/src/sim/storm"
 import type { Place, Rect } from "@/src/sim/world"
 import { expect, test } from "@playwright/test"
 import {
@@ -18,6 +21,7 @@ import {
   NIGHT,
   openEmptyPage,
   showInn,
+  stepAt,
 } from "./helpers/innView"
 import { getPicture } from "./helpers/newGame"
 
@@ -67,12 +71,17 @@ const mudSpots = {
   hallway: spot("hallway", 10.475, 8),
 }
 const onBoards = spot("hallway", 9.5, 9.15)
-/** On the floor of the hallway, where the midday sun shines through a window. */
-const inSun = () => {
+/** The peak of the first flash of the storm, which is a near one. */
+const FLASH = strikesOf()[0].step + 3
+const flashLight = () => {
+  const flash = flashAt(strikesOf(), FLASH, false)
+  return inStorm(daylightAt(minuteOfDayAt(FLASH)), 1, flash)
+}
+/** On the floor of the hallway, where this light shines through a window. */
+const inLight = ({ shift }: Daylight) => {
   const { wall, from, to, bottom, top } = openingOf(
     innWorld.maps.hallway.windows[1],
   )
-  const { shift } = daylightAt(MIDDAY * 60)
   const height = (bottom + top) / 2
   const x = (from + to) / 2 + shift.x * height
   return spot("hallway", x, wall + shift.z * height)
@@ -112,18 +121,30 @@ for (const { name, place, undone, things } of ROOMS) {
     page,
   }) => {
     await openEmptyPage(page)
-    const moments = [
+    const moments: {
+      hour: number
+      quality: number
+      mudSpot: Place
+      step?: number
+    }[] = [
       { hour: DAWN, quality: PLAINEST, mudSpot: mudSpots[name] },
       { hour: MIDDAY, quality: PLAINEST, mudSpot: mudSpots[name] },
       { hour: NIGHT, quality: PLAINEST, mudSpot: mudSpots[name] },
       // As players see it, with mud where it is hardest to see
       {
         ...{ hour: MIDDAY, quality: ALL_LIGHT },
-        mudSpot: name === "hallway" ? inSun() : mudSpots[name],
+        mudSpot:
+          name === "hallway"
+            ? inLight(daylightAt(MIDDAY * 60))
+            : mudSpots[name],
+      },
+      {
+        ...{ hour: DAWN, quality: ALL_LIGHT, step: FLASH },
+        mudSpot: name === "hallway" ? inLight(flashLight()) : mudSpots[name],
       },
     ]
-    for (const { hour, quality, mudSpot } of moments) {
-      const here = momentAt(hour, place)
+    for (const { hour, quality, mudSpot, step = stepAt(hour) } of moments) {
+      const here = momentAt(hour, place, { step })
       const fixtures = (done: boolean) => ({
         ...here.fixtures,
         ...Object.fromEntries(undone.map((id) => [id, { done, work: 0 }])),
@@ -147,7 +168,10 @@ for (const { name, place, undone, things } of ROOMS) {
         z: z + 0.27,
       })
       expect
-        .soft(cheek.light, `the guest's face at ${hour}, quality ${quality}`)
+        .soft(
+          cheek.light,
+          `the guest's face at ${hour} (step ${step}), quality ${quality}`,
+        )
         .toBeGreaterThan(CLEAR_FACE)
       await showInn(
         page,
@@ -167,7 +191,10 @@ for (const { name, place, undone, things } of ROOMS) {
         const reach = thing.startsWith("mud") ? MUD_REACH : undefined
         const contrast = contrastAround(there, gone, place, point, reach)
         expect
-          .soft(contrast, `${thing} at ${hour}, quality ${quality}`)
+          .soft(
+            contrast,
+            `${thing} at ${hour} (step ${step}), quality ${quality}`,
+          )
           .toBeGreaterThan(CLEAR)
       }
     }

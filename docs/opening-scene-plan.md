@@ -3,7 +3,7 @@
 Build the opening described in `day-1-vertical-slice.md`, on top of the new 3D game from the `upgrade-graphics`
 branch. Work through the items in order. Each item is one PR.
 
-- [ ] 1 **The storm.** Lightning and thunder, with rain and a dark, stormy sky outside every window. It's still
+- [x] 1 **The storm.** Lightning and thunder, with rain and a dark, stormy sky outside every window. It's still
       going when the game opens, and clears through the first morning. A flash lights the room through its
       windows, and its thunder follows. Both players see and hear the same strikes. Flashes are soft, never
       rapid, and calmer with the system's reduced-motion setting. The thunder sound is our own, made in code.
@@ -22,3 +22,13 @@ branch. Work through the items in order. Each item is one PR.
 
 - The scene can be skipped.
 - In co-op, both players watch the same scene.
+
+## For later items
+
+- Strikes at set moments go in `storm.firstStrikes` in `src/sim/config.ts`, each with its step and how many steps
+  later its thunder is heard: 20 is one second. After the last, lightning goes on by chance, 12 seconds later at
+  the soonest.
+- The thunder comes from `node scripts/make-thunder.mjs`.
+- There's no sound of rain yet. It needs a sound that goes on and follows how strong the storm is, where
+  `src/ui/sounds.ts` has only sounds that play once.
+- Browser tests that compare two pictures of a game should wait for `betweenFlashes` first.

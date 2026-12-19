@@ -10,6 +10,7 @@ import {
 import { minuteOfDayAt } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import type { GameState, KeyHolder } from "@/src/sim/state"
+import { stormStrengthAt, strikesOf } from "@/src/sim/storm"
 import type { Fixture, Place, RoomMap, World } from "@/src/sim/world"
 import { areaOf, overlap } from "./areas"
 import { createCrowd } from "./crowd"
@@ -23,6 +24,7 @@ import { buildRoom, FLOORS } from "./room"
 import { createShine } from "./shine"
 import { placeBetween } from "./smoothing"
 import { toSpace, type SpacePoint } from "./space"
+import { flashAt, inStorm } from "./storm"
 import { createSurfaces } from "./surfaces"
 import { createSurroundings } from "./surroundings"
 import {
@@ -45,7 +47,8 @@ export type InnScene = Readonly<{
   /**
    * Shows the room a player is in, with everyone and everything in it, and
    * says where that player is drawn. It shows only the background if they aren't
-   * in the game. With reduced motion, water doesn't fall and nobody bobs.
+   * in the game. With reduced motion, water doesn't fall, nobody bobs and
+   * lightning only glows.
    */
   show: (
     frame: Frame,
@@ -79,12 +82,19 @@ export const createInnScene = (world: World, config = CONFIG): InnScene => {
   inn.add(surroundings.object)
   scene.add(lights.group, inn)
 
-  const showLight = ({ current, alpha }: Frame) => {
-    const daylight = daylightAt(minuteOfDayAt(current.step + alpha, config))
+  const strikes = strikesOf(config)
+  const showLight = ({ current, alpha }: Frame, isCalm: boolean) => {
+    const step = current.step + alpha
+    const daylight = inStorm(
+      daylightAt(minuteOfDayAt(step, config)),
+      stormStrengthAt(step, config),
+      flashAt(strikes, step, isCalm, config),
+    )
     lights.follow(daylight)
     outside.copy(daylight.outside)
-    shine.follow(daylight)
-    surroundings.follow(daylight)
+    const rained = isCalm ? 0 : step / config.stepsPerSecond
+    shine.follow(daylight, rained)
+    surroundings.follow(daylight, rained)
   }
 
   const meshOf = (shape: BufferGeometry, name: string) => {
@@ -273,7 +283,7 @@ export const createInnScene = (world: World, config = CONFIG): InnScene => {
         lights.moveTo(world.maps[litMap])
         surroundings.moveTo(world.maps[litMap])
       }
-      showLight(frame)
+      showLight(frame, reducedMotion)
       inn.visible = viewer !== undefined
       if (!viewer) return undefined
       const { map } = viewer.place

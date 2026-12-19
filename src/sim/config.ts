@@ -1,3 +1,4 @@
+import type { Strike } from "./storm"
 import type { Rect } from "./world"
 
 /** Every number of the game. Passed to the rules, so tests can change it. */
@@ -57,6 +58,16 @@ export type Config = Readonly<{
   nightEnd: number
   /** How many minutes it takes to get dark, and then light. Above 0. */
   nightFade: number
+  /** The storm of the first morning: see storm.ts. */
+  storm: Readonly<{
+    /** When it starts to clear and when it is over, in minutes of that day. */
+    clearsFrom: number
+    over: number
+    /** Lightning at set moments, in order. After it, it strikes by chance. */
+    firstStrikes: readonly Strike[]
+    /** A whole number that all the chance in it comes from. */
+    seed: number
+  }>
 }>
 
 export const CONFIG: Config = {
@@ -96,4 +107,13 @@ export const CONFIG: Config = {
   nightStart: 20 * 60,
   nightEnd: 5 * 60,
   nightFade: 60,
+  storm: {
+    // 6 AM to 10:30 AM, about 3 minutes of play
+    clearsFrom: 6 * 60,
+    over: 10 * 60 + 30,
+    // A near one after 5 seconds, when the bell has rung
+    firstStrikes: [{ step: 100, thunderAfter: 16 }],
+    // Near ones early, and then only far ones
+    seed: 4,
+  },
 }

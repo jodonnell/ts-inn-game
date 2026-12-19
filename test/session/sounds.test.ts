@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { createEars, type Sound } from "@/src/session/sounds"
-import { CONFIG } from "@/src/sim/config"
+import { CONFIG, type Config } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import type { World } from "@/src/sim/world"
@@ -8,16 +8,21 @@ import { gameWith, IN_HALLWAY, IN_ROOM_2 } from "../ui/inn"
 
 const IN_ROOM_1 = innWorld.guestRooms["room-1"].guestDestination
 
+/** A game without a storm, as its thunder would be heard among the rest. */
+const STILL: Config = {
+  ...CONFIG,
+  storm: { ...CONFIG.storm, clearsFrom: -1, over: 0 },
+}
+
 /** What a player hears as each of these states comes in. */
 const heardBy = (
   playerId: string,
   states: readonly GameState[],
-  world: World = innWorld,
+  { world = innWorld, config = STILL } = {},
 ) => {
   let heard: Sound[] = []
   const listen = createEars({
-    world,
-    playerId,
+    ...{ world, playerId, config },
     play: (sound) => heard.push(sound),
   })
   return states.map((state) => {
@@ -141,11 +146,64 @@ describe("the drip", () => {
       maps: { ...innWorld.maps, "room-2": { ...room, fixtures } },
     }
     const states = [leaking(1), leaking(dripSteps), leaking(2 * dripSteps)]
-    expect(heardBy("ann", states, world)).toEqual([[], ["drip"], ["drip"]])
+    expect(heardBy("ann", states, { world })).toEqual([[], ["drip"], ["drip"]])
   })
 
   it("is silent for someone who isn't in the game", () => {
     const states = [leaking(1), leaking(dripSteps)]
     expect(heardBy("cat", states)).toEqual([[], []])
+  })
+})
+
+describe("thunder", () => {
+  /** One strike right outside and one far away. */
+  const config: Config = {
+    ...CONFIG,
+    storm: {
+      ...CONFIG.storm,
+      firstStrikes: [
+        { step: 100, thunderAfter: 12 },
+        { step: 400, thunderAfter: 70 },
+      ],
+    },
+  }
+  const everyStep = Array.from({ length: 480 }, (_, i) => at(i + 2))
+
+  it.each(["ann", "bob"])(
+    "follows its flash, cracking near and rolling far, for %s",
+    (id) => {
+      const heard = heardBy(id, everyStep, { config })
+      const byStep = heard.flatMap((sounds, i) =>
+        sounds.map((sound) => [everyStep[i].step, sound]),
+      )
+      expect(byStep).toEqual([
+        [112, "thunderclap"],
+        [470, "rumble"],
+      ])
+    },
+  )
+
+  it("is heard in every room", () => {
+    const apart = { ann: { place: IN_HALLWAY }, bob: { place: IN_ROOM_1 } }
+    const states = [111, 112].map((step) => gameWith(apart, { step }))
+    for (const id of ["ann", "bob"]) {
+      expect(heardBy(id, states, { config })).toEqual([[], ["thunderclap"]])
+    }
+  })
+
+  it("is heard when the states around it are skipped, but not long after", () => {
+    expect(heardBy("ann", [at(109), at(115)], { config })).toEqual([
+      [],
+      ["thunderclap"],
+    ])
+    expect(heardBy("ann", [at(109), at(300)], { config })).toEqual([[], []])
+  })
+
+  it("doesn't come again after loading or rejoining", () => {
+    expect(heardBy("ann", [at(112), at(113)], { config })).toEqual([[], []])
+  })
+
+  it("is silent for someone who isn't in the game", () => {
+    expect(heardBy("cat", [at(111), at(112)], { config })).toEqual([[], []])
   })
 })

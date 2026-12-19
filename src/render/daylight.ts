@@ -5,7 +5,7 @@ import { Color } from "three"
  * clock calls it night is up to the rules.
  */
 
-type Shine = Readonly<{ color: Color; strength: number }>
+export type Shine = Readonly<{ color: Color; strength: number }>
 
 export type Daylight = Readonly<{
   /**
@@ -28,6 +28,8 @@ export type Daylight = Readonly<{
   pane: Readonly<{ high: Color; low: Color }>
   /** The ground around the rooms. */
   outside: Color
+  /** How hard it rains, up to 1. Never by the time of day: see storm.ts. */
+  rain: number
 }>
 
 /** One time of day. In between, everything goes evenly from one to the next. */
@@ -187,5 +189,6 @@ export const daylightAt = (minuteOfDay: number): Daylight => {
       low: color(from.pane[1], to.pane[1]),
     },
     outside: color(from.outside, to.outside),
+    rain: 0,
   }
 }

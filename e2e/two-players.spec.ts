@@ -1,6 +1,7 @@
 import { innWorld } from "@/src/sim/rooms"
 import { expect, test, type BrowserContext, type Page } from "@playwright/test"
 import {
+  betweenFlashes,
   differenceOf,
   doorOf,
   getPicture,
@@ -40,6 +41,8 @@ const BY_LEAK = {
 }
 
 test("two windows play together", async ({ context }) => {
+  // It waits for lightning to pass.
+  test.slow()
   const one = await openSeat(context, 1)
   await expect(one.getByText("Waiting for player 2.")).toBeVisible()
   const two = await openSeat(context, 2)
@@ -56,7 +59,12 @@ test("two windows play together", async ({ context }) => {
 
   // Player 2 walks to room 2, and goes in.
   await one.addStyleTag({ content: ".ui { visibility: hidden }" })
+  // Rain falls and people breathe otherwise.
+  await one.emulateMedia({ reducedMotion: "reduce" })
+  await betweenFlashes(one)
   const together = await getPicture(one)
+  // While both are there, nothing changes as much as someone leaving.
+  expect(differenceOf(together, await getPicture(one))).toBeLessThan(0.0005)
   await walkTo(two, doorOf("room-2"), "Go into Room 2", "p2")
   // Playwright's own keys, for real.
   await two.keyboard.press("e")
@@ -68,6 +76,7 @@ test("two windows play together", async ({ context }) => {
     expect((await playersIn(page)).one).toEqual(start.one)
   }
   // Player 1 still sees the hallway, but nobody beside them.
+  await betweenFlashes(one)
   const alone = differenceOf(together, await getPicture(one))
   expect(alone).toBeGreaterThan(0.001)
   expect(alone).toBeLessThan(0.1)

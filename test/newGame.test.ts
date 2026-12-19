@@ -141,7 +141,7 @@ describe("startGame", () => {
     expect(Howl.started).toEqual(["bell"])
 
     await stop()
-    expect(Howl.all.map(({ isUnloaded }) => isUnloaded)).toEqual([true, true])
+    expect(Howl.all.every(({ isUnloaded }) => isUnloaded)).toBe(true)
   })
 
   it("walks with a gamepad too", async () => {

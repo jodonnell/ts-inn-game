@@ -25,8 +25,7 @@ import { lampSpots, openingOf, type Opening } from "./wallThings"
 
 /*
  * What shines by itself: the sky in the windows, the bulbs of lamps, and the light
- * that hangs in the air around lamps and under windows. Nothing here moves by
- * itself, so it is the same with reduced motion.
+ * that hangs in the air around lamps and under windows. Only rain moves by itself.
  */
 
 const BEAM = { strength: 0.5 }
@@ -47,15 +46,48 @@ const createPane = () =>
     uniforms: {
       uHigh: { value: new Color() },
       uLow: { value: new Color() },
+      uRain: { value: 0 },
+      uSeconds: { value: 0 },
     },
     vertexShader: WORLD_VERTEX,
     fragmentShader: /* glsl */ `
       uniform vec3 uHigh;
       uniform vec3 uLow;
+      uniform float uRain;
+      uniform float uSeconds;
       varying vec2 vUv;
       varying vec3 vPlace;
       float hash(vec2 p) {
         return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+      }
+      float noise(vec2 p) {
+        vec2 cell = floor(p);
+        vec2 f = p - cell;
+        f *= f * (3.0 - 2.0 * f);
+        return mix(
+          mix(hash(cell), hash(cell + vec2(1.0, 0.0)), f.x),
+          mix(hash(cell + vec2(0.0, 1.0)), hash(cell + 1.0), f.x),
+          f.y
+        );
+      }
+      // Rain blown past outside: so many columns to a tile, each with a streak
+      // in it now and then.
+      float streaks(vec2 at, float columns, float speed) {
+        float column = floor((at.x - at.y * 0.16) * columns);
+        float own = hash(vec2(column, columns));
+        float down = fract(at.y * 1.1 + uSeconds * speed * (0.8 + 0.4 * own) + own * 17.0);
+        float across = abs(fract((at.x - at.y * 0.16) * columns) - 0.5);
+        return step(0.5, own) * smoothstep(0.5, 0.15, across) *
+               smoothstep(0.35, 0.8, down) * smoothstep(1.0, 0.92, down);
+      }
+      // Drops that run down the glass itself, each with a trail above it.
+      float drops(vec2 at) {
+        float column = at.x * 9.0 + 0.35 * sin(at.y * 11.0 + at.x * 2.0);
+        float own = hash(vec2(floor(column), 5.0));
+        float down = fract(at.y * 0.9 + uSeconds * (0.1 + 0.2 * own) + own * 9.0);
+        float narrow = smoothstep(0.2, 0.05, abs(fract(column) - 0.5));
+        return narrow * (0.35 * smoothstep(0.75, 0.1, down) * step(0.05, down) +
+                         smoothstep(0.0, 0.03, down) * smoothstep(0.1, 0.06, down));
       }
       void main() {
         // Along the wall, whichever way it faces, so each window has its own view.
@@ -63,6 +95,8 @@ const createPane = () =>
         vec3 sky = mix(uLow, uHigh, smoothstep(0.05, 0.9, vUv.y));
         // Stars, once the sky is dark enough for them.
         float dark = 1.0 - smoothstep(0.01, 0.06, uHigh.g);
+        // Nor are there any behind clouds.
+        dark *= 1.0 - uRain;
         vec2 cell = vec2(along, vPlace.y) * 14.0;
         float star = step(0.93, hash(floor(cell))) *
                      (1.0 - smoothstep(0.08, 0.2, length(fract(cell) - 0.5)));
@@ -71,6 +105,17 @@ const createPane = () =>
         float near = 0.13 + 0.04 * sin(along * 3.1 + 4.0) + 0.05 * abs(sin(along * 9.0));
         vec3 color = mix(sky, mix(uLow, uHigh, 0.5) * 0.26, 1.0 - smoothstep(far - 0.015, far + 0.015, vUv.y));
         color = mix(color, uHigh * vec3(0.07, 0.11, 0.08), 1.0 - smoothstep(near - 0.015, near + 0.015, vUv.y));
+        if (uRain > 0.0) {
+          vec2 at = vec2(along, vPlace.y);
+          vec2 drift = vec2(uSeconds * 0.06, 0.0);
+          float clouds = 0.65 * noise(at * vec2(1.6, 4.0) + drift) +
+                         0.35 * noise(at * vec2(4.0, 9.0) + drift * 2.0);
+          // The hills are lost in it, more the further they are.
+          vec3 stormy = mix(color, sky, 0.3) * (0.5 + clouds);
+          float rain = 0.42 * streaks(at, 22.0, 3.2) + 0.22 * streaks(at + 3.7, 37.0, 2.3);
+          stormy += (uLow + 0.02) * (rain + 0.5 * drops(at));
+          color = mix(color, stormy, uRain);
+        }
         gl_FragColor = vec4(color * 1.25, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -354,7 +399,12 @@ export const createShine = () => {
       if (room.windows.length > 0) add("beams", beamShape(room), beam)
       return group
     },
-    follow({ pane: { high, low }, sky, lamps, sun, shift }: Daylight) {
+    /** `seconds` is how long it has rained, for the rain to fall by. */
+    follow(daylight: Daylight, seconds = 0) {
+      const { sky, lamps, sun, shift, rain } = daylight
+      const { high, low } = daylight.pane
+      pane.uniforms.uRain.value = rain
+      pane.uniforms.uSeconds.value = seconds
       pane.uniforms.uHigh.value.copy(high)
       pane.uniforms.uLow.value.copy(low)
       shade.uniforms.uDay.value
