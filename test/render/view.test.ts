@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { toScreen, type WindowSize } from "@/src/render/camera"
+import { flatten, toScreen, type WindowSize } from "@/src/render/camera"
 import { toSpace } from "@/src/render/space"
 import { viewFrom, WALL_HEIGHT, WALL_THICKNESS } from "@/src/render/view"
 import { CONFIG } from "@/src/sim/config"
@@ -134,24 +134,84 @@ describe("the view of a player", () => {
     }
   })
 
-  it("shows every room of the inn whole in a 16:9 window, without moving", () => {
-    for (const [map, room] of Object.entries(innWorld.maps)) {
-      const [first, ...others] = Object.values(room.markers).map((marker) =>
-        viewFrom(innWorld, { map, ...marker }, desktop),
-      )
-      for (const other of others) expect(other).toEqual(first)
-      for (const { x, y, width, height } of room.walls) {
-        for (const [cornerX, cornerY, up] of [
-          [x, y, WALL_HEIGHT],
-          [x + width, y, 0],
-          [x, y + height, 0],
-          [x + width, y + height, 0],
-        ]) {
-          const seen = toScreen(first, toSpace({ x: cornerX, y: cornerY }, up))
-          expect(seen.x).toBeGreaterThan(0)
-          expect(seen.x).toBeLessThan(desktop.width)
-          expect(seen.y).toBeGreaterThan(0)
-          expect(seen.y).toBeLessThan(desktop.height)
+  it("shows 12 tiles from top to bottom, or 14.4 across if that is less", () => {
+    const tilesIn = (window: WindowSize) => {
+      const { pixelsPerTile } = viewFrom(world, at("big", 30, 30), window)
+      return [window.width / pixelsPerTile, window.height / pixelsPerTile]
+    }
+    expect(tilesIn(desktop)[1]).toBeCloseTo(12)
+    expect(tilesIn(narrow)[0]).toBeCloseTo(14.4)
+  })
+
+  it.each([
+    ["16:9", desktop],
+    ["16:10", { width: 1440, height: 900 }],
+  ])(
+    "shows both bedrooms whole in a %s window, without moving",
+    (_, window) => {
+      for (const map of ["room-1", "room-2"]) {
+        const { floors, markers } = innWorld.maps[map]
+        const [first, ...others] = Object.values(markers).map((marker) =>
+          viewFrom(innWorld, { map, ...marker }, window),
+        )
+        for (const other of others) expect(other).toEqual(first)
+        for (const { x, y, width, height } of floors) {
+          for (const [cornerX, cornerY, up] of [
+            [x, y, WALL_HEIGHT],
+            [x + width, y, WALL_HEIGHT],
+            [x, y + height, WALL_HEIGHT],
+            [x + width, y + height, 0],
+          ]) {
+            const seen = toScreen(
+              first,
+              toSpace({ x: cornerX, y: cornerY }, up),
+            )
+            expect(seen.x).toBeGreaterThan(0)
+            expect(seen.x).toBeLessThan(window.width)
+            expect(seen.y).toBeGreaterThan(0)
+            expect(seen.y).toBeLessThan(window.height)
+          }
+        }
+      }
+    },
+  )
+
+  it.each([
+    ["16:9", desktop],
+    ["16:10", { width: 1440, height: 900 }],
+    ["half as wide", { width: 720, height: 900 }],
+    ["small", { width: 480, height: 320 }],
+  ])("goes along with them through the inn, window %s", (_, window) => {
+    const step = tiles(1) / 8
+    /** How far a step takes them across the screen, but for rounding. */
+    const { x: right, y: down } = flatten(toSpace({ x: step, y: 0 }))
+    const most = { x: right + 1e-9, y: down + 1e-9 }
+    for (const [map, { floors }] of Object.entries(innWorld.maps)) {
+      for (const floor of floors) {
+        for (const share of [0, 0.5, 1]) {
+          const y = floor.y + floor.height * share
+          let before: ReturnType<typeof viewFrom> | undefined
+          for (let x = floor.x; x <= floor.x + floor.width; x += step) {
+            const view = viewFrom(innWorld, { map, x, y }, window)
+            // All of them, with room to spare for what is over their head
+            const feet = toScreen(view, toSpace({ x, y }))
+            const head = toScreen(view, toSpace({ x, y }, 1.6))
+            const { pixelsPerTile } = view
+            expect(feet.x).toBeGreaterThan(pixelsPerTile / 2)
+            expect(feet.x).toBeLessThan(window.width - pixelsPerTile / 2)
+            expect(feet.y).toBeLessThan(window.height - pixelsPerTile / 2)
+            expect(head.y).toBeGreaterThan(pixelsPerTile / 2)
+            // It never jumps, nor goes further than they do.
+            if (before) {
+              const x = view.centre.x - before.centre.x
+              const y = view.centre.y - before.centre.y
+              expect(x).toBeGreaterThanOrEqual(0)
+              expect(x).toBeLessThanOrEqual(most.x)
+              expect(y).toBeGreaterThanOrEqual(0)
+              expect(y).toBeLessThanOrEqual(most.y)
+            }
+            before = view
+          }
         }
       }
     }

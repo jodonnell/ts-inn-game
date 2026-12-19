@@ -125,6 +125,12 @@ export const lookIn = (pixels: number[], place: Place, size = SIZE) => {
   const view = viewFrom(innWorld, place, size)
   /** The mean colour of the pixels up to `reach` from here. */
   const around = (x: number, y: number, reach: number): Seen => {
+    // Past an edge it would see the other side, or nothing.
+    const isInside = (at: number, length: number) =>
+      Math.round(at) >= reach && Math.round(at) < length - reach
+    if (!isInside(x, size.width) || !isInside(y, size.height)) {
+      throw new Error(`${x}, ${y} is outside the window`)
+    }
     const sum = [0, 0, 0]
     for (let down = -reach; down <= reach; down += 1) {
       for (let right = -reach; right <= reach; right += 1) {

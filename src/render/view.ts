@@ -11,9 +11,9 @@ export const WALL_THICKNESS = 0.28
 
 /**
  * How many tiles across the screen a window shows at least, whatever its shape.
- * Every room of the inn fits a 16:9 window whole.
+ * The bedrooms just fit a 16:9 or 16:10 window whole, and the hallway doesn't.
  */
-const SHOWN = { width: 18, height: 15 }
+const SHOWN = { width: 14.4, height: 12 }
 
 /** How many tiles across the screen are left free around a room. */
 const MARGIN = 0.5

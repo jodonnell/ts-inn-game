@@ -97,8 +97,8 @@ const meanOf = (values: readonly number[]) =>
 test("patterns stay still as the view moves along with a player", async ({
   page,
 }) => {
-  // Too narrow for the hallway to fit, so it moves
-  const size = { width: 400, height: 500 }
+  // Small, as that is the hardest, and too narrow for the hallway to fit
+  const size = { width: 320, height: 400 }
   await openEmptyPage(page, size)
   const spots = [on(9.3, 7.6), on(9.8, 8.7), on(16.2, 7.1), on(17.1, 8.7)]
   spots.push({ x: 16.2, y: 1.75, z: 6 }, { x: 9.85, y: 1.3, z: 6 })
