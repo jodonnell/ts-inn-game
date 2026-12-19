@@ -340,6 +340,30 @@ describe("people", () => {
     expect(facing(scene, "ann")).toEqual([0, 1])
   })
 
+  it("face away from a door in a side wall that they come through", () => {
+    const { maps } = innWorld
+    const [first, ...others] = maps.hallway.doors
+    for (const [side, way] of [
+      ["east", 1],
+      ["west", -1],
+    ] as const) {
+      const world = {
+        ...innWorld,
+        maps: {
+          ...maps,
+          hallway: {
+            ...maps.hallway,
+            doors: [{ ...first, facing: side }, ...others],
+          },
+        },
+      }
+      const { scene, show } = createInnScene(world)
+      show(still(game({ ann: room1 })), "ann")
+      show(still(game({ ann: hall }, { step: 1 })), "ann")
+      expect(facing(scene, "ann")).toEqual([way, 0])
+    }
+  })
+
   it("face each other while they talk, and not whoever else is there", () => {
     const places = { ann: moved(-3200, 0), bob: moved(0, 4800) }
     const { scene, show } = sceneOf(game(places, { guests: [guestAt(hall)] }))

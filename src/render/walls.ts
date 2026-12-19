@@ -1,8 +1,8 @@
-import { CONFIG } from "@/src/sim/config"
-import type { Floor, OnWall, RoomMap } from "@/src/sim/world"
+import { CONFIG, type Config } from "@/src/sim/config"
+import type { Door, Floor, OnWall, RoomMap } from "@/src/sim/world"
 import { areaOf, around, inset, overlap } from "./areas"
 import { HIDDEN_PER_HEIGHT } from "./camera"
-import type { Span } from "./layout"
+import { stretches, type Span } from "./layout"
 import type { Area } from "./shapes"
 import { WALL_HEIGHT, WALL_THICKNESS } from "./view"
 
@@ -70,15 +70,52 @@ const drawnParts = (walls: readonly Area[], floors: readonly Area[]) => {
   return parts
 }
 
+/** Around a door, how wide its frame is to each side, and over it. */
+export const DOOR = { width: 1.3, height: 1.65, frame: 0.14 }
+
+/** Where a door is with its frame. */
+export type DoorPlace = Span &
+  Readonly<{
+    facing: NonNullable<Door["facing"]>
+    /** Its z if it faces south, and its x otherwise. */
+    wall: number
+    middle: number
+  }>
+
+export const placeOfDoor = (door: Door, config: Config): DoorPlace => {
+  const { x, z, width, depth } = areaOf(door, config)
+  const { facing = "south" } = door
+  const middle = facing === "south" ? x + width / 2 : z + depth / 2
+  const half = DOOR.width / 2 + DOOR.frame
+  return {
+    ...{ facing, middle, from: middle - half, to: middle + half },
+    wall: facing === "south" ? z : facing === "east" ? x : x + width,
+  }
+}
+
 /** The walls of a room as they are drawn, with how tall they stand. */
-export const drawnWalls = ({ walls, floors }: RoomMap, config = CONFIG) => {
+export const drawnWalls = (
+  { walls, floors, doors }: RoomMap,
+  config = CONFIG,
+) => {
   const areas = floors.map((floor) => areaOf(floor, config))
+  /** One sees the back of a wall on the right, so a door there is an opening. */
+  const openings = doors
+    .map((door) => placeOfDoor(door, config))
+    .filter(({ facing }) => facing === "west")
+  const withoutOpenings = (area: Area): Area[] => {
+    const inIt = openings.filter(({ wall }) => wall === area.x)
+    if (inIt.length === 0) return [area]
+    return stretches({ from: area.z, to: area.z + area.depth }, inIt).map(
+      ({ from, to }) => ({ ...area, z: from, depth: to - from }),
+    )
+  }
   const parts = drawnParts(
     walls.map((wall) => areaOf(wall, config)),
     areas,
   )
-  return parts.flatMap((area) => {
-    if (!area) return []
+  const shown = parts.flatMap((area) => (area ? withoutOpenings(area) : []))
+  return shown.map((area) => {
     const isLow = areas.some((floor) => wouldHide(area, floor))
     const beside = areas.findIndex((floor) =>
       overlap(area, inset(floor, -WALL_THICKNESS)),
@@ -93,9 +130,6 @@ export const drawnWalls = ({ walls, floors }: RoomMap, config = CONFIG) => {
 
 /** Along each wall, over its panels or tiles, and under every window. */
 export const RAIL = { bottom: 0.6, height: 0.08 }
-
-/** Around a door, how wide its frame is to each side, and over it. */
-export const DOOR = { width: 1.3, height: 1.65, frame: 0.14 }
 
 /** A side of a wall that one sees: the south or the east one, in a room. */
 export type WallFace = Span &
@@ -117,11 +151,7 @@ export const wallFaces = (room: RoomMap, config = CONFIG): WallFace[] => {
     kind: floor.kind,
     area: areaOf(floor, config),
   }))
-  const doors = room.doors.map((door) => {
-    const { x, z, width } = areaOf(door, config)
-    const half = DOOR.width / 2 + DOOR.frame
-    return { wall: z, from: x + width / 2 - half, to: x + width / 2 + half }
-  })
+  const doors = room.doors.map((door) => placeOfDoor(door, config))
   return drawnWalls(room, config).flatMap(({ area, height }) => {
     const { x, z, width, depth } = area
     /** The strip of floor right in front of each side. */
@@ -145,7 +175,8 @@ export const wallFaces = (room: RoomMap, config = CONFIG): WallFace[] => {
           ? floor.area.x + floor.area.width
           : floor.area.z + floor.area.depth
       const inside = doors
-        .filter(({ wall }) => side.facing === "south" && wall === side.wall)
+        .filter(({ facing }) => facing === side.facing)
+        .filter(({ wall }) => wall === side.wall)
         .filter(({ from, to }) => from < side.to && to > side.from)
       return {
         ...{ ...side, height, kind: floor.kind },

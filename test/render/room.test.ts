@@ -8,7 +8,7 @@ import { drawnWalls } from "@/src/render/walls"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { isStuck } from "@/src/sim/walking"
-import type { Rect } from "@/src/sim/world"
+import type { Rect, RoomMap } from "@/src/sim/world"
 import { coversOf, createSight, isInSight, seenAt } from "./looking"
 
 const build = (map: string) =>
@@ -305,6 +305,94 @@ describe("a room", () => {
           `${JSON.stringify(spot)} at ${height}`,
         ).toBe(true)
       }
+    }
+  })
+})
+
+describe("a room with doors in its side walls", () => {
+  const { hallway } = innWorld.maps
+  const { unitsPerTile } = CONFIG
+  const zone = (x: number): Rect => ({
+    ...{ x: x * unitsPerTile, y: 7 * unitsPerTile },
+    ...{ width: unitsPerTile, height: 2 * unitsPerTile },
+  })
+  const to = { map: "room-1", marker: "entrance" }
+  const both: RoomMap = {
+    ...hallway,
+    doors: [
+      { ...zone(1), to, facing: "east" },
+      { ...zone(24), to, facing: "west" },
+    ],
+  }
+  const build = () => buildRoom(both, new MeshLambertMaterial())
+
+  it("has the one on the left as tall and as deep as one at the back", () => {
+    const boundsOf = (room: RoomMap) => {
+      const built = buildRoom(room, new MeshLambertMaterial())
+      const doors = built.getObjectByName("doors")!
+      return new Box3().setFromObject(doors).getSize(new Vector3())
+    }
+    const [back] = hallway.doors
+    const atBack = boundsOf({ ...hallway, doors: [back] })
+    const onLeft = boundsOf({ ...both, doors: [both.doors[0]] })
+    expect(onLeft.y).toBeCloseTo(atBack.y)
+    expect([onLeft.x, onLeft.z]).toEqual([
+      expect.closeTo(atBack.z),
+      expect.closeTo(atBack.x),
+    ])
+
+    const room = build()
+    expect(seenAt(room, { x: 1, y: 1, z: 8 })).toBe("doors")
+    expect(seenAt(room, { x: 1, y: 1, z: 6.8 })).toBe("walls")
+    expect(seenAt(room, { x: 1, y: 1, z: 9.2 })).toBe("walls")
+  })
+
+  it("has the one on the right stand open, with a post to each side", () => {
+    const room = build()
+    for (const z of [7.6, 8, 8.4]) {
+      expect(seenAt(room, { x: 25.1, y: 0.02, z })).toBe("floor")
+    }
+    for (const z of [7.28, 8.72]) {
+      // Taller than the wall they stand in, or they would be lost in it
+      expect(seenAt(room, { x: 25.14, y: 0.8, z })).toBe("doors")
+    }
+    expect(seenAt(room, { x: 25.14, y: 0.45, z: 6.6 })).toBe("walls")
+  })
+
+  it("has the one on the right hide nobody's head or chest", () => {
+    const isSeen = createSight(build())
+    const spots = spotsIn(hallway.floors).filter(
+      (spot) => !isStuck(spot, hallway, CONFIG) && spot.x > 21 * unitsPerTile,
+    )
+    expect(spots.length).toBeGreaterThan(50)
+    for (const spot of spots) {
+      for (const height of [0.8, 1.2]) {
+        expect(
+          isSeen(toSpace(spot, height)),
+          `${JSON.stringify(spot)} at ${height}`,
+        ).toBe(true)
+      }
+    }
+  })
+
+  it("has a threshold at both, along their walls", () => {
+    const { geometry } = build().getObjectByName("floor") as Mesh
+    const places = geometry.getAttribute("position")
+    const highest = ([west, east]: readonly [number, number]) => {
+      let most = -Infinity
+      for (let i = 0; i < places.count; i += 1) {
+        const [x, z] = [places.getX(i), places.getZ(i)]
+        if (x < west || x > east || z < 7.3 || z > 8.7) continue
+        most = Math.max(most, places.getY(i))
+      }
+      return most
+    }
+    for (const strip of [
+      [0.9, 1.3],
+      [24.7, 25.3],
+    ] as const) {
+      expect(highest(strip)).toBeGreaterThan(0)
+      expect(highest(strip)).toBeLessThan(0.04)
     }
   })
 })

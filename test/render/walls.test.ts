@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest"
 import { toSpace } from "@/src/render/space"
 import { WALL_HEIGHT, WALL_THICKNESS } from "@/src/render/view"
-import { LOW_WALL_HEIGHT, wallFaces } from "@/src/render/walls"
+import {
+  DOOR,
+  drawnWalls,
+  LOW_WALL_HEIGHT,
+  wallFaces,
+} from "@/src/render/walls"
+import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 
 const { hallway, "room-1": bedroom } = innWorld.maps
@@ -72,5 +78,46 @@ describe("the faces of walls that one sees", () => {
       expect(gap.to - gap.from).toBeGreaterThan(1.5)
       expect(gap.to - gap.from).toBeLessThan(1.8)
     }
+  })
+})
+
+describe("a door in a side wall", () => {
+  const { unitsPerTile } = CONFIG
+  const zone = (x: number) => ({
+    ...{ x: x * unitsPerTile, y: 7 * unitsPerTile },
+    ...{ width: unitsPerTile, height: 2 * unitsPerTile },
+    to: { map: "room-1", marker: "entrance" },
+  })
+  const half = DOOR.width / 2 + DOOR.frame
+
+  it("leaves its place free on the left wall", () => {
+    const left = {
+      ...hallway,
+      doors: [{ ...zone(1), facing: "east" }],
+    } as const
+    const faces = wallFaces(left)
+    const west = faces.find(({ facing }) => facing === "east")!
+    expect(west.doors).toHaveLength(1)
+    expect(west.doors[0].from).toBeCloseTo(8 - half)
+    expect(west.doors[0].to).toBeCloseTo(8 + half)
+    expect(faces.find(({ facing }) => facing === "south")!.doors).toEqual([])
+  })
+
+  it("opens the low wall on the right, and nothing more of it", () => {
+    const sidesOf = (room: typeof hallway) =>
+      drawnWalls(room)
+        .filter(({ area }) => area.x === 25 && area.depth > area.width)
+        .map(({ area, height }) => [area.z, area.z + area.depth, height])
+    const [[from, to]] = sidesOf(hallway)
+    const right = {
+      ...hallway,
+      doors: [{ ...zone(24), facing: "west" }],
+    } as const
+    expect(sidesOf(right)).toEqual([
+      [from, expect.closeTo(8 - half), LOW_WALL_HEIGHT],
+      [expect.closeTo(8 + half), expect.closeTo(to), LOW_WALL_HEIGHT],
+    ])
+    // Nobody sees the side of it that faces into the room.
+    expect(wallFaces(right).flatMap(({ doors }) => doors)).toEqual([])
   })
 })

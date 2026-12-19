@@ -93,6 +93,9 @@ export type Crowd = Readonly<{
   dispose: () => void
 }>
 
+/** Which way they face who look this way. */
+const HEADINGS = { south: 0, east: Math.PI / 2, west: -Math.PI / 2 }
+
 const nameOf = ({ kind, id }: Who) => `${kind} ${id}`
 
 export const createCrowd = (
@@ -179,6 +182,12 @@ export const createCrowd = (
   const tilesBetween = (from: Point, to: Point) =>
     Math.hypot(to.x - from.x, to.y - from.y) / config.unitsPerTile
 
+  /** Whoever comes in through a door faces away from it, into the room. */
+  const headingFrom = (before: string, map: string) => {
+    const door = world.maps[map].doors.find(({ to }) => to.map === before)
+    return HEADINGS[door?.facing ?? "south"]
+  }
+
   const beds = bedsIn(world, config)
   /** How someone is who is in bed, or gets out of it. */
   const lyingOf = (
@@ -242,8 +251,7 @@ export const createCrowd = (
       member.wanted = Math.atan2(x - place.x, y - place.y)
     }
     if (seen.map !== place.map) {
-      // Everyone comes in through a door at the back, so they face away from it.
-      member.heading = member.wanted = 0
+      member.heading = member.wanted = headingFrom(seen.map, place.map)
       member.actor = createActor()
       member.live = createLife(rhythmOf(who.id))
       // And nothing goes on from the room before, like a key changing hands.

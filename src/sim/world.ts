@@ -17,8 +17,13 @@ export type Place = Point & Readonly<{ map: string }>
 /** A named spot in a map. */
 export type MarkerRef = Readonly<{ map: string; marker: string }>
 
-/** Opened with a press by someone near it, who arrives at the marker. */
-export type Door = Rect & Readonly<{ to: MarkerRef }>
+/**
+ * Opened with a press by someone near it, who arrives at the marker. It is the
+ * floor in front of it. `facing` is which way it looks into its room: south from
+ * the back wall if missing, east from the left one or west from the right one.
+ */
+export type Door = Rect &
+  Readonly<{ to: MarkerRef; facing?: "south" | "east" | "west" }>
 
 /** Something that stands on the floor and only blocks walking, like a wall. */
 export type Furniture = Rect &
