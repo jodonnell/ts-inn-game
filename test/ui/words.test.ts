@@ -11,6 +11,7 @@ import {
   LOCALES,
   MENU_IDS,
   PROBLEM_IDS,
+  SAVE_PROBLEM_IDS,
   type TextId,
 } from "@/src/ui/words"
 
@@ -184,6 +185,7 @@ it("has every word in both languages, none of them the same", () => {
       ...[words.skipWaiting("Ana"), words.skipWaitedFor("Ana")],
       ...MENU_IDS.map(words.menu),
       ...PROBLEM_IDS.map(words.problem),
+      ...SAVE_PROBLEM_IDS.map(words.saveProblem),
       ...FRIEND_IDS.map((id) => words.friend(id, "Ana")),
       words.away(),
       ...[words.text("sick"), words.text("quits")],

@@ -125,6 +125,27 @@
   box-shadow: 0 2px 8px rgb(30 18 12 / 35%);
 }
 
+/* How far the saved game has come, under what goes on with it */
+.start .ways small {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 0.62em;
+}
+
+.start small time {
+  font-weight: 700;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* Why there is no game to go on with, or why one has ended */
+.start .about-save {
+  box-sizing: border-box;
+  max-width: min(27em, 100%);
+  padding: 0.8em 1.2em;
+  text-align: center;
+  text-wrap: balance;
+}
+
 .how-to {
   color: rgb(253 243 223 / 78%);
 }
@@ -228,6 +249,12 @@
 
 .sheet .primary:hover:enabled {
   background: #953b27;
+}
+
+/* What is asked before a new game takes the place of the saved one */
+.sheet > p {
+  text-align: center;
+  text-wrap: balance;
 }
 
 .sheet .ready[aria-pressed="true"] {

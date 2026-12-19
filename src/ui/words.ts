@@ -3,6 +3,7 @@ import type { Seat } from "@/src/session/claimSeat"
 import type { Clock, Season, Weekday } from "@/src/sim/clock"
 import type { ChoiceId, LineId } from "@/src/sim/dialogue"
 import type { Job } from "@/src/sim/jobs"
+import type { SaveProblem } from "@/src/save/format"
 import type { RoomProblem } from "@/src/session/room"
 
 /** What a tap would do, with the number of the room it is about. */
@@ -18,8 +19,13 @@ export type TextId = "sick" | "quits"
 
 /** What the menu says, and the lobby. */
 export const MENU_IDS = [
+  "continue",
   "playAlone",
   "withFriend",
+  "wentOn",
+  "newGame",
+  "takesPlace",
+  "startAnew",
   "howTo",
   "move",
   "or",
@@ -55,6 +61,7 @@ export const MENU_IDS = [
   "menu",
   "openMenu",
   "paused",
+  "pausedUnsaved",
   "goesOn",
   "keepPlaying",
   "leaveGame",
@@ -84,6 +91,11 @@ export const PROBLEM_IDS = [
   "gameLost",
   "gameOver",
 ] as const satisfies readonly RoomProblem[]
+
+/** Why a saved game can't be gone on with. */
+export const SAVE_PROBLEM_IDS = [
+  ...(["newer", "damaged", "notASave", "tooLong"] as const),
+] as const satisfies readonly SaveProblem[]
 
 /** What is said of a friend by name: in the lobby, and then in the game. */
 export const FRIEND_IDS = [
@@ -119,6 +131,7 @@ type Language = Readonly<{
   lost: string
   menu: Texts<MenuId>
   problem: Texts<RoomProblem>
+  saveProblem: Texts<SaveProblem>
   friend: Texts<FriendId>
   skip: string
   shout: string
@@ -203,8 +216,14 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       "One of you has an older version of the game. Reload both windows to play together.",
     lost: "The other player has gone quiet, so the game has stopped. It goes on by itself once they are back.",
     menu: {
+      continue: "Continue",
       playAlone: "Play alone",
       withFriend: "Play with a friend",
+      wentOn:
+        "The game went on in another window, so it has ended in this one.",
+      newGame: "Start a new game?",
+      takesPlace: "A new game takes the place of your saved one.",
+      startAnew: "Start anew",
       howTo: "How to play",
       move: "Walk",
       or: "or",
@@ -243,7 +262,10 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       over: "The game is over",
       menu: "Menu",
       openMenu: "Open the menu",
-      paused: "The game is paused. It isn't saved, so leaving ends it.",
+      paused:
+        "The game is paused. It's saved, so you can leave and go on another time.",
+      pausedUnsaved:
+        "The game is paused. It can't be saved in this browser, so leaving ends it.",
       goesOn: "The game goes on meanwhile.",
       keepPlaying: "Keep playing",
       leaveGame: "Leave the game",
@@ -276,6 +298,15 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       gameLost:
         "The connection to your friend was lost, and didn't come back. If they closed the game, it is over for both of you. If they still play, try again: you go on from where you were.",
       gameOver: "Your friend has left, so the game is over for both of you.",
+    },
+    saveProblem: {
+      newer:
+        "Your saved game is from a newer version of the game. Refresh the page to get that version, and then you can go on.",
+      damaged: "Your saved game is damaged and can't be opened.",
+      notASave:
+        "What was saved here is no game, or only part of one, and can't be opened.",
+      tooLong:
+        "What was saved here is far too long for a game, and can't be opened.",
     },
     friend: {
       isHere: "{{name}} is here. Press Ready, both of you, to start.",
@@ -369,8 +400,14 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       "Uno de los dos tiene una versión más antigua del juego. Recargad las dos ventanas para jugar juntos.",
     lost: "El otro jugador no responde y el juego se ha parado. Seguirá solo en cuanto vuelva.",
     menu: {
+      continue: "Continuar partida",
       playAlone: "Jugar a solas",
       withFriend: "Jugar con alguien",
+      wentOn:
+        "La partida siguió en otra ventana, así que en esta se ha terminado.",
+      newGame: "¿Empezar una partida nueva?",
+      takesPlace: "Una partida nueva ocupará el lugar de la guardada.",
+      startAnew: "Empezar de nuevo",
       howTo: "Cómo se juega",
       move: "Caminar",
       or: "o",
@@ -409,7 +446,10 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       over: "Fin de la partida",
       menu: "Menú",
       openMenu: "Abrir el menú",
-      paused: "La partida está en pausa. No se guarda: si sales, se acaba.",
+      paused:
+        "La partida está en pausa. Está guardada: puedes salir y seguir en otro momento.",
+      pausedUnsaved:
+        "La partida está en pausa. En este navegador no se puede guardar: si sales, se acaba.",
       goesOn: "La partida sigue mientras tanto.",
       keepPlaying: "Seguir jugando",
       leaveGame: "Salir de la partida",
@@ -443,6 +483,15 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
         "Se ha perdido la conexión con la otra persona, y no ha vuelto. Si ha cerrado el juego, la partida ha terminado para los dos. Si sigue jugando, inténtalo de nuevo: seguirás donde estabas.",
       gameOver:
         "La otra persona se ha ido, así que la partida ha terminado para los dos.",
+    },
+    saveProblem: {
+      newer:
+        "Tu partida guardada es de una versión más nueva del juego. Recarga la página para tener esa versión y podrás seguir.",
+      damaged: "Tu partida guardada está dañada y no se puede abrir.",
+      notASave:
+        "Lo que se guardó aquí no es una partida, o solo una parte, y no se puede abrir.",
+      tooLong:
+        "Lo que se guardó aquí es demasiado largo para ser una partida, y no se puede abrir.",
     },
     friend: {
       isHere: "{{name}} ya está aquí. Pulsad «Listo» los dos para empezar.",
@@ -519,6 +568,7 @@ export const createWords = (locale: Locale) => {
     lost: () => i18n.t("lost"),
     menu: (id: MenuId) => i18n.t(`menu.${id}`),
     problem: (problem: RoomProblem) => i18n.t(`problem.${problem}`),
+    saveProblem: (problem: SaveProblem) => i18n.t(`saveProblem.${problem}`),
     /** Says it of "your friend" if they gave no name. */
     friend: (id: FriendId, name: string) =>
       i18n.t(`friend.${id}`, {

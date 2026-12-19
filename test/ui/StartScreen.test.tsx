@@ -8,6 +8,8 @@ import {
 } from "@/src/session/controls"
 import type { Menu, MenuView } from "@/src/session/menu"
 import type { RoomView } from "@/src/session/room"
+import { innWorld } from "@/src/sim/rooms"
+import { createGame } from "@/src/sim/state"
 import { App } from "@/src/ui/App"
 import { Howler, resetHowler } from "./fakeHowler"
 
@@ -18,6 +20,7 @@ const menu = {
   ...{ playAlone: vi.fn(), withFriend: vi.fn(), enterCode: vi.fn() },
   ...{ host: vi.fn(), setReady: vi.fn(), tryAgain: vi.fn() },
   ...{ goBack: vi.fn(), goToMain: vi.fn() },
+  ...{ continueGame: vi.fn(), startAnew: vi.fn() },
   ...{ isOnline: () => false, open() {}, dispose() {} },
 } satisfies Menu
 
@@ -179,6 +182,76 @@ describe("the menu", () => {
       expect(document.activeElement).toBe(button("Leave the room")),
     )
   })
+})
+
+describe("with a saved game", () => {
+  const started = createGame(innWorld, { seed: 1, players: ["p1"] })
+  // A quarter of an hour into play, whenever that began
+  const state = { ...started, step: 390 + 188, playFrom: 390 }
+  const save = { ok: true, state } as const
+
+  it.each([
+    ["en", /^Continue *Friday, Spring 13 05:47$/],
+    ["es", /^Continuar partida *Viernes, 13 de primavera 05:47$/],
+  ] as const)("goes on with it first of all, in %s", (locale, name) => {
+    show({ kind: "main", save }, locale)
+    expect(screen.getAllByRole("button")[0]).toBe(button(name))
+    expect(screen.getAllByRole("button")).toHaveLength(3)
+    expect(document.activeElement).toBe(button(name))
+    fireEvent.click(button(name))
+    expect(menu.continueGame).toHaveBeenCalledOnce()
+    expect(menu.playAlone).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ["en", /^The game went on in another window/, /^Continue/],
+    ["es", /^La partida siguió en otra ventana/, /^Continuar/],
+  ] as const)(
+    "says that another window has gone on with it, in %s",
+    (locale, text, name) => {
+      show({ kind: "main", save, wentOn: true }, locale)
+      expect(screen.getByRole("status").textContent).toMatch(text)
+      expect(document.activeElement).toBe(button(name))
+    },
+  )
+
+  it("asks before a new one takes its place", () => {
+    const { next } = show({ kind: "main", save })
+    button("Play alone").focus()
+    next({ kind: "anew", save })
+    expect(screen.getByRole("heading").textContent).toBe("Start a new game?")
+    const { textContent } = document.querySelector(".start")!
+    expect(textContent).toMatch(/new game takes the place of your saved one/)
+    expect(textContent).toContain("Friday, Spring 13 05:47")
+    // What loses nothing comes first.
+    expect(document.activeElement).toBe(button("Back"))
+    fireEvent.click(button("Back"))
+    expect(menu.goBack).toHaveBeenCalledOnce()
+    expect(menu.startAnew).not.toHaveBeenCalled()
+    fireEvent.click(button("Start anew"))
+    expect(menu.startAnew).toHaveBeenCalledOnce()
+  })
+
+  it.each([
+    ["newer", "en", /newer version.*Refresh the page/],
+    ["damaged", "en", /damaged/],
+    ["notASave", "en", /only part of one/],
+    ["tooLong", "en", /too long/],
+    ["newer", "es", /más nueva.*Recarga la página/],
+  ] as const)(
+    "says what is wrong with one that can't be read: %s, in %s",
+    (problem, locale, text) => {
+      const save = { ok: false, problem } as const
+      const { next } = show({ kind: "main", save }, locale)
+      expect(screen.getByText(text)).toBeDefined()
+      const [alone, friend] = screen.getAllByRole("button")
+      expect(document.activeElement).toBe(alone)
+      expect(friend.nextElementSibling).toBeNull()
+      // And once more as it would go
+      next({ kind: "anew", save })
+      expect(screen.getByText(text)).toBeDefined()
+    },
+  )
 })
 
 describe("playing with a friend", () => {

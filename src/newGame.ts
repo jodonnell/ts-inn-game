@@ -168,12 +168,12 @@ export const startGame = (reload = () => window.location.reload()) => {
       createPeerTransport({ code, broker: testBroker() }),
     onChange(view) {
       if (view.kind === "playing") {
-        const { friend, isLost, seat } = view
+        const { friend, isLost, isSaved, seat } = view
         const isAlone = friend === null
         const role = isAlone ? "alone" : roleOf(seat)
         const onLeave = isAlone ? null : menu.goToMain
         return show({
-          ...{ ...view, menu: { role, onLeave: menu.goToMain } },
+          ...{ ...view, menu: { role, isSaved, onLeave: menu.goToMain } },
           notice: isLost ? { kind: "lost" } : null,
           onLeave,
         })
@@ -211,9 +211,12 @@ export const startGame = (reload = () => window.location.reload()) => {
   const leaveSeat = seat && playTogether(seat)
   if (!seat) menu.open()
 
-  /** A page the browser kept, and shows again, has lost its link for good. */
+  /**
+   * A page the browser kept, and shows again, has lost its link for good. Its
+   * game is an old one too, as another page may have gone on with it since.
+   */
   const reloadIfKept = ({ persisted }: PageTransitionEvent) => {
-    if (persisted && (seat || menu.isOnline())) reload()
+    if (persisted && (seat || menu.isOnline() || shown)) reload()
   }
   window.addEventListener("pageshow", reloadIfKept)
 

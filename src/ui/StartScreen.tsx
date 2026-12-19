@@ -1,7 +1,10 @@
 import { useRef } from "react"
 import type { Controls } from "@/src/session/controls"
 import type { Menu, MenuView } from "@/src/session/menu"
-import { FriendScreen, JoinScreen } from "./FriendScreens"
+import type { ReadSave } from "@/src/save/format"
+import { clockAt, playStepAt } from "@/src/sim/clock"
+import type { GameState } from "@/src/sim/state"
+import { FriendScreen, JoinScreen, Sheet } from "./FriendScreens"
 import { HowToPlay } from "./HowToPlay"
 import { ONE_PRESS, useMenuKeys, useScreenFocus } from "./menuKeys"
 import { RoomScreen } from "./RoomScreen"
@@ -16,14 +19,51 @@ export type Start = Readonly<{
   controls: Controls
 }>
 
+/** The day and the time in a saved game. */
+const When = ({
+  words,
+  state,
+}: Readonly<{ words: Words; state: GameState }>) => {
+  const clock = clockAt(playStepAt(state))
+  return (
+    <small>
+      {words.date(clock)} <time>{words.time(clock)}</time>
+    </small>
+  )
+}
+
 const MainScreen = ({
   words,
   menu,
-}: Readonly<{ words: Words; menu: Menu }>) => (
+  view: { save, wentOn },
+}: Readonly<{
+  words: Words
+  menu: Menu
+  view: Extract<MenuView, { kind: "main" }>
+}>) => (
   <>
     <h1 className="title">{GAME_NAME}</h1>
+    {wentOn && (
+      <p className="about-save note" role="status">
+        {words.menu("wentOn")}
+      </p>
+    )}
+    {save && !save.ok && (
+      <p className="about-save note" role="status">
+        {words.saveProblem(save.problem)}
+      </p>
+    )}
     <div className="ways">
-      <button type="button" data-focus onClick={menu.playAlone}>
+      {save?.ok && (
+        <button type="button" data-focus onClick={menu.continueGame}>
+          {words.menu("continue")} <When words={words} state={save.state} />
+        </button>
+      )}
+      <button
+        type="button"
+        data-focus={save?.ok ? undefined : true}
+        onClick={menu.playAlone}
+      >
         {words.menu("playAlone")}
       </button>
       <button type="button" onClick={menu.withFriend}>
@@ -32,6 +72,29 @@ const MainScreen = ({
     </div>
     <HowToPlay words={words} />
   </>
+)
+
+/** Asks once before the saved game is gone. */
+const AnewScreen = ({
+  words,
+  menu,
+  save,
+}: Readonly<{ words: Words; menu: Menu; save: ReadSave }>) => (
+  <Sheet title={words.menu("newGame")}>
+    {!save.ok && <p>{words.saveProblem(save.problem)}</p>}
+    <p>{words.menu("takesPlace")}</p>
+    {save.ok && (
+      <p>
+        <When words={words} state={save.state} />
+      </p>
+    )}
+    <button type="button" className="primary" data-focus onClick={menu.goBack}>
+      {words.menu("back")}
+    </button>
+    <button type="button" onClick={menu.startAnew}>
+      {words.menu("startAnew")}
+    </button>
+  </Sheet>
 )
 
 const nameOf = (view: Start["view"]) =>
@@ -50,7 +113,12 @@ export const StartScreen = ({
   useScreenFocus(screen, nameOf(view))
   return (
     <main ref={screen} className="start" {...ONE_PRESS}>
-      {view.kind === "main" && <MainScreen words={words} menu={menu} />}
+      {view.kind === "main" && (
+        <MainScreen words={words} menu={menu} view={view} />
+      )}
+      {view.kind === "anew" && (
+        <AnewScreen words={words} menu={menu} save={view.save} />
+      )}
       {view.kind === "friend" && <FriendScreen words={words} menu={menu} />}
       {view.kind === "join" && (
         // Its own for each link that is opened

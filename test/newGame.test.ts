@@ -4,7 +4,10 @@ import { act, fireEvent, screen } from "@testing-library/react"
 import { startGame } from "@/src/newGame"
 import { createWindowTransport } from "@/src/net/windows"
 import { startSeat, type SeatView } from "@/src/session/seat"
+import { writeSave } from "@/src/save/format"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
+import { innWorld } from "@/src/sim/rooms"
+import { createGame, type GameState } from "@/src/sim/state"
 import { PUBLIC_BROKER } from "@/src/net/broker"
 import { createToken } from "@/src/net/rooms"
 import {
@@ -62,6 +65,7 @@ describe("startGame", () => {
     window.matchMedia = () => ({ matches: false }) as MediaQueryList
     FakeRenderer.canStart = true
     resetHowler()
+    localStorage.clear()
   })
   afterEach(async () => {
     await stop()
@@ -241,7 +245,10 @@ describe("startGame", () => {
       await act(async () =>
         screen.getByRole("button", { name: "Leave the game" }).click(),
       )
-      expect(document.activeElement).toBe(playButton())
+      // It was saved, so to go on with it comes first.
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: /^Continue/ }),
+      )
       expect(document.querySelector("canvas")).toBeNull()
       expect(stateNow()).toBeUndefined()
       expect(Howl.all.every(({ isUnloaded }) => isUnloaded)).toBe(true)
@@ -249,9 +256,59 @@ describe("startGame", () => {
 
       // And into another game, with the keys
       await act(async () => playButton()!.click())
+      await act(async () =>
+        screen.getByRole("button", { name: "Start anew" }).click(),
+      )
       expect(stateNow()).toMatchObject({ playFrom: null })
       await skipScene()
     })
+
+    it("says that a game alone is saved, where the browser lets it", async () => {
+      await start()
+      await skipScene()
+      await escape()
+      expect(screen.getByText(/It's saved/)).toBeDefined()
+      await stop()
+
+      localStorage.clear()
+      vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+        throw new DOMException("No", "QuotaExceededError")
+      })
+      await start()
+      await skipScene()
+      await escape()
+      expect(screen.getByText(/It can't be saved/)).toBeDefined()
+    })
+  })
+
+  it("goes on with a saved game, with nothing of before heard or said", async () => {
+    const { entrance } = innWorld.maps["room-2"].markers
+    const begun = createGame(innWorld, { seed: 1, players: ["p1"] })
+    const saved: GameState = {
+      ...begun,
+      players: [{ id: "p1", place: { map: "room-2", ...entrance } }],
+      // Some time after the scene, between two strikes of lightning
+      ...{ step: 2000, playFrom: 390 },
+      fixtures: { ...begun.fixtures, "bed-2": { done: true, work: 0 } },
+      keys: { ...begun.keys, "room-2": { kind: "player", id: "p1" } },
+    }
+    localStorage.setItem("inn-game/save/alone", writeSave(saved))
+    window.history.replaceState(null, "", "/?new&e2e=1")
+    await open()
+    const resume = vi.spyOn(Howler.ctx!, "resume")
+    await act(async () => {
+      screen.getByRole("button", { name: /^Continue/ }).click()
+      expect(resume).toHaveBeenCalledOnce()
+    })
+    expect(stateNow()).toEqual({ ...saved, step: stateNow()!.step })
+    await vi.waitFor(() => expect(screen.getByRole("time")).toBeDefined())
+    expect(document.querySelector("canvas")!.style.filter).toBe("")
+    await vi.waitFor(() => expect(Howl.started).toEqual(["drip"]), {
+      timeout: 3000,
+    })
+    expect(screen.queryByRole("progressbar")).toBeNull()
+    const said = [...document.querySelectorAll("[aria-live]:not(.hint)")]
+    expect(said.map(({ textContent }) => textContent).join("")).toBe("")
   })
 
   it("adds the React UI to the page, keeping what is there", async () => {
@@ -632,7 +689,9 @@ describe("startGame", () => {
     it.each([
       ["&seat=2", true, 1],
       ["&seat=2", false, 0],
-      ["", true, 0],
+      // Another page may have gone on with it since, and it would save over that.
+      ["", true, 1],
+      ["", false, 0],
     ])(
       "with %j, when the page is shown again and was kept: %s, reloads %i times",
       async (seat, persisted, times) => {
@@ -649,6 +708,15 @@ describe("startGame", () => {
         expect(reload).toHaveBeenCalledTimes(times)
       },
     )
+
+    it("leaves a menu alone that the browser kept", async () => {
+      window.history.replaceState(null, "", "/?new")
+      await open()
+      window.dispatchEvent(
+        Object.assign(new Event("pageshow"), { persisted: true }),
+      )
+      expect(reload).not.toHaveBeenCalled()
+    })
 
     it("says so when another window has the seat", async () => {
       vi.stubGlobal("navigator", {

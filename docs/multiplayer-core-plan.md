@@ -290,6 +290,26 @@ being needed in more places at once than you have people.
       - If a wall or furniture moves, an upgrade must move whoever was saved in its place, or they are stuck.
         A save edited by hand can put somebody in a wall too: nothing fails, but they can't walk.
 - [ ] 4.2 **Autosave and continue,** by the host, with a copy for the friend so either can host next time.
+
+      **From 4.2a, for 4.2b:** a game alone saves itself and can be gone on with. `src/save/storage.ts`
+      keeps the saves in the browser, `createSaves("alone", ["p1"])` for now. `"together"`, with `p1` and
+      `p2`, is there for games with a friend, and nothing uses it yet. `src/session/autosave.ts` saves any
+      `Game` every 5 seconds, and as the page hides or the game ends. `menu.ts` ties them together.
+
+      - A save whose players aren't exactly the ones given counts as `damaged`. So swap the two in the
+        friend's copy before `keep`.
+      - `keep` never replaces what can't be read, unless `giveUp()` was called after reading it. It then
+        puts that aside under `…/unreadable`, where only the last one is kept and nothing reads it yet.
+      - It also refuses a game that it couldn't read again, and text that isn't what this window last read
+        or wrote: another window saved that. So `read` right before going on with a save. `isTaken` tells,
+        and `createAutosave` then calls `onTaken`, to end the game there. A host has the same risk.
+      - `isSaved` is right from the start: true after Continue, or else from the first step that runs.
+      - In `menu.ts`, `isSaved` is false with a friend. The menu over the game says nothing of saving there
+        (`goesOn`), and `endsForBoth`, `gameLost` and `gameOver` still say that the game is over.
+      - `AnewScreen` in `StartScreen.tsx` asks before a save is replaced, and could ask a host too.
+      - Of two windows with the same save, the one that saves last goes on. The other goes back to the menu,
+        which says so (`wentOn`). A page the browser kept (back and forward) reloads if it has a game.
+
 - [ ] 4.3 **Save codes,** to move a game between computers.
 
 ## Stage 5: switch over

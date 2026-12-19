@@ -155,6 +155,20 @@ describe("the menu over a game", () => {
     },
   )
 
+  it.each([
+    [true, "en", /It's saved, so you can leave/],
+    [false, "en", /It can't be saved .* leaving ends it/],
+    [true, "es", /Está guardada/],
+    [false, "es", /no se puede guardar.* se acaba/],
+  ] as const)(
+    "promises that a game alone is saved only if it is: %s, in %s",
+    async (isSaved, locale, text) => {
+      await mount({ isSaved }, { locale })
+      escape()
+      expect(screen.getByText(text)).toBeDefined()
+    },
+  )
+
   it.each(["alone", "guest"] as const)(
     "leaves at once for who ends no game of another: %s",
     async (role) => {

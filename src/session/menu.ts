@@ -1,5 +1,9 @@
 import type { Transport } from "@/src/net/connection"
 import { codeInLink, readCode } from "@/src/net/rooms"
+import type { ReadSave } from "@/src/save/format"
+import { createSaves } from "@/src/save/storage"
+import type { GameState } from "@/src/sim/state"
+import { createAutosave, type Autosave } from "./autosave"
 import type { Seat } from "./claimSeat"
 import type { InputSource } from "./controls"
 import { createLocalGame, type Game } from "./localGame"
@@ -11,10 +15,20 @@ import {
   type Room,
   type RoomView,
 } from "./room"
+import { PLAYERS } from "./together"
 
 /** What there is to show in a window without a seat. */
 export type MenuView = Readonly<
-  | { kind: "main" }
+  /**
+   * The first screen, with the game alone that is saved, if there is one.
+   * `wentOn` says that the game before ended as another window has gone on.
+   */
+  | { kind: "main"; save?: ReadSave; wentOn?: true }
+  /**
+   * Asks before a new game takes the place of the one that is saved, or of what
+   * can't be read.
+   */
+  | { kind: "anew"; save: ReadSave }
   /** To give a name, and to choose between hosting and joining. */
   | { kind: "friend" }
   /** The code is filled in if a link brought it. */
@@ -32,6 +46,8 @@ export type MenuView = Readonly<
       /** The friend's name, which may be empty, or null when playing alone. */
       friend: string | null
       news: FriendNews | null
+      /** Whether it can be gone on with later. So far only a game alone can. */
+      isSaved: boolean
     }
 >
 
@@ -64,11 +80,16 @@ export const createMenu = ({
   reload,
   onChange,
 }: MenuOptions) => {
+  const saves = createSaves("alone", [PLAYERS[1]])
   let view: MenuView = { kind: "main" }
   let room: Room | null = null
+  let autosave: Autosave | null = null
   /** The code of the room, as far as it has one yet. */
   let code = ""
 
+  const mainView = (): MenuView => ({
+    ...{ kind: "main", save: saves.read() ?? undefined },
+  })
   const show = (next: MenuView) => {
     view = next
     onChange(next)
@@ -77,19 +98,48 @@ export const createMenu = ({
     if (next.kind === "lobby") ({ code } = next)
     if (next.kind === "failed" && next.problem === "full") memory.dropToken()
     if (next.kind !== "playing") return show({ kind: "room", role, room: next })
-    show({ ...next, seat: role === "host" ? 1 : 2 })
+    show({ ...next, seat: role === "host" ? 1 : 2, isSaved: false })
   }
   const isHosting = () =>
     (view.kind === "room" && view.role === "host") ||
     (view.kind === "playing" && view.seat === 1)
-  /** Leaves a room, if there is one, for another screen. */
-  const goTo = (next: MenuView) => {
+  /** Leaves the game or the room, if there is one. */
+  const leave = () => {
+    autosave?.stop()
+    autosave = null
     room?.leave()
     room = null
-    setAddress(next.kind === "join" ? next.code : "")
-    show(next)
   }
+  const goTo = (next: MenuView) => {
+    const wentOn = autosave !== null && saves.isTaken()
+    leave()
+    setAddress(next.kind === "join" ? next.code : "")
+    if (next.kind !== "main") return show(next)
+    // What is saved may be new, as the game before has only just ended.
+    show({ ...mainView(), ...(wentOn && { wentOn }) })
+  }
+  const goToMain = () => goTo({ kind: "main" })
 
+  const playAlone = (from?: GameState) => {
+    const players = { [PLAYERS[1]]: controls }
+    const game = createLocalGame({ seed: seed(), scene: true, from, players })
+    // What it goes on from is what is saved.
+    const isSaved = from !== undefined
+    const alone = { isLost: false, friend: null, news: null, isSaved }
+    show({ kind: "playing", seat: 1, game, ...alone })
+    autosave = createAutosave({
+      ...{ game, isSaved, keep: saves.keep, isTaken: saves.isTaken },
+      onTaken: goToMain,
+      onKept(isSaved) {
+        if (view.kind === "playing") show({ ...view, isSaved })
+      },
+    })
+  }
+  const startOrAsk = () => {
+    const save = saves.read()
+    if (save) show({ kind: "anew", save })
+    else playAlone()
+  }
   const startHosting = () => {
     room?.leave()
     code = ""
@@ -126,18 +176,29 @@ export const createMenu = ({
       window.addEventListener("hashchange", onLink)
       window.addEventListener("pagehide", onClose)
       const invited = codeInLink(window.location.href)
-      show(invited ? { kind: "join", code: invited } : view)
+      show(invited ? { kind: "join", code: invited } : mainView())
     },
     name: memory.name,
     setName: memory.keepName,
     /** Whether a friend is there, or could be. */
     isOnline: () => room !== null,
     playAlone() {
+      if (view.kind === "main") startOrAsk()
+    },
+    /** Says yes to a new game in place of the saved one. */
+    startAnew() {
+      if (view.kind !== "anew") return
+      // The question was about an older one.
+      if (saves.isTaken()) return startOrAsk()
+      saves.giveUp()
+      playAlone()
+    },
+    /** Goes on with the saved game. */
+    continueGame() {
       if (view.kind !== "main") return
-      const players = { p1: controls }
-      const game = createLocalGame({ seed: seed(), scene: true, players })
-      const alone = { isLost: false, friend: null, news: null }
-      show({ kind: "playing", seat: 1, game, ...alone })
+      const save = saves.read()
+      if (save?.ok) playAlone(save.state)
+      else show(mainView())
     },
     withFriend() {
       if (view.kind === "main") show({ kind: "friend" })
@@ -168,15 +229,15 @@ export const createMenu = ({
     /** To the screen before. */
     goBack() {
       if (view.kind === "playing") return
-      if (view.kind === "friend") goTo({ kind: "main" })
+      if (view.kind === "friend" || view.kind === "anew") goToMain()
       else if (view.kind === "join" || isHosting()) goTo({ kind: "friend" })
       else if (view.kind === "room") goTo({ kind: "join", code })
     },
-    goToMain: () => goTo({ kind: "main" }),
+    goToMain,
     dispose() {
       window.removeEventListener("hashchange", onLink)
       window.removeEventListener("pagehide", onClose)
-      room?.leave()
+      leave()
     },
   }
 }

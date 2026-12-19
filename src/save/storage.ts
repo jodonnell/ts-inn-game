@@ -1,0 +1,80 @@
+import type { GameState } from "@/src/sim/state"
+import { readSave, writeSave, type ReadSave } from "./format"
+
+/** The browser keeps one game of each, so that neither takes the other's place. */
+export type SaveName = "alone" | "together"
+
+/** What this gives, or `otherwise` where the browser doesn't let it be done. */
+const attempt = <Result, Otherwise>(
+  act: () => Result,
+  otherwise: Otherwise,
+): Result | Otherwise => {
+  try {
+    return act()
+  } catch {
+    return otherwise
+  }
+}
+
+const getText = (key: string) => window.localStorage.getItem(key)
+
+/** If it throws, what was there before still is. */
+const setText = (key: string, text: string) =>
+  window.localStorage.setItem(key, text)
+
+/** Keeps a game in this browser. `players` are the ids of those who play it. */
+export const createSaves = (name: SaveName, players: readonly string[]) => {
+  const key = `inn-game/save/${name}`
+  const readText = (text: string): ReadSave => {
+    const save = readSave(text)
+    if (!save.ok) return save
+    const there = save.state.players
+    const isTheirs =
+      there.length === players.length &&
+      there.every(({ id }) => players.includes(id))
+    return isTheirs ? save : { ok: false, problem: "damaged" }
+  }
+  /**
+   * What this window read or wrote last, and what the player has given up. Other
+   * text than that is from another window, and may be much newer.
+   */
+  let known: string | null = null
+  let givenUp: string | null = null
+  const isOthers = (text: string | null) => text !== null && text !== known
+  return {
+    /** The game that is kept, or null without any. */
+    read(): ReadSave | null {
+      known = attempt(() => getText(key), null)
+      return known === null ? null : readText(known)
+    },
+    /** Whether another window has saved since this one last read or saved. */
+    isTaken: () => attempt(() => isOthers(getText(key)), false),
+    /**
+     * The next game may take the place of what was read last, although that can't
+     * be read. It is put aside then.
+     */
+    giveUp() {
+      givenUp = known
+    },
+    /**
+     * Keeps this game instead of the one before, but never instead of what can't
+     * be read, or what another window has saved. Says whether it is kept.
+     */
+    keep: (state: GameState): boolean =>
+      attempt(() => {
+        const text = writeSave(state)
+        // Else a mistake in the game would cost the last good save.
+        if (!readText(text).ok) return false
+        const before = getText(key)
+        if (isOthers(before)) return false
+        if (before !== null && !readText(before).ok) {
+          if (before !== givenUp) return false
+          attempt(() => setText(`${key}/unreadable`, before), null)
+        }
+        setText(key, text)
+        known = text
+        return true
+      }, false),
+  }
+}
+export type Saves = ReturnType<typeof createSaves>

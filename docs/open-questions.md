@@ -110,7 +110,7 @@
 - (3.5) A friend whose link is lost has a minute in which nobody else can take their place. If they come back in another window or browser within it, they are told that the room is full. Default: a minute, as it's rare, and their own window gets in at once. **Eased 2026-12-19: after closing the page, the next window of the same browser gets in too. Only after a crash, or in another browser, must they wait.**
 - (3.5) After that minute, whoever has the code gets the place, with the key and all, in the middle of a game too. Default: yes, as the code is only known to friends, and otherwise a closed tab would lock them out for good. Look at it again in 3.6. **Settled 2026-12-19: whoever comes then gets the place, but not the key, which is back on the rack.**
 - (3.5) The game starts by itself once both are ready, with no Start button for the host. Default: so.
-- (3.5) Opening an invite link in a page where a game runs leaves that game, as any link would. There is no saving yet, so it's lost. Ask first? Default: no.
+- (3.5) Opening an invite link in a page where a game runs leaves that game, as any link would. There is no saving yet, so it's lost. Ask first? Default: no. **Eased 2026-12-19: a game alone is saved as the link leads away from it.**
 - (3.5) Player 2's address holds the room's code, so that a reload leads back with one press. It is in their browser's history for that. Default: fine, as an invite link is too.
 - (3.5) Escape leaves the lobby at once, without asking. Default: so, as the code or link leads back.
 - (3.5) In Spanish, "Ready" is "Listo", whoever says it, and a friend is "la otra persona". Better words? Default: these.
@@ -128,7 +128,7 @@
 - (3.6) Escape still does nothing in the opening scene and in conversations, so the menu can't be opened there. Should it be? Default: no, both are soon over.
 - (3.6) Is the dim "Menu" button in the corner welcome, or distracting? Default: it stays, for the mouse and for who doesn't know of Escape.
 - (3.6) A gamepad can work the menu over the game, but not open it. Should its Start button? Default: not yet, as nobody has asked for one.
-- (3.6) Who plays alone, or is the friend, leaves by the menu without being asked again. Alone, that loses the game, as nothing is saved, and the menu says so. Ask too? Default: no, it takes two presses as it is.
+- (3.6) Who plays alone, or is the friend, leaves by the menu without being asked again. Alone, that loses the game, as nothing is saved, and the menu says so. Ask too? Default: no, it takes two presses as it is. **Eased 2026-12-19: a game alone is saved as you leave. Where the browser can't save it, the menu says that leaving ends it, and still doesn't ask again.**
 - (3.7) The test of the whole story takes 1.7 minutes, 20 seconds of it the opening scene, which nothing else watches with two windows. Skip the scene there to save time? Default: no.
 - (3.7) After a lag spike of about 0.3 seconds or more while the friend walks, the host has them up to a tile or so further back for about a second. E at the edge of reach may then do nothing, or take the other key when they stand between the hooks. Default: left as it is until the play-test on two networks. One fix could cover this and the next: send what the player saw E do along with the press, and the host does that or nothing. It changes the messages, so it needs a new `VERSION`.
 - (3.7) With no lag, if both players reach for the same key from between the hooks and one press lands a step later, that player gets the other key, as `hooksFor` leaves out empty hooks. Default: left as it is until then too.
@@ -136,6 +136,12 @@
 - (4.1) Whoever goes on alone with a game of two has the other manager stand where they were, with "Away" over them, and their key back on the rack. Should they vanish? Default: they stay, as when a friend leaves.
 - (4.1) When a host goes on with a saved game without their friend, the friend's key stays with them for a minute and then goes back on the rack, as after a lost connection. Default: so.
 - (4.1) A save with anything wrong in it is refused as a whole, and nobody tries to rescue the rest. Default: so, as half a game could have lost a key or a payment.
+- (4.2a) There is one saved game alone, and a new one takes its place after asking. Several to choose from? Default: one.
+- (4.2a) A game alone is saved every 5 seconds, so a crash loses at most that. Closing the page or leaving loses nothing. Default: 5.
+- (4.2a) The start menu shows the day and time in the inn under "Continue". Also when you last played? Default: no.
+- (4.2a) If you go on with your game in a second window, or start anew there, it ends in the first one, which goes back to the menu and says why. Ask in the second window first? Default: no, the first one had saved as you left it, or up to 5 seconds before. If both are in view, the first can save once more before the second does, and then the second one ends instead. To be fixed in 4.2b.
+- (4.2a) A saved game that can't be read stays until you start anew and say yes. A copy is then kept in the browser, but nothing in the game can bring it back. Default: so.
+- (4.2a) If the browser can't save, only the menu over the game says so, not the start menu or the game itself. Say it sooner? Default: no.
 - (lobby 1) The hallway lost the 8 tiles where the desk, key rack and manager's door were, so it now fits the window whole. Too short? Default: so, as a longer one makes every walk between the desk and the rooms longer.
 - (lobby 1) The front door does nothing when pressed, and nothing says why. Should the manager say something about the storm? Default: nothing for now.
 - (lobby 1) The doorway from the hallway to the lobby is in the low wall at the front, so one sees it from behind: two posts and a door that stands open. Clear enough? Default: yes.

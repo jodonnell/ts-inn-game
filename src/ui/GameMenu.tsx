@@ -8,6 +8,8 @@ import type { Words } from "./words"
 export type GameMenuOptions = Readonly<{
   /** Alone, the game is paused meanwhile. A host who leaves ends it for both. */
   role: "alone" | "host" | "guest"
+  /** Whether it can be gone on with later. If it is missing, it can't. */
+  isSaved?: boolean
   /** Leaves for the first screen. Windows with a seat have none. */
   onLeave: (() => void) | null
   /** Called as it opens and closes. It stays the same for as long as the game. */
@@ -61,7 +63,7 @@ type GameMenuProps = Readonly<{
 export const GameMenu = ({
   words,
   controls,
-  menu: { role, onLeave },
+  menu: { role, isSaved, onLeave },
   isLost,
   onClose,
 }: GameMenuProps) => {
@@ -72,6 +74,7 @@ export const GameMenu = ({
     () => (isAsking ? setIsAsking(false) : onClose()),
     [isAsking, onClose],
   )
+  const paused = isSaved ? "paused" : "pausedUnsaved"
   useMenuKeys(screen, controls, goBack)
   useScreenFocus(screen, isAsking ? "asking" : "menu")
   return (
@@ -102,7 +105,7 @@ export const GameMenu = ({
           <p aria-live="polite">
             {isLost
               ? words.lost()
-              : words.menu(role === "alone" ? "paused" : "goesOn")}
+              : words.menu(role === "alone" ? paused : "goesOn")}
           </p>
           <div className="ways">
             <button type="button" data-focus onClick={onClose}>
