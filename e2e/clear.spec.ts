@@ -12,6 +12,7 @@ import {
   ALL_LIGHT,
   contrastAround,
   DAWN,
+  lookIn,
   MIDDAY,
   momentAt,
   NIGHT,
@@ -26,6 +27,9 @@ import { getPicture } from "./helpers/newGame"
  * them. About 2 is the least one can tell apart side by side.
  */
 const CLEAR = 12
+
+/** How light the face of a guest is at least, of 255. */
+const CLEAR_FACE = 75
 
 /**
  * How far mud is looked at from its middle, in pixels. Any further and it would
@@ -135,6 +139,16 @@ for (const { name, place, undone, things } of ROOMS) {
         quality,
       )
       const there = await getPicture(page)
+      const { x, z } = at(guestSpots[name])
+      // Beside the nose, as they look south
+      const cheek = lookIn(there, place).at({
+        x: x + 0.08,
+        y: 1.04,
+        z: z + 0.27,
+      })
+      expect
+        .soft(cheek.light, `the guest's face at ${hour}, quality ${quality}`)
+        .toBeGreaterThan(CLEAR_FACE)
       await showInn(
         page,
         {

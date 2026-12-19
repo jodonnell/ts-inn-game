@@ -117,8 +117,11 @@ export const showInn = (page: Page, state: GameState, quality = PLAINEST) =>
 export type Seen = Readonly<{ r: number; g: number; b: number; light: number }>
 
 /** Looks at what is drawn now, once for everything that is asked of it. */
-export const lookAround = async (page: Page, place: Place, size = SIZE) => {
-  const pixels = await getPicture(page)
+export const lookAround = async (page: Page, place: Place, size = SIZE) =>
+  lookIn(await getPicture(page), place, size)
+
+/** The same for a picture there is already. */
+export const lookIn = (pixels: number[], place: Place, size = SIZE) => {
   const view = viewFrom(innWorld, place, size)
   /** The mean colour of the pixels up to `reach` from here. */
   const around = (x: number, y: number, reach: number): Seen => {

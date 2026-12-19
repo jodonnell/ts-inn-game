@@ -10,7 +10,7 @@ import { paintPatterns, PATTERNS, SIZE } from "./patterns"
 import { replaceIn } from "./shaders"
 
 /*
- * The one material of everything solid in the inn. The colour is in the shape,
+ * The material of everything solid in the inn. The colour is in the shape,
  * and so is which pattern covers it: see `cover`.
  */
 
@@ -81,10 +81,27 @@ const GLEAM = /* glsl */ `
   #endif
 `
 
-export type Surfaces = Readonly<{ material: Material; dispose: () => void }>
+/**
+ * How much people are lit from where the camera is. Lamps hang on the walls
+ * behind them, so their faces would be too dark to see at night.
+ */
+const ON_PEOPLE = 0.3
 
-export const createSurfaces = (): Surfaces => {
-  const patterns = createPatterns()
+/** Soft and warm, and fainter towards the edges, so that they stay round. */
+const softLight = (strength: number) => /* glsl */ `
+  outgoingLight += diffuseColor.rgb * vec3( 1.0, 0.88, 0.76 ) *
+    ${strength.toFixed(2)} * smoothstep( -0.1, 0.9, normal.z );
+`
+
+export type Surfaces = Readonly<{
+  /** For the rooms and everything in them. */
+  material: Material
+  /** Makes one for a person, as each needs their own: see `figures.ts`. */
+  makeMaterial: () => Material
+  dispose: () => void
+}>
+
+const createMaterial = (patterns: DataArrayTexture, soft = 0) => {
   const material = new MeshLambertMaterial({ vertexColors: true })
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uPatterns = { value: patterns }
@@ -103,11 +120,20 @@ ${READ}
     shader.fragmentShader = replaceIn(
       patterned,
       "#include <opaque_fragment>",
-      `${GLEAM}\n$&`,
+      `${GLEAM}\n${soft > 0 ? softLight(soft) : ""}\n$&`,
     )
   }
+  // By default it is the code above, which is the same for both.
+  material.customProgramCacheKey = () => `surface ${soft}`
+  return material
+}
+
+export const createSurfaces = (): Surfaces => {
+  const patterns = createPatterns()
+  const material = createMaterial(patterns)
   return {
     material,
+    makeMaterial: () => createMaterial(patterns, ON_PEOPLE),
     dispose() {
       material.dispose()
       patterns.dispose()

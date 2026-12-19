@@ -72,8 +72,29 @@ const showGame = (
   }
 }
 
+/**
+ * Shows everybody in every pose, for screenshots. It is loaded only when asked
+ * for. Returns a function that ends it.
+ */
+const showPoses = (page: number) => {
+  const stage = document.createElement("div")
+  document.body.append(stage)
+  let end: (() => void) | undefined = () => {}
+  void import("./render/poseLineUp").then((lineUp) => {
+    // It may have ended before it began.
+    if (end) end = lineUp.showPoses(innWorld, stage, page)?.dispose
+  })
+  return () => {
+    end?.()
+    end = undefined
+    stage.remove()
+  }
+}
+
 /** Starts the game in this window. Returns a function that ends it. */
 export const startGame = (reload = () => window.location.reload()) => {
+  const poses = searchParams().get("poses")
+  if (poses !== null) return showPoses(Number(poses) || 1)
   const controls = createControls([createKeyboard(), createGamepad()])
   const stage = document.createElement("div")
   const root = document.createElement("div")

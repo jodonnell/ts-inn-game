@@ -108,6 +108,18 @@ describe("startGame", () => {
     expect(drawings.at(-1)).not.toContain("soaked-guest")
   })
 
+  it("shows every pose instead of a game, if asked to", async () => {
+    window.history.replaceState(null, "", "/?new&e2e=1&poses")
+    await start()
+    await vi.waitFor(() =>
+      expect(FakeRenderer.last.drawings.at(-1)).toContain("guest: talk"),
+    )
+    expect(stateNow()).toBeUndefined()
+    expect(screen.queryByText(/^Friday, Spring 13/)).toBeNull()
+    await stop()
+    expect(document.querySelector("canvas")).toBeNull()
+  })
+
   it("says so and runs no game when the browser can't draw it", async () => {
     window.history.replaceState(null, "", "/?new&e2e=1")
     FakeRenderer.canStart = false

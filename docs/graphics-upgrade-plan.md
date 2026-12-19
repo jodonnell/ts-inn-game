@@ -15,7 +15,7 @@ using its working code where it fits and skipping what it tried and dropped.
 > 1. Light and the finish: 1.8, 2.2, 2.3, 2.5, with 1.10 and 2.1 to keep it fast. **Done.**
 > 2. Surfaces: 1.4 and 2.4. **Done.**
 > 3. Furniture and things to look at: 1.3, 1.5, 1.6 and 5.2. **Done.**
-> 4. People: first 1.7 and 4.1, then 4.2 to 4.4.
+> 4. People: first 1.7 and 4.1 (**done**), then 4.2 to 4.4.
 > 5. The rest in order. After 4, stop and compare with Hue And Me side by side.
 
 Work through the stages in order. Each item is one PR unless it says otherwise. The flat game stays the
@@ -79,6 +79,10 @@ don't change. Two things do:
 - `facingCamera` drops triangles the camera never sees. It's only for things that cast no shadow and never turn.
 - A midday frame with two people is 42 draws and 72,000 triangles in the hallway, 35 and 83,000 in room 2. Two
   windows at once sit at the 60 fps limit on a busy Mac, and one window is far from it.
+- A new pose is an entry in `POSES` (`acting.ts`) and a line in `deedOf` (`doing.ts`). `?new&poses` shows it by
+  itself. Faces have no joints yet.
+- People's materials come from `surfaces.makeMaterial()`, one each, with joints sent as plain numbers: three.js's
+  own way, a texture per person per frame, cost 0.9 ms with two windows.
 - Custom shaders need three.js's tone mapping and colour space parts, or the plainest step shows them wrong.
 - Things that only glow or fade get a `raycast` that does nothing.
 - The plainest step (no shadows, window light or finish) is what browser tests mostly see, and must stay
@@ -125,7 +129,7 @@ split so each part can be reviewed.
       vases and plants; bathroom toilet, sink, bath, curtain and mat.
 - [x] 1.6 **Things you use.** Bed (made and unmade), leak with its puddle and bucket, mud, the key rack and
       the carried key. Each state as clear as it is now.
-- [ ] 1.7 **People.** The manager with his moustache, navy suit and badge, and the guest as a different
+- [x] 1.7 **People.** The manager with his moustache, navy suit and badge, and the guest as a different
       person, soaked, rather than a tinted manager. They turn, walk and stand.
 - [x] 1.8 **Light and time of day.** Sun, sky and lamps follow the game clock, replacing the dark overlay.
 - [x] 1.9 **UI in HTML** (a PR each): clock, interaction prompt, dialogue, cleaning bar.
@@ -185,7 +189,7 @@ Water is the first day's main problem, as paint is in Hue And Me, so it gets the
 
 Poses as pure, tested functions, as in `acting.ts`, with three.js only applying them.
 
-- [ ] 4.1 **The pose layer,** and `?poses` to line every pose up for screenshots.
+- [x] 4.1 **The pose layer,** and `?poses` to line every pose up for screenshots.
 - [ ] 4.2 **Manager's work:** scrubbing, making a bed, placing the bucket, taking and handing over a key.
 - [ ] 4.3 **Guest's feelings:** shivering while waiting, relief at a key, dismay at the leak, crossed arms when
       complaining, slumped shoulders when turned away. Both people face each other to talk.

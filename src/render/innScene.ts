@@ -3,19 +3,20 @@ import {
   Group,
   Mesh,
   Scene,
+  SkinnedMesh,
   type BufferGeometry,
   type Object3D,
 } from "three"
 import { minuteOfDayAt } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
-import type { GameState, Guest, Player } from "@/src/sim/state"
+import type { GameState } from "@/src/sim/state"
 import type { Fixture, Place, RoomMap, World } from "@/src/sim/world"
 import { areaOf, overlap } from "./areas"
+import { createCrowd } from "./crowd"
 import { daylightAt } from "./daylight"
 import type { Frame } from "./frame"
 import { makeBed, unmakeBed } from "./beds"
 import { createLights, shadeWindowLight } from "./lights"
-import { makePeopleShapes } from "./people"
 import type { Quality } from "./quality"
 import { buildRoom, FLOORS } from "./room"
 import { createShine } from "./shine"
@@ -54,36 +55,17 @@ export type InnScene = Readonly<{
   dispose: () => void
 }>
 
-/** How high someone bobs as they walk, in tiles, and how often in a second. */
-const BOB = { height: 0.07, perSecond: 5 }
-
 /** A drop falls from this height until its middle is this far above the water. */
 const DROP = { from: 2.1, above: 0.1 }
 
 /** How high the hooks on the wall are, in tiles. */
 const HOOK_HEIGHT = 1.35
 
-/**
- * Where a key is held, from the feet of whoever carries it: to the left on the
- * screen and a little nearer, so neither they nor the furniture ever hide it,
- * whichever way they face.
- */
-const IN_HAND = { x: -0.36, y: 1, z: 0.5 }
-
-/** Someone as they are drawn. */
-type Figure = {
-  mesh: Mesh
-  drops: Mesh
-  /** Where they were when last drawn, whether that was in sight or not. */
-  seen: Place
-}
-
 /** The whole inn in 3D. Everything is made here, and later only moved. */
 export const createInnScene = (world: World, config = CONFIG): InnScene => {
   const scene = new Scene()
   const surfaces = createSurfaces()
   const { material } = surfaces
-  const people = makePeopleShapes()
 
   const lights = createLights(Object.values(world.maps))
   lights.light(material)
@@ -134,7 +116,16 @@ export const createInnScene = (world: World, config = CONFIG): InnScene => {
     inn.add(group)
   }
 
-  const figures = new Map<string, Figure>()
+  const crowd = createCrowd(
+    world,
+    () => {
+      const cloth = surfaces.makeMaterial()
+      lights.light(cloth)
+      return cloth
+    },
+    config,
+  )
+  inn.add(crowd.group, crowd.spares)
 
   /** Draws each fixture as it is now. */
   const fixtures: ((state: GameState, fallen: number) => void)[] = []
@@ -212,9 +203,9 @@ export const createInnScene = (world: World, config = CONFIG): InnScene => {
         mesh.position.set(hook.x, hook.y, hook.z + 0.1)
         mesh.rotation.y = 0
       } else {
-        const carrier = figures.get(`${holder.kind} ${holder.id}`)?.mesh
-        mesh.visible = carrier?.visible ?? false
-        if (carrier) mesh.position.copy(carrier.position).add(IN_HAND)
+        const hand = crowd.keyOf(holder)
+        mesh.visible = hand !== null
+        if (hand) mesh.position.copy(hand)
         // Towards the camera
         mesh.rotation.y = Math.PI / 4
       }
@@ -247,111 +238,8 @@ export const createInnScene = (world: World, config = CONFIG): InnScene => {
     })
   }
 
-  /**
-   * The coat for a player who comes into the game, which they keep: the first
-   * that nobody wears, or the fewest do.
-   */
-  const pickCoat = () => {
-    const worn = [...figures.values()].map(({ mesh }) => mesh.geometry)
-    const wearers = (coat: BufferGeometry) =>
-      worn.filter((each) => each === coat).length
-    return people.managers.toSorted((a, b) => wearers(a) - wearers(b))[0]
-  }
-
-  const showPerson = (
-    name: string,
-    pickLook: () => BufferGeometry,
-    { id, place }: Player | Guest,
-    before: Place | undefined,
-    { alpha, current }: Frame,
-    map: string,
-    reducedMotion: boolean,
-  ) => {
-    let figure = figures.get(name)
-    if (!figure) {
-      const mesh = meshOf(pickLook(), id)
-      const drops = meshOf(people.drops, `${id}: drops`)
-      mesh.add(drops)
-      inn.add(mesh)
-      figure = { mesh, drops, seen: before ?? place }
-      figures.set(name, figure)
-    }
-    const { mesh, seen } = figure
-    // Everyone comes in through a door at the back, so they face away from it.
-    if (seen.map !== place.map) mesh.rotation.y = 0
-    else if (seen.x !== place.x || seen.y !== place.y) {
-      mesh.rotation.y = Math.atan2(place.x - seen.x, place.y - seen.y)
-    }
-    figure.seen = place
-    const isBobbing =
-      !reducedMotion &&
-      before?.map === place.map &&
-      (before.x !== place.x || before.y !== place.y)
-    const seconds = (current.step + alpha) / config.stepsPerSecond
-    const height = isBobbing
-      ? BOB.height * Math.abs(Math.sin(seconds * Math.PI * BOB.perSecond))
-      : 0
-    const { x, y, z } = toSpace(
-      placeBetween(before, place, alpha),
-      height,
-      config,
-    )
-    mesh.position.set(x, y, z)
-    mesh.visible = place.map === map
-    return figure
-  }
-
-  const showPeople = (frame: Frame, map: string, reducedMotion: boolean) => {
-    const { previous, current } = frame
-    const here = new Set([
-      ...current.players.map(({ id }) => `player ${id}`),
-      ...current.guests.map(({ id }) => `guest ${id}`),
-    ])
-    // Before anyone comes in, who may then have their coat.
-    for (const [name, { mesh }] of figures) {
-      if (here.has(name)) continue
-      mesh.removeFromParent()
-      figures.delete(name)
-    }
-    const placeIn = (list: readonly (Player | Guest)[], id: string) =>
-      list.find((each) => each.id === id)?.place
-    for (const player of current.players) {
-      const { drops } = showPerson(
-        `player ${player.id}`,
-        pickCoat,
-        player,
-        placeIn(previous.players, player.id),
-        frame,
-        map,
-        reducedMotion,
-      )
-      drops.visible = false
-    }
-    for (const guest of current.guests) {
-      const { drops } = showPerson(
-        `guest ${guest.id}`,
-        () => people.guest,
-        guest,
-        placeIn(previous.guests, guest.id),
-        frame,
-        map,
-        reducedMotion,
-      )
-      drops.visible = guest.wet
-    }
-  }
-
-  // One of each shape that nothing may be using yet.
-  const spares = new Group()
-  for (const shape of [
-    ...people.managers,
-    people.guest,
-    people.drops,
-    mudShape,
-  ]) {
-    spares.add(meshOf(shape, "spare"))
-  }
-  inn.add(spares)
+  // One that nothing may be using yet.
+  crowd.spares.add(meshOf(mudShape, "spare"))
 
   return {
     scene,
@@ -370,12 +258,12 @@ export const createInnScene = (world: World, config = CONFIG): InnScene => {
       rooms.forEach((room, name) => {
         room.visible = name === map
       })
-      spares.visible = false
+      crowd.spares.visible = false
       const drops = (current.step + alpha) / config.dripSteps
       const fallen = reducedMotion ? 0.7 : drops % 1
       fixtures.forEach((showFixture) => showFixture(current, fallen))
       showMud(current, map)
-      showPeople(frame, map, reducedMotion)
+      crowd.show(frame, map, reducedMotion)
       showKeys(current, map)
       const before = previous.players.find(({ id }) => id === playerId)
       return placeBetween(before?.place, viewer.place, alpha)
@@ -393,10 +281,15 @@ export const createInnScene = (world: World, config = CONFIG): InnScene => {
     dispose() {
       const shapes = new Set<BufferGeometry>()
       scene.traverse((object) => {
-        if (object instanceof Mesh) shapes.add(object.geometry)
+        // People's are the crowd's own.
+        const isOurs =
+          object instanceof Mesh && !(object instanceof SkinnedMesh)
+        if (isOurs) shapes.add(object.geometry)
       })
       shapes.forEach((shape) => shape.dispose())
-      for (const each of [surfaces, shine, lights, surroundings]) each.dispose()
+      for (const each of [surfaces, shine, lights, surroundings, crowd]) {
+        each.dispose()
+      }
     },
   }
 }

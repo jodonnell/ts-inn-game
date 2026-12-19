@@ -8,10 +8,16 @@ import {
   Material,
   Mesh,
   PointLight,
+  ShaderLib,
+  Skeleton,
+  SkinnedMesh,
   Vector3,
   type DirectionalLight,
   type Scene,
 } from "three"
+import { TURN_SECONDS } from "@/src/render/acting"
+import { JOINTS } from "@/src/render/figures"
+import { BODY } from "@/src/render/stance"
 import { createInnScene } from "@/src/render/innScene"
 import type { Frame } from "@/src/render/frame"
 import { PLAINEST, QUALITY_STEPS } from "@/src/render/quality"
@@ -67,6 +73,16 @@ const hall = at("hallway", 10, 8)
 const room1 = at("room-1", 9, 10)
 const room2 = at("room-2", 9, 10)
 
+/** The same a second later, when everyone has turned and settled. */
+const later = ({ previous, current, alpha }: Frame): Frame => {
+  const step = current.step + CONFIG.stepsPerSecond
+  return {
+    previous: { ...previous, step },
+    current: { ...current, step },
+    alpha,
+  }
+}
+
 const sceneOf = (state: GameState, playerId = "ann") => {
   const inn = createInnScene(innWorld)
   inn.show(still(state), playerId)
@@ -101,7 +117,7 @@ describe("the inn's scene", () => {
     inn.show(still(state), "ann")
     expect(shownIn(inn.scene)).toEqual([
       ...["ann", "beams", "doors", "floor", "furniture"],
-      ...["gus", "gus: drops", "halos", "hangings"],
+      ...["gus", "halos", "hangings"],
       ...["key of room-1", "key of room-2", "key rack", "lamps"],
       ...["ornaments", "panes", "rugs", "shades", "walls", "windows"],
     ])
@@ -206,6 +222,18 @@ describe("people", () => {
   })
   const half = 0.71
 
+  /** Where every corner of someone is in the inn, as they hold themselves. */
+  const cornersOf = (scene: Scene, name: string) => {
+    scene.updateMatrixWorld()
+    const mesh = find(scene, name) as SkinnedMesh
+    const { count } = mesh.geometry.getAttribute("position")
+    return Array.from({ length: count }, (_, i) =>
+      mesh.localToWorld(mesh.getVertexPosition(i, new Vector3())),
+    )
+  }
+  const topOf = (scene: Scene, name: string) =>
+    Math.max(...cornersOf(scene, name).map(({ y }) => y))
+
   it.each([
     ["east", 600, 0, [1, 0]],
     ["north", 0, -600, [0, -1]],
@@ -214,21 +242,34 @@ describe("people", () => {
     const { scene, show } = sceneOf(game({ ann: hall }))
     const next = game({ ann: moved(x, y) })
     show({ previous: game({ ann: hall }), current: next, alpha: 0 }, "ann")
+    show(later(still(next)), "ann")
     expect(facing(scene, "ann")).toEqual(way)
-    show(still(next), "ann")
-    expect(facing(scene, "ann")).toEqual(way)
+  })
+
+  it("turn there smoothly, and soon", () => {
+    const { scene, show } = sceneOf(game({ ann: hall }))
+    const turnedAfter = (steps: number) => {
+      show(still(game({ ann: moved(0, -600) }, { step: steps })), "ann")
+      const [, south] = facing(scene, "ann")
+      return south
+    }
+    const turns = [0, 1, 2, 3, 4, 8].map(turnedAfter)
+    expect(turns[0]).toBe(1)
+    expect(turns).toEqual(turns.toSorted((a, b) => b - a))
+    expect(turns[2]).toBeGreaterThan(-1)
+    expect(turns[5]).toBe(-1)
   })
 
   it("turn again when they go another way", () => {
     const { scene, show } = sceneOf(game({ ann: hall }))
     show(still(game({ ann: moved(600, 0) })), "ann")
-    show(still(game({ ann: moved(600, 600) })), "ann")
+    show(later(still(game({ ann: moved(600, 600) }))), "ann")
     expect(facing(scene, "ann")).toEqual([0, 1])
   })
 
   it("turn even if the step they moved in was never drawn", () => {
     const { scene, show } = sceneOf(game({ ann: hall }))
-    show(still(game({ ann: moved(-600, 0) })), "ann")
+    show(later(still(game({ ann: moved(-600, 0) }))), "ann")
     expect(facing(scene, "ann")).toEqual([-1, 0])
   })
 
@@ -236,56 +277,147 @@ describe("people", () => {
     const places = { ann: room1, bob: hall }
     const { scene, show } = sceneOf(game(places))
     show(still(game({ ...places, bob: moved(600, 0) })), "ann")
-    show(still(game({ ann: hall, bob: moved(600, 0) })), "ann")
+    show(later(still(game({ ann: hall, bob: moved(600, 0) }))), "ann")
     expect(facing(scene, "bob")).toEqual([1, 0])
   })
 
   it("face into the room at first, and when they come through a door", () => {
     const { scene, show } = sceneOf(game({ ann: hall }))
     expect(facing(scene, "ann")).toEqual([0, 1])
-    show(still(game({ ann: moved(0, -600) })), "ann")
-    show(still(game({ ann: room1 })), "ann")
+    const north = later(still(game({ ann: moved(0, -600) })))
+    show(north, "ann")
+    // At once, as nobody saw them turn.
+    show(still(game({ ann: room1 }, { step: north.current.step })), "ann")
     expect(facing(scene, "ann")).toEqual([0, 1])
   })
 
-  it("bob as they walk, and stand still when they are still", () => {
-    const { scene, show } = sceneOf(game({ ann: hall }))
-    const heights = [0.2, 0.4, 0.6, 0.8].map((alpha) => {
-      show(
-        { previous: game({ ann: hall }), current: game({ ann: room1 }), alpha },
-        "ann",
-      )
-      const through = spotOf(scene, "ann").y
-      show(
-        {
-          previous: game({ ann: hall }),
-          current: game({ ann: moved(600, 0) }),
-          alpha,
-        },
-        "ann",
-      )
-      const walking = spotOf(scene, "ann").y
-      show(still(game({ ann: moved(600, 0) }, { step: 7 })), "ann")
-      const standing = spotOf(scene, "ann").y
-      expect([through, standing]).toEqual([0, 0])
-      return walking
-    })
-    expect(new Set(heights).size).toBe(4)
-    for (const height of heights) {
-      expect(height).toBeGreaterThanOrEqual(0)
-      expect(height).toBeLessThan(0.15)
+  it("face each other while they talk, and not whoever else is there", () => {
+    const places = { ann: moved(-3200, 0), bob: moved(0, 4800) }
+    const { scene, show } = sceneOf(game(places, { guests: [guestAt(hall)] }))
+    const state = game(places, { guests: [guestAt(hall)] })
+    const talk = { guest: "gus", line: "needsRoom" } as const
+    const [ann, bob] = state.players
+    const talking = { ...state, players: [{ ...ann, talk }, bob] }
+    show(later(still(talking)), "ann")
+    expect(facing(scene, "ann")).toEqual([1, 0])
+    expect(facing(scene, "gus")).toEqual([-1, 0])
+    expect(facing(scene, "bob")).toEqual([0, 1])
+  })
+
+  it("bend over what they work on, until they walk away from it", () => {
+    const state = game({ ann: hall }, { mud: [mudAt("a", hall)] })
+    const working = {
+      ...state,
+      players: [{ ...state.players[0], workIn: 0 }],
     }
+    const { scene, show } = sceneOf(state)
+    const upright = topOf(scene, "ann")
+    show(later(still(working)), "ann")
+    expect(topOf(scene, "ann")).toBeLessThan(upright - 0.08)
+
+    const { current } = later(still(working))
+    const [ann] = current.players
+    const leaving = {
+      ...current,
+      players: [{ ...ann, place: moved(-600, 0) }],
+      step: current.step + 1,
+    }
+    show({ previous: current, current: leaving, alpha: 0.1 }, "ann")
+    expect(topOf(scene, "ann")).toBeGreaterThan(upright - 0.03)
+  })
+
+  it("have nothing left of what they did in the room before", () => {
+    const state = game({ ann: hall }, { mud: [mudAt("a", hall)] })
+    const working = {
+      ...state,
+      players: [{ ...state.players[0], workIn: 0 }],
+    }
+    const { scene, show } = sceneOf(working)
+    const bent = topOf(scene, "ann")
+    const arrived = game({ ann: room1 }, { step: 1 })
+    show(still(arrived), "ann")
+    const upright = topOf(sceneOf(arrived).scene, "ann")
+    expect(upright).toBeGreaterThan(bent + 0.08)
+    expect(topOf(scene, "ann")).toBeCloseTo(upright, 5)
+  })
+
+  it("take turns to speak, with a hand up", () => {
+    const guests = [guestAt(hall)]
+    const state = game({ ann: moved(-3200, 0) }, { guests })
+    const talk = { guest: "gus", line: "needsRoom" } as const
+    const players = [{ ...state.players[0], talk }]
+    const { scene, show } = createInnScene(innWorld)
+    const handOf = (name: string) => {
+      const { skeleton } = find(scene, name) as SkinnedMesh
+      const forearm = skeleton.bones[JOINTS.indexOf("rightForearm")]
+      return forearm.localToWorld(new Vector3(0, -BODY.arm.lower, 0)).y
+    }
+    const spoke = { ann: 0, gus: 0, both: 0 }
+    const round = TURN_SECONDS * CONFIG.stepsPerSecond
+    for (let step = 0; step < round; step += 1) {
+      show(still({ ...state, players, step }), "ann")
+      scene.updateMatrixWorld()
+      const [ann, gus] = ["ann", "gus"].map((name) => handOf(name) > 0.58)
+      if (ann) spoke.ann += 1
+      if (gus) spoke.gus += 1
+      if (ann && gus) spoke.both += 1
+    }
+    expect(spoke.ann).toBeGreaterThan(round / 5)
+    expect(spoke.gus).toBeGreaterThan(round / 5)
+    expect(spoke.both).toBe(0)
+  })
+
+  /** Walks 20 steps to the east, drawn four times in each. */
+  const walkEast = (reducedMotion = false) => {
+    const inn = sceneOf(game({ ann: hall }))
+    const at = (step: number) => game({ ann: moved(step * 600, 0) }, { step })
+    const pictures = Array.from({ length: 80 }, (_, i) => {
+      const step = Math.floor(i / 4)
+      const [previous, current] = [at(step), at(step + 1)]
+      inn.show({ previous, current, alpha: (i % 4) / 4 }, "ann", reducedMotion)
+      return cornersOf(inn.scene, "ann")
+    })
+    return { ...inn, pictures, at }
+  }
+
+  it.each([false, true])(
+    "walk without sliding (reduced motion: %s)",
+    (reducedMotion) => {
+      const { pictures } = walkEast(reducedMotion)
+      // Once they have turned, the soles on the floor stay where they are.
+      let planted = 0
+      pictures.slice(24, -1).forEach((before, i) => {
+        const after = pictures[25 + i]
+        before.forEach((corner, at) => {
+          if (corner.y > 1e-6 || after[at].y > 1e-6) return
+          planted += 1
+          expect(after[at].distanceTo(corner)).toBeLessThan(0.012)
+        })
+      })
+      expect(planted).toBeGreaterThan(200)
+    },
+  )
+
+  it("bob a little as they walk, and stand still when they are still", () => {
+    const { scene, show, pictures, at } = walkEast()
+    const tops = pictures.map((all) => Math.max(...all.map(({ y }) => y)))
+    const spread = Math.max(...tops.slice(20)) - Math.min(...tops.slice(20))
+    expect(spread).toBeGreaterThan(0.02)
+    expect(spread).toBeLessThan(0.15)
+
+    const stopped = [40, 47].map((step) => {
+      show(still({ ...at(20), step }), "ann")
+      return cornersOf(scene, "ann")
+    })
+    expect(stopped[0]).toEqual(stopped[1])
   })
 
   it("don't bob with reduced motion", () => {
-    const { scene, show } = sceneOf(game({ ann: hall }))
-    const walking: Frame = {
-      previous: game({ ann: hall }),
-      current: game({ ann: moved(600, 0) }),
-      alpha: 0.5,
-    }
-    show(walking, "ann", true)
-    expect(spotOf(scene, "ann").y).toBe(0)
+    const { pictures } = walkEast(true)
+    const tops = pictures
+      .slice(20)
+      .map((all) => Math.max(...all.map(({ y }) => y)))
+    expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(0.002)
   })
 
   it("are told apart: the first player, the second and a guest", () => {
@@ -315,16 +447,16 @@ describe("people", () => {
     expect(coatOf("eve")).toBe(bob)
   })
 
-  it("drip only while they are wet", () => {
+  it("look wet only while they are", () => {
     const wet = guestAt(hall)
     const { scene, show } = sceneOf(game({ ann: hall }, { guests: [wet] }))
-    expect(shownIn(scene)).toContain("gus: drops")
-    show(
-      still(game({ ann: hall }, { guests: [{ ...wet, wet: false }] })),
-      "ann",
-    )
-    expect(shownIn(scene)).toContain("gus")
-    expect(shownIn(scene)).not.toContain("gus: drops")
+    const shapeNow = () => (find(scene, "gus") as Mesh).geometry
+    const soaked = shapeNow()
+    const dry = game({ ann: hall }, { guests: [{ ...wet, wet: false }] })
+    show(still(dry), "ann")
+    expect(shapeNow()).not.toBe(soaked)
+    show(still(game({ ann: hall }, { guests: [wet] })), "ann")
+    expect(shapeNow()).toBe(soaked)
   })
 
   it("are always in sight from the chest up, beside a bed or a leak too", () => {
@@ -495,8 +627,19 @@ describe("keys", () => {
     )
   })
 
+  /** The eight ways people walk, as steps on the map. */
+  const WAYS = [-1, 0, 1].flatMap((x) =>
+    [-1, 0, 1].flatMap((y) => (x === 0 && y === 0 ? [] : [{ x, y }])),
+  )
+  /** On the ring of a key, its shaft and its tag. */
+  const PARTS = [
+    [0.1, 0],
+    [0, -0.2],
+    [-0.12, -0.2],
+  ]
+
   it.each(["player", "guest"] as const)(
-    "go along with the %s who carries them, in sight",
+    "are in the hand of the %s who carries them, in sight",
     (kind) => {
       const id = kind === "player" ? "bob" : "gus"
       const places = { ann: room1, bob: room1 }
@@ -508,24 +651,36 @@ describe("keys", () => {
       const { scene, show } = sceneOf(state)
       expect(shownIn(scene)).toContain(key)
       expect(shownIn(scene)).not.toContain("key of room-2")
-      expect(spotOf(scene, key).distanceTo(spotOf(scene, id))).toBeLessThan(1.5)
 
       // Whichever way they face.
-      for (const [x, y] of [
-        [600, 0],
-        [-600, 0],
-        [0, 600],
-        [0, -600],
-      ]) {
-        const there = { ...room1, x: room1.x + x, y: room1.y + y }
+      for (const { x, y } of WAYS) {
+        const there = {
+          ...room1,
+          x: room1.x + x * 600,
+          y: room1.y + y * 600,
+        }
         const walked =
           kind === "player"
             ? game({ ...places, bob: there }, { keys })
             : game(places, { keys, guests: [guestAt(there)] })
         show(still(state), "ann")
-        show(still(walked), "ann")
-        find(scene, "ann").visible = false
-        expect(isInSight(scene, spotOf(scene, key))).toBe(true)
+        show(later(still(walked)), "ann")
+        for (const name of ["ann", kind === "player" ? "gus" : "bob"]) {
+          const other = scene.getObjectByName(name)
+          if (other) other.visible = false
+        }
+        const carried = find(scene, key)
+        for (const [right, up] of PARTS) {
+          const part = carried.localToWorld(new Vector3(right, up, 0))
+          const where = `${right}, ${up} of it facing ${x}, ${y}`
+          expect(seenAt(carried, part), where).toBe(key)
+          expect(isInSight(find(scene, id), part), where).toBe(true)
+        }
+        // At the end of an arm, and over the hips
+        const held = spotOf(scene, key).sub(spotOf(scene, id))
+        expect(held.y).toBeGreaterThan(0.7)
+        expect(Math.hypot(held.x, held.z)).toBeLessThan(0.6)
+        expect(Math.hypot(held.x, held.z)).toBeGreaterThan(0.3)
       }
     },
   )
@@ -539,14 +694,20 @@ describe("keys", () => {
         "room-2": "rack",
       } as const
       const { scene, show } = createInnScene(innWorld)
-      // On its ring, its shaft and its tag
-      const parts = [
-        [0.1, 0],
-        [0, -0.2],
-        [-0.12, -0.2],
-      ]
+      const start = at(map, 9, 8.6)
+      const facing = WAYS.map(({ x, y }) => {
+        show(still(game({ ann: start }, { keys })), "ann")
+        const there = { ...start, x: start.x + x * 600, y: start.y + y * 600 }
+        show(later(still(game({ ann: there }, { keys }))), "ann")
+        scene.updateMatrixWorld()
+        const carried = find(scene, key)
+        return PARTS.map(([right, up]) =>
+          carried
+            .localToWorld(new Vector3(right, up, 0))
+            .sub(find(scene, "ann").position),
+        )
+      })
       // Only they move: what is around them can be looked through once.
-      show(still(game({ ann: at(map, 9, 8.6) }, { keys })), "ann")
       const moving = ["ann", key]
       if (map === "room-2") moving.push("leak-1: drop")
       for (const name of moving) find(scene, name).visible = false
@@ -560,22 +721,64 @@ describe("keys", () => {
             const spot = { map, x: floor.x + right, y: floor.y + down }
             if (isStuck(spot, room, CONFIG)) continue
             spots += 1
-            show(still(game({ ann: spot }, { keys })), "ann")
-            scene.updateMatrixWorld()
-            const carried = find(scene, key)
-            for (const [x, y] of parts) {
-              const part = carried.localToWorld(new Vector3(x, y, 0))
-              const where = `${x}, ${y} of it at ${spot.x / 3200}, ${spot.y / 3200}`
-              expect(seenAt(carried, part), where).toBe(key)
-              expect(isInSight(find(scene, "ann"), part), where).toBe(true)
-              expect(isPastRoom(part), where).toBe(true)
-            }
+            const { x, z } = toSpace(spot)
+            facing.forEach((parts, way) =>
+              parts.forEach((part, i) => {
+                const { x: east, y: south } = WAYS[way]
+                const where = `part ${i} at ${x}, ${z}, facing ${east}, ${south}`
+                const point = part.clone().add({ x, y: 0, z })
+                expect(isPastRoom(point), where).toBe(true)
+              }),
+            )
           }
         }
       }
       expect(spots).toBeGreaterThan(100)
     },
   )
+
+  describe("of someone who walks about", () => {
+    const keys = {
+      "room-1": { kind: "player", id: "ann" },
+      "room-2": "rack",
+    } as const
+    /** Where the key is from whoever has it. */
+    const held = (scene: Scene) => spotOf(scene, key).sub(spotOf(scene, "ann"))
+    const north = { ...hall, y: hall.y - 600 }
+
+    it("are in the raised hand at once when they come through a door", () => {
+      const { scene, show } = sceneOf(game({ ann: hall }, { keys }))
+      const walked = later(still(game({ ann: north }, { keys })))
+      show(walked, "ann")
+      const step = walked.current.step + 1
+      const arrived = game({ ann: room1 }, { keys, step })
+      show(still(arrived), "ann")
+      const before = held(sceneOf(arrived).scene)
+      expect(held(scene).distanceTo(before)).toBeCloseTo(0, 5)
+    })
+
+    it("go over into the other hand without a jump", () => {
+      const { scene, show } = sceneOf(game({ ann: north }, { keys }))
+      show(later(still(game({ ann: north }, { keys }))), "ann")
+      const start = held(scene)
+      let last = start
+      let furthest = 0
+      const { step } = later(still(game({ ann: north }))).current
+      for (let i = 1; i <= 40; i += 1) {
+        // Ten pictures in each step of the game
+        const state = game(
+          { ann: { ...north, y: north.y - 600 } },
+          { keys, step: step + Math.floor(i / 10) },
+        )
+        show({ ...still(state), alpha: (i % 10) / 10 }, "ann")
+        const now = held(scene)
+        furthest = Math.max(furthest, now.distanceTo(last))
+        last = now
+      }
+      expect(last.distanceTo(start)).toBeGreaterThan(0.05)
+      expect(furthest).toBeLessThan(0.15)
+    })
+  })
 
   it("hang nowhere else when the one who has them is in another room", () => {
     const keys = {
@@ -633,6 +836,20 @@ describe("the light", () => {
         ).toHaveLength(2)
       }
     }
+  })
+
+  it("comes through windows onto people too, but not in the plainest", () => {
+    const { scene, setQuality } = sceneOf(game({ ann: hall }))
+    const { material } = find(scene, "ann") as SkinnedMesh
+    const shaderOf = (each: Material) => {
+      const { vertexShader, fragmentShader } = ShaderLib.lambert
+      const shader = { uniforms: {}, vertexShader, fragmentShader }
+      each.onBeforeCompile(shader as never, undefined as never)
+      return shader.fragmentShader
+    }
+    expect(shaderOf(material as Material)).toContain("#define WINDOW_LIGHT")
+    setQuality(QUALITY_STEPS[PLAINEST])
+    expect(shaderOf(material as Material)).not.toContain("#define WINDOW_LIGHT")
   })
 
   it("is simple in the plainest picture, with no light through windows", () => {
@@ -704,11 +921,13 @@ describe("the light", () => {
 
 describe("the things the scene is made of", () => {
   const partsOf = (scene: Scene) => {
-    const parts = new Set<BufferGeometry | Material>()
+    const parts = new Set<BufferGeometry | Material | Skeleton>()
     let lights = 0
     scene.traverse((object) => {
       if (object instanceof Light) lights += 1
       if (!(object instanceof Mesh)) return
+      if (object instanceof SkinnedMesh) parts.add(object.skeleton)
+      if (object.customDepthMaterial) parts.add(object.customDepthMaterial)
       parts.add(object.geometry)
       parts.add(object.material)
     })
@@ -721,16 +940,45 @@ describe("the things the scene is made of", () => {
     const mud = Array.from({ length: 300 }, (_, i) => mudAt(`${i}`, hall))
     const guests = [guestAt(hall), { ...guestAt(hall), id: "gil" }]
     inn.show(
-      still(
-        game({ ann: hall, bob: hall, cat: hall }, { mud, guests, step: 9000 }),
-      ),
+      still(game({ ann: hall, bob: hall }, { mud, guests, step: 9000 })),
       "ann",
     )
+    // Someone leaves, and comes back.
+    inn.show(still(game({ ann: hall })), "ann")
+    inn.show(still(game({ ann: hall, bob: hall }, { guests })), "ann")
     const after = partsOf(inn.scene)
     expect(after.lights).toBe(before.lights)
     expect([...after.parts].filter((part) => !before.parts.has(part))).toEqual(
       [],
     )
+  })
+
+  it("bend with a material of their own, or three.js would redo its shader", () => {
+    const { scene } = sceneOf(game({ ann: hall }))
+    const [bending, stiff] = [new Set<unknown>(), new Set<unknown>()]
+    scene.traverse((object) => {
+      if (object instanceof SkinnedMesh) bending.add(object.material)
+      else if (object instanceof Mesh) stiff.add(object.material)
+    })
+    expect(bending.size).toBeGreaterThan(0)
+    for (const material of bending) expect(stiff).not.toContain(material)
+  })
+
+  it("are shared by more players than there are looks", () => {
+    const { scene, show } = sceneOf(game({ ann: hall }))
+    const { parts: before } = partsOf(scene)
+    show(still(game({ ann: hall, bob: hall, cat: hall })), "ann")
+    expect(shownIn(scene)).toContain("cat")
+    const keys = [...before].map(
+      (part) => part instanceof Material && part.customProgramCacheKey(),
+    )
+    for (const part of partsOf(scene).parts) {
+      if (part instanceof BufferGeometry) expect(before).toContain(part)
+      // Another material has no shader of its own.
+      if (part instanceof Material) {
+        expect(keys).toContain(part.customProgramCacheKey())
+      }
+    }
   })
 
   it("can all be shown at once, to get them ready before the game", () => {
@@ -755,6 +1003,16 @@ describe("the things the scene is made of", () => {
   it("are all freed at the end, once", () => {
     const inn = sceneOf(game({ ann: hall }, { guests: [guestAt(hall)] }))
     const { parts } = partsOf(inn.scene)
+    const freed = [...parts].map((part) => vi.spyOn(part, "dispose"))
+    inn.dispose()
+    for (const spy of freed) expect(spy).toHaveBeenCalledOnce()
+  })
+
+  it("are freed even if nobody uses them any more", () => {
+    const inn = createInnScene(innWorld)
+    const { parts } = partsOf(inn.scene)
+    const wet = [guestAt(hall), { ...guestAt(hall), id: "gil" }]
+    inn.show(still(game({ ann: hall }, { guests: wet })), "ann")
     const freed = [...parts].map((part) => vi.spyOn(part, "dispose"))
     inn.dispose()
     for (const spy of freed) expect(spy).toHaveBeenCalledOnce()
