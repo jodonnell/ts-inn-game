@@ -8,7 +8,7 @@ const alone = createGame(innWorld, { seed: 7, players: ["ann"] })
 const inDifferentRooms: GameState = {
   ...createGame(innWorld, { seed: 7, players: ["ann", "bob"] }),
   players: [
-    { id: "ann", place: innWorld.playerStart },
+    { id: "ann", place: innWorld.playerStarts[0] },
     { id: "bob", place: innWorld.guestRooms["room-2"].guestDestination },
   ],
 }

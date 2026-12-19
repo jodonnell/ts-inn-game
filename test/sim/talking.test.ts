@@ -82,7 +82,7 @@ const world: World = {
       fixtures: [],
     },
   },
-  playerStart: { map: "hall", x: 5000, y: 5000 },
+  playerStarts: [{ map: "hall", x: 5000, y: 5000 }],
   desk: { map: "hall", x: 5000, y: 5000 },
   guestRooms: { den: guestRoom(20000, "1"), loft: guestRoom(24000, "2") },
 }
@@ -824,11 +824,23 @@ describe("guests and keys in random play", () => {
     ...room,
     fixtures: fixtures.map((each) => ({ ...each, id: `${each.id}${end}` })),
   })
-  /** The inn with two more rooms, one dry, so a complaint can be settled. */
+  const { hallway } = innWorld.maps
+  /**
+   * The inn with two more rooms, one dry, so a complaint can be settled. No door
+   * leads to the manager's room, where wanderers would only lose time.
+   */
   const bigInn: World = {
     ...innWorld,
     maps: {
       ...innWorld.maps,
+      hallway: {
+        ...hallway,
+        doors: hallway.doors.map((door) =>
+          door.to.map === "manager-room"
+            ? { ...door, to: hallway.doors[0].to }
+            : door,
+        ),
+      },
       "room-3": renamed(leaking, "-3"),
       "room-4": renamed(dry, "-4"),
     },

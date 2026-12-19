@@ -2,7 +2,9 @@ import type { BufferGeometry } from "three"
 import type { Fixture, Furniture, Standing } from "@/src/sim/world"
 import { inset, middleOf } from "./areas"
 import { basin, bath, toilet } from "./bathroom"
+import { ownBed } from "./beds"
 import { flowers, pottedPlant } from "./foliage"
+import { chair, daybed } from "./seats"
 import {
   ball,
   BRASS,
@@ -15,6 +17,7 @@ import {
   rod,
   spindle,
   varnished,
+  WALNUT,
   type Area,
   type Corner,
 } from "./shapes"
@@ -26,7 +29,6 @@ import {
 
 export type Piece = Furniture["kind"] | Standing["kind"]
 
-const WALNUT = { body: 0x7b4528, front: 0x9c5c36, dark: 0x5a301d }
 const MAHOGANY = { body: 0x74301f, front: 0x94442b, dark: 0x4f2016 }
 const LEATHER = 0x8c5a34
 
@@ -35,6 +37,7 @@ type Wood = typeof WALNUT
 /** How high things stand that are put on these. */
 export const TOPS = {
   ...{ cabinet: 0.82, desk: 0.88, wardrobe: 1.6, nightstand: 0.58 },
+  bureau: 0.76,
 } satisfies Partial<Record<Piece, number>>
 
 /** How high things are that sunlight in the air ends at, if they fill its way. */
@@ -443,6 +446,81 @@ const nightstand = (area: Area) => {
   ]
 }
 
+/** To write at: a drawer over the knees, and three beside them. */
+const bureau = (area: Area) => {
+  const { body, front: pale, dark }: Wood = WALNUT
+  const [x, z] = [area.x + 0.06, area.z + 0.03]
+  const [width, depth] = [area.width - 0.12, 0.72 * area.depth]
+  const face = z + depth
+  const top = TOPS.bureau
+  const [east, pedestal] = [x + width - 0.03, 0.75]
+  const west = { from: x + 0.03, to: east - pedestal }
+  const rows = [
+    [0.16, 0.34],
+    [0.365, 0.505],
+    [0.53, 0.65],
+  ] as const
+  const edges = [east - pedestal + 0.05, east - 0.05] as const
+  return [
+    wood({ x, z, width, depth: depth + 0.04 }, top - 0.05, 0.05, pale, 0.02),
+    cover(
+      block(
+        { x: x + 0.1, z: z + 0.1, width: width - 0.2, depth: depth - 0.16 },
+        top - 0.004,
+        0.006,
+        0x2f6454,
+        0,
+      ),
+      "plain",
+      0.3,
+    ),
+    // Over the knees
+    wood(
+      { x: west.from, z, width: west.to - west.from, depth },
+      top - 0.19,
+      0.145,
+      body,
+      0.012,
+    ),
+    front([west.from + 0.08, west.to - 0.04], face, [0.59, 0.69], pale),
+    knob((west.from + west.to) / 2 + 0.02, 0.64, face + 0.028, 0.025),
+    wood(
+      { x: west.from + 0.04, z, width: west.to - west.from, depth: 0.03 },
+      0.2,
+      0.4,
+      dark,
+      0,
+    ),
+    ...[z + 0.05, face - 0.05].map((south) =>
+      foot(west.from + 0.05, south, top - 0.18, 0.045, dark),
+    ),
+    // And beside them
+    upright(
+      { x: east - pedestal, z, width: pedestal, depth },
+      0.1,
+      top - 0.15,
+      body,
+      0.015,
+    ),
+    ...rows.flatMap((row) => [
+      front(edges, face, row, pale),
+      knob(
+        (edges[0] + edges[1]) / 2,
+        (row[0] + row[1]) / 2,
+        face + 0.028,
+        0.025,
+      ),
+    ]),
+    side([z + 0.07, face - 0.06], east, [0.18, top - 0.13], pale),
+    ...feet(
+      { x: east - pedestal, z, width: pedestal, depth },
+      0.11,
+      0.05,
+      dark,
+    ),
+  ]
+}
+
 /** A travelling trunk, with straps over its lid. */
 const trunk = ({ x, z, width, depth }: Area) => {
   const body = {
@@ -588,7 +666,8 @@ export const FURNITURE: Readonly<
   Record<Piece, (area: Area) => BufferGeometry[]>
 > = {
   ...{ cabinet: chest, desk, wardrobe, nightstand, trunk, umbrellas },
-  ...{ toilet, bath, basin },
+  ...{ toilet, bath, basin, daybed, bureau, chair },
+  bed: (area) => [ownBed(area)],
   plant: (area) =>
     pottedPlant(middleOf(area), 0, Math.min(1.02, 1.2 * area.width), 0xc9724a),
   vase: (area) => flowers(middleOf(area), 0, 1.02),

@@ -74,6 +74,7 @@ const still = (state: GameState): Frame => ({
 const hall = at("hallway", 10, 8)
 const room1 = at("room-1", 9, 10)
 const room2 = at("room-2", 9, 10)
+const ownRoom = at("manager-room", 4, 7)
 
 /** The same a second later, when everyone has turned and settled. */
 const later = ({ previous, current, alpha }: Frame): Frame => {
@@ -1305,7 +1306,7 @@ describe("the light", () => {
     lightsIn(scene).filter((light) => light instanceof PointLight)
 
   it("comes from every lamp in the room", () => {
-    for (const place of [hall, room1, room2]) {
+    for (const place of [hall, room1, room2, ownRoom]) {
       const { scene } = sceneOf(game({ ann: place }))
       const lit = lampsIn(scene).filter(({ intensity }) => intensity > 0)
       const bulbs = lampSpots(innWorld.maps[place.map])
@@ -1322,7 +1323,7 @@ describe("the light", () => {
   it("has as many lights in every room and at every hour", () => {
     const { scene, show } = sceneOf(game({ ann: hall }))
     const before = lightsIn(scene)
-    for (const place of [room1, room2, hall]) {
+    for (const place of [room1, room2, ownRoom, hall]) {
       for (const step of [START, NOON, NIGHT]) {
         show(still(game({ ann: place }, { step })), "ann")
         // With one more or less, every shader would be made again.

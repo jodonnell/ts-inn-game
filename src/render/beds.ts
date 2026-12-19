@@ -126,7 +126,7 @@ const frame = ({ x, z, width, depth }: Area) => {
 const plump = (value: number) => Math.sign(value) * Math.abs(value) ** 0.55
 
 /** A pillow around this spot, turned by so much and tipped up at its back. */
-const pillow = (
+export const pillow = (
   x: number,
   z: number,
   {
@@ -169,23 +169,32 @@ const patchwork = (column: number, row: number) =>
 
 const quilted = (shape: BufferGeometry) => cover(shape, "sprigs", 0)
 
-/** The quilt pulled up and smooth, its sheet folded over, pillows straight. */
-export const makeBed = (area: Area) => {
+type Cover = Readonly<{
+  /** How many patches go across its quilt and along it. */
+  patches: readonly [across: number, along: number]
+  patch: (column: number, row: number) => number
+  blanket: number
+  hem: number
+  pillows: readonly BufferGeometry[]
+}>
+
+/** The quilt pulled up and smooth, and its sheet folded over. */
+const coveredBed = (area: Area, look: Cover) => {
   const { x, z, width, depth } = area
   const middle = x + width / 2
+  const [across, along] = look.patches
   const flat = width / 2 - MATTRESS.side + 0.015
   const hang = 0.26
   const top = MATTRESS.top + 0.018
   const [head, foot] = [z + 0.78, z + depth - MATTRESS.foot + 0.005]
   /** Across the bed from -1 to 1, hanging down at both sides. */
-  const lie = (across: number, down: number, lift: number) => {
-    const along = across * (flat + hang)
-    const over = Math.max(0, Math.abs(along) - flat)
+  const lie = (aside: number, down: number, lift: number) => {
+    const out = aside * (flat + hang)
+    const over = Math.max(0, Math.abs(out) - flat)
     const fold = over > 0 ? 0.012 * Math.sin(down * 17) : 0
     return [
-      middle +
-        Math.sign(along) * (Math.min(flat, Math.abs(along)) + lift + fold),
-      top + lift - over - (over > 0 ? 0 : 0.012 * Math.abs(across) ** 6),
+      middle + Math.sign(out) * (Math.min(flat, Math.abs(out)) + lift + fold),
+      top + lift - over - (over > 0 ? 0 : 0.012 * Math.abs(aside) ** 6),
       down,
     ] as const
   }
@@ -203,27 +212,53 @@ export const makeBed = (area: Area) => {
     )
   return join([
     ...frame(area),
-    pillow(x + 0.55, z + 0.37),
-    pillow(x + width - 0.55, z + 0.37),
-    pillow(middle, z + 0.57, {
-      ...{ tip: 0.5, color: THROW, size: [0.42, 0.34, 0.15] },
-      bottom: MATTRESS.top + 0.04,
-    }),
+    ...look.pillows,
     quilted(
       strip(
         [head, foot],
         0,
-        (u, v) => patchwork(Math.floor(u * 7), Math.floor(v * 4)),
+        (u, v) => look.patch(Math.floor(u * across), Math.floor(v * along)),
         12,
       ),
     ),
     // The sheet folded over it, and a blanket over its foot
     strip([head - 0.02, head + 0.17], 0.014, SHEET),
-    strip([head + 0.13, head + 0.145], 0.0165, THROW),
-    strip([foot - 0.34, foot - 0.06], 0.012, THROW),
-    strip([foot - 0.31, foot - 0.28], 0.0145, HEM),
-    strip([foot - 0.12, foot - 0.09], 0.0145, HEM),
+    strip([head + 0.13, head + 0.145], 0.0165, look.blanket),
+    strip([foot - 0.34, foot - 0.06], 0.012, look.blanket),
+    strip([foot - 0.31, foot - 0.28], 0.0145, look.hem),
+    strip([foot - 0.12, foot - 0.09], 0.0145, look.hem),
   ])
+}
+
+/** A guest's bed, as it should be, with its pillows straight. */
+export const makeBed = (area: Area) => {
+  const { x, z, width } = area
+  return coveredBed(area, {
+    ...{ patches: [7, 4], patch: patchwork, blanket: THROW, hem: HEM },
+    pillows: [
+      pillow(x + 0.55, z + 0.37),
+      pillow(x + width - 0.55, z + 0.37),
+      pillow(x + width / 2, z + 0.57, {
+        ...{ tip: 0.5, color: THROW, size: [0.42, 0.34, 0.15] },
+        bottom: MATTRESS.top + 0.04,
+      }),
+    ],
+  })
+}
+
+/** The manager's: for one, always made, and in colours that no guest's has. */
+export const ownBed = (area: Area) => {
+  const quilt = [0xb5503a, 0xc4654a, 0xa34632]
+  return coveredBed(area, {
+    patches: [5, 4],
+    patch: (column, row) => quilt[(column + row * 2) % quilt.length],
+    ...{ blanket: 0x3b5a94, hem: 0xe9c46a },
+    pillows: [
+      pillow(area.x + area.width / 2, area.z + 0.37, {
+        size: [0.62, 0.42, 0.19],
+      }),
+    ],
+  })
 }
 
 /**

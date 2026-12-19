@@ -68,12 +68,12 @@ const hallway: RoomPlan = {
     "room-1-door": { x: 4, y: 8 },
     "room-2-door": { x: 12, y: 8 },
     desk: { x: 17, y: 8 },
+    "manager-room-door": { x: 20, y: 8 },
   },
   doors: [
     { ...box(3, 6, 2, 1), to: { map: "room-1", marker: "entrance" } },
     { ...box(11, 6, 2, 1), to: { map: "room-2", marker: "entrance" } },
-    // There is no room 3 yet, so this one leads to room 1 too.
-    { ...box(19, 6, 2, 1), to: { map: "room-1", marker: "entrance" } },
+    { ...box(19, 6, 2, 1), to: { map: "manager-room", marker: "entrance" } },
   ],
   fixtures: [],
 }
@@ -187,9 +187,81 @@ const room2: RoomPlan = {
   ],
 }
 
+/** Where the manager lives. No guest comes here, and nothing in it is a job. */
+const managerRoom: RoomPlan = {
+  width: 10,
+  height: 10,
+  walls: [
+    box(1, 1, 8, 3), // back wall
+    box(0, 4, 1, 5), // left wall
+    box(9, 4, 1, 5), // right wall
+    box(1, 9, 8, 1), // front wall
+  ],
+  furniture: [
+    { ...box(1, 4, 1, 2), kind: "bed" },
+    { ...box(2, 4, 1, 1), kind: "nightstand" },
+    { ...box(1, 7, 1, 2), kind: "daybed" },
+    { ...box(7, 4, 2, 1), kind: "bureau" },
+    { ...box(7, 5, 1, 1), kind: "chair" },
+    { ...box(8, 8, 1, 1), kind: "plant" },
+  ],
+  floors: [{ ...box(1, 4, 8, 5), kind: "manager" }],
+  // Both light the bed, and the floor beside it
+  windows: [
+    { x: 1.8, y: 4, facing: "south", width: 1, sill: 1.12 },
+    { x: 1, y: 5, facing: "east", width: 1.2, sill: 0.9 },
+  ],
+  lamps: [
+    { x: 2.8, y: 4, facing: "south", kind: "bedside" },
+    { x: 6.95, y: 4, facing: "south", kind: "wall" },
+    { x: 1, y: 6.45, facing: "east", kind: "wall" },
+  ],
+  scenery: {
+    rugs: [{ ...box(3.2, 6.2, 3.8, 2.3), kind: "kilim" }],
+    // Between the bed and the daybed
+    standing: [{ ...box(1.1, 6.1, 0.8, 0.8), kind: "trunk" }],
+    hanging: [
+      { x: 1.8, y: 4, facing: "south", width: 1.5, kind: "curtains" },
+      { x: 1, y: 5, facing: "east", width: 1.6, kind: "valance" },
+      { x: 3.5, y: 4, facing: "south", width: 0.55, kind: "seascape" },
+      { x: 6.4, y: 4, facing: "south", width: 0.7, kind: "jacket" },
+      { x: 8, y: 4, facing: "south", width: 1.1, kind: "notes" },
+      { x: 1, y: 8, facing: "east", width: 1.5, kind: "shelf" },
+    ],
+    onTop: [
+      // At the back of the nightstand, whose front is free for a telephone
+      { x: 2.3, y: 4.15, kind: "mug" },
+      { x: 7.32, y: 4.28, kind: "lamp" },
+      { x: 7.85, y: 4.5, kind: "papers" },
+      { x: 8.55, y: 4.3, kind: "books" },
+      { x: 8.3, y: 4.6, kind: "mug" },
+    ],
+  },
+  markers: {
+    entrance: { x: 5, y: 5 },
+    // Where players start: the first two where they would get up
+    "by-bed": { x: 2.6, y: 5.6 },
+    "by-daybed": { x: 2.6, y: 7.9 },
+    "on-rug": { x: 4.4, y: 7.2 },
+    "by-desk": { x: 6.2, y: 7.2 },
+  },
+  doors: [
+    { ...box(4, 4, 2, 1), to: { map: "hallway", marker: "manager-room-door" } },
+  ],
+  fixtures: [],
+}
+
 const inn: InnPlan = {
-  rooms: { hallway, "room-1": room1, "room-2": room2 },
-  playerStart: { map: "hallway", marker: "room-1-door" },
+  rooms: {
+    ...{ hallway, "room-1": room1, "room-2": room2 },
+    "manager-room": managerRoom,
+  },
+  playerStarts: [
+    { map: "manager-room", marker: "by-bed" },
+    { map: "manager-room", marker: "by-daybed" },
+    { map: "manager-room", marker: "on-rug" },
+    { map: "manager-room", marker: "by-desk" },
+  ],
   desk: { map: "hallway", marker: "desk" },
   guestRooms: {
     "room-1": {

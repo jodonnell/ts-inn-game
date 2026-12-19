@@ -35,10 +35,14 @@ import {
  * facing south, with their arms straight down.
  */
 
+/** The colours of the manager's suit. */
+export const MANAGER_SUIT = { navy: 0x325292, lapel: 0x4a69ad, tie: 0xc9982f }
+
 /** The manager: a moustache, a navy suit, and not a hair out of place. */
 const firstManager = () => {
   const [skin, hair] = [0xf0bd95, 0x3d2619]
-  const [navy, lapel, shirt, tie] = [0x325292, 0x4a69ad, 0xfdf8ee, 0xc9982f]
+  const { navy, lapel, tie } = MANAGER_SUIT
+  const shirt = 0xfdf8ee
   const lapels = SIDES.map((side) => {
     const sign = signOf(side)
     // Wide at the collar, and down to the button

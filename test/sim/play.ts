@@ -257,6 +257,14 @@ export class Person {
   }
 }
 
+/** Leaves the bedroom, where everyone starts, and goes on with the script. */
+function* fromTheHallway(me: Person, script: (me: Person) => Script): Script {
+  if (me.self.place.map === "manager-room") {
+    yield* me.goThroughDoorTo("hallway")
+  }
+  yield* script(me)
+}
+
 type Scripts = Readonly<Record<string, (me: Person) => Script>>
 
 /** A new game, and everything that has been done in it. */
@@ -280,7 +288,7 @@ export class Story {
   play(scripts: Scripts) {
     const running = Object.entries(scripts).map(([id, script]) => ({
       id,
-      script: script(new Person(this, id)),
+      script: fromTheHallway(new Person(this, id), script),
     }))
     for (;;) {
       // Everyone decides from the state before the step.

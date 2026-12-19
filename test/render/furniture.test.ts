@@ -7,6 +7,7 @@ import { coversOf } from "./looking"
 /** How much of the floor each covers in the inn, where it isn't a tile. */
 const SIZES: Partial<Record<Piece, readonly [width: number, depth: number]>> = {
   ...{ wardrobe: [2, 1], trunk: [0.8, 1.4], bath: [0.95, 2.1] },
+  ...{ bed: [1, 2], daybed: [1, 2], bureau: [2, 1] },
   ...{ nightstand: [0.8, 0.8], basin: [0.85, 0.65], umbrellas: [0.7, 0.7] },
 }
 const build = (piece: Piece) => {
@@ -31,7 +32,9 @@ describe("furniture", () => {
     expect(box.max.x).toBeLessThanOrEqual(area.x + area.width)
     expect(box.min.z).toBeGreaterThanOrEqual(area.z)
     expect(box.max.z).toBeLessThanOrEqual(area.z + area.depth)
-    expect(corners.length / 3).toBeLessThan(2200)
+    // As many as a guest's bed may have, or a lot fewer
+    const most = piece === "bed" ? 6000 : 2200
+    expect(corners.length / 3).toBeLessThan(most)
   })
 
   it.each(["cabinet", "wardrobe", "nightstand", "bath"] as const)(
@@ -49,7 +52,7 @@ describe("furniture", () => {
     },
   )
 
-  it.each(["cabinet", "desk", "wardrobe", "nightstand"] as const)(
+  it.each(["cabinet", "desk", "wardrobe", "nightstand", "bureau"] as const)(
     "has a %s of varnished wood, with brass on it",
     (piece) => {
       const covers = coversOf(build(piece).shape)
@@ -96,6 +99,23 @@ describe("furniture", () => {
     }
     expect(heights.length).toBeGreaterThan(0)
     expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(0.1)
+  })
+
+  it("has a daybed to lie on, with its back and arms around it", () => {
+    const { area, corners } = build("daybed")
+    const middle = { x: area.x + area.width / 2, z: area.z + area.depth / 2 }
+    const highest = (isThere: (at: Vector3) => boolean) =>
+      Math.max(...corners.filter(isThere).map(({ y }) => y))
+    const seat = highest(
+      ({ x, z }) => x > middle.x && Math.abs(z - middle.z) < 0.45,
+    )
+    expect(seat).toBeGreaterThan(0.35)
+    expect(seat).toBeLessThan(0.6)
+    expect(highest(({ x }) => x < area.x + 0.25)).toBeGreaterThan(seat + 0.2)
+    for (const way of [-1, 1]) {
+      const arm = highest(({ z }) => way * (z - middle.z) > 0.8)
+      expect(arm).toBeGreaterThan(seat + 0.05)
+    }
   })
 
   it("has a bath one can look into", () => {

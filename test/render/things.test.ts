@@ -7,7 +7,7 @@ import {
   Vector3,
   type BufferGeometry,
 } from "three"
-import { makeBed, unmakeBed } from "@/src/render/beds"
+import { makeBed, ownBed, unmakeBed } from "@/src/render/beds"
 import { PATTERNS } from "@/src/render/patterns"
 import { RUG_HEIGHT } from "@/src/render/rugs"
 import {
@@ -118,6 +118,36 @@ describe("a bed", () => {
     )
     expect(past.length).toBeGreaterThan(20)
     for (const { x } of past) expect(x).toBeGreaterThan(side)
+  })
+})
+
+describe("the manager's own bed", () => {
+  const area = { x: 1, z: 4, width: 1, depth: 2 }
+  const quiltIn = (corners: readonly Seen[]) =>
+    corners.filter(({ pattern }) => pattern === "sprigs")
+
+  it("is made, with a smooth blanket over it", () => {
+    const onTop = quiltIn(cornersOf(ownBed(area))).filter(
+      ({ x, z }) => x > 1.25 && x < 1.75 && z > 5 && z < 5.7,
+    )
+    const heights = onTop.map(({ y }) => y)
+    expect(heights.length).toBeGreaterThan(0)
+    expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(0.03)
+  })
+
+  it("has none of the colours of a guest's bed, made or not", () => {
+    const colorsOf = (shape: BufferGeometry) =>
+      new Set(
+        quiltIn(cornersOf(shape)).map(({ r, g, b }) =>
+          [r, g, b].map((each) => each.toFixed(3)).join(),
+        ),
+      )
+    const guests = [makeBed, unmakeBed].flatMap((bed) => [
+      ...colorsOf(bed({ ...area, width: 2 })),
+    ])
+    const own = [...colorsOf(ownBed(area))]
+    expect(own.length).toBeGreaterThan(1)
+    for (const color of own) expect(guests).not.toContain(color)
   })
 })
 

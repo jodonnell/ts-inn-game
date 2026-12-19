@@ -1,5 +1,5 @@
 import { CONFIG, type Config } from "@/src/sim/config"
-import { bellRings } from "@/src/sim/opening"
+import { bellRings, hearsBell } from "@/src/sim/opening"
 import type { GameState } from "@/src/sim/state"
 import { nearnessOf, strikesOf } from "@/src/sim/storm"
 import type { World } from "@/src/sim/world"
@@ -14,7 +14,7 @@ const THUNDER_LATE_SECONDS = 0.5
 
 type EarsOptions = Readonly<{
   world: World
-  /** Whose ears they are: they hear only the room this player is in. */
+  /** Whose ears they are: what they hear depends on this player's room. */
   playerId: string
   play: (sound: Sound) => void
   config?: Config
@@ -57,7 +57,9 @@ export const createEars = ({
     if (!last) return
     const room = roomIn(state)
     // With states skipped, they may have left since it rang.
-    const wasByBell = [roomIn(last), room].includes(world.desk.map)
+    const wasByBell = [roomIn(last), room].some(
+      (each) => each !== undefined && hearsBell(world, each),
+    )
     if (bellRings(state) > bellRings(last) && wasByBell) play("bell")
     if (
       dropsLanded(state) > dropsLanded(last) &&

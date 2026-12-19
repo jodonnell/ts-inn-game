@@ -266,11 +266,14 @@ describe("a guest given room 2 with its leak contained", () => {
 
   /**
    * Bob waits just inside room 2, and goes to contain the leak as Ann takes the
-   * key from the rack. `thenAnn` says what she does once the guest has it.
+   * key from the rack. She comes to the rack from the side of room 2: from the
+   * other, the way back there is so much longer that they can't make it.
+   * `thenAnn` says what she does once the guest has the key.
    */
   const raceTheGuest = (story: Story, thenAnn: (me: Person) => Script) =>
     story.play({
       *ann(me) {
+        yield* me.goTo(doorTo(ROOM_2))
         yield* giveFirstKey(me, story, ROOM_2)
         yield* thenAnn(me)
       },

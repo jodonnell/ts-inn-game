@@ -5,8 +5,14 @@ import { strikesOf } from "@/src/sim/storm"
 import type { Place } from "@/src/sim/world"
 import { expect, type Page } from "@playwright/test"
 
-export const getPlace = (page: Page) =>
-  page.evaluate(() => window.__newGameTestApi?.getState().players[0].place)
+export const getPlace = (page: Page, playerId = "p1") =>
+  page.evaluate(
+    (playerId) =>
+      window.__newGameTestApi
+        ?.getState()
+        .players.find(({ id }) => id === playerId)?.place,
+    playerId,
+  )
 
 /** What is drawn on the page, as the colour of each pixel of it. */
 export const getPicture = async (page: Page) => {
@@ -60,6 +66,11 @@ export const betweenFlashes = (page: Page) =>
     )
     .toBe(false)
 
+/** How far down each room people walk along it. */
+const MIDDLES: Record<string, number> = {
+  ...{ hallway: 8.5, "room-1": 10, "room-2": 10, "manager-room": 6.6 },
+}
+
 /**
  * Walks along the room towards a spot in it until the hint says this, and stops.
  * Only screen readers get that hint: nothing of it shows.
@@ -75,7 +86,7 @@ export const walkTo = async (
   playerId = "p1",
 ) => {
   await page.evaluate(
-    async ({ spot, hint, tile, playerId }) => {
+    async ({ spot, hint, tile, playerId, middles }) => {
       const nextFrame = () =>
         new Promise((resolve) => requestAnimationFrame(resolve))
       const isSaid = () =>
@@ -121,13 +132,16 @@ export const walkTo = async (
         const { place } = players.find(({ id }) => id === playerId)!
         // Along the middle of the room, clear of what stands by its wall.
         const isFar = Math.abs(spot.x - place.x) > 1.5 * tile
-        const middle = (place.map === "hallway" ? 8.5 : 10) * tile
+        const middle = middles[place.map] * tile
         const y = isFar ? middle : spot.y
         hold(KEYS[`${towards(place.x, spot.x)},${towards(place.y, y)}`])
         await nextFrame()
       }
     },
-    { spot, hint, tile: CONFIG.unitsPerTile, playerId },
+    {
+      ...{ spot, hint, tile: CONFIG.unitsPerTile, playerId },
+      middles: MIDDLES,
+    },
   )
 }
 
@@ -147,4 +161,18 @@ export const doorOf = (room: string): Place => {
   const { hallwayEntrance } = innWorld.guestRooms[room]
   const y = hallwayEntrance.y - 0.5 * CONFIG.unitsPerTile
   return { ...hallwayEntrance, y }
+}
+
+/** From where a new game starts, by the manager's bed, out to the hallway. */
+export const goToHallway = async (page: Page, playerId = "p1") => {
+  await expect
+    .poll(() => getPlace(page, playerId))
+    .toMatchObject({ map: "manager-room" })
+  const { entrance } = innWorld.maps["manager-room"].markers
+  const byDoor = { map: "manager-room", ...entrance }
+  await walkTo(page, byDoor, "Go out to the hallway", playerId)
+  await page.keyboard.press("e")
+  await expect
+    .poll(() => getPlace(page, playerId))
+    .toMatchObject({ map: "hallway" })
 }

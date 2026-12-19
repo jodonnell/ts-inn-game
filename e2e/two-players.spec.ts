@@ -6,6 +6,7 @@ import {
   doorOf,
   getPicture,
   getState,
+  goToHallway,
   walkTo,
 } from "./helpers/newGame"
 
@@ -50,14 +51,13 @@ test("two windows play together", async ({ context }) => {
   for (const page of both) {
     await isPlaying(page)
     await expect(page.getByText("Waiting for")).toHaveCount(0)
-    await expect(page.getByText("Go into Room 1")).toBeVisible()
     // Otherwise it would draw nothing, and window 1 would run nothing.
     expect(await page.evaluate(() => document.visibilityState)).toBe("visible")
   }
   const start = await playersIn(one)
   expect(start.one.place).not.toEqual(start.two.place)
 
-  // Player 2 walks to room 2, and goes in.
+  // Player 2 goes out of the bedroom, where both start.
   await one.addStyleTag({ content: ".ui { visibility: hidden }" })
   // Rain falls and people breathe otherwise.
   await one.emulateMedia({ reducedMotion: "reduce" })
@@ -65,25 +65,27 @@ test("two windows play together", async ({ context }) => {
   const together = await getPicture(one)
   // While both are there, nothing changes as much as someone leaving.
   expect(differenceOf(together, await getPicture(one))).toBeLessThan(0.0005)
-  await walkTo(two, doorOf("room-2"), "Go into Room 2", "p2")
-  // Playwright's own keys, for real.
-  await two.keyboard.press("e")
-  await expect(two.getByText("Go out to the hallway")).toBeVisible()
+  await goToHallway(two, "p2")
+  await expect(two.getByText("Go into your room")).toBeVisible()
   for (const page of both) {
     await expect
       .poll(async () => (await playersIn(page)).two.place.map)
-      .toBe("room-2")
+      .toBe("hallway")
     expect((await playersIn(page)).one).toEqual(start.one)
   }
-  // Player 1 still sees the hallway, but nobody beside them.
+  // Player 1 still sees the bedroom, but nobody beside them.
   await betweenFlashes(one)
   const alone = differenceOf(together, await getPicture(one))
   expect(alone).toBeGreaterThan(0.001)
   expect(alone).toBeLessThan(0.1)
   await one.addStyleTag({ content: ".ui { visibility: visible }" })
 
-  // Player 2 starts on the leak, and player 1 comes to help.
+  // Player 2 starts on the leak in room 2, and player 1 comes to help.
+  await walkTo(two, doorOf("room-2"), "Go into Room 2", "p2")
+  await two.keyboard.press("e")
+  await expect(two.getByText("Go out to the hallway")).toBeVisible()
   await walkTo(two, BY_LEAK, "Contain the leak", "p2")
+  await goToHallway(one)
   await walkTo(one, doorOf("room-2"), "Go into Room 2")
   await one.keyboard.press("e")
   await expect(one.getByText("Go out to the hallway")).toBeVisible()
@@ -132,29 +134,31 @@ test("windows come back after a reload, and share no seat", async ({
   await expect(two.getByText("Waiting for player 1.")).toBeVisible()
   const one = await openSeat(context, 1)
   await isPlaying(two)
-  await two.keyboard.press("e")
+  await goToHallway(two, "p2")
   await expect
     .poll(async () => (await playersIn(one)).two.place.map)
-    .toBe("room-1")
+    .toBe("hallway")
 
   // Window 2 comes back to where its player was.
   await two.reload()
-  await expect(two.getByText("Go out to the hallway")).toBeVisible()
-  expect((await playersIn(one)).two.place.map).toBe("room-1")
+  await expect(two.getByText("Go into your room")).toBeVisible()
+  expect((await playersIn(one)).two.place.map).toBe("hallway")
 
   const other = await openSeat(context, 2)
   await expect(
     other.getByText("Player 2 is already playing in another window."),
   ).toBeVisible()
-  await expect(two.getByText("Go out to the hallway")).toBeVisible()
+  await expect(two.getByText("Go into your room")).toBeVisible()
   await other.close()
 
   // Window 1 starts a new game, for both.
   await one.reload()
   await isPlaying(one)
-  await expect(two.getByText("Go into Room 1")).toBeVisible()
+  await expect(two.getByText("Go into your room")).toHaveCount(0)
   for (const page of [one, two]) {
-    expect((await playersIn(page)).two.place.map).toBe("hallway")
+    await expect
+      .poll(async () => (await playersIn(page)).two.place.map)
+      .toBe("manager-room")
   }
 
   // Without window 1 there is no game, and then there is one again.

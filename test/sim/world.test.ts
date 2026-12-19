@@ -41,7 +41,10 @@ const smallInn = (): Draft<InnPlan> => ({
       ],
     }),
   },
-  playerStart: { map: "hall", marker: "outside" },
+  playerStarts: [
+    { map: "hall", marker: "outside" },
+    { map: "den", marker: "middle" },
+  ],
   desk: { map: "hall", marker: "outside" },
   guestRooms: {
     den: {
@@ -57,7 +60,7 @@ const smallInn = (): Draft<InnPlan> => ({
 const buildMaps = (rooms: Record<string, RoomPlan>) =>
   buildWorld({
     guestRooms: {},
-    playerStart: { map: "lobby", marker: "start" },
+    playerStarts: [{ map: "lobby", marker: "start" }],
     desk: { map: "lobby", marker: "start" },
     rooms: { ...rooms, lobby: room({ markers: { start: { x: 0, y: 0 } } }) },
   }).maps
@@ -218,7 +221,7 @@ describe("buildWorld", () => {
       playerSpeed: 1,
       playerHalfSize: 5,
     })
-    expect(world.playerStart).toEqual({ map: "hall", x: 40, y: 20 })
+    expect(world.playerStarts[0]).toEqual({ map: "hall", x: 40, y: 20 })
     expect(world.maps.den).toMatchObject({ width: 100, height: 50 })
     expect(world.maps.den.fixtures[0]).toMatchObject({ x: 70, workSteps: 8 })
     expect(world.guestRooms.den.keySlot).toMatchObject({ x: 80, width: 5 })
@@ -243,11 +246,16 @@ describe("buildWorld", () => {
   })
 
   it("finds where players start", () => {
-    expect(buildWorld(smallInn()).playerStart).toEqual({
-      map: "hall",
-      x: 12800,
-      y: 6400,
-    })
+    expect(buildWorld(smallInn()).playerStarts).toEqual([
+      { map: "hall", x: 12800, y: 6400 },
+      { map: "den", x: 16000, y: 9600 },
+    ])
+  })
+
+  it("reports an inn where nobody can start", () => {
+    expect(problemsOf({ ...smallInn(), playerStarts: [] })).toEqual([
+      "There is no place for players to start",
+    ])
   })
 
   it("finds the desk", () => {
@@ -263,7 +271,7 @@ describe("buildWorld", () => {
       { ...box(4, 1, 2, 1), to: { map: "cellar", marker: "a" } },
       { ...box(8, 1, 2, 1), to: { map: "den", marker: "toString" } },
     ]
-    inn.playerStart.marker = "porch"
+    inn.playerStarts[1].marker = "porch"
     inn.desk.marker = "counter"
     inn.guestRooms.den.hallwayEntrance.marker = "nowhere"
     inn.guestRooms.den.interiorEntrance = "gone"
@@ -275,7 +283,7 @@ describe("buildWorld", () => {
     expect(problemsOf(inn)).toEqual([
       'Room "hall", door 2: there is no room "cellar"',
       'Room "hall", door 3: room "den" has no marker "toString"',
-      'Player start: room "hall" has no marker "porch"',
+      'Player start 2: room "den" has no marker "porch"',
       'Desk: room "hall" has no marker "counter"',
       'Guest room "den", hallway entrance: room "hall" has no marker "nowhere"',
       'Guest room "den", interior entrance: room "den" has no marker "gone"',

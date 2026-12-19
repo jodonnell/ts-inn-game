@@ -6,7 +6,7 @@ import type { Job } from "@/src/sim/jobs"
 
 /** What a tap would do, with the number of the room it is about. */
 export type TapHint =
-  | Readonly<{ kind: "talk" | "goOut" }>
+  | Readonly<{ kind: "talk" | "goHome" | "goOut" }>
   | Readonly<{
       kind: "giveKey" | "takeKey" | "returnKey" | "goIn"
       room: string
@@ -65,6 +65,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       takeKey: "Take the Room {{room}} key",
       returnKey: "Put back the Room {{room}} key",
       goIn: "Go into Room {{room}}",
+      goHome: "Go into your room",
       goOut: "Go out to the hallway",
     },
     job: {
@@ -130,6 +131,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       takeKey: "Tomar la llave de la habitación {{room}}",
       returnKey: "Devolver la llave de la habitación {{room}}",
       goIn: "Entrar en la habitación {{room}}",
+      goHome: "Entrar en tu habitación",
       goOut: "Salir al pasillo",
     },
     job: {

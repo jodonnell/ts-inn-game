@@ -69,3 +69,8 @@
 - (opening 1) Nobody has listened to the thunder yet. Is it too loud, or too much like noise? Default: near thunder at 0.7 of full loudness and far at 0.45, in `src/ui/sounds.ts`.
 - (opening 1) Is the faint rain over the dark ground around the rooms welcome, or distracting? Default: it stays, as it shows the storm at first glance.
 - (opening 1) The storm lasts until 10:30 AM, about 3 minutes of play. Longer? Default: as it is.
+- (opening 2) Should the bell sound duller through the bedroom door? Default: no, it is as loud as at the desk.
+- (opening 2) With one player, the daybed is just the manager's sofa. Fine? Default: yes, it is always there.
+- (opening 2) A game of more than four players would have some start at the same spot. Default: fine, as players walk through each other.
+- (opening 2) Should guests or players be kept out of the manager's room? Default: guests never go there, and both players can at any time.
+- (opening 2) Players now reach the key rack from the manager's door, on the far side of it from room 2. Sharing the leak from there just fails, where it just worked from room 1's side, as in the (2.5) question above. Default: left as it is. Ease the leak or the guest's patience?

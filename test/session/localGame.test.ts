@@ -8,6 +8,8 @@ import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { frozenTick } from "../sim/frozen"
 
+vi.mock("@/src/sim/rooms", () => import("../sim/hallwayStart"))
+
 const STEP_MS = 1000 / CONFIG.stepsPerSecond
 
 /** Someone who does the same in every step. */

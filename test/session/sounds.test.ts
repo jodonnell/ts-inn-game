@@ -4,7 +4,7 @@ import { CONFIG, type Config } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import type { World } from "@/src/sim/world"
-import { gameWith, IN_HALLWAY, IN_ROOM_2 } from "../ui/inn"
+import { gameWith, IN_HALLWAY, IN_MANAGER_ROOM, IN_ROOM_2 } from "../ui/inn"
 
 const IN_ROOM_1 = innWorld.guestRooms["room-1"].guestDestination
 
@@ -53,14 +53,18 @@ describe("the bell", () => {
     expect(heardBy("ann", [at(5, without), at(6)])).toEqual([[], []])
   })
 
-  it("is heard only in the room it is in", () => {
+  it("is heard where it is and in the manager's room, but not in guest rooms", () => {
     const apart = {
       ann: { place: IN_HALLWAY },
+      meg: { place: IN_MANAGER_ROOM },
       bob: { place: IN_ROOM_1 },
+      cid: { place: IN_ROOM_2 },
     }
     const states = [0, 1].map((step) => gameWith(apart, { step }))
     expect(heardBy("ann", states)).toEqual([[], ["bell"]])
+    expect(heardBy("meg", states)).toEqual([[], ["bell"]])
     expect(heardBy("bob", states)).toEqual([[], []])
+    expect(heardBy("cid", states)).toEqual([[], []])
   })
 
   it("is heard by someone who has left its room since, in a skipped state", () => {

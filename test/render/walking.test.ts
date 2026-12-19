@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import { toScreen } from "@/src/render/camera"
 import { placeBetween } from "@/src/render/smoothing"
 import { toSpace } from "@/src/render/space"
@@ -13,6 +13,8 @@ import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import type { Place } from "@/src/sim/world"
+
+vi.mock("@/src/sim/rooms", () => import("../sim/hallwayStart"))
 
 /*
  * From the controls, through the rules, to the screen. Player b does nothing.

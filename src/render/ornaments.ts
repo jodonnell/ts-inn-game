@@ -7,6 +7,7 @@ import {
   BRASS,
   block,
   cover,
+  glazed,
   polished,
   rod,
   spindle,
@@ -256,10 +257,90 @@ const register = () => {
   ].map((shape) => shape.rotateY(turn))
 }
 
+/** Bills and letters in a heap, with a pencil on them. */
+const papers = () => [
+  ...(
+    [
+      [-0.02, 0.01, 0.25, 0xf6ead2],
+      [0.03, -0.02, -0.18, 0xdfe6ea],
+      [-0.01, 0, 0.06, 0xfdf6e3],
+    ] as const
+  ).map(([x, z, turn, color], i) =>
+    block(
+      { x: -0.1, z: -0.135, width: 0.2, depth: 0.27 },
+      0.006 * i,
+      0.006,
+      color,
+      0,
+    )
+      .rotateY(turn)
+      .translate(x, 0, z),
+  ),
+  ...[-0.08, -0.04, 0, 0.04].map((z, i) =>
+    block(
+      { x: -0.075, z, width: 0.14 - 0.03 * (i % 2), depth: 0.012 },
+      0.0175,
+      0.002,
+      0x6d7f95,
+      0,
+    ).rotateY(0.06),
+  ),
+  rod(
+    [
+      [0.02, 0.026, 0.1],
+      [0.12, 0.026, 0.01],
+    ],
+    0.009,
+    0xe0a63f,
+    1,
+  ),
+]
+
+/** Of cocoa, half drunk. */
+const mug = () => [
+  glazed(
+    spindle(
+      ORIGIN,
+      [
+        [0, 0],
+        [0.046, 0],
+        [0.052, 0.012],
+        [0.052, 0.1],
+        [0.042, 0.1],
+        [0.042, 0.072],
+      ],
+      0x3b5a94,
+      14,
+    ),
+  ),
+  spindle(
+    ORIGIN,
+    [
+      [0.043, 0.074],
+      [0, 0.075],
+    ],
+    0x5a3420,
+    14,
+  ),
+  glazed(
+    rod(
+      [
+        [0.045, 0.082, 0.01],
+        [0.085, 0.07, 0.02],
+        [0.085, 0.035, 0.02],
+        [0.045, 0.024, 0.01],
+      ],
+      0.009,
+      0x3b5a94,
+      8,
+    ),
+  ),
+]
+
 const MAKERS: Readonly<
   Record<OnTop["kind"], (seed: number) => BufferGeometry[]>
 > = {
-  ...{ books, case: luggage, lamp, bell, register },
+  ...{ books, case: luggage, lamp, bell, register, papers, mug },
   flowers: (seed) => flowers(ORIGIN, 0, 0.62, 0x4f86a8, seed),
   fern: (seed) => pottedPlant(ORIGIN, 0, 0.6, 0x4f86a8, seed),
 }

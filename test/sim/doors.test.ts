@@ -37,12 +37,12 @@ const markerPlace = (map: string, marker: string): Place => ({
 describe("the doors of the inn", () => {
   const room1Door = markerPlace("hallway", "room-1-door")
   const room2Door = markerPlace("hallway", "room-2-door")
+  const managerDoor = markerPlace("hallway", "manager-room-door")
 
   it.each([
     ["room 1's door", room1Door, "room-1", room1Door],
     ["room 2's door", room2Door, "room-2", room2Door],
-    // There is no room 3 yet, so its door leads to room 1.
-    ["the third door", { ...room1Door, x: 64000 }, "room-1", room1Door],
+    ["the manager's door", managerDoor, "manager-room", managerDoor],
   ])("go there and back through %s", (_, from, map, back) => {
     const there = frozenTick(innWorld, gameOf(innWorld, { ann: from }), {
       ann: press,
@@ -75,7 +75,7 @@ const worldWith = (doors: readonly Door[]): World => ({
       doors: [],
     },
   },
-  playerStart: { map: "den", x: 5000, y: 5000 },
+  playerStarts: [{ map: "den", x: 5000, y: 5000 }],
   desk: { map: "den", x: 5000, y: 5000 },
   guestRooms: {},
 })

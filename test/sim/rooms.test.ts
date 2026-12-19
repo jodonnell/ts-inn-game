@@ -18,17 +18,18 @@ import { isStuck } from "@/src/sim/walking"
 import type { OnWall, Point, Rect, RoomMap } from "@/src/sim/world"
 
 describe("the inn", () => {
-  it("has a hallway with a door to each room and a third to room 1", () => {
+  it("has a hallway with a door to each room, the manager's beside the desk", () => {
     const { markers, doors } = innWorld.maps.hallway
     expect(markers).toEqual({
       "room-1-door": { x: 12800, y: 25600 },
       "room-2-door": { x: 38400, y: 25600 },
+      "manager-room-door": { x: 64000, y: 25600 },
       desk: { x: 54400, y: 25600 },
     })
     expect(doors.map(({ x, to }) => [x, to])).toEqual([
       [9600, { map: "room-1", marker: "entrance" }],
       [35200, { map: "room-2", marker: "entrance" }],
-      [60800, { map: "room-1", marker: "entrance" }],
+      [60800, { map: "manager-room", marker: "entrance" }],
     ])
   })
 
@@ -47,6 +48,55 @@ describe("the inn", () => {
       ["room-2", "bed-2", "bed", 80, true],
       ["room-2", "leak-1", "leak", 160, false],
     ])
+  })
+})
+
+const sizeOf = ({ floors }: RoomMap) =>
+  floors.reduce((sum, { width, height }) => sum + width * height, 0)
+
+describe("the manager's room", () => {
+  const room = innWorld.maps["manager-room"]
+
+  it("opens straight into the hallway, beside the desk", () => {
+    expect(room.doors.map(({ to }) => to)).toEqual([
+      { map: "hallway", marker: "manager-room-door" },
+    ])
+  })
+
+  it("is smaller than a guest room", () => {
+    expect(sizeOf(room)).toBeLessThan(sizeOf(innWorld.maps["room-1"]) / 1.5)
+  })
+
+  it("is where every player starts, with room between them", () => {
+    const { playerStarts } = innWorld
+    expect(playerStarts.length).toBeGreaterThanOrEqual(4)
+    const body = 2 * CONFIG.playerHalfSize
+    playerStarts.forEach(({ map, x, y }, index) => {
+      expect(map).toBe("manager-room")
+      for (const other of playerStarts.slice(index + 1)) {
+        const apart = Math.max(Math.abs(x - other.x), Math.abs(y - other.y))
+        expect(apart).toBeGreaterThan(body)
+      }
+    })
+  })
+
+  it.each([
+    ["first", "bed", 0],
+    ["second", "daybed", 1],
+  ])("has the %s player start right beside a %s", (_, kind, index) => {
+    const { x, y } = innWorld.playerStarts[index]
+    const place = room.furniture.find((piece) => piece.kind === kind)!
+    // On its east side, where they get up from it
+    const gap = x - CONFIG.playerHalfSize - (place.x + place.width)
+    expect(gap).toBeGreaterThan(0)
+    expect(gap).toBeLessThan(CONFIG.unitsPerTile / 4)
+    expect(y).toBeGreaterThan(place.y)
+    expect(y).toBeLessThan(place.y + place.height)
+  })
+
+  it("is no guest room, and has no key and no work in it", () => {
+    expect(Object.keys(innWorld.guestRooms)).toEqual(["room-1", "room-2"])
+    expect(room.fixtures).toEqual([])
   })
 })
 
@@ -284,6 +334,10 @@ describe("the inn's scenery", () => {
  */
 describe("the inn's layout compared with the old game's", () => {
   const OLD_MAPS = { hallway: "hallway", "room-1": "room", "room-2": "room1" }
+  const managersRoom = {
+    map: "manager-room",
+    arrival: innWorld.maps["manager-room"].markers.entrance,
+  }
   const newMapOf = (oldMap: string) =>
     Object.entries(OLD_MAPS).find(([, old]) => old === oldMap)?.[0]
   const units = (pixels: number) => pixels * 100
@@ -332,12 +386,20 @@ describe("the inn's layout compared with the old game's", () => {
         needsPress: true,
       })),
     ).toEqual(
-      oldDoors.map((door) => ({
+      oldDoors.map((door, index) => ({
         ...rect(door),
-        map: newMapOf(door.targetMapKey),
-        arrival: point(
-          findSpawnPoint(guestRoomMaps[door.targetMapKey], door.spawnId!)!,
-        ),
+        // There was no manager's room: its door led to room 1 too.
+        ...(key === "hallway" && index === 2
+          ? managersRoom
+          : {
+              map: newMapOf(door.targetMapKey),
+              arrival: point(
+                findSpawnPoint(
+                  guestRoomMaps[door.targetMapKey],
+                  door.spawnId!,
+                )!,
+              ),
+            }),
         needsPress: door.interactionRequired,
       })),
     )
@@ -372,16 +434,10 @@ describe("the inn's layout compared with the old game's", () => {
         ),
       )
       for (const { x, y } of Object.values(markers)) {
-        expect(isFloor(`${x / 3200},${y / 3200}`)).toBe(true)
+        const tile = [x, y].map((each) => Math.floor(each / 3200))
+        expect(isFloor(tile.join())).toBe(true)
       }
     }
-  })
-
-  it("matches in where players start", () => {
-    expect(innWorld.playerStart).toEqual({
-      map: "hallway",
-      ...point(findSpawnPoint(guestRoomMaps.hallway, "player_spawn")!),
-    })
   })
 
   it("matches in where guests wait", () => {

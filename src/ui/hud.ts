@@ -53,9 +53,11 @@ const hintFor = (
     }
     case "door": {
       const { map } = tap.door.to
-      return Object.hasOwn(world.guestRooms, map)
-        ? { kind: "goIn", room: labelOf(map) }
-        : { kind: "goOut" }
+      if (Object.hasOwn(world.guestRooms, map)) {
+        return { kind: "goIn", room: labelOf(map) }
+      }
+      // All other doors are between the hallway and the manager's room.
+      return { kind: map === world.desk.map ? "goOut" : "goHome" }
     }
     default:
       return { kind: tap.kind, room: labelOf(tap.room) }

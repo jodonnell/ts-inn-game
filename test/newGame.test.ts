@@ -47,13 +47,30 @@ describe("startGame", () => {
 
   const stateNow = () => window.__newGameTestApi?.getState()
 
+  /** Walks from the bed to the door with the keys, and out of it. */
+  const leaveBedroom = async () => {
+    const send = (type: string, code: string) =>
+      window.dispatchEvent(new KeyboardEvent(type, { code }))
+    send("keydown", "ArrowRight")
+    await vi.waitFor(
+      () => expect(screen.getByText("E Go out to the hallway")).toBeDefined(),
+      { timeout: 4000 },
+    )
+    send("keyup", "ArrowRight")
+    send("keydown", "KeyE")
+    await vi.waitFor(() =>
+      expect(screen.getByText("E Go into your room")).toBeDefined(),
+    )
+    send("keyup", "KeyE")
+  }
+
   it("adds the React UI to the page, keeping what is there", async () => {
     document.body.innerHTML = "<p>Already here</p>"
 
     await start()
 
     expect(screen.getByText(/^Friday, Spring 13/)).toBeDefined()
-    expect(screen.getByText("E Go into Room 1")).toBeDefined()
+    expect(document.querySelector(".hint")).not.toBeNull()
     expect(screen.getByText("Already here")).toBeDefined()
   })
 
@@ -73,11 +90,8 @@ describe("startGame", () => {
 
   it("shows over the game what changes in it", async () => {
     await start()
-    expect(screen.getByText("E Go into Room 1")).toBeDefined()
-    window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyE" }))
-    await vi.waitFor(() =>
-      expect(screen.getByText("E Go out to the hallway")).toBeDefined(),
-    )
+    expect(screen.queryByText(/^E /)).toBeNull()
+    await leaveBedroom()
   })
 
   it("runs a game with one player, who walks with the keys", async () => {
@@ -100,12 +114,16 @@ describe("startGame", () => {
     const { drawings } = FakeRenderer.last
     await vi.waitFor(() =>
       expect(drawings.at(-1)).toEqual(
+        expect.arrayContaining(["p1", "furniture"]),
+      ),
+    )
+    expect(drawings.at(-1)).not.toContain("soaked-guest")
+    await leaveBedroom()
+    await vi.waitFor(() =>
+      expect(drawings.at(-1)).toEqual(
         expect.arrayContaining(["p1", "soaked-guest", "key rack"]),
       ),
     )
-    window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyE" }))
-    await vi.waitFor(() => expect(drawings.at(-1)).toContain("bed-1: made"))
-    expect(drawings.at(-1)).not.toContain("soaked-guest")
   })
 
   it("shows every pose instead of a game, if asked to", async () => {

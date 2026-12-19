@@ -8,6 +8,7 @@ import {
   getPicture,
   getPlace,
   getState,
+  goToHallway,
   hookOf,
   walkTo,
 } from "./helpers/newGame"
@@ -43,7 +44,7 @@ test("starts the old game by default without loading the new one", async ({
 
 test("walks up the screen and opens a door with E", async ({ page }) => {
   await page.goto("/?new&e2e=1")
-  await expect.poll(() => getPlace(page)).toMatchObject({ map: "hallway" })
+  await goToHallway(page)
   const start = (await getPlace(page))!
 
   // The camera looks from the south-east, so up the screen is north-west.
@@ -68,7 +69,9 @@ test("draws the inn, and what changes in it", async ({ page }) => {
   // People breathe, blink and look round otherwise.
   await page.emulateMedia({ reducedMotion: "reduce" })
   await page.goto("/?new&e2e=1")
-  await expect.poll(() => getPlace(page)).toMatchObject({ map: "hallway" })
+  await goToHallway(page)
+  // Away from the guest, who drips
+  await walkTo(page, doorOf("room-1"), "Go into Room 1")
   // Only the inn: the clock over it goes on by itself.
   await page.addStyleTag({ content: ".ui { display: none }" })
 
@@ -106,8 +109,9 @@ test("shows nothing of what E does, and only tells screen readers", async ({
   // Small, as test browsers draw without a graphics card.
   await page.setViewportSize({ width: 640, height: 360 })
   await page.goto("/?new&e2e=1")
+  await goToHallway(page)
   const hint = page.locator(".hint")
-  await expect(hint).toHaveText("E Go into Room 1")
+  await expect(hint).toHaveText("E Go into your room")
   const { width, height } = (await hint.boundingBox())!
   expect(Math.max(width, height)).toBeLessThanOrEqual(1)
   const saysOnlyE = page.getByText("E", { exact: true })
@@ -120,7 +124,7 @@ test("shows nothing of what E does, and only tells screen readers", async ({
   })
   const picture = await getPicture(page)
   await hiding.evaluate((style) => (style as Element).remove())
-  await expect(hint).toHaveText("E Go into Room 1")
+  await expect(hint).toHaveText("E Go into your room")
   expect(new Set(picture).size).toBe(1)
 
   // Nor is there any on the answers of a conversation, or on what ends it.
@@ -136,7 +140,7 @@ test("shows nothing of what E does, and only tells screen readers", async ({
 /** Walks east along the hallway to the guest, and greets them. */
 const greetGuest = async (page: Page) => {
   await page.goto("/?new&e2e=1")
-  await expect(page.getByText("Go into Room 1")).toBeVisible()
+  await goToHallway(page)
   await walkTo(page, innWorld.desk, "Talk")
   await expect(page.getByText("E Talk", { exact: true })).toBeVisible()
   await page.keyboard.press("e")
@@ -323,10 +327,13 @@ test("rings the bell once, and drips only by the leak", async ({ page }) => {
   await page.goto("/?new&e2e=1")
   // Browsers play nothing until a real key is pressed. This one does nothing
   // else, but is pressed only once the game is there to be unblocked by it.
-  await expect(page.getByText("Go into Room 1")).toBeVisible()
+  await expect.poll(() => getPlace(page)).toBeDefined()
   await page.keyboard.press("x")
   await expect.poll(() => soundsStarted(page)).toEqual([BELL])
 
+  // It rings in the hallway, and is heard behind the manager's door.
+  expect(await getPlace(page)).toMatchObject({ map: "manager-room" })
+  await goToHallway(page)
   await walkTo(page, doorOf("room-2"), "Go into Room 2")
   await expect(page.getByText("Go into Room 2")).toBeVisible()
   expect(await soundsStarted(page)).toEqual([BELL])
@@ -350,7 +357,7 @@ test("thunder follows the first flash", async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 360 })
   await listenToPage(page)
   await page.goto("/?new&e2e=1")
-  await expect(page.getByText("Go into Room 1")).toBeVisible()
+  await expect.poll(() => getPlace(page)).toBeDefined()
   await page.keyboard.press("x")
   const [{ step, thunderAfter }] = strikesOf()
   await expect

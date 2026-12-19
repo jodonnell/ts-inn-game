@@ -44,7 +44,7 @@ const start: Place = { map: "hall", x: 20000, y: 20000 }
 /** Two rooms, the hall with these walls or fixtures and the den empty. */
 const worldWith = (hall: Partial<RoomMap> = {}): World => ({
   maps: { hall: room(hall), den: room() },
-  playerStart: start,
+  playerStarts: [start],
   desk: start,
   guestRooms: {},
 })

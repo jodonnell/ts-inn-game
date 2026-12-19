@@ -11,6 +11,7 @@ import {
 } from "three"
 import { HIDDEN_PER_HEIGHT } from "@/src/render/camera"
 import { TOPS } from "@/src/render/furniture"
+import { MANAGER_SUIT } from "@/src/render/people"
 import { buildRoom } from "@/src/render/room"
 import { RUG_HEIGHT, rugShapes } from "@/src/render/rugs"
 import { WALL_HEIGHT } from "@/src/render/view"
@@ -97,7 +98,7 @@ describe("rugs", () => {
     return runs
   }
 
-  it.each(["runner", "rug"] as const)(
+  it.each(["runner", "rug", "kilim"] as const)(
     "have no line on a %s too thin for a pixel",
     (kind) => {
       const area = { x: 0, z: 0, width: 5.2, depth: 1.2 }
@@ -159,6 +160,26 @@ describe("what else is only there to look at", () => {
       expect(corner.y).toBeLessThan(WALL_HEIGHT - 0.07)
     }
     expect(Math.min(...found)).toBeGreaterThan(0)
+  })
+
+  it("has the blue jacket that the manager wears on the hooks of their room", () => {
+    const here = innWorld.maps["manager-room"]
+    const hanging = here.scenery.hanging.filter(({ kind }) => kind === "jacket")
+    expect(hanging).toHaveLength(1)
+    const only = { ...here, scenery: { ...NO_SCENERY, hanging } }
+    const { geometry } = meshOf(buildRoom(only, plain), "hangings")
+    const colors = geometry.getAttribute("color")
+    const blue = new Color(MANAGER_SUIT.navy)
+    const isBlue = (i: number) =>
+      Math.hypot(
+        colors.getX(i) - blue.r,
+        colors.getY(i) - blue.g,
+        colors.getZ(i) - blue.b,
+      ) < 1e-3
+    const count = Array.from({ length: colors.count }, (_, i) => i).filter(
+      isBlue,
+    ).length
+    expect(count).toBeGreaterThan(colors.count / 4)
   })
 
   it("needs no shadows of what is flat on the walls", () => {

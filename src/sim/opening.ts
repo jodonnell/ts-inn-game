@@ -27,3 +27,15 @@ export const openingGuests = ({ desk }: World): readonly Guest[] => [
  */
 export const bellRings = ({ step }: Pick<GameState, "step">): number =>
   step > 0 ? 1 : 0
+
+/**
+ * Whether the bell is heard in a room: at the desk, and through the door of the
+ * manager's room, which is right beside it. Guest rooms are too far off.
+ */
+export const hearsBell = (
+  { maps, desk, guestRooms }: World,
+  map: string,
+): boolean =>
+  map === desk.map ||
+  (!Object.hasOwn(guestRooms, map) &&
+    maps[map].doors.some(({ to }) => to.map === desk.map))

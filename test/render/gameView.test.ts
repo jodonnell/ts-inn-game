@@ -20,6 +20,8 @@ vi.mock("three", async (original) => ({
   WebGLRenderer: (await import("./fakeRenderer")).FakeRenderer,
 }))
 
+vi.mock("@/src/sim/rooms", () => import("../sim/hallwayStart"))
+
 describe("how sharp the picture is", () => {
   it("is as sharp as the screen, up to twice", () => {
     expect(pixelRatioFor({ width: 1440, height: 900 }, 1)).toBe(1)
@@ -118,7 +120,7 @@ describe("the view of the game", () => {
     const { drawings } = FakeRenderer.last
     drawFrame()
     expect(drawings.at(-1)).toEqual(expect.arrayContaining(["ann", "bob"]))
-    const place = { ...innWorld.playerStart, ...innWorld.desk, map: "room-1" }
+    const place = { ...innWorld.desk, map: "room-1" }
     const inside = {
       ...state,
       players: [{ id: "ann", place }, state.players[1]],
@@ -154,7 +156,7 @@ describe("the view of the game", () => {
 
     it("works out both at once in another room", () => {
       create()
-      const place = { ...innWorld.playerStart, ...innWorld.desk, map: "room-1" }
+      const place = { ...innWorld.desk, map: "room-1" }
       const players = [{ id: "ann", place }, state.players[1]]
       for (const wait of [0, 1]) {
         Array.from({ length: wait }, drawnAnew)

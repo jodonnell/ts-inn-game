@@ -31,11 +31,16 @@ export type Furniture = Rect &
       | "vase"
       | "plant"
       | "toilet"
+      // What the manager sleeps in is no fixture, as nobody has to make it.
+      | "bed"
+      | "daybed"
+      | "bureau"
+      | "chair"
   }>
 
 /** Where the inside of a room is. It only matters to how the room looks. */
 export type Floor = Rect &
-  Readonly<{ kind: "hallway" | "bedroom" | "bathroom" }>
+  Readonly<{ kind: "hallway" | "bedroom" | "bathroom" | "manager" }>
 
 /**
  * The middle of something on the inside of a wall, which faces south or east
@@ -50,7 +55,7 @@ export type Window = OnWall & Readonly<{ width: number; sill: number }>
 export type Lamp = OnWall & Readonly<{ kind: "wall" | "bedside" }>
 
 /** It lies flat, so people walk over it. */
-export type Rug = Rect & Readonly<{ kind: "runner" | "rug" | "mat" }>
+export type Rug = Rect & Readonly<{ kind: "runner" | "rug" | "mat" | "kilim" }>
 
 /**
  * It never blocks walking, so it must stand where nobody gets to: behind
@@ -78,12 +83,24 @@ export type Hanging = OnWall &
       | "mirror"
       | "hooks"
       | "towel"
+      | "jacket"
+      | "shelf"
+      | "notes"
   }>
 
 /** The middle of a small thing on a piece of furniture. */
 export type OnTop = Point &
   Readonly<{
-    kind: "flowers" | "fern" | "books" | "case" | "lamp" | "bell" | "register"
+    kind:
+      | "flowers"
+      | "fern"
+      | "books"
+      | "case"
+      | "lamp"
+      | "bell"
+      | "register"
+      | "papers"
+      | "mug"
   }>
 
 /** What is only there to look at. No rule knows of it. */
@@ -144,8 +161,8 @@ export type GuestRoomPlan = Readonly<{
 
 export type InnPlan = Readonly<{
   rooms: ByName<RoomPlan>
-  /** Every player starts here. */
-  playerStart: MarkerRef
+  /** Where each player starts, in their order. More of them share places. */
+  playerStarts: readonly MarkerRef[]
   /** Where guests wait for a room, and come back to complain. */
   desk: MarkerRef
   /** The rooms guests can be given, by the name of their map. */
@@ -192,7 +209,8 @@ export type GuestRoom = Readonly<{
 
 export type World = Readonly<{
   maps: ByName<RoomMap>
-  playerStart: Place
+  /** In the order of the players. There is at least one. */
+  playerStarts: readonly Place[]
   desk: Place
   /** By the name of their map. */
   guestRooms: ByName<GuestRoom>
@@ -286,7 +304,7 @@ const isInside = (rect: Rect, room: RoomMap) =>
 /** What is wrong with the rooms that the types can't rule out. */
 const findProblems = (
   maps: Record<string, RoomMap>,
-  { playerStart, desk, guestRooms }: InnPlan,
+  { playerStarts, desk, guestRooms }: InnPlan,
   config: Config,
 ): string[] => {
   const problems: string[] = []
@@ -356,7 +374,12 @@ const findProblems = (
     }
   }
 
-  checkMarker("Player start", playerStart)
+  if (playerStarts.length === 0) {
+    problems.push("There is no place for players to start")
+  }
+  playerStarts.forEach((start, index) =>
+    checkMarker(`Player start ${index + 1}`, start),
+  )
   checkMarker("Desk", desk)
 
   for (const [map, room] of Object.entries(guestRooms)) {
@@ -390,7 +413,7 @@ export const buildWorld = (plan: InnPlan, config = CONFIG): World => {
   if (problems.length > 0) throw new Error(problems.join("\n"))
   return {
     maps,
-    playerStart: placeOf(maps, plan.playerStart),
+    playerStarts: plan.playerStarts.map((start) => placeOf(maps, start)),
     desk: placeOf(maps, plan.desk),
     guestRooms: mapValues(plan.guestRooms, (room, map) => ({
       hallwayEntrance: placeOf(maps, room.hallwayEntrance),

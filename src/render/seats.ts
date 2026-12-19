@@ -1,0 +1,229 @@
+import type { BufferGeometry } from "three"
+import { pillow } from "./beds"
+import { middleOf } from "./areas"
+import {
+  block,
+  cover,
+  rod,
+  spindle,
+  surface,
+  varnished,
+  WALNUT,
+  type Area,
+} from "./shapes"
+
+/*
+ * What the manager has to sit on.
+ */
+
+const GREEN = { cloth: 0x4a7a5c, light: 0x578a69 }
+const MUSTARD = 0xe0a63f
+const CREAM = 0xf4e6c8
+const RUST = 0xb5503a
+
+const soft = (...args: Parameters<typeof block>) =>
+  cover(block(...args), "plain", 0.1)
+
+/**
+ * A small sofa with its back to the west, as long as someone who lies on it. It
+ * has cushions, and a blanket over one arm for whoever does.
+ */
+export const daybed = (area: Area): BufferGeometry[] => {
+  const { x, z, depth } = area
+  const back = x + 0.07
+  const front = x + area.width - 0.06
+  const [north, south] = [z + 0.04, z + depth - 0.04]
+  const arm = 0.17
+  const seat = { low: 0.16, cushion: 0.29, top: 0.45 }
+  const armTop = 0.58
+  const arms = [north, south - arm]
+  const half = (south - north - 2 * arm) / 2
+  return [
+    varnished(
+      block(
+        {
+          x: back,
+          z: north + 0.02,
+          width: front - back - 0.03,
+          depth: south - north - 0.04,
+        },
+        0.1,
+        0.08,
+        WALNUT.dark,
+        0,
+      ),
+    ),
+    ...[back + 0.05, front - 0.08].flatMap((east) =>
+      [north + 0.07, south - 0.07].map((at) =>
+        varnished(
+          spindle(
+            { x: east, z: at },
+            [
+              [0.025, 0],
+              [0.04, 0.1],
+            ],
+            WALNUT.dark,
+            8,
+          ),
+          true,
+        ),
+      ),
+    ),
+    soft(
+      {
+        x: back,
+        z: north + 0.02,
+        width: front - back - 0.02,
+        depth: south - north - 0.04,
+      },
+      seat.low,
+      seat.cushion - seat.low,
+      GREEN.cloth,
+      0.03,
+    ),
+    // Its back, with a round top
+    soft(
+      { x: back, z: north, width: 0.2, depth: south - north },
+      seat.low,
+      0.66,
+      GREEN.cloth,
+      0.09,
+    ),
+    ...arms.map((at) =>
+      soft(
+        { x: back + 0.02, z: at, width: front - back - 0.02, depth: arm },
+        seat.low,
+        armTop - seat.low,
+        GREEN.cloth,
+        0.075,
+      ),
+    ),
+    // Two cushions to sit on, and to lie on both
+    ...[0, 1].map((i) =>
+      soft(
+        {
+          x: back + 0.16,
+          z: north + arm + i * half + 0.005,
+          width: front - back - 0.17,
+          depth: half - 0.01,
+        },
+        seat.cushion,
+        seat.top - seat.cushion,
+        GREEN.light,
+        0.05,
+      ),
+    ),
+    pillow(x + 0.42, north + arm + 0.23, {
+      ...{ bottom: seat.top + 0.03, turn: 1.15, tip: 0.95 },
+      ...{ size: [0.42, 0.36, 0.14], color: MUSTARD },
+    }),
+    pillow(x + 0.4, south - arm - 0.22, {
+      ...{ bottom: seat.top + 0.02, turn: 1.9, tip: 0.95 },
+      ...{ size: [0.36, 0.32, 0.13], color: CREAM },
+    }),
+    ...blanket(front, south - arm, arm, armTop),
+  ]
+}
+
+/** Over an arm near its front, and down both sides of it. */
+const blanket = (front: number, from: number, wide: number, top: number) => {
+  const [inner, outer] = [0.12, 0.3]
+  const length = inner + wide + outer
+  return [
+    surface(
+      8,
+      14,
+      (u, v) => {
+        // From outside, up, over and down to the seat
+        const gone = v * length
+        const over = Math.min(wide, Math.max(0, gone - outer))
+        const down =
+          Math.max(0, outer - gone) + Math.max(0, gone - outer - wide)
+        const bend = 0.035 * Math.sin((Math.PI * over) / wide)
+        const out = gone < outer ? 0.012 : gone > outer + wide ? -0.012 : 0
+        return [
+          front - 0.42 + u * 0.34 + 0.006 * Math.sin(v * 9),
+          top + 0.006 - down + bend,
+          from + wide - over + out,
+        ]
+      },
+      (u) => ([1, 3, 6].includes(Math.floor(u * 8)) ? CREAM : RUST),
+    ),
+  ]
+}
+
+/** A wooden chair that looks north, pushed up to a desk and turned a little. */
+export const chair = (area: Area): BufferGeometry[] => {
+  const { x } = middleOf(area)
+  const z = area.z + 0.36
+  const [half, seat, top] = [0.2, 0.44, 0.9]
+  const leg = (right: number, down: number, height: number, lean: number) =>
+    varnished(
+      rod(
+        [
+          [right, 0, down + lean],
+          [right, height, down],
+        ],
+        0.022,
+        WALNUT.body,
+        1,
+      ),
+      true,
+    )
+  const ladder = [0.6, 0.72, 0.83].map((bottom) =>
+    varnished(
+      block(
+        { x: -half, z: half - 0.012, width: 2 * half, depth: 0.024 },
+        bottom,
+        0.06,
+        WALNUT.front,
+        0,
+      ),
+    ),
+  )
+  return [
+    ...[-half, half].flatMap((right) => [
+      leg(right, -half, seat, -0.015),
+      leg(right, half, top, 0.03),
+    ]),
+    ...ladder,
+    // Under the seat
+    ...[-half - 0.01, half - 0.01].map((at) =>
+      varnished(
+        block(
+          { x: -half, z: at, width: 2 * half, depth: 0.02 },
+          seat - 0.13,
+          0.1,
+          WALNUT.body,
+          0,
+        ),
+      ),
+    ),
+    varnished(
+      block(
+        {
+          x: -half - 0.03,
+          z: -half - 0.03,
+          width: 2 * half + 0.06,
+          depth: 2 * half + 0.05,
+        },
+        seat - 0.04,
+        0.04,
+        WALNUT.front,
+        0.015,
+      ),
+    ),
+    soft(
+      {
+        x: -half + 0.01,
+        z: -half,
+        width: 2 * half - 0.02,
+        depth: 2 * half - 0.05,
+      },
+      seat,
+      0.045,
+      RUST,
+      0.02,
+    ),
+  ].map((shape) => shape.rotateY(-0.2).translate(x, 0, z))
+}

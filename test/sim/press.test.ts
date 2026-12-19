@@ -55,7 +55,7 @@ const world: World = {
       fixtures: [job("gush", 7000, 4000)],
     },
   },
-  playerStart: { map: "hall", x: 5000, y: 5000 },
+  playerStarts: [{ map: "hall", x: 5000, y: 5000 }],
   desk: { map: "hall", x: 5000, y: 5000 },
   guestRooms: {},
 }

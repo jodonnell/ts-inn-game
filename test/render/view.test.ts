@@ -147,9 +147,9 @@ describe("the view of a player", () => {
     ["16:9", desktop],
     ["16:10", { width: 1440, height: 900 }],
   ])(
-    "shows both bedrooms whole in a %s window, without moving",
+    "shows every bedroom whole in a %s window, without moving",
     (_, window) => {
-      for (const map of ["room-1", "room-2"]) {
+      for (const map of ["room-1", "room-2", "manager-room"]) {
         const { floors, markers } = innWorld.maps[map]
         const [first, ...others] = Object.values(markers).map((marker) =>
           viewFrom(innWorld, { map, ...marker }, window),

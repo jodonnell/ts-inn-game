@@ -80,7 +80,7 @@ const worldWith = (
         fixtures: den,
       },
     },
-    playerStart: { map: "den", x: 5000, y: 5000 },
+    playerStarts: [{ map: "den", x: 5000, y: 5000 }],
     desk: { map: "den", x: 5000, y: 5000 },
     guestRooms: {},
   }
@@ -278,8 +278,26 @@ describe("the answers when the inn opens", () => {
   })
 
   it.each<[string, Place, string | null, string | null]>([
-    ["the start", innWorld.playerStart, "room-1", null],
+    ["the first start", innWorld.playerStarts[0], null, null],
+    ["the second start", innWorld.playerStarts[1], null, null],
+    ["room 1's door", markerPlace("hallway", "room-1-door"), "room-1", null],
     ["room 2's door", markerPlace("hallway", "room-2-door"), "room-2", null],
+    [
+      "the manager's door",
+      markerPlace("hallway", "manager-room-door"),
+      ...(["manager-room", null] as const),
+    ],
+    [
+      "inside the manager's room",
+      markerPlace("manager-room", "entrance"),
+      ...(["hallway", null] as const),
+    ],
+    [
+      "the manager's bed",
+      { map: "manager-room", x: 8000, y: 18400 },
+      null,
+      null,
+    ],
     ["inside room 1", markerPlace("room-1", "entrance"), "hallway", null],
     ["inside room 2", markerPlace("room-2", "entrance"), "hallway", null],
     ["bed 1", { map: "room-1", x: 44800, y: 30400 }, null, null],

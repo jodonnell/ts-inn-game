@@ -5,14 +5,14 @@ import { innWorld } from "@/src/sim/rooms"
 import { createGame } from "@/src/sim/state"
 import { isStuck } from "@/src/sim/walking"
 
-const start = { map: "hallway", x: 12800, y: 25600 }
+const starts = innWorld.playerStarts
 
 describe("createGame", () => {
-  it("starts at step 0, with one player in the hallway, every key on the rack, a guest at the desk, and no mud or payments", () => {
+  it("starts at step 0, with one player in the manager's room, every key on the rack, a guest at the desk, and no mud or payments", () => {
     expect(createGame(innWorld, { seed: 7, players: ["ann"] })).toEqual({
       step: 0,
       random: seedRandom(7),
-      players: [{ id: "ann", place: start }],
+      players: [{ id: "ann", place: starts[0] }],
       fixtures: {
         "bed-1": { done: true, work: 0 },
         "bed-2": { done: true, work: 0 },
@@ -36,17 +36,26 @@ describe("createGame", () => {
     })
   })
 
-  it("starts any number of players side by side, in the order given", () => {
+  it("starts each player at a place of their own, in the order given", () => {
     const players = ["bob", "ann", "cid"]
     expect(createGame(innWorld, { seed: 7, players }).players).toEqual([
-      { id: "bob", place: start },
-      { id: "ann", place: { ...start, x: start.x + 3200 } },
-      { id: "cid", place: { ...start, x: start.x + 6400 } },
+      { id: "bob", place: starts[0] },
+      { id: "ann", place: starts[1] },
+      { id: "cid", place: starts[2] },
     ])
   })
 
+  it("has players share places when there are more of them", () => {
+    const world = { ...innWorld, playerStarts: starts.slice(0, 2) }
+    const players = ["ann", "bob", "cid", "dee", "eve"]
+    const places = createGame(world, { seed: 7, players }).players.map(
+      ({ place }) => place,
+    )
+    expect(places).toEqual([0, 1, 0, 1, 0].map((index) => starts[index]))
+  })
+
   it("starts each player where they can walk", () => {
-    const players = ["ann", "bob", "cid", "dee"]
+    const players = ["ann", "bob", "cid", "dee", "eve"]
     for (const { place } of createGame(innWorld, { seed: 7, players }).players)
       expect(isStuck(place, innWorld.maps[place.map], CONFIG)).toBe(false)
   })

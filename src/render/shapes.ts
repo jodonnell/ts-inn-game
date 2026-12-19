@@ -136,6 +136,8 @@ const roundedBox = (
 
 /** The colour of brass on furniture. Give it a shine with `polished`. */
 export const BRASS = 0xeab94e
+/** The colours of the walnut that most of the furniture is made of. */
+export const WALNUT = { body: 0x7b4528, front: 0x9c5c36, dark: 0x5a301d }
 
 /** Wood under varnish. Its grain runs up if it is `turned`. */
 export const varnished = (shape: BufferGeometry, turned = false) =>

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import type { GameState, Guest } from "@/src/sim/state"
+import type { Place } from "@/src/sim/world"
 import { createHud, hudOf } from "@/src/ui/hud"
 import { createPictures } from "@/src/ui/pictures"
 import { deepFreeze } from "../sim/frozen"
@@ -11,6 +12,7 @@ import {
   BY_HOOK_1,
   BY_HOOK_2,
   BY_LEAK,
+  BY_MANAGER_DOOR,
   gameWith,
   IN_HALLWAY,
   IN_ROOM_2,
@@ -48,6 +50,13 @@ describe("the hints", () => {
     expect(hintsFor("cat")).toEqual([null, null])
     expect(hintsFor("dan")).toEqual([null, "leak"])
     expect(hintsFor("eve")).toEqual([{ kind: "goOut" }, null])
+  })
+
+  it("tell the manager's room from guest rooms, from both sides of its door", () => {
+    const tapAt = (place: Place) => hudFor(gameWith({ ann: { place } }))?.tap
+    const inside = { ...innWorld.maps["manager-room"].markers.entrance }
+    expect(tapAt(BY_MANAGER_DOOR)).toEqual({ kind: "goHome" })
+    expect(tapAt({ map: "manager-room", ...inside })).toEqual({ kind: "goOut" })
   })
 
   it("name the key to take, put back or give", () => {

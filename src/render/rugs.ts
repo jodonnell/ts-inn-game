@@ -187,6 +187,11 @@ const CARPET: Colors = {
   ...{ field: 0xa54b4a, motif: 0xe9b65c, heart: 0x2c4a66 },
 }
 
+const KILIM: Colors = {
+  ...{ edge: 0x3a3558, line: 0xeed9ae, border: 0x8a3f3c },
+  ...{ field: 0x3f6f78, motif: 0xe2a951, heart: 0xb4513f },
+}
+
 /** Striped towelling, beside a bath. */
 const mat = (area: Area) => [
   block(area, 0.001, CLOTH - 0.001, 0x5f9ab5, 0),
@@ -207,6 +212,7 @@ const RUGS: Readonly<Record<Rug["kind"], (area: Area) => BufferGeometry[]>> = {
   runner: (area) => woven(area, RUNNER, Math.round(area.width / 1.3), false),
   rug: (area) => woven(area, CARPET, 1, true),
   mat,
+  kilim: (area) => woven(area, KILIM, 2, false),
 }
 
 export const rugShapes = (kind: Rug["kind"], area: Area) => RUGS[kind](area)

@@ -68,6 +68,7 @@ describe("the words of hints", () => {
       en.tap({ kind: "takeKey", room: "1" }),
       en.tap({ kind: "returnKey", room: "1" }),
       en.tap({ kind: "goIn", room: "2" }),
+      en.tap({ kind: "goHome" }),
       en.tap({ kind: "goOut" }),
     ]).toEqual([
       "Talk",
@@ -75,11 +76,16 @@ describe("the words of hints", () => {
       "Take the Room 1 key",
       "Put back the Room 1 key",
       "Go into Room 2",
+      "Go into your room",
       "Go out to the hallway",
     ])
     expect(es.tap({ kind: "takeKey", room: "1" })).toBe(
       "Tomar la llave de la habitación 1",
     )
+    expect([es.tap({ kind: "goHome" }), es.tap({ kind: "goOut" })]).toEqual([
+      "Entrar en tu habitación",
+      "Salir al pasillo",
+    ])
   })
 
   it("say what holding does, how it goes, and what is left", () => {

@@ -14,6 +14,8 @@ import { createGame, type GameState } from "@/src/sim/state"
 import { createFakeChannels } from "../net/fakeChannel"
 import { fakeFrames, setVisibility } from "./fakeFrames"
 
+vi.mock("@/src/sim/rooms", () => import("../sim/hallwayStart"))
+
 const STEP_MS = 1000 / CONFIG.stepsPerSecond
 
 const east = { moveX: 1 } as const

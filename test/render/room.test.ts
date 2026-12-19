@@ -150,6 +150,36 @@ describe("a room", () => {
     },
   )
 
+  /** The colour that covers most of a part of a room, with that pattern. */
+  const mainColorOf = (map: string, part: string, pattern: Pattern) => {
+    const { geometry } = build(map).getObjectByName(part) as Mesh
+    const colors = geometry.getAttribute("color")
+    const surface = geometry.getAttribute("surface")
+    const counts = new Map<string, number>()
+    for (let i = 0; i < colors.count; i += 1) {
+      if (PATTERNS[surface.getZ(i)] !== pattern) continue
+      const color = [colors.getX(i), colors.getY(i), colors.getZ(i)]
+      const key = color.map((each) => each.toFixed(3)).join()
+      counts.set(key, (counts.get(key) ?? 0) + 1)
+    }
+    return [...counts].toSorted(([, a], [, b]) => b - a)[0]?.[0]
+  }
+
+  it("has paper, panels and a floor of its own in the manager's room", () => {
+    const looks = [
+      mainColorOf("hallway", "walls", "stripes"),
+      mainColorOf("room-1", "walls", "sprigs"),
+      mainColorOf("manager-room", "walls", "sprigs"),
+      mainColorOf("hallway", "walls", "plain"),
+      mainColorOf("room-1", "walls", "plain"),
+      mainColorOf("manager-room", "walls", "plain"),
+      mainColorOf("hallway", "floor", "boards"),
+      mainColorOf("manager-room", "floor", "boards"),
+    ]
+    expect(looks).not.toContain(undefined)
+    expect(new Set(looks).size).toBe(looks.length)
+  })
+
   it("has glazed tiles on the walls of its bathroom", () => {
     expect(glossOf("room-1", "glazed")).toBeGreaterThanOrEqual(1)
   })
@@ -165,7 +195,7 @@ describe("a room", () => {
       // Too low to trip over, or to be taken for something to see to
       expect(height).toBeLessThan(0.04)
     }
-    if (map === "hallway") return
+    if (innWorld.maps[map].floors.length === 1) return
     // Where the parquet of the bedroom meets the tiles of the bathroom
     const height = floorAt([5.8, 6.2], [9.9, 11.1])
     expect(height).toBeGreaterThan(0)

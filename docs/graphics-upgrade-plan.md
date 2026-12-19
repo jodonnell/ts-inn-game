@@ -205,7 +205,7 @@ Poses as pure, tested functions, as in `acting.ts`, with three.js only applying 
 - [ ] 5.1 **Plain and nice rooms.** Apart from the leak, the two bedrooms differ by little more than a rug.
       Make room 1 tired but honest (worn boards, faded paper, thin blanket) and room 2 clearly better.
 - [x] 5.2 **A real reception.** A desk, bell, guest book and lamp, kept clear of where people walk.
-- [ ] 5.3 **Door numbers** to match the keys. Decide first what the third door is: it opens room 1 today.
+- [ ] 5.3 **Door numbers** to match the keys. The third door is the manager's room, which has no key.
 - [ ] 5.4 **Small life:** curtains that stir, a ticking clock showing the game's time, dust in sunlight.
 
 ## Stage 6: moments

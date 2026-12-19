@@ -73,7 +73,7 @@ const world: World = {
       fixtures: [],
     },
   },
-  playerStart: { map: "hall", x: 5000, y: 5000 },
+  playerStarts: [{ map: "hall", x: 5000, y: 5000 }],
   desk: { map: "hall", x: 5000, y: 5000 },
   guestRooms: {
     den: guestRoom(box(20000, 20000, 2000, 2000), "1"),
@@ -367,7 +367,9 @@ const atRack: Place = { map: "hallway", x: 57600, y: 20801 }
 const atThirdDoor: Place = { map: "hallway", x: 61000, y: 20801 }
 
 describe("the inn's own rack", () => {
-  const entrance = innWorld.guestRooms["room-1"].interiorEntrance
+  // The third door leads to the manager's room.
+  const map = "manager-room"
+  const entrance: Place = { map, ...innWorld.maps[map].markers.entrance }
 
   it("gives a key, which goes into a room and comes back to its hook", () => {
     const places = { ann: atRack, bob: entrance }

@@ -34,6 +34,7 @@ export const FLOORS: Readonly<
   hallway: { pattern: "boards", color: 0xc9763f },
   bedroom: { pattern: "parquet", color: 0xd89b5c },
   bathroom: { pattern: "tiles", color: 0xf4f7f6 },
+  manager: { pattern: "boards", color: 0xb0673d },
 }
 
 const floorShape = (floor: Floor, config: Config) => {

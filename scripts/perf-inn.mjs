@@ -81,7 +81,7 @@ const takeOver = () => {
 }
 
 /** Starts the game in another room or at another hour, by changing its code. */
-const startAt = async (page, { hour, map, marker }) => {
+const startAt = async (page, { hour, map, marker, second }) => {
   const change = (file, from, to) =>
     page.route(`**/src/sim/${file}*`, async (route) => {
       const response = await route.fetch()
@@ -96,8 +96,8 @@ const startAt = async (page, { hour, map, marker }) => {
   )
   await change(
     "rooms.ts",
-    /playerStart: \{[^}]+\}/,
-    `playerStart: { map: "${map}", marker: "${marker}" }`,
+    /playerStarts: \[[^\]]+\]/,
+    `playerStarts: ${JSON.stringify([marker, second ?? marker].map((each) => ({ map, marker: each })))}`,
   )
 }
 
@@ -222,7 +222,10 @@ const context = await browser.newContext({
   viewport: { width: 720, height: 900 },
   deviceScaleFactor: 2,
 })
-const place = { hour: 5.534, map: "hallway", marker: "desk" }
+const place = {
+  ...{ hour: 5.534, map: "hallway" },
+  ...{ marker: "desk", second: "room-2-door" },
+}
 const one = await open(context, place, "&seat=1")
 const two = await open(context, place, "&seat=2")
 const results = await measure([one, two])

@@ -25,6 +25,10 @@ export const BY_HOOK_2 = at("hallway", 18.8, 6.6)
 /** Near nothing. */
 export const IN_HALLWAY = at("hallway", 8, 9.3)
 export const IN_ROOM_2 = at("room-2", 9, 12)
+/** In front of the manager's door, which is all there is to use. */
+export const BY_MANAGER_DOOR = at("hallway", 20.4, 7.5)
+/** Near nothing. */
+export const IN_MANAGER_ROOM = at("manager-room", 4.4, 7.2)
 /** Near the leak, and nothing else. */
 export const BY_LEAK = at("room-2", 13.4, 12.6)
 
