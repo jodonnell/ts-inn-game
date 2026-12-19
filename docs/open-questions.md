@@ -15,9 +15,9 @@
 
 - The vertical slice should also be day 1 of the full game.
 - Day 1 is allowed to be abnormally bad as long as the escalation is readable.
-- The opening begins with a bell ringing at 5:32 AM.
+- The opening begins on a black screen with a bell ringing at 5:32 AM.
 - The day is Friday the 13th.
-- A storm hit overnight.
+- A storm hit overnight and is still going when the game opens.
 - The manager wakes in a bedroom connected directly to the front desk area.
 - One employee has called in sick before the player reaches the desk.
 - One employee has quit by text with no notice before the player reaches the desk.
