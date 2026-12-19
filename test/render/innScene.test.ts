@@ -123,8 +123,8 @@ describe("the inn's scene", () => {
     inn.show(still(state), "ann")
     expect(shownIn(inn.scene)).toEqual([
       ...["ann", "beams", "doors", "fire", "floor", "furniture"],
-      ...["gus", "halos", "hangings"],
-      ...["key of room-1", "key of room-2", "key rack", "lamps"],
+      ...["gus", "halos", "hangings", "hour hand"],
+      ...["key of room-1", "key of room-2", "key rack", "lamps", "minute hand"],
       ...["ornaments", "panes", "rugs", "shades"],
       ...["walls", "warmth", "windows"],
     ])
@@ -940,6 +940,83 @@ describe("the fire in the stove of the lobby", () => {
     expect(secondsAt(100, false)).toBe(5)
     expect(secondsAt(130, false)).toBe(6.5)
     expect(secondsAt(100, true)).toBe(secondsAt(130, true))
+  })
+})
+
+describe("the clock in the lobby", () => {
+  /** Which way a hand points at this step: to the right, and up. */
+  const pointsTo = (
+    name: string,
+    step: number,
+    {
+      alpha = 0,
+      playFrom = 0,
+    }: { alpha?: number; playFrom?: number | null } = {},
+  ) => {
+    const { scene, show } = createInnScene(innWorld)
+    const state = game({ ann: lobby }, { step, playFrom })
+    show({ ...still(state), alpha }, "ann")
+    scene.updateMatrixWorld()
+    const hand = find(scene, name) as Mesh
+    const middle = hand.getWorldPosition(new Vector3())
+    const places = hand.geometry.getAttribute("position")
+    const corners = Array.from({ length: places.count }, (_, i) =>
+      new Vector3()
+        .fromBufferAttribute(places as never, i)
+        .applyMatrix4(hand.matrixWorld)
+        .sub(middle),
+    )
+    const far = Math.max(...corners.map((corner) => corner.length()))
+    // Its end has corners to both sides of where it points.
+    const tip = corners
+      .filter((corner) => corner.length() > far - 0.01)
+      .reduce((sum, corner) => sum.add(corner), new Vector3())
+    return Math.atan2(tip.x, tip.y) / (2 * Math.PI)
+  }
+  const stepAt = (hour: number, minute: number) =>
+    ((hour * 60 + minute - CONFIG.startMinute) * CONFIG.stepsPerDay) / 1440
+
+  it("shows the time of the game", () => {
+    // In parts of the way round, clockwise from the top
+    expect(pointsTo("minute hand", stepAt(9, 15))).toBeCloseTo(0.25, 1)
+    expect(pointsTo("hour hand", stepAt(9, 15))).toBeCloseTo(9.25 / 12 - 1, 1)
+    expect(pointsTo("minute hand", stepAt(12, 45))).toBeCloseTo(-0.25, 1)
+    expect(pointsTo("hour hand", stepAt(15, 0))).toBeCloseTo(0.25, 1)
+  })
+
+  it("goes on smoothly from one step to the next", () => {
+    const step = stepAt(9, 15)
+    const [from, half, to] = [
+      pointsTo("minute hand", step),
+      pointsTo("minute hand", step, { alpha: 0.5 }),
+      pointsTo("minute hand", step + 1),
+    ]
+    expect(to).toBeGreaterThan(from)
+    expect(half).toBeCloseTo((from + to) / 2, 6)
+  })
+
+  it("stands still in the opening scene, and starts as play does", () => {
+    const atStart = pointsTo("minute hand", 0)
+    const scene = { playFrom: null, alpha: 0.5 }
+    for (const step of [0, 100, 250]) {
+      expect(pointsTo("minute hand", step, scene)).toBeCloseTo(atStart, 6)
+    }
+    const started = pointsTo("minute hand", 300, { playFrom: 300 })
+    expect(started).toBeCloseTo(atStart, 6)
+  })
+
+  it("is there for all to see, with a shorter hand for the hours", () => {
+    const { scene } = sceneOf(game({ ann: lobby }, { step: stepAt(9, 15) }))
+    const longest = ["minute hand", "hour hand"].map((name) => {
+      const box = new Box3().setFromObject(find(scene, name))
+      const size = box.getSize(new Vector3())
+      expect(seenAt(scene, box.getCenter(new Vector3()))).toMatch(/hand$/)
+      return Math.hypot(size.x, size.y)
+    })
+    expect(longest[0]).toBeGreaterThan(1.3 * longest[1])
+    expect(shownIn(sceneOf(game({ ann: hall })).scene)).not.toContain(
+      "hour hand",
+    )
   })
 })
 

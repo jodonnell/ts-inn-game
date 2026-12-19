@@ -15,6 +15,7 @@ import type { GameState, KeyHolder } from "@/src/sim/state"
 import { stormStrengthAt, strikesOf } from "@/src/sim/storm"
 import type { Fixture, Place, RoomMap, World } from "@/src/sim/world"
 import { areaOf, overlap } from "./areas"
+import { clockHands, clocksIn, handsAt } from "./clocks"
 import { createCrowd } from "./crowd"
 import { daylightAt } from "./daylight"
 import type { Frame } from "./frame"
@@ -242,6 +243,30 @@ export const createInnScene = (world: World, config = CONFIG): InnScene => {
     }
   }
 
+  const clocks = Object.entries(world.maps).flatMap(([map, room]) =>
+    clocksIn(room).map((clock) => {
+      const shapes = clockHands(clock.width / config.unitsPerTile)
+      const add = (hand: "hour" | "minute") => {
+        const mesh = meshOf(shapes[hand], `${hand} hand`)
+        // Right before the dial, it would hardly be seen.
+        mesh.castShadow = false
+        mesh.position.copy(clock[hand])
+        rooms.get(map)!.add(mesh)
+        return mesh
+      }
+      return { hour: add("hour"), minute: add("minute") }
+    }),
+  )
+  const showTime = ({ current, alpha }: Frame) => {
+    const { hour, minute } = handsAt(
+      minuteOfDayAt(playStepAt(current, alpha), config),
+    )
+    for (const clock of clocks) {
+      clock.hour.rotation.z = hour
+      clock.minute.rotation.z = minute
+    }
+  }
+
   /** What people sleep under in the opening scene. */
   const bedding = bedsIn(world, config).map((bed) => {
     const { shape, lay } = createBedding(bed)
@@ -360,6 +385,7 @@ export const createInnScene = (world: World, config = CONFIG): InnScene => {
       const fallen = reducedMotion ? 0.7 : drops % 1
       fixtures.forEach((showFixture) => showFixture(current, fallen))
       showMud(current, map)
+      showTime(frame)
       showBedding(frame, reducedMotion)
       crowd.show(frame, playerId, map, reducedMotion)
       showKeys(frame, map)

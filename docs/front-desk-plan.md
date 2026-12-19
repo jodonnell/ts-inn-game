@@ -39,7 +39,7 @@ The camera looks from the south-east, so only back (north) and left (west) walls
       back, leaving mud on the way.
 - [x] 3 **Talking across the desk.** Interact reaches a guest at the desk from behind it, and nobody else farther
       than before.
-- [ ] 4 **How it looks.** The waiting area, desk, key wall and front door, as good as the other rooms, at every
+- [x] 4 **How it looks.** The waiting area, desk, key wall and front door, as good as the other rooms, at every
       hour and in the storm.
 
 ## Defaults, until the user says otherwise
@@ -65,6 +65,15 @@ The camera looks from the south-east, so only back (north) and left (west) walls
 - What stands on the desk may not reach higher than 1.05 tiles at its back edge, or it hides a key in hand.
 - The hallway is 8 tiles shorter, as the stretch with the old desk, rack and manager's door is gone.
 - Rules that are compared with the old game go by `test/sim/oldHallway.ts`, where the desk is still in the hallway.
+- The stove stands exactly where the chest of drawers stood, and the coat stand where a plant did, so only the
+  games table by the wall on the right takes floor from players. Its fire (`src/render/stove.ts`, and `createFire`
+  in `shine.ts`) and its glow on the floor are no lights, as their number may not change.
+- The carpet from the front door is two areas in `rooms.ts` that are drawn as one piece: first the one from the
+  back, then the one it ends at. It is green, as mud must stand out on it.
+- The clock in the lobby shows the game's time. Another can hang on any wall that faces south (`clocks.ts`).
+- The glass of the front door has the weather in it, like the windows, but lets no light in.
+- Drawing the lobby takes about 5.2 ms a frame, and took 5.1 before: the quickest runs of `scripts/perf-inn.mjs` on
+  an M3, as others take twice as long with either.
 
 ### The race with the leak
 

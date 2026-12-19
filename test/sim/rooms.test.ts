@@ -260,6 +260,51 @@ describe("the lobby", () => {
     }
   })
 
+  it("has a carpet from the front door round to the bell", () => {
+    const { rugs, onTop } = lobby.scenery
+    const carpets = rugs.filter(({ kind }) => kind === "carpet")
+    expect(carpets).toHaveLength(2)
+    const [down, along] = carpets
+    const door = lobby.frontDoor!
+    const middle = door.x + door.width / 2
+    expect(down.x + down.width / 2).toBe(middle)
+    expect(down.y + down.height).toBe(along.y)
+    expect(down.x + down.width).toBe(along.x + along.width)
+    expect(isWithin(desk, along)).toBe(true)
+    // It starts past the mat at the door.
+    const mat = rugs.find(({ kind }) => kind === "doormat")!
+    expect(isWithin({ x: middle, y: mat.y }, door)).toBe(true)
+    expect(mat.y + mat.height).toBeLessThan(down.y)
+    expect(onTop.some(({ kind }) => kind === "bell")).toBe(true)
+  })
+
+  it("has all a reception needs on the desk, with a lamp at both ends", () => {
+    const onDesk = lobby.scenery.onTop
+      .filter((piece) => isWithin(piece, front))
+      .toSorted((one, other) => one.x - other.x)
+      .map(({ kind }) => kind)
+    expect(onDesk).toEqual(["lamp", "register", "bell", "post", "lamp"])
+  })
+
+  it("has a clock and the founder on the wall where managers stand", () => {
+    const behind = lobby.scenery.hanging.filter(
+      ({ facing, x }) => facing === "south" && x < front.x + front.width,
+    )
+    expect(behind.map(({ kind }) => kind).sort()).toEqual(["clock", "portrait"])
+  })
+
+  it("has light, flowers and something to read where guests wait", () => {
+    const { furniture, scenery } = lobby
+    const table = furniture.find(({ kind }) => kind === "table")!
+    const [side] = scenery.standing
+    const on = (area: Rect) =>
+      scenery.onTop.filter((piece) => isWithin(piece, area))
+    expect(on(side).map(({ kind }) => kind)).toEqual(["lamp"])
+    expect(on(table).map(({ kind }) => kind)).toEqual(
+      expect.arrayContaining(["flowers", "newspapers"]),
+    )
+  })
+
   /** Several guests who complain, and so many who walk up to join them. */
   const guestsAtDesk = (count: number) => {
     const { guests } = createGame(innWorld, { seed: 1, players: ["ann"] })

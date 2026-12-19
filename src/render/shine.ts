@@ -20,9 +20,10 @@ import { areaOf, overlap } from "./areas"
 import { createCamera } from "./camera"
 import type { Daylight } from "./daylight"
 import { SOLID } from "./furniture"
+import { smallLampSpots } from "./ornaments"
 import { RUG_HEIGHT } from "./rugs"
 import type { Area } from "./shapes"
-import { toSpace } from "./space"
+import { toSpace, type SpacePoint } from "./space"
 import { fireOf } from "./stove"
 import { lampSpots, openingOf, type Opening } from "./wallThings"
 
@@ -33,7 +34,10 @@ import { lampSpots, openingOf, type Opening } from "./wallThings"
  */
 
 const BEAM = { strength: 0.5 }
-const HALO = { size: 1.9, strength: 0.2 }
+/** Discs so wide, and so far from their lamp towards the camera. */
+const HALO = { strength: 0.2, size: 1.9, nearer: 1 }
+/** Of a lamp on furniture: it may not reach whoever stands beside it. */
+const SMALL_HALO = { size: 1.2, nearer: 0.3 }
 /** The light of a fire: on the floor in front of it, and in the air around it. */
 const WARMTH = {
   ...{ color: 0xff8a3c, strength: 0.42 },
@@ -398,15 +402,21 @@ const beamShape = (room: RoomMap) => {
     .setAttribute("solidHigh", attribute(solidHigh, 3))
 }
 
-/** Flat discs towards the camera, near enough to it to clear the wall. */
+/** Flat discs towards the camera, near enough to it to clear what they are on. */
 const haloShape = (room: RoomMap) => {
   const camera = createCamera()
-  const nearer = camera.position.clone().normalize()
-  const discs = lampSpots(room).map(({ x, y, z }) =>
-    new PlaneGeometry(HALO.size, HALO.size)
-      .applyQuaternion(camera.quaternion)
-      .translate(x + nearer.x, y + nearer.y, z + nearer.z),
-  )
+  const towards = camera.position.clone().normalize()
+  const discAt =
+    ({ size, nearer }: typeof SMALL_HALO) =>
+    ({ x, y, z }: SpacePoint) =>
+      new PlaneGeometry(size, size)
+        .applyQuaternion(camera.quaternion)
+        .translate(x, y, z)
+        .translate(...towards.clone().multiplyScalar(nearer).toArray())
+  const discs = [
+    ...lampSpots(room).map(discAt(HALO)),
+    ...smallLampSpots(room).map(discAt(SMALL_HALO)),
+  ]
   const shape = mergeGeometries(discs)
   discs.forEach((disc) => disc.dispose())
   return shape

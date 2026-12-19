@@ -67,7 +67,7 @@ test("rooms have boards, parquet and tiles, under papered and panelled walls", a
   // Each wall has a rail, and is another colour over it than under it.
   for (const [name, look, x, z] of [
     ["hallway", hallway, 13.08, 6],
-    ["lobby", lobby, 4.15, 4],
+    ["lobby", lobby, 5.3, 4],
     ["bedroom", room, 7.5, 7],
     ["bathroom", room, 1.95, 8],
   ] as const) {

@@ -67,8 +67,12 @@ export type Window = OnWall & Readonly<{ width: number; sill: number }>
 /** A lamp high on the wall, a small one beside a bed, or one at a front door. */
 export type Lamp = OnWall & Readonly<{ kind: "wall" | "bedside" | "lantern" }>
 
-/** It lies flat, so people walk over it. */
-export type Rug = Rect & Readonly<{ kind: "runner" | "rug" | "mat" | "kilim" }>
+/**
+ * It lies flat, so people walk over it. A carpet goes around a corner, so it is
+ * two: one from the back, and then the one whose east end it comes to.
+ */
+export type Rug = Rect &
+  Readonly<{ kind: "runner" | "rug" | "mat" | "kilim" | "carpet" | "doormat" }>
 
 /**
  * It never blocks walking, so it must stand where nobody gets to: behind
@@ -99,6 +103,8 @@ export type Hanging = OnWall &
       | "jacket"
       | "shelf"
       | "notes"
+      // It shows the game's time, and hangs only on walls that face south.
+      | "clock"
   }>
 
 /** The middle of a small thing on a piece of furniture. */
@@ -113,6 +119,8 @@ export type OnTop = Point &
       | "bell"
       | "register"
       | "papers"
+      | "post"
+      | "newspapers"
       | "mug"
       | "phone"
   }>

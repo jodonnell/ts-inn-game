@@ -75,6 +75,9 @@ const mudSpots = {
   lobby: spot("lobby", 3.6, 9.6),
 }
 const onBoards = spot("hallway", 9.5, 9.15)
+/** Between two flowers of the carpet to the desk, and at the front door. */
+const onCarpet = spot("lobby", 7.6, 8.6)
+const onDoormat = spot("lobby", 12, 4.7)
 /** The peak of the first flash of the storm, which is a near one. */
 const FLASH = strikesOf()[0].step + 3
 const flashLight = () => {
@@ -117,6 +120,8 @@ const ROOMS = [
     undone: [],
     things: {
       mud: at(mudSpots.lobby),
+      "mud on the carpet": at(onCarpet),
+      "mud on the doormat": at(onDoormat),
       // Over the desk that they stand behind
       "a guest": at(guestSpots.lobby, 1),
       "a key": middleOf(keySlot, 1),
@@ -168,7 +173,9 @@ for (const { name, place, undone, things } of ROOMS) {
           ...here,
           fixtures: fixtures(false),
           guests: [guestAt(guestSpots[name])],
-          mud: [mudAt(mudSpot), mudAt(onBoards, "mud-2")],
+          mud: [mudSpot, onBoards, onCarpet, onDoormat].map((each, i) =>
+            mudAt(each, `mud-${i}`),
+          ),
         },
         quality,
       )

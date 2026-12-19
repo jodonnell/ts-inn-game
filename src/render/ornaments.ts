@@ -14,6 +14,7 @@ import {
   surface,
   type Corner,
 } from "./shapes"
+import { toSpace, type SpacePoint } from "./space"
 
 /*
  * Small things that stand on furniture. Each is built around the middle of
@@ -162,42 +163,43 @@ const shade = () => {
   )
 }
 
-/** To ring for the manager with. */
-const bell = () => [
-  cover(
-    spindle(
-      ORIGIN,
-      [
-        [0, 0],
-        [0.1, 0],
-        [0.1, 0.018],
-        [0.085, 0.026],
-      ],
-      0x3a2018,
-      18,
+/** To ring for the manager with, and what guests should see first. */
+const bell = () =>
+  [
+    cover(
+      spindle(
+        ORIGIN,
+        [
+          [0, 0],
+          [0.1, 0],
+          [0.1, 0.018],
+          [0.085, 0.026],
+        ],
+        0x3a2018,
+        18,
+      ),
+      "plain",
+      0.6,
     ),
-    "plain",
-    0.6,
-  ),
-  polished(
-    spindle(
-      ORIGIN,
-      [
-        [0.092, 0.03],
-        [0.088, 0.055],
-        [0.066, 0.088],
-        [0.03, 0.104],
-        [0.014, 0.106],
-        [0.014, 0.125],
-        [0.026, 0.13],
-        [0.022, 0.145],
-        [0, 0.15],
-      ],
-      0xf6c95a,
-      18,
+    polished(
+      spindle(
+        ORIGIN,
+        [
+          [0.092, 0.03],
+          [0.088, 0.055],
+          [0.066, 0.088],
+          [0.03, 0.104],
+          [0.014, 0.106],
+          [0.014, 0.125],
+          [0.026, 0.13],
+          [0.022, 0.145],
+          [0, 0.15],
+        ],
+        0xf6c95a,
+        18,
+      ),
     ),
-  ),
-]
+  ].map((shape) => shape.scale(1.45, 1.45, 1.45))
 
 /** The guest book, open, with names in it and a pen beside it. */
 const register = () => {
@@ -296,6 +298,57 @@ const papers = () => [
   ),
 ]
 
+/** Letters to hand out, tied up, with a stamp on the top one. */
+const post = () => {
+  const letter = (bottom: number, turn: number, color: number) =>
+    block(
+      { x: -0.14, z: -0.095, width: 0.28, depth: 0.19 },
+      ...([bottom, 0.016, color, 0] as const),
+    ).rotateY(turn)
+  const on = (
+    [x, z, width, depth]: readonly [number, number, number, number],
+    color: number,
+  ) => block({ x, z, width, depth }, ...([0.048, 0.003, color, 0] as const))
+  return [
+    letter(0, 0.14, 0xe9d3b0),
+    letter(0.016, -0.1, 0xcfdde6),
+    letter(0.032, 0.02, 0xfaf1dc),
+    on([0.075, -0.08, 0.05, 0.06], 0xb5463c),
+    on([-0.1, 0.015, 0.13, 0.016], 0x6d7f95),
+    on([-0.1, 0.045, 0.1, 0.016], 0x6d7f95),
+  ].map((shape) => shape.rotateY(-0.12))
+}
+
+/** Two of them, folded: one lies half under the other. */
+const newspapers = () => {
+  const paper = (bottom: number) => {
+    const print = (
+      [x, z, width, depth]: readonly [number, number, number, number],
+      color: number,
+    ) =>
+      block(
+        { x, z, width, depth },
+        ...([bottom + 0.018, 0.002, color, 0] as const),
+      )
+    return [
+      block(
+        { x: -0.14, z: -0.19, width: 0.28, depth: 0.38 },
+        ...([bottom, 0.018, 0xf1eadb, 0] as const),
+      ),
+      // Its name, a picture, and words in two columns
+      print([-0.11, -0.165, 0.22, 0.045], 0x3d3a3a),
+      print([-0.11, -0.095, 0.105, 0.11], 0x8d9296),
+      ...[-0.09, -0.045, 0, 0.045, 0.09, 0.135].map((z, i) =>
+        print([i < 3 ? 0.015 : -0.11, z, i < 3 ? 0.095 : 0.2, 0.018], 0xa9a49a),
+      ),
+    ]
+  }
+  return [
+    ...paper(0).map((shape) => shape.rotateY(0.5).translate(0.05, 0, -0.03)),
+    ...paper(0.02).map((shape) => shape.rotateY(-0.12)),
+  ]
+}
+
 /** Of cocoa, half drunk. */
 const mug = () => [
   glazed(
@@ -370,6 +423,7 @@ const MAKERS: Readonly<
   Record<OnTop["kind"], (seed: number) => BufferGeometry[]>
 > = {
   ...{ books, case: luggage, lamp, bell, register, papers, mug, phone },
+  ...{ post, newspapers },
   flowers: (seed) => flowers(ORIGIN, 0, 0.62, 0x4f86a8, seed),
   fern: (seed) => pottedPlant(ORIGIN, 0, 0.6, 0x4f86a8, seed),
 }
@@ -402,6 +456,15 @@ export const glowingShapes = (room: RoomMap): BufferGeometry[] =>
   room.scenery.onTop
     .filter(({ kind }) => kind === "lamp")
     .map((piece) => put(shade(), room, piece))
+
+/** The middle of the light of each small lamp. */
+export const smallLampSpots = (room: RoomMap): SpacePoint[] =>
+  room.scenery.onTop
+    .filter(({ kind }) => kind === "lamp")
+    .map((piece) => {
+      const up = (SHADE.bottom + SHADE.top) / 2
+      return toSpace(piece, heightUnder(room, piece) + up)
+    })
 
 /** The screens of phones, for when they are on: just over their dark glass. */
 export const screenShapes = (room: RoomMap): BufferGeometry[] =>

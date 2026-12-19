@@ -1,6 +1,7 @@
 import { RingGeometry, type BufferGeometry } from "three"
 import { CONFIG } from "@/src/sim/config"
 import type { Floor, Hanging, RoomMap } from "@/src/sim/world"
+import { clockFace } from "./clocks"
 import {
   BRASS,
   block,
@@ -659,6 +660,8 @@ const shapesOf = (piece: Hanging, room: RoomMap, kind: Room) => {
       return towel(width)
     case "jacket":
       return jacket(width)
+    case "clock":
+      return clockFace(width)
     case "shelf":
       return shelf(width)
     case "notes":

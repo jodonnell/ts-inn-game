@@ -208,11 +208,101 @@ const mat = (area: Area) => [
   ),
 ]
 
-const RUGS: Readonly<Record<Rug["kind"], (area: Area) => BufferGeometry[]>> = {
+const CARPET_RUN = {
+  ...{ edge: 0x24493f, line: 0xdcc88f, field: 0x6a9778 },
+  ...{ motif: 0xe3cf98, heart: 0x2f6454 },
+}
+
+/**
+ * The outline of a carpet, this much further in. One area comes `down` from the
+ * north to the east end of the one `along` the floor.
+ */
+const outline = (areas: readonly Area[], by: number): Corner[] => {
+  const [down, along] = areas.map((area) => inset(area, by))
+  const [west, east] = [along.x, along.x + along.width]
+  const [north, south] = [along.z, along.z + along.depth]
+  return [
+    [west, north],
+    [down.x, north],
+    [down.x, down.z],
+    [east, down.z],
+    [east, south],
+    [west, south],
+  ]
+}
+
+/**
+ * A carpet that shows the way around a corner. Its areas are one piece: one
+ * `down` from the north, and then the one `along` the floor that it ends at.
+ */
+export const carpetShapes = (areas: readonly Area[]): BufferGeometry[] => {
+  const { edge, line, field, motif, heart } = CARPET_RUN
+  const at = (layer: number) => CLOTH + layer * LAYER
+  const spots = areas.flatMap(({ x, z, width, depth }, i) => {
+    const isLong = width > depth
+    // The last one has the corner in it, with a flower of its own.
+    const length = Math.max(width, depth)
+    const count = Math.round(length / 1.1)
+    const step = (length - Math.min(width, depth)) / Math.max(1, count - 1)
+    const first = Math.min(width, depth) / 2
+    const isLast = i === areas.length - 1
+    return Array.from({ length: count }, (_, n) => {
+      const on = first + n * (isLast ? step : length / count)
+      return isLong
+        ? { x: x + on, z: z + depth / 2 }
+        : { x: x + width / 2, z: z + on }
+    })
+  })
+  return [
+    ...areas.map((area) => block(area, 0.001, CLOTH - 0.001, edge, 0)),
+    flat(outline(areas, LINE + 0.03), at(1), line),
+    cover(flat(outline(areas, 2 * LINE + 0.03), at(2), field), "sprigs", 0),
+    ...spots.flatMap(({ x, z }) => [
+      flat(star(x, z, 0.4), at(3), motif),
+      flat(star(x, z, 0.2), at(4), heart),
+    ]),
+  ]
+}
+
+/** Stiff bristles in broad ribs, to wipe one's feet on. */
+const doormat = (area: Area) => {
+  const inner = inset(area, 0.09)
+  const ribs = 7
+  const each = inner.depth / ribs
+  return [
+    block(area, 0.001, CLOTH - 0.001, 0x4d5c63, 0),
+    ...Array.from({ length: ribs }, (_, i) =>
+      flat(
+        rectangle({ ...inner, z: inner.z + i * each, depth: each }),
+        CLOTH + LAYER,
+        i % 2 ? 0x75868b : 0x8f9fa2,
+      ),
+    ),
+  ]
+}
+
+type Own = Exclude<Rug["kind"], "carpet">
+
+const RUGS: Readonly<Record<Own, (area: Area) => BufferGeometry[]>> = {
   runner: (area) => woven(area, RUNNER, Math.round(area.width / 1.3), false),
   rug: (area) => woven(area, CARPET, 1, true),
-  mat,
+  ...{ mat, doormat },
   kilim: (area) => woven(area, KILIM, 2, false),
 }
 
-export const rugShapes = (kind: Rug["kind"], area: Area) => RUGS[kind](area)
+export const rugShapes = (kind: Own, area: Area) => RUGS[kind](area)
+
+/** All the rugs of a room. Its carpets are one piece: see `carpetShapes`. */
+export const rugsOf = (
+  rugs: readonly Readonly<{ kind: Rug["kind"]; area: Area }>[],
+): BufferGeometry[] => {
+  const carpets = rugs.filter(({ kind }) => kind === "carpet")
+  return [
+    ...rugs.flatMap(({ kind, area }) =>
+      kind === "carpet" ? [] : rugShapes(kind, area),
+    ),
+    ...(carpets.length > 0
+      ? carpetShapes(carpets.map(({ area }) => area))
+      : []),
+  ]
+}

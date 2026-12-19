@@ -99,6 +99,28 @@ describe("sunlight in the air", () => {
   })
 })
 
+describe("the light in the air around lamps", () => {
+  it("is there around small ones on furniture too", () => {
+    for (const room of Object.values(innWorld.maps)) {
+      const { lamps, scenery } = room
+      const small = scenery.onTop.filter(({ kind }) => kind === "lamp")
+      const halos = createShine().inAir(room).getObjectByName("halos") as Mesh
+      // Each has four corners.
+      const { count } = halos.geometry.getAttribute("position")
+      expect(count).toBe(4 * (lamps.length + small.length))
+    }
+  })
+
+  it("goes through nobody who stands by a lamp on the desk", () => {
+    const { lobby } = innWorld.maps
+    const halos = createShine().inAir(lobby).getObjectByName("halos") as Mesh
+    const small = sheetsOf(halos).slice(lobby.lamps.length)
+    expect(small).toHaveLength(3)
+    // The last is between the armchairs, where nobody gets to.
+    for (const points of small.slice(0, 2)) expectPastPeople(points, lobby)
+  })
+})
+
 describe("the fire in a stove", () => {
   const { lobby } = innWorld.maps
   const stove = lobby.furniture.find(({ kind }) => kind === "stove")!

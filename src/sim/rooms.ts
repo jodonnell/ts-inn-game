@@ -41,7 +41,7 @@ const lobby: RoomPlan = {
     { x: 1, y: 12.3, facing: "east", width: 1.6, sill: 0.8 },
   ],
   lamps: [
-    { x: 4.6, y: 4, facing: "south", kind: "wall" },
+    { x: 4.95, y: 4, facing: "south", kind: "wall" },
     { x: 8.4, y: 4, facing: "south", kind: "wall" },
     { x: 11, y: 4, facing: "south", kind: "lantern" },
     { x: 13, y: 4, facing: "south", kind: "lantern" },
@@ -50,7 +50,10 @@ const lobby: RoomPlan = {
   scenery: {
     rugs: [
       { ...box(6.1, 11.1, 3.8, 2.7), kind: "rug" },
-      { ...box(11.2, 4.3, 1.6, 0.9), kind: "mat" }, // at the front door
+      { ...box(11.2, 4.25, 1.6, 0.85), kind: "doormat" },
+      // From the front door, and then along the desk to the bell
+      { ...box(11.45, 5.3, 1.1, 2.75), kind: "carpet" },
+      { ...box(4.2, 8.05, 8.35, 1.1), kind: "carpet" },
     ],
     // Between the armchairs
     standing: [{ ...box(5.1, 12.1, 0.8, 0.8), kind: "nightstand" }],
@@ -59,14 +62,20 @@ const lobby: RoomPlan = {
       { x: 14, y: 4, facing: "south", width: 1.7, kind: "curtains" },
       { x: 1, y: 5.6, facing: "east", width: 1.7, kind: "valance" },
       { x: 1, y: 12.3, facing: "east", width: 2, kind: "valance" },
-      { x: 1.55, y: 4, facing: "south", width: 0.5, kind: "map" },
+      { x: 1.6, y: 4, facing: "south", width: 0.54, kind: "clock" },
+      { x: 4.14, y: 4, facing: "south", width: 0.42, kind: "portrait" },
+      { x: 8.95, y: 4, facing: "south", width: 0.5, kind: "map" },
     ],
     onTop: [
       { x: 1.8, y: 7.5, kind: "lamp" },
       { x: 3.6, y: 7.55, kind: "register" },
       { x: 5, y: 7.6, kind: "bell" },
-      { x: 5.5, y: 12.4, kind: "flowers" },
-      { x: 7.6, y: 12.5, kind: "books" },
+      { x: 6.2, y: 7.6, kind: "post" },
+      { x: 7.4, y: 7.55, kind: "lamp" },
+      { x: 5.5, y: 12.4, kind: "lamp" },
+      { x: 7.4, y: 12.5, kind: "books" },
+      { x: 7.9, y: 12.4, kind: "flowers" },
+      { x: 8.45, y: 12.55, kind: "newspapers" },
     ],
   },
   markers: {

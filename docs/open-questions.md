@@ -126,3 +126,8 @@
 - (lobby 2) Several guests queue to the right of the bell, away from the hallway door. Default: so. The game still has one guest.
 - (lobby 2) The bell is now heard in the hallway too, as it has a door to the lobby. It only rings in the opening scene, when nobody is there. Default: so.
 - (lobby 3) Right in front of a door, E talks to a guest who walks by, before it opens the door, as before. With guests and players sharing the lobby's doors this happens more. Default: left as it is.
+- (lobby 4) A stove burns in the lobby day and night, all year. Out on warm days? Default: always lit, as it is what makes the room a place to wait.
+- (lobby 4) The minute hand of the clock goes round in 37 seconds, as the game's hours do. Distracting? Default: no, it is small and up in the corner.
+- (lobby 4) The mat at the front door doesn't get wet in the storm, as a wet patch looks like something to mop up. Default: dry.
+- (lobby 4) The desk has no sign that says "Reception", as it would need words in both languages. Default: the bell, the keys and the carpet say it.
+- (lobby 4) The games table takes three tiles along the wall on the right, where nobody has to go. Default: it stays.

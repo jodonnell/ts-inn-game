@@ -13,7 +13,7 @@ import { HIDDEN_PER_HEIGHT } from "@/src/render/camera"
 import { TOPS } from "@/src/render/furniture"
 import { MANAGER_SUIT } from "@/src/render/people"
 import { buildRoom } from "@/src/render/room"
-import { RUG_HEIGHT, rugShapes } from "@/src/render/rugs"
+import { carpetShapes, RUG_HEIGHT, rugShapes } from "@/src/render/rugs"
 import { WALL_HEIGHT } from "@/src/render/view"
 import { buildWallThings } from "@/src/render/wallThings"
 import { innWorld } from "@/src/sim/rooms"
@@ -43,6 +43,34 @@ const tilesOf = ({ x, y, width, height }: Rect) => ({
   ...{ north: y / TILE, south: (y + height) / TILE },
 })
 
+/** How wide each stretch of one colour is, from one point to another. */
+const stretches = (
+  shapes: readonly BufferGeometry[],
+  from: readonly [number, number],
+  to: readonly [number, number],
+) => {
+  const meshes = shapes.map((shape) => new Mesh(shape, plain))
+  const length = Math.hypot(to[0] - from[0], to[1] - from[1])
+  const steps = Math.round(length / 0.005)
+  const runs: { color: string; width: number }[] = []
+  for (let i = 1; i < steps; i += 1) {
+    const [x, z] = [0, 1].map(
+      (axis) => from[axis] + ((to[axis] - from[axis]) * i) / steps,
+    )
+    const down = new Raycaster(new Vector3(x, 1, z), new Vector3(0, -1, 0))
+    const [hit] = down.intersectObjects(meshes)
+    if (!hit) continue
+    const colors = (hit.object as Mesh).geometry.getAttribute("color")
+    const color = new Color()
+      .fromBufferAttribute(colors as never, hit.face!.a)
+      .getHexString()
+    const last = runs.at(-1)
+    if (last?.color === color) last.width += 0.005
+    else runs.push({ color, width: 0.005 })
+  }
+  return runs
+}
+
 describe("rugs", () => {
   it.each(rooms)("lie flat in their places in %s", (map, { scenery }) => {
     const room = buildRoom(innWorld.maps[map], plain)
@@ -71,34 +99,6 @@ describe("rugs", () => {
     expect(rugs.receiveShadow).toBe(true)
   })
 
-  /** How wide each stretch of one colour is, from one point to another. */
-  const stretches = (
-    shapes: readonly BufferGeometry[],
-    from: readonly [number, number],
-    to: readonly [number, number],
-  ) => {
-    const meshes = shapes.map((shape) => new Mesh(shape, plain))
-    const length = Math.hypot(to[0] - from[0], to[1] - from[1])
-    const steps = Math.round(length / 0.005)
-    const runs: { color: string; width: number }[] = []
-    for (let i = 1; i < steps; i += 1) {
-      const [x, z] = [0, 1].map(
-        (axis) => from[axis] + ((to[axis] - from[axis]) * i) / steps,
-      )
-      const down = new Raycaster(new Vector3(x, 1, z), new Vector3(0, -1, 0))
-      const [hit] = down.intersectObjects(meshes)
-      if (!hit) continue
-      const colors = (hit.object as Mesh).geometry.getAttribute("color")
-      const color = new Color()
-        .fromBufferAttribute(colors as never, hit.face!.a)
-        .getHexString()
-      const last = runs.at(-1)
-      if (last?.color === color) last.width += 0.005
-      else runs.push({ color, width: 0.005 })
-    }
-    return runs
-  }
-
   it.each(["runner", "rug", "kilim"] as const)(
     "have no line on a %s too thin for a pixel",
     (kind) => {
@@ -120,6 +120,72 @@ describe("rugs", () => {
       for (const { width } of tassels) expect(width).toBeGreaterThan(0.1)
     },
   )
+})
+
+describe("a carpet around a corner", () => {
+  const along = { x: 1, z: 5, width: 8, depth: 1.1 }
+  const down = { x: 7.9, z: 2, width: 1.1, depth: 3 }
+  const shapes = carpetShapes([down, along])
+  const { x, z } = { x: 8.45, z: 5.55 }
+
+  it("is one piece, with its border only around the outside", () => {
+    // Across one arm, from its border into its field
+    const [edge, line] = stretches(shapes, [5, 5], [5, 5.5])
+    expect(edge.color).not.toBe(line.color)
+    const round = [
+      // Where the arms meet, beside the middle of them
+      ...stretches(shapes, [x + 0.3, 3], [x + 0.3, 5.8]),
+      ...stretches(shapes, [5, z + 0.3], [x + 0.3, z + 0.3]),
+    ].map(({ color }) => color)
+    expect(round.length).toBeGreaterThan(0)
+    expect(round).not.toContain(edge.color)
+    expect(round).not.toContain(line.color)
+    // And there is one on every side, past the corner too
+    for (const [from, to] of [
+      [
+        [1, 5.3],
+        [1.5, 5.3],
+      ],
+      [
+        [9, 5.3],
+        [8.5, 5.3],
+      ],
+      [
+        [8.1, 2],
+        [8.1, 2.5],
+      ],
+      [
+        [8.1, 6.1],
+        [8.1, 5.6],
+      ],
+      [
+        [7.9, 3.1],
+        [8.4, 3.1],
+      ],
+    ] as const) {
+      const [first, second] = stretches(shapes, from, to)
+      expect([first.color, second.color]).toEqual([edge.color, line.color])
+    }
+  })
+
+  it("has no line too thin for a pixel", () => {
+    for (const at of [1.6, 2.3, 4.9, 6.2]) {
+      const runs = stretches(shapes, [at, 5], [at, 5.4])
+      expect(runs.length).toBeGreaterThan(2)
+      const widths = runs.slice(1, -1).map(({ width }) => width)
+      expect(Math.min(...widths), JSON.stringify(runs)).toBeGreaterThan(0.054)
+    }
+  })
+
+  it("lies as flat as any rug", () => {
+    for (const shape of shapes) {
+      const { min, max } = new Box3().setFromBufferAttribute(
+        shape.getAttribute("position") as never,
+      )
+      expect(min.y).toBeGreaterThan(0)
+      expect(max.y).toBeLessThanOrEqual(RUG_HEIGHT)
+    }
+  })
 })
 
 describe("what else is only there to look at", () => {
@@ -245,6 +311,64 @@ describe("what else is only there to look at", () => {
     const middle = shade.getCenter(new Vector3())
     const scene = new Group().add(buildRoom(innWorld.maps.lobby, plain), things)
     expect(seenAt(scene, middle)).toBe("shades")
+  })
+
+  /** How big what stands there of one kind is, with nothing else on it. */
+  const sizeOnTop = (map: string, wanted: string) => {
+    const here = innWorld.maps[map]
+    const onTop = here.scenery.onTop.filter(({ kind }) => kind === wanted)
+    const only = { ...here, scenery: { ...NO_SCENERY, onTop } }
+    return new Box3()
+      .setFromObject(meshOf(buildRoom(only, plain), "ornaments"))
+      .getSize(new Vector3())
+  }
+
+  it("has a bell on the desk that one can't miss", () => {
+    const bell = sizeOnTop("lobby", "bell")
+    expect(bell.x).toBeGreaterThan(0.27)
+    expect(bell.y).toBeGreaterThan(0.18)
+    expect(bell.y).toBeLessThan(0.25)
+  })
+
+  it("has the post and the newspapers lie flat and tidy", () => {
+    for (const kind of ["post", "newspapers"]) {
+      const { x, y, z } = sizeOnTop("lobby", kind)
+      expect(y, kind).toBeLessThan(0.1)
+      expect(Math.min(x, z), kind).toBeGreaterThan(0.15)
+    }
+  })
+
+  it("has a round clock with a mark for every hour", () => {
+    const { lobby } = innWorld.maps
+    const hanging = lobby.scenery.hanging.filter(({ kind }) => kind === "clock")
+    expect(hanging).toHaveLength(1)
+    const only = { ...lobby, scenery: { ...NO_SCENERY, hanging } }
+    const { geometry } = meshOf(buildRoom(only, plain), "hangings")
+    const box = new Box3().setFromBufferAttribute(
+      geometry.getAttribute("position") as never,
+    )
+    const { x, y } = box.getSize(new Vector3())
+    expect(x).toBeCloseTo(y, 1)
+    expect(x).toBeGreaterThan(0.45)
+
+    // What is dark in each part of the dial's rim, clockwise from the top
+    const middle = box.getCenter(new Vector3())
+    const clock = new Mesh(geometry, plain)
+    const colors = geometry.getAttribute("color")
+    const isDark = (share: number) => {
+      const [way, out] = [share * 2 * Math.PI, x / 2 - 0.085]
+      const before = new Vector3(
+        middle.x + out * Math.sin(way),
+        middle.y + out * Math.cos(way),
+        box.max.z + 1,
+      )
+      const ray = new Raycaster(before, new Vector3(0, 0, -1))
+      return colors.getX(ray.intersectObject(clock)[0].face!.a) < 0.1
+    }
+    for (let hour = 0; hour < 12; hour += 1) {
+      expect(isDark(hour / 12), `${hour}`).toBe(true)
+      expect(isDark((hour + 0.5) / 12), `past ${hour}`).toBe(false)
+    }
   })
 
   it("has a dark phone on the manager's nightstand, in front of the mug", () => {

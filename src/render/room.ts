@@ -7,7 +7,7 @@ import { hangingShapes } from "./hangings"
 import { ornamentShapes } from "./ornaments"
 import { MOULDING, TRIM, wallShapes } from "./panelling"
 import type { Pattern } from "./patterns"
-import { rugShapes } from "./rugs"
+import { rugsOf } from "./rugs"
 import {
   ball,
   block,
@@ -273,8 +273,10 @@ export const buildRoom = (
     hangings: hangingShapes(room),
     doors: doorPlaces(room, config).flatMap(doorShapes),
     walls: wallShapes(room, config),
-    rugs: scenery.rugs.flatMap((rug) =>
-      rugShapes(rug.kind, areaOf(rug, config)),
+    rugs: rugsOf(
+      scenery.rugs.map((rug) => ({
+        ...{ kind: rug.kind, area: areaOf(rug, config) },
+      })),
     ),
     floor: [
       ...room.floors.map((floor) => floorShape(floor, config)),
