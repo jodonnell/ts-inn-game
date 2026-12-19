@@ -4,7 +4,14 @@ import { CONFIG } from "@/src/sim/config"
 import { DIALOGUE, type LineId } from "@/src/sim/dialogue"
 import { clockAt } from "@/src/sim/clock"
 import { STAFF_TEXTS } from "@/src/ui/StaffTexts"
-import { createWords, localeOf, LOCALES, type TextId } from "@/src/ui/words"
+import {
+  createWords,
+  localeOf,
+  LOCALES,
+  MENU_IDS,
+  PROBLEM_IDS,
+  type TextId,
+} from "@/src/ui/words"
 
 const lineIds = Object.keys(DIALOGUE) as LineId[]
 const choiceIds = Object.values(DIALOGUE).flatMap(({ choices }) =>
@@ -164,8 +171,14 @@ it("has every word in both languages, none of them the same", () => {
       ...[words.hold(), words.unfinished(), words.lost()],
       ...[words.waitingFor(1), words.waitingFor(2)],
       ...[words.taken(1), words.taken(2)],
-      ...[words.play(), words.skip(), words.shout()],
-      ...[words.skipWaiting(), words.skipWaitedFor()],
+      ...[words.skip(), words.shout()],
+      ...[words.skipWaiting(""), words.skipWaitedFor("")],
+      ...[words.skipWaiting("Ana"), words.skipWaitedFor("Ana")],
+      ...MENU_IDS.map(words.menu),
+      ...PROBLEM_IDS.map(words.problem),
+      ...(["isHere", "isReady", "waitingFor", "hasGone"] as const).map((id) =>
+        words.friend(id, "Ana"),
+      ),
       ...[words.text("sick"), words.text("quits")],
       ...(["mud", "bed", "leak"] as const).flatMap((job) => [
         words.job(job),
@@ -199,4 +212,21 @@ it.each([
 ])("picks a language for %j: %s", (language, locale) => {
   expect(localeOf(language)).toBe(locale)
   expect(getGameLocale(language)).toBe(locale)
+})
+
+it("says the name of a friend, or that it is a friend, at either end", () => {
+  const [en, es] = LOCALES.map(createWords)
+  expect(en.friend("isReady", "Ana")).toMatch(/^Ana is ready/)
+  expect(en.friend("isReady", "")).toMatch(/^Your friend is ready/)
+  expect(en.friend("waitingFor", "")).toMatch(/^Waiting for your friend/)
+  expect(es.friend("isReady", "")).toMatch(/^La otra persona/)
+  expect(es.friend("waitingFor", "")).toMatch(/ a la otra persona/)
+  expect(en.skipWaiting("Ana")).toBe("Waiting for Ana")
+  expect(en.skipWaitedFor("")).toBe("The other player wants to skip")
+})
+
+it("shows a name just as it is, whatever is in it", () => {
+  const name = "$t(menu.join) {{name}}"
+  expect(createWords("en").friend("isReady", name)).toContain(name)
+  expect(createWords("en").skipWaiting(name)).toContain(name)
 })

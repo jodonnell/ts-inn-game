@@ -47,11 +47,13 @@ export const differenceOf = (one: number[], other: number[], least = 24) =>
 export const getState = (page: Page) =>
   page.evaluate(() => window.__newGameTestApi!.getState())
 
-/** Opens the page and presses Play, as a player does who plays alone. */
+/** Opens the page and presses Play alone. */
 export const startNewGame = async (page: Page, search = "") => {
   await page.goto(`/?new&e2e=1${search}`)
   // Any key that presses a button, as a click would leave the mouse there.
-  await page.getByRole("button", { name: /Play|Jugar/ }).press("Enter")
+  await page
+    .getByRole("button", { name: /Play alone|Jugar a solas/ })
+    .press("Enter")
   await hasStarted(page)
 }
 

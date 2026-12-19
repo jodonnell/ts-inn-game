@@ -45,6 +45,17 @@ export type Sounds = Readonly<{
   dispose: () => void
 }>
 
+/**
+ * Asks to be heard, within a press. Safari may allow sound only then, and with a
+ * friend, the game starts at the press of whoever is ready last.
+ */
+export const allowSound = () => {
+  // Howler only has its final context once a sound is made: where it doesn't run at
+  // 44100 Hz, that closes the first one, and what the press allowed is lost with it.
+  new Howl({ src: [bell], preload: false }).unload()
+  void Howler.ctx?.resume().catch(() => {})
+}
+
 export const createSounds = (): Sounds => {
   /** When each sound that hasn't started yet was asked for. */
   const asked = new Map<Sound, number>()

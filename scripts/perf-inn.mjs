@@ -93,7 +93,9 @@ const startAt = async (page, { hour, map, marker, second }) => {
       if (code.search(from) < 0) throw new Error(`${file} has changed`)
       await route.fulfill({ response, body: code.replace(from, to) })
     })
+  // With a seat, and alone
   await change("newGame.ts", /scene: true/g, "scene: false")
+  await change("session/menu.ts", /scene: true/g, "scene: false")
   await change(
     "sim/config.ts",
     /startMinute: [^,]+,/,

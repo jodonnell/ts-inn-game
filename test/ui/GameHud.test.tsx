@@ -45,11 +45,16 @@ describe("what is shown over the game", () => {
 
   const show = (state: GameState, previous = state, alpha = 1, id = "ann") =>
     act(async () => pictures.show(pictureOf(state, id, { previous, alpha })))
-  const mount = async (state: GameState, locale: Locale = "en", id = "ann") => {
+  const mount = async (
+    state: GameState,
+    locale: Locale = "en",
+    id = "ann",
+    friend?: string,
+  ) => {
     const { container } = render(
       <GameHud
         words={createWords(locale)}
-        playing={{ world: innWorld, playerId: id, pictures, controls }}
+        playing={{ world: innWorld, playerId: id, pictures, controls, friend }}
       />,
     )
     await show(state, state, 1, id)
@@ -135,6 +140,14 @@ describe("what is shown over the game", () => {
       expect(status.textContent).toBe("The other player wants to skip")
       fireEvent.click(skip()!)
       expect(controls.takeInput(null).interactPressed).toBe(true)
+    })
+
+    it("calls the other player by name, if they have one", async () => {
+      await mount(scene("ann"), "en", "ann", "Bo")
+      const status = document.querySelector(".skip > [aria-live]")!
+      expect(status.textContent).toBe("Waiting for Bo")
+      await show(scene("bob"))
+      expect(status.textContent).toBe("Bo wants to skip")
     })
   })
 

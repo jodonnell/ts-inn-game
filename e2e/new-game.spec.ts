@@ -295,7 +295,7 @@ test("says so when the browser can't draw in 3D", async ({ page }) => {
     HTMLCanvasElement.prototype.getContext = () => null
   })
   await page.goto("/?new")
-  await page.getByRole("button", { name: "Play" }).click()
+  await page.getByRole("button", { name: "Play alone" }).click()
   await expect(page.getByRole("alert")).toContainText("WebGL")
   await expect(page.locator("canvas")).toHaveCount(0)
 })

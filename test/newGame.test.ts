@@ -5,11 +5,29 @@ import { startGame } from "@/src/newGame"
 import { createWindowTransport } from "@/src/net/windows"
 import { startSeat, type SeatView } from "@/src/session/seat"
 import { NO_INPUT } from "@/src/sim/input"
+import { PUBLIC_BROKER } from "@/src/net/broker"
+import { createToken } from "@/src/net/rooms"
+import {
+  hostRoom,
+  joinRoom,
+  type Room,
+  type RoomView,
+} from "@/src/session/room"
 import { createFakeChannels } from "./net/fakeChannel"
+import { createFakeNetwork } from "./net/fakeNetwork"
 import { FakeRenderer } from "./render/fakeRenderer"
 import { Howl, Howler, resetHowler } from "./ui/fakeHowler"
 
 vi.mock("howler", () => import("./ui/fakeHowler"))
+
+const network = vi.hoisted(() => ({
+  now: null as ReturnType<typeof createFakeNetwork> | null,
+}))
+vi.mock("peerjs", () => ({
+  get Peer() {
+    return network.now!.library.Peer
+  },
+}))
 
 vi.mock("three", async (original) => ({
   ...(await original<typeof import("three")>()),
@@ -23,7 +41,8 @@ describe("startGame", () => {
     act(async () => {
       stopGame = startGame(reload)
     })
-  const playButton = () => screen.queryByRole("button", { name: /Play|Jugar/ })
+  const playButton = () =>
+    screen.queryByRole("button", { name: /Play alone|Jugar a solas/ })
   /** Opens the page, and presses Play if it is asked for. */
   const start = async () => {
     await open()
@@ -263,6 +282,8 @@ describe("startGame", () => {
     FakeRenderer.canStart = false
     await start()
     expect(screen.getByRole("alert")).toBeDefined()
+    // Alone, the menu leads nowhere else.
+    expect(screen.queryByRole("button")).toBeNull()
     expect(document.querySelector("canvas")).toBeNull()
     await new Promise((resolve) => setTimeout(resolve, 150))
     expect(stateNow()?.step).toBe(0)
@@ -552,6 +573,152 @@ describe("startGame", () => {
         expect(channels.count()).toBe(0)
       },
     )
+  })
+
+  describe("with a friend", () => {
+    let net: ReturnType<typeof createFakeNetwork>
+    let other: Room | undefined
+    let otherView: RoomView | undefined
+    beforeEach(() => {
+      net = createFakeNetwork()
+      network.now = net
+      window.history.replaceState(null, "", "/?new&e2e=1")
+    })
+    afterEach(() => {
+      other?.leave()
+      if (otherView?.kind === "playing") otherView.game.stop()
+      other = otherView = undefined
+      delete window.__newGameTestBroker
+      localStorage.clear()
+      sessionStorage.clear()
+    })
+
+    const press = (name: string) =>
+      act(async () => screen.getByRole("button", { name }).click())
+    /** The friend's side of the room, on another computer. */
+    const options = {
+      name: "Bo",
+      controls: { update() {}, release() {}, takeInput: () => NO_INPUT },
+      onChange(view: RoomView) {
+        if (view.kind === "playing") view.game.start()
+        otherView = view
+      },
+    }
+    const openRoom = async () => {
+      other = hostRoom({
+        ...{ ...options, seed: () => 1, makeCode: () => "ABC234" },
+        openTransport: net.openTransport,
+      })
+      await vi.waitFor(() => expect(otherView?.kind).toBe("lobby"))
+    }
+    const joinThem = async () => {
+      await openRoom()
+      window.history.replaceState(null, "", "/?new&e2e=1#room=ABC234")
+      await open()
+      expect(net.peers).toHaveLength(1)
+      await press("Join")
+      await vi.waitFor(() =>
+        expect(screen.getByRole("status").textContent).toMatch(/^Bo is here/),
+      )
+    }
+    const startBoth = async () => {
+      await press("Ready")
+      await act(async () => other!.setReady(true))
+      await vi.waitFor(() => expect(stateNow()?.players).toHaveLength(2))
+    }
+
+    it("reaches for nobody until somebody asks to", async () => {
+      await open()
+      await press("Play with a friend")
+      await press("Join with a code")
+      await new Promise((resolve) => setTimeout(resolve, 60))
+      expect(net.peers).toEqual([])
+    })
+
+    it("opens a room for them, and runs the game", async () => {
+      await open()
+      await press("Play with a friend")
+      await press("Host a game")
+      await vi.waitFor(() =>
+        expect(document.querySelector(".code")).not.toBeNull(),
+      )
+      expect(net.peers[0].options).toMatchObject(PUBLIC_BROKER)
+      const code = document.querySelector(".code")!.textContent
+      other = joinRoom({
+        ...{ ...options, token: createToken(), code },
+        openTransport: net.openTransport,
+      })
+      await vi.waitFor(() =>
+        expect(screen.getByRole("status").textContent).toMatch(/^Bo is here/),
+      )
+      await startBoth()
+      expect(stateNow()).toMatchObject({ playFrom: null })
+      expect(document.querySelectorAll("canvas")).toHaveLength(1)
+      expect(document.querySelector(".start")).toBeNull()
+      await vi.waitFor(() => expect(stateNow()!.step).toBeGreaterThan(2))
+      await act(async () => send("keydown", "KeyE"))
+      await vi.waitFor(() =>
+        expect(screen.getByText("Waiting for Bo")).toBeDefined(),
+      )
+    })
+
+    it("joins them by a link, and goes back to the menu once they leave", async () => {
+      await joinThem()
+      await startBoth()
+      expect(otherView?.kind).toBe("playing")
+      await act(async () => other!.leave())
+      await vi.waitFor(() =>
+        expect(screen.getByRole("status").textContent).toMatch(/closed/),
+      )
+      expect(document.querySelector("canvas")).toBeNull()
+      expect(stateNow()).toBeUndefined()
+      await press("Back to the menu")
+      expect(playButton()).not.toBeNull()
+    })
+
+    it("offers the menu when the host goes quiet", async () => {
+      await joinThem()
+      await startBoth()
+      if (otherView?.kind === "playing") otherView.game.stop()
+      await vi.waitFor(
+        () => expect(screen.getByRole("status").textContent).toMatch(/quiet/),
+        { timeout: 4000 },
+      )
+      await press("Back to the menu")
+      expect(playButton()).not.toBeNull()
+      expect(document.querySelector("canvas")).toBeNull()
+      expect(stateNow()).toBeUndefined()
+    })
+
+    it("uses the broker of a browser test only in one", async () => {
+      const broker = { ...PUBLIC_BROKER, host: "127.0.0.1" }
+      window.__newGameTestBroker = broker
+      for (const [search, host] of [
+        ["?new&e2e=1", broker.host],
+        ["?new", PUBLIC_BROKER.host],
+      ]) {
+        window.history.replaceState(null, "", `/${search}#room=ABC234`)
+        await open()
+        await press("Join")
+        await vi.waitFor(() =>
+          expect(net.peers.at(-1)?.options).toMatchObject({ host }),
+        )
+        await stop()
+      }
+    })
+
+    it("reloads if the browser kept the page, as its link is gone", async () => {
+      const shown = () =>
+        window.dispatchEvent(
+          Object.assign(new Event("pageshow"), { persisted: true }),
+        )
+      await joinThem()
+      shown()
+      expect(reload).toHaveBeenCalledOnce()
+      await press("Leave the room")
+      shown()
+      expect(reload).toHaveBeenCalledOnce()
+    })
   })
 
   it("takes the UI down when the game ends", async () => {

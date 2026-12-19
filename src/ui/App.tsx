@@ -14,8 +14,10 @@ export type AppProps = Readonly<{
   /** The game under the UI, or null while there is none, as the notice says. */
   playing: Playing | null
   notice: Notice | null
-  /** What starts a game, while the player hasn't done so yet. */
+  /** The menu, while there is no game. */
   start?: Start | null
+  /** Leaves a game that can't go on, for the menu. Windows with a seat have none. */
+  onLeave?: (() => void) | null
 }>
 
 const textOf = (words: Words, notice: Notice) => {
@@ -33,19 +35,23 @@ const textOf = (words: Words, notice: Notice) => {
   }
 }
 
-export const App = ({ locale, playing, notice, start }: AppProps) => {
+export const App = ({ locale, playing, notice, start, onLeave }: AppProps) => {
   const words = useMemo(() => createWords(locale), [locale])
   return (
     <div className="ui" lang={locale}>
       {start && <StartScreen words={words} start={start} />}
       {playing && <GameHud words={words} playing={playing} />}
       {notice && (
-        <p
-          className="message note"
-          role={notice.kind === "needsWebGL" ? "alert" : "status"}
-        >
-          {textOf(words, notice)}
-        </p>
+        <div className="message note">
+          <p role={notice.kind === "needsWebGL" ? "alert" : "status"}>
+            {textOf(words, notice)}
+          </p>
+          {onLeave && (
+            <button type="button" onClick={onLeave}>
+              {words.menu("toMain")}
+            </button>
+          )}
+        </div>
       )}
     </div>
   )

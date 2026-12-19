@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { expect, it } from "vitest"
-import { act, render, screen } from "@testing-library/react"
+import { expect, it, vi } from "vitest"
+import { act, fireEvent, render, screen } from "@testing-library/react"
 import { createControls } from "@/src/session/controls"
 import { innWorld } from "@/src/sim/rooms"
 import { mountUi } from "@/src/ui"
@@ -54,7 +54,25 @@ it("says over the game that it has stopped", () => {
   const playing = { world: innWorld, playerId: "ann", pictures, controls }
   render(<App locale="en" playing={playing} notice={{ kind: "lost" }} />)
   expect(screen.getByText("E Go into Room 1")).toBeDefined()
-  expect(screen.getByRole("status").textContent).toMatch(/side by side/)
+  const { textContent } = screen.getByRole("status")
+  expect(textContent).toMatch(/stopped\. It goes on by itself/)
+  // It goes on in a hidden window too, so that is no help.
+  expect(textContent).not.toMatch(/side by side/)
+  expect(screen.queryByRole("button")).toBeNull()
+})
+
+it("offers the menu with a notice, to who plays online", () => {
+  const onLeave = vi.fn()
+  const { rerender } = render(
+    <App
+      {...{ locale: "en", playing: null, onLeave }}
+      notice={{ kind: "lost" }}
+    />,
+  )
+  fireEvent.click(screen.getByRole("button", { name: "Back to the menu" }))
+  expect(onLeave).toHaveBeenCalledOnce()
+  rerender(<App {...{ locale: "en", playing: null, notice: null, onLeave }} />)
+  expect(screen.queryByRole("button")).toBeNull()
 })
 
 it("can be given something else to show", async () => {

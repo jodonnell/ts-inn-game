@@ -169,7 +169,7 @@ test("can be skipped with the mouse, on a button that keeps quiet until then", a
 }) => {
   await page.setViewportSize({ width: 640, height: 360 })
   await page.goto("/?new&e2e=1")
-  await page.getByRole("button", { name: "Play" }).click()
+  await page.getByRole("button", { name: "Play alone" }).click()
   await hasStarted(page)
   const skip = page.getByRole("button", { name: "Skip" })
   await page.waitForTimeout(300)

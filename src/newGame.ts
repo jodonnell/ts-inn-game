@@ -1,9 +1,13 @@
+import type { Broker } from "./net/broker"
+import { createPeerTransport } from "./net/peers"
 import { createWindowTransport } from "./net/windows"
 import { createGameView } from "./render/gameView"
 import { createControls, type Controls } from "./session/controls"
 import { createGamepad } from "./session/gamepad"
 import { createKeyboard } from "./session/keyboard"
-import { createLocalGame, type Game } from "./session/localGame"
+import type { Game } from "./session/localGame"
+import { createMemory } from "./session/memory"
+import { createMenu } from "./session/menu"
 import { PLAYERS, startSeat, type Seat } from "./session/seat"
 import { createEars } from "./session/sounds"
 import { innWorld } from "./sim/rooms"
@@ -18,6 +22,8 @@ declare global {
   interface Window {
     /** For the browser tests, only with `?e2e`. */
     __newGameTestApi?: { getState: () => GameState }
+    /** What introduces two pages of a test, instead of a service outside. */
+    __newGameTestBroker?: Broker
   }
 }
 
@@ -25,6 +31,10 @@ const searchParams = () => new URLSearchParams(window.location.search)
 
 const isBrowserTest = () =>
   import.meta.env.MODE !== "production" && searchParams().has("e2e")
+
+/** It is missing outside browser tests, for the usual one. */
+const testBroker = () =>
+  isBrowserTest() ? window.__newGameTestBroker : undefined
 
 /** The seat asked for, or null to play alone. */
 const seatOf = (text: string | null): Seat | null =>
@@ -104,33 +114,47 @@ export const startGame = (reload = () => window.location.reload()) => {
   const ui = mountUi(root, { locale, playing: null, notice: null })
   let shown: ReturnType<typeof showGame> | null = null
 
+  type Shown = Readonly<{
+    seat: Seat
+    game: Game | null
+    notice: Notice | null
+    friend?: string | null
+    onLeave?: (() => void) | null
+  }>
   /** Shows this game, if there is one, instead of the one before. */
-  const show = (playerId: string, game: Game | null, notice: Notice | null) => {
+  const show = ({ seat, game, notice, friend, onLeave }: Shown) => {
     if (game !== (shown?.game ?? null)) {
       shown?.end()
-      shown = game && showGame(game, playerId, controls, stage)
+      shown = game && showGame(game, PLAYERS[seat], controls, stage)
     }
-    const playing = shown?.playing ?? null
+    const playing = shown?.playing ? { ...shown.playing, friend } : null
     const cannotDraw = shown && !playing
     ui.update({
-      locale,
-      playing,
+      ...{ locale, playing, onLeave },
       notice: cannotDraw ? { kind: "needsWebGL" } : notice,
     })
   }
 
-  const playAlone = () => {
-    // It may be pressed twice before the button is gone.
-    if (shown) return
-    const players = { p1: controls }
-    const game = createLocalGame({ seed: newSeed(), scene: true, players })
-    show("p1", game, null)
-  }
-  /** Asks to play first, as browsers let no sound be heard before a press. */
-  const showStart = () => {
-    const start = { controls, onPlay: playAlone }
-    ui.update({ locale, playing: null, notice: null, start })
-  }
+  const menu = createMenu({
+    ...{ controls, seed: newSeed, memory: createMemory(), reload },
+    openTransport: (code) =>
+      createPeerTransport({ code, broker: testBroker() }),
+    onChange(view) {
+      if (view.kind === "playing") {
+        const { friend, isLost } = view
+        const onLeave = friend === null ? null : menu.goToMain
+        return show({
+          ...view,
+          notice: isLost ? { kind: "lost" } : null,
+          onLeave,
+        })
+      }
+      shown?.end()
+      shown = null
+      const start = { view, menu, controls }
+      ui.update({ locale, playing: null, notice: null, start })
+    },
+  })
   /** Plays with another window of this browser. Returns a function that leaves. */
   const playTogether = (seat: Seat) =>
     startSeat({
@@ -147,22 +171,24 @@ export const startGame = (reload = () => window.location.reload()) => {
           playing: null,
           lost: { kind: "lost" },
         }
-        show(PLAYERS[seat], game, notices[status])
+        show({ seat, game, notice: notices[status] })
       },
     })
 
+  const seat = seatOf(searchParams().get("seat"))
+  const leaveSeat = seat && playTogether(seat)
+  if (!seat) menu.open()
+
   /** A page the browser kept, and shows again, has lost its link for good. */
   const reloadIfKept = ({ persisted }: PageTransitionEvent) => {
-    if (persisted) reload()
+    if (persisted && (seat || menu.isOnline())) reload()
   }
-
-  const seat = seatOf(searchParams().get("seat"))
-  if (seat) window.addEventListener("pageshow", reloadIfKept)
-  const leave = seat ? playTogether(seat) : showStart()
+  window.addEventListener("pageshow", reloadIfKept)
 
   return () => {
     window.removeEventListener("pageshow", reloadIfKept)
-    leave?.()
+    leaveSeat?.()
+    menu.dispose()
     shown?.end()
     controls.dispose()
     ui.unmount()

@@ -31,8 +31,9 @@
   inset: 0;
   display: grid;
   gap: 2.2rem;
-  place-content: center;
-  justify-items: center;
+  box-sizing: border-box;
+  padding: 1.25rem;
+  overflow-y: auto;
   background: radial-gradient(
     ellipse 60% 55% at 50% 46%,
     #4a3023,
@@ -40,9 +41,13 @@
     #0b0f1a
   );
   user-select: none;
+
+  /* In the middle, or from the top where it doesn't fit */
+  align-content: safe center;
+  justify-items: center;
 }
 
-.start h1 {
+.start .title {
   margin: 0;
   color: var(--paper);
   font-size: clamp(3rem, 9vw, 6.5rem);
@@ -53,26 +58,241 @@
   text-shadow: 0 0 0.6em rgb(255 190 110 / 45%);
 }
 
-.start button {
-  min-width: 8em;
-  padding: 0.45em 1.6em;
+.start button,
+.start input,
+.message button {
+  box-sizing: border-box;
+  padding: 0.45em 1.2em;
   border: 2px solid var(--edge);
   border-radius: 0.6em;
   background: var(--paper);
-  box-shadow: 0 2px 8px rgb(30 18 12 / 35%);
   color: inherit;
   font: inherit;
-  font-size: 1.35em;
+}
+
+.start button,
+.message button {
   cursor: pointer;
 }
 
-.start button:hover {
+.start button:hover:enabled,
+.message button:hover {
   background: var(--paper-deep);
 }
 
-.start button:focus-visible {
+.start button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.start :is(button, input):focus-visible,
+.message button:focus-visible {
   outline: 3px solid #f0b465;
-  outline-offset: 4px;
+  outline-offset: 3px;
+}
+
+.start .ways {
+  display: grid;
+  gap: 0.9rem;
+  font-size: 1.35em;
+}
+
+.start .ways button {
+  box-shadow: 0 2px 8px rgb(30 18 12 / 35%);
+}
+
+.how-to {
+  color: rgb(253 243 223 / 78%);
+}
+
+.how-to h2 {
+  margin-bottom: 0.6em;
+  color: var(--paper);
+  font-size: 1.05em;
+  font-weight: 600;
+  text-align: center;
+}
+
+.how-to dl {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0.55em 1.1em;
+  align-items: baseline;
+  margin: 0;
+}
+
+.how-to dt {
+  white-space: nowrap;
+  text-align: right;
+}
+
+.how-to dd {
+  margin: 0;
+}
+
+.how-to kbd {
+  display: inline-block;
+  box-sizing: border-box;
+  min-width: 1.75em;
+  margin-right: 0.15em;
+  padding: 0.12em 0.4em;
+  border: 1px solid rgb(253 243 223 / 45%);
+  border-bottom-width: 3px;
+  border-radius: 0.35em;
+  color: var(--paper);
+  font: inherit;
+  font-size: 0.9em;
+  text-align: center;
+}
+
+/* Each screen on the way to a game with a friend */
+.sheet {
+  display: grid;
+  gap: 0.9em;
+  box-sizing: border-box;
+  width: min(25em, 100%);
+  padding: 1.3em 1.5em 1.1em;
+  font-size: 1.1em;
+}
+
+.sheet h1 {
+  margin: 0 0 0.1em;
+  font-size: 1.5em;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.sheet h1:focus {
+  outline: none;
+}
+
+.sheet label {
+  display: grid;
+  gap: 0.25em;
+}
+
+.sheet small {
+  color: var(--ink-soft);
+  font-size: 0.85em;
+}
+
+.sheet input {
+  width: 100%;
+  padding-inline: 0.7em;
+  background: #fffaf0;
+}
+
+.sheet input[aria-invalid="true"] {
+  border-color: var(--accent);
+}
+
+.sheet [role="alert"] {
+  color: var(--accent);
+}
+
+.sheet div:empty {
+  display: none;
+}
+
+/* What to do here, above what else there is */
+.sheet .primary {
+  border-color: #7d3020;
+  background: var(--accent);
+  color: #fff6e6;
+}
+
+.sheet .primary:hover:enabled {
+  background: #953b27;
+}
+
+.sheet .ready[aria-pressed="true"] {
+  border-color: #1f5d56;
+  background: #26736a;
+}
+
+.sheet .ready[aria-pressed="true"]:hover:enabled {
+  background: #1f5d56;
+}
+
+.sheet .ready[aria-pressed="true"]::before {
+  content: "✓ ";
+}
+
+.sheet .quiet {
+  justify-self: center;
+  padding-block: 0.25em;
+  border-color: transparent;
+  background: none;
+  color: var(--ink-soft);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.start .code {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.invite {
+  display: grid;
+  gap: 0.6em;
+  text-wrap: balance;
+  text-align: center;
+}
+
+.invite .code {
+  padding: 0.12em 0 0.12em 0.12em;
+  border: 2px dashed var(--edge);
+  border-radius: 0.3em;
+  background: #fffaf0;
+  font-size: clamp(2.2em, 11vw, 2.9em);
+  font-weight: 700;
+  line-height: 1.2;
+  user-select: all;
+}
+
+.invite .copied {
+  min-height: 1.35em;
+  color: #22665e;
+  font-size: 0.9em;
+}
+
+.sheet .status {
+  overflow-wrap: anywhere;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.players {
+  display: grid;
+  gap: 0.35em;
+  list-style: none;
+}
+
+.players li {
+  display: flex;
+  gap: 1em;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0.35em 0.8em;
+  border-radius: 0.45em;
+  background: rgb(143 95 64 / 12%);
+  overflow-wrap: anywhere;
+}
+
+.players small {
+  flex: none;
+}
+
+.players [data-ready="true"] small {
+  color: #22665e;
+  font-weight: 700;
+}
+
+.players i {
+  color: var(--ink-soft);
 }
 
 .hud {
@@ -356,6 +576,10 @@
   width: min(34em, 100% - 2rem);
   margin: 20vh auto 0;
   padding: 1em 1.3em;
+}
+
+.message button {
+  margin-top: 0.8em;
 }
 
 /* With the colours of the system, which replace all of those above */

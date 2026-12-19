@@ -17,6 +17,8 @@ export type Playing = Readonly<{
   playerId: string
   pictures: Pictures
   controls: Controls
+  /** The other player's name, if they gave one. */
+  friend?: string | null
 }>
 
 /** How much of a job is done in what is drawn, from 0 to 1. */
@@ -72,7 +74,7 @@ type GameHudProps = Readonly<{ words: Words; playing: Playing }>
 
 /** Everything over the game: the clock, progress and conversations. */
 export const GameHud = ({ words, playing }: GameHudProps) => {
-  const { world, playerId, pictures, controls } = playing
+  const { world, playerId, pictures, controls, friend } = playing
   const getHud = useMemo(
     () => createHud(world, pictures, playerId),
     [world, pictures, playerId],
@@ -91,6 +93,7 @@ export const GameHud = ({ words, playing }: GameHudProps) => {
         <SkipScene
           scene={hud.scene}
           words={words}
+          friend={friend ?? ""}
           onSkip={controls.skipScene}
         />
       )}

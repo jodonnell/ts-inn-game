@@ -35,6 +35,8 @@ const useIsUsed = () => {
 type SkipSceneProps = Readonly<{
   scene: SceneHud
   words: Words
+  /** The other player's name, or nothing. */
+  friend: string
   onSkip: () => void
 }>
 
@@ -42,13 +44,13 @@ type SkipSceneProps = Readonly<{
  * A quiet way to skip the opening scene. There is nothing of it until the player
  * does something, or someone else has asked to skip.
  */
-export const SkipScene = ({ scene, words, onSkip }: SkipSceneProps) => {
+export const SkipScene = ({ scene, words, friend, onSkip }: SkipSceneProps) => {
   const isUsed = useIsUsed()
   return (
     <div className="skip">
       <div aria-live="polite">
-        {scene === "waiting" && <p>{words.skipWaiting()}</p>}
-        {scene === "waitedFor" && <p>{words.skipWaitedFor()}</p>}
+        {scene === "waiting" && <p>{words.skipWaiting(friend)}</p>}
+        {scene === "waitedFor" && <p>{words.skipWaitedFor(friend)}</p>}
       </div>
       {(scene === "waitedFor" || (scene === "on" && isUsed)) && (
         <button

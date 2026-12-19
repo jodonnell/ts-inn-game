@@ -3,6 +3,7 @@ import type { Seat } from "@/src/session/claimSeat"
 import type { Clock, Season, Weekday } from "@/src/sim/clock"
 import type { ChoiceId, LineId } from "@/src/sim/dialogue"
 import type { Job } from "@/src/sim/jobs"
+import type { RoomProblem } from "@/src/session/room"
 
 /** What a tap would do, with the number of the room it is about. */
 export type TapHint =
@@ -14,6 +15,67 @@ export type TapHint =
 
 /** What the staff text in the opening scene: one is sick, and one quits. */
 export type TextId = "sick" | "quits"
+
+/** What the menu says, and the lobby. */
+export const MENU_IDS = [
+  "playAlone",
+  "withFriend",
+  "howTo",
+  "move",
+  "or",
+  "arrows",
+  "act",
+  "work",
+  "yourName",
+  "optional",
+  "host",
+  "enterCode",
+  "code",
+  "join",
+  "badCode",
+  "back",
+  "leave",
+  "toMain",
+  "tryAgain",
+  "reload",
+  "room",
+  "opening",
+  "connecting",
+  "comingBack",
+  "share",
+  "copy",
+  "copied",
+  "notCopied",
+  "link",
+  "waiting",
+  "notFindable",
+  "otherVersion",
+  "failed",
+  "you",
+  "someone",
+  "yourFriend",
+  "ready",
+  "notReady",
+] as const
+export type MenuId = (typeof MENU_IDS)[number]
+
+/** Why a room is over, or never opened. */
+export const PROBLEM_IDS = [
+  "codeTaken",
+  "nobodyThere",
+  "noNetwork",
+  "unsupported",
+  "cannotReach",
+  "replaced",
+  "full",
+  "left",
+  "other",
+  "otherVersion",
+  "lost",
+] as const satisfies readonly RoomProblem[]
+
+/** What is said of a friend in the lobby, by name. */
+type FriendId = "isHere" | "isReady" | "waitingFor" | "hasGone"
 
 type Texts<Id extends string> = Readonly<Record<Id, string>>
 
@@ -39,12 +101,16 @@ type Language = Readonly<{
   taken: string
   otherVersion: string
   lost: string
-  play: string
+  menu: Texts<MenuId>
+  problem: Texts<RoomProblem>
+  friend: Texts<FriendId>
   skip: string
   shout: string
   text: Texts<TextId>
   skipWaiting: string
   skipWaitedFor: string
+  skipWaitingFor: string
+  skipWaitedForBy: string
 }>
 
 export const LOCALES = ["en", "es"] as const
@@ -117,8 +183,75 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       "Player {{seat}} is already playing in another window. Go on there, or close that window and reload this one.",
     otherVersion:
       "One of you has an older version of the game. Reload both windows to play together.",
-    lost: "Player 1's window has gone quiet, so the game has stopped. Keep both windows in view, side by side, and it goes on by itself.",
-    play: "Play",
+    lost: "The other player has gone quiet, so the game has stopped. It goes on by itself once they are back.",
+    menu: {
+      playAlone: "Play alone",
+      withFriend: "Play with a friend",
+      howTo: "How to play",
+      move: "Walk",
+      or: "or",
+      arrows: "arrow keys",
+      act: "Talk, take things, open doors",
+      work: "Clean and fix",
+      yourName: "Your name",
+      optional: "optional",
+      host: "Host a game",
+      enterCode: "Join with a code",
+      code: "Room code",
+      join: "Join",
+      badCode:
+        "That can't be a room code. It has 6 letters and digits, like ABC234, and never 0, 1, I, L or O.",
+      back: "Back",
+      leave: "Leave the room",
+      toMain: "Back to the menu",
+      tryAgain: "Try again",
+      reload: "Reload",
+      room: "Your room",
+      opening: "Opening a room…",
+      connecting: "Connecting…",
+      comingBack: "The connection was lost. Trying to get back…",
+      share: "Your friend comes in with this code, or with a link.",
+      copy: "Copy invite link",
+      copied: "Copied. Now send it to your friend.",
+      notCopied: "Your browser didn't let it be copied. Here it is:",
+      link: "Invite link",
+      waiting: "Waiting for your friend to come in…",
+      notFindable:
+        "Out of touch with the service that connects players. Nobody can come in until it's back.",
+      otherVersion:
+        "Somebody came with another version of the game. Reload this page and theirs, and share the new code.",
+      failed: "Not connected",
+      you: "you",
+      someone: "Your friend",
+      yourFriend: "your friend",
+      ready: "Ready",
+      notReady: "Not yet",
+    },
+    problem: {
+      codeTaken: "No free room could be found. Try again.",
+      nobodyThere:
+        "There is no room with this code. Check the code, and that your friend still has the room open.",
+      noNetwork:
+        "The service that connects players can't be reached. Check your internet connection, and try again.",
+      unsupported:
+        "This browser can't connect to another player. Try a recent Chrome, Edge, Firefox or Safari.",
+      cannotReach:
+        "Your friend's room is there, but your two networks let no connection through. Another network may help, such as a phone's.",
+      replaced:
+        "You are playing in another window now. Go on there, and close this one.",
+      full: "This room is full. Two are in it already.",
+      left: "Your friend has closed the room.",
+      other: "Something went wrong with the connection. Try again.",
+      otherVersion:
+        "You two have different versions of the game. Reload both pages, and join with the new code.",
+      lost: "The connection to your friend was lost, and didn't come back.",
+    },
+    friend: {
+      isHere: "{{name}} is here. Press Ready, both of you, to start.",
+      isReady: "{{name}} is ready. Are you?",
+      waitingFor: "Waiting for {{name}} to be ready…",
+      hasGone: "{{name}} has gone. The same code lets them back in.",
+    },
     skip: "Skip",
     shout: "One minute!",
     text: {
@@ -127,6 +260,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     },
     skipWaiting: "Waiting for the other player",
     skipWaitedFor: "The other player wants to skip",
+    skipWaitingFor: "Waiting for {{name}}",
+    skipWaitedForBy: "{{name}} wants to skip",
   },
   es: {
     line: {
@@ -194,8 +329,75 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       "El jugador {{seat}} ya está jugando en otra ventana. Sigue allí, o cierra esa ventana y recarga esta.",
     otherVersion:
       "Uno de los dos tiene una versión más antigua del juego. Recargad las dos ventanas para jugar juntos.",
-    lost: "La ventana del jugador 1 no responde y el juego se ha parado. Deja las dos ventanas a la vista, una al lado de la otra, y seguirá solo.",
-    play: "Jugar",
+    lost: "El otro jugador no responde y el juego se ha parado. Seguirá solo en cuanto vuelva.",
+    menu: {
+      playAlone: "Jugar a solas",
+      withFriend: "Jugar con alguien",
+      howTo: "Cómo se juega",
+      move: "Caminar",
+      or: "o",
+      arrows: "flechas",
+      act: "Hablar, tomar cosas, abrir puertas",
+      work: "Limpiar y arreglar",
+      yourName: "Tu nombre",
+      optional: "opcional",
+      host: "Crear una partida",
+      enterCode: "Unirse con un código",
+      code: "Código de la sala",
+      join: "Unirse",
+      badCode:
+        "Eso no puede ser un código. Tiene 6 letras y números, como ABC234, y nunca 0, 1, I, L ni O.",
+      back: "Volver",
+      leave: "Salir de la sala",
+      toMain: "Volver al menú",
+      tryAgain: "Intentar de nuevo",
+      reload: "Recargar",
+      room: "Vuestra sala",
+      opening: "Abriendo una sala…",
+      connecting: "Conectando…",
+      comingBack: "Se ha perdido la conexión. Intentando volver…",
+      share: "La otra persona entra con este código o con un enlace.",
+      copy: "Copiar enlace de invitación",
+      copied: "Copiado. Ahora envíaselo a la otra persona.",
+      notCopied: "Tu navegador no ha dejado copiarlo. Aquí está:",
+      link: "Enlace de invitación",
+      waiting: "Esperando a que entre la otra persona…",
+      notFindable:
+        "Sin contacto con el servicio que conecta a los jugadores. Nadie puede entrar hasta que vuelva.",
+      otherVersion:
+        "Alguien ha venido con otra versión del juego. Recargad las dos páginas y comparte el código nuevo.",
+      failed: "Sin conexión",
+      you: "tú",
+      someone: "La otra persona",
+      yourFriend: "la otra persona",
+      ready: "Listo",
+      notReady: "Aún no",
+    },
+    problem: {
+      codeTaken: "No se ha encontrado ninguna sala libre. Inténtalo de nuevo.",
+      nobodyThere:
+        "No hay ninguna sala con este código. Comprueba el código, y que la otra persona siga en la sala.",
+      noNetwork:
+        "No se puede llegar al servicio que conecta a los jugadores. Comprueba tu conexión a internet e inténtalo de nuevo.",
+      unsupported:
+        "Este navegador no puede conectar con otro jugador. Prueba una versión reciente de Chrome, Edge, Firefox o Safari.",
+      cannotReach:
+        "La sala existe, pero vuestras dos redes no dejan pasar la conexión. Otra red puede ayudar, como la de un móvil.",
+      replaced:
+        "Ahora estás jugando en otra ventana. Sigue allí y cierra esta.",
+      full: "Esta sala está llena. Ya hay dos personas dentro.",
+      left: "La otra persona ha cerrado la sala.",
+      other: "Algo ha fallado en la conexión. Inténtalo de nuevo.",
+      otherVersion:
+        "Tenéis versiones distintas del juego. Recargad las dos páginas y entra con el código nuevo.",
+      lost: "Se ha perdido la conexión con la otra persona, y no ha vuelto.",
+    },
+    friend: {
+      isHere: "{{name}} ya está aquí. Pulsad «Listo» los dos para empezar.",
+      isReady: "{{name}} quiere empezar. ¿Y tú?",
+      waitingFor: "Esperando a {{name}}…",
+      hasGone: "{{name}} se ha ido. Puede volver con el mismo código.",
+    },
     skip: "Saltar",
     shout: "¡Un momento!",
     text: {
@@ -204,6 +406,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     },
     skipWaiting: "Esperando al otro jugador",
     skipWaitedFor: "El otro jugador quiere saltar",
+    skipWaitingFor: "Esperando a {{name}}",
+    skipWaitedForBy: "{{name}} quiere saltar",
   },
 }
 
@@ -254,8 +458,15 @@ export const createWords = (locale: Locale) => {
     otherVersion: () => i18n.t("otherVersion"),
     /** Nothing has come from the window that runs the game for a while. */
     lost: () => i18n.t("lost"),
-    /** Starts a game. */
-    play: () => i18n.t("play"),
+    menu: (id: MenuId) => i18n.t(`menu.${id}`),
+    problem: (problem: RoomProblem) => i18n.t(`problem.${problem}`),
+    /** Says it of "your friend" if they gave no name. */
+    friend: (id: FriendId, name: string) =>
+      i18n.t(`friend.${id}`, {
+        name:
+          name ||
+          i18n.t(id === "waitingFor" ? "menu.yourFriend" : "menu.someone"),
+      }),
     /** Skips the opening scene. */
     skip: () => i18n.t("skip"),
     /** What the manager shouts at the bell, from bed. */
@@ -263,8 +474,10 @@ export const createWords = (locale: Locale) => {
     /** What one of the staff texts them then. */
     text: (id: TextId) => i18n.t(`text.${id}`),
     /** Another player hasn't asked to skip it yet, or has when this one hasn't. */
-    skipWaiting: () => i18n.t("skipWaiting"),
-    skipWaitedFor: () => i18n.t("skipWaitedFor"),
+    skipWaiting: (name: string) =>
+      i18n.t(name ? "skipWaitingFor" : "skipWaiting", { name }),
+    skipWaitedFor: (name: string) =>
+      i18n.t(name ? "skipWaitedForBy" : "skipWaitedFor", { name }),
   }
 }
 

@@ -1,66 +1,397 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from "vitest"
-import { fireEvent, render, screen } from "@testing-library/react"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { act, fireEvent, render, screen } from "@testing-library/react"
 import {
   createControls,
   type Action,
   type InputDevice,
 } from "@/src/session/controls"
+import type { Menu, MenuView } from "@/src/session/menu"
+import type { RoomView } from "@/src/session/room"
 import { App } from "@/src/ui/App"
+import { Howler, resetHowler } from "./fakeHowler"
 
-describe("the start screen", () => {
-  const onPlay = vi.fn()
-  /** What goes down on the player's device, once it is looked at. */
-  let down: Action[]
-  const device: InputDevice = {
-    held: () => new Set(),
-    takePressed: () => down.splice(0),
-    release() {},
-    dispose() {},
-  }
-  beforeEach(() => {
-    down = []
-  })
-  const show = (locale: "en" | "es" = "en") => {
-    const start = { controls: createControls([device]), onPlay }
-    return render(
-      <App locale={locale} playing={null} notice={null} start={start} />,
-    )
-  }
+vi.mock("howler", () => import("./fakeHowler"))
 
+const menu = {
+  ...{ name: vi.fn(() => ""), setName: vi.fn(), join: vi.fn(() => true) },
+  ...{ playAlone: vi.fn(), withFriend: vi.fn(), enterCode: vi.fn() },
+  ...{ host: vi.fn(), setReady: vi.fn(), tryAgain: vi.fn() },
+  ...{ goBack: vi.fn(), goToMain: vi.fn() },
+  ...{ isOnline: () => false, open() {}, dispose() {} },
+} satisfies Menu
+
+/** What goes down on the player's device, once it is looked at. */
+let down: Action[]
+const device: InputDevice = {
+  held: () => new Set(),
+  takePressed: () => down.splice(0),
+  release() {},
+  dispose() {},
+}
+beforeEach(() => {
+  down = []
+  resetHowler()
+  menu.name.mockReturnValue("")
+})
+afterEach(() => void vi.unstubAllGlobals())
+
+const controls = createControls([device])
+const show = (view: MenuView, locale: "en" | "es" = "en") => {
+  const app = (view: MenuView) => {
+    if (view.kind === "playing") throw new Error("That is no menu")
+    const start = { view, menu, controls }
+    return <App locale={locale} playing={null} notice={null} start={start} />
+  }
+  const { rerender, ...rest } = render(app(view))
+  return { ...rest, next: (view: MenuView) => rerender(app(view)) }
+}
+const button = (name: string | RegExp) => screen.getByRole("button", { name })
+const field = (name: string) =>
+  screen.getByLabelText<HTMLInputElement>(name, { exact: false })
+const pause = () => act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+
+describe("the menu", () => {
   it.each([
-    ["en", "Play"],
-    ["es", "Jugar"],
-  ] as const)("has the game's name and one button, in %s", (locale, play) => {
-    show(locale)
-    expect(screen.getByRole("heading").textContent).toBe("Inn Game")
-    const button = screen.getByRole("button")
-    expect(button.textContent).toBe(play)
-    // Enter and Space press what has focus.
-    expect(document.activeElement).toBe(button)
-    fireEvent.mouseDown(document.querySelector(".start")!)
-    expect(onPlay).not.toHaveBeenCalled()
-    fireEvent.click(button)
-    expect(onPlay).toHaveBeenCalledTimes(1)
+    ["en", "Play alone", "Play with a friend", "How to play"],
+    ["es", "Jugar a solas", "Jugar con alguien", "Cómo se juega"],
+  ] as const)(
+    "has the game's name, two ways to play and the keys, in %s",
+    (locale, alone, friend, howTo) => {
+      show({ kind: "main" }, locale)
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
+        "Inn Game",
+      )
+      expect(screen.getAllByRole("button")).toHaveLength(2)
+      // Enter and Space press what has focus.
+      expect(document.activeElement).toBe(button(alone))
+      expect(screen.getByRole("heading", { name: howTo })).toBeDefined()
+      expect(
+        [...document.querySelectorAll("kbd")].map((key) => key.textContent),
+      ).toEqual([..."WASD", "E", "E"])
+
+      expect(menu.playAlone).not.toHaveBeenCalled()
+      fireEvent.click(button(alone))
+      expect(menu.playAlone).toHaveBeenCalledOnce()
+      fireEvent.click(button(friend))
+      expect(menu.withFriend).toHaveBeenCalledOnce()
+    },
+  )
+
+  it("keeps a button in focus when something beside it is clicked", () => {
+    show({ kind: "main" })
+    const main = document.querySelector(".start")!
+    expect(fireEvent.mouseDown(main)).toBe(false)
   })
 
-  it("keeps the button in focus when something beside it is clicked", () => {
-    show()
-    const isDefault = fireEvent.mouseDown(document.querySelector(".start")!)
-    expect(isDefault).toBe(false)
+  it("lets a click into a field, and select the code", () => {
+    const { next } = show({ kind: "friend" })
+    expect(fireEvent.mouseDown(field("Your name"))).toBe(true)
+    next(inRoom(lobby))
+    expect(fireEvent.mouseDown(document.querySelector(".code")!)).toBe(true)
+  })
+
+  it("takes a double click, or Enter held down, as one press", () => {
+    const { next } = show({ kind: "main" })
+    const twice = (name: string) => {
+      fireEvent.click(button(name), { detail: 1 })
+      fireEvent.click(button(name), { detail: 2 })
+    }
+    twice("Play with a friend")
+    expect(menu.withFriend).toHaveBeenCalledOnce()
+    // The second click lands on what came in between. A submit is its default.
+    next({ kind: "friend" })
+    const host = button("Host a game")
+    expect(fireEvent.click(host, { detail: 2 })).toBe(false)
+    expect(menu.host).not.toHaveBeenCalled()
+    for (const element of [host, field("Your name")]) {
+      const enter = { key: "Enter", repeat: true }
+      expect(fireEvent.keyDown(element, enter)).toBe(false)
+      expect(fireEvent.keyDown(element, { key: "Enter" })).toBe(true)
+      expect(fireEvent.keyDown(element, { key: "a", repeat: true })).toBe(true)
+    }
+  })
+
+  it("leaves alone what was pressed before it came", async () => {
+    const release = vi.spyOn(device, "release").mockImplementation(() => {
+      down = []
+    })
+    down = ["interact"]
+    show({ kind: "main" })
+    await pause()
+    expect(menu.playAlone).not.toHaveBeenCalled()
+    release.mockRestore()
   })
 
   it("starts with E or a gamepad too, until it is gone", async () => {
-    const { unmount } = show()
-    down = ["up"]
-    await new Promise((resolve) => setTimeout(resolve, 50))
+    const { unmount } = show({ kind: "main" })
+    down = ["left"]
+    await pause()
     expect(down).toEqual([])
-    expect(onPlay).not.toHaveBeenCalled()
+    expect(menu.playAlone).not.toHaveBeenCalled()
     down = ["interact"]
-    await vi.waitFor(() => expect(onPlay).toHaveBeenCalledTimes(1))
+    await vi.waitFor(() => expect(menu.playAlone).toHaveBeenCalledOnce())
     unmount()
     down = ["interact"]
-    await new Promise((resolve) => setTimeout(resolve, 50))
-    expect(onPlay).toHaveBeenCalledTimes(1)
+    await pause()
+    expect(menu.playAlone).toHaveBeenCalledOnce()
   })
+
+  it("can be walked through with up and down, and pressed with E", async () => {
+    show({ kind: "main" })
+    const [alone, friend] = screen.getAllByRole("button")
+    for (const [action, focused] of [
+      ["down", friend],
+      ["down", alone],
+      ["up", friend],
+    ] as const) {
+      down = [action]
+      await vi.waitFor(() => expect(document.activeElement).toBe(focused))
+      // Until it is let go
+      await pause()
+      expect(document.activeElement).toBe(focused)
+    }
+    down = ["interact"]
+    await vi.waitFor(() => expect(menu.withFriend).toHaveBeenCalledOnce())
+    expect(menu.playAlone).not.toHaveBeenCalled()
+  })
+
+  it("goes one button on however long a stick is held", async () => {
+    show({ kind: "friend" })
+    const host = button("Host a game")
+    const held = vi.spyOn(device, "held").mockReturnValue(new Set(["down"]))
+    const onFocus = vi.fn()
+    document.addEventListener("focusin", onFocus)
+    expect(document.activeElement).toBe(host)
+    await pause()
+    await pause()
+    document.removeEventListener("focusin", onFocus)
+    held.mockRestore()
+    expect(onFocus).toHaveBeenCalledOnce()
+    expect(document.activeElement).toBe(button("Join with a code"))
+  })
+
+  it("passes by a button that can't be pressed", async () => {
+    show(inRoom(lobby))
+    expect(button("Ready")).toHaveProperty("disabled", true)
+    down = ["down"]
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(button("Leave the room")),
+    )
+  })
+})
+
+describe("playing with a friend", () => {
+  it("asks for a name, and whether to host or join", () => {
+    menu.name.mockReturnValue("Ana")
+    show({ kind: "friend" })
+    expect(field("Your name").value).toBe("Ana")
+    expect(field("Your name").maxLength).toBe(20)
+    fireEvent.change(field("Your name"), { target: { value: "Bo" } })
+    expect(menu.setName).toHaveBeenLastCalledWith("Bo")
+    expect(document.activeElement).toBe(button("Host a game"))
+    fireEvent.click(button("Join with a code"))
+    expect(menu.enterCode).toHaveBeenCalledOnce()
+    expect(menu.host).not.toHaveBeenCalled()
+    // As Enter does in the field
+    fireEvent.submit(field("Your name"))
+    expect(menu.host).toHaveBeenCalledOnce()
+    fireEvent.click(button("Back"))
+    expect(menu.goBack).toHaveBeenCalledOnce()
+  })
+
+  it("goes back with Escape, from a field too", () => {
+    const { next } = show({ kind: "main" })
+    fireEvent.keyDown(window, { key: "Escape" })
+    expect(menu.goBack).toHaveBeenCalledTimes(1)
+    next({ kind: "friend" })
+    fireEvent.keyDown(field("Your name"), { key: "Escape" })
+    expect(menu.goBack).toHaveBeenCalledTimes(2)
+    // That ends what is being written, as in Japanese.
+    const writing = { key: "Escape", isComposing: true }
+    fireEvent.keyDown(field("Your name"), writing)
+    expect(menu.goBack).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe("joining", () => {
+  it("asks for a code, and says when it can't be one", () => {
+    menu.join.mockReturnValueOnce(false)
+    show({ kind: "join", code: "" })
+    const code = field("Room code")
+    expect(document.activeElement).toBe(code)
+    fireEvent.change(code, { target: { value: "abc" } })
+    fireEvent.submit(code)
+    expect(menu.join).toHaveBeenLastCalledWith("abc")
+    expect(screen.getByRole("alert").textContent).toMatch(/6 letters/)
+    expect(code.getAttribute("aria-invalid")).toBe("true")
+    expect(document.activeElement).toBe(code)
+
+    fireEvent.change(code, { target: { value: "abc 234" } })
+    expect(screen.queryByRole("alert")).toBeNull()
+    fireEvent.submit(code)
+    expect(menu.join).toHaveBeenLastCalledWith("abc 234")
+    expect(screen.queryByRole("alert")).toBeNull()
+  })
+
+  it("needs one press with the code of a link, and follows the next link", () => {
+    const { next } = show({ kind: "join", code: "ABC234" })
+    expect(field("Room code").value).toBe("ABC234")
+    expect(document.activeElement).toBe(button("Join"))
+    next({ kind: "join", code: "XYZ789" })
+    expect(field("Room code").value).toBe("XYZ789")
+  })
+})
+
+const lobby: Extract<RoomView, { kind: "lobby" }> = {
+  ...({ kind: "lobby", code: "ABC234", isFindable: true } as const),
+  name: "Ana",
+  ...{ friend: null, isReady: false, note: null },
+}
+type Shown = Exclude<RoomView, { kind: "playing" }>
+const inRoom = (room: Shown, role: "host" | "guest" = "host"): MenuView => ({
+  ...{ kind: "room", role, room },
+})
+const status = () => screen.getByRole("status").textContent
+
+describe("a room", () => {
+  it("shows its host the code and a link to copy, and waits", async () => {
+    const writeText = vi.fn(async () => {})
+    vi.stubGlobal("navigator", { clipboard: { writeText } })
+    // Another page of this browser has another name by now.
+    menu.name.mockReturnValue("Cy")
+    const { next } = show(inRoom({ kind: "connecting", isBack: false }))
+    expect(status()).toMatch(/^Opening a room/)
+    next(inRoom(lobby))
+    expect(document.querySelector(".code")?.textContent).toBe("ABC234")
+    expect(status()).toMatch(/^Waiting for your friend/)
+    expect(document.querySelector(".players")?.textContent).toContain("Ana")
+    expect(button("Ready")).toHaveProperty("disabled", true)
+    expect(document.activeElement).toBe(button("Copy invite link"))
+
+    await act(async () => fireEvent.click(button("Copy invite link")))
+    expect(writeText).toHaveBeenCalledExactlyOnceWith(
+      expect.stringMatching(/#room=ABC234$/),
+    )
+    expect(status()).toMatch(/^Waiting/)
+    expect(screen.getByText(/^Copied/).getAttribute("aria-live")).toBe("polite")
+  })
+
+  it.each([
+    ["refuses", { clipboard: { writeText: () => Promise.reject() } }],
+    ["can't, as without https", {}],
+  ])("shows the link where the browser %s", async (_, navigator) => {
+    vi.stubGlobal("navigator", navigator)
+    show(inRoom(lobby))
+    expect(screen.queryByRole("textbox")).toBeNull()
+    await act(async () => fireEvent.click(button("Copy invite link")))
+    const link = field("Invite link")
+    expect(link.value).toMatch(/#room=ABC234$/)
+    expect(link.readOnly).toBe(true)
+    expect(document.activeElement).toBe(link)
+    expect(link.selectionEnd).toBe(link.value.length)
+  })
+
+  it("shows who is there and who is ready", () => {
+    const friend = { name: "Bo", isReady: false }
+    const { next } = show(inRoom(lobby))
+    next(inRoom({ ...lobby, friend }))
+    expect(status()).toMatch(/^Bo is here/)
+    // Nobody who is about to copy the link is made ready.
+    expect(document.activeElement).toBe(button("Copy invite link"))
+    const ready = button("Ready")
+    expect(ready.getAttribute("aria-pressed")).toBe("false")
+    fireEvent.click(ready)
+    expect(menu.setReady).toHaveBeenLastCalledWith(true)
+
+    next(inRoom({ ...lobby, friend, isReady: true }))
+    expect(ready.getAttribute("aria-pressed")).toBe("true")
+    expect(status()).toMatch(/^Waiting for Bo/)
+    fireEvent.click(ready)
+    expect(menu.setReady).toHaveBeenLastCalledWith(false)
+    next(inRoom({ ...lobby, friend: { ...friend, isReady: true } }))
+    expect(status()).toMatch(/^Bo is ready/)
+    const marks = [...document.querySelectorAll(".players li")]
+    expect(marks.map((each) => each.getAttribute("data-ready"))).toEqual([
+      ...["false", "true"],
+    ])
+    expect(marks[1].textContent).toMatch(/Bo.*Ready/)
+
+    ready.focus()
+    next(inRoom({ ...lobby, note: { kind: "gone", name: "Bo" } }))
+    expect(status()).toMatch(/^Bo has gone/)
+    expect(document.activeElement).toBe(button("Copy invite link"))
+    next(inRoom({ ...lobby, note: { kind: "otherVersion" } }))
+    expect(status()).toMatch(/another version/)
+    next(inRoom({ ...lobby, isFindable: false }))
+    expect(status()).toMatch(/^Out of touch/)
+  })
+
+  it("shows who joined the same, but for the code", () => {
+    const friend = { name: "", isReady: false }
+    const { next } = show(
+      inRoom({ kind: "connecting", isBack: false }, "guest"),
+    )
+    expect(status()).toMatch(/^Connecting/)
+    next(inRoom({ ...lobby, friend }, "guest"))
+    expect(document.querySelector(".code")).toBeNull()
+    expect(status()).toMatch(/^Your friend is here/)
+    expect(document.activeElement).toBe(button("Ready"))
+    next(inRoom({ kind: "connecting", isBack: true }, "guest"))
+    expect(status()).toMatch(/^The connection was lost/)
+    expect(document.activeElement).toBe(screen.getByRole("heading"))
+    fireEvent.click(button("Leave the room"))
+    expect(menu.goBack).toHaveBeenCalledOnce()
+  })
+
+  it("has one status line all along, as only its changes are read out", () => {
+    const { next } = show(inRoom({ kind: "connecting", isBack: false }))
+    const line = screen.getByRole("status")
+    for (const room of [
+      lobby,
+      { ...lobby, friend: { name: "Bo", isReady: false } },
+      { kind: "failed", problem: "noNetwork" },
+      { kind: "connecting", isBack: false },
+    ] as const) {
+      next(inRoom(room))
+      expect(screen.getByRole("status")).toBe(line)
+    }
+  })
+
+  it("shows a name as text, whatever is in it", () => {
+    const name = "<img src=x>$t(a)"
+    show(inRoom({ ...lobby, friend: { name, isReady: false } }))
+    expect(document.querySelector("img")).toBeNull()
+    expect(document.querySelector(".players")!.textContent).toContain(name)
+  })
+
+  it.each([
+    ["nobodyThere", /no room with this code/],
+    ["full", /is full/],
+    ["replaced", /another window/],
+    ["lost", /was lost/],
+  ] as const)("says why it is over, and what to do: %s", (problem, text) => {
+    const { next } = show(inRoom({ kind: "connecting", isBack: false }))
+    next(inRoom({ kind: "failed", problem }, "guest"))
+    expect(status()).toMatch(text)
+    expect(document.activeElement).toBe(button("Try again"))
+    fireEvent.click(button("Try again"))
+    expect(menu.tryAgain).toHaveBeenCalledOnce()
+    fireEvent.click(button("Back to the menu"))
+    expect(menu.goToMain).toHaveBeenCalledOnce()
+  })
+
+  it("offers to reload where the version may be old", () => {
+    show(inRoom({ kind: "failed", problem: "otherVersion" }))
+    fireEvent.click(button("Reload"))
+    expect(menu.tryAgain).toHaveBeenCalledOnce()
+  })
+})
+
+it("asks to be heard in each press on the way to a game with a friend", () => {
+  const resume = vi.spyOn(Howler.ctx!, "resume")
+  show(inRoom({ ...lobby, friend: { name: "Bo", isReady: false } }))
+  expect(resume).not.toHaveBeenCalled()
+  fireEvent.click(button("Ready"))
+  expect(resume).toHaveBeenCalledOnce()
 })

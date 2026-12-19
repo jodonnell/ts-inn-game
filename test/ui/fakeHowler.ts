@@ -3,7 +3,12 @@
  * vi.mock("howler", () => import("./fakeHowler"))
  */
 
-type Options = { src: string[]; volume?: number; onload?: () => void }
+type Options = {
+  src: string[]
+  volume?: number
+  preload?: boolean
+  onload?: () => void
+}
 
 /** One sound file. A test says when it has loaded, if it ever does. */
 export class Howl {
@@ -23,7 +28,8 @@ export class Howl {
 
   constructor(readonly options: Options) {
     Howl.all.push(this)
-    if (Howl.loadsAtOnce) this.isLoaded = true
+    if (Howl.loadsAtOnce && options.preload !== false) this.isLoaded = true
+    Howler.setUp()
   }
   finishLoading() {
     this.isLoaded = true
@@ -87,7 +93,10 @@ export class Howl {
 export class FakeContext {
   state = "suspended"
   private readonly waiting: (() => void)[] = []
-  constructor(private isBlocked = false) {}
+  constructor(
+    private isBlocked = false,
+    readonly sampleRate = 44100,
+  ) {}
 
   resume() {
     return new Promise<void>((resolve) => {
@@ -106,11 +115,26 @@ export class FakeContext {
   }
 }
 
-export const Howler: { ctx: FakeContext | null } = { ctx: null }
+export const Howler = {
+  ctx: null as FakeContext | null,
+  hasRenewed: false,
+  /**
+   * The real one makes its context with the first sound, and then replaces it if
+   * it doesn't run at 44100 Hz. What a press has allowed is lost with the old one.
+   */
+  setUp() {
+    if (Howler.hasRenewed || !Howler.ctx) return
+    Howler.hasRenewed = true
+    const { sampleRate } = Howler.ctx
+    if (sampleRate === 44100) return
+    Howler.ctx = new FakeContext(true, sampleRate)
+  },
+}
 
 export const resetHowler = () => {
   Howl.all = []
   Howl.started = []
   Howl.loadsAtOnce = true
   Howler.ctx = new FakeContext()
+  Howler.hasRenewed = false
 }

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { createSounds, type Sounds } from "@/src/ui/sounds"
+import { allowSound, createSounds, type Sounds } from "@/src/ui/sounds"
 import { FakeContext, Howl, Howler, resetHowler } from "./fakeHowler"
 
 vi.mock("howler", () => import("./fakeHowler"))
@@ -279,6 +279,33 @@ describe("createSounds", () => {
     const resume = vi.spyOn(Howler.ctx!, "resume")
     sounds = createSounds()
     expect(resume).toHaveBeenCalledTimes(1)
+  })
+
+  it("can be asked for before the game, in the press that leads to it", () => {
+    const context = Howler.ctx!
+    const resume = vi.spyOn(context, "resume")
+    // The browser has nothing to play sound with until it is first asked.
+    Howler.ctx = null
+    vi.spyOn(Howler, "setUp").mockImplementation(() => {
+      Howler.ctx = context
+    })
+    allowSound()
+    expect(resume).toHaveBeenCalledTimes(1)
+    expect(Howl.all.filter(({ isUnloaded }) => !isUnloaded)).toEqual([])
+  })
+
+  it("has the press allow the context that the game will use", () => {
+    Howler.ctx = new FakeContext(false, 48000)
+    allowSound()
+    const allowed = Howler.ctx
+    const resume = vi.spyOn(allowed, "resume")
+    allowSound()
+    expect(resume).toHaveBeenCalledOnce()
+    sounds = createSounds()
+    expect(Howler.ctx).toBe(allowed)
+    // It was only there for that.
+    const [first] = Howl.all
+    expect(first).toMatchObject({ isLoaded: false, isUnloaded: true })
   })
 
   it("can be hushed, with nothing that was waiting left to start", async () => {
