@@ -4,7 +4,7 @@ import { inset, middleOf } from "./areas"
 import { basin, bath, toilet } from "./bathroom"
 import { ownBed } from "./beds"
 import { flowers, pottedPlant } from "./foliage"
-import { chair, daybed } from "./seats"
+import { armchair, chair, daybed, settee } from "./seats"
 import {
   ball,
   BRASS,
@@ -37,7 +37,7 @@ type Wood = typeof WALNUT
 /** How high things stand that are put on these. */
 export const TOPS = {
   ...{ cabinet: 0.82, desk: 0.88, wardrobe: 1.6, nightstand: 0.58 },
-  bureau: 0.76,
+  ...{ bureau: 0.76, table: 0.4 },
 } satisfies Partial<Record<Piece, number>>
 
 /** How high things are that sunlight in the air ends at, if they fill its way. */
@@ -210,7 +210,10 @@ const chest = (area: Area) => {
   ]
 }
 
-/** Where guests are received: panelled, with a shelf for letters at its back. */
+/**
+ * Where guests are received, as long as its area: panelled all along the front,
+ * with a shelf for letters at the left end of its back.
+ */
 const desk = (area: Area) => {
   const { body, front: pale, dark }: Wood = MAHOGANY
   const { x: left, z, width: whole } = area
@@ -219,10 +222,14 @@ const desk = (area: Area) => {
   const depth = 0.86
   const face = z + depth
   const top = TOPS.desk
-  const shelf = { bottom: top, top: top + 0.3, depth: 0.2 }
-  const middle = x + width / 2
+  // Low, or it would hide the keys of who stands behind it
+  const tall = 0.17
+  const shelf = { bottom: top, top: top + tall, depth: 0.2 }
+  const shelved = Math.min(width, 0.88)
+  const panels = Math.max(2, Math.round(width / 0.86))
+  const panel = (width - 0.06) / panels
   const slots = 5
-  const slot = (width - 0.06) / slots
+  const slot = (shelved - 0.06) / slots
   const letters = [0xf6ead2, 0xe9d3b0, 0xdfe6ea, 0xf3c9b8]
   return [
     // The top, with leather let into it
@@ -262,29 +269,33 @@ const desk = (area: Area) => {
       dark,
       0.02,
     ),
-    ...(
-      [
-        [x + 0.06, middle - 0.03],
-        [middle + 0.03, x + width - 0.06],
-      ] as const
-    ).map((span) => front(span, face, [0.17, top - 0.16], pale, true)),
+    ...Array.from({ length: panels }, (_, i) => {
+      const from = x + 0.03 + i * panel
+      const span = [from + 0.03, from + panel - 0.03] as const
+      return front(span, face, [0.17, top - 0.16], pale, true)
+    }),
     side([z + 0.08, face - 0.06], x + width, [0.17, top - 0.16], pale),
-    // Two small knobs: anything like a key would be taken for a room's.
-    ...[-0.075, 0.075].map((by) =>
-      polished(ball({ x: middle + by, z: face + 0.04 }, 0.5, 0.026, BRASS)),
+    // Small studs: anything like a key would be taken for a room's.
+    ...Array.from({ length: panels - 1 }, (_, i) =>
+      polished(
+        ball(
+          { x: x + 0.03 + (i + 1) * panel, z: face + 0.01 },
+          ...([0.5, 0.026, BRASS] as const),
+        ),
+      ),
     ),
     // Letters in their slots
     wood(
-      { x, z, width, depth: shelf.depth },
+      { x, z, width: shelved, depth: shelf.depth },
       shelf.top - 0.03,
       0.03,
       pale,
       0.012,
     ),
     wood(
-      { x: x + 0.01, z, width: width - 0.02, depth: 0.03 },
+      { x: x + 0.01, z, width: shelved - 0.02, depth: 0.03 },
       shelf.bottom,
-      0.28,
+      tall - 0.02,
       dark,
       0,
     ),
@@ -292,7 +303,7 @@ const desk = (area: Area) => {
       upright(
         { x: x + 0.02 + i * slot, z, width: 0.02, depth: shelf.depth - 0.015 },
         shelf.bottom - 0.01,
-        0.285,
+        tall - 0.015,
         body,
         0,
       ),
@@ -307,7 +318,7 @@ const desk = (area: Area) => {
         },
 
         shelf.bottom,
-        0.13 + 0.035 * ((i * 2) % 3),
+        0.07 + 0.02 * ((i * 2) % 3),
         letters[i % letters.length],
         0,
       ),
@@ -662,11 +673,23 @@ const umbrellas = (area: Area) => {
   ]
 }
 
+/** A low one, to put things down on from a settee. */
+const table = (area: Area) => {
+  const { body, front: pale, dark }: Wood = WALNUT
+  const top = TOPS.table
+  const under = inset(area, 0.16)
+  return [
+    wood(inset(area, 0.07), top - 0.045, 0.045, pale, 0.02),
+    wood(under, top - 0.12, 0.075, body, 0),
+    ...feet(inset(area, 0.13), top - 0.04, 0.045, dark),
+  ]
+}
+
 export const FURNITURE: Readonly<
   Record<Piece, (area: Area) => BufferGeometry[]>
 > = {
   ...{ cabinet: chest, desk, wardrobe, nightstand, trunk, umbrellas },
-  ...{ toilet, bath, basin, daybed, bureau, chair },
+  ...{ toilet, bath, basin, daybed, bureau, chair, settee, armchair, table },
   bed: (area) => [ownBed(area)],
   plant: (area) =>
     pottedPlant(middleOf(area), 0, Math.min(1.02, 1.2 * area.width), 0xc9724a),

@@ -24,8 +24,9 @@ default until 1.12, and every stage leaves the game playable, so we can stop aft
 ## Choices made
 
 - **Camera:** Hue And Me's diagonal view, from the south-east. North and west walls stand tall at the
-  back; south and east walls are cut low. Every door, and the key rack, is on a north wall, so they all
-  face the camera and the maps keep their layout.
+  back; south and east walls are cut low. Most doors, and the key rack, are on north walls, so they face
+  the camera. Between the lobby and the hallway there is a door in a west wall, and on its other side an open
+  doorway in the low east wall.
 - **Look:** smooth and softly lit, like Hue And Me. The pixel art goes. This replaces the decided 640×360
   integer-scaled, nearest-filtered policy in `ARCHITECTURE.md`.
 - **Text and UI:** HTML over the 3D picture, and PixiJS is removed. Hue And Me kept it for its many
@@ -204,8 +205,9 @@ Poses as pure, tested functions, as in `acting.ts`, with three.js only applying 
 
 - [ ] 5.1 **Plain and nice rooms.** Apart from the leak, the two bedrooms differ by little more than a rug.
       Make room 1 tired but honest (worn boards, faded paper, thin blanket) and room 2 clearly better.
-- [x] 5.2 **A real reception.** A desk, bell, guest book and lamp, kept clear of where people walk.
-- [ ] 5.3 **Door numbers** to match the keys. The third door is the manager's room, which has no key.
+- [x] 5.2 **A real reception.** A desk, bell, guest book and lamp, kept clear of where people walk. Since
+      2026-12-19 it is in a room of its own: see `front-desk-plan.md`.
+- [ ] 5.3 **Door numbers** to match the keys, on the two doors at the back of the hallway.
 - [ ] 5.4 **Small life:** curtains that stir, a ticking clock showing the game's time, dust in sunlight.
 
 ## Stage 6: moments

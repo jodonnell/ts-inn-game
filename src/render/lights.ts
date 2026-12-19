@@ -35,6 +35,7 @@ const LAMPS_IN: Readonly<
   bedroom: { color: 0xffba80, strength: 4 },
   bathroom: { color: LAMPLIGHT, strength: 1.5 },
   manager: { color: LAMPLIGHT, strength: 3.5 },
+  lobby: { color: LAMPLIGHT, strength: 4 },
 }
 
 /** The floor that a lamp hangs over: the edge of it is its wall. */

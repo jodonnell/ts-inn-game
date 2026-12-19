@@ -41,11 +41,15 @@ export type Furniture = Rect &
       | "daybed"
       | "bureau"
       | "chair"
+      // Where guests wait
+      | "settee"
+      | "armchair"
+      | "table"
   }>
 
 /** Where the inside of a room is. It only matters to how the room looks. */
 export type Floor = Rect &
-  Readonly<{ kind: "hallway" | "bedroom" | "bathroom" | "manager" }>
+  Readonly<{ kind: "hallway" | "bedroom" | "bathroom" | "manager" | "lobby" }>
 
 /**
  * The middle of something on the inside of a wall, which faces south or east
@@ -159,6 +163,11 @@ export type RoomPlan = Readonly<{
   /** Spots where people arrive or stand, by name. */
   markers: ByName<Point>
   doors: readonly Door[]
+  /**
+   * The floor in front of the door to the outside, in the back wall. It is shut
+   * to players, so no rule knows of it yet.
+   */
+  frontDoor?: Rect
   fixtures: readonly FixturePlan[]
 }>
 
@@ -212,6 +221,7 @@ export type RoomMap = Readonly<{
   scenery: Scenery
   markers: ByName<Point>
   doors: readonly Door[]
+  frontDoor?: Rect
   fixtures: readonly Fixture[]
 }>
 
@@ -308,6 +318,7 @@ const buildRoom = (plan: RoomPlan, config: Config): RoomMap => ({
   scenery: buildScenery(plan.scenery ?? NO_SCENERY, config),
   markers: mapValues(plan.markers, (point) => pointToUnits(point, config)),
   doors: plan.doors.map((door) => ({ ...door, ...rectToUnits(door, config) })),
+  ...(plan.frontDoor && { frontDoor: rectToUnits(plan.frontDoor, config) }),
   fixtures: plan.fixtures.map((fixture) => buildFixture(fixture, config)),
 })
 

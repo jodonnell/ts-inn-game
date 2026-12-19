@@ -64,7 +64,7 @@ test("two windows play together", async ({ context }) => {
   // While both are there, nothing changes as much as someone leaving.
   expect(differenceOf(together, await getPicture(one))).toBeLessThan(0.0005)
   await goToHallway(two, "p2")
-  await expect(two.getByText("Go into your room")).toBeVisible()
+  await expect(two.getByText("Go to the lobby")).toBeVisible()
   for (const page of both) {
     await expect
       .poll(async () => (await playersIn(page)).two.place.map)
@@ -139,20 +139,20 @@ test("windows come back after a reload, and share no seat", async ({
 
   // Window 2 comes back to where its player was.
   await two.reload()
-  await expect(two.getByText("Go into your room")).toBeVisible()
+  await expect(two.getByText("Go to the lobby")).toBeVisible()
   expect((await playersIn(one)).two.place.map).toBe("hallway")
 
   const other = await openSeat(context, 2)
   await expect(
     other.getByText("Player 2 is already playing in another window."),
   ).toBeVisible()
-  await expect(two.getByText("Go into your room")).toBeVisible()
+  await expect(two.getByText("Go to the lobby")).toBeVisible()
   await other.close()
 
   // Window 1 starts a new game, for both.
   await one.reload()
   await hasStarted(one)
-  await expect(two.getByText("Go into your room")).toHaveCount(0)
+  await expect(two.getByText("Go to the lobby")).toHaveCount(0)
   for (const page of [one, two]) {
     await expect
       .poll(async () => (await playersIn(page)).two.place.map)

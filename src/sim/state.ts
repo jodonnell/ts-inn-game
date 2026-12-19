@@ -63,7 +63,7 @@ export type Guest = Readonly<{
   moved: boolean
   /** How many steps they have looked at a leak in their room, inspecting it. */
   looked: number
-  /** They leave mud as they walk through the hallway. */
+  /** They leave mud as they walk through the lobby and the hallway. */
   wet: boolean
   /** How far they have walked since they last left mud. */
   sinceMud: number

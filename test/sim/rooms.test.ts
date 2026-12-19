@@ -5,7 +5,6 @@ import {
   resolveGuestRooms,
 } from "@/src/old/game/roomContent"
 import { KEY_RACK } from "@/src/old/game/keys"
-import { createRoomState } from "@/src/old/game/roomState"
 import {
   extractCollisionWalls,
   extractFixturePlacements,
@@ -13,24 +12,53 @@ import {
   findSpawnPoint,
 } from "@/src/old/maps/tiled"
 import { CONFIG } from "@/src/sim/config"
+import { NO_INPUT } from "@/src/sim/input"
+import { interactionsOf } from "@/src/sim/interaction"
+import { isInReach, isWithin } from "@/src/sim/reach"
 import { innWorld } from "@/src/sim/rooms"
+import { createGame, type GameState, type Player } from "@/src/sim/state"
+import { tick } from "@/src/sim/tick"
 import { isStuck } from "@/src/sim/walking"
 import type { OnWall, Point, Rect, RoomMap } from "@/src/sim/world"
 
+const TILE = CONFIG.unitsPerTile
+
 describe("the inn", () => {
-  it("has a hallway with a door to each room, the manager's beside the desk", () => {
-    const { markers, doors } = innWorld.maps.hallway
-    expect(markers).toEqual({
+  it("has a hallway with a door to each guest room, and one to the lobby", () => {
+    const { markers, doors, floors } = innWorld.maps.hallway
+    expect(markers).toMatchObject({
       "room-1-door": { x: 12800, y: 25600 },
       "room-2-door": { x: 38400, y: 25600 },
-      "manager-room-door": { x: 64000, y: 25600 },
-      desk: { x: 54400, y: 25600 },
     })
-    expect(doors.map(({ x, to }) => [x, to])).toEqual([
-      [9600, { map: "room-1", marker: "entrance" }],
-      [35200, { map: "room-2", marker: "entrance" }],
-      [60800, { map: "manager-room", marker: "entrance" }],
+    expect(doors.map(({ to }) => to)).toEqual([
+      { map: "room-1", marker: "entrance" },
+      { map: "room-2", marker: "entrance" },
+      { map: "lobby", marker: "hallway-door" },
     ])
+    expect(doors.slice(0, 2).map(({ x }) => x)).toEqual([9600, 35200])
+    // At its right end, as one comes out at the left of the lobby
+    const { x, width, facing } = doors[2]
+    expect(facing).toBe("west")
+    expect(x + width).toBe(floors[0].x + floors[0].width)
+  })
+
+  it("has a way back through every door, to right in front of it", () => {
+    for (const [map, { doors }] of Object.entries(innWorld.maps)) {
+      for (const { to, facing = "south", ...area } of doors) {
+        const back = innWorld.maps[to.map].doors.find(
+          (door) => door.to.map === map,
+        )!
+        const { x, y } = innWorld.maps[map].markers[back.to.marker]
+        expect(isInReach({ x, y }, area, CONFIG)).toBe(true)
+        const [middleX, middleY] = [
+          area.x + area.width / 2,
+          area.y + area.height / 2,
+        ]
+        if (facing === "south")
+          expect([x, y > middleY]).toEqual([middleX, true])
+        else expect([x > middleX, y]).toEqual([facing === "east", middleY])
+      }
+    }
   })
 
   it("starts with two made beds, and a leak in room 2", () => {
@@ -57,9 +85,9 @@ const sizeOf = ({ floors }: RoomMap) =>
 describe("the manager's room", () => {
   const room = innWorld.maps["manager-room"]
 
-  it("opens straight into the hallway, beside the desk", () => {
+  it("opens straight into the lobby, behind the desk", () => {
     expect(room.doors.map(({ to }) => to)).toEqual([
-      { map: "hallway", marker: "manager-room-door" },
+      { map: "lobby", marker: "manager-room-door" },
     ])
   })
 
@@ -100,7 +128,323 @@ describe("the manager's room", () => {
   })
 })
 
-const TILE = CONFIG.unitsPerTile
+describe("the lobby", () => {
+  const { lobby } = innWorld.maps
+  const { desk } = innWorld
+  const counter = innWorld.counter!
+  const hooks = Object.values(innWorld.guestRooms).map(({ keySlot }) => keySlot)
+  const front = lobby.furniture.find(({ kind }) => kind === "desk")!
+  const doorOf = (map: string) => lobby.doors.find(({ to }) => to.map === map)!
+  const step = CONFIG.unitsPerTile / 8
+  const isFree = (x: number, y: number) => !isStuck({ x, y }, lobby, CONFIG)
+  /** Where bodies can get to from a spot, an eighth of a tile apart. */
+  const reachedFrom = (
+    { x, y }: Point,
+    isIn: (at: Point) => boolean = () => true,
+  ) => {
+    const seen = new Set<string>()
+    const next = [{ x, y }]
+    for (let at = next.pop(); at; at = next.pop()) {
+      const key = `${at.x},${at.y}`
+      if (seen.has(key) || !isFree(at.x, at.y) || !isIn(at)) continue
+      seen.add(key)
+      for (const by of [step, -step]) {
+        next.push({ x: at.x + by, y: at.y }, { x: at.x, y: at.y + by })
+      }
+    }
+    return [...seen].map((key) => {
+      const [x, y] = key.split(",").map(Number)
+      return { x, y }
+    })
+  }
+
+  it("has the manager's door and the keys behind the desk, side by side", () => {
+    expect(desk.map).toBe("lobby")
+    const { x, y, width } = doorOf("manager-room")
+    for (const hook of hooks) {
+      expect(hook.map).toBe("lobby")
+      // On the same wall, over the same stretch of floor
+      expect(hook.y + hook.height).toBe(y)
+      expect(hook.x).toBeGreaterThan(x + width)
+      expect(hook.x + hook.width).toBeLessThan(front.x + front.width)
+    }
+    expect(x).toBeGreaterThanOrEqual(front.x)
+    expect(front.y).toBeGreaterThan(y)
+  })
+
+  it("has the front door on that wall too, past the end of the desk", () => {
+    const { x, y } = lobby.frontDoor!
+    expect(y).toBe(doorOf("manager-room").y)
+    expect(x).toBeGreaterThan(front.x + front.width)
+    // It is shut to players.
+    const inFront = { map: "lobby", x: x + CONFIG.unitsPerTile, y: y + 3200 }
+    const state = createGame(innWorld, { seed: 1, players: ["ann"] })
+    const ann = { id: "ann", place: inFront }
+    expect(interactionsOf(innWorld, state, ann, CONFIG)).toEqual({
+      ...{ tap: null, hold: null },
+    })
+  })
+
+  it("has the door to the hallway in front of the desk, on the left", () => {
+    const { x, y, facing } = doorOf("hallway")
+    expect(facing).toBe("east")
+    expect(x).toBe(lobby.floors[0].x)
+    expect(y).toBeGreaterThan(front.y + front.height)
+  })
+
+  it("has the guest wait by the bell, right across from the manager", () => {
+    const bell = lobby.scenery.onTop.find(({ kind }) => kind === "bell")!
+    expect(Math.abs(bell.x - desk.x)).toBeLessThan(CONFIG.unitsPerTile / 2)
+    expect(bell.y).toBeGreaterThan(front.y)
+    expect(bell.y).toBeLessThan(front.y + front.height)
+    const gap = desk.y - front.y - front.height
+    expect(gap).toBeGreaterThan(CONFIG.playerHalfSize)
+    expect(gap).toBeLessThan(CONFIG.unitsPerTile)
+    // Two steps at most to stand face to face
+    const out = lobby.markers["manager-room-door"]
+    expect(out.y).toBeLessThan(front.y)
+    expect(Math.abs(out.x - desk.x)).toBeLessThanOrEqual(
+      2 * CONFIG.unitsPerTile,
+    )
+  })
+
+  it("has a desk that blocks the way, with one gap to walk around it", () => {
+    const from = lobby.markers["manager-room-door"]
+    const end = front.x + front.width
+    const all = reachedFrom(from)
+    expect(all.some(({ y }) => y > front.y + front.height)).toBe(true)
+    // Not past its left end, nor over it
+    const behind = reachedFrom(from, ({ x }) => x < end)
+    expect(behind.length).toBeGreaterThan(50)
+    for (const { y } of behind) expect(y).toBeLessThan(front.y)
+  })
+
+  it("has room for two to pass each other behind the desk", () => {
+    const body = 2 * CONFIG.playerHalfSize
+    for (let x = front.x + body; x <= front.x + front.width; x += step) {
+      const free = reachedFrom(
+        lobby.markers["manager-room-door"],
+        (at) => at.y < front.y,
+      ).filter((at) => at.x === x)
+      const depths = free.map(({ y }) => y)
+      expect(Math.max(...depths) - Math.min(...depths)).toBeGreaterThan(body)
+    }
+  })
+
+  /** Several guests who complain, and so many who walk up to join them. */
+  const guestsAtDesk = (count: number) => {
+    const { guests } = createGame(innWorld, { seed: 1, players: ["ann"] })
+    let state: GameState = {
+      ...createGame(innWorld, { seed: 1, players: ["ann"] }),
+      guests: Array.from({ length: count }, (_, i) => ({
+        ...{ ...guests[0], id: `${i}`, plan: "return", room: "room-2" },
+        place: { map: "lobby", ...lobby.markers["hallway-door"] },
+      })),
+    }
+    for (let i = 0; i < 400; i += 1) state = tick(innWorld, state, {})
+    return state.guests
+  }
+
+  it("has guests queue clear of each other, furniture and doorways", () => {
+    const guests = guestsAtDesk(5)
+    const size = CONFIG.guestSize
+    guests.forEach(({ plan, place }, index) => {
+      expect(plan).toBe("complain")
+      expect(place.y).toBe(desk.y)
+      expect(isWithin(place, counter.front)).toBe(true)
+      expect(isFree(place.x, place.y)).toBe(true)
+      for (const { place: other } of guests.slice(index + 1)) {
+        expect(Math.abs(place.x - other.x)).toBeGreaterThanOrEqual(size)
+      }
+      const { x, y, width, height } = doorOf("hallway")
+      const around = { x: x - size, y, width: width + 2 * size, height }
+      expect(isWithin(place, around)).toBe(false)
+    })
+  })
+
+  it("has nothing in the way of guests between the desk and the doors", () => {
+    const spots = guestsAtDesk(5).map(({ place }) => place)
+    const { frontDoor, markers } = lobby
+    const ends: Point[] = [
+      markers["hallway-door"],
+      // Where those from outside would come around the end of the desk
+      { x: frontDoor!.x + frontDoor!.width / 2, y: desk.y },
+    ]
+    for (const from of ends) {
+      for (const to of [desk, spots[4], ...ends]) {
+        for (let share = 0; share <= 1; share += 1 / 64) {
+          const x = Math.round(from.x + (to.x - from.x) * share)
+          const y = Math.round(from.y + (to.y - from.y) * share)
+          expect(isFree(x, y), `${x / 3200}, ${y / 3200}`).toBe(true)
+        }
+      }
+    }
+  })
+})
+
+describe("what a press does behind the desk", () => {
+  const { lobby } = innWorld.maps
+  const started = createGame(innWorld, { seed: 1, players: ["ann"] })
+  const [guest] = started.guests
+  const tapAt = (
+    x: number,
+    y: number,
+    change: Partial<GameState> = {},
+    others: readonly Player[] = [],
+  ) => {
+    const place = { map: "lobby", x: x * TILE, y: y * TILE }
+    expect(isStuck(place, lobby, CONFIG)).toBe(false)
+    const ann = { id: "ann", place }
+    const state = { ...started, ...change, players: [ann, ...others] }
+    return interactionsOf(innWorld, state, ann, CONFIG).tap
+  }
+  const desk = lobby.furniture.find(({ kind }) => kind === "desk")!
+  const [x, y] = [innWorld.desk.x / TILE, innWorld.desk.y / TILE]
+  const atDesk = desk.y / TILE - 0.55
+  const byWall = lobby.floors[0].y / TILE + 0.55
+  const talk = { kind: "talk", guest: guest.id }
+  const out = lobby.markers["manager-room-door"]
+
+  it("is to talk to who waits, right from where the manager comes out", () => {
+    expect(tapAt(out.x / TILE, out.y / TILE)).toEqual(talk)
+  })
+
+  it("is to talk all along the desk and in the middle behind it", () => {
+    const end = (desk.x + desk.width) / TILE
+    for (let at = desk.x / TILE + 0.55; at < end; at += 0.25) {
+      for (let down = byWall + 0.6; down <= atDesk; down += 0.1) {
+        expect(tapAt(at, down), `${at}, ${down}`).toEqual(talk)
+      }
+    }
+  })
+
+  it("is to take a key only right at its hook", () => {
+    for (const [room, { keySlot }] of Object.entries(innWorld.guestRooms)) {
+      const middle = (keySlot.x + keySlot.width / 2) / TILE
+      const key = { kind: "takeKey", room }
+      expect(tapAt(middle, byWall)).toEqual(key)
+      expect(tapAt(middle, byWall + 0.3)).toEqual(key)
+      // With a key in hand it gives that, from a step or two away.
+      const keys = { ...started.keys, [room]: { kind: "player", id: "ann" } }
+      expect(tapAt(middle, byWall, { keys } as never)).toEqual({
+        ...{ kind: "returnKey", room },
+      })
+      expect(tapAt(middle, byWall + 0.6, { keys } as never)).toEqual(talk)
+    }
+  })
+
+  it("is to go home right at the manager's door, and nowhere else", () => {
+    const home = lobby.doors.find(({ to }) => to.map === "manager-room")!
+    const middle = (home.x + home.width / 2) / TILE
+    for (const aside of [-0.5, 0, 0.5]) {
+      expect(tapAt(middle + aside, byWall)).toEqual({
+        kind: "door",
+        door: home,
+      })
+    }
+  })
+
+  it("is nothing else off the wall, with or without a guest to talk to", () => {
+    const talking = { guest: guest.id, line: "needsRoom" } as const
+    const bob = { id: "bob", place: innWorld.desk, talk: talking }
+    const end = (desk.x + desk.width) / TILE
+    for (let at = desk.x / TILE + 0.55; at < end; at += 0.25) {
+      for (let down = byWall + 0.5; down <= atDesk; down += 0.1) {
+        const name = `${at}, ${down}`
+        expect(tapAt(at, down, { guests: [] }), name).toBeNull()
+        expect(tapAt(at, down, {}, [bob]), name).toBeNull()
+      }
+    }
+    // Nor from where one comes out, whoever is first to talk
+    expect(tapAt(out.x / TILE, out.y / TILE, { guests: [] })).toBeNull()
+    expect(tapAt(out.x / TILE, out.y / TILE, {}, [bob])).toBeNull()
+  })
+
+  it("is for the door and the keys wherever one walks up to them", () => {
+    const home = lobby.doors.find(({ to }) => to.map === "manager-room")!
+    const areas = [
+      { area: home, tap: { kind: "door", door: home } },
+      ...Object.entries(innWorld.guestRooms).map(([room, { keySlot }]) => ({
+        ...{ area: keySlot, tap: { kind: "takeKey", room } },
+      })),
+    ]
+    for (const guests of [started.guests, []]) {
+      for (const { area, tap } of areas) {
+        for (let share = 0; share <= 1; share += 1 / 8) {
+          const from = { x: Math.round(area.x + share * area.width), y: out.y }
+          const ann = { id: "ann", place: { map: "lobby", ...from } }
+          let state: GameState = { ...started, guests, players: [ann] }
+          for (let i = 0; i < 20; i += 1) {
+            state = tick(innWorld, state, {
+              ann: { ...NO_INPUT, moveY: -1 },
+            })
+          }
+          const [there] = state.players
+          const name = `${area.x / TILE} and ${share}`
+          const { tap: found } = interactionsOf(innWorld, state, there, CONFIG)
+          expect(found, name).toEqual(tap)
+        }
+      }
+    }
+  })
+
+  it("is nothing from the gap past the end of the desk", () => {
+    expect(tapAt(9, 6)).toBeNull()
+    expect(tapAt(8.5, 6)).toBeNull()
+  })
+
+  /** Plays on from where the players come out, with presses at some steps. */
+  const playOut = (ids: string[], presses: Record<number, string[]>) => {
+    let state: GameState = {
+      ...started,
+      players: ids.map((id) => ({ id, place: { map: "lobby", ...out } })),
+    }
+    for (let i = 0; i < 30; i += 1) {
+      const pressed = (presses[i] ?? []).map((id) => [
+        id,
+        { ...NO_INPUT, interactPressed: true },
+      ])
+      state = tick(innWorld, state, Object.fromEntries(pressed))
+    }
+    return state.players.map(({ place, talk }) => [place.map, talk?.line])
+  }
+
+  it("never takes home who presses once too often", () => {
+    const press = { ann: { ...NO_INPUT, interactPressed: true } }
+    const refuse = { ann: { ...NO_INPUT, choice: "noRoomTonight" as const } }
+    const ann = { id: "ann", place: { map: "lobby", ...out } }
+    let state: GameState = { ...started, players: [ann] }
+    for (const inputs of [press, {}, refuse, {}, press, {}, press]) {
+      state = tick(innWorld, state, inputs)
+    }
+    expect(state.guests).toEqual([])
+    expect(state.players).toEqual([ann])
+  })
+
+  it("never takes a friend home who is a moment too late to talk", () => {
+    expect(playOut(["ann", "bob"], { 1: ["ann"], 2: ["bob"] })).toEqual([
+      ["lobby", "needsRoom"],
+      ["lobby", undefined],
+    ])
+  })
+
+  it("is never to talk to somebody out in the lobby or the hallway", () => {
+    for (const place of [
+      { map: "lobby", x: 9 * TILE, y: 11.5 * TILE },
+      { map: "lobby", ...lobby.markers["hallway-door"] },
+      { map: "hallway", x: innWorld.desk.x, y: innWorld.desk.y },
+    ]) {
+      expect(tapAt(x, atDesk, { guests: [{ ...guest, place }] })).toBeNull()
+    }
+  })
+
+  it("is the same as ever from in front of the desk", () => {
+    expect(tapAt(x, y + 0.9)).toEqual(talk)
+    expect(tapAt(x, y + 1.1)).toBeNull()
+    expect(tapAt(x - 1.4, y)).toEqual(talk)
+  })
+})
+
 const rooms = Object.entries(innWorld.maps)
 
 /** What something covers along its wall, from where to where. */
@@ -239,6 +583,8 @@ describe("the inn's scenery", () => {
       for (const solid of [...room.furniture, ...room.fixtures]) {
         // A bed stands on the edge of its rug, but water shows best on boards.
         if ("type" in solid && solid.type === "bed") continue
+        // The low table of a waiting area stands in the middle of one.
+        if ("kind" in solid && solid.kind === "table") continue
         expect(overlap(piece, solid), name).toBe(false)
       }
     }
@@ -333,13 +679,12 @@ describe("the inn's scenery", () => {
  * The old game's rooms, read from its map files. This goes when it does (5.1).
  */
 describe("the inn's layout compared with the old game's", () => {
-  const OLD_MAPS = { hallway: "hallway", "room-1": "room", "room-2": "room1" }
-  const managersRoom = {
-    map: "manager-room",
-    arrival: innWorld.maps["manager-room"].markers.entrance,
-  }
+  // Not the hallway: its desk and keys are in the lobby now.
+  const OLD_MAPS = { "room-1": "room", "room-2": "room1" }
   const newMapOf = (oldMap: string) =>
-    Object.entries(OLD_MAPS).find(([, old]) => old === oldMap)?.[0]
+    Object.entries({ hallway: "hallway", ...OLD_MAPS }).find(
+      ([, old]) => old === oldMap,
+    )?.[0]
   const units = (pixels: number) => pixels * 100
   const point = ({ x, y }: Point) => ({ x: units(x), y: units(y) })
   const rect = (old: Rect) => ({
@@ -386,20 +731,12 @@ describe("the inn's layout compared with the old game's", () => {
         needsPress: true,
       })),
     ).toEqual(
-      oldDoors.map((door, index) => ({
+      oldDoors.map((door) => ({
         ...rect(door),
-        // There was no manager's room: its door led to room 1 too.
-        ...(key === "hallway" && index === 2
-          ? managersRoom
-          : {
-              map: newMapOf(door.targetMapKey),
-              arrival: point(
-                findSpawnPoint(
-                  guestRoomMaps[door.targetMapKey],
-                  door.spawnId!,
-                )!,
-              ),
-            }),
+        map: newMapOf(door.targetMapKey),
+        arrival: point(
+          findSpawnPoint(guestRoomMaps[door.targetMapKey], door.spawnId!)!,
+        ),
         needsPress: door.interactionRequired,
       })),
     )
@@ -440,17 +777,13 @@ describe("the inn's layout compared with the old game's", () => {
     }
   })
 
-  it("matches in where guests wait", () => {
-    const { mapKey, x, y } = createRoomState().openingGuest.npc
-    expect(innWorld.desk).toEqual({ map: mapKey, ...point({ x, y }) })
-  })
-
-  it("matches in guest rooms and key slots", () => {
+  it("matches in guest rooms, their ways in and the size of key slots", () => {
     const oldRooms = resolveGuestRooms(guestRoomMaps, guestRoomDefinitions)
     expect(innWorld.guestRooms).toEqual(
       Object.fromEntries(
         oldRooms.map(({ id, navigation }, index) => {
           const { roomId, label, ...slot } = KEY_RACK.slots[index]
+          const { width, height } = rect(slot)
           expect(roomId).toBe(id)
           return [
             id,
@@ -467,7 +800,10 @@ describe("the inn's layout compared with the old game's", () => {
                 map: id,
                 ...point(navigation.guestDestination),
               },
-              keySlot: { map: KEY_RACK.mapKey, label, ...rect(slot) },
+              keySlot: {
+                ...innWorld.guestRooms[id].keySlot,
+                ...{ label, width, height },
+              },
             },
           ]
         }),

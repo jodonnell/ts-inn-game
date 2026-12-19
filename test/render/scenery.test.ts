@@ -62,9 +62,10 @@ describe("rugs", () => {
       )
       expect(isInPlace, `${x}, ${z}`).toBe(true)
     }
-    for (const { west, east, north, south } of places) {
-      const middle = { x: (west + east) / 2, z: (north + south) / 2 }
-      expect(seenAt(room, { ...middle, y: 0 })).toBe("rugs")
+    for (const { west, north } of places) {
+      // A table may stand in the middle of one.
+      const corner = { x: west + 0.3, z: north + 0.3 }
+      expect(seenAt(room, { ...corner, y: 0 })).toBe("rugs")
     }
     expect(rugs.castShadow).toBe(false)
     expect(rugs.receiveShadow).toBe(true)
@@ -230,9 +231,9 @@ describe("what else is only there to look at", () => {
   })
 
   it("has the lamp on the desk glow, with no light of its own", () => {
-    const { scenery } = innWorld.maps.hallway
+    const { scenery } = innWorld.maps.lobby
     const { x, y } = scenery.onTop.find(({ kind }) => kind === "lamp")!
-    const things = buildWallThings(innWorld.maps.hallway, {
+    const things = buildWallThings(innWorld.maps.lobby, {
       ...{ solid: plain, pane: plain, shade: plain },
     })
     const shade = new Box3().setFromPoints(
@@ -242,10 +243,7 @@ describe("what else is only there to look at", () => {
     )
     expect(shade.min.y).toBeGreaterThan(TOPS.desk + 0.1)
     const middle = shade.getCenter(new Vector3())
-    const scene = new Group().add(
-      buildRoom(innWorld.maps.hallway, plain),
-      things,
-    )
+    const scene = new Group().add(buildRoom(innWorld.maps.lobby, plain), things)
     expect(seenAt(scene, middle)).toBe("shades")
   })
 
@@ -281,13 +279,13 @@ describe("what else is only there to look at", () => {
   })
 
   it("hides no key on its rack", () => {
-    const scene = buildRoom(innWorld.maps.hallway, plain)
+    const scene = buildRoom(innWorld.maps.lobby, plain)
     for (const { keySlot } of Object.values(innWorld.guestRooms)) {
       const x = (keySlot.x + keySlot.width / 2) / TILE
       for (const y of [0.9, 1.2, 1.5]) {
         // Right before the wall, as a ray goes that far out over the floor
         const out = 0.1 * HIDDEN_PER_HEIGHT
-        expect(seenAt(scene, { x, y, z: 6 + out })).toBe("walls")
+        expect(seenAt(scene, { x, y, z: 4 + out })).toBe("walls")
       }
     }
   })

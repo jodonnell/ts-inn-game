@@ -20,6 +20,7 @@ import {
   BY_LEAK,
   gameWith,
   IN_HALLWAY,
+  IN_LOBBY,
   IN_ROOM_2,
   MUD,
   pictureOf,
@@ -63,7 +64,7 @@ describe("what is shown over the game", () => {
   const telling = (line: LineId) =>
     gameWith({
       ann: { place: BY_GUEST, talk: { guest: "soaked-guest", line } },
-      bob: { place: IN_HALLWAY },
+      bob: { place: IN_LOBBY },
     })
   /** What E does, for screen readers only. */
   const hints = () =>

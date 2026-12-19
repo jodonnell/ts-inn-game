@@ -48,7 +48,7 @@ const SHOWN: readonly Shown[] = [
 /** How long a job takes here, and how often a hand goes out, in seconds. */
 const EVERY = { job: 5, reach: 1.4 }
 /** How many of them there is room for at once. */
-const ON_A_PAGE = 6
+const ON_A_PAGE = 4
 export const PAGES = Math.ceil(SHOWN.length / ON_A_PAGE)
 
 /** Where they stand, in tiles: one row from the front, and one from behind. */

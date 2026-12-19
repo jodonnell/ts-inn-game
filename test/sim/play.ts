@@ -2,6 +2,7 @@ import { expect } from "vitest"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import type { ChoiceId, LineId } from "@/src/sim/dialogue"
+import { passageTowards } from "@/src/sim/doors"
 import {
   NO_INPUT,
   type Direction,
@@ -39,38 +40,50 @@ export type Script = Generator<PlayerInput, void, void>
 export type Target = Readonly<{
   name: string
   isIt: (can: Interactions) => boolean
+  /** The rooms it is in now. */
+  maps: (state: GameState) => readonly string[]
 }>
 
 export const hookOf = (room: string): Target => ({
   name: `the hook of ${room}`,
   isIt: ({ tap }) =>
     (tap?.kind === "takeKey" || tap?.kind === "returnKey") && tap.room === room,
+  maps: () => [innWorld.guestRooms[room].keySlot.map],
 })
 
 export const theGuest: Target = {
   name: "the guest",
   isIt: ({ tap }) => tap?.kind === "talk",
+  maps: ({ guests }) => guests.map(({ place }) => place.map),
 }
 
 export const doorTo = (map: string): Target => ({
   name: `the door to ${map}`,
   isIt: ({ tap }) => tap?.kind === "door" && tap.door.to.map === map,
+  maps: () =>
+    Object.keys(innWorld.maps).filter((each) =>
+      innWorld.maps[each].doors.some(({ to }) => to.map === map),
+    ),
 })
 
 export const theLeak: Target = {
   name: "the leak",
   isIt: ({ hold }) => hold?.type === "leak",
+  maps: () => ["room-2"],
 }
 
 export const someMud: Target = {
   name: "some mud",
   isIt: ({ hold }) => hold?.type === "mud",
+  maps: ({ mud }) => mud.map(({ map }) => map),
 }
 
 /** A spot where a tap does one thing and holding does another. */
 export const both = (one: Target, other: Target): Target => ({
   name: `${one.name} and ${other.name} at once`,
   isIt: (can) => one.isIt(can) && other.isIt(can),
+  maps: (state) =>
+    one.maps(state).filter((map) => other.maps(state).includes(map)),
 })
 
 const DIRECTIONS: readonly Direction[] = [0, -1, 1]
@@ -162,8 +175,15 @@ export class Person {
     return this.keepOn(NO_INPUT, `waiting until ${what}`, isSo)
   }
 
-  /** Walks until E would act on the target, finding a new way if it moves. */
+  /**
+   * Walks until E would act on the target, finding a new way if it moves. If it
+   * is in another room, they first go there.
+   */
   *goTo(target: Target): Script {
+    const maps = target.maps(this.story.state)
+    if (!maps.includes(this.self.place.map) && maps.length > 0) {
+      yield* this.goThroughDoorTo(maps[0])
+    }
     const isThere = () =>
       target.isIt(interactionsOf(innWorld, this.story.state, this.self, CONFIG))
     const started = this.story.state.step
@@ -195,9 +215,15 @@ export class Person {
     yield* this.tap()
   }
 
+  /** Through every door on the way to a room. */
   *goThroughDoorTo(map: string): Script {
-    yield* this.goAndTap(doorTo(map))
-    expect(this.self.place.map).toBe(map)
+    while (this.self.place.map !== map) {
+      const here = this.self.place.map
+      const next = passageTowards(innWorld, here, map)?.beyond.map
+      if (next === undefined) return this.giveUp(`finding a way to ${map}`)
+      yield* this.goAndTap(doorTo(next))
+      expect(this.self.place.map).toBe(next)
+    }
   }
 
   /** Holds E until something is so, and lets go. */
@@ -235,15 +261,13 @@ export class Person {
   }
 
   /**
-   * Cleans all the mud in the hallway, the nearest first. If a friend finishes
-   * a patch beside a door just before this player presses E on it, the press
-   * goes through the door instead. Then they come back, as anyone would.
+   * Cleans all the mud, the nearest first and one room after another. If a
+   * friend finishes a patch beside a door just before this player presses E on
+   * it, the press goes through the door instead. Then they come back, as anyone
+   * would.
    */
   *cleanAllMud(): Script {
     while (this.story.state.mud.length > 0) {
-      if (this.self.place.map !== "hallway") {
-        yield* this.goThroughDoorTo("hallway")
-      }
       yield* this.goTo(someMud)
       const can = interactionsOf(innWorld, this.story.state, this.self, CONFIG)
       const id = can.hold?.id
@@ -252,16 +276,13 @@ export class Person {
         ({ mud }) => !mud.some((patch) => patch.id === id),
       )
     }
-    if (this.self.place.map !== "hallway") {
-      yield* this.goThroughDoorTo("hallway")
-    }
   }
 }
 
 /** Leaves the bedroom, where everyone starts, and goes on with the script. */
-function* fromTheHallway(me: Person, script: (me: Person) => Script): Script {
+function* fromTheLobby(me: Person, script: (me: Person) => Script): Script {
   if (me.self.place.map === "manager-room") {
-    yield* me.goThroughDoorTo("hallway")
+    yield* me.goThroughDoorTo("lobby")
   }
   yield* script(me)
 }
@@ -289,7 +310,7 @@ export class Story {
   play(scripts: Scripts) {
     const running = Object.entries(scripts).map(([id, script]) => ({
       id,
-      script: fromTheHallway(new Person(this, id), script),
+      script: fromTheLobby(new Person(this, id), script),
     }))
     for (;;) {
       // Everyone decides from the state before the step.

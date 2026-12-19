@@ -23,7 +23,7 @@ describe("the faces of walls that one sees", () => {
     expect(north).toMatchObject({ wall: 6, height: WALL_HEIGHT })
     expect(west).toMatchObject({ wall: 1, height: WALL_HEIGHT })
     for (const [face, from, to] of [
-      [north, 1, 25],
+      [north, 1, 17],
       [west, 6, 10],
     ] as const) {
       expect(face.kind).toBe("hallway")
@@ -35,7 +35,7 @@ describe("the faces of walls that one sees", () => {
   it("stop short of the outside of the walls in front", () => {
     // Or their panels would come out of it.
     const faces = wallFaces(hallway)
-    const ends = { south: 25 + WALL_THICKNESS, east: 10 + WALL_THICKNESS }
+    const ends = { south: 17 + WALL_THICKNESS, east: 10 + WALL_THICKNESS }
     for (const { facing, to } of faces)
       expect(to).toBeLessThan(ends[facing] - 0.03)
   })
@@ -70,9 +70,15 @@ describe("the faces of walls that one sees", () => {
       expect(on[0].height).toBe(WALL_HEIGHT)
     }
     const gaps = faces.flatMap((face) => face.doors)
-    expect(gaps).toHaveLength(room.doors.length)
-    for (const door of room.doors) {
-      const middle = toSpace(door).x + 1
+    // One sees nothing of the wall on the right.
+    const doors = room.doors.filter(({ facing }) => facing !== "west")
+    const { frontDoor } = room
+    const front = frontDoor && { ...frontDoor, facing: undefined }
+    const all = front ? [...doors, front] : doors
+    expect(gaps).toHaveLength(all.length)
+    for (const { facing, ...door } of all) {
+      const { x, z } = toSpace(door)
+      const middle = facing === "east" ? z + 1 : x + 1
       const gap = gaps.find(({ from, to }) => from < middle && to > middle)!
       expect((gap.from + gap.to) / 2).toBeCloseTo(middle)
       expect(gap.to - gap.from).toBeGreaterThan(1.5)
@@ -106,12 +112,12 @@ describe("a door in a side wall", () => {
   it("opens the low wall on the right, and nothing more of it", () => {
     const sidesOf = (room: typeof hallway) =>
       drawnWalls(room)
-        .filter(({ area }) => area.x === 25 && area.depth > area.width)
+        .filter(({ area }) => area.x === 17 && area.depth > area.width)
         .map(({ area, height }) => [area.z, area.z + area.depth, height])
-    const [[from, to]] = sidesOf(hallway)
+    const [[from, to]] = sidesOf({ ...hallway, doors: [] })
     const right = {
       ...hallway,
-      doors: [{ ...zone(24), facing: "west" }],
+      doors: [{ ...zone(16), facing: "west" }],
     } as const
     expect(sidesOf(right)).toEqual([
       [from, expect.closeTo(8 - half), LOW_WALL_HEIGHT],

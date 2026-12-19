@@ -217,6 +217,34 @@ describe("the view of a player", () => {
     }
   })
 
+  it.each([
+    ["a laptop", { width: 1440, height: 900 }],
+    ["a small one", { width: 1280, height: 720 }],
+  ])("has all of the front desk as one comes out to it, on %s", (_, window) => {
+    const { maps, desk, guestRooms } = innWorld
+    const { markers, doors, furniture, frontDoor } = maps.lobby
+    const out = { map: "lobby", ...markers["manager-room-door"] }
+    const view = viewFrom(innWorld, out, window)
+    const counter = furniture.find(({ kind }) => kind === "desk")!
+    const hooks = Object.values(guestRooms).map(({ keySlot }) => keySlot)
+    const seen = [
+      // The guest, head and feet
+      ...[toSpace(desk), toSpace(desk, 1.6)],
+      ...[...hooks, ...doors, frontDoor!, counter].flatMap((area) => {
+        const { x, y, width, height } = area
+        const end = { x: x + width, y: y + height }
+        return [toSpace({ x, y }, 1), toSpace(end), toSpace({ x, y: end.y })]
+      }),
+    ]
+    for (const point of seen) {
+      const { x, y } = toScreen(view, point)
+      expect(x).toBeGreaterThan(0)
+      expect(x).toBeLessThan(window.width)
+      expect(y).toBeGreaterThan(0)
+      expect(y).toBeLessThan(window.height)
+    }
+  })
+
   it("is still a view in a window with no size, as when minimised", () => {
     for (const window of [
       { width: 0, height: 0 },

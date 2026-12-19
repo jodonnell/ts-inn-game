@@ -13,6 +13,8 @@ import type { Place, Rect } from "@/src/sim/world"
 import { expect, test } from "@playwright/test"
 import {
   ALL_LIGHT,
+  BEHIND_DESK,
+  IN_HALLWAY,
   contrastAround,
   DAWN,
   lookIn,
@@ -60,15 +62,17 @@ const spot = (map: string, x: number, y: number): Place => ({
 })
 const [bed, leak] = innWorld.maps["room-2"].fixtures
 const inRoom = innWorld.guestRooms["room-2"].guestDestination
-const inHallway = innWorld.desk
 const guestSpots = {
   "room-2": spot("room-2", 11, 13),
   hallway: spot("hallway", 13, 9),
+  lobby: innWorld.desk,
 }
 const mudSpots = {
   "room-2": spot("room-2", 9, 13),
   // On the runner, between two medallions, where the guest hides none of it
   hallway: spot("hallway", 10.475, 8),
+  // On the way from the desk to the hallway
+  lobby: spot("lobby", 3.6, 9.6),
 }
 const onBoards = spot("hallway", 9.5, 9.15)
 /** The peak of the first flash of the storm, which is a near one. */
@@ -100,12 +104,21 @@ const ROOMS = [
     },
   },
   {
-    ...{ name: "hallway", place: inHallway },
+    ...{ name: "hallway", place: IN_HALLWAY },
     undone: [],
     things: {
       mud: at(mudSpots.hallway),
       "mud beside the runner": at(onBoards),
       "a guest": at(guestSpots.hallway, 0.6),
+    },
+  },
+  {
+    ...{ name: "lobby", place: BEHIND_DESK },
+    undone: [],
+    things: {
+      mud: at(mudSpots.lobby),
+      // Over the desk that they stand behind
+      "a guest": at(guestSpots.lobby, 1),
       "a key": middleOf(keySlot, 1),
     },
   },

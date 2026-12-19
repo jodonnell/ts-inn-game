@@ -8,6 +8,7 @@ import { createHud, hudOf } from "@/src/ui/hud"
 import { createPictures } from "@/src/ui/pictures"
 import { deepFreeze } from "../sim/frozen"
 import {
+  BEHIND_DESK,
   BY_DOOR,
   BY_GUEST,
   BY_HOOK_1,
@@ -61,11 +62,29 @@ describe("the hints", () => {
     }
   })
 
-  it("tell the manager's room from guest rooms, from both sides of its door", () => {
+  it("tell the rooms of everyone from each other, from both sides of doors", () => {
     const tapAt = (place: Place) => hudFor(gameWith({ ann: { place } }))?.tap
-    const inside = { ...innWorld.maps["manager-room"].markers.entrance }
+    const { lobby, hallway, "manager-room": managers } = innWorld.maps
+    const inside = { map: "manager-room", ...managers.markers.entrance }
+    const inLobby = { map: "lobby", ...lobby.markers["hallway-door"] }
+    const inHallway = { map: "hallway", ...hallway.markers["lobby-door"] }
     expect(tapAt(BY_MANAGER_DOOR)).toEqual({ kind: "goHome" })
-    expect(tapAt({ map: "manager-room", ...inside })).toEqual({ kind: "goOut" })
+    expect(tapAt(inside)).toEqual({ kind: "goToLobby" })
+    const out = lobby.markers["manager-room-door"]
+    const game = gameWith({ ann: { place: { map: "lobby", ...out } } })
+    expect(hudFor({ ...game, guests: [] })?.tap).toBeNull()
+    expect(tapAt(inLobby)).toEqual({ kind: "goOut" })
+    expect(tapAt(inHallway)).toEqual({ kind: "goToLobby" })
+  })
+
+  it("are for the guest too, from across the desk", () => {
+    const ann = { place: BEHIND_DESK }
+    expect(hudFor(gameWith({ ann }))?.tap).toEqual({ kind: "talk" })
+    const keys = { "room-1": "rack", "room-2": annHas } as const
+    expect(hudFor(gameWith({ ann }, { keys }))?.tap).toEqual({
+      ...{ kind: "giveKey", room: "2" },
+    })
+    expect(hudFor(gameWith({ ann }, { guests: [] }))?.tap).toBeNull()
   })
 
   it("name the key to take, put back or give", () => {

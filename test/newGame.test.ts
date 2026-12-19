@@ -88,13 +88,14 @@ describe("startGame", () => {
   const leaveBedroom = async () => {
     send("keydown", "ArrowRight")
     await vi.waitFor(
-      () => expect(screen.getByText("E Go out to the hallway")).toBeDefined(),
+      () => expect(screen.getByText("E Go to the lobby")).toBeDefined(),
       { timeout: 4000 },
     )
     send("keyup", "ArrowRight")
     send("keydown", "KeyE")
     await vi.waitFor(() =>
-      expect(screen.getByText("E Go into your room")).toBeDefined(),
+      // To the guest, who waits across the desk
+      expect(screen.getByText("E Talk")).toBeDefined(),
     )
     send("keyup", "KeyE")
   }

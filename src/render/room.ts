@@ -16,10 +16,11 @@ import {
   join,
   POLISHED,
   raised,
+  rod,
   type Area,
 } from "./shapes"
 import { WALL_THICKNESS } from "./view"
-import { DOOR, placeOfDoor, type DoorPlace } from "./walls"
+import { DOOR, doorPlaces, type DoorPlace } from "./walls"
 
 /*
  * Everything in a room that never changes, in plain shapes.
@@ -36,6 +37,7 @@ export const FLOORS: Readonly<
   bedroom: { pattern: "parquet", color: 0xd89b5c },
   bathroom: { pattern: "tiles", color: 0xf4f7f6 },
   manager: { pattern: "boards", color: 0xb0673d },
+  lobby: { pattern: "parquet", color: 0xc98a50 },
 }
 
 const floorShape = (floor: Floor, config: Config) => {
@@ -51,20 +53,21 @@ const sillShapes = (room: RoomMap, config: Config) => {
     kind: floor.kind,
     area: areaOf(floor, config),
   }))
-  const atDoors = room.doors.map((door): Area => {
-    const { facing, wall, middle } = placeOfDoor(door, config)
-    const start = middle - DOOR.width / 2
-    if (facing === "south") {
-      return { x: start, z: wall - 0.05, width: DOOR.width, depth: 0.2 }
-    }
-    const isOpen = facing === "west"
-    return {
-      ...{ z: start, depth: DOOR.width },
-      x: wall - (isOpen ? 0.15 : 0.05),
-      // All the way through an open one
-      width: isOpen ? 0.15 + WALL_THICKNESS : 0.2,
-    }
-  })
+  const atDoors = doorPlaces(room, config).map(
+    ({ facing, wall, middle }): Area => {
+      const start = middle - DOOR.width / 2
+      if (facing === "south") {
+        return { x: start, z: wall - 0.05, width: DOOR.width, depth: 0.2 }
+      }
+      const isOpen = facing === "west"
+      return {
+        ...{ z: start, depth: DOOR.width },
+        x: wall - (isOpen ? 0.15 : 0.05),
+        // All the way through an open one
+        width: isOpen ? 0.15 + WALL_THICKNESS : 0.2,
+      }
+    },
+  )
   const between = floors.flatMap((one, index) =>
     floors.slice(index + 1).flatMap((other) => {
       if (one.kind === other.kind) return []
@@ -84,17 +87,13 @@ const sillShapes = (room: RoomMap, config: Config) => {
 const wooden = (shape: BufferGeometry) => cover(shape, "wood", 0.6, true)
 const painted = (shape: BufferGeometry) => cover(shape, "plain", 0.5)
 
-/** A shut door in a wall that faces south, around this spot of it. */
-const shutDoor = (middle: number, z: number) => {
+/** The frame of a door in a wall that faces south, around this spot of it. */
+const frameShapes = (middle: number, z: number) => {
   const { width, height, frame } = DOOR
   const x = middle - width / 2
-  const at = (from: number, size: number, out: number): Area => ({
-    ...{ x: x + from, z },
-    ...{ width: size, depth: out },
+  const at = (from: number, size: number, depth: number): Area => ({
+    ...{ x: x + from, z, width: size, depth },
   })
-  const panel = (from: number, bottom: number, tall: number) =>
-    wooden(raised(at(from, 0.43, 0.055), bottom, tall, 0xa5583a, "south", 0.05))
-  const knob = x + width - 0.1
   return [
     ...[-frame, width].flatMap((from) => [
       painted(block(at(from, frame, 0.09), 0, height, TRIM, 0)),
@@ -109,7 +108,23 @@ const shutDoor = (middle: number, z: number) => {
         ...([height + frame, MOULDING - height - frame, TRIM, 0] as const),
       ),
     ),
-    wooden(block(at(0, width, 0.03), 0, height, DOOR_COLOR, 0)),
+  ]
+}
+
+/** A door in it, with four panels and its knob on the right. */
+const innerDoor = (middle: number, z: number) => {
+  const { width, height } = DOOR
+  const x = middle - width / 2
+  const panel = (from: number, bottom: number, tall: number) =>
+    wooden(
+      raised(
+        { x: x + from, z, width: 0.43, depth: 0.055 },
+        ...([bottom, tall, 0xa5583a, "south", 0.05] as const),
+      ),
+    )
+  const knob = x + width - 0.1
+  return [
+    wooden(block({ x, z, width, depth: 0.03 }, 0, height, DOOR_COLOR, 0)),
     ...[0.16, 0.71].flatMap((from) => [
       panel(from, 0.18, 0.5),
       panel(from, 0.83, 0.68),
@@ -124,8 +139,65 @@ const shutDoor = (middle: number, z: number) => {
   ]
 }
 
-/** How tall the posts and the door are of a doorway in a low wall. */
-const CUT = { post: 1.1, door: 1.02 }
+const FRONT_DOOR = { wood: 0x24504a, panel: 0x2f6a60, glass: 0x8fb4c6 }
+
+/** Two leaves that meet in the middle, each with a pane over its panel. */
+const frontDoor = (middle: number, z: number) => {
+  const { width, height } = DOOR
+  const leaf = width / 2
+  return [-leaf, 0].flatMap((from) => {
+    const x = middle + from + 0.008
+    const wide = leaf - 0.016
+    const inner = { x: x + 0.1, z, width: wide - 0.2 }
+    const [bottom, tall] = [0.72, 0.78]
+    const bar = (at: number) =>
+      wooden(
+        block(
+          { ...inner, depth: 0.05 },
+          ...([at, 0.035, FRONT_DOOR.wood, 0] as const),
+        ),
+      )
+    const handle = { x: from < 0 ? middle - 0.06 : middle + 0.06, z: z + 0.042 }
+    return [
+      wooden(
+        block(
+          { x, z, width: wide, depth: 0.03 },
+          ...([0, height, FRONT_DOOR.wood, 0] as const),
+        ),
+      ),
+      wooden(
+        raised(
+          { ...inner, depth: 0.055 },
+          ...([0.18, 0.42, FRONT_DOOR.panel, "south", 0.05] as const),
+        ),
+      ),
+      cover(
+        block(
+          { ...inner, depth: 0.036 },
+          ...([bottom, tall, FRONT_DOOR.glass, 0] as const),
+        ),
+        ...(["plain", 2] as const),
+      ),
+      ...[bottom + tall / 3, bottom + (2 * tall) / 3].map(bar),
+      cover(
+        rod(
+          [
+            [handle.x, 0.62, handle.z],
+            [handle.x, 0.92, handle.z],
+          ],
+          ...([0.022, BRASS, 1] as const),
+        ),
+        ...(["plain", POLISHED] as const),
+      ),
+    ]
+  })
+}
+
+/**
+ * How tall the posts and the door are of a doorway in a low wall: no taller, or
+ * a post would hide the key of someone before it.
+ */
+const CUT = { post: 0.96, door: 0.9 }
 
 /**
  * A doorway in the wall on the right, which one sees from behind. It is cut as
@@ -161,20 +233,24 @@ const openDoorway = ({ wall: x, middle }: DoorPlace) => {
       wooden(
         raised(
           { x: leaf.x + from, z: face, width: 0.43, depth: 0.025 },
-          ...([0.18, 0.5, 0xa5583a, "south", 0.05] as const),
+          ...([0.16, 0.44, 0xa5583a, "south", 0.05] as const),
         ),
       ),
     ),
-    cover(ball(knob, 0.86, 0.065, BRASS), "plain", POLISHED),
+    cover(ball(knob, 0.74, 0.065, BRASS), "plain", POLISHED),
   ]
 }
 
 const doorShapes = (door: DoorPlace) => {
-  const { facing, middle, wall } = door
-  if (facing === "south") return shutDoor(middle, wall)
+  const { facing, middle, wall, isFront } = door
   if (facing === "west") return openDoorway(door)
+  const shut = (at: number) => [
+    ...frameShapes(at, wall),
+    ...(isFront ? frontDoor : innerDoor)(at, wall),
+  ]
+  if (facing === "south") return shut(middle)
   // Turned to the east, what was to the west is to the south.
-  return shutDoor(-middle, wall).map((shape) => shape.rotateY(Math.PI / 2))
+  return shut(-middle).map((shape) => shape.rotateY(Math.PI / 2))
 }
 
 /** What lies or hangs so flat that its shadow would hardly be seen. */
@@ -194,7 +270,7 @@ export const buildRoom = (
     ),
     ornaments: ornamentShapes(room),
     hangings: hangingShapes(room),
-    doors: room.doors.flatMap((door) => doorShapes(placeOfDoor(door, config))),
+    doors: doorPlaces(room, config).flatMap(doorShapes),
     walls: wallShapes(room, config),
     rugs: scenery.rugs.flatMap((rug) =>
       rugShapes(rug.kind, areaOf(rug, config)),

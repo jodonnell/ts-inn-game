@@ -115,7 +115,8 @@ describe("a guest given room 1", () => {
 
         yield* me.goTo(both(doorTo(ROOM_1), someMud))
         yield* me.cleanAllMud()
-        expect(me.self.place.map).toBe("hallway")
+        // They came all the way from the desk.
+        expect(me.self.place.map).toBe("lobby")
       },
     })
     expectGuestSettledIn(story, ROOM_1)
@@ -133,7 +134,7 @@ describe("a guest given room 1", () => {
       *ann(me) {
         yield* promiseARoom(me)
         // Bob went off to room 2 while they talked.
-        expect(story.state.players[1].place.map).toBe(ROOM_2)
+        expect(story.state.players[1].place.map).toBe("hallway")
         yield* giveFirstKey(me, story, ROOM_1)
         yield* me.waitUntil("there is mud", ({ mud }) => mud.length > 0)
         yield* me.cleanAllMud()
@@ -214,6 +215,9 @@ describe("a guest given room 2 while it leaks", () => {
         )
         yield* me.hearOut("complaint")
         // Keys can't be passed on, so Bob gives it to the guest himself.
+        yield* me.waitUntil("they are out of the way", ({ guests }) =>
+          guests.every(({ place }) => place.map !== "lobby"),
+        )
         yield* me.goThroughDoorTo(ROOM_2)
         yield* me.containLeak()
         yield* me.goThroughDoorTo("hallway")
@@ -266,8 +270,7 @@ describe("a guest given room 2 with its leak contained", () => {
 
   /**
    * Bob waits just inside room 2, and goes to contain the leak as Ann takes the
-   * key from the rack. She comes to the rack from the side of room 2: from the
-   * other, the way back there is so much longer that they can't make it.
+   * key from the rack. She comes to the rack from the hallway.
    * `thenAnn` says what she does once the guest has the key.
    */
   const raceTheGuest = (story: Story, thenAnn: (me: Person) => Script) =>

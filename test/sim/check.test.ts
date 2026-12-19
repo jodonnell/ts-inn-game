@@ -133,7 +133,7 @@ describe("stateOf", () => {
     ["a plan nobody has", withGuest({ plan: "dance" })],
     ["a room nobody can have", withGuest({ room: "hallway" })],
     ["a guest who walks to no room", withGuest({ room: null })],
-    ["a guest who looked too long", withGuest({ looked: 60 })],
+    ["a guest who looked too long", withGuest({ looked: CONFIG.inspectSteps })],
     ["a guest neither wet nor dry", withGuest({ wet: null })],
     ["mud that should be there by now", withGuest({ sinceMud: 4000 })],
     ["two guests with one id", { guests: [guest, guest] }],

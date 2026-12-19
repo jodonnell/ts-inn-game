@@ -24,7 +24,7 @@ describe("createGame", () => {
       guests: [
         {
           id: "soaked-guest",
-          place: { map: "hallway", x: 54400, y: 25600 },
+          place: { map: "lobby", x: 16000, y: 27520 },
           plan: "wait",
           room: null,
           moved: false,

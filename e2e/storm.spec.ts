@@ -6,6 +6,7 @@ import { nearnessOf, strikesOf } from "@/src/sim/storm"
 import { expect, test } from "@playwright/test"
 import {
   ALL_LIGHT,
+  IN_HALLWAY,
   lookAround,
   momentAt,
   openEmptyPage,
@@ -14,7 +15,6 @@ import {
   type Seen,
 } from "./helpers/innView"
 
-const inHallway = innWorld.desk
 const { wall, from, to, bottom, top } = openingOf(
   innWorld.maps.hallway.windows[1],
 )
@@ -29,10 +29,11 @@ const LINES = [0.35, 0.42, 0.6, 0.7, 0.8].flatMap((up) => [
   [inGlass(0.06, up), inGlass(0.44, up)],
   [inGlass(0.56, up), inGlass(0.94, up)],
 ])
-const glassIn = (look: Awaited<ReturnType<typeof lookAround>>) =>
+type Look = Awaited<ReturnType<typeof lookAround>>
+const glassIn = (look: Look) =>
   LINES.flatMap(([start, end]) => look.along(start, end))
 /** Over the dark ground in front of the hallway. */
-const groundIn = (look: Awaited<ReturnType<typeof lookAround>>) =>
+const groundIn = (look: Look) =>
   [13, 14, 15].flatMap((z) =>
     look.along({ x: 10, y: 0, z }, { x: 15, y: 0, z }),
   )
@@ -51,13 +52,16 @@ test("rain runs past the windows under a dark sky, until it clears", async ({
 }) => {
   await openEmptyPage(page)
   const look = async (step: number) => {
-    await showInn(page, momentAt(0, inHallway, { step }))
-    return lookAround(page, inHallway)
+    await showInn(page, momentAt(0, IN_HALLWAY, { step }))
+    return lookAround(page, IN_HALLWAY)
   }
   const now = await look(0)
   const calm = await look(NEXT_DAY)
   const sky = inGlass(0.25, 0.85)
-  expect(now.at(sky).light).toBeLessThan(0.75 * calm.at(sky).light)
+  // Over a stretch of it, as a drop of rain can be anywhere
+  const skyIn = (look: Look) =>
+    meanOf(look.along(inGlass(0.06, 0.85), inGlass(0.44, 0.85)))
+  expect(skyIn(now)).toBeLessThan(0.75 * skyIn(calm))
   expect(colorfulness(now.at(sky))).toBeLessThan(
     0.6 * colorfulness(calm.at(sky)),
   )
@@ -90,8 +94,8 @@ test("near lightning falls through the windows, and far only shows in them", asy
   await openEmptyPage(page)
   const strikes = strikesOf().toSorted((a, b) => nearnessOf(b) - nearnessOf(a))
   const look = async (step: number) => {
-    await showInn(page, momentAt(0, inHallway, { step }), ALL_LIGHT)
-    const seen = await lookAround(page, inHallway)
+    await showInn(page, momentAt(0, IN_HALLWAY, { step }), ALL_LIGHT)
+    const seen = await lookAround(page, IN_HALLWAY)
     const floor = Array.from({ length: 30 }, (_, i) =>
       seen.at({ x: from + i / 15, y: 0, z: wall + 1.5 }),
     ).map(({ light }) => light)

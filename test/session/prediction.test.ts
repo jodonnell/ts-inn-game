@@ -14,7 +14,7 @@ const right: PlayerInput = { ...NO_INPUT, moveX: 1 }
 const left: PlayerInput = { ...NO_INPUT, moveX: -1 }
 
 /** In the middle of the hallway, with room to walk all ways. */
-const start: Place = { ...innWorld.desk, x: 8 * 3200, y: 8 * 3200 }
+const start: Place = { map: "hallway", x: 8 * 3200, y: 8 * 3200 }
 
 const stateWith = (
   place: Place,
@@ -124,11 +124,11 @@ describe("when the answer is another", () => {
 
   it("never shows them in furniture on the way", () => {
     const { hallway } = innWorld.maps
-    const desk = hallway.furniture.find(({ kind }) => kind === "desk")!
+    const [chest] = hallway.furniture
     const reach = CONFIG.playerHalfSize + 1
-    const x = desk.x - reach - 4 * playerSpeed
+    const x = chest.x - reach - 4 * playerSpeed
     /** They walk by in front of it, and not against it, as they thought. */
-    const inFront = { map: "hallway", x, y: desk.y + desk.height + reach }
+    const inFront = { map: "hallway", x, y: chest.y + chest.height + reach }
     const me = startAt({ ...inFront, y: inFront.y - 1500 })
     me.receive(answerOf(stateWith(inFront)))
     for (let i = 0; i < 30; i += 1) {
@@ -139,11 +139,9 @@ describe("when the answer is another", () => {
   })
 
   it("slides them along furniture that is in the way", () => {
-    const desk = innWorld.maps.hallway.furniture.find(
-      ({ kind }) => kind === "desk",
-    )!
+    const [chest] = innWorld.maps.hallway.furniture
     const reach = CONFIG.playerHalfSize + 1
-    const corner = { x: desk.x - reach, y: desk.y + desk.height + reach }
+    const corner = { x: chest.x - reach, y: chest.y + chest.height + reach }
     // Past the front of it, and up along its side.
     for (const { from, off, way, along, across } of [
       {
@@ -280,6 +278,24 @@ describe("at a door", () => {
     })
   })
 
+  it.each([
+    ["hallway", "lobby-door", "lobby", "hallway-door"],
+    ["lobby", "hallway-door", "hallway", "lobby-door"],
+    ["manager-room", "entrance", "lobby", "manager-room-door"],
+  ])("goes from the %s by its %s", (from, marker, to, beyond) => {
+    const { maps } = innWorld
+    const me = startAt({ map: from, ...maps[from].markers[marker] })
+    const inputs = [press, NO_INPUT, { ...NO_INPUT, moveY: -1 } as const]
+    me.do(...inputs)
+    const there = { map: to, ...maps[to].markers[beyond] }
+    const shown = me.shown()
+    expect(shown.current).toEqual({ ...there, y: there.y - playerSpeed })
+    inputs.forEach((input, index) => {
+      me.receive(answerOf(me.run(input), index + 1))
+      expect(me.shown()).toEqual(shown)
+    })
+  })
+
   it("stays there until the press itself has its answer", () => {
     const me = startAt(edge)
     me.do(left, press, right)
@@ -345,8 +361,8 @@ describe("at a door", () => {
 })
 
 describe("in a conversation", () => {
-  const { x, y } = innWorld.desk
-  const byGuest = { map: "hallway", x: x - 3200, y }
+  const { desk } = innWorld
+  const byGuest = { ...desk, x: desk.x - 3200 }
 
   it("stands still from the press that starts it", () => {
     const me = startAt(byGuest)
@@ -356,6 +372,21 @@ describe("in a conversation", () => {
     expect(shown.previous).toEqual(shown.current)
     const answers = inputs.map((input) => me.run(input))
     expect(answers[1].players[1].talk).toBeDefined()
+    answers.forEach((state, index) => me.receive(answerOf(state, index + 1)))
+    expect(me.shown()).toEqual(shown)
+  })
+
+  it("starts one across the desk, as from anywhere else", () => {
+    const [counter] = innWorld.maps.lobby.furniture
+    // Behind it, with no guest within the reach of everything else
+    const me = startAt({ ...byGuest, y: counter.y - 2 * CONFIG.playerHalfSize })
+    const inputs = [right, press, right, left]
+    me.do(...inputs)
+    const shown = me.shown()
+    expect(shown.current).toEqual({ ...me.now(), x: byGuest.x + playerSpeed })
+    expect(shown.previous).toEqual(shown.current)
+    const answers = inputs.map((input) => me.run(input))
+    expect(answers[1].players[1].talk?.guest).toBe("soaked-guest")
     answers.forEach((state, index) => me.receive(answerOf(state, index + 1)))
     expect(me.shown()).toEqual(shown)
   })

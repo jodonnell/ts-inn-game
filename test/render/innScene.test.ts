@@ -74,6 +74,7 @@ const still = (state: GameState): Frame => ({
 })
 
 const hall = at("hallway", 10, 8)
+const lobby = at("lobby", 10, 8)
 const room1 = at("room-1", 9, 10)
 const room2 = at("room-2", 9, 10)
 const ownRoom = at("manager-room", 4, 7)
@@ -114,8 +115,8 @@ const ROOM_PARTS = [
 describe("the inn's scene", () => {
   it("shows a player the room they are in, with everyone in it", () => {
     const state = game(
-      { ann: hall, bob: room1, cat: room1 },
-      { guests: [guestAt(hall)] },
+      { ann: lobby, bob: room1, cat: room1 },
+      { guests: [guestAt(lobby)] },
     )
     const inn = createInnScene(innWorld)
 
@@ -1059,12 +1060,12 @@ describe("keys", () => {
   const slot = innWorld.guestRooms["room-1"].keySlot
 
   it("hang on their own hooks, which stay when a key is gone", () => {
-    const state = game({ ann: hall })
+    const state = game({ ann: lobby })
     const { scene, show } = sceneOf(state)
     const onHook = spotOf(scene, key)
     expect(onHook.x).toBeCloseTo((slot.x + slot.width / 2) / 3200)
-    expect(onHook.z).toBeGreaterThan(6)
-    expect(onHook.z).toBeLessThan(6.3)
+    expect(onHook.z).toBeGreaterThan(4)
+    expect(onHook.z).toBeLessThan(4.3)
     expect(isInSight(scene, onHook)).toBe(true)
     expect(spotOf(scene, "key of room-2").x).toBeGreaterThan(onHook.x + 1)
 
@@ -1072,7 +1073,7 @@ describe("keys", () => {
       ...state.keys,
       "room-1": { kind: "player", id: "bob" },
     } as const
-    show(still(game({ ann: hall, bob: room1 }, { keys })), "ann")
+    show(still(game({ ann: lobby, bob: room1 }, { keys })), "ann")
     expect(shownIn(scene)).not.toContain(key)
     expect(shownIn(scene)).toEqual(
       expect.arrayContaining(["key of room-2", "key rack"]),
@@ -1294,8 +1295,8 @@ describe("keys", () => {
       if (!isCalm) expect(Math.max(...turned)).toBeLessThan(0.2)
       return { scene, spots, hands, furthest: Math.max(...jumps) }
     }
-    const onHook = () => spotOf(sceneOf(game({ ann: hall })).scene, key)
-    const byRack = { ...hall, x: 17 * CONFIG.unitsPerTile, y: 7 * 3200 }
+    const onHook = () => spotOf(sceneOf(game({ ann: byRack })).scene, key)
+    const byRack = at("lobby", 5.75, 5)
 
     it("are reached for on their hook, and come to the hand", () => {
       const [without, withKey] = [{}, { keys }].map((changes) =>

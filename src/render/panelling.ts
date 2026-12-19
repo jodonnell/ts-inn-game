@@ -46,6 +46,11 @@ const LOOKS: Readonly<Record<Floor["kind"], Look>> = {
     lower: { color: 0x7d4a35, isTiled: false },
     ...{ rail: TRIM, outside: 0xb8965e },
   },
+  lobby: {
+    upper: { color: 0xe3c193, pattern: "stripes", gloss: 0.35 },
+    lower: { color: 0x7a3f3c, isTiled: false },
+    ...{ rail: TRIM, outside: 0xb59a76 },
+  },
 }
 
 const SATIN = 0.5

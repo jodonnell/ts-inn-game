@@ -7,7 +7,7 @@ import type { RoomProblem } from "@/src/session/room"
 
 /** What a tap would do, with the number of the room it is about. */
 export type TapHint =
-  | Readonly<{ kind: "talk" | "goHome" | "goOut" }>
+  | Readonly<{ kind: "talk" | "goHome" | "goOut" | "goToLobby" }>
   | Readonly<{
       kind: "giveKey" | "takeKey" | "returnKey" | "goIn"
       room: string
@@ -143,6 +143,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       goIn: "Go into Room {{room}}",
       goHome: "Go into your room",
       goOut: "Go out to the hallway",
+      goToLobby: "Go to the lobby",
     },
     job: {
       mud: "Clean up the mud",
@@ -289,6 +290,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       goIn: "Entrar en la habitación {{room}}",
       goHome: "Entrar en tu habitación",
       goOut: "Salir al pasillo",
+      goToLobby: "Ir al vestíbulo",
     },
     job: {
       mud: "Limpiar el barro",

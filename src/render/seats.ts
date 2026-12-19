@@ -14,7 +14,7 @@ import {
 } from "./shapes"
 
 /*
- * What the manager has to sit on.
+ * What the manager and guests have to sit on.
  */
 
 const GREEN = { cloth: 0x4a7a5c, light: 0x578a69 }
@@ -157,6 +157,68 @@ export const overArm = (area: Area): LayFlat => {
     ]
   }
 }
+
+const TEAL = { cloth: 0x2f6f73, light: 0x3c8286 }
+
+/**
+ * To wait on, with its back to the north: a low frame on turned feet, a back
+ * and arms with round tops, and a cushion to sit on for each.
+ */
+const couch = (area: Area, cushions: number): BufferGeometry[] => {
+  const [x, z] = [area.x + 0.06, area.z + 0.05]
+  const [width, depth] = [area.width - 0.12, area.depth - 0.14]
+  const seat = { low: 0.14, cushion: 0.29, top: 0.45 }
+  const [arm, armTop, back] = [0.17, 0.6, 0.82]
+  const each = (width - 2 * arm) / cushions
+  return [
+    ...[x + 0.08, x + width - 0.08].flatMap((east) =>
+      [z + 0.08, z + depth - 0.08].map((at) =>
+        varnished(
+          spindle(
+            { x: east, z: at },
+            [
+              [0.025, 0],
+              [0.04, 0.15],
+            ],
+            ...([WALNUT.dark, 8] as const),
+          ),
+          true,
+        ),
+      ),
+    ),
+    soft(
+      { x: x + 0.02, z: z + 0.02, width: width - 0.04, depth: depth - 0.04 },
+      ...([seat.low, seat.cushion - seat.low, TEAL.cloth, 0.03] as const),
+    ),
+    soft(
+      { x, z, width, depth: 0.2 },
+      ...([seat.low, back - seat.low, TEAL.cloth, 0.09] as const),
+    ),
+    ...[x, x + width - arm].map((at) =>
+      soft(
+        { x: at, z: z + 0.02, width: arm, depth: depth - 0.02 },
+        ...([seat.low, armTop - seat.low, TEAL.cloth, 0.075] as const),
+      ),
+    ),
+    ...Array.from({ length: cushions }, (_, i) =>
+      soft(
+        {
+          ...{ x: x + arm + i * each + 0.005, width: each - 0.01 },
+          ...{ z: z + 0.16, depth: depth - 0.17 },
+        },
+        ...([seat.cushion, seat.top - seat.cushion, TEAL.light, 0.05] as const),
+      ),
+    ),
+  ]
+}
+
+export const settee = (area: Area) => couch(area, 2)
+
+/** It looks east, as if a settee for one had been turned. */
+export const armchair = ({ x, z, width, depth }: Area) =>
+  couch({ x: -z - depth, z: x, width: depth, depth: width }, 1).map((shape) =>
+    shape.rotateY(Math.PI / 2),
+  )
 
 /** A wooden chair that looks north, pushed up to a desk and turned a little. */
 export const chair = (area: Area): BufferGeometry[] => {

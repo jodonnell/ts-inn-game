@@ -19,14 +19,17 @@ export const at = (map: string, x: number, y: number): Place => ({
 /** Near the first door, which is all there is to use. */
 export const BY_DOOR = at("hallway", 4, 7.5)
 /** Near the guest, and nothing else. */
-export const BY_GUEST = at("hallway", 16.5, 8.8)
-export const BY_HOOK_1 = at("hallway", 17, 6.6)
-export const BY_HOOK_2 = at("hallway", 18.8, 6.6)
+export const BY_GUEST = at("lobby", 6.3, 8.9)
+/** Across the desk from the guest. */
+export const BEHIND_DESK = at("lobby", 5, 6.5)
+export const BY_HOOK_1 = at("lobby", 6, 4.6)
+export const BY_HOOK_2 = at("lobby", 7.3, 4.6)
 /** Near nothing. */
 export const IN_HALLWAY = at("hallway", 8, 9.3)
+export const IN_LOBBY = at("lobby", 10, 11)
 export const IN_ROOM_2 = at("room-2", 9, 12)
 /** In front of the manager's door, which is all there is to use. */
-export const BY_MANAGER_DOOR = at("hallway", 20.4, 7.5)
+export const BY_MANAGER_DOOR = at("lobby", 3, 4.6)
 /** Near nothing. */
 export const IN_MANAGER_ROOM = at("manager-room", 4.4, 7.2)
 /** Near the leak, and nothing else. */

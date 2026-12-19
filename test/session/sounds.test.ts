@@ -120,16 +120,18 @@ describe("the bell", () => {
     expect(heardBy("ann", states).flat()).toEqual([])
   })
 
-  it("is heard where it is and in the manager's room, but not in guest rooms", () => {
+  it("is heard where it is and in the rooms next to it, but not in guest rooms", () => {
     const apart = {
       ann: { place: IN_HALLWAY },
       meg: { place: IN_MANAGER_ROOM },
       bob: { place: IN_ROOM_1 },
       cid: { place: IN_ROOM_2 },
+      dan: { place: innWorld.desk },
     }
     const states = [0, 1].map((step) => inScene(step, gameWith(apart)))
     expect(heardBy("ann", states)).toEqual([[], ["bell"]])
     expect(heardBy("meg", states)).toEqual([[], ["bell"]])
+    expect(heardBy("dan", states)).toEqual([[], ["bell"]])
     expect(heardBy("bob", states)).toEqual([[], []])
     expect(heardBy("cid", states)).toEqual([[], []])
   })

@@ -67,7 +67,7 @@ const isLeaking = (world: World, { fixtures }: Around, room: string) =>
 const isWalking = ({ id, plan }: Guest, { players }: Around) =>
   (plan === "walk" || plan === "return") && !isTalkedTo(players, id)
 
-/** The first spot where nobody stands, in a row from the desk to its left. */
+/** The first spot where nobody stands, in a row from the bell to its right. */
 const spotAtDesk = (
   { desk }: World,
   around: Around,
@@ -75,7 +75,7 @@ const spotAtDesk = (
 ): Place => {
   const spots = around.guests.map((_, index) => ({
     ...desk,
-    x: desk.x - index * guestSize,
+    x: desk.x + index * guestSize,
   }))
   const isFree = (spot: Place) =>
     !around.guests.some(

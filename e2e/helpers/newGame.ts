@@ -102,14 +102,15 @@ export const betweenFlashes = (page: Page) =>
     )
     .toBe(false)
 
-/** How far down each room people walk along it. */
+/** How far down each room people walk along it, where nothing else is said. */
 const MIDDLES: Record<string, number> = {
   ...{ hallway: 8.5, "room-1": 10, "room-2": 10, "manager-room": 6.6 },
 }
 
 /**
  * Walks along the room towards a spot in it until the hint says this, and stops.
- * Only screen readers get that hint: nothing of it shows.
+ * Only screen readers get that hint: nothing of it shows. Without a hint they
+ * stop once they are there.
  *
  * It looks and steers in the page, in every frame. Playwright's own key presses
  * can come half a second late on a busy machine, and then two keys pressed
@@ -118,7 +119,7 @@ const MIDDLES: Record<string, number> = {
 export const walkTo = async (
   page: Page,
   spot: Place,
-  hint: string,
+  hint: string | null,
   playerId = "p1",
 ) => {
   await page.evaluate(
@@ -157,20 +158,22 @@ export const walkTo = async (
         "-1,1": ["ArrowLeft"],
       }
       for (;;) {
-        if (isSaid()) {
+        const { players } = window.__newGameTestApi!.getState()
+        const { place } = players.find(({ id }) => id === playerId)!
+        // Along the middle of the room, clear of what stands by its wall.
+        const isFar = Math.abs(spot.x - place.x) > 1.5 * tile
+        const middle = (middles[place.map] ?? spot.y / tile) * tile
+        const y = isFar ? middle : spot.y
+        const way = `${towards(place.x, spot.x)},${towards(place.y, y)}`
+        if (hint === null && way === "0,0") return hold([])
+        if (hint !== null && isSaid()) {
           hold([])
           // Where they have stopped may be a little further on.
           await nextFrame()
           await nextFrame()
           if (isSaid()) return
         }
-        const { players } = window.__newGameTestApi!.getState()
-        const { place } = players.find(({ id }) => id === playerId)!
-        // Along the middle of the room, clear of what stands by its wall.
-        const isFar = Math.abs(spot.x - place.x) > 1.5 * tile
-        const middle = middles[place.map] * tile
-        const y = isFar ? middle : spot.y
-        hold(KEYS[`${towards(place.x, spot.x)},${towards(place.y, y)}`])
+        hold(KEYS[way])
         await nextFrame()
       }
     },
@@ -199,16 +202,39 @@ export const doorOf = (room: string): Place => {
   return { ...hallwayEntrance, y }
 }
 
-/** From where a new game starts, by the manager's bed, out to the hallway. */
-export const goToHallway = async (page: Page, playerId = "p1") => {
-  await expect
-    .poll(() => getPlace(page, playerId))
-    .toMatchObject({ map: "manager-room" })
+const inLobby = (x: number, y: number): Place => ({
+  map: "lobby",
+  x: x * CONFIG.unitsPerTile,
+  y: y * CONFIG.unitsPerTile,
+})
+
+/** Out from behind the front desk, around its end and along its front. */
+export const goAroundDesk = async (page: Page, playerId = "p1") => {
+  for (const spot of [inLobby(8.9, 6.2), inLobby(8.9, 9)]) {
+    await walkTo(page, spot, null, playerId)
+  }
+}
+
+const isIn = (page: Page, map: string, playerId: string) =>
+  expect.poll(() => getPlace(page, playerId)).toMatchObject({ map })
+
+/** From where a new game starts, by the manager's bed, out behind the desk. */
+export const goToLobby = async (page: Page, playerId = "p1") => {
+  await isIn(page, "manager-room", playerId)
   const { entrance } = innWorld.maps["manager-room"].markers
   const byDoor = { map: "manager-room", ...entrance }
+  await walkTo(page, byDoor, "Go to the lobby", playerId)
+  await page.keyboard.press("e")
+  await isIn(page, "lobby", playerId)
+}
+
+/** From where a new game starts, through the lobby, out to the hallway. */
+export const goToHallway = async (page: Page, playerId = "p1") => {
+  await goToLobby(page, playerId)
+  await goAroundDesk(page, playerId)
+  const { y } = innWorld.maps.lobby.markers["hallway-door"]
+  const byDoor = { ...inLobby(2.5, 0), y }
   await walkTo(page, byDoor, "Go out to the hallway", playerId)
   await page.keyboard.press("e")
-  await expect
-    .poll(() => getPlace(page, playerId))
-    .toMatchObject({ map: "hallway" })
+  await isIn(page, "hallway", playerId)
 }

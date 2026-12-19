@@ -91,7 +91,9 @@ describe("the view of the game", () => {
     create()
     const { drawings } = FakeRenderer.last
     expect(drawings).toHaveLength(3)
-    expect(drawings[2]).toEqual(expect.arrayContaining(["ann", "key rack"]))
+    expect(drawings[2]).toEqual(expect.arrayContaining(["ann", "rugs"]))
+    // That is in another room.
+    expect(drawings[2]).not.toContain("key rack")
     expect(drawings[2]).not.toContain("spare")
     for (const drawing of drawings.slice(0, 2)) {
       expect(drawing).toEqual(

@@ -78,6 +78,7 @@ describe("the words of hints", () => {
       en.tap({ kind: "goIn", room: "2" }),
       en.tap({ kind: "goHome" }),
       en.tap({ kind: "goOut" }),
+      en.tap({ kind: "goToLobby" }),
     ]).toEqual([
       "Talk",
       "Give the Room 2 key",
@@ -86,13 +87,19 @@ describe("the words of hints", () => {
       "Go into Room 2",
       "Go into your room",
       "Go out to the hallway",
+      "Go to the lobby",
     ])
     expect(es.tap({ kind: "takeKey", room: "1" })).toBe(
       "Tomar la llave de la habitación 1",
     )
-    expect([es.tap({ kind: "goHome" }), es.tap({ kind: "goOut" })]).toEqual([
+    expect([
+      es.tap({ kind: "goHome" }),
+      es.tap({ kind: "goOut" }),
+      es.tap({ kind: "goToLobby" }),
+    ]).toEqual([
       "Entrar en tu habitación",
       "Salir al pasillo",
+      "Ir al vestíbulo",
     ])
   })
 
@@ -184,7 +191,9 @@ it("has every word in both languages, none of them the same", () => {
         words.job(job),
         words.working(job),
       ]),
-      ...(["talk", "goOut"] as const).map((kind) => words.tap({ kind })),
+      ...(["talk", "goOut", "goToLobby"] as const).map((kind) =>
+        words.tap({ kind }),
+      ),
       ...(["giveKey", "takeKey", "returnKey", "goIn"] as const).map((kind) =>
         words.tap({ kind, room: "1" }),
       ),

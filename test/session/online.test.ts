@@ -12,8 +12,8 @@ import { randomBelow, seedRandom } from "@/src/sim/random"
 import { innWorld } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
-import type { Place } from "@/src/sim/world"
-import { isStuck } from "@/src/sim/walking"
+import type { Door, Place, Point } from "@/src/sim/world"
+import { isStuck, walk } from "@/src/sim/walking"
 import { createFakeNetwork } from "../net/fakeNetwork"
 
 /*
@@ -206,7 +206,10 @@ const diceOf = (seed: number) => {
   }
 }
 
-/** Goes out to the waiting guest, and walks on west once they press there. */
+/**
+ * Goes out behind the desk and up to the guest across it, and walks on east
+ * once they press there.
+ */
 const callerFor = (
   id: string,
   onPress: () => void = () => {},
@@ -216,20 +219,56 @@ const callerFor = (
   return (state: GameState): PlayerInput => {
     const me = state.players.find((each) => each.id === id)!
     const { tap } = interactionsOf(innWorld, state, me, CONFIG)
-    const west = { ...NO_INPUT, moveX: -1 } as const
-    if (hasPressed) return west
-    if (me.place.map === "hallway" && tap?.kind === "talk") {
+    const east = { ...NO_INPUT, moveX: 1 } as const
+    if (hasPressed) return east
+    if (me.place.map === "lobby" && tap?.kind === "talk") {
       if (!isTime()) return NO_INPUT
       hasPressed = true
       onPress()
-      return { ...west, interactPressed: true }
+      return { ...east, interactPressed: true }
     }
-    if (me.place.map === "hallway") return west
+    if (me.place.map === "lobby") return east
     if (tap?.kind === "door") return { ...NO_INPUT, interactPressed: true }
     const [{ x, width }] = innWorld.maps[me.place.map].doors
     const isLeft = me.place.x < x + width / 2 - CONFIG.playerSpeed
     return { ...NO_INPUT, moveX: isLeft ? 1 : 0, moveY: -1 }
   }
+}
+
+const TILE = CONFIG.unitsPerTile
+
+const isSame = (one: Place, other: Place) =>
+  one.map === other.map && one.x === other.x && one.y === other.y
+
+/** Where to walk next for a door: in the lobby, the desk may be in the way. */
+const aimFor = ({ map, x, y }: Place, { to, ...door }: Door): Point => {
+  // Right up to it, or else before it: between the cabinets one would get stuck.
+  const depth = map === "lobby" || door.facing ? 0.5 : 1.75
+  const before = {
+    x: door.x + door.width / 2,
+    y: door.y + depth * door.height,
+  }
+  if (map !== "lobby") return before
+  const [desk] = innWorld.maps.lobby.furniture
+  const pastEnd = desk.x + desk.width + CONFIG.playerHalfSize
+  const lane = desk.y + 2 * TILE
+  const isInFront = y > desk.y + desk.height
+  if (isInFront === (to.map === "hallway")) return before
+  if (x >= pastEnd) return isInFront ? before : { x, y: lane }
+  // Out from among the chairs first, and then along the desk
+  if (y > lane + TILE / 2) return { x: Math.min(x, 4 * TILE), y: lane }
+  return { x: pastEnd + TILE, y: isInFront ? y : desk.y - TILE }
+}
+
+const directionOf = (value: number) => Math.sign(value) as -1 | 0 | 1
+
+/** A step on the way to a door. */
+const stepTo = (door: Door, place: Place): PlayerInput => {
+  const aim = aimFor(place, door)
+  const [moveX, moveY] = [aim.x - place.x, aim.y - place.y].map((each) =>
+    Math.abs(each) < CONFIG.playerSpeed ? 0 : directionOf(each),
+  )
+  return { ...NO_INPUT, moveX, moveY }
 }
 
 /**
@@ -242,7 +281,6 @@ const wanderer = (
   onStep: (state: GameState, input: PlayerInput) => void = () => {},
 ) => {
   const roll = diceOf(seed)
-  const directionOf = (value: number) => Math.sign(value) as -1 | 0 | 1
   const about: PlayerInput[] = []
   let heard: LineId | null = null
   let door = 0
@@ -261,22 +299,18 @@ const wanderer = (
     heard = null
     const { doors } = innWorld.maps[me.place.map]
     const to = doors[door % doors.length]
-    const dx = to.x + to.width / 2 - me.place.x
-    const dy = to.y + 1.75 * to.height - me.place.y
-    const [moveX, moveY] = [dx, dy].map((each) =>
-      Math.abs(each) < CONFIG.playerSpeed ? 0 : directionOf(each),
-    )
     const { tap } = interactionsOf(innWorld, state, me, CONFIG)
-    if (tap?.kind !== "door" || tap.door !== to) {
-      return { ...NO_INPUT, moveX, moveY }
-    }
+    const way = stepTo(to, me.place)
+    // A step back from some doors, E is for the guest at the desk.
+    const isThere = isSame(walk(innWorld, me, way, CONFIG).place, me.place)
+    if (tap?.kind !== "door" || tap.door !== to || !isThere) return way
     door = roll(3)
     for (let i = 0; i < 4; i += 1) {
       const [x, y] = [directionOf(roll(3) - 1), directionOf(roll(3) - 1)]
       const way = { ...NO_INPUT, moveX: x, moveY: y }
       about.push(...Array<PlayerInput>(3 + roll(6)).fill(way))
     }
-    return { ...NO_INPUT, moveX, moveY, interactPressed: true }
+    return { ...way, interactPressed: true }
   }
   return (state: GameState) => {
     const input = decide(state)
@@ -305,7 +339,7 @@ it.each(DELAYS)(
       }),
     )
     await pass(60_000)
-    expect(rooms.size).toBe(4)
+    expect(rooms.size).toBe(5)
   },
 )
 
@@ -342,7 +376,7 @@ it("has the player in window 2 hear what is in the room they see", async () => {
   const { two } = await openPlaying(400)
   let apart = 0
   two.follow(wanderer("p2", 2))
-  for (let time = 0; time < 30_000; time += 10) {
+  for (let time = 0; time < 60_000; time += 10) {
     await pass(10)
     const [seen, told] = [two.drawn(), two.last().players[1].place]
     apart = seen.map === told.map ? 0 : apart + 10
@@ -399,37 +433,60 @@ it.each(DELAYS)(
   },
 )
 
-it.each(DELAYS)(
-  "shows each room once to who presses E twice at a door over %i ms",
-  async (delayMs) => {
+describe("pressing E twice at a door", () => {
+  /** Walks by these rooms up to a door, and gives the rooms seen from there. */
+  const roomsSeen = async (delayMs: number, way: readonly string[]) => {
     const { one, two } = await openPlaying(delayMs)
-    /** Both go to the door. */
-    for (const each of [one, two]) {
-      each.follow((state) => {
-        const me = state.players[each === one ? 0 : 1]
-        const [{ x, width }] = innWorld.maps["manager-room"].doors
-        const isLeft = me.place.x < x + width / 2 - CONFIG.playerSpeed
-        return { ...NO_INPUT, moveX: isLeft ? 1 : 0, moveY: -1 }
-      })
-    }
-    await pass(2000 + 2 * delayMs)
-    for (const each of [one, two]) {
-      each.follow(undefined)
-      each.do({ interactPressed: true })
-    }
-    const rooms: string[] = []
+    // Or a press would be to talk to the guest themself
+    one.follow(callerFor("p1"))
+    let isThere = false
+    const last = way[way.length - 1]
+    two.follow((state) => {
+      const me = state.players[1]
+      const to = way[way.indexOf(me.place.map) + 1] ?? last
+      const door = innWorld.maps[me.place.map].doors.find(
+        (each) => each.to.map === to,
+      )!
+      const input = stepTo(door, me.place)
+      if (!isSame(walk(innWorld, me, input, CONFIG).place, me.place)) {
+        return input
+      }
+      if (to === last) isThere = true
+      return { ...input, interactPressed: to !== last }
+    })
+    for (let time = 0; !isThere && time < 20_000; time += 10) await pass(10)
+    await pass(2 * delayMs)
+    expect([isThere, one.last().players[0].talk?.line]).toEqual([
+      true,
+      "needsRoom",
+    ])
+    two.follow(undefined)
+    // A press can already show in the very next picture.
+    const rooms = [two.drawn().map]
+    two.do({ interactPressed: true })
     for (let time = 0; time < 2000 + 2 * delayMs; time += 10) {
       if (time === 100) two.do({ interactPressed: true })
       await pass(10)
       const { map } = two.drawn()
       if (map !== rooms.at(-1)) rooms.push(map)
     }
-    expect(rooms).toEqual(["manager-room", "hallway", "manager-room"])
-    const [{ place }, { place: other }] = one.last().players
-    expect(place.map).toBe("hallway")
-    expect(two.drawn()).toEqual(other)
-  },
-)
+    expect(two.drawn()).toEqual(one.last().players[1].place)
+    return rooms
+  }
+
+  it.each(DELAYS)("shows each room once over %i ms", async (delayMs) => {
+    const rooms = await roomsSeen(delayMs, ["manager-room", "lobby", "hallway"])
+    expect(rooms).toEqual(["lobby", "hallway", "lobby"])
+  })
+
+  it.each(DELAYS)(
+    "leads out behind the desk, and not back in, over %i ms",
+    async (delayMs) => {
+      const rooms = await roomsSeen(delayMs, ["manager-room", "lobby"])
+      expect(rooms).toEqual(["manager-room", "lobby"])
+    },
+  )
+})
 
 it("tells pictures what its own player walks", async () => {
   const { two } = await openPlaying(50)

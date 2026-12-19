@@ -117,8 +117,10 @@ const hintFor = (
       if (Object.hasOwn(world.guestRooms, map)) {
         return { kind: "goIn", room: labelOf(map) }
       }
-      // All other doors are between the hallway and the manager's room.
-      return { kind: map === world.desk.map ? "goOut" : "goHome" }
+      if (map === world.desk.map) return { kind: "goToLobby" }
+      // Where they all start is their own room. What is left is the hallway.
+      const isHome = world.playerStarts.some((start) => start.map === map)
+      return { kind: isHome ? "goHome" : "goOut" }
     }
     default:
       return { kind: tap.kind, room: labelOf(tap.room) }

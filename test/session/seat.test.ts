@@ -219,15 +219,20 @@ describe("two windows", () => {
 
   it("give a key to one of two who reach for it in the same step", async () => {
     const { one, two } = await openBoth()
-    /** East along the hallway, and up to the rack. */
+    /** Into the lobby, around the end of the desk, and up to the rack. */
     const go = (steps: number) => [
       ...Array(steps).fill(east),
+      ...[press, {}],
+      ...Array(5).fill({ moveY: -1 }),
+      ...Array(33).fill(east),
+      ...Array(19).fill({ moveY: -1 }),
+      ...Array(12).fill({ moveX: -1 }),
       ...Array(8).fill({ moveY: -1 }),
     ]
     // p2 starts a tile ahead
-    one.do(go(69))
-    two.do(go(64))
-    play(90, one, two)
+    one.do(go(59))
+    two.do(go(54))
+    play(150, one, two)
     const carrying = () =>
       Object.values(one.state().keys).filter((holder) => holder !== "rack")
     expect(carrying()).toEqual([])
@@ -240,7 +245,9 @@ describe("two windows", () => {
 
   it("tell the controls what the player is being told", async () => {
     const { one, two } = await openBoth()
-    two.do([...Array(60).fill(east), press])
+    // Along the hallway, and up to the guest in the lobby
+    const northEast = Array(6).fill({ ...east, moveY: -1 })
+    two.do([...Array(54).fill(east), press, {}, ...northEast, press])
     play(70, one, two)
     expect(playerIn(two.state(), "p2").talk?.line).toBe("needsRoom")
     expect(two.told.at(-1)).toBe("needsRoom")

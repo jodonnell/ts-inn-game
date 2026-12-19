@@ -39,6 +39,7 @@ import {
   type World,
 } from "@/src/sim/world"
 import { deepFreeze, frozenTick } from "./frozen"
+import { innBefore } from "./oldHallway"
 
 const size = { width: 60000, height: 60000 }
 const inside: Place = { map: "den", x: 5000, y: 5000 }
@@ -699,7 +700,7 @@ describe("a tap at a guest while carrying a key", () => {
 })
 
 /** Where the opening guest waits. */
-const atDesk: Place = { map: "hallway", x: 54400, y: 25600 }
+const atDesk = innBefore.desk
 
 /*
  * Presses all over the hallway in both games, with the guest waiting and every
@@ -753,15 +754,15 @@ it("talks from the same places as the old game", () => {
       : did
   }
   const game = {
-    ...createGame(innWorld, { seed: 1, players: ["ann"] }),
+    ...createGame(innBefore, { seed: 1, players: ["ann"] }),
     guests: [{ ...gus, place: atDesk }],
   }
   const tapNew = (x: number, y: number) => {
     const ann = { id: "ann", place: { map: "hallway", x, y } }
-    const { tap } = interactionsOf(innWorld, game, ann, CONFIG)
+    const { tap } = interactionsOf(innBefore, game, ann, CONFIG)
     return tap?.kind ?? "nothing"
   }
-  const { width, height } = innWorld.maps.hallway
+  const { width, height } = innBefore.maps.hallway
   const taps = { old: [] as string[], new: [] as string[] }
   for (let x = 0; x <= width; x += 800) {
     for (let y = 0; y <= height; y += 800) {
@@ -920,32 +921,32 @@ describe("talking across a counter", () => {
 
 describe("guests and keys in random play", () => {
   const ids = ["ann", "bob", "cid", "dee"]
-  const { "room-1": one, "room-2": two } = innWorld.guestRooms
+  const { "room-1": one, "room-2": two } = innBefore.guestRooms
   const hook = (map: string, x: number, label: string): GuestRoom => ({
     ...two,
     interiorEntrance: { ...two.interiorEntrance, map },
     guestDestination: { ...two.guestDestination, map },
     keySlot: { ...two.keySlot, x, label },
   })
-  const { "room-1": dry, "room-2": leaking } = innWorld.maps
+  const { "room-1": dry, "room-2": leaking } = innBefore.maps
   const renamed = ({ fixtures, ...room }: RoomMap, end: string): RoomMap => ({
     ...room,
     fixtures: fixtures.map((each) => ({ ...each, id: `${each.id}${end}` })),
   })
-  const { hallway } = innWorld.maps
+  const { hallway } = innBefore.maps
   /** A door that guests take, and that is too far from the floor for players. */
   const guestsDoorTo = (map: string) => ({
     ...hallway.doors[0],
     ...{ y: 0, to: { map, marker: "entrance" } },
   })
   /**
-   * The inn with two more rooms, one dry, so a complaint can be settled. No door
+   * That inn with two more rooms, one dry, so a complaint can be settled. No door
    * leads to the manager's room, where wanderers would only lose time.
    */
   const bigInn: World = {
-    ...innWorld,
+    ...innBefore,
     maps: {
-      ...innWorld.maps,
+      ...innBefore.maps,
       hallway: {
         ...hallway,
         doors: [
@@ -1011,7 +1012,7 @@ describe("guests and keys in random play", () => {
     const seen = { given: 0, moved: 0, turnedAway: 0, contested: 0, ended: 0 }
     const mudIds = new Set<string>()
 
-    for (let step = 0; step < 2000; step += 1) {
+    for (let step = 0; step < 2500; step += 1) {
       // Guests arrive, and leave after a stay, but never while someone is
       // talking to them. The game has no rules for either yet.
       const guest = state.guests[draw(state.guests.length || 1)]

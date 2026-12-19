@@ -13,7 +13,6 @@ import {
 } from "@/src/old/maps/tiled"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type Direction, type Inputs } from "@/src/sim/input"
-import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import {
   NO_SCENERY,
@@ -23,6 +22,7 @@ import {
   type World,
 } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
+import { innBefore } from "./oldHallway"
 
 const room = (fields: Partial<RoomMap> = {}): RoomMap => ({
   width: 60000,
@@ -276,7 +276,7 @@ describe("walking in the inn compared with the old game", () => {
 
   const runs = Object.entries(OLD_MAPS)
     .flatMap(([map, oldMap]) =>
-      Object.entries(innWorld.maps[map].markers).flatMap(([marker, from]) =>
+      Object.entries(innBefore.maps[map].markers).flatMap(([marker, from]) =>
         WAYS.map(([x, y]) => ({ map, oldMap, marker, from, x, y })),
       ),
     )
@@ -295,12 +295,12 @@ describe("walking in the inn compared with the old game", () => {
         ...extractFixturePlacements(old),
       ]),
     ]
-    let state = gameOf(innWorld, { ann: { map, ...from } })
+    let state = gameOf(innBefore, { ann: { map, ...from } })
     for (let step = 0; step < 200; step += 1) {
       for (let i = 0; i < OLD_STEPS_PER_STEP; i += 1) {
         for (const system of systems) system(oldWorld, 1 / 60)
       }
-      state = frozenTick(innWorld, state, { ann: walk(x, y) })
+      state = frozenTick(innBefore, state, { ann: walk(x, y) })
       const { place } = state.players[0]
       // The old game stops up to one of its own 2 px steps short of a wall.
       const gapX = Math.abs(place.x / 100 - Position.x[player])

@@ -33,6 +33,18 @@ export const stepAt = (hour: number) => {
   return Math.round((minutes * stepsPerDay) / day)
 }
 
+/** At the end of the hallway, clear of what tests look at there. */
+export const IN_HALLWAY: Place = {
+  map: "hallway",
+  ...innWorld.maps.hallway.markers["lobby-door"],
+}
+
+/** Where the manager comes out, behind the front desk. */
+export const BEHIND_DESK: Place = {
+  map: "lobby",
+  ...innWorld.maps.lobby.markers["manager-room-door"],
+}
+
 /** A still moment of the inn, with one player and nobody else. */
 export const momentAt = (
   hour: number,

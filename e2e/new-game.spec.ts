@@ -7,7 +7,9 @@ import {
   getPicture,
   getPlace,
   getState,
+  goAroundDesk,
   goToHallway,
+  goToLobby,
   hookOf,
   skipScene,
   startNewGame,
@@ -74,7 +76,6 @@ test("draws the inn, and what changes in it", async ({ page }) => {
   await startNewGame(page)
   await skipScene(page)
   await goToHallway(page)
-  // Away from the guest, who drips
   await walkTo(page, doorOf("room-1"), "Go into Room 1")
   // Only the inn: the clock over it goes on by itself.
   await page.addStyleTag({ content: ".ui { display: none }" })
@@ -116,9 +117,9 @@ test("shows nothing of what E does, and only tells screen readers", async ({
   await page.setViewportSize({ width: 640, height: 360 })
   await startNewGame(page)
   await skipScene(page)
-  await goToHallway(page)
+  await goToLobby(page)
   const hint = page.locator(".hint")
-  await expect(hint).toHaveText("E Go into your room")
+  await expect(hint).toHaveText("E Talk")
   const { width, height } = (await hint.boundingBox())!
   expect(Math.max(width, height)).toBeLessThanOrEqual(1)
   const saysOnlyE = page.getByText("E", { exact: true })
@@ -131,11 +132,10 @@ test("shows nothing of what E does, and only tells screen readers", async ({
   })
   const picture = await getPicture(page)
   await hiding.evaluate((style) => (style as Element).remove())
-  await expect(hint).toHaveText("E Go into your room")
+  await expect(hint).toHaveText("E Talk")
   expect(new Set(picture).size).toBe(1)
 
   // Nor is there any on the answers of a conversation, or on what ends it.
-  await walkTo(page, innWorld.desk, "Talk")
   await page.keyboard.press("e")
   await expect(marked(page)).toHaveText("I'll see what I can do.")
   await expect(saysOnlyE).toHaveCount(0)
@@ -144,12 +144,11 @@ test("shows nothing of what E does, and only tells screen readers", async ({
   await expect(saysOnlyE).toHaveCount(0)
 })
 
-/** Walks east along the hallway to the guest, and greets them. */
+/** Goes out behind the front desk, and greets the guest across it. */
 const greetGuest = async (page: Page) => {
   await startNewGame(page)
   await skipScene(page)
-  await goToHallway(page)
-  await walkTo(page, innWorld.desk, "Talk")
+  await goToLobby(page)
   await expect(page.getByText("E Talk", { exact: true })).toBeVisible()
   await page.keyboard.press("e")
   await expect(page.getByRole("heading", { name: "Guest" })).toBeVisible()
@@ -227,6 +226,7 @@ test("greets the guest and gives them a key, by keyboard", async ({ page }) => {
     .poll(async () => (await getState(page)).guests[0].plan, { timeout: 15000 })
     .toBe("stay")
   const { mud } = await getState(page)
+  await goAroundDesk(page)
   await walkTo(page, mud[0], "Clean up the mud")
   await expect(page.getByText("Clean up the mud")).toBeVisible()
   await page.keyboard.down("e")

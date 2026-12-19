@@ -9,7 +9,7 @@ branch. Work through the items in order. Each item is one PR.
       rapid, and calmer with the system's reduced-motion setting. The thunder sound is our own, made in code.
       This replaces the weather half of 3.5 in `graphics-upgrade-plan.md`.
 - [x] 2 **Bedroom.** The manager's room, with a bed, a window and a door to the front desk. New games start
-      there.
+      there. The door leads behind the desk of the lobby since 2026-12-19: see `front-desk-plan.md`.
 - [x] 3 **Scene timeline.** The timed steps as tested logic, with the player's controls locked until the end.
       The bell goes from one ring to three.
 - [x] 4 **Black screen and sound.** Start in black with the bell and thunder, then show the room.
@@ -83,4 +83,5 @@ branch. Work through the items in order. Each item is one PR.
 - The bedroom is the map `manager-room`. Players start at its markers `by-bed` and `by-daybed`, where they would get
   up from the bed and the daybed. `playerStarts` in `src/sim/rooms.ts` has four places, and more players share them.
 - The bell is heard in this room too: see `hearsBell` in `src/sim/opening.ts`.
-- Tests of games that start in the hallway use `test/sim/hallwayStart.ts`, and browser tests `goToHallway`.
+- Tests of games that start in the hallway use `test/sim/hallwayStart.ts`, and browser tests `goToLobby` and
+  `goToHallway`.

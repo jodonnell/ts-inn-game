@@ -1,5 +1,5 @@
 import { CONFIG, type Config } from "@/src/sim/config"
-import type { Door, Floor, OnWall, RoomMap } from "@/src/sim/world"
+import type { Door, Floor, OnWall, Rect, RoomMap } from "@/src/sim/world"
 import { areaOf, around, inset, overlap } from "./areas"
 import { HIDDEN_PER_HEIGHT } from "./camera"
 import { stretches, type Span } from "./layout"
@@ -80,9 +80,15 @@ export type DoorPlace = Span &
     /** Its z if it faces south, and its x otherwise. */
     wall: number
     middle: number
+    /** It leads outside. */
+    isFront: boolean
   }>
 
-export const placeOfDoor = (door: Door, config: Config): DoorPlace => {
+const placeOfDoor = (
+  door: Rect & Pick<Door, "facing">,
+  isFront: boolean,
+  config: Config,
+): DoorPlace => {
   const { x, z, width, depth } = areaOf(door, config)
   const { facing = "south" } = door
   const middle = facing === "south" ? x + width / 2 : z + depth / 2
@@ -90,19 +96,27 @@ export const placeOfDoor = (door: Door, config: Config): DoorPlace => {
   return {
     ...{ facing, middle, from: middle - half, to: middle + half },
     wall: facing === "south" ? z : facing === "east" ? x : x + width,
+    isFront,
   }
 }
 
+/** Every door that is drawn in a room. */
+export const doorPlaces = (
+  { doors, frontDoor }: RoomMap,
+  config: Config,
+): DoorPlace[] => [
+  ...doors.map((door) => placeOfDoor(door, false, config)),
+  ...(frontDoor ? [placeOfDoor(frontDoor, true, config)] : []),
+]
+
 /** The walls of a room as they are drawn, with how tall they stand. */
-export const drawnWalls = (
-  { walls, floors, doors }: RoomMap,
-  config = CONFIG,
-) => {
+export const drawnWalls = (room: RoomMap, config = CONFIG) => {
+  const { walls, floors } = room
   const areas = floors.map((floor) => areaOf(floor, config))
   /** One sees the back of a wall on the right, so a door there is an opening. */
-  const openings = doors
-    .map((door) => placeOfDoor(door, config))
-    .filter(({ facing }) => facing === "west")
+  const openings = doorPlaces(room, config).filter(
+    ({ facing }) => facing === "west",
+  )
   const withoutOpenings = (area: Area): Area[] => {
     const inIt = openings.filter(({ wall }) => wall === area.x)
     if (inIt.length === 0) return [area]
@@ -151,7 +165,7 @@ export const wallFaces = (room: RoomMap, config = CONFIG): WallFace[] => {
     kind: floor.kind,
     area: areaOf(floor, config),
   }))
-  const doors = room.doors.map((door) => placeOfDoor(door, config))
+  const doors = doorPlaces(room, config)
   return drawnWalls(room, config).flatMap(({ area, height }) => {
     const { x, z, width, depth } = area
     /** The strip of floor right in front of each side. */

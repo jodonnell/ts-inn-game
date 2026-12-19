@@ -8,72 +8,143 @@ import { box, buildWorld, type InnPlan, type RoomPlan } from "./world"
  * Scenery is only there to look at, and never blocks anything.
  */
 
-const hallway: RoomPlan = {
-  width: 34,
-  height: 18,
+/** Where guests arrive and wait, with the front desk. */
+const lobby: RoomPlan = {
+  width: 16,
+  height: 15,
   walls: [
-    box(1, 3, 24, 3), // back wall
+    box(1, 1, 14, 3), // back wall
+    box(0, 4, 1, 10), // left wall
+    box(15, 4, 1, 10), // right wall
+    box(1, 14, 14, 1), // front wall
+  ],
+  furniture: [
+    // From the left wall, with the way around it at its right end
+    { ...box(1, 7, 7, 1), kind: "desk" },
+    { ...box(9, 4, 1, 1), kind: "cabinet" },
+    // To wait in, clear of the ways between the desk and the doors
+    { ...box(7, 10, 2, 1), kind: "settee" },
+    { ...box(5, 11, 1, 1), kind: "armchair" },
+    { ...box(5, 13, 1, 1), kind: "armchair" },
+    { ...box(7, 12, 2, 1), kind: "table" },
+    { ...box(14, 4, 1, 1), kind: "plant" },
+    { ...box(14, 13, 1, 1), kind: "plant" },
+    { ...box(1, 13, 1, 1), kind: "plant" },
+  ],
+  floors: [{ ...box(1, 4, 14, 10), kind: "lobby" }],
+  windows: [
+    // To both sides of the front door
+    { x: 9.8, y: 4, facing: "south", width: 1.3, sill: 0.85 },
+    { x: 14, y: 4, facing: "south", width: 1.2, sill: 1.02 },
+    { x: 1, y: 5.6, facing: "east", width: 1.3, sill: 0.8 },
+    { x: 1, y: 12.3, facing: "east", width: 1.6, sill: 0.8 },
+  ],
+  lamps: [
+    { x: 4.6, y: 4, facing: "south", kind: "wall" },
+    { x: 8.4, y: 4, facing: "south", kind: "wall" },
+    { x: 11, y: 4, facing: "south", kind: "wall" },
+    { x: 13, y: 4, facing: "south", kind: "wall" },
+    { x: 1, y: 8.5, facing: "east", kind: "wall" },
+  ],
+  scenery: {
+    rugs: [
+      { ...box(6.1, 11.1, 3.8, 2.7), kind: "rug" },
+      { ...box(11.2, 4.3, 1.6, 0.9), kind: "mat" }, // at the front door
+    ],
+    // Between the armchairs
+    standing: [{ ...box(5.1, 12.1, 0.8, 0.8), kind: "nightstand" }],
+    hanging: [
+      { x: 9.8, y: 4, facing: "south", width: 1.8, kind: "curtains" },
+      { x: 14, y: 4, facing: "south", width: 1.7, kind: "curtains" },
+      { x: 1, y: 5.6, facing: "east", width: 1.7, kind: "valance" },
+      { x: 1, y: 12.3, facing: "east", width: 2, kind: "valance" },
+      { x: 1.55, y: 4, facing: "south", width: 0.5, kind: "map" },
+    ],
+    onTop: [
+      { x: 1.8, y: 7.5, kind: "lamp" },
+      { x: 3.6, y: 7.55, kind: "register" },
+      { x: 5, y: 7.6, kind: "bell" },
+      { x: 9.4, y: 4.45, kind: "books" },
+      { x: 5.5, y: 12.4, kind: "flowers" },
+      { x: 7.6, y: 12.5, kind: "books" },
+    ],
+  },
+  markers: {
+    desk: { x: 5, y: 8.6 },
+    "manager-room-door": { x: 3, y: 6 },
+    "hallway-door": { x: 3, y: 10 },
+  },
+  doors: [
+    { ...box(2, 4, 2, 1), to: { map: "manager-room", marker: "entrance" } },
+    {
+      ...box(1, 9, 1, 2),
+      ...{ facing: "east", to: { map: "hallway", marker: "lobby-door" } },
+    },
+  ],
+  frontDoor: box(11, 4, 2, 1),
+  fixtures: [],
+}
+
+const hallway: RoomPlan = {
+  width: 18,
+  height: 11,
+  walls: [
+    box(1, 3, 16, 3), // back wall
     box(0, 6, 1, 4), // left wall
-    box(25, 6, 1, 4), // right wall
-    box(1, 10, 24, 1), // front wall
+    box(17, 6, 1, 4), // right wall
+    box(1, 10, 16, 1), // front wall
   ],
   furniture: [
     // To the right of each door
     { ...box(7, 6, 1, 1), kind: "cabinet" },
-    { ...box(15, 6, 1, 1), kind: "desk" },
-    { ...box(23, 6, 1, 1), kind: "cabinet" },
+    { ...box(15, 6, 1, 1), kind: "cabinet" },
   ],
-  floors: [{ ...box(1, 6, 24, 4), kind: "hallway" }],
-  // Between the doors, the cabinets and the key rack
+  floors: [{ ...box(1, 6, 16, 4), kind: "hallway" }],
+  // Between the doors and the cabinets
   windows: [
     { x: 1, y: 8, facing: "east", width: 1.8, sill: 0.8 },
     { x: 8.9, y: 6, facing: "south", width: 1.4, sill: 0.85 },
-    { x: 14, y: 6, facing: "south", width: 1.4, sill: 0.85 },
-    { x: 22.3, y: 6, facing: "south", width: 1.4, sill: 0.85 },
+    { x: 14.2, y: 6, facing: "south", width: 1.4, sill: 0.85 },
   ],
   lamps: [
     { x: 2, y: 6, facing: "south", kind: "wall" },
     { x: 5.9, y: 6, facing: "south", kind: "wall" },
     { x: 10.45, y: 6, facing: "south", kind: "wall" },
-    { x: 15.9, y: 6, facing: "south", kind: "wall" },
-    { x: 23.9, y: 6, facing: "south", kind: "wall" },
+    { x: 15.6, y: 6, facing: "south", kind: "wall" },
   ],
   scenery: {
-    rugs: [{ ...box(2.6, 7.4, 20.8, 1.2), kind: "runner" }],
+    rugs: [{ ...box(2.6, 7.4, 13.6, 1.2), kind: "runner" }],
     // In the corner past the last cabinet
-    standing: [{ ...box(24.2, 6.1, 0.7, 0.7), kind: "umbrellas" }],
+    standing: [{ ...box(16.2, 6.1, 0.7, 0.7), kind: "umbrellas" }],
     hanging: [
       // Curtains there would hide the key of someone in front of them.
       { x: 1, y: 8, facing: "east", width: 2.1, kind: "valance" },
       { x: 8.9, y: 6, facing: "south", width: 1.9, kind: "curtains" },
-      { x: 14, y: 6, facing: "south", width: 1.9, kind: "curtains" },
-      { x: 22.3, y: 6, facing: "south", width: 1.9, kind: "curtains" },
+      { x: 14.2, y: 6, facing: "south", width: 1.9, kind: "curtains" },
       { x: 2.6, y: 6, facing: "south", width: 0.65, kind: "landscape" },
       { x: 5.18, y: 6, facing: "south", width: 0.42, kind: "portrait" },
       { x: 6.55, y: 6, facing: "south", width: 0.6, kind: "seascape" },
       { x: 7.5, y: 6, facing: "south", width: 0.6, kind: "mirror" },
-      { x: 16.36, y: 6, facing: "south", width: 0.5, kind: "map" },
-      { x: 24.5, y: 6, facing: "south", width: 0.8, kind: "hooks" },
+      { x: 16.4, y: 6, facing: "south", width: 0.8, kind: "hooks" },
     ],
     onTop: [
       { x: 7.4, y: 6.45, kind: "flowers" },
       { x: 7.75, y: 6.6, kind: "books" },
-      { x: 15.24, y: 6.36, kind: "lamp" },
-      { x: 15.48, y: 6.68, kind: "register" },
-      { x: 15.82, y: 6.66, kind: "bell" },
-      { x: 23.5, y: 6.45, kind: "fern" },
+      { x: 15.5, y: 6.45, kind: "fern" },
     ],
   },
   markers: {
     "room-1-door": { x: 4, y: 8 },
     "room-2-door": { x: 12, y: 8 },
-    desk: { x: 17, y: 8 },
-    "manager-room-door": { x: 20, y: 8 },
+    "lobby-door": { x: 15, y: 8 },
   },
   doors: [
     { ...box(3, 6, 2, 1), to: { map: "room-1", marker: "entrance" } },
     { ...box(11, 6, 2, 1), to: { map: "room-2", marker: "entrance" } },
-    { ...box(19, 6, 2, 1), to: { map: "manager-room", marker: "entrance" } },
+    {
+      ...box(16, 7, 1, 2),
+      ...{ facing: "west", to: { map: "lobby", marker: "hallway-door" } },
+    },
   ],
   fixtures: [],
 }
@@ -246,14 +317,14 @@ const managerRoom: RoomPlan = {
     "by-desk": { x: 6.2, y: 7.2 },
   },
   doors: [
-    { ...box(4, 4, 2, 1), to: { map: "hallway", marker: "manager-room-door" } },
+    { ...box(4, 4, 2, 1), to: { map: "lobby", marker: "manager-room-door" } },
   ],
   fixtures: [],
 }
 
 const inn: InnPlan = {
   rooms: {
-    ...{ hallway, "room-1": room1, "room-2": room2 },
+    ...{ lobby, hallway, "room-1": room1, "room-2": room2 },
     "manager-room": managerRoom,
   },
   playerStarts: [
@@ -262,19 +333,25 @@ const inn: InnPlan = {
     { map: "manager-room", marker: "on-rug" },
     { map: "manager-room", marker: "by-desk" },
   ],
-  desk: { map: "hallway", marker: "desk" },
+  desk: { map: "lobby", marker: "desk" },
+  counter: {
+    map: "lobby",
+    // Not right at the wall, where one reaches for keys and the manager's door
+    behind: box(1, 5, 7, 2),
+    front: box(1, 8, 13, 1),
+  },
   guestRooms: {
     "room-1": {
       hallwayEntrance: { map: "hallway", marker: "room-1-door" },
       interiorEntrance: "entrance",
       guestDestination: "guest-spot",
-      keySlot: { ...box(17, 5.5, 0.5, 0.5), map: "hallway", label: "1" },
+      keySlot: { ...box(5.75, 3.5, 0.5, 0.5), map: "lobby", label: "1" },
     },
     "room-2": {
       hallwayEntrance: { map: "hallway", marker: "room-2-door" },
       interiorEntrance: "entrance",
       guestDestination: "guest-spot",
-      keySlot: { ...box(18.25, 5.5, 0.5, 0.5), map: "hallway", label: "2" },
+      keySlot: { ...box(7, 3.5, 0.5, 0.5), map: "lobby", label: "2" },
     },
   },
 }

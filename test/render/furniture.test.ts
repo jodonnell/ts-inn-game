@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { Box3, Vector3 } from "three"
+import { Box3, Mesh, Raycaster, Vector3 } from "three"
 import { FURNITURE, TOPS, type Piece } from "@/src/render/furniture"
 import { join, POLISHED } from "@/src/render/shapes"
 import { coversOf } from "./looking"
@@ -8,6 +8,7 @@ import { coversOf } from "./looking"
 const SIZES: Partial<Record<Piece, readonly [width: number, depth: number]>> = {
   ...{ wardrobe: [2, 1], trunk: [0.8, 1.4], bath: [0.95, 2.1] },
   ...{ bed: [1, 2], daybed: [1, 2], bureau: [2, 1] },
+  ...{ desk: [7, 1], settee: [2, 1], table: [2, 1] },
   ...{ nightstand: [0.8, 0.8], basin: [0.85, 0.65], umbrellas: [0.7, 0.7] },
 }
 const build = (piece: Piece) => {
@@ -116,6 +117,55 @@ describe("furniture", () => {
       const arm = highest(({ z }) => way * (z - middle.z) > 0.8)
       expect(arm).toBeGreaterThan(seat + 0.05)
     }
+  })
+
+  it.each([
+    ["settee", "south"],
+    ["armchair", "east"],
+  ] as const)("has a %s to sit on that faces %s", (piece, facing) => {
+    const { area, shape } = build(piece)
+    const sofa = new Mesh(shape)
+    const middle = { x: area.x + area.width / 2, z: area.z + area.depth / 2 }
+    const along = facing === "south" ? area.width : area.depth
+    /** How high it is, so far from its back and to a side from its middle. */
+    const highAt = (out: number, side: number) => {
+      const spot =
+        facing === "south"
+          ? { x: middle.x + side, z: area.z + out }
+          : { x: area.x + out, z: middle.z + side }
+      const above = new Vector3(spot.x, 3, spot.z)
+      const ray = new Raycaster(above, new Vector3(0, -1, 0))
+      return ray.intersectObject(sofa)[0].point.y
+    }
+    const seat = highAt(0.6, along / 5)
+    expect(seat).toBeGreaterThan(0.35)
+    expect(seat).toBeLessThan(0.6)
+    const back = highAt(0.15, along / 5)
+    expect(back).toBeGreaterThan(seat + 0.25)
+    // So that nobody behind it is hidden above the waist
+    expect(back).toBeLessThan(0.95)
+    for (const way of [-1, 1]) {
+      const arm = highAt(0.6, way * (along / 2 - 0.14))
+      expect(arm).toBeGreaterThan(seat + 0.05)
+    }
+  })
+
+  it("has panels all along the front of a desk, however long it is", () => {
+    const across = (width: number) => {
+      const area = { x: 1, z: 7, width, depth: 1 }
+      const shape = join(FURNITURE.desk(area))
+      const places = shape.getAttribute("position")
+      // The slopes around each, right on its front
+      const at = new Set<number>()
+      for (let i = 0; i < places.count; i += 1) {
+        const [y, z] = [places.getY(i), places.getZ(i)]
+        if (y < 0.3 || y > 0.7 || z < 7.87) continue
+        at.add(Math.floor(places.getX(i)))
+      }
+      return [...at].sort()
+    }
+    expect(across(1)).toEqual([1])
+    expect(across(7)).toEqual([1, 2, 3, 4, 5, 6, 7])
   })
 
   it("has a bath one can look into", () => {

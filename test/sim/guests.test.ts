@@ -4,7 +4,6 @@ import { createOpeningGuestSystem } from "@/src/old/game/openingGuest"
 import { createRoomState } from "@/src/old/game/roomState"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type Inputs } from "@/src/sim/input"
-import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import {
   box,
@@ -17,6 +16,8 @@ import {
   type World,
 } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
+// One room between the desk and all others, for steps that are easy to count
+import { innBefore as innWorld } from "./oldHallway"
 
 const { desk, guestRooms } = innWorld
 const { "room-1": one, "room-2": two } = guestRooms
@@ -163,17 +164,17 @@ describe("a guest inspecting their room", () => {
     expect(after(400, start).guests[0].place).toEqual(one.guestDestination)
   })
 
-  it("goes back to the desk after 3 seconds with a leak, and complains", () => {
+  it("goes back to the desk after 3.6 seconds with a leak, and complains", () => {
     const start = gameOf([gusInTwo])
     expect(plansOver(400, start)).toEqual([
       [0, "walk"],
       [64, "inspect"],
-      [124, "return"],
-      [188, "complain"],
+      [136, "return"],
+      [200, "complain"],
     ])
-    expect(after(124, start).guests[0].place).toEqual(two.guestDestination)
-    expect(after(148, start).guests[0].place).toEqual(two.hallwayEntrance)
-    expect(after(188, start).guests[0]).toStrictEqual({
+    expect(after(136, start).guests[0].place).toEqual(two.guestDestination)
+    expect(after(160, start).guests[0].place).toEqual(two.hallwayEntrance)
+    expect(after(200, start).guests[0]).toStrictEqual({
       ...gusInTwo,
       plan: "complain",
     })
@@ -184,9 +185,9 @@ describe("a guest inspecting their room", () => {
     })
   })
 
-  it("stays if the leak is contained within the 3 seconds", () => {
+  it("stays if the leak is contained within those seconds", () => {
     const start = gameOf([looking])
-    const late = { ...after(59, start), ...leak(true) }
+    const late = { ...after(71, start), ...leak(true) }
     expect(late.guests[0].plan).toBe("inspect")
     expect(after(1, late).guests[0]).toStrictEqual({ ...looking, plan: "stay" })
     expect(after(300, late).guests[0].plan).toBe("stay")
@@ -195,7 +196,7 @@ describe("a guest inspecting their room", () => {
   it("stays if it is contained in the very last step of them", () => {
     const work = innWorld.maps["room-2"].fixtures[1].workSteps - 1
     const beside = { ...two.guestDestination, x: 43000, y: 39000 }
-    const start = gameOf([{ ...looking, looked: 59 }], {
+    const start = gameOf([{ ...looking, looked: 71 }], {
       players: [{ id: "ann", place: beside, workIn: 0 }],
       fixtures: { ...leak(false).fixtures, "leak-1": { done: false, work } },
     })
@@ -206,7 +207,7 @@ describe("a guest inspecting their room", () => {
   })
 
   it("complains even if it is contained while they walk back", () => {
-    const start = { ...after(61, gameOf([looking])), ...leak(true) }
+    const start = { ...after(73, gameOf([looking])), ...leak(true) }
     expect(start.guests[0].plan).toBe("return")
     expect(after(200, start).guests[0].plan).toBe("complain")
   })
@@ -241,7 +242,7 @@ describe("two guests at the desk", () => {
     plan: "return",
     place: hall(x, 25600),
   })
-  const beside = { ...desk, x: desk.x - CONFIG.guestSize }
+  const beside = { ...desk, x: desk.x + CONFIG.guestSize }
   const placesIn = (state: GameState) => state.guests.map(({ place }) => place)
 
   it.each<Guest["plan"]>(["wait", "complain"])(
@@ -307,7 +308,7 @@ describe("two guests at the desk", () => {
     const later = after(1, gameOf([returning(pat, beside.x)]))
     expect(later.guests[0]).toMatchObject({
       plan: "return",
-      place: { x: beside.x + 400 },
+      place: { x: beside.x - 400 },
     })
     expect(after(1, gameOf([returning(pat, desk.x)])).guests[0]).toMatchObject({
       plan: "complain",
@@ -318,11 +319,11 @@ describe("two guests at the desk", () => {
   it("don't give up a spot that someone else only walks over", () => {
     const there: Guest = { ...gus, id: "cat", plan: "complain", place: desk }
     const passing: Guest = { ...gus, plan: "walk", place: beside }
-    const third = beside.x - CONFIG.guestSize
-    const start = gameOf([there, returning(pat, third - 200), passing])
+    const third = beside.x + CONFIG.guestSize
+    const start = gameOf([there, returning(pat, third + 200), passing])
     expect(after(1, start).guests[1]).toMatchObject({
       plan: "return",
-      place: { x: third + 200 },
+      place: { x: third - 200 },
     })
     expect(after(20, start).guests[1]).toMatchObject({
       plan: "complain",
@@ -523,7 +524,7 @@ describe("two guests at once", () => {
   })
 
   it("can be helped by two players at once, one complaining and one new", () => {
-    const beside = { ...desk, x: desk.x - CONFIG.guestSize }
+    const beside = { ...desk, x: desk.x + CONFIG.guestSize }
     const pat: Guest = {
       ...gus,
       id: "pat",
@@ -653,8 +654,8 @@ describe("a guest whose room is further than through one door", () => {
     expect(plansOver(400, start, world)).toEqual([
       [0, "walk"],
       [112, "inspect"],
-      [172, "return"],
-      [284, "complain"],
+      [184, "return"],
+      [296, "complain"],
     ])
     expect(arrivals(400)).toEqual([
       { map: "hall", ...markers["by-front"] },
@@ -712,11 +713,13 @@ describe("a guest's trip compared with the old game's", () => {
     const oldWorld = createGameWorld()
     const oldStep = createOpeningGuestSystem(old, { play: () => {} })
     let state = gameOf([{ ...gus, room, wet: true }])
+    // They put up with a leak for 3 seconds there.
+    const config = { ...CONFIG, inspectSteps: 60 }
     const changes = { old: [] as string[], new: [] as string[] }
     const times = { old: [] as number[], new: [] as number[] }
     for (let i = 0; i < 300; i += 1) {
       for (let frame = 0; frame < 3; frame += 1) oldStep(oldWorld, 1 / 60)
-      state = step(state)
+      state = frozenTick(innWorld, state, {}, config)
       const { place, plan } = state.guests[0]
       const { mapKey, x, y } = openingGuest.npc
       const now = {

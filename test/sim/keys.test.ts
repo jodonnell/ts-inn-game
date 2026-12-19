@@ -16,7 +16,6 @@ import {
 } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { randomBelow, seedRandom } from "@/src/sim/random"
-import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState, type Keys } from "@/src/sim/state"
 import { walk } from "@/src/sim/walking"
 import {
@@ -29,6 +28,7 @@ import {
   type World,
 } from "@/src/sim/world"
 import { deepFreeze, frozenTick } from "./frozen"
+import { innBefore } from "./oldHallway"
 
 const size = { width: 60000, height: 60000 }
 const inside: Place = { map: "den", x: 5000, y: 5000 }
@@ -366,43 +366,43 @@ const atRack: Place = { map: "hallway", x: 57600, y: 20801 }
 /** In front of the third door, with hook 2 in reach. */
 const atThirdDoor: Place = { map: "hallway", x: 61000, y: 20801 }
 
-describe("the inn's own rack", () => {
+describe("the rack beside a door", () => {
   // The third door leads to the manager's room.
   const map = "manager-room"
-  const entrance: Place = { map, ...innWorld.maps[map].markers.entrance }
+  const entrance: Place = { map, ...innBefore.maps[map].markers.entrance }
 
   it("gives a key, which goes into a room and comes back to its hook", () => {
     const places = { ann: atRack, bob: entrance }
-    const start = gameOf(places, {}, innWorld)
-    const taken = frozenTick(innWorld, start, pressing("ann"))
+    const start = gameOf(places, {}, innBefore)
+    const taken = frozenTick(innBefore, start, pressing("ann"))
     expect(taken.keys).toEqual({ "room-1": "rack", "room-2": ann })
-    expect(tapsIn(taken, innWorld).ann).toEqual(giveBack("room-2"))
+    expect(tapsIn(taken, innBefore).ann).toEqual(giveBack("room-2"))
 
     let state: GameState = {
       ...taken,
       players: [{ id: "ann", place: { ...atThirdDoor, x: 64000 } }],
     }
-    state = frozenTick(innWorld, state, pressing("ann"))
+    state = frozenTick(innBefore, state, pressing("ann"))
     expect(state.players[0].place).toEqual(entrance)
     expect(state.keys).toBe(taken.keys)
-    state = frozenTick(innWorld, state, pressing("ann"))
+    state = frozenTick(innBefore, state, pressing("ann"))
     expect(state.players[0].place.map).toBe("hallway")
     expect(state.keys).toBe(taken.keys)
 
     state = { ...state, players: [{ id: "ann", place: atThirdDoor }] }
-    state = frozenTick(innWorld, state, pressing("ann"))
+    state = frozenTick(innBefore, state, pressing("ann"))
     expect(state.keys).toEqual(start.keys)
     expect(state.players[0].place).toEqual(atThirdDoor)
   })
 
   it("is ahead of the third door only where a tap at it would do something", () => {
     const places = { ann: atThirdDoor, bob: atThirdDoor }
-    const start = gameOf(places, {}, innWorld)
-    const next = frozenTick(innWorld, start, pressing("ann", "bob"))
+    const start = gameOf(places, {}, innBefore)
+    const next = frozenTick(innBefore, start, pressing("ann", "bob"))
     expect(next.keys).toEqual({ "room-1": "rack", "room-2": ann })
     expect(next.players).toBe(start.players)
     // Bob can't use the rack now, so his next tap is at the door.
-    const later = frozenTick(innWorld, next, pressing("bob"))
+    const later = frozenTick(innBefore, next, pressing("bob"))
     expect(later.players[1].place).toEqual(entrance)
     expect(later.keys).toBe(next.keys)
   })
@@ -470,15 +470,15 @@ describe("the rack compared with the old game", () => {
     const tapNew = (x: number, y: number) => {
       const place = { map: "hallway", x, y }
       const { ann: tap } = tapsIn(
-        gameOf({ ann: place }, keys, innWorld),
-        innWorld,
+        gameOf({ ann: place }, keys, innBefore),
+        innBefore,
       )
       if (!tap) return "nothing"
       if (tap.kind === "door" || tap.kind === "talk") return tap.kind
       return `${tap.kind === "takeKey" ? "player" : "rack"} ${tap.room}`
     }
 
-    const { width, height } = innWorld.maps.hallway
+    const { width, height } = innBefore.maps.hallway
     const taps = { old: [] as string[], new: [] as string[] }
     const insteadOfWasted = new Set<string>()
     for (let x = 0; x <= width; x += 800) {
@@ -498,7 +498,7 @@ describe("the rack compared with the old game", () => {
 
 describe("keys in random play", () => {
   const ids = ["ann", "bob", "cid", "dee"]
-  const entrance = innWorld.guestRooms["room-1"].interiorEntrance
+  const entrance = innBefore.guestRooms["room-1"].interiorEntrance
 
   it.each([1, 2, 3, 4, 5])("are never lost or doubled, seed %i", (seed) => {
     let random = seedRandom(seed)
@@ -512,7 +512,7 @@ describe("keys in random play", () => {
     // With an odd seed, a guest has the first key, which nobody may touch.
     const isGuestIn = seed % 2 === 1
     const startKeys: Keys = isGuestIn ? { "room-1": gus } : {}
-    let state = gameOf(places, startKeys, innWorld)
+    let state = gameOf(places, startKeys, innBefore)
     const seen = { taken: 0, returned: 0, contested: 0, carriedAway: 0 }
     const ways = new Map<string, Pick<PlayerInput, "moveX" | "moveY">>()
 
@@ -533,7 +533,7 @@ describe("keys in random play", () => {
           return [id, { ...ways.get(id)!, ...buttons }]
         }),
       )
-      const next = frozenTick(innWorld, state, inputs)
+      const next = frozenTick(innBefore, state, inputs)
 
       expect(Object.keys(next.keys)).toEqual(["room-1", "room-2"])
       const carriers = Object.values(next.keys).flatMap((holder) =>
@@ -556,10 +556,10 @@ describe("keys in random play", () => {
       const walked = {
         ...state,
         players: state.players.map((player) =>
-          walk(innWorld, player, inputs[player.id], CONFIG),
+          walk(innBefore, player, inputs[player.id], CONFIG),
         ),
       }
-      const wanted = Object.entries(tapsIn(walked, innWorld)).flatMap(
+      const wanted = Object.entries(tapsIn(walked, innBefore)).flatMap(
         ([id, tap]) =>
           tap?.kind === "takeKey" && inputs[id].interactPressed
             ? [tap.room]
@@ -570,7 +570,7 @@ describe("keys in random play", () => {
 
       // The order of the players matters only for who gets a contested key.
       const players = state.players.toReversed()
-      const reversed = frozenTick(innWorld, { ...state, players }, inputs)
+      const reversed = frozenTick(innBefore, { ...state, players }, inputs)
       expect({
         ...reversed,
         players: reversed.players.toReversed(),

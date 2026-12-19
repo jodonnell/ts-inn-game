@@ -60,10 +60,18 @@ describe("what hangs on the walls", () => {
 
   it.each(rooms)("hides no door and no key of %s", (map, room) => {
     const scene = build(map)
-    for (const { x, y, width } of room.doors) {
+    const { frontDoor } = room
+    const front = frontDoor && { ...frontDoor, facing: undefined }
+    for (const door of [...room.doors, ...(front ? [front] : [])]) {
+      const { x, y, width, height, facing } = door
+      // The one on the right stands open, and has no wall to hang things on.
+      if (facing === "west") continue
       for (const share of [0.22, 0.5, 0.78]) {
         for (const up of [0.2, 0.9, 1.5]) {
-          const at = toSpace({ x: x + width * share, y }, up)
+          const at =
+            facing === "east"
+              ? toSpace({ x, y: y + height * share }, up)
+              : toSpace({ x: x + width * share, y }, up)
           const name = seenAt(scene, at)
           // In the guest rooms the wardrobe stands in front of some of it.
           expect(["doors", "furniture"]).toContain(name)
@@ -72,8 +80,8 @@ describe("what hangs on the walls", () => {
     }
     for (const { keySlot } of Object.values(innWorld.guestRooms)) {
       if (keySlot.map !== map) continue
-      const middle = { x: keySlot.x + keySlot.width / 2, y: 6 * 3200 }
-      expect(isInSight(scene, { ...toSpace(middle, 1.2), z: 6.2 })).toBe(true)
+      const middle = { x: keySlot.x + keySlot.width / 2, y: 4 * 3200 }
+      expect(isInSight(scene, { ...toSpace(middle, 1.2), z: 4.2 })).toBe(true)
     }
   })
 

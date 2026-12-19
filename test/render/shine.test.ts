@@ -23,12 +23,10 @@ const inTheWay = (map: string) => {
 
 describe("sunlight in the air", () => {
   it("ends at the furniture it falls on", () => {
-    const [, overChest, overDesk, atEnd] = inTheWay("hallway")
+    const [, overChest, atEnd] = inTheWay("hallway")
     // Nothing is in the way of the second, east of the chest.
     expect(overChest.high[1]).toBe(0)
-    expect(overDesk.low[0]).toBeCloseTo(15, 0)
-    expect(overDesk.high[1]).toBeCloseTo(TOPS.desk)
-    expect(atEnd.low[0]).toBeCloseTo(23, 0)
+    expect(atEnd.low[0]).toBeCloseTo(15, 0)
     expect(atEnd.high[1]).toBeCloseTo(TOPS.cabinet)
   })
 

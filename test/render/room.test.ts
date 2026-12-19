@@ -8,7 +8,7 @@ import { drawnWalls } from "@/src/render/walls"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { isStuck } from "@/src/sim/walking"
-import type { Rect, RoomMap } from "@/src/sim/world"
+import type { Point, Rect, RoomMap } from "@/src/sim/world"
 import { coversOf, createSight, isInSight, seenAt } from "./looking"
 
 const build = (map: string) =>
@@ -51,14 +51,31 @@ describe("a room", () => {
     }
   })
 
-  it.each(rooms)("has its doors in the back wall of %s", (map) => {
+  it.each(rooms)("has its doors in the walls of %s", (map) => {
     const room = build(map)
-    for (const { x, y, width } of innWorld.maps[map].doors) {
-      const face = { x: x + width / 2, y }
+    for (const { facing, x, y, width, height } of innWorld.maps[map].doors) {
+      // There is only a low wall on the right.
+      if (facing === "west") continue
+      const [face, aside] =
+        facing === "east"
+          ? [
+              { x, y: y + height / 2 },
+              { x, y: y - 1600 },
+            ]
+          : [
+              { x: x + width / 2, y },
+              { x: x - 1600, y },
+            ]
       expect(seenAt(room, toSpace(face, 1))).toBe("doors")
-      expect(seenAt(room, toSpace({ ...face, x: x - 1600 }, 1))).toBe("walls")
+      expect(seenAt(room, toSpace(aside, 1))).toBe("walls")
     }
   })
+
+  /** The doors at the back of a room, the one to the outside too. */
+  const backDoorsOf = ({ doors, frontDoor }: RoomMap): Rect[] => [
+    ...doors.filter(({ facing }) => !facing),
+    ...(frontDoor ? [frontDoor] : []),
+  ]
 
   /** The highest, or the furthest south, that a part of a room comes there. */
   const mostOf = (
@@ -81,7 +98,7 @@ describe("a room", () => {
   }
 
   it.each(rooms)("has the doors of %s set back in their frames", (map) => {
-    for (const door of innWorld.maps[map].doors) {
+    for (const door of backDoorsOf(innWorld.maps[map])) {
       const { x, z } = toSpace(door)
       const middle = x + 1
       const near = [z - 1, z + 0.5] as const
@@ -97,7 +114,7 @@ describe("a room", () => {
   it.each(rooms)("leaves no sliver of wall over the doors of %s", (map) => {
     const walls = build(map).getObjectByName("walls") as Mesh
     const places = walls.geometry.getAttribute("position")
-    for (const door of innWorld.maps[map].doors) {
+    for (const door of backDoorsOf(innWorld.maps[map])) {
       const { x, z } = toSpace(door)
       const near = [z - 0.1, z + 0.5] as const
       const top = mostOf(map, "doors", [x, x + 2], near, "y")
@@ -165,8 +182,12 @@ describe("a room", () => {
     return [...counts].toSorted(([, a], [, b]) => b - a)[0]?.[0]
   }
 
-  it("has paper, panels and a floor of its own in the manager's room", () => {
+  it("has paper, panels and a floor of its own in every kind of room", () => {
     const looks = [
+      mainColorOf("lobby", "walls", "stripes"),
+      mainColorOf("lobby", "walls", "plain"),
+      mainColorOf("lobby", "floor", "parquet"),
+      mainColorOf("room-1", "floor", "parquet"),
       mainColorOf("hallway", "walls", "stripes"),
       mainColorOf("room-1", "walls", "sprigs"),
       mainColorOf("manager-room", "walls", "sprigs"),
@@ -180,6 +201,40 @@ describe("a room", () => {
     expect(new Set(looks).size).toBe(looks.length)
   })
 
+  it("has a front door of its own kind, with glass to see out by", () => {
+    const { lobby } = innWorld.maps
+    const { x, y, width } = lobby.frontDoor!
+    const face = { x: x + width / 2, y }
+    const room = build("lobby")
+    expect(seenAt(room, toSpace(face, 1))).toBe("doors")
+    expect(seenAt(room, toSpace({ ...face, x: x - 960 }, 1.9))).toBe("walls")
+
+    const { geometry } = room.getObjectByName("doors") as Mesh
+    const places = geometry.getAttribute("position")
+    const colors = geometry.getAttribute("color")
+    /** What colours there are on the door in front of this spot. */
+    const colorsAt = ({ x, y }: Point) => {
+      const spot = toSpace({ x, y })
+      const found = new Set<string>()
+      for (let i = 0; i < places.count; i += 1) {
+        if (Math.abs(places.getX(i) - spot.x) > 0.62) continue
+        if (Math.abs(places.getZ(i) - spot.z) > 0.2) continue
+        found.add(
+          [colors.getX(i), colors.getY(i), colors.getZ(i)]
+            .map((each) => each.toFixed(2))
+            .join(),
+        )
+      }
+      return found
+    }
+    const [inner] = lobby.doors
+    const others = colorsAt({ x: inner.x + inner.width / 2, y: inner.y })
+    const own = [...colorsAt(face)].filter((color) => !others.has(color))
+    // Its wood and its glass
+    expect(own.length).toBeGreaterThanOrEqual(2)
+    expect(others.size).toBeGreaterThan(0)
+  })
+
   it("has glazed tiles on the walls of its bathroom", () => {
     expect(glossOf("room-1", "glazed")).toBeGreaterThanOrEqual(1)
   })
@@ -188,7 +243,7 @@ describe("a room", () => {
     const floorAt = (
       ...[x, z]: [readonly [number, number], readonly [number, number]]
     ) => mostOf(map, "floor", x, z, "y")
-    for (const door of innWorld.maps[map].doors) {
+    for (const door of backDoorsOf(innWorld.maps[map])) {
       const { x, z } = toSpace(door)
       const height = floorAt([x + 0.3, x + 1.7], [z - 0.1, z + 0.3])
       expect(height).toBeGreaterThan(0)
@@ -273,8 +328,8 @@ describe("a room", () => {
     // Just outside each corner of the floor
     for (const [x, z] of [
       [0.8, 5.8],
-      [25.2, 5.8],
-      [25.2, 10.2],
+      [17.2, 5.8],
+      [17.2, 10.2],
       [0.8, 10.2],
     ]) {
       expect(seenAt(hallway, { x, y: 0.4, z }), `${x}, ${z}`).toBe("walls")
@@ -321,7 +376,7 @@ describe("a room with doors in its side walls", () => {
     ...hallway,
     doors: [
       { ...zone(1), to, facing: "east" },
-      { ...zone(24), to, facing: "west" },
+      { ...zone(16), to, facing: "west" },
     ],
   }
   const build = () => buildRoom(both, new MeshLambertMaterial())
@@ -350,19 +405,19 @@ describe("a room with doors in its side walls", () => {
   it("has the one on the right stand open, with a post to each side", () => {
     const room = build()
     for (const z of [7.6, 8, 8.4]) {
-      expect(seenAt(room, { x: 25.1, y: 0.02, z })).toBe("floor")
+      expect(seenAt(room, { x: 17.1, y: 0.02, z })).toBe("floor")
     }
     for (const z of [7.28, 8.72]) {
       // Taller than the wall they stand in, or they would be lost in it
-      expect(seenAt(room, { x: 25.14, y: 0.8, z })).toBe("doors")
+      expect(seenAt(room, { x: 17.14, y: 0.8, z })).toBe("doors")
     }
-    expect(seenAt(room, { x: 25.14, y: 0.45, z: 6.6 })).toBe("walls")
+    expect(seenAt(room, { x: 17.14, y: 0.45, z: 6.6 })).toBe("walls")
   })
 
   it("has the one on the right hide nobody's head or chest", () => {
     const isSeen = createSight(build())
     const spots = spotsIn(hallway.floors).filter(
-      (spot) => !isStuck(spot, hallway, CONFIG) && spot.x > 21 * unitsPerTile,
+      (spot) => !isStuck(spot, hallway, CONFIG) && spot.x > 13 * unitsPerTile,
     )
     expect(spots.length).toBeGreaterThan(50)
     for (const spot of spots) {
@@ -389,7 +444,7 @@ describe("a room with doors in its side walls", () => {
     }
     for (const strip of [
       [0.9, 1.3],
-      [24.7, 25.3],
+      [16.7, 17.3],
     ] as const) {
       expect(highest(strip)).toBeGreaterThan(0)
       expect(highest(strip)).toBeLessThan(0.04)

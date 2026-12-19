@@ -284,13 +284,37 @@ describe("the answers when the inn opens", () => {
     ["room 2's door", markerPlace("hallway", "room-2-door"), "room-2", null],
     [
       "the manager's door",
-      markerPlace("hallway", "manager-room-door"),
+      { map: "lobby", x: 3 * 3200, y: 4.6 * 3200 },
       ...(["manager-room", null] as const),
+    ],
+    [
+      // Out of it, behind the desk, E is only for guests.
+      "the spot before the manager's door",
+      markerPlace("lobby", "manager-room-door"),
+      null,
+      null,
     ],
     [
       "inside the manager's room",
       markerPlace("manager-room", "entrance"),
+      ...(["lobby", null] as const),
+    ],
+    [
+      "the lobby's door",
+      markerPlace("hallway", "lobby-door"),
+      ...(["lobby", null] as const),
+    ],
+    [
+      "the hallway's door",
+      markerPlace("lobby", "hallway-door"),
       ...(["hallway", null] as const),
+    ],
+    [
+      // It is shut to players.
+      "the front door",
+      { map: "lobby", x: 12 * 3200, y: 5 * 3200 },
+      null,
+      null,
     ],
     [
       "the manager's bed",

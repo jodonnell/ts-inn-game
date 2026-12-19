@@ -5,6 +5,7 @@ import { innWorld } from "@/src/sim/rooms"
 import { expect, test } from "@playwright/test"
 import {
   ALL_LIGHT,
+  IN_HALLWAY,
   CALM_DAWN,
   contrastOf,
   DAWN,
@@ -17,7 +18,6 @@ import {
   type Seen,
 } from "./helpers/innView"
 
-const inHallway = innWorld.desk
 const [bedroomWindow] = innWorld.maps["room-2"].windows
 
 /** Where light through this spot of a window lands on the floor. */
@@ -64,11 +64,11 @@ test("the light in the hallway follows the day", async ({ page }) => {
     // Around the room: just past the low wall, further off, and far from it
     nearRoom: { x: 12, y: 0, z: 11.2 },
     further: { x: 12, y: 0, z: 14 },
-    far: { x: 19, y: 0, z: -1 },
+    far: { x: 12, y: 0, z: -1 },
   }
   const look = async (hour: number) => {
-    await showInn(page, momentAt(hour, inHallway), ALL_LIGHT)
-    const seen = await lookAt(page, inHallway, Object.values(spots))
+    await showInn(page, momentAt(hour, IN_HALLWAY), ALL_LIGHT)
+    const seen = await lookAt(page, IN_HALLWAY, Object.values(spots))
     return Object.fromEntries(
       Object.keys(spots).map((name, index) => [name, seen[index]]),
     ) as Record<keyof typeof spots, Seen>

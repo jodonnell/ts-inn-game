@@ -16,8 +16,9 @@ export const openingGuests = ({ desk }: World): readonly Guest[] => [
 ]
 
 /**
- * Whether the bell is heard in a room: at the desk, and through the door of the
- * manager's room, which is right beside it. Guest rooms are too far off.
+ * Whether the bell is heard in a room: in the lobby, where the desk is, and
+ * through its doors, in the manager's room and the hallway. Guest rooms are too
+ * far off.
  */
 export const hearsBell = (
   { maps, desk, guestRooms }: World,

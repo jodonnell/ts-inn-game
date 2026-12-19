@@ -102,8 +102,8 @@ export const CONFIG: Config = {
   guestSize: 3200,
   // The old game's 80 px a second
   guestSpeed: 400,
-  // 3 seconds
-  inspectSteps: 60,
+  // 3.6 seconds, so that two can just stop the leak in time
+  inspectSteps: 72,
   // 40 px
   mudEvery: 4000,
   // 24 by 12 px

@@ -17,6 +17,7 @@ import {
   type World,
 } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
+import { innBefore } from "./oldHallway"
 
 const press = { ...NO_INPUT, interactPressed: true, interactHeld: true }
 
@@ -37,17 +38,21 @@ const markerPlace = (map: string, marker: string): Place => ({
 describe("the doors of the inn", () => {
   const room1Door = markerPlace("hallway", "room-1-door")
   const room2Door = markerPlace("hallway", "room-2-door")
-  const managerDoor = markerPlace("hallway", "manager-room-door")
+  const lobbyDoor = markerPlace("hallway", "lobby-door")
+  const managerDoor = markerPlace("lobby", "manager-room-door")
+  // E is for a guest at the desk until right up to it.
+  const byManagerDoor = { ...managerDoor, y: 4.6 * CONFIG.unitsPerTile }
 
   it.each([
     ["room 1's door", room1Door, "room-1", room1Door],
     ["room 2's door", room2Door, "room-2", room2Door],
-    ["the manager's door", managerDoor, "manager-room", managerDoor],
-  ])("go there and back through %s", (_, from, map, back) => {
+    ["the manager's door", byManagerDoor, "manager-room", managerDoor],
+    ["the lobby's door", lobbyDoor, "lobby", lobbyDoor, "hallway-door"],
+  ])("go there and back through %s", (_, from, map, back, at = "entrance") => {
     const there = frozenTick(innWorld, gameOf(innWorld, { ann: from }), {
       ann: press,
     })
-    expect(placesIn(there)).toEqual({ ann: markerPlace(map, "entrance") })
+    expect(placesIn(there)).toEqual({ ann: markerPlace(map, at) })
     const returned = frozenTick(innWorld, there, { ann: press })
     expect(placesIn(returned)).toEqual({ ann: back })
   })
@@ -273,7 +278,7 @@ describe("doors of the inn compared with the old game", () => {
     ["room-2", "room1"],
   ])("open from the same places in %s", (map, oldMap) => {
     const zones = extractTeleportZones(guestRoomMaps[oldMap])
-    const noRack = { ...innWorld, guestRooms: {} }
+    const noRack = { ...innBefore, guestRooms: {} }
     const oldWorld = createGameWorld()
     const player = spawnPlayer(oldWorld, { x: 0, y: 0 })
     let timesOpened = 0
@@ -285,7 +290,7 @@ describe("doors of the inn compared with the old game", () => {
         timesOpened += 1
       },
     )
-    const { width, height } = innWorld.maps[map]
+    const { width, height } = noRack.maps[map]
     const opened = { old: [] as string[], new: [] as string[] }
     for (let x = 0; x <= width; x += 800) {
       for (let y = 0; y <= height; y += 800) {

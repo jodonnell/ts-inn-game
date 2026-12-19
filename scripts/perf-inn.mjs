@@ -11,10 +11,10 @@
  * worktree, `npx vite --port 5180`), right after.
  *
  * It first prints the name of the graphics card, and stops if that is only a
- * program. It draws 1440x900 at twice the pixels, in the hallway and room 2 at
- * 5:32 AM and midday, and then two pages of 720x900 at once, which play
- * together. It leaves out the opening scene, and its player walks to and fro all
- * the while. For each it prints:
+ * program. It draws 1440x900 at twice the pixels, in the lobby, the hallway
+ * and room 2 at 5:32 AM and midday, and then two pages of 720x900 at once, which
+ * play together. It leaves out the opening scene, and its player walks to and fro
+ * all the while. For each it prints:
  *
  * - `work`: how long one frame takes from start to finish, graphics card and
  *   all, when frames are drawn one after another without waiting for the
@@ -211,8 +211,10 @@ if (/swiftshader|software|llvmpipe/i.test(card)) {
   throw new Error("This isn't a real graphics card, so the times mean nothing")
 }
 for (const [name, place] of [
-  ["hallway, 5:32", { hour: 5.534, map: "hallway", marker: "desk" }],
-  ["hallway, midday", { hour: 12.5, map: "hallway", marker: "desk" }],
+  ["lobby, 5:32", { hour: 5.534, map: "lobby", marker: "manager-room-door" }],
+  ["hallway, 5:32", { hour: 5.534, map: "hallway", marker: "lobby-door" }],
+  ["lobby, midday", { hour: 12.5, map: "lobby", marker: "manager-room-door" }],
+  ["hallway, midday", { hour: 12.5, map: "hallway", marker: "lobby-door" }],
   ["room 2, 5:32", { hour: 5.534, map: "room-2", marker: "guest-spot" }],
   ["room 2, midday", { hour: 12.5, map: "room-2", marker: "guest-spot" }],
 ]) {
@@ -233,7 +235,7 @@ const context = await browser.newContext({
 })
 const place = {
   ...{ hour: 5.534, map: "hallway" },
-  ...{ marker: "desk", second: "room-2-door" },
+  ...{ marker: "lobby-door", second: "room-2-door" },
 }
 const one = await open(context, place, "&seat=1")
 const two = await open(context, place, "&seat=2")
