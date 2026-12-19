@@ -23,6 +23,7 @@ import { makeBed, unmakeBed } from "./beds"
 import { bedsIn, inBedAt } from "./inBed"
 import { createLights, shadeWindowLight } from "./lights"
 import { openingAt } from "./opening"
+import { screenShapes } from "./ornaments"
 import type { Quality } from "./quality"
 import { buildRoom, FLOORS } from "./room"
 import { createShine } from "./shine"
@@ -104,9 +105,11 @@ export const createInnScene = (world: World, config = CONFIG): InnScene => {
       sky: Math.max(own.sky, scenes.sky * left),
     }
   }
+  /** Of phones: each is there only while it is on. */
+  const screens: Mesh[] = []
   const showLight = (frame: Frame, isCalm: boolean) => {
     const { current, alpha } = frame
-    const { lit, left } = openingAt(current, alpha, config)
+    const { lit, left, phone } = openingAt(current, alpha, config)
     const step = current.step + alpha
     const played = playStepAt(current, alpha)
     const daylight = inStorm(
@@ -120,6 +123,10 @@ export const createInnScene = (world: World, config = CONFIG): InnScene => {
     const rained = isCalm ? 0 : step / config.stepsPerSecond
     shine.follow(daylight, rained)
     surroundings.follow(daylight, rained)
+    shine.lightScreens(phone)
+    screens.forEach((screen) => {
+      screen.visible = phone > 0
+    })
   }
 
   const meshOf = (shape: BufferGeometry, name: string) => {
@@ -145,6 +152,14 @@ export const createInnScene = (world: World, config = CONFIG): InnScene => {
     if (furniture) shadeWindowLight(furniture)
     const { pane, shade } = shine
     group.add(buildWallThings(room, { solid: material, pane, shade }))
+    for (const shape of screenShapes(room)) {
+      const screen = new Mesh(shape, shine.screen)
+      screen.name = "screen"
+      // So that the graphics card can take it in before it is in view.
+      screen.frustumCulled = false
+      screens.push(screen)
+      group.add(screen)
+    }
     const air = shine.inAir(room)
     group.add(air)
     inTheAir.push(...air.children)

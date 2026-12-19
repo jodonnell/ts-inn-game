@@ -229,8 +229,8 @@ const managerRoom: RoomPlan = {
       { x: 1, y: 8, facing: "east", width: 1.5, kind: "shelf" },
     ],
     onTop: [
-      // At the back of the nightstand, whose front is free for a telephone
       { x: 2.3, y: 4.15, kind: "mug" },
+      { x: 2.52, y: 4.38, kind: "phone" },
       { x: 7.32, y: 4.28, kind: "lamp" },
       { x: 7.85, y: 4.5, kind: "papers" },
       { x: 8.55, y: 4.3, kind: "books" },

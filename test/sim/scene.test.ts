@@ -4,7 +4,13 @@ import { clockAt, playStepAt } from "@/src/sim/clock"
 import { NO_INPUT, type Inputs } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { innWorld } from "@/src/sim/rooms"
-import { SCENE_PARTS, sceneAt, sceneRings, sceneStrikes } from "@/src/sim/scene"
+import {
+  SCENE_PARTS,
+  sceneAt,
+  sceneRings,
+  sceneStrikes,
+  sceneTexts,
+} from "@/src/sim/scene"
 import { createGame, type GameState } from "@/src/sim/state"
 import { frozenTick } from "./frozen"
 
@@ -69,6 +75,16 @@ describe("the opening scene", () => {
 
   it("leaves time to read two short texts", () => {
     expect(startOf("getUp") - startOf("texts")).toBeGreaterThanOrEqual(6)
+  })
+
+  it("has the first text come at once, and the second a little later", () => {
+    const [first, second, ...more] = sceneTexts().map(
+      (step) => step / stepsPerSecond,
+    )
+    expect(more).toEqual([])
+    expect(first).toBe(startOf("texts"))
+    expect(second - first).toBeGreaterThanOrEqual(2)
+    expect(second - first).toBeLessThanOrEqual(3)
   })
 
   it("has the bell ring once, and then twice more, a little apart", () => {

@@ -16,7 +16,7 @@ branch. Work through the items in order. Each item is one PR.
 - [x] 5 **Storm light.** A dark bedroom, with faint window light, and the storm's flash and thunder at their
       set moments.
 - [x] 6 **In bed.** The manager lies in bed, shouts "One minute!" in English or Spanish, then gets up.
-- [ ] 7 **Staff texts.** The sick call and the resignation, on a phone by the bed.
+- [x] 7 **Staff texts.** The sick call and the resignation, on a phone by the bed.
 
 ## Decided
 
@@ -38,7 +38,7 @@ branch. Work through the items in order. Each item is one PR.
   | `lightning`     | 7.5 s  | Lightning, as it starts                           |
   | `secondThunder` | 8.5 s  | Its thunder, as it starts                         |
   | `shout`         | 10 s   | "One minute!"                                     |
-  | `texts`         | 11.5 s | Still in bed: the two texts                       |
+  | `texts`         | 11.5 s | Still in bed: the two texts, at once and 2.5 s on |
   | `getUp`         | 18 s   | They get up                                       |
   | Play            | 19.5 s | `sceneAt` is null                                 |
 
@@ -55,10 +55,15 @@ branch. Work through the items in order. Each item is one PR.
   skip they get up in the same third of a second as the light comes up. The quilt and the blanket are the ones of
   play, moved by `src/render/bedding.ts`.
 - In `texts` the manager is up on the left hand, with the head at about (1.7, 1.3, 4.8) in tiles, and looks at
-  (2.5, 0.6, 4.4), on the nightstand, where the phone goes. `headOf` gives the head at any moment. No pose reaches
-  for the phone yet.
-- "One minute!" stays for 2.6 seconds, so for 1.1 seconds into `texts`: show the first text after that. It is
-  `Hud.shout`, over the manager's head (`overManager` in `src/ui/Floating.tsx`).
+  (2.5, 0.6, 4.4), on the nightstand, where the phone is. `headOf` gives the head at any moment. No pose reaches
+  for the phone.
+- "One minute!" stays for 2.6 seconds, so for 1.1 seconds into `texts`, beside the first text. It is `Hud.shout`,
+  over the manager's head (`overManager` in `src/ui/Floating.tsx`).
+- **The texts:** `sceneTexts` gives the steps at which they come. `Hud.texts` says which are there, and
+  `src/ui/StaffTexts.tsx` shows them. All the words of both must be readable in `texts` at 3 words a second, in
+  either language: `test/ui/words.test.ts` checks it.
+- The phone is the `phone` on the nightstand in `src/sim/rooms.ts`. Its screen is a mesh of its own, seen only while
+  `openingAt` gives a `phone` above 0. Its buzz comes from `node scripts/make-buzz.mjs`.
 - The colours of the dark room are `UNLIT` in `src/render/storm.ts`. The bedside lamp comes on with all others as
   `getUp` starts, over a second. To have it come on alone needs a level for each lamp in `lights.ts`.
 - In the scene the HUD has only a "Skip" button in the lower right corner, and only once a key or the mouse is
@@ -77,6 +82,5 @@ branch. Work through the items in order. Each item is one PR.
 - Browser tests that compare two pictures of a game should wait for `betweenFlashes` first.
 - The bedroom is the map `manager-room`. Players start at its markers `by-bed` and `by-daybed`, where they would get
   up from the bed and the daybed. `playerStarts` in `src/sim/rooms.ts` has four places, and more players share them.
-- The nightstand is empty but for a mug at the back, so the phone fits in front of it.
 - The bell is heard in this room too: see `hearsBell` in `src/sim/opening.ts`.
 - Tests of games that start in the hallway use `test/sim/hallwayStart.ts`, and browser tests `goToHallway`.

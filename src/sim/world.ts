@@ -101,6 +101,7 @@ export type OnTop = Point &
       | "register"
       | "papers"
       | "mug"
+      | "phone"
   }>
 
 /** What is only there to look at. No rule knows of it. */

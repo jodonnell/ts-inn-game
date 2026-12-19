@@ -76,6 +76,12 @@ export const sceneRings = (config: Config = CONFIG): readonly number[] => {
   return [1, again, again + config.scene.ringsApart]
 }
 
+/** The steps in which the texts of their staff come: one is sick, one quits. */
+export const sceneTexts = (config: Config = CONFIG): readonly number[] => {
+  const first = startOf("texts", config)
+  return [first, first + config.scene.textsApart]
+}
+
 /**
  * Its lightning, and the thunder that follows. The first flashes behind the
  * black screen, so only its thunder is noticed.

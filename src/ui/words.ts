@@ -12,6 +12,9 @@ export type TapHint =
       room: string
     }>
 
+/** What the staff text in the opening scene: one is sick, and one quits. */
+export type TextId = "sick" | "quits"
+
 type Texts<Id extends string> = Readonly<Record<Id, string>>
 
 /** Every word in one language. Leaving any of it out is a type error. */
@@ -38,6 +41,7 @@ type Language = Readonly<{
   play: string
   skip: string
   shout: string
+  text: Texts<TextId>
   skipWaiting: string
   skipWaitedFor: string
 }>
@@ -114,6 +118,10 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     play: "Play",
     skip: "Skip",
     shout: "One minute!",
+    text: {
+      sick: "So sorry, been hugging the toilet all night. Can't come in.",
+      quits: "I quit. Nothing personal. Mostly.",
+    },
     skipWaiting: "Waiting for the other player",
     skipWaitedFor: "The other player wants to skip",
   },
@@ -185,6 +193,10 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     play: "Jugar",
     skip: "Saltar",
     shout: "¡Un momento!",
+    text: {
+      sick: "Perdón, llevo toda la noche abrazada al inodoro. No puedo ir.",
+      quits: "Renuncio. Nada personal. Bueno, casi nada.",
+    },
     skipWaiting: "Esperando al otro jugador",
     skipWaitedFor: "El otro jugador quiere saltar",
   },
@@ -218,7 +230,7 @@ export const createWords = (locale: Locale) => {
         day,
       }),
     /** Like 05:32, in every language. */
-    time: ({ hour, minute }: Omit<Clock, "night">) =>
+    time: ({ hour, minute }: Pick<Clock, "hour" | "minute">) =>
       `${twoDigits(hour)}:${twoDigits(minute)}`,
     guest: () => i18n.t("guest"),
     /** Goes before the key that is held. */
@@ -241,6 +253,8 @@ export const createWords = (locale: Locale) => {
     skip: () => i18n.t("skip"),
     /** What the manager shouts at the bell, from bed. */
     shout: () => i18n.t("shout"),
+    /** What one of the staff texts them then. */
+    text: (id: TextId) => i18n.t(`text.${id}`),
     /** Another player hasn't asked to skip it yet, or has when this one hasn't. */
     skipWaiting: () => i18n.t("skipWaiting"),
     skipWaitedFor: () => i18n.t("skipWaitedFor"),

@@ -249,6 +249,37 @@ describe("what else is only there to look at", () => {
     expect(seenAt(scene, middle)).toBe("shades")
   })
 
+  it("has a dark phone on the manager's nightstand, in front of the mug", () => {
+    const here = innWorld.maps["manager-room"]
+    const onTop = here.scenery.onTop.filter(({ kind }) => kind === "phone")
+    expect(onTop).toHaveLength(1)
+    const only = { ...here, scenery: { ...NO_SCENERY, onTop } }
+    const { geometry } = meshOf(buildRoom(only, plain), "ornaments")
+    const box = new Box3().setFromBufferAttribute(
+      geometry.getAttribute("position") as never,
+    )
+    const size = box.getSize(new Vector3())
+    // Flat, and clearly bigger than a key
+    expect(size.y).toBeLessThan(0.04)
+    expect(Math.max(size.x, size.z)).toBeGreaterThan(0.2)
+    const night = here.furniture.find(({ kind }) => kind === "nightstand")!
+    const { west, east, north } = tilesOf(night)
+    // All of it lies on the board, which is less deep than its tile.
+    expect(box.min.x).toBeGreaterThan(west + 0.16)
+    expect(box.max.x).toBeLessThan(east - 0.16)
+    expect(box.max.z).toBeLessThan(north + 0.58)
+    const mug = here.scenery.onTop.find(({ kind }) => kind === "mug")!
+    expect(box.min.z).toBeGreaterThan(mug.y / TILE + 0.052)
+
+    const room = buildRoom(here, plain)
+    expect(seenAt(room, box.getCenter(new Vector3()))).toBe("ornaments")
+    const colors = geometry.getAttribute("color")
+    for (let i = 0; i < colors.count; i += 1) {
+      const color = new Color().fromBufferAttribute(colors as never, i)
+      expect(color.getHSL({} as never, "srgb").l).toBeLessThan(0.3)
+    }
+  })
+
   it("hides no key on its rack", () => {
     const scene = buildRoom(innWorld.maps.hallway, plain)
     for (const { keySlot } of Object.values(innWorld.guestRooms)) {

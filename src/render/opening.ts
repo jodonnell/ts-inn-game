@@ -1,6 +1,6 @@
 import { playStepAt } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
-import { sceneAt } from "@/src/sim/scene"
+import { sceneAt, sceneTexts } from "@/src/sim/scene"
 import type { GameState } from "@/src/sim/state"
 import { smooth } from "./poses"
 
@@ -18,11 +18,15 @@ export type Opening = Readonly<{
   lit: number
   /** How much is left of the scene's own light, like its lightning. */
   left: number
+  /** How far the screen of the phone by the bed is on. */
+  phone: number
 }>
 
 /** How long the picture takes to come up, and the lamps to come on. */
 const SEEN_SECONDS = 1
 const LIT_SECONDS = 1
+/** How long the phone's screen takes to come on, and to go off again. */
+const PHONE_SECONDS = { on: 0.15, off: 0.3 }
 /** How long play takes to look as it should, from wherever the scene was cut. */
 export const CUT_SECONDS = 1 / 3
 
@@ -30,10 +34,16 @@ type Moment = Pick<GameState, "step" | "playFrom">
 
 const inScene = (moment: Moment, alpha: number, config: typeof CONFIG) => {
   const { part, seconds } = sceneAt(moment, alpha, config)!
+  const texted =
+    (moment.step + alpha - sceneTexts(config)[0]) / config.stepsPerSecond
   const isBlack = part === "bell" || part === "thunder" || part === "moreBells"
   return {
     seen: isBlack ? 0 : part === "dark" ? smooth(seconds / SEEN_SECONDS) : 1,
     lit: part === "getUp" ? smooth(seconds / LIT_SECONDS) : 0,
+    phone:
+      part === "getUp"
+        ? 1 - smooth(seconds / PHONE_SECONDS.off)
+        : smooth(texted / PHONE_SECONDS.on),
   }
 }
 
@@ -48,7 +58,7 @@ export const openingAt = (
   const seconds = playStepAt(state, alpha) / config.stepsPerSecond
   // A game that starts at play has no scene to come from.
   if (playFrom === 0 || seconds >= CUT_SECONDS) {
-    return { seen: 1, lit: 1, left: 0 }
+    return { seen: 1, lit: 1, left: 0, phone: 0 }
   }
   const cut = inScene({ step: playFrom, playFrom: null }, 0, config)
   const left = 1 - smooth(seconds / CUT_SECONDS)
@@ -56,5 +66,6 @@ export const openingAt = (
     seen: 1 - (1 - cut.seen) * left,
     lit: 1 - (1 - cut.lit) * left,
     left,
+    phone: cut.phone * left,
   }
 }

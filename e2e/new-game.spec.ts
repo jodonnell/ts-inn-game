@@ -320,6 +320,7 @@ const listenToPage = (page: Page) =>
 
 const BELL = 2.7
 const DRIP = 0.2
+const BUZZ = 0.7
 const THUNDER = [6, 7.5]
 
 const allSoundsStarted = (page: Page) =>
@@ -392,7 +393,7 @@ test("the opening scene is heard, and ends by itself", async ({ page }) => {
   const [near] = THUNDER
   await expect
     .poll(() => allSoundsStarted(page), { timeout: 20_000 })
-    .toEqual([BELL, near, BELL, BELL, near])
+    .toEqual([BELL, near, BELL, BELL, near, BUZZ, BUZZ])
   expect(await getState(page)).toMatchObject({ playFrom: null })
   await expect(page.locator(".clock")).toHaveCount(0)
 

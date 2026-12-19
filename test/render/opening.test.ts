@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest"
 import { openingAt } from "@/src/render/opening"
 import { CONFIG } from "@/src/sim/config"
-import { SCENE_PARTS, sceneAt, type ScenePart } from "@/src/sim/scene"
+import {
+  SCENE_PARTS,
+  sceneAt,
+  sceneTexts,
+  type ScenePart,
+} from "@/src/sim/scene"
 
 const { stepsPerSecond } = CONFIG
 const LENGTH = 390
@@ -50,10 +55,39 @@ describe("the picture in the opening scene", () => {
   })
 })
 
+describe("the phone in the opening scene", () => {
+  const [first, second] = sceneTexts()
+
+  it("lights up with the first text, and goes dark as they get up", () => {
+    for (const step of [0, 130, first - 1, first]) {
+      expect(inScene(step).phone).toBe(0)
+    }
+    for (const step of [first + 5, second, 359]) {
+      expect(inScene(step).phone).toBe(1)
+    }
+    const [up] = stepsIn("getUp")
+    expect(inScene(up).phone).toBe(1)
+    expect(inScene(up + 3).phone).toBeLessThan(1)
+    expect(inScene(up + 3).phone).toBeGreaterThan(0)
+    expect(inScene(up + 10).phone).toBe(0)
+  })
+
+  it("goes dark when the scene is cut, and stays so in play", () => {
+    const levels = [0, 0.1, 0.2, 0.34].map(
+      (seconds) => inPlay(second, seconds).phone,
+    )
+    expect(levels[0]).toBe(1)
+    expect(levels).toEqual([...levels].sort((one, other) => other - one))
+    expect(levels.at(-1)).toBe(0)
+    expect(inPlay(0, 0).phone).toBe(0)
+    expect(inPlay(first - 20, 0.1).phone).toBe(0)
+  })
+})
+
 describe("the picture as play begins", () => {
   it("is all there at once after the whole scene, or without one", () => {
     expect(inPlay(LENGTH, 0)).toMatchObject({ seen: 1, lit: 1 })
-    expect(inPlay(0, 0)).toEqual({ seen: 1, lit: 1, left: 0 })
+    expect(inPlay(0, 0)).toEqual({ seen: 1, lit: 1, left: 0, phone: 0 })
   })
 
   it("goes on from wherever the scene was cut, in a third of a second", () => {
@@ -70,7 +104,7 @@ describe("the picture as play begins", () => {
         })
       }
       expect(pictures[8].left).toBeGreaterThan(0.2)
-      expect(inPlay(cut, 0.34)).toEqual({ seen: 1, lit: 1, left: 0 })
+      expect(inPlay(cut, 0.34)).toEqual({ seen: 1, lit: 1, left: 0, phone: 0 })
     }
   })
 })

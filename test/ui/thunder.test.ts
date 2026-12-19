@@ -1,34 +1,10 @@
-import { readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
+import { listenTo, loudnessOf, RATE, sharpnessOf } from "./listening"
 
 /*
  * The thunder that scripts/make-thunder.mjs makes: what can be told about it
  * without listening.
  */
-
-const RATE = 22050
-
-/** The sound of a file, with each sample from -1 to 1. */
-const listenTo = (name: string) => {
-  const file = readFileSync(`assets/sfx/${name}.wav`)
-  expect(file.toString("latin1", 0, 4)).toBe("RIFF")
-  expect([file.readUInt16LE(22), file.readUInt32LE(24)]).toEqual([1, RATE])
-  return Array.from(
-    { length: (file.length - 44) / 2 },
-    (_, i) => file.readInt16LE(44 + 2 * i) / 32768,
-  )
-}
-/** How loud it is over each tenth of a second. */
-const loudnessOf = (samples: readonly number[]) =>
-  Array.from({ length: Math.floor((10 * samples.length) / RATE) }, (_, i) => {
-    const part = samples.slice((i * RATE) / 10, ((i + 1) * RATE) / 10)
-    return Math.sqrt(
-      part.reduce((sum, each) => sum + each ** 2, 0) / part.length,
-    )
-  })
-/** How much it jumps from sample to sample: the more, the sharper it is. */
-const sharpnessOf = (samples: readonly number[]) =>
-  Math.max(...loudnessOf(samples.slice(1).map((each, i) => each - samples[i])))
 
 describe.each(["thunderclap", "rumble"])("the %s", (name) => {
   const samples = listenTo(name)

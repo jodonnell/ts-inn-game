@@ -9,6 +9,7 @@ import {
 import { bedsIn } from "@/src/render/inBed"
 import type { LineId } from "@/src/sim/dialogue"
 import { innWorld } from "@/src/sim/rooms"
+import { sceneTexts } from "@/src/sim/scene"
 import type { GameState } from "@/src/sim/state"
 import { GameHud } from "@/src/ui/GameHud"
 import { createPictures, type Pictures } from "@/src/ui/pictures"
@@ -181,6 +182,93 @@ describe("what is shown over the game", () => {
       expect(added).toEqual(["One minute!"])
       watcher.disconnect()
     })
+  })
+
+  describe("the texts of the staff", () => {
+    const { start } = bedsIn(innWorld)[0]
+    const [first, second] = sceneTexts()
+    const opening = (step: number, playFrom: number | null = null) =>
+      gameWith(
+        { ann: { place: start }, bob: { place: IN_HALLWAY } },
+        { step, playFrom },
+      )
+    const texts = () =>
+      [...document.querySelectorAll(".text")].map((each) =>
+        [...each.querySelectorAll("b, time, p")].map(
+          (part) => part.textContent,
+        ),
+      )
+
+    it.each([
+      [
+        "en",
+        "So sorry, been hugging the toilet all night. Can't come in.",
+        "I quit. Nothing personal. Mostly.",
+      ],
+      [
+        "es",
+        "Perdón, llevo toda la noche abrazada al inodoro. No puedo ir.",
+        "Renuncio. Nada personal. Bueno, casi nada.",
+      ],
+    ] as const)(
+      "say who, when and what, in %s",
+      async (locale, sick, quits) => {
+        await mount(opening(first - 1), locale)
+        expect(texts()).toEqual([])
+        await show(opening(first))
+        expect(texts()).toEqual([["Nora", "05:11", sick]])
+        await show(opening(second))
+        expect(texts()).toEqual([
+          ["Nora", "05:11", sick],
+          ["Hugo", "05:29", quits],
+        ])
+      },
+    )
+
+    it("are told to screen readers once each, for both players", async () => {
+      await mount(opening(first - 1), "en", "bob")
+      const told = document.querySelector(".texts")!
+      expect(told.getAttribute("aria-live")).toBe("polite")
+      const added: string[] = []
+      const watcher = new MutationObserver((changes) => {
+        for (const { addedNodes } of changes) {
+          addedNodes.forEach(({ textContent }) => added.push(textContent!))
+        }
+      })
+      watcher.observe(told, {
+        ...{ childList: true, subtree: true, characterData: true },
+      })
+      for (let step = first - 1; step < 390; step += 1) {
+        await show(opening(step), opening(step), 1, "bob")
+      }
+      expect(added).toHaveLength(2)
+      expect(added[0]).toMatch(/^Nora 05:11 So sorry/)
+      expect(added[1]).toMatch(/^Hugo 05:29 I quit/)
+      expect(document.activeElement).toBe(document.body)
+      watcher.disconnect()
+    })
+
+    it("fade as they get up, and leave nothing behind", async () => {
+      await mount(opening(359))
+      const isLeaving = () =>
+        document.querySelector(".texts")!.getAttribute("data-leaving")
+      expect(isLeaving()).toBe("false")
+      await show(opening(361))
+      expect(isLeaving()).toBe("true")
+      expect(texts()).toHaveLength(2)
+      await show(opening(375))
+      expect(texts()).toEqual([])
+    })
+
+    it.each([first, second, 361])(
+      "go at once when skipped at %s",
+      async (step) => {
+        await mount(opening(step))
+        expect(texts()).not.toEqual([])
+        await show(opening(step + 1, step + 1))
+        expect(texts()).toEqual([])
+      },
+    )
   })
 
   it("hints at a tap, a hold, or both at once", async () => {

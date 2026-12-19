@@ -337,10 +337,39 @@ const mug = () => [
   ),
 ]
 
+/** A phone on its back, with its top to the north, turned to the bed a little. */
+const PHONE = { width: 0.15, depth: 0.27, height: 0.022, turn: 0.2 }
+
+/** Its glass this far in from its edges. */
+const glass = (edge: number, bottom: number, height: number, color: number) => {
+  const { width, depth, turn } = PHONE
+  return block(
+    {
+      ...{ x: edge - width / 2, z: edge - depth / 2 },
+      ...{ width: width - 2 * edge, depth: depth - 2 * edge },
+    },
+    ...([bottom, height, color, 0] as const),
+  ).rotateY(turn)
+}
+
+const phone = () => {
+  const { width, depth, height, turn } = PHONE
+  return [
+    cover(
+      block(
+        { x: -width / 2, z: -depth / 2, width, depth },
+        ...([0, height, 0x2a303b, 0.01] as const),
+      ).rotateY(turn),
+      ...(["plain", 0.4] as const),
+    ),
+    glazed(glass(0.012, height - 0.002, 0.004, 0x0d1118)),
+  ]
+}
+
 const MAKERS: Readonly<
   Record<OnTop["kind"], (seed: number) => BufferGeometry[]>
 > = {
-  ...{ books, case: luggage, lamp, bell, register, papers, mug },
+  ...{ books, case: luggage, lamp, bell, register, papers, mug, phone },
   flowers: (seed) => flowers(ORIGIN, 0, 0.62, 0x4f86a8, seed),
   fern: (seed) => pottedPlant(ORIGIN, 0, 0.6, 0x4f86a8, seed),
 }
@@ -373,3 +402,11 @@ export const glowingShapes = (room: RoomMap): BufferGeometry[] =>
   room.scenery.onTop
     .filter(({ kind }) => kind === "lamp")
     .map((piece) => put(shade(), room, piece))
+
+/** The screens of phones, for when they are on: just over their dark glass. */
+export const screenShapes = (room: RoomMap): BufferGeometry[] =>
+  room.scenery.onTop
+    .filter(({ kind }) => kind === "phone")
+    .map((piece) =>
+      put(glass(0.016, PHONE.height + 0.001, 0.003, 0xffffff), room, piece),
+    )

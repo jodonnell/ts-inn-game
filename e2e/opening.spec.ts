@@ -1,8 +1,16 @@
+import { toScreen } from "@/src/render/camera"
+import { bedsIn, headOf, inBedAt } from "@/src/render/inBed"
 import type { SpacePoint } from "@/src/render/space"
+import { viewFrom } from "@/src/render/view"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
-import { sceneAt, sceneStrikes, type ScenePart } from "@/src/sim/scene"
-import { expect, test, type Page } from "@playwright/test"
+import {
+  sceneAt,
+  sceneStrikes,
+  sceneTexts,
+  type ScenePart,
+} from "@/src/sim/scene"
+import { expect, test, type Locator, type Page } from "@playwright/test"
 import {
   ALL_LIGHT,
   contrastOf,
@@ -52,9 +60,109 @@ test("is quite black at first, until the room comes up in the dark", async ({
   expect(brightestOf(picture)).toBeGreaterThan(60)
   // Nothing else is over it, as the clock is in play.
   await expect(page.locator(".ui")).toHaveText("One minute!")
-  await waitFor(page, "texts")
-  await expect(page.locator(".ui")).toHaveText("")
 })
+
+/** Runs the game of a page whose clock is stopped, up to this step. */
+const runTo = async (page: Page, step: number) => {
+  for (;;) {
+    const now = (await getState(page)).step
+    if (now >= step) return
+    const ms = (1000 / CONFIG.stepsPerSecond) * Math.min(4, step - now)
+    await page.clock.fastForward(ms)
+  }
+}
+
+for (const locale of ["en", "es"]) {
+  test(`shows two texts clear of the manager, the shout and Skip, in ${locale}`, async ({
+    page,
+  }) => {
+    test.slow()
+    await page.emulateMedia({ reducedMotion: "reduce" })
+    await page.setViewportSize({ width: 640, height: 360 })
+    // Stopped, so that no moment passes by while this looks at it.
+    await page.clock.install({ time: 0 })
+    await startNewGame(page, `&locale=${locale}`)
+    await page.clock.pauseAt(60_000)
+    const texts = page.locator(".text")
+    const skip = page.locator(".skip button")
+    const shout = page.locator(".shout")
+    const [first, second] = sceneTexts()
+    const [bed] = bedsIn(innWorld)
+    /** Where the middle of the manager's head is in a window of this size. */
+    const headIn = async (size: { width: number; height: number }) => {
+      const state = await getState(page)
+      const { lying } = inBedAt(bed, state, 0, true)!
+      return toScreen(viewFrom(innWorld, bed.start, size), headOf(lying))
+    }
+    const boxesOf = (what: Locator) =>
+      what.evaluateAll((all) =>
+        all.map((each) => {
+          const { left, right, top, bottom } = each.getBoundingClientRect()
+          return { left, right, top, bottom }
+        }),
+      )
+    const checkAt = async (
+      [width, height]: readonly [number, number],
+      withShout: boolean,
+    ) => {
+      await page.setViewportSize({ width, height })
+      // Another picture, for the shout to move along with it
+      await page.clock.fastForward(20)
+      const name = `${width} by ${height}`
+      const head = await headIn({ width, height })
+      const around = 12
+      const others = [
+        ...(await boxesOf(skip)),
+        ...(await boxesOf(shout)),
+        {
+          ...{ left: head.x - around, right: head.x + around },
+          ...{ top: head.y - around, bottom: head.y + around },
+        },
+      ]
+      expect(others).toHaveLength(withShout ? 3 : 2)
+      for (const text of await boxesOf(texts)) {
+        expect(text.left, name).toBeGreaterThanOrEqual(0)
+        expect(text.right, name).toBeLessThanOrEqual(width)
+        expect(text.top, name).toBeGreaterThanOrEqual(0)
+        for (const other of others) {
+          const isClear =
+            text.right <= other.left ||
+            text.left >= other.right ||
+            text.bottom <= other.top ||
+            text.top >= other.bottom
+          expect(isClear, `${name}: ${JSON.stringify(other)}`).toBe(true)
+        }
+      }
+    }
+    const SIZES = [
+      ...([
+        [1440, 900],
+        [1024, 768],
+        [640, 360],
+      ] as const),
+      ...([
+        [480, 320],
+        [360, 640],
+        [600, 600],
+        [480, 640],
+      ] as const),
+    ]
+
+    await runTo(page, first)
+    // Any key but E brings up the Skip button.
+    await page.keyboard.press("x")
+    await expect(texts).toHaveCount(1)
+    for (const size of SIZES) await checkAt(size, true)
+    await runTo(page, second)
+    await expect(texts).toHaveCount(2)
+    for (const size of SIZES) await checkAt(size, false)
+
+    await page.keyboard.press("e")
+    await page.clock.fastForward(100)
+    await expect(page.locator(".clock")).toBeVisible()
+    await expect(texts).toHaveCount(0)
+  })
+}
 
 test("can be skipped with the mouse, on a button that keeps quiet until then", async ({
   page,

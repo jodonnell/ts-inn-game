@@ -8,6 +8,7 @@ import { Floating, overManager, overPerson, underJob } from "./Floating"
 import { createHud, type Hud, type StartedJob } from "./hud"
 import { useEachPicture, type Pictures } from "./pictures"
 import { SkipScene } from "./SkipScene"
+import { StaffTexts } from "./StaffTexts"
 import type { Words } from "./words"
 
 /** A game as one player sees and plays it. */
@@ -100,6 +101,7 @@ export const GameHud = ({ words, playing }: GameHudProps) => {
           </Floating>
         )}
       </div>
+      <StaffTexts texts={hud.texts} words={words} />
       {hud.jobs.map((job) => (
         <Floating
           key={job.id}

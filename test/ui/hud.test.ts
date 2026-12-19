@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
+import { sceneTexts } from "@/src/sim/scene"
 import type { GameState, Guest } from "@/src/sim/state"
 import type { Place } from "@/src/sim/world"
 import { createHud, hudOf } from "@/src/ui/hud"
@@ -260,6 +261,44 @@ describe("the manager's shout", () => {
     expect(isHeard(210, null, "bob")).toBe(true)
     // Nobody shouts once the scene is cut.
     expect(isHeard(210, 209)).toBe(false)
+  })
+})
+
+describe("the texts of the staff", () => {
+  const players = { ann: { place: IN_HALLWAY }, bob: { place: IN_HALLWAY } }
+  const textsAt = (step: number, playFrom: number | null = null, id = "ann") =>
+    hudFor(gameWith(players, { step, playFrom }), id)!.texts
+
+  it("come one after the other, as the phone buzzes, for both players", () => {
+    const [first, second] = sceneTexts()
+    for (const id of ["ann", "bob"]) {
+      expect(textsAt(first - 1, null, id)).toBeNull()
+      const one = { come: ["sick"], isLeaving: false }
+      expect(textsAt(first, null, id)).toEqual(one)
+      expect(textsAt(second - 1, null, id)).toEqual(one)
+      const both = { come: ["sick", "quits"], isLeaving: false }
+      expect(textsAt(second, null, id)).toEqual(both)
+      expect(textsAt(359, null, id)).toEqual(both)
+    }
+  })
+
+  it("go as they get up, after a moment to fade", () => {
+    const leaving = Array.from({ length: 30 }, (_, i) => textsAt(360 + i))
+    const gone = leaving.indexOf(null)
+    expect(gone / CONFIG.stepsPerSecond).toBeGreaterThan(0.2)
+    expect(gone / CONFIG.stepsPerSecond).toBeLessThan(0.5)
+    leaving.forEach((texts, i) => {
+      const last = { come: ["sick", "quits"], isLeaving: true }
+      expect(texts).toEqual(i < gone ? last : null)
+    })
+  })
+
+  it("are gone at once when the scene is skipped", () => {
+    for (const cut of [100, 230, 231, 285, 300, 361]) {
+      for (const later of [0, 1, 60]) {
+        expect(textsAt(cut + later, cut)).toBeNull()
+      }
+    }
   })
 })
 

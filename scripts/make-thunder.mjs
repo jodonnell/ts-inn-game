@@ -7,11 +7,7 @@
  * far ones. Both come out the same every time. Change the numbers here, run it
  * again, and test/ui/thunder.test.ts checks that nothing clips or clicks.
  */
-/* global console */
-import { writeFileSync } from "node:fs"
-
-/** Samples a second: enough, as thunder has nothing over 10 kHz to lose. */
-const RATE = 22050
+import { RATE, smooth, write } from "./wav.mjs"
 
 /** Anything from -1 to 1, the same every time (mulberry32, as in the game). */
 const createNoise = (seed) => {
@@ -33,11 +29,6 @@ const createLowPass = () => {
 const createHighPass = () => {
   const low = createLowPass()
   return (value, hertz) => value - low(value, hertz)
-}
-
-const smooth = (share) => {
-  const t = Math.min(1, Math.max(0, share))
-  return t * t * (3 - 2 * t)
 }
 
 /** Goes up in `rise` seconds from `start`, and then dies away. */
@@ -102,31 +93,6 @@ const render = (seconds, at, peak) => {
     const round = Math.tanh((1.8 * each) / most) / Math.tanh(1.8)
     return round * ends * peak
   })
-}
-
-const write = (name, samples) => {
-  const file = new Uint8Array(44 + 2 * samples.length)
-  const view = new DataView(file.buffer)
-  const text = (at, letters) =>
-    [...letters].forEach((each, i) => view.setUint8(at + i, each.charCodeAt(0)))
-  text(0, "RIFF")
-  view.setUint32(4, file.length - 8, true)
-  text(8, "WAVEfmt ")
-  view.setUint32(16, 16, true)
-  view.setUint16(20, 1, true)
-  view.setUint16(22, 1, true)
-  view.setUint32(24, RATE, true)
-  view.setUint32(28, 2 * RATE, true)
-  view.setUint16(32, 2, true)
-  view.setUint16(34, 16, true)
-  text(36, "data")
-  view.setUint32(40, 2 * samples.length, true)
-  samples.forEach((each, i) =>
-    view.setInt16(44 + 2 * i, Math.round(each * 32767), true),
-  )
-  const path = new URL(`../assets/sfx/${name}.wav`, import.meta.url)
-  writeFileSync(path, file)
-  console.log(`${path.pathname}: ${(file.length / 1024).toFixed(0)} kB`)
 }
 
 // In seconds, sizes and hertz: see `createCrack` and `createRoll`.

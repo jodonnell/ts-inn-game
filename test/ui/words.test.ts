@@ -3,7 +3,8 @@ import { createGameText, getGameLocale } from "@/src/old/game/localization"
 import { CONFIG } from "@/src/sim/config"
 import { DIALOGUE, type LineId } from "@/src/sim/dialogue"
 import { clockAt } from "@/src/sim/clock"
-import { createWords, localeOf, LOCALES } from "@/src/ui/words"
+import { STAFF_TEXTS } from "@/src/ui/StaffTexts"
+import { createWords, localeOf, LOCALES, type TextId } from "@/src/ui/words"
 
 const lineIds = Object.keys(DIALOGUE) as LineId[]
 const choiceIds = Object.values(DIALOGUE).flatMap(({ choices }) =>
@@ -105,6 +106,32 @@ describe("the words of hints", () => {
   })
 })
 
+describe.each(LOCALES)("the texts of the staff in %s", (locale) => {
+  const words = createWords(locale)
+
+  it("can be read while they are there, even by a slow reader", () => {
+    const { steps, textsApart } = CONFIG.scene
+    const wordsIn = (...ids: TextId[]) =>
+      ids
+        .map((id) => `${STAFF_TEXTS[id].from} ${words.text(id)}`)
+        .join(" ")
+        .split(" ").length
+    const secondsFor = (...ids: TextId[]) => wordsIn(...ids) / 3
+    const seconds = (count: number) => count / CONFIG.stepsPerSecond
+    expect(secondsFor("sick", "quits")).toBeLessThan(seconds(steps.texts))
+    expect(secondsFor("quits")).toBeLessThan(seconds(steps.texts - textsApart))
+  })
+
+  it("came shortly before the game starts, one after the other", () => {
+    const [sick, quits] = [STAFF_TEXTS.sick, STAFF_TEXTS.quits].map(
+      ({ at: { hour, minute } }) => 60 * hour + minute,
+    )
+    expect(sick).toBeGreaterThan(CONFIG.startMinute - 60)
+    expect(quits).toBeGreaterThan(sick)
+    expect(quits).toBeLessThan(CONFIG.startMinute)
+  })
+})
+
 describe("the words of the clock", () => {
   const start = clockAt(0)
 
@@ -139,6 +166,7 @@ it("has every word in both languages, none of them the same", () => {
       ...[words.taken(1), words.taken(2)],
       ...[words.play(), words.skip(), words.shout()],
       ...[words.skipWaiting(), words.skipWaitedFor()],
+      ...[words.text("sick"), words.text("quits")],
       ...(["mud", "bed", "leak"] as const).flatMap((job) => [
         words.job(job),
         words.working(job),

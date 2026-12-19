@@ -4,12 +4,12 @@ import { CONFIG, type Config } from "@/src/sim/config"
 import type { LineId } from "@/src/sim/dialogue"
 import { interactionsOf, type TapTarget } from "@/src/sim/interaction"
 import { jobsIn, type Job } from "@/src/sim/jobs"
-import { sceneAt } from "@/src/sim/scene"
+import { sceneAt, sceneTexts } from "@/src/sim/scene"
 import type { GameState, Player } from "@/src/sim/state"
 import { keyToGive } from "@/src/sim/talking"
 import type { World } from "@/src/sim/world"
 import type { Pictures } from "./pictures"
-import type { TapHint } from "./words"
+import type { TapHint, TextId } from "./words"
 
 /** Someone in the inn. */
 export type Person = Readonly<{ kind: "player" | "guest"; id: string }>
@@ -51,6 +51,29 @@ const isShouting = (state: GameState, config: Config) => {
   )
 }
 
+/** The texts of the staff in the order they come. */
+const TEXT_IDS: readonly TextId[] = ["sick", "quits"]
+
+export type TextsHud = Readonly<{
+  /** Those that are there. */
+  come: readonly TextId[]
+  /** They fade out, as the manager gets up. */
+  isLeaving: boolean
+}>
+
+/** How long they still are there to fade: a little longer than ui.css takes. */
+const LEAVING_SECONDS = 0.35
+
+const textsFor = (state: GameState, config: Config): TextsHud | null => {
+  const now = sceneAt(state, 0, config)
+  if (!now) return null
+  const isLeaving = now.part === "getUp"
+  if (isLeaving && now.seconds > LEAVING_SECONDS) return null
+  const at = sceneTexts(config)
+  const come = TEXT_IDS.filter((_, i) => at[i] <= state.step)
+  return come.length > 0 ? { come, isLeaving } : null
+}
+
 /**
  * All that is shown over the game for one player, but for where it is and how
  * far jobs are: those change all the time, and this only now and then.
@@ -62,6 +85,8 @@ export type Hud = Readonly<{
   scene: SceneHud | null
   /** Whether the manager in bed shouts now, or just has. */
   shout: boolean
+  /** What the staff have texted, or null when nothing of it is shown. */
+  texts: TextsHud | null
   /** What they are being told. */
   line: LineId | null
   /** What a tap and a hold would do, for the hint. Null while they work. */
@@ -122,6 +147,7 @@ export const hudOf = (
     clock: scene ? null : clock,
     scene,
     shout: isShouting(current, config),
+    texts: textsFor(current, config),
     line: player.talk?.line ?? null,
     tap: tap && !isWorking ? hintFor(world, current, player, tap) : null,
     hold: hold && !isWorking ? hold.type : null,

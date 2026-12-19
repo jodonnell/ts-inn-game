@@ -374,11 +374,15 @@ const MILKY = 0xf6ecdc
 export const createShine = () => {
   const pane = createPane()
   const shade = createBulb()
+  /** Of a phone. It has the shader of bulbs, so it needs none of its own. */
+  const screen = createBulb()
   const halo = createHalo()
   const beam = createBeam()
+  const screenLight = new Color(0x6a9bff).multiplyScalar(0.55)
   return {
     pane,
     shade,
+    screen,
     /** The light in the air of a room. */
     inAir(room: RoomMap): Group {
       const group = new Group()
@@ -420,8 +424,13 @@ export const createShine = () => {
         .copy(sun.color)
         .multiplyScalar((BEAM.strength * sun.strength) / 18)
     },
+    /** How far the screens of phones are on, from 0 to 1. */
+    lightScreens(level: number) {
+      screen.uniforms.uLight.value.copy(screenLight).multiplyScalar(level)
+    },
     dispose() {
-      for (const material of [pane, shade, halo, beam]) material.dispose()
+      for (const material of [pane, shade, screen, halo, beam])
+        material.dispose()
     },
   }
 }

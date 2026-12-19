@@ -91,3 +91,7 @@
 - (opening 6) What does the manager shout in Spanish? Default: "¡Un momento!", which is more usual there than "¡Un minuto!".
 - (opening 6) The first player is the manager, and only they shout. A third and fourth player stand in the dark room. Default: fine until there are more than two.
 - (opening 6) The mustard cushion of the daybed now lies at its north end in play too, to lay a head on. Default: it stays there.
+- (opening 7) Who are the two, and is their tone right? Default: Nora, who is sick, and Hugo, who quits. Neither name is used for anything else. The words are in `src/ui/words.ts`.
+- (opening 7) Nobody has listened to the phone's buzz yet. Too loud, or too faint on small speakers? Default: 0.4 of full loudness, in `src/ui/sounds.ts`.
+- (opening 7) The first text comes while "One minute!" still shows, for 1.1 seconds. Should it wait? Default: no, so that there is time to read both.
+- (opening 7) The phone stays on the nightstand in play and does nothing. Should the texts be readable there later? Default: no.

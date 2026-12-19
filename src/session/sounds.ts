@@ -1,13 +1,13 @@
 import { CONFIG, type Config } from "@/src/sim/config"
 import { playStepAt } from "@/src/sim/clock"
 import { hearsBell } from "@/src/sim/opening"
-import { sceneRings, sceneStrikes } from "@/src/sim/scene"
+import { sceneRings, sceneStrikes, sceneTexts } from "@/src/sim/scene"
 import type { GameState } from "@/src/sim/state"
 import { nearnessOf, strikesOf, type Strike } from "@/src/sim/storm"
 import type { World } from "@/src/sim/world"
 
 /** What can be heard in the inn. */
-export type Sound = "bell" | "drip" | "thunderclap" | "rumble"
+export type Sound = "bell" | "drip" | "thunderclap" | "rumble" | "buzz"
 
 /** From strikes at least this near, thunder cracks before it rolls. */
 const CRACKS = 0.5
@@ -62,6 +62,8 @@ export const createEars = ({
     scene: [
       ...sceneRings(config).map((step): Cue => ({ step, sound: "bell" })),
       ...thunderOf(sceneStrikes(config)),
+      // The phone, on the nightstand
+      ...sceneTexts(config).map((step): Cue => ({ step, sound: "buzz" })),
     ],
     play: thunderOf(strikesOf(config)),
   }
@@ -83,7 +85,7 @@ export const createEars = ({
     const due = isScene
       ? dueIn(cues.scene, last.step, state.step)
       : dueIn(cues.play, playStepAt(last), playStepAt(state))
-    // The whole inn hears thunder.
+    // The whole inn hears thunder, and everyone in the scene the phone.
     if (due && (due !== "bell" || hearsBell(world, room))) play(due)
   }
 }

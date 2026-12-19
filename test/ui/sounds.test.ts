@@ -57,6 +57,24 @@ describe("createSounds", () => {
     expect(far).toBeLessThan(near)
   })
 
+  it("buzzes softly for a text, and never for one from long ago", async () => {
+    sounds = createSounds()
+    sounds.play("buzz")
+    await wait()
+    expect(Howl.started).toEqual(["buzz"])
+    const { volume } = Howl.of("buzz").options
+    expect(volume).toBeLessThan(Howl.of("thunderclap").options.volume!)
+
+    sounds.dispose()
+    Howl.loadsAtOnce = false
+    sounds = createSounds()
+    sounds.play("buzz")
+    await wait(1000)
+    Howl.of("buzz").finishLoading()
+    await wait()
+    expect(Howl.started).toEqual(["buzz"])
+  })
+
   it("plays no thunder long after its flash", async () => {
     const context = (Howler.ctx = new FakeContext(true))
     sounds = createSounds()
@@ -320,7 +338,7 @@ describe("createSounds", () => {
     await setHidden(false)
     expect(Howl.started).toEqual([])
     expect(Howl.all.map(({ isUnloaded }) => isUnloaded)).toEqual(
-      Array(4).fill(true),
+      Array(5).fill(true),
     )
   })
 })

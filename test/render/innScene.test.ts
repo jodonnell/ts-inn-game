@@ -29,7 +29,7 @@ import { lampSpots } from "@/src/render/wallThings"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState, type Mud } from "@/src/sim/state"
-import { sceneStrikes } from "@/src/sim/scene"
+import { sceneStrikes, sceneTexts } from "@/src/sim/scene"
 import { strikesOf } from "@/src/sim/storm"
 import { isStuck } from "@/src/sim/walking"
 import type { Place } from "@/src/sim/world"
@@ -811,6 +811,34 @@ describe("people in bed in the opening scene", () => {
       expect(at.distanceTo(shown[i])).toBeLessThan(0.02)
     })
     late.dispose()
+  })
+})
+
+describe("the phone by the bed", () => {
+  const [first] = sceneTexts()
+  const screenAt = (step: number, playFrom: number | null = null) => {
+    const { scene } = sceneOf(game({ ann: ownRoom }, { step, playFrom }))
+    const screen = find(scene, "screen") as Mesh
+    const { uLight } = (screen.material as ShaderMaterial).uniforms
+    return { scene, screen, light: (uLight.value as Color).b }
+  }
+
+  it("has a screen that shines from the first text until they get up", () => {
+    expect(screenAt(first - 1).screen.visible).toBe(false)
+    const { scene, screen, light } = screenAt(first + 10)
+    expect(screen.visible).toBe(true)
+    const middle = new Box3().setFromObject(screen).getCenter(new Vector3())
+    expect(seenAt(scene, middle)).toBe("screen")
+    const fading = screenAt(363)
+    expect(fading.screen.visible).toBe(true)
+    expect(fading.light).toBeLessThan(light)
+    expect(screenAt(375).screen.visible).toBe(false)
+  })
+
+  it("is dark in play, and soon after the scene is skipped", () => {
+    expect(screenAt(0, 0).screen.visible).toBe(false)
+    expect(screenAt(390, 390).screen.visible).toBe(false)
+    expect(screenAt(first + 20, first + 10).screen.visible).toBe(false)
   })
 })
 

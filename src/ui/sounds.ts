@@ -1,5 +1,6 @@
 import { Howl, Howler } from "howler"
 import bell from "@/assets/sfx/bell.mp3"
+import buzz from "@/assets/sfx/buzz.wav"
 import drip from "@/assets/sfx/drip.wav"
 import rumble from "@/assets/sfx/rumble.wav"
 import thunderclap from "@/assets/sfx/thunderclap.wav"
@@ -14,9 +15,11 @@ import type { Sound } from "@/src/session/sounds"
 const SOUNDS = {
   bell: { src: bell, volume: 1, patience: 10000 },
   drip: { src: drip, volume: 0.25, patience: 250 },
-  // Both are made by scripts/make-thunder.mjs.
+  // Both thunders are made by scripts/make-thunder.mjs.
   thunderclap: { src: thunderclap, volume: 0.7, patience: 500 },
   rumble: { src: rumble, volume: 0.45, patience: 500 },
+  // A phone's, made by scripts/make-buzz.mjs
+  buzz: { src: buzz, volume: 0.4, patience: 500 },
 } satisfies Record<Sound, object>
 
 /**
@@ -91,6 +94,7 @@ export const createSounds = (): Sounds => {
     drip: load(SOUNDS.drip),
     thunderclap: load(SOUNDS.thunderclap),
     rumble: load(SOUNDS.rumble),
+    buzz: load(SOUNDS.buzz),
   }
 
   // Safari may allow sound only if it is asked within the press that starts the

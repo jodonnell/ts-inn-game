@@ -225,6 +225,67 @@
   rotate: 45deg;
 }
 
+/*
+ * What a phone shows as texts come: dark glass, so that it isn't one of the
+ * game's own notes. They go beside the bed, and over it in a tall window.
+ */
+.texts {
+  position: absolute;
+  top: clamp(0.75rem, 8vh, 6rem);
+  right: 0.75rem;
+  /* Clear of the shout, which is still there as the first one comes */
+  left: max(57%, 50% + 4rem);
+  display: grid;
+  gap: 0.6em;
+  max-width: 23em;
+  font-family: system-ui, sans-serif;
+}
+
+@media (max-aspect-ratio: 4/5) {
+  .texts {
+    top: 0.75rem;
+    left: 0.75rem;
+    margin: 0 auto;
+  }
+}
+
+/* Clear of the Skip button too */
+@media (max-height: 400px) {
+  .texts {
+    font-size: 0.82em;
+  }
+}
+
+.text {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.1em 0.8em;
+  align-items: baseline;
+  padding: 0.6em 0.95em 0.75em;
+  border: 1px solid rgb(190 214 255 / 28%);
+  border-radius: 1.15em;
+  background: #1b2433;
+  box-shadow: 0 0 1.6em rgb(140 180 255 / 22%);
+  color: #f3f6fb;
+}
+
+.text time {
+  justify-self: end;
+  color: #a9b8d0;
+  font-size: 0.8em;
+  font-variant-numeric: tabular-nums;
+}
+
+.text p {
+  grid-column: 1 / -1;
+  font-size: 1.2em;
+  text-wrap: balance;
+}
+
+.texts[data-leaving="true"] {
+  opacity: 0;
+}
+
 .conversation {
   position: absolute;
   bottom: 1rem;
@@ -322,6 +383,14 @@
     animation: shouted 0.18s ease-out;
   }
 
+  .text {
+    animation: text-comes 0.25s ease-out;
+  }
+
+  .texts[data-leaving="true"] {
+    transition: opacity 0.3s ease-in;
+  }
+
   .clock {
     animation: appears 0.33s ease-out;
   }
@@ -329,6 +398,13 @@
   @keyframes appears {
     from {
       opacity: 0;
+    }
+  }
+
+  @keyframes text-comes {
+    from {
+      opacity: 0;
+      translate: 0 -0.6rem;
     }
   }
 
