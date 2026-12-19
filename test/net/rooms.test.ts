@@ -54,10 +54,10 @@ describe("an invite link", () => {
     )
   })
 
-  it("leads to the same of the two games", () => {
+  it("leads to the new game, without the ?new of older links", () => {
     const link = inviteLink("https://a.example/?new&locale=es", "ABC234")
+    expect(link).toBe("https://a.example/#room=ABC234")
     expect(chooseGame(new URL(link).search)).toBe("new")
-    expect(link).not.toContain("locale")
     expect(codeInLink(link)).toBe("ABC234")
   })
 

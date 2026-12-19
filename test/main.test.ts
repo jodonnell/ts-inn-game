@@ -29,15 +29,15 @@ describe("main", () => {
     vi.restoreAllMocks()
   })
 
-  it("loads and starts only the old game by default", async () => {
-    const { loaded, startOldGame } = await loadMain("?e2e=1")
+  it("loads and starts only the old game with ?old", async () => {
+    const { loaded, startOldGame } = await loadMain("?old&e2e=1")
 
     await vi.waitFor(() => expect(startOldGame).toHaveBeenCalledOnce())
     expect(loaded).toEqual(["old"])
   })
 
-  it("loads and starts only the new game with ?new", async () => {
-    const { loaded, startNewGame } = await loadMain("?new&e2e")
+  it("loads and starts only the new game by default", async () => {
+    const { loaded, startNewGame } = await loadMain("?e2e")
 
     await vi.waitFor(() => expect(startNewGame).toHaveBeenCalledOnce())
     expect(loaded).toEqual(["new"])
@@ -50,7 +50,7 @@ describe("main", () => {
     vi.doMock("@/src/old/game/bootstrap", () => ({
       startGame: () => Promise.reject(error),
     }))
-    vi.stubGlobal("window", { location: { search: "" } })
+    vi.stubGlobal("window", { location: { search: "?old" } })
 
     await import("@/main")
 

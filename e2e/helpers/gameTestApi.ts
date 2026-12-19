@@ -2,7 +2,7 @@ import type {} from "@/src/old/game/testHooks"
 import { expect, type Page } from "@playwright/test"
 
 export const gotoGame = async (page: Page, fixture?: string) => {
-  const search = fixture ? `?e2e=1&fixture=${fixture}` : "?e2e=1"
+  const search = fixture ? `?old&e2e=1&fixture=${fixture}` : "?old&e2e=1"
   await page.goto(`/${search}`)
   await page.waitForFunction(() => Boolean(window.__gameTestApi))
 }

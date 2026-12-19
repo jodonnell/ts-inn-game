@@ -1,7 +1,7 @@
 # Commands
 
 ```
-npm run dev -> http://localhost:5173/
+npm run dev -> http://localhost:5173/ (the old 2D game: http://localhost:5173/?old)
 npm run test
 npm run lint
 npm run prettier

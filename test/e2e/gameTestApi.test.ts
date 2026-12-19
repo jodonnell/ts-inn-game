@@ -19,7 +19,7 @@ describe("gameTestApi", () => {
 
     await gotoGame(page as never)
 
-    expect(page.goto).toHaveBeenCalledWith("/?e2e=1")
+    expect(page.goto).toHaveBeenCalledWith("/?old&e2e=1")
     expect(page.waitForFunction).toHaveBeenCalledTimes(1)
     expect(page.waitForFunction).toHaveBeenCalledWith(expect.any(Function))
   })
@@ -32,7 +32,7 @@ describe("gameTestApi", () => {
 
     await gotoGame(page as never, "teleport")
 
-    expect(page.goto).toHaveBeenCalledWith("/?e2e=1&fixture=teleport")
+    expect(page.goto).toHaveBeenCalledWith("/?old&e2e=1&fixture=teleport")
     expect(page.waitForFunction).toHaveBeenCalledTimes(1)
     expect(page.waitForFunction).toHaveBeenCalledWith(expect.any(Function))
   })

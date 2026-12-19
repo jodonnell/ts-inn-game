@@ -6,7 +6,7 @@ using its working code where it fits and skipping what it tried and dropped.
 
 > **Under way,** after stage 2 of `multiplayer-core-plan.md` and before its stage 3: the user played the new
 > game and approved it, apart from how it looks. The core plan did or replaced stage 0 and items 1.1, 1.2,
-> 1.9, 1.11 and 1.12 here. There is no `?view=3d`: the new game, `?new`, is 3D from the start. Where an item
+> 1.9, 1.11 and 1.12 here. There is no `?view=3d`: the new game is 3D from the start. Where an item
 > names `roomState`, `roomLoader.ts` or PixiJS, read the new core instead. There are no Tiled maps either:
 > scenery (1.3) is written as data beside the rooms.
 >

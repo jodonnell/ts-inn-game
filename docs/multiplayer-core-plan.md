@@ -81,7 +81,7 @@ being needed in more places at once than you have people.
 - [x] 0.2 **Checks that cover everything.** Quote the file patterns in `package.json`, which skip nested
       folders, and type-check `src/`.
 - [x] 0.3 **Set the old game aside.** Move it to `src/old/`, changing only import paths. The new one starts
-      with `?new`.
+      with `?new`. (Since stage 3 it starts by itself, and the old one with `?old`.)
 - [x] 0.4 **The new folders,** React, and the lint rules between folders, with Hue And Me's test of them.
 
 ## Stage 1: the rules, with no screen
@@ -222,7 +222,6 @@ being needed in more places at once than you have people.
       - 3.7: `e2e/lobby.spec.ts` has two pages meet, play and come back over real WebRTC. Its
         `__newGameTestBroker`, only read with `?e2e`, keeps them on this computer.
       - 4.2: what the browser keeps goes through `src/session/memory.ts`, which does without storage.
-      - 5.1: `inviteLink` still needs `?new`.
 - [x] 3.6 **Dropping out and coming back.** Whoever left keeps their place and their key. If the host leaves,
       the game ends for both until it's hosted again.
 

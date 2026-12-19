@@ -27,13 +27,13 @@ test("starts the new game without loading the old one", async ({ page }) => {
   expect(requests.filter((url) => /pixi|\/src\/old\//.test(url))).toEqual([])
 })
 
-test("starts the old game by default without loading the new one", async ({
+test("starts the old game with ?old, without loading the new one", async ({
   page,
 }) => {
   const requests: string[] = []
   page.on("request", (request) => requests.push(request.url()))
 
-  await page.goto("/?e2e=1")
+  await page.goto("/?old&e2e=1")
 
   await expect(page.locator("canvas").first()).toBeVisible()
   expect(requests.filter((url) => /\/src\/old\//.test(url))).not.toEqual([])
@@ -294,7 +294,7 @@ test("says so when the browser can't draw in 3D", async ({ page }) => {
   await page.addInitScript(() => {
     HTMLCanvasElement.prototype.getContext = () => null
   })
-  await page.goto("/?new")
+  await page.goto("/")
   await page.getByRole("button", { name: "Play alone" }).click()
   await expect(page.getByRole("alert")).toContainText("WebGL")
   await expect(page.locator("canvas")).toHaveCount(0)

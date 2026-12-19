@@ -60,9 +60,7 @@ export const createGuestId = () => peerIdOf(randomText(TOKEN_LENGTH))
 /** The address that leads a friend to a room, from the address of this page. */
 export const inviteLink = (page: string, code: string): string => {
   const link = new URL(page)
-  const isNew = link.searchParams.has("new")
-  // Until item 5.1, the old game starts without it.
-  link.search = isNew ? "new" : ""
+  link.search = ""
   // What comes after # is never sent to the web server, so it can't log it.
   link.hash = `room=${code}`
   return link.href
