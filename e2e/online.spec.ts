@@ -86,6 +86,17 @@ test("two pages link directly, and know when one goes", async ({
   await heardBy(host).toEqual([{ n: [1, long] }, 2])
   await heardBy(guest).toEqual(["back"])
 
+  // What doesn't fit on its way at once waits, until it has all gone out.
+  const waiting = await host.evaluate((long) => {
+    const link = window.online.links.at(-1)!
+    for (let i = 0; i < 10; i += 1) link.send(long)
+    return link.waiting()
+  }, long)
+  expect(waiting).toBeGreaterThan(1_000_000)
+  await expect
+    .poll(() => host.evaluate(() => window.online.links.at(-1)!.waiting()))
+    .toBe(0)
+
   // Sooner than silence would tell.
   await guest.close()
   await heardBy(host, 3000).toContain("closed: gone")

@@ -57,6 +57,13 @@ type SeatOptions = LoopTime &
 
 type Playing = Omit<SeatOptions, "claim" | "openTransport" | "seat">
 
+/**
+ * With more than this still waiting for a slow network, new states aren't sent,
+ * as they would only come later and later. A state takes about 500 bytes in a
+ * new game, and more than all of this with much mud about.
+ */
+const MOST_WAITING_BYTES = 2048
+
 /** Warns once. Else a mistake in the checks would leave no trace. */
 const createRefusal = () => {
   let isSaid = false
@@ -93,11 +100,16 @@ const host = (
     game ??= createLocalGame({
       seed: seed(),
       scene,
+      keepsGoing: true,
       players: { [PLAYERS[1]]: controls, [PLAYERS[2]]: inputs },
       ...time,
     })
     // It gets the first state here, before the game starts, or any later one.
+    let isFirst = true
     const unwatch = game.watch((state) => {
+      // Each has everything in it, so the next that is sent makes up for it.
+      if (!isFirst && connection.waiting() > MOST_WAITING_BYTES) return
+      isFirst = false
       connection.send({ kind: "state", state } satisfies StateMessage)
     })
     connection.onClose(() => {
@@ -128,6 +140,9 @@ const host = (
         if (sent.number <= lastNumber) return
         lastNumber = sent.number
         inputs.add(sent.input)
+        // Some systems let the timers of a hidden window wait for up to a quarter
+        // of a second. What comes from outside is on time, so it runs what is due.
+        game?.getFrame()
       },
     })
   })

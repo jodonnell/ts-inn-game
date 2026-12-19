@@ -111,6 +111,8 @@ export const createPeerTransport = ({
   const addLink = (channel: DataConnection, closeWire: () => void) => {
     const { connection, receive, lose } = createLink({
       send: (text) => void channel.send(text),
+      // PeerJS takes it away once the channel is closed.
+      waiting: () => channel.dataChannel?.bufferedAmount ?? 0,
       close: closeWire,
     })
     channel.on("data", receive)

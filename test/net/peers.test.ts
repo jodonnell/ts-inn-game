@@ -350,3 +350,19 @@ it("brings everything late but in order on a slow network", async () => {
   await settle(1)
   expect(one.heard).toEqual([1, 2].map((n) => [1, n]))
 })
+
+it("tells how much still waits to be sent on a narrow network", async () => {
+  const { one, two } = await link()
+  // It takes a second for ten of these, and they go out one after another.
+  net.network.bytesPerSecond = 10_000
+  const [connection] = one.connections
+  const message = "x".repeat(970)
+  for (let n = 0; n < 10; n += 1) connection.send(message)
+  expect(connection.waiting()).toBeCloseTo(10_000, -3)
+  await settle(500)
+  expect(connection.waiting()).toBeCloseTo(5000, -3)
+  expect(two.heard).toHaveLength(5)
+  await settle(700)
+  expect(connection.waiting()).toBe(0)
+  expect(two.heard).toHaveLength(10)
+})

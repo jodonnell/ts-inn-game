@@ -52,6 +52,16 @@ export const itIsATransport = (createNetwork: () => Network) => {
     expect(guest.heard).toEqual([[1, "back"]])
   })
 
+  it("has nothing waiting to be sent on a network that keeps up", async () => {
+    const { host, settle } = await link()
+    const [connection] = host.connections
+    for (let n = 0; n < 5; n += 1) {
+      expect(connection.waiting()).toBe(0)
+      connection.send({ n })
+      await settle()
+    }
+  })
+
   it("brings what was sent before a link closes, and nothing after", async () => {
     const { host, guest, settle } = await link()
     const [connection] = guest.connections

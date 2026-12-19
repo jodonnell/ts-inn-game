@@ -25,7 +25,7 @@ export type Game = Readonly<{
    * watching.
    */
   watch: Watchers<GameState>["watch"]
-  /** Runs the game, except while the page is hidden. */
+  /** Runs the game. While the page is hidden, it pauses unless others play too. */
   start: () => void
   stop: () => void
 }>
@@ -35,6 +35,8 @@ type LocalGameOptions = LoopTime &
     seed: number
     /** It starts with the opening scene, and not at once with play. */
     scene?: boolean
+    /** It goes on while the page is hidden, as somebody else plays in it too. */
+    keepsGoing?: boolean
     /** Where each player's input comes from, by player id. */
     players: Readonly<Record<string, InputSource>>
   }>

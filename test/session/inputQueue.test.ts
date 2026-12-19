@@ -37,9 +37,22 @@ describe("with nothing waiting", () => {
     expect(take(6)).toEqual([all, late, late, late, late, late])
   })
 
-  it("then has them stand still with nothing held", () => {
-    add(input({ ...hold, moveX: 1 }))
+  it("then has them stand still", () => {
+    add(right)
     expect(take(8).slice(6)).toEqual([NO_INPUT, NO_INPUT])
+  })
+
+  it("has them hold E for a second, so a stall doesn't end a hold", () => {
+    add(input({ ...hold, moveX: 1 }))
+    const late = input({ ...hold, isLate: true })
+    expect(take(22).slice(6)).toEqual([
+      ...Array<PlayerInput>(15).fill(late),
+      NO_INPUT,
+    ])
+    add(press)
+    take(11)
+    add(hold, NO_INPUT)
+    expect(take(2)).toEqual([hold, NO_INPUT])
   })
 
   it("has them stand still at once when all is let go", () => {

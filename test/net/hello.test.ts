@@ -10,6 +10,7 @@ const openEnd = (version?: number) => {
   let receive: (message: unknown) => void = () => {}
   const connection: Connection = {
     send: (message) => sent.push(message),
+    waiting: () => 0,
     onMessage: (listener) => (receive = listener),
     onClose: () => {},
     close: vi.fn(),

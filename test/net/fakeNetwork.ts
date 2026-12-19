@@ -22,6 +22,8 @@ export const createFakeNetwork = () => {
   const network = {
     /** How long everything takes one way, from now on. */
     delayMs: 0,
+    /** How much gets through each way of a link, from now on. */
+    bytesPerSecond: Infinity,
     /** Set it with `setBroker`, unless it is to go silent. */
     broker: "up" as "up" | "down" | "silent",
     /** What comes of two who are introduced to each other. */
@@ -38,6 +40,9 @@ export const createFakeNetwork = () => {
     readonly serialization: string
     readonly reliable: boolean
     private lastArrival = 0
+    /** When everything sent so far has gone out. */
+    private allOutAt = 0
+    readonly dataChannel = { bufferedAmount: 0 }
 
     constructor({
       serialization = "binary",
@@ -50,11 +55,22 @@ export const createFakeNetwork = () => {
     /** In order, also when the delay changes. */
     private toOther(arrive: (other: FakeChannel) => void) {
       const { other } = this
-      const arrival = Math.max(Date.now() + network.delayMs, this.lastArrival)
+      const out = Math.max(Date.now(), this.allOutAt)
+      const arrival = Math.max(out + network.delayMs, this.lastArrival)
       this.lastArrival = arrival
       setTimeout(() => {
         if (other && !this.isCut) arrive(other)
       }, arrival - Date.now())
+    }
+    /** Has it wait until what was sent before is out. */
+    private queue(bytes: number) {
+      const takes = (1000 * bytes) / network.bytesPerSecond
+      this.allOutAt = Math.max(Date.now(), this.allOutAt) + takes
+      this.dataChannel.bufferedAmount += bytes
+      setTimeout(
+        () => (this.dataChannel.bufferedAmount -= bytes),
+        this.allOutAt - Date.now(),
+      )
     }
     start() {
       this.open = true
@@ -64,7 +80,9 @@ export const createFakeNetwork = () => {
     send(data: unknown) {
       if (!this.open) throw new Error("The channel isn't open")
       // PeerJS takes the browser's refusal for the end of the channel.
-      if (Buffer.byteLength(String(data)) > MAX_BYTES) return this.close()
+      const bytes = Buffer.byteLength(String(data))
+      if (bytes > MAX_BYTES) return this.close()
+      this.queue(bytes)
       // A real one, too, drops what it still has to send when it closes.
       this.toOther(
         (other) => this.open && other.open && other.emit("data", data),

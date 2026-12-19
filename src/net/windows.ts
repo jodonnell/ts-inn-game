@@ -64,6 +64,8 @@ export const createWindowTransport = (
       send(message) {
         if (ends.has(link)) post({ kind: "data", link, message })
       },
+      // A browser hands it over at once, and doesn't tell if nobody reads it.
+      waiting: () => 0,
       onMessage: (listener) => onMessage.push(listener),
       onClose: (listener) => onClose.push(listener),
       close(reason = "gone") {

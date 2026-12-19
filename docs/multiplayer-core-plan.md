@@ -166,9 +166,21 @@ being needed in more places at once than you have people.
       - 4.1: loading can use `stateOf` too. It refuses fields it doesn't know, so an older save must be
         brought up to date first. It only says whether a state is right, not what is wrong.
 
-- [ ] 3.3 **The host's loop:** runs the rules, sends the state, keeps going in a hidden tab. A new game's
+- [x] 3.3 **The host's loop:** runs the rules, sends the state, keeps going in a hidden tab. A new game's
       very first state must reach the guest, or they never hear the bell. A state older than the last
       is dropped.
+
+      **From 3.3, for the next items:** with `keepsGoing`, the loop is woken by a worker's timer instead
+      of frames, and drawing still brings it up to date first. Each input from window 2 does so too, as
+      a hidden Chrome window on a Mac can get its timers a quarter of a second late. New states aren't
+      sent while more than 2 KB still waits (`Connection.waiting`), so the guest can miss some.
+      `test/session/online.test.ts` plays two windows over a slow or narrow network.
+
+      - 3.4: only states are left out on a narrow link, never inputs. A stall of up to a second no longer
+        ends a hold, but walking stops after a quarter of a second. Window 2 still pauses while hidden.
+      - 3.5: the words for `lost` still ask to keep both windows in view, which only window 2 needs now.
+      - 3.6: the host's game also goes on, hidden or not, after the friend has gone.
+
 - [ ] 3.4 **The guest's loop:** moves itself at once and is corrected. Going through a door is the new case
       Hue And Me never had, so test it with delay and lost time.
 

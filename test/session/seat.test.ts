@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { CloseReason, Connection, Transport } from "@/src/net/connection"
 import { VERSION } from "@/src/net/hello"
+import type { StateMessage } from "@/src/net/messages"
 import { createWindowTransport } from "@/src/net/windows"
 import type { InputSource } from "@/src/session/controls"
 import type { Game } from "@/src/session/localGame"
@@ -101,6 +102,9 @@ const openWindow = async (
     controls,
     stop,
     pass: frames.pass,
+    passUnseen: frames.passUnseen,
+    passHeldUp: frames.passHeldUp,
+    timers: frames.timers,
     status: () => views.at(-1)?.status,
     game: () => views.at(-1)!.game!,
     state: () => views.at(-1)!.game!.getFrame().current,
@@ -249,6 +253,28 @@ describe("two windows", () => {
       expect(map).toBe(time % 2 ? "room-1" : "hallway")
     }
   })
+})
+
+it("goes on with a job in window 2 through a stall of half a second", async () => {
+  const { one, two } = await openBoth()
+  const times = (count: number, what: Partial<PlayerInput>) =>
+    Array<Partial<PlayerInput>>(count).fill(what)
+  // Along the hallway, into room 2 and to the leak
+  two.do([...times(38, east), press, {}, {}, ...times(19, { moveY: 1 })])
+  play(62, one, two)
+  two.do([...times(24, east), press], hold)
+  play(40, one, two)
+  const worked = () => one.state().fixtures["leak-1"].work
+  const before = worked()
+  expect(before).toBeGreaterThan(5)
+  play(10, one)
+  expect(worked()).toBe(before + 10)
+  play(10, one, two)
+  expect(worked()).toBe(before + 20)
+
+  // With nothing from it for longer, it ends.
+  play(100, one)
+  expect(worked()).toBe(0)
 })
 
 describe("the opening scene", () => {
@@ -413,8 +439,27 @@ describe("when window 2 hears nothing", () => {
     play(2, one, two)
     expect(two.views.map(({ status }) => status)).not.toContain("lost")
   })
+})
 
-  it("forgets what was pressed while window 1 was hidden", async () => {
+describe("when window 1 is hidden", () => {
+  it("has the game go on at its pace, and tells window 2 of every step", async () => {
+    const { one, two } = await openBoth()
+    play(5, one, two)
+    const seen: number[] = []
+    two.game().watch(({ step }) => seen.push(step))
+    const { step } = one.state()
+    setVisibility("hidden")
+    for (let i = 0; i < 40; i += 1) {
+      one.passUnseen(STEP_MS)
+      channels.deliver()
+    }
+    expect(one.state().step).toBe(step + 40)
+    expect(seen.slice(-40)).toEqual(
+      Array.from({ length: 40 }, (_, index) => step + 1 + index),
+    )
+  })
+
+  it("does what is pressed in window 2 meanwhile, once", async () => {
     const { one, two } = await openBoth()
     play(5, one, two)
     two.do([press])
@@ -422,22 +467,47 @@ describe("when window 2 hears nothing", () => {
     two.pass(STEP_MS)
     setVisibility("hidden")
     channels.deliver()
-    one.pass(STEP_MS * 100)
-    const { step } = one.state()
+    one.passUnseen(STEP_MS * 10)
+    expect(playerIn(one.state(), "p2").place.map).toBe("room-1")
     setVisibility("visible")
-    play(10, one, two)
-    expect(one.state().step).toBeLessThanOrEqual(step + 11)
-    expect(playerIn(one.state(), "p2").place.map).toBe("hallway")
+    play(20, one, two)
+    expect(playerIn(one.state(), "p2").place.map).toBe("room-1")
+  })
+
+  it("steps evenly though its timers come late, as window 2 sends its input", async () => {
+    const { one, two } = await openBoth()
+    play(5, one, two)
+    let { step } = one.state()
+    const seen: number[] = []
+    two.game().watch((state) => seen.push(state.step))
+    for (let i = 0; i < 10; i += 1) {
+      two.pass(STEP_MS)
+      one.passHeldUp(STEP_MS)
+      channels.deliver()
+      expect(seen.at(-1)).toBe((step += 1))
+    }
+  })
+
+  it("starts the game too, and stops it when it is left", async () => {
+    setVisibility("hidden")
+    const { one } = await openBoth({ scene: true })
+    one.passUnseen(STEP_MS * 10)
+    expect(one.state().step).toBe(10)
+    expect(one.heard).toEqual(["bell"])
+    one.game().stop()
+    expect(one.timers()).toBe(0)
   })
 })
 
 /** A link whose other end is the test. */
-const fakeLink = () => {
+const fakeLink = (waiting = 0) => {
   const sent: unknown[] = []
   const onMessage: ((message: unknown) => void)[] = []
   const onClose: ((reason: CloseReason) => void)[] = []
+  const link = { waiting }
   const connection: Connection = {
     send: (message) => sent.push(message),
+    waiting: () => link.waiting,
     onMessage: (listener) => onMessage.push(listener),
     onClose: (listener) => onClose.push(listener),
     close: vi.fn((reason = "gone") => onClose.forEach((each) => each(reason))),
@@ -445,6 +515,8 @@ const fakeLink = () => {
   return {
     sent,
     connection,
+    /** How much waits to go out, for the test to set. */
+    link,
     receive: (message: unknown) => onMessage.forEach((each) => each(message)),
   }
 }
@@ -463,8 +535,8 @@ describe("each link", () => {
     }
     const transport = { listen: take, connect: take, close() {} }
     const each = await openWindow(seat, { transport })
-    const connect = (version: number | null = VERSION) => {
-      const link = fakeLink()
+    const connect = (version: number | null = VERSION, waiting = 0) => {
+      const link = fakeLink(waiting)
       onConnection(link.connection)
       if (version !== null) link.receive({ kind: "hello", version })
       return link
@@ -503,6 +575,26 @@ describe("each link", () => {
     for (const step of [5, 4, 5, 6])
       receive({ kind: "state", state: { ...first, step } })
     expect(seen).toEqual([3, 5, 6])
+  })
+
+  it("is sent no more states while many still wait, and then the last", async () => {
+    const { each, connect } = await withLinks(1)
+    const { sent, link } = connect()
+    const steps = () =>
+      (sent.slice(1) as StateMessage[]).map(({ state }) => state.step)
+    link.waiting = 100_000
+    for (let i = 0; i < 5; i += 1) each.pass(STEP_MS)
+    expect(steps()).toEqual([0])
+    link.waiting = 600
+    each.pass(STEP_MS)
+    each.pass(STEP_MS)
+    expect(steps()).toEqual([0, 6, 7])
+  })
+
+  it("is sent the first state, whatever waits", async () => {
+    const { connect } = await withLinks(1)
+    const { sent } = connect(VERSION, 100_000)
+    expect(sent).toHaveLength(2)
   })
 
   it("tells in both seats that the other window has another version", async () => {

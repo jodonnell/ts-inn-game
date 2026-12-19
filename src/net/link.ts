@@ -3,6 +3,8 @@ import type { CloseReason, Connection } from "./connection"
 /** Brings text to the other end, in order, until either end closes it. */
 export type Wire = Readonly<{
   send: (text: string) => void
+  /** How many bytes of that still wait to go out. */
+  waiting: () => number
   close: () => void
 }>
 
@@ -78,6 +80,7 @@ export const createLink = (wire: Wire) => {
       if (isTooLong(text)) console.warn("A message is too long to send.")
       else wire.send(text)
     },
+    waiting: () => (isOpen ? wire.waiting() : 0),
     onMessage: (listener) => onMessage.push(listener),
     onClose: (listener) => onClose.push(listener),
     close(reason = "gone") {

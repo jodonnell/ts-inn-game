@@ -14,6 +14,11 @@ export type Connection = Readonly<{
    * and may refuse what is longer than 256 KB.
    */
   send: (message: unknown) => void
+  /**
+   * How many bytes of what was sent still wait for the network, as far as this
+   * window can tell. It stays near 0 unless the network can't keep up.
+   */
+  waiting: () => number
   /** Whatever comes is unchecked. Listen right away, to miss nothing. */
   onMessage: (listener: (message: unknown) => void) => void
   /** Called once, when the other side goes or either side closes the link. */

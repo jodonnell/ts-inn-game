@@ -34,7 +34,7 @@
 - (1.9) Should guests block players? In the old game they do, but with guests walking about on their own, one could pin a player in place. Default: players and guests walk through each other, as players do.
 - (1.6) When E could both clean and do something else (mud beside a door or a guest), how should it tell them apart? Default: a quick tap opens or talks when you let go, and holding for a quarter of a second cleans. Where only one is possible, E acts at once. Judge the feel when you play 2.5.
 - (1.6) What happens to a half-done job nobody is working on? The old game loses it slowly while you stand beside it, and all at once when you walk away. Default: it always goes slowly, so a friend can pick up where you left off.
-- (3.3) If a player's input is lost online while E is waiting to be a tap or a hold, should that count as letting go? Default: yes, so at worst they go through a door they had just pressed E beside.
+- (3.3) If a player's input is lost online while E is waiting to be a tap or a hold, should that count as letting go? Default: yes, so at worst they go through a door they had just pressed E beside. **Settled 2026-12-19: only after a second, as below.**
 - (2.3) Should the prompt still say "Return Room 1 key first" at another key's hook? E now skips a hook that would do nothing, so it can use the door or hook beside it. Default: no such hint. **Settled 2026-12-18: prompts are gone.**
 - (1.9) Should a guest who is turned away be seen walking out? Default: they vanish at once, as in the old game.
 - (2.5) If a friend starts talking to a guest just before your own press, your E goes to whatever else is in reach, which beside a door means going through it. Default: left as it is. It can't happen at the desk.
@@ -101,3 +101,5 @@
 - (3.1) A room code is six letters and digits without look-alikes, and whoever has it can join. Enough? Default: yes, once the lobby (3.5) has only one place.
 - (3.2) Every change to the rules, rooms or numbers needs a new `VERSION`, as two windows that differ can't play together. A test reminds you, and has a short code to update with it. Too much of a nuisance before anyone plays online? Default: keep it.
 - (3.2) When two versions meet, both players are only told that one of them is older, and to reload both windows. Should it say who? Default: no.
+- (3.3) What does a short stall in the other window do to a held E? Default: the hold goes on for up to a second without word from them, so a job isn't interrupted. Whoever lets go just then works up to a second longer. Walking still stops after a quarter of a second.
+- (3.3) With two players the game goes on while player 1's window is hidden, so its sounds are heard too. Playing alone still pauses. Right? Default: yes.

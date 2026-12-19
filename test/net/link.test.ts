@@ -11,13 +11,15 @@ const openEnd = () => {
   const sent: string[] = []
   const heard: unknown[] = []
   const closeWire = vi.fn()
+  const wire = { waiting: 0 }
   const link = createLink({
     send: (text) => sent.push(text),
+    waiting: () => wire.waiting,
     close: closeWire,
   })
   link.connection.onMessage((message) => heard.push(message))
   link.connection.onClose((reason) => heard.push(`closed: ${reason}`))
-  return { ...link, sent, heard, closeWire }
+  return { ...link, sent, heard, closeWire, wire }
 }
 
 /** Two ends that hear each other at once. */
@@ -76,6 +78,15 @@ it("leaves the last words time to get out", () => {
   vi.runAllTimers()
   expect(closeWire).toHaveBeenCalledOnce()
   expect(sent).toHaveLength(2)
+})
+
+it("tells how much still waits to go out, and nothing once it is closed", () => {
+  const { connection, wire } = openEnd()
+  expect(connection.waiting()).toBe(0)
+  wire.waiting = 900
+  expect(connection.waiting()).toBe(900)
+  connection.close()
+  expect(connection.waiting()).toBe(0)
 })
 
 it("closes when the wire does", () => {

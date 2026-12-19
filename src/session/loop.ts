@@ -1,24 +1,32 @@
 import { CONFIG } from "@/src/sim/config"
+import { inBackground, type ScheduleTimer } from "./backgroundTimer"
 import { createFixedStepClock } from "./fixedStep"
 
-/** The time, and the browser's frames. Tests pass their own. */
+/** The time, and the browser's frames and timers. Tests pass their own. */
 export type LoopTime = Readonly<{
   /** The time in milliseconds. */
   now?: () => number
   /** Calls back before the next drawing. Returns a function that cancels it. */
   scheduleFrame?: (callback: () => void) => () => void
+  scheduleTimer?: ScheduleTimer
 }>
 
 type LoopOptions = LoopTime &
   Readonly<{
+    /**
+     * Others wait for it, so it goes on while the page is hidden. No frames are
+     * drawn then, so a timer wakes it for each step. Whoever draws still calls
+     * `advance` first, so what is seen is no later for it.
+     */
+    keepsGoing?: boolean
     /** Called as it starts, and each time it goes on after a pause. */
     onRun: () => void
-    /** Called in every frame, before the steps that are due. */
+    /** Called in every frame or so, before the steps that are due. */
     onFrame: () => void
     step: () => void
   }>
 
-/** Runs the game's fixed steps, except while the page is hidden. */
+/** Runs the game's fixed steps: while the page is hidden, only if asked to. */
 export type Loop = Readonly<{
   start: () => void
   stop: () => void
@@ -33,56 +41,66 @@ const nextAnimationFrame = (callback: () => void) => {
   return () => cancelAnimationFrame(id)
 }
 
+const STEP_MS = 1000 / CONFIG.stepsPerSecond
+
 export const createLoop = ({
+  keepsGoing = false,
   onRun,
   onFrame,
   step,
   now = () => performance.now(),
   scheduleFrame = nextAnimationFrame,
+  scheduleTimer = inBackground,
 }: LoopOptions): Loop => {
-  /** It is missing while the loop isn't running. */
-  let cancelFrame: (() => void) | null = null
+  /** It cancels the next frame or timer. While the loop isn't running, it is missing. */
+  let cancelNext: (() => void) | null = null
   /** How far drawing had got when the loop last stopped running. */
   let stoppedAlpha = 0
 
-  const clock = createFixedStepClock(1000 / CONFIG.stepsPerSecond, () => {
+  const clock = createFixedStepClock(STEP_MS, () => {
     // A step may have stopped it while it was catching up.
-    if (cancelFrame) step()
+    if (cancelNext) step()
   })
 
+  const scheduleNext = () => {
+    if (!keepsGoing) return scheduleFrame(runFrame)
+    const left = STEP_MS * (1 - clock.alpha(now()))
+    return scheduleTimer(runFrame, Math.max(1, Math.ceil(left)))
+  }
   const advance = () => {
-    if (!cancelFrame) return
+    if (!cancelNext) return
     onFrame()
     clock.advance(now())
   }
   const runFrame = () => {
-    const thisFrame = cancelFrame
+    const thisOne = cancelNext
     try {
       advance()
     } finally {
       // Not if it was stopped, even if it was started again: that has its own.
-      if (cancelFrame && cancelFrame === thisFrame) {
-        cancelFrame = scheduleFrame(runFrame)
+      if (cancelNext && cancelNext === thisOne) {
+        cancelNext = scheduleNext()
       }
     }
   }
   const run = () => {
-    if (cancelFrame) return
+    if (cancelNext) return
     onRun()
     clock.reset(now(), stoppedAlpha)
-    cancelFrame = scheduleFrame(runFrame)
+    cancelNext = scheduleNext()
   }
   const pause = () => {
-    if (!cancelFrame) return
+    if (!cancelNext) return
     stoppedAlpha = clock.alpha(now())
-    cancelFrame()
-    cancelFrame = null
+    cancelNext()
+    cancelNext = null
   }
   const runIfSeen = () =>
     document.visibilityState === "hidden" ? pause() : run()
 
   return {
     start() {
+      if (keepsGoing) return run()
       document.addEventListener("visibilitychange", runIfSeen)
       runIfSeen()
     },
@@ -91,6 +109,6 @@ export const createLoop = ({
       pause()
     },
     advance,
-    alpha: () => (cancelFrame ? clock.alpha(now()) : stoppedAlpha),
+    alpha: () => (cancelNext ? clock.alpha(now()) : stoppedAlpha),
   }
 }

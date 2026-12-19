@@ -48,7 +48,7 @@ test("two windows play together", async ({ context }) => {
   for (const page of both) {
     await hasStarted(page)
     await expect(page.getByText("Waiting for")).toHaveCount(0)
-    // Otherwise it would draw nothing, and window 1 would run nothing.
+    // Otherwise it would draw nothing.
     expect(await page.evaluate(() => document.visibilityState)).toBe("visible")
   }
   await skipScene(one, two)
@@ -164,4 +164,28 @@ test("windows come back after a reload, and share no seat", async ({
   await expect(two.getByText("Waiting for player 1.")).toBeVisible()
   await openSeat(context, 1)
   await hasStarted(two)
+})
+
+test("the game goes on at its pace while window 1 is hidden", async ({
+  context,
+}) => {
+  const one = await openSeat(context, 1)
+  const two = await openSeat(context, 2)
+  await skipScene(one, two)
+  // Playwright keeps every page in view, so this does what a hidden one sees.
+  await one.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", { value: "hidden" })
+    document.dispatchEvent(new Event("visibilitychange"))
+    window.requestAnimationFrame = () => 0
+  })
+  const { step } = await getState(two)
+  const start = Date.now()
+  await goToHallway(two, "p2")
+  await expect
+    .poll(async () => (await getState(two)).step - step)
+    .toBeGreaterThan(40)
+  const seconds = (Date.now() - start) / 1000
+  const pace = ((await getState(two)).step - step) / seconds
+  expect(pace).toBeGreaterThan(15)
+  expect(pace).toBeLessThan(25)
 })

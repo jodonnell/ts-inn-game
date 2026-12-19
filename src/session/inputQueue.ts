@@ -4,6 +4,8 @@ import type { InputSource } from "./controls"
 
 /** How many steps a player goes on as they were when their input is late. */
 const MOST_LATE = 5
+/** For how many of them E stays held, so that a short stall ends no job. */
+const MOST_LATE_HOLD = CONFIG.stepsPerSecond
 /** With more waiting than this, they catch up at once, until few are left. */
 const MOST_WAITING = 5
 const FEW_WAITING = 2
@@ -17,7 +19,8 @@ const SPARE_STEPS = 10
  * come at uneven times, but the rules take exactly one in each step.
  *
  * So each press and choice is given once, however late it is. With nothing
- * waiting, the player goes on as they were for a moment, and then stands still.
+ * waiting, the player goes on as they were for a moment, and then stands still,
+ * but holds on to E for longer. What that does can't go wrong, as walking can.
  * With too many waiting, steps are skipped that only go on as the one before.
  * They walk and work less for it, but nothing else is lost. The first steps of
  * holding E are never skipped, as they tell a hold from a tap.
@@ -49,6 +52,16 @@ export const createInputQueue = (): InputQueue => {
     moveX === last.moveX &&
     moveY === last.moveY
 
+  /** What they do in a step that nothing has come for. */
+  const standIn = (): PlayerInput => {
+    const { interactHeld } = last
+    if (late <= MOST_LATE)
+      return { ...last, interactPressed: false, choice: null, isLate: true }
+    return interactHeld && late <= MOST_LATE_HOLD
+      ? { ...NO_INPUT, interactHeld, isLate: true }
+      : NO_INPUT
+  }
+
   /** Skips what it can until so many are left. */
   const skipTo = (count: number) => {
     while (waiting.length > count && canSkip(waiting[0])) {
@@ -75,11 +88,7 @@ export const createInputQueue = (): InputQueue => {
         const before = next.interactPressed ? 0 : held
         held = next.interactHeld ? before + 1 : 0
       }
-      last =
-        next ??
-        (late > MOST_LATE
-          ? NO_INPUT
-          : { ...last, interactPressed: false, choice: null, isLate: true })
+      last = next ?? standIn()
       return last
     },
     release() {
