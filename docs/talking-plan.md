@@ -47,6 +47,9 @@ each the game can be played as before.
         the same. `talk` of a player gets `since`. It is saved, so saves need an upgrade (see `src/save/format.ts`).
       - How long a sentence stays: a set time and a little per character, in `src/sim/config.ts`. Default: 1 s and
         35 ms a character, about 2.5 s for a long one.
+      - Each sentence is on a box of black at 72%, with rounded corners, so it can be read on any floor. Cream
+        text on it is about 8.5:1 on white, and more on anything darker. 55% is the least for 4.5:1, and 58% for
+        5:1. A test checks the contrast against a white floor.
       - With reduced motion, a sentence shows whole, and goes without rising.
       - Screen readers get each sentence once, from a live region, as the box gave them the line.
 
@@ -54,6 +57,8 @@ each the game can be played as before.
       comes from how far away they are on the map. Only the picture changes, not the rules.
 
       - Default: all is heard up to 3 tiles away, nothing past 8, and "· · ·" when there is a fifth left.
+      - While the words can still be read, they only get smaller. They fade, box and all, once they are past the
+        middle of the way out of earshot, so the contrast holds for whatever is meant to be read.
       - Through a wall, or on another map, nothing is heard.
 
 - [ ] 4 **Answering on the move.** While you talk, you can walk. The answers leave the box and show small by your
