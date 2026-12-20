@@ -1,6 +1,7 @@
 import type { Config } from "./config"
 import { passageTowards } from "./doors"
 import { wrongIn } from "./faults"
+import { shared } from "./shared"
 import type { GameState, Guest, Mud } from "./state"
 import { isTalkedTo } from "./talking"
 import type { Place, World } from "./world"
@@ -118,6 +119,25 @@ const mudFrom = (
   }
 }
 
+/**
+ * The guest, who may have waited at the desk for another step: for a room, or to
+ * have a complaint settled. That counts from when somebody has first talked to
+ * them, so the opening scene doesn't, and never while somebody does.
+ */
+const stepWait = (
+  guest: Guest,
+  { players }: Around,
+  { longWaitSteps }: Config,
+): Guest => {
+  const { id, plan, waited } = guest
+  if (isTalkedTo(players, id))
+    return waited === null ? { ...guest, waited: 0 } : guest
+  const isWaiting = plan === "wait" || plan === "complain"
+  return isWaiting && waited !== null && waited < longWaitSteps
+    ? { ...guest, waited: waited + 1 }
+    : guest
+}
+
 /** The state after one guest has gone a step on with their plan. */
 const stepGuest = (
   world: World,
@@ -168,9 +188,13 @@ export const stepGuests = (
   around: Around,
   config: Config,
 ): Pick<GameState, "guests" | "mud"> => {
-  const { guests, mud } = around.guests.reduce(
+  const waiting = shared(
+    around.guests,
+    around.guests.map((guest) => stepWait(guest, around, config)),
+  )
+  const { guests, mud } = waiting.reduce<Around>(
     (state, guest) => stepGuest(world, state, guest, config),
-    around,
+    { ...around, guests: waiting },
   )
   return { guests, mud }
 }

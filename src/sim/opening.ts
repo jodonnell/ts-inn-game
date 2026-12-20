@@ -14,6 +14,7 @@ export const openingGuests = ({ desk }: World): readonly Guest[] => [
     looked: 0,
     wet: true,
     sinceMud: 0,
+    waited: null,
   },
 ]
 

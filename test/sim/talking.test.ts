@@ -105,6 +105,7 @@ const gus: Guest = {
   looked: 0,
   wet: false,
   sinceMud: 0,
+  waited: 0,
 }
 
 // The door is in reach of both, and nearer. The second has a hook in reach too.
@@ -408,7 +409,8 @@ describe("a player who is talking", () => {
     const start = talking("willWait")
     const late = { ...tap, choice: "noRoomTonight" }
     expect(run(start, { ann: late }).players).toBe(start.players)
-    const notTalking = gameOf({ ann: below, bob: inside })
+    const guests = [{ ...gus, waited: null }]
+    const notTalking = gameOf({ ann: below, bob: inside }, { guests })
     const inputs = { ann: pick("noRoomTonight"), bob: late }
     const next = run(notTalking, inputs)
     expect(next.players).toStrictEqual(notTalking.players)
@@ -425,6 +427,8 @@ describe("a player who is talking", () => {
         ...start,
         step: 1,
         players: [{ id: "ann", place: below }, start.players[1]],
+        // And they go on waiting.
+        guests: [{ ...gus, waited: 1 }],
       })
     },
   )
@@ -461,14 +465,14 @@ it("knows what each player is being told", () => {
 
 describe("letting a guest choose", () => {
   it("is remembered of them once the conversation ends", () => {
-    const pat = { ...gus, id: "pat" }
+    const pat = { ...gus, id: "pat", waited: null }
     const start = talking("choosesMaster", { guests: [pat, gus] })
     const next = run(start, { ann: press })
     expect(next).toStrictEqual({
       ...start,
       step: 1,
       players: [{ id: "ann", place: below }, start.players[1]],
-      guests: [pat, { ...gus, asked: true }],
+      guests: [pat, { ...gus, asked: true, waited: 1 }],
     })
   })
 })
@@ -493,7 +497,7 @@ describe("turning a guest away", () => {
   })
 
   it("leaves the other guests", () => {
-    const pat = { ...gus, id: "pat" }
+    const pat = { ...gus, id: "pat", waited: null }
     const start = talking("turnedAway", { guests: [pat, gus] })
     expect(run(start, { ann: press }).guests).toEqual([pat])
   })
@@ -1167,7 +1171,8 @@ describe("guests and keys in random play", () => {
           expect([before.plan, after.plan]).toEqual(["inspect", "return"])
           seen.complained += 1
         }
-        if (before.plan === "complain" && after.room === before.room) {
+        const isOff = before.plan === "complain" && after.plan !== "complain"
+        if (isOff && after.room === before.room) {
           expect(after.plan).toBe("walk")
           seen.sentBack += 1
         }

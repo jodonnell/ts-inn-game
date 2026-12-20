@@ -34,6 +34,7 @@ const gus: Guest = {
   looked: 0,
   wet: false,
   sinceMud: 0,
+  waited: 0,
 }
 
 /** A player in the hallway and one in room 1, who both do nothing. */
@@ -97,7 +98,7 @@ describe("a guest with a room", () => {
 
 describe("a guest without a room", () => {
   it("waits where they are", () => {
-    const guests: Guest[] = [{ ...gus, plan: "wait", room: null }]
+    const guests: Guest[] = [{ ...gus, plan: "wait", room: null, waited: null }]
     const start = gameOf(guests)
     expect(after(200, start)).toEqual({ ...start, step: 200 })
     expect(after(1, start).guests).toBe(guests)
@@ -195,6 +196,7 @@ describe("a guest inspecting their room", () => {
       ...gusInTwo,
       plan: "complain",
       wrong: "both",
+      waited: 200,
     })
   })
 

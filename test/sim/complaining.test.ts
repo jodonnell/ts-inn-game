@@ -11,6 +11,7 @@ const [opening] = gameWith({}).guests
 /** Back at the desk from room 2, as nobody had made it up. */
 const guest: Guest = {
   ...{ ...opening, plan: "complain", room: "room-2", wrong: "both" },
+  waited: 0,
 }
 const KEYS: GameState["keys"] = {
   "room-1": "rack",
@@ -130,7 +131,7 @@ describe("a guest who is told that their room is ready", () => {
 
   it.each<Partial<Guest>>([
     { plan: "stay" },
-    { plan: "wait", room: null, wrong: null },
+    { plan: "wait", room: null, wrong: null, waited: null },
   ])("only goes if they were complaining: %#", (change) => {
     const guests = [{ ...guest, ...change }]
     const state = hearing("willLookAgain", { guests })

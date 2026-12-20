@@ -33,6 +33,8 @@ export type Config = Readonly<{
   guestSpeed: number
   /** How many steps a guest puts up with a room that isn't ready for them. */
   inspectSteps: number
+  /** How many steps at the desk, in all, are a long wait for a guest. */
+  longWaitSteps: number
   /**
    * How far a wet guest walks between one patch of mud and the next. It must be
    * at least `guestSpeed`, as they leave no more than one in a step.
@@ -45,6 +47,18 @@ export type Config = Readonly<{
    * src/ui/words.ts name them too.
    */
   roomPrices: Readonly<Record<string, number>>
+  /** What a guest's stay is worth, in stars: see stays.ts. */
+  stars: Readonly<{
+    /** A room that was ready. The others are added to it. */
+    ready: number
+    couldChoose: number
+    /** Below zero, as is the next. It counts once, however often they did. */
+    complained: number
+    longWait: number
+    /** However it went, it is never worth less or more than these. */
+    least: number
+    most: number
+  }>
   /** How many steps a day and night take. */
   stepsPerDay: number
   daysPerSeason: number
@@ -102,12 +116,19 @@ export const CONFIG: Config = {
   guestSpeed: 400,
   // 3.6 seconds, so that two can just make up room 2 in time
   inspectSteps: 72,
+  // 90 seconds. Making up room 2 first takes 22 without a pause, and up to 80 for
+  // someone new who looks around and stops to think all the time.
+  longWaitSteps: 1800,
   // 40 px
   mudEvery: 4000,
   // 24 by 12 px
   mudPatch: { x: -1200, y: -800, width: 2400, height: 1200 },
   // Room 2 is the master bedroom
   roomPrices: { "room-1": 50, "room-2": 90 },
+  stars: {
+    ...{ ready: 4, couldChoose: 1, complained: -2, longWait: -1 },
+    ...{ least: 1, most: 5 },
+  },
   // 15 minutes
   stepsPerDay: 18000,
   daysPerSeason: 31,

@@ -81,6 +81,12 @@ export type Guest = Readonly<{
   wet: boolean
   /** How far they have walked since they last left mud. */
   sinceMud: number
+  /**
+   * How many steps they have stood at the desk in need of something, while nobody
+   * was talking to them: see guests.ts. It only counts from when somebody first
+   * has, and is null until then. It ends at `longWaitSteps`.
+   */
+  waited: number | null
 }>
 
 /**

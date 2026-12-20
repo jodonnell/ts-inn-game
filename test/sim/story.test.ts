@@ -7,12 +7,14 @@ import { NO_INPUT } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { innWorld } from "@/src/sim/rooms"
 import type { GameState, Guest } from "@/src/sim/state"
+import { stayOf } from "@/src/sim/stays"
 import { toldTo } from "@/src/sim/talking"
 import { tick } from "@/src/sim/tick"
 import {
   both,
   doorTo,
   hookOf,
+  someLitter,
   someMud,
   Story,
   theGuest,
@@ -449,14 +451,15 @@ describe("a guest sent back to room 2 once it is made up", () => {
     expectAllWell(story)
   })
 
-  it("is still there to be told after hours, and nothing has changed", () => {
+  it("is still there to be told after hours, with nothing new but a long wait", () => {
     const story = new Story(["ann"])
     story.play({ ann: (me) => letDown(me, story) })
     const before = story.state
     for (let i = 0; i < 4 * 60 * 60 * CONFIG.stepsPerSecond; i += 1)
       story.state = tick(innWorld, story.state, {})
     const { step } = story.state
-    expect(story.state).toEqual({ ...before, step })
+    const guests = [{ ...guestIn(before), waited: CONFIG.longWaitSteps }]
+    expect(story.state).toEqual({ ...before, step, guests })
     const [ann] = before.players
     const talk = { guest: "soaked-guest", line: "complaint" } as const
     const state = { ...story.state, players: [{ ...ann, talk }] }
@@ -755,4 +758,126 @@ describe("a guest who is turned away", () => {
     expect(isMadeUp(story.state)).toBe(true)
     expectAsIfNeverHere(story)
   })
+})
+
+describe("how the stay of the guest went", () => {
+  const SECOND = CONFIG.stepsPerSecond
+  function* pause(seconds: number): Script {
+    for (let i = 0; i < seconds * SECOND; i += 1) yield NO_INPUT
+  }
+  const stayIn = ({ state }: Story) => stayOf(guestIn(state))
+  const secondsWaited = ({ state }: Story) => guestIn(state).waited! / SECOND
+  /** The same, as one player does it who stops for so long before each thing. */
+  function* makeUpSlowly(me: Person, story: Story, seconds: number): Script {
+    yield* pause(seconds)
+    yield* me.makeBed()
+    while (Object.values(story.state.litter).includes(true)) {
+      yield* pause(seconds)
+      yield* me.goAndTap(someLitter)
+    }
+    yield* pause(seconds)
+  }
+  function* settle(me: Person, story: Story, room: string): Script {
+    yield* giveFirstKey(me, story, room)
+    yield* me.waitUntil("the guest has settled in", guestIs("stay"))
+  }
+
+  it.each([
+    ["offerRoom1", ROOM_1, { stars: 4, reasons: [] }],
+    // They would have liked the other room.
+    ["letThemChoose", ROOM_1, { stars: 4, reasons: [] }],
+  ] as const)("is good if the key comes at once: %s", (offer, room, stay) => {
+    const story = new Story(["ann"])
+    story.play({
+      *ann(me) {
+        // The guest has been at the desk for long, but nobody had come yet.
+        yield* pause(150)
+        yield* promiseARoom(me, offer)
+        yield* settle(me, story, room)
+      },
+    })
+    expect(stayIn(story)).toEqual(stay)
+    expect(secondsWaited(story)).toBeLessThan(5)
+  })
+
+  it.each([
+    ["offerMaster", { stars: 4, reasons: [] }],
+    ["letThemChoose", { stars: 5, reasons: ["couldChoose"] }],
+  ] as const)("is as good if room 2 is made up first: %s", (offer, stay) => {
+    const story = new Story(["ann"])
+    story.play({
+      *ann(me) {
+        yield* promiseARoom(me, offer)
+        yield* me.goThroughDoorTo(ROOM_2)
+        yield* me.makeUpRoom2()
+        yield* settle(me, story, ROOM_2)
+      },
+    })
+    expect(stayIn(story)).toEqual(stay)
+    // What is long is four times this.
+    expect(Math.round(secondsWaited(story))).toBe(22)
+  })
+
+  /** Looks into both rooms and for the key, and stops to think all the time. */
+  const playNewcomer = (seconds: number) => {
+    const story = new Story(["ann"])
+    story.play({
+      *ann(me) {
+        yield* promiseARoom(me, "offerMaster")
+        yield* pause(2 * seconds)
+        yield* me.goThroughDoorTo(ROOM_1)
+        yield* pause(2 * seconds)
+        yield* me.goThroughDoorTo(ROOM_2)
+        yield* pause(2 * seconds)
+        yield* makeUpSlowly(me, story, seconds)
+        yield* me.goThroughDoorTo("lobby")
+        yield* pause(seconds)
+        // They have no key yet, and only hear the question again.
+        yield* promiseARoom(me, "offerMaster")
+        yield* pause(seconds)
+        yield* settle(me, story, ROOM_2)
+      },
+    })
+    return story
+  }
+
+  it("isn't spoiled by somebody new who has to find out what to do", () => {
+    expect(stayIn(playNewcomer(3))).toEqual({ stars: 4, reasons: [] })
+  })
+
+  it("is worse if they dawdle", () => {
+    const story = playNewcomer(6)
+    expect(stayIn(story)).toEqual({ stars: 3, reasons: ["longWait"] })
+    expect(story.state.payments).toEqual(paidFor(ROOM_2))
+  })
+
+  it.each([
+    ["offerMaster", 0, { stars: 2, reasons: ["both"] }],
+    ["letThemChoose", 0, { stars: 3, reasons: ["couldChoose", "both"] }],
+    ["offerMaster", 15, { stars: 1, reasons: ["both", "longWait"] }],
+  ] as const)(
+    "is much worse if they get the key too early: %s, then %i s of pauses",
+    (offer, seconds, stay) => {
+      const story = new Story(["ann", "bob"])
+      story.play({
+        *ann(me) {
+          yield* promiseARoom(me, offer)
+          yield* giveFirstKey(me, story, ROOM_2)
+          yield* me.goThroughDoorTo("hallway")
+        },
+        *bob(me) {
+          yield* me.waitUntil("the guest is back", guestIs("complain"))
+          expect(stayIn(story)).toBeNull()
+          yield* me.goAndTap(theGuest)
+          yield* answerComplaint(me, "getItReady")
+          yield* me.goThroughDoorTo(ROOM_2)
+          yield* makeUpSlowly(me, story, seconds)
+          yield* me.goAndTap(theGuest)
+          yield* answerComplaint(me, "roomIsReady")
+          yield* me.waitUntil("the guest has settled in", guestIs("stay"))
+        },
+      })
+      expect(stayIn(story)).toEqual(stay)
+    },
+  )
 })

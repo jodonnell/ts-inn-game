@@ -173,7 +173,7 @@
 - (lobby 4) The games table takes three tiles along the wall on the right, where nobody has to go. Default: it stays.
 - (guest 1) A guest who is moved to a cheaper room gets the difference back at once, and would pay it for a dearer one. Games saved before this go by what was really paid, so nothing is given back for the old 50. Default: so. **Since item 4 the guest thanks you for what they get back.**
 - (guest 1) Whoever talks to the guest again before bringing a key hears the same question, and can answer it another way, as before. Nothing holds you to what you offered. Should the guest remember, and ask where their room is? Default: no.
-- (guest 1) A guest who could choose stays someone who was asked, even if they then get the other room. Happier all the same? Default: yes, until item 5 settles it.
+- (guest 1) A guest who could choose stays someone who was asked, even if they then get the other room. Happier all the same? **Settled 2026-12-20: no. Only who gets the room they chose is happier, see (guest 5).**
 - (guest 1) That they were asked counts once the conversation ends. If the player's connection is lost before, the guest asks anew. Default: so, as with turning them away.
 - (guest 1) In Spanish the master bedroom is "la habitación principal". Better words? Default: these.
 - (guest 1) Prices are bare numbers, 50 and 90, as there is no name for the money yet. Default: so.
@@ -192,8 +192,15 @@
 - (guest 4) On the way back to the desk they say what was wrong too, but only take an answer at the desk. Default: so, as they go there to be helped.
 - (guest 4) Whoever carries Room 1's key gives it to them by pressing E, also if Room 2 is ready by then. To send them back instead, the key has to go on the rack first. Default: so, as E with a key in hand always gives it.
 - (guest 4) They go back once the conversation is over. If the player's connection is lost before, they wait on at the desk, and anybody can tell them again. Default: so, as with turning them away.
-- (guest 4) They wait at the desk for as long as it takes, and never leave. Default: so, until item 5 has a long wait make them less happy.
+- (guest 4) They wait at the desk for as long as it takes, and never leave. Default: so. **Since item 5 a long wait makes them less happy.**
 - (guest 4) A guest who is sent back and finds something wrong again complains of that, and what was wrong before is forgotten. Nothing in the game can undo a room yet. Default: so.
 - (guest 4) In a game saved before this, complaining of the leak doesn't count against a guest. Default: so, as the leak is gone.
 - (guest 4) Are the new Spanish words right? "Disculpe, pero la cama estaba sin hacer y el suelo sin recoger." and "Le devolvemos 40." Default: these.
 - (guest 4) If the room becomes ready at the very moment you press "I'll get it ready.", the press can count as "Your room is ready now." Default: so, as it's true by then and the guest goes to a ready room.
+- (guest 5) What is a stay worth? Default: 4 stars for a room that was ready, 1 more if they could choose and got the room they chose, 2 less if they had to complain, 1 less for a long wait, and never under 1. The numbers are `stars` in `src/sim/config.ts`.
+- (guest 5) What is a long wait? Default: 90 seconds at the desk, in all. Making up Room 2 first takes 22 without a pause, and about 80 for someone who goes to the wrong room, takes the wrong key and stops for 3 seconds before everything. Real players haven't been timed. It is `longWaitSteps` in `src/sim/config.ts`.
+- (guest 5) The wait counts from when somebody first talks to the guest, and not while anybody does. So nobody is hurried before that, and leaving them alone at first costs nothing. Should it? Default: no, as the first minutes are for looking around.
+- (guest 5) The waits before the key and after a complaint are added up. Default: so, as the guest has stood there for all of it.
+- (guest 5) Letting them choose and then giving them Room 1 is worth no extra star, as they asked for the master bedroom. Being given another room than that costs nothing more by itself. Default: so, settled 2026-12-20. Which room they choose is named once, as `chooses` in `src/sim/dialogue.ts`.
+- (guest 5) With a friend the wait goes on while one of them has the menu open, as the game does. Alone the game stands still then. Default: so.
+- (guest 5) In a game saved before this, no wait until then is held against the guest, and having been asked isn't known. Default: so.

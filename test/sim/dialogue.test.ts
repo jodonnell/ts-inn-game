@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { CONFIG } from "@/src/sim/config"
 import { DIALOGUE } from "@/src/sim/dialogue"
 
 describe("the dialogue", () => {
@@ -19,5 +20,11 @@ describe("the dialogue", () => {
     for (const { choices } of Object.values(DIALOGUE)) {
       expect(new Set(choices.map(({ id }) => id)).size).toBe(choices.length)
     }
+  })
+
+  it("has a guest who may choose take the master bedroom, the dearest", () => {
+    const prices = Object.entries(CONFIG.roomPrices)
+    const [[dearest]] = prices.toSorted(([, one], [, other]) => other - one)
+    expect(DIALOGUE.choosesMaster.chooses).toBe(dearest)
   })
 })

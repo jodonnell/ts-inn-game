@@ -37,6 +37,7 @@ describe("createGame", () => {
           looked: 0,
           wet: true,
           sinceMud: 0,
+          waited: null,
         },
       ],
       payments: [],

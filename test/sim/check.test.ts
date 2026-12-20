@@ -6,7 +6,9 @@ import { createGame, type GameState, type Guest } from "@/src/sim/state"
 
 const game = createGame(innWorld, { seed: 1, players: ["ann", "bob"] })
 const [ann, bob] = game.players
-const guest: Guest = { ...game.guests[0], plan: "walk", room: "room-1" }
+const guest: Guest = {
+  ...{ ...game.guests[0], plan: "walk", room: "room-1", waited: 7 },
+}
 const MUD = {
   ...{ id: "mud-9-soaked-guest", map: "hallway", x: 30_000, y: 25_000 },
   ...{ width: 2400, height: 1200, work: 3 },
@@ -195,6 +197,12 @@ describe("stateOf", () => {
       },
     ],
     ["mud that should be there by now", withGuest({ sinceMud: 4000 })],
+    [
+      "a guest who has waited longer than is counted",
+      withGuest({ waited: CONFIG.longWaitSteps + 1 }),
+    ],
+    ["a guest who has waited backwards", withGuest({ waited: -1 })],
+    ["a guest with a room whom nobody greeted", withGuest({ waited: null })],
     ["two guests with one id", { guests: [guest, guest] }],
     ["mud with no size", withMud({ width: 0 })],
     ["mud bigger than the room", withMud({ height: 1e6 })],

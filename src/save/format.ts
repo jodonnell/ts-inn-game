@@ -30,7 +30,9 @@ const withFirstGuestAnew: Upgrade = ({
   return {
     ...state,
     fixtures: beds,
-    guests: (guests as readonly Readonly<{ plan: unknown }>[]).map((guest) => ({
+    guests: (
+      guests as readonly Readonly<{ plan: unknown; room: unknown }>[]
+    ).map((guest) => ({
       ...guest,
       plan:
         guest.plan === "return" || guest.plan === "complain"
@@ -38,6 +40,8 @@ const withFirstGuestAnew: Upgrade = ({
           : guest.plan,
       asked: false,
       wrong: null,
+      // Nobody counted, so no wait until now is held against anyone.
+      waited: guest.room === null ? null : 0,
     })),
     // Someone talking to them would keep them there, to hear of the leak.
     players: (

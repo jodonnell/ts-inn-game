@@ -51,6 +51,8 @@ describe.each(Object.entries(saves))("a game of version 1, %s", (_, save) => {
         guests: guests.map((guest) => ({
           // Of the leak, which is no more, so it doesn't count against anyone.
           ...{ ...guest, asked: false, wrong: null },
+          // Nor does any wait before this. Who has no room is yet to be greeted.
+          waited: guest.room === null ? null : 0,
           ...(isBack(guest) && { plan: "walk" }),
         })),
         players: players.map((player) =>

@@ -43,6 +43,8 @@ export type Line = Readonly<{
   }>[]
   /** What happens when the conversation ends on this line. */
   outcome?: "turnAway" | "letChoose" | "sendBack"
+  /** The room they choose by saying it, by the name of its map. */
+  chooses?: string
 }>
 
 export const DIALOGUE: Readonly<Record<LineId, Line>> = {
@@ -56,7 +58,7 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   },
   willWait: { choices: [] },
   willWaitLonger: { choices: [] },
-  choosesMaster: { choices: [], outcome: "letChoose" },
+  choosesMaster: { choices: [], outcome: "letChoose", chooses: "room-2" },
   turnedAway: { choices: [], outcome: "turnAway" },
   assigned: { choices: [] },
   reassigned: { choices: [] },

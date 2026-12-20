@@ -151,7 +151,12 @@ it("has the answers of player 2 go by the latest state that came", () => {
   const state: GameState = {
     ...fresh,
     players: [fresh.players[0], { ...fresh.players[1], talk }],
-    guests: [{ ...guest, plan: "complain", room: "room-2", wrong: "both" }],
+    guests: [
+      {
+        ...guest,
+        ...{ plan: "complain", room: "room-2", wrong: "both", waited: 0 },
+      },
+    ],
   }
   const ready: GameState = {
     ...state,

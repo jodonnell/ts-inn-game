@@ -91,11 +91,14 @@ const isPlan = keyOf<Guest["plan"]>({
 
 const isWrong = keyOf<Wrong>({ bed: 0, floor: 0, both: 0 })
 
-/** Whoever waits has no room yet, and only who gave up on theirs comes back. */
-const isLikely = ({ plan, room, wrong }: Guest) => {
+/**
+ * Whoever waits has no room yet, and only who gave up on theirs comes back.
+ * Nobody gets a room before somebody has talked to them.
+ */
+const isLikely = ({ plan, room, wrong, waited }: Guest) => {
   if (plan === "wait") return room === null && wrong === null
   const isBack = plan === "return" || plan === "complain"
-  return room !== null && !(isBack && wrong === null)
+  return room !== null && waited !== null && !(isBack && wrong === null)
 }
 
 const idsOf = (list: readonly Readonly<{ id: string }>[]) =>
@@ -140,6 +143,7 @@ export const stateOf = (
     looked: whole(0, config.inspectSteps - 1),
     wet: isBoolean,
     sinceMud: whole(0, config.mudEvery - 1),
+    waited: orNull(whole(0, config.longWaitSteps)),
   })
 
   const { width, height } = config.mudPatch

@@ -77,7 +77,27 @@ Each is a commit, test first, and the story test for two players (`e2e/story.spe
       who gives up on a room twice keeps only the last. A guest of an older save has null, also if they had
       complained of the leak.
 
-- [ ] 5 **How the stay went,** kept for each guest.
+- [x] 5 **How the stay went,** kept for each guest.
+
+      **From 5, for item 7:** `stayOf` in `src/sim/stays.ts` gives a guest's stars, 1 to 5, and the reasons, always
+      in the same order: `couldChoose`, what was wrong (`bed`, `floor` or `both`), `longWait`. No reasons means that
+      the room was simply ready. It is null until they have settled in.
+
+      - Stars, and one less in each case after a long wait:
+
+        | How it went | Stars |
+        | --- | --- |
+        | The room was ready | 4 |
+        | They could choose, and the room they chose was ready | 5 |
+        | They could choose, and got Room 1 instead | 4 |
+        | They had to complain, and went back or moved to Room 1 | 2 |
+        | They could choose, had to complain, and went back to the room they chose | 3 |
+        | They could choose, had to complain, and moved to Room 1 | 2 |
+
+      - `couldChoose` is only there for who got the room they chose. `asked` alone doesn't say that.
+      - Who was turned away is gone from `guests`, and nothing else tells of them. While the game has one guest,
+        an empty `guests` says just that: nobody stayed and nothing was paid, so there are no stars to show.
+
 - [ ] 6 **The words:** the new text, the guest's lines and a sign for the master bedroom on the key wall, in English
       and Spanish.
 - [ ] 7 **The score at the end.**
