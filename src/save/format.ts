@@ -41,17 +41,22 @@ export type SaveProblem =
   | "damaged"
 
 export type ReadSave =
-  | Readonly<{ ok: true; state: GameState }>
+  | Readonly<{ ok: true; state: GameState; game?: string }>
   | Readonly<{ ok: false; problem: SaveProblem }>
 
-type Saved = Readonly<{ version: unknown; state: unknown }>
+type Saved = Readonly<{ version: unknown; state: unknown; game: unknown }>
 
-/**
- * A saved game as text. `window` is an id of the window that saves it, so that
- * no two write the same. Nothing reads it.
- */
-export const writeSave = (state: GameState, window?: string): string =>
-  JSON.stringify({ version: SAVE_VERSION, state, window })
+/** What a save can say besides the state. */
+type About = Readonly<{
+  /** An id of the window that saves it, so that no two write the same. */
+  window?: string
+  /** An id of the game from its start, the same in each player's copy. */
+  game?: string
+}>
+
+/** A saved game as text. */
+export const writeSave = (state: GameState, about: About = {}): string =>
+  JSON.stringify({ version: SAVE_VERSION, state, ...about })
 
 /** What JSON text holds, or undefined if it isn't any. */
 const parse = (text: unknown): unknown => {
@@ -62,6 +67,10 @@ const parse = (text: unknown): unknown => {
     return undefined
   }
 }
+
+const LONGEST_ID = 64
+const isId = (id: unknown): id is string =>
+  typeof id === "string" && id !== "" && id.length <= LONGEST_ID
 
 const isVersion = (version: unknown): version is number =>
   Number.isInteger(version) && Number(version) >= 1
@@ -95,5 +104,7 @@ export const readSave = (
   if (version > versionAfter(upgrades)) return { ok: false, problem: "newer" }
   const upgraded = upgrade(saved?.state, upgrades.slice(version - 1))
   const state = stateOf(upgraded, innWorld)
-  return state ? { ok: true, state } : { ok: false, problem: "damaged" }
+  if (!state) return { ok: false, problem: "damaged" }
+  const game = saved?.game
+  return { ok: true, state, ...(isId(game) && { game }) }
 }

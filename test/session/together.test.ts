@@ -143,3 +143,17 @@ it("follows the host's game from the first state that comes", () => {
   expect(onPlay.mock.lastCall).toEqual([game, true])
   game.stop()
 })
+
+it.each([[["p2"]], [["p2", "p1", "p3"]], [["p2", "ann"]]])(
+  "refuses a game that isn't between the two of them: %j",
+  (players) => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+    const onPlay = vi.fn()
+    const { connection } = fakeLink()
+    const take = followHost(connection, { controls, onPlay, ...frames.options })
+    const state = createGame(innWorld, { seed: 5, players })
+    take({ kind: "state", state, used: { input: 0, ahead: 0 } })
+    expect(onPlay).not.toHaveBeenCalled()
+    expect(warn).toHaveBeenCalledOnce()
+  },
+)

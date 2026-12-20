@@ -89,13 +89,13 @@ export const GameMenu = ({
       {isAsking ? (
         <>
           <h1 id={title}>{words.menu("leaveGame")}</h1>
-          <p>{words.menu("endsForBoth")}</p>
+          <p>{words.menu(isSaved ? "stopsForBoth" : "endsForBoth")}</p>
           <div className="ways">
             <button type="button" data-focus onClick={goBack}>
               {words.menu("back")}
             </button>
             <button type="button" onClick={onLeave ?? undefined}>
-              {words.menu("endGame")}
+              {words.menu(isSaved ? "leaveGame" : "endGame")}
             </button>
           </div>
         </>

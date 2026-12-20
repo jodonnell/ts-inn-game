@@ -11,6 +11,7 @@ import type { RoomView } from "@/src/session/room"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame } from "@/src/sim/state"
 import { App } from "@/src/ui/App"
+import type { Locale } from "@/src/ui/words"
 import { Howler, resetHowler } from "./fakeHowler"
 
 vi.mock("howler", () => import("./fakeHowler"))
@@ -20,7 +21,7 @@ const menu = {
   ...{ playAlone: vi.fn(), withFriend: vi.fn(), enterCode: vi.fn() },
   ...{ host: vi.fn(), setReady: vi.fn(), tryAgain: vi.fn() },
   ...{ goBack: vi.fn(), goToMain: vi.fn() },
-  ...{ continueGame: vi.fn(), startAnew: vi.fn() },
+  ...{ continueGame: vi.fn(), startAnew: vi.fn(), replaceSave: vi.fn() },
   ...{ isOnline: () => false, open() {}, dispose() {} },
 } satisfies Menu
 
@@ -217,7 +218,11 @@ describe("with a saved game", () => {
   ] as const)(
     "says that another window has gone on with it, or begun anew, in %s",
     (locale, text, name) => {
-      show({ kind: "main", save, wentOn: true }, locale)
+      const { next } = show({ kind: "main", save, wentOn: true }, locale)
+      expect(screen.getByRole("status").textContent).toMatch(text)
+      expect(document.activeElement).toBe(button(name))
+      // Of a game with a friend, it is said where that can be gone on with.
+      next({ kind: "friend", save, wentOn: true })
       expect(screen.getByRole("status").textContent).toMatch(text)
       expect(document.activeElement).toBe(button(name))
     },
@@ -260,6 +265,102 @@ describe("with a saved game", () => {
       expect(screen.getByText(text)).toBeDefined()
     },
   )
+})
+
+describe("with a saved game with a friend", () => {
+  const players = ["p1", "p2"]
+  const started = createGame(innWorld, { seed: 1, players })
+  const state = { ...started, step: 390 + 188, playFrom: 390 }
+  const save = { ok: true, state } as const
+
+  it.each([
+    ["en", /^Continue *Friday, Spring 13 05:47$/, "Host a new game"],
+    [
+      "es",
+      /^Continuar partida *Viernes, 13 de primavera 05:47$/,
+      "Crear una partida nueva",
+    ],
+  ] as const)("goes on with it first of all, in %s", (locale, go, anew) => {
+    show({ kind: "friend", save }, locale)
+    expect(document.activeElement).toBe(button(go))
+    fireEvent.click(button(anew))
+    expect(menu.host).toHaveBeenCalledOnce()
+    expect(menu.continueGame).not.toHaveBeenCalled()
+    // Enter in the field for the name loses nothing either.
+    fireEvent.submit(document.querySelector("input")!)
+    expect(menu.continueGame).toHaveBeenCalledOnce()
+    expect(menu.host).toHaveBeenCalledOnce()
+  })
+
+  it.each([
+    [
+      { ok: true, state },
+      /^It takes the place of the game with a friend that you have/,
+    ],
+    [{ ok: false, problem: "damaged" }, /is damaged/],
+  ] as const)(
+    "asks who joins somebody else's, before that takes its place",
+    (save, text) => {
+      show({ kind: "replace", save })
+      expect(screen.getByRole("heading").textContent).toBe(
+        "Join your friend's game?",
+      )
+      expect(screen.getByText(text)).toBeDefined()
+      if (save.ok) expect(screen.getByText("05:47")).toBeDefined()
+      expect(document.activeElement).toBe(button("Back"))
+      fireEvent.click(button("Back"))
+      expect(menu.goBack).toHaveBeenCalledOnce()
+      expect(menu.replaceSave).not.toHaveBeenCalled()
+      fireEvent.click(button("Join"))
+      expect(menu.replaceSave).toHaveBeenCalledOnce()
+    },
+  )
+
+  it("asks that in Spanish too", () => {
+    show({ kind: "replace", save }, "es")
+    expect(screen.getByRole("heading").textContent).toBe(
+      "¿Unirte a la partida de la otra persona?",
+    )
+    expect(screen.getByText(/^Ocupará el lugar de la partida/)).toBeDefined()
+    expect(button("Unirse")).toBeDefined()
+  })
+
+  it.each([
+    [
+      "en",
+      /is further on\. .*takes its place.*go back and host it\.$/,
+      [
+        "Yours: Friday, Spring 13 05:47",
+        "Your friend's: Friday, Spring 13 05:32",
+      ],
+    ],
+    [
+      "es",
+      /más avanzada\. .*ocupará su lugar.*vuelve y créala tú\.$/,
+      [
+        "La tuya: Viernes, 13 de primavera 05:47",
+        "La de la otra persona: Viernes, 13 de primavera 05:32",
+      ],
+    ],
+  ] as const)(
+    "shows how far both copies are where one's own is further on, in %s",
+    (locale, text, times) => {
+      const theirs = { step: 40, playFrom: 40 }
+      show({ kind: "replace", save, theirs }, locale)
+      expect(screen.getByText(text)).toBeDefined()
+      const shown = [...document.querySelectorAll("p:has(time)")]
+      expect(shown.map(({ textContent }) => textContent)).toEqual(times)
+      expect(screen.queryByText(/^It takes|^Ocupará/)).toBeNull()
+    },
+  )
+
+  it("says what is wrong with one that can't be read", () => {
+    show({ kind: "friend", save: { ok: false, problem: "damaged" } })
+    expect(status()).toMatch(/is damaged/)
+    expect(document.activeElement).toBe(button("Host a game"))
+    fireEvent.submit(document.querySelector("input")!)
+    expect(menu.host).toHaveBeenCalledOnce()
+  })
 })
 
 describe("playing with a friend", () => {
@@ -327,11 +428,11 @@ describe("joining", () => {
 const lobby: Extract<RoomView, { kind: "lobby" }> = {
   ...({ kind: "lobby", code: "ABC234", isFindable: true } as const),
   name: "Ana",
-  ...{ friend: null, isReady: false, note: null },
+  ...{ friend: null, isReady: false, note: null, gameId: "" },
 }
 type Shown = Exclude<RoomView, { kind: "playing" }>
-const inRoom = (room: Shown, role: "host" | "guest" = "host"): MenuView => ({
-  ...{ kind: "room", role, room },
+const inRoom = (room: Shown, role: "host" | "guest" = "host") => ({
+  ...({ kind: "room", role, room } as const),
 })
 const status = () => screen.getByRole("status").textContent
 
@@ -479,26 +580,75 @@ describe("a room", () => {
   })
 
   it.each([
-    ["en", /the game is over for both of you/, "Back to the menu"],
-    ["es", /la partida ha terminado para los dos/, "Volver al menú"],
-  ] as const)(
-    "has only the menu left once the host has ended the game, in %s",
-    (locale, text, toMenu) => {
+    [
+      ...["en", true, "Back to the menu"],
+      /^Your friend has left.* It's saved, so either of you can host it again/,
+    ],
+    [
+      ...["en", false, "Back to the menu"],
+      /^Your friend has left.* couldn't be saved in this browser.* if it was saved in theirs, your friend can host it again/,
+    ],
+    [
+      ...["es", true, "Volver al menú"],
+      /^La otra persona se ha ido.* Está guardada: cualquiera de los dos puede volver a crearla/,
+    ],
+    [
+      ...["es", false, "Volver al menú"],
+      /^La otra persona se ha ido.* En este navegador no se ha podido guardar.* si está guardada en el suyo, la otra persona puede volver a crearla/,
+    ],
+  ] as [Locale, boolean, string, RegExp][])(
+    "has only the menu left once the host has left the game, in %s, saved: %s",
+    (locale, isSaved, toMenu, text) => {
       const failed = { kind: "failed", problem: "gameOver" } as const
-      show(inRoom(failed, "guest"), locale)
+      show({ ...inRoom(failed, "guest"), isSaved }, locale)
+      expect(screen.getByRole("heading").textContent).toBe(
+        locale === "en" ? "The game has stopped" : "La partida se ha parado",
+      )
       expect(status()).toMatch(text)
       expect(screen.getAllByRole("button")).toEqual([button(toMenu)])
       expect(document.activeElement).toBe(button(toMenu))
     },
   )
 
-  it("doesn't claim to know what became of a game whose link was lost", () => {
-    show(inRoom({ kind: "failed", problem: "gameLost" }, "guest"))
-    expect(status()).toMatch(/^The connection to your friend was lost/)
-    expect(status()).toMatch(/If they closed the game, it is over for both/)
-    expect(status()).toMatch(/If they still play, try again/)
-    expect(document.activeElement).toBe(button("Try again"))
-  })
+  it.each([
+    [true, /If they closed the game, it is saved, and either of you can host/],
+    [false, /If they closed the game, it couldn't be saved in this browser/],
+  ])(
+    "doesn't claim to know what became of a game whose link was lost, saved: %s",
+    (isSaved, text) => {
+      const failed = { kind: "failed", problem: "gameLost" } as const
+      show({ ...inRoom(failed, "guest"), isSaved })
+      expect(status()).toMatch(/^The connection to your friend was lost/)
+      expect(status()).toMatch(text)
+      expect(status()).toMatch(/If they still play, try again/)
+      expect(document.activeElement).toBe(button("Try again"))
+    },
+  )
+
+  it.each([
+    ["gameOver", "en", /^Your friend has left, so the game has stopped\.$/],
+    [
+      "gameOver",
+      "es",
+      /^La otra persona se ha ido, así que la partida se ha parado\.$/,
+    ],
+    [
+      "gameLost",
+      "en",
+      /^The connection .* didn't come back\. If they still play, try again\.$/,
+    ],
+    [
+      "gameLost",
+      "es",
+      /^Se ha perdido .* no ha vuelto\. Si sigue jugando, inténtalo de nuevo\.$/,
+    ],
+  ] as const)(
+    "says nothing of saving to who never came into the game: %s, in %s",
+    (problem, locale, text) => {
+      show(inRoom({ kind: "failed", problem }, "guest"), locale)
+      expect(status()).toMatch(text)
+    },
+  )
 
   it("offers to reload where the version may be old", () => {
     show(inRoom({ kind: "failed", problem: "otherVersion" }))

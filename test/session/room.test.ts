@@ -2,8 +2,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { VERSION } from "@/src/net/hello"
 import { createToken } from "@/src/net/rooms"
-import { hostRoom, joinRoom, type RoomView } from "@/src/session/room"
+import {
+  hostRoom,
+  joinRoom,
+  type RoomView,
+  type SavedGame,
+} from "@/src/session/room"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
+import { innWorld } from "@/src/sim/rooms"
+import { createGame, type GameState } from "@/src/sim/state"
 import { createFakeNetwork } from "../net/fakeNetwork"
 
 /*
@@ -64,12 +71,12 @@ const openWindow = () => {
   }
 }
 
-const openHost = (name = "Ana", codes = ["ABC234"]) => {
+const openHost = (name = "Ana", codes = ["ABC234"], from?: SavedGame) => {
   const { options, ...window } = openWindow()
   const left = [...codes]
   const room = hostRoom({
     ...options,
-    ...{ name, seed: () => 7 },
+    ...{ name, seed: () => 7, from },
     makeCode: () => left.shift()!,
   })
   stops.push(room.leave)
@@ -86,6 +93,7 @@ const openFriend = (name = "Bo", token = createToken(), code = "ABC234") => {
 const lobby = {
   ...{ kind: "lobby", code: "ABC234", isFindable: true, name: "Ana" },
   ...{ friend: null, isReady: false, note: null },
+  gameId: expect.stringMatching(/^\w{24}$/),
 }
 
 describe("a host", () => {
@@ -144,7 +152,10 @@ describe("a friend", () => {
     const { host, friend } = await openBoth()
     expect(friend.views).toEqual([
       { kind: "connecting", isBack: false },
-      { ...lobby, name: "Bo", friend: ana },
+      // The friend is told how far the game is, as it may be a saved one.
+      ...[
+        { ...lobby, name: "Bo", friend: ana, at: { step: 0, playFrom: null } },
+      ],
     ])
     expect(host.views.at(-1)).toEqual({ ...lobby, friend: bo })
   })
@@ -249,6 +260,106 @@ describe("the game", () => {
 
 const failed = (problem: string) => ({ kind: "failed", problem })
 const gone = { kind: "gone", name: "Bo" }
+
+describe("which game it is", () => {
+  const idOf = (view?: RoomView) => view && "gameId" in view && view.gameId
+
+  it("is the same for both, from the lobby on, and no two are", async () => {
+    const { host, friend } = await openBoth()
+    const id = idOf(host.view())
+    expect(idOf(friend.view())).toBe(id)
+    await startBoth({ host, friend })
+    expect([host, friend].map(({ view }) => idOf(view()))).toEqual([id, id])
+    host.leave()
+    friend.leave()
+    const next = await openBoth()
+    expect(idOf(next.host.view())).not.toBe(id)
+  })
+
+  it("is the saved one if it goes on, where it was, once both are ready", async () => {
+    const begun = createGame(innWorld, { seed: 5, players: ["p1", "p2"] })
+    const state = {
+      ...{ ...begun, step: 900, playFrom: 390 },
+      players: [begun.players[0], { ...begun.players[1], away: true as const }],
+      keys: { ...begun.keys, "room-1": { kind: "player", id: "p2" } as const },
+    }
+    const from = { state, game: createToken() }
+    const host = openHost("Ana", ["ABC234"], from)
+    await pass(100)
+    const friend = openFriend()
+    // However long they take to come and be ready
+    await pass(70_000)
+    expect(idOf(friend.view())).toBe(from.game)
+    expect(host.view()).toEqual({ ...lobby, friend: bo })
+    await startBoth({ host, friend })
+    await pass(1000)
+    for (const each of [host, friend]) {
+      const now = each.state()
+      expect(now.step).toBeGreaterThan(900)
+      expect(now.step).toBeLessThan(930)
+      const { step } = now
+      expect(now).toEqual({ ...begun, step, playFrom: 390, keys: state.keys })
+      expect(idOf(each.view())).toBe(from.game)
+    }
+  })
+})
+
+it("tells who joins how far the game is, at the desk and while it runs", async () => {
+  const begun = createGame(innWorld, { seed: 5, players: ["p1", "p2"] })
+  const state = { ...begun, step: 900, playFrom: 390 }
+  const token = createToken()
+  /** What a window hears first of the room as it comes in. */
+  const hear = async (token: string) => {
+    const heard: unknown[] = []
+    net.openTransport().connect(
+      (link) => {
+        link.onMessage((message) => void heard.push(message))
+        link.send({ kind: "hello", version: VERSION })
+        link.send({ kind: "join", token, name: "Bo" })
+      },
+      () => {},
+    )
+    await pass(100)
+    return heard.find((each) => (each as { kind: string }).kind === "room")
+  }
+  const host = openHost("Ana", ["ABC234"], { state })
+  await pass(100)
+  expect(await hear(token)).toMatchObject({ at: { step: 900, playFrom: 390 } })
+  const friend = openFriend("Bo", token)
+  await pass(100)
+  await startBoth({ host, friend })
+  await pass(1000)
+  const { step } = host.state()
+  expect(step).toBeGreaterThan(905)
+  const { at } = (await hear(token)) as { at: typeof state }
+  expect(at.step).toBeGreaterThanOrEqual(step)
+  expect(at).toEqual({ step: at.step, playFrom: 390 })
+})
+
+it("gives each window the host's own states, to save the game by", async () => {
+  const { host, friend } = await startBoth(await openBoth())
+  for (const each of [host, friend]) each.do({ interactPressed: true })
+  await pass(200)
+  host.do({})
+  friend.do({ moveX: 1 })
+  net.network.delayMs = 100
+  const [hosts, friends] = [host, friend].map((each) => {
+    const view = each.view()
+    if (view?.kind !== "playing") throw new Error("There is no game")
+    const states: GameState[] = []
+    view.watchHost((state) => states.push(state))
+    return states
+  })
+  await pass(500)
+  expect(friends.length).toBeGreaterThan(5)
+  const steps = friends.map(({ step }) => step)
+  expect(friends.slice(1)).toEqual(
+    hosts.filter(({ step }) => steps.slice(1).includes(step)),
+  )
+  // What is shown to the friend is ahead of that.
+  const shown = friend.state().players[1].place.x
+  expect(shown).toBeGreaterThan(friends.at(-1)!.players[1].place.x)
+})
 
 describe("the only place", () => {
   it.each(["in the lobby", "in the game"])(

@@ -108,3 +108,12 @@ it("does without where the browser keeps nothing", () => {
   const token = memory.tokenFor("ABC234")
   expect(memory.tokenFor("ABC234")).toBe(token)
 })
+
+it("knows in every window of the browser which room it hosts", () => {
+  const memory = createMemory()
+  expect(memory.isHostedHere("ABC234")).toBe(false)
+  memory.keepHosted("ABC234")
+  expect(createMemory().isHostedHere("ABC234")).toBe(true)
+  // Each room has a code of its own, so an old one means nothing.
+  expect(createMemory().isHostedHere("XYZ789")).toBe(false)
+})

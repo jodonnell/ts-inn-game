@@ -10,7 +10,7 @@ import type { GameState } from "@/src/sim/state"
 import type { InputSource } from "./controls"
 import { createGuestGame, type GuestGame } from "./guestGame"
 import { createInputQueue } from "./inputQueue"
-import { createLocalGame, type Game } from "./localGame"
+import { createLocalGame } from "./localGame"
 import type { LoopTime } from "./loop"
 
 /*
@@ -126,7 +126,7 @@ type FollowOptions = LoopTime &
      * Called with the game once its first state has come, and each time that the
      * states stop coming, when it is lost, or come again.
      */
-    onPlay: (game: Game, isLost: boolean) => void
+    onPlay: (game: GuestGame, isLost: boolean) => void
   }>
 
 /**
@@ -138,13 +138,17 @@ export const followHost = (
   { controls, onPlay, ...time }: FollowOptions,
 ) => {
   const refuse = createRefusal()
-  const isPlayedHere = ({ players }: GameState) =>
-    players.some(({ id }) => id === PLAYERS[2])
+  // Their ids are unique, so these are the two of them.
+  const isOurs = ({ players }: GameState) =>
+    players.length === 2 &&
+    Object.values(PLAYERS).every((each) =>
+      players.some(({ id }) => id === each),
+    )
   let game: GuestGame | null = null
 
   return (message: unknown) => {
     const answer = stateIn(message)
-    if (!answer || !isPlayedHere(answer.state)) return refuse()
+    if (!answer || !isOurs(answer.state)) return refuse()
     if (game) return game.receive(answer)
     const joined = createGuestGame({
       ...{ first: answer, playerId: PLAYERS[2], controls },

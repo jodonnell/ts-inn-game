@@ -1,0 +1,133 @@
+import { writeSave } from "@/src/save/format"
+import { swapPlayers } from "@/src/save/swap"
+import { clockAt } from "@/src/sim/clock"
+import { innWorld } from "@/src/sim/rooms"
+import { createGame, type GameState } from "@/src/sim/state"
+import { expect, type Page } from "@playwright/test"
+import { host, press, status, test } from "./helpers/friends"
+import { LOOPBACK } from "./helpers/localNetwork"
+import {
+  getPlace,
+  getState,
+  goToLobby,
+  hasStarted,
+  skipScene,
+  takeKey,
+} from "./helpers/newGame"
+
+test.use({ launchOptions: { args: LOOPBACK } })
+// Two pages draw at once, without a graphics card.
+test.describe.configure({ timeout: 120_000 })
+
+const stateKept = (page: Page) =>
+  page.evaluate(() => {
+    const text = localStorage.getItem("inn-game/save/together")!
+    return (JSON.parse(text) as { state: GameState }).state
+  })
+
+test("the friend hosts the game again, and each is who they were", async ({
+  openPage,
+  openElsewhere,
+}) => {
+  const ana = await openPage()
+  const link = await host(ana)
+  const bo = await openElsewhere(link)
+  await bo.getByLabel("Your name").fill("Bo")
+  await press(bo, "Join")
+  await expect(status(bo)).toHaveText(/^Ana is here/)
+  for (const page of [bo, ana]) await press(page, "Ready")
+  await skipScene(ana, bo)
+  await goToLobby(bo, "p2")
+  await takeKey(bo, "room-1", "p2")
+  await ana.keyboard.press("Escape")
+  await press(ana, "Leave the game")
+  await press(ana, "Leave the game")
+  await expect(status(bo)).toContainText("either of you can host it again")
+  // On the same step: were Ana's further on, she would be asked below.
+  const [anas, bos] = [await stateKept(ana), await stateKept(bo)]
+  expect(bos).toEqual(swapPlayers(anas))
+
+  await press(bo, "Back to the menu")
+  const again = await host(bo, "Bo")
+  expect(again).not.toBe(link)
+  // Ana has this one, as of the same game, so nobody asks her about it.
+  await ana.goto(again)
+  await ana.reload()
+  await press(ana, "Join")
+  await expect(status(ana)).toHaveText(/^Bo is here/)
+  for (const page of [ana, bo]) await press(page, "Ready")
+  for (const page of [ana, bo]) await hasStarted(page)
+  await expect(bo.getByText("Put back the Room 1 key")).toBeVisible()
+  const { step, ...now } = await getState(bo)
+  expect(step - bos.step).toBeLessThan(200)
+  expect({ ...now, step: bos.step }).toEqual(bos)
+
+  // Ana is the one by the bed still, and can walk away from it.
+  expect(await getPlace(ana, "p2")).toEqual(bos.players[1].place)
+  await goToLobby(ana, "p2")
+  await expect.poll(() => getPlace(bo, "p2")).toMatchObject({ map: "lobby" })
+})
+
+test.describe("a friend whose copy of the game is further on", () => {
+  const players = ["p1", "p2"]
+  const begun = { ...createGame(innWorld, { seed: 1, players }), playFrom: 0 }
+  const [older, later] = [8500, 12_000].map((step) => ({ ...begun, step }))
+  const timeOf = ({ step }: GameState) => {
+    const { hour, minute } = clockAt(step)
+    return [hour, minute].map((n) => String(n).padStart(2, "0")).join(":")
+  }
+  const save = (page: Page, state: GameState) =>
+    page.evaluate(
+      (text) => localStorage.setItem("inn-game/save/together", text),
+      writeSave(state, { game: "A".repeat(24) }),
+    )
+
+  test.beforeEach(() => expect(timeOf(older)).not.toBe(timeOf(later)))
+
+  test("is asked, and can go back and host their own", async ({
+    openPage,
+    openElsewhere,
+  }) => {
+    const ana = await openPage()
+    await save(ana, older)
+    const bo = await openElsewhere(await host(ana))
+    await save(bo, later)
+    await press(bo, "Join")
+    await expect(bo.getByRole("heading")).toHaveText(/^Join your friend/)
+    await expect(bo.locator("time")).toHaveText([later, older].map(timeOf))
+    await expect(bo.getByText(/is further on/)).toBeVisible()
+    await press(bo, "Back")
+    await press(bo, "Back")
+    const goOn = bo.getByRole("button", { name: /^Continue/ })
+    await expect(goOn).toContainText(timeOf(later))
+    expect(await stateKept(bo)).toEqual(later)
+    await goOn.click()
+    await expect(status(bo)).toHaveText(/^Waiting for your friend/)
+    expect(await stateKept(bo)).toEqual(later)
+  })
+
+  test("is asked, and can let the older one take its place", async ({
+    openPage,
+    openElsewhere,
+  }) => {
+    const ana = await openPage()
+    await save(ana, older)
+    const bo = await openElsewhere(await host(ana))
+    await save(bo, later)
+    await press(bo, "Join")
+    await expect(bo.locator("time")).toHaveText([later, older].map(timeOf))
+    // Until there is something in its place, it stays.
+    await press(bo, "Join")
+    await expect(status(bo)).toHaveText(/^Ana is here/)
+    expect(await stateKept(bo)).toEqual(later)
+    for (const page of [bo, ana]) await press(page, "Ready")
+    for (const page of [bo, ana]) await hasStarted(page)
+    await ana.keyboard.press("Escape")
+    await press(ana, "Leave the game")
+    await press(ana, "Leave the game")
+    await expect(status(bo)).toContainText("either of you can host it again")
+    const { step } = await stateKept(bo)
+    expect(step).toBeGreaterThanOrEqual(older.step)
+    expect(step).toBeLessThan(later.step)
+  })
+})

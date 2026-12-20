@@ -20,9 +20,9 @@ const lobbyStatus = (
   return words.menu(note ? "otherVersion" : "waiting")
 }
 
-const statusOf = (words: Words, { role, room }: InRoom) => {
+const statusOf = (words: Words, { role, room, isSaved }: InRoom) => {
   if (room.kind === "lobby") return lobbyStatus(words, room)
-  if (room.kind === "failed") return words.problem(room.problem)
+  if (room.kind === "failed") return words.problem(room.problem, isSaved)
   if (room.isBack) return words.menu("comingBack")
   return words.menu(role === "host" ? "opening" : "connecting")
 }

@@ -1,7 +1,8 @@
 import { useId, useState, type ReactNode, type SubmitEvent } from "react"
 import { LONGEST_NAME } from "@/src/net/messages"
-import type { Menu } from "@/src/session/menu"
+import type { Menu, MenuView } from "@/src/session/menu"
 import { allowSound } from "./sounds"
+import { When } from "./When"
 import type { Words } from "./words"
 
 type ScreenProps = Readonly<{ words: Words; menu: Menu }>
@@ -58,13 +59,36 @@ const BackButton = ({ words, menu }: ScreenProps) => (
   </button>
 )
 
-/** To give a name, and to choose between hosting and joining. */
-export const FriendScreen = ({ words, menu }: ScreenProps) => (
-  <Sheet title={words.menu("withFriend")} onSubmit={menu.host}>
+/**
+ * To give a name, and to choose between going on with the saved game, hosting a
+ * new one, and joining.
+ */
+export const FriendScreen = ({
+  words,
+  menu,
+  view: { save, wentOn },
+}: ScreenProps & Readonly<{ view: Extract<MenuView, { kind: "friend" }> }>) => (
+  <Sheet
+    title={words.menu("withFriend")}
+    onSubmit={save?.ok ? menu.continueGame : menu.host}
+  >
+    {wentOn && <p role="status">{words.menu("wentOn")}</p>}
+    {save && !save.ok && <p role="status">{words.saveProblem(save.problem)}</p>}
     <NameField words={words} menu={menu} />
     <button type="submit" className="primary" data-focus>
-      {words.menu("host")}
+      {save?.ok ? (
+        <>
+          {words.menu("continue")} <When words={words} state={save.state} />
+        </>
+      ) : (
+        words.menu("host")
+      )}
     </button>
+    {save?.ok && (
+      <button type="button" onClick={menu.host}>
+        {words.menu("hostNew")}
+      </button>
+    )}
     <button type="button" onClick={menu.enterCode}>
       {words.menu("enterCode")}
     </button>

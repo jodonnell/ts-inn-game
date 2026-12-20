@@ -46,12 +46,18 @@ export type JoinMessage = Readonly<{
 /** Whether whoever joined wants the game to start. */
 export type ReadyMessage = Readonly<{ kind: "ready"; isReady: boolean }>
 
+/** How far a game is. With `playFrom`, it gives the time in the inn too. */
+export type Moment = Pick<GameState, "step" | "playFrom">
+
 /** How it is in the room, for whoever joined, from its host. */
 export type Room = Readonly<{
   /** The host's. Names are empty for those who gave none. */
   name: string
   isReady: boolean
   areYouReady: boolean
+  /** An id of the game from its start, also where it is gone on with. */
+  game: string
+  at: Moment
 }>
 export type RoomMessage = Room & Readonly<{ kind: "room" }>
 
@@ -128,9 +134,21 @@ export const readyIn = (message: unknown): boolean | null => {
   return typeof isReady === "boolean" ? isReady : null
 }
 
+const momentIn = (sent: unknown): Moment | null => {
+  const { step, playFrom } = (sent ?? {}) as Partial<Moment>
+  if (!isCount(step)) return null
+  if (playFrom === null) return { step, playFrom }
+  return isCount(playFrom) && playFrom <= step ? { step, playFrom } : null
+}
+
 export const roomIn = (message: unknown): Room | null => {
-  const { name, isReady, areYouReady } = fieldsOf(message, "room") ?? {}
-  return typeof isReady === "boolean" && typeof areYouReady === "boolean"
-    ? { name: readName(name), isReady, areYouReady }
+  const fields = fieldsOf(message, "room") ?? {}
+  const { name, isReady, areYouReady, game } = fields
+  const at = momentIn(fields.at)
+  return typeof isReady === "boolean" &&
+    typeof areYouReady === "boolean" &&
+    isToken(game) &&
+    at
+    ? { name: readName(name), isReady, areYouReady, game, at }
     : null
 }

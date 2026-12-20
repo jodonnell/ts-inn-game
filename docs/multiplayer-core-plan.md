@@ -289,7 +289,7 @@ being needed in more places at once than you have people.
         never save over anything that couldn't be read, whatever the problem.
       - If a wall or furniture moves, an upgrade must move whoever was saved in its place, or they are stuck.
         A save edited by hand can put somebody in a wall too: nothing fails, but they can't walk.
-- [ ] 4.2 **Autosave and continue,** by the host, with a copy for the friend so either can host next time.
+- [x] 4.2 **Autosave and continue,** by the host, with a copy for the friend so either can host next time.
 
       **From 4.2a, for 4.2b:** a game alone saves itself and can be gone on with. `src/save/storage.ts`
       keeps the saves in the browser, `createSaves("alone", ["p1"])` for now. `"together"`, with `p1` and
@@ -309,6 +309,28 @@ being needed in more places at once than you have people.
       - `AnewScreen` in `StartScreen.tsx` asks before a save is replaced, and could ask a host too.
       - Of two windows with the same save, the one that saves last goes on. The other goes back to the menu,
         which says so (`wentOn`). A page the browser kept (back and forward) reloads if it has a game.
+
+      **From 4.2b, for the next items:** a game with a friend is saved by both, under `"together"`. The host
+      saves it as one alone. The friend saves the host's states (`watchHost`), never their own predicted
+      place, after `swapPlayers` in `src/save/swap.ts`. So in every save "you" are `p1`.
+
+      - Each game with a friend has an id from its start, `game` in the save and in the `room` message. By
+        it a friend's window knows its own game again. If another one is saved there, the menu asks
+        (`replace`) as they arrive. The host sees them as not ready yet, and a running game goes on.
+      - A save also has the `window` that wrote it. So Continue and Start anew make a game this
+        window's at once, by saving it again as it is, and any other window ends its own.
+      - `keep` leaves a later state of the same game alone, and says that this one isn't kept, unless
+        `giveUp()` was called. The `room` message says how far the host's game is (`at`), so the menu asks a
+        friend whose copy is further on (`replace` with `theirs`) before it calls that.
+      - After another window has gone on with a game with a friend, the old one goes to the friend screen and
+        says `wentOn` there, as that has its Continue.
+      - If both play in one browser, as in most browser tests, only the host's window saves. The friend's
+        knows by `memory.isHostedHere`. `openElsewhere` in `e2e/helpers/friends.ts` gives a second browser.
+      - A new field of the state that names a player fails `test/save/swap.test.ts` until it is swapped, as
+        long as the story there fills it. One that goes by the players' order doesn't: the reminder in
+        `test/save/version.test.ts` asks about it.
+      - 4.3: `writeSave` can take the `game` along, so that a moved game is still known as the same one. Leave
+        out `window`. A save alone and one with a friend differ only in their players.
 
 - [ ] 4.3 **Save codes,** to move a game between computers.
 

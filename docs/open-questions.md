@@ -123,7 +123,7 @@
 - (3.6) A conversation ends as soon as its player is known to be gone, which is after 5 seconds of silence at the latest. Back again, they press E once more, and the guest says the same. Wait a little first? Default: no.
 - (3.6) The figure of a friend who left for good stays where it was, with "Away" over it. Should it vanish? Default: it stays, as anybody with the code can take it over.
 - (3.6) The note with the code stays in the corner for as long as nobody is in the friend's place, also when they have left for good. Should the host be able to close it? Default: no, it is small and there is little behind it.
-- (3.6) Closing or reloading the host's page ends the game for both without asking, where the menu asks once. Should the browser ask too? Default: no. Look at it again once games are saved (4.2).
+- (3.6) Closing or reloading the host's page ends the game for both without asking, where the menu asks once. Should the browser ask too? Default: no. **Settled 2026-12-19: no, as both have the game saved, and either can host it again.**
 - (3.6) The friend tries to get back for two minutes at most, though anybody can take their place after one. Right? Default: yes, as hardly anybody else has the code.
 - (3.6) Escape still does nothing in the opening scene and in conversations, so the menu can't be opened there. Should it be? Default: no, both are soon over.
 - (3.6) Is the dim "Menu" button in the corner welcome, or distracting? Default: it stays, for the mouse and for who doesn't know of Escape.
@@ -142,6 +142,13 @@
 - (4.2a) If you go on with your game in a second window, or start anew there, it ends in the first one, which goes back to the menu and says why. Ask in the second window first? Default: no, the first one had saved as you left it, or up to 5 seconds before. The game is the second window's as soon as you press Continue or Start anew there.
 - (4.2a) A saved game that can't be read stays until you start anew and say yes. A copy is then kept in the browser, but nothing in the game can bring it back. Default: so.
 - (4.2a) If the browser can't save, only the menu over the game says so, not the start menu or the game itself. Say it sooner? Default: no.
+- (4.2b) Should a friend be able to join a game that was begun alone? Default: not yet. It has no second manager, so it stays a game alone.
+- (4.2b) There is one saved game with a friend, whoever the friend is. Playing with somebody else takes its place, after asking. One for each friend? Default: one.
+- (4.2b) Who joins a game that is further on in their own copy is asked first, with the day and time of both. If they join, the older one takes the place of theirs. If they go back, theirs stays, and they can host it. This asks even where theirs is only seconds ahead, as after the host's browser crashed. Leave such small steps out? Default: no, always ask.
+- (4.2b) Who joins with another game saved is asked only once they are in the room, as their window can't know before which game it is. If that game runs already, their manager stands still until they answer. Default: so.
+- (4.2b) Whoever hosts a friend's copy is the first manager in it, and looks like it: the two change clothes, but not places or keys. Default: so.
+- (4.2b) The friend is told that either of them can host the game again if their own browser has it saved. Whether the host's has too, they can't know. Default: so, as it nearly always has.
+- (4.2b) Nothing in the lobby says whether the game is a new one or goes on. Should it, for the friend? Default: not yet.
 - (lobby 1) The hallway lost the 8 tiles where the desk, key rack and manager's door were, so it now fits the window whole. Too short? Default: so, as a longer one makes every walk between the desk and the rooms longer.
 - (lobby 1) The front door does nothing when pressed, and nothing says why. Should the manager say something about the storm? Default: nothing for now.
 - (lobby 1) The doorway from the hallway to the lobby is in the low wall at the front, so one sees it from behind: two posts and a door that stands open. Clear enough? Default: yes.

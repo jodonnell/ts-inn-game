@@ -54,7 +54,14 @@ it("has a new version whenever the game isn't the same any more", () => {
   const input: InputMessage = { kind: "input", number: 1, input: NO_INPUT }
   const lobby: [JoinMessage, RoomMessage, ReadyMessage] = [
     { kind: "join", token: "A", name: "Ann" },
-    { kind: "room", name: "Bob", isReady: false, areYouReady: false },
+    {
+      kind: "room",
+      name: "Bob",
+      isReady: false,
+      areYouReady: false,
+      game: "G",
+      at: { step: 0, playFrom: null },
+    },
     { kind: "ready", isReady: true },
   ]
   const all = JSON.stringify(
@@ -66,5 +73,5 @@ it("has a new version whenever the game isn't the same any more", () => {
     { version: VERSION, game },
     "Two windows with and without this change can't play together. Raise " +
       "VERSION in src/net/hello.ts, and put both here",
-  ).toEqual({ version: 6, game: "b90651eba51d" })
+  ).toEqual({ version: 7, game: "c94b370adfbd" })
 })

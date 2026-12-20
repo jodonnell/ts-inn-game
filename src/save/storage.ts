@@ -52,7 +52,7 @@ export const createSaves = (name: SaveName, players: readonly string[]) => {
     isTaken: () => attempt(() => isOthers(getText(key)), false),
     /**
      * The next game may take the place of what was read last, although that can't
-     * be read. It is put aside then.
+     * be read, and is put aside then, or is further on in the same game.
      */
     giveUp() {
       givenUp = known
@@ -61,18 +61,31 @@ export const createSaves = (name: SaveName, players: readonly string[]) => {
      * Keeps this game instead of the one before, but never instead of what can't
      * be read, or what another window has saved. Says whether it is kept. Keeping
      * what was just read makes the game this window's, and ends it in any other.
+     * `game` is an id of it, if it has one. A later state of the same game stays,
+     * unless it was given up.
      */
-    keep: (state: GameState): boolean =>
+    keep: (
+      given: GameState,
+      game?: string,
+      /** Makes it ready to be kept. If it throws, the game isn't kept. */
+      prepare: (state: GameState) => GameState = (state) => state,
+    ): boolean =>
       attempt(() => {
-        const text = writeSave(state, windowId)
+        const state = prepare(given)
+        const text = writeSave(state, { window: windowId, game })
         // Else a mistake in the game would cost the last good save.
         if (!readText(text).ok) return false
         const before = getText(key)
         if (isOthers(before)) return false
-        if (before !== null && !readText(before).ok) {
+        const there = before === null ? null : readText(before)
+        if (before !== null && !there?.ok) {
           if (before !== givenUp) return false
           attempt(() => setText(`${key}/unreadable`, before), null)
         }
+        // As when a friend goes on with their copy, and this one is further on.
+        const isSame = there?.ok && game !== undefined && there.game === game
+        const isLater = isSame && there.state.step > state.step
+        if (isLater && before !== givenUp) return false
         setText(key, text)
         known = text
         return true

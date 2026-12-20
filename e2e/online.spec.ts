@@ -21,11 +21,12 @@ const failed = (problem: string) => ({ kind: "failed", problem })
  * but for src/net/. The game itself goes by them in lobby.spec.ts.
  */
 const test = base.extend<{
-  network: Awaited<ReturnType<typeof stayLocal>>
+  network: ReturnType<typeof stayLocal>
   openPage: (way: "listen" | "connect", code?: string) => Promise<Page>
 }>({
   network: async ({ context, baseURL }, use) => {
-    const network = await stayLocal(context, baseURL!)
+    const network = stayLocal(baseURL!)
+    await network.add(context)
     await context.route("**/empty-page", (route) =>
       route.fulfill({ contentType: "text/html", body: "<!doctype html>" }),
     )

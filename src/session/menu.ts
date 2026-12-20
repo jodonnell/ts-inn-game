@@ -1,7 +1,9 @@
 import type { Transport } from "@/src/net/connection"
+import type { Moment } from "@/src/net/messages"
 import { codeInLink, readCode } from "@/src/net/rooms"
 import type { ReadSave } from "@/src/save/format"
 import { createSaves } from "@/src/save/storage"
+import { swapPlayers } from "@/src/save/swap"
 import type { GameState } from "@/src/sim/state"
 import { createAutosave, type Autosave } from "./autosave"
 import type { Seat } from "./claimSeat"
@@ -14,6 +16,7 @@ import {
   type FriendNews,
   type Room,
   type RoomView,
+  type SavedGame,
 } from "./room"
 import { PLAYERS } from "./together"
 
@@ -21,22 +24,37 @@ import { PLAYERS } from "./together"
 export type MenuView = Readonly<
   /**
    * The first screen, with the game alone that is saved, if there is one.
-   * `wentOn` says that the game before ended as another window has gone on.
+   * `wentOn` says that the game before, of the same kind as the one here, ended
+   * as another window has gone on.
    */
   | { kind: "main"; save?: ReadSave; wentOn?: true }
   /**
    * Asks before a new game takes the place of the one that is saved, or of what
-   * can't be read.
+   * can't be read: of the same kind, alone or with a friend.
    */
-  | { kind: "anew"; save: ReadSave }
-  /** To give a name, and to choose between hosting and joining. */
-  | { kind: "friend" }
+  | { kind: "anew"; save: ReadSave; isTogether?: true }
+  /**
+   * To give a name, and to choose between hosting and joining, with the game
+   * with a friend that is saved, if there is one.
+   */
+  | { kind: "friend"; save?: ReadSave; wentOn?: true }
+  /**
+   * Asks, in a friend's room, before their game takes the place of another one
+   * that is saved, or of what can't be read. Or it is the same one, and the copy
+   * here is further on: then `theirs` is how far the friend's is.
+   */
+  | { kind: "replace"; save: ReadSave; theirs?: Moment }
   /** The code is filled in if a link brought it. */
   | { kind: "join"; code: string }
   | {
       kind: "room"
       role: "host" | "guest"
       room: Exclude<RoomView, { kind: "playing" }>
+      /**
+       * Once it is over: whether this browser has the game of it saved. It is
+       * missing for who never came into the game.
+       */
+      isSaved?: boolean
     }
   | {
       kind: "playing"
@@ -46,10 +64,21 @@ export type MenuView = Readonly<
       /** The friend's name, which may be empty, or null when playing alone. */
       friend: string | null
       news: FriendNews | null
-      /** Whether it can be gone on with later. So far only a game alone can. */
+      /** Whether it can be gone on with later, in this browser. */
       isSaved: boolean
     }
 >
+type Playing = Extract<MenuView, { kind: "playing" }>
+
+/** How a game is saved while it is played. */
+type HowToSave = Readonly<{
+  /** Gives the states to keep, if not the game itself does. */
+  watch?: Game["watch"]
+  /** Keeps a state, and says whether it could. */
+  keep: (state: GameState) => boolean
+  /** Whether it is another window's game now, so that it ends in this one. */
+  hasMoved: () => boolean
+}>
 
 type MenuOptions = Readonly<{
   controls: InputSource
@@ -60,6 +89,11 @@ type MenuOptions = Readonly<{
   reload: () => void
   onChange: (view: MenuView) => void
 }>
+
+const momentOf = (game: Game): Moment => {
+  const { step, playFrom } = game.getFrame().current
+  return { step, playFrom }
+}
 
 /** Puts a room's code, or none, into the address: a reload then leads back there. */
 const setAddress = (code: string) => {
@@ -80,43 +114,135 @@ export const createMenu = ({
   reload,
   onChange,
 }: MenuOptions) => {
-  const saves = createSaves("alone", [PLAYERS[1]])
+  const alone = createSaves("alone", [PLAYERS[1]])
+  const together = createSaves("together", Object.values(PLAYERS))
   let view: MenuView = { kind: "main" }
   let room: Room | null = null
-  let autosave: Autosave | null = null
+  /** What saves the game that is played, and whether it could. */
+  let saving:
+    | (Autosave &
+        Readonly<{
+          game: Game
+          /** Whether the game is another window's now. */
+          hasMoved: () => boolean
+        }>)
+    | null = null
+  let isSaved = false
   /** The code of the room, as far as it has one yet. */
   let code = ""
+  /** The saved game that the room is for, unless it is for a new one. */
+  let from: SavedGame | undefined
+  /** The friend's game that this window has come into, once it is in. */
+  let joined = ""
+  /** What to show once the player lets it take the place of their save. */
+  let asked: Extract<RoomView, { gameId: string }> | null = null
 
-  const mainView = (): MenuView => ({
-    ...{ kind: "main", save: saves.read() ?? undefined },
+  const mainView = (about: { wentOn?: true } = {}): MenuView => ({
+    ...{ kind: "main", save: alone.read() ?? undefined, ...about },
+  })
+  const friendView = (about: { wentOn?: true } = {}): MenuView => ({
+    ...{ kind: "friend", save: together.read() ?? undefined, ...about },
   })
   const show = (next: MenuView) => {
     view = next
     onChange(next)
   }
+  const stopSaving = () => {
+    saving?.stop()
+    saving = null
+  }
+  /** Shows a game, and saves it from now on if it is a new one. */
+  const play = (
+    next: Omit<Playing, "isSaved">,
+    { watch, keep, hasMoved }: HowToSave,
+  ) => {
+    const { game } = next
+    const isNew = saving?.game !== game
+    show({ ...next, isSaved })
+    if (!isNew) return
+    const autosave = createAutosave({
+      ...{ game: { watch: watch ?? game.watch }, isSaved, keep },
+      ...{ isTaken: hasMoved, onTaken: goToMain },
+      onKept(isKept) {
+        isSaved = isKept
+        if (view.kind === "playing") show({ ...view, isSaved })
+      },
+    })
+    saving = { ...autosave, game, hasMoved }
+  }
+  /** Whether the save of a game with a friend is of this one. */
+  const isOf = (gameId: string) => {
+    const save = together.read()
+    return save?.ok === true && save.game === gameId
+  }
+  /** How this window's copy is saved of the game that a friend hosts. */
+  const copyOf = (gameId: string, watch: Game["watch"]): HowToSave => ({
+    watch,
+    keep: (state) =>
+      // The host's window saves it then, and would end if this one did.
+      memory.isHostedHere(code)
+        ? isOf(gameId)
+        : together.keep(state, gameId, swapPlayers),
+    // The host runs it, so nothing here ends it.
+    hasMoved: () => false,
+  })
   const showRoom = (role: "host" | "guest") => (next: RoomView) => {
     if (next.kind === "lobby") ({ code } = next)
+    if (next.kind === "lobby" && role === "host") memory.keepHosted(code)
     if (next.kind === "failed" && next.problem === "full") memory.dropToken()
-    if (next.kind !== "playing") return show({ kind: "room", role, room: next })
-    show({ ...next, seat: role === "host" ? 1 : 2, isSaved: false })
+    if (next.kind !== "playing") {
+      stopSaving()
+      // Before they are in the game, nothing has tried to save it.
+      const about = next.kind === "failed" && joined ? { isSaved } : {}
+      return show({ kind: "room", role, room: next, ...about })
+    }
+    const { gameId, watchHost, ...playing } = next
+    if (role === "guest")
+      return play({ ...playing, seat: 2 }, copyOf(gameId, watchHost))
+    play(
+      { ...playing, seat: 1 },
+      {
+        keep: (state) => together.keep(state, gameId),
+        hasMoved: together.isTaken,
+      },
+    )
+  }
+  /** The same for who joins, who is asked first about another saved game. */
+  const showTheirs = (next: RoomView) => {
+    if ("gameId" in next && next.gameId !== joined) {
+      const save = together.read()
+      const theirs = next.kind === "lobby" ? next.at : momentOf(next.game)
+      const own = save?.ok && save.game === next.gameId ? save.state : null
+      const isFurtherOn = own && theirs && own.step > theirs.step
+      isSaved = own !== null && !isFurtherOn
+      if (save && !isSaved && !memory.isHostedHere(code)) {
+        asked = next
+        const about = isFurtherOn ? { theirs } : {}
+        return show({ kind: "replace", save, ...about })
+      }
+      joined = next.gameId
+    }
+    showRoom("guest")(next)
   }
   const isHosting = () =>
     (view.kind === "room" && view.role === "host") ||
     (view.kind === "playing" && view.seat === 1)
   /** Leaves the game or the room, if there is one. */
   const leave = () => {
-    autosave?.stop()
-    autosave = null
+    stopSaving()
     room?.leave()
     room = null
   }
   const goTo = (next: MenuView) => {
-    const wentOn = autosave !== null && saves.isTaken()
+    const wentOn = saving !== null && saving.hasMoved()
+    const isOfTwo = room !== null
     leave()
     setAddress(next.kind === "join" ? next.code : "")
-    if (next.kind !== "main") return show(next)
     // What is saved may be new, as the game before has only just ended.
-    show({ ...mainView(), ...(wentOn && { wentOn }) })
+    const about = wentOn ? { wentOn } : {}
+    if (next.kind === "friend" || (next.kind === "main" && wentOn && isOfTwo))
+      show(friendView(about))
+    else show(next.kind === "main" ? mainView(about) : next)
   }
   const goToMain = () => goTo({ kind: "main" })
 
@@ -125,36 +251,41 @@ export const createMenu = ({
     const game = createLocalGame({ seed: seed(), scene: true, from, players })
     // What it goes on from is this window's at once. Another window that still
     // plays it would save it again before the first step here.
-    const isSaved = from !== undefined && saves.keep(from)
-    const alone = { isLost: false, friend: null, news: null, isSaved }
-    show({ kind: "playing", seat: 1, game, ...alone })
-    autosave = createAutosave({
-      ...{ game, isSaved, keep: saves.keep, isTaken: saves.isTaken },
-      onTaken: goToMain,
-      onKept(isSaved) {
-        if (view.kind === "playing") show({ ...view, isSaved })
-      },
-    })
+    isSaved = from !== undefined && alone.keep(from)
+    const nobody = { isLost: false, friend: null, news: null }
+    play(
+      { kind: "playing", seat: 1, game, ...nobody },
+      { keep: alone.keep, hasMoved: alone.isTaken },
+    )
   }
   const startOrAsk = () => {
-    const save = saves.read()
+    const save = alone.read()
     if (save) show({ kind: "anew", save })
     else playAlone()
   }
   const startHosting = () => {
     room?.leave()
     code = ""
+    // As for a game alone. The friend comes later, and can't know of it.
+    isSaved = from !== undefined && together.keep(from.state, from.game)
     room = hostRoom({
-      ...{ name: memory.name(), seed, controls, openTransport },
+      ...{ name: memory.name(), seed, from, controls, openTransport },
       onChange: showRoom("host"),
     })
   }
+  const hostOrAsk = () => {
+    from = undefined
+    const save = together.read()
+    if (save) show({ kind: "anew", save, isTogether: true })
+    else startHosting()
+  }
   const startJoining = () => {
     room?.leave()
+    joined = ""
     setAddress(code)
     room = joinRoom({
       ...{ code, name: memory.name(), token: memory.tokenFor(code) },
-      ...{ controls, openTransport, onChange: showRoom("guest") },
+      ...{ controls, openTransport, onChange: showTheirs },
     })
   }
 
@@ -189,28 +320,44 @@ export const createMenu = ({
     /** Says yes to a new game in place of the saved one. */
     startAnew() {
       if (view.kind !== "anew") return
+      const { save, isTogether } = view
+      const saves = isTogether ? together : alone
       // The question was about an older one.
-      if (saves.isTaken()) return startOrAsk()
+      if (saves.isTaken()) return isTogether ? hostOrAsk() : startOrAsk()
       // It ends in any other window now, and stays saved until the new one runs.
-      if (view.save.ok) saves.keep(view.save.state)
+      if (save.ok) saves.keep(save.state, save.game)
       else saves.giveUp()
-      playAlone()
+      if (isTogether) startHosting()
+      else playAlone()
     },
     /** Goes on with the saved game. */
     continueGame() {
+      if (view.kind === "friend") {
+        const save = together.read()
+        if (!save?.ok) return show(friendView())
+        from = { state: save.state, game: save.game }
+        return startHosting()
+      }
       if (view.kind !== "main") return
-      const save = saves.read()
+      const save = alone.read()
       if (save?.ok) playAlone(save.state)
       else show(mainView())
     },
+    /** Lets a friend's game take the place of the one that is saved. */
+    replaceSave() {
+      if (view.kind !== "replace" || !asked) return
+      together.giveUp()
+      joined = asked.gameId
+      showTheirs(asked)
+    },
     withFriend() {
-      if (view.kind === "main") show({ kind: "friend" })
+      if (view.kind === "main") show(friendView())
     },
     enterCode() {
       if (view.kind === "friend") show({ kind: "join", code: "" })
     },
     host() {
-      if (view.kind === "friend") startHosting()
+      if (view.kind === "friend") hostOrAsk()
     },
     /** Says whether what was typed can be a code, or is a link with one. */
     join(typed: string): boolean {
@@ -232,9 +379,12 @@ export const createMenu = ({
     /** To the screen before. */
     goBack() {
       if (view.kind === "playing") return
-      if (view.kind === "friend" || view.kind === "anew") goToMain()
-      else if (view.kind === "join" || isHosting()) goTo({ kind: "friend" })
-      else if (view.kind === "room") goTo({ kind: "join", code })
+      const isOfTwo = view.kind === "anew" && view.isTogether
+      if (view.kind === "join" || isOfTwo || isHosting())
+        goTo({ kind: "friend" })
+      else if (view.kind === "friend" || view.kind === "anew") goToMain()
+      else if (view.kind === "room" || view.kind === "replace")
+        goTo({ kind: "join", code })
     },
     goToMain,
     dispose() {

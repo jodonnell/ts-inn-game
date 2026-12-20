@@ -184,7 +184,7 @@ describe("the menu over a game", () => {
     escape()
     fireEvent.click(button("Leave the game"))
     expect(onLeave).not.toHaveBeenCalled()
-    expect(dialog()!.textContent).toMatch(/over for both of you/)
+    expect(dialog()!.textContent).toMatch(/stops for both of you/)
     expect(document.activeElement).toBe(button("Back"))
     // One step back, and not out of the menu
     escape()
@@ -198,6 +198,34 @@ describe("the menu over a game", () => {
     fireEvent.click(button("End the game"), twice[0])
     expect(onLeave).toHaveBeenCalledOnce()
   })
+
+  it.each([
+    [
+      true,
+      "en",
+      /^Leave the game.* can't play on without you\. It's saved, so you can host it again/,
+    ],
+    [false, "en", /stops for both of you.* can't be saved in this browser/],
+    [
+      true,
+      "es",
+      /^Salir de la partida.* no puede seguir sin ti\. Está guardada/,
+    ],
+    [false, "es", /se detiene para los dos.* no se puede guardar/],
+  ] as const)(
+    "tells a host what becomes of the game, saved: %s, in %s",
+    async (isSaved, locale, text) => {
+      await mount({ role: "host", isSaved }, { locale })
+      escape()
+      const leave = locale === "en" ? "Leave the game" : "Salir de la partida"
+      fireEvent.click(button(leave))
+      expect(dialog()!.textContent).toMatch(text)
+      // Nothing that is saved is ended for good.
+      const end = locale === "en" ? "End the game" : "Terminar la partida"
+      fireEvent.click(button(isSaved ? leave : end))
+      expect(onLeave).toHaveBeenCalledOnce()
+    },
+  )
 
   it("has no way out where there is no menu to go to", async () => {
     await mount({ role: "host", onLeave: null })

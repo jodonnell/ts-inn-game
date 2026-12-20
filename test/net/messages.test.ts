@@ -129,12 +129,26 @@ it("reads whether a player is ready", () => {
 })
 
 it("reads how it is in the room", () => {
-  const room = { name: "Ana", isReady: true, areYouReady: false }
-  expect(roomIn({ kind: "room", ...room, more: 1 })).toStrictEqual(room)
+  const game = createToken()
+  const at = { step: 9, playFrom: 4 }
+  const room = { name: "Ana", isReady: true, areYouReady: false, game, at }
+  const more = { more: 1 }
+  const sent = { kind: "room", ...room, at: { ...at, ...more }, ...more }
+  expect(roomIn(sent)).toStrictEqual(room)
+  const inScene = { step: 9, playFrom: null }
+  expect(roomIn({ ...sent, at: inScene })?.at).toStrictEqual(inScene)
   expect(roomIn({ kind: "room", ...room, name: 5 })?.name).toBe("")
   for (const other of [
     ...[null, room, { kind: "room", ...room, isReady: "yes" }],
-    { kind: "room", name: "Ana", isReady: true },
+    { kind: "room", name: "Ana", isReady: true, game, at },
+    ...[
+      ...[undefined, null, 9, {}, { step: 9 }, { playFrom: null }],
+      ...[-1, 1.5, "9", NaN, 2 ** 60].map((step) => ({ step, playFrom: null })),
+      ...[-1, 1.5, "4", 10].map((playFrom) => ({ step: 9, playFrom })),
+    ].map((at) => ({ kind: "room", ...room, at })),
+    ...[undefined, 5, "", "G1", [game], "x".repeat(100_000)].map((game) => ({
+      ...{ kind: "room", ...room, game },
+    })),
   ])
     expect(roomIn(other)).toBeNull()
 })

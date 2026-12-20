@@ -26,6 +26,11 @@ export const MENU_IDS = [
   "newGame",
   "takesPlace",
   "startAnew",
+  "joinTheirs",
+  "theirsTakesPlace",
+  "yoursIsFurther",
+  "yours",
+  "theirs",
   "howTo",
   "move",
   "or",
@@ -35,6 +40,7 @@ export const MENU_IDS = [
   "yourName",
   "optional",
   "host",
+  "hostNew",
   "enterCode",
   "code",
   "join",
@@ -66,6 +72,7 @@ export const MENU_IDS = [
   "keepPlaying",
   "leaveGame",
   "endsForBoth",
+  "stopsForBoth",
   "endGame",
   "you",
   "someone",
@@ -91,6 +98,10 @@ export const PROBLEM_IDS = [
   "gameLost",
   "gameOver",
 ] as const satisfies readonly RoomProblem[]
+
+/** What a game can end by that is saved. */
+const SAVED_GAME_IDS = ["gameLost", "gameOver"] as const
+type SavedGameId = (typeof SAVED_GAME_IDS)[number]
 
 /** Why a saved game can't be gone on with. */
 export const SAVE_PROBLEM_IDS = [
@@ -130,7 +141,12 @@ type Language = Readonly<{
   otherVersion: string
   lost: string
   menu: Texts<MenuId>
+  /** These say nothing of saving. */
   problem: Texts<RoomProblem>
+  /** Of a game that couldn't be saved in this browser. */
+  unsaved: Texts<SavedGameId>
+  /** The same where it is saved. */
+  saved: Texts<SavedGameId>
   saveProblem: Texts<SaveProblem>
   friend: Texts<FriendId>
   skip: string
@@ -224,6 +240,13 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       newGame: "Start a new game?",
       takesPlace: "A new game takes the place of your saved one.",
       startAnew: "Start anew",
+      joinTheirs: "Join your friend's game?",
+      theirsTakesPlace:
+        "It takes the place of the game with a friend that you have saved.",
+      yoursIsFurther:
+        "You have this game saved too, and yours is further on. If you join, your friend's takes its place. To go on from yours, go back and host it.",
+      yours: "Yours",
+      theirs: "Your friend's",
       howTo: "How to play",
       move: "Walk",
       or: "or",
@@ -233,6 +256,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       yourName: "Your name",
       optional: "optional",
       host: "Host a game",
+      hostNew: "Host a new game",
       enterCode: "Join with a code",
       code: "Room code",
       join: "Join",
@@ -259,7 +283,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       otherVersion:
         "Somebody came with another version of the game. Reload this page and theirs, and share the new code.",
       failed: "Not connected",
-      over: "The game is over",
+      over: "The game has stopped",
       menu: "Menu",
       openMenu: "Open the menu",
       paused:
@@ -269,7 +293,10 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       goesOn: "The game goes on meanwhile.",
       keepPlaying: "Keep playing",
       leaveGame: "Leave the game",
-      endsForBoth: "Then the game is over for both of you.",
+      endsForBoth:
+        "Then the game stops for both of you. It can't be saved in this browser, so only your friend may have it saved.",
+      stopsForBoth:
+        "Your friend can't play on without you. It's saved, so you can host it again another time.",
       endGame: "End the game",
       you: "you",
       someone: "Your friend",
@@ -296,8 +323,20 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
         "You two have different versions of the game. Reload both pages, and join with the new code.",
       lost: "The connection to your friend was lost, and didn't come back.",
       gameLost:
-        "The connection to your friend was lost, and didn't come back. If they closed the game, it is over for both of you. If they still play, try again: you go on from where you were.",
-      gameOver: "Your friend has left, so the game is over for both of you.",
+        "The connection to your friend was lost, and didn't come back. If they still play, try again.",
+      gameOver: "Your friend has left, so the game has stopped.",
+    },
+    unsaved: {
+      gameLost:
+        "The connection to your friend was lost, and didn't come back. If they still play, try again: you go on from where you were. If they closed the game, it couldn't be saved in this browser. But if it was saved in theirs, your friend can host it again.",
+      gameOver:
+        "Your friend has left, so the game has stopped. It couldn't be saved in this browser. But if it was saved in theirs, your friend can host it again.",
+    },
+    saved: {
+      gameLost:
+        "The connection to your friend was lost, and didn't come back. If they still play, try again: you go on from where you were. If they closed the game, it is saved, and either of you can host it again.",
+      gameOver:
+        "Your friend has left, so the game has stopped. It's saved, so either of you can host it again.",
     },
     saveProblem: {
       newer:
@@ -408,6 +447,13 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       newGame: "¿Empezar una partida nueva?",
       takesPlace: "Una partida nueva ocupará el lugar de la guardada.",
       startAnew: "Empezar de nuevo",
+      joinTheirs: "¿Unirte a la partida de la otra persona?",
+      theirsTakesPlace:
+        "Ocupará el lugar de la partida con alguien que tienes guardada.",
+      yoursIsFurther:
+        "Tú también tienes guardada esta partida, y la tuya está más avanzada. Si te unes, la de la otra persona ocupará su lugar. Para seguir desde la tuya, vuelve y créala tú.",
+      yours: "La tuya",
+      theirs: "La de la otra persona",
       howTo: "Cómo se juega",
       move: "Caminar",
       or: "o",
@@ -417,6 +463,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       yourName: "Tu nombre",
       optional: "opcional",
       host: "Crear una partida",
+      hostNew: "Crear una partida nueva",
       enterCode: "Unirse con un código",
       code: "Código de la sala",
       join: "Unirse",
@@ -443,7 +490,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       otherVersion:
         "Alguien ha venido con otra versión del juego. Recargad las dos páginas y comparte el código nuevo.",
       failed: "Sin conexión",
-      over: "Fin de la partida",
+      over: "La partida se ha parado",
       menu: "Menú",
       openMenu: "Abrir el menú",
       paused:
@@ -453,7 +500,10 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       goesOn: "La partida sigue mientras tanto.",
       keepPlaying: "Seguir jugando",
       leaveGame: "Salir de la partida",
-      endsForBoth: "Entonces la partida termina para los dos.",
+      endsForBoth:
+        "Entonces la partida se detiene para los dos. En este navegador no se puede guardar: solo la otra persona puede tenerla guardada.",
+      stopsForBoth:
+        "La otra persona no puede seguir sin ti. Está guardada: puedes volver a crearla en otro momento.",
       endGame: "Terminar la partida",
       you: "tú",
       someone: "La otra persona",
@@ -480,9 +530,20 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
         "Tenéis versiones distintas del juego. Recargad las dos páginas y entra con el código nuevo.",
       lost: "Se ha perdido la conexión con la otra persona, y no ha vuelto.",
       gameLost:
-        "Se ha perdido la conexión con la otra persona, y no ha vuelto. Si ha cerrado el juego, la partida ha terminado para los dos. Si sigue jugando, inténtalo de nuevo: seguirás donde estabas.",
+        "Se ha perdido la conexión con la otra persona, y no ha vuelto. Si sigue jugando, inténtalo de nuevo.",
+      gameOver: "La otra persona se ha ido, así que la partida se ha parado.",
+    },
+    unsaved: {
+      gameLost:
+        "Se ha perdido la conexión con la otra persona, y no ha vuelto. Si sigue jugando, inténtalo de nuevo: seguirás donde estabas. Si ha cerrado el juego, en este navegador no se ha podido guardar la partida. Pero si está guardada en el suyo, la otra persona puede volver a crearla.",
       gameOver:
-        "La otra persona se ha ido, así que la partida ha terminado para los dos.",
+        "La otra persona se ha ido, así que la partida se ha parado. En este navegador no se ha podido guardar. Pero si está guardada en el suyo, la otra persona puede volver a crearla.",
+    },
+    saved: {
+      gameLost:
+        "Se ha perdido la conexión con la otra persona, y no ha vuelto. Si sigue jugando, inténtalo de nuevo: seguirás donde estabas. Si ha cerrado el juego, la partida está guardada: cualquiera de los dos puede volver a crearla.",
+      gameOver:
+        "La otra persona se ha ido, así que la partida se ha parado. Está guardada: cualquiera de los dos puede volver a crearla.",
     },
     saveProblem: {
       newer:
@@ -567,7 +628,12 @@ export const createWords = (locale: Locale) => {
     /** Nothing has come from the window that runs the game for a while. */
     lost: () => i18n.t("lost"),
     menu: (id: MenuId) => i18n.t(`menu.${id}`),
-    problem: (problem: RoomProblem) => i18n.t(`problem.${problem}`),
+    /** `isSaved` is of the game that it ended, for who was in one. */
+    problem: (problem: RoomProblem, isSaved?: boolean) => {
+      const ended = SAVED_GAME_IDS.find((id) => id === problem)
+      if (!ended || isSaved === undefined) return i18n.t(`problem.${problem}`)
+      return i18n.t(`${isSaved ? "saved" : "unsaved"}.${ended}`)
+    },
     saveProblem: (problem: SaveProblem) => i18n.t(`saveProblem.${problem}`),
     /** Says it of "your friend" if they gave no name. */
     friend: (id: FriendId, name: string) =>

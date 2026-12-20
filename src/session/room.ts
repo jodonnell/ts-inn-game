@@ -12,10 +12,12 @@ import {
   readyIn,
   roomIn,
   type JoinMessage,
+  type Moment,
   type ReadyMessage,
   type RoomMessage,
 } from "@/src/net/messages"
-import { createCode } from "@/src/net/rooms"
+import { createCode, createToken } from "@/src/net/rooms"
+import type { GameState } from "@/src/sim/state"
 import type { InputSource } from "./controls"
 import type { Game } from "./localGame"
 import type { LoopTime } from "./loop"
@@ -77,6 +79,9 @@ export type RoomView = Readonly<
       friend: Friend | null
       isReady: boolean
       note: RoomNote | null
+      gameId: string
+      /** For who joins: how far the host's game was as they last heard. */
+      at?: Moment
     }
   | {
       kind: "playing"
@@ -87,6 +92,10 @@ export type RoomView = Readonly<
       friend: string
       /** It is null while there is none, and always for who joined. */
       news: FriendNews | null
+      /** The same for both players, from the game's start on. */
+      gameId: string
+      /** Gives each state as the host has it, to save the game by. */
+      watchHost: Game["watch"]
     }
   /** It is over. Another try takes another room. */
   | { kind: "failed"; problem: RoomProblem }
@@ -112,8 +121,13 @@ type RoomOptions = LoopTime &
 /** How many codes to try before something else must be wrong. */
 const MOST_CODES = 5
 
+/** A game to go on with, and which one it is, if that is known. */
+export type SavedGame = Readonly<{ state: GameState; game?: string }>
+
 type HostOptions = RoomOptions &
   Readonly<{
+    /** Instead of a new one. Whoever joins is its player 2. */
+    from?: SavedGame
     /** Makes up the seed of the game. */
     seed: () => number
     makeCode?: () => string
@@ -135,6 +149,7 @@ type Place = Readonly<{
 export const hostRoom = ({
   name: typedName,
   seed,
+  from,
   controls,
   makeCode = createCode,
   openTransport,
@@ -143,6 +158,7 @@ export const hostRoom = ({
 }: HostOptions): Room => {
   const { now = () => performance.now() } = time
   const name = readName(typedName)
+  const gameId = from?.game ?? createToken()
   let code = ""
   let transport: Transport | null = null
   let isFindable = false
@@ -174,13 +190,14 @@ export const hostRoom = ({
       const { game } = hosted
       return show({
         ...{ kind: "playing", game, isLost: false, friend: friendName },
-        news: newsNow(),
+        ...{ news: newsNow(), gameId, watchHost: game.watch },
       })
     }
     const friend = place?.connection
       ? { name: place.name, isReady: isFriendReady }
       : null
-    show({ kind: "lobby", code, name, isFindable, friend, isReady, note })
+    const lobby = { code, name, isFindable, friend, isReady, note, gameId }
+    show({ kind: "lobby", ...lobby })
   }
   /** Says it for so long, and then the next. It shows with whatever is shown. */
   const setNews = (
@@ -198,8 +215,11 @@ export const hostRoom = ({
   }
   /** Tells the friend how it is in the lobby now, and shows it here. */
   const tell = () => {
+    const state = hosted?.game.getFrame().current ?? from?.state
+    const { step, playFrom } = state ?? { step: 0, playFrom: null }
     place?.connection?.send({
       ...{ kind: "room", name, isReady, areYouReady: isFriendReady },
+      ...{ game: gameId, at: { step, playFrom } },
     } satisfies RoomMessage)
     showNow()
   }
@@ -207,7 +227,10 @@ export const hostRoom = ({
   const goOn = () => {
     tell()
     if (!place?.connection || !isReady || !isFriendReady) return
-    hosted ??= createHostGame({ seed: seed(), scene: true, controls, ...time })
+    hosted ??= createHostGame({
+      ...{ seed: seed(), scene: true, from: from?.state, controls },
+      ...time,
+    })
     play = hosted.admit(place.connection)
     showNow()
   }
@@ -345,12 +368,15 @@ export const joinRoom = ({
 
   const onConnection = (connection: Connection) => {
     let host = ""
+    let gameId = ""
     link = connection
     const play = followHost(connection, {
       controls,
       onPlay(game, isLost) {
         hasPlayed = true
-        show({ kind: "playing", game, isLost, friend: host, news: null })
+        const { watchHost } = game
+        const about = { friend: host, news: null, gameId, watchHost }
+        show({ kind: "playing", game, isLost, ...about })
       },
       ...time,
     })
@@ -364,12 +390,14 @@ export const joinRoom = ({
         wasIn = true
         clearTimeout(patience)
         host = room.name
-        const { areYouReady, ...friend } = room
+        gameId = room.game
+        const { areYouReady, name: friendName, isReady, at } = room
+        const friend = { name: friendName, isReady }
         // The game comes right after this.
         if (friend.isReady && areYouReady) return
         show({
           ...{ kind: "lobby", code, name, isFindable: true, friend },
-          ...{ isReady: areYouReady, note: null },
+          ...{ isReady: areYouReady, note: null, gameId, at },
         })
       },
     })

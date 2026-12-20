@@ -30,6 +30,16 @@ it("says which version of saves it is", () => {
   expect(saved).toStrictEqual({ version: SAVE_VERSION, state: game })
 })
 
+it("gives back which game it is, if it says so in a text that can be one", () => {
+  const text = writeSave(game, { game: "G1" })
+  expect(readSave(text)).toStrictEqual({ ok: true, state: game, game: "G1" })
+  expect(readSave(writeSave(game))).toStrictEqual({ ok: true, state: game })
+  for (const other of [5, "", null, "x".repeat(65), ["G1"]])
+    expect(readSave(saveWith({ game: other }))).toStrictEqual({
+      ...{ ok: true, state: game },
+    })
+})
+
 it.each([
   ["nothing", "null"],
   ["a number", "5"],

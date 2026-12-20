@@ -184,7 +184,11 @@ it("has every word in both languages, none of them the same", () => {
       ...[words.skipWaiting(""), words.skipWaitedFor("")],
       ...[words.skipWaiting("Ana"), words.skipWaitedFor("Ana")],
       ...MENU_IDS.map(words.menu),
-      ...PROBLEM_IDS.map(words.problem),
+      ...PROBLEM_IDS.map((id) => words.problem(id)),
+      ...(["gameLost", "gameOver"] as const).flatMap((id) => [
+        words.problem(id, true),
+        words.problem(id, false),
+      ]),
       ...SAVE_PROBLEM_IDS.map(words.saveProblem),
       ...FRIEND_IDS.map((id) => words.friend(id, "Ana")),
       words.away(),

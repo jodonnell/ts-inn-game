@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { writeSave } from "@/src/save/format"
 import { createSaves } from "@/src/save/storage"
+import { swapPlayers } from "@/src/save/swap"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 
@@ -113,6 +114,38 @@ it("has the same game be this window's once it is kept here", () => {
   expect(next.read()).toEqual({ ok: true, state: gameAt(3) })
 })
 
+it("says which game it has", () => {
+  const saves = createSaves("alone", ["p1"])
+  saves.keep(gameAt(3), "G1")
+  expect(saves.read()).toEqual({ ok: true, state: gameAt(3), game: "G1" })
+})
+
+it("never goes back in the same game, and doesn't say that it is kept", () => {
+  const saves = createSaves("alone", ["p1"])
+  saves.keep(gameAt(9), "G1")
+  expect(saves.keep(gameAt(8), "G1")).toBe(false)
+  expect(saves.read()).toMatchObject({ state: { step: 9 } })
+  expect(saves.keep(gameAt(10), "G1")).toBe(true)
+  expect(saves.read()).toMatchObject({ state: { step: 10 } })
+  // Another game is no older, however long it has gone on.
+  saves.keep(gameAt(3), "G2")
+  expect(saves.read()).toMatchObject({ state: { step: 3 }, game: "G2" })
+})
+
+it("goes back in the same game once told to, and only from there", () => {
+  const saves = createSaves("alone", ["p1"])
+  saves.keep(gameAt(9), "G1")
+  saves.read()
+  saves.giveUp()
+  expect(saves.read()).toMatchObject({ state: { step: 9 } })
+  expect(saves.keep(gameAt(4), "G1")).toBe(true)
+  expect(saves.read()).toMatchObject({ state: { step: 4 } })
+  saves.keep(gameAt(3), "G1")
+  expect(saves.read()).toMatchObject({ state: { step: 4 } })
+  // It could be read, so it needn't be put aside.
+  expect(localStorage).toHaveLength(1)
+})
+
 it("keeps the last good save rather than one it couldn't read again", () => {
   const saves = createSaves("alone", ["p1"])
   saves.keep(gameAt(3))
@@ -121,6 +154,16 @@ it("keeps the last good save rather than one it couldn't read again", () => {
   expect(saves.read()).toMatchObject({ ok: true, state: { step: 3 } })
   // It isn't another window's doing.
   expect(saves.isTaken()).toBe(false)
+})
+
+it("takes a state that can't be made ready to be kept for one it can't keep", () => {
+  const saves = createSaves("together", ["p1", "p2"])
+  const alone = gameAt(3, ["p2"])
+  expect(saves.keep(alone, "G1", swapPlayers)).toBe(false)
+  expect(saves.read()).toBeNull()
+  const both = gameAt(3, ["p1", "p2"])
+  expect(saves.keep(both, "G1", swapPlayers)).toBe(true)
+  expect(saves.read()).toMatchObject({ state: swapPlayers(both) })
 })
 
 const refuse = () => {

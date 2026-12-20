@@ -3,6 +3,7 @@ import { createToken, isToken } from "@/src/net/rooms"
 
 const NAME = "inn-game/name"
 const ROOM = "inn-game/room"
+const HOSTED = "inn-game/hosted"
 
 /** Keeps texts in the browser, or only in this page where that isn't allowed. */
 const createStore = (open: () => Storage) => {
@@ -45,6 +46,9 @@ export const createMemory = () => {
   return {
     name: () => readName(browser.get(NAME)),
     keepName: (typed: string) => browser.set(NAME, readName(typed)),
+    /** The code of the last room that a window of this browser has opened. */
+    keepHosted: (code: string) => browser.set(HOSTED, code),
+    isHostedHere: (code: string) => browser.get(HOSTED) === code,
     /**
      * What this window says to get its place in a room, and to get it back. If
      * it is new, it takes over the place of one that was closed.

@@ -36,6 +36,10 @@ const SAVED = writeSave({
   ...createGame(innWorld, { seed: 1, players: ["p1"] }),
   step: CONFIG.stepsPerDay / 12,
 })
+const SAVED_TOGETHER = writeSave({
+  ...createGame(innWorld, { seed: 1, players: ["p1", "p2"] }),
+  step: CONFIG.stepsPerDay / 12,
+})
 const NEWER = JSON.stringify({ version: 999, state: {} })
 
 test("goes on where it was after a reload, and after the menu", async ({
@@ -191,6 +195,23 @@ for (const [width, height] of [
     await openWith(page, NEWER, "&locale=es")
     await fits(/Recarga la página/)
     await button(page, "Jugar a solas").click()
+    await fits("¿Empezar una partida nueva?")
+
+    // And with a friend
+    await page.evaluate(
+      ([text]) => localStorage.setItem("inn-game/save/together", text),
+      [SAVED_TOGETHER],
+    )
+    await page.reload()
+    await button(page, "Jugar con alguien").click()
+    await fits("Continuar partida")
+    const goOn = button(page, /^Continuar/)
+    await expect(goOn).toBeFocused()
+    const colorOf = (each: typeof goOn) =>
+      each.evaluate((element) => getComputedStyle(element).color)
+    // Light on the dark button, as the word above it
+    expect(await colorOf(goOn.locator("small"))).toBe(await colorOf(goOn))
+    await button(page, "Crear una partida nueva").click()
     await fits("¿Empezar una partida nueva?")
   })
 }

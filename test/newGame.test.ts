@@ -888,7 +888,9 @@ describe("startGame", () => {
       expect(otherView?.kind).toBe("playing")
       await act(async () => other!.leave())
       await vi.waitFor(() =>
-        expect(screen.getByRole("status").textContent).toMatch(/game is over/),
+        expect(screen.getByRole("status").textContent).toMatch(
+          /game has stopped/,
+        ),
       )
       expect(document.querySelector("canvas")).toBeNull()
       expect(stateNow()).toBeUndefined()
@@ -935,7 +937,8 @@ describe("startGame", () => {
       await press("Leave the game")
       expect(otherView).toMatchObject({ kind: "playing" })
       expect(stateNow()).toBeDefined()
-      await press("End the game")
+      expect(screen.getByText(/It's saved, so you can host/)).toBeDefined()
+      await press("Leave the game")
       expect(playButton()).not.toBeNull()
       await vi.waitFor(() =>
         expect(otherView).toEqual({ kind: "failed", problem: "gameOver" }),

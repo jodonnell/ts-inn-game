@@ -247,6 +247,10 @@
   color: #fff6e6;
 }
 
+.sheet .primary small {
+  color: inherit;
+}
+
 .sheet .primary:hover:enabled {
   background: #953b27;
 }

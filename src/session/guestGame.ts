@@ -30,6 +30,8 @@ export type GuestGame = Game &
   Readonly<{
     /** Takes the next state that came. */
     receive: (answer: Answer) => void
+    /** Like `watch`, but with this player too where the other window has them. */
+    watchHost: Game["watch"]
   }>
 
 /** Puts a player somewhere else in a state. */
@@ -75,6 +77,7 @@ export const createGuestGame = ({
   const seen = () =>
     moved(timeline.latest(), playerId, prediction.shown().current)
   const watchers = createWatchers(seen)
+  const hostWatchers = createWatchers(timeline.latest)
   let lastNumber = 0
   /** This window's own steps since the last state, so a stall here isn't many. */
   let quietSteps = 0
@@ -110,6 +113,7 @@ export const createGuestGame = ({
         onLost(false)
       }
       watchers.tell(seen())
+      hostWatchers.tell(answer.state)
     },
     getFrame() {
       loop.advance()
@@ -124,6 +128,7 @@ export const createGuestGame = ({
       }
     },
     watch: watchers.watch,
+    watchHost: hostWatchers.watch,
     start: loop.start,
     stop: loop.stop,
   }

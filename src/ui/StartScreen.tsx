@@ -1,13 +1,11 @@
 import { useRef } from "react"
 import type { Controls } from "@/src/session/controls"
 import type { Menu, MenuView } from "@/src/session/menu"
-import type { ReadSave } from "@/src/save/format"
-import { clockAt, playStepAt } from "@/src/sim/clock"
-import type { GameState } from "@/src/sim/state"
 import { FriendScreen, JoinScreen, Sheet } from "./FriendScreens"
 import { HowToPlay } from "./HowToPlay"
 import { ONE_PRESS, useMenuKeys, useScreenFocus } from "./menuKeys"
 import { RoomScreen } from "./RoomScreen"
+import { When } from "./When"
 import type { Words } from "./words"
 
 /** The same in every language. */
@@ -18,19 +16,6 @@ export type Start = Readonly<{
   menu: Menu
   controls: Controls
 }>
-
-/** The day and the time in a saved game. */
-const When = ({
-  words,
-  state,
-}: Readonly<{ words: Words; state: GameState }>) => {
-  const clock = clockAt(playStepAt(state))
-  return (
-    <small>
-      {words.date(clock)} <time>{words.time(clock)}</time>
-    </small>
-  )
-}
 
 const MainScreen = ({
   words,
@@ -74,28 +59,52 @@ const MainScreen = ({
   </>
 )
 
-/** Asks once before the saved game is gone. */
-const AnewScreen = ({
+/** Asks once before the saved game is gone, for a new one or a friend's. */
+const GiveWayScreen = ({
   words,
   menu,
-  save,
-}: Readonly<{ words: Words; menu: Menu; save: ReadSave }>) => (
-  <Sheet title={words.menu("newGame")}>
-    {!save.ok && <p>{words.saveProblem(save.problem)}</p>}
-    <p>{words.menu("takesPlace")}</p>
-    {save.ok && (
+  view,
+}: Readonly<{
+  words: Words
+  menu: Menu
+  view: Extract<MenuView, { kind: "anew" | "replace" }>
+}>) => {
+  const { save } = view
+  const isNew = view.kind === "anew"
+  const theirs = view.kind === "replace" ? view.theirs : undefined
+  return (
+    <Sheet title={words.menu(isNew ? "newGame" : "joinTheirs")}>
+      {!save.ok && <p>{words.saveProblem(save.problem)}</p>}
       <p>
-        <When words={words} state={save.state} />
+        {words.menu(
+          isNew ? "takesPlace" : theirs ? "yoursIsFurther" : "theirsTakesPlace",
+        )}
       </p>
-    )}
-    <button type="button" className="primary" data-focus onClick={menu.goBack}>
-      {words.menu("back")}
-    </button>
-    <button type="button" onClick={menu.startAnew}>
-      {words.menu("startAnew")}
-    </button>
-  </Sheet>
-)
+      {save.ok && (
+        <p>
+          {theirs && `${words.menu("yours")}: `}
+          <When words={words} state={save.state} />
+        </p>
+      )}
+      {theirs && (
+        <p>
+          {words.menu("theirs")}: <When words={words} state={theirs} />
+        </p>
+      )}
+      <button
+        type="button"
+        className="primary"
+        data-focus
+        onClick={menu.goBack}
+      >
+        {words.menu("back")}
+      </button>
+      <button type="button" onClick={isNew ? menu.startAnew : menu.replaceSave}>
+        {words.menu(isNew ? "startAnew" : "join")}
+      </button>
+    </Sheet>
+  )
+}
 
 const nameOf = (view: Start["view"]) =>
   view.kind === "room" ? `room ${view.room.kind}` : view.kind
@@ -116,10 +125,12 @@ export const StartScreen = ({
       {view.kind === "main" && (
         <MainScreen words={words} menu={menu} view={view} />
       )}
-      {view.kind === "anew" && (
-        <AnewScreen words={words} menu={menu} save={view.save} />
+      {(view.kind === "anew" || view.kind === "replace") && (
+        <GiveWayScreen words={words} menu={menu} view={view} />
       )}
-      {view.kind === "friend" && <FriendScreen words={words} menu={menu} />}
+      {view.kind === "friend" && (
+        <FriendScreen words={words} menu={menu} view={view} />
+      )}
       {view.kind === "join" && (
         // Its own for each link that is opened
         <JoinScreen

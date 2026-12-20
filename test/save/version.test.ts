@@ -123,7 +123,9 @@ it("has a new version whenever older saves may not fit any more", () => {
     },
     "Would an older save be refused now? Or would somebody in it be stuck in a " +
       "wall, or wait at the wrong place? If so, add an upgrade for it in " +
-      "src/save/format.ts, which raises SAVE_VERSION. Then put what is new here",
+      "src/save/format.ts, which raises SAVE_VERSION. And does anything new say " +
+      "which player it is about, or list one thing for each in their order? " +
+      "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
     version: 1,
     shape: SHAPE,
