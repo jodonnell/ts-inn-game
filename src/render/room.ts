@@ -30,7 +30,7 @@ const DOOR_COLOR = 0x7a4634
 const BRASS = 0xf2c14e
 
 /** What each kind of floor is laid with, in its colour. */
-export const FLOORS: Readonly<
+const FLOORS: Readonly<
   Record<Floor["kind"], Readonly<{ pattern: Pattern; color: number }>>
 > = {
   hallway: { pattern: "boards", color: 0xc9763f },

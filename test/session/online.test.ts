@@ -11,6 +11,7 @@ import { interactionsOf } from "@/src/sim/interaction"
 import { randomBelow, seedRandom } from "@/src/sim/random"
 import { innWorld } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
+import { litterIn } from "@/src/sim/litter"
 import { tick } from "@/src/sim/tick"
 import type { Door, Place, Point } from "@/src/sim/world"
 import { isStuck, walk } from "@/src/sim/walking"
@@ -262,9 +263,8 @@ const aimFor = ({ map, x, y }: Place, { to, ...door }: Door): Point => {
 
 const directionOf = (value: number) => Math.sign(value) as -1 | 0 | 1
 
-/** A step on the way to a door. */
-const stepTo = (door: Door, place: Place): PlayerInput => {
-  const aim = aimFor(place, door)
+/** A step on the way to a spot. */
+const stepTo = (aim: Point, place: Place): PlayerInput => {
   const [moveX, moveY] = [aim.x - place.x, aim.y - place.y].map((each) =>
     Math.abs(each) < CONFIG.playerSpeed ? 0 : directionOf(each),
   )
@@ -300,7 +300,7 @@ const wanderer = (
     const { doors } = innWorld.maps[me.place.map]
     const to = doors[door % doors.length]
     const { tap } = interactionsOf(innWorld, state, me, CONFIG)
-    const way = stepTo(to, me.place)
+    const way = stepTo(aimFor(me.place, to), me.place)
     // A step back from some doors, E is for the guest at the desk.
     const isThere = isSame(walk(innWorld, me, way, CONFIG).place, me.place)
     if (tap?.kind !== "door" || tap.door !== to || !isThere) return way
@@ -375,7 +375,19 @@ it.each(DELAYS)(
 it("has the player in window 2 hear what is in the room they see", async () => {
   const { two } = await openPlaying(400)
   let apart = 0
-  two.follow(wanderer("p2", 2))
+  const wander = wanderer("p2", 2)
+  two.follow((state) => {
+    const input = wander(state)
+    const me = state.players[1]
+    // In room 2, they first pick up what lies not far from the door.
+    const [bottle] = litterIn(innWorld, state, me.place.map).filter(
+      ({ kind }) => kind === "bottle",
+    )
+    if (!bottle) return input
+    const { tap } = interactionsOf(innWorld, state, me, CONFIG)
+    const way = stepTo(bottle, me.place)
+    return { ...way, interactPressed: tap?.kind === "pickUp" }
+  })
   for (let time = 0; time < 60_000; time += 10) {
     await pass(10)
     const [seen, told] = [two.drawn(), two.last().players[1].place]
@@ -383,7 +395,7 @@ it("has the player in window 2 hear what is in the room they see", async () => {
     // It is told with the next state.
     expect(apart).toBeLessThan(80)
   }
-  expect(new Set(two.heard)).toContain("drip")
+  expect(new Set(two.heard)).toContain("rustle")
 })
 
 it.each(DELAYS)(
@@ -447,7 +459,7 @@ describe("pressing E twice at a door", () => {
       const door = innWorld.maps[me.place.map].doors.find(
         (each) => each.to.map === to,
       )!
-      const input = stepTo(door, me.place)
+      const input = stepTo(aimFor(me.place, door), me.place)
       if (!isSame(walk(innWorld, me, input, CONFIG).place, me.place)) {
         return input
       }

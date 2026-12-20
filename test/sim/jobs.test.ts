@@ -59,9 +59,9 @@ const atCrib: Place = { map: "hall", x: 25000, y: 24000 }
 const atSofa: Place = { map: "den", x: 21000, y: 24000 }
 const nowhere: Place = { map: "hall", x: 60000, y: 24000 }
 
-const puddle: Mud = {
+const dirt: Mud = {
   ...{ map: "hall", x: 59000, y: 24000, width: 2400, height: 1200 },
-  id: "puddle",
+  id: "dirt",
   work: 0,
 }
 
@@ -122,17 +122,17 @@ describe("holding E at a job", () => {
   })
 
   it("removes mud once it is clean, and only that mud", () => {
-    const other = { ...puddle, id: "other", map: "den" }
-    const start = gameOf(world, { ann: nowhere }, [puddle, other])
+    const other = { ...dirt, id: "other", map: "den" }
+    const start = gameOf(world, { ann: nowhere }, [dirt, other])
     expect(holdFor(world, start, 39, ["ann"]).mud).toEqual([
-      { ...puddle, work: 39 },
+      { ...dirt, work: 39 },
       other,
     ])
     expect(holdFor(world, start, 40, ["ann"]).mud).toEqual([other])
   })
 
   it("never has mud in the way of walking", () => {
-    const start = gameOf(world, { ann: { ...nowhere, x: 57000 } }, [puddle])
+    const start = gameOf(world, { ann: { ...nowhere, x: 57000 } }, [dirt])
     let state = start
     for (let i = 0; i < 10; i += 1) {
       state = frozenTick(world, state, { ann: { ...NO_INPUT, moveX: 1 } })
@@ -185,14 +185,14 @@ describe("two players", () => {
   })
 
   it("clean the same mud together", () => {
-    const start = gameOf(world, { ann: nowhere, bob: nowhere }, [puddle])
+    const start = gameOf(world, { ann: nowhere, bob: nowhere }, [dirt])
     const mudAfter = (steps: number) =>
-      workIn(holdFor(world, start, steps, ["ann", "bob"])).puddle
+      workIn(holdFor(world, start, steps, ["ann", "bob"])).dirt
     expect(mudAfter(19)).toBe(38)
     expect(mudAfter(20)).toBeUndefined()
 
     // Together they would go one step past its total.
-    const nearlyDone = { ...start, mud: [{ ...puddle, work: 39 }] }
+    const nearlyDone = { ...start, mud: [{ ...dirt, work: 39 }] }
     expect(holdFor(world, nearlyDone, 1, ["ann", "bob"]).mud).toEqual([])
   })
 
@@ -224,16 +224,16 @@ const withWork = (state: GameState, work: Record<string, number>) => ({
 
 describe("a job nobody is working on", () => {
   const start = withWork(
-    gameOf(world, { ann: atCot, bob: atSofa }, [{ ...puddle, work: 2 }]),
+    gameOf(world, { ann: atCot, bob: atSofa }, [{ ...dirt, work: 2 }]),
     { cot: 5, sofa: 1 },
   )
 
   it("loses a step of work each step, down to none, in every room", () => {
     const one = frozenTick(world, start)
-    expect(workIn(one)).toEqual({ cot: 4, crib: 0, sofa: 0, puddle: 1 })
+    expect(workIn(one)).toEqual({ cot: 4, crib: 0, sofa: 0, dirt: 1 })
     let state = one
     for (let i = 0; i < 4; i += 1) state = frozenTick(world, state)
-    expect(workIn(state)).toEqual({ cot: 0, crib: 0, sofa: 0, puddle: 0 })
+    expect(workIn(state)).toEqual({ cot: 0, crib: 0, sofa: 0, dirt: 0 })
     const after = frozenTick(world, state)
     expect(after.fixtures).toBe(state.fixtures)
     expect(after.mud).toBe(state.mud)
@@ -241,10 +241,10 @@ describe("a job nobody is working on", () => {
 
   it("loses it while others are worked on, and keeps it when taken over", () => {
     const next = frozenTick(world, start, { bob: press })
-    expect(workIn(next)).toEqual({ cot: 4, crib: 0, sofa: 2, puddle: 1 })
+    expect(workIn(next)).toEqual({ cot: 4, crib: 0, sofa: 2, dirt: 1 })
     expect(next.fixtures.crib).toBe(start.fixtures.crib)
     const taken = frozenTick(world, next, { ann: press, bob: hold })
-    expect(workIn(taken)).toEqual({ cot: 5, crib: 0, sofa: 3, puddle: 0 })
+    expect(workIn(taken)).toEqual({ cot: 5, crib: 0, sofa: 3, dirt: 0 })
   })
 
   it("loses nothing when one lets go and the other carries on", () => {
@@ -279,7 +279,7 @@ describe("a job nobody is working on", () => {
     const inputs = { ann: hold }
     const next = frozenTick(world, copy, inputs)
     expect(next).toStrictEqual(frozenTick(world, halfway, inputs))
-    expect(workIn(next)).toEqual({ cot: 9, crib: 0, sofa: 3, puddle: 0 })
+    expect(workIn(next)).toEqual({ cot: 9, crib: 0, sofa: 3, dirt: 0 })
   })
 })
 
@@ -289,8 +289,7 @@ describe("the jobs of the inn", () => {
     ["bed-1", { map: "room-1", x: 44800, y: 30400 }, 1, 80],
     ["bed-1", { map: "room-1", x: 44800, y: 30400 }, 2, 40],
     ["bed-2", { map: "room-2", x: 44500, y: 30400 }, 1, 80],
-    ["leak-1", { map: "room-2", x: 43000, y: 40000 }, 1, 160],
-    ["leak-1", { map: "room-2", x: 43000, y: 40000 }, 2, 80],
+    ["bed-2", { map: "room-2", x: 44500, y: 30400 }, 2, 40],
   ])("%s from %o, by %i, takes %i steps", (id, place, people, steps) => {
     const ids = ["ann", "bob"].slice(0, people)
     const game = gameOf(

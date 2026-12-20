@@ -6,7 +6,7 @@ import {
   POSE_NAMES,
   poseAt,
   toolAt,
-  type Job,
+  type Moment,
   type PoseName,
 } from "@/src/render/poses"
 import { Euler, Vector3 } from "three"
@@ -150,7 +150,7 @@ it("reaches a spot with the hand, however the body leans", () => {
 })
 
 describe("the tools of a job", () => {
-  const at = (pose: PoseName, seconds: number, job?: Job) => {
+  const at = (pose: PoseName, seconds: number, job?: Moment["job"]) => {
     const moment = { seconds, isCalm: false, job }
     return { stance: poseAt(pose, moment), tool: toolAt(pose, moment) }
   }
@@ -163,10 +163,8 @@ describe("the tools of a job", () => {
       [-0.3, 1.2],
     ]) {
       const feet = times.map((seconds) => {
-        const { stance, tool } = at("scrub", seconds, {
-          ...{ spot: { x, z }, share: 0.5 },
-        })
-        if (tool?.kind !== "mop") throw new Error("There is no mop")
+        const { stance, tool } = at("scrub", seconds, { x, z })
+        if (!tool) throw new Error("There is no mop")
         const { foot, grip } = tool
         // Not further off than the patch is wide
         expect(Math.abs(foot.x - x)).toBeLessThan(0.3)
@@ -187,46 +185,16 @@ describe("the tools of a job", () => {
 
   it("keep to what they can reach of mud that is further", () => {
     for (const z of [-0.5, 0, 0.1, 5]) {
-      const tool = at("scrub", 1, { spot: { x: 0, z }, share: 0 }).tool
-      if (tool?.kind !== "mop") throw new Error("There is no mop")
+      const tool = at("scrub", 1, { x: 0, z }).tool
+      if (!tool) throw new Error("There is no mop")
       expect(tool.foot.z).toBeGreaterThan(0.25)
       expect(tool.foot.z).toBeLessThan(1.5)
     }
   })
 
-  it("are a bucket: carried, set down, and pushed under the drip", () => {
-    const spot = { x: 0.1, z: 1.3 }
-    const bucketAt = (share: number) => {
-      const { stance, tool } = at("placeBucket", 1, { spot, share })
-      if (tool?.kind !== "bucket") throw new Error("There is no bucket")
-      return { stance, tool }
-    }
-    const carried = bucketAt(0.1)
-    expect(carried.tool.at.y).toBeGreaterThan(0.2)
-    for (const side of SIDES) {
-      const { x, z } = carried.tool.at
-      const hand = handOf(carried.stance, side)
-      expect(Math.hypot(hand.x - x, hand.z - z)).toBeLessThan(0.3)
-      expect(hand.y).toBeGreaterThan(carried.tool.at.y)
-    }
-    const placed = bucketAt(0.5).tool.at
-    expect(placed.y).toBe(0)
-    expect(placed.z).toBeLessThan(0.9)
-    const end = bucketAt(1).tool
-    expect(end.at).toEqual({ ...spot, y: 0 })
-    expect(end.size).toBe(1)
-    // With no jump on the way
-    for (let share = 0; share < 1; share += 0.01) {
-      const [one, next] = [share, share + 0.01].map(bucketAt)
-      expect(distance(one.tool.at, next.tool.at)).toBeLessThan(0.08)
-      expect(apart(one.stance, next.stance)).toBeLessThan(0.2)
-    }
-  })
-
   it("are in no other hands", () => {
     for (const pose of POSE_NAMES) {
-      const has = pose === "scrub" || pose === "placeBucket"
-      expect(at(pose, 1).tool !== null, pose).toBe(has)
+      expect(at(pose, 1).tool !== null, pose).toBe(pose === "scrub")
     }
   })
 })
@@ -292,7 +260,7 @@ describe("someone in bed", () => {
     poseAt(pose, {
       seconds,
       isCalm: false,
-      job: { spot: { x: 0, z: 0 }, share },
+      share,
     })
   /** How far up from the bed the chest is bent. */
   const leanOf = (pose: PoseName) => of(pose).body.lean

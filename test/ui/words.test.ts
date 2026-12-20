@@ -67,10 +67,19 @@ describe.each(LOCALES)("the words in %s", (locale) => {
       ({ next }) => next.outcome === "guestTurnedAway",
     )
     expect(said("turnedAway")).toBe(goodbye?.next.message)
-    expect(said("complaint")).toBe(oldDialog("guestComplaint").message)
     expect(said("assigned")).toBe(oldDialog("guestAssigned").message)
     expect(said("reassigned")).toBe(oldDialog("guestReassigned").message)
   })
+})
+
+it("has a guest complain of a room that isn't ready, whatever is wrong there", () => {
+  const complaints = LOCALES.map((each) =>
+    createWords(each).line("complaint", 90),
+  )
+  expect(complaints).toEqual([
+    "The room isn't ready. I can't sleep in there like that. Do you have another room?",
+    "La habitación no está lista. Así no puedo dormir ahí. ¿Tiene otra habitación?",
+  ])
 })
 
 it("has English and Spanish side by side, each in its own words", () => {
@@ -135,18 +144,10 @@ describe("the words of hints", () => {
   })
 
   it("say what holding does, how it goes, and what is left", () => {
-    const jobs = ["mud", "bed", "leak"] as const
+    const jobs = ["mud", "bed"] as const
     expect([en.hold(), es.hold()]).toEqual(["Hold", "Mantén"])
-    expect(jobs.map(en.job)).toEqual([
-      "Clean up the mud",
-      "Make the bed",
-      "Contain the leak",
-    ])
-    expect(jobs.map(en.working)).toEqual([
-      "Cleaning up",
-      "Making the bed",
-      "Containing the leak",
-    ])
+    expect(jobs.map(en.job)).toEqual(["Clean up the mud", "Make the bed"])
+    expect(jobs.map(en.working)).toEqual(["Cleaning up", "Making the bed"])
     expect(en.unfinished()).toBe("Unfinished")
   })
 })
@@ -223,7 +224,7 @@ it("has every word in both languages, none of them the same", () => {
       ...FRIEND_IDS.map((id) => words.friend(id, "Ana")),
       words.away(),
       ...[words.text("sick"), words.text("quits")],
-      ...(["mud", "bed", "leak"] as const).flatMap((job) => [
+      ...(["mud", "bed"] as const).flatMap((job) => [
         words.job(job),
         words.working(job),
       ]),

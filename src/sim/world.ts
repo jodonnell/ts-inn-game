@@ -134,14 +134,14 @@ export type Scenery = Readonly<{
 }>
 
 /**
- * Something to clean or contain that is there from the start. Nobody can walk
+ * Something to work on that is there from the start. Nobody can walk
  * through it, just like a wall, though it isn't listed in the room's walls.
  */
 type StartingFixture = Rect &
   Readonly<{
     /** Unique in the whole inn. */
     id: string
-    type: "bed" | "leak"
+    type: "bed"
     /** It needs no work at first, like a made bed. */
     startsDone: boolean
   }>

@@ -152,14 +152,12 @@ describe("play, after the opening scene", () => {
 describe("during the opening scene", () => {
   it("nobody walks, opens doors, works or talks", () => {
     const { entrance } = innWorld.maps["manager-room"].markers
-    const [leak] = innWorld.maps["room-2"].fixtures.filter(
-      ({ type }) => type === "leak",
-    )
+    const [bed] = innWorld.maps["room-2"].fixtures
     const atDoor = { map: "manager-room", ...entrance }
     const spots = [
       atDoor,
       innWorld.desk,
-      { map: "room-2", x: leak.x + 1600, y: leak.y + leak.height + 1601 },
+      { map: "room-2", x: bed.x + 1600, y: bed.y + bed.height + 1601 },
     ]
     for (const place of spots) {
       const state: GameState = {

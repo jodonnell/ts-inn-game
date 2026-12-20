@@ -20,21 +20,21 @@ const areApart: Moment = ({ players }) =>
   new Set(players.map(({ place }) => place.map)).size === players.length
 const hasKey: Moment = ({ keys }) =>
   Object.values(keys).some((who) => who !== "rack" && who.kind === "player")
-const isAtLeak: Moment = ({ fixtures }) => fixtures["leak-1"].work > 5
+const isAtBed: Moment = ({ fixtures }) => fixtures["bed-2"].work > 5
 
 const MOMENTS: Record<string, Moment> = {
   "as it begins": () => true,
   "in the middle of a conversation": hears("needsRoom"),
   "with a key in somebody's hand": hasKey,
   "as the guest walks to their room": planIs("walk"),
-  "as they look at the leak": ({ guests }) => guests[0].looked > 10,
+  "as they look around in it": ({ guests }) => guests[0].looked > 10,
   "in the middle of their complaint": hears("complaint"),
   "in the middle of cleaning": isCleaning,
-  "in the middle of containing the leak": isAtLeak,
+  "in the middle of making the bed": isAtBed,
 }
 const APART: typeof MOMENTS = {
   "as one talks and the other works in another room": (state) =>
-    areApart(state) && hears("needsRoom")(state) && isAtLeak(state),
+    areApart(state) && hears("needsRoom")(state) && isAtBed(state),
   "with one thing picked up": ({ litter }) =>
     Object.values(litter).includes(false),
   "as a friend is away, with a key in their hand": (state) =>

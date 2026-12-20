@@ -974,7 +974,7 @@ describe("guests and keys in random play", () => {
     guestDestination: { ...two.guestDestination, map },
     keySlot: { ...two.keySlot, x, label },
   })
-  const { "room-1": dry, "room-2": leaking } = innBefore.maps
+  const { "room-1": ready, "room-2": messy } = innBefore.maps
   const renamed = ({ fixtures, ...room }: RoomMap, end: string): RoomMap => ({
     ...room,
     fixtures: fixtures.map((each) => ({ ...each, id: `${each.id}${end}` })),
@@ -986,7 +986,7 @@ describe("guests and keys in random play", () => {
     ...{ y: 0, to: { map, marker: "entrance" } },
   })
   /**
-   * That inn with two more rooms, one dry, so a complaint can be settled. No door
+   * That inn with two more rooms, one made up, so a complaint can be settled. No door
    * leads to the manager's room, where wanderers would only lose time.
    */
   const bigInn: World = {
@@ -1005,9 +1005,9 @@ describe("guests and keys in random play", () => {
           guestsDoorTo("room-4"),
         ],
       },
-      "room-3": renamed(leaking, "-3"),
+      "room-3": renamed(messy, "-3"),
       // Its door is where room 2's is.
-      "room-4": renamed({ ...dry, doors: leaking.doors }, "-4"),
+      "room-4": renamed({ ...ready, doors: messy.doors }, "-4"),
     },
     guestRooms: {
       "room-1": one,

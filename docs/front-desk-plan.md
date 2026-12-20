@@ -77,6 +77,9 @@ The camera looks from the south-east, so only back (north) and left (west) walls
 
 ### The race with the leak
 
+**Settled on 2026-12-20:** the leak is gone (first-guest-plan.md, item 3), so the race is now making up Room 2.
+The rest of this section is how it was.
+
 The guest in room 2 now puts up with the leak for 3.6 seconds (`inspectSteps` 72, was 60). Nothing else in
 `src/sim/config.ts` changed. Seconds that are left as the leak is contained, or missing (-), with one player waiting
 in room 2 from the moment the key is taken:

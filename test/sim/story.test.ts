@@ -5,7 +5,6 @@ import { DIALOGUE } from "@/src/sim/dialogue"
 import { faultsIn } from "@/src/sim/guests"
 import { NO_INPUT } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
-import { isInReach } from "@/src/sim/reach"
 import { innWorld } from "@/src/sim/rooms"
 import type { GameState, Guest } from "@/src/sim/state"
 import {
@@ -15,6 +14,7 @@ import {
   someMud,
   Story,
   theGuest,
+  thing,
   type Person,
   type Script,
 } from "./play"
@@ -43,7 +43,6 @@ const PAID_AND_MOVED = [
   ...paidFor(ROOM_2),
   { guest: "soaked-guest", room: ROOM_1, amount: -40 },
 ]
-const contained = ({ fixtures }: GameState) => fixtures["leak-1"].done
 /** The bed is made, and nothing lies on the floor. */
 const isMadeUp = ({ fixtures, litter }: GameState) =>
   fixtures["bed-2"].done && !Object.values(litter).includes(true)
@@ -144,7 +143,7 @@ describe("a guest given room 1", () => {
     expect(day).toBe(13)
   })
 
-  it("settles in while one player cleans and the other contains the leak", () => {
+  it("settles in while one player cleans and the other makes up room 2", () => {
     const story = new Story(["ann", "bob"])
     story.play({
       *ann(me) {
@@ -159,7 +158,7 @@ describe("a guest given room 1", () => {
       },
       *bob(me) {
         yield* me.goThroughDoorTo(ROOM_2)
-        yield* me.containLeak()
+        yield* me.makeUpRoom2()
         yield* me.goThroughDoorTo("hallway")
         yield* me.waitUntil("the guest has settled in", guestIs("stay"))
         yield* me.cleanAllMud()
@@ -167,7 +166,7 @@ describe("a guest given room 1", () => {
     })
     expectGuestSettledIn(story, ROOM_1)
     expect(story.state.payments).toEqual(paidFor(ROOM_1))
-    expect(contained(story.state)).toBe(true)
+    expect(isMadeUp(story.state)).toBe(true)
     expectNothingHalfDone(story)
   })
 })
@@ -198,13 +197,13 @@ describe("a guest given another room than they were offered", () => {
   })
 })
 
-describe("a guest given room 2 while it leaks", () => {
+describe("a guest given room 2 before it is made up", () => {
   it("comes back, and one player moves them to room 1", () => {
     const story = new Story(["ann"])
     story.play({
       *ann(me) {
         yield* giveFirstKey(me, story, ROOM_2)
-        yield* me.waitUntil("the guest sees the leak", guestIs("inspect"))
+        yield* me.waitUntil("the guest sees the room", guestIs("inspect"))
         yield* me.waitUntil("the guest is back", guestIs("complain"))
         expect(guestIn(story.state).place).toEqual(desk)
         yield* me.goAndTap(theGuest)
@@ -230,7 +229,7 @@ describe("a guest given room 2 while it leaks", () => {
         yield* me.waitUntil("the guest has settled in", guestIs("stay"))
 
         yield* me.goThroughDoorTo(ROOM_2)
-        yield* me.containLeak()
+        yield* me.makeUpRoom2()
         yield* me.goThroughDoorTo("hallway")
         yield* me.cleanAllMud()
       },
@@ -238,7 +237,7 @@ describe("a guest given room 2 while it leaks", () => {
     expectGuestSettledIn(story, ROOM_1)
     expect(guestIn(story.state).moved).toBe(true)
     expect(story.state.payments).toEqual(PAID_AND_MOVED)
-    expect(contained(story.state)).toBe(true)
+    expect(isMadeUp(story.state)).toBe(true)
     expectNothingHalfDone(story)
   })
 
@@ -260,7 +259,7 @@ describe("a guest given room 2 while it leaks", () => {
           guests.every(({ place }) => place.map !== "lobby"),
         )
         yield* me.goThroughDoorTo(ROOM_2)
-        yield* me.containLeak()
+        yield* me.makeUpRoom2()
         yield* me.goThroughDoorTo("hallway")
         yield* me.cleanAllMud()
       },
@@ -281,7 +280,7 @@ describe("a guest given room 2 while it leaks", () => {
     })
     expectGuestSettledIn(story, ROOM_1)
     expect(story.state.payments).toEqual(PAID_AND_MOVED)
-    expect(contained(story.state)).toBe(true)
+    expect(isMadeUp(story.state)).toBe(true)
     expectNothingHalfDone(story)
   })
 })
@@ -325,16 +324,14 @@ describe("a friend who never comes back", () => {
   })
 })
 
-describe("a guest given room 2 with its leak contained", () => {
+describe("a guest given room 2 once it is made up", () => {
   it("settles in, after one player makes it up while they wait", () => {
     const story = new Story(["ann"])
     story.play({
       *ann(me) {
         yield* promiseARoom(me, "offerMaster")
         yield* me.goThroughDoorTo(ROOM_2)
-        yield* me.containLeak()
-        yield* me.makeBed()
-        yield* me.pickUpAll()
+        yield* me.makeUpRoom2()
         expect(guestIn(story.state)).toMatchObject({
           plan: "wait",
           place: desk,
@@ -351,47 +348,51 @@ describe("a guest given room 2 with its leak contained", () => {
   })
 
   /**
-   * Bob has made up room 2 and waits just inside it, and goes to contain the leak
-   * as Ann takes the key from the rack. She comes to the rack from the hallway.
-   * `thenAnn` says what she does once the guest has the key.
+   * Bob waits just inside room 2, and starts to make it up as Ann takes the key
+   * from the rack. She comes to the rack from the hallway. `thenAnn` says what
+   * she does once the guest has the key, and `bobs` what Bob does.
    */
-  const raceTheGuest = (story: Story, thenAnn: (me: Person) => Script) =>
+  const raceTheGuest = (
+    story: Story,
+    bobs: (me: Person) => Script,
+    thenAnn: (me: Person) => Script,
+  ) =>
     story.play({
       *ann(me) {
         yield* me.goTo(doorTo(ROOM_2))
         yield* me.waitUntil(
-          "Bob is ready",
-          (state) =>
-            isMadeUp(state) &&
-            isInReach(
-              state.players[1].place,
-              innWorld.maps[ROOM_2].doors[0],
-              CONFIG,
-            ),
+          "Bob is there",
+          ({ players }) => players[1].place.map === ROOM_2,
         )
         yield* giveFirstKey(me, story, ROOM_2)
         yield* thenAnn(me)
       },
       *bob(me) {
         yield* me.goThroughDoorTo(ROOM_2)
-        yield* me.makeBed()
-        yield* me.pickUpAll()
-        yield* me.goTo(doorTo("hallway"))
         yield* me.waitUntil(
           "Ann takes the key",
           ({ keys }) => keys[ROOM_2] !== "rack",
         )
-        yield* me.containLeak()
+        yield* bobs(me)
       },
     })
 
-  it("settles in, if two contain it together before they give up", () => {
+  it("settles in, if two make it up together before they give up", () => {
     const story = new Story(["ann", "bob"])
-    raceTheGuest(story, function* (me) {
-      yield* me.goThroughDoorTo(ROOM_2)
-      yield* me.containLeak()
-    })
-    expect(contained(story.state)).toBe(true)
+    raceTheGuest(
+      story,
+      function* (me) {
+        yield* me.makeBed()
+        yield* me.goAndTap(thing("pillow-1"))
+        yield* me.goAndTap(thing("tray-1"))
+      },
+      function* (me) {
+        yield* me.goThroughDoorTo(ROOM_2)
+        yield* me.goAndTap(thing("towels-1"))
+        yield* me.goAndTap(thing("bottle-1"))
+      },
+    )
+    expect(isMadeUp(story.state)).toBe(true)
     expect(guestIn(story.state).plan).toBe("stay")
     // The guest was already looking at it.
     const looked = story.history.map((state) => guestIn(state).looked)
@@ -416,7 +417,7 @@ describe("a guest given room 2 with its leak contained", () => {
   /** Gives the guest who has come back the key to room 1, and cleans up. */
   function* makeUpForIt(me: Person, story: Story): Script {
     yield* me.waitUntil("the guest is back", guestIs("complain"))
-    // They complain even if the leak has been contained since they left it.
+    // They complain even if it has been made up since they left it.
     yield* me.goAndTap(theGuest)
     yield* me.hearOut("complaint")
     yield* me.goAndTap(hookOf(ROOM_1))
@@ -427,10 +428,14 @@ describe("a guest given room 2 with its leak contained", () => {
     expectGuestSettledIn(story, ROOM_1)
   }
 
-  it("comes back, if one of two contains it without the other's help", () => {
+  it("comes back, if one of two makes it up without the other's help", () => {
     const story = new Story(["ann", "bob"])
-    raceTheGuest(story, (me) => makeUpForIt(me, story))
-    expect(contained(story.state)).toBe(true)
+    raceTheGuest(
+      story,
+      (me) => me.makeUpRoom2(),
+      (me) => makeUpForIt(me, story),
+    )
+    expect(isMadeUp(story.state)).toBe(true)
     expect(story.state.payments).toEqual(PAID_AND_MOVED)
     story.play({ bob: (me) => me.goThroughDoorTo("hallway") })
     expectNothingHalfDone(story)
@@ -442,13 +447,13 @@ describe("a guest given room 2 with its leak contained", () => {
       *ann(me) {
         yield* giveFirstKey(me, story, ROOM_2)
         yield* me.goThroughDoorTo(ROOM_2)
-        yield* me.containLeak()
+        yield* me.makeUpRoom2()
         expect(guestIn(story.state).plan).not.toBe("stay")
         yield* me.goThroughDoorTo("hallway")
         yield* makeUpForIt(me, story)
       },
     })
-    expect(contained(story.state)).toBe(true)
+    expect(isMadeUp(story.state)).toBe(true)
     expect(story.state.payments).toEqual(PAID_AND_MOVED)
     expectNothingHalfDone(story)
   })
@@ -471,8 +476,7 @@ describe("making up room 2", () => {
     alone.play({
       *ann(me) {
         yield* me.goThroughDoorTo(ROOM_2)
-        yield* me.makeBed()
-        yield* me.pickUpAll()
+        yield* me.makeUpRoom2()
       },
     })
     expect(Math.round(secondsFor(alone))).toBe(10)
@@ -521,7 +525,7 @@ describe("a guest who is turned away", () => {
         yield* refuse(me, story)
       },
     })
-    expect(contained(story.state)).toBe(false)
+    expect(isMadeUp(story.state)).toBe(false)
     expectAsIfNeverHere(story)
   })
 
@@ -540,12 +544,12 @@ describe("a guest who is turned away", () => {
         yield* me.goThroughDoorTo(ROOM_2)
         yield* me.waitUntil("the guest goes", ({ guests }) => !guests.length)
         expect(story.state.keys[ROOM_2]).toEqual(heldBy("bob"))
-        yield* me.containLeak()
+        yield* me.makeUpRoom2()
         yield* me.goThroughDoorTo("hallway")
         yield* me.goAndTap(hookOf(ROOM_2))
       },
     })
-    expect(contained(story.state)).toBe(true)
+    expect(isMadeUp(story.state)).toBe(true)
     expectAsIfNeverHere(story)
   })
 })

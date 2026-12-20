@@ -9,8 +9,6 @@ import {
   BED,
   BEHIND_DESK,
   BY_BED,
-  BY_LEAK,
-  LEAK,
   cleanMud,
   getPlace,
   getState,
@@ -174,14 +172,14 @@ test("two friends play the whole story, and one drops out of it and comes back",
       await goToHallway(bo, "p2")
       await goIntoRoom(bo, "room-2", "p2")
       await pickUp(bo, "towels", "p2")
-      await walkUpTo(bo, BY_LEAK, "Contain the leak", "p2")
-      await bo.keyboard.down("e")
+      await walkUpTo(bo, BY_BED, "Make the bed", "p2")
     })(),
   ])
-  const leak = ({ fixtures }: GameState) => fixtures[LEAK.id]
+  const bed = ({ fixtures }: GameState) => fixtures[BED.id]
+  await bo.keyboard.down("e")
   for (const page of [ana, bo])
     await expect
-      .poll(async () => leak(await getState(page)).work)
+      .poll(async () => bed(await getState(page)).work)
       .toBeGreaterThan(CONFIG.stepsPerSecond)
 
   // He drops out in the middle of it, and the work he did is lost.
@@ -189,7 +187,7 @@ test("two friends play the whole story, and one drops out of it and comes back",
   await bo.close()
   await expect(ana.getByText("Bo lost the connection")).toBeVisible()
   await expect
-    .poll(async () => leak(await getState(ana)), { timeout: 20_000 })
+    .poll(async () => bed(await getState(ana)), { timeout: 20_000 })
     .toEqual({ done: false, work: 0 })
   // But what he picked up stays picked up.
   const ON_FLOOR = {
@@ -221,7 +219,7 @@ test("two friends play the whole story, and one drops out of it and comes back",
   await bothShow(litter, ON_FLOOR)
 
   // They change places: Bo picks up the rest and fetches the other key, and Ana
-  // sees to the leak and the bed.
+  // makes the bed.
   await Promise.all([
     (async () => {
       await ana.keyboard.press("e")
@@ -229,12 +227,6 @@ test("two friends play the whole story, and one drops out of it and comes back",
       await goAroundDesk(ana)
       await goOutToHallway(ana)
       await goIntoRoom(ana, "room-2")
-      await walkUpTo(ana, BY_LEAK, "Contain the leak")
-      await ana.keyboard.down("e")
-      await expect
-        .poll(async () => leak(await getState(ana)).done, { timeout: 20_000 })
-        .toBe(true)
-      await ana.keyboard.up("e")
       await walkUpTo(ana, BY_BED, "Make the bed")
       await ana.keyboard.down("e")
     })(),
@@ -254,8 +246,7 @@ test("two friends play the whole story, and one drops out of it and comes back",
   await bo.keyboard.press("e")
   await hearOut(bo, "Here is the old key for the rack.")
   await bothShow(({ payments }) => payments, [...PAID, PAID_BACK])
-  await bothShow(leak, { done: true, work: 0 })
-  await bothShow(({ fixtures }) => fixtures[BED.id], { done: true, work: 0 })
+  await bothShow(bed, { done: true, work: 0 })
   await ana.keyboard.up("e")
   await bothShow(guestPlan, ["stay"])
 

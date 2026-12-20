@@ -127,7 +127,7 @@ describe("startGame", () => {
       })
       expect(playButton()).toBeNull()
       expect(document.querySelectorAll("canvas")).toHaveLength(1)
-      expect(Howl.all).toHaveLength(6)
+      expect(Howl.all).toHaveLength(5)
       expect(stateNow()).toMatchObject({ playFrom: null })
     })
 
@@ -282,11 +282,12 @@ describe("startGame", () => {
   })
 
   it("goes on with a saved game, with nothing of before heard or said", async () => {
-    const { entrance } = innWorld.maps["room-2"].markers
+    // Where they can pick up the towels
+    const place = { map: "room-2", x: 6.6 * 3200, y: 12.75 * 3200 }
     const begun = createGame(innWorld, { seed: 1, players: ["p1"] })
     const saved: GameState = {
       ...begun,
-      players: [{ id: "p1", place: { map: "room-2", ...entrance } }],
+      players: [{ id: "p1", place }],
       // Some time after the scene, between two strikes of lightning
       ...{ step: 2000, playFrom: 390 },
       fixtures: { ...begun.fixtures, "bed-2": { done: true, work: 0 } },
@@ -303,7 +304,8 @@ describe("startGame", () => {
     expect(stateNow()).toEqual({ ...saved, step: stateNow()!.step })
     await vi.waitFor(() => expect(screen.getByRole("time")).toBeDefined())
     expect(document.querySelector("canvas")!.style.filter).toBe("")
-    await vi.waitFor(() => expect(Howl.started).toEqual(["drip"]), {
+    await act(async () => send("keydown", "KeyE"))
+    await vi.waitFor(() => expect(Howl.started).toEqual(["rustle"]), {
       timeout: 3000,
     })
     expect(screen.queryByRole("progressbar")).toBeNull()

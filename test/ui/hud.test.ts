@@ -13,7 +13,7 @@ import {
   BY_GUEST,
   BY_HOOK_1,
   BY_HOOK_2,
-  BY_LEAK,
+  BY_BED,
   BY_MANAGER_DOOR,
   gameWith,
   IN_HALLWAY,
@@ -40,7 +40,7 @@ describe("the hints", () => {
       ann: { place: BY_GUEST },
       bob: { place: BY_DOOR },
       cat: { place: IN_HALLWAY },
-      dan: { place: BY_LEAK },
+      dan: { place: BY_BED },
       eve: { place: { ...BY_DOOR, map: "room-1", x: 28800, y: 26000 } },
     })
     const hintsFor = (id: string) => {
@@ -50,12 +50,12 @@ describe("the hints", () => {
     expect(hintsFor("ann")).toEqual([{ kind: "talk" }, null])
     expect(hintsFor("bob")).toEqual([{ kind: "goIn", room: "1" }, null])
     expect(hintsFor("cat")).toEqual([null, null])
-    expect(hintsFor("dan")).toEqual([null, "leak"])
+    expect(hintsFor("dan")).toEqual([null, "bed"])
     expect(hintsFor("eve")).toEqual([{ kind: "goOut" }, null])
   })
 
   it("are none during the opening scene, when interact does nothing", () => {
-    const players = { ann: { place: BY_GUEST }, dan: { place: BY_LEAK } }
+    const players = { ann: { place: BY_GUEST }, dan: { place: BY_BED } }
     const state = gameWith(players, { playFrom: null })
     for (const id of ["ann", "dan"]) {
       expect(hudFor(state, id)).toMatchObject({ tap: null, hold: null })
@@ -158,14 +158,13 @@ describe("jobs under way", () => {
     gameWith(
       {
         ann: { place: IN_ROOM_2 },
-        bob: { place: BY_LEAK, workIn: 0 },
+        bob: { place: BY_BED, workIn: 0 },
         cat: { place: IN_HALLWAY },
       },
       {
         fixtures: {
           "bed-1": { done: true, work: 0 },
-          "bed-2": { done: true, work: 0 },
-          "leak-1": { done: false, work },
+          "bed-2": { done: false, work },
         },
         mud: [{ ...MUD, work: mud }],
       },
@@ -173,8 +172,8 @@ describe("jobs under way", () => {
 
   it("are seen by everyone in the room, and nobody else", () => {
     const [before, now] = [working(20), working(21)]
-    const [, leak] = innWorld.maps["room-2"].fixtures
-    const jobs = [{ ...leak, isWorkedOn: true }]
+    const [bed] = innWorld.maps["room-2"].fixtures
+    const jobs = [{ ...bed, isWorkedOn: true }]
     expect(hudFor(now, "ann", before)?.jobs).toEqual(jobs)
     expect(hudFor(now, "bob", before)?.jobs).toEqual(jobs)
     expect(hudFor(now, "cat", before)?.jobs).toEqual([])

@@ -16,8 +16,8 @@ import {
   hookOf,
   someLitter,
   Story,
+  theBed,
   theGuest,
-  theLeak,
 } from "../sim/play"
 
 /** A game in which a bit of everything happens. */
@@ -40,9 +40,9 @@ const playAll = () => {
     *bob(me) {
       yield* me.goThroughDoorTo("room-2")
       yield* me.goAndTap(someLitter)
-      yield* me.goTo(theLeak)
+      yield* me.goTo(theBed)
       yield* me.holdUntil("a bit is done", ({ fixtures }) => {
-        return fixtures["leak-1"].work > 20
+        return fixtures["bed-2"].work > 20
       })
       yield* me.goTo(doorTo("hallway"))
       for (const away of ["briefly", "forGood"] as const)
@@ -81,5 +81,5 @@ it("has a new version whenever the game isn't the same any more", () => {
     { version: VERSION, game },
     "Two windows with and without this change can't play together. Raise " +
       "VERSION in src/net/hello.ts, and put both here",
-  ).toEqual({ version: 8, game: "da7128f37612" })
+  ).toEqual({ version: 8, game: "0a44623240e7" })
 })

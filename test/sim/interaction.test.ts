@@ -402,7 +402,6 @@ describe("the answers when the inn opens", () => {
       { map: "room-2", x: 41000, y: 30400 },
       ...(["pillow-1", "bed-2"] as const),
     ],
-    ["the leak", { map: "room-2", x: 43000, y: 36800 }, null, "leak-1"],
   ])("at %s", (_, place, tapping, fixture) => {
     const { tap, hold } = answersIn(
       innWorld,
@@ -419,12 +418,14 @@ describe("the answers when the inn opens", () => {
 })
 
 /*
- * Standing all over room 2 in both games, with the bed unmade and the leak
- * dripping. This goes when the old game does (5.1).
+ * Standing all over room 2 in both games, with the bed unmade, and without the
+ * leak that only the old one has. This goes when the old game does (5.1).
  */
 describe("holding, compared with the old game", () => {
-  it("works on the same fixture from the same places in room 2", () => {
-    const oldFixtures = extractFixturePlacements(guestRoomMaps.room1)
+  it("works on the bed from the same places in room 2", () => {
+    const oldFixtures = extractFixturePlacements(guestRoomMaps.room1).filter(
+      ({ type }) => type === "bed",
+    )
     const oldWorld = createGameWorld()
     const player = spawnPlayer(oldWorld, { x: 0, y: 0 })
     let chosen: string | null = null
@@ -456,9 +457,7 @@ describe("holding, compared with the old game", () => {
         held.new.push(`${x},${y}: ${hold?.id}`)
       }
     }
-    for (const id of ["bed-2", "leak-1"]) {
-      expect(held.old.some((line) => line.endsWith(id))).toBe(true)
-    }
+    expect(held.old.some((line) => line.endsWith("bed-2"))).toBe(true)
     expect(held.new).toEqual(held.old)
   })
 })

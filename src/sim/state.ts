@@ -23,9 +23,9 @@ export type Player = Readonly<{
   away?: true
 }>
 
-/** What can change about a bed or leak. */
+/** What can change about a bed. */
 export type FixtureState = Readonly<{
-  /** It needs no work now: the bed is made, or the leak contained. */
+  /** It needs no work now: the bed is made. */
   done: boolean
   /** How many steps of work it has had towards being done, or 0 once it is. */
   work: number

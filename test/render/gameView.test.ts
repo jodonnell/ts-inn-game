@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { WebGLRenderTarget, type Camera } from "three"
+import { WebGLRenderTarget, type Camera, type SkinnedMesh } from "three"
 import { toScreen } from "@/src/render/camera"
+import { JOINTS } from "@/src/render/figures"
 import type { Frame } from "@/src/render/frame"
 import {
   createGameView,
@@ -97,7 +98,7 @@ describe("the view of the game", () => {
     expect(drawings[2]).not.toContain("spare")
     for (const drawing of drawings.slice(0, 2)) {
       expect(drawing).toEqual(
-        expect.arrayContaining(["spare", "bed-2: unmade", "leak-1: bucket"]),
+        expect.arrayContaining(["spare", "bed-2: unmade", "tray-1"]),
       )
     }
     expect(drawings[0]).not.toContain("beams")
@@ -236,26 +237,26 @@ describe("the view of the game", () => {
     expect(setSize).toHaveBeenCalledTimes(times)
   })
 
-  it("holds water still with reduced motion, from when it is asked for", () => {
+  it("holds people still with reduced motion, from when it is asked for", () => {
     create()
-    const inRoom2 = (step: number) => ({
-      ...state,
-      step,
-      players: [
-        { id: "ann", place: innWorld.guestRooms["room-2"].guestDestination },
-      ],
-    })
+    const [bed] = innWorld.maps["room-2"].fixtures
+    const place = { map: "room-2", x: bed.x + 3200, y: bed.y + 8100 }
     const { drawScene } = FakeRenderer.last
-    const dropAt = (step: number) => {
-      const now = inRoom2(step)
+    const handsAt = (step: number) => {
+      const players = [{ id: "ann", place, workIn: 0 }]
+      const now = { ...state, step, players }
       frame = { previous: now, current: now, alpha: 0 }
       drawFrame()
-      return drawScene.mock.lastCall![0].getObjectByName("leak-1: drop")!
-        .position.y
+      const ann = drawScene.mock.lastCall![0].getObjectByName("ann")
+      const { bones } = (ann as SkinnedMesh).skeleton
+      return bones[JOINTS.indexOf("leftArm")].rotation.toArray()
     }
-    expect(dropAt(3)).not.toBe(dropAt(9))
+    const settled = 100
+    handsAt(settled)
+    expect(handsAt(settled + 3)).not.toEqual(handsAt(settled + 9))
     reducedMotion = true
-    expect(dropAt(3)).toBe(dropAt(9))
+    handsAt(settled + 10)
+    expect(handsAt(settled + 103)).toEqual(handsAt(settled + 109))
   })
 
   it("takes everything in again after losing the graphics card", () => {

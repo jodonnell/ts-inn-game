@@ -11,15 +11,7 @@ import { makeBed, ownQuilt, smoothOn, unmakeBed } from "@/src/render/beds"
 import { PATTERNS } from "@/src/render/patterns"
 import { RUG_HEIGHT } from "@/src/render/rugs"
 import { daybed } from "@/src/render/seats"
-import {
-  bucket,
-  BUCKET_WATER,
-  bucketInHand,
-  keyRack,
-  keyShape,
-  mudPatch,
-  puddle,
-} from "@/src/render/things"
+import { keyRack, keyShape, mudPatch } from "@/src/render/things"
 import { CONFIG } from "@/src/sim/config"
 import { coversOf } from "./looking"
 
@@ -154,65 +146,6 @@ describe("the manager's own bed", () => {
   })
 })
 
-describe("a leak", () => {
-  const area = { x: 14, z: 11, width: 2, depth: 1 }
-  const middle = { x: 15, z: 11.5 }
-
-  it("is blue water that one sees the floor through", () => {
-    const corners = cornersOf(puddle(area, "parquet"))
-    const water = corners.filter(({ r, b }) => b > 2 * r)
-    expect(water.length).toBeGreaterThan(0)
-    expect(water.some(({ pattern }) => pattern === "parquet")).toBe(true)
-    // It shines more than varnish, and lies flat.
-    expect(Math.max(...water.map(({ gloss }) => gloss))).toBeGreaterThan(1)
-    expect(boxOf(corners).max.y).toBeLessThan(0.04)
-    for (const { up } of corners) expect(up).toBeGreaterThan(0)
-  })
-
-  it("has no even edge", () => {
-    const water = cornersOf(puddle(area, "parquet"))
-    const outAt = new Map<number, number>()
-    for (const { x, z } of water) {
-      const [right, down] = [x - middle.x, 2 * (z - middle.z)]
-      const way = Math.round(Math.atan2(down, right) * 4)
-      const out = Math.hypot(right, down)
-      outAt.set(way, Math.max(outAt.get(way) ?? 0, out))
-    }
-    const outs = [...outAt.values()]
-    expect(outs.length).toBeGreaterThan(20)
-    expect(Math.max(...outs) - Math.min(...outs)).toBeGreaterThan(0.12)
-  })
-
-  it("is contained by a bucket with water in it, on boards still damp", () => {
-    const corners = cornersOf(bucket(area, "parquet"))
-    const blue = corners.filter(({ r, b }) => b > 2 * r)
-    const box = boxOf(blue)
-    expect(box.max.y).toBeCloseTo(BUCKET_WATER)
-    // All in the bucket, under its rim, and none on the floor
-    expect(box.min.y).toBeGreaterThan(0.3)
-    expect(boxOf(corners).max.y).toBeGreaterThan(BUCKET_WATER + 0.04)
-    expect(box.max.x - box.min.x).toBeLessThan(0.8)
-    const damp = corners.filter(({ pattern }) => pattern === "parquet")
-    expect(boxOf(damp).max.x - boxOf(damp).min.x).toBeGreaterThan(0.8)
-  })
-
-  it("isn't in a bucket on its way there, of which one sees the bottom", () => {
-    const corners = cornersOf(bucketInHand())
-    expect(corners.filter(({ r, b }) => b > 2 * r)).toEqual([])
-    // Whatever is first from above is inside it, and turned up.
-    const shape = new Mesh(bucketInHand(), new MeshBasicMaterial())
-    for (const out of [0, 0.1, 0.2]) {
-      const down = new Raycaster(
-        new Vector3(out, 2, 0.01),
-        new Vector3(0, -1, 0),
-      )
-      const [first] = down.intersectObject(shape)
-      expect(first.point.y).toBeGreaterThan(0.01)
-      expect(first.point.y).toBeLessThan(0.1)
-    }
-  })
-})
-
 describe("mud", () => {
   const { width, height } = CONFIG.mudPatch
   const tile = CONFIG.unitsPerTile
@@ -227,6 +160,19 @@ describe("mud", () => {
     expect(box.max.x - box.min.x).toBeGreaterThan((0.85 * width) / tile)
     expect(box.min.y).toBeGreaterThan(RUG_HEIGHT)
     expect(box.max.y).toBeLessThan(0.06)
+  })
+
+  it("has no even edge", () => {
+    const outAt = new Map<number, number>()
+    for (const { x, z } of corners) {
+      const [right, down] = [(x * tile) / width, (z * tile) / height]
+      const way = Math.round(Math.atan2(down, right) * 4)
+      const out = 2 * Math.hypot(right, down)
+      outAt.set(way, Math.max(outAt.get(way) ?? 0, out))
+    }
+    const outs = [...outAt.values()]
+    expect(outs.length).toBeGreaterThan(20)
+    expect(Math.max(...outs) - Math.min(...outs)).toBeGreaterThan(0.12)
   })
 
   it("is wet, brown, and the marks of two shoes", () => {

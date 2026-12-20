@@ -34,7 +34,7 @@ default until 1.12, and every stage leaves the game playable, so we can stop aft
   changes was slow in PixiJS there.
 - **TDD:** no exceptions. Most 3D code can be tested in Vitest without a screen, as Hue And Me's
   `store3d.test.ts` does. Shaders need a graphics card, so each starts with a failing Playwright test of
-  what it should do on screen (the puddle is shinier than the floor). How good it looks is judged by eye.
+  what it should do on screen (wet mud is shinier than the floor). How good it looks is judged by eye.
 
 ## How it lines up
 
@@ -51,10 +51,10 @@ don't change. Two things do:
 
 - **Looks only.** No change to game rules, timing, collisions or interaction ranges. The turned movement
   keys (1.2) are the one exception. Adding scenery data to the maps is fine.
-- **Room condition stays readable.** Players judge a room by looking, with no status labels. A leak, a
-  puddle, mud, an unmade bed and a missing key must be clear at every hour, night included.
-- **Nothing decorative looks like a job.** Mud and puddles are things to clean here, so no decorative
-  footprints, spills or drips on floors.
+- **Room condition stays readable.** Players judge a room by looking, with no status labels. Mud,
+  an unmade bed, things on the floor and a missing key must be clear at every hour, night included.
+- **Nothing decorative looks like a job.** Mud is a thing to clean here, so no decorative footprints,
+  spills or drips on floors.
 - **Acting follows the game.** Nobody waits for an animation, and moving drops a pose at once.
 - **Made while loading.** All rooms, people and shaders are built before play, behind a loading screen.
 - **Still versions.** Moving effects stop with the system's reduced-motion setting.
@@ -141,7 +141,7 @@ split so each part can be reviewed.
 
 - [ ] 1.11 **Test the 3D view.** The full Playwright suite with `?view=3d` (the three tests that walk with
       arrow keys need the turned directions), a whole playthrough of each
-      choice (room 1, room 2 leaking, room 2 contained, turned away), and the packaged Electron app.
+      choice (room 1, room 2 not made up, room 2 made up, turned away), and the packaged Electron app.
 - [ ] 1.12 **Switch over.** 3D becomes the only view. Remove PixiJS, the tile drawing, unused sheets and
       `?view`. If 3D can't start, say so. Update `ARCHITECTURE.md`.
 
@@ -174,12 +174,13 @@ split so each part can be reviewed.
 
 ## Stage 3: water and the storm
 
-Water is the first day's main problem, as paint is in Hue And Me, so it gets the same care.
+Water was to be the first day's main problem, as paint is in Hue And Me. Since the leak is gone, it is only
+what the storm brings in.
 
-- [ ] 3.1 **The leak.** A damp ceiling patch, drops that fall and splash in time with the drip sound, and
-      ripples in the puddle.
-- [ ] 3.2 **Containing it.** The bucket goes down, drops land in it, and the water in it ripples. The room
-      must look usable but not repaired.
+- 3.1 **The leak.** Dropped 2026-12-20: there is no leak any more, by `first-guest-plan.md`. Was: a damp
+  ceiling patch, drops that fall and splash in time with the drip sound, and ripples in the puddle.
+- 3.2 **Containing it.** Dropped with it. Was: the bucket goes down, drops land in it, and the water in it
+  ripples. The room must look usable but not repaired.
 - [ ] 3.3 **Mud.** Wet, shiny footprints that shrink as they're scrubbed.
 - [ ] 3.4 **The soaked guest.** Dark wet clothes, flat hair, drips off the coat. Any water on the floor stays
       the cleanable kind the game already makes.
@@ -203,7 +204,7 @@ Poses as pure, tested functions, as in `acting.ts`, with three.js only applying 
 
 ## Stage 5: rooms with character
 
-- [ ] 5.1 **Plain and nice rooms.** Apart from the leak, the two bedrooms differ by little more than a rug.
+- [ ] 5.1 **Plain and nice rooms.** The two bedrooms differ by little more than a rug.
       Make room 1 tired but honest (worn boards, faded paper, thin blanket) and room 2 clearly better.
 - [x] 5.2 **A real reception.** A desk, bell, guest book and lamp, kept clear of where people walk. Since
       2026-12-19 it is in a room of its own: see `front-desk-plan.md`.
@@ -251,6 +252,6 @@ What caused hitches:
 | 1.2 Controls       | Walking along walls takes two keys     | Offer keys that follow the walls instead      |
 | 1.5 Furniture      | Built from code, it looks crude        | Use bought or Blender models for key pieces   |
 | 1.7 People         | They lose the sprite's charm           | Bigger heads; keep moustache, suit and badge  |
-| 1.8 Night          | Leaks and mud are too dark to see      | Raise the darkest light level                 |
+| 1.8 Night          | Mud is too dark to see                 | Raise the darkest light level                 |
 | 1.11 Browser tests | Too slow without a graphics card       | Run them at the lowest quality                |
 | 4 Acting           | Arms hide the thing being worked on    | Use the arm further from the camera           |

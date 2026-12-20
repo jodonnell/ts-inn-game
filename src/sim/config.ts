@@ -41,11 +41,6 @@ export type Config = Readonly<{
   /** The size of a patch of mud, and where it lies from the guest's feet. */
   mudPatch: Rect
   /**
-   * How many steps a leak's drop takes to fall: it lands, and is heard, in each
-   * step that is a multiple of this. The same for all leaks.
-   */
-  dripSteps: number
-  /**
    * What a guest pays for each room, by the name of its map. The words in
    * src/ui/words.ts name them too.
    */
@@ -105,14 +100,12 @@ export const CONFIG: Config = {
   guestSize: 3200,
   // The old game's 80 px a second
   guestSpeed: 400,
-  // 3.6 seconds, so that two can just stop the leak in time
+  // 3.6 seconds, so that two can just make up room 2 in time
   inspectSteps: 72,
   // 40 px
   mudEvery: 4000,
   // 24 by 12 px
   mudPatch: { x: -1200, y: -800, width: 2400, height: 1200 },
-  // 0.8 seconds
-  dripSteps: 16,
   // Room 2 is the master bedroom
   roomPrices: { "room-1": 50, "room-2": 90 },
   // 15 minutes

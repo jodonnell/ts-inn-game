@@ -2,10 +2,8 @@ import { TorusGeometry, type BufferGeometry } from "three"
 import type { Rect } from "@/src/sim/world"
 import { middleOf } from "./areas"
 import { randomFrom } from "./layout"
-import type { Pattern } from "./patterns"
 import { RUG_HEIGHT } from "./rugs"
 import {
-  ball,
   block,
   cover,
   flat,
@@ -26,10 +24,6 @@ import {
  * are in `beds.ts`.
  */
 
-const WATER = { edge: 0x6cc4ee, deep: 0x3f9bd8, light: 0xe4f6ff }
-/** Boards under water are as much darker as this. */
-const DAMP = 0x8d5f3a
-const STEEL = 0xaab4bd
 const BRASS = 0xf6c445
 
 /**
@@ -60,12 +54,12 @@ const splash = (seed: number, wobble: number, count = 48): Corner[] => {
   return corners.map(([x, z]) => [fitX(x), fitZ(z)])
 }
 
-/** An outline from -1 to 1 laid over an area, and drawn in by so much. */
-const laidOver = (corners: readonly Corner[], area: Area, by = 1): Corner[] => {
+/** An outline from -1 to 1 laid over an area. */
+const laidOver = (corners: readonly Corner[], area: Area): Corner[] => {
   const { x, z } = middleOf(area)
   return corners.map(([right, down]) => [
-    x + (right * by * area.width) / 2,
-    z + (down * by * area.depth) / 2,
+    x + (right * area.width) / 2,
+    z + (down * area.depth) / 2,
   ])
 }
 
@@ -98,188 +92,6 @@ const pool = (
     flat(inner, top, color),
   ]
 }
-
-/** A thin bright curve on water, around a spot. */
-const ripple = (
-  { x, z }: Readonly<{ x: number; z: number }>,
-  [across, deep]: readonly [number, number],
-  [from, to]: readonly [number, number],
-  height: number,
-  thick = 0.02,
-) =>
-  surface(
-    ...([24, 1] as const),
-    (u, v) => {
-      const way = -(from + (to - from) * u) * 2 * Math.PI
-      // Pointed at its ends
-      const wide = v * thick * (0.1 + 0.9 * Math.sin(Math.PI * u) ** 0.5)
-      return [
-        x + (across - wide) * Math.cos(way),
-        height,
-        z + (deep - wide * 0.8) * Math.sin(way),
-      ]
-    },
-    WATER.light,
-  )
-
-/** Water spread over the floor under a leak, which shows through it. */
-export const puddle = (area: Area, floor: Pattern) => {
-  const middle = middleOf(area)
-  const edge = splash(8, 0.13)
-  const wet = (shape: BufferGeometry, gloss: number) =>
-    cover(shape, floor, gloss)
-  const light = (shape: BufferGeometry) => cover(shape, "plain", 2)
-  return join([
-    wet(flat(laidOver(edge, area), 0.004, DAMP), 1),
-    ...pool(laidOver(edge, area, 0.93), [0.004, 0.018], 0.05, WATER.edge).map(
-      (shape) => wet(shape, 2),
-    ),
-    ...pool(laidOver(edge, area, 0.72), [0.0182, 0.0215], 0.1, WATER.deep).map(
-      (shape) => wet(shape, 2),
-    ),
-    // Where the drop lands, and the light of the room on it
-    ...(
-      [
-        [0.13, 0.085, 0, 0.94],
-        [0.27, 0.17, 0.32, 0.86],
-        [0.42, 0.26, 0.05, 0.3],
-      ] as const
-    ).map(([across, deep, from, to]) =>
-      light(ripple(middle, [across, deep], [from, to], 0.023)),
-    ),
-    light(
-      ripple(
-        { x: middle.x - 0.05, z: middle.z },
-        ...([[0.78, 0.36], [0.53, 0.72], 0.023, 0.045] as const),
-      ),
-    ),
-    light(ripple(middle, [0.8, 0.36], [0.04, 0.17], 0.023, 0.04)),
-  ])
-}
-
-/** How high the water in a bucket is, in tiles. */
-export const BUCKET_WATER = 0.43
-
-/** How far out the side of a bucket is at this height. */
-const sideOf = (height: number, more = 0) => 0.26 + 0.2 * height + more
-
-/** The water in a bucket around this spot. */
-const waterIn = (middle: Readonly<{ x: number; z: number }>) => [
-  cover(
-    spindle(
-      middle,
-      [
-        [sideOf(BUCKET_WATER, -0.012), BUCKET_WATER - 0.004],
-        [0, BUCKET_WATER - 0.004],
-      ],
-      ...([WATER.deep, 28] as const),
-    ),
-    ...(["plain", 1.6] as const),
-  ),
-  ...(
-    [
-      [0.1, 0, 0.94],
-      [0.21, 0.3, 1.1],
-    ] as const
-  ).map(([size, from, to]) =>
-    cover(
-      ripple(middle, [size, size], [from, to], BUCKET_WATER, 0.02),
-      ...(["plain", 2] as const),
-    ),
-  ),
-]
-
-/** An empty bucket around this spot. */
-const pail = (middle: Readonly<{ x: number; z: number }>) => {
-  const rim = 0.52
-  const metal = (shape: BufferGeometry) => cover(shape, "plain", 1.6)
-  const hoop = (height: number) =>
-    metal(
-      spindle(
-        middle,
-        [
-          [sideOf(height), height],
-          [sideOf(height, 0.014), height + 0.012],
-          [sideOf(height, 0.014), height + 0.03],
-          [sideOf(height), height + 0.042],
-        ],
-        ...([0xc6ced4, 24] as const),
-      ),
-    )
-  return [
-    metal(
-      spindle(
-        middle,
-        [
-          [0, 0.005],
-          [0.26, 0.005],
-          [sideOf(rim), rim],
-          [sideOf(rim, 0.018), rim + 0.008],
-          [sideOf(rim, 0.018), rim + 0.028],
-          [sideOf(rim, -0.01), rim + 0.028],
-          [sideOf(0.03, -0.014), 0.03],
-          [0, 0.03],
-        ],
-        ...([STEEL, 28] as const),
-      ),
-    ),
-    ...[hoop(0.12), hoop(0.36)],
-    // Its handle has fallen to the front, with a grip of wood.
-    ...[-1, 1].map((side) =>
-      metal(
-        ball(
-          { x: middle.x + side * sideOf(rim, 0.015), z: middle.z },
-          ...([rim - 0.03, 0.028, STEEL] as const),
-        ),
-      ),
-    ),
-    metal(
-      rod(
-        Array.from({ length: 9 }, (_, i) => {
-          const way = (i / 8) * Math.PI
-          const out = sideOf(rim, 0.03)
-          return [
-            middle.x - out * Math.cos(way),
-            rim - 0.03 - 0.16 * Math.sin(way),
-            middle.z + out * Math.sin(way),
-          ] as const
-        }),
-        ...([0.013, 0x7f8a94, 16] as const),
-      ),
-    ),
-    varnished(
-      rod(
-        [
-          [middle.x - 0.08, rim - 0.185, middle.z + sideOf(rim, 0.026)],
-          [middle.x, rim - 0.19, middle.z + sideOf(rim, 0.032)],
-          [middle.x + 0.08, rim - 0.185, middle.z + sideOf(rim, 0.026)],
-        ],
-        ...([0.026, 0xb9783f, 4] as const),
-      ),
-    ),
-  ]
-}
-
-/** A bucket under a leak, and what is left of the puddle. */
-export const bucket = (area: Area, floor: Pattern) => {
-  const middle = middleOf(area)
-  const damp = { ...area, x: middle.x - 0.62, z: middle.z - 0.46 }
-  return join([
-    cover(
-      flat(
-        laidOver(splash(5, 0.16), { ...damp, width: 1.24, depth: 0.92 }),
-        0.004,
-        DAMP,
-      ),
-      ...([floor, 1] as const),
-    ),
-    ...pail(middle),
-    ...waterIn(middle),
-  ])
-}
-
-/** An empty one in someone's hands, around its middle. */
-export const bucketInHand = () => join(pail({ x: 0, z: 0 }))
 
 /** The strings of a mop, as they lie on the floor. */
 export const mop = () => {
@@ -320,24 +132,6 @@ export const mopHandle = () =>
       ],
       ...([0.02, 0xd09a5a, 1] as const),
     ),
-  )
-
-/** A drop of water, around its middle. */
-export const drop = () =>
-  cover(
-    spindle(
-      { x: 0, z: 0 },
-      [
-        [0, -0.096],
-        [0.05, -0.078],
-        [0.074, -0.03],
-        [0.066, 0.03],
-        [0.034, 0.11],
-        [0, 0.23],
-      ],
-      ...([0x9ad8fb, 14] as const),
-    ),
-    ...(["plain", 2] as const),
   )
 
 /** The sole of a shoe that points east, from -1 to 1, and its heel. */

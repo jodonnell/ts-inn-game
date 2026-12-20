@@ -63,7 +63,7 @@ const at = ({ x, y }: Place, up = 0): SpacePoint => ({
 const spot = (map: string, x: number, y: number): Place => ({
   ...{ map, x: x * tile, y: y * tile },
 })
-const [bed, leak] = innWorld.maps["room-2"].fixtures
+const [bed] = innWorld.maps["room-2"].fixtures
 const { litter } = innWorld.maps["room-2"]
 const inRoom = innWorld.guestRooms["room-2"].guestDestination
 const guestSpots = {
@@ -102,10 +102,9 @@ const { keySlot } = innWorld.guestRooms["room-1"]
 const ROOMS = [
   {
     ...{ name: "room-2", place: inRoom },
-    undone: [bed.id, leak.id],
+    undone: [bed.id],
     things: {
       "an unmade bed": middleOf(bed, 0.5),
-      "a leak": middleOf(leak),
       ...Object.fromEntries(
         litter.map((thing) => [`the ${thing.kind}`, middleOf(thing, 0.1)]),
       ),

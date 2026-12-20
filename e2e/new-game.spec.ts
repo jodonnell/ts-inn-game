@@ -11,6 +11,7 @@ import {
   goToHallway,
   goToLobby,
   hookOf,
+  pickUp,
   skipScene,
   startNewGame,
   walkTo,
@@ -309,7 +310,7 @@ test("says so when the browser can't draw in 3D", async ({ page }) => {
 
 /**
  * Keeps a list of the sounds that start in the page, by how many seconds each
- * lasts: the bell is 2.7 and the drip 0.2. Thunder is left out, as it comes when
+ * lasts: the bell is 2.7 and a rustle 0.3. Thunder is left out, as it comes when
  * it likes. Only a file that loaded has a length.
  */
 const listenToPage = (page: Page) =>
@@ -326,7 +327,7 @@ const listenToPage = (page: Page) =>
   })
 
 const BELL = 2.7
-const DRIP = 0.2
+const RUSTLE = 0.3
 const BUZZ = 0.7
 const THUNDER = [6, 7.5]
 
@@ -337,7 +338,7 @@ const allSoundsStarted = (page: Page) =>
 const soundsStarted = async (page: Page) =>
   (await allSoundsStarted(page)).filter((each) => !THUNDER.includes(each))
 
-test("rings the bell in the opening scene, and drips only by the leak", async ({
+test("rings the bell in the opening scene, and rustles only for what is picked up", async ({
   page,
 }) => {
   test.slow()
@@ -355,18 +356,12 @@ test("rings the bell in the opening scene, and drips only by the leak", async ({
   // Skipping the scene left no bell to ring later.
   expect(await soundsStarted(page)).toEqual(bells)
   await page.keyboard.press("e")
-  await expect
-    .poll(async () => (await soundsStarted(page)).length)
-    .toBeGreaterThan(bells.length + 1)
-  const drips = (await soundsStarted(page)).slice(bells.length)
-  expect(new Set(drips)).toEqual(new Set([DRIP]))
-
-  await page.keyboard.press("e")
-  await expect.poll(() => getPlace(page)).toMatchObject({ map: "hallway" })
-  const { length } = await soundsStarted(page)
-  // Long enough for three more drops.
-  await page.waitForTimeout(2600)
-  expect(await soundsStarted(page)).toHaveLength(length)
+  await expect.poll(() => getPlace(page)).toMatchObject({ map: "room-2" })
+  // Nothing in there makes a sound by itself.
+  await page.waitForTimeout(1500)
+  expect(await soundsStarted(page)).toEqual(bells)
+  await pickUp(page, "towels")
+  await expect.poll(() => soundsStarted(page)).toEqual([...bells, RUSTLE])
 })
 
 test("the opening scene locks the controls, and E skips it", async ({

@@ -64,8 +64,6 @@ const SHAPE = [
   "fixtures.bed-1.work: number",
   "fixtures.bed-2.done: boolean",
   "fixtures.bed-2.work: number",
-  "fixtures.leak-1.done: boolean",
-  "fixtures.leak-1.work: number",
   "guests[].asked: boolean",
   "guests[].id: string",
   "guests[].looked: number",
@@ -167,7 +165,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       lobby: "51200 x 48000, 5052f9ae2263",
       "manager-room": "32000 x 32000, e193dcb45e4f",
       "room-1": "108800 x 57600, c6afbfde2ade",
-      "room-2": "108800 x 57600, 75c411568785",
+      "room-2": "108800 x 57600, a4406f4b0824",
     },
   })
 })

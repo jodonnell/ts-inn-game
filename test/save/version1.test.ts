@@ -3,6 +3,7 @@ import { readSaveCode } from "@/src/save/code"
 import { readSave } from "@/src/save/format"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
+import { NO_INPUT, type Inputs } from "@/src/sim/input"
 import { innWorld } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { frozenTick } from "../sim/frozen"
@@ -17,16 +18,45 @@ import saves from "./version1.json"
 const CODE =
   "INN1-eJx1kV1rwjAUhv_Le32EpHY6czc2ZB84tjHmmHgRbZTStClNqhbJfx9prciGd-czz3veHLFTlU1NAcEJ1kmnII6wTpUQfBwTSi2baWVyCEaoZJGEkHd1VVmIxRFpAoGSo62u2xdyWUJAm9WqAeEAMRkxRmgg-CRizBOc1FmY3NbKOghYIzOVDLqUoNNCQWCfaj2XqYP31IOi_6DKmHwQdaQ4YifUMGYtam-q7KmAYH5J2KQHV1fKhuWVSgY8BIkJNFfVqpsOs9S2o-ttrWR2ub6R2p4HOPeekKmmBbX6eBAq1xmo13vKPSGvE4jFkjo7Lmz9Y8t1g_moPzsa30RBX6llESwM9nVIiKLWmpCbnUrOgrUxWUgZYa9cf6dNi7WaBVmtbaVsclW0ypaesJV5-J73l-HX-Octmn3Hn5OP-f3o8fn24XV6B_8L8h65ZQ"
 
+const BEDS = {
+  "bed-1": { done: true, work: 0 },
+  "bed-2": { done: true, work: 0 },
+}
+const open = (save: object) => {
+  const read = readSave(JSON.stringify(save))
+  if (!read.ok) throw new Error(`It doesn't open: ${read.problem}`)
+  return read.state
+}
+const goOn = (state: GameState, inputs: Inputs = {}, steps = 1) => {
+  let now = state
+  for (let i = 0; i < steps; i += 1) now = frozenTick(innWorld, now, inputs)
+  return now
+}
+const MINUTE = 60 * CONFIG.stepsPerSecond
+
 describe.each(Object.entries(saves))("a game of version 1, %s", (_, save) => {
   const read = readSave(JSON.stringify(save))
   const state = read.ok ? read.state : null
 
-  it("still opens, with nothing in it lost, and nothing on the floors", () => {
+  it("still opens, with nothing lost but the leak, and nothing on the floors", () => {
+    const { guests, players } = save.state
+    const isBack = ({ plan }: (typeof guests)[number]) =>
+      plan === "return" || plan === "complain"
     expect(read).toEqual({
       ok: true,
       state: {
         ...save.state,
-        guests: save.state.guests.map((guest) => ({ ...guest, asked: false })),
+        fixtures: BEDS,
+        // Whoever came back from the leak goes there again, and nobody hears more.
+        guests: guests.map((guest) => ({
+          ...{ ...guest, asked: false },
+          ...(isBack(guest) && { plan: "walk" }),
+        })),
+        players: players.map((player) =>
+          "talk" in player && player.talk?.line === "complaint"
+            ? { ...player, talk: undefined }
+            : player,
+        ),
         litter: {
           ...{ "towels-1": false, "pillow-1": false },
           ...{ "bottle-1": false, "tray-1": false },
@@ -38,26 +68,60 @@ describe.each(Object.entries(saves))("a game of version 1, %s", (_, save) => {
 
   it("goes on for a minute", () => {
     let now: GameState = state!
-    for (let i = 0; i < 60 * CONFIG.stepsPerSecond; i += 1) {
+    for (let i = 0; i < MINUTE; i += 1) {
       now = frozenTick(innWorld, now)
       expect(stateOf(now, innWorld)).toBe(now)
     }
   })
 })
 
-it("has a guest settle in who was on the way to room 2, once it is dry", () => {
-  const read = readSave(
-    JSON.stringify(saves["alone, as the guest walks to room 2"]),
-  )
-  let now = (read as { state: GameState }).state
-  now = {
-    ...now,
-    fixtures: { ...now.fixtures, "leak-1": { done: true, work: 0 } },
-  }
-  for (let i = 0; i < 60 * CONFIG.stepsPerSecond; i += 1) {
-    now = frozenTick(innWorld, now)
-  }
-  expect(now.guests).toMatchObject([{ plan: "stay", room: "room-2" }])
+describe("a guest who was given room 2 while it leaked", () => {
+  it.each([
+    "alone, as the guest walks to room 2",
+    "alone, as the guest looks at the leak",
+    "alone, as the guest goes back",
+    "alone, as the guest complains",
+    "alone, with the other key for who complains",
+    "together, as the guest complains",
+  ] as const)("finds it fine and stays, %s", (name) => {
+    const state = open(saves[name])
+    const { guests, players, keys } = goOn(state, {}, MINUTE)
+    expect(guests).toMatchObject([
+      { plan: "stay", room: "room-2", moved: false, looked: 0 },
+    ])
+    // Nobody still hears about the leak, and all have what they had.
+    expect(players.filter(({ talk }) => talk)).toEqual([])
+    expect(keys).toEqual(saves[name].state.keys)
+  })
+
+  it("finds it fine even if the leak was contained, or half so", () => {
+    const save = saves["alone, as the guest complains"]
+    for (const leak of [
+      { done: true, work: 0 },
+      { done: false, work: 159 },
+    ]) {
+      const fixtures = { ...save.state.fixtures, "leak-1": leak }
+      const state = open({ ...save, state: { ...save.state, fixtures } })
+      expect(state.fixtures).toEqual(BEDS)
+      expect(goOn(state, {}, MINUTE).guests).toMatchObject([{ plan: "stay" }])
+    }
+  })
+
+  it("is left as they are in room 1", () => {
+    const { guests } = open(saves["alone, with the guest in room 1"])
+    expect(guests).toMatchObject([{ plan: "stay", room: "room-1" }])
+  })
+})
+
+it("has whoever was busy with the leak free to walk and do other things", () => {
+  const state = open(saves["together, as one talks and one works on the leak"])
+  const p2 = { ...NO_INPUT, interactHeld: true }
+  const holding = goOn(state, { p2 }, 100)
+  expect(holding.players[1].place).toEqual(state.players[1].place)
+  expect(holding.fixtures).toEqual(BEDS)
+  const released = goOn(holding, { p2: { ...NO_INPUT, moveX: -1 } }, 5)
+  expect(released.players[1]).not.toHaveProperty("workIn")
+  expect(released.players[1].place.x).toBeLessThan(state.players[1].place.x)
 })
 
 it("still reads a code of version 1", async () => {

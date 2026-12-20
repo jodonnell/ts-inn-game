@@ -13,21 +13,43 @@ export type Upgrade = (state: Readonly<Record<string, unknown>>) => unknown
  * For docs/first-guest-plan.md. All its items go out at once, so until then they
  * each add to this one, and not another.
  *
- * Room 2 was always made up, and nothing lay on its floor. So it stays, or a guest
- * on the way there would be unhappy with what wasn't there when they got the key.
+ * Room 2 had a leak, which is no more. It was always made up, and nothing lay on
+ * its floor. So it stays, or a guest on the way there would be unhappy with what
+ * wasn't there when they got the key. And whoever came back to complain had
+ * nothing to complain of but the leak, so they go to the room again and stay.
  */
-const withFirstGuestAnew: Upgrade = ({ guests, ...state }) => ({
-  ...state,
-  guests: (guests as readonly object[]).map((guest) => ({
-    ...guest,
-    asked: false,
-  })),
-  // Written out, as the inn may have other things by the time this is read.
-  litter: {
-    ...{ "towels-1": false, "pillow-1": false },
-    ...{ "bottle-1": false, "tray-1": false },
-  },
-})
+const withFirstGuestAnew: Upgrade = ({
+  fixtures,
+  guests,
+  players,
+  ...state
+}) => {
+  const { "leak-1": _, ...beds } = fixtures as Record<string, unknown>
+  void _
+  return {
+    ...state,
+    fixtures: beds,
+    guests: (guests as readonly Readonly<{ plan: unknown }>[]).map((guest) => ({
+      ...guest,
+      plan:
+        guest.plan === "return" || guest.plan === "complain"
+          ? "walk"
+          : guest.plan,
+      asked: false,
+    })),
+    // Someone talking to them would keep them there, to hear of the leak.
+    players: (
+      players as readonly Readonly<{ talk?: Readonly<{ line: unknown }> }>[]
+    ).map(({ talk, ...player }) =>
+      talk && talk.line !== "complaint" ? { ...player, talk } : player,
+    ),
+    // Written out, as the inn may have other things by the time this is read.
+    litter: {
+      ...{ "towels-1": false, "pillow-1": false },
+      ...{ "bottle-1": false, "tray-1": false },
+    },
+  }
+}
 
 /**
  * From version 1 to 2, from 2 to 3, and so on. None may ever go, and one that

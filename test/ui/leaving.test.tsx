@@ -8,7 +8,7 @@ import type { GameState } from "@/src/sim/state"
 import { GameHud } from "@/src/ui/GameHud"
 import { createPictures } from "@/src/ui/pictures"
 import { createWords } from "@/src/ui/words"
-import { BY_GUEST, BY_LEAK, gameWith } from "./inn"
+import { BY_GUEST, BY_BED, gameWith } from "./inn"
 
 vi.mock("three", async (original) => ({
   ...(await original<typeof import("three")>()),
@@ -30,7 +30,7 @@ it("takes everything away while the player isn't in the game", async () => {
   })
   vi.stubGlobal("cancelAnimationFrame", () => {})
 
-  const bob = { place: BY_LEAK }
+  const bob = { place: BY_BED }
   const talk = { guest: "soaked-guest", line: "needsRoom" } as const
   let state = gameWith({ ann: { place: BY_GUEST, talk }, bob })
   const pictures = createPictures()

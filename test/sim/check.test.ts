@@ -21,7 +21,7 @@ const state: GameState = {
     { ...ann, talk: { guest: guest.id, line: "assigned" } },
     { ...bob, workIn: 2, away: true },
   ],
-  fixtures: { ...game.fixtures, "leak-1": { done: false, work: 5 } },
+  fixtures: { ...game.fixtures, "bed-2": { done: false, work: 5 } },
   keys: {
     "room-1": { kind: "guest", id: guest.id },
     "room-2": { kind: "player", id: "bob" },
@@ -100,10 +100,10 @@ describe("stateOf", () => {
   const withPaid = (change: object) => ({
     payments: [{ ...payment, ...change }],
   })
-  const withLeak = (change: object) => ({
+  const withBed = (change: object) => ({
     fixtures: {
       ...state.fixtures,
-      "leak-1": { done: false, work: 0, ...change },
+      "bed-2": { done: false, work: 0, ...change },
     },
   })
   const heldBy = (holder: unknown) => ({
@@ -134,10 +134,16 @@ describe("stateOf", () => {
     ],
     ["a skip that is no skip", withAnn({ skips: false })],
     ["someone away who isn't", withAnn({ away: false })],
-    ["a fixture missing", { fixtures: { "leak-1": { done: false, work: 0 } } }],
-    ["a fixture done by half", withLeak({ done: 1 })],
-    ["more work than there is", withLeak({ work: 160 })],
-    ["work on what is done", withLeak({ done: true, work: 1 })],
+    ["a fixture missing", { fixtures: { "bed-2": { done: false, work: 0 } } }],
+    ["a fixture done by half", withBed({ done: 1 })],
+    ["more work than there is", withBed({ work: 80 })],
+    ["work on what is done", withBed({ done: true, work: 1 })],
+    [
+      "a fixture of an older game",
+      {
+        fixtures: { ...state.fixtures, "leak-1": { done: true, work: 0 } },
+      },
+    ],
     ["litter missing", { litter: { "tray-1": true } }],
     ["litter there by half", { litter: { ...state.litter, "tray-1": 1 } }],
     ["litter nobody knows", { litter: { ...state.litter, "bed-2": true } }],
@@ -169,7 +175,7 @@ describe("stateOf", () => {
     ["mud bigger than the room", withMud({ height: 1e6 })],
     ["mud that is clean", withMud({ work: CONFIG.mudWorkSteps })],
     ["mud twice", { mud: [MUD, MUD] }],
-    ["mud with the id of a leak", withMud({ id: "leak-1" })],
+    ["mud with the id of a bed", withMud({ id: "bed-2" })],
     ["a list with nothing in it but its length", { mud: new Array(3) }],
     ["payments with a gap", { payments: [payment].concat(new Array(1)) }],
     ["too much mud", { mud: Array(1e5).fill(MUD) }],

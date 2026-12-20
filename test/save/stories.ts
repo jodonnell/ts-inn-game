@@ -5,8 +5,8 @@ import {
   hookOf,
   someLitter,
   Story,
+  theBed,
   theGuest,
-  theLeak,
   type Person,
   type Script,
 } from "../sim/play"
@@ -35,7 +35,7 @@ function* giveRoom2(me: Person): Script {
   yield* me.hearOut("assigned")
 }
 
-/** The guest comes back from the leak, and gets room 1. */
+/** The guest comes back from room 2, and gets room 1. */
 function* moveToRoom1(me: Person): Script {
   yield* me.waitUntil("the guest is back", planIs("complain"))
   yield* me.goAndTap(theGuest)
@@ -54,7 +54,7 @@ export const playAlone = () => {
       yield* giveRoom2(me)
       yield* moveToRoom1(me)
       yield* me.goThroughDoorTo("room-2")
-      yield* me.containLeak()
+      yield* me.makeUpRoom2()
     },
   })
   return alone
@@ -77,7 +77,7 @@ export const playTogether = () => {
     },
     *bob(me) {
       yield* me.goThroughDoorTo("room-2")
-      yield* me.goTo(theLeak)
+      yield* me.goTo(theBed)
       yield* me.holdUntil("Ann is done talking", hears("willWait"))
       yield* me.goAndTap(someLitter)
       yield* me.goTo(doorTo("hallway"))

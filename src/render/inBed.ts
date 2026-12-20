@@ -177,8 +177,7 @@ const inBed = (
   { moment, awake, starts, calls, says, props }: Waking,
   config: Config,
 ): Lying => {
-  const pose = (name: PoseName, share = 1) =>
-    poseAt(name, { ...moment, job: { spot: { x: 0, z: 0 }, share } })
+  const pose = (name: PoseName, share = 1) => poseAt(name, { ...moment, share })
   const calling = pose("callOut")
   const { face } = calling
   const quiet = { ...face, open: face.open * says }

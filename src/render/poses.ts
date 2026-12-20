@@ -18,20 +18,15 @@ import {
  * A new pose is one more entry in `POSES`. `?poses` shows it along with the rest.
  */
 
-/** The job someone is at. */
-export type Job = Readonly<{
-  /** Its middle on the floor, in their own space. */
-  spot: Readonly<{ x: number; z: number }>
-  /** How much of it is done, from 0 to 1. */
-  share: number
-}>
-
 export type Moment = Readonly<{
   /** The picture's time. */
   seconds: number
   /** With reduced motion, poses are held still. */
   isCalm: boolean
-  job?: Job | null
+  /** The middle of what they work on, on the floor and in their own space. */
+  job?: Readonly<{ x: number; z: number }> | null
+  /** How far someone has come who is waking up, from 0 to 1. */
+  share?: number
 }>
 
 /** The arm whose hand is at a spot beside the body, or as near as it gets. */
@@ -146,16 +141,15 @@ const talk = (moment: Moment): Stance => {
   }
 }
 
-/** A job to be seen at when there is none, as in the line-up. */
-const jobOf = ({ job }: Moment): Job =>
-  job ?? { spot: { x: 0, z: 0.8 }, share: 0.5 }
+/** Where a job is when there is none, as in the line-up. */
+const AHEAD = { x: 0, z: 0.8 }
 
 /** How near and how far a mop can be put to the floor. */
 const MOP = { near: 0.42, far: 1.3 }
 
 /** A mop: where it is on the floor, and the end of its handle. */
 const mopAt = (moment: Moment) => {
-  const { spot } = jobOf(moment)
+  const spot = moment.job ?? AHEAD
   const z = Math.min(MOP.far, Math.max(MOP.near, spot.z))
   const x = Math.min(0.5, Math.max(-0.5, spot.x))
   const foot = {
@@ -210,55 +204,6 @@ const makeBed = (moment: Moment): Stance => {
     legs: braced(0.08),
     body,
     head: { turn: 0.12 * wide, nod: -0.25, tilt: 0 },
-  }
-}
-
-/** When the bucket is set down and pushed, as shares of the job. */
-const BUCKET = { down: [0.28, 0.42], push: [0.52, 0.72] } as const
-const partOf = ([from, to]: readonly [number, number], share: number) =>
-  smooth((share - from) / (to - from))
-
-/**
- * The bucket is carried to its place, set down, and then pushed under the drip,
- * which may be further away than arms can reach.
- */
-const bucketOf = (moment: Moment) => {
-  const { spot, share } = jobOf(moment)
-  const down = partOf(BUCKET.down, share)
-  const push = partOf(BUCKET.push, share)
-  const carried = { x: 0, y: 0.3, z: 0.42 }
-  const placed = { x: 0, y: 0, z: 0.6 }
-  return {
-    ...{ down, push },
-    size: between(0.66, 1, push),
-    at: lerpSpot(lerpSpot(carried, placed, down), { ...spot, y: 0 }, push),
-  }
-}
-const placeBucket = (moment: Moment): Stance => {
-  const { at, size, down, push } = bucketOf(moment)
-  // Bent down to it until it is where it should be, and then up to have a look
-  const bent = down * (1 - 0.45 * partOf([0.78, 0.9], jobOf(moment).share))
-  const body = {
-    lean: 0.08 + 0.72 * bent,
-    twist: 0,
-    roll: 0,
-    rise: -0.06 * bent,
-  }
-  const rim = { wide: 0.33 * size, high: 0.5 * size }
-  return {
-    ...standing(),
-    arms: bothArms(
-      body,
-      (side) => ({
-        x: at.x * push + signOf(side) * rim.wide,
-        y: at.y + rim.high,
-        z: Math.min(at.z, 0.62) - 0.06,
-      }),
-      0.6,
-    ),
-    legs: braced(0.1 * down),
-    body,
-    head: { turn: 0, nod: -0.1 - 0.2 * bent, tilt: 0 },
   }
 }
 
@@ -372,7 +317,7 @@ const slump = (moment: Moment): Stance => {
 
 /** On their back with the head on a pillow, until how far it is wakes them. */
 const wake = (moment: Moment): Stance => {
-  const awake = smooth((jobOf(moment).share - 0.4) / 0.2)
+  const awake = smooth(((moment.share ?? 0.5) - 0.4) / 0.2)
   const breath = (1 - 0.5 * awake) * sway(moment, 0.2)
   const arm: Arm = { forward: 0.03, out: 0.04, reach: 0.97, elbow: 0.2 }
   return {
@@ -450,7 +395,7 @@ const perch = (moment: Moment): Stance => {
 const POSES = {
   ...{ stand, talk },
   // Jobs
-  ...{ scrub, makeBed, placeBucket },
+  ...{ scrub, makeBed },
   // Feelings
   ...{ shiver, relief, dismay, cross, slump },
   // In bed, and out of it
@@ -462,23 +407,12 @@ export const POSE_NAMES = Object.keys(POSES) as PoseName[]
 export const poseAt = (pose: PoseName, moment: Moment): Stance =>
   POSES[pose](moment)
 
-/** What someone works with, in their own space. */
-export type Tool =
-  | Readonly<{ kind: "mop"; foot: OwnSpot; grip: OwnSpot }>
-  | Readonly<{ kind: "bucket"; at: OwnSpot; size: number }>
+/** A mop in someone's hands, in their own space. */
+export type Tool = Readonly<{ foot: OwnSpot; grip: OwnSpot }>
 
 /** The tool that goes with a pose, just where the hands of it are. */
-export const toolAt = (pose: PoseName, moment: Moment): Tool | null => {
-  if (pose === "scrub") {
-    const { foot, grip } = mopAt(moment)
-    return { kind: "mop", foot, grip }
-  }
-  if (pose === "placeBucket") {
-    const { at, size } = bucketOf(moment)
-    return { kind: "bucket", at, size }
-  }
-  return null
-}
+export const toolAt = (pose: PoseName, moment: Moment): Tool | null =>
+  pose === "scrub" ? mopAt(moment) : null
 
 /** Any number of sides, for arms and legs. */
 export const mixSides = <T extends Arm | Leg>(

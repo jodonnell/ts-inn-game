@@ -24,7 +24,6 @@ import { createInnScene } from "@/src/render/innScene"
 import type { Frame } from "@/src/render/frame"
 import { PLAINEST, QUALITY_STEPS } from "@/src/render/quality"
 import { toSpace } from "@/src/render/space"
-import { BUCKET_WATER } from "@/src/render/things"
 import { lampSpots } from "@/src/render/wallThings"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
@@ -540,12 +539,10 @@ describe("people", () => {
     expect(shapeNow()).toBe(soaked)
   })
 
-  it("are always in sight from the chest up, beside a bed or a leak too", () => {
+  it("are always in sight from the chest up, beside a bed too", () => {
     for (const map of ["room-1", "room-2"]) {
       const { scene } = sceneOf(game({ ann: at(map, 9, 10) }))
       find(scene, "ann").visible = false
-      // It is small, and gone in a moment.
-      if (map === "room-2") find(scene, "leak-1: drop").visible = false
       const isSeen = createSight(scene)
       for (let x = 6.6; x < 17; x += 0.2) {
         for (let y = 7.6; y < 15; y += 0.2) {
@@ -667,85 +664,7 @@ describe("people at work", () => {
     expect(seen / parts.length).toBeGreaterThan(0.4)
   })
 
-  const [bed, leak] = innWorld.maps["room-2"].fixtures
-  const atLeak = (share: number, ids = ["ann"]) => {
-    const place = {
-      ...{ map: "room-2", x: leak.x - CONFIG.playerHalfSize - 1 },
-      y: leak.y + leak.height / 2,
-    }
-    const state = game(Object.fromEntries(ids.map((id) => [id, place])))
-    const work = share * leak.workSteps
-    return {
-      ...state,
-      players: state.players.map((each) => ({ ...each, workIn: 0 })),
-      fixtures: { ...state.fixtures, [leak.id]: { done: false, work } },
-    }
-  }
-
-  it("carry a bucket, and put it under the drip", () => {
-    const { scene, show } = sceneOf(atLeak(0.1))
-    show(later(still(atLeak(0.1))), "ann")
-    const carried = boxOf(scene, "ann: bucket")
-    expect(carried.min.y).toBeGreaterThan(0.2)
-    show(later(still(atLeak(0.98))), "ann")
-    const { min, max } = boxOf(scene, "ann: bucket")
-    expect(min.y).toBeCloseTo(0, 1)
-    // It is smaller in their hands, for them to see over.
-    expect(carried.max.y - carried.min.y).toBeLessThan(0.8 * (max.y - min.y))
-    const under = toSpace({
-      x: leak.x + leak.width / 2,
-      y: leak.y + leak.height / 2,
-    })
-    expect((min.x + max.x) / 2).toBeCloseTo(under.x, 1)
-    // Its handle hangs over the front.
-    expect(Math.abs((min.z + max.z) / 2 - under.z)).toBeLessThan(0.1)
-    // The real one is as large, and takes its place.
-    show(
-      later(
-        still({
-          ...atLeak(0),
-          fixtures: {
-            ...atLeak(0).fixtures,
-            [leak.id]: { done: true, work: 0 },
-          },
-        }),
-      ),
-      "ann",
-    )
-    expect(shownIn(scene)).not.toContain("ann: bucket")
-    expect(boxOf(scene, "leak-1: bucket").max.y).toBeCloseTo(max.y, 2)
-  })
-
-  it("have one bucket between two, and a mop for the puddle", () => {
-    const { scene, show } = sceneOf(atLeak(0.9, ["ann", "bob"]))
-    show(later(still(atLeak(0.9, ["ann", "bob"]))), "ann")
-    const [bucket, mop] = ["ann: bucket", "bob: mop"].map((name) =>
-      spotOf(scene, name).setY(0),
-    )
-    expect(bucket.distanceTo(mop)).toBeGreaterThan(0.35)
-    const shown = shownIn(scene)
-    expect(shown).toContain("ann: bucket")
-    expect(shown).toContain("bob: mop")
-    expect(shown).not.toContain("bob: bucket")
-  })
-
-  it("go on with it between two steps of the game, without jerks", () => {
-    const { scene, show } = sceneOf(atLeak(0.6))
-    const one = atLeak(0.6)
-    const { work } = one.fixtures[leak.id]
-    const next = {
-      ...one,
-      fixtures: { ...one.fixtures, [leak.id]: { done: false, work: work + 1 } },
-      step: 1,
-    }
-    const bucketAt = (alpha: number) => {
-      show({ previous: one, current: next, alpha }, "ann")
-      return spotOf(scene, "ann: bucket")
-    }
-    const [start, middle, end] = [0, 0.5, 1].map(bucketAt)
-    expect(start.distanceTo(end)).toBeGreaterThan(0.01)
-    expect(start.lerp(end, 0.5).distanceTo(middle)).toBeLessThan(0.002)
-  })
+  const [bed] = innWorld.maps["room-2"].fixtures
 
   it("lean over the bed with their hands on it", () => {
     const place = {
@@ -1074,8 +993,6 @@ describe("what players judge a room by", () => {
       }))
     })
     const gone = Object.fromEntries(litter.map(({ id }) => [id, false]))
-    // It only falls past, for a moment.
-    find(scene, "leak-1: drop").visible = false
     for (const done of [true, false]) {
       const fixtures = Object.fromEntries(
         Object.keys(state.fixtures).map((id) => [id, { done, work: 0 }]),
@@ -1088,91 +1005,9 @@ describe("what players judge a room by", () => {
     }
   })
 
-  it("is whether the leak drips on the floor or in a bucket", () => {
-    const { scene, show } = sceneOf(withFixture("leak-1", false))
-    expect(shownIn(scene)).toEqual(
-      expect.arrayContaining(["leak-1: drop", "leak-1: puddle"]),
-    )
-    expect(shownIn(scene)).not.toContain("leak-1: bucket")
-    show(still(withFixture("leak-1", true)), "ann")
-    expect(shownIn(scene)).toContain("leak-1: bucket")
-    expect(shownIn(scene)).not.toContain("leak-1: puddle")
-  })
-
-  it("has the puddle, the bucket and the drop where the leak is", () => {
-    const leak = innWorld.maps["room-2"].fixtures.find(
-      ({ id }) => id === "leak-1",
-    )!
-    const start = toSpace(leak)
-    const end = toSpace({ x: leak.x + leak.width, y: leak.y + leak.height })
-    const { scene } = sceneOf(withFixture("leak-1", false))
-    scene.updateMatrixWorld()
-    const boxOf = (name: string) => new Box3().setFromObject(find(scene, name))
-
-    const puddle = boxOf("leak-1: puddle")
-    expect(puddle.min.x).toBeCloseTo(start.x)
-    expect(puddle.max.x).toBeCloseTo(end.x)
-    expect(puddle.min.z).toBeCloseTo(start.z)
-    expect(puddle.max.z).toBeCloseTo(end.z)
-    for (const name of ["leak-1: bucket", "leak-1: drop"]) {
-      const middle = boxOf(name).getCenter(new Vector3())
-      expect(middle.x).toBeCloseTo((start.x + end.x) / 2)
-      expect(middle.z).toBeCloseTo((start.z + end.z) / 2)
-    }
-  })
-
-  it("has the drop fall over and over, but not with reduced motion", () => {
-    const heights = (reducedMotion: boolean) => {
-      const inn = createInnScene(innWorld)
-      const state = withFixture("leak-1", false)
-      return Array.from({ length: 100 }, (_, step) => {
-        const frame = { ...still({ ...state, step }), alpha: 0.9 }
-        inn.show(frame, "ann", reducedMotion)
-        return spotOf(inn.scene, "leak-1: drop").y
-      })
-    }
-    const falling = heights(false)
-    expect(Math.max(...falling)).toBeGreaterThan(1.5)
-    expect(Math.min(...falling)).toBeLessThan(0.3)
-    const changes = falling.slice(1).map((each, i) => each - falling[i])
-    expect(changes.filter((change) => change > 0).length).toBeGreaterThan(1)
-    expect(new Set(heights(true)).size).toBe(1)
-  })
-
-  it.each([
-    ["the puddle", false, 0],
-    ["the water in the bucket, and not through it", true, BUCKET_WATER],
-  ])("has the drop fall to %s", (_, isContained, surface) => {
-    const inn = createInnScene(innWorld)
-    const state = withFixture("leak-1", isContained)
-    const { dripSteps } = CONFIG
-    const bottoms = Array.from({ length: dripSteps * 100 }, (_, i) => {
-      const step = Math.floor(i / 100)
-      inn.show({ ...still({ ...state, step }), alpha: (i % 100) / 100 }, "ann")
-      inn.scene.updateMatrixWorld()
-      const falling = find(inn.scene, "leak-1: drop")
-      return new Box3().setFromObject(falling).min.y
-    })
-    expect(Math.min(...bottoms)).toBeGreaterThanOrEqual(surface)
-    expect(bottoms.at(-1)).toBeLessThan(surface + 0.03)
-  })
-
-  it("has the drop land in the step whose drip is heard", () => {
-    const inn = createInnScene(innWorld, { ...CONFIG, dripSteps: 10 })
-    const state = withFixture("leak-1", false)
-    const heightAt = (step: number, alpha: number) => {
-      inn.show({ ...still({ ...state, step }), alpha }, "ann")
-      return spotOf(inn.scene, "leak-1: drop").y
-    }
-    for (const step of [10, 20]) {
-      expect(heightAt(step - 1, 0.99)).toBeLessThan(0.2)
-      expect(heightAt(step, 0)).toBeGreaterThan(2)
-    }
-  })
-
-  it("has water fall through the opening scene too", () => {
+  it("has rain fall through the opening scene too", () => {
     const { scene, show } = createInnScene(innWorld)
-    const waterAt = (step: number) => {
+    const rainedAt = (step: number) => {
       const state = game({ ann: room2 }, { step, playFrom: null })
       show(still(state), "ann")
       const rained = new Set<unknown>()
@@ -1181,12 +1016,9 @@ describe("what players judge a room by", () => {
         const { uniforms } = object.material as Partial<ShaderMaterial>
         if (uniforms?.uSeconds) rained.add(uniforms.uSeconds.value)
       })
-      return { drop: spotOf(scene, "leak-1: drop").y, rained: [...rained] }
+      return [...rained]
     }
-    const [before, after] = [waterAt(100), waterAt(106)]
-    expect(before.rained).toEqual([5])
-    expect(after.rained).toEqual([5.3])
-    expect(after.drop).toBeLessThan(before.drop - 0.5)
+    expect([100, 106].map(rainedAt)).toEqual([[5], [5.3]])
   })
 
   it("is the mud in their own room, until it is cleaned", () => {
@@ -1320,9 +1152,7 @@ describe("keys", () => {
         )
       })
       // Only they move: what is around them can be looked through once.
-      const moving = ["ann", key]
-      if (map === "room-2") moving.push("leak-1: drop")
-      for (const name of moving) find(scene, name).visible = false
+      for (const name of ["ann", key]) find(scene, name).visible = false
       const isPastRoom = createSight(scene)
       let spots = 0
       for (const floor of room.floors) {

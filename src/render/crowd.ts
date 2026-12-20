@@ -19,7 +19,7 @@ import { bedsIn, inBedAt, layDown, sleeperOf } from "./inBed"
 import { createLife, rhythmOf } from "./life"
 import { shadeWindowLight } from "./lights"
 import { makePeopleShapes } from "./people"
-import { toolAt, TURN_SECONDS, type Job } from "./poses"
+import { toolAt, TURN_SECONDS } from "./poses"
 import { placeBetween, turnTowards } from "./smoothing"
 import { toSpace } from "./space"
 import { signOf, type Side } from "./stance"
@@ -240,7 +240,7 @@ export const createCrowd = (
     map: string,
     reducedMotion: boolean,
   ) => {
-    const { alpha, previous, current } = frame
+    const { alpha, current } = frame
     const way = ownWay ?? { previous: before ?? place, current: place }
     const reached = { ...way.current, map: place.map }
     const first = { ...way.previous, map: (before ?? place).map }
@@ -304,17 +304,8 @@ export const createCrowd = (
       return { x: east * cos - south * sin, z: east * sin + south * cos }
     }
 
-    let job: Job | null = null
-    if (deed.job && !isWalking) {
-      const { at, share } = deed.job
-      const was = deedOf(world, previous, who, config).job
-      // The game adds a whole step of work at a time.
-      const from = was?.at.x === at.x && was.at.y === at.y ? was.share : share
-      job = {
-        spot: own(toSpace(at, 0, config)),
-        share: MathUtils.lerp(from, share, alpha),
-      }
-    }
+    const job =
+      deed.job && !isWalking ? own(toSpace(deed.job, 0, config)) : null
     let reach: Reach | null = null
     if (reachFor) {
       const { at, isHook, since } = reachFor

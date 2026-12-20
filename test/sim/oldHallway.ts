@@ -48,7 +48,7 @@ const doorAt = (x: number, map: string): Door => ({
 })
 
 const { hallway } = bare.maps
-const { "room-1": bedroom, "room-2": wetRoom } = innWorld.maps
+const { "room-1": bedroom, "room-2": messyRoom } = innWorld.maps
 const manager = innWorld.maps["manager-room"]
 const { "room-1": one, "room-2": two } = innWorld.guestRooms
 
@@ -63,7 +63,7 @@ const roomWith = (room: typeof one, door: string, hook: number) => ({
 
 export const innBefore: World = {
   maps: {
-    ...{ "room-1": bedroom, "room-2": wetRoom },
+    ...{ "room-1": bedroom, "room-2": messyRoom },
     hallway: {
       ...hallway,
       doors: [

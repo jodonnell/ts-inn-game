@@ -222,16 +222,6 @@ export const doorOf = (room: string): Place => {
   return { ...hallwayEntrance, y }
 }
 
-export const LEAK = innWorld.maps["room-2"].fixtures.find(
-  ({ type }) => type === "leak",
-)!
-/** On the floor beside the leak, clear of the bed. */
-export const BY_LEAK = {
-  map: "room-2",
-  x: LEAK.x - 0.6 * LEAK.height,
-  y: LEAK.y + 1.6 * LEAK.height,
-}
-
 const { fixtures: ROOM_2, litter: LITTER } = innWorld.maps["room-2"]
 export const BED = ROOM_2.find(({ type }) => type === "bed")!
 /** On the floor at the foot of the bed. */

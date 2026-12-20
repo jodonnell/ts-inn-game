@@ -68,7 +68,7 @@ describe("the inn", () => {
     )
   })
 
-  it("starts with a bed made in room 1 and not in room 2, which has a leak", () => {
+  it("starts with a bed made in room 1 and not in room 2, and nothing else to do", () => {
     const fixtures = Object.entries(innWorld.maps).flatMap(([map, room]) =>
       room.fixtures.map((fixture) => [
         map,
@@ -81,7 +81,6 @@ describe("the inn", () => {
     expect(fixtures).toEqual([
       ["room-1", "bed-1", "bed", 80, true],
       ["room-2", "bed-2", "bed", 80, false],
-      ["room-2", "leak-1", "leak", 160, false],
     ])
   })
 })
@@ -662,7 +661,7 @@ describe("the inn's scenery", () => {
         name,
       ).toBe(true)
       for (const solid of [...room.furniture, ...room.fixtures]) {
-        // A bed stands on the edge of its rug, but water shows best on boards.
+        // A bed stands on the edge of its rug, and nothing else does.
         if ("type" in solid && solid.type === "bed") continue
         // The low table of a waiting area stands in the middle of one.
         if ("kind" in solid && solid.kind === "table") continue
@@ -877,15 +876,16 @@ describe("the inn's layout compared with the old game's", () => {
         startsDone: fixture.startsDone,
       })),
     ).toEqual(
-      extractFixturePlacements(old).map((fixture) => ({
-        type: fixture.type,
-        ...rect(fixture),
-        ms: fixture.durationMs,
-        // Nobody has made up room 2 here: docs/first-guest-plan.md.
-        startsDone:
-          fixture.initiallyClean === true &&
-          !(key === "room-2" && fixture.type === "bed"),
-      })),
+      // Room 2 has no leak here, and nobody has made it up:
+      // docs/first-guest-plan.md.
+      extractFixturePlacements(old)
+        .filter(({ type }) => type === "bed")
+        .map((fixture) => ({
+          type: fixture.type,
+          ...rect(fixture),
+          ms: fixture.durationMs,
+          startsDone: fixture.initiallyClean === true && key !== "room-2",
+        })),
     )
   })
 

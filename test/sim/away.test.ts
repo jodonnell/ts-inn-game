@@ -50,16 +50,16 @@ it("ends their conversation at once, and leaves the guest as they were", () => {
 
 it("holds no job going for them", () => {
   const { x, y } = innWorld.maps["room-2"].fixtures.find(
-    ({ id }) => id === "leak-1",
+    ({ id }) => id === "bed-2",
   )!
   const place = { map: "room-2", x, y }
   const hold = { ...NO_INPUT, interactHeld: true }
   const working = step(withBob({ place, workIn: 0 }), hold, NO_INPUT, 10)
-  expect(working.fixtures["leak-1"].work).toBe(10)
+  expect(working.fixtures["bed-2"].work).toBe(10)
   const away = step(working, { ...hold, away: "briefly" }, NO_INPUT, 4)
-  expect(away.fixtures["leak-1"].work).toBe(6)
+  expect(away.fixtures["bed-2"].work).toBe(6)
   // What they held down before counts no more.
-  expect(step(away, hold).fixtures["leak-1"].work).toBe(5)
+  expect(step(away, hold).fixtures["bed-2"].work).toBe(5)
 })
 
 it("leaves them their key, until they are away for good", () => {

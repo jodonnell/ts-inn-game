@@ -61,14 +61,15 @@ Each is a commit, test first, and the story test for two players (`e2e/story.spe
 
       **From 2, for the next items:**
 
-      - 3: once the leak is gone, `faultsIn` in `src/sim/guests.ts` finds only beds and things on the floor.
-        Many tests still give it the leak as what is wrong with Room 2.
       - 4: `faultsIn` lists all that is wrong with a room now. What the guest saw when they looked isn't kept yet.
-        With the bed unmade but the leak contained, they still complain of dripping water. Item 4 has to fix that.
       - Games of version 1 find Room 2 made up, with nothing on its floor.
 
-- [ ] 3 **No more leak.** It goes from the rules, the pictures, the sounds and the tests. Games saved before this
+- [x] 3 **No more leak.** It goes from the rules, the pictures, the sounds and the tests. Games saved before this
       still open, by the first entry in `UPGRADES`.
+
+      **From 3, for item 4:** the line `complaint` in `src/ui/words.ts` only says that the room isn't ready. It is
+      true whatever is wrong there, until they say what it was.
+
 - [ ] 4 **Complaining, and going back.** They say what was wrong, and can be sent back to the same room once it's ready.
 - [ ] 5 **How the stay went,** kept for each guest.
 - [ ] 6 **The words:** the new text, the guest's lines and a sign for the master bedroom on the key wall, in English

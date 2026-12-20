@@ -31,16 +31,15 @@ describe("createSounds", () => {
     return wait()
   }
 
-  it("plays each sound as loud as in the old game, as often as asked", async () => {
+  it("plays the bell as loud as in the old game, and all as often as asked", async () => {
     sounds = createSounds()
     expect(Howl.of("bell").options.volume ?? 1).toBe(1)
-    expect(Howl.of("drip").options.volume).toBe(0.25)
     expect(Howl.started).toEqual([])
-    for (const sound of ["bell", "drip", "drip"] as const) {
+    for (const sound of ["bell", "rustle", "rustle"] as const) {
       sounds.play(sound)
       await wait()
     }
-    expect(Howl.started).toEqual(["bell", "drip", "drip"])
+    expect(Howl.started).toEqual(["bell", "rustle", "rustle"])
   })
 
   it("plays thunder, the far quieter than the near", async () => {
@@ -147,27 +146,27 @@ describe("createSounds", () => {
       expect(Howl.started).toEqual([])
     })
 
-    it("saves up no drips, and plays those from then on", async () => {
+    it("saves up no rustles, and plays those from then on", async () => {
       for (let i = 0; i < 5; i += 1) {
-        sounds.play("drip")
+        sounds.play("rustle")
         await wait(1200)
       }
       context.unblock()
       await wait()
       expect(Howl.started).toEqual([])
-      sounds.play("drip")
+      sounds.play("rustle")
       await wait()
-      expect(Howl.started).toEqual(["drip"])
+      expect(Howl.started).toEqual(["rustle"])
     })
 
     it("carries on if the browser refuses", async () => {
       vi.spyOn(context, "resume").mockRejectedValueOnce(new Error("No"))
-      sounds.play("drip")
+      sounds.play("rustle")
       await wait(1200)
-      sounds.play("drip")
+      sounds.play("rustle")
       context.unblock()
       await wait()
-      expect(Howl.started).toEqual(["drip"])
+      expect(Howl.started).toEqual(["rustle"])
     })
   })
 
@@ -175,10 +174,10 @@ describe("createSounds", () => {
     Howl.loadsAtOnce = false
     sounds = createSounds()
     sounds.play("bell")
-    sounds.play("drip")
+    sounds.play("rustle")
     await wait(1000)
     expect(Howl.started).toEqual([])
-    Howl.of("drip").finishLoading()
+    Howl.of("rustle").finishLoading()
     Howl.of("bell").finishLoading()
     await wait()
     expect(Howl.started).toEqual(["bell"])
@@ -187,11 +186,11 @@ describe("createSounds", () => {
   it("plays the others when one file never loads", async () => {
     Howl.loadsAtOnce = false
     sounds = createSounds()
-    Howl.of("drip").finishLoading()
+    Howl.of("rustle").finishLoading()
     sounds.play("bell")
-    sounds.play("drip")
+    sounds.play("rustle")
     await wait()
-    expect(Howl.started).toEqual(["drip"])
+    expect(Howl.started).toEqual(["rustle"])
   })
 
   it("pauses in a hidden tab, and plays nothing new there", async () => {
@@ -200,7 +199,7 @@ describe("createSounds", () => {
     await wait()
     await setHidden(true)
     expect(Howl.of("bell").sound).toBe("paused")
-    sounds.play("drip")
+    sounds.play("rustle")
     await wait(5000)
     await setHidden(false)
     expect(Howl.of("bell").sound).toBe("playing")
@@ -273,7 +272,7 @@ describe("createSounds", () => {
       sounds = createSounds()
       await setHidden(true)
       sounds.play("bell")
-      sounds.play("drip")
+      sounds.play("rustle")
       await wait(hiddenFor)
       expect(Howl.started).toEqual([])
       await setHidden(false)
@@ -348,9 +347,9 @@ describe("createSounds", () => {
     await wait(400)
     expect(Howl.of("bell").playing()).toBe(false)
     // Play goes on with its own.
-    sounds.play("drip")
+    sounds.play("rustle")
     await wait()
-    expect(Howl.started).toEqual(["bell", "drip"])
+    expect(Howl.started).toEqual(["bell", "rustle"])
   })
 
   it("leaves a sound alone that starts while others fade", async () => {
@@ -384,7 +383,7 @@ describe("createSounds", () => {
     await setHidden(false)
     expect(Howl.started).toEqual([])
     expect(Howl.all.map(({ isUnloaded }) => isUnloaded)).toEqual(
-      Array(6).fill(true),
+      Array(5).fill(true),
     )
   })
 })

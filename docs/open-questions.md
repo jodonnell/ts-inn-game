@@ -4,10 +4,10 @@
 
 - Is day 1 meant to cover a full inn day, or a smaller playable slice such as the early morning through breakfast?
 - Should the player be able to turn the walk-in away outright, or should the game strongly steer them into making room somehow?
-- How much manual leak response or room triage should the player do before it starts to feel like busywork?
+- How much manual leak response or room triage should the player do before it starts to feel like busywork? **Settled 2026-12-20: the leak is gone.**
 - How much cleanup from muddy footprints or tracked-in water should be manual before it starts to feel repetitive?
-- Is the leaking room fully unusable, temporarily salvageable, or sellable at reduced quality?
-- What is the first real interruption after the walk-in and leak decision is resolved?
+- Is the leaking room fully unusable, temporarily salvageable, or sellable at reduced quality? **Settled 2026-12-20: the leak is gone.**
+- What is the first real interruption after the walk-in and leak decision is resolved? **Since 2026-12-20 there is no leak: the decision is about a room that isn't made up.**
 - What stats or outcomes matter at the end of day 1: profit, reputation, guest satisfaction, staff morale, or something else?
 - How hands-on is the manager throughout the game versus later delegation to staff?
 
@@ -24,7 +24,7 @@
 - The first guest interaction is a walk-in check-in.
 - The first task should not be interrupted.
 - The first meaningful choice is tied to room assignment under bad conditions.
-- The nicest room has a leak, so the best room on paper may not be sellable.
+- The nicest room has a leak, so the best room on paper may not be sellable. **Settled 2026-12-20: the leak is gone.**
 - The storm can create muddy footprints and tracked-in water as an immediate cleanup problem.
 
 ## Multiplayer Core Plan
@@ -38,10 +38,10 @@
 - (2.3) Should the prompt still say "Return Room 1 key first" at another key's hook? E now skips a hook that would do nothing, so it can use the door or hook beside it. Default: no such hint. **Settled 2026-12-18: prompts are gone.**
 - (1.9) Should a guest who is turned away be seen walking out? Default: they vanish at once, as in the old game.
 - (2.5) If a friend starts talking to a guest just before your own press, your E goes to whatever else is in reach, which beside a door means going through it. Default: left as it is. It can't happen behind the front desk, where E is only for guests. **Settled for the desk 2026-12-19: a press that comes too late there does nothing.**
-- (2.5) The leak takes one person 8 seconds to contain, but the guest leaves after 3 in the room, as in the old game. So you must start before they arrive, or share it. Sharing is tight: two make it with about 0.2 seconds to spare, and only if one is already inside room 2 when the other takes the key. Default: left as it is. A more patient guest or a quicker leak would ease it. Judge it when you play. **Measured again 2026-12-19, with the lobby: the guest now leaves after 3.6 seconds, which keeps it as tight.**
+- (2.5) The leak takes one person 8 seconds to contain, but the guest leaves after 3 in the room, as in the old game. So you must start before they arrive, or share it. Sharing is tight: two make it with about 0.2 seconds to spare, and only if one is already inside room 2 when the other takes the key. Default: left as it is. A more patient guest or a quicker leak would ease it. Judge it when you play. **Measured again 2026-12-19, with the lobby: the guest now leaves after 3.6 seconds, which keeps it as tight.** **Settled 2026-12-20: the leak is gone.**
 - (2.5) When several guests are at the desk, they stand in a row to its left. Is that the right look? The game still has one guest. **Settled 2026-12-19: in the lobby they queue to its right, as below.**
 - (2.5) If a friend finishes the mud beside a door just before you press E on it, your press opens the door. Should holding E beside a door never open it, for example by opening doors only on release? Default: left as it is.
-- (2.5) Should a guest who comes back to complain be able to keep room 2 if its leak is contained by then? Default: no, as in the old game.
+- (2.5) Should a guest who comes back to complain be able to keep room 2 if its leak is contained by then? Default: no, as in the old game. **Since 2026-12-20 there is no leak. Item 4 of `first-guest-plan.md` lets them go back once the room is ready.**
 - (2.5) Nothing ever unmakes a bed, so nobody needs to make one. Should guests leave beds unmade? Default: no, as in the old game.
 - (2.5) Keys go by their position, so WASD keeps its shape on any keyboard layout. On a layout like Dvorak, the key that acts as E types something else. Should prompts show the player's own key? Default: no, prompts say E. **Settled 2026-12-18: prompts are gone.**
 - (2.5) Is the 3D view zoomed in enough? Default: each room fits whole in a 16:9 window, which makes people fairly small. Closer up, the hallway would scroll. **Answered 2026-12-18: 25% closer, as tried side by side. The view follows the player where a room doesn't fit.**
@@ -49,7 +49,7 @@
 - (2.5) When a guest asks for a room, the first answer is already marked, so pressing E twice offers Room 1. Should nothing be marked at first? Default: the first answer is marked, as an offer commits the player to nothing: the key settles it.
 - (2.5) In a small window the conversation covers the lower part of the room, and can hide the player's feet. Should the view move up meanwhile? Default: no.
 - (5.1) In Spanish, "llavero" for the key rack reads more like a key ring. Change it to "tablero de llaves"? Default: left as in the old game.
-- (2.5) Nobody has heard the new game's sounds yet. Are the bell and the drip loud enough, and is a drip every 0.8 seconds annoying? Default: the old game's files, volumes and pace.
+- (2.5) Nobody has heard the new game's sounds yet. Are the bell and the drip loud enough, and is a drip every 0.8 seconds annoying? Default: the old game's files, volumes and pace. **Since 2026-12-20 nothing drips.**
 - (2.5) Browsers block sound until a key or a click. The bell still rings if that comes within 10 seconds, and is skipped after that. Someone with only a gamepad probably hears nothing until they press a key or click. Default: left so until there is a menu to click through. **Settled 2026-12-19 for playing alone: the game starts with a press of Play. Windows with `?seat=` still wait for a press.**
 - (2.5) In the old game, E at the desk bell rang it. The new game has no such thing. Bring it back? Default: no.
 - (2.5) Player 2's own walking shows about 0.12 seconds after a key press, and player 1's after 0.04. Is that fine until 3.4, which is there to remove it? Default: yes. **Settled 2026-12-19: both now show after about 0.03 seconds.**
@@ -63,7 +63,7 @@
 - (graphics 1.5) Is the teal runner in the hallway too bold? Default: it stays. Its colours are in `src/render/rugs.ts`. **Answered 2026-12-18: no, keep it.**
 - (graphics 1.7) Is a yellow raincoat right for the first guest? It was greyish blue. Default: yellow, easy to pick out from the navy and red players. **Answered 2026-12-18: yes.**
 - (graphics 4.3) A guest talking to someone often has their back to the camera, so relief or a slump shows only in how they stand. Should guests turn partly towards the camera while talking? Default: no, they face the player.
-- (graphics 4.2) When two players work on one leak and the first in the list joins or stops, the bucket jumps from one to the other. Should the rules record who brought it? Default: not yet.
+- (graphics 4.2) When two players work on one leak and the first in the list joins or stops, the bucket jumps from one to the other. Should the rules record who brought it? Default: not yet. **Settled 2026-12-20: the leak is gone.**
 - (core 2.3) The "press E" prompts go, on request (2026-12-18). Nothing then shows which thing E will use when two are in reach. Would a faint glow on it help? Default: no glow.
 - (opening 1) Should every game have the same storm? Default: yes. It is worked out from the step and a fixed number in `src/sim/config.ts`, as games keep no seed of their own that stays the same.
 - (opening 1) Nobody has listened to the thunder yet. Is it too loud, or too much like noise? Default: near thunder at 0.7 of full loudness and far at 0.45, in `src/ui/sounds.ts`.
@@ -182,4 +182,8 @@
 - (guest 2) Beside both the pillow and the bed, pressing E picks up and holding it makes the bed. Default: so, as with a door and mud.
 - (guest 2) Things vanish as they are picked up, with a rustle that everyone in the room hears. The manager doesn't bend down. Nobody has listened to the rustle yet, which is made of noise as the thunder is. Default: so.
 - (guest 2) A game saved before this finds Room 2 made up and its floor empty, even one saved in the opening scene, so that no guest on their way there is let down by something new. Default: so.
-- (guest 2) A guest who finds several things wrong looks at one of them: the bed first, then the leak, then the things on the floor. Default: so, until item 4 has them say what it was.
+- (guest 2) A guest who finds several things wrong looks at one of them: the bed first, then the things on the floor. Default: so, until item 4 has them say what it was.
+- (guest 3) In a game saved before this, the leak is gone, whatever its state. A guest who was coming back or complaining about it walks to Room 2 again, finds it fine and stays, and keeps what they paid. Someone who was bringing them Room 1's key can hang it back. Default: so.
+- (guest 3) Until item 4, a guest who complains says "The room isn't ready. I can't sleep in there like that." In Spanish: "La habitación no está lista. Así no puedo dormir ahí." Default: so, as it is true of an unmade bed and of things on the floor.
+- (guest 3) The corner where the leak was stays free. The tray, a plant and a trunk are around it, so it doesn't look empty, and making up Room 2 takes as long as before. Default: so.
+- (guest 3) A guest still looks around for 3.6 seconds. If the other player brings the key while one is already in Room 2, two can just make it up in time, with about a second to spare, and one alone is about a third of a second too late. Default: so.

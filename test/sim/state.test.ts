@@ -18,7 +18,6 @@ describe("createGame", () => {
       fixtures: {
         "bed-1": { done: true, work: 0 },
         "bed-2": { done: false, work: 0 },
-        "leak-1": { done: false, work: 0 },
       },
       litter: {
         ...{ "towels-1": true, "pillow-1": true },

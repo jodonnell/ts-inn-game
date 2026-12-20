@@ -7,7 +7,7 @@ import {
   mixSides,
   poseAt,
   smooth,
-  type Job,
+  type Moment,
   type PoseName,
 } from "./poses"
 import { strideOf, walkAt } from "./stride"
@@ -51,7 +51,7 @@ export type Doing = Readonly<{
   pace: number
   /** How many seconds ahead of others they are, so that not all move as one. */
   beat: number
-  job: Job | null
+  job: NonNullable<Moment["job"]> | null
   /** They only reach out while they stand. */
   reach: Reach | null
 }>

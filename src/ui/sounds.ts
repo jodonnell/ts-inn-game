@@ -1,7 +1,6 @@
 import { Howl, Howler } from "howler"
 import bell from "@/assets/sfx/bell.mp3"
 import buzz from "@/assets/sfx/buzz.wav"
-import drip from "@/assets/sfx/drip.wav"
 import rumble from "@/assets/sfx/rumble.wav"
 import rustle from "@/assets/sfx/rustle.wav"
 import thunderclap from "@/assets/sfx/thunderclap.wav"
@@ -15,7 +14,6 @@ import type { Sound } from "@/src/session/sounds"
  */
 const SOUNDS = {
   bell: { src: bell, volume: 1, patience: 10000 },
-  drip: { src: drip, volume: 0.25, patience: 250 },
   // Both thunders are made by scripts/make-thunder.mjs.
   thunderclap: { src: thunderclap, volume: 0.7, patience: 500 },
   rumble: { src: rumble, volume: 0.45, patience: 500 },
@@ -105,7 +103,6 @@ export const createSounds = (): Sounds => {
     new Howl({ src: [src], volume, onload: startWhenAllowed })
   const howls: Record<Sound, Howl> = {
     bell: load(SOUNDS.bell),
-    drip: load(SOUNDS.drip),
     thunderclap: load(SOUNDS.thunderclap),
     rumble: load(SOUNDS.rumble),
     buzz: load(SOUNDS.buzz),

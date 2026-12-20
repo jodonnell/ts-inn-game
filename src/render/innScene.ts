@@ -13,8 +13,8 @@ import { CONFIG } from "@/src/sim/config"
 import { sceneStrikes } from "@/src/sim/scene"
 import type { GameState, KeyHolder } from "@/src/sim/state"
 import { stormStrengthAt, strikesOf } from "@/src/sim/storm"
-import type { Fixture, Place, RoomMap, World } from "@/src/sim/world"
-import { areaOf, overlap } from "./areas"
+import type { Fixture, Place, World } from "@/src/sim/world"
+import { areaOf } from "./areas"
 import { clockHands, clocksIn, handsAt } from "./clocks"
 import { createCrowd } from "./crowd"
 import { daylightAt } from "./daylight"
@@ -28,7 +28,7 @@ import { litterShape } from "./litter"
 import { openingAt } from "./opening"
 import { screenShapes } from "./ornaments"
 import type { Quality } from "./quality"
-import { buildRoom, FLOORS } from "./room"
+import { buildRoom } from "./room"
 import { createShine, fireShapes } from "./shine"
 import { placeBetween } from "./smoothing"
 import { toSpace, type SpacePoint } from "./space"
@@ -36,17 +36,12 @@ import { flashAt, inStorm } from "./storm"
 import { createSurfaces } from "./surfaces"
 import { createSurroundings } from "./surroundings"
 import {
-  bucket,
-  BUCKET_WATER,
-  bucketInHand,
-  drop,
   KEY_COLORS,
   keyRack,
   keyShape,
   mop,
   mopHandle,
   mudPatch,
-  puddle,
 } from "./things"
 import { buildWallThings } from "./wallThings"
 
@@ -55,7 +50,7 @@ export type InnScene = Readonly<{
   /**
    * Shows the room a player is in, with everyone and everything in it, and
    * says where that player is drawn. It shows only the background if they aren't
-   * in the game. With reduced motion, water doesn't fall, nobody bobs and
+   * in the game. With reduced motion, rain doesn't fall, nobody bobs and
    * lightning only glows.
    */
   show: (
@@ -69,9 +64,6 @@ export type InnScene = Readonly<{
   /** Frees everything. The scene can't be drawn again. */
   dispose: () => void
 }>
-
-/** A drop falls from this height until its middle is this far above the water. */
-const DROP = { from: 2.1, above: 0.1 }
 
 /** The whole inn in 3D. Everything is made here, and later only moved. */
 export const createInnScene = (world: World, config = CONFIG): InnScene => {
@@ -181,7 +173,7 @@ export const createInnScene = (world: World, config = CONFIG): InnScene => {
     inn.add(group)
   }
 
-  const tools = { mop: mop(), handle: mopHandle(), bucket: bucketInHand() }
+  const tools = { mop: mop(), handle: mopHandle() }
   const crowd = createCrowd(
     world,
     {
@@ -193,7 +185,6 @@ export const createInnScene = (world: World, config = CONFIG): InnScene => {
       tools: () => ({
         mop: meshOf(tools.mop, "mop"),
         handle: meshOf(tools.handle, "handle"),
-        bucket: meshOf(tools.bucket, "bucket"),
       }),
     },
     config,
@@ -201,46 +192,21 @@ export const createInnScene = (world: World, config = CONFIG): InnScene => {
   inn.add(crowd.group, crowd.spares)
 
   /** Draws each fixture as it is now, and each thing on a floor. */
-  const fixtures: ((state: GameState, fallen: number) => void)[] = []
-  const addFixture = (
-    room: Group,
-    fixture: Fixture,
-    floors: RoomMap["floors"],
-  ) => {
-    const { id, type } = fixture
+  const fixtures: ((state: GameState) => void)[] = []
+  const addFixture = (room: Group, fixture: Fixture) => {
+    const { id } = fixture
     const area = areaOf(fixture, config)
-    /** What the floor under it is laid with. */
-    const under = floors.find((floor) => overlap(areaOf(floor, config), area))
-    const { pattern } = FLOORS[under?.kind ?? "bedroom"]
-    const [done, undone] =
-      type === "bed"
-        ? [
-            meshOf(makeBed(area), `${id}: made`),
-            meshOf(unmakeBed(area), `${id}: unmade`),
-          ]
-        : [
-            meshOf(bucket(area, pattern), `${id}: bucket`),
-            meshOf(puddle(area, pattern), `${id}: puddle`),
-          ]
-    room.add(done, undone)
+    const made = meshOf(makeBed(area), `${id}: made`)
+    const unmade = meshOf(unmakeBed(area), `${id}: unmade`)
+    room.add(made, unmade)
     fixtures.push(({ fixtures: states }) => {
-      done.visible = states[id].done
-      undone.visible = !states[id].done
-    })
-    if (type !== "leak") return
-    const falling = meshOf(drop(), `${id}: drop`)
-    // In the light from the side it would be a dark spot on the floor far away.
-    falling.castShadow = false
-    falling.position.set(area.x + area.width / 2, 0, area.z + area.depth / 2)
-    room.add(falling)
-    fixtures.push(({ fixtures: states }, fallen) => {
-      const to = DROP.above + (states[id].done ? BUCKET_WATER : 0)
-      falling.position.y = DROP.from + (to - DROP.from) * fallen ** 2
+      made.visible = states[id].done
+      unmade.visible = !states[id].done
     })
   }
   for (const [map, room] of Object.entries(world.maps)) {
     for (const fixture of room.fixtures) {
-      addFixture(rooms.get(map)!, fixture, room.floors)
+      addFixture(rooms.get(map)!, fixture)
     }
   }
 
@@ -393,9 +359,7 @@ export const createInnScene = (world: World, config = CONFIG): InnScene => {
         room.visible = name === map
       })
       crowd.spares.visible = false
-      const drops = (current.step + alpha) / config.dripSteps
-      const fallen = reducedMotion ? 0.7 : drops % 1
-      fixtures.forEach((showFixture) => showFixture(current, fallen))
+      fixtures.forEach((showFixture) => showFixture(current))
       showMud(current, map)
       showTime(frame)
       showBedding(frame, reducedMotion)

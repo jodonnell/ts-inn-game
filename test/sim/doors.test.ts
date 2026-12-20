@@ -223,19 +223,19 @@ describe("when a door opens", () => {
   it("is when let go, beside a fixture that needs work too", () => {
     const hallDoor = { ...box(20000, 20000, 2000, 2000), to: toLeft }
     const world = worldWith([hallDoor])
-    const leak = {
+    const bed = {
       ...box(20000, 24000, 2000, 2000),
-      id: "leak",
-      type: "leak",
+      id: "bed",
+      type: "bed",
       startsDone: false,
-      workSteps: 160,
+      workSteps: 80,
     } as const
-    const hall = { ...world.maps.hall, fixtures: [leak] }
-    const leaking = { ...world, maps: { ...world.maps, hall } }
-    const state = gameOf(leaking, { ann: inHall(21000, 23000) })
-    const waiting = frozenTick(leaking, state, { ann: press })
+    const hall = { ...world.maps.hall, fixtures: [bed] }
+    const unmade = { ...world, maps: { ...world.maps, hall } }
+    const state = gameOf(unmade, { ann: inHall(21000, 23000) })
+    const waiting = frozenTick(unmade, state, { ann: press })
     expect(placesIn(waiting)).toEqual(placesIn(state))
-    const next = frozenTick(leaking, waiting, { ann: NO_INPUT })
+    const next = frozenTick(unmade, waiting, { ann: NO_INPUT })
     expect(next).toStrictEqual({
       ...state,
       step: 2,

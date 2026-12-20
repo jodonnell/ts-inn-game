@@ -19,12 +19,12 @@ const up = NO_INPUT
 const job = (id: string, x: number, y: number): Fixture => ({
   ...box(x, y, 2000, 2000),
   id,
-  type: "leak",
+  type: "bed",
   startsDone: false,
   workSteps: 50,
 })
 
-/** A door and a leak side by side in the hall, and a leak inside the den. */
+/** A door and a bed side by side in the hall, and a bed inside the den. */
 const room = {
   width: 60000,
   height: 60000,
@@ -47,13 +47,13 @@ const world: World = {
           to: { map: "den", marker: "inside" },
         },
       ],
-      fixtures: [job("drip", 26000, 20000)],
+      fixtures: [job("cot", 26000, 20000)],
     },
     den: {
       ...room,
       markers: { inside: { x: 5000, y: 5000 } },
       doors: [],
-      fixtures: [job("gush", 7000, 4000)],
+      fixtures: [job("crib", 7000, 4000)],
     },
   },
   playerStarts: [{ map: "hall", x: 5000, y: 5000 }],
@@ -65,7 +65,7 @@ const inHall = (x: number, y: number): Place => ({ map: "hall", x, y })
 const inside: Place = { map: "den", x: 5000, y: 5000 }
 const atBoth = inHall(24000, 21000)
 const atDoor = inHall(21000, 23000)
-const atDrip = inHall(26500, 23700)
+const atCot = inHall(26500, 23700)
 const nowhere = inHall(50000, 50000)
 
 const gameOf = (places: Record<string, Place>): GameState => ({
@@ -95,7 +95,7 @@ const ann = (
 const held = (steps: number) => Array.from({ length: steps }, () => hold)
 const placeOf = (state: GameState, id = "ann") =>
   state.players.find((player) => player.id === id)?.place
-const workOf = (state: GameState, id = "drip") => state.fixtures[id].work
+const workOf = (state: GameState, id = "cot") => state.fixtures[id].work
 
 describe("E where it could both tap and clean", () => {
   // A quarter of a second is 5 steps.
@@ -158,10 +158,10 @@ describe("E where it could both tap and clean", () => {
     const both = { ann: press, bob: press }
     const next = run(start, [both, { ann: up, bob: hold }])
     expect(placeOf(next)).toEqual(inside)
-    expect(workOf(next, "gush")).toBe(2)
+    expect(workOf(next, "crib")).toBe(2)
     const later = run(start, [{ bob: press }, both, { ann: hold, bob: up }])
     expect(placeOf(later)).toEqual(atBoth)
-    expect(workOf(later, "gush")).toBe(1)
+    expect(workOf(later, "crib")).toBe(1)
   })
 })
 
@@ -173,12 +173,12 @@ describe("E where only one is possible", () => {
       arrived,
       held(10).map((input) => ({ ann: input })),
     )
-    expect(workOf(holding, "gush")).toBe(0)
-    expect(workOf(run(holding, [{ ann: press }]), "gush")).toBe(1)
+    expect(workOf(holding, "crib")).toBe(0)
+    expect(workOf(run(holding, [{ ann: press }]), "crib")).toBe(1)
   })
 
   it("cleans at once, and that press never taps", () => {
-    const cleaning = ann(atDrip, [press])
+    const cleaning = ann(atCot, [press])
     expect(workOf(cleaning)).toBe(1)
     const left = { ...hold, moveX: -1 } as const
     // Off to where the door is in reach.
@@ -205,7 +205,7 @@ describe("what changes while E waits", () => {
   const left = { ...hold, moveX: -1 } as const
 
   it("taps from where the player stands when letting go", () => {
-    // The leak is out of reach below 22800.
+    // The bed is out of reach below 22800.
     const walked = ann(atBoth, [press, left, left, left])
     expect(placeOf(walked)).toEqual(inHall(22200, 21000))
     expect(placeOf(run(walked, [{ ann: up }]))).toEqual(inside)
@@ -220,19 +220,19 @@ describe("what changes while E waits", () => {
     ])
   })
 
-  it("still counts from when E went down, with the leak out of reach", () => {
+  it("still counts from when E went down, with the bed out of reach", () => {
     const next = ann(atBoth, [press, left, left, left, hold, hold])
     expect(placeOf(run(next, [{ ann: up }]))).toEqual(inHall(22200, 21000))
   })
 
   it("carries on when a friend finishes the job", () => {
-    const start = gameOf({ ann: atBoth, bob: atDrip })
+    const start = gameOf({ ann: atBoth, bob: atCot })
     const nearlyDone = {
       ...start,
-      fixtures: { ...start.fixtures, drip: { done: false, work: 49 } },
+      fixtures: { ...start.fixtures, cot: { done: false, work: 49 } },
     }
     const waiting = run(nearlyDone, [{ ann: press, bob: press }])
-    expect(waiting.fixtures.drip).toEqual({ done: true, work: 0 })
+    expect(waiting.fixtures.cot).toEqual({ done: true, work: 0 })
     expect(placeOf(waiting)).toEqual(atBoth)
     expect(placeOf(run(waiting, [{ ann: up }]))).toEqual(inside)
     const past = run(
@@ -249,8 +249,8 @@ describe("what changes while E waits", () => {
     const waiting = ann(atBoth, [press, hold])
     const next = run(waiting, [inputs as Inputs])
     expect(next.players).toStrictEqual([{ id: "ann", place: inside }])
-    expect(workOf(run(next, [{ ann: hold }]), "gush")).toBe(0)
-    const cleaning = ann(atDrip, [press, hold])
+    expect(workOf(run(next, [{ ann: hold }]), "crib")).toBe(0)
+    const cleaning = ann(atCot, [press, hold])
     const stopped = run(cleaning, [inputs as Inputs, { ann: hold }])
     expect(workOf(stopped)).toBe(0)
   })

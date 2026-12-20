@@ -223,12 +223,12 @@ describe("walking into things", () => {
     expect(placesAfter(gapOf(3202), centred, inputs, 9).ann.y).toBe(25400)
   })
 
-  it("is blocked by beds and leaks as by walls", () => {
-    const fixture = { id: "it", workSteps: 1, startsDone: true } as const
+  it("is blocked by beds as by walls", () => {
+    const bed = { type: "bed", workSteps: 1, startsDone: true } as const
     const world = worldWith({
       fixtures: [
-        { ...fixture, ...right, type: "bed" },
-        { ...fixture, ...left, type: "leak" },
+        { ...bed, ...right, id: "cot" },
+        { ...bed, ...left, id: "crib" },
       ],
     })
     const places = { ann: start, bob: start }
@@ -293,7 +293,8 @@ describe("walking in the inn compared with the old game", () => {
       createInputSystem(player, { getMovement: () => ({ x, y }) }),
       createMovementSystem(player, [
         ...extractCollisionWalls(old),
-        ...extractFixturePlacements(old),
+        // Only there does room 2 still have a leak.
+        ...extractFixturePlacements(old).filter(({ type }) => type === "bed"),
       ]),
     ]
     let state = gameOf(innBefore, { ann: { map, ...from } })

@@ -273,12 +273,12 @@ it("goes on with a job in window 2 through a stall of half a second", async () =
   const { one, two } = await openBoth()
   const times = (count: number, what: Partial<PlayerInput>) =>
     Array<Partial<PlayerInput>>(count).fill(what)
-  // Along the hallway, into room 2 and to the leak
-  two.do([...times(38, east), press, {}, {}, ...times(19, { moveY: 1 })])
-  play(62, one, two)
-  two.do([...times(24, east), press], hold)
-  play(40, one, two)
-  const worked = () => one.state().fixtures["leak-1"].work
+  // Along the hallway, into room 2 and to the bed
+  two.do([...times(38, east), press, {}, {}, ...times(10, { moveY: 1 })])
+  play(53, one, two)
+  two.do([...times(26, east), press], hold)
+  play(42, one, two)
+  const worked = () => one.state().fixtures["bed-2"].work
   const before = worked()
   expect(before).toBeGreaterThan(5)
   play(10, one)

@@ -32,8 +32,8 @@ export const IN_ROOM_2 = at("room-2", 9, 12)
 export const BY_MANAGER_DOOR = at("lobby", 3, 4.6)
 /** Near nothing. */
 export const IN_MANAGER_ROOM = at("manager-room", 4.4, 7.2)
-/** Near the leak, and nothing else. */
-export const BY_LEAK = at("room-2", 13.4, 12.6)
+/** Near the bed that nobody has made, and nothing else. */
+export const BY_BED = at("room-2", 13.875, 9.875)
 
 /** A patch of mud in front of the first door, and near it. */
 export const MUD = {

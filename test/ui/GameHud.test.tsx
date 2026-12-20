@@ -18,7 +18,7 @@ import { createWords, type Locale } from "@/src/ui/words"
 import {
   BY_DOOR,
   BY_GUEST,
-  BY_LEAK,
+  BY_BED,
   gameWith,
   IN_HALLWAY,
   IN_LOBBY,
@@ -368,8 +368,8 @@ describe("what is shown over the game", () => {
   it("hints at a tap, a hold, or both at once", async () => {
     await mount(gameWith({ ann: { place: BY_GUEST } }))
     expect(hints()).toEqual(["E Talk"])
-    await show(gameWith({ ann: { place: BY_LEAK } }))
-    expect(hints()).toEqual(["Hold E Contain the leak"])
+    await show(gameWith({ ann: { place: BY_BED } }))
+    expect(hints()).toEqual(["Hold E Make the bed"])
     await show(gameWith({ ann: { place: BY_DOOR } }, { mud: [MUD] }))
     expect(hints()).toEqual(["E Go into Room 1", "Hold E Clean up the mud"])
     await show(gameWith({ ann: { place: IN_HALLWAY } }))
@@ -400,33 +400,33 @@ describe("what is shown over the game", () => {
   it("shows how far a job is, moving it along with every picture", async () => {
     const working = (work: number) =>
       gameWith(
-        { ann: { place: IN_ROOM_2 }, bob: { place: BY_LEAK, workIn: 0 } },
+        { ann: { place: IN_ROOM_2 }, bob: { place: BY_BED, workIn: 0 } },
         {
           fixtures: {
             ...gameWith({}).fixtures,
-            "leak-1": { done: false, work },
+            "bed-2": { done: false, work },
           },
         },
       )
     await mount(working(0))
     expect(screen.queryByRole("progressbar")).toBeNull()
 
-    await show(working(80), working(78), 0.5)
-    const bar = screen.getByRole("progressbar", { name: "Containing the leak" })
+    await show(working(40), working(38), 0.5)
+    const bar = screen.getByRole("progressbar", { name: "Making the bed" })
     const fill = bar.firstElementChild as HTMLElement
     const filled = () =>
       Number(/scaleX\((.*)\)/.exec(fill.style.transform)?.[1])
-    expect(filled()).toBeCloseTo(79 / 160)
+    expect(filled()).toBeCloseTo(39 / 80)
     expect(bar.getAttribute("aria-valuenow")).toBe("40")
-    expect(screen.getByText("Containing the leak")).toBeDefined()
+    expect(screen.getByText("Making the bed")).toBeDefined()
 
-    await show(working(80), working(78), 1)
+    await show(working(40), working(38), 1)
     expect(filled()).toBeCloseTo(0.5)
     expect(bar.getAttribute("aria-valuenow")).toBe("50")
 
-    await show(working(79), working(80))
+    await show(working(39), working(40))
     expect(screen.getByRole("progressbar", { name: "Unfinished" })).toBe(bar)
-    expect(filled()).toBeCloseTo(79 / 160)
+    expect(filled()).toBeCloseTo(39 / 80)
   })
 
   it("shows that others are talking, but not what they say", async () => {

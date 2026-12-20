@@ -1,7 +1,7 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test"
 import {
-  BY_LEAK,
-  LEAK,
+  BY_BED,
+  BED,
   betweenFlashes,
   differenceOf,
   doorOf,
@@ -70,11 +70,11 @@ test("two windows play together", async ({ context }) => {
   expect(alone).toBeLessThan(0.1)
   await one.addStyleTag({ content: ".ui { visibility: visible }" })
 
-  // Player 2 starts on the leak in room 2, and player 1 comes to help.
+  // Player 2 starts on the bed in room 2, and player 1 comes to help.
   await walkUpTo(two, doorOf("room-2"), "Go into Room 2", "p2")
   await two.keyboard.press("e")
   await expect(two.getByText("Go out to the hallway")).toBeVisible()
-  await walkUpTo(two, BY_LEAK, "Contain the leak", "p2")
+  await walkUpTo(two, BY_BED, "Make the bed", "p2")
   await goToHallway(one)
   await walkTo(one, doorOf("room-2"), "Go into Room 2")
   await one.keyboard.press("e")
@@ -82,7 +82,7 @@ test("two windows play together", async ({ context }) => {
   await expect
     .poll(async () => (await playersIn(two)).one.place.map)
     .toBe("room-2")
-  await walkTo(one, BY_LEAK, "Contain the leak")
+  await walkTo(one, BY_BED, "Make the bed")
 
   /** How much of it is done in a step, at most, until it all is. */
   const watchWork = one.evaluate(async (id) => {
@@ -99,11 +99,11 @@ test("two windows play together", async ({ context }) => {
       before = now
     }
     return most
-  }, LEAK.id)
+  }, BED.id)
   await two.keyboard.down("e")
   for (const page of both) {
     await expect(
-      page.getByRole("progressbar", { name: "Containing the leak" }),
+      page.getByRole("progressbar", { name: "Making the bed" }),
     ).toBeVisible()
   }
   await one.keyboard.down("e")
@@ -111,7 +111,7 @@ test("two windows play together", async ({ context }) => {
   for (const page of both) {
     await page.keyboard.up("e")
     await expect
-      .poll(async () => (await getState(page)).fixtures[LEAK.id].done)
+      .poll(async () => (await getState(page)).fixtures[BED.id].done)
       .toBe(true)
     await expect(page.getByRole("progressbar")).toHaveCount(0)
   }

@@ -20,8 +20,8 @@ export type Deed = Readonly<{
   /** What they face while they do it, if it makes any difference. */
   towards: Point | null
   holdsKey: boolean
-  /** What they work on: its middle, and how much of it is done, from 0 to 1. */
-  job: Readonly<{ at: Point; share: number }> | null
+  /** The middle of what they work on. */
+  job: Point | null
 }>
 
 /** The point of something that is nearest, unless one stands on it. */
@@ -55,7 +55,7 @@ const doneByPlayer = (
   player: Player,
   config: Config,
 ): Doing => {
-  const { id, talk, place } = player
+  const { talk, place } = player
   if (talk) {
     const guest = state.guests.find((each) => each.id === talk.guest)
     return { ...STANDING, pose: "talk", towards: guest?.place ?? null }
@@ -63,28 +63,11 @@ const doneByPlayer = (
   const job = jobOf(world, state, player, config)
   if (!job) return STANDING
   const edge = edgeOf(job, place)
-  const at = middleOf(job)
-  const share = job.work / job.workSteps
+  const middle = middleOf(job)
   if (job.type === "bed") {
-    return { pose: "makeBed", towards: edge, job: { at, share } }
+    return { pose: "makeBed", towards: edge, job: middle }
   }
-  /** There is one bucket, and the first of them has it. */
-  const hasBucket = () =>
-    state.players.find(
-      (each) => jobOf(world, state, each, config)?.id === job.id,
-    )?.id === id
-  const towards = edge && at
-  if (job.type === "leak") {
-    if (hasBucket()) return { pose: "placeBucket", towards, job: { at, share } }
-    // The puddle on their side of it
-    const [side, part] = [edge ?? at, 0.75]
-    const beside = {
-      x: at.x + (side.x - at.x) * part,
-      y: at.y + (side.y - at.y) * part,
-    }
-    return { pose: "scrub", towards, job: { at: beside, share } }
-  }
-  return { pose: "scrub", towards, job: { at, share } }
+  return { pose: "scrub", towards: edge && middle, job: middle }
 }
 
 /** How guests take what is said, if it is more than talk. */

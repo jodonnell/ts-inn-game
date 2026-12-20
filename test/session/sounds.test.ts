@@ -3,7 +3,6 @@ import { createEars, type Sound } from "@/src/session/sounds"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
-import type { World } from "@/src/sim/world"
 import { gameWith, IN_HALLWAY, IN_MANAGER_ROOM, IN_ROOM_2 } from "../ui/inn"
 
 const IN_ROOM_1 = innWorld.guestRooms["room-1"].guestDestination
@@ -18,11 +17,11 @@ const STILL: Config = {
 const heardBy = (
   playerId: string,
   states: readonly GameState[],
-  { world = innWorld, config = STILL, hush = () => {} } = {},
+  { config = STILL, hush = () => {} } = {},
 ) => {
   let heard: Sound[] = []
   const listen = createEars({
-    ...{ world, playerId, config, hush },
+    ...{ world: innWorld, playerId, config, hush },
     play: (sound) => heard.push(sound),
   })
   return states.map((state) => {
@@ -171,89 +170,20 @@ describe("picking something up", () => {
     expect(heardBy("bob", states).flat()).toEqual([])
   })
 
+  it("is heard once for all that goes in skipped states", () => {
+    const states = [when(1), when(60, "tray-1", "bottle-1")]
+    expect(heardBy("ann", states)).toEqual([[], ["rustle"]])
+  })
+
+  it("is silent for someone who isn't in the game", () => {
+    const states = [when(1), when(2, "tray-1")]
+    expect(heardBy("dan", states)).toEqual([[], []])
+  })
+
   it("isn't heard of what was gone before they came", () => {
     expect(
       heardBy("ann", [when(1, "tray-1"), when(2, "tray-1")]).flat(),
     ).toEqual([])
-  })
-})
-
-describe("the drip", () => {
-  const { dripSteps } = CONFIG
-  /** Ann is in the leaking room and Bob isn't. */
-  const leaking = (step: number, change: Partial<GameState> = {}) =>
-    gameWith(
-      { ann: { place: IN_ROOM_2 }, bob: { place: IN_ROOM_1 } },
-      { step, ...change },
-    )
-  const everyStep = (from: number, to: number) =>
-    Array.from({ length: to - from + 1 }, (_, i) => from + i)
-
-  it("comes as often as in the old game: every 0.8 seconds", () => {
-    expect(dripSteps / CONFIG.stepsPerSecond).toBe(0.8)
-  })
-
-  it("is heard each time a drop lands, only by who is in the room", () => {
-    const steps = everyStep(1, 3 * dripSteps)
-    const states = steps.map((step) => leaking(step))
-    const heard = heardBy("ann", states)
-    expect(steps.filter((_, i) => heard[i].length > 0)).toEqual([
-      dripSteps,
-      2 * dripSteps,
-      3 * dripSteps,
-    ])
-    expect(heard.flat()).toEqual(["drip", "drip", "drip"])
-    expect(heardBy("bob", states).flat()).toEqual([])
-  })
-
-  it("is heard once for all the drops that land in skipped states", () => {
-    const states = [1, 5 * dripSteps + 3, 5 * dripSteps + 4]
-    expect(
-      heardBy(
-        "ann",
-        states.map((step) => leaking(step)),
-      ),
-    ).toEqual([[], ["drip"], []])
-  })
-
-  it("starts when they come in, and stops when they leave", () => {
-    const states = everyStep(1, 6).map((drops) =>
-      gameWith(
-        { ann: { place: drops === 3 || drops === 4 ? IN_ROOM_2 : IN_ROOM_1 } },
-        { step: drops * dripSteps },
-      ),
-    )
-    const heard = heardBy("ann", states)
-    expect(heard).toEqual([[], [], ["drip"], ["drip"], [], []])
-  })
-
-  it("goes on in the bucket once the leak is contained", () => {
-    const fixtures = { ...newGame.fixtures, "leak-1": { done: true, work: 0 } }
-    const states = [
-      leaking(1),
-      leaking(dripSteps),
-      leaking(2 * dripSteps, { fixtures }),
-      leaking(3 * dripSteps, { fixtures }),
-    ]
-    expect(heardBy("ann", states)).toEqual([[], ["drip"], ["drip"], ["drip"]])
-    expect(heardBy("bob", states).flat()).toEqual([])
-  })
-
-  it("is one sound for several leaks", () => {
-    const room = innWorld.maps["room-2"]
-    const leak = room.fixtures.find(({ type }) => type === "leak")!
-    const fixtures = [...room.fixtures, { ...leak, id: "leak-2" }]
-    const world: World = {
-      ...innWorld,
-      maps: { ...innWorld.maps, "room-2": { ...room, fixtures } },
-    }
-    const states = [leaking(1), leaking(dripSteps), leaking(2 * dripSteps)]
-    expect(heardBy("ann", states, { world })).toEqual([[], ["drip"], ["drip"]])
-  })
-
-  it("is silent for someone who isn't in the game", () => {
-    const states = [leaking(1), leaking(dripSteps)]
-    expect(heardBy("cat", states)).toEqual([[], []])
   })
 })
 

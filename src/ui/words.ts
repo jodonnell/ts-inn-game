@@ -202,7 +202,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       reassigned:
         "Thank you for the other room. Here is the old key for the rack. I'm glad I can finally rest.",
       complaint:
-        "There is water dripping from the ceiling and a puddle on the floor. I can't sleep in there. Do you have another room?",
+        "The room isn't ready. I can't sleep in there like that. Do you have another room?",
     },
     choice: {
       offerRoom1: "Room 1 is ready now. 50.",
@@ -229,12 +229,10 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     job: {
       mud: "Clean up the mud",
       bed: "Make the bed",
-      leak: "Contain the leak",
     },
     working: {
       mud: "Cleaning up",
       bed: "Making the bed",
-      leak: "Containing the leak",
     },
     weekday: {
       friday: "Friday",
@@ -448,7 +446,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       reassigned:
         "Gracias por la otra habitación. Aquí tiene la llave anterior para el llavero. Por fin podré descansar.",
       complaint:
-        "Cae agua del techo y hay un charco en el suelo. No puedo dormir ahí. ¿Tiene otra habitación?",
+        "La habitación no está lista. Así no puedo dormir ahí. ¿Tiene otra habitación?",
     },
     choice: {
       offerRoom1: "La habitación 1 ya está lista. 50.",
@@ -475,12 +473,10 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     job: {
       mud: "Limpiar el barro",
       bed: "Hacer la cama",
-      leak: "Contener la gotera",
     },
     working: {
       mud: "Limpiando",
       bed: "Haciendo la cama",
-      leak: "Conteniendo la gotera",
     },
     weekday: {
       friday: "Viernes",

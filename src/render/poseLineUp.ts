@@ -18,7 +18,7 @@ import { buildRoom } from "./room"
 import { createShine } from "./shine"
 import type { OwnSpot } from "./stance"
 import { createSurfaces } from "./surfaces"
-import { bucketInHand, KEY_COLORS, keyShape, mop, mopHandle } from "./things"
+import { KEY_COLORS, keyShape, mop, mopHandle } from "./things"
 import { createTools } from "./tools"
 import { buildWallThings } from "./wallThings"
 
@@ -45,8 +45,8 @@ const SHOWN: readonly Shown[] = [
   { ...STANDING, name: "take", reachesFor: { x: -0.1, y: 1.35, z: 0.7 } },
   { ...STANDING, name: "give", reachesFor: { x: -0.06, y: 0.82, z: 0.6 } },
 ]
-/** How long a job takes here, and how often a hand goes out, in seconds. */
-const EVERY = { job: 5, reach: 1.4 }
+/** How often a hand goes out, in seconds. */
+const REACH_EVERY = 1.4
 /** How many of them there is room for at once. */
 const ON_A_PAGE = 4
 export const PAGES = Math.ceil(SHOWN.length / ON_A_PAGE)
@@ -102,11 +102,10 @@ export const createPoseScene = (world: World, page: number): InnScene => {
   const { managers, guest } = makePeopleShapes()
   const brass = keyShape(KEY_COLORS[0], "1")
   const shapes = [...managers, guest.wet]
-  const tools = { mop: mop(), handle: mopHandle(), bucket: bucketInHand() }
+  const tools = { mop: mop(), handle: mopHandle() }
   const makeTools = () => ({
     mop: new Mesh(tools.mop, material),
     handle: new Mesh(tools.handle, material),
-    bucket: new Mesh(tools.bucket, material),
   })
   const posers = planPoses(page).map((poser) => {
     const cloth = surfaces.makeMaterial()
@@ -138,9 +137,8 @@ export const createPoseScene = (world: World, page: number): InnScene => {
       shine.follow(daylight)
       outside.copy(daylight.outside)
       const seconds = step / CONFIG.stepsPerSecond
-      const share = reducedMotion ? 0.5 : (seconds / EVERY.job) % 1
-      const job = { spot: { x: 0, z: 0.85 }, share }
-      const reached = reducedMotion ? 1 : reachedOut(seconds % EVERY.reach)
+      const job = { x: 0, z: 0.85 }
+      const reached = reducedMotion ? 1 : reachedOut(seconds % REACH_EVERY)
       for (const { poser, figure, key, tools, live, actor } of posers) {
         const { pose, reachesFor, isWalking } = poser
         const doing = {

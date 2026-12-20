@@ -59,8 +59,8 @@ const isGuestRoom = ({ guestRooms }: World, map: string) =>
   Object.hasOwn(guestRooms, map)
 
 /**
- * What is wrong with a room, as a guest sees it: an unmade bed or a leak, and then
- * whatever lies on its floor.
+ * What is wrong with a room, as a guest sees it: an unmade bed, and then whatever
+ * lies on its floor.
  */
 export const faultsIn = (
   world: World,
