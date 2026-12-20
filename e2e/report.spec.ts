@@ -40,8 +40,14 @@ const openSaved = async (page: Page, search = "") => {
   await goOn(page, search)
 }
 const report = (page: Page) => page.getByRole("dialog")
-const canClose = (page: Page) =>
-  expect.poll(async () => (await getState(page)).players[0].reads).toBe(0)
+/** The controls learn that it can be closed as the next step begins. */
+const canClose = async (page: Page) => {
+  await expect.poll(async () => (await getState(page)).players[0].reads).toBe(0)
+  const { step } = await getState(page)
+  await expect
+    .poll(async () => (await getState(page)).step)
+    .toBeGreaterThan(step)
+}
 
 test("comes back after a reload until it is closed, and then never", async ({
   page,

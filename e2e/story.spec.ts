@@ -316,9 +316,16 @@ test("two friends play the whole story, and one drops out of it and comes back",
   await expect(report(bo)).toBeHidden()
   await goOutToHallway(bo, "p2")
 
-  // Both stand still by now, so window 2 no longer shows its player ahead.
-  const places = ({ players }: GameState) => players.map(({ place }) => place)
-  await bothShow(places, places(await getState(ana)))
+  // Both stand still by now, so window 2 no longer shows its player ahead, as
+  // soon as window 1 has heard where they went.
+  const placesIn = async (page: Page) =>
+    (await getState(page)).players.map(({ place }) => place)
+  await expect
+    .poll(
+      async () => isDeepStrictEqual(await placesIn(ana), await placesIn(bo)),
+      { timeout: 20_000 },
+    )
+    .toBe(true)
   const clock = (page: Page) => page.locator(".clock").textContent()
   await expect
     .poll(async () => {
