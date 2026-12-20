@@ -1,11 +1,4 @@
 import { describe, expect, it } from "vitest"
-import { Position } from "@/src/old/ecs/components"
-import { spawnPlayer } from "@/src/old/ecs/entities/player"
-import { createFixtureTargetingSystem } from "@/src/old/ecs/systems/fixtureTargeting"
-import { createGameWorld } from "@/src/old/ecs/world"
-import { guestRoomMaps } from "@/src/old/game/roomContent"
-import type { RoomState } from "@/src/old/game/roomState"
-import { extractFixturePlacements } from "@/src/old/maps/tiled"
 import { CONFIG } from "@/src/sim/config"
 import { interactionsOf } from "@/src/sim/interaction"
 import { innWorld } from "@/src/sim/rooms"
@@ -19,6 +12,7 @@ import {
   type Place,
   type World,
 } from "@/src/sim/world"
+import { areasOf } from "./areas"
 import { deepFreeze } from "./frozen"
 
 const gameOf = (world: World, places: Record<string, Place>): GameState => ({
@@ -417,47 +411,20 @@ describe("the answers when the inn opens", () => {
   })
 })
 
-/*
- * Standing all over room 2 in both games, with the bed unmade, and without the
- * leak that only the old one has. This goes when the old game does (5.1).
- */
-describe("holding, compared with the old game", () => {
-  it("works on the bed from the same places in room 2", () => {
-    const oldFixtures = extractFixturePlacements(guestRoomMaps.room1).filter(
-      ({ type }) => type === "bed",
-    )
-    const oldWorld = createGameWorld()
-    const player = spawnPlayer(oldWorld, { x: 0, y: 0 })
-    let chosen: string | null = null
-    const target = createFixtureTargetingSystem(player, {
-      fixtures: oldFixtures.map((fixture) => ({
-        ...fixture,
-        state: "dirty",
-      })),
-      setActiveFixtureId: (id: string | null) => {
-        chosen = id
-      },
-    } as unknown as RoomState)
-    const { width, height, fixtures } = innWorld.maps["room-2"]
-    const oldIds = oldFixtures.map(({ id }) => id)
-    const held = { old: [] as string[], new: [] as string[] }
-    for (let x = 0; x <= width; x += 800) {
-      for (let y = 0; y <= height; y += 800) {
-        Position.x[player] = x / 100
-        Position.y[player] = y / 100
-        target(oldWorld, 1 / 60)
-        const oldFixture = fixtures[oldIds.indexOf(chosen ?? "")]
-        held.old.push(`${x},${y}: ${oldFixture?.id}`)
-        const game = gameOf(innWorld, { ann: { map: "room-2", x, y } })
-        const state = {
-          ...game,
-          fixtures: { ...game.fixtures, "bed-2": { done: false, work: 0 } },
-        }
-        const { hold } = answersIn(innWorld, state).ann
-        held.new.push(`${x},${y}: ${hold?.id}`)
-      }
-    }
-    expect(held.old.some((line) => line.endsWith("bed-2"))).toBe(true)
-    expect(held.new).toEqual(held.old)
+it("works on the unmade bed from all around it in room 2", () => {
+  const held = areasOf(innWorld.maps["room-2"], (x, y) => {
+    const state = gameOf(innWorld, { ann: { map: "room-2", x, y } })
+    return answersIn(innWorld, state).ann.hold?.id ?? null
+  })
+  expect(held).toEqual({
+    "bed-2": [
+      "y 192-192: x 416-480",
+      "y 200-200: x 400-496",
+      "y 208-216: x 392-504",
+      "y 224-288: x 384-512",
+      "y 296-304: x 392-504",
+      "y 312-312: x 400-496",
+      "y 320-320: x 416-480",
+    ],
   })
 })

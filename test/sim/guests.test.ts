@@ -1,7 +1,4 @@
 import { describe, expect, it } from "vitest"
-import { createGameWorld } from "@/src/old/ecs/world"
-import { createOpeningGuestSystem } from "@/src/old/game/openingGuest"
-import { createRoomState } from "@/src/old/game/roomState"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type Inputs } from "@/src/sim/input"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
@@ -746,68 +743,49 @@ describe("a guest whose room is further than through one door", () => {
   })
 })
 
-/*
- * One guest's whole trip in both games, with the old one at its 60 steps a
- * second. This goes when the old game does (5.1).
- */
-describe("a guest's trip compared with the old game's", () => {
-  /** What the old game calls each plan. */
-  const STATUSES = {
-    ...{ wait: "waiting", walk: "walking", return: "returning" },
-    ...{ inspect: "staying", stay: "staying", complain: "complaining" },
-  }
-  const OLD_MAPS: Record<string, string> = {
-    ...{ hallway: "hallway", "room-1": "room", "room-2": "room1" },
-  }
-
-  it.each([
-    ["room-1", 10, "staying"],
-    ["room-2", 8, "complaining"],
-  ])("to %s", (room, patches, ending) => {
-    const old = createRoomState()
-    old.toggleRoomKey(room)
-    old.handKeyToGuest()
-    const { openingGuest } = old
-    const oldWorld = createGameWorld()
-    const oldStep = createOpeningGuestSystem(old, { play: () => {} })
+/** At 400 units a step, with mud every 4000, until they step into the room. */
+describe("a wet guest's whole trip", () => {
+  it.each<[string, string[], number[]]>([
+    [
+      "room-1",
+      [
+        "0: walk in hallway",
+        "103: walk in room-1",
+        "127: inspect in room-1",
+        "128: stay in room-1",
+      ],
+      [492, 452, 412, 372, 332, 292, 252, 212, 172, 132],
+    ],
+    [
+      "room-2",
+      [
+        "0: walk in hallway",
+        "39: walk in room-2",
+        "63: inspect in room-2",
+        "123: return in room-2",
+        "147: return in hallway",
+        "187: complain in hallway",
+      ],
+      [492, 452, 412, 372, 412, 452, 492, 532],
+    ],
+  ])("to %s", (room, expected, mudAt) => {
     let state = gameOf([{ ...gus, room, wet: true }])
-    // They put up with it for 3 seconds there, where it is a leak.
+    // They look at what isn't ready for 3 seconds.
     const config = { ...CONFIG, inspectSteps: 60 }
-    const changes = { old: [] as string[], new: [] as string[] }
-    const times = { old: [] as number[], new: [] as number[] }
-    for (let i = 0; i < 300; i += 1) {
-      for (let frame = 0; frame < 3; frame += 1) oldStep(oldWorld, 1 / 60)
+    const changes: string[] = []
+    let before = ""
+    for (let step = 0; step < 300; step += 1) {
       state = frozenTick(innWorld, state, {}, config)
       const { place, plan } = state.guests[0]
-      const { mapKey, x, y } = openingGuest.npc
-      const now = {
-        old: `${openingGuest.status} in ${mapKey}`,
-        new: `${STATUSES[plan]} in ${OLD_MAPS[place.map]}`,
-      }
-      for (const game of ["old", "new"] as const) {
-        if (now[game] === changes[game].at(-1)) continue
-        changes[game].push(now[game])
-        times[game].push(i)
-      }
-      if (now.old !== now.new) continue
-      // Two steps of walking
-      expect(Math.abs(place.x / 100 - x)).toBeLessThanOrEqual(8)
-      expect(Math.abs(place.y / 100 - y)).toBeLessThanOrEqual(8)
+      const now = `${plan} in ${place.map}`
+      if (now !== before) changes.push(`${step}: ${now}`)
+      before = now
     }
-    expect(changes.new).toEqual(changes.old)
-    expect(changes.new.at(-1)).toMatch(ending)
-    times.new.forEach((time, index) => {
-      expect(Math.abs(time - times.old[index])).toBeLessThanOrEqual(2)
-    })
-
-    const oldMud = old.fixturesByMap.get("hallway")!
-    expect(oldMud).toHaveLength(patches)
-    expect(state.mud).toHaveLength(patches)
-    state.mud.forEach((patch, index) => {
-      const { x, y, width, height } = oldMud[index]
-      expect([patch.width, patch.height]).toEqual([width * 100, height * 100])
-      expect(Math.abs(patch.x / 100 - x)).toBeLessThanOrEqual(0.02)
-      expect(Math.abs(patch.y / 100 - y)).toBeLessThanOrEqual(0.02)
-    })
+    expect(changes).toEqual(expected)
+    expect(
+      state.mud.map(({ map, x, y, width, height }) => [
+        ...[map, x / 100, y / 100, width, height],
+      ]),
+    ).toEqual(mudAt.map((x) => ["hallway", x, 248, 2400, 1200]))
   })
 })

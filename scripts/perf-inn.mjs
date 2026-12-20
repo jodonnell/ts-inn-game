@@ -1,5 +1,5 @@
 /*
- * Speed test for the new game: how long its frames take in Chrome with the real
+ * Speed test: how long its frames take in Chrome with the real
  * graphics card. It runs headless: no window opens.
  *
  *   node scripts/perf-inn.mjs [address] [seconds]
@@ -112,7 +112,7 @@ const open = async (context, place, search = "") => {
   const page = await context.newPage()
   await page.addInitScript(takeOver)
   await startAt(page, place)
-  await page.goto(`${base}?new${search}`)
+  await page.goto(`${base}?${search}`)
   // Who plays alone is asked to start first.
   if (!search) await page.click(".start button")
   return page

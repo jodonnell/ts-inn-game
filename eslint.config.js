@@ -17,20 +17,16 @@ const MAY_IMPORT = {
   session: ["sim", "net", "save", "assets"],
   render: ["sim", "assets"],
   ui: ["sim", "net", "save", "session", "render", "assets"],
-  old: ["assets"],
 }
 
 /** Packages that only some folders may import. src/sim/ may import none. */
 const PACKAGE_USERS = {
   react: ["ui"],
   "react-dom": ["ui"],
-  howler: ["ui", "old"],
-  i18next: ["ui", "old"],
+  howler: ["ui"],
+  i18next: ["ui"],
   three: ["render"],
   peerjs: ["net"],
-  "pixi.js": ["old"],
-  "@pixi": ["old"],
-  bitecs: ["old"],
 }
 
 const ROOT = import.meta.dirname

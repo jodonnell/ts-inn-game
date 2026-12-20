@@ -1,12 +1,4 @@
 import { describe, expect, it } from "vitest"
-import { Position } from "@/src/old/ecs/components"
-import { spawnPlayer } from "@/src/old/ecs/entities/player"
-import { createInteractionSystem } from "@/src/old/ecs/systems/interaction"
-import { createTeleportSystem } from "@/src/old/ecs/systems/teleport"
-import { createGameWorld } from "@/src/old/ecs/world"
-import { guestRoomMaps } from "@/src/old/game/roomContent"
-import { createRoomState } from "@/src/old/game/roomState"
-import { extractTeleportZones } from "@/src/old/maps/tiled"
 import { CONFIG } from "@/src/sim/config"
 import {
   NO_INPUT,
@@ -27,6 +19,7 @@ import {
   type Rect,
   type World,
 } from "@/src/sim/world"
+import { areasOf } from "./areas"
 import { deepFreeze, frozenTick } from "./frozen"
 import { innBefore } from "./oldHallway"
 
@@ -413,90 +406,110 @@ describe("the rack beside a door", () => {
 })
 
 /*
- * Presses all over the hallway in both games. This goes when the old game does
- * (5.1). There, the nearest hook always took the press, so one whose key was
- * with the guest, or another than the key carried, hid doors and other hooks.
+ * Taps all over the hallway. A hook counts only if a tap there does something:
+ * one whose key is with the guest, or another than the key carried, hides no
+ * door and no other hook.
  */
-describe("the rack compared with the old game", () => {
+describe("where the rack and the doors can be used from", () => {
+  const hook1 = [
+    "y 144-144: x 544-560",
+    "y 152-152: x 528-576",
+    "y 160-168: x 520-584",
+    "y 176-192: x 512-592",
+    "y 200-208: x 520-584",
+    "y 216-216: x 528-576",
+    "y 224-224: x 544-560",
+  ]
+  const hook2 = [
+    "y 144-144: x 584-600",
+    "y 152-152: x 568-616",
+    "y 160-168: x 560-624",
+    "y 176-192: x 552-632",
+    "y 200-208: x 560-624",
+    "y 216-216: x 568-616",
+    "y 224-224: x 584-600",
+  ]
+  const doors = [
+    "y 160-160: x 96-160 352-416 608-672",
+    "y 168-168: x 80-176 336-432 592-688",
+    "y 176-184: x 72-184 328-440 584-696",
+    "y 192-224: x 64-192 320-448 576-704",
+    "y 232-240: x 72-184 328-440 584-696",
+    "y 248-248: x 80-176 336-432 592-688",
+    "y 256-256: x 96-160 352-416 608-672",
+  ]
+  // The hooks go ahead of the manager's door, beside them.
+  const doorsPast1 = [
+    "y 160-160: x 96-160 352-416 608-672",
+    "y 168-168: x 80-176 336-432 592-688",
+    "y 176-184: x 72-184 328-440 600-696",
+    "y 192-192: x 64-192 320-448 600-704",
+    "y 200-208: x 64-192 320-448 592-704",
+    "y 216-216: x 64-192 320-448 584-704",
+    "y 224-224: x 64-192 320-448 576-704",
+    "y 232-240: x 72-184 328-440 584-696",
+    "y 248-248: x 80-176 336-432 592-688",
+    "y 256-256: x 96-160 352-416 608-672",
+  ]
+  const doorsPast2 = [
+    "y 160-160: x 96-160 352-416 632-672",
+    "y 168-168: x 80-176 336-432 632-688",
+    "y 176-184: x 72-184 328-440 640-696",
+    "y 192-192: x 64-192 320-448 640-704",
+    "y 200-208: x 64-192 320-448 632-704",
+    "y 216-216: x 64-192 320-448 624-704",
+    "y 224-224: x 64-192 320-448 576-576 608-704",
+    "y 232-240: x 72-184 328-440 584-696",
+    "y 248-248: x 80-176 336-432 592-688",
+    "y 256-256: x 96-160 352-416 608-672",
+  ]
+
   type Holder = "rack" | "player" | "guest"
-
-  // Who has each key, and what a tap does now where it used to be wasted.
-  it.each<[Holder, Holder, string[]]>([
-    ["rack", "rack", []],
-    ["player", "rack", ["rack room-1", "nothing", "door"]],
-    ["rack", "player", ["rack room-2", "nothing"]],
-    ["guest", "rack", ["player room-2", "nothing"]],
-    ["rack", "guest", ["player room-1", "nothing", "door"]],
-    ["player", "guest", ["rack room-1", "nothing", "door"]],
-    ["guest", "player", ["rack room-2", "nothing"]],
-    ["guest", "guest", ["nothing", "door"]],
-  ])("with key 1: %s, key 2: %s", (one, two, instead) => {
-    const oldWorld = createGameWorld()
-    const player = spawnPlayer(oldWorld, { x: 0, y: 0 })
-    const room = createRoomState()
-    room.activeMapKey = "hallway"
-    const zones = extractTeleportZones(guestRoomMaps.hallway)
-    let isPressed = false
-    let opened = false
-    const input = {
-      consume: () => {
-        const was = isPressed
-        isPressed = false
-        return was
+  it.each<[Holder, Holder, Record<string, string[]>]>([
+    [
+      "rack",
+      "rack",
+      {
+        // Where both are in reach, the nearer one counts.
+        "takeKey room-1": [
+          "y 144-144: x 544-560",
+          "y 152-152: x 528-568",
+          "y 160-168: x 520-568",
+          "y 176-192: x 512-568",
+          "y 200-208: x 520-568",
+          "y 216-216: x 528-568",
+          "y 224-224: x 544-560",
+        ],
+        "takeKey room-2": [
+          "y 144-144: x 584-600",
+          "y 152-152: x 576-616",
+          "y 160-168: x 576-624",
+          "y 176-192: x 576-632",
+          "y 200-208: x 576-624",
+          "y 216-216: x 576-616",
+          "y 224-224: x 584-600",
+        ],
+        door: doorsPast2,
       },
-    }
-    const systems = [
-      createInteractionSystem(player, input, room, { play: () => {} }),
-      createTeleportSystem(player, { zones }, input, () => {
-        opened = true
-      }),
-    ]
-    const tapOld = (x: number, y: number) => {
-      Position.x[player] = x / 100
-      Position.y[player] = y / 100
-      const before: Holder[] = [one, two]
-      room.rooms.forEach((each, index) => {
-        each.keyHolder = before[index]
-      })
-      isPressed = true
-      opened = false
-      for (const system of systems) system(oldWorld, 1 / 60)
-      const changed = room.rooms.find(
-        ({ keyHolder }, index) => keyHolder !== before[index],
-      )
-      if (changed) return `${changed.keyHolder} ${changed.id}`
-      if (opened) return "door"
-      return isPressed ? "nothing" : "wasted"
-    }
-
+    ],
+    ["player", "rack", { "returnKey room-1": hook1, door: doorsPast1 }],
+    ["rack", "player", { "returnKey room-2": hook2, door: doorsPast2 }],
+    ["guest", "rack", { "takeKey room-2": hook2, door: doorsPast2 }],
+    ["rack", "guest", { "takeKey room-1": hook1, door: doorsPast1 }],
+    ["player", "guest", { "returnKey room-1": hook1, door: doorsPast1 }],
+    ["guest", "player", { "returnKey room-2": hook2, door: doorsPast2 }],
+    ["guest", "guest", { door: doors }],
+  ])("with key 1: %s, key 2: %s", (one, two, expected) => {
     const holderOf = { rack: "rack", player: ann, guest: guest("gus") } as const
     const keys = { "room-1": holderOf[one], "room-2": holderOf[two] }
-    const tapNew = (x: number, y: number) => {
+    const areas = areasOf(innBefore.maps.hallway, (x, y) => {
       const place = { map: "hallway", x, y }
-      const { ann: tap } = tapsIn(
-        gameOf({ ann: place }, keys, innBefore),
-        innBefore,
-      )
-      if (!tap) return "nothing"
-      if (tap.kind !== "takeKey" && tap.kind !== "returnKey") return tap.kind
-      return `${tap.kind === "takeKey" ? "player" : "rack"} ${tap.room}`
-    }
-
-    const { width, height } = innBefore.maps.hallway
-    const taps = { old: [] as string[], new: [] as string[] }
-    const insteadOfWasted = new Set<string>()
-    for (let x = 0; x <= width; x += 800) {
-      for (let y = 0; y <= height; y += 800) {
-        const [before, now] = [tapOld(x, y), tapNew(x, y)]
-        if (before === "wasted") insteadOfWasted.add(now)
-        else {
-          taps.old.push(`${x},${y}: ${before}`)
-          taps.new.push(`${x},${y}: ${now}`)
-        }
-      }
-    }
-    expect(taps.new).toEqual(taps.old)
-    expect([...insteadOfWasted].toSorted()).toEqual(instead.toSorted())
+      const state = gameOf({ ann: place }, keys, innBefore)
+      const { ann: tap } = tapsIn(state, innBefore)
+      if (!tap) return null
+      return "room" in tap ? `${tap.kind} ${tap.room}` : tap.kind
+    })
+    expect(areas).toEqual(expected)
   })
 })
 

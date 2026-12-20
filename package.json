@@ -21,11 +21,9 @@
   "author": "Jacob",
   "license": "ISC",
   "dependencies": {
-    "bitecs": "^0.4.0",
     "howler": "^2.2.4",
     "i18next": "^27.2.15",
     "peerjs": "^1.5.5",
-    "pixi.js": "^8.23.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "three": "^0.187.0"
@@ -42,7 +40,6 @@
     "@types/three": "^0.187.0",
     "@typescript/native": "npm:typescript@^7.1.2",
     "@vitejs/plugin-react": "^6.3.1",
-    "codex": "^0.2.3",
     "electron": "^45.8.2",
     "electron-builder": "^26.18.0",
     "eslint": "^10.17.0",

@@ -38,8 +38,8 @@ export const nearest = <T extends Rect>(
   )[0]
 
 /**
- * The thing to use from here. As in the old game, reach is to its nearest
- * edge, but of several in reach it is the one with the nearest centre.
+ * The thing to use from here. Reach is to its nearest edge, but of several in
+ * reach it is the one with the nearest centre.
  */
 export const nearestInReach = <T extends Rect>(
   point: Point,

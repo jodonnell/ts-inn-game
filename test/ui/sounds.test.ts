@@ -31,7 +31,7 @@ describe("createSounds", () => {
     return wait()
   }
 
-  it("plays the bell as loud as in the old game, and all as often as asked", async () => {
+  it("plays the bell at its full loudness, and all as often as asked", async () => {
     sounds = createSounds()
     expect(Howl.of("bell").options.volume ?? 1).toBe(1)
     expect(Howl.started).toEqual([])

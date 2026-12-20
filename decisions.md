@@ -1,5 +1,4 @@
 # Decisions
 
-Merged into `ARCHITECTURE.md` to keep a single source of truth.
-
-- See `ARCHITECTURE.md` → “Outstanding decisions (early + hard-to-change)”
+- How the game is built: `ARCHITECTURE.md`
+- What is still to be decided: `docs/open-questions.md`

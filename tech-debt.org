@@ -4,7 +4,7 @@
 #+OPTIONS: toc:2
 
 * Scope and implementation rules
-Architecture review backlog focused on extending the game beyond the opening guest and two rooms. These are extension risks; some are deliberate shortcuts in the current vertical slice.
+Backlog of structural debt. Nothing is open at the moment.
 
 - Keep feature progress in [[file:mvp.org][mvp.org]]. This file tracks structural debt.
 - Recheck the current code before starting a task; references describe the review date.
@@ -13,119 +13,19 @@ Architecture review backlog focused on extending the game beyond the opening gue
 - Run =npm run prettier=, =npm run lint=, and =npm run test= after every change.
 - Priority A: address before expanding guests and rooms. Priority B: address before expanding the affected subsystem.
 
-* DONE [#A] Give the NPC population a single owner
-** Evidence and impact
-[[file:src/game/openingGuest.ts][openingGuest.ts]] replaces the active NPC list with either the opening guest or an empty array on every tick. [[file:src/game/npcSchedule.ts][npcSchedule.ts]] similarly replaces it with the manager or nothing.
+* Closed
+All of these were about the old 2D game, reviewed on 2026-09-08. It was removed with item 5.1 of
+[[file:docs/multiplayer-core-plan.md][multiplayer-core-plan.md]]. Where the rebuilt game deals with each:
 
-The manager schedule is not currently registered. Registering both behaviors would make the last system erase the other's visible and interactable NPCs. Collision updates are also managed separately by each behavior.
-** Proposed direction
-Maintain a shared NPC registry keyed by stable ID. Individual behaviors update their own NPC records. One projection step derives active-map NPCs and dynamic collision bodies.
-** Completion criteria
-- [X] Two independently updated NPCs remain visible and interactable in the same map.
-- [X] Moving or removing one NPC preserves the other NPC and its collision body.
-- [X] Map transitions derive visibility from persistent NPC locations.
-- [X] Behavior systems no longer replace the complete active NPC list.
-** DONE First atomic step: shared NPC population projection
-Add a failing coexistence test and extract shared population projection without changing the opening guest's behavior.
-** Progress (2026-09-09)
-- Completed the first atomic step: =RoomState= owns a stable-ID NPC registry and shared visibility/collision projection. Both behaviors update their own record and invoke that projection.
-- Regression coverage exercises both system orders, interaction targeting, movement, departure, and preservation of map collision walls.
-- Confirmed the coexistence tests failed before implementation; formatting, lint, and all 249 tests now pass.
-- The manager schedule remains unregistered, preserving the current opening scene.
-** DONE Second atomic step: project NPCs during map transitions
-- Map loading now projects registered NPC locations immediately; unloading clears the projection while preserving the registry.
-- Regression coverage verifies initial visibility, transitions, target cleanup, collision preservation, and revisits after an offscreen location update without a behavior tick.
-- Confirmed the regression failed before implementation; formatting, lint, and all 250 tests pass.
-
-
-* IN_PROGRESS [#A] Move room-specific navigation and configuration into content data
-** Evidence and impact
-[[file:src/game/openingGuest.ts][openingGuest.ts]] hardcodes room IDs, leak ID, hallway door positions, and interior destinations. Its first-room/otherwise branch assigns every additional room the second door's coordinates.
-
-Room definitions live in [[file:src/game/roomState.ts][roomState.ts]], key slots in [[file:src/game/keys.ts][keys.ts]], and map registration in [[file:src/game/gameState.ts][gameState.ts]]. Adding a room or moving a doorway requires coordinated production-code edits.
-** Proposed direction
-Define rooms using stable map and marker references for entrances, guest destinations, and key slots. Resolve room-condition checks from assigned-room fixture data. Keep opening-story choices explicit while removing assumptions about the number and layout of rooms.
-** Completion criteria
-- [X] A third room can be registered without a new branch in guest movement logic.
-- [X] Player and NPC door destinations reference authored map data.
-- [X] Moving a destination marker changes the guest destination without a behavior-code edit.
-- [ ] Complaint checks inspect the assigned room's relevant fixtures instead of a fixed room/leak pair.
-- [X] Invalid room or marker references fail validation with useful diagnostics.
-** DONE First atomic step: room-defined guest destinations
-- Existing room definitions now own hallway entrances, interior entrances, and guest destinations; guest movement reads those coordinates in both directions without a room-ID branch.
-- Regression coverage changes all destination coordinates for both existing room IDs and registers a third room, then verifies arrival, staying, and return to the complaint location.
-- Confirmed all three regression cases failed before implementation; formatting, lint, and all 253 tests pass.
-- Navigation coordinates are still defined in =roomState.ts=. Authored map-marker references and validation, shared player/NPC destinations, key-slot configuration, and assigned-room fixture checks remain follow-up work. General pathfinding remains deferred.
-** DONE Second atomic step: validated authored navigation markers
-- =roomContent.ts= defines room navigation using map/marker references and resolves them at state creation with room-specific diagnostics for missing maps or markers. Player map loading and room navigation share the authored map registry and spawn-point resolver.
-- Added guest destination markers to both bedrooms, corrected the second hallway door's stale =pointA= reference to =a=, and aligned the first hallway return marker at x=128 with the existing guest entrance.
-- Regression tests move authored markers (including layer offsets and object height), verify guest travel in both directions and shared player destinations, and reject missing maps/markers. Bootstrap fixtures now include required navigation markers.
-- Confirmed the regressions failed before implementation; formatting, lint, all 256 tests, and the production build pass. Standalone TypeScript checking remains blocked by repository type errors, including the deprecated =baseUrl= option.
-** Next atomic step
-Resolve complaint checks from the assigned room's relevant authored fixtures instead of the fixed room/leak pair. Key-slot configuration remains follow-up work.
-
-* TODO [#A] Separate persistent world state from the active map view
-** Evidence and impact
-[[file:src/game/roomLoader.ts][roomLoader.ts]] creates initial fixture records when visually loading a room. Offscreen logic in [[file:src/game/openingGuest.ts][openingGuest.ts]] must assume that an unvisited room has an uncontained leak.
-
-The same loader controls sprites, camera bounds, player placement, collision, and active gameplay lists. This makes offscreen simulation and headless use depend on presentation-oriented initialization.
-** Proposed direction
-Provide a gameplay-only map-state initializer that can be called independently of rendering. Persistent records own fixture and NPC state; the active map view selects those records for presentation and interaction.
-** Completion criteria
-- [ ] Offscreen logic can inspect an unvisited room's actual initial fixtures.
-- [ ] Initializing gameplay state requires no sprite factory or camera.
-- [ ] Entering, leaving, and revisiting a map preserves persistent changes.
-- [ ] Creating dynamic fixtures before the first visit preserves authored fixtures too.
-** First atomic step
-Add a failing test for initializing an unvisited room without rendering, then extract fixture-state initialization from the room loader.
-
-* TODO [#B] Expand the save contract to represent a restorable session
-** Evidence and impact
-[[file:src/game/saveState.ts][saveState.ts]] snapshots player coordinates, time, current map, and current-map fixture IDs/states/progress. It omits other maps, guests, room occupancy, keys, payments, and dynamic fixture placement data.
-
-This is a snapshot scaffold, not a complete save/load implementation. Disk persistence is explicitly outside the current vertical slice; resolve the state contract before building it.
-** Proposed direction
-Serialize persistent gameplay records with stable identities and a versioned restoration contract. Keep rendering resources and derived active-map lists out of the save.
-** Completion criteria
-- [ ] A serialize/restore round trip preserves changes in multiple rooms.
-- [ ] Guest status, location, assignment, keys, occupancy, and payments survive restoration.
-- [ ] Dynamically created mud retains its identity, placement, and cleaning progress.
-- [ ] Restoring does not duplicate payments or replay completed one-time actions.
-- [ ] Unsupported save versions are handled explicitly.
-** First atomic step
-After clarifying persistent world ownership, add a failing multi-map fixture round-trip test. Add other state sections in subsequent atomic changes.
-
-* TODO [#B] Resolve interaction targets once per simulation tick
-** Evidence and impact
-[[file:src/game/systems.ts][systems.ts]] runs movement and interaction before fixture targeting. Interaction therefore reads the previous tick's fixture selection after the player has moved.
-
-Talking, keys, teleporting, and cleaning independently inspect or consume the same action. [[file:src/render/interactionPrompt.ts][interactionPrompt.ts]] separately reconstructs targeting rules. Additional tools, chests, or shops would multiply overlapping priority decisions.
-** Proposed direction
-Resolve a target after movement using explicit priority rules. Share the selected target and action description between action execution and the prompt, including press-versus-hold behavior.
-** Completion criteria
-- [ ] Entering or leaving fixture range uses the current tick's position.
-- [ ] Overlapping NPC, fixture, key, and door targets follow documented priorities.
-- [ ] One input cannot accidentally activate multiple gameplay interactions.
-- [ ] The displayed prompt describes the action that will execute.
-- [ ] Dialog input does not trigger unrelated gameplay interactions.
-** First atomic step
-Add a failing test for moving out of fixture range and interacting in the same tick; correct targeting order before extracting shared target resolution.
-
-* TODO [#B] Separate dialogue structure from translations
-** Evidence and impact
-[[file:src/game/localization.ts][localization.ts]] duplicates dialogue nodes, choices, transitions, and the =guestTurnedAway= gameplay outcome in each language's resources. Translation changes can therefore alter gameplay, and every language must maintain identical branching structure.
-** Proposed direction
-Define dialogue node IDs, transitions, and outcomes once. Localize message and choice-label keys only.
-** Completion criteria
-- [ ] Every locale traverses the same dialogue graph and produces the same outcomes.
-- [ ] Adding a locale requires translated text without copied gameplay transitions.
-- [ ] Existing English and Spanish dialogue behavior is preserved.
-- [ ] Missing text keys use an explicit fallback without changing dialogue structure.
-** First atomic step
-Add a failing test for a shared guest dialogue graph with locale-specific text, then migrate that conversation before the remaining dialogue.
-
-* Review baseline
-- Reviewed the working tree, including existing uncommitted changes, on 2026-09-08.
-- Review validation: 248 tests passed across 49 files.
-- Browser E2E tests were not run during the architecture review.
-- No gameplay changes were made as part of the review.
+** DONE [#A] Give the NPC population a single owner
+All guests are in one list in the state, each with an id, a room and a plan: [[file:src/sim/guests.ts][guests.ts]]. Any number can be at the inn.
+** DONE [#A] Move room-specific navigation and configuration into content data
+Rooms, doors, markers, key hooks and beds are data in [[file:src/sim/rooms.ts][rooms.ts]], checked by [[file:src/sim/world.ts][world.ts]]. Guests find their way by the doors, and judge their own room by what is in it.
+** DONE [#A] Separate persistent world state from the active map view
+Every room is in the state from the start, and no rule knows which one is drawn.
+** DONE [#B] Expand the save contract to represent a restorable session
+The whole state is saved, with a version, upgrades and checks: [[file:src/save/format.ts][format.ts]].
+** DONE [#B] Resolve interaction targets once per simulation tick
+One answer per player after they have moved, for both the action and its hint: [[file:src/sim/interaction.ts][interaction.ts]].
+** DONE [#B] Separate dialogue structure from translations
+Lines, choices and outcomes are in [[file:src/sim/dialogue.ts][dialogue.ts]], and only the words in [[file:src/ui/words.ts][words.ts]].

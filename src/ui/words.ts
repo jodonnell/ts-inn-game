@@ -536,7 +536,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       assigned:
         "Gracias por la llave. Aquí tiene {{paid}} por la habitación. Por fin podré descansar.",
       reassigned:
-        "Gracias por la otra habitación. Aquí tiene la llave anterior para el llavero. Por fin podré descansar.",
+        "Gracias por la otra habitación. Aquí tiene la llave anterior para el tablero. Por fin podré descansar.",
       willWaitUntilReady:
         "Está bien. Esperaré aquí, pero no tarde demasiado, por favor.",
       willLookAgain: "Gracias. Entonces iré a verla otra vez.",

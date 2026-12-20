@@ -4,8 +4,8 @@ import { CONFIG } from "@/src/sim/config"
 
 /*
  * The inn before it had a lobby: guests wait in the hallway, where the key rack
- * and the manager's door are too. The old game has no other, so the rules are
- * compared with it here. This goes when the old game does (5.1).
+ * and the manager's door are too. With so much in reach in one room, it tests
+ * the rules more than the inn of today does.
  */
 
 const bare = buildWorld({

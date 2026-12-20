@@ -19,7 +19,7 @@ type Layer = keyof typeof MAY_IMPORT
 const LAYERS = Object.keys(MAY_IMPORT) as Layer[]
 
 /** Each package, the one layer that may import it, and ways to import it. */
-const PACKAGES: { owner: Layer | null; specifiers: string[] }[] = [
+const PACKAGES: { owner: Layer; specifiers: string[] }[] = [
   {
     owner: "ui",
     specifiers: ["react", "react/jsx-runtime", "react-dom", "react-dom/client"],
@@ -28,8 +28,6 @@ const PACKAGES: { owner: Layer | null; specifiers: string[] }[] = [
   { owner: "ui", specifiers: ["i18next"] },
   { owner: "render", specifiers: ["three", "three/addons/a/B.js"] },
   { owner: "net", specifiers: ["peerjs"] },
-  { owner: null, specifiers: ["pixi.js", "pixi.js/unsafe-eval", "@pixi/a"] },
-  { owner: null, specifiers: ["bitecs", "bitecs/legacy"] },
 ]
 
 /** The ways a source can import a module. */
@@ -110,8 +108,8 @@ describe("layer import rules", () => {
       "reports every forbidden $form import from $path",
       async ({ path, up, form }) => {
         const forbidden = [
-          ...[...forbiddenLayers, "old", "newGame", "chooseGame"].flatMap(
-            (target) => srcSpecifiers(target, up),
+          ...[...forbiddenLayers, "newGame"].flatMap((target) =>
+            srcSpecifiers(target, up),
           ),
           "@/main",
           `${up}../main`,
@@ -189,24 +187,14 @@ describe("layer import rules", () => {
   })
 
   it.each(FORMS)(
-    "keeps %s imports of the new game's packages out of src/old/",
-    async (form) => {
-      const packages = ["react", "react-dom/client", "three", "peerjs"]
-      for (const path of ["src/old/probe.ts", "src/old/ecs/systems/probe.ts"]) {
-        expect(await reportedImports(path, packages, form)).toEqual(packages)
-      }
-    },
-  )
-
-  it.each(FORMS)(
     "keeps every %s import from outside out of src/sim/",
     async (form) => {
       const outside = [
         "node:fs",
         "some-package",
         "@/src/shared",
-        "@/assets/maps/inn.json",
-        "../../assets/maps/inn.json",
+        "@/assets/sfx/bell.mp3",
+        "../../assets/sfx/bell.mp3",
       ]
       expect(await reportedImports("src/sim/probe.ts", outside, form)).toEqual(
         outside,
@@ -225,42 +213,14 @@ describe("layer import rules", () => {
         "..//ui/x",
         "./x/../y",
       ]
-      for (const path of ["src/net/probe.ts", "src/old/probe.ts"]) {
-        expect(await reportedImports(path, unnormalized, form)).toEqual(
-          unnormalized,
-        )
-      }
-    },
-  )
-
-  it.each(FORMS)(
-    "keeps %s imports of the new folders out of src/old/",
-    async (form) => {
-      const forbidden = [...LAYERS, "newGame"].flatMap((target) =>
-        srcSpecifiers(target, "../../"),
-      )
       expect(
-        await reportedImports("src/old/game/probe.ts", forbidden, form),
-      ).toEqual(forbidden)
+        await reportedImports("src/net/probe.ts", unnormalized, form),
+      ).toEqual(unnormalized)
     },
   )
-
-  it("leaves src/old/ otherwise free", async () => {
-    const source = [
-      'import "pixi.js"',
-      'import "bitecs"',
-      'import "howler"',
-      'import "i18next"',
-      'import "@/src/old/render/stage"',
-      'import "@/assets/maps/inn.json"',
-      'import "../ecs/world"',
-      "export const a = [Math.random(), Date.now(), window, performance.now()]",
-    ].join("\n")
-    expect(await ruleIds("src/old/game/probe.ts", source + "\n")).toEqual([])
-  })
 
   it("leaves tests and the files above the folders free", async () => {
-    const specifiers = ["@/src/ui/x", "@/src/old/x", "pixi.js", "react"]
+    const specifiers = ["@/src/ui/x", "@/src/sim/x", "three", "react"]
     for (const path of ["test/probe.test.ts", "main.ts", "src/newGame.ts"]) {
       for (const form of FORMS) {
         expect(await reportedImports(path, specifiers, form)).toEqual([])

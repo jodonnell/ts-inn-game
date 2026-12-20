@@ -1,16 +1,4 @@
 import { describe, expect, it } from "vitest"
-import { Position } from "@/src/old/ecs/components"
-import { spawnPlayer } from "@/src/old/ecs/entities/player"
-import {
-  createInputSystem,
-  createMovementSystem,
-} from "@/src/old/ecs/systems/movement"
-import { createGameWorld } from "@/src/old/ecs/world"
-import { guestRoomMaps } from "@/src/old/game/roomContent"
-import {
-  extractCollisionWalls,
-  extractFixturePlacements,
-} from "@/src/old/maps/tiled"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type Direction, type Inputs } from "@/src/sim/input"
 import { createGame, type GameState } from "@/src/sim/state"
@@ -258,7 +246,7 @@ describe("walking into things", () => {
     expect(next.players).toBe(state.players)
   })
 
-  // The old game let someone out if a single step of theirs cleared the wall.
+  // Not even if a single step of theirs would clear the wall.
   it("can't walk while stuck in a wall", () => {
     const world = worldWith({ walls: [box(18000, 18000, 4000, 4000)] })
     const inputs = { ann: walk(1, 1), bob: walk(-1, -1) }
@@ -267,49 +255,101 @@ describe("walking into things", () => {
   })
 })
 
-/*
- * Walks both games side by side. This goes when the old game does (5.1).
- */
-describe("walking in the inn compared with the old game", () => {
-  const OLD_MAPS = { hallway: "hallway", "room-1": "room", "room-2": "room1" }
-  const WAYS = [-1, 0, 1].flatMap((x) =>
-    [-1, 0, 1].map((y) => [x, y] as [Direction, Direction]),
-  )
-  const OLD_STEPS_PER_STEP = 60 / CONFIG.stepsPerSecond
+/** Each way, where they are after half a second and after ten. */
+describe("walking in the inn", () => {
+  const fromDoor = {
+    "-1,-1": "24560,24001 then 20801,24001",
+    "-1,0": "22800,25600 then 20801,25600",
+    "-1,1": "24560,29840 then 20801,43199",
+    "0,-1": "28800,24001 then 28800,24001",
+    "0,1": "28800,31600 then 28800,46399",
+    "1,-1": "30399,24001 then 30399,24001",
+    "1,0": "30399,25600 then 30399,25600",
+    "1,1": "32943,29840 then 46399,46399",
+  }
+  const fromSpot = {
+    "-1,-1": "24560,30960 then 20801,24001",
+    "-1,0": "22800,35200 then 20801,35200",
+    "-1,1": "24560,39440 then 20801,43199",
+    "0,-1": "28800,29200 then 28800,24001",
+    "0,1": "28800,41200 then 28800,46399",
+    "1,-1": "33040,30960 then 39999,27201",
+    "1,0": "34800,35200 then 52799,35200",
+    "1,1": "33040,39440 then 46399,46399",
+  }
 
-  const runs = Object.entries(OLD_MAPS)
-    .flatMap(([map, oldMap]) =>
-      Object.entries(innBefore.maps[map].markers).flatMap(([marker, from]) =>
-        WAYS.map(([x, y]) => ({ map, oldMap, marker, from, x, y })),
-      ),
-    )
-    // Here the old game's shorter steps clear the corner of the furniture a
-    // moment earlier. No player arrives at the desk.
-    .filter(({ marker, x, y }) => !(marker === "desk" && x === -1 && y === -1))
-
-  it.each(runs)("$map, $marker, $x $y", ({ map, oldMap, from, x, y }) => {
-    const old = guestRoomMaps[oldMap]
-    const oldWorld = createGameWorld()
-    const player = spawnPlayer(oldWorld, { x: from.x / 100, y: from.y / 100 })
-    const systems = [
-      createInputSystem(player, { getMovement: () => ({ x, y }) }),
-      createMovementSystem(player, [
-        ...extractCollisionWalls(old),
-        // Only there does room 2 still have a leak.
-        ...extractFixturePlacements(old).filter(({ type }) => type === "bed"),
-      ]),
-    ]
-    let state = gameOf(innBefore, { ann: { map, ...from } })
-    for (let step = 0; step < 200; step += 1) {
-      for (let i = 0; i < OLD_STEPS_PER_STEP; i += 1) {
-        for (const system of systems) system(oldWorld, 1 / 60)
-      }
-      state = frozenTick(innBefore, state, { ann: walk(x, y) })
-      const { place } = state.players[0]
-      // The old game stops up to one of its own 2 px steps short of a wall.
-      const gapX = Math.abs(place.x / 100 - Position.x[player])
-      const gapY = Math.abs(place.y / 100 - Position.y[player])
-      expect(Math.max(gapX, gapY)).toBeLessThanOrEqual(2.01)
-    }
+  it.each<[string, string, Record<string, string>]>([
+    [
+      "hallway",
+      "room-1-door",
+      {
+        "-1,-1": "8560,21360 then 4801,20801",
+        "-1,0": "6800,25600 then 4801,25600",
+        "-1,1": "8560,29840 then 4801,30399",
+        "0,-1": "12800,20801 then 12800,20801",
+        "0,1": "12800,30399 then 12800,30399",
+        "1,-1": "17040,21360 then 20799,20801",
+        "1,0": "18800,25600 then 78399,25600",
+        "1,1": "17040,29840 then 78399,30399",
+      },
+    ],
+    [
+      "hallway",
+      "room-2-door",
+      {
+        "-1,-1": "34160,21360 then 27201,20801",
+        "-1,0": "32400,25600 then 4801,25600",
+        "-1,1": "34160,29840 then 4801,30399",
+        "0,-1": "38400,20801 then 38400,20801",
+        "0,1": "38400,30399 then 38400,30399",
+        "1,-1": "42640,21360 then 46399,20801",
+        "1,0": "44400,25600 then 78399,25600",
+        "1,1": "42640,29840 then 78399,30399",
+      },
+    ],
+    [
+      "hallway",
+      "desk",
+      {
+        "-1,-1": "50160,24001 then 27201,20801",
+        "-1,0": "48400,25600 then 4801,25600",
+        "-1,1": "50160,29840 then 4801,30399",
+        "0,-1": "54400,20801 then 54400,20801",
+        "0,1": "54400,30399 then 54400,30399",
+        "1,-1": "58640,21360 then 71999,20801",
+        "1,0": "60400,25600 then 78399,25600",
+        "1,1": "58640,29840 then 78399,30399",
+      },
+    ],
+    [
+      "hallway",
+      "manager-room-door",
+      {
+        "-1,-1": "59760,21360 then 52801,20801",
+        "-1,0": "58000,25600 then 4801,25600",
+        "-1,1": "59760,29840 then 4801,30399",
+        "0,-1": "64000,20801 then 64000,20801",
+        "0,1": "64000,30399 then 64000,30399",
+        "1,-1": "68240,21360 then 71999,20801",
+        "1,0": "70000,25600 then 78399,25600",
+        "1,1": "68240,29840 then 78399,30399",
+      },
+    ],
+    ["room-1", "entrance", fromDoor],
+    ["room-1", "guest-spot", fromSpot],
+    ["room-2", "entrance", fromDoor],
+    ["room-2", "guest-spot", fromSpot],
+  ])("in %s from %s", (map, marker, expected) => {
+    const from = { map, ...innBefore.maps[map].markers[marker] }
+    const walked = Object.keys(expected).map((way) => {
+      const [x, y] = way.split(",").map(Number) as [Direction, Direction]
+      const [soon, late] = [10, 200].map((steps) => {
+        const places = { ann: from }
+        const inputs = { ann: walk(x, y) }
+        return placesAfter(innBefore, places, inputs, steps).ann
+      })
+      return [way, `${soon.x},${soon.y} then ${late.x},${late.y}`]
+    })
+    expect(Object.fromEntries(walked)).toEqual(expected)
   })
 })

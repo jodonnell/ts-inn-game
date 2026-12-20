@@ -3,6 +3,5 @@
   "compilerOptions": {
     "types": ["vite/client", "node"]
   },
-  // Not test/old, which goes with the old game.
   "include": ["test/*.ts", "test/net", "test/render", "test/save", "test/session", "test/sim", "test/ui"]
 }

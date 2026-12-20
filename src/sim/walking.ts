@@ -6,8 +6,8 @@ import type { Point, RoomMap, World } from "./world"
 /*
  * A step goes along x first and then along y, each up to the first wall in the
  * way. So nobody jumps over a wall or a corner, and someone pushing diagonally
- * into a wall slides along it. As in the old game, touching a wall counts as
- * hitting it: the closest a body gets is one unit away.
+ * into a wall slides along it. Touching a wall counts as hitting it: the closest
+ * a body gets is one unit away.
  */
 
 /** Where a place's x, or its y, is too close to a wall: between these two. */

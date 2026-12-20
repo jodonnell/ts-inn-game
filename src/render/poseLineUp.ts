@@ -24,7 +24,7 @@ import { buildWallThings } from "./wallThings"
 
 /*
  * Everybody in every pose side by side in the hallway, for screenshots: `?poses`
- * beside `?new`, and `?poses=2` for the next page. Whatever is added to `POSES`
+ * in the address, and `?poses=2` for the next page. Whatever is added to `POSES`
  * turns up here by itself. It isn't loaded in normal play.
  */
 

@@ -1,16 +1,4 @@
 import { describe, expect, it } from "vitest"
-import {
-  guestRoomDefinitions,
-  guestRoomMaps,
-  resolveGuestRooms,
-} from "@/src/old/game/roomContent"
-import { KEY_RACK } from "@/src/old/game/keys"
-import {
-  extractCollisionWalls,
-  extractFixturePlacements,
-  extractTeleportZones,
-  findSpawnPoint,
-} from "@/src/old/maps/tiled"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
@@ -804,24 +792,7 @@ describe("a new game's guest rooms", () => {
   })
 })
 
-/*
- * The old game's rooms, read from its map files. This goes when it does (5.1).
- */
-describe("the inn's layout compared with the old game's", () => {
-  // Not the hallway: its desk and keys are in the lobby now.
-  const OLD_MAPS = { "room-1": "room", "room-2": "room1" }
-  const newMapOf = (oldMap: string) =>
-    Object.entries({ hallway: "hallway", ...OLD_MAPS }).find(
-      ([, old]) => old === oldMap,
-    )?.[0]
-  const units = (pixels: number) => pixels * 100
-  const point = ({ x, y }: Point) => ({ x: units(x), y: units(y) })
-  const rect = (old: Rect) => ({
-    ...point(old),
-    width: units(old.width),
-    height: units(old.height),
-  })
-
+describe("the inn's layout", () => {
   /** Every tile the walls cover. They must all lie on whole tiles. */
   const tilesOf = (walls: readonly Rect[]) => {
     const tiles = new Set<string>()
@@ -840,53 +811,45 @@ describe("the inn's layout compared with the old game's", () => {
     return [...tiles].sort()
   }
 
-  it.each(Object.entries(OLD_MAPS))("matches in %s", (key, oldKey) => {
-    const room = innWorld.maps[key]
-    const old = guestRoomMaps[oldKey]
-    const oldDoors = extractTeleportZones(old)
+  // The walls and furniture, a character to a tile
+  const GUEST_ROOM = [
+    "..................................",
+    "..................................",
+    "..................................",
+    "..................................",
+    "......############................",
+    "##################................",
+    "##################................",
+    "######....###...##................",
+    "#.#..#...........#................",
+    "#....#...........#................",
+    "#................#................",
+    "#....#...........#................",
+    "######...........#................",
+    ".....#.........#.#................",
+    ".....#.#.........#................",
+    "......###########.................",
+    "..................................",
+    "..................................",
+  ]
 
-    expect([room.width, room.height]).toEqual([
-      units(old.width * old.tilewidth),
-      units(old.height * old.tileheight),
+  it.each(["room-1", "room-2"])("is that of a guest room in %s", (map) => {
+    const { width, height, walls, furniture, doors, fixtures } =
+      innWorld.maps[map]
+    expect([width, height]).toEqual([34 * 3200, 18 * 3200])
+    const blocked = GUEST_ROOM.flatMap((row, y) =>
+      [...row].flatMap((tile, x) => (tile === "#" ? `${x},${y}` : [])),
+    )
+    expect(tilesOf([...walls, ...furniture])).toEqual(blocked.sort())
+    expect(doors).toEqual([
+      {
+        ...{ x: 25600, y: 22400, width: 6400, height: 3200 },
+        to: { map: "hallway", marker: `${map}-door` },
+      },
     ])
-    expect(tilesOf([...room.walls, ...room.furniture])).toEqual(
-      tilesOf(extractCollisionWalls(old).map(rect)),
-    )
-    expect(
-      room.doors.map(({ to, ...zone }) => ({
-        ...zone,
-        map: to.map,
-        arrival: innWorld.maps[to.map].markers[to.marker],
-        needsPress: true,
-      })),
-    ).toEqual(
-      oldDoors.map((door) => ({
-        ...rect(door),
-        map: newMapOf(door.targetMapKey),
-        arrival: point(
-          findSpawnPoint(guestRoomMaps[door.targetMapKey], door.spawnId!)!,
-        ),
-        needsPress: door.interactionRequired,
-      })),
-    )
-    expect(
-      room.fixtures.map(({ type, x, y, width, height, ...fixture }) => ({
-        ...{ type, x, y, width, height },
-        ms: fixture.workSteps * 50,
-        startsDone: fixture.startsDone,
-      })),
-    ).toEqual(
-      // Room 2 has no leak here, and nobody has made it up:
-      // docs/first-guest-plan.md.
-      extractFixturePlacements(old)
-        .filter(({ type }) => type === "bed")
-        .map((fixture) => ({
-          type: fixture.type,
-          ...rect(fixture),
-          ms: fixture.durationMs,
-          startsDone: fixture.initiallyClean === true && key !== "room-2",
-        })),
-    )
+    expect(fixtures).toMatchObject([
+      { x: 41600, y: 22400, width: 6400, height: 6400, type: "bed" },
+    ])
   })
 
   it("has nothing but furniture and fixtures standing on its floors", () => {
@@ -910,37 +873,16 @@ describe("the inn's layout compared with the old game's", () => {
     }
   })
 
-  it("matches in guest rooms, their ways in and the size of key slots", () => {
-    const oldRooms = resolveGuestRooms(guestRoomMaps, guestRoomDefinitions)
-    expect(innWorld.guestRooms).toEqual(
-      Object.fromEntries(
-        oldRooms.map(({ id, navigation }, index) => {
-          const { roomId, label, ...slot } = KEY_RACK.slots[index]
-          const { width, height } = rect(slot)
-          expect(roomId).toBe(id)
-          return [
-            id,
-            {
-              hallwayEntrance: {
-                map: "hallway",
-                ...point(navigation.hallwayEntrance),
-              },
-              interiorEntrance: {
-                map: id,
-                ...point(navigation.interiorEntrance),
-              },
-              guestDestination: {
-                map: id,
-                ...point(navigation.guestDestination),
-              },
-              keySlot: {
-                ...innWorld.guestRooms[id].keySlot,
-                ...{ label, width, height },
-              },
-            },
-          ]
-        }),
-      ),
-    )
+  it("has the ways into guest rooms, the guest's spot there, and key slots", () => {
+    const roomOf = (map: string, label: string, hallwayX: number) => ({
+      hallwayEntrance: { map: "hallway", x: hallwayX, y: 25600 },
+      interiorEntrance: { map, x: 28800, y: 25600 },
+      guestDestination: { map, x: 28800, y: 35200 },
+      keySlot: { label, width: 1600, height: 1600 },
+    })
+    expect(innWorld.guestRooms).toMatchObject({
+      "room-1": roomOf("room-1", "1", 12800),
+      "room-2": roomOf("room-2", "2", 38400),
+    })
   })
 })

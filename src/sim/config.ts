@@ -104,10 +104,10 @@ export type Config = Readonly<{
 }>
 
 export const CONFIG: Config = {
-  // 100 to an old map pixel, 32 px to a tile
+  // 100 to a px, as below, and 32 px to a tile
   unitsPerTile: 3200,
   stepsPerSecond: 20,
-  // The old game's 120 px a second
+  // 120 px a second
   playerSpeed: 600,
   // 16 px
   playerHalfSize: 1600,
@@ -119,7 +119,7 @@ export const CONFIG: Config = {
   tapSteps: 5,
   // 32 px
   guestSize: 3200,
-  // The old game's 80 px a second
+  // 80 px a second
   guestSpeed: 400,
   // 3.6 seconds, so that two can just make up room 2 in time
   inspectSteps: 72,

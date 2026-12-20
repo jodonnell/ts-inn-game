@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest"
-import { createGameText, getGameLocale } from "@/src/old/game/localization"
 import { CONFIG } from "@/src/sim/config"
 import { DIALOGUE, type LineId } from "@/src/sim/dialogue"
 import { clockAt } from "@/src/sim/clock"
@@ -60,25 +59,37 @@ describe.each(LOCALES)("the words in %s", (locale) => {
     for (const paid of [50, 90])
       expect(words.line("assigned", { ...ABOUT, paid })).toContain(` ${paid} `)
   })
-
-  // This goes when the old game does (5.1).
-  it("are the old game's", () => {
-    const old = createGameText(locale)
-    const said = (line: LineId) =>
-      `${words.guest()}: ${words.line(line, ABOUT)}`
-    const oldDialog = (dialogKey: string) =>
-      old.npcDialog({ id: "guest", dialogKey })
-    const asked = oldDialog("guest")
-    expect(said("needsRoom")).toBe(asked.message)
-    // What is offered is new, but not how they take it that there is no room.
-    const goodbye = asked.choices?.find(
-      ({ next }) => next.outcome === "guestTurnedAway",
-    )
-    expect(said("turnedAway")).toBe(goodbye?.next.message)
-    expect(said("assigned")).toBe(oldDialog("guestAssigned").message)
-    expect(said("reassigned")).toBe(oldDialog("guestReassigned").message)
-  })
 })
+
+it.each<[LineId, string, string]>([
+  [
+    "needsRoom",
+    "That storm flooded the road. I'm soaked through and haven't slept all night. Do you have a room?",
+    "La tormenta inundó el camino. Estoy empapado y no he dormido en toda la noche. ¿Tiene una habitación?",
+  ],
+  [
+    "turnedAway",
+    "I understand. I'll keep walking and hope somewhere else has space.",
+    "Entiendo. Seguiré caminando y espero que haya sitio en otro lugar.",
+  ],
+  [
+    "assigned",
+    "Thank you for the key. Here is 50 for the room. I can finally get some rest.",
+    "Gracias por la llave. Aquí tiene 50 por la habitación. Por fin podré descansar.",
+  ],
+  [
+    "reassigned",
+    "Thank you for the other room. Here is the old key for the rack. I'm glad I can finally rest.",
+    "Gracias por la otra habitación. Aquí tiene la llave anterior para el tablero. Por fin podré descansar.",
+  ],
+])(
+  "has a guest say what they need and how they take it: %s",
+  (line, ...said) => {
+    const words = LOCALES.map(createWords)
+    expect(words.map((each) => each.line(line, ABOUT))).toEqual(said)
+    expect(words.map((each) => each.guest())).toEqual(["Guest", "Huésped"])
+  },
+)
 
 it.each([
   [
@@ -259,7 +270,7 @@ describe.each(LOCALES)("the texts of the staff in %s", (locale) => {
 describe("the words of the clock", () => {
   const start = clockAt(0)
 
-  it("read like the old game's", () => {
+  it("read as the weekday, season and day, and a time of 24 hours", () => {
     const { date, time } = createWords("en")
     expect(`${date(start)} ${time(start)}`).toBe("Friday, Spring 13 05:32")
     const words = {
@@ -330,7 +341,6 @@ it("has every word in both languages, none of them the same", () => {
   expect(new Set(es).size).toBe(es.length)
 })
 
-// As the old game does.
 it.each([
   ["es", "es"],
   ["es-MX", "es"],
@@ -341,7 +351,6 @@ it.each([
   [undefined, "en"],
 ])("picks a language for %j: %s", (language, locale) => {
   expect(localeOf(language)).toBe(locale)
-  expect(getGameLocale(language)).toBe(locale)
 })
 
 it("says the name of a friend, or that it is a friend, at either end", () => {

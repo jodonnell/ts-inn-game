@@ -1,10 +1,4 @@
 import { describe, expect, it } from "vitest"
-import { createTeleportSystem } from "@/src/old/ecs/systems/teleport"
-import { Position } from "@/src/old/ecs/components"
-import { spawnPlayer } from "@/src/old/ecs/entities/player"
-import { createGameWorld } from "@/src/old/ecs/world"
-import { guestRoomMaps } from "@/src/old/game/roomContent"
-import { extractTeleportZones } from "@/src/old/maps/tiled"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type Inputs } from "@/src/sim/input"
 import { innWorld } from "@/src/sim/rooms"
@@ -16,6 +10,7 @@ import {
   type Place,
   type World,
 } from "@/src/sim/world"
+import { areasOf } from "./areas"
 import { frozenTick } from "./frozen"
 import { innBefore } from "./oldHallway"
 
@@ -270,45 +265,42 @@ describe("when a door opens", () => {
 })
 
 /*
- * Presses all over each room in both games. This goes when the old game does
- * (5.1). It compares doors alone, without the key rack, which both games put
- * ahead of them: keys.test.ts compares the two together.
+ * Presses all over each room, at doors alone, without the key rack, which goes
+ * ahead of them: keys.test.ts has the two together.
  */
-describe("doors of the inn compared with the old game", () => {
+describe("where the doors of the inn open from", () => {
+  const roomDoor = [
+    "y 192-192: x 256-320",
+    "y 200-200: x 240-336",
+    "y 208-216: x 232-344",
+    "y 224-256: x 224-352",
+    "y 264-272: x 232-344",
+    "y 280-280: x 240-336",
+    "y 288-288: x 256-320",
+  ]
+
   it.each([
-    ["hallway", "hallway"],
-    ["room-1", "room"],
-    ["room-2", "room1"],
-  ])("open from the same places in %s", (map, oldMap) => {
-    const zones = extractTeleportZones(guestRoomMaps[oldMap])
+    [
+      "hallway",
+      [
+        "y 160-160: x 96-160 352-416 608-672",
+        "y 168-168: x 80-176 336-432 592-688",
+        "y 176-184: x 72-184 328-440 584-696",
+        "y 192-224: x 64-192 320-448 576-704",
+        "y 232-240: x 72-184 328-440 584-696",
+        "y 248-248: x 80-176 336-432 592-688",
+        "y 256-256: x 96-160 352-416 608-672",
+      ],
+    ],
+    ["room-1", roomDoor],
+    ["room-2", roomDoor],
+  ])("%s", (map, door) => {
     const noRack = { ...innBefore, guestRooms: {} }
-    const oldWorld = createGameWorld()
-    const player = spawnPlayer(oldWorld, { x: 0, y: 0 })
-    let timesOpened = 0
-    const pressOld = createTeleportSystem(
-      player,
-      { zones },
-      { consume: () => true },
-      () => {
-        timesOpened += 1
-      },
-    )
-    const { width, height } = noRack.maps[map]
-    const opened = { old: [] as string[], new: [] as string[] }
-    for (let x = 0; x <= width; x += 800) {
-      for (let y = 0; y <= height; y += 800) {
-        Position.x[player] = x / 100
-        Position.y[player] = y / 100
-        const timesBefore = timesOpened
-        pressOld(oldWorld, 1 / 60)
-        if (timesOpened > timesBefore) opened.old.push(`${x},${y}`)
-        const state = gameOf(noRack, { ann: { map, x, y } })
-        const next = frozenTick(noRack, state, { ann: press })
-        if (next.players[0].place !== state.players[0].place)
-          opened.new.push(`${x},${y}`)
-      }
-    }
-    expect(opened.old.length).toBeGreaterThan(0)
-    expect(opened.new).toEqual(opened.old)
+    const opened = areasOf(noRack.maps[map], (x, y) => {
+      const state = gameOf(noRack, { ann: { map, x, y } })
+      const next = frozenTick(noRack, state, { ann: press })
+      return next.players[0].place === state.players[0].place ? null : "door"
+    })
+    expect(opened).toEqual({ door })
   })
 })

@@ -1,19 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { clockAt, minuteOfDayAt, playStepAt } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
-import { createGameWorld } from "@/src/old/ecs/world"
-import {
-  createGameTimeState,
-  createTimeSystem,
-} from "@/src/old/ecs/systems/time"
-import {
-  createNightOverlaySystem,
-  type NightOverlayLike,
-} from "@/src/old/render/nightOverlay"
-import {
-  createTimeDisplaySystem,
-  type TimeDisplayLike,
-} from "@/src/old/render/timeDisplay"
 
 /** 15 minutes of 20 steps a second. */
 const DAY = 18000
@@ -121,64 +108,31 @@ describe("the clock", () => {
   })
 })
 
-/*
- * Both clocks from the start of the game to the second day of the next season,
- * with the old one at its 60 steps a second. This goes when the old game does
- * (5.1).
- */
-it("shows the same times, dates and darkness as the old game", () => {
-  const world = createGameWorld()
-  const time = createGameTimeState()
-  const display = { text: "" } as TimeDisplayLike
-  const overlay = { alpha: 0 } as NightOverlayLike
-  const stepTime = createTimeSystem(time)
-  const showTime = createTimeDisplaySystem(time, {
-    display,
-    createDisplay: () => display,
-    addDisplay: () => {},
-  })
-  const showNight = createNightOverlaySystem(time, {
-    overlay,
-    createOverlay: () => overlay,
-    addOverlay: () => {},
-  })
-
-  const capital = (word: string) => word[0].toUpperCase() + word.slice(1)
-  const twoDigits = (number: number) => String(number).padStart(2, "0")
-  const textAt = (step: number) => {
-    const { hour, minute, weekday, season, day } = clockAt(step)
-    const date = `${capital(weekday)}, ${capital(season)} ${day}`
-    return `${date} ${twoDigits(hour)}:${twoDigits(minute)}`
+it("shows every minute as it begins, from the first day into summer", () => {
+  const days = [
+    ...["friday spring 13", "saturday spring 14", "sunday spring 15"],
+    ...["monday spring 16", "tuesday spring 17", "wednesday spring 18"],
+    ...["thursday spring 19", "friday spring 20", "saturday spring 21"],
+    ...["sunday spring 22", "monday spring 23", "tuesday spring 24"],
+    ...["wednesday spring 25", "thursday spring 26", "friday spring 27"],
+    ...["saturday spring 28", "sunday spring 29", "monday spring 30"],
+    ...["tuesday spring 31", "wednesday summer 1", "thursday summer 2"],
+  ]
+  const textAt = (step: number) => `${dateAt(step)} ${timeAt(step)}`
+  const textOf = (minutes: number) => {
+    const [day, rest] = [Math.floor(minutes / 1440), minutes % 1440]
+    return `${days[day]} ${Math.floor(rest / 60)}:${rest % 60}`
   }
-
-  const texts = { old: [] as string[], new: [] as string[] }
-  const times = { old: [] as number[], new: [] as number[] }
-  // Half a minute past one, as they can differ for a moment as a minute starts.
-  const steps = 20 * DAY + 6
-  let nightGap = 0
-  for (let step = 0; step <= steps; step += 1) {
-    if (step > 0) {
-      for (let frame = 0; frame < 3; frame += 1) stepTime(world, 1 / 60)
-    }
-    showTime(world, 0)
-    showNight(world, 0)
-    const now = { old: display.text, new: textAt(step) }
-    for (const game of ["old", "new"] as const) {
-      if (now[game] === texts[game].at(-1)) continue
-      texts[game].push(now[game])
-      times[game].push(step)
-    }
-    const gap = Math.abs(clockAt(step).night * 0.6 - overlay.alpha)
-    nightGap = Math.max(nightGap, gap)
+  const start = 5 * 60 + 32
+  const wrong: string[] = []
+  for (let minute = 1; minute <= 20 * 1440; minute += 1) {
+    // 12.5 steps to a minute
+    const begins = Math.ceil(minute * 12.5)
+    const shown = [textAt(begins - 1), textAt(begins)]
+    const due = [textOf(start + minute - 1), textOf(start + minute)]
+    if (shown.join() !== due.join()) wrong.push(`${shown}, not ${due}`)
   }
-  expect(texts.new).toEqual(texts.old)
-  expect(texts.new[0]).toBe("Friday, Spring 13 05:32")
-  expect(texts.new).toContain("Tuesday, Spring 31 23:59")
-  expect(texts.new).toContain("Wednesday, Summer 1 00:00")
-  // Adding up fractions, the old clock can be a moment late or early.
-  const gaps = times.new.map((at, index) => Math.abs(at - times.old[index]))
-  expect(Math.max(...gaps)).toBeLessThanOrEqual(1)
-  expect(nightGap).toBeLessThan(0.001)
+  expect(wrong).toEqual([])
 })
 
 describe("minuteOfDayAt", () => {

@@ -343,10 +343,13 @@ being needed in more places at once than you have people.
 
 ## Stage 5: switch over
 
-- [ ] 5.1 **The new game becomes the game.** Every browser test scenario has a match in the new one. Then
+- [x] 5.1 **The new game becomes the game.** Every browser test scenario has a match in the new one. Then
       remove `src/old/`, bitECS, PixiJS, the Tiled maps and the sheets they used.
+
+      **From 5.1, for 5.2:** `npm run prepare:electron-assets` copies `assets/` into `dist/assets/`, and
+      `files` packs it once more. Vite has put the sounds in the build already, so neither may be needed.
 - [ ] 5.2 **The desktop app.** Check the packaged Electron build, online play included.
-- [ ] 5.3 **Docs.** Rewrite `ARCHITECTURE.md`, and close or update `tech-debt.org`.
+- [x] 5.3 **Docs.** Rewrite `ARCHITECTURE.md`, and close or update `tech-debt.org`.
 
 Then the graphics plan, from its item 1.3.
 

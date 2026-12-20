@@ -1,12 +1,4 @@
 import { describe, expect, it } from "vitest"
-import { Position } from "@/src/old/ecs/components"
-import { spawnPlayer } from "@/src/old/ecs/entities/player"
-import { createInteractionSystem } from "@/src/old/ecs/systems/interaction"
-import { createTeleportSystem } from "@/src/old/ecs/systems/teleport"
-import { createGameWorld } from "@/src/old/ecs/world"
-import { guestRoomMaps } from "@/src/old/game/roomContent"
-import { createRoomState } from "@/src/old/game/roomState"
-import { extractTeleportZones } from "@/src/old/maps/tiled"
 import { CONFIG } from "@/src/sim/config"
 import {
   NO_INPUT,
@@ -38,6 +30,7 @@ import {
   type RoomMap,
   type World,
 } from "@/src/sim/world"
+import { areasOf } from "./areas"
 import { deepFreeze, frozenTick } from "./frozen"
 import { innBefore } from "./oldHallway"
 
@@ -766,78 +759,49 @@ describe("a tap at a guest while carrying a key", () => {
 /** Where the opening guest waits. */
 const atDesk = innBefore.desk
 
-/*
- * Presses all over the hallway in both games, with the guest waiting and every
- * key on the rack. This goes when the old game does (5.1).
- */
-it("talks from the same places as the old game", () => {
-  const oldWorld = createGameWorld()
-  const player = spawnPlayer(oldWorld, { x: 0, y: 0 })
-  const room = createRoomState()
-  room.activeMapKey = "hallway"
-  room.replaceNpcs([room.openingGuest.npc])
-  let did = "nothing"
-  let isPressed = false
-  const input = {
-    consume: () => {
-      const was = isPressed
-      isPressed = false
-      return was
-    },
-  }
-  const systems = [
-    createInteractionSystem(
-      player,
-      input,
-      room,
-      { play: () => {} },
-      {
-        startConversation: () => {
-          did = "talk"
-        },
-      },
-    ),
-    createTeleportSystem(
-      player,
-      { zones: extractTeleportZones(guestRoomMaps.hallway) },
-      input,
-      () => {
-        did = "door"
-      },
-    ),
-  ]
-  const tapOld = (x: number, y: number) => {
-    Position.x[player] = x / 100
-    Position.y[player] = y / 100
-    for (const each of room.rooms) each.keyHolder = "rack"
-    did = "nothing"
-    isPressed = true
-    for (const system of systems) system(oldWorld, 1 / 60)
-    return room.rooms.some(({ keyHolder }) => keyHolder === "player")
-      ? "takeKey"
-      : did
-  }
+/** With the guest waiting, and every key on the rack. */
+it("talks from all around a guest in the hallway, past keys and doors", () => {
   const game = {
     ...createGame(innBefore, { seed: 1, players: ["ann"] }),
     guests: [{ ...gus, place: atDesk }],
   }
-  const tapNew = (x: number, y: number) => {
+  const taps = areasOf(innBefore.maps.hallway, (x, y) => {
     const ann = { id: "ann", place: { map: "hallway", x, y } }
-    const { tap } = interactionsOf(innBefore, game, ann, CONFIG)
-    return tap?.kind ?? "nothing"
-  }
-  const { width, height } = innBefore.maps.hallway
-  const taps = { old: [] as string[], new: [] as string[] }
-  for (let x = 0; x <= width; x += 800) {
-    for (let y = 0; y <= height; y += 800) {
-      taps.old.push(`${x},${y}: ${tapOld(x, y)}`)
-      taps.new.push(`${x},${y}: ${tapNew(x, y)}`)
-    }
-  }
-  for (const each of ["talk", "door", "takeKey", "nothing"]) {
-    expect(taps.old.some((line) => line.endsWith(each))).toBe(true)
-  }
-  expect(taps.new).toEqual(taps.old)
+    return interactionsOf(innBefore, game, ann, CONFIG).tap?.kind ?? null
+  })
+  expect(taps).toEqual({
+    takeKey: [
+      "y 144-144: x 544-560 584-600",
+      "y 152-152: x 528-616",
+      "y 160-168: x 520-624",
+      "y 176-192: x 512-632",
+      "y 200-208: x 520-624",
+      "y 216-216: x 528-616",
+      "y 224-224: x 544-560 584-600",
+    ],
+    door: [
+      "y 160-160: x 96-160 352-416 632-672",
+      "y 168-168: x 80-176 336-432 632-688",
+      "y 176-184: x 72-184 328-440 640-696",
+      "y 192-192: x 64-192 320-448 640-704",
+      "y 200-208: x 64-192 320-448 632-704",
+      "y 216-216: x 64-192 320-448 624-704",
+      "y 224-224: x 64-192 320-448 608-704",
+      "y 232-240: x 72-184 328-440 600-696",
+      "y 248-248: x 80-176 336-432 600-688",
+      "y 256-256: x 96-160 352-416 608-672",
+    ],
+    talk: [
+      "y 200-200: x 512-512",
+      "y 208-208: x 504-512",
+      "y 216-216: x 504-520",
+      "y 224-224: x 496-536 568-576",
+      "y 232-256: x 496-592",
+      "y 264-272: x 504-584",
+      "y 280-280: x 512-576",
+      "y 288-288: x 528-560",
+    ],
+  })
 })
 
 describe("the key a tap at a guest would give", () => {
