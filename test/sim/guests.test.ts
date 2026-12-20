@@ -28,6 +28,7 @@ const gus: Guest = {
   place: desk,
   plan: "walk",
   room: "room-1",
+  asked: false,
   moved: false,
   looked: 0,
   wet: false,
@@ -493,7 +494,11 @@ describe("a guest moved to another room", () => {
       plan: "stay",
       place: one.guestDestination,
     })
-    expect(back.payments).toEqual([])
+    // As if they had paid nothing for the first.
+    expect(back.payments).toEqual([
+      { guest: "gus", room: "room-2", amount: 90 },
+      { guest: "gus", room: "room-1", amount: -40 },
+    ])
   })
 
   it("leaves the room they are in by its door", () => {

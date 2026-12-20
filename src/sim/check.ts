@@ -124,6 +124,7 @@ export const stateOf = (
     place: isPlace,
     plan: isPlan,
     room: orNull(isGuestRoom),
+    asked: isBoolean,
     moved: isBoolean,
     looked: whole(0, config.inspectSteps - 1),
     wet: isBoolean,
@@ -178,15 +179,19 @@ export const stateOf = (
       recordOf<Payment>({
         guest: isId,
         room: isGuestRoom,
-        amount: whole(0, MOST_MONEY),
+        amount: whole(-MOST_MONEY, MOST_MONEY),
       }),
     ),
   })
   if (!isState(data)) return null
 
-  const { step, playFrom, players, keys, mud, guests } = data
+  const { step, playFrom, players, keys, mud, guests, payments } = data
   const ids = { player: idsOf(players), guest: idsOf(guests) }
   const talkedTo = players.flatMap(({ talk }) => talk?.guest ?? [])
+  // In one pass, as this runs on every state that another player sends.
+  const paid = new Map<string, number>()
+  for (const { guest, amount } of payments)
+    paid.set(guest, (paid.get(guest) ?? 0) + amount)
   const isRight =
     (playFrom === null || playFrom <= step) &&
     players.length > 0 &&
@@ -195,6 +200,8 @@ export const stateOf = (
     idsOf([...fixtures, ...mud]).size === fixtures.length + mud.length &&
     talkedTo.every((id) => ids.guest.has(id)) &&
     new Set(talkedTo).size === talkedTo.length &&
+    // Nobody is given back more than they paid.
+    [...paid.values()].every(whole(0, MOST_MONEY)) &&
     Object.entries(keys).every(
       ([map, holder]) =>
         holder === "rack" ||

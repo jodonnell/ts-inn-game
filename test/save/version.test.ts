@@ -58,7 +58,7 @@ const rooms = () =>
     }),
   )
 
-/** Of version 1 */
+/** Of version 2 */
 const SHAPE = [
   "fixtures.bed-1.done: boolean",
   "fixtures.bed-1.work: number",
@@ -66,6 +66,7 @@ const SHAPE = [
   "fixtures.bed-2.work: number",
   "fixtures.leak-1.done: boolean",
   "fixtures.leak-1.work: number",
+  "guests[].asked: boolean",
   "guests[].id: string",
   "guests[].looked: number",
   "guests[].moved: boolean",
@@ -127,7 +128,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 1,
+    version: 2,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 3200, y: 16000 },
@@ -138,11 +139,13 @@ it("has a new version whenever older saves may not fit any more", () => {
     guestRooms: ["room-1", "room-2"],
     lines: [
       "assigned",
+      "choosesMaster",
       "complaint",
       "needsRoom",
       "reassigned",
       "turnedAway",
       "willWait",
+      "willWaitLonger",
     ],
     numbers: {
       inspectSteps: 72,

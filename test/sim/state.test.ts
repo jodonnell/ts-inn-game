@@ -27,6 +27,7 @@ describe("createGame", () => {
           place: { map: "lobby", x: 16000, y: 27520 },
           plan: "wait",
           room: null,
+          asked: false,
           moved: false,
           looked: 0,
           wet: true,

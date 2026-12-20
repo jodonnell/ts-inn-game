@@ -25,38 +25,48 @@ describe.each(LOCALES)("the words in %s", (locale) => {
   const words = createWords(locale)
 
   it("cover every line and choice, each with its own", () => {
-    const all = [...lineIds.map(words.line), ...choiceIds.map(words.choice)]
-    expect(all).toHaveLength(8)
-    expect(new Set(all).size).toBe(8)
+    const all = [
+      ...lineIds.map((id) => words.line(id, 50)),
+      ...choiceIds.map(words.choice),
+    ]
+    expect(all).toHaveLength(12)
+    expect(new Set(all).size).toBe(12)
     // A missing one would show its key.
     for (const text of all) expect(text).toMatch(/^\S+ .+[.?]$/)
   })
 
-  it("name the price of a room", () => {
-    expect(words.line("assigned")).toContain(` ${CONFIG.roomPrice} `)
+  it("name the price of a room as it is offered", () => {
+    const { "room-1": one, "room-2": two } = CONFIG.roomPrices
+    expect(words.choice("offerRoom1")).toMatch(
+      new RegExp(` 1 .+\\. ${one}\\.$`),
+    )
+    expect(words.choice("offerMaster")).toMatch(new RegExp(` .+\\. ${two}\\.$`))
+  })
+
+  it("have a guest who may choose name the room that is offered as such", () => {
+    const named = { en: "master bedroom", es: "habitación principal" }[locale]
+    expect(words.choice("offerMaster")).toContain(named)
+    expect(words.line("choosesMaster", 0)).toContain(named)
+  })
+
+  it("name what the guest pays for their room, whichever it is", () => {
+    for (const paid of [50, 90])
+      expect(words.line("assigned", paid)).toContain(` ${paid} `)
   })
 
   // This goes when the old game does (5.1).
   it("are the old game's", () => {
     const old = createGameText(locale)
-    const said = (line: LineId) => `${words.guest()}: ${words.line(line)}`
+    const said = (line: LineId) => `${words.guest()}: ${words.line(line, 50)}`
     const oldDialog = (dialogKey: string) =>
       old.npcDialog({ id: "guest", dialogKey })
     const asked = oldDialog("guest")
     expect(said("needsRoom")).toBe(asked.message)
-    expect(
-      DIALOGUE.needsRoom.choices.map(({ id, next }) => ({
-        label: words.choice(id),
-        message: said(next),
-        leaves: DIALOGUE[next].outcome === "turnAway",
-      })),
-    ).toEqual(
-      asked.choices?.map(({ label, next }) => ({
-        label,
-        message: next.message,
-        leaves: next.outcome === "guestTurnedAway",
-      })),
+    // What is offered is new, but not how they take it that there is no room.
+    const goodbye = asked.choices?.find(
+      ({ next }) => next.outcome === "guestTurnedAway",
     )
+    expect(said("turnedAway")).toBe(goodbye?.next.message)
     expect(said("complaint")).toBe(oldDialog("guestComplaint").message)
     expect(said("assigned")).toBe(oldDialog("guestAssigned").message)
     expect(said("reassigned")).toBe(oldDialog("guestReassigned").message)
@@ -66,7 +76,7 @@ describe.each(LOCALES)("the words in %s", (locale) => {
 it("has English and Spanish side by side, each in its own words", () => {
   expect(LOCALES).toEqual(["en", "es"])
   const [en, es] = LOCALES.map(createWords)
-  for (const id of lineIds) expect(en.line(id)).not.toBe(es.line(id))
+  for (const id of lineIds) expect(en.line(id, 50)).not.toBe(es.line(id, 50))
 })
 
 describe("the words of hints", () => {

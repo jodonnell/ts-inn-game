@@ -109,9 +109,9 @@ const hearOut = async (page: Page, words: string) => {
 }
 
 const GUEST = { kind: "guest", id: "soaked-guest" }
-const PAID = [
-  { guest: "soaked-guest", room: "room-2", amount: CONFIG.roomPrice },
-]
+const PAID = [{ guest: GUEST.id, room: "room-2", amount: 90 }]
+/** The other room costs less, and the guest gets the difference back. */
+const PAID_BACK = { guest: GUEST.id, room: "room-1", amount: -40 }
 
 test("two friends play the whole story, and one drops out of it and comes back", async ({
   context,
@@ -161,8 +161,11 @@ test("two friends play the whole story, and one drops out of it and comes back",
       await walkUpTo(ana, BEHIND_DESK, "Talk")
       await ana.keyboard.press("e")
       await line(ana, "Do you have a room?")
+      // She lets them choose, and they want the one that pays more.
+      await ana.keyboard.press("ArrowDown")
+      await ana.keyboard.press("ArrowDown")
       await ana.keyboard.press("e")
-      await hearOut(ana, "Thank you. I'll wait here.")
+      await hearOut(ana, "Then I'd love the master bedroom.")
     })(),
     (async () => {
       await goToHallway(bo, "p2")
@@ -189,7 +192,7 @@ test("two friends play the whole story, and one drops out of it and comes back",
   await takeKey(ana, "room-2")
   await walkUpTo(ana, BEHIND_DESK, "Give the Room 2 key")
   await ana.keyboard.press("e")
-  await hearOut(ana, "Here is 50 for the room.")
+  await hearOut(ana, "Here is 90 for the room.")
   await goAroundDesk(ana)
   await cleanMud(ana, "lobby")
   await goBehindDesk(ana)
@@ -229,6 +232,7 @@ test("two friends play the whole story, and one drops out of it and comes back",
   await walkUpTo(bo, BEHIND_DESK, "Give the Room 1 key", "p2")
   await bo.keyboard.press("e")
   await hearOut(bo, "Here is the old key for the rack.")
+  await bothShow(({ payments }) => payments, [...PAID, PAID_BACK])
   await bothShow(leak, { done: true, work: 0 })
   await ana.keyboard.up("e")
   await bothShow(guestPlan, ["stay"])
@@ -275,7 +279,12 @@ test("two friends play the whole story, and one drops out of it and comes back",
   const seen = await statesSeen(ana)
   expectSame(seen, seenBefore)
   expectSame(seen, await statesSeen(bo))
-  expect(changesOf(seen, ({ payments }) => payments)).toEqual([[], PAID])
+  expect(changesOf(seen, ({ payments }) => payments)).toEqual([
+    ...[[], PAID, [...PAID, PAID_BACK]],
+  ])
+  // It is also remembered that they could choose.
+  const asked = ({ guests }: GameState) => guests.map(({ asked }) => asked)
+  expect(changesOf(seen, asked)).toEqual([[false], [true]])
   const rack = { "room-1": "rack", "room-2": "rack" }
   const held = (id: string) => ({ kind: "player", id })
   expect(changesOf(seen, ({ keys }) => keys)).toEqual([

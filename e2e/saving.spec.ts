@@ -1,4 +1,4 @@
-import { writeSave } from "@/src/save/format"
+import { SAVE_VERSION, writeSave } from "@/src/save/format"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
@@ -118,7 +118,7 @@ test("keeps what it can't read until the player gives it up", async ({
   await hasStarted(page)
   await expect
     .poll(() => kept(page), { timeout: 10_000 })
-    .toContain('"version":1')
+    .toContain(`"version":${SAVE_VERSION},`)
   expect(
     await page.evaluate(
       (key) => localStorage.getItem(`${key}/unreadable`),

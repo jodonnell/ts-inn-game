@@ -12,7 +12,7 @@ const right = input({ moveX: 1 })
 const left = input({ moveX: -1 })
 const press = input({ interactPressed: true, interactHeld: true })
 const hold = input({ interactHeld: true })
-const pick = input({ choice: "seeWhatICanDo" })
+const pick = input({ choice: "offerRoom1" })
 
 let queue: InputQueue
 beforeEach(() => {

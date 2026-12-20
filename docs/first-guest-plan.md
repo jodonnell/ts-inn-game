@@ -46,7 +46,17 @@ guest isn't part of this plan.
 
 Each is a commit, test first, and the story test for two players (`e2e/story.spec.ts`) changes with it.
 
-- [ ] 1 **Prices and offers.** Each room has a price. The guest's question has the new answers, and the key settles it.
+- [x] 1 **Prices and offers.** Each room has a price. The guest's question has the new answers, and the key settles it.
+
+      **From 1, for the next items:** they all go out at once, so `VERSION` stays 8 and saves stay at version 2.
+      Add to the one upgrade there is, `withFirstGuestAnew` in `src/save/format.ts`. `test/save/version1.json`
+      has real saves of version 1 to try it on: never change those.
+
+      - 4: whoever gets another room already pays the difference or gets it back, as a payment below zero. The
+        guest doesn't say so yet.
+      - 5: `asked` of a guest says that they could choose. It stays, whatever room they then get.
+      - 6: until the sign is there, only the answers say "master bedroom", and nothing says that it's Room 2.
+
 - [ ] 2 **Room 2 not made up.** Its bed is unmade, and things lie on its floor to pick up. Guests check for both.
 - [ ] 3 **No more leak.** It goes from the rules, the pictures, the sounds and the tests. Games saved before this
       still open, by the first entry in `UPGRADES`.

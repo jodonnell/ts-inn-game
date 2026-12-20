@@ -186,19 +186,25 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     line: {
       needsRoom:
         "That storm flooded the road. I'm soaked through and haven't slept all night. Do you have a room?",
-      willWait: "Thank you. I'll wait here.",
+      willWait: "Thank you. I'll wait here for the key.",
+      willWaitLonger:
+        "The master bedroom? That sounds lovely. I don't mind waiting here until it's ready.",
+      choosesMaster:
+        "How kind of you to ask! Then I'd love the master bedroom. I can wait.",
       turnedAway:
         "I understand. I'll keep walking and hope somewhere else has space.",
       assigned:
-        "Thank you for the key. Here is 50 for the room. I can finally get some rest.",
+        "Thank you for the key. Here is {{paid}} for the room. I can finally get some rest.",
       reassigned:
         "Thank you for the other room. Here is the old key for the rack. I'm glad I can finally rest.",
       complaint:
         "There is water dripping from the ceiling and a puddle on the floor. I can't sleep in there. Do you have another room?",
     },
     choice: {
-      seeWhatICanDo: "I'll see what I can do.",
-      noRoomTonight: "I'm sorry, we can't take you tonight.",
+      offerRoom1: "Room 1 is ready now. 50.",
+      offerMaster: "The master bedroom, if you can wait. 90.",
+      letThemChoose: "You can choose.",
+      noRoomTonight: "I'm sorry, we have no room.",
     },
     tap: {
       talk: "Talk",
@@ -420,19 +426,25 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     line: {
       needsRoom:
         "La tormenta inundó el camino. Estoy empapado y no he dormido en toda la noche. ¿Tiene una habitación?",
-      willWait: "Gracias. Esperaré aquí.",
+      willWait: "Gracias. Esperaré la llave aquí.",
+      willWaitLonger:
+        "¿La habitación principal? Suena de maravilla. No me importa esperar aquí hasta que esté lista.",
+      choosesMaster:
+        "¡Qué amable es usted al preguntar! Entonces, la habitación principal. Puedo esperar.",
       turnedAway:
         "Entiendo. Seguiré caminando y espero que haya sitio en otro lugar.",
       assigned:
-        "Gracias por la llave. Aquí tiene 50 por la habitación. Por fin podré descansar.",
+        "Gracias por la llave. Aquí tiene {{paid}} por la habitación. Por fin podré descansar.",
       reassigned:
         "Gracias por la otra habitación. Aquí tiene la llave anterior para el llavero. Por fin podré descansar.",
       complaint:
         "Cae agua del techo y hay un charco en el suelo. No puedo dormir ahí. ¿Tiene otra habitación?",
     },
     choice: {
-      seeWhatICanDo: "Veré qué puedo hacer.",
-      noRoomTonight: "Lo siento, no podemos alojarle esta noche.",
+      offerRoom1: "La habitación 1 ya está lista. 50.",
+      offerMaster: "La habitación principal, si puede esperar. 90.",
+      letThemChoose: "Puede elegir usted.",
+      noRoomTonight: "Lo siento, no nos queda ninguna habitación.",
     },
     tap: {
       talk: "Hablar",
@@ -669,7 +681,8 @@ export const createWords = (locale: Locale) => {
     resources: { [locale]: { translation: LANGUAGES[locale] } },
   })
   return {
-    line: (id: LineId) => i18n.t(`line.${id}`),
+    /** `paid` is what the guest who says it has paid. */
+    line: (id: LineId, paid: number) => i18n.t(`line.${id}`, { paid }),
     choice: (id: ChoiceId) => i18n.t(`choice.${id}`),
     tap: (hint: TapHint) => i18n.t(`tap.${hint.kind}`, { ...hint }),
     job: (type: Job["type"]) => i18n.t(`job.${type}`),

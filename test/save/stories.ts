@@ -27,7 +27,7 @@ export const hears =
 function* giveRoom2(me: Person): Script {
   yield* me.goAndTap(theGuest)
   yield* me.hear("needsRoom")
-  yield* me.answer("seeWhatICanDo")
+  yield* me.answer("offerRoom1")
   yield* me.hearOut("willWait")
   yield* me.goAndTap(hookOf("room-2"))
   yield* me.goAndTap(theGuest)

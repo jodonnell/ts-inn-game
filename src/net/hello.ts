@@ -5,8 +5,10 @@ import type { Connection } from "./connection"
  * any change that has them send something else, or play or show the same game
  * another way: the messages, the state, the rules, the rooms or the numbers.
  * test/net/version.test.ts fails after most of those.
+ *
+ * 7 is out. All items of docs/first-guest-plan.md go out at once, as 8.
  */
-export const VERSION = 7
+export const VERSION = 8
 
 /** Every version says hello like this, for others to know it by. */
 type Hello = Readonly<{ kind: "hello"; version: number }>

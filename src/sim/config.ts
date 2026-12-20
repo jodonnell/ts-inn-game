@@ -45,8 +45,11 @@ export type Config = Readonly<{
    * step that is a multiple of this. The same for all leaks.
    */
   dripSteps: number
-  /** What a guest pays for a room. The words in src/ui/words.ts name it too. */
-  roomPrice: number
+  /**
+   * What a guest pays for each room, by the name of its map. The words in
+   * src/ui/words.ts name them too.
+   */
+  roomPrices: Readonly<Record<string, number>>
   /** How many steps a day and night take. */
   stepsPerDay: number
   daysPerSeason: number
@@ -110,7 +113,8 @@ export const CONFIG: Config = {
   mudPatch: { x: -1200, y: -800, width: 2400, height: 1200 },
   // 0.8 seconds
   dripSteps: 16,
-  roomPrice: 50,
+  // Room 2 is the master bedroom
+  roomPrices: { "room-1": 50, "room-2": 90 },
   // 15 minutes
   stepsPerDay: 18000,
   daysPerSeason: 31,

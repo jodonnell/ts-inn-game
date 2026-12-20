@@ -178,6 +178,7 @@ export const GameHud = ({
           <Conversation
             key={hud.line}
             line={hud.line}
+            paid={hud.paid}
             words={words}
             controls={controls}
           />

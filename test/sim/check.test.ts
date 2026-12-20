@@ -43,6 +43,12 @@ describe("stateOf", () => {
     expect(read(copy(asked))).toEqual(asked)
   })
 
+  it("takes money given back to a guest", () => {
+    const back = { ...payment, amount: -40 }
+    const moved = { ...state, payments: [payment, back] }
+    expect(read(copy(moved))).toEqual(moved)
+  })
+
   it.each([undefined, null, 1, "state", [], [state], {}, () => state])(
     "takes %o for no state",
     (data) => expect(read(data)).toBeNull(),
@@ -162,8 +168,49 @@ describe("stateOf", () => {
     ["a payment for no room", withPaid({ room: "hallway" })],
     ["a payment by nobody", withPaid({ guest: 5 })],
     ["a payment of less than nothing", withPaid({ amount: -50 })],
+    [
+      "a guest given back what another paid",
+      {
+        payments: [
+          { ...payment, guest: "pat" },
+          { ...payment, amount: -40 },
+        ],
+      },
+    ],
+    [
+      "more given back at once than there is",
+      {
+        payments: [600_000, 600_000, -1_000_001].map((amount) => ({
+          ...payment,
+          amount,
+        })),
+      },
+    ],
+    [
+      "a guest of whom it is unclear if they were asked",
+      withGuest({ asked: 1 }),
+    ],
+    [
+      "a guest who has paid more than there is, in all",
+      { payments: Array(2).fill({ ...payment, amount: 600_000 }) },
+    ],
   ])("refuses %s", (_, change) => {
     expect(read({ ...state, ...change })).toBeNull()
+  })
+
+  it("looks at each payment only a few times, however many there are", () => {
+    // It runs on every state that another player sends.
+    let looks = 0
+    const payments = Array.from({ length: 1000 }, (_, i) => ({
+      ...payment,
+      get guest() {
+        looks += 1
+        return `guest-${i}`
+      },
+    }))
+    const many = { ...game, payments }
+    expect(read(many)).toBe(many)
+    expect(looks).toBeLessThan(10 * payments.length)
   })
 
   it("takes a payment of a guest who has left since", () => {

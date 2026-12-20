@@ -7,13 +7,16 @@
 export type LineId =
   | "needsRoom"
   | "willWait"
+  | "willWaitLonger"
+  | "choosesMaster"
   | "turnedAway"
   | "assigned"
   | "reassigned"
   | "complaint"
 
 /** Something a player can answer. */
-export type ChoiceId = "seeWhatICanDo" | "noRoomTonight"
+export type ChoiceId =
+  "offerRoom1" | "offerMaster" | "letThemChoose" | "noRoomTonight"
 
 export type Line = Readonly<{
   /**
@@ -22,17 +25,21 @@ export type Line = Readonly<{
    */
   choices: readonly Readonly<{ id: ChoiceId; next: LineId }>[]
   /** What happens when the conversation ends on this line. */
-  outcome?: "turnAway"
+  outcome?: "turnAway" | "letChoose"
 }>
 
 export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   needsRoom: {
     choices: [
-      { id: "seeWhatICanDo", next: "willWait" },
+      { id: "offerRoom1", next: "willWait" },
+      { id: "offerMaster", next: "willWaitLonger" },
+      { id: "letThemChoose", next: "choosesMaster" },
       { id: "noRoomTonight", next: "turnedAway" },
     ],
   },
   willWait: { choices: [] },
+  willWaitLonger: { choices: [] },
+  choosesMaster: { choices: [], outcome: "letChoose" },
   turnedAway: { choices: [], outcome: "turnAway" },
   assigned: { choices: [] },
   reassigned: { choices: [] },

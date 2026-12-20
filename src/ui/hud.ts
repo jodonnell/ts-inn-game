@@ -6,7 +6,7 @@ import { interactionsOf, type TapTarget } from "@/src/sim/interaction"
 import { jobsIn, type Job } from "@/src/sim/jobs"
 import { sceneAt, sceneTexts } from "@/src/sim/scene"
 import type { GameState, Player } from "@/src/sim/state"
-import { keyToGive } from "@/src/sim/talking"
+import { keyToGive, paidBy } from "@/src/sim/talking"
 import type { World } from "@/src/sim/world"
 import type { Pictures } from "./pictures"
 import type { TapHint, TextId } from "./words"
@@ -89,6 +89,8 @@ export type Hud = Readonly<{
   texts: TextsHud | null
   /** What they are being told. */
   line: LineId | null
+  /** What the guest who tells them that has paid, less what they got back. */
+  paid: number
   /** What a tap and a hold would do, for the hint. Null while they work. */
   tap: TapHint | null
   hold: Job["type"] | null
@@ -153,6 +155,7 @@ export const hudOf = (
     shout: isShouting(current, config),
     texts: textsFor(current, config),
     line: player.talk?.line ?? null,
+    paid: player.talk ? paidBy(current.payments, player.talk.guest) : 0,
     tap: tap && !isWorking ? hintFor(world, current, player, tap) : null,
     hold: hold && !isWorking ? hold.type : null,
     jobs: jobsIn(world, current, map, config)

@@ -146,7 +146,10 @@ describe("the controls", () => {
   })
 
   describe("while the player is asked something", () => {
-    const [first, second] = ["seeWhatICanDo", "noRoomTonight"] as const
+    const [first, second, third, last] = [
+      ...(["offerRoom1", "offerMaster"] as const),
+      ...(["letThemChoose", "noRoomTonight"] as const),
+    ]
     const asked = () => controls.takeInput("needsRoom")
     const tap = (action: Action, device = keyboard) => {
       device.press(action)
@@ -171,12 +174,15 @@ describe("the controls", () => {
       expect(controls.cursor()).toBe(second)
       asked()
       expect(controls.cursor()).toBe(second)
-      tap("down", gamepad)
+      tap("up", gamepad)
       asked()
       expect(controls.cursor()).toBe(first)
       tap("up")
       asked()
-      expect(controls.cursor()).toBe(second)
+      expect(controls.cursor()).toBe(last)
+      tap("down")
+      asked()
+      expect(controls.cursor()).toBe(first)
     })
 
     it("picks the choice at the cursor, and uses the press up on it", () => {
@@ -194,7 +200,7 @@ describe("the controls", () => {
     it.each<[Action[], string, string]>([
       [["interact", "down"], first, first],
       [["down", "interact"], second, second],
-      [["down", "down", "interact"], first, first],
+      [["down", "down", "interact"], third, third],
       [["down", "interact", "down", "interact"], second, second],
     ])("takes presses within a step in order: %j", (actions, picked, at) => {
       actions.forEach((action) => tap(action))
@@ -207,7 +213,7 @@ describe("the controls", () => {
       tap("down")
       tap("down")
       expect(asked()).toEqual(NO_INPUT)
-      expect(controls.cursor()).toBe(first)
+      expect(controls.cursor()).toBe(third)
     })
 
     it("confirms the choice at the cursor, after what was pressed before", () => {

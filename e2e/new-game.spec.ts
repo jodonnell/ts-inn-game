@@ -137,7 +137,7 @@ test("shows nothing of what E does, and only tells screen readers", async ({
 
   // Nor is there any on the answers of a conversation, or on what ends it.
   await page.keyboard.press("e")
-  await expect(marked(page)).toHaveText("I'll see what I can do.")
+  await expect(marked(page)).toHaveText("Room 1 is ready now. 50.")
   await expect(saysOnlyE).toHaveCount(0)
   await page.keyboard.press("e")
   await expect(page.getByRole("button")).toHaveText(["Go on"])
@@ -177,14 +177,16 @@ test("greets the guest and gives them a key, by keyboard", async ({ page }) => {
   await page.setViewportSize({ width: 960, height: 540 })
   await greetGuest(page)
   // The E that opened it has picked nothing.
-  await expect(marked(page)).toContainText("I'll see what I can do.")
+  await expect(marked(page)).toContainText("Room 1 is ready now. 50.")
 
   await page.keyboard.press("ArrowDown")
-  await expect(marked(page)).toContainText("I'm sorry")
+  await expect(marked(page)).toHaveText(
+    "The master bedroom, if you can wait. 90.",
+  )
   await page.keyboard.press("w")
-  await expect(marked(page)).toContainText("I'll see what I can do.")
+  await expect(marked(page)).toContainText("Room 1 is ready now. 50.")
 
-  const other = page.locator("button[aria-current=false]")
+  const other = page.locator("button[aria-current=false]").first()
   const background = await backgroundOf(other)
   // With the colours of the system, as in Windows High Contrast
   await page.emulateMedia({ forcedColors: "active" })
@@ -194,7 +196,9 @@ test("greets the guest and gives them a key, by keyboard", async ({ page }) => {
   await page.emulateMedia({ forcedColors: "none" })
 
   await page.keyboard.press("e")
-  await expect(page.getByText("Thank you. I'll wait here.")).toBeVisible()
+  await expect(
+    page.getByText("Thank you. I'll wait here for the key."),
+  ).toBeVisible()
   // It looks like something to click, as the answers do.
   const goOn = page.getByRole("button", { name: "Go on" })
   expect(await backgroundOf(goOn)).toBe(background)
@@ -214,7 +218,7 @@ test("greets the guest and gives them a key, by keyboard", async ({ page }) => {
   await walkTo(page, innWorld.desk, "Give the Room 1 key")
   await expect(page.getByText("Give the Room 1 key")).toBeVisible()
   await page.keyboard.press("e")
-  await expect(page.getByText("Thank you for the key.")).toBeVisible()
+  await expect(page.getByText("Here is 50 for the room.")).toBeVisible()
   const { keys, payments } = await getState(page)
   expect(keys["room-1"]).toEqual({ kind: "guest", id: "soaked-guest" })
   expect(payments).toHaveLength(1)
@@ -245,7 +249,10 @@ test("picks the marked choice with Tab, Down and Enter", async ({ page }) => {
   await greetGuest(page)
   await page.keyboard.press("Tab")
   await expect(marked(page)).toBeFocused()
-  await expect(marked(page)).toContainText("I'll see what I can do.")
+  await expect(marked(page)).toContainText("Room 1 is ready now. 50.")
+  await page.keyboard.press("ArrowDown")
+  await page.keyboard.press("ArrowDown")
+  await expect(marked(page)).toHaveText("You can choose.")
   await page.keyboard.press("ArrowDown")
   await expect(marked(page)).toContainText("I'm sorry")
   await expect(marked(page)).toBeFocused()
@@ -259,11 +266,11 @@ test("turns the guest away with the mouse, leaving nothing in focus", async ({
   // A mouse that happens to lie where the choices come up picks none.
   await page.mouse.move(640, 660)
   await greetGuest(page)
-  const no = page.getByRole("button", { name: "we can't take you tonight" })
+  const no = page.getByRole("button", { name: "we have no room" })
   const { x, y, width, height } = (await no.boundingBox())!
   expect(x < 640 && x + width > 640 && y < 660 && y + height > 660).toBe(true)
   await page.waitForTimeout(300)
-  await expect(marked(page)).toContainText("I'll see what I can do.")
+  await expect(marked(page)).toContainText("Room 1 is ready now. 50.")
   await page.mouse.move(660, 662)
   await expect(marked(page)).toContainText("I'm sorry")
   await no.click()

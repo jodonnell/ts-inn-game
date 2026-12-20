@@ -46,7 +46,7 @@
 - (2.5) Keys go by their position, so WASD keeps its shape on any keyboard layout. On a layout like Dvorak, the key that acts as E types something else. Should prompts show the player's own key? Default: no, prompts say E. **Settled 2026-12-18: prompts are gone.**
 - (2.5) Is the 3D view zoomed in enough? Default: each room fits whole in a 16:9 window, which makes people fairly small. Closer up, the hallway would scroll. **Answered 2026-12-18: 25% closer, as tried side by side. The view follows the player where a room doesn't fit.**
 - (2.5) The wardrobe hides part of the bedroom door from the new camera. Should it move? Default: it stays, as in the old game.
-- (2.5) When a guest asks for a room, "I'll see what I can do" is already marked, so tapping E twice accepts them. Should nothing be marked at first? Default: the first answer is marked.
+- (2.5) When a guest asks for a room, the first answer is already marked, so pressing E twice offers Room 1. Should nothing be marked at first? Default: the first answer is marked, as an offer commits the player to nothing: the key settles it.
 - (2.5) In a small window the conversation covers the lower part of the room, and can hide the player's feet. Should the view move up meanwhile? Default: no.
 - (5.1) In Spanish, "llavero" for the key rack reads more like a key ring. Change it to "tablero de llaves"? Default: left as in the old game.
 - (2.5) Nobody has heard the new game's sounds yet. Are the bell and the drip loud enough, and is a drip every 0.8 seconds annoying? Default: the old game's files, volumes and pace.
@@ -171,3 +171,9 @@
 - (lobby 4) The mat at the front door doesn't get wet in the storm, as a wet patch looks like something to mop up. Default: dry.
 - (lobby 4) The desk has no sign that says "Reception", as it would need words in both languages. Default: the bell, the keys and the carpet say it.
 - (lobby 4) The games table takes three tiles along the wall on the right, where nobody has to go. Default: it stays.
+- (guest 1) A guest who is moved to a cheaper room gets the difference back at once, and would pay it for a dearer one. Games saved before this go by what was really paid, so nothing is given back for the old 50. Default: so, but the guest says nothing of it until item 4.
+- (guest 1) Whoever talks to the guest again before bringing a key hears the same question, and can answer it another way, as before. Nothing holds you to what you offered. Should the guest remember, and ask where their room is? Default: no.
+- (guest 1) A guest who could choose stays someone who was asked, even if they then get the other room. Happier all the same? Default: yes, until item 5 settles it.
+- (guest 1) That they were asked counts once the conversation ends. If the player's connection is lost before, the guest asks anew. Default: so, as with turning them away.
+- (guest 1) In Spanish the master bedroom is "la habitación principal". Better words? Default: these.
+- (guest 1) Prices are bare numbers, 50 and 90, as there is no name for the money yet. Default: so.

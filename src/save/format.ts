@@ -10,10 +10,22 @@ import { isToken } from "@/src/sim/token"
 export type Upgrade = (state: Readonly<Record<string, unknown>>) => unknown
 
 /**
+ * For docs/first-guest-plan.md. All its items go out at once, so until then they
+ * each add to this one, and not another.
+ */
+const withFirstGuestAnew: Upgrade = ({ guests, ...state }) => ({
+  ...state,
+  guests: (guests as readonly object[]).map((guest) => ({
+    ...guest,
+    asked: false,
+  })),
+})
+
+/**
  * From version 1 to 2, from 2 to 3, and so on. None may ever go, and one that
  * has been out may not change, or somebody's game is lost.
  */
-const UPGRADES: readonly Upgrade[] = []
+const UPGRADES: readonly Upgrade[] = [withFirstGuestAnew]
 
 const versionAfter = (upgrades: readonly Upgrade[]) => upgrades.length + 1
 

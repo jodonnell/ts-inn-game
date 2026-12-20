@@ -11,6 +11,7 @@ import { stepScene } from "./scene"
 import { shared } from "./shared"
 import type { GameState, Player } from "./state"
 import {
+  letChoose,
   startTalk,
   stepTalk,
   turnAway,
@@ -101,6 +102,8 @@ const settle = (
           return startTalk(current, player.id, did.guest, config)
         case "turnAway":
           return turnAway(current, did.guest)
+        case "letChoose":
+          return letChoose(current, did.guest)
         case "giveUpKey":
           return { ...current, keys: withoutKeyOf(current.keys, player.id) }
         default:

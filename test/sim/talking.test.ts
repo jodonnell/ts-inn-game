@@ -97,6 +97,7 @@ const gus: Guest = {
   place: inHall(31000, 28000),
   plan: "wait",
   room: null,
+  asked: false,
   moved: false,
   looked: 0,
   wet: false,
@@ -222,8 +223,14 @@ const hold = { ...NO_INPUT, interactHeld: true }
 const tap = { ...NO_INPUT, interactPressed: true }
 const pick = (choice: string): PlayerInput => ({ ...NO_INPUT, choice })
 
+const roomPrices = { den: 50, loft: 90 }
+const config = { ...CONFIG, roomPrices }
+
 const run = (state: GameState, ...steps: Inputs[]) =>
-  steps.reduce((current, inputs) => frozenTick(world, current, inputs), state)
+  steps.reduce(
+    (current, inputs) => frozenTick(world, current, inputs, config),
+    state,
+  )
 
 type Line = NonNullable<Player["talk"]>["line"]
 
@@ -309,7 +316,7 @@ describe("a tap at a guest", () => {
       saying("needsRoom").talk,
       saying("needsRoom", "pat").talk,
     ])
-    const later = run(next, { bob: pick("seeWhatICanDo") })
+    const later = run(next, { bob: pick("offerRoom1") })
     expect(later.players.map(({ talk }) => talk?.line)).toEqual([
       "needsRoom",
       "willWait",
@@ -362,8 +369,8 @@ describe("a player who is talking", () => {
   })
 
   it.each<[string, PlayerInput]>([
-    ["alone", pick("seeWhatICanDo")],
-    ["with E", { ...press, choice: "seeWhatICanDo" }],
+    ["alone", pick("offerRoom1")],
+    ["with E", { ...press, choice: "offerRoom1" }],
   ])("gets the answer to the choice they pick, %s", (_, input) => {
     const next = run(talking("needsRoom"), { ann: input }, { ann: hold })
     expect(next.players[0]).toStrictEqual({
@@ -371,6 +378,17 @@ describe("a player who is talking", () => {
       place: below,
       ...saying("willWait"),
     })
+  })
+
+  it("is told that the guest can wait for the master bedroom", () => {
+    const next = run(talking("needsRoom"), { ann: pick("offerMaster") })
+    expect(next.players[0].talk).toEqual(saying("willWaitLonger").talk)
+    expect(next.guests).toEqual([gus])
+  })
+
+  it("hears which room the guest would like, if they may choose", () => {
+    const next = run(talking("needsRoom"), { ann: pick("letThemChoose") })
+    expect(next.players[0].talk).toEqual(saying("choosesMaster").talk)
   })
 
   it.each(["", "toString", "__proto__", "0", "willWait"])(
@@ -434,6 +452,20 @@ it("knows what each player is being told", () => {
   expect(lineTo(state, "cid")).toBeNull()
 })
 
+describe("letting a guest choose", () => {
+  it("is remembered of them once the conversation ends", () => {
+    const pat = { ...gus, id: "pat" }
+    const start = talking("choosesMaster", { guests: [pat, gus] })
+    const next = run(start, { ann: press })
+    expect(next).toStrictEqual({
+      ...start,
+      step: 1,
+      players: [{ id: "ann", place: below }, start.players[1]],
+      guests: [pat, { ...gus, asked: true }],
+    })
+  })
+})
+
 describe("turning a guest away", () => {
   it("sends them off once the conversation ends", () => {
     const start = talking("needsRoom")
@@ -495,7 +527,6 @@ describe("turning a guest away", () => {
 
 describe("a tap at a guest while carrying a key", () => {
   const complaining: Guest = { ...gus, plan: "complain", room: "den" }
-  const paidForDen = [{ guest: "gus", room: "den", amount: 50 }]
 
   it("gives a waiting guest the key and the room, and takes the money", () => {
     const keys = { den: "rack", loft: annHas } as const
@@ -510,40 +541,54 @@ describe("a tap at a guest while carrying a key", () => {
       ],
       keys: { den: "rack", loft: gusHas },
       guests: [{ ...gus, plan: "walk", room: "loft" }],
-      payments: [{ guest: "gus", room: "loft", amount: 50 }],
+      payments: [{ guest: "gus", room: "loft", amount: 90 }],
     })
   })
 
-  it("takes the price in the config, after what others paid", () => {
-    const before = [{ guest: "pat", room: "loft", amount: 50 }]
-    const keys = { den: annHas, loft: "rack" } as const
-    const start = gameOf({ ann: below }, { keys, payments: before })
-    const config = { ...CONFIG, roomPrice: 70 }
-    const next = frozenTick(world, start, { ann: press }, config)
-    expect(next.payments).toEqual([
-      ...before,
-      { guest: "gus", room: "den", amount: 70 },
-    ])
-  })
+  it.each([
+    ["den", 70],
+    ["loft", 120],
+  ])(
+    "takes the price of the %s in the config, after what others paid",
+    (room, amount) => {
+      const before = [{ guest: "pat", room: "loft", amount: 50 }]
+      const keys: Keys = { den: "rack", loft: "rack", [room]: annHas }
+      const start = gameOf({ ann: below }, { keys, payments: before })
+      const config = { ...CONFIG, roomPrices: { den: 70, loft: 120 } }
+      const next = frozenTick(world, start, { ann: press }, config)
+      expect(next.payments).toEqual([...before, { guest: "gus", room, amount }])
+    },
+  )
 
-  it("swaps a complaining guest's key and room, without a second payment", () => {
+  it("swaps them without a payment, if the guest has paid as much already", () => {
     const start = gameOf(
       { ann: below },
       {
-        keys: { den: gusHas, loft: annHas },
-        guests: [complaining],
-        payments: paidForDen,
+        keys: { den: annHas, loft: gusHas },
+        guests: [{ ...complaining, room: "loft" }],
+        // As they did before each room had a price
+        payments: [{ guest: "gus", room: "loft", amount: 50 }],
       },
     )
+    const next = run(start, { ann: press })
+    expect(next.guests[0].room).toBe("den")
+    expect(next.payments).toBe(start.payments)
+  })
+
+  it("swaps a complaining guest's key and room, and gives back what it costs less", () => {
+    const keys = { den: annHas, loft: gusHas }
+    const guests = [{ ...complaining, room: "loft" }]
+    const paid = { guest: "gus", room: "loft", amount: 90 }
+    const start = gameOf({ ann: below }, { keys, guests, payments: [paid] })
     const next = run(start, { ann: press })
     expect(next).toStrictEqual({
       ...start,
       step: 1,
       players: [{ id: "ann", place: below, ...saying("reassigned") }],
-      keys: { den: "rack", loft: gusHas },
-      guests: [{ ...gus, plan: "walk", room: "loft", moved: true }],
+      keys: { den: gusHas, loft: "rack" },
+      guests: [{ ...gus, plan: "walk", room: "den", moved: true }],
+      payments: [paid, { guest: "gus", room: "den", amount: -40 }],
     })
-    expect(next.payments).toBe(start.payments)
   })
 
   it.each(["walk", "stay", "return"] as const)(
@@ -601,7 +646,7 @@ describe("a tap at a guest while carrying a key", () => {
       )
       const both = { ann: press, bob: press }
       const rackedAttic = guest.room ? { attic: "rack" } : {}
-      const paid = guest.room ? [] : [{ guest: "gus", room: "den", amount: 50 }]
+      const paid = [{ guest: "gus", room: "den", amount: 50 }]
 
       const next = run(start, both)
       expect(next.keys).toEqual({ ...rackedAttic, den: gusHas, loft: bobHas })
@@ -645,7 +690,7 @@ describe("a tap at a guest while carrying a key", () => {
     expect(reversed.keys).toEqual({ den: "rack", loft: gusHas })
     expect(reversed.guests).toEqual([{ ...gus, plan: "walk", room: "loft" }])
     expect(reversed.payments).toEqual([
-      { guest: "gus", room: "loft", amount: 50 },
+      { guest: "gus", room: "loft", amount: 90 },
     ])
   })
 
@@ -665,7 +710,7 @@ describe("a tap at a guest while carrying a key", () => {
         loft: { kind: "guest", id: "pat" },
       })
       expect(next.payments).toEqual([
-        { guest: "pat", room: "loft", amount: 50 },
+        { guest: "pat", room: "loft", amount: 90 },
       ])
       const talks = Object.fromEntries(
         next.players.map(({ id, talk }) => [id, talk]),
@@ -909,9 +954,8 @@ describe("talking across a counter", () => {
   it("starts a talk, and hands over the key one carries", () => {
     const keys: Keys = { den: { kind: "player", id: "ann" }, loft: "rack" }
     const start = gameOf({ ann: behind }, { keys })
-    const next = frozenTick(withCounter, start, {
-      ann: { ...NO_INPUT, interactPressed: true },
-    })
+    const input = { ...NO_INPUT, interactPressed: true }
+    const next = frozenTick(withCounter, start, { ann: input }, config)
     expect(lineTo(next, "ann")).toBe("assigned")
     expect(next.players[0].place).toEqual(behind)
     expect(next.keys.den).toEqual({ kind: "guest", id: "gus" })
@@ -970,6 +1014,8 @@ describe("guests and keys in random play", () => {
       "room-4": hook("room-4", 46400, "4"),
     },
   }
+  const roomPrices = { "room-1": 50, "room-2": 90, "room-3": 20, "room-4": 70 }
+  const config = { ...CONFIG, roomPrices }
   const spots = [atDesk, { ...atDesk, x: 48000 }, { ...atDesk, y: 30000 }]
 
   it.each([1, 2, 3, 4, 5])("are never lost or doubled, seed %i", (seed) => {
@@ -997,19 +1043,19 @@ describe("guests and keys in random play", () => {
       players: ids.map((id) => ({ id, place: { ...atDesk, y: 28000 } })),
     }
     const ways = new Map<string, Pick<PlayerInput, "moveX" | "moveY">>()
-    const see = "seeWhatICanDo"
     const choices = [
-      null,
-      null,
-      see,
-      see,
-      see,
-      see,
-      "noRoomTonight",
-      "toString",
+      ...[null, null, "offerRoom1", "offerRoom1", "offerMaster"],
+      ...["letThemChoose", "noRoomTonight", "toString"],
     ]
     const paid: GameState["payments"][number][] = []
-    const seen = { given: 0, moved: 0, turnedAway: 0, contested: 0, ended: 0 }
+    const seen = {
+      asked: 0,
+      given: 0,
+      moved: 0,
+      turnedAway: 0,
+      contested: 0,
+      ended: 0,
+    }
     const mudIds = new Set<string>()
 
     for (let step = 0; step < 2500; step += 1) {
@@ -1056,8 +1102,8 @@ describe("guests and keys in random play", () => {
       // Comparing the whole state as JSON is slow, so only some steps do it.
       const isCompared = step % 20 === 0
       const next = isCompared
-        ? frozenTick(bigInn, state, inputs)
-        : tick(bigInn, deepFreeze(state), inputs)
+        ? frozenTick(bigInn, state, inputs, config)
+        : tick(bigInn, deepFreeze(state), inputs, config)
 
       // Every key is in one place: on the rack, with one player who carries no
       // other, or with the guest whose room it is.
@@ -1086,14 +1132,23 @@ describe("guests and keys in random play", () => {
           continue
         }
         if (after === before) continue
+        // Once asked, always asked.
+        if (before.asked) expect(after.asked).toBe(true)
+        else if (after.asked) seen.asked += 1
         expect(after.plan === "wait").toBe(after.room === null)
         if (after.room === before.room || after.room === null) continue
+        const priceOf = (room: string) =>
+          config.roomPrices[room as keyof typeof config.roomPrices]
+        const price = priceOf(after.room)
+        const pay = (amount: number) =>
+          paid.push({ guest: after.id, room: after.room!, amount })
         if (before.room === null) {
-          paid.push({ guest: after.id, room: after.room, amount: 50 })
+          pay(price)
           seen.given += 1
         } else {
           expect(before.plan).toBe("complain")
           expect(next.keys[before.room]).toBe("rack")
+          pay(price - priceOf(before.room))
           seen.moved += 1
         }
       }
@@ -1143,7 +1198,7 @@ describe("guests and keys in random play", () => {
       // Going on from a copy sent as JSON gives the same.
       if (isCompared) {
         const copy = JSON.parse(JSON.stringify(state)) as GameState
-        expect(frozenTick(bigInn, copy, inputs)).toStrictEqual(next)
+        expect(frozenTick(bigInn, copy, inputs, config)).toStrictEqual(next)
       }
       state = next
     }
@@ -1155,7 +1210,7 @@ describe("guests and keys in random play", () => {
     // Whatever line they are on, a choice and a press get everyone out.
     const all = (input: PlayerInput) =>
       Object.fromEntries(ids.map((id) => [id, input]))
-    const picked = frozenTick(bigInn, state, all(pick("seeWhatICanDo")))
+    const picked = frozenTick(bigInn, state, all(pick("offerRoom1")))
     const still = picked.players.filter(({ talk }) => talk).map(({ id }) => id)
     const ended = frozenTick(
       bigInn,

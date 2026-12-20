@@ -20,7 +20,7 @@ const playAll = () => {
     *ann(me) {
       yield* me.goAndTap(theGuest)
       yield* me.hear("needsRoom")
-      yield* me.answer("seeWhatICanDo")
+      yield* me.answer("offerRoom1")
       yield* me.hearOut("willWait")
       yield* me.goAndTap(hookOf("room-2"))
       yield* me.goAndTap(theGuest)
@@ -73,5 +73,5 @@ it("has a new version whenever the game isn't the same any more", () => {
     { version: VERSION, game },
     "Two windows with and without this change can't play together. Raise " +
       "VERSION in src/net/hello.ts, and put both here",
-  ).toEqual({ version: 7, game: "c94b370adfbd" })
+  ).toEqual({ version: 8, game: "9c0ecb965c46" })
 })

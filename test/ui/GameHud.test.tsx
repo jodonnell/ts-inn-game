@@ -470,17 +470,26 @@ describe("what is shown over the game", () => {
     it("shows who speaks, what they say and the choices", async () => {
       expect(screen.getByRole("heading", { name: "Guest" })).toBeDefined()
       expect(screen.getByText(/^That storm flooded the road/)).toBeDefined()
-      expect(screen.getAllByRole("button")).toHaveLength(2)
-      expect(marked()).toEqual(["I'll see what I can do."])
+      expect(screen.getAllByRole("button")).toHaveLength(4)
+      expect(marked()).toEqual(["Room 1 is ready now. 50."])
       expect(screen.queryByRole("button", { name: "Go on" })).toBeNull()
+    })
+
+    it("has the guest name what they have paid", async () => {
+      const room = "room-2"
+      const payments = [{ guest: "soaked-guest", room, amount: 90 }]
+      await show({ ...telling("assigned"), payments })
+      expect(screen.getByText(/Here is 90 for the room/)).toBeDefined()
     })
 
     it("has only words on its buttons, and no key", async () => {
       const onButtons = () =>
         screen.getAllByRole("button").map((each) => each.textContent)
       expect(onButtons()).toEqual([
-        "I'll see what I can do.",
-        "I'm sorry, we can't take you tonight.",
+        "Room 1 is ready now. 50.",
+        "The master bedroom, if you can wait. 90.",
+        "You can choose.",
+        "I'm sorry, we have no room.",
       ])
       await tell("willWait")
       expect(onButtons()).toEqual(["Go on"])
@@ -488,25 +497,26 @@ describe("what is shown over the game", () => {
 
     it("marks the choice at the cursor, which a mouse or Tab moves", async () => {
       await tell("needsRoom")
-      const no = button("I'm sorry, we can't take you tonight.")
+      const no = button("I'm sorry, we have no room.")
       fireEvent.pointerMove(no)
       expect(controls.cursor()).toBe("noRoomTonight")
-      expect(marked()).toEqual(["I'm sorry, we can't take you tonight."])
-      act(() => button("I'll see what I can do.").focus())
-      expect(controls.cursor()).toBe("seeWhatICanDo")
-      expect(marked()).toEqual(["I'll see what I can do."])
+      expect(marked()).toEqual(["I'm sorry, we have no room."])
+      act(() => button("Room 1 is ready now. 50.").focus())
+      expect(controls.cursor()).toBe("offerRoom1")
+      expect(marked()).toEqual(["Room 1 is ready now. 50."])
     })
 
     it("picks a choice with a click, without giving it focus", async () => {
-      const no = button("I'm sorry, we can't take you tonight.")
+      const no = button("I'm sorry, we have no room.")
       expect(fireEvent.mouseDown(no)).toBe(false)
       fireEvent.click(no)
       expect(controls.takeInput("needsRoom").choice).toBe("noRoomTonight")
     })
 
     describe("with Tab and Enter", () => {
-      const yes = "I'll see what I can do."
-      const no = "I'm sorry, we can't take you tonight."
+      const yes = "Room 1 is ready now. 50."
+      const master = "The master bedroom, if you can wait. 90."
+      const no = "I'm sorry, we have no room."
       const step = async () => {
         let choice: string | null = null
         await act(async () => {
@@ -528,20 +538,23 @@ describe("what is shown over the game", () => {
       })
 
       it.each([
-        ["down", "Enter"],
-        ["up", "Enter"],
-        ["down", " "],
-      ] as const)("picks the one marked, after %s: %j", async (way, key) => {
-        presses.push(way)
-        await step()
-        expect(marked()).toEqual([no])
-        expect(document.activeElement).toBe(button(no))
-        await pressOnFocused(key)
-        expect(await step()).toBe("noRoomTonight")
-      })
+        ["down", "Enter", master, "offerMaster"],
+        ["up", "Enter", no, "noRoomTonight"],
+        ["down", " ", master, "offerMaster"],
+      ] as const)(
+        "picks the one marked, after %s: %j",
+        async (way, key, label, id) => {
+          presses.push(way)
+          await step()
+          expect(marked()).toEqual([label])
+          expect(document.activeElement).toBe(button(label))
+          await pressOnFocused(key)
+          expect(await step()).toBe(id)
+        },
+      )
 
       it("picks in the order pressed, even within a step", async () => {
-        presses.push("down")
+        presses.push("up")
         await pressOnFocused("Enter")
         expect(await step()).toBe("noRoomTonight")
         expect(marked()).toEqual([no])
@@ -565,21 +578,23 @@ describe("what is shown over the game", () => {
         fireEvent.pointerDown(button(yes))
         expect(marked()).toEqual([yes])
         fireEvent.click(button(yes))
-        expect(await step()).toBe("seeWhatICanDo")
+        expect(await step()).toBe("offerRoom1")
       })
     })
 
     it("never takes focus that isn't on a choice", async () => {
       await tell("needsRoom")
-      presses.push("down")
+      presses.push("up")
       await tell("needsRoom")
-      expect(marked()).toEqual(["I'm sorry, we can't take you tonight."])
+      expect(marked()).toEqual(["I'm sorry, we have no room."])
       expect(document.activeElement).toBe(document.body)
     })
 
     it("goes on from an answer with a click", async () => {
       await tell("willWait")
-      expect(screen.getByText("Thank you. I'll wait here.")).toBeDefined()
+      expect(
+        screen.getByText("Thank you. I'll wait here for the key."),
+      ).toBeDefined()
       const goOn = button("Go on")
       expect(fireEvent.mouseDown(goOn)).toBe(false)
       fireEvent.click(goOn)
@@ -587,7 +602,7 @@ describe("what is shown over the game", () => {
     })
 
     it("never leaves focus on a button of the next line", async () => {
-      button("I'll see what I can do.").focus()
+      button("Room 1 is ready now. 50.").focus()
       await tell("willWait")
       expect(document.activeElement).toBe(document.body)
     })

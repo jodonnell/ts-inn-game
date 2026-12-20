@@ -3,14 +3,17 @@ import { DIALOGUE, type LineId } from "./dialogue"
 import type { PlayerInput } from "./input"
 import { keyCarriedBy } from "./keys"
 import { isInReach, isWithin } from "./reach"
-import type { GameState, Guest, KeyHolder, Player } from "./state"
+import type { GameState, Guest, KeyHolder, Payment, Player } from "./state"
 import type { Place, Rect, World } from "./world"
 
 /** What a tap at a guest does. */
 export type TalkTap = Readonly<{ kind: "talk"; guest: string }>
 
 /** What ending a conversation can do to its guest. */
-export type Outcome = Readonly<{ kind: "turnAway"; guest: string }>
+export type Outcome = Readonly<{
+  kind: "turnAway" | "letChoose"
+  guest: string
+}>
 
 /** What a guest can be reached by: a square standing on their feet. */
 const bodyOf = ({ place }: Guest, { guestSize }: Config): Rect => ({
@@ -92,9 +95,16 @@ export const keyToGive = (
   return guests.some((other) => other.room === room) ? null : room
 }
 
+/** What a guest has paid in all, less what they were given back. */
+export const paidBy = (payments: readonly Payment[], guestId: string) =>
+  payments
+    .filter(({ guest }) => guest === guestId)
+    .reduce((sum, { amount }) => sum + amount, 0)
+
 /**
- * Gives a guest the key that `keyToGive` says, and its room. They pay for their
- * first. For another, their old key goes back on the rack.
+ * Gives a guest the key that `keyToGive` says, and its room. They pay what it
+ * costs. If they had another, its key goes back on the rack, and they only pay
+ * the difference, or get it back.
  */
 const handKey = <T extends Handover>(
   state: T,
@@ -106,6 +116,7 @@ const handKey = <T extends Handover>(
   const room = keyToGive(state, playerId, guest.id)
   if (room === null) return state
   const holder: KeyHolder = { kind: "guest", id: guest.id }
+  const amount = config.roomPrices[room] - paidBy(payments, guest.id)
   const settled: Guest = {
     ...guest,
     plan: "walk",
@@ -121,9 +132,9 @@ const handKey = <T extends Handover>(
     },
     guests: guests.map((each) => (each === guest ? settled : each)),
     payments:
-      guest.room === null
-        ? [...payments, { guest: guest.id, room, amount: config.roomPrice }]
-        : payments,
+      amount === 0
+        ? payments
+        : [...payments, { guest: guest.id, room, amount }],
   }
 }
 
@@ -161,6 +172,17 @@ export const turnAway = <T extends Pick<GameState, "guests">>(
     ? { ...state, guests: state.guests.filter((guest) => !isLeaving(guest)) }
     : state
 }
+
+/** A guest who could choose their room is one who was asked from then on. */
+export const letChoose = <T extends Pick<GameState, "guests">>(
+  state: T,
+  guestId: string,
+): T => ({
+  ...state,
+  guests: state.guests.map((guest) =>
+    guest.id === guestId ? { ...guest, asked: true } : guest,
+  ),
+})
 
 /**
  * A step of a player's conversation, and the outcome if it ends with one. A

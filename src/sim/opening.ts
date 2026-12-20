@@ -8,6 +8,7 @@ export const openingGuests = ({ desk }: World): readonly Guest[] => [
     place: desk,
     plan: "wait",
     room: null,
+    asked: false,
     moved: false,
     looked: 0,
     wet: true,

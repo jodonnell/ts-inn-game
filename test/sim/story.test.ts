@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { clockAt } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
+import { DIALOGUE } from "@/src/sim/dialogue"
 import { NO_INPUT } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { innWorld } from "@/src/sim/rooms"
@@ -33,7 +34,12 @@ const guestIs =
 const heldByGuest = { kind: "guest", id: "soaked-guest" }
 const heldBy = (id: string) => ({ kind: "player", id })
 const paidFor = (room: string) => [
-  { guest: "soaked-guest", room, amount: CONFIG.roomPrice },
+  { guest: "soaked-guest", room, amount: CONFIG.roomPrices[room] },
+]
+/** They paid for room 2, and then got back what room 1 costs less. */
+const PAID_AND_MOVED = [
+  ...paidFor(ROOM_2),
+  { guest: "soaked-guest", room: ROOM_1, amount: -40 },
 ]
 const contained = ({ fixtures }: GameState) => fixtures["leak-1"].done
 
@@ -68,11 +74,15 @@ const expectGuestSettledIn = ({ state }: Story, room: string) => {
 }
 
 /** Greets the waiting guest, and leaves them at the desk. */
-function* promiseARoom(me: Person): Script {
+function* promiseARoom(
+  me: Person,
+  offer: "offerRoom1" | "offerMaster" | "letThemChoose" = "offerRoom1",
+): Script {
   yield* me.goAndTap(theGuest)
   yield* me.hear("needsRoom")
-  yield* me.answer("seeWhatICanDo")
-  yield* me.hearOut("willWait")
+  yield* me.answer(offer)
+  const { next } = DIALOGUE.needsRoom.choices.find(({ id }) => id === offer)!
+  yield* me.hearOut(next)
 }
 
 /** Takes a key and gives it to the waiting guest, who sets off. */
@@ -157,6 +167,32 @@ describe("a guest given room 1", () => {
   })
 })
 
+describe("a guest given another room than they were offered", () => {
+  it.each([
+    ["offerMaster", ROOM_1],
+    ["letThemChoose", ROOM_1],
+    ["offerRoom1", ROOM_2],
+  ] as const)("takes it, and pays for it: %s, then %s", (offer, room) => {
+    const story = new Story(["ann", "bob"])
+    story.play({
+      *ann(me) {
+        yield* promiseARoom(me, offer)
+        yield* me.goThroughDoorTo("hallway")
+      },
+      // The friend may not have heard what was said.
+      *bob(me) {
+        yield* me.waitUntil("Ann is done talking", ({ players }) =>
+          players.some(({ place }) => place.map === "hallway"),
+        )
+        yield* giveFirstKey(me, story, room)
+      },
+    })
+    expect(guestIn(story.state)).toMatchObject({
+      ...{ plan: "walk", room, asked: offer === "letThemChoose" },
+    })
+  })
+})
+
 describe("a guest given room 2 while it leaks", () => {
   it("comes back, and one player moves them to room 1", () => {
     const story = new Story(["ann"])
@@ -196,8 +232,7 @@ describe("a guest given room 2 while it leaks", () => {
     })
     expectGuestSettledIn(story, ROOM_1)
     expect(guestIn(story.state).moved).toBe(true)
-    // They paid once.
-    expect(story.state.payments).toEqual(paidFor(ROOM_2))
+    expect(story.state.payments).toEqual(PAID_AND_MOVED)
     expect(contained(story.state)).toBe(true)
     expectNothingHalfDone(story)
   })
@@ -240,7 +275,7 @@ describe("a guest given room 2 while it leaks", () => {
       },
     })
     expectGuestSettledIn(story, ROOM_1)
-    expect(story.state.payments).toEqual(paidFor(ROOM_2))
+    expect(story.state.payments).toEqual(PAID_AND_MOVED)
     expect(contained(story.state)).toBe(true)
     expectNothingHalfDone(story)
   })
@@ -280,7 +315,7 @@ describe("a friend who never comes back", () => {
       },
     })
     expectGuestSettledIn(story, ROOM_1)
-    expect(story.state.payments).toEqual(paidFor(ROOM_2))
+    expect(story.state.payments).toEqual(PAID_AND_MOVED)
     expectNothingHalfDone(story)
   })
 })
@@ -290,7 +325,7 @@ describe("a guest given room 2 with its leak contained", () => {
     const story = new Story(["ann"])
     story.play({
       *ann(me) {
-        yield* promiseARoom(me)
+        yield* promiseARoom(me, "offerMaster")
         yield* me.goThroughDoorTo(ROOM_2)
         yield* me.containLeak()
         expect(guestIn(story.state)).toMatchObject({
@@ -376,7 +411,7 @@ describe("a guest given room 2 with its leak contained", () => {
     const story = new Story(["ann", "bob"])
     raceTheGuest(story, (me) => makeUpForIt(me, story))
     expect(contained(story.state)).toBe(true)
-    expect(story.state.payments).toEqual(paidFor(ROOM_2))
+    expect(story.state.payments).toEqual(PAID_AND_MOVED)
     story.play({ bob: (me) => me.goThroughDoorTo("hallway") })
     expectNothingHalfDone(story)
   })
@@ -394,7 +429,7 @@ describe("a guest given room 2 with its leak contained", () => {
       },
     })
     expect(contained(story.state)).toBe(true)
-    expect(story.state.payments).toEqual(paidFor(ROOM_2))
+    expect(story.state.payments).toEqual(PAID_AND_MOVED)
     expectNothingHalfDone(story)
   })
 })

@@ -11,6 +11,8 @@ import type { Words } from "./words"
 
 type ConversationProps = Readonly<{
   line: LineId
+  /** What the guest has paid. */
+  paid: number
   words: Words
   controls: Controls
 }>
@@ -19,7 +21,12 @@ type ConversationProps = Readonly<{
  * What a guest says to the player, and the answers to pick from. The keys go
  * through the controls, as they do for the rest of the game: see `cursor`.
  */
-export const Conversation = ({ line, words, controls }: ConversationProps) => {
+export const Conversation = ({
+  line,
+  paid,
+  words,
+  controls,
+}: ConversationProps) => {
   const headingId = useId()
   const { choices } = DIALOGUE[line]
   const cursor = useSyncExternalStore(controls.watchCursor, controls.cursor)
@@ -49,7 +56,7 @@ export const Conversation = ({ line, words, controls }: ConversationProps) => {
       onMouseDown={(event) => event.preventDefault()}
     >
       <h2 id={headingId}>{words.guest()}</h2>
-      <p>{words.line(line)}</p>
+      <p>{words.line(line, paid)}</p>
       {choices.length > 0 ? (
         <ul ref={list} onKeyDown={confirmWithKey}>
           {choices.map(({ id }) => (

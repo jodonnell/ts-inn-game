@@ -195,6 +195,18 @@ describe("a conversation", () => {
     })
   })
 
+  it("says what its guest has paid, less what they got back", () => {
+    expect(hudFor(state)?.paid).toBe(0)
+    const guest = "soaked-guest"
+    const payments = [
+      { guest, room: "room-2", amount: 90 },
+      { guest: "another", room: "room-2", amount: 90 },
+      { guest, room: "room-1", amount: -40 },
+    ]
+    expect(hudFor({ ...state, payments })?.paid).toBe(50)
+    expect(hudFor({ ...state, payments }, "bob")?.paid).toBe(0)
+  })
+
   it("is seen by others in the room, and nobody else", () => {
     expect(hudFor(state, "bob")).toMatchObject({
       line: null,

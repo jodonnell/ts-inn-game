@@ -61,6 +61,8 @@ export type Guest = Readonly<{
   plan: "wait" | "walk" | "inspect" | "stay" | "return" | "complain"
   /** The room they were given last, by the name of its map. */
   room: string | null
+  /** They could choose their room themselves, and have said which. */
+  asked: boolean
   /** They were given another room after their first. */
   moved: boolean
   /** How many steps they have looked at a leak in their room, inspecting it. */
@@ -71,7 +73,10 @@ export type Guest = Readonly<{
   sinceMud: number
 }>
 
-/** Money taken from a guest for a room, by the name of the room's map. */
+/**
+ * Money taken from a guest for a room, by the name of the room's map. Below zero
+ * it was given back, as that room costs less than the one they had.
+ */
 export type Payment = Readonly<{ guest: string; room: string; amount: number }>
 
 /**

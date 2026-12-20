@@ -61,6 +61,13 @@ describe("the inn", () => {
     }
   })
 
+  it("has a price for each guest room, with the master bedroom's higher", () => {
+    expect(CONFIG.roomPrices).toEqual({ "room-1": 50, "room-2": 90 })
+    expect(Object.keys(CONFIG.roomPrices)).toEqual(
+      Object.keys(innWorld.guestRooms),
+    )
+  })
+
   it("starts with two made beds, and a leak in room 2", () => {
     const fixtures = Object.entries(innWorld.maps).flatMap(([map, room]) =>
       room.fixtures.map((fixture) => [
