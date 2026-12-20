@@ -20,10 +20,11 @@ export type MarkerRef = Readonly<{ map: string; marker: string }>
 /**
  * Opened with a press by someone near it, who arrives at the marker. It is the
  * floor in front of it. `facing` is which way it looks into its room: south from
- * the back wall if missing, east from the left one or west from the right one.
+ * the back wall if missing, east from the left one, west from the right one or
+ * north from the front one.
  */
 export type Door = Rect &
-  Readonly<{ to: MarkerRef; facing?: "south" | "east" | "west" }>
+  Readonly<{ to: MarkerRef; facing?: "south" | "east" | "west" | "north" }>
 
 /** Something that stands on the floor and only blocks walking, like a wall. */
 export type Furniture = Rect &

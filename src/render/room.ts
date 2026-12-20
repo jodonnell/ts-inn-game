@@ -59,6 +59,11 @@ const sillShapes = (room: RoomMap, config: Config) => {
       if (facing === "south") {
         return { x: start, z: wall - 0.05, width: DOOR.width, depth: 0.2 }
       }
+      // All the way through an open one
+      if (facing === "north") {
+        const depth = 0.15 + WALL_THICKNESS
+        return { x: start, z: wall - 0.15, width: DOOR.width, depth }
+      }
       const isOpen = facing === "west"
       return {
         ...{ z: start, depth: DOOR.width },
@@ -200,11 +205,8 @@ const frontDoor = (middle: number, z: number) => {
  */
 const CUT = { post: 0.96, door: 0.9 }
 
-/**
- * A doorway in the wall on the right, which one sees from behind. It is cut as
- * that wall is, but not as low, with its door open to the outside.
- */
-const openDoorway = ({ wall: x, middle }: DoorPlace) => {
+/** The posts to both sides of a doorway in the wall on the right. */
+const doorwayPosts = ({ wall: x, middle }: DoorPlace) => {
   const { width, frame } = DOOR
   const north = middle - width / 2
   const post = (z: number) => [
@@ -224,17 +226,75 @@ const openDoorway = ({ wall: x, middle }: DoorPlace) => {
       ),
     ),
   ]
-  const leaf = { x: x + WALL_THICKNESS + 0.03, z: north, width, depth: 0.05 }
-  const face = leaf.z + leaf.depth
+  return [...post(north - frame), ...post(north + width)]
+}
+
+/** How thick an open door is, and the panels on the side of it that is seen. */
+const LEAF = { thick: 0.05, panel: 0.025, panels: [0.16, 0.71] }
+
+/**
+ * A doorway in the wall on the right, which one sees from behind. It is cut as
+ * that wall is, but not as low, with its door open to the outside.
+ */
+const openDoorway = (door: DoorPlace) => {
+  const { width } = DOOR
+  const north = door.middle - width / 2
+  const leaf = { x: door.wall + WALL_THICKNESS + 0.03, z: north }
+  const face = leaf.z + LEAF.thick
   const knob = { x: leaf.x + width - 0.1, z: face + 0.07 }
   return [
-    ...[...post(north - frame), ...post(north + width)],
-    wooden(block(leaf, 0.01, CUT.door, DOOR_COLOR, 0)),
-    ...[0.16, 0.71].map((from) =>
+    ...doorwayPosts(door),
+    wooden(
+      block(
+        { ...leaf, width, depth: LEAF.thick },
+        0.01,
+        CUT.door,
+        DOOR_COLOR,
+        0,
+      ),
+    ),
+    ...LEAF.panels.map((from) =>
       wooden(
         raised(
-          { x: leaf.x + from, z: face, width: 0.43, depth: 0.025 },
+          { x: leaf.x + from, z: face, width: 0.43, depth: LEAF.panel },
           ...([0.16, 0.44, 0xa5583a, "south", 0.05] as const),
+        ),
+      ),
+    ),
+    cover(ball(knob, 0.74, 0.065, BRASS), "plain", POLISHED),
+  ]
+}
+
+/**
+ * A doorway in the wall at the front, cut like one on the right. Its door is
+ * open to the outside at its west end, where it hides nothing of the doorway.
+ */
+const frontDoorway = (door: DoorPlace) => {
+  const { width } = DOOR
+  const west = door.middle - width / 2
+  const leaf = { x: west, z: door.wall + WALL_THICKNESS + 0.03 }
+  const face = leaf.x + LEAF.thick
+  const knob = { x: face + 0.07, z: leaf.z + width - 0.1 }
+  // Those of a doorway on the right, turned: what was to the east is to the south.
+  const posts = doorwayPosts({ ...door, middle: -door.middle }).map((shape) =>
+    shape.rotateY(-Math.PI / 2),
+  )
+  return [
+    ...posts,
+    wooden(
+      block(
+        { ...leaf, width: LEAF.thick, depth: width },
+        0.01,
+        CUT.door,
+        DOOR_COLOR,
+        0,
+      ),
+    ),
+    ...LEAF.panels.map((from) =>
+      wooden(
+        raised(
+          { x: face, z: leaf.z + from, width: LEAF.panel, depth: 0.43 },
+          ...([0.16, 0.44, 0xa5583a, "east", 0.05] as const),
         ),
       ),
     ),
@@ -245,6 +305,7 @@ const openDoorway = ({ wall: x, middle }: DoorPlace) => {
 const doorShapes = (door: DoorPlace) => {
   const { facing, middle, wall, isFront } = door
   if (facing === "west") return openDoorway(door)
+  if (facing === "north") return frontDoorway(door)
   const shut = (at: number) => [
     ...frameShapes(at, wall),
     ...(isFront ? frontDoor : innerDoor)(at, wall),

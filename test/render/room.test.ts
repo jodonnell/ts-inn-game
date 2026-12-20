@@ -8,7 +8,7 @@ import { drawnWalls } from "@/src/render/walls"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { isStuck } from "@/src/sim/walking"
-import type { Point, Rect, RoomMap } from "@/src/sim/world"
+import type { Door, Point, Rect, RoomMap } from "@/src/sim/world"
 import { coversOf, createSight, isInSight, seenAt } from "./looking"
 
 const build = (map: string) =>
@@ -361,6 +361,71 @@ describe("a room", () => {
         ).toBe(true)
       }
     }
+  })
+})
+
+describe("a room with a door in its front wall", () => {
+  const { hallway } = innWorld.maps
+  const { unitsPerTile } = CONFIG
+  const front: RoomMap = {
+    ...hallway,
+    doors: [
+      {
+        ...{ x: 3 * unitsPerTile, y: 9 * unitsPerTile },
+        ...{ width: 2 * unitsPerTile, height: unitsPerTile },
+        ...{
+          facing: "north" as const,
+          to: { map: "room-1", marker: "entrance" },
+        },
+      },
+    ],
+  }
+  const build = () => buildRoom(front, new MeshLambertMaterial())
+
+  it("has it stand open, with a post to each side", () => {
+    const room = build()
+    for (const x of [3.6, 4, 4.4]) {
+      expect(seenAt(room, { x, y: 0.02, z: 10.1 })).toBe("floor")
+    }
+    for (const x of [3.28, 4.72]) {
+      // Taller than the wall they stand in, or they would be lost in it
+      expect(seenAt(room, { x, y: 0.8, z: 10.14 })).toBe("doors")
+    }
+    expect(seenAt(room, { x: 2.6, y: 0.45, z: 10.14 })).toBe("walls")
+  })
+
+  it("has it as tall as the one on the right, turned along the wall", () => {
+    const boundsOf = (room: RoomMap) => {
+      const built = buildRoom(room, new MeshLambertMaterial())
+      const doors = built.getObjectByName("doors")!
+      return new Box3().setFromObject(doors).getSize(new Vector3())
+    }
+    const right: Door = {
+      ...front.doors[0],
+      ...{ x: 16 * unitsPerTile, y: 7 * unitsPerTile },
+      ...{ width: unitsPerTile, height: 2 * unitsPerTile },
+      facing: "west",
+    }
+    const inFront = boundsOf(front)
+    const onRight = boundsOf({ ...hallway, doors: [right] })
+    expect(inFront.y).toBeCloseTo(onRight.y)
+    expect([inFront.x, inFront.z]).toEqual([
+      expect.closeTo(onRight.z),
+      expect.closeTo(onRight.x),
+    ])
+  })
+
+  it("has a threshold through it", () => {
+    const { geometry } = build().getObjectByName("floor") as Mesh
+    const places = geometry.getAttribute("position")
+    let most = -Infinity
+    for (let i = 0; i < places.count; i += 1) {
+      const [x, z] = [places.getX(i), places.getZ(i)]
+      if (x < 3.3 || x > 4.7 || z < 9.8 || z > 10.3) continue
+      most = Math.max(most, places.getY(i))
+    }
+    expect(most).toBeGreaterThan(0)
+    expect(most).toBeLessThan(0.04)
   })
 })
 

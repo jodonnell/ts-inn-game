@@ -77,7 +77,7 @@ and `=` the front desk. One character is a tile.
 Each is a PR, test first. The story tests for one and two players (`test/sim/story.test.ts`,
 `e2e/story.spec.ts`) pass after each.
 
-- [ ] 1 **Doors in a front wall.** One can be in the wall at the front of a room, facing north, and is drawn in
+- [x] 1 **Doors in a front wall.** One can be in the wall at the front of a room, facing north, and is drawn in
       that low wall, cut like a door in a right wall. No room has one yet: a test world shows it.
 - [ ] 2 **One map.** The five rooms are moved into one map, apart from each other as they are now, so nothing
       touches yet. A place has no map of its own anymore, and the room it is in comes from its floor. Tests use

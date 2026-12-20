@@ -91,11 +91,13 @@ const placeOfDoor = (
 ): DoorPlace => {
   const { x, z, width, depth } = areaOf(door, config)
   const { facing = "south" } = door
-  const middle = facing === "south" ? x + width / 2 : z + depth / 2
+  const isAlongX = facing === "south" || facing === "north"
+  const middle = isAlongX ? x + width / 2 : z + depth / 2
   const half = DOOR.width / 2 + DOOR.frame
+  const walls = { south: z, east: x, west: x + width, north: z + depth }
   return {
     ...{ facing, middle, from: middle - half, to: middle + half },
-    wall: facing === "south" ? z : facing === "east" ? x : x + width,
+    wall: walls[facing],
     isFront,
   }
 }
@@ -122,15 +124,25 @@ export const frontPanes = ({ middle }: Pick<DoorPlace, "middle">) => {
 export const drawnWalls = (room: RoomMap, config = CONFIG) => {
   const { walls, floors } = room
   const areas = floors.map((floor) => areaOf(floor, config))
-  /** One sees the back of a wall on the right, so a door there is an opening. */
-  const openings = doorPlaces(room, config).filter(
-    ({ facing }) => facing === "west",
-  )
+  /**
+   * One sees the back of a wall on the right or at the front, so a door there
+   * is an opening.
+   */
+  const places = doorPlaces(room, config)
+  const openingsIn = (facing: DoorPlace["facing"]) =>
+    places.filter((place) => place.facing === facing)
+  const [onRight, inFront] = [openingsIn("west"), openingsIn("north")]
   const withoutOpenings = (area: Area): Area[] => {
-    const inIt = openings.filter(({ wall }) => wall === area.x)
-    if (inIt.length === 0) return [area]
-    return stretches({ from: area.z, to: area.z + area.depth }, inIt).map(
-      ({ from, to }) => ({ ...area, z: from, depth: to - from }),
+    const right = onRight.filter(({ wall }) => wall === area.x)
+    if (right.length > 0) {
+      return stretches({ from: area.z, to: area.z + area.depth }, right).map(
+        ({ from, to }) => ({ ...area, z: from, depth: to - from }),
+      )
+    }
+    const front = inFront.filter(({ wall }) => wall === area.z)
+    if (front.length === 0) return [area]
+    return stretches({ from: area.x, to: area.x + area.width }, front).map(
+      ({ from, to }) => ({ ...area, x: from, width: to - from }),
     )
   }
   const parts = drawnParts(

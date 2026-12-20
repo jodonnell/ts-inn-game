@@ -94,7 +94,12 @@ export type Crowd = Readonly<{
 }>
 
 /** Which way they face who look this way. */
-const HEADINGS = { south: 0, east: Math.PI / 2, west: -Math.PI / 2 }
+const HEADINGS = {
+  south: 0,
+  east: Math.PI / 2,
+  west: -Math.PI / 2,
+  north: Math.PI,
+}
 
 const nameOf = ({ kind, id }: Who) => `${kind} ${id}`
 

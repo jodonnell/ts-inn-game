@@ -127,3 +127,35 @@ describe("a door in a side wall", () => {
     expect(wallFaces(right).flatMap(({ doors }) => doors)).toEqual([])
   })
 })
+
+describe("a door in a front wall", () => {
+  const { unitsPerTile } = CONFIG
+  const half = DOOR.width / 2 + DOOR.frame
+  const front = {
+    ...hallway,
+    doors: [
+      {
+        ...{ x: 3 * unitsPerTile, y: 9 * unitsPerTile },
+        ...{ width: 2 * unitsPerTile, height: unitsPerTile },
+        ...{
+          facing: "north" as const,
+          to: { map: "room-1", marker: "entrance" },
+        },
+      },
+    ],
+  } as const
+
+  it("opens the low wall at the front, and nothing more of it", () => {
+    const partsOf = (room: typeof hallway) =>
+      drawnWalls(room)
+        .filter(({ area }) => area.z === 10 && area.width > area.depth)
+        .map(({ area, height }) => [area.x, area.x + area.width, height])
+    const [[from, to]] = partsOf({ ...hallway, doors: [] })
+    expect(partsOf(front)).toEqual([
+      [from, expect.closeTo(4 - half), LOW_WALL_HEIGHT],
+      [expect.closeTo(4 + half), expect.closeTo(to), LOW_WALL_HEIGHT],
+    ])
+    // Nobody sees the side of it that faces into the room.
+    expect(wallFaces(front).flatMap(({ doors }) => doors)).toEqual([])
+  })
+})
