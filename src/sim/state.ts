@@ -55,8 +55,8 @@ export type Guest = Readonly<{
   place: Place
   /**
    * What they are doing. They wait at the desk to be given a room, walk to it
-   * and inspect it. They stay if it has no leak, and otherwise return to the
-   * desk and complain there.
+   * and inspect it. They stay if it is ready for them, and otherwise return to
+   * the desk and complain there.
    */
   plan: "wait" | "walk" | "inspect" | "stay" | "return" | "complain"
   /** The room they were given last, by the name of its map. */
@@ -65,7 +65,7 @@ export type Guest = Readonly<{
   asked: boolean
   /** They were given another room after their first. */
   moved: boolean
-  /** How many steps they have looked at a leak in their room, inspecting it. */
+  /** How many steps they have looked at what is wrong with their room. */
   looked: number
   /** They leave mud as they walk through the lobby and the hallway. */
   wet: boolean
@@ -97,6 +97,11 @@ export type GameState = Readonly<{
   players: readonly Player[]
   /** Every fixture of every room, by its id. */
   fixtures: Readonly<Record<string, FixtureState>>
+  /**
+   * Whether each thing that lay on a floor at first still does, by its id. Once
+   * somebody has picked it up, it is gone for good.
+   */
+  litter: Readonly<Record<string, boolean>>
   /** The only record of who holds a key: it isn't on the player too. */
   keys: Keys
   /** In every room, oldest first. */
@@ -140,6 +145,11 @@ export const createGame = (
           id,
           { done: startsDone, work: 0 },
         ]),
+      ),
+    ),
+    litter: Object.fromEntries(
+      Object.values(world.maps).flatMap((room) =>
+        room.litter.map(({ id }) => [id, true]),
       ),
     ),
     keys: Object.fromEntries(

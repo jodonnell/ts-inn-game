@@ -1,5 +1,6 @@
 import { CONFIG, type Config } from "@/src/sim/config"
 import { playStepAt } from "@/src/sim/clock"
+import { litterIn } from "@/src/sim/litter"
 import { hearsBell } from "@/src/sim/opening"
 import { sceneRings, sceneStrikes, sceneTexts } from "@/src/sim/scene"
 import type { GameState } from "@/src/sim/state"
@@ -7,7 +8,8 @@ import { nearnessOf, strikesOf, type Strike } from "@/src/sim/storm"
 import type { World } from "@/src/sim/world"
 
 /** What can be heard in the inn. */
-export type Sound = "bell" | "drip" | "thunderclap" | "rumble" | "buzz"
+export type Sound =
+  "bell" | "drip" | "thunderclap" | "rumble" | "buzz" | "rustle"
 
 /** From strikes at least this near, thunder cracks before it rolls. */
 const CRACKS = 0.5
@@ -82,6 +84,8 @@ export const createEars = ({
     const room = roomIn(state)
     if (room === undefined) return
     if (dropsLanded(state) > dropsLanded(last) && hasLeak(room)) play("drip")
+    const lying = (then: GameState) => litterIn(world, then, room).length
+    if (lying(state) < lying(last)) play("rustle")
     const due = isScene
       ? dueIn(cues.scene, last.step, state.step)
       : dueIn(cues.play, playStepAt(last), playStepAt(state))

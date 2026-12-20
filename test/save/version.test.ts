@@ -84,6 +84,10 @@ const SHAPE = [
   "keys.room-2.id: string",
   "keys.room-2.kind: string",
   "keys.room-2: string",
+  "litter.bottle-1: boolean",
+  "litter.pillow-1: boolean",
+  "litter.towels-1: boolean",
+  "litter.tray-1: boolean",
   "mud[].height: number",
   "mud[].id: string",
   "mud[].map: string",
@@ -163,7 +167,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       lobby: "51200 x 48000, 5052f9ae2263",
       "manager-room": "32000 x 32000, e193dcb45e4f",
       "room-1": "108800 x 57600, c6afbfde2ade",
-      "room-2": "108800 x 57600, c4aaa7fb214c",
+      "room-2": "108800 x 57600, 75c411568785",
     },
   })
 })

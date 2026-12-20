@@ -6,7 +6,9 @@ import { isDeepStrictEqual } from "node:util"
 import { host, press, status, test } from "./helpers/friends"
 import { LOOPBACK } from "./helpers/localNetwork"
 import {
+  BED,
   BEHIND_DESK,
+  BY_BED,
   BY_LEAK,
   LEAK,
   cleanMud,
@@ -21,6 +23,7 @@ import {
   goToLobby,
   hasStarted,
   leaveRoom,
+  pickUp,
   takeKey,
   walkUpTo,
 } from "./helpers/newGame"
@@ -154,7 +157,7 @@ test("two friends play the whole story, and one drops out of it and comes back",
   const wokeUp = Object.values(CONFIG.scene.steps).reduce((a, b) => a + b)
   await bothShow(({ playFrom }) => playFrom, wokeUp)
 
-  // Ana greets the guest across the desk, while Bo starts on the leak.
+  // Ana greets the guest across the desk, while Bo starts on Room 2.
   await Promise.all([
     (async () => {
       await goToLobby(ana)
@@ -170,6 +173,7 @@ test("two friends play the whole story, and one drops out of it and comes back",
     (async () => {
       await goToHallway(bo, "p2")
       await goIntoRoom(bo, "room-2", "p2")
+      await pickUp(bo, "towels", "p2")
       await walkUpTo(bo, BY_LEAK, "Contain the leak", "p2")
       await bo.keyboard.down("e")
     })(),
@@ -187,8 +191,15 @@ test("two friends play the whole story, and one drops out of it and comes back",
   await expect
     .poll(async () => leak(await getState(ana)), { timeout: 20_000 })
     .toEqual({ done: false, work: 0 })
+  // But what he picked up stays picked up.
+  const ON_FLOOR = {
+    ...{ "towels-1": false, "pillow-1": true },
+    ...{ "bottle-1": true, "tray-1": true },
+  }
+  const litter = (state: GameState) => state.litter
+  expect(litter(await getState(ana))).toEqual(ON_FLOOR)
 
-  // Ana goes on alone: the guest gets the leaking room, and comes back.
+  // Ana goes on alone: the guest gets the room as it is, and comes back.
   await takeKey(ana, "room-2")
   await walkUpTo(ana, BEHIND_DESK, "Give the Room 2 key")
   await ana.keyboard.press("e")
@@ -207,8 +218,10 @@ test("two friends play the whole story, and one drops out of it and comes back",
   await bothShow(guestPlan, ["complain"])
   await bothShow(({ payments }) => payments, PAID)
   await bothShow(({ keys }) => keys, { "room-1": "rack", "room-2": GUEST })
+  await bothShow(litter, ON_FLOOR)
 
-  // They change places: Bo fetches the other key, and Ana goes to the leak.
+  // They change places: Bo picks up the rest and fetches the other key, and Ana
+  // sees to the leak and the bed.
   await Promise.all([
     (async () => {
       await ana.keyboard.press("e")
@@ -218,8 +231,16 @@ test("two friends play the whole story, and one drops out of it and comes back",
       await goIntoRoom(ana, "room-2")
       await walkUpTo(ana, BY_LEAK, "Contain the leak")
       await ana.keyboard.down("e")
+      await expect
+        .poll(async () => leak(await getState(ana)).done, { timeout: 20_000 })
+        .toBe(true)
+      await ana.keyboard.up("e")
+      await walkUpTo(ana, BY_BED, "Make the bed")
+      await ana.keyboard.down("e")
     })(),
     (async () => {
+      for (const kind of ["pillow", "tray", "bottle"] as const)
+        await pickUp(bo, kind, "p2")
       await leaveRoom(bo, "room-2", "p2")
       await goBackToLobby(bo, "p2")
       await goBehindDesk(bo, "p2")
@@ -234,6 +255,7 @@ test("two friends play the whole story, and one drops out of it and comes back",
   await hearOut(bo, "Here is the old key for the rack.")
   await bothShow(({ payments }) => payments, [...PAID, PAID_BACK])
   await bothShow(leak, { done: true, work: 0 })
+  await bothShow(({ fixtures }) => fixtures[BED.id], { done: true, work: 0 })
   await ana.keyboard.up("e")
   await bothShow(guestPlan, ["stay"])
 
@@ -285,6 +307,10 @@ test("two friends play the whole story, and one drops out of it and comes back",
   // It is also remembered that they could choose.
   const asked = ({ guests }: GameState) => guests.map(({ asked }) => asked)
   expect(changesOf(seen, asked)).toEqual([[false], [true]])
+  const left = changesOf(seen, (state) =>
+    Object.values(litter(state)).filter(Boolean),
+  )
+  expect(left.map(({ length }) => length)).toEqual([4, 3, 2, 1, 0])
   const rack = { "room-1": "rack", "room-2": "rack" }
   const held = (id: string) => ({ kind: "player", id })
   expect(changesOf(seen, ({ keys }) => keys)).toEqual([

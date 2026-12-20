@@ -11,6 +11,31 @@ export const smooth = (share) => {
   return t * t * (3 - 2 * t)
 }
 
+/** Anything from -1 to 1, the same every time (mulberry32, as in the game). */
+export const createNoise = (seed) => {
+  let state = seed
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0
+    let bits = Math.imul(state ^ (state >>> 15), state | 1)
+    bits ^= bits + Math.imul(bits ^ (bits >>> 7), bits | 61)
+    return ((bits ^ (bits >>> 14)) >>> 0) / 2 ** 31 - 1
+  }
+}
+
+/** Keeps what is lower than this many hertz, gently. Call for each sample. */
+export const createLowPass = () => {
+  let kept = 0
+  return (value, hertz) =>
+    (kept += (value - kept) * (1 - Math.exp((-2 * Math.PI * hertz) / RATE)))
+}
+
+/** Goes up in `rise` seconds from `start`, and then dies away. */
+export const swell = (time, start, rise, fall) =>
+  time < start
+    ? 0
+    : smooth((time - start) / rise) *
+      Math.exp(-Math.max(0, time - start - rise) / fall)
+
 /** Writes samples from -1 to 1 to assets/sfx. */
 export const write = (name, samples) => {
   const file = new Uint8Array(44 + 2 * samples.length)

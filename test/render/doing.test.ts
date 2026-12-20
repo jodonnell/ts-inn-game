@@ -6,7 +6,7 @@ import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import type { LineId } from "@/src/sim/dialogue"
 import { tick } from "@/src/sim/tick"
-import type { Place } from "@/src/sim/world"
+import type { Place, Rect } from "@/src/sim/world"
 
 const tile = CONFIG.unitsPerTile
 const at = (map: string, x: number, y: number): Place => ({
@@ -185,17 +185,46 @@ describe("what someone is seen doing", () => {
       expect(towardsOf({ plan: "wait", place: aside })).toBeNull()
     })
 
-    it("is dismayed at the leak they look at", () => {
-      const looking = { plan: "inspect", room: "room-2" } as const
+    it("is dismayed at the first thing wrong that they look at", () => {
+      const room = innWorld.maps["room-2"]
       const place = innWorld.guestRooms["room-2"].guestDestination
-      const { pose, towards } = guestWith({ ...looking, place, looked: 5 })
-      expect(pose).toBe("dismay")
-      expect(towards).toEqual({
-        x: leak.x + leak.width / 2,
-        y: leak.y + leak.height / 2,
+      const looking = {
+        ...guest,
+        plan: "inspect",
+        room: "room-2",
+        place,
+      } as const
+      const [bed] = room.fixtures
+      const tray = room.litter.find(({ kind }) => kind === "tray")!
+      /** With only these still to do. */
+      const seen = (wrong: readonly { id: string }[], looked = 5) => {
+        const isWrong = (id: string) => wrong.some((each) => each.id === id)
+        const state: GameState = {
+          ...started,
+          guests: [{ ...looking, looked }],
+          fixtures: Object.fromEntries(
+            Object.keys(started.fixtures).map((id) => [
+              id,
+              { done: !isWrong(id), work: 0 },
+            ]),
+          ),
+          litter: Object.fromEntries(
+            Object.keys(started.litter).map((id) => [id, isWrong(id)]),
+          ),
+        }
+        return deed(state, "guest", guest.id)
+      }
+      const middle = ({ x, y, width, height }: Rect) => ({
+        ...{ x: x + width / 2, y: y + height / 2 },
       })
+      for (const thing of [bed, leak, tray]) {
+        expect(seen([thing])).toMatchObject({
+          ...{ pose: "dismay", towards: middle(thing) },
+        })
+      }
+      expect(seen([tray, bed]).towards).toEqual(middle(bed))
       // Nobody has seen anything yet.
-      expect(guestWith({ ...looking, place }).pose).toBe("stand")
+      expect(seen([bed], 0).pose).toBe("stand")
     })
 
     it("has their arms crossed to complain, listened to or not", () => {

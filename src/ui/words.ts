@@ -3,6 +3,7 @@ import type { Seat } from "@/src/session/claimSeat"
 import type { Clock, Season, Weekday } from "@/src/sim/clock"
 import type { ChoiceId, LineId } from "@/src/sim/dialogue"
 import type { Job } from "@/src/sim/jobs"
+import type { Litter } from "@/src/sim/world"
 import type { SaveProblem } from "@/src/save/format"
 import type { BringInProblem } from "@/src/session/menu"
 import type { RoomProblem } from "@/src/session/room"
@@ -14,6 +15,7 @@ export type TapHint =
       kind: "giveKey" | "takeKey" | "returnKey" | "goIn"
       room: string
     }>
+  | Readonly<{ kind: "pickUp"; thing: Litter["kind"] }>
 
 /** What the staff text in the opening scene: one is sick, and one quits. */
 export type TextId = "sick" | "quits"
@@ -140,7 +142,9 @@ type Texts<Id extends string> = Readonly<Record<Id, string>>
 type Language = Readonly<{
   line: Texts<LineId>
   choice: Texts<ChoiceId>
-  tap: Texts<TapHint["kind"]>
+  tap: Texts<Exclude<TapHint["kind"], "pickUp">>
+  /** What a tap would do with something on the floor. */
+  pickUp: Texts<Litter["kind"]>
   /** What holding interact would do. */
   job: Texts<Job["type"]>
   /** What someone is doing who holds it. */
@@ -215,6 +219,12 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       goHome: "Go into your room",
       goOut: "Go out to the hallway",
       goToLobby: "Go to the lobby",
+    },
+    pickUp: {
+      towels: "Pick up the towels",
+      pillow: "Pick up the pillow",
+      bottle: "Pick up the bottle",
+      tray: "Pick up the tray",
     },
     job: {
       mud: "Clean up the mud",
@@ -456,6 +466,12 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       goOut: "Salir al pasillo",
       goToLobby: "Ir al vestíbulo",
     },
+    pickUp: {
+      towels: "Recoger las toallas",
+      pillow: "Recoger la almohada",
+      bottle: "Recoger la botella",
+      tray: "Recoger la bandeja",
+    },
     job: {
       mud: "Limpiar el barro",
       bed: "Hacer la cama",
@@ -684,7 +700,10 @@ export const createWords = (locale: Locale) => {
     /** `paid` is what the guest who says it has paid. */
     line: (id: LineId, paid: number) => i18n.t(`line.${id}`, { paid }),
     choice: (id: ChoiceId) => i18n.t(`choice.${id}`),
-    tap: (hint: TapHint) => i18n.t(`tap.${hint.kind}`, { ...hint }),
+    tap: (hint: TapHint) =>
+      hint.kind === "pickUp"
+        ? i18n.t(`pickUp.${hint.thing}`)
+        : i18n.t(`tap.${hint.kind}`, { ...hint }),
     job: (type: Job["type"]) => i18n.t(`job.${type}`),
     working: (type: Job["type"]) => i18n.t(`working.${type}`),
     date: ({ weekday, season, day }: Omit<Clock, "night">) =>

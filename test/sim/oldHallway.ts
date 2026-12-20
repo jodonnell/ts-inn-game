@@ -25,7 +25,7 @@ const bare = buildWorld({
         { ...box(23, 6, 1, 1), kind: "cabinet" },
       ],
       floors: [{ ...box(1, 6, 24, 4), kind: "hallway" }],
-      ...{ windows: [], lamps: [], doors: [], fixtures: [] },
+      ...{ windows: [], lamps: [], doors: [], fixtures: [], litter: [] },
       markers: {
         "room-1-door": { x: 4, y: 8 },
         "room-2-door": { x: 12, y: 8 },

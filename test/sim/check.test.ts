@@ -43,6 +43,11 @@ describe("stateOf", () => {
     expect(read(copy(asked))).toEqual(asked)
   })
 
+  it("takes a floor on which some things still lie", () => {
+    const some = { ...state, litter: { ...state.litter, "tray-1": false } }
+    expect(read(copy(some))).toEqual(some)
+  })
+
   it("takes money given back to a guest", () => {
     const back = { ...payment, amount: -40 }
     const moved = { ...state, payments: [payment, back] }
@@ -133,6 +138,9 @@ describe("stateOf", () => {
     ["a fixture done by half", withLeak({ done: 1 })],
     ["more work than there is", withLeak({ work: 160 })],
     ["work on what is done", withLeak({ done: true, work: 1 })],
+    ["litter missing", { litter: { "tray-1": true } }],
+    ["litter there by half", { litter: { ...state.litter, "tray-1": 1 } }],
+    ["litter nobody knows", { litter: { ...state.litter, "bed-2": true } }],
     ["a key missing", { keys: { "room-1": "rack" } }],
     ["a key held by a wall", heldBy({ kind: "wall", id: "ann" })],
     ["a key held by nobody here", heldBy({ kind: "player", id: guest.id })],

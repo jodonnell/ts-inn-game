@@ -213,6 +213,19 @@ describe("buildWorld", () => {
     ])
   })
 
+  it("turns what lies on the floor into units, and needs none", () => {
+    const { den, hall } = buildMaps({
+      den: room({
+        litter: [{ ...box(2, 1, 0.5, 1), id: "cup", kind: "tray" }],
+      }),
+      hall: room(),
+    })
+    expect(den.litter).toEqual([
+      { ...box(6400, 3200, 1600, 3200), id: "cup", kind: "tray" },
+    ])
+    expect(hall.litter).toEqual([])
+  })
+
   it("follows the numbers it is given", () => {
     const world = buildWorld(smallInn(), {
       ...CONFIG,
@@ -379,6 +392,20 @@ describe("buildWorld", () => {
       'Room "den", fixture "bed": it is outside the room',
       'Room "den", fixture "cot": it is outside the room',
       'Room "den", fixture "crib": it is outside the room',
+    ])
+  })
+
+  it("reports litter like that too, by the same names as fixtures", () => {
+    const inn = smallInn()
+    const { hall, den } = inn.rooms
+    const cup = { ...box(1, 1, 1, 1), id: "cup", kind: "tray" } as const
+    hall.litter = [cup, { ...cup, id: "bed" }, { ...cup, id: "lid", width: 0 }]
+    den.litter = [cup, { ...cup, id: "mug", x: 9.1 }]
+    expect(problemsOf(inn)).toEqual([
+      'Room "hall", litter "lid": its size must be above zero',
+      'Room "den", fixture "bed": its id is already used in room "hall"',
+      'Room "den", litter "cup": its id is already used in room "hall"',
+      'Room "den", litter "mug": it is outside the room',
     ])
   })
 

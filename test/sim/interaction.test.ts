@@ -15,6 +15,7 @@ import {
   box,
   type Door,
   type Fixture,
+  type Litter,
   type Place,
   type World,
 } from "@/src/sim/world"
@@ -69,6 +70,7 @@ const worldWith = (
     lamps: [],
     scenery: NO_SCENERY,
     markers: {},
+    litter: [],
   }
   return {
     maps: {
@@ -100,6 +102,76 @@ describe("what a tap would do", () => {
     expect(answersIn(world, state)).toEqual({
       ann: { tap: { kind: "door", door }, hold: null },
       bob: { tap: null, hold: null },
+    })
+  })
+})
+
+describe("what a tap would do beside things on the floor", () => {
+  const cup = {
+    ...box(22000, 25000, 800, 800),
+    id: "cup",
+    kind: "tray",
+  } as const
+  const lid = { ...cup, ...box(23600, 25000, 800, 800), id: "lid" }
+  const pickUp = (id: string) => ({ kind: "pickUp", id })
+  const littered = (...litter: Litter[]): World => {
+    const world = worldWith([bed])
+    const { hall, den } = world.maps
+    return { ...world, maps: { den, hall: { ...hall, litter } } }
+  }
+  const tapAt = (
+    place: Place,
+    world: World,
+    change: Partial<GameState> = {},
+  ) => {
+    const state = { ...gameOf(world, { ann: place }), ...change }
+    return answersIn(world, state).ann.tap
+  }
+
+  it("is to pick up the nearest one in reach that still lies there", () => {
+    const world = littered(cup, lid)
+    expect(tapAt(inHall(22000, 28000), world)).toEqual(pickUp("cup"))
+    expect(tapAt(inHall(24000, 28000), world)).toEqual(pickUp("lid"))
+    const litter = { cup: true, lid: false }
+    expect(tapAt(inHall(24000, 28000), world, { litter })).toEqual(
+      pickUp("cup"),
+    )
+    // Its bottom edge is at 25800 and reach is 3200.
+    expect(tapAt(inHall(22400, 29001), world)).toBeNull()
+    expect(tapAt({ ...nearBoth, map: "den" }, world)).toBeNull()
+  })
+
+  /*
+   * It is gone after one press, so it never hides anything for long. The others
+   * stay, and would hide it for good.
+   */
+  it("is to pick it up before anything else, also with a key in hand", () => {
+    const at = inHall(22400, 25800)
+    const world: World = {
+      ...littered(cup),
+      guestRooms: {
+        den: {
+          ...{ hallwayEntrance: at, interiorEntrance: at },
+          ...{ guestDestination: at },
+          keySlot: { ...box(22000, 26000, 800, 800), map: "hall", label: "1" },
+        },
+      },
+    }
+    const [waiting] = createGame(innWorld, { seed: 1, players: [] }).guests
+    const guests = [{ ...waiting, place: at }]
+    const inHand = { den: { kind: "player", id: "ann" } } as const
+    for (const keys of [{ den: "rack" } as const, inHand]) {
+      expect(tapAt(at, world, { keys, guests })).toEqual(pickUp("cup"))
+    }
+    const gone = { litter: { cup: false } }
+    expect(tapAt(at, world, { ...gone, keys: inHand, guests })).toEqual({
+      ...{ kind: "returnKey", room: "den" },
+    })
+    expect(tapAt(at, { ...world, guestRooms: {} }, { guests })).toEqual(
+      pickUp("cup"),
+    )
+    expect(tapAt(at, { ...world, guestRooms: {} }, gone)).toMatchObject({
+      kind: "door",
     })
   })
 })
@@ -325,15 +397,24 @@ describe("the answers when the inn opens", () => {
     ["inside room 1", markerPlace("room-1", "entrance"), "hallway", null],
     ["inside room 2", markerPlace("room-2", "entrance"), "hallway", null],
     ["bed 1", { map: "room-1", x: 44800, y: 30400 }, null, null],
-    ["bed 2", { map: "room-2", x: 41000, y: 30400 }, null, null],
+    [
+      "bed 2, which is unmade, with a pillow beside it",
+      { map: "room-2", x: 41000, y: 30400 },
+      ...(["pillow-1", "bed-2"] as const),
+    ],
     ["the leak", { map: "room-2", x: 43000, y: 36800 }, null, "leak-1"],
-  ])("at %s", (_, place, leadsTo, fixture) => {
+  ])("at %s", (_, place, tapping, fixture) => {
     const { tap, hold } = answersIn(
       innWorld,
       gameOf(innWorld, { ann: place }),
     ).ann
-    const tapped = tap?.kind === "door" ? tap.door.to.map : tap
-    expect([tapped, hold?.id ?? null]).toEqual([leadsTo, fixture])
+    const tapped =
+      tap?.kind === "door"
+        ? tap.door.to.map
+        : tap?.kind === "pickUp"
+          ? tap.id
+          : tap
+    expect([tapped, hold?.id ?? null]).toEqual([tapping, fixture])
   })
 })
 

@@ -72,6 +72,20 @@ export const theLeak: Target = {
   maps: () => ["room-2"],
 }
 
+/** One that nobody has made yet. */
+export const theBed: Target = {
+  name: "the unmade bed",
+  isIt: ({ hold }) => hold?.type === "bed",
+  maps: () => ["room-2"],
+}
+
+/** The nearest thing that lies on the floor of room 2. */
+export const someLitter: Target = {
+  name: "something on the floor",
+  isIt: ({ tap }) => tap?.kind === "pickUp",
+  maps: () => ["room-2"],
+}
+
 export const someMud: Target = {
   name: "some mud",
   isIt: ({ hold }) => hold?.type === "mud",
@@ -258,6 +272,21 @@ export class Person {
       "the leak is contained",
       ({ fixtures }) => fixtures["leak-1"].done,
     )
+  }
+
+  *makeBed(): Script {
+    yield* this.goTo(theBed)
+    yield* this.holdUntil(
+      "the bed is made",
+      ({ fixtures }) => fixtures["bed-2"].done,
+    )
+  }
+
+  /** Nobody else may do it meanwhile, or the last one is gone before them. */
+  *pickUpAll(): Script {
+    while (Object.values(this.story.state.litter).includes(true)) {
+      yield* this.goAndTap(someLitter)
+    }
   }
 
   /**

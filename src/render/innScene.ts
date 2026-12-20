@@ -24,6 +24,7 @@ import { createBedding } from "./bedding"
 import { makeBed, unmakeBed } from "./beds"
 import { bedsIn, inBedAt } from "./inBed"
 import { createLights, shadeWindowLight } from "./lights"
+import { litterShape } from "./litter"
 import { openingAt } from "./opening"
 import { screenShapes } from "./ornaments"
 import type { Quality } from "./quality"
@@ -199,7 +200,7 @@ export const createInnScene = (world: World, config = CONFIG): InnScene => {
   )
   inn.add(crowd.group, crowd.spares)
 
-  /** Draws each fixture as it is now. */
+  /** Draws each fixture as it is now, and each thing on a floor. */
   const fixtures: ((state: GameState, fallen: number) => void)[] = []
   const addFixture = (
     room: Group,
@@ -240,6 +241,17 @@ export const createInnScene = (world: World, config = CONFIG): InnScene => {
   for (const [map, room] of Object.entries(world.maps)) {
     for (const fixture of room.fixtures) {
       addFixture(rooms.get(map)!, fixture, room.floors)
+    }
+  }
+
+  for (const [map, room] of Object.entries(world.maps)) {
+    for (const thing of room.litter) {
+      const { id, kind } = thing
+      const mesh = meshOf(litterShape(kind, areaOf(thing, config)), id)
+      rooms.get(map)!.add(mesh)
+      fixtures.push(({ litter }) => {
+        mesh.visible = litter[id]
+      })
     }
   }
 

@@ -232,6 +232,35 @@ export const BY_LEAK = {
   y: LEAK.y + 1.6 * LEAK.height,
 }
 
+const { fixtures: ROOM_2, litter: LITTER } = innWorld.maps["room-2"]
+export const BED = ROOM_2.find(({ type }) => type === "bed")!
+/** On the floor at the foot of the bed. */
+export const BY_BED = {
+  map: "room-2",
+  x: BED.x + BED.width / 2,
+  y: BED.y + BED.height + 0.5 * CONFIG.unitsPerTile,
+}
+
+/** Picks up a thing from the floor of room 2, where they are. */
+export const pickUp = async (
+  page: Page,
+  kind: (typeof LITTER)[number]["kind"],
+  playerId = "p1",
+) => {
+  const thing = LITTER.find((each) => each.kind === kind)!
+  const spot = {
+    map: "room-2",
+    x: thing.x + thing.width / 2,
+    // Clear of the bed, which the pillow lies beside
+    y: Math.max(thing.y + thing.height / 2, BY_BED.y + CONFIG.unitsPerTile / 4),
+  }
+  await walkUpTo(page, spot, `Pick up the ${kind}`, playerId)
+  await page.keyboard.press("e")
+  await expect
+    .poll(async () => (await getState(page)).litter[thing.id])
+    .toBe(false)
+}
+
 const inLobby = (x: number, y: number): Place => ({
   map: "lobby",
   x: x * CONFIG.unitsPerTile,

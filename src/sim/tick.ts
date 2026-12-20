@@ -6,6 +6,7 @@ import { inputOf, type Inputs, type PlayerInput } from "./input"
 import { interactionsOf } from "./interaction"
 import { stepJobs } from "./jobs"
 import { tapKey, withoutKeyOf, type KeyTap } from "./keys"
+import { pickUp, type PickUpTap } from "./litter"
 import { stepPress } from "./press"
 import { stepScene } from "./scene"
 import { shared } from "./shared"
@@ -41,7 +42,13 @@ type Stepped = Readonly<{
   /** The id of the job they worked on. */
   worked: string | null
   /** Something they did to what others can use too, still to be settled. */
-  did: KeyTap | TalkTap | Outcome | Readonly<{ kind: "giveUpKey" }> | null
+  did:
+    | KeyTap
+    | TalkTap
+    | PickUpTap
+    | Outcome
+    | Readonly<{ kind: "giveUpKey" }>
+    | null
 }>
 
 /**
@@ -82,7 +89,10 @@ const stepPlayer = (
 }
 
 /** What several players can act on in the same step. */
-type Shared = Pick<GameState, "players" | "keys" | "guests" | "payments">
+type Shared = Pick<
+  GameState,
+  "players" | "keys" | "litter" | "guests" | "payments"
+>
 
 /**
  * The state after everything done to what is shared, one player at a time in
@@ -90,7 +100,7 @@ type Shared = Pick<GameState, "players" | "keys" | "guests" | "payments">
  * gets it.
  */
 const settle = (
-  { keys, guests, payments }: GameState,
+  { keys, litter, guests, payments }: GameState,
   stepped: readonly Stepped[],
   config: Config,
 ): Shared =>
@@ -104,13 +114,18 @@ const settle = (
           return turnAway(current, did.guest)
         case "letChoose":
           return letChoose(current, did.guest)
+        case "pickUp":
+          return { ...current, litter: pickUp(current.litter, did) }
         case "giveUpKey":
           return { ...current, keys: withoutKeyOf(current.keys, player.id) }
         default:
           return { ...current, keys: tapKey(current.keys, did, player.id) }
       }
     },
-    { keys, guests, payments, players: stepped.map(({ player }) => player) },
+    {
+      ...{ keys, litter, guests, payments },
+      players: stepped.map(({ player }) => player),
+    },
   )
 
 /**

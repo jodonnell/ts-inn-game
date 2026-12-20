@@ -116,6 +116,24 @@ describe("the words of hints", () => {
     ])
   })
 
+  it("say what there is to pick up", () => {
+    const things = ["towels", "pillow", "bottle", "tray"] as const
+    const pickUp = (words: typeof en) =>
+      things.map((thing) => words.tap({ kind: "pickUp", thing }))
+    expect(pickUp(en)).toEqual([
+      "Pick up the towels",
+      "Pick up the pillow",
+      "Pick up the bottle",
+      "Pick up the tray",
+    ])
+    expect(pickUp(es)).toEqual([
+      "Recoger las toallas",
+      "Recoger la almohada",
+      "Recoger la botella",
+      "Recoger la bandeja",
+    ])
+  })
+
   it("say what holding does, how it goes, and what is left", () => {
     const jobs = ["mud", "bed", "leak"] as const
     expect([en.hold(), es.hold()]).toEqual(["Hold", "Mantén"])
@@ -214,6 +232,9 @@ it("has every word in both languages, none of them the same", () => {
       ),
       ...(["giveKey", "takeKey", "returnKey", "goIn"] as const).map((kind) =>
         words.tap({ kind, room: "1" }),
+      ),
+      ...(["towels", "pillow", "bottle", "tray"] as const).map((thing) =>
+        words.tap({ kind: "pickUp", thing }),
       ),
       ...[0, 1, 2, 3, 4, 5, 6].map((days) => date(days * day)),
       ...[1, 2, 3].map((seasons) => date(seasons * 31 * day)),

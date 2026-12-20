@@ -35,6 +35,8 @@ const MOMENTS: Record<string, Moment> = {
 const APART: typeof MOMENTS = {
   "as one talks and the other works in another room": (state) =>
     areApart(state) && hears("needsRoom")(state) && isAtLeak(state),
+  "with one thing picked up": ({ litter }) =>
+    Object.values(litter).includes(false),
   "as a friend is away, with a key in their hand": (state) =>
     hasKey(state) && state.players[1].away === true,
 }

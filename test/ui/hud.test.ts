@@ -101,6 +101,16 @@ describe("the hints", () => {
     })
   })
 
+  it("name the thing to pick up", () => {
+    const tray = innWorld.maps["room-2"].litter.find(
+      ({ kind }) => kind === "tray",
+    )!
+    const place = { map: "room-2", x: tray.x, y: tray.y }
+    expect(hudFor(gameWith({ ann: { place } }))?.tap).toEqual({
+      ...{ kind: "pickUp", thing: "tray" },
+    })
+  })
+
   it("offer a key only to the player who carries it", () => {
     const state = (carrier: string) =>
       gameWith(

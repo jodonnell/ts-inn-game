@@ -34,6 +34,7 @@ const room = {
   windows: [],
   lamps: [],
   scenery: NO_SCENERY,
+  litter: [],
   markers: {},
 }
 const world: World = {

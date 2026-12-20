@@ -141,6 +141,43 @@ describe("the bell", () => {
   })
 })
 
+describe("picking something up", () => {
+  /** Ann and Cat are where it happens, and Bob isn't. */
+  const when = (step: number, ...gone: string[]) => {
+    const { litter } = newGame
+    const isThere = (id: string) => !gone.includes(id)
+    return gameWith(
+      {
+        ...{ ann: { place: IN_ROOM_2 }, bob: { place: IN_ROOM_1 } },
+        cat: { place: IN_ROOM_2 },
+      },
+      {
+        step,
+        litter: Object.fromEntries(
+          Object.keys(litter).map((id) => [id, isThere(id)]),
+        ),
+      },
+    )
+  }
+
+  it("is heard once for each thing, by everyone in the room", () => {
+    const states = [
+      ...[when(1), when(2, "tray-1"), when(3, "tray-1")],
+      when(4, "tray-1", "bottle-1"),
+    ]
+    for (const id of ["ann", "cat"]) {
+      expect(heardBy(id, states)).toEqual([[], ["rustle"], [], ["rustle"]])
+    }
+    expect(heardBy("bob", states).flat()).toEqual([])
+  })
+
+  it("isn't heard of what was gone before they came", () => {
+    expect(
+      heardBy("ann", [when(1, "tray-1"), when(2, "tray-1")]).flat(),
+    ).toEqual([])
+  })
+})
+
 describe("the drip", () => {
   const { dripSteps } = CONFIG
   /** Ann is in the leaking room and Bob isn't. */

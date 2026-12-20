@@ -256,7 +256,7 @@ const room2: RoomPlan = {
     { ...box(8, 7, 2, 1), to: { map: "hallway", marker: "room-2-door" } },
   ],
   fixtures: [
-    { ...bed, id: "bed-2" },
+    { ...bed, id: "bed-2", startsDone: false },
     {
       ...box(14, 11, 2, 1),
       id: "leak-1",
@@ -264,6 +264,13 @@ const room2: RoomPlan = {
       seconds: 8,
       startsDone: false,
     },
+  ],
+  // In the open, and never in reach together with the door or the settled guest
+  litter: [
+    { ...box(6.15, 12.4, 0.9, 0.7), id: "towels-1", kind: "towels" },
+    { ...box(12.1, 8.9, 0.7, 0.5), id: "pillow-1", kind: "pillow" },
+    { ...box(11.1, 13.2, 0.8, 0.4), id: "bottle-1", kind: "bottle" },
+    { ...box(14.95, 9.6, 1.2, 0.8), id: "tray-1", kind: "tray" },
   ],
 }
 

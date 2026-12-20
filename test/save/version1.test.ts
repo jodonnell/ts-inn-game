@@ -21,12 +21,16 @@ describe.each(Object.entries(saves))("a game of version 1, %s", (_, save) => {
   const read = readSave(JSON.stringify(save))
   const state = read.ok ? read.state : null
 
-  it("still opens, with nothing in it lost", () => {
+  it("still opens, with nothing in it lost, and nothing on the floors", () => {
     expect(read).toEqual({
       ok: true,
       state: {
         ...save.state,
         guests: save.state.guests.map((guest) => ({ ...guest, asked: false })),
+        litter: {
+          ...{ "towels-1": false, "pillow-1": false },
+          ...{ "bottle-1": false, "tray-1": false },
+        },
       },
       ...("game" in save && { game: save.game }),
     })
@@ -39,6 +43,21 @@ describe.each(Object.entries(saves))("a game of version 1, %s", (_, save) => {
       expect(stateOf(now, innWorld)).toBe(now)
     }
   })
+})
+
+it("has a guest settle in who was on the way to room 2, once it is dry", () => {
+  const read = readSave(
+    JSON.stringify(saves["alone, as the guest walks to room 2"]),
+  )
+  let now = (read as { state: GameState }).state
+  now = {
+    ...now,
+    fixtures: { ...now.fixtures, "leak-1": { done: true, work: 0 } },
+  }
+  for (let i = 0; i < 60 * CONFIG.stepsPerSecond; i += 1) {
+    now = frozenTick(innWorld, now)
+  }
+  expect(now.guests).toMatchObject([{ plan: "stay", room: "room-2" }])
 })
 
 it("still reads a code of version 1", async () => {

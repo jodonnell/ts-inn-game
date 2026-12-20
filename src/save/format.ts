@@ -12,6 +12,9 @@ export type Upgrade = (state: Readonly<Record<string, unknown>>) => unknown
 /**
  * For docs/first-guest-plan.md. All its items go out at once, so until then they
  * each add to this one, and not another.
+ *
+ * Room 2 was always made up, and nothing lay on its floor. So it stays, or a guest
+ * on the way there would be unhappy with what wasn't there when they got the key.
  */
 const withFirstGuestAnew: Upgrade = ({ guests, ...state }) => ({
   ...state,
@@ -19,6 +22,11 @@ const withFirstGuestAnew: Upgrade = ({ guests, ...state }) => ({
     ...guest,
     asked: false,
   })),
+  // Written out, as the inn may have other things by the time this is read.
+  litter: {
+    ...{ "towels-1": false, "pillow-1": false },
+    ...{ "bottle-1": false, "tray-1": false },
+  },
 })
 
 /**

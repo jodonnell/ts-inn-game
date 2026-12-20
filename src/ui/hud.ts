@@ -126,6 +126,11 @@ const hintFor = (
       const isHome = world.playerStarts.some((start) => start.map === map)
       return { kind: isHome ? "goHome" : "goOut" }
     }
+    case "pickUp": {
+      const { litter } = world.maps[player.place.map]
+      const { kind } = litter.find(({ id }) => id === tap.id)!
+      return { kind: "pickUp", thing: kind }
+    }
     default:
       return { kind: tap.kind, room: labelOf(tap.room) }
   }

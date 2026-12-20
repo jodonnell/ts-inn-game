@@ -1038,6 +1038,56 @@ describe("what players judge a room by", () => {
     expect(shownIn(scene)).toContain("bed-2: unmade")
   })
 
+  it("is what lies on its floor, until it is picked up", () => {
+    const { litter } = innWorld.maps["room-2"]
+    const state = game({ ann: room2, bob: room1 })
+    const { scene, show } = sceneOf(state)
+    const ids = litter.map(({ id }) => id)
+    const isLying = (id: string) => shownIn(scene).includes(id)
+    expect(ids.filter(isLying)).toEqual(ids)
+    for (const { id, x, y, width, height } of litter) {
+      scene.updateMatrixWorld()
+      const box = new Box3().setFromObject(find(scene, id))
+      const middle = toSpace({ x: x + width / 2, y: y + height / 2 })
+      const { x: east, z: south } = box.getCenter(new Vector3())
+      expect(Math.hypot(east - middle.x, south - middle.z)).toBeLessThan(0.1)
+    }
+    const [first, ...others] = ids
+    const without = { ...state, litter: { ...state.litter, [first]: false } }
+    show(still(without), "ann")
+    expect(ids.filter(isLying)).toEqual(others)
+    show(still(state), "bob")
+    expect(ids.filter(isLying)).toEqual([])
+  })
+
+  it("has nothing in front of what lies on the floor", () => {
+    const { litter } = innWorld.maps["room-2"]
+    const state = game({ ann: room2 })
+    const { scene, show } = sceneOf(state)
+    scene.updateMatrixWorld()
+    const corners = litter.flatMap(({ id }) => {
+      const { geometry } = find(scene, id) as Mesh
+      const places = geometry.getAttribute("position")
+      return Array.from({ length: places.count / 3 }, (_, i) => ({
+        ...{ id, x: places.getX(3 * i), z: places.getZ(3 * i) },
+        y: places.getY(3 * i),
+      }))
+    })
+    const gone = Object.fromEntries(litter.map(({ id }) => [id, false]))
+    // It only falls past, for a moment.
+    find(scene, "leak-1: drop").visible = false
+    for (const done of [true, false]) {
+      const fixtures = Object.fromEntries(
+        Object.keys(state.fixtures).map((id) => [id, { done, work: 0 }]),
+      )
+      show(still({ ...state, fixtures, litter: gone }), "ann")
+      const isSeen = createSight(scene)
+      for (const { id, ...point } of corners) {
+        expect(isSeen(point), `${id}: ${JSON.stringify(point)}`).toBe(true)
+      }
+    }
+  })
+
   it("is whether the leak drips on the floor or in a bucket", () => {
     const { scene, show } = sceneOf(withFixture("leak-1", false))
     expect(shownIn(scene)).toEqual(
@@ -1856,6 +1906,13 @@ describe("the things the scene is made of", () => {
     })
     for (const step of [130, 300, 375]) {
       inn.show(still({ ...scene, step }), "ann")
+    }
+    // Something is picked up.
+    for (const lies of [true, false]) {
+      const litter = Object.fromEntries(
+        Object.keys(busy.litter).map((id) => [id, lies]),
+      )
+      inn.show(still(game({ ann: room2 }, { litter })), "ann")
     }
     // Someone leaves, and comes back.
     inn.show(still(game({ ann: hall })), "ann")

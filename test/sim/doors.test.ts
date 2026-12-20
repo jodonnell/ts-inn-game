@@ -67,6 +67,7 @@ const room = {
   windows: [],
   lamps: [],
   scenery: NO_SCENERY,
+  litter: [],
   fixtures: [],
 }
 

@@ -141,6 +141,7 @@ export const stateOf = (
   })
 
   const fixtures = Object.values(world.maps).flatMap((room) => room.fixtures)
+  const litter = Object.values(world.maps).flatMap((room) => room.litter)
   const isFixture = (workSteps: number) =>
     where(
       recordOf<FixtureState>({
@@ -165,6 +166,9 @@ export const stateOf = (
       Object.fromEntries(
         fixtures.map(({ id, workSteps }) => [id, isFixture(workSteps)]),
       ),
+    ),
+    litter: recordOf(
+      Object.fromEntries(litter.map(({ id }) => [id, isBoolean])),
     ),
     keys: recordOf(
       Object.fromEntries(

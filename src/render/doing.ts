@@ -1,4 +1,5 @@
 import type { Config } from "@/src/sim/config"
+import { faultsIn } from "@/src/sim/guests"
 import { interactionsOf } from "@/src/sim/interaction"
 import type { LineId } from "@/src/sim/dialogue"
 import type { GameState, Guest, Player } from "@/src/sim/state"
@@ -94,11 +95,8 @@ const TAKEN: Partial<Record<LineId, PoseName>> = {
   complaint: "cross",
 }
 
-const doneByGuest = (
-  world: World,
-  { players }: GameState,
-  guest: Guest,
-): Doing => {
+const doneByGuest = (world: World, state: GameState, guest: Guest): Doing => {
+  const { players } = state
   const { id, plan, room, wet, looked, place } = guest
   const host = players.find(({ talk }) => talk?.guest === id)
   if (host?.talk) {
@@ -112,10 +110,10 @@ const doneByGuest = (
     return { ...STANDING, pose, towards }
   }
   if (plan === "inspect" && looked > 0 && room !== null) {
-    const leak = world.maps[room].fixtures.find(({ type }) => type === "leak")
+    const [fault] = faultsIn(world, state, room)
     return {
       ...{ ...STANDING, pose: "dismay" },
-      towards: leak ? middleOf(leak) : null,
+      towards: fault ? middleOf(fault) : null,
     }
   }
   return STANDING

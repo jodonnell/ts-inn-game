@@ -68,7 +68,7 @@ describe("the inn", () => {
     )
   })
 
-  it("starts with two made beds, and a leak in room 2", () => {
+  it("starts with a bed made in room 1 and not in room 2, which has a leak", () => {
     const fixtures = Object.entries(innWorld.maps).flatMap(([map, room]) =>
       room.fixtures.map((fixture) => [
         map,
@@ -80,7 +80,7 @@ describe("the inn", () => {
     )
     expect(fixtures).toEqual([
       ["room-1", "bed-1", "bed", 80, true],
-      ["room-2", "bed-2", "bed", 80, true],
+      ["room-2", "bed-2", "bed", 80, false],
       ["room-2", "leak-1", "leak", 160, false],
     ])
   })
@@ -671,6 +671,39 @@ describe("the inn's scenery", () => {
     }
   })
 
+  it("leaves what is on the floor of room 2 in the open, away from its door", () => {
+    const room = innWorld.maps["room-2"]
+    const { litter, furniture, fixtures, doors, scenery } = room
+    const bodies = bodiesIn(room)
+    const { x, y } = innWorld.guestRooms["room-2"].guestDestination
+    const size = CONFIG.guestSize
+    // What they can be reached by
+    const guest = {
+      ...{ x: x - size / 2, y: y - size, width: size, height: size },
+    }
+    litter.forEach((thing, index) => {
+      const others = [
+        ...[...furniture, ...fixtures, ...doors, ...scenery.standing],
+        ...litter.slice(index + 1),
+      ]
+      for (const other of others) {
+        const name = `${thing.id} and ${JSON.stringify(other)}`
+        expect(overlap(thing, other), name).toBe(false)
+      }
+      // All of it can be walked over, so nothing stands around it.
+      const spots = bodies.map(({ x, y, width, height }) => ({
+        ...{ x: x + width / 2, y: y + height / 2 },
+      }))
+      expect(spots.some((spot) => isWithin(spot, thing))).toBe(true)
+      // Someone a moment after their friend would go out of the door instead, or
+      // start to talk to the guest who lives there.
+      const { id } = thing
+      for (const spot of spots.filter((spot) => isInReach(spot, thing, CONFIG)))
+        for (const other of [...doors, guest])
+          expect(isInReach(spot, other, CONFIG), id).toBe(false)
+    })
+  })
+
   it.each(rooms)("stands only where nobody can walk in %s", (_, room) => {
     const bodies = bodiesIn(room)
     expect(bodies.length).toBeGreaterThan(50)
@@ -756,6 +789,22 @@ describe("the inn's scenery", () => {
   })
 })
 
+describe("a new game's guest rooms", () => {
+  const bedOf = (room: RoomMap) =>
+    room.fixtures.find(({ type }) => type === "bed")!
+
+  it("have an unmade bed and four things on the floor in room 2 only", () => {
+    const messy = rooms.filter(([, { litter }]) => litter.length > 0)
+    expect(messy.map(([map]) => map)).toEqual(["room-2"])
+    const kinds = messy[0][1].litter.map(({ kind }) => kind)
+    expect(kinds.sort()).toEqual(["bottle", "pillow", "towels", "tray"])
+    const { "room-1": one, "room-2": two } = innWorld.maps
+    expect([bedOf(one), bedOf(two)].map((bed) => bed.startsDone)).toEqual([
+      ...[true, false],
+    ])
+  })
+})
+
 /*
  * The old game's rooms, read from its map files. This goes when it does (5.1).
  */
@@ -832,7 +881,10 @@ describe("the inn's layout compared with the old game's", () => {
         type: fixture.type,
         ...rect(fixture),
         ms: fixture.durationMs,
-        startsDone: fixture.initiallyClean === true,
+        // Nobody has made up room 2 here: docs/first-guest-plan.md.
+        startsDone:
+          fixture.initiallyClean === true &&
+          !(key === "room-2" && fixture.type === "bed"),
       })),
     )
   })

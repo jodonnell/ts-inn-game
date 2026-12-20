@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest"
 import { clockAt } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { DIALOGUE } from "@/src/sim/dialogue"
+import { faultsIn } from "@/src/sim/guests"
 import { NO_INPUT } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
+import { isInReach } from "@/src/sim/reach"
 import { innWorld } from "@/src/sim/rooms"
 import type { GameState, Guest } from "@/src/sim/state"
 import {
@@ -42,6 +44,9 @@ const PAID_AND_MOVED = [
   { guest: "soaked-guest", room: ROOM_1, amount: -40 },
 ]
 const contained = ({ fixtures }: GameState) => fixtures["leak-1"].done
+/** The bed is made, and nothing lies on the floor. */
+const isMadeUp = ({ fixtures, litter }: GameState) =>
+  fixtures["bed-2"].done && !Object.values(litter).includes(true)
 
 /** Nobody is in the middle of anything, and it can all happen again the same. */
 const expectNothingHalfDone = (story: Story) => {
@@ -55,7 +60,6 @@ const expectNothingHalfDone = (story: Story) => {
   }
   for (const { work } of Object.values(state.fixtures)) expect(work).toBe(0)
   expect(state.fixtures["bed-1"].done).toBe(true)
-  expect(state.fixtures["bed-2"].done).toBe(true)
   expect(state.mud).toEqual([])
   expect(story.replay()).toEqual(state)
 }
@@ -66,6 +70,7 @@ const expectGuestSettledIn = ({ state }: Story, room: string) => {
     room,
     place: guestRooms[room].guestDestination,
   })
+  expect(faultsIn(innWorld, state, room)).toEqual([])
   expect(state.keys).toEqual({
     [ROOM_1]: "rack",
     [ROOM_2]: "rack",
@@ -321,13 +326,15 @@ describe("a friend who never comes back", () => {
 })
 
 describe("a guest given room 2 with its leak contained", () => {
-  it("settles in, after one player contains it while they wait", () => {
+  it("settles in, after one player makes it up while they wait", () => {
     const story = new Story(["ann"])
     story.play({
       *ann(me) {
         yield* promiseARoom(me, "offerMaster")
         yield* me.goThroughDoorTo(ROOM_2)
         yield* me.containLeak()
+        yield* me.makeBed()
+        yield* me.pickUpAll()
         expect(guestIn(story.state)).toMatchObject({
           plan: "wait",
           place: desk,
@@ -344,19 +351,32 @@ describe("a guest given room 2 with its leak contained", () => {
   })
 
   /**
-   * Bob waits just inside room 2, and goes to contain the leak as Ann takes the
-   * key from the rack. She comes to the rack from the hallway.
+   * Bob has made up room 2 and waits just inside it, and goes to contain the leak
+   * as Ann takes the key from the rack. She comes to the rack from the hallway.
    * `thenAnn` says what she does once the guest has the key.
    */
   const raceTheGuest = (story: Story, thenAnn: (me: Person) => Script) =>
     story.play({
       *ann(me) {
         yield* me.goTo(doorTo(ROOM_2))
+        yield* me.waitUntil(
+          "Bob is ready",
+          (state) =>
+            isMadeUp(state) &&
+            isInReach(
+              state.players[1].place,
+              innWorld.maps[ROOM_2].doors[0],
+              CONFIG,
+            ),
+        )
         yield* giveFirstKey(me, story, ROOM_2)
         yield* thenAnn(me)
       },
       *bob(me) {
         yield* me.goThroughDoorTo(ROOM_2)
+        yield* me.makeBed()
+        yield* me.pickUpAll()
+        yield* me.goTo(doorTo("hallway"))
         yield* me.waitUntil(
           "Ann takes the key",
           ({ keys }) => keys[ROOM_2] !== "rack",
@@ -431,6 +451,44 @@ describe("a guest given room 2 with its leak contained", () => {
     expect(contained(story.state)).toBe(true)
     expect(story.state.payments).toEqual(PAID_AND_MOVED)
     expectNothingHalfDone(story)
+  })
+})
+
+describe("making up room 2", () => {
+  const secondsFor = (story: Story) => {
+    const steps = [
+      story.history.findIndex(({ players }) =>
+        players.some(({ place }) => place.map === ROOM_2),
+      ),
+      story.history.findIndex(isMadeUp),
+    ]
+    expect(steps).not.toContain(-1)
+    return (steps[1] - steps[0]) / CONFIG.stepsPerSecond
+  }
+
+  it("takes one player who knows where everything is 10 seconds, and two 7", () => {
+    const alone = new Story(["ann"])
+    alone.play({
+      *ann(me) {
+        yield* me.goThroughDoorTo(ROOM_2)
+        yield* me.makeBed()
+        yield* me.pickUpAll()
+      },
+    })
+    expect(Math.round(secondsFor(alone))).toBe(10)
+
+    const together = new Story(["ann", "bob"])
+    together.play({
+      *ann(me) {
+        yield* me.goThroughDoorTo(ROOM_2)
+        yield* me.makeBed()
+      },
+      *bob(me) {
+        yield* me.goThroughDoorTo(ROOM_2)
+        yield* me.pickUpAll()
+      },
+    })
+    expect(Math.round(secondsFor(together))).toBe(7)
   })
 })
 

@@ -31,7 +31,7 @@ export type Config = Readonly<{
   guestSize: number
   /** How far a guest walks in a step, in any direction. */
   guestSpeed: number
-  /** How many steps a guest puts up with a leak in their room. */
+  /** How many steps a guest puts up with a room that isn't ready for them. */
   inspectSteps: number
   /**
    * How far a wet guest walks between one patch of mud and the next. It must be

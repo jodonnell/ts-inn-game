@@ -35,6 +35,7 @@ const room = (fields: Partial<RoomMap> = {}): RoomMap => ({
   scenery: NO_SCENERY,
   markers: {},
   doors: [],
+  litter: [],
   fixtures: [],
   ...fields,
 })

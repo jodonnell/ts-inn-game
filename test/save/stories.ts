@@ -3,6 +3,7 @@ import type { GameState } from "@/src/sim/state"
 import {
   doorTo,
   hookOf,
+  someLitter,
   Story,
   theGuest,
   theLeak,
@@ -78,6 +79,7 @@ export const playTogether = () => {
       yield* me.goThroughDoorTo("room-2")
       yield* me.goTo(theLeak)
       yield* me.holdUntil("Ann is done talking", hears("willWait"))
+      yield* me.goAndTap(someLitter)
       yield* me.goTo(doorTo("hallway"))
       yield* me.goAndTap(hookOf("room-1"))
       for (let i = 0; i < 100; i += 1) yield { ...NO_INPUT, away: "briefly" }

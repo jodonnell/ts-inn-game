@@ -58,6 +58,7 @@ const world: World = {
       scenery: NO_SCENERY,
       markers: {},
       doors: [door],
+      litter: [],
       fixtures: [],
     },
     den: {
@@ -70,6 +71,7 @@ const world: World = {
       scenery: NO_SCENERY,
       markers: { inside: { x: 5000, y: 5000 } },
       doors: [],
+      litter: [],
       fixtures: [],
     },
   },
@@ -474,7 +476,7 @@ describe("the rack compared with the old game", () => {
         innBefore,
       )
       if (!tap) return "nothing"
-      if (tap.kind === "door" || tap.kind === "talk") return tap.kind
+      if (tap.kind !== "takeKey" && tap.kind !== "returnKey") return tap.kind
       return `${tap.kind === "takeKey" ? "player" : "rack"} ${tap.room}`
     }
 

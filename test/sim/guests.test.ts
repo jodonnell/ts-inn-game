@@ -139,13 +139,22 @@ const plansOver = (steps: number, start: GameState, world = innWorld) => {
   return plans
 }
 
-const leak = (done: boolean) => ({
-  fixtures: {
-    "bed-1": { done: false, work: 0 },
-    "bed-2": { done: false, work: 0 },
-    "leak-1": { done, work: 0 },
-  },
+/** Nothing is wrong in any room, but for what is said. */
+const madeUp = ({
+  undone = [],
+  lying = [],
+}: { undone?: string[]; lying?: string[] } = {}) => ({
+  fixtures: Object.fromEntries(
+    ["bed-1", "bed-2", "leak-1"].map((id) => [
+      id,
+      { done: !undone.includes(id), work: 0 },
+    ]),
+  ),
+  litter: Object.fromEntries(
+    maps["room-2"].litter.map(({ id }) => [id, lying.includes(id)]),
+  ),
 })
+const leak = (done: boolean) => madeUp({ undone: done ? [] : ["leak-1"] })
 
 describe("a guest inspecting their room", () => {
   const gusInTwo: Guest = { ...gus, room: "room-2" }
@@ -155,8 +164,10 @@ describe("a guest inspecting their room", () => {
     plan: "inspect",
   }
 
-  it("stays if it has no leak, whatever else it needs", () => {
-    const start = gameOf([gus], leak(false))
+  it("stays if it is ready, whatever the other room needs", () => {
+    const lying = maps["room-2"].litter.map(({ id }) => id)
+    const undone = ["bed-2", "leak-1"]
+    const start = gameOf([gus], madeUp({ undone, lying }))
     expect(plansOver(400, start)).toEqual([
       [0, "walk"],
       [128, "inspect"],
@@ -186,6 +197,22 @@ describe("a guest inspecting their room", () => {
     })
   })
 
+  it.each<[string, Parameters<typeof madeUp>[0]]>([
+    ["an unmade bed", { undone: ["bed-2"] }],
+    ["something on its floor", { lying: ["tray-1"] }],
+  ])("goes back to the desk from %s just like that", (_, wrong) => {
+    const start = gameOf([gusInTwo], madeUp(wrong))
+    expect(plansOver(400, start)).toEqual([
+      [0, "walk"],
+      [64, "inspect"],
+      [136, "return"],
+      [200, "complain"],
+    ])
+    // But they settle in if it is put right in time.
+    const late = { ...after(71, gameOf([looking], madeUp(wrong))), ...madeUp() }
+    expect(after(1, late).guests[0]).toStrictEqual({ ...looking, plan: "stay" })
+  })
+
   it("stays if the leak is contained within those seconds", () => {
     const start = gameOf([looking])
     const late = { ...after(71, start), ...leak(true) }
@@ -199,7 +226,8 @@ describe("a guest inspecting their room", () => {
     const beside = { ...two.guestDestination, x: 43000, y: 39000 }
     const start = gameOf([{ ...looking, looked: 71 }], {
       players: [{ id: "ann", place: beside, workIn: 0 }],
-      fixtures: { ...leak(false).fixtures, "leak-1": { done: false, work } },
+      ...madeUp(),
+      fixtures: { ...madeUp().fixtures, "leak-1": { done: false, work } },
     })
     const next = step(start, { ann: { ...NO_INPUT, interactHeld: true } })
     expect(next.fixtures["leak-1"].done).toBe(true)
@@ -222,7 +250,7 @@ describe("a guest inspecting their room", () => {
 
   it("goes by the leaks of their own room, whatever it is called", () => {
     const last = (guest: Guest) =>
-      plansOver(400, gameOf([guest]), leakInOne).at(-1)?.[1]
+      plansOver(400, gameOf([guest], leak(false)), leakInOne).at(-1)?.[1]
     expect([last(gus), last(gusInTwo)]).toEqual(["complain", "stay"])
   })
 

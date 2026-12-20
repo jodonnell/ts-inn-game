@@ -33,6 +33,9 @@ import { getPicture } from "./helpers/newGame"
  * them. About 2 is the least one can tell apart side by side.
  */
 const CLEAR = 12
+/** Small things need more, above all in the dark. */
+const CLEAR_SMALL = 30
+const SMALL = ["the bottle", "the tray"]
 
 /** How light the face of a guest is at least, of 255. */
 const CLEAR_FACE = 75
@@ -61,9 +64,10 @@ const spot = (map: string, x: number, y: number): Place => ({
   ...{ map, x: x * tile, y: y * tile },
 })
 const [bed, leak] = innWorld.maps["room-2"].fixtures
+const { litter } = innWorld.maps["room-2"]
 const inRoom = innWorld.guestRooms["room-2"].guestDestination
 const guestSpots = {
-  "room-2": spot("room-2", 11, 13),
+  "room-2": spot("room-2", 10.3, 11.2),
   hallway: spot("hallway", 13, 9),
   lobby: innWorld.desk,
 }
@@ -102,6 +106,9 @@ const ROOMS = [
     things: {
       "an unmade bed": middleOf(bed, 0.5),
       "a leak": middleOf(leak),
+      ...Object.fromEntries(
+        litter.map((thing) => [`the ${thing.kind}`, middleOf(thing, 0.1)]),
+      ),
       mud: at(mudSpots["room-2"]),
       "a guest": at(guestSpots["room-2"], 0.6),
     },
@@ -198,6 +205,7 @@ for (const { name, place, undone, things } of ROOMS) {
         {
           ...here,
           fixtures: fixtures(true),
+          litter: Object.fromEntries(litter.map(({ id }) => [id, false])),
           // With someone who isn't here
           keys: { ...here.keys, "room-1": { kind: "guest", id: "nobody" } },
         },
@@ -215,7 +223,7 @@ for (const { name, place, undone, things } of ROOMS) {
             contrast,
             `${thing} at ${hour} (step ${step}), quality ${quality}`,
           )
-          .toBeGreaterThan(CLEAR)
+          .toBeGreaterThan(SMALL.includes(thing) ? CLEAR_SMALL : CLEAR)
       }
     }
   })

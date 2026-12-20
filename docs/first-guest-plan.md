@@ -57,7 +57,16 @@ Each is a commit, test first, and the story test for two players (`e2e/story.spe
       - 5: `asked` of a guest says that they could choose. It stays, whatever room they then get.
       - 6: until the sign is there, only the answers say "master bedroom", and nothing says that it's Room 2.
 
-- [ ] 2 **Room 2 not made up.** Its bed is unmade, and things lie on its floor to pick up. Guests check for both.
+- [x] 2 **Room 2 not made up.** Its bed is unmade, and things lie on its floor to pick up. Guests check for both.
+
+      **From 2, for the next items:**
+
+      - 3: once the leak is gone, `faultsIn` in `src/sim/guests.ts` finds only beds and things on the floor.
+        Many tests still give it the leak as what is wrong with Room 2.
+      - 4: `faultsIn` lists all that is wrong with a room now. What the guest saw when they looked isn't kept yet.
+        With the bed unmade but the leak contained, they still complain of dripping water. Item 4 has to fix that.
+      - Games of version 1 find Room 2 made up, with nothing on its floor.
+
 - [ ] 3 **No more leak.** It goes from the rules, the pictures, the sounds and the tests. Games saved before this
       still open, by the first entry in `UPGRADES`.
 - [ ] 4 **Complaining, and going back.** They say what was wrong, and can be sent back to the same room once it's ready.

@@ -4,6 +4,7 @@ import { seedRandom } from "@/src/sim/random"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame } from "@/src/sim/state"
 import { isStuck } from "@/src/sim/walking"
+import { box } from "@/src/sim/world"
 
 const starts = innWorld.playerStarts
 
@@ -16,8 +17,12 @@ describe("createGame", () => {
       players: [{ id: "ann", place: starts[0] }],
       fixtures: {
         "bed-1": { done: true, work: 0 },
-        "bed-2": { done: true, work: 0 },
+        "bed-2": { done: false, work: 0 },
         "leak-1": { done: false, work: 0 },
+      },
+      litter: {
+        ...{ "towels-1": true, "pillow-1": true },
+        ...{ "bottle-1": true, "tray-1": true },
       },
       keys: { "room-1": "rack", "room-2": "rack" },
       mud: [],
@@ -36,6 +41,16 @@ describe("createGame", () => {
       ],
       payments: [],
     })
+  })
+
+  it("has everything on the floor of any room lie there", () => {
+    const cup = { ...box(1, 1, 1, 1), id: "cup", kind: "tray" } as const
+    const { maps } = innWorld
+    const lobby = { ...maps.lobby, litter: [cup] }
+    const hallway = { ...maps.hallway, litter: [{ ...cup, id: "mug" }] }
+    const world = { ...innWorld, maps: { lobby, hallway } }
+    const { litter } = createGame(world, { seed: 7, players: ["ann"] })
+    expect(litter).toEqual({ cup: true, mug: true })
   })
 
   it("starts with the opening scene if asked to, and is otherwise the same", () => {

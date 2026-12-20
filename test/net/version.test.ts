@@ -11,7 +11,14 @@ import type {
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT } from "@/src/sim/input"
 import { innWorld } from "@/src/sim/rooms"
-import { doorTo, hookOf, Story, theGuest, theLeak } from "../sim/play"
+import {
+  doorTo,
+  hookOf,
+  someLitter,
+  Story,
+  theGuest,
+  theLeak,
+} from "../sim/play"
 
 /** A game in which a bit of everything happens. */
 const playAll = () => {
@@ -32,6 +39,7 @@ const playAll = () => {
     },
     *bob(me) {
       yield* me.goThroughDoorTo("room-2")
+      yield* me.goAndTap(someLitter)
       yield* me.goTo(theLeak)
       yield* me.holdUntil("a bit is done", ({ fixtures }) => {
         return fixtures["leak-1"].work > 20
@@ -73,5 +81,5 @@ it("has a new version whenever the game isn't the same any more", () => {
     { version: VERSION, game },
     "Two windows with and without this change can't play together. Raise " +
       "VERSION in src/net/hello.ts, and put both here",
-  ).toEqual({ version: 8, game: "9c0ecb965c46" })
+  ).toEqual({ version: 8, game: "da7128f37612" })
 })

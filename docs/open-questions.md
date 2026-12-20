@@ -177,3 +177,9 @@
 - (guest 1) That they were asked counts once the conversation ends. If the player's connection is lost before, the guest asks anew. Default: so, as with turning them away.
 - (guest 1) In Spanish the master bedroom is "la habitación principal". Better words? Default: these.
 - (guest 1) Prices are bare numbers, 50 and 90, as there is no name for the money yet. Default: so.
+- (guest 2) Making up Room 2 takes 10 seconds for one player who knows where everything is and never hesitates, and 7 for two, from stepping into it. The plan says about 15 alone. How long it takes real players isn't measured. Default: the bed still takes 4 seconds, as all beds do. Its `seconds` in `src/sim/rooms.ts` is the number to raise.
+- (guest 2) If a thing on the floor is in reach, E picks it up before anything else a single press could do, also with a key in hand. It is gone after one press, so it never hides the rest for long. Default: so.
+- (guest 2) Beside both the pillow and the bed, pressing E picks up and holding it makes the bed. Default: so, as with a door and mud.
+- (guest 2) Things vanish as they are picked up, with a rustle that everyone in the room hears. The manager doesn't bend down. Nobody has listened to the rustle yet, which is made of noise as the thunder is. Default: so.
+- (guest 2) A game saved before this finds Room 2 made up and its floor empty, even one saved in the opening scene, so that no guest on their way there is let down by something new. Default: so.
+- (guest 2) A guest who finds several things wrong looks at one of them: the bed first, then the leak, then the things on the floor. Default: so, until item 4 has them say what it was.

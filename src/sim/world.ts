@@ -146,6 +146,17 @@ type StartingFixture = Rect &
     startsDone: boolean
   }>
 
+/**
+ * Something on the floor that doesn't belong there, from the start until somebody
+ * picks it up. People walk over it.
+ */
+export type Litter = Rect &
+  Readonly<{
+    /** Unique in the whole inn. */
+    id: string
+    kind: "towels" | "pillow" | "bottle" | "tray"
+  }>
+
 /** Where a room's key hangs when nobody has it. */
 export type KeySlot = Rect & Readonly<{ map: string; label: string }>
 
@@ -181,6 +192,7 @@ export type RoomPlan = Readonly<{
    */
   frontDoor?: Rect
   fixtures: readonly FixturePlan[]
+  litter?: readonly Litter[]
 }>
 
 export type GuestRoomPlan = Readonly<{
@@ -235,6 +247,7 @@ export type RoomMap = Readonly<{
   doors: readonly Door[]
   frontDoor?: Rect
   fixtures: readonly Fixture[]
+  litter: readonly Litter[]
 }>
 
 export type GuestRoom = Readonly<{
@@ -332,6 +345,10 @@ const buildRoom = (plan: RoomPlan, config: Config): RoomMap => ({
   doors: plan.doors.map((door) => ({ ...door, ...rectToUnits(door, config) })),
   ...(plan.frontDoor && { frontDoor: rectToUnits(plan.frontDoor, config) }),
   fixtures: plan.fixtures.map((fixture) => buildFixture(fixture, config)),
+  litter: (plan.litter ?? []).map((thing) => ({
+    ...thing,
+    ...rectToUnits(thing, config),
+  })),
 })
 
 const isInside = (rect: Rect, room: RoomMap) =>
@@ -364,7 +381,14 @@ const findProblems = (
     }
   }
 
-  const roomOfFixture = new Map<string, string>()
+  const roomOf = new Map<string, string>()
+  const checkId = (name: string, id: string, key: string) => {
+    const usedIn = roomOf.get(id)
+    if (usedIn !== undefined) {
+      problems.push(`${name}: its id is already used in room "${usedIn}"`)
+    }
+    roomOf.set(id, key)
+  }
   for (const [key, room] of Object.entries(maps)) {
     const roomName = `Room "${key}"`
     const roomHasSize = checkSize(roomName, room)
@@ -405,11 +429,13 @@ const findProblems = (
       if (!(fixture.workSteps > 0)) {
         problems.push(`${name}: its work must take at least one step`)
       }
-      const usedIn = roomOfFixture.get(fixture.id)
-      if (usedIn !== undefined) {
-        problems.push(`${name}: its id is already used in room "${usedIn}"`)
-      }
-      roomOfFixture.set(fixture.id, key)
+      checkId(name, fixture.id, key)
+    }
+    for (const thing of room.litter) {
+      const name = `${roomName}, litter "${thing.id}"`
+      checkSize(name, thing)
+      checkInside(name, thing)
+      checkId(name, thing.id, key)
     }
   }
 

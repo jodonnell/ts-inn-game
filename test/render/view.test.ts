@@ -35,6 +35,7 @@ const walledRoom = (width: number, height: number): RoomMap => {
     markers: {},
     doors: [],
     fixtures: [],
+    litter: [],
   }
 }
 

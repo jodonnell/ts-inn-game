@@ -43,6 +43,7 @@ const world: World = {
           scenery: NO_SCENERY,
           markers: {},
           doors: [],
+          litter: [],
         },
         fixtures,
       },
@@ -287,7 +288,7 @@ describe("the jobs of the inn", () => {
   it.each<[string, Place, number, number]>([
     ["bed-1", { map: "room-1", x: 44800, y: 30400 }, 1, 80],
     ["bed-1", { map: "room-1", x: 44800, y: 30400 }, 2, 40],
-    ["bed-2", { map: "room-2", x: 41000, y: 30400 }, 1, 80],
+    ["bed-2", { map: "room-2", x: 44500, y: 30400 }, 1, 80],
     ["leak-1", { map: "room-2", x: 43000, y: 40000 }, 1, 160],
     ["leak-1", { map: "room-2", x: 43000, y: 40000 }, 2, 80],
   ])("%s from %o, by %i, takes %i steps", (id, place, people, steps) => {
