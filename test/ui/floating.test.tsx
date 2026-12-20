@@ -88,9 +88,9 @@ describe("what things are put over", () => {
     expect(Math.abs(spot!.x - pillow.x)).toBeLessThan(40)
     expect(Math.abs(spot!.y - pillow.y)).toBeLessThan(40)
     const up = toScreen(view, toSpace(start, HEAD_HEIGHT))
-    const last = over(389).spot!
+    const last = over(469).spot!
     expect(Math.hypot(last.x - up.x, last.y - up.y)).toBeLessThan(15)
-    expect(over(500, 390).spot).toBeNull()
+    expect(over(580, 470).spot).toBeNull()
   })
 
   it("is the front of a job, clear of the heads of those working on it", () => {

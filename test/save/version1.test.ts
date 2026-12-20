@@ -5,7 +5,7 @@ import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type Inputs } from "@/src/sim/input"
 import { innWorld } from "@/src/sim/rooms"
-import type { GameState } from "@/src/sim/state"
+import { createGame, type GameState } from "@/src/sim/state"
 import { frozenTick } from "../sim/frozen"
 import saves from "./version1.json"
 
@@ -34,7 +34,11 @@ const goOn = (state: GameState, inputs: Inputs = {}, steps = 1) => {
 }
 const MINUTE = 60 * CONFIG.stepsPerSecond
 
-describe.each(Object.entries(saves))("a game of version 1, %s", (_, save) => {
+const all = Object.entries(saves)
+const inScene = all.filter(([, { state }]) => state.playFrom === null)
+const inPlay = all.filter(([, { state }]) => state.playFrom !== null)
+
+describe.each(inPlay)("a game of version 1, %s", (_, save) => {
   const read = readSave(JSON.stringify(save))
   const state = read.ok ? read.state : null
 
@@ -76,6 +80,35 @@ describe.each(Object.entries(saves))("a game of version 1, %s", (_, save) => {
       expect(stateOf(now, innWorld)).toBe(now)
     }
   })
+})
+
+describe.each(inScene)("a game of version 1, %s", (_, save) => {
+  const state = open(save)
+
+  it("has Room 2 to make up, as in a new game and as the texts say", () => {
+    const { fixtures, litter } = createGame(innWorld, {
+      ...{ seed: 1, players: ["p1"] },
+    })
+    expect(state).toEqual({
+      ...save.state,
+      ...{ fixtures, litter },
+      guests: save.state.guests.map((guest) => ({
+        ...{ ...guest, asked: false, wrong: null, waited: null },
+      })),
+    })
+    expect(fixtures["bed-2"]).toEqual({ done: false, work: 0 })
+    expect(Object.values(litter)).toEqual([true, true, true, true])
+  })
+
+  it("goes on for a minute, into play", () => {
+    const later = goOn(state, {}, MINUTE)
+    expect(later.playFrom).not.toBeNull()
+    expect(stateOf(later, innWorld)).toBe(later)
+  })
+})
+
+it("has saves of version 1 from the opening scene, alone and together", () => {
+  expect(inScene).toHaveLength(2)
 })
 
 describe("a guest who was given room 2 while it leaked", () => {

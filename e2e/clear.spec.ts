@@ -16,6 +16,7 @@ import {
   BEHIND_DESK,
   IN_HALLWAY,
   contrastAround,
+  lookAround,
   DAWN,
   lookIn,
   MIDDAY,
@@ -97,7 +98,8 @@ const inLight = ({ shift }: Daylight) => {
   const x = (from + to) / 2 + shift.x * height
   return spot("hallway", x, wall + shift.z * height)
 }
-const { keySlot } = innWorld.guestRooms["room-1"]
+const keySlotOf = (room: string) => innWorld.guestRooms[room].keySlot
+const keySlot = keySlotOf("room-1")
 
 const ROOMS = [
   {
@@ -139,6 +141,47 @@ function middleOf(rect: Rect, y = 0): SpacePoint {
   const { x, z, width, depth } = areaOf(rect, CONFIG)
   return { x: x + width / 2, y, z: z + depth / 2 }
 }
+
+test("the signs of the master bedroom can be read at every hour", async ({
+  page,
+}) => {
+  // As big as a small laptop, as letters are only a few pixels wide
+  const size = { width: 1280, height: 720 }
+  await openEmptyPage(page, size)
+  const { x: hook, width } = keySlotOf("room-2")
+  const signs = [
+    {
+      ...{ name: "below its key", place: BEHIND_DESK },
+      middle: { x: (hook + width / 2) / tile, y: 0.26, z: 4.12 },
+    },
+    {
+      ...{ name: "on its door", place: IN_HALLWAY },
+      middle: { x: 12, y: 1.14, z: 6.11 },
+    },
+  ]
+  for (const quality of [PLAINEST, ALL_LIGHT]) {
+    for (const hour of [DAWN, MIDDAY, NIGHT]) {
+      for (const { name, place, middle } of signs) {
+        await showInn(page, momentAt(hour, place), quality)
+        const { x, y, z } = middle
+        // Across all of "bedroom", from paper to paper
+        const lights = (await lookAround(page, place, size)).along(
+          { x: x - 0.55, y, z },
+          { x: x + 0.55, y, z },
+        )
+        const [dark, light] = [Math.min(...lights), Math.max(...lights)]
+        const half = (dark + light) / 2
+        const isInk = lights.map((each) => each < half)
+        const strokes = isInk.filter((ink, i) => ink && !isInk[i - 1]).length
+        const what = `${name} at ${hour}, quality ${quality}`
+        expect.soft(light, what).toBeGreaterThan(100)
+        expect.soft(light / dark, what).toBeGreaterThan(2)
+        // More than letters, as most have two there
+        expect.soft(strokes, what).toBeGreaterThan(7)
+      }
+    }
+  }
+})
 
 for (const { name, place, undone, things } of ROOMS) {
   test(`what matters in the ${name} stands out at every hour`, async ({

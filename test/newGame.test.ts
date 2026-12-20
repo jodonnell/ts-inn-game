@@ -1,7 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, fireEvent, screen } from "@testing-library/react"
+import type { Mesh, Scene } from "three"
 import { startGame } from "@/src/newGame"
+import { createInnScene } from "@/src/render/innScene"
+import { CONFIG } from "@/src/sim/config"
+import { createWords, LOCALES } from "@/src/ui/words"
 import { createWindowTransport } from "@/src/net/windows"
 import { startSeat, type SeatView } from "@/src/session/seat"
 import { writeSave } from "@/src/save/format"
@@ -394,6 +398,23 @@ describe("startGame", () => {
       ),
     )
   })
+
+  it.each(LOCALES)(
+    "has a sign for the master bedroom in %s",
+    async (locale) => {
+      window.history.replaceState(null, "", `/?new&e2e=1&locale=${locale}`)
+      await start()
+      const placesOn = (scene: Scene) =>
+        (scene.getObjectByName("key rack") as Mesh).geometry.getAttribute(
+          "position",
+        ).array
+      const [[scene]] = FakeRenderer.last.drawScene.mock.calls
+      const name = createWords(locale).masterBedroom()
+      const wanted = createInnScene(innWorld, CONFIG, { "room-2": name })
+      expect(placesOn(scene)).toEqual(placesOn(wanted.scene))
+      wanted.dispose()
+    },
+  )
 
   it("shows every pose instead of a game, if asked to", async () => {
     window.history.replaceState(null, "", "/?new&e2e=1&poses")

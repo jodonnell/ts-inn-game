@@ -210,6 +210,18 @@ describe("keys", () => {
     }
   })
 
+  it("hang over a sign of what their room is called, if it has a name", () => {
+    const hook = { x: 3, y: 1.35, z: 6, color: 0xff0000, label: "2" }
+    const boundsOf = (name?: string) =>
+      boxOf(cornersOf(keyRack([{ ...hook, name }])))
+    const [without, named] = [boundsOf(), boundsOf("Master bedroom")]
+    // Off the board, as its letters are too big to go on it
+    expect(named.min.y).toBeLessThan(without.min.y - 0.4)
+    expect(named.min.y).toBeGreaterThan(0.05)
+    expect(named.max.y).toBe(without.max.y)
+    expect(named.min.x + named.max.x).toBeCloseTo(2 * hook.x)
+  })
+
   it("hang on hooks of brass on varnished wood", () => {
     const hook = { x: 1, y: 1.35, z: 6, color: 0xff0000, label: "1" }
     const covers = coversOf(keyRack([hook]))

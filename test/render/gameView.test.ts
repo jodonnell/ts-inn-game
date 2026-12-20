@@ -1,6 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { WebGLRenderTarget, type Camera, type SkinnedMesh } from "three"
+import {
+  WebGLRenderTarget,
+  type Camera,
+  type Mesh,
+  type SkinnedMesh,
+} from "three"
 import { toScreen } from "@/src/render/camera"
 import { JOINTS } from "@/src/render/figures"
 import type { Frame } from "@/src/render/frame"
@@ -106,6 +111,19 @@ describe("the view of the game", () => {
     expect(drawings[2]).toContain("beams")
   })
 
+  it("has the names of rooms on their signs", () => {
+    const signsWith = (roomNames?: Record<string, string>) => {
+      const options = { world: innWorld, playerId: "ann", roomNames }
+      const container = document.body
+      createGameView({ ...options, getFrame: () => frame, container })
+      const [[scene]] = FakeRenderer.last.drawScene.mock.calls
+      const rack = scene.getObjectByName("key rack") as Mesh
+      return rack.geometry.getAttribute("position").count
+    }
+    const without = signsWith()
+    expect(signsWith({ "room-2": "Master bedroom" })).toBeGreaterThan(without)
+  })
+
   it("fills the window, under everything else on the page", () => {
     create()
     const canvas = document.body.querySelector("canvas")
@@ -150,7 +168,7 @@ describe("the view of the game", () => {
     frame = at(130, null)
     drawFrame()
     expect(style.filter).toBe("brightness(0.5)")
-    for (const shown of [at(150, null), at(390, 390)]) {
+    for (const shown of [at(150, null), at(470, 470)]) {
       frame = shown
       drawFrame()
       expect(style.filter).toBe("")

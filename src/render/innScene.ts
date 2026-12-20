@@ -36,6 +36,7 @@ import { flashAt, inStorm } from "./storm"
 import { createSurfaces } from "./surfaces"
 import { createSurroundings } from "./surroundings"
 import {
+  doorSigns,
   KEY_COLORS,
   keyRack,
   keyShape,
@@ -44,6 +45,7 @@ import {
   mudPatch,
 } from "./things"
 import { buildWallThings } from "./wallThings"
+import { doorPlaces } from "./walls"
 
 export type InnScene = Readonly<{
   scene: Scene
@@ -65,8 +67,18 @@ export type InnScene = Readonly<{
   dispose: () => void
 }>
 
+/**
+ * What guest rooms are called in the player's language, by their maps. Those that
+ * only have a number aren't in it.
+ */
+export type RoomNames = Readonly<Record<string, string>>
+
 /** The whole inn in 3D. Everything is made here, and later only moved. */
-export const createInnScene = (world: World, config = CONFIG): InnScene => {
+export const createInnScene = (
+  world: World,
+  config = CONFIG,
+  roomNames: RoomNames = {},
+): InnScene => {
   const scene = new Scene()
   const surfaces = createSurfaces()
   const { material } = surfaces
@@ -263,6 +275,7 @@ export const createInnScene = (world: World, config = CONFIG): InnScene => {
     ([room, { keySlot }], i) => ({
       room,
       ...{ map: keySlot.map, label: keySlot.label },
+      name: roomNames[room],
       color: KEY_COLORS[i % KEY_COLORS.length],
       ...hookOf(keySlot, config),
     }),
@@ -270,6 +283,17 @@ export const createInnScene = (world: World, config = CONFIG): InnScene => {
   for (const map of new Set(hooks.map((hook) => hook.map))) {
     const onWall = hooks.filter((hook) => hook.map === map)
     rooms.get(map)!.add(meshOf(keyRack(onWall), "key rack"))
+  }
+  for (const [map, inside] of Object.entries(world.maps)) {
+    // In the same order, with any front door after them
+    const places = doorPlaces(inside, config)
+    const doors = inside.doors.flatMap(({ to }, i) => {
+      const hook = hooks.find(({ room }) => room === to.map)
+      const { facing, middle, wall } = places[i]
+      return hook && facing === "south" ? [{ ...hook, middle, wall }] : []
+    })
+    if (doors.length === 0) continue
+    rooms.get(map)!.add(meshOf(doorSigns(doors), "door signs"))
   }
   const keys = hooks.map((hook) => {
     const mesh = meshOf(keyShape(hook.color, hook.label), `key of ${hook.room}`)

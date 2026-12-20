@@ -9,7 +9,7 @@ import {
 } from "@/src/sim/scene"
 
 const { stepsPerSecond } = CONFIG
-const LENGTH = 390
+const LENGTH = 470
 const inScene = (step: number, alpha = 0) =>
   openingAt({ step, playFrom: null }, alpha)
 const inPlay = (playFrom: number, seconds: number) =>
@@ -62,7 +62,7 @@ describe("the phone in the opening scene", () => {
     for (const step of [0, 130, first - 1, first]) {
       expect(inScene(step).phone).toBe(0)
     }
-    for (const step of [first + 5, second, 359]) {
+    for (const step of [first + 5, second, 439]) {
       expect(inScene(step).phone).toBe(1)
     }
     const [up] = stepsIn("getUp")
@@ -91,7 +91,7 @@ describe("the picture as play begins", () => {
   })
 
   it("goes on from wherever the scene was cut, in a third of a second", () => {
-    for (const cut of [1, 60, 125, 160, 250, 372]) {
+    for (const cut of [1, 60, 125, 160, 250, 452]) {
       const before = inScene(cut - 1, 1)
       expect(inPlay(cut, 0)).toEqual(before)
       expect(before.left).toBe(1)

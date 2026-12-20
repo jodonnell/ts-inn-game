@@ -48,7 +48,10 @@ describe("the hints", () => {
       return [tap, hold]
     }
     expect(hintsFor("ann")).toEqual([{ kind: "talk" }, null])
-    expect(hintsFor("bob")).toEqual([{ kind: "goIn", room: "1" }, null])
+    expect(hintsFor("bob")).toEqual([
+      { kind: "goIn", room: "1", isMaster: false },
+      null,
+    ])
     expect(hintsFor("cat")).toEqual([null, null])
     expect(hintsFor("dan")).toEqual([null, "bed"])
     expect(hintsFor("eve")).toEqual([{ kind: "goOut" }, null])
@@ -82,7 +85,7 @@ describe("the hints", () => {
     expect(hudFor(gameWith({ ann }))?.tap).toEqual({ kind: "talk" })
     const keys = { "room-1": "rack", "room-2": annHas } as const
     expect(hudFor(gameWith({ ann }, { keys }))?.tap).toEqual({
-      ...{ kind: "giveKey", room: "2" },
+      ...{ kind: "giveKey", room: "2", isMaster: true },
     })
     expect(hudFor(gameWith({ ann }, { guests: [] }))?.tap).toBeNull()
   })
@@ -91,10 +94,22 @@ describe("the hints", () => {
     const tapWith = (change: Partial<GameState>, place = BY_HOOK_2) =>
       hudFor(gameWith({ ann: { place } }, change))?.tap
     const keys = { "room-1": "rack", "room-2": annHas } as const
-    expect(tapWith({})).toEqual({ kind: "takeKey", room: "2" })
-    expect(tapWith({}, BY_HOOK_1)).toEqual({ kind: "takeKey", room: "1" })
-    expect(tapWith({ keys })).toEqual({ kind: "returnKey", room: "2" })
-    expect(tapWith({ keys }, BY_GUEST)).toEqual({ kind: "giveKey", room: "2" })
+    expect(tapWith({})).toEqual({ kind: "takeKey", room: "2", isMaster: true })
+    expect(tapWith({}, BY_HOOK_1)).toEqual({
+      kind: "takeKey",
+      room: "1",
+      isMaster: false,
+    })
+    expect(tapWith({ keys })).toEqual({
+      kind: "returnKey",
+      room: "2",
+      isMaster: true,
+    })
+    expect(tapWith({ keys }, BY_GUEST)).toEqual({
+      kind: "giveKey",
+      room: "2",
+      isMaster: true,
+    })
     const stays: Guest = { ...guest, plan: "stay", room: "room-1" }
     expect(tapWith({ keys, guests: [stays] }, BY_GUEST)).toEqual({
       kind: "talk",
@@ -122,7 +137,7 @@ describe("the hints", () => {
           },
         },
       )
-    const give = { kind: "giveKey", room: "2" }
+    const give = { kind: "giveKey", room: "2", isMaster: true }
     const talk = { kind: "talk" }
     for (const [carrier, ann, bob] of [
       ["ann", give, talk],
@@ -141,7 +156,10 @@ describe("the hints", () => {
           { mud: [MUD] },
         ),
       )
-    const both = { tap: { kind: "goIn", room: "1" }, hold: "mud" }
+    const both = {
+      tap: { kind: "goIn", room: "1", isMaster: false },
+      hold: "mud",
+    }
     expect(hudWith()).toMatchObject(both)
     expect(hudWith(2)).toMatchObject(both)
     expect(hudWith(0)).toMatchObject({ tap: null, hold: null })
@@ -149,7 +167,11 @@ describe("the hints", () => {
 
   it("show what a tap does next while E is still down after a job", () => {
     const state = gameWith({ ann: { place: BY_DOOR, workIn: 0 } })
-    expect(hudFor(state)?.tap).toEqual({ kind: "goIn", room: "1" })
+    expect(hudFor(state)?.tap).toEqual({
+      kind: "goIn",
+      room: "1",
+      isMaster: false,
+    })
   })
 })
 
@@ -336,7 +358,7 @@ describe("the manager's shout", () => {
     const players = { ann: { place: IN_HALLWAY }, bob: { place: IN_HALLWAY } }
     const isHeard = (step: number, playFrom: number | null, id = "ann") =>
       hudFor(gameWith(players, { step, playFrom }), id)!.shout
-    const heard = Array.from({ length: 390 }, (_, step) => step).filter(
+    const heard = Array.from({ length: 470 }, (_, step) => step).filter(
       (step) => isHeard(step, null),
     )
     // From the part of the scene that is for it
@@ -365,12 +387,12 @@ describe("the texts of the staff", () => {
       expect(textsAt(second - 1, null, id)).toEqual(one)
       const both = { come: ["sick", "quits"], isLeaving: false }
       expect(textsAt(second, null, id)).toEqual(both)
-      expect(textsAt(359, null, id)).toEqual(both)
+      expect(textsAt(439, null, id)).toEqual(both)
     }
   })
 
   it("go as they get up, after a moment to fade", () => {
-    const leaving = Array.from({ length: 30 }, (_, i) => textsAt(360 + i))
+    const leaving = Array.from({ length: 30 }, (_, i) => textsAt(440 + i))
     const gone = leaving.indexOf(null)
     expect(gone / CONFIG.stepsPerSecond).toBeGreaterThan(0.2)
     expect(gone / CONFIG.stepsPerSecond).toBeLessThan(0.5)
@@ -381,7 +403,7 @@ describe("the texts of the staff", () => {
   })
 
   it("are gone at once when the scene is skipped", () => {
-    for (const cut of [100, 230, 231, 285, 300, 361]) {
+    for (const cut of [100, 230, 231, 285, 360, 441]) {
       for (const later of [0, 1, 60]) {
         expect(textsAt(cut + later, cut)).toBeNull()
       }
@@ -396,8 +418,8 @@ describe("the clock", () => {
       hudFor(gameWith(players, { step, playFrom }))!.clock
     const start = { hour: 5, minute: 32 }
     expect(timeAt(300, null)).toBeNull()
-    expect(timeAt(390, 390)).toMatchObject(start)
-    expect(timeAt(390 + 25, 390)).toMatchObject({ hour: 5, minute: 34 })
+    expect(timeAt(470, 470)).toMatchObject(start)
+    expect(timeAt(470 + 25, 470)).toMatchObject({ hour: 5, minute: 34 })
   })
 })
 

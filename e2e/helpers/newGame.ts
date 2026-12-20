@@ -1,9 +1,11 @@
 import type {} from "@/src/newGame"
 import { playStepAt } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
+import { MASTER_BEDROOM } from "@/src/sim/dialogue"
 import { innWorld } from "@/src/sim/rooms"
 import { strikesOf } from "@/src/sim/storm"
 import type { Place } from "@/src/sim/world"
+import { createWords } from "@/src/ui/words"
 import { expect, type Page } from "@playwright/test"
 
 export const getPlace = (page: Page, playerId = "p1") =>
@@ -304,18 +306,25 @@ export const goOutToHallway = async (page: Page, playerId = "p1") => {
   await isIn(page, "hallway", playerId)
 }
 
+const words = createWords("en")
+/** What the hint says of a guest room or its key, by how it names the room. */
+const hintOf = (kind: "takeKey" | "returnKey" | "goIn", room: string) =>
+  words.tap({
+    kind,
+    room: innWorld.guestRooms[room].keySlot.label,
+    isMaster: room === MASTER_BEDROOM,
+  })
+
 /** From behind the front desk, to a key on the wall, and takes it. */
 export const takeKey = async (page: Page, room: string, playerId = "p1") => {
-  const { label } = innWorld.guestRooms[room].keySlot
-  await walkUpTo(page, hookOf(room), `Take the Room ${label} key`, playerId)
+  await walkUpTo(page, hookOf(room), hintOf("takeKey", room), playerId)
   await page.keyboard.press("e")
-  await expect(page.getByText(`Put back the Room ${label} key`)).toBeVisible()
+  await expect(page.getByText(hintOf("returnKey", room))).toBeVisible()
 }
 
 /** From the hallway, into a guest room. */
 export const goIntoRoom = async (page: Page, room: string, playerId = "p1") => {
-  const { label } = innWorld.guestRooms[room].keySlot
-  await walkUpTo(page, doorOf(room), `Go into Room ${label}`, playerId)
+  await walkUpTo(page, doorOf(room), hintOf("goIn", room), playerId)
   await page.keyboard.press("e")
   await isIn(page, room, playerId)
 }

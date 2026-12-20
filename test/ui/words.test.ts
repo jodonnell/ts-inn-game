@@ -51,6 +51,9 @@ describe.each(LOCALES)("the words in %s", (locale) => {
     const named = { en: "master bedroom", es: "habitación principal" }[locale]
     expect(words.choice("offerMaster", null)).toContain(named)
     expect(words.line("choosesMaster", ABOUT)).toContain(named)
+    expect(words.text("sick")).toContain(named)
+    // So does the sign at its key and on its door.
+    expect(words.masterBedroom().toLowerCase()).toBe(named)
   })
 
   it("name what the guest pays for their room, whichever it is", () => {
@@ -86,18 +89,28 @@ it.each([
   [
     "floor",
     "Excuse me, but there was still stuff on the floor. I can't sleep in there like that.",
-    "Disculpe, pero el suelo estaba sin recoger. Así no puedo dormir ahí.",
+    "Disculpe, pero había cosas tiradas por el suelo. Así no puedo dormir ahí.",
   ],
   [
     "both",
     "Excuse me, but the bed wasn't made, and there was still stuff on the floor. I can't sleep in there like that.",
-    "Disculpe, pero la cama estaba sin hacer y el suelo sin recoger. Así no puedo dormir ahí.",
+    "Disculpe, pero la cama estaba sin hacer y había cosas tiradas por el suelo. Así no puedo dormir ahí.",
   ],
 ] as const)("has a guest name what was wrong: %s", (wrong, ...complaints) => {
   const about = { ...ABOUT, wrong }
   expect(
     LOCALES.map((each) => createWords(each).line("complaint", about)),
   ).toEqual(complaints)
+})
+
+it("has a guest who chose the master bedroom say what they wait for", () => {
+  const said = LOCALES.map((each) =>
+    createWords(each).line("choosesMaster", ABOUT),
+  )
+  expect(said).toEqual([
+    "How kind of you to ask! Then I'd love the master bedroom. I can wait until it's ready.",
+    "¡Qué amable de su parte preguntarme! Entonces me encantaría la habitación principal. Puedo esperar hasta que esté lista.",
+  ])
 })
 
 it("has a guest mention the money they get back with another room", () => {
@@ -107,7 +120,7 @@ it("has a guest mention the money they get back with another room", () => {
     )
   expect(said(40)).toEqual([
     "Thank you for the other room, and for the 40 back. Here is the old key for the rack. I'm glad I can finally rest.",
-    "Gracias por la otra habitación y por devolverme 40. Aquí tiene la llave anterior para el llavero. Por fin podré descansar.",
+    "Gracias por la otra habitación y por devolverme 40. Aquí tiene la llave anterior, para el tablero. Por fin podré descansar.",
   ])
   // Who got nothing back says nothing of it.
   for (const text of said(0)) expect(text).not.toMatch(/\d|back|devol/)
@@ -126,10 +139,10 @@ describe("the words of hints", () => {
   it("say what a tap does, and with which room", () => {
     expect([
       en.tap({ kind: "talk" }),
-      en.tap({ kind: "giveKey", room: "2" }),
-      en.tap({ kind: "takeKey", room: "1" }),
-      en.tap({ kind: "returnKey", room: "1" }),
-      en.tap({ kind: "goIn", room: "2" }),
+      en.tap({ kind: "giveKey", room: "2", isMaster: false }),
+      en.tap({ kind: "takeKey", room: "1", isMaster: false }),
+      en.tap({ kind: "returnKey", room: "1", isMaster: false }),
+      en.tap({ kind: "goIn", room: "2", isMaster: false }),
       en.tap({ kind: "goHome" }),
       en.tap({ kind: "goOut" }),
       en.tap({ kind: "goToLobby" }),
@@ -143,7 +156,7 @@ describe("the words of hints", () => {
       "Go out to the hallway",
       "Go to the lobby",
     ])
-    expect(es.tap({ kind: "takeKey", room: "1" })).toBe(
+    expect(es.tap({ kind: "takeKey", room: "1", isMaster: false })).toBe(
       "Tomar la llave de la habitación 1",
     )
     expect([
@@ -154,6 +167,24 @@ describe("the words of hints", () => {
       "Entrar en tu habitación",
       "Salir al pasillo",
       "Ir al vestíbulo",
+    ])
+  })
+
+  it("say which room is the master bedroom, whatever it has to do with", () => {
+    const kinds = ["giveKey", "takeKey", "returnKey", "goIn"] as const
+    const hintsIn = (words: typeof en) =>
+      kinds.map((kind) => words.tap({ kind, room: "2", isMaster: true }))
+    expect(hintsIn(en)).toEqual([
+      "Give the Room 2 key, for the master bedroom",
+      "Take the Room 2 key, for the master bedroom",
+      "Put back the Room 2 key, for the master bedroom",
+      "Go into Room 2, the master bedroom",
+    ])
+    expect(hintsIn(es)).toEqual([
+      "Dar la llave de la habitación 2, la principal",
+      "Tomar la llave de la habitación 2, la principal",
+      "Devolver la llave de la habitación 2, la principal",
+      "Entrar en la habitación 2, la principal",
     ])
   })
 
@@ -187,17 +218,22 @@ describe("the words of hints", () => {
 describe.each(LOCALES)("the texts of the staff in %s", (locale) => {
   const words = createWords(locale)
 
+  const { steps, textsApart } = CONFIG.scene
+  const wordsIn = (...ids: TextId[]) =>
+    ids
+      .map((id) => `${STAFF_TEXTS[id].from} ${words.text(id)}`)
+      .join(" ")
+      .split(" ").length
+  const seconds = (count: number) => count / CONFIG.stepsPerSecond
+
   it("can be read while they are there, even by a slow reader", () => {
-    const { steps, textsApart } = CONFIG.scene
-    const wordsIn = (...ids: TextId[]) =>
-      ids
-        .map((id) => `${STAFF_TEXTS[id].from} ${words.text(id)}`)
-        .join(" ")
-        .split(" ").length
     const secondsFor = (...ids: TextId[]) => wordsIn(...ids) / 3
-    const seconds = (count: number) => count / CONFIG.stepsPerSecond
     expect(secondsFor("sick", "quits")).toBeLessThan(seconds(steps.texts))
     expect(secondsFor("quits")).toBeLessThan(seconds(steps.texts - textsApart))
+  })
+
+  it("come one at a time, for who reads as fast as most do", () => {
+    expect(wordsIn("sick") / 4).toBeLessThan(seconds(textsApart))
   })
 
   it("came shortly before the game starts, one after the other", () => {
@@ -263,8 +299,11 @@ it("has every word in both languages, none of them the same", () => {
       ...(["talk", "goOut", "goToLobby"] as const).map((kind) =>
         words.tap({ kind }),
       ),
-      ...(["giveKey", "takeKey", "returnKey", "goIn"] as const).map((kind) =>
-        words.tap({ kind, room: "1" }),
+      ...(["giveKey", "takeKey", "returnKey", "goIn"] as const).flatMap(
+        (kind) =>
+          [true, false].map((isMaster) =>
+            words.tap({ kind, room: "1", isMaster }),
+          ),
       ),
       ...(["towels", "pillow", "bottle", "tray"] as const).map((thing) =>
         words.tap({ kind: "pickUp", thing }),

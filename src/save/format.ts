@@ -18,6 +18,9 @@ export type Upgrade = (state: Readonly<Record<string, unknown>>) => unknown
  * wasn't there when they got the key. And whoever came back to complain had
  * nothing to complain of but the leak, so they go to the room again and stay,
  * as if they never had.
+ *
+ * In the opening scene nobody has a key yet, and a text says that Room 2 isn't
+ * made up. So there it is as in a new game.
  */
 const withFirstGuestAnew: Upgrade = ({
   fixtures,
@@ -27,9 +30,10 @@ const withFirstGuestAnew: Upgrade = ({
 }) => {
   const { "leak-1": _, ...beds } = fixtures as Record<string, unknown>
   void _
+  const isInScene = state.playFrom === null
   return {
     ...state,
-    fixtures: beds,
+    fixtures: isInScene ? { ...beds, "bed-2": { done: false, work: 0 } } : beds,
     guests: (
       guests as readonly Readonly<{ plan: unknown; room: unknown }>[]
     ).map((guest) => ({
@@ -51,8 +55,8 @@ const withFirstGuestAnew: Upgrade = ({
     ),
     // Written out, as the inn may have other things by the time this is read.
     litter: {
-      ...{ "towels-1": false, "pillow-1": false },
-      ...{ "bottle-1": false, "tray-1": false },
+      ...{ "towels-1": isInScene, "pillow-1": isInScene },
+      ...{ "bottle-1": isInScene, "tray-1": isInScene },
     },
   }
 }

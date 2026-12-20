@@ -351,8 +351,10 @@ test("rings the bell in the opening scene, and rustles only for what is picked u
 
   expect(await getPlace(page)).toMatchObject({ map: "manager-room" })
   await goToHallway(page)
-  await walkTo(page, doorOf("room-2"), "Go into Room 2")
-  await expect(page.getByText("Go into Room 2")).toBeVisible()
+  await walkTo(page, doorOf("room-2"), "Go into Room 2, the master bedroom")
+  await expect(
+    page.getByText("Go into Room 2, the master bedroom"),
+  ).toBeVisible()
   // Skipping the scene left no bell to ring later.
   expect(await soundsStarted(page)).toEqual(bells)
   await page.keyboard.press("e")
@@ -387,21 +389,21 @@ test("the opening scene locks the controls, and E skips it", async ({
 })
 
 test("the opening scene is heard, and ends by itself", async ({ page }) => {
-  // The scene alone takes 20 seconds.
+  // The scene alone takes 24 seconds.
   test.slow()
   await page.setViewportSize({ width: 640, height: 360 })
   await listenToPage(page)
   await startNewGame(page)
   const [near] = THUNDER
   await expect
-    .poll(() => allSoundsStarted(page), { timeout: 20_000 })
+    .poll(() => allSoundsStarted(page), { timeout: 25_000 })
     .toEqual([BELL, near, BELL, BELL, near, BUZZ, BUZZ])
   expect(await getState(page)).toMatchObject({ playFrom: null })
   await expect(page.locator(".clock")).toHaveCount(0)
 
   await expect
     .poll(async () => (await getState(page)).playFrom, { timeout: 20_000 })
-    .toBe(390)
+    .toBe(470)
   await expect(page.locator(".clock")).toContainText("5:3")
   await goToHallway(page)
 })

@@ -1,0 +1,153 @@
+import type { BufferGeometry } from "three"
+import { block, cover, cutout, type Corner } from "./shapes"
+
+/*
+ * Signs with words on them, on walls and doors that face south. The letters are
+ * shapes too, so they are sharp at any size and need no picture of their own.
+ */
+
+const ENAMEL = 0xf8ecd2
+const INK = 0x35190f
+
+/** How thick the strokes of a letter are, if it is 1 tall. */
+const STROKE = 0.17
+
+/** The round letter that another is made of. */
+const O = "20,0 0,24 0,76 20,100 48,100 68,76 68,24 48,0 20,0"
+const P = "0,0 0,100 42,100 58,86 58,60 42,46 0,46"
+
+/**
+ * How capitals are written, stroke by stroke: through these points, right and
+ * up from the bottom left, in hundredths of how tall a letter is.
+ */
+const LETTERS: Readonly<Record<string, readonly string[]>> = {
+  A: ["0,0 35,100 70,0", "13,34 57,34"],
+  B: [
+    ...["0,0 0,100 44,100 58,90 58,68 42,54 0,54"],
+    ...["42,54 66,38 66,12 50,0 0,0"],
+  ],
+  C: ["62,80 46,100 18,100 0,78 0,22 18,0 46,0 62,20"],
+  D: ["0,0 0,100 38,100 62,76 62,24 38,0 0,0"],
+  E: ["52,100 0,100 0,0 52,0", "0,52 44,52"],
+  H: ["0,0 0,100", "62,0 62,100", "0,52 62,52"],
+  I: ["0,0 0,100"],
+  L: ["0,100 0,0 50,0"],
+  M: ["0,0 0,100 40,35 80,100 80,0"],
+  N: ["0,0 0,100 64,0 64,100"],
+  O: [O],
+  Ó: [O, "32,116 48,128"],
+  P: [P],
+  R: [P, "30,46 62,0"],
+  S: ["56,84 42,100 14,100 0,86 0,66 14,54 42,46 56,34 56,14 42,0 14,0 0,16"],
+  T: ["0,100 60,100", "30,100 30,0"],
+}
+
+/** The strokes of a letter that is 1 tall. One that isn't here has none. */
+const strokesOf = (letter: string) =>
+  (LETTERS[letter] ?? []).map((points) =>
+    points.split(" ").map((point): Corner => {
+      const [right, up] = point.split(",").map(Number)
+      return [right / 100, up / 100]
+    }),
+  )
+
+/** A straight stroke with square ends, half as thick as this each way. */
+const stroke = (
+  [x1, y1]: Corner,
+  [x2, y2]: Corner,
+  half: number,
+  z: number,
+) => {
+  const length = Math.hypot(x2 - x1, y2 - y1)
+  const [right, up] = [((x2 - x1) / length) * half, ((y2 - y1) / length) * half]
+  return cutout(
+    [
+      [x1 - right + up, y1 - up - right],
+      [x2 + right + up, y2 + up - right],
+      [x2 + right - up, y2 + up + right],
+      [x1 - right - up, y1 - up + right],
+    ],
+    ...([z, 0.004, INK] as const),
+  )
+}
+
+/** From one letter to the next, if they are 1 tall. */
+const GAP = 0.42
+/** From a T or P to an A, which would look as far apart as two words. */
+const CLOSE = { pairs: ["TA", "PA"], gap: 0.2 }
+
+/** The strokes of a word whose letters are 1 tall, from its left end. */
+const write = (word: string) => {
+  let end = 0
+  const strokes = [...word].flatMap((letter, i) => {
+    const isClose = CLOSE.pairs.includes(word.slice(i - 1, i + 1))
+    const start = i === 0 ? 0 : end + (isClose ? CLOSE.gap : GAP)
+    const own = strokesOf(letter)
+    end = start + Math.max(0, ...own.flat().map(([right]) => right))
+    return own.map((corners) =>
+      corners.map(([right, up]): Corner => [start + right, up]),
+    )
+  })
+  return { strokes, wide: end }
+}
+
+/** Where a sign is: its middle, its upper edge, and the wall behind it. */
+type SignPlace = Readonly<{
+  x: number
+  top: number
+  z: number
+  width: number
+  /** The colour around it. */
+  rim: number
+}>
+
+const DEPTH = 0.05
+const RIM = 0.04
+/** How tall letters are, and how far each line is from the one before. */
+const CAPITAL = 0.165
+const LINE = 0.235
+/** What is free around them at least. */
+const MARGIN = { side: 0.08, end: 0.06 }
+
+/** A sign of enamel with a name on it, a word to a line. */
+export const nameSign = (
+  name: string,
+  { x, top, z, width, rim }: SignPlace,
+): BufferGeometry[] => {
+  const words = name.toUpperCase().split(" ")
+  const tall = words.length * LINE + 2 * MARGIN.end
+  const plate = (edge: number, depth: number, color: number) =>
+    cover(
+      block(
+        { x: x - width / 2 + edge, z, width: width - 2 * edge, depth },
+        ...([top - tall + edge, tall - 2 * edge, color, 0] as const),
+      ),
+      ...(["plain", 0.7] as const),
+    )
+  return [
+    plate(0, DEPTH - 0.015, rim),
+    plate(RIM, DEPTH, ENAMEL),
+    ...words.flatMap((word, line) => {
+      const { strokes, wide } = write(word)
+      // The letters of a long word are narrower, and drawn with a finer brush.
+      const across = Math.min(CAPITAL, (width - 2 * MARGIN.side) / wide)
+      const base = top - tall / 2 + (words.length / 2 - line - 0.5) * LINE
+      const at = ([right, up]: Corner): Corner => [
+        x + (right - wide / 2) * across,
+        base + (up - 0.5) * CAPITAL,
+      ]
+      return strokes.flatMap((corners) =>
+        corners
+          .slice(1)
+          .map((corner, i) =>
+            stroke(
+              at(corners[i]),
+              at(corner),
+              (STROKE * across) / 2,
+              z + DEPTH,
+            ),
+          ),
+      )
+    }),
+  ]
+}

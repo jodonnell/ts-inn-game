@@ -9,12 +9,17 @@ import type { SaveProblem } from "@/src/save/format"
 import type { BringInProblem } from "@/src/session/menu"
 import type { RoomProblem } from "@/src/session/room"
 
+/** What a tap would do with a guest room or its key. */
+type AboutRoom = "giveKey" | "takeKey" | "returnKey" | "goIn"
+
 /** What a tap would do, with the number of the room it is about. */
 export type TapHint =
   | Readonly<{ kind: "talk" | "goHome" | "goOut" | "goToLobby" }>
   | Readonly<{
-      kind: "giveKey" | "takeKey" | "returnKey" | "goIn"
+      kind: AboutRoom
       room: string
+      /** Whether it is the master bedroom: the number alone doesn't say so. */
+      isMaster: boolean
     }>
   | Readonly<{ kind: "pickUp"; thing: Litter["kind"] }>
 
@@ -165,6 +170,10 @@ type Language = Readonly<{
   paidBack: string
   choice: Texts<ChoiceId>
   tap: Texts<Exclude<TapHint["kind"], "pickUp">>
+  /** The same for the master bedroom, by its number and as such. */
+  tapMaster: Texts<AboutRoom>
+  /** On its sign. */
+  masterBedroom: string
   /** What a tap would do with something on the floor. */
   pickUp: Texts<Litter["kind"]>
   /** What holding interact would do. */
@@ -216,7 +225,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       willWaitLonger:
         "The master bedroom? That sounds lovely. I don't mind waiting here until it's ready.",
       choosesMaster:
-        "How kind of you to ask! Then I'd love the master bedroom. I can wait.",
+        "How kind of you to ask! Then I'd love the master bedroom. I can wait until it's ready.",
       turnedAway:
         "I understand. I'll keep walking and hope somewhere else has space.",
       assigned:
@@ -256,6 +265,13 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       goOut: "Go out to the hallway",
       goToLobby: "Go to the lobby",
     },
+    tapMaster: {
+      giveKey: "Give the Room {{room}} key, for the master bedroom",
+      takeKey: "Take the Room {{room}} key, for the master bedroom",
+      returnKey: "Put back the Room {{room}} key, for the master bedroom",
+      goIn: "Go into Room {{room}}, the master bedroom",
+    },
+    masterBedroom: "Master bedroom",
     pickUp: {
       towels: "Pick up the towels",
       pillow: "Pick up the pillow",
@@ -458,7 +474,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     skip: "Skip",
     shout: "One minute!",
     text: {
-      sick: "So sorry, been hugging the toilet all night. Can't come in.",
+      sick: "So sorry, been hugging the toilet all night. Room 1's made up, but I never got to the master bedroom, Room 2.",
       quits: "I quit. Nothing personal. Mostly.",
     },
     skipWaiting: "Waiting for the other player",
@@ -474,7 +490,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       willWaitLonger:
         "¿La habitación principal? Suena de maravilla. No me importa esperar aquí hasta que esté lista.",
       choosesMaster:
-        "¡Qué amable es usted al preguntar! Entonces, la habitación principal. Puedo esperar.",
+        "¡Qué amable de su parte preguntarme! Entonces me encantaría la habitación principal. Puedo esperar hasta que esté lista.",
       turnedAway:
         "Entiendo. Seguiré caminando y espero que haya sitio en otro lugar.",
       assigned:
@@ -490,11 +506,11 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     complaint: {
       bed: "Disculpe, pero la cama estaba sin hacer. Así no puedo dormir ahí.",
       floor:
-        "Disculpe, pero el suelo estaba sin recoger. Así no puedo dormir ahí.",
-      both: "Disculpe, pero la cama estaba sin hacer y el suelo sin recoger. Así no puedo dormir ahí.",
+        "Disculpe, pero había cosas tiradas por el suelo. Así no puedo dormir ahí.",
+      both: "Disculpe, pero la cama estaba sin hacer y había cosas tiradas por el suelo. Así no puedo dormir ahí.",
     },
     paidBack:
-      "Gracias por la otra habitación y por devolverme {{gotBack}}. Aquí tiene la llave anterior para el llavero. Por fin podré descansar.",
+      "Gracias por la otra habitación y por devolverme {{gotBack}}. Aquí tiene la llave anterior, para el tablero. Por fin podré descansar.",
     choice: {
       offerRoom1: "La habitación 1 ya está lista. 50.",
       offerMaster: "La habitación principal, si puede esperar. 90.",
@@ -515,6 +531,13 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       goOut: "Salir al pasillo",
       goToLobby: "Ir al vestíbulo",
     },
+    tapMaster: {
+      giveKey: "Dar la llave de la habitación {{room}}, la principal",
+      takeKey: "Tomar la llave de la habitación {{room}}, la principal",
+      returnKey: "Devolver la llave de la habitación {{room}}, la principal",
+      goIn: "Entrar en la habitación {{room}}, la principal",
+    },
+    masterBedroom: "Habitación principal",
     pickUp: {
       towels: "Recoger las toallas",
       pillow: "Recoger la almohada",
@@ -718,7 +741,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     skip: "Saltar",
     shout: "¡Un momento!",
     text: {
-      sick: "Perdón, llevo toda la noche abrazada al inodoro. No puedo ir.",
+      sick: "Perdón, llevo toda la noche abrazada al inodoro. La habitación 1 está lista, pero dejé sin hacer la habitación principal, la 2.",
       quits: "Renuncio. Nada personal. Bueno, casi nada.",
     },
     skipWaiting: "Esperando al otro jugador",
@@ -751,10 +774,15 @@ export const createWords = (locale: Locale) => {
     },
     choice: (id: ChoiceId, other: OtherRoom | null) =>
       i18n.t(`choice.${id}`, { ...other }),
-    tap: (hint: TapHint) =>
-      hint.kind === "pickUp"
-        ? i18n.t(`pickUp.${hint.thing}`)
-        : i18n.t(`tap.${hint.kind}`, { ...hint }),
+    tap: (hint: TapHint) => {
+      if (hint.kind === "pickUp") return i18n.t(`pickUp.${hint.thing}`)
+      const isOfMaster = "isMaster" in hint && hint.isMaster
+      return i18n.t(`${isOfMaster ? "tapMaster" : "tap"}.${hint.kind}`, {
+        ...hint,
+      })
+    },
+    /** What the sign at its key and on its door says, a word to a line. */
+    masterBedroom: () => i18n.t("masterBedroom"),
     job: (type: Job["type"]) => i18n.t(`job.${type}`),
     working: (type: Job["type"]) => i18n.t(`working.${type}`),
     date: ({ weekday, season, day }: Omit<Clock, "night">) =>

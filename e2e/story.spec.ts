@@ -147,7 +147,7 @@ test("two friends play the whole story, and one drops out of it and comes back",
   for (const page of [ana, bo]) await startSmall(page)
   await Promise.all(
     [ana, bo].map((page) =>
-      expect(page.getByText("I quit.")).toBeVisible({ timeout: 25_000 }),
+      expect(page.getByText("I quit.")).toBeVisible({ timeout: 30_000 }),
     ),
   )
   const wokeUp = Object.values(CONFIG.scene.steps).reduce((a, b) => a + b)
@@ -197,7 +197,11 @@ test("two friends play the whole story, and one drops out of it and comes back",
 
   // Ana goes on alone: the guest gets the room as it is, and comes back.
   await takeKey(ana, "room-2")
-  await walkUpTo(ana, BEHIND_DESK, "Give the Room 2 key")
+  await walkUpTo(
+    ana,
+    BEHIND_DESK,
+    "Give the Room 2 key, for the master bedroom",
+  )
   await ana.keyboard.press("e")
   await hearOut(ana, "Here is 90 for the room.")
   await goAroundDesk(ana)

@@ -73,8 +73,8 @@ describe("the opening scene", () => {
     ])
   })
 
-  it("leaves time to read two short texts", () => {
-    expect(startOf("getUp") - startOf("texts")).toBeGreaterThanOrEqual(6)
+  it("leaves time to read two texts", () => {
+    expect(startOf("getUp") - startOf("texts")).toBeGreaterThanOrEqual(10)
   })
 
   it("has the first text come at once, and the second a little later", () => {
@@ -83,8 +83,8 @@ describe("the opening scene", () => {
     )
     expect(more).toEqual([])
     expect(first).toBe(startOf("texts"))
-    expect(second - first).toBeGreaterThanOrEqual(2)
-    expect(second - first).toBeLessThanOrEqual(3)
+    expect(second - first).toBeGreaterThanOrEqual(5)
+    expect(second - first).toBeLessThanOrEqual(7)
   })
 
   it("has the bell ring once, and then twice more, a little apart", () => {
@@ -122,7 +122,7 @@ const run = (state: GameState, steps: number, inputs: Inputs = {}) => {
 }
 const holding = { ...NO_INPUT, interactHeld: true }
 const pressing = { ...holding, interactPressed: true }
-const LENGTH = 390
+const LENGTH = 470
 /** What isn't the same after skipping: when that was. */
 const withoutSteps = ({ step: _, playFrom: __, ...rest }: GameState) => {
   void _
@@ -131,11 +131,11 @@ const withoutSteps = ({ step: _, playFrom: __, ...rest }: GameState) => {
 }
 
 describe("play, after the opening scene", () => {
-  it("begins by itself, after less than 20 seconds", () => {
+  it("begins by itself, after less than 25 seconds", () => {
     const states = run(start, LENGTH + 10)
     const scene = states.filter(({ playFrom }) => playFrom === null)
     expect(scene).toHaveLength(LENGTH)
-    expect(LENGTH / stepsPerSecond).toBeLessThan(20)
+    expect(LENGTH / stepsPerSecond).toBeLessThan(25)
     expect(states.map(({ step }) => step)).toEqual(states.map((_, i) => i))
     expect(states.at(-1)!.playFrom).toBe(LENGTH)
   })

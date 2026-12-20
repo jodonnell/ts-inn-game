@@ -298,12 +298,12 @@ describe("what is shown over the game", () => {
     it.each([
       [
         "en",
-        "So sorry, been hugging the toilet all night. Can't come in.",
+        "So sorry, been hugging the toilet all night. Room 1's made up, but I never got to the master bedroom, Room 2.",
         "I quit. Nothing personal. Mostly.",
       ],
       [
         "es",
-        "Perdón, llevo toda la noche abrazada al inodoro. No puedo ir.",
+        "Perdón, llevo toda la noche abrazada al inodoro. La habitación 1 está lista, pero dejé sin hacer la habitación principal, la 2.",
         "Renuncio. Nada personal. Bueno, casi nada.",
       ],
     ] as const)(
@@ -334,7 +334,7 @@ describe("what is shown over the game", () => {
       watcher.observe(told, {
         ...{ childList: true, subtree: true, characterData: true },
       })
-      for (let step = first - 1; step < 390; step += 1) {
+      for (let step = first - 1; step < 470; step += 1) {
         await show(opening(step), opening(step), 1, "bob")
       }
       expect(added).toHaveLength(2)
@@ -345,18 +345,18 @@ describe("what is shown over the game", () => {
     })
 
     it("fade as they get up, and leave nothing behind", async () => {
-      await mount(opening(359))
+      await mount(opening(439))
       const isLeaving = () =>
         document.querySelector(".texts")!.getAttribute("data-leaving")
       expect(isLeaving()).toBe("false")
-      await show(opening(361))
+      await show(opening(441))
       expect(isLeaving()).toBe("true")
       expect(texts()).toHaveLength(2)
-      await show(opening(375))
+      await show(opening(455))
       expect(texts()).toEqual([])
     })
 
-    it.each([first, second, 361])(
+    it.each([first, second, 441])(
       "go at once when skipped at %s",
       async (step) => {
         await mount(opening(step))

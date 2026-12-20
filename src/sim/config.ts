@@ -139,7 +139,7 @@ export const CONFIG: Config = {
   nightStart: 20 * 60,
   nightEnd: 5 * 60,
   nightFade: 60,
-  // 19.5 seconds in all
+  // 23.5 seconds in all
   scene: {
     steps: {
       bell: 40,
@@ -150,14 +150,14 @@ export const CONFIG: Config = {
       lightning: 20,
       secondThunder: 30,
       shout: 30,
-      // 6.5 seconds, to read two short ones
-      texts: 130,
+      // 10.5 seconds, to read them in either language, also slowly
+      texts: 210,
       getUp: 30,
     },
     // 0.7 seconds: someone is getting impatient
     ringsApart: 14,
-    // 2.5 seconds, to have read the first by then
-    textsApart: 50,
+    // 6 seconds, to have read the first by then
+    textsApart: 120,
     // 0.6 seconds, so it is right outside
     clapAfter: 12,
   },

@@ -47,6 +47,9 @@ export type Line = Readonly<{
   chooses?: string
 }>
 
+/** The guest room that is called so, by the name of its map. */
+export const MASTER_BEDROOM = "room-2"
+
 export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   needsRoom: {
     choices: [
@@ -58,7 +61,7 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   },
   willWait: { choices: [] },
   willWaitLonger: { choices: [] },
-  choosesMaster: { choices: [], outcome: "letChoose", chooses: "room-2" },
+  choosesMaster: { choices: [], outcome: "letChoose", chooses: MASTER_BEDROOM },
   turnedAway: { choices: [], outcome: "turnAway" },
   assigned: { choices: [] },
   reassigned: { choices: [] },

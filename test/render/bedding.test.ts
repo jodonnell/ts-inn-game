@@ -22,7 +22,7 @@ const start = createGame(innWorld, {
   ...{ seed: 1, players: ["ann", "bob"], scene: true },
 })
 /** When the picture comes up, they are woken, sit up, get up, and are up. */
-const [DARK, WOKEN, SHOUT, TEXTS, UP, END] = [120, 150, 200, 230, 360, 390]
+const [DARK, WOKEN, SHOUT, TEXTS, UP, END] = [120, 150, 200, 230, 440, 470]
 
 describe.each(beds.map((bed, i) => [bed.kind, bed, i] as const))(
   "the cover of the %s",

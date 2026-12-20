@@ -656,13 +656,8 @@
     top: 0.75rem;
     left: 0.75rem;
     margin: 0 auto;
-  }
-}
-
-/* Clear of the Skip button too */
-@media (max-height: 400px) {
-  .texts {
-    font-size: 0.82em;
+    /* Wide and so not as tall, to stay clear of the bed */
+    max-width: 27em;
   }
 }
 
@@ -677,6 +672,19 @@
   background: #1b2433;
   box-shadow: 0 0 1.6em rgb(140 180 255 / 22%);
   color: #f3f6fb;
+}
+
+/* Clear of the Skip button too, in a window as low as this */
+@media (max-height: 400px) {
+  .texts {
+    top: 0.5rem;
+    gap: 0.35em;
+    font-size: 0.82em;
+  }
+
+  .text {
+    padding: 0.4em 0.95em 0.5em;
+  }
 }
 
 .text time {

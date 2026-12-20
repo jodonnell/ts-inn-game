@@ -63,6 +63,7 @@ Each is a commit, test first, and the story test for two players (`e2e/story.spe
 
       - 4: `faultsIn` lists all that is wrong with a room now. What the guest saw when they looked isn't kept yet.
       - Games of version 1 find Room 2 made up, with nothing on its floor.
+        Since item 6, ones saved in the opening scene have it to make up, as in a new game.
 
 - [x] 3 **No more leak.** It goes from the rules, the pictures, the sounds and the tests. Games saved before this
       still open, by the first entry in `UPGRADES`.
@@ -98,8 +99,12 @@ Each is a commit, test first, and the story test for two players (`e2e/story.spe
       - Who was turned away is gone from `guests`, and nothing else tells of them. While the game has one guest,
         an empty `guests` says just that: nobody stayed and nothing was paid, so there are no stars to show.
 
-- [ ] 6 **The words:** the new text, the guest's lines and a sign for the master bedroom on the key wall, in English
+- [x] 6 **The words:** the new text, the guest's lines and a sign for the master bedroom on the key wall, in English
       and Spanish.
+
+      **From 6, for item 7:** the room is called `masterBedroom` in `src/ui/words.ts`, and which one that is says
+      `MASTER_BEDROOM` in `src/sim/dialogue.ts`.
+
 - [ ] 7 **The score at the end.**
 
 ## Decided

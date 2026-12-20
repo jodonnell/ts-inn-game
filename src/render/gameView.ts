@@ -1,9 +1,10 @@
 import { NeutralToneMapping, PCFShadowMap, WebGLRenderer } from "three"
+import { CONFIG } from "@/src/sim/config"
 import type { World } from "@/src/sim/world"
 import { aimCamera, createCamera, type View, type WindowSize } from "./camera"
 import { createFinish, EXPOSURE } from "./finish"
 import type { Frame } from "./frame"
-import { createInnScene, type InnScene } from "./innScene"
+import { createInnScene, type InnScene, type RoomNames } from "./innScene"
 import { openingAt } from "./opening"
 import {
   createQualityWatch,
@@ -53,6 +54,8 @@ type Options = Readonly<{
    * and goes by how long frames take.
    */
   quality?: number
+  /** For the signs of rooms. */
+  roomNames?: RoomNames
   /** What to draw, if it isn't the game: see `poseLineUp.ts`. */
   createScene?: (world: World) => InnScene
 }>
@@ -88,7 +91,8 @@ export const createGameView = ({
   container,
   onDraw,
   quality,
-  createScene = createInnScene,
+  roomNames,
+  createScene = (inn) => createInnScene(inn, CONFIG, roomNames),
 }: Options): Readonly<{ dispose: () => void }> | null => {
   const canvas = document.createElement("canvas")
   const renderer = startRenderer(canvas)

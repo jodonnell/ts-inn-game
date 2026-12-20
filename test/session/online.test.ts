@@ -118,10 +118,10 @@ it.each([0, 50, 400])(
     const { one, two } = await openBoth(delayMs)
     expect(two.states[0]).toEqual(one.states[0])
     expect(two.states[0]).toMatchObject({ step: 0, playFrom: null })
-    await pass(21_000 + delayMs)
+    await pass(25_000 + delayMs)
     for (const each of [one, two]) {
       expect(each.heard.slice(0, 8)).toEqual(SCENE_SOUNDS)
-      expect(each.last().playFrom).toBe(390)
+      expect(each.last().playFrom).toBe(470)
     }
   },
 )

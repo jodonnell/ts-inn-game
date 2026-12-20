@@ -41,7 +41,7 @@ const inScene = (step: number, state = newGame) =>
 const begun = (step: number) => at(step, { ...newGame, playFrom: step })
 
 describe("the opening scene", () => {
-  const LENGTH = 390
+  const LENGTH = 470
   const everyStep = Array.from({ length: LENGTH }, (_, i) => inScene(i))
 
   it.each(["ann", "bob"])("is heard in its order, by %s", (id) => {
@@ -56,7 +56,7 @@ describe("the opening scene", () => {
       [5.2, "bell"],
       [8.5, "thunderclap"],
       [11.5, "buzz"],
-      [14, "buzz"],
+      [17.5, "buzz"],
     ])
   })
 
@@ -67,7 +67,7 @@ describe("the opening scene", () => {
     ])
     // Nor does a text that is already there buzz again.
     expect(heardBy("ann", everyStep.slice(230)).flat()).toEqual(["buzz"])
-    expect(heardBy("ann", everyStep.slice(280)).flat()).toEqual([])
+    expect(heardBy("ann", everyStep.slice(350)).flat()).toEqual([])
     const without = { ...newGame, players: [newGame.players[1]] }
     expect(heardBy("ann", [inScene(90, without), inScene(91)])).toEqual([
       [],

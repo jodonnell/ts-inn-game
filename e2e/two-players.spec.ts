@@ -71,12 +71,17 @@ test("two windows play together", async ({ context }) => {
   await one.addStyleTag({ content: ".ui { visibility: visible }" })
 
   // Player 2 starts on the bed in room 2, and player 1 comes to help.
-  await walkUpTo(two, doorOf("room-2"), "Go into Room 2", "p2")
+  await walkUpTo(
+    two,
+    doorOf("room-2"),
+    "Go into Room 2, the master bedroom",
+    "p2",
+  )
   await two.keyboard.press("e")
   await expect(two.getByText("Go out to the hallway")).toBeVisible()
   await walkUpTo(two, BY_BED, "Make the bed", "p2")
   await goToHallway(one)
-  await walkTo(one, doorOf("room-2"), "Go into Room 2")
+  await walkTo(one, doorOf("room-2"), "Go into Room 2, the master bedroom")
   await one.keyboard.press("e")
   await expect(one.getByText("Go out to the hallway")).toBeVisible()
   await expect

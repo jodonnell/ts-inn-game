@@ -18,6 +18,7 @@ import {
   type Corner,
   type Corner3,
 } from "./shapes"
+import { nameSign } from "./signs"
 
 /*
  * What players use and look after, in a shape for each state it can be in. Beds
@@ -311,6 +312,66 @@ const numberOf = (
   })
 }
 
+const enamel = (shape: BufferGeometry) => cover(shape, "plain", 0.7)
+
+/** The number of a room on a round plate, its back at this spot. */
+const numberPlate = (
+  label: string,
+  [x, y, z]: readonly [number, number, number],
+  color: number,
+) => [
+  enamel(
+    spindle(
+      { x: 0, z: 0 },
+      [
+        [0.15, 0],
+        [0.15, 0.03],
+        [0.135, 0.045],
+        [0, 0.047],
+      ],
+      ...([color, 24] as const),
+    )
+      .rotateX(Math.PI / 2)
+      .translate(x, y, z),
+  ),
+  polished(
+    paint(
+      new TorusGeometry(0.15, 0.014, 6, 28).translate(x, y, z + 0.025),
+      BRASS,
+    ),
+  ),
+  ...numberOf(label, [x, y, z + 0.048], 0.17, 0xfffaf0),
+]
+
+/** A guest room as signs tell of it. */
+type Signed = Readonly<{
+  color: number
+  label: string
+  /** What the room is called, if that isn't only its number. */
+  name?: string
+}>
+
+/**
+ * What tells guest rooms apart from the hallway, at doors that face south: the
+ * number over each, as over its key, and its name on it.
+ */
+export const doorSigns = (
+  doors: readonly (Signed & Readonly<{ middle: number; wall: number }>)[],
+) =>
+  join(
+    doors.flatMap(({ middle: x, wall, color, label, name }) => [
+      // In front of the frame
+      ...numberPlate(label, [x, 1.72, wall + 0.14], color),
+      // Over the panels, and clear of the knob
+      ...(name
+        ? nameSign(name, {
+            ...{ x, top: 1.55, z: wall + 0.055 },
+            ...{ width: 1.24, rim: color },
+          })
+        : []),
+    ]),
+  )
+
 /** A big brass key with a coloured tag, hanging from its middle, facing south. */
 export const keyShape = (color: number, label: string) => {
   const ring = (x: number, y: number, radius: number, thick: number) =>
@@ -367,18 +428,16 @@ export const keyShape = (color: number, label: string) => {
   ])
 }
 
+/** As wide as the sign of a room's name can be without being the next one's. */
+const SIGN_WIDTH = 1.5
+
 /**
  * A board on a wall that faces south, with a hook for each key, on a plate
- * under the number of its room.
+ * under the number of its room. If the room has a name, that hangs below the
+ * board on a sign, where there is more space for it.
  */
 export const keyRack = (
-  hooks: readonly Readonly<{
-    x: number
-    y: number
-    z: number
-    color: number
-    label: string
-  }>[],
+  hooks: readonly (Signed & Readonly<{ x: number; y: number; z: number }>)[],
 ) => {
   const left = Math.min(...hooks.map(({ x }) => x)) - 0.43
   const right = Math.max(...hooks.map(({ x }) => x)) + 0.43
@@ -386,7 +445,6 @@ export const keyRack = (
   const [bottom, top] = [y - 0.62, y + 0.45]
   const wide = right - left
   const wood = (...args: Parameters<typeof block>) => varnished(block(...args))
-  const enamel = (shape: BufferGeometry) => cover(shape, "plain", 0.7)
   return join([
     wood(
       { x: left, z: z - 0.1, width: wide, depth: 0.12 },
@@ -422,6 +480,26 @@ export const keyRack = (
         true,
       ),
     ),
+    ...hooks.flatMap(({ x, name, color }) => {
+      if (!name) return []
+      const top = bottom - 0.06
+      // Clear of the rail along the wall
+      const out = z + 0.07
+      return [
+        ...nameSign(name, { x, top, z: out, width: SIGN_WIDTH, rim: color }),
+        ...[-0.4, 0.4].map((aside) =>
+          polished(
+            rod(
+              [
+                [x + aside, top - 0.02, out + 0.02],
+                [x + aside, bottom, z + 0.06],
+              ],
+              ...([0.016, BRASS, 1] as const),
+            ),
+          ),
+        ),
+      ]
+    }),
     ...hooks.flatMap(({ x, color, label }) => [
       enamel(
         block(
@@ -432,32 +510,7 @@ export const keyRack = (
           0.015,
         ),
       ),
-      enamel(
-        spindle(
-          { x: 0, z: 0 },
-          [
-            [0.15, 0],
-            [0.15, 0.03],
-            [0.135, 0.045],
-            [0, 0.047],
-          ],
-          color,
-          24,
-        )
-          .rotateX(Math.PI / 2)
-          .translate(x, y + 0.28, z + 0.02),
-      ),
-      polished(
-        paint(
-          new TorusGeometry(0.15, 0.014, 6, 28).translate(
-            x,
-            y + 0.28,
-            z + 0.045,
-          ),
-          BRASS,
-        ),
-      ),
-      ...numberOf(label, [x, y + 0.28, z + 0.068], 0.17, 0xfffaf0),
+      ...numberPlate(label, [x, y + 0.28, z + 0.02], color),
       polished(
         rod(
           [

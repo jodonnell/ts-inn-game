@@ -74,7 +74,7 @@
 - (opening 2) A game of more than four players would have some start at the same spot. Default: fine, as players walk through each other.
 - (opening 2) Should guests or players be kept out of the manager's room? Default: guests never go there, and both players can at any time.
 - (opening 2) Players now reach the key rack from the manager's door, on the far side of it from room 2. Sharing the leak from there just fails, where it just worked from room 1's side, as in the (2.5) question above. Default: left as it is. Ease the leak or the guest's patience? **Settled 2026-12-19: with the lobby, sharing it just works from both sides.**
-- (opening 3) The opening scene takes 19.5 seconds, 6.5 of them for the two texts. Too long or too short? Default: as it is. The times are in `scene` in `src/sim/config.ts`.
+- (opening 3) The opening scene takes 19.5 seconds, 6.5 of them for the two texts. Too long or too short? Default: as it is. The times are in `scene` in `src/sim/config.ts`. **Since (guest 6) 23.5 seconds, 10.5 of them for the texts.**
 - (opening 3) In co-op the scene is skipped only once both have pressed E, and nothing yet shows that the other has asked. Show it? Default: not until item 4 draws over the scene. **Settled 2026-12-19: both windows say so, in a corner.**
 - (opening 3) Skipping cuts off the bell and the thunder at once, and during the flash its light too, from one picture to the next. Should they fade? Default: they are cut off. **Settled 2026-12-19: they fade in a third of a second.**
 - (opening 3) Only E, or its gamepad button, skips the scene. Escape or a click too? Default: no. **Settled 2026-12-19: there is a dim "Skip" button to click too, once a key or the mouse is used. Escape does nothing.**
@@ -181,7 +181,7 @@
 - (guest 2) If a thing on the floor is in reach, E picks it up before anything else a single press could do, also with a key in hand. It is gone after one press, so it never hides the rest for long. Default: so.
 - (guest 2) Beside both the pillow and the bed, pressing E picks up and holding it makes the bed. Default: so, as with a door and mud.
 - (guest 2) Things vanish as they are picked up, with a rustle that everyone in the room hears. The manager doesn't bend down. Nobody has listened to the rustle yet, which is made of noise as the thunder is. Default: so.
-- (guest 2) A game saved before this finds Room 2 made up and its floor empty, even one saved in the opening scene, so that no guest on their way there is let down by something new. Default: so.
+- (guest 2) A game saved before this finds Room 2 made up and its floor empty, so that no guest on their way there is let down by something new. Default: so. **Since (guest 6) one saved in the opening scene has Room 2 to make up, as in a new game: nobody is on their way yet, and the text says so.**
 - (guest 2) A guest who finds several things wrong looks at one of them: the bed first, then the things on the floor. Default: so. **Since item 4 they also say which it was.**
 - (guest 3) In a game saved before this, the leak is gone, whatever its state. A guest who was coming back or complaining about it walks to Room 2 again, finds it fine and stays, and keeps what they paid. Someone who was bringing them Room 1's key can hang it back. Default: so.
 - (guest 3) Until item 4, a guest who complains says "The room isn't ready. I can't sleep in there like that." In Spanish: "La habitación no está lista. Así no puedo dormir ahí." Default: so, as it is true of an unmade bed and of things on the floor. **Settled 2026-12-20: they say what was wrong.**
@@ -195,7 +195,7 @@
 - (guest 4) They wait at the desk for as long as it takes, and never leave. Default: so. **Since item 5 a long wait makes them less happy.**
 - (guest 4) A guest who is sent back and finds something wrong again complains of that, and what was wrong before is forgotten. Nothing in the game can undo a room yet. Default: so.
 - (guest 4) In a game saved before this, complaining of the leak doesn't count against a guest. Default: so, as the leak is gone.
-- (guest 4) Are the new Spanish words right? "Disculpe, pero la cama estaba sin hacer y el suelo sin recoger." and "Le devolvemos 40." Default: these.
+- (guest 4) Are the new Spanish words right? "Disculpe, pero la cama estaba sin hacer y el suelo sin recoger." and "Le devolvemos 40." Default: these. **Since (guest 6) it is "había cosas tiradas por el suelo", as a floor "sin recoger" could also be a dirty one.**
 - (guest 4) If the room becomes ready at the very moment you press "I'll get it ready.", the press can count as "Your room is ready now." Default: so, as it's true by then and the guest goes to a ready room.
 - (guest 5) What is a stay worth? Default: 4 stars for a room that was ready, 1 more if they could choose and got the room they chose, 2 less if they had to complain, 1 less for a long wait, and never under 1. The numbers are `stars` in `src/sim/config.ts`.
 - (guest 5) What is a long wait? Default: 90 seconds at the desk, in all. Making up Room 2 first takes 22 without a pause, and about 80 for someone who goes to the wrong room, takes the wrong key and stops for 3 seconds before everything. Real players haven't been timed. It is `longWaitSteps` in `src/sim/config.ts`.
@@ -204,3 +204,10 @@
 - (guest 5) Letting them choose and then giving them Room 1 is worth no extra star, as they asked for the master bedroom. Being given another room than that costs nothing more by itself. Default: so, settled 2026-12-20. Which room they choose is named once, as `chooses` in `src/sim/dialogue.ts`.
 - (guest 5) With a friend the wait goes on while one of them has the menu open, as the game does. Alone the game stands still then. Default: so.
 - (guest 5) In a game saved before this, no wait until then is held against the guest, and having been asked isn't known. Default: so.
+- (guest 6) The sick colleague's new text is nearly twice as long, so the opening scene takes 4 seconds more: 23.5 in all. The second text comes after 6 seconds, when most have read the first. Too slow? Default: so, as it can be skipped. The numbers are `texts` and `textsApart` in `src/sim/config.ts`.
+- (guest 6) The text in Spanish: "Perdón, llevo toda la noche abrazada al inodoro. La habitación 1 está lista, pero dejé sin hacer la habitación principal, la 2." Better words? Default: these.
+- (guest 6) The sign hangs below the board, at Room 2's key, as letters that can be read from the desk don't fit on the board itself. Someone who stands right at that key hides it. Default: so, as they have read it by then, and the key has its number.
+- (guest 6) Both guest rooms now have their number over their door in the hallway, where nothing told them apart before. Room 2 has its name on the door too. Default: so.
+- (guest 6) In a window as narrow as a phone's, everything in the inn is too small for the signs to be read. Default: so, as a game needs a keyboard or a gamepad.
+- (guest 6) The answer "The master bedroom, if you can wait. 90." doesn't say that it is Room 2. Who skips the opening scene learns it from the sign. Say it in the answer too, as in "Room 2, the master bedroom, if you can wait. 90."? Default: no, the approved words stay.
+- (guest 6) Who moves to another room says in Spanish that the old key is "para el tablero", the board it hangs on, and not "el llavero", which is mostly a key ring. The same line without money back still has the old word, as it must match the old game until that goes (core 5.1). Default: so.

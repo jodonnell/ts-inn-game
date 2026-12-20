@@ -135,6 +135,92 @@ describe("the inn's scene", () => {
     }
   })
 
+  it("has a sign for a room with a name, below its key and clear of the wall", () => {
+    const { x, width } = innWorld.guestRooms["room-2"].keySlot
+    const middle = (x + width / 2) / 3200
+    const state = game({ ann: lobby })
+    const seenBelow = (names?: Record<string, string>) => {
+      const { scene, show } = createInnScene(innWorld, CONFIG, names)
+      show(still(state), "ann")
+      // Its middle, and over the rail and the skirting of the panels
+      return [0.4, 0.61, 0.16].flatMap((y) =>
+        [-0.6, 0, 0.6].map((aside) =>
+          seenAt(scene, { x: middle + aside, y, z: 4.1 }),
+        ),
+      )
+    }
+    expect(new Set(seenBelow())).toEqual(new Set(["walls"]))
+    const named = seenBelow({ "room-2": "Master bedroom" })
+    expect(named).toEqual(Array(9).fill("key rack"))
+  })
+
+  it("has the number of each guest room over its door, and its name on it", () => {
+    const { hallway } = innWorld.maps
+    const names = { "room-2": "Master bedroom" }
+    const { scene, show } = createInnScene(innWorld, CONFIG, names)
+    show(still(game({ ann: hall })), "ann")
+    const seenOn = (room: string, y: number) => {
+      const door = hallway.doors.find(({ to }) => to.map === room)!
+      const x = (door.x + door.width / 2) / 3200
+      return seenAt(scene, { x, y, z: door.y / 3200 + 0.1 })
+    }
+    expect(seenOn("room-1", 1.7)).toBe("door signs")
+    expect(seenOn("room-2", 1.7)).toBe("door signs")
+    expect(seenOn("room-1", 1.2)).toBe("doors")
+    expect(seenOn("room-2", 1.2)).toBe("door signs")
+  })
+
+  it("has the same number over each door as over its key", () => {
+    const { scene } = createInnScene(innWorld)
+    /** Corners of a mesh near a spot, each once, and from there. */
+    const cornersNear = (name: string, [x, y, z]: readonly number[]) => {
+      const { geometry } = find(scene, name) as Mesh
+      const places = geometry.getAttribute("position")
+      const near = new Map<string, Vector3>()
+      for (let i = 0; i < places.count; i += 1) {
+        const at = new Vector3().fromBufferAttribute(places, i)
+        at.sub(new Vector3(x, y, z))
+        if (Math.hypot(at.x, at.y) < 0.2) near.set(at.toArray().join(), at)
+      }
+      return [...near.values()]
+    }
+    for (const [room, { keySlot }] of Object.entries(innWorld.guestRooms)) {
+      const door = innWorld.maps.hallway.doors.find(
+        ({ to }) => to.map === room,
+      )!
+      const middleOf = ({ x, width }: typeof door | typeof keySlot) =>
+        (x + width / 2) / 3200
+      const onDoor = cornersNear("door signs", [
+        ...[middleOf(door), 1.72, door.y / 3200 + 0.14],
+      ])
+      const atKey = cornersNear("key rack", [
+        ...[
+          middleOf(keySlot),
+          1.63,
+          (keySlot.y + keySlot.height) / 3200 + 0.02,
+        ],
+      ])
+      expect(onDoor.length).toBeGreaterThan(100)
+      const unlike = onDoor.filter((corner) =>
+        atKey.every((other) => corner.distanceTo(other) > 0.002),
+      )
+      expect(unlike, room).toEqual([])
+    }
+  })
+
+  it("has the name on a door leave its knob free", () => {
+    const names = { "room-2": "Master bedroom" }
+    const { scene, show } = createInnScene(innWorld, CONFIG, names)
+    show(still(game({ ann: hall })), "ann")
+    const door = innWorld.maps.hallway.doors.find(
+      ({ to }) => to.map === "room-2",
+    )!
+    const x = (door.x + door.width / 2) / 3200
+    // The upper part of the brass plate that the knob is on
+    const plate = { x: x + 0.51, y: 0.9, z: door.y / 3200 + 0.04 }
+    expect(seenAt(scene, plate)).toBe("doors")
+  })
+
   it("takes away whoever has left the inn", () => {
     const state = game({ ann: hall }, { guests: [guestAt(hall)] })
     const { scene, show } = sceneOf(state)
@@ -723,7 +809,7 @@ describe("someone with nothing to do", () => {
 })
 
 describe("people in bed in the opening scene", () => {
-  const [DARK, TEXTS, LENGTH] = [130, 260, 390]
+  const [DARK, TEXTS, LENGTH] = [130, 260, 470]
   const opening = createGame(innWorld, {
     ...{ seed: 1, players: ["ann", "bob", "cat"], scene: true },
   })
@@ -818,15 +904,15 @@ describe("the phone by the bed", () => {
     expect(screen.visible).toBe(true)
     const middle = new Box3().setFromObject(screen).getCenter(new Vector3())
     expect(seenAt(scene, middle)).toBe("screen")
-    const fading = screenAt(363)
+    const fading = screenAt(443)
     expect(fading.screen.visible).toBe(true)
     expect(fading.light).toBeLessThan(light)
-    expect(screenAt(375).screen.visible).toBe(false)
+    expect(screenAt(455).screen.visible).toBe(false)
   })
 
   it("is dark in play, and soon after the scene is skipped", () => {
     expect(screenAt(0, 0).screen.visible).toBe(false)
-    expect(screenAt(390, 390).screen.visible).toBe(false)
+    expect(screenAt(470, 470).screen.visible).toBe(false)
     expect(screenAt(first + 20, first + 10).screen.visible).toBe(false)
   })
 })
@@ -1637,8 +1723,8 @@ describe("the light", () => {
     // And skipping it just before brings none.
     const before = sceneStrikes()[1].step - 1
     expect(sunAt(before + 3, before)).toBe(0)
-    expect(sunAt(390 + inPlay, 390)).toBeGreaterThan(10)
-    expect(sunAt(390 + inScene, 390)).toBe(0)
+    expect(sunAt(470 + inPlay, 470)).toBeGreaterThan(10)
+    expect(sunAt(470 + inScene, 470)).toBe(0)
   })
 
   /** The light of each lamp and all others, and the ground around the room. */
@@ -1658,9 +1744,9 @@ describe("the light", () => {
   })
 
   it("is dark in the opening scene, with the lamps off until they get up", () => {
-    const play = lookOf(390, 390)
+    const play = lookOf(470, 470)
     expect(play).toEqual(lookOf(0, 0))
-    const getUp = 360
+    const getUp = 440
     for (const step of [120, 200, getUp]) {
       const dark = lookOf(step, null)
       expect(Math.max(...dark.lamps)).toBe(0)
@@ -1671,13 +1757,13 @@ describe("the light", () => {
     const halfway = lookOf(getUp + 10, null)
     expect(halfway.lamps[0]).toBeCloseTo(play.lamps[0] / 2)
     // All of it is as in play before that begins.
-    const last = lookOf(389, null)
+    const last = lookOf(469, null)
     expect(last).toEqual(play)
   })
 
   it("has its lamps come on quickly when the scene is skipped", () => {
     const lampAt = (step: number) => lookOf(step, 200).lamps[0]
-    const full = lookOf(390, 390).lamps[0]
+    const full = lookOf(470, 470).lamps[0]
     expect(lampAt(200)).toBe(0)
     expect(lampAt(203)).toBeGreaterThan(0.1 * full)
     expect(lampAt(203)).toBeLessThan(0.9 * full)
@@ -1685,7 +1771,7 @@ describe("the light", () => {
   })
 
   it("goes by the steps of play at dusk, when no storm hides the hour", () => {
-    const [dusk, scene] = [hoursIn(14.75), 390]
+    const [dusk, scene] = [hoursIn(14.75), 470]
     const lightAt = (step: number, playFrom: number) => {
       const inn = sceneOf(game({ ann: hall }, { step, playFrom }))
       const outside = (inn.scene.background as Color).getHex()
@@ -1734,7 +1820,7 @@ describe("the things the scene is made of", () => {
     const scene = createGame(innWorld, {
       ...{ seed: 1, players: ["ann", "bob"], scene: true },
     })
-    for (const step of [130, 300, 375]) {
+    for (const step of [130, 300, 455]) {
       inn.show(still({ ...scene, step }), "ann")
     }
     // Something is picked up.

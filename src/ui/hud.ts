@@ -1,6 +1,7 @@
 import type { Frame } from "@/src/render/frame"
 import { clockAt, playStepAt, type Clock } from "@/src/sim/clock"
 import { CONFIG, type Config } from "@/src/sim/config"
+import { MASTER_BEDROOM } from "@/src/sim/dialogue"
 import { interactionsOf, type TapTarget } from "@/src/sim/interaction"
 import { jobsIn, type Job } from "@/src/sim/jobs"
 import { sceneAt, sceneTexts } from "@/src/sim/scene"
@@ -143,18 +144,21 @@ const hintFor = (
   player: Player,
   tap: TapTarget,
 ): TapHint => {
-  const labelOf = (room: string) => world.guestRooms[room].keySlot.label
+  const named = (room: string) => ({
+    room: world.guestRooms[room].keySlot.label,
+    isMaster: room === MASTER_BEDROOM,
+  })
   switch (tap.kind) {
     case "talk": {
       const room = keyToGive(state, player.id, tap.guest)
       return room === null
         ? { kind: "talk" }
-        : { kind: "giveKey", room: labelOf(room) }
+        : { kind: "giveKey", ...named(room) }
     }
     case "door": {
       const { map } = tap.door.to
       if (Object.hasOwn(world.guestRooms, map)) {
-        return { kind: "goIn", room: labelOf(map) }
+        return { kind: "goIn", ...named(map) }
       }
       if (map === world.desk.map) return { kind: "goToLobby" }
       // Where they all start is their own room. What is left is the hallway.
@@ -167,7 +171,7 @@ const hintFor = (
       return { kind: "pickUp", thing: kind }
     }
     default:
-      return { kind: tap.kind, room: labelOf(tap.room) }
+      return { kind: tap.kind, ...named(tap.room) }
   }
 }
 
