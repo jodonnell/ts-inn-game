@@ -8,6 +8,7 @@ import { expect, test } from "@playwright/test"
 import {
   ALL_LIGHT,
   BEHIND_DESK,
+  BY_HALLWAY_WINDOW,
   IN_HALLWAY,
   CALM_DAWN,
   contrastOf,
@@ -76,7 +77,8 @@ test("rooms have boards, parquet and tiles, under papered and panelled walls", a
 
   // Each wall has a rail, and is another colour over it than under it.
   for (const [name, look, x, z, spotIn] of [
-    ["hallway", hallway, 13.08, 6, inHallway],
+    // Between the seascape and the map, where nothing hangs
+    ["hallway", hallway, 16.4, 6, inHallway],
     ["lobby", lobby, 5.3, 4, inLobby],
     ["bedroom", room, 7.5, 7, inBedroom],
     ["bathroom", room, 1.95, 8, inBedroom],
@@ -89,7 +91,7 @@ test("rooms have boards, parquet and tiles, under papered and panelled walls", a
   }
   // The stripes of the paper, past the first door
   const paper = (x: number): SpacePoint => inHallway(x, 6, 1.75)
-  const stripes = hallway.along(paper(6.2), paper(9.7))
+  const stripes = hallway.along(paper(12.2), paper(15.7))
   expect.soft(linesIn(stripes)).toBeGreaterThanOrEqual(6)
 
   // High walls and low ones all end in the same pale cap.
@@ -116,11 +118,13 @@ test("patterns stay still as the view moves along with a player", async ({
   // Small, as that is the hardest, and too narrow for the hallway to fit
   const size = { width: 320, height: 400 }
   await openEmptyPage(page, size)
+  // Bare boards on both sides of the runner, clear of the lines along its edges
   const spots = [
-    ...[inHallway(9.3, 7.6), inHallway(9.8, 8.7)],
+    ...[inHallway(9.3, 7.1), inHallway(9.8, 8.7)],
     ...[inHallway(14.2, 7.1), inHallway(15.1, 8.7)],
   ]
-  spots.push(inHallway(12.95, 6, 1.75), inHallway(9.85, 6, 1.3))
+  // On the wallpaper, on both sides of the mirror
+  spots.push(inHallway(12.4, 6, 1.75), inHallway(10.3, 6, 1.3))
   const seen: number[][] = []
   for (let i = 0; i < 6; i += 1) {
     // Each time a fraction of a pixel further
@@ -151,8 +155,9 @@ test("the seams of boards are lines and not dots", async ({ page }) => {
   await openEmptyPage(page, size)
   await showInn(page, momentAt(MIDDAY, IN_HALLWAY), ALL_LIGHT)
   const look = await lookAround(page, IN_HALLWAY, size)
-  // Free stretches of floor, on both sides of the runner
-  const dots = [6, 8.5, 10.5, 11.5, 12.5].map((x) =>
+  // Free stretches of floor, on both sides of the runner, between the cabinet
+  // and the player, and past the player
+  const dots = [12.6, 13.3, 17, 18.5, 20.5].map((x) =>
     Math.max(
       look.dotsBetween(inHallway(x, 6.2), inHallway(x, 7.3)),
       look.dotsBetween(inHallway(x, 8.7), inHallway(x, 9.3)),
@@ -191,10 +196,10 @@ test("varnish catches the light of lamps and windows", async ({ page }) => {
     const inFront = floorAround(night, { x, y: 0, z })
     expect.soft(gleam.light).toBeGreaterThan(inFront.light * 1.12)
   }
-  await showInn(page, momentAt(CALM_DAWN, IN_HALLWAY), ALL_LIGHT)
-  const dawn = await lookAround(page, IN_HALLWAY, size)
+  await showInn(page, momentAt(CALM_DAWN, BY_HALLWAY_WINDOW), ALL_LIGHT)
+  const dawn = await lookAround(page, BY_HALLWAY_WINDOW, size)
   // The blue of the early sky, where a mirror would show the window
-  const gleam = floorAround(dawn, inHallway(10, 7.1))
-  const beside = floorAround(dawn, inHallway(12.5, 7.1))
+  const gleam = floorAround(dawn, inHallway(2.1, 9.1))
+  const beside = floorAround(dawn, inHallway(2.1, 6.6))
   expect(gleam.blue).toBeGreaterThan(beside.blue + 25)
 })

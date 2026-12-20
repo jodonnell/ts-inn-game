@@ -232,9 +232,8 @@ const callerFor = (
     }
     if (roomOf(me.place) === "lobby") return east
     if (tap?.kind === "door") return { ...NO_INPUT, interactPressed: true }
-    const [{ x, width }] = innWorld.rooms[roomOf(me.place)].doors
-    const isLeft = me.place.x < x + width / 2 - CONFIG.playerSpeed
-    return { ...NO_INPUT, moveX: isLeft ? 1 : 0, moveY: -1 }
+    const [door] = innWorld.rooms[roomOf(me.place)].doors
+    return stepTo(aimFor(me.place, door), me.place)
   }
 }
 
@@ -294,6 +293,8 @@ const wanderer = (
     const next = about.shift()
     if (next) return next
     const me = state.players.find((each) => each.id === id)!
+    // Once all is done, they close the report and go on.
+    if (me.reads !== undefined) return { ...NO_INPUT, choice: "playOn" }
     const line = me.talk?.line ?? null
     if (line) {
       const isNew = line !== heard
@@ -353,7 +354,7 @@ it.each(DELAYS)(
   "hardly ever corrects them when %i ms become more and less",
   async (delayMs) => {
     const { one, two } = await openPlaying(delayMs)
-    const roll = diceOf(3)
+    const roll = diceOf(5)
     one.follow(wanderer("p1", 1))
     let alone: GameState | undefined
     const steps = { all: 0, off: 0 }
@@ -474,7 +475,12 @@ describe("pressing E twice at a door", () => {
       if (to === last) isThere = true
       return { ...input, interactPressed: to !== last }
     })
-    for (let time = 0; !isThere && time < 20_000; time += 10) await pass(10)
+    // Player 1 may still be on the way to the guest.
+    const isTalking = () => one.last().players[0].talk !== undefined
+    for (let time = 0; time < 20_000; time += 10) {
+      if (isThere && isTalking()) break
+      await pass(10)
+    }
     await pass(2 * delayMs)
     expect([isThere, one.last().players[0].talk?.line]).toEqual([
       true,

@@ -90,9 +90,10 @@ describe("a guest with a room", () => {
     expect(placeAfter(103)).toEqual(hall(13200, 25600))
     expect(placeAfter(104)).toEqual(one.interiorEntrance)
     const { y } = rooms["room-1"]
-    expect(placeAfter(105)).toEqual({ ...one.interiorEntrance, y: y + 26000 })
-    expect(placeAfter(127)).toEqual({ ...one.guestDestination, y: y + 34800 })
-    expect(placeAfter(128)).toEqual(one.guestDestination)
+    // Up from the door in the front wall, 2 tiles to their spot
+    expect(placeAfter(105)).toEqual({ ...one.interiorEntrance, y: y + 41200 })
+    expect(placeAfter(119)).toEqual({ ...one.guestDestination, y: y + 35600 })
+    expect(placeAfter(120)).toEqual(one.guestDestination)
     expect(placeAfter(300)).toEqual(one.guestDestination)
   })
 
@@ -178,8 +179,8 @@ describe("a guest inspecting their room", () => {
     const start = gameOf([gus], madeUp({ undone: ["bed-2"], lying }))
     expect(plansOver(400, start)).toEqual([
       [0, "walk"],
-      [128, "inspect"],
-      [129, "stay"],
+      [120, "inspect"],
+      [121, "stay"],
     ])
     expect(after(400, start).guests[0].place).toEqual(one.guestDestination)
   })
@@ -188,13 +189,13 @@ describe("a guest inspecting their room", () => {
     const start = gameOf([gusInTwo])
     expect(plansOver(400, start)).toEqual([
       [0, "walk"],
-      [64, "inspect"],
-      [136, "return"],
-      [200, "complain"],
+      [56, "inspect"],
+      [128, "return"],
+      [184, "complain"],
     ])
-    expect(after(136, start).guests[0].place).toEqual(two.guestDestination)
-    expect(after(160, start).guests[0].place).toEqual(two.hallwayEntrance)
-    expect(after(200, start).guests[0]).toStrictEqual({
+    expect(after(128, start).guests[0].place).toEqual(two.guestDestination)
+    expect(after(144, start).guests[0].place).toEqual(two.hallwayEntrance)
+    expect(after(184, start).guests[0]).toStrictEqual({
       ...gusInTwo,
       plan: "complain",
       wrong: "both",
@@ -204,7 +205,7 @@ describe("a guest inspecting their room", () => {
       ...gusInTwo,
       plan: "complain",
       wrong: "both",
-      waited: 200,
+      waited: 216,
     })
   })
 
@@ -215,9 +216,9 @@ describe("a guest inspecting their room", () => {
     const start = gameOf([gusInTwo], madeUp(wrong))
     expect(plansOver(400, start)).toEqual([
       [0, "walk"],
-      [64, "inspect"],
-      [136, "return"],
-      [200, "complain"],
+      [56, "inspect"],
+      [128, "return"],
+      [184, "complain"],
     ])
     // But they settle in if it is put right in time.
     const late = { ...after(71, gameOf([looking], madeUp(wrong))), ...madeUp() }
@@ -295,7 +296,7 @@ describe("a guest inspecting their room", () => {
     const ended = step(later, { ann: press })
     expect(ended.guests[0].place).toEqual({
       ...looking.place,
-      y: rooms["room-2"].y + 34800,
+      y: rooms["room-2"].y + 35600,
     })
   })
 })
@@ -573,10 +574,10 @@ describe("a guest moved to another room", () => {
   it("leaves the room they are in by its door", () => {
     const inTwo: Guest = { ...gus, place: two.guestDestination }
     const start = gameOf([inTwo])
-    expect(after(24, start).guests[0].place).toEqual(two.hallwayEntrance)
-    // 24 steps out, 64 along the hallway and 24 in.
-    expect(after(111, start).guests[0].plan).toBe("walk")
-    expect(after(112, start).guests[0]).toMatchObject({
+    expect(after(16, start).guests[0].place).toEqual(two.hallwayEntrance)
+    // 16 steps out, 64 along the hallway and 16 in.
+    expect(after(95, start).guests[0].plan).toBe("walk")
+    expect(after(96, start).guests[0]).toMatchObject({
       plan: "inspect",
       place: one.guestDestination,
     })
@@ -776,8 +777,8 @@ describe("a wet guest's whole trip", () => {
       [
         "0: walk in hallway",
         "103: walk in room-1",
-        "127: inspect in room-1",
-        "128: stay in room-1",
+        "119: inspect in room-1",
+        "120: stay in room-1",
       ],
       [492, 452, 412, 372, 332, 292, 252, 212, 172, 132],
     ],
@@ -786,10 +787,10 @@ describe("a wet guest's whole trip", () => {
       [
         "0: walk in hallway",
         "39: walk in room-2",
-        "63: inspect in room-2",
-        "123: return in room-2",
-        "147: return in hallway",
-        "187: complain in hallway",
+        "55: inspect in room-2",
+        "115: return in room-2",
+        "131: return in hallway",
+        "171: complain in hallway",
       ],
       [492, 452, 412, 372, 412, 452, 492, 532],
     ],

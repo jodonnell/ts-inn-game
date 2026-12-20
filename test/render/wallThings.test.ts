@@ -98,8 +98,9 @@ describe("what hangs on the walls", () => {
     const front = frontDoor && { ...frontDoor, facing: undefined }
     for (const door of [...room.doors, ...(front ? [front] : [])]) {
       const { x, y, width, height, facing } = door
-      // The one on the right stands open, and has no wall to hang things on.
-      if (facing === "west") continue
+      // The ones on the right and in front stand open in low walls, which
+      // have nothing hung on them.
+      if (facing === "west" || facing === "north") continue
       for (const share of [0.22, 0.5, 0.78]) {
         for (const up of [0.2, 0.9, 1.5]) {
           const at =
@@ -107,10 +108,9 @@ describe("what hangs on the walls", () => {
               ? toSpace({ x, y: y + height * share }, up)
               : toSpace({ x: x + width * share, y }, up)
           const name = seenAt(scene, at)
-          // In the guest rooms the wardrobe stands in front of some of it.
           // The front door has glass of its own.
           const own = door === front ? ["doors", "panes"] : ["doors"]
-          expect([...own, "furniture"]).toContain(name)
+          expect(own).toContain(name)
         }
       }
     }

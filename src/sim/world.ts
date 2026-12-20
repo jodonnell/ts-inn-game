@@ -432,10 +432,26 @@ const findProblems = (
     const roomName = `Room "${key}"`
     const roomHasSize = checkSize(roomName, room)
     if (roomHasSize) {
+      // Two rooms may share a wall, but nobody may stand in both.
       for (const [other, before] of placed) {
-        if (isOverlapping(room, before)) {
-          problems.push(`${roomName}: it overlaps room "${other}"`)
-        }
+        const isOn = (rect: Rect, list: readonly Rect[]) =>
+          list.some((each) => isOverlapping(rect, each))
+        room.walls.forEach((wall, index) => {
+          if (isOn(wall, before.floors)) {
+            problems.push(
+              `${roomName}, wall ${index + 1}: it is on the floor of room "${other}"`,
+            )
+          }
+        })
+        room.floors.forEach((floor, index) => {
+          const name = `${roomName}, floor ${index + 1}`
+          if (isOn(floor, before.walls)) {
+            problems.push(`${name}: it is on a wall of room "${other}"`)
+          }
+          if (isOn(floor, before.floors)) {
+            problems.push(`${name}: it is on the floor of room "${other}"`)
+          }
+        })
       }
       placed.push([key, room])
     }

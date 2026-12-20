@@ -83,15 +83,19 @@ Each is a PR, test first. The story tests for one and two players (`test/sim/sto
       touches yet. A place has no map of its own anymore, and the room it is in comes from its floor. Tests use
       `inRoom`. Doors still take you to the other side at once, and only your own room is drawn, so the game plays
       exactly as now. `VERSION` and `SAVE_VERSION` go up, with an upgrade that moves every saved place.
-- [ ] 3 **The floor plan.** The rooms are placed and changed as above. Building the world checks that no two
-      rooms overlap, and that each door meets the one it leads to in one wall. Doors still take you across at
-      once. Saved games upgrade: anyone standing where there is no floor now moves to the nearest free spot.
+- [x] 3 **The floor plan.** The rooms are placed and changed as above. Building the world checks that no
+      room stands on the floor of another, though two may share a wall. A test of the inn checks that each door
+      meets the one it leads to in one wall, as test worlds still have rooms far apart. Doors still take you
+      across at once. Saved games upgrade: anyone standing in something now moves to the nearest free spot.
+      The manager's daybed moved up a tile, so the starts are clear of the new door.
 - [ ] 4 **Doors that open and close.** Every door is open or closed, in the state, and starts closed. E opens or
       closes the nearest one, and the hint says "Open the door" or "Close the door", in English and Spanish. A
       closed door blocks the way like a wall, and an open one is walked through into the room beyond: nobody
       jumps anymore. Guests open and close doors as decided above, and wait if someone stands in one they would
       close. `VERSION` and `SAVE_VERSION` go up, with an upgrade that closes every door. The picture shows a door
-      open or closed, still with only your own room.
+      open or closed, still with only your own room. Someone who now stands in a front doorway keeps a key
+      they carry in sight: the key test in `test/render/innScene.test.ts` stops leaving doors out, and the
+      doorway posts get lower or thinner if they hide it.
 - [ ] 5 **Seeing through open doors.** Your room is shown, and every room an open door joins to it, lit as
       usual. The camera glides into the room you walk into. A room comes into view as its door opens, and goes as
       it closes. `scripts/perf-inn.mjs` is no slower than before with every door open, or the view lowers its

@@ -3,8 +3,10 @@ import { box, buildWorld, type InnPlan, type RoomPlan } from "./world"
 /*
  * The rooms of the inn, written by hand in tiles: x goes right and y goes down
  * from a room's top left corner, and box() takes x, y, width, height. `at` is
- * where that corner is in the inn. For now they stand apart, and doors take
- * whoever goes through to the other room at once.
+ * where that corner is in the inn, as in the floor plan of
+ * docs/one-map-plan.md. Rooms side by side share the wall between them, and a
+ * door in it is the same gap on both sides. Doors still take whoever goes
+ * through to the other room at once.
  *
  * Walls, furniture and fixtures all block walking. Each thing is listed once.
  * Scenery is only there to look at, and never blocks anything.
@@ -12,11 +14,11 @@ import { box, buildWorld, type InnPlan, type RoomPlan } from "./world"
 
 /** Where guests arrive and wait, with the front desk. */
 const lobby: RoomPlan = {
-  at: { x: 20, y: 20 },
+  at: { x: 34, y: 9 },
   width: 16,
   height: 15,
   walls: [
-    box(1, 1, 14, 3), // back wall
+    box(1, 3, 14, 1), // back wall, the manager's room's front wall
     box(0, 4, 1, 10), // left wall
     box(15, 4, 1, 10), // right wall
     box(1, 14, 14, 1), // front wall
@@ -40,7 +42,6 @@ const lobby: RoomPlan = {
     // To both sides of the front door
     { x: 10.3, y: 4, facing: "south", width: 0.9, sill: 0.85 },
     { x: 14, y: 4, facing: "south", width: 1.2, sill: 1.02 },
-    { x: 1, y: 5.6, facing: "east", width: 1.3, sill: 0.8 },
     { x: 1, y: 12.3, facing: "east", width: 1.6, sill: 0.8 },
   ],
   lamps: [
@@ -63,7 +64,6 @@ const lobby: RoomPlan = {
     hanging: [
       { x: 10.3, y: 4, facing: "south", width: 1.15, kind: "valance" },
       { x: 14, y: 4, facing: "south", width: 1.7, kind: "curtains" },
-      { x: 1, y: 5.6, facing: "east", width: 1.7, kind: "valance" },
       { x: 1, y: 12.3, facing: "east", width: 2, kind: "valance" },
       { x: 1.6, y: 4, facing: "south", width: 0.54, kind: "clock" },
       { x: 4.14, y: 4, facing: "south", width: 0.42, kind: "portrait" },
@@ -97,75 +97,78 @@ const lobby: RoomPlan = {
   fixtures: [],
 }
 
+/** Along the front of both guest rooms, from the lobby. */
 const hallway: RoomPlan = {
-  at: { x: 0, y: 20 },
-  width: 18,
+  at: { x: 0, y: 10 },
+  width: 35,
   height: 11,
   walls: [
-    box(1, 3, 16, 3), // back wall
+    box(1, 5, 33, 1), // back wall, the front wall of the guest rooms
     box(0, 6, 1, 4), // left wall
-    box(17, 6, 1, 4), // right wall
-    box(1, 10, 16, 1), // front wall
+    box(34, 6, 1, 4), // right wall, the lobby's left wall
+    box(1, 10, 33, 1), // front wall
   ],
   furniture: [
-    // To the right of each door
-    { ...box(7, 6, 1, 1), kind: "cabinet" },
-    { ...box(15, 6, 1, 1), kind: "cabinet" },
+    // To the right of Room 1's door, and at the far end
+    { ...box(11, 6, 1, 1), kind: "cabinet" },
+    { ...box(32, 6, 1, 1), kind: "cabinet" },
   ],
-  floors: [{ ...box(1, 6, 16, 4), kind: "hallway" }],
-  // Between the doors and the cabinets
-  windows: [
-    { x: 1, y: 8, facing: "east", width: 1.8, sill: 0.8 },
-    { x: 8.9, y: 6, facing: "south", width: 1.4, sill: 0.85 },
-    { x: 14.2, y: 6, facing: "south", width: 1.4, sill: 0.85 },
-  ],
+  floors: [{ ...box(1, 6, 33, 4), kind: "hallway" }],
+  // At the end, as the guest rooms are behind the back wall
+  windows: [{ x: 1, y: 8, facing: "east", width: 1.8, sill: 0.8 }],
   lamps: [
-    { x: 2, y: 6, facing: "south", kind: "wall" },
-    { x: 5.9, y: 6, facing: "south", kind: "wall" },
-    { x: 10.45, y: 6, facing: "south", kind: "wall" },
-    { x: 15.6, y: 6, facing: "south", kind: "wall" },
+    { x: 2.5, y: 6, facing: "south", kind: "wall" },
+    { x: 7, y: 6, facing: "south", kind: "wall" },
+    { x: 13.5, y: 6, facing: "south", kind: "wall" },
+    { x: 19, y: 6, facing: "south", kind: "wall" },
+    { x: 24, y: 6, facing: "south", kind: "wall" },
+    { x: 30.5, y: 6, facing: "south", kind: "wall" },
   ],
   scenery: {
-    rugs: [{ ...box(2.6, 7.4, 13.6, 1.2), kind: "runner" }],
+    rugs: [{ ...box(2.6, 7.4, 30.6, 1.2), kind: "runner" }],
     // In the corner past the last cabinet
-    standing: [{ ...box(16.2, 6.1, 0.7, 0.7), kind: "umbrellas" }],
+    standing: [{ ...box(33.2, 6.1, 0.7, 0.7), kind: "umbrellas" }],
     hanging: [
       // Curtains there would hide the key of someone in front of them.
       { x: 1, y: 8, facing: "east", width: 2.1, kind: "valance" },
-      { x: 8.9, y: 6, facing: "south", width: 1.9, kind: "curtains" },
-      { x: 14.2, y: 6, facing: "south", width: 1.9, kind: "curtains" },
-      { x: 2.6, y: 6, facing: "south", width: 0.65, kind: "landscape" },
-      { x: 5.18, y: 6, facing: "south", width: 0.42, kind: "portrait" },
-      { x: 6.55, y: 6, facing: "south", width: 0.6, kind: "seascape" },
-      { x: 7.5, y: 6, facing: "south", width: 0.6, kind: "mirror" },
-      { x: 16.4, y: 6, facing: "south", width: 0.8, kind: "hooks" },
+      { x: 4.5, y: 6, facing: "south", width: 0.65, kind: "landscape" },
+      { x: 6, y: 6, facing: "south", width: 0.42, kind: "portrait" },
+      { x: 11.5, y: 6, facing: "south", width: 0.6, kind: "mirror" },
+      { x: 15.6, y: 6, facing: "south", width: 0.6, kind: "seascape" },
+      { x: 17.2, y: 6, facing: "south", width: 0.5, kind: "map" },
+      { x: 21.4, y: 6, facing: "south", width: 0.42, kind: "portrait" },
+      { x: 22.6, y: 6, facing: "south", width: 0.65, kind: "landscape" },
+      { x: 33.4, y: 6, facing: "south", width: 0.8, kind: "hooks" },
     ],
     onTop: [
-      { x: 7.4, y: 6.45, kind: "flowers" },
-      { x: 7.75, y: 6.6, kind: "books" },
-      { x: 15.5, y: 6.45, kind: "fern" },
+      { x: 11.4, y: 6.45, kind: "flowers" },
+      { x: 11.75, y: 6.6, kind: "books" },
+      { x: 32.5, y: 6.45, kind: "fern" },
     ],
   },
   markers: {
-    "room-1-door": { x: 4, y: 8 },
-    "room-2-door": { x: 12, y: 8 },
-    "lobby-door": { x: 15, y: 8 },
+    "room-1-door": { x: 9, y: 8 },
+    "room-2-door": { x: 26, y: 8 },
+    "lobby-door": { x: 32, y: 9 },
   },
   doors: [
-    { ...box(3, 6, 2, 1), to: { room: "room-1", marker: "entrance" } },
-    { ...box(11, 6, 2, 1), to: { room: "room-2", marker: "entrance" } },
+    { ...box(8, 6, 2, 1), to: { room: "room-1", marker: "entrance" } },
+    { ...box(25, 6, 2, 1), to: { room: "room-2", marker: "entrance" } },
     {
-      ...box(16, 7, 1, 2),
+      ...box(33, 8, 1, 2),
       ...{ facing: "west", to: { room: "lobby", marker: "hallway-door" } },
     },
   ],
   fixtures: [],
 }
 
-/** Both guest rooms are built alike: a bedroom with a bathroom on its left. */
+/**
+ * Both guest rooms are built alike: a bedroom with a bathroom on its left, and
+ * the door in the front wall, to the hallway.
+ */
 const guestRoomShape: Omit<RoomPlan, "at" | "doors" | "fixtures"> = {
-  width: 34,
-  height: 18,
+  width: 18,
+  height: 16,
   walls: [
     // Bedroom
     box(6, 4, 11, 3), // back wall
@@ -182,7 +185,7 @@ const guestRoomShape: Omit<RoomPlan, "at" | "doors" | "fixtures"> = {
     { ...box(10, 7, 2, 1), kind: "wardrobe" },
     { ...box(12, 7, 1, 1), kind: "nightstand" },
     { ...box(16, 7, 1, 1), kind: "vase" },
-    { ...box(7, 14, 1, 1), kind: "plant" },
+    { ...box(6, 14, 1, 1), kind: "plant" },
     { ...box(15, 13, 1, 1), kind: "plant" },
     { ...box(2, 8, 1, 1), kind: "toilet" },
   ],
@@ -234,7 +237,7 @@ const guestRoomShape: Omit<RoomPlan, "at" | "doors" | "fixtures"> = {
     ],
   },
   markers: {
-    entrance: { x: 9, y: 8 },
+    entrance: { x: 9, y: 13 },
     "guest-spot": { x: 9, y: 11 },
   },
 }
@@ -250,30 +253,44 @@ const room1: RoomPlan = {
   ...guestRoomShape,
   at: { x: 0, y: 0 },
   doors: [
-    { ...box(8, 7, 2, 1), to: { room: "hallway", marker: "room-1-door" } },
+    {
+      ...box(8, 14, 2, 1),
+      ...{ facing: "north", to: { room: "hallway", marker: "room-1-door" } },
+    },
   ],
   fixtures: [{ ...bed, id: "bed-1" }],
 }
 
 const room2: RoomPlan = {
   ...guestRoomShape,
-  at: { x: 36, y: 0 },
+  at: { x: 17, y: 0 },
+  // Its bathroom has no window, as Room 1 is on the other side of the wall.
+  windows: guestRoomShape.windows.filter(({ facing }) => facing === "south"),
+  scenery: {
+    ...guestRoomShape.scenery!,
+    hanging: guestRoomShape.scenery!.hanging.filter(
+      ({ kind }) => kind !== "valance",
+    ),
+  },
   doors: [
-    { ...box(8, 7, 2, 1), to: { room: "hallway", marker: "room-2-door" } },
+    {
+      ...box(8, 14, 2, 1),
+      ...{ facing: "north", to: { room: "hallway", marker: "room-2-door" } },
+    },
   ],
   fixtures: [{ ...bed, id: "bed-2", startsDone: false }],
   // In the open, and never in reach together with the door or the settled guest
   litter: [
-    { ...box(6.15, 12.4, 0.9, 0.7), id: "towels-1", kind: "towels" },
+    { ...box(6.15, 7.2, 0.9, 0.7), id: "towels-1", kind: "towels" },
     { ...box(12.1, 8.9, 0.7, 0.5), id: "pillow-1", kind: "pillow" },
-    { ...box(11.1, 13.2, 0.8, 0.4), id: "bottle-1", kind: "bottle" },
+    { ...box(13.1, 12.8, 0.8, 0.4), id: "bottle-1", kind: "bottle" },
     { ...box(14.95, 9.6, 1.2, 0.8), id: "tray-1", kind: "tray" },
   ],
 }
 
 /** Where the manager lives. No guest comes here, and nothing in it is a job. */
 const managerRoom: RoomPlan = {
-  at: { x: 38, y: 20 },
+  at: { x: 34, y: 3 },
   width: 10,
   height: 10,
   walls: [
@@ -285,17 +302,14 @@ const managerRoom: RoomPlan = {
   furniture: [
     { ...box(1, 4, 1, 2), kind: "bed" },
     { ...box(2, 4, 1, 1), kind: "nightstand" },
-    { ...box(1, 7, 1, 2), kind: "daybed" },
+    { ...box(1, 6, 1, 2), kind: "daybed" },
     { ...box(7, 4, 2, 1), kind: "bureau" },
     { ...box(7, 5, 1, 1), kind: "chair" },
     { ...box(8, 8, 1, 1), kind: "plant" },
   ],
   floors: [{ ...box(1, 4, 8, 5), kind: "manager" }],
-  // Both light the bed, and the floor beside it
-  windows: [
-    { x: 1.8, y: 4, facing: "south", width: 1, sill: 1.12 },
-    { x: 1, y: 5, facing: "east", width: 1.2, sill: 0.9 },
-  ],
+  // It lights the bed. There is none on the left, as Room 2 is there.
+  windows: [{ x: 1.8, y: 4, facing: "south", width: 1, sill: 1.12 }],
   lamps: [
     { x: 2.8, y: 4, facing: "south", kind: "bedside" },
     { x: 6.95, y: 4, facing: "south", kind: "wall" },
@@ -303,11 +317,9 @@ const managerRoom: RoomPlan = {
   ],
   scenery: {
     rugs: [{ ...box(3.2, 6.2, 3.8, 2.3), kind: "kilim" }],
-    // Between the bed and the daybed
-    standing: [{ ...box(1.1, 6.1, 0.8, 0.8), kind: "trunk" }],
+    standing: [{ ...box(1.1, 8.1, 0.8, 0.8), kind: "trunk" }],
     hanging: [
       { x: 1.8, y: 4, facing: "south", width: 1.5, kind: "curtains" },
-      { x: 1, y: 5, facing: "east", width: 1.6, kind: "valance" },
       { x: 3.5, y: 4, facing: "south", width: 0.55, kind: "seascape" },
       { x: 6.4, y: 4, facing: "south", width: 0.7, kind: "jacket" },
       { x: 8, y: 4, facing: "south", width: 1.1, kind: "notes" },
@@ -323,15 +335,22 @@ const managerRoom: RoomPlan = {
     ],
   },
   markers: {
-    entrance: { x: 5, y: 5 },
-    // Where players start: the first two where they would get up
+    entrance: { x: 3, y: 7 },
+    // Where players start: the first two where they would get up, and all clear
+    // of the door
     "by-bed": { x: 2.6, y: 5.6 },
-    "by-daybed": { x: 2.6, y: 7.9 },
-    "on-rug": { x: 4.4, y: 7.2 },
+    "by-daybed": { x: 2.6, y: 6.75 },
+    "on-rug": { x: 5.1, y: 7.2 },
     "by-desk": { x: 6.2, y: 7.2 },
   },
   doors: [
-    { ...box(4, 4, 2, 1), to: { room: "lobby", marker: "manager-room-door" } },
+    {
+      ...box(2, 8, 2, 1),
+      ...{
+        facing: "north",
+        to: { room: "lobby", marker: "manager-room-door" },
+      },
+    },
   ],
   fixtures: [],
 }

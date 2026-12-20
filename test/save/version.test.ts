@@ -145,11 +145,11 @@ it("has a new version whenever older saves may not fit any more", () => {
     version: 3,
     shape: SHAPE,
     counter: {
-      behind: { height: 6400, width: 22400, x: 67200, y: 80000 },
-      front: { height: 3200, width: 41600, x: 67200, y: 89600 },
+      behind: { height: 6400, width: 22400, x: 112000, y: 44800 },
+      front: { height: 3200, width: 41600, x: 112000, y: 54400 },
       room: "lobby",
     },
-    desk: { x: 80000, y: 91520 },
+    desk: { x: 124800, y: 56320 },
     guestRooms: ["room-1", "room-2"],
     lines: [
       "assigned",
@@ -180,11 +180,11 @@ it("has a new version whenever older saves may not fit any more", () => {
     },
     plans: ["complain", "inspect", "return", "stay", "wait", "walk"],
     rooms: {
-      hallway: "57600 x 35200 at 0, 64000, b9d17bb34587",
-      lobby: "51200 x 48000 at 64000, 64000, 0c0b873d853c",
-      "manager-room": "32000 x 32000 at 121600, 64000, 47c0b340ee5e",
-      "room-1": "108800 x 57600 at 0, 0, c6afbfde2ade",
-      "room-2": "108800 x 57600 at 115200, 0, 7aae88d1e23b",
+      hallway: "112000 x 35200 at 0, 32000, 29be48009047",
+      lobby: "51200 x 48000 at 108800, 28800, 7a0d822bd9aa",
+      "manager-room": "32000 x 32000 at 108800, 9600, bd0dc6181037",
+      "room-1": "57600 x 51200 at 0, 0, 6a24f18c1ad5",
+      "room-2": "57600 x 51200 at 54400, 0, 161047e50817",
     },
   })
 })

@@ -144,13 +144,13 @@ describe("a game on this computer", () => {
     const game = newGame({ ana, ben })
     ana.takeInput.mockImplementation(() => {
       const { step } = game.getFrame().current
-      if (step === 60 || step >= 70) {
+      if (step === 126 || step >= 136) {
         return { ...NO_INPUT, interactPressed: true }
       }
-      return { ...NO_INPUT, moveX: 1, moveY: step > 60 ? -1 : 0 }
+      return { ...NO_INPUT, moveX: 1, moveY: step > 126 ? -1 : 0 }
     })
     game.start()
-    for (let i = 0; i < 71; i += 1) frame(STEP_MS)
+    for (let i = 0; i < 137; i += 1) frame(STEP_MS)
     expect(game.getFrame().current.players[0].talk?.line).toBe("needsRoom")
     expect(ana.takeInput).toHaveBeenLastCalledWith(null)
     frame(STEP_MS)

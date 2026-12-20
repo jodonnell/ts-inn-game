@@ -9,6 +9,7 @@ import { tick } from "@/src/sim/tick"
 import { isStuck } from "@/src/sim/walking"
 import {
   roomAt,
+  type Door,
   type OnWall,
   type Point,
   type Rect,
@@ -23,8 +24,8 @@ describe("the inn", () => {
     const { hallway } = innWorld.rooms
     const { markers, doors, floors } = hallway
     expect(markers).toMatchObject({
-      "room-1-door": inRoom("hallway", { x: 12800, y: 25600 }),
-      "room-2-door": inRoom("hallway", { x: 38400, y: 25600 }),
+      "room-1-door": inRoom("hallway", { x: 28800, y: 25600 }),
+      "room-2-door": inRoom("hallway", { x: 83200, y: 25600 }),
     })
     expect(doors.map(({ to }) => to)).toEqual([
       { room: "room-1", marker: "entrance" },
@@ -32,7 +33,7 @@ describe("the inn", () => {
       { room: "lobby", marker: "hallway-door" },
     ])
     const fromLeft = doors.slice(0, 2).map(({ x }) => x - hallway.x)
-    expect(fromLeft).toEqual([9600, 35200])
+    expect(fromLeft).toEqual([25600, 80000])
     // At its right end, as one comes out at the left of the lobby
     const { x, width, facing } = doors[2]
     expect(facing).toBe("west")
@@ -53,6 +54,8 @@ describe("the inn", () => {
         ]
         if (facing === "south")
           expect([x, y > middleY]).toEqual([middleX, true])
+        else if (facing === "north")
+          expect([x, y < middleY]).toEqual([middleX, true])
         else expect([x > middleX, y]).toEqual([facing === "east", middleY])
       }
     }
@@ -84,6 +87,58 @@ describe("the inn", () => {
 
 const sizeOf = ({ floors }: RoomMap) =>
   floors.reduce((sum, { width, height }) => sum + width * height, 0)
+
+describe("the inn's floor plan", () => {
+  /** The gap in the wall that a door is in, a tile deep. */
+  const doorwayOf = ({ x, y, width, height, facing = "south" }: Door) =>
+    ({
+      south: { x, y: y - TILE, width, height },
+      north: { x, y: y + height, width, height: TILE },
+      east: { x: x - TILE, y, width: TILE, height },
+      west: { x: x + width, y, width: TILE, height },
+    })[facing]
+
+  it("has each door meet the one it leads to, through one wall", () => {
+    for (const [name, room] of Object.entries(innWorld.rooms)) {
+      for (const door of room.doors) {
+        const back = innWorld.rooms[door.to.room].doors.find(
+          (each) => each.to.room === name,
+        )!
+        expect(doorwayOf(door), `${name} to ${door.to.room}`).toEqual(
+          doorwayOf(back),
+        )
+      }
+    }
+  })
+
+  it("has the guest rooms behind the hallway, and the manager's behind the lobby", () => {
+    const { hallway, lobby } = innWorld.rooms
+    const southOf = (room: RoomMap) =>
+      Math.max(...room.floors.map(({ y, height }) => y + height))
+    const northOf = (room: RoomMap) =>
+      Math.min(...room.floors.map(({ y }) => y))
+    for (const room of ["room-1", "room-2"]) {
+      expect(northOf(hallway) - southOf(innWorld.rooms[room])).toBe(TILE)
+    }
+    const manager = innWorld.rooms["manager-room"]
+    expect(northOf(lobby) - southOf(manager)).toBe(TILE)
+  })
+
+  it("has no window that looks into another room", () => {
+    for (const [name, room] of Object.entries(innWorld.rooms)) {
+      for (const { x, y, facing } of room.windows) {
+        // Just past a wall a tile thick
+        const out = TILE * 1.5
+        const outside =
+          facing === "south" ? { x, y: y - out } : { x: x - out, y }
+        const into = Object.entries(innWorld.rooms).find(([, other]) =>
+          other.floors.some((floor) => isWithin(outside, floor)),
+        )
+        expect(into?.[0], `a window of ${name}`).toBeUndefined()
+      }
+    }
+  })
+})
 
 describe("the manager's room", () => {
   const room = innWorld.rooms["manager-room"]
@@ -123,6 +178,12 @@ describe("the manager's room", () => {
     expect(gap).toBeLessThan(CONFIG.unitsPerTile / 4)
     expect(y).toBeGreaterThan(place.y)
     expect(y).toBeLessThan(place.y + place.height)
+  })
+
+  it("has nobody start where a press would open the door", () => {
+    for (const start of innWorld.playerStarts)
+      for (const door of room.doors)
+        expect(isInReach(start, door, CONFIG)).toBe(false)
   })
 
   it("is no guest room, and has no key and no work in it", () => {
@@ -551,9 +612,17 @@ describe("the inn's windows and lamps", () => {
     ...windows.map((each) => ({ each, span: spanOf(each, each.width) })),
     ...lamps.map((each) => ({ each, span: spanOf(each, 0.3 * TILE) })),
   ]
-  it.each(Object.entries(innWorld.rooms))("are there in %s", (_, room) => {
+  /** Each on a wall to the outside: none looks into another room. */
+  const OUTSIDE = {
+    lobby: ["south", "south", "east"],
+    hallway: ["east"],
+    "room-1": ["south", "south", "east"],
+    "room-2": ["south", "south"],
+    "manager-room": ["south"],
+  }
+  it.each(Object.entries(innWorld.rooms))("are there in %s", (name, room) => {
     expect(room.windows.map(({ facing }) => facing)).toEqual(
-      expect.arrayContaining(["south", "east"]),
+      OUTSIDE[name as keyof typeof OUTSIDE],
     )
     expect(room.lamps.length).toBeGreaterThan(2)
   })
@@ -596,7 +665,10 @@ describe("the inn's windows and lamps", () => {
         .filter((slot) => slot.room === map)
       for (const { each, span } of all) {
         if (each.facing === "south") {
-          for (const { x, width } of [...room.doors, ...keys]) {
+          const atBack = room.doors.filter(
+            ({ facing = "south" }) => facing === "south",
+          )
+          for (const { x, width } of [...atBack, ...keys]) {
             expect(shared(span, [x, x + width])).toBeLessThanOrEqual(0)
           }
         }
@@ -833,30 +905,28 @@ describe("the inn's layout", () => {
 
   // The walls and furniture, a character to a tile
   const GUEST_ROOM = [
-    "..................................",
-    "..................................",
-    "..................................",
-    "..................................",
-    "......############................",
-    "##################................",
-    "##################................",
-    "######....###...##................",
-    "#.#..#...........#................",
-    "#....#...........#................",
-    "#................#................",
-    "#....#...........#................",
-    "######...........#................",
-    ".....#.........#.#................",
-    ".....#.#.........#................",
-    "......###########.................",
-    "..................................",
-    "..................................",
+    "..................",
+    "..................",
+    "..................",
+    "..................",
+    "......############",
+    "##################",
+    "##################",
+    "######....###...##",
+    "#.#..#...........#",
+    "#....#...........#",
+    "#................#",
+    "#....#...........#",
+    "######...........#",
+    ".....#.........#.#",
+    ".....##..........#",
+    "......###########.",
   ]
 
   it.each(["room-1", "room-2"])("is that of a guest room in %s", (map) => {
     const room = innWorld.rooms[map]
     const { width, height, walls, furniture, doors, fixtures } = room
-    expect([width, height]).toEqual([34 * 3200, 18 * 3200])
+    expect([width, height]).toEqual([18 * 3200, 16 * 3200])
     const [left, top] = [room.x / 3200, room.y / 3200]
     const blocked = GUEST_ROOM.flatMap((row, y) =>
       [...row].flatMap((tile, x) =>
@@ -866,8 +936,9 @@ describe("the inn's layout", () => {
     expect(tilesOf([...walls, ...furniture])).toEqual(blocked.sort())
     expect(doors).toEqual([
       {
-        ...inRoom(map, { x: 25600, y: 22400 }),
-        ...{ width: 6400, height: 3200 },
+        // In the front wall, to the hallway
+        ...inRoom(map, { x: 25600, y: 44800 }),
+        ...{ width: 6400, height: 3200, facing: "north" },
         to: { room: "hallway", marker: `${map}-door` },
       },
     ])
@@ -903,13 +974,13 @@ describe("the inn's layout", () => {
   it("has the ways into guest rooms, the guest's spot there, and key slots", () => {
     const roomOf = (map: string, label: string, hallwayX: number) => ({
       hallwayEntrance: inRoom("hallway", { x: hallwayX, y: 25600 }),
-      interiorEntrance: inRoom(map, { x: 28800, y: 25600 }),
+      interiorEntrance: inRoom(map, { x: 28800, y: 41600 }),
       guestDestination: inRoom(map, { x: 28800, y: 35200 }),
       keySlot: { label, width: 1600, height: 1600 },
     })
     expect(innWorld.guestRooms).toMatchObject({
-      "room-1": roomOf("room-1", "1", 12800),
-      "room-2": roomOf("room-2", "2", 38400),
+      "room-1": roomOf("room-1", "1", 28800),
+      "room-2": roomOf("room-2", "2", 83200),
     })
   })
 })

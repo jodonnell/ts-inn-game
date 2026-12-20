@@ -6,7 +6,9 @@ import { nearnessOf, strikesOf } from "@/src/sim/storm"
 import { expect, test } from "@playwright/test"
 import {
   ALL_LIGHT,
-  IN_HALLWAY,
+  awayFrom,
+  BY_HALLWAY_WINDOW,
+  inGlassOf,
   inRoomSpace,
   lookAround,
   momentAt,
@@ -16,15 +18,11 @@ import {
   type Seen,
 } from "./helpers/innView"
 
-const { wall, from, to, bottom, top } = openingOf(
-  innWorld.rooms.hallway.windows[1],
-)
-/** A spot in the glass of a window, from its lower left corner. */
-const inGlass = (along: number, up: number): SpacePoint => ({
-  x: from + (to - from) * along,
-  y: bottom + (top - bottom) * up,
-  z: wall,
-})
+/** The window at the west end of the hallway. */
+const WINDOW = openingOf(innWorld.rooms.hallway.windows[0])
+/** A spot in its glass, from one end of its bottom. */
+const inGlass = (along: number, up: number): SpacePoint =>
+  inGlassOf(WINDOW, along, up)
 /** Lines across the glass, over the hills and clear of the bars. */
 const LINES = [0.35, 0.42, 0.6, 0.7, 0.8].flatMap((up) => [
   [inGlass(0.06, up), inGlass(0.44, up)],
@@ -56,8 +54,8 @@ test("rain runs past the windows under a dark sky, until it clears", async ({
 }) => {
   await openEmptyPage(page)
   const look = async (step: number) => {
-    await showInn(page, momentAt(0, IN_HALLWAY, { step }))
-    return lookAround(page, IN_HALLWAY)
+    await showInn(page, momentAt(0, BY_HALLWAY_WINDOW, { step }))
+    return lookAround(page, BY_HALLWAY_WINDOW)
   }
   const now = await look(0)
   const calm = await look(NEXT_DAY)
@@ -98,10 +96,13 @@ test("near lightning falls through the windows, and far only shows in them", asy
   await openEmptyPage(page)
   const strikes = strikesOf().toSorted((a, b) => nearnessOf(b) - nearnessOf(a))
   const look = async (step: number) => {
-    await showInn(page, momentAt(0, IN_HALLWAY, { step }), ALL_LIGHT)
-    const seen = await lookAround(page, IN_HALLWAY)
+    await showInn(page, momentAt(0, BY_HALLWAY_WINDOW, { step }), ALL_LIGHT)
+    const seen = await lookAround(page, BY_HALLWAY_WINDOW)
+    // Along the window, where lightning falls through it. Through a window in a
+    // side wall that is not as far out as through one in the back: and further
+    // out the floor shines with the glass, which far lightning lights too.
     const floor = Array.from({ length: 30 }, (_, i) =>
-      seen.at({ x: from + i / 15, y: 0, z: wall + 1.5 }),
+      seen.at(awayFrom(WINDOW, { ...inGlass(i / 27, 0), y: 0 }, 0.8)),
     ).map(({ light }) => light)
     return { glass: meanOf(glassIn(seen)), floor }
   }

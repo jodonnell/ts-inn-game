@@ -255,19 +255,23 @@ describe("what else is only there to look at", () => {
     expect(meshOf(room, "furniture").castShadow).toBe(true)
   })
 
-  it.each(rooms)("hangs over people's hands on the left of %s", (map) => {
-    // They hold keys there, right against a wall that faces east.
-    const here = innWorld.rooms[map]
-    const toEast = here.scenery.hanging.filter(
-      ({ facing }) => facing === "east",
-    )
-    expect(toEast.length).toBeGreaterThan(0)
-    const only = { ...here, scenery: { ...NO_SCENERY, hanging: toEast } }
-    const heights = cornersOf(meshOf(buildRoom(only, plain), "hangings")).map(
-      ({ y }) => y,
-    )
-    expect(Math.min(...heights)).toBeGreaterThan(1.3)
-  })
+  // Room 2 has nothing on its left wall, as Room 1 is behind it.
+  it.each(rooms.filter(([map]) => map !== "room-2"))(
+    "hangs over people's hands on the left of %s",
+    (map) => {
+      // They hold keys there, right against a wall that faces east.
+      const here = innWorld.rooms[map]
+      const toEast = here.scenery.hanging.filter(
+        ({ facing }) => facing === "east",
+      )
+      expect(toEast.length).toBeGreaterThan(0)
+      const only = { ...here, scenery: { ...NO_SCENERY, hanging: toEast } }
+      const heights = cornersOf(meshOf(buildRoom(only, plain), "hangings")).map(
+        ({ y }) => y,
+      )
+      expect(Math.min(...heights)).toBeGreaterThan(1.3)
+    },
+  )
 
   it.each(rooms)("stands on the furniture of %s", (map, { scenery }) => {
     const here = innWorld.rooms[map]

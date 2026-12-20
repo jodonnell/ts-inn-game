@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { Box3, Mesh, type ShaderMaterial, Vector3 } from "three"
-import { TOPS } from "@/src/render/furniture"
+import { SOLID } from "@/src/render/furniture"
 import { RUG_HEIGHT } from "@/src/render/rugs"
 import { createShine, fireAt, fireShapes } from "@/src/render/shine"
 import { mudPatch } from "@/src/render/things"
@@ -76,11 +76,14 @@ const inTheWay = (map: string) => {
 
 describe("sunlight in the air", () => {
   it("ends at the furniture it falls on", () => {
-    const [, overChest, atEnd] = inTheWay("hallway")
-    // Nothing is in the way of the second, east of the chest.
-    expect(overChest.high[1]).toBe(0)
-    expect(atEnd.low[0]).toBeCloseTo(15, 0)
-    expect(atEnd.high[1]).toBeCloseTo(TOPS.cabinet)
+    // Nothing is in the way of the one at the end of the hallway.
+    const [atEnd] = inTheWay("hallway")
+    expect(atEnd.high[1]).toBe(0)
+    // The manager's falls on the bed under it.
+    const [overBed] = inTheWay("manager-room")
+    const west = innWorld.rooms["manager-room"].x / CONFIG.unitsPerTile
+    expect(overBed.low[0]).toBeCloseTo(west + 1, 0)
+    expect(overBed.high[1]).toBeCloseTo(SOLID.bed!)
   })
 
   it("ends at coats and at a stove", () => {

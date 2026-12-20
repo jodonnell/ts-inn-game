@@ -158,12 +158,25 @@ describe("buildWorld", () => {
     })
   })
 
-  it("reports rooms that overlap", () => {
+  it("lets rooms share a wall, but no floor of one be on another", () => {
     const inn = smallInn()
-    inn.rooms.den.at = { x: 9.5, y: 4.5 }
-    inn.rooms.attic = room({ at: { x: 5, y: 0 }, width: 0 })
+    const { hall, den } = inn.rooms
+    hall.walls = [box(0, 4, 10, 1)]
+    hall.floors = [{ ...box(0, 0, 10, 4), kind: "hallway" }]
+    den.at = { x: 0, y: 4 }
+    den.walls = [box(0, 0, 10, 1)]
+    den.floors = [{ ...box(0, 1, 10, 4), kind: "bedroom" }]
+    den.markers = { inside: { x: 1, y: 2 }, middle: { x: 5, y: 3 } }
+    den.fixtures = []
+    expect(problemsOf(inn)).toEqual([])
+    den.at = { x: 0, y: 3.5 }
+    inn.rooms.attic = room({
+      ...{ at: { x: 5, y: 0 }, width: 0 },
+      floors: [{ ...box(0, 0, 1, 1), kind: "bedroom" }],
+    })
     expect(problemsOf(inn)).toEqual([
-      'Room "den": it overlaps room "hall"',
+      'Room "den", wall 1: it is on the floor of room "hall"',
+      'Room "den", floor 1: it is on a wall of room "hall"',
       'Room "attic": its size must be above zero',
     ])
   })

@@ -273,14 +273,14 @@ describe("when a door opens", () => {
  * ahead of them: keys.test.ts has the two together.
  */
 describe("where the doors of the inn open from", () => {
+  // In the front wall, so the room's bottom edge cuts the last row off.
   const roomDoor = [
-    "y 192-192: x 256-320",
-    "y 200-200: x 240-336",
-    "y 208-216: x 232-344",
-    "y 224-256: x 224-352",
-    "y 264-272: x 232-344",
-    "y 280-280: x 240-336",
-    "y 288-288: x 256-320",
+    "y 416-416: x 256-320",
+    "y 424-424: x 240-336",
+    "y 432-440: x 232-344",
+    "y 448-480: x 224-352",
+    "y 488-496: x 232-344",
+    "y 504-504: x 240-336",
   ]
 
   it.each([

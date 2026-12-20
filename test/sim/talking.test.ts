@@ -1143,10 +1143,12 @@ describe("guests and keys in random play", () => {
       const inputs = Object.fromEntries(
         ids.map((id): [string, PlayerInput] => {
           if (step === 0 || draw(8) === 0) {
-            // Wanders, but always back towards the guests or a room's door,
-            // and up to the rack without a key or down to the guests with one.
+            // Wanders, but always back towards the guests or a room's door:
+            // in the hallway, up to the rack without a key or down to the
+            // guests with one.
             const { place } = state.players.find((each) => each.id === id)!
-            // In a room, its door is where room 1's is from its corner.
+            // In a room, its door is where room 1's is from its corner, in
+            // its front wall.
             const name = roomAt(bigInn, place)
             const { x } = bigInn.rooms[name]
             const goal =
@@ -1156,9 +1158,10 @@ describe("guests and keys in random play", () => {
             const back = Math.sign(goal.x - place.x) as Direction
             const way = () => ([-1, 0, 1] as const)[draw(3)]
             const toKeys = keyCarriedBy(state.keys, id) === undefined ? -1 : 1
+            const forth = name === "hallway" ? toKeys : 1
             ways.set(id, {
               moveX: draw(2) ? back : way(),
-              moveY: draw(2) ? toKeys : way(),
+              moveY: draw(2) ? forth : way(),
             })
           }
           const interactPressed = draw(4) === 0

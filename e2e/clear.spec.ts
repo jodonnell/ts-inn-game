@@ -14,8 +14,9 @@ import { expect, test } from "@playwright/test"
 import {
   ALL_LIGHT,
   BEHIND_DESK,
-  IN_HALLWAY,
+  BY_HALLWAY_WINDOW,
   contrastAround,
+  inGlassOf,
   inRoomSpace,
   lookAround,
   DAWN,
@@ -89,14 +90,17 @@ const flashLight = () => {
   const flash = flashAt(strikesOf(), FLASH, false)
   return inStorm(daylightAt(minuteOfDayAt(FLASH)), 1, flash)
 }
-/** On the floor of the hallway, where this light shines through a window. */
+/**
+ * On the floor of the hallway, where this light shines through its window. The
+ * light falls south, and through the far end of the window it falls on the
+ * floor just behind the front wall, which hides it: so through the near end.
+ */
 const inLight = ({ shift }: Daylight) => {
-  const { wall, from, to, bottom, top } = openingOf(
-    innWorld.rooms.hallway.windows[1],
-  )
+  const window = openingOf(innWorld.rooms.hallway.windows[0])
+  const { bottom, top } = window
   const height = (bottom + top) / 2
-  const x = (from + to) / 2 + shift.x * height
-  return { x: x * tile, y: (wall + shift.z * height) * tile }
+  const { x, z } = inGlassOf(window, 0.15, 0)
+  return { x: (x + shift.x * height) * tile, y: (z + shift.z * height) * tile }
 }
 const keySlotOf = (room: string) => innWorld.guestRooms[room].keySlot
 const keySlot = keySlotOf("room-1")
@@ -115,7 +119,7 @@ const ROOMS = [
     },
   },
   {
-    ...{ name: "hallway", place: IN_HALLWAY },
+    ...{ name: "hallway", place: BY_HALLWAY_WINDOW },
     undone: [],
     things: {
       mud: at(mudSpots.hallway),
@@ -159,8 +163,9 @@ test("the signs of the master bedroom can be read at every hour", async ({
       },
     },
     {
-      ...{ name: "on its door", place: IN_HALLWAY },
-      middle: inRoomSpace("hallway", { x: 12, y: 1.14, z: 6.11 }),
+      // A little past it, as the view follows them along the hallway
+      ...{ name: "on its door", place: spot("hallway", 29, 8) },
+      middle: inRoomSpace("hallway", { x: 26, y: 1.14, z: 6.11 }),
     },
   ]
   for (const quality of [PLAINEST, ALL_LIGHT]) {

@@ -26,6 +26,7 @@ import { PLAINEST, QUALITY_STEPS } from "@/src/render/quality"
 import { toSpace } from "@/src/render/space"
 import { lampSpots } from "@/src/render/wallThings"
 import { CONFIG } from "@/src/sim/config"
+import { isWithin } from "@/src/sim/reach"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState, type Mud } from "@/src/sim/state"
 import { sceneStrikes, sceneTexts } from "@/src/sim/scene"
@@ -419,13 +420,17 @@ describe("people", () => {
   })
 
   it("face into the room at first, and when they come through a door", () => {
-    const { scene, show } = sceneOf(game({ ann: hall }))
+    const { scene, show } = sceneOf(game({ ann: room1 }))
     expect(facing(scene, "ann")).toEqual([0, 1])
-    const north = later(still(game({ ann: moved(0, -600) })))
+    const north = later(still(game({ ann: { ...room1, y: room1.y - 600 } })))
     show(north, "ann")
-    // At once, as nobody saw them turn.
-    show(still(game({ ann: room1 }, { step: north.current.step })), "ann")
+    // At once, as nobody saw them turn: into the hallway through a door at
+    // its back.
+    show(still(game({ ann: hall }, { step: north.current.step })), "ann")
     expect(facing(scene, "ann")).toEqual([0, 1])
+    // And back through the door at the front of Room 1, away from it
+    show(still(game({ ann: room1 }, { step: north.current.step + 1 })), "ann")
+    expect(facing(scene, "ann")).toEqual([0, -1])
   })
 
   it("face away from a door in a side or front wall that they come through", () => {
@@ -836,7 +841,7 @@ describe("people in bed in the opening scene", () => {
     const corner = cornerOf("manager-room")
     for (const [id, east, south] of [
       ["ann", 1.5, 4.8],
-      ["bob", 1.6, 7.8],
+      ["bob", 1.6, 6.8],
     ] as const) {
       const [x, z] = [corner.x + east, corner.z + south]
       const [hips, neck] = [jointOf(id, "body"), jointOf(id, "head")].map(
@@ -1237,7 +1242,8 @@ describe("keys", () => {
         "room-2": "rack",
       } as const
       const { scene, show } = createInnScene(innWorld)
-      const start = at(map, 9, 8.6)
+      // On the floor of every room
+      const start = at(map, 7.5, 8.6)
       const facing = WAYS.map(({ x, y }) => {
         show(still(game({ ann: start }, { keys })), "ann")
         const there = { ...start, x: start.x + x * 600, y: start.y + y * 600 }
@@ -1261,6 +1267,8 @@ describe("keys", () => {
           for (let down = edge; down <= floor.height - edge; down += 1280) {
             const spot = { x: floor.x + right, y: floor.y + down }
             if (isStuck(spot, room, CONFIG)) continue
+            // A door takes whoever steps on it through at once.
+            if (room.doors.some((door) => isWithin(spot, door))) continue
             spots += 1
             const { x, z } = toSpace(spot)
             facing.forEach((parts, way) =>
@@ -1285,14 +1293,16 @@ describe("keys", () => {
     } as const
     /** Where the key is from whoever has it. */
     const held = (scene: Scene) => spotOf(scene, key).sub(spotOf(scene, "ann"))
-    const north = { ...hall, y: hall.y - 600 }
+    const north = { ...room1, y: room1.y - 600 }
 
     it("are in the raised hand at once when they come through a door", () => {
-      const { scene, show } = sceneOf(game({ ann: hall }, { keys }))
+      // Into the hallway, through a door at its back, so they face into it
+      // as someone drawn there at first does.
+      const { scene, show } = sceneOf(game({ ann: room1 }, { keys }))
       const walked = later(still(game({ ann: north }, { keys })))
       show(walked, "ann")
       const step = walked.current.step + 1
-      const arrived = game({ ann: room1 }, { keys, step })
+      const arrived = game({ ann: hall }, { keys, step })
       show(still(arrived), "ann")
       const before = held(sceneOf(arrived).scene)
       expect(held(scene).distanceTo(before)).toBeCloseTo(0, 5)
@@ -1503,15 +1513,18 @@ describe("keys", () => {
         game({ ann: byRack }, changes),
       )
       const cases = [
-        ["the hook", free, taken, game({ ann: room1 }, { keys })],
+        // From the lobby, with no door between, they face into the room.
+        ["the hook", free, taken, game({ ann: room1 }, { keys }), 0],
+        // From the hallway, away from the door in Room 1's front wall
         [
           "the guest",
           game({ ann: hall }, { keys, guests }),
           game({ ann: hall }, { keys: given, guests }),
           game({ ann: room1 }, { keys: given, guests }),
+          Math.PI,
         ],
       ] as const
-      for (const [what, before, after, gone] of cases) {
+      for (const [what, before, after, gone, heading] of cases) {
         const start = [
           ...([
             [before, 4],
@@ -1520,7 +1533,10 @@ describe("keys", () => {
         ]
         const soon = play([...start, [gone, 6]]).scene
         const { scene } = play([...start, [gone, 60]])
-        expect(find(soon, "ann").rotation.y, what).toBeCloseTo(0)
+        // At once
+        expect(Math.abs(find(soon, "ann").rotation.y), what).toBeCloseTo(
+          heading,
+        )
         const who = what === "the hook" ? ["ann"] : ["ann", "gus"]
         for (const id of who) {
           const [now, then] = [soon, scene].map((each) => handsOf(each, id))

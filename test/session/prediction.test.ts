@@ -254,12 +254,12 @@ describe("at a door", () => {
   const door = innWorld.rooms.hallway.doors.find(
     ({ to }) => to.room === "room-1",
   )!
-  /** Just within reach of it, from the right. */
+  /** Just within reach of it, from the left, as a cabinet is on its right. */
   const edge = {
-    ...{ ...hallwayEntrance, x: door.x + door.width + CONFIG.reach },
+    ...{ ...hallwayEntrance, x: door.x - CONFIG.reach },
     y: door.y + door.height,
   }
-  const outOfReach = { ...edge, x: edge.x + playerSpeed }
+  const outOfReach = { ...edge, x: edge.x - playerSpeed }
 
   it("goes through at once, walks on, and comes back", () => {
     const me = startAt(hallwayEntrance)
@@ -299,7 +299,7 @@ describe("at a door", () => {
 
   it("stays there until the press itself has its answer", () => {
     const me = startAt(edge)
-    me.do(left, press, right)
+    me.do(right, press, left)
     const shown = me.shown()
     expect(roomAt(innWorld, shown.current)).toBe("room-1")
     // From there it wouldn't have reached the door.
@@ -307,7 +307,7 @@ describe("at a door", () => {
     me.receive(answerOf(stateWith(outOfReach), 1))
     expect(me.shown()).toEqual(shown)
     me.receive(answerOf(stateWith(outOfReach), 2))
-    const next = { ...outOfReach, x: outOfReach.x + playerSpeed }
+    const next = { ...outOfReach, x: outOfReach.x - playerSpeed }
     expect(me.now()).toEqual(next)
   })
 
@@ -329,7 +329,7 @@ describe("at a door", () => {
 
   it("goes through none if an earlier press started a conversation", () => {
     const me = startAt(outOfReach)
-    me.do(press, left, press)
+    me.do(press, right, press)
     expect(me.now()).toEqual(interiorEntrance)
     const talk = { guest: "soaked-guest", line: "needsRoom" } as const
     const state = stateWith(outOfReach)

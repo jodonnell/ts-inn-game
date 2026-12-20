@@ -197,10 +197,12 @@ describe("the view of a player", () => {
     const most = { x: right + 1e-9, y: down + 1e-9 }
     for (const { floors } of Object.values(innWorld.rooms)) {
       for (const floor of floors) {
+        // Its far edges are not on it, and may be in the room next door.
+        const last = { x: floor.width - 1, y: floor.height - 1 }
         for (const share of [0, 0.5, 1]) {
-          const y = floor.y + floor.height * share
+          const y = floor.y + last.y * share
           let before: ReturnType<typeof viewFrom> | undefined
-          for (let x = floor.x; x <= floor.x + floor.width; x += step) {
+          for (let x = floor.x; x <= floor.x + last.x; x += step) {
             const view = viewFrom(innWorld, { x, y }, window)
             // All of them, with room to spare for what is over their head
             const feet = toScreen(view, toSpace({ x, y }))

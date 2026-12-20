@@ -93,14 +93,14 @@ describe("startGame", () => {
     )
   }
 
-  /** Walks from the bed to the door with the keys, and out of it. */
+  /** Walks from the bed down to the door with the keys, and out of it. */
   const leaveBedroom = async () => {
-    send("keydown", "ArrowRight")
+    send("keydown", "ArrowDown")
     await vi.waitFor(
       () => expect(screen.getByText("E Go to the lobby")).toBeDefined(),
       { timeout: 4000 },
     )
-    send("keyup", "ArrowRight")
+    send("keyup", "ArrowDown")
     send("keydown", "KeyE")
     await vi.waitFor(() =>
       // To the guest, who waits across the desk
@@ -288,7 +288,7 @@ describe("startGame", () => {
 
   it("goes on with a saved game, with nothing of before heard or said", async () => {
     // Where they can pick up the towels
-    const place = inRoom("room-2", { x: 6.6 * 3200, y: 12.75 * 3200 })
+    const place = inRoom("room-2", { x: 6.6 * 3200, y: 7.55 * 3200 })
     const begun = createGame(innWorld, { seed: 1, players: ["p1"] })
     const saved: GameState = {
       ...begun,

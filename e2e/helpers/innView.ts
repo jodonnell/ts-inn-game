@@ -2,6 +2,7 @@ import { toScreen } from "@/src/render/camera"
 import { PLAINEST } from "@/src/render/quality"
 import type { SpacePoint } from "@/src/render/space"
 import { viewFrom } from "@/src/render/view"
+import type { openingOf } from "@/src/render/wallThings"
 import { CONFIG } from "@/src/sim/config"
 import { MASTER_BEDROOM } from "@/src/sim/dialogue"
 import { innWorld } from "@/src/sim/rooms"
@@ -9,7 +10,7 @@ import { createGame, type GameState } from "@/src/sim/state"
 import type { Place } from "@/src/sim/world"
 import { createWords } from "@/src/ui/words"
 import type { Page } from "@playwright/test"
-import { getPicture } from "./newGame"
+import { getPicture, spotIn } from "./newGame"
 
 /*
  * Draws the inn at any moment without a game, for tests of what it looks like.
@@ -48,12 +49,47 @@ export const inRoomSpace = (room: string, point: SpacePoint): SpacePoint => {
   }
 }
 
-/** At the end of the hallway, clear of what tests look at there. */
-export const IN_HALLWAY: Place = innWorld.rooms.hallway.markers["lobby-door"]
+/**
+ * Past the door of Room 1, clear of what tests look at there: the hallway is too
+ * long to be seen whole, and the view follows the player along it.
+ */
+export const IN_HALLWAY: Place = spotIn("hallway", 15, 8)
+
+/**
+ * Near the window at the west end of the hallway, clear of it: the view shows
+ * that end of the hallway, from the window to past the door of Room 1.
+ */
+export const BY_HALLWAY_WINDOW: Place = spotIn("hallway", 6, 9.3)
 
 /** Where the manager comes out, behind the front desk. */
 export const BEHIND_DESK: Place =
   innWorld.rooms.lobby.markers["manager-room-door"]
+
+type Opening = ReturnType<typeof openingOf>
+
+/**
+ * A spot in the glass of a window, so far along it from one end and so far up
+ * it, from 0 to 1, or past it.
+ */
+export const inGlassOf = (
+  { facing, wall, from, to, bottom, top }: Opening,
+  along: number,
+  up: number,
+): SpacePoint => {
+  const across = from + (to - from) * along
+  const y = bottom + (top - bottom) * up
+  return facing === "south"
+    ? { x: across, y, z: wall }
+    : { x: wall, y, z: across }
+}
+
+/** So far out into the room from the wall of a window, along the floor. */
+export const awayFrom = (
+  { facing }: Opening,
+  { x, y, z }: SpacePoint,
+  by: number,
+): SpacePoint =>
+  facing === "south" ? { x, y, z: z + by } : { x: x + by, y, z }
 
 /** A still moment of the inn, with one player and nobody else. */
 export const momentAt = (

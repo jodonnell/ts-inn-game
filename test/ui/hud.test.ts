@@ -42,7 +42,7 @@ describe("the hints", () => {
       bob: { place: BY_DOOR },
       cat: { place: IN_HALLWAY },
       dan: { place: BY_BED },
-      eve: { place: inRoom("room-1", { x: 28800, y: 26000 }) },
+      eve: { place: inRoom("room-1", { x: 28800, y: 42400 }) },
     })
     const hintsFor = (id: string) => {
       const { tap, hold } = hudFor(state, id)!

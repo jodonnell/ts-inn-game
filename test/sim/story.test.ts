@@ -596,10 +596,12 @@ describe("a guest given room 2 once it is made up", () => {
         yield* me.makeBed()
         yield* me.goAndTap(thing("pillow-1"))
         yield* me.goAndTap(thing("tray-1"))
+        yield* me.goAndTap(thing("towels-1"))
       },
+      // The hallway is long, so Ann comes in after the guest, and only has
+      // time for the bottle by the door.
       function* (me) {
         yield* me.goThroughDoorTo(ROOM_2)
-        yield* me.goAndTap(thing("towels-1"))
         yield* me.goAndTap(thing("bottle-1"))
       },
     )
@@ -643,12 +645,16 @@ describe("a guest given room 2 once it is made up", () => {
     const story = new Story(["ann", "bob"])
     raceTheGuest(
       story,
-      (me) => me.makeUpRoom2(),
+      function* (me) {
+        yield* me.makeUpRoom2()
+        // At once: its door is so far from the back of the room now that if
+        // he went last, the inn would be quiet long enough for the report.
+        yield* me.goThroughDoorTo("hallway")
+      },
       (me) => makeUpForIt(me, story),
     )
     expect(isMadeUp(story.state)).toBe(true)
     expect(story.state.payments).toEqual(PAID_AND_MOVED)
-    story.play({ bob: (me) => me.goThroughDoorTo("hallway") })
     expectNothingHalfDone(story)
   })
 
@@ -682,7 +688,8 @@ describe("making up room 2", () => {
     return (steps[1] - steps[0]) / CONFIG.stepsPerSecond
   }
 
-  it("takes one player who knows where everything is 10 seconds, and two 7", () => {
+  // Its door is at the front now, and the towels at the back.
+  it("takes one player who knows where everything is 12 seconds, and two 6", () => {
     const alone = new Story(["ann"])
     alone.play({
       *ann(me) {
@@ -690,7 +697,7 @@ describe("making up room 2", () => {
         yield* me.makeUpRoom2()
       },
     })
-    expect(Math.round(secondsFor(alone))).toBe(10)
+    expect(Math.round(secondsFor(alone))).toBe(12)
 
     const together = new Story(["ann", "bob"])
     together.play({
@@ -703,7 +710,7 @@ describe("making up room 2", () => {
         yield* me.pickUpAll()
       },
     })
-    expect(Math.round(secondsFor(together))).toBe(7)
+    expect(Math.round(secondsFor(together))).toBe(6)
   })
 })
 
@@ -819,8 +826,8 @@ describe("how the stay of the guest went", () => {
       },
     })
     expect(stayIn(story)).toEqual(stay)
-    // What is long is four times this.
-    expect(Math.round(secondsWaited(story))).toBe(22)
+    // What is long is three and a half times this, with the longer hallway.
+    expect(Math.round(secondsWaited(story))).toBe(26)
   })
 
   /** Looks into both rooms and for the key, and stops to think all the time. */

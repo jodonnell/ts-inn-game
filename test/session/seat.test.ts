@@ -236,12 +236,16 @@ describe("two windows", () => {
       ...Array(8).fill({ moveY: -1 }),
     ]
     // p2 starts a tile ahead
-    one.do(go(59))
-    two.do(go(54))
-    play(150, one, two)
+    one.do(go(125))
+    two.do(go(120))
+    play(210, one, two)
     const carrying = () =>
       Object.values(one.state().keys).filter((holder) => holder !== "rack")
     expect(carrying()).toEqual([])
+    // Thirds of a step add up to a little off in a long game, and a step of
+    // one window may come just before or just after a frame of the other. Half
+    // a frame keeps them apart, so both presses are in the same step.
+    one.pass(STEP_MS / 6)
     one.do([press])
     two.do([press])
     play(8, one, two)
@@ -253,8 +257,8 @@ describe("two windows", () => {
     const { one, two } = await openBoth()
     // Along the hallway, and up to the guest in the lobby
     const northEast = Array(6).fill({ ...east, moveY: -1 })
-    two.do([...Array(54).fill(east), press, {}, ...northEast, press])
-    play(70, one, two)
+    two.do([...Array(120).fill(east), press, {}, ...northEast, press])
+    play(136, one, two)
     expect(playerIn(two.state(), "p2").talk?.line).toBe("needsRoom")
     expect(two.heardOf.at(-1)).toEqual(told("needsRoom"))
     expect(one.heardOf.at(-1)).toBeNull()
@@ -280,8 +284,8 @@ it("goes on with a job in window 2 through a stall of half a second", async () =
   const times = (count: number, what: Partial<PlayerInput>) =>
     Array<Partial<PlayerInput>>(count).fill(what)
   // Along the hallway, into room 2 and to the bed
-  two.do([...times(38, east), press, {}, {}, ...times(10, { moveY: 1 })])
-  play(53, one, two)
+  two.do([...times(85, east), press, {}, {}, ...times(17, { moveY: -1 })])
+  play(107, one, two)
   two.do([...times(26, east), press], hold)
   play(42, one, two)
   const worked = () => one.state().fixtures["bed-2"].work
