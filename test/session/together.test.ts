@@ -144,6 +144,40 @@ it("follows the host's game from the first state that comes", () => {
   game.stop()
 })
 
+it("has the answers of player 2 go by the latest state that came", () => {
+  const fresh = createGame(innWorld, { seed: 5, players: ["p1", "p2"] })
+  const [guest] = fresh.guests
+  const talk = { guest: guest.id, line: "complaint" } as const
+  const state: GameState = {
+    ...fresh,
+    players: [fresh.players[0], { ...fresh.players[1], talk }],
+    guests: [{ ...guest, plan: "complain", room: "room-2", wrong: "both" }],
+  }
+  const ready: GameState = {
+    ...state,
+    step: 1,
+    fixtures: { ...state.fixtures, "bed-2": { done: true, work: 0 } },
+    litter: Object.fromEntries(
+      Object.keys(state.litter).map((id) => [id, false]),
+    ),
+  }
+  const takeInput = vi.fn<InputSource["takeInput"]>(() => NO_INPUT)
+  const onPlay = vi.fn()
+  const take = followHost(fakeLink().connection, {
+    ...{ controls: { ...controls, takeInput }, onPlay, ...frames.options },
+  })
+  const choicesAfter = (state: GameState) => {
+    take({ kind: "state", state, used: { input: 0, ahead: 0 } })
+    const [[game]] = onPlay.mock.calls
+    game.start()
+    frames.pass(STEP_MS)
+    return takeInput.mock.lastCall?.[0]?.choices
+  }
+  expect(choicesAfter(state)).toEqual(["getItReady", "offerOther"])
+  expect(choicesAfter(ready)).toEqual(["roomIsReady", "offerOther"])
+  onPlay.mock.calls[0][0].stop()
+})
+
 it.each([[["p2"]], [["p2", "p1", "p3"]], [["p2", "ann"]]])(
   "refuses a game that isn't between the two of them: %j",
   (players) => {

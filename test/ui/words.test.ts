@@ -16,6 +16,8 @@ import {
   type TextId,
 } from "@/src/ui/words"
 
+const ABOUT = { paid: 50, gotBack: 0, wrong: "bed" } as const
+const OTHER = { room: "1", back: 40 }
 const lineIds = Object.keys(DIALOGUE) as LineId[]
 const choiceIds = Object.values(DIALOGUE).flatMap(({ choices }) =>
   choices.map(({ id }) => id),
@@ -26,38 +28,41 @@ describe.each(LOCALES)("the words in %s", (locale) => {
 
   it("cover every line and choice, each with its own", () => {
     const all = [
-      ...lineIds.map((id) => words.line(id, 50)),
-      ...choiceIds.map(words.choice),
+      ...lineIds.map((id) => words.line(id, ABOUT)),
+      ...choiceIds.map((id) => words.choice(id, OTHER)),
     ]
-    expect(all).toHaveLength(12)
-    expect(new Set(all).size).toBe(12)
+    expect(all).toHaveLength(18)
+    expect(new Set(all).size).toBe(18)
     // A missing one would show its key.
     for (const text of all) expect(text).toMatch(/^\S+ .+[.?]$/)
   })
 
   it("name the price of a room as it is offered", () => {
     const { "room-1": one, "room-2": two } = CONFIG.roomPrices
-    expect(words.choice("offerRoom1")).toMatch(
+    expect(words.choice("offerRoom1", null)).toMatch(
       new RegExp(` 1 .+\\. ${one}\\.$`),
     )
-    expect(words.choice("offerMaster")).toMatch(new RegExp(` .+\\. ${two}\\.$`))
+    expect(words.choice("offerMaster", null)).toMatch(
+      new RegExp(` .+\\. ${two}\\.$`),
+    )
   })
 
   it("have a guest who may choose name the room that is offered as such", () => {
     const named = { en: "master bedroom", es: "habitación principal" }[locale]
-    expect(words.choice("offerMaster")).toContain(named)
-    expect(words.line("choosesMaster", 0)).toContain(named)
+    expect(words.choice("offerMaster", null)).toContain(named)
+    expect(words.line("choosesMaster", ABOUT)).toContain(named)
   })
 
   it("name what the guest pays for their room, whichever it is", () => {
     for (const paid of [50, 90])
-      expect(words.line("assigned", paid)).toContain(` ${paid} `)
+      expect(words.line("assigned", { ...ABOUT, paid })).toContain(` ${paid} `)
   })
 
   // This goes when the old game does (5.1).
   it("are the old game's", () => {
     const old = createGameText(locale)
-    const said = (line: LineId) => `${words.guest()}: ${words.line(line, 50)}`
+    const said = (line: LineId) =>
+      `${words.guest()}: ${words.line(line, ABOUT)}`
     const oldDialog = (dialogKey: string) =>
       old.npcDialog({ id: "guest", dialogKey })
     const asked = oldDialog("guest")
@@ -72,20 +77,47 @@ describe.each(LOCALES)("the words in %s", (locale) => {
   })
 })
 
-it("has a guest complain of a room that isn't ready, whatever is wrong there", () => {
-  const complaints = LOCALES.map((each) =>
-    createWords(each).line("complaint", 90),
-  )
-  expect(complaints).toEqual([
-    "The room isn't ready. I can't sleep in there like that. Do you have another room?",
-    "La habitación no está lista. Así no puedo dormir ahí. ¿Tiene otra habitación?",
+it.each([
+  [
+    "bed",
+    "Excuse me, but the bed wasn't made. I can't sleep in there like that.",
+    "Disculpe, pero la cama estaba sin hacer. Así no puedo dormir ahí.",
+  ],
+  [
+    "floor",
+    "Excuse me, but there was still stuff on the floor. I can't sleep in there like that.",
+    "Disculpe, pero el suelo estaba sin recoger. Así no puedo dormir ahí.",
+  ],
+  [
+    "both",
+    "Excuse me, but the bed wasn't made, and there was still stuff on the floor. I can't sleep in there like that.",
+    "Disculpe, pero la cama estaba sin hacer y el suelo sin recoger. Así no puedo dormir ahí.",
+  ],
+] as const)("has a guest name what was wrong: %s", (wrong, ...complaints) => {
+  const about = { ...ABOUT, wrong }
+  expect(
+    LOCALES.map((each) => createWords(each).line("complaint", about)),
+  ).toEqual(complaints)
+})
+
+it("has a guest mention the money they get back with another room", () => {
+  const said = (gotBack: number) =>
+    LOCALES.map((each) =>
+      createWords(each).line("reassigned", { ...ABOUT, gotBack }),
+    )
+  expect(said(40)).toEqual([
+    "Thank you for the other room, and for the 40 back. Here is the old key for the rack. I'm glad I can finally rest.",
+    "Gracias por la otra habitación y por devolverme 40. Aquí tiene la llave anterior para el llavero. Por fin podré descansar.",
   ])
+  // Who got nothing back says nothing of it.
+  for (const text of said(0)) expect(text).not.toMatch(/\d|back|devol/)
 })
 
 it("has English and Spanish side by side, each in its own words", () => {
   expect(LOCALES).toEqual(["en", "es"])
   const [en, es] = LOCALES.map(createWords)
-  for (const id of lineIds) expect(en.line(id, 50)).not.toBe(es.line(id, 50))
+  for (const id of lineIds)
+    expect(en.line(id, ABOUT)).not.toBe(es.line(id, ABOUT))
 })
 
 describe("the words of hints", () => {

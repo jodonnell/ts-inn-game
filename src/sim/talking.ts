@@ -1,17 +1,26 @@
 import type { Config } from "./config"
-import { DIALOGUE, type LineId } from "./dialogue"
+import {
+  DIALOGUE,
+  type ChoiceId,
+  type Condition,
+  type Line,
+  type LineId,
+} from "./dialogue"
+import { wrongIn } from "./faults"
 import type { PlayerInput } from "./input"
 import { keyCarriedBy } from "./keys"
 import { isInReach, isWithin } from "./reach"
 import type { GameState, Guest, KeyHolder, Payment, Player } from "./state"
 import type { Place, Rect, World } from "./world"
 
+type Talk = NonNullable<Player["talk"]>
+
 /** What a tap at a guest does. */
 export type TalkTap = Readonly<{ kind: "talk"; guest: string }>
 
 /** What ending a conversation can do to its guest. */
 export type Outcome = Readonly<{
-  kind: "turnAway" | "letChoose"
+  kind: NonNullable<Line["outcome"]>
   guest: string
 }>
 
@@ -27,12 +36,60 @@ const bodyOf = ({ place }: Guest, { guestSize }: Config): Rect => ({
 export const isTalkedTo = (players: readonly Player[], guestId: string) =>
   players.some(({ talk }) => talk?.guest === guestId)
 
-/** What a player is being told, if they are talking. */
-export const lineTo = (
-  { players }: Pick<GameState, "players">,
+/** A room that a guest could have instead of theirs, at once, if there is one. */
+export const otherRoomFor = (
+  world: World,
+  state: Pick<GameState, "guests" | "fixtures" | "litter">,
+): string | null =>
+  Object.keys(world.guestRooms).find(
+    (room) =>
+      !state.guests.some((guest) => guest.room === room) &&
+      wrongIn(world, state, room) === null,
+  ) ?? null
+
+/**
+ * Whether a condition of an answer to a guest is met. None is for one who isn't
+ * at the desk: they say what they have to, and go on there.
+ */
+const isSo = (
+  world: World,
+  state: GameState,
+  guestId: string,
+  condition: Condition,
+): boolean => {
+  const guest = state.guests.find(({ id }) => id === guestId)
+  if (guest?.plan !== "complain" || guest.room === null) return false
+  const isReady = wrongIn(world, state, guest.room) === null
+  switch (condition) {
+    case "isReady":
+      return isReady
+    case "isNotReady":
+      return !isReady
+    case "hasOther":
+      return otherRoomFor(world, state) !== null
+  }
+}
+
+/** The choices of the line in a conversation that are there as things are now. */
+const choicesFor = (world: World, state: GameState, { guest, line }: Talk) =>
+  DIALOGUE[line].choices.filter(
+    ({ when }) => !when || isSo(world, state, guest, when),
+  )
+
+/** What a player is being told, and the answers they can give to it now. */
+export type Told = Readonly<{ line: LineId; choices: readonly ChoiceId[] }>
+
+/** It is null for someone who isn't talking. */
+export const toldTo = (
+  world: World,
+  state: GameState,
   playerId: string,
-): LineId | null =>
-  players.find(({ id }) => id === playerId)?.talk?.line ?? null
+): Told | null => {
+  const talk = state.players.find(({ id }) => id === playerId)?.talk
+  if (!talk) return null
+  const choices = choicesFor(world, state, talk).map(({ id }) => id)
+  return { line: talk.line, choices }
+}
 
 /** The counter that a guest waits in front of, if they do. */
 export const counterOf = ({ counter }: World, { place, plan }: Guest) =>
@@ -70,10 +127,12 @@ export const talkTapsFrom = (
   })
 
 /** What a guest says first when someone starts talking to them. */
-const greetingOf = ({ plan, moved }: Guest): LineId => {
+const greetingOf = ({ plan, moved, wrong }: Guest): LineId => {
   if (plan === "wait") return "needsRoom"
-  if (plan === "complain") return "complaint"
-  return moved ? "reassigned" : "assigned"
+  if (plan === "return" || plan === "complain") return "complaint"
+  if (moved) return "reassigned"
+  if (wrong === null) return "assigned"
+  return plan === "stay" ? "isBetter" : "willLookAgain"
 }
 
 type Handover = Pick<GameState, "keys" | "guests" | "payments">
@@ -100,6 +159,12 @@ export const paidBy = (payments: readonly Payment[], guestId: string) =>
   payments
     .filter(({ guest }) => guest === guestId)
     .reduce((sum, { amount }) => sum + amount, 0)
+
+/** What a guest was given back when they last got another room, if anything. */
+export const gotBackBy = (payments: readonly Payment[], guestId: string) => {
+  const last = payments.findLast(({ guest }) => guest === guestId)
+  return last && last.amount < 0 ? -last.amount : 0
+}
 
 /**
  * Gives a guest the key that `keyToGive` says, and its room. They pay what it
@@ -184,20 +249,36 @@ export const letChoose = <T extends Pick<GameState, "guests">>(
   ),
 })
 
+/** A guest who complains goes to their room again, and looks at it anew. */
+export const sendBack = <T extends Pick<GameState, "guests">>(
+  state: T,
+  guestId: string,
+): T => ({
+  ...state,
+  guests: state.guests.map((guest) =>
+    guest.id === guestId && guest.plan === "complain"
+      ? { ...guest, plan: "walk" }
+      : guest,
+  ),
+})
+
 /**
  * A step of a player's conversation, and the outcome if it ends with one. A
- * choice on the current line leads to the next line. On a line without choices,
- * a press ends the conversation.
+ * choice that is there on the current line leads to the next line. On a line
+ * without any, a press ends the conversation.
  *
  * A press that comes with a choice only makes that choice. So pressing twice
  * before the screen shows the answer can't skip the answer.
  */
 export const stepTalk = (
+  world: World,
+  state: GameState,
   player: Player,
-  talk: NonNullable<Player["talk"]>,
+  talk: Talk,
   { interactPressed, choice }: PlayerInput,
 ): Readonly<{ player: Player; outcome: Outcome | null }> => {
-  const { choices, outcome } = DIALOGUE[talk.line]
+  const { outcome } = DIALOGUE[talk.line]
+  const choices = choicesFor(world, state, talk)
   const picked = choices.find(({ id }) => id === choice)
   if (picked) {
     const next = { ...talk, line: picked.next }

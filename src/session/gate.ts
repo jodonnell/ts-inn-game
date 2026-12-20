@@ -11,7 +11,7 @@ export const createGate = (source: InputSource) => {
     update() {
       if (!isShut) source.update()
     },
-    takeInput: (line) => (isShut ? NO_INPUT : source.takeInput(line)),
+    takeInput: (told) => (isShut ? NO_INPUT : source.takeInput(told)),
     release() {
       if (!isShut) source.release()
     },

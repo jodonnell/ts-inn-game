@@ -6,13 +6,11 @@ import {
   type KeyboardEvent,
 } from "react"
 import type { Controls } from "@/src/session/controls"
-import { DIALOGUE, type LineId } from "@/src/sim/dialogue"
+import type { ToldHud } from "./hud"
 import type { Words } from "./words"
 
 type ConversationProps = Readonly<{
-  line: LineId
-  /** What the guest has paid. */
-  paid: number
+  told: ToldHud
   words: Words
   controls: Controls
 }>
@@ -22,16 +20,14 @@ type ConversationProps = Readonly<{
  * through the controls, as they do for the rest of the game: see `cursor`.
  */
 export const Conversation = ({
-  line,
-  paid,
+  told: { line, choices, about, other },
   words,
   controls,
 }: ConversationProps) => {
   const headingId = useId()
-  const { choices } = DIALOGUE[line]
   const cursor = useSyncExternalStore(controls.watchCursor, controls.cursor)
-  // The cursor is there from the game's next step on.
-  const marked = cursor ?? choices[0]?.id
+  // The cursor follows with the game's next step.
+  const marked = choices.find((id) => id === cursor) ?? choices[0]
 
   const list = useRef<HTMLUListElement>(null)
   const markedButton = useRef<HTMLButtonElement>(null)
@@ -56,11 +52,12 @@ export const Conversation = ({
       onMouseDown={(event) => event.preventDefault()}
     >
       <h2 id={headingId}>{words.guest()}</h2>
-      <p>{words.line(line, paid)}</p>
+      <p>{words.line(line, about)}</p>
       {choices.length > 0 ? (
         <ul ref={list} onKeyDown={confirmWithKey}>
-          {choices.map(({ id }) => (
-            <li key={id}>
+          {choices.map((id, index) => (
+            // By its place, so one that takes another's place keeps its focus.
+            <li key={index}>
               <button
                 type="button"
                 ref={id === marked ? markedButton : null}
@@ -70,7 +67,7 @@ export const Conversation = ({
                 onFocus={() => controls.pointAt(id)}
                 onClick={() => controls.choose(id)}
               >
-                {words.choice(id)}
+                {words.choice(id, other)}
               </button>
             </li>
           ))}

@@ -197,34 +197,81 @@ describe("a conversation", () => {
     bob: { place: BY_GUEST },
     cat: { place: IN_ROOM_2 },
   })
+  const back = { plan: "complain", room: "room-2", wrong: "floor" } as const
+  const complaining = gameWith(
+    { ann: { place: BY_GUEST, talk: { ...talk, line: "complaint" } } },
+    {
+      guests: [{ ...guest, ...back }],
+      payments: [{ guest: guest.id, room: "room-2", amount: 90 }],
+    },
+  )
 
   it("is heard only by the player in it, who gets no hints", () => {
     expect(hudFor(state)).toMatchObject({
-      ...{ line: "needsRoom", tap: null, hold: null, talking: [] },
+      ...{ told: { line: "needsRoom" }, tap: null, hold: null, talking: [] },
     })
   })
 
+  it("has the answers that are there now", () => {
+    expect(hudFor(state)?.told?.choices).toHaveLength(4)
+    // Nothing is said of a room instead of another before they have one.
+    expect(hudFor(state)?.told?.other).toBeNull()
+    expect(hudFor(complaining)?.told).toMatchObject({
+      ...{ line: "complaint", choices: ["getItReady", "offerOther"] },
+    })
+    const pat: Guest = { ...guest, id: "pat", plan: "stay", room: "room-1" }
+    const guests = [...complaining.guests, pat]
+    expect(hudFor({ ...complaining, guests })?.told).toMatchObject({
+      choices: ["getItReady"],
+      other: null,
+    })
+  })
+
+  it("says what its guest complains of, and what another room would be", () => {
+    expect(hudFor(complaining)?.told).toMatchObject({
+      about: { wrong: "floor" },
+      other: { room: "1", back: 40 },
+    })
+  })
+
+  it("says what its guest got back for their last room, if anything", () => {
+    const { payments } = complaining
+    const gotBackAfter = (...amounts: number[]) => {
+      const more = amounts.map((amount) => ({ ...payments[0], amount }))
+      const state = { ...complaining, payments: [...payments, ...more] }
+      return hudFor(state)?.told?.about.gotBack
+    }
+    expect(gotBackAfter()).toBe(0)
+    expect(gotBackAfter(-40)).toBe(40)
+    expect(gotBackAfter(-40, 10)).toBe(0)
+    const other = { guest: "another", room: "room-2", amount: 90 }
+    const last = [...payments, { ...payments[0], amount: -40 }, other]
+    expect(
+      hudFor({ ...complaining, payments: last })?.told?.about.gotBack,
+    ).toBe(40)
+  })
+
   it("says what its guest has paid, less what they got back", () => {
-    expect(hudFor(state)?.paid).toBe(0)
+    expect(hudFor(state)?.told?.about.paid).toBe(0)
     const guest = "soaked-guest"
     const payments = [
       { guest, room: "room-2", amount: 90 },
       { guest: "another", room: "room-2", amount: 90 },
       { guest, room: "room-1", amount: -40 },
     ]
-    expect(hudFor({ ...state, payments })?.paid).toBe(50)
-    expect(hudFor({ ...state, payments }, "bob")?.paid).toBe(0)
+    expect(hudFor({ ...state, payments })?.told?.about.paid).toBe(50)
+    expect(hudFor({ ...state, payments }, "bob")?.told).toBeNull()
   })
 
   it("is seen by others in the room, and nobody else", () => {
     expect(hudFor(state, "bob")).toMatchObject({
-      line: null,
+      told: null,
       talking: [
         { kind: "player", id: "ann" },
         { kind: "guest", id: "soaked-guest" },
       ],
     })
-    expect(hudFor(state, "cat")).toMatchObject({ line: null, talking: [] })
+    expect(hudFor(state, "cat")).toMatchObject({ told: null, talking: [] })
   })
 })
 

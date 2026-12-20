@@ -33,6 +33,7 @@ describe("createGame", () => {
           room: null,
           asked: false,
           moved: false,
+          wrong: null,
           looked: 0,
           wet: true,
           sinceMud: 0,

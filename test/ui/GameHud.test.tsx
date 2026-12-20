@@ -12,9 +12,11 @@ import type { LineId } from "@/src/sim/dialogue"
 import { innWorld } from "@/src/sim/rooms"
 import { sceneTexts } from "@/src/sim/scene"
 import type { GameState } from "@/src/sim/state"
+import { toldTo } from "@/src/sim/talking"
 import { GameHud } from "@/src/ui/GameHud"
 import { createPictures, type Pictures } from "@/src/ui/pictures"
 import { createWords, type Locale } from "@/src/ui/words"
+import { told } from "../session/told"
 import {
   BY_DOOR,
   BY_GUEST,
@@ -455,7 +457,7 @@ describe("what is shown over the game", () => {
     const tell = async (line: LineId) => {
       await show(telling(line))
       // The game's next step
-      await act(async () => controls.takeInput(line))
+      await act(async () => controls.takeInput(told(line)))
     }
     const marked = () =>
       screen
@@ -510,7 +512,7 @@ describe("what is shown over the game", () => {
       const no = button("I'm sorry, we have no room.")
       expect(fireEvent.mouseDown(no)).toBe(false)
       fireEvent.click(no)
-      expect(controls.takeInput("needsRoom").choice).toBe("noRoomTonight")
+      expect(controls.takeInput(told("needsRoom")).choice).toBe("noRoomTonight")
     })
 
     describe("with Tab and Enter", () => {
@@ -520,7 +522,7 @@ describe("what is shown over the game", () => {
       const step = async () => {
         let choice: string | null = null
         await act(async () => {
-          ;({ choice } = controls.takeInput("needsRoom"))
+          ;({ choice } = controls.takeInput(told("needsRoom")))
         })
         return choice
       }
@@ -598,7 +600,7 @@ describe("what is shown over the game", () => {
       const goOn = button("Go on")
       expect(fireEvent.mouseDown(goOn)).toBe(false)
       fireEvent.click(goOn)
-      expect(controls.takeInput("willWait").interactPressed).toBe(true)
+      expect(controls.takeInput(told("willWait")).interactPressed).toBe(true)
     })
 
     it("never leaves focus on a button of the next line", async () => {
@@ -610,6 +612,60 @@ describe("what is shown over the game", () => {
     it("is told to screen readers", () => {
       const live = screen.getByRole("heading").closest("[aria-live]")
       expect(live?.getAttribute("aria-live")).toBe("polite")
+    })
+
+    describe("with a guest who complains", () => {
+      const started = telling("complaint")
+      const guest = { ...started.guests[0], plan: "complain" } as const
+      const state = {
+        ...started,
+        guests: [{ ...guest, room: "room-2", wrong: "both" as const }],
+        payments: [{ guest: guest.id, room: "room-2", amount: 90 }],
+      }
+      const ready = {
+        ...state,
+        fixtures: { ...state.fixtures, "bed-2": { done: true, work: 0 } },
+        litter: Object.fromEntries(
+          Object.keys(state.litter).map((id) => [id, false]),
+        ),
+      }
+      const see = async (now: GameState) => {
+        await show(now)
+        // The game's next step
+        await act(async () => controls.takeInput(toldTo(innWorld, now, "ann")))
+      }
+      const onButtons = () =>
+        screen.getAllByRole("button").map((each) => each.textContent)
+
+      it("shows what was wrong, and the answers there are", async () => {
+        await see(state)
+        expect(screen.getByText(/the bed wasn't made, and/)).toBeDefined()
+        expect(onButtons()).toEqual([
+          "I'll get it ready.",
+          "Room 1 is ready now. You get 40 back.",
+        ])
+      })
+
+      it("shows that the room can be gone back to, once a friend is done", async () => {
+        await see(state)
+        act(() => button("I'll get it ready.").focus())
+        await see(ready)
+        // It is still what they saw.
+        expect(screen.getByText(/the bed wasn't made, and/)).toBeDefined()
+        expect(onButtons()).toEqual([
+          "Your room is ready now.",
+          "Room 1 is ready now. You get 40 back.",
+        ])
+        expect(marked()).toEqual(["Your room is ready now."])
+        // For whoever got to it with Tab
+        expect(document.activeElement).toBe(button("Your room is ready now."))
+      })
+
+      it("marks an answer even before the game's next step knows it", async () => {
+        await see(state)
+        await show(ready)
+        expect(marked()).toEqual(["Your room is ready now."])
+      })
     })
 
     it("closes when it is over", async () => {

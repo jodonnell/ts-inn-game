@@ -54,6 +54,17 @@ describe("stateOf", () => {
     expect(read(copy(moved))).toEqual(moved)
   })
 
+  it.each(["bed", "floor", "both"] as const)(
+    "takes a guest who complains of the %s",
+    (wrong) => {
+      const guests = [{ ...guest, plan: "complain", wrong }]
+      const talk = { guest: guest.id, line: "complaint" }
+      const players = [{ ...ann, talk }, bob]
+      const complaining = { ...state, guests, players }
+      expect(read(copy(complaining))).toEqual(complaining)
+    },
+  )
+
   it.each([undefined, null, 1, "state", [], [state], {}, () => state])(
     "takes %o for no state",
     (data) => expect(read(data)).toBeNull(),
@@ -132,6 +143,10 @@ describe("stateOf", () => {
       "a line nobody says",
       withAnn({ talk: { guest: guest.id, line: "constructor" } }),
     ],
+    [
+      "a complaint of somebody who has none",
+      withAnn({ talk: { guest: guest.id, line: "complaint" } }),
+    ],
     ["a skip that is no skip", withAnn({ skips: false })],
     ["someone away who isn't", withAnn({ away: false })],
     ["a fixture missing", { fixtures: { "bed-2": { done: false, work: 0 } } }],
@@ -169,6 +184,16 @@ describe("stateOf", () => {
     ["a guest who walks to no room", withGuest({ room: null })],
     ["a guest who looked too long", withGuest({ looked: CONFIG.inspectSteps })],
     ["a guest neither wet nor dry", withGuest({ wet: null })],
+    ["a room that is wrong in no known way", withGuest({ wrong: "leak" })],
+    ["a guest who complains of nothing", withGuest({ plan: "complain" })],
+    ["a guest who comes back for nothing", withGuest({ plan: "return" })],
+    [
+      "a guest who complains before they have a room",
+      {
+        keys: game.keys,
+        ...withGuest({ plan: "wait", room: null, wrong: "bed" }),
+      },
+    ],
     ["mud that should be there by now", withGuest({ sinceMud: 4000 })],
     ["two guests with one id", { guests: [guest, guest] }],
     ["mud with no size", withMud({ width: 0 })],

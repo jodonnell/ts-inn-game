@@ -49,7 +49,8 @@ describe.each(Object.entries(saves))("a game of version 1, %s", (_, save) => {
         fixtures: BEDS,
         // Whoever came back from the leak goes there again, and nobody hears more.
         guests: guests.map((guest) => ({
-          ...{ ...guest, asked: false },
+          // Of the leak, which is no more, so it doesn't count against anyone.
+          ...{ ...guest, asked: false, wrong: null },
           ...(isBack(guest) && { plan: "walk" }),
         })),
         players: players.map((player) =>

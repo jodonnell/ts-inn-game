@@ -39,7 +39,9 @@ function* giveRoom2(me: Person): Script {
 function* moveToRoom1(me: Person): Script {
   yield* me.waitUntil("the guest is back", planIs("complain"))
   yield* me.goAndTap(theGuest)
-  yield* me.hearOut("complaint")
+  yield* me.hear("complaint")
+  yield* me.answer("offerOther")
+  yield* me.hearOut("willWait")
   yield* me.goAndTap(hookOf("room-1"))
   yield* me.goAndTap(theGuest)
   yield* me.hearOut("reassigned")

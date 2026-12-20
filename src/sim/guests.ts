@@ -1,9 +1,9 @@
 import type { Config } from "./config"
 import { passageTowards } from "./doors"
-import { litterIn } from "./litter"
+import { wrongIn } from "./faults"
 import type { GameState, Guest, Mud } from "./state"
 import { isTalkedTo } from "./talking"
-import type { Place, Rect, World } from "./world"
+import type { Place, World } from "./world"
 
 /** What guests see and change as they go about their plans. */
 type Around = Pick<
@@ -58,19 +58,6 @@ const walkToGoal = (
 const isGuestRoom = ({ guestRooms }: World, map: string) =>
   Object.hasOwn(guestRooms, map)
 
-/**
- * What is wrong with a room, as a guest sees it: an unmade bed, and then whatever
- * lies on its floor.
- */
-export const faultsIn = (
-  world: World,
-  state: Pick<GameState, "fixtures" | "litter">,
-  room: string,
-): readonly Rect[] => [
-  ...world.maps[room].fixtures.filter(({ id }) => !state.fixtures[id].done),
-  ...litterIn(world, state, room),
-]
-
 /** Whether they walk in this step. Someone talking to them keeps them still. */
 const isWalking = ({ id, plan }: Guest, { players }: Around) =>
   (plan === "walk" || plan === "return") && !isTalkedTo(players, id)
@@ -97,12 +84,16 @@ const spotAtDesk = (
 }
 
 /** The guest after a step of inspecting their room. */
-const inspect = (guest: Guest, isReady: boolean, config: Config): Guest => {
-  if (isReady) return { ...guest, plan: "stay", looked: 0 }
+const inspect = (
+  guest: Guest,
+  wrong: Guest["wrong"],
+  config: Config,
+): Guest => {
+  if (wrong === null) return { ...guest, plan: "stay", looked: 0 }
   const looked = guest.looked + 1
   return looked < config.inspectSteps
     ? { ...guest, looked }
-    : { ...guest, plan: "return", looked: 0 }
+    : { ...guest, plan: "return", wrong, looked: 0 }
 }
 
 /**
@@ -141,8 +132,7 @@ const stepGuest = (
   })
   if (room === null) return state
   if (plan === "inspect") {
-    const isReady = faultsIn(world, state, room).length === 0
-    return changeTo(inspect(guest, isReady, config))
+    return changeTo(inspect(guest, wrongIn(world, state, room), config))
   }
   if (!isWalking(guest, state)) return state
 

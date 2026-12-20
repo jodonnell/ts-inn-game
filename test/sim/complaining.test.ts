@@ -1,0 +1,168 @@
+import { describe, expect, it } from "vitest"
+import type { LineId } from "@/src/sim/dialogue"
+import { NO_INPUT } from "@/src/sim/input"
+import { innWorld } from "@/src/sim/rooms"
+import type { GameState, Guest } from "@/src/sim/state"
+import { toldTo } from "@/src/sim/talking"
+import { BY_GUEST, gameWith } from "../ui/inn"
+import { frozenTick } from "./frozen"
+
+const [opening] = gameWith({}).guests
+/** Back at the desk from room 2, as nobody had made it up. */
+const guest: Guest = {
+  ...{ ...opening, plan: "complain", room: "room-2", wrong: "both" },
+}
+const KEYS: GameState["keys"] = {
+  "room-1": "rack",
+  "room-2": { kind: "guest", id: guest.id },
+}
+
+/** Ann hears the guest say this. */
+const hearing = (line: LineId, change: Partial<GameState> = {}) =>
+  gameWith(
+    { ann: { place: BY_GUEST, talk: { guest: guest.id, line } } },
+    {
+      guests: [guest],
+      keys: KEYS,
+      payments: [{ guest: guest.id, room: "room-2", amount: 90 }],
+      ...change,
+    },
+  )
+
+/** The game after Ann gives an answer. */
+const answering = (state: GameState, choice: string) =>
+  frozenTick(innWorld, state, { ann: { ...NO_INPUT, choice } })
+
+/** Someone else in a room. */
+const staying = (room: string): Guest => ({
+  ...{ ...opening, id: "pat", plan: "stay", room },
+})
+
+describe("the answers to a complaint", () => {
+  const answersIn = (state: GameState) => toldTo(innWorld, state, "ann")
+
+  it("has one to get the room ready, while it isn't", () => {
+    const guests = [guest, staying("room-1")]
+    expect(answersIn(hearing("complaint", { guests }))).toEqual({
+      line: "complaint",
+      choices: ["getItReady"],
+    })
+  })
+
+  it("has one to give them another room, if one is ready that nobody has", () => {
+    const inHand = { kind: "player", id: "bob" } as const
+    for (const key of ["rack", inHand] as const) {
+      const keys = { ...KEYS, "room-1": key }
+      expect(answersIn(hearing("complaint", { keys }))?.choices).toEqual([
+        ...["getItReady", "offerOther"],
+      ])
+    }
+    const { fixtures } = hearing("complaint")
+    const unmade = { ...fixtures, "bed-1": { done: false, work: 0 } }
+    const state = hearing("complaint", { fixtures: unmade })
+    expect(answersIn(state)?.choices).toEqual(["getItReady"])
+  })
+
+  it("starts with one that the room is ready, as soon as it is", () => {
+    const { fixtures, litter } = hearing("complaint")
+    const made = { ...fixtures, "bed-2": { done: true, work: 0 } }
+    const clear = Object.fromEntries(
+      Object.keys(litter).map((id) => [id, false]),
+    )
+    const halves = [{ fixtures: made }, { litter: clear }]
+    for (const half of halves)
+      expect(answersIn(hearing("complaint", half))?.choices).toEqual([
+        ...["getItReady", "offerOther"],
+      ])
+    const ready = { fixtures: made, litter: clear }
+    expect(answersIn(hearing("complaint", ready))?.choices).toEqual([
+      ...["roomIsReady", "offerOther"],
+    ])
+    const full = { ...ready, guests: [guest, staying("room-1")] }
+    expect(answersIn(hearing("complaint", full))?.choices).toEqual([
+      "roomIsReady",
+    ])
+  })
+
+  it("only work while they are there", () => {
+    const guests = [guest, staying("room-1")]
+    const full = hearing("complaint", { guests })
+    expect(answering(full, "offerOther").players).toBe(full.players)
+    const next = answering(hearing("complaint"), "offerOther")
+    expect(next.players[0].talk?.line).toBe("willWait")
+    // They keep waiting, with the key they have, until they are given another.
+    expect([next.guests, next.keys]).toEqual([[guest], KEYS])
+  })
+})
+
+/** Nothing is wrong in any room. */
+const { fixtures, litter } = gameWith({})
+const READY = {
+  fixtures: { ...fixtures, "bed-2": { done: true, work: 0 } },
+  litter: Object.fromEntries(Object.keys(litter).map((id) => [id, false])),
+}
+const press = { ...NO_INPUT, interactPressed: true }
+
+describe("a guest who is told that their room is ready", () => {
+  it("goes back to it once they have said so, with the key they have", () => {
+    const told = answering(hearing("complaint", READY), "roomIsReady")
+    expect(told.players[0].talk?.line).toBe("willLookAgain")
+    expect(told.guests).toEqual([guest])
+    const next = frozenTick(innWorld, told, { ann: press })
+    expect(next.players[0].talk).toBeUndefined()
+    expect(next.guests[0]).toMatchObject({
+      ...{ plan: "walk", room: "room-2", moved: false },
+      // Item 5 and the report still know that they had to complain.
+      wrong: "both",
+    })
+    expect([next.keys, next.payments]).toEqual([told.keys, told.payments])
+  })
+
+  it("goes alone, if another complains too", () => {
+    const pat: Guest = { ...guest, id: "pat", room: "room-1" }
+    const state = hearing("willLookAgain", { guests: [pat, guest] })
+    const next = frozenTick(innWorld, state, { ann: press })
+    expect(next.guests.map(({ id, plan }) => [id, plan])).toEqual([
+      ["pat", "complain"],
+      [guest.id, "walk"],
+    ])
+  })
+
+  it.each<Partial<Guest>>([
+    { plan: "stay" },
+    { plan: "wait", room: null, wrong: null },
+  ])("only goes if they were complaining: %#", (change) => {
+    const guests = [{ ...guest, ...change }]
+    const state = hearing("willLookAgain", { guests })
+    const next = frozenTick(innWorld, state, { ann: press })
+    expect(next.players[0].talk).toBeUndefined()
+    expect(next.guests).toEqual(guests)
+  })
+})
+
+describe("what a guest with something to complain of says first", () => {
+  const said = (change: Partial<Guest>, more: Partial<GameState> = {}) => {
+    const guests = [{ ...guest, ...change }]
+    const state = gameWith({ ann: { place: BY_GUEST } }, { guests, ...more })
+    return toldTo(innWorld, frozenTick(innWorld, state, { ann: press }), "ann")
+  }
+
+  it("is the same on the way to the desk, where they wait for an answer", () => {
+    expect(said({})?.line).toBe("complaint")
+    for (const more of [{}, READY])
+      expect(said({ plan: "return" }, more)).toEqual({
+        ...{ line: "complaint", choices: [] },
+      })
+  })
+
+  it("is that they will look again, as they go back", () => {
+    expect(said({ plan: "walk" })?.line).toBe("willLookAgain")
+    // Those in another room go on about that one.
+    const moved = { room: "room-1", moved: true }
+    expect(said({ plan: "walk", ...moved })?.line).toBe("reassigned")
+  })
+
+  it("is that it is better now, once they stay", () => {
+    expect(said({ plan: "stay" }, READY)?.line).toBe("isBetter")
+  })
+})

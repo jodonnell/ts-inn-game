@@ -69,8 +69,8 @@ export const createHostGame = ({
   const inputs = createInputQueue()
   /** When they are away for good, if nobody comes for player 2 until then. */
   let keptUntil: number | null = from ? now() + KEPT_MS : null
-  const takeInput: InputSource["takeInput"] = (line) => {
-    if (keptUntil === null) return inputs.takeInput(line)
+  const takeInput: InputSource["takeInput"] = (told) => {
+    if (keptUntil === null) return inputs.takeInput(told)
     return { ...NO_INPUT, away: now() < keptUntil ? "briefly" : "forGood" }
   }
   const game = createLocalGame({

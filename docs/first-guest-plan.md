@@ -70,7 +70,13 @@ Each is a commit, test first, and the story test for two players (`e2e/story.spe
       **From 3, for item 4:** the line `complaint` in `src/ui/words.ts` only says that the room isn't ready. It is
       true whatever is wrong there, until they say what it was.
 
-- [ ] 4 **Complaining, and going back.** They say what was wrong, and can be sent back to the same room once it's ready.
+- [x] 4 **Complaining, and going back.** They say what was wrong, and can be sent back to the same room once it's ready.
+
+      **From 4, for items 5 and 7:** `wrong` of a guest says what they had to complain of: the bed, the floor or
+      both. It stays, also once they are happy in that room or another, and is null for who never had to. Someone
+      who gives up on a room twice keeps only the last. A guest of an older save has null, also if they had
+      complained of the leak.
+
 - [ ] 5 **How the stay went,** kept for each guest.
 - [ ] 6 **The words:** the new text, the guest's lines and a sign for the master bedroom on the key wall, in English
       and Spanish.

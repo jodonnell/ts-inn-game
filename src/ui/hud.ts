@@ -1,15 +1,21 @@
 import type { Frame } from "@/src/render/frame"
 import { clockAt, playStepAt, type Clock } from "@/src/sim/clock"
 import { CONFIG, type Config } from "@/src/sim/config"
-import type { LineId } from "@/src/sim/dialogue"
 import { interactionsOf, type TapTarget } from "@/src/sim/interaction"
 import { jobsIn, type Job } from "@/src/sim/jobs"
 import { sceneAt, sceneTexts } from "@/src/sim/scene"
 import type { GameState, Player } from "@/src/sim/state"
-import { keyToGive, paidBy } from "@/src/sim/talking"
+import {
+  gotBackBy,
+  keyToGive,
+  otherRoomFor,
+  paidBy,
+  toldTo,
+  type Told,
+} from "@/src/sim/talking"
 import type { World } from "@/src/sim/world"
 import type { Pictures } from "./pictures"
-import type { TapHint, TextId } from "./words"
+import type { AboutGuest, OtherRoom, TapHint, TextId } from "./words"
 
 /** Someone in the inn. */
 export type Person = Readonly<{ kind: "player" | "guest"; id: string }>
@@ -74,6 +80,37 @@ const textsFor = (state: GameState, config: Config): TextsHud | null => {
   return come.length > 0 ? { come, isLeaving } : null
 }
 
+/** What a guest tells a player, and all there is to say about it. */
+export type ToldHud = Told &
+  Readonly<{ about: AboutGuest; other: OtherRoom | null }>
+
+const toldFor = (
+  world: World,
+  state: GameState,
+  viewer: Player,
+  { roomPrices }: Config,
+): ToldHud | null => {
+  const told = toldTo(world, state, viewer.id)
+  const guest = state.guests.find(({ id }) => id === viewer.talk?.guest)
+  if (!told || !guest) return null
+  const { payments } = state
+  const paid = paidBy(payments, guest.id)
+  const gotBack = gotBackBy(payments, guest.id)
+  const isOffered = told.choices.includes("offerOther")
+  const room = isOffered ? otherRoomFor(world, state) : null
+  return {
+    ...told,
+    about: { paid, gotBack, wrong: guest.wrong },
+    other:
+      room === null
+        ? null
+        : {
+            room: world.guestRooms[room].keySlot.label,
+            back: paid - roomPrices[room],
+          },
+  }
+}
+
 /**
  * All that is shown over the game for one player, but for where it is and how
  * far jobs are: those change all the time, and this only now and then.
@@ -87,10 +124,8 @@ export type Hud = Readonly<{
   shout: boolean
   /** What the staff have texted, or null when nothing of it is shown. */
   texts: TextsHud | null
-  /** What they are being told. */
-  line: LineId | null
-  /** What the guest who tells them that has paid, less what they got back. */
-  paid: number
+  /** What they are being told, and can answer. */
+  told: ToldHud | null
   /** What a tap and a hold would do, for the hint. Null while they work. */
   tap: TapHint | null
   hold: Job["type"] | null
@@ -159,8 +194,7 @@ export const hudOf = (
     scene,
     shout: isShouting(current, config),
     texts: textsFor(current, config),
-    line: player.talk?.line ?? null,
-    paid: player.talk ? paidBy(current.payments, player.talk.guest) : 0,
+    told: toldFor(world, current, player, config),
     tap: tap && !isWorking ? hintFor(world, current, player, tap) : null,
     hold: hold && !isWorking ? hold.type : null,
     jobs: jobsIn(world, current, map, config)

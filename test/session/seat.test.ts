@@ -9,13 +9,14 @@ import type { Game } from "@/src/session/localGame"
 import { startSeat, type Seat, type SeatView } from "@/src/session/seat"
 import { createEars } from "@/src/session/sounds"
 import { CONFIG } from "@/src/sim/config"
-import type { LineId } from "@/src/sim/dialogue"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
+import type { Told } from "@/src/sim/talking"
 import { createFakeChannels } from "../net/fakeChannel"
 import { fakeFrames, setVisibility } from "./fakeFrames"
 import { fakeLink } from "./fakeLink"
+import { told } from "./told"
 
 vi.mock("@/src/sim/rooms", () => import("../sim/hallwayStart"))
 
@@ -56,14 +57,14 @@ const openWindow = async (
   const release = vi.fn()
   const views: SeatView[] = []
   const heard: string[] = []
-  const told: (LineId | null)[] = []
+  const heardOf: (Told | null)[] = []
   /** What the player does next, and then does on and on. */
   let plan: Partial<PlayerInput>[] = []
   let always: Partial<PlayerInput> = {}
   const controls: InputSource = {
     update: () => {},
-    takeInput(line) {
-      told.push(line)
+    takeInput(told) {
+      heardOf.push(told)
       return { ...NO_INPUT, ...(plan.shift() ?? always) }
     },
     release: vi.fn(() => {
@@ -100,7 +101,7 @@ const openWindow = async (
     release,
     views,
     heard,
-    told,
+    heardOf,
     controls,
     stop,
     pass: frames.pass,
@@ -250,8 +251,8 @@ describe("two windows", () => {
     two.do([...Array(54).fill(east), press, {}, ...northEast, press])
     play(70, one, two)
     expect(playerIn(two.state(), "p2").talk?.line).toBe("needsRoom")
-    expect(two.told.at(-1)).toBe("needsRoom")
-    expect(one.told.at(-1)).toBeNull()
+    expect(two.heardOf.at(-1)).toEqual(told("needsRoom"))
+    expect(one.heardOf.at(-1)).toBeNull()
   })
 
   it("use a press from window 2 once, however unevenly they run", async () => {
@@ -428,11 +429,11 @@ describe("when window 2 hears nothing", () => {
     for (let i = 0; i < 4; i += 1) two.pass(STEP_MS)
     expect(two.status()).toBe("lost")
     expect(two.game()).not.toBeNull()
-    const asked = two.told.length
+    const asked = two.heardOf.length
     // What is pressed meanwhile does nothing.
     two.do([press])
     for (let i = 0; i < 200; i += 1) two.pass(STEP_MS)
-    expect(two.told).toHaveLength(asked)
+    expect(two.heardOf).toHaveLength(asked)
 
     // Window 1 was held up for ten seconds, and doesn't catch up on it all.
     one.pass(200 * STEP_MS)

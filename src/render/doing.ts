@@ -1,5 +1,5 @@
 import type { Config } from "@/src/sim/config"
-import { faultsIn } from "@/src/sim/guests"
+import { faultsIn } from "@/src/sim/faults"
 import { interactionsOf } from "@/src/sim/interaction"
 import type { LineId } from "@/src/sim/dialogue"
 import type { GameState, Guest, Player } from "@/src/sim/state"
@@ -76,6 +76,8 @@ const TAKEN: Partial<Record<LineId, PoseName>> = {
   assigned: "relief",
   reassigned: "relief",
   complaint: "cross",
+  willWaitUntilReady: "cross",
+  isBetter: "relief",
 }
 
 const doneByGuest = (world: World, state: GameState, guest: Guest): Doing => {

@@ -3,12 +3,15 @@ import { DIALOGUE } from "@/src/sim/dialogue"
 
 describe("the dialogue", () => {
   it("has no line that nobody can say, or choice to one that isn't there", () => {
-    const starts = ["needsRoom", "assigned", "reassigned", "complaint"]
+    const starts = [
+      ...["needsRoom", "assigned", "reassigned", "complaint", "isBetter"],
+    ]
     const answers = Object.values(DIALOGUE).flatMap(({ choices }) =>
       choices.map(({ next }) => next),
     )
-    expect([...starts, ...answers].toSorted()).toEqual(
-      Object.keys(DIALOGUE).toSorted(),
+    // They say that they will wait for a key whichever room it is of.
+    expect(new Set([...starts, ...answers])).toEqual(
+      new Set(Object.keys(DIALOGUE)),
     )
   })
 

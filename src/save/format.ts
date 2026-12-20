@@ -16,7 +16,8 @@ export type Upgrade = (state: Readonly<Record<string, unknown>>) => unknown
  * Room 2 had a leak, which is no more. It was always made up, and nothing lay on
  * its floor. So it stays, or a guest on the way there would be unhappy with what
  * wasn't there when they got the key. And whoever came back to complain had
- * nothing to complain of but the leak, so they go to the room again and stay.
+ * nothing to complain of but the leak, so they go to the room again and stay,
+ * as if they never had.
  */
 const withFirstGuestAnew: Upgrade = ({
   fixtures,
@@ -36,6 +37,7 @@ const withFirstGuestAnew: Upgrade = ({
           ? "walk"
           : guest.plan,
       asked: false,
+      wrong: null,
     })),
     // Someone talking to them would keep them there, to hear of the leak.
     players: (

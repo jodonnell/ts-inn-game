@@ -41,7 +41,7 @@
 - (2.5) The leak takes one person 8 seconds to contain, but the guest leaves after 3 in the room, as in the old game. So you must start before they arrive, or share it. Sharing is tight: two make it with about 0.2 seconds to spare, and only if one is already inside room 2 when the other takes the key. Default: left as it is. A more patient guest or a quicker leak would ease it. Judge it when you play. **Measured again 2026-12-19, with the lobby: the guest now leaves after 3.6 seconds, which keeps it as tight.** **Settled 2026-12-20: the leak is gone.**
 - (2.5) When several guests are at the desk, they stand in a row to its left. Is that the right look? The game still has one guest. **Settled 2026-12-19: in the lobby they queue to its right, as below.**
 - (2.5) If a friend finishes the mud beside a door just before you press E on it, your press opens the door. Should holding E beside a door never open it, for example by opening doors only on release? Default: left as it is.
-- (2.5) Should a guest who comes back to complain be able to keep room 2 if its leak is contained by then? Default: no, as in the old game. **Since 2026-12-20 there is no leak. Item 4 of `first-guest-plan.md` lets them go back once the room is ready.**
+- (2.5) Should a guest who comes back to complain be able to keep room 2 if its leak is contained by then? Default: no, as in the old game. **Since 2026-12-20 there is no leak. They can go back once the room is ready.**
 - (2.5) Nothing ever unmakes a bed, so nobody needs to make one. Should guests leave beds unmade? Default: no, as in the old game.
 - (2.5) Keys go by their position, so WASD keeps its shape on any keyboard layout. On a layout like Dvorak, the key that acts as E types something else. Should prompts show the player's own key? Default: no, prompts say E. **Settled 2026-12-18: prompts are gone.**
 - (2.5) Is the 3D view zoomed in enough? Default: each room fits whole in a 16:9 window, which makes people fairly small. Closer up, the hallway would scroll. **Answered 2026-12-18: 25% closer, as tried side by side. The view follows the player where a room doesn't fit.**
@@ -171,7 +171,7 @@
 - (lobby 4) The mat at the front door doesn't get wet in the storm, as a wet patch looks like something to mop up. Default: dry.
 - (lobby 4) The desk has no sign that says "Reception", as it would need words in both languages. Default: the bell, the keys and the carpet say it.
 - (lobby 4) The games table takes three tiles along the wall on the right, where nobody has to go. Default: it stays.
-- (guest 1) A guest who is moved to a cheaper room gets the difference back at once, and would pay it for a dearer one. Games saved before this go by what was really paid, so nothing is given back for the old 50. Default: so, but the guest says nothing of it until item 4.
+- (guest 1) A guest who is moved to a cheaper room gets the difference back at once, and would pay it for a dearer one. Games saved before this go by what was really paid, so nothing is given back for the old 50. Default: so. **Since item 4 the guest thanks you for what they get back.**
 - (guest 1) Whoever talks to the guest again before bringing a key hears the same question, and can answer it another way, as before. Nothing holds you to what you offered. Should the guest remember, and ask where their room is? Default: no.
 - (guest 1) A guest who could choose stays someone who was asked, even if they then get the other room. Happier all the same? Default: yes, until item 5 settles it.
 - (guest 1) That they were asked counts once the conversation ends. If the player's connection is lost before, the guest asks anew. Default: so, as with turning them away.
@@ -182,8 +182,18 @@
 - (guest 2) Beside both the pillow and the bed, pressing E picks up and holding it makes the bed. Default: so, as with a door and mud.
 - (guest 2) Things vanish as they are picked up, with a rustle that everyone in the room hears. The manager doesn't bend down. Nobody has listened to the rustle yet, which is made of noise as the thunder is. Default: so.
 - (guest 2) A game saved before this finds Room 2 made up and its floor empty, even one saved in the opening scene, so that no guest on their way there is let down by something new. Default: so.
-- (guest 2) A guest who finds several things wrong looks at one of them: the bed first, then the things on the floor. Default: so, until item 4 has them say what it was.
+- (guest 2) A guest who finds several things wrong looks at one of them: the bed first, then the things on the floor. Default: so. **Since item 4 they also say which it was.**
 - (guest 3) In a game saved before this, the leak is gone, whatever its state. A guest who was coming back or complaining about it walks to Room 2 again, finds it fine and stays, and keeps what they paid. Someone who was bringing them Room 1's key can hang it back. Default: so.
-- (guest 3) Until item 4, a guest who complains says "The room isn't ready. I can't sleep in there like that." In Spanish: "La habitación no está lista. Así no puedo dormir ahí." Default: so, as it is true of an unmade bed and of things on the floor.
+- (guest 3) Until item 4, a guest who complains says "The room isn't ready. I can't sleep in there like that." In Spanish: "La habitación no está lista. Así no puedo dormir ahí." Default: so, as it is true of an unmade bed and of things on the floor. **Settled 2026-12-20: they say what was wrong.**
 - (guest 3) The corner where the leak was stays free. The tray, a plant and a trunk are around it, so it doesn't look empty, and making up Room 2 takes as long as before. Default: so.
 - (guest 3) A guest still looks around for 3.6 seconds. If the other player brings the key while one is already in Room 2, two can just make it up in time, with about a second to spare, and one alone is about a third of a second too late. Default: so.
+- (guest 4) Can you send a guest back to a room that isn't ready? Default: no. The answer "Your room is ready now." is only there once it is, in place of "I'll get it ready.", also in the middle of a conversation. So it teaches what "ready" means.
+- (guest 4) A guest who complains names what they saw when they gave up, also if it has been put right since: "the bed wasn't made". Should they say less once it is? Default: no, as that is what they came back for.
+- (guest 4) On the way back to the desk they say what was wrong too, but only take an answer at the desk. Default: so, as they go there to be helped.
+- (guest 4) Whoever carries Room 1's key gives it to them by pressing E, also if Room 2 is ready by then. To send them back instead, the key has to go on the rack first. Default: so, as E with a key in hand always gives it.
+- (guest 4) They go back once the conversation is over. If the player's connection is lost before, they wait on at the desk, and anybody can tell them again. Default: so, as with turning them away.
+- (guest 4) They wait at the desk for as long as it takes, and never leave. Default: so, until item 5 has a long wait make them less happy.
+- (guest 4) A guest who is sent back and finds something wrong again complains of that, and what was wrong before is forgotten. Nothing in the game can undo a room yet. Default: so.
+- (guest 4) In a game saved before this, complaining of the leak doesn't count against a guest. Default: so, as the leak is gone.
+- (guest 4) Are the new Spanish words right? "Disculpe, pero la cama estaba sin hacer y el suelo sin recoger." and "Le devolvemos 40." Default: these.
+- (guest 4) If the room becomes ready at the very moment you press "I'll get it ready.", the press can count as "Your room is ready now." Default: so, as it's true by then and the guest goes to a ready room.

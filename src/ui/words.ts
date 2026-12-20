@@ -3,6 +3,7 @@ import type { Seat } from "@/src/session/claimSeat"
 import type { Clock, Season, Weekday } from "@/src/sim/clock"
 import type { ChoiceId, LineId } from "@/src/sim/dialogue"
 import type { Job } from "@/src/sim/jobs"
+import type { Wrong } from "@/src/sim/state"
 import type { Litter } from "@/src/sim/world"
 import type { SaveProblem } from "@/src/save/format"
 import type { BringInProblem } from "@/src/session/menu"
@@ -16,6 +17,23 @@ export type TapHint =
       room: string
     }>
   | Readonly<{ kind: "pickUp"; thing: Litter["kind"] }>
+
+/** What a guest can speak of. */
+export type AboutGuest = Readonly<{
+  /** What they have paid, less what they got back. */
+  paid: number
+  /** What they got back for their last room, if it costs less. */
+  gotBack: number
+  /** What they had to complain of. */
+  wrong: Wrong | null
+}>
+
+/** Another room that a guest can have, and the money back for it. */
+export type OtherRoom = Readonly<{
+  /** Its number. */
+  room: string
+  back: number
+}>
 
 /** What the staff text in the opening scene: one is sick, and one quits. */
 export type TextId = "sick" | "quits"
@@ -140,7 +158,11 @@ type Texts<Id extends string> = Readonly<Record<Id, string>>
 
 /** Every word in one language. Leaving any of it out is a type error. */
 type Language = Readonly<{
-  line: Texts<LineId>
+  line: Texts<Exclude<LineId, "complaint">>
+  /** What a guest complains of. */
+  complaint: Texts<Wrong>
+  /** The line `reassigned` of someone who got money back. */
+  paidBack: string
   choice: Texts<ChoiceId>
   tap: Texts<Exclude<TapHint["kind"], "pickUp">>
   /** What a tap would do with something on the floor. */
@@ -201,14 +223,28 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
         "Thank you for the key. Here is {{paid}} for the room. I can finally get some rest.",
       reassigned:
         "Thank you for the other room. Here is the old key for the rack. I'm glad I can finally rest.",
-      complaint:
-        "The room isn't ready. I can't sleep in there like that. Do you have another room?",
+      willWaitUntilReady:
+        "All right. I'll wait here, but please don't take too long.",
+      willLookAgain: "Thank you. Then I'll go and have another look.",
+      isBetter:
+        "That's much better. Thank you for making it up. Now I can finally rest.",
     },
+    complaint: {
+      bed: "Excuse me, but the bed wasn't made. I can't sleep in there like that.",
+      floor:
+        "Excuse me, but there was still stuff on the floor. I can't sleep in there like that.",
+      both: "Excuse me, but the bed wasn't made, and there was still stuff on the floor. I can't sleep in there like that.",
+    },
+    paidBack:
+      "Thank you for the other room, and for the {{gotBack}} back. Here is the old key for the rack. I'm glad I can finally rest.",
     choice: {
       offerRoom1: "Room 1 is ready now. 50.",
       offerMaster: "The master bedroom, if you can wait. 90.",
       letThemChoose: "You can choose.",
       noRoomTonight: "I'm sorry, we have no room.",
+      getItReady: "I'll get it ready.",
+      roomIsReady: "Your room is ready now.",
+      offerOther: "Room {{room}} is ready now. You get {{back}} back.",
     },
     tap: {
       talk: "Talk",
@@ -445,14 +481,29 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
         "Gracias por la llave. Aquí tiene {{paid}} por la habitación. Por fin podré descansar.",
       reassigned:
         "Gracias por la otra habitación. Aquí tiene la llave anterior para el llavero. Por fin podré descansar.",
-      complaint:
-        "La habitación no está lista. Así no puedo dormir ahí. ¿Tiene otra habitación?",
+      willWaitUntilReady:
+        "Está bien. Esperaré aquí, pero no tarde demasiado, por favor.",
+      willLookAgain: "Gracias. Entonces iré a verla otra vez.",
+      isBetter:
+        "Así está mucho mejor. Gracias por prepararla. Por fin podré descansar.",
     },
+    complaint: {
+      bed: "Disculpe, pero la cama estaba sin hacer. Así no puedo dormir ahí.",
+      floor:
+        "Disculpe, pero el suelo estaba sin recoger. Así no puedo dormir ahí.",
+      both: "Disculpe, pero la cama estaba sin hacer y el suelo sin recoger. Así no puedo dormir ahí.",
+    },
+    paidBack:
+      "Gracias por la otra habitación y por devolverme {{gotBack}}. Aquí tiene la llave anterior para el llavero. Por fin podré descansar.",
     choice: {
       offerRoom1: "La habitación 1 ya está lista. 50.",
       offerMaster: "La habitación principal, si puede esperar. 90.",
       letThemChoose: "Puede elegir usted.",
       noRoomTonight: "Lo siento, no nos queda ninguna habitación.",
+      getItReady: "Voy a prepararla.",
+      roomIsReady: "Su habitación ya está lista.",
+      offerOther:
+        "La habitación {{room}} ya está lista. Le devolvemos {{back}}.",
     },
     tap: {
       talk: "Hablar",
@@ -693,9 +744,13 @@ export const createWords = (locale: Locale) => {
     resources: { [locale]: { translation: LANGUAGES[locale] } },
   })
   return {
-    /** `paid` is what the guest who says it has paid. */
-    line: (id: LineId, paid: number) => i18n.t(`line.${id}`, { paid }),
-    choice: (id: ChoiceId) => i18n.t(`choice.${id}`),
+    line: (id: LineId, { wrong, ...money }: AboutGuest) => {
+      if (id === "complaint") return i18n.t(`complaint.${wrong}`)
+      const isPaidBack = id === "reassigned" && money.gotBack > 0
+      return i18n.t(isPaidBack ? "paidBack" : `line.${id}`, money)
+    },
+    choice: (id: ChoiceId, other: OtherRoom | null) =>
+      i18n.t(`choice.${id}`, { ...other }),
     tap: (hint: TapHint) =>
       hint.kind === "pickUp"
         ? i18n.t(`pickUp.${hint.thing}`)

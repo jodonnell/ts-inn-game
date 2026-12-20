@@ -2,7 +2,7 @@ import type { Answer } from "@/src/net/messages"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
-import { lineTo } from "@/src/sim/talking"
+import { toldTo } from "@/src/sim/talking"
 import type { Place } from "@/src/sim/world"
 import type { InputSource } from "./controls"
 import type { Game } from "./localGame"
@@ -94,7 +94,9 @@ export const createGuestGame = ({
         onLost(true)
       }
       if (isLost) return prediction.step(null)
-      const input = controls.takeInput(lineTo(timeline.latest(), playerId))
+      const input = controls.takeInput(
+        toldTo(innWorld, timeline.latest(), playerId),
+      )
       const sent = { input, number: (lastNumber += 1) }
       send(sent)
       prediction.step(sent)

@@ -1,5 +1,6 @@
-import { DIALOGUE, type ChoiceId, type LineId } from "@/src/sim/dialogue"
+import type { ChoiceId } from "@/src/sim/dialogue"
 import type { Direction, PlayerInput } from "@/src/sim/input"
+import type { Told } from "@/src/sim/talking"
 
 /** What a key or button does. Directions go by the screen. */
 export type Action = "up" | "down" | "left" | "right" | "interact"
@@ -25,10 +26,10 @@ export type InputSource = Readonly<{
   /** Looks at the devices again. Call it often, so no quick press is missed. */
   update: () => void
   /**
-   * What the player does in the next step, given the line they are being told,
-   * if they are talking. Each press is given only once.
+   * What the player does in the next step, given what they are being told, if
+   * they are talking. Each press is given only once.
    */
-  takeInput: (line: LineId | null) => PlayerInput
+  takeInput: (told: Told | null) => PlayerInput
   /**
    * Forgets everything, so what was pressed before the game or a menu could
    * take it does nothing. What is still down counts once it goes down anew.
@@ -40,7 +41,8 @@ export type Controls = InputSource &
   Readonly<{
     /**
      * The choice that interact would pick, or null if there is none to make.
-     * Up and down move it. It starts on the first choice of each line.
+     * Up and down move it. It starts on the first choice of each line, and goes
+     * back there if the one it is on is no longer to be had.
      */
     cursor: () => ChoiceId | null
     /** Calls back when the cursor moves. Returns a function that stops it. */
@@ -71,13 +73,10 @@ const GO_ON_STEPS = 10
 
 const directionOf = (value: number) => Math.sign(value) as Direction
 
-const choicesOf = (line: LineId | null): readonly ChoiceId[] =>
-  line ? DIALOGUE[line].choices.map(({ id }) => id) : []
-
 /** One player's controls, from every device they can use. */
 export const createControls = (devices: readonly InputDevice[]): Controls => {
   /** What the player was being told in the last step. */
-  let told: LineId | null = null
+  let told: Told | null = null
   let cursor: ChoiceId | null = null
   let chosen: ChoiceId | null = null
   let goesOn = false
@@ -99,7 +98,7 @@ export const createControls = (devices: readonly InputDevice[]): Controls => {
    * Whatever comes after a pick does nothing, as the question is answered.
    */
   const answerWith = (presses: readonly Action[]) => {
-    const choices = choicesOf(told)
+    const choices = told?.choices ?? []
     for (const action of presses) {
       if (!cursor || chosen) return
       if (action === "interact") chosen = cursor
@@ -115,15 +114,15 @@ export const createControls = (devices: readonly InputDevice[]): Controls => {
 
   return {
     update: () => devices.forEach((device) => device.update?.()),
-    takeInput(line) {
+    takeInput(next) {
       const held = new Set(devices.flatMap((device) => [...device.held()]))
-      if (line !== told) {
-        const choices = choicesOf(line)
-        // It can have been clicked since the screen showed the line.
-        moveCursor(choices.find((id) => id === chosen) ?? choices[0] ?? null)
-      }
-      goingOn = line === told ? Math.max(0, goingOn - 1) : 0
-      told = line
+      const isSameLine = next?.line === told?.line
+      const choices = next?.choices ?? []
+      // On a new line it can have been clicked since the screen showed that.
+      const kept = isSameLine ? cursor : chosen
+      moveCursor(choices.find((id) => id === kept) ?? choices[0] ?? null)
+      goingOn = isSameLine ? Math.max(0, goingOn - 1) : 0
+      told = next
       const isAsked = cursor !== null
       catchUp()
       const pressed = new Set(takePresses())
@@ -134,7 +133,7 @@ export const createControls = (devices: readonly InputDevice[]): Controls => {
       const right = along("right", "left")
       const below = along("down", "up")
       const choice = chosen
-      const isClicked = goesOn && line !== null && goingOn === 0
+      const isClicked = goesOn && next !== null && goingOn === 0
       if (isClicked) goingOn = GO_ON_STEPS
       const presses = pressed.has("interact") || isClicked || skips
       chosen = null
@@ -164,7 +163,7 @@ export const createControls = (devices: readonly InputDevice[]): Controls => {
     },
     pointAt(choice) {
       catchUp()
-      if (!chosen && choicesOf(told).includes(choice)) moveCursor(choice)
+      if (!chosen && told?.choices.includes(choice)) moveCursor(choice)
     },
     confirm() {
       catchUp()
@@ -174,7 +173,7 @@ export const createControls = (devices: readonly InputDevice[]): Controls => {
       catchUp()
       if (chosen) return
       chosen = choice
-      if (choicesOf(told).includes(choice)) moveCursor(choice)
+      if (told?.choices.includes(choice)) moveCursor(choice)
     },
     goOn() {
       goesOn = true

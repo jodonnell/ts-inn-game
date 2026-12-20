@@ -7,6 +7,7 @@ import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { frozenTick } from "../sim/frozen"
+import { told } from "./told"
 
 vi.mock("@/src/sim/rooms", () => import("../sim/hallwayStart"))
 
@@ -153,7 +154,7 @@ describe("a game on this computer", () => {
     expect(game.getFrame().current.players[0].talk?.line).toBe("needsRoom")
     expect(ana.takeInput).toHaveBeenLastCalledWith(null)
     frame(STEP_MS)
-    expect(ana.takeInput).toHaveBeenLastCalledWith("needsRoom")
+    expect(ana.takeInput).toHaveBeenLastCalledWith(told("needsRoom"))
     expect(ben.takeInput).toHaveBeenLastCalledWith(null)
   })
 

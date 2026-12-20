@@ -48,6 +48,9 @@ export type KeyHolder =
 /** Who has the key of each guest room, by the name of the room's map. */
 export type Keys = Readonly<Record<string, KeyHolder>>
 
+/** What is wrong with a room that isn't ready: its bed, its floor, or both. */
+export type Wrong = "bed" | "floor" | "both"
+
 /** Someone staying at the inn, or hoping to. Players walk through them. */
 export type Guest = Readonly<{
   id: string
@@ -56,7 +59,8 @@ export type Guest = Readonly<{
   /**
    * What they are doing. They wait at the desk to be given a room, walk to it
    * and inspect it. They stay if it is ready for them, and otherwise return to
-   * the desk and complain there.
+   * the desk and complain there, until they are given another room or told that
+   * theirs is ready, and walk again.
    */
   plan: "wait" | "walk" | "inspect" | "stay" | "return" | "complain"
   /** The room they were given last, by the name of its map. */
@@ -65,6 +69,12 @@ export type Guest = Readonly<{
   asked: boolean
   /** They were given another room after their first. */
   moved: boolean
+  /**
+   * What was wrong with their room when they last gave up on it, whatever has
+   * been done there since. It stays, so it is null only for a guest who never had
+   * to complain.
+   */
+  wrong: Wrong | null
   /** How many steps they have looked at what is wrong with their room. */
   looked: number
   /** They leave mud as they walk through the lobby and the hallway. */

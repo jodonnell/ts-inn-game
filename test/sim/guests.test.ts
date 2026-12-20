@@ -30,6 +30,7 @@ const gus: Guest = {
   room: "room-1",
   asked: false,
   moved: false,
+  wrong: null,
   looked: 0,
   wet: false,
   sinceMud: 0,
@@ -187,11 +188,13 @@ describe("a guest inspecting their room", () => {
     expect(after(200, start).guests[0]).toStrictEqual({
       ...gusInTwo,
       plan: "complain",
+      wrong: "both",
     })
     // They keep the room and its key until they are given another.
     expect(after(400, start).guests[0]).toStrictEqual({
       ...gusInTwo,
       plan: "complain",
+      wrong: "both",
     })
   })
 
@@ -239,6 +242,22 @@ describe("a guest inspecting their room", () => {
     expect(after(200, start).guests[0].plan).toBe("complain")
   })
 
+  it.each<[Parameters<typeof madeUp>[0], Guest["wrong"]]>([
+    [{ undone: ["bed-2"] }, "bed"],
+    [{ lying: ["tray-1"] }, "floor"],
+    [{ undone: ["bed-2"], lying: ["tray-1"] }, "both"],
+  ])(
+    "keeps in mind what was wrong as they gave up, whatever is done then: %#",
+    (wrong, seen) => {
+      const start = after(71, gameOf([looking], madeUp(wrong)))
+      expect(start.guests[0]).toMatchObject({ plan: "inspect", wrong: null })
+      const left = after(1, start)
+      expect(left.guests[0]).toMatchObject({ plan: "return", wrong: seen })
+      const back = after(100, { ...left, ...madeUp() }).guests[0]
+      expect(back).toMatchObject({ plan: "complain", wrong: seen })
+    },
+  )
+
   it("has how long they look in the config", () => {
     const config = { ...CONFIG, inspectSteps: 2 }
     const planAfter = (steps: number) =>
@@ -260,7 +279,9 @@ describe("a guest inspecting their room", () => {
     const talk = { guest: "gus", line: "assigned" } as const
     const players = [{ id: "ann", place: two.guestDestination, talk }]
     const later = after(90, gameOf([looking], { players }))
-    expect(later.guests[0]).toStrictEqual({ ...looking, plan: "return" })
+    expect(later.guests[0]).toStrictEqual({
+      ...{ ...looking, plan: "return", wrong: "both" },
+    })
     const ended = step(later, { ann: press })
     expect(ended.guests[0].place).toEqual({ ...looking.place, y: 34800 })
   })

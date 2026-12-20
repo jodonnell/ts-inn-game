@@ -5,7 +5,9 @@ import {
   type Controls,
   type InputDevice,
 } from "@/src/session/controls"
+import type { ChoiceId } from "@/src/sim/dialogue"
 import { NO_INPUT } from "@/src/sim/input"
+import { told } from "./told"
 
 /** A device whose keys go down and up by hand. */
 const fakeDevice = () => {
@@ -150,7 +152,7 @@ describe("the controls", () => {
       ...(["offerRoom1", "offerMaster"] as const),
       ...(["letThemChoose", "noRoomTonight"] as const),
     ]
-    const asked = () => controls.takeInput("needsRoom")
+    const asked = () => controls.takeInput(told("needsRoom"))
     const tap = (action: Action, device = keyboard) => {
       device.press(action)
       device.letGo(action)
@@ -161,7 +163,7 @@ describe("the controls", () => {
 
     it("has a cursor on the first choice, and otherwise none", () => {
       expect(controls.cursor()).toBe(first)
-      controls.takeInput("willWait")
+      controls.takeInput(told("willWait"))
       expect(controls.cursor()).toBeNull()
       asked()
       controls.takeInput(null)
@@ -228,9 +230,9 @@ describe("the controls", () => {
     })
 
     it("confirms nothing where there is no choice", () => {
-      controls.takeInput("willWait")
+      controls.takeInput(told("willWait"))
       controls.confirm()
-      expect(controls.takeInput("willWait")).toEqual(NO_INPUT)
+      expect(controls.takeInput(told("willWait"))).toEqual(NO_INPUT)
     })
 
     it("lets the mouse come after what was pressed before it", () => {
@@ -263,6 +265,32 @@ describe("the controls", () => {
       expect(controls.cursor()).toBe(first)
     })
 
+    it("only goes over the choices that are there", () => {
+      const some = { line: "needsRoom", choices: [second, last] } as const
+      controls.takeInput(null)
+      controls.takeInput(some)
+      expect(controls.cursor()).toBe(second)
+      for (const at of [last, second]) {
+        tap("down")
+        controls.takeInput(some)
+        expect(controls.cursor()).toBe(at)
+      }
+      controls.pointAt(first)
+      expect(controls.cursor()).toBe(second)
+    })
+
+    it("stays on a choice as others come and go, until that one goes", () => {
+      const after = (choices: readonly ChoiceId[]) => {
+        controls.takeInput({ line: "needsRoom", choices })
+        return controls.cursor()
+      }
+      tap("down")
+      expect(after([first, second])).toBe(second)
+      expect(after([last, second])).toBe(second)
+      expect(after([last, third])).toBe(last)
+      expect(after([])).toBeNull()
+    })
+
     it("doesn't pick with the press that opened the conversation", () => {
       controls.takeInput(null)
       keyboard.press("interact")
@@ -278,7 +306,7 @@ describe("the controls", () => {
     })
 
     it("can't be pointed at something that isn't a choice now", () => {
-      controls.takeInput("willWait")
+      controls.takeInput(told("willWait"))
       controls.pointAt(second)
       expect(controls.cursor()).toBeNull()
     })
@@ -324,40 +352,40 @@ describe("the controls", () => {
     const pressed = { ...NO_INPUT, interactPressed: true }
 
     it("presses interact once, on a line without choices", () => {
-      controls.takeInput("willWait")
+      controls.takeInput(told("willWait"))
       controls.goOn()
-      expect(controls.takeInput("willWait")).toEqual(pressed)
-      expect(controls.takeInput("willWait")).toEqual(NO_INPUT)
+      expect(controls.takeInput(told("willWait"))).toEqual(pressed)
+      expect(controls.takeInput(told("willWait"))).toEqual(NO_INPUT)
     })
 
     it("does nothing where it could talk again, open a door or pick", () => {
       controls.goOn()
       expect(controls.takeInput(null)).toEqual(NO_INPUT)
       controls.goOn()
-      expect(controls.takeInput("needsRoom")).toEqual(NO_INPUT)
-      expect(controls.takeInput("willWait")).toEqual(NO_INPUT)
+      expect(controls.takeInput(told("needsRoom"))).toEqual(NO_INPUT)
+      expect(controls.takeInput(told("willWait"))).toEqual(NO_INPUT)
     })
 
     it("doesn't count twice on a line that is slow to go away", () => {
-      controls.takeInput("willWait")
+      controls.takeInput(told("willWait"))
       controls.goOn()
-      expect(controls.takeInput("willWait")).toEqual(pressed)
+      expect(controls.takeInput(told("willWait"))).toEqual(pressed)
       controls.goOn()
-      expect(controls.takeInput("willWait")).toEqual(NO_INPUT)
+      expect(controls.takeInput(told("willWait"))).toEqual(NO_INPUT)
       // But it does if the line is still there after half a second.
-      for (let i = 0; i < 10; i += 1) controls.takeInput("willWait")
+      for (let i = 0; i < 10; i += 1) controls.takeInput(told("willWait"))
       controls.goOn()
-      expect(controls.takeInput("willWait")).toEqual(pressed)
+      expect(controls.takeInput(told("willWait"))).toEqual(pressed)
       // And on the next line, or the same one another time.
       controls.takeInput(null)
       controls.goOn()
-      expect(controls.takeInput("willWait")).toEqual(pressed)
+      expect(controls.takeInput(told("willWait"))).toEqual(pressed)
     })
 
     it("is forgotten when everything is let go", () => {
       controls.goOn()
       controls.release()
-      expect(controls.takeInput("willWait")).toEqual(NO_INPUT)
+      expect(controls.takeInput(told("willWait"))).toEqual(NO_INPUT)
     })
   })
 })

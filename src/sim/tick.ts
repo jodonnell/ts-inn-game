@@ -13,6 +13,7 @@ import { shared } from "./shared"
 import type { GameState, Player } from "./state"
 import {
   letChoose,
+  sendBack,
   startTalk,
   stepTalk,
   turnAway,
@@ -68,7 +69,7 @@ const stepPlayer = (
   }
   const player = comeBack(before)
   if (player.talk) {
-    const talked = stepTalk(player, player.talk, input)
+    const talked = stepTalk(world, state, player, player.talk, input)
     return { player: talked.player, worked: null, did: talked.outcome }
   }
   const walked = walk(world, player, input, config)
@@ -114,6 +115,8 @@ const settle = (
           return turnAway(current, did.guest)
         case "letChoose":
           return letChoose(current, did.guest)
+        case "sendBack":
+          return sendBack(current, did.guest)
         case "pickUp":
           return { ...current, litter: pickUp(current.litter, did) }
         case "giveUpKey":

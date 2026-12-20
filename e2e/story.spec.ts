@@ -111,8 +111,6 @@ const hearOut = async (page: Page, words: string) => {
 
 const GUEST = { kind: "guest", id: "soaked-guest" }
 const PAID = [{ guest: GUEST.id, room: "room-2", amount: 90 }]
-/** The other room costs less, and the guest gets the difference back. */
-const PAID_BACK = { guest: GUEST.id, room: "room-1", amount: -40 }
 
 test("two friends play the whole story, and one drops out of it and comes back", async ({
   context,
@@ -218,12 +216,20 @@ test("two friends play the whole story, and one drops out of it and comes back",
   await bothShow(({ keys }) => keys, { "room-1": "rack", "room-2": GUEST })
   await bothShow(litter, ON_FLOOR)
 
-  // They change places: Bo picks up the rest and fetches the other key, and Ana
-  // makes the bed.
+  // The guest says what was wrong, and Ana that she'll see to it. She makes the
+  // bed, while Bo picks up the rest and goes to tell them.
   await Promise.all([
     (async () => {
       await ana.keyboard.press("e")
-      await hearOut(ana, "Do you have another room?")
+      await line(
+        ana,
+        "the bed wasn't made, and there was still stuff on the floor",
+      )
+      // She could also give them the other room, and the difference in money.
+      await line(ana, "Room 1 is ready now. You get 40 back.")
+      await expect(ana.getByText("Your room is ready now.")).toBeHidden()
+      await ana.getByRole("button", { name: "I'll get it ready." }).click()
+      await hearOut(ana, "I'll wait here")
       await goAroundDesk(ana)
       await goOutToHallway(ana)
       await goIntoRoom(ana, "room-2")
@@ -236,18 +242,17 @@ test("two friends play the whole story, and one drops out of it and comes back",
       await leaveRoom(bo, "room-2", "p2")
       await goBackToLobby(bo, "p2")
       await goBehindDesk(bo, "p2")
-      await takeKey(bo, "room-1", "p2")
     })(),
   ])
-  await bothShow(({ keys }) => keys, {
-    ...{ "room-1": { kind: "player", id: "p2" }, "room-2": GUEST },
-  })
-  await walkUpTo(bo, BEHIND_DESK, "Give the Room 1 key", "p2")
-  await bo.keyboard.press("e")
-  await hearOut(bo, "Here is the old key for the rack.")
-  await bothShow(({ payments }) => payments, [...PAID, PAID_BACK])
   await bothShow(bed, { done: true, work: 0 })
   await ana.keyboard.up("e")
+  await walkUpTo(bo, BEHIND_DESK, "Talk", "p2")
+  await bo.keyboard.press("e")
+  // They still say what they saw. The first answer is the one that is marked.
+  await line(bo, "the bed wasn't made, and there was still stuff on the floor")
+  await line(bo, "Your room is ready now.")
+  await bo.keyboard.press("e")
+  await hearOut(bo, "Then I'll go and have another look.")
   await bothShow(guestPlan, ["stay"])
 
   // The mud is everywhere by now, and each cleans a room.
@@ -259,13 +264,13 @@ test("two friends play the whole story, and one drops out of it and comes back",
     (async () => {
       await goAroundDesk(bo, "p2")
       await cleanMud(bo, "lobby", "p2")
-      // And then he asks how the guest likes the new room.
+      // And then he asks how the guest likes the room now.
       await goOutToHallway(bo, "p2")
-      await goIntoRoom(bo, "room-1", "p2")
-      const { guestDestination } = innWorld.guestRooms["room-1"]
+      await goIntoRoom(bo, "room-2", "p2")
+      const { guestDestination } = innWorld.guestRooms["room-2"]
       await walkUpTo(bo, guestDestination, "Talk", "p2")
       await bo.keyboard.press("e")
-      await hearOut(bo, "I'm glad I can finally rest.")
+      await hearOut(bo, "That's much better.")
     })(),
   ])
 
@@ -274,7 +279,7 @@ test("two friends play the whole story, and one drops out of it and comes back",
     ({ players }) => players.map(({ id, place }) => [id, place.map]),
     [
       ["p1", "hallway"],
-      ["p2", "room-1"],
+      ["p2", "room-2"],
     ],
   )
   // Both stand still by now, so window 2 no longer shows its player ahead.
@@ -292,12 +297,13 @@ test("two friends play the whole story, and one drops out of it and comes back",
   const seen = await statesSeen(ana)
   expectSame(seen, seenBefore)
   expectSame(seen, await statesSeen(bo))
-  expect(changesOf(seen, ({ payments }) => payments)).toEqual([
-    ...[[], PAID, [...PAID, PAID_BACK]],
-  ])
+  expect(changesOf(seen, ({ payments }) => payments)).toEqual([[], PAID])
   // It is also remembered that they could choose.
   const asked = ({ guests }: GameState) => guests.map(({ asked }) => asked)
   expect(changesOf(seen, asked)).toEqual([[false], [true]])
+  // And so is what they had to complain of.
+  const wrong = ({ guests }: GameState) => guests.map(({ wrong }) => wrong)
+  expect(changesOf(seen, wrong)).toEqual([[null], ["both"]])
   const left = changesOf(seen, (state) =>
     Object.values(litter(state)).filter(Boolean),
   )
@@ -308,10 +314,8 @@ test("two friends play the whole story, and one drops out of it and comes back",
     rack,
     { ...rack, "room-2": held("p1") },
     { ...rack, "room-2": GUEST },
-    { "room-1": held("p2"), "room-2": GUEST },
-    { ...rack, "room-1": GUEST },
   ])
-  // All but their look at the dry room, which takes no more than a step.
+  // All but their look at the room once it is ready, which takes no more than a step.
   const plans = changesOf(seen, guestPlan).flat()
   expect(plans.filter((plan) => plan !== "inspect")).toEqual([
     ...["wait", "walk", "return", "complain", "walk", "stay"],

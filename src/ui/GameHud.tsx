@@ -100,7 +100,7 @@ export const GameHud = ({
   const overShout = useMemo(() => overManager(world), [world])
   const hud = useSyncExternalStore(pictures.watch, getHud)
   // The scene ends by itself, and a conversation with its last line.
-  const canOpen = Boolean(menu && hud && !hud.scene && !hud.line)
+  const canOpen = Boolean(menu && hud && !hud.scene && !hud.told)
   const { isOpen, open, close } = useGameMenu(menu, canOpen)
   useLayoutEffect(() => {
     if (!isOpen) return
@@ -173,12 +173,11 @@ export const GameHud = ({
       ))}
       <Hint hud={hud} words={words} />
       <div aria-live="polite">
-        {hud.line && (
+        {hud.told && (
           // Its own for each line, so no button keeps focus for the next one.
           <Conversation
-            key={hud.line}
-            line={hud.line}
-            paid={hud.paid}
+            key={hud.told.line}
+            told={hud.told}
             words={words}
             controls={controls}
           />

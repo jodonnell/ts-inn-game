@@ -13,19 +13,36 @@ export type LineId =
   | "assigned"
   | "reassigned"
   | "complaint"
+  | "willWaitUntilReady"
+  | "willLookAgain"
+  | "isBetter"
 
 /** Something a player can answer. */
 export type ChoiceId =
-  "offerRoom1" | "offerMaster" | "letThemChoose" | "noRoomTonight"
+  | "offerRoom1"
+  | "offerMaster"
+  | "letThemChoose"
+  | "noRoomTonight"
+  | "getItReady"
+  | "roomIsReady"
+  | "offerOther"
+
+/** What must be so for an answer to be there: see `isSo` in talking.ts. */
+export type Condition = "isReady" | "isNotReady" | "hasOther"
 
 export type Line = Readonly<{
   /**
    * The answers to pick from, in the order to show them, and the line each
    * leads to. A line without any ends the conversation when the player goes on.
+   * Those with a condition are only there while it is so.
    */
-  choices: readonly Readonly<{ id: ChoiceId; next: LineId }>[]
+  choices: readonly Readonly<{
+    id: ChoiceId
+    next: LineId
+    when?: Condition
+  }>[]
   /** What happens when the conversation ends on this line. */
-  outcome?: "turnAway" | "letChoose"
+  outcome?: "turnAway" | "letChoose" | "sendBack"
 }>
 
 export const DIALOGUE: Readonly<Record<LineId, Line>> = {
@@ -43,5 +60,14 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   turnedAway: { choices: [], outcome: "turnAway" },
   assigned: { choices: [] },
   reassigned: { choices: [] },
-  complaint: { choices: [] },
+  complaint: {
+    choices: [
+      { id: "roomIsReady", next: "willLookAgain", when: "isReady" },
+      { id: "getItReady", next: "willWaitUntilReady", when: "isNotReady" },
+      { id: "offerOther", next: "willWait", when: "hasOther" },
+    ],
+  },
+  willWaitUntilReady: { choices: [] },
+  willLookAgain: { choices: [], outcome: "sendBack" },
+  isBetter: { choices: [] },
 }

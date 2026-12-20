@@ -8,6 +8,7 @@ import type {
   Mud,
   Payment,
   Player,
+  Wrong,
 } from "./state"
 import type { Place, World } from "./world"
 
@@ -88,6 +89,15 @@ const isPlan = keyOf<Guest["plan"]>({
   ...{ wait: 0, walk: 0, inspect: 0, stay: 0, return: 0, complain: 0 },
 })
 
+const isWrong = keyOf<Wrong>({ bed: 0, floor: 0, both: 0 })
+
+/** Whoever waits has no room yet, and only who gave up on theirs comes back. */
+const isLikely = ({ plan, room, wrong }: Guest) => {
+  if (plan === "wait") return room === null && wrong === null
+  const isBack = plan === "return" || plan === "complain"
+  return room !== null && !(isBack && wrong === null)
+}
+
 const idsOf = (list: readonly Readonly<{ id: string }>[]) =>
   new Set(list.map(({ id }) => id))
 
@@ -126,6 +136,7 @@ export const stateOf = (
     room: orNull(isGuestRoom),
     asked: isBoolean,
     moved: isBoolean,
+    wrong: orNull(isWrong),
     looked: whole(0, config.inspectSteps - 1),
     wet: isBoolean,
     sinceMud: whole(0, config.mudEvery - 1),
@@ -176,9 +187,7 @@ export const stateOf = (
       ),
     ),
     mud: listOf(where(isMud, isInside)),
-    guests: listOf(
-      where(isGuest, ({ plan, room }) => (room === null) === (plan === "wait")),
-    ),
+    guests: listOf(where(isGuest, isLikely)),
     payments: listOf(
       recordOf<Payment>({
         guest: isId,
@@ -192,6 +201,7 @@ export const stateOf = (
   const { step, playFrom, players, keys, mud, guests, payments } = data
   const ids = { player: idsOf(players), guest: idsOf(guests) }
   const talkedTo = players.flatMap(({ talk }) => talk?.guest ?? [])
+  const content = idsOf(guests.filter(({ wrong }) => wrong === null))
   // In one pass, as this runs on every state that another player sends.
   const paid = new Map<string, number>()
   for (const { guest, amount } of payments)
@@ -204,6 +214,10 @@ export const stateOf = (
     idsOf([...fixtures, ...mud]).size === fixtures.length + mud.length &&
     talkedTo.every((id) => ids.guest.has(id)) &&
     new Set(talkedTo).size === talkedTo.length &&
+    // They say what was wrong, so something must have been.
+    players.every(
+      ({ talk }) => talk?.line !== "complaint" || !content.has(talk.guest),
+    ) &&
     // Nobody is given back more than they paid.
     [...paid.values()].every(whole(0, MOST_MONEY)) &&
     Object.entries(keys).every(
