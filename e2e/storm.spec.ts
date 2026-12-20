@@ -7,6 +7,7 @@ import { expect, test } from "@playwright/test"
 import {
   ALL_LIGHT,
   IN_HALLWAY,
+  inRoomSpace,
   lookAround,
   momentAt,
   openEmptyPage,
@@ -16,7 +17,7 @@ import {
 } from "./helpers/innView"
 
 const { wall, from, to, bottom, top } = openingOf(
-  innWorld.maps.hallway.windows[1],
+  innWorld.rooms.hallway.windows[1],
 )
 /** A spot in the glass of a window, from its lower left corner. */
 const inGlass = (along: number, up: number): SpacePoint => ({
@@ -35,7 +36,10 @@ const glassIn = (look: Look) =>
 /** Over the dark ground in front of the hallway. */
 const groundIn = (look: Look) =>
   [13, 14, 15].flatMap((z) =>
-    look.along({ x: 10, y: 0, z }, { x: 15, y: 0, z }),
+    look.along(
+      inRoomSpace("hallway", { x: 10, y: 0, z }),
+      inRoomSpace("hallway", { x: 15, y: 0, z }),
+    ),
   )
 const meanOf = (values: readonly number[]) =>
   values.reduce((sum, each) => sum + each, 0) / values.length

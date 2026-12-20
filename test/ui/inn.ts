@@ -4,17 +4,15 @@ import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState, type Player } from "@/src/sim/state"
 import type { Place } from "@/src/sim/world"
+import { inRoom } from "../places"
 
 /*
  * Moments of a game in the real inn, for what is shown over it.
  */
 
 /** A spot in a room, in tiles. */
-export const at = (map: string, x: number, y: number): Place => ({
-  map,
-  x: x * CONFIG.unitsPerTile,
-  y: y * CONFIG.unitsPerTile,
-})
+export const at = (room: string, x: number, y: number): Place =>
+  inRoom(room, { x: x * CONFIG.unitsPerTile, y: y * CONFIG.unitsPerTile })
 
 /** Near the first door, which is all there is to use. */
 export const BY_DOOR = at("hallway", 4, 7.5)

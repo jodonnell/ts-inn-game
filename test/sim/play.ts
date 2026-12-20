@@ -14,7 +14,7 @@ import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState, type Player } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { walk } from "@/src/sim/walking"
-import type { Place } from "@/src/sim/world"
+import { middleOf, roomAt, type Place } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 
 /*
@@ -48,21 +48,21 @@ export const hookOf = (room: string): Target => ({
   name: `the hook of ${room}`,
   isIt: ({ tap }) =>
     (tap?.kind === "takeKey" || tap?.kind === "returnKey") && tap.room === room,
-  maps: () => [innWorld.guestRooms[room].keySlot.map],
+  maps: () => [innWorld.guestRooms[room].keySlot.room],
 })
 
 export const theGuest: Target = {
   name: "the guest",
   isIt: ({ tap }) => tap?.kind === "talk",
-  maps: ({ guests }) => guests.map(({ place }) => place.map),
+  maps: ({ guests }) => guests.map(({ place }) => roomAt(innWorld, place)),
 }
 
 export const doorTo = (map: string): Target => ({
   name: `the door to ${map}`,
-  isIt: ({ tap }) => tap?.kind === "door" && tap.door.to.map === map,
+  isIt: ({ tap }) => tap?.kind === "door" && tap.door.to.room === map,
   maps: () =>
-    Object.keys(innWorld.maps).filter((each) =>
-      innWorld.maps[each].doors.some(({ to }) => to.map === map),
+    Object.keys(innWorld.rooms).filter((each) =>
+      innWorld.rooms[each].doors.some(({ to }) => to.room === map),
     ),
 })
 
@@ -90,7 +90,7 @@ export const someLitter: Target = {
 export const someMud: Target = {
   name: "some mud",
   isIt: ({ hold }) => hold?.type === "mud",
-  maps: ({ mud }) => mud.map(({ map }) => map),
+  maps: ({ mud }) => mud.map((each) => roomAt(innWorld, middleOf(each))),
 }
 
 /** A spot where a tap does one thing and holding does another. */
@@ -146,8 +146,14 @@ const routeTo = (
   return null
 }
 
-const describePlace = ({ map, x, y }: Place) =>
-  `${map} at ${x / CONFIG.unitsPerTile}, ${y / CONFIG.unitsPerTile}`
+const describePlace = (place: Place) => {
+  const room = roomAt(innWorld, place)
+  const { x, y } = innWorld.rooms[room]
+  const [right, down] = [place.x - x, place.y - y].map(
+    (each) => each / CONFIG.unitsPerTile,
+  )
+  return `${room} at ${right}, ${down}`
+}
 
 /** A player to write a script for. */
 export class Person {
@@ -196,7 +202,8 @@ export class Person {
    */
   *goTo(target: Target): Script {
     const maps = target.maps(this.story.state)
-    if (!maps.includes(this.self.place.map) && maps.length > 0) {
+    const here = roomAt(innWorld, this.self.place)
+    if (!maps.includes(here) && maps.length > 0) {
       yield* this.goThroughDoorTo(maps[0])
     }
     const isThere = () =>
@@ -232,12 +239,14 @@ export class Person {
 
   /** Through every door on the way to a room. */
   *goThroughDoorTo(map: string): Script {
-    while (this.self.place.map !== map) {
-      const here = this.self.place.map
-      const next = passageTowards(innWorld, here, map)?.beyond.map
+    const roomOf = () => roomAt(innWorld, this.self.place)
+    while (roomOf() !== map) {
+      const here = roomOf()
+      const beyond = passageTowards(innWorld, here, map)?.beyond
+      const next = beyond && roomAt(innWorld, beyond)
       if (next === undefined) return this.giveUp(`finding a way to ${map}`)
       yield* this.goAndTap(doorTo(next))
-      expect(this.self.place.map).toBe(next)
+      expect(roomOf()).toBe(next)
     }
   }
 
@@ -309,7 +318,7 @@ export class Person {
 
 /** Leaves the bedroom, where everyone starts, and goes on with the script. */
 function* fromTheLobby(me: Person, script: (me: Person) => Script): Script {
-  if (me.self.place.map === "manager-room") {
+  if (roomAt(innWorld, me.self.place) === "manager-room") {
     yield* me.goThroughDoorTo("lobby")
   }
   yield* script(me)

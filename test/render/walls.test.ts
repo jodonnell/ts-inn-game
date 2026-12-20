@@ -10,8 +10,13 @@ import {
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 
-const { hallway, "room-1": bedroom } = innWorld.maps
-const rooms = Object.entries(innWorld.maps)
+const { hallway, "room-1": bedroom } = innWorld.rooms
+const rooms = Object.entries(innWorld.rooms)
+/** The hallway's corner in the inn, in tiles. */
+const hall = {
+  x: hallway.x / CONFIG.unitsPerTile,
+  z: hallway.y / CONFIG.unitsPerTile,
+}
 
 describe("the faces of walls that one sees", () => {
   it("are those at the back of the hallway, up to its corner", () => {
@@ -20,11 +25,11 @@ describe("the faces of walls that one sees", () => {
     const [north, west] = ["south", "east"].map((facing) =>
       faces.find((face) => face.facing === facing)!,
     )
-    expect(north).toMatchObject({ wall: 6, height: WALL_HEIGHT })
-    expect(west).toMatchObject({ wall: 1, height: WALL_HEIGHT })
+    expect(north).toMatchObject({ wall: hall.z + 6, height: WALL_HEIGHT })
+    expect(west).toMatchObject({ wall: hall.x + 1, height: WALL_HEIGHT })
     for (const [face, from, to] of [
-      [north, 1, 17],
-      [west, 6, 10],
+      [north, hall.x + 1, hall.x + 17],
+      [west, hall.z + 6, hall.z + 10],
     ] as const) {
       expect(face.kind).toBe("hallway")
       expect(face.from).toBeLessThanOrEqual(from)
@@ -35,7 +40,10 @@ describe("the faces of walls that one sees", () => {
   it("stop short of the outside of the walls in front", () => {
     // Or their panels would come out of it.
     const faces = wallFaces(hallway)
-    const ends = { south: 17 + WALL_THICKNESS, east: 10 + WALL_THICKNESS }
+    const ends = {
+      south: hall.x + 17 + WALL_THICKNESS,
+      east: hall.z + 10 + WALL_THICKNESS,
+    }
     for (const { facing, to } of faces)
       expect(to).toBeLessThan(ends[facing] - 0.03)
   })
@@ -90,9 +98,9 @@ describe("the faces of walls that one sees", () => {
 describe("a door in a side wall", () => {
   const { unitsPerTile } = CONFIG
   const zone = (x: number) => ({
-    ...{ x: x * unitsPerTile, y: 7 * unitsPerTile },
+    ...{ x: hallway.x + x * unitsPerTile, y: hallway.y + 7 * unitsPerTile },
     ...{ width: unitsPerTile, height: 2 * unitsPerTile },
-    to: { map: "room-1", marker: "entrance" },
+    to: { room: "room-1", marker: "entrance" },
   })
   const half = DOOR.width / 2 + DOOR.frame
 
@@ -104,15 +112,15 @@ describe("a door in a side wall", () => {
     const faces = wallFaces(left)
     const west = faces.find(({ facing }) => facing === "east")!
     expect(west.doors).toHaveLength(1)
-    expect(west.doors[0].from).toBeCloseTo(8 - half)
-    expect(west.doors[0].to).toBeCloseTo(8 + half)
+    expect(west.doors[0].from).toBeCloseTo(hall.z + 8 - half)
+    expect(west.doors[0].to).toBeCloseTo(hall.z + 8 + half)
     expect(faces.find(({ facing }) => facing === "south")!.doors).toEqual([])
   })
 
   it("opens the low wall on the right, and nothing more of it", () => {
     const sidesOf = (room: typeof hallway) =>
       drawnWalls(room)
-        .filter(({ area }) => area.x === 17 && area.depth > area.width)
+        .filter(({ area }) => area.x === hall.x + 17 && area.depth > area.width)
         .map(({ area, height }) => [area.z, area.z + area.depth, height])
     const [[from, to]] = sidesOf({ ...hallway, doors: [] })
     const right = {
@@ -120,8 +128,8 @@ describe("a door in a side wall", () => {
       doors: [{ ...zone(16), facing: "west" }],
     } as const
     expect(sidesOf(right)).toEqual([
-      [from, expect.closeTo(8 - half), LOW_WALL_HEIGHT],
-      [expect.closeTo(8 + half), expect.closeTo(to), LOW_WALL_HEIGHT],
+      [from, expect.closeTo(hall.z + 8 - half), LOW_WALL_HEIGHT],
+      [expect.closeTo(hall.z + 8 + half), expect.closeTo(to), LOW_WALL_HEIGHT],
     ])
     // Nobody sees the side of it that faces into the room.
     expect(wallFaces(right).flatMap(({ doors }) => doors)).toEqual([])
@@ -135,11 +143,11 @@ describe("a door in a front wall", () => {
     ...hallway,
     doors: [
       {
-        ...{ x: 3 * unitsPerTile, y: 9 * unitsPerTile },
+        ...{ x: hallway.x + 3 * unitsPerTile, y: hallway.y + 9 * unitsPerTile },
         ...{ width: 2 * unitsPerTile, height: unitsPerTile },
         ...{
           facing: "north" as const,
-          to: { map: "room-1", marker: "entrance" },
+          to: { room: "room-1", marker: "entrance" },
         },
       },
     ],
@@ -148,12 +156,12 @@ describe("a door in a front wall", () => {
   it("opens the low wall at the front, and nothing more of it", () => {
     const partsOf = (room: typeof hallway) =>
       drawnWalls(room)
-        .filter(({ area }) => area.z === 10 && area.width > area.depth)
+        .filter(({ area }) => area.z === hall.z + 10 && area.width > area.depth)
         .map(({ area, height }) => [area.x, area.x + area.width, height])
     const [[from, to]] = partsOf({ ...hallway, doors: [] })
     expect(partsOf(front)).toEqual([
-      [from, expect.closeTo(4 - half), LOW_WALL_HEIGHT],
-      [expect.closeTo(4 + half), expect.closeTo(to), LOW_WALL_HEIGHT],
+      [from, expect.closeTo(hall.x + 4 - half), LOW_WALL_HEIGHT],
+      [expect.closeTo(hall.x + 4 + half), expect.closeTo(to), LOW_WALL_HEIGHT],
     ])
     // Nobody sees the side of it that faces into the room.
     expect(wallFaces(front).flatMap(({ doors }) => doors)).toEqual([])

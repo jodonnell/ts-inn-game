@@ -8,6 +8,7 @@ import { host, press, status, test } from "./helpers/friends"
 import { LOOPBACK } from "./helpers/localNetwork"
 import {
   getPlace,
+  getRoom,
   getState,
   goToLobby,
   hasStarted,
@@ -65,7 +66,7 @@ test("the friend hosts the game again, and each is who they were", async ({
   // Ana is the one by the bed still, and can walk away from it.
   expect(await getPlace(ana, "p2")).toEqual(bos.players[1].place)
   await goToLobby(ana, "p2")
-  await expect.poll(() => getPlace(bo, "p2")).toMatchObject({ map: "lobby" })
+  await expect.poll(() => getRoom(bo, "p2")).toBe("lobby")
 })
 
 test.describe("a friend whose copy of the game is further on", () => {

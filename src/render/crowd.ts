@@ -8,7 +8,7 @@ import {
 } from "three"
 import type { Config } from "@/src/sim/config"
 import type { GameState, Guest, KeyHolder, Player } from "@/src/sim/state"
-import type { Place, Point, World } from "@/src/sim/world"
+import { roomAt, type Place, type Point, type World } from "@/src/sim/world"
 import { createActor, type Reach } from "./acting"
 import { createCamera } from "./camera"
 import { carryingSide, deedOf, type Who } from "./doing"
@@ -56,7 +56,8 @@ type Member = {
   figure: Figure
   actor: ReturnType<typeof createActor>
   /** How far they had walked when last drawn, in sight or not, and the room. */
-  seen: Place
+  /** Where they were drawn last, and in which room. */
+  seen: Point & Readonly<{ room: string }>
   /** How many tiles they have walked. */
   walked: number
   isWalking: boolean
@@ -167,7 +168,7 @@ export const createCrowd = (
       .toSorted((a, b) => wearers(a) - wearers(b))[0]
   }
 
-  const join = (who: Who, seen: Place): Member => {
+  const join = (who: Who, seen: Member["seen"]): Member => {
     const look = pickLook(who)
     const figure = unused[look].pop() ?? makeFor(look)
     figure.mesh.name = who.id
@@ -188,8 +189,8 @@ export const createCrowd = (
     Math.hypot(to.x - from.x, to.y - from.y) / config.unitsPerTile
 
   /** Whoever comes in through a door faces away from it, into the room. */
-  const headingFrom = (before: string, map: string) => {
-    const door = world.maps[map].doors.find(({ to }) => to.map === before)
+  const headingFrom = (before: string, room: string) => {
+    const door = world.rooms[room].doors.find((each) => each.to.room === before)
     return HEADINGS[door?.facing ?? "south"]
   }
 
@@ -213,23 +214,23 @@ export const createCrowd = (
   const reachesFor = (
     { players, guests }: GameState,
     who: Who,
-    map: string,
+    room: string,
   ) => {
     const isWho = (holder: KeyHolder) =>
       holder !== "rack" && nameOf(holder) === nameOf(who)
     const handing = passing.find(({ from, to }) => isWho(from) || isWho(to))
     if (!handing) return null
-    const { room, from, to, since } = handing
+    const { from, to, since } = handing
     const other = isWho(from) ? to : from
     if (other === "rack") {
-      const { keySlot } = world.guestRooms[room]
-      if (keySlot.map !== map) return null
+      const { keySlot } = world.guestRooms[handing.room]
+      if (keySlot.room !== room) return null
       return { since, isHook: true, at: hookOf(keySlot, config) }
     }
     const people = other.kind === "player" ? players : guests
     const place = people.find(({ id }) => id === other.id)?.place
     // As high as hands are held out
-    if (place?.map !== map) return null
+    if (!place || roomAt(world, place) !== room) return null
     return { since, isHook: false, at: toSpace(place, 0.82, config) }
   }
 
@@ -247,16 +248,17 @@ export const createCrowd = (
   ) => {
     const { alpha, current } = frame
     const way = ownWay ?? { previous: before ?? place, current: place }
-    const reached = { ...way.current, map: place.map }
-    const first = { ...way.previous, map: (before ?? place).map }
+    const here = roomAt(world, place)
+    const reached = { ...way.current, room: here }
+    const first = { ...way.previous, room: roomAt(world, before ?? place) }
     const member = members.get(nameOf(who)) ?? join(who, first)
     const { seen, figure } = member
     const face = ({ x, y }: Point) => {
       if (x === place.x && y === place.y) return
       member.wanted = Math.atan2(x - place.x, y - place.y)
     }
-    if (seen.map !== place.map) {
-      member.heading = member.wanted = headingFrom(seen.map, place.map)
+    if (seen.room !== here) {
+      member.heading = member.wanted = headingFrom(seen.room, here)
       member.actor = createActor()
       member.live = createLife(rhythmOf(who.id))
       // And nothing goes on from the room before, like a key changing hands.
@@ -268,12 +270,14 @@ export const createCrowd = (
     member.seen = reached
 
     const step =
-      before?.map === place.map ? tilesBetween(way.previous, reached) : 0
+      before && roomAt(world, before) === here
+        ? tilesBetween(way.previous, reached)
+        : 0
     const isWalking = step > 0
     member.isWalking = isWalking
     const deed = deedOf(world, current, who, config)
     const { pose, towards, holdsKey } = deed
-    const reachFor = isWalking ? null : reachesFor(current, who, place.map)
+    const reachFor = isWalking ? null : reachesFor(current, who, here)
     if (!isWalking) {
       const { unitsPerTile } = config
       if (towards) face(towards)
@@ -300,7 +304,7 @@ export const createCrowd = (
     const { x, z } = toSpace(placeBetween(before, place, along), 0, config)
     mesh.position.set(x, 0, z)
     mesh.rotation.set(0, member.heading, 0)
-    mesh.visible = place.map === map
+    mesh.visible = here === map
 
     const [sin, cos] = [Math.sin(member.heading), Math.cos(member.heading)]
     /** Where a spot of the room is in their own space. */

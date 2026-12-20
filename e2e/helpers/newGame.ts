@@ -4,7 +4,7 @@ import { CONFIG } from "@/src/sim/config"
 import { MASTER_BEDROOM } from "@/src/sim/dialogue"
 import { innWorld } from "@/src/sim/rooms"
 import { strikesOf } from "@/src/sim/storm"
-import type { Place } from "@/src/sim/world"
+import { findRoom, middleOf, type Place } from "@/src/sim/world"
 import { createWords } from "@/src/ui/words"
 import { expect, type Page } from "@playwright/test"
 
@@ -16,6 +16,20 @@ export const getPlace = (page: Page, playerId = "p1") =>
         .players.find(({ id }) => id === playerId)?.place,
     playerId,
   )
+
+/** The room a place is in, if there is one. */
+export const roomOf = (place: Place | undefined) =>
+  place && findRoom(innWorld, place)
+
+/** The room a player is in, if they are in the game. */
+export const getRoom = async (page: Page, playerId = "p1") =>
+  roomOf(await getPlace(page, playerId))
+
+/** A spot in a room, from its top left corner, in tiles. */
+export const spotIn = (room: string, x: number, y: number): Place => ({
+  x: innWorld.rooms[room].x + x * CONFIG.unitsPerTile,
+  y: innWorld.rooms[room].y + y * CONFIG.unitsPerTile,
+})
 
 /** What is drawn on the page, as the colour of each pixel of it. */
 export const getPicture = async (page: Page) => {
@@ -104,10 +118,18 @@ export const betweenFlashes = (page: Page) =>
     )
     .toBe(false)
 
-/** How far down each room people walk along it, where nothing else is said. */
+/**
+ * How far down each room people walk along it, where nothing else is said: in
+ * tiles from its top.
+ */
 const MIDDLES: Record<string, number> = {
   ...{ hallway: 8.5, "room-1": 10, "room-2": 10, "manager-room": 6.6 },
 }
+/** Those rooms, and that middle of each, in the inn. */
+const AISLES = Object.entries(MIDDLES).map(([room, middle]) => {
+  const { x, y, width, height } = innWorld.rooms[room]
+  return { x, y, width, height, middle: y + middle * CONFIG.unitsPerTile }
+})
 
 /**
  * Walks along the room towards a spot in it until the hint says this, and stops.
@@ -125,7 +147,7 @@ export const walkTo = async (
   playerId = "p1",
 ) => {
   await page.evaluate(
-    async ({ spot, hint, tile, playerId, middles }) => {
+    async ({ spot, hint, tile, playerId, aisles }) => {
       const nextFrame = () =>
         new Promise((resolve) => requestAnimationFrame(resolve))
       const isSaid = () =>
@@ -164,7 +186,14 @@ export const walkTo = async (
         const { place } = players.find(({ id }) => id === playerId)!
         // Along the middle of the room, clear of what stands by its wall.
         const isFar = Math.abs(spot.x - place.x) > 1.5 * tile
-        const middle = (middles[place.map] ?? spot.y / tile) * tile
+        const aisle = aisles.find(
+          ({ x, y, width, height }) =>
+            place.x >= x &&
+            place.x <= x + width &&
+            place.y >= y &&
+            place.y <= y + height,
+        )
+        const middle = aisle?.middle ?? spot.y
         const y = isFar ? middle : spot.y
         const way = `${towards(place.x, spot.x)},${towards(place.y, y)}`
         if (hint === null && way === "0,0") return hold([])
@@ -186,7 +215,7 @@ export const walkTo = async (
     },
     {
       ...{ spot, hint, tile: CONFIG.unitsPerTile, playerId },
-      middles: MIDDLES,
+      aisles: AISLES,
     },
   )
 }
@@ -211,9 +240,8 @@ export const walkUpTo = async (
  * as `walkTo` is content a quarter of a tile away.
  */
 export const hookOf = (room: string): Place => {
-  const { map, x, y, width, height } = innWorld.guestRooms[room].keySlot
+  const { x, y, width, height } = innWorld.guestRooms[room].keySlot
   return {
-    map,
     x: x + width / 2,
     y: y + height + 0.6 * CONFIG.unitsPerTile,
   }
@@ -224,11 +252,10 @@ export const doorOf = (room: string): Place => {
   return { ...hallwayEntrance, y }
 }
 
-const { fixtures: ROOM_2, litter: LITTER } = innWorld.maps["room-2"]
+const { fixtures: ROOM_2, litter: LITTER } = innWorld.rooms["room-2"]
 export const BED = ROOM_2.find(({ type }) => type === "bed")!
 /** On the floor at the foot of the bed. */
 export const BY_BED = {
-  map: "room-2",
   x: BED.x + BED.width / 2,
   y: BED.y + BED.height + 0.5 * CONFIG.unitsPerTile,
 }
@@ -241,7 +268,6 @@ export const pickUp = async (
 ) => {
   const thing = LITTER.find((each) => each.kind === kind)!
   const spot = {
-    map: "room-2",
     x: thing.x + thing.width / 2,
     // Clear of the bed, which the pillow lies beside
     y: Math.max(thing.y + thing.height / 2, BY_BED.y + CONFIG.unitsPerTile / 4),
@@ -253,11 +279,7 @@ export const pickUp = async (
     .toBe(false)
 }
 
-const inLobby = (x: number, y: number): Place => ({
-  map: "lobby",
-  x: x * CONFIG.unitsPerTile,
-  y: y * CONFIG.unitsPerTile,
-})
+const inLobby = (x: number, y: number): Place => spotIn("lobby", x, y)
 
 /** Behind the front desk, across from where the guest stands. */
 export const BEHIND_DESK = inLobby(5, 6)
@@ -277,15 +299,14 @@ export const goBehindDesk = async (page: Page, playerId = "p1") => {
   }
 }
 
-const isIn = (page: Page, map: string, playerId: string) =>
-  expect.poll(() => getPlace(page, playerId)).toMatchObject({ map })
+const isIn = (page: Page, room: string, playerId: string) =>
+  expect.poll(() => getRoom(page, playerId)).toBe(room)
 
 /** From where a new game starts, by the manager's bed, out behind the desk. */
 export const goToLobby = async (page: Page, playerId = "p1") => {
   await isIn(page, "manager-room", playerId)
-  const { entrance } = innWorld.maps["manager-room"].markers
-  const byDoor = { map: "manager-room", ...entrance }
-  await walkUpTo(page, byDoor, "Go to the lobby", playerId)
+  const { entrance } = innWorld.rooms["manager-room"].markers
+  await walkUpTo(page, entrance, "Go to the lobby", playerId)
   await page.keyboard.press("e")
   await isIn(page, "lobby", playerId)
 }
@@ -299,7 +320,7 @@ export const goToHallway = async (page: Page, playerId = "p1") => {
 
 /** From the front of the desk, out to the hallway. */
 export const goOutToHallway = async (page: Page, playerId = "p1") => {
-  const { y } = innWorld.maps.lobby.markers["hallway-door"]
+  const { y } = innWorld.rooms.lobby.markers["hallway-door"]
   const byDoor = { ...inLobby(2.5, 0), y }
   await walkUpTo(page, byDoor, "Go out to the hallway", playerId)
   await page.keyboard.press("e")
@@ -331,7 +352,7 @@ export const goIntoRoom = async (page: Page, room: string, playerId = "p1") => {
 
 /** From a guest room, out to the hallway. */
 export const leaveRoom = async (page: Page, room: string, playerId = "p1") => {
-  const byDoor = { map: room, ...innWorld.maps[room].markers.entrance }
+  const byDoor = innWorld.rooms[room].markers.entrance
   await walkUpTo(page, byDoor, "Go out to the hallway", playerId)
   await page.keyboard.press("e")
   await isIn(page, "hallway", playerId)
@@ -339,8 +360,8 @@ export const leaveRoom = async (page: Page, room: string, playerId = "p1") => {
 
 /** From the hallway, back to the front of the desk. */
 export const goBackToLobby = async (page: Page, playerId = "p1") => {
-  const { x, y } = innWorld.maps.hallway.markers["lobby-door"]
-  const byDoor = { map: "hallway", x: x + 0.5 * CONFIG.unitsPerTile, y }
+  const { x, y } = innWorld.rooms.hallway.markers["lobby-door"]
+  const byDoor = { x: x + 0.5 * CONFIG.unitsPerTile, y }
   await walkUpTo(page, byDoor, "Go to the lobby", playerId)
   await page.keyboard.press("e")
   await isIn(page, "lobby", playerId)
@@ -352,7 +373,9 @@ export const goBackToLobby = async (page: Page, playerId = "p1") => {
  */
 export const cleanMud = async (page: Page, room: string, playerId = "p1") => {
   const mudThere = async () =>
-    (await getState(page)).mud.filter(({ map }) => map === room)
+    (await getState(page)).mud.filter(
+      (mud) => findRoom(innWorld, middleOf(mud)) === room,
+    )
   await expect
     .poll(async () => (await mudThere()).length, `mud in the ${room}`)
     .toBeGreaterThan(0)

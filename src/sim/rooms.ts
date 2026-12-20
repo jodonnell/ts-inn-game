@@ -2,7 +2,9 @@ import { box, buildWorld, type InnPlan, type RoomPlan } from "./world"
 
 /*
  * The rooms of the inn, written by hand in tiles: x goes right and y goes down
- * from a room's top left corner, and box() takes x, y, width, height.
+ * from a room's top left corner, and box() takes x, y, width, height. `at` is
+ * where that corner is in the inn. For now they stand apart, and doors take
+ * whoever goes through to the other room at once.
  *
  * Walls, furniture and fixtures all block walking. Each thing is listed once.
  * Scenery is only there to look at, and never blocks anything.
@@ -10,6 +12,7 @@ import { box, buildWorld, type InnPlan, type RoomPlan } from "./world"
 
 /** Where guests arrive and wait, with the front desk. */
 const lobby: RoomPlan = {
+  at: { x: 20, y: 20 },
   width: 16,
   height: 15,
   walls: [
@@ -84,10 +87,10 @@ const lobby: RoomPlan = {
     "hallway-door": { x: 3, y: 10 },
   },
   doors: [
-    { ...box(2, 4, 2, 1), to: { map: "manager-room", marker: "entrance" } },
+    { ...box(2, 4, 2, 1), to: { room: "manager-room", marker: "entrance" } },
     {
       ...box(1, 9, 1, 2),
-      ...{ facing: "east", to: { map: "hallway", marker: "lobby-door" } },
+      ...{ facing: "east", to: { room: "hallway", marker: "lobby-door" } },
     },
   ],
   frontDoor: box(11, 4, 2, 1),
@@ -95,6 +98,7 @@ const lobby: RoomPlan = {
 }
 
 const hallway: RoomPlan = {
+  at: { x: 0, y: 20 },
   width: 18,
   height: 11,
   walls: [
@@ -148,18 +152,18 @@ const hallway: RoomPlan = {
     "lobby-door": { x: 15, y: 8 },
   },
   doors: [
-    { ...box(3, 6, 2, 1), to: { map: "room-1", marker: "entrance" } },
-    { ...box(11, 6, 2, 1), to: { map: "room-2", marker: "entrance" } },
+    { ...box(3, 6, 2, 1), to: { room: "room-1", marker: "entrance" } },
+    { ...box(11, 6, 2, 1), to: { room: "room-2", marker: "entrance" } },
     {
       ...box(16, 7, 1, 2),
-      ...{ facing: "west", to: { map: "lobby", marker: "hallway-door" } },
+      ...{ facing: "west", to: { room: "lobby", marker: "hallway-door" } },
     },
   ],
   fixtures: [],
 }
 
 /** Both guest rooms are built alike: a bedroom with a bathroom on its left. */
-const guestRoomShape: Omit<RoomPlan, "doors" | "fixtures"> = {
+const guestRoomShape: Omit<RoomPlan, "at" | "doors" | "fixtures"> = {
   width: 34,
   height: 18,
   walls: [
@@ -244,16 +248,18 @@ const bed = {
 
 const room1: RoomPlan = {
   ...guestRoomShape,
+  at: { x: 0, y: 0 },
   doors: [
-    { ...box(8, 7, 2, 1), to: { map: "hallway", marker: "room-1-door" } },
+    { ...box(8, 7, 2, 1), to: { room: "hallway", marker: "room-1-door" } },
   ],
   fixtures: [{ ...bed, id: "bed-1" }],
 }
 
 const room2: RoomPlan = {
   ...guestRoomShape,
+  at: { x: 36, y: 0 },
   doors: [
-    { ...box(8, 7, 2, 1), to: { map: "hallway", marker: "room-2-door" } },
+    { ...box(8, 7, 2, 1), to: { room: "hallway", marker: "room-2-door" } },
   ],
   fixtures: [{ ...bed, id: "bed-2", startsDone: false }],
   // In the open, and never in reach together with the door or the settled guest
@@ -267,6 +273,7 @@ const room2: RoomPlan = {
 
 /** Where the manager lives. No guest comes here, and nothing in it is a job. */
 const managerRoom: RoomPlan = {
+  at: { x: 38, y: 20 },
   width: 10,
   height: 10,
   walls: [
@@ -324,7 +331,7 @@ const managerRoom: RoomPlan = {
     "by-desk": { x: 6.2, y: 7.2 },
   },
   doors: [
-    { ...box(4, 4, 2, 1), to: { map: "lobby", marker: "manager-room-door" } },
+    { ...box(4, 4, 2, 1), to: { room: "lobby", marker: "manager-room-door" } },
   ],
   fixtures: [],
 }
@@ -335,30 +342,30 @@ const inn: InnPlan = {
     "manager-room": managerRoom,
   },
   playerStarts: [
-    { map: "manager-room", marker: "by-bed" },
-    { map: "manager-room", marker: "by-daybed" },
-    { map: "manager-room", marker: "on-rug" },
-    { map: "manager-room", marker: "by-desk" },
+    { room: "manager-room", marker: "by-bed" },
+    { room: "manager-room", marker: "by-daybed" },
+    { room: "manager-room", marker: "on-rug" },
+    { room: "manager-room", marker: "by-desk" },
   ],
-  desk: { map: "lobby", marker: "desk" },
+  desk: { room: "lobby", marker: "desk" },
   counter: {
-    map: "lobby",
+    room: "lobby",
     // Not right at the wall, where one reaches for keys and the manager's door
     behind: box(1, 5, 7, 2),
     front: box(1, 8, 13, 1),
   },
   guestRooms: {
     "room-1": {
-      hallwayEntrance: { map: "hallway", marker: "room-1-door" },
+      hallwayEntrance: { room: "hallway", marker: "room-1-door" },
       interiorEntrance: "entrance",
       guestDestination: "guest-spot",
-      keySlot: { ...box(5.75, 3.5, 0.5, 0.5), map: "lobby", label: "1" },
+      keySlot: { ...box(5.75, 3.5, 0.5, 0.5), room: "lobby", label: "1" },
     },
     "room-2": {
-      hallwayEntrance: { map: "hallway", marker: "room-2-door" },
+      hallwayEntrance: { room: "hallway", marker: "room-2-door" },
       interiorEntrance: "entrance",
       guestDestination: "guest-spot",
-      keySlot: { ...box(7, 3.5, 0.5, 0.5), map: "lobby", label: "2" },
+      keySlot: { ...box(7, 3.5, 0.5, 0.5), room: "lobby", label: "2" },
     },
   },
 }

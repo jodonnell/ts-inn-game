@@ -66,10 +66,44 @@ const withFirstGuestAnew: Upgrade = ({
 }
 
 /**
+ * For docs/one-map-plan.md: the inn became one map. Each room was a map of its
+ * own, with places from its top left corner. Now that corner is at these units
+ * in the inn, written out as the rooms may move again.
+ */
+const CORNERS: Readonly<Record<string, Readonly<{ x: number; y: number }>>> = {
+  "room-1": { x: 0, y: 0 },
+  "room-2": { x: 115200, y: 0 },
+  hallway: { x: 0, y: 64000 },
+  lobby: { x: 64000, y: 64000 },
+  "manager-room": { x: 121600, y: 64000 },
+}
+
+type OldPlace = Readonly<{ map: string; x: number; y: number }>
+
+/** Everyone and all mud where they were, in the one inn. */
+const intoOneInn: Upgrade = ({ players, guests, mud, ...state }) => {
+  const moved = <T extends OldPlace>({ map, ...rest }: T) => {
+    const corner = CORNERS[map]
+    return { ...rest, x: corner.x + rest.x, y: corner.y + rest.y }
+  }
+  type Placed = Readonly<{ place: OldPlace }>
+  const withPlace = <T extends Placed>(each: T) => ({
+    ...each,
+    place: moved(each.place),
+  })
+  return {
+    ...state,
+    players: (players as readonly Placed[]).map(withPlace),
+    guests: (guests as readonly Placed[]).map(withPlace),
+    mud: (mud as readonly OldPlace[]).map(moved),
+  }
+}
+
+/**
  * From version 1 to 2, from 2 to 3, and so on. None may ever go, and one that
  * has been out may not change, or somebody's game is lost.
  */
-const UPGRADES: readonly Upgrade[] = [withFirstGuestAnew]
+const UPGRADES: readonly Upgrade[] = [withFirstGuestAnew, intoOneInn]
 
 const versionAfter = (upgrades: readonly Upgrade[]) => upgrades.length + 1
 

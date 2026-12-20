@@ -5,7 +5,7 @@ import { litterIn, type PickUpTap } from "./litter"
 import { nearest, nearestInReach } from "./reach"
 import type { GameState, Player } from "./state"
 import { isBehindCounter, talkTapsFrom, type TalkTap } from "./talking"
-import type { Door, World } from "./world"
+import { roomAt, type Door, type World } from "./world"
 
 /** What a tap would act on. */
 export type TapTarget =
@@ -24,8 +24,8 @@ export type Interactions = Readonly<{
 /** The hooks in a player's room where their tap would do something, and what. */
 const hooksFor = (world: World, state: GameState, { id, place }: Player) =>
   Object.entries(world.guestRooms).flatMap(([room, { keySlot }]) => {
-    const tap =
-      keySlot.map === place.map ? keyTapAt(state.keys, room, id) : null
+    const isHere = keySlot.room === roomAt(world, place)
+    const tap = isHere ? keyTapAt(state.keys, room, id) : null
     return tap ? [{ ...keySlot, tap }] : []
   })
 
@@ -43,15 +43,16 @@ const tapTarget = (
   config: Config,
 ): TapTarget | null => {
   const { place } = player
+  const room = roomAt(world, place)
   const guest = nearest(place, talkTapsFrom(world, state, place, config))
   if (isBehindCounter(world, place)) return guest?.tap ?? null
-  const lying = litterIn(world, state, place.map)
+  const lying = litterIn(world, state, room)
   const thing = nearestInReach(place, lying, config)
   if (thing) return { kind: "pickUp", id: thing.id }
   const hook = nearestInReach(place, hooksFor(world, state, player), config)
   if (hook) return hook.tap
   if (guest) return guest.tap
-  const door = nearestInReach(place, world.maps[place.map].doors, config)
+  const door = nearestInReach(place, world.rooms[room].doors, config)
   if (door) return { kind: "door", door }
   return null
 }
@@ -78,7 +79,7 @@ export const interactionsOf = (
         hold:
           nearestInReach(
             player.place,
-            jobsIn(world, state, player.place.map, config),
+            jobsIn(world, state, roomAt(world, player.place), config),
             config,
           ) ?? null,
       }

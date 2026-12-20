@@ -3,7 +3,7 @@ import { expect } from "@playwright/test"
 import { host, press, status, test } from "./helpers/friends"
 import { LOOPBACK } from "./helpers/localNetwork"
 import {
-  getPlace,
+  getRoom,
   getState,
   goToHallway,
   goToLobby,
@@ -134,19 +134,15 @@ test.describe("with a friend", () => {
 
     // Each goes out, and the other sees it.
     await goToHallway(bo, "p2")
-    await expect
-      .poll(() => getPlace(ana, "p2"))
-      .toMatchObject({
-        ...{ map: "hallway" },
-      })
+    await expect.poll(() => getRoom(ana, "p2")).toBe("hallway")
     await goToHallway(ana)
-    await expect.poll(() => getPlace(bo)).toMatchObject({ map: "hallway" })
+    await expect.poll(() => getRoom(bo)).toBe("hallway")
 
     // The link is in the address, and one press leads back to the same place.
     await bo.reload()
     await press(bo, "Join")
     await hasStarted(bo)
-    expect(await getPlace(bo, "p2")).toMatchObject({ map: "hallway" })
+    expect(await getRoom(bo, "p2")).toBe("hallway")
 
     // It crashes, and can't say that the game is over.
     ana.goto("chrome://crash").catch(() => {})

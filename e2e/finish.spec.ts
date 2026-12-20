@@ -5,6 +5,7 @@ import { innWorld } from "@/src/sim/rooms"
 import { expect, test } from "@playwright/test"
 import {
   DAWN,
+  inRoomSpace,
   lookAt,
   MIDDAY,
   momentAt,
@@ -21,11 +22,11 @@ test("the finish shades corners and has lamps glow, at the same brightness", asy
   page,
 }) => {
   await openEmptyPage(page)
-  const bedside = lampSpots(innWorld.maps[room])[2]
+  const bedside = lampSpots(innWorld.rooms[room])[2]
   const spots: SpacePoint[] = [
     // The floor right at the foot of the wardrobe, and in the open
-    { x: 11, y: 0, z: 8.02 },
-    { x: 11, y: 0, z: 11 },
+    inRoomSpace(room, { x: 11, y: 0, z: 8.02 }),
+    inRoomSpace(room, { x: 11, y: 0, z: 11 }),
     // Over the end of the wall behind a lamp
     { ...bedside, y: bedside.y + 1.3 },
   ]

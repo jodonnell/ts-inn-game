@@ -12,7 +12,7 @@ import type {
   Wrong,
 } from "./state"
 import type { Reason, Stay } from "./stays"
-import type { Place, World } from "./world"
+import { findRoom, middleOf, type Place, type World } from "./world"
 
 /*
  * Checks a state that came from outside: from another player, or a save. It
@@ -120,16 +120,10 @@ export const stateOf = (
 ): GameState | null => {
   const isGuestRoom = keyOf(world.guestRooms)
 
-  /** People stay inside, but mud can reach out a little. */
-  const isInside = ({ map, x, y }: Place) =>
-    [
-      [x, world.maps[map].width],
-      [y, world.maps[map].height],
-    ].every(([at, size]) =>
-      whole(-config.unitsPerTile, size + config.unitsPerTile)(at),
-    )
-  const place = { map: keyOf(world.maps), x: isWhole, y: isWhole }
-  const isPlace = where(recordOf<Place>(place), isInside)
+  /** People, and the middle of mud, are in a room. */
+  const isInRoom = (place: Place) => findRoom(world, place) !== undefined
+  const place = { x: isWhole, y: isWhole }
+  const isPlace = where(recordOf<Place>(place), isInRoom)
 
   const isPlayer = recordOf<Player>({
     id: isId,
@@ -156,16 +150,19 @@ export const stateOf = (
   })
 
   const { width, height } = config.mudPatch
-  const isMud = recordOf<Mud>({
-    ...place,
-    id: isId,
-    width: whole(1, width),
-    height: whole(1, height),
-    work: whole(0, config.mudWorkSteps - 1),
-  })
+  const isMud = where(
+    recordOf<Mud>({
+      ...place,
+      id: isId,
+      width: whole(1, width),
+      height: whole(1, height),
+      work: whole(0, config.mudWorkSteps - 1),
+    }),
+    (mud) => isInRoom(middleOf(mud)),
+  )
 
-  const fixtures = Object.values(world.maps).flatMap((room) => room.fixtures)
-  const litter = Object.values(world.maps).flatMap((room) => room.litter)
+  const fixtures = Object.values(world.rooms).flatMap((room) => room.fixtures)
+  const litter = Object.values(world.rooms).flatMap((room) => room.litter)
   const isFixture = (workSteps: number) =>
     where(
       recordOf<FixtureState>({
@@ -211,7 +208,7 @@ export const stateOf = (
         Object.keys(world.guestRooms).map((room) => [room, isHolder]),
       ),
     ),
-    mud: listOf(where(isMud, isInside)),
+    mud: listOf(isMud),
     guests: listOf(where(isGuest, isLikely)),
     payments: listOf(
       recordOf<Payment>({

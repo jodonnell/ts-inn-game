@@ -1,5 +1,7 @@
 import { NO_INPUT } from "@/src/sim/input"
+import { innWorld } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
+import { roomAt } from "@/src/sim/world"
 import {
   doorTo,
   hookOf,
@@ -76,7 +78,7 @@ export const playTogether = () => {
   together.play({
     *ann(me) {
       yield* me.waitUntil("Bob is there", ({ players }) => {
-        return players[1].place.map === "room-2"
+        return roomAt(innWorld, players[1].place) === "room-2"
       })
       yield* giveRoom2(me)
       yield* me.waitUntil("the guest is back", planIs("complain"))

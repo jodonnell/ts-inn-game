@@ -6,7 +6,7 @@ import { RUG_HEIGHT } from "@/src/render/rugs"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 
-const things = innWorld.maps["room-2"].litter.map(
+const things = innWorld.rooms["room-2"].litter.map(
   (thing) => [thing.kind, areaOf(thing, CONFIG)] as const,
 )
 

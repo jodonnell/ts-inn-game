@@ -6,12 +6,12 @@ import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import type { LineId } from "@/src/sim/dialogue"
 import { tick } from "@/src/sim/tick"
-import type { Place, Rect } from "@/src/sim/world"
+import { roomAt, type Place, type Rect } from "@/src/sim/world"
+import { inRoom } from "../places"
 
 const tile = CONFIG.unitsPerTile
-const at = (map: string, x: number, y: number): Place => ({
-  ...{ map, x: x * tile, y: y * tile },
-})
+const at = (room: string, x: number, y: number): Place =>
+  inRoom(room, { x: x * tile, y: y * tile })
 const started = createGame(innWorld, { seed: 1, players: ["ann", "bob"] })
 const [guest] = started.guests
 
@@ -55,7 +55,7 @@ describe("what someone is seen doing", () => {
   })
 
   it("is working on what interact is held for, and facing it", () => {
-    const [bed] = innWorld.maps["room-2"].fixtures
+    const [bed] = innWorld.rooms["room-2"].fixtures
     // Out of reach of everything that a tap would pick up
     const beside = at("room-2", 13.875, 9.875)
     const hold = { ...NO_INPUT, interactPressed: true, interactHeld: true }
@@ -73,7 +73,7 @@ describe("what someone is seen doing", () => {
   it("faces nothing new while working on what is underfoot", () => {
     const place = at("hallway", 10, 8)
     const mud = {
-      ...{ id: "mud", map: "hallway", work: 0, width: 2400, height: 1200 },
+      ...{ id: "mud", work: 0, width: 2400, height: 1200 },
       ...{ x: place.x - 1200, y: place.y - 600 },
     }
     const state = {
@@ -87,7 +87,7 @@ describe("what someone is seen doing", () => {
   })
 
   it("is making a bed, from the side they stand at", () => {
-    const bed = innWorld.maps["room-2"].fixtures.find(
+    const bed = innWorld.rooms["room-2"].fixtures.find(
       ({ type }) => type === "bed",
     )!
     const place = at("room-2", 14.2, 9.6)
@@ -104,8 +104,8 @@ describe("what someone is seen doing", () => {
 
   it("is mopping mud, and faces its middle from anywhere beside it", () => {
     const mud = {
-      ...{ id: "mud", map: "hallway", work: 10, width: 2400, height: 1200 },
-      ...{ x: 10 * tile, y: 8 * tile },
+      ...{ id: "mud", work: 10, width: 2400, height: 1200 },
+      ...at("hallway", 10, 8),
     }
     const place = at("hallway", 10.1, 9.1)
     const players = [{ id: "ann", place, workIn: 0 }]
@@ -120,7 +120,7 @@ describe("what someone is seen doing", () => {
   })
 
   it("is at the same job as a friend who helps", () => {
-    const [bed] = innWorld.maps["room-2"].fixtures
+    const [bed] = innWorld.rooms["room-2"].fixtures
     const beside = at("room-2", 14, 9.6)
     const state = {
       ...started,
@@ -159,10 +159,10 @@ describe("what someone is seen doing", () => {
     })
 
     it("is facing the counter while they wait in front of it", () => {
-      const { map, x, y } = guest.place
+      const { x, y } = guest.place
       const around = { x: x - 2 * tile, width: 6 * tile, height: 2 * tile }
       const counter = {
-        map,
+        room: roomAt(innWorld, guest.place),
         behind: { ...around, y: y - 4 * tile },
         front: { ...around, y: y - tile },
       }
@@ -180,7 +180,7 @@ describe("what someone is seen doing", () => {
     })
 
     it("is dismayed at the first thing wrong that they look at", () => {
-      const room = innWorld.maps["room-2"]
+      const room = innWorld.rooms["room-2"]
       const place = innWorld.guestRooms["room-2"].guestDestination
       const looking = {
         ...guest,

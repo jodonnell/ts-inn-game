@@ -70,7 +70,7 @@ describe("the three.js camera", () => {
     expect(depth(0, 0, 1)).toBeLessThan(depth(0, 0, 0))
     expect(depth(0, 1, 0)).toBeLessThan(depth(0, 0, 0))
 
-    for (const { width, height } of Object.values(innWorld.maps)) {
+    for (const { width, height } of Object.values(innWorld.rooms)) {
       const { x, z } = toSpace({ x: width, y: height })
       for (const corner of [depth(0, 0, 0), depth(x, 5, z), depth(x, 0, 0)]) {
         expect(Math.abs(corner)).toBeLessThan(1)

@@ -57,13 +57,15 @@ const expectPastPeople = (points: readonly Vector3[], room: RoomMap) => {
 
 /** What stands in the way of the light from each window, in order. */
 const inTheWay = (map: string) => {
-  const beams = createShine().inAir(innWorld.maps[map]).getObjectByName("beams")
+  const beams = createShine()
+    .inAir(innWorld.rooms[map])
+    .getObjectByName("beams")
   const { geometry } = beams as Mesh
   const [low, high] = ["solidLow", "solidHigh"].map((name) =>
     geometry.getAttribute(name),
   )
-  const corners = low.count / innWorld.maps[map].windows.length
-  return innWorld.maps[map].windows.map((_, i) => {
+  const corners = low.count / innWorld.rooms[map].windows.length
+  return innWorld.rooms[map].windows.map((_, i) => {
     const at = i * corners
     return {
       low: [low.getX(at), low.getY(at), low.getZ(at)],
@@ -83,9 +85,10 @@ describe("sunlight in the air", () => {
 
   it("ends at coats and at a stove", () => {
     const [byStove, byCoats] = inTheWay("lobby")
-    expect(byStove.high[0]).toBeCloseTo(10, 0)
+    const west = innWorld.rooms.lobby.x / CONFIG.unitsPerTile
+    expect(byStove.high[0]).toBeCloseTo(west + 10, 0)
     expect(byStove.high[1]).toBeGreaterThan(0.7)
-    expect(byCoats.low[0]).toBeCloseTo(14, 0)
+    expect(byCoats.low[0]).toBeCloseTo(west + 14, 0)
     expect(byCoats.high[1]).toBeGreaterThan(1.3)
   })
 
@@ -101,7 +104,7 @@ describe("sunlight in the air", () => {
 
 describe("the light in the air around lamps", () => {
   it("is there around small ones on furniture too", () => {
-    for (const room of Object.values(innWorld.maps)) {
+    for (const room of Object.values(innWorld.rooms)) {
       const { lamps, scenery } = room
       const small = scenery.onTop.filter(({ kind }) => kind === "lamp")
       const halos = createShine().inAir(room).getObjectByName("halos") as Mesh
@@ -112,7 +115,7 @@ describe("the light in the air around lamps", () => {
   })
 
   it("goes through nobody who stands by a lamp on the desk", () => {
-    const { lobby } = innWorld.maps
+    const { lobby } = innWorld.rooms
     const halos = createShine().inAir(lobby).getObjectByName("halos") as Mesh
     const small = sheetsOf(halos).slice(lobby.lamps.length)
     expect(small).toHaveLength(3)
@@ -122,7 +125,7 @@ describe("the light in the air around lamps", () => {
 })
 
 describe("the fire in a stove", () => {
-  const { lobby } = innWorld.maps
+  const { lobby } = innWorld.rooms
   const stove = lobby.furniture.find(({ kind }) => kind === "stove")!
 
   it("breathes gently, and never flickers", () => {
@@ -145,7 +148,7 @@ describe("the fire in a stove", () => {
     const middle = box.getCenter(new Vector3())
     expect(middle.x).toBeCloseTo((stove.x + stove.width / 2) / 3200, 0)
     expect(box.max.z).toBeGreaterThan((stove.y + stove.height) / 3200)
-    expect(shine.inAir(innWorld.maps.hallway).getObjectByName("warmth")).toBe(
+    expect(shine.inAir(innWorld.rooms.hallway).getObjectByName("warmth")).toBe(
       undefined,
     )
   })

@@ -4,6 +4,7 @@ import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type Inputs } from "@/src/sim/input"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
+import { roomAt } from "@/src/sim/world"
 import { frozenTick } from "../sim/frozen"
 import type { Story } from "../sim/play"
 import { hears, planIs, playAlone, playTogether, type Moment } from "./stories"
@@ -17,7 +18,8 @@ const reloaded = (state: GameState): GameState => {
 
 const isCleaning: Moment = ({ mud }) => mud.some(({ work }) => work > 5)
 const areApart: Moment = ({ players }) =>
-  new Set(players.map(({ place }) => place.map)).size === players.length
+  new Set(players.map(({ place }) => roomAt(innWorld, place))).size ===
+  players.length
 const hasKey: Moment = ({ keys }) =>
   Object.values(keys).some((who) => who !== "rack" && who.kind === "player")
 const isAtBed: Moment = ({ fixtures }) => fixtures["bed-2"].work > 5

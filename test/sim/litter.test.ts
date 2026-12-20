@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest"
 import { NO_INPUT, type Inputs } from "@/src/sim/input"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
-import type { Place } from "@/src/sim/world"
+import { middleOf, type Place } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
+import { inRoom } from "../places"
 
 const press = { ...NO_INPUT, interactPressed: true }
 const pressing = (...ids: string[]): Inputs =>
@@ -11,9 +12,8 @@ const pressing = (...ids: string[]): Inputs =>
 
 /** Right on top of one of the things on the floor of room 2. */
 const onto = (id: string): Place => {
-  const thing = innWorld.maps["room-2"].litter.find((each) => each.id === id)!
-  const { x, y, width, height } = thing
-  return { map: "room-2", x: x + width / 2, y: y + height / 2 }
+  const thing = innWorld.rooms["room-2"].litter.find((each) => each.id === id)!
+  return middleOf(thing)
 }
 const gameOf = (
   places: Record<string, Place>,
@@ -66,7 +66,9 @@ describe("picking something up", () => {
   })
 
   it("is a quick tap beside the bed, which holding makes", () => {
-    const start = gameOf({ ann: { ...onto("pillow-1"), y: 31000 } })
+    const start = gameOf({
+      ann: { ...onto("pillow-1"), y: inRoom("room-2", { x: 0, y: 31000 }).y },
+    })
     const held = { ann: { ...NO_INPUT, interactHeld: true } }
     const pressed = frozenTick(innWorld, start, {
       ann: { ...press, interactHeld: true },

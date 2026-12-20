@@ -1,0 +1,1364 @@
+{
+  "alone, as play begins": {
+    "version": 2,
+    "state": {
+      "step": 0,
+      "playFrom": 0,
+      "random": 1,
+      "players": [
+        {
+          "id": "ann",
+          "place": {
+            "map": "manager-room",
+            "x": 8320,
+            "y": 17920
+          }
+        }
+      ],
+      "fixtures": {
+        "bed-1": {
+          "done": true,
+          "work": 0
+        },
+        "bed-2": {
+          "done": false,
+          "work": 0
+        }
+      },
+      "litter": {
+        "towels-1": true,
+        "pillow-1": true,
+        "bottle-1": true,
+        "tray-1": true
+      },
+      "keys": {
+        "room-1": "rack",
+        "room-2": "rack"
+      },
+      "mud": [],
+      "guests": [
+        {
+          "id": "soaked-guest",
+          "place": {
+            "map": "lobby",
+            "x": 16000,
+            "y": 27520
+          },
+          "plan": "wait",
+          "room": null,
+          "asked": false,
+          "moved": false,
+          "wrong": null,
+          "looked": 0,
+          "wet": true,
+          "sinceMud": 0,
+          "waited": null
+        }
+      ],
+      "payments": [],
+      "report": 0
+    },
+    "window": "R2MZ9XKP3T6VQW7C4H8JDNFB"
+  },
+  "alone, as the guest asks for a room": {
+    "version": 2,
+    "state": {
+      "step": 18,
+      "playFrom": 0,
+      "random": 1,
+      "players": [
+        {
+          "id": "ann",
+          "place": {
+            "map": "lobby",
+            "x": 9600,
+            "y": 19200
+          },
+          "talk": {
+            "guest": "soaked-guest",
+            "line": "needsRoom"
+          }
+        }
+      ],
+      "fixtures": {
+        "bed-1": {
+          "done": true,
+          "work": 0
+        },
+        "bed-2": {
+          "done": false,
+          "work": 0
+        }
+      },
+      "litter": {
+        "towels-1": true,
+        "pillow-1": true,
+        "bottle-1": true,
+        "tray-1": true
+      },
+      "keys": {
+        "room-1": "rack",
+        "room-2": "rack"
+      },
+      "mud": [],
+      "guests": [
+        {
+          "id": "soaked-guest",
+          "place": {
+            "map": "lobby",
+            "x": 16000,
+            "y": 27520
+          },
+          "plan": "wait",
+          "room": null,
+          "asked": false,
+          "moved": false,
+          "wrong": null,
+          "looked": 0,
+          "wet": true,
+          "sinceMud": 0,
+          "waited": 0
+        }
+      ],
+      "payments": [],
+      "report": 0
+    },
+    "window": "R2MZ9XKP3T6VQW7C4H8JDNFB"
+  },
+  "alone, with a key in hand": {
+    "version": 2,
+    "state": {
+      "step": 147,
+      "playFrom": 0,
+      "random": 1,
+      "players": [
+        {
+          "id": "ann",
+          "place": {
+            "map": "lobby",
+            "x": 21424,
+            "y": 15776
+          }
+        }
+      ],
+      "fixtures": {
+        "bed-1": {
+          "done": true,
+          "work": 0
+        },
+        "bed-2": {
+          "done": false,
+          "work": 0
+        }
+      },
+      "litter": {
+        "towels-1": true,
+        "pillow-1": true,
+        "bottle-1": true,
+        "tray-1": true
+      },
+      "keys": {
+        "room-1": "rack",
+        "room-2": {
+          "kind": "player",
+          "id": "ann"
+        }
+      },
+      "mud": [],
+      "guests": [
+        {
+          "id": "soaked-guest",
+          "place": {
+            "map": "lobby",
+            "x": 16000,
+            "y": 27520
+          },
+          "plan": "wait",
+          "room": null,
+          "asked": false,
+          "moved": false,
+          "wrong": null,
+          "looked": 0,
+          "wet": true,
+          "sinceMud": 0,
+          "waited": 34
+        }
+      ],
+      "payments": [],
+      "report": 0
+    },
+    "window": "R2MZ9XKP3T6VQW7C4H8JDNFB"
+  },
+  "alone, as the guest walks to room 2": {
+    "version": 2,
+    "state": {
+      "step": 156,
+      "playFrom": 0,
+      "random": 1,
+      "players": [
+        {
+          "id": "ann",
+          "place": {
+            "map": "lobby",
+            "x": 21424,
+            "y": 16376
+          },
+          "talk": {
+            "guest": "soaked-guest",
+            "line": "assigned"
+          }
+        }
+      ],
+      "fixtures": {
+        "bed-1": {
+          "done": true,
+          "work": 0
+        },
+        "bed-2": {
+          "done": false,
+          "work": 0
+        }
+      },
+      "litter": {
+        "towels-1": true,
+        "pillow-1": true,
+        "bottle-1": true,
+        "tray-1": true
+      },
+      "keys": {
+        "room-1": "rack",
+        "room-2": {
+          "kind": "guest",
+          "id": "soaked-guest"
+        }
+      },
+      "mud": [],
+      "guests": [
+        {
+          "id": "soaked-guest",
+          "place": {
+            "map": "lobby",
+            "x": 16000,
+            "y": 27520
+          },
+          "plan": "walk",
+          "room": "room-2",
+          "asked": false,
+          "moved": false,
+          "wrong": null,
+          "looked": 0,
+          "wet": true,
+          "sinceMud": 0,
+          "waited": 42
+        }
+      ],
+      "payments": [
+        {
+          "guest": "soaked-guest",
+          "room": "room-2",
+          "amount": 90
+        }
+      ],
+      "report": 0
+    },
+    "window": "R2MZ9XKP3T6VQW7C4H8JDNFB"
+  },
+  "alone, as the guest looks around room 2": {
+    "version": 2,
+    "state": {
+      "step": 282,
+      "playFrom": 0,
+      "random": 1,
+      "players": [
+        {
+          "id": "ann",
+          "place": {
+            "map": "lobby",
+            "x": 21424,
+            "y": 16376
+          }
+        }
+      ],
+      "fixtures": {
+        "bed-1": {
+          "done": true,
+          "work": 0
+        },
+        "bed-2": {
+          "done": false,
+          "work": 0
+        }
+      },
+      "litter": {
+        "towels-1": true,
+        "pillow-1": true,
+        "bottle-1": true,
+        "tray-1": true
+      },
+      "keys": {
+        "room-1": "rack",
+        "room-2": {
+          "kind": "guest",
+          "id": "soaked-guest"
+        }
+      },
+      "mud": [
+        {
+          "id": "mud-212-soaked-guest",
+          "map": "lobby",
+          "width": 2400,
+          "height": 1200,
+          "x": 11520,
+          "y": 29014,
+          "work": 0
+        },
+        {
+          "id": "mud-223-soaked-guest",
+          "map": "hallway",
+          "width": 2400,
+          "height": 1200,
+          "x": 46607,
+          "y": 24800,
+          "work": 0
+        },
+        {
+          "id": "mud-233-soaked-guest",
+          "map": "hallway",
+          "width": 2400,
+          "height": 1200,
+          "x": 42607,
+          "y": 24800,
+          "work": 0
+        },
+        {
+          "id": "mud-243-soaked-guest",
+          "map": "hallway",
+          "width": 2400,
+          "height": 1200,
+          "x": 38607,
+          "y": 24800,
+          "work": 0
+        }
+      ],
+      "guests": [
+        {
+          "id": "soaked-guest",
+          "place": {
+            "map": "room-2",
+            "x": 28800,
+            "y": 35200
+          },
+          "plan": "inspect",
+          "room": "room-2",
+          "asked": false,
+          "moved": false,
+          "wrong": null,
+          "looked": 11,
+          "wet": true,
+          "sinceMud": 1407,
+          "waited": 42
+        }
+      ],
+      "payments": [
+        {
+          "guest": "soaked-guest",
+          "room": "room-2",
+          "amount": 90
+        }
+      ],
+      "report": 0
+    },
+    "window": "R2MZ9XKP3T6VQW7C4H8JDNFB"
+  },
+  "alone, as the guest complains": {
+    "version": 2,
+    "state": {
+      "step": 417,
+      "playFrom": 0,
+      "random": 1,
+      "players": [
+        {
+          "id": "ann",
+          "place": {
+            "map": "lobby",
+            "x": 21424,
+            "y": 16376
+          },
+          "talk": {
+            "guest": "soaked-guest",
+            "line": "complaint"
+          }
+        }
+      ],
+      "fixtures": {
+        "bed-1": {
+          "done": true,
+          "work": 0
+        },
+        "bed-2": {
+          "done": false,
+          "work": 0
+        }
+      },
+      "litter": {
+        "towels-1": true,
+        "pillow-1": true,
+        "bottle-1": true,
+        "tray-1": true
+      },
+      "keys": {
+        "room-1": "rack",
+        "room-2": {
+          "kind": "guest",
+          "id": "soaked-guest"
+        }
+      },
+      "mud": [
+        {
+          "id": "mud-212-soaked-guest",
+          "map": "lobby",
+          "width": 2400,
+          "height": 1200,
+          "x": 11520,
+          "y": 29014,
+          "work": 0
+        },
+        {
+          "id": "mud-223-soaked-guest",
+          "map": "hallway",
+          "width": 2400,
+          "height": 1200,
+          "x": 46607,
+          "y": 24800,
+          "work": 0
+        },
+        {
+          "id": "mud-233-soaked-guest",
+          "map": "hallway",
+          "width": 2400,
+          "height": 1200,
+          "x": 42607,
+          "y": 24800,
+          "work": 0
+        },
+        {
+          "id": "mud-243-soaked-guest",
+          "map": "hallway",
+          "width": 2400,
+          "height": 1200,
+          "x": 38607,
+          "y": 24800,
+          "work": 0
+        },
+        {
+          "id": "mud-373-soaked-guest",
+          "map": "hallway",
+          "width": 2400,
+          "height": 1200,
+          "x": 39793,
+          "y": 24800,
+          "work": 0
+        },
+        {
+          "id": "mud-383-soaked-guest",
+          "map": "hallway",
+          "width": 2400,
+          "height": 1200,
+          "x": 43793,
+          "y": 24800,
+          "work": 0
+        },
+        {
+          "id": "mud-393-soaked-guest",
+          "map": "lobby",
+          "width": 2400,
+          "height": 1200,
+          "x": 9214,
+          "y": 30632,
+          "work": 0
+        },
+        {
+          "id": "mud-403-soaked-guest",
+          "map": "lobby",
+          "width": 2400,
+          "height": 1200,
+          "x": 12494,
+          "y": 28336,
+          "work": 0
+        }
+      ],
+      "guests": [
+        {
+          "id": "soaked-guest",
+          "place": {
+            "map": "lobby",
+            "x": 16000,
+            "y": 27520
+          },
+          "plan": "complain",
+          "room": "room-2",
+          "asked": false,
+          "moved": false,
+          "wrong": "both",
+          "looked": 0,
+          "wet": true,
+          "sinceMud": 2814,
+          "waited": 47
+        }
+      ],
+      "payments": [
+        {
+          "guest": "soaked-guest",
+          "room": "room-2",
+          "amount": 90
+        }
+      ],
+      "report": 0
+    },
+    "window": "R2MZ9XKP3T6VQW7C4H8JDNFB"
+  },
+  "alone, while making the bed": {
+    "version": 2,
+    "state": {
+      "step": 1815,
+      "playFrom": 0,
+      "random": 1,
+      "players": [
+        {
+          "id": "ann",
+          "place": {
+            "map": "room-2",
+            "x": 38400,
+            "y": 27400
+          },
+          "workIn": 0
+        }
+      ],
+      "fixtures": {
+        "bed-1": {
+          "done": true,
+          "work": 0
+        },
+        "bed-2": {
+          "done": false,
+          "work": 6
+        }
+      },
+      "litter": {
+        "towels-1": true,
+        "pillow-1": true,
+        "bottle-1": true,
+        "tray-1": true
+      },
+      "keys": {
+        "room-1": {
+          "kind": "guest",
+          "id": "soaked-guest"
+        },
+        "room-2": "rack"
+      },
+      "mud": [],
+      "guests": [
+        {
+          "id": "soaked-guest",
+          "place": {
+            "map": "room-1",
+            "x": 28800,
+            "y": 35200
+          },
+          "plan": "stay",
+          "room": "room-1",
+          "asked": false,
+          "moved": true,
+          "wrong": "both",
+          "looked": 0,
+          "wet": true,
+          "sinceMud": 1821,
+          "waited": 67
+        }
+      ],
+      "payments": [
+        {
+          "guest": "soaked-guest",
+          "room": "room-2",
+          "amount": 90
+        },
+        {
+          "guest": "soaked-guest",
+          "room": "room-1",
+          "amount": -40
+        }
+      ],
+      "report": {
+        "earned": 50,
+        "stay": {
+          "stars": 2,
+          "reasons": [
+            "both"
+          ]
+        },
+        "undone": [
+          "room-2"
+        ]
+      }
+    },
+    "window": "R2MZ9XKP3T6VQW7C4H8JDNFB"
+  },
+  "alone, while cleaning up": {
+    "version": 2,
+    "state": {
+      "step": 767,
+      "playFrom": 0,
+      "random": 1,
+      "players": [
+        {
+          "id": "ann",
+          "place": {
+            "map": "lobby",
+            "x": 19024,
+            "y": 27399
+          },
+          "workIn": 0
+        }
+      ],
+      "fixtures": {
+        "bed-1": {
+          "done": true,
+          "work": 0
+        },
+        "bed-2": {
+          "done": false,
+          "work": 0
+        }
+      },
+      "litter": {
+        "towels-1": true,
+        "pillow-1": true,
+        "bottle-1": true,
+        "tray-1": true
+      },
+      "keys": {
+        "room-1": {
+          "kind": "guest",
+          "id": "soaked-guest"
+        },
+        "room-2": "rack"
+      },
+      "mud": [
+        {
+          "id": "mud-212-soaked-guest",
+          "map": "lobby",
+          "width": 2400,
+          "height": 1200,
+          "x": 11520,
+          "y": 29014,
+          "work": 0
+        },
+        {
+          "id": "mud-223-soaked-guest",
+          "map": "hallway",
+          "width": 2400,
+          "height": 1200,
+          "x": 46607,
+          "y": 24800,
+          "work": 0
+        },
+        {
+          "id": "mud-233-soaked-guest",
+          "map": "hallway",
+          "width": 2400,
+          "height": 1200,
+          "x": 42607,
+          "y": 24800,
+          "work": 0
+        },
+        {
+          "id": "mud-243-soaked-guest",
+          "map": "hallway",
+          "width": 2400,
+          "height": 1200,
+          "x": 38607,
+          "y": 24800,
+          "work": 0
+        },
+        {
+          "id": "mud-373-soaked-guest",
+          "map": "hallway",
+          "width": 2400,
+          "height": 1200,
+          "x": 39793,
+          "y": 24800,
+          "work": 0
+        },
+        {
+          "id": "mud-383-soaked-guest",
+          "map": "hallway",
+          "width": 2400,
+          "height": 1200,
+          "x": 43793,
+          "y": 24800,
+          "work": 0
+        },
+        {
+          "id": "mud-393-soaked-guest",
+          "map": "lobby",
+          "width": 2400,
+          "height": 1200,
+          "x": 9214,
+          "y": 30632,
+          "work": 0
+        },
+        {
+          "id": "mud-403-soaked-guest",
+          "map": "lobby",
+          "width": 2400,
+          "height": 1200,
+          "x": 12494,
+          "y": 28336,
+          "work": 0
+        },
+        {
+          "id": "mud-582-soaked-guest",
+          "map": "lobby",
+          "width": 2400,
+          "height": 1200,
+          "x": 13827,
+          "y": 27399,
+          "work": 6
+        },
+        {
+          "id": "mud-592-soaked-guest",
+          "map": "lobby",
+          "width": 2400,
+          "height": 1200,
+          "x": 10547,
+          "y": 29695,
+          "work": 0
+        },
+        {
+          "id": "mud-603-soaked-guest",
+          "map": "hallway",
+          "width": 2400,
+          "height": 1200,
+          "x": 45421,
+          "y": 24800,
+          "work": 0
+        },
+        {
+          "id": "mud-613-soaked-guest",
+          "map": "hallway",
+          "width": 2400,
+          "height": 1200,
+          "x": 41421,
+          "y": 24800,
+          "work": 0
+        },
+        {
+          "id": "mud-623-soaked-guest",
+          "map": "hallway",
+          "width": 2400,
+          "height": 1200,
+          "x": 37421,
+          "y": 24800,
+          "work": 0
+        },
+        {
+          "id": "mud-633-soaked-guest",
+          "map": "hallway",
+          "width": 2400,
+          "height": 1200,
+          "x": 33421,
+          "y": 24800,
+          "work": 0
+        },
+        {
+          "id": "mud-643-soaked-guest",
+          "map": "hallway",
+          "width": 2400,
+          "height": 1200,
+          "x": 29421,
+          "y": 24800,
+          "work": 0
+        },
+        {
+          "id": "mud-653-soaked-guest",
+          "map": "hallway",
+          "width": 2400,
+          "height": 1200,
+          "x": 25421,
+          "y": 24800,
+          "work": 0
+        },
+        {
+          "id": "mud-663-soaked-guest",
+          "map": "hallway",
+          "width": 2400,
+          "height": 1200,
+          "x": 21421,
+          "y": 24800,
+          "work": 0
+        },
+        {
+          "id": "mud-673-soaked-guest",
+          "map": "hallway",
+          "width": 2400,
+          "height": 1200,
+          "x": 17421,
+          "y": 24800,
+          "work": 0
+        },
+        {
+          "id": "mud-683-soaked-guest",
+          "map": "hallway",
+          "width": 2400,
+          "height": 1200,
+          "x": 13421,
+          "y": 24800,
+          "work": 0
+        }
+      ],
+      "guests": [
+        {
+          "id": "soaked-guest",
+          "place": {
+            "map": "room-1",
+            "x": 28800,
+            "y": 35200
+          },
+          "plan": "stay",
+          "room": "room-1",
+          "asked": false,
+          "moved": true,
+          "wrong": "both",
+          "looked": 0,
+          "wet": true,
+          "sinceMud": 1821,
+          "waited": 67
+        }
+      ],
+      "payments": [
+        {
+          "guest": "soaked-guest",
+          "room": "room-2",
+          "amount": 90
+        },
+        {
+          "guest": "soaked-guest",
+          "room": "room-1",
+          "amount": -40
+        }
+      ],
+      "report": 0
+    },
+    "window": "R2MZ9XKP3T6VQW7C4H8JDNFB"
+  },
+  "alone, as the report is read": {
+    "version": 2,
+    "state": {
+      "step": 1773,
+      "playFrom": 0,
+      "random": 1,
+      "players": [
+        {
+          "id": "ann",
+          "place": {
+            "map": "hallway",
+            "x": 32224,
+            "y": 23401
+          },
+          "reads": 1
+        }
+      ],
+      "fixtures": {
+        "bed-1": {
+          "done": true,
+          "work": 0
+        },
+        "bed-2": {
+          "done": false,
+          "work": 0
+        }
+      },
+      "litter": {
+        "towels-1": true,
+        "pillow-1": true,
+        "bottle-1": true,
+        "tray-1": true
+      },
+      "keys": {
+        "room-1": {
+          "kind": "guest",
+          "id": "soaked-guest"
+        },
+        "room-2": "rack"
+      },
+      "mud": [],
+      "guests": [
+        {
+          "id": "soaked-guest",
+          "place": {
+            "map": "room-1",
+            "x": 28800,
+            "y": 35200
+          },
+          "plan": "stay",
+          "room": "room-1",
+          "asked": false,
+          "moved": true,
+          "wrong": "both",
+          "looked": 0,
+          "wet": true,
+          "sinceMud": 1821,
+          "waited": 67
+        }
+      ],
+      "payments": [
+        {
+          "guest": "soaked-guest",
+          "room": "room-2",
+          "amount": 90
+        },
+        {
+          "guest": "soaked-guest",
+          "room": "room-1",
+          "amount": -40
+        }
+      ],
+      "report": {
+        "earned": 50,
+        "stay": {
+          "stars": 2,
+          "reasons": [
+            "both"
+          ]
+        },
+        "undone": [
+          "room-2"
+        ]
+      }
+    },
+    "window": "R2MZ9XKP3T6VQW7C4H8JDNFB"
+  },
+  "together, as one talks and one works in room 2": {
+    "version": 2,
+    "state": {
+      "step": 126,
+      "playFrom": 0,
+      "random": 1,
+      "players": [
+        {
+          "id": "ann",
+          "place": {
+            "map": "lobby",
+            "x": 9600,
+            "y": 19200
+          },
+          "talk": {
+            "guest": "soaked-guest",
+            "line": "needsRoom"
+          }
+        },
+        {
+          "id": "bob",
+          "place": {
+            "map": "room-2",
+            "x": 29400,
+            "y": 27400
+          }
+        }
+      ],
+      "fixtures": {
+        "bed-1": {
+          "done": true,
+          "work": 0
+        },
+        "bed-2": {
+          "done": false,
+          "work": 0
+        }
+      },
+      "litter": {
+        "towels-1": true,
+        "pillow-1": true,
+        "bottle-1": true,
+        "tray-1": true
+      },
+      "keys": {
+        "room-1": "rack",
+        "room-2": "rack"
+      },
+      "mud": [],
+      "guests": [
+        {
+          "id": "soaked-guest",
+          "place": {
+            "map": "lobby",
+            "x": 16000,
+            "y": 27520
+          },
+          "plan": "wait",
+          "room": null,
+          "asked": false,
+          "moved": false,
+          "wrong": null,
+          "looked": 0,
+          "wet": true,
+          "sinceMud": 0,
+          "waited": 0
+        }
+      ],
+      "payments": [],
+      "report": 0
+    },
+    "window": "R2MZ9XKP3T6VQW7C4H8JDNFB",
+    "game": "HX4T9RWC6QK3V7ZP2MJ8DNFA"
+  },
+  "together, as one is away with a key": {
+    "version": 2,
+    "state": {
+      "step": 299,
+      "playFrom": 0,
+      "random": 1,
+      "players": [
+        {
+          "id": "ann",
+          "place": {
+            "map": "lobby",
+            "x": 21424,
+            "y": 16376
+          },
+          "talk": {
+            "guest": "soaked-guest",
+            "line": "assigned"
+          }
+        },
+        {
+          "id": "bob",
+          "place": {
+            "map": "lobby",
+            "x": 21000,
+            "y": 15801
+          },
+          "away": true
+        }
+      ],
+      "fixtures": {
+        "bed-1": {
+          "done": true,
+          "work": 0
+        },
+        "bed-2": {
+          "done": false,
+          "work": 0
+        }
+      },
+      "litter": {
+        "towels-1": true,
+        "pillow-1": false,
+        "bottle-1": true,
+        "tray-1": true
+      },
+      "keys": {
+        "room-1": {
+          "kind": "player",
+          "id": "bob"
+        },
+        "room-2": {
+          "kind": "guest",
+          "id": "soaked-guest"
+        }
+      },
+      "mud": [],
+      "guests": [
+        {
+          "id": "soaked-guest",
+          "place": {
+            "map": "lobby",
+            "x": 16000,
+            "y": 27520
+          },
+          "plan": "walk",
+          "room": "room-2",
+          "asked": false,
+          "moved": false,
+          "wrong": null,
+          "looked": 0,
+          "wet": true,
+          "sinceMud": 0,
+          "waited": 42
+        }
+      ],
+      "payments": [
+        {
+          "guest": "soaked-guest",
+          "room": "room-2",
+          "amount": 90
+        }
+      ],
+      "report": 0
+    },
+    "window": "R2MZ9XKP3T6VQW7C4H8JDNFB",
+    "game": "HX4T9RWC6QK3V7ZP2MJ8DNFA"
+  },
+  "together, while there is mud": {
+    "version": 2,
+    "state": {
+      "step": 321,
+      "playFrom": 0,
+      "random": 1,
+      "players": [
+        {
+          "id": "ann",
+          "place": {
+            "map": "lobby",
+            "x": 21424,
+            "y": 16376
+          }
+        },
+        {
+          "id": "bob",
+          "place": {
+            "map": "lobby",
+            "x": 21000,
+            "y": 15801
+          },
+          "away": true
+        }
+      ],
+      "fixtures": {
+        "bed-1": {
+          "done": true,
+          "work": 0
+        },
+        "bed-2": {
+          "done": false,
+          "work": 0
+        }
+      },
+      "litter": {
+        "towels-1": true,
+        "pillow-1": false,
+        "bottle-1": true,
+        "tray-1": true
+      },
+      "keys": {
+        "room-1": {
+          "kind": "player",
+          "id": "bob"
+        },
+        "room-2": {
+          "kind": "guest",
+          "id": "soaked-guest"
+        }
+      },
+      "mud": [
+        {
+          "id": "mud-320-soaked-guest",
+          "map": "lobby",
+          "width": 2400,
+          "height": 1200,
+          "x": 11520,
+          "y": 29014,
+          "work": 0
+        }
+      ],
+      "guests": [
+        {
+          "id": "soaked-guest",
+          "place": {
+            "map": "lobby",
+            "x": 12720,
+            "y": 29814
+          },
+          "plan": "walk",
+          "room": "room-2",
+          "asked": false,
+          "moved": false,
+          "wrong": null,
+          "looked": 0,
+          "wet": true,
+          "sinceMud": 0,
+          "waited": 42
+        }
+      ],
+      "payments": [
+        {
+          "guest": "soaked-guest",
+          "room": "room-2",
+          "amount": 90
+        }
+      ],
+      "report": 0
+    },
+    "window": "R2MZ9XKP3T6VQW7C4H8JDNFB",
+    "game": "HX4T9RWC6QK3V7ZP2MJ8DNFA"
+  },
+  "together, at the end": {
+    "version": 2,
+    "state": {
+      "step": 1225,
+      "playFrom": 0,
+      "random": 1,
+      "players": [
+        {
+          "id": "ann",
+          "place": {
+            "map": "hallway",
+            "x": 18600,
+            "y": 25600
+          },
+          "reads": 14
+        },
+        {
+          "id": "bob",
+          "place": {
+            "map": "hallway",
+            "x": 18600,
+            "y": 25600
+          },
+          "reads": 14
+        }
+      ],
+      "fixtures": {
+        "bed-1": {
+          "done": true,
+          "work": 0
+        },
+        "bed-2": {
+          "done": false,
+          "work": 0
+        }
+      },
+      "litter": {
+        "towels-1": true,
+        "pillow-1": false,
+        "bottle-1": true,
+        "tray-1": true
+      },
+      "keys": {
+        "room-1": {
+          "kind": "guest",
+          "id": "soaked-guest"
+        },
+        "room-2": "rack"
+      },
+      "mud": [],
+      "guests": [
+        {
+          "id": "soaked-guest",
+          "place": {
+            "map": "room-1",
+            "x": 28800,
+            "y": 35200
+          },
+          "plan": "stay",
+          "room": "room-1",
+          "asked": false,
+          "moved": true,
+          "wrong": "both",
+          "looked": 0,
+          "wet": true,
+          "sinceMud": 1821,
+          "waited": 67
+        }
+      ],
+      "payments": [
+        {
+          "guest": "soaked-guest",
+          "room": "room-2",
+          "amount": 90
+        },
+        {
+          "guest": "soaked-guest",
+          "room": "room-1",
+          "amount": -40
+        }
+      ],
+      "report": {
+        "earned": 50,
+        "stay": {
+          "stars": 2,
+          "reasons": [
+            "both"
+          ]
+        },
+        "undone": [
+          "room-2"
+        ]
+      }
+    },
+    "window": "R2MZ9XKP3T6VQW7C4H8JDNFB",
+    "game": "HX4T9RWC6QK3V7ZP2MJ8DNFA"
+  },
+  "together, as one would skip the scene": {
+    "version": 2,
+    "state": {
+      "step": 1,
+      "playFrom": null,
+      "random": 2,
+      "players": [
+        {
+          "id": "ann",
+          "place": {
+            "map": "manager-room",
+            "x": 8320,
+            "y": 17920
+          },
+          "skips": true
+        },
+        {
+          "id": "bob",
+          "place": {
+            "map": "manager-room",
+            "x": 8320,
+            "y": 25280
+          }
+        }
+      ],
+      "fixtures": {
+        "bed-1": {
+          "done": true,
+          "work": 0
+        },
+        "bed-2": {
+          "done": false,
+          "work": 0
+        }
+      },
+      "litter": {
+        "towels-1": true,
+        "pillow-1": true,
+        "bottle-1": true,
+        "tray-1": true
+      },
+      "keys": {
+        "room-1": "rack",
+        "room-2": "rack"
+      },
+      "mud": [],
+      "guests": [
+        {
+          "id": "soaked-guest",
+          "place": {
+            "map": "lobby",
+            "x": 16000,
+            "y": 27520
+          },
+          "plan": "wait",
+          "room": null,
+          "asked": false,
+          "moved": false,
+          "wrong": null,
+          "looked": 0,
+          "wet": true,
+          "sinceMud": 0,
+          "waited": null
+        }
+      ],
+      "payments": [],
+      "report": 0
+    },
+    "window": "R2MZ9XKP3T6VQW7C4H8JDNFB",
+    "game": "HX4T9RWC6QK3V7ZP2MJ8DNFA"
+  }
+}

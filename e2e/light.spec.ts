@@ -9,6 +9,7 @@ import {
   CALM_DAWN,
   contrastOf,
   DAWN,
+  inRoomSpace,
   lookAt,
   MIDDAY,
   momentAt,
@@ -18,7 +19,7 @@ import {
   type Seen,
 } from "./helpers/innView"
 
-const [bedroomWindow] = innWorld.maps["room-2"].windows
+const [bedroomWindow] = innWorld.rooms["room-2"].windows
 
 /** Where light through this spot of a window lands on the floor. */
 const landsAt = (
@@ -36,14 +37,14 @@ const landsAt = (
 
 /** As far from the lamp beside the window, on its other side. */
 const acrossTheLamp = (spot: SpacePoint): SpacePoint => {
-  const lamp = lampSpots(innWorld.maps.hallway)[2]
+  const lamp = lampSpots(innWorld.rooms.hallway)[2]
   return { ...spot, x: 2 * lamp.x - spot.x }
 }
 
 // Together, as it is slow to get ready without a graphics card.
 test("the light in the hallway follows the day", async ({ page }) => {
   await openEmptyPage(page)
-  const window = openingOf(innWorld.maps.hallway.windows[1])
+  const window = openingOf(innWorld.rooms.hallway.windows[1])
   const { wall, from, to, bottom, top } = window
   const inWindow = (up: number): SpacePoint => ({
     x: from + (to - from) * 0.35,
@@ -59,12 +60,12 @@ test("the light in the hallway follows the day", async ({ page }) => {
     ...{ besideOnFloor: acrossTheLamp(onFloor) },
     ...{
       air: under,
-      besideAir: { ...under, x: lampSpots(innWorld.maps.hallway)[2].x },
+      besideAir: { ...under, x: lampSpots(innWorld.rooms.hallway)[2].x },
     },
     // Around the room: just past the low wall, further off, and far from it
-    nearRoom: { x: 12, y: 0, z: 11.2 },
-    further: { x: 12, y: 0, z: 14 },
-    far: { x: 12, y: 0, z: -1 },
+    nearRoom: inRoomSpace("hallway", { x: 12, y: 0, z: 11.2 }),
+    further: inRoomSpace("hallway", { x: 12, y: 0, z: 14 }),
+    far: inRoomSpace("hallway", { x: 12, y: 0, z: -1 }),
   }
   const look = async (hour: number) => {
     await showInn(page, momentAt(hour, IN_HALLWAY), ALL_LIGHT)
@@ -110,7 +111,7 @@ test("lamps can be made out on every wall, and light it warmly", async ({
 }) => {
   await openEmptyPage(page)
   const inRoom = innWorld.guestRooms["room-2"].guestDestination
-  const lamps = lampSpots(innWorld.maps["room-2"])
+  const lamps = lampSpots(innWorld.rooms["room-2"])
   const inBathroom = lamps[3]
   const spots = [
     // The brass cap right over the bulb, and the wall on both sides of it

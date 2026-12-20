@@ -6,6 +6,7 @@ import { createGame, type GameState, type Mud } from "@/src/sim/state"
 import {
   NO_SCENERY,
   box,
+  findRoom,
   type Door,
   type Fixture,
   type Litter,
@@ -14,6 +15,7 @@ import {
 } from "@/src/sim/world"
 import { areasOf } from "./areas"
 import { deepFreeze } from "./frozen"
+import { inRoom } from "../places"
 
 const gameOf = (world: World, places: Record<string, Place>): GameState => ({
   ...createGame(world, { seed: 1, players: [] }),
@@ -36,7 +38,7 @@ const answersIn = (world: World, state: GameState, config = CONFIG) => {
 
 const door: Door = {
   ...box(20000, 20000, 6400, 3200),
-  to: { map: "den", marker: "middle" },
+  to: { room: "den", marker: "middle" },
 }
 
 const bed: Fixture = {
@@ -49,12 +51,19 @@ const bed: Fixture = {
 /** The bed as a job that nobody has started on. */
 const bedJob = { ...bed, work: 0 }
 
+/** A spot in the den, from its top left corner. */
+const inDen = (x: number, y: number): Place => ({ x: DEN_X + x, y })
+
+/** Where the den is in the inn: to the right of the hall, with a gap. */
+const DEN_X = 100000
+
 /** A hall and a den of the same size, with these fixtures in each. */
 const worldWith = (
   hall: readonly Fixture[],
   den: readonly Fixture[] = [],
 ): World => {
   const room = {
+    y: 0,
     width: 60000,
     height: 60000,
     walls: [],
@@ -67,27 +76,30 @@ const worldWith = (
     litter: [],
   }
   return {
-    maps: {
-      hall: { ...room, doors: [door], fixtures: hall },
+    rooms: {
+      hall: { ...room, x: 0, doors: [door], fixtures: hall },
       den: {
         ...room,
-        markers: { middle: { x: 5000, y: 5000 } },
+        x: DEN_X,
+        markers: { middle: inDen(5000, 5000) },
         doors: [],
         fixtures: den,
       },
     },
-    playerStarts: [{ map: "den", x: 5000, y: 5000 }],
-    desk: { map: "den", x: 5000, y: 5000 },
+    playerStarts: [inDen(5000, 5000)],
+    desk: inDen(5000, 5000),
     guestRooms: {},
   }
 }
 
-const inHall = (x: number, y: number): Place => ({ map: "hall", x, y })
+const inHall = (x: number, y: number): Place => ({ x, y })
 
 // The door's bottom edge is at 23200 and the bed's top edge at 28000.
 const nearBoth = inHall(23000, 25600)
 const nearDoor = inHall(23000, 24000)
 const nearNothing = inHall(5000, 5000)
+/** The same spot as near both, but in the den. */
+const inDenNearBoth = inDen(nearBoth.x, nearBoth.y)
 
 describe("what a tap would do", () => {
   it("is to open the door in reach, or nothing", () => {
@@ -110,8 +122,8 @@ describe("what a tap would do beside things on the floor", () => {
   const pickUp = (id: string) => ({ kind: "pickUp", id })
   const littered = (...litter: Litter[]): World => {
     const world = worldWith([bed])
-    const { hall, den } = world.maps
-    return { ...world, maps: { den, hall: { ...hall, litter } } }
+    const { hall, den } = world.rooms
+    return { ...world, rooms: { den, hall: { ...hall, litter } } }
   }
   const tapAt = (
     place: Place,
@@ -132,7 +144,7 @@ describe("what a tap would do beside things on the floor", () => {
     )
     // Its bottom edge is at 25800 and reach is 3200.
     expect(tapAt(inHall(22400, 29001), world)).toBeNull()
-    expect(tapAt({ ...nearBoth, map: "den" }, world)).toBeNull()
+    expect(tapAt(inDenNearBoth, world)).toBeNull()
   })
 
   /*
@@ -147,7 +159,7 @@ describe("what a tap would do beside things on the floor", () => {
         den: {
           ...{ hallwayEntrance: at, interiorEntrance: at },
           ...{ guestDestination: at },
-          keySlot: { ...box(22000, 26000, 800, 800), map: "hall", label: "1" },
+          keySlot: { ...box(22000, 26000, 800, 800), room: "hall", label: "1" },
         },
       },
     }
@@ -278,8 +290,8 @@ describe("the fixture a hold would pick", () => {
   })
 
   it("is in the player's own room, for each of two players", () => {
-    const denBed = { ...bed, id: "den-bed" }
-    const places = { ann: nearBoth, bob: { ...nearBoth, map: "den" } }
+    const denBed = { ...bed, x: DEN_X + bed.x, id: "den-bed" }
+    const places = { ann: nearBoth, bob: inDenNearBoth }
     const both = worldWith([bed], [denBed])
     expect(answersIn(both, gameOf(both, places))).toEqual({
       ann: { tap: { kind: "door", door }, hold: bedJob },
@@ -312,7 +324,7 @@ describe("mud a hold would pick", () => {
     answersIn(world, { ...gameOf(world, places), mud: all })
 
   it("is in the player's own room, without hiding the door", () => {
-    const places = { ann: nearBoth, bob: { ...nearBoth, map: "den" } }
+    const places = { ann: nearBoth, bob: inDenNearBoth }
     expect(muddy(worldWith([]), places, mud)).toEqual({
       ann: { tap: { kind: "door", door }, hold: answer },
       bob: { tap: null, hold: null },
@@ -338,10 +350,8 @@ describe("mud a hold would pick", () => {
 })
 
 describe("the answers when the inn opens", () => {
-  const markerPlace = (map: string, marker: string): Place => ({
-    map,
-    ...innWorld.maps[map].markers[marker],
-  })
+  const markerPlace = (room: string, marker: string): Place =>
+    innWorld.rooms[room].markers[marker]
 
   it.each<[string, Place, string | null, string | null]>([
     ["the first start", innWorld.playerStarts[0], null, null],
@@ -350,7 +360,7 @@ describe("the answers when the inn opens", () => {
     ["room 2's door", markerPlace("hallway", "room-2-door"), "room-2", null],
     [
       "the manager's door",
-      { map: "lobby", x: 3 * 3200, y: 4.6 * 3200 },
+      inRoom("lobby", { x: 3 * 3200, y: 4.6 * 3200 }),
       ...(["manager-room", null] as const),
     ],
     [
@@ -378,22 +388,22 @@ describe("the answers when the inn opens", () => {
     [
       // It is shut to players.
       "the front door",
-      { map: "lobby", x: 12 * 3200, y: 5 * 3200 },
+      inRoom("lobby", { x: 12 * 3200, y: 5 * 3200 }),
       null,
       null,
     ],
     [
       "the manager's bed",
-      { map: "manager-room", x: 8000, y: 18400 },
+      inRoom("manager-room", { x: 8000, y: 18400 }),
       null,
       null,
     ],
     ["inside room 1", markerPlace("room-1", "entrance"), "hallway", null],
     ["inside room 2", markerPlace("room-2", "entrance"), "hallway", null],
-    ["bed 1", { map: "room-1", x: 44800, y: 30400 }, null, null],
+    ["bed 1", inRoom("room-1", { x: 44800, y: 30400 }), null, null],
     [
       "bed 2, which is unmade, with a pillow beside it",
-      { map: "room-2", x: 41000, y: 30400 },
+      inRoom("room-2", { x: 41000, y: 30400 }),
       ...(["pillow-1", "bed-2"] as const),
     ],
   ])("at %s", (_, place, tapping, fixture) => {
@@ -403,7 +413,7 @@ describe("the answers when the inn opens", () => {
     ).ann
     const tapped =
       tap?.kind === "door"
-        ? tap.door.to.map
+        ? tap.door.to.room
         : tap?.kind === "pickUp"
           ? tap.id
           : tap
@@ -412,8 +422,11 @@ describe("the answers when the inn opens", () => {
 })
 
 it("works on the unmade bed from all around it in room 2", () => {
-  const held = areasOf(innWorld.maps["room-2"], (x, y) => {
-    const state = gameOf(innWorld, { ann: { map: "room-2", x, y } })
+  const held = areasOf(innWorld.rooms["room-2"], (x, y) => {
+    const place = inRoom("room-2", { x, y })
+    // Its right and bottom edges are in no room.
+    if (findRoom(innWorld, place) !== "room-2") return null
+    const state = gameOf(innWorld, { ann: place })
     return answersIn(innWorld, state).ann.hold?.id ?? null
   })
   expect(held).toEqual({

@@ -8,6 +8,7 @@ import {
   type Guest,
   type Report,
 } from "@/src/sim/state"
+import { inRoom } from "../places"
 
 const game = createGame(innWorld, { seed: 1, players: ["ann", "bob"] })
 const [ann, bob] = game.players
@@ -15,7 +16,8 @@ const guest: Guest = {
   ...{ ...game.guests[0], plan: "walk", room: "room-1", waited: 7 },
 }
 const MUD = {
-  ...{ id: "mud-9-soaked-guest", map: "hallway", x: 30_000, y: 25_000 },
+  id: "mud-9-soaked-guest",
+  ...inRoom("hallway", { x: 30_000, y: 25_000 }),
   ...{ width: 2400, height: 1200, work: 3 },
 }
 const payment = { guest: guest.id, room: "room-1", amount: 50 }
@@ -159,8 +161,12 @@ describe("stateOf", () => {
     ["two players with one id", { players: [ann, bob, ann] }],
     ["a player without a name", withAnn({ id: "" })],
     ["a player with an endless name", withAnn({ id: "a".repeat(65) })],
-    ["a player in no room", at({ map: "attic" })],
-    ["a player in a room of every record", at({ map: "toString" })],
+    // Room 1's right wall ends 2 tiles before room 2 starts.
+    [
+      "a player in no room",
+      at(inRoom("room-1", { x: 35 * 3200, y: 9 * 3200 })),
+    ],
+    ["a player whose place names its room, as before", at({ map: "lobby" })],
     ["a player far outside", at({ x: 1e9 })],
     ["a player left of everything", at({ x: -9000 })],
     ["a player between two units", at({ y: 18_000.5 })],
@@ -232,6 +238,7 @@ describe("stateOf", () => {
     ["two guests with one id", { guests: [guest, guest] }],
     ["mud with no size", withMud({ width: 0 })],
     ["mud bigger than the room", withMud({ height: 1e6 })],
+    ["mud in no room", withMud({ x: -9000 })],
     ["mud that is clean", withMud({ work: CONFIG.mudWorkSteps })],
     ["mud twice", { mud: [MUD, MUD] }],
     ["mud with the id of a bed", withMud({ id: "bed-2" })],

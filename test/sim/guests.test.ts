@@ -5,6 +5,8 @@ import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import {
   box,
   buildWorld,
+  middleOf,
+  roomAt,
   type Door,
   type FixturePlan,
   type Place,
@@ -15,6 +17,7 @@ import {
 import { frozenTick } from "./frozen"
 // One room between the desk and all others, for steps that are easy to count
 import { innBefore as innWorld } from "./oldHallway"
+import { inRoom } from "../places"
 
 const { desk, guestRooms } = innWorld
 const { "room-1": one, "room-2": two } = guestRooms
@@ -58,29 +61,37 @@ const after = (
   return state
 }
 
-const { maps } = innWorld
+const { rooms } = innWorld
+const { hallway } = rooms
 /** The same inn with the bed that nobody has made in room 1, not room 2. */
 const unmadeInOne: World = {
   ...innWorld,
-  maps: {
-    ...maps,
-    "room-1": { ...maps["room-1"], fixtures: maps["room-2"].fixtures },
-    "room-2": { ...maps["room-2"], fixtures: maps["room-1"].fixtures },
+  rooms: {
+    ...rooms,
+    "room-1": { ...rooms["room-1"], fixtures: rooms["room-2"].fixtures },
+    "room-2": { ...rooms["room-2"], fixtures: rooms["room-1"].fixtures },
   },
 }
 
-const hall = (x: number, y: number): Place => ({ map: "hallway", x, y })
+/** So far from the hallway's top left corner. */
+const hall = (x: number, y: number): Place =>
+  inRoom("hallway", { x, y }, innWorld)
+/** Behind the desk, so far along the inn. */
+const belowDesk = (x: number): Place => ({ x, y: hallway.y + 28800 })
+/** So far along the hallway, from its left. */
+const along = (x: number) => hallway.x + x
 
 describe("a guest with a room", () => {
   const placeAfter = (steps: number, guest = gus, config = CONFIG) =>
     after(steps, gameOf([guest]), innWorld, config).guests[0].place
 
   it("walks straight to its door, through it, and to their spot inside", () => {
-    expect(placeAfter(1)).toEqual({ ...desk, x: 54000 })
+    expect(placeAfter(1)).toEqual({ ...desk, x: along(54000) })
     expect(placeAfter(103)).toEqual(hall(13200, 25600))
     expect(placeAfter(104)).toEqual(one.interiorEntrance)
-    expect(placeAfter(105)).toEqual({ ...one.interiorEntrance, y: 26000 })
-    expect(placeAfter(127)).toEqual({ ...one.guestDestination, y: 34800 })
+    const { y } = rooms["room-1"]
+    expect(placeAfter(105)).toEqual({ ...one.interiorEntrance, y: y + 26000 })
+    expect(placeAfter(127)).toEqual({ ...one.guestDestination, y: y + 34800 })
     expect(placeAfter(128)).toEqual(one.guestDestination)
     expect(placeAfter(300)).toEqual(one.guestDestination)
   })
@@ -150,7 +161,7 @@ const madeUp = ({
     ]),
   ),
   litter: Object.fromEntries(
-    maps["room-2"].litter.map(({ id }) => [id, lying.includes(id)]),
+    rooms["room-2"].litter.map(({ id }) => [id, lying.includes(id)]),
   ),
 })
 
@@ -163,7 +174,7 @@ describe("a guest inspecting their room", () => {
   }
 
   it("stays if it is ready, whatever the other room needs", () => {
-    const lying = maps["room-2"].litter.map(({ id }) => id)
+    const lying = rooms["room-2"].litter.map(({ id }) => id)
     const start = gameOf([gus], madeUp({ undone: ["bed-2"], lying }))
     expect(plansOver(400, start)).toEqual([
       [0, "walk"],
@@ -222,8 +233,8 @@ describe("a guest inspecting their room", () => {
   })
 
   it("stays if the bed is made in the very last step of them", () => {
-    const work = innWorld.maps["room-2"].fixtures[0].workSteps - 1
-    const beside = { ...two.guestDestination, x: 44500, y: 30400 }
+    const work = innWorld.rooms["room-2"].fixtures[0].workSteps - 1
+    const beside = inRoom("room-2", { x: 44500, y: 30400 }, innWorld)
     const start = gameOf([{ ...looking, looked: 71 }], {
       players: [{ id: "ann", place: beside, workIn: 0 }],
       ...madeUp(),
@@ -282,16 +293,20 @@ describe("a guest inspecting their room", () => {
       ...{ ...looking, plan: "return", wrong: "both" },
     })
     const ended = step(later, { ann: press })
-    expect(ended.guests[0].place).toEqual({ ...looking.place, y: 34800 })
+    expect(ended.guests[0].place).toEqual({
+      ...looking.place,
+      y: rooms["room-2"].y + 34800,
+    })
   })
 })
 
 describe("two guests at the desk", () => {
   const pat: Guest = { ...gus, id: "pat", room: "room-1" }
+  /** On the desk's row, so far along the inn. */
   const returning = (guest: Guest, x: number): Guest => ({
     ...guest,
     plan: "return",
-    place: hall(x, 25600),
+    place: { x, y: desk.y },
   })
   const beside = { ...desk, x: desk.x + CONFIG.guestSize }
   const placesIn = (state: GameState) => state.guests.map(({ place }) => place)
@@ -302,8 +317,8 @@ describe("two guests at the desk", () => {
       const room = plan === "wait" ? null : "room-2"
       const there: Guest = { ...gus, plan, room, place: desk }
       for (const guests of [
-        [there, returning(pat, 48000)],
-        [returning(pat, 48000), there],
+        [there, returning(pat, along(48000))],
+        [returning(pat, along(48000)), there],
       ]) {
         const later = after(50, gameOf(guests))
         const places = later.guests.map(({ id, place }) => [id, place])
@@ -316,7 +331,7 @@ describe("two guests at the desk", () => {
   )
 
   it("stand side by side when they come back on the same step", () => {
-    const both = [returning(gus, 54000), returning(pat, 54000)]
+    const both = [returning(gus, along(54000)), returning(pat, along(54000))]
     expect(placesIn(after(1, gameOf(both)))[0]).toEqual(desk)
     const later = after(20, gameOf(both))
     expect(placesIn(later)).toEqual([desk, beside])
@@ -326,7 +341,7 @@ describe("two guests at the desk", () => {
     ])
     // So a player alone can talk to either.
     const tapFrom = (x: number) => {
-      const ann = { id: "ann", place: hall(x, 28800) }
+      const ann = { id: "ann", place: belowDesk(x) }
       return step({ ...later, players: [ann] }, { ann: press }).players[0].talk
     }
     expect(tapFrom(desk.x)?.guest).toBe("gus")
@@ -334,11 +349,11 @@ describe("two guests at the desk", () => {
   })
 
   it("stand side by side while one there is still talking about a new key", () => {
-    const ann = { id: "ann", place: hall(desk.x, 28800) }
+    const ann = { id: "ann", place: belowDesk(desk.x) }
     const start = gameOf(
       [
         { ...gus, plan: "complain", room: "room-2", place: desk },
-        returning({ ...pat, room: "room-3" }, 48000),
+        returning({ ...pat, room: "room-3" }, along(48000)),
       ],
       {
         keys: {
@@ -384,14 +399,16 @@ describe("two guests at the desk", () => {
 
   it("take the spot of one who has left it", () => {
     const left: Guest = { ...gus, plan: "walk", place: desk }
-    const later = after(50, gameOf([left, returning(pat, 48000)]))
+    const later = after(50, gameOf([left, returning(pat, along(48000))]))
     expect(later.guests[1].place).toEqual(desk)
   })
 })
 
 describe("mud from a guest", () => {
   const wetGus: Guest = { ...gus, wet: true }
-  const spotsOf = ({ mud }: GameState) => mud.map(({ x, y }) => [x, y])
+  /** From the hallway's top left corner. */
+  const spotsOf = ({ mud }: GameState) =>
+    mud.map(({ x, y }) => [x - hallway.x, y - hallway.y])
 
   it("is left every 4000 units in the hallway, around their feet", () => {
     const start = gameOf([wetGus])
@@ -400,8 +417,7 @@ describe("mud from a guest", () => {
     expect(first).toEqual([
       {
         id: expect.any(String) as string,
-        map: "hallway",
-        ...{ x: 49200, y: 24800, width: 2400, height: 1200 },
+        ...{ ...hall(49200, 24800), width: 2400, height: 1200 },
         work: 0,
       },
     ])
@@ -410,7 +426,9 @@ describe("mud from a guest", () => {
     expect(spotsOf(last)).toEqual(
       Array.from({ length: 10 }, (_, i) => [49200 - i * 4000, 24800]),
     )
-    expect(last.mud.every(({ map }) => map === "hallway")).toBe(true)
+    expect(
+      last.mud.every((mud) => roomAt(innWorld, middleOf(mud)) === "hallway"),
+    ).toBe(true)
   })
 
   it("comes only from a wet one", () => {
@@ -438,8 +456,9 @@ describe("mud from a guest", () => {
     const { guests, mud } = after(10, start)
     expect(mud).toHaveLength(1)
     // 3900 along a slope of 3 to 4, which is 2340 up and 3120 left.
-    expect(Math.abs(mud[0].x - (22400 - 3120 - 1200))).toBeLessThanOrEqual(2)
-    expect(Math.abs(mud[0].y - (32800 - 2340 - 800))).toBeLessThanOrEqual(2)
+    const spot = hall(22400 - 3120 - 1200, 32800 - 2340 - 800)
+    expect(Math.abs(mud[0].x - spot.x)).toBeLessThanOrEqual(2)
+    expect(Math.abs(mud[0].y - spot.y)).toBeLessThanOrEqual(2)
     expect(guests[0].sinceMud).toBe(100)
   })
 
@@ -488,8 +507,8 @@ describe("mud from a guest", () => {
     const config = { ...CONFIG, mudEvery: 600, mudPatch }
     const { mud } = after(3, gameOf([wetGus]), innWorld, config)
     expect(mud).toMatchObject([
-      { x: 53790, y: 25580, width: 30, height: 40 },
-      { x: 53190, y: 25580, width: 30, height: 40 },
+      { ...hall(53790, 25580), width: 30, height: 40 },
+      { ...hall(53190, 25580), width: 30, height: 40 },
     ])
   })
 })
@@ -499,7 +518,7 @@ const withKey = (room: string, state: GameState): GameState => ({
   ...state,
   keys: { ...state.keys, [room]: { kind: "player", id: "ann" } },
   players: [
-    { id: "ann", place: hall(desk.x, 28800) },
+    { id: "ann", place: belowDesk(desk.x) },
     { id: "bob", place: one.guestDestination },
   ],
 })
@@ -599,8 +618,8 @@ describe("two guests at once", () => {
         "room-2": { kind: "guest", id: "gus" },
       },
       players: [
-        { id: "ann", place: hall(desk.x, 28800) },
-        { id: "bob", place: hall(beside.x, 28800) },
+        { id: "ann", place: belowDesk(desk.x) },
+        { id: "bob", place: belowDesk(beside.x) },
       ],
     })
     const next = step(start, { ann: press, bob: press })
@@ -618,16 +637,17 @@ describe("two guests at once", () => {
 })
 
 describe("a guest whose room is further than through one door", () => {
-  const door = (map: string, marker: string): Door => ({
+  const door = (room: string, marker: string): Door => ({
     ...box(0, 0, 1, 1),
-    to: { map, marker },
+    to: { room, marker },
   })
   const roomWith = (
+    at: Point,
     markers: Record<string, Point>,
     doors: Door[],
     fixtures: FixturePlan[] = [],
   ): RoomPlan => ({
-    ...{ width: 20, height: 20, walls: [], furniture: [], floors: [] },
+    ...{ at, width: 20, height: 20, walls: [], furniture: [], floors: [] },
     ...{ windows: [], lamps: [], markers, doors, fixtures },
   })
   /**
@@ -637,6 +657,7 @@ describe("a guest whose room is further than through one door", () => {
   const world = buildWorld({
     rooms: {
       front: roomWith(
+        { x: 0, y: 0 },
         {
           desk: { x: 5, y: 10 },
           "by-cellar": { x: 5, y: 12 },
@@ -645,13 +666,15 @@ describe("a guest whose room is further than through one door", () => {
         [door("cellar", "by-front"), door("hall", "by-front")],
       ),
       cellar: roomWith(
+        { x: 20, y: 0 },
         { "by-front": { x: 2, y: 2 }, "by-hall": { x: 4, y: 2 } },
         [door("front", "by-cellar"), door("hall", "by-cellar")],
       ),
-      attic: roomWith({ "by-hall": { x: 2, y: 2 } }, [
+      attic: roomWith({ x: 40, y: 0 }, { "by-hall": { x: 2, y: 2 } }, [
         door("hall", "by-attic"),
       ]),
       hall: roomWith(
+        { x: 0, y: 20 },
         {
           "by-front": { x: 2, y: 5 },
           "by-cellar": { x: 2, y: 9 },
@@ -666,6 +689,7 @@ describe("a guest whose room is further than through one door", () => {
         ],
       ),
       den: roomWith(
+        { x: 20, y: 20 },
         { "by-hall": { x: 3, y: 3 }, middle: { x: 3, y: 6 } },
         [door("hall", "by-den")],
         [
@@ -676,14 +700,14 @@ describe("a guest whose room is further than through one door", () => {
         ],
       ),
     },
-    playerStarts: [{ map: "attic", marker: "by-hall" }],
-    desk: { map: "front", marker: "desk" },
+    playerStarts: [{ room: "attic", marker: "by-hall" }],
+    desk: { room: "front", marker: "desk" },
     guestRooms: {
       den: {
-        hallwayEntrance: { map: "hall", marker: "by-den" },
+        hallwayEntrance: { room: "hall", marker: "by-den" },
         interiorEntrance: "by-hall",
         guestDestination: "middle",
-        keySlot: { ...box(6, 8, 1, 1), map: "front", label: "1" },
+        keySlot: { ...box(6, 8, 1, 1), room: "front", label: "1" },
       },
     },
   })
@@ -698,11 +722,12 @@ describe("a guest whose room is further than through one door", () => {
     for (let i = 0; i < steps; i += 1) {
       state = frozenTick(world, state, {})
       const { place } = state.guests[0]
-      if (place.map !== places.at(-1)!.map) places.push(place)
+      const was = roomAt(world, places.at(-1)!)
+      if (roomAt(world, place) !== was) places.push(place)
     }
     return places.slice(1)
   }
-  const { markers } = world.maps.hall
+  const { markers } = world.rooms.hall
 
   it("goes the shortest way through every room between, and back by it", () => {
     // 3 tiles in the front room, 8 in the hall and 3 in the den
@@ -713,17 +738,17 @@ describe("a guest whose room is further than through one door", () => {
       [296, "complain"],
     ])
     expect(arrivals(400)).toEqual([
-      { map: "hall", ...markers["by-front"] },
+      markers["by-front"],
       world.guestRooms.den.interiorEntrance,
-      { map: "hall", ...markers["by-den"] },
-      { map: "front", ...world.maps.front.markers["by-hall"] },
+      markers["by-den"],
+      world.rooms.front.markers["by-hall"],
     ])
     expect(after(400, start, world).guests[0].place).toEqual(world.desk)
   })
 
   it("leaves mud in every room but the guest's own", () => {
     const { mud } = after(400, start, world)
-    expect(new Set(mud.map(({ map }) => map))).toEqual(
+    expect(new Set(mud.map((each) => roomAt(world, middleOf(each))))).toEqual(
       new Set(["front", "hall"]),
     )
     // 22 tiles in all, one every 1.25 of them
@@ -731,10 +756,10 @@ describe("a guest whose room is further than through one door", () => {
   })
 
   it("stays where they are if no way leads there", () => {
-    const { hall } = world.maps
+    const { hall } = world.rooms
     const shut: World = {
       ...world,
-      maps: { ...world.maps, hall: { ...hall, doors: [] } },
+      rooms: { ...world.rooms, hall: { ...hall, doors: [] } },
     }
     expect(after(200, start, shut).guests[0]).toMatchObject({
       plan: "walk",
@@ -777,15 +802,19 @@ describe("a wet guest's whole trip", () => {
     for (let step = 0; step < 300; step += 1) {
       state = frozenTick(innWorld, state, {}, config)
       const { place, plan } = state.guests[0]
-      const now = `${plan} in ${place.map}`
+      const now = `${plan} in ${roomAt(innWorld, place)}`
       if (now !== before) changes.push(`${step}: ${now}`)
       before = now
     }
     expect(changes).toEqual(expected)
     expect(
-      state.mud.map(({ map, x, y, width, height }) => [
-        ...[map, x / 100, y / 100, width, height],
-      ]),
+      state.mud.map((mud) => {
+        // From the top left corner of the room it is in.
+        const name = roomAt(innWorld, middleOf(mud))
+        const { x, y, width, height } = mud
+        const room = rooms[name]
+        return [name, (x - room.x) / 100, (y - room.y) / 100, width, height]
+      }),
     ).toEqual(mudAt.map((x) => ["hallway", x, 248, 2400, 1200]))
   })
 })

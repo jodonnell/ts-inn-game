@@ -21,6 +21,7 @@ import {
   MUD,
   pictureOf,
 } from "./inn"
+import { inRoom } from "../places"
 
 const hudFor = (
   current: GameState,
@@ -41,7 +42,7 @@ describe("the hints", () => {
       bob: { place: BY_DOOR },
       cat: { place: IN_HALLWAY },
       dan: { place: BY_BED },
-      eve: { place: { ...BY_DOOR, map: "room-1", x: 28800, y: 26000 } },
+      eve: { place: inRoom("room-1", { x: 28800, y: 26000 }) },
     })
     const hintsFor = (id: string) => {
       const { tap, hold } = hudFor(state, id)!
@@ -67,14 +68,14 @@ describe("the hints", () => {
 
   it("tell the rooms of everyone from each other, from both sides of doors", () => {
     const tapAt = (place: Place) => hudFor(gameWith({ ann: { place } }))?.tap
-    const { lobby, hallway, "manager-room": managers } = innWorld.maps
-    const inside = { map: "manager-room", ...managers.markers.entrance }
-    const inLobby = { map: "lobby", ...lobby.markers["hallway-door"] }
-    const inHallway = { map: "hallway", ...hallway.markers["lobby-door"] }
+    const { lobby, hallway, "manager-room": managers } = innWorld.rooms
+    const inside = managers.markers.entrance
+    const inLobby = lobby.markers["hallway-door"]
+    const inHallway = hallway.markers["lobby-door"]
     expect(tapAt(BY_MANAGER_DOOR)).toEqual({ kind: "goHome" })
     expect(tapAt(inside)).toEqual({ kind: "goToLobby" })
     const out = lobby.markers["manager-room-door"]
-    const game = gameWith({ ann: { place: { map: "lobby", ...out } } })
+    const game = gameWith({ ann: { place: out } })
     expect(hudFor({ ...game, guests: [] })?.tap).toBeNull()
     expect(tapAt(inLobby)).toEqual({ kind: "goOut" })
     expect(tapAt(inHallway)).toEqual({ kind: "goToLobby" })
@@ -117,10 +118,10 @@ describe("the hints", () => {
   })
 
   it("name the thing to pick up", () => {
-    const tray = innWorld.maps["room-2"].litter.find(
+    const tray = innWorld.rooms["room-2"].litter.find(
       ({ kind }) => kind === "tray",
     )!
-    const place = { map: "room-2", x: tray.x, y: tray.y }
+    const place = { x: tray.x, y: tray.y }
     expect(hudFor(gameWith({ ann: { place } }))?.tap).toEqual({
       ...{ kind: "pickUp", thing: "tray" },
     })
@@ -194,7 +195,7 @@ describe("jobs under way", () => {
 
   it("are seen by everyone in the room, and nobody else", () => {
     const [before, now] = [working(20), working(21)]
-    const [bed] = innWorld.maps["room-2"].fixtures
+    const [bed] = innWorld.rooms["room-2"].fixtures
     const jobs = [{ ...bed, isWorkedOn: true }]
     expect(hudFor(now, "ann", before)?.jobs).toEqual(jobs)
     expect(hudFor(now, "bob", before)?.jobs).toEqual(jobs)
@@ -204,8 +205,8 @@ describe("jobs under way", () => {
   it("show on as nobody works on them, until nothing is left", () => {
     const jobsAt = (before: number, now: number) =>
       hudFor(working(0, now), "cat", working(0, before))?.jobs
-    const { map: _, work: __, ...area } = MUD
-    void [_, __]
+    const { work: _, ...area } = MUD
+    void _
     const mud = { ...area, type: "mud", workSteps: 40 }
     expect(jobsAt(9, 8)).toEqual([{ ...mud, isWorkedOn: false }])
     expect(jobsAt(1, 0)).toEqual([])

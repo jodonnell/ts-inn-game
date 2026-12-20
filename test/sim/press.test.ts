@@ -24,8 +24,14 @@ const job = (id: string, x: number, y: number): Fixture => ({
   workSteps: 50,
 })
 
+const inHall = (x: number, y: number): Place => ({ x, y })
+/** The den is to the right of the hall, with a gap. A spot from its corner. */
+const DEN_X = 100000
+const inDen = (x: number, y: number): Place => ({ x: DEN_X + x, y })
+
 /** A door and a bed side by side in the hall, and a bed inside the den. */
 const room = {
+  y: 0,
   width: 60000,
   height: 60000,
   walls: [],
@@ -38,31 +44,32 @@ const room = {
   markers: {},
 }
 const world: World = {
-  maps: {
+  rooms: {
     hall: {
       ...room,
+      x: 0,
       doors: [
         {
           ...box(20000, 20000, 2000, 2000),
-          to: { map: "den", marker: "inside" },
+          to: { room: "den", marker: "inside" },
         },
       ],
       fixtures: [job("cot", 26000, 20000)],
     },
     den: {
       ...room,
-      markers: { inside: { x: 5000, y: 5000 } },
+      x: DEN_X,
+      markers: { inside: inDen(5000, 5000) },
       doors: [],
-      fixtures: [job("crib", 7000, 4000)],
+      fixtures: [job("crib", DEN_X + 7000, 4000)],
     },
   },
-  playerStarts: [{ map: "hall", x: 5000, y: 5000 }],
-  desk: { map: "hall", x: 5000, y: 5000 },
+  playerStarts: [inHall(5000, 5000)],
+  desk: inHall(5000, 5000),
   guestRooms: {},
 }
 
-const inHall = (x: number, y: number): Place => ({ map: "hall", x, y })
-const inside: Place = { map: "den", x: 5000, y: 5000 }
+const inside: Place = inDen(5000, 5000)
 const atBoth = inHall(24000, 21000)
 const atDoor = inHall(21000, 23000)
 const atCot = inHall(26500, 23700)

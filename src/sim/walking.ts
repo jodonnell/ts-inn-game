@@ -1,7 +1,7 @@
 import type { Config } from "./config"
 import type { PlayerInput } from "./input"
 import type { Player } from "./state"
-import type { Point, RoomMap, World } from "./world"
+import { roomAt, type Point, type RoomMap, type World } from "./world"
 
 /*
  * A step goes along x first and then along y, each up to the first wall in the
@@ -56,7 +56,7 @@ export const walk = (
     config.playerSpeed * (isDiagonal ? Math.SQRT1_2 : 1),
   )
   const { place } = player
-  const blocked = blockedSpans(world.maps[place.map], config)
+  const blocked = blockedSpans(world.rooms[roomAt(world, place)], config)
   const x = walkAxis(
     place.x,
     moveX * distance,

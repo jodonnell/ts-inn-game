@@ -9,6 +9,7 @@ import {
   getState,
   goToHallway,
   hasStarted,
+  roomOf,
   skipScene,
   walkTo,
   walkUpTo,
@@ -59,7 +60,7 @@ test("two windows play together", async ({ context }) => {
   await expect(two.getByText("Go to the lobby")).toBeVisible()
   for (const page of both) {
     await expect
-      .poll(async () => (await playersIn(page)).two.place.map)
+      .poll(async () => roomOf((await playersIn(page)).two.place))
       .toBe("hallway")
     expect((await playersIn(page)).one).toEqual(start.one)
   }
@@ -85,7 +86,7 @@ test("two windows play together", async ({ context }) => {
   await one.keyboard.press("e")
   await expect(one.getByText("Go out to the hallway")).toBeVisible()
   await expect
-    .poll(async () => (await playersIn(two)).one.place.map)
+    .poll(async () => roomOf((await playersIn(two)).one.place))
     .toBe("room-2")
   await walkTo(one, BY_BED, "Make the bed")
 
@@ -131,13 +132,13 @@ test("windows come back after a reload, and share no seat", async ({
   await skipScene(one, two)
   await goToHallway(two, "p2")
   await expect
-    .poll(async () => (await playersIn(one)).two.place.map)
+    .poll(async () => roomOf((await playersIn(one)).two.place))
     .toBe("hallway")
 
   // Window 2 comes back to where its player was.
   await two.reload()
   await expect(two.getByText("Go to the lobby")).toBeVisible()
-  expect((await playersIn(one)).two.place.map).toBe("hallway")
+  expect(roomOf((await playersIn(one)).two.place)).toBe("hallway")
 
   const other = await openSeat(context, 2)
   await expect(
@@ -152,7 +153,7 @@ test("windows come back after a reload, and share no seat", async ({
   await expect(two.getByText("Go to the lobby")).toHaveCount(0)
   for (const page of [one, two]) {
     await expect
-      .poll(async () => (await playersIn(page)).two.place.map)
+      .poll(async () => roomOf((await playersIn(page)).two.place))
       .toBe("manager-room")
   }
 

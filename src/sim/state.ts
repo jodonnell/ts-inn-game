@@ -38,8 +38,7 @@ export type FixtureState = Readonly<{
 }>
 
 /** Mud on the floor, to clean away. It never blocks walking. */
-export type Mud = Place &
-  Rect &
+export type Mud = Rect &
   Readonly<{
     /** Unique among all the mud and fixtures. */
     id: string
@@ -51,7 +50,7 @@ export type Mud = Place &
 export type KeyHolder =
   "rack" | Readonly<{ kind: "player" | "guest"; id: string }>
 
-/** Who has the key of each guest room, by the name of the room's map. */
+/** Who has the key of each guest room, by the room's name. */
 export type Keys = Readonly<Record<string, KeyHolder>>
 
 /** What is wrong with a room that isn't ready: its bed, its floor, or both. */
@@ -69,7 +68,7 @@ export type Guest = Readonly<{
    * theirs is ready, and walk again.
    */
   plan: "wait" | "walk" | "inspect" | "stay" | "return" | "complain"
-  /** The room they were given last, by the name of its map. */
+  /** The room they were given last, by its name. */
   room: string | null
   /** They could choose their room themselves, and have said which. */
   asked: boolean
@@ -96,7 +95,7 @@ export type Guest = Readonly<{
 }>
 
 /**
- * Money taken from a guest for a room, by the name of the room's map. Below zero
+ * Money taken from a guest for a room, by the room's name. Below zero
  * it was given back, as that room costs less than the one they had.
  */
 export type Payment = Readonly<{ guest: string; room: string; amount: number }>
@@ -107,7 +106,7 @@ export type Report = Readonly<{
   earned: number
   /** How the guest's stay went, or null if they left without a room. */
   stay: Stay | null
-  /** The guest rooms that weren't ready for anybody, by the names of their maps. */
+  /** The guest rooms that weren't ready for anybody, by their names. */
   undone: readonly string[]
 }>
 
@@ -178,7 +177,7 @@ export const createGame = (
       place: playerStarts[index % playerStarts.length],
     })),
     fixtures: Object.fromEntries(
-      Object.values(world.maps).flatMap((room) =>
+      Object.values(world.rooms).flatMap((room) =>
         room.fixtures.map(({ id, startsDone }) => [
           id,
           { done: startsDone, work: 0 },
@@ -186,7 +185,7 @@ export const createGame = (
       ),
     ),
     litter: Object.fromEntries(
-      Object.values(world.maps).flatMap((room) =>
+      Object.values(world.rooms).flatMap((room) =>
         room.litter.map(({ id }) => [id, true]),
       ),
     ),

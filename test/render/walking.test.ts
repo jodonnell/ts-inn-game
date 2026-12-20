@@ -12,7 +12,7 @@ import type { PlayerInput } from "@/src/sim/input"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
-import type { Place } from "@/src/sim/world"
+import { roomAt, type Place } from "@/src/sim/world"
 
 vi.mock("@/src/sim/rooms", () => import("../sim/hallwayStart"))
 
@@ -63,8 +63,8 @@ describe("walking on the screen", () => {
   it("cuts to the new room for whoever goes through a door", () => {
     const before = newGame()
     const now = tick(innWorld, before, { a: holding("interact") })
-    expect(placeOf(now, "a").map).toBe("room-1")
-    expect(placeOf(now, "b").map).toBe("hallway")
+    expect(roomAt(innWorld, placeOf(now, "a"))).toBe("room-1")
+    expect(roomAt(innWorld, placeOf(now, "b"))).toBe("hallway")
 
     const viewOf = (id: string, alpha: number) =>
       viewFrom(innWorld, drawn(before, now, id, alpha), window)

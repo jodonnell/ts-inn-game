@@ -37,17 +37,23 @@ export const stepAt = (hour: number) => {
   return Math.round((minutes * stepsPerDay) / day)
 }
 
-/** At the end of the hallway, clear of what tests look at there. */
-export const IN_HALLWAY: Place = {
-  map: "hallway",
-  ...innWorld.maps.hallway.markers["lobby-door"],
+/** A point in a room, from its top left corner in tiles, in the inn's space. */
+export const inRoomSpace = (room: string, point: SpacePoint): SpacePoint => {
+  const { x, y } = innWorld.rooms[room]
+  const { unitsPerTile } = CONFIG
+  return {
+    ...point,
+    x: x / unitsPerTile + point.x,
+    z: y / unitsPerTile + point.z,
+  }
 }
 
+/** At the end of the hallway, clear of what tests look at there. */
+export const IN_HALLWAY: Place = innWorld.rooms.hallway.markers["lobby-door"]
+
 /** Where the manager comes out, behind the front desk. */
-export const BEHIND_DESK: Place = {
-  map: "lobby",
-  ...innWorld.maps.lobby.markers["manager-room-door"],
-}
+export const BEHIND_DESK: Place =
+  innWorld.rooms.lobby.markers["manager-room-door"]
 
 /** A still moment of the inn, with one player and nobody else. */
 export const momentAt = (

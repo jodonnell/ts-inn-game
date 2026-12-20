@@ -1,6 +1,6 @@
 import { NeutralToneMapping, PCFShadowMap, WebGLRenderer } from "three"
 import { CONFIG } from "@/src/sim/config"
-import type { World } from "@/src/sim/world"
+import { roomAt, type World } from "@/src/sim/world"
 import { aimCamera, createCamera, type View, type WindowSize } from "./camera"
 import { createFinish, EXPOSURE } from "./finish"
 import type { Frame } from "./frame"
@@ -179,7 +179,8 @@ export const createGameView = ({
     fitWindow()
     const frame = getFrame()
     const { players } = frame.current
-    const now = players.find(({ id }) => id === playerId)?.place.map
+    const own = players.find(({ id }) => id === playerId)?.place
+    const now = own && roomAt(world, own)
     if (now !== room) anew = true
     room = now
     const { seen } = openingAt(frame.current, frame.alpha)
@@ -222,7 +223,8 @@ export const createGameView = ({
     if (onlyStep === undefined) {
       const { players } = getFrame().current
       const place = players.find(({ id }) => id === playerId)?.place
-      goTo(watch.frame(now, place?.map ?? "", window.devicePixelRatio))
+      const room = place ? roomAt(world, place) : ""
+      goTo(watch.frame(now, room, window.devicePixelRatio))
     }
     draw()
   }

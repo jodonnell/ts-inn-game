@@ -4,7 +4,7 @@ import { wrongIn } from "./faults"
 import { shared } from "./shared"
 import type { GameState, Guest, Mud } from "./state"
 import { isTalkedTo } from "./talking"
-import type { Place, World } from "./world"
+import { roomAt, type Place, type World } from "./world"
 
 /** What guests see and change as they go about their plans. */
 type Around = Pick<
@@ -45,19 +45,20 @@ const walkToGoal = (
   goal: Place,
   config: Config,
 ): Walked & Readonly<{ place: Place }> => {
-  if (from.map === goal.map) {
+  const [here, there] = [roomAt(world, from), roomAt(world, goal)]
+  if (here === there) {
     const walked = walkTowards(from, goal, config)
     return { ...walked, place: walked.end }
   }
-  const passage = passageTowards(world, from.map, goal.map)
+  const passage = passageTowards(world, here, there)
   if (!passage) return { end: from, distance: 0, place: from }
   const { at, beyond } = passage
   const walked = walkTowards(from, at, config)
   return { ...walked, place: walked.end === at ? beyond : walked.end }
 }
 
-const isGuestRoom = ({ guestRooms }: World, map: string) =>
-  Object.hasOwn(guestRooms, map)
+const isGuestRoom = ({ guestRooms }: World, room: string) =>
+  Object.hasOwn(guestRooms, room)
 
 /** Whether they walk in this step. Someone talking to them keeps them still. */
 const isWalking = ({ id, plan }: Guest, { players }: Around) =>
@@ -77,7 +78,6 @@ const spotAtDesk = (
     !around.guests.some(
       (guest) =>
         !isWalking(guest, around) &&
-        guest.place.map === spot.map &&
         guest.place.x === spot.x &&
         guest.place.y === spot.y,
     )
@@ -112,7 +112,7 @@ const mudFrom = (
   return {
     // A guest leaves at most one in a step.
     id: `mud-${step}-${id}`,
-    ...{ map: place.map, width: mudPatch.width, height: mudPatch.height },
+    ...{ width: mudPatch.width, height: mudPatch.height },
     x: place.x + Math.round((end.x - place.x) * part) + mudPatch.x,
     y: place.y + Math.round((end.y - place.y) * part) + mudPatch.y,
     work: 0,
@@ -168,7 +168,9 @@ const stepGuest = (
     place,
     plan: place === goal ? arrived : plan,
   }
-  if (!guest.wet || isGuestRoom(world, guest.place.map)) return changeTo(moved)
+  if (!guest.wet || isGuestRoom(world, roomAt(world, guest.place))) {
+    return changeTo(moved)
+  }
   const patch = mudFrom(guest, walked, state.step, config)
   const sinceMud =
     guest.sinceMud + walked.distance - (patch ? config.mudEvery : 0)

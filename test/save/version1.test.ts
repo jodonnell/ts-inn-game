@@ -7,6 +7,7 @@ import { NO_INPUT, type Inputs } from "@/src/sim/input"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { frozenTick } from "../sim/frozen"
+import { inOneInn } from "./inOneInn"
 import saves from "./version1.json"
 
 /*
@@ -48,7 +49,8 @@ describe.each(inPlay)("a game of version 1, %s", (_, save) => {
       plan === "return" || plan === "complain"
     expect(read).toEqual({
       ok: true,
-      state: {
+      // All are put in the one inn, as for a save of version 2.
+      state: inOneInn({
         ...save.state,
         fixtures: BEDS,
         // Whoever came back from the leak goes there again, and nobody hears more.
@@ -70,7 +72,7 @@ describe.each(inPlay)("a game of version 1, %s", (_, save) => {
         },
         // It tells nothing of a guest who settled in, or left, by the old rules.
         report: guests.every(({ plan }) => plan === "stay") ? null : 0,
-      },
+      }),
       ...("game" in save && { game: save.game }),
     })
   })
@@ -91,13 +93,15 @@ describe.each(inScene)("a game of version 1, %s", (_, save) => {
     const { fixtures, litter } = createGame(innWorld, {
       ...{ seed: 1, players: ["p1"] },
     })
-    expect(state).toEqual({
-      ...save.state,
-      ...{ fixtures, litter, report: 0 },
-      guests: save.state.guests.map((guest) => ({
-        ...{ ...guest, asked: false, wrong: null, waited: null },
-      })),
-    })
+    expect(state).toEqual(
+      inOneInn({
+        ...save.state,
+        ...{ fixtures, litter, report: 0 },
+        guests: save.state.guests.map((guest) => ({
+          ...{ ...guest, asked: false, wrong: null, waited: null },
+        })),
+      }),
+    )
     expect(fixtures["bed-2"]).toEqual({ done: false, work: 0 })
     expect(Object.values(litter)).toEqual([true, true, true, true])
   })

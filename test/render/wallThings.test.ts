@@ -10,11 +10,11 @@ import { innWorld } from "@/src/sim/rooms"
 import { coversOf, isInSight, seenAt } from "./looking"
 
 const plain = new MeshBasicMaterial()
-const rooms = Object.entries(innWorld.maps)
+const rooms = Object.entries(innWorld.rooms)
 
 /** A room with what hangs on its walls. */
 const build = (map: string) => {
-  const room = innWorld.maps[map]
+  const room = innWorld.rooms[map]
   return new Group().add(
     buildRoom(room, plain),
     buildWallThings(room, { solid: plain, pane: plain, shade: plain }),
@@ -43,7 +43,7 @@ describe("what hangs on the walls", () => {
 
   it("shows the weather through the glass of the front door", () => {
     const scene = build("lobby")
-    const { x, y, width } = innWorld.maps.lobby.frontDoor!
+    const { x, y, width } = innWorld.rooms.lobby.frontDoor!
     const middle = { x: x + width / 2, y }
     for (const side of [-1, 1]) {
       const pane = { ...middle, x: middle.x + side * 0.33 * 3200 }
@@ -52,21 +52,21 @@ describe("what hangs on the walls", () => {
         return seenAt(scene, { ...spot, z: spot.z + 0.05 })
       }
       for (const height of [0.8, 1.1, 1.4]) expect(at(height)).toBe("panes")
-      // Its bars, its panel and its frame stay.
-      for (const height of [0.4, 0.98, 1.24, 1.6]) {
+      // Its bars, through their middles, its panel and its frame stay.
+      for (const height of [0.4, 0.995, 1.255, 1.6]) {
         expect(at(height), `${height}`).toBe("doors")
       }
     }
   })
 
   it("has a lantern to each side of the front door: a cage with a light in it", () => {
-    const { frontDoor, lamps } = innWorld.maps.lobby
+    const { frontDoor, lamps } = innWorld.rooms.lobby
     const middle = frontDoor!.x + frontDoor!.width / 2
     const lanterns = lamps.filter(({ kind }) => kind === "lantern")
     expect(lanterns.map(({ x }) => x - middle)).toEqual([-3200, 3200])
     const scene = build("lobby")
-    lampSpots(innWorld.maps.lobby).forEach(({ x, y, z }, i) => {
-      const { kind } = innWorld.maps.lobby.lamps[i]
+    lampSpots(innWorld.rooms.lobby).forEach(({ x, y, z }, i) => {
+      const { kind } = innWorld.rooms.lobby.lamps[i]
       // Closed below, where other lamps shine down
       const under = [-0.12, -0.15, -0.18].map((up) =>
         seenAt(scene, { x, y: y + up, z }),
@@ -115,9 +115,13 @@ describe("what hangs on the walls", () => {
       }
     }
     for (const { keySlot } of Object.values(innWorld.guestRooms)) {
-      if (keySlot.map !== map) continue
-      const middle = { x: keySlot.x + keySlot.width / 2, y: 4 * 3200 }
-      expect(isInSight(scene, { ...toSpace(middle, 1.2), z: 4.2 })).toBe(true)
+      if (keySlot.room !== map) continue
+      const { y } = innWorld.rooms[map]
+      const middle = { x: keySlot.x + keySlot.width / 2, y: y + 4 * 3200 }
+      const before = y / 3200 + 4.2
+      expect(isInSight(scene, { ...toSpace(middle, 1.2), z: before })).toBe(
+        true,
+      )
     }
   })
 
@@ -186,7 +190,7 @@ describe("what hangs on the walls", () => {
   })
 
   it("is named for what it shows, and can be drawn before it is in view", () => {
-    const things = buildWallThings(innWorld.maps.hallway, {
+    const things = buildWallThings(innWorld.rooms.hallway, {
       solid: plain,
       pane: plain,
       shade: plain,

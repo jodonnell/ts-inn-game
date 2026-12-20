@@ -79,7 +79,7 @@ Each is a PR, test first. The story tests for one and two players (`test/sim/sto
 
 - [x] 1 **Doors in a front wall.** One can be in the wall at the front of a room, facing north, and is drawn in
       that low wall, cut like a door in a right wall. No room has one yet: a test world shows it.
-- [ ] 2 **One map.** The five rooms are moved into one map, apart from each other as they are now, so nothing
+- [x] 2 **One map.** The five rooms are moved into one map, apart from each other as they are now, so nothing
       touches yet. A place has no map of its own anymore, and the room it is in comes from its floor. Tests use
       `inRoom`. Doors still take you to the other side at once, and only your own room is drawn, so the game plays
       exactly as now. `VERSION` and `SAVE_VERSION` go up, with an upgrade that moves every saved place.

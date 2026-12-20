@@ -13,6 +13,8 @@ import { walk } from "@/src/sim/walking"
 import {
   NO_SCENERY,
   box,
+  findRoom,
+  roomAt,
   type Door,
   type GuestRoom,
   type Place,
@@ -22,27 +24,34 @@ import {
 import { areasOf } from "./areas"
 import { deepFreeze, frozenTick } from "./frozen"
 import { innBefore } from "./oldHallway"
+import { inRoom } from "../places"
 
-const size = { width: 60000, height: 60000 }
-const inside: Place = { map: "den", x: 5000, y: 5000 }
+const size = { y: 0, width: 60000, height: 60000 }
+/** The den is to the right of the hall, with a gap. */
+const DEN_X = 100000
+const inHall = (x: number, y = 23000): Place => ({ x, y })
+/** A spot in the den, from its top left corner. */
+const inDen = (x: number, y: number): Place => ({ x: DEN_X + x, y })
+const inside: Place = inDen(5000, 5000)
 
 const guestRoom = (hook: Rect, label: string): GuestRoom => ({
-  hallwayEntrance: { map: "hall", x: 31000, y: 23000 },
+  hallwayEntrance: inHall(31000, 23000),
   interiorEntrance: inside,
   guestDestination: inside,
-  keySlot: { ...hook, map: "hall", label },
+  keySlot: { ...hook, room: "hall", label },
 })
 
 const door: Door = {
   ...box(28000, 20000, 6400, 2000),
-  to: { map: "den", marker: "inside" },
+  to: { room: "den", marker: "inside" },
 }
 
 /** In the hall, from left to right: the den's hook, the loft's and a door. */
 const world: World = {
-  maps: {
+  rooms: {
     hall: {
       ...size,
+      x: 0,
       walls: [],
       furniture: [],
       floors: [],
@@ -56,27 +65,27 @@ const world: World = {
     },
     den: {
       ...size,
+      x: DEN_X,
       walls: [],
       furniture: [],
       floors: [],
       windows: [],
       lamps: [],
       scenery: NO_SCENERY,
-      markers: { inside: { x: 5000, y: 5000 } },
+      markers: { inside },
       doors: [],
       litter: [],
       fixtures: [],
     },
   },
-  playerStarts: [{ map: "hall", x: 5000, y: 5000 }],
-  desk: { map: "hall", x: 5000, y: 5000 },
+  playerStarts: [inHall(5000, 5000)],
+  desk: inHall(5000, 5000),
   guestRooms: {
     den: guestRoom(box(20000, 20000, 2000, 2000), "1"),
     loft: guestRoom(box(24000, 20000, 2000, 2000), "2"),
   },
 }
 
-const inHall = (x: number, y = 23000): Place => ({ map: "hall", x, y })
 const atDenHook = inHall(19000)
 // Both hooks and the door are in reach, with the loft's hook the nearest.
 const atAll = inHall(25000)
@@ -123,7 +132,7 @@ describe("what a tap at the rack would do", () => {
   it("is to take the key hanging there, for whoever is near it", () => {
     const places = {
       ann: atDenHook,
-      bob: { ...atDenHook, map: "den" },
+      bob: inDen(atDenHook.x, atDenHook.y),
       cid: inHall(50000),
     }
     expect(tapsIn(gameOf(places))).toEqual({
@@ -359,14 +368,13 @@ describe("a key beside mud", () => {
 })
 
 /** Below both hooks and left of the third door, as near as walls allow. */
-const atRack: Place = { map: "hallway", x: 57600, y: 20801 }
+const atRack: Place = inRoom("hallway", { x: 57600, y: 20801 }, innBefore)
 /** In front of the third door, with hook 2 in reach. */
-const atThirdDoor: Place = { map: "hallway", x: 61000, y: 20801 }
+const atThirdDoor: Place = inRoom("hallway", { x: 61000, y: 20801 }, innBefore)
 
 describe("the rack beside a door", () => {
   // The third door leads to the manager's room.
-  const map = "manager-room"
-  const entrance: Place = { map, ...innBefore.maps[map].markers.entrance }
+  const { entrance } = innBefore.rooms["manager-room"].markers
 
   it("gives a key, which goes into a room and comes back to its hook", () => {
     const places = { ann: atRack, bob: entrance }
@@ -377,13 +385,18 @@ describe("the rack beside a door", () => {
 
     let state: GameState = {
       ...taken,
-      players: [{ id: "ann", place: { ...atThirdDoor, x: 64000 } }],
+      players: [
+        {
+          id: "ann",
+          place: inRoom("hallway", { x: 64000, y: 20801 }, innBefore),
+        },
+      ],
     }
     state = frozenTick(innBefore, state, pressing("ann"))
     expect(state.players[0].place).toEqual(entrance)
     expect(state.keys).toBe(taken.keys)
     state = frozenTick(innBefore, state, pressing("ann"))
-    expect(state.players[0].place.map).toBe("hallway")
+    expect(roomAt(innBefore, state.players[0].place)).toBe("hallway")
     expect(state.keys).toBe(taken.keys)
 
     state = { ...state, players: [{ id: "ann", place: atThirdDoor }] }
@@ -502,8 +515,10 @@ describe("where the rack and the doors can be used from", () => {
   ])("with key 1: %s, key 2: %s", (one, two, expected) => {
     const holderOf = { rack: "rack", player: ann, guest: guest("gus") } as const
     const keys = { "room-1": holderOf[one], "room-2": holderOf[two] }
-    const areas = areasOf(innBefore.maps.hallway, (x, y) => {
-      const place = { map: "hallway", x, y }
+    const areas = areasOf(innBefore.rooms.hallway, (x, y) => {
+      const place = inRoom("hallway", { x, y }, innBefore)
+      // Its right and bottom edges are in no room.
+      if (findRoom(innBefore, place) !== "hallway") return null
       const state = gameOf({ ann: place }, keys, innBefore)
       const { ann: tap } = tapsIn(state, innBefore)
       if (!tap) return null
@@ -539,7 +554,13 @@ describe("keys in random play", () => {
           if (step === 0 || draw(8) === 0) {
             // Wanders, but always back towards the rack or a room's door.
             const { place } = state.players.find((each) => each.id === id)!
-            const goal = place.map === "hallway" ? atRack : entrance
+            // In a room, its door is where room 1's is from its corner.
+            const name = roomAt(innBefore, place)
+            const { x } = innBefore.rooms[name]
+            const goal =
+              name === "hallway"
+                ? atRack
+                : { x: x + entrance.x - innBefore.rooms["room-1"].x }
             const back = Math.sign(goal.x - place.x) as Direction
             const way = () => ([-1, 0, 1] as const)[draw(3)]
             ways.set(id, { moveX: draw(2) ? back : way(), moveY: way() })
@@ -595,7 +616,8 @@ describe("keys in random play", () => {
       }).toStrictEqual(next)
       if (
         next.players.some(
-          ({ id, place }) => place.map !== "hallway" && carriers.includes(id),
+          ({ id, place }) =>
+            roomAt(innBefore, place) !== "hallway" && carriers.includes(id),
         )
       ) {
         seen.carriedAway += 1

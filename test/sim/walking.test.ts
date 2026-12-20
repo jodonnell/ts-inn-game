@@ -13,6 +13,8 @@ import { frozenTick } from "./frozen"
 import { innBefore } from "./oldHallway"
 
 const room = (fields: Partial<RoomMap> = {}): RoomMap => ({
+  x: 0,
+  y: 0,
   width: 60000,
   height: 60000,
   walls: [],
@@ -28,11 +30,20 @@ const room = (fields: Partial<RoomMap> = {}): RoomMap => ({
   ...fields,
 })
 
-const start: Place = { map: "hall", x: 20000, y: 20000 }
+/** The den is right of the hall; places are from the hall's corner. */
+const DEN_X = 60000
+
+const inHall = ({ x, y }: { x: number; y: number }): Place => ({ x, y })
+const inDen = ({ x, y }: { x: number; y: number }): Place => ({
+  x: DEN_X + x,
+  y,
+})
+
+const start: Place = inHall({ x: 20000, y: 20000 })
 
 /** Two rooms, the hall with these walls or fixtures and the den empty. */
 const worldWith = (hall: Partial<RoomMap> = {}): World => ({
-  maps: { hall: room(hall), den: room() },
+  rooms: { hall: room(hall), den: room({ x: DEN_X }) },
   playerStarts: [start],
   desk: start,
   guestRooms: {},
@@ -77,22 +88,22 @@ describe("walking in the open", () => {
   ])("goes at one speed every way: %i, %i", (moveX, moveY, dx, dy) => {
     expect(
       placesAfter(worldWith(), { ann: start }, { ann: walk(moveX, moveY) }),
-    ).toEqual({ ann: { map: "hall", x: 20000 + dx, y: 20000 + dy } })
+    ).toEqual({ ann: inHall({ x: 20000 + dx, y: 20000 + dy }) })
   })
 })
 
 describe("who walks", () => {
   const world = worldWith()
-  const inDen: Place = { ...start, map: "den" }
+  const denStart: Place = inDen({ x: 20000, y: 20000 })
 
   it.each([
     ["the same room", start],
-    ["different rooms", inDen],
+    ["different rooms", denStart],
   ])("moves two players in %s by their own input", (_, bobStart) => {
     const places = { ann: start, bob: bobStart }
     const inputs = { ann: walk(1, 0), bob: walk(0, -1) }
     expect(placesAfter(world, places, inputs, 3)).toEqual({
-      ann: { map: "hall", x: 21800, y: 20000 },
+      ann: inHall({ x: 21800, y: 20000 }),
       bob: { ...bobStart, y: 18200 },
     })
   })
@@ -107,14 +118,14 @@ describe("who walks", () => {
   })
 
   it("keeps the same object for a player who stays still", () => {
-    const state = gameOf(world, { ann: start, bob: inDen })
+    const state = gameOf(world, { ann: start, bob: denStart })
     const next = frozenTick(world, state, { ann: walk(1, 0) })
     expect(next.players[0]).not.toBe(state.players[0])
     expect(next.players[1]).toBe(state.players[1])
   })
 
   it("ignores malformed input and players who aren't in the game", () => {
-    const state = gameOf(world, { ann: start, bob: inDen })
+    const state = gameOf(world, { ann: start, bob: denStart })
     const inputs = {
       ann: { ...walk(1, 0), moveX: 5 },
       bob: "right",
@@ -231,11 +242,11 @@ describe("walking into things", () => {
 
   it("is blocked only by what is in the same room", () => {
     const world = worldWith({ walls: [right] })
-    const places = { ann: start, bob: { ...start, map: "den" } }
+    const places = { ann: start, bob: inDen({ x: 20000, y: 20000 }) }
     const inputs = { ann: walk(1, 0), bob: walk(1, 0) }
     expect(placesAfter(world, places, inputs, 20)).toEqual({
-      ann: { map: "hall", x: 22399, y: 20000 },
-      bob: { map: "den", x: 32000, y: 20000 },
+      ann: inHall({ x: 22399, y: 20000 }),
+      bob: inDen({ x: 32000, y: 20000 }),
     })
   })
 
@@ -339,8 +350,11 @@ describe("walking in the inn", () => {
     ["room-1", "guest-spot", fromSpot],
     ["room-2", "entrance", fromDoor],
     ["room-2", "guest-spot", fromSpot],
-  ])("in %s from %s", (map, marker, expected) => {
-    const from = { map, ...innBefore.maps[map].markers[marker] }
+  ])("in %s from %s", (name, marker, expected) => {
+    const room = innBefore.rooms[name]
+    const from = room.markers[marker]
+    // As the expectations are written: from the room's top left corner.
+    const fromCorner = ({ x, y }: Place) => `${x - room.x},${y - room.y}`
     const walked = Object.keys(expected).map((way) => {
       const [x, y] = way.split(",").map(Number) as [Direction, Direction]
       const [soon, late] = [10, 200].map((steps) => {
@@ -348,7 +362,7 @@ describe("walking in the inn", () => {
         const inputs = { ann: walk(x, y) }
         return placesAfter(innBefore, places, inputs, steps).ann
       })
-      return [way, `${soon.x},${soon.y} then ${late.x},${late.y}`]
+      return [way, `${fromCorner(soon)} then ${fromCorner(late)}`]
     })
     expect(Object.fromEntries(walked)).toEqual(expected)
   })

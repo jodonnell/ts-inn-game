@@ -13,6 +13,7 @@ import {
 import { areasOf } from "./areas"
 import { frozenTick } from "./frozen"
 import { innBefore } from "./oldHallway"
+import { inRoom } from "../places"
 
 const press = { ...NO_INPUT, interactPressed: true, interactHeld: true }
 
@@ -27,10 +28,8 @@ const gameOf = (world: World, places: Record<string, Place>): GameState => ({
 const placesIn = (state: GameState) =>
   Object.fromEntries(state.players.map(({ id, place }) => [id, place]))
 
-const markerPlace = (map: string, marker: string): Place => ({
-  map,
-  ...innWorld.maps[map].markers[marker],
-})
+const markerPlace = (room: string, marker: string): Place =>
+  innWorld.rooms[room].markers[marker]
 
 describe("the doors of the inn", () => {
   const room1Door = markerPlace("hallway", "room-1-door")
@@ -38,7 +37,10 @@ describe("the doors of the inn", () => {
   const lobbyDoor = markerPlace("hallway", "lobby-door")
   const managerDoor = markerPlace("lobby", "manager-room-door")
   // E is for a guest at the desk until right up to it.
-  const byManagerDoor = { ...managerDoor, y: 4.6 * CONFIG.unitsPerTile }
+  const byManagerDoor = {
+    ...managerDoor,
+    y: innWorld.rooms.lobby.y + 4.6 * CONFIG.unitsPerTile,
+  }
 
   it.each([
     ["room 1's door", room1Door, "room-1", room1Door],
@@ -56,6 +58,8 @@ describe("the doors of the inn", () => {
 })
 
 const room = {
+  x: 0,
+  y: 0,
   width: 60000,
   height: 60000,
   walls: [],
@@ -68,26 +72,26 @@ const room = {
   fixtures: [],
 }
 
+/** The den is right of the hall, whose corner is the inn's. */
+const DEN_X = 60000
+
+const inHall = (x: number, y: number): Place => ({ x, y })
+const inDen = (x: number, y: number): Place => ({ x: DEN_X + x, y })
+const toLeft = { room: "den", marker: "left" }
+const toRight = { room: "den", marker: "right" }
+const left: Place = inDen(5000, 5000)
+const right: Place = inDen(9000, 5000)
+
 /** A hall with these doors, and a den with none. */
 const worldWith = (doors: readonly Door[]): World => ({
-  maps: {
+  rooms: {
     hall: { ...room, markers: {}, doors },
-    den: {
-      ...room,
-      markers: { left: { x: 5000, y: 5000 }, right: { x: 9000, y: 5000 } },
-      doors: [],
-    },
+    den: { ...room, x: DEN_X, markers: { left, right }, doors: [] },
   },
-  playerStarts: [{ map: "den", x: 5000, y: 5000 }],
-  desk: { map: "den", x: 5000, y: 5000 },
+  playerStarts: [left],
+  desk: left,
   guestRooms: {},
 })
-
-const inHall = (x: number, y: number): Place => ({ map: "hall", x, y })
-const toLeft = { map: "den", marker: "left" }
-const toRight = { map: "den", marker: "right" }
-const left: Place = { map: "den", x: 5000, y: 5000 }
-const right: Place = { map: "den", x: 9000, y: 5000 }
 
 /*
  * Reach is 3200 units from a player's centre to the nearest edge of the door,
@@ -178,7 +182,7 @@ describe("who goes through a door", () => {
     const world = worldWith([{ ...box(20000, 20000, 2000, 2000), to: toLeft }])
     const places = {
       ann: inHall(21000, 21000),
-      bob: { map: "den", x: 21000, y: 21000 },
+      bob: inDen(21000, 21000),
     }
     const state = gameOf(world, places)
     const next = frozenTick(world, state, { ann: press, bob: press })
@@ -227,8 +231,8 @@ describe("when a door opens", () => {
       startsDone: false,
       workSteps: 80,
     } as const
-    const hall = { ...world.maps.hall, fixtures: [bed] }
-    const unmade = { ...world, maps: { ...world.maps, hall } }
+    const hall = { ...world.rooms.hall, fixtures: [bed] }
+    const unmade = { ...world, rooms: { ...world.rooms, hall } }
     const state = gameOf(unmade, { ann: inHall(21000, 23000) })
     const waiting = frozenTick(unmade, state, { ann: press })
     expect(placesIn(waiting)).toEqual(placesIn(state))
@@ -296,8 +300,11 @@ describe("where the doors of the inn open from", () => {
     ["room-2", roomDoor],
   ])("%s", (map, door) => {
     const noRack = { ...innBefore, guestRooms: {} }
-    const opened = areasOf(noRack.maps[map], (x, y) => {
-      const state = gameOf(noRack, { ann: { map, x, y } })
+    const room = noRack.rooms[map]
+    const opened = areasOf(room, (x, y) => {
+      // Its right and bottom edges are outside it, in no room.
+      if (x === room.width || y === room.height) return null
+      const state = gameOf(noRack, { ann: inRoom(map, { x, y }, noRack) })
       const next = frozenTick(noRack, state, { ann: press })
       return next.players[0].place === state.players[0].place ? null : "door"
     })

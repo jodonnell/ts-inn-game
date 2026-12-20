@@ -50,17 +50,20 @@ const numbers = () => {
   }
 }
 
-/** The size of each room, and a hash of all that people can't walk through. */
+/**
+ * The place of each room in the inn and its size, and a hash of all that people
+ * can't walk through.
+ */
 const rooms = () =>
   Object.fromEntries(
-    Object.entries(innWorld.maps).map(([name, room]) => {
-      const { width, height, walls, furniture, fixtures } = room
+    Object.entries(innWorld.rooms).map(([name, room]) => {
+      const { x, y, width, height, walls, furniture, fixtures } = room
       const solid = hashOf([walls, furniture, fixtures])
-      return [name, `${width} x ${height}, ${solid}`]
+      return [name, `${width} x ${height} at ${x}, ${y}, ${solid}`]
     }),
   )
 
-/** Of version 2 */
+/** Of version 3 */
 const SHAPE = [
   "fixtures.bed-1.done: boolean",
   "fixtures.bed-1.work: number",
@@ -70,7 +73,6 @@ const SHAPE = [
   "guests[].id: string",
   "guests[].looked: number",
   "guests[].moved: boolean",
-  "guests[].place.map: string",
   "guests[].place.x: number",
   "guests[].place.y: number",
   "guests[].plan: string",
@@ -94,7 +96,6 @@ const SHAPE = [
   "litter.tray-1: boolean",
   "mud[].height: number",
   "mud[].id: string",
-  "mud[].map: string",
   "mud[].width: number",
   "mud[].work: number",
   "mud[].x: number",
@@ -106,7 +107,6 @@ const SHAPE = [
   "playFrom: number",
   "players[].away: boolean",
   "players[].id: string",
-  "players[].place.map: string",
   "players[].place.x: number",
   "players[].place.y: number",
   "players[].reads: number",
@@ -142,14 +142,14 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 2,
+    version: 3,
     shape: SHAPE,
     counter: {
-      behind: { height: 6400, width: 22400, x: 3200, y: 16000 },
-      front: { height: 3200, width: 41600, x: 3200, y: 25600 },
-      map: "lobby",
+      behind: { height: 6400, width: 22400, x: 67200, y: 80000 },
+      front: { height: 3200, width: 41600, x: 67200, y: 89600 },
+      room: "lobby",
     },
-    desk: { map: "lobby", x: 16000, y: 27520 },
+    desk: { x: 80000, y: 91520 },
     guestRooms: ["room-1", "room-2"],
     lines: [
       "assigned",
@@ -180,11 +180,11 @@ it("has a new version whenever older saves may not fit any more", () => {
     },
     plans: ["complain", "inspect", "return", "stay", "wait", "walk"],
     rooms: {
-      hallway: "57600 x 35200, 62a0a2e3f4b6",
-      lobby: "51200 x 48000, 5052f9ae2263",
-      "manager-room": "32000 x 32000, e193dcb45e4f",
-      "room-1": "108800 x 57600, c6afbfde2ade",
-      "room-2": "108800 x 57600, a4406f4b0824",
+      hallway: "57600 x 35200 at 0, 64000, b9d17bb34587",
+      lobby: "51200 x 48000 at 64000, 64000, 0c0b873d853c",
+      "manager-room": "32000 x 32000 at 121600, 64000, 47c0b340ee5e",
+      "room-1": "108800 x 57600 at 0, 0, c6afbfde2ade",
+      "room-2": "108800 x 57600 at 115200, 0, 7aae88d1e23b",
     },
   })
 })

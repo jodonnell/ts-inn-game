@@ -23,6 +23,8 @@ import { walk } from "@/src/sim/walking"
 import {
   NO_SCENERY,
   box,
+  findRoom,
+  roomAt,
   type Counter,
   type Door,
   type GuestRoom,
@@ -33,27 +35,34 @@ import {
 import { areasOf } from "./areas"
 import { deepFreeze, frozenTick } from "./frozen"
 import { innBefore } from "./oldHallway"
+import { inRoom } from "../places"
 
-const size = { width: 60000, height: 60000 }
-const inside: Place = { map: "den", x: 5000, y: 5000 }
+const size = { y: 0, width: 60000, height: 60000 }
+/** The den is to the right of the hall, with a gap. */
+const DEN_X = 100000
+const inHall = (x: number, y: number): Place => ({ x, y })
+/** A spot in the den, from its top left corner. */
+const inDen = (x: number, y: number): Place => ({ x: DEN_X + x, y })
+const inside: Place = inDen(5000, 5000)
 
 const guestRoom = (hookX: number, label: string): GuestRoom => ({
-  hallwayEntrance: { map: "hall", x: 31000, y: 23000 },
+  hallwayEntrance: inHall(31000, 23000),
   interiorEntrance: inside,
   guestDestination: inside,
-  keySlot: { ...box(hookX, 20000, 2000, 2000), map: "hall", label },
+  keySlot: { ...box(hookX, 20000, 2000, 2000), room: "hall", label },
 })
 
 const door: Door = {
   ...box(28000, 20000, 6400, 2000),
-  to: { map: "den", marker: "inside" },
+  to: { room: "den", marker: "inside" },
 }
 
 /** In the hall, from left to right: the den's hook, the loft's and a door. */
 const world: World = {
-  maps: {
+  rooms: {
     hall: {
       ...size,
+      x: 0,
       walls: [],
       furniture: [],
       floors: [],
@@ -67,6 +76,7 @@ const world: World = {
     },
     den: {
       ...size,
+      x: DEN_X,
       walls: [],
       furniture: [],
       floors: [],
@@ -74,17 +84,15 @@ const world: World = {
       lamps: [],
       scenery: NO_SCENERY,
       litter: [],
-      markers: { inside: { x: 5000, y: 5000 } },
+      markers: { inside },
       doors: [],
       fixtures: [],
     },
   },
-  playerStarts: [{ map: "hall", x: 5000, y: 5000 }],
-  desk: { map: "hall", x: 5000, y: 5000 },
+  playerStarts: [inHall(5000, 5000)],
+  desk: inHall(5000, 5000),
   guestRooms: { den: guestRoom(20000, "1"), loft: guestRoom(24000, "2") },
 }
-
-const inHall = (x: number, y: number): Place => ({ map: "hall", x, y })
 
 /** Their feet are here, so their box is 29400 to 32600 by 24800 to 28000. */
 const gus: Guest = {
@@ -138,7 +146,7 @@ describe("what a tap near a guest would do", () => {
   it("is to talk, for whoever is near them in the same room", () => {
     const places = {
       ann: below,
-      bob: { ...below, map: "den" },
+      bob: inDen(below.x, below.y),
       cid: inHall(50000, 50000),
     }
     expect(tapsIn(gameOf(places))).toEqual({
@@ -765,8 +773,11 @@ it("talks from all around a guest in the hallway, past keys and doors", () => {
     ...createGame(innBefore, { seed: 1, players: ["ann"] }),
     guests: [{ ...gus, place: atDesk }],
   }
-  const taps = areasOf(innBefore.maps.hallway, (x, y) => {
-    const ann = { id: "ann", place: { map: "hallway", x, y } }
+  const taps = areasOf(innBefore.rooms.hallway, (x, y) => {
+    const place = inRoom("hallway", { x, y }, innBefore)
+    // Its right and bottom edges are in no room.
+    if (findRoom(innBefore, place) !== "hallway") return null
+    const ann = { id: "ann", place }
     return interactionsOf(innBefore, game, ann, CONFIG).tap?.kind ?? null
   })
   expect(taps).toEqual({
@@ -843,7 +854,7 @@ describe("the key a tap at a guest would give", () => {
 describe("talking across a counter", () => {
   /** Staff stand south of it here, and guests north of it. */
   const counter: Counter = {
-    map: "hall",
+    room: "hall",
     behind: box(20000, 36000, 20000, 6000),
     front: box(20000, 26000, 20000, 4000),
   }
@@ -882,7 +893,7 @@ describe("talking across a counter", () => {
     expect(tapFrom(inHall(x - 1, y + 10))).toBeNull()
     expect(tapFrom(inHall(x + 10, y - 1))).toBeNull()
     expect(tapFrom(inHall(x + 10, y + height + 1))).toBeNull()
-    expect(tapFrom({ ...behind, map: "den" })).toBeNull()
+    expect(tapFrom(inDen(behind.x, behind.y))).toBeNull()
   })
 
   it("reaches nobody who is elsewhere, on their way or talked to", () => {
@@ -890,7 +901,7 @@ describe("talking across a counter", () => {
     const away = [
       { ...gus, place: inHall(x - 1, y) },
       { ...gus, place: inHall(x, y - 1) },
-      { ...gus, place: { ...gus.place, map: "den" } },
+      { ...gus, place: inDen(gus.place.x, gus.place.y) },
       { ...gus, plan: "walk", room: "den" },
       { ...gus, plan: "return", room: "den" },
     ] as const
@@ -924,7 +935,7 @@ describe("talking across a counter", () => {
       expect(tapFrom(at, { guests: low }, near)).toEqual(talkTo("gus"))
       expect(tapFrom(at, { guests: [] }, near)).toBeNull()
       // Only in the counter's own room
-      const elsewhere = { ...near.counter!, map: "den" }
+      const elsewhere = { ...near.counter!, room: "den" }
       const tap = tapFrom(at, { guests: [] }, { ...near, counter: elsewhere })
       expect(tap?.kind).toBe(x === 21000 ? "takeKey" : "door")
     }
@@ -949,22 +960,57 @@ describe("talking across a counter", () => {
 describe("guests and keys in random play", () => {
   const ids = ["ann", "bob", "cid", "dee"]
   const { "room-1": one, "room-2": two } = innBefore.guestRooms
-  const hook = (map: string, x: number, label: string): GuestRoom => ({
-    ...two,
-    interiorEntrance: { ...two.interiorEntrance, map },
-    guestDestination: { ...two.guestDestination, map },
-    keySlot: { ...two.keySlot, x, label },
+  const { "room-1": ready, "room-2": messy } = innBefore.rooms
+  /** The two more rooms are as far below rooms 1 and 2, clear of the inn. */
+  const below = 40 * CONFIG.unitsPerTile
+  const lower = <T extends Place>(thing: T): T => ({
+    ...thing,
+    y: thing.y + below,
   })
-  const { "room-1": ready, "room-2": messy } = innBefore.maps
-  const renamed = ({ fixtures, ...room }: RoomMap, end: string): RoomMap => ({
-    ...room,
-    fixtures: fixtures.map((each) => ({ ...each, id: `${each.id}${end}` })),
+  /** A copy of a room, lower down, with its fixtures renamed. */
+  const copied = (room: RoomMap, end: string): RoomMap => ({
+    ...lower(room),
+    walls: room.walls.map(lower),
+    furniture: room.furniture.map(lower),
+    floors: room.floors.map(lower),
+    windows: room.windows.map(lower),
+    lamps: room.lamps.map(lower),
+    scenery: {
+      rugs: room.scenery.rugs.map(lower),
+      standing: room.scenery.standing.map(lower),
+      hanging: room.scenery.hanging.map(lower),
+      onTop: room.scenery.onTop.map(lower),
+    },
+    markers: Object.fromEntries(
+      Object.entries(room.markers).map(([name, at]) => [name, lower(at)]),
+    ),
+    doors: room.doors.map(lower),
+    ...(room.frontDoor && { frontDoor: lower(room.frontDoor) }),
+    fixtures: room.fixtures.map((each) => ({
+      ...lower(each),
+      id: `${each.id}${end}`,
+    })),
+    litter: room.litter.map(lower),
   })
-  const { hallway } = innBefore.maps
+  const { hallway } = innBefore.rooms
+  /**
+   * A room like room 2, and a hook so far along the hallway's rack. It is the
+   * copy of this one, so its spots are as far from its corner as room 2's.
+   */
+  const hook = (of: RoomMap, x: number, label: string): GuestRoom => {
+    const moved = (place: Place) =>
+      lower({ ...place, x: place.x - messy.x + of.x })
+    return {
+      ...two,
+      interiorEntrance: moved(two.interiorEntrance),
+      guestDestination: moved(two.guestDestination),
+      keySlot: { ...two.keySlot, x: hallway.x + x, label },
+    }
+  }
   /** A door that guests take, and that is too far from the floor for players. */
-  const guestsDoorTo = (map: string) => ({
+  const guestsDoorTo = (room: string) => ({
     ...hallway.doors[0],
-    ...{ y: 0, to: { map, marker: "entrance" } },
+    ...{ y: hallway.y, to: { room, marker: "entrance" } },
   })
   /**
    * That inn with two more rooms, one made up, so a complaint can be settled. No door
@@ -972,13 +1018,13 @@ describe("guests and keys in random play", () => {
    */
   const bigInn: World = {
     ...innBefore,
-    maps: {
-      ...innBefore.maps,
+    rooms: {
+      ...innBefore.rooms,
       hallway: {
         ...hallway,
         doors: [
           ...hallway.doors.map((door) =>
-            door.to.map === "manager-room"
+            door.to.room === "manager-room"
               ? { ...door, to: hallway.doors[0].to }
               : door,
           ),
@@ -986,20 +1032,33 @@ describe("guests and keys in random play", () => {
           guestsDoorTo("room-4"),
         ],
       },
-      "room-3": renamed(messy, "-3"),
+      "room-3": copied(messy, "-3"),
       // Its door is where room 2's is.
-      "room-4": renamed({ ...ready, doors: messy.doors }, "-4"),
+      "room-4": copied(
+        {
+          ...ready,
+          doors: messy.doors.map((door) => ({
+            ...door,
+            x: door.x - messy.x + ready.x,
+          })),
+        },
+        "-4",
+      ),
     },
     guestRooms: {
       "room-1": one,
       "room-2": two,
-      "room-3": hook("room-3", 50400, "3"),
-      "room-4": hook("room-4", 46400, "4"),
+      "room-3": hook(messy, 50400, "3"),
+      "room-4": hook(ready, 46400, "4"),
     },
   }
   const roomPrices = { "room-1": 50, "room-2": 90, "room-3": 20, "room-4": 70 }
   const config = { ...CONFIG, roomPrices }
-  const spots = [atDesk, { ...atDesk, x: 48000 }, { ...atDesk, y: 30000 }]
+  const spots = [
+    atDesk,
+    { ...atDesk, x: hallway.x + 48000 },
+    { ...atDesk, y: hallway.y + 30000 },
+  ]
 
   it.each([1, 2, 3, 4, 5])("are never lost or doubled, seed %i", (seed) => {
     let random = seedRandom(seed)
@@ -1023,7 +1082,10 @@ describe("guests and keys in random play", () => {
     }
     state = {
       ...state,
-      players: ids.map((id) => ({ id, place: { ...atDesk, y: 28000 } })),
+      players: ids.map((id) => ({
+        id,
+        place: { ...atDesk, y: hallway.y + 28000 },
+      })),
     }
     const ways = new Map<string, Pick<PlayerInput, "moveX" | "moveY">>()
     const choices = [
@@ -1084,7 +1146,13 @@ describe("guests and keys in random play", () => {
             // Wanders, but always back towards the guests or a room's door,
             // and up to the rack without a key or down to the guests with one.
             const { place } = state.players.find((each) => each.id === id)!
-            const goal = place.map === "hallway" ? atDesk : one.interiorEntrance
+            // In a room, its door is where room 1's is from its corner.
+            const name = roomAt(bigInn, place)
+            const { x } = bigInn.rooms[name]
+            const goal =
+              name === "hallway"
+                ? atDesk
+                : { x: x + one.interiorEntrance.x - ready.x }
             const back = Math.sign(goal.x - place.x) as Direction
             const way = () => ([-1, 0, 1] as const)[draw(3)]
             const toKeys = keyCarriedBy(state.keys, id) === undefined ? -1 : 1
@@ -1240,7 +1308,8 @@ describe("guests and keys in random play", () => {
       if (plan === "stay" && room !== null) {
         expect(place).toEqual(bigInn.guestRooms[room].guestDestination)
       } else if (plan === "complain") {
-        expect(place).toMatchObject({ map: "hallway", y: atDesk.y })
+        expect(roomAt(bigInn, place)).toBe("hallway")
+        expect(place.y).toBe(atDesk.y)
       }
     }
   })

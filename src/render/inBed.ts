@@ -42,7 +42,13 @@ export type Cover = Readonly<{
 }>
 
 type Kind = "bed" | "daybed"
-export type Bed = Readonly<{ kind: Kind; start: Place; area: Area }>
+export type Bed = Readonly<{
+  kind: Kind
+  /** The room it is in, and where its sleeper stands in play. */
+  room: string
+  start: Place
+  area: Area
+}>
 
 /**
  * Where hips are in each, from its north-west corner: lying, and sitting on its
@@ -70,11 +76,11 @@ const SPOTS = {
 /** The beds that players start beside. */
 export const bedsIn = (world: World, config: Config = CONFIG): Bed[] =>
   (["bed", "daybed"] as const).flatMap((kind) =>
-    Object.entries(world.maps).flatMap(([map, room]) => {
+    Object.entries(world.rooms).flatMap(([name, room]) => {
       const piece = room.furniture.find((each) => each.kind === kind)
-      const marker = room.markers[SPOTS[kind].marker]
-      return piece && marker
-        ? [{ kind, start: { map, ...marker }, area: areaOf(piece, config) }]
+      const start = room.markers[SPOTS[kind].marker]
+      return piece && start
+        ? [{ kind, room: name, start, area: areaOf(piece, config) }]
         : []
     }),
   )
@@ -84,10 +90,7 @@ export const sleeperOf = (
   { start }: Bed,
   { players }: Pick<GameState, "players">,
 ): Player | undefined =>
-  players.find(
-    ({ place }) =>
-      place.map === start.map && place.x === start.x && place.y === start.y,
-  )
+  players.find(({ place }) => place.x === start.x && place.y === start.y)
 
 /** When each step of getting up is done, as shares of it. */
 const UP = { swung: 0.36, sat: 0.42, landed: 0.64, stood: 0.94 } as const

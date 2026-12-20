@@ -9,8 +9,11 @@ import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame } from "@/src/sim/state"
 import { isStuck } from "@/src/sim/walking"
+import { findRoom } from "@/src/sim/world"
 
-const pages = Array.from({ length: PAGES }, (_, page) => planPoses(page + 1))
+const pages = Array.from({ length: PAGES }, (_, page) =>
+  planPoses(innWorld, page + 1),
+)
 
 describe("the line-up of every pose", () => {
   it("has every person in every pose, from the front and from behind", () => {
@@ -29,10 +32,10 @@ describe("the line-up of every pose", () => {
   })
 
   it("has its last page for numbers past it, and the first for none", () => {
-    expect(planPoses(PAGES).length).toBeGreaterThan(0)
-    expect(planPoses(PAGES + 1)).toEqual(planPoses(PAGES))
+    expect(planPoses(innWorld, PAGES).length).toBeGreaterThan(0)
+    expect(planPoses(innWorld, PAGES + 1)).toEqual(planPoses(innWorld, PAGES))
     for (const page of [0, -1, NaN]) {
-      expect(planPoses(page)).toEqual(planPoses(1))
+      expect(planPoses(innWorld, page)).toEqual(planPoses(innWorld, 1))
     }
   })
 
@@ -92,12 +95,13 @@ describe("the line-up of every pose", () => {
   })
 
   it.each(pages)(
-    "has them clear of each other and of furniture",
+    "has them in the hallway, clear of each other and of furniture",
     (...posers) => {
       const { unitsPerTile } = CONFIG
       posers.forEach(({ x, z }, i) => {
         const spot = { x: x * unitsPerTile, y: z * unitsPerTile }
-        expect(isStuck(spot, innWorld.maps.hallway, CONFIG)).toBe(false)
+        expect(findRoom(innWorld, spot)).toBe("hallway")
+        expect(isStuck(spot, innWorld.rooms.hallway, CONFIG)).toBe(false)
         for (const other of posers.slice(i + 1)) {
           const [one, two] = [
             { x, y: 0, z },
@@ -109,6 +113,13 @@ describe("the line-up of every pose", () => {
       })
     },
   )
+
+  it("is seen from the hallway, wherever the player is", () => {
+    const { show } = createPoseScene(innWorld, 1)
+    const state = createGame(innWorld, { seed: 1, players: ["p1"] })
+    const place = show({ previous: state, current: state, alpha: 0 }, "p1")
+    expect(findRoom(innWorld, place!)).toBe("hallway")
+  })
 
   it("gives a key to everyone who is to have one", () => {
     const { scene } = createPoseScene(innWorld, 1)

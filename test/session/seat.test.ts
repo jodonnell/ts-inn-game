@@ -12,6 +12,7 @@ import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
+import { roomAt } from "@/src/sim/world"
 import type { Asked } from "@/src/sim/report"
 import { createFakeChannels } from "../net/fakeChannel"
 import { fakeFrames, setVisibility } from "./fakeFrames"
@@ -213,8 +214,12 @@ describe("two windows", () => {
     two.do([press])
     play(8, one, two)
     for (const each of [one, two]) {
-      expect(playerIn(each.state(), "p1").place.map).toBe("hallway")
-      expect(playerIn(each.state(), "p2").place.map).toBe("room-1")
+      expect(roomAt(innWorld, playerIn(each.state(), "p1").place)).toBe(
+        "hallway",
+      )
+      expect(roomAt(innWorld, playerIn(each.state(), "p2").place)).toBe(
+        "room-1",
+      )
     }
   })
 
@@ -264,7 +269,7 @@ describe("two windows", () => {
       channels.deliver()
       for (let i = 0; i < 9 - time; i += 1) one.pass(STEP_MS)
       play(12, one, two)
-      const { map } = playerIn(one.state(), "p2").place
+      const map = roomAt(innWorld, playerIn(one.state(), "p2").place)
       expect(map).toBe(time % 2 ? "room-1" : "hallway")
     }
   })
@@ -329,7 +334,9 @@ describe("the opening scene", () => {
     for (const each of [one, two]) {
       expect(each.state().playFrom).toBeLessThan(20)
       // p1 is at a door.
-      expect(playerIn(each.state(), "p1").place.map).toBe("hallway")
+      expect(roomAt(innWorld, playerIn(each.state(), "p1").place)).toBe(
+        "hallway",
+      )
       expect(each.heard).toEqual(["bell", "hush"])
     }
   })
@@ -440,7 +447,7 @@ describe("when window 2 hears nothing", () => {
     expect(one.state().step).toBeLessThanOrEqual(step + 5)
     play(10, one, two)
     expect(two.status()).toBe("playing")
-    expect(playerIn(one.state(), "p2").place.map).toBe("hallway")
+    expect(roomAt(innWorld, playerIn(one.state(), "p2").place)).toBe("hallway")
   })
 
   it("forgets what was pressed while it was hidden itself", async () => {
@@ -450,7 +457,7 @@ describe("when window 2 hears nothing", () => {
     two.do([press])
     setVisibility("visible")
     play(10, one, two)
-    expect(playerIn(one.state(), "p2").place.map).toBe("hallway")
+    expect(roomAt(innWorld, playerIn(one.state(), "p2").place)).toBe("hallway")
   })
 
   it("doesn't take its own standstill for that", async () => {
@@ -489,10 +496,10 @@ describe("when window 1 is hidden", () => {
     setVisibility("hidden")
     channels.deliver()
     one.passUnseen(STEP_MS * 10)
-    expect(playerIn(one.state(), "p2").place.map).toBe("room-1")
+    expect(roomAt(innWorld, playerIn(one.state(), "p2").place)).toBe("room-1")
     setVisibility("visible")
     play(20, one, two)
-    expect(playerIn(one.state(), "p2").place.map).toBe("room-1")
+    expect(roomAt(innWorld, playerIn(one.state(), "p2").place)).toBe("room-1")
   })
 
   it("steps evenly though its timers come late, as window 2 sends its input", async () => {
@@ -711,7 +718,7 @@ describe("each link", () => {
     const send = (link: ReturnType<typeof connect>, ...numbers: number[]) => {
       numbers.forEach((number) => link.receive({ ...go, number }))
       for (let i = 0; i < 12; i += 1) each.pass(STEP_MS)
-      return playerIn(each.state(), "p2").place.map
+      return roomAt(innWorld, playerIn(each.state(), "p2").place)
     }
     const guest = connect()
     expect(send(guest, 2, 2, 1)).toBe("room-1")

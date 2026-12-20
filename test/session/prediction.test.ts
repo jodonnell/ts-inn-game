@@ -7,14 +7,15 @@ import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { isStuck } from "@/src/sim/walking"
-import type { Place } from "@/src/sim/world"
+import { roomAt, type Place } from "@/src/sim/world"
+import { inRoom } from "../places"
 
 const { playerSpeed } = CONFIG
 const right: PlayerInput = { ...NO_INPUT, moveX: 1 }
 const left: PlayerInput = { ...NO_INPUT, moveX: -1 }
 
 /** In the middle of the hallway, with room to walk all ways. */
-const start: Place = { map: "hallway", x: 8 * 3200, y: 8 * 3200 }
+const start: Place = inRoom("hallway", { x: 8 * 3200, y: 8 * 3200 })
 
 const stateWith = (
   place: Place,
@@ -123,12 +124,12 @@ describe("when the answer is another", () => {
   })
 
   it("never shows them in furniture on the way", () => {
-    const { hallway } = innWorld.maps
+    const { hallway } = innWorld.rooms
     const [chest] = hallway.furniture
     const reach = CONFIG.playerHalfSize + 1
     const x = chest.x - reach - 4 * playerSpeed
     /** They walk by in front of it, and not against it, as they thought. */
-    const inFront = { map: "hallway", x, y: chest.y + chest.height + reach }
+    const inFront = { x, y: chest.y + chest.height + reach }
     const me = startAt({ ...inFront, y: inFront.y - 1500 })
     me.receive(answerOf(stateWith(inFront)))
     for (let i = 0; i < 30; i += 1) {
@@ -139,7 +140,7 @@ describe("when the answer is another", () => {
   })
 
   it("slides them along furniture that is in the way", () => {
-    const [chest] = innWorld.maps.hallway.furniture
+    const [chest] = innWorld.rooms.hallway.furniture
     const reach = CONFIG.playerHalfSize + 1
     const corner = { x: chest.x - reach, y: chest.y + chest.height + reach }
     // Past the front of it, and up along its side.
@@ -159,9 +160,9 @@ describe("when the answer is another", () => {
         across: "x",
       },
     ] as const) {
-      const place = { map: "hallway", ...from }
+      const place = from
       const shown = { ...place, x: from.x + off.x, y: from.y + off.y }
-      expect(isStuck(shown, innWorld.maps.hallway, CONFIG)).toBe(false)
+      expect(isStuck(shown, innWorld.rooms.hallway, CONFIG)).toBe(false)
       const me = startAt(shown)
       me.receive(answerOf(stateWith(place)))
       const rule = startAt(place)
@@ -191,7 +192,7 @@ describe("when the answer is another", () => {
     me.do(right)
     expect(me.walked().current.x).toBe(current.x + playerSpeed)
     // They stand, when they are put somewhere else.
-    me.receive(answerOf(stateWith({ ...start, x: 12 * 3200 }), 5))
+    me.receive(answerOf(stateWith({ ...start, x: start.x + 4 * 3200 }), 5))
     expect(me.walked().previous).toEqual(me.walked().current)
   })
 })
@@ -250,8 +251,8 @@ const press: PlayerInput = {
 
 describe("at a door", () => {
   const { hallwayEntrance, interiorEntrance } = innWorld.guestRooms["room-1"]
-  const door = innWorld.maps.hallway.doors.find(
-    ({ to }) => to.map === "room-1",
+  const door = innWorld.rooms.hallway.doors.find(
+    ({ to }) => to.room === "room-1",
   )!
   /** Just within reach of it, from the right. */
   const edge = {
@@ -267,7 +268,7 @@ describe("at a door", () => {
       me.do(input)
       return me.now()
     })
-    expect(places.map(({ map }) => map)).toEqual([
+    expect(places.map((place) => roomAt(innWorld, place))).toEqual([
       ...["room-1", "room-1", "room-1", "room-1", "hallway", "hallway"],
     ])
     expect(places[0]).toEqual(interiorEntrance)
@@ -283,11 +284,11 @@ describe("at a door", () => {
     ["lobby", "hallway-door", "hallway", "lobby-door"],
     ["manager-room", "entrance", "lobby", "manager-room-door"],
   ])("goes from the %s by its %s", (from, marker, to, beyond) => {
-    const { maps } = innWorld
-    const me = startAt({ map: from, ...maps[from].markers[marker] })
+    const { rooms } = innWorld
+    const me = startAt(rooms[from].markers[marker])
     const inputs = [press, NO_INPUT, { ...NO_INPUT, moveY: -1 } as const]
     me.do(...inputs)
-    const there = { map: to, ...maps[to].markers[beyond] }
+    const there = rooms[to].markers[beyond]
     const shown = me.shown()
     expect(shown.current).toEqual({ ...there, y: there.y - playerSpeed })
     inputs.forEach((input, index) => {
@@ -300,7 +301,7 @@ describe("at a door", () => {
     const me = startAt(edge)
     me.do(left, press, right)
     const shown = me.shown()
-    expect(shown.current.map).toBe("room-1")
+    expect(roomAt(innWorld, shown.current)).toBe("room-1")
     // From there it wouldn't have reached the door.
     me.receive(answerOf(stateWith(outOfReach), 1))
     me.receive(answerOf(stateWith(outOfReach), 1))
@@ -313,7 +314,7 @@ describe("at a door", () => {
   it("goes through late if it turns out that it was near enough", () => {
     const me = startAt(outOfReach)
     me.do(NO_INPUT, press)
-    expect(me.now().map).toBe("hallway")
+    expect(roomAt(innWorld, me.now())).toBe("hallway")
     me.receive(answerOf(stateWith(edge), 1))
     expect(me.now()).toEqual(interiorEntrance)
   })
@@ -389,7 +390,7 @@ describe("in a conversation", () => {
   })
 
   it("starts one across the desk, as from anywhere else", () => {
-    const [counter] = innWorld.maps.lobby.furniture
+    const [counter] = innWorld.rooms.lobby.furniture
     // Behind it, with no guest within the reach of everything else
     const me = startAt({ ...byGuest, y: counter.y - 2 * CONFIG.playerHalfSize })
     const inputs = [right, press, right, left]

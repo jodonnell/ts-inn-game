@@ -5,7 +5,7 @@ import { hearsBell } from "@/src/sim/opening"
 import { sceneRings, sceneStrikes, sceneTexts } from "@/src/sim/scene"
 import type { GameState } from "@/src/sim/state"
 import { nearnessOf, strikesOf, type Strike } from "@/src/sim/storm"
-import type { World } from "@/src/sim/world"
+import { roomAt, type World } from "@/src/sim/world"
 
 /** What can be heard in the inn. */
 export type Sound = "bell" | "thunderclap" | "rumble" | "buzz" | "rustle"
@@ -45,8 +45,10 @@ export const createEars = ({
 }: EarsOptions) => {
   let before: GameState | undefined
 
-  const roomIn = (state: GameState) =>
-    state.players.find(({ id }) => id === playerId)?.place.map
+  const roomIn = (state: GameState) => {
+    const place = state.players.find(({ id }) => id === playerId)?.place
+    return place && roomAt(world, place)
+  }
 
   const thunderOf = (strikes: readonly Strike[]) =>
     strikes.map((strike): Cue => ({

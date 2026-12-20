@@ -223,7 +223,10 @@ describe("the manager, when the texts come", () => {
       )
       .applyEuler(new Euler(stance.body.lean, stance.body.twist, 0, "YXZ"))
       .applyEuler(new Euler(tip, turn, 0, "YXZ"))
-    const phone = new Vector3(2.5, 0.6, 4.4).sub(head)
+    const { x, y } = innWorld.rooms[bed.room]
+    const phone = new Vector3(2.5, 0.6, 4.4)
+      .add(new Vector3(x / unitsPerTile, 0, y / unitsPerTile))
+      .sub(head)
     expect(look.angleTo(phone)).toBeLessThan(0.6)
   })
 })
