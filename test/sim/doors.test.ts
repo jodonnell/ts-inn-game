@@ -25,6 +25,8 @@ const gameOf = (world: World, places: Record<string, Place>): GameState => ({
   ...createGame(world, { seed: 1, players: [] }),
   players: Object.entries(places).map(([id, place]) => ({ id, place })),
   guests: [],
+  // With them gone, it would come soon, and nobody could walk or tap.
+  report: null,
 })
 
 const placesIn = (state: GameState) =>

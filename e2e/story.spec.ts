@@ -266,15 +266,17 @@ test("two friends play the whole story, and one drops out of it and comes back",
       await cleanMud(ana, "hallway")
     })(),
     (async () => {
+      // But first he asks how the guest likes the room now.
       await goAroundDesk(bo, "p2")
-      await cleanMud(bo, "lobby", "p2")
-      // And then he asks how the guest likes the room now.
       await goOutToHallway(bo, "p2")
       await goIntoRoom(bo, "room-2", "p2")
       const { guestDestination } = innWorld.guestRooms["room-2"]
       await walkUpTo(bo, guestDestination, "Talk", "p2")
       await bo.keyboard.press("e")
       await hearOut(bo, "That's much better.")
+      await leaveRoom(bo, "room-2", "p2")
+      await goBackToLobby(bo, "p2")
+      await cleanMud(bo, "lobby", "p2")
     })(),
   ])
 
@@ -283,9 +285,37 @@ test("two friends play the whole story, and one drops out of it and comes back",
     ({ players }) => players.map(({ id, place }) => [id, place.map]),
     [
       ["p1", "hallway"],
-      ["p2", "room-2"],
+      ["p2", "lobby"],
     ],
   )
+
+  // That was the morning, and both are told the same of it.
+  const report = (page: Page) =>
+    page.getByRole("dialog", { name: "How it went" })
+  const [{ waited }] = (await getState(ana)).guests
+  // On a slow computer they wait for long, too.
+  const stars = waited === CONFIG.longWaitSteps ? 2 : 3
+  for (const page of [ana, bo]) {
+    await expect(report(page)).toBeVisible()
+    await expect(report(page)).toContainText("90")
+    await expect(
+      report(page).getByRole("img", { name: `${stars} out of 5 stars` }),
+    ).toBeVisible()
+    await expect(report(page)).toContainText("They could choose their room.")
+    await expect(report(page)).toContainText("The bed wasn't made")
+    // Nothing is left undone.
+    await expect(report(page)).not.toContainText("Left undone")
+  }
+  // Each closes it for themselves, once a press no longer counts as a slip.
+  await bothShow(({ players }) => players.map(({ reads }) => reads), [0, 0])
+  await ana.keyboard.press("e")
+  await expect(report(ana)).toBeHidden()
+  await goBackToLobby(ana)
+  await expect(report(bo)).toBeVisible()
+  await bo.keyboard.press("Escape")
+  await expect(report(bo)).toBeHidden()
+  await goOutToHallway(bo, "p2")
+
   // Both stand still by now, so window 2 no longer shows its player ahead.
   const places = ({ players }: GameState) => players.map(({ place }) => place)
   await bothShow(places, places(await getState(ana)))

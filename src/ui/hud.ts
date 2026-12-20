@@ -5,7 +5,7 @@ import { MASTER_BEDROOM } from "@/src/sim/dialogue"
 import { interactionsOf, type TapTarget } from "@/src/sim/interaction"
 import { jobsIn, type Job } from "@/src/sim/jobs"
 import { sceneAt, sceneTexts } from "@/src/sim/scene"
-import type { GameState, Player } from "@/src/sim/state"
+import type { GameState, Player, Report } from "@/src/sim/state"
 import {
   gotBackBy,
   keyToGive,
@@ -16,7 +16,7 @@ import {
 } from "@/src/sim/talking"
 import type { World } from "@/src/sim/world"
 import type { Pictures } from "./pictures"
-import type { AboutGuest, OtherRoom, TapHint, TextId } from "./words"
+import type { AboutGuest, OtherRoom, TapHint, TextId, Undone } from "./words"
 
 /** Someone in the inn. */
 export type Person = Readonly<{ kind: "player" | "guest"; id: string }>
@@ -112,6 +112,27 @@ const toldFor = (
   }
 }
 
+/** The report, with each room by what it is called. */
+export type ReportHud = Omit<Report, "undone"> &
+  Readonly<{ undone: readonly Undone[] }>
+
+const reportFor = (
+  { guestRooms }: World,
+  { report }: GameState,
+  { reads }: Player,
+  { roomPrices }: Config,
+): ReportHud | null => {
+  if (reads === undefined || report === null || typeof report === "number") {
+    return null
+  }
+  const undone = report.undone.map((room) => ({
+    room: guestRooms[room].keySlot.label,
+    isMaster: room === MASTER_BEDROOM,
+    price: roomPrices[room],
+  }))
+  return { ...report, undone }
+}
+
 /**
  * All that is shown over the game for one player, but for where it is and how
  * far jobs are: those change all the time, and this only now and then.
@@ -127,6 +148,8 @@ export type Hud = Readonly<{
   texts: TextsHud | null
   /** What they are being told, and can answer. */
   told: ToldHud | null
+  /** The report on how it went, until they close it. */
+  report: ReportHud | null
   /** What a tap and a hold would do, for the hint. Null while they work. */
   tap: TapHint | null
   hold: Job["type"] | null
@@ -199,6 +222,7 @@ export const hudOf = (
     shout: isShouting(current, config),
     texts: textsFor(current, config),
     told: toldFor(world, current, player, config),
+    report: reportFor(world, current, player, config),
     tap: tap && !isWorking ? hintFor(world, current, player, tap) : null,
     hold: hold && !isWorking ? hold.type : null,
     jobs: jobsIn(world, current, map, config)

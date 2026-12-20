@@ -232,6 +232,7 @@ describe("what someone is seen doing", () => {
       expect(told("willWaitUntilReady", "complain").pose).toBe("cross")
       expect(told("willLookAgain", "complain").pose).toBe("talk")
       expect(told("isBetter", "stay").pose).toBe("relief")
+      expect(told("settledIn", "stay").pose).toBe("relief")
     })
 
     it.each([

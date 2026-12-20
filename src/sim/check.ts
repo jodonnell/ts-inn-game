@@ -8,8 +8,10 @@ import type {
   Mud,
   Payment,
   Player,
+  Report,
   Wrong,
 } from "./state"
+import type { Reason, Stay } from "./stays"
 import type { Place, World } from "./world"
 
 /*
@@ -51,6 +53,10 @@ const listOf =
     // Spread, as `every` passes over gaps in a list.
     Array.isArray(data) && data.length <= MOST_IN_LIST && [...data].every(is)
 
+/** A list in which nothing comes twice. */
+const setOf = <T extends string>(is: Is<T>): Is<readonly T[]> =>
+  where(listOf(is), (list) => new Set(list).size === list.length)
+
 const maybe =
   <T>(is: Is<T>): Is<T | undefined> =>
   (data): data is T | undefined =>
@@ -89,7 +95,9 @@ const isPlan = keyOf<Guest["plan"]>({
   ...{ wait: 0, walk: 0, inspect: 0, stay: 0, return: 0, complain: 0 },
 })
 
-const isWrong = keyOf<Wrong>({ bed: 0, floor: 0, both: 0 })
+const WRONG: Readonly<Record<Wrong, 0>> = { bed: 0, floor: 0, both: 0 }
+const isWrong = keyOf(WRONG)
+const isReason = keyOf<Reason>({ couldChoose: 0, ...WRONG, longWait: 0 })
 
 /**
  * Whoever waits has no room yet, and only who gave up on theirs comes back.
@@ -128,6 +136,7 @@ export const stateOf = (
     place: isPlace,
     workIn: maybe(whole(0, config.tapSteps)),
     talk: maybe(recordOf({ guest: isId, line: keyOf<LineId>(DIALOGUE) })),
+    reads: maybe(whole(0, config.closeSteps)),
     skips: maybe(isTrue),
     away: maybe(isTrue),
   })
@@ -172,6 +181,18 @@ export const stateOf = (
   })
   const isHolder: Is<KeyHolder> = (data) => data === "rack" || isPerson(data)
 
+  const isReport = recordOf<Report>({
+    earned: whole(0, MOST_MONEY),
+    stay: orNull(
+      recordOf<Stay>({
+        stars: whole(config.stars.least, config.stars.most),
+        reasons: setOf(isReason),
+      }),
+    ),
+    undone: setOf(isGuestRoom),
+  })
+  const isUntil = whole(0, config.reportSteps - 1)
+
   const isState = recordOf<GameState>({
     step: whole(0, MOST_STEPS),
     playFrom: orNull(whole(0, MOST_STEPS)),
@@ -199,10 +220,13 @@ export const stateOf = (
         amount: whole(-MOST_MONEY, MOST_MONEY),
       }),
     ),
+    report: (data) => data === null || isUntil(data) || isReport(data),
   })
   if (!isState(data)) return null
 
-  const { step, playFrom, players, keys, mud, guests, payments } = data
+  const { step, playFrom, players, keys, mud, guests } = data
+  const { payments, report } = data
+  const hasReport = isReport(report)
   const ids = { player: idsOf(players), guest: idsOf(guests) }
   const talkedTo = players.flatMap(({ talk }) => talk?.guest ?? [])
   const content = idsOf(guests.filter(({ wrong }) => wrong === null))
@@ -221,6 +245,11 @@ export const stateOf = (
     // They say what was wrong, so something must have been.
     players.every(
       ({ talk }) => talk?.line !== "complaint" || !content.has(talk.guest),
+    ) &&
+    // Who reads the report has one, and talks to nobody meanwhile.
+    players.every(
+      ({ talk, reads }) =>
+        reads === undefined || (talk === undefined && hasReport),
     ) &&
     // Nobody is given back more than they paid.
     [...paid.values()].every(whole(0, MOST_MONEY)) &&

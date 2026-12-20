@@ -19,6 +19,10 @@ export type Upgrade = (state: Readonly<Record<string, unknown>>) => unknown
  * nothing to complain of but the leak, so they go to the room again and stay,
  * as if they never had.
  *
+ * A guest who has settled in by then, or left, did so by the old rules. So no
+ * report comes on that, and least of all long after. In a game that is still going
+ * it does.
+ *
  * In the opening scene nobody has a key yet, and a text says that Room 2 isn't
  * made up. So there it is as in a new game.
  */
@@ -31,12 +35,11 @@ const withFirstGuestAnew: Upgrade = ({
   const { "leak-1": _, ...beds } = fixtures as Record<string, unknown>
   void _
   const isInScene = state.playFrom === null
+  const before = guests as readonly Readonly<{ plan: unknown; room: unknown }>[]
   return {
     ...state,
     fixtures: isInScene ? { ...beds, "bed-2": { done: false, work: 0 } } : beds,
-    guests: (
-      guests as readonly Readonly<{ plan: unknown; room: unknown }>[]
-    ).map((guest) => ({
+    guests: before.map((guest) => ({
       ...guest,
       plan:
         guest.plan === "return" || guest.plan === "complain"
@@ -53,6 +56,7 @@ const withFirstGuestAnew: Upgrade = ({
     ).map(({ talk, ...player }) =>
       talk && talk.line !== "complaint" ? { ...player, talk } : player,
     ),
+    report: before.every(({ plan }) => plan === "stay") ? null : 0,
     // Written out, as the inn may have other things by the time this is read.
     litter: {
       ...{ "towels-1": isInScene, "pillow-1": isInScene },

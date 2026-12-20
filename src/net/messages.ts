@@ -83,6 +83,7 @@ export const stateIn = (message: unknown): Answer | null => {
 }
 
 const isChoice = (choice: string) =>
+  choice === "playOn" ||
   Object.values(DIALOGUE).some(({ choices }) =>
     choices.some(({ id }) => id === choice),
   )

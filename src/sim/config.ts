@@ -59,6 +59,13 @@ export type Config = Readonly<{
     least: number
     most: number
   }>
+  /** For how many steps all must be done and quiet before the report comes. */
+  reportSteps: number
+  /**
+   * For how many steps the report can't be closed at first, so that a press that
+   * was meant for something else doesn't.
+   */
+  closeSteps: number
   /** How many steps a day and night take. */
   stepsPerDay: number
   daysPerSeason: number
@@ -129,6 +136,10 @@ export const CONFIG: Config = {
     ...{ ready: 4, couldChoose: 1, complained: -2, longWait: -1 },
     ...{ least: 1, most: 5 },
   },
+  // A second and a half
+  reportSteps: 30,
+  // 0.7 seconds
+  closeSteps: 14,
   // 15 minutes
   stepsPerDay: 18000,
   daysPerSeason: 31,

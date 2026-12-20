@@ -31,6 +31,9 @@ const MOMENTS: Record<string, Moment> = {
   "in the middle of their complaint": hears("complaint"),
   "in the middle of cleaning": isCleaning,
   "in the middle of making the bed": isAtBed,
+  "as the report is about to come": ({ report }) => report === 20,
+  "as the report is read": ({ players }) =>
+    players.some(({ reads }) => reads === 1),
 }
 const APART: typeof MOMENTS = {
   "as one talks and the other works in another room": (state) =>

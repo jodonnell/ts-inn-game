@@ -42,10 +42,11 @@ const plansIn = (states: readonly GameState[]) => [
 const numbers = () => {
   const { unitsPerTile, stepsPerSecond, tapSteps, inspectSteps } = CONFIG
   const { playerHalfSize, mudEvery, mudWorkSteps, mudPatch } = CONFIG
-  const { longWaitSteps } = CONFIG
+  const { longWaitSteps, reportSteps, closeSteps } = CONFIG
   return {
     ...{ unitsPerTile, stepsPerSecond, tapSteps, inspectSteps, longWaitSteps },
     ...{ playerHalfSize, mudEvery, mudWorkSteps, mudPatch },
+    ...{ reportSteps, closeSteps },
   }
 }
 
@@ -108,11 +109,17 @@ const SHAPE = [
   "players[].place.map: string",
   "players[].place.x: number",
   "players[].place.y: number",
+  "players[].reads: number",
   "players[].skips: boolean",
   "players[].talk.guest: string",
   "players[].talk.line: string",
   "players[].workIn: number",
   "random: number",
+  "report.earned: number",
+  "report.stay.reasons[]: string",
+  "report.stay.stars: number",
+  "report.undone[]: string",
+  "report: number",
   "step: number",
 ]
 
@@ -151,6 +158,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "isBetter",
       "needsRoom",
       "reassigned",
+      "settledIn",
       "turnedAway",
       "willLookAgain",
       "willWait",
@@ -158,12 +166,14 @@ it("has a new version whenever older saves may not fit any more", () => {
       "willWaitUntilReady",
     ],
     numbers: {
+      closeSteps: 14,
       inspectSteps: 72,
       longWaitSteps: 1800,
       mudEvery: 4000,
       mudPatch: { height: 1200, width: 2400, x: -1200, y: -800 },
       mudWorkSteps: 40,
       playerHalfSize: 1600,
+      reportSteps: 30,
       stepsPerSecond: 20,
       tapSteps: 5,
       unitsPerTile: 3200,

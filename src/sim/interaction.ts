@@ -61,8 +61,9 @@ const tapTarget = (
  * The rules act on it and the hint tells it, so they agree for the same
  * state and place. A press is answered after that step's walk, which can give
  * a different answer from the hint the player last got. While they talk,
- * interact only goes on with the conversation: see talking.ts. During the
- * opening scene it only asks to skip that: see scene.ts.
+ * interact only goes on with the conversation: see talking.ts. With the report
+ * open it only closes that: see report.ts. During the opening scene it only asks
+ * to skip that: see scene.ts.
  */
 export const interactionsOf = (
   world: World,
@@ -70,7 +71,7 @@ export const interactionsOf = (
   player: Player,
   config: Config,
 ): Interactions =>
-  player.talk || state.playFrom === null
+  player.talk || player.reads !== undefined || state.playFrom === null
     ? { tap: null, hold: null }
     : {
         tap: tapTarget(world, state, player, config),

@@ -8,6 +8,7 @@ import { stepJobs } from "./jobs"
 import { tapKey, withoutKeyOf, type KeyTap } from "./keys"
 import { pickUp, type PickUpTap } from "./litter"
 import { stepPress } from "./press"
+import { stepReader, stepReport } from "./report"
 import { stepScene } from "./scene"
 import { shared } from "./shared"
 import type { GameState, Player } from "./state"
@@ -53,8 +54,8 @@ type Stepped = Readonly<{
 }>
 
 /**
- * Walks, and then acts from where that took the player. Someone talking only
- * goes on with that.
+ * Walks, and then acts from where that took the player. Someone who talks, or
+ * has the report open, only goes on with that.
  */
 const stepPlayer = (
   world: World,
@@ -65,12 +66,15 @@ const stepPlayer = (
 ): Stepped => {
   if (input.away) {
     const did = input.away === "forGood" ? { kind: "giveUpKey" as const } : null
-    return { player: goAway(before), worked: null, did }
+    return { player: goAway(before, input.away), worked: null, did }
   }
   const player = comeBack(before)
   if (player.talk) {
     const talked = stepTalk(world, state, player, player.talk, input)
     return { player: talked.player, worked: null, did: talked.outcome }
+  }
+  if (player.reads !== undefined) {
+    return { player: stepReader(player, input), worked: null, did: null }
   }
   const walked = walk(world, player, input, config)
   const { workIn } = walked
@@ -148,7 +152,7 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
   const settled = settle(state, stepped, config)
   const jobs = stepJobs(world, state, worked, config)
   const around = { ...settled, ...jobs, step: state.step }
-  return {
+  const next = {
     ...state,
     ...settled,
     ...jobs,
@@ -156,4 +160,5 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
     step: state.step + 1,
     players: shared(state.players, settled.players),
   }
+  return stepReport(world, next, config)
 }

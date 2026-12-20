@@ -78,6 +78,7 @@ const TAKEN: Partial<Record<LineId, PoseName>> = {
   complaint: "cross",
   willWaitUntilReady: "cross",
   isBetter: "relief",
+  settledIn: "relief",
 }
 
 const doneByGuest = (world: World, state: GameState, guest: Guest): Doing => {

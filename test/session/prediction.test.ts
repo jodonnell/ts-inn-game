@@ -338,6 +338,18 @@ describe("at a door", () => {
     expect(me.now()).toEqual(outOfReach)
   })
 
+  it("goes through none if the report came before that press", () => {
+    const me = startAt(hallwayEntrance)
+    me.do(NO_INPUT, press)
+    expect(me.now()).toEqual(interiorEntrance)
+    const state = stateWith(hallwayEntrance)
+    const [bob, self] = state.players
+    const { closeSteps } = CONFIG
+    const reading = { ...state, players: [bob, { ...self, reads: closeSteps }] }
+    me.receive(answerOf(reading, 1))
+    expect(me.now()).toEqual(hallwayEntrance)
+  })
+
   it("comes out right where the door leads, though they were a bit off", () => {
     const me = startAt(hallwayEntrance)
     me.receive(

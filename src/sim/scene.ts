@@ -97,7 +97,7 @@ export const sceneStrikes = (config: Config = CONFIG): readonly Strike[] => {
 
 /** Whoever is away asks for nothing, and isn't waited for. */
 const stepViewer = (player: Player, input: PlayerInput): Player => {
-  if (input.away) return goAway(player)
+  if (input.away) return goAway(player, input.away)
   const viewer = comeBack(player)
   return input.interactPressed && !viewer.skips
     ? { ...viewer, skips: true }

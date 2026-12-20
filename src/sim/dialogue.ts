@@ -16,6 +16,7 @@ export type LineId =
   | "willWaitUntilReady"
   | "willLookAgain"
   | "isBetter"
+  | "settledIn"
 
 /** Something a player can answer. */
 export type ChoiceId =
@@ -26,6 +27,8 @@ export type ChoiceId =
   | "getItReady"
   | "roomIsReady"
   | "offerOther"
+  /** It closes the report, and is no answer to anybody: see report.ts. */
+  | "playOn"
 
 /** What must be so for an answer to be there: see `isSo` in talking.ts. */
 export type Condition = "isReady" | "isNotReady" | "hasOther"
@@ -75,4 +78,5 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   willWaitUntilReady: { choices: [] },
   willLookAgain: { choices: [], outcome: "sendBack" },
   isBetter: { choices: [] },
+  settledIn: { choices: [] },
 }

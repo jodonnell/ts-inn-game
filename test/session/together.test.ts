@@ -183,6 +183,39 @@ it("has the answers of player 2 go by the latest state that came", () => {
   onPlay.mock.calls[0][0].stop()
 })
 
+it("has player 2 close the report once their own window shows it", () => {
+  const fresh = createGame(innWorld, { seed: 5, players: ["p1", "p2"] })
+  const [one, two] = fresh.players
+  const reading: GameState = {
+    ...fresh,
+    players: [one, { ...two, reads: 1 }],
+    report: { earned: 0, stay: null, undone: [] },
+  }
+  const { game, admit } = host(reading)
+  const { take, sent: states } = admit()
+  const { connection, sent } = fakeLink()
+  const takeInput = vi.fn<InputSource["takeInput"]>((asked) => ({
+    ...{ ...NO_INPUT, choice: asked?.choices.at(0) ?? null },
+  }))
+  const follow = followHost(connection, {
+    controls: { ...controls, takeInput },
+    onPlay: (game) => game.start(),
+    ...frames.options,
+  })
+  game.start()
+  const readsAfterRound = () => {
+    follow(states.at(-1))
+    frames.pass(STEP_MS)
+    take(sent.at(-1))
+    frames.pass(STEP_MS)
+    return game.getFrame().current.players[1].reads
+  }
+  // It can't be closed yet, and then only the other window knows that it can.
+  expect(readsAfterRound()).toBe(0)
+  expect(readsAfterRound()).toBeUndefined()
+  game.stop()
+})
+
 it.each([[["p2"]], [["p2", "p1", "p3"]], [["p2", "ann"]]])(
   "refuses a game that isn't between the two of them: %j",
   (players) => {

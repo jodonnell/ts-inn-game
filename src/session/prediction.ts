@@ -63,7 +63,8 @@ export const createPrediction = (
   /**
    * Once seen to go through a door, they stay there until that input has its
    * answer, or they would go back and forth. But if they can't have been at it,
-   * as another input did something else, nothing of that is left.
+   * as another input did something else, or the report came, nothing of that is
+   * left.
    */
   const stepOnce = (state: GameState, { input, number }: Sent): GameState => {
     // Nobody walks in the opening scene, and only the answer says it is over.
@@ -71,7 +72,8 @@ export const createPrediction = (
     const next = tick(world, state, { [playerId]: input })
     const [before, after] = [playerIn(state), playerIn(next)]
     const door = doors.get(number)
-    if (door && door.out === before.place.map && !before.talk) {
+    const canGo = !before.talk && before.reads === undefined
+    if (door && door.out === before.place.map && canGo) {
       const { talk: _, ...rest } = after
       void _
       const inside = { ...rest, place: door.to }

@@ -1,3 +1,4 @@
+import type { Away } from "./input"
 import type { Player } from "./state"
 
 /*
@@ -5,11 +6,16 @@ import type { Player } from "./state"
  * carry, for when they are back. Nobody else waits for them meanwhile.
  */
 
-/** The player while they are away: they stand still, and do nothing. */
-export const goAway = (player: Player): Player => {
-  const { id, place, away } = player
-  const isStill = away && Object.keys(player).length === 3
-  return isStill ? player : { id, place, away: true }
+/**
+ * The player while they are away: they stand still, and do nothing. The report
+ * stays open for them, unless they are gone for good: whoever comes in their
+ * place wasn't there for what it tells.
+ */
+export const goAway = (player: Player, how: Away): Player => {
+  const { id, place, away, reads } = player
+  const keeps = how === "briefly" && reads !== undefined
+  const isStill = away && Object.keys(player).length === (keeps ? 4 : 3)
+  return isStill ? player : { id, place, away: true, ...(keeps && { reads }) }
 }
 
 /** The same player once somebody plays them again. */

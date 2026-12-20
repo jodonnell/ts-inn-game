@@ -1,6 +1,7 @@
 import type { LineId } from "./dialogue"
 import { openingGuests } from "./opening"
 import { seedRandom } from "./random"
+import type { Stay } from "./stays"
 import type { Place, Rect, World } from "./world"
 
 export type Player = Readonly<{
@@ -17,6 +18,11 @@ export type Player = Readonly<{
    * is missing when they aren't talking. Nobody else can talk to that guest.
    */
   talk?: Readonly<{ guest: string; line: LineId }>
+  /**
+   * They have the report open, and how many steps they can't close it for yet.
+   * It is missing when they don't, so also once they have closed it.
+   */
+  reads?: number
   /** They have asked to skip the opening scene. It is missing once it is over. */
   skips?: true
   /** Their window is gone: see away.ts. It is missing while they are there. */
@@ -95,6 +101,16 @@ export type Guest = Readonly<{
  */
 export type Payment = Readonly<{ guest: string; room: string; amount: number }>
 
+/** How the morning went, as it was when the report came. */
+export type Report = Readonly<{
+  /** All that was paid, less what was given back. */
+  earned: number
+  /** How the guest's stay went, or null if they left without a room. */
+  stay: Stay | null
+  /** The guest rooms that weren't ready for anybody, by the names of their maps. */
+  undone: readonly string[]
+}>
+
 /**
  * Everything that changes during a game. It is plain JSON data, so it can be
  * sent, saved and compared, and read-only: `tick` makes the next one.
@@ -125,6 +141,12 @@ export type GameState = Readonly<{
   guests: readonly Guest[]
   /** Oldest first. */
   payments: readonly Payment[]
+  /**
+   * The report, once it has come. Until then, it is for how many steps in a row
+   * nothing has been in its way: see report.ts. It is null in a game of before
+   * there was one, if it was too late for that.
+   */
+  report: number | Report | null
 }>
 
 export type GameOptions = Readonly<{
@@ -174,5 +196,6 @@ export const createGame = (
     mud: [],
     guests: openingGuests(world),
     payments: [],
+    report: 0,
   }
 }

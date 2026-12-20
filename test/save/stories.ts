@@ -49,6 +49,13 @@ function* moveToRoom1(me: Person): Script {
   yield* me.cleanAllMud()
 }
 
+/** Their report comes, and they read and close it. */
+const closeReport = (me: Person) =>
+  me.waitUntil("the report is closed", ({ report, players }) => {
+    const isOpen = players.some(({ reads }) => reads !== undefined)
+    return typeof report !== "number" && !isOpen
+  })
+
 export const playAlone = () => {
   const alone = new Story(["ann"])
   alone.play({
@@ -57,6 +64,7 @@ export const playAlone = () => {
       yield* moveToRoom1(me)
       yield* me.goThroughDoorTo("room-2")
       yield* me.makeUpRoom2()
+      yield* closeReport(me)
     },
   })
   return alone
@@ -76,6 +84,7 @@ export const playTogether = () => {
         return keys["room-1"] === "rack"
       })
       yield* moveToRoom1(me)
+      yield* closeReport(me)
     },
     *bob(me) {
       yield* me.goThroughDoorTo("room-2")

@@ -275,7 +275,12 @@ describe("a tap at a guest", () => {
       { plan: "walk", room: "den", moved: true },
       "reassigned",
     ],
-    ["in their room", { plan: "stay", room: "den" }, "assigned"],
+    ["in their room", { plan: "stay", room: "den" }, "settledIn"],
+    [
+      "in another room",
+      { plan: "stay", room: "den", moved: true, wrong: "bed" },
+      "settledIn",
+    ],
     ["on the way back", { plan: "return", room: "den" }, "complaint"],
     ["complaining", { plan: "complain", room: "den" }, "complaint"],
     [
@@ -493,6 +498,8 @@ describe("turning a guest away", () => {
       step: 2,
       players: [{ id: "ann", place: below }, start.players[1]],
       guests: [],
+      // That comes soon now.
+      report: 1,
     })
   })
 
@@ -604,7 +611,7 @@ describe("a tap at a guest while carrying a key", () => {
 
   it.each([
     ["walk", "assigned"],
-    ["stay", "assigned"],
+    ["stay", "settledIn"],
     ["return", "complaint"],
   ] as const)("keeps the key from a guest whose plan is %s", (plan, line) => {
     const keys = { den: gusHas, loft: annHas } as const

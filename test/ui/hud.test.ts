@@ -436,3 +436,35 @@ it("shows who else in the room is away, but not in the opening scene", () => {
   const scene = gameWith(players, { playFrom: null })
   expect(hudFor(scene)!.away).toEqual([])
 })
+
+describe("the report", () => {
+  const report = {
+    earned: 50,
+    stay: { stars: 4, reasons: [] },
+    undone: ["room-1", "room-2"],
+  }
+  it("is there for whoever has it open, with what is undone by its name and price", () => {
+    const place = BY_GUEST
+    const state = gameWith(
+      { ann: { place, reads: 3 }, bob: { place } },
+      { report },
+    )
+    expect(hudFor(state)).toMatchObject({
+      report: {
+        ...{ earned: 50, stay: report.stay },
+        undone: [
+          { room: "1", isMaster: false, price: 50 },
+          { room: "2", isMaster: true, price: 90 },
+        ],
+      },
+    })
+    expect(hudFor(state, "bob")!.report).toBeNull()
+  })
+
+  it("leaves nothing for E to do but to close it", () => {
+    for (const place of [BY_GUEST, BY_BED]) {
+      const state = gameWith({ ann: { place, reads: 0 } }, { report })
+      expect(hudFor(state)).toMatchObject({ tap: null, hold: null })
+    }
+  })
+})

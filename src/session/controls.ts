@@ -1,6 +1,6 @@
 import type { ChoiceId } from "@/src/sim/dialogue"
 import type { Direction, PlayerInput } from "@/src/sim/input"
-import type { Told } from "@/src/sim/talking"
+import type { Asked } from "@/src/sim/report"
 
 /** What a key or button does. Directions go by the screen. */
 export type Action = "up" | "down" | "left" | "right" | "interact"
@@ -27,9 +27,10 @@ export type InputSource = Readonly<{
   update: () => void
   /**
    * What the player does in the next step, given what they are being told, if
-   * they are talking. Each press is given only once.
+   * they are talking, or that they have the report open. Each press is given only
+   * once.
    */
-  takeInput: (told: Told | null) => PlayerInput
+  takeInput: (told: Asked | null) => PlayerInput
   /**
    * Forgets everything, so what was pressed before the game or a menu could
    * take it does nothing. What is still down counts once it goes down anew.
@@ -76,7 +77,7 @@ const directionOf = (value: number) => Math.sign(value) as Direction
 /** One player's controls, from every device they can use. */
 export const createControls = (devices: readonly InputDevice[]): Controls => {
   /** What the player was being told in the last step. */
-  let told: Told | null = null
+  let told: Asked | null = null
   let cursor: ChoiceId | null = null
   let chosen: ChoiceId | null = null
   let goesOn = false

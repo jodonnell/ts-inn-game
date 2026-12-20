@@ -341,8 +341,14 @@ export class Story {
       script: fromTheLobby(new Person(this, id), script),
     }))
     for (;;) {
-      // Everyone decides from the state before the step.
-      const turns = running.map(({ id, script }) => ({ id, ...script.next() }))
+      // Everyone decides from the state before the step. Who gets the report
+      // closes it, and then goes on with what they were doing.
+      const turns = running.map(({ id, script }) => {
+        const { reads } = this.state.players.find((each) => each.id === id)!
+        return reads === undefined
+          ? { id, ...script.next() }
+          : { id, done: false, value: { ...NO_INPUT, choice: "playOn" } }
+      })
       if (turns.every(({ done }) => done)) return
       if (this.state.step >= STORY_STEPS) {
         const busy = turns.filter(({ done }) => !done).map(({ id }) => id)

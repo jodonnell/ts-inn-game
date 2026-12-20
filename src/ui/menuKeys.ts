@@ -1,6 +1,7 @@
 import {
   useEffect,
   useLayoutEffect,
+  useRef,
   type KeyboardEvent as KeyPress,
   type MouseEvent as Click,
   type RefObject,
@@ -83,6 +84,24 @@ export const ONE_PRESS = {
     const isText = (event.target as Element).closest("input, label, .code")
     if (!isText) event.preventDefault()
   },
+}
+
+/**
+ * Gives the focus back to what had it, once whatever calls this is gone. Call it
+ * before `useScreenFocus`, which takes it.
+ */
+export const useFocusBack = () => {
+  const before = useRef<Element | null>(null)
+  useLayoutEffect(() => {
+    before.current = document.activeElement
+  }, [])
+  // Only once the screen is as it will be: what is still inert can't have it.
+  useEffect(
+    () => () => {
+      if (before.current instanceof HTMLElement) before.current.focus()
+    },
+    [],
+  )
 }
 
 /**

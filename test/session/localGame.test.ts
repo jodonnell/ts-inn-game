@@ -158,6 +158,19 @@ describe("a game on this computer", () => {
     expect(ben.takeInput).toHaveBeenLastCalledWith(null)
   })
 
+  it("asks the controls of who has the report open to close it", () => {
+    const start = createGame(innWorld, { seed: 7, players: ["ana"] })
+    const report = { earned: 0, stay: null, undone: [] }
+    const players = [{ ...start.players[0], reads: 0 }]
+    const ana = playerWho({ choice: "playOn" })
+    newGame({ ana }, false, { ...start, players, report }).start()
+    frame(STEP_MS)
+    const asked = { line: "report", choices: ["playOn"] }
+    expect(ana.takeInput).toHaveBeenLastCalledWith(asked)
+    frame(STEP_MS)
+    expect(ana.takeInput).toHaveBeenLastCalledWith(null)
+  })
+
   it("looks at the controls in every frame, so no quick press is missed", () => {
     const ana = playerWho()
     newGame({ ana }).start()

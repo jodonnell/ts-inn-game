@@ -31,8 +31,8 @@ describe.each(LOCALES)("the words in %s", (locale) => {
       ...lineIds.map((id) => words.line(id, ABOUT)),
       ...choiceIds.map((id) => words.choice(id, OTHER)),
     ]
-    expect(all).toHaveLength(18)
-    expect(new Set(all).size).toBe(18)
+    expect(all).toHaveLength(19)
+    expect(new Set(all).size).toBe(19)
     // A missing one would show its key.
     for (const text of all) expect(text).toMatch(/^\S+ .+[.?]$/)
   })
@@ -110,6 +110,16 @@ it("has a guest who chose the master bedroom say what they wait for", () => {
   expect(said).toEqual([
     "How kind of you to ask! Then I'd love the master bedroom. I can wait until it's ready.",
     "¡Qué amable de su parte preguntarme! Entonces me encantaría la habitación principal. Puedo esperar hasta que esté lista.",
+  ])
+})
+
+it("has a guest who has settled in speak of no key or money", () => {
+  const said = LOCALES.map((each) =>
+    createWords(each).line("settledIn", { ...ABOUT, gotBack: 40 }),
+  )
+  expect(said).toEqual([
+    "I'm just glad to be out of that storm. Now all I want is to sleep.",
+    "Me alegro de estar a salvo de esa tormenta. Ahora solo quiero dormir.",
   ])
 })
 
@@ -350,3 +360,75 @@ it("shows a name just as it is, whatever is in it", () => {
   expect(createWords("en").friend("isReady", name)).toContain(name)
   expect(createWords("en").skipWaiting(name)).toContain(name)
 })
+
+describe.each([
+  [
+    "en",
+    ["How it went", "Money earned", "The guest's stay", "Left undone"],
+    ["Their room was ready.", "The guest left without a room."],
+    [
+      "They could choose their room.",
+      "The bed wasn't made.",
+      "There was still stuff on the floor.",
+      "The bed wasn't made, and there was still stuff on the floor.",
+      "They waited a long time.",
+    ],
+    ["2 out of 5 stars", "1 out of 5 stars"],
+    [
+      "The master bedroom isn't made up. It pays 90.",
+      "Room 1 isn't made up. It pays 50.",
+    ],
+    "Play on",
+  ],
+  [
+    "es",
+    [
+      "Cómo ha ido",
+      "Dinero ganado",
+      "La estancia del huésped",
+      "Quedó pendiente",
+    ],
+    ["Su habitación estaba lista.", "El huésped se fue sin habitación."],
+    [
+      "Pudo elegir su habitación.",
+      "La cama estaba sin hacer.",
+      "Había cosas tiradas por el suelo.",
+      "La cama estaba sin hacer y había cosas tiradas por el suelo.",
+      "Esperó mucho tiempo.",
+    ],
+    ["2 de 5 estrellas", "1 de 5 estrellas"],
+    [
+      "La habitación principal está sin hacer. Por ella se pagan 90.",
+      "La habitación 1 está sin hacer. Por ella se pagan 50.",
+    ],
+    "Seguir jugando",
+  ],
+] as const)(
+  "the report in %s",
+  (locale, headings, ends, reasons, stars, undone, playOn) => {
+    const words = createWords(locale)
+
+    it("says what each part of it is, and how it ended", () => {
+      const ids = ["title", "earned", "stay", "undone"] as const
+      expect(ids.map(words.report)).toEqual(headings)
+      expect((["ready", "leftWithout"] as const).map(words.report)).toEqual(
+        ends,
+      )
+      expect(words.choice("playOn", null)).toBe(playOn)
+    })
+
+    it("gives each reason for the stars, and reads them out", () => {
+      const all = ["couldChoose", "bed", "floor", "both", "longWait"] as const
+      expect(all.map(words.reason)).toEqual(reasons)
+      expect([2, 1].map(words.stars)).toEqual(stars)
+    })
+
+    it("says which room isn't made up, and what it pays", () => {
+      const rooms = [
+        { room: "2", isMaster: true, price: 90 },
+        { room: "1", isMaster: false, price: 50 },
+      ]
+      expect(rooms.map(words.notMadeUp)).toEqual(undone)
+    })
+  },
+)

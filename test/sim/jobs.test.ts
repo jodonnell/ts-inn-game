@@ -73,6 +73,8 @@ const gameOf = (
   ...createGame(inWorld, { seed: 1, players: [] }),
   players: Object.entries(places).map(([id, place]) => ({ id, place })),
   guests: [],
+  // With them gone, it would come soon, and nobody could walk or tap.
+  report: null,
   mud,
 })
 

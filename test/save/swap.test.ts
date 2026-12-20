@@ -9,10 +9,17 @@ import { playTogether } from "./stories"
 
 const players = ["ann", "bob"]
 const scene = createGame(innWorld, { seed: 1, players, scene: true })
+const played = playTogether().history
 /** A scene that one of two has asked to skip, and a whole story of theirs. */
 const states = [
   tick(innWorld, scene, { ann: { ...NO_INPUT, interactPressed: true } }),
-  ...playTogether().history,
+  ...played,
+  /** One of them has closed the report. */
+  ...played
+    .filter(({ players }) => players.every(({ reads }) => reads === 0))
+    .map((state) =>
+      tick(innWorld, state, { ann: { ...NO_INPUT, choice: "playOn" } }),
+    ),
 ]
 
 /** The same with each name in it changed for the other, wherever it stands. */

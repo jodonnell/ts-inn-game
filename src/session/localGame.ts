@@ -1,7 +1,7 @@
 import { NO_INPUT } from "@/src/sim/input"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
-import { toldTo } from "@/src/sim/talking"
+import { askedOf } from "@/src/sim/report"
 import { tick } from "@/src/sim/tick"
 import type { Point } from "@/src/sim/world"
 import type { InputSource } from "./controls"
@@ -77,7 +77,7 @@ export const createLocalGame = ({
       const taken = Object.fromEntries(
         Object.entries(players).map(([id, source]) => [
           id,
-          source.takeInput(toldTo(innWorld, current, id)),
+          source.takeInput(askedOf(innWorld, current, id)),
         ]),
       )
       previous = current

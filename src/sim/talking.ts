@@ -126,13 +126,17 @@ export const talkTapsFrom = (
       : []
   })
 
-/** What a guest says first when someone starts talking to them. */
+/**
+ * What a guest says first when someone starts talking to them. Thanks for a key
+ * are only for the way to its room, as they tell of money too.
+ */
 const greetingOf = ({ plan, moved, wrong }: Guest): LineId => {
   if (plan === "wait") return "needsRoom"
   if (plan === "return" || plan === "complain") return "complaint"
+  const isBack = wrong !== null && !moved
+  if (plan === "stay") return isBack ? "isBetter" : "settledIn"
   if (moved) return "reassigned"
-  if (wrong === null) return "assigned"
-  return plan === "stay" ? "isBetter" : "willLookAgain"
+  return isBack ? "willLookAgain" : "assigned"
 }
 
 type Handover = Pick<GameState, "keys" | "guests" | "payments">

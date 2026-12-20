@@ -105,7 +105,13 @@ Each is a commit, test first, and the story test for two players (`e2e/story.spe
       **From 6, for item 7:** the room is called `masterBedroom` in `src/ui/words.ts`, and which one that is says
       `MASTER_BEDROOM` in `src/sim/dialogue.ts`.
 
-- [ ] 7 **The score at the end.**
+- [x] 7 **The score at the end.**
+
+      **From 7, for later:** the report is `report` in the state, made once by `src/sim/report.ts` of how things are
+      at that moment. `reads` of a player says that they have it open. A real end of the day can set off the same.
+
+      - It knows one guest. With more, it needs the stay of each.
+      - Games saved by version 1 in which the guest had settled in, or left, never get one.
 
 ## Decided
 

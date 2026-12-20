@@ -10,6 +10,7 @@ import { GameMenu, useGameMenu, type GameMenuOptions } from "./GameMenu"
 import { createHud, type Hud, type StartedJob } from "./hud"
 import { News } from "./News"
 import { useEachPicture, type Pictures } from "./pictures"
+import { Report } from "./Report"
 import { SkipScene } from "./SkipScene"
 import { StaffTexts } from "./StaffTexts"
 import type { Words } from "./words"
@@ -99,8 +100,9 @@ export const GameHud = ({
   )
   const overShout = useMemo(() => overManager(world), [world])
   const hud = useSyncExternalStore(pictures.watch, getHud)
-  // The scene ends by itself, and a conversation with its last line.
-  const canOpen = Boolean(menu && hud && !hud.scene && !hud.told)
+  // The scene ends by itself, a conversation with its last line, and the report
+  // with Escape too.
+  const canOpen = Boolean(menu && hud && !hud.scene && !hud.told && !hud.report)
   const { isOpen, open, close } = useGameMenu(menu, canOpen)
   useLayoutEffect(() => {
     if (!isOpen) return
@@ -109,13 +111,14 @@ export const GameHud = ({
   }, [isOpen, onMenu])
   if (!hud) return null
   const over = (
-    <div className="hud" inert={isOpen}>
+    <div className="hud" inert={isOpen || hud.report !== null}>
       {hud.clock && (
         <p className="clock note">
           {words.date(hud.clock)} <time>{words.time(hud.clock)}</time>
         </p>
       )}
-      {(canOpen || isOpen) && (
+      {/* Under the report too, for the focus to go back to it. */}
+      {(canOpen || isOpen || (menu && hud.report)) && (
         <button
           type="button"
           className="open-menu"
@@ -188,6 +191,9 @@ export const GameHud = ({
   return (
     <>
       {over}
+      {hud.report && !isOpen && (
+        <Report report={hud.report} words={words} controls={controls} />
+      )}
       {menu && isOpen && (
         <GameMenu
           words={words}

@@ -4,6 +4,7 @@ import type { Clock, Season, Weekday } from "@/src/sim/clock"
 import type { ChoiceId, LineId } from "@/src/sim/dialogue"
 import type { Job } from "@/src/sim/jobs"
 import type { Wrong } from "@/src/sim/state"
+import type { Reason } from "@/src/sim/stays"
 import type { Litter } from "@/src/sim/world"
 import type { SaveProblem } from "@/src/save/format"
 import type { BringInProblem } from "@/src/session/menu"
@@ -39,6 +40,17 @@ export type OtherRoom = Readonly<{
   room: string
   back: number
 }>
+
+/** A guest room that isn't ready, and what it pays. */
+export type Undone = Readonly<{
+  /** Its number. */
+  room: string
+  isMaster: boolean
+  price: number
+}>
+
+/** What the report says besides numbers and reasons: its headings come first. */
+type ReportId = "title" | "earned" | "stay" | "undone" | "ready" | "leftWithout"
 
 /** What the staff text in the opening scene: one is sick, and one quits. */
 export type TextId = "sick" | "quits"
@@ -169,6 +181,13 @@ type Language = Readonly<{
   /** The line `reassigned` of someone who got money back. */
   paidBack: string
   choice: Texts<ChoiceId>
+  report: Texts<ReportId>
+  /** Why a guest's stay has its stars. */
+  reason: Texts<Reason>
+  /** For screen readers: on screen they are drawn. */
+  stars: string
+  notMadeUp: string
+  masterNotMadeUp: string
   tap: Texts<Exclude<TapHint["kind"], "pickUp">>
   /** The same for the master bedroom, by its number and as such. */
   tapMaster: Texts<AboutRoom>
@@ -237,6 +256,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       willLookAgain: "Thank you. Then I'll go and have another look.",
       isBetter:
         "That's much better. Thank you for making it up. Now I can finally rest.",
+      settledIn:
+        "I'm just glad to be out of that storm. Now all I want is to sleep.",
     },
     complaint: {
       bed: "Excuse me, but the bed wasn't made. I can't sleep in there like that.",
@@ -254,7 +275,26 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       getItReady: "I'll get it ready.",
       roomIsReady: "Your room is ready now.",
       offerOther: "Room {{room}} is ready now. You get {{back}} back.",
+      playOn: "Play on",
     },
+    report: {
+      title: "How it went",
+      earned: "Money earned",
+      stay: "The guest's stay",
+      undone: "Left undone",
+      ready: "Their room was ready.",
+      leftWithout: "The guest left without a room.",
+    },
+    reason: {
+      couldChoose: "They could choose their room.",
+      bed: "The bed wasn't made.",
+      floor: "There was still stuff on the floor.",
+      both: "The bed wasn't made, and there was still stuff on the floor.",
+      longWait: "They waited a long time.",
+    },
+    stars: "{{stars}} out of 5 stars",
+    notMadeUp: "Room {{room}} isn't made up. It pays {{price}}.",
+    masterNotMadeUp: "The master bedroom isn't made up. It pays {{price}}.",
     tap: {
       talk: "Talk",
       giveKey: "Give the Room {{room}} key",
@@ -502,6 +542,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       willLookAgain: "Gracias. Entonces iré a verla otra vez.",
       isBetter:
         "Así está mucho mejor. Gracias por prepararla. Por fin podré descansar.",
+      settledIn:
+        "Me alegro de estar a salvo de esa tormenta. Ahora solo quiero dormir.",
     },
     complaint: {
       bed: "Disculpe, pero la cama estaba sin hacer. Así no puedo dormir ahí.",
@@ -520,7 +562,28 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       roomIsReady: "Su habitación ya está lista.",
       offerOther:
         "La habitación {{room}} ya está lista. Le devolvemos {{back}}.",
+      playOn: "Seguir jugando",
     },
+    report: {
+      title: "Cómo ha ido",
+      earned: "Dinero ganado",
+      stay: "La estancia del huésped",
+      undone: "Quedó pendiente",
+      ready: "Su habitación estaba lista.",
+      leftWithout: "El huésped se fue sin habitación.",
+    },
+    reason: {
+      couldChoose: "Pudo elegir su habitación.",
+      bed: "La cama estaba sin hacer.",
+      floor: "Había cosas tiradas por el suelo.",
+      both: "La cama estaba sin hacer y había cosas tiradas por el suelo.",
+      longWait: "Esperó mucho tiempo.",
+    },
+    stars: "{{stars}} de 5 estrellas",
+    notMadeUp:
+      "La habitación {{room}} está sin hacer. Por ella se pagan {{price}}.",
+    masterNotMadeUp:
+      "La habitación principal está sin hacer. Por ella se pagan {{price}}.",
     tap: {
       talk: "Hablar",
       giveKey: "Dar la llave de la habitación {{room}}",
@@ -774,6 +837,11 @@ export const createWords = (locale: Locale) => {
     },
     choice: (id: ChoiceId, other: OtherRoom | null) =>
       i18n.t(`choice.${id}`, { ...other }),
+    report: (id: ReportId) => i18n.t(`report.${id}`),
+    reason: (reason: Reason) => i18n.t(`reason.${reason}`),
+    stars: (stars: number) => i18n.t("stars", { stars }),
+    notMadeUp: ({ isMaster, ...about }: Undone) =>
+      i18n.t(isMaster ? "masterNotMadeUp" : "notMadeUp", about),
     tap: (hint: TapHint) => {
       if (hint.kind === "pickUp") return i18n.t(`pickUp.${hint.thing}`)
       const isOfMaster = "isMaster" in hint && hint.isMaster

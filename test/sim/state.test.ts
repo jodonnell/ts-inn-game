@@ -41,6 +41,7 @@ describe("createGame", () => {
         },
       ],
       payments: [],
+      report: 0,
     })
   })
 

@@ -140,7 +140,7 @@ describe("a guest given room 1", () => {
         expect(me.self.place.map).toBe(ROOM_1)
         expect(story.state.mud).toEqual(mud)
         yield* me.goAndTap(theGuest)
-        yield* me.hearOut("assigned")
+        yield* me.hearOut("settledIn")
         yield* me.goThroughDoorTo("hallway")
 
         yield* me.goTo(both(doorTo(ROOM_1), someMud))

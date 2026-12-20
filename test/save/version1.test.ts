@@ -68,6 +68,8 @@ describe.each(inPlay)("a game of version 1, %s", (_, save) => {
           ...{ "towels-1": false, "pillow-1": false },
           ...{ "bottle-1": false, "tray-1": false },
         },
+        // It tells nothing of a guest who settled in, or left, by the old rules.
+        report: guests.every(({ plan }) => plan === "stay") ? null : 0,
       },
       ...("game" in save && { game: save.game }),
     })
@@ -91,7 +93,7 @@ describe.each(inScene)("a game of version 1, %s", (_, save) => {
     })
     expect(state).toEqual({
       ...save.state,
-      ...{ fixtures, litter },
+      ...{ fixtures, litter, report: 0 },
       guests: save.state.guests.map((guest) => ({
         ...{ ...guest, asked: false, wrong: null, waited: null },
       })),
@@ -165,5 +167,31 @@ it("still reads a code of version 1", async () => {
   expect(await readSaveCode(CODE)).toEqual({
     ...readSave(JSON.stringify(save)),
     ok: true,
+  })
+})
+
+describe("the report, which version 1 didn't have", () => {
+  /** The same game a while later, once somebody has cleaned all the floors. */
+  const cleaned = (name: keyof typeof saves) =>
+    goOn({ ...goOn(open(saves[name]), {}, MINUTE), mud: [] }, {}, MINUTE)
+
+  it.each([
+    "alone, with the guest in room 1",
+    "alone, while cleaning up",
+    "alone, after the guest has gone",
+    "together, at the end",
+  ] as const)("never comes if the guest was seen to already: %s", (name) => {
+    const { report, players } = cleaned(name)
+    expect(report).toBeNull()
+    for (const player of players) expect(player).not.toHaveProperty("reads")
+  })
+
+  it("comes in a game that is still going", () => {
+    const { report, players } = cleaned("alone, as the guest walks to room 2")
+    expect(report).toEqual({
+      ...{ earned: 50, undone: [] },
+      stay: { stars: 4, reasons: [] },
+    })
+    expect(players[0].reads).toBe(0)
   })
 })

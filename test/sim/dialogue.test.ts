@@ -6,6 +6,7 @@ describe("the dialogue", () => {
   it("has no line that nobody can say, or choice to one that isn't there", () => {
     const starts = [
       ...["needsRoom", "assigned", "reassigned", "complaint", "isBetter"],
+      "settledIn",
     ]
     const answers = Object.values(DIALOGUE).flatMap(({ choices }) =>
       choices.map(({ next }) => next),

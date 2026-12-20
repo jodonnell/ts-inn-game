@@ -780,6 +780,137 @@
   margin-top: 0.8em;
 }
 
+/* On how the morning went: in the middle, with the game still to be seen */
+.report {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  box-sizing: border-box;
+  padding: 0.75rem;
+  background: rgb(11 15 26 / 35%);
+  user-select: none;
+  place-items: center;
+}
+
+/* Only what it tells scrolls, where it doesn't fit: never the button away */
+.report .note {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9em;
+  box-sizing: border-box;
+  width: min(24em, 100%);
+  max-height: calc(100vh - 1.5rem);
+  max-height: calc(100dvh - 1.5rem);
+  padding: 1.1em 1.4em 1.2em;
+  font-size: 1.1em;
+}
+
+.report h2 {
+  font-size: 1.5em;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.report dl {
+  min-height: 0;
+  margin: 0;
+  overflow-y: auto;
+}
+
+.report dt {
+  color: var(--accent);
+}
+
+.report dd {
+  margin: 0.1em 0 0;
+  text-wrap: pretty;
+}
+
+.report dd + dt {
+  margin-top: 0.8em;
+}
+
+.report .earned {
+  font-size: 1.5em;
+  font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.stars {
+  display: inline-flex;
+  gap: 0.2em;
+  font-size: 1.5em;
+  vertical-align: top;
+}
+
+.stars i {
+  width: 1em;
+  height: 1em;
+  background: rgb(143 95 64 / 25%);
+  clip-path: polygon(
+    50% 2%,
+    64% 35%,
+    100% 38%,
+    72% 61%,
+    81% 96%,
+    50% 77%,
+    19% 96%,
+    28% 61%,
+    0 38%,
+    36% 35%
+  );
+}
+
+.stars [data-is-given="true"] {
+  background: #d08a1d;
+}
+
+.report button {
+  flex: none;
+  align-self: center;
+  padding: 0.45em 1.6em;
+  border: 2px solid #7d3020;
+  border-radius: 0.6em;
+  background: var(--accent);
+  color: #fff6e6;
+  font: inherit;
+  cursor: pointer;
+}
+
+.report button:hover {
+  background: #953b27;
+}
+
+.report button:focus-visible {
+  outline: 3px solid #f0b465;
+  outline-offset: 3px;
+}
+
+/* All of it at once, in a window as low as this */
+@media (max-height: 400px) {
+  .report .note {
+    gap: 0.45em;
+    padding: 0.6em 1.2em 0.7em;
+    font-size: 0.95em;
+  }
+
+  .report h2,
+  .report .earned,
+  .stars {
+    font-size: 1.2em;
+  }
+
+  .report dd + dt {
+    margin-top: 0.35em;
+  }
+
+  .report button {
+    padding-block: 0.25em;
+  }
+}
+
 /* With the colours of the system, which replace all of those above */
 @media (forced-colors: active) {
   .conversation button[aria-current="true"] {
@@ -789,11 +920,49 @@
     color: HighlightText;
     forced-color-adjust: none;
   }
+
+  .stars [data-is-given] {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+
+  /* Only the edge of the same star, as there is no paler colour to rely on */
+  .stars [data-is-given="false"] {
+    clip-path: polygon(
+      evenodd,
+      50% 2%,
+      64% 35%,
+      100% 38%,
+      72% 61%,
+      81% 96%,
+      50% 77%,
+      19% 96%,
+      28% 61%,
+      0% 38%,
+      36% 35%,
+      50% 2%,
+      50% 24%,
+      58% 43%,
+      80% 45%,
+      63% 59%,
+      69% 80%,
+      50% 69%,
+      31% 80%,
+      37% 59%,
+      20% 45%,
+      42% 43%,
+      50% 24%
+    );
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .conversation {
     animation: conversation-opens 0.14s ease-out;
+  }
+
+  .report {
+    animation: appears 0.2s ease-out;
   }
 
   .skip button {

@@ -12,7 +12,7 @@ import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
-import type { Told } from "@/src/sim/talking"
+import type { Asked } from "@/src/sim/report"
 import { createFakeChannels } from "../net/fakeChannel"
 import { fakeFrames, setVisibility } from "./fakeFrames"
 import { fakeLink } from "./fakeLink"
@@ -57,7 +57,7 @@ const openWindow = async (
   const release = vi.fn()
   const views: SeatView[] = []
   const heard: string[] = []
-  const heardOf: (Told | null)[] = []
+  const heardOf: (Asked | null)[] = []
   /** What the player does next, and then does on and on. */
   let plan: Partial<PlayerInput>[] = []
   let always: Partial<PlayerInput> = {}

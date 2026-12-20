@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import {
+  createGame,
+  type GameState,
+  type Guest,
+  type Report,
+} from "@/src/sim/state"
 
 const game = createGame(innWorld, { seed: 1, players: ["ann", "bob"] })
 const [ann, bob] = game.players
@@ -66,6 +71,27 @@ describe("stateOf", () => {
       expect(read(copy(complaining))).toEqual(complaining)
     },
   )
+
+  const REPORT: Report = {
+    ...{ earned: 50, undone: ["room-2"] },
+    stay: { stars: 2, reasons: ["couldChoose", "both", "longWait"] },
+  }
+  const reported = {
+    ...{ ...game, report: REPORT },
+    players: [{ ...ann, reads: CONFIG.closeSteps }, bob],
+  }
+
+  it("takes the report, before it comes, as it is read, and where there is none", () => {
+    const none = { ...REPORT, stay: null, undone: [] }
+    for (const each of [
+      reported,
+      { ...reported, report: none },
+      { ...reported, report: { ...REPORT, earned: 90 } },
+      { ...game, report: CONFIG.reportSteps - 1 },
+      { ...game, report: null },
+    ])
+      expect(read(copy(each))).toEqual(each)
+  })
 
   it.each([undefined, null, 1, "state", [], [state], {}, () => state])(
     "takes %o for no state",
@@ -263,5 +289,45 @@ describe("stateOf", () => {
   it("takes a payment of a guest who has left since", () => {
     const left = { ...game, payments: [{ ...payment, guest: "someone" }] }
     expect(read(left)).toBe(left)
+  })
+
+  const withReport = (change: object) => ({
+    report: { ...REPORT, ...change },
+  })
+  const withStay = (change: object) =>
+    withReport({ stay: { ...REPORT.stay, ...change } })
+  const withReader = (change: object) => ({
+    players: [{ ...ann, reads: 0, ...change }, bob],
+  })
+  const talk = { guest: guest.id, line: "assigned" }
+  // Or it would be refused for that alone.
+  const nobodyReads = { players: [ann, bob] }
+
+  it.each<[string, object]>([
+    [
+      "that should be there by now",
+      { ...nobodyReads, report: CONFIG.reportSteps },
+    ],
+    ["that is further off than ever", { ...nobodyReads, report: -1 }],
+    ["of less than nothing earned", withReport({ earned: -1 })],
+    ["of no stars", withStay({ stars: 0 })],
+    ["of too many stars", withStay({ stars: 6 })],
+    ["of half a star", withStay({ stars: 2.5 })],
+    ["for a reason nobody has", withStay({ reasons: ["smell"] })],
+    ["for one reason twice", withStay({ reasons: ["bed", "bed"] })],
+    ["of a room nobody can have", withReport({ undone: ["hallway"] })],
+    ["of one room twice", withReport({ undone: ["room-2", "room-2"] })],
+    ["with something else in it", withReport({ tip: 5 })],
+    ["that can't be closed for too long", withReader({ reads: 15 })],
+    ["that could be closed long ago", withReader({ reads: -1 })],
+    ["that is read before it comes", { report: 3 }],
+    ["that is read where there is none", { report: null }],
+    ["that is read in a conversation", withReader({ talk })],
+  ])("refuses a report %s", (_, change) => {
+    const { plan, room, waited } = guest
+    const guests = [{ ...game.guests[0], plan, room, waited }]
+    const right = { ...reported, guests }
+    expect(read(right)).toBe(right)
+    expect(read({ ...right, ...change })).toBeNull()
   })
 })
