@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { inviteLink } from "@/src/net/rooms"
-import type { Words } from "./words"
+import type { MenuId, Words } from "./words"
 
 type InviteProps = Readonly<{ words: Words; code: string }>
 
@@ -16,14 +16,26 @@ export const Code = ({ words, code }: InviteProps) => (
 )
 
 /**
- * Copies the link that leads to a room, or shows it where the browser doesn't
- * let it. During a game it never takes the focus, as the keys are the game's.
+ * Copies a text, or shows it where the browser doesn't let it. During a game it
+ * never takes the focus, as the keys are the game's.
  */
-export const CopyLink = ({
+export const CopyText = ({
   words,
-  code,
+  text,
+  copyId,
+  copiedId,
+  fieldId,
   isInGame = false,
-}: InviteProps & Readonly<{ isInGame?: boolean }>) => {
+}: Readonly<{
+  words: Words
+  text: string
+  /** What the button says, and what is said once it has copied. */
+  copyId: MenuId
+  copiedId: MenuId
+  /** What the text is, where it is shown. */
+  fieldId: MenuId
+  isInGame?: boolean
+}>) => {
   const [copy, setCopy] = useState<"copied" | "failed" | null>(null)
   const field = useRef<HTMLInputElement>(null)
   useEffect(() => {
@@ -31,11 +43,10 @@ export const CopyLink = ({
     field.current?.focus()
     field.current?.select()
   }, [copy, isInGame])
-  const link = inviteLink(window.location.href, code)
   const onCopy = async () => {
     try {
       // Without https there is no clipboard.
-      await navigator.clipboard.writeText(link)
+      await navigator.clipboard.writeText(text)
       setCopy("copied")
     } catch {
       setCopy("failed")
@@ -52,19 +63,35 @@ export const CopyLink = ({
         }}
         onClick={() => void onCopy()}
       >
-        {words.menu("copy")}
+        {words.menu(copyId)}
       </button>
       <p className="copied" aria-live="polite">
-        {copy && words.menu(copy === "copied" ? "copied" : "notCopied")}
+        {copy && words.menu(copy === "copied" ? copiedId : "notCopied")}
       </p>
       {copy === "failed" && (
         <input
           ref={field}
           readOnly
-          value={link}
-          aria-label={words.menu("link")}
+          value={text}
+          aria-label={words.menu(fieldId)}
         />
       )}
     </>
   )
 }
+
+/** Copies the link that leads to a room. */
+export const CopyLink = ({
+  words,
+  code,
+  isInGame,
+}: InviteProps & Readonly<{ isInGame?: boolean }>) => (
+  <CopyText
+    words={words}
+    text={inviteLink(window.location.href, code)}
+    copyId="copy"
+    copiedId="copied"
+    fieldId="link"
+    isInGame={isInGame}
+  />
+)

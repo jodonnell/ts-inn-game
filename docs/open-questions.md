@@ -149,6 +149,15 @@
 - (4.2b) Whoever hosts a friend's copy is the first manager in it, and looks like it: the two change clothes, but not places or keys. Default: so.
 - (4.2b) The friend is told that either of them can host the game again if their own browser has it saved. Whether the host's has too, they can't know. Default: so, as it nearly always has.
 - (4.2b) Nothing in the lobby says whether the game is a new one or goes on. Should it, for the friend? Default: not yet.
+- (4.3) A save code is 350 to 710 characters, which fits in one chat message. Offer it as a file too? Default: no, it's short enough to paste.
+- (4.3) The game stays on the first computer as well, so it can go on in both places, and the two then differ. Take it away there? Default: no, as a code that got lost would lose the game.
+- (4.3) A code is of the moment it is made, and can be used as often as one likes, also to go back to that moment. Default: fine, a save was never a secret.
+- (4.3) Bringing in a code always asks if a game of the same kind is saved, also if it is the very same one at the same time. Default: so, as it's one press more and never a surprise.
+- (4.3) A game that a code's takes the place of is gone, as with a new game. Only one that can't be read is put aside. Default: so.
+- (4.3) The code must be pasted alone: with other words of the message around it, it counts as no code. Spaces and line breaks don't matter. Default: so.
+- (4.3) Whoever goes back in a game by a code, and plays on past their friend's copy without them, has the friend's copy replaced without a question when they join, as it is the same game and further on. Default: so.
+- (4.3) In the friend's copy of a game, the friend is the first manager (4.2b), and so in a code of it too. Default: so.
+- (4.3) The two buttons are only in the menus before a game, not in the one over it. Default: so, as leaving saves the game and shows them.
 - (lobby 1) The hallway lost the 8 tiles where the desk, key rack and manager's door were, so it now fits the window whole. Too short? Default: so, as a longer one makes every walk between the desk and the rooms longer.
 - (lobby 1) The front door does nothing when pressed, and nothing says why. Should the manager say something about the storm? Default: nothing for now.
 - (lobby 1) The doorway from the hallway to the lobby is in the low wall at the front, so one sees it from behind: two posts and a door that stands open. Clear enough? Default: yes.

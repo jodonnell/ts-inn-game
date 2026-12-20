@@ -1,12 +1,14 @@
 import { useRef } from "react"
+import type { Moment } from "@/src/net/messages"
 import type { Controls } from "@/src/session/controls"
 import type { Menu, MenuView } from "@/src/session/menu"
 import { FriendScreen, JoinScreen, Sheet } from "./FriendScreens"
 import { HowToPlay } from "./HowToPlay"
 import { ONE_PRESS, useMenuKeys, useScreenFocus } from "./menuKeys"
 import { RoomScreen } from "./RoomScreen"
+import { BringInScreen, CodeScreen } from "./SaveCodeScreens"
 import { When } from "./When"
-import type { Words } from "./words"
+import type { MenuId, Words } from "./words"
 
 /** The same in every language. */
 const GAME_NAME = "Inn Game"
@@ -55,40 +57,68 @@ const MainScreen = ({
         {words.menu("withFriend")}
       </button>
     </div>
+    <div className="moves">
+      {save?.ok && (
+        <button type="button" onClick={menu.getCode}>
+          {words.menu("takeAway")}
+        </button>
+      )}
+      <button type="button" onClick={menu.enterSaveCode}>
+        {words.menu("bringIn")}
+      </button>
+    </div>
     <HowToPlay words={words} />
   </>
 )
 
-/** Asks once before the saved game is gone, for a new one or a friend's. */
+type GiveWayView = Extract<MenuView, { kind: "anew" | "replace" | "takeOver" }>
+type Question = Readonly<{
+  title: MenuId
+  text: MenuId
+  /** On the button that says yes. */
+  yes: MenuId
+  /** How far the other game is, with what to call the two, if that matters. */
+  times?: Readonly<{ here: MenuId; there: MenuId; other: Moment }>
+}>
+const questionOf = (view: GiveWayView): Question => {
+  if (view.kind === "anew")
+    return { title: "newGame", text: "takesPlace", yes: "startAnew" }
+  if (view.kind === "takeOver") {
+    const other = view.brought.state
+    const text = view.isTogether ? "theirsTakesPlace" : "codeTakesPlace"
+    return {
+      ...{ title: "bringThisIn", text, yes: "bringItIn" },
+      times: { here: "savedHere", there: "inCode", other },
+    }
+  }
+  const { theirs: other } = view
+  const text = other ? "yoursIsFurther" : "theirsTakesPlace"
+  const times = other && ({ here: "yours", there: "theirs", other } as const)
+  return { title: "joinTheirs", text, yes: "join", times }
+}
+
+/** Asks once before the saved game is gone, for any other one. */
 const GiveWayScreen = ({
   words,
   menu,
   view,
-}: Readonly<{
-  words: Words
-  menu: Menu
-  view: Extract<MenuView, { kind: "anew" | "replace" }>
-}>) => {
+}: Readonly<{ words: Words; menu: Menu; view: GiveWayView }>) => {
   const { save } = view
-  const isNew = view.kind === "anew"
-  const theirs = view.kind === "replace" ? view.theirs : undefined
+  const { title, text, yes, times } = questionOf(view)
   return (
-    <Sheet title={words.menu(isNew ? "newGame" : "joinTheirs")}>
+    <Sheet title={words.menu(title)}>
+      {"hasChanged" in view && <p role="alert">{words.menu("hasChanged")}</p>}
       {!save.ok && <p>{words.saveProblem(save.problem)}</p>}
-      <p>
-        {words.menu(
-          isNew ? "takesPlace" : theirs ? "yoursIsFurther" : "theirsTakesPlace",
-        )}
-      </p>
+      <p>{words.menu(text)}</p>
       {save.ok && (
         <p>
-          {theirs && `${words.menu("yours")}: `}
+          {times && `${words.menu(times.here)}: `}
           <When words={words} state={save.state} />
         </p>
       )}
-      {theirs && (
+      {times && (
         <p>
-          {words.menu("theirs")}: <When words={words} state={theirs} />
+          {words.menu(times.there)}: <When words={words} state={times.other} />
         </p>
       )}
       <button
@@ -99,8 +129,11 @@ const GiveWayScreen = ({
       >
         {words.menu("back")}
       </button>
-      <button type="button" onClick={isNew ? menu.startAnew : menu.replaceSave}>
-        {words.menu(isNew ? "startAnew" : "join")}
+      <button
+        type="button"
+        onClick={view.kind === "anew" ? menu.startAnew : menu.replaceSave}
+      >
+        {words.menu(yes)}
       </button>
     </Sheet>
   )
@@ -125,8 +158,16 @@ export const StartScreen = ({
       {view.kind === "main" && (
         <MainScreen words={words} menu={menu} view={view} />
       )}
-      {(view.kind === "anew" || view.kind === "replace") && (
+      {(view.kind === "anew" ||
+        view.kind === "replace" ||
+        view.kind === "takeOver") && (
         <GiveWayScreen words={words} menu={menu} view={view} />
+      )}
+      {view.kind === "code" && (
+        <CodeScreen words={words} menu={menu} code={view.code} />
+      )}
+      {view.kind === "bringIn" && (
+        <BringInScreen words={words} menu={menu} view={view} />
       )}
       {view.kind === "friend" && (
         <FriendScreen words={words} menu={menu} view={view} />

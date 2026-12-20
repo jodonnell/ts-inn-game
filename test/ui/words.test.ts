@@ -5,6 +5,7 @@ import { DIALOGUE, type LineId } from "@/src/sim/dialogue"
 import { clockAt } from "@/src/sim/clock"
 import { STAFF_TEXTS } from "@/src/ui/StaffTexts"
 import {
+  CODE_PROBLEM_IDS,
   createWords,
   FRIEND_IDS,
   localeOf,
@@ -190,6 +191,7 @@ it("has every word in both languages, none of them the same", () => {
         words.problem(id, false),
       ]),
       ...SAVE_PROBLEM_IDS.map(words.saveProblem),
+      ...CODE_PROBLEM_IDS.map(words.codeProblem),
       ...FRIEND_IDS.map((id) => words.friend(id, "Ana")),
       words.away(),
       ...[words.text("sick"), words.text("quits")],

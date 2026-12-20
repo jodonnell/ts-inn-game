@@ -1,6 +1,7 @@
 import type { Transport } from "@/src/net/connection"
 import type { Moment } from "@/src/net/messages"
 import { codeInLink, readCode } from "@/src/net/rooms"
+import { readSaveCode, writeSaveCode, type CodeProblem } from "@/src/save/code"
 import type { ReadSave } from "@/src/save/format"
 import { createSaves } from "@/src/save/storage"
 import { swapPlayers } from "@/src/save/swap"
@@ -20,6 +21,9 @@ import {
 } from "./room"
 import { PLAYERS } from "./together"
 
+/** Why a game wasn't brought in: something about its code, or this browser. */
+export type BringInProblem = CodeProblem | "notKept"
+
 /** What there is to show in a window without a seat. */
 export type MenuView = Readonly<
   /**
@@ -30,9 +34,10 @@ export type MenuView = Readonly<
   | { kind: "main"; save?: ReadSave; wentOn?: true }
   /**
    * Asks before a new game takes the place of the one that is saved, or of what
-   * can't be read: of the same kind, alone or with a friend.
+   * can't be read: of the same kind, alone or with a friend. `hasChanged` says
+   * that it asks again, as another window has saved since.
    */
-  | { kind: "anew"; save: ReadSave; isTogether?: true }
+  | { kind: "anew"; save: ReadSave; isTogether?: true; hasChanged?: true }
   /**
    * To give a name, and to choose between hosting and joining, with the game
    * with a friend that is saved, if there is one.
@@ -44,6 +49,27 @@ export type MenuView = Readonly<
    * here is further on: then `theirs` is how far the friend's is.
    */
   | { kind: "replace"; save: ReadSave; theirs?: Moment }
+  /**
+   * The code of a saved game, to take to another computer. It is null where the
+   * browser can't make any.
+   */
+  | { kind: "code"; code: string | null; isTogether?: true }
+  /**
+   * To enter the code of a game that was saved on another computer, or to hear
+   * what is wrong with the one that was.
+   */
+  | { kind: "bringIn"; problem?: BringInProblem }
+  /**
+   * Asks before the game of a code takes the place of the one that is saved, or
+   * of what can't be read. `hasChanged` is as above.
+   */
+  | {
+      kind: "takeOver"
+      save: ReadSave
+      brought: SavedGame
+      isTogether?: true
+      hasChanged?: true
+    }
   /** The code is filled in if a link brought it. */
   | { kind: "join"; code: string }
   | {
@@ -68,6 +94,8 @@ export type MenuView = Readonly<
       isSaved: boolean
     }
 >
+/** What a question says that is asked again. */
+type Again = Readonly<{ hasChanged?: true }>
 type Playing = Extract<MenuView, { kind: "playing" }>
 
 /** How a game is saved while it is played. */
@@ -258,9 +286,9 @@ export const createMenu = ({
       { keep: alone.keep, hasMoved: alone.isTaken },
     )
   }
-  const startOrAsk = () => {
+  const startOrAsk = (again: Again = {}) => {
     const save = alone.read()
-    if (save) show({ kind: "anew", save })
+    if (save) show({ kind: "anew", save, ...again })
     else playAlone()
   }
   const startHosting = () => {
@@ -273,10 +301,10 @@ export const createMenu = ({
       onChange: showRoom("host"),
     })
   }
-  const hostOrAsk = () => {
+  const hostOrAsk = (again: Again = {}) => {
     from = undefined
     const save = together.read()
-    if (save) show({ kind: "anew", save, isTogether: true })
+    if (save) show({ kind: "anew", save, isTogether: true, ...again })
     else startHosting()
   }
   const startJoining = () => {
@@ -287,6 +315,28 @@ export const createMenu = ({
       ...{ code, name: memory.name(), token: memory.tokenFor(code) },
       ...{ controls, openTransport, onChange: showTheirs },
     })
+  }
+
+  /** Saves a game of a code here, and shows where it can be gone on with. */
+  const takeIn = (brought: SavedGame, isTogether: boolean): void => {
+    const saves = isTogether ? together : alone
+    // The question was about an older one.
+    if (saves.isTaken())
+      return takeInOrAsk(brought, isTogether, { hasChanged: true })
+    saves.giveUp()
+    if (!saves.keep(brought.state, brought.game))
+      return show({ kind: "bringIn", problem: "notKept" })
+    show(isTogether ? friendView() : mainView())
+  }
+  const takeInOrAsk = (
+    brought: SavedGame,
+    isTogether: boolean,
+    again: Again = {},
+  ): void => {
+    const save = (isTogether ? together : alone).read()
+    if (!save) return takeIn(brought, isTogether)
+    const about = isTogether ? { isTogether } : {}
+    show({ ...{ kind: "takeOver", save, brought }, ...about, ...again })
   }
 
   /** A link that is opened in this page doesn't load it anew. */
@@ -323,7 +373,8 @@ export const createMenu = ({
       const { save, isTogether } = view
       const saves = isTogether ? together : alone
       // The question was about an older one.
-      if (saves.isTaken()) return isTogether ? hostOrAsk() : startOrAsk()
+      if (saves.isTaken())
+        return (isTogether ? hostOrAsk : startOrAsk)({ hasChanged: true })
       // It ends in any other window now, and stays saved until the new one runs.
       if (save.ok) saves.keep(save.state, save.game)
       else saves.giveUp()
@@ -343,8 +394,35 @@ export const createMenu = ({
       if (save?.ok) playAlone(save.state)
       else show(mainView())
     },
-    /** Lets a friend's game take the place of the one that is saved. */
+    /** Makes a code of the saved game that is offered here. */
+    async getCode() {
+      const before = view
+      if (before.kind !== "main" && before.kind !== "friend") return
+      const isOfTwo = before.kind === "friend"
+      const save = (isOfTwo ? together : alone).read()
+      if (!save?.ok) return show(isOfTwo ? friendView() : mainView())
+      const code = await writeSaveCode(save.state, save.game)
+      if (view !== before) return
+      show({ kind: "code", code, ...(isOfTwo && { isTogether: true }) })
+    },
+    enterSaveCode() {
+      if (view.kind === "main") show({ kind: "bringIn" })
+    },
+    /** Saves the game of a code here, to be gone on with. */
+    async bringIn(typed: string) {
+      const brought = await readSaveCode(typed)
+      if (view.kind !== "bringIn") return
+      if (!brought.ok)
+        return show({ kind: "bringIn", problem: brought.problem })
+      const isTogether = together.fits(brought.state)
+      if (!isTogether && !alone.fits(brought.state))
+        return show({ kind: "bringIn", problem: "damaged" })
+      takeInOrAsk(brought, isTogether)
+    },
+    /** Lets a friend's game, or a code's, take the place of the saved one. */
     replaceSave() {
+      if (view.kind === "takeOver")
+        return takeIn(view.brought, view.isTogether ?? false)
       if (view.kind !== "replace" || !asked) return
       together.giveUp()
       joined = asked.gameId
@@ -379,12 +457,12 @@ export const createMenu = ({
     /** To the screen before. */
     goBack() {
       if (view.kind === "playing") return
-      const isOfTwo = view.kind === "anew" && view.isTogether
+      const isOfTwo = "isTogether" in view && view.isTogether
       if (view.kind === "join" || isOfTwo || isHosting())
         goTo({ kind: "friend" })
-      else if (view.kind === "friend" || view.kind === "anew") goToMain()
       else if (view.kind === "room" || view.kind === "replace")
         goTo({ kind: "join", code })
+      else if (view.kind !== "main") goToMain()
     },
     goToMain,
     dispose() {

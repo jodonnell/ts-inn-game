@@ -1,0 +1,108 @@
+import type { GameState } from "@/src/sim/state"
+import { LONGEST_SAVE, readSave, writeSave, type ReadSave } from "./format"
+
+/** Why there is no game in a code. */
+export type CodeProblem =
+  /** It is something else. */
+  | "notACode"
+  /** Part of it is missing or wrong. */
+  | "damaged"
+  /** A newer version of the game made it. */
+  | "newer"
+  /** The browser is too old to read any. */
+  | "unsupported"
+
+export type ReadCode =
+  | Extract<ReadSave, { ok: true }>
+  | Readonly<{ ok: false; problem: CodeProblem }>
+
+/** What every code starts with. The number is of this way to make one. */
+const START = "INN1-"
+/** The same of any way that may come. */
+const ANY_START = /^INN[1-9]\d*-/
+
+/**
+ * In characters, without spaces. A real code has less than a thousand. Browsers
+ * unpack far ahead of who reads, so this is what bounds the memory it takes: what
+ * this many unpack to is some 50 MB at most.
+ */
+const LONGEST_CODE = 2 ** 16
+
+/** As base64 that an address can hold too, without + or / or = in it. */
+const toText = (bytes: Uint8Array) =>
+  btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(""))
+    .replaceAll("+", "-")
+    .replaceAll("/", "_")
+    .replaceAll("=", "")
+
+const toBytes = (text: string) =>
+  Uint8Array.from(
+    atob(text.replaceAll("-", "+").replaceAll("_", "/")),
+    (character) => character.charCodeAt(0),
+  )
+
+/** It has a checksum, by which a code that isn't whole is known. */
+const FORMAT = "deflate"
+
+const through = (
+  bytes: Uint8Array<ArrayBuffer>,
+  change: CompressionStream | DecompressionStream,
+) => new Response(bytes).body!.pipeThrough(change)
+
+/**
+ * The text that a stream gives, or null as soon as it is longer than any save: a
+ * short code can unpack to a thousand times its length.
+ */
+const readText = async (stream: ReadableStream<Uint8Array>) => {
+  const reader = stream.getReader()
+  const decoder = new TextDecoder()
+  let text = ""
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) return text + decoder.decode()
+    text += decoder.decode(value, { stream: true })
+    if (text.length > LONGEST_SAVE) {
+      await reader.cancel()
+      return null
+    }
+  }
+}
+
+/**
+ * A saved game as a code, to take to another computer. `game` is an id of it, if
+ * it has one. Null where the browser is too old to make it.
+ */
+export const writeSaveCode = async (
+  state: GameState,
+  game?: string,
+): Promise<string | null> => {
+  if (typeof CompressionStream === "undefined") return null
+  const save = new TextEncoder().encode(writeSave(state, { game }))
+  const packed = through(save, new CompressionStream(FORMAT))
+  const bytes = await new Response(packed).arrayBuffer()
+  return START + toText(new Uint8Array(bytes))
+}
+
+/** The game in a code. */
+export const readSaveCode = async (typed: string): Promise<ReadCode> => {
+  const notACode = { ok: false, problem: "notACode" } as const
+  // Far more than a code with spaces between all its characters
+  if (typed.length > LONGEST_SAVE) return notACode
+  // With what can't be seen, like a break that a long word may have
+  const code = typed.replace(/[\s\p{Cf}]/gu, "")
+  if (code.length > LONGEST_CODE || !ANY_START.test(code)) return notACode
+  if (!code.startsWith(START)) return { ok: false, problem: "newer" }
+  if (typeof DecompressionStream === "undefined")
+    return { ok: false, problem: "unsupported" }
+  const damaged = { ok: false, problem: "damaged" } as const
+  try {
+    const packed = toBytes(code.slice(START.length))
+    const save = readSave(
+      await readText(through(packed, new DecompressionStream(FORMAT))),
+    )
+    if (save.ok) return save
+    return save.problem === "newer" ? { ok: false, problem: "newer" } : damaged
+  } catch {
+    return damaged
+  }
+}

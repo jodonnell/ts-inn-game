@@ -3,8 +3,10 @@
  * each other. Who knows the code can join, so it is never logged.
  */
 
-/** Without 0 and O, or 1, I and L, which look alike. */
-const CHARACTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+import { CHARACTERS, TOKEN_LENGTH } from "@/src/sim/token"
+
+export { isToken } from "@/src/sim/token"
+
 const CODE_LENGTH = 6
 
 /** The longest text read as a code, with its spaces and dashes. */
@@ -44,15 +46,8 @@ export const readCode = (typed: string): string | null => {
 /** The id under which the host of a room is found. */
 export const peerIdOf = (code: string) => `inn-game-${code}`
 
-const TOKEN_LENGTH = 24
-
 /** Something only its owner knows, to be known by again. Never show or log it. */
 export const createToken = () => randomText(TOKEN_LENGTH)
-
-export const isToken = (value: unknown): value is string =>
-  typeof value === "string" &&
-  value.length === TOKEN_LENGTH &&
-  [...value].every((character) => CHARACTERS.includes(character))
 
 /** An id for somebody who joins, which nobody has to find. */
 export const createGuestId = () => peerIdOf(randomText(TOKEN_LENGTH))

@@ -6,6 +6,10 @@ import { swapPlayers } from "@/src/save/swap"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 
+/** Ids of games, as they are made up for them. */
+const G1 = "G".repeat(24)
+const G2 = "H".repeat(24)
+
 const gameAt = (step: number, players = ["p1"]): GameState => ({
   ...createGame(innWorld, { seed: 1, players }),
   step,
@@ -44,6 +48,18 @@ it("can't go on with a game that has other players in it", () => {
   expect(createSaves("alone", ["p1"]).read()).toEqual(damaged)
   localStorage.setItem(KEY, writeSave(gameAt(3, ["p1", "p2"])))
   expect(createSaves("alone", ["p1"]).read()).toEqual(damaged)
+})
+
+it("tells whose game could be kept here", () => {
+  const [alone, together] = [
+    createSaves("alone", ["p1"]),
+    createSaves("together", ["p1", "p2"]),
+  ]
+  const fits = (players: string[]) =>
+    [alone, together].map((saves) => saves.fits(gameAt(3, players)))
+  expect(fits(["p1"])).toEqual([true, false])
+  expect(fits(["p1", "p2"])).toEqual([false, true])
+  expect(fits(["ann"])).toEqual([false, false])
 })
 
 const NEWER = JSON.stringify({ version: 999, state: {} })
@@ -116,31 +132,31 @@ it("has the same game be this window's once it is kept here", () => {
 
 it("says which game it has", () => {
   const saves = createSaves("alone", ["p1"])
-  saves.keep(gameAt(3), "G1")
-  expect(saves.read()).toEqual({ ok: true, state: gameAt(3), game: "G1" })
+  saves.keep(gameAt(3), G1)
+  expect(saves.read()).toEqual({ ok: true, state: gameAt(3), game: G1 })
 })
 
 it("never goes back in the same game, and doesn't say that it is kept", () => {
   const saves = createSaves("alone", ["p1"])
-  saves.keep(gameAt(9), "G1")
-  expect(saves.keep(gameAt(8), "G1")).toBe(false)
+  saves.keep(gameAt(9), G1)
+  expect(saves.keep(gameAt(8), G1)).toBe(false)
   expect(saves.read()).toMatchObject({ state: { step: 9 } })
-  expect(saves.keep(gameAt(10), "G1")).toBe(true)
+  expect(saves.keep(gameAt(10), G1)).toBe(true)
   expect(saves.read()).toMatchObject({ state: { step: 10 } })
   // Another game is no older, however long it has gone on.
-  saves.keep(gameAt(3), "G2")
-  expect(saves.read()).toMatchObject({ state: { step: 3 }, game: "G2" })
+  saves.keep(gameAt(3), G2)
+  expect(saves.read()).toMatchObject({ state: { step: 3 }, game: G2 })
 })
 
 it("goes back in the same game once told to, and only from there", () => {
   const saves = createSaves("alone", ["p1"])
-  saves.keep(gameAt(9), "G1")
+  saves.keep(gameAt(9), G1)
   saves.read()
   saves.giveUp()
   expect(saves.read()).toMatchObject({ state: { step: 9 } })
-  expect(saves.keep(gameAt(4), "G1")).toBe(true)
+  expect(saves.keep(gameAt(4), G1)).toBe(true)
   expect(saves.read()).toMatchObject({ state: { step: 4 } })
-  saves.keep(gameAt(3), "G1")
+  saves.keep(gameAt(3), G1)
   expect(saves.read()).toMatchObject({ state: { step: 4 } })
   // It could be read, so it needn't be put aside.
   expect(localStorage).toHaveLength(1)
@@ -159,10 +175,10 @@ it("keeps the last good save rather than one it couldn't read again", () => {
 it("takes a state that can't be made ready to be kept for one it can't keep", () => {
   const saves = createSaves("together", ["p1", "p2"])
   const alone = gameAt(3, ["p2"])
-  expect(saves.keep(alone, "G1", swapPlayers)).toBe(false)
+  expect(saves.keep(alone, G1, swapPlayers)).toBe(false)
   expect(saves.read()).toBeNull()
   const both = gameAt(3, ["p1", "p2"])
-  expect(saves.keep(both, "G1", swapPlayers)).toBe(true)
+  expect(saves.keep(both, G1, swapPlayers)).toBe(true)
   expect(saves.read()).toMatchObject({ state: swapPlayers(both) })
 })
 

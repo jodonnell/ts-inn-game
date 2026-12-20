@@ -26,14 +26,13 @@ const setText = (key: string, text: string) =>
 export const createSaves = (name: SaveName, players: readonly string[]) => {
   const key = `inn-game/save/${name}`
   const windowId = Math.random().toString(36).slice(2)
+  const fits = ({ players: there }: GameState) =>
+    there.length === players.length &&
+    there.every(({ id }) => players.includes(id))
   const readText = (text: string): ReadSave => {
     const save = readSave(text)
     if (!save.ok) return save
-    const there = save.state.players
-    const isTheirs =
-      there.length === players.length &&
-      there.every(({ id }) => players.includes(id))
-    return isTheirs ? save : { ok: false, problem: "damaged" }
+    return fits(save.state) ? save : { ok: false, problem: "damaged" }
   }
   /**
    * What this window read or wrote last, and what the player has given up. Other
@@ -43,6 +42,8 @@ export const createSaves = (name: SaveName, players: readonly string[]) => {
   let givenUp: string | null = null
   const isOthers = (text: string | null) => text !== null && text !== known
   return {
+    /** Whether a game is one of these players, and so could be kept here. */
+    fits,
     /** The game that is kept, or null without any. */
     read(): ReadSave | null {
       known = attempt(() => getText(key), null)

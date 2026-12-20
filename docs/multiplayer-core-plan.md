@@ -332,7 +332,14 @@ being needed in more places at once than you have people.
       - 4.3: `writeSave` can take the `game` along, so that a moved game is still known as the same one. Leave
         out `window`. A save alone and one with a friend differ only in their players.
 
-- [ ] 4.3 **Save codes,** to move a game between computers.
+- [x] 4.3 **Save codes,** to move a game between computers.
+
+      **From 4.3, for the next items:** a code is `INN1-` and the text of a save, packed (`src/save/code.ts`). It
+      goes through `readSave`, so an upgrade in `UPGRADES` brings old codes up to date as well. Raise the number
+      after `INN` only if they are packed in another way; the game before then says that a code is newer.
+
+      - 5.2: the packaged app has its own saves, apart from any browser's. A code is the way from one to the
+        other. Try there that the clipboard works.
 
 ## Stage 5: switch over
 

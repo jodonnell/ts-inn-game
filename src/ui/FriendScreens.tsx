@@ -5,7 +5,7 @@ import { allowSound } from "./sounds"
 import { When } from "./When"
 import type { Words } from "./words"
 
-type ScreenProps = Readonly<{ words: Words; menu: Menu }>
+export type ScreenProps = Readonly<{ words: Words; menu: Menu }>
 
 /** A sheet of paper for each screen on the way to a game with a friend. */
 export const Sheet = ({
@@ -53,7 +53,7 @@ const NameField = ({ words, menu }: ScreenProps) => {
   )
 }
 
-const BackButton = ({ words, menu }: ScreenProps) => (
+export const BackButton = ({ words, menu }: ScreenProps) => (
   <button type="button" className="quiet" onClick={menu.goBack}>
     {words.menu("back")}
   </button>
@@ -92,6 +92,11 @@ export const FriendScreen = ({
     <button type="button" onClick={menu.enterCode}>
       {words.menu("enterCode")}
     </button>
+    {save?.ok && (
+      <button type="button" onClick={menu.getCode}>
+        {words.menu("takeAway")}
+      </button>
+    )}
     <BackButton words={words} menu={menu} />
   </Sheet>
 )

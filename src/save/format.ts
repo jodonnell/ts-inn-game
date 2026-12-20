@@ -1,6 +1,7 @@
 import { stateOf } from "@/src/sim/check"
 import { innWorld } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
+import { isToken } from "@/src/sim/token"
 
 /**
  * Makes the state in a save of one version into one of the next. Nothing has
@@ -68,10 +69,6 @@ const parse = (text: unknown): unknown => {
   }
 }
 
-const LONGEST_ID = 64
-const isId = (id: unknown): id is string =>
-  typeof id === "string" && id !== "" && id.length <= LONGEST_ID
-
 const isVersion = (version: unknown): version is number =>
   Number.isInteger(version) && Number(version) >= 1
 
@@ -105,6 +102,7 @@ export const readSave = (
   const upgraded = upgrade(saved?.state, upgrades.slice(version - 1))
   const state = stateOf(upgraded, innWorld)
   if (!state) return { ok: false, problem: "damaged" }
+  // No friend could join a game with any other id, so it is better without.
   const game = saved?.game
-  return { ok: true, state, ...(isId(game) && { game }) }
+  return { ok: true, state, ...(isToken(game) && { game }) }
 }

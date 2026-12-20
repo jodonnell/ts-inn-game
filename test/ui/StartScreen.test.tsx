@@ -22,6 +22,7 @@ const menu = {
   ...{ host: vi.fn(), setReady: vi.fn(), tryAgain: vi.fn() },
   ...{ goBack: vi.fn(), goToMain: vi.fn() },
   ...{ continueGame: vi.fn(), startAnew: vi.fn(), replaceSave: vi.fn() },
+  ...{ getCode: vi.fn(), enterSaveCode: vi.fn(), bringIn: vi.fn() },
   ...{ isOnline: () => false, open() {}, dispose() {} },
 } satisfies Menu
 
@@ -60,13 +61,13 @@ describe("the menu", () => {
     ["en", "Play alone", "Play with a friend", "How to play"],
     ["es", "Jugar a solas", "Jugar con alguien", "Cómo se juega"],
   ] as const)(
-    "has the game's name, two ways to play and the keys, in %s",
+    "has the game's name, the ways to a game and the keys, in %s",
     (locale, alone, friend, howTo) => {
       show({ kind: "main" }, locale)
       expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
         "Inn Game",
       )
-      expect(screen.getAllByRole("button")).toHaveLength(2)
+      expect(screen.getAllByRole("button")).toHaveLength(3)
       // Enter and Space press what has focus.
       expect(document.activeElement).toBe(button(alone))
       expect(screen.getByRole("heading", { name: howTo })).toBeDefined()
@@ -143,10 +144,12 @@ describe("the menu", () => {
 
   it("can be walked through with up and down, and pressed with E", async () => {
     show({ kind: "main" })
-    const [alone, friend] = screen.getAllByRole("button")
+    const [alone, friend, bringIn] = screen.getAllByRole("button")
     for (const [action, focused] of [
       ["down", friend],
+      ["down", bringIn],
       ["down", alone],
+      ["up", bringIn],
       ["up", friend],
     ] as const) {
       down = [action]
@@ -185,6 +188,18 @@ describe("the menu", () => {
   })
 })
 
+it.each([
+  ["en", "Bring in a game from another computer"],
+  ["es", "Traer una partida de otro ordenador"],
+] as const)("has a way for a game from elsewhere, in %s", (locale, name) => {
+  const { next } = show({ kind: "main" }, locale)
+  fireEvent.click(button(name))
+  expect(menu.enterSaveCode).toHaveBeenCalledOnce()
+  // Also where nothing else could be done with what is there
+  next({ kind: "main", save: { ok: false, problem: "damaged" } })
+  expect(button(name)).toBeDefined()
+})
+
 describe("with a saved game", () => {
   const started = createGame(innWorld, { seed: 1, players: ["p1"] })
   // A quarter of an hour into play, whenever that began
@@ -197,11 +212,24 @@ describe("with a saved game", () => {
   ] as const)("goes on with it first of all, in %s", (locale, name) => {
     show({ kind: "main", save }, locale)
     expect(screen.getAllByRole("button")[0]).toBe(button(name))
-    expect(screen.getAllByRole("button")).toHaveLength(3)
+    expect(screen.getAllByRole("button")).toHaveLength(5)
     expect(document.activeElement).toBe(button(name))
     fireEvent.click(button(name))
     expect(menu.continueGame).toHaveBeenCalledOnce()
     expect(menu.playAlone).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ["en", "Take your game to another computer"],
+    ["es", "Llevar tu partida a otro ordenador"],
+  ] as const)("can be taken to another computer, in %s", (locale, name) => {
+    const { next } = show({ kind: "main" }, locale)
+    expect(screen.queryByRole("button", { name })).toBeNull()
+    next({ kind: "main", save: { ok: false, problem: "damaged" } })
+    expect(screen.queryByRole("button", { name })).toBeNull()
+    next({ kind: "main", save })
+    fireEvent.click(button(name))
+    expect(menu.getCode).toHaveBeenCalledOnce()
   })
 
   it.each([
@@ -267,6 +295,226 @@ describe("with a saved game", () => {
   )
 })
 
+describe("the code of a saved game", () => {
+  const code = "INN1-abc_DEF"
+
+  it.each([
+    [
+      "en",
+      "Take your game to another computer",
+      "Bring in a game from another computer",
+    ],
+    [
+      "es",
+      "Llevar tu partida a otro ordenador",
+      "Traer una partida de otro ordenador",
+    ],
+  ] as const)("says what it is for, in %s", (locale, title, there) => {
+    show({ kind: "code", code }, locale)
+    expect(screen.getByRole("heading").textContent).toBe(title)
+    // What to press on the other computer is named as it is there.
+    expect(document.querySelector("form")?.textContent).toContain(there)
+  })
+
+  it.each([
+    ["en", "Copy the code", /^Copied\. Now send it to your other computer/],
+    ["es", "Copiar el código", /^Copiado\. Ahora envíalo al otro ordenador/],
+  ] as const)("is copied, which it says, in %s", async (locale, name, said) => {
+    const writeText = vi.fn(async () => {})
+    vi.stubGlobal("navigator", { clipboard: { writeText } })
+    show({ kind: "code", code }, locale)
+    expect(document.activeElement).toBe(button(name))
+    await act(async () => fireEvent.click(button(name)))
+    expect(writeText).toHaveBeenCalledExactlyOnceWith(code)
+    expect(screen.getByText(said).getAttribute("aria-live")).toBe("polite")
+  })
+
+  it.each([
+    ["en", "Copy the code", "Save code"],
+    ["es", "Copiar el código", "Código de la partida"],
+  ] as const)(
+    "can be copied by hand instead, in %s",
+    async (locale, name, label) => {
+      vi.stubGlobal("navigator", {})
+      show({ kind: "code", code }, locale)
+      await act(async () => fireEvent.click(button(name)))
+      expect(field(label).value).toBe(code)
+      expect(document.activeElement).toBe(field(label))
+      expect(field(label).selectionStart).toBe(0)
+      expect(field(label).selectionEnd).toBe(code.length)
+    },
+  )
+
+  it("can be left for the screen before", () => {
+    show({ kind: "code", code })
+    fireEvent.click(button("Back"))
+    expect(menu.goBack).toHaveBeenCalledOnce()
+  })
+
+  it.each([
+    ["en", /^This browser can't make or read save codes/],
+    ["es", /^Este navegador no puede crear ni leer códigos/],
+  ] as const)(
+    "isn't there where the browser can't make it, in %s",
+    (locale, text) => {
+      show({ kind: "code", code: null }, locale)
+      expect(screen.getByText(text)).toBeDefined()
+      // Only the one that goes back
+      expect(screen.getAllByRole("button")).toHaveLength(1)
+    },
+  )
+})
+
+describe("bringing in a game", () => {
+  it.each([
+    [
+      ...["en", "Bring in a game from another computer"],
+      ...["Take your game to another computer", "Save code"],
+    ],
+    [
+      ...["es", "Traer una partida de otro ordenador"],
+      ...["Llevar tu partida a otro ordenador", "Código de la partida"],
+    ],
+  ] as const)("asks for its code, in %s", (locale, title, there, label) => {
+    show({ kind: "bringIn" }, locale)
+    expect(screen.getByRole("heading").textContent).toBe(title)
+    expect(document.querySelector("form")?.textContent).toContain(there)
+    expect(screen.getByText(/otro ordenador, con|computer, with/)).toBeDefined()
+    expect(document.activeElement).toBe(field(label))
+  })
+
+  it("has the browser neither keep the code nor find mistakes in it", () => {
+    show({ kind: "bringIn" })
+    const input = field("Save code")
+    expect(input.getAttribute("autocomplete")).toBe("off")
+    expect(input.getAttribute("spellcheck")).toBe("false")
+  })
+
+  it.each([
+    ["en", "Bring it in", "Save code"],
+    ["es", "Traerla", "Código de la partida"],
+  ] as const)("takes what was pasted, in %s", (locale, name, label) => {
+    show({ kind: "bringIn" }, locale)
+    fireEvent.change(field(label), { target: { value: "INN1-abc" } })
+    fireEvent.click(button(name))
+    expect(menu.bringIn).toHaveBeenCalledExactlyOnceWith("INN1-abc")
+  })
+
+  it("says when that is no code, until another is entered", () => {
+    const { next } = show({ kind: "bringIn" })
+    const input = field("Save code")
+    fireEvent.change(input, { target: { value: "Hello!" } })
+    const wrong = () => next({ kind: "bringIn", problem: "notACode" })
+    wrong()
+    const alert = screen.getByRole("alert")
+    expect(alert.textContent).toMatch(/^That is no save code/)
+    expect(input.getAttribute("aria-invalid")).toBe("true")
+    expect(
+      document.getElementById(input.getAttribute("aria-describedby")!),
+    ).toBe(alert.parentElement)
+    // What was entered stays, to be put right.
+    expect(input.value).toBe("Hello!")
+    fireEvent.change(input, { target: { value: "INN1-abc" } })
+    expect(screen.queryByRole("alert")).toBeNull()
+    expect(input.getAttribute("aria-invalid")).toBe("false")
+    // And again if that one is as wrong
+    wrong()
+    expect(screen.getByRole("alert")).toBeDefined()
+  })
+
+  it.each([
+    ["notACode", "es", /^Eso no es un código de partida/],
+    ["unsupported", "en", /^This browser can't make or read save codes/],
+    ["damaged", "en", /cut short or damaged\. Copy all of it again/],
+    ["damaged", "es", /incompleto o dañado\. Cópialo entero otra vez/],
+    ["newer", "en", /newer version of the game\. Refresh the page/],
+    ["newer", "es", /versión más nueva del juego\. Recarga la página/],
+    ["notKept", "en", /this browser can't save the game/],
+    ["notKept", "es", /en este navegador no se puede guardar/],
+  ] as const)(
+    "says what else can be wrong: %s, in %s",
+    (problem, locale, text) => {
+      show({ kind: "bringIn", problem }, locale)
+      expect(screen.getByRole("alert").textContent).toMatch(text)
+    },
+  )
+
+  it("can be given up for the screen before", () => {
+    show({ kind: "bringIn" })
+    fireEvent.click(button("Back"))
+    expect(menu.goBack).toHaveBeenCalledOnce()
+    expect(menu.bringIn).not.toHaveBeenCalled()
+  })
+
+  const gameAt = (minutes: number, players = ["p1"]) => ({
+    ...createGame(innWorld, { seed: 1, players }),
+    step: Math.ceil(minutes * 12.5),
+  })
+  const brought = { state: gameAt(15) }
+  const saved = { ok: true, state: gameAt(75) } as const
+
+  it.each([
+    [
+      ...["en", "Bring in this game?", /^It takes the place of your saved one/],
+      ...["Saved here: Friday, Spring 13 06:47"],
+      ...["In the code: Friday, Spring 13 05:47"],
+    ],
+    [
+      ...["es", "¿Traer esta partida?", /^Ocupará el lugar de la guardada/],
+      ...["Guardada aquí: Viernes, 13 de primavera 06:47"],
+      ...["En el código: Viernes, 13 de primavera 05:47"],
+    ],
+  ] as const)(
+    "asks before it takes the place of another, in %s",
+    (locale, title, text, here, there) => {
+      show({ kind: "takeOver", save: saved, brought }, locale)
+      expect(screen.getByRole("heading").textContent).toBe(title)
+      expect(screen.getByText(text)).toBeDefined()
+      const lines = [...document.querySelectorAll("p")]
+      expect(lines.map((line) => line.textContent).slice(-2)).toEqual([
+        ...[here, there],
+      ])
+    },
+  )
+
+  it("names the game with a friend if it is that one", () => {
+    const save = { ok: true, state: gameAt(75, ["p1", "p2"]) } as const
+    show({ kind: "takeOver", save, brought, isTogether: true })
+    expect(
+      screen.getByText(/^It takes the place of the game with a friend that/),
+    ).toBeDefined()
+  })
+
+  it("takes a yes for it, after what loses nothing", () => {
+    show({ kind: "takeOver", save: saved, brought })
+    expect(document.activeElement).toBe(button("Back"))
+    fireEvent.click(button("Bring it in"))
+    expect(menu.replaceSave).toHaveBeenCalledOnce()
+  })
+
+  it.each([
+    ["en", /^What is saved here has changed in the meantime/],
+    ["es", /^Lo que hay guardado aquí ha cambiado mientras tanto/],
+  ] as const)("says why it asks again, in %s", (locale, text) => {
+    const asks = { kind: "takeOver", save: saved, brought } as const
+    const { next } = show(asks, locale)
+    expect(screen.queryByRole("alert")).toBeNull()
+    next({ ...asks, hasChanged: true })
+    expect(screen.getByRole("alert").textContent).toMatch(text)
+    next({ kind: "anew", save: saved })
+    expect(screen.queryByRole("alert")).toBeNull()
+    next({ kind: "anew", save: saved, hasChanged: true })
+    expect(screen.getByRole("alert").textContent).toMatch(text)
+  })
+
+  it("says what is wrong with the one here, if that can't be read", () => {
+    const save = { ok: false, problem: "newer" } as const
+    show({ kind: "takeOver", save, brought })
+    expect(screen.getByText(/^Your saved game is from a newer/)).toBeDefined()
+    expect(screen.getAllByText("05:47")).toHaveLength(1)
+  })
+})
+
 describe("with a saved game with a friend", () => {
   const players = ["p1", "p2"]
   const started = createGame(innWorld, { seed: 1, players })
@@ -290,6 +538,15 @@ describe("with a saved game with a friend", () => {
     fireEvent.submit(document.querySelector("input")!)
     expect(menu.continueGame).toHaveBeenCalledOnce()
     expect(menu.host).toHaveBeenCalledOnce()
+  })
+
+  it("can be taken to another computer from there", () => {
+    const { next } = show({ kind: "friend" })
+    const name = "Take your game to another computer"
+    expect(screen.queryByRole("button", { name })).toBeNull()
+    next({ kind: "friend", save })
+    fireEvent.click(button(name))
+    expect(menu.getCode).toHaveBeenCalledOnce()
   })
 
   it.each([
@@ -471,6 +728,7 @@ describe("a room", () => {
     expect(link.value).toMatch(/#room=ABC234$/)
     expect(link.readOnly).toBe(true)
     expect(document.activeElement).toBe(link)
+    expect(link.selectionStart).toBe(0)
     expect(link.selectionEnd).toBe(link.value.length)
   })
 

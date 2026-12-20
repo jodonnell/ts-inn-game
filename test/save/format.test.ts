@@ -8,6 +8,9 @@ import {
 import { innWorld } from "@/src/sim/rooms"
 import { createGame } from "@/src/sim/state"
 
+/** An id of a game, as it is made up for one. */
+const G1 = "G".repeat(24)
+
 const game = createGame(innWorld, { seed: 1, players: ["ann", "bob"] })
 
 it("gives back the game that was saved", () => {
@@ -31,10 +34,10 @@ it("says which version of saves it is", () => {
 })
 
 it("gives back which game it is, if it says so in a text that can be one", () => {
-  const text = writeSave(game, { game: "G1" })
-  expect(readSave(text)).toStrictEqual({ ok: true, state: game, game: "G1" })
+  const text = writeSave(game, { game: G1 })
+  expect(readSave(text)).toStrictEqual({ ok: true, state: game, game: G1 })
   expect(readSave(writeSave(game))).toStrictEqual({ ok: true, state: game })
-  for (const other of [5, "", null, "x".repeat(65), ["G1"]])
+  for (const other of [5, "", null, "x".repeat(65), [G1], "G1", "g".repeat(24)])
     expect(readSave(saveWith({ game: other }))).toStrictEqual({
       ...{ ok: true, state: game },
     })

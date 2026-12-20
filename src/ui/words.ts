@@ -4,6 +4,7 @@ import type { Clock, Season, Weekday } from "@/src/sim/clock"
 import type { ChoiceId, LineId } from "@/src/sim/dialogue"
 import type { Job } from "@/src/sim/jobs"
 import type { SaveProblem } from "@/src/save/format"
+import type { BringInProblem } from "@/src/session/menu"
 import type { RoomProblem } from "@/src/session/room"
 
 /** What a tap would do, with the number of the room it is about. */
@@ -23,8 +24,21 @@ export const MENU_IDS = [
   "playAlone",
   "withFriend",
   "wentOn",
+  "takeAway",
+  "bringIn",
+  "aboutCode",
+  "copyCode",
+  "codeCopied",
+  "saveCode",
+  "whereFrom",
+  "bringItIn",
+  "bringThisIn",
+  "codeTakesPlace",
+  "savedHere",
+  "inCode",
   "newGame",
   "takesPlace",
+  "hasChanged",
   "startAnew",
   "joinTheirs",
   "theirsTakesPlace",
@@ -108,6 +122,11 @@ export const SAVE_PROBLEM_IDS = [
   ...(["newer", "damaged", "notASave", "tooLong"] as const),
 ] as const satisfies readonly SaveProblem[]
 
+/** Why there is no code of a game, or no game in what was entered as one. */
+export const CODE_PROBLEM_IDS = [
+  ...(["notACode", "damaged", "newer", "unsupported", "notKept"] as const),
+] as const satisfies readonly BringInProblem[]
+
 /** What is said of a friend by name: in the lobby, and then in the game. */
 export const FRIEND_IDS = [
   ...(["isHere", "isReady", "waitingFor", "hasGone"] as const),
@@ -148,6 +167,7 @@ type Language = Readonly<{
   /** The same where it is saved. */
   saved: Texts<SavedGameId>
   saveProblem: Texts<SaveProblem>
+  codeProblem: Texts<BringInProblem>
   friend: Texts<FriendId>
   skip: string
   shout: string
@@ -237,8 +257,24 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       withFriend: "Play with a friend",
       wentOn:
         "You have since played in another window, so the game has ended here.",
+      takeAway: "Take your game to another computer",
+      bringIn: "Bring in a game from another computer",
+      aboutCode:
+        "A code holds this game as it is now. On the other computer, press “Bring in a game from another computer” in the menu, and paste it there. The game stays saved here too.",
+      copyCode: "Copy the code",
+      codeCopied: "Copied. Now send it to your other computer.",
+      saveCode: "Save code",
+      whereFrom:
+        "Get the code on the other computer, with “Take your game to another computer”. Then paste it here.",
+      bringItIn: "Bring it in",
+      bringThisIn: "Bring in this game?",
+      codeTakesPlace: "It takes the place of your saved one.",
+      savedHere: "Saved here",
+      inCode: "In the code",
       newGame: "Start a new game?",
       takesPlace: "A new game takes the place of your saved one.",
+      hasChanged:
+        "What is saved here has changed in the meantime, so you are asked again.",
       startAnew: "Start anew",
       joinTheirs: "Join your friend's game?",
       theirsTakesPlace:
@@ -347,6 +383,17 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       tooLong:
         "What was saved here is far too long for a game, and can't be opened.",
     },
+    codeProblem: {
+      unsupported:
+        "This browser can't make or read save codes. Try a recent Chrome, Edge, Firefox or Safari.",
+      notACode:
+        "That is no save code. One starts with INN1, and is some hundred letters and digits long.",
+      damaged:
+        "This code is cut short or damaged. Copy all of it again, and paste it here.",
+      newer:
+        "This code was made by a newer version of the game. Refresh the page to get that version, and then paste it again.",
+      notKept: "The code is right, but this browser can't save the game.",
+    },
     friend: {
       isHere: "{{name}} is here. Press Ready, both of you, to start.",
       isReady: "{{name}} is ready. Are you?",
@@ -444,8 +491,24 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       withFriend: "Jugar con alguien",
       wentOn:
         "Después has jugado en otra ventana, así que la partida ha terminado aquí.",
+      takeAway: "Llevar tu partida a otro ordenador",
+      bringIn: "Traer una partida de otro ordenador",
+      aboutCode:
+        "Un código contiene esta partida tal como está ahora. En el otro ordenador, pulsa «Traer una partida de otro ordenador» en el menú y pégalo allí. Aquí también sigue guardada.",
+      copyCode: "Copiar el código",
+      codeCopied: "Copiado. Ahora envíalo al otro ordenador.",
+      saveCode: "Código de la partida",
+      whereFrom:
+        "Consigue el código en el otro ordenador, con «Llevar tu partida a otro ordenador». Luego pégalo aquí.",
+      bringItIn: "Traerla",
+      bringThisIn: "¿Traer esta partida?",
+      codeTakesPlace: "Ocupará el lugar de la guardada.",
+      savedHere: "Guardada aquí",
+      inCode: "En el código",
       newGame: "¿Empezar una partida nueva?",
       takesPlace: "Una partida nueva ocupará el lugar de la guardada.",
+      hasChanged:
+        "Lo que hay guardado aquí ha cambiado mientras tanto, así que se te pregunta otra vez.",
       startAnew: "Empezar de nuevo",
       joinTheirs: "¿Unirte a la partida de la otra persona?",
       theirsTakesPlace:
@@ -554,6 +617,18 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       tooLong:
         "Lo que se guardó aquí es demasiado largo para ser una partida, y no se puede abrir.",
     },
+    codeProblem: {
+      unsupported:
+        "Este navegador no puede crear ni leer códigos de partida. Prueba una versión reciente de Chrome, Edge, Firefox o Safari.",
+      notACode:
+        "Eso no es un código de partida. Empieza por INN1 y tiene cientos de letras y números.",
+      damaged:
+        "Este código está incompleto o dañado. Cópialo entero otra vez y pégalo aquí.",
+      newer:
+        "Este código es de una versión más nueva del juego. Recarga la página para tener esa versión y pégalo otra vez.",
+      notKept:
+        "El código es correcto, pero en este navegador no se puede guardar la partida.",
+    },
     friend: {
       isHere: "{{name}} ya está aquí. Pulsad «Listo» los dos para empezar.",
       isReady: "{{name}} quiere empezar. ¿Y tú?",
@@ -635,6 +710,7 @@ export const createWords = (locale: Locale) => {
       return i18n.t(`${isSaved ? "saved" : "unsaved"}.${ended}`)
     },
     saveProblem: (problem: SaveProblem) => i18n.t(`saveProblem.${problem}`),
+    codeProblem: (problem: BringInProblem) => i18n.t(`codeProblem.${problem}`),
     /** Says it of "your friend" if they gave no name. */
     friend: (id: FriendId, name: string) =>
       i18n.t(`friend.${id}`, {

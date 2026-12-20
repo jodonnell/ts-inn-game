@@ -137,6 +137,28 @@
   font-variant-numeric: lining-nums tabular-nums;
 }
 
+/* To take a game to another computer, and to bring one in */
+.start .moves {
+  display: grid;
+  gap: 0.3em;
+  justify-items: center;
+}
+
+.start .moves button {
+  /* Enough for a finger */
+  min-height: 44px;
+  padding-block: 0.25em;
+  border-color: transparent;
+  background: none;
+  color: var(--paper);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.start .moves button:hover {
+  color: var(--ink);
+}
+
 /* Why there is no game to go on with, or why one has ended */
 .start .about-save {
   box-sizing: border-box;
