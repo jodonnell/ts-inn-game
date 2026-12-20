@@ -46,9 +46,12 @@ export type ReadSave =
 
 type Saved = Readonly<{ version: unknown; state: unknown }>
 
-/** A saved game as text. */
-export const writeSave = (state: GameState): string =>
-  JSON.stringify({ version: SAVE_VERSION, state })
+/**
+ * A saved game as text. `window` is an id of the window that saves it, so that
+ * no two write the same. Nothing reads it.
+ */
+export const writeSave = (state: GameState, window?: string): string =>
+  JSON.stringify({ version: SAVE_VERSION, state, window })
 
 /** What JSON text holds, or undefined if it isn't any. */
 const parse = (text: unknown): unknown => {

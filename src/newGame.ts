@@ -162,13 +162,16 @@ export const startGame = (reload = () => window.location.reload()) => {
     })
   }
 
+  /** Whether there is a game without a seat, and it is saved. */
+  let isSaved = false
   const menu = createMenu({
     ...{ controls: gate.game, seed: newSeed, memory: createMemory(), reload },
     openTransport: (code) =>
       createPeerTransport({ code, broker: testBroker() }),
     onChange(view) {
+      isSaved = view.kind === "playing" && view.isSaved
       if (view.kind === "playing") {
-        const { friend, isLost, isSaved, seat } = view
+        const { friend, isLost, seat } = view
         const isAlone = friend === null
         const role = isAlone ? "alone" : roleOf(seat)
         const onLeave = isAlone ? null : menu.goToMain
@@ -213,10 +216,11 @@ export const startGame = (reload = () => window.location.reload()) => {
 
   /**
    * A page the browser kept, and shows again, has lost its link for good. Its
-   * game is an old one too, as another page may have gone on with it since.
+   * game is an old one too, as another page may have gone on with it since. But
+   * a game alone that isn't saved is nowhere else, so it goes on.
    */
   const reloadIfKept = ({ persisted }: PageTransitionEvent) => {
-    if (persisted && (seat || menu.isOnline() || shown)) reload()
+    if (persisted && (seat || menu.isOnline() || isSaved)) reload()
   }
   window.addEventListener("pageshow", reloadIfKept)
 

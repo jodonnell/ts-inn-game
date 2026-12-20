@@ -25,6 +25,7 @@ const setText = (key: string, text: string) =>
 /** Keeps a game in this browser. `players` are the ids of those who play it. */
 export const createSaves = (name: SaveName, players: readonly string[]) => {
   const key = `inn-game/save/${name}`
+  const windowId = Math.random().toString(36).slice(2)
   const readText = (text: string): ReadSave => {
     const save = readSave(text)
     if (!save.ok) return save
@@ -58,11 +59,12 @@ export const createSaves = (name: SaveName, players: readonly string[]) => {
     },
     /**
      * Keeps this game instead of the one before, but never instead of what can't
-     * be read, or what another window has saved. Says whether it is kept.
+     * be read, or what another window has saved. Says whether it is kept. Keeping
+     * what was just read makes the game this window's, and ends it in any other.
      */
     keep: (state: GameState): boolean =>
       attempt(() => {
-        const text = writeSave(state)
+        const text = writeSave(state, windowId)
         // Else a mistake in the game would cost the last good save.
         if (!readText(text).ok) return false
         const before = getText(key)

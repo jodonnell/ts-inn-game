@@ -123,8 +123,9 @@ export const createMenu = ({
   const playAlone = (from?: GameState) => {
     const players = { [PLAYERS[1]]: controls }
     const game = createLocalGame({ seed: seed(), scene: true, from, players })
-    // What it goes on from is what is saved.
-    const isSaved = from !== undefined
+    // What it goes on from is this window's at once. Another window that still
+    // plays it would save it again before the first step here.
+    const isSaved = from !== undefined && saves.keep(from)
     const alone = { isLost: false, friend: null, news: null, isSaved }
     show({ kind: "playing", seat: 1, game, ...alone })
     autosave = createAutosave({
@@ -190,7 +191,9 @@ export const createMenu = ({
       if (view.kind !== "anew") return
       // The question was about an older one.
       if (saves.isTaken()) return startOrAsk()
-      saves.giveUp()
+      // It ends in any other window now, and stays saved until the new one runs.
+      if (view.save.ok) saves.keep(view.save.state)
+      else saves.giveUp()
       playAlone()
     },
     /** Goes on with the saved game. */

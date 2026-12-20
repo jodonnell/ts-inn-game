@@ -139,7 +139,7 @@
 - (4.2a) There is one saved game alone, and a new one takes its place after asking. Several to choose from? Default: one.
 - (4.2a) A game alone is saved every 5 seconds, so a crash loses at most that. Closing the page or leaving loses nothing. Default: 5.
 - (4.2a) The start menu shows the day and time in the inn under "Continue". Also when you last played? Default: no.
-- (4.2a) If you go on with your game in a second window, or start anew there, it ends in the first one, which goes back to the menu and says why. Ask in the second window first? Default: no, the first one had saved as you left it, or up to 5 seconds before. If both are in view, the first can save once more before the second does, and then the second one ends instead. To be fixed in 4.2b.
+- (4.2a) If you go on with your game in a second window, or start anew there, it ends in the first one, which goes back to the menu and says why. Ask in the second window first? Default: no, the first one had saved as you left it, or up to 5 seconds before. The game is the second window's as soon as you press Continue or Start anew there.
 - (4.2a) A saved game that can't be read stays until you start anew and say yes. A copy is then kept in the browser, but nothing in the game can bring it back. Default: so.
 - (4.2a) If the browser can't save, only the menu over the game says so, not the start menu or the game itself. Say it sooner? Default: no.
 - (lobby 1) The hallway lost the 8 tiles where the desk, key rack and manager's door were, so it now fits the window whole. Too short? Default: so, as a longer one makes every walk between the desk and the rooms longer.

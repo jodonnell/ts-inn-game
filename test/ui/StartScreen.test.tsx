@@ -204,10 +204,18 @@ describe("with a saved game", () => {
   })
 
   it.each([
-    ["en", /^The game went on in another window/, /^Continue/],
-    ["es", /^La partida siguió en otra ventana/, /^Continuar/],
+    [
+      "en",
+      /^You have since played in another window, so the game has ended here/,
+      /^Continue/,
+    ],
+    [
+      "es",
+      /^Después has jugado en otra ventana, así que la partida ha terminado aquí/,
+      /^Continuar/,
+    ],
   ] as const)(
-    "says that another window has gone on with it, in %s",
+    "says that another window has gone on with it, or begun anew, in %s",
     (locale, text, name) => {
       show({ kind: "main", save, wentOn: true }, locale)
       expect(screen.getByRole("status").textContent).toMatch(text)

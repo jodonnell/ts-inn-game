@@ -295,6 +295,24 @@ describe("a game alone that was saved", () => {
     expect(old.view()).toMatchObject({ kind: "playing" })
   })
 
+  it.each(["continueGame", "startAnew"] as const)(
+    "is the newer window's at once, before that has run: %s",
+    async (way) => {
+      keep()
+      const old = openMenu()
+      old.continueGame()
+      await play(old)
+      const other = openMenu()
+      if (way === "startAnew") other.playAlone()
+      other[way]()
+      // The old one would save again meanwhile.
+      await pass(6000)
+      expect(old.view()).toMatchObject({ kind: "main", wentOn: true })
+      await play(other)
+      expect(other.view()).toMatchObject({ kind: "playing", isSaved: true })
+    },
+  )
+
   it("asks again if another window has saved since the question", async () => {
     keep()
     const menu = openMenu()
@@ -338,6 +356,14 @@ describe("a game alone that was saved", () => {
     expect(menu.view()).toEqual({ kind: "main", save, wentOn: true })
   })
 
+  it("says nothing of it where no game has ended", () => {
+    const menu = openMenu()
+    keep()
+    menu.withFriend()
+    menu.goBack()
+    expect(menu.view()).not.toHaveProperty("wentOn")
+  })
+
   it("says so when the very first save after Continue fails", async () => {
     keep()
     const menu = openMenu()
@@ -346,6 +372,16 @@ describe("a game alone that was saved", () => {
       throw new DOMException("No", "QuotaExceededError")
     })
     await play(menu)
+    expect(menu.view()).toMatchObject({ kind: "playing", isSaved: false })
+  })
+
+  it("doesn't promise on Continue what the browser can't keep", () => {
+    keep()
+    const menu = openMenu()
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("No", "QuotaExceededError")
+    })
+    menu.continueGame()
     expect(menu.view()).toMatchObject({ kind: "playing", isSaved: false })
   })
 

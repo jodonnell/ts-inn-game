@@ -103,6 +103,16 @@ it("tells when another window has saved", () => {
   expect(one.isTaken()).toBe(false)
 })
 
+it("has the same game be this window's once it is kept here", () => {
+  const [old, next] = [0, 1].map(() => createSaves("alone", ["p1"]))
+  old.keep(gameAt(3))
+  next.read()
+  expect(next.keep(gameAt(3))).toBe(true)
+  expect([old.isTaken(), next.isTaken()]).toEqual([true, false])
+  expect(old.keep(gameAt(4))).toBe(false)
+  expect(next.read()).toEqual({ ok: true, state: gameAt(3) })
+})
+
 it("keeps the last good save rather than one it couldn't read again", () => {
   const saves = createSaves("alone", ["p1"])
   saves.keep(gameAt(3))

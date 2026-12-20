@@ -220,7 +220,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       playAlone: "Play alone",
       withFriend: "Play with a friend",
       wentOn:
-        "The game went on in another window, so it has ended in this one.",
+        "You have since played in another window, so the game has ended here.",
       newGame: "Start a new game?",
       takesPlace: "A new game takes the place of your saved one.",
       startAnew: "Start anew",
@@ -404,7 +404,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       playAlone: "Jugar a solas",
       withFriend: "Jugar con alguien",
       wentOn:
-        "La partida siguió en otra ventana, así que en esta se ha terminado.",
+        "Después has jugado en otra ventana, así que la partida ha terminado aquí.",
       newGame: "¿Empezar una partida nueva?",
       takesPlace: "Una partida nueva ocupará el lugar de la guardada.",
       startAnew: "Empezar de nuevo",

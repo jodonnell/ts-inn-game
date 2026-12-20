@@ -697,6 +697,8 @@ describe("startGame", () => {
       async (seat, persisted, times) => {
         window.history.replaceState(null, "", `/?new${seat}`)
         await start()
+        // A game alone is saved in its first step.
+        if (!seat) await vi.waitFor(() => expect(localStorage).toHaveLength(1))
         const shown = () =>
           window.dispatchEvent(
             Object.assign(new Event("pageshow"), { persisted }),
@@ -708,6 +710,29 @@ describe("startGame", () => {
         expect(reload).toHaveBeenCalledTimes(times)
       },
     )
+
+    it("doesn't reload away a game alone that the browser couldn't save", async () => {
+      const setItem = vi.spyOn(Storage.prototype, "setItem")
+      setItem.mockImplementation(() => {
+        throw new DOMException("No", "QuotaExceededError")
+      })
+      window.history.replaceState(null, "", "/?new&e2e=1")
+      await start()
+      await vi.waitFor(() => expect(stateNow()!.step).toBeGreaterThan(1))
+      const shown = () => {
+        window.dispatchEvent(new Event("pagehide"))
+        window.dispatchEvent(
+          Object.assign(new Event("pageshow"), { persisted: true }),
+        )
+      }
+      shown()
+      expect(reload).not.toHaveBeenCalled()
+      expect(stateNow()).toBeDefined()
+      // It can by now, so nothing is lost.
+      setItem.mockRestore()
+      shown()
+      expect(reload).toHaveBeenCalledOnce()
+    })
 
     it("leaves a menu alone that the browser kept", async () => {
       window.history.replaceState(null, "", "/?new")
