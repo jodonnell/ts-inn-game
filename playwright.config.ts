@@ -25,6 +25,11 @@ export default defineConfig({
     baseURL: process.env.E2E_BASE_URL ?? url,
     headless: true,
   },
+  // The longest test first, so that the others run beside it and not after it
+  projects: [
+    { name: "longest", testMatch: "story.spec.ts" },
+    { name: "others", testIgnore: "story.spec.ts" },
+  ],
   webServer: {
     // Fails if the port is taken, and doesn't use what is there: that could be
     // another copy of the game.
