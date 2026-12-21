@@ -65,8 +65,9 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
 
 - A game saves itself every few seconds in the browser's `localStorage`: one game alone, and one with a
   friend, which both of them keep. A save code moves a game to another computer.
-- A save has a `SAVE_VERSION`, apart from the network's. To change what is saved, raise it and add an upgrade to
-  `UPGRADES` in `format.ts`. What can't be read is never overwritten without asking.
+- A save has a `SAVE_VERSION`, apart from the network's. Raise it when a save of the one before may not fit any
+  more: such a save is refused as older, and not upgraded, as old saves needn't open yet. What can't be read is
+  never overwritten without asking.
 - A save keeps places by room (`byRoom.ts`): the room someone, some mud, or a thing or bag on a floor is in,
   and where in it from the room's top left corner. So a game goes on in the same spot of the same room after
   rooms have moved, with no upgrade.
