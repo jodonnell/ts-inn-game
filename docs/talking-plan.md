@@ -25,11 +25,12 @@ you leave unanswered stays there to be seen.
 4. **Guests start on their own.** One who has something to say starts when a player comes near. Nobody has to
    press anything first.
 5. **"I'll be right with you."** One key, Q, says it as you go by, without stopping. The guest stops talking and
-   waits for you, and doesn't start again on their own.
+   waits for you, and doesn't start again on their own. Their patience is as it is now.
 6. **You stop to answer.** Walk up to a guest and press E, and the answers show small by your head, each with a
    number. What you said pops up over your head for a moment, in your voice, for everyone to see.
-7. **No answer is an answer, for now.** Walk out of earshot without a word and the guest stops and goes on
-   waiting. They ask again, in short, when someone comes back.
+7. **Ignoring a guest is rude.** Walk out of earshot while they talk to you, with no answer and no "right with
+   you", and they are insulted: it takes a star off how their stay went. They go on waiting, and ask again, in
+   short, when someone comes back.
 8. **Nothing to press at the end.** Lines without answers just play out. What comes of them, like a guest going
    to their room or leaving, happens when the last sentence is said.
 9. **The box goes.** Nothing stops you to talk any more. There are no icons or emoticons over heads: only words
@@ -101,17 +102,24 @@ can be played as before.
         it and pressing E, as now.
 
 - [ ] 8 **"I'll be right with you."** Q, while a guest is talking to you, says "I'll be right with you" over your
-      head, in your voice, for everyone. It ends the talk, and you keep walking.
+      head, in your voice, for everyone. It ends the talk, and you keep walking. Ignoring a guest now counts
+      against you.
 
       - The guest is then told: they don't start again on their own with anyone, until someone talks to them with
         E.
       - Q does nothing when no guest is talking to you. The hint for it shows only while one is.
-      - In English and Spanish, in `words.ts`. It is saved, so saves need an upgrade.
+      - Walking out of earshot of a guest who is talking to you, with neither an answer nor Q, insults them. Their
+        stay gets the reason "ignored", worth -1, as a long wait is, in `stars` of `src/sim/config.ts`. It shows
+        in the report: "You walked off while they were talking to you."
+      - It counts once a stay, however often they are ignored.
+      - Walking off while their answers show, after E, ignores them too.
+      - Being told, and being insulted, are saved, so saves need an upgrade.
+      - The words are in English and Spanish, in `words.ts`.
 
 ## To decide
 
-- **Does "right with you" buy time?** Default: no, it only quiets the guest, and a long wait counts as it does
-  now. Later, a told guest could wait longer before it counts against you.
+- **How much is ignoring worth?** Default: one star, once a stay. More for each time, or for a guest who is
+  ignored and then waits long, is for later.
 - **Which key?** Default: Q, as it is free and next to E. On a phone, a button that shows while a guest talks.
 - **Can an answer be missed?** Default: no, the guest waits for one as long as you are in earshot. Later, a guest
   in a hurry could take silence as a no, as in Oxenfree.
