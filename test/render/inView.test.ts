@@ -39,6 +39,9 @@ describe("the rooms in view", () => {
     expect(setsInView(innWorld)).toContainEqual([
       ...["hallway", "room-1", "room-2", "lobby"],
     ])
-    expect(setsInView(innWorld)).toHaveLength(5)
+    // One for each room
+    expect(setsInView(innWorld)).toHaveLength(
+      Object.keys(innWorld.rooms).length,
+    )
   })
 })

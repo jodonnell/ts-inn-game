@@ -47,6 +47,8 @@ export type Furniture = Rect &
       | "vase"
       | "plant"
       | "toilet"
+      | "bath"
+      | "basin"
       // What the manager sleeps in is no fixture, as nobody has to make it.
       | "bed"
       | "daybed"
@@ -87,12 +89,10 @@ export type Rug = Rect &
 
 /**
  * It never blocks walking, so it must stand where nobody gets to: behind
- * furniture, or in a bathroom.
+ * furniture, or in a corner too small for anyone.
  */
 export type Standing = Rect &
-  Readonly<{
-    kind: "nightstand" | "trunk" | "umbrellas" | "plant" | "bath" | "basin"
-  }>
+  Readonly<{ kind: "nightstand" | "trunk" | "umbrellas" | "plant" }>
 
 /**
  * `width` is along the wall. Curtains go to both sides of a window, and a

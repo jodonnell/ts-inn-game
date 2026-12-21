@@ -79,6 +79,8 @@ const SHAPE = [
   "doors.hallway/room-1: boolean",
   "doors.hallway/room-2: boolean",
   "doors.lobby/manager-room: boolean",
+  "doors.room-1/room-1-bathroom: boolean",
+  "doors.room-2/room-2-bathroom: boolean",
   "fixtures.bed-1.done: boolean",
   "fixtures.bed-1.work: number",
   "fixtures.bed-2.done: boolean",
@@ -205,8 +207,10 @@ it("has a new version whenever older saves may not fit any more", () => {
       hallway: "112000 x 35200 at 0, 32000, 29be48009047",
       lobby: "51200 x 48000 at 108800, 28800, 7a0d822bd9aa",
       "manager-room": "32000 x 32000 at 108800, 9600, bd0dc6181037",
-      "room-1": "57600 x 51200 at 0, 0, 6a24f18c1ad5",
-      "room-2": "57600 x 51200 at 54400, 0, 161047e50817",
+      "room-1": "57600 x 51200 at 0, 0, 7d9aec95c162",
+      "room-1-bathroom": "19200 x 41600 at 0, 0, b51aa2abb82d",
+      "room-2": "57600 x 51200 at 54400, 0, fb9718944368",
+      "room-2-bathroom": "19200 x 41600 at 54400, 0, 947f4174f170",
     },
   })
 })

@@ -69,14 +69,26 @@ describe("a room", () => {
       middleOf(furniture.find((piece) => piece.kind === kind)!)
     expect(seenAt(room, toSpace(markers["guest-spot"]))).toBe("floor")
     expect(seenAt(room, toSpace(middleOfThe("wardrobe"), 1))).toBe("furniture")
-    expect(seenAt(room, toSpace(middleOfThe("toilet"), 0.4))).toBe("furniture")
+    const bathroom = build("room-1-bathroom")
+    const toilet = innWorld.rooms["room-1-bathroom"].furniture.find(
+      ({ kind }) => kind === "toilet",
+    )!
+    expect(seenAt(bathroom, toSpace(middleOf(toilet), 0.4))).toBe("furniture")
   })
 
   it.each(rooms)("has every piece of furniture of %s", (map) => {
     const room = build(map)
-    for (const { x, y, width, height } of innWorld.rooms[map].furniture) {
-      const middle = { x: x + width / 2, y: y + height / 2 }
-      expect(seenAt(room, toSpace(middle, 0.3))).toBe("furniture")
+    for (const piece of innWorld.rooms[map].furniture) {
+      // Somewhere on it: a basin stands small against the wall.
+      const { x, y, width, height } = piece
+      const spots = [0.2, 0.5, 0.8].flatMap((across) =>
+        [0.2, 0.5, 0.8].map((down) => ({
+          x: x + across * width,
+          y: y + down * height,
+        })),
+      )
+      const seen = spots.map((spot) => seenAt(room, toSpace(spot, 0.3)))
+      expect(seen, JSON.stringify(piece)).toContain("furniture")
     }
   })
 
@@ -322,7 +334,7 @@ describe("a room", () => {
   })
 
   it("has glazed tiles on the walls of its bathroom", () => {
-    expect(glossOf("room-1", "glazed")).toBeGreaterThanOrEqual(1)
+    expect(glossOf("room-1-bathroom", "glazed")).toBeGreaterThanOrEqual(1)
   })
 
   it.each(rooms)("has a threshold at every door of %s", (map) => {
@@ -343,13 +355,6 @@ describe("a room", () => {
       expect(height).toBeGreaterThan(0)
       expect(height).toBeLessThan(0.04)
     }
-    if (innWorld.rooms[map].floors.length === 1) return
-    // Where the parquet of the bedroom meets the tiles of the bathroom
-    const from = inRoomSpace(map, { x: 5.8, y: 0, z: 9.9 })
-    const to = inRoomSpace(map, { x: 6.2, y: 0, z: 11.1 })
-    const height = floorAt([from.x, to.x], [from.z, to.z])
-    expect(height).toBeGreaterThan(0)
-    expect(height).toBeLessThan(0.04)
   })
 
   it("has tall walls at the back", () => {
@@ -360,8 +365,11 @@ describe("a room", () => {
     const bedroom = build("room-1")
     const inBedroom = (spot: SpacePoint) => inRoomSpace("room-1", spot)
     expect(seenAt(bedroom, inBedroom({ x: 15.6, y: 1.8, z: 7 }))).toBe("walls")
-    expect(seenAt(bedroom, inBedroom({ x: 3.5, y: 1.8, z: 8 }))).toBe("walls")
-    expect(seenAt(bedroom, inBedroom({ x: 1, y: 1.8, z: 10 }))).toBe("walls")
+    const bathroom = build("room-1-bathroom")
+    const inBathroom = (spot: SpacePoint) =>
+      inRoomSpace("room-1-bathroom", spot)
+    expect(seenAt(bathroom, inBathroom({ x: 3.5, y: 1.8, z: 8 }))).toBe("walls")
+    expect(seenAt(bathroom, inBathroom({ x: 1, y: 1.8, z: 10 }))).toBe("walls")
   })
 
   it.each(rooms)(
@@ -420,7 +428,7 @@ describe("a room", () => {
     })
   })
 
-  it("has no gaps where walls meet, but keeps the doorway", () => {
+  it("has no gaps where walls meet", () => {
     const hallway = build("hallway")
     const end = innWorld.rooms.hallway.width / CONFIG.unitsPerTile - 1
     // Just outside each corner of the floor
@@ -437,12 +445,10 @@ describe("a room", () => {
     }
     const bedroom = build("room-1")
     const inBedroom = (spot: SpacePoint) => inRoomSpace("room-1", spot)
-    expect(seenAt(bedroom, inBedroom({ x: 5.5, y: 0, z: 10.1 }))).toBe("floor")
     expect(seenAt(bedroom, inBedroom({ x: 17.2, y: 0.4, z: 15.2 }))).toBe(
       "walls",
     )
-    // Beside the bathroom the wall is thicker, and its corner is filled too.
-    expect(seenAt(bedroom, inBedroom({ x: 5.2, y: 0.4, z: 15.2 }))).toBe(
+    expect(seenAt(bedroom, inBedroom({ x: 5.8, y: 0.4, z: 15.2 }))).toBe(
       "walls",
     )
   })
