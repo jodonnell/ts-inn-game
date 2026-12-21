@@ -3,6 +3,10 @@
 ## Repository expectations
 
 - Run `npm run prettier; npm run lint; npm run test` after every change.
+  - Between those full runs, for a quick answer while red or green, run only the
+    tests a change affects: `npm run test:changed` (those that import what is
+    changed and not yet committed) or `npm run test:related -- src/sim/jobs.ts`
+    (those that import these files).
 - Please be considerate that I need to review the PRs after you finish a turn.  A PR should be atomic.
 - You should always implement code using strict TDD (Kent Beck):
   - For every behavior change or new production code, add a minimal test first.

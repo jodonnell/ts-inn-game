@@ -5,6 +5,8 @@
   "main": "electron/main.js",
   "scripts": {
     "test": "vitest run",
+    "test:changed": "vitest run --changed",
+    "test:related": "vitest related --run",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "prettier": "prettier -w \"src/**/*.{ts,tsx}\" \"test/**/*.{ts,tsx}\" \"e2e/**/*.ts\" \"electron/**/*.js\" \"*.{ts,js}\"",
