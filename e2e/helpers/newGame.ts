@@ -151,6 +151,8 @@ const AISLES = Object.entries(MIDDLES).map(([room, middle]) => {
  * stop once they are there. Going straight, they don't keep to the middle of
  * the room on the way, as through a doorway, and they give up if they come to
  * a stop on the way, as at a door that was shut. It says whether they got there.
+ * Otherwise it fails once they stand still, or walk for long, without getting
+ * there.
  *
  * It looks and steers in the page, in every frame. Playwright's own key presses
  * can come half a second late on a busy machine, and then two keys pressed
@@ -164,7 +166,16 @@ export const walkTo = async (
   isStraight = false,
 ) =>
   page.evaluate(
-    async ({ spot, hint, tile, playerId, aisles, isStraight }) => {
+    async ({
+      spot,
+      hint,
+      tile,
+      playerId,
+      aisles,
+      isStraight,
+      stuckSteps,
+      longest,
+    }) => {
       const nextFrame = () =>
         new Promise((resolve) => requestAnimationFrame(resolve))
       const isSaid = () =>
@@ -200,6 +211,7 @@ export const walkTo = async (
       }
       /** Where they were last, and the step from which they have been there. */
       let still = { x: NaN, y: NaN, since: 0 }
+      const started = window.__newGameTestApi!.getState().step
       for (;;) {
         const { players, step } = window.__newGameTestApi!.getState()
         const { place } = players.find(({ id }) => id === playerId)!
@@ -208,6 +220,16 @@ export const walkTo = async (
         } else if (isStraight && held.length > 0 && step > still.since + 10) {
           hold([])
           return false
+        } else if (
+          step > still.since + stuckSteps ||
+          step > started + longest
+        ) {
+          // Stuck, or going to and fro, and so they would walk until the test
+          // times out
+          hold([])
+          const at = `${place.x}, ${place.y}`
+          const to = `${spot.x}, ${spot.y}${hint ? `, to "${hint}"` : ""}`
+          throw new Error(`${playerId} is stuck at ${at} on the way to ${to}`)
         }
         // Along the middle of the room, clear of what stands by its wall.
         const isFar = !isStraight && Math.abs(spot.x - place.x) > 1.5 * tile
@@ -244,6 +266,10 @@ export const walkTo = async (
     {
       ...{ spot, hint, tile: CONFIG.unitsPerTile, playerId },
       ...{ aisles: AISLES, isStraight },
+      // In seconds of the game, however slow the computer. The longest way
+      // across the inn takes less than ten.
+      stuckSteps: 10 * CONFIG.stepsPerSecond,
+      longest: 60 * CONFIG.stepsPerSecond,
     },
   )
 
