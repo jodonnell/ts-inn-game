@@ -4,11 +4,9 @@ import type { SpacePoint } from "@/src/render/space"
 import { GLIDE_SECONDS, viewFrom } from "@/src/render/view"
 import type { openingOf } from "@/src/render/wallThings"
 import { CONFIG } from "@/src/sim/config"
-import { MASTER_BEDROOM } from "@/src/sim/dialogue"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { roomAt, type Place } from "@/src/sim/world"
-import { createWords } from "@/src/ui/words"
 import type { Page } from "@playwright/test"
 import { getPicture, spotIn } from "./newGame"
 
@@ -17,8 +15,6 @@ import { getPicture, spotIn } from "./newGame"
  */
 
 const SIZE = { width: 800, height: 500 }
-
-const ROOM_NAMES = { [MASTER_BEDROOM]: createWords("en").masterBedroom() }
 
 /** Every kind of light and the glow, but no shade in the corners. */
 export const ALL_LIGHT = PLAINEST - 1
@@ -119,7 +115,7 @@ export const openEmptyPage = async (page: Page, size = SIZE) => {
  */
 export const showInn = (page: Page, state: GameState, quality = PLAINEST) =>
   page.evaluate(
-    async ({ state, quality, plain, roomNames, room, glide }) => {
+    async ({ state, quality, plain, room, glide }) => {
       type Shown = {
         quality: number
         state: GameState
@@ -178,12 +174,12 @@ export const showInn = (page: Page, state: GameState, quality = PLAINEST) =>
           ...{ previous: shown.state, current: shown.state, alpha: 0 },
         }),
         container: document.body,
-        ...{ quality, roomNames },
+        quality,
       })
       inPage.shown = shown
     },
     {
-      ...{ state, quality, plain: quality === PLAINEST, roomNames: ROOM_NAMES },
+      ...{ state, quality, plain: quality === PLAINEST },
       room: roomOfViewer(state),
       glide: GLIDE_SECONDS * 1000 + 100,
     },

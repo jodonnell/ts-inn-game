@@ -426,22 +426,18 @@ describe("startGame", () => {
     )
   })
 
-  it.each(LOCALES)(
-    "has a sign for the master bedroom in %s",
-    async (locale) => {
-      window.history.replaceState(null, "", `/?new&e2e=1&locale=${locale}`)
-      await start()
-      const placesOn = (scene: Scene) =>
-        (scene.getObjectByName("key rack") as Mesh).geometry.getAttribute(
-          "position",
-        ).array
-      const [[scene]] = FakeRenderer.last.drawScene.mock.calls
-      const name = createWords(locale).masterBedroom()
-      const wanted = createInnScene(innWorld, CONFIG, { "room-2": name })
-      expect(placesOn(scene)).toEqual(placesOn(wanted.scene))
-      wanted.dispose()
-    },
-  )
+  it.each(LOCALES)("names no room on its key or door in %s", async (locale) => {
+    window.history.replaceState(null, "", `/?new&e2e=1&locale=${locale}`)
+    await start()
+    const placesOn = (scene: Scene) =>
+      (scene.getObjectByName("key rack") as Mesh).geometry.getAttribute(
+        "position",
+      ).array
+    const [[scene]] = FakeRenderer.last.drawScene.mock.calls
+    const wanted = createInnScene(innWorld, CONFIG, {})
+    expect(placesOn(scene)).toEqual(placesOn(wanted.scene))
+    wanted.dispose()
+  })
 
   it.each(LOCALES)("asks not to disturb on doors in %s", async (locale) => {
     window.history.replaceState(null, "", `/?new&e2e=1&locale=${locale}`)
