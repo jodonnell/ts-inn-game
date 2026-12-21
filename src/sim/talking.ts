@@ -1,6 +1,7 @@
 import type { Config } from "./config"
 import {
   DIALOGUE,
+  SENTENCE_LENGTHS,
   type ChoiceId,
   type Condition,
   type Line,
@@ -273,6 +274,41 @@ export const sendBack = <T extends Pick<GameState, "guests">>(
   ),
 })
 
+/**
+ * How many steps a sentence this many characters long stays, as it types out
+ * and is read: for the rules and the words over a head alike.
+ */
+export const sentenceSteps = (length: number, { sentence }: Config) =>
+  sentence.steps + sentence.stepsPerCharacter * length
+
+/**
+ * Whether the line of a talk has had its last sentence said by the step after
+ * `step`, as long as it takes in any language: see `SENTENCE_LENGTHS`.
+ */
+const isSaidOut = (
+  { payments }: GameState,
+  { guest, line, since }: Talk,
+  step: number,
+  config: Config,
+) => {
+  const isPaidBack = line === "reassigned" && gotBackBy(payments, guest) > 0
+  const lengths = SENTENCE_LENGTHS[isPaidBack ? "paidBack" : line]
+  const steps = lengths.reduce(
+    (sum, each) => sum + sentenceSteps(each, config),
+    0,
+  )
+  return step + 1 >= since + Math.ceil(steps)
+}
+
+/**
+ * Someone whose answer has been over their head for long enough by the step
+ * after `step` has it no more.
+ */
+export const hushed = (player: Player, step: number, config: Config) => {
+  const { said, ...rest } = player
+  return said && step + 1 >= said.since + config.answerSteps ? rest : player
+}
+
 /** Someone who isn't talking any more, as they were otherwise. */
 const withoutTalk = ({ talk: _, ...rest }: Player): Player => {
   void _
@@ -285,7 +321,8 @@ const withoutTalk = ({ talk: _, ...rest }: Player): Player => {
  * answer and no outcome, and the guest going on as they were, while it waits
  * for an answer, or else with what comes of the line, as at a press. A choice
  * that is there on the current line leads to the next line, said from the step
- * after this one. On a line without any, a press ends the conversation.
+ * after this one, and is said over their head from then. A line without any
+ * ends by itself once it has been said.
  *
  * A press that comes with a choice only makes that choice. So pressing twice
  * before the screen shows the answer can't skip the answer.
@@ -295,7 +332,7 @@ export const stepTalk = (
   state: GameState,
   player: Player,
   talk: Talk,
-  { interactPressed, choice }: PlayerInput,
+  { choice }: PlayerInput,
   config: Config,
 ): Readonly<{ player: Player; outcome: Outcome | null }> => {
   const { outcome } = DIALOGUE[talk.line]
@@ -314,10 +351,12 @@ export const stepTalk = (
   }
   const picked = choices.find(({ id }) => id === choice)
   if (picked) {
-    const next = { ...talk, line: picked.next, since: state.step + 1 }
-    return { player: { ...player, talk: next }, outcome: null }
+    const since = state.step + 1
+    const next = { ...talk, line: picked.next, since }
+    const said = { choice: picked.id, since }
+    return { player: { ...player, talk: next, said }, outcome: null }
   }
-  if (!interactPressed || choice !== null || choices.length > 0) {
+  if (choices.length > 0 || !isSaidOut(state, talk, state.step, config)) {
     return { player, outcome: null }
   }
   return ended

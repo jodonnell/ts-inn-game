@@ -397,45 +397,4 @@ describe("the controls", () => {
     controls.release()
     expect(controls.takeInput(null)).toEqual(NO_INPUT)
   })
-
-  describe("going on with a click", () => {
-    const pressed = { ...NO_INPUT, interactPressed: true }
-
-    it("presses interact once, on a line without choices", () => {
-      controls.takeInput(told("willWait"))
-      controls.goOn()
-      expect(controls.takeInput(told("willWait"))).toEqual(pressed)
-      expect(controls.takeInput(told("willWait"))).toEqual(NO_INPUT)
-    })
-
-    it("does nothing where it could talk again, open a door or pick", () => {
-      controls.goOn()
-      expect(controls.takeInput(null)).toEqual(NO_INPUT)
-      controls.goOn()
-      expect(controls.takeInput(told("needsRoom"))).toEqual(NO_INPUT)
-      expect(controls.takeInput(told("willWait"))).toEqual(NO_INPUT)
-    })
-
-    it("doesn't count twice on a line that is slow to go away", () => {
-      controls.takeInput(told("willWait"))
-      controls.goOn()
-      expect(controls.takeInput(told("willWait"))).toEqual(pressed)
-      controls.goOn()
-      expect(controls.takeInput(told("willWait"))).toEqual(NO_INPUT)
-      // But it does if the line is still there after half a second.
-      for (let i = 0; i < 10; i += 1) controls.takeInput(told("willWait"))
-      controls.goOn()
-      expect(controls.takeInput(told("willWait"))).toEqual(pressed)
-      // And on the next line, or the same one another time.
-      controls.takeInput(null)
-      controls.goOn()
-      expect(controls.takeInput(told("willWait"))).toEqual(pressed)
-    })
-
-    it("is forgotten when everything is let go", () => {
-      controls.goOn()
-      controls.release()
-      expect(controls.takeInput(told("willWait"))).toEqual(NO_INPUT)
-    })
-  })
 })

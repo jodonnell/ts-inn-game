@@ -27,7 +27,11 @@ const state: GameState = {
   ...game,
   step: 90,
   players: [
-    { ...ann, talk: { guest: guest.id, line: "assigned", since: 84 } },
+    {
+      ...ann,
+      talk: { guest: guest.id, line: "assigned", since: 84 },
+      said: { choice: "offerRoom1", since: 80 },
+    },
     { ...bob, workIn: 2, away: true },
   ],
   fixtures: { ...game.fixtures, "bed-2": { done: false, work: 5 } },
@@ -158,6 +162,8 @@ describe("stateOf", () => {
   const at = (change: object) => withAnn({ place: { ...ann.place, ...change } })
   const withTalk = (change: object) =>
     withAnn({ talk: { ...state.players[0].talk, ...change } })
+  const withSaid = (change: object) =>
+    withAnn({ said: { ...state.players[0].said, ...change } })
   const withGuest = (change: object) => ({ guests: [{ ...guest, ...change }] })
   const withMud = (change: object) => ({ mud: [{ ...MUD, ...change }] })
   const withPaid = (change: object) => ({
@@ -201,6 +207,15 @@ describe("stateOf", () => {
     ["a line said from a step to come", withTalk({ since: state.step + 1 })],
     ["a line said from before any step", withTalk({ since: -1 })],
     ["a line said from between two steps", withTalk({ since: 1.5 })],
+    ["an answer nobody gives", withSaid({ choice: "constructor" })],
+    ["the report's button as an answer", withSaid({ choice: "playOn" })],
+    ["an answer said from a step to come", withSaid({ since: state.step + 1 })],
+    [
+      "an answer said too long ago to be there",
+      withSaid({ since: state.step - CONFIG.answerSteps }),
+    ],
+    ["an answer said from between two steps", withSaid({ since: 85.5 })],
+    ["an answer with more to it", withSaid({ to: "gus" })],
     ["a skip that is no skip", withAnn({ skips: false })],
     ["someone away who isn't", withAnn({ away: false })],
     ["a fixture missing", { fixtures: { "bed-2": { done: false, work: 0 } } }],

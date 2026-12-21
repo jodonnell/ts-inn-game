@@ -16,6 +16,7 @@ import {
 } from "@/src/sim/world"
 import { innWorld as realInn } from "@/src/sim/rooms"
 import { frozenTick } from "./frozen"
+import { heardOut } from "./heard"
 // One room between the desk and all others, for steps that are easy to count
 import { innBefore as innWorld } from "./oldHallway"
 import { inRoom } from "../places"
@@ -131,9 +132,10 @@ describe("a guest someone is talking to", () => {
     })
     const tapped = step(start, { ann: press })
     expect(tapped.players[0].talk?.guest).toBe("gus")
-    const talking = after(50, tapped)
+    const ended = heardOut(innWorld, tapped, "ann")
+    const talking = after(ended.step - tapped.step - 1, tapped)
     expect(talking.guests).toBe(start.guests)
-    const ended = step(talking, { ann: press })
+    expect(talking.players[0].talk).toBe(tapped.players[0].talk)
     expect(ended.players[0].talk).toBeUndefined()
     expect(ended.guests[0].place).toEqual(hall(19600, 25600))
   })
@@ -294,7 +296,7 @@ describe("a guest inspecting their room", () => {
     expect(later.guests[0]).toStrictEqual({
       ...{ ...looking, plan: "return", wrong: "both" },
     })
-    const ended = step(later, { ann: press })
+    const ended = heardOut(innWorld, later, "ann")
     expect(ended.guests[0].place).toEqual({
       ...looking.place,
       y: rooms["room-2"].y + 35600,
@@ -539,7 +541,7 @@ describe("a guest moved to another room", () => {
       room: "room-1",
       moved: true,
     })
-    const ended = step(given, { ann: press })
+    const ended = heardOut(innWorld, given, "ann")
     expect(after(200, ended).guests[0]).toStrictEqual({
       ...gus,
       place: one.guestDestination,
@@ -552,7 +554,7 @@ describe("a guest moved to another room", () => {
     const keys = { "room-1": gusHasTwo, "room-2": "rack" } as const
     const inOne: Guest = { ...complaining, room: "room-1" }
     const start = withKey("room-2", gameOf([inOne], { keys }))
-    const moved = step(step(start, { ann: press }), { ann: press })
+    const moved = heardOut(innWorld, step(start, { ann: press }), "ann")
     expect(plansOver(400, moved).map(([, plan]) => plan)).toEqual([
       "walk",
       "inspect",
@@ -560,7 +562,7 @@ describe("a guest moved to another room", () => {
       "complain",
     ])
     const again = withKey("room-1", after(400, moved))
-    const back = step(step(again, { ann: press }), { ann: press })
+    const back = heardOut(innWorld, step(again, { ann: press }), "ann")
     expect(back.keys).toEqual({ "room-1": gusHasTwo, "room-2": "rack" })
     expect(after(200, back).guests[0]).toMatchObject({
       plan: "stay",
@@ -630,7 +632,7 @@ describe("two guests at once", () => {
       { guest: "pat", line: "needsRoom", since: next.step },
       { guest: "gus", line: "reassigned", since: next.step },
     ])
-    const ended = step(next, { bob: press })
+    const ended = heardOut(innWorld, next, "bob")
     const later = after(200, ended)
     expect(later.guests).toMatchObject([
       { id: "pat", plan: "wait", place: desk },

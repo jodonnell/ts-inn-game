@@ -352,11 +352,10 @@ export class Person {
     yield* this.pause(READING_STEPS)
   }
 
-  /** Reads the last thing the guest says, and ends the conversation. */
+  /** Hears the last thing the guest says, until the talk ends by itself. */
   *hearOut(line: LineId): Script {
-    yield* this.hear(line)
-    yield* this.tap()
-    expect(this.self.talk).toBeUndefined()
+    expect(this.self.talk?.line).toBe(line)
+    yield* this.waitUntil(`the guest has said ${line}`, () => !this.self.talk)
   }
 
   answer(choice: ChoiceId): Script {

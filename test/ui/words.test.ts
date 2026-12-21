@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
-import { DIALOGUE, type LineId } from "@/src/sim/dialogue"
+import { DIALOGUE, SENTENCE_LENGTHS, type LineId } from "@/src/sim/dialogue"
+import type { Wrong } from "@/src/sim/state"
+import { sentenceSteps } from "@/src/sim/talking"
 import { clockAt } from "@/src/sim/clock"
 import { STAFF_TEXTS } from "@/src/ui/StaffTexts"
 import {
@@ -188,6 +190,39 @@ it("has a guest mention the money they get back with another room", () => {
   for (const text of said(0)) expect(text).not.toMatch(/\d|back|devol/)
 })
 
+it("has every line take as long to say as the rules say, in whichever language is slowest", () => {
+  const prices = Object.values(CONFIG.roomPrices)
+  const backs = prices.flatMap((high) =>
+    prices.flatMap((low) => (high > low ? [high - low] : [])),
+  )
+  const wrongs: readonly Wrong[] = ["bed", "floor", "both"]
+  /** Every way a line can be said, as words.ts says it. */
+  const aboutsOf = (key: keyof typeof SENTENCE_LENGTHS) => {
+    if (key === "complaint") return wrongs.map((wrong) => ({ ...ABOUT, wrong }))
+    if (key === "paidBack")
+      return backs.map((gotBack) => ({ ...ABOUT, gotBack }))
+    return prices.map((paid) => ({ ...ABOUT, paid, gotBack: 0 }))
+  }
+  const stepsOf = (lengths: readonly number[]) =>
+    lengths.reduce((sum, each) => sum + sentenceSteps(each, CONFIG), 0)
+  expect(Object.keys(SENTENCE_LENGTHS).toSorted()).toEqual(
+    [...lineIds, "paidBack"].toSorted(),
+  )
+  for (const [key, lengths] of Object.entries(SENTENCE_LENGTHS)) {
+    const line = key === "paidBack" ? "reassigned" : (key as LineId)
+    const said = LOCALES.flatMap((locale) =>
+      aboutsOf(key as keyof typeof SENTENCE_LENGTHS).map((about) =>
+        createWords(locale)
+          .sentences(line, about)
+          .map(({ length }) => length),
+      ),
+    )
+    const slowest = Math.max(...said.map(stepsOf))
+    expect(stepsOf(lengths), key).toBe(slowest)
+    expect(said, key).toContainEqual(lengths)
+  }
+})
+
 it("has English and Spanish side by side, each in its own words", () => {
   expect(LOCALES).toEqual(["en", "es"])
   const [en, es] = LOCALES.map(createWords)
@@ -325,7 +360,7 @@ it("has every word in both languages, none of them the same", () => {
     const date = (step: number) => words.date(clockAt(step))
     const day = 18000
     return [
-      ...[words.guest(), words.talking(), words.goOn(), words.needsWebGL()],
+      ...[words.guest(), words.talking(), words.needsWebGL()],
       ...[words.hold(), words.unfinished(), words.lost()],
       ...[words.waitingFor(1), words.waitingFor(2)],
       ...[words.taken(1), words.taken(2)],

@@ -118,9 +118,20 @@ can be played as before.
         door. A talker corrected online is eased to their place, as anyone who walks, and kept in a room they
         walked into until that step has its answer.
 
-- [ ] 6 **Your answer over your head, and no press to end.** What you picked shows over your head for about 2
+- [x] 6 **Your answer over your head, and no press to end.** What you picked shows over your head for about 2
       s, for everyone, with your voice. A line without answers ends the talk by itself once its last sentence has
       been said, and what comes of it happens then.
+
+      - Built: an answer is `said` of the player in the state, with its step, for `answerSteps` (2.5 s, so the
+        longest types out and can still be read), and is checked and saved: saves go to version 7. It types out
+        over their head as a guest's sentence does, in the player's pitch, faded by earshot for each who looks, and
+        the dots of listening go from over their head meanwhile. How long a sentence stays is `sentenceSteps` in
+        `src/sim/talking.ts`, which the words over heads use too. How long each line's sentences are is in
+        `SENTENCE_LENGTHS` of `src/sim/dialogue.ts`: those of the language that takes longest to say it, which
+        `test/ui/words.test.ts` checks against `words.ts`. So every window ends a line on the same step, and in the
+        quicker language its last sentence stays a little longer. A line without answers ends on the step its last
+        sentence would give way to a next, and E does nothing meanwhile. "Go on" is gone. The guest's next line
+        starts as the answer does, as before.
 
 - [ ] 7 **Guests speak first.** A guest with something to say starts with the nearest player who comes within 3
       tiles and isn't talking to anyone. One who was left with no answer says only the short question again, from

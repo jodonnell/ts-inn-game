@@ -52,11 +52,11 @@ const plansIn = (states: readonly GameState[]) => [
 const numbers = () => {
   const { unitsPerTile, stepsPerSecond, tapSteps, inspectSteps } = CONFIG
   const { playerHalfSize, mudEvery, mudWorkSteps, mudPatch } = CONFIG
-  const { longWaitSteps, reportSteps, closeSteps } = CONFIG
+  const { longWaitSteps, reportSteps, closeSteps, answerSteps } = CONFIG
   return {
     ...{ unitsPerTile, stepsPerSecond, tapSteps, inspectSteps, longWaitSteps },
     ...{ playerHalfSize, mudEvery, mudWorkSteps, mudPatch },
-    ...{ reportSteps, closeSteps },
+    ...{ reportSteps, closeSteps, answerSteps },
   }
 }
 
@@ -73,7 +73,7 @@ const rooms = () =>
     }),
   )
 
-/** Of version 6, as a save writes it */
+/** Of version 7, as a save writes it */
 const SHAPE = [
   "doors.hallway/lobby: boolean",
   "doors.hallway/room-1: boolean",
@@ -132,6 +132,8 @@ const SHAPE = [
   "players[].place.x: number",
   "players[].place.y: number",
   "players[].reads: number",
+  "players[].said.choice: string",
+  "players[].said.since: number",
   "players[].skips: boolean",
   "players[].talk.guest: string",
   "players[].talk.line: string",
@@ -167,7 +169,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 6,
+    version: 7,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 112000, y: 44800 },
@@ -191,6 +193,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "willWaitUntilReady",
     ],
     numbers: {
+      answerSteps: 50,
       closeSteps: 14,
       inspectSteps: 72,
       longWaitSteps: 1800,

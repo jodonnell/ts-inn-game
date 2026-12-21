@@ -135,12 +135,13 @@ test("shows no words for what E does, only a light, and tells screen readers", a
   await expect(hint).toHaveText("E Talk")
   expect(new Set(picture).size).toBe(1)
 
-  // Nor is there any on the answers of a conversation, or on what ends it.
+  // Nor is there any on the answers of a conversation, and nothing ends it.
   await page.keyboard.press("e")
   await expect(marked(page)).toHaveAccessibleName("Room 1 is ready now. 50.")
   await expect(saysOnlyE).toHaveCount(0)
   await page.keyboard.press("e")
-  await expect(page.getByRole("button")).toHaveText(["Go on"])
+  await answers(page, "Room 1 is ready now. 50.")
+  await expect(page.getByRole("button")).toHaveCount(0)
   await expect(saysOnlyE).toHaveCount(0)
 })
 
@@ -160,6 +161,18 @@ const greetGuest = async (page: Page) => {
 
 const marked = (page: Page) => page.locator("button[aria-current=true]")
 
+/** Waits until the player's answer shows over their head, all typed out. */
+const answers = (page: Page, answer: string) =>
+  expect(page.locator(".said .typed").filter({ hasText: answer })).toBeVisible()
+
+/** Waits until the guest has said all of their line, and the talk is over. */
+const hearOut = (page: Page) =>
+  expect
+    .poll(async () => (await getState(page)).players[0].talk, {
+      timeout: 15_000,
+    })
+    .toBeUndefined()
+
 /**
  * Waits until the guest says a sentence of this line over their head, as
  * screen readers are told: any of them, as each goes on to the next by itself.
@@ -167,13 +180,12 @@ const marked = (page: Page) => page.locator("button[aria-current=true]")
 const says = (page: Page, line: LineId, paid = 0) => {
   const about: AboutGuest = { paid, gotBack: 0, wrong: null }
   const sentences = createWords("en").sentences(line, about)
-  return expect(page.locator(".aloud")).toHaveText(
-    new RegExp(`^(${sentences.map(RegExp.escape).join("|")})$`),
-  )
+  // The answer the player gave is told too.
+  const sentence = new RegExp(`^(${sentences.map(RegExp.escape).join("|")})$`)
+  return expect(
+    page.locator(".aloud").filter({ hasText: sentence }),
+  ).toHaveCount(1)
 }
-
-const backgroundOf = (button: Locator) =>
-  button.evaluate((element) => getComputedStyle(element).backgroundColor)
 
 /** The colours down a button's left side, where it has no words yet. */
 const sideOf = async (page: Page, button: Locator) => {
@@ -201,7 +213,6 @@ test("greets the guest and gives them a key, by keyboard", async ({ page }) => {
   await expect(marked(page)).toHaveAccessibleName("Room 1 is ready now. 50.")
 
   const other = page.locator("button[aria-current=false]").first()
-  const background = await backgroundOf(other)
   // With the colours of the system, as in Windows High Contrast
   await page.emulateMedia({ forcedColors: "active" })
   expect(await sideOf(page, marked(page))).not.toEqual(
@@ -211,17 +222,18 @@ test("greets the guest and gives them a key, by keyboard", async ({ page }) => {
 
   await page.keyboard.press("e")
   await says(page, "willWait")
-  // It looks like something to click, as the answers do.
-  const goOn = page.getByRole("button", { name: "Go on" })
-  expect(await backgroundOf(goOn)).toBe(background)
+  await answers(page, "Room 1 is ready now. 50.")
+  // With no answers to it, nothing is by the player's head.
+  await expect(page.getByRole("heading")).toBeHidden()
   expect((await getState(page)).guests[0].plan).toBe("wait")
 
-  // The E that ends it doesn't start it again.
+  // E held as the line ends doesn't start it again.
   await page.keyboard.down("e")
-  await expect(page.getByRole("heading")).toBeHidden()
+  await hearOut(page)
   await page.waitForTimeout(400)
   await page.keyboard.up("e")
   await expect(page.getByRole("heading")).toBeHidden()
+  expect((await getState(page)).players[0].talk).toBeUndefined()
 
   await walkTo(page, hookOf("room-1"), "Take the Room 1 key")
   await expect(page.getByText("Take the Room 1 key")).toBeVisible()
@@ -234,9 +246,7 @@ test("greets the guest and gives them a key, by keyboard", async ({ page }) => {
   const { keys, payments } = await getState(page)
   expect(keys["room-1"]).toEqual({ kind: "guest", id: "soaked-guest" })
   expect(payments).toHaveLength(1)
-
-  await page.keyboard.press("e")
-  await expect(page.getByRole("heading")).toBeHidden()
+  await hearOut(page)
 })
 
 test("picks the marked choice with Tab, Down and Enter", async ({ page }) => {
@@ -258,20 +268,26 @@ test("picks an answer by its number", async ({ page }) => {
   await greetGuest(page)
   await page.keyboard.press("2")
   await says(page, "willWaitLonger")
-  await expect(page.getByRole("button")).toHaveText(["Go on"])
+  await answers(page, "The master bedroom, if you can wait. 90.")
+  await expect(page.getByRole("button")).toHaveCount(0)
 })
 
 test("ends the talk with no answer once the player walks out of earshot", async ({
   page,
 }) => {
   await greetGuest(page)
-  // By the lobby's east wall, behind the desk's line, past earshot of the guest
+  // By the lobby's east wall, behind the desk's line, past earshot of the
+  // guest. Clear of the stove by the back wall: the walk takes a place within
+  // a quarter tile as reached, and there one would just touch it.
   const { lobby } = innWorld.rooms
   const tile = CONFIG.unitsPerTile
+  const stove = lobby.furniture.find(({ kind }) => kind === "stove")!
   const far = {
     x: lobby.x + lobby.width - 3 * tile,
-    y: innWorld.desk.y - 3 * tile,
+    y: stove.y + stove.height + CONFIG.playerHalfSize + tile / 2,
   }
+  const { behind } = innWorld.counter!
+  expect(far.y + CONFIG.playerHalfSize).toBeLessThan(behind.y + behind.height)
   const tiles = Math.hypot(far.x - innWorld.desk.x, far.y - innWorld.desk.y)
   expect(tiles / tile).toBeGreaterThan(CONFIG.earshot.noneTiles)
   // With the walking keys, while the answers show
@@ -292,8 +308,7 @@ test("turns the guest away with the mouse, leaving nothing in focus", async ({
   // Asked again from the same spot, they come up in the same place.
   await page.keyboard.press("2")
   await says(page, "willWaitLonger")
-  await page.keyboard.press("e")
-  await expect(page.getByRole("heading")).toBeHidden()
+  await hearOut(page)
   // A mouse that happens to lie where the choices come up picks none.
   await page.mouse.move(middle.x, middle.y)
   await page.keyboard.press("e")
@@ -310,8 +325,8 @@ test("turns the guest away with the mouse, leaving nothing in focus", async ({
     "BODY",
   )
 
-  await page.getByRole("button", { name: "Go on" }).click()
-  await expect(page.getByRole("heading")).toBeHidden()
+  // They go once they have said so.
+  await hearOut(page)
   expect((await getState(page)).guests).toEqual([])
   await expect(page.getByText("E Talk", { exact: true })).toBeHidden()
 })

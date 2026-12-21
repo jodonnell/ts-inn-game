@@ -588,9 +588,11 @@ describe("a guest given room 2 once it is made up", () => {
       },
       *bob(me) {
         yield* me.goThroughDoorTo(ROOM_2)
+        // The guest stays to say their thanks, for longer than he needs.
         yield* me.waitUntil(
-          "Ann takes the key",
-          ({ keys }) => keys[ROOM_2] !== "rack",
+          "the guest sets off",
+          ({ guests, players }) =>
+            guests[0].plan === "walk" && !players[0].talk,
         )
         yield* bobs(me)
       },

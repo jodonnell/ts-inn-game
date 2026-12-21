@@ -80,3 +80,28 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   isBetter: { choices: [] },
   settledIn: { choices: [] },
 }
+
+/**
+ * How long each sentence of a line is, in characters, in the language whose
+ * words for it take longest to say, so that every window has said it all by
+ * the same step: see `sentenceSteps` in talking.ts. A guest who got money back
+ * says `reassigned` as `paidBack`, and a complaint is as long as the longest of
+ * what can be wrong. test/ui/words.test.ts checks them against words.ts.
+ */
+export const SENTENCE_LENGTHS: Readonly<
+  Record<LineId | "paidBack", readonly number[]>
+> = {
+  needsRoom: [29, 14, 33, 22],
+  willWait: [10, 27],
+  willWaitLonger: [25, 19, 26, 21],
+  choosesMaster: [36, 22, 24, 35],
+  turnedAway: [13, 17, 34],
+  assigned: [21, 32, 24],
+  reassigned: [31, 28, 16, 24],
+  paidBack: [30, 20, 29, 16, 24],
+  complaint: [35, 39, 33],
+  willWaitUntilReady: [10, 14, 35],
+  willLookAgain: [10, 35],
+  isBetter: [19, 27, 23],
+  settledIn: [43, 25],
+}

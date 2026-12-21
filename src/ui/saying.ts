@@ -1,4 +1,5 @@
 import type { Config } from "@/src/sim/config"
+import { sentenceSteps } from "@/src/sim/talking"
 
 /** How far a line is said, at some moment. */
 export type Saying = Readonly<{
@@ -17,12 +18,12 @@ export const GOING_SECONDS = 0.4
 const sentenceAt = (
   lengths: readonly number[],
   steps: number,
-  { sentence }: Config,
+  config: Config,
 ) => {
   let index = 0
   let start = 0
   while (index < lengths.length - 1) {
-    const stays = sentence.steps + sentence.stepsPerCharacter * lengths[index]
+    const stays = sentenceSteps(lengths[index], config)
     if (steps < start + stays) break
     start += stays
     index += 1

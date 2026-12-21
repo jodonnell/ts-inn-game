@@ -83,32 +83,26 @@ export const Conversation = ({
         onMouseDown={(event) => event.preventDefault()}
       >
         <h2 id={headingId}>{words.guest()}</h2>
-        {choices.length > 0 ? (
-          <ul ref={list} onKeyDown={confirmWithKey}>
-            {choices.map((id, index) => (
-              // By its place, so one that takes another's place keeps its focus.
-              <li key={index}>
-                <button
-                  type="button"
-                  ref={id === marked ? markedButton : null}
-                  aria-current={id === marked}
-                  aria-keyshortcuts={String(index + 1)}
-                  onPointerDown={() => controls.pointAt(id)}
-                  onPointerMove={() => controls.pointAt(id)}
-                  onFocus={() => controls.pointAt(id)}
-                  onClick={() => controls.choose(id)}
-                >
-                  <kbd aria-hidden="true">{index + 1}</kbd>
-                  <span>{words.choice(id, other)}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <button type="button" className="go-on" onClick={controls.goOn}>
-            {words.goOn()}
-          </button>
-        )}
+        <ul ref={list} onKeyDown={confirmWithKey}>
+          {choices.map((id, index) => (
+            // By its place, so one that takes another's place keeps its focus.
+            <li key={index}>
+              <button
+                type="button"
+                ref={id === marked ? markedButton : null}
+                aria-current={id === marked}
+                aria-keyshortcuts={String(index + 1)}
+                onPointerDown={() => controls.pointAt(id)}
+                onPointerMove={() => controls.pointAt(id)}
+                onFocus={() => controls.pointAt(id)}
+                onClick={() => controls.choose(id)}
+              >
+                <kbd aria-hidden="true">{index + 1}</kbd>
+                <span>{words.choice(id, other)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
       </section>
     </Floating>
   )

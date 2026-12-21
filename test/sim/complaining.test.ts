@@ -6,6 +6,7 @@ import type { GameState, Guest } from "@/src/sim/state"
 import { toldTo } from "@/src/sim/talking"
 import { BY_GUEST, gameWith } from "../ui/inn"
 import { frozenTick } from "./frozen"
+import { heardOut } from "./heard"
 
 const [opening] = gameWith({}).guests
 /** Back at the desk from room 2, as nobody had made it up. */
@@ -109,7 +110,7 @@ describe("a guest who is told that their room is ready", () => {
     const told = answering(hearing("complaint", READY), "roomIsReady")
     expect(told.players[0].talk?.line).toBe("willLookAgain")
     expect(told.guests).toEqual([guest])
-    const next = frozenTick(innWorld, told, { ann: press })
+    const next = heardOut(innWorld, told, "ann")
     expect(next.players[0].talk).toBeUndefined()
     expect(next.guests[0]).toMatchObject({
       ...{ plan: "walk", room: "room-2", moved: false },
@@ -122,22 +123,24 @@ describe("a guest who is told that their room is ready", () => {
   it("goes alone, if another complains too", () => {
     const pat: Guest = { ...guest, id: "pat", room: "room-1" }
     const state = hearing("willLookAgain", { guests: [pat, guest] })
-    const next = frozenTick(innWorld, state, { ann: press })
+    const next = heardOut(innWorld, state, "ann")
     expect(next.guests.map(({ id, plan }) => [id, plan])).toEqual([
       ["pat", "complain"],
       [guest.id, "walk"],
     ])
   })
 
-  it.each<Partial<Guest>>([
-    { plan: "stay" },
-    { plan: "wait", room: null, wrong: null, waited: null },
-  ])("only goes if they were complaining: %#", (change) => {
+  it.each<[Partial<Guest>, Partial<Guest>]>([
+    [{ plan: "stay" }, {}],
+    // Talked to, they start to count how long they wait: from the step the
+    // talk ends, when nobody talks to them any more.
+    [{ plan: "wait", room: null, wrong: null, waited: null }, { waited: 1 }],
+  ])("only goes if they were complaining: %#", (change, after) => {
     const guests = [{ ...guest, ...change }]
     const state = hearing("willLookAgain", { guests })
-    const next = frozenTick(innWorld, state, { ann: press })
+    const next = heardOut(innWorld, state, "ann")
     expect(next.players[0].talk).toBeUndefined()
-    expect(next.guests).toEqual(guests)
+    expect(next.guests).toEqual([{ ...guest, ...change, ...after }])
   })
 })
 

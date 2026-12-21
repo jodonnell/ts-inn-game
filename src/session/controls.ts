@@ -71,23 +71,11 @@ export type Controls = InputSource &
     confirm: () => void
     /** Moves the cursor to a choice and picks it, as a click does. */
     choose: (choice: ChoiceId) => void
-    /**
-     * Goes on from a line without choices, as a click does. Unlike interact, it
-     * does nothing else if the conversation is over by then.
-     */
-    goOn: () => void
     /** Asks to skip the opening scene, as interact does. */
     skipScene: () => void
     /** Stops listening. */
     dispose: () => void
   }>
-
-/**
- * How many steps a click to go on can take to show. In a game that runs in
- * another window, the line stays up for a few, and a double click there must
- * not press interact again once the conversation is over.
- */
-const GO_ON_STEPS = 10
 
 const directionOf = (value: number) => Math.sign(value) as Direction
 
@@ -97,10 +85,7 @@ export const createControls = (devices: readonly InputDevice[]): Controls => {
   let told: Asked | null = null
   let cursor: ChoiceId | null = null
   let chosen: ChoiceId | null = null
-  let goesOn = false
   let skips = false
-  /** How many steps more the last click to go on has to show. */
-  let goingOn = 0
   const watchers = new Set<() => void>()
 
   const moveCursor = (choice: ChoiceId | null) => {
@@ -146,7 +131,6 @@ export const createControls = (devices: readonly InputDevice[]): Controls => {
       // On a new line it can have been clicked since the screen showed that.
       const kept = isSameLine ? cursor : chosen
       moveCursor(choices.find((id) => id === kept) ?? choices[0] ?? null)
-      goingOn = isSameLine ? Math.max(0, goingOn - 1) : 0
       told = next
       const isAsked = cursor !== null
       catchUp()
@@ -164,11 +148,8 @@ export const createControls = (devices: readonly InputDevice[]): Controls => {
         has("up") || isWalkedBy("answerUp"),
       )
       const choice = chosen
-      const isClicked = goesOn && next !== null && goingOn === 0
-      if (isClicked) goingOn = GO_ON_STEPS
-      const presses = pressed.has("interact") || isClicked || skips
+      const presses = pressed.has("interact") || skips
       chosen = null
-      goesOn = false
       skips = false
       return {
         // The camera looks from the south-east: up the screen is north-west on
@@ -183,9 +164,7 @@ export const createControls = (devices: readonly InputDevice[]): Controls => {
     release() {
       devices.forEach((device) => device.release())
       chosen = null
-      goesOn = false
       skips = false
-      goingOn = 0
     },
     cursor: () => cursor,
     watchCursor(listener) {
@@ -205,9 +184,6 @@ export const createControls = (devices: readonly InputDevice[]): Controls => {
       if (chosen) return
       chosen = choice
       if (told?.choices.includes(choice)) moveCursor(choice)
-    },
-    goOn() {
-      goesOn = true
     },
     skipScene() {
       skips = true

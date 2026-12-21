@@ -1,4 +1,4 @@
-import type { LineId } from "./dialogue"
+import type { ChoiceId, LineId } from "./dialogue"
 import { openingGuests } from "./opening"
 import { seedRandom } from "./random"
 import type { Stay } from "./stays"
@@ -20,6 +20,12 @@ export type Player = Readonly<{
    * aren't talking. Nobody else can talk to that guest.
    */
   talk?: Readonly<{ guest: string; line: LineId; since: number }>
+  /**
+   * The answer they last gave a guest, over their head for all to hear, and
+   * since when: the step of the first state with it. It is missing once it has
+   * been there for `answerSteps`, and before they have answered.
+   */
+  said?: Readonly<{ choice: ChoiceId; since: number }>
   /**
    * They have the report open, and how many steps they can't close it for yet.
    * It is missing when they don't, so also once they have closed it.

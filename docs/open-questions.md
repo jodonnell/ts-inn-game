@@ -271,3 +271,16 @@
 - (2) `test/newGame.test.ts`'s gamepad test gives the game 1 s to reach step 4. On a machine under heavy load it
   misses that, and leaves `navigator` stubbed, so the four language tests after it fail too. Default: left as it
   is, as it passes when the machine isn't swamped.
+- (6) The answer stays over the player's head for 2.5 s, not 2, so that the longest ("La habitación 1 ya está
+  lista. Le devolvemos 40.") has typed out and can still be read. Right? Default: 2.5 s, `answerSteps` in
+  `src/sim/config.ts`.
+- (6) The guest's next line starts on the same step as the answer, as before, so both type out and babble at
+  once. Should the guest wait until the answer has been said? Default: no wait.
+- (6) A line ends when the language that takes longest has said it all, so in the other its last sentence stays
+  over the head a little longer (up to about 1 s). Should each window end it by its own words instead, though
+  that can't be the same step for everyone? Default: the longest, the same for all.
+- (6) While a line without answers is said, E still does nothing but go to the talk, so no door opens and no
+  work starts for its few seconds, and the menu can't be opened. Should E and the menu work then, as nothing
+  waits for an answer? Default: as before, only the talk.
+- (6) An answer that offers another room isn't shown if its talk is over before it has been said (by walking
+  off), as the room can't be named then. Default: so.

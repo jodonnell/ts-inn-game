@@ -15,7 +15,7 @@ import {
   toldTo,
   type Told,
 } from "@/src/sim/talking"
-import type { LineId } from "@/src/sim/dialogue"
+import type { ChoiceId, LineId } from "@/src/sim/dialogue"
 import { roomAt, type Rect, type World } from "@/src/sim/world"
 import type { Pictures } from "./pictures"
 import type { AboutGuest, OtherRoom, TapHint, TextId, Undone } from "./words"
@@ -94,37 +94,85 @@ const aboutOf = ({ payments }: GameState, guest: Guest): AboutGuest => ({
   wrong: guest.wrong,
 })
 
-/** A line that a guest says, over their head, since the step it began. */
-export type SaidHud = Readonly<{
-  guest: string
-  line: LineId
-  since: number
-  about: AboutGuest
-}>
+/**
+ * What someone says over their head, since the step it began: a line of a
+ * guest, or the answer a player gave.
+ */
+export type SaidHud = Readonly<{ by: Person; since: number }> &
+  (
+    | Readonly<{ line: LineId; about: AboutGuest }>
+    | Readonly<{ choice: ChoiceId; other: OtherRoom | null }>
+  )
+
+/** The room a guest could have instead of theirs, and the money back for it. */
+const otherFor = (
+  world: World,
+  state: GameState,
+  about: AboutGuest,
+  { roomPrices }: Config,
+): OtherRoom | null => {
+  const room = otherRoomFor(world, state)
+  return room === null
+    ? null
+    : {
+        room: world.guestRooms[room].keySlot.label,
+        back: about.paid - roomPrices[room],
+      }
+}
 
 const toldFor = (
   world: World,
   state: GameState,
   viewer: Player,
-  { roomPrices }: Config,
+  config: Config,
 ): ToldHud | null => {
   const told = toldTo(world, state, viewer.id)
   const guest = state.guests.find(({ id }) => id === viewer.talk?.guest)
   if (!told || !guest) return null
   const about = aboutOf(state, guest)
   const isOffered = told.choices.includes("offerOther")
-  const room = isOffered ? otherRoomFor(world, state) : null
   return {
     ...told,
     about,
-    other:
-      room === null
-        ? null
-        : {
-            room: world.guestRooms[room].keySlot.label,
-            back: about.paid - roomPrices[room],
-          },
+    other: isOffered ? otherFor(world, state, about, config) : null,
   }
+}
+
+const lineOf = ({ line, since }: NonNullable<Player["talk"]>) => ({
+  line,
+  since,
+})
+
+/**
+ * What a player and the guest they talk to say, over their heads, for whoever
+ * is in a room in view. Another room offered can't be named once the talk it
+ * was offered in is over, and isn't said then.
+ */
+const saidBy = (
+  world: World,
+  state: GameState,
+  { id, place, talk, said }: Player,
+  inView: readonly string[],
+  config: Config,
+): SaidHud[] => {
+  const guest = state.guests.find((each) => each.id === talk?.guest)
+  const about = guest && aboutOf(state, guest)
+  const theirs: SaidHud[] =
+    talk && guest && about && inView.includes(roomAt(world, guest.place))
+      ? [{ by: { kind: "guest", id: guest.id }, ...lineOf(talk), about }]
+      : []
+  if (!said || !inView.includes(roomAt(world, place))) return theirs
+  const { choice, since } = said
+  const isOffered = choice === "offerOther"
+  // The talk it was given in: what comes of it began with it, and later talks
+  // later. Its answers have no others.
+  const isSameTalk = talk?.since === since
+  const other =
+    isOffered && about && isSameTalk
+      ? otherFor(world, state, about, config)
+      : null
+  if (isOffered && other === null) return theirs
+  return [...theirs, { by: { kind: "player", id }, choice, since, other }]
 }
 
 /** The report, with each room by what it is called. */
@@ -292,16 +340,12 @@ export const hudOf = (
         ...job,
         isWorkedOn: work > (before.get(job.id) ?? 0),
       })),
-    saying: current.players.flatMap(({ talk }): SaidHud[] => {
-      const guest = current.guests.find(({ id }) => id === talk?.guest)
-      if (!talk || !guest || !inView.includes(roomAt(world, guest.place))) {
-        return []
-      }
-      const { line, since } = talk
-      return [{ guest: guest.id, line, since, about: aboutOf(current, guest) }]
-    }),
-    talking: current.players.flatMap(({ id, place, talk }): Person[] =>
-      talk && id !== playerId && roomAt(world, place) === map
+    saying: current.players.flatMap((each) =>
+      saidBy(world, current, each, inView, config),
+    ),
+    // Over the head of who gives an answer, it is said.
+    talking: current.players.flatMap(({ id, place, talk, said }): Person[] =>
+      talk && !said && id !== playerId && roomAt(world, place) === map
         ? [{ kind: "player", id }]
         : [],
     ),

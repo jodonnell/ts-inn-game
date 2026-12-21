@@ -179,7 +179,7 @@ export const GameHud = ({
         {hud.saying.map((said) => (
           <Said
             // Its own for each line, so that each is said from its start.
-            key={`${said.guest} ${said.line} ${said.since}`}
+            key={`${said.by.kind} ${said.by.id} ${"line" in said ? said.line : said.choice} ${said.since}`}
             said={said}
             world={playing.world}
             playerId={playing.playerId}
@@ -209,7 +209,7 @@ export const GameHud = ({
       ))}
       <Hint hud={hud} words={words} />
       <div aria-live="polite">
-        {hud.told && (
+        {hud.told && hud.told.choices.length > 0 && (
           // Its own for each line, so no button keeps focus for the next one.
           <Conversation
             key={hud.told.line}

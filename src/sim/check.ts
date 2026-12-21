@@ -1,5 +1,5 @@
 import { CONFIG, type Config } from "./config"
-import { DIALOGUE, type LineId } from "./dialogue"
+import { DIALOGUE, type ChoiceId, type LineId } from "./dialogue"
 import type {
   FixtureState,
   GameState,
@@ -86,6 +86,13 @@ const keyOf =
   (data): data is K =>
     typeof data === "string" && Object.hasOwn(record, data)
 
+/** The answers a player can give a guest, which closing the report is not. */
+const ANSWERS: Readonly<Record<string, true>> = Object.fromEntries(
+  Object.values(DIALOGUE).flatMap(({ choices }) =>
+    choices.map(({ id }) => [id, true]),
+  ),
+)
+
 const isBoolean: Is<boolean> = (data) => typeof data === "boolean"
 const isTrue: Is<true> = (data) => data === true
 const isId: Is<string> = (data): data is string =>
@@ -146,6 +153,12 @@ export const stateOf = (
       recordOf({
         guest: isId,
         line: keyOf<LineId>(DIALOGUE),
+        since: whole(0, MOST_STEPS),
+      }),
+    ),
+    said: maybe(
+      recordOf({
+        choice: keyOf<ChoiceId>(ANSWERS),
         since: whole(0, MOST_STEPS),
       }),
     ),
@@ -268,6 +281,12 @@ export const stateOf = (
     idsOf([...fixtures, ...mud]).size === fixtures.length + mud.length &&
     talkedTo.every((id) => ids.guest.has(id)) &&
     players.every(({ talk }) => talk === undefined || talk.since <= step) &&
+    // An answer is over a head from its step, for so long.
+    players.every(
+      ({ said }) =>
+        said === undefined ||
+        (said.since <= step && step < said.since + config.answerSteps),
+    ) &&
     new Set(talkedTo).size === talkedTo.length &&
     // They say what was wrong, so something must have been.
     players.every(

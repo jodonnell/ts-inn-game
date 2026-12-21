@@ -6,7 +6,7 @@ import type { GameState } from "@/src/sim/state"
 import { heardAt } from "@/src/sim/talking"
 import type { World } from "@/src/sim/world"
 import { Floating, overPerson } from "./Floating"
-import type { SaidHud } from "./hud"
+import type { Person, SaidHud } from "./hud"
 import { useEachPicture, type Pictures } from "./pictures"
 import { lookHeard, sayingAt, typedAt } from "./saying"
 import type { Sounds } from "./sounds"
@@ -30,13 +30,11 @@ const HEARD_STEPS = 20
 const DOTS = "· · ·"
 
 /** Where someone is drawn, or nowhere if they aren't in the game. */
-const drawnAt = (
-  { previous, current, alpha }: Frame,
-  kind: "players" | "guests",
-  id: string,
-) => {
+const drawnAt = ({ previous, current, alpha }: Frame, { kind, id }: Person) => {
   const placeIn = (state: GameState) =>
-    state[kind].find((each) => each.id === id)?.place
+    state[kind === "guest" ? "guests" : "players"].find(
+      (each) => each.id === id,
+    )?.place
   const place = placeIn(current)
   return place && placeBetween(placeIn(previous), place, alpha)
 }
@@ -52,35 +50,44 @@ type SaidProps = Readonly<{
   play?: Sounds["play"]
 }>
 
+/** What is said, a sentence at a time: a guest's line, or a player's answer. */
+const sentencesOf = (said: SaidHud, words: Words) =>
+  "line" in said
+    ? words.sentences(said.line, said.about)
+    : [words.choice(said.choice, said.other)]
+
 /**
- * What a guest says, over their head: a sentence types out, and rises and fades
- * as the next comes. How far it is comes from the step the line began, so all
- * see the same. Screen readers are told each sentence once, whole. Their voice
- * babbles as each types out, and only a little with reduced motion. For the
- * player, it is smaller, fainter and quieter the further they are from the
- * guest, down to only "· · ·", which screen readers aren't told.
+ * What a guest or a player says, over their head: a sentence types out, and
+ * rises and fades as the next comes. How far it is comes from the step it
+ * began, so all see the same. Screen readers are told each sentence once,
+ * whole. Their voice babbles as each types out, and only a little with reduced
+ * motion. For the player who looks, it is smaller, fainter and quieter the
+ * further they are from who says it, down to only "· · ·", which screen
+ * readers aren't told.
  */
 export const Said = ({
-  said: { guest, line, since, about },
+  said,
   world,
   playerId,
   words,
   pictures,
   play,
 }: SaidProps) => {
-  const sentences = words.sentences(line, about)
+  const { by: speaker, since } = said
+  const sentences = sentencesOf(said, words)
   const lengths = sentences.map(({ length }) => length)
-  const by = useMemo(() => overPerson({ kind: "guest", id: guest }), [guest])
+  const { kind, id } = speaker
+  const by = useMemo(() => overPerson({ kind, id }), [kind, id])
   const motion = useMemo(
     () => window.matchMedia?.("(prefers-reduced-motion: reduce)"),
     [],
   )
   const sayingIn = (frame: Frame) =>
     sayingAt(lengths, stepOf(frame) - since, CONFIG, motion?.matches ?? false)
-  /** How it looks and sounds, as far as the player is from the guest. */
+  /** How it looks and sounds, as far as the player is from who says it. */
   const lookIn = (frame: Frame) => {
-    const ears = drawnAt(frame, "players", playerId)
-    const mouth = drawnAt(frame, "guests", guest)
+    const ears = drawnAt(frame, { kind: "player", id: playerId })
+    const mouth = drawnAt(frame, speaker)
     const heard =
       ears && mouth
         ? heardAt(world, frame.current.doors, ears, mouth, CONFIG)
@@ -100,7 +107,7 @@ export const Said = ({
     if (!latest || lookIn(latest.frame).isDots) return -1
     return sayingIn(latest.frame).index
   })
-  const pitch = pitchOf({ kind: "guest", id: guest })
+  const pitch = pitchOf(speaker)
   /** How far the voice has gone: which sentence, and to which character. */
   const heard = useRef({ index: -1, typed: 0 })
   const typed = useRef<HTMLSpanElement>(null)

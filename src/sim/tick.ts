@@ -13,6 +13,7 @@ import { stepScene } from "./scene"
 import { shared } from "./shared"
 import type { GameState, Player } from "./state"
 import {
+  hushed,
   letChoose,
   sendBack,
   startTalk,
@@ -146,7 +147,13 @@ const settle = (
 export const tick: Tick = (world, state, inputs, config = CONFIG) => {
   if (state.playFrom === null) return stepScene(state, inputs, config)
   const stepped = state.players.map((player) =>
-    stepPlayer(world, state, player, inputOf(inputs, player.id), config),
+    stepPlayer(
+      world,
+      state,
+      hushed(player, state.step, config),
+      inputOf(inputs, player.id),
+      config,
+    ),
   )
   const worked = stepped.flatMap(({ worked }) => worked ?? [])
   const settled = settle(world, state, stepped, config)

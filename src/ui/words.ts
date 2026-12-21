@@ -219,7 +219,6 @@ type Language = Readonly<{
   guest: string
   hold: string
   unfinished: string
-  goOn: string
   talking: string
   away: string
   needsWebGL: string
@@ -399,7 +398,6 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     guest: "Guest",
     hold: "Hold",
     unfinished: "Unfinished",
-    goOn: "Go on",
     talking: "Talking",
     away: "Away",
     needsWebGL:
@@ -736,7 +734,6 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     guest: "Huésped",
     hold: "Mantén",
     unfinished: "Sin terminar",
-    goOn: "Continuar",
     talking: "Hablando",
     away: "Ausente",
     needsWebGL:
@@ -984,8 +981,6 @@ export const createWords = (locale: Locale) => {
     hold: () => i18n.t("hold"),
     /** A job with some work done that nobody is working on. */
     unfinished: () => i18n.t("unfinished"),
-    /** Goes on with a conversation, or ends it. */
-    goOn: () => i18n.t("goOn"),
     talking: () => i18n.t("talking"),
     /** Over a player whose window is gone. */
     away: () => i18n.t("away"),

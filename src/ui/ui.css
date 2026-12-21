@@ -821,11 +821,6 @@
   outline-offset: 2px;
 }
 
-.answers .go-on {
-  width: auto;
-  margin: 0 auto;
-}
-
 .message {
   /* Over the game's own notes */
   position: relative;

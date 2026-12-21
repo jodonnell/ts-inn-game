@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
+import { SENTENCE_LENGTHS } from "@/src/sim/dialogue"
 import {
   NO_INPUT,
   type Direction,
@@ -34,6 +35,7 @@ import {
   type World,
 } from "@/src/sim/world"
 import { areasOf } from "./areas"
+import { saidOut as saidOutAt, type Said } from "./heard"
 import { deepFreeze, frozenTick } from "./frozen"
 import { innBefore } from "./oldHallway"
 import { inRoom } from "../places"
@@ -244,6 +246,16 @@ const run = (state: GameState, ...steps: Inputs[]) =>
 
 type Line = NonNullable<Player["talk"]>["line"]
 
+/** The step on which a line said from `since` has had its last sentence said. */
+const saidOut = (said: Said, since = START) => saidOutAt(said, since, config)
+
+/** The last step before a line said from the first step has all been said. */
+const lastOf = (line: Line): Change => ({ step: saidOut(line) - 1 })
+
+/** So many steps in which nobody presses anything. */
+const idle = (steps: number): Inputs[] =>
+  Array.from({ length: steps }, () => ({}))
+
 const saying = (line: Line, since: number, guest = "gus") => ({
   talk: { guest, line, since },
 })
@@ -440,6 +452,7 @@ describe("a player who is talking", () => {
       id: "ann",
       place: below,
       ...saying("willWait", answered.step),
+      said: { choice: "offerRoom1", since: answered.step },
     })
   })
 
@@ -481,20 +494,66 @@ describe("a player who is talking", () => {
   })
 
   it.each<Line>(["willWait", "assigned", "reassigned", "complaint"])(
-    "ends the conversation with a press on the line %s",
+    "ends the line %s by itself, once its last sentence has been said",
     (line) => {
       const start = talking(line)
-      expect(run(start, { ann: hold }, {}).players).toBe(start.players)
-      const next = run(start, { ann: press })
-      expect(next).toStrictEqual({
-        ...start,
-        step: 1,
-        players: [{ id: "ann", place: below }, start.players[1]],
-        // And they go on waiting.
-        guests: [{ ...gus, waited: 1 }],
-      })
+      const before = run(start, ...idle(saidOut(line) - 1 - start.step))
+      expect(before.players).toStrictEqual(start.players)
+      const next = run(before, {})
+      expect(next.step).toBe(saidOut(line))
+      expect(next.players).toStrictEqual([
+        { id: "ann", place: below },
+        start.players[1],
+      ])
     },
   )
+
+  it("isn't ended by a press, on a line without answers", () => {
+    const start = talking("willWait")
+    const next = run(start, { ann: press }, { ann: hold }, {}, { ann: tap })
+    expect(next.players).toStrictEqual(start.players)
+  })
+
+  it("ends a line said another way when they got money back, as long as that takes", () => {
+    const payments = [
+      { guest: "gus", room: "loft", amount: roomPrices.loft },
+      { guest: "gus", room: "den", amount: roomPrices.den - roomPrices.loft },
+    ]
+    const start = talking("reassigned", { payments })
+    const said = saidOut("paidBack")
+    expect(said).toBeGreaterThan(saidOut("reassigned"))
+    const before = run(start, ...idle(said - 1 - start.step))
+    expect(before.players[0].talk).toEqual(start.players[0].talk)
+    expect(run(before, {}).players[0].talk).toBeUndefined()
+  })
+
+  it("ends each line on its own step, for two in different rooms", () => {
+    const dan: Guest = { ...gus, id: "dan", place: inDen(5000, 8000) }
+    const later = START + config.stepsPerSecond
+    const start = gameOf(
+      {},
+      {
+        guests: [gus, dan],
+        players: [
+          { id: "ann", place: below, ...saying("willWait", START) },
+          {
+            id: "bob",
+            place: inDen(5000, 10000),
+            ...saying("settledIn", later, "dan"),
+          },
+        ],
+      },
+    )
+    const states = idle(saidOut("settledIn", later)).reduce(
+      (all, inputs) => [...all, run(all.at(-1)!, inputs)],
+      [start],
+    )
+    /** The first step on which they talk no more. */
+    const ends = (index: number) =>
+      states.find(({ players }) => !players[index].talk)?.step
+    expect(ends(0)).toBe(saidOut("willWait"))
+    expect(ends(1)).toBe(saidOut("settledIn", later))
+  })
 
   describe("walking out of earshot of the guest", () => {
     const { unitsPerTile, playerSpeed } = config
@@ -591,14 +650,89 @@ describe("a player who is talking", () => {
 
   it("needs a new press to do anything after ending it", () => {
     const mud = { ...below, width: 2000, height: 1000, id: "mud", work: 0 }
-    const start = talking("willWait", { mud: [mud] })
+    const start = talking("willWait", { mud: [mud], ...lastOf("willWait") })
     const ended = run(start, { ann: press })
+    expect(ended.players[0].talk).toBeUndefined()
     const held = Array.from({ length: 10 }, () => ({ ann: hold }))
     const later = run(ended, ...held, {})
     expect(later.players).toBe(ended.players)
     expect(later.mud).toBe(start.mud)
     const again = run(later, { ann: tap })
     expect(again.players[0].talk).toEqual(saying("needsRoom", again.step).talk)
+  })
+})
+
+describe("an answer that a player picks", () => {
+  const { answerSteps } = config
+
+  it("is over their head from the next step, for as long as the config says", () => {
+    const answered = run(talking("needsRoom"), { ann: pick("offerRoom1") })
+    const said = { choice: "offerRoom1", since: answered.step }
+    expect(answered.players[0]).toStrictEqual({
+      id: "ann",
+      place: below,
+      ...saying("willWait", answered.step),
+      said,
+    })
+    const last = run(answered, ...idle(answerSteps - 1))
+    expect(last.players[0].said).toEqual(said)
+    const gone = run(last, {})
+    expect(gone.step).toBe(said.since + answerSteps)
+    expect(gone.players[0]).toStrictEqual({
+      id: "ann",
+      place: below,
+      ...saying("willWait", answered.step),
+    })
+  })
+
+  it("stays as long after the talk has ended, out of earshot", () => {
+    const { unitsPerTile, playerSpeed } = config
+    const atEdge = inHall(
+      gus.place.x,
+      gus.place.y + config.earshot.noneTiles * unitsPerTile - playerSpeed / 2,
+    )
+    const start = talking("needsRoom", {
+      players: [{ id: "ann", place: atEdge, ...saying("needsRoom", START) }],
+    })
+    const answered = run(start, { ann: pick("offerRoom1") })
+    const away = { ann: { ...NO_INPUT, moveY: 1 } } as const
+    const walked = run(answered, away)
+    expect(walked.players[0].talk).toBeUndefined()
+    expect(walked.players[0].said).toEqual({
+      choice: "offerRoom1",
+      since: answered.step,
+    })
+    const gone = run(walked, ...idle(answered.step + answerSteps - walked.step))
+    expect(gone.players[0].said).toBeUndefined()
+  })
+
+  it("is each player's own, for two in different rooms", () => {
+    const dan: Guest = { ...gus, id: "dan", place: inDen(5000, 8000) }
+    const start = gameOf(
+      {},
+      {
+        guests: [gus, dan],
+        players: [
+          { id: "ann", place: below, ...saying("needsRoom", START) },
+          {
+            id: "bob",
+            place: inDen(5000, 10000),
+            ...saying("needsRoom", START, "dan"),
+          },
+        ],
+      },
+    )
+    const first = run(start, { ann: pick("offerMaster") })
+    const second = run(first, { bob: pick("letThemChoose") })
+    expect(second.players.map(({ said }) => said)).toEqual([
+      { choice: "offerMaster", since: first.step },
+      { choice: "letThemChoose", since: second.step },
+    ])
+    const later = run(second, ...idle(first.step + answerSteps - second.step))
+    expect(later.players.map(({ said }) => said)).toEqual([
+      undefined,
+      { choice: "letThemChoose", since: second.step },
+    ])
   })
 })
 
@@ -622,11 +756,14 @@ it("knows what each player is being told", () => {
 describe("letting a guest choose", () => {
   it("is remembered of them once the conversation ends", () => {
     const pat = { ...gus, id: "pat", waited: null }
-    const start = talking("choosesMaster", { guests: [pat, gus] })
-    const next = run(start, { ann: press })
+    const start = talking("choosesMaster", {
+      guests: [pat, gus],
+      ...lastOf("choosesMaster"),
+    })
+    const next = run(start, {})
     expect(next).toStrictEqual({
       ...start,
-      step: 1,
+      step: start.step + 1,
       players: [{ id: "ann", place: below }, start.players[1]],
       guests: [pat, { ...gus, asked: true, waited: 1 }],
     })
@@ -641,12 +778,16 @@ describe("turning a guest away", () => {
       id: "ann",
       place: below,
       ...saying("turnedAway", told.step),
+      said: { choice: "noRoomTonight", since: told.step },
     })
     expect(told.guests).toBe(start.guests)
-    const next = run(told, { ann: press })
+    const said = saidOut("turnedAway", told.step)
+    const before = run(told, ...idle(said - 1 - told.step))
+    expect(before.guests).toBe(start.guests)
+    const next = run(before, {})
     expect(next).toStrictEqual({
       ...start,
-      step: 2,
+      step: said,
       players: [{ id: "ann", place: below }, start.players[1]],
       guests: [],
       // That comes soon now.
@@ -656,8 +797,11 @@ describe("turning a guest away", () => {
 
   it("leaves the other guests", () => {
     const pat = { ...gus, id: "pat", waited: null }
-    const start = talking("turnedAway", { guests: [pat, gus] })
-    expect(run(start, { ann: press }).guests).toEqual([pat])
+    const start = talking("turnedAway", {
+      guests: [pat, gus],
+      ...lastOf("turnedAway"),
+    })
+    expect(run(start, {}).guests).toEqual([pat])
   })
 
   it.each<Partial<Guest>>([
@@ -665,13 +809,18 @@ describe("turning a guest away", () => {
     { plan: "complain", room: "den" },
   ])("only works on one who is still waiting: %#", (change) => {
     const guests = [{ ...gus, ...change }]
-    const next = run(talking("turnedAway", { guests }), { ann: press })
+    const start = talking("turnedAway", { guests, ...lastOf("turnedAway") })
+    const next = run(start, {})
     expect(next.players[0].talk).toBeUndefined()
     expect(next.guests).toMatchObject([{ id: "gus", ...change }])
   })
 
   it("ends the conversation even if they are gone", () => {
-    const next = run(talking("turnedAway", { guests: [] }), { ann: press })
+    const start = talking("turnedAway", {
+      guests: [],
+      ...lastOf("turnedAway"),
+    })
+    const next = run(start, {})
     expect(next.players[0].talk).toBeUndefined()
     expect(next.guests).toEqual([])
   })
@@ -683,8 +832,8 @@ describe("turning a guest away", () => {
       { id: "bob", place: atGus },
     ]
     for (const each of [players, players.toReversed()]) {
-      const start = gameOf({}, { players: each, keys })
-      const next = run(start, { ann: press, bob: press })
+      const start = gameOf({}, { players: each, keys, ...lastOf("turnedAway") })
+      const next = run(start, { bob: press })
       expect(next.guests).toEqual([])
       expect(next.keys).toBe(keys)
       expect(next.payments).toEqual([])
@@ -875,8 +1024,11 @@ describe("a tap at a guest while carrying a key", () => {
       { id: "bob", place: inside },
     ]
     for (const each of [players, players.toReversed()]) {
-      const start = gameOf({}, { players: each, keys, guests: [gus, pat] })
-      const next = run(start, { ann: press, bob: press })
+      const start = gameOf(
+        {},
+        { players: each, keys, guests: [gus, pat], ...lastOf("turnedAway") },
+      )
+      const next = run(start, { bob: press })
       expect(next.guests).toEqual([{ ...pat, plan: "walk", room: "loft" }])
       expect(next.keys).toEqual({
         den: "rack",
@@ -902,7 +1054,10 @@ describe("a tap at a guest while carrying a key", () => {
       { id: "bob", place: below },
     ]
     const both = { ann: tap, bob: tap }
-    const ended = run(gameOf({}, { players, keys }), both)
+    const ended = run(
+      gameOf({}, { players, keys, ...lastOf("willWait") }),
+      both,
+    )
     // She was still talking as the step began, so his tap had nothing to do.
     expect(ended.players.map(({ talk }) => talk)).toEqual([
       undefined,
@@ -911,7 +1066,8 @@ describe("a tap at a guest while carrying a key", () => {
     const given = run(ended, { bob: tap })
     expect(given.players[1].talk).toEqual(saying("assigned", given.step).talk)
     expect(given.keys.loft).toEqual(gusHas)
-    const after = run(given, { bob: tap })
+    const said = saidOut("assigned", given.step)
+    const after = run(given, ...idle(said - given.step))
     expect(after.players[1].talk).toBeUndefined()
     expect(after.payments).toHaveLength(1)
   })
@@ -1250,7 +1406,6 @@ describe("guests and keys in random play", () => {
       ...["letThemChoose", "noRoomTonight", "toString"],
       ...["getItReady", "roomIsReady", "roomIsReady", "offerOther"],
     ]
-    const paid: GameState["payments"][number][] = []
     const seen = {
       asked: 0,
       given: 0,
@@ -1353,6 +1508,7 @@ describe("guests and keys in random play", () => {
           .toSorted(),
       )
 
+      const paid: GameState["payments"][number][] = []
       for (const before of state.guests) {
         const after = next.guests.find(({ id }) => id === before.id)
         if (!after) {
@@ -1391,7 +1547,14 @@ describe("guests and keys in random play", () => {
           seen.moved += 1
         }
       }
-      expect(next.payments).toEqual(paid)
+      // Those of a step are in the order of the players who gave the keys.
+      const { length } = state.payments
+      expect(next.payments.slice(0, length)).toEqual(state.payments)
+      const byGuest = (a: { guest: string }, b: { guest: string }) =>
+        a.guest.localeCompare(b.guest)
+      expect(next.payments.slice(length).toSorted(byGuest)).toEqual(
+        paid.toSorted(byGuest),
+      )
 
       // Nobody who is talked to walks, and no two guests share a spot at the
       // desk for good.
@@ -1457,20 +1620,21 @@ describe("guests and keys in random play", () => {
     }
     expect(mudIds.size).toBeGreaterThan(0)
 
-    // Whatever line they are on, a choice and a press get everyone out, once
-    // all have let go of E, which may start a talk.
+    // Whatever line they are on, a choice and the time to say the longest
+    // line get everyone out, once all have let go of E, which may start a talk.
     const letGo = frozenTick(bigInn, state, {})
     const answers = ids.flatMap((id) => {
       const choice = toldTo(bigInn, letGo, id)?.choices[0]
       return choice ? [[id, pick(choice)] as const] : []
     })
     const picked = frozenTick(bigInn, letGo, Object.fromEntries(answers))
-    const still = picked.players.filter(({ talk }) => talk).map(({ id }) => id)
-    const ended = frozenTick(
-      bigInn,
-      picked,
-      Object.fromEntries(still.map((id) => [id, tap])),
+    const longest = Math.max(
+      ...Object.keys(SENTENCE_LENGTHS).map(
+        (line) => saidOut(line as Line, picked.step) - picked.step,
+      ),
     )
+    let ended = picked
+    for (let i = 0; i < longest; i += 1) ended = tick(bigInn, ended, {}, config)
     expect(ended.players.filter(({ talk }) => talk)).toEqual([])
 
     // Left alone, every guest gets to where they were going.

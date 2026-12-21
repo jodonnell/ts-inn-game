@@ -780,6 +780,90 @@ describe("what is shown over the game", () => {
     })
   })
 
+  describe("what a player answers", () => {
+    const answer = createWords("en").choice("offerRoom1", null)
+    const { stepsPerCharacter: PER } = CONFIG.sentence
+    /** Ann has just answered, and the guest goes on to what comes of it. */
+    const answered = (steps: number) => {
+      const talk = {
+        guest: "soaked-guest",
+        line: "willWait",
+        since: 0,
+      } as const
+      const said = { choice: "offerRoom1", since: 0 } as const
+      const state = gameWith({
+        ann: { place: BY_GUEST, talk, said },
+        bob: { place: IN_LOBBY },
+      })
+      return { ...state, step: steps }
+    }
+    /** What is typed over someone's head. */
+    const typedOver = (person: { kind: "guest" | "player"; id: string }) => {
+      const picture = pictureOf(answered(0), "bob")
+      const head = overPerson(person)(picture)!
+      const boxes = [...document.querySelectorAll<HTMLElement>(".floating")]
+      const over = boxes.filter((each) => {
+        const { x } = placeBy(
+          "over",
+          head,
+          each.getBoundingClientRect(),
+          picture.view,
+        )
+        return (
+          each.style.transform.startsWith(`translate(${x}px,`) &&
+          each.querySelector(".said")
+        )
+      })
+      return over.map(
+        (each) =>
+          each.querySelector(".sentence:not(.going) .typed")?.textContent,
+      )
+    }
+    const ann = { kind: "player", id: "ann" } as const
+
+    it("types out over their head, for everyone in the room", async () => {
+      await mount(answered(0), "en", "bob")
+      expect(typedOver(ann)).toEqual([answer[0]])
+      await show(answered(Math.ceil(PER * answer.length)))
+      expect(typedOver(ann)).toEqual([answer])
+      expect(typedOver({ kind: "guest", id: "soaked-guest" })).not.toContain(
+        answer,
+      )
+    })
+
+    it("is for themselves too", async () => {
+      await mount(answered(0))
+      expect(typedOver(ann)).toEqual([answer[0]])
+    })
+
+    it("is for nobody in another room", async () => {
+      const state = answered(0)
+      const cat = { id: "cat", place: IN_ROOM_2 }
+      await mount({ ...state, players: [...state.players, cat] }, "en", "cat")
+      expect(document.querySelector(".said")).toBeNull()
+    })
+
+    it("is said in their voice, as loud as they are near", async () => {
+      await mount(answered(0), "en", "bob")
+      const state = answered(0)
+      const [annAt, bobAt] = state.players.map(({ place }) => place)
+      const loudness = heardAt(innWorld, state.doors, bobAt, annAt, CONFIG)
+      const [{ syllable }] = blipsOf(answer)
+      expect(play.mock.calls).toContainEqual([
+        "voice",
+        { pitch: pitchOf(ann), loudness, syllable },
+      ])
+    })
+
+    it("is told to screen readers", async () => {
+      await mount(answered(0), "en", "bob")
+      const told = [...document.querySelectorAll(".aloud")].map(
+        (each) => each.textContent,
+      )
+      expect(told).toContain(answer)
+    })
+  })
+
   it.each([
     ["en", "Away"],
     ["es", "Ausente"],
@@ -833,9 +917,11 @@ describe("what is shown over the game", () => {
       expect(floating?.style.transform).toBe(`translate(${x}px, ${y}px)`)
     })
 
-    it("goes on from a line without answers by the player's head too", async () => {
+    it("shows nothing by the player's head on a line without answers, which ends by itself", async () => {
       await tell("willWait")
-      expect(button("Go on").closest(".floating")).not.toBeNull()
+      expect(aloud()).toBe("Thank you.")
+      expect(screen.queryByRole("heading")).toBeNull()
+      expect(screen.queryByRole("button")).toBeNull()
     })
 
     it("has the guest name what they have paid", async () => {
@@ -861,8 +947,6 @@ describe("what is shown over the game", () => {
       // Screen readers are told it as a key, not as part of the answer.
       expect(button("Room 1 is ready now. 50.").ariaKeyShortcuts).toBe("1")
       expect(button("You can choose.").ariaKeyShortcuts).toBe("3")
-      await tell("willWait")
-      expect(onButtons()).toEqual(["Go on"])
     })
 
     it("marks the choice at the cursor, which a mouse or Tab moves", async () => {
@@ -958,15 +1042,6 @@ describe("what is shown over the game", () => {
       await tell("needsRoom")
       expect(marked()).toEqual(["I'm sorry, we have no room."])
       expect(document.activeElement).toBe(document.body)
-    })
-
-    it("goes on from an answer with a click", async () => {
-      await tell("willWait")
-      expect(aloud()).toBe("Thank you.")
-      const goOn = button("Go on")
-      expect(fireEvent.mouseDown(goOn)).toBe(false)
-      fireEvent.click(goOn)
-      expect(controls.takeInput(told("willWait")).interactPressed).toBe(true)
     })
 
     it("never leaves focus on a button of the next line", async () => {

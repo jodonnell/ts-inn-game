@@ -349,7 +349,7 @@ describe("a conversation", () => {
 
   it("has what the guest says heard by all in the room, from when it began", () => {
     const said = {
-      guest: "soaked-guest",
+      by: { kind: "guest", id: "soaked-guest" },
       line: "needsRoom",
       since: talk.since,
       about: { paid: 0, gotBack: 0, wrong: null },
@@ -374,6 +374,110 @@ describe("a conversation", () => {
     expect(hudFor(shut, "dan")?.saying).toEqual([])
     expect(hudFor(open, "dan")?.saying).toMatchObject([{ line: "needsRoom" }])
     expect(hudFor(open)?.saying).toMatchObject([{ line: "needsRoom" }])
+  })
+})
+
+describe("an answer that a player gives", () => {
+  const since = 5
+  const talk = { guest: guest.id, line: "willWait", since } as const
+  const said = { choice: "offerRoom1", since } as const
+  const state = gameWith(
+    {
+      ann: { place: BY_GUEST, talk, said },
+      bob: { place: BY_GUEST },
+      cat: { place: IN_ROOM_2 },
+    },
+    { step: since + 1 },
+  )
+  const answer = {
+    by: { kind: "player", id: "ann" },
+    choice: "offerRoom1",
+    since,
+    other: null,
+  }
+
+  it("is over their head for all in the room, themselves too, from when it was given", () => {
+    expect(hudFor(state)?.saying).toContainEqual(answer)
+    expect(hudFor(state, "bob")?.saying).toContainEqual(answer)
+    expect(hudFor(state, "cat")?.saying).toEqual([])
+  })
+
+  it("is heard in a room an open door joins to theirs, after the talk too", () => {
+    const lobbyDoor = innWorld.rooms.lobby.doors.find(
+      ({ to }) => to.room === "hallway",
+    )!.id
+    const shut = gameWith(
+      { ann: { place: BY_GUEST, said }, dan: { place: IN_HALLWAY } },
+      { step: since + 1 },
+    )
+    const open = { ...shut, doors: { ...shut.doors, [lobbyDoor]: true } }
+    expect(hudFor(shut, "dan")?.saying).toEqual([])
+    expect(hudFor(open, "dan")?.saying).toEqual([answer])
+    expect(hudFor(open)?.saying).toEqual([answer])
+  })
+
+  it("names the room it offers instead, and the money back", () => {
+    const back = { plan: "complain", room: "room-2", wrong: "floor" } as const
+    const offered = gameWith(
+      {
+        ann: {
+          place: BY_GUEST,
+          talk,
+          said: { choice: "offerOther", since },
+        },
+      },
+      {
+        guests: [{ ...guest, ...back }],
+        payments: [{ guest: guest.id, room: "room-2", amount: 90 }],
+        step: since + 1,
+      },
+    )
+    expect(hudFor(offered)?.saying).toContainEqual({
+      ...answer,
+      choice: "offerOther",
+      other: { room: "1", back: 40 },
+    })
+  })
+
+  it("isn't said if it offers a room that can't be named, the talk being over", () => {
+    const over = gameWith(
+      { ann: { place: BY_GUEST, said: { choice: "offerOther", since } } },
+      { step: since + 1 },
+    )
+    expect(hudFor(over)?.saying).toEqual([])
+  })
+
+  it("isn't said if it offers a room to a guest they no longer talk to", () => {
+    // Room 1 is ready, and nobody has it.
+    const pat: Guest = { ...guest, id: "pat" }
+    const later = { guest: "pat", line: "needsRoom", since: since + 2 } as const
+    const other = gameWith(
+      {
+        ann: {
+          place: BY_GUEST,
+          talk: later,
+          said: { choice: "offerOther", since },
+        },
+      },
+      {
+        guests: [{ ...guest, plan: "complain", room: "room-2" }, pat],
+        payments: [{ guest: guest.id, room: "room-2", amount: 90 }],
+        step: since + 3,
+      },
+    )
+    expect(hudFor(other)?.saying).not.toContainEqual(
+      expect.objectContaining({ choice: "offerOther" }),
+    )
+  })
+
+  it("has no sign of listening over who gives it, as it is said there", () => {
+    expect(hudFor(state, "bob")?.talking).toEqual([])
+    const { said: _, ...listening } = state.players[0]
+    void _
+    const players = [listening, ...state.players.slice(1)]
+    expect(hudFor({ ...state, players }, "bob")?.talking).toEqual([
+      { kind: "player", id: "ann" },
+    ])
   })
 })
 
