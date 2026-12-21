@@ -156,12 +156,13 @@ type SavedGameId = (typeof SAVED_GAME_IDS)[number]
 
 /** Why a saved game can't be gone on with. */
 export const SAVE_PROBLEM_IDS = [
-  ...(["newer", "damaged", "notASave", "tooLong"] as const),
+  ...(["newer", "older", "damaged", "notASave", "tooLong"] as const),
 ] as const satisfies readonly SaveProblem[]
 
 /** Why there is no code of a game, or no game in what was entered as one. */
 export const CODE_PROBLEM_IDS = [
-  ...(["notACode", "damaged", "newer", "unsupported", "notKept"] as const),
+  ...(["notACode", "damaged", "newer", "older"] as const),
+  ...(["unsupported", "notKept"] as const),
 ] as const satisfies readonly BringInProblem[]
 
 /** What is said of a friend by name: in the lobby, and then in the game. */
@@ -484,6 +485,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     saveProblem: {
       newer:
         "Your saved game is from a newer version of the game. Refresh the page to get that version, and then you can go on.",
+      older:
+        "Your saved game is from an older version of the game, which can't be opened any more. Start a new one.",
       damaged: "Your saved game is damaged and can't be opened.",
       notASave:
         "What was saved here is no game, or only part of one, and can't be opened.",
@@ -499,6 +502,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
         "This code is cut short or damaged. Copy all of it again, and paste it here.",
       newer:
         "This code was made by a newer version of the game. Refresh the page to get that version, and then paste it again.",
+      older:
+        "This code was made by an older version of the game, which can't open it any more. Start a new game instead.",
       notKept: "The code is right, but this browser can't save the game.",
     },
     friend: {
@@ -772,6 +777,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     saveProblem: {
       newer:
         "Tu partida guardada es de una versión más nueva del juego. Recarga la página para tener esa versión y podrás seguir.",
+      older:
+        "Tu partida guardada es de una versión anterior del juego, que ya no se puede abrir. Empieza una nueva.",
       damaged: "Tu partida guardada está dañada y no se puede abrir.",
       notASave:
         "Lo que se guardó aquí no es una partida, o solo una parte, y no se puede abrir.",
@@ -787,6 +794,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
         "Este código está incompleto o dañado. Cópialo entero otra vez y pégalo aquí.",
       newer:
         "Este código es de una versión más nueva del juego. Recarga la página para tener esa versión y pégalo otra vez.",
+      older:
+        "Este código es de una versión anterior del juego, que ya no lo puede abrir. Empieza una partida nueva.",
       notKept:
         "El código es correcto, pero en este navegador no se puede guardar la partida.",
     },
