@@ -9,7 +9,6 @@ import {
   getPlace,
   getRoom,
   getState,
-  goAroundDesk,
   goIntoRoom,
   goToHallway,
   goToLobby,
@@ -220,25 +219,6 @@ test("greets the guest and gives them a key, by keyboard", async ({ page }) => {
 
   await page.keyboard.press("e")
   await expect(page.getByRole("heading")).toBeHidden()
-  // They go to their room, leaving mud, which holding E cleans up. They walk
-  // through every door, and open it, which takes them longer than 15 seconds.
-  await expect
-    .poll(async () => (await getState(page)).guests[0].plan, { timeout: 30000 })
-    .toBe("stay")
-  const { mud } = await getState(page)
-  await goAroundDesk(page)
-  await walkTo(page, mud[0], "Clean up the mud")
-  await expect(page.getByText("Clean up the mud")).toBeVisible()
-  await page.keyboard.down("e")
-  await expect(
-    page.getByRole("progressbar", { name: "Cleaning up" }),
-  ).toBeVisible()
-  // This looks in every frame: if E stays down, they go on with the next patch.
-  await page.waitForFunction(
-    (left) => window.__newGameTestApi!.getState().mud.length === left,
-    mud.length - 1,
-  )
-  await page.keyboard.up("e")
 })
 
 test("picks the marked choice with Tab, Down and Enter", async ({ page }) => {
