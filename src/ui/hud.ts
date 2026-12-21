@@ -138,7 +138,7 @@ const reportFor = (
 export type Mark =
   | Readonly<{ kind: "guest"; id: string }>
   | Readonly<{
-      kind: "door" | "hook" | "litter" | Job["type"]
+      kind: "door" | "hook" | "litter" | "bin" | Job["type"]
       id: string
       area: Rect
     }>
@@ -166,6 +166,12 @@ const tapMarkOf = (
       const bed = here.fixtures.find(({ id }) => id === tap.bed)!
       return { kind: "bed", id: bed.id, area: areaOf(bed) }
     }
+    case "throwAway":
+    case "binFull":
+      return {
+        ...{ kind: "bin", id: tap.room },
+        area: areaOf(world.rooms[tap.room].bin!),
+      }
     case "talk":
       return { kind: "guest", id: tap.guest }
     case "door": {
@@ -242,8 +248,13 @@ const hintFor = (
       return { kind: "pickUp", thing: kind }
     }
     case "putDown":
+      return { kind: tap.kind, thing: tap.thing }
     case "putBack":
       return { kind: tap.kind, thing: tap.thing }
+    case "throwAway":
+      return { kind: tap.kind, thing: tap.thing }
+    case "binFull":
+      return { kind: tap.kind }
     default:
       return { kind: tap.kind, ...named(tap.room) }
   }

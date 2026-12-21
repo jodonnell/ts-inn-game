@@ -1,19 +1,26 @@
 import type { Config } from "./config"
-import { isWithin, nearestInReach } from "./reach"
+import { isInReach, isWithin, nearestInReach } from "./reach"
 import type { GameState, Player, Whereabouts } from "./state"
 import { middleOf, roomAt, type Litter, type Place, type World } from "./world"
 
 /*
  * Things that lay on a floor at first. Most are gone with one press. Those that
  * are carried are picked up into someone's hands, one at a time and a key
- * besides, and put down at their feet or back where they belong.
+ * besides, and put down at their feet or where they belong: the pillow back on
+ * its bed, and rubbish in a bin.
  */
 
-/** What is carried, and isn't gone at once: only the pillow, for now. */
-export type Carried = "pillow"
+/** What is carried, and isn't gone at once: all but the towels, for now. */
+export type Carried = "pillow" | Rubbish
+
+/** What goes in a bin. */
+export type Rubbish = "bottle" | "tray"
 
 export const isCarried = (kind: Litter["kind"]): kind is Carried =>
-  kind === "pillow"
+  kind !== "towels"
+
+export const isRubbish = (kind: Litter["kind"]): kind is Rubbish =>
+  kind === "bottle" || kind === "tray"
 
 /** What a tap at something on the floor does. */
 export type PickUpTap = Readonly<{ kind: "pickUp"; id: string }>
@@ -27,10 +34,20 @@ export type PutDownTap = Readonly<{
 export type PutBackTap = Readonly<{
   kind: "putBack"
   id: string
-  thing: Carried
+  thing: "pillow"
   bed: string
 }>
-export type LitterTap = PickUpTap | PutDownTap | PutBackTap
+/** What a tap with rubbish in hand does at the bin of the room it is in. */
+export type ThrowAwayTap = Readonly<{
+  kind: "throwAway"
+  id: string
+  thing: Rubbish
+  room: string
+}>
+/** What it does there once the bin is full: nothing. */
+export type BinFullTap = Readonly<{ kind: "binFull"; room: string }>
+export type LitterTap =
+  PickUpTap | PutDownTap | PutBackTap | ThrowAwayTap | BinFullTap
 
 type Litters = Pick<GameState, "litter">
 
@@ -114,10 +131,49 @@ export const putBackTapOf = (
   config: Config,
 ): PutBackTap | null => {
   const { thing, room } = thingOf(world, id)
-  if (!isCarried(thing.kind) || roomAt(world, place) !== room) return null
+  if (thing.kind !== "pillow" || roomAt(world, place) !== room) return null
   const beds = world.rooms[room].fixtures.filter(({ type }) => type === "bed")
   const bed = nearestInReach(place, beds, config)
   return bed ? { kind: "putBack", id, thing: thing.kind, bed: bed.id } : null
+}
+
+/**
+ * What a tap with something in hand would do at the bin of the room one is in,
+ * if it is in reach: drop it in if it is rubbish, which goes in any room's.
+ */
+export const binTapOf = (
+  world: World,
+  { bins }: Pick<GameState, "bins">,
+  id: string,
+  place: Place,
+  config: Config,
+): ThrowAwayTap | BinFullTap | null => {
+  const { kind } = thingOf(world, id).thing
+  const room = roomAt(world, place)
+  const { bin } = world.rooms[room]
+  if (!isRubbish(kind) || !bin || !isInReach(place, bin, config)) return null
+  return bins[room] < config.binHolds
+    ? { kind: "throwAway", id, thing: kind, room }
+    : { kind: "binFull", room }
+}
+
+/**
+ * What is in hand and in bins after a player drops something in one. It
+ * changes nothing if someone whose tap was settled before it has filled it.
+ */
+export const throwAway = (
+  { litter, bins }: Pick<GameState, "litter" | "bins">,
+  { id, room }: ThrowAwayTap,
+  playerId: string,
+  config: Config,
+): Pick<GameState, "litter" | "bins"> => {
+  const at = litter[id]
+  const isHeld = at.kind === "carried" && at.by === playerId
+  if (!isHeld || bins[room] >= config.binHolds) return { litter, bins }
+  return {
+    litter: { ...litter, [id]: { kind: "putAway" } },
+    bins: { ...bins, [room]: bins[room] + 1 },
+  }
 }
 
 /** Something lying with its middle at these feet, or as near as whole units go. */
@@ -134,7 +190,7 @@ const lyingAt = (world: World, id: string, { x, y }: Place): Whereabouts => {
 export const tapLitter = (
   world: World,
   litter: GameState["litter"],
-  tap: LitterTap,
+  tap: PickUpTap | PutDownTap | PutBackTap,
   { id: playerId, place }: Player,
 ): GameState["litter"] => {
   const at = litter[tap.id]

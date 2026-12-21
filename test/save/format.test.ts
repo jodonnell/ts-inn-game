@@ -193,9 +193,14 @@ it.each(
   })
 })
 
-it("refuses a save of version 5, the last before things were carried", () => {
-  expect(SAVE_VERSION).toBe(6)
-  expect(readSave(saveWith({ version: 5 }))).toEqual({
+it.each([
+  // The last before things were carried
+  5,
+  // The last before bins
+  6,
+])("refuses a save of version %i", (version) => {
+  expect(SAVE_VERSION).toBe(7)
+  expect(readSave(saveWith({ version }))).toEqual({
     ok: false,
     problem: "older",
   })

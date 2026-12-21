@@ -785,6 +785,34 @@ describe("the inn's scenery", () => {
     })
   })
 
+  it.each(["room-1", "room-2"])(
+    "has a bin in the bedroom of %s, in the open and away from its door",
+    (map) => {
+      const room = innWorld.rooms[map]
+      const { bin, doors, litter, scenery } = room
+      expect(bin).toBeDefined()
+      const bedroom = room.floors.filter(({ kind }) => kind === "bedroom")
+      expect(bedroom.some((floor) => isIn(bin!, floor))).toBe(true)
+      for (const other of [...litter, ...scenery.standing, ...doors]) {
+        expect(overlap(bin!, other), JSON.stringify(other)).toBe(false)
+      }
+      const { x, y } = innWorld.guestRooms[map].guestDestination
+      const size = CONFIG.guestSize
+      const guest = { x: x - size / 2, y: y - size, width: size, height: size }
+      const spots = bodiesIn(room)
+        .map(({ x, y, width, height }) => ({
+          ...{ x: x + width / 2, y: y + height / 2 },
+        }))
+        .filter((spot) => isInReach(spot, bin!, CONFIG))
+      // Someone can walk up to it, and never opens the door or talks to the
+      // guest who lives there instead.
+      expect(spots.length).toBeGreaterThan(0)
+      for (const spot of spots)
+        for (const other of [...doors, guest])
+          expect(isInReach(spot, other, CONFIG)).toBe(false)
+    },
+  )
+
   it.each(rooms)("stands only where nobody can walk in %s", (_, room) => {
     const bodies = bodiesIn(room)
     expect(bodies.length).toBeGreaterThan(50)
@@ -884,6 +912,14 @@ describe("a new game's guest rooms", () => {
       ...[true, false],
     ])
   })
+
+  // Until bags come, room 2's has room for the bottle and the tray both.
+  it("have an empty bin in room 1, and one with something in it in room 2", () => {
+    const { "room-1": one, "room-2": two } = innWorld.rooms
+    expect(one.bin?.startsWith).toBe(0)
+    expect(two.bin?.startsWith).toBe(1)
+    expect(CONFIG.binHolds - two.bin!.startsWith).toBe(2)
+  })
 })
 
 describe("the inn's layout", () => {
@@ -918,7 +954,7 @@ describe("the inn's layout", () => {
     "#.#..#...........#",
     "#....#...........#",
     "#................#",
-    "#....#...........#",
+    "#....#..........##",
     "######...........#",
     ".....#.........#.#",
     ".....##..........#",

@@ -147,6 +147,11 @@ export type GameState = Readonly<{
   fixtures: Readonly<Record<string, FixtureState>>
   /** Where each thing is that lay on a floor at first, by its id. */
   litter: Readonly<Record<string, Whereabouts>>
+  /**
+   * How many things are in the bin of each room that has one, by the room's
+   * name: from none to `binHolds`.
+   */
+  bins: Readonly<Record<string, number>>
   /** The only record of who holds a key: it isn't on the player too. */
   keys: Keys
   /** Whether each door is open, by its id. One door is listed in both rooms. */
@@ -203,6 +208,11 @@ export const createGame = (
     litter: Object.fromEntries(
       Object.values(world.rooms).flatMap((room) =>
         room.litter.map(({ id, x, y }) => [id, { kind: "floor", x, y }]),
+      ),
+    ),
+    bins: Object.fromEntries(
+      Object.entries(world.rooms).flatMap(([name, { bin }]) =>
+        bin ? [[name, bin.startsWith]] : [],
       ),
     ),
     keys: Object.fromEntries(

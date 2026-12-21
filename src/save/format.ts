@@ -251,6 +251,8 @@ const UPGRADES: readonly (Upgrade | typeof NO_WAY_UP)[] = [
   intoRooms,
   // For docs/trash-plan.md, item 1: where each thing is that lay on a floor.
   NO_WAY_UP,
+  // For item 2: how full each bin is.
+  NO_WAY_UP,
 ]
 
 const versionAfter = (upgrades: readonly unknown[]) => upgrades.length + 1

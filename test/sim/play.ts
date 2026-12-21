@@ -10,7 +10,7 @@ import {
   type PlayerInput,
 } from "@/src/sim/input"
 import { interactionsOf, type Interactions } from "@/src/sim/interaction"
-import { carriedBy } from "@/src/sim/litter"
+import { carriedBy, isRubbish, thingOf } from "@/src/sim/litter"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState, type Player } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
@@ -129,6 +129,17 @@ export const itsBed: Target = {
   name: "the bed to put it back on",
   isIt: ({ tap }) => tap?.kind === "putBack",
   maps: () => ["room-2"],
+}
+
+/**
+ * A bin with room in it, for the rubbish one carries: the one of the room they
+ * are in if it has room, and else the first that has.
+ */
+export const aBin: Target = {
+  name: "a bin with room in it",
+  isIt: ({ tap }) => tap?.kind === "throwAway",
+  maps: ({ bins }) =>
+    Object.keys(bins).filter((room) => bins[room] < CONFIG.binHolds),
 }
 
 /** Whether everything that lay on a floor is put away. */
@@ -384,12 +395,14 @@ export class Person {
   }
 
   /**
-   * Puts back what they carry, or else picks up the nearest thing on the floor
-   * of room 2.
+   * Puts back what they carry, or drops it in a bin, or else picks up the
+   * nearest thing on the floor of room 2.
    */
   *putAwayNext(): Script {
-    const isCarrying = carriedBy(this.story.state, this.id) !== undefined
-    yield* this.goAndTap(isCarrying ? itsBed : someLitter)
+    const held = carriedBy(this.story.state, this.id)
+    if (held === undefined) return yield* this.goAndTap(someLitter)
+    const { kind } = thingOf(this.world, held).thing
+    yield* this.goAndTap(isRubbish(kind) ? aBin : itsBed)
   }
 
   /** Nobody else may do it meanwhile, or the last one is gone before them. */

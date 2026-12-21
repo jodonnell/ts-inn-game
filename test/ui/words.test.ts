@@ -228,6 +228,28 @@ describe("the words of hints", () => {
     ])
   })
 
+  it("say what there is to put in the bin, and when it is full", () => {
+    const hints = (words: typeof en) => [
+      ...(["bottle", "tray"] as const).map((thing) =>
+        words.tap({ kind: "throwAway", thing }),
+      ),
+      ...(["bottle", "tray"] as const).map((thing) =>
+        words.tap({ kind: "putDown", thing }),
+      ),
+      words.tap({ kind: "binFull" }),
+    ]
+    expect(hints(en)).toEqual([
+      ...["Put the bottle in the bin", "Put the tray in the bin"],
+      ...["Put down the bottle", "Put down the tray"],
+      "The bin is full",
+    ])
+    expect(hints(es)).toEqual([
+      ...["Echar la botella a la papelera", "Echar la bandeja a la papelera"],
+      ...["Dejar la botella", "Dejar la bandeja"],
+      "La papelera está llena",
+    ])
+  })
+
   it("say what holding does, how it goes, and what is left", () => {
     const jobs = ["mud", "bed"] as const
     expect([en.hold(), es.hold()]).toEqual(["Hold", "Mantén"])
@@ -332,6 +354,11 @@ it("has every word in both languages, none of them the same", () => {
       ...(["putDown", "putBack"] as const).map((kind) =>
         words.tap({ kind, thing: "pillow" }),
       ),
+      ...(["bottle", "tray"] as const).flatMap((thing) => [
+        words.tap({ kind: "putDown", thing }),
+        words.tap({ kind: "throwAway", thing }),
+      ]),
+      words.tap({ kind: "binFull" }),
       ...[0, 1, 2, 3, 4, 5, 6].map((days) => date(days * day)),
       ...[1, 2, 3].map((seasons) => date(seasons * 31 * day)),
     ]

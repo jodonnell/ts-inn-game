@@ -11,7 +11,6 @@ import {
 } from "three"
 import { minuteOfDayAt, playStepAt } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
-import { isCarried } from "@/src/sim/litter"
 import { sceneStrikes } from "@/src/sim/scene"
 import type { GameState, KeyHolder } from "@/src/sim/state"
 import { stormStrengthAt, strikesOf } from "@/src/sim/storm"
@@ -34,7 +33,7 @@ import { bedsIn, inBedAt } from "./inBed"
 import { roomsInView } from "@/src/sim/doors"
 import { partsByWall, setsInView } from "./inView"
 import { createLights, shadeWindowLight } from "./lights"
-import { litterShape } from "./litter"
+import { litterShape, rubbishIn } from "./litter"
 import { openingAt } from "./opening"
 import { screenShapes } from "./ornaments"
 import type { Quality } from "./quality"
@@ -294,9 +293,27 @@ export const createInnScene = (
     })
   }
   for (const [map, room] of Object.entries(world.rooms)) {
-    const pillow = room.litter.find(({ kind }) => isCarried(kind))?.id
+    const pillow = room.litter.find(({ kind }) => kind === "pillow")?.id
     room.fixtures.forEach((fixture, index) => {
       addFixture(map, fixture, index === 0 ? pillow : undefined)
+    })
+  }
+
+  /** What is in each bin, drawn by how much there is, by its room's light. */
+  for (const [map, { bin }] of Object.entries(world.rooms)) {
+    if (!bin) continue
+    const area = areaOf(bin, config)
+    const own = materialOf(map)
+    const levels = Array.from({ length: config.binHolds }, (_, index) => {
+      const count = index + 1
+      const shape = rubbishIn(area, count, config.binHolds)
+      return meshOf(shape, `${map}: ${count} in the bin`, own)
+    })
+    rooms.get(map)!.add(...levels)
+    fixtures.push(({ bins }) => {
+      levels.forEach((level, index) => {
+        level.visible = bins[map] === index + 1
+      })
     })
   }
 

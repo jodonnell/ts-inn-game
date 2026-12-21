@@ -40,6 +40,8 @@ const state: GameState = {
   payments: [payment],
 }
 
+const carried = (by: string) => ({ kind: "carried", by }) as const
+
 const read = (data: unknown) => stateOf(data, innWorld)
 const copy = (data: unknown) => JSON.parse(JSON.stringify(data)) as unknown
 
@@ -70,6 +72,21 @@ describe("stateOf", () => {
       }
       expect(read(copy(moved))).toEqual(moved)
     }
+  })
+
+  it("takes a bin with anything from nothing to as much as it holds", () => {
+    for (const fill of [0, CONFIG.binHolds]) {
+      const filled = { ...state, bins: { ...state.bins, "room-1": fill } }
+      expect(read(copy(filled))).toEqual(filled)
+    }
+  })
+
+  it("takes the bottle and the tray in someone's hands", () => {
+    const litter = {
+      ...state.litter,
+      ...{ "bottle-1": carried("ann"), "tray-1": carried("bob") },
+    }
+    expect(read(copy({ ...state, litter }))).toEqual({ ...state, litter })
   })
 
   it("refuses two things in the hands of one", () => {
@@ -190,9 +207,11 @@ describe("stateOf", () => {
   const withThing = (at: object) => ({
     litter: { ...state.litter, "pillow-1": at },
   })
-  const carried = (by: string) => ({ kind: "carried", by })
-  const withTray = (at: object) => ({
-    litter: { ...state.litter, "tray-1": at },
+  const withTowels = (at: object) => ({
+    litter: { ...state.litter, "towels-1": at },
+  })
+  const withBin = (fill: unknown) => ({
+    bins: { ...state.bins, "room-2": fill },
   })
   const withPaid = (change: object) => ({
     payments: [{ ...payment, ...change }],
@@ -260,7 +279,13 @@ describe("stateOf", () => {
     ["litter between two units", withThing({ kind: "floor", x: 0.5, y: 0 })],
     ["litter in the hands of nobody here", withThing(carried(guest.id))],
     ["litter in hand with a place", withThing({ ...carried("ann"), x: 0 })],
-    ["a thing in hand that is never carried", withTray(carried("bob"))],
+    ["a thing in hand that is never carried", withTowels(carried("bob"))],
+    ["a bin missing", { bins: { "room-1": 0 } }],
+    ["a bin nobody knows", { bins: { ...state.bins, hallway: 0 } }],
+    ["a bin fuller than it can be", withBin(CONFIG.binHolds + 1)],
+    ["a bin with less than nothing in it", withBin(-1)],
+    ["a bin full by half", withBin(0.5)],
+    ["a bin full of nothing countable", withBin("2")],
     ["a door missing", { doors: { "hallway/room-1": false } }],
     ["a door open by half", { doors: { ...state.doors, "hallway/room-1": 1 } }],
     [

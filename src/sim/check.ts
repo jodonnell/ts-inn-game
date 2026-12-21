@@ -246,6 +246,13 @@ export const stateOf = (
         litter.map((thing) => [thing.id, isWhereabouts(thing)]),
       ),
     ),
+    bins: recordOf(
+      Object.fromEntries(
+        Object.entries(world.rooms).flatMap(([room, { bin }]) =>
+          bin ? [[room, whole(0, config.binHolds)]] : [],
+        ),
+      ),
+    ),
     keys: recordOf(
       Object.fromEntries(
         Object.keys(world.guestRooms).map((room) => [room, isHolder]),

@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest"
 import { Box3, type BufferAttribute } from "three"
 import { areaOf } from "@/src/render/areas"
-import { litterShape } from "@/src/render/litter"
+import { BIN_RIM, litterShape, rubbishIn } from "@/src/render/litter"
+import { FURNITURE } from "@/src/render/furniture"
+import { join } from "@/src/render/shapes"
 import { RUG_HEIGHT } from "@/src/render/rugs"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
@@ -41,4 +43,38 @@ it("is large enough to be seen in a dark room", () => {
     expect(Math.hypot(width, depth), kind).toBeGreaterThan(0.85)
   const tray = things.find(([kind]) => kind === "tray")![1]
   expect(tray.width).toBeGreaterThanOrEqual(1.2)
+})
+
+describe("a bin", () => {
+  const area = areaOf(innWorld.rooms["room-2"].bin!, CONFIG)
+  const boxOf = (shape: ReturnType<typeof join>) =>
+    new Box3().setFromBufferAttribute(
+      shape.getAttribute("position") as BufferAttribute,
+    )
+  const can = boxOf(join(FURNITURE.bin(area)))
+  const tops = Array.from({ length: CONFIG.binHolds }, (_, index) => {
+    const shape = rubbishIn(area, index + 1, CONFIG.binHolds)
+    return boxOf(shape)
+  })
+
+  it("is a small can, open at the top, about as high as a knee", () => {
+    expect(can.max.y).toBeCloseTo(BIN_RIM, 1)
+    expect(BIN_RIM).toBeGreaterThan(0.35)
+    expect(BIN_RIM).toBeLessThan(0.6)
+    expect(can.max.x - can.min.x).toBeLessThan(0.75 * area.width)
+  })
+
+  it("shows the rubbish in it higher the more there is, inside it", () => {
+    tops.forEach((box, index) => {
+      expect(box.min.x).toBeGreaterThanOrEqual(can.min.x)
+      expect(box.max.x).toBeLessThanOrEqual(can.max.x)
+      expect(box.min.z).toBeGreaterThanOrEqual(can.min.z)
+      expect(box.max.z).toBeLessThanOrEqual(can.max.z)
+      if (index > 0) expect(box.max.y).toBeGreaterThan(tops[index - 1].max.y)
+    })
+    // Only a little is seen of one thing, and a full one heaps over its rim.
+    expect(tops[0].max.y).toBeLessThan(BIN_RIM)
+    expect(tops.at(-1)!.max.y).toBeGreaterThan(BIN_RIM)
+    expect(tops.at(-1)!.max.y).toBeLessThan(BIN_RIM + 0.15)
+  })
 })

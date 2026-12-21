@@ -6,7 +6,7 @@ import { inputOf, type Inputs, type PlayerInput } from "./input"
 import { interactionsOf } from "./interaction"
 import { stepJobs } from "./jobs"
 import { tapKey, withoutKeyOf, type KeyTap } from "./keys"
-import { tapLitter, withoutLitterOf, type LitterTap } from "./litter"
+import { tapLitter, throwAway, withoutLitterOf, type LitterTap } from "./litter"
 import { stepPress } from "./press"
 import { stepReader, stepReport } from "./report"
 import { stepScene } from "./scene"
@@ -93,7 +93,7 @@ const stepPlayer = (
 /** What several players can act on in the same step. */
 type Shared = Pick<
   GameState,
-  "players" | "keys" | "litter" | "doors" | "guests" | "payments"
+  "players" | "keys" | "litter" | "bins" | "doors" | "guests" | "payments"
 >
 
 /**
@@ -103,7 +103,7 @@ type Shared = Pick<
  */
 const settle = (
   world: World,
-  { keys, litter, doors, guests, payments }: GameState,
+  { keys, litter, bins, doors, guests, payments }: GameState,
   stepped: readonly Stepped[],
   config: Config,
 ): Shared =>
@@ -126,6 +126,11 @@ const settle = (
             ...current,
             litter: tapLitter(world, current.litter, did, player),
           }
+        case "throwAway":
+          return { ...current, ...throwAway(current, did, player.id, config) }
+        // A full bin takes nothing.
+        case "binFull":
+          return current
         case "door":
           return { ...current, doors: pressDoor(world, current, did, config) }
         // They hang up their key, and put down what they carry.
@@ -140,7 +145,7 @@ const settle = (
       }
     },
     {
-      ...{ keys, litter, doors, guests, payments },
+      ...{ keys, litter, bins, doors, guests, payments },
       players: stepped.map(({ player }) => player),
     },
   )

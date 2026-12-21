@@ -7,8 +7,9 @@ import type { Connection } from "./connection"
  * test/net/version.test.ts fails after most of those.
  *
  * 9 is out. 10 is doors that open and close: docs/one-map-plan.md, item 4.
+ * 11 is things carried, and 12 bins: docs/trash-plan.md, items 1 and 2.
  */
-export const VERSION = 11
+export const VERSION = 12
 
 /** Every version says hello like this, for others to know it by. */
 type Hello = Readonly<{ kind: "hello"; version: number }>

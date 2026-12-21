@@ -22,6 +22,8 @@ export type Config = Readonly<{
   reach: number
   /** How many steps one person takes to clean a patch of mud. */
   mudWorkSteps: number
+  /** How many things a trash can holds. */
+  binHolds: number
   /**
    * Where interact could both tap and clean, holding it for this many steps
    * cleans, and letting go sooner taps.
@@ -115,6 +117,7 @@ export const CONFIG: Config = {
   reach: 3200,
   // 2 seconds
   mudWorkSteps: 40,
+  binHolds: 3,
   // A quarter of a second
   tapSteps: 5,
   // 32 px

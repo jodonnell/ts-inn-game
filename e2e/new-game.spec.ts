@@ -374,6 +374,35 @@ test("carries the pillow with E, and puts it back on the bed with E", async ({
   await expect(page.getByText("Make the bed")).toBeVisible()
 })
 
+test("carries the bottle and the tray to the bin with E, which fills up", async ({
+  page,
+}) => {
+  test.slow()
+  await page.setViewportSize({ width: 640, height: 360 })
+  await startNewGame(page)
+  await skipScene(page)
+  await goToHallway(page)
+  await walkTo(page, doorOf("room-2"), "Open the door")
+  await goIntoRoom(page, "room-2")
+  const bin = innWorld.rooms["room-2"].bin!
+  const byBin = { x: bin.x - CONFIG.reach / 2, y: bin.y + bin.height / 2 }
+  const fill = async () => (await getState(page)).bins["room-2"]
+  const first = await fill()
+  for (const [kind, id] of [
+    ["bottle", "bottle-1"],
+    ["tray", "tray-1"],
+  ] as const) {
+    await pickUp(page, kind)
+    await expect(page.getByText(`Put down the ${kind}`)).toBeVisible()
+    await walkUpTo(page, byBin, `Put the ${kind} in the bin`)
+    await page.keyboard.press("e")
+    await expect
+      .poll(async () => (await getState(page)).litter[id])
+      .toEqual({ kind: "putAway" })
+  }
+  expect(await fill()).toBe(first + 2)
+})
+
 test("the opening scene locks the controls, and E skips it", async ({
   page,
 }) => {

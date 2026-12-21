@@ -5,6 +5,7 @@ import { DIALOGUE } from "@/src/sim/dialogue"
 import { faultsIn } from "@/src/sim/faults"
 import { NO_INPUT } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
+import { carriedBy } from "@/src/sim/litter"
 import { innWorld } from "@/src/sim/rooms"
 import type { GameState, Guest } from "@/src/sim/state"
 import { stayOf } from "@/src/sim/stays"
@@ -12,6 +13,7 @@ import { toldTo } from "@/src/sim/talking"
 import { tick } from "@/src/sim/tick"
 import { roomAt, type Place } from "@/src/sim/world"
 import {
+  aBin,
   both,
   doorTo,
   hookOf,
@@ -606,6 +608,7 @@ describe("a guest given room 2 once it is made up", () => {
         yield* me.goAndTap(thing("pillow-1"))
         yield* me.goAndTap(itsBed)
         yield* me.goAndTap(thing("tray-1"))
+        yield* me.goAndTap(aBin)
         yield* me.goAndTap(thing("towels-1"))
       },
       // The hallway is long, so Ann comes in after the guest, and only has
@@ -613,6 +616,7 @@ describe("a guest given room 2 once it is made up", () => {
       function* (me) {
         yield* me.goThroughDoorTo(ROOM_2)
         yield* me.goAndTap(thing("bottle-1"))
+        yield* me.goAndTap(aBin)
       },
     )
     expect(isMadeUp(story.state)).toBe(true)
@@ -797,12 +801,15 @@ describe("how the stay of the guest went", () => {
   }
   const stayIn = ({ state }: Story) => stayOf(guestIn(state))
   const secondsWaited = ({ state }: Story) => guestIn(state).waited! / SECOND
-  /** The same, as one player does it who stops for so long before each thing. */
+  /**
+   * The same, as one player does it who stops for so long before each thing:
+   * before they pick it up, and not again before they put it away.
+   */
   function* makeUpSlowly(me: Person, story: Story, seconds: number): Script {
     yield* pause(seconds)
     yield* me.makeBed()
     while (!isAllPutAway(story.state)) {
-      yield* pause(seconds)
+      if (carriedBy(story.state, me.id) === undefined) yield* pause(seconds)
       yield* me.putAwayNext()
     }
     yield* pause(seconds)

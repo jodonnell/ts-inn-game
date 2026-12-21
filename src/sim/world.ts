@@ -60,6 +60,8 @@ export type Furniture = Rect &
       // A table to play at, with a chair at both ends
       | "games"
       | "coatstand"
+      // A trash can: see `Bin`.
+      | "bin"
   }>
 
 /** Where the inside of a room is. It only matters to how the room looks. */
@@ -168,6 +170,16 @@ export type Litter = Rect &
     kind: "towels" | "pillow" | "bottle" | "tray"
   }>
 
+/**
+ * A trash can, for what lies on a floor and is rubbish. It is listed among its
+ * room's furniture too, as it stands in the way like that.
+ */
+export type Bin = Rect &
+  Readonly<{
+    /** How many things are in it at first. */
+    startsWith: number
+  }>
+
 /** Where a room's key hangs when nobody has it. */
 export type KeySlot = Rect & Readonly<{ room: string; label: string }>
 
@@ -207,6 +219,7 @@ export type RoomPlan = Readonly<{
   frontDoor?: Rect
   fixtures: readonly FixturePlan[]
   litter?: readonly Litter[]
+  bin?: Bin
 }>
 
 export type GuestRoomPlan = Readonly<{
@@ -262,6 +275,7 @@ export type RoomMap = Rect &
     frontDoor?: Rect
     fixtures: readonly Fixture[]
     litter: readonly Litter[]
+    bin?: Bin
   }>
 
 export type GuestRoom = Readonly<{
@@ -414,12 +428,23 @@ const buildRoom = (plan: RoomPlan, config: Config): RoomMap => {
     move({ ...thing, ...rectToUnits(thing, config) })
   const point = <T extends Point>(thing: T): T =>
     move({ ...thing, ...pointToUnits(thing, config) })
+  const bin = plan.bin && rect(plan.bin)
   return {
     ...corner,
     width: toUnits(plan.width, config),
     height: toUnits(plan.height, config),
     walls: plan.walls.map(rect),
-    furniture: plan.furniture.map(rect),
+    furniture: [
+      ...plan.furniture.map(rect),
+      ...(bin
+        ? [
+            {
+              ...box(bin.x, bin.y, bin.width, bin.height),
+              kind: "bin" as const,
+            },
+          ]
+        : []),
+    ],
     floors: plan.floors.map(rect),
     windows: plan.windows.map((window) => ({
       ...point(window),
@@ -434,6 +459,7 @@ const buildRoom = (plan: RoomPlan, config: Config): RoomMap => {
       move(buildFixture(fixture, config)),
     ),
     litter: (plan.litter ?? []).map(rect),
+    ...(bin && { bin }),
   }
 }
 
@@ -532,9 +558,12 @@ const findProblems = (
     room.walls.forEach((wall, index) =>
       checkSize(`${roomName}, wall ${index + 1}`, wall),
     )
-    room.furniture.forEach((piece, index) =>
-      checkSize(`${roomName}, furniture ${index + 1}`, piece),
-    )
+    // Its bin is checked as such, below.
+    room.furniture.forEach((piece, index) => {
+      if (piece.kind !== "bin") {
+        checkSize(`${roomName}, furniture ${index + 1}`, piece)
+      }
+    })
     room.floors.forEach((floor, index) =>
       checkSize(`${roomName}, floor ${index + 1}`, floor),
     )
@@ -561,6 +590,18 @@ const findProblems = (
         problems.push(`${name}: its work must take at least one step`)
       }
       checkId(name, fixture.id, key)
+    }
+    if (room.bin) {
+      const name = `${roomName}, bin`
+      const { startsWith } = room.bin
+      if (checkSize(name, room.bin)) checkInside(name, room.bin)
+      if (!Number.isInteger(startsWith) || startsWith < 0) {
+        problems.push(`${name}: it must start with a whole number in it`)
+      } else if (startsWith > config.binHolds) {
+        problems.push(
+          `${name}: it can't start with more than ${config.binHolds} in it`,
+        )
+      }
     }
     for (const thing of room.litter) {
       const name = `${roomName}, litter "${thing.id}"`

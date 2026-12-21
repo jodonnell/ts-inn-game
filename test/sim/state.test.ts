@@ -26,6 +26,10 @@ describe("createGame", () => {
           { kind: "floor", x, y },
         ]),
       ),
+      bins: {
+        "room-1": innWorld.rooms["room-1"].bin!.startsWith,
+        "room-2": innWorld.rooms["room-2"].bin!.startsWith,
+      },
       keys: { "room-1": "rack", "room-2": "rack" },
       doors: {
         "hallway/room-1": false,
@@ -52,6 +56,17 @@ describe("createGame", () => {
       payments: [],
       report: 0,
     })
+  })
+
+  it("has as much in the bin of any room as the world says, and no bin where there is none", () => {
+    const bin = { ...box(1, 1, 1, 1), startsWith: 1 }
+    const { rooms } = innWorld
+    const world = {
+      ...innWorld,
+      rooms: { lobby: { ...rooms.lobby, bin }, hallway: rooms.hallway },
+    }
+    const { bins } = createGame(world, { seed: 7, players: ["ann"] })
+    expect(bins).toEqual({ lobby: 1 })
   })
 
   it("has everything on the floor of any room lie where it is", () => {

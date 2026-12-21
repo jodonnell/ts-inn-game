@@ -240,6 +240,9 @@ const guestRoomShape: Omit<RoomPlan, "at" | "doors" | "fixtures"> = {
     entrance: { x: 9, y: 13 },
     "guest-spot": { x: 9, y: 11 },
   },
+  // By the right wall, past the foot of the bed: out of the way, and far from
+  // the door and where the guest settles
+  bin: { ...box(16, 11, 1, 1), startsWith: 0 },
 }
 
 const bed = {
@@ -279,6 +282,9 @@ const room2: RoomPlan = {
     },
   ],
   fixtures: [{ ...bed, id: "bed-2", startsDone: false }],
+  // With room for the bottle and the tray, until bags can be taken out of it:
+  // docs/trash-plan.md, item 3
+  bin: { ...guestRoomShape.bin!, startsWith: 1 },
   // In the open, and never in reach together with the door or the settled guest
   litter: [
     { ...box(6.15, 7.2, 0.9, 0.7), id: "towels-1", kind: "towels" },

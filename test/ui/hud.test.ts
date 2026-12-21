@@ -148,6 +148,33 @@ describe("the hints", () => {
     })
   })
 
+  it("name what goes in the bin, and say when it is full", () => {
+    const bin = innWorld.rooms["room-2"].bin!
+    const besideBin = { x: bin.x - CONFIG.reach / 2, y: bin.y + bin.height / 2 }
+    const withTray = (fill: number) => {
+      const state = gameWith({ ann: { place: besideBin } })
+      const tray = { kind: "carried", by: "ann" } as const
+      return {
+        ...state,
+        litter: { ...state.litter, "tray-1": tray },
+        bins: { ...state.bins, "room-2": fill },
+      }
+    }
+    expect(hudFor(withTray(0))?.tap).toEqual({
+      ...{ kind: "throwAway", thing: "tray" },
+    })
+    expect(hudFor(withTray(CONFIG.binHolds))?.tap).toEqual({
+      kind: "binFull",
+    })
+    // Over the bin, either way
+    const { x, y, width, height } = bin
+    for (const fill of [0, CONFIG.binHolds]) {
+      expect(hudFor(withTray(fill))?.marks).toEqual([
+        { kind: "bin", id: "room-2", area: { x, y, width, height } },
+      ])
+    }
+  })
+
   it("offer a key only to the player who carries it", () => {
     const state = (carrier: string) =>
       gameWith(

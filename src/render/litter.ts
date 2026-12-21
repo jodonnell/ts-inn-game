@@ -3,6 +3,8 @@ import type { Litter } from "@/src/sim/world"
 import { middleOf } from "./areas"
 import { RUG_HEIGHT } from "./rugs"
 import {
+  ball,
+  BRASS,
   block,
   cover,
   glazed,
@@ -198,4 +200,94 @@ const SHAPES: Readonly<Record<Litter["kind"], () => BufferGeometry[]>> = {
 export const litterShape = (kind: Litter["kind"], area: Area) => {
   const { x, z } = middleOf(area)
   return join(SHAPES[kind]()).translate(x, RUG_HEIGHT + 0.002, z)
+}
+
+/*
+ * A guest room's bin: a small tin can, open at the top, so that one sees how
+ * full it is from above.
+ */
+
+/** How high the rim of a bin is, in tiles. */
+export const BIN_RIM = 0.48
+const BIN_FOOT = 0.17
+const BIN_TOP = 0.22
+const BIN_FLOOR = 0.03
+const PAPER = [0xf3ead6, 0xe4d6b4, 0xfaf6ec, 0xd6e0e8] as const
+
+/** How far its inside reaches out at this height. */
+const insideAt = (height: number) =>
+  BIN_FOOT - 0.012 + ((BIN_TOP - BIN_FOOT) * height) / BIN_RIM
+
+/** The can, empty: what is in it is drawn by `rubbishIn`. */
+export const trashCan = (area: Area) => {
+  const spot = middleOf(area)
+  const tin = 0x3f5e4a
+  return [
+    glazed(
+      spindle(
+        spot,
+        [
+          [0, 0],
+          [BIN_FOOT, 0],
+          [BIN_FOOT + 0.004, 0.012],
+          [BIN_TOP, BIN_RIM - 0.025],
+          // Inside, down to its floor
+          [BIN_TOP - 0.012, BIN_RIM - 0.025],
+          [insideAt(BIN_FLOOR), BIN_FLOOR],
+          [0, BIN_FLOOR],
+        ],
+        tin,
+        24,
+      ),
+    ),
+    // A brass band round the rim
+    polished(
+      spindle(
+        spot,
+        [
+          [BIN_TOP - 0.012, BIN_RIM - 0.025],
+          [BIN_TOP + 0.008, BIN_RIM - 0.025],
+          [BIN_TOP + 0.008, BIN_RIM],
+          [BIN_TOP - 0.012, BIN_RIM],
+          [BIN_TOP - 0.012, BIN_RIM - 0.025],
+        ],
+        BRASS,
+        24,
+      ),
+    ),
+  ]
+}
+
+/**
+ * What is in a bin with this much in it, out of all it holds: crumpled paper,
+ * higher the more there is, and heaped over the rim once it is full.
+ */
+export const rubbishIn = (area: Area, count: number, holds: number) => {
+  const spot = middleOf(area)
+  const level = BIN_FLOOR + (BIN_RIM - BIN_FLOOR) * (count / holds) - 0.06
+  const reach = insideAt(level)
+  const crumpled = [0.6, 2.7, 4.6, 1.7, 3.6].slice(0, count + 1)
+  return join([
+    spindle(
+      spot,
+      // Only its top, as the can hides the rest
+      [
+        [reach, level],
+        [reach * 0.6, level + 0.03],
+        [0, level + 0.045],
+      ],
+      PAPER[1],
+      18,
+    ),
+    ...crumpled.map((turn, index) => {
+      const radius = 0.05 + 0.008 * (index % 2)
+      const out = index === 0 ? 0 : reach - radius - 0.01
+      const at = {
+        x: spot.x + out * Math.cos(turn),
+        z: spot.z + out * Math.sin(turn),
+      }
+      const middle = level + 0.03 + radius * (index === 0 ? 1 : 0.6)
+      return ball(at, middle, radius, PAPER[index % PAPER.length], 0.8)
+    }),
+  ])
 }

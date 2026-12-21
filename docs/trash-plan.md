@@ -40,12 +40,15 @@ Each item that changes what is saved raises `VERSION` and `SAVE_VERSION`, with n
       tray until item 2, the towels until item 5).
       Done so: with full hands nothing on the floor can be picked up. Someone who leaves for good behind the
       counter puts it down at the desk. Old saves and codes are refused as "older".
-- [ ] 2 **Trash cans.** A can in each guest room, drawn showing how full it is, with its fill in the state.
+- [x] 2 **Trash cans.** A can in each guest room, drawn showing how full it is, with its fill in the state.
       Room 2's starts with 2 of 3. The bottle and the tray are carried, and E at the can drops them in. A full
       can takes no more, and the hint says "The bin is full". The pillow can't go in.
+      Done so: room 2's can starts with 1, not 2, until bags come, as the story tests' times allow no trip to
+      room 1's can. Rubbish goes in any guest room's can.
 - [ ] 3 **Bags.** E at a can with empty hands takes out its bag, if anything is in it. The bag is carried, put
       down and picked up like the rest, and drawn. A bag lying in a room a guest is in costs their stay a star,
       once, with a reason the report gives ("saw a bag of rubbish").
+      Room 2's can then starts with 2 again, as decided, checked against the story tests' times.
 - [ ] 4 **Out to the street bin.** The front door opens and closes with E, as other doors do, onto a strip of
       street with a big bin. The street is drawn and lit, and the camera frames it. E at the bin with a bag gets
       rid of it. Guests come in as now.

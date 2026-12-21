@@ -334,6 +334,21 @@ describe("buildWorld", () => {
     expect(hall.litter).toEqual([])
   })
 
+  it("turns a bin into units, which stands among the furniture, and needs none", () => {
+    const { den, hall } = buildMaps({
+      den: room({
+        at: { x: 20, y: 0 },
+        bin: { ...box(2, 1, 1, 1), startsWith: 1 },
+      }),
+      hall: room(),
+    })
+    const units = box(DEN + 6400, 3200, 3200, 3200)
+    expect(den.bin).toEqual({ ...units, startsWith: 1 })
+    // So it blocks walking, as the rest does.
+    expect(den.furniture).toEqual([{ ...units, kind: "bin" }])
+    expect(hall.bin).toBeUndefined()
+  })
+
   it("follows the numbers it is given", () => {
     const world = buildWorld(smallInn(), {
       ...CONFIG,
@@ -514,6 +529,24 @@ describe("buildWorld", () => {
       'Room "den", fixture "bed": its id is already used in room "hall"',
       'Room "den", litter "cup": its id is already used in room "hall"',
       'Room "den", litter "mug": it is outside the room',
+    ])
+  })
+
+  it("reports a bin outside its room, of no size, or fuller than it can be", () => {
+    const inn = smallInn()
+    const { hall, den } = inn.rooms
+    hall.bin = { ...box(9.5, 1, 1, 1), startsWith: 0 }
+    den.bin = { ...box(4, 4, 0, 1), startsWith: CONFIG.binHolds + 1 }
+    expect(problemsOf(inn)).toEqual([
+      'Room "hall", bin: it is outside the room',
+      'Room "den", bin: its size must be above zero',
+      `Room "den", bin: it can't start with more than ${CONFIG.binHolds} in it`,
+    ])
+    den.bin = { ...box(4, 4, 1, 1), startsWith: -1 }
+    hall.bin = { ...box(8, 4, 1, 1), startsWith: 0.5 }
+    expect(problemsOf(inn)).toEqual([
+      'Room "hall", bin: it must start with a whole number in it',
+      'Room "den", bin: it must start with a whole number in it',
     ])
   })
 

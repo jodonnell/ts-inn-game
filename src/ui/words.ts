@@ -5,7 +5,7 @@ import type { ChoiceId, LineId } from "@/src/sim/dialogue"
 import type { Job } from "@/src/sim/jobs"
 import type { Wrong } from "@/src/sim/state"
 import type { Reason } from "@/src/sim/stays"
-import type { Carried } from "@/src/sim/litter"
+import type { Carried, Rubbish } from "@/src/sim/litter"
 import type { Litter } from "@/src/sim/world"
 import type { SaveProblem } from "@/src/save/format"
 import type { BringInProblem } from "@/src/session/menu"
@@ -16,7 +16,7 @@ type AboutRoom = "giveKey" | "takeKey" | "returnKey"
 
 /** What a tap would do, with the number of the room it is about. */
 export type TapHint =
-  | Readonly<{ kind: "talk" | "openDoor" | "closeDoor" }>
+  | Readonly<{ kind: "talk" | "openDoor" | "closeDoor" | "binFull" }>
   | Readonly<{
       kind: AboutRoom
       room: string
@@ -24,10 +24,12 @@ export type TapHint =
       isMaster: boolean
     }>
   | Readonly<{ kind: "pickUp"; thing: Litter["kind"] }>
-  | Readonly<{ kind: "putDown" | "putBack"; thing: Carried }>
+  | Readonly<{ kind: "putDown"; thing: Carried }>
+  | Readonly<{ kind: "putBack"; thing: "pillow" }>
+  | Readonly<{ kind: "throwAway"; thing: Rubbish }>
 
 /** What a tap would do with a thing, which it names. */
-type OfThing = "pickUp" | "putDown" | "putBack"
+type OfThing = "pickUp" | "putDown" | "putBack" | "throwAway"
 
 /** What a guest can speak of. */
 export type AboutGuest = Readonly<{
@@ -204,7 +206,9 @@ type Language = Readonly<{
   /** And with something in hand, with nothing else to act on. */
   putDown: Texts<Carried>
   /** And with it in hand where it belongs. */
-  putBack: Texts<Carried>
+  putBack: Texts<"pillow">
+  /** And with rubbish in hand at a bin. */
+  throwAway: Texts<Rubbish>
   /** What holding interact would do. */
   job: Texts<Job["type"]>
   /** What someone is doing who holds it. */
@@ -312,6 +316,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       returnKey: "Put back the Room {{room}} key",
       openDoor: "Open the door",
       closeDoor: "Close the door",
+      binFull: "The bin is full",
     },
     tapMaster: {
       giveKey: "Give the Room {{room}} key, for the master bedroom",
@@ -325,8 +330,16 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       bottle: "Pick up the bottle",
       tray: "Pick up the tray",
     },
-    putDown: { pillow: "Put down the pillow" },
+    putDown: {
+      pillow: "Put down the pillow",
+      bottle: "Put down the bottle",
+      tray: "Put down the tray",
+    },
     putBack: { pillow: "Put the pillow back" },
+    throwAway: {
+      bottle: "Put the bottle in the bin",
+      tray: "Put the tray in the bin",
+    },
     job: {
       mud: "Clean up the mud",
       bed: "Make the bed",
@@ -604,6 +617,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       returnKey: "Devolver la llave de la habitación {{room}}",
       openDoor: "Abrir la puerta",
       closeDoor: "Cerrar la puerta",
+      binFull: "La papelera está llena",
     },
     tapMaster: {
       giveKey: "Dar la llave de la habitación {{room}}, la principal",
@@ -617,8 +631,16 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       bottle: "Recoger la botella",
       tray: "Recoger la bandeja",
     },
-    putDown: { pillow: "Dejar la almohada" },
+    putDown: {
+      pillow: "Dejar la almohada",
+      bottle: "Dejar la botella",
+      tray: "Dejar la bandeja",
+    },
     putBack: { pillow: "Devolver la almohada a la cama" },
+    throwAway: {
+      bottle: "Echar la botella a la papelera",
+      tray: "Echar la bandeja a la papelera",
+    },
     job: {
       mud: "Limpiar el barro",
       bed: "Hacer la cama",

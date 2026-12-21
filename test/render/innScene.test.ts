@@ -1465,6 +1465,26 @@ describe("what players judge a room by", () => {
     expect(shownIn(scene)).not.toContain("bed-1: pillow, made")
   })
 
+  it("is each bin as full as it is", () => {
+    const inBin = (bins: GameState["bins"]) => {
+      const { scene } = sceneOf(game({ ann: room2 }, { bins }))
+      return shownIn(scene).filter((name) => name.includes("in the bin"))
+    }
+    const full = CONFIG.binHolds
+    expect(inBin({ "room-1": 0, "room-2": 0 })).toEqual([])
+    expect(inBin({ "room-1": 0, "room-2": 1 })).toEqual([
+      "room-2: 1 in the bin",
+    ])
+    expect(inBin({ "room-1": full, "room-2": full })).toEqual([
+      `room-2: ${full} in the bin`,
+    ])
+    // Room 1's is drawn too, where it can be seen.
+    const { scene } = sceneOf(
+      game({ ann: room1 }, { bins: { "room-1": full, "room-2": 0 } }),
+    )
+    expect(shownIn(scene)).toContain(`room-1: ${full} in the bin`)
+  })
+
   it("has nothing in front of what lies on the floor", () => {
     const { litter } = innWorld.rooms["room-2"]
     const state = game({ ann: room2 })

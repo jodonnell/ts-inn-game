@@ -248,3 +248,13 @@
   pick things up behind it. Default: so.
 - (1) The old save upgrades stay in `format.ts`, though no save reaches them now, for a later real upgrade to
   take the place of the marker. Default: kept.
+- (2) Rubbish goes in the bin of any guest room, not only its own, so that a full one never leaves it
+  nowhere to go. Default: any room's.
+- (2) E at a full bin with rubbish in hand does nothing but say "The bin is full", rather than put it down
+  there. Default: so.
+- (2) The bin stands in the way like furniture, a tile by the right wall past the foot of the bed. Default: so.
+- (2) Dropping something in a bin makes no sound. Default: so.
+- (2) With room 2's can starting with 2 of 3 and no bags yet, making up room 2 took a trip to room 1's can, and
+  five story tests about how long that takes failed. Decided by the orchestrator: room 2's starts with 1 until
+  bags come (item 3), and the newcomer of the story tests stops to think before each thing they pick up, not
+  again before putting it away.
