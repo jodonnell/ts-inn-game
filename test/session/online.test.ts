@@ -494,7 +494,7 @@ it.each(DELAYS)(
     )
     // Long enough to have been all over the inn, out in the street too, with
     // a stop to turn the guest away when they ask on the way.
-    await pass(120_000)
+    await pass(180_000)
     expect(rooms.size).toBe(Object.keys(innWorld.rooms).length)
   },
 )

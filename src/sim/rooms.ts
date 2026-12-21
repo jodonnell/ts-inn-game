@@ -175,11 +175,22 @@ const hallway: RoomPlan = {
     "room-3-door": { x: 9, y: 8 },
     "lobby-door": { x: 49, y: 9 },
     "supply-closet-door": { x: 45, y: 8 },
+    "room-4-door": { x: 30, y: 8 },
+    "room-5-door": { x: 13, y: 8 },
   },
   doors: [
     { ...box(8, 6, 2, 1), to: { room: "room-3", marker: "entrance" } },
     { ...box(25, 6, 2, 1), to: { room: "room-1", marker: "entrance" } },
     { ...box(42, 6, 2, 1), to: { room: "room-2", marker: "entrance" } },
+    // In the front wall, across from Room 3's and Room 1's
+    {
+      ...box(12, 9, 2, 1),
+      ...{ facing: "north", to: { room: "room-5", marker: "entrance" } },
+    },
+    {
+      ...box(29, 9, 2, 1),
+      ...{ facing: "north", to: { room: "room-4", marker: "entrance" } },
+    },
     // In the front wall, the first door on the left from the lobby, and out of
     // reach of the lobby's and Room 2's
     {
@@ -253,9 +264,71 @@ const guestRoomShape: Omit<RoomPlan, "at" | "doors" | "fixtures"> = {
   bin: { ...box(16, 11, 1, 1), startsWith: 0 },
 }
 
-/** A guest room's door to its bathroom, in its left wall. */
-const toBathroom = (room: string): Door => ({
-  ...box(6, 10, 1, 2),
+/**
+ * The guest rooms in front of the hallway face those behind it: the door to
+ * the hallway is in the back wall, the hallway's front wall, at its left end,
+ * a tile clear of the wardrobe, which would hide it from the camera.
+ * Wardrobe, bed and nightstands stand along it as in the other rooms. There is
+ * no window, as the hallway is behind and the front wall is never seen, and
+ * pictures hang where the windows would be.
+ */
+const southGuestRoomShape: Omit<RoomPlan, "at" | "doors" | "fixtures"> = {
+  width: 18,
+  height: 10,
+  walls: [
+    box(6, 0, 11, 1), // back wall, the hallway's front wall
+    box(17, 0, 1, 10), // right wall
+    box(6, 9, 11, 1), // front wall
+    box(5, 0, 1, 10), // left wall, the bathroom's right wall
+  ],
+  furniture: [
+    { ...box(10, 1, 2, 1), kind: "wardrobe" },
+    { ...box(12, 1, 1, 1), kind: "nightstand" },
+    { ...box(16, 1, 1, 1), kind: "vase" },
+    { ...box(6, 8, 1, 1), kind: "plant" },
+    { ...box(15, 7, 1, 1), kind: "plant" },
+  ],
+  floors: [{ ...box(6, 1, 11, 8), kind: "bedroom" }],
+  windows: [],
+  lamps: [
+    // Beside the door, as the wardrobe would hide one past it
+    { x: 6.55, y: 1, facing: "south", kind: "wall" },
+    { x: 12.6, y: 1, facing: "south", kind: "bedside" },
+    { x: 15.4, y: 1, facing: "south", kind: "bedside" },
+  ],
+  scenery: {
+    rugs: [{ ...box(10.3, 3.8, 3.3, 2.4), kind: "rug" }],
+    standing: [
+      { ...box(15.1, 1, 0.8, 0.8), kind: "nightstand" },
+      { ...box(16.1, 7.1, 0.8, 1.4), kind: "trunk" },
+    ],
+    hanging: [
+      { x: 14, y: 1, facing: "south", width: 1.3, kind: "landscape" },
+      { x: 16.05, y: 1, facing: "south", width: 0.5, kind: "seascape" },
+      { x: 16.65, y: 1, facing: "south", width: 0.45, kind: "portrait" },
+    ],
+    onTop: [
+      { x: 11.2, y: 1.45, kind: "case" },
+      { x: 12.35, y: 1.35, kind: "flowers" },
+      { x: 12.72, y: 1.3, kind: "books" },
+      { x: 15.5, y: 1.4, kind: "books" },
+    ],
+  },
+  markers: {
+    entrance: { x: 8, y: 3 },
+    "guest-spot": { x: 9, y: 5 },
+    "bathroom-door": { x: 8, y: 6 },
+  },
+  // As in the other rooms: by the right wall, far from the door and the guest
+  bin: { ...box(16, 5, 1, 1), startsWith: 0 },
+}
+
+/**
+ * A guest room's door to its bathroom, in its left wall, so many tiles down
+ * from the room's corner.
+ */
+const toBathroom = (room: string, y = 10): Door => ({
+  ...box(6, y, 1, 2),
   ...{ facing: "east", to: { room: `${room}-bathroom`, marker: "entrance" } },
 })
 
@@ -378,6 +451,41 @@ const room3: RoomPlan = {
   ],
   fixtures: [{ ...bed, id: "bed-3" }],
 }
+
+/**
+ * In front of the hallway, west of the supply closet, with its bathroom
+ * between it and Room 5.
+ */
+const room4: RoomPlan = {
+  ...southGuestRoomShape,
+  at: { x: 22, y: 20 },
+  doors: [
+    { ...box(7, 1, 2, 1), to: { room: "hallway", marker: "room-4-door" } },
+    toBathroom("room-4", 5),
+  ],
+  fixtures: [{ ...bed, ...box(13, 1, 2, 2), id: "bed-4" }],
+}
+
+/** West of Room 4, across from Room 3. */
+const room5: RoomPlan = {
+  ...southGuestRoomShape,
+  at: { x: 5, y: 20 },
+  doors: [
+    { ...box(7, 1, 2, 1), to: { room: "hallway", marker: "room-5-door" } },
+    toBathroom("room-5", 5),
+  ],
+  fixtures: [{ ...bed, ...box(13, 1, 2, 2), id: "bed-5" }],
+}
+
+/**
+ * The bathroom on the left of a guest room in front of the hallway: built as
+ * the others, with its back wall on the hallway's front wall.
+ */
+const bathroomInFront = (
+  room: string,
+  { x, y }: RoomPlan["at"],
+  options: { hasWindow: boolean },
+) => bathroomOf(room, { x, y: y - 5 }, options)
 
 /** Where the manager lives. No guest comes here, and nothing in it is a job. */
 const managerRoom: RoomPlan = {
@@ -540,6 +648,12 @@ export const innPlan: InnPlan = {
     // No window, as Room 1 is on the other side of the wall
     "room-2-bathroom": bathroomOf("room-2", room2.at, { hasWindow: false }),
     "room-3-bathroom": bathroomOf("room-3", room3.at, { hasWindow: true }),
+    ...{ "room-4": room4, "room-5": room5 },
+    // No window, as Room 5 is on the other side of the wall
+    "room-4-bathroom": bathroomInFront("room-4", room4.at, {
+      hasWindow: false,
+    }),
+    "room-5-bathroom": bathroomInFront("room-5", room5.at, { hasWindow: true }),
     "manager-room": managerRoom,
     "supply-closet": supplyCloset,
     street,
@@ -580,6 +694,20 @@ export const innPlan: InnPlan = {
       guestDestination: "guest-spot",
       keySlot: { ...box(6.2, 3.5, 0.5, 0.5), room: "lobby", label: "3" },
       bathroom: "room-3-bathroom",
+    },
+    "room-4": {
+      hallwayEntrance: { room: "hallway", marker: "room-4-door" },
+      interiorEntrance: "entrance",
+      guestDestination: "guest-spot",
+      keySlot: { ...box(6.8, 3.5, 0.5, 0.5), room: "lobby", label: "4" },
+      bathroom: "room-4-bathroom",
+    },
+    "room-5": {
+      hallwayEntrance: { room: "hallway", marker: "room-5-door" },
+      interiorEntrance: "entrance",
+      guestDestination: "guest-spot",
+      keySlot: { ...box(7.4, 3.5, 0.5, 0.5), room: "lobby", label: "5" },
+      bathroom: "room-5-bathroom",
     },
   },
 }

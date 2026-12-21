@@ -424,3 +424,13 @@ The plan is `docs/more-rooms-plan.md`.
 - (1) The new length of the hallway is built like the old: a lamp every 4 to 6 tiles, pictures between, a
   cabinet with a fern and a mirror to the right of Room 3's door. Default: so.
 - (1) SAVE_VERSION 13, as older saves lack Room 3's key, bed, bin and doors, and VERSION 19. Default: so.
+- (2) Rooms 4 and 5 have their door a tile further left in their back wall than the north rooms have theirs in
+  their front wall, so that the wardrobe beside it, which the camera looks past, hides none of it. The wall lamp
+  hangs to the left of the door, and the picture over the bed hangs where the north rooms have their window.
+  Default: so.
+- (2) No number hangs over the doors of Rooms 4 and 5 in the hallway: they are in its low front wall, which
+  faces away from the camera, as the closet's door is. From the hallway they are told apart only by their order.
+  A number on the low wall beside each door, or on its leaf, would show. Default: none.
+- (2) `test/session/online.test.ts`: the wandering player now has 180 seconds, not 120, to get to every room, as
+  there are four more. Default: so.
+- (2) SAVE_VERSION 14, as older saves lack Rooms 4 and 5's keys, beds, bins and doors, and VERSION 20. Default: so.

@@ -251,7 +251,11 @@ export const mudPatch = ({ width, height }: Rect, unitsPerTile: number) => {
 }
 
 /** In the order of the world's guest rooms: for each key and behind its hook. */
-export const KEY_COLORS = [0xe8664d, 0x2fa8a0, 0x9a6fc4, 0x6f9e3f]
+export const KEY_COLORS = [
+  ...[0xe8664d, 0x2fa8a0, 0x9a6fc4, 0x6f9e3f],
+  // Pink, apart from the coral and the purple, and from the manager's blue
+  0xf04fa0,
+]
 
 /** How each figure is written, from its bottom left to its top right corner. */
 const FIGURES: Readonly<Record<string, readonly Corner[]>> = {
@@ -284,6 +288,16 @@ const FIGURES: Readonly<Record<string, readonly Corner[]>> = {
     [0.7, 1],
     [0.05, 0.3],
     [0.95, 0.3],
+  ],
+  5: [
+    [0.85, 1],
+    [0.22, 1],
+    [0.15, 0.56],
+    [0.55, 0.62],
+    [0.82, 0.38],
+    [0.7, 0.08],
+    [0.4, 0],
+    [0.1, 0.1],
   ],
 }
 

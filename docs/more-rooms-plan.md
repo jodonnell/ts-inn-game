@@ -54,8 +54,18 @@ Each is a PR, test first. The story tests for one and two players (`test/sim/sto
       Done so: the hooks hang 0.6 tiles apart, so five fit before the end of the desk, and a press under a
       hook whose key is gone takes the next one in reach. A guest offered another room at the same price is no
       longer told "You get 0 back".
-- [ ] 2 **Rooms 4 and 5, south of the hallway.** West of the supply closet: Room 4 next to it, Room 5 past it.
+- [x] 2 **Rooms 4 and 5, south of the hallway.** West of the supply closet: Room 4 next to it, Room 5 past it.
       Each has its door in its back wall, the hallway's front wall, and its bathroom on its left. Only Room 5's
       bathroom has a window. The bedrooms have no windows, and pictures on their back walls instead. Keys 4 and
       5 hang on the rack, both cost 50, and both start made up. Guests given their keys go there and settle,
       and they are drawn, lit and framed by the camera as the other rooms are.
+      Done so: their hallway door is a tile further left than the north rooms' (x 7 to 9), so the wardrobe hides
+      none of it, with the wall lamp left of it. A picture hangs over the bed where the north rooms' window is.
+      Key 5 is pink, with a 5 of its own. The online test's wanderer gets 180 seconds, not 120, to reach 15
+      rooms.
+- [ ] 3 **The south doors, seen from the hallway.** A door in the hallway's front wall is only a low stub, as
+      that wall is cut for the camera, so nothing over it shows: Rooms 4 and 5 have no number from the hallway,
+      and their "Do not disturb" card never shows, so a player walks in on a settled guest unwarned and loses a
+      star. Each door in the hallway's front wall that leads to a guest room gets its number, with the key's
+      colour, where it is seen from the hallway, and the card hangs there too while the guest wants quiet, as on
+      the north doors.

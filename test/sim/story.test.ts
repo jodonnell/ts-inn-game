@@ -207,19 +207,20 @@ describe("a guest given room 1", () => {
   })
 })
 
-describe("a guest given room 3", () => {
+// Built like room 1, north of the hallway and south of it
+describe.each([ROOM_3, "room-4", "room-5"])("a guest given %s", (room) => {
   it("settles in there, from one player alone", () => {
     const story = new Story(["ann"])
     story.play({
       *ann(me) {
         yield* promiseARoom(me)
-        yield* giveFirstKey(me, story, ROOM_3)
+        yield* giveFirstKey(me, story, room)
         yield* me.waitUntil("the guest has settled in", guestIs("stay"))
         yield* me.cleanAllMud()
       },
     })
-    expectGuestSettledIn(story, ROOM_3)
-    expect(story.state.payments).toEqual(paidFor(ROOM_3))
+    expectGuestSettledIn(story, room)
+    expect(story.state.payments).toEqual(paidFor(room))
     expectNothingHalfDone(story)
   })
 
@@ -228,7 +229,7 @@ describe("a guest given room 3", () => {
     story.play({
       *ann(me) {
         yield* promiseARoom(me)
-        yield* giveFirstKey(me, story, ROOM_3)
+        yield* giveFirstKey(me, story, room)
         yield* me.waitUntil("the guest has settled in", guestIs("stay"))
         yield* me.cleanAllMud()
       },
@@ -240,7 +241,7 @@ describe("a guest given room 3", () => {
         yield* me.cleanAllMud()
       },
     })
-    expectGuestSettledIn(story, ROOM_3)
+    expectGuestSettledIn(story, room)
     expect(isMadeUp(story.state)).toBe(true)
     expectNothingHalfDone(story)
   })

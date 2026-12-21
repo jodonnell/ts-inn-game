@@ -184,8 +184,8 @@ describe("the inn's scene", () => {
         ...["ann", "beams", "door hallway/lobby", "door lobby/manager-room"],
         ...["door lobby/street", "fire", "floor", "furniture"],
         ...["gus", "halos", "hangings", "hour hand"],
-        ...["key of room-1", "key of room-2", "key of room-3", "key rack"],
-        "lamps",
+        ...Object.keys(ON_RACK).map((room) => `key of ${room}`),
+        ...["key rack", "lamps"],
         ...["leaf", "leaf", "leaf", "minute hand"],
         // The glass of the front door, in its leaf
         ...["ornaments", "panes", "panes", "rugs", "shades"],
@@ -271,7 +271,7 @@ describe("the inn's scene", () => {
     expect(seenOn("room-2", 1.2)).toBe("name sign")
   })
 
-  it("has the same number over each door as over its key", () => {
+  it("has the same number over the door of each room behind the hallway as over its key", () => {
     const { scene } = builtInn()
     /** Corners of a mesh near a spot, each once, and from there. */
     const cornersNear = (name: string, [x, y, z]: readonly number[]) => {
@@ -292,6 +292,10 @@ describe("the inn's scene", () => {
       const door = innWorld.rooms.hallway.doors.find(
         ({ to }) => to.room === room,
       )!
+      // The doors in the hallway's front wall face away from the camera, and
+      // have nothing over them. A sign for them that can be seen from the
+      // hallway comes in item 3 of docs/more-rooms-plan.md.
+      if (door.facing === "north") continue
       const middleOf = ({ x, width }: typeof door | typeof keySlot) =>
         (x + width / 2) / 3200
       const onDoor = cornersNear("door signs", [

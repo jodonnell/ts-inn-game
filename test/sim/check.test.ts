@@ -302,10 +302,14 @@ describe("stateOf", () => {
     ["two players with one id", { players: [ann, bob, ann] }],
     ["a player without a name", withAnn({ id: "" })],
     ["a player with an endless name", withAnn({ id: "a".repeat(65) })],
-    // Below the hallway's front wall, left of the lobby, the inn has no room.
+    // Below the hallway's front wall, past the westmost room in front of it,
+    // the inn has no room.
     [
       "a player in no room",
-      at(inRoom("hallway", { x: 10 * 3200, y: 12 * 3200 })),
+      at({
+        x: innWorld.rooms["room-5-bathroom"].x - 2 * 3200,
+        y: inRoom("hallway", { x: 0, y: 12 * 3200 }).y,
+      }),
     ],
     ["a player whose place names its room, as before", at({ map: "lobby" })],
     ["a player far outside", at({ x: 1e9 })],
