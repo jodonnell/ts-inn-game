@@ -72,6 +72,25 @@ export const createSight = (scene: Object3D) => {
   }
 }
 
+/** A hundredth of a tile, far less than anything that could hide a head */
+const HAIR = 0.01
+
+/**
+ * Whether a point, or one a hair beside it, is in sight. A point right on the
+ * edge or corner of something, or whose ray just grazes one, is hidden or not
+ * as rounding decides, which changes as the inn moves. Something that hides a
+ * head hides the points around it too.
+ */
+export const nearlyInSight =
+  (isSeen: (point: SpacePoint) => boolean) => (point: SpacePoint) =>
+    [
+      [0, 0],
+      [HAIR, 0],
+      [-HAIR, 0],
+      [0, HAIR],
+      [0, -HAIR],
+    ].some(([x, z]) => isSeen({ ...point, x: point.x + x, z: point.z + z }))
+
 const AWAY = 50
 
 const hitAt = (scene: Object3D, { x, y, z }: SpacePoint) => {

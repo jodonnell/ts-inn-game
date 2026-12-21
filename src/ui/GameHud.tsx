@@ -5,7 +5,13 @@ import type { FriendNews } from "@/src/session/room"
 import type { GameState } from "@/src/sim/state"
 import type { World } from "@/src/sim/world"
 import { Conversation } from "./Conversation"
-import { Floating, overManager, overPerson, underJob } from "./Floating"
+import {
+  Floating,
+  overManager,
+  overMark,
+  overPerson,
+  underJob,
+} from "./Floating"
 import { GameMenu, useGameMenu, type GameMenuOptions } from "./GameMenu"
 import { createHud, type Hud, type StartedJob } from "./hud"
 import { News } from "./News"
@@ -146,6 +152,15 @@ export const GameHud = ({
         )}
       </div>
       <StaffTexts texts={hud.texts} words={words} />
+      {hud.marks.map((mark) => (
+        <Floating
+          key={`${mark.kind} ${mark.id}`}
+          pictures={pictures}
+          by={overMark(mark)}
+        >
+          <div className="mark" aria-hidden="true" />
+        </Floating>
+      ))}
       {hud.jobs.map((job) => (
         <Floating
           key={job.id}

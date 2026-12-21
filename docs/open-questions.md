@@ -222,3 +222,19 @@
 - (guest 7) It comes without a sound. The rustle could pass for paper, but it already means that something was picked up. Default: none.
 - (guest 7) Spanish: "Cómo ha ido", "Dinero ganado", "La estancia del huésped", "Quedó pendiente", "Por ella se pagan 90." Better words? Default: these.
 - (guest 7) A guest who has settled in says "I'm just glad to be out of that storm. Now all I want is to sleep." each time, in place of their thanks for the key, and in Spanish "Me alegro de estar a salvo de esa tormenta. Ahora solo quiero dormir." One who had to complain, and stayed in that room, still thanks for making it up, each time. Default: so, as telling the first time apart would need to be saved.
+
+## Sturdy tests plan
+
+- (1) Anyone standing in an open doorway is moved about a tile when a save is opened, as the check for being stuck
+  ignores open doors. It was so before item 1. Default: item 2 leaves people in a doorway of an open door where they
+  are. **Settled 2026-12-21: so. Who stands in the doorway of an open door is left there; a door closed in the save
+  blocks, and whoever is in its doorway is put on the nearest floor of their room.**
+- (2) Mud is on nothing, and dropped when a save is opened, if its middle is no longer in the room it was saved in
+  (outside it now, or on another room's floor), or is under furniture or a fixture of that room. Mud in a wall of
+  its room is kept, as the game counts it in that room and it can be reached from the floor. Default: so.
+- (2) Two people stuck on the same spot are both put on the same nearest spot, as the game never keeps people apart
+  (players start on shared spots too). Default: so.
+- (2) Someone stuck is put on the nearest spot of their room where they can stand, however far that is. If there is
+  none, which no room the world check lets through has, they stay where they were. Default: so.
+- (3) Should the test of the story in a moved inn play every ending of `test/sim/story.test.ts`? It plays the two
+  save stories and the guest turned away, in about 5 s; every ending would add about 13 s for each move. Default: no.

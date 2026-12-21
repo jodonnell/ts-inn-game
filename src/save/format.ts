@@ -1,10 +1,9 @@
 import { stateOf } from "@/src/sim/check"
-import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
-import { isStuck } from "@/src/sim/walking"
-import { findRoom, roomAt, type Place } from "@/src/sim/world"
+import type { World } from "@/src/sim/world"
 import type { GameState } from "@/src/sim/state"
 import { isToken } from "@/src/sim/token"
+import { placedByRoom, placedInInn } from "./byRoom"
 
 /**
  * Makes the state in a save of one version into one of the next. Nothing has
@@ -118,6 +117,123 @@ const withDoorsClosed: Upgrade = (state) => ({
   },
 })
 
+type Rect4 = Readonly<{ x: number; y: number; width: number; height: number }>
+
+/**
+ * For docs/sturdy-tests-plan.md, item 1: a save keeps places by room, so that a
+ * game goes on in the same spot of the same room once rooms have moved. Before,
+ * places were in the inn, as it was at version 4. These are its rooms then, in
+ * their order, in units: each room, the floors that people stand on in it, and
+ * its half of each doorway. Written out, as the rooms will move again.
+ */
+const ROOMS_4: Readonly<
+  Record<
+    string,
+    Readonly<{
+      room: Rect4
+      floors: readonly Rect4[]
+      doorways: readonly Rect4[]
+    }>
+  >
+> = {
+  lobby: {
+    room: { x: 108800, y: 28800, width: 51200, height: 48000 },
+    floors: [{ x: 112000, y: 41600, width: 44800, height: 32000 }],
+    doorways: [
+      { x: 115200, y: 40000, width: 6400, height: 1600 },
+      { x: 110400, y: 57600, width: 1600, height: 6400 },
+    ],
+  },
+  hallway: {
+    room: { x: 0, y: 32000, width: 112000, height: 35200 },
+    floors: [{ x: 3200, y: 51200, width: 105600, height: 12800 }],
+    doorways: [
+      { x: 25600, y: 49600, width: 6400, height: 1600 },
+      { x: 80000, y: 49600, width: 6400, height: 1600 },
+      { x: 108800, y: 57600, width: 1600, height: 6400 },
+    ],
+  },
+  "room-1": {
+    room: { x: 0, y: 0, width: 57600, height: 51200 },
+    floors: [
+      { x: 19200, y: 22400, width: 35200, height: 25600 },
+      { x: 3200, y: 25600, width: 12800, height: 12800 },
+      { x: 16000, y: 32000, width: 3200, height: 3200 },
+    ],
+    doorways: [{ x: 25600, y: 48000, width: 6400, height: 1600 }],
+  },
+  "room-2": {
+    room: { x: 54400, y: 0, width: 57600, height: 51200 },
+    floors: [
+      { x: 73600, y: 22400, width: 35200, height: 25600 },
+      { x: 57600, y: 25600, width: 12800, height: 12800 },
+      { x: 70400, y: 32000, width: 3200, height: 3200 },
+    ],
+    doorways: [{ x: 80000, y: 48000, width: 6400, height: 1600 }],
+  },
+  "manager-room": {
+    room: { x: 108800, y: 9600, width: 32000, height: 32000 },
+    floors: [{ x: 112000, y: 22400, width: 25600, height: 16000 }],
+    doorways: [{ x: 115200, y: 38400, width: 6400, height: 1600 }],
+  },
+}
+
+type Spot = Readonly<{ x: number; y: number }>
+
+const isOn4 = ({ x, y }: Spot, rect: Rect4) =>
+  x >= rect.x &&
+  x < rect.x + rect.width &&
+  y >= rect.y &&
+  y < rect.y + rect.height
+
+/**
+ * The room a place was in at version 4, by the rules of then: the one whose
+ * floor it is on, or whose half of a doorway, or else the one it is inside of.
+ */
+const roomAt4 = (spot: Spot): string => {
+  const all = Object.entries(ROOMS_4)
+  const found =
+    all.find(([, { floors }]) => floors.some((floor) => isOn4(spot, floor))) ??
+    all.find(([, { doorways }]) =>
+      doorways.some((half) => isOn4(spot, half)),
+    ) ??
+    all.find(([, { room }]) => isOn4(spot, room))
+  if (!found) throw new Error(`Place ${spot.x}, ${spot.y} is in no room`)
+  return found[0]
+}
+
+/** A place in the inn of version 4 by its room, which is the one `at` is in. */
+const byRoom4 = <T extends Spot>(place: T, at: Spot = place) => {
+  if (!Number.isInteger(place.x) || !Number.isInteger(place.y)) {
+    throw new Error(`No place: ${place.x}, ${place.y}`)
+  }
+  const room = roomAt4(at)
+  const corner = ROOMS_4[room].room
+  return { ...place, room, x: place.x - corner.x, y: place.y - corner.y }
+}
+
+/** Everybody, and all mud, by the room they were in. */
+const intoRooms: Upgrade = ({ players, guests, mud, ...state }) => {
+  type Placed = Readonly<{ place: Spot }>
+  const withPlace = <T extends Placed>(each: T) => ({
+    ...each,
+    place: byRoom4(each.place),
+  })
+  type Patch = Spot & Readonly<{ width: number; height: number }>
+  return {
+    ...state,
+    players: (players as readonly Placed[]).map(withPlace),
+    guests: (guests as readonly Placed[]).map(withPlace),
+    // Mud was in the room its middle was in.
+    mud: (mud as readonly Patch[]).map((each) =>
+      byRoom4(each, {
+        x: each.x + each.width / 2,
+        y: each.y + each.height / 2,
+      }),
+    ),
+  }
+}
+
 /**
  * From version 1 to 2, from 2 to 3, and so on. None may ever go, and one that
  * has been out may not change, or somebody's game is lost.
@@ -126,6 +242,7 @@ const UPGRADES: readonly Upgrade[] = [
   withFirstGuestAnew,
   intoOneInn,
   withDoorsClosed,
+  intoRooms,
 ]
 
 const versionAfter = (upgrades: readonly Upgrade[]) => upgrades.length + 1
@@ -170,7 +287,11 @@ type About = Readonly<{
 
 /** A saved game as text. */
 export const writeSave = (state: GameState, about: About = {}): string =>
-  JSON.stringify({ version: SAVE_VERSION, state, ...about })
+  JSON.stringify({
+    version: SAVE_VERSION,
+    state: placedByRoom(innWorld, state),
+    ...about,
+  })
 
 /** What JSON text holds, or undefined if it isn't any. */
 const parse = (text: unknown): unknown => {
@@ -185,52 +306,6 @@ const parse = (text: unknown): unknown => {
 const isVersion = (version: unknown): version is number =>
   Number.isInteger(version) && Number(version) >= 1
 
-/** How far from where they were someone is looked for room to stand. */
-const MOST_MOVED = 3 * CONFIG.unitsPerTile
-
-/**
- * The nearest spot in the same room where someone can stand, as near as can be
- * to where they were. The inn may have changed since, and something stand there.
- */
-const freeSpotNear = (place: Place): Place => {
-  const room = innWorld.rooms[roomAt(innWorld, place)]
-  const isFree = (spot: Place) =>
-    findRoom(innWorld, spot) === roomAt(innWorld, place) &&
-    !isStuck(spot, room, CONFIG)
-  if (isFree(place)) return place
-  const step = CONFIG.unitsPerTile / 8
-  for (let ring = 1; ring * step <= MOST_MOVED; ring += 1) {
-    const spots: Place[] = []
-    for (let i = -ring; i <= ring; i += 1) {
-      spots.push(
-        ...[
-          { x: place.x + i * step, y: place.y - ring * step },
-          { x: place.x + i * step, y: place.y + ring * step },
-          { x: place.x - ring * step, y: place.y + i * step },
-          { x: place.x + ring * step, y: place.y + i * step },
-        ],
-      )
-    }
-    const distance = ({ x, y }: Place) => Math.hypot(x - place.x, y - place.y)
-    const free = spots.filter(isFree).sort((a, b) => distance(a) - distance(b))
-    if (free.length > 0) return free[0]
-  }
-  return place
-}
-
-/** Everyone where they can stand. */
-const withNobodyStuck = (state: GameState): GameState => ({
-  ...state,
-  players: state.players.map((player) => ({
-    ...player,
-    place: freeSpotNear(player.place),
-  })),
-  guests: state.guests.map((guest) => ({
-    ...guest,
-    place: freeSpotNear(guest.place),
-  })),
-})
-
 /** The state after these upgrades, or null if one of them can't read it. */
 const upgrade = (state: unknown, upgrades: readonly Upgrade[]): unknown => {
   try {
@@ -243,13 +318,20 @@ const upgrade = (state: unknown, upgrades: readonly Upgrade[]): unknown => {
   }
 }
 
+/** What a save is read with, if not this game's own. */
+type Reading = Readonly<{
+  upgrades?: readonly Upgrade[]
+  /** The inn it is read into. */
+  world?: World
+}>
+
 /**
  * Reads a saved game. The text can be anything: this never throws. Tests pass
- * their own upgrades.
+ * their own upgrades, or another inn.
  */
 export const readSave = (
   text: unknown,
-  upgrades: readonly Upgrade[] = UPGRADES,
+  { upgrades = UPGRADES, world = innWorld }: Reading = {},
 ): ReadSave => {
   if (typeof text === "string" && text.length > LONGEST_SAVE) {
     return { ok: false, problem: "tooLong" }
@@ -258,11 +340,13 @@ export const readSave = (
   const version = saved?.version
   if (!isVersion(version)) return { ok: false, problem: "notASave" }
   if (version > versionAfter(upgrades)) return { ok: false, problem: "newer" }
-  const upgraded = upgrade(saved?.state, upgrades.slice(version - 1))
-  const read = stateOf(upgraded, innWorld)
+  const upgraded = upgrade(saved?.state, [
+    ...upgrades.slice(version - 1),
+    placedInInn(world),
+  ])
+  const read = stateOf(upgraded, world)
   if (!read) return { ok: false, problem: "damaged" }
-  const state = withNobodyStuck(read)
   // No friend could join a game with any other id, so it is better without.
   const game = saved?.game
-  return { ok: true, state, ...(isToken(game) && { game }) }
+  return { ok: true, state: read, ...(isToken(game) && { game }) }
 }

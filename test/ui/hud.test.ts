@@ -3,7 +3,7 @@ import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { sceneTexts } from "@/src/sim/scene"
 import type { GameState, Guest } from "@/src/sim/state"
-import type { Place } from "@/src/sim/world"
+import { roomAt, type Place } from "@/src/sim/world"
 import { createHud, hudOf } from "@/src/ui/hud"
 import { createPictures } from "@/src/ui/pictures"
 import { deepFreeze } from "../sim/frozen"
@@ -172,6 +172,60 @@ describe("the hints", () => {
   it("show what a tap does next while E is still down after a job", () => {
     const state = gameWith({ ann: { place: BY_DOOR, workIn: 0 } })
     expect(hudFor(state)?.tap).toEqual({ kind: "openDoor" })
+  })
+})
+
+describe("the marks over what E would act on", () => {
+  const marksOf = (state: GameState, id = "ann") => hudFor(state, id)?.marks
+  const roomOf = (place: Place) => roomAt(innWorld, place)
+
+  it("are over the guest, the door, the hook, the thing or the job", () => {
+    const tray = innWorld.rooms["room-2"].litter.find(
+      ({ kind }) => kind === "tray",
+    )!
+    const state = gameWith({
+      ann: { place: BY_GUEST },
+      bob: { place: BY_DOOR },
+      cat: { place: IN_HALLWAY },
+      dan: { place: BY_BED },
+      eve: { place: BY_HOOK_2 },
+      fay: { place: { x: tray.x, y: tray.y } },
+    })
+    expect(marksOf(state, "ann")).toEqual([{ kind: "guest", id: guest.id }])
+    const [door] = innWorld.rooms[roomOf(BY_DOOR)].doors
+    expect(marksOf(state, "bob")).toEqual([
+      { kind: "door", id: door.id, area: door },
+    ])
+    expect(marksOf(state, "cat")).toEqual([])
+    const [bed] = innWorld.rooms["room-2"].fixtures
+    expect(marksOf(state, "dan")).toMatchObject([
+      { kind: "bed", id: bed.id, area: { x: bed.x, y: bed.y } },
+    ])
+    const { keySlot } = innWorld.guestRooms["room-2"]
+    expect(marksOf(state, "eve")).toEqual([
+      { kind: "hook", id: "room-2", area: keySlot },
+    ])
+    // The tray is by the bed too.
+    expect(marksOf(state, "fay")?.[0]).toEqual({
+      ...{ kind: "litter", id: tray.id, area: tray },
+    })
+  })
+
+  it("are over both a tap and a hold, and gone while working", () => {
+    const hudWith = (workIn?: number) =>
+      marksOf(
+        gameWith(
+          { ann: { place: BY_DOOR, ...(workIn !== undefined && { workIn }) } },
+          { mud: [MUD] },
+        ),
+      )
+    expect(hudWith()?.map(({ kind }) => kind)).toEqual(["door", "mud"])
+    expect(hudWith(0)).toEqual([])
+  })
+
+  it("are none during the opening scene", () => {
+    const state = gameWith({ ann: { place: BY_GUEST } }, { playFrom: null })
+    expect(marksOf(state)).toEqual([])
   })
 })
 

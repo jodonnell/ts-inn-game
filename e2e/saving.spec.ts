@@ -1,4 +1,4 @@
-import { SAVE_VERSION, writeSave } from "@/src/save/format"
+import { readSave, SAVE_VERSION, writeSave } from "@/src/save/format"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
@@ -18,8 +18,11 @@ const button = (page: Page, name: string | RegExp) =>
 
 const kept = (page: Page) =>
   page.evaluate((key) => localStorage.getItem(key), KEY)
-const stateKept = async (page: Page) =>
-  (JSON.parse((await kept(page))!) as { state: GameState }).state
+const stateKept = async (page: Page): Promise<GameState> => {
+  const read = readSave(await kept(page))
+  if (!read.ok) throw new Error(`The game kept can't be read: ${read.problem}`)
+  return read.state
+}
 
 /** Opens the menu with this kept in the browser, but only the first time. */
 const openWith = async (page: Page, text: string, search = "") => {

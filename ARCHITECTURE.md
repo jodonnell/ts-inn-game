@@ -59,6 +59,10 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   friend, which both of them keep. A save code moves a game to another computer.
 - A save has a `SAVE_VERSION`, apart from the network's. To change what is saved, raise it and add an upgrade to
   `UPGRADES` in `format.ts`. What can't be read is never overwritten without asking.
+- A save keeps places by room (`byRoom.ts`): the room someone or some mud is in, and where in it from the room's
+  top left corner. So a game goes on in the same spot of the same room after rooms have moved, with no upgrade.
+  If a room has changed, whoever can't stand where they were is put on its nearest spot where they can, and mud
+  no longer in its room, or under furniture, is dropped. Nothing else is moved.
 
 ## Drawing and words: `src/render/` and `src/ui/`
 
@@ -80,7 +84,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
     npm run deploy       puts a build on the `deploy` branch, for the live site
 
 - Most tests are of the rules, with two players in different rooms as well as one alone. `test/sim/story.test.ts`
-  plays the whole story with every ending. Browser tests check only what needs a browser: drawing, input, sound,
+  plays the whole story with every ending, and `test/sim/movedInn.test.ts` plays it in the inn moved by a few
+  tiles, which must end the same. Browser tests check only what needs a browser: drawing, input, sound,
   saving and real links. `e2e/lobby.spec.ts` plays a little in two windows, which show the same of every step.
 - With `?e2e`, a development build lets browser tests read the state. `?poses` shows everybody in every pose.
 - `scripts/perf-inn.mjs` measures how long frames take.
