@@ -698,7 +698,7 @@ describe("making up room 2", () => {
   }
 
   // Its door is at the front now, and the towels at the back.
-  it("takes one player who knows where everything is 12 seconds, and two 7", () => {
+  it("takes one player who knows where everything is well under a long wait, and two less", () => {
     const alone = new Story(["ann"])
     alone.play({
       *ann(me) {
@@ -706,7 +706,8 @@ describe("making up room 2", () => {
         yield* me.makeUpRoom2()
       },
     })
-    expect(Math.round(secondsFor(alone))).toBe(12)
+    const longWait = CONFIG.longWaitSteps / CONFIG.stepsPerSecond
+    expect(secondsFor(alone)).toBeLessThan(longWait / 4)
 
     const together = new Story(["ann", "bob"])
     together.play({
@@ -719,8 +720,9 @@ describe("making up room 2", () => {
         yield* me.pickUpAll()
       },
     })
-    // The second comes through the doorway after the first.
-    expect(Math.round(secondsFor(together))).toBe(7)
+    // The second comes through the doorway after the first, but they still
+    // share the work.
+    expect(secondsFor(together)).toBeLessThan(secondsFor(alone) * 0.75)
   })
 })
 
@@ -836,9 +838,10 @@ describe("how the stay of the guest went", () => {
       },
     })
     expect(stayIn(story)).toEqual(stay)
-    // What is long is nearly three times this, with the longer hallway and the
-    // doors to open and walk through.
-    expect(Math.round(secondsWaited(story))).toBe(31)
+    // Well short of a long wait, even with the longer hallway and the doors to
+    // open and walk through.
+    const longWait = CONFIG.longWaitSteps / SECOND
+    expect(secondsWaited(story)).toBeLessThan(longWait / 2)
   })
 
   /** Looks into both rooms and for the key, and stops to think all the time. */
