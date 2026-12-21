@@ -53,7 +53,7 @@ can be played as before.
       types out over the head, with `overPerson` in `src/ui/Floating.tsx`, rises and fades; the next follows.
 
       - Which sentence is said, and how far, comes from the tick the line started on, so that every player sees
-        the same. `talk` of a player gets `since`. It is saved, so saves need an upgrade (see `src/save/format.ts`).
+        the same. `talk` of a player gets `since`. It is saved. Old saves needn't open: no upgrade.
       - How long a sentence stays: a set time and a little per character, in `src/sim/config.ts`. Default: 1 s and
         35 ms a character, about 2.5 s for a long one.
       - Each sentence is on a box of black at 72%, with rounded corners, so it can be read on any floor. Cream
@@ -63,7 +63,8 @@ can be played as before.
       - Screen readers get each sentence once, from a live region, as the box gave them the line.
       - Built: with this cream (`#fdf3df`) on a white floor, 72% black gives 8.4:1; about 57% is the least for
         4.5:1 and 61% for 5:1. The last sentence, the question, stays over the head until the talk ends. Everyone
-        in the guest's room sees and is read the words. A talk in an old save starts again from the save's step.
+        in the guest's room sees and is read the words. Saves go to version 6, and older ones are
+        refused.
 
 - [x] 3 **A voice.** While a sentence types out, the guest babbles: a blip every few letters, none for spaces and
       a short rest at a full stop or comma.
@@ -141,7 +142,7 @@ can be played as before.
         in the report: "You walked off while they were talking to you."
       - It counts once a stay, however often they are ignored.
       - Walking off while their answers show, after E, ignores them too.
-      - Being told, and being insulted, are saved, so saves need an upgrade.
+      - Being told, and being insulted, are saved. Old saves needn't open: no upgrade.
       - The words are in English and Spanish, in `words.ts`.
 
 ## To decide

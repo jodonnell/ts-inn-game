@@ -156,12 +156,13 @@ type SavedGameId = (typeof SAVED_GAME_IDS)[number]
 
 /** Why a saved game can't be gone on with. */
 export const SAVE_PROBLEM_IDS = [
-  ...(["newer", "damaged", "notASave", "tooLong"] as const),
+  ...(["newer", "older", "damaged", "notASave", "tooLong"] as const),
 ] as const satisfies readonly SaveProblem[]
 
 /** Why there is no code of a game, or no game in what was entered as one. */
 export const CODE_PROBLEM_IDS = [
-  ...(["notACode", "damaged", "newer", "unsupported", "notKept"] as const),
+  ...(["notACode", "damaged", "newer", "older"] as const),
+  ...(["unsupported", "notKept"] as const),
 ] as const satisfies readonly BringInProblem[]
 
 /** What is said of a friend by name: in the lobby, and then in the game. */
@@ -204,6 +205,8 @@ type Language = Readonly<{
   tapMaster: Texts<AboutRoom>
   /** On its sign. */
   masterBedroom: string
+  /** On the door of a guest who has settled in. */
+  doNotDisturb: string
   /** What a tap would do with something on the floor. */
   pickUp: Texts<Litter["kind"]>
   /** What holding interact would do. */
@@ -343,6 +346,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       floor: "There was still stuff on the floor.",
       both: "The bed wasn't made, and there was still stuff on the floor.",
       longWait: "They waited a long time.",
+      disturbed: "Somebody came into their room after they had settled in.",
     },
     stars: "{{stars}} out of 5 stars",
     notMadeUp: "Room {{room}} isn't made up. It pays {{price}}.",
@@ -361,6 +365,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       returnKey: "Put back the Room {{room}} key, for the master bedroom",
     },
     masterBedroom: "Master bedroom",
+    doNotDisturb: "Do not disturb",
     pickUp: {
       towels: "Pick up the towels",
       pillow: "Pick up the pillow",
@@ -532,6 +537,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     saveProblem: {
       newer:
         "Your saved game is from a newer version of the game. Refresh the page to get that version, and then you can go on.",
+      older:
+        "Your saved game is from an older version of the game, which can't be opened any more. Start a new one.",
       damaged: "Your saved game is damaged and can't be opened.",
       notASave:
         "What was saved here is no game, or only part of one, and can't be opened.",
@@ -547,6 +554,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
         "This code is cut short or damaged. Copy all of it again, and paste it here.",
       newer:
         "This code was made by a newer version of the game. Refresh the page to get that version, and then paste it again.",
+      older:
+        "This code was made by an older version of the game, which can't open it any more. Start a new game instead.",
       notKept: "The code is right, but this browser can't save the game.",
     },
     friend: {
@@ -672,6 +681,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       floor: "Había cosas tiradas por el suelo.",
       both: "La cama estaba sin hacer y había cosas tiradas por el suelo.",
       longWait: "Esperó mucho tiempo.",
+      disturbed: "Alguien entró en su habitación cuando ya se había instalado.",
     },
     stars: "{{stars}} de 5 estrellas",
     notMadeUp:
@@ -692,6 +702,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       returnKey: "Devolver la llave de la habitación {{room}}, la principal",
     },
     masterBedroom: "Habitación principal",
+    doNotDisturb: "No molestar",
     pickUp: {
       towels: "Recoger las toallas",
       pillow: "Recoger la almohada",
@@ -863,6 +874,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     saveProblem: {
       newer:
         "Tu partida guardada es de una versión más nueva del juego. Recarga la página para tener esa versión y podrás seguir.",
+      older:
+        "Tu partida guardada es de una versión anterior del juego, que ya no se puede abrir. Empieza una nueva.",
       damaged: "Tu partida guardada está dañada y no se puede abrir.",
       notASave:
         "Lo que se guardó aquí no es una partida, o solo una parte, y no se puede abrir.",
@@ -878,6 +891,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
         "Este código está incompleto o dañado. Cópialo entero otra vez y pégalo aquí.",
       newer:
         "Este código es de una versión más nueva del juego. Recarga la página para tener esa versión y pégalo otra vez.",
+      older:
+        "Este código es de una versión anterior del juego, que ya no lo puede abrir. Empieza una partida nueva.",
       notKept:
         "El código es correcto, pero en este navegador no se puede guardar la partida.",
     },
@@ -951,6 +966,8 @@ export const createWords = (locale: Locale) => {
     },
     /** What the sign at its key and on its door says, a word to a line. */
     masterBedroom: () => i18n.t("masterBedroom"),
+    /** What the sign on the door of a settled guest says, a word to a line. */
+    doNotDisturb: () => i18n.t("doNotDisturb"),
     job: (type: Job["type"]) => i18n.t(`job.${type}`),
     working: (type: Job["type"]) => i18n.t(`working.${type}`),
     date: ({ weekday, season, day }: Omit<Clock, "night">) =>

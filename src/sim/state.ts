@@ -95,6 +95,11 @@ export type Guest = Readonly<{
    */
   waited: number | null
   /**
+   * Somebody came into their room after they had settled in. It is missing until
+   * then, and stays.
+   */
+  disturbed?: true
+  /**
    * The door they are going through, from one room to the next: from in front
    * of it on one side to in front of it on the other. `shut` is whether they
    * opened it, and so shut it behind them. It is missing at other times.

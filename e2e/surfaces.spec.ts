@@ -20,6 +20,7 @@ import {
   openEmptyPage,
   showInn,
 } from "./helpers/innView"
+import { spotIn } from "./helpers/newGame"
 
 const inRoom = innWorld.guestRooms["room-2"].guestDestination
 
@@ -42,6 +43,9 @@ const inside =
 const inHallway = inside("hallway")
 const inLobby = inside("lobby")
 const inBedroom = inside("room-2")
+const inBathroom = inside("room-2-bathroom")
+/** By the basin, clear of the tiles, the wall and the cap that are looked at */
+const IN_BATHROOM = spotIn("room-2-bathroom", 4.4, 9.6)
 
 // Together, as each page is slow to get ready without a graphics card.
 test("rooms have boards, parquet and tiles, under papered and panelled walls", async ({
@@ -54,6 +58,8 @@ test("rooms have boards, parquet and tiles, under papered and panelled walls", a
   const lobby = await lookAround(page, BEHIND_DESK)
   await showInn(page, momentAt(MIDDAY, inRoom))
   const room = await lookAround(page, inRoom)
+  await showInn(page, momentAt(MIDDAY, IN_BATHROOM))
+  const bathroom = await lookAround(page, IN_BATHROOM)
 
   // Narrow boards along the hallway: many to cross, and few ends
   const across =
@@ -72,8 +78,9 @@ test("rooms have boards, parquet and tiles, under papered and panelled walls", a
     expect.soft(linesIn(look.along(from, to))).toBeGreaterThanOrEqual(6)
   }
   // Tiles with grout between them
-  const tiles = room.along(inBedroom(1.2, 10.4), inBedroom(4.8, 10.4))
-  expect.soft(linesIn(tiles)).toBeGreaterThanOrEqual(5)
+  // Past the bath and its mat, less than two tiles across
+  const tiles = bathroom.along(inBathroom(3.1, 10.4), inBathroom(4.8, 10.4))
+  expect.soft(linesIn(tiles)).toBeGreaterThanOrEqual(3)
 
   // Each wall has a rail, and is another colour over it than under it.
   for (const [name, look, x, z, spotIn] of [
@@ -81,7 +88,7 @@ test("rooms have boards, parquet and tiles, under papered and panelled walls", a
     ["hallway", hallway, 16.4, 6, inHallway],
     ["lobby", lobby, 5.3, 4, inLobby],
     ["bedroom", room, 7.5, 7, inBedroom],
-    ["bathroom", room, 1.95, 8, inBedroom],
+    ["bathroom", bathroom, 1.95, 8, inBathroom],
   ] as const) {
     const [above, rail, below] = [1.2, RAIL.bottom + RAIL.height / 2, 0.35].map(
       (y) => look.at(spotIn(x, z, y)),
@@ -98,7 +105,7 @@ test("rooms have boards, parquet and tiles, under papered and panelled walls", a
   const caps = [
     hallway.at(inHallway(12, 10.17, 0.5)),
     hallway.at(inHallway(12, 5.83, 2)),
-    room.at(inBedroom(3, 12.17, 0.5)),
+    bathroom.at(inBathroom(3, 12.17, 0.5)),
     room.at(inBedroom(12, 6.83, 2)),
   ]
   for (const cap of caps) {

@@ -55,6 +55,8 @@ export type Config = Readonly<{
     /** Below zero, as is the next. It counts once, however often they did. */
     complained: number
     longWait: number
+    /** Somebody came into their room once they had settled in. */
+    disturbed: number
     /** However it went, it is never worth less or more than these. */
     least: number
     most: number
@@ -143,7 +145,13 @@ export const CONFIG: Config = {
   // Room 2 is the master bedroom
   roomPrices: { "room-1": 50, "room-2": 90 },
   stars: {
-    ...{ ready: 4, couldChoose: 1, complained: -2, longWait: -1 },
+    ...{
+      ready: 4,
+      couldChoose: 1,
+      complained: -2,
+      longWait: -1,
+      disturbed: -1,
+    },
     ...{ least: 1, most: 5 },
   },
   // A second, and 35 ms a character: about 2.5 seconds for a long one

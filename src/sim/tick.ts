@@ -1,7 +1,7 @@
 import { comeBack, goAway } from "./away"
 import { CONFIG, type Config } from "./config"
 import { pressDoor, type DoorTap } from "./doors"
-import { stepGuests } from "./guests"
+import { disturbGuests, stepGuests } from "./guests"
 import { inputOf, type Inputs, type PlayerInput } from "./input"
 import { interactionsOf } from "./interaction"
 import { stepJobs } from "./jobs"
@@ -152,11 +152,13 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
   const settled = settle(world, state, stepped, config)
   const jobs = stepJobs(world, state, worked, config)
   const around = { ...settled, ...jobs, step: state.step }
+  const guests = stepGuests(world, around, config)
   const next = {
     ...state,
     ...settled,
     ...jobs,
-    ...stepGuests(world, around, config),
+    ...guests,
+    guests: disturbGuests(world, state.players, settled.players, guests.guests),
     step: state.step + 1,
     players: shared(state.players, settled.players),
   }

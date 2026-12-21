@@ -381,6 +381,22 @@ export const doorName = (
     }),
   )
 
+/** How much smaller the sign not to disturb is than one of a name. */
+const CARD_SCALE = 0.7
+
+/**
+ * A card asking not to disturb, under the name on a door and clear of the knob,
+ * a word to a line, with a red rim. It is a little to the side away from the
+ * knob, which stands out towards whoever looks.
+ */
+export const doNotDisturbSign = (
+  { middle: x, wall }: Readonly<{ middle: number; wall: number }>,
+  words: string,
+) =>
+  join(nameSign(words, { x: 0, top: 0, z: 0, width: 1.2, rim: 0xa8322a }))
+    .scale(CARD_SCALE, CARD_SCALE, CARD_SCALE)
+    .translate(x - 0.1, 0.9, wall + 0.055)
+
 /** A big brass key with a coloured tag, hanging from its middle, facing south. */
 export const keyShape = (color: number, label: string) => {
   const ring = (x: number, y: number, radius: number, thick: number) =>

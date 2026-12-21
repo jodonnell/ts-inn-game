@@ -54,28 +54,19 @@ describe("the faces of walls that one sees", () => {
       expect(to).toBeLessThan(ends[facing] - 0.03)
   })
 
-  it("have low ones too, towards the bedroom and in its bathroom doorway", () => {
-    const low = wallFaces(bedroom).filter(
-      ({ height }) => height === LOW_WALL_HEIGHT,
-    )
+  it("have a tall one on the left of the bedroom, with its bathroom's door", () => {
     const tiles = (units: number) => units / CONFIG.unitsPerTile
-    const floor = bedroom.floors.find(({ kind }) => kind === "bedroom")!
-    // The bathroom's floor reaches into the doorway, up to the bedroom's.
-    const doorway = bedroom.floors.find(
-      ({ kind, x, width }) => kind === "bathroom" && x + width === floor.x,
-    )!
-    const towards = low.filter(({ facing }) => facing === "east")
-    expect(towards.map(({ wall, kind }) => [wall, kind])).toEqual([
-      [tiles(floor.x), "bedroom"],
-      [tiles(floor.x), "bedroom"],
-    ])
-    const inDoorway = low.filter(({ facing }) => facing === "south")
-    expect(inDoorway).toHaveLength(1)
-    expect(inDoorway[0]).toMatchObject({
-      wall: tiles(doorway.y),
-      from: tiles(doorway.x),
-      to: tiles(floor.x),
+    const [floor] = bedroom.floors
+    const left = wallFaces(bedroom).filter(({ facing }) => facing === "east")
+    expect(left).toHaveLength(1)
+    expect(left[0]).toMatchObject({
+      ...{ wall: tiles(floor.x), height: WALL_HEIGHT, kind: "bedroom" },
     })
+    const door = bedroom.doors.find(({ to }) => to.room.endsWith("bathroom"))!
+    const middle = tiles(door.y + door.height / 2)
+    expect(
+      left[0].doors.some(({ from, to }) => from < middle && middle < to),
+    ).toBe(true)
   })
 
   it.each(rooms)("have every window, lamp and door of %s on one", (_, room) => {

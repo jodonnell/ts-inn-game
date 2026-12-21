@@ -1,4 +1,6 @@
+import { innWorld } from "@/src/sim/rooms"
 import { inRoom } from "../places"
+import { closedDoorsOf } from "./movedInn"
 
 type Old = Readonly<{ map: string; x: number; y: number }>
 type OldState = Readonly<{
@@ -13,12 +15,7 @@ export const inOneInn = <T extends OldState>(state: T) => {
   return {
     ...state,
     // As saves of version 3 and before had no doors, all are closed.
-    doors: {
-      "hallway/room-1": false,
-      "hallway/room-2": false,
-      "hallway/lobby": false,
-      "lobby/manager-room": false,
-    },
+    doors: closedDoorsOf(innWorld),
     players: state.players.map((player) => ({
       ...player,
       place: moved(player.place),

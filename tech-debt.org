@@ -24,7 +24,7 @@ Rooms, doors, markers, key hooks and beds are data in [[file:src/sim/rooms.ts][r
 ** DONE [#A] Separate persistent world state from the active map view
 Every room is in the state from the start, and no rule knows which one is drawn.
 ** DONE [#B] Expand the save contract to represent a restorable session
-The whole state is saved, with a version, upgrades and checks: [[file:src/save/format.ts][format.ts]].
+The whole state is saved, with a version and checks; an older save is refused: [[file:src/save/format.ts][format.ts]].
 ** DONE [#B] Resolve interaction targets once per simulation tick
 One answer per player after they have moved, for both the action and its hint: [[file:src/sim/interaction.ts][interaction.ts]].
 ** DONE [#B] Separate dialogue structure from translations
