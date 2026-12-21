@@ -10,7 +10,7 @@ import type { Connection } from "./connection"
  * 12 bathrooms as rooms of their own. 13 is things carried and bins, 14 bags
  * taken out of bins, and 15 the street, with its big bin: docs/trash-plan.md.
  */
-export const VERSION = 17
+export const VERSION = 18
 
 /** Every version says hello like this, for others to know it by. */
 type Hello = Readonly<{ kind: "hello"; version: number }>

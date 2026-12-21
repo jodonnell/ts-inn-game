@@ -11,7 +11,7 @@ const SIZES: Partial<Record<Piece, readonly [width: number, depth: number]>> = {
   ...{ bed: [1, 2], daybed: [1, 2], bureau: [2, 1] },
   ...{ games: [1, 3], desk: [7, 1], settee: [2, 1], table: [2, 1] },
   ...{ nightstand: [0.8, 0.8], basin: [0.85, 0.65], umbrellas: [0.7, 0.7] },
-  dumpster: [2, 1],
+  ...{ dumpster: [2, 1], linens: [3, 1], toiletries: [2, 1] },
 }
 const build = (piece: Piece) => {
   const [width, depth] = SIZES[piece] ?? [1, 1]
@@ -250,6 +250,29 @@ describe("furniture", () => {
     // Slim past the coats, so that the window behind it is still seen
     expect(widthAt(1.5, 1.75)).toBeLessThan(0.5)
   })
+
+  it.each(["linens", "toiletries"] as const)(
+    "has %s on open shelves, from low to high, in colours of their own",
+    (piece) => {
+      const { area, shape, corners, box } = build(piece)
+      expect(box.max.y).toBeGreaterThan(1.4)
+      // Seen from the front at every height, what is on each shelf is there.
+      const colors = shape.getAttribute("color")
+      const seen = new Set<string>()
+      for (const height of [0.3, 0.7, 1.1]) {
+        for (let share = 0.2; share < 0.85; share += 0.15) {
+          const from = new Vector3(area.x + share * area.width, height, 9)
+          const ray = new Raycaster(from, new Vector3(0, 0, -1))
+          const [hit] = ray.intersectObject(new Mesh(shape))
+          expect(hit, `${share} along at ${height}`).toBeDefined()
+          const i = hit.face!.a
+          seen.add([colors.getX(i), colors.getY(i), colors.getZ(i)].join())
+        }
+      }
+      expect(seen.size).toBeGreaterThanOrEqual(5)
+      expect(corners.length).toBeGreaterThan(0)
+    },
+  )
 
   it("has a big bin for the street, far bigger than a trash can, with a lid", () => {
     const big = build("dumpster")
