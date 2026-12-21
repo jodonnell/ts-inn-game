@@ -94,12 +94,12 @@ test("draws the inn, and what changes in it", async ({ page }) => {
   // Nothing moves by itself in the hallway with reduced motion.
   expect(differenceOf(hallway, await getPicture(page))).toBe(0)
 
+  // A little way right on the screen, which is up the map and along it.
+  // Steered in the page, so that they stop there and not wherever they are when
+  // a busy computer gets round to it.
   const start = (await getPlace(page))!
-  await page.keyboard.down("ArrowRight")
-  await expect
-    .poll(async () => (await getPlace(page))!.x)
-    .toBeGreaterThan(start.x + 2000)
-  await page.keyboard.up("ArrowRight")
+  const along = { ...start, x: start.x + 2400, y: start.y - 2400 }
+  expect(await walkTo(page, along, null, "p1", true)).toBe(true)
   await betweenFlashes(page)
   const walked = differenceOf(hallway, await getPicture(page))
   expect(walked).toBeGreaterThan(0.001)
