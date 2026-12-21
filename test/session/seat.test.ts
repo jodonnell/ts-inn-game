@@ -15,6 +15,7 @@ import { createGame, type GameState } from "@/src/sim/state"
 import { roomAt } from "@/src/sim/world"
 import type { Asked } from "@/src/sim/report"
 import { createFakeChannels } from "../net/fakeChannel"
+import { hookOf, Person, theGuest, type Script } from "../sim/play"
 import { fakeFrames, setVisibility } from "./fakeFrames"
 import { fakeLink } from "./fakeLink"
 import { told } from "./told"
@@ -64,14 +65,20 @@ const openWindow = async (
   /** What the player does next, and then does on and on. */
   let plan: Partial<PlayerInput>[] = []
   let always: Partial<PlayerInput> = {}
+  /** What the player does first, as they see the game in this window. */
+  let script: Script | null = null
   const controls: InputSource = {
     update: () => {},
     takeInput(told) {
       heardOf.push(told)
+      const next = script?.next()
+      if (next && !next.done) return next.value
+      script = null
       return { ...NO_INPUT, ...(plan.shift() ?? always) }
     },
     release: vi.fn(() => {
       plan = []
+      script = null
     }),
   }
   let shown: Game | null = null
@@ -118,6 +125,22 @@ const openWindow = async (
       plan = next
       always = then
     },
+    /** Plays this player by a script, and then does this on and on. */
+    follow(write: (me: Person) => Script, then: Partial<PlayerInput> = {}) {
+      const seen = {
+        get state() {
+          return each.state()
+        },
+        get seconds() {
+          return each.state().step / CONFIG.stepsPerSecond
+        },
+      }
+      script = write(new Person(seen, `p${seat}`))
+      plan = []
+      always = then
+    },
+    /** Whether the player still follows a script. */
+    isBusy: () => script !== null,
   }
   windows.push(each)
   await Promise.resolve()
@@ -128,6 +151,15 @@ type Opened = Awaited<ReturnType<typeof openWindow>>
 
 const playerIn = (state: GameState, id: string) =>
   state.players.find((player) => player.id === id)!
+
+/** Lets steps go by in both windows until no player follows a script. */
+const playOut = (...each: Opened[]) => {
+  for (let steps = 0; each.some(({ isBusy }) => isBusy()); steps += 1) {
+    if (steps > 60 * CONFIG.stepsPerSecond)
+      throw new Error("A script never ends")
+    play(1, ...each)
+  }
+}
 
 /** Lets steps go by in both windows, drawing at 60 frames a second or so. */
 const play = (steps: number, ...each: Opened[]) => {
@@ -213,15 +245,10 @@ describe("two windows", () => {
 
   it("can be in different rooms", async () => {
     const { one, two } = await openBoth()
-    // p2 opens the door, lines up with it, and goes in.
-    const west = { moveX: -1 }
-    two.do([
-      press,
-      {},
-      ...Array(3).fill(west),
-      ...Array(14).fill({ moveY: -1 }),
-    ])
-    play(25, one, two)
+    // p2 opens the door and goes in.
+    two.follow((me) => me.goThroughDoorTo("room-1"))
+    playOut(one, two)
+    play(2, one, two)
     for (const each of [one, two]) {
       expect(roomAt(innWorld, playerIn(each.state(), "p1").place)).toBe(
         "hallway",
@@ -234,25 +261,10 @@ describe("two windows", () => {
 
   it("give a key to one of two who reach for it in the same step", async () => {
     const { one, two } = await openBoth()
-    /**
-     * Along the hallway, through the door that p2 opens, into the lobby, around
-     * the end of the desk, and up to the rack.
-     */
-    const go = (steps: number, opens: boolean) => [
-      ...Array(steps).fill(east),
-      ...[opens ? press : {}, {}],
-      ...Array(6).fill({ moveY: 1 }),
-      ...Array(24).fill(east),
-      ...Array(5).fill({ moveY: -1 }),
-      ...Array(33).fill(east),
-      ...Array(19).fill({ moveY: -1 }),
-      ...Array(12).fill({ moveX: -1 }),
-      ...Array(8).fill({ moveY: -1 }),
-    ]
-    // p2 starts a tile ahead
-    one.do(go(125, false))
-    two.do(go(120, true))
-    play(240, one, two)
+    // Along the hallway, through the doors on the way, and up to the rack
+    for (const each of [one, two])
+      each.follow((me) => me.goTo(hookOf("room-1")))
+    playOut(one, two)
     const carrying = () =>
       Object.values(one.state().keys).filter((holder) => holder !== "rack")
     expect(carrying()).toEqual([])
@@ -270,17 +282,9 @@ describe("two windows", () => {
   it("tell the controls what the player is being told", async () => {
     const { one, two } = await openBoth()
     // Along the hallway, through its door, and up to the guest in the lobby
-    const northEast = Array(7).fill({ ...east, moveY: -1 })
-    const through = [...Array(6).fill({ moveY: 1 }), ...Array(24).fill(east)]
-    two.do([
-      ...Array(120).fill(east),
-      press,
-      {},
-      ...through,
-      ...northEast,
-      press,
-    ])
-    play(167, one, two)
+    two.follow((me) => me.goAndTap(theGuest))
+    playOut(one, two)
+    play(2, one, two)
     expect(playerIn(two.state(), "p2").talk?.line).toBe("needsRoom")
     expect(two.heardOf.at(-1)).toEqual(told("needsRoom"))
     expect(one.heardOf.at(-1)).toBeNull()

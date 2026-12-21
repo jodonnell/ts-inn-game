@@ -185,10 +185,13 @@ const describePlace = (place: Place) => {
   return `${room} at ${right}, ${down}`
 }
 
+/** Where a person sees the game: a story, or a window of the game. */
+export type Seen = Readonly<{ state: GameState; seconds: number }>
+
 /** A player to write a script for. */
 export class Person {
   constructor(
-    private readonly story: Story,
+    private readonly story: Seen,
     readonly id: string,
   ) {}
 
