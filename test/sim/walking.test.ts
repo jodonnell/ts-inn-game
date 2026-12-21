@@ -3,6 +3,7 @@ import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type Direction, type Inputs } from "@/src/sim/input"
 import { createGame, type GameState } from "@/src/sim/state"
 import { innWorld } from "@/src/sim/rooms"
+import { isStuckIn } from "@/src/sim/walking"
 import {
   NO_SCENERY,
   box,
@@ -400,5 +401,30 @@ describe("walking through a door", () => {
   it("is only through its doorway, and not through the wall beside it", () => {
     const beside = { ...before, x: 13 * TILE }
     expect(northAfter(beside, open)).toEqual({ ...beside, y: atBackWall })
+  })
+})
+
+describe("being stuck in the inn", () => {
+  const door = innWorld.rooms.hallway.doors.find(
+    ({ to }) => to.room === "room-1",
+  )!
+  const { x, y, width, height } = door.doorway!
+  const inDoorway = { x: x + width / 2, y: y + height / 2 }
+  const closed = createGame(innWorld, { seed: 1, players: [] }).doors
+
+  it("is so in the doorway of a closed door, as in a wall", () => {
+    expect(isStuckIn(innWorld, closed, inDoorway, CONFIG)).toBe(true)
+  })
+
+  it("is not so in the doorway of an open door", () => {
+    const open = { ...closed, [door.id]: true }
+    expect(isStuckIn(innWorld, open, inDoorway, CONFIG)).toBe(false)
+  })
+
+  it("is not so where nothing is near", () => {
+    const { markers } = innWorld.rooms.hallway
+    expect(isStuckIn(innWorld, closed, markers["room-1-door"], CONFIG)).toBe(
+      false,
+    )
   })
 })

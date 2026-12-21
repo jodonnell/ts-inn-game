@@ -92,6 +92,20 @@ export const isStuck = ({ x, y }: Point, room: RoomMap, config: Config) =>
     (wall) => isWithin(x, wall.x) && isWithin(y, wall.y),
   )
 
+/**
+ * Whether a player at this spot would be in or against something solid in the
+ * inn, with these doors open: the doorway of an open door is no wall.
+ */
+export const isStuckIn = (
+  world: World,
+  doors: GameState["doors"],
+  { x, y }: Point,
+  config: Config,
+) =>
+  blockedIn(world, doors, config).some(
+    (wall) => isWithin(x, wall.x) && isWithin(y, wall.y),
+  )
+
 /** Where a walk along one axis ends, given the spans that lie across it. */
 const walkAxis = (start: number, change: number, spans: readonly Span[]) =>
   spans.reduce((end, { from, to }) => {

@@ -27,9 +27,13 @@ rule. 63 of 3,035 unit tests failed:
       room its middle is in (`src/save/byRoom.ts`). Saves of version 4 and before are read by the floor plan of
       their time, written out in `src/save/format.ts`. With every room moved a tile, 1 of 258 save tests fails,
       the fingerprint, against 53 before.
-- [ ] 2 **Nobody opens a save stuck.** Someone whose place, once read, is in a wall or furniture (as that
+- [x] 2 **Nobody opens a save stuck.** Someone whose place, once read, is in a wall or furniture (as that
       room was changed) is put on the nearest floor of their room they can stand on, and mud on nothing is
       dropped. A test changes a room's furniture under a saved game.
+      *Done:* as a save is read into the inn (`placedInInn` in `src/save/byRoom.ts`), whoever can't stand where
+      they were, with the doors as saved, goes to the nearest spot of their room where they can. The doorway of an
+      open door is no wall (`isStuckIn` in `src/sim/walking.ts`). Mud whose middle isn't in its room any more, or
+      is under furniture or a fixture, is dropped. Tests in `test/save/stuck.test.ts`.
 - [ ] 3 **The inn may move.** A test plays the story in the inn moved by a few tiles, and expects the same
       endings. The 8 tests above find their places from the world instead of numbers.
 - [ ] 4 **The inn is built once per file.** Tests in `test/render/innScene.test.ts` that only look share one

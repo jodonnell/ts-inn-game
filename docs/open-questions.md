@@ -227,4 +227,12 @@
 
 - (1) Anyone standing in an open doorway is moved about a tile when a save is opened, as the check for being stuck
   ignores open doors. It was so before item 1. Default: item 2 leaves people in a doorway of an open door where they
-  are.
+  are. **Settled 2026-12-21: so. Who stands in the doorway of an open door is left there; a door closed in the save
+  blocks, and whoever is in its doorway is put on the nearest floor of their room.**
+- (2) Mud is on nothing, and dropped when a save is opened, if its middle is no longer in the room it was saved in
+  (outside it now, or on another room's floor), or is under furniture or a fixture of that room. Mud in a wall of
+  its room is kept, as the game counts it in that room and it can be reached from the floor. Default: so.
+- (2) Two people stuck on the same spot are both put on the same nearest spot, as the game never keeps people apart
+  (players start on shared spots too). Default: so.
+- (2) Someone stuck is put on the nearest spot of their room where they can stand, however far that is. If there is
+  none, which no room the world check lets through has, they stay where they were. Default: so.

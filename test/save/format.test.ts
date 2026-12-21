@@ -7,7 +7,6 @@ import {
 } from "@/src/save/format"
 import { CONFIG } from "@/src/sim/config"
 import { innPlan, innWorld } from "@/src/sim/rooms"
-import { isStuck } from "@/src/sim/walking"
 import { createGame, type GameState } from "@/src/sim/state"
 import { middleOf, roomAt, type Point } from "@/src/sim/world"
 import { innMovedBy, innWith, movedInto } from "./movedInn"
@@ -33,21 +32,10 @@ const saveWith = (change: object) => {
   return JSON.stringify({ ...saved, ...change })
 }
 
-/**
- * Whether nobody stands in a doorway, where a read moves them now as if they
- * were stuck in the wall.
- */
-const isClear = ({ players, guests }: GameState) =>
-  [...players, ...guests].every(
-    ({ place }) =>
-      !isStuck(place, innWorld.rooms[roomAt(innWorld, place)], CONFIG),
-  )
-
 /** Two players in different rooms, a guest, and mud. */
 const apart = playTogether().history.find(
   (state) =>
     state.mud.length > 0 &&
-    isClear(state) &&
     new Set(state.players.map(({ place }) => roomAt(innWorld, place))).size ===
       2,
 )!
@@ -79,9 +67,7 @@ it("says which version of saves it is, and where everybody is by their room", ()
 
 describe("a game read back into an inn whose rooms have all moved", () => {
   const moved = innMovedBy({ x: 1, y: 1 })
-  const alone = playAlone().history.find(
-    (state) => state.mud.length > 0 && isClear(state),
-  )!
+  const alone = playAlone().history.find((state) => state.mud.length > 0)!
 
   it.each([
     ["alone", alone],

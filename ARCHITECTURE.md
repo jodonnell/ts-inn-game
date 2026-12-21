@@ -61,6 +61,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   `UPGRADES` in `format.ts`. What can't be read is never overwritten without asking.
 - A save keeps places by room (`byRoom.ts`): the room someone or some mud is in, and where in it from the room's
   top left corner. So a game goes on in the same spot of the same room after rooms have moved, with no upgrade.
+  If a room has changed, whoever can't stand where they were is put on its nearest spot where they can, and mud
+  no longer in its room, or under furniture, is dropped. Nothing else is moved.
 
 ## Drawing and words: `src/render/` and `src/ui/`
 

@@ -30,8 +30,8 @@ const roomsOf = (world: World, { players, guests }: GameState) =>
   [...players, ...guests].map(({ place }) => roomAt(world, place))
 
 /**
- * Whoever stood in a doorway: a read moves them now as if they were stuck in
- * the wall, to the nearest spot of the same room they can stand on.
+ * Whoever stood in a doorway, where the walls of their room alone would have
+ * them stuck. The doors are open, so a read leaves them there.
  */
 const isInDoorway = (place: GameState["players"][number]["place"]) =>
   isStuck(place, innOfVersion4.rooms[roomAt(innOfVersion4, place)], CONFIG)
@@ -43,22 +43,7 @@ describe.each(Object.entries(saves))("a game of version 4, %s", (_, save) => {
   const saved = save.state as GameState
 
   it("still opens, with everybody and all mud in the same spot of the same room", () => {
-    const state = open(save)
-    const expected = movedInto(innOfVersion4, innWorld, saved)
-    const where = (state: GameState) =>
-      [...state.players, ...state.guests].map(({ place }, index) =>
-        isInDoorway([...saved.players, ...saved.guests][index].place)
-          ? roomAt(innWorld, place)
-          : place,
-      )
-    expect(where(state)).toEqual(where(expected))
-    const { players: _, guests: __, ...rest } = state
-    void [_, __]
-    expect({ ...rest, players: [], guests: [] }).toEqual({
-      ...expected,
-      players: [],
-      guests: [],
-    })
+    expect(open(save)).toEqual(movedInto(innOfVersion4, innWorld, saved))
   })
 
   it.each(Object.keys(AT_VERSION_4))(

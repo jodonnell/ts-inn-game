@@ -112,6 +112,17 @@ const isLikely = ({ plan, room, wrong, waited }: Guest) => {
 const idsOf = (list: readonly Readonly<{ id: string }>[]) =>
   new Set(list.map(({ id }) => id))
 
+/** Whether this data is a patch of mud, wherever it lies. */
+export const isMudPatch = (config: Config = CONFIG): Is<Mud> =>
+  recordOf<Mud>({
+    x: isWhole,
+    y: isWhole,
+    id: isId,
+    width: whole(1, config.mudPatch.width),
+    height: whole(1, config.mudPatch.height),
+    work: whole(0, config.mudWorkSteps - 1),
+  })
+
 /** The state in this data, or null if any of it is wrong. */
 export const stateOf = (
   data: unknown,
@@ -161,17 +172,7 @@ export const stateOf = (
     ),
   })
 
-  const { width, height } = config.mudPatch
-  const isMud = where(
-    recordOf<Mud>({
-      ...place,
-      id: isId,
-      width: whole(1, width),
-      height: whole(1, height),
-      work: whole(0, config.mudWorkSteps - 1),
-    }),
-    (mud) => isInRoom(middleOf(mud)),
-  )
+  const isMud = where(isMudPatch(config), (mud) => isInRoom(middleOf(mud)))
 
   const fixtures = Object.values(world.rooms).flatMap((room) => room.fixtures)
   const litter = Object.values(world.rooms).flatMap((room) => room.litter)

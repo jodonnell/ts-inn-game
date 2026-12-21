@@ -1,8 +1,6 @@
 import { stateOf } from "@/src/sim/check"
-import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
-import { isStuck } from "@/src/sim/walking"
-import { findRoom, roomAt, type Place, type World } from "@/src/sim/world"
+import type { World } from "@/src/sim/world"
 import type { GameState } from "@/src/sim/state"
 import { isToken } from "@/src/sim/token"
 import { placedByRoom, placedInInn } from "./byRoom"
@@ -308,52 +306,6 @@ const parse = (text: unknown): unknown => {
 const isVersion = (version: unknown): version is number =>
   Number.isInteger(version) && Number(version) >= 1
 
-/** How far from where they were someone is looked for room to stand. */
-const MOST_MOVED = 3 * CONFIG.unitsPerTile
-
-/**
- * The nearest spot in the same room where someone can stand, as near as can be
- * to where they were. The inn may have changed since, and something stand there.
- */
-const freeSpotNear = (world: World, place: Place): Place => {
-  const room = world.rooms[roomAt(world, place)]
-  const isFree = (spot: Place) =>
-    findRoom(world, spot) === roomAt(world, place) &&
-    !isStuck(spot, room, CONFIG)
-  if (isFree(place)) return place
-  const step = CONFIG.unitsPerTile / 8
-  for (let ring = 1; ring * step <= MOST_MOVED; ring += 1) {
-    const spots: Place[] = []
-    for (let i = -ring; i <= ring; i += 1) {
-      spots.push(
-        ...[
-          { x: place.x + i * step, y: place.y - ring * step },
-          { x: place.x + i * step, y: place.y + ring * step },
-          { x: place.x - ring * step, y: place.y + i * step },
-          { x: place.x + ring * step, y: place.y + i * step },
-        ],
-      )
-    }
-    const distance = ({ x, y }: Place) => Math.hypot(x - place.x, y - place.y)
-    const free = spots.filter(isFree).sort((a, b) => distance(a) - distance(b))
-    if (free.length > 0) return free[0]
-  }
-  return place
-}
-
-/** Everyone where they can stand. */
-const withNobodyStuck = (world: World, state: GameState): GameState => ({
-  ...state,
-  players: state.players.map((player) => ({
-    ...player,
-    place: freeSpotNear(world, player.place),
-  })),
-  guests: state.guests.map((guest) => ({
-    ...guest,
-    place: freeSpotNear(world, guest.place),
-  })),
-})
-
 /** The state after these upgrades, or null if one of them can't read it. */
 const upgrade = (state: unknown, upgrades: readonly Upgrade[]): unknown => {
   try {
@@ -394,8 +346,7 @@ export const readSave = (
   ])
   const read = stateOf(upgraded, world)
   if (!read) return { ok: false, problem: "damaged" }
-  const state = withNobodyStuck(world, read)
   // No friend could join a game with any other id, so it is better without.
   const game = saved?.game
-  return { ok: true, state, ...(isToken(game) && { game }) }
+  return { ok: true, state: read, ...(isToken(game) && { game }) }
 }
