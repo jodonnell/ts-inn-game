@@ -337,3 +337,66 @@ export const rubbishIn = (area: Area, count: number, holds: number) => {
     }),
   ])
 }
+
+/**
+ * The big bin in the street, where bags go: a steel one on wheels, dark green
+ * under a lid, with ribs down its front and a bar to push it by.
+ */
+export const bigBin = ({ x, z, width, depth }: Area) => {
+  const steel = { body: 0x2f5a46, lid: 0x24473a, dark: 0x1c1f1d }
+  const lid = { bottom: 1.02, height: 0.07 }
+  const wheel = 0.08
+  const body = {
+    x: x + 0.06,
+    z: z + 0.04,
+    width: width - 0.12,
+    depth: depth - 0.1,
+  }
+  const ribs = [0.2, 0.4, 0.6, 0.8].map((share) =>
+    block(
+      {
+        ...{ x: body.x + share * body.width - 0.03, z: body.z + body.depth },
+        ...{ width: 0.06, depth: 0.03 },
+      },
+      ...([
+        2 * wheel + 0.06,
+        lid.bottom - 2 * wheel - 0.16,
+        steel.body,
+        0,
+      ] as const),
+    ),
+  )
+  const wheels = [0.12, body.width - 0.12].flatMap((along) =>
+    [body.z + 0.12, body.z + body.depth - 0.12].map((across) =>
+      ball({ x: body.x + along, z: across }, wheel, wheel, steel.dark),
+    ),
+  )
+  const bar = z + depth - 0.09
+  return [
+    cover(
+      block(body, 2 * wheel - 0.02, lid.bottom - 2 * wheel + 0.02, steel.body),
+      ...(["plain", 0.45] as const),
+    ),
+    ...ribs.map((rib) => cover(rib, "plain", 0.45)),
+    cover(
+      block(
+        { x, z, width, depth: depth - 0.02 },
+        ...([lid.bottom, lid.height, steel.lid] as const),
+      ),
+      ...(["plain", 0.3] as const),
+    ),
+    ...wheels.map((each) => cover(each, "plain", 0.2)),
+    cover(
+      rod(
+        [
+          [body.x + 0.15, lid.bottom - 0.12, bar - 0.04],
+          [body.x + 0.15, lid.bottom - 0.12, bar],
+          [body.x + body.width - 0.15, lid.bottom - 0.12, bar],
+          [body.x + body.width - 0.15, lid.bottom - 0.12, bar - 0.04],
+        ],
+        ...([0.02, 0x8d948f, 6] as const),
+      ),
+      ...(["plain", 1] as const),
+    ),
+  ]
+}

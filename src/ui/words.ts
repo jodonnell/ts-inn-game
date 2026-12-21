@@ -16,7 +16,7 @@ type AboutRoom = "giveKey" | "takeKey" | "returnKey"
 /** What a tap would do, with the number of the room it is about. */
 export type TapHint =
   | Readonly<{
-      kind: "talk" | "openDoor" | "closeDoor" | "binFull" | "takeOut"
+      kind: "talk" | "openDoor" | "closeDoor" | "binFull" | "takeOut" | "dump"
     }>
   | Readonly<{
       kind: AboutRoom
@@ -323,6 +323,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       closeDoor: "Close the door",
       binFull: "The bin is full",
       takeOut: "Take out the bag",
+      dump: "Throw the bag in the big bin",
     },
     tapMaster: {
       giveKey: "Give the Room {{room}} key, for the master bedroom",
@@ -630,6 +631,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       closeDoor: "Cerrar la puerta",
       binFull: "La papelera está llena",
       takeOut: "Sacar la bolsa",
+      dump: "Tirar la bolsa al contenedor",
     },
     tapMaster: {
       giveKey: "Dar la llave de la habitación {{room}}, la principal",

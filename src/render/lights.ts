@@ -40,6 +40,8 @@ const LAMPS_IN: Readonly<
   bathroom: { color: LAMPLIGHT, strength: 1.5 },
   manager: { color: LAMPLIGHT, strength: 3.5 },
   lobby: { color: LAMPLIGHT, strength: 4 },
+  // A gas lamp in the open, with nothing near it to light
+  street: { color: 0xffc98a, strength: 6 },
 }
 
 /** The floor that a lamp hangs over: the edge of it is its wall. */

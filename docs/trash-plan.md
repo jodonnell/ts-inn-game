@@ -52,9 +52,13 @@ Each item that changes what is saved raises `VERSION` and `SAVE_VERSION`, with n
       Done so: room 2's can still starts with 1, as with 2 two story tests' times can't be met (measured in
       docs/open-questions.md). A guest sees a bag in any room they stand in. Bags are drawn as dark green
       sacks, tied at the top.
-- [ ] 4 **Out to the street bin.** The front door opens and closes with E, as other doors do, onto a strip of
+- [x] 4 **Out to the street bin.** The front door opens and closes with E, as other doors do, onto a strip of
       street with a big bin. The street is drawn and lit, and the camera frames it. E at the bin with a bag gets
       rid of it. Guests come in as now.
+      Done so: the street is a room of its own, north of the lobby and east of the manager's room, with cobbles,
+      low stone walls, a lamp on a post and faint rain in a storm. The front door is one green leaf with glass
+      that swings into the lobby. The big bin takes only bags, and never fills. Guests still appear at the desk.
+      SAVE_VERSION 9 and VERSION 15, no upgrade.
 - [ ] 5 **The towels back on their rail.** Waits for the bathroom to be walkable again, which another branch
       fixes: merge `main` first. A towel rail in each guest bathroom. The towels are carried, and E at the rail
       puts them back.

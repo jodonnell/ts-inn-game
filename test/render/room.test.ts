@@ -94,9 +94,12 @@ describe("a room", () => {
 
   it.each(rooms)("has its doors in the walls of %s", (map) => {
     const room = build(map)
+    const { frontDoor } = innWorld.rooms[map]
     for (const { facing, x, y, width, height } of innWorld.rooms[map].doors) {
       // There is only a low wall on the right and in front.
       if (facing === "west" || facing === "north") continue
+      // The front door has glass in its leaf.
+      const own = x === frontDoor?.x ? ["leaf", "panes"] : ["leaf"]
       const [face, aside] =
         facing === "east"
           ? [
@@ -108,7 +111,7 @@ describe("a room", () => {
               { x: x - 1600, y },
             ]
       // Its leaf, which turns on its own
-      expect(seenAt(room, toSpace(face, 1))).toBe("leaf")
+      expect(own).toContain(seenAt(room, toSpace(face, 1)))
       expect(seenAt(room, toSpace(aside, 1))).toBe("walls")
     }
   })
@@ -121,11 +124,12 @@ describe("a room", () => {
     ([, room]) => frontDoorsOf(room).length > 0,
   )
 
-  it("has doorways in the front walls of the guest rooms and the manager's", () => {
+  it("has doorways in the front walls of the guest rooms, the manager's and the street", () => {
     expect(withFrontDoors.map(([map]) => map).toSorted()).toEqual([
       "manager-room",
       "room-1",
       "room-2",
+      "street",
     ])
   })
 
@@ -154,11 +158,9 @@ describe("a room", () => {
     },
   )
 
-  /** The doors at the back of a room, the one to the outside too. */
-  const backDoorsOf = ({ doors, frontDoor }: RoomMap): Rect[] => [
-    ...doors.filter(({ facing }) => !facing),
-    ...(frontDoor ? [frontDoor] : []),
-  ]
+  /** The doors at the back of a room, the front door too. */
+  const backDoorsOf = ({ doors }: RoomMap): Rect[] =>
+    doors.filter(({ facing }) => !facing)
 
   /** The highest, or the furthest south, that a part of a room comes there. */
   const mostOf = (
@@ -285,24 +287,28 @@ describe("a room", () => {
       mainColorOf("manager-room", "walls", "plain"),
       mainColorOf("hallway", "floor", "boards"),
       mainColorOf("manager-room", "floor", "boards"),
+      mainColorOf("street", "floor", "cobbles"),
     ]
     expect(looks).not.toContain(undefined)
     expect(new Set(looks).size).toBe(looks.length)
   })
 
-  it("has a front door of its own kind, with glass to see out by", () => {
+  it("has a front door of its own kind, with glass to see out by, which opens", () => {
     const { lobby } = innWorld.rooms
     const { x, y, width } = lobby.frontDoor!
     const face = { x: x + width / 2, y }
     const room = build("lobby")
-    expect(seenAt(room, toSpace(face, 1))).toBe("doors")
+    expect(seenAt(room, toSpace(face, 0.4))).toBe("leaf")
+    expect(seenAt(room, toSpace(face, 1.1))).toBe("panes")
     expect(seenAt(room, toSpace({ ...face, x: x - 960 }, 1.9))).toBe("walls")
 
     const [inner] = lobby.doors
-    // With the leaves of the doors to other rooms, as they stand
+    const front = lobby.doors.find((door) => door.to.room === "street")!
+    expect(front).toMatchObject(lobby.frontDoor!)
+    // With the leaves of the doors, as they stand
     room.updateMatrixWorld()
     const meshes = [
-      room.getObjectByName("doors"),
+      room.getObjectByName(`door ${front.id}`)!.getObjectByName("leaf"),
       room.getObjectByName(`door ${inner.id}`)!.getObjectByName("leaf"),
     ] as Mesh[]
     /** What colours there are on the door in front of this spot. */
@@ -728,9 +734,11 @@ describe("the doors of the inn", () => {
         if (facing === "west" || facing === "north") continue
         const face =
           facing === "east" ? { x, y: y + height / 2 } : { x: x + width / 2, y }
+        // The front door has glass in its leaf.
+        const own = x === room.frontDoor?.x ? ["leaf", "panes"] : ["leaf"]
         for (const up of [0.3, 1, 1.5]) {
           expect(seenAt(open, toSpace(face, up))).toBe("opening")
-          expect(seenAt(shut, toSpace(face, up))).toBe("leaf")
+          expect(own).toContain(seenAt(shut, toSpace(face, up)))
         }
       }
       const dark = open.getObjectByName("opening") as Mesh | undefined

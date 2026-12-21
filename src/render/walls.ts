@@ -104,25 +104,29 @@ const placeOfDoor = (
   }
 }
 
-/** Every door that is drawn in a room. */
+/** Every door that is drawn in a room, in their order. */
 export const doorPlaces = (
   { doors, frontDoor }: RoomMap,
   config: Config,
-): DoorPlace[] => [
-  ...doors.map((door) => ({
-    ...placeOfDoor(door, false, config),
-    id: door.id,
-  })),
-  ...(frontDoor ? [placeOfDoor(frontDoor, true, config)] : []),
-]
+): DoorPlace[] =>
+  doors.map((door) => {
+    const isFront =
+      frontDoor !== undefined &&
+      door.x === frontDoor.x &&
+      door.y === frontDoor.y
+    return { ...placeOfDoor(door, isFront, config), id: door.id }
+  })
 
-/** The glass of the two leaves of a front door: where it is, and how far out. */
+/**
+ * The glass of the front door, to both sides of the bar down its middle: where
+ * it is on its leaf, shut, and how far out.
+ */
 export const frontPanes = ({ middle }: Pick<DoorPlace, "middle">) => {
-  const leaf = DOOR.width / 2
-  return [middle - leaf, middle].map((start) => ({
-    ...{ from: start + 0.108, to: start + leaf - 0.108 },
-    ...{ bottom: 0.72, top: 1.5, out: 0.036 },
-  }))
+  const half = DOOR.width / 2
+  return [
+    { from: middle - half + 0.16, to: middle - 0.0175 },
+    { from: middle + 0.0175, to: middle + half - 0.16 },
+  ].map((span) => ({ ...span, bottom: 0.72, top: 1.5, out: 0.036 }))
 }
 
 /** A part of a wall as it is drawn, and how tall it stands. */
@@ -166,17 +170,18 @@ export const drawnWalls = (room: RoomMap, config = CONFIG): DrawnWall[] => {
   )
   const shown = parts.flatMap((area) => (area ? withoutOpenings(area) : []))
   return shown.map((area) => {
-    const isLow = areas.some((floor) => wouldHide(area, floor))
     const beside = areas.findIndex((floor) =>
       overlap(area, inset(floor, -WALL_THICKNESS)),
     )
-    return {
-      area,
-      height: isLow ? LOW_WALL_HEIGHT : WALL_HEIGHT,
-      kind: floors[beside].kind,
-    }
+    const { kind } = floors[beside]
+    const isLow =
+      isOutside(kind) || areas.some((floor) => wouldHide(area, floor))
+    return { area, height: isLow ? LOW_WALL_HEIGHT : WALL_HEIGHT, kind }
   })
 }
+
+/** Out of doors, where walls are only low ones, and it rains. */
+export const isOutside = (kind: Floor["kind"]) => kind === "street"
 
 /** Along each wall, over its panels or tiles, and under every window. */
 export const RAIL = { bottom: 0.6, height: 0.08 }
@@ -300,12 +305,13 @@ export const wallPieces = (
     )
     const door = places.find((place) => place.id === id)
     thick[id] = areas.flatMap((area) => {
-      const isLow = floors.some((floor) => wouldHide(area, floor.area))
-      const height = isLow ? LOW_WALL_HEIGHT : WALL_HEIGHT
       const { kind } =
         floors.find((floor) =>
           overlap(area, inset(floor.area, -WALL_THICKNESS)),
         ) ?? floors[0]
+      const isLow =
+        isOutside(kind) || floors.some((floor) => wouldHide(area, floor.area))
+      const height = isLow ? LOW_WALL_HEIGHT : WALL_HEIGHT
       const wall = { area, height, kind }
       return door ? throughDoor(wall, door) : [wall]
     })

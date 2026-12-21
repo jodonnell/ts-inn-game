@@ -278,3 +278,16 @@
 - (3) E at a bin with a bag in hand puts the bag down there; a bag never goes back in a bin. Default: so.
 - (3) Taking out a bag, and putting it down, make no sound; picking it up rustles, as other things do.
   Default: so.
+- (4) The street is a strip north of the lobby and east of the manager's room, 11 tiles by 3, with low stone
+  walls all round, cut like the low walls at the front of rooms. Its floor is cobbles, it has a lamp on a post,
+  a doormat before the front door and the big bin at its far end. Default: so.
+- (4) Guests still appear at the desk and never go out to the street, so the front door is opened only by
+  players. Default: so.
+- (4) The front door is drawn as one wide green leaf with glass, which swings into the lobby like the other
+  doors, rather than as the two shut leaves it was. Default: so.
+- (4) The big bin takes only bags, never fills and makes no sound. E there with anything else in hand puts it
+  down, as anywhere; with empty hands it does nothing. Default: so.
+- (4) The lobby's window by the front door now looks out on the street, which a window may. Default: so.
+- (4) In a storm, faint rain falls on the street, as on the dark ground around the inn. Default: so.
+- (4) The online test whose wandering player must come to every room gets 120 s of play instead of 60, as the
+  street is one more room to find. Default: so.

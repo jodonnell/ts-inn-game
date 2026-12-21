@@ -1,4 +1,5 @@
 import {
+  AdditiveBlending,
   Color,
   Mesh,
   PlaneGeometry,
@@ -6,16 +7,19 @@ import {
   Vector4,
   type Object3D,
 } from "three"
-import type { RoomMap } from "@/src/sim/world"
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js"
+import type { Floor, RoomMap } from "@/src/sim/world"
 import type { Daylight } from "./daylight"
 import { LAMPLIGHT } from "./shine"
 import { toSpace } from "./space"
 import { WALL_THICKNESS } from "./view"
+import { isOutside } from "./walls"
 
 /*
  * The dark ground around a room, with the light that the room spills on it, and
  * faint rain falling over it in a storm. It is kept quiet, so that the room is
- * what one looks at.
+ * what one looks at. Rain falls on the floor of the street too, which is out
+ * in it.
  */
 
 /** Just under where the walls end, in tiles. */
@@ -29,9 +33,41 @@ export type Surroundings = Readonly<{
   moveTo: (rooms: readonly RoomMap[]) => void
   /** `seconds` is how long it has rained, for the rain to fall by. */
   follow: (daylight: Daylight, seconds: number) => void
-  /** Frees its material. Its shape is freed with all others of the scene. */
+  /** Frees its materials. Its shapes are freed with all others of the scene. */
   dispose: () => void
 }>
+
+/** Just over the floor out of doors, under any mat on it. */
+const RAIN_HEIGHT = 0.004
+
+/** Rain over every floor out of doors, all in one. */
+const rainShape = (floors: readonly Floor[]) =>
+  mergeGeometries(
+    floors.map((floor) => {
+      const start = toSpace(floor)
+      const end = toSpace({
+        x: floor.x + floor.width,
+        y: floor.y + floor.height,
+      })
+      const [width, depth] = [end.x - start.x, end.z - start.z]
+      return new PlaneGeometry(width, depth)
+        .rotateX(-Math.PI / 2)
+        .translate(start.x + width / 2, RAIN_HEIGHT, start.z + depth / 2)
+    }),
+  )
+
+/** Streaks of rain that run down the screen, as on the ground around rooms. */
+const STREAKS = /* glsl */ `
+  float hash(float n) { return fract(sin(n * 127.1) * 43758.5453); }
+  // Rain that falls down the screen: so many columns to a tile across it.
+  float streaks(vec2 at, float columns, float speed) {
+    float across = (at.x + at.y * 0.12) * columns;
+    float own = hash(floor(across) + columns);
+    float down = fract(at.y * 0.35 + uSeconds * speed * (0.8 + 0.4 * own) + own * 17.0);
+    return smoothstep(0.5, 0.1, abs(fract(across) - 0.5)) * step(0.5, own) *
+           smoothstep(0.6, 0.95, down) * smoothstep(1.0, 0.97, down);
+  }
+`
 
 /** `sets` are the rooms that can be in view at once. */
 export const createSurroundings = (
@@ -68,15 +104,7 @@ export const createSurroundings = (
       uniform float uRain;
       uniform float uSeconds;
       varying vec2 vAt;
-      float hash(float n) { return fract(sin(n * 127.1) * 43758.5453); }
-      // Rain that falls down the screen: so many columns to a tile across it.
-      float streaks(vec2 at, float columns, float speed) {
-        float across = (at.x + at.y * 0.12) * columns;
-        float own = hash(floor(across) + columns);
-        float down = fract(at.y * 0.35 + uSeconds * speed * (0.8 + 0.4 * own) + own * 17.0);
-        return smoothstep(0.5, 0.1, abs(fract(across) - 0.5)) * step(0.5, own) *
-               smoothstep(0.6, 0.95, down) * smoothstep(1.0, 0.97, down);
-      }
+      ${STREAKS}
       void main() {
         float away = 1000.0;
         for (int i = 0; i < ${most}; i++) {
@@ -110,6 +138,56 @@ export const createSurroundings = (
   object.renderOrder = 1
   // One looks at what stands on it.
   object.raycast = () => {}
+
+  /** Lighter than the ground's, as it falls past the lamp of the street. */
+  /** 1 while the street is in view, and 0 when it isn't. */
+  const outside = { value: 0 }
+  const rainMaterial = new ShaderMaterial({
+    uniforms: { ...uniforms, uOutside: outside },
+    transparent: true,
+    depthWrite: false,
+    blending: AdditiveBlending,
+    vertexShader: /* glsl */ `
+      varying vec2 vAt;
+      void main() {
+        vec4 place = modelMatrix * vec4(position, 1.0);
+        vAt = place.xz;
+        gl_Position = projectionMatrix * viewMatrix * place;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uGround;
+      uniform vec3 uSpill;
+      uniform float uRain;
+      uniform float uSeconds;
+      uniform float uOutside;
+      varying vec2 vAt;
+      ${STREAKS}
+      void main() {
+        if (uOutside == 0.0) discard;
+        vec2 at = vec2(vAt.x - vAt.y, -0.5 * (vAt.x + vAt.y)) * 0.7071;
+        float rain = streaks(at, 9.0, 1.3) + 0.6 * streaks(at + 5.3, 15.0, 1.0);
+        vec3 light = (uGround + uSpill * 2.0 + 0.015) * rain * 0.3 * uRain;
+        gl_FragColor = vec4(light, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `,
+  })
+  const outdoors = [
+    ...new Set(sets.flat().flatMap(({ floors }) => floors)),
+  ].filter(({ kind }) => isOutside(kind))
+  const rain =
+    outdoors.length > 0 ? new Mesh(rainShape(outdoors), rainMaterial) : null
+  if (rain) {
+    rain.name = "rain on the street"
+    rain.frustumCulled = false
+    // Over the floor and what lies on it, under people
+    rain.renderOrder = 2
+    rain.raycast = () => {}
+    // Always drawn, so that its shader is made while loading: see `uOutside`
+    object.add(rain)
+  }
   return {
     object,
     moveTo(rooms) {
@@ -128,6 +206,11 @@ export const createSurroundings = (
       })
       const { x, y } = uniforms.uFloors.value[0]
       object.position.set(x, DEPTH, y)
+      if (rain) {
+        // Where it is, wherever the ground goes
+        rain.position.set(-x, -DEPTH, -y)
+        outside.value = floors.some(({ kind }) => isOutside(kind)) ? 1 : 0
+      }
     },
     follow({ outside, lamps, key, sky, rain }, seconds) {
       uniforms.uRain.value = rain
@@ -138,6 +221,9 @@ export const createSurroundings = (
         .multiplyScalar(0.07 * lamps)
         .add(sky.color.clone().multiplyScalar(0.022 * key.strength))
     },
-    dispose: () => material.dispose(),
+    dispose() {
+      material.dispose()
+      rainMaterial.dispose()
+    },
   }
 }

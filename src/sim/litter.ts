@@ -63,8 +63,16 @@ export type ThrowAwayTap = Readonly<{
 export type BinFullTap = Readonly<{ kind: "binFull"; room: string }>
 /** What a tap with empty hands does at a bin with anything in it. */
 export type TakeOutTap = Readonly<{ kind: "takeOut"; room: string }>
+/** What a tap with a bag in hand does at the big bin in the street. */
+export type DumpTap = Readonly<{ kind: "dump"; id: string }>
 export type LitterTap =
-  PickUpTap | PutDownTap | PutBackTap | ThrowAwayTap | BinFullTap | TakeOutTap
+  | PickUpTap
+  | PutDownTap
+  | PutBackTap
+  | ThrowAwayTap
+  | BinFullTap
+  | TakeOutTap
+  | DumpTap
 
 /** Where all that can be carried is. */
 type Litters = Pick<GameState, "litter" | "bags">
@@ -266,6 +274,39 @@ export const takeOut = (
     bins: { ...bins, [room]: 0 },
     bags: { ...bags, [bagIdOf(room, step)]: { kind: "carried", by: playerId } },
   }
+}
+
+/**
+ * What a tap with something in hand would do at the big bin of the room one is
+ * in, if it is in reach: throw it in for good, if it is a bag. It never fills.
+ */
+export const dumpTapOf = (
+  world: World,
+  things: Pick<GameState, "bags">,
+  id: string,
+  place: Place,
+  config: Config,
+): DumpTap | null => {
+  const { dumpster } = world.rooms[roomAt(world, place)]
+  if (!isBag(things, id) || !dumpster || !isInReach(place, dumpster, config))
+    return null
+  return { kind: "dump", id }
+}
+
+/**
+ * The bags after a player throws one in the big bin: without it, if they still
+ * carry it. So a bag is thrown away only once.
+ */
+export const dumpBag = (
+  bags: GameState["bags"],
+  { id }: DumpTap,
+  playerId: string,
+): GameState["bags"] => {
+  const at = Object.hasOwn(bags, id) ? bags[id] : undefined
+  if (at?.kind !== "carried" || at.by !== playerId) return bags
+  return Object.fromEntries(
+    Object.entries(bags).filter(([each]) => each !== id),
+  )
 }
 
 /** Something lying with its middle at these feet, or as near as whole units go. */

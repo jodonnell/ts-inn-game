@@ -64,11 +64,15 @@ export type Furniture = Rect &
       | "coatstand"
       // A trash can: see `Bin`.
       | "bin"
+      // The big bin in the street, where bags go
+      | "dumpster"
   }>
 
 /** Where the inside of a room is. It only matters to how the room looks. */
 export type Floor = Rect &
-  Readonly<{ kind: "hallway" | "bedroom" | "bathroom" | "manager" | "lobby" }>
+  Readonly<{
+    kind: "hallway" | "bedroom" | "bathroom" | "manager" | "lobby" | "street"
+  }>
 
 /**
  * The middle of something on the inside of a wall, which faces south or east
@@ -79,8 +83,12 @@ export type OnWall = Point & Readonly<{ facing: "south" | "east" }>
 /** `width` is along the wall, and `sill` how many tiles up it starts. */
 export type Window = OnWall & Readonly<{ width: number; sill: number }>
 
-/** A lamp high on the wall, a small one beside a bed, or one at a front door. */
-export type Lamp = OnWall & Readonly<{ kind: "wall" | "bedside" | "lantern" }>
+/**
+ * A lamp high on the wall, a small one beside a bed, one at a front door, or
+ * one on a post in the street, against the wall.
+ */
+export type Lamp = OnWall &
+  Readonly<{ kind: "wall" | "bedside" | "lantern" | "street" }>
 
 /**
  * It lies flat, so people walk over it. A carpet goes around a corner, so it is
@@ -213,13 +221,18 @@ export type RoomPlan = Readonly<{
   markers: ByName<Point>
   doors: readonly Door[]
   /**
-   * The floor in front of the door to the outside, in the back wall. It is shut
-   * to players, so no rule knows of it yet.
+   * The floor in front of the inn's front door, between the lobby and the
+   * street, if it is one of this room's doors. It only matters to how it looks.
    */
   frontDoor?: Rect
   fixtures: readonly FixturePlan[]
   litter?: readonly Litter[]
   bin?: Bin
+  /**
+   * The big bin that bags of rubbish are thrown in, for good. It is listed among
+   * the furniture too, as it stands in the way like that.
+   */
+  dumpster?: Rect
 }>
 
 export type GuestRoomPlan = Readonly<{
@@ -276,6 +289,7 @@ export type RoomMap = Rect &
     fixtures: readonly Fixture[]
     litter: readonly Litter[]
     bin?: Bin
+    dumpster?: Rect
   }>
 
 export type GuestRoom = Readonly<{
@@ -429,6 +443,7 @@ const buildRoom = (plan: RoomPlan, config: Config): RoomMap => {
   const point = <T extends Point>(thing: T): T =>
     move({ ...thing, ...pointToUnits(thing, config) })
   const bin = plan.bin && rect(plan.bin)
+  const dumpster = plan.dumpster && rect(plan.dumpster)
   return {
     ...corner,
     width: toUnits(plan.width, config),
@@ -444,6 +459,7 @@ const buildRoom = (plan: RoomPlan, config: Config): RoomMap => {
             },
           ]
         : []),
+      ...(dumpster ? [{ ...dumpster, kind: "dumpster" as const }] : []),
     ],
     floors: plan.floors.map(rect),
     windows: plan.windows.map((window) => ({
@@ -460,6 +476,7 @@ const buildRoom = (plan: RoomPlan, config: Config): RoomMap => {
     ),
     litter: (plan.litter ?? []).map(rect),
     ...(bin && { bin }),
+    ...(dumpster && { dumpster }),
   }
 }
 
@@ -558,9 +575,9 @@ const findProblems = (
     room.walls.forEach((wall, index) =>
       checkSize(`${roomName}, wall ${index + 1}`, wall),
     )
-    // Its bin is checked as such, below.
+    // Its bins are checked as such, below.
     room.furniture.forEach((piece, index) => {
-      if (piece.kind !== "bin") {
+      if (piece.kind !== "bin" && piece.kind !== "dumpster") {
         checkSize(`${roomName}, furniture ${index + 1}`, piece)
       }
     })
@@ -602,6 +619,10 @@ const findProblems = (
           `${name}: it can't start with more than ${config.binHolds} in it`,
         )
       }
+    }
+    if (room.dumpster) {
+      const name = `${roomName}, big bin`
+      if (checkSize(name, room.dumpster)) checkInside(name, room.dumpster)
     }
     for (const thing of room.litter) {
       const name = `${roomName}, litter "${thing.id}"`

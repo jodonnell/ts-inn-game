@@ -472,8 +472,8 @@ it.each(DELAYS)(
         alone = tick(innWorld, alone, { p2: input })
       }),
     )
-    await pass(60_000)
-    // It goes all over the inn.
+    // Long enough to have been all over the inn, out in the street too
+    await pass(120_000)
     expect(rooms.size).toBe(Object.keys(innWorld.rooms).length)
   },
 )

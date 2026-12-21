@@ -206,7 +206,7 @@ export const createInnScene = (
   }
   for (const [map, room] of Object.entries(world.rooms)) {
     const shared = sharedWalls(world, map, config)
-    const group = buildRoom(room, materialOf(map), config, shared)
+    const group = buildRoom(room, materialOf(map), config, shared, shine.pane)
     rooms.set(map, group)
     const furniture = group.getObjectByName("furniture")
     if (furniture) shadeWindowLight(furniture)
@@ -479,7 +479,7 @@ export const createInnScene = (
   /** The sign not to disturb on the door of each guest room, by its room. */
   const cards: [string, Object3D][] = []
   for (const [map, inside] of Object.entries(world.rooms)) {
-    // In the same order, with any front door after them
+    // In the same order, the front door among them
     const places = doorPlaces(inside, config)
     const doors = inside.doors.flatMap(({ to, id }, i) => {
       const hook = hooks.find(({ room }) => room === to.room)

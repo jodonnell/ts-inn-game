@@ -346,6 +346,8 @@ const CURTAINS: Readonly<
   bathroom: [0xf6f3ea, 0x4c86a3],
   manager: [0x4a7a5c, 0xf0d9a0],
   lobby: [0x2f6f73, 0xe9c46a],
+  // It has no windows: as the lobby's, if it ever has
+  street: [0x2f6f73, 0xe9c46a],
 }
 
 /** How far curtains hang from the wall, to clear the sill of a window. */

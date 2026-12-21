@@ -349,6 +349,17 @@ describe("buildWorld", () => {
     expect(hall.bin).toBeUndefined()
   })
 
+  it("turns a big bin into units, which stands among the furniture, and needs none", () => {
+    const { den, hall } = buildMaps({
+      den: room({ at: { x: 20, y: 0 }, dumpster: box(2, 1, 2, 1) }),
+      hall: room(),
+    })
+    const units = box(DEN + 6400, 3200, 6400, 3200)
+    expect(den.dumpster).toEqual(units)
+    expect(den.furniture).toEqual([{ ...units, kind: "dumpster" }])
+    expect(hall.dumpster).toBeUndefined()
+  })
+
   it("follows the numbers it is given", () => {
     const world = buildWorld(smallInn(), {
       ...CONFIG,
@@ -547,6 +558,17 @@ describe("buildWorld", () => {
     expect(problemsOf(inn)).toEqual([
       'Room "hall", bin: it must start with a whole number in it',
       'Room "den", bin: it must start with a whole number in it',
+    ])
+  })
+
+  it("reports a big bin outside its room, or of no size", () => {
+    const inn = smallInn()
+    const { hall, den } = inn.rooms
+    hall.dumpster = box(9.5, 1, 1, 1)
+    den.dumpster = box(4, 4, 0, 1)
+    expect(problemsOf(inn)).toEqual([
+      'Room "hall", big bin: it is outside the room',
+      'Room "den", big bin: its size must be above zero',
     ])
   })
 

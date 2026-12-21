@@ -424,11 +424,14 @@ describe("the answers when the inn opens", () => {
       ...(["hallway", null] as const),
     ],
     [
-      // It is shut to players.
       "the front door",
       inRoom("lobby", { x: 12 * 3200, y: 5 * 3200 }),
-      null,
-      null,
+      ...(["street", null] as const),
+    ],
+    [
+      "the front door, from the street",
+      markerPlace("street", "front-door"),
+      ...(["lobby", null] as const),
     ],
     [
       "the manager's bed",

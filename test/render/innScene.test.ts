@@ -160,6 +160,8 @@ const ROOM_PARTS = [
   ...["walls", "walls"],
   ...["hangings", "ornaments", "rugs"],
   ...["beams", "halos", "lamps", "panes", "shades", "windows"],
+  // Always drawn, though seen only while the street is in view
+  "rain on the street",
 ]
 
 describe("the inn's scene", () => {
@@ -171,24 +173,26 @@ describe("the inn's scene", () => {
     const inn = builtInn()
 
     inn.show(still(state), "ann")
-    // With the walls it shares with the hallway and the manager's room apart,
-    // and what is on each.
-    const shared = ["hallway/lobby", "lobby/manager-room"].flatMap((id) => [
-      `side ${id}`,
-      `wall ${id}`,
-    ])
+    // With the walls it shares with the hallway, the manager's room and the
+    // street apart, and what is on each.
+    const shared = ["hallway/lobby", "lobby/manager-room", "lobby/street"]
     expect(shownIn(inn.scene)).toEqual(
       [
         ...["ann", "beams", "door hallway/lobby", "door lobby/manager-room"],
-        ...["doors", "fire", "floor", "furniture"],
+        ...["door lobby/street", "fire", "floor", "furniture"],
         ...["gus", "halos", "hangings", "hour hand"],
         ...["key of room-1", "key of room-2", "key rack", "lamps"],
-        ...["leaf", "leaf", "minute hand"],
-        ...["ornaments", "panes", "rugs", "shades"],
+        ...["leaf", "leaf", "leaf", "minute hand"],
+        // The glass of the front door, in its leaf
+        ...["ornaments", "panes", "panes", "rugs", "shades"],
         ...["walls", "warmth", "windows"],
-        ...shared,
-        ...["doors", "doors", "hangings", "walls", "walls", "walls", "walls"],
+        ...shared.flatMap((id) => [`side ${id}`, `wall ${id}`]),
+        ...["doors", "doors", "doors", "hangings", "hangings"],
+        ...["walls", "walls", "walls", "walls", "walls", "walls"],
         ...["halos", "halos", "lamps", "lamps", "shades", "shades"],
+        // On the wall by the front door: a window, and the lanterns
+        ...["beams", "panes", "shades", "windows"],
+        "rain on the street",
       ].sort(),
     )
     for (const id of ["bob", "cat"]) {

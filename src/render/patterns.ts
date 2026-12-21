@@ -12,6 +12,7 @@ export const SIZE = { width: 1024, height: 512 }
 export const PATTERNS = [
   ...(["plain", "boards", "parquet", "wood"] as const),
   ...(["tiles", "glazed", "stripes", "sprigs"] as const),
+  "cobbles",
 ] as const
 
 export type Pattern = (typeof PATTERNS)[number]
@@ -20,6 +21,7 @@ export type Pattern = (typeof PATTERNS)[number]
 export const ACROSS: Readonly<Record<Pattern, number>> = {
   ...{ plain: 1, boards: 8, parquet: 8, wood: 4 },
   ...{ tiles: 4, glazed: 4, stripes: 4, sprigs: 4 },
+  cobbles: 4,
 }
 
 /** How wide boards and the blocks of parquet are, in tiles. */
@@ -292,9 +294,41 @@ const sprigs = (): Painter => {
   }
 }
 
+/**
+ * Rounded stones in rows, each a little different, with dark joints where the
+ * rain stands and shines most.
+ */
+const cobbles = (): Painter => {
+  const perTile = SIZE.width / ACROSS.cobbles
+  const [wide, tall] = [perTile / 4, perTile / 5]
+  const across = 16
+  const looks = Array.from({ length: across * 10 }, randomFrom(13))
+  return {
+    ...{ width: wide * across, height: tall * 10 },
+    at(x, y, paint) {
+      const row = Math.floor(y / tall)
+      const along = (x + (row % 2) * (wide / 2)) % (wide * across)
+      const look = looks[row * across + Math.floor(along / wide)]
+      // From the middle of the stone, as a share of its half size
+      const right = ((along % wide) + 0.5) / wide - 0.5
+      const up = ((y % tall) + 0.5) / tall - 0.5
+      const away = Math.hypot(right * 2.1, up * 2.3) ** 3
+      const stone = 1 - smooth(0.55, 0.95, away)
+      const tint = 0.78 + 0.22 * look
+      const joint = 0.42
+      paint(
+        mix(joint, tint * (0.94 + 0.06 * look), stone),
+        mix(joint, tint * 0.97, stone),
+        mix(joint * 1.05, tint, stone),
+        mix(0.9, 0.35 + 0.4 * look, stone),
+      )
+    },
+  }
+}
+
 const PAINTERS: Readonly<
   Record<Exclude<Pattern, "plain">, (grain: Float32Array) => Painter>
-> = { boards, parquet, wood, tiles, glazed, stripes, sprigs }
+> = { boards, parquet, wood, tiles, glazed, stripes, sprigs, cobbles }
 
 /**
  * How much light a tint leaves, where tints go as eyes see them. In amounts of

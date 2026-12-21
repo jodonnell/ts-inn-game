@@ -7,6 +7,7 @@ import { interactionsOf } from "./interaction"
 import { stepJobs } from "./jobs"
 import { tapKey, withoutKeyOf, type KeyTap } from "./keys"
 import {
+  dumpBag,
   tapLitter,
   takeOut,
   throwAway,
@@ -143,6 +144,8 @@ const settle = (
           return { ...current, ...throwAway(current, did, player.id, config) }
         case "takeOut":
           return { ...current, ...takeOut(current, did, player.id, step) }
+        case "dump":
+          return { ...current, bags: dumpBag(current.bags, did, player.id) }
         // A full bin takes nothing.
         case "binFull":
           return current

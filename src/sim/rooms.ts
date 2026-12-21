@@ -91,6 +91,7 @@ const lobby: RoomPlan = {
     desk: { x: 5, y: 8.6 },
     "manager-room-door": { x: 3, y: 6 },
     "hallway-door": { x: 3, y: 10 },
+    "front-door": { x: 12, y: 5.5 },
   },
   doors: [
     { ...box(2, 4, 2, 1), to: { room: "manager-room", marker: "entrance" } },
@@ -98,6 +99,7 @@ const lobby: RoomPlan = {
       ...box(1, 9, 1, 2),
       ...{ facing: "east", to: { room: "hallway", marker: "lobby-door" } },
     },
+    { ...box(11, 4, 2, 1), to: { room: "street", marker: "front-door" } },
   ],
   frontDoor: box(11, 4, 2, 1),
   fixtures: [],
@@ -404,6 +406,47 @@ const managerRoom: RoomPlan = {
   fixtures: [],
 }
 
+/**
+ * Outside the front door: a strip of street between the inn and a low wall,
+ * east of the manager's room. Players take bags out here. Guests are never sent
+ * here, and come in as ever.
+ */
+const street: RoomPlan = {
+  at: { x: 43, y: 8 },
+  width: 13,
+  height: 5,
+  walls: [
+    box(0, 0, 13, 1), // back wall, low, across the street
+    box(0, 1, 1, 3), // left wall, the manager's room's right wall
+    box(12, 1, 1, 3), // right wall
+    box(1, 4, 11, 1), // front wall, the lobby's back wall
+  ],
+  furniture: [],
+  floors: [{ ...box(1, 1, 11, 3), kind: "street" }],
+  windows: [],
+  // On a post by the wall across the street, between the door and the bin
+  lamps: [{ x: 7, y: 1, facing: "south", kind: "street" }],
+  scenery: {
+    // Before the front door
+    rugs: [{ ...box(2.2, 2.2, 1.6, 0.7), kind: "doormat" }],
+    // In the corner past the bin, where nobody fits
+    standing: [{ ...box(11.1, 1.1, 0.8, 0.8), kind: "plant" }],
+    hanging: [],
+    onTop: [],
+  },
+  markers: { "front-door": { x: 3, y: 2.5 } },
+  doors: [
+    {
+      ...box(2, 3, 2, 1),
+      ...{ facing: "north", to: { room: "lobby", marker: "front-door" } },
+    },
+  ],
+  frontDoor: box(2, 3, 2, 1),
+  fixtures: [],
+  // At the far end from the door, against the wall across the street
+  dumpster: box(9, 1, 2, 1),
+}
+
 export const innPlan: InnPlan = {
   rooms: {
     ...{ lobby, hallway, "room-1": room1, "room-2": room2 },
@@ -411,6 +454,7 @@ export const innPlan: InnPlan = {
     // No window, as Room 1 is on the other side of the wall
     "room-2-bathroom": bathroomOf("room-2", room2.at, { hasWindow: false }),
     "manager-room": managerRoom,
+    street,
   },
   playerStarts: [
     { room: "manager-room", marker: "by-bed" },

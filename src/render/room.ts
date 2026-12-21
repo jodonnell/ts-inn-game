@@ -1,4 +1,10 @@
-import { Group, Mesh, type BufferGeometry, type Material } from "three"
+import {
+  Group,
+  Mesh,
+  PlaneGeometry,
+  type BufferGeometry,
+  type Material,
+} from "three"
 import { CONFIG, type Config } from "@/src/sim/config"
 import type { Floor, RoomMap } from "@/src/sim/world"
 import { areaOf, around, inset, overlap } from "./areas"
@@ -54,6 +60,7 @@ const FLOORS: Readonly<
   bathroom: { pattern: "tiles", color: 0xf4f7f6 },
   manager: { pattern: "boards", color: 0xb0673d },
   lobby: { pattern: "parquet", color: 0xc98a50 },
+  street: { pattern: "cobbles", color: 0x9c968d },
 }
 
 const floorShape = (floor: Floor, config: Config) => {
@@ -162,58 +169,75 @@ const innerDoor = (middle: number, z: number, knobOn = "right") => {
 
 const FRONT_DOOR = { wood: 0x24504a, panel: 0x2f6a60, glass: 0x8fb4c6 }
 
-/** Two leaves that meet in the middle, each with a pane over its panel. */
+/**
+ * A wide leaf, with a panel low down and glass over it, in six lights, and a
+ * handle on the right. The glass that shines is `frontGlass`.
+ */
 const frontDoor = (middle: number, z: number) => {
   const { width, height } = DOOR
-  const leaf = width / 2
-  return frontPanes({ middle }).flatMap((pane, i) => {
-    const x = middle + (i - 1) * leaf + 0.008
-    const wide = leaf - 0.016
-    const inner = { x: pane.from, z, width: pane.to - pane.from }
-    const { bottom } = pane
-    const tall = pane.top - bottom
-    const bar = (at: number) =>
-      wooden(
-        block(
-          { ...inner, depth: 0.05 },
-          ...([at, 0.035, FRONT_DOOR.wood, 0] as const),
-        ),
-      )
-    const handle = { x: middle + (i ? 0.06 : -0.06), z: z + 0.042 }
-    return [
-      wooden(
-        block(
-          { x, z, width: wide, depth: 0.03 },
-          ...([0, height, FRONT_DOOR.wood, 0] as const),
-        ),
+  const x = middle - width / 2
+  const panes = frontPanes({ middle })
+  const glass = { x: panes[0].from, z, width: panes[1].to - panes[0].from }
+  const { bottom, top, out } = panes[0]
+  const tall = top - bottom
+  const bar = (at: number) =>
+    wooden(
+      block(
+        { ...glass, depth: 0.05 },
+        ...([at, 0.035, FRONT_DOOR.wood, 0] as const),
       ),
-      wooden(
-        raised(
-          { ...inner, depth: 0.055 },
-          ...([0.18, 0.42, FRONT_DOOR.panel, "south", 0.05] as const),
-        ),
+    )
+  const handle = { x: middle + width / 2 - 0.12, z: z + 0.042 }
+  return [
+    wooden(
+      block(
+        { x, z, width, depth: 0.03 },
+        ...([0, height, FRONT_DOOR.wood, 0] as const),
       ),
-      cover(
-        block(
-          { ...inner, depth: pane.out },
-          ...([bottom, tall, FRONT_DOOR.glass, 0] as const),
-        ),
-        ...(["plain", 2] as const),
+    ),
+    wooden(
+      raised(
+        { ...glass, depth: 0.055 },
+        ...([0.18, 0.42, FRONT_DOOR.panel, "south", 0.05] as const),
       ),
-      ...[bottom + tall / 3, bottom + (2 * tall) / 3].map(bar),
-      cover(
-        rod(
-          [
-            [handle.x, 0.62, handle.z],
-            [handle.x, 0.92, handle.z],
-          ],
-          ...([0.022, BRASS, 1] as const),
-        ),
-        ...(["plain", POLISHED] as const),
+    ),
+    cover(
+      block(
+        { ...glass, depth: out },
+        ...([bottom, tall, FRONT_DOOR.glass, 0] as const),
       ),
-    ]
-  })
+      ...(["plain", 2] as const),
+    ),
+    ...[bottom + tall / 3, bottom + (2 * tall) / 3].map(bar),
+    // Down the middle of the glass
+    wooden(
+      block(
+        { x: middle - 0.0175, z, width: 0.035, depth: 0.05 },
+        ...([bottom, tall, FRONT_DOOR.wood, 0] as const),
+      ),
+    ),
+    cover(
+      rod(
+        [
+          [handle.x, 0.62, handle.z],
+          [handle.x, 0.92, handle.z],
+        ],
+        ...([0.022, BRASS, 1] as const),
+      ),
+      ...(["plain", POLISHED] as const),
+    ),
+  ]
 }
+
+/** The glass of the front door that shows the weather, just before its leaf. */
+const frontGlass = (middle: number, z: number) =>
+  frontPanes({ middle }).map(({ from, to, bottom, top, out }) =>
+    new PlaneGeometry(to - from, top - bottom).translate(
+      (from + to) / 2,
+      (bottom + top) / 2,
+      z + out + 0.002,
+    ),
+  )
 
 /**
  * How tall the posts and the door are of a doorway in a low wall: no taller, or
@@ -293,6 +317,9 @@ const openDoorway = (door: DoorPlace): Drawing => {
  */
 const frontDoorway = (door: DoorPlace): Drawing => {
   const { width } = DOOR
+  const [wood, panel] = door.isFront
+    ? [FRONT_DOOR.wood, FRONT_DOOR.panel]
+    : [DOOR_COLOR, 0xa5583a]
   const west = door.middle - width / 2
   const leaf = { x: west, z: door.wall + WALL_THICKNESS + 0.03 }
   const face = leaf.x + LEAF.thick
@@ -309,7 +336,7 @@ const frontDoorway = (door: DoorPlace): Drawing => {
         { ...leaf, width: LEAF.thick, depth: width },
         0.01,
         CUT.door,
-        DOOR_COLOR,
+        wood,
         0,
       ),
     ),
@@ -317,7 +344,7 @@ const frontDoorway = (door: DoorPlace): Drawing => {
       wooden(
         raised(
           { x: face, z: leaf.z + from, width: LEAF.panel, depth: 0.43 },
-          ...([0.16, 0.44, 0xa5583a, "east", 0.05] as const),
+          ...([0.16, 0.44, panel, "east", 0.05] as const),
         ),
       ),
     ),
@@ -338,6 +365,8 @@ type Leaf = Readonly<{
   turn: number
   /** What is seen through it while it is open, if not what is behind. */
   opening?: BufferGeometry
+  /** Its glass that shows the weather, from its hinge, if it has any. */
+  glass?: BufferGeometry[]
 }>
 
 /** A door as it is drawn: what stays put, and its leaf if that turns. */
@@ -354,10 +383,6 @@ const drawDoor = (door: DoorPlace): Drawing => {
   const { facing, middle, wall, isFront } = door
   if (facing === "west") return openDoorway(door)
   if (facing === "north") return frontDoorway(door)
-  // The one to the outside stays shut.
-  if (isFront) {
-    return { fixed: [...frameShapes(middle, wall), ...frontDoor(middle, wall)] }
-  }
   const { width } = DOOR
   /**
    * Dark, where its leaf was: the room behind isn't drawn, and the paper of the
@@ -375,11 +400,13 @@ const drawDoor = (door: DoorPlace): Drawing => {
   const z = wall + 0.03
   if (facing === "south") {
     const hinge = { x: middle - width / 2, z }
+    const shapes = isFront ? frontDoor(middle, wall) : innerDoor(middle, wall)
     return {
       fixed: frameShapes(middle, wall),
       leaf: {
-        shapes: fromHinge(innerDoor(middle, wall), hinge),
+        shapes: fromHinge(shapes, hinge),
         ...{ hinge, turn: -Math.PI / 2, opening: opening(middle) },
+        ...(isFront && { glass: fromHinge(frontGlass(middle, wall), hinge) }),
       },
     }
   }
@@ -441,13 +468,15 @@ const thresholdShape = (doorway: Area) =>
  * wall it shares with the room beyond a door has groups of its own, by the id
  * of the door: `side` with what is on it, `wall` with the wall as this room
  * has it, and `through` with the whole wall as this room cuts it, with a way
- * through. See `showDoors`.
+ * through. See `showDoors`. The glass of a door that shows the weather is of
+ * `pane`, as that of windows is.
  */
 export const buildRoom = (
   room: RoomMap,
   material: Material,
   config = CONFIG,
   shared: readonly SharedWall[] = [],
+  pane: Material = material,
 ): Group => {
   const { scenery } = room
   const drawings = doorPlaces(room, config).map((door) => ({
@@ -552,6 +581,13 @@ export const buildRoom = (
     leaf.receiveShadow = true
     leaf.frustumCulled = false
     pivot.add(leaf)
+    if (turning.glass) {
+      const glass = new Mesh(join(turning.glass), pane)
+      glass.name = "panes"
+      glass.receiveShadow = true
+      glass.frustumCulled = false
+      pivot.add(glass)
+    }
     group.add(pivot)
   }
   return group

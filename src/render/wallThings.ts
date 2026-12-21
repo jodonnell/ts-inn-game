@@ -25,7 +25,6 @@ import {
   spindle,
 } from "./shapes"
 import { toSpace, type SpacePoint } from "./space"
-import { doorPlaces, frontPanes, type DoorPlace } from "./walls"
 
 /*
  * The windows and lamps on the walls of a room. Each is built as if on a wall
@@ -44,7 +43,11 @@ const LAMPS = {
   wall: { height: 1.4, away: 0.27, size: 1 },
   bedside: { height: 1.16, away: 0.22, size: 0.8 },
   lantern: { height: 1.4, away: 0.27, size: 0.75 },
+  // Over everyone's head, and under the top of a tall wall
+  street: { height: 1.62, away: 0.3, size: 0.9 },
 }
+/** Of the post of a street lamp. */
+const IRON = 0x2b2d2c
 const BULB = 0.11
 
 export const putOnWall = (shape: BufferGeometry, { facing, ...at }: OnWall) => {
@@ -115,19 +118,12 @@ const glassShape = ({ width, sill, ...at }: Window) =>
     at,
   )
 
-/** The glass of a front door, right before what is dull of it. */
-const doorGlassShapes = (door: DoorPlace) =>
-  frontPanes(door).map(({ from, to, bottom, top, out }) =>
-    new PlaneGeometry(to - from, top - bottom).translate(
-      (from + to) / 2,
-      (bottom + top) / 2,
-      door.wall + out + 0.002,
-    ),
-  )
-
-/** A cage under a pointed roof, which hangs from a bracket. */
-const lanternShape = (at: OnWall) => {
-  const { height, away } = LAMPS.lantern
+/**
+ * A cage under a pointed roof, which hangs from a bracket, or stands on a post
+ * of iron in the street.
+ */
+const lanternShape = (at: OnWall, kind: "lantern" | "street" = "lantern") => {
+  const { height, away } = LAMPS[kind]
   const middle = { x: 0, z: away }
   const up = (by: number) => height + by
   const [out, floor, roof] = [0.115, up(-0.15), up(0.12)]
@@ -136,19 +132,28 @@ const lanternShape = (at: OnWall) => {
       { x, z: away + z },
       ...([0.013, 0.013, floor, roof - floor, BRASS] as const),
     )
+  const holder =
+    kind === "street"
+      ? [
+          post(middle, 0.06, 0.035, 0, floor - 0.05, IRON),
+          post(middle, 0.085, 0.085, 0, 0.12, IRON),
+        ]
+      : [
+          post({ x: 0, z: 0 }, 0.07, 0.07, 0, 0.035, BRASS)
+            .rotateX(Math.PI / 2)
+            .translate(0, up(0.2), 0),
+          rod(
+            [
+              [0, up(0.2), 0],
+              [0, up(0.34), away * 0.4],
+              [0, up(0.36), away * 0.8],
+              [0, up(0.25), away],
+            ],
+            ...([0.018, BRASS, 10] as const),
+          ),
+        ]
   const lantern = join([
-    post({ x: 0, z: 0 }, 0.07, 0.07, 0, 0.035, BRASS)
-      .rotateX(Math.PI / 2)
-      .translate(0, up(0.2), 0),
-    rod(
-      [
-        [0, up(0.2), 0],
-        [0, up(0.34), away * 0.4],
-        [0, up(0.36), away * 0.8],
-        [0, up(0.25), away],
-      ],
-      ...([0.018, BRASS, 10] as const),
-    ),
+    ...holder,
     spindle(
       middle,
       [
@@ -181,7 +186,7 @@ const lanternShape = (at: OnWall) => {
 
 /** A brass plate, with an arm that bends over and holds a cap on the bulb. */
 const armShape = ({ kind, ...at }: Lamp) => {
-  if (kind === "lantern") return lanternShape(at)
+  if (kind === "lantern" || kind === "street") return lanternShape(at, kind)
   const { height, away, size } = LAMPS[kind]
   const middle = { x: 0, z: away }
   const up = (by: number) => height + by * size
@@ -241,10 +246,7 @@ export const buildWallThings = (
     group.add(mesh)
   }
   add("windows", windows.map(frameShape), solid)
-  const ofDoors = doorPlaces(room, CONFIG)
-    .filter(({ isFront }) => isFront)
-    .flatMap(doorGlassShapes)
-  add("panes", [...windows.map(glassShape), ...ofDoors], pane)
+  add("panes", windows.map(glassShape), pane)
   add("lamps", lamps.map(armShape), solid)
   add("shades", [...lamps.map(bulbShape), ...glowingShapes(room)], shade)
   return group

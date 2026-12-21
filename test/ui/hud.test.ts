@@ -203,6 +203,27 @@ describe("the hints", () => {
     })
   })
 
+  it("offer to throw a bag in the big bin in the street, over it", () => {
+    const bigBin = innWorld.rooms.street.dumpster!
+    const below = {
+      x: bigBin.x + bigBin.width / 2,
+      y: bigBin.y + bigBin.height + CONFIG.playerHalfSize + 1,
+    }
+    const carried = { kind: "carried", by: "ann" } as const
+    const state = gameWith(
+      { ann: { place: below }, bob: { place: innWorld.desk } },
+      { bags: { "bag-a": carried } },
+    )
+    expect(hudFor(state)).toMatchObject({
+      tap: { kind: "dump" },
+      marks: [{ kind: "bin", id: "street", area: bigBin }],
+    })
+    // Not to whoever carries nothing, there or in another room
+    expect(hudFor(state, "bob")?.tap).not.toEqual({ kind: "dump" })
+    const empty = { ...state, bags: {} }
+    expect(hudFor(empty)?.tap).toBeNull()
+  })
+
   it("offer a key only to the player who carries it", () => {
     const state = (carrier: string) =>
       gameWith(

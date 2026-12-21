@@ -205,8 +205,10 @@ it.each([
   6,
   // The last before bags
   7,
+  // The last before the street
+  8,
 ])("refuses a save of version %i", (version) => {
-  expect(SAVE_VERSION).toBe(8)
+  expect(SAVE_VERSION).toBe(9)
   expect(readSave(saveWith({ version }))).toEqual({
     ok: false,
     problem: "older",

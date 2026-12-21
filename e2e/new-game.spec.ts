@@ -10,6 +10,7 @@ import {
   getRoom,
   getState,
   goIntoRoom,
+  goThrough,
   goToHallway,
   goToLobby,
   hookOf,
@@ -419,6 +420,39 @@ test("carries the bottle and the tray to the bin with E, which fills up, and its
   await expect(page.getByText("Pick up the bag")).toBeVisible()
   await page.keyboard.press("e")
   await expect.poll(async () => (await bag())[0]?.kind).toBe("carried")
+})
+
+test("carries a bag out of the front door, and throws it in the big bin in the street", async ({
+  page,
+}) => {
+  test.slow()
+  await page.setViewportSize({ width: 640, height: 360 })
+  await startNewGame(page)
+  await skipScene(page)
+  await goToHallway(page)
+  await walkTo(page, doorOf("room-2"), "Open the door")
+  await goIntoRoom(page, "room-2")
+  // Room 2's bin has something in it from the start. Beside its lower end, as
+  // the tray is in reach of its upper one.
+  const bin = innWorld.rooms["room-2"].bin!
+  const byBin = { x: bin.x - CONFIG.reach / 2, y: bin.y + 0.9 * bin.height }
+  await walkUpTo(page, byBin, "Take out the bag")
+  await page.keyboard.press("e")
+  const bags = async () => Object.values((await getState(page)).bags)
+  await expect.poll(bags).toEqual([{ kind: "carried", by: "p1" }])
+
+  await goThrough(page, "room-2", "hallway")
+  await goThrough(page, "hallway", "lobby")
+  await goThrough(page, "lobby", "street")
+  const bigBin = innWorld.rooms.street.dumpster!
+  const below = {
+    x: bigBin.x + bigBin.width / 2,
+    y: bigBin.y + bigBin.height + CONFIG.unitsPerTile,
+  }
+  await walkUpTo(page, below, "Throw the bag in the big bin")
+  await page.keyboard.press("e")
+  await expect.poll(bags).toEqual([])
+  expect(await getRoom(page)).toBe("street")
 })
 
 test("the opening scene locks the controls, and E skips it", async ({

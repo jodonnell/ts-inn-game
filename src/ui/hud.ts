@@ -173,6 +173,8 @@ const tapMarkOf = (
         ...{ kind: "bin", id: tap.room },
         area: areaOf(world.rooms[tap.room].bin!),
       }
+    case "dump":
+      return { kind: "bin", id: room, area: areaOf(here.dumpster!) }
     case "talk":
       return { kind: "guest", id: tap.guest }
     case "door": {
@@ -256,6 +258,7 @@ const hintFor = (
       return { kind: tap.kind, thing: tap.thing }
     case "binFull":
     case "takeOut":
+    case "dump":
       return { kind: tap.kind }
     default:
       return { kind: tap.kind, ...named(tap.room) }

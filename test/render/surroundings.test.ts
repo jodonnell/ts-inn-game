@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest"
-import type { Mesh, ShaderMaterial, Vector4 } from "three"
+import { Box3, Mesh, type ShaderMaterial, type Vector4 } from "three"
+import { daylightAt } from "@/src/render/daylight"
 import { toSpace } from "@/src/render/space"
 import { createSurroundings } from "@/src/render/surroundings"
 import { innWorld } from "@/src/sim/rooms"
 
-const { hallway, lobby, "room-1": room1 } = innWorld.rooms
+const { hallway, lobby, street, "room-1": room1 } = innWorld.rooms
 
 describe("what is around the rooms", () => {
   it("goes around every room in view, as each spills light on it", () => {
@@ -23,5 +24,32 @@ describe("what is around the rooms", () => {
       })
       expect(middles).toContain([x, z].map((value) => value.toFixed(2)).join())
     }
+  })
+
+  it("rains on the street, which is outside, while it is in view", () => {
+    const around = createSurroundings([[lobby, street], [hallway]])
+    const rain = around.object.getObjectByName("rain on the street") as Mesh
+    expect(rain).toBeInstanceOf(Mesh)
+    const bounds = new Box3().setFromObject(rain)
+    const [floor] = street.floors
+    const start = toSpace(floor)
+    const end = toSpace({ x: floor.x + floor.width, y: floor.y + floor.height })
+    expect(bounds.min.x).toBeCloseTo(start.x)
+    expect(bounds.max.z).toBeCloseTo(end.z)
+    // Just over the ground, under anyone's feet
+    expect(bounds.max.y).toBeGreaterThan(0)
+    expect(bounds.max.y).toBeLessThan(0.05)
+    // Always drawn, so that its shader is made while loading, and only seen
+    // while the street is in view
+    const material = rain.material as ShaderMaterial
+    around.moveTo([lobby, street])
+    expect(rain.visible).toBe(true)
+    expect(material.uniforms.uOutside.value).toBe(1)
+    around.moveTo([hallway])
+    expect(rain.visible).toBe(true)
+    expect(material.uniforms.uOutside.value).toBe(0)
+    around.follow(daylightAt(12 * 60), 3)
+    expect(material.transparent).toBe(true)
+    expect(material.depthWrite).toBe(false)
   })
 })

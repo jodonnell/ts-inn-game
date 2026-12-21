@@ -24,6 +24,25 @@ const hall = {
 /** Where the hallway's right wall is, in tiles from its corner. */
 const end = hallway.width / CONFIG.unitsPerTile - 1
 
+describe("the walls of the street", () => {
+  it("are low all round, as it is outside", () => {
+    const walls = drawnWalls(innWorld.rooms.street)
+    expect(walls.length).toBeGreaterThan(0)
+    for (const { height, kind } of walls) {
+      expect([height, kind]).toEqual([LOW_WALL_HEIGHT, "street"])
+    }
+  })
+
+  it("leave the lobby's back wall tall, with the front door in it", () => {
+    const { lobby } = innWorld.rooms
+    const door = areaOf(lobby.frontDoor!, CONFIG)
+    const back = drawnWalls(lobby).find(
+      ({ area }) => area.z + area.depth === door.z && area.x <= door.x,
+    )
+    expect(back?.height).toBe(WALL_HEIGHT)
+  })
+})
+
 describe("the faces of walls that one sees", () => {
   it("are those at the back of the hallway, up to its corner", () => {
     const faces = wallFaces(hallway)
@@ -71,7 +90,9 @@ describe("the faces of walls that one sees", () => {
 
   it.each(rooms)("have every window, lamp and door of %s on one", (_, room) => {
     const faces = wallFaces(room)
-    for (const { facing, ...at } of [...room.windows, ...room.lamps]) {
+    // A street lamp stands on a post of its own.
+    const onWalls = room.lamps.filter(({ kind }) => kind !== "street")
+    for (const { facing, ...at } of [...room.windows, ...onWalls]) {
       const { x, z } = toSpace(at)
       const [wall, along] = facing === "south" ? [z, x] : [x, z]
       const on = faces.filter(
@@ -89,11 +110,8 @@ describe("the faces of walls that one sees", () => {
     const doors = room.doors.filter(
       ({ facing }) => facing !== "west" && facing !== "north",
     )
-    const { frontDoor } = room
-    const front = frontDoor && { ...frontDoor, facing: undefined }
-    const all = front ? [...doors, front] : doors
-    expect(gaps).toHaveLength(all.length)
-    for (const { facing, ...door } of all) {
+    expect(gaps).toHaveLength(doors.length)
+    for (const { facing, ...door } of doors) {
       const { x, z } = toSpace(door)
       const middle = facing === "east" ? z + 1 : x + 1
       const gap = gaps.find(({ from, to }) => from < middle && to > middle)!

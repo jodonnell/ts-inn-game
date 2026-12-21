@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type Inputs } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
-import { litterIn } from "@/src/sim/litter"
+import { dumpBag, litterIn } from "@/src/sim/litter"
+import { isInReach } from "@/src/sim/reach"
 import { isStuck } from "@/src/sim/walking"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
@@ -476,5 +477,86 @@ describe("bags", () => {
       ),
     )
     expect(left.bags["bag-a"]).toMatchObject({ kind: "floor" })
+  })
+})
+
+describe("the big bin in the street", () => {
+  const { street } = innWorld.rooms
+  const bigBin = street.dumpster!
+  /** Below it, in reach, at so far along it from its west end. */
+  const belowBigBin = (along = bigBin.width / 2): Place => ({
+    x: bigBin.x + along,
+    y: bigBin.y + bigBin.height + CONFIG.playerHalfSize + 1,
+  })
+
+  it("takes the bag in hand with a press there, for good, and nothing else", () => {
+    const bags = { "bag-a": carriedBy("ann") }
+    const start = gameOf({ ann: belowBigBin(), bob: innWorld.desk }, { bags })
+    const [ann] = start.players
+    expect(interactionsOf(innWorld, start, ann, CONFIG).tap).toEqual({
+      kind: "dump",
+      id: "bag-a",
+    })
+    expect(frozenTick(innWorld, start, pressing("ann"))).toEqual({
+      ...start,
+      step: 1,
+      bags: {},
+    })
+  })
+
+  it("takes neither rubbish nor the pillow, which are put down instead", () => {
+    for (const id of ["bottle-1", "pillow-1"]) {
+      const start = holding(gameOf({ ann: belowBigBin() }), { ann: id })
+      const next = frozenTick(innWorld, start, pressing("ann"))
+      expect(next.litter[id]).toMatchObject({ kind: "floor" })
+      expect(litterIn(innWorld, next, "street").map((each) => each.id)).toEqual(
+        [id],
+      )
+    }
+  })
+
+  it("is nothing to empty hands, nor to a bag out of reach of it", () => {
+    const start = gameOf({ ann: belowBigBin() })
+    const [ann] = start.players
+    expect(interactionsOf(innWorld, start, ann, CONFIG).tap).toBeNull()
+    const far = street.markers["front-door"]
+    const bags = { "bag-a": carriedBy("ann") }
+    const away = gameOf({ ann: far }, { bags })
+    expect(isInReach(far, bigBin, CONFIG)).toBe(false)
+    const [stillAnn] = away.players
+    expect(interactionsOf(innWorld, away, stillAnn, CONFIG).tap).not.toEqual({
+      kind: "dump",
+      id: "bag-a",
+    })
+  })
+
+  it("takes the bags of two who throw at once, each once", () => {
+    const bags = { "bag-a": carriedBy("ann"), "bag-b": carriedBy("bob") }
+    const places = { ann: belowBigBin(0), bob: belowBigBin(bigBin.width) }
+    const start = gameOf(places, { bags })
+    const both = frozenTick(innWorld, start, pressing("ann", "bob"))
+    expect(both.bags).toEqual({})
+    // And again, with nothing left in hand: nothing more goes, nor is put down.
+    const again = frozenTick(innWorld, both, pressing("ann", "bob"))
+    expect(again.bags).toEqual({})
+    expect(litterIn(innWorld, again, "street")).toEqual([])
+  })
+
+  it("takes a bag only from who carries it", () => {
+    const bags = { "bag-a": carriedBy("ann") }
+    expect(dumpBag(bags, { kind: "dump", id: "bag-a" }, "bob")).toBe(bags)
+    expect(dumpBag(bags, { kind: "dump", id: "bag-b" }, "ann")).toBe(bags)
+    expect(dumpBag(bags, { kind: "dump", id: "bag-a" }, "ann")).toEqual({})
+  })
+
+  it("takes a bag in the street while another takes one out in room 2", () => {
+    const bags = { "bag-a": carriedBy("ann") }
+    const start = withBins(
+      gameOf({ ann: belowBigBin(), bob: besideBin("room-2") }, { bags }),
+      { "room-2": 1 },
+    )
+    const next = frozenTick(innWorld, start, pressing("ann", "bob"))
+    expect(next.bins["room-2"]).toBe(0)
+    expect(Object.values(next.bags)).toEqual([carriedBy("bob")])
   })
 })

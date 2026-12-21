@@ -5,6 +5,7 @@ import { keyTapAt, type KeyTap } from "./keys"
 import {
   binTapOf,
   carriedBy,
+  dumpTapOf,
   litterIn,
   putBackTapOf,
   putDownTapOf,
@@ -40,12 +41,14 @@ const hooksFor = (world: World, state: GameState, { id, place }: Player) =>
 /**
  * Things on the floor go ahead of all else, also with a key in hand: they are
  * gone or in hand after one press, so they never hide anything for long. With
- * something in hand, nothing on the floor is for a tap, and a bed or a bin it
- * goes in goes ahead instead: a full bin too, which takes nothing, so that it
- * isn't put down beside it by mistake. Then the rack goes ahead of guests, and
- * doors come after them. What is in hand is put down when there is nothing else to tap.
- * Behind a counter a tap is only for guests, whether or not there is one to
- * talk to. So a press that comes too late never does something else there.
+ * something in hand, nothing on the floor is for a tap, and where it goes goes
+ * ahead instead: a bed for the pillow, a bin for rubbish, and the big bin in
+ * the street for a bag. A full bin does too, though it takes nothing, so that
+ * nothing is put down beside it by mistake. Then the rack goes ahead of guests,
+ * and doors come after them. What is in hand is put down when there is nothing
+ * else to tap. Behind a counter a tap is only for guests, whether or not there
+ * is one to talk to. So a press that comes too late never does something else
+ * there.
  */
 const tapTarget = (
   world: World,
@@ -67,7 +70,8 @@ const tapTarget = (
   } else {
     const back =
       putBackTapOf(world, held, place, config) ??
-      binTapOf(world, state, held, place, config)
+      binTapOf(world, state, held, place, config) ??
+      dumpTapOf(world, state, held, place, config)
     if (back) return back
   }
   const hook = nearestInReach(place, hooksFor(world, state, player), config)

@@ -269,6 +269,11 @@ describe("the words of hints", () => {
     ])
   })
 
+  it("say the bag goes in the big bin in the street", () => {
+    expect(en.tap({ kind: "dump" })).toBe("Throw the bag in the big bin")
+    expect(es.tap({ kind: "dump" })).toBe("Tirar la bolsa al contenedor")
+  })
+
   it("say what holding does, how it goes, and what is left", () => {
     const jobs = ["mud", "bed"] as const
     expect([en.hold(), es.hold()]).toEqual(["Hold", "Mantén"])
@@ -381,6 +386,7 @@ it("has every word in both languages, none of them the same", () => {
       words.tap({ kind: "takeOut" }),
       words.tap({ kind: "putDown", thing: "bag" }),
       words.tap({ kind: "pickUp", thing: "bag" }),
+      words.tap({ kind: "dump" }),
       ...[0, 1, 2, 3, 4, 5, 6].map((days) => date(days * day)),
       ...[1, 2, 3].map((seasons) => date(seasons * 31 * day)),
     ]
