@@ -64,6 +64,12 @@ export type Whereabouts =
   | Readonly<{ kind: "carried"; by: string }>
   | Readonly<{ kind: "putAway" }>
 
+/**
+ * Where a bag of rubbish is, taken out of a bin: on a floor, with its top left
+ * corner here and `bagSize` of the config, or in a player's hands.
+ */
+export type Bag = Exclude<Whereabouts, Readonly<{ kind: "putAway" }>>
+
 /** What is wrong with a room that isn't ready: its bed, its floor, or both. */
 export type Wrong = "bed" | "floor" | "both"
 
@@ -108,6 +114,11 @@ export type Guest = Readonly<{
    * then, and stays.
    */
   disturbed?: true
+  /**
+   * They have seen a bag of rubbish lying in a room they were in. It is missing
+   * until they have.
+   */
+  sawBag?: true
   /**
    * The door they are going through, from one room to the next: from in front
    * of it on one side to in front of it on the other. `shut` is whether they
@@ -157,6 +168,11 @@ export type GameState = Readonly<{
    * name: from none to `binHolds`.
    */
   bins: Readonly<Record<string, number>>
+  /**
+   * Every bag taken out of a bin, by its id: see `bagIdOf` in litter.ts. There
+   * are none at first.
+   */
+  bags: Readonly<Record<string, Bag>>
   /** The only record of who holds a key: it isn't on the player too. */
   keys: Keys
   /** Whether each door is open, by its id. One door is listed in both rooms. */
@@ -220,6 +236,7 @@ export const createGame = (
         bin ? [[name, bin.startsWith]] : [],
       ),
     ),
+    bags: {},
     keys: Object.fromEntries(
       Object.keys(world.guestRooms).map((room) => [room, "rack"]),
     ),

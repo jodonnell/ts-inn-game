@@ -1,11 +1,11 @@
 import type { Config } from "@/src/sim/config"
 import { faultsIn } from "@/src/sim/faults"
 import { interactionsOf } from "@/src/sim/interaction"
-import { carriedBy, thingOf } from "@/src/sim/litter"
+import { carriedBy, kindOf, type Lying } from "@/src/sim/litter"
 import type { LineId } from "@/src/sim/dialogue"
 import type { GameState, Guest, Player } from "@/src/sim/state"
 import { counterOf } from "@/src/sim/talking"
-import type { Litter, Point, Rect, World } from "@/src/sim/world"
+import type { Point, Rect, World } from "@/src/sim/world"
 import type { PoseName } from "./poses"
 import type { Side } from "./stance"
 
@@ -22,7 +22,7 @@ export type Deed = Readonly<{
   towards: Point | null
   holdsKey: boolean
   /** What they carry besides a key, if anything. */
-  holds: Litter["kind"] | null
+  holds: Lying["kind"] | null
   /** The middle of what they work on. */
   job: Point | null
 }>
@@ -125,7 +125,7 @@ export const deedOf = (
   const player = state.players.find((each) => each.id === id)
   const doing = player ? doneByPlayer(world, state, player, config) : STANDING
   const held = carriedBy(state, id)
-  const holds = held === undefined ? null : thingOf(world, held).thing.kind
+  const holds = held === undefined ? null : kindOf(world, state, held)
   return { ...doing, holdsKey, holds }
 }
 

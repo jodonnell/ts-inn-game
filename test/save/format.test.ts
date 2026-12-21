@@ -101,6 +101,33 @@ it("keeps what is carried, and what was put down in another room, where it is", 
   }
 })
 
+it("keeps a bag in the same spot of the room it lies in, or in the same hands", () => {
+  const { width, height } = CONFIG.bagSize
+  const hallway = middleOf(innWorld.rooms.hallway.floors[0])
+  const lying = {
+    kind: "floor",
+    x: hallway.x - Math.floor(width / 2),
+    y: hallway.y - Math.floor(height / 2),
+  } as const
+  const bags = {
+    "bag-room-2-40": lying,
+    "bag-room-1-9": { kind: "carried", by: "bob" },
+  } as const
+  const state = { ...game, step: 90, bags }
+  const { state: saved } = JSON.parse(writeSave(state)) as {
+    state: GameState
+  }
+  expect(saved.bags["bag-room-2-40"]).toEqual({
+    ...lying,
+    ...inItsRoom(lying, middleOf({ ...lying, width, height })),
+  })
+  const moved = innMovedBy({ x: 1, y: 2 })
+  expect(readSave(writeSave(state), { world: moved })).toEqual({
+    ok: true,
+    state: movedInto(innWorld, moved, state),
+  })
+})
+
 describe("a game read back into an inn whose rooms have all moved", () => {
   const moved = innMovedBy({ x: 1, y: 1 })
   const alone = playAlone().history.find((state) => state.mud.length > 0)!
@@ -176,8 +203,10 @@ it.each([
   5,
   // The last before bins
   6,
+  // The last before bags
+  7,
 ])("refuses a save of version %i", (version) => {
-  expect(SAVE_VERSION).toBe(7)
+  expect(SAVE_VERSION).toBe(8)
   expect(readSave(saveWith({ version }))).toEqual({
     ok: false,
     problem: "older",

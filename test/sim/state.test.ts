@@ -30,6 +30,8 @@ describe("createGame", () => {
         "room-1": innWorld.rooms["room-1"].bin!.startsWith,
         "room-2": innWorld.rooms["room-2"].bin!.startsWith,
       },
+      // None has been taken out of a bin yet.
+      bags: {},
       keys: { "room-1": "rack", "room-2": "rack" },
       // Every door of the inn, each once
       doors: Object.fromEntries(

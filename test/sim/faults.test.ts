@@ -9,6 +9,7 @@ const game = createGame(innWorld, { seed: 1, players: ["ann"] })
 const madeUp = (litter: GameState["litter"]) => ({
   fixtures: { ...game.fixtures, "bed-2": { done: true, work: 0 } },
   litter,
+  bags: game.bags,
 })
 
 it("names what is wrong with a room: its bed, its floor, or both", () => {
@@ -18,6 +19,7 @@ it("names what is wrong with a room: its bed, its floor, or both", () => {
       {
         fixtures: { ...game.fixtures, "bed-2": { done, work: 0 } },
         litter: lyingOnly(game.litter, (id) => lying.includes(id)),
+        bags: game.bags,
       },
       "room-2",
     )
@@ -46,4 +48,16 @@ it("has the floor wrong where a thing of another room lies", () => {
   const onFloor = { kind: "floor", x: bed.x, y: bed.y + bed.height } as const
   const state = madeUp({ ...lyingOnly(game.litter), "pillow-1": onFloor })
   expect(wrongIn(innWorld, state, "room-1")).toBe("floor")
+})
+
+it("has the floor wrong where a bag lies, but not for one in hand", () => {
+  const [bed] = innWorld.rooms["room-1"].fixtures
+  const onFloor = { kind: "floor", x: bed.x, y: bed.y + bed.height } as const
+  const clear = madeUp(lyingOnly(game.litter))
+  const lying = { ...clear, bags: { "bag-a": onFloor } }
+  expect(wrongIn(innWorld, lying, "room-1")).toBe("floor")
+  const carried = { kind: "carried", by: "ann" } as const
+  const held = { ...clear, bags: { "bag-a": carried } }
+  expect(wrongIn(innWorld, held, "room-1")).toBeNull()
+  expect(wrongIn(innWorld, held, "room-2")).toBeNull()
 })

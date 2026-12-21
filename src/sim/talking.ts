@@ -39,7 +39,7 @@ export const isTalkedTo = (players: readonly Player[], guestId: string) =>
 /** A room that a guest could have instead of theirs, at once, if there is one. */
 export const otherRoomFor = (
   world: World,
-  state: Pick<GameState, "guests" | "fixtures" | "litter">,
+  state: Pick<GameState, "guests" | "fixtures" | "litter" | "bags">,
 ): string | null =>
   Object.keys(world.guestRooms).find(
     (room) =>

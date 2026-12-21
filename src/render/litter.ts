@@ -202,6 +202,52 @@ export const litterShape = (kind: Litter["kind"], area: Area) => {
   return join(SHAPES[kind]()).translate(x, RUG_HEIGHT + 0.002, z)
 }
 
+/** The dark green of a bin bag, light enough to be seen at night. */
+const BAG = 0x34503e
+
+/**
+ * A bag of rubbish taken out of a bin: a plump, shiny sack, tied at the top,
+ * that fills its place and stands lower than a bin.
+ */
+export const bagShape = (area: Area) => {
+  const { x, z } = middleOf(area)
+  const radius = (area.width / 2) * 0.96
+  const squash = area.depth / area.width
+  /** Its side from the floor up to the neck, as a part of its width. */
+  const side: readonly Corner[] = [
+    [0, 0],
+    [0.7, 0],
+    [0.92, 0.12],
+    [1, 0.38],
+    [0.94, 0.62],
+    [0.66, 0.82],
+    [0.24, 0.94],
+    [0.1, 1],
+  ]
+  const height = 0.3
+  const body = glazed(
+    spindle(
+      ORIGIN,
+      side.map(([out, up]) => [out * radius, up * height]),
+      BAG,
+      20,
+    ),
+  ).scale(1, 1, squash)
+  // The knot, and its two ears
+  const ear = (lean: number) =>
+    ball(ORIGIN, 0, 0.035, BAG, 1.4)
+      .rotateZ(lean)
+      .translate(-0.05 * Math.sign(lean), height + 0.06, 0)
+  const knot = [
+    ball(ORIGIN, height + 0.025, 0.04, BAG, 0.9),
+    ear(0.5),
+    ear(-0.5),
+  ].map(glazed)
+  return join([body, ...knot])
+    .rotateY(0.2)
+    .translate(x, RUG_HEIGHT + 0.002, z)
+}
+
 /*
  * A guest room's bin: a small tin can, open at the top, so that one sees how
  * full it is from above.

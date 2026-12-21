@@ -272,6 +272,13 @@ describe("what someone is seen doing", () => {
       ...{ holds: "pillow", holdsKey: true },
     })
   })
+
+  it("is holding a bag of rubbish", () => {
+    const bags = { "bag-a": { kind: "carried", by: "ann" } } as const
+    const state: GameState = { ...withPlayers(apart, apart), bags }
+    expect(deed(state, "player", "ann").holds).toBe("bag")
+    expect(deed(state, "player", "bob").holds).toBeNull()
+  })
 })
 
 it("has a key in the hand that the body doesn't hide from the camera", () => {

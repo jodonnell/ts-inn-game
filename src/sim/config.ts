@@ -24,6 +24,8 @@ export type Config = Readonly<{
   mudWorkSteps: number
   /** How many things a trash can holds. */
   binHolds: number
+  /** How wide and deep a bag of rubbish is, taken out of a can. */
+  bagSize: Readonly<{ width: number; height: number }>
   /**
    * Where interact could both tap and clean, holding it for this many steps
    * cleans, and letting go sooner taps.
@@ -54,11 +56,13 @@ export type Config = Readonly<{
     /** A room that was ready. The others are added to it. */
     ready: number
     couldChoose: number
-    /** Below zero, as is the next. It counts once, however often they did. */
+    /** Below zero, as are the next. It counts once, however often they did. */
     complained: number
     longWait: number
     /** Somebody came into their room once they had settled in. */
     disturbed: number
+    /** For a bag of rubbish lying where they were. */
+    sawBag: number
     /** However it went, it is never worth less or more than these. */
     least: number
     most: number
@@ -120,6 +124,8 @@ export const CONFIG: Config = {
   // 2 seconds
   mudWorkSteps: 40,
   binHolds: 3,
+  // 24 by 20 px
+  bagSize: { width: 2400, height: 2000 },
   // A quarter of a second
   tapSteps: 5,
   // 32 px
@@ -144,6 +150,7 @@ export const CONFIG: Config = {
       complained: -2,
       longWait: -1,
       disturbed: -1,
+      sawBag: -1,
     },
     ...{ least: 1, most: 5 },
   },

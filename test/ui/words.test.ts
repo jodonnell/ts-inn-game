@@ -255,6 +255,20 @@ describe("the words of hints", () => {
     ])
   })
 
+  it("say there is a bag to take out of the bin, to put down and to pick up", () => {
+    const hints = (words: typeof en) => [
+      words.tap({ kind: "takeOut" }),
+      words.tap({ kind: "putDown", thing: "bag" }),
+      words.tap({ kind: "pickUp", thing: "bag" }),
+    ]
+    expect(hints(en)).toEqual([
+      ...["Take out the bag", "Put down the bag", "Pick up the bag"],
+    ])
+    expect(hints(es)).toEqual([
+      ...["Sacar la bolsa", "Dejar la bolsa", "Recoger la bolsa"],
+    ])
+  })
+
   it("say what holding does, how it goes, and what is left", () => {
     const jobs = ["mud", "bed"] as const
     expect([en.hold(), es.hold()]).toEqual(["Hold", "Mantén"])
@@ -364,6 +378,9 @@ it("has every word in both languages, none of them the same", () => {
         words.tap({ kind: "throwAway", thing }),
       ]),
       words.tap({ kind: "binFull" }),
+      words.tap({ kind: "takeOut" }),
+      words.tap({ kind: "putDown", thing: "bag" }),
+      words.tap({ kind: "pickUp", thing: "bag" }),
       ...[0, 1, 2, 3, 4, 5, 6].map((days) => date(days * day)),
       ...[1, 2, 3].map((seasons) => date(seasons * 31 * day)),
     ]
@@ -417,6 +434,7 @@ describe.each([
       "The bed wasn't made, and there was still stuff on the floor.",
       "They waited a long time.",
       "Somebody came into their room after they had settled in.",
+      "They saw a bag of rubbish.",
     ],
     ["2 out of 5 stars", "1 out of 5 stars"],
     [
@@ -441,6 +459,7 @@ describe.each([
       "La cama estaba sin hacer y había cosas tiradas por el suelo.",
       "Esperó mucho tiempo.",
       "Alguien entró en su habitación cuando ya se había instalado.",
+      "Vio una bolsa de basura.",
     ],
     ["2 de 5 estrellas", "1 de 5 estrellas"],
     [
@@ -466,7 +485,7 @@ describe.each([
     it("gives each reason for the stars, and reads them out", () => {
       const all = [
         ...["couldChoose", "bed", "floor", "both"],
-        ...["longWait", "disturbed"],
+        ...["longWait", "disturbed", "sawBag"],
       ] as const
       expect(all.map(words.reason)).toEqual(reasons)
       expect([2, 1].map(words.stars)).toEqual(stars)

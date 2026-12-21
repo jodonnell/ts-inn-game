@@ -48,3 +48,11 @@ it("gives a game that can be gone on with, and back the same one", () => {
     expect(swapPlayers(swapped)).toEqual(state)
   }
 })
+
+it("swaps who carries a bag", () => {
+  const [game] = played
+  const bags = { "bag-a": { kind: "carried", by: "ann" } } as const
+  expect(swapPlayers({ ...game, bags }).bags).toEqual({
+    "bag-a": { kind: "carried", by: "bob" },
+  })
+})

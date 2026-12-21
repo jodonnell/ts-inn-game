@@ -5,8 +5,7 @@ import type { ChoiceId, LineId } from "@/src/sim/dialogue"
 import type { Job } from "@/src/sim/jobs"
 import type { Wrong } from "@/src/sim/state"
 import type { Reason } from "@/src/sim/stays"
-import type { Carried, Rubbish } from "@/src/sim/litter"
-import type { Litter } from "@/src/sim/world"
+import type { Carried, Lying, Rubbish } from "@/src/sim/litter"
 import type { SaveProblem } from "@/src/save/format"
 import type { BringInProblem } from "@/src/session/menu"
 import type { RoomProblem } from "@/src/session/room"
@@ -16,14 +15,16 @@ type AboutRoom = "giveKey" | "takeKey" | "returnKey"
 
 /** What a tap would do, with the number of the room it is about. */
 export type TapHint =
-  | Readonly<{ kind: "talk" | "openDoor" | "closeDoor" | "binFull" }>
+  | Readonly<{
+      kind: "talk" | "openDoor" | "closeDoor" | "binFull" | "takeOut"
+    }>
   | Readonly<{
       kind: AboutRoom
       room: string
       /** Whether it is the master bedroom: the number alone doesn't say so. */
       isMaster: boolean
     }>
-  | Readonly<{ kind: "pickUp"; thing: Litter["kind"] }>
+  | Readonly<{ kind: "pickUp"; thing: Lying["kind"] }>
   | Readonly<{ kind: "putDown"; thing: Carried }>
   | Readonly<{ kind: "putBack"; thing: "pillow" }>
   | Readonly<{ kind: "throwAway"; thing: Rubbish }>
@@ -204,7 +205,7 @@ type Language = Readonly<{
   /** On the door of a guest who has settled in. */
   doNotDisturb: string
   /** What a tap would do with something on the floor. */
-  pickUp: Texts<Litter["kind"]>
+  pickUp: Texts<Lying["kind"]>
   /** And with something in hand, with nothing else to act on. */
   putDown: Texts<Carried>
   /** And with it in hand where it belongs. */
@@ -308,6 +309,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       both: "The bed wasn't made, and there was still stuff on the floor.",
       longWait: "They waited a long time.",
       disturbed: "Somebody came into their room after they had settled in.",
+      sawBag: "They saw a bag of rubbish.",
     },
     stars: "{{stars}} out of 5 stars",
     notMadeUp: "Room {{room}} isn't made up. It pays {{price}}.",
@@ -320,6 +322,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       openDoor: "Open the door",
       closeDoor: "Close the door",
       binFull: "The bin is full",
+      takeOut: "Take out the bag",
     },
     tapMaster: {
       giveKey: "Give the Room {{room}} key, for the master bedroom",
@@ -333,11 +336,13 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       pillow: "Pick up the pillow",
       bottle: "Pick up the bottle",
       tray: "Pick up the tray",
+      bag: "Pick up the bag",
     },
     putDown: {
       pillow: "Put down the pillow",
       bottle: "Put down the bottle",
       tray: "Put down the tray",
+      bag: "Put down the bag",
     },
     putBack: { pillow: "Put the pillow back" },
     throwAway: {
@@ -609,6 +614,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       both: "La cama estaba sin hacer y había cosas tiradas por el suelo.",
       longWait: "Esperó mucho tiempo.",
       disturbed: "Alguien entró en su habitación cuando ya se había instalado.",
+      sawBag: "Vio una bolsa de basura.",
     },
     stars: "{{stars}} de 5 estrellas",
     notMadeUp:
@@ -623,6 +629,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       openDoor: "Abrir la puerta",
       closeDoor: "Cerrar la puerta",
       binFull: "La papelera está llena",
+      takeOut: "Sacar la bolsa",
     },
     tapMaster: {
       giveKey: "Dar la llave de la habitación {{room}}, la principal",
@@ -636,11 +643,13 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       pillow: "Recoger la almohada",
       bottle: "Recoger la botella",
       tray: "Recoger la bandeja",
+      bag: "Recoger la bolsa",
     },
     putDown: {
       pillow: "Dejar la almohada",
       bottle: "Dejar la botella",
       tray: "Dejar la bandeja",
+      bag: "Dejar la bolsa",
     },
     putBack: { pillow: "Devolver la almohada a la cama" },
     throwAway: {

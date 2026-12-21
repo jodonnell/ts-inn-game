@@ -175,6 +175,34 @@ describe("the hints", () => {
     }
   })
 
+  it("offer to take the bag out of a bin with anything in it, and name the bag", () => {
+    const bin = innWorld.rooms["room-2"].bin!
+    const besideBin = { x: bin.x - CONFIG.reach / 2, y: bin.y + bin.height / 2 }
+    const state = gameWith({ ann: { place: besideBin } })
+    const withFill = { ...state, bins: { ...state.bins, "room-2": 1 } }
+    const { x, y, width, height } = bin
+    expect(hudFor(withFill)).toMatchObject({
+      tap: { kind: "takeOut" },
+      marks: [{ kind: "bin", id: "room-2", area: { x, y, width, height } }],
+    })
+    const empty = { ...state, bins: { ...state.bins, "room-2": 0 } }
+    expect(hudFor(empty)?.tap).toBeNull()
+    const carried = { kind: "carried", by: "ann" } as const
+    const held = { ...state, bags: { "bag-a": carried } }
+    expect(hudFor(held)?.tap).toEqual({ kind: "putDown", thing: "bag" })
+    const { width: w, height: h } = CONFIG.bagSize
+    const lying = {
+      kind: "floor",
+      x: besideBin.x - w / 2,
+      y: besideBin.y - h / 2,
+    } as const
+    const put = { ...withFill, bags: { "bag-a": lying } } as const
+    expect(hudFor(put)).toMatchObject({
+      tap: { kind: "pickUp", thing: "bag" },
+      marks: [{ kind: "litter", id: "bag-a" }],
+    })
+  })
+
   it("offer a key only to the player who carries it", () => {
     const state = (carrier: string) =>
       gameWith(

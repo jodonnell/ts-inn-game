@@ -325,8 +325,8 @@ const room2: RoomPlan = {
     toBathroom("room-2"),
   ],
   fixtures: [{ ...bed, id: "bed-2", startsDone: false }],
-  // With room for the bottle and the tray, until bags can be taken out of it:
-  // docs/trash-plan.md, item 3
+  // With room for the bottle and the tray. With 2, the story tests' times can't
+  // be met: docs/open-questions.md, "Trash plan"
   bin: { ...guestRoomShape.bin!, startsWith: 1 },
   // In the open, and never in reach together with the door or the settled guest
   litter: [

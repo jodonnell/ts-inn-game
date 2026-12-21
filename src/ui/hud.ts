@@ -168,6 +168,7 @@ const tapMarkOf = (
     }
     case "throwAway":
     case "binFull":
+    case "takeOut":
       return {
         ...{ kind: "bin", id: tap.room },
         area: areaOf(world.rooms[tap.room].bin!),
@@ -254,6 +255,7 @@ const hintFor = (
     case "throwAway":
       return { kind: tap.kind, thing: tap.thing }
     case "binFull":
+    case "takeOut":
       return { kind: tap.kind }
     default:
       return { kind: tap.kind, ...named(tap.room) }

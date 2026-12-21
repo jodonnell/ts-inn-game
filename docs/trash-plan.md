@@ -45,10 +45,13 @@ Each item that changes what is saved raises `VERSION` and `SAVE_VERSION`, with n
       can takes no more, and the hint says "The bin is full". The pillow can't go in.
       Done so: room 2's can starts with 1, not 2, until bags come, as the story tests' times allow no trip to
       room 1's can. Rubbish goes in any guest room's can.
-- [ ] 3 **Bags.** E at a can with empty hands takes out its bag, if anything is in it. The bag is carried, put
+- [x] 3 **Bags.** E at a can with empty hands takes out its bag, if anything is in it. The bag is carried, put
       down and picked up like the rest, and drawn. A bag lying in a room a guest is in costs their stay a star,
       once, with a reason the report gives ("saw a bag of rubbish").
       Room 2's can then starts with 2 again, as decided, checked against the story tests' times.
+      Done so: room 2's can still starts with 1, as with 2 two story tests' times can't be met (measured in
+      docs/open-questions.md). A guest sees a bag in any room they stand in. Bags are drawn as dark green
+      sacks, tied at the top.
 - [ ] 4 **Out to the street bin.** The front door opens and closes with E, as other doors do, onto a strip of
       street with a big bin. The street is drawn and lit, and the camera frames it. E at the bin with a bag gets
       rid of it. Guests come in as now.

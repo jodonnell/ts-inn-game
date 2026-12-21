@@ -374,7 +374,7 @@ test("carries the pillow with E, and puts it back on the bed with E", async ({
   await expect(page.getByText("Make the bed")).toBeVisible()
 })
 
-test("carries the bottle and the tray to the bin with E, which fills up", async ({
+test("carries the bottle and the tray to the bin with E, which fills up, and its bag", async ({
   page,
 }) => {
   test.slow()
@@ -393,7 +393,12 @@ test("carries the bottle and the tray to the bin with E, which fills up", async 
     ["tray", "tray-1"],
   ] as const) {
     await pickUp(page, kind)
-    await expect(page.getByText(`Put down the ${kind}`)).toBeVisible()
+    // In hand: by the bin, it already offers to go in it.
+    await expect(
+      page.getByText(
+        new RegExp(`Put down the ${kind}|Put the ${kind} in the bin`),
+      ),
+    ).toBeVisible()
     await walkUpTo(page, byBin, `Put the ${kind} in the bin`)
     await page.keyboard.press("e")
     await expect
@@ -401,6 +406,19 @@ test("carries the bottle and the tray to the bin with E, which fills up", async 
       .toEqual({ kind: "putAway" })
   }
   expect(await fill()).toBe(first + 2)
+
+  // Its bag is taken out, carried, put down and picked up again.
+  await expect(page.getByText("Take out the bag")).toBeVisible()
+  const bag = async () => Object.values((await getState(page)).bags)
+  await page.keyboard.press("e")
+  await expect.poll(bag).toEqual([{ kind: "carried", by: "p1" }])
+  expect(await fill()).toBe(0)
+  await expect(page.getByText("Put down the bag")).toBeVisible()
+  await page.keyboard.press("e")
+  await expect.poll(async () => (await bag())[0]?.kind).toBe("floor")
+  await expect(page.getByText("Pick up the bag")).toBeVisible()
+  await page.keyboard.press("e")
+  await expect.poll(async () => (await bag())[0]?.kind).toBe("carried")
 })
 
 test("the opening scene locks the controls, and E skips it", async ({

@@ -1,4 +1,5 @@
 import { innPlan } from "@/src/sim/rooms"
+import { CONFIG } from "@/src/sim/config"
 import type { GameState } from "@/src/sim/state"
 import {
   buildWorld,
@@ -80,6 +81,12 @@ export const movedInto = (
           .flatMap(({ litter }) => litter)
           .find((thing) => thing.id === id)!
         return [id, moved(at, middleOf({ ...at, width, height }))]
+      }),
+    ),
+    bags: Object.fromEntries(
+      Object.entries(state.bags).map(([id, at]) => {
+        if (at.kind !== "floor") return [id, at]
+        return [id, moved(at, middleOf({ ...at, ...CONFIG.bagSize }))]
       }),
     ),
   }

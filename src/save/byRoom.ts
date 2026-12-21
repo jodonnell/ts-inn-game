@@ -71,6 +71,10 @@ export const placedByRoom = (world: World, state: GameState) => ({
     kind: "floor",
     ...byRoom(world, lying, middleOf({ ...lying, ...sizeOf(world, id) })),
   })),
+  bags: withThingsPlaced(state.bags, (_, lying) => ({
+    kind: "floor",
+    ...byRoom(world, lying, middleOf({ ...lying, ...CONFIG.bagSize })),
+  })),
 })
 
 /** Where something kept by its room is in this inn. */
@@ -197,6 +201,10 @@ export const placedInInn =
       }),
       litter: withThingsPlaced(
         (state.litter ?? {}) as Readonly<Record<string, unknown>>,
+        (_, lying) => inInn(world, lying as unknown as RoomPlace),
+      ),
+      bags: withThingsPlaced(
+        (state.bags ?? {}) as Readonly<Record<string, unknown>>,
         (_, lying) => inInn(world, lying as unknown as RoomPlace),
       ),
     }

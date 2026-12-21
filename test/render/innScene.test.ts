@@ -1476,6 +1476,38 @@ describe("what players judge a room by", () => {
     expect(meshOf(scene, pillow.id).castShadow).toBe(false)
   })
 
+  it("is each bag where it is: on a floor in view, in a hand, or gone", () => {
+    const { x, y } = at("room-2", 12, 11)
+    const lying = { kind: "floor", x, y } as const
+    const carried = { kind: "carried", by: "bob" } as const
+    const places = { ann: room2, bob: room2 }
+    const withBags = (bags: GameState["bags"]) => game(places, { bags })
+    const { scene, show } = sceneOf(withBags({ "bag-a": lying }))
+    expect(shownIn(scene)).toContain("bag-a")
+    scene.updateMatrixWorld()
+    const box = new Box3().setFromObject(find(scene, "bag-a"))
+    const { width, height } = CONFIG.bagSize
+    const middle = toSpace({ x: x + width / 2, y: y + height / 2 })
+    const { x: east, z: south } = box.getCenter(new Vector3())
+    expect(Math.hypot(east - middle.x, south - middle.z)).toBeLessThan(0.1)
+    expect((find(scene, "bag-a") as Mesh).castShadow).toBe(true)
+
+    const both = { "bag-a": lying, "bag-b": carried }
+    show(later(still(withBags(both))), "ann")
+    expect(shownIn(scene)).toEqual(expect.arrayContaining(["bag-a", "bag-b"]))
+    const held = spotOf(scene, "bag-b").sub(spotOf(scene, "bob"))
+    expect(held.y).toBeGreaterThan(0.5)
+    expect(Math.hypot(held.x, held.z)).toBeLessThan(0.7)
+    expect((find(scene, "bag-b") as Mesh).castShadow).toBe(false)
+
+    show(still(withBags({ "bag-b": carried })), "ann")
+    expect(shownIn(scene)).not.toContain("bag-a")
+    // Nobody sees it in a room they aren't in.
+    show(still(game({ ann: room1, bob: room2 }, { bags: both })), "ann")
+    expect(shownIn(scene)).not.toContain("bag-a")
+    expect(shownIn(scene)).not.toContain("bag-b")
+  })
+
   it("is the pillow back on its bed, made or not, once it is put back", () => {
     const back = { kind: "putAway" } as const
     const onBed = (done: boolean, at: GameState["litter"][string]) => {
@@ -2528,6 +2560,17 @@ describe("the things the scene is made of", () => {
     const freed = [...parts].map((part) => vi.spyOn(part, "dispose"))
     inn.dispose()
     for (const spy of freed) expect(spy).toHaveBeenCalledOnce()
+  })
+
+  it("free the shape of bags, also once no bag is left", () => {
+    const inn = createInnScene(innWorld)
+    const carried = { kind: "carried", by: "ann" } as const
+    inn.show(still(game({ ann: hall }, { bags: { "bag-a": carried } })), "ann")
+    const shape = (find(inn.scene, "bag-a") as Mesh).geometry
+    inn.show(still(game({ ann: hall })), "ann")
+    const freed = vi.spyOn(shape, "dispose")
+    inn.dispose()
+    expect(freed).toHaveBeenCalledOnce()
   })
 
   it("are freed even if nobody uses them any more", () => {

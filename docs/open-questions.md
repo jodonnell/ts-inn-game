@@ -258,3 +258,23 @@
   five story tests about how long that takes failed. Decided by the orchestrator: room 2's starts with 1 until
   bags come (item 3), and the newcomer of the story tests stops to think before each thing they pick up, not
   again before putting it away.
+- (3) Room 2's can still starts with 1, not 2: with 2, two story tests can't be met without loosening them.
+  With 2 the bottle fills it, so the tray needs the bag taken out, put down by the can, and picked up again
+  once all else is put away (kept in hand, where no guest minds it). Measured:
+  - The newcomer who stops 3 s before each thing they pick up has the room made up at step 1664 instead of
+    1482: 9.1 s more, of which 6 s are the two extra stops (before taking out the bag, and before picking it
+    up again) and 3 s the taps and steps. With 1 the guest had waited 1727 of the 1800 steps of a long wait,
+    so 3.65 s were left; with 2 they reach a long wait and lose a star.
+  - Two who make it up together while the guest looks: the guest gives up at step 620. With Ann taking out
+    the bag and Bob doing the bottle as well, it is made up at step 645, 25 steps (1.25 s) too late.
+    Default: 1. To have 2, one of those stories would have to change: the newcomer not stopping before bags,
+    or the guest being given longer to look (`inspectSteps`).
+- (3) A bag in hand doesn't leave a room not ready; one lying on any floor does, as anything lying there.
+  Default: so.
+- (3) A guest sees a bag lying in whatever room they stand in, the lobby, the hallway and bathrooms included,
+  whatever they are doing, and loses a star for it once. Default: so.
+- (3) A bag's id is its bin's room and the step it was taken out at (`bag-room-2-412`), as only one can be
+  taken out of a bin in a step; no counter is kept. Default: so.
+- (3) E at a bin with a bag in hand puts the bag down there; a bag never goes back in a bin. Default: so.
+- (3) Taking out a bag, and putting it down, make no sound; picking it up rustles, as other things do.
+  Default: so.

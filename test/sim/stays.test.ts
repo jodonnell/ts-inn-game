@@ -44,6 +44,13 @@ describe("how the stay of a guest went", () => {
     expect(stayOf({ ...guest, waited: longWaitSteps - 1 })?.stars).toBe(4)
   })
 
+  it("is a star less if they saw a bag of rubbish", () => {
+    expect(stayOf({ ...guest, sawBag: true })).toEqual({
+      ...{ stars: 4 + CONFIG.stars.sawBag, reasons: ["sawBag"] },
+    })
+    expect(CONFIG.stars.sawBag).toBe(-1)
+  })
+
   it("has what each is worth in the config", () => {
     const stars = { ready: 3, couldChoose: 1.5, complained: -0.5, longWait: -1 }
     const config = { ...CONFIG, stars: { ...CONFIG.stars, ...stars } }
@@ -69,6 +76,9 @@ describe("how the stay of a guest went", () => {
     expect(stayOf(slow)).toEqual({ stars: 1, reasons: ["both", "longWait"] })
     expect(stayOf({ ...slow, ...chosen })).toEqual({
       ...{ stars: 2, reasons: ["couldChoose", "both", "longWait"] },
+    })
+    expect(stayOf({ ...slow, ...chosen, sawBag: true })).toEqual({
+      ...{ stars: 1, reasons: ["couldChoose", "both", "longWait", "sawBag"] },
     })
   })
 

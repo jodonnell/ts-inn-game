@@ -1,7 +1,8 @@
 import { CONFIG, type Config } from "./config"
 import { DIALOGUE, type LineId } from "./dialogue"
-import { isCarried as canCarry } from "./litter"
+import { bagIdOf, isCarried as canCarry } from "./litter"
 import type {
+  Bag,
   FixtureState,
   GameState,
   Guest,
@@ -33,6 +34,8 @@ import {
  */
 
 type Is<T> = (data: unknown) => data is T
+
+type Size = Readonly<{ width: number; height: number }>
 
 /** Every field of a type, also those that can be missing. */
 type Fields<T> = { readonly [K in keyof T]-?: Is<T[K]> }
@@ -106,7 +109,7 @@ const isPlan = keyOf<Guest["plan"]>({
 const WRONG: Readonly<Record<Wrong, 0>> = { bed: 0, floor: 0, both: 0 }
 const isWrong = keyOf(WRONG)
 const isReason = keyOf<Reason>({
-  ...{ couldChoose: 0, ...WRONG, longWait: 0, disturbed: 0 },
+  ...{ couldChoose: 0, ...WRONG, longWait: 0, disturbed: 0, sawBag: 0 },
 })
 
 /**
@@ -169,6 +172,7 @@ export const stateOf = (
     sinceMud: whole(0, config.mudEvery - 1),
     waited: orNull(whole(0, config.longWaitSteps)),
     disturbed: maybe(isTrue),
+    sawBag: maybe(isTrue),
     through: maybe(
       where(
         recordOf<NonNullable<Guest["through"]>>({
@@ -187,26 +191,39 @@ export const stateOf = (
 
   const fixtures = Object.values(world.rooms).flatMap((room) => room.fixtures)
   const litter = Object.values(world.rooms).flatMap((room) => room.litter)
+  const litterIds = idsOf(litter)
   type Lying = Extract<Whereabouts, { kind: "floor" }>
-  /**
-   * On a floor of the inn, with its middle in a room, or put away. Only what is
-   * carried can be in hand.
-   */
-  const isWhereabouts = ({ width, height, kind }: Litter): Is<Whereabouts> => {
-    const isLying = where(
+  /** On a floor of the inn, with its middle in a room, if it is this size. */
+  const isLyingOf = ({ width, height }: Size): Is<Lying> =>
+    where(
       recordOf<Lying>({ kind: keyOf({ floor: 0 }), x: isWhole, y: isWhole }),
       ({ x, y }) => isInRoom(middleOf({ x, y, width, height })),
     )
-    const isCarried = recordOf<Extract<Whereabouts, { kind: "carried" }>>({
-      kind: keyOf({ carried: 0 }),
-      by: isId,
-    })
+  const isCarried = recordOf<Extract<Whereabouts, { kind: "carried" }>>({
+    kind: keyOf({ carried: 0 }),
+    by: isId,
+  })
+  /** On a floor, or put away. Only what is carried can be in hand. */
+  const isWhereabouts = (thing: Litter): Is<Whereabouts> => {
+    const isLying = isLyingOf(thing)
     const isPutAway = recordOf<Extract<Whereabouts, { kind: "putAway" }>>({
       kind: keyOf({ putAway: 0 }),
     })
     return (data): data is Whereabouts =>
-      isLying(data) || (canCarry(kind) && isCarried(data)) || isPutAway(data)
+      isLying(data) ||
+      (canCarry(thing.kind) && isCarried(data)) ||
+      isPutAway(data)
   }
+  const isBagLying = isLyingOf(config.bagSize)
+  const isBag: Is<Bag> = (data): data is Bag =>
+    isBagLying(data) || isCarried(data)
+  /** Bags by their ids, which no thing of the inn has. */
+  const isBags: Is<GameState["bags"]> = (data): data is GameState["bags"] =>
+    isRecord(data) &&
+    Object.keys(data).length <= MOST_IN_LIST &&
+    Object.entries(data).every(
+      ([id, bag]) => isId(id) && !litterIds.has(id) && isBag(bag),
+    )
   const isFixture = (workSteps: number) =>
     where(
       recordOf<FixtureState>({
@@ -256,6 +273,7 @@ export const stateOf = (
         ),
       ),
     ),
+    bags: isBags,
     keys: recordOf(
       Object.fromEntries(
         Object.keys(world.guestRooms).map((room) => [room, isHolder]),
@@ -282,12 +300,25 @@ export const stateOf = (
   if (!isState(data)) return null
 
   const { step, playFrom, players, keys, mud, guests, litter: things } = data
+  const { bags } = data
+  const binRooms = Object.keys(world.rooms).filter(
+    (room) => world.rooms[room].bin,
+  )
+  /** Taken out of a room's bin at a step before this one: see `bagIdOf`. */
+  const isBagIdOf = (id: string) =>
+    binRooms.some((room) => {
+      const before = bagIdOf(room, 0).slice(0, -1)
+      const at = id.slice(before.length)
+      return (
+        id.startsWith(before) && /^(0|[1-9]\d*)$/.test(at) && Number(at) < step
+      )
+    })
   const { payments, report } = data
   const hasReport = isReport(report)
   const ids = { player: idsOf(players), guest: idsOf(guests) }
   const talkedTo = players.flatMap(({ talk }) => talk?.guest ?? [])
-  const carriers = Object.values(things).flatMap((at) =>
-    at.kind === "carried" ? [at.by] : [],
+  const carriers = [...Object.values(things), ...Object.values(bags)].flatMap(
+    (at) => (at.kind === "carried" ? [at.by] : []),
   )
   const content = idsOf(guests.filter(({ wrong }) => wrong === null))
   // In one pass, as this runs on every state that another player sends.
@@ -302,6 +333,7 @@ export const stateOf = (
     idsOf([...fixtures, ...mud]).size === fixtures.length + mud.length &&
     talkedTo.every((id) => ids.guest.has(id)) &&
     new Set(talkedTo).size === talkedTo.length &&
+    Object.keys(bags).every(isBagIdOf) &&
     // Each carries one thing at a time.
     carriers.every((id) => ids.player.has(id)) &&
     new Set(carriers).size === carriers.length &&

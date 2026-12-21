@@ -73,7 +73,7 @@ const rooms = () =>
     }),
   )
 
-/** Of version 7, as a save writes it */
+/** Of version 8, as a save writes it */
 const SHAPE = [
   "bins.room-1: number",
   "bins.room-2: number",
@@ -181,7 +181,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 7,
+    version: 8,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 112000, y: 44800 },

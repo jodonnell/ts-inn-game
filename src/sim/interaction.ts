@@ -8,6 +8,7 @@ import {
   litterIn,
   putBackTapOf,
   putDownTapOf,
+  takeOutTapOf,
   type LitterTap,
 } from "./litter"
 import { nearest, nearestInReach } from "./reach"
@@ -58,9 +59,11 @@ const tapTarget = (
   if (isBehindCounter(world, place)) return guest?.tap ?? null
   const held = carriedBy(state, player.id)
   if (held === undefined) {
-    const lying = litterIn(world, state, room)
+    const lying = litterIn(world, state, room, config)
     const thing = nearestInReach(place, lying, config)
     if (thing) return { kind: "pickUp", id: thing.id }
+    const bag = takeOutTapOf(world, state, place, config)
+    if (bag) return bag
   } else {
     const back =
       putBackTapOf(world, held, place, config) ??
@@ -76,7 +79,7 @@ const tapTarget = (
   })
   const door = nearestInReach(place, doors, config)?.tap
   if (door) return door
-  return held === undefined ? null : putDownTapOf(world, held)
+  return held === undefined ? null : putDownTapOf(world, state, held)
 }
 
 /**

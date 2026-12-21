@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { Box3, type BufferAttribute } from "three"
 import { areaOf } from "@/src/render/areas"
-import { BIN_RIM, litterShape, rubbishIn } from "@/src/render/litter"
+import { BIN_RIM, bagShape, litterShape, rubbishIn } from "@/src/render/litter"
 import { FURNITURE } from "@/src/render/furniture"
 import { join } from "@/src/render/shapes"
 import { RUG_HEIGHT } from "@/src/render/rugs"
@@ -76,5 +76,32 @@ describe("a bin", () => {
     expect(tops[0].max.y).toBeLessThan(BIN_RIM)
     expect(tops.at(-1)!.max.y).toBeGreaterThan(BIN_RIM)
     expect(tops.at(-1)!.max.y).toBeLessThan(BIN_RIM + 0.15)
+  })
+})
+
+describe("a bag of rubbish", () => {
+  const { width, height } = CONFIG.bagSize
+  const area = areaOf({ x: 0, y: 0, width, height }, CONFIG)
+  const shape = bagShape(area)
+  const places = shape.getAttribute("position") as BufferAttribute
+  const { min, max } = new Box3().setFromBufferAttribute(places)
+
+  it("fills its place, as that is what one can reach", () => {
+    for (const [low, high, from, size] of [
+      [min.x, max.x, area.x, area.width],
+      [min.z, max.z, area.z, area.depth],
+    ]) {
+      expect(low).toBeGreaterThanOrEqual(from)
+      expect(high).toBeLessThanOrEqual(from + size)
+      expect(high - low).toBeGreaterThan(0.75 * size)
+    }
+  })
+
+  it("stands on the floor, higher than the litter and lower than a bin", () => {
+    expect(min.y).toBeGreaterThanOrEqual(RUG_HEIGHT)
+    expect(min.y).toBeLessThan(RUG_HEIGHT + 0.02)
+    expect(max.y).toBeGreaterThan(0.3)
+    expect(max.y).toBeLessThan(BIN_RIM)
+    expect(places.count / 3).toBeLessThan(3000)
   })
 })

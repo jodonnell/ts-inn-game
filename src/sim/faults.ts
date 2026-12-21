@@ -2,7 +2,7 @@ import { litterIn, outOfPlaceIn } from "./litter"
 import type { GameState, Wrong } from "./state"
 import type { Rect, World } from "./world"
 
-type Around = Pick<GameState, "fixtures" | "litter">
+type Around = Pick<GameState, "fixtures" | "litter" | "bags">
 
 const undoneIn = ({ rooms }: World, { fixtures }: Around, room: string) =>
   rooms[room].fixtures.filter(({ id }) => !fixtures[id].done)

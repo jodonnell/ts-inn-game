@@ -12,7 +12,7 @@ import {
 import { minuteOfDayAt, playStepAt } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { sceneStrikes } from "@/src/sim/scene"
-import type { GameState, KeyHolder } from "@/src/sim/state"
+import type { GameState, KeyHolder, Whereabouts } from "@/src/sim/state"
 import { stormStrengthAt, strikesOf } from "@/src/sim/storm"
 import {
   middleOf,
@@ -33,7 +33,7 @@ import { bedsIn, inBedAt } from "./inBed"
 import { roomsInView } from "@/src/sim/doors"
 import { partsByWall, setsInView } from "./inView"
 import { createLights, shadeWindowLight } from "./lights"
-import { litterShape, rubbishIn } from "./litter"
+import { bagShape, litterShape, rubbishIn } from "./litter"
 import { openingAt } from "./opening"
 import { screenShapes } from "./ornaments"
 import type { Quality } from "./quality"
@@ -334,33 +334,75 @@ export const createInnScene = (
     }),
   )
   /**
-   * On a floor, by its room's light, casting a shadow only in the room one is
-   * in, as everything there does. In hand, like a key: lit as one, and with no
-   * shadow, which beside whoever carries it would look like mud.
+   * The bags taken out of bins, by their ids. They are made during play, so
+   * each has a mesh only from when it is first seen, of one shape made now.
+   */
+  const bagShapeOf = (() => {
+    const { width, height } = config.bagSize
+    const { width: across, depth } = areaOf(
+      { x: 0, y: 0, width, height },
+      config,
+    )
+    return bagShape({ x: -across / 2, z: -depth / 2, width: across, depth })
+  })()
+  const bags = new Map<string, Mesh>()
+
+  /**
+   * Shows one thing or bag where it is. On a floor, by its room's light,
+   * casting a shadow only in the room one is in, as everything there does. In
+   * hand, like a key: lit as one, and with no shadow, which beside whoever
+   * carries it would look like mud.
+   */
+  const showThing = (
+    mesh: Mesh,
+    at: Whereabouts,
+    { width, height }: Readonly<{ width: number; height: number }>,
+    maps: readonly string[],
+    own: string,
+  ) => {
+    if (at.kind === "floor") {
+      const middle = { x: at.x + width / 2, y: at.y + height / 2 }
+      const room = roomAt(world, middle)
+      mesh.visible = maps.includes(room)
+      mesh.material = materialOf(room)
+      mesh.castShadow = room === own
+      mesh.position.copy(toSpace(middle, 0, config))
+      return
+    }
+    const hand =
+      at.kind === "carried" && crowd.keyOf({ kind: "player", id: at.by })
+    mesh.visible = Boolean(hand)
+    if (!hand) return
+    mesh.material = material
+    mesh.castShadow = false
+    mesh.position.copy(hand).add(BELOW_HAND)
+  }
+
+  /**
+   * Everything that lay on a floor at first, and every bag, where it is. A bag
+   * gets a mesh when it is first seen, and loses it once it is gone.
    */
   const showThings = (
-    { litter }: GameState,
+    state: GameState,
     maps: readonly string[],
     own: string,
   ) => {
     for (const { thing, mesh } of things) {
-      const at = litter[thing.id]
-      if (at.kind === "floor") {
-        const middle = { x: at.x + thing.width / 2, y: at.y + thing.height / 2 }
-        const room = roomAt(world, middle)
-        mesh.visible = maps.includes(room)
-        mesh.material = materialOf(room)
-        mesh.castShadow = room === own
-        mesh.position.copy(toSpace(middle, 0, config))
-        continue
+      showThing(mesh, state.litter[thing.id], thing, maps, own)
+    }
+    for (const [id, mesh] of bags) {
+      if (Object.hasOwn(state.bags, id)) continue
+      inn.remove(mesh)
+      bags.delete(id)
+    }
+    for (const id in state.bags) {
+      let mesh = bags.get(id)
+      if (!mesh) {
+        mesh = meshOf(bagShapeOf, id)
+        bags.set(id, mesh)
+        inn.add(mesh)
       }
-      const hand =
-        at.kind === "carried" && crowd.keyOf({ kind: "player", id: at.by })
-      mesh.visible = Boolean(hand)
-      if (!hand) continue
-      mesh.material = material
-      mesh.castShadow = false
-      mesh.position.copy(hand).add(BELOW_HAND)
+      showThing(mesh, state.bags[id], config.bagSize, maps, own)
     }
   }
 
@@ -616,6 +658,8 @@ export const createInnScene = (
           object instanceof Mesh && !(object instanceof SkinnedMesh)
         if (isOurs) shapes.add(object.geometry)
       })
+      // Bags come and go, and their shape is kept for the next.
+      shapes.add(bagShapeOf)
       shapes.forEach((shape) => shape.dispose())
       for (const each of [surfaces, shine, lights, surroundings, crowd]) {
         each.dispose()

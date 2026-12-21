@@ -6,7 +6,13 @@ import { inputOf, type Inputs, type PlayerInput } from "./input"
 import { interactionsOf } from "./interaction"
 import { stepJobs } from "./jobs"
 import { tapKey, withoutKeyOf, type KeyTap } from "./keys"
-import { tapLitter, throwAway, withoutLitterOf, type LitterTap } from "./litter"
+import {
+  tapLitter,
+  takeOut,
+  throwAway,
+  withoutLitterOf,
+  type LitterTap,
+} from "./litter"
 import { stepPress } from "./press"
 import { stepReader, stepReport } from "./report"
 import { stepScene } from "./scene"
@@ -93,7 +99,14 @@ const stepPlayer = (
 /** What several players can act on in the same step. */
 type Shared = Pick<
   GameState,
-  "players" | "keys" | "litter" | "bins" | "doors" | "guests" | "payments"
+  | "players"
+  | "keys"
+  | "litter"
+  | "bins"
+  | "bags"
+  | "doors"
+  | "guests"
+  | "payments"
 >
 
 /**
@@ -103,7 +116,7 @@ type Shared = Pick<
  */
 const settle = (
   world: World,
-  { keys, litter, bins, doors, guests, payments }: GameState,
+  { step, keys, litter, bins, bags, doors, guests, payments }: GameState,
   stepped: readonly Stepped[],
   config: Config,
 ): Shared =>
@@ -124,10 +137,12 @@ const settle = (
         case "putBack":
           return {
             ...current,
-            litter: tapLitter(world, current.litter, did, player),
+            ...tapLitter(world, current, did, player, config),
           }
         case "throwAway":
           return { ...current, ...throwAway(current, did, player.id, config) }
+        case "takeOut":
+          return { ...current, ...takeOut(current, did, player.id, step) }
         // A full bin takes nothing.
         case "binFull":
           return current
@@ -138,14 +153,14 @@ const settle = (
           return {
             ...current,
             keys: withoutKeyOf(current.keys, player.id),
-            litter: withoutLitterOf(world, current.litter, player),
+            ...withoutLitterOf(world, current, player, config),
           }
         default:
           return { ...current, keys: tapKey(current.keys, did, player.id) }
       }
     },
     {
-      ...{ keys, litter, bins, doors, guests, payments },
+      ...{ keys, litter, bins, bags, doors, guests, payments },
       players: stepped.map(({ player }) => player),
     },
   )

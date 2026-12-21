@@ -4,12 +4,19 @@ import { wrongIn } from "./faults"
 import { shared } from "./shared"
 import type { GameState, Guest, Mud } from "./state"
 import { isTalkedTo } from "./talking"
-import { placeOf, roomAt, type Place, type World } from "./world"
+import { middleOf, placeOf, roomAt, type Place, type World } from "./world"
 
 /** What guests see and change as they go about their plans. */
 type Around = Pick<
   GameState,
-  "step" | "players" | "fixtures" | "litter" | "doors" | "guests" | "mud"
+  | "step"
+  | "players"
+  | "fixtures"
+  | "litter"
+  | "bags"
+  | "doors"
+  | "guests"
+  | "mud"
 >
 
 /** A step of walking in one room: where it ended, and how far that was. */
@@ -236,6 +243,26 @@ const stepGuest = (
 }
 
 /**
+ * The guest, who may have seen a bag of rubbish lying in the room they are in.
+ * It counts once, so nothing more is kept of it.
+ */
+const seeBags = (
+  world: World,
+  around: Around,
+  guest: Guest,
+  config: Config,
+): Guest => {
+  if (guest.sawBag) return guest
+  const lying = Object.values(around.bags).filter((at) => at.kind === "floor")
+  if (lying.length === 0) return guest
+  const room = roomAt(world, guest.place)
+  const isSeen = lying.some(
+    (at) => roomAt(world, middleOf({ ...at, ...config.bagSize })) === room,
+  )
+  return isSeen ? { ...guest, sawBag: true } : guest
+}
+
+/**
  * The guests and the mud after a step, given what is around them by its end.
  * Someone talking to a guest keeps them from walking, but not from looking
  * around. They go one at a time, so two can't take the same spot at the desk.
@@ -253,7 +280,11 @@ export const stepGuests = (
     (state, guest) => stepGuest(world, state, guest, config),
     { ...around, guests: waiting },
   )
-  return { guests, mud, doors }
+  const seeing = shared(
+    guests,
+    guests.map((guest) => seeBags(world, around, guest, config)),
+  )
+  return { guests: seeing, mud, doors }
 }
 
 /**
