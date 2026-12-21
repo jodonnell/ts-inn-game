@@ -146,7 +146,7 @@ describe("startGame", () => {
       })
       expect(playButton()).toBeNull()
       expect(document.querySelectorAll("canvas")).toHaveLength(1)
-      expect(Howl.all).toHaveLength(7)
+      expect(Howl.all).toHaveLength(8)
       expect(stateNow()).toMatchObject({ playFrom: null })
     })
 
@@ -363,6 +363,18 @@ describe("startGame", () => {
     expect(screen.queryByText(/^E /)).toBeNull()
     await skipScene()
     await leaveBedroom()
+  })
+
+  it("lets a guest be heard as their words type out", async () => {
+    await start()
+    await skipScene()
+    await leaveBedroom()
+    expect(Howl.started).not.toContain("voice")
+    send("keydown", "KeyE")
+    send("keyup", "KeyE")
+    await vi.waitFor(() => expect(Howl.started).toContain("voice"), {
+      timeout: 3000,
+    })
   })
 
   it("runs a game with one player, who walks with the keys", async () => {

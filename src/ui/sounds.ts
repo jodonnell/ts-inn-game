@@ -6,7 +6,9 @@ import latch from "@/assets/sfx/latch.wav"
 import rumble from "@/assets/sfx/rumble.wav"
 import rustle from "@/assets/sfx/rustle.wav"
 import thunderclap from "@/assets/sfx/thunderclap.wav"
+import voice from "@/assets/sfx/voice.wav"
 import type { Sound } from "@/src/session/sounds"
+import { SYLLABLES } from "./voice"
 
 /**
  * Each sound's file and loudness, and how many milliseconds late it may start.
@@ -26,7 +28,31 @@ const SOUNDS = {
   // A door that swings open and shut, made by scripts/make-door.mjs
   creak: { src: creak, volume: 0.4, patience: 250 },
   latch: { src: latch, volume: 0.45, patience: 250 },
+  // Syllables of a babble, made by scripts/make-voice.mjs. They come often, so
+  // softly, and one that is late is better left out.
+  voice: { src: voice, volume: 0.25, patience: 100 },
 } satisfies Record<Sound, object>
+
+/** The voice's syllables, by their number, as parts of its file. */
+const VOICE_SPRITE = Object.fromEntries(
+  Array.from(
+    { length: SYLLABLES.count },
+    (_, i): [string, [number, number]] => [
+      String(i),
+      [i * SYLLABLES.every, SYLLABLES.length],
+    ],
+  ),
+)
+
+/**
+ * How a sound is played: `pitch` as a share of its own (2 is an octave up),
+ * `loudness` as a share of its usual, and for the voice, which syllable.
+ */
+export type HowPlayed = Readonly<{
+  pitch?: number
+  loudness?: number
+  syllable?: number
+}>
 
 /**
  * A press that lets the browser play sound may also skip the opening scene. So
@@ -38,13 +64,13 @@ const AFTER_PRESS = 150
 const HUSH_MS = 330
 
 /** Something that started, by Howler's id. A sound can overlap itself. */
-type Started = Readonly<{ sound: Sound; id: number }>
+type Started = Readonly<{ sound: Sound; id: number; volume: number }>
 /** More than ever play at once. */
 const MOST_STARTED = 20
 
 /** Plays the game's sounds, but never in a hidden tab. */
 export type Sounds = Readonly<{
-  play: (sound: Sound) => void
+  play: (sound: Sound, how?: HowPlayed) => void
   /** Fades them all out quickly. Those still waiting to start never do. */
   hush: () => void
   /** Stops and frees them all. */
@@ -63,8 +89,8 @@ export const allowSound = () => {
 }
 
 export const createSounds = (): Sounds => {
-  /** When each sound that hasn't started yet was asked for. */
-  const asked = new Map<Sound, number>()
+  /** When each sound that hasn't started yet was asked for, and how. */
+  const asked = new Map<Sound, { at: number; how: HowPlayed }>()
   /** It waits for the browser to let sound play. */
   let isWaking = false
   /** The latest ones. Many of them have ended. */
@@ -74,12 +100,24 @@ export const createSounds = (): Sounds => {
 
   const start = () => {
     if (isHidden()) return
-    for (const [sound, at] of asked) {
+    for (const [sound, { at, how }] of asked) {
       const howl = howls[sound]
       if (howl.state() !== "loaded") continue
       asked.delete(sound)
       if (performance.now() - at > SOUNDS[sound].patience) continue
-      started = [...started, { sound, id: howl.play() }].slice(-MOST_STARTED)
+      const { pitch, loudness = 1, syllable } = how
+      const id = howl.play(
+        syllable === undefined ? undefined : String(syllable),
+      )
+      const volume = SOUNDS[sound].volume * loudness
+      if (pitch !== undefined) howl.rate(pitch, id)
+      if (loudness !== 1) howl.volume(volume, id)
+      // Those that have ended go first, so that many short ones, like the
+      // blips of a voice, never push out a long one that still plays.
+      const playing = started.filter((each) =>
+        howls[each.sound].playing(each.id),
+      )
+      started = [...playing, { sound, id, volume }].slice(-MOST_STARTED)
     }
   }
   /**
@@ -104,8 +142,10 @@ export const createSounds = (): Sounds => {
     }, stopWaiting)
   }
 
-  const load = ({ src, volume }: { src: string; volume: number }) =>
-    new Howl({ src: [src], volume, onload: startWhenAllowed })
+  const load = (
+    { src, volume }: { src: string; volume: number },
+    sprite?: Record<string, [number, number]>,
+  ) => new Howl({ src: [src], volume, sprite, onload: startWhenAllowed })
   const howls: Record<Sound, Howl> = {
     bell: load(SOUNDS.bell),
     thunderclap: load(SOUNDS.thunderclap),
@@ -114,6 +154,7 @@ export const createSounds = (): Sounds => {
     rustle: load(SOUNDS.rustle),
     creak: load(SOUNDS.creak),
     latch: load(SOUNDS.latch),
+    voice: load(SOUNDS.voice, VOICE_SPRITE),
   }
 
   // Safari may allow sound only if it is asked within the press that starts the
@@ -141,14 +182,14 @@ export const createSounds = (): Sounds => {
   document.addEventListener("visibilitychange", onVisibilityChange)
 
   return {
-    play(sound) {
-      asked.set(sound, performance.now())
+    play(sound, how = {}) {
+      asked.set(sound, { at: performance.now(), how })
       startWhenAllowed()
     },
     hush() {
       asked.clear()
       paused = []
-      for (const { sound, id } of started) {
+      for (const { sound, id, volume } of started) {
         const howl = howls[sound]
         const stop = () => void howl.stop(id)
         if (!howl.playing(id)) {
@@ -156,7 +197,7 @@ export const createSounds = (): Sounds => {
           continue
         }
         howl.once("fade", stop, id)
-        howl.fade(SOUNDS[sound].volume, 0, HUSH_MS, id)
+        howl.fade(volume, 0, HUSH_MS, id)
       }
       started = []
     },

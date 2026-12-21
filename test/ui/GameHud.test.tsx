@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi, type Mock } from "vitest"
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import {
   createControls,
@@ -17,6 +17,8 @@ import { toldTo } from "@/src/sim/talking"
 import { GameHud } from "@/src/ui/GameHud"
 import { GOING_SECONDS } from "@/src/ui/saying"
 import { createPictures, type Pictures } from "@/src/ui/pictures"
+import type { Sounds } from "@/src/ui/sounds"
+import { BABBLE, blipsOf, pitchOf } from "@/src/ui/voice"
 import { createWords, type Locale } from "@/src/ui/words"
 import { told } from "../session/told"
 import {
@@ -36,7 +38,10 @@ describe("what is shown over the game", () => {
   let controls: Controls
   /** What goes down on the player's device before the next step. */
   let presses: Action[]
+  /** What the game is asked to play. */
+  let play: Mock<Sounds["play"]>
   beforeEach(() => {
+    play = vi.fn<Sounds["play"]>()
     pictures = createPictures()
     presses = []
     controls = createControls([
@@ -60,7 +65,10 @@ describe("what is shown over the game", () => {
     const { container } = render(
       <GameHud
         words={createWords(locale)}
-        playing={{ world: innWorld, playerId: id, pictures, controls, friend }}
+        playing={{
+          ...{ world: innWorld, playerId: id, pictures, controls },
+          ...{ friend, play },
+        }}
       />,
     )
     await show(state, state, 1, id)
@@ -550,6 +558,67 @@ describe("what is shown over the game", () => {
       expect(typed()).toBe(second)
       expect(going()?.style.translate ?? "").not.toMatch(/-/)
       vi.unstubAllGlobals()
+    })
+
+    describe("in their voice", () => {
+      const voice = { pitch: pitchOf({ kind: "guest", id: "soaked-guest" }) }
+      const blipsIn = (sentence: string) =>
+        blipsOf(sentence).map(({ syllable }) => [
+          "voice",
+          { ...voice, syllable, loudness: 1 },
+        ])
+      /** A step at which the character at `at` of the first sentence shows. */
+      const showing = (at: number) => after(PER * (at + 0.25))
+      /** A picture for each character of the first sentence, as it types out. */
+      const typeOut = async () => {
+        for (let at = 0; at < first.length; at += 1) await show(showing(at))
+      }
+
+      it("babbles as a sentence types out, a blip every few letters", async () => {
+        await mount(after(0))
+        expect(play.mock.calls).toEqual(blipsIn(first).slice(0, 1))
+        await typeOut()
+        expect(play.mock.calls).toEqual(blipsIn(first))
+        await show(after(NEXT))
+        expect(play.mock.calls).toEqual([
+          ...blipsIn(first),
+          ...blipsIn(second).slice(0, 1),
+        ])
+      })
+
+      it("piles up nothing that typed out unseen, as in a hidden tab", async () => {
+        await mount(after(0))
+        play.mockClear()
+        await show(after(NEXT - 1))
+        expect(play).not.toHaveBeenCalled()
+        await show(after(NEXT))
+        expect(play.mock.calls).toEqual(blipsIn(second).slice(0, 1))
+      })
+
+      it("is silent to someone who comes in after it was said", async () => {
+        await mount(after(NEXT * 10))
+        expect(play).not.toHaveBeenCalled()
+      })
+
+      it("is heard the same by everyone in the room, and nobody elsewhere", async () => {
+        await mount(after(0), "en", "bob")
+        expect(play.mock.calls).toEqual(blipsIn(first).slice(0, 1))
+        const state = after(0)
+        const cat = { id: "cat", place: IN_ROOM_2 }
+        play.mockClear()
+        await mount({ ...state, players: [...state.players, cat] }, "en", "cat")
+        expect(play).not.toHaveBeenCalled()
+      })
+
+      it("is a short babble when the words show whole, with reduced motion", async () => {
+        vi.stubGlobal("matchMedia", (query: string) => ({
+          matches: query === "(prefers-reduced-motion: reduce)",
+        }))
+        await mount(after(0))
+        await typeOut()
+        expect(play.mock.calls).toEqual(blipsIn(first).slice(0, BABBLE))
+        vi.unstubAllGlobals()
+      })
     })
 
     it("is told to screen readers a sentence at a time, once each", async () => {

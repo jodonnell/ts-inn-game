@@ -8,9 +8,16 @@ import type { GameState } from "@/src/sim/state"
 import { nearnessOf, strikesOf, type Strike } from "@/src/sim/storm"
 import { roomAt, type Place, type World } from "@/src/sim/world"
 
-/** What can be heard in the inn. */
+/** What can be heard in the inn. A voice is said a syllable at a time. */
 export type Sound =
-  "bell" | "thunderclap" | "rumble" | "buzz" | "rustle" | "creak" | "latch"
+  | "bell"
+  | "thunderclap"
+  | "rumble"
+  | "buzz"
+  | "rustle"
+  | "creak"
+  | "latch"
+  | "voice"
 
 /** From strikes at least this near, thunder cracks before it rolls. */
 const CRACKS = 0.5

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { allowSound, createSounds, type Sounds } from "@/src/ui/sounds"
+import { SYLLABLES } from "@/src/ui/voice"
 import { FakeContext, Howl, Howler, resetHowler } from "./fakeHowler"
 
 vi.mock("howler", () => import("./fakeHowler"))
@@ -94,6 +95,59 @@ describe("createSounds", () => {
       expect(volume).toBeLessThan(Howl.of("thunderclap").options.volume!)
     },
   )
+
+  it("speaks a syllable of a voice, at a pitch and a loudness, softly", async () => {
+    sounds = createSounds()
+    const { every, length } = SYLLABLES
+    const { sprite, volume } = Howl.of("voice").options
+    expect(sprite?.["2"]).toEqual([2 * every, length])
+    expect(volume).toBeLessThan(Howl.of("buzz").options.volume!)
+    sounds.play("voice", { syllable: 2, pitch: 1.2, loudness: 0.5 })
+    await wait()
+    sounds.play("voice", { syllable: 0, pitch: 0.9, loudness: 1 })
+    await wait()
+    expect(Howl.played).toEqual([
+      { name: "voice", sprite: "2", rate: 1.2, volume: volume! * 0.5 },
+      { name: "voice", sprite: "0", rate: 0.9, volume },
+    ])
+  })
+
+  it("plays the others as before, whole and at their own loudness", async () => {
+    sounds = createSounds()
+    sounds.play("rustle")
+    await wait()
+    const { volume } = Howl.of("rustle").options
+    expect(Howl.played).toEqual([{ name: "rustle", rate: 1, volume }])
+  })
+
+  it("still pauses and hushes a long sound after a babble of many blips", async () => {
+    sounds = createSounds()
+    sounds.play("rumble")
+    await wait()
+    const rumble = Howl.lastId
+    for (let i = 0; i < 30; i += 1) {
+      sounds.play("voice", { syllable: i % SYLLABLES.count, pitch: 1 })
+      await wait()
+      Howl.of("voice").end()
+    }
+    await setHidden(true)
+    expect(Howl.of("rumble").sound).toBe("paused")
+    await setHidden(false)
+    const fade = vi.spyOn(Howl.of("rumble"), "fade")
+    sounds.hush()
+    const { volume } = Howl.of("rumble").options
+    expect(fade).toHaveBeenCalledWith(volume, 0, expect.any(Number), rumble)
+  })
+
+  it("says nothing that would come late", async () => {
+    const context = (Howler.ctx = new FakeContext(true))
+    sounds = createSounds()
+    sounds.play("voice", { syllable: 1, pitch: 1, loudness: 1 })
+    await wait(300)
+    context.unblock()
+    await wait(150)
+    expect(Howl.started).toEqual([])
+  })
 
   it("rustles for nothing that was picked up a while ago", async () => {
     const context = (Howler.ctx = new FakeContext(true))
@@ -395,7 +449,7 @@ describe("createSounds", () => {
     await setHidden(false)
     expect(Howl.started).toEqual([])
     expect(Howl.all.map(({ isUnloaded }) => isUnloaded)).toEqual(
-      Array(7).fill(true),
+      Array(8).fill(true),
     )
   })
 })

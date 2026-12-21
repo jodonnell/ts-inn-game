@@ -92,7 +92,10 @@ const showGame = (
   return {
     game,
     /** What the UI goes by, or null if the game can't be drawn. */
-    playing: view && { world: innWorld, playerId, pictures, controls },
+    playing: view && {
+      ...{ world: innWorld, playerId, pictures, controls },
+      play: sounds?.play,
+    },
     /** For the menu over it. */
     onOpen,
     end() {

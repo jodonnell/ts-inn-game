@@ -18,6 +18,7 @@ import { News } from "./News"
 import { useEachPicture, type Pictures } from "./pictures"
 import { Report } from "./Report"
 import { Said } from "./Said"
+import type { Sounds } from "./sounds"
 import { SkipScene } from "./SkipScene"
 import { StaffTexts } from "./StaffTexts"
 import type { Words } from "./words"
@@ -33,6 +34,8 @@ export type Playing = Readonly<{
   /** What became of them, for the host. */
   news?: FriendNews | null
   menu?: GameMenuOptions
+  /** Plays a sound, such as a guest's voice. Without it, nothing is heard. */
+  play?: Sounds["play"]
 }>
 
 /** How much of a job is done in what is drawn, from 0 to 1. */
@@ -180,6 +183,7 @@ export const GameHud = ({
             said={said}
             words={words}
             pictures={pictures}
+            play={playing.play}
           />
         ))}
       </div>

@@ -8,7 +8,12 @@ type Options = {
   volume?: number
   preload?: boolean
   onload?: () => void
+  /** Parts of the file, by name: where each starts and how long it is, in ms. */
+  sprite?: Record<string, [number, number]>
 }
+
+/** A sound as it was started, and as it was set straight after. */
+type Played = { name: string; sprite?: string; rate: number; volume: number }
 
 /** One sound file. A test says when it has loaded, if it ever does. */
 export class Howl {
@@ -20,6 +25,8 @@ export class Howl {
     Howl.all.findLast(({ options }) => options.src[0].includes(name))!
   /** Every sound that started, in order, by the name of its file. */
   static started: string[] = []
+  /** The same, with the part of the file, its rate and its loudness. */
+  static played: Played[] = []
 
   isLoaded = false
   isUnloaded = false
@@ -44,17 +51,41 @@ export class Howl {
     id === undefined
       ? [...this.sounds.values()].includes("playing")
       : this.sounds.get(id) === "playing"
-  /** Without an id it goes on with a paused one, but only if that is the only one. */
-  play(id?: number) {
+  /**
+   * Without an id it goes on with a paused one, but only if that is the only
+   * one. With the name of a part of the file, it starts that part.
+   */
+  play(spriteOrId?: string | number) {
+    const id = typeof spriteOrId === "number" ? spriteOrId : undefined
+    const sprite = typeof spriteOrId === "string" ? spriteOrId : undefined
+    if (sprite !== undefined && !this.options.sprite?.[sprite]) {
+      throw new Error(`No part ${sprite}`)
+    }
     const paused = [...this.sounds].filter(([, state]) => state === "paused")
-    const which = id ?? (paused.length === 1 ? paused[0][0] : undefined)
+    const which =
+      id ?? (!sprite && paused.length === 1 ? paused[0][0] : undefined)
     if (which !== undefined) {
       if (this.sounds.has(which)) this.sounds.set(which, "playing")
       return which
     }
-    Howl.started.push(/(\w+)\.\w+$/.exec(this.options.src[0])![1])
+    const name = /(\w+)\.\w+$/.exec(this.options.src[0])![1]
+    Howl.started.push(name)
+    const volume = this.options.volume ?? 1
+    Howl.played.push({ name, sprite, rate: 1, volume })
     this.sounds.set((Howl.lastId += 1), "playing")
+    this.playedAs.set(Howl.lastId, Howl.played.at(-1)!)
     return Howl.lastId
+  }
+  private readonly playedAs = new Map<number, Played>()
+  rate(rate: number, id: number) {
+    const played = this.playedAs.get(id)
+    if (played) played.rate = rate
+    return this
+  }
+  volume(volume: number, id: number) {
+    const played = this.playedAs.get(id)
+    if (played) played.volume = volume
+    return this
   }
   private idsOf = (id?: number) =>
     id === undefined ? [...this.sounds.keys()] : [id]
@@ -134,6 +165,7 @@ export const Howler = {
 export const resetHowler = () => {
   Howl.all = []
   Howl.started = []
+  Howl.played = []
   Howl.loadsAtOnce = true
   Howler.ctx = new FakeContext()
   Howler.hasRenewed = false

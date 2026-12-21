@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
-import { GOING_SECONDS, sayingAt } from "@/src/ui/saying"
+import { GOING_SECONDS, sayingAt, typedAt } from "@/src/ui/saying"
 
 const { steps: STAYS, stepsPerCharacter: PER } = CONFIG.sentence
 /** How many steps a sentence of so many characters stays. */
@@ -75,6 +75,28 @@ describe("a line said a sentence at a time", () => {
       index: 0,
       shown: 0,
       going: null,
+    })
+  })
+})
+
+describe("how much of a sentence has been typed, for its voice", () => {
+  it("is the sentence being said, and its characters shown, as moving words", () => {
+    for (const steps of [-1, 0, PER * 3.5, staysFor(12), staysFor(12) + 4]) {
+      const { index, shown } = sayingAt(LENGTHS, steps, CONFIG)
+      expect(typedAt(LENGTHS, steps, CONFIG)).toEqual({ index, typed: shown })
+    }
+  })
+
+  it("goes on past the end, as the time to type more goes by", () => {
+    // Halfway through a character, to be clear of rounding.
+    expect(typedAt(LENGTHS, PER * 14.5, CONFIG)).toEqual({
+      index: 0,
+      typed: 15,
+    })
+    const last = staysFor(12) + staysFor(45)
+    expect(typedAt(LENGTHS, last + PER * 30.5, CONFIG)).toEqual({
+      index: 2,
+      typed: 31,
     })
   })
 })

@@ -65,7 +65,7 @@ can be played as before.
         4.5:1 and 61% for 5:1. The last sentence, the question, stays over the head until the talk ends. Everyone
         in the guest's room sees and is read the words. A talk in an old save starts again from the save's step.
 
-- [ ] 3 **A voice.** While a sentence types out, the guest babbles: a blip every few letters, none for spaces and
+- [x] 3 **A voice.** While a sentence types out, the guest babbles: a blip every few letters, none for spaces and
       a short rest at a full stop or comma.
 
       - The blips are made by a script, `scripts/make-voice.mjs`, as the other sounds are: a handful of short
@@ -75,6 +75,11 @@ can be played as before.
       - `play` in `src/ui/sounds.ts` takes a pitch and a loudness as well, for this.
       - The blips are picked from the letters, so a sentence sounds the same each time it is said.
       - When the words show whole at once, with reduced motion, the voice is one short babble.
+      - Built: six vowels of 90 ms, 150 ms apart in `assets/sfx/voice.wav`, played as parts of it at 0.25 of full
+        loudness. A blip every 3 letters, and 2 more letters of rest after a stop or a comma; each syllable is picked
+        from the letters, never the one just said. Guests' pitches are from 0.98 to 1.5 of the file's, players'
+        from 0.75 to 0.92. With reduced motion, the first 3 blips of each sentence. The voice goes by the time the
+        letters would take even past a sentence's end, so a blip more than 3 letters late is never played.
 
 - [ ] 4 **Fading by earshot.** For the player who looks, how big, how clear and how faint a guest's words are,
       and how loud their voice, comes from how far away they are on the map. Only the picture and the sound

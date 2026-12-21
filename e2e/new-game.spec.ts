@@ -304,7 +304,8 @@ test("says so when the browser can't draw in 3D", async ({ page }) => {
 /**
  * Keeps a list of the sounds that start in the page, by how many seconds each
  * lasts: the bell is 2.7, a rustle 0.3 and a door's creak 0.6. Thunder is left out, as it comes when
- * it likes. Only a file that loaded has a length.
+ * it likes. Only a file that loaded has a length. A voice's syllables are all
+ * parts of one file, of 0.9.
  */
 const listenToPage = (page: Page) =>
   page.addInitScript(() => {
@@ -323,6 +324,7 @@ const BELL = 2.7
 const RUSTLE = 0.3
 const BUZZ = 0.7
 const CREAK = 0.6
+const VOICE = 0.9
 const THUNDER = [6, 7.5]
 
 const allSoundsStarted = (page: Page) =>
@@ -360,6 +362,19 @@ test("rings the bell in the opening scene, creaks each door that opens, and rust
   await expect
     .poll(() => soundsStarted(page))
     .toEqual([...opened, CREAK, RUSTLE])
+})
+
+test("babbles in the guest's voice as their words type out", async ({
+  page,
+}) => {
+  test.slow()
+  await page.setViewportSize({ width: 640, height: 360 })
+  await listenToPage(page)
+  await greetGuest(page)
+  const voiced = async () =>
+    (await soundsStarted(page)).filter((each) => each === VOICE).length
+  // A blip every few letters, of a sentence or more
+  await expect.poll(voiced).toBeGreaterThan(3)
 })
 
 test("the opening scene locks the controls, and E skips it", async ({

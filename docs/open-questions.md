@@ -245,6 +245,12 @@
   fragments: "I'm soaked through" / "and haven't slept all night." Should they be reworded into whole sentences
   ("I'm soaked through." / "I haven't slept all night.")? Default: no rewording, so the box reads as before.
 - (2) The guest's question, the last sentence, stays over their head until the talk ends. Default: so.
+- (3) Nobody has listened to the voice yet. Is it pleasant, loud enough next to the doors, and are the guests'
+  pitches (0.98 to 1.5 of the file's) and the players' (0.75 to 0.92) right? Default: 0.25 of full loudness, the
+  quietest sound, as it comes often. The numbers are in `src/ui/voice.ts`, `src/ui/sounds.ts` and
+  `scripts/make-voice.mjs`.
+- (3) The syllables are vowels made from sine waves, a little like a toy. Rounder, with a soft consonant before
+  each ("ba", "do")? Default: vowels only, as the plan says.
 - (2) `test/newGame.test.ts`'s gamepad test gives the game 1 s to reach step 4. On a machine under heavy load it
   misses that, and leaves `navigator` stubbed, so the four language tests after it fail too. Default: left as it
   is, as it passes when the machine isn't swamped.
