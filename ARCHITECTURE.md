@@ -30,9 +30,11 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
 - **The inn is one place.** Its rooms sit side by side on one map, in one set of units, and share walls. Each door
   between two rooms has an id (their names, sorted), and a doorway through the wall. Which room someone is in comes
   from where they stand: the floor under them, or their half of a doorway.
-- **`GameState`** is everything that changes, for all rooms at once: players, guests, keys, mud, payments, which
-  doors are open. It
-  is plain JSON, so it can be sent, saved and compared. Nothing derived and no words are in it.
+- **The street** is the one room outside. The front door opens onto it from the lobby. Guests still appear at
+  the desk.
+- **`GameState`** is everything that changes, for all rooms at once: players, guests, keys, mud, things on the
+  floor, bins, bags, payments, which doors are open. It is plain JSON, so it can be sent, saved and compared.
+  Nothing derived and no words are in it.
 - **`tick(world, state, inputs, config)`** is one step, 20 a second. It returns a new state and leaves the old
   one alone. The same inputs always give the same game: no clock, no `Math.random`, only seeded numbers.
 - **Nobody is "the player".** Players and guests have ids, and each is in a room. The rules take any number.
@@ -40,6 +42,12 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
 - **What E does** is worked out in one place, `interaction.ts`, for both the action and its hint.
 - **Doors** open and close with E, and stay as they are left. Walls block everyone but where a door is open, and
   nobody is moved from room to room: they walk. Guests open a closed door, go through and shut it behind them.
+- **Things on the floor** of a guest room are carried to where they belong. The state keeps where each one is:
+  on a floor, in someone's hands, or put away. Each player carries one thing at a time, and a key besides. The
+  pillow goes back on its bed, the towels on the rail in their bathroom, and the bottle and the tray in a room's
+  bin. A bin holds a few things, and the state keeps how full each is. E at a bin with empty hands takes out its
+  bag, which the state keeps from then on. A bag goes out of the front door to the big bin on the street, which
+  gets rid of it. A bag lying in a room a guest is in costs their stay a star.
 - **Conversations** are lines and choices by id in `dialogue.ts`. The words are in `src/ui/words.ts`.
 
 ## Two players: `src/net/` and `src/session/`
@@ -59,8 +67,9 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   friend, which both of them keep. A save code moves a game to another computer.
 - A save has a `SAVE_VERSION`, apart from the network's. To change what is saved, raise it and add an upgrade to
   `UPGRADES` in `format.ts`. What can't be read is never overwritten without asking.
-- A save keeps places by room (`byRoom.ts`): the room someone or some mud is in, and where in it from the room's
-  top left corner. So a game goes on in the same spot of the same room after rooms have moved, with no upgrade.
+- A save keeps places by room (`byRoom.ts`): the room someone, some mud, or a thing or bag on a floor is in,
+  and where in it from the room's top left corner. So a game goes on in the same spot of the same room after
+  rooms have moved, with no upgrade.
   If a room has changed, whoever can't stand where they were is put on its nearest spot where they can, and mud
   no longer in its room, or under furniture, is dropped. Nothing else is moved.
 

@@ -1,6 +1,6 @@
 import type { Words } from "./words"
 
-/** The keys of the game. */
+/** The keys of the game, and how a room is cleaned. */
 export const HowToPlay = ({ words }: Readonly<{ words: Words }>) => (
   <section className="how-to">
     <h2>{words.menu("howTo")}</h2>
@@ -25,5 +25,9 @@ export const HowToPlay = ({ words }: Readonly<{ words: Words }>) => (
       </dt>
       <dd>{words.menu("openMenu")}</dd>
     </dl>
+    <details>
+      <summary>{words.menu("cleanRoom")}</summary>
+      <p>{words.menu("cleaning")}</p>
+    </details>
   </section>
 )

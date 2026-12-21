@@ -83,6 +83,53 @@ describe("the menu", () => {
     },
   )
 
+  it.each([
+    [
+      "en",
+      "Cleaning a room",
+      [
+        /Pick .* up with E/,
+        /pillow/,
+        /bed/,
+        /towels/,
+        /rail/,
+        /bin/,
+        /front door/,
+        /street/,
+        /guest/,
+        /star/,
+      ],
+    ],
+    [
+      "es",
+      "Limpiar una habitación",
+      [
+        /recoge/,
+        /almohada/,
+        /cama/,
+        /toallas/,
+        /toallero/,
+        /papelera/,
+        /puerta de la calle/,
+        /contenedor/,
+        /huésped/,
+        /estrella/,
+      ],
+    ],
+  ] as const)(
+    "tells how a room is cleaned, once asked, in %s",
+    (locale, title, parts) => {
+      show({ kind: "main" }, locale)
+      // Folded, so that the keys still fit on a phone
+      const cleaning =
+        document.querySelector<HTMLDetailsElement>(".how-to details")!
+      expect(cleaning.open).toBe(false)
+      fireEvent.click(screen.getByText(title))
+      expect(cleaning.open).toBe(true)
+      for (const part of parts) expect(cleaning.textContent).toMatch(part)
+    },
+  )
+
   it("keeps a button in focus when something beside it is clicked", () => {
     show({ kind: "main" })
     const main = document.querySelector(".start")!

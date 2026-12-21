@@ -103,6 +103,8 @@ export const MENU_IDS = [
   "arrows",
   "act",
   "work",
+  "cleanRoom",
+  "cleaning",
   "yourName",
   "optional",
   "host",
@@ -436,6 +438,9 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       arrows: "arrow keys",
       act: "Talk, take things, open doors",
       work: "Clean and fix",
+      cleanRoom: "Cleaning a room",
+      cleaning:
+        "Pick things up with E and carry them where they go: the pillow back on the bed, the towels on the rail in the bathroom, rubbish in the room's bin. A full bin's bag goes out of the front door, to the big bin on the street. A bag left where a guest sees it costs a star.",
       yourName: "Your name",
       optional: "optional",
       host: "Host a game",
@@ -746,6 +751,9 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       arrows: "flechas",
       act: "Hablar, tomar cosas, abrir puertas",
       work: "Limpiar y arreglar",
+      cleanRoom: "Limpiar una habitación",
+      cleaning:
+        "Con E recoges las cosas y las llevas a su sitio: la almohada a la cama, las toallas al toallero del baño, la basura a la papelera de la habitación. La bolsa de una papelera llena sale por la puerta de la calle, al contenedor. Una bolsa que vea un huésped cuesta una estrella.",
       yourName: "Tu nombre",
       optional: "opcional",
       host: "Crear una partida",

@@ -66,7 +66,7 @@ Each item that changes what is saved raises `VERSION` and `SAVE_VERSION`, with n
       doorway, as no wall of the bathroom can be reached from where one stands. It shows the towels once they are
       back; room 1's always has them. The hint says "Hang the towels back". Nothing is gone with one press any
       more. SAVE_VERSION 10 and VERSION 16, no upgrade.
-- [ ] 6 **The docs.** `ARCHITECTURE.md` and How to play tell how cleaning works now.
+- [x] 6 **The docs.** `ARCHITECTURE.md` and How to play tell how cleaning works now.
 
 ## Still to decide
 
