@@ -242,10 +242,11 @@ test.describe("with a friend", () => {
     expect(await ana.title()).toContain(new URL(link).hash)
 
     // Nothing but the link leads them back, in another window.
+    // Ana hears of it only for a while, which a slow start of Bo's game can take.
     const bo = await join()
+    await expect(ana.getByText("Bo is back.")).toBeVisible()
     await hasStarted(bo)
     await expect(bo.getByText("Put back the Room 1 key")).toBeVisible()
-    await expect(ana.getByText("Bo is back.")).toBeVisible()
     await expect(ana.getByText("Away", { exact: true })).toBeHidden()
     const { keys, players } = await getState(ana)
     expect(keys["room-1"]).toEqual({ kind: "player", id: "p2" })
