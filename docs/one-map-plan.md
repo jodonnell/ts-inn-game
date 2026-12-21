@@ -112,7 +112,7 @@ Each is a PR, test first. The story tests for one and two players (`test/sim/sto
       Done so: "near" is within 4 tiles, through walls. The latch sound starts as the door does, with a soft
       breath of air, and clicks as the swing ends. While a door swings shut, the doorway behind it is dark, as
       the room beyond goes from view at once. Which rooms one sees moved to `src/sim/doors.ts`, for the ears too.
-- [ ] 7 **The docs.** `ARCHITECTURE.md` says the inn is one place, and 6.1 of `graphics-upgrade-plan.md` is
+- [x] 7 **The docs.** `ARCHITECTURE.md` says the inn is one place, and 6.1 of `graphics-upgrade-plan.md` is
       ticked as replaced.
 
 ## Still to decide
