@@ -49,6 +49,12 @@ rule. 63 of 3,035 unit tests failed:
       fingerprints fail but at (13,1), before the last fix; and by (1,0), (0,1), (2,3), (3,5), (5,9), (6,1),
       (8,4), (10,2), (12,6), (13,1), (14,3), (1,10), (9,7), (7,2), (15,15) and (3,13) on the files that failed
       once, where all pass.
-- [ ] 4 **The inn is built once per file.** Tests in `test/render/innScene.test.ts` that only look share one
+- [x] 4 **The inn is built once per file.** Tests in `test/render/innScene.test.ts` that only look share one
       built inn; those that change it build their own. The file takes under 15 s alone, with no test lost.
+      *Done:* the file takes 4.5 to 4.6 s alone, against 21.3 to 21.5 s before, with the same 118 tests. One
+      inn is built, and one with a room's name, when first asked for (`builtOnce`). Each time a test asks, it
+      is shown first with only someone else in it, long after any step of a test, so that nobody is left of
+      the test before and doors, keys and people go on from nothing. Without that, 6 to 9 tests fail in a
+      shuffled order; with it, none in 10 seeds. Those that change the quality, show everything, free the
+      inn, count what is made in it, or build another floor plan, build their own (14 inns).
 

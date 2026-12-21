@@ -78,3 +78,9 @@ for time, and was stopped.
 More workers don't help: with 3 or 4, the tests that draw most fail, as the
 browsers draw without a graphics card. A browser that draws with Metal is
 available headless, but it changes the pixels of light.spec.ts.
+
+## The inn built once, 2026-12-21
+
+test/render/innScene.test.ts takes 4.5 s alone (21.4 s before), and 6.9 s in
+the full suite, where it was the slowest file: 118 tests, most of which now share
+one inn. `npm run test` took 29.8 s for 126 files and 3,105 tests.
