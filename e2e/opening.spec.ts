@@ -39,27 +39,39 @@ const brightestOf = (picture: number[]) =>
   )
 const partNow = async (page: Page) =>
   sceneAt(await getState(page))?.part ?? "play"
-const waitFor = (page: Page, part: ScenePart) =>
-  expect.poll(() => partNow(page), { timeout: 15_000 }).toBe(part)
+/** Runs the game of a page whose clock is stopped, a step at a time, to this. */
+const runUntil = async (page: Page, part: ScenePart) => {
+  for (let steps = 0; (await partNow(page)) !== part; steps += 1) {
+    expect(steps, `steps to the ${part}`).toBeLessThan(
+      60 * CONFIG.stepsPerSecond,
+    )
+    await page.clock.fastForward(1000 / CONFIG.stepsPerSecond)
+  }
+}
 
 test("is quite black at first, until the room comes up in the dark", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 640, height: 360 })
+  // Stopped, so that no moment passes by while this looks at it, however busy
+  // the computer is: the thunder lasts only two and a half seconds.
+  await page.clock.install({ time: 0 })
   await startNewGame(page)
+  await page.clock.pauseAt(60_000)
   await expect(page.getByRole("button")).toHaveCount(0)
   expect(new Set(await getPicture(page))).toEqual(new Set([BLACK]))
   await page.setViewportSize({ width: 720, height: 400 })
   expect(new Set(await getPicture(page))).toEqual(new Set([BLACK]))
   // Lightning strikes behind it just before this.
-  await waitFor(page, "thunder")
+  await runUntil(page, "thunder")
   expect(new Set(await getPicture(page))).toEqual(new Set([BLACK]))
   expect(await partNow(page)).toBe("thunder")
 
-  await waitFor(page, "secondThunder")
+  await runUntil(page, "secondThunder")
   const picture = await getPicture(page)
   expect(brightestOf(picture)).toBeGreaterThan(60)
   // Nothing else is over it, as the clock is in play.
+  await page.clock.resume()
   await expect(page.locator(".ui")).toHaveText("One minute!")
 })
 
