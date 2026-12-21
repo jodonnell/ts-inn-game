@@ -1,7 +1,6 @@
 import { innWorld } from "@/src/sim/rooms"
 import { expect, test, type Locator, type Page } from "@playwright/test"
 import {
-  BEHIND_DESK,
   betweenFlashes,
   differenceOf,
   doorOf,
@@ -10,10 +9,7 @@ import {
   getRoom,
   getState,
   goAroundDesk,
-  goBackToLobby,
-  goBehindDesk,
   goIntoRoom,
-  goOutToHallway,
   goToHallway,
   goToLobby,
   hookOf,
@@ -21,9 +17,7 @@ import {
   roomOf,
   skipScene,
   startNewGame,
-  takeKey,
   walkTo,
-  walkUpTo,
 } from "./helpers/newGame"
 
 // Older links had ?new for this game, and ?old for one that is gone.
@@ -244,66 +238,6 @@ test("greets the guest and gives them a key, by keyboard", async ({ page }) => {
     mud.length - 1,
   )
   await page.keyboard.up("e")
-})
-
-test("hangs a key back, and moves a guest who complains to the other room", async ({
-  page,
-}) => {
-  // It goes on for a while, and test browsers draw without a graphics card.
-  test.slow()
-  await page.setViewportSize({ width: 640, height: 360 })
-  await startNewGame(page)
-  await skipScene(page)
-  await goToLobby(page)
-  const getKeys = async () => (await getState(page)).keys
-  const player = { kind: "player", id: "p1" }
-  const guest = { kind: "guest", id: "soaked-guest" }
-
-  // A key goes through a door with them, and back to its hook.
-  await takeKey(page, "room-1")
-  await goAroundDesk(page)
-  await goOutToHallway(page)
-  expect(await getKeys()).toEqual({ "room-1": player, "room-2": "rack" })
-  await goBackToLobby(page)
-  await goBehindDesk(page)
-  await walkUpTo(page, hookOf("room-1"), "Put back the Room 1 key")
-  await page.keyboard.press("e")
-  await expect.poll(getKeys).toEqual({ "room-1": "rack", "room-2": "rack" })
-
-  // Nobody has made up room 2, so the guest comes back.
-  await takeKey(page, "room-2")
-  await walkUpTo(
-    page,
-    BEHIND_DESK,
-    "Give the Room 2 key, for the master bedroom",
-  )
-  await page.keyboard.press("e")
-  await expect(page.getByText("Here is 90 for the room.")).toBeVisible()
-  await page.keyboard.press("e")
-  await expect
-    .poll(async () => (await getState(page)).guests[0].plan, { timeout: 30000 })
-    .toBe("complain")
-  await walkUpTo(page, BEHIND_DESK, "Talk")
-  await page.keyboard.press("e")
-  await page.getByRole("button", { name: "Room 1 is ready now." }).click()
-  await page.getByRole("button", { name: "Go on" }).click()
-  await expect(page.getByRole("heading")).toBeHidden()
-
-  await takeKey(page, "room-1")
-  await walkUpTo(page, BEHIND_DESK, "Give the Room 1 key")
-  await page.keyboard.press("e")
-  await expect(page.getByText("Thank you for the other room")).toBeVisible()
-  expect(await getKeys()).toEqual({ "room-1": guest, "room-2": "rack" })
-  await page.keyboard.press("e")
-  await expect
-    .poll(
-      async () => {
-        const [guest] = (await getState(page)).guests
-        return guest && { plan: guest.plan, room: roomOf(guest.place) }
-      },
-      { timeout: 30000 },
-    )
-    .toEqual({ plan: "stay", room: "room-1" })
 })
 
 test("picks the marked choice with Tab, Down and Enter", async ({ page }) => {

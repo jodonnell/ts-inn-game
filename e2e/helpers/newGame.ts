@@ -367,13 +367,6 @@ export const goAroundDesk = async (page: Page, playerId = "p1") => {
   for (const spot of AROUND_DESK) await walkTo(page, spot, null, playerId)
 }
 
-/** The same way back. */
-export const goBehindDesk = async (page: Page, playerId = "p1") => {
-  for (const spot of AROUND_DESK.toReversed()) {
-    await walkTo(page, spot, null, playerId)
-  }
-}
-
 const isIn = (page: Page, room: string, playerId: string) =>
   expect.poll(() => getRoom(page, playerId)).toBe(room)
 
@@ -448,58 +441,3 @@ export const takeKey = async (page: Page, room: string, playerId = "p1") => {
 /** From the hallway, into a guest room. */
 export const goIntoRoom = (page: Page, room: string, playerId = "p1") =>
   goThrough(page, "hallway", room, playerId)
-
-/** From a guest room, out to the hallway. */
-export const leaveRoom = (page: Page, room: string, playerId = "p1") =>
-  goThrough(page, room, "hallway", playerId)
-
-/** From the hallway, back to the front of the desk. */
-export const goBackToLobby = (page: Page, playerId = "p1") =>
-  goThrough(page, "hallway", "lobby", playerId)
-
-/**
- * The nearest spot to this one on the floor of a room, where someone fits. Mud
- * can lie in a doorway, which is in the wall once its door is shut, but can be
- * reached from the floor beside it.
- */
-const onFloorBy = (room: string, { x, y }: Place): Place => {
-  const half = CONFIG.playerHalfSize
-  const clamp = (value: number, from: number, size: number) =>
-    Math.min(Math.max(value, from + half), from + size - half)
-  const spots = innWorld.rooms[room].floors.map((floor) => ({
-    x: clamp(x, floor.x, floor.width),
-    y: clamp(y, floor.y, floor.height),
-  }))
-  const away = (spot: Place) => Math.hypot(spot.x - x, spot.y - y)
-  return spots.reduce((best, spot) => (away(spot) < away(best) ? spot : best))
-}
-
-/**
- * Cleans up all the mud in the room they are in, where there must be some. Nobody else may clean there
- * meanwhile, or the patch they walk to can be gone before they get there.
- */
-export const cleanMud = async (page: Page, room: string, playerId = "p1") => {
-  const mudThere = async () =>
-    (await getState(page)).mud.filter(
-      (mud) => findRoom(innWorld, middleOf(mud)) === room,
-    )
-  await expect
-    .poll(async () => (await mudThere()).length, `mud in the ${room}`)
-    .toBeGreaterThan(0)
-  for (;;) {
-    const patches = await mudThere()
-    if (patches.length === 0) return
-    const spot = onFloorBy(room, middleOf(patches[0]))
-    await walkUpTo(page, spot, "Clean up the mud", playerId)
-    await page.keyboard.down("e")
-    // They may have come by another one on the way.
-    await page.waitForFunction(
-      (ids) => {
-        const left = window.__newGameTestApi!.getState().mud
-        return ids.some((id) => left.every((each) => each.id !== id))
-      },
-      patches.map(({ id }) => id),
-    )
-    await page.keyboard.up("e")
-  }
-}
