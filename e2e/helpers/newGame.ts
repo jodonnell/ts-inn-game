@@ -161,7 +161,7 @@ const AISLES = Object.entries(MIDDLES).map(([room, middle]) => {
 export const walkTo = async (
   page: Page,
   spot: Place,
-  hint: string | null,
+  hint: string | readonly string[] | null,
   playerId = "p1",
   isStraight = false,
 ) =>
@@ -178,9 +178,10 @@ export const walkTo = async (
     }) => {
       const nextFrame = () =>
         new Promise((resolve) => requestAnimationFrame(resolve))
+      const hints = typeof hint === "string" ? [hint] : (hint ?? [])
       const isSaid = () =>
         [...document.querySelectorAll(".hint > p")].some((each) =>
-          each.textContent?.endsWith(` ${hint}`),
+          hints.some((one) => each.textContent?.endsWith(` ${one}`)),
         )
       let held: string[] = []
       const hold = (codes: string[]) => {
@@ -228,7 +229,7 @@ export const walkTo = async (
           // times out
           hold([])
           const at = `${place.x}, ${place.y}`
-          const to = `${spot.x}, ${spot.y}${hint ? `, to "${hint}"` : ""}`
+          const to = `${spot.x}, ${spot.y}${hints.length > 0 ? `, to "${hints.join('" or "')}"` : ""}`
           throw new Error(`${playerId} is stuck at ${at} on the way to ${to}`)
         }
         // Along the middle of the room, clear of what stands by its wall.
@@ -397,8 +398,10 @@ export const goThrough = async (
     expect(tries, `tries to go through the door to the ${to}`).toBeLessThan(4)
     await walkTo(page, frontOf(room, to), null, playerId)
     if (!(await isOpen())) {
-      await walkTo(page, frontOf(room, to), "Open the door", playerId)
-      await page.keyboard.press("e")
+      // Someone else may open it meanwhile, going the same way.
+      const either = ["Open the door", "Close the door"]
+      await walkTo(page, frontOf(room, to), either, playerId)
+      if (!(await isOpen())) await page.keyboard.press("e")
       const opened = await expect
         .poll(isOpen, { timeout: 3000 })
         .toBe(true)
