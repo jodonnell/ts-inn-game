@@ -549,10 +549,41 @@ describe("where the rack and the doors can be used from", () => {
   })
 })
 
+describe("the rack of the inn", () => {
+  it("gives the next key along to a press under a hook whose key is gone", () => {
+    const [first, second] = Object.keys(innWorld.guestRooms)
+    const { keySlot } = innWorld.guestRooms[first]
+    const { y } = innWorld.rooms.lobby.floors[0]
+    const under = {
+      x: keySlot.x + keySlot.width / 2,
+      y: y + CONFIG.playerHalfSize,
+    }
+    const start = createGame(innWorld, { seed: 1, players: [] })
+    const keys = { ...start.keys, [first]: { kind: "player", id: "bob" } }
+    const state: GameState = {
+      ...start,
+      players: [{ id: "ann", place: under }],
+      guests: [],
+      keys: keys as Keys,
+    }
+    const next = frozenTick(innWorld, state, { ann: press })
+    expect(next.keys).toEqual({
+      ...keys,
+      [second]: { kind: "player", id: "ann" },
+    })
+  })
+})
+
 describe("keys in random play", () => {
   const ids = ["ann", "bob", "cid", "dee"]
-  // Below both hooks, beside the manager's door, which is the way out.
-  const atHooks = inRoom("lobby", { x: 6.6 * 3200, y: 4.6 * 3200 })
+  // Below the hooks, beside the manager's door, which is the way out.
+  const slots = Object.values(innWorld.guestRooms).map(({ keySlot }) => keySlot)
+  const left = Math.min(...slots.map(({ x }) => x))
+  const right = Math.max(...slots.map(({ x, width }) => x + width))
+  const atHooks = {
+    x: Math.round((left + right) / 2),
+    y: inRoom("lobby", { x: 0, y: 4.6 * 3200 }).y,
+  }
 
   it.each([1, 2, 3, 4, 5])("are never lost or doubled, seed %i", (seed) => {
     let random = seedRandom(seed)
@@ -598,7 +629,7 @@ describe("keys in random play", () => {
       )
       const next = frozenTick(innWorld, state, inputs)
 
-      expect(Object.keys(next.keys)).toEqual(["room-1", "room-2"])
+      expect(Object.keys(next.keys)).toEqual(Object.keys(innWorld.guestRooms))
       const carriers = Object.values(next.keys).flatMap((holder) =>
         holder !== "rack" && holder.kind === "player" ? [holder.id] : [],
       )

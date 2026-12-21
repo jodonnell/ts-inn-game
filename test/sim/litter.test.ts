@@ -30,8 +30,13 @@ const besideBed = (room: string): Place => {
     y: bed.y + bed.height + CONFIG.reach / 2,
   }
 }
-/** In the middle of the hallway, out of reach of everything. */
-const inHallway = middleOf(innWorld.rooms.hallway.floors[0])
+/** In the hallway between the doors of rooms 1 and 2, out of reach of everything. */
+const inHallway = {
+  x: (["room-1", "room-2"] as const)
+    .map((room) => innWorld.guestRooms[room].hallwayEntrance.x)
+    .reduce((one, other) => (one + other) / 2),
+  y: middleOf(innWorld.rooms.hallway.floors[0]).y,
+}
 
 const gameOf = (
   places: Record<string, Place>,
@@ -440,6 +445,7 @@ describe("rubbish and the bins", () => {
       ...{ "bottle-1": putAway, "tray-1": putAway },
     })
     expect(next.bins).toEqual({
+      ...start.bins,
       "room-1": start.bins["room-1"] + 1,
       "room-2": start.bins["room-2"] + 1,
     })
@@ -518,7 +524,7 @@ describe("bags", () => {
       { "room-1": 1, "room-2": CONFIG.binHolds },
     )
     const next = frozenTick(innWorld, start, pressing("ann", "bob"))
-    expect(next.bins).toEqual({ "room-1": 0, "room-2": 0 })
+    expect(next.bins).toEqual({ ...start.bins, "room-1": 0, "room-2": 0 })
     expect(Object.values(next.bags)).toEqual([
       carriedBy("ann"),
       carriedBy("bob"),

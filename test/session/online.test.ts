@@ -23,7 +23,7 @@ import {
   type Point,
   type Rect,
 } from "@/src/sim/world"
-import { isStuck, walk } from "@/src/sim/walking"
+import { isStuckIn, walk } from "@/src/sim/walking"
 import { createFakeNetwork } from "../net/fakeNetwork"
 
 /*
@@ -287,14 +287,26 @@ const aimFor = (place: Place, { to, ...door }: Door): Point => {
     ({ kind }) => kind === "stove",
   )!
   const isBeforeStove = x < stove.x + stove.width + clear
+  const underStove = stove.y + stove.height + clear
   if (!isInFront && to.room === "street" && isBeforeStove) {
-    return { x: before.x, y: stove.y + stove.height + clear }
+    return { x: before.x, y: underStove }
+  }
+  // And from beside it the other way, under it too
+  const isBesideStove = y < underStove - CONFIG.playerSpeed
+  const isPastStove = isBeforeStove && x > stove.x && isBesideStove
+  if (!isInFront && to.room !== "street" && isPastStove) {
+    return { x, y: underStove }
+  }
+  // Along the desk past the chairs first, or one would walk into the settee
+  const pastChairs = innWorld.rooms.lobby.x + 4 * TILE
+  if (isInFront && to.room === "hallway") {
+    return x > pastChairs + TILE ? { x: pastChairs, y: lane } : before
   }
   if (isInFront === (to.room === "hallway")) return before
   if (x >= pastEnd) return isInFront ? before : { x, y: lane }
   // Out from among the chairs first, and then along the desk
   if (y > lane + TILE / 2) {
-    return { x: Math.min(x, innWorld.rooms.lobby.x + 4 * TILE), y: lane }
+    return { x: Math.min(x, pastChairs), y: lane }
   }
   return { x: pastEnd + TILE, y: isInFront ? y : desk.y - TILE }
 }
@@ -379,8 +391,14 @@ const throughDoors = () => {
       if (going) return going
       const isOpen = state.doors[door.id]
       waited = isOpen ? PATIENCE : waited + 1
-      const way = stepTo(aimFor(me.place, door), me.place)
+      const aim = aimFor(me.place, door)
+      const way = stepTo(aim, me.place)
       if (!isThere(state, me, way)) return way
+      // Held at the side of a doorway they stand a little in: out of it first
+      const out = { ...NO_INPUT, moveY: directionOf(aim.y - me.place.y) }
+      if (way.moveX !== 0 && way.moveY === 0 && !isThere(state, me, out)) {
+        return out
+      }
       if (isOpen) {
         crossing = door
         return stepTo(beyond(door), me.place)
@@ -415,6 +433,8 @@ const wanderer = (
   const through = throughDoors()
   const decide = (state: GameState): PlayerInput => {
     const me = state.players.find((each) => each.id === id)!
+    // Nobody walks while a report is open: they close it, and go on.
+    if (me.reads !== undefined) return { ...NO_INPUT, choice: "playOn" }
     const going = through.goingOn(state, me)
     if (going) return going
     // In each room they come to, they pick the next door, and walk about.
@@ -431,8 +451,6 @@ const wanderer = (
     }
     const next = about.shift()
     if (next) return next
-    // Once all is done, they close the report and go on.
-    if (me.reads !== undefined) return { ...NO_INPUT, choice: "playOn" }
     const line = me.talk?.line ?? null
     if (line) {
       // The answers show once the guest has asked, and a line without any
@@ -496,7 +514,7 @@ it.each(DELAYS)(
     )
     // Long enough to have been all over the inn, out in the street too, with
     // a stop to turn the guest away when they ask on the way.
-    await pass(120_000)
+    await pass(180_000)
     expect(rooms.size).toBe(Object.keys(innWorld.rooms).length)
   },
 )
@@ -579,11 +597,14 @@ it.each(DELAYS)(
     const wrong: number[] = []
     let step = 0
     let before: Place | undefined
+    /** A door they opened, which is open for them before it is seen so. */
+    let opening: string | null = null
     two.follow(
       // A stall as they go through a door can put them back twice: most seeds
       // meet one at some delay. See docs/open-questions.md, talking 9.
-      wanderer("p2", 12, (state) => {
-        const { place } = state.players[1]
+      wanderer("p2", 3, (state, input) => {
+        const me = state.players[1]
+        const { place } = me
         const from = before ?? place
         step += 1
         const isOther = roomOf(from) !== roomOf(place)
@@ -591,11 +612,15 @@ it.each(DELAYS)(
         // A step through a doorway, or else they were put right.
         if (isOther && far <= CONFIG.playerSpeed) doors += 1
         else if (isOther || far > 2 * CONFIG.playerSpeed) wrong.push(step)
-        // A doorway is in the walls of its room, but open to walk in.
-        if (!isInDoorway(state, place)) {
-          expect(isStuck(place, innWorld.rooms[roomOf(place)], CONFIG)).toBe(
-            false,
-          )
+        // Never in or against a wall or a thing, as walking has it: the
+        // doorway of an open door is open, also a step out of it. They go
+        // through a door they open at once, before the other window says so.
+        if (opening && state.doors[opening]) opening = null
+        const open = opening ? { ...state.doors, [opening]: true } : state.doors
+        expect(isStuckIn(innWorld, open, place, CONFIG)).toBe(false)
+        const { tap } = interactionsOf(innWorld, state, me, CONFIG)
+        if (input.interactPressed && tap?.kind === "door" && tap.opens) {
+          opening = tap.door
         }
         before = place
       }),

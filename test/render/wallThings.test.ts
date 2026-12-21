@@ -218,7 +218,9 @@ describe("what hangs on the walls", () => {
       return places.count / 3
     })
     const [windows, lamps, shades] = counts
-    expect(windows + lamps + shades).toBeLessThan(3500)
+    const { windows: panes, lamps: bulbs } = innWorld.rooms.hallway
+    const each = (windows + lamps + shades) / (panes.length + bulbs.length)
+    expect(each).toBeLessThan(500)
   })
 
   it("is named for what it shows, and can be drawn before it is in view", () => {

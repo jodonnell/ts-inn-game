@@ -251,7 +251,11 @@ export const mudPatch = ({ width, height }: Rect, unitsPerTile: number) => {
 }
 
 /** In the order of the world's guest rooms: for each key and behind its hook. */
-export const KEY_COLORS = [0xe8664d, 0x2fa8a0, 0x9a6fc4, 0x6f9e3f]
+export const KEY_COLORS = [
+  ...[0xe8664d, 0x2fa8a0, 0x9a6fc4, 0x6f9e3f],
+  // Pink, apart from the coral and the purple, and from the manager's blue
+  0xf04fa0,
+]
 
 /** How each figure is written, from its bottom left to its top right corner. */
 const FIGURES: Readonly<Record<string, readonly Corner[]>> = {
@@ -284,6 +288,16 @@ const FIGURES: Readonly<Record<string, readonly Corner[]>> = {
     [0.7, 1],
     [0.05, 0.3],
     [0.95, 0.3],
+  ],
+  5: [
+    [0.85, 1],
+    [0.22, 1],
+    [0.15, 0.56],
+    [0.55, 0.62],
+    [0.82, 0.38],
+    [0.7, 0.08],
+    [0.4, 0],
+    [0.1, 0.1],
   ],
 }
 
@@ -365,6 +379,30 @@ export const doorSigns = (
     ),
   )
 
+/**
+ * How a low door in a wall at the front is signed, on the side of its leaf that
+ * the camera sees: its number to the east, and a card to the west of it.
+ */
+const LOW_DOOR = { number: { aside: 0.4, up: 0.45 }, card: { aside: -0.22 } }
+
+/**
+ * The number of a guest room on the leaf of a low door in a wall at the front,
+ * whose face that the camera sees is at `face`, as over its key.
+ */
+export const lowDoorSign = ({
+  middle,
+  face,
+  color,
+  label,
+}: Signed & Readonly<{ middle: number; face: number }>) =>
+  join(
+    numberPlate(
+      label,
+      [middle + LOW_DOOR.number.aside, LOW_DOOR.number.up, face],
+      color,
+    ),
+  )
+
 /** The name of a guest room on its door, over the panels and clear of the knob. */
 export const doorName = (
   {
@@ -381,6 +419,12 @@ export const doorName = (
     }),
   )
 
+/** The card not to disturb, its upper edge in the middle at 0, this much smaller. */
+const card = (words: string, scale: number) =>
+  join(
+    nameSign(words, { x: 0, top: 0, z: 0, width: 1.2, rim: 0xa8322a }),
+  ).scale(scale, scale, scale)
+
 /** How much smaller the sign not to disturb is than one of a name. */
 const CARD_SCALE = 0.7
 
@@ -392,10 +436,26 @@ const CARD_SCALE = 0.7
 export const doNotDisturbSign = (
   { middle: x, wall }: Readonly<{ middle: number; wall: number }>,
   words: string,
+) => card(words, CARD_SCALE).translate(x - 0.1, 0.9, wall + 0.055)
+
+/**
+ * The card not to disturb on the leaf of a low door in a wall at the front,
+ * whose face that the camera sees is at `face`: smaller, to fit beside the
+ * number, and hanging from just under its upper edge.
+ */
+export const lowDoNotDisturbSign = (
+  {
+    middle,
+    face,
+    top,
+  }: Readonly<{ middle: number; face: number; top: number }>,
+  words: string,
 ) =>
-  join(nameSign(words, { x: 0, top: 0, z: 0, width: 1.2, rim: 0xa8322a }))
-    .scale(CARD_SCALE, CARD_SCALE, CARD_SCALE)
-    .translate(x - 0.1, 0.9, wall + 0.055)
+  card(words, 0.6).translate(
+    middle + LOW_DOOR.card.aside,
+    top - 0.06,
+    face + 0.002,
+  )
 
 /** A big brass key with a coloured tag, hanging from its middle, facing south. */
 export const keyShape = (color: number, label: string) => {

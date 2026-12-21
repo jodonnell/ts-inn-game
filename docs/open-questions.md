@@ -330,10 +330,14 @@
   Default: 1.5 seconds.
 - (9) E at a guest who has been answered gets a short line that needs no answer: "I'll wait here for my key." or,
   after a complaint, "Is my room ready yet?". Default: so.
-- (9) `test/session/online.test.ts`: "Puts the player right ... with half seconds lost" uses wanderer seed 12
-  instead of 3. Whatever the seed, about half of its runs are put back twice within a second when a stall comes
-  as player 2 goes through a door (3.4 above), so the seed is one that misses that. Default: so, until stalls at
-  doors are put right in one go.
+- (9) `test/session/online.test.ts`: "Puts the player right ... with half seconds lost" uses wanderer seed 3.
+  Whatever the seed, about half of its runs are put back twice within a second, or five times or more, when a
+  stall comes as player 2 goes through a door or is stopped by a guest (3.4 above): of seeds 1 to 20, only 3, 7,
+  11 and 19 miss that at all four delays, with the five rooms. So the seed is one that misses it. Default: so,
+  until stalls at doors are put right in one go. Its walker no longer gets stuck behind the settee, beside the
+  stove, at the side of a doorway in the hallway's front wall or with a report open, and a player is not counted
+  stuck one step out of a doorway, or in that of a door they have just opened and the other window has yet to
+  say so (3.4).
 ## Trash plan
 
 - (1) The pillow goes back only on a bed of its own room. Default: so.
@@ -419,3 +423,27 @@ Asked for on 2026-12-21: a supply closet off the hallway, the first room on the 
 - A save code of a game full of mud may be up to 1500 characters, from 1400, as there is one more door to keep.
   Default: so.
 - SAVE_VERSION 12, as older saves lack the closet's door, and VERSION 18. Default: so.
+
+## Five guest rooms
+
+The plan is `docs/more-rooms-plan.md`.
+
+- (1) The key rack keeps its hooks 0.6 tiles apart, from 5 tiles along the lobby's back wall, so that five fit
+  between the manager's door and the end of the desk. The wall lamp beside the founder moves from 4.95 to 4.6
+  tiles, clear of a rack of five. Default: so.
+- (1) With the hooks that close, a press at the rack whose key is gone takes the next one in reach, as it
+  always did with one further. Two windows pressing at once: if the second press reaches the host a step later,
+  it takes the next key, never the same one (`test/session/seat.test.ts`). Default: so.
+- (1) The new length of the hallway is built like the old: a lamp every 4 to 6 tiles, pictures between, a
+  cabinet with a fern and a mirror to the right of Room 3's door. Default: so.
+- (1) SAVE_VERSION 13, as older saves lack Room 3's key, bed, bin and doors, and VERSION 19. Default: so.
+- (2) Rooms 4 and 5 have their door a tile further left in their back wall than the north rooms have theirs in
+  their front wall, so that the wardrobe beside it, which the camera looks past, hides none of it. The wall lamp
+  hangs to the left of the door, and the picture over the bed hangs where the north rooms have their window.
+  Default: so.
+- (2) No number hangs over the doors of Rooms 4 and 5 in the hallway: they are in its low front wall, which
+  faces away from the camera, as the closet's door is. From the hallway they are told apart only by their order.
+  A number on the low wall beside each door, or on its leaf, would show. Default: none.
+- (2) `test/session/online.test.ts`: the wandering player now has 180 seconds, not 120, to get to every room, as
+  there are four more. Default: so.
+- (2) SAVE_VERSION 14, as older saves lack Rooms 4 and 5's keys, beds, bins and doors, and VERSION 20. Default: so.

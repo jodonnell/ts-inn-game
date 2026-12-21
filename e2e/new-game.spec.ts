@@ -26,6 +26,7 @@ import {
   skipScene,
   startAt,
   startNewGame,
+  twoPictures,
   walkTo,
   walkUpTo,
 } from "./helpers/newGame"
@@ -77,23 +78,22 @@ test.describe("in real time", () => {
     await page.setViewportSize({ width: 640, height: 360 })
     // People breathe, blink and look round otherwise.
     await page.emulateMedia({ reducedMotion: "reduce" })
-    await startAt(page, frontOf("hallway", "lobby"))
-    // Up to it first, as the closet's door on the way says the same
-    await walkUpTo(page, doorOf("room-1"), "Open the door")
+    // By the one at the far end, where the view stops going along with them
+    await startAt(page, doorOf("room-3"))
+    await walkUpTo(page, doorOf("room-3"), "Open the door")
     // Only the inn: the clock over it goes on by itself.
     await page.addStyleTag({ content: ".ui { display: none }" })
 
-    await betweenFlashes(page)
     // They take a moment to come to a stop.
     await page.waitForTimeout(500)
-    const hallway = await getPicture(page)
+    const [hallway, again] = await twoPictures(page)
     // Not blank: no colour fills it, and there are many.
     const counts = new Map<number, number>()
     for (const color of hallway) counts.set(color, (counts.get(color) ?? 0) + 1)
     expect(Math.max(...counts.values())).toBeLessThan(hallway.length * 0.8)
     expect(counts.size).toBeGreaterThan(50)
     // Nothing moves by itself in the hallway with reduced motion.
-    expect(differenceOf(hallway, await getPicture(page))).toBe(0)
+    expect(differenceOf(hallway, again)).toBe(0)
 
     // A little way right on the screen, which is up the map and along it.
     // Steered in the page, so that they stop there and not wherever they are when
@@ -108,7 +108,7 @@ test.describe("in real time", () => {
     expect(walked).toBeLessThan(0.15)
 
     // They may have gone past the door by now.
-    await goIntoRoom(page, "room-1")
+    await goIntoRoom(page, "room-3")
     expect(differenceOf(hallway, await getPicture(page))).toBeGreaterThan(0.3)
   })
 })

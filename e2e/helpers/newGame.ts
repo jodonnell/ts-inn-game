@@ -147,16 +147,35 @@ export const betweenFlashes = (page: Page) =>
     .poll(
       async () => {
         const step = playStepAt(await getState(page))
-        const { stepsPerSecond } = CONFIG
-        return strikesOf().some(
-          (strike) =>
-            step > strike.step - 1.5 * stepsPerSecond &&
-            step < strike.step + 3 * stepsPerSecond,
-        )
+        return isFlashBetween(step, step)
       },
       { timeout: 10_000 },
     )
     .toBe(false)
+
+/** Whether lightning of play is seen at any step from one to the other, or nearly. */
+const isFlashBetween = (from: number, to: number) => {
+  const { stepsPerSecond } = CONFIG
+  return strikesOf().some(
+    (strike) =>
+      to > strike.step - 1.5 * stepsPerSecond &&
+      from < strike.step + 3 * stepsPerSecond,
+  )
+}
+
+/**
+ * Two pictures, one right after the other, with no lightning seen while they
+ * are taken. A distant strike lights only the sky in a window, and taking them
+ * can last seconds on a busy computer: if it came, they are taken again.
+ */
+export const twoPictures = async (page: Page) => {
+  for (;;) {
+    await betweenFlashes(page)
+    const from = playStepAt(await getState(page))
+    const pictures = [await getPicture(page), await getPicture(page)] as const
+    if (!isFlashBetween(from, playStepAt(await getState(page)))) return pictures
+  }
+}
 
 /**
  * How far down each room people walk along it, where nothing else is said: in

@@ -62,11 +62,14 @@ export const inRoomSpace = (room: string, point: SpacePoint): SpacePoint => {
  * Past the door of Room 1, clear of what tests look at there: the hallway is too
  * long to be seen whole, and the view follows the player along it.
  */
-export const IN_HALLWAY: Place = spotIn("hallway", 15, 8)
+export const IN_HALLWAY: Place = {
+  ...innWorld.rooms.hallway.markers["room-1-door"],
+  x: innWorld.rooms.hallway.markers["room-1-door"].x + 6 * CONFIG.unitsPerTile,
+}
 
 /**
  * Near the window at the west end of the hallway, clear of it: the view shows
- * that end of the hallway, from the window to past the door of Room 1.
+ * that end of the hallway, from the window to past the door of Room 3.
  */
 export const BY_HALLWAY_WINDOW: Place = spotIn("hallway", 6, 9.3)
 

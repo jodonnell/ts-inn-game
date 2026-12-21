@@ -264,12 +264,14 @@ describe("what else is only there to look at", () => {
     expect(meshOf(room, "furniture").castShadow).toBe(true)
   })
 
-  // A bedroom has its bathroom behind its left wall, and Room 2's bathroom has
-  // Room 1. The street has only low walls.
+  // A bedroom has its bathroom behind its left wall, and a bathroom with no
+  // window has another bedroom. The street has only low walls.
   it.each(
     rooms.filter(
-      ([map]) =>
-        !["room-1", "room-2", "room-2-bathroom", "street"].includes(map),
+      ([map, { windows }]) =>
+        !(map in innWorld.guestRooms) &&
+        !(map.endsWith("-bathroom") && windows.length === 0) &&
+        map !== "street",
     ),
   )("hangs over people's hands on the left of %s", (map) => {
     // They hold keys there, right against a wall that faces east.
@@ -314,8 +316,10 @@ describe("what else is only there to look at", () => {
     const names = buildRoom(bare, plain).children.map(({ name }) => name)
     expect(names.sort()).toEqual([
       ...["door hallway/lobby", "door hallway/room-1", "door hallway/room-2"],
+      ...["door hallway/room-3", "door hallway/room-4", "door hallway/room-5"],
       "door hallway/supply-closet",
-      ...["doors", "floor", "furniture", "opening", "opening", "walls"],
+      ...["doors", "floor", "furniture", "opening", "opening", "opening"],
+      "walls",
     ])
   })
 

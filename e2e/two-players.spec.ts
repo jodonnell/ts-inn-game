@@ -1,3 +1,4 @@
+import { CONFIG } from "@/src/sim/config"
 import { expect, type BrowserContext, type Page } from "@playwright/test"
 import { test } from "./helpers/fastGame"
 import {
@@ -136,6 +137,15 @@ test("windows come back after a reload, and share no seat", async ({
   await expect
     .poll(async () => roomOf((await playersIn(one)).two.place))
     .toBe("hallway")
+
+  // Once window 1 knows that they stand still: it has whoever it stops hearing
+  // from walk on for a few steps, which can be out of reach of the door.
+  const { step } = await getState(one)
+  await expect
+    .poll(async () => (await getState(one)).step)
+    .toBeGreaterThan(step + CONFIG.stepsPerSecond)
+  const { two: stopped } = await playersIn(two)
+  expect((await playersIn(one)).two.place).toEqual(stopped.place)
 
   // Window 2 comes back to where its player was.
   await two.reload()
