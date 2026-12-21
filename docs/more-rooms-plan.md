@@ -63,9 +63,12 @@ Each is a PR, test first. The story tests for one and two players (`test/sim/sto
       none of it, with the wall lamp left of it. A picture hangs over the bed where the north rooms' window is.
       Key 5 is pink, with a 5 of its own. The online test's wanderer gets 180 seconds, not 120, to reach 15
       rooms.
-- [ ] 3 **The south doors, seen from the hallway.** A door in the hallway's front wall is only a low stub, as
+- [x] 3 **The south doors, seen from the hallway.** A door in the hallway's front wall is only a low stub, as
       that wall is cut for the camera, so nothing over it shows: Rooms 4 and 5 have no number from the hallway,
       and their "Do not disturb" card never shows, so a player walks in on a settled guest unwarned and loses a
       star. Each door in the hallway's front wall that leads to a guest room gets its number, with the key's
       colour, where it is seen from the hallway, and the card hangs there too while the guest wants quiet, as on
       the north doors.
+      Done so: the number and a smaller card are on the face of the low leaf the camera sees, so they turn
+      away with the door when it opens. The supply closet's door gets neither. Only looks change, so the
+      versions stay.

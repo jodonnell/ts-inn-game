@@ -14,6 +14,7 @@ import {
   SkinnedMesh,
   Vector3,
   type DirectionalLight,
+  type Object3D,
   type Scene,
   Line3,
   type Vector4,
@@ -147,6 +148,24 @@ const find = (scene: Scene, name: string) => {
   return found
 }
 
+/** The leaves of a door, as each room it is in has one. */
+const leavesOf = (scene: Scene, id: string) => {
+  const leaves: Object3D[] = []
+  scene.traverse((object) => {
+    if (object.name === `door ${id}`) leaves.push(object)
+  })
+  return leaves
+}
+
+/** The leaf of a door that has its number on it. */
+const signedLeafOf = (scene: Scene, id: string) => {
+  const leaf = leavesOf(scene, id).find((each) =>
+    each.getObjectByName("door signs"),
+  )
+  if (!leaf) throw new Error(`No leaf of ${id} has a number`)
+  return leaf
+}
+
 const spotOf = (scene: Scene, name: string) => {
   scene.updateMatrixWorld()
   return find(scene, name).getWorldPosition(new Vector3())
@@ -271,18 +290,23 @@ describe("the inn's scene", () => {
     expect(seenOn("room-2", 1.2)).toBe("name sign")
   })
 
-  it("has the same number over the door of each room behind the hallway as over its key", () => {
+  it("has the same number at the door of each guest room in the hallway as at its key", () => {
     const { scene } = builtInn()
+    scene.updateMatrixWorld()
     /** Corners of a mesh near a spot, each once, and from there. */
-    const cornersNear = (name: string, [x, y, z]: readonly number[]) => {
+    const cornersNear = (
+      name: string,
+      [x, y, z]: readonly number[],
+      within: Object3D = scene,
+    ) => {
       const near = new Map<string, Vector3>()
       // Those of each wall are apart.
-      scene.traverse((object) => {
+      within.traverse((object) => {
         if (object.name !== name) return
         const places = (object as Mesh).geometry.getAttribute("position")
         for (let i = 0; i < places.count; i += 1) {
           const at = new Vector3().fromBufferAttribute(places, i)
-          at.sub(new Vector3(x, y, z))
+          at.applyMatrix4(object.matrixWorld).sub(new Vector3(x, y, z))
           if (Math.hypot(at.x, at.y) < 0.2) near.set(at.toArray().join(), at)
         }
       })
@@ -292,15 +316,22 @@ describe("the inn's scene", () => {
       const door = innWorld.rooms.hallway.doors.find(
         ({ to }) => to.room === room,
       )!
-      // The doors in the hallway's front wall face away from the camera, and
-      // have nothing over them. A sign for them that can be seen from the
-      // hallway comes in item 3 of docs/more-rooms-plan.md.
-      if (door.facing === "north") continue
       const middleOf = ({ x, width }: typeof door | typeof keySlot) =>
         (x + width / 2) / 3200
-      const onDoor = cornersNear("door signs", [
-        ...[middleOf(door), 1.72, door.y / 3200 + 0.14],
-      ])
+      const onDoor = () => {
+        if (door.facing !== "north") {
+          return cornersNear("door signs", [
+            ...[middleOf(door), 1.72, door.y / 3200 + 0.14],
+          ])
+        }
+        // A door in the front wall is low: its number is on its leaf.
+        const leaf = signedLeafOf(scene, door.id)
+        const { min, max } = new Box3().setFromObject(
+          leaf.getObjectByName("door signs")!,
+        )
+        const back = [(min.x + max.x) / 2, (min.y + max.y) / 2, min.z]
+        return cornersNear("door signs", back, leaf)
+      }
       const atKey = cornersNear("key rack", [
         ...[
           middleOf(keySlot),
@@ -308,11 +339,35 @@ describe("the inn's scene", () => {
           (keySlot.y + keySlot.height) / 3200 + 0.02,
         ],
       ])
-      expect(onDoor.length).toBeGreaterThan(100)
-      const unlike = onDoor.filter((corner) =>
+      const signed = onDoor()
+      expect(signed.length, room).toBeGreaterThan(100)
+      const unlike = signed.filter((corner) =>
         atKey.every((other) => corner.distanceTo(other) > 0.002),
       )
       expect(unlike, room).toEqual([])
+    }
+  })
+
+  it("has the number of each guest room on its low door in the hallway's front wall, seen from the hallway", () => {
+    const { scene, show } = builtInn()
+    const { hallway } = innWorld.rooms
+    const low = hallway.doors.filter(({ facing }) => facing === "north")
+    expect(low.some(({ to }) => to.room in innWorld.guestRooms)).toBe(true)
+    expect(low.some(({ to }) => !(to.room in innWorld.guestRooms))).toBe(true)
+    for (const door of low) {
+      const before = { x: door.x + door.width / 2, y: door.y + door.height / 2 }
+      show(still(game({ ann: before, bob: room1 })), "ann")
+      scene.updateMatrixWorld()
+      const signs = leavesOf(scene, door.id).flatMap(
+        (leaf) => leaf.getObjectByName("door signs") ?? [],
+      )
+      if (!(door.to.room in innWorld.guestRooms)) {
+        expect(signs, door.to.room).toEqual([])
+        continue
+      }
+      expect(signs, door.to.room).toHaveLength(1)
+      const middle = new Box3().setFromObject(signs[0]).getCenter(new Vector3())
+      expect(seenAt(scene, middle), door.to.room).toBe("door signs")
     }
   })
 
@@ -560,6 +615,38 @@ describe("the inn's scene", () => {
     expect(bounds.containsBox(new Box3().setFromObject(card))).toBe(true)
     show(still(game({ ann: hall })), "ann")
     expect(seenAt(scene, onCard)).toBe("leaf")
+  })
+
+  it("asks on the low door in the hallway's front wall of a guest who has settled in not to disturb them, seen from the hallway", () => {
+    const { scene, show } = builtInn()
+    const { hallway } = innWorld.rooms
+    const low = hallway.doors.filter(
+      ({ facing, to }) => facing === "north" && to.room in innWorld.guestRooms,
+    )
+    expect(low.length).toBeGreaterThan(0)
+    for (const door of low) {
+      const { room } = door.to
+      const before = { x: door.x + door.width / 2, y: door.y + door.height / 2 }
+      const inside = innWorld.guestRooms[room].guestDestination
+      const guest = { ...guestAt(inside), room }
+      const withGuest = (plan: "inspect" | "stay") =>
+        game({ ann: before, bob: inside }, { guests: [{ ...guest, plan }] })
+      const card = signedLeafOf(scene, door.id).getObjectByName(
+        "do not disturb",
+      )!
+      expect(card, room).toBeDefined()
+      scene.updateMatrixWorld()
+      const onCard = new Box3().setFromObject(card).getCenter(new Vector3())
+      show(still(withGuest("inspect")), "ann")
+      expect(seenAt(scene, onCard), room).toBe("leaf")
+      show(still(withGuest("stay")), "ann")
+      expect(seenAt(scene, onCard), room).toBe("do not disturb")
+      // Not from inside, where the hallway isn't drawn
+      show(still(withGuest("stay")), "bob")
+      expect(shownIn(scene), room).not.toContain("do not disturb")
+      show(still(game({ ann: before })), "ann")
+      expect(seenAt(scene, onCard), room).toBe("leaf")
+    }
   })
 
   it("takes away whoever has left the inn", () => {

@@ -53,6 +53,8 @@ import {
   KEY_COLORS,
   keyRack,
   keyShape,
+  lowDoNotDisturbSign,
+  lowDoorSign,
   mop,
   mopHandle,
   mudPatch,
@@ -504,13 +506,30 @@ export const createInnScene = (
   for (const [map, inside] of Object.entries(world.rooms)) {
     // In the same order, the front door among them
     const places = doorPlaces(inside, config)
-    const doors = inside.doors.flatMap(({ to, id }, i) => {
+    const signed = inside.doors.flatMap(({ to, id }, i) => {
       const hook = hooks.find(({ room }) => room === to.room)
       const { facing, middle, wall } = places[i]
-      return hook && facing === "south" ? [{ ...hook, middle, wall, id }] : []
+      return hook ? [{ ...hook, middle, wall, id, facing }] : []
     })
-    if (doors.length === 0) continue
     const room = rooms.get(map)!
+    // A door in a wall at the front is low, as that wall is cut for the
+    // camera: what would be over it is on the face of its leaf that is seen.
+    for (const door of signed.filter(({ facing }) => facing === "north")) {
+      const leaf = room.getObjectByName(`door ${door.id}`)!
+      const { x, z } = leaf.position
+      const shut = (leaf.getObjectByName("leaf") as Mesh).geometry
+      shut.computeBoundingBox()
+      const at = { ...door, face: z, top: shut.boundingBox!.max.y }
+      const own = materialOf(map)
+      const sign = lowDoorSign(at).translate(-x, 0, -z)
+      leaf.add(meshOf(sign, "door signs", own))
+      const card = lowDoNotDisturbSign(at, doNotDisturb).translate(-x, 0, -z)
+      const cardMesh = meshOf(card, "do not disturb", own)
+      leaf.add(cardMesh)
+      cards.push([door.room, cardMesh])
+    }
+    const doors = signed.filter(({ facing }) => facing === "south")
+    if (doors.length === 0) continue
     // Each with the wall it is on
     const walls = new Set(doors.map(({ id }) => sideOf(room, id)))
     for (const wall of walls) {
