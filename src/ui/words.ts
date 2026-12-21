@@ -193,6 +193,8 @@ type Language = Readonly<{
   tapMaster: Texts<AboutRoom>
   /** On its sign. */
   masterBedroom: string
+  /** On the door of a guest who has settled in. */
+  doNotDisturb: string
   /** What a tap would do with something on the floor. */
   pickUp: Texts<Litter["kind"]>
   /** What holding interact would do. */
@@ -310,6 +312,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       returnKey: "Put back the Room {{room}} key, for the master bedroom",
     },
     masterBedroom: "Master bedroom",
+    doNotDisturb: "Do not disturb",
     pickUp: {
       towels: "Pick up the towels",
       pillow: "Pick up the pillow",
@@ -597,6 +600,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       returnKey: "Devolver la llave de la habitación {{room}}, la principal",
     },
     masterBedroom: "Habitación principal",
+    doNotDisturb: "No molestar",
     pickUp: {
       towels: "Recoger las toallas",
       pillow: "Recoger la almohada",
@@ -847,6 +851,8 @@ export const createWords = (locale: Locale) => {
     },
     /** What the sign at its key and on its door says, a word to a line. */
     masterBedroom: () => i18n.t("masterBedroom"),
+    /** What the sign on the door of a settled guest says, a word to a line. */
+    doNotDisturb: () => i18n.t("doNotDisturb"),
     job: (type: Job["type"]) => i18n.t(`job.${type}`),
     working: (type: Job["type"]) => i18n.t(`working.${type}`),
     date: ({ weekday, season, day }: Omit<Clock, "night">) =>

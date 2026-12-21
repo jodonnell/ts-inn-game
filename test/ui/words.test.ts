@@ -55,6 +55,11 @@ describe.each(LOCALES)("the words in %s", (locale) => {
     expect(words.masterBedroom().toLowerCase()).toBe(named)
   })
 
+  it("ask on the door of a guest who has settled in not to disturb them", () => {
+    const sign = { en: "Do not disturb", es: "No molestar" }[locale]
+    expect(words.doNotDisturb()).toBe(sign)
+  })
+
   it("name what the guest pays for their room, whichever it is", () => {
     for (const paid of [50, 90])
       expect(words.line("assigned", { ...ABOUT, paid })).toContain(` ${paid} `)

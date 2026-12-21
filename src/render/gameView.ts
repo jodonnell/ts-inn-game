@@ -56,6 +56,8 @@ type Options = Readonly<{
   quality?: number
   /** For the signs of rooms. */
   roomNames?: RoomNames
+  /** For the sign on the door of a guest who has settled in. */
+  doNotDisturb?: string
   /** What to draw, if it isn't the game: see `poseLineUp.ts`. */
   createScene?: (world: World) => InnScene
 }>
@@ -92,7 +94,8 @@ export const createGameView = ({
   onDraw,
   quality,
   roomNames,
-  createScene = (inn) => createInnScene(inn, CONFIG, roomNames),
+  doNotDisturb,
+  createScene = (inn) => createInnScene(inn, CONFIG, roomNames, doNotDisturb),
 }: Options): Readonly<{ dispose: () => void }> | null => {
   const canvas = document.createElement("canvas")
   const renderer = startRenderer(canvas)

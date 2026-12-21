@@ -58,13 +58,14 @@ const showGame = (
   gate: Gate,
   container: HTMLElement,
   roomNames: RoomNames,
+  doNotDisturb: string,
 ) => {
   const pictures = createPictures()
   const view = createGameView({
     world: innWorld,
     playerId,
     getFrame: game.getFrame,
-    ...{ container, roomNames },
+    ...{ container, roomNames, doNotDisturb },
     onDraw: pictures.show,
   })
   if (isBrowserTest()) {
@@ -134,7 +135,9 @@ export const startGame = (reload = () => window.location.reload()) => {
   const root = document.createElement("div")
   document.body.append(stage, root)
   const locale = localeOf(searchParams().get("locale") ?? navigator.language)
-  const roomNames = { [MASTER_BEDROOM]: createWords(locale).masterBedroom() }
+  const words = createWords(locale)
+  const roomNames = { [MASTER_BEDROOM]: words.masterBedroom() }
+  const doNotDisturb = words.doNotDisturb()
   const ui = mountUi(root, { locale, playing: null, notice: null })
   let shown: ReturnType<typeof showGame> | null = null
 
@@ -152,7 +155,16 @@ export const startGame = (reload = () => window.location.reload()) => {
     if (game !== (shown?.game ?? null)) {
       shown?.end()
       shown =
-        game && showGame(game, PLAYERS[seat], controls, gate, stage, roomNames)
+        game &&
+        showGame(
+          game,
+          PLAYERS[seat],
+          controls,
+          gate,
+          stage,
+          roomNames,
+          doNotDisturb,
+        )
     }
     const playing = shown?.playing
       ? {

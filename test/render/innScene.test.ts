@@ -520,6 +520,32 @@ describe("the inn's scene", () => {
     expect(seenAt(scene, plate)).toBe("leaf")
   })
 
+  it("asks on the door of a guest who has settled in not to disturb them", () => {
+    const { scene, show } = builtInn()
+    const room = "room-1"
+    const door = innWorld.rooms.hallway.doors.find(
+      ({ to }) => to.room === room,
+    )!
+    const x = (door.x + door.width / 2) / 3200
+    const onCard = { x, y: 0.6, z: door.y / 3200 + 0.1 }
+    const { guestDestination } = innWorld.guestRooms[room]
+    const guest = { ...guestAt(guestDestination), room }
+    const withGuest = (plan: "inspect" | "stay") =>
+      game({ ann: hall }, { guests: [{ ...guest, plan }] })
+    show(still(withGuest("inspect")), "ann")
+    expect(seenAt(scene, onCard)).toBe("leaf")
+    show(still(withGuest("stay")), "ann")
+    expect(seenAt(scene, onCard)).toBe("do not disturb")
+    // On its leaf, as it turns with it
+    scene.updateMatrixWorld()
+    const leaf = find(scene, `door ${door.id}`)
+    const card = leaf.getObjectByName("do not disturb")!
+    const bounds = new Box3().setFromObject(leaf)
+    expect(bounds.containsBox(new Box3().setFromObject(card))).toBe(true)
+    show(still(game({ ann: hall })), "ann")
+    expect(seenAt(scene, onCard)).toBe("leaf")
+  })
+
   it("takes away whoever has left the inn", () => {
     const state = game({ ann: hall }, { guests: [guestAt(hall)] })
     const { scene, show } = sceneOf(state)

@@ -45,6 +45,7 @@ import { flashAt, inStorm } from "./storm"
 import { createSurfaces } from "./surfaces"
 import { createSurroundings } from "./surroundings"
 import {
+  doNotDisturbSign,
   doorName,
   doorSigns,
   KEY_COLORS,
@@ -89,6 +90,8 @@ export const createInnScene = (
   world: World,
   config = CONFIG,
   roomNames: RoomNames = {},
+  /** What the sign on the door of a guest who has settled in says. */
+  doNotDisturb = "Do not disturb",
 ): InnScene => {
   const scene = new Scene()
   const surfaces = createSurfaces()
@@ -358,6 +361,8 @@ export const createInnScene = (
     }
     return true
   }
+  /** The sign not to disturb on the door of each guest room, by its room. */
+  const cards: [string, Object3D][] = []
   for (const [map, inside] of Object.entries(world.rooms)) {
     // In the same order, with any front door after them
     const places = doorPlaces(inside, config)
@@ -375,10 +380,14 @@ export const createInnScene = (
       wall.add(meshOf(doorSigns(onIt), "door signs", materialOf(map)))
     }
     for (const door of doors) {
-      if (!door.name) continue
       // On the leaf, which turns on its hinge
       const leaf = room.getObjectByName(`door ${door.id}`)!
       const { x, z } = leaf.position
+      const card = doNotDisturbSign(door, doNotDisturb).translate(-x, 0, -z)
+      const cardMesh = meshOf(card, "do not disturb", materialOf(map))
+      leaf.add(cardMesh)
+      cards.push([door.room, cardMesh])
+      if (!door.name) continue
       const sign = doorName(door, door.name).translate(-x, 0, -z)
       leaf.add(meshOf(sign, "name sign", materialOf(map)))
     }
@@ -507,6 +516,11 @@ export const createInnScene = (
       showBedding(frame, reducedMotion)
       crowd.show(frame, playerId, shown, reducedMotion)
       showKeys(frame, map)
+      for (const [room, card] of cards) {
+        card.visible = current.guests.some(
+          (guest) => guest.plan === "stay" && guest.room === room,
+        )
+      }
       const before = previous.players.find(({ id }) => id === playerId)
       return placeBetween(before?.place, viewer.place, ownAlpha)
     },

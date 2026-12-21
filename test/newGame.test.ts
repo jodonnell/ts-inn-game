@@ -431,6 +431,20 @@ describe("startGame", () => {
     },
   )
 
+  it.each(LOCALES)("asks not to disturb on doors in %s", async (locale) => {
+    window.history.replaceState(null, "", `/?new&e2e=1&locale=${locale}`)
+    await start()
+    const placesOn = (scene: Scene) =>
+      (scene.getObjectByName("do not disturb") as Mesh).geometry.getAttribute(
+        "position",
+      ).array
+    const [[scene]] = FakeRenderer.last.drawScene.mock.calls
+    const words = createWords(locale).doNotDisturb()
+    const wanted = createInnScene(innWorld, CONFIG, {}, words)
+    expect(placesOn(scene)).toEqual(placesOn(wanted.scene))
+    wanted.dispose()
+  })
+
   it("shows every pose instead of a game, if asked to", async () => {
     window.history.replaceState(null, "", "/?new&e2e=1&poses")
     await start()
