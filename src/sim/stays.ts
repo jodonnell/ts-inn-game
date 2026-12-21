@@ -8,7 +8,7 @@ import type { Guest, Wrong } from "./state"
  * only if they also got the room that they chose.
  */
 export type Reason =
-  "couldChoose" | Wrong | "longWait" | "disturbed" | "ignored"
+  "couldChoose" | Wrong | "longWait" | "disturbed" | "ignored" | "sawBag"
 
 /** How a guest's stay went. The reasons always come in the same order. */
 export type Stay = Readonly<{ stars: number; reasons: readonly Reason[] }>
@@ -18,7 +18,7 @@ export type Stay = Readonly<{ stars: number; reasons: readonly Reason[] }>
  * out from what is known of them, and never kept, so the two can't disagree.
  */
 export const stayOf = (
-  { plan, room, asked, wrong, waited, disturbed, ignored }: Guest,
+  { plan, room, asked, wrong, waited, disturbed, ignored, sawBag }: Guest,
   { longWaitSteps, stars }: Config = CONFIG,
 ): Stay | null => {
   if (plan !== "stay") return null
@@ -30,6 +30,7 @@ export const stayOf = (
   if (waited === longWaitSteps) changes.push(["longWait", stars.longWait])
   if (disturbed) changes.push(["disturbed", stars.disturbed])
   if (ignored) changes.push(["ignored", stars.ignored])
+  if (sawBag) changes.push(["sawBag", stars.sawBag])
   const sum = changes.reduce((all, [, change]) => all + change, stars.ready)
   return {
     stars: Math.min(Math.max(sum, stars.least), stars.most),

@@ -6,9 +6,11 @@ import type { Connection } from "./connection"
  * another way: the messages, the state, the rules, the rooms or the numbers.
  * test/net/version.test.ts fails after most of those.
  *
- * 10 is out. 11 is a guest disturbed by somebody coming into their room.
+ * 10 is out. 11 is a guest disturbed by somebody coming into their room, and
+ * 12 bathrooms as rooms of their own. 13 is things carried and bins, 14 bags
+ * taken out of bins, and 15 the street, with its big bin: docs/trash-plan.md.
  */
-export const VERSION = 16
+export const VERSION = 17
 
 /** Every version says hello like this, for others to know it by. */
 type Hello = Readonly<{ kind: "hello"; version: number }>

@@ -1,4 +1,4 @@
-import type { GameState, KeyHolder } from "@/src/sim/state"
+import type { GameState, KeyHolder, Whereabouts } from "@/src/sim/state"
 
 /**
  * The same game with its two players the other way round: each has the other's
@@ -7,10 +7,13 @@ import type { GameState, KeyHolder } from "@/src/sim/state"
  */
 export const swapPlayers = (state: GameState): GameState => {
   const [one, two] = state.players
+  const other = (id: string) => (id === one.id ? two.id : one.id)
+  const carriedBy = <T extends Whereabouts>(at: T): T =>
+    at.kind === "carried" ? { ...at, by: other(at.by) } : at
   const swapped = (holder: KeyHolder): KeyHolder =>
     holder === "rack" || holder.kind === "guest"
       ? holder
-      : { ...holder, id: holder.id === one.id ? two.id : one.id }
+      : { ...holder, id: other(holder.id) }
   return {
     ...state,
     keys: Object.fromEntries(
@@ -18,6 +21,12 @@ export const swapPlayers = (state: GameState): GameState => {
         room,
         swapped(holder),
       ]),
+    ),
+    litter: Object.fromEntries(
+      Object.entries(state.litter).map(([id, at]) => [id, carriedBy(at)]),
+    ),
+    bags: Object.fromEntries(
+      Object.entries(state.bags).map(([id, at]) => [id, carriedBy(at)]),
     ),
     players: [
       { ...two, id: one.id },

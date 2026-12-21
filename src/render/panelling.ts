@@ -30,6 +30,8 @@ type Look = Readonly<{
   rail: number
   /** The outside of the low walls in front. */
   outside: number
+  /** Of stone, outside, under a cap of this colour: it has no panels or paper. */
+  stone?: Readonly<{ cap: number }>
 }>
 
 const LOOKS: Readonly<Record<Floor["kind"], Look>> = {
@@ -57,6 +59,13 @@ const LOOKS: Readonly<Record<Floor["kind"], Look>> = {
     upper: { color: 0xe3c193, pattern: "stripes", gloss: 0.35 },
     lower: { color: 0x7a3f3c, isTiled: false },
     ...{ rail: TRIM, outside: 0xb59a76 },
+  },
+  // Low walls of old brown stone, wet with rain
+  street: {
+    upper: { color: 0x8a7f72, pattern: "cobbles", gloss: 0.5 },
+    lower: { color: 0x8a7f72, isTiled: false },
+    ...{ rail: 0x8a7f72, outside: 0x6f665c },
+    stone: { cap: 0xa39a8e },
   },
 }
 
@@ -129,6 +138,14 @@ const faceShapes = (face: WallFace): BufferGeometry[] => {
       ...(["glazed", 1] as const),
     )
 
+  if (LOOKS[face.kind].stone) {
+    return free.map((span) =>
+      cover(
+        block(pieceOn(face, span, 0.012), 0, top, lower.color, 0),
+        ...([upper.pattern, upper.gloss] as const),
+      ),
+    )
+  }
   // The end of a low wall in a doorway is finished like the frame of a door.
   if (isLow && face.to - face.from <= 1) {
     return [
@@ -210,9 +227,10 @@ export const wallBodies = (
     })
     const body = { x, z, width: width - east.back, depth: depth - south.back }
     const cap = { x, z, width: width + east.out, depth: depth + south.out }
+    const { outside, stone } = LOOKS[kind]
     return [
-      block(body, bottom, top - bottom, LOOKS[kind].outside, 0),
-      cover(block(cap, top, CAP, TRIM, 0), "plain", SATIN),
+      block(body, bottom, top - bottom, outside, 0),
+      cover(block(cap, top, CAP, stone?.cap ?? TRIM, 0), "plain", SATIN),
     ]
   })
 }

@@ -256,7 +256,9 @@ for (const { name, place, undone, things } of ROOMS) {
         {
           ...here,
           fixtures: fixtures(true),
-          litter: Object.fromEntries(litter.map(({ id }) => [id, false])),
+          litter: Object.fromEntries(
+            litter.map(({ id }) => [id, { kind: "putAway" }]),
+          ),
           // With someone who isn't here
           keys: { ...here.keys, "room-1": { kind: "guest", id: "nobody" } },
         },

@@ -17,6 +17,7 @@ import {
 import { innWorld as realInn } from "@/src/sim/rooms"
 import { frozenTick } from "./frozen"
 import { heardOut } from "./heard"
+import { lyingOnly } from "./lying"
 // One room between the desk and all others, for steps that are easy to count
 import { innBefore as innWorld } from "./oldHallway"
 import { inRoom } from "../places"
@@ -164,8 +165,9 @@ const madeUp = ({
       { done: !undone.includes(id), work: 0 },
     ]),
   ),
-  litter: Object.fromEntries(
-    rooms["room-2"].litter.map(({ id }) => [id, lying.includes(id)]),
+  litter: lyingOnly(
+    createGame(innWorld, { seed: 1, players: [] }).litter,
+    (id) => lying.includes(id),
   ),
 })
 
@@ -936,5 +938,40 @@ describe("a guest who comes to a door", () => {
       "hallway/lobby": false,
       "hallway/room-1": false,
     })
+  })
+})
+
+describe("a bag of rubbish", () => {
+  const lobby = roomAt(innWorld, desk)
+  /** Lying in the middle of a room. */
+  const lyingIn = (room: string) => {
+    const { x, y } = middleOf(rooms[room].floors[0])
+    return { kind: "floor", x, y } as const
+  }
+  const sawBag = (bags: GameState["bags"], guest = gus) =>
+    after(1, gameOf([guest], { bags })).guests[0].sawBag
+
+  it("is seen by a guest in the room where it lies", () => {
+    expect(sawBag({ "bag-a": lyingIn(lobby) })).toBe(true)
+    const settled = {
+      ...gus,
+      plan: "stay",
+      place: one.guestDestination,
+    } as const
+    expect(sawBag({ "bag-a": lyingIn("room-1") }, settled)).toBe(true)
+  })
+
+  it("isn't seen in another room, or in someone's hands", () => {
+    expect(sawBag({ "bag-a": lyingIn("room-2") })).toBeUndefined()
+    expect(sawBag({ "bag-a": { kind: "carried", by: "ann" } })).toBeUndefined()
+  })
+
+  it("is seen once, and stays seen once it is gone", () => {
+    const start = gameOf([gus], { bags: { "bag-a": lyingIn(lobby) } })
+    const seen = after(1, start)
+    const gone = after(1, { ...seen, bags: {} })
+    expect(gone.guests[0].sawBag).toBe(true)
+    // Seeing it again changes nothing.
+    expect(after(1, seen).guests[0]).toEqual(gone.guests[0])
   })
 })

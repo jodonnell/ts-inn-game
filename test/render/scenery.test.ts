@@ -203,30 +203,39 @@ describe("what else is only there to look at", () => {
     }
   })
 
-  it.each(rooms)("hangs flat on the walls of %s", (map, { scenery }) => {
-    const room = buildRoom(innWorld.rooms[map], plain)
-    const corners = cornersOf(meshOf(room, "hangings"))
-    const places = scenery.hanging.map(({ x, y, facing, width }) => ({
-      /** Along the wall, and how far from it. */
-      place: ({ x: east, z: south }: Vector3) =>
-        facing === "south"
-          ? ([east - x / TILE, south - y / TILE] as const)
-          : ([south - y / TILE, east - x / TILE] as const),
-      half: width / TILE / 2,
-    }))
-    const found = places.map(() => 0)
-    for (const corner of corners) {
-      const index = places.findIndex(({ place, half }) => {
-        const [along, out] = place(corner)
-        // Nobody's body gets nearer to a wall than half a tile.
-        return Math.abs(along) < half + 1e-4 && out > -1e-4 && out < 0.2
-      })
-      expect(index, JSON.stringify(corner)).toBeGreaterThanOrEqual(0)
-      found[index] += 1
-      expect(corner.y).toBeGreaterThan(0.45)
-      expect(corner.y).toBeLessThan(WALL_HEIGHT - 0.07)
-    }
-    expect(Math.min(...found)).toBeGreaterThan(0)
+  // Outside, nothing hangs on the street's low walls.
+  it.each(rooms.filter(([, { scenery }]) => scenery.hanging.length > 0))(
+    "hangs flat on the walls of %s",
+    (map, { scenery }) => {
+      const room = buildRoom(innWorld.rooms[map], plain)
+      const corners = cornersOf(meshOf(room, "hangings"))
+      const places = scenery.hanging.map(({ x, y, facing, width }) => ({
+        /** Along the wall, and how far from it. */
+        place: ({ x: east, z: south }: Vector3) =>
+          facing === "south"
+            ? ([east - x / TILE, south - y / TILE] as const)
+            : ([south - y / TILE, east - x / TILE] as const),
+        half: width / TILE / 2,
+      }))
+      const found = places.map(() => 0)
+      for (const corner of corners) {
+        const index = places.findIndex(({ place, half }) => {
+          const [along, out] = place(corner)
+          // Nobody's body gets nearer to a wall than half a tile.
+          return Math.abs(along) < half + 1e-4 && out > -1e-4 && out < 0.2
+        })
+        expect(index, JSON.stringify(corner)).toBeGreaterThanOrEqual(0)
+        found[index] += 1
+        expect(corner.y).toBeGreaterThan(0.45)
+        expect(corner.y).toBeLessThan(WALL_HEIGHT - 0.07)
+      }
+      expect(Math.min(...found)).toBeGreaterThan(0)
+    },
+  )
+
+  it("has nothing hang on walls only in the street", () => {
+    const bare = rooms.filter(([, { scenery }]) => scenery.hanging.length === 0)
+    expect(bare.map(([map]) => map)).toEqual(["street"])
   })
 
   it("has the blue jacket that the manager wears on the hooks of their room", () => {
@@ -256,10 +265,11 @@ describe("what else is only there to look at", () => {
   })
 
   // A bedroom has its bathroom behind its left wall, and Room 2's bathroom has
-  // Room 1.
+  // Room 1. The street has only low walls.
   it.each(
     rooms.filter(
-      ([map]) => !["room-1", "room-2", "room-2-bathroom"].includes(map),
+      ([map]) =>
+        !["room-1", "room-2", "room-2-bathroom", "street"].includes(map),
     ),
   )("hangs over people's hands on the left of %s", (map) => {
     // They hold keys there, right against a wall that faces east.

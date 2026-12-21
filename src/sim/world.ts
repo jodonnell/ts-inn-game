@@ -62,11 +62,19 @@ export type Furniture = Rect &
       // A table to play at, with a chair at both ends
       | "games"
       | "coatstand"
+      // A trash can: see `Bin`.
+      | "bin"
+      // The big bin in the street, where bags go
+      | "dumpster"
+      // Where a guest room's towels hang, in its bathroom
+      | "rail"
   }>
 
 /** Where the inside of a room is. It only matters to how the room looks. */
 export type Floor = Rect &
-  Readonly<{ kind: "hallway" | "bedroom" | "bathroom" | "manager" | "lobby" }>
+  Readonly<{
+    kind: "hallway" | "bedroom" | "bathroom" | "manager" | "lobby" | "street"
+  }>
 
 /**
  * The middle of something on the inside of a wall, which faces south or east
@@ -77,8 +85,12 @@ export type OnWall = Point & Readonly<{ facing: "south" | "east" }>
 /** `width` is along the wall, and `sill` how many tiles up it starts. */
 export type Window = OnWall & Readonly<{ width: number; sill: number }>
 
-/** A lamp high on the wall, a small one beside a bed, or one at a front door. */
-export type Lamp = OnWall & Readonly<{ kind: "wall" | "bedside" | "lantern" }>
+/**
+ * A lamp high on the wall, a small one beside a bed, one at a front door, or
+ * one on a post in the street, against the wall.
+ */
+export type Lamp = OnWall &
+  Readonly<{ kind: "wall" | "bedside" | "lantern" | "street" }>
 
 /**
  * It lies flat, so people walk over it. A carpet goes around a corner, so it is
@@ -110,7 +122,6 @@ export type Hanging = OnWall &
       | "map"
       | "mirror"
       | "hooks"
-      | "towel"
       | "jacket"
       | "shelf"
       | "notes"
@@ -168,6 +179,16 @@ export type Litter = Rect &
     kind: "towels" | "pillow" | "bottle" | "tray"
   }>
 
+/**
+ * A trash can, for what lies on a floor and is rubbish. It is listed among its
+ * room's furniture too, as it stands in the way like that.
+ */
+export type Bin = Rect &
+  Readonly<{
+    /** How many things are in it at first. */
+    startsWith: number
+  }>
+
 /** Where a room's key hangs when nobody has it. */
 export type KeySlot = Rect & Readonly<{ room: string; label: string }>
 
@@ -201,12 +222,23 @@ export type RoomPlan = Readonly<{
   markers: ByName<Point>
   doors: readonly Door[]
   /**
-   * The floor in front of the door to the outside, in the back wall. It is shut
-   * to players, so no rule knows of it yet.
+   * The floor in front of the inn's front door, between the lobby and the
+   * street, if it is one of this room's doors. It only matters to how it looks.
    */
   frontDoor?: Rect
   fixtures: readonly FixturePlan[]
   litter?: readonly Litter[]
+  bin?: Bin
+  /**
+   * The big bin that bags of rubbish are thrown in, for good. It is listed among
+   * the furniture too, as it stands in the way like that.
+   */
+  dumpster?: Rect
+  /**
+   * A towel rail, which stands on the floor, for the towels of the guest room
+   * whose bathroom this is. It is listed among the furniture too.
+   */
+  rail?: Rect
 }>
 
 export type GuestRoomPlan = Readonly<{
@@ -217,6 +249,8 @@ export type GuestRoomPlan = Readonly<{
   /** The room's own marker, where a guest settles. */
   guestDestination: string
   keySlot: KeySlot
+  /** Its own bathroom, if it has one, where its towels hang on the rail. */
+  bathroom?: string
 }>
 
 export type InnPlan = Readonly<{
@@ -262,6 +296,9 @@ export type RoomMap = Rect &
     frontDoor?: Rect
     fixtures: readonly Fixture[]
     litter: readonly Litter[]
+    bin?: Bin
+    dumpster?: Rect
+    rail?: Rect
   }>
 
 export type GuestRoom = Readonly<{
@@ -269,6 +306,7 @@ export type GuestRoom = Readonly<{
   interiorEntrance: Place
   guestDestination: Place
   keySlot: KeySlot
+  bathroom?: string
 }>
 
 export type World = Readonly<{
@@ -414,12 +452,27 @@ const buildRoom = (plan: RoomPlan, config: Config): RoomMap => {
     move({ ...thing, ...rectToUnits(thing, config) })
   const point = <T extends Point>(thing: T): T =>
     move({ ...thing, ...pointToUnits(thing, config) })
+  const bin = plan.bin && rect(plan.bin)
+  const dumpster = plan.dumpster && rect(plan.dumpster)
+  const rail = plan.rail && rect(plan.rail)
   return {
     ...corner,
     width: toUnits(plan.width, config),
     height: toUnits(plan.height, config),
     walls: plan.walls.map(rect),
-    furniture: plan.furniture.map(rect),
+    furniture: [
+      ...plan.furniture.map(rect),
+      ...(bin
+        ? [
+            {
+              ...box(bin.x, bin.y, bin.width, bin.height),
+              kind: "bin" as const,
+            },
+          ]
+        : []),
+      ...(dumpster ? [{ ...dumpster, kind: "dumpster" as const }] : []),
+      ...(rail ? [{ ...rail, kind: "rail" as const }] : []),
+    ],
     floors: plan.floors.map(rect),
     windows: plan.windows.map((window) => ({
       ...point(window),
@@ -434,6 +487,9 @@ const buildRoom = (plan: RoomPlan, config: Config): RoomMap => {
       move(buildFixture(fixture, config)),
     ),
     litter: (plan.litter ?? []).map(rect),
+    ...(bin && { bin }),
+    ...(dumpster && { dumpster }),
+    ...(rail && { rail }),
   }
 }
 
@@ -532,9 +588,12 @@ const findProblems = (
     room.walls.forEach((wall, index) =>
       checkSize(`${roomName}, wall ${index + 1}`, wall),
     )
-    room.furniture.forEach((piece, index) =>
-      checkSize(`${roomName}, furniture ${index + 1}`, piece),
-    )
+    // Its bins are checked as such, below.
+    room.furniture.forEach((piece, index) => {
+      if (!["bin", "dumpster", "rail"].includes(piece.kind)) {
+        checkSize(`${roomName}, furniture ${index + 1}`, piece)
+      }
+    })
     room.floors.forEach((floor, index) =>
       checkSize(`${roomName}, floor ${index + 1}`, floor),
     )
@@ -561,6 +620,26 @@ const findProblems = (
         problems.push(`${name}: its work must take at least one step`)
       }
       checkId(name, fixture.id, key)
+    }
+    if (room.bin) {
+      const name = `${roomName}, bin`
+      const { startsWith } = room.bin
+      if (checkSize(name, room.bin)) checkInside(name, room.bin)
+      if (!Number.isInteger(startsWith) || startsWith < 0) {
+        problems.push(`${name}: it must start with a whole number in it`)
+      } else if (startsWith > config.binHolds) {
+        problems.push(
+          `${name}: it can't start with more than ${config.binHolds} in it`,
+        )
+      }
+    }
+    if (room.dumpster) {
+      const name = `${roomName}, big bin`
+      if (checkSize(name, room.dumpster)) checkInside(name, room.dumpster)
+    }
+    if (room.rail) {
+      const name = `${roomName}, towel rail`
+      if (checkSize(name, room.rail)) checkInside(name, room.rail)
     }
     for (const thing of room.litter) {
       const name = `${roomName}, litter "${thing.id}"`
@@ -597,6 +676,15 @@ const findProblems = (
     })
     checkRoomExists(`${roomName}, key slot`, keySlot.room)
     checkSize(`${roomName}, key slot`, rectToUnits(keySlot, config))
+    const bathroom = `${roomName}, bathroom`
+    if (
+      room.bathroom !== undefined &&
+      checkRoomExists(bathroom, room.bathroom)
+    ) {
+      if (!rooms[room.bathroom].rail) {
+        problems.push(`${bathroom}: room "${room.bathroom}" has no towel rail`)
+      }
+    }
   }
   return problems
 }
@@ -671,6 +759,7 @@ export const buildWorld = (plan: InnPlan, config = CONFIG): World => {
         marker: room.guestDestination,
       }),
       keySlot: { ...room.keySlot, ...inRoom(room.keySlot.room, room.keySlot) },
+      ...(room.bathroom !== undefined && { bathroom: room.bathroom }),
     })),
   }
 }

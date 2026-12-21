@@ -247,8 +247,19 @@ const quiltShapes = (area: Area, look: Cover, lie: Lay) => {
   ]
 }
 
+/** Whether a bed lacks the pillow that is drawn by itself. */
+type Lacking = Readonly<{ lacking?: boolean }>
+
+/** The pillow of a made bed that can be out of it: the one on the right. */
+export const madePillow = ({ x, z, width }: Area) =>
+  pillow(x + width - 0.55, z + 0.37)
+
+/** The same where it lies on an unmade one. */
+export const unmadePillow = ({ x, z }: Area) =>
+  pillow(x + 0.62, z + 1.12, { turn: -0.95, tip: -0.06 })
+
 /** A guest's bed, as it should be, with its pillows straight. */
-export const makeBed = (area: Area) => {
+export const makeBed = (area: Area, { lacking = false }: Lacking = {}) => {
   const { x, z, width } = area
   const look: Cover = {
     ...{ patches: [7, 4], patch: patchwork, blanket: THROW, hem: HEM },
@@ -256,7 +267,7 @@ export const makeBed = (area: Area) => {
   return join([
     ...frame(area),
     pillow(x + 0.55, z + 0.37),
-    pillow(x + width - 0.55, z + 0.37),
+    ...(lacking ? [] : [madePillow(area)]),
     pillow(x + width / 2, z + 0.57, {
       ...{ tip: 0.5, color: THROW, size: [0.42, 0.34, 0.15] },
       bottom: MATTRESS.top + 0.04,
@@ -288,7 +299,7 @@ export const ownQuilt = (area: Area, lie: Lay) => {
  * As someone left it: the quilt thrown back in a heap, which slides off to the
  * floor, the sheet creased and bare, and the pillows anywhere.
  */
-export const unmakeBed = (area: Area) => {
+export const unmakeBed = (area: Area, { lacking = false }: Lacking = {}) => {
   const { x, z, width, depth } = area
   const { top } = MATTRESS
   const edge = x + width - MATTRESS.side
@@ -342,7 +353,7 @@ export const unmakeBed = (area: Area) => {
     ...frame(area),
     sheet,
     pillow(x + 0.58, z + 0.42, { turn: 0.5, tip: 0.1 }),
-    pillow(x + 0.62, z + 1.12, { turn: -0.95, tip: -0.06 }),
+    ...(lacking ? [] : [unmadePillow(area)]),
     quilted(
       surface(30, 24, heap, (u, v) =>
         patchwork(Math.floor(u * 6), Math.floor(v * 5)),

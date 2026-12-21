@@ -8,6 +8,7 @@ import type { LineId } from "@/src/sim/dialogue"
 import { tick } from "@/src/sim/tick"
 import { roomAt, type Place, type Rect } from "@/src/sim/world"
 import { inRoom } from "../places"
+import { lyingOnly } from "../sim/lying"
 
 const tile = CONFIG.unitsPerTile
 const at = (room: string, x: number, y: number): Place =>
@@ -35,6 +36,7 @@ describe("what someone is seen doing", () => {
     for (const id of ["ann", "bob"]) {
       expect(deed(state, "player", id)).toEqual({
         ...{ pose: "stand", towards: null, holdsKey: false, job: null },
+        holds: null,
       })
     }
   })
@@ -202,9 +204,7 @@ describe("what someone is seen doing", () => {
               { done: !isWrong(id), work: 0 },
             ]),
           ),
-          litter: Object.fromEntries(
-            Object.keys(started.litter).map((id) => [id, isWrong(id)]),
-          ),
+          litter: lyingOnly(started.litter, isWrong),
         }
         return deed(state, "guest", guest.id)
       }
@@ -259,6 +259,25 @@ describe("what someone is seen doing", () => {
     expect(deed(state, "player", "ann").holdsKey).toBe(false)
     expect(deed(state, "player", "bob").holdsKey).toBe(true)
     expect(deed(state, "guest", guest.id).holdsKey).toBe(true)
+  })
+
+  it("is holding the thing they carry, a key besides", () => {
+    const state: GameState = {
+      ...withPlayers(apart, apart),
+      keys: { "room-1": "rack", "room-2": { kind: "player", id: "bob" } },
+      litter: { ...started.litter, "pillow-1": { kind: "carried", by: "bob" } },
+    }
+    expect(deed(state, "player", "ann").holds).toBeNull()
+    expect(deed(state, "player", "bob")).toMatchObject({
+      ...{ holds: "pillow", holdsKey: true },
+    })
+  })
+
+  it("is holding a bag of rubbish", () => {
+    const bags = { "bag-a": { kind: "carried", by: "ann" } } as const
+    const state: GameState = { ...withPlayers(apart, apart), bags }
+    expect(deed(state, "player", "ann").holds).toBe("bag")
+    expect(deed(state, "player", "bob").holds).toBeNull()
   })
 })
 

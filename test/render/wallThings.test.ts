@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { Box3, Group, MeshBasicMaterial, Vector3, type Mesh } from "three"
 import { createCamera } from "@/src/render/camera"
-import { buildRoom } from "@/src/render/room"
+import { buildRoom, showDoors } from "@/src/render/room"
 import { toSpace } from "@/src/render/space"
 import { WALL_HEIGHT } from "@/src/render/view"
 import { buildWallThings, lampSpots } from "@/src/render/wallThings"
@@ -12,12 +12,14 @@ import { coversOf, isInSight, seenAt } from "./looking"
 const plain = new MeshBasicMaterial()
 const rooms = Object.entries(innWorld.rooms)
 
+const glass = new MeshBasicMaterial()
+
 /** A room with what hangs on its walls. */
 const build = (map: string) => {
   const room = innWorld.rooms[map]
   return new Group().add(
-    buildRoom(room, plain),
-    buildWallThings(room, { solid: plain, pane: plain, shade: plain }),
+    buildRoom(room, plain, CONFIG, [], glass),
+    buildWallThings(room, { solid: plain, pane: glass, shade: plain }),
   )
 }
 
@@ -41,7 +43,7 @@ describe("what hangs on the walls", () => {
     }
   })
 
-  it("shows the weather through the glass of the front door", () => {
+  it("shows the weather through the glass of the front door, which opens with it", () => {
     const scene = build("lobby")
     const { x, y, width } = innWorld.rooms.lobby.frontDoor!
     const middle = { x: x + width / 2, y }
@@ -52,11 +54,22 @@ describe("what hangs on the walls", () => {
         return seenAt(scene, { ...spot, z: spot.z + 0.05 })
       }
       for (const height of [0.8, 1.1, 1.4]) expect(at(height)).toBe("panes")
-      // Its bars, through their middles, its panel and its frame stay.
+      // Its bars, through their middles, and its panel are of its leaf.
       for (const height of [0.4, 0.995, 1.255, 1.6]) {
-        expect(at(height), `${height}`).toBe("doors")
+        expect(at(height), `${height}`).toBe("leaf")
       }
     }
+    const [lobby] = scene.children as Group[]
+    const panes = lobby.getObjectByName("door lobby/street")!
+    expect(panes.getObjectByName("panes")).toBeDefined()
+    const { lobby: room } = innWorld.rooms
+    showDoors(lobby, { "lobby/street": true })
+    // Open, it shows the street: neither its glass nor its leaf is in the way.
+    const open = toSpace(middle, 1.1)
+    expect(["panes", "leaf"]).not.toContain(
+      seenAt(scene, { ...open, z: open.z + 0.05 }),
+    )
+    expect(room.doors.some(({ id }) => id === "lobby/street")).toBe(true)
   })
 
   it("has a lantern to each side of the front door: a cage with a light in it", () => {
@@ -73,6 +86,21 @@ describe("what hangs on the walls", () => {
       )
       expect(under.includes("lamps"), kind).toBe(kind === "lantern")
     })
+  })
+
+  it("has a lamp on a post in the street, over everyone's head, lit at its top", () => {
+    const { street } = innWorld.rooms
+    const posts = street.lamps.filter(({ kind }) => kind === "street")
+    expect(posts).toHaveLength(1)
+    const [spot] = lampSpots(street)
+    expect(spot.y).toBeGreaterThan(1.5)
+    const scene = build("street")
+    // Its post goes down to the ground, in front of the low wall.
+    for (const up of [0.2, 0.8, 1.4]) {
+      expect(seenAt(scene, { x: spot.x, y: up, z: spot.z + 0.02 })).toBe(
+        "lamps",
+      )
+    }
   })
 
   it.each(rooms)("has every lamp of %s in sight", (map, room) => {
@@ -95,8 +123,7 @@ describe("what hangs on the walls", () => {
   it.each(rooms)("hides no door and no key of %s", (map, room) => {
     const scene = build(map)
     const { frontDoor } = room
-    const front = frontDoor && { ...frontDoor, facing: undefined }
-    for (const door of [...room.doors, ...(front ? [front] : [])]) {
+    for (const door of room.doors) {
       const { x, y, width, height, facing } = door
       // The ones on the right and in front stand open in low walls, which
       // have nothing hung on them.
@@ -108,9 +135,13 @@ describe("what hangs on the walls", () => {
               ? toSpace({ x, y: y + height * share }, up)
               : toSpace({ x: x + width * share, y }, up)
           const name = seenAt(scene, at)
-          // The front door has glass of its own.
-          // The others have leaves of their own, which turn, in their frames.
-          const own = door === front ? ["doors", "panes"] : ["doors", "leaf"]
+          // Doors have leaves of their own, which turn, in their frames. The
+          // front door has glass in its own.
+          const isFront =
+            frontDoor !== undefined &&
+            door.x === frontDoor.x &&
+            door.y === frontDoor.y
+          const own = isFront ? ["doors", "leaf", "panes"] : ["doors", "leaf"]
           expect(own).toContain(name)
         }
       }

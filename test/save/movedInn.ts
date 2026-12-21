@@ -1,4 +1,5 @@
 import { innPlan } from "@/src/sim/rooms"
+import { CONFIG } from "@/src/sim/config"
 import type { GameState } from "@/src/sim/state"
 import {
   buildWorld,
@@ -32,21 +33,6 @@ export const innMovedBy = ({ x, y }: Point): World =>
     ),
   )
 
-/** Where each room was at version 4, the last that kept places in the inn. */
-export const AT_VERSION_4: Readonly<Record<string, Point>> = {
-  lobby: { x: 34, y: 9 },
-  hallway: { x: 0, y: 10 },
-  "room-1": { x: 0, y: 0 },
-  "room-2": { x: 17, y: 0 },
-  "manager-room": { x: 34, y: 3 },
-}
-
-/**
- * The inn as it was at version 4, as far as places go: the same rooms, and
- * where they were then.
- */
-export const innOfVersion4 = innWith(AT_VERSION_4)
-
 /** Every door of an inn, closed. */
 export const closedDoorsOf = ({ rooms }: World): GameState["doors"] =>
   Object.fromEntries(
@@ -56,9 +42,10 @@ export const closedDoorsOf = ({ rooms }: World): GameState["doors"] =>
   )
 
 /**
- * The same game in another inn, with everybody and all mud in the same spot of
- * the same room. Mud is in the room its middle is in. The doors are the other
- * inn's: those it has that the game didn't are closed.
+ * The same game in another inn, with everybody, all mud and all that lies on a
+ * floor in the same spot of the same room. Mud and things are in the room their
+ * middle is in. The doors are the other inn's: those it has that the game
+ * didn't are closed.
  */
 export const movedInto = (
   from: World,
@@ -87,5 +74,20 @@ export const movedInto = (
       place: moved(guest.place),
     })),
     mud: state.mud.map((mud) => moved(mud, middleOf(mud))),
+    litter: Object.fromEntries(
+      Object.entries(state.litter).map(([id, at]) => {
+        if (at.kind !== "floor") return [id, at]
+        const { width, height } = Object.values(from.rooms)
+          .flatMap(({ litter }) => litter)
+          .find((thing) => thing.id === id)!
+        return [id, moved(at, middleOf({ ...at, width, height }))]
+      }),
+    ),
+    bags: Object.fromEntries(
+      Object.entries(state.bags).map(([id, at]) => {
+        if (at.kind !== "floor") return [id, at]
+        return [id, moved(at, middleOf({ ...at, ...CONFIG.bagSize }))]
+      }),
+    ),
   }
 }

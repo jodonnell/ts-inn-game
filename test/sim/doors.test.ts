@@ -62,6 +62,12 @@ describe("the doors of the inn", () => {
       markerPlace("manager-room", "entrance"),
       "lobby/manager-room",
     ],
+    ["the front door", markerPlace("lobby", "front-door"), "lobby/street"],
+    [
+      "the front door, from the street",
+      markerPlace("street", "front-door"),
+      "lobby/street",
+    ],
     ["the lobby's door", lobbyDoor, "hallway/lobby"],
     [
       "the lobby's door, from the lobby",

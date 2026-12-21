@@ -12,6 +12,7 @@ import {
   getRoom,
   getState,
   goIntoRoom,
+  goThrough,
   goToHallway,
   goToLobby,
   hookOf,
@@ -20,6 +21,8 @@ import {
   skipScene,
   startNewGame,
   walkTo,
+  walkUpTo,
+  BY_BED,
 } from "./helpers/newGame"
 
 // Older links had ?new for this game, and ?old for one that is gone.
@@ -453,6 +456,140 @@ test("babbles in the guest's voice as their words type out", async ({
     (await soundsStarted(page)).filter((each) => each === VOICE).length
   // A blip every few letters, of a sentence or more
   await expect.poll(voiced).toBeGreaterThan(3)
+})
+
+test("carries the pillow with E, and puts it back on the bed with E", async ({
+  page,
+}) => {
+  test.slow()
+  await page.setViewportSize({ width: 640, height: 360 })
+  await startNewGame(page)
+  await skipScene(page)
+  await goToHallway(page)
+  await walkTo(page, doorOf("room-2"), "Open the door")
+  await goIntoRoom(page, "room-2")
+  await pickUp(page, "pillow")
+  expect((await getState(page)).litter["pillow-1"]).toEqual({
+    kind: "carried",
+    by: "p1",
+  })
+  await expect(page.getByText("Put down the pillow")).toBeVisible()
+  await walkUpTo(page, BY_BED, "Put the pillow back")
+  await page.keyboard.press("e")
+  await expect
+    .poll(async () => (await getState(page)).litter["pillow-1"])
+    .toEqual({ kind: "putAway" })
+  await expect(page.getByText("Make the bed")).toBeVisible()
+})
+
+test("carries the towels to the bathroom with E, and hangs them back on their rail with E", async ({
+  page,
+}) => {
+  test.slow()
+  await page.setViewportSize({ width: 640, height: 360 })
+  await startNewGame(page)
+  await skipScene(page)
+  await goToHallway(page)
+  await walkTo(page, doorOf("room-2"), "Open the door")
+  await goIntoRoom(page, "room-2")
+  await pickUp(page, "towels")
+  expect((await getState(page)).litter["towels-1"]).toEqual({
+    kind: "carried",
+    by: "p1",
+  })
+  await expect(page.getByText("Put down the towels")).toBeVisible()
+  const { bathroom } = innWorld.guestRooms["room-2"]
+  await goThrough(page, "room-2", bathroom!)
+  const rail = innWorld.rooms[bathroom!].rail!
+  const belowRail = {
+    x: rail.x + rail.width / 2,
+    y: rail.y + rail.height + 0.6 * CONFIG.unitsPerTile,
+  }
+  await walkUpTo(page, belowRail, "Hang the towels back")
+  await page.keyboard.press("e")
+  await expect
+    .poll(async () => (await getState(page)).litter["towels-1"])
+    .toEqual({ kind: "putAway" })
+})
+
+test("carries the bottle and the tray to the bin with E, which fills up, and its bag", async ({
+  page,
+}) => {
+  test.slow()
+  await page.setViewportSize({ width: 640, height: 360 })
+  await startNewGame(page)
+  await skipScene(page)
+  await goToHallway(page)
+  await walkTo(page, doorOf("room-2"), "Open the door")
+  await goIntoRoom(page, "room-2")
+  const bin = innWorld.rooms["room-2"].bin!
+  const byBin = { x: bin.x - CONFIG.reach / 2, y: bin.y + bin.height / 2 }
+  const fill = async () => (await getState(page)).bins["room-2"]
+  const first = await fill()
+  for (const [kind, id] of [
+    ["bottle", "bottle-1"],
+    ["tray", "tray-1"],
+  ] as const) {
+    await pickUp(page, kind)
+    // In hand: by the bin, it already offers to go in it.
+    await expect(
+      page.getByText(
+        new RegExp(`Put down the ${kind}|Put the ${kind} in the bin`),
+      ),
+    ).toBeVisible()
+    await walkUpTo(page, byBin, `Put the ${kind} in the bin`)
+    await page.keyboard.press("e")
+    await expect
+      .poll(async () => (await getState(page)).litter[id])
+      .toEqual({ kind: "putAway" })
+  }
+  expect(await fill()).toBe(first + 2)
+
+  // Its bag is taken out, carried, put down and picked up again.
+  await expect(page.getByText("Take out the bag")).toBeVisible()
+  const bag = async () => Object.values((await getState(page)).bags)
+  await page.keyboard.press("e")
+  await expect.poll(bag).toEqual([{ kind: "carried", by: "p1" }])
+  expect(await fill()).toBe(0)
+  await expect(page.getByText("Put down the bag")).toBeVisible()
+  await page.keyboard.press("e")
+  await expect.poll(async () => (await bag())[0]?.kind).toBe("floor")
+  await expect(page.getByText("Pick up the bag")).toBeVisible()
+  await page.keyboard.press("e")
+  await expect.poll(async () => (await bag())[0]?.kind).toBe("carried")
+})
+
+test("carries a bag out of the front door, and throws it in the big bin in the street", async ({
+  page,
+}) => {
+  test.slow()
+  await page.setViewportSize({ width: 640, height: 360 })
+  await startNewGame(page)
+  await skipScene(page)
+  await goToHallway(page)
+  await walkTo(page, doorOf("room-2"), "Open the door")
+  await goIntoRoom(page, "room-2")
+  // Room 2's bin has something in it from the start. Beside its lower end, as
+  // the tray is in reach of its upper one.
+  const bin = innWorld.rooms["room-2"].bin!
+  const byBin = { x: bin.x - CONFIG.reach / 2, y: bin.y + 0.9 * bin.height }
+  await walkUpTo(page, byBin, "Take out the bag")
+  await page.keyboard.press("e")
+  const bags = async () => Object.values((await getState(page)).bags)
+  await expect.poll(bags).toEqual([{ kind: "carried", by: "p1" }])
+
+  await goThrough(page, "room-2", "hallway")
+  await goThrough(page, "hallway", "lobby")
+  await goThrough(page, "lobby", "street")
+  const bigBin = innWorld.rooms.street.dumpster!
+  const below = {
+    x: bigBin.x + bigBin.width / 2,
+    y: bigBin.y + bigBin.height + CONFIG.unitsPerTile,
+  }
+  await walkUpTo(page, below, "Throw the bag in the big bin")
+  await page.keyboard.press("e")
+  await expect.poll(bags).toEqual([])
+  expect(await getRoom(page)).toBe("street")
 })
 
 test("the opening scene locks the controls, and E skips it", async ({

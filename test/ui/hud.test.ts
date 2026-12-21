@@ -133,6 +133,119 @@ describe("the hints", () => {
     })
   })
 
+  it("name the thing to put down, or back on the bed", () => {
+    const pillow = { "pillow-1": { kind: "carried", by: "ann" } } as const
+    const inHand = (place: Place) => {
+      const state = gameWith({ ann: { place } })
+      return { ...state, litter: { ...state.litter, ...pillow } }
+    }
+    expect(hudFor(inHand(IN_HALLWAY))?.tap).toEqual({
+      ...{ kind: "putDown", thing: "pillow" },
+    })
+    expect(hudFor(inHand(BY_BED))).toMatchObject({
+      tap: { kind: "putBack", thing: "pillow" },
+      hold: "bed",
+    })
+  })
+
+  it("offer to hang the towels back, over their rail, or to put them down", () => {
+    const { bathroom } = innWorld.guestRooms["room-2"]
+    const rail = innWorld.rooms[bathroom!].rail!
+    const below = {
+      x: rail.x + rail.width / 2,
+      y: rail.y + rail.height + CONFIG.playerHalfSize + 1,
+    }
+    const inHand = (place: Place) => {
+      const state = gameWith({ ann: { place } })
+      const towels = { kind: "carried", by: "ann" } as const
+      return { ...state, litter: { ...state.litter, "towels-1": towels } }
+    }
+    const { x, y, width, height } = rail
+    expect(hudFor(inHand(below))).toMatchObject({
+      tap: { kind: "hangBack" },
+      marks: [{ kind: "rail", id: bathroom, area: { x, y, width, height } }],
+    })
+    expect(hudFor(inHand(IN_HALLWAY))?.tap).toEqual({
+      ...{ kind: "putDown", thing: "towels" },
+    })
+  })
+
+  it("name what goes in the bin, and say when it is full", () => {
+    const bin = innWorld.rooms["room-2"].bin!
+    const besideBin = { x: bin.x - CONFIG.reach / 2, y: bin.y + bin.height / 2 }
+    const withTray = (fill: number) => {
+      const state = gameWith({ ann: { place: besideBin } })
+      const tray = { kind: "carried", by: "ann" } as const
+      return {
+        ...state,
+        litter: { ...state.litter, "tray-1": tray },
+        bins: { ...state.bins, "room-2": fill },
+      }
+    }
+    expect(hudFor(withTray(0))?.tap).toEqual({
+      ...{ kind: "throwAway", thing: "tray" },
+    })
+    expect(hudFor(withTray(CONFIG.binHolds))?.tap).toEqual({
+      kind: "binFull",
+    })
+    // Over the bin, either way
+    const { x, y, width, height } = bin
+    for (const fill of [0, CONFIG.binHolds]) {
+      expect(hudFor(withTray(fill))?.marks).toEqual([
+        { kind: "bin", id: "room-2", area: { x, y, width, height } },
+      ])
+    }
+  })
+
+  it("offer to take the bag out of a bin with anything in it, and name the bag", () => {
+    const bin = innWorld.rooms["room-2"].bin!
+    const besideBin = { x: bin.x - CONFIG.reach / 2, y: bin.y + bin.height / 2 }
+    const state = gameWith({ ann: { place: besideBin } })
+    const withFill = { ...state, bins: { ...state.bins, "room-2": 1 } }
+    const { x, y, width, height } = bin
+    expect(hudFor(withFill)).toMatchObject({
+      tap: { kind: "takeOut" },
+      marks: [{ kind: "bin", id: "room-2", area: { x, y, width, height } }],
+    })
+    const empty = { ...state, bins: { ...state.bins, "room-2": 0 } }
+    expect(hudFor(empty)?.tap).toBeNull()
+    const carried = { kind: "carried", by: "ann" } as const
+    const held = { ...state, bags: { "bag-a": carried } }
+    expect(hudFor(held)?.tap).toEqual({ kind: "putDown", thing: "bag" })
+    const { width: w, height: h } = CONFIG.bagSize
+    const lying = {
+      kind: "floor",
+      x: besideBin.x - w / 2,
+      y: besideBin.y - h / 2,
+    } as const
+    const put = { ...withFill, bags: { "bag-a": lying } } as const
+    expect(hudFor(put)).toMatchObject({
+      tap: { kind: "pickUp", thing: "bag" },
+      marks: [{ kind: "litter", id: "bag-a" }],
+    })
+  })
+
+  it("offer to throw a bag in the big bin in the street, over it", () => {
+    const bigBin = innWorld.rooms.street.dumpster!
+    const below = {
+      x: bigBin.x + bigBin.width / 2,
+      y: bigBin.y + bigBin.height + CONFIG.playerHalfSize + 1,
+    }
+    const carried = { kind: "carried", by: "ann" } as const
+    const state = gameWith(
+      { ann: { place: below }, bob: { place: innWorld.desk } },
+      { bags: { "bag-a": carried } },
+    )
+    expect(hudFor(state)).toMatchObject({
+      tap: { kind: "dump" },
+      marks: [{ kind: "bin", id: "street", area: bigBin }],
+    })
+    // Not to whoever carries nothing, there or in another room
+    expect(hudFor(state, "bob")?.tap).not.toEqual({ kind: "dump" })
+    const empty = { ...state, bags: {} }
+    expect(hudFor(empty)?.tap).toBeNull()
+  })
+
   it("offer a key only to the player who carries it", () => {
     const state = (carrier: string) =>
       gameWith(
@@ -209,6 +322,31 @@ describe("the marks over what E would act on", () => {
     expect(marksOf(state, "fay")?.[0]).toEqual({
       ...{ kind: "litter", id: tray.id, area: tray },
     })
+  })
+
+  it("are over the bed for the pillow in hand, and none to put it down", () => {
+    const state = gameWith({
+      ann: { place: BY_BED },
+      bob: { place: IN_HALLWAY },
+    })
+    const litter = {
+      ...state.litter,
+      "pillow-1": { kind: "carried", by: "ann" },
+    } as const
+    const both = { ...state, litter }
+    const [bed] = innWorld.rooms["room-2"].fixtures
+    const onBed = { id: bed.id, area: { x: bed.x, y: bed.y } }
+    // Once, for both the tap and the hold
+    expect(marksOf(both, "ann")).toMatchObject([{ kind: "bed", ...onBed }])
+    expect(
+      marksOf(
+        {
+          ...both,
+          litter: { ...litter, "pillow-1": { kind: "carried", by: "bob" } },
+        },
+        "bob",
+      ),
+    ).toEqual([])
   })
 
   it("are over both a tap and a hold, and gone while working", () => {

@@ -1,9 +1,12 @@
 import type { BufferGeometry } from "three"
 import { middleOf } from "./areas"
+import { CLOTH } from "./litter"
 import {
+  ball,
   BRASS,
   block,
   glazed,
+  join,
   polished,
   rod,
   spindle,
@@ -19,6 +22,8 @@ import {
 
 const CHINA = 0xfdfbf6
 const SEAT = 0x8a4d2e
+/** The towels, white with blue stripes, as they lie on the floor too. */
+const { white: TOWEL, blue: STRIPE } = CLOTH
 
 type Spot = Readonly<{ x: number; z: number }>
 
@@ -343,4 +348,97 @@ export const basin = (area: Area): BufferGeometry[] => {
       ),
     ),
   ]
+}
+
+/** How high the top bars of a towel rail are, which the towels hang over. */
+const RAIL_TOP = 0.9
+
+/**
+ * A towel rail that stands on the floor: two brass ends on feet, with two bars
+ * across at the top and one lower down, so that one sees through it.
+ */
+export const towelRail = (area: Area): BufferGeometry[] => {
+  const { z } = middleOf(area)
+  const [west, east] = [0.2, 0.8].map((along) => area.x + along * area.width)
+  const ends = [west, east].flatMap((x) => [
+    polished(
+      rod(
+        [
+          [x, 0.02, z - 0.2],
+          [x, 0.02, z + 0.2],
+        ],
+        0.016,
+        BRASS,
+        1,
+      ),
+    ),
+    polished(
+      rod(
+        [
+          [x, 0.02, z],
+          [x, RAIL_TOP + 0.02, z],
+        ],
+        0.018,
+        BRASS,
+        1,
+      ),
+    ),
+    polished(ball({ x, z }, RAIL_TOP + 0.05, 0.03, BRASS)),
+  ])
+  const across = (height: number, by: number) =>
+    polished(
+      rod(
+        [
+          [west, height, z + by],
+          [east, height, z + by],
+        ],
+        0.014,
+        BRASS,
+        1,
+      ),
+    )
+  return [
+    ...ends,
+    ...[-0.07, 0.07].map((by) => across(RAIL_TOP, by)),
+    across(0.45, 0),
+  ]
+}
+
+/**
+ * A striped bath towel folded over the top bars of a towel rail, down both
+ * sides, as a guest room's towels hang once they are back.
+ */
+export const towelsOnRail = (area: Area): BufferGeometry => {
+  const { x, z } = middleOf(area)
+  const width = 0.6 * area.width - 0.1
+  const low = 0.5
+  const side = (by: number, color: number, [from, to] = [low, RAIL_TOP]) =>
+    surface(
+      8,
+      3,
+      (u, v) => [
+        x + (u - 0.5) * width * Math.sign(by),
+        from + v * (to - from),
+        z + by + 0.006 * Math.sin(u * 12) * (1 - v),
+      ],
+      color,
+    )
+  return join([
+    side(0.085, TOWEL),
+    side(-0.085, TOWEL),
+    // Its stripes, in front, near the hem
+    side(0.088, STRIPE, [low + 0.06, low + 0.1]),
+    side(0.088, STRIPE, [low + 0.14, low + 0.17]),
+    // Where it goes over the bars
+    surface(
+      4,
+      4,
+      (u, v) => [
+        x + (u - 0.5) * width,
+        RAIL_TOP + 0.04 * Math.sin(Math.PI * v),
+        z + 0.085 * Math.cos(Math.PI * v),
+      ],
+      TOWEL,
+    ),
+  ])
 }

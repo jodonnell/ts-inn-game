@@ -40,6 +40,12 @@ const apart = playTogether().history.find(
       2,
 )!
 
+/** Something that lay on a floor at first, as the world has it. */
+const thingOf = (id: string) =>
+  Object.values(innWorld.rooms)
+    .flatMap(({ litter }) => litter)
+    .find((thing) => thing.id === id)!
+
 /** A place as a room and the spot in it, from its top left corner. */
 const inItsRoom = (place: Point, at: Point = place) => {
   const room = roomAt(innWorld, at)
@@ -60,9 +66,66 @@ it("says which version of saves it is, and where everybody is by their room", ()
     ...apart,
     players: apart.players.map(placed),
     guests: apart.guests.map(placed),
-    // Mud is in the room its middle is in.
+    // Mud is in the room its middle is in, and so is what lies on a floor.
     mud: apart.mud.map((mud) => ({ ...mud, ...inItsRoom(mud, middleOf(mud)) })),
+    litter: Object.fromEntries(
+      Object.entries(apart.litter).map(([id, at]) => {
+        if (at.kind !== "floor") return [id, at]
+        const { width, height } = thingOf(id)
+        return [
+          id,
+          { ...at, ...inItsRoom(at, middleOf({ ...at, width, height })) },
+        ]
+      }),
+    ),
   } satisfies Record<keyof GameState, unknown>)
+})
+
+it("keeps what is carried, and what was put down in another room, where it is", () => {
+  const { width, height } = thingOf("pillow-1")
+  const hallway = middleOf(innWorld.rooms.hallway.floors[0])
+  const moved = innMovedBy({ x: 1, y: 2 })
+  for (const pillow of [
+    {
+      kind: "floor",
+      x: hallway.x - Math.floor(width / 2),
+      y: hallway.y - Math.floor(height / 2),
+    },
+    { kind: "carried", by: "bob" },
+  ] as const) {
+    const state = { ...game, litter: { ...game.litter, "pillow-1": pillow } }
+    expect(readSave(writeSave(state), { world: moved })).toEqual({
+      ok: true,
+      state: movedInto(innWorld, moved, state),
+    })
+  }
+})
+
+it("keeps a bag in the same spot of the room it lies in, or in the same hands", () => {
+  const { width, height } = CONFIG.bagSize
+  const hallway = middleOf(innWorld.rooms.hallway.floors[0])
+  const lying = {
+    kind: "floor",
+    x: hallway.x - Math.floor(width / 2),
+    y: hallway.y - Math.floor(height / 2),
+  } as const
+  const bags = {
+    "bag-room-2-40": lying,
+    "bag-room-1-9": { kind: "carried", by: "bob" },
+  } as const
+  const state = { ...game, step: 90, bags }
+  const { state: saved } = JSON.parse(writeSave(state)) as {
+    state: GameState
+  }
+  expect(saved.bags["bag-room-2-40"]).toEqual({
+    ...lying,
+    ...inItsRoom(lying, middleOf({ ...lying, width, height })),
+  })
+  const moved = innMovedBy({ x: 1, y: 2 })
+  expect(readSave(writeSave(state), { world: moved })).toEqual({
+    ok: true,
+    state: movedInto(innWorld, moved, state),
+  })
 })
 
 describe("a game read back into an inn whose rooms have all moved", () => {
@@ -134,6 +197,27 @@ it.each([
 ])("takes other JSON for no save: %s", (_, text) =>
   expect(readSave(text)).toEqual({ ok: false, problem: "notASave" }),
 )
+
+it.each([
+  // The last before things were carried
+  5,
+  // The last before bins
+  6,
+  // The last before bags
+  7,
+  // The last before the street
+  8,
+  // The last before the towel rails
+  9,
+  // The last before talking on the move
+  10,
+])("refuses a save of version %i", (version) => {
+  expect(SAVE_VERSION).toBe(11)
+  expect(readSave(saveWith({ version }))).toEqual({
+    ok: false,
+    problem: "older",
+  })
+})
 
 it("leaves a save of a newer version of the game alone", () => {
   const text = saveWith({ version: SAVE_VERSION + 1 })

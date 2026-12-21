@@ -197,6 +197,22 @@
   margin: 0;
 }
 
+.how-to details {
+  max-width: 26em;
+  margin: 0.9em auto 0;
+  text-align: center;
+}
+
+.how-to summary {
+  color: var(--paper);
+  cursor: pointer;
+}
+
+.how-to p {
+  margin: 0.5em 0 0;
+  text-wrap: pretty;
+}
+
 .how-to kbd {
   display: inline-block;
   box-sizing: border-box;

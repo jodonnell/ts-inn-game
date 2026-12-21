@@ -44,6 +44,8 @@ const state: GameState = {
   payments: [payment],
 }
 
+const carried = (by: string) => ({ kind: "carried", by }) as const
+
 const read = (data: unknown) => stateOf(data, innWorld)
 const copy = (data: unknown) => JSON.parse(JSON.stringify(data)) as unknown
 
@@ -57,8 +59,83 @@ describe("stateOf", () => {
   })
 
   it("takes a floor on which some things still lie", () => {
-    const some = { ...state, litter: { ...state.litter, "tray-1": false } }
+    const tray = { kind: "putAway" }
+    const some = { ...state, litter: { ...state.litter, "tray-1": tray } }
     expect(read(copy(some))).toEqual(some)
+  })
+
+  it("takes a thing in someone's hands, or put down in another room", () => {
+    const lying = {
+      kind: "floor",
+      ...inRoom("hallway", { x: 30_000, y: 25_000 }),
+    }
+    for (const pillow of [{ kind: "carried", by: "bob" }, lying]) {
+      const moved = {
+        ...state,
+        litter: { ...state.litter, "pillow-1": pillow },
+      }
+      expect(read(copy(moved))).toEqual(moved)
+    }
+  })
+
+  it("takes a bin with anything from nothing to as much as it holds", () => {
+    for (const fill of [0, CONFIG.binHolds]) {
+      const filled = { ...state, bins: { ...state.bins, "room-1": fill } }
+      expect(read(copy(filled))).toEqual(filled)
+    }
+  })
+
+  it("takes the bottle and the tray in someone's hands", () => {
+    const litter = {
+      ...state.litter,
+      ...{ "bottle-1": carried("ann"), "tray-1": carried("bob") },
+    }
+    expect(read(copy({ ...state, litter }))).toEqual({ ...state, litter })
+  })
+
+  it("takes the towels in someone's hands", () => {
+    const litter = { ...state.litter, "towels-1": carried("ann") }
+    expect(read(copy({ ...state, litter }))).toEqual({ ...state, litter })
+  })
+
+  it("refuses two things in the hands of one", () => {
+    // An inn with two pillows on the floor
+    const room2 = innWorld.rooms["room-2"]
+    const litter = room2.litter.map((thing) =>
+      thing.id === "tray-1" ? { ...thing, kind: "pillow" as const } : thing,
+    )
+    const world = {
+      ...innWorld,
+      rooms: { ...innWorld.rooms, "room-2": { ...room2, litter } },
+    }
+    const inHand = (ids: readonly string[]) => ({
+      ...state,
+      litter: {
+        ...state.litter,
+        ...Object.fromEntries(
+          ids.map((id) => [id, { kind: "carried", by: "ann" }]),
+        ),
+      },
+    })
+    expect(stateOf(copy(inHand(["tray-1"])), world)).toEqual(inHand(["tray-1"]))
+    expect(stateOf(copy(inHand(["tray-1", "pillow-1"])), world)).toBeNull()
+  })
+
+  it("takes bags lying on a floor and in someone's hands", () => {
+    const bags = {
+      "bag-room-2-40": {
+        kind: "floor",
+        ...inRoom("hallway", { x: 30_000, y: 25_000 }),
+      },
+      "bag-room-1-80": carried("ann"),
+    }
+    expect(read(copy({ ...state, bags }))).toEqual({ ...state, bags })
+  })
+
+  it("takes a guest who saw a bag, but no other word of it", () => {
+    const saw = { ...state, guests: [{ ...guest, sawBag: true }] }
+    expect(read(copy(saw))).toEqual(saw)
+    expect(read({ ...state, guests: [{ ...guest, sawBag: false }] })).toBeNull()
   })
 
   it("takes a guest going through a door", () => {
@@ -154,7 +231,8 @@ describe("stateOf", () => {
   it.each(Object.keys(state))("needs %s", (field) => {
     expect(read({ ...state, [field]: undefined })).toBeNull()
     expect(read({ ...state, [field]: "x" })).toBeNull()
-    expect(read({ ...state, [field]: {} })).toBeNull()
+    // No bag has been taken out of a bin yet.
+    if (field !== "bags") expect(read({ ...state, [field]: {} })).toBeNull()
   })
 
   /*
@@ -193,6 +271,13 @@ describe("stateOf", () => {
     withAnn({ said: { ...state.players[0].said, ...change } })
   const withGuest = (change: object) => ({ guests: [{ ...guest, ...change }] })
   const withMud = (change: object) => ({ mud: [{ ...MUD, ...change }] })
+  const withThing = (at: object) => ({
+    litter: { ...state.litter, "pillow-1": at },
+  })
+  const withBag = (at: object) => ({ bags: { "bag-room-2-40": at } })
+  const withBin = (fill: unknown) => ({
+    bins: { ...state.bins, "room-2": fill },
+  })
   const withPaid = (change: object) => ({
     payments: [{ ...payment, ...change }],
   })
@@ -261,9 +346,67 @@ describe("stateOf", () => {
         fixtures: { ...state.fixtures, "leak-1": { done: true, work: 0 } },
       },
     ],
-    ["litter missing", { litter: { "tray-1": true } }],
-    ["litter there by half", { litter: { ...state.litter, "tray-1": 1 } }],
-    ["litter nobody knows", { litter: { ...state.litter, "bed-2": true } }],
+    ["litter missing", { litter: { "tray-1": state.litter["tray-1"] } }],
+    ["litter there by half", { litter: { ...state.litter, "tray-1": true } }],
+    [
+      "litter nobody knows",
+      { litter: { ...state.litter, "bed-2": state.litter["tray-1"] } },
+    ],
+    ["litter somewhere unknown", withThing({ kind: "lost" })],
+    ["litter in no room", withThing({ kind: "floor", x: -9000, y: 0 })],
+    ["litter between two units", withThing({ kind: "floor", x: 0.5, y: 0 })],
+    ["litter in the hands of nobody here", withThing(carried(guest.id))],
+    ["litter in hand with a place", withThing({ ...carried("ann"), x: 0 })],
+    ["a bin missing", { bins: { "room-1": 0 } }],
+    ["a bag somewhere unknown", withBag({ kind: "lost" })],
+    ["a bag put away", withBag({ kind: "putAway" })],
+    ["a bag in no room", withBag({ kind: "floor", x: -9000, y: 0 })],
+    ["a bag between two units", withBag({ kind: "floor", x: 0.5, y: 0 })],
+    ["a bag in the hands of nobody here", withBag(carried(guest.id))],
+    ["a bag in hand with a place", withBag({ ...carried("ann"), x: 0 })],
+    [
+      "a bag in hand besides a thing",
+      { ...withBag(carried("ann")), ...withThing(carried("ann")) },
+    ],
+    [
+      "two bags in one hand",
+      {
+        bags: {
+          "bag-room-1-3": carried("ann"),
+          "bag-room-2-4": carried("ann"),
+        },
+      },
+    ],
+    ["a bag with the id of a thing", { bags: { "tray-1": carried("ann") } }],
+    ["a bag of no bin", { bags: { "bag-a": carried("ann") } }],
+    [
+      "a bag of a room without a bin",
+      { bags: { "bag-hallway-4": carried("ann") } },
+    ],
+    ["a bag taken out now", { bags: { "bag-room-2-90": carried("ann") } }],
+    ["a bag taken out later", { bags: { "bag-room-2-200": carried("ann") } }],
+    [
+      "a bag taken out at half a step",
+      { bags: { "bag-room-2-4.5": carried("ann") } },
+    ],
+    [
+      "a bag taken out before the start",
+      { bags: { "bag-room-2--1": carried("ann") } },
+    ],
+    [
+      "a bag taken out at step 007",
+      { bags: { "bag-room-2-007": carried("ann") } },
+    ],
+    ["a bag without an id", { bags: { "": carried("ann") } }],
+    [
+      "a bag with an endless id",
+      { bags: { ["b".repeat(65)]: carried("ann") } },
+    ],
+    ["a bin nobody knows", { bins: { ...state.bins, hallway: 0 } }],
+    ["a bin fuller than it can be", withBin(CONFIG.binHolds + 1)],
+    ["a bin with less than nothing in it", withBin(-1)],
+    ["a bin full by half", withBin(0.5)],
+    ["a bin full of nothing countable", withBin("2")],
     ["a door missing", { doors: { "hallway/room-1": false } }],
     ["a door open by half", { doors: { ...state.doors, "hallway/room-1": 1 } }],
     [

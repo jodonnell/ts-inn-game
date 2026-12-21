@@ -325,3 +325,66 @@
 - (8) Spanish: "Enseguida estoy con usted." and "Te fuiste mientras te estaba hablando." Right? Default: so.
 - (8) A talk ended by a door someone else shut counts as ignoring, as the talker had left the guest's room.
   Default: so.
+## Trash plan
+
+- (1) The pillow goes back only on a bed of its own room. Default: so.
+- (1) A room isn't ready while anything lies on its floor, even a thing from another room. Default: so.
+- (1) Putting the pillow back makes no sound; only picking up rustles. Default: so.
+- (1) Someone who leaves for good from behind the counter puts what they carry down at the desk, as nobody can
+  pick things up behind it. Default: so.
+- (1) The old save upgrades stay in `format.ts`, though no save reaches them now, for a later real upgrade to
+  take the place of the marker. Default: kept.
+- (2) Rubbish goes in the bin of any guest room, not only its own, so that a full one never leaves it
+  nowhere to go. Default: any room's.
+- (2) E at a full bin with rubbish in hand does nothing but say "The bin is full", rather than put it down
+  there. Default: so.
+- (2) The bin stands in the way like furniture, a tile by the right wall past the foot of the bed. Default: so.
+- (2) Dropping something in a bin makes no sound. Default: so.
+- (2) With room 2's can starting with 2 of 3 and no bags yet, making up room 2 took a trip to room 1's can, and
+  five story tests about how long that takes failed. Decided by the orchestrator: room 2's starts with 1 until
+  bags come (item 3), and the newcomer of the story tests stops to think before each thing they pick up, not
+  again before putting it away.
+- (3) Room 2's can still starts with 1, not 2: with 2, two story tests can't be met without loosening them.
+  With 2 the bottle fills it, so the tray needs the bag taken out, put down by the can, and picked up again
+  once all else is put away (kept in hand, where no guest minds it). Measured:
+  - The newcomer who stops 3 s before each thing they pick up has the room made up at step 1664 instead of
+    1482: 9.1 s more, of which 6 s are the two extra stops (before taking out the bag, and before picking it
+    up again) and 3 s the taps and steps. With 1 the guest had waited 1727 of the 1800 steps of a long wait,
+    so 3.65 s were left; with 2 they reach a long wait and lose a star.
+  - Two who make it up together while the guest looks: the guest gives up at step 620. With Ann taking out
+    the bag and Bob doing the bottle as well, it is made up at step 645, 25 steps (1.25 s) too late.
+    Default: 1. To have 2, one of those stories would have to change: the newcomer not stopping before bags,
+    or the guest being given longer to look (`inspectSteps`).
+- (3) A bag in hand doesn't leave a room not ready; one lying on any floor does, as anything lying there.
+  Default: so.
+- (3) A guest sees a bag lying in whatever room they stand in, the lobby, the hallway and bathrooms included,
+  whatever they are doing, and loses a star for it once. Default: so.
+- (3) A bag's id is its bin's room and the step it was taken out at (`bag-room-2-412`), as only one can be
+  taken out of a bin in a step; no counter is kept. Default: so.
+- (3) E at a bin with a bag in hand puts the bag down there; a bag never goes back in a bin. Default: so.
+- (3) Taking out a bag, and putting it down, make no sound; picking it up rustles, as other things do.
+  Default: so.
+- (4) The street is a strip north of the lobby and east of the manager's room, 11 tiles by 3, with low stone
+  walls all round, cut like the low walls at the front of rooms. Its floor is cobbles, it has a lamp on a post,
+  a doormat before the front door and the big bin at its far end. Default: so.
+- (4) Guests still appear at the desk and never go out to the street, so the front door is opened only by
+  players. Default: so.
+- (4) The front door is drawn as one wide green leaf with glass, which swings into the lobby like the other
+  doors, rather than as the two shut leaves it was. Default: so.
+- (4) The big bin takes only bags, never fills and makes no sound. E there with anything else in hand puts it
+  down, as anywhere; with empty hands it does nothing. Default: so.
+- (4) The lobby's window by the front door now looks out on the street, which a window may. Default: so.
+- (4) In a storm, faint rain falls on the street, as on the dark ground around the inn. Default: so.
+- (4) The online test whose wandering player must come to every room gets 120 s of play instead of 60, as the
+  street is one more room to find. Default: so.
+- (5) The towel rail stands on the floor, a brass towel horse in front of the basin by the bathroom door, not on
+  a wall: from nowhere one can stand is a wall of the bathroom in reach, as the gap between the toilet and the
+  basin is just one body wide. It is in reach from the bathroom's half of the doorway, so the trip is short, and
+  it blocks that one tile. Default: so.
+- (5) The striped towel that hung on the bathroom's back wall is gone, so that nothing there looks like towels to
+  put back. Default: so.
+- (5) A guest room says which bathroom is its own (`bathroom` in its plan), and its towels go only on that one's
+  rail. With them in hand at another room's rail, E does what it would there otherwise. Default: so.
+- (5) A rail whose room had no towels on its floor, as room 1's, always has its towels. Default: so.
+- (5) Hanging the towels back makes no sound. Default: so.
+- (5) SAVE_VERSION 10, as the rail is furniture in both bathrooms, and VERSION 16. Default: so.

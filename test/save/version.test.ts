@@ -73,12 +73,15 @@ const rooms = () =>
     }),
   )
 
-/** Of version 9, as a save writes it */
+/** Of version 11, as a save writes it */
 const SHAPE = [
+  "bins.room-1: number",
+  "bins.room-2: number",
   "doors.hallway/lobby: boolean",
   "doors.hallway/room-1: boolean",
   "doors.hallway/room-2: boolean",
   "doors.lobby/manager-room: boolean",
+  "doors.lobby/street: boolean",
   "doors.room-1/room-1-bathroom: boolean",
   "doors.room-2/room-2-bathroom: boolean",
   "fixtures.bed-1.done: boolean",
@@ -111,10 +114,23 @@ const SHAPE = [
   "keys.room-2.id: string",
   "keys.room-2.kind: string",
   "keys.room-2: string",
-  "litter.bottle-1: boolean",
-  "litter.pillow-1: boolean",
-  "litter.towels-1: boolean",
-  "litter.tray-1: boolean",
+  "litter.bottle-1.kind: string",
+  "litter.bottle-1.room: string",
+  "litter.bottle-1.x: number",
+  "litter.bottle-1.y: number",
+  "litter.pillow-1.by: string",
+  "litter.pillow-1.kind: string",
+  "litter.pillow-1.room: string",
+  "litter.pillow-1.x: number",
+  "litter.pillow-1.y: number",
+  "litter.towels-1.kind: string",
+  "litter.towels-1.room: string",
+  "litter.towels-1.x: number",
+  "litter.towels-1.y: number",
+  "litter.tray-1.kind: string",
+  "litter.tray-1.room: string",
+  "litter.tray-1.x: number",
+  "litter.tray-1.y: number",
   "mud[].height: number",
   "mud[].id: string",
   "mud[].room: string",
@@ -170,7 +186,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 9,
+    version: 11,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 112000, y: 44800 },
@@ -214,10 +230,11 @@ it("has a new version whenever older saves may not fit any more", () => {
       hallway: "112000 x 35200 at 0, 32000, 29be48009047",
       lobby: "51200 x 48000 at 108800, 28800, 7a0d822bd9aa",
       "manager-room": "32000 x 32000 at 108800, 9600, bd0dc6181037",
-      "room-1": "57600 x 51200 at 0, 0, 7d9aec95c162",
-      "room-1-bathroom": "19200 x 41600 at 0, 0, b51aa2abb82d",
-      "room-2": "57600 x 51200 at 54400, 0, fb9718944368",
-      "room-2-bathroom": "19200 x 41600 at 54400, 0, 947f4174f170",
+      "room-1": "57600 x 51200 at 0, 0, 0049855ecc46",
+      "room-1-bathroom": "19200 x 41600 at 0, 0, 5c8b85687d58",
+      "room-2": "57600 x 51200 at 54400, 0, d7563b502c34",
+      "room-2-bathroom": "19200 x 41600 at 54400, 0, e5e6c99043fc",
+      street: "41600 x 16000 at 137600, 25600, f9406db37ea6",
     },
   })
 })

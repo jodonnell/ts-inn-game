@@ -61,6 +61,23 @@ export type KeyHolder =
 /** Who has the key of each guest room, by the room's name. */
 export type Keys = Readonly<Record<string, KeyHolder>>
 
+/**
+ * Where something is that lay on a floor at first. It is on a floor, with its
+ * top left corner here, and its size as the world has it. Or it is in the hands
+ * of the player with this id. Or it is put away, where it belongs, or gone for
+ * good: nobody can get at it then.
+ */
+export type Whereabouts =
+  | Readonly<{ kind: "floor"; x: number; y: number }>
+  | Readonly<{ kind: "carried"; by: string }>
+  | Readonly<{ kind: "putAway" }>
+
+/**
+ * Where a bag of rubbish is, taken out of a bin: on a floor, with its top left
+ * corner here and `bagSize` of the config, or in a player's hands.
+ */
+export type Bag = Exclude<Whereabouts, Readonly<{ kind: "putAway" }>>
+
 /** What is wrong with a room that isn't ready: its bed, its floor, or both. */
 export type Wrong = "bed" | "floor" | "both"
 
@@ -119,6 +136,11 @@ export type Guest = Readonly<{
    */
   ignored?: true
   /**
+   * They have seen a bag of rubbish lying in a room they were in. It is missing
+   * until they have.
+   */
+  sawBag?: true
+  /**
    * The door they are going through, from one room to the next: from in front
    * of it on one side to in front of it on the other. `shut` is whether they
    * opened it, and so shut it behind them. It is missing at other times.
@@ -160,11 +182,18 @@ export type GameState = Readonly<{
   players: readonly Player[]
   /** Every fixture of every room, by its id. */
   fixtures: Readonly<Record<string, FixtureState>>
+  /** Where each thing is that lay on a floor at first, by its id. */
+  litter: Readonly<Record<string, Whereabouts>>
   /**
-   * Whether each thing that lay on a floor at first still does, by its id. Once
-   * somebody has picked it up, it is gone for good.
+   * How many things are in the bin of each room that has one, by the room's
+   * name: from none to `binHolds`.
    */
-  litter: Readonly<Record<string, boolean>>
+  bins: Readonly<Record<string, number>>
+  /**
+   * Every bag taken out of a bin, by its id: see `bagIdOf` in litter.ts. There
+   * are none at first.
+   */
+  bags: Readonly<Record<string, Bag>>
   /** The only record of who holds a key: it isn't on the player too. */
   keys: Keys
   /** Whether each door is open, by its id. One door is listed in both rooms. */
@@ -220,9 +249,15 @@ export const createGame = (
     ),
     litter: Object.fromEntries(
       Object.values(world.rooms).flatMap((room) =>
-        room.litter.map(({ id }) => [id, true]),
+        room.litter.map(({ id, x, y }) => [id, { kind: "floor", x, y }]),
       ),
     ),
+    bins: Object.fromEntries(
+      Object.entries(world.rooms).flatMap(([name, { bin }]) =>
+        bin ? [[name, bin.startsWith]] : [],
+      ),
+    ),
+    bags: {},
     keys: Object.fromEntries(
       Object.keys(world.guestRooms).map((room) => [room, "rack"]),
     ),

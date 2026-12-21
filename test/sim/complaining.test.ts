@@ -7,6 +7,7 @@ import { toldTo } from "@/src/sim/talking"
 import { BY_GUEST, gameWith } from "../ui/inn"
 import { frozenTick } from "./frozen"
 import { heardOut } from "./heard"
+import { lyingOnly } from "./lying"
 
 const [opening] = gameWith({}).guests
 /** Back at the desk from room 2, as nobody had made it up. */
@@ -68,9 +69,7 @@ describe("the answers to a complaint", () => {
   it("starts with one that the room is ready, as soon as it is", () => {
     const { fixtures, litter } = hearing("complaint")
     const made = { ...fixtures, "bed-2": { done: true, work: 0 } }
-    const clear = Object.fromEntries(
-      Object.keys(litter).map((id) => [id, false]),
-    )
+    const clear = lyingOnly(litter)
     const halves = [{ fixtures: made }, { litter: clear }]
     for (const half of halves)
       expect(answersIn(hearing("complaint", half))?.choices).toEqual([
@@ -105,7 +104,7 @@ describe("the answers to a complaint", () => {
 const { fixtures, litter } = gameWith({})
 const READY = {
   fixtures: { ...fixtures, "bed-2": { done: true, work: 0 } },
-  litter: Object.fromEntries(Object.keys(litter).map((id) => [id, false])),
+  litter: lyingOnly(litter),
 }
 const press = { ...NO_INPUT, interactPressed: true }
 

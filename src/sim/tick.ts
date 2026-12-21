@@ -6,7 +6,14 @@ import { inputOf, type Inputs, type PlayerInput } from "./input"
 import { interactionsOf } from "./interaction"
 import { stepJobs } from "./jobs"
 import { tapKey, withoutKeyOf, type KeyTap } from "./keys"
-import { pickUp, type PickUpTap } from "./litter"
+import {
+  dumpBag,
+  tapLitter,
+  takeOut,
+  throwAway,
+  withoutLitterOf,
+  type LitterTap,
+} from "./litter"
 import { stepPress } from "./press"
 import { stepReader, stepReport } from "./report"
 import { stepScene } from "./scene"
@@ -51,10 +58,10 @@ type Stepped = Readonly<{
   did:
     | KeyTap
     | TalkTap
-    | PickUpTap
+    | LitterTap
     | DoorTap
     | Outcome
-    | Readonly<{ kind: "giveUpKey" }>
+    | Readonly<{ kind: "leave" }>
     | null
 }>
 
@@ -70,7 +77,7 @@ const stepPlayer = (
   config: Config,
 ): Stepped => {
   if (input.away) {
-    const did = input.away === "forGood" ? { kind: "giveUpKey" as const } : null
+    const did = input.away === "forGood" ? { kind: "leave" as const } : null
     return { player: goAway(before, input.away), worked: null, did }
   }
   const player = comeBack(before)
@@ -97,7 +104,14 @@ const stepPlayer = (
 /** What several players can act on in the same step. */
 type Shared = Pick<
   GameState,
-  "players" | "keys" | "litter" | "doors" | "guests" | "payments"
+  | "players"
+  | "keys"
+  | "litter"
+  | "bins"
+  | "bags"
+  | "doors"
+  | "guests"
+  | "payments"
 >
 
 /**
@@ -107,7 +121,7 @@ type Shared = Pick<
  */
 const settle = (
   world: World,
-  { step, keys, litter, doors, guests, payments }: GameState,
+  { step, keys, litter, bins, bags, doors, guests, payments }: GameState,
   stepped: readonly Stepped[],
   config: Config,
 ): Shared =>
@@ -130,17 +144,37 @@ const settle = (
         case "sendBack":
           return sendBack(current, did.guest)
         case "pickUp":
-          return { ...current, litter: pickUp(current.litter, did) }
+        case "putDown":
+        case "putBack":
+        case "hangBack":
+          return {
+            ...current,
+            ...tapLitter(world, current, did, player, config),
+          }
+        case "throwAway":
+          return { ...current, ...throwAway(current, did, player.id, config) }
+        case "takeOut":
+          return { ...current, ...takeOut(current, did, player.id, step) }
+        case "dump":
+          return { ...current, bags: dumpBag(current.bags, did, player.id) }
+        // A full bin takes nothing.
+        case "binFull":
+          return current
         case "door":
           return { ...current, doors: pressDoor(world, current, did, config) }
-        case "giveUpKey":
-          return { ...current, keys: withoutKeyOf(current.keys, player.id) }
+        // They hang up their key, and put down what they carry.
+        case "leave":
+          return {
+            ...current,
+            keys: withoutKeyOf(current.keys, player.id),
+            ...withoutLitterOf(world, current, player, config),
+          }
         default:
           return { ...current, keys: tapKey(current.keys, did, player.id) }
       }
     },
     {
-      ...{ keys, litter, doors, guests, payments },
+      ...{ keys, litter, bins, bags, doors, guests, payments },
       players: stepped.map(({ player }) => player),
     },
   )

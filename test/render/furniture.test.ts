@@ -11,6 +11,7 @@ const SIZES: Partial<Record<Piece, readonly [width: number, depth: number]>> = {
   ...{ bed: [1, 2], daybed: [1, 2], bureau: [2, 1] },
   ...{ games: [1, 3], desk: [7, 1], settee: [2, 1], table: [2, 1] },
   ...{ nightstand: [0.8, 0.8], basin: [0.85, 0.65], umbrellas: [0.7, 0.7] },
+  dumpster: [2, 1],
 }
 const build = (piece: Piece) => {
   const [width, depth] = SIZES[piece] ?? [1, 1]
@@ -248,6 +249,32 @@ describe("furniture", () => {
     expect(cloths.size).toBeGreaterThanOrEqual(8)
     // Slim past the coats, so that the window behind it is still seen
     expect(widthAt(1.5, 1.75)).toBeLessThan(0.5)
+  })
+
+  it("has a big bin for the street, far bigger than a trash can, with a lid", () => {
+    const big = build("dumpster")
+    const can = build("bin")
+    const sizeOf = (box: Box3) => box.getSize(new Vector3())
+    const [bigSize, canSize] = [sizeOf(big.box), sizeOf(can.box)]
+    expect(bigSize.y).toBeGreaterThan(2 * canSize.y)
+    expect(bigSize.y).toBeLessThan(1.3)
+    // Nearly as wide and deep as its place, so that it is in reach as it looks
+    expect(bigSize.x).toBeGreaterThan(0.85 * big.area.width)
+    expect(bigSize.z).toBeGreaterThan(0.75 * big.area.depth)
+  })
+
+  it("has a towel rail with bars across to hang towels over, which one sees through", () => {
+    const { box, area, corners } = build("rail")
+    // Waist high, and across its place from side to side
+    expect(box.max.y).toBeGreaterThan(0.8)
+    expect(box.max.y).toBeLessThan(1.1)
+    expect(box.max.x - box.min.x).toBeGreaterThan(0.6 * area.width)
+    // Thin bars, not a solid block: little of it in the middle
+    const middle = corners.filter(
+      ({ x, y }) =>
+        Math.abs(x - (area.x + area.width / 2)) < 0.2 && y > 0.2 && y < 0.5,
+    )
+    expect(middle.length).toBeLessThan(corners.length / 20)
   })
 
   it("has a bath one can look into", () => {

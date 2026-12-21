@@ -334,6 +334,43 @@ describe("buildWorld", () => {
     expect(hall.litter).toEqual([])
   })
 
+  it("turns a bin into units, which stands among the furniture, and needs none", () => {
+    const { den, hall } = buildMaps({
+      den: room({
+        at: { x: 20, y: 0 },
+        bin: { ...box(2, 1, 1, 1), startsWith: 1 },
+      }),
+      hall: room(),
+    })
+    const units = box(DEN + 6400, 3200, 3200, 3200)
+    expect(den.bin).toEqual({ ...units, startsWith: 1 })
+    // So it blocks walking, as the rest does.
+    expect(den.furniture).toEqual([{ ...units, kind: "bin" }])
+    expect(hall.bin).toBeUndefined()
+  })
+
+  it("turns a big bin into units, which stands among the furniture, and needs none", () => {
+    const { den, hall } = buildMaps({
+      den: room({ at: { x: 20, y: 0 }, dumpster: box(2, 1, 2, 1) }),
+      hall: room(),
+    })
+    const units = box(DEN + 6400, 3200, 6400, 3200)
+    expect(den.dumpster).toEqual(units)
+    expect(den.furniture).toEqual([{ ...units, kind: "dumpster" }])
+    expect(hall.dumpster).toBeUndefined()
+  })
+
+  it("turns a towel rail into units, which stands among the furniture, and needs none", () => {
+    const { den, hall } = buildMaps({
+      den: room({ at: { x: 20, y: 0 }, rail: box(2, 1, 1, 1) }),
+      hall: room(),
+    })
+    const units = box(DEN + 6400, 3200, 3200, 3200)
+    expect(den.rail).toEqual(units)
+    expect(den.furniture).toEqual([{ ...units, kind: "rail" }])
+    expect(hall.rail).toBeUndefined()
+  })
+
   it("follows the numbers it is given", () => {
     const world = buildWorld(smallInn(), {
       ...CONFIG,
@@ -515,6 +552,54 @@ describe("buildWorld", () => {
       'Room "den", litter "cup": its id is already used in room "hall"',
       'Room "den", litter "mug": it is outside the room',
     ])
+  })
+
+  it("reports a bin outside its room, of no size, or fuller than it can be", () => {
+    const inn = smallInn()
+    const { hall, den } = inn.rooms
+    hall.bin = { ...box(9.5, 1, 1, 1), startsWith: 0 }
+    den.bin = { ...box(4, 4, 0, 1), startsWith: CONFIG.binHolds + 1 }
+    expect(problemsOf(inn)).toEqual([
+      'Room "hall", bin: it is outside the room',
+      'Room "den", bin: its size must be above zero',
+      `Room "den", bin: it can't start with more than ${CONFIG.binHolds} in it`,
+    ])
+    den.bin = { ...box(4, 4, 1, 1), startsWith: -1 }
+    hall.bin = { ...box(8, 4, 1, 1), startsWith: 0.5 }
+    expect(problemsOf(inn)).toEqual([
+      'Room "hall", bin: it must start with a whole number in it',
+      'Room "den", bin: it must start with a whole number in it',
+    ])
+  })
+
+  it("reports a big bin outside its room, or of no size", () => {
+    const inn = smallInn()
+    const { hall, den } = inn.rooms
+    hall.dumpster = box(9.5, 1, 1, 1)
+    den.dumpster = box(4, 4, 0, 1)
+    expect(problemsOf(inn)).toEqual([
+      'Room "hall", big bin: it is outside the room',
+      'Room "den", big bin: its size must be above zero',
+    ])
+  })
+
+  it("reports a towel rail outside its room, or of no size, and a bathroom with none", () => {
+    const inn = smallInn()
+    const { hall, den } = inn.rooms
+    hall.rail = box(9.5, 1, 1, 1)
+    den.rail = box(4, 4, 0, 1)
+    inn.guestRooms.den.bathroom = "cellar"
+    inn.guestRooms.attic = { ...inn.guestRooms.den, bathroom: "hall" }
+    inn.rooms.attic = { ...den, rail: undefined }
+    inn.guestRooms.loft = { ...inn.guestRooms.den, bathroom: "attic" }
+    expect(problemsOf(inn)).toEqual(
+      expect.arrayContaining([
+        'Room "hall", towel rail: it is outside the room',
+        'Room "den", towel rail: its size must be above zero',
+        'Guest room "den", bathroom: there is no room "cellar"',
+        'Guest room "loft", bathroom: room "attic" has no towel rail',
+      ]),
+    )
   })
 
   it("reports every marker where a body would be stuck", () => {

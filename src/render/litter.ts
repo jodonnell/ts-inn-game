@@ -3,6 +3,8 @@ import type { Litter } from "@/src/sim/world"
 import { middleOf } from "./areas"
 import { RUG_HEIGHT } from "./rugs"
 import {
+  ball,
+  BRASS,
   block,
   cover,
   glazed,
@@ -22,7 +24,7 @@ import {
  * like something put there.
  */
 
-const CLOTH = { white: 0xfdf9f0, blue: 0x4c86a3 }
+export const CLOTH = { white: 0xfdf9f0, blue: 0x4c86a3 }
 const GLASS = 0x4cc274
 const CHINA = 0xfdfaf2
 /** How much larger than the rest the small things are, to be seen at night. */
@@ -198,4 +200,203 @@ const SHAPES: Readonly<Record<Litter["kind"], () => BufferGeometry[]>> = {
 export const litterShape = (kind: Litter["kind"], area: Area) => {
   const { x, z } = middleOf(area)
   return join(SHAPES[kind]()).translate(x, RUG_HEIGHT + 0.002, z)
+}
+
+/** The dark green of a bin bag, light enough to be seen at night. */
+const BAG = 0x34503e
+
+/**
+ * A bag of rubbish taken out of a bin: a plump, shiny sack, tied at the top,
+ * that fills its place and stands lower than a bin.
+ */
+export const bagShape = (area: Area) => {
+  const { x, z } = middleOf(area)
+  const radius = (area.width / 2) * 0.96
+  const squash = area.depth / area.width
+  /** Its side from the floor up to the neck, as a part of its width. */
+  const side: readonly Corner[] = [
+    [0, 0],
+    [0.7, 0],
+    [0.92, 0.12],
+    [1, 0.38],
+    [0.94, 0.62],
+    [0.66, 0.82],
+    [0.24, 0.94],
+    [0.1, 1],
+  ]
+  const height = 0.3
+  const body = glazed(
+    spindle(
+      ORIGIN,
+      side.map(([out, up]) => [out * radius, up * height]),
+      BAG,
+      20,
+    ),
+  ).scale(1, 1, squash)
+  // The knot, and its two ears
+  const ear = (lean: number) =>
+    ball(ORIGIN, 0, 0.035, BAG, 1.4)
+      .rotateZ(lean)
+      .translate(-0.05 * Math.sign(lean), height + 0.06, 0)
+  const knot = [
+    ball(ORIGIN, height + 0.025, 0.04, BAG, 0.9),
+    ear(0.5),
+    ear(-0.5),
+  ].map(glazed)
+  return join([body, ...knot])
+    .rotateY(0.2)
+    .translate(x, RUG_HEIGHT + 0.002, z)
+}
+
+/*
+ * A guest room's bin: a small tin can, open at the top, so that one sees how
+ * full it is from above.
+ */
+
+/** How high the rim of a bin is, in tiles. */
+export const BIN_RIM = 0.48
+const BIN_FOOT = 0.17
+const BIN_TOP = 0.22
+const BIN_FLOOR = 0.03
+const PAPER = [0xf3ead6, 0xe4d6b4, 0xfaf6ec, 0xd6e0e8] as const
+
+/** How far its inside reaches out at this height. */
+const insideAt = (height: number) =>
+  BIN_FOOT - 0.012 + ((BIN_TOP - BIN_FOOT) * height) / BIN_RIM
+
+/** The can, empty: what is in it is drawn by `rubbishIn`. */
+export const trashCan = (area: Area) => {
+  const spot = middleOf(area)
+  const tin = 0x3f5e4a
+  return [
+    glazed(
+      spindle(
+        spot,
+        [
+          [0, 0],
+          [BIN_FOOT, 0],
+          [BIN_FOOT + 0.004, 0.012],
+          [BIN_TOP, BIN_RIM - 0.025],
+          // Inside, down to its floor
+          [BIN_TOP - 0.012, BIN_RIM - 0.025],
+          [insideAt(BIN_FLOOR), BIN_FLOOR],
+          [0, BIN_FLOOR],
+        ],
+        tin,
+        24,
+      ),
+    ),
+    // A brass band round the rim
+    polished(
+      spindle(
+        spot,
+        [
+          [BIN_TOP - 0.012, BIN_RIM - 0.025],
+          [BIN_TOP + 0.008, BIN_RIM - 0.025],
+          [BIN_TOP + 0.008, BIN_RIM],
+          [BIN_TOP - 0.012, BIN_RIM],
+          [BIN_TOP - 0.012, BIN_RIM - 0.025],
+        ],
+        BRASS,
+        24,
+      ),
+    ),
+  ]
+}
+
+/**
+ * What is in a bin with this much in it, out of all it holds: crumpled paper,
+ * higher the more there is, and heaped over the rim once it is full.
+ */
+export const rubbishIn = (area: Area, count: number, holds: number) => {
+  const spot = middleOf(area)
+  const level = BIN_FLOOR + (BIN_RIM - BIN_FLOOR) * (count / holds) - 0.06
+  const reach = insideAt(level)
+  const crumpled = [0.6, 2.7, 4.6, 1.7, 3.6].slice(0, count + 1)
+  return join([
+    spindle(
+      spot,
+      // Only its top, as the can hides the rest
+      [
+        [reach, level],
+        [reach * 0.6, level + 0.03],
+        [0, level + 0.045],
+      ],
+      PAPER[1],
+      18,
+    ),
+    ...crumpled.map((turn, index) => {
+      const radius = 0.05 + 0.008 * (index % 2)
+      const out = index === 0 ? 0 : reach - radius - 0.01
+      const at = {
+        x: spot.x + out * Math.cos(turn),
+        z: spot.z + out * Math.sin(turn),
+      }
+      const middle = level + 0.03 + radius * (index === 0 ? 1 : 0.6)
+      return ball(at, middle, radius, PAPER[index % PAPER.length], 0.8)
+    }),
+  ])
+}
+
+/**
+ * The big bin in the street, where bags go: a steel one on wheels, dark green
+ * under a lid, with ribs down its front and a bar to push it by.
+ */
+export const bigBin = ({ x, z, width, depth }: Area) => {
+  const steel = { body: 0x2f5a46, lid: 0x24473a, dark: 0x1c1f1d }
+  const lid = { bottom: 1.02, height: 0.07 }
+  const wheel = 0.08
+  const body = {
+    x: x + 0.06,
+    z: z + 0.04,
+    width: width - 0.12,
+    depth: depth - 0.1,
+  }
+  const ribs = [0.2, 0.4, 0.6, 0.8].map((share) =>
+    block(
+      {
+        ...{ x: body.x + share * body.width - 0.03, z: body.z + body.depth },
+        ...{ width: 0.06, depth: 0.03 },
+      },
+      ...([
+        2 * wheel + 0.06,
+        lid.bottom - 2 * wheel - 0.16,
+        steel.body,
+        0,
+      ] as const),
+    ),
+  )
+  const wheels = [0.12, body.width - 0.12].flatMap((along) =>
+    [body.z + 0.12, body.z + body.depth - 0.12].map((across) =>
+      ball({ x: body.x + along, z: across }, wheel, wheel, steel.dark),
+    ),
+  )
+  const bar = z + depth - 0.09
+  return [
+    cover(
+      block(body, 2 * wheel - 0.02, lid.bottom - 2 * wheel + 0.02, steel.body),
+      ...(["plain", 0.45] as const),
+    ),
+    ...ribs.map((rib) => cover(rib, "plain", 0.45)),
+    cover(
+      block(
+        { x, z, width, depth: depth - 0.02 },
+        ...([lid.bottom, lid.height, steel.lid] as const),
+      ),
+      ...(["plain", 0.3] as const),
+    ),
+    ...wheels.map((each) => cover(each, "plain", 0.2)),
+    cover(
+      rod(
+        [
+          [body.x + 0.15, lid.bottom - 0.12, bar - 0.04],
+          [body.x + 0.15, lid.bottom - 0.12, bar],
+          [body.x + body.width - 0.15, lid.bottom - 0.12, bar],
+          [body.x + body.width - 0.15, lid.bottom - 0.12, bar - 0.04],
+        ],
+        ...([0.02, 0x8d948f, 6] as const),
+      ),
+      ...(["plain", 1] as const),
+    ),
+  ]
 }

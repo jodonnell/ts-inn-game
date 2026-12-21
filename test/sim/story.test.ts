@@ -5,6 +5,7 @@ import { DIALOGUE } from "@/src/sim/dialogue"
 import { faultsIn } from "@/src/sim/faults"
 import { NO_INPUT } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
+import { carriedBy } from "@/src/sim/litter"
 import { innWorld } from "@/src/sim/rooms"
 import type { GameState, Guest } from "@/src/sim/state"
 import { stayOf } from "@/src/sim/stays"
@@ -12,10 +13,13 @@ import { toldTo } from "@/src/sim/talking"
 import { tick } from "@/src/sim/tick"
 import { roomAt, type Place } from "@/src/sim/world"
 import {
+  aBin,
   both,
   doorTo,
   hookOf,
-  someLitter,
+  isAllPutAway,
+  itsBed,
+  itsRail,
   someMud,
   Story,
   theGuest,
@@ -52,8 +56,8 @@ const PAID_AND_MOVED = [
   { guest: "soaked-guest", room: ROOM_1, amount: -40 },
 ]
 /** The bed is made, and nothing lies on the floor. */
-const isMadeUp = ({ fixtures, litter }: GameState) =>
-  fixtures["bed-2"].done && !Object.values(litter).includes(true)
+const isMadeUp = (state: GameState) =>
+  state.fixtures["bed-2"].done && isAllPutAway(state)
 
 /** Nobody is in the middle of anything, and it can all happen again the same. */
 const expectNothingHalfDone = (story: Story) => {
@@ -510,7 +514,11 @@ describe("a guest sent back to room 2 once it is made up", () => {
       },
     })
     // Nothing in the game can do this yet.
-    const litter = { ...story.state.litter, "tray-1": true }
+    const { x, y } = innWorld.rooms[ROOM_2].litter.find(
+      ({ id }) => id === "tray-1",
+    )!
+    const tray = { kind: "floor", x, y } as const
+    const litter = { ...story.state.litter, "tray-1": tray }
     let state: GameState = { ...story.state, litter }
     for (let i = 0; i < 60 * CONFIG.stepsPerSecond; i += 1)
       state = tick(innWorld, state, {})
@@ -609,11 +617,9 @@ describe("a guest given room 2 once it is made up", () => {
         // He goes by while she talks to the guest.
         yield* me.waitUntil("Ann is asked", isAsked)
         yield* me.goThroughDoorTo(ROOM_2)
-        // The guest stays to say their thanks, for longer than he needs.
         yield* me.waitUntil(
-          "the guest sets off",
-          ({ guests, players }) =>
-            guests[0].plan === "walk" && !players[0].talk,
+          "Ann takes the key",
+          ({ keys }) => keys[ROOM_2] !== "rack",
         )
         yield* bobs(me)
       },
@@ -626,14 +632,18 @@ describe("a guest given room 2 once it is made up", () => {
       function* (me) {
         yield* me.makeBed()
         yield* me.goAndTap(thing("pillow-1"))
+        yield* me.goAndTap(itsBed)
         yield* me.goAndTap(thing("tray-1"))
+        yield* me.goAndTap(aBin)
         yield* me.goAndTap(thing("towels-1"))
+        yield* me.goAndTap(itsRail)
       },
       // The hallway is long, so Ann comes in after the guest, and only has
       // time for the bottle by the door.
       function* (me) {
         yield* me.goThroughDoorTo(ROOM_2)
         yield* me.goAndTap(thing("bottle-1"))
+        yield* me.goAndTap(aBin)
       },
     )
     expect(isMadeUp(story.state)).toBe(true)
@@ -742,16 +752,17 @@ describe("making up room 2", () => {
       *ann(me) {
         yield* me.waitUntil("Bob has answered the guest", isAnswered)
         yield* me.goThroughDoorTo(ROOM_2)
-        yield* me.makeBed()
+        yield* me.pickUpAll()
       },
       *bob(me) {
         yield* promiseARoom(me)
         yield* me.goThroughDoorTo(ROOM_2)
-        yield* me.pickUpAll()
+        yield* me.makeBed()
       },
     })
-    // The second comes through the doorway after the first, but they still
-    // share the work.
+    // The second comes through the doorway after the first, as the guest kept
+    // him at the desk, so the first takes the longer work: all there is to
+    // pick up, rubbish and towels too. They still share it.
     expect(secondsFor(together)).toBeLessThan(secondsFor(alone) * 0.75)
   })
 })
@@ -821,13 +832,16 @@ describe("how the stay of the guest went", () => {
   }
   const stayIn = ({ state }: Story) => stayOf(guestIn(state))
   const secondsWaited = ({ state }: Story) => guestIn(state).waited! / SECOND
-  /** The same, as one player does it who stops for so long before each thing. */
+  /**
+   * The same, as one player does it who stops for so long before each thing:
+   * before they pick it up, and not again before they put it away.
+   */
   function* makeUpSlowly(me: Person, story: Story, seconds: number): Script {
     yield* pause(seconds)
     yield* me.makeBed()
-    while (Object.values(story.state.litter).includes(true)) {
-      yield* pause(seconds)
-      yield* me.goAndTap(someLitter)
+    while (!isAllPutAway(story.state)) {
+      if (carriedBy(story.state, me.id) === undefined) yield* pause(seconds)
+      yield* me.putAwayNext()
     }
     yield* pause(seconds)
   }

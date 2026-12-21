@@ -7,6 +7,7 @@ import {
   NO_SCENERY,
   box,
   findRoom,
+  middleOf,
   type Fixture,
   type InnDoor,
   type Litter,
@@ -115,6 +116,18 @@ describe("what a tap would do", () => {
   })
 })
 
+/** The hall with a bed, and these things on its floor. */
+const littered = (...litter: Litter[]): World => {
+  const world = worldWith([bed])
+  const { hall, den } = world.rooms
+  return { ...world, rooms: { den, hall: { ...hall, litter } } }
+}
+/** What a tap would do for one player alone, here. */
+const tapAt = (place: Place, world: World, change: Partial<GameState> = {}) => {
+  const state = { ...gameOf(world, { ann: place }), ...change }
+  return answersIn(world, state).ann.tap
+}
+
 describe("what a tap would do beside things on the floor", () => {
   const cup = {
     ...box(22000, 25000, 800, 800),
@@ -123,25 +136,13 @@ describe("what a tap would do beside things on the floor", () => {
   } as const
   const lid = { ...cup, ...box(23600, 25000, 800, 800), id: "lid" }
   const pickUp = (id: string) => ({ kind: "pickUp", id })
-  const littered = (...litter: Litter[]): World => {
-    const world = worldWith([bed])
-    const { hall, den } = world.rooms
-    return { ...world, rooms: { den, hall: { ...hall, litter } } }
-  }
-  const tapAt = (
-    place: Place,
-    world: World,
-    change: Partial<GameState> = {},
-  ) => {
-    const state = { ...gameOf(world, { ann: place }), ...change }
-    return answersIn(world, state).ann.tap
-  }
 
   it("is to pick up the nearest one in reach that still lies there", () => {
     const world = littered(cup, lid)
     expect(tapAt(inHall(22000, 28000), world)).toEqual(pickUp("cup"))
     expect(tapAt(inHall(24000, 28000), world)).toEqual(pickUp("lid"))
-    const litter = { cup: true, lid: false }
+    const lying = gameOf(world, {}).litter
+    const litter = { ...lying, lid: { kind: "putAway" } } as const
     expect(tapAt(inHall(24000, 28000), world, { litter })).toEqual(
       pickUp("cup"),
     )
@@ -172,7 +173,7 @@ describe("what a tap would do beside things on the floor", () => {
     for (const keys of [{ den: "rack" } as const, inHand]) {
       expect(tapAt(at, world, { keys, guests })).toEqual(pickUp("cup"))
     }
-    const gone = { litter: { cup: false } }
+    const gone = { litter: { cup: { kind: "putAway" } } } as const
     expect(tapAt(at, world, { ...gone, keys: inHand, guests })).toEqual({
       ...{ kind: "returnKey", room: "den" },
     })
@@ -181,6 +182,40 @@ describe("what a tap would do beside things on the floor", () => {
     )
     expect(tapAt(at, { ...world, guestRooms: {} }, gone)).toMatchObject({
       kind: "door",
+    })
+  })
+})
+
+describe("what a tap would do with something in hand", () => {
+  const pillow: Litter = {
+    ...box(5000, 9000, 800, 800),
+    ...{ id: "pillow", kind: "pillow" },
+  }
+  const world = littered(pillow)
+  const inHand = { litter: { pillow: { kind: "carried", by: "ann" } } } as const
+  const putDown = { kind: "putDown", id: "pillow", thing: "pillow" }
+
+  it("is to put it back on the bed of its room, ahead of the door", () => {
+    expect(tapAt(nearBoth, world, inHand)).toEqual({
+      ...{ kind: "putBack", id: "pillow", thing: "pillow", bed: "bed" },
+    })
+    expect(tapAt(nearDoor, world, inHand)).toEqual(openDoor)
+  })
+
+  it("is to put it down where there is nothing else, also in another room", () => {
+    expect(tapAt(nearNothing, world, inHand)).toEqual(putDown)
+    expect(tapAt(inDenNearBoth, world, inHand)).toEqual(putDown)
+  })
+
+  it("is never to pick up anything else", () => {
+    const tray: Litter = { ...pillow, id: "tray", kind: "tray" }
+    const both = littered(pillow, tray)
+    const lying = gameOf(both, {}).litter
+    const state = { litter: { ...lying, ...inHand.litter } }
+    expect(tapAt(middleOf(tray), both, state)).toEqual(putDown)
+    expect(tapAt(middleOf(tray), both)).toEqual({
+      kind: "pickUp",
+      id: "pillow",
     })
   })
 })
@@ -389,11 +424,14 @@ describe("the answers when the inn opens", () => {
       ...(["hallway", null] as const),
     ],
     [
-      // It is shut to players.
       "the front door",
       inRoom("lobby", { x: 12 * 3200, y: 5 * 3200 }),
-      null,
-      null,
+      ...(["street", null] as const),
+    ],
+    [
+      "the front door, from the street",
+      markerPlace("street", "front-door"),
+      ...(["lobby", null] as const),
     ],
     [
       "the manager's bed",

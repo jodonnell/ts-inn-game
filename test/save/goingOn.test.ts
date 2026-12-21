@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import { readSave, writeSave } from "@/src/save/format"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type Inputs } from "@/src/sim/input"
+import { litterIn } from "@/src/sim/litter"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { roomAt } from "@/src/sim/world"
@@ -41,7 +42,12 @@ const APART: typeof MOMENTS = {
   "as one talks and the other works in another room": (state) =>
     areApart(state) && hears("needsRoom")(state) && isAtBed(state),
   "with one thing picked up": ({ litter }) =>
-    Object.values(litter).includes(false),
+    Object.values(litter).some(({ kind }) => kind !== "floor"),
+  "with the pillow in somebody's hands": ({ litter }) =>
+    litter["pillow-1"].kind === "carried",
+  "with the pillow put down outside its room": (state) =>
+    state.litter["pillow-1"].kind === "floor" &&
+    !litterIn(innWorld, state, "room-2").some(({ id }) => id === "pillow-1"),
   "as a friend is away, with a key in their hand": (state) =>
     hasKey(state) && state.players[1].away === true,
 }

@@ -160,6 +160,8 @@ const ROOM_PARTS = [
   ...["walls", "walls"],
   ...["hangings", "ornaments", "rugs"],
   ...["beams", "halos", "lamps", "panes", "shades", "windows"],
+  // Always drawn, though seen only while the street is in view
+  "rain on the street",
 ]
 
 describe("the inn's scene", () => {
@@ -171,24 +173,26 @@ describe("the inn's scene", () => {
     const inn = builtInn()
 
     inn.show(still(state), "ann")
-    // With the walls it shares with the hallway and the manager's room apart,
-    // and what is on each.
-    const shared = ["hallway/lobby", "lobby/manager-room"].flatMap((id) => [
-      `side ${id}`,
-      `wall ${id}`,
-    ])
+    // With the walls it shares with the hallway, the manager's room and the
+    // street apart, and what is on each.
+    const shared = ["hallway/lobby", "lobby/manager-room", "lobby/street"]
     expect(shownIn(inn.scene)).toEqual(
       [
         ...["ann", "beams", "door hallway/lobby", "door lobby/manager-room"],
-        ...["doors", "fire", "floor", "furniture"],
+        ...["door lobby/street", "fire", "floor", "furniture"],
         ...["gus", "halos", "hangings", "hour hand"],
         ...["key of room-1", "key of room-2", "key rack", "lamps"],
-        ...["leaf", "leaf", "minute hand"],
-        ...["ornaments", "panes", "rugs", "shades"],
+        ...["leaf", "leaf", "leaf", "minute hand"],
+        // The glass of the front door, in its leaf
+        ...["ornaments", "panes", "panes", "rugs", "shades"],
         ...["walls", "warmth", "windows"],
-        ...shared,
-        ...["doors", "doors", "hangings", "walls", "walls", "walls", "walls"],
+        ...shared.flatMap((id) => [`side ${id}`, `wall ${id}`]),
+        ...["doors", "doors", "doors", "hangings", "hangings"],
+        ...["walls", "walls", "walls", "walls", "walls", "walls"],
         ...["halos", "halos", "lamps", "lamps", "shades", "shades"],
+        // On the wall by the front door: a window, and the lanterns
+        ...["beams", "panes", "shades", "windows"],
+        "rain on the street",
       ].sort(),
     )
     for (const id of ["bob", "cat"]) {
@@ -1397,11 +1401,179 @@ describe("what players judge a room by", () => {
       expect(Math.hypot(east - middle.x, south - middle.z)).toBeLessThan(0.1)
     }
     const [first, ...others] = ids
-    const without = { ...state, litter: { ...state.litter, [first]: false } }
+    const without = {
+      ...state,
+      litter: { ...state.litter, [first]: { kind: "putAway" } },
+    } as const
     show(still(without), "ann")
     expect(ids.filter(isLying)).toEqual(others)
     show(still(state), "bob")
     expect(ids.filter(isLying)).toEqual([])
+  })
+
+  /** The pillow on the floor of room 2, as it lay at first. */
+  const pillow = innWorld.rooms["room-2"].litter.find(
+    ({ kind }) => kind === "pillow",
+  )!
+  const withPillow = (
+    places: Places,
+    at: GameState["litter"][string],
+    changes: Partial<GameState> = {},
+  ) => {
+    const state = game(places, changes)
+    return { ...state, litter: { ...state.litter, [pillow.id]: at } }
+  }
+
+  it("is what lies on a floor where it lies now, in whichever room", () => {
+    const { x, y } = at("hallway", 12, 9)
+    const lying = { kind: "floor", x, y } as const
+    const { scene, show } = sceneOf(withPillow({ ann: hall }, lying))
+    expect(shownIn(scene)).toContain(pillow.id)
+    scene.updateMatrixWorld()
+    const box = new Box3().setFromObject(find(scene, pillow.id))
+    const middle = toSpace({
+      x: x + pillow.width / 2,
+      y: y + pillow.height / 2,
+    })
+    const { x: east, z: south } = box.getCenter(new Vector3())
+    expect(Math.hypot(east - middle.x, south - middle.z)).toBeLessThan(0.1)
+    // From room 2, with its door closed, the hallway can't be seen.
+    show(still(withPillow({ ann: room2 }, lying)), "ann")
+    expect(shownIn(scene)).not.toContain(pillow.id)
+  })
+
+  it("is the pillow in the hand of who carries it, in sight", () => {
+    const carried = { kind: "carried", by: "bob" } as const
+    const places = { ann: room1, bob: room1 }
+    const { scene, show } = sceneOf(withPillow(places, carried))
+    show(later(still(withPillow(places, carried))), "ann")
+    expect(shownIn(scene)).toContain(pillow.id)
+    const held = spotOf(scene, pillow.id).sub(spotOf(scene, "bob"))
+    // Up in a hand, beside them
+    expect(held.y).toBeGreaterThan(0.5)
+    expect(Math.hypot(held.x, held.z)).toBeLessThan(0.7)
+    const box = new Box3().setFromObject(find(scene, pillow.id))
+    expect(isInSight(find(scene, "bob"), box.getCenter(new Vector3()))).toBe(
+      true,
+    )
+    // Nobody can see it in a room they aren't in.
+    show(still(withPillow({ ...places, bob: room2 }, carried)), "ann")
+    expect(shownIn(scene)).not.toContain(pillow.id)
+  })
+
+  it("is lit and shadowed as a key is while carried, and by its room on a floor", () => {
+    const meshOf = (scene: Scene, name: string) => find(scene, name) as Mesh
+    const lying = { kind: "floor", x: pillow.x, y: pillow.y } as const
+    const carried = { kind: "carried", by: "bob" } as const
+    const { scene, show } = sceneOf(withPillow({ ann: room2 }, lying))
+    const onFloor = meshOf(scene, pillow.id).material
+    expect(meshOf(scene, pillow.id).castShadow).toBe(true)
+    show(still(withPillow({ ann: room1, bob: room1 }, carried)), "ann")
+    const key = meshOf(scene, "key of room-1")
+    expect(meshOf(scene, pillow.id).material).toBe(key.material)
+    expect(meshOf(scene, pillow.id).material).not.toBe(onFloor)
+    expect(meshOf(scene, pillow.id).castShadow).toBe(false)
+    // Lying in a room in view that they aren't in, it casts none.
+    const open = { ...game({}).doors, "hallway/room-2": true }
+    show(still(withPillow({ ann: hall }, lying, { doors: open })), "ann")
+    expect(shownIn(scene)).toContain(pillow.id)
+    expect(meshOf(scene, pillow.id).castShadow).toBe(false)
+  })
+
+  it("is each bag where it is: on a floor in view, in a hand, or gone", () => {
+    const { x, y } = at("room-2", 12, 11)
+    const lying = { kind: "floor", x, y } as const
+    const carried = { kind: "carried", by: "bob" } as const
+    const places = { ann: room2, bob: room2 }
+    const withBags = (bags: GameState["bags"]) => game(places, { bags })
+    const { scene, show } = sceneOf(withBags({ "bag-a": lying }))
+    expect(shownIn(scene)).toContain("bag-a")
+    scene.updateMatrixWorld()
+    const box = new Box3().setFromObject(find(scene, "bag-a"))
+    const { width, height } = CONFIG.bagSize
+    const middle = toSpace({ x: x + width / 2, y: y + height / 2 })
+    const { x: east, z: south } = box.getCenter(new Vector3())
+    expect(Math.hypot(east - middle.x, south - middle.z)).toBeLessThan(0.1)
+    expect((find(scene, "bag-a") as Mesh).castShadow).toBe(true)
+
+    const both = { "bag-a": lying, "bag-b": carried }
+    show(later(still(withBags(both))), "ann")
+    expect(shownIn(scene)).toEqual(expect.arrayContaining(["bag-a", "bag-b"]))
+    const held = spotOf(scene, "bag-b").sub(spotOf(scene, "bob"))
+    expect(held.y).toBeGreaterThan(0.5)
+    expect(Math.hypot(held.x, held.z)).toBeLessThan(0.7)
+    expect((find(scene, "bag-b") as Mesh).castShadow).toBe(false)
+
+    show(still(withBags({ "bag-b": carried })), "ann")
+    expect(shownIn(scene)).not.toContain("bag-a")
+    // Nobody sees it in a room they aren't in.
+    show(still(game({ ann: room1, bob: room2 }, { bags: both })), "ann")
+    expect(shownIn(scene)).not.toContain("bag-a")
+    expect(shownIn(scene)).not.toContain("bag-b")
+  })
+
+  it("is the pillow back on its bed, made or not, once it is put back", () => {
+    const back = { kind: "putAway" } as const
+    const onBed = (done: boolean, at: GameState["litter"][string]) => {
+      const state = withPillow({ ann: room2 }, at)
+      const fixtures = { ...state.fixtures, "bed-2": { done, work: 0 } }
+      const { scene } = sceneOf({ ...state, fixtures })
+      return ["bed-2: pillow, made", "bed-2: pillow, unmade", pillow.id].filter(
+        (name) => shownIn(scene).includes(name),
+      )
+    }
+    expect(onBed(true, back)).toEqual(["bed-2: pillow, made"])
+    expect(onBed(false, back)).toEqual(["bed-2: pillow, unmade"])
+    const lying = { kind: "floor", x: pillow.x, y: pillow.y } as const
+    expect(onBed(true, lying)).toEqual([pillow.id])
+    // A bed with no pillow of its own to lack has them all.
+    const { scene } = sceneOf(game({ ann: room1 }))
+    expect(shownIn(scene)).not.toContain("bed-1: pillow, made")
+  })
+
+  it("is the towels on their rail once hung back, and room 1's always", () => {
+    const towels = innWorld.rooms["room-2"].litter.find(
+      ({ kind }) => kind === "towels",
+    )!
+    const onRails = (at: GameState["litter"][string], place: Place) => {
+      const state = game({ ann: place })
+      const litter = { ...state.litter, [towels.id]: at }
+      const { scene } = sceneOf({ ...state, litter })
+      return shownIn(scene).filter((name) =>
+        name.endsWith("towels on the rail"),
+      )
+    }
+    const inRoom2 = at("room-2-bathroom", 3, 10)
+    const back = { kind: "putAway" } as const
+    expect(onRails(back, inRoom2)).toEqual([
+      "room-2-bathroom: towels on the rail",
+    ])
+    const lying = { kind: "floor", x: towels.x, y: towels.y } as const
+    expect(onRails(lying, inRoom2)).toEqual([])
+    expect(onRails({ kind: "carried", by: "ann" }, inRoom2)).toEqual([])
+    expect(onRails(lying, at("room-1-bathroom", 3, 10))).toEqual([
+      "room-1-bathroom: towels on the rail",
+    ])
+  })
+
+  it("is each bin as full as it is", () => {
+    const inBin = (bins: GameState["bins"]) => {
+      const { scene } = sceneOf(game({ ann: room2 }, { bins }))
+      return shownIn(scene).filter((name) => name.includes("in the bin"))
+    }
+    const full = CONFIG.binHolds
+    expect(inBin({ "room-1": 0, "room-2": 0 })).toEqual([])
+    expect(inBin({ "room-1": 0, "room-2": 1 })).toEqual([
+      "room-2: 1 in the bin",
+    ])
+    expect(inBin({ "room-1": full, "room-2": full })).toEqual([
+      `room-2: ${full} in the bin`,
+    ])
+    // Room 1's is drawn too, where it can be seen.
+    const { scene } = sceneOf(
+      game({ ann: room1 }, { bins: { "room-1": full, "room-2": 0 } }),
+    )
+    expect(shownIn(scene)).toContain(`room-1: ${full} in the bin`)
   })
 
   it("has nothing in front of what lies on the floor", () => {
@@ -1417,7 +1589,9 @@ describe("what players judge a room by", () => {
         y: places.getY(3 * i),
       }))
     })
-    const gone = Object.fromEntries(litter.map(({ id }) => [id, false]))
+    const gone = Object.fromEntries(
+      litter.map(({ id }) => [id, { kind: "putAway" } as const]),
+    )
     for (const done of [true, false]) {
       const fixtures = Object.fromEntries(
         Object.keys(state.fixtures).map((id) => [id, { done, work: 0 }]),
@@ -2342,9 +2516,14 @@ describe("the things the scene is made of", () => {
     }
     // Something is picked up.
     for (const lies of [true, false]) {
-      const litter = Object.fromEntries(
-        Object.keys(busy.litter).map((id) => [id, lies]),
-      )
+      const litter = lies
+        ? busy.litter
+        : Object.fromEntries(
+            Object.keys(busy.litter).map((id) => [
+              id,
+              { kind: "putAway" } as const,
+            ]),
+          )
       inn.show(still(game({ ann: room2 }, { litter })), "ann")
     }
     // Someone leaves, and comes back.
@@ -2410,6 +2589,17 @@ describe("the things the scene is made of", () => {
     const freed = [...parts].map((part) => vi.spyOn(part, "dispose"))
     inn.dispose()
     for (const spy of freed) expect(spy).toHaveBeenCalledOnce()
+  })
+
+  it("free the shape of bags, also once no bag is left", () => {
+    const inn = createInnScene(innWorld)
+    const carried = { kind: "carried", by: "ann" } as const
+    inn.show(still(game({ ann: hall }, { bags: { "bag-a": carried } })), "ann")
+    const shape = (find(inn.scene, "bag-a") as Mesh).geometry
+    inn.show(still(game({ ann: hall })), "ann")
+    const freed = vi.spyOn(shape, "dispose")
+    inn.dispose()
+    expect(freed).toHaveBeenCalledOnce()
   })
 
   it("are freed even if nobody uses them any more", () => {

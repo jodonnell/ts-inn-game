@@ -10,6 +10,7 @@ import {
   type PlayerInput,
 } from "@/src/sim/input"
 import { interactionsOf, type Interactions } from "@/src/sim/interaction"
+import { carriedBy, isRubbish, thingOf } from "@/src/sim/litter"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState, type Player } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
@@ -122,6 +123,35 @@ export const someLitter: Target = {
   isIt: ({ tap }) => tap?.kind === "pickUp",
   maps: () => ["room-2"],
 }
+
+/** The bed that what one carries goes back on. */
+export const itsBed: Target = {
+  name: "the bed to put it back on",
+  isIt: ({ tap }) => tap?.kind === "putBack",
+  maps: () => ["room-2"],
+}
+
+/** The rail in room 2's bathroom, to hang the towels back on. */
+export const itsRail: Target = {
+  name: "the rail to hang them back on",
+  isIt: ({ tap }) => tap?.kind === "hangBack",
+  maps: (_, world) => [world.guestRooms["room-2"].bathroom!],
+}
+
+/**
+ * A bin with room in it, for the rubbish one carries: the one of the room they
+ * are in if it has room, and else the first that has.
+ */
+export const aBin: Target = {
+  name: "a bin with room in it",
+  isIt: ({ tap }) => tap?.kind === "throwAway",
+  maps: ({ bins }) =>
+    Object.keys(bins).filter((room) => bins[room] < CONFIG.binHolds),
+}
+
+/** Whether everything that lay on a floor is put away. */
+export const isAllPutAway = ({ litter }: GameState) =>
+  Object.values(litter).every(({ kind }) => kind === "putAway")
 
 export const someMud: Target = {
   name: "some mud",
@@ -406,11 +436,21 @@ export class Person {
     )
   }
 
+  /**
+   * Puts back what they carry, or drops it in a bin, or else picks up the
+   * nearest thing on the floor of room 2.
+   */
+  *putAwayNext(): Script {
+    const held = carriedBy(this.story.state, this.id)
+    if (held === undefined) return yield* this.goAndTap(someLitter)
+    const { kind } = thingOf(this.world, held).thing
+    if (kind === "towels") return yield* this.goAndTap(itsRail)
+    yield* this.goAndTap(isRubbish(kind) ? aBin : itsBed)
+  }
+
   /** Nobody else may do it meanwhile, or the last one is gone before them. */
   *pickUpAll(): Script {
-    while (Object.values(this.story.state.litter).includes(true)) {
-      yield* this.goAndTap(someLitter)
-    }
+    while (!isAllPutAway(this.story.state)) yield* this.putAwayNext()
   }
 
   /** Makes up room 2: the bed first, and then what lies on the floor. */

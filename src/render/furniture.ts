@@ -1,9 +1,10 @@
 import type { BufferGeometry } from "three"
 import type { Fixture, Furniture, Standing } from "@/src/sim/world"
 import { inset, middleOf } from "./areas"
-import { basin, bath, toilet } from "./bathroom"
+import { basin, bath, toilet, towelRail } from "./bathroom"
 import { ownBed } from "./beds"
 import { flowers, pottedPlant } from "./foliage"
+import { bigBin, trashCan } from "./litter"
 import { coatStand, games, umbrella } from "./lobbyThings"
 import { armchair, chair, daybed, settee } from "./seats"
 import {
@@ -660,7 +661,8 @@ export const FURNITURE: Readonly<
 > = {
   ...{ cabinet: chest, desk, wardrobe, nightstand, trunk, umbrellas },
   ...{ toilet, bath, basin, daybed, bureau, chair, settee, armchair, table },
-  ...{ stove, games, coatstand: coatStand },
+  ...{ stove, games, coatstand: coatStand, bin: trashCan, dumpster: bigBin },
+  rail: towelRail,
   bed: (area) => [ownBed(area)],
   plant: (area) =>
     pottedPlant(middleOf(area), 0, Math.min(1.02, 1.2 * area.width), 0xc9724a),

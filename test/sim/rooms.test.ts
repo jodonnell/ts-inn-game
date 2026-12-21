@@ -156,7 +156,7 @@ describe("the inn's floor plan", () => {
       })
   })
 
-  it("has no window that looks into another room", () => {
+  it("has no window that looks into another room, though one may look out on the street", () => {
     for (const [name, room] of Object.entries(innWorld.rooms)) {
       for (const { x, y, facing } of room.windows) {
         // Just past a wall a tile thick
@@ -164,7 +164,9 @@ describe("the inn's floor plan", () => {
         const outside =
           facing === "south" ? { x, y: y - out } : { x: x - out, y }
         const into = Object.entries(innWorld.rooms).find(([, other]) =>
-          other.floors.some((floor) => isWithin(outside, floor)),
+          other.floors.some(
+            (floor) => floor.kind !== "street" && isWithin(outside, floor),
+          ),
         )
         expect(into?.[0], `a window of ${name}`).toBeUndefined()
       }
@@ -273,12 +275,13 @@ describe("the lobby", () => {
     const { x, y } = lobby.frontDoor!
     expect(y).toBe(doorOf("manager-room").y)
     expect(x).toBeGreaterThan(front.x + front.width)
-    // It is shut to players.
+    // It opens onto the street, as other doors do.
     const inFront = { x: x + CONFIG.unitsPerTile, y: y + 3200 }
     const state = createGame(innWorld, { seed: 1, players: ["ann"] })
     const ann = { id: "ann", place: inFront }
     expect(interactionsOf(innWorld, state, ann, CONFIG)).toEqual({
-      ...{ tap: null, hold: null },
+      tap: { kind: "door", door: doorOf("street").id, opens: true },
+      hold: null,
     })
   })
 
@@ -451,6 +454,99 @@ describe("the lobby", () => {
       }
     }
   })
+})
+
+describe("the street", () => {
+  const { street, lobby } = innWorld.rooms
+  const door = lobby.doors.find(({ to }) => to.room === "street")!
+
+  it("is outside the front door, which is a door to it like any other", () => {
+    expect(door).toMatchObject(lobby.frontDoor!)
+    expect(door.doorway).toBeDefined()
+    expect(street.doors.map(({ to }) => to)).toEqual([
+      { room: "lobby", marker: "front-door" },
+    ])
+    expect(street.doors[0].id).toBe(door.id)
+    expect(roomAt(innWorld, street.markers["front-door"])).toBe("street")
+  })
+
+  it("lies north of the lobby, beside the manager's room", () => {
+    const manager = innWorld.rooms["manager-room"]
+    const [floor] = street.floors
+    expect(floor.kind).toBe("street")
+    expect(floor.y + floor.height + TILE).toBe(lobby.floors[0].y)
+    const eastOf = (room: RoomMap) =>
+      Math.max(...room.floors.map(({ x, width }) => x + width))
+    expect(floor.x).toBeGreaterThan(eastOf(manager))
+    // A strip a few tiles deep, about as wide as the lobby
+    expect(floor.height).toBeLessThanOrEqual(4 * TILE)
+    expect(floor.width).toBeGreaterThanOrEqual(lobby.floors[0].width / 2)
+  })
+
+  it("is no guest room, and has no work, key or can of rubbish", () => {
+    expect(Object.keys(innWorld.guestRooms)).not.toContain("street")
+    expect(street.fixtures).toEqual([])
+    expect(street.bin).toBeUndefined()
+  })
+
+  it("has the only big bin, against the wall across, in reach from its floor", () => {
+    const all = Object.entries(innWorld.rooms).flatMap(([map, { dumpster }]) =>
+      dumpster ? [map] : [],
+    )
+    expect(all).toEqual(["street"])
+    const bin = street.dumpster!
+    expect(street.furniture).toContainEqual({ ...bin, kind: "dumpster" })
+    expect(bin.y).toBe(street.floors[0].y)
+    // Right in front of it, where one would never open the front door instead
+    const below = bin.y + bin.height + CONFIG.playerHalfSize + 1
+    const front = { x: bin.x + bin.width / 2, y: below }
+    expect(isStuck(front, street, CONFIG)).toBe(false)
+    expect(isInReach(front, bin, CONFIG)).toBe(true)
+    expect(isInReach(front, street.doors[0], CONFIG)).toBe(false)
+  })
+
+  it("is walked onto through the open front door, and a closed one is in the way", () => {
+    const from = lobby.markers["front-door"]
+    const start: GameState = {
+      ...createGame(innWorld, { seed: 1, players: ["ann"] }),
+      players: [{ id: "ann", place: from }],
+      guests: [],
+      report: null,
+    }
+    const north = { ...NO_INPUT, moveY: -1 as const }
+    const walk = (state: GameState) => {
+      let now = state
+      for (let i = 0; i < 4 * CONFIG.stepsPerSecond; i += 1) {
+        now = tick(innWorld, now, { ann: north }, CONFIG)
+      }
+      return roomAt(innWorld, now.players[0].place)
+    }
+    expect(walk(start)).toBe("lobby")
+    expect(walk({ ...start, doors: { ...start.doors, [door.id]: true } })).toBe(
+      "street",
+    )
+  })
+})
+
+describe("the guest bathrooms", () => {
+  it.each(Object.entries(innWorld.guestRooms))(
+    "have a towel rail for %s, standing in its own bathroom, in reach from its doorway",
+    (map, { bathroom }) => {
+      const { doors, rail, furniture } = innWorld.rooms[bathroom!]
+      expect(doors.map(({ to }) => to.room)).toEqual([map])
+      expect(furniture).toContainEqual({ ...rail!, kind: "rail" })
+      // In the doorway, at the end by the rail, on the bathroom's half of it
+      const { doorway } = innWorld.rooms[map].doors.find(
+        ({ to }) => to.room === bathroom,
+      )!
+      const inDoorway = {
+        x: doorway!.x + doorway!.width / 2 - 1,
+        y: doorway!.y + CONFIG.playerHalfSize,
+      }
+      expect(roomAt(innWorld, inDoorway)).toBe(bathroom)
+      expect(isInReach(inDoorway, rail!, CONFIG)).toBe(true)
+    },
+  )
 })
 
 describe("what a press does behind the desk", () => {
@@ -666,13 +762,15 @@ describe("the inn's windows and lamps", () => {
     // Room 1 is on the other side of its left wall.
     "room-2-bathroom": [],
     "manager-room": ["south"],
+    // Outside, with no window of its own
+    street: [],
   }
   it.each(Object.entries(innWorld.rooms))("are there in %s", (name, room) => {
     expect(room.windows.map(({ facing }) => facing)).toEqual(
       OUTSIDE[name as keyof typeof OUTSIDE],
     )
-    // A bathroom is small enough for one.
-    const lamps = name.endsWith("-bathroom") ? 1 : 3
+    // A bathroom is small enough for one, and the street has its lamp post.
+    const lamps = name.endsWith("-bathroom") || name === "street" ? 1 : 3
     expect(room.lamps.length).toBeGreaterThanOrEqual(lamps)
   })
 
@@ -714,8 +812,11 @@ describe("the inn's windows and lamps", () => {
         .filter((slot) => slot.room === map)
       for (const { each, span } of all) {
         if (each.facing === "south") {
+          // Lanterns stand to both sides of the front door.
           const atBack = room.doors.filter(
-            ({ facing = "south" }) => facing === "south",
+            (door) =>
+              (door.facing ?? "south") === "south" &&
+              !(room.frontDoor && door.x === room.frontDoor.x),
           )
           for (const { x, width } of [...atBack, ...keys]) {
             expect(shared(span, [x, x + width])).toBeLessThanOrEqual(0)
@@ -779,6 +880,8 @@ describe("the inn's scenery", () => {
     for (const [list, all] of Object.entries(scenery)) {
       // A bathroom has nothing to put things on.
       if (list === "onTop" && map.endsWith("-bathroom")) continue
+      // Outside, nothing hangs on the low walls, nor stands on anything.
+      if (map === "street" && (list === "onTop" || list === "hanging")) continue
       expect(all.length, list).toBeGreaterThan(0)
     }
   })
@@ -833,6 +936,34 @@ describe("the inn's scenery", () => {
           expect(isInReach(spot, other, CONFIG), id).toBe(false)
     })
   })
+
+  it.each(["room-1", "room-2"])(
+    "has a bin in the bedroom of %s, in the open and away from its door",
+    (map) => {
+      const room = innWorld.rooms[map]
+      const { bin, doors, litter, scenery } = room
+      expect(bin).toBeDefined()
+      const bedroom = room.floors.filter(({ kind }) => kind === "bedroom")
+      expect(bedroom.some((floor) => isIn(bin!, floor))).toBe(true)
+      for (const other of [...litter, ...scenery.standing, ...doors]) {
+        expect(overlap(bin!, other), JSON.stringify(other)).toBe(false)
+      }
+      const { x, y } = innWorld.guestRooms[map].guestDestination
+      const size = CONFIG.guestSize
+      const guest = { x: x - size / 2, y: y - size, width: size, height: size }
+      const spots = bodiesIn(room)
+        .map(({ x, y, width, height }) => ({
+          ...{ x: x + width / 2, y: y + height / 2 },
+        }))
+        .filter((spot) => isInReach(spot, bin!, CONFIG))
+      // Someone can walk up to it, and never opens the door or talks to the
+      // guest who lives there instead.
+      expect(spots.length).toBeGreaterThan(0)
+      for (const spot of spots)
+        for (const other of [...doors, guest])
+          expect(isInReach(spot, other, CONFIG)).toBe(false)
+    },
+  )
 
   it.each(rooms)("stands only where nobody can walk in %s", (_, room) => {
     const bodies = bodiesIn(room)
@@ -933,6 +1064,14 @@ describe("a new game's guest rooms", () => {
       ...[true, false],
     ])
   })
+
+  // Until bags come, room 2's has room for the bottle and the tray both.
+  it("have an empty bin in room 1, and one with something in it in room 2", () => {
+    const { "room-1": one, "room-2": two } = innWorld.rooms
+    expect(one.bin?.startsWith).toBe(0)
+    expect(two.bin?.startsWith).toBe(1)
+    expect(CONFIG.binHolds - two.bin!.startsWith).toBe(2)
+  })
 })
 
 describe("the inn's layout", () => {
@@ -965,9 +1104,9 @@ describe("the inn's layout", () => {
     "##################",
     "######....###...##",
     "#.#.##...........#",
+    "##..##...........#",
     "##...#...........#",
-    "##...#...........#",
-    "#....#...........#",
+    "#....#..........##",
     "######...........#",
     ".....#.........#.#",
     ".....##..........#",

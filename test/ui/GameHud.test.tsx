@@ -33,6 +33,7 @@ import {
   MUD,
   pictureOf,
 } from "./inn"
+import { lyingOnly } from "../sim/lying"
 
 describe("what is shown over the game", () => {
   let pictures: Pictures
@@ -1086,9 +1087,7 @@ describe("what is shown over the game", () => {
       const ready = {
         ...state,
         fixtures: { ...state.fixtures, "bed-2": { done: true, work: 0 } },
-        litter: Object.fromEntries(
-          Object.keys(state.litter).map((id) => [id, false]),
-        ),
+        litter: lyingOnly(state.litter),
       }
       const see = async (now: GameState) => {
         await show(now)

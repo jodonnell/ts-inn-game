@@ -9,6 +9,7 @@ import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { fakeFrames } from "./fakeFrames"
 import { fakeLink } from "./fakeLink"
+import { lyingOnly } from "../sim/lying"
 
 const STEP_MS = 1000 / CONFIG.stepsPerSecond
 const controls: InputSource = {
@@ -162,9 +163,7 @@ it("has the answers of player 2 go by the latest state that came", () => {
     ...state,
     step: 1,
     fixtures: { ...state.fixtures, "bed-2": { done: true, work: 0 } },
-    litter: Object.fromEntries(
-      Object.keys(state.litter).map((id) => [id, false]),
-    ),
+    litter: lyingOnly(state.litter),
   }
   const takeInput = vi.fn<InputSource["takeInput"]>(() => NO_INPUT)
   const onPlay = vi.fn()

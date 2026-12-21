@@ -1,20 +1,38 @@
 import { describe, expect, it } from "vitest"
+import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type Inputs } from "@/src/sim/input"
+import { interactionsOf } from "@/src/sim/interaction"
+import { dumpBag, litterIn } from "@/src/sim/litter"
+import { isInReach } from "@/src/sim/reach"
+import { isStuck } from "@/src/sim/walking"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
-import { middleOf, type Place } from "@/src/sim/world"
+import { middleOf, roomAt, type Place } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 import { inRoom } from "../places"
 
 const press = { ...NO_INPUT, interactPressed: true }
 const pressing = (...ids: string[]): Inputs =>
   Object.fromEntries(ids.map((id) => [id, press]))
+const putAway = { kind: "putAway" } as const
+const carriedBy = (by: string) => ({ kind: "carried", by }) as const
 
 /** Right on top of one of the things on the floor of room 2. */
 const onto = (id: string): Place => {
   const thing = innWorld.rooms["room-2"].litter.find((each) => each.id === id)!
   return middleOf(thing)
 }
+/** In front of the foot of a room's bed, in reach of it. */
+const besideBed = (room: string): Place => {
+  const [bed] = innWorld.rooms[room].fixtures
+  return {
+    x: bed.x + bed.width / 2,
+    y: bed.y + bed.height + CONFIG.reach / 2,
+  }
+}
+/** In the middle of the hallway, out of reach of everything. */
+const inHallway = middleOf(innWorld.rooms.hallway.floors[0])
+
 const gameOf = (
   places: Record<string, Place>,
   change: Partial<GameState> = {},
@@ -23,16 +41,29 @@ const gameOf = (
   players: Object.entries(places).map(([id, place]) => ({ id, place })),
   ...change,
 })
+/** The same game with the pillow in someone's hands. */
+const withPillow = (by: string, state: GameState): GameState => ({
+  ...state,
+  litter: { ...state.litter, "pillow-1": carriedBy(by) },
+})
+
+/** A press, let go of in the next step. */
+const tapOf = (state: GameState, id: string) => {
+  const pressed = frozenTick(innWorld, state, {
+    [id]: { ...press, interactHeld: true },
+  })
+  return frozenTick(innWorld, pressed)
+}
 
 describe("picking something up", () => {
-  it("takes it off the floor with one press, and nothing else", () => {
+  it("takes it into the hands with one press, and nothing else", () => {
     // Bob is far enough from the guest at the desk not to be asked.
     const [far] = innWorld.playerStarts
-    const start = gameOf({ ann: onto("tray-1"), bob: far })
+    const start = gameOf({ ann: onto("towels-1"), bob: far })
     expect(frozenTick(innWorld, start, pressing("ann"))).toEqual({
       ...start,
       step: 1,
-      litter: { ...start.litter, "tray-1": false },
+      litter: { ...start.litter, "towels-1": carriedBy("ann") },
     })
   })
 
@@ -42,13 +73,13 @@ describe("picking something up", () => {
     }
     const start = gameOf({ ann: onto("towels-1") }, { keys })
     const next = frozenTick(innWorld, start, pressing("ann"))
-    expect(next.litter["towels-1"]).toBe(false)
+    expect(next.litter["towels-1"]).toEqual(carriedBy("ann"))
     expect(next.keys).toBe(keys)
   })
 
   it("happens once when two press at the same thing at once", () => {
-    const beside = { ...onto("tray-1"), y: onto("tray-1").y + 2000 }
-    const start = gameOf({ ann: onto("tray-1"), bob: beside })
+    const beside = { ...onto("towels-1"), x: onto("towels-1").x + 2000 }
+    const start = gameOf({ ann: onto("towels-1"), bob: beside })
     const both = frozenTick(innWorld, start, pressing("ann", "bob"))
     const one = frozenTick(innWorld, start, pressing("ann"))
     expect(both).toEqual(one)
@@ -62,8 +93,8 @@ describe("picking something up", () => {
     const start = gameOf({ ann: onto("bottle-1"), bob: onto("towels-1") })
     const next = frozenTick(innWorld, start, pressing("ann", "bob"))
     expect(next.litter).toEqual({
-      ...{ "bottle-1": false, "towels-1": false },
-      ...{ "pillow-1": true, "tray-1": true },
+      ...start.litter,
+      ...{ "bottle-1": carriedBy("ann"), "towels-1": carriedBy("bob") },
     })
   })
 
@@ -76,11 +107,548 @@ describe("picking something up", () => {
       ann: { ...press, interactHeld: true },
     })
     const tapped = frozenTick(innWorld, pressed)
-    expect(tapped.litter["pillow-1"]).toBe(false)
+    expect(tapped.litter["pillow-1"]).toEqual(carriedBy("ann"))
     expect(tapped.fixtures).toBe(start.fixtures)
     let state = pressed
     for (let i = 0; i < 100; i += 1) state = frozenTick(innWorld, state, held)
     expect(state.fixtures["bed-2"].done).toBe(true)
     expect(state.litter).toBe(start.litter)
+  })
+})
+
+describe("carrying the pillow", () => {
+  it("takes it into the hands with one press, and nothing else", () => {
+    const start = gameOf({
+      ann: onto("pillow-1"),
+      bob: innWorld.playerStarts[0],
+    })
+    expect(frozenTick(innWorld, start, pressing("ann"))).toEqual({
+      ...withPillow("ann", start),
+      step: 1,
+    })
+  })
+
+  it("goes to the first listed of two who reach for it at once", () => {
+    const beside = { ...onto("pillow-1"), x: onto("pillow-1").x - 2000 }
+    for (const [first, second] of [
+      ["ann", "bob"],
+      ["bob", "ann"],
+    ]) {
+      const start = gameOf({ [first]: onto("pillow-1"), [second]: beside })
+      const both = frozenTick(innWorld, start, pressing("ann", "bob"))
+      expect(both).toEqual(frozenTick(innWorld, start, pressing(first)))
+      expect(both.litter["pillow-1"]).toEqual(carriedBy(first))
+    }
+  })
+
+  it("is with a key besides, which stays in hand", () => {
+    const keys: GameState["keys"] = {
+      ...{ "room-1": "rack", "room-2": { kind: "player", id: "ann" } },
+    }
+    const start = gameOf({ ann: onto("pillow-1") }, { keys })
+    const next = frozenTick(innWorld, start, pressing("ann"))
+    expect(next.litter["pillow-1"]).toEqual(carriedBy("ann"))
+    expect(next.keys).toBe(keys)
+  })
+
+  it("is put down at the feet with a press, where it lies like anything else", () => {
+    const start = withPillow("ann", gameOf({ ann: inHallway }))
+    const next = frozenTick(innWorld, start, pressing("ann"))
+    const [lying] = litterIn(innWorld, next, "hallway")
+    expect(lying.id).toBe("pillow-1")
+    const { x, y } = middleOf(lying)
+    expect(Math.abs(x - inHallway.x)).toBeLessThanOrEqual(1)
+    expect(Math.abs(y - inHallway.y)).toBeLessThanOrEqual(1)
+    expect(litterIn(innWorld, next, "room-2").map(({ id }) => id)).toEqual(
+      expect.not.arrayContaining(["pillow-1"]),
+    )
+    // And it is picked up again.
+    const again = frozenTick(innWorld, next, pressing("ann"))
+    expect(again.litter).toEqual(start.litter)
+  })
+
+  it("leaves nothing else on the floor to pick up while it is in hand", () => {
+    const start = withPillow("ann", gameOf({ ann: onto("tray-1") }))
+    const next = frozenTick(innWorld, start, pressing("ann"))
+    expect(next.litter["tray-1"]).toEqual(start.litter["tray-1"])
+    // It is put down there instead.
+    expect(next.litter["pillow-1"]).toMatchObject({ kind: "floor" })
+  })
+
+  it("is put back on its bed with a quick tap there, and holding makes the bed", () => {
+    const start = withPillow("ann", gameOf({ ann: besideBed("room-2") }))
+    const tapped = tapOf(start, "ann")
+    expect(tapped.litter["pillow-1"]).toEqual(putAway)
+    expect(tapped.fixtures).toBe(start.fixtures)
+    const held = { ann: { ...NO_INPUT, interactHeld: true } }
+    let state = frozenTick(innWorld, start, {
+      ann: { ...press, interactHeld: true },
+    })
+    for (let i = 0; i < 100; i += 1) state = frozenTick(innWorld, state, held)
+    expect(state.fixtures["bed-2"].done).toBe(true)
+    expect(state.litter["pillow-1"]).toEqual(carriedBy("ann"))
+  })
+
+  it("goes back on no bed but its own", () => {
+    const start = withPillow("ann", gameOf({ ann: besideBed("room-1") }))
+    const next = frozenTick(innWorld, start, pressing("ann"))
+    expect(next.litter["pillow-1"]).toMatchObject({ kind: "floor" })
+    expect(
+      roomAt(innWorld, middleOf(litterIn(innWorld, next, "room-1")[0])),
+    ).toBe("room-1")
+  })
+
+  it("is put down by whoever leaves for good, where they stand", () => {
+    const start = withPillow("ann", gameOf({ ann: inHallway }))
+    const away = (how: "briefly" | "forGood") =>
+      frozenTick(innWorld, start, { ann: { ...NO_INPUT, away: how } }).litter
+    expect(away("briefly")).toEqual(start.litter)
+    const left = { ...start, litter: away("forGood") }
+    expect(litterIn(innWorld, left, "hallway")).toEqual(
+      litterIn(
+        innWorld,
+        frozenTick(innWorld, start, pressing("ann")),
+        "hallway",
+      ),
+    )
+  })
+
+  it("is put down where others can pick it up, by whoever leaves for good behind the counter", () => {
+    const behind = middleOf(innWorld.counter!.behind)
+    const start = withPillow("ann", gameOf({ ann: behind }))
+    const left = frozenTick(innWorld, start, {
+      ann: { ...NO_INPUT, away: "forGood" },
+    })
+    const [lying] = litterIn(innWorld, left, innWorld.counter!.room)
+    expect(lying.id).toBe("pillow-1")
+    // Somewhere one can stand
+    const bob = { id: "bob", place: middleOf(lying) }
+    const room = innWorld.rooms[innWorld.counter!.room]
+    expect(isStuck(bob.place, room, CONFIG)).toBe(false)
+    const found = { ...left, players: [...left.players, bob] }
+    const next = frozenTick(innWorld, found, pressing("bob"))
+    expect(next.litter["pillow-1"]).toEqual(carriedBy("bob"))
+  })
+
+  it("is done by one in one room while another does something in another", () => {
+    const start = withPillow(
+      "ann",
+      gameOf({ ann: inHallway, bob: onto("tray-1") }),
+    )
+    const next = frozenTick(innWorld, start, pressing("ann", "bob"))
+    expect(next.litter["tray-1"]).toEqual(carriedBy("bob"))
+    expect(litterIn(innWorld, next, "hallway").map(({ id }) => id)).toEqual([
+      "pillow-1",
+    ])
+  })
+})
+
+/** To the left of a room's bin, in reach of it and of nothing else. */
+const besideBin = (room: string): Place => {
+  const bin = innWorld.rooms[room].bin!
+  return { x: bin.x - CONFIG.reach / 2, y: bin.y + bin.height / 2 }
+}
+/** The same game with these things in these hands. */
+const holding = (
+  state: GameState,
+  held: Record<string, string>,
+): GameState => ({
+  ...state,
+  litter: {
+    ...state.litter,
+    ...Object.fromEntries(
+      Object.entries(held).map(([by, id]) => [id, carriedBy(by)]),
+    ),
+  },
+})
+const withBins = (state: GameState, bins: Record<string, number>) => ({
+  ...state,
+  bins: { ...state.bins, ...bins },
+})
+
+describe("the towels", () => {
+  /** Below a guest room's towel rail, in reach of it, in its bathroom. */
+  const belowRail = (room: string): Place => {
+    const { bathroom } = innWorld.guestRooms[room]
+    const rail = innWorld.rooms[bathroom!].rail!
+    const below = rail.y + rail.height + CONFIG.playerHalfSize + 1
+    return { x: rail.x + rail.width / 2, y: below }
+  }
+  const withTowels = (by: string, state: GameState): GameState => ({
+    ...state,
+    litter: { ...state.litter, "towels-1": carriedBy(by) },
+  })
+
+  it("are hung back on the rail in room 2's bathroom with a press there, and nothing else", () => {
+    const start = withTowels(
+      "ann",
+      gameOf({ ann: belowRail("room-2"), bob: innWorld.playerStarts[0] }),
+    )
+    const [ann] = start.players
+    expect(interactionsOf(innWorld, start, ann, CONFIG).tap).toEqual({
+      kind: "hangBack",
+      id: "towels-1",
+      room: "room-2-bathroom",
+    })
+    expect(frozenTick(innWorld, start, pressing("ann"))).toEqual({
+      ...start,
+      step: 1,
+      litter: { ...start.litter, "towels-1": putAway },
+    })
+  })
+
+  it("hang on no rail but their own room's", () => {
+    const start = withTowels("ann", gameOf({ ann: belowRail("room-1") }))
+    const [ann] = start.players
+    const { tap } = interactionsOf(innWorld, start, ann, CONFIG)
+    expect(tap?.kind).not.toBe("hangBack")
+    // The door beside it is what a press is for there.
+    const next = frozenTick(innWorld, start, pressing("ann"))
+    expect(next.litter).toBe(start.litter)
+  })
+
+  it("go in no bin, which they are put down by instead", () => {
+    const start = withTowels("ann", gameOf({ ann: besideBin("room-2") }))
+    const next = frozenTick(innWorld, start, pressing("ann"))
+    expect(next.litter["towels-1"]).toMatchObject({ kind: "floor" })
+    expect(next.bins).toBe(start.bins)
+  })
+
+  it("are hung back by one while another picks up the tray in room 2", () => {
+    const start = withTowels(
+      "ann",
+      gameOf({ ann: belowRail("room-2"), bob: onto("tray-1") }),
+    )
+    const next = frozenTick(innWorld, start, pressing("ann", "bob"))
+    expect(next.litter).toEqual({
+      ...start.litter,
+      ...{ "towels-1": putAway, "tray-1": carriedBy("bob") },
+    })
+  })
+
+  it("are hung back once, by who carries them, with another at the rail too", () => {
+    const rail = innWorld.rooms[innWorld.guestRooms["room-2"].bathroom!].rail!
+    const beside = {
+      ...belowRail("room-2"),
+      x: belowRail("room-2").x - CONFIG.unitsPerTile,
+    }
+    expect(isInReach(beside, rail, CONFIG)).toBe(true)
+    for (const [first, second] of [
+      ["ann", "bob"],
+      ["bob", "ann"],
+    ]) {
+      const places = { [first]: belowRail("room-2"), [second]: beside }
+      const start = withTowels("ann", gameOf(places))
+      const next = frozenTick(innWorld, start, pressing("ann", "bob"))
+      expect(next.litter).toEqual({ ...start.litter, "towels-1": putAway })
+      expect(next.bins).toBe(start.bins)
+      expect(next.bags).toBe(start.bags)
+    }
+  })
+})
+
+describe("rubbish and the bins", () => {
+  it("has the bottle and the tray carried, like the pillow", () => {
+    for (const id of ["bottle-1", "tray-1"]) {
+      const start = gameOf({ ann: onto(id) })
+      const next = frozenTick(innWorld, start, pressing("ann"))
+      expect(next.litter).toEqual({ ...start.litter, [id]: carriedBy("ann") })
+    }
+  })
+
+  it("drops what is in hand into the bin with a press there, and nothing else", () => {
+    for (const room of ["room-1", "room-2"]) {
+      const start = withBins(
+        holding(
+          gameOf({ ann: besideBin(room), bob: innWorld.playerStarts[0] }),
+          {
+            ann: "bottle-1",
+          },
+        ),
+        { [room]: 0 },
+      )
+      expect(frozenTick(innWorld, start, pressing("ann"))).toEqual({
+        ...start,
+        step: 1,
+        litter: { ...start.litter, "bottle-1": putAway },
+        bins: { ...start.bins, [room]: 1 },
+      })
+    }
+  })
+
+  it("takes nothing more once it is full, and says so", () => {
+    const start = withBins(
+      holding(gameOf({ ann: besideBin("room-2") }), { ann: "tray-1" }),
+      { "room-2": CONFIG.binHolds },
+    )
+    const [ann] = start.players
+    expect(interactionsOf(innWorld, start, ann, CONFIG).tap).toEqual({
+      kind: "binFull",
+      room: "room-2",
+    })
+    // Nor is the tray put down there.
+    expect(frozenTick(innWorld, start, pressing("ann"))).toEqual({
+      ...start,
+      step: 1,
+    })
+  })
+
+  it("takes no pillow, which is put down instead", () => {
+    const start = holding(gameOf({ ann: besideBin("room-2") }), {
+      ann: "pillow-1",
+    })
+    const next = frozenTick(innWorld, start, pressing("ann"))
+    expect(next.litter["pillow-1"]).toMatchObject({ kind: "floor" })
+    expect(next.bins).toBe(start.bins)
+  })
+
+  it("takes in the first listed of two who drop something in its last space at once", () => {
+    const bin = innWorld.rooms["room-2"].bin!
+    const below = { x: bin.x + bin.width / 2, y: bin.y + bin.height + 2000 }
+    for (const [first, second] of [
+      ["ann", "bob"],
+      ["bob", "ann"],
+    ]) {
+      const places = { [first]: besideBin("room-2"), [second]: below }
+      const start = withBins(
+        holding(gameOf(places), { ann: "bottle-1", bob: "tray-1" }),
+        { "room-2": CONFIG.binHolds - 1 },
+      )
+      const [ann, bob] = ["ann", "bob"].map((id) =>
+        start.players.find((each) => each.id === id)!,
+      )
+      for (const player of [ann, bob]) {
+        const { tap } = interactionsOf(innWorld, start, player, CONFIG)
+        expect(tap?.kind).toBe("throwAway")
+      }
+      const both = frozenTick(innWorld, start, pressing("ann", "bob"))
+      expect(both).toEqual(frozenTick(innWorld, start, pressing(first)))
+      expect(both.bins["room-2"]).toBe(CONFIG.binHolds)
+      const kept = first === "ann" ? "tray-1" : "bottle-1"
+      expect(both.litter[kept]).toEqual(carriedBy(second))
+    }
+  })
+
+  it("takes from two in two rooms at once", () => {
+    const start = holding(
+      gameOf({ ann: besideBin("room-1"), bob: besideBin("room-2") }),
+      { ann: "bottle-1", bob: "tray-1" },
+    )
+    const next = frozenTick(innWorld, start, pressing("ann", "bob"))
+    expect(next.litter).toEqual({
+      ...start.litter,
+      ...{ "bottle-1": putAway, "tray-1": putAway },
+    })
+    expect(next.bins).toEqual({
+      "room-1": start.bins["room-1"] + 1,
+      "room-2": start.bins["room-2"] + 1,
+    })
+  })
+})
+
+describe("bags", () => {
+  it("is taken out of a bin with something in it by E with empty hands, which empties it", () => {
+    for (const room of ["room-1", "room-2"]) {
+      const start = withBins(
+        gameOf({ ann: besideBin(room), bob: innWorld.playerStarts[0] }),
+        { [room]: 1 },
+      )
+      const next = frozenTick(innWorld, start, pressing("ann"))
+      expect(Object.values(next.bags)).toEqual([carriedBy("ann")])
+      expect(next).toEqual({
+        ...start,
+        step: 1,
+        bins: { ...start.bins, [room]: 0 },
+        bags: next.bags,
+      })
+    }
+  })
+
+  it("isn't in an empty bin, where E does nothing", () => {
+    const start = withBins(gameOf({ ann: besideBin("room-2") }), {
+      "room-2": 0,
+    })
+    const [ann] = start.players
+    expect(interactionsOf(innWorld, start, ann, CONFIG).tap).toBeNull()
+    expect(frozenTick(innWorld, start, pressing("ann"))).toEqual({
+      ...start,
+      step: 1,
+    })
+  })
+
+  it("is taken out with a key in hand, but not with anything else", () => {
+    const keys: GameState["keys"] = {
+      ...{ "room-1": "rack", "room-2": { kind: "player", id: "ann" } },
+    }
+    const start = withBins(gameOf({ ann: besideBin("room-2") }, { keys }), {
+      "room-2": 1,
+    })
+    const next = frozenTick(innWorld, start, pressing("ann"))
+    expect(Object.values(next.bags)).toEqual([carriedBy("ann")])
+    expect(next.keys).toBe(keys)
+    const withPillowToo = holding(start, { ann: "pillow-1" })
+    const put = frozenTick(innWorld, withPillowToo, pressing("ann"))
+    expect(put.bags).toEqual({})
+    expect(put.bins).toBe(start.bins)
+    expect(put.litter["pillow-1"]).toMatchObject({ kind: "floor" })
+  })
+
+  it("goes to the first listed of two who reach for it at once, and is one", () => {
+    const bin = innWorld.rooms["room-2"].bin!
+    const below = { x: bin.x + bin.width / 2, y: bin.y + bin.height + 2000 }
+    for (const [first, second] of [
+      ["ann", "bob"],
+      ["bob", "ann"],
+    ]) {
+      const places = { [first]: besideBin("room-2"), [second]: below }
+      const start = withBins(gameOf(places), { "room-2": 1 })
+      for (const player of start.players) {
+        const { tap } = interactionsOf(innWorld, start, player, CONFIG)
+        expect(tap).toEqual({ kind: "takeOut", room: "room-2" })
+      }
+      const both = frozenTick(innWorld, start, pressing("ann", "bob"))
+      expect(both).toEqual(frozenTick(innWorld, start, pressing(first)))
+      expect(Object.values(both.bags)).toEqual([carriedBy(first)])
+    }
+  })
+
+  it("is taken out of two bins in two rooms at once, as two", () => {
+    const start = withBins(
+      gameOf({ ann: besideBin("room-1"), bob: besideBin("room-2") }),
+      { "room-1": 1, "room-2": CONFIG.binHolds },
+    )
+    const next = frozenTick(innWorld, start, pressing("ann", "bob"))
+    expect(next.bins).toEqual({ "room-1": 0, "room-2": 0 })
+    expect(Object.values(next.bags)).toEqual([
+      carriedBy("ann"),
+      carriedBy("bob"),
+    ])
+  })
+
+  it("is put down at the feet with a press, and taken up again, as one thing at a time", () => {
+    const bags = { "bag-a": carriedBy("ann") }
+    const start = withBins(
+      gameOf({ ann: inHallway, bob: besideBin("room-2") }, { bags }),
+      { "room-2": 1 },
+    )
+    const next = frozenTick(innWorld, start, pressing("ann"))
+    const [lying] = litterIn(innWorld, next, "hallway")
+    expect(lying).toMatchObject({ id: "bag-a", kind: "bag", ...CONFIG.bagSize })
+    const { x, y } = middleOf(lying)
+    expect(Math.abs(x - inHallway.x)).toBeLessThanOrEqual(1)
+    expect(Math.abs(y - inHallway.y)).toBeLessThanOrEqual(1)
+    expect(frozenTick(innWorld, next, pressing("ann")).bags).toEqual(bags)
+    // Nor is another taken out with it in hand.
+    const atBin = {
+      ...start,
+      players: [{ id: "ann", place: besideBin("room-2") }],
+    }
+    const put = frozenTick(innWorld, atBin, pressing("ann"))
+    expect(put.bins).toBe(atBin.bins)
+    expect(put.bags["bag-a"]).toMatchObject({ kind: "floor" })
+  })
+
+  it("is put down by whoever leaves for good, where they stand, with their key hung up", () => {
+    const bags = { "bag-a": carriedBy("ann") }
+    const keys: GameState["keys"] = {
+      ...{ "room-1": "rack", "room-2": { kind: "player", id: "ann" } },
+    }
+    const start = gameOf({ ann: inHallway }, { bags, keys })
+    const left = frozenTick(innWorld, start, {
+      ann: { ...NO_INPUT, away: "forGood" },
+    })
+    expect(left.keys["room-2"]).toBe("rack")
+    expect(litterIn(innWorld, left, "hallway")).toEqual(
+      litterIn(
+        innWorld,
+        frozenTick(innWorld, start, pressing("ann")),
+        "hallway",
+      ),
+    )
+    expect(left.bags["bag-a"]).toMatchObject({ kind: "floor" })
+  })
+})
+
+describe("the big bin in the street", () => {
+  const { street } = innWorld.rooms
+  const bigBin = street.dumpster!
+  /** Below it, in reach, at so far along it from its west end. */
+  const belowBigBin = (along = bigBin.width / 2): Place => ({
+    x: bigBin.x + along,
+    y: bigBin.y + bigBin.height + CONFIG.playerHalfSize + 1,
+  })
+
+  it("takes the bag in hand with a press there, for good, and nothing else", () => {
+    const bags = { "bag-a": carriedBy("ann") }
+    const start = gameOf(
+      { ann: belowBigBin(), bob: innWorld.playerStarts[0] },
+      { bags },
+    )
+    const [ann] = start.players
+    expect(interactionsOf(innWorld, start, ann, CONFIG).tap).toEqual({
+      kind: "dump",
+      id: "bag-a",
+    })
+    expect(frozenTick(innWorld, start, pressing("ann"))).toEqual({
+      ...start,
+      step: 1,
+      bags: {},
+    })
+  })
+
+  it("takes neither rubbish nor the pillow, which are put down instead", () => {
+    for (const id of ["bottle-1", "pillow-1"]) {
+      const start = holding(gameOf({ ann: belowBigBin() }), { ann: id })
+      const next = frozenTick(innWorld, start, pressing("ann"))
+      expect(next.litter[id]).toMatchObject({ kind: "floor" })
+      expect(litterIn(innWorld, next, "street").map((each) => each.id)).toEqual(
+        [id],
+      )
+    }
+  })
+
+  it("is nothing to empty hands, nor to a bag out of reach of it", () => {
+    const start = gameOf({ ann: belowBigBin() })
+    const [ann] = start.players
+    expect(interactionsOf(innWorld, start, ann, CONFIG).tap).toBeNull()
+    const far = street.markers["front-door"]
+    const bags = { "bag-a": carriedBy("ann") }
+    const away = gameOf({ ann: far }, { bags })
+    expect(isInReach(far, bigBin, CONFIG)).toBe(false)
+    const [stillAnn] = away.players
+    expect(interactionsOf(innWorld, away, stillAnn, CONFIG).tap).not.toEqual({
+      kind: "dump",
+      id: "bag-a",
+    })
+  })
+
+  it("takes the bags of two who throw at once, each once", () => {
+    const bags = { "bag-a": carriedBy("ann"), "bag-b": carriedBy("bob") }
+    const places = { ann: belowBigBin(0), bob: belowBigBin(bigBin.width) }
+    const start = gameOf(places, { bags })
+    const both = frozenTick(innWorld, start, pressing("ann", "bob"))
+    expect(both.bags).toEqual({})
+    // And again, with nothing left in hand: nothing more goes, nor is put down.
+    const again = frozenTick(innWorld, both, pressing("ann", "bob"))
+    expect(again.bags).toEqual({})
+    expect(litterIn(innWorld, again, "street")).toEqual([])
+  })
+
+  it("takes a bag only from who carries it", () => {
+    const bags = { "bag-a": carriedBy("ann") }
+    expect(dumpBag(bags, { kind: "dump", id: "bag-a" }, "bob")).toBe(bags)
+    expect(dumpBag(bags, { kind: "dump", id: "bag-b" }, "ann")).toBe(bags)
+    expect(dumpBag(bags, { kind: "dump", id: "bag-a" }, "ann")).toEqual({})
+  })
+
+  it("takes a bag in the street while another takes one out in room 2", () => {
+    const bags = { "bag-a": carriedBy("ann") }
+    const start = withBins(
+      gameOf({ ann: belowBigBin(), bob: besideBin("room-2") }, { bags }),
+      { "room-2": 1 },
+    )
+    const next = frozenTick(innWorld, start, pressing("ann", "bob"))
+    expect(next.bins["room-2"]).toBe(0)
+    expect(Object.values(next.bags)).toEqual([carriedBy("bob")])
   })
 })

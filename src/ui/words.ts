@@ -5,7 +5,7 @@ import type { ChoiceId, LineId } from "@/src/sim/dialogue"
 import type { Job } from "@/src/sim/jobs"
 import type { Wrong } from "@/src/sim/state"
 import type { Reason } from "@/src/sim/stays"
-import type { Litter } from "@/src/sim/world"
+import type { Carried, Lying, Rubbish } from "@/src/sim/litter"
 import type { SaveProblem } from "@/src/save/format"
 import type { BringInProblem } from "@/src/session/menu"
 import type { RoomProblem } from "@/src/session/room"
@@ -15,14 +15,29 @@ type AboutRoom = "giveKey" | "takeKey" | "returnKey"
 
 /** What a tap would do, with the number of the room it is about. */
 export type TapHint =
-  | Readonly<{ kind: "talk" | "openDoor" | "closeDoor" }>
+  | Readonly<{
+      kind:
+        | "talk"
+        | "openDoor"
+        | "closeDoor"
+        | "binFull"
+        | "takeOut"
+        | "dump"
+        | "hangBack"
+    }>
   | Readonly<{
       kind: AboutRoom
       room: string
       /** Whether it is the master bedroom: the number alone doesn't say so. */
       isMaster: boolean
     }>
-  | Readonly<{ kind: "pickUp"; thing: Litter["kind"] }>
+  | Readonly<{ kind: "pickUp"; thing: Lying["kind"] }>
+  | Readonly<{ kind: "putDown"; thing: Carried }>
+  | Readonly<{ kind: "putBack"; thing: "pillow" }>
+  | Readonly<{ kind: "throwAway"; thing: Rubbish }>
+
+/** What a tap would do with a thing, which it names. */
+type OfThing = "pickUp" | "putDown" | "putBack" | "throwAway"
 
 /** What a guest can speak of. */
 export type AboutGuest = Readonly<{
@@ -88,6 +103,8 @@ export const MENU_IDS = [
   "arrows",
   "act",
   "work",
+  "cleanRoom",
+  "cleaning",
   "yourName",
   "optional",
   "host",
@@ -200,7 +217,7 @@ type Language = Readonly<{
   stars: string
   notMadeUp: string
   masterNotMadeUp: string
-  tap: Texts<Exclude<TapHint["kind"], "pickUp">>
+  tap: Texts<Exclude<TapHint["kind"], OfThing>>
   /** The same for the master bedroom, by its number and as such. */
   tapMaster: Texts<AboutRoom>
   /** On its sign. */
@@ -208,7 +225,13 @@ type Language = Readonly<{
   /** On the door of a guest who has settled in. */
   doNotDisturb: string
   /** What a tap would do with something on the floor. */
-  pickUp: Texts<Litter["kind"]>
+  pickUp: Texts<Lying["kind"]>
+  /** And with something in hand, with nothing else to act on. */
+  putDown: Texts<Carried>
+  /** And with it in hand where it belongs. */
+  putBack: Texts<"pillow">
+  /** And with rubbish in hand at a bin. */
+  throwAway: Texts<Rubbish>
   /** What holding interact would do. */
   job: Texts<Job["type"]>
   /** What someone is doing who holds it. */
@@ -350,6 +373,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       longWait: "They waited a long time.",
       disturbed: "Somebody came into their room after they had settled in.",
       ignored: "You walked off while they were talking to you.",
+      sawBag: "They saw a bag of rubbish.",
     },
     stars: "{{stars}} out of 5 stars",
     notMadeUp: "Room {{room}} isn't made up. It pays {{price}}.",
@@ -361,6 +385,10 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       returnKey: "Put back the Room {{room}} key",
       openDoor: "Open the door",
       closeDoor: "Close the door",
+      binFull: "The bin is full",
+      takeOut: "Take out the bag",
+      dump: "Throw the bag in the big bin",
+      hangBack: "Hang the towels back",
     },
     tapMaster: {
       giveKey: "Give the Room {{room}} key, for the master bedroom",
@@ -374,6 +402,19 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       pillow: "Pick up the pillow",
       bottle: "Pick up the bottle",
       tray: "Pick up the tray",
+      bag: "Pick up the bag",
+    },
+    putDown: {
+      towels: "Put down the towels",
+      pillow: "Put down the pillow",
+      bottle: "Put down the bottle",
+      tray: "Put down the tray",
+      bag: "Put down the bag",
+    },
+    putBack: { pillow: "Put the pillow back" },
+    throwAway: {
+      bottle: "Put the bottle in the bin",
+      tray: "Put the tray in the bin",
     },
     job: {
       mud: "Clean up the mud",
@@ -451,6 +492,9 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       arrows: "arrow keys",
       act: "Talk, take things, open doors",
       work: "Clean and fix",
+      cleanRoom: "Cleaning a room",
+      cleaning:
+        "Pick things up with E and carry them where they go: the pillow back on the bed, the towels on the rail in the bathroom, rubbish in the room's bin. A full bin's bag goes out of the front door, to the big bin on the street. A bag left where a guest sees it costs a star.",
       yourName: "Your name",
       optional: "optional",
       host: "Host a game",
@@ -688,6 +732,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       longWait: "Esperó mucho tiempo.",
       disturbed: "Alguien entró en su habitación cuando ya se había instalado.",
       ignored: "Te fuiste mientras te estaba hablando.",
+      sawBag: "Vio una bolsa de basura.",
     },
     stars: "{{stars}} de 5 estrellas",
     notMadeUp:
@@ -701,6 +746,10 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       returnKey: "Devolver la llave de la habitación {{room}}",
       openDoor: "Abrir la puerta",
       closeDoor: "Cerrar la puerta",
+      binFull: "La papelera está llena",
+      takeOut: "Sacar la bolsa",
+      dump: "Tirar la bolsa al contenedor",
+      hangBack: "Colgar las toallas en el toallero",
     },
     tapMaster: {
       giveKey: "Dar la llave de la habitación {{room}}, la principal",
@@ -714,6 +763,19 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       pillow: "Recoger la almohada",
       bottle: "Recoger la botella",
       tray: "Recoger la bandeja",
+      bag: "Recoger la bolsa",
+    },
+    putDown: {
+      towels: "Dejar las toallas",
+      pillow: "Dejar la almohada",
+      bottle: "Dejar la botella",
+      tray: "Dejar la bandeja",
+      bag: "Dejar la bolsa",
+    },
+    putBack: { pillow: "Devolver la almohada a la cama" },
+    throwAway: {
+      bottle: "Echar la botella a la papelera",
+      tray: "Echar la bandeja a la papelera",
     },
     job: {
       mud: "Limpiar el barro",
@@ -791,6 +853,9 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       arrows: "flechas",
       act: "Hablar, tomar cosas, abrir puertas",
       work: "Limpiar y arreglar",
+      cleanRoom: "Limpiar una habitación",
+      cleaning:
+        "Con E recoges las cosas y las llevas a su sitio: la almohada a la cama, las toallas al toallero del baño, la basura a la papelera de la habitación. La bolsa de una papelera llena sale por la puerta de la calle, al contenedor. Una bolsa que vea un huésped cuesta una estrella.",
       yourName: "Tu nombre",
       optional: "opcional",
       host: "Crear una partida",
@@ -963,7 +1028,7 @@ export const createWords = (locale: Locale) => {
     notMadeUp: ({ isMaster, ...about }: Undone) =>
       i18n.t(isMaster ? "masterNotMadeUp" : "notMadeUp", about),
     tap: (hint: TapHint) => {
-      if (hint.kind === "pickUp") return i18n.t(`pickUp.${hint.thing}`)
+      if ("thing" in hint) return i18n.t(`${hint.kind}.${hint.thing}`)
       const isOfMaster = "isMaster" in hint && hint.isMaster
       return i18n.t(`${isOfMaster ? "tapMaster" : "tap"}.${hint.kind}`, {
         ...hint,

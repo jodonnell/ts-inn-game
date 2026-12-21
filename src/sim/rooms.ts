@@ -91,6 +91,7 @@ const lobby: RoomPlan = {
     desk: { x: 5, y: 8.6 },
     "manager-room-door": { x: 3, y: 6 },
     "hallway-door": { x: 3, y: 10 },
+    "front-door": { x: 12, y: 5.5 },
   },
   doors: [
     { ...box(2, 4, 2, 1), to: { room: "manager-room", marker: "entrance" } },
@@ -98,6 +99,7 @@ const lobby: RoomPlan = {
       ...box(1, 9, 1, 2),
       ...{ facing: "east", to: { room: "hallway", marker: "lobby-door" } },
     },
+    { ...box(11, 4, 2, 1), to: { room: "street", marker: "front-door" } },
   ],
   frontDoor: box(11, 4, 2, 1),
   fixtures: [],
@@ -222,6 +224,9 @@ const guestRoomShape: Omit<RoomPlan, "at" | "doors" | "fixtures"> = {
     "guest-spot": { x: 9, y: 11 },
     "bathroom-door": { x: 8, y: 11 },
   },
+  // By the right wall, past the foot of the bed: out of the way, and far from
+  // the door and where the guest settles
+  bin: { ...box(16, 11, 1, 1), startsWith: 0 },
 }
 
 /** A guest room's door to its bathroom, in its left wall. */
@@ -275,13 +280,15 @@ const bathroomOf = (
           ]
         : []),
       { x: 1.5, y: 8, facing: "south", width: 0.5, kind: "landscape" },
-      { x: 3.4, y: 8, facing: "south", width: 0.6, kind: "towel" },
       { x: 4.47, y: 8, facing: "south", width: 0.5, kind: "mirror" },
     ],
     // Nothing to put anything on
     onTop: [],
   },
   markers: { entrance: { x: 3, y: 11 } },
+  // In front of the basin, by the door, so the towels go back on it right
+  // from the doorway
+  rail: box(4, 9, 1, 1),
   doors: [
     {
       ...box(4, 10, 1, 2),
@@ -322,6 +329,9 @@ const room2: RoomPlan = {
     toBathroom("room-2"),
   ],
   fixtures: [{ ...bed, id: "bed-2", startsDone: false }],
+  // With room for the bottle and the tray. With 2, the story tests' times can't
+  // be met: docs/open-questions.md, "Trash plan"
+  bin: { ...guestRoomShape.bin!, startsWith: 1 },
   // In the open, and never in reach together with the door or the settled guest
   litter: [
     { ...box(6.15, 7.2, 0.9, 0.7), id: "towels-1", kind: "towels" },
@@ -398,6 +408,47 @@ const managerRoom: RoomPlan = {
   fixtures: [],
 }
 
+/**
+ * Outside the front door: a strip of street between the inn and a low wall,
+ * east of the manager's room. Players take bags out here. Guests are never sent
+ * here, and come in as ever.
+ */
+const street: RoomPlan = {
+  at: { x: 43, y: 8 },
+  width: 13,
+  height: 5,
+  walls: [
+    box(0, 0, 13, 1), // back wall, low, across the street
+    box(0, 1, 1, 3), // left wall, the manager's room's right wall
+    box(12, 1, 1, 3), // right wall
+    box(1, 4, 11, 1), // front wall, the lobby's back wall
+  ],
+  furniture: [],
+  floors: [{ ...box(1, 1, 11, 3), kind: "street" }],
+  windows: [],
+  // On a post by the wall across the street, between the door and the bin
+  lamps: [{ x: 7, y: 1, facing: "south", kind: "street" }],
+  scenery: {
+    // Before the front door
+    rugs: [{ ...box(2.2, 2.2, 1.6, 0.7), kind: "doormat" }],
+    // In the corner past the bin, where nobody fits
+    standing: [{ ...box(11.1, 1.1, 0.8, 0.8), kind: "plant" }],
+    hanging: [],
+    onTop: [],
+  },
+  markers: { "front-door": { x: 3, y: 2.5 } },
+  doors: [
+    {
+      ...box(2, 3, 2, 1),
+      ...{ facing: "north", to: { room: "lobby", marker: "front-door" } },
+    },
+  ],
+  frontDoor: box(2, 3, 2, 1),
+  fixtures: [],
+  // At the far end from the door, against the wall across the street
+  dumpster: box(9, 1, 2, 1),
+}
+
 export const innPlan: InnPlan = {
   rooms: {
     ...{ lobby, hallway, "room-1": room1, "room-2": room2 },
@@ -405,6 +456,7 @@ export const innPlan: InnPlan = {
     // No window, as Room 1 is on the other side of the wall
     "room-2-bathroom": bathroomOf("room-2", room2.at, { hasWindow: false }),
     "manager-room": managerRoom,
+    street,
   },
   playerStarts: [
     { room: "manager-room", marker: "by-bed" },
@@ -425,12 +477,14 @@ export const innPlan: InnPlan = {
       interiorEntrance: "entrance",
       guestDestination: "guest-spot",
       keySlot: { ...box(5.75, 3.5, 0.5, 0.5), room: "lobby", label: "1" },
+      bathroom: "room-1-bathroom",
     },
     "room-2": {
       hallwayEntrance: { room: "hallway", marker: "room-2-door" },
       interiorEntrance: "entrance",
       guestDestination: "guest-spot",
       keySlot: { ...box(7, 3.5, 0.5, 0.5), room: "lobby", label: "2" },
+      bathroom: "room-2-bathroom",
     },
   },
 }
