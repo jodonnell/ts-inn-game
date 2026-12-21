@@ -68,3 +68,60 @@ export const sayingAt = (
     going: index > 0 && gone < 1 ? { index: index - 1, gone } : null,
   }
 }
+
+/** With this much heard or less, of 1, the words are only "· · ·". */
+export const DOTS_FROM = 1 / 5
+/** With less than this heard, the words fade and blur, box and all. */
+export const FADES_FROM = 1 / 2
+/** How small the words get, how faint, and how blurred in CSS pixels. */
+const SMALLEST = 0.6
+const FAINTEST = 0.4
+const MOST_BLUR = 1.5
+/** How faint "· · ·" is: clear, to see that someone talks, if not what. */
+const DOTS_OPACITY = 0.8
+
+/** How what is said looks and sounds to someone who hears so much of it. */
+export type HeardLook = Readonly<{
+  /** Of their full size. */
+  scale: number
+  opacity: number
+  /** In CSS pixels. */
+  blur: number
+  /** Only "· · ·" for the words. */
+  isDots: boolean
+  /** Of the voice's full loudness. */
+  loudness: number
+}>
+
+/** From 0 at `from` to 1 at `to`, and no further either way. */
+const shareBetween = (from: number, to: number, at: number) =>
+  Math.min(1, Math.max(0, (at - from) / (to - from)))
+
+/**
+ * How what is said looks to someone who hears so much of it, from 1, all, to
+ * 0: smaller as it is heard less, and so long as it is clear to read, only
+ * that. Past the middle of the way out of earshot it fades and blurs as well,
+ * until it is only "· · ·", which is clear again. The voice is quieter all the
+ * way out.
+ */
+export const lookHeard = (heard: number): HeardLook => {
+  const smaller = shareBetween(1, DOTS_FROM, heard)
+  const fainter = shareBetween(FADES_FROM, DOTS_FROM, heard)
+  const scale = 1 - (1 - SMALLEST) * smaller
+  if (heard <= DOTS_FROM) {
+    return {
+      scale,
+      opacity: DOTS_OPACITY,
+      blur: 0,
+      isDots: true,
+      loudness: heard,
+    }
+  }
+  return {
+    scale,
+    opacity: 1 - (1 - FAINTEST) * fainter,
+    blur: MOST_BLUR * fainter,
+    isDots: false,
+    loudness: heard,
+  }
+}

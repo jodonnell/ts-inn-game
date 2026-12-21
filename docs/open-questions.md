@@ -251,6 +251,14 @@
   `scripts/make-voice.mjs`.
 - (3) The syllables are vowels made from sine waves, a little like a toy. Rounder, with a soft consonant before
   each ("ba", "do")? Default: vowels only, as the plan says.
+- (4) Out of earshot, past 8 tiles, a guest who talks in view still shows "· · ·", so that one sees they are
+  talking. Should nothing show there? Default: "· · ·".
+- (4) Distance is a straight line, also through an open door at a slant. Should it go by the way round through
+  the doorway? Default: a straight line.
+- (4) The words fade to 0.4 and blur up to 1.5 px by the time a fifth is left, and "· · ·" is at 0.8. Right?
+  Default: so. The numbers are in `src/ui/saying.ts`.
+- (4) The voice's loudness goes down in a straight line with the share heard (half as loud at 5.5 tiles).
+  Default: so.
 - (2) `test/newGame.test.ts`'s gamepad test gives the game 1 s to reach step 4. On a machine under heavy load it
   misses that, and leaves `navigator` stubbed, so the four language tests after it fail too. Default: left as it
   is, as it passes when the machine isn't swamped.

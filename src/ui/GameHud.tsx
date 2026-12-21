@@ -181,6 +181,8 @@ export const GameHud = ({
             // Its own for each line, so that each is said from its start.
             key={`${said.guest} ${said.line} ${said.since}`}
             said={said}
+            world={playing.world}
+            playerId={playing.playerId}
             words={words}
             pictures={pictures}
             play={playing.play}

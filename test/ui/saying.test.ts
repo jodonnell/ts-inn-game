@@ -1,7 +1,14 @@
 import { readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
-import { GOING_SECONDS, sayingAt, typedAt } from "@/src/ui/saying"
+import {
+  DOTS_FROM,
+  FADES_FROM,
+  GOING_SECONDS,
+  lookHeard,
+  sayingAt,
+  typedAt,
+} from "@/src/ui/saying"
 
 const { steps: STAYS, stepsPerCharacter: PER } = CONFIG.sentence
 /** How many steps a sentence of so many characters stays. */
@@ -135,5 +142,66 @@ describe("the words over a head", () => {
       .map((hex) => parseInt(hex, 16))
     expect(contrast(text, overWhite)).toBeGreaterThan(8)
     expect(valueOf("border-radius")).toBeDefined()
+  })
+
+  it("get smaller towards the head they are over", () => {
+    const said = /\n\.said \{([^}]*)\}/.exec(css)?.[1] ?? ""
+    expect(said).toMatch(/\n\s*transform-origin: 50% 100%;/)
+  })
+})
+
+describe("what someone says, as far as it is heard", () => {
+  /** From all of it heard to nothing, in tenths. */
+  const shares = Array.from({ length: 11 }, (_, i) => 1 - i / 10)
+  const looks = shares.map(lookHeard)
+
+  it("is whole and clear when all is heard", () => {
+    expect(lookHeard(1)).toEqual({
+      ...{ scale: 1, opacity: 1, blur: 0, isDots: false, loudness: 1 },
+    })
+  })
+
+  it("is only dots from when a fifth is heard", () => {
+    expect(DOTS_FROM).toBe(1 / 5)
+    expect(lookHeard(DOTS_FROM + 0.01).isDots).toBe(false)
+    expect(lookHeard(DOTS_FROM).isDots).toBe(true)
+    expect(lookHeard(0).isDots).toBe(true)
+    // Clear, to see that they are talking, if not what they say.
+    const lastWords = lookHeard(DOTS_FROM + 0.01)
+    for (const heard of [DOTS_FROM, 0]) {
+      expect(lookHeard(heard).blur).toBe(0)
+      expect(lookHeard(heard).opacity).toBeGreaterThan(lastWords.opacity)
+      expect(lookHeard(heard).scale).toBeLessThanOrEqual(lastWords.scale)
+    }
+  })
+
+  it("only gets smaller while it can be read, until the middle of the way", () => {
+    const readable = looks.filter((_, i) => shares[i] >= FADES_FROM)
+    expect(FADES_FROM).toBe(1 / 2)
+    readable.slice(1).forEach((look, i) => {
+      expect(look.scale).toBeLessThan(readable[i].scale)
+      expect(look).toMatchObject({ opacity: 1, blur: 0 })
+    })
+  })
+
+  it("then fades and blurs too, box and all, down to the dots", () => {
+    const fading = looks.filter(
+      (_, i) => shares[i] < FADES_FROM && shares[i] > DOTS_FROM,
+    )
+    expect(fading.length).toBeGreaterThan(1)
+    const before = lookHeard(FADES_FROM)
+    ;[before, ...fading].slice(1).forEach((look, i, all) => {
+      const last = i === 0 ? before : all[i - 1]
+      expect(look.scale).toBeLessThan(last.scale)
+      expect(look.opacity).toBeLessThan(last.opacity)
+      expect(look.blur).toBeGreaterThan(last.blur)
+    })
+  })
+
+  it("has a voice that gets quieter all the way out, and is gone at the end", () => {
+    looks.slice(1).forEach((look, i) => {
+      expect(look.loudness).toBeLessThan(looks[i].loudness)
+    })
+    expect(lookHeard(0).loudness).toBe(0)
   })
 })

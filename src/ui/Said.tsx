@@ -1,10 +1,14 @@
 import { useMemo, useRef, useState } from "react"
 import type { Frame } from "@/src/render/frame"
+import { placeBetween } from "@/src/render/smoothing"
 import { CONFIG } from "@/src/sim/config"
+import type { GameState } from "@/src/sim/state"
+import { heardAt } from "@/src/sim/talking"
+import type { World } from "@/src/sim/world"
 import { Floating, overPerson } from "./Floating"
 import type { SaidHud } from "./hud"
 import { useEachPicture, type Pictures } from "./pictures"
-import { sayingAt, typedAt } from "./saying"
+import { lookHeard, sayingAt, typedAt } from "./saying"
 import type { Sounds } from "./sounds"
 import { blipHeard, pitchOf } from "./voice"
 import type { Words } from "./words"
@@ -16,8 +20,32 @@ const stepOf = ({ previous, current, alpha }: Frame) =>
 /** How far a sentence rises as it fades, in em. */
 const RISE = 0.8
 
+/**
+ * How finely how much is heard is told apart for the words, of 1. Finer would
+ * change their look, and draw it anew, on every picture while anyone walks.
+ */
+const HEARD_STEPS = 20
+
+/** What is shown for words too far away to be made out. */
+const DOTS = "· · ·"
+
+/** Where someone is drawn, or nowhere if they aren't in the game. */
+const drawnAt = (
+  { previous, current, alpha }: Frame,
+  kind: "players" | "guests",
+  id: string,
+) => {
+  const placeIn = (state: GameState) =>
+    state[kind].find((each) => each.id === id)?.place
+  const place = placeIn(current)
+  return place && placeBetween(placeIn(previous), place, alpha)
+}
+
 type SaidProps = Readonly<{
   said: SaidHud
+  world: World
+  /** Who hears it: how much comes from how far they are. */
+  playerId: string
   words: Words
   pictures: Pictures
   /** For their voice. */
@@ -28,10 +56,14 @@ type SaidProps = Readonly<{
  * What a guest says, over their head: a sentence types out, and rises and fades
  * as the next comes. How far it is comes from the step the line began, so all
  * see the same. Screen readers are told each sentence once, whole. Their voice
- * babbles as each types out, and only a little with reduced motion.
+ * babbles as each types out, and only a little with reduced motion. For the
+ * player, it is smaller, fainter and quieter the further they are from the
+ * guest, down to only "· · ·", which screen readers aren't told.
  */
 export const Said = ({
   said: { guest, line, since, about },
+  world,
+  playerId,
   words,
   pictures,
   play,
@@ -45,10 +77,28 @@ export const Said = ({
   )
   const sayingIn = (frame: Frame) =>
     sayingAt(lengths, stepOf(frame) - since, CONFIG, motion?.matches ?? false)
-  // From the start as it is now, so that nothing else is read out first.
-  const [index, setIndex] = useState(() => {
+  /** How it looks and sounds, as far as the player is from the guest. */
+  const lookIn = (frame: Frame) => {
+    const ears = drawnAt(frame, "players", playerId)
+    const mouth = drawnAt(frame, "guests", guest)
+    const heard =
+      ears && mouth
+        ? heardAt(world, frame.current.doors, ears, mouth, CONFIG)
+        : 0
+    // The voice costs nothing to change, and needs no steps.
+    // Up, so that "· · ·" comes with a fifth left, not before.
+    const look = lookHeard(Math.ceil(heard * HEARD_STEPS) / HEARD_STEPS)
+    return { ...look, loudness: heard }
+  }
+  /**
+   * The last sentence screen readers were told, or -1 for none: each once, as
+   * it can be read. From the start as it is now, so that nothing else is read
+   * out first.
+   */
+  const [told, setTold] = useState(() => {
     const latest = pictures.latest()
-    return latest ? sayingIn(latest.frame).index : 0
+    if (!latest || lookIn(latest.frame).isDots) return -1
+    return sayingIn(latest.frame).index
   })
   const pitch = pitchOf({ kind: "guest", id: guest })
   /** How far the voice has gone: which sentence, and to which character. */
@@ -56,12 +106,19 @@ export const Said = ({
   const typed = useRef<HTMLSpanElement>(null)
   const unsaid = useRef<HTMLSpanElement>(null)
   const going = useRef<HTMLParagraphElement>(null)
+  const box = useRef<HTMLDivElement>(null)
+  const saying = useRef<HTMLParagraphElement>(null)
+  const dots = useRef<HTMLParagraphElement>(null)
   /** What is written now, so that a picture that changes nothing writes nothing. */
-  const written = useRef({ index: -1, shown: -1, going: -1, look: "" })
+  const written = useRef({
+    ...{ index: -1, shown: -1, going: -1, look: "" },
+    ...{ heard: "", isDots: false },
+  })
   useEachPicture(pictures, ({ frame }) => {
     const isStill = motion?.matches ?? false
     const now = sayingIn(frame)
-    if (now.index !== index) setIndex(now.index)
+    const far = lookIn(frame)
+    if (!far.isDots && now.index !== told) setTold(now.index)
     const voiced = typedAt(lengths, stepOf(frame) - since, CONFIG)
     const { index: wasVoiced, typed: wasTyped } = heard.current
     const from = voiced.index === wasVoiced ? wasTyped : 0
@@ -69,10 +126,24 @@ export const Said = ({
     // Once all of it has been heard, as the question stays, there is no more.
     if (from < voicing.length && voiced.typed > from) {
       const blip = blipHeard(voicing, from, voiced.typed, isStill)
-      if (blip) play?.("voice", { pitch, loudness: 1, syllable: blip.syllable })
+      const { loudness } = far
+      if (blip && loudness > 0) {
+        play?.("voice", { pitch, loudness, syllable: blip.syllable })
+      }
       heard.current = voiced
     }
     const was = written.current
+    const heardLook = `${far.scale} ${far.opacity} ${far.blur}`
+    if (box.current && heardLook !== was.heard) {
+      const { style } = box.current
+      style.scale = far.scale === 1 ? "" : String(far.scale)
+      style.opacity = far.opacity === 1 ? "" : String(far.opacity)
+      style.filter = far.blur === 0 ? "" : `blur(${far.blur}px)`
+    }
+    if (far.isDots !== was.isDots || was.index === -1) {
+      if (saying.current) saying.current.hidden = far.isDots
+      if (dots.current) dots.current.hidden = !far.isDots
+    }
     if (now.index !== was.index || now.shown !== was.shown) {
       const sentence = sentences[now.index] ?? ""
       if (typed.current)
@@ -83,8 +154,8 @@ export const Said = ({
     const goingIndex = now.going?.index ?? -1
     const gone = now.going?.gone ?? 0
     const look = `${1 - gone} ${isStill ? "" : `0 ${-gone * RISE}em`}`
-    if (before && goingIndex !== was.going) {
-      before.hidden = now.going === null
+    if (before && (goingIndex !== was.going || far.isDots !== was.isDots)) {
+      before.hidden = now.going === null || far.isDots
       if (now.going) before.textContent = sentences[now.going.index]
     }
     if (before && now.going && look !== was.look) {
@@ -96,20 +167,25 @@ export const Said = ({
       shown: now.shown,
       going: goingIndex,
       look,
+      heard: heardLook,
+      isDots: far.isDots,
     }
   })
   return (
     <>
       <Floating pictures={pictures} by={by}>
-        <div className="said" aria-hidden="true">
+        <div ref={box} className="said" aria-hidden="true">
           <p ref={going} className="sentence going" hidden />
-          <p className="sentence">
+          <p ref={saying} className="sentence">
             <span ref={typed} className="typed" />
             <span ref={unsaid} className="unsaid" />
           </p>
+          <p ref={dots} className="sentence" hidden>
+            {DOTS}
+          </p>
         </div>
       </Floating>
-      <p className="aloud">{sentences[index]}</p>
+      <p className="aloud">{sentences[told] ?? ""}</p>
     </>
   )
 }

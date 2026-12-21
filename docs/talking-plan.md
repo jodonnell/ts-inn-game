@@ -81,7 +81,7 @@ can be played as before.
         from 0.75 to 0.92. With reduced motion, the first 3 blips of each sentence. The voice goes by the time the
         letters would take even past a sentence's end, so a blip more than 3 letters late is never played.
 
-- [ ] 4 **Fading by earshot.** For the player who looks, how big, how clear and how faint a guest's words are,
+- [x] 4 **Fading by earshot.** For the player who looks, how big, how clear and how faint a guest's words are,
       and how loud their voice, comes from how far away they are on the map. Only the picture and the sound
       change, not the rules.
 
@@ -90,6 +90,12 @@ can be played as before.
         middle of the way out of earshot, so the contrast holds for whatever is meant to be read.
       - The voice gets quieter all the way out.
       - Through a wall, or on another map, nothing is heard.
+      - Built: how much is heard is `heardAt` in `src/sim/talking.ts`, from the straight line between the two, with
+        the tiles in `earshot` of `src/sim/config.ts`, for item 5 to use. A room joined by an open door is heard, as
+        it is seen; any other is not. The words shrink to 0.6 of their size by the time a fifth is left; from the
+        middle they also fade to 0.4 and blur up to 1.5 px. "· · ·" is clear again, at 0.8, and stays past 8 tiles
+        for as long as the guest is in view. The voice's loudness is the share heard. Screen readers are told only
+        what can be read. Guests' words now show in rooms an open door joins, too.
 
 - [ ] 5 **Answers by your head.** The answers leave the box and show small by your head, each with its number:
       1 to 4 picks it, as do a click and up, down and E. Walking out of earshot ends the talk with no answer, and

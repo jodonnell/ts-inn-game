@@ -630,6 +630,8 @@
 .said {
   position: relative;
   margin-bottom: 0.5em;
+  /* It gets smaller, further away, towards the head it is over. */
+  transform-origin: 50% 100%;
 }
 
 .sentence {

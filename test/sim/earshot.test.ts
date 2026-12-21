@@ -1,0 +1,62 @@
+import { describe, expect, it } from "vitest"
+import { CONFIG } from "@/src/sim/config"
+import { innWorld } from "@/src/sim/rooms"
+import { heardAt } from "@/src/sim/talking"
+import { placeOf, type Place } from "@/src/sim/world"
+import { inRoom } from "../places"
+
+const { unitsPerTile } = CONFIG
+const { allTiles, noneTiles } = CONFIG.earshot
+
+const allShut = Object.fromEntries(
+  Object.values(innWorld.rooms).flatMap(({ doors }) =>
+    doors.map(({ id }) => [id, false]),
+  ),
+)
+const allOpen = Object.fromEntries(Object.keys(allShut).map((id) => [id, true]))
+
+/** Someone talking in the hallway, in front of room 1's door. */
+const talker = placeOf(innWorld.rooms, {
+  room: "hallway",
+  marker: "room-1-door",
+})
+/** So many tiles along the hallway from them. */
+const along = (tiles: number): Place => ({
+  x: talker.x + tiles * unitsPerTile,
+  y: talker.y,
+})
+const heard = (from: Place, doors = allShut) =>
+  heardAt(innWorld, doors, from, talker, CONFIG)
+
+describe("how much of what someone says is heard", () => {
+  it("is all of it up to earshot's near end", () => {
+    expect(heard(talker)).toBe(1)
+    expect(heard(along(allTiles))).toBe(1)
+  })
+
+  it("is less the further away, down to nothing at its far end", () => {
+    const middle = heard(along((allTiles + noneTiles) / 2))
+    expect(middle).toBeCloseTo(1 / 2)
+    expect(heard(along(noneTiles - 1))).toBeLessThan(middle)
+    expect(heard(along(noneTiles - 1))).toBeGreaterThan(0)
+    expect(heard(along(noneTiles))).toBe(0)
+    expect(heard(along(noneTiles + 1))).toBe(0)
+  })
+
+  it("is nothing through a wall, but heard through an open door", () => {
+    const inside = placeOf(innWorld.rooms, {
+      room: "room-1",
+      marker: "entrance",
+    })
+    expect(heard(inside)).toBe(0)
+    expect(heard(inside, allOpen)).toBeGreaterThan(0)
+  })
+
+  it("is nothing from a room no open door joins to theirs", () => {
+    const inRoom2 = inRoom("room-2", {
+      x: 2 * unitsPerTile,
+      y: 2 * unitsPerTile,
+    })
+    expect(heard(inRoom2, allOpen)).toBe(0)
+  })
+})

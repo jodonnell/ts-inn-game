@@ -6,12 +6,13 @@ import {
   type Line,
   type LineId,
 } from "./dialogue"
+import { roomsInView } from "./doors"
 import { wrongIn } from "./faults"
 import type { PlayerInput } from "./input"
 import { keyCarriedBy } from "./keys"
 import { isInReach, isWithin } from "./reach"
 import type { GameState, Guest, KeyHolder, Payment, Player } from "./state"
-import { roomAt, type Place, type Rect, type World } from "./world"
+import { findRoom, roomAt, type Place, type Rect, type World } from "./world"
 
 type Talk = NonNullable<Player["talk"]>
 
@@ -303,4 +304,25 @@ export const stepTalk = (
     player: rest,
     outcome: outcome ? { kind: outcome, guest: talk.guest } : null,
   }
+}
+
+/**
+ * How much someone at one place hears of what is said at another, from 1, all,
+ * to 0, nothing: less the further away it is, and nothing through a wall. A
+ * room that an open door joins to theirs is in view, and heard.
+ */
+export const heardAt = (
+  world: Pick<World, "rooms">,
+  doors: Readonly<Record<string, boolean>>,
+  listener: Place,
+  speaker: Place,
+  { earshot: { allTiles, noneTiles }, unitsPerTile }: Config,
+): number => {
+  const room = findRoom(world, listener)
+  const theirs = findRoom(world, speaker)
+  if (room === undefined || theirs === undefined) return 0
+  if (!roomsInView(world, doors, room).includes(theirs)) return 0
+  const tiles =
+    Math.hypot(speaker.x - listener.x, speaker.y - listener.y) / unitsPerTile
+  return Math.min(1, Math.max(0, (noneTiles - tiles) / (noneTiles - allTiles)))
 }

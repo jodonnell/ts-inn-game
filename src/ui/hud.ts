@@ -2,6 +2,7 @@ import type { Frame } from "@/src/render/frame"
 import { clockAt, playStepAt, type Clock } from "@/src/sim/clock"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { MASTER_BEDROOM } from "@/src/sim/dialogue"
+import { roomsInView } from "@/src/sim/doors"
 import { interactionsOf, type TapTarget } from "@/src/sim/interaction"
 import { jobsIn, type Job } from "@/src/sim/jobs"
 import { sceneAt, sceneTexts } from "@/src/sim/scene"
@@ -209,7 +210,10 @@ export type Hud = Readonly<{
   marks: readonly Mark[]
   /** The jobs in their room that have been started on, by anyone. */
   jobs: readonly StartedJob[]
-  /** What the guests in their room say to anyone, themselves too. */
+  /**
+   * What the guests in their room, or in one that an open door joins to it, say
+   * to anyone, themselves too.
+   */
   saying: readonly SaidHud[]
   /** Everyone else in their room who is listening to a guest. */
   talking: readonly Person[]
@@ -264,6 +268,7 @@ export const hudOf = (
     jobsIn(world, previous, map, config).map(({ id, work }) => [id, work]),
   )
   const scene = sceneFor(current, player)
+  const inView = roomsInView(world, current.doors, map)
   return {
     clock: scene ? null : clock,
     scene,
@@ -289,7 +294,9 @@ export const hudOf = (
       })),
     saying: current.players.flatMap(({ talk }): SaidHud[] => {
       const guest = current.guests.find(({ id }) => id === talk?.guest)
-      if (!talk || !guest || roomAt(world, guest.place) !== map) return []
+      if (!talk || !guest || !inView.includes(roomAt(world, guest.place))) {
+        return []
+      }
       const { line, since } = talk
       return [{ guest: guest.id, line, since, about: aboutOf(current, guest) }]
     }),

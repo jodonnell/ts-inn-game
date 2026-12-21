@@ -64,6 +64,11 @@ export type Config = Readonly<{
    * each of its characters, which type out at that pace: see src/ui/saying.ts.
    */
   sentence: Readonly<{ steps: number; stepsPerCharacter: number }>
+  /**
+   * How far what someone says is heard, in tiles: all of it up to `allTiles`
+   * away, less and less further, and nothing from `noneTiles`. See `heardAt`.
+   */
+  earshot: Readonly<{ allTiles: number; noneTiles: number }>
   /** For how many steps all must be done and quiet before the report comes. */
   reportSteps: number
   /**
@@ -143,6 +148,7 @@ export const CONFIG: Config = {
   },
   // A second, and 35 ms a character: about 2.5 seconds for a long one
   sentence: { steps: 20, stepsPerCharacter: 0.7 },
+  earshot: { allTiles: 3, noneTiles: 8 },
   // A second and a half
   reportSteps: 30,
   // 0.7 seconds

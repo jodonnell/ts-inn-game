@@ -13,7 +13,7 @@ import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { sceneTexts } from "@/src/sim/scene"
 import type { GameState } from "@/src/sim/state"
-import { toldTo } from "@/src/sim/talking"
+import { heardAt, toldTo } from "@/src/sim/talking"
 import { GameHud } from "@/src/ui/GameHud"
 import { GOING_SECONDS } from "@/src/ui/saying"
 import { createPictures, type Pictures } from "@/src/ui/pictures"
@@ -600,9 +600,16 @@ describe("what is shown over the game", () => {
         expect(play).not.toHaveBeenCalled()
       })
 
-      it("is heard the same by everyone in the room, and nobody elsewhere", async () => {
+      it("is heard by everyone in the room, as loud as they are near, and nobody elsewhere", async () => {
         await mount(after(0), "en", "bob")
-        expect(play.mock.calls).toEqual(blipsIn(first).slice(0, 1))
+        const [{ place: bob }] = after(0).players.filter(
+          ({ id }) => id === "bob",
+        )
+        const [{ place: guest }] = after(0).guests
+        const loudness = heardAt(innWorld, after(0).doors, bob, guest, CONFIG)
+        expect(loudness).toBeLessThan(1)
+        const [[sound, how]] = blipsIn(first).slice(0, 1) as [[string, object]]
+        expect(play.mock.calls).toEqual([[sound, { ...how, loudness }]])
         const state = after(0)
         const cat = { id: "cat", place: IN_ROOM_2 }
         play.mockClear()
@@ -618,6 +625,141 @@ describe("what is shown over the game", () => {
         await typeOut()
         expect(play.mock.calls).toEqual(blipsIn(first).slice(0, BABBLE))
         vi.unstubAllGlobals()
+      })
+    })
+
+    describe("as far as it is heard", () => {
+      const { allTiles, noneTiles } = CONFIG.earshot
+      /** So far from the guest that this much of what they say is heard. */
+      const tilesFor = (heard: number) =>
+        noneTiles - heard * (noneTiles - allTiles)
+      /** Bob, so many tiles to the right of the guest, so many steps in. */
+      const bobAt = (tiles: number, steps = 0) => {
+        const state = after(steps)
+        const [{ place }] = state.guests
+        const bob = state.players.find(({ id }) => id === "bob")!
+        const away = { x: place.x + tiles * CONFIG.unitsPerTile, y: place.y }
+        // Their whole body on the lobby's floor, clear of its walls.
+        const half = CONFIG.playerHalfSize
+        const onFloor = innWorld.rooms.lobby.floors.some(
+          ({ x, y, width, height }) =>
+            away.x - half >= x &&
+            away.x + half <= x + width &&
+            away.y - half >= y &&
+            away.y + half <= y + height,
+        )
+        expect(onFloor, `${tiles} tiles from the guest`).toBe(true)
+        const players = state.players.map((each) =>
+          each === bob ? { ...bob, place: away } : each,
+        )
+        return { ...state, players }
+      }
+      const said = () => document.querySelector<HTMLElement>(".said")!
+      const look = () => {
+        const { scale, opacity, filter } = said().style
+        return {
+          scale: Number(scale || 1),
+          opacity: Number(opacity || 1),
+          blur: Number(/blur\((.*)px\)/.exec(filter)?.[1] ?? 0),
+        }
+      }
+      const shown = () =>
+        [...said().querySelectorAll<HTMLElement>(".sentence")]
+          .filter((each) => !each.hidden)
+          .map(
+            (each) =>
+              each.querySelector(".typed")?.textContent ?? each.textContent,
+          )
+      const loudnesses = () =>
+        play.mock.calls.map(([, how]) => how?.loudness ?? 1)
+
+      it("is whole, clear and loud up to earshot's near end", async () => {
+        await mount(bobAt(allTiles), "en", "bob")
+        expect(look()).toEqual({ scale: 1, opacity: 1, blur: 0 })
+        expect(loudnesses()).toEqual([1])
+      })
+
+      it("only gets smaller and quieter while it can be read clearly", async () => {
+        await mount(bobAt(tilesFor(0.7)), "en", "bob")
+        expect(look().scale).toBeLessThan(1)
+        expect(look()).toMatchObject({ opacity: 1, blur: 0 })
+        expect(typed()).toBe(first[0])
+        expect(loudnesses()[0]).toBeCloseTo(0.7)
+      })
+
+      it("fades and blurs, box and all, past the middle of the way out", async () => {
+        await mount(bobAt(tilesFor(0.7)), "en", "bob")
+        const nearer = look()
+        await show(bobAt(tilesFor(0.3)), undefined, 1, "bob")
+        expect(look().scale).toBeLessThan(nearer.scale)
+        expect(look().opacity).toBeLessThan(1)
+        expect(look().blur).toBeGreaterThan(0)
+        expect(typed()).toBe(first[0])
+      })
+
+      it("is only dots with a fifth left, and still dots out of earshot", async () => {
+        await mount(bobAt(tilesFor(1 / 5)), "en", "bob")
+        expect(shown()).toEqual(["· · ·"])
+        await show(bobAt(noneTiles + 1, NEXT), undefined, 1, "bob")
+        expect(shown()).toEqual(["· · ·"])
+        expect(look().opacity).toBeGreaterThan(0)
+        await show(bobAt(allTiles, NEXT), undefined, 1, "bob")
+        expect(shown()).toEqual([first, second[0]])
+      })
+
+      it("is silent out of earshot", async () => {
+        await mount(bobAt(noneTiles), "en", "bob")
+        expect(play).not.toHaveBeenCalled()
+      })
+
+      it("is told to screen readers only while it can be read", async () => {
+        await mount(bobAt(tilesFor(1 / 5)), "en", "bob")
+        expect(aloud()).toBe("")
+        await show(bobAt(allTiles), undefined, 1, "bob")
+        expect(aloud()).toBe(first)
+      })
+
+      it("tells screen readers each sentence once, however often they come and go", async () => {
+        await mount(bobAt(allTiles), "en", "bob")
+        expect(aloud()).toBe(first)
+        const seen: MutationRecord[] = []
+        const changes = new MutationObserver((records) => seen.push(...records))
+        changes.observe(document.querySelector(".aloud")!, {
+          subtree: true,
+          childList: true,
+          characterData: true,
+        })
+        await show(bobAt(tilesFor(1 / 5)), undefined, 1, "bob")
+        await show(bobAt(allTiles), undefined, 1, "bob")
+        expect([...seen, ...changes.takeRecords()]).toEqual([])
+        changes.disconnect()
+        // Out of earshot as the next comes, and back: it is told then.
+        await show(bobAt(tilesFor(1 / 5), NEXT), undefined, 1, "bob")
+        expect(aloud()).toBe(first)
+        await show(bobAt(allTiles, NEXT), undefined, 1, "bob")
+        expect(aloud()).toBe(second)
+      })
+
+      it("draws nothing anew for a step too small to change how it is heard", async () => {
+        const step = CONFIG.playerSpeed / CONFIG.unitsPerTile
+        await mount(bobAt(tilesFor(0.32)), "en", "bob")
+        expect(look().blur).toBeGreaterThan(0)
+        const seen: MutationRecord[] = []
+        const changes = new MutationObserver((records) => seen.push(...records))
+        changes.observe(said(), {
+          attributes: true,
+          attributeFilter: ["style"],
+        })
+        await show(bobAt(tilesFor(0.32) + step / 4), undefined, 1, "bob")
+        expect([...seen, ...changes.takeRecords()]).toEqual([])
+        changes.disconnect()
+      })
+
+      it("is for each player as far as they are, in the same game", async () => {
+        const state = bobAt(tilesFor(1 / 5))
+        await mount(state)
+        expect(shown()).toEqual([first[0]])
+        expect(look()).toEqual({ scale: 1, opacity: 1, blur: 0 })
       })
     })
 

@@ -361,6 +361,20 @@ describe("a conversation", () => {
       { line: "complaint", about: { paid: 90, wrong: "floor" } },
     ])
   })
+
+  it("has what the guest says heard too in a room an open door joins to theirs", () => {
+    const lobbyDoor = innWorld.rooms.lobby.doors.find(
+      ({ to }) => to.room === "hallway",
+    )!.id
+    const shut = gameWith({
+      ann: { place: BY_GUEST, talk },
+      dan: { place: IN_HALLWAY },
+    })
+    const open = { ...shut, doors: { ...shut.doors, [lobbyDoor]: true } }
+    expect(hudFor(shut, "dan")?.saying).toEqual([])
+    expect(hudFor(open, "dan")?.saying).toMatchObject([{ line: "needsRoom" }])
+    expect(hudFor(open)?.saying).toMatchObject([{ line: "needsRoom" }])
+  })
 })
 
 it("has the time, and nothing for someone who isn't in the game", () => {
