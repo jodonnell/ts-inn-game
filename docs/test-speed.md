@@ -47,3 +47,34 @@ The slowest passing specs: new-game "hangs a key back…" 55 s; two-players
 new-game "greets the guest…" 31 s; hosting-again "the friend hosts the game
 again…" 28 s; lobby "a friend comes back…" 27 s; clear "signs of the master
 bedroom…" 25 s.
+
+## After, 2026-12-20, 23:40
+
+Timings on this machine drift by 30% or more from run to run: other sessions
+run their own tests, and at times it swaps. These are the best fair
+comparisons there are.
+
+Unit tests: 38 to 41 s on a quiet machine, the same as before. Pool, worker
+and isolation settings made no difference that stood out from the drift, and
+without isolation the tests of the screens fail. What helped was less work:
+test/sim/story.test.ts 21 s to 13 s alone, and building the inn about 10%
+faster (test/render/innScene.test.ts 24 s to 21 s alone). Unit tests now
+time out at 20 s and not 5, after 27 failed for nothing on a busy machine.
+`npm run test:changed` and `npm run test:related -- <file>` run only the
+tests a change affects.
+
+Browser tests, 2 workers:
+
+| | specs | one run | all specs together | runs that passed |
+| --- | --- | --- | --- | --- |
+| before | 75 | 9.8 min | | 0 of 1 (3 failed) |
+| fixed, all specs | 75 | 5.6 to 7.8 min | 669 s | 2 of 3 |
+| fewer and shorter specs | 73 | 4.6 to 5.9 min | 538 s | 2 of 3 |
+
+The runs of the trimmed suite had the other worktree's browser tests going at
+the same time. Since then, a run with the machine swapping had 9 of 73 fail
+for time, and was stopped.
+
+More workers don't help: with 3 or 4, the tests that draw most fail, as the
+browsers draw without a graphics card. A browser that draws with Metal is
+available headless, but it changes the pixels of light.spec.ts.
