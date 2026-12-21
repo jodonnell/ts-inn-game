@@ -68,6 +68,10 @@ export type Furniture = Rect &
       | "dumpster"
       // Where a guest room's towels hang, in its bathroom
       | "rail"
+      // Open shelves in the supply closet, stacked with towels, sheets and
+      // pillows, or with shampoo, soap and toilet rolls
+      | "linens"
+      | "toiletries"
   }>
 
 /** Where the inside of a room is. It only matters to how the room looks. */

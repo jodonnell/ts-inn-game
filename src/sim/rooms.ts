@@ -158,10 +158,17 @@ const hallway: RoomPlan = {
     "room-1-door": { x: 9, y: 8 },
     "room-2-door": { x: 26, y: 8 },
     "lobby-door": { x: 32, y: 9 },
+    "supply-closet-door": { x: 28, y: 8 },
   },
   doors: [
     { ...box(8, 6, 2, 1), to: { room: "room-1", marker: "entrance" } },
     { ...box(25, 6, 2, 1), to: { room: "room-2", marker: "entrance" } },
+    // In the front wall, the first door on the left from the lobby, and out of
+    // reach of the lobby's and Room 2's
+    {
+      ...box(27, 9, 2, 1),
+      ...{ facing: "north", to: { room: "supply-closet", marker: "entrance" } },
+    },
     {
       ...box(33, 8, 1, 2),
       ...{ facing: "west", to: { room: "lobby", marker: "hallway-door" } },
@@ -409,6 +416,51 @@ const managerRoom: RoomPlan = {
 }
 
 /**
+ * Off the front of the hallway, by the lobby: shelves of what guest rooms are
+ * stocked with. Its back wall is the hallway's front wall, with the door in it.
+ * No guest comes here, and nothing in it is a job yet.
+ */
+const supplyCloset: RoomPlan = {
+  at: { x: 22, y: 20 },
+  width: 12,
+  height: 5,
+  walls: [
+    box(1, 0, 9, 1), // back wall, the hallway's front wall
+    box(0, 0, 1, 5), // left wall
+    box(10, 0, 2, 5), // right wall, up to the lobby's left wall
+    box(1, 4, 9, 1), // front wall
+  ],
+  furniture: [
+    // Against the back wall, a tile from both sides of the door
+    { ...box(1, 1, 3, 1), kind: "linens" },
+    { ...box(8, 1, 2, 1), kind: "toiletries" },
+  ],
+  floors: [{ ...box(1, 1, 9, 3), kind: "hallway" }],
+  // The hallway is behind it, and the lobby beside it.
+  windows: [],
+  lamps: [{ x: 1, y: 1.8, facing: "east", kind: "wall" }],
+  scenery: {
+    // Along the shelves
+    rugs: [{ ...box(1.6, 2.3, 7.8, 0.9), kind: "runner" }],
+    standing: [],
+    hanging: [
+      { x: 1, y: 3, facing: "east", width: 1.4, kind: "shelf" },
+      // What it should hold, between the door and the toiletries
+      { x: 7.5, y: 1, facing: "south", width: 0.8, kind: "notes" },
+    ],
+    onTop: [],
+  },
+  markers: { entrance: { x: 6, y: 3 } },
+  doors: [
+    {
+      ...box(5, 1, 2, 1),
+      to: { room: "hallway", marker: "supply-closet-door" },
+    },
+  ],
+  fixtures: [],
+}
+
+/**
  * Outside the front door: a strip of street between the inn and a low wall,
  * east of the manager's room. Players take bags out here. Guests are never sent
  * here, and come in as ever.
@@ -456,6 +508,7 @@ export const innPlan: InnPlan = {
     // No window, as Room 1 is on the other side of the wall
     "room-2-bathroom": bathroomOf("room-2", room2.at, { hasWindow: false }),
     "manager-room": managerRoom,
+    "supply-closet": supplyCloset,
     street,
   },
   playerStarts: [

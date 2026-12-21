@@ -25,6 +25,7 @@ import {
 } from "./shapes"
 
 import { stove } from "./stove"
+import { linens, toiletries } from "./supplies"
 
 /*
  * Everything that stands on the floor. Each piece keeps inside its area, with
@@ -48,6 +49,7 @@ export const TOPS = {
 export const SOLID: Partial<Record<Piece | Fixture["type"], number>> = {
   ...TOPS,
   ...{ bed: 0.57, bath: 0.58, stove: 0.8, coatstand: 1.35 },
+  ...{ linens: 1.62, toiletries: 1.62 },
 }
 
 const wood = (...args: Parameters<typeof block>) => varnished(block(...args))
@@ -662,7 +664,7 @@ export const FURNITURE: Readonly<
   ...{ cabinet: chest, desk, wardrobe, nightstand, trunk, umbrellas },
   ...{ toilet, bath, basin, daybed, bureau, chair, settee, armchair, table },
   ...{ stove, games, coatstand: coatStand, bin: trashCan, dumpster: bigBin },
-  rail: towelRail,
+  ...{ rail: towelRail, linens, toiletries },
   bed: (area) => [ownBed(area)],
   plant: (area) =>
     pottedPlant(middleOf(area), 0, Math.min(1.02, 1.2 * area.width), 0xc9724a),

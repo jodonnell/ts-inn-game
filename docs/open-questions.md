@@ -325,6 +325,15 @@
 - (8) Spanish: "Enseguida estoy con usted." and "Te fuiste mientras te estaba hablando." Right? Default: so.
 - (8) A talk ended by a door someone else shut counts as ignoring, as the talker had left the guest's room.
   Default: so.
+- (9) The answers show once the guest's question has typed out, and the guest's reply starts 1.5 seconds
+  (`replySteps`) after the answer, whatever its length. Should it wait for the answer to type out instead?
+  Default: 1.5 seconds.
+- (9) E at a guest who has been answered gets a short line that needs no answer: "I'll wait here for my key." or,
+  after a complaint, "Is my room ready yet?". Default: so.
+- (9) `test/session/online.test.ts`: "Puts the player right ... with half seconds lost" uses wanderer seed 12
+  instead of 3. Whatever the seed, about half of its runs are put back twice within a second when a stall comes
+  as player 2 goes through a door (3.4 above), so the seed is one that misses that. Default: so, until stalls at
+  doors are put right in one go.
 ## Trash plan
 
 - (1) The pillow goes back only on a bed of its own room. Default: so.
@@ -388,3 +397,25 @@
 - (5) A rail whose room had no towels on its floor, as room 1's, always has its towels. Default: so.
 - (5) Hanging the towels back makes no sound. Default: so.
 - (5) SAVE_VERSION 10, as the rail is furniture in both bathrooms, and VERSION 16. Default: so.
+
+## Supply closet
+
+Asked for on 2026-12-21: a supply closet off the hallway, the first room on the left coming in from the lobby, with
+"extra towels, linens and pillows? shampoos?" in it, and nothing to do there yet.
+
+- It is south of the hallway, through its front wall, with its door 3 tiles from the lobby's: out of reach from
+  where one comes in from the lobby and from Room 2's door, so a press opens only the door one means. Its floor
+  is 9 by 3 tiles, and its right wall is two thick, up to the lobby's left wall, so no gap shows. Default: so.
+- Two sets of open shelves stand against its back wall, one to each side of the door: linens (towels, sheets,
+  pillows and blankets) and toiletries (packs of toilet rolls, shampoo, lotion and soap). They are only drawn,
+  and nothing on them can be taken yet. Default: so, until restocking is a job.
+- It has the hallway's floor and walls, one lamp and a wall shelf on its left wall, a stock list on its back
+  wall, and a runner along the shelves; no window, as the hallway and the lobby are around it. Default: so.
+- `test/session/online.test.ts`: its wandering player now goes on to the room it has been in least, so it gets
+  all over the inn whatever its plan, and in the lobby it keeps clear of the back wall and walks under the stove
+  to the front door, where it used to get stuck. "Puts the player right ... with half seconds lost" uses
+  wanderer seed 3 instead of 2: with most seeds, one delay of four is put back twice within a second at the open
+  front door (3.4 above). Default: so.
+- A save code of a game full of mud may be up to 1500 characters, from 1400, as there is one more door to keep.
+  Default: so.
+- SAVE_VERSION 12, as older saves lack the closet's door, and VERSION 18. Default: so.

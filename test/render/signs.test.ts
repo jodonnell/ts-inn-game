@@ -49,15 +49,12 @@ const inkOf = (name: string) => {
   return rows.map((row) => row.slice(from, to + 1))
 }
 
-it("has every letter of the names of rooms, and what is on doors, each with its own shape", () => {
-  const names = LOCALES.flatMap((locale) => {
-    const words = createWords(locale)
-    return [words.masterBedroom(), words.doNotDisturb()]
-  })
+it("has every letter of what is on doors, each with its own shape", () => {
+  const names = LOCALES.map((locale) => createWords(locale).doNotDisturb())
   const letters = [...new Set(names.join("").toUpperCase())].filter(
     (letter) => letter !== " ",
   )
-  expect(letters.length).toBeGreaterThan(14)
+  expect(letters.length).toBeGreaterThan(10)
   const shapes = letters.map((letter) => inkOf(letter).join("\n"))
   expect(new Set(shapes).size).toBe(letters.length)
   expect(shapes).not.toContain("")
@@ -86,7 +83,7 @@ it("has a line for each word, its letters side by side", () => {
 })
 
 it.each(LOCALES)("leaves room around its words, in %s", (locale) => {
-  const rows = drawn(createWords(locale).masterBedroom())
+  const rows = drawn(createWords(locale).doNotDisturb())
   const isFree = (row: string) => !row.includes("#")
   for (const edge of [rows.slice(0, 2), rows.slice(-2)])
     expect(edge.every(isFree)).toBe(true)

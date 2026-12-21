@@ -124,8 +124,9 @@ describe("a room", () => {
     ([, room]) => frontDoorsOf(room).length > 0,
   )
 
-  it("has doorways in the front walls of the guest rooms, the manager's and the street", () => {
+  it("has doorways in the front walls of the guest rooms, the manager's, the hallway and the street", () => {
     expect(withFrontDoors.map(([map]) => map).toSorted()).toEqual([
+      "hallway",
       "manager-room",
       "room-1",
       "room-2",

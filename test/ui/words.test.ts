@@ -68,8 +68,6 @@ describe.each(LOCALES)("the words in %s", (locale) => {
     expect(words.choice("offerMaster", null)).toContain(named)
     expect(words.line("choosesMaster", ABOUT)).toContain(named)
     expect(words.text("sick")).toContain(named)
-    // So does the sign at its key and on its door.
-    expect(words.masterBedroom().toLowerCase()).toBe(named)
   })
 
   it("ask on the door of a guest who has settled in not to disturb them", () => {

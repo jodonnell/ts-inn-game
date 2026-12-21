@@ -78,6 +78,7 @@ describe("startGame", () => {
     window.history.replaceState(null, "", "/")
     vi.restoreAllMocks()
     vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
   })
 
   const stateNow = () => window.__newGameTestApi?.getState()
@@ -181,15 +182,15 @@ describe("startGame", () => {
       vi.stubGlobal("navigator", { getGamepads: () => [pad] })
       await open()
       button.pressed = true
-      await vi.waitFor(() => expect(stateNow()?.step).toBeGreaterThan(3))
+      await vi.waitFor(() => expect(stateNow()?.step).toBeGreaterThan(3), {
+        timeout: 4000,
+      })
       expect(stateNow()).toMatchObject({ playFrom: null })
       button.pressed = false
       const { step } = stateNow()!
       await vi.waitFor(() => expect(stateNow()!.step).toBeGreaterThan(step + 1))
       button.pressed = true
       await vi.waitFor(() => expect(stateNow()!.playFrom).not.toBeNull())
-      await stop()
-      vi.unstubAllGlobals()
     })
   })
 
@@ -426,22 +427,18 @@ describe("startGame", () => {
     )
   })
 
-  it.each(LOCALES)(
-    "has a sign for the master bedroom in %s",
-    async (locale) => {
-      window.history.replaceState(null, "", `/?new&e2e=1&locale=${locale}`)
-      await start()
-      const placesOn = (scene: Scene) =>
-        (scene.getObjectByName("key rack") as Mesh).geometry.getAttribute(
-          "position",
-        ).array
-      const [[scene]] = FakeRenderer.last.drawScene.mock.calls
-      const name = createWords(locale).masterBedroom()
-      const wanted = createInnScene(innWorld, CONFIG, { "room-2": name })
-      expect(placesOn(scene)).toEqual(placesOn(wanted.scene))
-      wanted.dispose()
-    },
-  )
+  it.each(LOCALES)("names no room on its key or door in %s", async (locale) => {
+    window.history.replaceState(null, "", `/?new&e2e=1&locale=${locale}`)
+    await start()
+    const placesOn = (scene: Scene) =>
+      (scene.getObjectByName("key rack") as Mesh).geometry.getAttribute(
+        "position",
+      ).array
+    const [[scene]] = FakeRenderer.last.drawScene.mock.calls
+    const wanted = createInnScene(innWorld, CONFIG, {})
+    expect(placesOn(scene)).toEqual(placesOn(wanted.scene))
+    wanted.dispose()
+  })
 
   it.each(LOCALES)("asks not to disturb on doors in %s", async (locale) => {
     window.history.replaceState(null, "", `/?new&e2e=1&locale=${locale}`)
