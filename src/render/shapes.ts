@@ -49,7 +49,11 @@ export const paint = (geometry: BufferGeometry, color: number) => {
   const { count } = shape.getAttribute("position")
   const colors = new Float32Array(count * 3)
   const { r, g, b } = new Color(color)
-  for (let i = 0; i < count; i += 1) colors.set([r, g, b], i * 3)
+  for (let i = 0; i < count * 3; i += 3) {
+    colors[i] = r
+    colors[i + 1] = g
+    colors[i + 2] = b
+  }
   return (
     shape
       .deleteAttribute("uv")
@@ -83,16 +87,21 @@ export const cover = (
   const surface = shape.getAttribute("surface")
   const across = ACROSS[pattern]
   const layer = PATTERNS.indexOf(pattern)
+  // Made once, as there are many corners
   const corners = [new Vector3(), new Vector3(), new Vector3()]
+  const [a, b, c] = corners
   const facing = new Vector3()
+  const side = new Vector3()
   for (let i = 0; i < places.count; i += 3) {
-    corners.forEach((corner, by) => corner.fromBufferAttribute(places, i + by))
-    const [a, b, c] = corners
-    facing.copy(c).sub(b).cross(a.clone().sub(b))
+    for (let by = 0; by < 3; by += 1)
+      corners[by].fromBufferAttribute(places, i + by)
+    facing.copy(c).sub(b).cross(side.copy(a).sub(b))
     const isFlat =
       Math.abs(facing.y) > Math.max(Math.abs(facing.x), Math.abs(facing.z))
-    corners.forEach(({ x, y, z }, by) => {
-      const [u, v] = isFlat ? [x, z] : [x - z, y]
+    for (let by = 0; by < 3; by += 1) {
+      const { x, y, z } = corners[by]
+      const u = isFlat ? x : x - z
+      const v = isFlat ? z : y
       surface.setXYZW(
         i + by,
         (turned ? v : u) / across,
@@ -100,7 +109,7 @@ export const cover = (
         layer,
         gloss,
       )
-    })
+    }
   }
   return shape
 }
