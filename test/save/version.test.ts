@@ -73,13 +73,14 @@ const rooms = () =>
     }),
   )
 
-/** Of version 11, as a save writes it */
+/** Of version 12, as a save writes it */
 const SHAPE = [
   "bins.room-1: number",
   "bins.room-2: number",
   "doors.hallway/lobby: boolean",
   "doors.hallway/room-1: boolean",
   "doors.hallway/room-2: boolean",
+  "doors.hallway/supply-closet: boolean",
   "doors.lobby/manager-room: boolean",
   "doors.lobby/street: boolean",
   "doors.room-1/room-1-bathroom: boolean",
@@ -186,7 +187,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 11,
+    version: 12,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 112000, y: 44800 },
@@ -235,6 +236,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "room-2": "57600 x 51200 at 54400, 0, d7563b502c34",
       "room-2-bathroom": "19200 x 41600 at 54400, 0, e5e6c99043fc",
       street: "41600 x 16000 at 137600, 25600, f9406db37ea6",
+      "supply-closet": "38400 x 16000 at 70400, 64000, 4ab904a55b0b",
     },
   })
 })

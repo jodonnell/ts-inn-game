@@ -31,6 +31,7 @@ import { PLAINEST, QUALITY_STEPS } from "@/src/render/quality"
 import { toSpace } from "@/src/render/space"
 import { lampSpots, openingOf } from "@/src/render/wallThings"
 import { CONFIG } from "@/src/sim/config"
+import { roomsInView } from "@/src/sim/doors"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState, type Mud } from "@/src/sim/state"
 import { sceneStrikes, sceneTexts } from "@/src/sim/scene"
@@ -2139,10 +2140,17 @@ describe("the light", () => {
     doors: Object.fromEntries(Object.keys(state.doors).map((id) => [id, true])),
   })
 
+  /** Every room beside the hallway, as one sees them with every door open. */
+  const SEEN_FROM_HALLWAY = roomsInView(
+    innWorld,
+    everyDoor(game({ ann: hall })).doors,
+    "hallway",
+  )
+
   it("comes from every lamp of every room in view", () => {
     const { scene } = sceneOf(everyDoor(game({ ann: hall })))
     const lit = lampsIn(scene).filter(({ intensity }) => intensity > 0)
-    const bulbs = ["hallway", "room-1", "room-2", "lobby"].flatMap((map) =>
+    const bulbs = SEEN_FROM_HALLWAY.flatMap((map) =>
       lampSpots(innWorld.rooms[map]),
     )
     expect(lit).toHaveLength(bulbs.length)
@@ -2172,7 +2180,7 @@ describe("the light", () => {
       )
       return shader
     }
-    const middles = ["hallway", "room-1", "room-2", "lobby"].map((map) => {
+    const middles = SEEN_FROM_HALLWAY.map((map) => {
       const [floor] = innWorld.rooms[map].floors
       return toSpace({
         x: floor.x + floor.width / 2,
@@ -2187,7 +2195,7 @@ describe("the light", () => {
       setQuality(QUALITY_STEPS[plain ? PLAINEST : 0])
       show(still(everyDoor(game({ ann: hall }))), "ann")
       const { uniforms } = shaderOf()
-      const counts = ["hallway", "room-1", "room-2", "lobby"].map(
+      const counts = SEEN_FROM_HALLWAY.map(
         (map) => innWorld.rooms[map].lamps.length,
       )
       let lamp = 0
@@ -2219,7 +2227,7 @@ describe("the light", () => {
     scene.traverseVisible((object) => {
       if (object.name === "floor" && object instanceof Mesh) floors.push(object)
     })
-    for (const map of ["hallway", "room-1", "room-2", "lobby"]) {
+    for (const map of SEEN_FROM_HALLWAY) {
       const [middle] = innWorld.rooms[map].floors.map((floor) =>
         toSpace({
           x: floor.x + floor.width / 2,

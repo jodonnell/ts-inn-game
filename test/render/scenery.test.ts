@@ -314,6 +314,7 @@ describe("what else is only there to look at", () => {
     const names = buildRoom(bare, plain).children.map(({ name }) => name)
     expect(names.sort()).toEqual([
       ...["door hallway/lobby", "door hallway/room-1", "door hallway/room-2"],
+      "door hallway/supply-closet",
       ...["doors", "floor", "furniture", "opening", "opening", "walls"],
     ])
   })

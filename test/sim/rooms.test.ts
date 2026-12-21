@@ -26,7 +26,7 @@ import { heardOut } from "./heard"
 const TILE = CONFIG.unitsPerTile
 
 describe("the inn", () => {
-  it("has a hallway with a door to each guest room, and one to the lobby", () => {
+  it("has a hallway with a door to each guest room, one to the closet, and one to the lobby", () => {
     const { hallway } = innWorld.rooms
     const { markers, doors, floors } = hallway
     expect(markers).toMatchObject({
@@ -36,12 +36,13 @@ describe("the inn", () => {
     expect(doors.map(({ to }) => to)).toEqual([
       { room: "room-1", marker: "entrance" },
       { room: "room-2", marker: "entrance" },
+      { room: "supply-closet", marker: "entrance" },
       { room: "lobby", marker: "hallway-door" },
     ])
     const fromLeft = doors.slice(0, 2).map(({ x }) => x - hallway.x)
     expect(fromLeft).toEqual([25600, 80000])
     // At its right end, as one comes out at the left of the lobby
-    const { x, width, facing } = doors[2]
+    const { x, width, facing } = doors[3]
     expect(facing).toBe("west")
     expect(x + width).toBe(floors[0].x + floors[0].width)
   })
@@ -528,6 +529,67 @@ describe("the street", () => {
   })
 })
 
+describe("the supply closet", () => {
+  const { hallway } = innWorld.rooms
+  const closet = innWorld.rooms["supply-closet"]
+  const toCloset = hallway.doors.find(({ to }) => to.room === "supply-closet")!
+  const toLobby = hallway.doors.find(({ to }) => to.room === "lobby")!
+
+  it("is the first door on the left as one comes into the hallway from the lobby", () => {
+    // In the hallway's front wall, with the closet beyond it
+    expect(toCloset.facing).toBe("north")
+    const southOfHallway = Math.max(
+      ...hallway.floors.map(({ y, height }) => y + height),
+    )
+    expect(closet.floors[0].y - southOfHallway).toBe(TILE)
+    // No other door is between it and the lobby's.
+    const between = hallway.doors.filter(
+      (door) => door.x > toCloset.x && door !== toLobby,
+    )
+    expect(between).toEqual([])
+    // Far enough from it that a press by the lobby door never opens it
+    const arrived = hallway.markers["lobby-door"]
+    expect(isInReach(arrived, toCloset, CONFIG)).toBe(false)
+    for (const door of hallway.doors.filter((door) => door !== toCloset)) {
+      const name = `${door.to.room} from the closet's door`
+      const before = hallway.markers["supply-closet-door"]
+      expect(isInReach(before, door, CONFIG), name).toBe(false)
+    }
+  })
+
+  it("is smaller than the manager's room", () => {
+    const manager = innWorld.rooms["manager-room"]
+    expect(sizeOf(closet)).toBeLessThan(sizeOf(manager))
+  })
+
+  it("is no guest room, and has no work, key or can of rubbish", () => {
+    expect(Object.keys(innWorld.guestRooms)).not.toContain("supply-closet")
+    expect(closet.fixtures).toEqual([])
+    expect(closet.bin).toBeUndefined()
+  })
+
+  it("has shelves of linens and of toiletries against its back wall", () => {
+    const shelves = closet.furniture.filter(({ kind }) =>
+      ["linens", "toiletries"].includes(kind),
+    )
+    expect(shelves.map(({ kind }) => kind).sort()).toEqual([
+      ...["linens", "toiletries"],
+    ])
+    for (const { y } of shelves) expect(y).toBe(closet.floors[0].y)
+    // Each is in reach of somewhere one can stand.
+    const { x, y } = closet.markers.entrance
+    for (const piece of shelves) {
+      const inFront = {
+        x: piece.x + piece.width / 2,
+        y: piece.y + piece.height + CONFIG.playerHalfSize + 1,
+      }
+      expect(isStuck(inFront, closet, CONFIG), piece.kind).toBe(false)
+      expect(isInReach(inFront, piece, CONFIG), piece.kind).toBe(true)
+    }
+    expect(roomAt(innWorld, { x, y })).toBe("supply-closet")
+  })
+})
+
 describe("the guest bathrooms", () => {
   it.each(Object.entries(innWorld.guestRooms))(
     "have a towel rail for %s, standing in its own bathroom, in reach from its doorway",
@@ -762,6 +824,8 @@ describe("the inn's windows and lamps", () => {
     // Room 1 is on the other side of its left wall.
     "room-2-bathroom": [],
     "manager-room": ["south"],
+    // Between the hallway and the lobby
+    "supply-closet": [],
     // Outside, with no window of its own
     street: [],
   }
@@ -769,8 +833,10 @@ describe("the inn's windows and lamps", () => {
     expect(room.windows.map(({ facing }) => facing)).toEqual(
       OUTSIDE[name as keyof typeof OUTSIDE],
     )
-    // A bathroom is small enough for one, and the street has its lamp post.
-    const lamps = name.endsWith("-bathroom") || name === "street" ? 1 : 3
+    // A bathroom or a closet is small enough for one, and the street has its
+    // lamp post.
+    const isSmall = name.endsWith("-bathroom") || name === "supply-closet"
+    const lamps = isSmall || name === "street" ? 1 : 3
     expect(room.lamps.length).toBeGreaterThanOrEqual(lamps)
   })
 
@@ -882,6 +948,9 @@ describe("the inn's scenery", () => {
       if (list === "onTop" && map.endsWith("-bathroom")) continue
       // Outside, nothing hangs on the low walls, nor stands on anything.
       if (map === "street" && (list === "onTop" || list === "hanging")) continue
+      // A closet is all shelves, with what it holds drawn on them.
+      if (map === "supply-closet" && list === "standing") continue
+      if (map === "supply-closet" && list === "onTop") continue
       expect(all.length, list).toBeGreaterThan(0)
     }
   })
