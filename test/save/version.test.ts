@@ -160,9 +160,9 @@ it("has a new version whenever older saves may not fit any more", () => {
     },
     "Would an older save be refused now, or does a save say something in " +
       "another way? Or would somebody in it be stuck in a wall or furniture, or " +
-      "wait at the wrong place? If so, add an upgrade for it in " +
-      "src/save/format.ts, which raises SAVE_VERSION. A room that has only " +
-      "moved needs none, as saves keep places by room. And does anything new say " +
+      "wait at the wrong place? If so, raise SAVE_VERSION in src/save/format.ts: " +
+      "older saves are refused, not upgraded. A room that has only moved needs " +
+      "nothing, as saves keep places by room. And does anything new say " +
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({

@@ -44,7 +44,7 @@ can be played as before.
       types out over the head, with `overPerson` in `src/ui/Floating.tsx`, rises and fades; the next follows.
 
       - Which sentence is said, and how far, comes from the tick the line started on, so that every player sees
-        the same. `talk` of a player gets `since`. It is saved, so saves need an upgrade (see `src/save/format.ts`).
+        the same. `talk` of a player gets `since`. It is saved. Old saves needn't open: no upgrade.
       - How long a sentence stays: a set time and a little per character, in `src/sim/config.ts`. Default: 1 s and
         35 ms a character, about 2.5 s for a long one.
       - Each sentence is on a box of black at 72%, with rounded corners, so it can be read on any floor. Cream

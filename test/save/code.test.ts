@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto"
 import { expect, it, vi } from "vitest"
 import { readSaveCode, writeSaveCode } from "@/src/save/code"
-import { LONGEST_SAVE, writeSave } from "@/src/save/format"
+import { LONGEST_SAVE, SAVE_VERSION, writeSave } from "@/src/save/format"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame } from "@/src/sim/state"
 import { playAlone, playTogether } from "./stories"
@@ -107,7 +107,10 @@ const codeOf = async (text: string) => {
 it("says what is wrong with the save in a code, as far as that helps", async () => {
   const newer = await codeOf(JSON.stringify({ version: 999, state: {} }))
   expect(await readSaveCode(newer)).toMatchObject({ problem: "newer" })
-  for (const text of ["", "Hello!", '{"version":1,"state":{}}', "\0\xff"])
+  const older = await codeOf(JSON.stringify({ version: 1, state: {} }))
+  expect(await readSaveCode(older)).toMatchObject({ problem: "older" })
+  const version = `{"version":${SAVE_VERSION},"state":{}}`
+  for (const text of ["", "Hello!", version, "\0\xff"])
     expect(await readSaveCode(await codeOf(text))).toEqual({
       ...{ ok: false, problem: "damaged" },
     })
