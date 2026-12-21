@@ -5,6 +5,7 @@ import {
   type BrowserContext,
   type Page,
 } from "@playwright/test"
+import { runFast } from "./fastGame"
 import { stayLocal } from "./localNetwork"
 
 const prepare = async (
@@ -12,6 +13,7 @@ const prepare = async (
   network: ReturnType<typeof stayLocal>,
 ) => {
   await network.add(context)
+  await runFast(context)
   await context.addInitScript((broker) => {
     window.__newGameTestBroker = broker
     // The real one is the clipboard of whoever runs the tests.
@@ -27,7 +29,7 @@ const openIn = async (
   address = "/?new&e2e=1",
 ): Promise<Page> => {
   const page = await context.newPage()
-  // Small, as test browsers draw without a graphics card.
+  // Small, so that there is less to draw.
   await page.setViewportSize({ width: 480, height: 640 })
   await page.goto(address)
   return page
@@ -37,7 +39,6 @@ const openIn = async (
  * Two pages meet through the menu, over the real PeerJS and the browser's own
  * WebRTC, with the test itself as their broker.
  */
-/** The file that uses it also needs LOOPBACK in its `launchOptions`. */
 export const test = base.extend<{
   network: ReturnType<typeof stayLocal>
   openPage: (address?: string) => Promise<Page>

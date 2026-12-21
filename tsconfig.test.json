@@ -3,5 +3,5 @@
   "compilerOptions": {
     "types": ["vite/client", "node"]
   },
-  "include": ["test/*.ts", "test/net", "test/render", "test/save", "test/session", "test/sim", "test/ui"]
+  "include": ["test/*.ts", "test/net", "test/render", "test/save", "test/session", "test/sim", "test/ui", "e2e", "playwright.config.ts"]
 }

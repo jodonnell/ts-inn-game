@@ -84,3 +84,24 @@ available headless, but it changes the pixels of light.spec.ts.
 test/render/innScene.test.ts takes 4.5 s alone (21.4 s before), and 6.9 s in
 the full suite, where it was the slowest file: 118 tests, most of which now share
 one inn. `npm run test` took 29.8 s for 126 files and 3,105 tests.
+
+## Browser tests with the graphics card, 2026-12-21
+
+| | specs | one run | processor time | runs that passed |
+| --- | --- | --- | --- | --- |
+| before | 80 | 6.2 min | 38 min | 0 of 1 (1 failed) |
+| after | 71 | 1.1 min | 4 to 5 min | 3 of 3 |
+| after, with 8 busy processes beside it | 71 | 1.2 to 1.3 min | 5 min | 2 of 2 |
+
+- They draw with Metal, still without a window. Drawing with the processor took
+  6 of the 8 cores, which made everything late. Limits on light go by Metal now,
+  as that is what players see.
+- The tests of a file run side by side, on 4 workers. new-game.spec.ts was half
+  of the run, one test after another.
+- Games run two steps for each frame drawn: six times as fast as for players, and
+  slower on a busy computer rather than skipping ahead.
+- Tests of what the inn looks like read the canvas, and take no screenshots,
+  which could take over 30 s on a busy computer.
+- Nine specs went, as unit tests have the same rules: the pillow, the towels, the
+  bottle and the tray, walking out of earshot, Q, answers by number, the voice,
+  and two old addresses.

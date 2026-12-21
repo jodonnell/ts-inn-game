@@ -1,51 +1,51 @@
 import { CONFIG } from "@/src/sim/config"
 import type { LineId } from "@/src/sim/dialogue"
 import { innWorld } from "@/src/sim/rooms"
+import { createGame } from "@/src/sim/state"
 import { createWords, type AboutGuest } from "@/src/ui/words"
-import { expect, test, type Locator, type Page } from "@playwright/test"
+import { expect, type Locator, type Page } from "@playwright/test"
+import { test } from "./helpers/fastGame"
 import {
   betweenFlashes,
   differenceOf,
   doorOf,
+  frontOf,
   getPicture,
   getPlace,
   getRoom,
   getState,
   goIntoRoom,
+  goPastGuest,
   goThrough,
   goToHallway,
   goToLobby,
+  hasStarted,
   hookOf,
   pickUp,
   roomOf,
   skipScene,
+  startAt,
   startNewGame,
   walkTo,
   walkUpTo,
-  BY_BED,
 } from "./helpers/newGame"
 
-// Older links had ?new for this game, and ?old for one that is gone.
-for (const address of ["/", "/?new", "/?old"]) {
-  test(`opens the game at ${address}`, async ({ page }) => {
-    const errors: string[] = []
-    page.on("pageerror", (error) => errors.push(error.message))
-    page.on("console", (message) => {
-      if (message.type() === "error") errors.push(message.text())
-    })
-    await page.goto(address)
-    await page.getByRole("button", { name: "Play alone" }).click()
-    await expect(page.locator("canvas")).toHaveCount(1)
-    await page.keyboard.press("e")
-    await expect(page.getByText("Friday, Spring 13")).toBeVisible()
-    expect(errors).toEqual([])
+test("opens the game with nothing wrong", async ({ page }) => {
+  const errors: string[] = []
+  page.on("pageerror", (error) => errors.push(error.message))
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text())
   })
-}
+  await page.goto("/")
+  await page.getByRole("button", { name: "Play alone" }).click()
+  await expect(page.locator("canvas")).toHaveCount(1)
+  await page.keyboard.press("e")
+  await expect(page.getByText("Friday, Spring 13")).toBeVisible()
+  expect(errors).toEqual([])
+})
 
 test("walks up the screen and opens a door with E", async ({ page }) => {
-  await startNewGame(page)
-  await skipScene(page)
-  await goToHallway(page)
+  await startAt(page, frontOf("hallway", "lobby"))
   const start = (await getPlace(page))!
 
   // The camera looks from the south-east, so up the screen is north-west.
@@ -70,55 +70,54 @@ test("walks up the screen and opens a door with E", async ({ page }) => {
   await goIntoRoom(page, "room-1")
 })
 
-test("draws the inn, and what changes in it", async ({ page }) => {
-  // Small, as test browsers draw without a graphics card.
-  await page.setViewportSize({ width: 640, height: 360 })
-  // People breathe, blink and look round otherwise.
-  await page.emulateMedia({ reducedMotion: "reduce" })
-  await startNewGame(page)
-  await skipScene(page)
-  await goToHallway(page)
-  // Up to it first, as the closet's door on the way says the same
-  await walkUpTo(page, doorOf("room-1"), "Open the door")
-  // Only the inn: the clock over it goes on by itself.
-  await page.addStyleTag({ content: ".ui { display: none }" })
+test.describe("in real time", () => {
+  // As two pictures are only the same if hardly any time goes by in between
+  test.use({ isFast: false })
+  test("draws the inn, and what changes in it", async ({ page }) => {
+    await page.setViewportSize({ width: 640, height: 360 })
+    // People breathe, blink and look round otherwise.
+    await page.emulateMedia({ reducedMotion: "reduce" })
+    await startAt(page, frontOf("hallway", "lobby"))
+    // Up to it first, as the closet's door on the way says the same
+    await walkUpTo(page, doorOf("room-1"), "Open the door")
+    // Only the inn: the clock over it goes on by itself.
+    await page.addStyleTag({ content: ".ui { display: none }" })
 
-  await betweenFlashes(page)
-  // They take a moment to come to a stop.
-  await page.waitForTimeout(500)
-  const hallway = await getPicture(page)
-  // Not blank: no colour fills it, and there are many.
-  const counts = new Map<number, number>()
-  for (const color of hallway) counts.set(color, (counts.get(color) ?? 0) + 1)
-  expect(Math.max(...counts.values())).toBeLessThan(hallway.length * 0.8)
-  expect(counts.size).toBeGreaterThan(50)
-  // Nothing moves by itself in the hallway with reduced motion.
-  expect(differenceOf(hallway, await getPicture(page))).toBe(0)
+    await betweenFlashes(page)
+    // They take a moment to come to a stop.
+    await page.waitForTimeout(500)
+    const hallway = await getPicture(page)
+    // Not blank: no colour fills it, and there are many.
+    const counts = new Map<number, number>()
+    for (const color of hallway) counts.set(color, (counts.get(color) ?? 0) + 1)
+    expect(Math.max(...counts.values())).toBeLessThan(hallway.length * 0.8)
+    expect(counts.size).toBeGreaterThan(50)
+    // Nothing moves by itself in the hallway with reduced motion.
+    expect(differenceOf(hallway, await getPicture(page))).toBe(0)
 
-  // A little way right on the screen, which is up the map and along it.
-  // Steered in the page, so that they stop there and not wherever they are when
-  // a busy computer gets round to it.
-  const start = (await getPlace(page))!
-  const along = { ...start, x: start.x + 2400, y: start.y - 2400 }
-  expect(await walkTo(page, along, null, "p1", true)).toBe(true)
-  await betweenFlashes(page)
-  const walked = differenceOf(hallway, await getPicture(page))
-  expect(walked).toBeGreaterThan(0.001)
-  // More than the hallway alone moves: the lobby is seen through its door.
-  expect(walked).toBeLessThan(0.15)
+    // A little way right on the screen, which is up the map and along it.
+    // Steered in the page, so that they stop there and not wherever they are when
+    // a busy computer gets round to it.
+    const start = (await getPlace(page))!
+    const along = { ...start, x: start.x + 2400, y: start.y - 2400 }
+    expect(await walkTo(page, along, null, "p1", true)).toBe(true)
+    await betweenFlashes(page)
+    const walked = differenceOf(hallway, await getPicture(page))
+    expect(walked).toBeGreaterThan(0.001)
+    // More than the hallway alone moves: the lobby is seen through its door.
+    expect(walked).toBeLessThan(0.15)
 
-  // They may have gone past the door by now.
-  await goIntoRoom(page, "room-1")
-  expect(differenceOf(hallway, await getPicture(page))).toBeGreaterThan(0.3)
+    // They may have gone past the door by now.
+    await goIntoRoom(page, "room-1")
+    expect(differenceOf(hallway, await getPicture(page))).toBeGreaterThan(0.3)
+  })
 })
 
 test("shows no words for what E does, only a light, and tells screen readers", async ({
   page,
 }) => {
-  // Small, as test browsers draw without a graphics card.
   await page.setViewportSize({ width: 640, height: 360 })
-  await startNewGame(page)
-  await skipScene(page)
+  await startAt(page, frontOf("manager-room", "lobby"))
   await goToLobby(page)
   const hint = page.locator(".hint")
   await expect(hint).toHaveText("E Talk")
@@ -152,10 +151,9 @@ test("shows no words for what E does, only a light, and tells screen readers", a
   await expect(saysOnlyE).toHaveCount(0)
 })
 
-/** Goes out behind the front desk, and greets the guest across it. */
+/** Behind the front desk, greets the guest across it. */
 const greetGuest = async (page: Page) => {
-  await startNewGame(page)
-  await skipScene(page)
+  await startAt(page, frontOf("manager-room", "lobby"))
   await goToLobby(page)
   await expect(page.getByText("E Talk", { exact: true })).toBeVisible()
   await page.keyboard.press("e")
@@ -211,8 +209,6 @@ const sideOf = async (page: Page, button: Locator) => {
 }
 
 test("greets the guest and gives them a key, by keyboard", async ({ page }) => {
-  // It goes on for a while, and test browsers draw without a graphics card.
-  test.slow()
   await page.setViewportSize({ width: 960, height: 540 })
   await greetGuest(page)
   // The E that opened it has picked nothing.
@@ -277,67 +273,11 @@ test("picks the marked choice with Tab, Down and Enter", async ({ page }) => {
   await says(page, "turnedAway")
 })
 
-test("picks an answer by its number", async ({ page }) => {
-  await greetGuest(page)
-  await page.keyboard.press("2")
-  await says(page, "willWaitLonger")
-  await answers(page, "The master bedroom, if you can wait. 90.")
-  await expect(page.getByRole("button")).toHaveCount(0)
-})
-
-test("ends the talk with no answer once the player walks out of earshot", async ({
-  page,
-}) => {
-  await greetGuest(page)
-  // By the lobby's east wall, behind the desk's line, past earshot of the
-  // guest. Clear of the stove by the back wall: the walk takes a place within
-  // a quarter tile as reached, and there one would just touch it.
-  const { lobby } = innWorld.rooms
-  const tile = CONFIG.unitsPerTile
-  const stove = lobby.furniture.find(({ kind }) => kind === "stove")!
-  const far = {
-    x: lobby.x + lobby.width - 3 * tile,
-    y: stove.y + stove.height + CONFIG.playerHalfSize + tile / 2,
-  }
-  const { behind } = innWorld.counter!
-  expect(far.y + CONFIG.playerHalfSize).toBeLessThan(behind.y + behind.height)
-  const tiles = Math.hypot(far.x - innWorld.desk.x, far.y - innWorld.desk.y)
-  expect(tiles / tile).toBeGreaterThan(CONFIG.earshot.noneTiles)
-  // With the walking keys, while the answers show
-  await walkTo(page, far, null)
-  await expect(page.getByRole("heading")).toBeHidden()
-  const { players, guests } = await getState(page)
-  expect(players[0].talk).toBeUndefined()
-  expect(guests[0].plan).toBe("wait")
-  // Which is rude: it shows in how their stay goes.
-  expect(guests[0].ignored).toBe(true)
-})
-
-test("says they'll be right with the guest with Q, and walks on", async ({
-  page,
-}) => {
-  await greetGuest(page)
-  const later = page.getByRole("button", { name: "I'll be right with you." })
-  await expect(later).toBeVisible()
-  await expect(later).toHaveAttribute("aria-keyshortcuts", "Q")
-  await page.keyboard.down("d")
-  await page.keyboard.press("q")
-  await answers(page, "I'll be right with you.")
-  await expect(page.getByRole("heading")).toBeHidden()
-  const before = (await getPlace(page))!
-  await expect.poll(async () => (await getPlace(page))!.x).not.toBe(before.x)
-  await page.keyboard.up("d")
-  const { players, guests } = await getState(page)
-  expect(players[0].talk).toBeUndefined()
-  expect(guests[0].answer).toBe("told")
-  expect(guests[0].ignored).toBeUndefined()
-})
-
 test("turns the guest away with the mouse, leaving nothing in focus", async ({
   page,
 }) => {
-  // The guest asks twice, and says goodbye.
-  test.slow()
+  // Without it, the view may still glide as the button is looked for.
+  await page.emulateMedia({ reducedMotion: "reduce" })
   await greetGuest(page)
   const no = page.getByRole("button", { name: "we have no room" })
   const { x, y, width, height } = (await no.boundingBox())!
@@ -422,165 +362,41 @@ const allSoundsStarted = (page: Page) =>
 const soundsStarted = async (page: Page) =>
   (await allSoundsStarted(page)).filter((each) => !THUNDER.includes(each))
 
-test("rings the bell in the opening scene, creaks each door that opens, and rustles only for what is picked up", async ({
-  page,
-}) => {
-  test.slow()
-  await page.setViewportSize({ width: 640, height: 360 })
-  await listenToPage(page)
-  await startNewGame(page)
-  await expect.poll(async () => (await soundsStarted(page))[0]).toBe(BELL)
-  await skipScene(page)
-  const bells = await soundsStarted(page)
-
-  expect(await getRoom(page)).toBe("manager-room")
-  await goToHallway(page)
-  await walkTo(page, doorOf("room-2"), "Open the door")
-  await expect(page.getByText("Open the door")).toBeVisible()
-  // Skipping the scene left no bell to ring later. The manager's door and the
-  // lobby's were opened on the way. The guest asked on the way, and was
-  // answered, in voices.
-  const unvoiced = async () =>
-    (await soundsStarted(page)).filter((each) => each !== VOICE)
-  const opened = [...bells, CREAK, CREAK]
-  await expect.poll(unvoiced).toEqual(opened)
-  const heard = await soundsStarted(page)
-  expect(heard).toContain(VOICE)
-  await goIntoRoom(page, "room-2")
-  await expect.poll(() => soundsStarted(page)).toEqual([...heard, CREAK])
-  // Nothing in there makes a sound by itself.
-  await page.waitForTimeout(1500)
-  expect(await soundsStarted(page)).toEqual([...heard, CREAK])
-  await pickUp(page, "towels")
-  await expect
-    .poll(() => soundsStarted(page))
-    .toEqual([...heard, CREAK, RUSTLE])
-})
-
-test("babbles in the guest's voice as their words type out", async ({
-  page,
-}) => {
-  test.slow()
-  await page.setViewportSize({ width: 640, height: 360 })
-  await listenToPage(page)
-  await greetGuest(page)
-  const voiced = async () =>
-    (await soundsStarted(page)).filter((each) => each === VOICE).length
-  // A blip every few letters, of a sentence or more
-  await expect.poll(voiced).toBeGreaterThan(3)
-})
-
-test("carries the pillow with E, and puts it back on the bed with E", async ({
-  page,
-}) => {
-  test.slow()
-  await page.setViewportSize({ width: 640, height: 360 })
-  await startNewGame(page)
-  await skipScene(page)
-  await goToHallway(page)
-  await walkTo(page, doorOf("room-2"), "Open the door")
-  await goIntoRoom(page, "room-2")
-  await pickUp(page, "pillow")
-  expect((await getState(page)).litter["pillow-1"]).toEqual({
-    kind: "carried",
-    by: "p1",
+test.describe("in real time", () => {
+  // As a sound that loads too late is never heard
+  test.use({ isFast: false })
+  test("creaks each door that opens, and rustles only for what is picked up", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 640, height: 360 })
+    await listenToPage(page)
+    await startAt(page, frontOf("lobby", "hallway"))
+    // The guest asks at once, and is answered, in voices.
+    await goPastGuest(page)
+    const unvoiced = async () =>
+      (await soundsStarted(page)).filter((each) => each !== VOICE)
+    await expect.poll(unvoiced).toEqual([CREAK])
+    expect(await soundsStarted(page)).toContain(VOICE)
+    await goIntoRoom(page, "room-2")
+    await expect.poll(unvoiced).toEqual([CREAK, CREAK])
+    // Nothing in there makes a sound by itself.
+    const heard = await soundsStarted(page)
+    await page.waitForTimeout(1500)
+    expect(await soundsStarted(page)).toEqual(heard)
+    await pickUp(page, "towels")
+    await expect.poll(() => soundsStarted(page)).toEqual([...heard, RUSTLE])
   })
-  await expect(page.getByText("Put down the pillow")).toBeVisible()
-  await walkUpTo(page, BY_BED, "Put the pillow back")
-  await page.keyboard.press("e")
-  await expect
-    .poll(async () => (await getState(page)).litter["pillow-1"])
-    .toEqual({ kind: "putAway" })
-  await expect(page.getByText("Make the bed")).toBeVisible()
-})
-
-test("carries the towels to the bathroom with E, and hangs them back on their rail with E", async ({
-  page,
-}) => {
-  test.slow()
-  await page.setViewportSize({ width: 640, height: 360 })
-  await startNewGame(page)
-  await skipScene(page)
-  await goToHallway(page)
-  await walkTo(page, doorOf("room-2"), "Open the door")
-  await goIntoRoom(page, "room-2")
-  await pickUp(page, "towels")
-  expect((await getState(page)).litter["towels-1"]).toEqual({
-    kind: "carried",
-    by: "p1",
-  })
-  await expect(page.getByText("Put down the towels")).toBeVisible()
-  const { bathroom } = innWorld.guestRooms["room-2"]
-  await goThrough(page, "room-2", bathroom!)
-  const rail = innWorld.rooms[bathroom!].rail!
-  const belowRail = {
-    x: rail.x + rail.width / 2,
-    y: rail.y + rail.height + 0.6 * CONFIG.unitsPerTile,
-  }
-  await walkUpTo(page, belowRail, "Hang the towels back")
-  await page.keyboard.press("e")
-  await expect
-    .poll(async () => (await getState(page)).litter["towels-1"])
-    .toEqual({ kind: "putAway" })
-})
-
-test("carries the bottle and the tray to the bin with E, which fills up, and its bag", async ({
-  page,
-}) => {
-  test.slow()
-  await page.setViewportSize({ width: 640, height: 360 })
-  await startNewGame(page)
-  await skipScene(page)
-  await goToHallway(page)
-  await walkTo(page, doorOf("room-2"), "Open the door")
-  await goIntoRoom(page, "room-2")
-  const bin = innWorld.rooms["room-2"].bin!
-  const byBin = { x: bin.x - CONFIG.reach / 2, y: bin.y + bin.height / 2 }
-  const fill = async () => (await getState(page)).bins["room-2"]
-  const first = await fill()
-  for (const [kind, id] of [
-    ["bottle", "bottle-1"],
-    ["tray", "tray-1"],
-  ] as const) {
-    await pickUp(page, kind)
-    // In hand: by the bin, it already offers to go in it.
-    await expect(
-      page.getByText(
-        new RegExp(`Put down the ${kind}|Put the ${kind} in the bin`),
-      ),
-    ).toBeVisible()
-    await walkUpTo(page, byBin, `Put the ${kind} in the bin`)
-    await page.keyboard.press("e")
-    await expect
-      .poll(async () => (await getState(page)).litter[id])
-      .toEqual({ kind: "putAway" })
-  }
-  expect(await fill()).toBe(first + 2)
-
-  // Its bag is taken out, carried, put down and picked up again.
-  await expect(page.getByText("Take out the bag")).toBeVisible()
-  const bag = async () => Object.values((await getState(page)).bags)
-  await page.keyboard.press("e")
-  await expect.poll(bag).toEqual([{ kind: "carried", by: "p1" }])
-  expect(await fill()).toBe(0)
-  await expect(page.getByText("Put down the bag")).toBeVisible()
-  await page.keyboard.press("e")
-  await expect.poll(async () => (await bag())[0]?.kind).toBe("floor")
-  await expect(page.getByText("Pick up the bag")).toBeVisible()
-  await page.keyboard.press("e")
-  await expect.poll(async () => (await bag())[0]?.kind).toBe("carried")
 })
 
 test("carries a bag out of the front door, and throws it in the big bin in the street", async ({
   page,
 }) => {
-  test.slow()
   await page.setViewportSize({ width: 640, height: 360 })
-  await startNewGame(page)
-  await skipScene(page)
-  await goToHallway(page)
-  await walkTo(page, doorOf("room-2"), "Open the door")
-  await goIntoRoom(page, "room-2")
+  // The guest has been told to wait, and so doesn't stop them on the way.
+  const { guests } = createGame(innWorld, { seed: 1, players: ["p1"] })
+  await startAt(page, frontOf("room-2", "hallway"), {
+    guests: guests.map((guest) => ({ ...guest, waited: 0, answer: "told" })),
+  })
   // Room 2's bin has something in it from the start. Beside its lower end, as
   // the tray is in reach of its upper one.
   const bin = innWorld.rooms["room-2"].bin!
@@ -626,34 +442,43 @@ test("the opening scene locks the controls, and E skips it", async ({
   await page.keyboard.up("ArrowRight")
 })
 
-test("the opening scene is heard, and ends by itself", async ({ page }) => {
-  await page.setViewportSize({ width: 640, height: 360 })
-  await listenToPage(page)
-  // Stopped, and run on by the test: the scene would take 24 seconds.
-  await page.clock.install({ time: 0 })
-  await startNewGame(page)
-  await page.clock.pauseAt(60_000)
-  const sceneSteps = Object.values(CONFIG.scene.steps).reduce((a, b) => a + b)
-  /** Runs the game on, a few steps at a time, up to this step. */
-  const runTo = async (step: number) => {
-    for (;;) {
-      const now = (await getState(page)).step
-      if (now >= step) return
-      const ms = (1000 / CONFIG.stepsPerSecond) * Math.min(4, step - now)
-      await page.clock.fastForward(ms)
+test.describe("on a clock of its own", () => {
+  test.use({ isFast: false })
+  test("the opening scene is heard, and ends by itself", async ({ page }) => {
+    await page.setViewportSize({ width: 640, height: 360 })
+    await listenToPage(page)
+    // Stopped, and run on by the test: the scene would take 24 seconds.
+    await page.clock.install({ time: 0 })
+    await page.goto("/?new&e2e=1")
+    // Before the game starts, as it gives up on a sound that loads too late
+    await page.clock.pauseAt(60_000)
+    await page.getByRole("button", { name: "Play alone" }).press("Enter")
+    await hasStarted(page)
+    const sceneSteps = Object.values(CONFIG.scene.steps).reduce((a, b) => a + b)
+    /** Runs the game on, a few steps at a time, up to this step. */
+    const runTo = async (step: number) => {
+      for (;;) {
+        const now = (await getState(page)).step
+        if (now >= step) return
+        const ms = (1000 / CONFIG.stepsPerSecond) * Math.min(4, step - now)
+        await page.clock.fastForward(ms)
+      }
     }
-  }
-  await runTo(sceneSteps - 1)
-  const [near] = THUNDER
-  await expect
-    .poll(() => allSoundsStarted(page))
-    .toEqual([BELL, near, BELL, BELL, near, BUZZ, BUZZ])
-  expect(await getState(page)).toMatchObject({ playFrom: null })
-  await expect(page.locator(".clock")).toHaveCount(0)
+    await runTo(1)
+    await expect.poll(() => allSoundsStarted(page)).toEqual([BELL])
+    await page.waitForLoadState("networkidle")
+    await runTo(sceneSteps - 1)
+    const [near] = THUNDER
+    await expect
+      .poll(() => allSoundsStarted(page))
+      .toEqual([BELL, near, BELL, BELL, near, BUZZ, BUZZ])
+    expect(await getState(page)).toMatchObject({ playFrom: null })
+    await expect(page.locator(".clock")).toHaveCount(0)
 
-  await runTo(sceneSteps)
-  expect((await getState(page)).playFrom).toBe(sceneSteps)
-  await page.clock.resume()
-  await expect(page.locator(".clock")).toContainText("5:3")
-  await goToHallway(page)
+    await runTo(sceneSteps)
+    expect((await getState(page)).playFrom).toBe(sceneSteps)
+    await page.clock.resume()
+    await expect(page.locator(".clock")).toContainText("5:3")
+    await goToHallway(page)
+  })
 })
