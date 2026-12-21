@@ -10,6 +10,7 @@ import { createGame, type GameState } from "@/src/sim/state"
 import { fakeFrames } from "./fakeFrames"
 import { fakeLink } from "./fakeLink"
 import { lyingOnly } from "../sim/lying"
+import { askedAt } from "../sim/heard"
 
 const STEP_MS = 1000 / CONFIG.stepsPerSecond
 const controls: InputSource = {
@@ -151,6 +152,8 @@ it("has the answers of player 2 go by the latest state that came", () => {
   const talk = { guest: guest.id, line: "complaint", since: 0 } as const
   const state: GameState = {
     ...fresh,
+    // The guest has just asked.
+    step: askedAt("complaint", 0),
     players: [fresh.players[0], { ...fresh.players[1], talk }],
     guests: [
       {
@@ -161,7 +164,7 @@ it("has the answers of player 2 go by the latest state that came", () => {
   }
   const ready: GameState = {
     ...state,
-    step: 1,
+    step: state.step + 1,
     fixtures: { ...state.fixtures, "bed-2": { done: true, work: 0 } },
     litter: lyingOnly(state.litter),
   }

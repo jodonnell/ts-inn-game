@@ -26,6 +26,24 @@ export const saidOut = (
 }
 
 /**
+ * The step from which the answers to a line said from `since` can be picked:
+ * once all but its last sentence have been said, and the last, the question,
+ * has typed out.
+ */
+export const askedAt = (
+  said: Said,
+  since: number,
+  { sentence }: Config = CONFIG,
+) => {
+  const { steps, stepsPerCharacter } = sentence
+  const lengths = SENTENCE_LENGTHS[said]
+  const before = lengths
+    .slice(0, -1)
+    .reduce((sum, each) => sum + steps + stepsPerCharacter * each, 0)
+  return since + Math.ceil(before + stepsPerCharacter * lengths.at(-1)!)
+}
+
+/**
  * The game once a player has heard out what they are told, with nobody
  * pressing anything meanwhile.
  */

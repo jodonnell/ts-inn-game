@@ -179,6 +179,19 @@ can be played as before.
         it is B (button 1). Saves go to version 9, the network to 16. In a window 400 px or less high, the report
         is up to 30em wide, so that all its reasons fit without scrolling.
 
+- [x] 9 **Taking turns.** Asked for on 2026-12-21: the answers showed while the guest was still talking, the
+      guest replied over the player's answer, and E at a guest who had been answered asked the same question
+      again.
+
+      - Built: the answers show, and can be picked, only once the guest has asked: all but the last sentence of
+        the line said, and the last typed out, as long as that takes in any language (`isAsked` in
+        `src/sim/talking.ts`). Q works before then, while they still talk. The guest's reply begins
+        `replySteps` (1.5 s, `src/sim/config.ts`) after the answer, and is not shown or heard before. A guest
+        who was answered and waits for a key says only "I'll wait here for my key.", with nothing to answer;
+        one told their room will be made ready asks "Is my room ready yet?", with the complaint's answers. One
+        promised a room can't be turned away after: who isn't sure says Q, and is asked again. Window 2's Q,
+        which the host refused before, now gets there. Saves go to version 12, the network to 18.
+
 ## To decide
 
 - **How much is ignoring worth?** Default: one star, once a stay. More for each time, or for a guest who is

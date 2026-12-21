@@ -140,7 +140,9 @@ test("shows no words for what E does, only a light, and tells screen readers", a
 
   // Nor is there any on the answers of a conversation, and nothing ends it.
   await page.keyboard.press("e")
-  await expect(marked(page)).toHaveAccessibleName("Room 1 is ready now. 50.")
+  await expect(marked(page)).toHaveAccessibleName("Room 1 is ready now. 50.", {
+    timeout: ASKED_MS,
+  })
   await expect(saysOnlyE).toHaveCount(0)
   await page.keyboard.press("e")
   await answers(page, "Room 1 is ready now. 50.")
@@ -155,12 +157,18 @@ const greetGuest = async (page: Page) => {
   await goToLobby(page)
   await expect(page.getByText("E Talk", { exact: true })).toBeVisible()
   await page.keyboard.press("e")
-  await expect(page.getByRole("heading", { name: "Guest" })).toBeVisible()
   // Over their head, a sentence at a time, as screen readers are told.
   await says(page, "needsRoom")
   await expect(page.locator(".said")).toBeVisible()
   await expect(page.getByText("E Talk", { exact: true })).toBeHidden()
+  // The answers come once they have asked.
+  const heading = page.getByRole("heading", { name: "Guest" })
+  await expect(heading).toBeHidden()
+  await expect(heading).toBeVisible({ timeout: ASKED_MS })
 }
+
+/** Long enough for a guest to ask what they have to, in milliseconds. */
+const ASKED_MS = 15_000
 
 const marked = (page: Page) => page.locator("button[aria-current=true]")
 
@@ -326,13 +334,15 @@ test("says they'll be right with the guest with Q, and walks on", async ({
 test("turns the guest away with the mouse, leaving nothing in focus", async ({
   page,
 }) => {
+  // The guest asks twice, and says goodbye.
+  test.slow()
   await greetGuest(page)
   const no = page.getByRole("button", { name: "we have no room" })
   const { x, y, width, height } = (await no.boundingBox())!
   const middle = { x: x + width / 2, y: y + height / 2 }
-  // Asked again from the same spot, they come up in the same place.
-  await page.keyboard.press("2")
-  await says(page, "willWaitLonger")
+  // Asked again from the same spot, they come up in the same place: one who
+  // was told someone will be right with them asks again, in short.
+  await page.keyboard.press("q")
   await hearOut(page)
   // A mouse that happens to lie where the choices come up picks none.
   await page.mouse.move(middle.x, middle.y)

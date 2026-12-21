@@ -178,6 +178,14 @@ describe("stateOf", () => {
     },
   )
 
+  it("takes a reply that a guest gives once the player's answer has been said", () => {
+    const said = { choice: "offerRoom1", since: state.step } as const
+    const since = said.since + CONFIG.replySteps
+    const talk = { guest: guest.id, line: "willWait", since } as const
+    const answered = { ...state, players: [{ ...ann, said, talk }, bob] }
+    expect(read(copy(answered))).toEqual(answered)
+  })
+
   it("takes a player who said they'll be right with a guest", () => {
     const said = { choice: "rightWithYou", since: state.step } as const
     const told = { ...state, players: [{ ...ann, said }, bob] }
@@ -323,6 +331,16 @@ describe("stateOf", () => {
     ["an answer kept by a guest who set off", withGuest({ answer: "given" })],
     ["a line said from no step", withTalk({ since: undefined })],
     ["a line said from a step to come", withTalk({ since: state.step + 1 })],
+    [
+      "a reply said later than its answer's",
+      withAnn({
+        said: { choice: "offerRoom1", since: state.step },
+        talk: {
+          ...state.players[0].talk,
+          since: state.step + CONFIG.replySteps + 1,
+        },
+      }),
+    ],
     ["a line said from before any step", withTalk({ since: -1 })],
     ["a line said from between two steps", withTalk({ since: 1.5 })],
     ["an answer nobody gives", withSaid({ choice: "constructor" })],

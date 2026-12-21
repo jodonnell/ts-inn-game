@@ -6,7 +6,8 @@ import { startSeat, type Seat, type SeatView } from "@/src/session/seat"
 import { createEars } from "@/src/session/sounds"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
 import { CONFIG } from "@/src/sim/config"
-import { DIALOGUE, type LineId } from "@/src/sim/dialogue"
+import type { LineId } from "@/src/sim/dialogue"
+import { toldTo } from "@/src/sim/talking"
 import { interactionsOf } from "@/src/sim/interaction"
 import { randomBelow, seedRandom } from "@/src/sim/random"
 import { roomsInView } from "@/src/sim/doors"
@@ -416,11 +417,12 @@ const wanderer = (
     if (me.reads !== undefined) return { ...NO_INPUT, choice: "playOn" }
     const line = me.talk?.line ?? null
     if (line) {
-      const isNew = line !== heard
+      // The answers show once the guest has asked, and a line without any
+      // ends by itself.
+      const choice = toldTo(innWorld, state, id)?.choices.at(-1)
+      if (choice === undefined || line === heard) return NO_INPUT
       heard = line
-      if (!isNew) return NO_INPUT
-      const choice = DIALOGUE[line].choices.at(-1)?.id ?? null
-      return { ...NO_INPUT, choice, interactPressed: choice === null }
+      return { ...NO_INPUT, choice }
     }
     heard = null
     // Another door than the one they came by, if there is one
@@ -536,7 +538,7 @@ it("has the player in window 2 hear what is in the room they see", async () => {
     return { ...way, interactPressed: tap?.kind === "pickUp" }
   })
   // The guest asks them on the way, and they stop to turn them away.
-  for (let time = 0; time < 70_000; time += 10) {
+  for (let time = 0; time < 80_000; time += 10) {
     await pass(10)
     const [seen, told] = [two.drawn(), two.last().players[1].place]
     apart = roomOf(seen) === roomOf(told) ? 0 : apart + 10
@@ -577,7 +579,7 @@ it.each(DELAYS)(
       }),
     )
     // Longer than for the others, as it takes a while to walk through a door
-    for (let time = 0; time < 90_000; time += 20) {
+    for (let time = 0; time < 100_000; time += 20) {
       net.network.delayMs = delayMs + roll(30 + delayMs / 2)
       // Long enough for something to be sent.
       if (time % 7000 < 60) net.network.delayMs += 500

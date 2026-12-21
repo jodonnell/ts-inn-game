@@ -363,7 +363,13 @@ export const stateOf = (
     ids.guest.size === guests.length &&
     idsOf([...fixtures, ...mud]).size === fixtures.length + mud.length &&
     talkedTo.every((id) => ids.guest.has(id)) &&
-    players.every(({ talk }) => talk === undefined || talk.since <= step) &&
+    // A line is said from a step that has come, or is a reply to an answer.
+    players.every(
+      ({ talk, said }) =>
+        talk === undefined ||
+        talk.since <= step ||
+        talk.since === (said && said.since + config.replySteps),
+    ) &&
     // An answer is over a head from its step, for so long.
     players.every(
       ({ said }) =>

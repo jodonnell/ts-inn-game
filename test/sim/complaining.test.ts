@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest"
-import type { LineId } from "@/src/sim/dialogue"
+import { DIALOGUE, type LineId } from "@/src/sim/dialogue"
 import { NO_INPUT } from "@/src/sim/input"
 import { innWorld } from "@/src/sim/rooms"
 import type { GameState, Guest } from "@/src/sim/state"
 import { toldTo } from "@/src/sim/talking"
 import { BY_GUEST, gameWith } from "../ui/inn"
 import { frozenTick } from "./frozen"
-import { heardOut } from "./heard"
+import { askedAt, heardOut } from "./heard"
 import { lyingOnly } from "./lying"
 
 const [opening] = gameWith({}).guests
@@ -20,11 +20,12 @@ const KEYS: GameState["keys"] = {
   "room-2": { kind: "guest", id: guest.id },
 }
 
-/** Ann hears the guest say this. */
+/** Ann hears the guest say this, and they have just asked, if they ask. */
 const hearing = (line: LineId, change: Partial<GameState> = {}) =>
   gameWith(
     { ann: { place: BY_GUEST, talk: { guest: guest.id, line, since: 0 } } },
     {
+      step: DIALOGUE[line].choices.length > 0 ? askedAt(line, 0) : 0,
       guests: [guest],
       keys: KEYS,
       payments: [{ guest: guest.id, room: "room-2", amount: 90 }],
@@ -148,6 +149,31 @@ describe("a guest who is told that their room is ready", () => {
     const next = heardOut(innWorld, state, "ann")
     expect(next.players[0].talk).toBeUndefined()
     expect(next.guests).toEqual([{ ...guest, ...change, ...after }])
+  })
+})
+
+describe("a guest who was told their room will be made ready", () => {
+  const given: Guest = { ...guest, answer: "given" }
+  const askedBy = (more: Partial<GameState>) => {
+    const guests = [given]
+    const state = gameWith({ ann: { place: BY_GUEST } }, { guests, ...more })
+    let next = frozenTick(innWorld, state, { ann: press })
+    const talk = next.players[0].talk
+    if (!talk) throw new Error("ann isn't talking")
+    while (next.step < askedAt(talk.line, talk.since))
+      next = frozenTick(innWorld, next, {})
+    return toldTo(innWorld, next, "ann")
+  }
+
+  it("asks only whether it is ready yet, when talked to again", () => {
+    const answers = ["getItReady", "offerOther"]
+    expect(askedBy({ keys: KEYS })).toEqual({
+      line: "asksIfReady",
+      choices: answers,
+    })
+    expect(askedBy({ keys: KEYS, ...READY })?.choices).toEqual([
+      ...["roomIsReady", "offerOther"],
+    ])
   })
 })
 

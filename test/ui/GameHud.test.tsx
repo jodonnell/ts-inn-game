@@ -8,7 +8,7 @@ import {
 } from "@/src/session/controls"
 import { bedsIn } from "@/src/render/inBed"
 import type { FriendNews } from "@/src/session/room"
-import type { LineId } from "@/src/sim/dialogue"
+import { DIALOGUE, type LineId } from "@/src/sim/dialogue"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { sceneTexts } from "@/src/sim/scene"
@@ -33,6 +33,7 @@ import {
   MUD,
   pictureOf,
 } from "./inn"
+import { askedAt } from "../sim/heard"
 import { lyingOnly } from "../sim/lying"
 
 describe("what is shown over the game", () => {
@@ -76,11 +77,18 @@ describe("what is shown over the game", () => {
     await show(state, state, 1, id)
     return container
   }
+  /** Ann is told a line, which the guest has just asked if it has answers. */
   const telling = (line: LineId) =>
-    gameWith({
-      ann: { place: BY_GUEST, talk: { guest: "soaked-guest", line, since: 0 } },
-      bob: { place: IN_LOBBY },
-    })
+    gameWith(
+      {
+        ann: {
+          place: BY_GUEST,
+          talk: { guest: "soaked-guest", line, since: 0 },
+        },
+        bob: { place: IN_LOBBY },
+      },
+      { step: DIALOGUE[line].choices.length > 0 ? askedAt(line, 0) : 0 },
+    )
   const NOTHING = { paid: 0, gotBack: 0, wrong: null }
   /** What a guest is saying now, as screen readers are told. */
   const aloud = () => document.querySelector(".aloud")?.textContent
@@ -1100,9 +1108,12 @@ describe("what is shown over the game", () => {
           .getAllByRole("button")
           .map((each) => within(each).getByText(/ /).textContent)
 
-      it("shows what was wrong, and the answers there are", async () => {
-        await see(state)
+      it("shows what was wrong, and the answers there are once they ask", async () => {
+        await see({ ...state, step: 0 })
         expect(aloud()).toMatch(/the bed wasn't made,$/)
+        expect(screen.queryByRole("list")).toBeNull()
+        await see(state)
+        expect(aloud()).toBe("I can't sleep in there like that.")
         expect(onButtons()).toEqual([
           "I'll get it ready.",
           "Room 1 is ready now. You get 40 back.",
@@ -1113,8 +1124,8 @@ describe("what is shown over the game", () => {
         await see(state)
         act(() => button("I'll get it ready.").focus())
         await see(ready)
-        // It is still what they saw.
-        expect(aloud()).toMatch(/the bed wasn't made,$/)
+        // It is still what they asked.
+        expect(aloud()).toBe("I can't sleep in there like that.")
         expect(onButtons()).toEqual([
           "Your room is ready now.",
           "Room 1 is ready now. You get 40 back.",

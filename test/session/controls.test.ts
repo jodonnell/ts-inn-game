@@ -372,6 +372,19 @@ describe("the controls", () => {
       expect(asked().choice).toBe("rightWithYou")
     })
 
+    it("says they'll be right with the guest with Q while the guest still asks", () => {
+      const asking = { line: "needsRoom", choices: [] } as const
+      controls.takeInput(asking)
+      tap("rightWithYou")
+      expect(controls.takeInput(asking)).toEqual({
+        ...NO_INPUT,
+        choice: "rightWithYou",
+      })
+      // E isn't an answer before there are any.
+      tap("interact")
+      expect(controls.takeInput(asking).choice).toBeNull()
+    })
+
     it("does nothing with Q where there is nothing to answer", () => {
       const report = { line: "report", choices: ["playOn"] } as const
       for (const each of [told("willWait"), report, null]) {

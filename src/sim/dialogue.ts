@@ -17,6 +17,10 @@ export type LineId =
   | "complaint"
   /** Said in short, by a guest who was left with no answer to the above. */
   | "complaintAgain"
+  /** Said by one who was answered and waits for a key, when talked to again. */
+  | "waitsForKey"
+  /** Asked by one who was answered while their room is made ready. */
+  | "asksIfReady"
   | "willWaitUntilReady"
   | "willLookAgain"
   | "isBetter"
@@ -90,6 +94,8 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   reassigned: { choices: [] },
   complaint: COMPLAINT,
   complaintAgain: COMPLAINT,
+  waitsForKey: { choices: [] },
+  asksIfReady: COMPLAINT,
   willWaitUntilReady: { choices: [] },
   willLookAgain: { choices: [], outcome: "sendBack" },
   isBetter: { choices: [] },
@@ -117,6 +123,8 @@ export const SENTENCE_LENGTHS: Readonly<
   paidBack: [30, 20, 29, 16, 24],
   complaint: [35, 39, 33],
   complaintAgain: [28],
+  waitsForKey: [26],
+  asksIfReady: [29],
   willWaitUntilReady: [10, 14, 35],
   willLookAgain: [10, 35],
   isBetter: [19, 27, 23],
