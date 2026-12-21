@@ -73,7 +73,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
     npm run deploy       puts a build on the `deploy` branch, for the live site
 
 - Most tests are of the rules, with two players in different rooms as well as one alone. `test/sim/story.test.ts`
-  plays the whole story with every ending, and `e2e/story.spec.ts` once in two real browser windows.
+  plays the whole story with every ending. Browser tests check only what needs a browser: drawing, input, sound,
+  saving and real links. `e2e/lobby.spec.ts` plays a little in two windows, which show the same of every step.
 - With `?e2e`, a development build lets browser tests read the state. `?poses` shows everybody in every pose.
 - `scripts/perf-inn.mjs` measures how long frames take.
 - `electron/main.js` opens the game in a desktop window, and `npm run build:electron` packages it.

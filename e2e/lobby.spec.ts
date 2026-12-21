@@ -1,5 +1,6 @@
 import type {} from "@/src/newGame"
-import { expect } from "@playwright/test"
+import type { GameState } from "@/src/sim/state"
+import { expect, type Page } from "@playwright/test"
 import { host, press, status, test } from "./helpers/friends"
 import { LOOPBACK } from "./helpers/localNetwork"
 import {
@@ -9,11 +10,47 @@ import {
   goToLobby,
   hasStarted,
   hookOf,
+  roomOf,
   skipScene,
   walkUpTo,
 } from "./helpers/newGame"
 
 test.use({ launchOptions: { args: LOOPBACK } })
+
+/**
+ * Keeps every state that a page shows, for `statesSeen`. Asking for them drives
+ * the game's loop too, so trouble that only comes from slow frames stays hidden.
+ */
+const keepStates = () => {
+  const kept = new Map<number, GameState>()
+  Object.assign(window, { __statesKept: kept })
+  // More often than there are states
+  setInterval(() => {
+    const state = window.__newGameTestApi?.getState()
+    if (state) kept.set(state.step, state)
+  }, 10)
+}
+
+/** Every state that a page has shown so far, by its step. */
+const statesSeen = async (page: Page) => {
+  const states = await page.evaluate(() =>
+    JSON.stringify([
+      ...(
+        window as unknown as { __statesKept: Map<number, GameState> }
+      ).__statesKept.values(),
+    ]),
+  )
+  return new Map(
+    (JSON.parse(states) as GameState[]).map((state) => [state.step, state]),
+  )
+}
+
+/** Window 2 shows its own player where they will be, ahead of window 1. */
+const withoutPlaceOf2 = ({ players, ...state }: GameState) => {
+  const [one, { place: _, ...two }] = players
+  void _
+  return { ...state, players: [one, two] }
+}
 
 test("the menu reaches for nobody", async ({ openPage, context, network }) => {
   const asked: string[] = []
@@ -107,8 +144,10 @@ test.describe("with a friend", () => {
   test.describe.configure({ timeout: 120_000 })
 
   test("two meet by a link, play, and keep their place", async ({
+    context,
     openPage,
   }) => {
+    await context.addInitScript(keepStates)
     const ana = await openPage()
     const link = await host(ana)
     const bo = await openPage(link)
@@ -137,6 +176,19 @@ test.describe("with a friend", () => {
     await expect.poll(() => getRoom(ana, "p2")).toBe("hallway")
     await goToHallway(ana)
     await expect.poll(() => getRoom(bo)).toBe("hallway")
+
+    // Whatever both windows showed of the same step was the same. Either skips
+    // some while it is busy drawing, and on a slow computer many, but they
+    // share some from after Bo went out.
+    const [one, two] = await Promise.all([statesSeen(ana), statesSeen(bo)])
+    const shared = [...two.keys()].filter((step) => one.has(step))
+    const isOut = (state: GameState) =>
+      roomOf(state.players[1].place) !== "manager-room"
+    expect(shared.some((step) => isOut(one.get(step)!))).toBe(true)
+    for (const step of shared)
+      expect(withoutPlaceOf2(two.get(step)!), `step ${step}`).toEqual(
+        withoutPlaceOf2(one.get(step)!),
+      )
 
     // The link is in the address, and one press leads back to the same place.
     await bo.reload()

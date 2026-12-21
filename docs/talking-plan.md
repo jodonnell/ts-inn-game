@@ -31,8 +31,8 @@ you leave unanswered stays there to be seen.
 
 ## Items
 
-Each is a commit, test first, and the story test for two players (`e2e/story.spec.ts`) changes with it. After
-each the game can be played as before.
+Each is a commit, test first, and the story tests (`test/sim/story.test.ts`) change with it. After each the game
+can be played as before.
 
 - [ ] 1 **Sentences.** Each line in `src/ui/words.ts` becomes a list of short sentences, in English and Spanish.
       The box still shows them all, joined, so nothing changes on screen.

@@ -74,8 +74,8 @@ and `=` the front desk. One character is a tile.
 
 ## Items
 
-Each is a PR, test first. The story tests for one and two players (`test/sim/story.test.ts`,
-`e2e/story.spec.ts`) pass after each.
+Each is a PR, test first. The story tests for one and two players (`test/sim/story.test.ts`) pass after
+each.
 
 - [x] 1 **Doors in a front wall.** One can be in the wall at the front of a room, facing north, and is drawn in
       that low wall, cut like a door in a right wall. No room has one yet: a test world shows it.
