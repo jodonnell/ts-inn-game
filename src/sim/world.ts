@@ -393,13 +393,19 @@ const withDoorways = (
 const nearHalf = (
   { facing = "south" }: Door,
   { x, y, width, height }: Rect,
-): Rect =>
-  ({
-    south: { x, y: y + height / 2, width, height: height / 2 },
-    north: { x, y, width, height: height / 2 },
-    east: { x: x + width / 2, y, width: width / 2, height },
-    west: { x, y, width: width / 2, height },
-  })[facing]
+): Rect => {
+  // Often, as it is asked on every step: so only the one wanted is made
+  switch (facing) {
+    case "south":
+      return { x, y: y + height / 2, width, height: height / 2 }
+    case "north":
+      return { x, y, width, height: height / 2 }
+    case "east":
+      return { x: x + width / 2, y, width: width / 2, height }
+    case "west":
+      return { x, y, width: width / 2, height }
+  }
+}
 
 const buildRoom = (plan: RoomPlan, config: Config): RoomMap => {
   const corner = pointToUnits(plan.at, config)
@@ -610,16 +616,15 @@ export const findRoom = (
   place: Point,
 ): string | undefined => {
   const all = Object.entries(rooms)
-  const onFloor = all.find(([, room]) =>
+  // Each only if the one before found nothing, as it is asked on every step
+  return (all.find(([, room]) =>
     room.floors.some((floor) => isOn(place, floor)),
-  )
-  const inDoorway = all.find(([, room]) =>
-    room.doors.some(
-      (door) => door.doorway && isOn(place, nearHalf(door, door.doorway)),
-    ),
-  )
-  return (onFloor ??
-    inDoorway ??
+  ) ??
+    all.find(([, room]) =>
+      room.doors.some(
+        (door) => door.doorway && isOn(place, nearHalf(door, door.doorway)),
+      ),
+    ) ??
     all.find(([, room]) => isOn(place, room)))?.[0]
 }
 
