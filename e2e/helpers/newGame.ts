@@ -73,10 +73,15 @@ export const startNewGame = async (page: Page, search = "") => {
   await hasStarted(page)
 }
 
-/** Waits until there is a game in the page. */
+/**
+ * Waits until there is a game in the page. Building the inn without a graphics
+ * card takes a few seconds on a busy computer: more than the 5 s of a poll.
+ */
 export const hasStarted = (page: Page) =>
   expect
-    .poll(() => page.evaluate(() => Boolean(window.__newGameTestApi)))
+    .poll(() => page.evaluate(() => Boolean(window.__newGameTestApi)), {
+      timeout: 15_000,
+    })
     .toBe(true)
 
 /** How long the picture goes on changing after the scene, with room to spare. */
