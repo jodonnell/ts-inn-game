@@ -9,6 +9,7 @@ import {
   FRIEND_IDS,
   localeOf,
   LOCALES,
+  LONGEST_SENTENCE,
   MENU_IDS,
   PROBLEM_IDS,
   SAVE_PROBLEM_IDS,
@@ -58,6 +59,41 @@ describe.each(LOCALES)("the words in %s", (locale) => {
   it("name what the guest pays for their room, whichever it is", () => {
     for (const paid of [50, 90])
       expect(words.line("assigned", { ...ABOUT, paid })).toContain(` ${paid} `)
+  })
+})
+
+describe.each(LOCALES)("the sentences of guests in %s", (locale) => {
+  const words = createWords(locale)
+  const wrongs = ["bed", "floor", "both"] as const
+  // Every line, with each complaint, and with money back and without.
+  const everySaid = [
+    ...lineIds.map((id) => [id, ABOUT] as const),
+    ...wrongs.map((wrong) => ["complaint", { ...ABOUT, wrong }] as const),
+    ["reassigned", { ...ABOUT, gotBack: 40 }] as const,
+  ]
+
+  it("each fit on one line over a head", () => {
+    for (const [id, about] of everySaid)
+      for (const sentence of words.sentences(id, about))
+        expect(sentence.length).toBeLessThanOrEqual(LONGEST_SENTENCE)
+    expect(words.sentences("needsRoom", ABOUT).length).toBeGreaterThan(1)
+  })
+
+  it("are all shown together in the box, as the line was", () => {
+    for (const [id, about] of everySaid)
+      expect(words.sentences(id, about).join(" ")).toBe(words.line(id, about))
+  })
+
+  it("end with what a guest asks, when they want an answer", () => {
+    const asks = {
+      en: ["Do you have a room?", "I can't sleep in there like that."],
+      es: ["¿Tiene una habitación?", "Así no puedo dormir ahí."],
+    }[locale]
+    expect(words.sentences("needsRoom", ABOUT).at(-1)).toBe(asks[0])
+    for (const wrong of wrongs)
+      expect(words.sentences("complaint", { ...ABOUT, wrong }).at(-1)).toBe(
+        asks[1],
+      )
   })
 })
 

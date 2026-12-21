@@ -173,13 +173,24 @@ type FriendId = (typeof FRIEND_IDS)[number]
 
 type Texts<Id extends string> = Readonly<Record<Id, string>>
 
+/**
+ * The most letters in a sentence that a guest says, so that it fits on one
+ * line over their head.
+ */
+export const LONGEST_SENTENCE = 45
+
+/** What a guest says, a sentence at a time. A longer one is split. */
+type Sentences = readonly string[]
+type Said<Id extends string> = Readonly<Record<Id, Sentences>>
+
 /** Every word in one language. Leaving any of it out is a type error. */
 type Language = Readonly<{
-  line: Texts<Exclude<LineId, "complaint">>
+  /** What a guest asks for is the last sentence, to be seen when they stop. */
+  line: Said<Exclude<LineId, "complaint">>
   /** What a guest complains of. */
-  complaint: Texts<Wrong>
+  complaint: Said<Wrong>
   /** The line `reassigned` of someone who got money back. */
-  paidBack: string
+  paidBack: Sentences
   choice: Texts<ChoiceId>
   report: Texts<ReportId>
   /** Why a guest's stay has its stars. */
@@ -238,35 +249,76 @@ export type Locale = (typeof LOCALES)[number]
 const LANGUAGES: Readonly<Record<Locale, Language>> = {
   en: {
     line: {
-      needsRoom:
-        "That storm flooded the road. I'm soaked through and haven't slept all night. Do you have a room?",
-      willWait: "Thank you. I'll wait here for the key.",
-      willWaitLonger:
-        "The master bedroom? That sounds lovely. I don't mind waiting here until it's ready.",
-      choosesMaster:
-        "How kind of you to ask! Then I'd love the master bedroom. I can wait until it's ready.",
-      turnedAway:
-        "I understand. I'll keep walking and hope somewhere else has space.",
-      assigned:
-        "Thank you for the key. Here is {{paid}} for the room. I can finally get some rest.",
-      reassigned:
-        "Thank you for the other room. Here is the old key for the rack. I'm glad I can finally rest.",
-      willWaitUntilReady:
-        "All right. I'll wait here, but please don't take too long.",
-      willLookAgain: "Thank you. Then I'll go and have another look.",
-      isBetter:
-        "That's much better. Thank you for making it up. Now I can finally rest.",
-      settledIn:
-        "I'm just glad to be out of that storm. Now all I want is to sleep.",
+      needsRoom: [
+        "That storm flooded the road.",
+        "I'm soaked through",
+        "and haven't slept all night.",
+        "Do you have a room?",
+      ],
+      willWait: ["Thank you.", "I'll wait here for the key."],
+      willWaitLonger: [
+        "The master bedroom?",
+        "That sounds lovely.",
+        "I don't mind waiting here until it's ready.",
+      ],
+      choosesMaster: [
+        "How kind of you to ask!",
+        "Then I'd love the master bedroom.",
+        "I can wait until it's ready.",
+      ],
+      turnedAway: [
+        "I understand.",
+        "I'll keep walking",
+        "and hope somewhere else has space.",
+      ],
+      assigned: [
+        "Thank you for the key.",
+        "Here is {{paid}} for the room.",
+        "I can finally get some rest.",
+      ],
+      reassigned: [
+        "Thank you for the other room.",
+        "Here is the old key for the rack.",
+        "I'm glad I can finally rest.",
+      ],
+      willWaitUntilReady: [
+        "All right.",
+        "I'll wait here,",
+        "but please don't take too long.",
+      ],
+      willLookAgain: ["Thank you.", "Then I'll go and have another look."],
+      isBetter: [
+        "That's much better.",
+        "Thank you for making it up.",
+        "Now I can finally rest.",
+      ],
+      settledIn: [
+        "I'm just glad to be out of that storm.",
+        "Now all I want is to sleep.",
+      ],
     },
     complaint: {
-      bed: "Excuse me, but the bed wasn't made. I can't sleep in there like that.",
-      floor:
-        "Excuse me, but there was still stuff on the floor. I can't sleep in there like that.",
-      both: "Excuse me, but the bed wasn't made, and there was still stuff on the floor. I can't sleep in there like that.",
+      bed: [
+        "Excuse me, but the bed wasn't made.",
+        "I can't sleep in there like that.",
+      ],
+      floor: [
+        "Excuse me,",
+        "but there was still stuff on the floor.",
+        "I can't sleep in there like that.",
+      ],
+      both: [
+        "Excuse me, but the bed wasn't made,",
+        "and there was still stuff on the floor.",
+        "I can't sleep in there like that.",
+      ],
     },
-    paidBack:
-      "Thank you for the other room, and for the {{gotBack}} back. Here is the old key for the rack. I'm glad I can finally rest.",
+    paidBack: [
+      "Thank you for the other room,",
+      "and for the {{gotBack}} back.",
+      "Here is the old key for the rack.",
+      "I'm glad I can finally rest.",
+    ],
     choice: {
       offerRoom1: "Room 1 is ready now. 50.",
       offerMaster: "The master bedroom, if you can wait. 90.",
@@ -521,35 +573,80 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
   },
   es: {
     line: {
-      needsRoom:
-        "La tormenta inundó el camino. Estoy empapado y no he dormido en toda la noche. ¿Tiene una habitación?",
-      willWait: "Gracias. Esperaré la llave aquí.",
-      willWaitLonger:
-        "¿La habitación principal? Suena de maravilla. No me importa esperar aquí hasta que esté lista.",
-      choosesMaster:
-        "¡Qué amable de su parte preguntarme! Entonces me encantaría la habitación principal. Puedo esperar hasta que esté lista.",
-      turnedAway:
-        "Entiendo. Seguiré caminando y espero que haya sitio en otro lugar.",
-      assigned:
-        "Gracias por la llave. Aquí tiene {{paid}} por la habitación. Por fin podré descansar.",
-      reassigned:
-        "Gracias por la otra habitación. Aquí tiene la llave anterior para el tablero. Por fin podré descansar.",
-      willWaitUntilReady:
-        "Está bien. Esperaré aquí, pero no tarde demasiado, por favor.",
-      willLookAgain: "Gracias. Entonces iré a verla otra vez.",
-      isBetter:
-        "Así está mucho mejor. Gracias por prepararla. Por fin podré descansar.",
-      settledIn:
-        "Me alegro de estar a salvo de esa tormenta. Ahora solo quiero dormir.",
+      needsRoom: [
+        "La tormenta inundó el camino.",
+        "Estoy empapado",
+        "y no he dormido en toda la noche.",
+        "¿Tiene una habitación?",
+      ],
+      willWait: ["Gracias.", "Esperaré la llave aquí."],
+      willWaitLonger: [
+        "¿La habitación principal?",
+        "Suena de maravilla.",
+        "No me importa esperar aquí",
+        "hasta que esté lista.",
+      ],
+      choosesMaster: [
+        "¡Qué amable de su parte preguntarme!",
+        "Entonces me encantaría",
+        "la habitación principal.",
+        "Puedo esperar hasta que esté lista.",
+      ],
+      turnedAway: [
+        "Entiendo.",
+        "Seguiré caminando",
+        "y espero que haya sitio en otro lugar.",
+      ],
+      assigned: [
+        "Gracias por la llave.",
+        "Aquí tiene {{paid}} por la habitación.",
+        "Por fin podré descansar.",
+      ],
+      reassigned: [
+        "Gracias por la otra habitación.",
+        "Aquí tiene la llave anterior",
+        "para el tablero.",
+        "Por fin podré descansar.",
+      ],
+      willWaitUntilReady: [
+        "Está bien.",
+        "Esperaré aquí,",
+        "pero no tarde demasiado, por favor.",
+      ],
+      willLookAgain: ["Gracias.", "Entonces iré a verla otra vez."],
+      isBetter: [
+        "Así está mucho mejor.",
+        "Gracias por prepararla.",
+        "Por fin podré descansar.",
+      ],
+      settledIn: [
+        "Me alegro de estar a salvo de esa tormenta.",
+        "Ahora solo quiero dormir.",
+      ],
     },
     complaint: {
-      bed: "Disculpe, pero la cama estaba sin hacer. Así no puedo dormir ahí.",
-      floor:
-        "Disculpe, pero había cosas tiradas por el suelo. Así no puedo dormir ahí.",
-      both: "Disculpe, pero la cama estaba sin hacer y había cosas tiradas por el suelo. Así no puedo dormir ahí.",
+      bed: [
+        "Disculpe, pero la cama estaba sin hacer.",
+        "Así no puedo dormir ahí.",
+      ],
+      floor: [
+        "Disculpe,",
+        "pero había cosas tiradas por el suelo.",
+        "Así no puedo dormir ahí.",
+      ],
+      both: [
+        "Disculpe, pero la cama estaba sin hacer",
+        "y había cosas tiradas por el suelo.",
+        "Así no puedo dormir ahí.",
+      ],
     },
-    paidBack:
-      "Gracias por la otra habitación y por devolverme {{gotBack}}. Aquí tiene la llave anterior, para el tablero. Por fin podré descansar.",
+    paidBack: [
+      "Gracias por la otra habitación",
+      "y por devolverme {{gotBack}}.",
+      "Aquí tiene la llave anterior,",
+      "para el tablero.",
+      "Por fin podré descansar.",
+    ],
     choice: {
       offerRoom1: "La habitación 1 ya está lista. 50.",
       offerMaster: "La habitación principal, si puede esperar. 90.",
@@ -823,12 +920,21 @@ export const createWords = (locale: Locale) => {
     lng: locale,
     resources: { [locale]: { translation: LANGUAGES[locale] } },
   })
+  /** What a guest says, a sentence at a time. */
+  const sentences = (id: LineId, { wrong, ...money }: AboutGuest) => {
+    const isPaidBack = id === "reassigned" && money.gotBack > 0
+    const key =
+      id === "complaint"
+        ? `complaint.${wrong}`
+        : isPaidBack
+          ? "paidBack"
+          : `line.${id}`
+    return i18n.t(key, { ...money, returnObjects: true }) as Sentences
+  }
   return {
-    line: (id: LineId, { wrong, ...money }: AboutGuest) => {
-      if (id === "complaint") return i18n.t(`complaint.${wrong}`)
-      const isPaidBack = id === "reassigned" && money.gotBack > 0
-      return i18n.t(isPaidBack ? "paidBack" : `line.${id}`, money)
-    },
+    sentences,
+    /** All that a guest says at once, as the box shows it. */
+    line: (id: LineId, about: AboutGuest) => sentences(id, about).join(" "),
     choice: (id: ChoiceId, other: OtherRoom | null) =>
       i18n.t(`choice.${id}`, { ...other }),
     report: (id: ReportId) => i18n.t(`report.${id}`),

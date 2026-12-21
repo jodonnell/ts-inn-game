@@ -238,3 +238,9 @@
   none, which no room the world check lets through has, they stay where they were. Default: so.
 - (3) Should the test of the story in a moved inn play every ending of `test/sim/story.test.ts`? It plays the two
   save stories and the guest turned away, in about 5 s; every ending would add about 13 s for each move. Default: no.
+
+## Talking plan
+
+- (1) Long guest sentences are split at a comma or an "and" with the same words, so some pieces over a head are
+  fragments: "I'm soaked through" / "and haven't slept all night." Should they be reworded into whole sentences
+  ("I'm soaked through." / "I haven't slept all night.")? Default: no rewording, so the box reads as before.

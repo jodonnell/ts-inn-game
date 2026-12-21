@@ -41,11 +41,13 @@ you leave unanswered stays there to be seen.
 Each is a commit, test first, and the story tests (`test/sim/story.test.ts`) change with it. After each the game
 can be played as before.
 
-- [ ] 1 **Sentences.** Each line in `src/ui/words.ts` becomes a list of short sentences, in English and Spanish.
+- [x] 1 **Sentences.** Each line in `src/ui/words.ts` becomes a list of short sentences, in English and Spanish.
       The box still shows them all, joined, so nothing changes on screen.
 
       - A sentence should fit on one line over a head: about 45 characters at most. Long ones get split.
       - The question a guest asks is the last sentence of its line, so that it is what you see when they stop.
+      - Built: long sentences were split at a comma or an "and", with the same words, so the box reads as before.
+        Some pieces are fragments ("and haven't slept all night.").
 
 - [ ] 2 **Words over the guest's head.** The guest's line leaves the box, which keeps only the answers. A sentence
       types out over the head, with `overPerson` in `src/ui/Floating.tsx`, rises and fades; the next follows.
