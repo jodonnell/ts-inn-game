@@ -1,6 +1,8 @@
 import { Howl, Howler } from "howler"
 import bell from "@/assets/sfx/bell.mp3"
 import buzz from "@/assets/sfx/buzz.wav"
+import creak from "@/assets/sfx/creak.wav"
+import latch from "@/assets/sfx/latch.wav"
 import rumble from "@/assets/sfx/rumble.wav"
 import rustle from "@/assets/sfx/rustle.wav"
 import thunderclap from "@/assets/sfx/thunderclap.wav"
@@ -21,6 +23,9 @@ const SOUNDS = {
   buzz: { src: buzz, volume: 0.4, patience: 500 },
   // Something picked up, made by scripts/make-rustle.mjs
   rustle: { src: rustle, volume: 0.4, patience: 250 },
+  // A door that swings open and shut, made by scripts/make-door.mjs
+  creak: { src: creak, volume: 0.4, patience: 250 },
+  latch: { src: latch, volume: 0.45, patience: 250 },
 } satisfies Record<Sound, object>
 
 /**
@@ -107,6 +112,8 @@ export const createSounds = (): Sounds => {
     rumble: load(SOUNDS.rumble),
     buzz: load(SOUNDS.buzz),
     rustle: load(SOUNDS.rustle),
+    creak: load(SOUNDS.creak),
+    latch: load(SOUNDS.latch),
   }
 
   // Safari may allow sound only if it is asked within the press that starts the

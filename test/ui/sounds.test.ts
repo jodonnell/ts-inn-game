@@ -83,6 +83,18 @@ describe("createSounds", () => {
     expect(volume).toBeLessThan(Howl.of("thunderclap").options.volume!)
   })
 
+  it.each(["creak", "latch"] as const)(
+    "plays the %s of a door softly",
+    async (sound) => {
+      sounds = createSounds()
+      sounds.play(sound)
+      await wait()
+      expect(Howl.started).toEqual([sound])
+      const { volume } = Howl.of(sound).options
+      expect(volume).toBeLessThan(Howl.of("thunderclap").options.volume!)
+    },
+  )
+
   it("rustles for nothing that was picked up a while ago", async () => {
     const context = (Howler.ctx = new FakeContext(true))
     sounds = createSounds()
@@ -383,7 +395,7 @@ describe("createSounds", () => {
     await setHidden(false)
     expect(Howl.started).toEqual([])
     expect(Howl.all.map(({ isUnloaded }) => isUnloaded)).toEqual(
-      Array(5).fill(true),
+      Array(7).fill(true),
     )
   })
 })

@@ -25,16 +25,22 @@ const REACH = 60
 
 export type Surroundings = Readonly<{
   object: Object3D
-  /** Goes around this room from now on. */
-  moveTo: (room: RoomMap) => void
+  /** Goes around these rooms from now on, the first in the middle. */
+  moveTo: (rooms: readonly RoomMap[]) => void
   /** `seconds` is how long it has rained, for the rain to fall by. */
   follow: (daylight: Daylight, seconds: number) => void
   /** Frees its material. Its shape is freed with all others of the scene. */
   dispose: () => void
 }>
 
-export const createSurroundings = (rooms: readonly RoomMap[]): Surroundings => {
-  const most = Math.max(1, ...rooms.map(({ floors }) => floors.length))
+/** `sets` are the rooms that can be in view at once. */
+export const createSurroundings = (
+  sets: readonly (readonly RoomMap[])[],
+): Surroundings => {
+  const most = Math.max(
+    1,
+    ...sets.map((rooms) => rooms.flatMap(({ floors }) => floors).length),
+  )
   const uniforms = {
     /** The middle of each floor with the walls around it, and half its size. */
     uFloors: { value: Array.from({ length: most }, () => new Vector4()) },
@@ -106,9 +112,10 @@ export const createSurroundings = (rooms: readonly RoomMap[]): Surroundings => {
   object.raycast = () => {}
   return {
     object,
-    moveTo({ floors }) {
+    moveTo(rooms) {
+      const floors = rooms.flatMap((room) => room.floors)
       uniforms.uFloors.value.forEach((value, index) => {
-        // A room with fewer has its last one again.
+        // Fewer have their last one again.
         const floor = floors[Math.min(index, floors.length - 1)]
         const start = toSpace(floor)
         const half = toSpace({ x: floor.width / 2, y: floor.height / 2 })

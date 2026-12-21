@@ -5,7 +5,14 @@ import { areaOf, around, inset, overlap } from "./areas"
 import { FURNITURE } from "./furniture"
 import { hangingShapes } from "./hangings"
 import { ornamentShapes } from "./ornaments"
-import { MOULDING, TRIM, wallShapes } from "./panelling"
+import { partsByWall } from "./inView"
+import {
+  MOULDING,
+  TRIM,
+  wallBodies,
+  wallFaceShapes,
+  wallShapes,
+} from "./panelling"
 import type { Pattern } from "./patterns"
 import { rugsOf } from "./rugs"
 import {
@@ -20,7 +27,14 @@ import {
   type Area,
 } from "./shapes"
 import { WALL_THICKNESS } from "./view"
-import { DOOR, doorPlaces, frontPanes, type DoorPlace } from "./walls"
+import {
+  DOOR,
+  doorPlaces,
+  frontPanes,
+  wallPieces,
+  type DoorPlace,
+  type SharedWall,
+} from "./walls"
 
 /*
  * Everything in a room that never changes, in plain shapes.
@@ -388,6 +402,8 @@ type HungLeaf = Readonly<{
   id: string
   pivot: Group
   turn: number
+  /** It leads into a room that is drawn while it is open. */
+  isThrough: boolean
   /** Shown while it is open. */
   opening?: Mesh
 }>
@@ -395,29 +411,63 @@ type HungLeaf = Readonly<{
 /** The leaves of the doors of each room that is built. */
 const doorsOf = new WeakMap<Group, readonly HungLeaf[]>()
 
+/** The groups of each wall that a room shares, by the id of its door. */
+type SharedParts = Readonly<{
+  id: string
+  side: Group
+  wall: Group
+  through: Group
+}>
+
+const partsOf = new WeakMap<Group, readonly SharedParts[]>()
+
 /** What lies or hangs so flat that its shadow would hardly be seen. */
 const SHADOWLESS = ["floor", "rugs", "hangings"]
 
-/** A room as it stands at any time, in meshes named for what they show. */
+/**
+ * Under a doorway, between the sills of its two rooms and a little lower, for
+ * when one sees through it.
+ */
+const thresholdShape = (doorway: Area) =>
+  cover(
+    block(doorway, -0.06, 0.05 + SILL.height, SILL.color, 0),
+    "wood",
+    0.8,
+    doorway.depth > doorway.width,
+  )
+
+/**
+ * A room as it stands at any time, in meshes named for what they show. Each
+ * wall it shares with the room beyond a door has groups of its own, by the id
+ * of the door: `side` with what is on it, `wall` with the wall as this room
+ * has it, and `through` with the whole wall as this room cuts it, with a way
+ * through. See `showDoors`.
+ */
 export const buildRoom = (
   room: RoomMap,
   material: Material,
   config = CONFIG,
+  shared: readonly SharedWall[] = [],
 ): Group => {
   const { scenery } = room
   const drawings = doorPlaces(room, config).map((door) => ({
     door,
     drawing: drawDoor(door),
   }))
+  const { apart, on } = partsByWall(room, shared, config)
+  const walls = wallPieces(room, shared, config)
+  const isShared = (id?: string) => shared.some((each) => each.id === id)
   // What is in front comes first, so that little is drawn and then hidden.
   const parts = {
     furniture: [...room.furniture, ...scenery.standing].flatMap((piece) =>
       FURNITURE[piece.kind](areaOf(piece, config)),
     ),
     ornaments: ornamentShapes(room),
-    hangings: hangingShapes(room),
-    doors: drawings.flatMap(({ drawing }) => drawing.fixed),
-    walls: wallShapes(room, config),
+    hangings: hangingShapes(apart),
+    doors: drawings
+      .filter(({ door }) => !isShared(door.id))
+      .flatMap(({ drawing }) => drawing.fixed),
+    walls: wallShapes(room, config, walls.plain),
     rugs: rugsOf(
       scenery.rugs.map((rug) => ({
         ...{ kind: rug.kind, area: areaOf(rug, config) },
@@ -431,20 +481,58 @@ export const buildRoom = (
   const group = new Group()
   const leaves: HungLeaf[] = []
   doorsOf.set(group, leaves)
-  for (const [name, shapes] of Object.entries(parts)) {
-    if (shapes.length === 0) continue
-    const isFlat = SHADOWLESS.includes(name)
-    const shape = join(shapes)
-    const mesh = new Mesh(isFlat ? facingCamera(shape) : shape, material)
-    mesh.name = name
-    mesh.castShadow = !isFlat
-    mesh.receiveShadow = true
-    // So that the graphics card can take it in before it is in view.
-    mesh.frustumCulled = false
-    group.add(mesh)
+  const addParts = (
+    to: Group,
+    pieces: Readonly<Record<string, BufferGeometry[]>>,
+  ) => {
+    for (const [name, shapes] of Object.entries(pieces)) {
+      if (shapes.length === 0) continue
+      const isFlat = SHADOWLESS.includes(name)
+      const shape = join(shapes)
+      const mesh = new Mesh(isFlat ? facingCamera(shape) : shape, material)
+      mesh.name = name
+      mesh.castShadow = !isFlat
+      mesh.receiveShadow = true
+      // So that the graphics card can take it in before it is in view.
+      mesh.frustumCulled = false
+      to.add(mesh)
+    }
   }
-  for (const { door, drawing } of drawings) {
+  addParts(group, parts)
+  const others = [...walls.plain, ...Object.values(walls.thin).flat()]
+  const sharedParts: SharedParts[] = []
+  for (const { id } of shared) {
+    const named = (name: string) => {
+      const part = new Group()
+      part.name = `${name} ${id}`
+      group.add(part)
+      return part
+    }
+    const doorway = room.doors.find((door) => door.id === id)?.doorway
+    const side = named("side")
+    addParts(side, {
+      hangings: hangingShapes(on[id]),
+      doors: drawings
+        .filter(({ door }) => door.id === id)
+        .flatMap(({ drawing }) => drawing.fixed),
+      walls: wallFaceShapes(room, config, walls.thin[id]),
+    })
+    const wall = named("wall")
+    addParts(wall, {
+      walls: wallBodies(room, config, walls.thin[id], others),
+    })
+    const through = named("through")
+    through.visible = false
+    addParts(through, {
+      walls: wallBodies(room, config, walls.thick[id], others),
+      floor: doorway ? [thresholdShape(areaOf(doorway, config))] : [],
+    })
+    sharedParts.push({ id, side, wall, through })
+  }
+  partsOf.set(group, sharedParts)
+  for (const [index, { door, drawing }] of drawings.entries()) {
     const { id } = door
+    const isThrough = room.doors[index]?.doorway !== undefined
     const { leaf: turning } = drawing
     if (id === undefined || !turning) continue
     const pivot = new Group()
@@ -457,7 +545,7 @@ export const buildRoom = (
       opening.frustumCulled = false
       group.add(opening)
     }
-    leaves.push({ id, pivot, turn: turning.turn, opening })
+    leaves.push({ id, pivot, turn: turning.turn, isThrough, opening })
     const leaf = new Mesh(join(turning.shapes), material)
     leaf.name = "leaf"
     leaf.castShadow = true
@@ -469,17 +557,41 @@ export const buildRoom = (
   return group
 }
 
+/**
+ * How a door of a room is seen: from that room, with the room beyond drawn
+ * while it is open; from the room beyond, which draws the door instead; or with
+ * nothing drawn beyond it.
+ */
+export type DoorSide = "own" | "beyond" | "apart"
+
 /** Sets every door of a built room open or shut, as these say, at once. */
 export const showDoors = (
   room: Group,
   doors: Readonly<Record<string, boolean>>,
+  sideOf: (id: string) => DoorSide = () => "apart",
+  /** How far each door has swung open, from 0 to 1, if it is swinging. */
+  openOf: (id: string) => number = (id) => (doors[id] === true ? 1 : 0),
 ) => {
   const leaves = doorsOf.get(room) ?? []
+  const parts = partsOf.get(room) ?? []
   // Every frame, so with nothing made anew
-  for (let i = 0; i < leaves.length; i += 1) {
-    const { id, pivot, turn, opening } = leaves[i]
+  for (let i = 0; i < parts.length; i += 1) {
+    const { id, side: things, wall, through } = parts[i]
     const isOpen = doors[id] === true
-    pivot.rotation.y = isOpen ? turn : 0
-    if (opening) opening.visible = isOpen
+    const side = isOpen ? sideOf(id) : "apart"
+    things.visible = side !== "beyond"
+    wall.visible = side === "apart"
+    through.visible = side === "own"
+  }
+  for (let i = 0; i < leaves.length; i += 1) {
+    const { id, pivot, turn, isThrough, opening } = leaves[i]
+    const isOpen = doors[id] === true
+    const side = sideOf(id)
+    pivot.visible = side !== "beyond"
+    pivot.rotation.y = turn * openOf(id)
+    // Dark only where nothing is drawn behind it, also as it swings shut
+    const isDrawnBehind =
+      isOpen && (side === "beyond" || (side === "own" && isThrough))
+    if (opening) opening.visible = openOf(id) > 0 && !isDrawnBehind
   }
 }

@@ -213,7 +213,8 @@ Poses as pure, tested functions, as in `acting.ts`, with three.js only applying 
 
 ## Stage 6: moments
 
-- [ ] 6.1 **Doors that open,** with a quick fade between rooms, never delaying control.
+- [x] 6.1 **Doors that open,** with a quick fade between rooms, never delaying control.
+      Replaced by the one map (`docs/one-map-plan.md`): doors swing open and shut, and one walks from room to room.
 - [ ] 6.2 **Payoffs:** the bell shakes as it rings, coins at payment, a glint on a freshly made bed.
 - [ ] 6.3 **Camera:** a smooth follow, and a slight push in during conversations.
 

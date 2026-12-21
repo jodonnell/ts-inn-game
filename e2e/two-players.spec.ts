@@ -6,6 +6,7 @@ import {
   differenceOf,
   getPicture,
   getState,
+  frontOf,
   goIntoRoom,
   goToHallway,
   hasStarted,
@@ -48,7 +49,13 @@ test("two windows play together", async ({ context }) => {
   const start = await playersIn(one)
   expect(start.one.place).not.toEqual(start.two.place)
 
-  // Player 2 goes out of the bedroom, where both start.
+  // Player 2 goes out of the bedroom, where both start. They open its door
+  // first, as the lobby is seen through it.
+  await walkTo(two, frontOf("manager-room", "lobby"), "Open the door", "p2")
+  await two.keyboard.press("e")
+  await expect
+    .poll(async () => (await getState(two)).doors["lobby/manager-room"])
+    .toBe(true)
   await one.addStyleTag({ content: ".ui { visibility: hidden }" })
   // Rain falls and people breathe otherwise.
   await one.emulateMedia({ reducedMotion: "reduce" })

@@ -255,6 +255,44 @@ describe("the view of the game", () => {
     expect(setSize).toHaveBeenCalledTimes(times)
   })
 
+  it("glides into the room its player goes into, or cuts with reduced motion", () => {
+    const views: Picture["view"][] = []
+    createGameView({
+      world: innWorld,
+      playerId: "ann",
+      getFrame: () => frame,
+      container: document.body,
+      onDraw: (picture) => {
+        if (picture) views.push(picture.view)
+      },
+    })
+    const size = { width: 1280, height: 720 }
+    const [from, to] = [
+      state.players[0].place,
+      innWorld.guestRooms["room-1"].interiorEntrance,
+    ]
+    const [before, after] = [from, to].map((place) =>
+      viewFrom(innWorld, place, size),
+    )
+    const goTo = (place: typeof from) => {
+      const players = [{ id: "ann", place }, state.players[1]]
+      frame = { ...frame, current: { ...state, players } }
+    }
+    drawFrame(1000)
+    goTo(to)
+    drawFrame(1000)
+    expect(views.at(-1)!.centre).toEqual(before.centre)
+    drawFrame(1250)
+    expect(views.at(-1)!.centre).not.toEqual(before.centre)
+    expect(views.at(-1)!.centre).not.toEqual(after.centre)
+    drawFrame(1500)
+    expect(views.at(-1)!.centre).toEqual(after.centre)
+    reducedMotion = true
+    goTo(from)
+    drawFrame(1600)
+    expect(views.at(-1)!.centre).toEqual(before.centre)
+  })
+
   it("holds people still with reduced motion, from when it is asked for", () => {
     create()
     const [bed] = innWorld.rooms["room-2"].fixtures

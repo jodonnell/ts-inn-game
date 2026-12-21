@@ -93,9 +93,9 @@ export const createPoseScene = (world: World, page: number): InnScene => {
   scene.background = outside
   const surfaces = createSurfaces()
   const { material } = surfaces
-  const lights = createLights([hallway])
+  const lights = createLights([[hallway]])
   lights.light(material)
-  lights.moveTo(hallway)
+  lights.moveTo([hallway])
   const shine = createShine()
   const { pane, shade } = shine
   const everyone = new Group()

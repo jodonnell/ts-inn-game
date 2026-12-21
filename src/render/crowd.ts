@@ -78,11 +78,11 @@ export type Crowd = Readonly<{
   group: Group
   /** Figures that nobody uses yet. */
   spares: Group
-  /** Shows those in a room, for the player with this id. */
+  /** Shows those in these rooms, for the player with this id. */
   show: (
     frame: Frame,
     playerId: string,
-    map: string,
+    maps: readonly string[],
     reducedMotion: boolean,
   ) => void
   /** A key that changes hands now, and which of the two walk. */
@@ -243,7 +243,7 @@ export const createCrowd = (
     along: number,
     /** What they walk by themselves, if it isn't all that moves them. */
     ownWay: Frame["ownWay"],
-    map: string,
+    maps: readonly string[],
     reducedMotion: boolean,
   ) => {
     const { alpha, current } = frame
@@ -304,7 +304,7 @@ export const createCrowd = (
     const { x, z } = toSpace(placeBetween(before, place, along), 0, config)
     mesh.position.set(x, 0, z)
     mesh.rotation.set(0, member.heading, 0)
-    mesh.visible = here === map
+    mesh.visible = maps.includes(here)
 
     const [sin, cos] = [Math.sin(member.heading), Math.cos(member.heading)]
     /** Where a spot of the room is in their own space. */
@@ -361,7 +361,7 @@ export const createCrowd = (
 
   return {
     ...{ group, spares },
-    show(frame, playerId, map, reducedMotion) {
+    show(frame, playerId, maps, reducedMotion) {
       const { previous, current, alpha, ownAlpha = alpha, ownWay } = frame
       const { stepsPerSecond } = config
       const now = (current.step + frame.alpha) / stepsPerSecond
@@ -397,7 +397,7 @@ export const createCrowd = (
             frame,
             along,
             way,
-            map,
+            maps,
             reducedMotion,
           ] as const),
         )

@@ -11,14 +11,14 @@ players, and i18next has the words in English and Spanish.
 
 `main.ts` starts `src/newGame.ts`, which puts the parts together. Each folder may import only what is listed:
 
-| Folder         | What it is                                                     | May import                | Packages               |
-| -------------- | -------------------------------------------------------------- | ------------------------- | ---------------------- |
-| `src/sim/`     | The rules and their numbers: plain data in, plain data out     | nothing                   | none                   |
-| `src/net/`     | The connection, what goes over it, room codes                  | sim                       | peerjs                 |
-| `src/save/`    | Saved games and save codes                                     | sim                       |                        |
-| `src/session/` | Running a game: alone, host or guest; input; menu; autosave    | sim, net, save            |                        |
-| `src/render/`  | Draws the state in 3D                                          | sim                       | three                  |
-| `src/ui/`      | Menus, conversations, clock, words, sounds                     | all of the above          | react, howler, i18next |
+| Folder         | What it is                                                  | May import       | Packages               |
+| -------------- | ----------------------------------------------------------- | ---------------- | ---------------------- |
+| `src/sim/`     | The rules and their numbers: plain data in, plain data out  | nothing          | none                   |
+| `src/net/`     | The connection, what goes over it, room codes               | sim              | peerjs                 |
+| `src/save/`    | Saved games and save codes                                  | sim              |                        |
+| `src/session/` | Running a game: alone, host or guest; input; menu; autosave | sim, net, save   |                        |
+| `src/render/`  | Draws the state in 3D                                       | sim              | three                  |
+| `src/ui/`      | Menus, conversations, clock, words, sounds                  | all of the above | react, howler, i18next |
 
 All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports` in `eslint.config.js`), and
 `test/layerRules.test.ts` checks the lint rules.
@@ -27,13 +27,19 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
 
 - **`World`** is what never changes: rooms, walls, furniture, doors, markers, beds. It is plain data, written by
   hand in `rooms.ts`, and checked by `world.ts` when it is built.
-- **`GameState`** is everything that changes, for all rooms at once: players, guests, keys, mud, payments. It
+- **The inn is one place.** Its rooms sit side by side on one map, in one set of units, and share walls. Each door
+  between two rooms has an id (their names, sorted), and a doorway through the wall. Which room someone is in comes
+  from where they stand: the floor under them, or their half of a doorway.
+- **`GameState`** is everything that changes, for all rooms at once: players, guests, keys, mud, payments, which
+  doors are open. It
   is plain JSON, so it can be sent, saved and compared. Nothing derived and no words are in it.
 - **`tick(world, state, inputs, config)`** is one step, 20 a second. It returns a new state and leaves the old
   one alone. The same inputs always give the same game: no clock, no `Math.random`, only seeded numbers.
 - **Nobody is "the player".** Players and guests have ids, and each is in a room. The rules take any number.
 - **Units:** whole numbers, 3200 to a tile. All numbers that tune the game are in `config.ts`.
 - **What E does** is worked out in one place, `interaction.ts`, for both the action and its hint.
+- **Doors** open and close with E, and stay as they are left. Walls block everyone but where a door is open, and
+  nobody is moved from room to room: they walk. Guests open a closed door, go through and shut it behind them.
 - **Conversations** are lines and choices by id in `dialogue.ts`. The words are in `src/ui/words.ts`.
 
 ## Two players: `src/net/` and `src/session/`
@@ -56,8 +62,9 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
 
 ## Drawing and words: `src/render/` and `src/ui/`
 
-- `gameView.ts` draws the room its player is in, smoothed between the last two states. Shapes, textures and
-  light are made in code: there are no model or image files.
+- `gameView.ts` draws the room its player is in, and every room an open door joins to it, smoothed between the
+  last two states. The camera frames the room they are in and glides to the next as they walk in. A room behind
+  a closed door isn't drawn. Shapes, textures and light are made in code: there are no model or image files.
 - The view lowers its quality by itself where drawing is slow. With reduced motion, little moves by itself.
 - React shows the menus and what is over the inn. It only reads the state, and answers go back as input.
 - Every word is in `words.ts`, in both languages. The language is the browser's, or `?locale=es`.

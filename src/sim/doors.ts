@@ -108,3 +108,18 @@ export const passageTowards = (
   }
   return undefined
 }
+
+/**
+ * The rooms one sees: one's own, and every room that an open door joins to it.
+ * One's own room comes first, then the others in the order of its doors.
+ */
+export const roomsInView = (
+  { rooms }: Pick<World, "rooms">,
+  doors: Readonly<Record<string, boolean>>,
+  map: string,
+): readonly string[] => [
+  map,
+  ...rooms[map].doors
+    .filter(({ id, doorway }) => doorway && doors[id] === true)
+    .map(({ to }) => to.room),
+]
