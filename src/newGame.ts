@@ -26,7 +26,7 @@ import { createWords, localeOf } from "./ui/words"
 declare global {
   interface Window {
     /** For the browser tests, only with `?e2e`. */
-    __newGameTestApi?: { getState: () => GameState }
+    __newGameTestApi?: { getState: () => GameState; watch: Game["watch"] }
     /** What introduces two pages of a test, instead of a service outside. */
     __newGameTestBroker?: Broker
   }
@@ -69,7 +69,10 @@ const showGame = (
     onDraw: pictures.show,
   })
   if (isBrowserTest()) {
-    window.__newGameTestApi = { getState: () => game.getFrame().current }
+    window.__newGameTestApi = {
+      getState: () => game.getFrame().current,
+      watch: game.watch,
+    }
   }
   /** Nobody else waits for a game alone, so it stands still for the menu. */
   const isAlone = game.getFrame().current.players.length === 1
