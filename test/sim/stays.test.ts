@@ -44,6 +44,16 @@ describe("how the stay of a guest went", () => {
     expect(stayOf({ ...guest, waited: longWaitSteps - 1 })?.stars).toBe(4)
   })
 
+  it("is a star less, once, if they were ignored while they talked", () => {
+    expect(stayOf({ ...guest, ignored: true })).toEqual({
+      ...{ stars: 3, reasons: ["ignored"] },
+    })
+    const ignored = { ...CONFIG.stars, ignored: -2 }
+    expect(
+      stayOf({ ...guest, ignored: true }, { ...CONFIG, stars: ignored })?.stars,
+    ).toBe(2)
+  })
+
   it("has what each is worth in the config", () => {
     const stars = { ready: 3, couldChoose: 1.5, complained: -0.5, longWait: -1 }
     const config = { ...CONFIG, stars: { ...CONFIG.stars, ...stars } }

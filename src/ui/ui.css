@@ -804,6 +804,12 @@
   cursor: pointer;
 }
 
+/* "I'll be right with you", under the answers, as it is none of them */
+.answers .later {
+  width: auto;
+  margin-top: 0.45em;
+}
+
 .answers kbd {
   font: inherit;
   font-weight: 700;
@@ -945,6 +951,8 @@
 /* All of it at once, in a window as low as this */
 @media (max-height: 400px) {
   .report .note {
+    /* Wider, for fewer lines */
+    width: min(30em, 100%);
     gap: 0.45em;
     padding: 0.6em 1.2em 0.7em;
     font-size: 0.95em;

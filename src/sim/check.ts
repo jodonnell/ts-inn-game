@@ -87,11 +87,12 @@ const keyOf =
     typeof data === "string" && Object.hasOwn(record, data)
 
 /** The answers a player can give a guest, which closing the report is not. */
-const ANSWERS: Readonly<Record<string, true>> = Object.fromEntries(
-  Object.values(DIALOGUE).flatMap(({ choices }) =>
+const ANSWERS: Readonly<Record<string, true>> = Object.fromEntries([
+  ...Object.values(DIALOGUE).flatMap(({ choices }) =>
     choices.map(({ id }) => [id, true]),
   ),
-)
+  ["rightWithYou", true],
+])
 
 const isBoolean: Is<boolean> = (data) => typeof data === "boolean"
 const isTrue: Is<true> = (data) => data === true
@@ -105,7 +106,7 @@ const isPlan = keyOf<Guest["plan"]>({
 const WRONG: Readonly<Record<Wrong, 0>> = { bed: 0, floor: 0, both: 0 }
 const isWrong = keyOf(WRONG)
 const isReason = keyOf<Reason>({
-  ...{ couldChoose: 0, ...WRONG, longWait: 0, disturbed: 0 },
+  ...{ couldChoose: 0, ...WRONG, longWait: 0, disturbed: 0, ignored: 0 },
 })
 
 /**
@@ -181,8 +182,11 @@ export const stateOf = (
     wet: isBoolean,
     sinceMud: whole(0, config.mudEvery - 1),
     waited: orNull(whole(0, config.longWaitSteps)),
-    answer: maybe(keyOf<NonNullable<Guest["answer"]>>({ none: 0, given: 0 })),
+    answer: maybe(
+      keyOf<NonNullable<Guest["answer"]>>({ none: 0, given: 0, told: 0 }),
+    ),
     disturbed: maybe(isTrue),
+    ignored: maybe(isTrue),
     through: maybe(
       where(
         recordOf<NonNullable<Guest["through"]>>({

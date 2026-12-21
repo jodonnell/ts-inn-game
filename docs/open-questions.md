@@ -309,4 +309,19 @@
 - (7) A press of E that was still waiting to be a tap or a hold (beside mud) when a guest speaks up is spent: it
   does nothing once the talk ends. Should someone holding E to work not be asked until they let go? Default:
   they are asked, and the press is spent.
-
+- (8) Q is shown as a button under the answers, "Q I'll be right with you.", as the only hint for it, since E's
+  hint is only for screen readers. Is a button there right, or should Q be quieter? Default: the button.
+- (8) On a line without answers that is playing out (after an answer), Q does nothing, and walking off then
+  isn't ignoring, as the guest has been answered. Default: so.
+- (8) A told guest who is talked to with E says the short question ("A room, please?"). Default: short.
+- (8) Q and walking out of earshot in the same step: Q counts, and the guest isn't ignored. Default: so.
+- (8) The gamepad's Q is B (button 1), the only free face button next to A. Default: B.
+- (8) "How to play" doesn't tell of Q, as the button shows it while it can be used. Default: no.
+- (8) Ignoring is worth -1 once a stay, and shows last of the reasons. A guest who is ignored and then turned
+  away has no stay, so it counts for nothing. Default: so.
+- (8) The report in a window 400 px or less high is now up to 30em wide, so that the longest report (now with
+  "ignored") fits without scrolling. "disturbed" with all of those would still scroll a little there. Default:
+  so.
+- (8) Spanish: "Enseguida estoy con usted." and "Te fuiste mientras te estaba hablando." Right? Default: so.
+- (8) A talk ended by a door someone else shut counts as ignoring, as the talker had left the guest's room.
+  Default: so.

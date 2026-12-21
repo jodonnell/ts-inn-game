@@ -44,6 +44,15 @@ describe.each(LOCALES)("the words in %s", (locale) => {
     for (const text of all) expect(text).toMatch(/^\S+ .+[.?]$/)
   })
 
+  it("have a player say they'll be right with a guest, in a sentence that fits over a head", () => {
+    const said = {
+      en: "I'll be right with you.",
+      es: "Enseguida estoy con usted.",
+    }[locale]
+    expect(words.choice("rightWithYou", null)).toBe(said)
+    expect(said.length).toBeLessThanOrEqual(LONGEST_SENTENCE)
+  })
+
   it("name the price of a room as it is offered", () => {
     const { "room-1": one, "room-2": two } = CONFIG.roomPrices
     expect(words.choice("offerRoom1", null)).toMatch(
@@ -451,6 +460,7 @@ describe.each([
       "The bed wasn't made, and there was still stuff on the floor.",
       "They waited a long time.",
       "Somebody came into their room after they had settled in.",
+      "You walked off while they were talking to you.",
     ],
     ["2 out of 5 stars", "1 out of 5 stars"],
     [
@@ -475,6 +485,7 @@ describe.each([
       "La cama estaba sin hacer y había cosas tiradas por el suelo.",
       "Esperó mucho tiempo.",
       "Alguien entró en su habitación cuando ya se había instalado.",
+      "Te fuiste mientras te estaba hablando.",
     ],
     ["2 de 5 estrellas", "1 de 5 estrellas"],
     [
@@ -500,7 +511,7 @@ describe.each([
     it("gives each reason for the stars, and reads them out", () => {
       const all = [
         ...["couldChoose", "bed", "floor", "both"],
-        ...["longWait", "disturbed"],
+        ...["longWait", "disturbed", "ignored"],
       ] as const
       expect(all.map(words.reason)).toEqual(reasons)
       expect([2, 1].map(words.stars)).toEqual(stars)

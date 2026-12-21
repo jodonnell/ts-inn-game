@@ -15,6 +15,7 @@ import type { GameState, Player } from "./state"
 import {
   answer,
   hushed,
+  ignore,
   letChoose,
   sendBack,
   speakUp,
@@ -118,8 +119,10 @@ const settle = (
           return startTalk(current, player.id, did.guest, step + 1, config)
         case "answered":
           return answer(current, did.guest, "given")
+        case "told":
+          return answer(current, did.guest, "told")
         case "unanswered":
-          return answer(current, did.guest, "none")
+          return ignore(answer(current, did.guest, "none"), did.guest)
         case "turnAway":
           return turnAway(current, did.guest)
         case "letChoose":

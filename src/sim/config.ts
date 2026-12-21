@@ -57,6 +57,8 @@ export type Config = Readonly<{
     longWait: number
     /** Somebody came into their room once they had settled in. */
     disturbed: number
+    /** Somebody walked off while they were talking to them. */
+    ignored: number
     /** However it went, it is never worth less or more than these. */
     least: number
     most: number
@@ -153,6 +155,7 @@ export const CONFIG: Config = {
       complained: -2,
       longWait: -1,
       disturbed: -1,
+      ignored: -1,
     },
     ...{ least: 1, most: 5 },
   },

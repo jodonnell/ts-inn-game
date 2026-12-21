@@ -355,6 +355,32 @@ describe("the controls", () => {
       expect(controls.cursor()).toBe(first)
     })
 
+    it("says they'll be right with the guest, with Q or a click", () => {
+      tap("rightWithYou")
+      expect(asked()).toEqual({ ...NO_INPUT, choice: "rightWithYou" })
+      expect(asked()).toEqual(NO_INPUT)
+      controls.choose("rightWithYou")
+      expect(asked()).toEqual({ ...NO_INPUT, choice: "rightWithYou" })
+    })
+
+    it("takes Q or an answer, whichever came first within a step", () => {
+      tap("pick2")
+      tap("rightWithYou")
+      expect(asked().choice).toBe(second)
+      tap("rightWithYou")
+      tap("pick2")
+      expect(asked().choice).toBe("rightWithYou")
+    })
+
+    it("does nothing with Q where there is nothing to answer", () => {
+      const report = { line: "report", choices: ["playOn"] } as const
+      for (const each of [told("willWait"), report, null]) {
+        controls.takeInput(each)
+        tap("rightWithYou")
+        expect(controls.takeInput(each)).toEqual(NO_INPUT)
+      }
+    })
+
     it("doesn't close the report with a number", () => {
       const report = { line: "report", choices: ["playOn"] } as const
       controls.takeInput(report)

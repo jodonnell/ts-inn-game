@@ -154,7 +154,7 @@ can be played as before.
         at them is as before. The story tests now let the guest speak first, and whoever goes by the desk first
         answers them, as one can't open a door or take a key while a guest talks to them.
 
-- [ ] 8 **"I'll be right with you."** Q, while a guest is talking to you, says "I'll be right with you" over your
+- [x] 8 **"I'll be right with you."** Q, while a guest is talking to you, says "I'll be right with you" over your
       head, in your voice, for everyone. It ends the talk, and you keep walking. Ignoring a guest now counts
       against you.
 
@@ -168,6 +168,16 @@ can be played as before.
       - Walking off while their answers show, after E, ignores them too.
       - Being told, and being insulted, are saved. Old saves needn't open: no upgrade.
       - The words are in English and Spanish, in `words.ts`.
+      - Built: Q is the answer `rightWithYou`, sent as any choice is, and taken only while the line has
+        answers, before walking out of earshot in the same step. It ends the talk and is `said` over the head as
+        an answer is. The guest's `answer` is then `told`: they don't speak first again, and E at them gets the
+        short question. Patience is untouched: it counts as for anyone nobody talks to. Walking out of earshot
+        while answers wait sets `ignored` of the guest, which stays, and is the reason "ignored" (-1, `stars`),
+        shown last of the reasons. On a line without answers Q does nothing, and walking off then isn't
+        ignoring. Q is under the answers as a button "Q I'll be right with you.", which a click or a tap
+        presses too, and which shows only while answers do; there are no touch controls otherwise. On a gamepad
+        it is B (button 1). Saves go to version 9, the network to 16. In a window 400 px or less high, the report
+        is up to 30em wide, so that all its reasons fit without scrolling.
 
 ## To decide
 

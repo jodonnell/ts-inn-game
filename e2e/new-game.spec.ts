@@ -296,6 +296,28 @@ test("ends the talk with no answer once the player walks out of earshot", async 
   const { players, guests } = await getState(page)
   expect(players[0].talk).toBeUndefined()
   expect(guests[0].plan).toBe("wait")
+  // Which is rude: it shows in how their stay goes.
+  expect(guests[0].ignored).toBe(true)
+})
+
+test("says they'll be right with the guest with Q, and walks on", async ({
+  page,
+}) => {
+  await greetGuest(page)
+  const later = page.getByRole("button", { name: "I'll be right with you." })
+  await expect(later).toBeVisible()
+  await expect(later).toHaveAttribute("aria-keyshortcuts", "Q")
+  await page.keyboard.down("d")
+  await page.keyboard.press("q")
+  await answers(page, "I'll be right with you.")
+  await expect(page.getByRole("heading")).toBeHidden()
+  const before = (await getPlace(page))!
+  await expect.poll(async () => (await getPlace(page))!.x).not.toBe(before.x)
+  await page.keyboard.up("d")
+  const { players, guests } = await getState(page)
+  expect(players[0].talk).toBeUndefined()
+  expect(guests[0].answer).toBe("told")
+  expect(guests[0].ignored).toBeUndefined()
 })
 
 test("turns the guest away with the mouse, leaving nothing in focus", async ({

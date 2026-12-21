@@ -25,9 +25,9 @@ type ConversationProps = Readonly<{
 /**
  * The answers to what a guest says to the player, which is over the guest's
  * head, small beside the player's own on the side away from the guest, each
- * with the number that picks it. The
- * keys go through the controls, as they do for the rest of the game: see
- * `cursor`.
+ * with the number that picks it, and under them Q, for "I'll be right with
+ * you", which is no answer and is never marked. The keys go through the
+ * controls, as they do for the rest of the game: see `cursor`.
  */
 export const Conversation = ({
   told: { choices, other },
@@ -103,6 +103,15 @@ export const Conversation = ({
             </li>
           ))}
         </ul>
+        <button
+          type="button"
+          className="later"
+          aria-keyshortcuts="Q"
+          onClick={() => controls.choose("rightWithYou")}
+        >
+          <kbd aria-hidden="true">Q</kbd>
+          <span>{words.choice("rightWithYou", null)}</span>
+        </button>
       </section>
     </Floating>
   )

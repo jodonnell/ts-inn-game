@@ -5,7 +5,8 @@ import type { Asked } from "@/src/sim/report"
 /**
  * What a key or button does. Directions go by the screen. `answerUp` and
  * `answerDown` move the marked answer while there are answers, and walk
- * otherwise. `pick1` to `pick4` pick the answer of that number.
+ * otherwise. `pick1` to `pick4` pick the answer of that number, and
+ * `rightWithYou` says "I'll be right with you" instead.
  */
 export type Action =
   | "up"
@@ -19,6 +20,7 @@ export type Action =
   | "pick2"
   | "pick3"
   | "pick4"
+  | "rightWithYou"
 
 const PICKS: readonly Action[] = ["pick1", "pick2", "pick3", "pick4"]
 
@@ -105,8 +107,9 @@ export const createControls = (devices: readonly InputDevice[]): Controls => {
     for (const action of presses) {
       if (!cursor || chosen) return
       if (action === "interact") chosen = cursor
-      // Numbers are for a guest's answers, not the report.
+      // Numbers and Q are for a guest's answers, not the report.
       const isTalk = told?.line !== "report"
+      if (isTalk && action === "rightWithYou") chosen = action
       const picked = isTalk ? choices[PICKS.indexOf(action)] : undefined
       if (picked) {
         chosen = picked

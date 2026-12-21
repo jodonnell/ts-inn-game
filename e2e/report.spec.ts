@@ -18,6 +18,7 @@ const SAVED: GameState = {
       ...{ ...guest, plan: "stay", room: "room-1", moved: true, wrong: "both" },
       place: innWorld.guestRooms["room-1"].guestDestination,
       waited: CONFIG.longWaitSteps,
+      ignored: true,
     },
   ],
   payments: [

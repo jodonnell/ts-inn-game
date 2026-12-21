@@ -31,6 +31,11 @@ export type ChoiceId =
   | "getItReady"
   | "roomIsReady"
   | "offerOther"
+  /**
+   * "I'll be right with you": it ends a talk while answers wait, and the guest
+   * waits to be talked to. See `stepTalk` in talking.ts.
+   */
+  | "rightWithYou"
   /** It closes the report, and is no answer to anybody: see report.ts. */
   | "playOn"
 

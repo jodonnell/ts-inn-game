@@ -22,10 +22,11 @@ export type TalkTap = Readonly<{ kind: "talk"; guest: string }>
 
 /**
  * What ending a conversation can do to its guest, and what answering them
- * does: they have been answered, or were left with no answer.
+ * does: they have been answered, told that the player will be right with them,
+ * or were left with no answer.
  */
 export type Outcome = Readonly<{
-  kind: NonNullable<Line["outcome"]> | "answered" | "unanswered"
+  kind: NonNullable<Line["outcome"]> | "answered" | "told" | "unanswered"
   guest: string
 }>
 
@@ -140,7 +141,7 @@ export const talkTapsFrom = (
  * are only for the way to its room, as they tell of money too.
  */
 const greetingOf = ({ plan, moved, wrong, answer }: Guest): LineId => {
-  const isAgain = answer === "none"
+  const isAgain = answer === "none" || answer === "told"
   if (plan === "wait") return isAgain ? "needsRoomAgain" : "needsRoom"
   if (plan === "complain" && isAgain) return "complaintAgain"
   if (plan === "return" || plan === "complain") return "complaint"
@@ -249,9 +250,13 @@ export const startTalk = <T extends Handover & Pick<GameState, "players">>(
   }
 }
 
-/** Whether a guest has something to say: they want an answer at the desk. */
+/**
+ * Whether a guest has something to say: they want an answer at the desk, and
+ * haven't been told to wait for one.
+ */
 const hasSomethingToSay = ({ plan, answer }: Guest) =>
-  (plan === "wait" || plan === "complain") && answer !== "given"
+  (plan === "wait" || plan === "complain") &&
+  (answer === undefined || answer === "none")
 
 /** How far a player is from a guest, squared, so that it is exact. */
 const distanceSquared = ({ place }: Player, guest: Guest) => {
@@ -289,7 +294,8 @@ const isFree = ({ talk, reads, away }: Player) =>
  * first listed of the nearest, said from `since`. Who brings a key that the
  * guest can have isn't asked, so that they can give it with a tap. A guest who
  * was left with no answer starts again only with who is within all of earshot
- * again, as that talk ended once its player was out of earshot.
+ * again, as that talk ended once its player was out of earshot. One who was
+ * told that someone will be right with them waits to be talked to instead.
  */
 export const speakUp = <
   T extends Pick<GameState, "players" | "guests" | "doors" | "keys">,
@@ -331,8 +337,8 @@ export const speakUp = <
   }, state)
 
 /**
- * A guest who has been answered at the desk, or left with no answer. The same
- * state if that is already so.
+ * A guest who has been answered at the desk, told that someone will be right
+ * with them, or left with no answer. The same state if that is already so.
  */
 export const answer = <T extends Pick<GameState, "guests">>(
   state: T,
@@ -347,6 +353,17 @@ export const answer = <T extends Pick<GameState, "guests">>(
         ),
       }
     : state
+
+/** A guest who was ignored while they talked, as they are from then on. */
+export const ignore = <T extends Pick<GameState, "guests">>(
+  state: T,
+  guestId: string,
+): T => ({
+  ...state,
+  guests: state.guests.map((guest) =>
+    guest.id === guestId ? { ...guest, ignored: true } : guest,
+  ),
+})
 
 /** A waiting guest goes, and there is nobody to turn away otherwise. */
 export const turnAway = <T extends Pick<GameState, "guests">>(
@@ -431,6 +448,9 @@ const withoutTalk = ({ talk: _, ...rest }: Player): Player => {
  * from the step after this one, and is said over their head from then. A line
  * without any ends by itself once it has been said.
  *
+ * "I'll be right with you", while answers wait, ends it too, even as they walk
+ * out of earshot: it is said over their head, and the guest is told.
+ *
  * A press that comes with a choice only makes that choice. So pressing twice
  * before the screen shows the answer can't skip the answer.
  */
@@ -447,6 +467,11 @@ export const stepTalk = (
   const ended = {
     player: withoutTalk(player),
     outcome: outcome ? { kind: outcome, guest: talk.guest } : null,
+  }
+  if (choice === "rightWithYou" && choices.length > 0) {
+    const said = { choice, since: state.step + 1 } as const
+    const told = { kind: "told", guest: talk.guest } as const
+    return { player: { ...withoutTalk(player), said }, outcome: told }
   }
   const guest = state.guests.find(({ id }) => id === talk.guest)
   const isGone =

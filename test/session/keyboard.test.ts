@@ -33,6 +33,7 @@ describe("the keyboard", () => {
     ["KeyD", "right"],
     ["ArrowRight", "right"],
     ["KeyE", "interact"],
+    ["KeyQ", "rightWithYou"],
     ["Digit1", "pick1"],
     ["Numpad2", "pick2"],
     ["Digit3", "pick3"],
@@ -45,7 +46,7 @@ describe("the keyboard", () => {
   })
 
   it("ignores other keys", () => {
-    expect(key("keydown", "KeyQ").defaultPrevented).toBe(false)
+    expect(key("keydown", "KeyR").defaultPrevented).toBe(false)
     expect(held()).toEqual([])
   })
 

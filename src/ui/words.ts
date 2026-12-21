@@ -331,6 +331,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       getItReady: "I'll get it ready.",
       roomIsReady: "Your room is ready now.",
       offerOther: "Room {{room}} is ready now. You get {{back}} back.",
+      rightWithYou: "I'll be right with you.",
       playOn: "Play on",
     },
     report: {
@@ -348,6 +349,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       both: "The bed wasn't made, and there was still stuff on the floor.",
       longWait: "They waited a long time.",
       disturbed: "Somebody came into their room after they had settled in.",
+      ignored: "You walked off while they were talking to you.",
     },
     stars: "{{stars}} out of 5 stars",
     notMadeUp: "Room {{room}} isn't made up. It pays {{price}}.",
@@ -667,6 +669,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       roomIsReady: "Su habitación ya está lista.",
       offerOther:
         "La habitación {{room}} ya está lista. Le devolvemos {{back}}.",
+      rightWithYou: "Enseguida estoy con usted.",
       playOn: "Seguir jugando",
     },
     report: {
@@ -684,6 +687,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       both: "La cama estaba sin hacer y había cosas tiradas por el suelo.",
       longWait: "Esperó mucho tiempo.",
       disturbed: "Alguien entró en su habitación cuando ya se había instalado.",
+      ignored: "Te fuiste mientras te estaba hablando.",
     },
     stars: "{{stars}} de 5 estrellas",
     notMadeUp:

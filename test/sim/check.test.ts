@@ -73,6 +73,12 @@ describe("stateOf", () => {
     expect(read(copy(staying))).toEqual(staying)
   })
 
+  it("takes a guest who was ignored while they talked", () => {
+    const ignored = { ...guest, plan: "stay", ignored: true } as const
+    const staying = { ...state, guests: [ignored] }
+    expect(read(copy(staying))).toEqual(staying)
+  })
+
   it("takes an open door", () => {
     const open = { ...state, doors: { ...state.doors, "hallway/room-1": true } }
     expect(read(copy(open))).toEqual(open)
@@ -95,7 +101,13 @@ describe("stateOf", () => {
     },
   )
 
-  it.each(["none", "given"] as const)(
+  it("takes a player who said they'll be right with a guest", () => {
+    const said = { choice: "rightWithYou", since: state.step } as const
+    const told = { ...state, players: [{ ...ann, said }, bob] }
+    expect(read(copy(told))).toEqual(told)
+  })
+
+  it.each(["none", "given", "told"] as const)(
     "takes a guest at the desk whose answer is %s",
     (answer) => {
       const guests = [{ ...guest, plan: "complain", wrong: "bed", answer }]
@@ -114,7 +126,7 @@ describe("stateOf", () => {
     ...{ earned: 50, undone: ["room-2"] },
     stay: {
       ...{ stars: 1 },
-      reasons: ["couldChoose", "both", "longWait", "disturbed"],
+      reasons: ["couldChoose", "both", "longWait", "disturbed", "ignored"],
     },
   }
   const reported = {
@@ -289,6 +301,7 @@ describe("stateOf", () => {
     ["a guest who looked too long", withGuest({ looked: CONFIG.inspectSteps })],
     ["a guest neither wet nor dry", withGuest({ wet: null })],
     ["a guest disturbed by half", withGuest({ disturbed: false })],
+    ["a guest ignored by half", withGuest({ ignored: false })],
     ["a room that is wrong in no known way", withGuest({ wrong: "leak" })],
     ["a guest who complains of nothing", withGuest({ plan: "complain" })],
     ["a guest who comes back for nothing", withGuest({ plan: "return" })],

@@ -8,7 +8,7 @@ import type { Connection } from "./connection"
  *
  * 10 is out. 11 is a guest disturbed by somebody coming into their room.
  */
-export const VERSION = 15
+export const VERSION = 16
 
 /** Every version says hello like this, for others to know it by. */
 type Hello = Readonly<{ kind: "hello"; version: number }>
