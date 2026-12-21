@@ -34,7 +34,13 @@ import { strikesOf } from "@/src/sim/storm"
 import { isStuck } from "@/src/sim/walking"
 import { roomAt, type Place } from "@/src/sim/world"
 import { inRoom } from "../places"
-import { createSight, isInSight, seenAt, shownIn } from "./looking"
+import {
+  createSight,
+  isInSight,
+  nearlyInSight,
+  seenAt,
+  shownIn,
+} from "./looking"
 
 const at = (room: string, x: number, y: number): Place =>
   inRoom(room, { x: x * CONFIG.unitsPerTile, y: y * CONFIG.unitsPerTile })
@@ -416,7 +422,7 @@ describe("the inn's scene", () => {
     // In Room 1, by its front wall, where the hallway's tall wall would be
     // in front of it, with its lamps and pictures.
     for (const x of [11, 12, 13, 14]) {
-      const spot = { x, y: 0, z: y / 3200 - 0.8 }
+      const spot = { x: cornerOf("room-1").x + x, y: 0, z: y / 3200 - 0.8 }
       show(still({ ...state, doors: { ...state.doors, [id]: true } }), "ann")
       expect(isInSight(scene, spot), `${x}`).toBe(true)
     }
@@ -428,8 +434,9 @@ describe("the inn's scene", () => {
     const { scene, show } = createInnScene(innWorld)
     const hallDoors = { ...hallState.doors, [id]: true }
     // The lamps on the hallway's side of Room 1's front wall
+    const left = cornerOf("room-1").x
     const spots = lampSpots(innWorld.rooms.hallway).filter(
-      ({ x }) => x > 6 && x < 17,
+      ({ x }) => x > left + 6 && x < left + 17,
     )
     expect(spots.length).toBeGreaterThan(0)
     show(still({ ...hallState, doors: hallDoors }), "ann")
@@ -1515,7 +1522,8 @@ describe("keys", () => {
       })
       // Only they move: what is around them can be looked through once.
       for (const name of ["ann", key]) find(scene, name).visible = false
-      const isPastRoom = createSight(scene)
+      // A hair beside counts too, so that where the room is can't decide it
+      const isPastRoom = nearlyInSight(createSight(scene))
       let spots = 0
       for (const floor of room.floors) {
         // From as near to the walls as anyone gets, two fifths of a tile at a time

@@ -8,9 +8,22 @@ import { DOOR, doorPlaces, drawnWalls } from "@/src/render/walls"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { isStuck } from "@/src/sim/walking"
-import type { Door, InnDoor, Point, Rect, RoomMap } from "@/src/sim/world"
+import {
+  middleOf,
+  type Door,
+  type InnDoor,
+  type Point,
+  type Rect,
+  type RoomMap,
+} from "@/src/sim/world"
 import { inRoom } from "../places"
-import { coversOf, createSight, isInSight, seenAt } from "./looking"
+import {
+  coversOf,
+  createSight,
+  isInSight,
+  nearlyInSight,
+  seenAt,
+} from "./looking"
 
 const build = (map: string) =>
   buildRoom(innWorld.rooms[map], new MeshLambertMaterial())
@@ -51,9 +64,12 @@ const spotsIn = (areas: readonly Rect[]) =>
 describe("a room", () => {
   it("has a floor, with the furniture standing on it", () => {
     const room = build("room-1")
-    expect(seenAt(room, { x: 9, y: 0, z: 12 })).toBe("floor")
-    expect(seenAt(room, { x: 11, y: 1, z: 8 })).toBe("furniture")
-    expect(seenAt(room, { x: 2.5, y: 0.4, z: 8.5 })).toBe("furniture")
+    const { markers, furniture } = innWorld.rooms["room-1"]
+    const middleOfThe = (kind: string) =>
+      middleOf(furniture.find((piece) => piece.kind === kind)!)
+    expect(seenAt(room, toSpace(markers["guest-spot"]))).toBe("floor")
+    expect(seenAt(room, toSpace(middleOfThe("wardrobe"), 1))).toBe("furniture")
+    expect(seenAt(room, toSpace(middleOfThe("toilet"), 0.4))).toBe("furniture")
   })
 
   it.each(rooms)("has every piece of furniture of %s", (map) => {
@@ -342,9 +358,10 @@ describe("a room", () => {
     expect(seenAt(hallway, inHallway({ x: 10.1, y: 1.8, z: 6 }))).toBe("walls")
     expect(seenAt(hallway, inHallway({ x: 1, y: 1.8, z: 8 }))).toBe("walls")
     const bedroom = build("room-1")
-    expect(seenAt(bedroom, { x: 15.6, y: 1.8, z: 7 })).toBe("walls")
-    expect(seenAt(bedroom, { x: 3.5, y: 1.8, z: 8 })).toBe("walls")
-    expect(seenAt(bedroom, { x: 1, y: 1.8, z: 10 })).toBe("walls")
+    const inBedroom = (spot: SpacePoint) => inRoomSpace("room-1", spot)
+    expect(seenAt(bedroom, inBedroom({ x: 15.6, y: 1.8, z: 7 }))).toBe("walls")
+    expect(seenAt(bedroom, inBedroom({ x: 3.5, y: 1.8, z: 8 }))).toBe("walls")
+    expect(seenAt(bedroom, inBedroom({ x: 1, y: 1.8, z: 10 }))).toBe("walls")
   })
 
   it.each(rooms)(
@@ -419,14 +436,20 @@ describe("a room", () => {
       ).toBe("walls")
     }
     const bedroom = build("room-1")
-    expect(seenAt(bedroom, { x: 5.5, y: 0, z: 10.1 })).toBe("floor")
-    expect(seenAt(bedroom, { x: 17.2, y: 0.4, z: 15.2 })).toBe("walls")
+    const inBedroom = (spot: SpacePoint) => inRoomSpace("room-1", spot)
+    expect(seenAt(bedroom, inBedroom({ x: 5.5, y: 0, z: 10.1 }))).toBe("floor")
+    expect(seenAt(bedroom, inBedroom({ x: 17.2, y: 0.4, z: 15.2 }))).toBe(
+      "walls",
+    )
     // Beside the bathroom the wall is thicker, and its corner is filled too.
-    expect(seenAt(bedroom, { x: 5.2, y: 0.4, z: 15.2 })).toBe("walls")
+    expect(seenAt(bedroom, inBedroom({ x: 5.2, y: 0.4, z: 15.2 }))).toBe(
+      "walls",
+    )
   })
 
   it.each(rooms)("never hides anyone's head or chest in %s", (map) => {
-    const isSeen = createSight(build(map))
+    // A hair beside counts too, so that where the room is can't decide it
+    const isSeen = nearlyInSight(createSight(build(map)))
     const { floors } = innWorld.rooms[map]
     const spots = spotsIn(floors).filter(
       (spot) => !isStuck(spot, innWorld.rooms[map], CONFIG),

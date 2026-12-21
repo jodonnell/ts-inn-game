@@ -236,3 +236,5 @@
   (players start on shared spots too). Default: so.
 - (2) Someone stuck is put on the nearest spot of their room where they can stand, however far that is. If there is
   none, which no room the world check lets through has, they stay where they were. Default: so.
+- (3) Should the test of the story in a moved inn play every ending of `test/sim/story.test.ts`? It plays the two
+  save stories and the guest turned away, in about 5 s; every ending would add about 13 s for each move. Default: no.

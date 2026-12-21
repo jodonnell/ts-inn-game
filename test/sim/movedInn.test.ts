@@ -1,0 +1,54 @@
+import { beforeAll, describe, expect, it } from "vitest"
+import { innWorld } from "@/src/sim/rooms"
+import type { GameState } from "@/src/sim/state"
+import type { World } from "@/src/sim/world"
+import { innMovedBy, movedInto } from "../save/movedInn"
+import { playAlone, playTogether } from "../save/stories"
+import { Story, theGuest } from "./play"
+
+/*
+ * Where the inn is changes no rule: the same story, played in the inn moved by
+ * a few tiles, ends the same, in the same spot of the same room.
+ */
+
+/** None is a whole number of a player's steps, as a tile isn't either. */
+const MOVES = {
+  right: { x: 4, y: 0 },
+  down: { x: 0, y: 2 },
+  "right and down": { x: 4, y: 2 },
+}
+
+/** The guest is told there is no room after all, once Ann has seen room 2. */
+const playTurnedAway = (world: World) => {
+  const story = new Story(["ann"], world)
+  story.play({
+    *ann(me) {
+      yield* me.goThroughDoorTo("room-2")
+      yield* me.goThroughDoorTo("lobby")
+      yield* me.goAndTap(theGuest)
+      yield* me.hear("needsRoom")
+      yield* me.answer("noRoomTonight")
+      yield* me.hearOut("turnedAway")
+    },
+  })
+  return story
+}
+
+describe.each([
+  ["alone, with the guest moved from room 2 to room 1", playAlone],
+  ["with a friend, the same way", playTogether],
+  ["alone, with the guest turned away", playTurnedAway],
+])("the story played %s", (_, play) => {
+  let inInn: GameState
+  beforeAll(() => {
+    inInn = play(innWorld).state
+  })
+
+  it.each(Object.entries(MOVES))(
+    "ends the same in the inn moved %s",
+    (__, by) => {
+      const moved = innMovedBy(by)
+      expect(play(moved).state).toEqual(movedInto(innWorld, moved, inInn))
+    },
+  )
+})

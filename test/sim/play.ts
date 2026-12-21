@@ -14,7 +14,13 @@ import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState, type Player } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { walk } from "@/src/sim/walking"
-import { doorIdOf, middleOf, roomAt, type Place } from "@/src/sim/world"
+import {
+  doorIdOf,
+  middleOf,
+  roomAt,
+  type Place,
+  type World,
+} from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 
 /*
@@ -39,22 +45,22 @@ export type Script = Generator<PlayerInput, void, void>
 /** Something to walk up to, known by what E would do there, or by where it is. */
 export type Target = Readonly<{
   name: string
-  isIt: (can: Interactions, at: Player) => boolean
+  isIt: (can: Interactions, at: Player, world: World) => boolean
   /** The rooms it is in now. */
-  maps: (state: GameState) => readonly string[]
+  maps: (state: GameState, world: World) => readonly string[]
 }>
 
 export const hookOf = (room: string): Target => ({
   name: `the hook of ${room}`,
   isIt: ({ tap }) =>
     (tap?.kind === "takeKey" || tap?.kind === "returnKey") && tap.room === room,
-  maps: () => [innWorld.guestRooms[room].keySlot.room],
+  maps: (_, world) => [world.guestRooms[room].keySlot.room],
 })
 
 export const theGuest: Target = {
   name: "the guest",
   isIt: ({ tap }) => tap?.kind === "talk",
-  maps: ({ guests }) => guests.map(({ place }) => roomAt(innWorld, place)),
+  maps: ({ guests }, world) => guests.map(({ place }) => roomAt(world, place)),
 }
 
 /** The door to a room, from the room it leads from, to open or close. */
@@ -85,8 +91,8 @@ const toOpen = (from: string, map: string): Target => {
 /** Anywhere in a room, on its floor and out of the doorway. */
 const into = (map: string): Target => ({
   name: `into ${map}`,
-  isIt: (_, { place }) =>
-    innWorld.rooms[map].floors.some(
+  isIt: (_, { place }, world) =>
+    world.rooms[map].floors.some(
       (floor) =>
         place.x >= floor.x + CONFIG.playerHalfSize &&
         place.x <= floor.x + floor.width - CONFIG.playerHalfSize &&
@@ -120,15 +126,18 @@ export const someLitter: Target = {
 export const someMud: Target = {
   name: "some mud",
   isIt: ({ hold }) => hold?.type === "mud",
-  maps: ({ mud }) => mud.map((each) => roomAt(innWorld, middleOf(each))),
+  maps: ({ mud }, world) => mud.map((each) => roomAt(world, middleOf(each))),
 }
 
 /** A spot where a tap does one thing and holding does another. */
 export const both = (one: Target, other: Target): Target => ({
   name: `${one.name} and ${other.name} at once`,
-  isIt: (can, at) => one.isIt(can, at) && other.isIt(can, at),
-  maps: (state) =>
-    one.maps(state).filter((map) => other.maps(state).includes(map)),
+  isIt: (can, at, world) =>
+    one.isIt(can, at, world) && other.isIt(can, at, world),
+  maps: (state, world) =>
+    one
+      .maps(state, world)
+      .filter((map) => other.maps(state, world).includes(map)),
 })
 
 const DIRECTIONS: readonly Direction[] = [0, -1, 1]
@@ -141,15 +150,22 @@ const WAYS = DIRECTIONS.flatMap((moveX) =>
 
 /** The quickest way around the furniture to a target as things are now. */
 const routeTo = (
+  world: World,
   state: GameState,
   player: Player,
   target: Target,
 ): PlayerInput[] | null => {
   type Reached = { at: Player; way: PlayerInput | null; from: Reached | null }
   const isThere = (at: Player) =>
-    target.isIt(interactionsOf(innWorld, state, at, CONFIG), at)
+    target.isIt(interactionsOf(world, state, at, CONFIG), at, world)
+  // From the inn's corner, so that the same way is found wherever the inn is
+  const rooms = Object.values(world.rooms)
+  const corner = {
+    x: Math.min(...rooms.map(({ x }) => x)),
+    y: Math.min(...rooms.map(({ y }) => y)),
+  }
   const spotOf = ({ place }: Player) =>
-    [place.x, place.y]
+    [place.x - corner.x, place.y - corner.y]
       .map((each) => Math.round(each / CONFIG.playerSpeed))
       .join()
 
@@ -167,7 +183,7 @@ const routeTo = (
       return route
     }
     for (const way of WAYS) {
-      const at = walk(innWorld, state.doors, reached.at, way, CONFIG)
+      const at = walk(world, state.doors, reached.at, way, CONFIG)
       if (seen.has(spotOf(at))) continue
       seen.add(spotOf(at))
       queue.push({ at, way, from: reached })
@@ -176,9 +192,9 @@ const routeTo = (
   return null
 }
 
-const describePlace = (place: Place) => {
-  const room = roomAt(innWorld, place)
-  const { x, y } = innWorld.rooms[room]
+const describePlace = (world: World, place: Place) => {
+  const room = roomAt(world, place)
+  const { x, y } = world.rooms[room]
   const [right, down] = [place.x - x, place.y - y].map(
     (each) => each / CONFIG.unitsPerTile,
   )
@@ -193,6 +209,7 @@ export class Person {
   constructor(
     private readonly story: Seen,
     readonly id: string,
+    private readonly world: World = innWorld,
   ) {}
 
   get self(): Player {
@@ -205,7 +222,7 @@ export class Person {
     const { state, seconds } = this.story
     throw new Error(
       `${this.id} gave up ${what}, after ${seconds} s, in ` +
-        `${describePlace(this.self.place)}. The game: ${JSON.stringify(state)}`,
+        `${describePlace(this.world, this.self.place)}. The game: ${JSON.stringify(state)}`,
     )
   }
 
@@ -234,8 +251,8 @@ export class Person {
    * is in another room, they first go there.
    */
   *goTo(target: Target): Script {
-    const maps = target.maps(this.story.state)
-    const here = roomAt(innWorld, this.self.place)
+    const maps = target.maps(this.story.state, this.world)
+    const here = roomAt(this.world, this.self.place)
     if (!maps.includes(here) && maps.length > 0) {
       yield* this.goThroughDoorTo(maps[0])
     }
@@ -247,17 +264,13 @@ export class Person {
    * what they walk for is over, as a door opens or closes on the way.
    */
   private *walkUpTo(target: Target, isOver = () => false): Script {
-    const isThere = () =>
-      target.isIt(
-        interactionsOf(innWorld, this.story.state, this.self, CONFIG),
-        this.self,
-      )
+    const isThere = () => target.isIt(this.can(), this.self, this.world)
     const started = this.story.state.step
     while (!isThere() && !isOver()) {
       if (this.story.state.step - started > PATIENCE_STEPS) {
         this.giveUp(`walking to ${target.name}`)
       }
-      const route = routeTo(this.story.state, this.self, target)
+      const route = routeTo(this.world, this.story.state, this.self, target)
       if (!route) return this.giveUp(`looking for a way to ${target.name}`)
       for (const way of route) {
         if (isOver()) return
@@ -294,17 +307,17 @@ export class Person {
    * press E on it, but walks through. One shut on the way is opened again.
    */
   *goThroughDoorTo(map: string): Script {
-    const roomOf = () => roomAt(innWorld, this.self.place)
+    const roomOf = () => roomAt(this.world, this.self.place)
     const started = this.story.state.step
     while (roomOf() !== map) {
       const here = roomOf()
-      const beyond = passageTowards(innWorld, here, map)?.beyond
-      const next = beyond && roomAt(innWorld, beyond)
+      const beyond = passageTowards(this.world, here, map)?.beyond
+      const next = beyond && roomAt(this.world, beyond)
       if (next === undefined) return this.giveUp(`finding a way to ${map}`)
       const id = doorIdOf(here, { to: { room: next, marker: "" } })
       const isOpen = () => this.story.state.doors[id]
       const inside = into(next)
-      while (!inside.isIt(this.can(), this.self)) {
+      while (!inside.isIt(this.can(), this.self, this.world)) {
         if (this.story.state.step - started > PATIENCE_STEPS) {
           this.giveUp(`going through the door to ${next}`)
         }
@@ -321,7 +334,7 @@ export class Person {
 
   /** What E would do for them now. */
   private can() {
-    return interactionsOf(innWorld, this.story.state, this.self, CONFIG)
+    return interactionsOf(this.world, this.story.state, this.self, CONFIG)
   }
 
   /** Holds E until something is so, and lets go. */
@@ -380,8 +393,7 @@ export class Person {
   *cleanAllMud(): Script {
     while (this.story.state.mud.length > 0) {
       yield* this.goTo(someMud)
-      const can = interactionsOf(innWorld, this.story.state, this.self, CONFIG)
-      const id = can.hold?.id
+      const id = this.can().hold?.id
       yield* this.holdUntil(
         `${id} is clean`,
         ({ mud }) => !mud.some((patch) => patch.id === id),
@@ -391,8 +403,12 @@ export class Person {
 }
 
 /** Leaves the bedroom, where everyone starts, and goes on with the script. */
-function* fromTheLobby(me: Person, script: (me: Person) => Script): Script {
-  if (roomAt(innWorld, me.self.place) === "manager-room") {
+function* fromTheLobby(
+  world: World,
+  me: Person,
+  script: (me: Person) => Script,
+): Script {
+  if (roomAt(world, me.self.place) === "manager-room") {
     yield* me.goThroughDoorTo("lobby")
   }
   yield* script(me)
@@ -408,8 +424,12 @@ export class Story {
   /** The inputs of every step so far. */
   private readonly inputs: Inputs[] = []
 
-  constructor(players: readonly string[]) {
-    this.state = createGame(innWorld, { seed: 1, players })
+  constructor(
+    players: readonly string[],
+    /** The inn it is played in. */
+    readonly world: World = innWorld,
+  ) {
+    this.state = createGame(world, { seed: 1, players })
     this.history = [this.state]
   }
 
@@ -421,7 +441,11 @@ export class Story {
   play(scripts: Scripts) {
     const running = Object.entries(scripts).map(([id, script]) => ({
       id,
-      script: fromTheLobby(new Person(this, id), script),
+      script: fromTheLobby(
+        this.world,
+        new Person(this, id, this.world),
+        script,
+      ),
     }))
     for (;;) {
       // Everyone decides from the state before the step. Who gets the report
@@ -444,9 +468,9 @@ export class Story {
         turns.map(({ id, value }) => [id, value ?? NO_INPUT]),
       )
       this.inputs.push(inputs)
-      this.state = frozenTick(innWorld, this.state, inputs)
+      this.state = frozenTick(this.world, this.state, inputs)
       // Others are sent it, and refuse what they don't know.
-      expect(stateOf(this.state, innWorld)).toBe(this.state)
+      expect(stateOf(this.state, this.world)).toBe(this.state)
       this.history.push(this.state)
     }
   }
@@ -455,7 +479,7 @@ export class Story {
   goOnFrom(state: GameState): GameState[] {
     const states = [state]
     for (const inputs of this.inputs.slice(state.step)) {
-      states.push(frozenTick(innWorld, states.at(-1)!, inputs))
+      states.push(frozenTick(this.world, states.at(-1)!, inputs))
     }
     return states
   }
@@ -464,7 +488,7 @@ export class Story {
   replay(): GameState {
     const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T
     return this.inputs.reduce(
-      (state, inputs) => tick(innWorld, copy(state), copy(inputs)),
+      (state, inputs) => tick(this.world, copy(state), copy(inputs)),
       copy(this.history[0]),
     )
   }

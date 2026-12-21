@@ -58,14 +58,24 @@ describe("the faces of walls that one sees", () => {
     const low = wallFaces(bedroom).filter(
       ({ height }) => height === LOW_WALL_HEIGHT,
     )
+    const tiles = (units: number) => units / CONFIG.unitsPerTile
+    const floor = bedroom.floors.find(({ kind }) => kind === "bedroom")!
+    // The bathroom's floor reaches into the doorway, up to the bedroom's.
+    const doorway = bedroom.floors.find(
+      ({ kind, x, width }) => kind === "bathroom" && x + width === floor.x,
+    )!
     const towards = low.filter(({ facing }) => facing === "east")
     expect(towards.map(({ wall, kind }) => [wall, kind])).toEqual([
-      [6, "bedroom"],
-      [6, "bedroom"],
+      [tiles(floor.x), "bedroom"],
+      [tiles(floor.x), "bedroom"],
     ])
     const inDoorway = low.filter(({ facing }) => facing === "south")
     expect(inDoorway).toHaveLength(1)
-    expect(inDoorway[0]).toMatchObject({ wall: 10, from: 5, to: 6 })
+    expect(inDoorway[0]).toMatchObject({
+      wall: tiles(doorway.y),
+      from: tiles(doorway.x),
+      to: tiles(floor.x),
+    })
   })
 
   it.each(rooms)("have every window, lamp and door of %s on one", (_, room) => {

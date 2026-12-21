@@ -34,8 +34,21 @@ rule. 63 of 3,035 unit tests failed:
       they were, with the doors as saved, goes to the nearest spot of their room where they can. The doorway of an
       open door is no wall (`isStuckIn` in `src/sim/walking.ts`). Mud whose middle isn't in its room any more, or
       is under furniture or a fixture, is dropped. Tests in `test/save/stuck.test.ts`.
-- [ ] 3 **The inn may move.** A test plays the story in the inn moved by a few tiles, and expects the same
+- [x] 3 **The inn may move.** A test plays the story in the inn moved by a few tiles, and expects the same
       endings. The 8 tests above find their places from the world instead of numbers.
+      *Done:* `test/sim/movedInn.test.ts` plays the stories of `test/save/stories.ts` (the guest moved from room
+      2 to room 1, alone and with a friend) and one where the guest is turned away, in the inn moved 4 tiles
+      right, 2 down, and both, and expects the same end, everybody in the same spot of the same room. The story
+      helpers (`test/sim/play.ts`) take the world, and find their way on a grid from the inn's corner, not from
+      0, 0, or a move by a part of a step changed the ways they found (the 1 story test above). 2 more tests in
+      `test/render/innScene.test.ts` pinned places. Two sight tests (heads in `test/render/room.test.ts`, keys
+      in `innScene.test.ts`) checked spots right on the edge of furniture or scenery, which rounding hid or
+      not as the inn moved: a spot counts as seen if it or one a hundredth of a tile beside it is
+      (`nearlyInSight` in `test/render/looking.ts`). Tried with every room moved by (1,1), (7,2), (9,7), (3,2),
+      (5,0), (0,4), (2,7), (7,3), (11,5), (4,9), (13,1) and (6,11) on the whole suite, where only the
+      fingerprints fail but at (13,1), before the last fix; and by (1,0), (0,1), (2,3), (3,5), (5,9), (6,1),
+      (8,4), (10,2), (12,6), (13,1), (14,3), (1,10), (9,7), (7,2), (15,15) and (3,13) on the files that failed
+      once, where all pass.
 - [ ] 4 **The inn is built once per file.** Tests in `test/render/innScene.test.ts` that only look share one
       built inn; those that change it build their own. The file takes under 15 s alone, with no test lost.
 

@@ -385,8 +385,21 @@ describe("walking through a door", () => {
   }
   const closed = createGame(innWorld, { seed: 1, players: [] }).doors
   const open = { ...closed, "hallway/room-1": true }
-  /** As far north as anyone gets in the hallway, against its back wall */
-  const atBackWall = 16 * TILE + CONFIG.playerHalfSize + 1
+  /**
+   * As far north as anyone gets from a place on the floor of a room, against
+   * its back wall: the top of that floor.
+   */
+  const atBackWallFrom = (room: string, { x, y }: Place) => {
+    const floor = innWorld.rooms[room].floors.find(
+      (each) =>
+        x >= each.x &&
+        x < each.x + each.width &&
+        y >= each.y &&
+        y < each.y + each.height,
+    )!
+    return floor.y + CONFIG.playerHalfSize + 1
+  }
+  const atBackWall = atBackWallFrom("hallway", before)
 
   it("is stopped by it when it is closed", () => {
     expect(northAfter(before, closed)).toEqual({ ...before, y: atBackWall })
@@ -395,11 +408,19 @@ describe("walking through a door", () => {
   it("goes on into the room beyond when it is open, as far as that room's back wall", () => {
     const end = northAfter(before, open)
     expect(roomAt(innWorld, end)).toBe("room-1")
-    expect(end).toEqual({ ...before, y: 7 * TILE + CONFIG.playerHalfSize + 1 })
+    const { entrance } = innWorld.rooms["room-1"].markers
+    expect(end).toEqual({
+      ...before,
+      y: atBackWallFrom("room-1", { ...entrance, x: before.x }),
+    })
   })
 
   it("is only through its doorway, and not through the wall beside it", () => {
-    const beside = { ...before, x: 13 * TILE }
+    // Just past the nearest furniture to the right of the door, a cabinet
+    const [cabinet] = innWorld.rooms.hallway.furniture
+      .filter(({ x }) => x > before.x)
+      .toSorted((one, other) => one.x - other.x)
+    const beside = { ...before, x: cabinet.x + cabinet.width + TILE }
     expect(northAfter(beside, open)).toEqual({ ...beside, y: atBackWall })
   })
 })

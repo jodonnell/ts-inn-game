@@ -1,5 +1,6 @@
 import { NO_INPUT } from "@/src/sim/input"
 import type { GameState } from "@/src/sim/state"
+import type { World } from "@/src/sim/world"
 import {
   doorTo,
   hookOf,
@@ -56,8 +57,8 @@ const closeReport = (me: Person) =>
     return typeof report !== "number" && !isOpen
   })
 
-export const playAlone = () => {
-  const alone = new Story(["ann"])
+export const playAlone = (world?: World) => {
+  const alone = new Story(["ann"], world)
   alone.play({
     *ann(me) {
       yield* giveRoom2(me)
@@ -71,8 +72,8 @@ export const playAlone = () => {
 }
 
 /** Two players, who are in different rooms for much of it. */
-export const playTogether = () => {
-  const together = new Story(["ann", "bob"])
+export const playTogether = (world?: World) => {
+  const together = new Story(["ann", "bob"], world)
   together.play({
     *ann(me) {
       yield* me.waitUntil("Bob is at the bed", ({ fixtures }) => {
