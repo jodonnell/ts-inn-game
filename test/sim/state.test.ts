@@ -19,6 +19,10 @@ describe("createGame", () => {
       fixtures: {
         "bed-1": { done: true, work: 0 },
         "bed-2": { done: false, work: 0 },
+        "bed-3": { done: true, work: 0 },
+        "bed-4": { done: true, work: 0 },
+        "bed-5": { done: true, work: 0 },
+        "coffee-machine": { done: false, work: 0 },
       },
       litter: Object.fromEntries(
         innWorld.rooms["room-2"].litter.map(({ id, x, y }) => [
@@ -29,10 +33,16 @@ describe("createGame", () => {
       bins: {
         "room-1": innWorld.rooms["room-1"].bin!.startsWith,
         "room-2": innWorld.rooms["room-2"].bin!.startsWith,
+        "room-3": innWorld.rooms["room-3"].bin!.startsWith,
+        "room-4": innWorld.rooms["room-4"].bin!.startsWith,
+        "room-5": innWorld.rooms["room-5"].bin!.startsWith,
       },
       // None has been taken out of a bin yet.
       bags: {},
-      keys: { "room-1": "rack", "room-2": "rack" },
+      keys: {
+        ...{ "room-1": "rack", "room-2": "rack", "room-3": "rack" },
+        ...{ "room-4": "rack", "room-5": "rack" },
+      },
       // Every door of the inn, each once
       doors: Object.fromEntries(
         Object.values(innWorld.rooms).flatMap(({ doors }) =>

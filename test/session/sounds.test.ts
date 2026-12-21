@@ -223,7 +223,8 @@ describe("a door", () => {
   it("is heard from as near as this, through a wall", () => {
     const door = "lobby/manager-room"
     const states = [when(1), when(2, { [door]: true })]
-    const near = gameWith({ dan: { place: inRoomAt("hallway", 32.5, 1.5) } })
+    // In Room 2, by its right wall, the manager's room's left
+    const near = gameWith({ dan: { place: inRoomAt("room-2", 15.5, 11.5) } })
     const nearBy = states.map((state) => ({ ...state, players: near.players }))
     expect(heardBy("dan", nearBy)).toEqual([[], ["creak"]])
     expect(heardBy("ann", states).flat()).toEqual([])

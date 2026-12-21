@@ -79,7 +79,7 @@ it("has jobs go on with the hands, talk with a gesture, and shivers", () => {
       }),
     )
   }
-  for (const pose of ["scrub", "makeBed"] as const) {
+  for (const pose of ["scrub", "makeBed", "refill"] as const) {
     expect(handsOver(pose)).toBeGreaterThan(0.15)
   }
   expect(handsOver("shiver")).toBeGreaterThan(0.02)
@@ -197,6 +197,15 @@ describe("the tools of a job", () => {
       expect(at(pose, 1).tool !== null, pose).toBe(pose === "scrub")
     }
   })
+})
+
+it("has a hand that pours, up over the other at the coffee machine", () => {
+  for (let i = 0; i < 60; i += 1) {
+    const stance = poseAt("refill", { seconds: i / 20, isCalm: false })
+    const [left, right] = SIDES.map((side) => handOf(stance, side))
+    expect(right.y).toBeGreaterThan(left.y + 0.05)
+    for (const { z } of [left, right]) expect(z).toBeGreaterThan(0.25)
+  }
 })
 
 it("has hands over the quilt, which smooth it apart and together", () => {

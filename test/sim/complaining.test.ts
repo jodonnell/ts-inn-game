@@ -16,7 +16,7 @@ const guest: Guest = {
   waited: 0,
 }
 const KEYS: GameState["keys"] = {
-  "room-1": "rack",
+  ...gameWith({}).keys,
   "room-2": { kind: "guest", id: guest.id },
 }
 
@@ -41,12 +41,21 @@ const answering = (state: GameState, choice: string) =>
 const staying = (room: string): Guest => ({
   ...{ ...opening, id: "pat", plan: "stay", room },
 })
+/** The guest rooms but theirs */
+const OTHERS = Object.keys(innWorld.guestRooms).filter(
+  (room) => room !== guest.room,
+)
+/** Somebody staying in every other room */
+const inAllOthers = OTHERS.map((room) => ({
+  ...staying(room),
+  id: `pat-${room}`,
+}))
 
 describe("the answers to a complaint", () => {
   const answersIn = (state: GameState) => toldTo(innWorld, state, "ann")
 
   it("has one to get the room ready, while it isn't", () => {
-    const guests = [guest, staying("room-1")]
+    const guests = [guest, ...inAllOthers]
     expect(answersIn(hearing("complaint", { guests }))).toEqual({
       line: "complaint",
       choices: ["getItReady"],
@@ -62,7 +71,13 @@ describe("the answers to a complaint", () => {
       ])
     }
     const { fixtures } = hearing("complaint")
-    const unmade = { ...fixtures, "bed-1": { done: false, work: 0 } }
+    const beds = OTHERS.flatMap((room) => innWorld.rooms[room].fixtures)
+    const unmade = {
+      ...fixtures,
+      ...Object.fromEntries(
+        beds.map(({ id }) => [id, { done: false, work: 0 }]),
+      ),
+    }
     const state = hearing("complaint", { fixtures: unmade })
     expect(answersIn(state)?.choices).toEqual(["getItReady"])
   })
@@ -80,14 +95,14 @@ describe("the answers to a complaint", () => {
     expect(answersIn(hearing("complaint", ready))?.choices).toEqual([
       ...["roomIsReady", "offerOther"],
     ])
-    const full = { ...ready, guests: [guest, staying("room-1")] }
+    const full = { ...ready, guests: [guest, ...inAllOthers] }
     expect(answersIn(hearing("complaint", full))?.choices).toEqual([
       "roomIsReady",
     ])
   })
 
   it("only work while they are there", () => {
-    const guests = [guest, staying("room-1")]
+    const guests = [guest, ...inAllOthers]
     const full = hearing("complaint", { guests })
     expect(answering(full, "offerOther").players).toBe(full.players)
     const next = answering(hearing("complaint"), "offerOther")

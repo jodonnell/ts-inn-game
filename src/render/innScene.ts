@@ -22,6 +22,7 @@ import {
   type World,
 } from "@/src/sim/world"
 import { areaOf } from "./areas"
+import { coffeeMachine } from "./coffee"
 import { clockHands, clocksIn, handsAt } from "./clocks"
 import { createCrowd } from "./crowd"
 import { daylightAt } from "./daylight"
@@ -40,6 +41,7 @@ import { screenShapes } from "./ornaments"
 import type { Quality } from "./quality"
 import { buildRoom, showDoors } from "./room"
 import { createSwings } from "./swinging"
+import { join } from "./shapes"
 import { createShine, fireShapes } from "./shine"
 import { placeBetween } from "./smoothing"
 import { toSpace, type SpacePoint } from "./space"
@@ -53,6 +55,8 @@ import {
   KEY_COLORS,
   keyRack,
   keyShape,
+  lowDoNotDisturbSign,
+  lowDoorSign,
   mop,
   mopHandle,
   mudPatch,
@@ -272,7 +276,7 @@ export const createInnScene = (
    * while that is anywhere else, as the pillow on its floor is from it. A room
    * with two beds would need to say which one the pillow is from.
    */
-  const addFixture = (map: string, fixture: Fixture, pillow?: string) => {
+  const addBed = (map: string, fixture: Fixture, pillow?: string) => {
     const { id } = fixture
     const area = areaOf(fixture, config)
     const own = materialOf(map)
@@ -296,11 +300,27 @@ export const createInnScene = (
       pillows.unmade.visible = isBack && !states[id].done
     })
   }
+  const addCoffeeMachine = (map: string, fixture: Fixture) => {
+    const { id } = fixture
+    const area = areaOf(fixture, config)
+    const own = materialOf(map)
+    const empty = meshOf(join(coffeeMachine(area, false)), `${id}: empty`, own)
+    const full = meshOf(join(coffeeMachine(area, true)), `${id}: full`, own)
+    rooms.get(map)!.add(empty, full)
+    fixtures.push(({ fixtures: states }) => {
+      empty.visible = !states[id].done
+      full.visible = states[id].done
+    })
+  }
   for (const [map, room] of Object.entries(world.rooms)) {
     const pillow = room.litter.find(({ kind }) => kind === "pillow")?.id
-    room.fixtures.forEach((fixture, index) => {
-      addFixture(map, fixture, index === 0 ? pillow : undefined)
+    const beds = room.fixtures.filter(({ type }) => type === "bed")
+    beds.forEach((bed, index) => {
+      addBed(map, bed, index === 0 ? pillow : undefined)
     })
+    room.fixtures
+      .filter(({ type }) => type === "coffee")
+      .forEach((machine) => addCoffeeMachine(map, machine))
   }
 
   /** What is in each bin, drawn by how much there is, by its room's light. */
@@ -504,13 +524,30 @@ export const createInnScene = (
   for (const [map, inside] of Object.entries(world.rooms)) {
     // In the same order, the front door among them
     const places = doorPlaces(inside, config)
-    const doors = inside.doors.flatMap(({ to, id }, i) => {
+    const signed = inside.doors.flatMap(({ to, id }, i) => {
       const hook = hooks.find(({ room }) => room === to.room)
       const { facing, middle, wall } = places[i]
-      return hook && facing === "south" ? [{ ...hook, middle, wall, id }] : []
+      return hook ? [{ ...hook, middle, wall, id, facing }] : []
     })
-    if (doors.length === 0) continue
     const room = rooms.get(map)!
+    // A door in a wall at the front is low, as that wall is cut for the
+    // camera: what would be over it is on the face of its leaf that is seen.
+    for (const door of signed.filter(({ facing }) => facing === "north")) {
+      const leaf = room.getObjectByName(`door ${door.id}`)!
+      const { x, z } = leaf.position
+      const shut = (leaf.getObjectByName("leaf") as Mesh).geometry
+      shut.computeBoundingBox()
+      const at = { ...door, face: z, top: shut.boundingBox!.max.y }
+      const own = materialOf(map)
+      const sign = lowDoorSign(at).translate(-x, 0, -z)
+      leaf.add(meshOf(sign, "door signs", own))
+      const card = lowDoNotDisturbSign(at, doNotDisturb).translate(-x, 0, -z)
+      const cardMesh = meshOf(card, "do not disturb", own)
+      leaf.add(cardMesh)
+      cards.push([door.room, cardMesh])
+    }
+    const doors = signed.filter(({ facing }) => facing === "south")
+    if (doors.length === 0) continue
     // Each with the wall it is on
     const walls = new Set(doors.map(({ id }) => sideOf(room, id)))
     for (const wall of walls) {

@@ -104,6 +104,22 @@ describe("what someone is seen doing", () => {
     expect(job).toEqual({ x: bed.x + bed.width / 2, y: bed.y + bed.height / 2 })
   })
 
+  it("is refilling the coffee machine, facing it", () => {
+    const machine = innWorld.rooms.lobby.fixtures.find(
+      ({ type }) => type === "coffee",
+    )!
+    const x = machine.x + machine.width / 2 - 1
+    const south = machine.y + machine.height
+    const place = { x, y: south + CONFIG.playerHalfSize + 1 }
+    const state = {
+      ...started,
+      players: [{ id: "ann", place, workIn: 0 }],
+    }
+    expect(deed(state, "player", "ann")).toMatchObject({
+      ...{ pose: "refill", towards: { x, y: south } },
+    })
+  })
+
   it("is mopping mud, and faces its middle from anywhere beside it", () => {
     const mud = {
       ...{ id: "mud", work: 10, width: 2400, height: 1200 },

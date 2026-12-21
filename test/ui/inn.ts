@@ -20,8 +20,13 @@ export const BY_DOOR = at("hallway", 9, 7.5)
 export const BY_GUEST = at("lobby", 6.3, 8.9)
 /** Across the desk from the guest. */
 export const BEHIND_DESK = at("lobby", 5, 6.5)
-export const BY_HOOK_1 = at("lobby", 6, 4.6)
-export const BY_HOOK_2 = at("lobby", 7.3, 4.6)
+/** Right under the hook of a room's key */
+const byHookOf = (room: string): Place => {
+  const { x, width } = innWorld.guestRooms[room].keySlot
+  return { x: x + width / 2, y: at("lobby", 0, 4.6).y }
+}
+export const BY_HOOK_1 = byHookOf("room-1")
+export const BY_HOOK_2 = byHookOf("room-2")
 /** Near nothing. */
 export const IN_HALLWAY = at("hallway", 18, 9.3)
 export const IN_LOBBY = at("lobby", 10, 11)

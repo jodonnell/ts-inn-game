@@ -18,8 +18,9 @@ import {
 import { PATTERNS } from "@/src/render/patterns"
 import { RUG_HEIGHT } from "@/src/render/rugs"
 import { daybed } from "@/src/render/seats"
-import { keyRack, keyShape, mudPatch } from "@/src/render/things"
+import { KEY_COLORS, keyRack, keyShape, mudPatch } from "@/src/render/things"
 import { CONFIG } from "@/src/sim/config"
+import { innWorld } from "@/src/sim/rooms"
 import { coversOf } from "./looking"
 
 /** Every corner of a shape, with its colour and what covers it. */
@@ -237,6 +238,35 @@ describe("keys", () => {
       expect(places(make("1"))).toEqual(places(make("1")))
       expect(places(make("1"))).not.toEqual(places(make("2")))
     }
+  })
+
+  it("have the number of every guest room on them, each its own", () => {
+    const labels = Object.values(innWorld.guestRooms).map(
+      ({ keySlot }) => keySlot.label,
+    )
+    const countOf = (label: string) =>
+      cornersOf(keyShape(0xff0000, label)).length
+    const shapes = new Set<string>()
+    for (const label of labels) {
+      expect(countOf(label), label).toBeGreaterThan(countOf(""))
+      const places = cornersOf(keyShape(0xff0000, label))
+      shapes.add(places.map(({ x, y, z }) => [x, y, z].join()).join(" "))
+    }
+    expect(shapes.size).toBe(labels.length)
+  })
+
+  it("have a colour of their own for every guest room, far from the others", () => {
+    const rooms = Object.keys(innWorld.guestRooms)
+    expect(KEY_COLORS.length).toBeGreaterThanOrEqual(rooms.length)
+    const rgb = (color: number) =>
+      [16, 8, 0].map((shift) => ((color >> shift) & 0xff) / 255)
+    const used = KEY_COLORS.slice(0, rooms.length).map(rgb)
+    used.forEach((one, i) => {
+      for (const other of used.slice(i + 1)) {
+        const apart = Math.hypot(...one.map((value, k) => value - other[k]))
+        expect(apart, `key ${i + 1}`).toBeGreaterThan(0.3)
+      }
+    })
   })
 
   it("hang over a sign of what their room is called, if it has a name", () => {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type Inputs, type PlayerInput } from "@/src/sim/input"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState, type Mud } from "@/src/sim/state"
@@ -318,5 +319,23 @@ describe("the jobs of the inn", () => {
       holdFor(innWorld, start, count, ids).fixtures[id].done
     expect(after(steps - 1)).toBe(false)
     expect(after(steps)).toBe(true)
+  })
+
+  it("fill the empty coffee machine while E is held, and it stays full", () => {
+    const { lobby } = innWorld.rooms
+    const machine = lobby.fixtures.find(({ type }) => type === "coffee")!
+    const place = {
+      x: machine.x + machine.width / 2 - 1,
+      y: machine.y + machine.height + CONFIG.playerHalfSize + 1,
+    }
+    const start = gameOf(innWorld, { ann: place })
+    const after = (state: GameState, count: number) =>
+      holdFor(innWorld, state, count, ["ann"])
+    expect(start.fixtures[machine.id].done).toBe(false)
+    const almost = after(start, machine.workSteps - 1)
+    expect(almost.fixtures[machine.id].done).toBe(false)
+    const full = after(start, machine.workSteps)
+    expect(full.fixtures[machine.id]).toEqual({ done: true, work: 0 })
+    expect(after(full, 5).fixtures[machine.id]).toEqual({ done: true, work: 0 })
   })
 })

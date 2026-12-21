@@ -97,7 +97,8 @@ describe("sunlight in the air", () => {
 
   it("ends at beds and baths too", () => {
     const [, overBed] = inTheWay("room-1")
-    const [overBath] = inTheWay("room-1-bathroom")
+    // The bathroom at the end, with a window
+    const [overBath] = inTheWay("room-3-bathroom")
     for (const { low, high } of [overBed, overBath]) {
       expect(high[0]).toBeGreaterThan(low[0])
       expect(high[1]).toBeGreaterThan(0.5)

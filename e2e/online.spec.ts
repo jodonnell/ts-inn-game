@@ -1,6 +1,6 @@
 import type { Connection, Status, Transport } from "@/src/net/connection"
 import { test as base, expect, type Page } from "@playwright/test"
-import { LOOPBACK, stayLocal } from "./helpers/localNetwork"
+import { stayLocal } from "./helpers/localNetwork"
 
 declare global {
   interface Window {
@@ -60,8 +60,6 @@ const test = base.extend<{
     })
   },
 })
-
-test.use({ launchOptions: { args: LOOPBACK } })
 
 const statusOf = (page: Page, timeout = 5000) =>
   expect.poll(() => page.evaluate(() => window.online.statuses.at(-1)), {

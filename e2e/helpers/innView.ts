@@ -8,13 +8,26 @@ import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { roomAt, type Place } from "@/src/sim/world"
 import type { Page } from "@playwright/test"
-import { getPicture, spotIn } from "./newGame"
+import { pixelsOf, spotIn } from "./newGame"
 
 /*
  * Draws the inn at any moment without a game, for tests of what it looks like.
  */
 
 const SIZE = { width: 800, height: 500 }
+
+/** What `showInn` leaves in the page. */
+type Shown = {
+  quality: number
+  state: GameState
+  room: string
+  /** How far its clock is ahead of the page's. */
+  ahead: number
+  drawNext: () => Promise<void>
+  /** Draws it once more, and gives the bytes of its pixels in base 64. */
+  read: () => Promise<string>
+  dispose: () => void
+}
 
 /** Every kind of light and the glow, but no shade in the corners. */
 export const ALL_LIGHT = PLAINEST - 1
@@ -49,11 +62,14 @@ export const inRoomSpace = (room: string, point: SpacePoint): SpacePoint => {
  * Past the door of Room 1, clear of what tests look at there: the hallway is too
  * long to be seen whole, and the view follows the player along it.
  */
-export const IN_HALLWAY: Place = spotIn("hallway", 15, 8)
+export const IN_HALLWAY: Place = {
+  ...innWorld.rooms.hallway.markers["room-1-door"],
+  x: innWorld.rooms.hallway.markers["room-1-door"].x + 6 * CONFIG.unitsPerTile,
+}
 
 /**
  * Near the window at the west end of the hallway, clear of it: the view shows
- * that end of the hallway, from the window to past the door of Room 1.
+ * that end of the hallway, from the window to past the door of Room 3.
  */
 export const BY_HALLWAY_WINDOW: Place = spotIn("hallway", 6, 9.3)
 
@@ -116,15 +132,6 @@ export const openEmptyPage = async (page: Page, size = SIZE) => {
 export const showInn = (page: Page, state: GameState, quality = PLAINEST) =>
   page.evaluate(
     async ({ state, quality, plain, room, glide }) => {
-      type Shown = {
-        quality: number
-        state: GameState
-        room: string
-        /** How far its clock is ahead of the page's. */
-        ahead: number
-        drawNext: () => Promise<void>
-        dispose: () => void
-      }
       const inPage = window as unknown as {
         shown?: Shown
         onScreen?: typeof requestAnimationFrame
@@ -165,6 +172,23 @@ export const showInn = (page: Page, state: GameState, quality = PLAINEST) =>
               resolve()
             }),
           ),
+        read: () =>
+          new Promise((resolve) =>
+            onScreen((now) => {
+              next(now + shown.ahead)
+              // At once, as the canvas is empty again after this frame.
+              const canvas = document.querySelector("canvas")!
+              const { width, height } = canvas
+              const copy = new OffscreenCanvas(width, height)
+              const context = copy.getContext("2d")!
+              context.filter = canvas.style.filter || "none"
+              context.drawImage(canvas, 0, 0)
+              const { data } = context.getImageData(0, 0, width, height)
+              const reader = new FileReader()
+              reader.onload = () => resolve(String(reader.result).split(",")[1])
+              reader.readAsDataURL(new Blob([data]))
+            }),
+          ),
         dispose: () => view.dispose(),
       }
       const view = createGameView({
@@ -185,6 +209,17 @@ export const showInn = (page: Page, state: GameState, quality = PLAINEST) =>
     },
   )
 
+/**
+ * What `showInn` draws, as the colour of each pixel. It comes straight from the
+ * canvas: a screenshot of the page can take very long on a busy computer.
+ */
+export const getDrawing = async (page: Page) =>
+  pixelsOf(
+    await page.evaluate(() =>
+      (window as unknown as { shown: Shown }).shown.read(),
+    ),
+  )
+
 /** The room of the one it is drawn for, if they are in the game. */
 const roomOfViewer = ({ players }: GameState) => {
   const viewer = players.find(({ id }) => id === "ann")
@@ -195,7 +230,7 @@ export type Seen = Readonly<{ r: number; g: number; b: number; light: number }>
 
 /** Looks at what is drawn now, once for everything that is asked of it. */
 export const lookAround = async (page: Page, place: Place, size = SIZE) =>
-  lookIn(await getPicture(page), place, size)
+  lookIn(await getDrawing(page), place, size)
 
 /** The same for a picture there is already. */
 export const lookIn = (pixels: number[], place: Place, size = SIZE) => {

@@ -1,0 +1,189 @@
+import type { BufferGeometry } from "three"
+import {
+  BRASS,
+  block,
+  glazed,
+  polished,
+  spindle,
+  varnished,
+  WALNUT,
+  type Area,
+  type Corner,
+} from "./shapes"
+
+/*
+ * The lobby's coffee machine, on a low cupboard with its back to the north. One
+ * sees from afar whether it is full: by the beans on top, and by the pot.
+ */
+
+export const COFFEE = 0x3a2114
+const ENAMEL = { body: 0xb5443a, trim: 0xefe3c4 }
+const GLASS = 0xcfe0e4
+const IRON = 0x2b2f35
+const CHINA = 0xf6f2e8
+
+/**
+ * How high the cupboard is, and the parts of the machine on it. They are low, so
+ * that a key in the hand of someone behind them is in sight.
+ */
+const TOP = 0.52
+const HEAD = { bottom: TOP + 0.28, top: TOP + 0.4 }
+
+/** Something turned that is glass, with coffee in it up to `level` if full. */
+const vessel = (
+  spot: Readonly<{ x: number; z: number }>,
+  bottom: number,
+  profile: readonly Corner[],
+  level: number,
+  isFull: boolean,
+) => {
+  const at = (part: readonly Corner[], color: number) =>
+    glazed(
+      spindle(
+        spot,
+        part.map(([out, up]) => [out, bottom + up]),
+        color,
+        14,
+      ),
+    )
+  if (!isFull) return [at(profile, GLASS)]
+  return [
+    at(profile.slice(0, level + 1), COFFEE),
+    at(profile.slice(level), GLASS),
+  ]
+}
+
+const cupboard = ({ x: left, z: north, width, depth }: Area) => {
+  const { body, front, dark } = WALNUT
+  const [x, z] = [left + 0.08, north + 0.03]
+  const [wide, deep] = [width - 0.16, 0.8 * depth]
+  const door = 0.5 * wide - 0.07
+  return [
+    varnished(
+      block(
+        { x: x + 0.04, z, width: wide - 0.08, depth: deep - 0.05 },
+        0,
+        0.07,
+        dark,
+        0,
+      ),
+    ),
+    varnished(
+      block({ x, z, width: wide, depth: deep }, 0.06, TOP - 0.1, body, 0.02),
+      true,
+    ),
+    varnished(
+      block(
+        { x: x - 0.03, z, width: wide + 0.06, depth: deep + 0.04 },
+        ...([TOP - 0.05, 0.05, front, 0.02] as const),
+      ),
+    ),
+    ...[x + 0.05, x + wide / 2 + 0.02].flatMap((from, i) => [
+      varnished(
+        block(
+          { x: from, z: z + deep - 0.01, width: door, depth: 0.03 },
+          ...([0.12, TOP - 0.24, front, 0.012] as const),
+        ),
+        true,
+      ),
+      polished(
+        block(
+          {
+            ...{ x: i === 0 ? from + door - 0.05 : from + 0.02 },
+            ...{ z: z + deep + 0.015, width: 0.03, depth: 0.02 },
+          },
+          ...([0.32, 0.03, BRASS, 0] as const),
+        ),
+      ),
+    ]),
+  ]
+}
+
+const cup = (x: number, z: number) =>
+  glazed(
+    spindle(
+      { x, z },
+      [
+        [0.03, TOP],
+        [0.05, TOP + 0.08],
+        [0.04, TOP + 0.08],
+        [0, TOP + 0.03],
+      ],
+      ...([CHINA, 12] as const),
+    ),
+  )
+
+export const coffeeMachine = (
+  area: Area,
+  isFull: boolean,
+): BufferGeometry[] => {
+  const x = area.x + 0.46
+  const z = area.z + 0.1
+  const [width, depth] = [0.42, 0.5]
+  const middle = x + width / 2
+  const pot = { x: middle, z: z + 0.33 }
+  const enamel = (from: Area, bottom: number, top: number, color: number) =>
+    glazed(block(from, bottom, top - bottom, color, 0.025))
+  return [
+    ...cupboard(area),
+    enamel({ x, z, width, depth }, TOP, TOP + 0.05, ENAMEL.body),
+    enamel({ x, z, width, depth: 0.16 }, TOP, HEAD.top, ENAMEL.body),
+    enamel({ x, z, width, depth }, HEAD.bottom, HEAD.top, ENAMEL.body),
+    enamel(
+      { x: x + 0.05, z: z + depth - 0.01, width: width - 0.1, depth: 0.02 },
+      ...([HEAD.bottom + 0.04, HEAD.top - 0.04, ENAMEL.trim] as const),
+    ),
+    // The hot plate, and the pot on it
+    spindle(
+      pot,
+      [
+        [0.13, TOP + 0.05],
+        [0.13, TOP + 0.062],
+        [0, TOP + 0.062],
+      ],
+      ...([IRON, 14] as const),
+    ),
+    ...vessel(
+      pot,
+      TOP + 0.062,
+      [
+        [0.1, 0],
+        [0.13, 0.05],
+        [0.125, 0.1],
+        [0.08, 0.16],
+        [0.085, 0.18],
+        [0, 0.18],
+      ],
+      ...([2, isFull] as const),
+    ),
+    // Its handle, to the right
+    block(
+      { x: pot.x + 0.125, z: pot.z - 0.015, width: 0.045, depth: 0.03 },
+      ...([TOP + 0.1, 0.11, IRON, 0.012] as const),
+    ),
+    // The beans, on top
+    ...vessel(
+      { x: middle, z: z + 0.22 },
+      HEAD.top,
+      [
+        [0.08, 0],
+        [0.13, 0.05],
+        [0.135, 0.1],
+        [0.135, 0.12],
+      ],
+      ...([2, isFull] as const),
+    ),
+    spindle(
+      { x: middle, z: z + 0.22 },
+      [
+        [0.145, HEAD.top + 0.12],
+        [0.145, HEAD.top + 0.135],
+        [0, HEAD.top + 0.145],
+      ],
+      ...([IRON, 14] as const),
+    ),
+    cup(area.x + 0.22, z + 0.2),
+    cup(area.x + 0.33, z + 0.34),
+    cup(area.x + 0.2, z + 0.44),
+  ]
+}

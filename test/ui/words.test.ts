@@ -202,6 +202,19 @@ it("has a guest mention the money they get back with another room", () => {
   for (const text of said(0)) expect(text).not.toMatch(/\d|back|devol/)
 })
 
+it("has a player offer another room at the same price without money back", () => {
+  const offers = LOCALES.map((each) =>
+    createWords(each).choice("offerOther", { room: "3", back: 0 }),
+  )
+  expect(offers).toEqual([
+    "Room 3 is ready now.",
+    "La habitación 3 ya está lista.",
+  ])
+  // With money back, it is said.
+  const back = createWords("en").choice("offerOther", { room: "1", back: 40 })
+  expect(back).toBe("Room 1 is ready now. You get 40 back.")
+})
+
 it("has every line take as long to say as the rules say, in whichever language is slowest", () => {
   const prices = Object.values(CONFIG.roomPrices)
   const backs = prices.flatMap((high) =>
@@ -370,10 +383,14 @@ describe("the words of hints", () => {
   })
 
   it("say what holding does, how it goes, and what is left", () => {
-    const jobs = ["mud", "bed"] as const
+    const jobs = ["mud", "bed", "coffee"] as const
     expect([en.hold(), es.hold()]).toEqual(["Hold", "Mantén"])
-    expect(jobs.map(en.job)).toEqual(["Clean up the mud", "Make the bed"])
-    expect(jobs.map(en.working)).toEqual(["Cleaning up", "Making the bed"])
+    expect(jobs.map(en.job)).toEqual([
+      ...["Clean up the mud", "Make the bed", "Refill the coffee machine"],
+    ])
+    expect(jobs.map(en.working)).toEqual([
+      ...["Cleaning up", "Making the bed", "Refilling the coffee machine"],
+    ])
     expect(en.unfinished()).toBe("Unfinished")
   })
 })
@@ -455,7 +472,7 @@ it("has every word in both languages, none of them the same", () => {
       ...FRIEND_IDS.map((id) => words.friend(id, "Ana")),
       words.away(),
       ...[words.text("sick"), words.text("quits")],
-      ...(["mud", "bed"] as const).flatMap((job) => [
+      ...(["mud", "bed", "coffee"] as const).flatMap((job) => [
         words.job(job),
         words.working(job),
       ]),

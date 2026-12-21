@@ -210,6 +210,8 @@ type Language = Readonly<{
   /** The line `reassigned` of someone who got money back. */
   paidBack: Sentences
   choice: Texts<ChoiceId>
+  /** `offerOther` for a room at the same price, with no money back */
+  otherAtSamePrice: string
   report: Texts<ReportId>
   /** Why a guest's stay has its stars. */
   reason: Texts<Reason>
@@ -357,6 +359,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       rightWithYou: "I'll be right with you.",
       playOn: "Play on",
     },
+    otherAtSamePrice: "Room {{room}} is ready now.",
     report: {
       title: "How it went",
       earned: "Money earned",
@@ -418,10 +421,12 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     job: {
       mud: "Clean up the mud",
       bed: "Make the bed",
+      coffee: "Refill the coffee machine",
     },
     working: {
       mud: "Cleaning up",
       bed: "Making the bed",
+      coffee: "Refilling the coffee machine",
     },
     weekday: {
       friday: "Friday",
@@ -717,6 +722,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       rightWithYou: "Enseguida estoy con usted.",
       playOn: "Seguir jugando",
     },
+    otherAtSamePrice: "La habitación {{room}} ya está lista.",
     report: {
       title: "Cómo ha ido",
       earned: "Dinero ganado",
@@ -780,10 +786,12 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     job: {
       mud: "Limpiar el barro",
       bed: "Hacer la cama",
+      coffee: "Rellenar la cafetera",
     },
     working: {
       mud: "Limpiando",
       bed: "Haciendo la cama",
+      coffee: "Rellenando la cafetera",
     },
     weekday: {
       friday: "Viernes",
@@ -1021,7 +1029,9 @@ export const createWords = (locale: Locale) => {
     /** All that a guest says at once, as the box shows it. */
     line: (id: LineId, about: AboutGuest) => sentences(id, about).join(" "),
     choice: (id: ChoiceId, other: OtherRoom | null) =>
-      i18n.t(`choice.${id}`, { ...other }),
+      id === "offerOther" && other?.back === 0
+        ? i18n.t("otherAtSamePrice", { ...other })
+        : i18n.t(`choice.${id}`, { ...other }),
     report: (id: ReportId) => i18n.t(`report.${id}`),
     reason: (reason: Reason) => i18n.t(`reason.${reason}`),
     stars: (stars: number) => i18n.t("stars", { stars }),

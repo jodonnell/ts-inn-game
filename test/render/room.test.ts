@@ -130,6 +130,7 @@ describe("a room", () => {
       "manager-room",
       "room-1",
       "room-2",
+      "room-3",
       "street",
     ])
   })

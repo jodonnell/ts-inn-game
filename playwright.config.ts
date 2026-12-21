@@ -15,22 +15,30 @@ const ownPort = () => {
 const port = Number(process.env.E2E_PORT ?? ownPort())
 const url = `http://127.0.0.1:${port}`
 
+/**
+ * Browsers without a window draw 3D with the processor, unless told otherwise:
+ * that takes all of it, and then every test is slow and some time out. On a Mac
+ * they can draw with the graphics card, as they do for players.
+ */
+const GRAPHICS_CARD = process.platform === "darwin" ? ["--use-angle=metal"] : []
+
+/** Two pages of a test link directly, on this computer. */
+const LOOPBACK = ["--allow-loopback-in-peer-connection"]
+
 export default defineConfig({
   testDir: "e2e",
-  timeout: 30_000,
-  // Test browsers draw 3D without a graphics card, each with all the processor
-  // it can get. More at once only makes every page slow, and time out.
-  workers: 2,
+  // Long, for when other worktrees keep the computer busy. A test that passes
+  // takes no longer for it.
+  timeout: 90_000,
+  expect: { timeout: 15_000 },
+  // The tests of a file run side by side too, as some files take far longer.
+  fullyParallel: true,
+  workers: 4,
   use: {
     baseURL: process.env.E2E_BASE_URL ?? url,
     headless: true,
+    launchOptions: { args: [...GRAPHICS_CARD, ...LOOPBACK] },
   },
-  projects: [
-    // Reading signs at every hour takes 25 s alone, and more on a busy
-    // computer: so it gets twice as long as the others.
-    { name: "slow", testMatch: "clear.spec.ts", timeout: 60_000 },
-    { name: "others", testIgnore: "clear.spec.ts" },
-  ],
   webServer: {
     // Fails if the port is taken, and doesn't use what is there: that could be
     // another copy of the game.

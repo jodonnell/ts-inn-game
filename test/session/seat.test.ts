@@ -260,7 +260,7 @@ describe("two windows", () => {
     }
   })
 
-  it("give a key to one of two who reach for it in the same step", async () => {
+  it("give a key to the first of two who reach for it, and a later press takes another key, never the same one", async () => {
     const { one, two } = await openBoth()
     // The guest asks whoever passes, so one answers first. Then both go along
     // the hallway, through the doors on the way, and up to the rack.
@@ -283,8 +283,17 @@ describe("two windows", () => {
     one.do([press])
     two.do([press])
     play(8, one, two)
-    expect(carrying()).toEqual([{ kind: "player", id: "p1" }])
-    expect(two.state().keys).toEqual(one.state().keys)
+    // The first to reach for it has it. The other's press reaches the host a
+    // step later, and takes another key in reach, as the rack is close.
+    const { keys } = one.state()
+    expect(keys["room-1"]).toEqual({ kind: "player", id: "p1" })
+    const ofTwo = Object.keys(innWorld.guestRooms).filter((room) => {
+      const holder = keys[room]
+      return holder !== "rack" && holder.id === "p2"
+    })
+    expect(ofTwo).toHaveLength(1)
+    expect(ofTwo[0]).not.toBe("room-1")
+    expect(two.state().keys).toEqual(keys)
   })
 
   it("tell the controls what the player is being told", async () => {

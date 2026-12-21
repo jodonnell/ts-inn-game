@@ -3,11 +3,11 @@ import { shared } from "./shared"
 import type { FixtureState, GameState, Mud } from "./state"
 import { middleOf, roomAt, type Fixture, type Rect, type World } from "./world"
 
-/** Something to work on: a bed of the world, or mud. */
+/** Something to work on: a fixture of the world, or mud. */
 export type Job = Rect &
   Readonly<{
     id: string
-    type: "bed" | "mud"
+    type: Fixture["type"] | "mud"
     /** How many steps one person takes to finish it. */
     workSteps: number
     /** How many steps of work it has had. */

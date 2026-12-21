@@ -2,7 +2,8 @@ import { readSave, SAVE_VERSION, writeSave } from "@/src/save/format"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
-import { expect, test, type Page } from "@playwright/test"
+import { expect, type Page } from "@playwright/test"
+import { test } from "./helpers/fastGame"
 import {
   getState,
   goToLobby,
@@ -48,7 +49,6 @@ const NEWER = JSON.stringify({ version: 999, state: {} })
 test("goes on where it was after a reload, and after the menu", async ({
   page,
 }) => {
-  test.slow()
   await page.setViewportSize({ width: 640, height: 360 })
   await startNewGame(page)
   await skipScene(page)
@@ -63,9 +63,11 @@ test("goes on where it was after a reload, and after the menu", async ({
   expect(saved.step).toBeGreaterThanOrEqual(before.step)
   expect(saved.players).toEqual(before.players)
 
+  // Caught in the page as soon as there is one: the game goes on fast, and on a
+  // busy computer the page can take seconds to answer.
+  const first = page.waitForFunction(() => window.__newGameTestApi?.getState())
   await page.keyboard.press("e")
-  await hasStarted(page)
-  const after = await getState(page)
+  const after = (await (await first).jsonValue())!
   expect(after).toEqual({ ...saved, step: after.step })
   expect(after.step - saved.step).toBeLessThan(3 * CONFIG.stepsPerSecond)
   // At once as it was, and not out of the black of the scene

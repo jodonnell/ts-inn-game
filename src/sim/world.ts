@@ -167,8 +167,9 @@ type StartingFixture = Rect &
   Readonly<{
     /** Unique in the whole inn. */
     id: string
-    type: "bed"
-    /** It needs no work at first, like a made bed. */
+    /** Work makes a bed, and fills a coffee machine. */
+    type: "bed" | "coffee"
+    /** It needs no work at first, like a made bed or a full machine. */
     startsDone: boolean
   }>
 

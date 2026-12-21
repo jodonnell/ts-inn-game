@@ -37,9 +37,9 @@ export type Player = Readonly<{
   away?: true
 }>
 
-/** What can change about a bed. */
+/** What can change about a bed or a coffee machine. */
 export type FixtureState = Readonly<{
-  /** It needs no work now: the bed is made. */
+  /** It needs no work now: the bed is made, or the coffee machine is full. */
   done: boolean
   /** How many steps of work it has had towards being done, or 0 once it is. */
   work: number

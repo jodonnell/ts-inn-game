@@ -7,8 +7,8 @@
   files). For browser tests, run only the specs that cover what changed: `npx playwright test e2e/lobby.spec.ts`.
 - Before each commit, run `npm run prettier; npm run lint; npm run typecheck; npm run test`, and make them pass.
 - Run the whole browser suite, `npm run test:e2e`, once before merging into `main` and before a deploy, not for
-  every commit. It takes 5 to 10 minutes and fails for time when other worktrees run tests too; a spec that
-  fails only then is rerun alone before it counts as broken.
+  every commit. It takes one to two minutes, also while other worktrees run tests. A spec that fails now and
+  then has a race in it to be fixed: don't just rerun it.
 - Please be considerate that I need to review the PRs after you finish a turn. A PR should be atomic.
 - You should always implement code using strict TDD (Kent Beck):
   - For every behavior change or new production code, add a minimal test first.
@@ -31,3 +31,5 @@ The inn keeps growing, so tests should keep passing when rooms move or are added
   than calling `createInnScene` in each test.
 - A browser test checks only what needs a browser: drawing, input, sound, saving and real links. Rules are tested
   in `test/sim/`.
+- A browser test starts next to what it is about, with `startAt`, rather than walking there. Its game runs fast,
+  by the frames it draws (`e2e/helpers/fastGame.ts`): only tests of sound, pace or still pictures go in real time.

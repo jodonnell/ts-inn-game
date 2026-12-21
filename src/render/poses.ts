@@ -207,6 +207,27 @@ const makeBed = (moment: Moment): Stance => {
   }
 }
 
+/** At the coffee machine: one hand holds it, and the other pours from over it. */
+const refill = (moment: Moment): Stance => {
+  const pour = sway(moment, 0.7)
+  const body = { lean: 0.14, twist: 0.04 * pour, roll: 0, rise: 0 }
+  return {
+    ...standing(),
+    arms: {
+      left: armTo(body, "left", { x: 0.16, y: 0.7, z: 0.34 }, 0.6),
+      right: armTo(
+        body,
+        "right",
+        { x: -0.1, y: 0.88 + 0.05 * pour, z: 0.31 },
+        0.6,
+      ),
+    },
+    legs: braced(0.05),
+    body,
+    head: { turn: -0.08, nod: 0.06 + 0.04 * pour, tilt: 0 },
+  }
+}
+
 /** Soaked and waiting: huddled up, arms round themselves, trembling. */
 const shiver = (moment: Moment): Stance => {
   // It comes over them in waves.
@@ -395,7 +416,7 @@ const perch = (moment: Moment): Stance => {
 const POSES = {
   ...{ stand, talk },
   // Jobs
-  ...{ scrub, makeBed },
+  ...{ scrub, makeBed, refill },
   // Feelings
   ...{ shiver, relief, dismay, cross, slump },
   // In bed, and out of it
