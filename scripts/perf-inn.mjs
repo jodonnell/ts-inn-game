@@ -2,8 +2,10 @@
  * Speed test: how long its frames take in Chrome with the real
  * graphics card. It runs headless: no window opens.
  *
- *   node scripts/perf-inn.mjs [address] [seconds]
+ *   node scripts/perf-inn.mjs [address] [seconds] [--open]
  *   e.g. node scripts/perf-inn.mjs http://localhost:5173/ 10
+ *
+ * With `--open`, every door starts open, so the most rooms are seen at once.
  *
  * Needs a dev server, Chrome, and Playwright from the project. Leave the
  * computer alone: anything else that draws sways the figures. To judge a
@@ -37,8 +39,10 @@
 import process from "node:process"
 import { chromium } from "@playwright/test"
 
-const base = new URL(process.argv[2] ?? "http://localhost:5173/").href
-const seconds = Number(process.argv[3] ?? 10)
+const [address, wait] = process.argv.slice(2).filter((arg) => arg !== "--open")
+const base = new URL(address ?? "http://localhost:5173/").href
+const seconds = Number(wait ?? 10)
+const isOpen = process.argv.includes("--open")
 
 /** Runs in the page before the game: lets the script take over its frames. */
 const takeOver = () => {
@@ -101,10 +105,11 @@ const startAt = async (page, { hour, map, marker, second }) => {
     /startMinute: [^,]+,/,
     `startMinute: ${Math.round(hour * 60)},`,
   )
+  if (isOpen) await change("sim/state.ts", /\[id, false\]/, "[id, true]")
   await change(
     "sim/rooms.ts",
     /playerStarts: \[[^\]]+\]/,
-    `playerStarts: ${JSON.stringify([marker, second ?? marker].map((each) => ({ map, marker: each })))}`,
+    `playerStarts: ${JSON.stringify([marker, second ?? marker].map((each) => ({ room: map, marker: each })))}`,
   )
 }
 

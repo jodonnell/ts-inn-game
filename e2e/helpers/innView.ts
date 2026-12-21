@@ -1,13 +1,13 @@
 import { toScreen } from "@/src/render/camera"
 import { PLAINEST } from "@/src/render/quality"
 import type { SpacePoint } from "@/src/render/space"
-import { viewFrom } from "@/src/render/view"
+import { GLIDE_SECONDS, viewFrom } from "@/src/render/view"
 import type { openingOf } from "@/src/render/wallThings"
 import { CONFIG } from "@/src/sim/config"
 import { MASTER_BEDROOM } from "@/src/sim/dialogue"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
-import type { Place } from "@/src/sim/world"
+import { roomAt, type Place } from "@/src/sim/world"
 import { createWords } from "@/src/ui/words"
 import type { Page } from "@playwright/test"
 import { getPicture, spotIn } from "./newGame"
@@ -119,10 +119,13 @@ export const openEmptyPage = async (page: Page, size = SIZE) => {
  */
 export const showInn = (page: Page, state: GameState, quality = PLAINEST) =>
   page.evaluate(
-    async ({ state, quality, plain, roomNames }) => {
+    async ({ state, quality, plain, roomNames, room, glide }) => {
       type Shown = {
         quality: number
         state: GameState
+        room: string
+        /** How far its clock is ahead of the page's. */
+        ahead: number
         drawNext: () => Promise<void>
         dispose: () => void
       }
@@ -133,6 +136,13 @@ export const showInn = (page: Page, state: GameState, quality = PLAINEST) =>
       if (inPage.shown?.quality === quality) {
         inPage.shown.state = state
         await inPage.shown.drawNext()
+        // The view glides into another room: it is drawn once it is there,
+        // as if that time had gone by.
+        if (inPage.shown.room !== room) {
+          inPage.shown.room = room
+          inPage.shown.ahead += glide
+          await inPage.shown.drawNext()
+        }
         // Shadows and the glow take turns: the plainest has neither.
         if (!plain) await inPage.shown.drawNext()
         return
@@ -151,11 +161,11 @@ export const showInn = (page: Page, state: GameState, quality = PLAINEST) =>
         return 1
       }
       const shown: Shown = {
-        ...{ quality, state },
+        ...{ quality, state, room, ahead: 0 },
         drawNext: () =>
           new Promise((resolve) =>
             onScreen((now) => {
-              next(now)
+              next(now + shown.ahead)
               resolve()
             }),
           ),
@@ -172,8 +182,18 @@ export const showInn = (page: Page, state: GameState, quality = PLAINEST) =>
       })
       inPage.shown = shown
     },
-    { state, quality, plain: quality === PLAINEST, roomNames: ROOM_NAMES },
+    {
+      ...{ state, quality, plain: quality === PLAINEST, roomNames: ROOM_NAMES },
+      room: roomOfViewer(state),
+      glide: GLIDE_SECONDS * 1000 + 100,
+    },
   )
+
+/** The room of the one it is drawn for, if they are in the game. */
+const roomOfViewer = ({ players }: GameState) => {
+  const viewer = players.find(({ id }) => id === "ann")
+  return viewer ? roomAt(innWorld, viewer.place) : ""
+}
 
 export type Seen = Readonly<{ r: number; g: number; b: number; light: number }>
 

@@ -4,19 +4,23 @@ import {
   HemisphereLight,
   PointLight,
   ShaderChunk,
+  Vector4,
   type Material,
 } from "three"
 import type { Floor, Lamp, RoomMap } from "@/src/sim/world"
 import type { Daylight } from "./daylight"
+import { replaceIn } from "./shaders"
 import { LAMPLIGHT } from "./shine"
 import { toSpace } from "./space"
 import { lampSpots, openingOf } from "./wallThings"
 import { createWindowLight } from "./windowLight"
 
 /*
- * The lights of the room that is shown. There is one set of them for the whole
- * inn, which moves to each room: three.js makes every shader for a number of
- * lights, so one more or less in the middle of the game would be felt.
+ * The lights of the rooms that are shown. There is one set of them for the
+ * whole inn, which moves to the rooms in view: three.js makes every shader for
+ * a number of lights, so one more or less in the middle of the game would be
+ * felt. Each lamp and window lights only its own room, as walls cast no
+ * shadow of a lamp.
  */
 
 /** On top of the first layer, for what casts a shadow in light from windows. */
@@ -48,6 +52,9 @@ const floorUnder = ({ floors }: RoomMap, { x, y }: Lamp) =>
       y <= floor.y + floor.height,
   )?.kind ?? "hallway"
 
+const sum = (counts: readonly number[]) =>
+  counts.reduce((total, count) => total + count, 0)
+
 /** How far the light over the low walls goes for each tile it falls. */
 const KEY_SHIFT = { x: 0.6, z: -0.55 }
 
@@ -59,10 +66,16 @@ const FILL = { share: 0.6, from: [1, 0.5, 0.8] } as const
 
 export type InnLights = Readonly<{
   group: Group
-  /** Has the light of windows fall on everything of this material. */
-  light: (material: Material) => void
-  /** Moves the lights to this room. */
-  moveTo: (room: RoomMap) => void
+  /**
+   * Has the light of windows fall on everything of this material: of a room
+   * if it is only in that one, and otherwise of the room each place of it is in.
+   */
+  light: (material: Material, room?: RoomMap) => void
+  /**
+   * Moves the lights to these rooms. Shadows are only worked out in the first:
+   * past it, nothing is shaded.
+   */
+  moveTo: (rooms: readonly RoomMap[]) => void
   follow: (daylight: Daylight) => void
   /** Has only simple light, with no shadows, or all of it again. */
   setPlain: (plain: boolean) => void
@@ -91,7 +104,33 @@ const withShadow = (pixels: number, softness: number) => {
   return light
 }
 
-export const createLights = (rooms: readonly RoomMap[]): InnLights => {
+/** A room with the walls around it, in space: west, north, east, south. */
+const boundsOf = ({ floors }: RoomMap) => {
+  const starts = floors.map((floor) => toSpace(floor))
+  const ends = floors.map((floor) =>
+    toSpace({ x: floor.x + floor.width, y: floor.y + floor.height }),
+  )
+  // Its walls are a tile thick, which the room beyond shares.
+  return new Vector4(
+    Math.min(...starts.map(({ x }) => x)) - 1,
+    Math.min(...starts.map(({ z }) => z)) - 1,
+    Math.max(...ends.map(({ x }) => x)) + 1,
+    Math.max(...ends.map(({ z }) => z)) + 1,
+  )
+}
+
+/** Where nothing is. */
+const NOWHERE = new Vector4(1, 1, -1, -1)
+
+/**
+ * `sets` are the rooms that can be shown at once. There are as many lights as
+ * the most that they have.
+ */
+export const createLights = (
+  sets: readonly (readonly RoomMap[])[],
+): InnLights => {
+  const most = (count: (room: RoomMap) => number) =>
+    Math.max(1, ...sets.map((rooms) => sum(rooms.map(count))))
   const key = withShadow(SHADOW_PIXELS.key, 4)
   const sun = withShadow(SHADOW_PIXELS.sun, 1.5)
   sun.shadow.camera.layers.set(IN_WINDOW_LIGHT)
@@ -99,21 +138,70 @@ export const createLights = (rooms: readonly RoomMap[]): InnLights => {
   fill.position.set(...FILL.from)
   const sky = new HemisphereLight()
   const lamps = Array.from(
-    { length: Math.max(...rooms.map((room) => room.lamps.length)) },
+    { length: most((room) => room.lamps.length) },
     () => new PointLight(LAMPLIGHT, 0, LAMP.reach, LAMP.decay),
   )
+  /** The room that each lamp lights. */
+  const lampRooms = lamps.map(() => NOWHERE.clone())
   // The order matters: see `SUN_INDEX`.
   const group = new Group().add(
     ...[key, sun, fill, sky, key.target, sun.target, ...lamps],
   )
   const windows = createWindowLight(
-    Math.max(...rooms.map((room) => room.windows.length)),
-    // Lamps too far from a pixel to light it are skipped.
-    ShaderChunk.lights_fragment_begin.replace(
-      /(getPointLightInfo\([\s\S]*?)(RE_Direct\( directLight)/,
-      "$1if ( directLight.visible ) $2",
-    ),
+    Math.max(1, ...sets.flat().map((room) => room.windows.length)),
+    ShaderChunk.lights_fragment_begin,
+    most((room) => room.windows.length),
   )
+  const lampUniforms = { uLampRooms: { value: lampRooms } }
+  /** Lamps too far from a pixel to light it, or in another room, are skipped. */
+  const keepLampsIn = (material: Material) => {
+    const before = material.onBeforeCompile.bind(material)
+    const key = material.customProgramCacheKey.bind(material)
+    material.onBeforeCompile = (shader, renderer) => {
+      before(shader, renderer)
+      Object.assign(shader.uniforms, lampUniforms)
+      shader.vertexShader = replaceIn(
+        `varying vec3 vLampAt;\n${shader.vertexShader}`,
+        "#include <project_vertex>",
+        "$&\nvLampAt = (modelMatrix * vec4(transformed, 1.0)).xyz;",
+      )
+      const fragment = replaceIn(
+        shader.fragmentShader.replace(
+          "#include <lights_fragment_begin>",
+          ShaderChunk.lights_fragment_begin,
+        ),
+        "#include <common>",
+        `$&
+        uniform vec4 uLampRooms[${lamps.length}];
+        varying vec3 vLampAt;
+        bool isInLampRoom(vec4 room) {
+          return vLampAt.x >= room.x && vLampAt.x <= room.z &&
+                 vLampAt.z >= room.y && vLampAt.z <= room.w;
+        }`,
+      )
+      // Not even worked out for a lamp of another room. Lamps cast no shadow,
+      // so the loop needs no unrolling, and a short shader is made quicker.
+      const loop =
+        /#pragma unroll_loop_start\s*for \( int i = 0; i < NUM_POINT_LIGHTS; i \+\+ \) \{\s*pointLight = pointLights\[ i \];[\s\S]*?(RE_Direct\( directLight[^;]*;)\s*\}/
+      if (!loop.test(fragment)) throw new Error("The shader has no lamps")
+      shader.fragmentShader = fragment
+        // In what is glossy, too
+        .replaceAll(
+          "shine += pointLights[ i ].color",
+          "if ( isInLampRoom( uLampRooms[ i ] ) ) shine += pointLights[ i ].color",
+        )
+        .replace(
+          loop,
+          `for ( int i = 0; i < NUM_POINT_LIGHTS; i ++ ) {
+          if ( !isInLampRoom( uLampRooms[ i ] ) ) continue;
+          pointLight = pointLights[ i ];
+          getPointLightInfo( pointLight, geometryPosition, directLight );
+          $1
+        }`,
+        )
+    }
+    material.customProgramCacheKey = () => `${key()} lamps`
+  }
 
   let middle = { x: 0, z: 0 }
   let reach = 1
@@ -132,8 +220,12 @@ export const createLights = (rooms: readonly RoomMap[]): InnLights => {
 
   return {
     group,
-    light: windows.light,
-    moveTo(room) {
+    light(material, room) {
+      windows.light(material, room)
+      keepLampsIn(material)
+    },
+    moveTo(rooms) {
+      const [room] = rooms
       const edges = room.floors.map((floor) => ({
         start: toSpace(floor),
         end: toSpace({ x: floor.x + floor.width, y: floor.y + floor.height }),
@@ -152,21 +244,33 @@ export const createLights = (rooms: readonly RoomMap[]): InnLights => {
         camera.far = reach * 3.5
         camera.updateProjectionMatrix()
       }
-      const spots = lampSpots(room)
-      const looks = room.lamps.map((lamp) => LAMPS_IN[floorUnder(room, lamp)])
-      strengths = looks.map(({ strength }) => strength)
-      lamps.forEach((lamp, index) => {
-        const spot = spots[index]
-        if (spot) {
-          const { x, y, z } = spot
-          lamp.color.set(looks[index].color)
-          const isEast = room.lamps[index].facing === "east"
-          lamp.position
-            .set(x, y, z)
-            .add({ x: isEast ? LAMP.off : 0, y: 0, z: isEast ? 0 : LAMP.off })
-        }
+      const all = rooms.flatMap((each) => {
+        const spots = lampSpots(each)
+        const bounds = boundsOf(each)
+        return each.lamps.map((lamp, index) => ({
+          ...{ lamp, spot: spots[index], bounds },
+          look: LAMPS_IN[floorUnder(each, lamp)],
+        }))
       })
-      windows.setOpenings(room.windows.map(openingOf))
+      strengths = all.map(({ look }) => look.strength)
+      lamps.forEach((light, index) => {
+        const shining = all[index]
+        lampRooms[index].copy(shining?.bounds ?? NOWHERE)
+        if (!shining) return
+        const { x, y, z } = shining.spot
+        light.color.set(shining.look.color)
+        const isEast = shining.lamp.facing === "east"
+        light.position
+          .set(x, y, z)
+          .add({ x: isEast ? LAMP.off : 0, y: 0, z: isEast ? 0 : LAMP.off })
+      })
+      windows.setOpenings(
+        rooms.map((each) => ({
+          room: each,
+          openings: each.windows.map(openingOf),
+          bounds: boundsOf(each),
+        })),
+      )
     },
     follow(daylight) {
       const { shift, sun: shining, key: soft, sky: around } = daylight

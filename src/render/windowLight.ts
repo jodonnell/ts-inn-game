@@ -16,19 +16,37 @@ const SUN_INDEX = 1
 
 const number = (value: number) => value.toFixed(4)
 
-const shared = (windows: number) => /* glsl */ `
+/**
+ * The windows that a material goes through, and whether each lights only the
+ * room it is in, as for what may be in any room: the rooms themselves have
+ * their own, and go through only those.
+ */
+const shared = (windows: number, isInRooms: boolean) => /* glsl */ `
   uniform vec4 uOpenings[${windows}];
   uniform vec2 uWalls[${windows}];
+  ${isInRooms ? `uniform vec4 uWindowRooms[${windows}];` : ""}
   uniform vec2 uSunShift;
   uniform vec3 uWindowGlow;
   uniform vec3 uPaneHigh;
   uniform vec3 uPaneLow;
   varying vec3 vPlace;
 
+  // Whether a window lights this place: west, north, east and south of its room.
+  bool isLitBy(int i) {
+    ${
+      isInRooms
+        ? `vec4 room = uWindowRooms[i];
+    return vPlace.x >= room.x && vPlace.x <= room.z &&
+           vPlace.z >= room.y && vPlace.z <= room.w;`
+        : "return true;"
+    }
+  }
+
   // How much of the sun comes through a window to this place, from 0 to 1.
   float sunThroughWindows() {
     float sun = 0.0;
     for (int i = 0; i < ${windows}; i++) {
+      if (!isLitBy(i)) continue;
       bool facesEast = uWalls[i].y > 0.5;
       // Back along the light to the wall: how far it has fallen since.
       float fall = facesEast
@@ -57,6 +75,7 @@ const shared = (windows: number) => /* glsl */ `
   vec3 glowOfWindows(vec3 facing) {
     float light = 0.0;
     for (int i = 0; i < ${windows}; i++) {
+      if (!isLitBy(i)) continue;
       vec4 opening = uOpenings[i];
       bool facesEast = uWalls[i].y > 0.5;
       float along = 0.5 * (opening.x + opening.y);
@@ -80,6 +99,7 @@ const shared = (windows: number) => /* glsl */ `
   vec3 shineOfWindows(vec3 way) {
     vec3 shine = vec3(0.0);
     for (int i = 0; i < ${windows}; i++) {
+      if (!isLitBy(i)) continue;
       bool facesEast = uWalls[i].y > 0.5;
       float off = facesEast ? vPlace.x - uWalls[i].x : vPlace.z - uWalls[i].x;
       float speed = -(facesEast ? way.x : way.z);
@@ -99,16 +119,26 @@ const shared = (windows: number) => /* glsl */ `
   }
 `
 
+/** A room in view, with its windows and where it is, to light only it. */
+export type WindowRoom = Readonly<{
+  room: object
+  openings: readonly Opening[]
+  /** West, north, east and south, in space. */
+  bounds: Readonly<{ x: number; y: number; z: number; w: number }>
+}>
+
 export type WindowLight = Readonly<{
   /**
    * Has the light of windows fall on everything of this material. The shader
-   * has `WINDOW_LIGHT` defined while there is any.
+   * has `WINDOW_LIGHT` defined while there is any. With a room, it is lit only
+   * by the windows of that room, and otherwise by those of the room each
+   * place of it is in.
    */
-  light: (material: Material) => void
+  light: (material: Material, room?: object) => void
   /** Leaves the light of windows out, or puts it back. */
   setPlain: (plain: boolean) => void
-  /** Lets in light through these, of a room that is shown from now on. */
-  setOpenings: (openings: readonly Opening[]) => void
+  /** Lets in light through the windows of these rooms, shown from now on. */
+  setOpenings: (rooms: readonly WindowRoom[]) => void
   follow: (daylight: Daylight) => void
 }>
 
@@ -119,20 +149,54 @@ export type WindowLight = Readonly<{
 const sheenBeside = (sun: number) => 1 - 0.5 * MathUtils.smoothstep(sun, 3, 12)
 
 /**
- * `most` is how many windows a room can have. Every shader works out as many,
- * so that none is made again for another room.
+ * `perRoom` is how many windows a room can have, and `most` how many the rooms
+ * in view can have together. Every shader works out as many, so that none is
+ * made again for other rooms.
  */
 export const createWindowLight = (
-  most: number,
+  perRoom: number,
   lightsFragment: string,
+  most = perRoom,
 ): WindowLight => {
-  const uniforms = {
-    uOpenings: { value: Array.from({ length: most }, () => new Vector4()) },
-    uWalls: { value: Array.from({ length: most }, () => new Vector2()) },
+  const common = {
     uSunShift: { value: new Vector2(1, 1) },
     uWindowGlow: { value: new Color() },
     uPaneHigh: { value: new Color() },
     uPaneLow: { value: new Color() },
+  }
+  const windowsOf = (count: number) => ({
+    uOpenings: { value: Array.from({ length: count }, () => new Vector4()) },
+    uWalls: { value: Array.from({ length: count }, () => new Vector2()) },
+    uWindowRooms: {
+      value: Array.from({ length: count }, () => new Vector4()),
+    },
+  })
+  /** Of what may be in any room */
+  const anywhere = windowsOf(most)
+  /** Of each room that has its own */
+  const ofRooms = new Map<object, ReturnType<typeof windowsOf>>()
+  const open = (
+    { uOpenings, uWalls, uWindowRooms }: ReturnType<typeof windowsOf>,
+    openings: readonly (Opening & Pick<WindowRoom, "bounds">)[],
+  ) => {
+    uOpenings.value.forEach((value, index) => {
+      const opening = openings[index]
+      if (opening) {
+        const { from, to, bottom, top } = opening
+        value.set(from, to, bottom, top)
+      } else {
+        // Nothing is past its start and before its end.
+        value.set(1, -1, 1, -1)
+      }
+    })
+    uWalls.value.forEach((value, index) => {
+      const opening = openings[index]
+      value.set(opening?.wall ?? 0, opening?.facing === "east" ? 1 : 0)
+    })
+    uWindowRooms.value.forEach((value, index) => {
+      const bounds = openings[index]?.bounds
+      if (bounds) value.copy(bounds)
+    })
   }
   const lights = [
     [
@@ -157,15 +221,18 @@ export const createWindowLight = (
   let isPlain = false
 
   return {
-    light(material) {
+    light(material, room) {
       lit.push(material)
+      const own = room && (ofRooms.get(room) ?? windowsOf(perRoom))
+      if (room && own) ofRooms.set(room, own)
+      const count = own ? perRoom : most
       /** What the material itself adds to its shader. */
-      const own = material.onBeforeCompile.bind(material)
+      const before = material.onBeforeCompile.bind(material)
       const ownKey = material.customProgramCacheKey()
       material.onBeforeCompile = (shader, renderer) => {
-        own(shader, renderer)
+        before(shader, renderer)
         if (isPlain) return
-        Object.assign(shader.uniforms, uniforms)
+        Object.assign(shader.uniforms, common, own ?? anywhere)
         shader.vertexShader = replaceIn(
           `varying vec3 vPlace;\n${shader.vertexShader}`,
           "#include <project_vertex>",
@@ -175,7 +242,7 @@ export const createWindowLight = (
           replaceIn(
             `#define WINDOW_LIGHT\n${shader.fragmentShader}`,
             "#include <common>",
-            `$&\n${shared(most)}`,
+            `$&\n${shared(count, !own)}`,
           ),
           "#include <lights_fragment_begin>",
           lights,
@@ -183,35 +250,29 @@ export const createWindowLight = (
       }
       // Each kind is made once, and kept while the other is drawn with.
       material.customProgramCacheKey = () =>
-        `${isPlain ? "plain" : `windows ${most}`} ${ownKey}`
+        `${isPlain ? "plain" : `windows ${count} ${own ? "own" : "any"}`} ${ownKey}`
     },
     setPlain(plain) {
       if (plain === isPlain) return
       isPlain = plain
       for (const material of lit) material.needsUpdate = true
     },
-    setOpenings(openings) {
-      uniforms.uOpenings.value.forEach((value, index) => {
-        const opening = openings[index]
-        if (opening) {
-          const { from, to, bottom, top } = opening
-          value.set(from, to, bottom, top)
-        } else {
-          // Nothing is past its start and before its end.
-          value.set(1, -1, 1, -1)
-        }
-      })
-      uniforms.uWalls.value.forEach((value, index) => {
-        const opening = openings[index]
-        value.set(opening?.wall ?? 0, opening?.facing === "east" ? 1 : 0)
+    setOpenings(inView) {
+      const each = (rooms: readonly WindowRoom[]) =>
+        rooms.flatMap(({ openings, bounds }) =>
+          openings.map((opening) => ({ ...opening, bounds })),
+        )
+      open(anywhere, each(inView))
+      ofRooms.forEach((uniforms, room) => {
+        open(uniforms, each(inView.filter((one) => one.room === room)))
       })
     },
     follow({ shift, sun, glow, pane }) {
-      uniforms.uSunShift.value.set(shift.x, shift.z)
-      uniforms.uWindowGlow.value.copy(glow.color).multiplyScalar(glow.strength)
+      common.uSunShift.value.set(shift.x, shift.z)
+      common.uWindowGlow.value.copy(glow.color).multiplyScalar(glow.strength)
       const sheen = sheenBeside(sun.strength)
-      uniforms.uPaneHigh.value.copy(pane.high).multiplyScalar(sheen)
-      uniforms.uPaneLow.value.copy(pane.low).multiplyScalar(sheen)
+      common.uPaneHigh.value.copy(pane.high).multiplyScalar(sheen)
+      common.uPaneLow.value.copy(pane.low).multiplyScalar(sheen)
     },
   }
 }

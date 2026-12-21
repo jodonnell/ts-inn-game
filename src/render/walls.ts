@@ -1,6 +1,6 @@
 import { CONFIG, type Config } from "@/src/sim/config"
-import type { Door, Floor, OnWall, Rect, RoomMap } from "@/src/sim/world"
-import { areaOf, around, inset, overlap } from "./areas"
+import type { Door, Floor, OnWall, Rect, RoomMap, World } from "@/src/sim/world"
+import { areaOf, around, inset, overlap, withoutAll } from "./areas"
 import { HIDDEN_PER_HEIGHT } from "./camera"
 import { stretches, type Span } from "./layout"
 import type { Area } from "./shapes"
@@ -125,8 +125,18 @@ export const frontPanes = ({ middle }: Pick<DoorPlace, "middle">) => {
   }))
 }
 
+/** A part of a wall as it is drawn, and how tall it stands. */
+export type DrawnWall = Readonly<{
+  area: Area
+  height: number
+  /** Of the floor beside it. */
+  kind: Floor["kind"]
+  /** Where it starts, if it isn't the floor: over a doorway. */
+  bottom?: number
+}>
+
 /** The walls of a room as they are drawn, with how tall they stand. */
-export const drawnWalls = (room: RoomMap, config = CONFIG) => {
+export const drawnWalls = (room: RoomMap, config = CONFIG): DrawnWall[] => {
   const { walls, floors } = room
   const areas = floors.map((floor) => areaOf(floor, config))
   /**
@@ -186,13 +196,19 @@ export type WallFace = Span &
 
 const CLEARANCE = 0.05
 
-export const wallFaces = (room: RoomMap, config = CONFIG): WallFace[] => {
+export const wallFaces = (
+  room: RoomMap,
+  config = CONFIG,
+  walls: readonly DrawnWall[] = drawnWalls(room, config),
+): WallFace[] => {
   const floors = room.floors.map((floor) => ({
     kind: floor.kind,
     area: areaOf(floor, config),
   }))
   const doors = doorPlaces(room, config)
-  return drawnWalls(room, config).flatMap(({ area, height }) => {
+  return walls.flatMap(({ area, height, bottom }) => {
+    // Over a doorway, the wall around it has the face.
+    if (bottom !== undefined) return []
     const { x, z, width, depth } = area
     /** The strip of floor right in front of each side. */
     const sides = [
@@ -226,4 +242,120 @@ export const wallFaces = (room: RoomMap, config = CONFIG): WallFace[] => {
       }
     })
   })
+}
+
+/**
+ * The wall of a room that is also the wall of the room beyond a door of it: the
+ * tiles they share, in tiles. Doors that don't meet another have none.
+ */
+export type SharedWall = Readonly<{ id: string; areas: readonly Area[] }>
+
+export const sharedWalls = (
+  { rooms }: Pick<World, "rooms">,
+  map: string,
+  config = CONFIG,
+): SharedWall[] =>
+  rooms[map].doors.flatMap(({ id, doorway, to }) => {
+    if (!doorway) return []
+    const gap = areaOf(doorway, config)
+    const wallOf = (room: RoomMap) =>
+      room.walls
+        .map((wall) => areaOf(wall, config))
+        .find((wall) => overlap(wall, gap))
+    const [own, beyond] = [rooms[map], rooms[to.room]].map(wallOf)
+    const shared = own && beyond && overlap(own, beyond)
+    return shared ? [{ id, areas: [shared] }] : []
+  })
+
+/**
+ * The walls of a room in pieces: those apart from every wall it shares, and
+ * those on each, by the id of its door. `thin` is what the room has there of
+ * its own; `thick` is the whole wall, through to the room beyond, for when that
+ * is drawn too and one is in this room. It is cut as this room's wall is there,
+ * with an opening for the door.
+ */
+export const wallPieces = (
+  room: RoomMap,
+  shared: readonly SharedWall[],
+  config = CONFIG,
+) => {
+  const parts = drawnWalls(room, config)
+  const cuts = shared.flatMap(({ areas }) => areas)
+  const plain = parts.flatMap((part) =>
+    withoutAll([part.area], cuts).map((area) => ({ ...part, area })),
+  )
+  const floors = room.floors.map((floor) => ({
+    kind: floor.kind,
+    area: areaOf(floor, config),
+  }))
+  const places = doorPlaces(room, config)
+  const thin: Record<string, DrawnWall[]> = {}
+  const thick: Record<string, DrawnWall[]> = {}
+  for (const { id, areas } of shared) {
+    thin[id] = parts.flatMap((part) =>
+      areas.flatMap((area) => {
+        const piece = overlap(part.area, area)
+        return piece ? [{ ...part, area: piece }] : []
+      }),
+    )
+    const door = places.find((place) => place.id === id)
+    thick[id] = areas.flatMap((area) => {
+      const isLow = floors.some((floor) => wouldHide(area, floor.area))
+      const height = isLow ? LOW_WALL_HEIGHT : WALL_HEIGHT
+      const { kind } =
+        floors.find((floor) =>
+          overlap(area, inset(floor.area, -WALL_THICKNESS)),
+        ) ?? floors[0]
+      const wall = { area, height, kind }
+      return door ? throughDoor(wall, door) : [wall]
+    })
+  }
+  return { plain, thin, thick }
+}
+
+/**
+ * A whole wall with a doorway through it: as wide as the door with its frame in
+ * a low wall, and as the door under a lintel in a tall one.
+ */
+const throughDoor = (wall: DrawnWall, door: DoorPlace): DrawnWall[] => {
+  const { area, height } = wall
+  const isAlongX = door.facing === "south" || door.facing === "north"
+  const isLow = height === LOW_WALL_HEIGHT
+  const half = isLow ? DOOR.width / 2 + DOOR.frame : DOOR.width / 2
+  const span = { from: door.middle - half, to: door.middle + half }
+  const along = (from: number, to: number): Area =>
+    isAlongX
+      ? { ...area, x: from, width: to - from }
+      : { ...area, z: from, depth: to - from }
+  const [start, end] = isAlongX
+    ? [area.x, area.x + area.width]
+    : [area.z, area.z + area.depth]
+  const sides = [along(start, span.from), along(span.to, end)]
+    .filter(({ width, depth }) => width > 0 && depth > 0)
+    .map((side) => ({ ...wall, area: side }))
+  if (isLow) return sides
+  return [
+    ...sides,
+    { ...wall, area: along(span.from, span.to), bottom: DOOR.height },
+  ]
+}
+
+/** Whether something on a wall of a room hangs on one of these. */
+export const isOnShared = (
+  areas: readonly Area[],
+  {
+    x,
+    y,
+    facing,
+  }: Readonly<{ x: number; y: number; facing: OnWall["facing"] }>,
+  { unitsPerTile } = CONFIG,
+) => {
+  // Just inside the wall it hangs on
+  const at = {
+    x: x / unitsPerTile - (facing === "east" ? 0.01 : 0),
+    z: y / unitsPerTile - (facing === "south" ? 0.01 : 0),
+    width: 0.001,
+    depth: 0.001,
+  }
+  return areas.some((area) => overlap(area, at))
 }

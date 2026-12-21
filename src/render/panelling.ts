@@ -6,7 +6,14 @@ import { panelsAlong, stretches, type Span } from "./layout"
 import type { Pattern } from "./patterns"
 import { block, cover, raised, type Area } from "./shapes"
 import { WALL_HEIGHT } from "./view"
-import { drawnWalls, RAIL, wallFaces, type WallFace } from "./walls"
+import {
+  DOOR,
+  drawnWalls,
+  RAIL,
+  wallFaces,
+  type DrawnWall,
+  type WallFace,
+} from "./walls"
 
 /*
  * What walls look like: paper over wood panels, or paint over tiles, with a
@@ -151,12 +158,18 @@ const faceShapes = (face: WallFace): BufferGeometry[] => {
     ...(isLow
       ? []
       : [
-          cover(
-            block(
-              pieceOn(face, face, 0.004),
-              ...([RAIL.bottom, top - RAIL.bottom, upper.color, 0] as const),
+          // Not where a door is, which may be a way through the wall
+          ...[
+            ...free.map((span) => ({ span, bottom: RAIL.bottom })),
+            ...face.doors.map((span) => ({ span, bottom: DOOR.height })),
+          ].map(({ span, bottom }) =>
+            cover(
+              block(
+                pieceOn(face, span, 0.004),
+                ...([bottom, top - bottom, upper.color, 0] as const),
+              ),
+              ...([upper.pattern, upper.gloss] as const),
             ),
-            ...([upper.pattern, upper.gloss] as const),
           ),
           // Under the cap
           strip(face, MOULDING, top, 0.035, TRIM),
@@ -167,14 +180,21 @@ const faceShapes = (face: WallFace): BufferGeometry[] => {
 /** How far caps come out: over the outside of a wall, and into the room. */
 const LIP = { outside: 0.03, low: 0.03, high: 0.07 }
 
-/** The walls themselves, each with its cap. */
-const bodyShapes = (room: RoomMap, config: Config) => {
-  const walls = drawnWalls(room, config)
+/**
+ * The walls themselves, each with its cap. `others` are walls beside them,
+ * drawn with them or not.
+ */
+export const wallBodies = (
+  room: RoomMap,
+  config: Config,
+  walls: readonly DrawnWall[] = drawnWalls(room, config),
+  others: readonly DrawnWall[] = walls,
+) => {
   const floors = room.floors.map((floor) => areaOf(floor, config))
   const isOver = (strip: Area, areas: readonly Area[]) =>
     areas.some((each) => overlap(strip, each))
-  const others = walls.map(({ area }) => area)
-  return walls.flatMap(({ area, height, kind }) => {
+  const besides = [...walls, ...others].map(({ area }) => area)
+  return walls.flatMap(({ area, height, kind, bottom = -0.1 }) => {
     const { x, z, width, depth } = area
     const top = height - CAP
     // One sees only the south and east sides. The outside stands back from the
@@ -186,19 +206,31 @@ const bodyShapes = (room: RoomMap, config: Config) => {
       if (isOver(strip, floors)) {
         return { back: 0, out: height < RAIL.bottom ? LIP.low : LIP.high }
       }
-      return { back: isOver(strip, others) ? 0 : LIP.outside, out: 0 }
+      return { back: isOver(strip, besides) ? 0 : LIP.outside, out: 0 }
     })
     const body = { x, z, width: width - east.back, depth: depth - south.back }
     const cap = { x, z, width: width + east.out, depth: depth + south.out }
     return [
-      block(body, -0.1, 0.1 + top, LOOKS[kind].outside, 0),
+      block(body, bottom, top - bottom, LOOKS[kind].outside, 0),
       cover(block(cap, top, CAP, TRIM, 0), "plain", SATIN),
     ]
   })
 }
 
+/** What is seen of the sides of walls that face into the room. */
+export const wallFaceShapes = (
+  room: RoomMap,
+  config: Config,
+  walls: readonly DrawnWall[] = drawnWalls(room, config),
+) => wallFaces(room, config, walls).flatMap(faceShapes).reverse()
+
 /** Those in front come first, so that little is drawn and then hidden. */
-export const wallShapes = (room: RoomMap, config: Config) => [
-  ...wallFaces(room, config).flatMap(faceShapes).reverse(),
-  ...bodyShapes(room, config),
+export const wallShapes = (
+  room: RoomMap,
+  config: Config,
+  walls: readonly DrawnWall[] = drawnWalls(room, config),
+  others: readonly DrawnWall[] = walls,
+) => [
+  ...wallFaceShapes(room, config, walls),
+  ...wallBodies(room, config, walls, others),
 ]

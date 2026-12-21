@@ -98,10 +98,14 @@ Each is a PR, test first. The story tests for one and two players (`test/sim/sto
       doorway posts get lower or thinner if they hide it.
       Done so: a door with no doorway, in made-up test worlds whose rooms are apart, is still crossed at once
       by guests. Each door's leaf turns on its hinge, ready for item 6, and the doorway posts are lower.
-- [ ] 5 **Seeing through open doors.** Your room is shown, and every room an open door joins to it, lit as
+- [x] 5 **Seeing through open doors.** Your room is shown, and every room an open door joins to it, lit as
       usual. The camera glides into the room you walk into. A room comes into view as its door opens, and goes as
       it closes. `scripts/perf-inn.mjs` is no slower than before with every door open, or the view lowers its
       quality for it as it does now.
+      Done so: shadows fall only in the room one is in. With every door open the hallway takes about twice as
+      long to draw (13–14 ms a frame against 5–6, on an M-series Mac); the quality steps down where that is too
+      slow. Left odd: dark ground shows in the gap between the bathrooms and the hallway, a neighbour's tall wall
+      can hide a corner of one's floor, and the outer side of a low front wall takes the colour of one's room.
 - [ ] 6 **The door swings, and is heard.** It swings open or shut in about half a second, and creaks open and
       latches shut. Both sounds are made by a new `scripts/make-door.mjs`, as the others are. Both players hear a
       door they are near, or one in a room they see. Reduced motion: it opens at once, with the sound.

@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest"
 import { toSpace } from "@/src/render/space"
 import { WALL_HEIGHT, WALL_THICKNESS } from "@/src/render/view"
+import { areaOf, overlap } from "@/src/render/areas"
+import type { Area } from "@/src/render/shapes"
 import {
   DOOR,
   drawnWalls,
   LOW_WALL_HEIGHT,
+  sharedWalls,
   wallFaces,
+  wallPieces,
 } from "@/src/render/walls"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
@@ -203,5 +207,92 @@ describe("a door in a front wall", () => {
         )
       }
     }
+  })
+})
+
+describe("the wall between two rooms that a door joins", () => {
+  /** What is drawn of the walls of a room and the room beyond its open door. */
+  const drawnThrough = (map: string, id: string) => {
+    const own = wallPieces(innWorld.rooms[map], sharedWalls(innWorld, map))
+    const { to } = innWorld.rooms[map].doors.find((door) => door.id === id)!
+    const beyond = wallPieces(
+      innWorld.rooms[to.room],
+      sharedWalls(innWorld, to.room),
+    )
+    const thinOf = ({ thin }: typeof own) =>
+      Object.entries(thin).flatMap(([other, walls]) =>
+        other === id ? [] : walls,
+      )
+    return {
+      own,
+      walls: [
+        ...[...own.plain, ...own.thick[id], ...thinOf(own)],
+        ...[...beyond.plain, ...thinOf(beyond)],
+      ],
+    }
+  }
+  const doors = rooms.flatMap(([map, { doors }]) =>
+    doors.map(({ id }) => [map, id] as const),
+  )
+
+  it.each(doors)("is drawn once, from %s through %s", (map, id) => {
+    const { walls } = drawnThrough(map, id)
+    walls.forEach(({ area }, i) => {
+      for (const other of walls.slice(i + 1)) {
+        expect(overlap(area, other.area), JSON.stringify(area)).toBeNull()
+      }
+    })
+  })
+
+  it.each(doors)(
+    "has no hole in it but the doorway, from %s through %s",
+    (map, id) => {
+      const { walls } = drawnThrough(map, id)
+      const [{ areas }] = sharedWalls(innWorld, map).filter(
+        (shared) => shared.id === id,
+      )
+      const door = innWorld.rooms[map].doors.find((each) => each.id === id)!
+      const doorway = areaOf(door.doorway!, CONFIG)
+      const isCovered = (spot: Area) =>
+        walls.some(({ area }) => overlap(area, spot))
+      for (const area of areas) {
+        for (let i = 0.05; i < area.width; i += 0.1) {
+          for (let j = 0.05; j < area.depth; j += 0.1) {
+            const spot = {
+              x: area.x + i,
+              z: area.z + j,
+              width: 0.01,
+              depth: 0.01,
+            }
+            if (overlap(spot, doorway)) continue
+            expect(isCovered(spot), JSON.stringify(spot)).toBe(true)
+          }
+        }
+      }
+    },
+  )
+
+  it("is as low as one's own wall where that is low, and tall where it is", () => {
+    const heights = (map: string, id: string) => [
+      ...new Set(
+        drawnThrough(map, id).own.thick[id].map(({ height }) => height),
+      ),
+    ]
+    expect(heights("room-1", "hallway/room-1")).toEqual([LOW_WALL_HEIGHT])
+    expect(heights("hallway", "hallway/room-1")).toContain(WALL_HEIGHT)
+    expect(heights("hallway", "hallway/lobby")).toEqual([LOW_WALL_HEIGHT])
+    expect(heights("lobby", "hallway/lobby")).toContain(WALL_HEIGHT)
+  })
+
+  it("has a doorway through it as tall as the door, under a lintel", () => {
+    const { own } = drawnThrough("hallway", "hallway/room-1")
+    const door = hallway.doors.find(({ id }) => id === "hallway/room-1")!
+    const middle = (door.x + door.width / 2) / CONFIG.unitsPerTile
+    const over = own.thick["hallway/room-1"].filter(
+      ({ area }) => area.x < middle && area.x + area.width > middle,
+    )
+    expect(over).toHaveLength(1)
+    expect(over[0].bottom).toBeCloseTo(DOOR.height)
+    expect(over[0].area.width).toBeCloseTo(DOOR.width)
   })
 })

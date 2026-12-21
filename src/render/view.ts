@@ -51,7 +51,7 @@ const middleOf = (wanted: number, shown: number, start: number, end: number) =>
 /**
  * What a player sees in their window, from where they are drawn: the room they
  * are in, whole if it fits and otherwise following them up to its edges. It
- * depends on nothing before, so going through a door cuts to the new room.
+ * depends on nothing before: see `createGlide` for going into another room.
  */
 export const viewFrom = (
   world: World,
@@ -87,5 +87,40 @@ export const viewFrom = (
         corner(east, south).y + MARGIN,
       ),
     },
+  }
+}
+
+/** How long the camera takes to go from one room to the next. */
+export const GLIDE_SECONDS = 0.5
+
+const ease = (share: number) => share * share * (3 - 2 * share)
+
+/**
+ * Has the view glide from one room to the next, easing in and out, rather than
+ * cut. In a room it follows at once. With reduced motion it cuts. `seconds` is
+ * any clock that goes on.
+ */
+export const createGlide = () => {
+  let room: string | undefined
+  let shown: View["centre"] | undefined
+  let from: Readonly<{ centre: View["centre"]; since: number }> | null = null
+  return (view: View, map: string, seconds: number, cut = false): View => {
+    if (map !== room && room !== undefined && shown && !cut) {
+      from = { centre: shown, since: seconds }
+    }
+    room = map
+    const share = from ? (seconds - from.since) / GLIDE_SECONDS : 1
+    if (!from || share >= 1 || cut) {
+      from = null
+      shown = view.centre
+      return view
+    }
+    const along = ease(Math.max(0, share))
+    const { x, y } = from.centre
+    shown = {
+      x: x + (view.centre.x - x) * along,
+      y: y + (view.centre.y - y) * along,
+    }
+    return { ...view, centre: shown }
   }
 }

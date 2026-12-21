@@ -29,6 +29,7 @@ import { createFlight, hookOf } from "./handing"
 import { createBedding } from "./bedding"
 import { makeBed, unmakeBed } from "./beds"
 import { bedsIn, inBedAt } from "./inBed"
+import { partsByWall, roomsInView, setsInView } from "./inView"
 import { createLights, shadeWindowLight } from "./lights"
 import { litterShape } from "./litter"
 import { openingAt } from "./opening"
@@ -52,13 +53,14 @@ import {
   mudPatch,
 } from "./things"
 import { buildWallThings } from "./wallThings"
-import { doorPlaces } from "./walls"
+import { doorPlaces, isOnShared, sharedWalls } from "./walls"
 
 export type InnScene = Readonly<{
   scene: Scene
   /**
-   * Shows the room a player is in, with everyone and everything in it, and
-   * says where that player is drawn. It shows only the background if they aren't
+   * Shows the room a player is in, and every room that an open door joins to
+   * it, with everyone and everything in them, and says where that player is
+   * drawn. It shows only the background if they aren't
    * in the game. With reduced motion, rain doesn't fall, nobody bobs and
    * lightning only glows.
    */
@@ -90,10 +92,14 @@ export const createInnScene = (
   const surfaces = createSurfaces()
   const { material } = surfaces
 
-  const lights = createLights(Object.values(world.rooms))
+  /** Every set of rooms that can be in view at once. */
+  const sets = setsInView(world).map((maps) =>
+    maps.map((map) => world.rooms[map]),
+  )
+  const lights = createLights(sets)
   lights.light(material)
   const shine = createShine()
-  const surroundings = createSurroundings(Object.values(world.rooms))
+  const surroundings = createSurroundings(sets)
   const outside = new Color()
   scene.background = outside
   /** Everything but the light. */
@@ -144,8 +150,20 @@ export const createInnScene = (
     })
   }
 
-  const meshOf = (shape: BufferGeometry, name: string) => {
-    const mesh = new Mesh(shape, material)
+  /**
+   * What is in one room only is lit by its windows alone, which is quicker to
+   * work out than going by where each spot of it is.
+   */
+  const materials = new Map(
+    Object.entries(world.rooms).map(([map, room]) => {
+      const own = surfaces.roomMaterial()
+      lights.light(own, room)
+      return [map, own]
+    }),
+  )
+  const materialOf = (map: string) => materials.get(map)!
+  const meshOf = (shape: BufferGeometry, name: string, own = material) => {
+    const mesh = new Mesh(shape, own)
     mesh.name = name
     mesh.castShadow = true
     mesh.receiveShadow = true
@@ -159,14 +177,41 @@ export const createInnScene = (
   /** What is left out of the plainest picture. */
   const inTheAir: Object3D[] = []
   let isPlain = false
-  /** The map of the room that the lights are in. */
-  let litMap: string | undefined
+  /** The maps of the rooms that the lights are in, in one. */
+  let litRooms: string | undefined
+  /**
+   * The group of a room that something on its walls goes in: that of a wall it
+   * shares with another room, if it is on one, which goes while the room beyond
+   * draws that wall.
+   */
+  const groupFor = (map: string, thing: Parameters<typeof isOnShared>[1]) => {
+    const group = rooms.get(map)!
+    const shared = sharedWalls(world, map, config).find(({ areas }) =>
+      isOnShared(areas, thing, config),
+    )
+    return shared ? group.getObjectByName(`side ${shared.id}`)! : group
+  }
   for (const [map, room] of Object.entries(world.rooms)) {
-    const group = buildRoom(room, material, config)
+    const shared = sharedWalls(world, map, config)
+    const group = buildRoom(room, materialOf(map), config, shared)
+    rooms.set(map, group)
     const furniture = group.getObjectByName("furniture")
     if (furniture) shadeWindowLight(furniture)
     const { pane, shade } = shine
-    group.add(buildWallThings(room, { solid: material, pane, shade }))
+    const { apart, on } = partsByWall(room, shared, config)
+    const parts = [
+      { part: apart, into: group },
+      ...shared.map(({ id }) => ({
+        part: on[id],
+        into: group.getObjectByName(`side ${id}`)!,
+      })),
+    ]
+    for (const { part, into } of parts) {
+      into.add(buildWallThings(part, { solid: materialOf(map), pane, shade }))
+      const air = shine.inAir(part)
+      into.add(air)
+      inTheAir.push(...air.children)
+    }
     const addShining = (
       name: string,
       shape: BufferGeometry,
@@ -185,10 +230,6 @@ export const createInnScene = (
     for (const shape of fireShapes(room)) {
       addShining("fire", shape, shine.fire)
     }
-    const air = shine.inAir(room)
-    group.add(air)
-    inTheAir.push(...air.children)
-    rooms.set(map, group)
     inn.add(group)
   }
 
@@ -212,12 +253,13 @@ export const createInnScene = (
 
   /** Draws each fixture as it is now, and each thing on a floor. */
   const fixtures: ((state: GameState) => void)[] = []
-  const addFixture = (room: Group, fixture: Fixture) => {
+  const addFixture = (map: string, fixture: Fixture) => {
     const { id } = fixture
     const area = areaOf(fixture, config)
-    const made = meshOf(makeBed(area), `${id}: made`)
-    const unmade = meshOf(unmakeBed(area), `${id}: unmade`)
-    room.add(made, unmade)
+    const own = materialOf(map)
+    const made = meshOf(makeBed(area), `${id}: made`, own)
+    const unmade = meshOf(unmakeBed(area), `${id}: unmade`, own)
+    rooms.get(map)!.add(made, unmade)
     fixtures.push(({ fixtures: states }) => {
       made.visible = states[id].done
       unmade.visible = !states[id].done
@@ -225,14 +267,17 @@ export const createInnScene = (
   }
   for (const [map, room] of Object.entries(world.rooms)) {
     for (const fixture of room.fixtures) {
-      addFixture(rooms.get(map)!, fixture)
+      addFixture(map, fixture)
     }
   }
 
   for (const [map, room] of Object.entries(world.rooms)) {
     for (const thing of room.litter) {
       const { id, kind } = thing
-      const mesh = meshOf(litterShape(kind, areaOf(thing, config)), id)
+      const mesh = meshOf(
+        litterShape(kind, areaOf(thing, config)),
+        ...([id, materialOf(map)] as const),
+      )
       rooms.get(map)!.add(mesh)
       fixtures.push(({ litter }) => {
         mesh.visible = litter[id]
@@ -244,11 +289,11 @@ export const createInnScene = (
     clocksIn(room).map((clock) => {
       const shapes = clockHands(clock.width / config.unitsPerTile)
       const add = (hand: "hour" | "minute") => {
-        const mesh = meshOf(shapes[hand], `${hand} hand`)
+        const mesh = meshOf(shapes[hand], `${hand} hand`, materialOf(map))
         // Right before the dial, it would hardly be seen.
         mesh.castShadow = false
         mesh.position.copy(clock[hand])
-        rooms.get(map)!.add(mesh)
+        groupFor(map, clock).add(mesh)
         return mesh
       }
       return { hour: add("hour"), minute: add("minute") }
@@ -268,7 +313,7 @@ export const createInnScene = (
   const bedding = bedsIn(world, config).map((bed) => {
     const { shape, lay } = createBedding(bed)
     const name = bed.kind === "bed" ? "quilt" : "blanket"
-    rooms.get(bed.room)!.add(meshOf(shape, name))
+    rooms.get(bed.room)!.add(meshOf(shape, name, materialOf(bed.room)))
     return { bed, lay }
   })
   const showBedding = ({ current, alpha }: Frame, isCalm: boolean) => {
@@ -276,6 +321,10 @@ export const createInnScene = (
       lay(inBedAt(bed, current, alpha, isCalm, config)?.cover ?? null)
     }
   }
+
+  /** The group of a room for what is on the wall of a door. */
+  const sideOf = (room: Group, id: string) =>
+    room.getObjectByName(`side ${id}`) ?? room
 
   /** Where each key hangs, by its room. */
   const hooks = Object.entries(world.guestRooms).map(
@@ -287,9 +336,24 @@ export const createInnScene = (
       ...hookOf(keySlot, config),
     }),
   )
+  /** The group that the rack of each key is in, by its room. */
+  const racks = new Map<string, Object3D>()
   for (const inRoom of new Set(hooks.map((hook) => hook.inRoom))) {
     const onWall = hooks.filter((hook) => hook.inRoom === inRoom)
-    rooms.get(inRoom)!.add(meshOf(keyRack(onWall), "key rack"))
+    const { x, y, width, height } = world.guestRooms[onWall[0].room].keySlot
+    const rack = groupFor(inRoom, {
+      ...{ x: x + width / 2, y: y + height },
+      facing: "south",
+    })
+    rack.add(meshOf(keyRack(onWall), "key rack", materialOf(inRoom)))
+    for (const hook of onWall) racks.set(hook.room, rack)
+  }
+  /** Whether it is drawn, with everything it is in. */
+  const isDrawn = (object: Object3D) => {
+    for (let at: Object3D | null = object; at; at = at.parent) {
+      if (!at.visible) return false
+    }
+    return true
   }
   for (const [map, inside] of Object.entries(world.rooms)) {
     // In the same order, with any front door after them
@@ -301,14 +365,19 @@ export const createInnScene = (
     })
     if (doors.length === 0) continue
     const room = rooms.get(map)!
-    room.add(meshOf(doorSigns(doors), "door signs"))
+    // Each with the wall it is on
+    const walls = new Set(doors.map(({ id }) => sideOf(room, id)))
+    for (const wall of walls) {
+      const onIt = doors.filter(({ id }) => sideOf(room, id) === wall)
+      wall.add(meshOf(doorSigns(onIt), "door signs", materialOf(map)))
+    }
     for (const door of doors) {
       if (!door.name) continue
       // On the leaf, which turns on its hinge
       const leaf = room.getObjectByName(`door ${door.id}`)!
       const { x, z } = leaf.position
       const sign = doorName(door, door.name).translate(-x, 0, -z)
-      leaf.add(meshOf(sign, "name sign"))
+      leaf.add(meshOf(sign, "name sign", materialOf(map)))
     }
   }
   const keys = hooks.map((hook) => {
@@ -325,7 +394,7 @@ export const createInnScene = (
       const heldBy = (holder: KeyHolder) => {
         if (holder === "rack") {
           const at = { x: hook.x, y: hook.y, z: hook.z + 0.1 }
-          return hook.inRoom === map ? { at, turn: 0 } : null
+          return isDrawn(racks.get(hook.room)!) ? { at, turn: 0 } : null
         }
         const at = crowd.keyOf(holder)
         // Towards the camera
@@ -362,8 +431,10 @@ export const createInnScene = (
     inn.add(mesh)
     return mesh
   }
-  const showMud = (state: GameState, map: string) => {
-    const here = state.mud.filter((mud) => roomAt(world, middleOf(mud)) === map)
+  const showMud = (state: GameState, maps: readonly string[]) => {
+    const here = state.mud.filter((mud) =>
+      maps.includes(roomAt(world, middleOf(mud))),
+    )
     here.forEach(({ x, y, width, height }, index) => {
       const middle: SpacePoint = toSpace(
         { x: x + width / 2, y: y + height / 2 },
@@ -381,30 +452,54 @@ export const createInnScene = (
   // One that nothing may be using yet.
   crowd.spares.add(meshOf(mudShape, "spare"))
 
+  /** Which of the things in rooms cast a shadow where they can. */
+  const casts = new WeakMap<Object3D, boolean>()
+  /**
+   * Shadows are worked out only for the room one is in: past it, things are
+   * left out, as they would be worked out for nothing.
+   */
+  const castShadows = (room: Group, can: boolean) => {
+    room.traverse((object) => {
+      if (!casts.has(object)) casts.set(object, object.castShadow)
+      object.castShadow = can && casts.get(object)!
+    })
+  }
+
   return {
     scene,
     show(frame, playerId, reducedMotion = false) {
       const { previous, current, alpha, ownAlpha = alpha } = frame
       const viewer = current.players.find(({ id }) => id === playerId)
       const map = viewer && roomAt(world, viewer.place)
-      if (map !== undefined && map !== litMap) {
-        litMap = map
-        lights.moveTo(world.rooms[map])
-        surroundings.moveTo(world.rooms[map])
+      const shown =
+        map === undefined ? [] : roomsInView(world, current.doors, map)
+      // Only when they change, as that takes a while
+      const lit = shown.join()
+      if (map !== undefined && lit !== litRooms) {
+        litRooms = lit
+        lights.moveTo(shown.map((name) => world.rooms[name]))
+        surroundings.moveTo(shown.map((name) => world.rooms[name]))
+        rooms.forEach((room, name) => castShadows(room, name === map))
       }
       showLight(frame, reducedMotion)
       inn.visible = viewer !== undefined
       if (!viewer || map === undefined) return undefined
       rooms.forEach((room, name) => {
-        room.visible = name === map
+        room.visible = shown.includes(name)
       })
-      showDoors(rooms.get(map)!, current.doors)
+      const ownDoors = world.rooms[map].doors.map(({ id }) => id)
+      for (const name of shown) {
+        showDoors(rooms.get(name)!, current.doors, (id) => {
+          if (name === map) return "own"
+          return ownDoors.includes(id) ? "beyond" : "apart"
+        })
+      }
       crowd.spares.visible = false
       fixtures.forEach((showFixture) => showFixture(current))
-      showMud(current, map)
+      showMud(current, shown)
       showTime(frame)
       showBedding(frame, reducedMotion)
-      crowd.show(frame, playerId, map, reducedMotion)
+      crowd.show(frame, playerId, shown, reducedMotion)
       showKeys(frame, map)
       const before = previous.players.find(({ id }) => id === playerId)
       return placeBetween(before?.place, viewer.place, ownAlpha)

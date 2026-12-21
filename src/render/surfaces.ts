@@ -98,6 +98,8 @@ export type Surfaces = Readonly<{
   material: Material
   /** Makes one for a person, as each needs their own: see `figures.ts`. */
   makeMaterial: () => Material
+  /** Makes another like `material`, for what is only in one room. */
+  roomMaterial: () => Material
   dispose: () => void
 }>
 
@@ -131,11 +133,17 @@ ${READ}
 export const createSurfaces = (): Surfaces => {
   const patterns = createPatterns()
   const material = createMaterial(patterns)
+  const ofRooms: Material[] = []
   return {
     material,
     makeMaterial: () => createMaterial(patterns, ON_PEOPLE),
+    roomMaterial() {
+      const own = createMaterial(patterns)
+      ofRooms.push(own)
+      return own
+    },
     dispose() {
-      material.dispose()
+      for (const each of [material, ...ofRooms]) each.dispose()
       patterns.dispose()
     },
   }

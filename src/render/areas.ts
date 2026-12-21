@@ -54,3 +54,27 @@ export const around = (areas: readonly Area[]): Area =>
     Math.max(...areas.map(({ x, width }) => x + width)),
     Math.max(...areas.map(({ z, depth }) => z + depth)),
   )
+
+/** What is left of an area without what it shares with another, in pieces. */
+export const without = (area: Area, cut: Area): Area[] => {
+  const shared = overlap(area, cut)
+  if (!shared) return [area]
+  const [east, south] = [area.x + area.width, area.z + area.depth]
+  const [cutEast, cutSouth] = [shared.x + shared.width, shared.z + shared.depth]
+  return [
+    between(area.x, area.z, east, shared.z),
+    between(area.x, cutSouth, east, south),
+    between(area.x, shared.z, shared.x, cutSouth),
+    between(cutEast, shared.z, east, cutSouth),
+  ].filter(({ width, depth }) => width > 1e-9 && depth > 1e-9)
+}
+
+/** What is left of these areas without any of those. */
+export const withoutAll = (
+  areas: readonly Area[],
+  cuts: readonly Area[],
+): Area[] =>
+  cuts.reduce<Area[]>(
+    (left, cut) => left.flatMap((area) => without(area, cut)),
+    [...areas],
+  )

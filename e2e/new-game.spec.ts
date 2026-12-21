@@ -103,7 +103,8 @@ test("draws the inn, and what changes in it", async ({ page }) => {
   await betweenFlashes(page)
   const walked = differenceOf(hallway, await getPicture(page))
   expect(walked).toBeGreaterThan(0.001)
-  expect(walked).toBeLessThan(0.1)
+  // More than the hallway alone moves: the lobby is seen through its door.
+  expect(walked).toBeLessThan(0.15)
 
   // They may have gone past the door by now.
   await goIntoRoom(page, "room-1")

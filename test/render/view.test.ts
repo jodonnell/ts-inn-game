@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest"
 import { flatten, toScreen, type WindowSize } from "@/src/render/camera"
 import { toSpace } from "@/src/render/space"
-import { viewFrom, WALL_HEIGHT, WALL_THICKNESS } from "@/src/render/view"
+import {
+  createGlide,
+  GLIDE_SECONDS,
+  viewFrom,
+  WALL_HEIGHT,
+  WALL_THICKNESS,
+} from "@/src/render/view"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { NO_SCENERY } from "@/src/sim/world"
@@ -271,5 +277,49 @@ describe("the view of a player", () => {
       expect(centre.x).toBeCloseTo(flatten(toSpace(at("big", 30, 30))).x)
       expect(Number.isFinite(centre.y)).toBe(true)
     }
+  })
+})
+
+describe("the camera going into another room", () => {
+  const window = { width: 1200, height: 750 }
+  const hall = inRoom("hallway", { x: tiles(15), y: tiles(8) })
+  const room1 = inRoom("room-1", { x: tiles(9), y: tiles(10) })
+  const [inHall, inRoom1] = [hall, room1].map((place) =>
+    viewFrom(innWorld, place, window),
+  )
+
+  it("glides there over half a second, easing in and out", () => {
+    const glide = createGlide()
+    expect(glide(inHall, "hallway", 10)).toEqual(inHall)
+    expect(glide(inRoom1, "room-1", 10).centre).toEqual(inHall.centre)
+    const early = glide(inRoom1, "room-1", 10.05).centre
+    const half = glide(inRoom1, "room-1", 10 + GLIDE_SECONDS / 2).centre
+    const way = inRoom1.centre.x - inHall.centre.x
+    expect((early.x - inHall.centre.x) / way).toBeLessThan(0.1)
+    expect((half.x - inHall.centre.x) / way).toBeCloseTo(0.5)
+    expect(glide(inRoom1, "room-1", 10 + GLIDE_SECONDS)).toEqual(inRoom1)
+  })
+
+  it("follows the player in a room at once", () => {
+    const glide = createGlide()
+    glide(inHall, "hallway", 10)
+    const on = viewFrom(innWorld, { ...hall, x: hall.x + tiles(3) }, window)
+    expect(glide(on, "hallway", 10.01)).toEqual(on)
+  })
+
+  it("goes on from where it is if they turn back halfway", () => {
+    const glide = createGlide()
+    glide(inHall, "hallway", 10)
+    glide(inRoom1, "room-1", 10)
+    const half = glide(inRoom1, "room-1", 10 + GLIDE_SECONDS / 2).centre
+    expect(glide(inHall, "hallway", 10 + GLIDE_SECONDS / 2).centre).toEqual(
+      half,
+    )
+  })
+
+  it("cuts with reduced motion", () => {
+    const glide = createGlide()
+    glide(inHall, "hallway", 10)
+    expect(glide(inRoom1, "room-1", 10, true)).toEqual(inRoom1)
   })
 })

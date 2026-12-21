@@ -12,7 +12,7 @@ import {
   PLAINEST,
   QUALITY_STEPS,
 } from "./quality"
-import { viewFrom } from "./view"
+import { createGlide, viewFrom } from "./view"
 
 /** More pixels than this to a CSS pixel can't be told apart. */
 const SHARPEST = 2
@@ -175,7 +175,9 @@ export const createGameView = ({
     anew = false
   }
   let room: string | undefined
-  const draw = () => {
+  const glide = createGlide()
+  /** `at` is when it is drawn, in ms. */
+  const draw = (at = performance.now()) => {
     fitWindow()
     const frame = getFrame()
     const { players } = frame.current
@@ -187,7 +189,12 @@ export const createGameView = ({
     // Over the finished picture, so that nothing in it can shine through.
     canvas.style.filter = seen < 1 ? `brightness(${seen})` : ""
     const place = inn.show(frame, playerId, motion.matches)
-    const view = place && viewFrom(world, place, size)
+    const view =
+      place &&
+      glide(
+        viewFrom(world, place, size),
+        ...([roomAt(world, place), at / 1000, motion.matches] as const),
+      )
     if (view) aimCamera(camera, view)
     drawScene()
     onDraw?.(view ? { frame, view } : null)
@@ -226,7 +233,7 @@ export const createGameView = ({
       const room = place ? roomAt(world, place) : ""
       goTo(watch.frame(now, room, window.devicePixelRatio))
     }
-    draw()
+    draw(now)
   }
   nextFrame = requestAnimationFrame(onFrame)
 
