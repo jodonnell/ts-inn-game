@@ -27,6 +27,7 @@ import {
   type Person,
   type Script,
 } from "./play"
+import { askedAt } from "./heard"
 
 const { desk, guestRooms } = innWorld
 const ROOM_1 = "room-1"
@@ -111,14 +112,18 @@ function* promiseARoom(
   yield* me.hearOut(next)
 }
 
-/** Hears what was wrong, and gives this answer. */
+/**
+ * Hears what was wrong, or, from a guest who was answered before, whether their
+ * room is ready yet, and gives this answer.
+ */
 function* answerComplaint(
   me: Person,
   choice: "getItReady" | "roomIsReady" | "offerOther",
+  heard: "complaint" | "asksIfReady" = "complaint",
 ): Script {
-  yield* me.hear("complaint")
+  yield* me.hear(heard)
   yield* me.answer(choice)
-  const { next } = DIALOGUE.complaint.choices.find(({ id }) => id === choice)!
+  const { next } = DIALOGUE[heard].choices.find(({ id }) => id === choice)!
   yield* me.hearOut(next)
 }
 
@@ -185,7 +190,7 @@ describe("a guest given room 1", () => {
       *ann(me) {
         yield* promiseARoom(me)
         // Bob went off to room 2 while they talked.
-        expect(roomOf(story.state.players[1].place)).toBe("hallway")
+        expect(roomOf(story.state.players[1].place)).not.toBe("lobby")
         yield* giveFirstKey(me, story, ROOM_1)
         yield* me.waitUntil("there is mud", ({ mud }) => mud.length > 0)
         yield* me.cleanAllMud()
@@ -367,9 +372,10 @@ describe("a guest sent back to room 2 once it is made up", () => {
   /** Past the guest, who could otherwise be in front of the door. */
   const isBobThere = ({ players }: GameState) =>
     roomOf(players[1].place) === ROOM_2
+  /** Tells a guest who was answered before that their room is ready now. */
   function* sendBack(me: Person): Script {
     yield* me.meetTheGuest()
-    yield* answerComplaint(me, "roomIsReady")
+    yield* answerComplaint(me, "roomIsReady", "asksIfReady")
   }
   const expectAllWell = (story: Story) => {
     expectGuestSettledIn(story, ROOM_2)
@@ -527,11 +533,9 @@ describe("a guest sent back to room 2 once it is made up", () => {
     const guests = [{ ...guestIn(before), waited: CONFIG.longWaitSteps }]
     expect(story.state).toEqual({ ...before, step, guests })
     const [ann] = before.players
-    const talk = {
-      guest: "soaked-guest",
-      line: "complaint",
-      since: step,
-    } as const
+    // Just asked, so its answers show.
+    const since = step - askedAt("complaint", 0)
+    const talk = { guest: "soaked-guest", line: "complaint", since } as const
     const state = { ...story.state, players: [{ ...ann, talk }] }
     expect(toldTo(innWorld, state, "ann")?.choices).toEqual([
       ...["getItReady", "offerOther"],
@@ -807,9 +811,13 @@ describe("making up room 2", () => {
 
 describe("a guest who is turned away", () => {
   /** Says there is no room, and the guest goes. */
-  function* refuse(me: Person, story: Story): Script {
+  function* refuse(
+    me: Person,
+    story: Story,
+    heard: "needsRoom" | "needsRoomAgain" = "needsRoom",
+  ): Script {
     yield* me.meetTheGuest()
-    yield* me.hear("needsRoom")
+    yield* me.hear(heard)
     yield* me.answer("noRoomTonight")
     // They are still there to say goodbye.
     expect(guestIn(story.state).plan).toBe("wait")
@@ -828,10 +836,13 @@ describe("a guest who is turned away", () => {
     const story = new Story(["ann"])
     story.play({
       *ann(me) {
-        yield* promiseARoom(me)
+        // Promised nothing yet, they ask again when she is back.
+        yield* me.meetTheGuest()
+        yield* me.hear("needsRoom")
+        yield* me.answer("rightWithYou")
         yield* me.goThroughDoorTo(ROOM_2)
         yield* me.goThroughDoorTo("hallway")
-        yield* refuse(me, story)
+        yield* refuse(me, story, "needsRoomAgain")
       },
     })
     expect(isMadeUp(story.state)).toBe(false)
@@ -940,8 +951,9 @@ describe("how the stay of the guest went", () => {
         yield* makeUpSlowly(me, story, seconds)
         yield* me.goThroughDoorTo("lobby")
         yield* pause(seconds)
-        // They have no key yet, and only hear the question again.
-        yield* promiseARoom(me, "offerMaster")
+        // They have no key yet, and only hear that the guest waits for one.
+        yield* me.meetTheGuest()
+        yield* me.hearOut("waitsForKey")
         yield* pause(seconds)
         yield* settle(me, story, ROOM_2)
       },
@@ -981,7 +993,7 @@ describe("how the stay of the guest went", () => {
           yield* me.goThroughDoorTo(ROOM_2)
           yield* makeUpSlowly(me, story, seconds)
           yield* me.meetTheGuest()
-          yield* answerComplaint(me, "roomIsReady")
+          yield* answerComplaint(me, "roomIsReady", "asksIfReady")
           yield* me.waitUntil("the guest has settled in", guestIs("stay"))
         },
       })

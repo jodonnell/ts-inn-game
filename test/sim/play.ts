@@ -13,6 +13,7 @@ import { interactionsOf, type Interactions } from "@/src/sim/interaction"
 import { carriedBy, isRubbish, thingOf } from "@/src/sim/litter"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState, type Player } from "@/src/sim/state"
+import { toldTo } from "@/src/sim/talking"
 import { tick } from "@/src/sim/tick"
 import { walk } from "@/src/sim/walking"
 import {
@@ -424,8 +425,12 @@ export class Person {
     yield* this.waitUntil(`the guest has said ${line}`, () => !this.self.talk)
   }
 
-  answer(choice: ChoiceId): Script {
-    return this.press(choice)
+  /** Waits for the guest to ask, as the answers show only then, and gives one. */
+  *answer(choice: ChoiceId): Script {
+    const isAsked = () =>
+      (toldTo(this.world, this.story.state, this.id)?.choices.length ?? 0) > 0
+    yield* this.waitUntil("the guest asks", isAsked)
+    yield* this.press(choice)
   }
 
   *makeBed(): Script {

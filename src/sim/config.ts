@@ -77,6 +77,11 @@ export type Config = Readonly<{
   /** How many steps a player's answer stays over their head. */
   answerSteps: number
   /**
+   * How many steps after a player answers a guest the guest begins to reply,
+   * so as not to talk over them.
+   */
+  replySteps: number
+  /**
    * How far what someone says is heard, in tiles: all of it up to `allTiles`
    * away, less and less further, and nothing from `noneTiles`. See `heardAt`.
    */
@@ -176,6 +181,8 @@ export const CONFIG: Config = {
   sentence: { steps: 20, stepsPerCharacter: 0.7 },
   // 2.5 seconds: the longest answer types out in under 2, and can still be read
   answerSteps: 50,
+  // 1.5 seconds: most answers have typed out by then
+  replySteps: 30,
   earshot: { allTiles: 3, noneTiles: 8 },
   // A second and a half
   reportSteps: 30,

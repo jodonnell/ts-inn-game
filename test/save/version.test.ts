@@ -53,10 +53,11 @@ const numbers = () => {
   const { unitsPerTile, stepsPerSecond, tapSteps, inspectSteps } = CONFIG
   const { playerHalfSize, mudEvery, mudWorkSteps, mudPatch } = CONFIG
   const { longWaitSteps, reportSteps, closeSteps, answerSteps } = CONFIG
+  const { replySteps } = CONFIG
   return {
     ...{ unitsPerTile, stepsPerSecond, tapSteps, inspectSteps, longWaitSteps },
     ...{ playerHalfSize, mudEvery, mudWorkSteps, mudPatch },
-    ...{ reportSteps, closeSteps, answerSteps },
+    ...{ reportSteps, closeSteps, answerSteps, replySteps },
   }
 }
 
@@ -205,7 +206,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 14,
+    version: 15,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -215,6 +216,7 @@ it("has a new version whenever older saves may not fit any more", () => {
     desk: { x: 179200, y: 56320 },
     guestRooms: ["room-1", "room-2", "room-3", "room-4", "room-5"],
     lines: [
+      "asksIfReady",
       "assigned",
       "choosesMaster",
       "complaint",
@@ -225,6 +227,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "reassigned",
       "settledIn",
       "turnedAway",
+      "waitsForKey",
       "willLookAgain",
       "willWait",
       "willWaitLonger",
@@ -239,6 +242,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       mudPatch: { height: 1200, width: 2400, x: -1200, y: -800 },
       mudWorkSteps: 40,
       playerHalfSize: 1600,
+      replySteps: 30,
       reportSteps: 30,
       stepsPerSecond: 20,
       tapSteps: 5,

@@ -82,8 +82,10 @@ export const stateIn = (message: unknown): Answer | null => {
     : null
 }
 
+/** An answer to a guest, "I'll be right with you", or closing the report. */
 const isChoice = (choice: string) =>
   choice === "playOn" ||
+  choice === "rightWithYou" ||
   Object.values(DIALOGUE).some(({ choices }) =>
     choices.some(({ id }) => id === choice),
   )

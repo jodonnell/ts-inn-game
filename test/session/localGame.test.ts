@@ -7,6 +7,7 @@ import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { frozenTick } from "../sim/frozen"
+import { askedAt } from "../sim/heard"
 import { told } from "./told"
 
 vi.mock("@/src/sim/rooms", () => import("../sim/hallwayStart"))
@@ -157,6 +158,13 @@ describe("a game on this computer", () => {
     for (let i = 0; i < 165 && !isTalking(); i += 1) frame(STEP_MS)
     expect(game.getFrame().current.players[0].talk?.line).toBe("needsRoom")
     expect(ana.takeInput).toHaveBeenLastCalledWith(null)
+    frame(STEP_MS)
+    // The answers come once the guest has asked.
+    const asking = { line: "needsRoom", choices: [] }
+    expect(ana.takeInput).toHaveBeenLastCalledWith(asking)
+    const { since } = game.getFrame().current.players[0].talk!
+    while (game.getFrame().current.step < askedAt("needsRoom", since))
+      frame(STEP_MS)
     frame(STEP_MS)
     expect(ana.takeInput).toHaveBeenLastCalledWith(told("needsRoom"))
     expect(ben.takeInput).toHaveBeenLastCalledWith(null)

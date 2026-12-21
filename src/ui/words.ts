@@ -282,6 +282,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       ],
       needsRoomAgain: ["A room, please?"],
       complaintAgain: ["My room isn't ready."],
+      waitsForKey: ["I'll wait here for my key."],
+      asksIfReady: ["Is my room ready yet?"],
       willWait: ["Thank you.", "I'll wait here for the key."],
       willWaitLonger: [
         "The master bedroom?",
@@ -636,6 +638,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       ],
       needsRoomAgain: ["¿Una habitación, por favor?"],
       complaintAgain: ["Mi habitación no está lista."],
+      waitsForKey: ["Esperaré mi llave aquí."],
+      asksIfReady: ["¿Ya está lista mi habitación?"],
       willWait: ["Gracias.", "Esperaré la llave aquí."],
       willWaitLonger: [
         "¿La habitación principal?",

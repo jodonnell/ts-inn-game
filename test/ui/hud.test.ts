@@ -7,6 +7,7 @@ import { roomAt, type Place } from "@/src/sim/world"
 import { createHud, hudOf } from "@/src/ui/hud"
 import { createPictures } from "@/src/ui/pictures"
 import { deepFreeze } from "../sim/frozen"
+import { askedAt } from "../sim/heard"
 import {
   BEHIND_DESK,
   BY_DOOR,
@@ -408,15 +409,20 @@ describe("jobs under way", () => {
 
 describe("a conversation", () => {
   const talk = { guest: "soaked-guest", line: "needsRoom", since: 0 } as const
-  const state = gameWith({
-    ann: { place: BY_GUEST, talk },
-    bob: { place: BY_GUEST },
-    cat: { place: IN_ROOM_2 },
-  })
+  // The guest has just asked.
+  const state = gameWith(
+    {
+      ann: { place: BY_GUEST, talk },
+      bob: { place: BY_GUEST },
+      cat: { place: IN_ROOM_2 },
+    },
+    { step: askedAt("needsRoom", 0) },
+  )
   const back = { plan: "complain", room: "room-2", wrong: "floor" } as const
   const complaining = gameWith(
     { ann: { place: BY_GUEST, talk: { ...talk, line: "complaint" } } },
     {
+      step: askedAt("complaint", 0),
       guests: [{ ...guest, ...back }],
       payments: [{ guest: guest.id, room: "room-2", amount: 90 }],
     },
@@ -528,7 +534,12 @@ describe("a conversation", () => {
 
 describe("an answer that a player gives", () => {
   const since = 5
-  const talk = { guest: guest.id, line: "willWait", since } as const
+  /** The guest's reply, which begins once the answer has been said. */
+  const talk = {
+    guest: guest.id,
+    line: "willWait",
+    since: since + CONFIG.replySteps,
+  } as const
   const said = { choice: "offerRoom1", since } as const
   const state = gameWith(
     {
@@ -549,6 +560,14 @@ describe("an answer that a player gives", () => {
     expect(hudFor(state)?.saying).toContainEqual(answer)
     expect(hudFor(state, "bob")?.saying).toContainEqual(answer)
     expect(hudFor(state, "cat")?.saying).toEqual([])
+  })
+
+  it("has the guest's reply said only from when it begins", () => {
+    const guestSays = expect.objectContaining({ line: "willWait" })
+    expect(hudFor(state)?.saying).not.toContainEqual(guestSays)
+    const replying = { ...state, step: talk.since }
+    expect(hudFor(replying)?.saying).toContainEqual(guestSays)
+    expect(hudFor(replying)?.saying).toContainEqual(answer)
   })
 
   it("is heard in a room an open door joins to theirs, after the talk too", () => {

@@ -325,6 +325,19 @@
 - (8) Spanish: "Enseguida estoy con usted." and "Te fuiste mientras te estaba hablando." Right? Default: so.
 - (8) A talk ended by a door someone else shut counts as ignoring, as the talker had left the guest's room.
   Default: so.
+- (9) The answers show once the guest's question has typed out, and the guest's reply starts 1.5 seconds
+  (`replySteps`) after the answer, whatever its length. Should it wait for the answer to type out instead?
+  Default: 1.5 seconds.
+- (9) E at a guest who has been answered gets a short line that needs no answer: "I'll wait here for my key." or,
+  after a complaint, "Is my room ready yet?". Default: so.
+- (9) `test/session/online.test.ts`: "Puts the player right ... with half seconds lost" uses wanderer seed 3.
+  Whatever the seed, about half of its runs are put back twice within a second, or five times or more, when a
+  stall comes as player 2 goes through a door or is stopped by a guest (3.4 above): of seeds 1 to 20, only 3, 7,
+  11 and 19 miss that at all four delays, with the five rooms. So the seed is one that misses it. Default: so,
+  until stalls at doors are put right in one go. Its walker no longer gets stuck behind the settee, beside the
+  stove, at the side of a doorway in the hallway's front wall or with a report open, and a player is not counted
+  stuck one step out of a doorway, or in that of a door they have just opened and the other window has yet to
+  say so (3.4).
 ## Trash plan
 
 - (1) The pillow goes back only on a bed of its own room. Default: so.

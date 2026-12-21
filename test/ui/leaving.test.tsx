@@ -8,6 +8,7 @@ import type { GameState } from "@/src/sim/state"
 import { GameHud } from "@/src/ui/GameHud"
 import { createPictures } from "@/src/ui/pictures"
 import { createWords } from "@/src/ui/words"
+import { askedAt } from "../sim/heard"
 import { BY_GUEST, BY_BED, gameWith } from "./inn"
 
 vi.mock("three", async (original) => ({
@@ -32,7 +33,9 @@ it("takes everything away while the player isn't in the game", async () => {
 
   const bob = { place: BY_BED }
   const talk = { guest: "soaked-guest", line: "needsRoom", since: 0 } as const
-  let state = gameWith({ ann: { place: BY_GUEST, talk }, bob })
+  // The guest has just asked.
+  const step = askedAt("needsRoom", 0)
+  let state = gameWith({ ann: { place: BY_GUEST, talk }, bob }, { step })
   const pictures = createPictures()
   const view = createGameView({
     world: innWorld,

@@ -1,4 +1,4 @@
-import type { ChoiceId } from "@/src/sim/dialogue"
+import { DIALOGUE, type ChoiceId } from "@/src/sim/dialogue"
 import type { Direction, PlayerInput } from "@/src/sim/input"
 import type { Asked } from "@/src/sim/report"
 
@@ -138,6 +138,14 @@ export const createControls = (devices: readonly InputDevice[]): Controls => {
       const isAsked = cursor !== null
       catchUp()
       const pressed = new Set(takePresses())
+      // Q works while a guest still asks, before their answers show.
+      const hasAnswers =
+        next !== null &&
+        next.line !== "report" &&
+        DIALOGUE[next.line].choices.length > 0
+      if (!isAsked && hasAnswers && pressed.has("rightWithYou")) {
+        chosen ??= "rightWithYou"
+      }
       // A direction that went down and up since the last step still counts.
       const down = held.union(pressed)
       const has = (action: Action) => down.has(action)

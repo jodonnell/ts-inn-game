@@ -1,4 +1,4 @@
-import type { Config } from "./config"
+import { CONFIG, type Config } from "./config"
 import type { ChoiceId, LineId } from "./dialogue"
 import { wrongIn } from "./faults"
 import type { PlayerInput } from "./input"
@@ -35,9 +35,10 @@ export const askedOf = (
   world: World,
   state: GameState,
   playerId: string,
+  config: Config = CONFIG,
 ): Asked | null => {
   const reads = state.players.find(({ id }) => id === playerId)?.reads
-  if (reads === undefined) return toldTo(world, state, playerId)
+  if (reads === undefined) return toldTo(world, state, playerId, config)
   return { line: "report", choices: reads === 0 ? ["playOn"] : [] }
 }
 

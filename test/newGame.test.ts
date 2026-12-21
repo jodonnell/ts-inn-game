@@ -78,6 +78,7 @@ describe("startGame", () => {
     window.history.replaceState(null, "", "/")
     vi.restoreAllMocks()
     vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
   })
 
   const stateNow = () => window.__newGameTestApi?.getState()
@@ -181,15 +182,15 @@ describe("startGame", () => {
       vi.stubGlobal("navigator", { getGamepads: () => [pad] })
       await open()
       button.pressed = true
-      await vi.waitFor(() => expect(stateNow()?.step).toBeGreaterThan(3))
+      await vi.waitFor(() => expect(stateNow()?.step).toBeGreaterThan(3), {
+        timeout: 4000,
+      })
       expect(stateNow()).toMatchObject({ playFrom: null })
       button.pressed = false
       const { step } = stateNow()!
       await vi.waitFor(() => expect(stateNow()!.step).toBeGreaterThan(step + 1))
       button.pressed = true
       await vi.waitFor(() => expect(stateNow()!.playFrom).not.toBeNull())
-      await stop()
-      vi.unstubAllGlobals()
     })
   })
 

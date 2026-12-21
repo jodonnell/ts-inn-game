@@ -19,6 +19,7 @@ import { hookOf, Person, type Script } from "../sim/play"
 import { fakeFrames, setVisibility } from "./fakeFrames"
 import { fakeLink } from "./fakeLink"
 import { told } from "./told"
+import { askedAt } from "../sim/heard"
 
 vi.mock("@/src/sim/rooms", () => import("../sim/hallwayStart"))
 
@@ -301,7 +302,11 @@ describe("two windows", () => {
     two.follow((me) => me.meetTheGuest())
     playOut(one, two)
     play(2, one, two)
-    expect(playerIn(two.state(), "p2").talk?.line).toBe("needsRoom")
+    const { talk } = playerIn(two.state(), "p2")
+    expect(talk?.line).toBe("needsRoom")
+    // The answers come once the guest has asked.
+    expect(two.heardOf.at(-1)).toEqual({ line: "needsRoom", choices: [] })
+    play(askedAt("needsRoom", talk!.since) - two.state().step + 1, one, two)
     expect(two.heardOf.at(-1)).toEqual(told("needsRoom"))
     expect(one.heardOf.at(-1)).toBeNull()
   })

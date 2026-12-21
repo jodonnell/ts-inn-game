@@ -127,7 +127,7 @@ const toldFor = (
   viewer: Player,
   config: Config,
 ): ToldHud | null => {
-  const told = toldTo(world, state, viewer.id)
+  const told = toldTo(world, state, viewer.id, config)
   const guest = state.guests.find(({ id }) => id === viewer.talk?.guest)
   if (!told || !guest) return null
   const about = aboutOf(state, guest)
@@ -146,8 +146,9 @@ const lineOf = ({ line, since }: NonNullable<Player["talk"]>) => ({
 
 /**
  * What a player and the guest they talk to say, over their heads, for whoever
- * is in a room in view. Another room offered can't be named once the talk it
- * was offered in is over, and isn't said then.
+ * is in a room in view. A guest's reply to an answer is said from when it
+ * begins, once the answer has been said. Another room offered can't be named
+ * once the talk it was offered in is over, and isn't said then.
  */
 const saidBy = (
   world: World,
@@ -159,15 +160,19 @@ const saidBy = (
   const guest = state.guests.find((each) => each.id === talk?.guest)
   const about = guest && aboutOf(state, guest)
   const theirs: SaidHud[] =
-    talk && guest && about && inView.includes(roomAt(world, guest.place))
+    talk &&
+    talk.since <= state.step &&
+    guest &&
+    about &&
+    inView.includes(roomAt(world, guest.place))
       ? [{ by: { kind: "guest", id: guest.id }, ...lineOf(talk), about }]
       : []
   if (!said || !inView.includes(roomAt(world, place))) return theirs
   const { choice, since } = said
   const isOffered = choice === "offerOther"
-  // The talk it was given in: what comes of it began with it, and later talks
-  // later. Its answers have no others.
-  const isSameTalk = talk?.since === since
+  // The talk it was given in: what comes of it is said once it has been, and
+  // later talks later. Its answers have no others.
+  const isSameTalk = talk?.since === since + config.replySteps
   const other =
     isOffered && about && isSameTalk
       ? otherFor(world, state, about, config)

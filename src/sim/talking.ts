@@ -1,4 +1,4 @@
-import type { Config } from "./config"
+import { CONFIG, type Config } from "./config"
 import {
   DIALOGUE,
   SENTENCE_LENGTHS,
@@ -85,15 +85,21 @@ const choicesFor = (world: World, state: GameState, { guest, line }: Talk) =>
 /** What a player is being told, and the answers they can give to it now. */
 export type Told = Readonly<{ line: LineId; choices: readonly ChoiceId[] }>
 
-/** It is null for someone who isn't talking. */
+/**
+ * It is null for someone who isn't talking. The answers are there only once
+ * the guest has asked: see `isAsked`.
+ */
 export const toldTo = (
   world: World,
   state: GameState,
   playerId: string,
+  config: Config = CONFIG,
 ): Told | null => {
   const talk = state.players.find(({ id }) => id === playerId)?.talk
   if (!talk) return null
-  const choices = choicesFor(world, state, talk).map(({ id }) => id)
+  const choices = isAsked(state, talk, state.step, config)
+    ? choicesFor(world, state, talk).map(({ id }) => id)
+    : []
   return { line: talk.line, choices }
 }
 
@@ -142,7 +148,9 @@ export const talkTapsFrom = (
  */
 const greetingOf = ({ plan, moved, wrong, answer }: Guest): LineId => {
   const isAgain = answer === "none" || answer === "told"
+  if (plan === "wait" && answer === "given") return "waitsForKey"
   if (plan === "wait") return isAgain ? "needsRoomAgain" : "needsRoom"
+  if (plan === "complain" && answer === "given") return "asksIfReady"
   if (plan === "complain" && isAgain) return "complaintAgain"
   if (plan === "return" || plan === "complain") return "complaint"
   const isBack = wrong !== null && !moved
@@ -406,22 +414,48 @@ export const sentenceSteps = (length: number, { sentence }: Config) =>
   sentence.steps + sentence.stepsPerCharacter * length
 
 /**
+ * How long each sentence of the line of a talk is, as long as it takes in any
+ * language: see `SENTENCE_LENGTHS`.
+ */
+const lengthsOf = ({ payments }: GameState, { guest, line }: Talk) => {
+  const isPaidBack = line === "reassigned" && gotBackBy(payments, guest) > 0
+  return SENTENCE_LENGTHS[isPaidBack ? "paidBack" : line]
+}
+
+/**
  * Whether the line of a talk has had its last sentence said by the step after
- * `step`, as long as it takes in any language: see `SENTENCE_LENGTHS`.
+ * `step`.
  */
 const isSaidOut = (
-  { payments }: GameState,
-  { guest, line, since }: Talk,
+  state: GameState,
+  talk: Talk,
   step: number,
   config: Config,
 ) => {
-  const isPaidBack = line === "reassigned" && gotBackBy(payments, guest) > 0
-  const lengths = SENTENCE_LENGTHS[isPaidBack ? "paidBack" : line]
-  const steps = lengths.reduce(
+  const steps = lengthsOf(state, talk).reduce(
     (sum, each) => sum + sentenceSteps(each, config),
     0,
   )
-  return step + 1 >= since + Math.ceil(steps)
+  return step + 1 >= talk.since + Math.ceil(steps)
+}
+
+/**
+ * Whether the guest of a talk has asked their question by `step`: all but the
+ * last sentence of the line has been said, and the last has typed out. Only
+ * then can it be answered.
+ */
+const isAsked = (
+  state: GameState,
+  talk: Talk,
+  step: number,
+  config: Config,
+) => {
+  const lengths = lengthsOf(state, talk)
+  const before = lengths
+    .slice(0, -1)
+    .reduce((sum, each) => sum + sentenceSteps(each, config), 0)
+  const typing = config.sentence.stepsPerCharacter * (lengths.at(-1) ?? 0)
+  return step >= talk.since + Math.ceil(before + typing)
 }
 
 /**
@@ -444,9 +478,10 @@ const withoutTalk = ({ talk: _, ...rest }: Player): Player => {
  * outcome if it ends with one. Out of earshot of the guest, it ends: with the
  * guest left with no answer, and going on as they were, while it waits for an
  * answer, or else with what comes of the line, as at a press. A choice that is
- * there on the current line answers them, and leads to the next line, said
- * from the step after this one, and is said over their head from then. A line
- * without any ends by itself once it has been said.
+ * there on the current line, once the guest has asked, answers them: it is said
+ * over their head from the step after this one, and the guest's next line
+ * from `replySteps` later. A line without any ends by itself once it has been
+ * said.
  *
  * "I'll be right with you", while answers wait, ends it too, even as they walk
  * out of earshot: it is said over their head, and the guest is told.
@@ -483,10 +518,16 @@ export const stepTalk = (
     // Or the guest is left with no answer.
     return { ...ended, outcome: { kind: "unanswered", guest: talk.guest } }
   }
-  const picked = choices.find(({ id }) => id === choice)
+  const isOpen = isAsked(state, talk, state.step, config)
+  const picked = isOpen ? choices.find(({ id }) => id === choice) : undefined
   if (picked) {
     const since = state.step + 1
-    const next = { ...talk, line: picked.next, since }
+    // The guest replies once the answer has been said.
+    const next = {
+      ...talk,
+      line: picked.next,
+      since: since + config.replySteps,
+    }
     const said = { choice: picked.id, since }
     const answered = { kind: "answered", guest: talk.guest } as const
     return { player: { ...player, talk: next, said }, outcome: answered }

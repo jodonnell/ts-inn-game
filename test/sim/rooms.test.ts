@@ -21,7 +21,7 @@ import {
   type RoomMap,
 } from "@/src/sim/world"
 import { inRoom } from "../places"
-import { heardOut } from "./heard"
+import { askedAt, heardOut } from "./heard"
 
 const TILE = CONFIG.unitsPerTile
 
@@ -956,9 +956,14 @@ describe("what a press does behind the desk", () => {
     const refuse = { ann: { ...NO_INPUT, choice: "noRoomTonight" as const } }
     const ann = { id: "ann", place: out }
     let state: GameState = { ...started, players: [ann] }
-    for (const inputs of [press, {}, refuse]) {
+    for (const inputs of [press, {}]) {
       state = tick(innWorld, state, inputs)
     }
+    // The answers are there once the guest has asked.
+    const { since } = state.players[0].talk!
+    while (state.step < askedAt("needsRoom", since))
+      state = tick(innWorld, state, {})
+    state = tick(innWorld, state, refuse)
     state = heardOut(innWorld, state, "ann")
     expect(state.guests).toEqual([])
     for (const inputs of [{}, press, {}, press]) {
