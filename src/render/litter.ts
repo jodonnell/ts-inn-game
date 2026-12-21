@@ -24,7 +24,7 @@ import {
  * like something put there.
  */
 
-const CLOTH = { white: 0xfdf9f0, blue: 0x4c86a3 }
+export const CLOTH = { white: 0xfdf9f0, blue: 0x4c86a3 }
 const GLASS = 0x4cc274
 const CHINA = 0xfdfaf2
 /** How much larger than the rest the small things are, to be seen at night. */

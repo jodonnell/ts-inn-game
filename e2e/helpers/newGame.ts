@@ -338,7 +338,7 @@ export const BY_BED = {
   y: BED.y + BED.height + 0.5 * CONFIG.unitsPerTile,
 }
 
-/** Picks up a thing from the floor of room 2, where they are: into their hands, or gone. */
+/** Picks up a thing from the floor of room 2, where they are, into their hands. */
 export const pickUp = async (
   page: Page,
   kind: (typeof LITTER)[number]["kind"],

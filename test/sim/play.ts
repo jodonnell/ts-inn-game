@@ -131,6 +131,13 @@ export const itsBed: Target = {
   maps: () => ["room-2"],
 }
 
+/** The rail in room 2's bathroom, to hang the towels back on. */
+export const itsRail: Target = {
+  name: "the rail to hang them back on",
+  isIt: ({ tap }) => tap?.kind === "hangBack",
+  maps: (_, world) => [world.guestRooms["room-2"].bathroom!],
+}
+
 /**
  * A bin with room in it, for the rubbish one carries: the one of the room they
  * are in if it has room, and else the first that has.
@@ -402,6 +409,7 @@ export class Person {
     const held = carriedBy(this.story.state, this.id)
     if (held === undefined) return yield* this.goAndTap(someLitter)
     const { kind } = thingOf(this.world, held).thing
+    if (kind === "towels") return yield* this.goAndTap(itsRail)
     yield* this.goAndTap(isRubbish(kind) ? aBin : itsBed)
   }
 

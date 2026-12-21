@@ -1,6 +1,6 @@
 import { CONFIG, type Config } from "./config"
 import { DIALOGUE, type LineId } from "./dialogue"
-import { bagIdOf, isCarried as canCarry } from "./litter"
+import { bagIdOf } from "./litter"
 import type {
   Bag,
   FixtureState,
@@ -203,16 +203,14 @@ export const stateOf = (
     kind: keyOf({ carried: 0 }),
     by: isId,
   })
-  /** On a floor, or put away. Only what is carried can be in hand. */
+  /** On a floor, in hand, or put away. */
   const isWhereabouts = (thing: Litter): Is<Whereabouts> => {
     const isLying = isLyingOf(thing)
     const isPutAway = recordOf<Extract<Whereabouts, { kind: "putAway" }>>({
       kind: keyOf({ putAway: 0 }),
     })
     return (data): data is Whereabouts =>
-      isLying(data) ||
-      (canCarry(thing.kind) && isCarried(data)) ||
-      isPutAway(data)
+      isLying(data) || isCarried(data) || isPutAway(data)
   }
   const isBagLying = isLyingOf(config.bagSize)
   const isBag: Is<Bag> = (data): data is Bag =>

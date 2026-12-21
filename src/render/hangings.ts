@@ -580,65 +580,6 @@ const hooks = (width: number) => {
   ]
 }
 
-/** Striped, over a brass rail. */
-const towel = (width: number) => {
-  const half = width / 2
-  const line = 1.12
-  const cloth = (
-    [low, high]: readonly [number, number],
-    lift: number,
-    color: number,
-  ) =>
-    surface(
-      8,
-      3,
-      (u, v) => [
-        (u - 0.5) * width * 0.66,
-        low + v * (high - low),
-        0.09 + lift + 0.008 * Math.sin(u * 12) * (1 - v),
-      ],
-      color,
-    )
-  return [
-    polished(
-      rod(
-        [
-          [-half + 0.02, line, 0.06],
-          [half - 0.02, line, 0.06],
-        ],
-        0.017,
-        BRASS,
-        1,
-      ),
-    ),
-    ...[-1, 1].map((side) =>
-      polished(
-        board(
-          [side * (half - 0.03) - 0.02, side * (half - 0.03) + 0.02],
-          [line - 0.03, line + 0.03],
-          0,
-          0.07,
-          BRASS,
-        ),
-      ),
-    ),
-    cloth([0.68, line], 0, 0xfbf7ee),
-    cloth([0.76, 0.8], 0.003, 0x4c86a3),
-    cloth([0.83, 0.85], 0.003, 0x4c86a3),
-    // Where it goes over the rail
-    surface(
-      1,
-      4,
-      (u, v) => [
-        (u - 0.5) * width * 0.66,
-        line + 0.03 * Math.sin(Math.PI * v),
-        0.06 + 0.03 * Math.cos(Math.PI * v),
-      ],
-      0xfbf7ee,
-    ),
-  ]
-}
-
 const shapesOf = (piece: Hanging, room: RoomMap, kind: Room) => {
   const width = piece.width / CONFIG.unitsPerTile
   switch (piece.kind) {
@@ -658,8 +599,6 @@ const shapesOf = (piece: Hanging, room: RoomMap, kind: Room) => {
       return mirror(width)
     case "hooks":
       return hooks(width)
-    case "towel":
-      return towel(width)
     case "jacket":
       return jacket(width)
     case "clock":

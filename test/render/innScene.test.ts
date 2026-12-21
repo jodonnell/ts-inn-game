@@ -1531,6 +1531,31 @@ describe("what players judge a room by", () => {
     expect(shownIn(scene)).not.toContain("bed-1: pillow, made")
   })
 
+  it("is the towels on their rail once hung back, and room 1's always", () => {
+    const towels = innWorld.rooms["room-2"].litter.find(
+      ({ kind }) => kind === "towels",
+    )!
+    const onRails = (at: GameState["litter"][string], place: Place) => {
+      const state = game({ ann: place })
+      const litter = { ...state.litter, [towels.id]: at }
+      const { scene } = sceneOf({ ...state, litter })
+      return shownIn(scene).filter((name) =>
+        name.endsWith("towels on the rail"),
+      )
+    }
+    const inRoom2 = at("room-2-bathroom", 3, 10)
+    const back = { kind: "putAway" } as const
+    expect(onRails(back, inRoom2)).toEqual([
+      "room-2-bathroom: towels on the rail",
+    ])
+    const lying = { kind: "floor", x: towels.x, y: towels.y } as const
+    expect(onRails(lying, inRoom2)).toEqual([])
+    expect(onRails({ kind: "carried", by: "ann" }, inRoom2)).toEqual([])
+    expect(onRails(lying, at("room-1-bathroom", 3, 10))).toEqual([
+      "room-1-bathroom: towels on the rail",
+    ])
+  })
+
   it("is each bin as full as it is", () => {
     const inBin = (bins: GameState["bins"]) => {
       const { scene } = sceneOf(game({ ann: room2 }, { bins }))

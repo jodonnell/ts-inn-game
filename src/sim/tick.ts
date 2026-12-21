@@ -136,6 +136,7 @@ const settle = (
         case "pickUp":
         case "putDown":
         case "putBack":
+        case "hangBack":
           return {
             ...current,
             ...tapLitter(world, current, did, player, config),

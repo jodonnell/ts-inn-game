@@ -89,6 +89,11 @@ describe("stateOf", () => {
     expect(read(copy({ ...state, litter }))).toEqual({ ...state, litter })
   })
 
+  it("takes the towels in someone's hands", () => {
+    const litter = { ...state.litter, "towels-1": carried("ann") }
+    expect(read(copy({ ...state, litter }))).toEqual({ ...state, litter })
+  })
+
   it("refuses two things in the hands of one", () => {
     // An inn with two pillows on the floor
     const room2 = innWorld.rooms["room-2"]
@@ -234,9 +239,6 @@ describe("stateOf", () => {
   const withThing = (at: object) => ({
     litter: { ...state.litter, "pillow-1": at },
   })
-  const withTowels = (at: object) => ({
-    litter: { ...state.litter, "towels-1": at },
-  })
   const withBag = (at: object) => ({ bags: { "bag-room-2-40": at } })
   const withBin = (fill: unknown) => ({
     bins: { ...state.bins, "room-2": fill },
@@ -307,7 +309,6 @@ describe("stateOf", () => {
     ["litter between two units", withThing({ kind: "floor", x: 0.5, y: 0 })],
     ["litter in the hands of nobody here", withThing(carried(guest.id))],
     ["litter in hand with a place", withThing({ ...carried("ann"), x: 0 })],
-    ["a thing in hand that is never carried", withTowels(carried("bob"))],
     ["a bin missing", { bins: { "room-1": 0 } }],
     ["a bag somewhere unknown", withBag({ kind: "lost" })],
     ["a bag put away", withBag({ kind: "putAway" })],

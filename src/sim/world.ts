@@ -66,6 +66,8 @@ export type Furniture = Rect &
       | "bin"
       // The big bin in the street, where bags go
       | "dumpster"
+      // Where a guest room's towels hang, in its bathroom
+      | "rail"
   }>
 
 /** Where the inside of a room is. It only matters to how the room looks. */
@@ -120,7 +122,6 @@ export type Hanging = OnWall &
       | "map"
       | "mirror"
       | "hooks"
-      | "towel"
       | "jacket"
       | "shelf"
       | "notes"
@@ -233,6 +234,11 @@ export type RoomPlan = Readonly<{
    * the furniture too, as it stands in the way like that.
    */
   dumpster?: Rect
+  /**
+   * A towel rail, which stands on the floor, for the towels of the guest room
+   * whose bathroom this is. It is listed among the furniture too.
+   */
+  rail?: Rect
 }>
 
 export type GuestRoomPlan = Readonly<{
@@ -243,6 +249,8 @@ export type GuestRoomPlan = Readonly<{
   /** The room's own marker, where a guest settles. */
   guestDestination: string
   keySlot: KeySlot
+  /** Its own bathroom, if it has one, where its towels hang on the rail. */
+  bathroom?: string
 }>
 
 export type InnPlan = Readonly<{
@@ -290,6 +298,7 @@ export type RoomMap = Rect &
     litter: readonly Litter[]
     bin?: Bin
     dumpster?: Rect
+    rail?: Rect
   }>
 
 export type GuestRoom = Readonly<{
@@ -297,6 +306,7 @@ export type GuestRoom = Readonly<{
   interiorEntrance: Place
   guestDestination: Place
   keySlot: KeySlot
+  bathroom?: string
 }>
 
 export type World = Readonly<{
@@ -444,6 +454,7 @@ const buildRoom = (plan: RoomPlan, config: Config): RoomMap => {
     move({ ...thing, ...pointToUnits(thing, config) })
   const bin = plan.bin && rect(plan.bin)
   const dumpster = plan.dumpster && rect(plan.dumpster)
+  const rail = plan.rail && rect(plan.rail)
   return {
     ...corner,
     width: toUnits(plan.width, config),
@@ -460,6 +471,7 @@ const buildRoom = (plan: RoomPlan, config: Config): RoomMap => {
           ]
         : []),
       ...(dumpster ? [{ ...dumpster, kind: "dumpster" as const }] : []),
+      ...(rail ? [{ ...rail, kind: "rail" as const }] : []),
     ],
     floors: plan.floors.map(rect),
     windows: plan.windows.map((window) => ({
@@ -477,6 +489,7 @@ const buildRoom = (plan: RoomPlan, config: Config): RoomMap => {
     litter: (plan.litter ?? []).map(rect),
     ...(bin && { bin }),
     ...(dumpster && { dumpster }),
+    ...(rail && { rail }),
   }
 }
 
@@ -577,7 +590,7 @@ const findProblems = (
     )
     // Its bins are checked as such, below.
     room.furniture.forEach((piece, index) => {
-      if (piece.kind !== "bin" && piece.kind !== "dumpster") {
+      if (!["bin", "dumpster", "rail"].includes(piece.kind)) {
         checkSize(`${roomName}, furniture ${index + 1}`, piece)
       }
     })
@@ -624,6 +637,10 @@ const findProblems = (
       const name = `${roomName}, big bin`
       if (checkSize(name, room.dumpster)) checkInside(name, room.dumpster)
     }
+    if (room.rail) {
+      const name = `${roomName}, towel rail`
+      if (checkSize(name, room.rail)) checkInside(name, room.rail)
+    }
     for (const thing of room.litter) {
       const name = `${roomName}, litter "${thing.id}"`
       checkSize(name, thing)
@@ -659,6 +676,15 @@ const findProblems = (
     })
     checkRoomExists(`${roomName}, key slot`, keySlot.room)
     checkSize(`${roomName}, key slot`, rectToUnits(keySlot, config))
+    const bathroom = `${roomName}, bathroom`
+    if (
+      room.bathroom !== undefined &&
+      checkRoomExists(bathroom, room.bathroom)
+    ) {
+      if (!rooms[room.bathroom].rail) {
+        problems.push(`${bathroom}: room "${room.bathroom}" has no towel rail`)
+      }
+    }
   }
   return problems
 }
@@ -733,6 +759,7 @@ export const buildWorld = (plan: InnPlan, config = CONFIG): World => {
         marker: room.guestDestination,
       }),
       keySlot: { ...room.keySlot, ...inRoom(room.keySlot.room, room.keySlot) },
+      ...(room.bathroom !== undefined && { bathroom: room.bathroom }),
     })),
   }
 }

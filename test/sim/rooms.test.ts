@@ -522,6 +522,27 @@ describe("the street", () => {
   })
 })
 
+describe("the guest bathrooms", () => {
+  it.each(Object.entries(innWorld.guestRooms))(
+    "have a towel rail for %s, standing in its own bathroom, in reach from its doorway",
+    (map, { bathroom }) => {
+      const { doors, rail, furniture } = innWorld.rooms[bathroom!]
+      expect(doors.map(({ to }) => to.room)).toEqual([map])
+      expect(furniture).toContainEqual({ ...rail!, kind: "rail" })
+      // In the doorway, at the end by the rail, on the bathroom's half of it
+      const { doorway } = innWorld.rooms[map].doors.find(
+        ({ to }) => to.room === bathroom,
+      )!
+      const inDoorway = {
+        x: doorway!.x + doorway!.width / 2 - 1,
+        y: doorway!.y + CONFIG.playerHalfSize,
+      }
+      expect(roomAt(innWorld, inDoorway)).toBe(bathroom)
+      expect(isInReach(inDoorway, rail!, CONFIG)).toBe(true)
+    },
+  )
+})
+
 describe("what a press does behind the desk", () => {
   const { lobby } = innWorld.rooms
   const started = createGame(innWorld, { seed: 1, players: ["ann"] })
@@ -1067,7 +1088,7 @@ describe("the inn's layout", () => {
     "##################",
     "######....###...##",
     "#.#.##...........#",
-    "##...#...........#",
+    "##..##...........#",
     "##...#...........#",
     "#....#..........##",
     "######...........#",

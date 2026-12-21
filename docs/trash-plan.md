@@ -59,9 +59,13 @@ Each item that changes what is saved raises `VERSION` and `SAVE_VERSION`, with n
       low stone walls, a lamp on a post and faint rain in a storm. The front door is one green leaf with glass
       that swings into the lobby. The big bin takes only bags, and never fills. Guests still appear at the desk.
       SAVE_VERSION 9 and VERSION 15, no upgrade.
-- [ ] 5 **The towels back on their rail.** Waits for the bathroom to be walkable again, which another branch
+- [x] 5 **The towels back on their rail.** Waits for the bathroom to be walkable again, which another branch
       fixes: merge `main` first. A towel rail in each guest bathroom. The towels are carried, and E at the rail
       puts them back.
+      Done so: the rail stands on the floor in front of the basin, by the bathroom door, and is reached from the
+      doorway, as no wall of the bathroom can be reached from where one stands. It shows the towels once they are
+      back; room 1's always has them. The hint says "Hang the towels back". Nothing is gone with one press any
+      more. SAVE_VERSION 10 and VERSION 16, no upgrade.
 - [ ] 6 **The docs.** `ARCHITECTURE.md` and How to play tell how cleaning works now.
 
 ## Still to decide

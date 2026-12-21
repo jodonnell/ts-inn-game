@@ -11,28 +11,21 @@ import {
 } from "./world"
 
 /*
- * Things that lay on a floor at first. Most are gone with one press. Those that
- * are carried are picked up into someone's hands, one at a time and a key
- * besides, and put down at their feet or where they belong: the pillow back on
- * its bed, and rubbish in a bin. A bin's bag is taken out of it, and carried
- * and put down like them.
+ * Things that lay on a floor at first. They are picked up into someone's
+ * hands, one at a time and a key besides, and put down at their feet or where
+ * they belong: the pillow back on its bed, the towels back on their rail, and
+ * rubbish in a bin. A bin's bag is taken out of it, and carried and put down
+ * like them.
  */
 
-/**
- * What is carried, and isn't gone at once: all but the towels, for now, and
- * bags.
- */
-export type Carried = "pillow" | Rubbish | "bag"
+/** What is carried: everything that lay on a floor at first, and bags. */
+export type Carried = Litter["kind"] | "bag"
 
 /** Something lying on a floor now: a thing that lay there at first, or a bag. */
-export type Lying = Rect &
-  Readonly<{ id: string; kind: Litter["kind"] | "bag" }>
+export type Lying = Rect & Readonly<{ id: string; kind: Carried }>
 
 /** What goes in a bin. */
 export type Rubbish = "bottle" | "tray"
-
-export const isCarried = (kind: Lying["kind"]): kind is Carried =>
-  kind !== "towels"
 
 export const isRubbish = (kind: Lying["kind"]): kind is Rubbish =>
   kind === "bottle" || kind === "tray"
@@ -52,6 +45,15 @@ export type PutBackTap = Readonly<{
   thing: "pillow"
   bed: string
 }>
+/**
+ * What a tap with the towels in hand does at the rail of their room's
+ * bathroom, the room it is in.
+ */
+export type HangBackTap = Readonly<{
+  kind: "hangBack"
+  id: string
+  room: string
+}>
 /** What a tap with rubbish in hand does at the bin of the room it is in. */
 export type ThrowAwayTap = Readonly<{
   kind: "throwAway"
@@ -69,6 +71,7 @@ export type LitterTap =
   | PickUpTap
   | PutDownTap
   | PutBackTap
+  | HangBackTap
   | ThrowAwayTap
   | BinFullTap
   | TakeOutTap
@@ -172,26 +175,34 @@ export const putDownTapOf = (
   world: World,
   things: Pick<GameState, "bags">,
   id: string,
-): PutDownTap => {
-  const kind = kindOf(world, things, id)
-  if (!isCarried(kind)) throw new Error(`Nobody carries "${id}"`)
-  return { kind: "putDown", id, thing: kind }
-}
+): PutDownTap => ({
+  kind: "putDown",
+  id,
+  thing: kindOf(world, things, id),
+})
 
 /**
  * What a tap with something in hand would do there that is for it alone: put
- * it back on a bed of its own room, if one is in reach.
+ * the pillow back on a bed of its own room, or hang the towels back on the rail
+ * of its bathroom, if that is in reach.
  */
 export const putBackTapOf = (
   world: World,
   id: string,
   place: Place,
   config: Config,
-): PutBackTap | null => {
+): PutBackTap | HangBackTap | null => {
   const found = thingsIn(world).get(id)
   if (!found) return null
   const { thing, room } = found
-  if (thing.kind !== "pillow" || roomAt(world, place) !== room) return null
+  const here = roomAt(world, place)
+  if (thing.kind === "towels") {
+    const { rail } = world.rooms[here]
+    const isOwn = here === world.guestRooms[room]?.bathroom
+    const isThere = isOwn && rail && isInReach(place, rail, config)
+    return isThere ? { kind: "hangBack", id, room: here } : null
+  }
+  if (thing.kind !== "pillow" || here !== room) return null
   const beds = world.rooms[room].fixtures.filter(({ type }) => type === "bed")
   const bed = nearestInReach(place, beds, config)
   return bed ? { kind: "putBack", id, thing: thing.kind, bed: bed.id } : null
@@ -341,7 +352,7 @@ const withWhereabouts = (
 export const tapLitter = (
   world: World,
   { litter, bags }: Litters,
-  tap: PickUpTap | PutDownTap | PutBackTap,
+  tap: PickUpTap | PutDownTap | PutBackTap | HangBackTap,
   { id: playerId, place }: Player,
   config: Config,
 ): Litters => {
@@ -349,15 +360,12 @@ export const tapLitter = (
   const at = whereIs(things, tap.id)
   if (tap.kind === "pickUp") {
     if (at.kind !== "floor") return things
-    if (!isCarried(kindOf(world, things, tap.id))) {
-      return withWhereabouts(things, tap.id, { kind: "putAway" })
-    }
     if (carriedBy(things, playerId) !== undefined) return things
     return withWhereabouts(things, tap.id, { kind: "carried", by: playerId })
   }
   if (at.kind !== "carried" || at.by !== playerId) return things
   const after: Whereabouts =
-    tap.kind === "putBack"
+    tap.kind === "putBack" || tap.kind === "hangBack"
       ? { kind: "putAway" }
       : lyingAt(world, things, tap.id, place, config)
   return withWhereabouts(things, tap.id, after)

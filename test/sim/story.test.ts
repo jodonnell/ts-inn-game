@@ -19,6 +19,7 @@ import {
   hookOf,
   isAllPutAway,
   itsBed,
+  itsRail,
   someMud,
   Story,
   theGuest,
@@ -610,6 +611,7 @@ describe("a guest given room 2 once it is made up", () => {
         yield* me.goAndTap(thing("tray-1"))
         yield* me.goAndTap(aBin)
         yield* me.goAndTap(thing("towels-1"))
+        yield* me.goAndTap(itsRail)
       },
       // The hallway is long, so Ann comes in after the guest, and only has
       // time for the bottle by the door.

@@ -148,6 +148,28 @@ describe("the hints", () => {
     })
   })
 
+  it("offer to hang the towels back, over their rail, or to put them down", () => {
+    const { bathroom } = innWorld.guestRooms["room-2"]
+    const rail = innWorld.rooms[bathroom!].rail!
+    const below = {
+      x: rail.x + rail.width / 2,
+      y: rail.y + rail.height + CONFIG.playerHalfSize + 1,
+    }
+    const inHand = (place: Place) => {
+      const state = gameWith({ ann: { place } })
+      const towels = { kind: "carried", by: "ann" } as const
+      return { ...state, litter: { ...state.litter, "towels-1": towels } }
+    }
+    const { x, y, width, height } = rail
+    expect(hudFor(inHand(below))).toMatchObject({
+      tap: { kind: "hangBack" },
+      marks: [{ kind: "rail", id: bathroom, area: { x, y, width, height } }],
+    })
+    expect(hudFor(inHand(IN_HALLWAY))?.tap).toEqual({
+      ...{ kind: "putDown", thing: "towels" },
+    })
+  })
+
   it("name what goes in the bin, and say when it is full", () => {
     const bin = innWorld.rooms["room-2"].bin!
     const besideBin = { x: bin.x - CONFIG.reach / 2, y: bin.y + bin.height / 2 }

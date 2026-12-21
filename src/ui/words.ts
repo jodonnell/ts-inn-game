@@ -16,7 +16,14 @@ type AboutRoom = "giveKey" | "takeKey" | "returnKey"
 /** What a tap would do, with the number of the room it is about. */
 export type TapHint =
   | Readonly<{
-      kind: "talk" | "openDoor" | "closeDoor" | "binFull" | "takeOut" | "dump"
+      kind:
+        | "talk"
+        | "openDoor"
+        | "closeDoor"
+        | "binFull"
+        | "takeOut"
+        | "dump"
+        | "hangBack"
     }>
   | Readonly<{
       kind: AboutRoom
@@ -324,6 +331,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       binFull: "The bin is full",
       takeOut: "Take out the bag",
       dump: "Throw the bag in the big bin",
+      hangBack: "Hang the towels back",
     },
     tapMaster: {
       giveKey: "Give the Room {{room}} key, for the master bedroom",
@@ -340,6 +348,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       bag: "Pick up the bag",
     },
     putDown: {
+      towels: "Put down the towels",
       pillow: "Put down the pillow",
       bottle: "Put down the bottle",
       tray: "Put down the tray",
@@ -632,6 +641,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       binFull: "La papelera está llena",
       takeOut: "Sacar la bolsa",
       dump: "Tirar la bolsa al contenedor",
+      hangBack: "Colgar las toallas en el toallero",
     },
     tapMaster: {
       giveKey: "Dar la llave de la habitación {{room}}, la principal",
@@ -648,6 +658,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       bag: "Recoger la bolsa",
     },
     putDown: {
+      towels: "Dejar las toallas",
       pillow: "Dejar la almohada",
       bottle: "Dejar la botella",
       tray: "Dejar la bandeja",

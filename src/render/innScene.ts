@@ -33,6 +33,7 @@ import { bedsIn, inBedAt } from "./inBed"
 import { roomsInView } from "@/src/sim/doors"
 import { partsByWall, setsInView } from "./inView"
 import { createLights, shadeWindowLight } from "./lights"
+import { towelsOnRail } from "./bathroom"
 import { bagShape, litterShape, rubbishIn } from "./litter"
 import { openingAt } from "./opening"
 import { screenShapes } from "./ornaments"
@@ -317,6 +318,28 @@ export const createInnScene = (
       levels.forEach((level, index) => {
         level.visible = bins[map] === index + 1
       })
+    })
+  }
+
+  /**
+   * The towels on each guest room's rail, while none of that room's towels is
+   * anywhere else: always on one whose room had none on its floor.
+   */
+  for (const [map, { bathroom }] of Object.entries(world.guestRooms)) {
+    const rail = bathroom === undefined ? undefined : world.rooms[bathroom].rail
+    if (bathroom === undefined || !rail) continue
+    const shape = towelsOnRail(areaOf(rail, config))
+    const mesh = meshOf(
+      shape,
+      `${bathroom}: towels on the rail`,
+      materialOf(bathroom),
+    )
+    rooms.get(bathroom)!.add(mesh)
+    const towels = world.rooms[map].litter.filter(
+      ({ kind }) => kind === "towels",
+    )
+    fixtures.push(({ litter }) => {
+      mesh.visible = towels.every(({ id }) => litter[id].kind === "putAway")
     })
   }
 

@@ -280,13 +280,15 @@ const bathroomOf = (
           ]
         : []),
       { x: 1.5, y: 8, facing: "south", width: 0.5, kind: "landscape" },
-      { x: 3.4, y: 8, facing: "south", width: 0.6, kind: "towel" },
       { x: 4.47, y: 8, facing: "south", width: 0.5, kind: "mirror" },
     ],
     // Nothing to put anything on
     onTop: [],
   },
   markers: { entrance: { x: 3, y: 11 } },
+  // In front of the basin, by the door, so the towels go back on it right
+  // from the doorway
+  rail: box(4, 9, 1, 1),
   doors: [
     {
       ...box(4, 10, 1, 2),
@@ -475,12 +477,14 @@ export const innPlan: InnPlan = {
       interiorEntrance: "entrance",
       guestDestination: "guest-spot",
       keySlot: { ...box(5.75, 3.5, 0.5, 0.5), room: "lobby", label: "1" },
+      bathroom: "room-1-bathroom",
     },
     "room-2": {
       hallwayEntrance: { room: "hallway", marker: "room-2-door" },
       interiorEntrance: "entrance",
       guestDestination: "guest-spot",
       keySlot: { ...box(7, 3.5, 0.5, 0.5), room: "lobby", label: "2" },
+      bathroom: "room-2-bathroom",
     },
   },
 }

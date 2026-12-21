@@ -263,6 +263,20 @@ describe("furniture", () => {
     expect(bigSize.z).toBeGreaterThan(0.75 * big.area.depth)
   })
 
+  it("has a towel rail with bars across to hang towels over, which one sees through", () => {
+    const { box, area, corners } = build("rail")
+    // Waist high, and across its place from side to side
+    expect(box.max.y).toBeGreaterThan(0.8)
+    expect(box.max.y).toBeLessThan(1.1)
+    expect(box.max.x - box.min.x).toBeGreaterThan(0.6 * area.width)
+    // Thin bars, not a solid block: little of it in the middle
+    const middle = corners.filter(
+      ({ x, y }) =>
+        Math.abs(x - (area.x + area.width / 2)) < 0.2 && y > 0.2 && y < 0.5,
+    )
+    expect(middle.length).toBeLessThan(corners.length / 20)
+  })
+
   it("has a bath one can look into", () => {
     const { area, corners, box } = build("bath")
     const [x, z] = [area.x + area.width / 2, area.z + area.depth / 2]

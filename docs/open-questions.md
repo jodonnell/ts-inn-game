@@ -291,3 +291,14 @@
 - (4) In a storm, faint rain falls on the street, as on the dark ground around the inn. Default: so.
 - (4) The online test whose wandering player must come to every room gets 120 s of play instead of 60, as the
   street is one more room to find. Default: so.
+- (5) The towel rail stands on the floor, a brass towel horse in front of the basin by the bathroom door, not on
+  a wall: from nowhere one can stand is a wall of the bathroom in reach, as the gap between the toilet and the
+  basin is just one body wide. It is in reach from the bathroom's half of the doorway, so the trip is short, and
+  it blocks that one tile. Default: so.
+- (5) The striped towel that hung on the bathroom's back wall is gone, so that nothing there looks like towels to
+  put back. Default: so.
+- (5) A guest room says which bathroom is its own (`bathroom` in its plan), and its towels go only on that one's
+  rail. With them in hand at another room's rail, E does what it would there otherwise. Default: so.
+- (5) A rail whose room had no towels on its floor, as room 1's, always has its towels. Default: so.
+- (5) Hanging the towels back makes no sound. Default: so.
+- (5) SAVE_VERSION 10, as the rail is furniture in both bathrooms, and VERSION 16. Default: so.

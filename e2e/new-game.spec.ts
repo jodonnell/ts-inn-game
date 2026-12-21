@@ -375,6 +375,36 @@ test("carries the pillow with E, and puts it back on the bed with E", async ({
   await expect(page.getByText("Make the bed")).toBeVisible()
 })
 
+test("carries the towels to the bathroom with E, and hangs them back on their rail with E", async ({
+  page,
+}) => {
+  test.slow()
+  await page.setViewportSize({ width: 640, height: 360 })
+  await startNewGame(page)
+  await skipScene(page)
+  await goToHallway(page)
+  await walkTo(page, doorOf("room-2"), "Open the door")
+  await goIntoRoom(page, "room-2")
+  await pickUp(page, "towels")
+  expect((await getState(page)).litter["towels-1"]).toEqual({
+    kind: "carried",
+    by: "p1",
+  })
+  await expect(page.getByText("Put down the towels")).toBeVisible()
+  const { bathroom } = innWorld.guestRooms["room-2"]
+  await goThrough(page, "room-2", bathroom!)
+  const rail = innWorld.rooms[bathroom!].rail!
+  const belowRail = {
+    x: rail.x + rail.width / 2,
+    y: rail.y + rail.height + 0.6 * CONFIG.unitsPerTile,
+  }
+  await walkUpTo(page, belowRail, "Hang the towels back")
+  await page.keyboard.press("e")
+  await expect
+    .poll(async () => (await getState(page)).litter["towels-1"])
+    .toEqual({ kind: "putAway" })
+})
+
 test("carries the bottle and the tray to the bin with E, which fills up, and its bag", async ({
   page,
 }) => {

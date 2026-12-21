@@ -71,7 +71,10 @@ export const underJob =
  */
 export const MARK_HEIGHTS: Readonly<
   Record<Exclude<Mark["kind"], "guest">, number>
-> = { door: 1.3, hook: 0.2, litter: 0.35, bin: 0.6, bed: 0.75, mud: 0.1 }
+> = {
+  ...{ door: 1.3, hook: 0.2, litter: 0.35, bin: 0.6, rail: 1.05, bed: 0.75 },
+  mud: 0.1,
+}
 
 /** Over what E would act on: a guest's head, or the middle of a thing. */
 export const overMark = (mark: Mark): Anchor => {

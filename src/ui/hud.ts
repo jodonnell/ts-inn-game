@@ -138,7 +138,7 @@ const reportFor = (
 export type Mark =
   | Readonly<{ kind: "guest"; id: string }>
   | Readonly<{
-      kind: "door" | "hook" | "litter" | "bin" | Job["type"]
+      kind: "door" | "hook" | "litter" | "bin" | "rail" | Job["type"]
       id: string
       area: Rect
     }>
@@ -175,6 +175,8 @@ const tapMarkOf = (
       }
     case "dump":
       return { kind: "bin", id: room, area: areaOf(here.dumpster!) }
+    case "hangBack":
+      return { kind: "rail", id: room, area: areaOf(here.rail!) }
     case "talk":
       return { kind: "guest", id: tap.guest }
     case "door": {
@@ -259,6 +261,7 @@ const hintFor = (
     case "binFull":
     case "takeOut":
     case "dump":
+    case "hangBack":
       return { kind: tap.kind }
     default:
       return { kind: tap.kind, ...named(tap.room) }

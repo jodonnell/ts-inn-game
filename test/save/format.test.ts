@@ -207,8 +207,10 @@ it.each([
   7,
   // The last before the street
   8,
+  // The last before the towel rails
+  9,
 ])("refuses a save of version %i", (version) => {
-  expect(SAVE_VERSION).toBe(9)
+  expect(SAVE_VERSION).toBe(10)
   expect(readSave(saveWith({ version }))).toEqual({
     ok: false,
     problem: "older",

@@ -34,12 +34,14 @@ it("names what is wrong with a room: its bed, its floor, or both", () => {
 it("has the floor wrong while a thing of the room is in hand or lies elsewhere", () => {
   const clear = lyingOnly(game.litter)
   const elsewhere = middleOf(innWorld.rooms.hallway.floors[0])
-  for (const pillow of [
-    { kind: "carried", by: "ann" },
-    { kind: "floor", ...elsewhere },
-  ] as const) {
-    const state = madeUp({ ...clear, "pillow-1": pillow })
-    expect(wrongIn(innWorld, state, "room-2")).toBe("floor")
+  for (const id of ["pillow-1", "towels-1"]) {
+    for (const at of [
+      { kind: "carried", by: "ann" },
+      { kind: "floor", ...elsewhere },
+    ] as const) {
+      const state = madeUp({ ...clear, [id]: at })
+      expect(wrongIn(innWorld, state, "room-2")).toBe("floor")
+    }
   }
 })
 
