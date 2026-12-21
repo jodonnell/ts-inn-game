@@ -58,6 +58,26 @@ describe("the hints", () => {
     expect(hintsFor("eve")).toEqual([{ kind: "openDoor" }, null])
   })
 
+  it("are to refill the coffee machine, over it, until it is full", () => {
+    const machine = innWorld.rooms.lobby.fixtures.find(
+      ({ type }) => type === "coffee",
+    )!
+    const { id, x, y, width, height } = machine
+    const place = {
+      x: x + width / 2 - 1,
+      y: y + height + CONFIG.playerHalfSize + 1,
+    }
+    const empty = gameWith({ ann: { place } })
+    expect(hudFor(empty)).toMatchObject({
+      ...{ tap: null, hold: "coffee" },
+      marks: [{ kind: "coffee", id, area: { x, y, width, height } }],
+    })
+    const fixtures = { ...empty.fixtures, [id]: { done: true, work: 0 } }
+    expect(hudFor({ ...empty, fixtures })).toMatchObject({
+      ...{ tap: null, hold: null, marks: [] },
+    })
+  })
+
   it("are none during the opening scene, when interact does nothing", () => {
     const players = { ann: { place: BY_GUEST }, dan: { place: BY_BED } }
     const state = gameWith(players, { playFrom: null })

@@ -141,6 +141,7 @@ describe("a mark over what E would act on", () => {
       overMark({ kind: "door", id: door.id, area: door })(picture),
     ).toEqual(toScreen(view, toSpace(middle, MARK_HEIGHTS.door)))
     expect(MARK_HEIGHTS.mud).toBeLessThan(MARK_HEIGHTS.bed)
+    expect(MARK_HEIGHTS.coffee).toBeGreaterThan(MARK_HEIGHTS.bed)
   })
 
   it("is just over the hook a key hangs on", () => {

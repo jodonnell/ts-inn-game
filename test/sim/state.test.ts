@@ -22,6 +22,7 @@ describe("createGame", () => {
         "bed-3": { done: true, work: 0 },
         "bed-4": { done: true, work: 0 },
         "bed-5": { done: true, work: 0 },
+        "coffee-machine": { done: false, work: 0 },
       },
       litter: Object.fromEntries(
         innWorld.rooms["room-2"].litter.map(({ id, x, y }) => [

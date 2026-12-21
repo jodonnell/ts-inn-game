@@ -92,9 +92,9 @@ describe("the inn", () => {
     )
   })
 
-  it("starts with a bed made in every guest room but room 2, and nothing else to do", () => {
-    const fixtures = Object.entries(innWorld.rooms).flatMap(([map, room]) =>
-      room.fixtures.map((fixture) => [
+  it("starts with a bed made in every guest room but room 2", () => {
+    const fixtures = Object.entries(innWorld.guestRooms).flatMap(([map]) =>
+      innWorld.rooms[map].fixtures.map((fixture) => [
         map,
         fixture.id,
         fixture.type,
@@ -414,6 +414,29 @@ describe("the lobby", () => {
       const isPast = piece.x - half > x + 0.65 * width
       expect(isPast || piece.x + half < x + 0.35 * width).toBe(true)
     }
+  })
+
+  it("has one coffee machine, empty at first, away from doors and guests", () => {
+    const machines = Object.values(innWorld.rooms).flatMap(({ fixtures }) =>
+      fixtures.filter(({ type }) => type === "coffee"),
+    )
+    expect(machines).toHaveLength(1)
+    const [machine] = machines
+    expect(lobby.fixtures).toContain(machine)
+    expect(machine.startsDone).toBe(false)
+    // Against the wall on the right
+    const { x: west, width: across } = lobby.floors[0]
+    expect(machine.x + machine.width).toBe(west + across)
+    // Right in front of it, E does nothing else.
+    const inFront = {
+      x: machine.x + machine.width / 2 - 1,
+      y: machine.y + machine.height + CONFIG.playerHalfSize + 1,
+    }
+    expect(isStuck(inFront, lobby, CONFIG)).toBe(false)
+    expect(isInReach(inFront, machine, CONFIG)).toBe(true)
+    for (const door of lobby.doors)
+      expect(isInReach(inFront, door, CONFIG)).toBe(false)
+    expect(isWithin(inFront, innWorld.counter!.front)).toBe(false)
   })
 
   it("has a games table and a coat stand out of everyone's way", () => {

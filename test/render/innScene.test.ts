@@ -201,6 +201,7 @@ describe("the inn's scene", () => {
     expect(shownIn(inn.scene)).toEqual(
       [
         ...["ann", "beams", "door hallway/lobby", "door lobby/manager-room"],
+        "coffee-machine: empty",
         ...["door lobby/street", "fire", "floor", "furniture"],
         ...["gus", "halos", "hangings", "hour hand"],
         ...Object.keys(ON_RACK).map((room) => `key of ${room}`),
@@ -1481,6 +1482,20 @@ describe("what players judge a room by", () => {
     show(still(withFixture("bed-2", false)), "ann")
     expect(shownIn(scene)).not.toContain("bed-2: made")
     expect(shownIn(scene)).toContain("bed-2: unmade")
+  })
+
+  it("is whether there is coffee in the lobby", () => {
+    const { id } = innWorld.rooms.lobby.fixtures.find(
+      ({ type }) => type === "coffee",
+    )!
+    const start = game({ ann: innWorld.rooms.lobby.markers["hallway-door"] })
+    const { scene, show } = sceneOf(start)
+    expect(shownIn(scene)).toContain(`${id}: empty`)
+    expect(shownIn(scene)).not.toContain(`${id}: full`)
+    const fixtures = { ...start.fixtures, [id]: { done: true, work: 0 } }
+    show(still({ ...start, fixtures }), "ann")
+    expect(shownIn(scene)).not.toContain(`${id}: empty`)
+    expect(shownIn(scene)).toContain(`${id}: full`)
   })
 
   it("is what lies on its floor, until it is picked up", () => {

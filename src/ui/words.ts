@@ -421,10 +421,12 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     job: {
       mud: "Clean up the mud",
       bed: "Make the bed",
+      coffee: "Refill the coffee machine",
     },
     working: {
       mud: "Cleaning up",
       bed: "Making the bed",
+      coffee: "Refilling the coffee machine",
     },
     weekday: {
       friday: "Friday",
@@ -784,10 +786,12 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     job: {
       mud: "Limpiar el barro",
       bed: "Hacer la cama",
+      coffee: "Rellenar la cafetera",
     },
     working: {
       mud: "Limpiando",
       bed: "Haciendo la cama",
+      coffee: "Rellenando la cafetera",
     },
     weekday: {
       friday: "Viernes",

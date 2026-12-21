@@ -103,7 +103,14 @@ const lobby: RoomPlan = {
     { ...box(11, 4, 2, 1), to: { room: "street", marker: "front-door" } },
   ],
   frontDoor: box(11, 4, 2, 1),
-  fixtures: [],
+  // By the right wall, between the coat stand and the games table
+  fixtures: [
+    {
+      ...box(14, 7, 1, 1),
+      ...{ id: "coffee-machine", type: "coffee" },
+      ...{ seconds: 3, startsDone: false },
+    },
+  ],
 }
 
 /** Along the front of the guest rooms, from the lobby. */
