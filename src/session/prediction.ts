@@ -3,7 +3,7 @@ import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
 import type { GameState, Player } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
-import { isStuck } from "@/src/sim/walking"
+import { isStuckIn } from "@/src/sim/walking"
 import { roomAt, type Place, type Point, type World } from "@/src/sim/world"
 import { goesOn, MOST_KEPT } from "./inputQueue"
 
@@ -136,7 +136,8 @@ export const createPrediction = (
     const at = (way: Point) => ({
       ...{ ...place, x: place.x + way.x, y: place.y + way.y },
     })
-    const isFree = (way: Point) => !isStuck(at(way), world.rooms[room], CONFIG)
+    const isFree = (way: Point) =>
+      !isStuckIn(world, predicted.doors, at(way), CONFIG)
     off = [off, { x, y: 0 }, { x: 0, y }].find(isFree) ?? NONE
     return at(off)
   }

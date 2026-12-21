@@ -106,6 +106,9 @@
 - (3.4) Player 2 goes through a door at once, before window 1 has agreed. On a bad connection it sometimes says no, and they are put back, up to a round trip later. Wait for the answer at doors instead? Default: no, as it hardly ever happens otherwise.
 - (3.4) When player 2 ends a conversation and walks off, they walk at once, but the words stay up until window 1 has answered: nearly a second on a very slow connection. Hide the words at once? Default: no, talking goes by window 1 only.
 - (3.4) When player 2's connection stalls, player 2 is put right afterwards: up to two tiles slide over in about a second, and more than that jumps. Right? Default: yes.
+  - They now slide in an open doorway too, where they used to jump, as the doorway counts as floor there as it
+    does for walking. A stall as they go through a door still puts them back twice when the two windows see them
+    in different rooms, so "puts the player right ... with half seconds lost" uses wanderer seed 51. Default: so.
 - (3.5) Are names all right as they are? A name is at most 20 characters and optional. Without one, the other player reads "Your friend". Two with the same name are allowed. Default: so.
 - (3.5) A friend whose link is lost has a minute in which nobody else can take their place. If they come back in another window or browser within it, they are told that the room is full. Default: a minute, as it's rare, and their own window gets in at once. **Eased 2026-12-19: after closing the page, the next window of the same browser gets in too. Only after a crash, or in another browser, must they wait.**
 - (3.5) After that minute, whoever has the code gets the place, with the key and all, in the middle of a game too. Default: yes, as the code is only known to friends, and otherwise a closed tab would lock them out for good. Look at it again in 3.6. **Settled 2026-12-19: whoever comes then gets the place, but not the key, which is back on the rack.**

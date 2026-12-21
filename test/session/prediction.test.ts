@@ -324,6 +324,20 @@ describe("at a door", () => {
     })
   })
 
+  it("shows them put right little by little in its doorway too", () => {
+    const below = { ...inDoorway, y: inDoorway.y + playerSpeed }
+    const me = startAt(inDoorway, opened(inDoorway))
+    me.receive(answerOf(opened(below)))
+    expect(me.now()).toEqual(inDoorway)
+    for (let before = below.y - me.now().y; before > 0;) {
+      me.do(NO_INPUT)
+      const now = below.y - me.now().y
+      expect(now).toBeLessThan(before)
+      expect(before - now).toBeLessThan(playerSpeed / 4)
+      before = now
+    }
+  })
+
   it("stays in the room it walked into until that step has its answer", () => {
     const me = startAt(inDoorway, opened(inDoorway))
     me.do(up, up, right)
