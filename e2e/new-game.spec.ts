@@ -105,7 +105,7 @@ test("draws the inn, and what changes in it", async ({ page }) => {
   expect(differenceOf(hallway, await getPicture(page))).toBeGreaterThan(0.3)
 })
 
-test("shows nothing of what E does, and only tells screen readers", async ({
+test("shows no words for what E does, only a light, and tells screen readers", async ({
   page,
 }) => {
   // Small, as test browsers draw without a graphics card.
@@ -120,10 +120,13 @@ test("shows nothing of what E does, and only tells screen readers", async ({
   const saysOnlyE = page.getByText("E", { exact: true })
   await expect(saysOnlyE).toHaveCount(0)
 
-  // With the inn, the clock and the menu's button gone, the window is empty. Not for long: what is
-  // drawn while hidden piles up, and the next page would have to wait for it.
+  // What E would act on has a small light over it, and no words.
+  await expect(page.locator(".mark")).toBeVisible()
+
+  // With the inn, the clock, the menu's button and that light gone, the window is empty. Not for
+  // long: what is drawn while hidden piles up, and the next page would have to wait for it.
   const hiding = await page.addStyleTag({
-    content: "canvas, .clock, .open-menu { visibility: hidden }",
+    content: "canvas, .clock, .open-menu, .mark { visibility: hidden }",
   })
   const picture = await getPicture(page)
   await hiding.evaluate((style) => (style as Element).remove())
