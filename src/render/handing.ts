@@ -1,6 +1,6 @@
 import type { KeyHolder, Keys } from "@/src/sim/state"
 import type { Config } from "@/src/sim/config"
-import type { KeySlot } from "@/src/sim/world"
+import type { Rect } from "@/src/sim/world"
 import { smooth } from "./poses"
 import { toSpace, type SpacePoint } from "./space"
 
@@ -22,7 +22,7 @@ export type Handing = Readonly<{
 const HOOK_HEIGHT = 1.35
 
 /** Where a key hangs. */
-export const hookOf = ({ x, y, width, height }: KeySlot, config: Config) =>
+export const hookOf = ({ x, y, width, height }: Rect, config: Config) =>
   toSpace({ x: x + width / 2, y: y + height }, HOOK_HEIGHT, config)
 
 /** How long hands are out for it. The key is the other's from the start. */
