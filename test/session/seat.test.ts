@@ -323,7 +323,7 @@ it("goes on with a job in window 2 through a stall of half a second", async () =
 })
 
 describe("the opening scene", () => {
-  const SCENE = 470
+  const SCENE = Object.values(CONFIG.scene.steps).reduce((a, b) => a + b)
 
   it("is the same in both windows, and leads to play by itself", async () => {
     const { one, two } = await openBoth({ scene: true })

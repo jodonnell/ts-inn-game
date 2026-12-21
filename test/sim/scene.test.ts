@@ -122,7 +122,7 @@ const run = (state: GameState, steps: number, inputs: Inputs = {}) => {
 }
 const holding = { ...NO_INPUT, interactHeld: true }
 const pressing = { ...holding, interactPressed: true }
-const LENGTH = 470
+const LENGTH = Object.values(CONFIG.scene.steps).reduce((a, b) => a + b)
 /** What isn't the same after skipping: when that was. */
 const withoutSteps = ({ step: _, playFrom: __, ...rest }: GameState) => {
   void _

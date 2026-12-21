@@ -41,7 +41,7 @@ const inScene = (step: number, state = newGame) =>
 const begun = (step: number) => at(step, { ...newGame, playFrom: step })
 
 describe("the opening scene", () => {
-  const LENGTH = 470
+  const LENGTH = Object.values(CONFIG.scene.steps).reduce((a, b) => a + b)
   const everyStep = Array.from({ length: LENGTH }, (_, i) => inScene(i))
 
   it.each(["ann", "bob"])("is heard in its order, by %s", (id) => {

@@ -128,7 +128,11 @@ it.each([0, 50, 400])(
     await pass(25_000 + delayMs)
     for (const each of [one, two]) {
       expect(each.heard.slice(0, 8)).toEqual(SCENE_SOUNDS)
-      expect(each.last().playFrom).toBe(470)
+      // Play begins once the whole scene is over.
+      const sceneSteps = Object.values(CONFIG.scene.steps).reduce(
+        (a, b) => a + b,
+      )
+      expect(each.last().playFrom).toBe(sceneSteps)
     }
   },
 )
