@@ -622,6 +622,51 @@
   background: var(--ink);
 }
 
+/*
+ * What a guest says, over their head. Cream on black at 72% is about 8.4:1 even
+ * over a white floor, and more over anything darker: 55% is the least for 4.5:1.
+ * test/ui/saying.test.ts checks it.
+ */
+.said {
+  position: relative;
+  margin-bottom: 0.5em;
+}
+
+.sentence {
+  padding: 0.15em 0.6em 0.2em;
+  border-radius: 0.55em;
+  background: rgb(0 0 0 / 72%);
+  color: #fdf3df;
+  white-space: nowrap;
+}
+
+/* The one before, above the one being said */
+.sentence.going {
+  position: absolute;
+  bottom: calc(100% + 0.3em);
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.sentence.going[hidden] {
+  display: none;
+}
+
+/* Still to type out, so that the box keeps its size as it does */
+.unsaid {
+  visibility: hidden;
+}
+
+/* For screen readers only, which skip what isn't displayed at all. */
+.aloud {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* Over a friend who is gone for now */
 .away {
   padding: 0.1em 0.7em 0.15em;

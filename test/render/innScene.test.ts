@@ -759,7 +759,7 @@ describe("people", () => {
     const places = { ann: moved(-3200, 0), bob: moved(0, 4800) }
     const { scene, show } = sceneOf(game(places, { guests: [guestAt(hall)] }))
     const state = game(places, { guests: [guestAt(hall)] })
-    const talk = { guest: "gus", line: "needsRoom" } as const
+    const talk = { guest: "gus", line: "needsRoom", since: 0 } as const
     const [ann, bob] = state.players
     const talking = { ...state, players: [{ ...ann, talk }, bob] }
     show(later(still(talking)), "ann")
@@ -809,7 +809,7 @@ describe("people", () => {
   it("take turns to speak, with a hand up", () => {
     const guests = [guestAt(hall)]
     const state = game({ ann: moved(-3200, 0) }, { guests })
-    const talk = { guest: "gus", line: "needsRoom" } as const
+    const talk = { guest: "gus", line: "needsRoom", since: 0 } as const
     const players = [{ ...state.players[0], talk }]
     const { scene, show } = builtInn()
     const handOf = (name: string) => {
@@ -1729,7 +1729,7 @@ describe("keys", () => {
         players: [
           {
             ...before.players[0],
-            talk: { guest: "gus", line: "assigned" },
+            talk: { guest: "gus", line: "assigned", since: 0 },
           },
         ],
       } as GameState

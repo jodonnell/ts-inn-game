@@ -235,6 +235,22 @@ const intoRooms: Upgrade = ({ players, guests, mud, ...state }) => {
 }
 
 /**
+ * For docs/talking-plan.md, item 2: a talk says since when its line is said, a
+ * sentence at a time. Nobody saw how far it had got, so it is said anew from
+ * the step of the save.
+ */
+const withLinesSince: Upgrade = ({ players, ...state }) => ({
+  ...state,
+  players: (
+    players as readonly Readonly<{ talk?: Readonly<Record<string, unknown>> }>[]
+  ).map((player) =>
+    player.talk
+      ? { ...player, talk: { ...player.talk, since: state.step } }
+      : player,
+  ),
+})
+
+/**
  * From version 1 to 2, from 2 to 3, and so on. None may ever go, and one that
  * has been out may not change, or somebody's game is lost.
  */
@@ -243,6 +259,7 @@ const UPGRADES: readonly Upgrade[] = [
   intoOneInn,
   withDoorsClosed,
   intoRooms,
+  withLinesSince,
 ]
 
 const versionAfter = (upgrades: readonly Upgrade[]) => upgrades.length + 1

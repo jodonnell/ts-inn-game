@@ -147,7 +147,7 @@ it("follows the host's game from the first state that comes", () => {
 it("has the answers of player 2 go by the latest state that came", () => {
   const fresh = createGame(innWorld, { seed: 5, players: ["p1", "p2"] })
   const [guest] = fresh.guests
-  const talk = { guest: guest.id, line: "complaint" } as const
+  const talk = { guest: guest.id, line: "complaint", since: 0 } as const
   const state: GameState = {
     ...fresh,
     players: [fresh.players[0], { ...fresh.players[1], talk }],

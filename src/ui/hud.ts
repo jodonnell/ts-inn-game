@@ -5,7 +5,7 @@ import { MASTER_BEDROOM } from "@/src/sim/dialogue"
 import { interactionsOf, type TapTarget } from "@/src/sim/interaction"
 import { jobsIn, type Job } from "@/src/sim/jobs"
 import { sceneAt, sceneTexts } from "@/src/sim/scene"
-import type { GameState, Player, Report } from "@/src/sim/state"
+import type { GameState, Guest, Player, Report } from "@/src/sim/state"
 import {
   gotBackBy,
   keyToGive,
@@ -14,6 +14,7 @@ import {
   toldTo,
   type Told,
 } from "@/src/sim/talking"
+import type { LineId } from "@/src/sim/dialogue"
 import { roomAt, type Rect, type World } from "@/src/sim/world"
 import type { Pictures } from "./pictures"
 import type { AboutGuest, OtherRoom, TapHint, TextId, Undone } from "./words"
@@ -85,6 +86,21 @@ const textsFor = (state: GameState, config: Config): TextsHud | null => {
 export type ToldHud = Told &
   Readonly<{ about: AboutGuest; other: OtherRoom | null }>
 
+/** What a guest's words say of them. */
+const aboutOf = ({ payments }: GameState, guest: Guest): AboutGuest => ({
+  paid: paidBy(payments, guest.id),
+  gotBack: gotBackBy(payments, guest.id),
+  wrong: guest.wrong,
+})
+
+/** A line that a guest says, over their head, since the step it began. */
+export type SaidHud = Readonly<{
+  guest: string
+  line: LineId
+  since: number
+  about: AboutGuest
+}>
+
 const toldFor = (
   world: World,
   state: GameState,
@@ -94,20 +110,18 @@ const toldFor = (
   const told = toldTo(world, state, viewer.id)
   const guest = state.guests.find(({ id }) => id === viewer.talk?.guest)
   if (!told || !guest) return null
-  const { payments } = state
-  const paid = paidBy(payments, guest.id)
-  const gotBack = gotBackBy(payments, guest.id)
+  const about = aboutOf(state, guest)
   const isOffered = told.choices.includes("offerOther")
   const room = isOffered ? otherRoomFor(world, state) : null
   return {
     ...told,
-    about: { paid, gotBack, wrong: guest.wrong },
+    about,
     other:
       room === null
         ? null
         : {
             room: world.guestRooms[room].keySlot.label,
-            back: paid - roomPrices[room],
+            back: about.paid - roomPrices[room],
           },
   }
 }
@@ -195,7 +209,9 @@ export type Hud = Readonly<{
   marks: readonly Mark[]
   /** The jobs in their room that have been started on, by anyone. */
   jobs: readonly StartedJob[]
-  /** Everyone else in their room who is in a conversation. */
+  /** What the guests in their room say to anyone, themselves too. */
+  saying: readonly SaidHud[]
+  /** Everyone else in their room who is listening to a guest. */
   talking: readonly Person[]
   /** Everyone else in their room whose window is gone. */
   away: readonly Person[]
@@ -271,12 +287,15 @@ export const hudOf = (
         ...job,
         isWorkedOn: work > (before.get(job.id) ?? 0),
       })),
+    saying: current.players.flatMap(({ talk }): SaidHud[] => {
+      const guest = current.guests.find(({ id }) => id === talk?.guest)
+      if (!talk || !guest || roomAt(world, guest.place) !== map) return []
+      const { line, since } = talk
+      return [{ guest: guest.id, line, since, about: aboutOf(current, guest) }]
+    }),
     talking: current.players.flatMap(({ id, place, talk }): Person[] =>
       talk && id !== playerId && roomAt(world, place) === map
-        ? [
-            { kind: "player", id },
-            { kind: "guest", id: talk.guest },
-          ]
+        ? [{ kind: "player", id }]
         : [],
     ),
     away: current.players.flatMap(({ id, place, away }): Person[] =>

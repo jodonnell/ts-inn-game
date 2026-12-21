@@ -267,7 +267,7 @@ describe("jobs under way", () => {
 })
 
 describe("a conversation", () => {
-  const talk = { guest: "soaked-guest", line: "needsRoom" } as const
+  const talk = { guest: "soaked-guest", line: "needsRoom", since: 0 } as const
   const state = gameWith({
     ann: { place: BY_GUEST, talk },
     bob: { place: BY_GUEST },
@@ -342,12 +342,24 @@ describe("a conversation", () => {
   it("is seen by others in the room, and nobody else", () => {
     expect(hudFor(state, "bob")).toMatchObject({
       told: null,
-      talking: [
-        { kind: "player", id: "ann" },
-        { kind: "guest", id: "soaked-guest" },
-      ],
+      talking: [{ kind: "player", id: "ann" }],
     })
     expect(hudFor(state, "cat")).toMatchObject({ told: null, talking: [] })
+  })
+
+  it("has what the guest says heard by all in the room, from when it began", () => {
+    const said = {
+      guest: "soaked-guest",
+      line: "needsRoom",
+      since: talk.since,
+      about: { paid: 0, gotBack: 0, wrong: null },
+    }
+    expect(hudFor(state)?.saying).toEqual([said])
+    expect(hudFor(state, "bob")?.saying).toEqual([said])
+    expect(hudFor(state, "cat")?.saying).toEqual([])
+    expect(hudFor(complaining)?.saying).toMatchObject([
+      { line: "complaint", about: { paid: 90, wrong: "floor" } },
+    ])
   })
 })
 

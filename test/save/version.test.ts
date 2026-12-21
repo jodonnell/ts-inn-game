@@ -73,7 +73,7 @@ const rooms = () =>
     }),
   )
 
-/** Of version 5, as a save writes it */
+/** Of version 6, as a save writes it */
 const SHAPE = [
   "doors.hallway/lobby: boolean",
   "doors.hallway/room-1: boolean",
@@ -133,6 +133,7 @@ const SHAPE = [
   "players[].skips: boolean",
   "players[].talk.guest: string",
   "players[].talk.line: string",
+  "players[].talk.since: number",
   "players[].workIn: number",
   "random: number",
   "report.earned: number",
@@ -164,7 +165,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 5,
+    version: 6,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 112000, y: 44800 },

@@ -27,7 +27,7 @@ const state: GameState = {
   ...game,
   step: 90,
   players: [
-    { ...ann, talk: { guest: guest.id, line: "assigned" } },
+    { ...ann, talk: { guest: guest.id, line: "assigned", since: 84 } },
     { ...bob, workIn: 2, away: true },
   ],
   fixtures: { ...game.fixtures, "bed-2": { done: false, work: 5 } },
@@ -78,7 +78,7 @@ describe("stateOf", () => {
     "takes a guest who complains of the %s",
     (wrong) => {
       const guests = [{ ...guest, plan: "complain", wrong }]
-      const talk = { guest: guest.id, line: "complaint" }
+      const talk = { guest: guest.id, line: "complaint", since: state.step }
       const players = [{ ...ann, talk }, bob]
       const complaining = { ...state, guests, players }
       expect(read(copy(complaining))).toEqual(complaining)
@@ -147,6 +147,8 @@ describe("stateOf", () => {
     players: [{ ...ann, ...change }, bob],
   })
   const at = (change: object) => withAnn({ place: { ...ann.place, ...change } })
+  const withTalk = (change: object) =>
+    withAnn({ talk: { ...state.players[0].talk, ...change } })
   const withGuest = (change: object) => ({ guests: [{ ...guest, ...change }] })
   const withMud = (change: object) => ({ mud: [{ ...MUD, ...change }] })
   const withPaid = (change: object) => ({
@@ -183,15 +185,13 @@ describe("stateOf", () => {
     ["a player between two units", at({ y: 18_000.5 })],
     ["a player nowhere", at({ x: null })],
     ["a press that waits too long", withAnn({ workIn: CONFIG.tapSteps + 1 })],
-    ["a talk with nobody", withAnn({ talk: { guest: "x", line: "assigned" } })],
-    [
-      "a line nobody says",
-      withAnn({ talk: { guest: guest.id, line: "constructor" } }),
-    ],
-    [
-      "a complaint of somebody who has none",
-      withAnn({ talk: { guest: guest.id, line: "complaint" } }),
-    ],
+    ["a talk with nobody", withTalk({ guest: "x" })],
+    ["a line nobody says", withTalk({ line: "constructor" })],
+    ["a complaint of somebody who has none", withTalk({ line: "complaint" })],
+    ["a line said from no step", withTalk({ since: undefined })],
+    ["a line said from a step to come", withTalk({ since: state.step + 1 })],
+    ["a line said from before any step", withTalk({ since: -1 })],
+    ["a line said from between two steps", withTalk({ since: 1.5 })],
     ["a skip that is no skip", withAnn({ skips: false })],
     ["someone away who isn't", withAnn({ away: false })],
     ["a fixture missing", { fixtures: { "bed-2": { done: false, work: 0 } } }],
@@ -226,7 +226,7 @@ describe("stateOf", () => {
       {
         players: [ann, bob].map((player) => ({
           ...player,
-          talk: { guest: guest.id, line: "assigned" },
+          talk: { guest: guest.id, line: "assigned", since: state.step },
         })),
       },
     ],

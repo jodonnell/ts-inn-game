@@ -59,6 +59,11 @@ export type Config = Readonly<{
     least: number
     most: number
   }>
+  /**
+   * How many steps a sentence that a guest says stays, and how many more for
+   * each of its characters, which type out at that pace: see src/ui/saying.ts.
+   */
+  sentence: Readonly<{ steps: number; stepsPerCharacter: number }>
   /** For how many steps all must be done and quiet before the report comes. */
   reportSteps: number
   /**
@@ -136,6 +141,8 @@ export const CONFIG: Config = {
     ...{ ready: 4, couldChoose: 1, complained: -2, longWait: -1 },
     ...{ least: 1, most: 5 },
   },
+  // A second, and 35 ms a character: about 2.5 seconds for a long one
+  sentence: { steps: 20, stepsPerCharacter: 0.7 },
   // A second and a half
   reportSteps: 30,
   // 0.7 seconds

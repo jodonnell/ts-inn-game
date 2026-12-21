@@ -40,7 +40,7 @@ describe("the report on the morning", () => {
   const MUD = {
     ...{ ...IN_HALLWAY, id: "mud-1", width: 2400, height: 1200, work: 0 },
   }
-  const talk = { guest: guest.id, line: "assigned" } as const
+  const talk = { guest: guest.id, line: "assigned", since: 0 } as const
   const here = { place: IN_LOBBY }
 
   it.each<[string, Partial<GameState>]>([

@@ -9,11 +9,13 @@ import {
 import { bedsIn } from "@/src/render/inBed"
 import type { FriendNews } from "@/src/session/room"
 import type { LineId } from "@/src/sim/dialogue"
+import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { sceneTexts } from "@/src/sim/scene"
 import type { GameState } from "@/src/sim/state"
 import { toldTo } from "@/src/sim/talking"
 import { GameHud } from "@/src/ui/GameHud"
+import { GOING_SECONDS } from "@/src/ui/saying"
 import { createPictures, type Pictures } from "@/src/ui/pictures"
 import { createWords, type Locale } from "@/src/ui/words"
 import { told } from "../session/told"
@@ -66,9 +68,12 @@ describe("what is shown over the game", () => {
   }
   const telling = (line: LineId) =>
     gameWith({
-      ann: { place: BY_GUEST, talk: { guest: "soaked-guest", line } },
+      ann: { place: BY_GUEST, talk: { guest: "soaked-guest", line, since: 0 } },
       bob: { place: IN_LOBBY },
     })
+  const NOTHING = { paid: 0, gotBack: 0, wrong: null }
+  /** What a guest is saying now, as screen readers are told. */
+  const aloud = () => document.querySelector(".aloud")?.textContent
   /** What E does, for screen readers only. */
   const hints = () =>
     [...document.querySelectorAll(".hint > p")].map((each) => each.textContent)
@@ -442,10 +447,125 @@ describe("what is shown over the game", () => {
     expect(filled()).toBeCloseTo(39 / 80)
   })
 
-  it("shows that others are talking, but not what they say", async () => {
+  it("shows that others listen to a guest, and what the guest says", async () => {
     await mount(telling("needsRoom"), "en", "bob")
-    expect(screen.getAllByRole("img", { name: "Talking" })).toHaveLength(2)
+    expect(screen.getAllByRole("img", { name: "Talking" })).toHaveLength(1)
     expect(screen.queryByRole("heading")).toBeNull()
+    expect(document.querySelector(".said")).not.toBeNull()
+  })
+
+  describe("what a guest says", () => {
+    const [first, second, ...rest] = createWords("en").sentences(
+      "needsRoom",
+      NOTHING,
+    )
+    const { steps: STAYS, stepsPerCharacter: PER } = CONFIG.sentence
+    /** The first step of the second sentence, and of the fading of the first. */
+    const NEXT = Math.ceil(STAYS + PER * first.length)
+    const GOING = GOING_SECONDS * CONFIG.stepsPerSecond
+    /** So many steps after the line began. */
+    const after = (steps: number) => {
+      const state = telling("needsRoom")
+      return { ...state, step: state.players[0].talk!.since + steps }
+    }
+    const typed = () =>
+      document.querySelector(".said .sentence:not(.going) .typed")?.textContent
+    const going = () =>
+      document.querySelector<HTMLElement>(".said .going:not([hidden])")
+
+    it("types out over their head, a sentence at a time", async () => {
+      await mount(after(0))
+      expect(document.querySelector(".said")?.closest(".floating")).toBeTruthy()
+      expect(typed()).toBe(first[0])
+      await show(after(Math.floor(PER * 5)))
+      expect(first.startsWith(typed()!)).toBe(true)
+      expect(typed()!.length).toBeGreaterThan(1)
+      expect(typed()!.length).toBeLessThan(first.length)
+      await show(after(NEXT - 1))
+      expect(typed()).toBe(first)
+      expect(going()).toBeNull()
+      await show(after(NEXT))
+      expect(typed()).toBe(second[0])
+    })
+
+    it("has the one before rise and fade as the next comes", async () => {
+      const opacity = () => Number(going()?.style.opacity)
+      await mount(after(NEXT))
+      expect(going()?.textContent).toBe(first)
+      const atFirst = opacity()
+      await show(after(NEXT + GOING / 2))
+      expect(opacity()).toBeLessThan(atFirst)
+      expect(opacity()).toBeGreaterThan(0)
+      expect(going()?.style.translate).toMatch(/^0(px)? -/)
+      await show(after(NEXT + GOING))
+      expect(going()).toBeNull()
+    })
+
+    it("changes nothing on a picture at which nothing more is said", async () => {
+      await mount(after(NEXT))
+      const seen: MutationRecord[] = []
+      const changes = new MutationObserver((records) => seen.push(...records))
+      changes.observe(document.querySelector(".said")!, {
+        subtree: true,
+        childList: true,
+        characterData: true,
+        attributes: true,
+      })
+      await show(after(NEXT))
+      expect([...seen, ...changes.takeRecords()]).toEqual([])
+      changes.disconnect()
+    })
+
+    it("keeps the last sentence, the question, until there is an answer", async () => {
+      const all = [first, second, ...rest]
+      const said = all.reduce(
+        (sum, { length }) => sum + STAYS + PER * length,
+        0,
+      )
+      await mount(after(Math.ceil(said) * 10))
+      expect(typed()).toBe(all.at(-1))
+    })
+
+    it("is the same for everyone in the room", async () => {
+      await mount(after(NEXT), "en", "bob")
+      expect(typed()).toBe(second[0])
+      expect(going()?.textContent).toBe(first)
+    })
+
+    it("is for nobody in another room", async () => {
+      const state = after(NEXT)
+      const cat = { id: "cat", place: IN_ROOM_2 }
+      await mount({ ...state, players: [...state.players, cat] }, "en", "cat")
+      expect(document.querySelector(".said")).toBeNull()
+      expect(aloud()).toBeUndefined()
+    })
+
+    it("shows each sentence whole with reduced motion, which goes without rising", async () => {
+      vi.stubGlobal("matchMedia", (query: string) => ({
+        matches: query === "(prefers-reduced-motion: reduce)",
+      }))
+      await mount(after(0))
+      expect(typed()).toBe(first)
+      await show(after(NEXT + GOING / 2))
+      expect(typed()).toBe(second)
+      expect(going()?.style.translate ?? "").not.toMatch(/-/)
+      vi.unstubAllGlobals()
+    })
+
+    it("is told to screen readers a sentence at a time, once each", async () => {
+      await mount(after(0))
+      const live = document.querySelector(".aloud")?.closest("[aria-live]")
+      expect(live?.getAttribute("aria-live")).toBe("polite")
+      expect(
+        document.querySelector(".said")?.closest("[aria-hidden]"),
+      ).toBeTruthy()
+      expect(aloud()).toBe(first)
+      await show(after(NEXT - 1))
+      expect(aloud()).toBe(first)
+      await show(after(NEXT))
+      expect(aloud()).toBe(second)
+      expect(document.querySelectorAll(".aloud")).toHaveLength(1)
+    })
   })
 
   it.each([
@@ -480,9 +600,10 @@ describe("what is shown over the game", () => {
       await mount(telling("needsRoom"))
     })
 
-    it("shows who speaks, what they say and the choices", async () => {
+    it("shows who speaks and the choices, but leaves what they say to their head", async () => {
       expect(screen.getByRole("heading", { name: "Guest" })).toBeDefined()
-      expect(screen.getByText(/^That storm flooded the road/)).toBeDefined()
+      const box = screen.getByRole("heading").closest("section")!
+      expect(within(box).queryByText(/That storm flooded the road/)).toBeNull()
       expect(screen.getAllByRole("button")).toHaveLength(4)
       expect(marked()).toEqual(["Room 1 is ready now. 50."])
       expect(screen.queryByRole("button", { name: "Go on" })).toBeNull()
@@ -491,8 +612,12 @@ describe("what is shown over the game", () => {
     it("has the guest name what they have paid", async () => {
       const room = "room-2"
       const payments = [{ guest: "soaked-guest", room, amount: 90 }]
-      await show({ ...telling("assigned"), payments })
-      expect(screen.getByText(/Here is 90 for the room/)).toBeDefined()
+      const state = { ...telling("assigned"), payments }
+      const [thanks] = createWords("en").sentences("assigned", NOTHING)
+      const { steps, stepsPerCharacter } = CONFIG.sentence
+      const next = Math.ceil(steps + stepsPerCharacter * thanks.length)
+      await show({ ...state, step: state.step + next })
+      expect(aloud()).toBe("Here is 90 for the room.")
     })
 
     it("has only words on its buttons, and no key", async () => {
@@ -605,9 +730,7 @@ describe("what is shown over the game", () => {
 
     it("goes on from an answer with a click", async () => {
       await tell("willWait")
-      expect(
-        screen.getByText("Thank you. I'll wait here for the key."),
-      ).toBeDefined()
+      expect(aloud()).toBe("Thank you.")
       const goOn = button("Go on")
       expect(fireEvent.mouseDown(goOn)).toBe(false)
       fireEvent.click(goOn)
@@ -650,7 +773,7 @@ describe("what is shown over the game", () => {
 
       it("shows what was wrong, and the answers there are", async () => {
         await see(state)
-        expect(screen.getByText(/the bed wasn't made, and/)).toBeDefined()
+        expect(aloud()).toMatch(/the bed wasn't made,$/)
         expect(onButtons()).toEqual([
           "I'll get it ready.",
           "Room 1 is ready now. You get 40 back.",
@@ -662,7 +785,7 @@ describe("what is shown over the game", () => {
         act(() => button("I'll get it ready.").focus())
         await see(ready)
         // It is still what they saw.
-        expect(screen.getByText(/the bed wasn't made, and/)).toBeDefined()
+        expect(aloud()).toMatch(/the bed wasn't made,$/)
         expect(onButtons()).toEqual([
           "Your room is ready now.",
           "Room 1 is ready now. You get 40 back.",

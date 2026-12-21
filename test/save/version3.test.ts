@@ -6,6 +6,7 @@ import { innWorld } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { frozenTick } from "../sim/frozen"
 import { innOfVersion4, movedInto } from "./movedInn"
+import { saidAnew } from "./saidAnew"
 import saves from "./version3.json"
 
 /*
@@ -30,7 +31,7 @@ describe.each(Object.entries(saves))("a game of version 3, %s", (_, save) => {
     const state = { ...save.state, doors: CLOSED } as GameState
     expect(read).toEqual({
       ok: true,
-      state: movedInto(innOfVersion4, innWorld, state),
+      state: saidAnew(movedInto(innOfVersion4, innWorld, state)),
       ...("game" in save && { game: save.game }),
     })
   })

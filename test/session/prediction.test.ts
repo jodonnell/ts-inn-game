@@ -345,7 +345,7 @@ describe("at a door", () => {
     const me = startAt(outOfReach)
     me.do(press, right, press, ...throughIt)
     expect(roomAt(innWorld, me.now())).toBe("room-1")
-    const talk = { guest: "soaked-guest", line: "needsRoom" } as const
+    const talk = { guest: "soaked-guest", line: "needsRoom", since: 0 } as const
     const state = stateWith(outOfReach)
     const [bob, self] = state.players
     const talking = { ...state, players: [bob, { ...self, talk }] }
@@ -378,7 +378,7 @@ describe("at a door", () => {
     const me = startAt(edge)
     me.do(press, NO_INPUT, press, ...throughIt)
     expect(roomAt(innWorld, me.now())).toBe("hallway")
-    const talk = { guest: "soaked-guest", line: "needsRoom" } as const
+    const talk = { guest: "soaked-guest", line: "needsRoom", since: 0 } as const
     const state = stateWith(edge)
     const [bob, self] = state.players
     const talking = { ...state, players: [bob, { ...self, talk }] }

@@ -21,7 +21,7 @@ const KEYS: GameState["keys"] = {
 /** Ann hears the guest say this. */
 const hearing = (line: LineId, change: Partial<GameState> = {}) =>
   gameWith(
-    { ann: { place: BY_GUEST, talk: { guest: guest.id, line } } },
+    { ann: { place: BY_GUEST, talk: { guest: guest.id, line, since: 0 } } },
     {
       guests: [guest],
       keys: KEYS,

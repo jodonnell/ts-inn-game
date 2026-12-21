@@ -8,6 +8,7 @@ import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { frozenTick } from "../sim/frozen"
 import { inOneInn } from "./inOneInn"
+import { saidAnew } from "./saidAnew"
 import saves from "./version1.json"
 
 /*
@@ -50,29 +51,31 @@ describe.each(inPlay)("a game of version 1, %s", (_, save) => {
     expect(read).toEqual({
       ok: true,
       // All are put in the one inn, as for a save of version 2.
-      state: inOneInn({
-        ...save.state,
-        fixtures: BEDS,
-        // Whoever came back from the leak goes there again, and nobody hears more.
-        guests: guests.map((guest) => ({
-          // Of the leak, which is no more, so it doesn't count against anyone.
-          ...{ ...guest, asked: false, wrong: null },
-          // Nor does any wait before this. Who has no room is yet to be greeted.
-          waited: guest.room === null ? null : 0,
-          ...(isBack(guest) && { plan: "walk" }),
-        })),
-        players: players.map((player) =>
-          "talk" in player && player.talk?.line === "complaint"
-            ? { ...player, talk: undefined }
-            : player,
-        ),
-        litter: {
-          ...{ "towels-1": false, "pillow-1": false },
-          ...{ "bottle-1": false, "tray-1": false },
-        },
-        // It tells nothing of a guest who settled in, or left, by the old rules.
-        report: guests.every(({ plan }) => plan === "stay") ? null : 0,
-      }),
+      state: saidAnew(
+        inOneInn({
+          ...save.state,
+          fixtures: BEDS,
+          // Whoever came back from the leak goes there again, and nobody hears more.
+          guests: guests.map((guest) => ({
+            // Of the leak, which is no more, so it doesn't count against anyone.
+            ...{ ...guest, asked: false, wrong: null },
+            // Nor does any wait before this. Who has no room is yet to be greeted.
+            waited: guest.room === null ? null : 0,
+            ...(isBack(guest) && { plan: "walk" }),
+          })),
+          players: players.map((player) =>
+            "talk" in player && player.talk?.line === "complaint"
+              ? { ...player, talk: undefined }
+              : player,
+          ),
+          litter: {
+            ...{ "towels-1": false, "pillow-1": false },
+            ...{ "bottle-1": false, "tray-1": false },
+          },
+          // It tells nothing of a guest who settled in, or left, by the old rules.
+          report: guests.every(({ plan }) => plan === "stay") ? null : 0,
+        }),
+      ),
       ...("game" in save && { game: save.game }),
     })
   })

@@ -1,5 +1,7 @@
 import { CONFIG } from "@/src/sim/config"
+import type { LineId } from "@/src/sim/dialogue"
 import { innWorld } from "@/src/sim/rooms"
+import { createWords, type AboutGuest } from "@/src/ui/words"
 import { expect, test, type Locator, type Page } from "@playwright/test"
 import {
   betweenFlashes,
@@ -150,11 +152,25 @@ const greetGuest = async (page: Page) => {
   await expect(page.getByText("E Talk", { exact: true })).toBeVisible()
   await page.keyboard.press("e")
   await expect(page.getByRole("heading", { name: "Guest" })).toBeVisible()
-  await expect(page.getByText("Do you have a room?")).toBeVisible()
+  // Over their head, a sentence at a time, as screen readers are told.
+  await says(page, "needsRoom")
+  await expect(page.locator(".said")).toBeVisible()
   await expect(page.getByText("E Talk", { exact: true })).toBeHidden()
 }
 
 const marked = (page: Page) => page.locator("button[aria-current=true]")
+
+/**
+ * Waits until the guest says a sentence of this line over their head, as
+ * screen readers are told: any of them, as each goes on to the next by itself.
+ */
+const says = (page: Page, line: LineId, paid = 0) => {
+  const about: AboutGuest = { paid, gotBack: 0, wrong: null }
+  const sentences = createWords("en").sentences(line, about)
+  return expect(page.locator(".aloud")).toHaveText(
+    new RegExp(`^(${sentences.map(RegExp.escape).join("|")})$`),
+  )
+}
 
 const backgroundOf = (button: Locator) =>
   button.evaluate((element) => getComputedStyle(element).backgroundColor)
@@ -194,9 +210,7 @@ test("greets the guest and gives them a key, by keyboard", async ({ page }) => {
   await page.emulateMedia({ forcedColors: "none" })
 
   await page.keyboard.press("e")
-  await expect(
-    page.getByText("Thank you. I'll wait here for the key."),
-  ).toBeVisible()
+  await says(page, "willWait")
   // It looks like something to click, as the answers do.
   const goOn = page.getByRole("button", { name: "Go on" })
   expect(await backgroundOf(goOn)).toBe(background)
@@ -216,7 +230,7 @@ test("greets the guest and gives them a key, by keyboard", async ({ page }) => {
   await walkTo(page, innWorld.desk, "Give the Room 1 key")
   await expect(page.getByText("Give the Room 1 key")).toBeVisible()
   await page.keyboard.press("e")
-  await expect(page.getByText("Here is 50 for the room.")).toBeVisible()
+  await says(page, "assigned", 50)
   const { keys, payments } = await getState(page)
   expect(keys["room-1"]).toEqual({ kind: "guest", id: "soaked-guest" })
   expect(payments).toHaveLength(1)
@@ -237,7 +251,7 @@ test("picks the marked choice with Tab, Down and Enter", async ({ page }) => {
   await expect(marked(page)).toContainText("I'm sorry")
   await expect(marked(page)).toBeFocused()
   await page.keyboard.press("Enter")
-  await expect(page.getByText("I understand.")).toBeVisible()
+  await says(page, "turnedAway")
 })
 
 test("turns the guest away with the mouse, leaving nothing in focus", async ({
@@ -254,7 +268,7 @@ test("turns the guest away with the mouse, leaving nothing in focus", async ({
   await page.mouse.move(660, 662)
   await expect(marked(page)).toContainText("I'm sorry")
   await no.click()
-  await expect(page.getByText("I understand.")).toBeVisible()
+  await says(page, "turnedAway")
   expect((await getState(page)).guests).toHaveLength(1)
   expect(await page.evaluate(() => document.activeElement?.tagName)).toBe(
     "BODY",

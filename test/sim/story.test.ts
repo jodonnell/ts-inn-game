@@ -470,7 +470,11 @@ describe("a guest sent back to room 2 once it is made up", () => {
     const guests = [{ ...guestIn(before), waited: CONFIG.longWaitSteps }]
     expect(story.state).toEqual({ ...before, step, guests })
     const [ann] = before.players
-    const talk = { guest: "soaked-guest", line: "complaint" } as const
+    const talk = {
+      guest: "soaked-guest",
+      line: "complaint",
+      since: step,
+    } as const
     const state = { ...story.state, players: [{ ...ann, talk }] }
     expect(toldTo(innWorld, state, "ann")?.choices).toEqual([
       ...["getItReady", "offerOther"],

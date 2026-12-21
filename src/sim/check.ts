@@ -140,7 +140,13 @@ export const stateOf = (
     id: isId,
     place: isPlace,
     workIn: maybe(whole(0, config.tapSteps)),
-    talk: maybe(recordOf({ guest: isId, line: keyOf<LineId>(DIALOGUE) })),
+    talk: maybe(
+      recordOf({
+        guest: isId,
+        line: keyOf<LineId>(DIALOGUE),
+        since: whole(0, MOST_STEPS),
+      }),
+    ),
     reads: maybe(whole(0, config.closeSteps)),
     skips: maybe(isTrue),
     away: maybe(isTrue),
@@ -258,6 +264,7 @@ export const stateOf = (
     ids.guest.size === guests.length &&
     idsOf([...fixtures, ...mud]).size === fixtures.length + mud.length &&
     talkedTo.every((id) => ids.guest.has(id)) &&
+    players.every(({ talk }) => talk === undefined || talk.since <= step) &&
     new Set(talkedTo).size === talkedTo.length &&
     // They say what was wrong, so something must have been.
     players.every(

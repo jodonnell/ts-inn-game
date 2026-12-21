@@ -143,7 +143,7 @@ describe("what someone is seen doing", () => {
       )
     const told = (line: LineId, plan: typeof guest.plan = "wait") => {
       const [ann, bob] = started.players
-      const talk = { guest: guest.id, line }
+      const talk = { guest: guest.id, line, since: 0 }
       const state = {
         ...started,
         players: [{ ...ann, talk }, bob],

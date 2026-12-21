@@ -114,7 +114,7 @@ describe("the menu over a game", () => {
 
   it("stays shut where Escape has no such meaning", async () => {
     const line = "needsRoom" as const
-    const talk = { guest: "soaked-guest", line }
+    const talk = { guest: "soaked-guest", line, since: 0 }
     const { show } = await mount(
       {},
       { state: gameWith({ ann: { place: BY_GUEST, talk } }) },

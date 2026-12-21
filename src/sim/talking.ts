@@ -213,20 +213,22 @@ const handKey = <T extends Handover>(
 
 /**
  * The state after a player's tap at a guest: they give the key they carry if
- * the guest can have it, and start talking. It changes nothing if someone whose
- * tap was settled before it is talking to the guest now.
+ * the guest can have it, and start talking, with a line said from `since`. It
+ * changes nothing if someone whose tap was settled before it is talking to the
+ * guest now.
  */
 export const startTalk = <T extends Handover & Pick<GameState, "players">>(
   state: T,
   playerId: string,
   guestId: string,
+  since: number,
   config: Config,
 ): T => {
   const guest = state.guests.find(({ id }) => id === guestId)
   if (!guest || isTalkedTo(state.players, guestId)) return state
   const given = handKey(state, playerId, guest, config)
   const after = given.guests.find(({ id }) => id === guestId) ?? guest
-  const talk = { guest: guestId, line: greetingOf(after) }
+  const talk = { guest: guestId, line: greetingOf(after), since }
   return {
     ...given,
     players: state.players.map((player) =>
@@ -272,8 +274,8 @@ export const sendBack = <T extends Pick<GameState, "guests">>(
 
 /**
  * A step of a player's conversation, and the outcome if it ends with one. A
- * choice that is there on the current line leads to the next line. On a line
- * without any, a press ends the conversation.
+ * choice that is there on the current line leads to the next line, said from
+ * the step after this one. On a line without any, a press ends the conversation.
  *
  * A press that comes with a choice only makes that choice. So pressing twice
  * before the screen shows the answer can't skip the answer.
@@ -289,7 +291,7 @@ export const stepTalk = (
   const choices = choicesFor(world, state, talk)
   const picked = choices.find(({ id }) => id === choice)
   if (picked) {
-    const next = { ...talk, line: picked.next }
+    const next = { ...talk, line: picked.next, since: state.step + 1 }
     return { player: { ...player, talk: next }, outcome: null }
   }
   if (!interactPressed || choice !== null || choices.length > 0) {

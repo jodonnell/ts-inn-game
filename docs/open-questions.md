@@ -244,3 +244,7 @@
 - (1) Long guest sentences are split at a comma or an "and" with the same words, so some pieces over a head are
   fragments: "I'm soaked through" / "and haven't slept all night." Should they be reworded into whole sentences
   ("I'm soaked through." / "I haven't slept all night.")? Default: no rewording, so the box reads as before.
+- (2) The guest's question, the last sentence, stays over their head until the talk ends. Default: so.
+- (2) `test/newGame.test.ts`'s gamepad test gives the game 1 s to reach step 4. On a machine under heavy load it
+  misses that, and leaves `navigator` stubbed, so the four language tests after it fail too. Default: left as it
+  is, as it passes when the machine isn't swamped.

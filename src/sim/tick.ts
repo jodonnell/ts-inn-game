@@ -103,7 +103,7 @@ type Shared = Pick<
  */
 const settle = (
   world: World,
-  { keys, litter, doors, guests, payments }: GameState,
+  { step, keys, litter, doors, guests, payments }: GameState,
   stepped: readonly Stepped[],
   config: Config,
 ): Shared =>
@@ -112,7 +112,7 @@ const settle = (
       if (!did) return current
       switch (did.kind) {
         case "talk":
-          return startTalk(current, player.id, did.guest, config)
+          return startTalk(current, player.id, did.guest, step + 1, config)
         case "turnAway":
           return turnAway(current, did.guest)
         case "letChoose":

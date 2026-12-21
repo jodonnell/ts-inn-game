@@ -8,6 +8,7 @@ import { isStuck } from "@/src/sim/walking"
 import { roomAt, type World } from "@/src/sim/world"
 import { frozenTick } from "../sim/frozen"
 import { AT_VERSION_4, innOfVersion4, innWith, movedInto } from "./movedInn"
+import { saidAnew } from "./saidAnew"
 import saves from "./version4.json"
 
 /*
@@ -43,7 +44,9 @@ describe.each(Object.entries(saves))("a game of version 4, %s", (_, save) => {
   const saved = save.state as GameState
 
   it("still opens, with everybody and all mud in the same spot of the same room", () => {
-    expect(open(save)).toEqual(movedInto(innOfVersion4, innWorld, saved))
+    expect(open(save)).toEqual(
+      saidAnew(movedInto(innOfVersion4, innWorld, saved)),
+    )
   })
 
   it.each(Object.keys(AT_VERSION_4))(

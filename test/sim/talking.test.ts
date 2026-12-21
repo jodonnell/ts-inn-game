@@ -119,6 +119,9 @@ const below = inHall(31000, 30000)
 
 type Change = Partial<GameState>
 
+/** The step a new game starts on. */
+const START = createGame(world, { seed: 1, players: [] }).step
+
 const gameOf = (places: Record<string, Place>, change: Change = {}) => ({
   ...createGame(world, { seed: 1, players: [] }),
   players: Object.entries(places).map(([id, place]): Player => ({ id, place })),
@@ -202,7 +205,7 @@ describe("what a tap near a guest would do", () => {
           {
             id: "cid",
             place: inside,
-            talk: { guest: "gus", line: "needsRoom" },
+            talk: { guest: "gus", line: "needsRoom", since: START },
           },
         ],
       },
@@ -215,7 +218,7 @@ describe("what interact would do for someone talking", () => {
   it("is nothing else, whatever is in reach", () => {
     const mud = { ...atAll, width: 2000, height: 1000, id: "mud", work: 0 }
     const state = gameOf({ ann: atAll }, { mud: [mud] })
-    const talk = { guest: "gus", line: "needsRoom" } as const
+    const talk = { guest: "gus", line: "needsRoom", since: START } as const
     expect(answersIn(state).ann).not.toEqual({ tap: null, hold: null })
     const players = [{ id: "ann", place: atAll, talk }]
     expect(answersIn({ ...state, players }).ann).toEqual({
@@ -241,7 +244,9 @@ const run = (state: GameState, ...steps: Inputs[]) =>
 
 type Line = NonNullable<Player["talk"]>["line"]
 
-const saying = (line: Line, guest = "gus") => ({ talk: { guest, line } })
+const saying = (line: Line, since: number, guest = "gus") => ({
+  talk: { guest, line, since },
+})
 
 /** Ann beside gus and talking to him, and bob beside the den's hook. */
 const talking = (line: Line, change: Change = {}): GameState =>
@@ -249,7 +254,7 @@ const talking = (line: Line, change: Change = {}): GameState =>
     {},
     {
       players: [
-        { id: "ann", place: below, ...saying(line) },
+        { id: "ann", place: below, ...saying(line, START) },
         { id: "bob", place: inHall(19000, 23000) },
       ],
       ...change,
@@ -264,7 +269,7 @@ describe("a tap at a guest", () => {
       ...start,
       step: 1,
       players: [
-        { id: "ann", place: below, ...saying("needsRoom") },
+        { id: "ann", place: below, ...saying("needsRoom", next.step) },
         { id: "bob", place: inside },
       ],
     })
@@ -296,7 +301,7 @@ describe("a tap at a guest", () => {
     const start = gameOf({ ann: below }, { guests })
     const next = run(start, { ann: press })
     expect(next.players).toStrictEqual([
-      { id: "ann", place: below, ...saying(line) },
+      { id: "ann", place: below, ...saying(line, next.step) },
     ])
     expect(next.guests).toBe(start.guests)
     expect(next.payments).toBe(start.payments)
@@ -307,13 +312,14 @@ describe("a tap at a guest", () => {
     const start = gameOf({ ann: below, bob: atGus })
     const next = run(start, both)
     expect(next.players).toStrictEqual([
-      { id: "ann", place: below, ...saying("needsRoom") },
+      { id: "ann", place: below, ...saying("needsRoom", next.step) },
       // He doesn't go through the door beside him instead.
       { id: "bob", place: atGus },
     ])
     const players = start.players.toReversed()
-    expect(run({ ...start, players }, both).players).toStrictEqual([
-      { id: "bob", place: atGus, ...saying("needsRoom") },
+    const reversed = run({ ...start, players }, both)
+    expect(reversed.players).toStrictEqual([
+      { id: "bob", place: atGus, ...saying("needsRoom", reversed.step) },
       { id: "ann", place: below },
     ])
     // Now that she is talking, his next press is at the door.
@@ -327,8 +333,8 @@ describe("a tap at a guest", () => {
     const start = gameOf({ ann: below, bob: inside }, { guests: [gus, pat] })
     const next = run(start, { ann: press, bob: press })
     expect(next.players.map(({ talk }) => talk)).toEqual([
-      saying("needsRoom").talk,
-      saying("needsRoom", "pat").talk,
+      saying("needsRoom", next.step).talk,
+      saying("needsRoom", next.step, "pat").talk,
     ])
     const later = run(next, { bob: pick("offerRoom1") })
     expect(later.players.map(({ talk }) => talk?.line)).toEqual([
@@ -337,13 +343,31 @@ describe("a tap at a guest", () => {
     ])
   })
 
+  it("has each line said from the step it starts on, for each of two apart", () => {
+    const pat = { ...gus, id: "pat", place: inside }
+    const start = gameOf({ ann: below, bob: inside }, { guests: [gus, pat] })
+    const annFirst = run(start, { ann: press })
+    const both = run(annFirst, { bob: press })
+    const sinces = (state: GameState) =>
+      state.players.map(({ talk }) => talk?.since)
+    expect(sinces(annFirst)).toEqual([annFirst.step, undefined])
+    expect(sinces(both)).toEqual([annFirst.step, both.step])
+    const later = run(both, {}, {})
+    const answered = run(later, { ann: pick("offerRoom1") })
+    expect(answered.players[0].talk).toEqual(
+      saying("willWait", answered.step).talk,
+    )
+    expect(sinces(answered)[1]).toBe(both.step)
+  })
+
   it("beside mud is a quick tap, where holding cleans", () => {
     const mud = { ...below, width: 2000, height: 1000, id: "mud", work: 0 }
     const start = gameOf({ ann: below }, { mud: [mud] })
     const waiting = run(start, { ann: press })
     expect(waiting.players[0].talk).toBeUndefined()
-    expect(run(waiting, {}).players).toStrictEqual([
-      { id: "ann", place: below, ...saying("needsRoom") },
+    const tapped = run(waiting, {})
+    expect(tapped.players).toStrictEqual([
+      { id: "ann", place: below, ...saying("needsRoom", tapped.step) },
     ])
     const held = Array.from({ length: CONFIG.tapSteps }, () => ({ ann: hold }))
     const cleaned = run(waiting, ...held, {})
@@ -354,7 +378,7 @@ describe("a tap at a guest", () => {
 describe("a player who is talking", () => {
   it("doesn't walk, work, take keys or open doors", () => {
     const mud = { ...atAll, width: 2000, height: 1000, id: "mud", work: 0 }
-    const players = [{ id: "ann", place: atAll, ...saying("needsRoom") }]
+    const players = [{ id: "ann", place: atAll, ...saying("needsRoom", START) }]
     const start = gameOf({}, { players, mud: [mud] })
     const moves = { moveX: 1, moveY: 1 } as const
     const busy = [press, hold, hold, hold, hold, hold, hold, NO_INPUT, press]
@@ -386,23 +410,28 @@ describe("a player who is talking", () => {
     ["alone", pick("offerRoom1")],
     ["with E", { ...press, choice: "offerRoom1" }],
   ])("gets the answer to the choice they pick, %s", (_, input) => {
-    const next = run(talking("needsRoom"), { ann: input }, { ann: hold })
+    const answered = run(talking("needsRoom"), { ann: input })
+    const next = run(answered, { ann: hold })
     expect(next.players[0]).toStrictEqual({
       id: "ann",
       place: below,
-      ...saying("willWait"),
+      ...saying("willWait", answered.step),
     })
   })
 
   it("is told that the guest can wait for the master bedroom", () => {
     const next = run(talking("needsRoom"), { ann: pick("offerMaster") })
-    expect(next.players[0].talk).toEqual(saying("willWaitLonger").talk)
+    expect(next.players[0].talk).toEqual(
+      saying("willWaitLonger", next.step).talk,
+    )
     expect(next.guests).toEqual([gus])
   })
 
   it("hears which room the guest would like, if they may choose", () => {
     const next = run(talking("needsRoom"), { ann: pick("letThemChoose") })
-    expect(next.players[0].talk).toEqual(saying("choosesMaster").talk)
+    expect(next.players[0].talk).toEqual(
+      saying("choosesMaster", next.step).talk,
+    )
   })
 
   it.each(["", "toString", "__proto__", "0", "willWait"])(
@@ -452,7 +481,7 @@ describe("a player who is talking", () => {
     expect(later.players).toBe(ended.players)
     expect(later.mud).toBe(start.mud)
     const again = run(later, { ann: tap })
-    expect(again.players[0].talk).toEqual(saying("needsRoom").talk)
+    expect(again.players[0].talk).toEqual(saying("needsRoom", again.step).talk)
   })
 })
 
@@ -461,7 +490,7 @@ const bobHas = { kind: "player", id: "bob" } as const
 const gusHas = { kind: "guest", id: "gus" } as const
 
 it("knows what each player is being told", () => {
-  const talk = { guest: "soaked-guest", line: "needsRoom" } as const
+  const talk = { guest: "soaked-guest", line: "needsRoom", since: 0 } as const
   const game = createGame(innWorld, { seed: 1, players: ["ann", "bob"] })
   const { players } = game
   const state = { ...game, players: [{ ...players[0], talk }, players[1]] }
@@ -494,7 +523,7 @@ describe("turning a guest away", () => {
     expect(told.players[0]).toEqual({
       id: "ann",
       place: below,
-      ...saying("turnedAway"),
+      ...saying("turnedAway", told.step),
     })
     expect(told.guests).toBe(start.guests)
     const next = run(told, { ann: press })
@@ -533,7 +562,7 @@ describe("turning a guest away", () => {
   it("leaves the key with a friend who stands there with one", () => {
     const keys = { den: "rack", loft: bobHas } as const
     const players = [
-      { id: "ann", place: below, ...saying("turnedAway") },
+      { id: "ann", place: below, ...saying("turnedAway", START) },
       { id: "bob", place: atGus },
     ]
     for (const each of [players, players.toReversed()]) {
@@ -560,7 +589,7 @@ describe("a tap at a guest while carrying a key", () => {
       ...start,
       step: 1,
       players: [
-        { id: "ann", place: below, ...saying("assigned") },
+        { id: "ann", place: below, ...saying("assigned", next.step) },
         { id: "bob", place: inside },
       ],
       keys: { den: "rack", loft: gusHas },
@@ -608,7 +637,9 @@ describe("a tap at a guest while carrying a key", () => {
     expect(next).toStrictEqual({
       ...start,
       step: 1,
-      players: [{ id: "ann", place: below, ...saying("reassigned") }],
+      players: [
+        { id: "ann", place: below, ...saying("reassigned", next.step) },
+      ],
       keys: { den: gusHas, loft: "rack" },
       guests: [{ ...gus, plan: "walk", room: "den", moved: true }],
       payments: [paid, { guest: "gus", room: "den", amount: -40 }],
@@ -624,7 +655,7 @@ describe("a tap at a guest while carrying a key", () => {
     const guests = [{ ...gus, plan, room: "den" }]
     const start = gameOf({ ann: below }, { keys, guests })
     const next = run(start, { ann: press })
-    expect(next.players[0].talk).toEqual(saying(line).talk)
+    expect(next.players[0].talk).toEqual(saying(line, next.step).talk)
     expect([next.keys, next.guests]).toEqual([keys, guests])
     expect(next.payments).toEqual([])
   })
@@ -644,7 +675,7 @@ describe("a tap at a guest while carrying a key", () => {
     const guests = [guest, pat]
     const start = gameOf({ ann: below }, { keys, guests })
     const next = run(start, { ann: press })
-    expect(next.players[0].talk).toEqual(saying(line).talk)
+    expect(next.players[0].talk).toEqual(saying(line, next.step).talk)
     expect([next.keys, next.guests]).toEqual([keys, guests])
     expect(next.payments).toEqual([])
   })
@@ -653,7 +684,7 @@ describe("a tap at a guest while carrying a key", () => {
     const keys = { den: "rack", loft: bobHas } as const
     const start = gameOf({ ann: below, bob: inside }, { keys })
     const next = run(start, { ann: press })
-    expect(next.players[0].talk).toEqual(saying("needsRoom").talk)
+    expect(next.players[0].talk).toEqual(saying("needsRoom", next.step).talk)
     expect(next.keys).toBe(start.keys)
   })
 
@@ -678,7 +709,7 @@ describe("a tap at a guest while carrying a key", () => {
       expect(next.guests[0].room).toBe("den")
       expect(next.payments).toEqual(paid)
       expect(next.players).toStrictEqual([
-        { id: "ann", place: below, ...saying(line) },
+        { id: "ann", place: below, ...saying(line, next.step) },
         { id: "bob", place: atGus },
       ])
 
@@ -699,7 +730,7 @@ describe("a tap at a guest while carrying a key", () => {
     const both = { ann: press, bob: press }
     const next = run(start, both)
     expect(next.players).toStrictEqual([
-      { id: "ann", place: below, ...saying("needsRoom") },
+      { id: "ann", place: below, ...saying("needsRoom", next.step) },
       { id: "bob", place: atGus },
     ])
     expect(next.keys).toEqual(keys)
@@ -709,7 +740,7 @@ describe("a tap at a guest while carrying a key", () => {
     const players = start.players.toReversed()
     const reversed = run({ ...start, players }, both)
     expect(reversed.players).toStrictEqual([
-      { id: "bob", place: atGus, ...saying("assigned") },
+      { id: "bob", place: atGus, ...saying("assigned", reversed.step) },
       { id: "ann", place: below },
     ])
     expect(reversed.keys).toEqual({ den: "rack", loft: gusHas })
@@ -723,7 +754,7 @@ describe("a tap at a guest while carrying a key", () => {
     const pat: Guest = { ...gus, id: "pat", place: inside }
     const keys = { den: "rack", loft: bobHas } as const
     const players = [
-      { id: "ann", place: below, ...saying("turnedAway") },
+      { id: "ann", place: below, ...saying("turnedAway", START) },
       { id: "bob", place: inside },
     ]
     for (const each of [players, players.toReversed()]) {
@@ -742,7 +773,7 @@ describe("a tap at a guest while carrying a key", () => {
       )
       expect(talks).toEqual({
         ann: undefined,
-        bob: saying("assigned", "pat").talk,
+        bob: saying("assigned", next.step, "pat").talk,
       })
     }
   })
@@ -750,7 +781,7 @@ describe("a tap at a guest while carrying a key", () => {
   it("can be a friend's, once the one who was talking is done", () => {
     const keys = { den: "rack", loft: bobHas } as const
     const players = [
-      { id: "ann", place: below, ...saying("willWait") },
+      { id: "ann", place: below, ...saying("willWait", START) },
       { id: "bob", place: below },
     ]
     const both = { ann: tap, bob: tap }
@@ -761,7 +792,7 @@ describe("a tap at a guest while carrying a key", () => {
       undefined,
     ])
     const given = run(ended, { bob: tap })
-    expect(given.players[1].talk).toEqual(saying("assigned").talk)
+    expect(given.players[1].talk).toEqual(saying("assigned", given.step).talk)
     expect(given.keys.loft).toEqual(gusHas)
     const after = run(given, { bob: tap })
     expect(after.players[1].talk).toBeUndefined()
@@ -913,7 +944,7 @@ describe("talking across a counter", () => {
     for (const guest of away)
       expect(tapFrom(behind, { guests: [guest] })).toBeNull()
 
-    const talk = { guest: "gus", line: "needsRoom" } as const
+    const talk = { guest: "gus", line: "needsRoom", since: START } as const
     const players = [
       { id: "ann", place: behind },
       { id: "bob", place: behind, talk },

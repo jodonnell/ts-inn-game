@@ -49,7 +49,7 @@ can be played as before.
       - Built: long sentences were split at a comma or an "and", with the same words, so the box reads as before.
         Some pieces are fragments ("and haven't slept all night.").
 
-- [ ] 2 **Words over the guest's head.** The guest's line leaves the box, which keeps only the answers. A sentence
+- [x] 2 **Words over the guest's head.** The guest's line leaves the box, which keeps only the answers. A sentence
       types out over the head, with `overPerson` in `src/ui/Floating.tsx`, rises and fades; the next follows.
 
       - Which sentence is said, and how far, comes from the tick the line started on, so that every player sees
@@ -61,6 +61,9 @@ can be played as before.
         5:1. A test checks the contrast against a white floor.
       - With reduced motion, a sentence shows whole, and goes without rising.
       - Screen readers get each sentence once, from a live region, as the box gave them the line.
+      - Built: with this cream (`#fdf3df`) on a white floor, 72% black gives 8.4:1; about 57% is the least for
+        4.5:1 and 61% for 5:1. The last sentence, the question, stays over the head until the talk ends. Everyone
+        in the guest's room sees and is read the words. A talk in an old save starts again from the save's step.
 
 - [ ] 3 **A voice.** While a sentence types out, the guest babbles: a blip every few letters, none for spaces and
       a short rest at a full stop or comma.

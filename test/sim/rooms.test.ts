@@ -486,7 +486,7 @@ describe("what a press does behind the desk", () => {
   })
 
   it("is nothing else off the wall, with or without a guest to talk to", () => {
-    const talking = { guest: guest.id, line: "needsRoom" } as const
+    const talking = { guest: guest.id, line: "needsRoom", since: 0 } as const
     const bob = { id: "bob", place: innWorld.desk, talk: talking }
     const end = (desk.x + desk.width) / TILE
     for (let at = desk.x / TILE + 0.55; at < end; at += 0.25) {

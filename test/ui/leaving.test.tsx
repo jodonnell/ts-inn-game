@@ -31,7 +31,7 @@ it("takes everything away while the player isn't in the game", async () => {
   vi.stubGlobal("cancelAnimationFrame", () => {})
 
   const bob = { place: BY_BED }
-  const talk = { guest: "soaked-guest", line: "needsRoom" } as const
+  const talk = { guest: "soaked-guest", line: "needsRoom", since: 0 } as const
   let state = gameWith({ ann: { place: BY_GUEST, talk }, bob })
   const pictures = createPictures()
   const view = createGameView({

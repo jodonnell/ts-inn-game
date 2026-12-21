@@ -17,6 +17,7 @@ import { createHud, type Hud, type StartedJob } from "./hud"
 import { News } from "./News"
 import { useEachPicture, type Pictures } from "./pictures"
 import { Report } from "./Report"
+import { Said } from "./Said"
 import { SkipScene } from "./SkipScene"
 import { StaffTexts } from "./StaffTexts"
 import type { Words } from "./words"
@@ -171,6 +172,17 @@ export const GameHud = ({
           <Progress job={job} words={words} pictures={pictures} />
         </Floating>
       ))}
+      <div className="sayings" aria-live="polite">
+        {hud.saying.map((said) => (
+          <Said
+            // Its own for each line, so that each is said from its start.
+            key={`${said.guest} ${said.line} ${said.since}`}
+            said={said}
+            words={words}
+            pictures={pictures}
+          />
+        ))}
+      </div>
       {hud.talking.map((person) => (
         <Floating
           key={`${person.kind} ${person.id}`}

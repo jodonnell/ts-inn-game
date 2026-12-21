@@ -36,7 +36,7 @@ it("has a player who is away stand still, until they are back", () => {
   expect(bobIn(back).place.x).toBe(bobIn(game).place.x + CONFIG.playerSpeed)
 })
 it("ends their conversation at once, and leaves the guest as they were", () => {
-  const talk = { guest: GUEST, line: "turnedAway" } as const
+  const talk = { guest: GUEST, line: "turnedAway", since: 0 } as const
   const away = step(withBob({ talk }), BRIEFLY)
   expect(bobIn(away).talk).toBeUndefined()
   expect(away.guests).toEqual(game.guests)
@@ -45,7 +45,10 @@ it("ends their conversation at once, and leaves the guest as they were", () => {
   const ann = { ...game.players[0], place: { x, y } }
   const tap = { ...NO_INPUT, interactPressed: true }
   const heard = step({ ...away, players: [ann, bobIn(away)] }, BRIEFLY, tap)
-  expect(heard.players[0].talk).toEqual({ guest: GUEST, line: "needsRoom" })
+  expect(heard.players[0].talk).toEqual({
+    ...{ guest: GUEST, line: "needsRoom" },
+    since: heard.step,
+  })
 })
 
 it("holds no job going for them", () => {

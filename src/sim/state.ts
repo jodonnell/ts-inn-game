@@ -14,10 +14,12 @@ export type Player = Readonly<{
    */
   workIn?: number
   /**
-   * The conversation they are in: the guest's id, and the line being said. It
-   * is missing when they aren't talking. Nobody else can talk to that guest.
+   * The conversation they are in: the guest's id, the line being said, and
+   * since when: the step of the first state with that line. Its sentences come
+   * one after another from then, the same for everyone. It is missing when they
+   * aren't talking. Nobody else can talk to that guest.
    */
-  talk?: Readonly<{ guest: string; line: LineId }>
+  talk?: Readonly<{ guest: string; line: LineId; since: number }>
   /**
    * They have the report open, and how many steps they can't close it for yet.
    * It is missing when they don't, so also once they have closed it.

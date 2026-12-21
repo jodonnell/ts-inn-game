@@ -16,11 +16,12 @@ type ConversationProps = Readonly<{
 }>
 
 /**
- * What a guest says to the player, and the answers to pick from. The keys go
- * through the controls, as they do for the rest of the game: see `cursor`.
+ * The answers to what a guest says to the player, which is over their head.
+ * The keys go through the controls, as they do for the rest of the game: see
+ * `cursor`.
  */
 export const Conversation = ({
-  told: { line, choices, about, other },
+  told: { choices, other },
   words,
   controls,
 }: ConversationProps) => {
@@ -52,7 +53,6 @@ export const Conversation = ({
       onMouseDown={(event) => event.preventDefault()}
     >
       <h2 id={headingId}>{words.guest()}</h2>
-      <p>{words.line(line, about)}</p>
       {choices.length > 0 ? (
         <ul ref={list} onKeyDown={confirmWithKey}>
           {choices.map((id, index) => (
