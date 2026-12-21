@@ -8,11 +8,11 @@ import {
   type Action,
   type InputDevice,
 } from "@/src/session/controls"
-import type { PlayerInput } from "@/src/sim/input"
+import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
-import type { Place } from "@/src/sim/world"
+import { roomAt, type Place } from "@/src/sim/world"
 
 vi.mock("@/src/sim/rooms", () => import("../sim/hallwayStart"))
 
@@ -60,18 +60,29 @@ describe("walking on the screen", () => {
     expect(Math.sign(Math.round(to.y - from.y))).toBe(y)
   })
 
-  it("cuts to the new room for whoever goes through a door", () => {
-    const before = newGame()
-    const now = tick(innWorld, before, { a: holding("interact") })
-    expect(placeOf(now, "a").map).toBe("room-1")
-    expect(placeOf(now, "b").map).toBe("hallway")
+  it("cuts to the new room as someone walks into it through an open door", () => {
+    const open = { ...newGame().doors, "hallway/room-1": true }
+    const north = { ...NO_INPUT, moveY: -1 as const }
+    let before: GameState = { ...newGame(), doors: open }
+    let now = tick(innWorld, before, { a: north })
+    // Up to the step in which they come into room 1, in the doorway
+    while (roomAt(innWorld, placeOf(now, "a")) === "hallway") {
+      before = now
+      now = tick(innWorld, before, { a: north })
+    }
+    expect(roomAt(innWorld, placeOf(now, "a"))).toBe("room-1")
+    expect(roomAt(innWorld, placeOf(now, "b"))).toBe("hallway")
 
     const viewOf = (id: string, alpha: number) =>
       viewFrom(innWorld, drawn(before, now, id, alpha), window)
+    // Framed as the room they are drawn in, which is the hallway until they cross
+    const [hallway, room1] = [before, now].map((state) =>
+      viewFrom(innWorld, placeOf(state, "a"), window),
+    )
+    expect(viewOf("a", 0)).toEqual(hallway)
+    expect(viewOf("a", 1)).toEqual(room1)
+    expect(room1).not.toEqual(hallway)
     for (const alpha of [0, 0.5, 1]) {
-      expect(viewOf("a", alpha)).toEqual(
-        viewFrom(innWorld, placeOf(now, "a"), window),
-      )
       expect(viewOf("b", alpha)).toEqual(
         viewFrom(innWorld, placeOf(before, "b"), window),
       )

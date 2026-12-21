@@ -4,7 +4,7 @@ import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
 import type { GameState, Player } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { isStuck } from "@/src/sim/walking"
-import type { Place, Point, World } from "@/src/sim/world"
+import { roomAt, type Place, type Point, type World } from "@/src/sim/world"
 import { goesOn, MOST_KEPT } from "./inputQueue"
 
 /** Further than this from where they should be, they go there at once. */
@@ -73,7 +73,10 @@ export const createPrediction = (
     const [before, after] = [playerIn(state), playerIn(next)]
     const door = doors.get(number)
     const canGo = !before.talk && before.reads === undefined
-    if (door && door.out === before.place.map && canGo) {
+    const [out, into] = [before.place, after.place].map((place) =>
+      roomAt(world, place),
+    )
+    if (door && door.out === out && canGo) {
       const { talk: _, ...rest } = after
       void _
       const inside = { ...rest, place: door.to }
@@ -83,9 +86,7 @@ export const createPrediction = (
       return { ...next, players }
     }
     doors.delete(number)
-    if (before.place.map !== after.place.map) {
-      doors.set(number, { out: before.place.map, to: after.place })
-    }
+    if (out !== into) doors.set(number, { out, to: after.place })
     return next
   }
 
@@ -111,7 +112,8 @@ export const createPrediction = (
     off = { x: current.x - place.x, y: current.y - place.y }
     // Whoever talks stands still, so they aren't eased there.
     const most = talk ? 0 : FAR
-    if (place.map === current.map && Math.hypot(off.x, off.y) <= most) return
+    const isNear = roomAt(world, place) === roomAt(world, current)
+    if (isNear && Math.hypot(off.x, off.y) <= most) return
     off = NONE
     previous = current = place
     way = { ...way, previous: way.current }
@@ -119,14 +121,16 @@ export const createPrediction = (
   /** Brings them nearer to where they should be, around what is in the way. */
   const ease = (place: Place) => {
     const [x, y] = [off.x, off.y].map((each) => Math.round(each * LEFT))
+    const room = roomAt(world, place)
     off =
-      Math.hypot(x, y) < UNSEEN || place.map !== current.map ? NONE : { x, y }
+      Math.hypot(x, y) < UNSEEN || room !== roomAt(world, current)
+        ? NONE
+        : { x, y }
     if (off === NONE) return place
     const at = (way: Point) => ({
       ...{ ...place, x: place.x + way.x, y: place.y + way.y },
     })
-    const isFree = (way: Point) =>
-      !isStuck(at(way), world.maps[place.map], CONFIG)
+    const isFree = (way: Point) => !isStuck(at(way), world.rooms[room], CONFIG)
     off = [off, { x, y: 0 }, { x: 0, y }].find(isFree) ?? NONE
     return at(off)
   }
@@ -143,7 +147,7 @@ export const createPrediction = (
       const to = playerIn(predicted).place
       const { x, y } = way.current
       const next =
-        to.map === from.map
+        roomAt(world, to) === roomAt(world, from)
           ? { x: x + to.x - from.x, y: y + to.y - from.y }
           : to
       way = { previous: way.current, current: next }

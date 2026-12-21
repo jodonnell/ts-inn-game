@@ -31,14 +31,15 @@ import { createGame, type GameState, type Mud } from "@/src/sim/state"
 import { sceneStrikes, sceneTexts } from "@/src/sim/scene"
 import { strikesOf } from "@/src/sim/storm"
 import { isStuck } from "@/src/sim/walking"
-import type { Place } from "@/src/sim/world"
+import { roomAt, type Place } from "@/src/sim/world"
+import { inRoom } from "../places"
 import { createSight, isInSight, seenAt, shownIn } from "./looking"
 
-const at = (map: string, x: number, y: number): Place => ({
-  map,
-  x: x * CONFIG.unitsPerTile,
-  y: y * CONFIG.unitsPerTile,
-})
+const at = (room: string, x: number, y: number): Place =>
+  inRoom(room, { x: x * CONFIG.unitsPerTile, y: y * CONFIG.unitsPerTile })
+
+/** The top left corner of a room, in space. */
+const cornerOf = (room: string) => toSpace(innWorld.rooms[room])
 
 type Places = Readonly<Record<string, Place>>
 
@@ -106,6 +107,7 @@ const spotOf = (scene: Scene, name: string) => {
 }
 
 const ROOM_PARTS = [
+  ...["door hallway/room-1", "leaf"],
   ...["doors", "floor", "furniture", "walls"],
   ...["hangings", "ornaments", "rugs"],
   ...["beams", "halos", "lamps", "panes", "shades", "windows"],
@@ -121,9 +123,11 @@ describe("the inn's scene", () => {
 
     inn.show(still(state), "ann")
     expect(shownIn(inn.scene)).toEqual([
-      ...["ann", "beams", "doors", "fire", "floor", "furniture"],
+      ...["ann", "beams", "door hallway/lobby", "door lobby/manager-room"],
+      ...["doors", "fire", "floor", "furniture"],
       ...["gus", "halos", "hangings", "hour hand"],
-      ...["key of room-1", "key of room-2", "key rack", "lamps", "minute hand"],
+      ...["key of room-1", "key of room-2", "key rack", "lamps"],
+      ...["leaf", "leaf", "minute hand"],
       ...["ornaments", "panes", "rugs", "shades"],
       ...["walls", "warmth", "windows"],
     ])
@@ -145,7 +149,7 @@ describe("the inn's scene", () => {
       // Its middle, and over the rail and the skirting of the panels
       return [0.4, 0.61, 0.16].flatMap((y) =>
         [-0.6, 0, 0.6].map((aside) =>
-          seenAt(scene, { x: middle + aside, y, z: 4.1 }),
+          seenAt(scene, { x: middle + aside, y, z: cornerOf("lobby").z + 4.1 }),
         ),
       )
     }
@@ -155,19 +159,20 @@ describe("the inn's scene", () => {
   })
 
   it("has the number of each guest room over its door, and its name on it", () => {
-    const { hallway } = innWorld.maps
+    const { hallway } = innWorld.rooms
     const names = { "room-2": "Master bedroom" }
     const { scene, show } = createInnScene(innWorld, CONFIG, names)
     show(still(game({ ann: hall })), "ann")
     const seenOn = (room: string, y: number) => {
-      const door = hallway.doors.find(({ to }) => to.map === room)!
+      const door = hallway.doors.find(({ to }) => to.room === room)!
       const x = (door.x + door.width / 2) / 3200
       return seenAt(scene, { x, y, z: door.y / 3200 + 0.1 })
     }
     expect(seenOn("room-1", 1.7)).toBe("door signs")
     expect(seenOn("room-2", 1.7)).toBe("door signs")
-    expect(seenOn("room-1", 1.2)).toBe("doors")
-    expect(seenOn("room-2", 1.2)).toBe("door signs")
+    expect(seenOn("room-1", 1.2)).toBe("leaf")
+    // On its leaf, as it turns with it
+    expect(seenOn("room-2", 1.2)).toBe("name sign")
   })
 
   it("has the same number over each door as over its key", () => {
@@ -185,8 +190,8 @@ describe("the inn's scene", () => {
       return [...near.values()]
     }
     for (const [room, { keySlot }] of Object.entries(innWorld.guestRooms)) {
-      const door = innWorld.maps.hallway.doors.find(
-        ({ to }) => to.map === room,
+      const door = innWorld.rooms.hallway.doors.find(
+        ({ to }) => to.room === room,
       )!
       const middleOf = ({ x, width }: typeof door | typeof keySlot) =>
         (x + width / 2) / 3200
@@ -208,17 +213,52 @@ describe("the inn's scene", () => {
     }
   })
 
+  it("shows each door of the room in view open or shut, as it is", () => {
+    const { scene, show } = createInnScene(innWorld)
+    const door = innWorld.rooms.hallway.doors.find(
+      ({ to }) => to.room === "room-1",
+    )!
+    const face = {
+      ...{ x: (door.x + door.width / 2) / 3200, y: 1.2 },
+      z: door.y / 3200 + 0.1,
+    }
+    const state = game({ ann: hall })
+    const withDoor = (open: boolean) =>
+      still({ ...state, doors: { ...state.doors, [door.id]: open } })
+    show(withDoor(true), "ann")
+    expect(seenAt(scene, face)).toBe("opening")
+    show(withDoor(false), "ann")
+    expect(seenAt(scene, face)).toBe("leaf")
+  })
+
+  it("has the name on a door turn with it", () => {
+    const names = { "room-2": "Master bedroom" }
+    const { scene, show } = createInnScene(innWorld, CONFIG, names)
+    const door = innWorld.rooms.hallway.doors.find(
+      ({ to }) => to.room === "room-2",
+    )!
+    const x = (door.x + door.width / 2) / 3200
+    const state = game({ ann: hall })
+    show(still({ ...state, doors: { ...state.doors, [door.id]: true } }), "ann")
+    const onSign = { x, y: 1.2, z: door.y / 3200 + 0.1 }
+    expect(seenAt(scene, onSign)).toBe("opening")
+    scene.updateMatrixWorld()
+    const leaf = new Box3().setFromObject(find(scene, `door ${door.id}`))
+    const sign = new Box3().setFromObject(find(scene, "name sign"))
+    expect(leaf.containsBox(sign)).toBe(true)
+  })
+
   it("has the name on a door leave its knob free", () => {
     const names = { "room-2": "Master bedroom" }
     const { scene, show } = createInnScene(innWorld, CONFIG, names)
     show(still(game({ ann: hall })), "ann")
-    const door = innWorld.maps.hallway.doors.find(
-      ({ to }) => to.map === "room-2",
+    const door = innWorld.rooms.hallway.doors.find(
+      ({ to }) => to.room === "room-2",
     )!
     const x = (door.x + door.width / 2) / 3200
     // The upper part of the brass plate that the knob is on
     const plate = { x: x + 0.51, y: 0.9, z: door.y / 3200 + 0.04 }
-    expect(seenAt(scene, plate)).toBe("doors")
+    expect(seenAt(scene, plate)).toBe("leaf")
   })
 
   it("takes away whoever has left the inn", () => {
@@ -418,28 +458,33 @@ describe("people", () => {
   })
 
   it("face into the room at first, and when they come through a door", () => {
-    const { scene, show } = sceneOf(game({ ann: hall }))
+    const { scene, show } = sceneOf(game({ ann: room1 }))
     expect(facing(scene, "ann")).toEqual([0, 1])
-    const north = later(still(game({ ann: moved(0, -600) })))
+    const north = later(still(game({ ann: { ...room1, y: room1.y - 600 } })))
     show(north, "ann")
-    // At once, as nobody saw them turn.
-    show(still(game({ ann: room1 }, { step: north.current.step })), "ann")
+    // At once, as nobody saw them turn: into the hallway through a door at
+    // its back.
+    show(still(game({ ann: hall }, { step: north.current.step })), "ann")
     expect(facing(scene, "ann")).toEqual([0, 1])
+    // And back through the door at the front of Room 1, away from it
+    show(still(game({ ann: room1 }, { step: north.current.step + 1 })), "ann")
+    expect(facing(scene, "ann")).toEqual([0, -1])
   })
 
-  it("face away from a door in a side wall that they come through", () => {
-    const { maps } = innWorld
-    const [first, ...others] = maps.hallway.doors
+  it("face away from a door in a side or front wall that they come through", () => {
+    const { rooms } = innWorld
+    const [first, ...others] = rooms.hallway.doors
     for (const [side, way] of [
-      ["east", 1],
-      ["west", -1],
+      ["east", [1, 0]],
+      ["west", [-1, 0]],
+      ["north", [0, -1]],
     ] as const) {
       const world = {
         ...innWorld,
-        maps: {
-          ...maps,
+        rooms: {
+          ...rooms,
           hallway: {
-            ...maps.hallway,
+            ...rooms.hallway,
             doors: [{ ...first, facing: side }, ...others],
           },
         },
@@ -447,7 +492,7 @@ describe("people", () => {
       const { scene, show } = createInnScene(world)
       show(still(game({ ann: room1 })), "ann")
       show(still(game({ ann: hall }, { step: 1 })), "ann")
-      expect(facing(scene, "ann")).toEqual([way, 0])
+      expect(facing(scene, "ann")).toEqual(way)
     }
   })
 
@@ -633,7 +678,7 @@ describe("people", () => {
       for (let x = 6.6; x < 17; x += 0.2) {
         for (let y = 7.6; y < 15; y += 0.2) {
           const spot = at(map, x, y)
-          if (isStuck(spot, innWorld.maps[map], CONFIG)) continue
+          if (isStuck(spot, innWorld.rooms[map], CONFIG)) continue
           expect(isSeen(toSpace(spot, 0.8)), `${x}, ${y}`).toBe(true)
         }
       }
@@ -750,11 +795,11 @@ describe("people at work", () => {
     expect(seen / parts.length).toBeGreaterThan(0.4)
   })
 
-  const [bed] = innWorld.maps["room-2"].fixtures
+  const [bed] = innWorld.rooms["room-2"].fixtures
 
   it("lean over the bed with their hands on it", () => {
     const place = {
-      ...{ map: "room-2", x: bed.x + bed.width / 2 },
+      x: bed.x + bed.width / 2,
       y: bed.y + bed.height + CONFIG.playerHalfSize + 1,
     }
     const state = game({ ann: place })
@@ -831,10 +876,12 @@ describe("people in bed in the opening scene", () => {
 
   it("are asleep with their heads on their pillows, and the rest stand", () => {
     showAt(DARK)
-    for (const [id, x, z] of [
+    const corner = cornerOf("manager-room")
+    for (const [id, east, south] of [
       ["ann", 1.5, 4.8],
-      ["bob", 1.6, 7.8],
+      ["bob", 1.6, 6.8],
     ] as const) {
+      const [x, z] = [corner.x + east, corner.z + south]
       const [hips, neck] = [jointOf(id, "body"), jointOf(id, "head")].map(
         (joint) => joint.getWorldPosition(new Vector3()),
       )
@@ -918,7 +965,7 @@ describe("the phone by the bed", () => {
 })
 
 describe("the fire in the stove of the lobby", () => {
-  const stove = innWorld.maps.lobby.furniture.find(
+  const stove = innWorld.rooms.lobby.furniture.find(
     ({ kind }) => kind === "stove",
   )!
   const fireOf = (scene: Scene) => find(scene, "fire") as Mesh
@@ -1044,7 +1091,7 @@ describe("what players judge a room by", () => {
   })
 
   it("is what lies on its floor, until it is picked up", () => {
-    const { litter } = innWorld.maps["room-2"]
+    const { litter } = innWorld.rooms["room-2"]
     const state = game({ ann: room2, bob: room1 })
     const { scene, show } = sceneOf(state)
     const ids = litter.map(({ id }) => id)
@@ -1066,7 +1113,7 @@ describe("what players judge a room by", () => {
   })
 
   it("has nothing in front of what lies on the floor", () => {
-    const { litter } = innWorld.maps["room-2"]
+    const { litter } = innWorld.rooms["room-2"]
     const state = game({ ann: room2 })
     const { scene, show } = sceneOf(state)
     scene.updateMatrixWorld()
@@ -1124,11 +1171,19 @@ describe("what players judge a room by", () => {
     // Mud's place is its corner, and it is drawn around its middle.
     const { width, height } = CONFIG.mudPatch
     expect([width, height]).toEqual([2400, 1200])
-    expect(mudShown()).toEqual(["4.375, 8.1875", "6.375, 9.1875"])
+    /** Where it is drawn, from the corner of its room. */
+    const inRoomAt = (room: string, x: number, z: number) => {
+      const corner = cornerOf(room)
+      return `${corner.x + x}, ${corner.z + z}`
+    }
+    expect(mudShown()).toEqual([
+      inRoomAt("hallway", 4.375, 8.1875),
+      inRoomAt("hallway", 6.375, 9.1875),
+    ])
     show(still(game({ ann: hall }, { mud: mud.slice(1) })), "ann")
-    expect(mudShown()).toEqual(["6.375, 9.1875"])
+    expect(mudShown()).toEqual([inRoomAt("hallway", 6.375, 9.1875)])
     show(still(game({ ann: room1 }, { mud })), "ann")
-    expect(mudShown()).toEqual(["8.375, 10.1875"])
+    expect(mudShown()).toEqual([inRoomAt("room-1", 8.375, 10.1875)])
   })
 })
 
@@ -1141,8 +1196,9 @@ describe("keys", () => {
     const { scene, show } = sceneOf(state)
     const onHook = spotOf(scene, key)
     expect(onHook.x).toBeCloseTo((slot.x + slot.width / 2) / 3200)
-    expect(onHook.z).toBeGreaterThan(4)
-    expect(onHook.z).toBeLessThan(4.3)
+    const wall = cornerOf("lobby").z + 4
+    expect(onHook.z).toBeGreaterThan(wall)
+    expect(onHook.z).toBeLessThan(wall + 0.3)
     expect(isInSight(scene, onHook)).toBe(true)
     expect(spotOf(scene, "key of room-2").x).toBeGreaterThan(onHook.x + 1)
 
@@ -1215,16 +1271,17 @@ describe("keys", () => {
     },
   )
 
-  it.each(Object.keys(innWorld.maps))(
+  it.each(Object.keys(innWorld.rooms))(
     "are in sight wherever in %s someone stands with one",
     (map) => {
-      const room = innWorld.maps[map]
+      const room = innWorld.rooms[map]
       const keys = {
         "room-1": { kind: "player", id: "ann" },
         "room-2": "rack",
       } as const
       const { scene, show } = createInnScene(innWorld)
-      const start = at(map, 9, 8.6)
+      // On the floor of every room
+      const start = at(map, 7.5, 8.6)
       const facing = WAYS.map(({ x, y }) => {
         show(still(game({ ann: start }, { keys })), "ann")
         const there = { ...start, x: start.x + x * 600, y: start.y + y * 600 }
@@ -1246,7 +1303,7 @@ describe("keys", () => {
         const edge = CONFIG.playerHalfSize + 1
         for (let right = edge; right <= floor.width - edge; right += 1280) {
           for (let down = edge; down <= floor.height - edge; down += 1280) {
-            const spot = { map, x: floor.x + right, y: floor.y + down }
+            const spot = { x: floor.x + right, y: floor.y + down }
             if (isStuck(spot, room, CONFIG)) continue
             spots += 1
             const { x, z } = toSpace(spot)
@@ -1272,14 +1329,16 @@ describe("keys", () => {
     } as const
     /** Where the key is from whoever has it. */
     const held = (scene: Scene) => spotOf(scene, key).sub(spotOf(scene, "ann"))
-    const north = { ...hall, y: hall.y - 600 }
+    const north = { ...room1, y: room1.y - 600 }
 
     it("are in the raised hand at once when they come through a door", () => {
-      const { scene, show } = sceneOf(game({ ann: hall }, { keys }))
+      // Into the hallway, through a door at its back, so they face into it
+      // as someone drawn there at first does.
+      const { scene, show } = sceneOf(game({ ann: room1 }, { keys }))
       const walked = later(still(game({ ann: north }, { keys })))
       show(walked, "ann")
       const step = walked.current.step + 1
-      const arrived = game({ ann: room1 }, { keys, step })
+      const arrived = game({ ann: hall }, { keys, step })
       show(still(arrived), "ann")
       const before = held(sceneOf(arrived).scene)
       expect(held(scene).distanceTo(before)).toBeCloseTo(0, 5)
@@ -1490,15 +1549,18 @@ describe("keys", () => {
         game({ ann: byRack }, changes),
       )
       const cases = [
-        ["the hook", free, taken, game({ ann: room1 }, { keys })],
+        // From the lobby, with no door between, they face into the room.
+        ["the hook", free, taken, game({ ann: room1 }, { keys }), 0],
+        // From the hallway, away from the door in Room 1's front wall
         [
           "the guest",
           game({ ann: hall }, { keys, guests }),
           game({ ann: hall }, { keys: given, guests }),
           game({ ann: room1 }, { keys: given, guests }),
+          Math.PI,
         ],
       ] as const
-      for (const [what, before, after, gone] of cases) {
+      for (const [what, before, after, gone, heading] of cases) {
         const start = [
           ...([
             [before, 4],
@@ -1507,7 +1569,10 @@ describe("keys", () => {
         ]
         const soon = play([...start, [gone, 6]]).scene
         const { scene } = play([...start, [gone, 60]])
-        expect(find(soon, "ann").rotation.y, what).toBeCloseTo(0)
+        // At once
+        expect(Math.abs(find(soon, "ann").rotation.y), what).toBeCloseTo(
+          heading,
+        )
         const who = what === "the hook" ? ["ann"] : ["ann", "gus"]
         for (const id of who) {
           const [now, then] = [soon, scene].map((each) => handsOf(each, id))
@@ -1583,7 +1648,7 @@ describe("the light", () => {
     for (const place of [hall, room1, room2, ownRoom]) {
       const { scene } = sceneOf(game({ ann: place }))
       const lit = lampsIn(scene).filter(({ intensity }) => intensity > 0)
-      const bulbs = lampSpots(innWorld.maps[place.map])
+      const bulbs = lampSpots(innWorld.rooms[roomAt(innWorld, place)])
       expect(lit).toHaveLength(bulbs.length)
       lit.forEach(({ position }, index) => {
         // Not at the bulb itself, or the wall beside it would burn out.

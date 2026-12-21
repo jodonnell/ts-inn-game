@@ -141,7 +141,7 @@ describe("the view of the game", () => {
     const { drawings } = FakeRenderer.last
     drawFrame()
     expect(drawings.at(-1)).toEqual(expect.arrayContaining(["ann", "bob"]))
-    const place = { ...innWorld.desk, map: "room-1" }
+    const place = innWorld.guestRooms["room-1"].interiorEntrance
     const inside = {
       ...state,
       players: [{ id: "ann", place }, state.players[1]],
@@ -199,7 +199,7 @@ describe("the view of the game", () => {
 
     it("works out both at once in another room", () => {
       create()
-      const place = { ...innWorld.desk, map: "room-1" }
+      const place = innWorld.guestRooms["room-1"].interiorEntrance
       const players = [{ id: "ann", place }, state.players[1]]
       for (const wait of [0, 1]) {
         Array.from({ length: wait }, drawnAnew)
@@ -257,8 +257,8 @@ describe("the view of the game", () => {
 
   it("holds people still with reduced motion, from when it is asked for", () => {
     create()
-    const [bed] = innWorld.maps["room-2"].fixtures
-    const place = { map: "room-2", x: bed.x + 3200, y: bed.y + 8100 }
+    const [bed] = innWorld.rooms["room-2"].fixtures
+    const place = { x: bed.x + 3200, y: bed.y + 8100 }
     const { drawScene } = FakeRenderer.last
     const handsAt = (step: number) => {
       const players = [{ id: "ann", place, workIn: 0 }]

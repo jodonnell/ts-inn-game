@@ -11,19 +11,30 @@ type ByName<T> = Readonly<Record<string, T>>
 export type Point = Readonly<{ x: number; y: number }>
 export type Rect = Point & Readonly<{ width: number; height: number }>
 
-/** A spot in the inn, in units. */
-export type Place = Point & Readonly<{ map: string }>
+/**
+ * A spot in the inn, in units. The inn is one map: which room a spot is in
+ * comes from its floor, as `roomAt` says.
+ */
+export type Place = Point
 
-/** A named spot in a map. */
-export type MarkerRef = Readonly<{ map: string; marker: string }>
+/** A named spot in a room. */
+export type MarkerRef = Readonly<{ room: string; marker: string }>
 
 /**
  * Opened with a press by someone near it, who arrives at the marker. It is the
  * floor in front of it. `facing` is which way it looks into its room: south from
- * the back wall if missing, east from the left one or west from the right one.
+ * the back wall if missing, east from the left one, west from the right one or
+ * north from the front one.
  */
 export type Door = Rect &
-  Readonly<{ to: MarkerRef; facing?: "south" | "east" | "west" }>
+  Readonly<{ to: MarkerRef; facing?: "south" | "east" | "west" | "north" }>
+
+/**
+ * A door in the inn. It is one door with its partner in the room it leads to,
+ * and both have the same id, from the names of the two rooms. The gap in the wall
+ * between them is its doorway, where the two meet; half of it is in each room.
+ */
+export type InnDoor = Door & Readonly<{ id: string; doorway?: Rect }>
 
 /** Something that stands on the floor and only blocks walking, like a wall. */
 export type Furniture = Rect &
@@ -158,23 +169,26 @@ export type Litter = Rect &
   }>
 
 /** Where a room's key hangs when nobody has it. */
-export type KeySlot = Rect & Readonly<{ map: string; label: string }>
+export type KeySlot = Rect & Readonly<{ room: string; label: string }>
 
 /**
  * People talk over it, though it is wider than anyone's reach: whoever stands in
  * the area behind it reaches all guests who wait in the one in front. They
  * reach no door or key from there.
  */
-export type Counter = Readonly<{ map: string; behind: Rect; front: Rect }>
+export type Counter = Readonly<{ room: string; behind: Rect; front: Rect }>
 
 /*
- * Plans: how rooms are written by hand, in tiles.
+ * Plans: how rooms are written by hand, in tiles. Each is written from its own
+ * top left corner, and says where that corner is in the inn.
  */
 
 /** `seconds` is how long one person takes to finish it. */
 export type FixturePlan = StartingFixture & Readonly<{ seconds: number }>
 
 export type RoomPlan = Readonly<{
+  /** Where its top left corner is in the inn. */
+  at: Point
   width: number
   height: number
   walls: readonly Rect[]
@@ -213,7 +227,7 @@ export type InnPlan = Readonly<{
   desk: MarkerRef
   /** The one at the desk, if it has any. */
   counter?: Counter
-  /** The rooms guests can be given, by the name of their map. */
+  /** The rooms guests can be given, by their names. */
   guestRooms: ByName<GuestRoomPlan>
 }>
 
@@ -232,23 +246,23 @@ export const box = (
 /** `workSteps` is how many steps one person takes to finish it. */
 export type Fixture = StartingFixture & Readonly<{ workSteps: number }>
 
-export type RoomMap = Readonly<{
-  width: number
-  height: number
-  /** Furniture and fixtures block walking too. */
-  walls: readonly Rect[]
-  furniture: readonly Furniture[]
-  floors: readonly Floor[]
-  /** They only matter to how the room looks. */
-  windows: readonly Window[]
-  lamps: readonly Lamp[]
-  scenery: Scenery
-  markers: ByName<Point>
-  doors: readonly Door[]
-  frontDoor?: Rect
-  fixtures: readonly Fixture[]
-  litter: readonly Litter[]
-}>
+/** A room, and all in it, where it is in the inn. */
+export type RoomMap = Rect &
+  Readonly<{
+    /** Furniture and fixtures block walking too. */
+    walls: readonly Rect[]
+    furniture: readonly Furniture[]
+    floors: readonly Floor[]
+    /** They only matter to how the room looks. */
+    windows: readonly Window[]
+    lamps: readonly Lamp[]
+    scenery: Scenery
+    markers: ByName<Point>
+    doors: readonly InnDoor[]
+    frontDoor?: Rect
+    fixtures: readonly Fixture[]
+    litter: readonly Litter[]
+  }>
 
 export type GuestRoom = Readonly<{
   hallwayEntrance: Place
@@ -258,12 +272,12 @@ export type GuestRoom = Readonly<{
 }>
 
 export type World = Readonly<{
-  maps: ByName<RoomMap>
+  rooms: ByName<RoomMap>
   /** In the order of the players. There is at least one. */
   playerStarts: readonly Place[]
   desk: Place
   counter?: Counter
-  /** By the name of their map. */
+  /** By their names. */
   guestRooms: ByName<GuestRoom>
 }>
 
@@ -280,6 +294,15 @@ const rectToUnits = (rect: Rect, config: Config): Rect => ({
   width: toUnits(rect.width, config),
   height: toUnits(rect.height, config),
 })
+
+/** Something in a room, moved by where the room's corner is in the inn. */
+const moveBy =
+  ({ x, y }: Point) =>
+  <T extends Point>(thing: T): T => ({
+    ...thing,
+    x: thing.x + x,
+    y: thing.y + y,
+  })
 
 const mapValues = <T, U>(
   record: Record<string, T>,
@@ -304,62 +327,139 @@ export const NO_SCENERY: Scenery = {
 
 const buildScenery = (
   { rugs, standing, hanging, onTop }: Scenery,
+  move: ReturnType<typeof moveBy>,
   config: Config,
 ): Scenery => ({
-  rugs: rugs.map((rug) => ({ ...rug, ...rectToUnits(rug, config) })),
-  standing: standing.map((piece) => ({
-    ...piece,
-    ...rectToUnits(piece, config),
-  })),
-  hanging: hanging.map((piece) => ({
-    ...piece,
-    ...pointToUnits(piece, config),
-    width: toUnits(piece.width, config),
-  })),
-  onTop: onTop.map((piece) => ({ ...piece, ...pointToUnits(piece, config) })),
+  rugs: rugs.map((rug) => move({ ...rug, ...rectToUnits(rug, config) })),
+  standing: standing.map((piece) =>
+    move({ ...piece, ...rectToUnits(piece, config) }),
+  ),
+  hanging: hanging.map((piece) =>
+    move({
+      ...piece,
+      ...pointToUnits(piece, config),
+      width: toUnits(piece.width, config),
+    }),
+  ),
+  onTop: onTop.map((piece) =>
+    move({ ...piece, ...pointToUnits(piece, config) }),
+  ),
 })
 
-const buildRoom = (plan: RoomPlan, config: Config): RoomMap => ({
-  width: toUnits(plan.width, config),
-  height: toUnits(plan.height, config),
-  walls: plan.walls.map((wall) => rectToUnits(wall, config)),
-  furniture: plan.furniture.map((piece) => ({
-    ...piece,
-    ...rectToUnits(piece, config),
-  })),
-  floors: plan.floors.map((floor) => ({
-    ...floor,
-    ...rectToUnits(floor, config),
-  })),
-  windows: plan.windows.map((window) => ({
-    ...window,
-    ...pointToUnits(window, config),
-    width: toUnits(window.width, config),
-  })),
-  lamps: plan.lamps.map((lamp) => ({
-    ...lamp,
-    ...pointToUnits(lamp, config),
-  })),
-  scenery: buildScenery(plan.scenery ?? NO_SCENERY, config),
-  markers: mapValues(plan.markers, (point) => pointToUnits(point, config)),
-  doors: plan.doors.map((door) => ({ ...door, ...rectToUnits(door, config) })),
-  ...(plan.frontDoor && { frontDoor: rectToUnits(plan.frontDoor, config) }),
-  fixtures: plan.fixtures.map((fixture) => buildFixture(fixture, config)),
-  litter: (plan.litter ?? []).map((thing) => ({
-    ...thing,
-    ...rectToUnits(thing, config),
-  })),
+/** The id of a door, from the room it is in and the one it leads to. */
+export const doorIdOf = (room: string, { to }: Pick<Door, "to">) =>
+  [room, to.room].toSorted().join("/")
+
+/** The gap a tile deep in the wall that a door is in, behind it. */
+const gapBehind = (
+  { x, y, width, height, facing = "south" }: Door,
+  { unitsPerTile: tile }: Config,
+): Rect =>
+  ({
+    south: { x, y: y - tile, width, height: tile },
+    north: { x, y: y + height, width, height: tile },
+    east: { x: x - tile, y, width: tile, height },
+    west: { x: x + width, y, width: tile, height },
+  })[facing]
+
+const isSameRect = (one: Rect, other: Rect) =>
+  one.x === other.x &&
+  one.y === other.y &&
+  one.width === other.width &&
+  one.height === other.height
+
+/** Each door with its id, and its doorway if it meets the door it leads to. */
+const withDoorways = (
+  rooms: Record<string, RoomMap>,
+  config: Config,
+): Record<string, RoomMap> =>
+  mapValues(rooms, (room, name) => ({
+    ...room,
+    doors: room.doors.map((door) => {
+      const gap = gapBehind(door, config)
+      const partner = rooms[door.to.room]?.doors.find(
+        ({ to }) => to.room === name,
+      )
+      const meets = partner && isSameRect(gap, gapBehind(partner, config))
+      return {
+        ...door,
+        id: doorIdOf(name, door),
+        ...(meets && { doorway: gap }),
+      }
+    }),
+  }))
+
+/** The half of a door's doorway that is in its room: the half beside it. */
+const nearHalf = (
+  { facing = "south" }: Door,
+  { x, y, width, height }: Rect,
+): Rect =>
+  ({
+    south: { x, y: y + height / 2, width, height: height / 2 },
+    north: { x, y, width, height: height / 2 },
+    east: { x: x + width / 2, y, width: width / 2, height },
+    west: { x, y, width: width / 2, height },
+  })[facing]
+
+const buildRoom = (plan: RoomPlan, config: Config): RoomMap => {
+  const corner = pointToUnits(plan.at, config)
+  const move = moveBy(corner)
+  const rect = <T extends Rect>(thing: T): T =>
+    move({ ...thing, ...rectToUnits(thing, config) })
+  const point = <T extends Point>(thing: T): T =>
+    move({ ...thing, ...pointToUnits(thing, config) })
+  return {
+    ...corner,
+    width: toUnits(plan.width, config),
+    height: toUnits(plan.height, config),
+    walls: plan.walls.map(rect),
+    furniture: plan.furniture.map(rect),
+    floors: plan.floors.map(rect),
+    windows: plan.windows.map((window) => ({
+      ...point(window),
+      width: toUnits(window.width, config),
+    })),
+    lamps: plan.lamps.map(point),
+    scenery: buildScenery(plan.scenery ?? NO_SCENERY, move, config),
+    markers: mapValues(plan.markers, (marker) => point(marker)),
+    doors: plan.doors.map((door) => ({ ...rect(door), id: "" })),
+    ...(plan.frontDoor && { frontDoor: rect(plan.frontDoor) }),
+    fixtures: plan.fixtures.map((fixture) =>
+      move(buildFixture(fixture, config)),
+    ),
+    litter: (plan.litter ?? []).map(rect),
+  }
+}
+
+/** Whether two rectangles share any of their insides. */
+const isOverlapping = (one: Rect, other: Rect) =>
+  one.x < other.x + other.width &&
+  other.x < one.x + one.width &&
+  one.y < other.y + other.height &&
+  other.y < one.y + one.height
+
+/** The middle of a rectangle. */
+export const middleOf = ({ x, y, width, height }: Rect): Point => ({
+  x: x + width / 2,
+  y: y + height / 2,
 })
+
+/** Whether a point is in a rectangle: on its top or left edge counts. */
+const isOn = ({ x, y }: Point, rect: Rect) =>
+  x >= rect.x &&
+  x < rect.x + rect.width &&
+  y >= rect.y &&
+  y < rect.y + rect.height
 
 const isInside = (rect: Rect, room: RoomMap) =>
-  rect.x >= 0 &&
-  rect.y >= 0 &&
-  rect.x + rect.width <= room.width &&
-  rect.y + rect.height <= room.height
+  rect.x >= room.x &&
+  rect.y >= room.y &&
+  rect.x + rect.width <= room.x + room.width &&
+  rect.y + rect.height <= room.y + room.height
 
 /** What is wrong with the rooms that the types can't rule out. */
 const findProblems = (
-  maps: Record<string, RoomMap>,
+  rooms: Record<string, RoomMap>,
   { playerStarts, desk, counter, guestRooms }: InnPlan,
   config: Config,
 ): string[] => {
@@ -369,15 +469,15 @@ const findProblems = (
     if (!isRight) problems.push(`${name}: its size must be above zero`)
     return isRight
   }
-  const checkRoomExists = (name: string, map: string) => {
-    const exists = Object.hasOwn(maps, map)
-    if (!exists) problems.push(`${name}: there is no room "${map}"`)
+  const checkRoomExists = (name: string, room: string) => {
+    const exists = Object.hasOwn(rooms, room)
+    if (!exists) problems.push(`${name}: there is no room "${room}"`)
     return exists
   }
-  const checkMarker = (name: string, { map, marker }: MarkerRef) => {
-    if (!checkRoomExists(name, map)) return
-    if (!Object.hasOwn(maps[map].markers, marker)) {
-      problems.push(`${name}: room "${map}" has no marker "${marker}"`)
+  const checkMarker = (name: string, { room, marker }: MarkerRef) => {
+    if (!checkRoomExists(name, room)) return
+    if (!Object.hasOwn(rooms[room].markers, marker)) {
+      problems.push(`${name}: room "${room}" has no marker "${marker}"`)
     }
   }
 
@@ -389,9 +489,34 @@ const findProblems = (
     }
     roomOf.set(id, key)
   }
-  for (const [key, room] of Object.entries(maps)) {
+  const placed: [string, RoomMap][] = []
+  for (const [key, room] of Object.entries(rooms)) {
     const roomName = `Room "${key}"`
     const roomHasSize = checkSize(roomName, room)
+    if (roomHasSize) {
+      // Two rooms may share a wall, but nobody may stand in both.
+      for (const [other, before] of placed) {
+        const isOn = (rect: Rect, list: readonly Rect[]) =>
+          list.some((each) => isOverlapping(rect, each))
+        room.walls.forEach((wall, index) => {
+          if (isOn(wall, before.floors)) {
+            problems.push(
+              `${roomName}, wall ${index + 1}: it is on the floor of room "${other}"`,
+            )
+          }
+        })
+        room.floors.forEach((floor, index) => {
+          const name = `${roomName}, floor ${index + 1}`
+          if (isOn(floor, before.walls)) {
+            problems.push(`${name}: it is on a wall of room "${other}"`)
+          }
+          if (isOn(floor, before.floors)) {
+            problems.push(`${name}: it is on the floor of room "${other}"`)
+          }
+        })
+      }
+      placed.push([key, room])
+    }
     const checkInside = (name: string, rect: Rect) => {
       // In a room with no size, everything would be outside.
       const inside = !roomHasSize || isInside(rect, room)
@@ -447,24 +572,24 @@ const findProblems = (
   )
   checkMarker("Desk", desk)
   if (counter) {
-    checkRoomExists("Counter", counter.map)
+    checkRoomExists("Counter", counter.room)
     checkSize("Counter, behind it", counter.behind)
     checkSize("Counter, in front of it", counter.front)
   }
 
-  for (const [map, room] of Object.entries(guestRooms)) {
-    const roomName = `Guest room "${map}"`
+  for (const [name, room] of Object.entries(guestRooms)) {
+    const roomName = `Guest room "${name}"`
     const { interiorEntrance, guestDestination, keySlot } = room
     checkMarker(`${roomName}, hallway entrance`, room.hallwayEntrance)
     checkMarker(`${roomName}, interior entrance`, {
-      map,
+      room: name,
       marker: interiorEntrance,
     })
     checkMarker(`${roomName}, guest destination`, {
-      map,
+      room: name,
       marker: guestDestination,
     })
-    checkRoomExists(`${roomName}, key slot`, keySlot.map)
+    checkRoomExists(`${roomName}, key slot`, keySlot.room)
     checkSize(`${roomName}, key slot`, rectToUnits(keySlot, config))
   }
   return problems
@@ -472,32 +597,75 @@ const findProblems = (
 
 /** The place of a marker. */
 export const placeOf = (
-  maps: ByName<RoomMap>,
-  { map, marker }: MarkerRef,
-): Place => ({ map, ...maps[map].markers[marker] })
+  rooms: ByName<RoomMap>,
+  { room, marker }: MarkerRef,
+): Place => rooms[room].markers[marker]
+
+/**
+ * The room a place is in: the one whose floor it is on, or whose half of a
+ * doorway, or else the one it is inside of. There is none outside every room.
+ */
+export const findRoom = (
+  { rooms }: Pick<World, "rooms">,
+  place: Point,
+): string | undefined => {
+  const all = Object.entries(rooms)
+  const onFloor = all.find(([, room]) =>
+    room.floors.some((floor) => isOn(place, floor)),
+  )
+  const inDoorway = all.find(([, room]) =>
+    room.doors.some(
+      (door) => door.doorway && isOn(place, nearHalf(door, door.doorway)),
+    ),
+  )
+  return (onFloor ??
+    inDoorway ??
+    all.find(([, room]) => isOn(place, room)))?.[0]
+}
+
+/** The room a place is in, which it must be in. */
+export const roomAt = (world: Pick<World, "rooms">, place: Point): string => {
+  const room = findRoom(world, place)
+  if (room === undefined) {
+    throw new Error(`Place ${place.x}, ${place.y} is in no room`)
+  }
+  return room
+}
 
 /** Throws an error listing everything wrong with the plan, a line each. */
 export const buildWorld = (plan: InnPlan, config = CONFIG): World => {
-  const maps = mapValues(plan.rooms, (room) => buildRoom(room, config))
-  const problems = findProblems(maps, plan, config)
+  const rooms = withDoorways(
+    mapValues(plan.rooms, (room) => buildRoom(room, config)),
+    config,
+  )
+  const problems = findProblems(rooms, plan, config)
   if (problems.length > 0) throw new Error(problems.join("\n"))
   const { counter } = plan
+  const moveTo = (room: string) => moveBy(rooms[room])
+  const inRoom = (room: string, rect: Rect) =>
+    moveTo(room)(rectToUnits(rect, config))
   return {
-    maps,
-    playerStarts: plan.playerStarts.map((start) => placeOf(maps, start)),
-    desk: placeOf(maps, plan.desk),
+    rooms,
+    playerStarts: plan.playerStarts.map((start) => placeOf(rooms, start)),
+    desk: placeOf(rooms, plan.desk),
     ...(counter && {
       counter: {
-        map: counter.map,
-        behind: rectToUnits(counter.behind, config),
-        front: rectToUnits(counter.front, config),
+        room: counter.room,
+        behind: inRoom(counter.room, counter.behind),
+        front: inRoom(counter.room, counter.front),
       },
     }),
-    guestRooms: mapValues(plan.guestRooms, (room, map) => ({
-      hallwayEntrance: placeOf(maps, room.hallwayEntrance),
-      interiorEntrance: placeOf(maps, { map, marker: room.interiorEntrance }),
-      guestDestination: placeOf(maps, { map, marker: room.guestDestination }),
-      keySlot: { ...room.keySlot, ...rectToUnits(room.keySlot, config) },
+    guestRooms: mapValues(plan.guestRooms, (room, name) => ({
+      hallwayEntrance: placeOf(rooms, room.hallwayEntrance),
+      interiorEntrance: placeOf(rooms, {
+        room: name,
+        marker: room.interiorEntrance,
+      }),
+      guestDestination: placeOf(rooms, {
+        room: name,
+        marker: room.guestDestination,
+      }),
+      keySlot: { ...room.keySlot, ...inRoom(room.keySlot.room, room.keySlot) },
     })),
   }
 }

@@ -1,15 +1,64 @@
-import type { Player } from "./state"
-import { placeOf, type Door, type Place, type World } from "./world"
+import type { Config } from "./config"
+import type { GameState } from "./state"
+import {
+  placeOf,
+  type InnDoor,
+  type Place,
+  type Rect,
+  type World,
+} from "./world"
 
-/** The player on the other side of the door. */
-export const goThrough = (
+/** What a press on a door does: open it, or close it. */
+export type DoorTap = Readonly<{ kind: "door"; door: string; opens: boolean }>
+
+/** Whether anyone's body is in the doorway: then the door can't be closed. */
+const isInDoorway = (
+  { doorway }: InnDoor,
+  { players, guests }: Pick<GameState, "players" | "guests">,
+  { playerHalfSize: half }: Config,
+) =>
+  doorway !== undefined &&
+  [...players, ...guests].some(({ place: { x, y } }) =>
+    isOverlapping(
+      { x: x - half, y: y - half, width: 2 * half, height: 2 * half },
+      doorway,
+    ),
+  )
+
+const isOverlapping = (one: Rect, other: Rect) =>
+  one.x < other.x + other.width &&
+  other.x < one.x + one.width &&
+  one.y < other.y + other.height &&
+  other.y < one.y + one.height
+
+/** What a press on a door would do, or null if nothing: nobody is shut in one. */
+export const doorTapOf = (
+  door: InnDoor,
+  state: Pick<GameState, "doors" | "players" | "guests">,
+  config: Config,
+): DoorTap | null => {
+  const isOpen = state.doors[door.id] ?? false
+  if (isOpen && isInDoorway(door, state, config)) return null
+  return { kind: "door", door: door.id, opens: !isOpen }
+}
+
+/**
+ * The doors after a press on one, from where everyone is after the step. A
+ * press to close it does nothing if someone has stepped into it meanwhile.
+ */
+export const pressDoor = (
   world: World,
-  player: Player,
-  door: Door,
-): Player => ({
-  ...player,
-  place: placeOf(world.maps, door.to),
-})
+  state: Pick<GameState, "doors" | "players" | "guests">,
+  { door, opens }: DoorTap,
+  config: Config,
+): GameState["doors"] => {
+  const inn = Object.values(world.rooms).flatMap(({ doors }) => doors)
+  const shut = inn.find(({ id }) => id === door)!
+  if (!opens && isInDoorway(shut, state, config)) return state.doors
+  return state.doors[door] === opens
+    ? state.doors
+    : { ...state.doors, [door]: opens }
+}
 
 /** A way from one room to the next: where to walk, and where that leads. */
 export type Passage = Readonly<{ at: Place; beyond: Place }>
@@ -18,11 +67,19 @@ export type Passage = Readonly<{ at: Place; beyond: Place }>
  * The doors out of a room, each with the spot in front of it, which is where
  * the door on its other side leads back to. One with no way back is left out.
  */
-const passagesFrom = ({ maps }: World, map: string): Passage[] =>
-  maps[map].doors.flatMap(({ to }) => {
-    const back = maps[to.map].doors.find((door) => door.to.map === map)
+const passagesFrom = (
+  { rooms }: World,
+  room: string,
+): (Passage & Readonly<{ room: string }>)[] =>
+  rooms[room].doors.flatMap(({ to }) => {
+    const back = rooms[to.room].doors.find((door) => door.to.room === room)
     return back
-      ? [{ at: placeOf(maps, back.to), beyond: placeOf(maps, to) }]
+      ? [
+          {
+            ...{ at: placeOf(rooms, back.to), beyond: placeOf(rooms, to) },
+            room: to.room,
+          },
+        ]
       : []
   })
 
@@ -37,16 +94,16 @@ export const passageTowards = (
   to: string,
 ): Passage | undefined => {
   const seen = new Set([from])
-  const firsts = passagesFrom(world, from).map((first) => ({
-    ...{ first, map: first.beyond.map },
+  const firsts = passagesFrom(world, from).map(({ room, ...first }) => ({
+    ...{ first, room },
   }))
   // It grows as it is read, the nearest rooms first.
-  for (const { first, map } of firsts) {
-    if (seen.has(map)) continue
-    if (map === to) return first
-    seen.add(map)
-    for (const { beyond } of passagesFrom(world, map)) {
-      firsts.push({ first, map: beyond.map })
+  for (const { first, room } of firsts) {
+    if (seen.has(room)) continue
+    if (room === to) return first
+    seen.add(room)
+    for (const next of passagesFrom(world, room)) {
+      firsts.push({ first, room: next.room })
     }
   }
   return undefined

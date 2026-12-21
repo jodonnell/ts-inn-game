@@ -10,7 +10,7 @@ import {
   BEHIND_DESK,
   BY_BED,
   cleanMud,
-  getPlace,
+  getRoom,
   getState,
   goAroundDesk,
   goBackToLobby,
@@ -22,6 +22,7 @@ import {
   hasStarted,
   leaveRoom,
   pickUp,
+  roomOf,
   takeKey,
   walkUpTo,
 } from "./helpers/newGame"
@@ -214,7 +215,7 @@ test("two friends play the whole story, and one drops out of it and comes back",
   // It only shows for a few seconds.
   await expect(ana.getByText("Bo is back.")).toBeVisible({ timeout: 10_000 })
   await startSmall(bo)
-  expect(await getPlace(bo, "p2")).toMatchObject({ map: "room-2" })
+  expect(await getRoom(bo, "p2")).toBe("room-2")
   await bothShow(guestPlan, ["complain"])
   await bothShow(({ payments }) => payments, PAID)
   await bothShow(({ keys }) => keys, { "room-1": "rack", "room-2": GUEST })
@@ -282,7 +283,7 @@ test("two friends play the whole story, and one drops out of it and comes back",
 
   await bothShow(({ mud }) => mud, [])
   await bothShow(
-    ({ players }) => players.map(({ id, place }) => [id, place.map]),
+    ({ players }) => players.map(({ id, place }) => [id, roomOf(place)]),
     [
       ["p1", "hallway"],
       ["p2", "lobby"],

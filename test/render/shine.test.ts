@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { Box3, Mesh, type ShaderMaterial, Vector3 } from "three"
-import { TOPS } from "@/src/render/furniture"
+import { SOLID } from "@/src/render/furniture"
 import { RUG_HEIGHT } from "@/src/render/rugs"
 import { createShine, fireAt, fireShapes } from "@/src/render/shine"
 import { mudPatch } from "@/src/render/things"
@@ -57,13 +57,15 @@ const expectPastPeople = (points: readonly Vector3[], room: RoomMap) => {
 
 /** What stands in the way of the light from each window, in order. */
 const inTheWay = (map: string) => {
-  const beams = createShine().inAir(innWorld.maps[map]).getObjectByName("beams")
+  const beams = createShine()
+    .inAir(innWorld.rooms[map])
+    .getObjectByName("beams")
   const { geometry } = beams as Mesh
   const [low, high] = ["solidLow", "solidHigh"].map((name) =>
     geometry.getAttribute(name),
   )
-  const corners = low.count / innWorld.maps[map].windows.length
-  return innWorld.maps[map].windows.map((_, i) => {
+  const corners = low.count / innWorld.rooms[map].windows.length
+  return innWorld.rooms[map].windows.map((_, i) => {
     const at = i * corners
     return {
       low: [low.getX(at), low.getY(at), low.getZ(at)],
@@ -74,18 +76,22 @@ const inTheWay = (map: string) => {
 
 describe("sunlight in the air", () => {
   it("ends at the furniture it falls on", () => {
-    const [, overChest, atEnd] = inTheWay("hallway")
-    // Nothing is in the way of the second, east of the chest.
-    expect(overChest.high[1]).toBe(0)
-    expect(atEnd.low[0]).toBeCloseTo(15, 0)
-    expect(atEnd.high[1]).toBeCloseTo(TOPS.cabinet)
+    // Nothing is in the way of the one at the end of the hallway.
+    const [atEnd] = inTheWay("hallway")
+    expect(atEnd.high[1]).toBe(0)
+    // The manager's falls on the bed under it.
+    const [overBed] = inTheWay("manager-room")
+    const west = innWorld.rooms["manager-room"].x / CONFIG.unitsPerTile
+    expect(overBed.low[0]).toBeCloseTo(west + 1, 0)
+    expect(overBed.high[1]).toBeCloseTo(SOLID.bed!)
   })
 
   it("ends at coats and at a stove", () => {
     const [byStove, byCoats] = inTheWay("lobby")
-    expect(byStove.high[0]).toBeCloseTo(10, 0)
+    const west = innWorld.rooms.lobby.x / CONFIG.unitsPerTile
+    expect(byStove.high[0]).toBeCloseTo(west + 10, 0)
     expect(byStove.high[1]).toBeGreaterThan(0.7)
-    expect(byCoats.low[0]).toBeCloseTo(14, 0)
+    expect(byCoats.low[0]).toBeCloseTo(west + 14, 0)
     expect(byCoats.high[1]).toBeGreaterThan(1.3)
   })
 
@@ -101,7 +107,7 @@ describe("sunlight in the air", () => {
 
 describe("the light in the air around lamps", () => {
   it("is there around small ones on furniture too", () => {
-    for (const room of Object.values(innWorld.maps)) {
+    for (const room of Object.values(innWorld.rooms)) {
       const { lamps, scenery } = room
       const small = scenery.onTop.filter(({ kind }) => kind === "lamp")
       const halos = createShine().inAir(room).getObjectByName("halos") as Mesh
@@ -112,7 +118,7 @@ describe("the light in the air around lamps", () => {
   })
 
   it("goes through nobody who stands by a lamp on the desk", () => {
-    const { lobby } = innWorld.maps
+    const { lobby } = innWorld.rooms
     const halos = createShine().inAir(lobby).getObjectByName("halos") as Mesh
     const small = sheetsOf(halos).slice(lobby.lamps.length)
     expect(small).toHaveLength(3)
@@ -122,7 +128,7 @@ describe("the light in the air around lamps", () => {
 })
 
 describe("the fire in a stove", () => {
-  const { lobby } = innWorld.maps
+  const { lobby } = innWorld.rooms
   const stove = lobby.furniture.find(({ kind }) => kind === "stove")!
 
   it("breathes gently, and never flickers", () => {
@@ -145,7 +151,7 @@ describe("the fire in a stove", () => {
     const middle = box.getCenter(new Vector3())
     expect(middle.x).toBeCloseTo((stove.x + stove.width / 2) / 3200, 0)
     expect(box.max.z).toBeGreaterThan((stove.y + stove.height) / 3200)
-    expect(shine.inAir(innWorld.maps.hallway).getObjectByName("warmth")).toBe(
+    expect(shine.inAir(innWorld.rooms.hallway).getObjectByName("warmth")).toBe(
       undefined,
     )
   })

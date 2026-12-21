@@ -24,8 +24,14 @@ const job = (id: string, x: number, y: number): Fixture => ({
   workSteps: 50,
 })
 
+const inHall = (x: number, y: number): Place => ({ x, y })
+/** The den is to the right of the hall, with a gap. A spot from its corner. */
+const DEN_X = 100000
+const inDen = (x: number, y: number): Place => ({ x: DEN_X + x, y })
+
 /** A door and a bed side by side in the hall, and a bed inside the den. */
 const room = {
+  y: 0,
   width: 60000,
   height: 60000,
   walls: [],
@@ -38,31 +44,33 @@ const room = {
   markers: {},
 }
 const world: World = {
-  maps: {
+  rooms: {
     hall: {
       ...room,
+      x: 0,
       doors: [
         {
           ...box(20000, 20000, 2000, 2000),
-          to: { map: "den", marker: "inside" },
+          to: { room: "den", marker: "inside" },
+          id: "den/hall",
         },
       ],
       fixtures: [job("cot", 26000, 20000)],
     },
     den: {
       ...room,
-      markers: { inside: { x: 5000, y: 5000 } },
+      x: DEN_X,
+      markers: { inside: inDen(5000, 5000) },
       doors: [],
-      fixtures: [job("crib", 7000, 4000)],
+      fixtures: [job("crib", DEN_X + 7000, 4000)],
     },
   },
-  playerStarts: [{ map: "hall", x: 5000, y: 5000 }],
-  desk: { map: "hall", x: 5000, y: 5000 },
+  playerStarts: [inHall(5000, 5000)],
+  desk: inHall(5000, 5000),
   guestRooms: {},
 }
 
-const inHall = (x: number, y: number): Place => ({ map: "hall", x, y })
-const inside: Place = { map: "den", x: 5000, y: 5000 }
+const inside: Place = inDen(5000, 5000)
 const atBoth = inHall(24000, 21000)
 const atDoor = inHall(21000, 23000)
 const atCot = inHall(26500, 23700)
@@ -96,6 +104,8 @@ const held = (steps: number) => Array.from({ length: steps }, () => hold)
 const placeOf = (state: GameState, id = "ann") =>
   state.players.find((player) => player.id === id)?.place
 const workOf = (state: GameState, id = "cot") => state.fixtures[id].work
+/** Whether the door from the hall is open: a tap on it opens it. */
+const isOpen = (state: GameState) => state.doors["den/hall"]
 
 describe("E where it could both tap and clean", () => {
   // A quarter of a second is 5 steps.
@@ -104,9 +114,11 @@ describe("E where it could both tap and clean", () => {
     (steps) => {
       const waiting = ann(atBoth, [press, ...held(steps)])
       expect(placeOf(waiting)).toEqual(atBoth)
+      expect(isOpen(waiting)).toBe(false)
       expect(workOf(waiting)).toBe(0)
       const next = run(waiting, [{ ann: up }])
-      expect(next.players).toStrictEqual([{ id: "ann", place: inside }])
+      expect(next.players).toStrictEqual([{ id: "ann", place: atBoth }])
+      expect(isOpen(next)).toBe(true)
       expect(workOf(next)).toBe(0)
     },
   )
@@ -118,11 +130,12 @@ describe("E where it could both tap and clean", () => {
     expect(workOf(more)).toBe(2)
     const next = run(more, [{ ann: up }])
     expect(next.players).toStrictEqual([{ id: "ann", place: atBoth }])
+    expect(isOpen(next)).toBe(false)
     expect(workOf(next)).toBe(1)
   })
 
   it("taps at once when let go within the step", () => {
-    expect(placeOf(ann(atBoth, [tap]))).toEqual(inside)
+    expect(isOpen(ann(atBoth, [tap]))).toBe(true)
   })
 
   it("waits as long as the config says", () => {
@@ -135,8 +148,9 @@ describe("E where it could both tap and clean", () => {
     const late = { ...hold, isLate: true } as const
     const waiting = ann(atBoth, [press, hold, ...held(20).map(() => late)])
     expect(placeOf(waiting)).toEqual(atBoth)
+    expect(isOpen(waiting)).toBe(false)
     expect(workOf(waiting)).toBe(0)
-    expect(placeOf(run(waiting, [{ ann: up }]))).toEqual(inside)
+    expect(isOpen(run(waiting, [{ ann: up }]))).toBe(true)
     expect(workOf(run(waiting, [{ ann: hold }]))).toBe(0)
     expect(
       workOf(
@@ -157,24 +171,26 @@ describe("E where it could both tap and clean", () => {
     const start = gameOf({ ann: atBoth, bob: inside })
     const both = { ann: press, bob: press }
     const next = run(start, [both, { ann: up, bob: hold }])
-    expect(placeOf(next)).toEqual(inside)
+    expect(isOpen(next)).toBe(true)
     expect(workOf(next, "crib")).toBe(2)
     const later = run(start, [{ bob: press }, both, { ann: hold, bob: up }])
     expect(placeOf(later)).toEqual(atBoth)
+    expect(isOpen(later)).toBe(false)
     expect(workOf(later, "crib")).toBe(1)
   })
 })
 
 describe("E where only one is possible", () => {
   it("opens the door at once, and then does nothing until pressed again", () => {
-    const arrived = ann(atDoor, [press])
-    expect(arrived.players).toStrictEqual([{ id: "ann", place: inside }])
+    const opened = ann(atDoor, [press])
+    expect(opened.players).toStrictEqual([{ id: "ann", place: atDoor }])
+    expect(isOpen(opened)).toBe(true)
     const holding = run(
-      arrived,
+      opened,
       held(10).map((input) => ({ ann: input })),
     )
-    expect(workOf(holding, "crib")).toBe(0)
-    expect(workOf(run(holding, [{ ann: press }]), "crib")).toBe(1)
+    expect(isOpen(holding)).toBe(true)
+    expect(isOpen(run(holding, [{ ann: press }]))).toBe(false)
   })
 
   it("cleans at once, and that press never taps", () => {
@@ -183,8 +199,10 @@ describe("E where only one is possible", () => {
     const left = { ...hold, moveX: -1 } as const
     // Off to where the door is in reach.
     const walked = run(cleaning, [{ ann: left }, { ann: left }, { ann: left }])
-    expect(placeOf(run(walked, [{ ann: tap }]))).toEqual(inside)
-    expect(placeOf(run(walked, [{ ann: up }]))).toEqual(inHall(24700, 23700))
+    expect(isOpen(run(walked, [{ ann: tap }]))).toBe(true)
+    const stayed = run(walked, [{ ann: up }])
+    expect(placeOf(stayed)).toEqual(inHall(24700, 23700))
+    expect(isOpen(stayed)).toBe(false)
   })
 
   it("never taps after being pressed where there was nothing", () => {
@@ -208,7 +226,7 @@ describe("what changes while E waits", () => {
     // The bed is out of reach below 22800.
     const walked = ann(atBoth, [press, left, left, left])
     expect(placeOf(walked)).toEqual(inHall(22200, 21000))
-    expect(placeOf(run(walked, [{ ann: up }]))).toEqual(inside)
+    expect(isOpen(run(walked, [{ ann: up }]))).toBe(true)
   })
 
   it("does nothing when the door is out of reach by then", () => {
@@ -218,11 +236,14 @@ describe("what changes while E waits", () => {
     expect(next.players).toStrictEqual([
       { id: "ann", place: inHall(24000, 25000) },
     ])
+    expect(isOpen(next)).toBe(false)
   })
 
   it("still counts from when E went down, with the bed out of reach", () => {
     const next = ann(atBoth, [press, left, left, left, hold, hold])
-    expect(placeOf(run(next, [{ ann: up }]))).toEqual(inHall(22200, 21000))
+    const after = run(next, [{ ann: up }])
+    expect(placeOf(after)).toEqual(inHall(22200, 21000))
+    expect(isOpen(after)).toBe(false)
   })
 
   it("carries on when a friend finishes the job", () => {
@@ -234,12 +255,13 @@ describe("what changes while E waits", () => {
     const waiting = run(nearlyDone, [{ ann: press, bob: press }])
     expect(waiting.fixtures.cot).toEqual({ done: true, work: 0 })
     expect(placeOf(waiting)).toEqual(atBoth)
-    expect(placeOf(run(waiting, [{ ann: up }]))).toEqual(inside)
+    expect(isOpen(run(waiting, [{ ann: up }]))).toBe(true)
     const past = run(
       waiting,
       [...held(5), up].map((input) => ({ ann: input })),
     )
     expect(placeOf(past)).toEqual(atBoth)
+    expect(isOpen(past)).toBe(false)
   })
 
   it.each<[string, unknown]>([
@@ -248,8 +270,9 @@ describe("what changes while E waits", () => {
   ])("counts %s input as letting go, which needs a new press", (_, inputs) => {
     const waiting = ann(atBoth, [press, hold])
     const next = run(waiting, [inputs as Inputs])
-    expect(next.players).toStrictEqual([{ id: "ann", place: inside }])
-    expect(workOf(run(next, [{ ann: hold }]), "crib")).toBe(0)
+    expect(next.players).toStrictEqual([{ id: "ann", place: atBoth }])
+    expect(isOpen(next)).toBe(true)
+    expect(workOf(run(next, [{ ann: hold }]))).toBe(0)
     const cleaning = ann(atCot, [press, hold])
     const stopped = run(cleaning, [inputs as Inputs, { ann: hold }])
     expect(workOf(stopped)).toBe(0)
@@ -259,7 +282,8 @@ describe("what changes while E waits", () => {
     const again = ann(atBoth, [press, ...held(4), press, ...held(4)])
     expect(workOf(again)).toBe(0)
     expect(placeOf(again)).toEqual(atBoth)
+    expect(isOpen(again)).toBe(false)
     expect(workOf(run(again, [{ ann: hold }]))).toBe(1)
-    expect(placeOf(run(again, [{ ann: up }]))).toEqual(inside)
+    expect(isOpen(run(again, [{ ann: up }]))).toBe(true)
   })
 })

@@ -4,8 +4,8 @@ import type { Rect, World } from "./world"
 
 type Around = Pick<GameState, "fixtures" | "litter">
 
-const undoneIn = ({ maps }: World, { fixtures }: Around, room: string) =>
-  maps[room].fixtures.filter(({ id }) => !fixtures[id].done)
+const undoneIn = ({ rooms }: World, { fixtures }: Around, room: string) =>
+  rooms[room].fixtures.filter(({ id }) => !fixtures[id].done)
 
 /**
  * What is wrong with a room, as a guest sees it: an unmade bed, and then whatever

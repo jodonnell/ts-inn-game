@@ -75,8 +75,8 @@ export const playTogether = () => {
   const together = new Story(["ann", "bob"])
   together.play({
     *ann(me) {
-      yield* me.waitUntil("Bob is there", ({ players }) => {
-        return players[1].place.map === "room-2"
+      yield* me.waitUntil("Bob is at the bed", ({ fixtures }) => {
+        return fixtures["bed-2"].work > 0
       })
       yield* giveRoom2(me)
       yield* me.waitUntil("the guest is back", planIs("complain"))

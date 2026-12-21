@@ -10,6 +10,7 @@ import type { GameState, Guest } from "@/src/sim/state"
 import { stayOf } from "@/src/sim/stays"
 import { toldTo } from "@/src/sim/talking"
 import { tick } from "@/src/sim/tick"
+import { roomAt, type Place } from "@/src/sim/world"
 import {
   both,
   doorTo,
@@ -26,6 +27,9 @@ import {
 const { desk, guestRooms } = innWorld
 const ROOM_1 = "room-1"
 const ROOM_2 = "room-2"
+
+/** The room of the inn that a place is in. */
+const roomOf = (place: Place) => roomAt(innWorld, place)
 
 const guestIn = ({ guests }: GameState): Guest => {
   expect(guests).toHaveLength(1)
@@ -133,11 +137,14 @@ describe("a guest given room 1", () => {
         yield* me.waitUntil("the guest has settled in", guestIs("stay"))
         expect(story.state.mud.length).toBeGreaterThan(0)
 
-        // Beside the door a tap goes through it, and holding cleans.
+        // Beside the door a tap opens it, which the guest shut behind them,
+        // and holding cleans.
         yield* me.goTo(both(doorTo(ROOM_1), someMud))
         const { mud } = story.state
+        expect(story.state.doors["hallway/room-1"]).toBe(false)
         yield* me.tap()
-        expect(me.self.place.map).toBe(ROOM_1)
+        expect(story.state.doors["hallway/room-1"]).toBe(true)
+        expect(roomOf(me.self.place)).toBe("hallway")
         expect(story.state.mud).toEqual(mud)
         yield* me.goAndTap(theGuest)
         yield* me.hearOut("settledIn")
@@ -146,7 +153,7 @@ describe("a guest given room 1", () => {
         yield* me.goTo(both(doorTo(ROOM_1), someMud))
         yield* me.cleanAllMud()
         // They came all the way from the desk.
-        expect(me.self.place.map).toBe("lobby")
+        expect(roomOf(me.self.place)).toBe("lobby")
       },
     })
     expectGuestSettledIn(story, ROOM_1)
@@ -164,7 +171,7 @@ describe("a guest given room 1", () => {
       *ann(me) {
         yield* promiseARoom(me)
         // Bob went off to room 2 while they talked.
-        expect(story.state.players[1].place.map).toBe("hallway")
+        expect(roomOf(story.state.players[1].place)).toBe("hallway")
         yield* giveFirstKey(me, story, ROOM_1)
         yield* me.waitUntil("there is mud", ({ mud }) => mud.length > 0)
         yield* me.cleanAllMud()
@@ -201,7 +208,7 @@ describe("a guest given another room than they were offered", () => {
       // The friend may not have heard what was said.
       *bob(me) {
         yield* me.waitUntil("Ann is done talking", ({ players }) =>
-          players.some(({ place }) => place.map === "hallway"),
+          players.some(({ place }) => roomOf(place) === "hallway"),
         )
         yield* giveFirstKey(me, story, room)
       },
@@ -271,7 +278,7 @@ describe("a guest given room 2 before it is made up", () => {
         yield* answerComplaint(me, "offerOther")
         // Keys can't be passed on, so Bob gives it to the guest himself.
         yield* me.waitUntil("they are out of the way", ({ guests }) =>
-          guests.every(({ place }) => place.map !== "lobby"),
+          guests.every(({ place }) => roomOf(place) !== "lobby"),
         )
         yield* me.goThroughDoorTo(ROOM_2)
         yield* me.makeUpRoom2()
@@ -307,7 +314,8 @@ describe("a guest sent back to room 2 once it is made up", () => {
     yield* me.waitUntil("the guest is back", guestIs("complain"))
   }
   /** Past the guest, who could otherwise be in front of the door. */
-  const isBobThere = ({ players }: GameState) => players[1].place.map === ROOM_2
+  const isBobThere = ({ players }: GameState) =>
+    roomOf(players[1].place) === ROOM_2
   function* sendBack(me: Person): Script {
     yield* me.goAndTap(theGuest)
     yield* answerComplaint(me, "roomIsReady")
@@ -387,6 +395,7 @@ describe("a guest sent back to room 2 once it is made up", () => {
       },
       *bob(me) {
         yield* me.goAndTap(hookOf(ROOM_1))
+        yield* me.waitUntil("the guest is back", guestIs("complain"))
         yield* me.waitUntil("the guest goes back", (state) => {
           return guestIn(state).wrong !== null && guestIs("walk")(state)
         })
@@ -568,7 +577,7 @@ describe("a guest given room 2 once it is made up", () => {
         yield* me.goTo(doorTo(ROOM_2))
         yield* me.waitUntil(
           "Bob is there",
-          ({ players }) => players[1].place.map === ROOM_2,
+          ({ players }) => roomOf(players[1].place) === ROOM_2,
         )
         yield* giveFirstKey(me, story, ROOM_2)
         yield* thenAnn(me)
@@ -591,10 +600,12 @@ describe("a guest given room 2 once it is made up", () => {
         yield* me.makeBed()
         yield* me.goAndTap(thing("pillow-1"))
         yield* me.goAndTap(thing("tray-1"))
+        yield* me.goAndTap(thing("towels-1"))
       },
+      // The hallway is long, so Ann comes in after the guest, and only has
+      // time for the bottle by the door.
       function* (me) {
         yield* me.goThroughDoorTo(ROOM_2)
-        yield* me.goAndTap(thing("towels-1"))
         yield* me.goAndTap(thing("bottle-1"))
       },
     )
@@ -638,12 +649,21 @@ describe("a guest given room 2 once it is made up", () => {
     const story = new Story(["ann", "bob"])
     raceTheGuest(
       story,
-      (me) => me.makeUpRoom2(),
+      function* (me) {
+        // Through two doorways, the guest takes so long that he would be done
+        // in time if he started at once.
+        yield* me.waitUntil("the guest is in the hallway", (state) => {
+          return roomOf(guestIn(state).place) === "hallway"
+        })
+        yield* me.makeUpRoom2()
+        // At once: its door is so far from the back of the room now that if
+        // he went last, the inn would be quiet long enough for the report.
+        yield* me.goThroughDoorTo("hallway")
+      },
       (me) => makeUpForIt(me, story),
     )
     expect(isMadeUp(story.state)).toBe(true)
     expect(story.state.payments).toEqual(PAID_AND_MOVED)
-    story.play({ bob: (me) => me.goThroughDoorTo("hallway") })
     expectNothingHalfDone(story)
   })
 
@@ -669,7 +689,7 @@ describe("making up room 2", () => {
   const secondsFor = (story: Story) => {
     const steps = [
       story.history.findIndex(({ players }) =>
-        players.some(({ place }) => place.map === ROOM_2),
+        players.some(({ place }) => roomOf(place) === ROOM_2),
       ),
       story.history.findIndex(isMadeUp),
     ]
@@ -677,7 +697,8 @@ describe("making up room 2", () => {
     return (steps[1] - steps[0]) / CONFIG.stepsPerSecond
   }
 
-  it("takes one player who knows where everything is 10 seconds, and two 7", () => {
+  // Its door is at the front now, and the towels at the back.
+  it("takes one player who knows where everything is 12 seconds, and two 7", () => {
     const alone = new Story(["ann"])
     alone.play({
       *ann(me) {
@@ -685,7 +706,7 @@ describe("making up room 2", () => {
         yield* me.makeUpRoom2()
       },
     })
-    expect(Math.round(secondsFor(alone))).toBe(10)
+    expect(Math.round(secondsFor(alone))).toBe(12)
 
     const together = new Story(["ann", "bob"])
     together.play({
@@ -698,6 +719,7 @@ describe("making up room 2", () => {
         yield* me.pickUpAll()
       },
     })
+    // The second comes through the doorway after the first.
     expect(Math.round(secondsFor(together))).toBe(7)
   })
 })
@@ -814,8 +836,9 @@ describe("how the stay of the guest went", () => {
       },
     })
     expect(stayIn(story)).toEqual(stay)
-    // What is long is four times this.
-    expect(Math.round(secondsWaited(story))).toBe(22)
+    // What is long is nearly three times this, with the longer hallway and the
+    // doors to open and walk through.
+    expect(Math.round(secondsWaited(story))).toBe(31)
   })
 
   /** Looks into both rooms and for the key, and stops to think all the time. */

@@ -5,10 +5,12 @@ import { innWorld } from "@/src/sim/rooms"
 import { expect, test } from "@playwright/test"
 import {
   ALL_LIGHT,
-  IN_HALLWAY,
+  BY_HALLWAY_WINDOW,
   CALM_DAWN,
   contrastOf,
   DAWN,
+  inGlassOf,
+  inRoomSpace,
   lookAt,
   MIDDAY,
   momentAt,
@@ -18,7 +20,7 @@ import {
   type Seen,
 } from "./helpers/innView"
 
-const [bedroomWindow] = innWorld.maps["room-2"].windows
+const [bedroomWindow] = innWorld.rooms["room-2"].windows
 
 /** Where light through this spot of a window lands on the floor. */
 const landsAt = (
@@ -34,41 +36,34 @@ const landsAt = (
   return { x: x + shift.x * height, y: 0, z: z + shift.z * height }
 }
 
-/** As far from the lamp beside the window, on its other side. */
-const acrossTheLamp = (spot: SpacePoint): SpacePoint => {
-  const lamp = lampSpots(innWorld.maps.hallway)[2]
-  return { ...spot, x: 2 * lamp.x - spot.x }
-}
-
 // Together, as it is slow to get ready without a graphics card.
 test("the light in the hallway follows the day", async ({ page }) => {
   await openEmptyPage(page)
-  const window = openingOf(innWorld.maps.hallway.windows[1])
-  const { wall, from, to, bottom, top } = window
-  const inWindow = (up: number): SpacePoint => ({
-    x: from + (to - from) * 0.35,
-    y: bottom + (top - bottom) * up,
-    z: wall,
-  })
+  // The one at its west end
+  const window = openingOf(innWorld.rooms.hallway.windows[0])
+  const inWindow = (up: number) => inGlassOf(window, 0.35, up)
   const onFloor = landsAt(MIDDAY, window, 0.75, 0.25)
   // On the bare wall, seen through the light that falls from the window
-  const under = { x: from + (to - from) * 0.75, y: 0.5, z: wall }
+  const under = inGlassOf(window, 0.75, 0)
   const spots = {
     ...{ sky: inWindow(0.85), horizon: inWindow(0.3), hills: inWindow(0.16) },
-    ...{ onFloor, past: landsAt(MIDDAY, window, 1.35, 0.25) },
-    ...{ besideOnFloor: acrossTheLamp(onFloor) },
+    // Just before the light, as past it is the front wall
+    ...{ onFloor, past: landsAt(MIDDAY, window, -0.35, 0.25) },
+    // As far out from the wall, further towards the back wall
+    ...{ besideOnFloor: landsAt(MIDDAY, window, -0.8, 0.25) },
     ...{
-      air: under,
-      besideAir: { ...under, x: lampSpots(innWorld.maps.hallway)[2].x },
+      air: { ...under, y: 0.5 },
+      // On the same wall, between the window and the back wall
+      besideAir: { ...inGlassOf(window, -0.4, 0), y: 0.5 },
     },
     // Around the room: just past the low wall, further off, and far from it
-    nearRoom: { x: 12, y: 0, z: 11.2 },
-    further: { x: 12, y: 0, z: 14 },
-    far: { x: 12, y: 0, z: -1 },
+    nearRoom: inRoomSpace("hallway", { x: 12, y: 0, z: 11.2 }),
+    further: inRoomSpace("hallway", { x: 12, y: 0, z: 14 }),
+    far: inRoomSpace("hallway", { x: 12, y: 0, z: 18 }),
   }
   const look = async (hour: number) => {
-    await showInn(page, momentAt(hour, IN_HALLWAY), ALL_LIGHT)
-    const seen = await lookAt(page, IN_HALLWAY, Object.values(spots))
+    await showInn(page, momentAt(hour, BY_HALLWAY_WINDOW), ALL_LIGHT)
+    const seen = await lookAt(page, BY_HALLWAY_WINDOW, Object.values(spots))
     return Object.fromEntries(
       Object.keys(spots).map((name, index) => [name, seen[index]]),
     ) as Record<keyof typeof spots, Seen>
@@ -110,7 +105,7 @@ test("lamps can be made out on every wall, and light it warmly", async ({
 }) => {
   await openEmptyPage(page)
   const inRoom = innWorld.guestRooms["room-2"].guestDestination
-  const lamps = lampSpots(innWorld.maps["room-2"])
+  const lamps = lampSpots(innWorld.rooms["room-2"])
   const inBathroom = lamps[3]
   const spots = [
     // The brass cap right over the bulb, and the wall on both sides of it

@@ -42,17 +42,17 @@ it("ends their conversation at once, and leaves the guest as they were", () => {
   expect(away.guests).toEqual(game.guests)
   // Ann can talk to them now.
   const { x, y } = game.guests[0].place
-  const ann = { ...game.players[0], place: { map: "lobby", x, y } }
+  const ann = { ...game.players[0], place: { x, y } }
   const tap = { ...NO_INPUT, interactPressed: true }
   const heard = step({ ...away, players: [ann, bobIn(away)] }, BRIEFLY, tap)
   expect(heard.players[0].talk).toEqual({ guest: GUEST, line: "needsRoom" })
 })
 
 it("holds no job going for them", () => {
-  const { x, y } = innWorld.maps["room-2"].fixtures.find(
+  const { x, y } = innWorld.rooms["room-2"].fixtures.find(
     ({ id }) => id === "bed-2",
   )!
-  const place = { map: "room-2", x, y }
+  const place = { x, y }
   const hold = { ...NO_INPUT, interactHeld: true }
   const working = step(withBob({ place, workIn: 0 }), hold, NO_INPUT, 10)
   expect(working.fixtures["bed-2"].work).toBe(10)

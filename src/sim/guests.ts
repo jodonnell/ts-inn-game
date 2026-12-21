@@ -1,15 +1,15 @@
 import type { Config } from "./config"
-import { passageTowards } from "./doors"
+import { doorTapOf, passageTowards } from "./doors"
 import { wrongIn } from "./faults"
 import { shared } from "./shared"
 import type { GameState, Guest, Mud } from "./state"
 import { isTalkedTo } from "./talking"
-import type { Place, World } from "./world"
+import { placeOf, roomAt, type Place, type World } from "./world"
 
 /** What guests see and change as they go about their plans. */
 type Around = Pick<
   GameState,
-  "step" | "players" | "fixtures" | "litter" | "guests" | "mud"
+  "step" | "players" | "fixtures" | "litter" | "doors" | "guests" | "mud"
 >
 
 /** A step of walking in one room: where it ended, and how far that was. */
@@ -33,31 +33,82 @@ const walkTowards = (
   return { end, distance: guestSpeed }
 }
 
+/** Where a guest is after a step towards a goal, and what they did to doors. */
+type Stepped = Walked &
+  Readonly<{
+    place: Place
+    through: Guest["through"]
+    doors: GameState["doors"]
+  }>
+
 /**
- * Walks a step of the way to anywhere in the inn, and says which place that
- * leads to. Nothing is in the way. Going to another room leads through every
- * room between, in front of one door after another. Where no way leads, they
- * stay where they are.
+ * A step towards a goal from a room, straight to it or to the door that is the
+ * first on the way there. Who gets to that door is to go through it next, or
+ * is across at once if it has no doorway, as in a made-up inn of rooms apart.
  */
-const walkToGoal = (
+const walkInRoom = (
   world: World,
   from: Place,
   goal: Place,
   config: Config,
-): Walked & Readonly<{ place: Place }> => {
-  if (from.map === goal.map) {
-    const walked = walkTowards(from, goal, config)
-    return { ...walked, place: walked.end }
+): Walked & Readonly<{ place: Place; through: Guest["through"] }> => {
+  const [here, there] = [roomAt(world, from), roomAt(world, goal)]
+  const walkTo = (to: Place) => {
+    const walked = walkTowards(from, to, config)
+    return { ...walked, place: walked.end, through: undefined }
   }
-  const passage = passageTowards(world, from.map, goal.map)
-  if (!passage) return { end: from, distance: 0, place: from }
+  if (here === there) return walkTo(goal)
+  const passage = passageTowards(world, here, there)
+  if (!passage) return walkTo(from)
   const { at, beyond } = passage
-  const walked = walkTowards(from, at, config)
-  return { ...walked, place: walked.end === at ? beyond : walked.end }
+  const walked = walkTo(at)
+  if (walked.end !== at) return walked
+  const to = roomAt(world, beyond)
+  const door = world.rooms[here].doors.find((each) => each.to.room === to)
+  if (!door?.doorway) return { ...walked, place: beyond }
+  return { ...walked, through: { from: here, to, shut: false } }
 }
 
-const isGuestRoom = ({ guestRooms }: World, map: string) =>
-  Object.hasOwn(guestRooms, map)
+/**
+ * Walks a step of the way to anywhere in the inn. Nothing is in the way but
+ * doors. Going to another room leads through every room between, in front of
+ * one door after another and then through it to in front of it on the other
+ * side. A closed door takes them a step to open, and if they opened it, a step
+ * to shut behind them, once nobody stands in it. Where no way leads, they stay
+ * where they are.
+ */
+const walkToGoal = (
+  world: World,
+  around: Around,
+  { place: from, through }: Guest,
+  goal: Place,
+  config: Config,
+): Stepped => {
+  const { doors } = around
+  const still = { end: from, distance: 0, place: from, through, doors }
+  if (!through) return { ...still, ...walkInRoom(world, from, goal, config) }
+  const door = world.rooms[through.from].doors.find(
+    ({ to }) => to.room === through.to,
+  )!
+  const beyond = placeOf(world.rooms, door.to)
+  if (!doors[door.id]) {
+    const opened = { ...doors, [door.id]: true }
+    return { ...still, through: { ...through, shut: true }, doors: opened }
+  }
+  if (from.x !== beyond.x || from.y !== beyond.y) {
+    const walked = walkTowards(from, beyond, config)
+    return { ...still, ...walked, place: walked.end }
+  }
+  if (!through.shut)
+    return { ...still, ...walkInRoom(world, from, goal, config) }
+  // It is closed only once nobody stands in it.
+  if (!doorTapOf(door, around, config)) return still
+  const shut = { ...doors, [door.id]: false }
+  return { ...still, through: undefined, doors: shut }
+}
+
+const isGuestRoom = ({ guestRooms }: World, room: string) =>
+  Object.hasOwn(guestRooms, room)
 
 /** Whether they walk in this step. Someone talking to them keeps them still. */
 const isWalking = ({ id, plan }: Guest, { players }: Around) =>
@@ -77,7 +128,6 @@ const spotAtDesk = (
     !around.guests.some(
       (guest) =>
         !isWalking(guest, around) &&
-        guest.place.map === spot.map &&
         guest.place.x === spot.x &&
         guest.place.y === spot.y,
     )
@@ -112,7 +162,7 @@ const mudFrom = (
   return {
     // A guest leaves at most one in a step.
     id: `mud-${step}-${id}`,
-    ...{ map: place.map, width: mudPatch.width, height: mudPatch.height },
+    ...{ width: mudPatch.width, height: mudPatch.height },
     x: place.x + Math.round((end.x - place.x) * part) + mudPatch.x,
     y: place.y + Math.round((end.y - place.y) * part) + mudPatch.y,
     work: 0,
@@ -160,20 +210,27 @@ const stepGuest = (
     plan === "walk"
       ? world.guestRooms[room].guestDestination
       : spotAtDesk(world, state, config)
-  const walked = walkToGoal(world, guest.place, goal, config)
-  const { place } = walked
+  const walked = walkToGoal(world, state, guest, goal, config)
+  const { place, through, doors } = walked
   const arrived = plan === "walk" ? "inspect" : "complain"
+  const { through: _, ...rest } = guest
+  void _
   const moved: Guest = {
-    ...guest,
+    ...rest,
+    ...(through && { through }),
     place,
     plan: place === goal ? arrived : plan,
   }
-  if (!guest.wet || isGuestRoom(world, guest.place.map)) return changeTo(moved)
+  const opened = { ...changeTo(moved), doors }
+  if (!guest.wet || isGuestRoom(world, roomAt(world, guest.place))) {
+    return opened
+  }
   const patch = mudFrom(guest, walked, state.step, config)
   const sinceMud =
     guest.sinceMud + walked.distance - (patch ? config.mudEvery : 0)
   return {
-    ...changeTo({ ...moved, sinceMud }),
+    ...opened,
+    guests: changeTo({ ...moved, sinceMud }).guests,
     mud: patch ? [...state.mud, patch] : state.mud,
   }
 }
@@ -187,14 +244,14 @@ export const stepGuests = (
   world: World,
   around: Around,
   config: Config,
-): Pick<GameState, "guests" | "mud"> => {
+): Pick<GameState, "guests" | "mud" | "doors"> => {
   const waiting = shared(
     around.guests,
     around.guests.map((guest) => stepWait(guest, around, config)),
   )
-  const { guests, mud } = waiting.reduce<Around>(
+  const { guests, mud, doors } = waiting.reduce<Around>(
     (state, guest) => stepGuest(world, state, guest, config),
     { ...around, guests: waiting },
   )
-  return { guests, mud }
+  return { guests, mud, doors }
 }

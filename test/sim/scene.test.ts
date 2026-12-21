@@ -151,13 +151,12 @@ describe("play, after the opening scene", () => {
 
 describe("during the opening scene", () => {
   it("nobody walks, opens doors, works or talks", () => {
-    const { entrance } = innWorld.maps["manager-room"].markers
-    const [bed] = innWorld.maps["room-2"].fixtures
-    const atDoor = { map: "manager-room", ...entrance }
+    const { entrance } = innWorld.rooms["manager-room"].markers
+    const [bed] = innWorld.rooms["room-2"].fixtures
     const spots = [
-      atDoor,
+      entrance,
       innWorld.desk,
-      { map: "room-2", x: bed.x + 1600, y: bed.y + bed.height + 1601 },
+      { x: bed.x + 1600, y: bed.y + bed.height + 1601 },
     ]
     for (const place of spots) {
       const state: GameState = {
@@ -230,8 +229,8 @@ describe("skipping the opening scene", () => {
       expect(can).toEqual({ tap: null, hold: null })
     }
     const { desk } = innWorld
-    const { entrance } = innWorld.maps["manager-room"].markers
-    for (const place of [desk, { map: "manager-room", ...entrance }]) {
+    const { entrance } = innWorld.rooms["manager-room"].markers
+    for (const place of [desk, entrance]) {
       const state: GameState = {
         ...start,
         players: [{ id: "ann", place }],

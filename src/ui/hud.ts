@@ -14,7 +14,7 @@ import {
   toldTo,
   type Told,
 } from "@/src/sim/talking"
-import type { World } from "@/src/sim/world"
+import { roomAt, type World } from "@/src/sim/world"
 import type { Pictures } from "./pictures"
 import type { AboutGuest, OtherRoom, TapHint, TextId, Undone } from "./words"
 
@@ -178,18 +178,10 @@ const hintFor = (
         ? { kind: "talk" }
         : { kind: "giveKey", ...named(room) }
     }
-    case "door": {
-      const { map } = tap.door.to
-      if (Object.hasOwn(world.guestRooms, map)) {
-        return { kind: "goIn", ...named(map) }
-      }
-      if (map === world.desk.map) return { kind: "goToLobby" }
-      // Where they all start is their own room. What is left is the hallway.
-      const isHome = world.playerStarts.some((start) => start.map === map)
-      return { kind: isHome ? "goHome" : "goOut" }
-    }
+    case "door":
+      return { kind: tap.opens ? "openDoor" : "closeDoor" }
     case "pickUp": {
-      const { litter } = world.maps[player.place.map]
+      const { litter } = world.rooms[roomAt(world, player.place)]
       const { kind } = litter.find(({ id }) => id === tap.id)!
       return { kind: "pickUp", thing: kind }
     }
@@ -207,7 +199,7 @@ export const hudOf = (
 ): Hud | null => {
   const player = current.players.find(({ id }) => id === playerId)
   if (!player) return null
-  const { map } = player.place
+  const map = roomAt(world, player.place)
   const { tap, hold } = interactionsOf(world, current, player, config)
   const isWorking = hold !== null && player.workIn === 0
   const { night: _, ...clock } = clockAt(playStepAt(current), config)
@@ -232,7 +224,7 @@ export const hudOf = (
         isWorkedOn: work > (before.get(job.id) ?? 0),
       })),
     talking: current.players.flatMap(({ id, place, talk }): Person[] =>
-      talk && id !== playerId && place.map === map
+      talk && id !== playerId && roomAt(world, place) === map
         ? [
             { kind: "player", id },
             { kind: "guest", id: talk.guest },
@@ -240,7 +232,7 @@ export const hudOf = (
         : [],
     ),
     away: current.players.flatMap(({ id, place, away }): Person[] =>
-      away && !scene && id !== playerId && place.map === map
+      away && !scene && id !== playerId && roomAt(world, place) === map
         ? [{ kind: "player", id }]
         : [],
     ),

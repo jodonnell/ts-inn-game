@@ -14,6 +14,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test"
 import {
   ALL_LIGHT,
   contrastOf,
+  inRoomSpace,
   lookAt,
   momentAt,
   openEmptyPage,
@@ -207,16 +208,18 @@ test("the bedroom is dark until the lamps come on, but for the windows", async (
   page,
 }) => {
   await openEmptyPage(page)
-  const { markers } = innWorld.maps["manager-room"]
-  const place = { map: "manager-room", ...markers["by-desk"] }
+  const { markers } = innWorld.rooms["manager-room"]
+  const place = markers["by-desk"]
+  const inside = (point: SpacePoint) => inRoomSpace("manager-room", point)
   const spots = {
-    pillow: { x: 1.5, y: 0.55, z: 4.5 },
-    daybed: { x: 1.6, y: 0.45, z: 8.1 },
-    door: { x: 4.8, y: 1, z: 4 },
-    wall: { x: 3.1, y: 1.75, z: 4 },
-    farWall: { x: 8.8, y: 1.75, z: 4 },
-    floor: { x: 3, y: 0, z: 5.8 },
-    farFloor: { x: 6, y: 0, z: 5.6 },
+    pillow: inside({ x: 1.5, y: 0.55, z: 4.5 }),
+    daybed: inside({ x: 1.6, y: 0.45, z: 7.1 }),
+    // In the low front wall, beside the wall itself
+    door: inside({ x: 3, y: 0.3, z: 8.6 }),
+    wall: inside({ x: 3.1, y: 1.75, z: 4 }),
+    farWall: inside({ x: 8.8, y: 1.75, z: 4 }),
+    floor: inside({ x: 3, y: 0, z: 5.8 }),
+    farFloor: inside({ x: 6, y: 0, z: 5.6 }),
   } satisfies Record<string, SpacePoint>
   const look = async (step: number, playFrom: number | null = null) => {
     const state = momentAt(0, place, { step, playFrom })

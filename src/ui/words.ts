@@ -10,12 +10,12 @@ import type { SaveProblem } from "@/src/save/format"
 import type { BringInProblem } from "@/src/session/menu"
 import type { RoomProblem } from "@/src/session/room"
 
-/** What a tap would do with a guest room or its key. */
-type AboutRoom = "giveKey" | "takeKey" | "returnKey" | "goIn"
+/** What a tap would do with a guest room's key. */
+type AboutRoom = "giveKey" | "takeKey" | "returnKey"
 
 /** What a tap would do, with the number of the room it is about. */
 export type TapHint =
-  | Readonly<{ kind: "talk" | "goHome" | "goOut" | "goToLobby" }>
+  | Readonly<{ kind: "talk" | "openDoor" | "closeDoor" }>
   | Readonly<{
       kind: AboutRoom
       room: string
@@ -300,16 +300,13 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       giveKey: "Give the Room {{room}} key",
       takeKey: "Take the Room {{room}} key",
       returnKey: "Put back the Room {{room}} key",
-      goIn: "Go into Room {{room}}",
-      goHome: "Go into your room",
-      goOut: "Go out to the hallway",
-      goToLobby: "Go to the lobby",
+      openDoor: "Open the door",
+      closeDoor: "Close the door",
     },
     tapMaster: {
       giveKey: "Give the Room {{room}} key, for the master bedroom",
       takeKey: "Take the Room {{room}} key, for the master bedroom",
       returnKey: "Put back the Room {{room}} key, for the master bedroom",
-      goIn: "Go into Room {{room}}, the master bedroom",
     },
     masterBedroom: "Master bedroom",
     pickUp: {
@@ -589,16 +586,13 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       giveKey: "Dar la llave de la habitación {{room}}",
       takeKey: "Tomar la llave de la habitación {{room}}",
       returnKey: "Devolver la llave de la habitación {{room}}",
-      goIn: "Entrar en la habitación {{room}}",
-      goHome: "Entrar en tu habitación",
-      goOut: "Salir al pasillo",
-      goToLobby: "Ir al vestíbulo",
+      openDoor: "Abrir la puerta",
+      closeDoor: "Cerrar la puerta",
     },
     tapMaster: {
       giveKey: "Dar la llave de la habitación {{room}}, la principal",
       takeKey: "Tomar la llave de la habitación {{room}}, la principal",
       returnKey: "Devolver la llave de la habitación {{room}}, la principal",
-      goIn: "Entrar en la habitación {{room}}, la principal",
     },
     masterBedroom: "Habitación principal",
     pickUp: {

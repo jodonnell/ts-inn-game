@@ -1,6 +1,14 @@
 import { innWorld } from "@/src/sim/rooms"
-import { box, buildWorld, type Door, type World } from "@/src/sim/world"
+import {
+  box,
+  buildWorld,
+  doorIdOf,
+  type InnDoor,
+  type RoomMap,
+  type World,
+} from "@/src/sim/world"
 import { CONFIG } from "@/src/sim/config"
+import { inRoom } from "../places"
 
 /*
  * The inn before it had a lobby: guests wait in the hallway, where the key rack
@@ -11,6 +19,8 @@ import { CONFIG } from "@/src/sim/config"
 const bare = buildWorld({
   rooms: {
     hallway: {
+      // Clear of the inn's rooms that it is put with.
+      at: { x: 80, y: 0 },
       width: 34,
       height: 18,
       walls: [
@@ -34,35 +44,46 @@ const bare = buildWorld({
       },
     },
   },
-  playerStarts: [{ map: "hallway", marker: "desk" }],
-  desk: { map: "hallway", marker: "desk" },
+  playerStarts: [{ room: "hallway", marker: "desk" }],
+  desk: { room: "hallway", marker: "desk" },
   guestRooms: {},
 })
 
 const tiles = (count: number) => count * CONFIG.unitsPerTile
+const { hallway } = bare.rooms
 
-/** Two tiles wide in the back wall, from so many on. */
-const doorAt = (x: number, map: string): Door => ({
-  ...box(tiles(x), tiles(6), tiles(2), tiles(1)),
-  to: { map, marker: "entrance" },
+/** Two tiles wide in the back wall, from so many on. They lead nowhere near. */
+const doorAt = (x: number, room: string): InnDoor => ({
+  ...box(hallway.x + tiles(x), hallway.y + tiles(6), tiles(2), tiles(1)),
+  to: { room, marker: "entrance" },
+  id: doorIdOf("hallway", { to: { room, marker: "entrance" } }),
 })
 
-const { hallway } = bare.maps
-const { "room-1": bedroom, "room-2": messyRoom } = innWorld.maps
-const manager = innWorld.maps["manager-room"]
+/** A room of the inn, whose doors meet nothing here. */
+const apart = (room: RoomMap): RoomMap => ({
+  ...room,
+  doors: room.doors.map(({ doorway: _, ...door }) => {
+    void _
+    return door
+  }),
+})
+const bedroom = apart(innWorld.rooms["room-1"])
+const messyRoom = apart(innWorld.rooms["room-2"])
+const manager = innWorld.rooms["manager-room"]
 const { "room-1": one, "room-2": two } = innWorld.guestRooms
 
 const roomWith = (room: typeof one, door: string, hook: number) => ({
   ...room,
-  hallwayEntrance: { map: "hallway", ...hallway.markers[door] },
+  hallwayEntrance: hallway.markers[door],
   keySlot: {
     ...room.keySlot,
-    ...{ map: "hallway", x: tiles(hook), y: tiles(5.5) },
+    room: "hallway",
+    ...inRoom("hallway", { x: tiles(hook), y: tiles(5.5) }, bare),
   },
 })
 
 export const innBefore: World = {
-  maps: {
+  rooms: {
     ...{ "room-1": bedroom, "room-2": messyRoom },
     hallway: {
       ...hallway,
@@ -74,9 +95,10 @@ export const innBefore: World = {
     },
     "manager-room": {
       ...manager,
-      doors: manager.doors.map((door) => ({
+      doors: apart(manager).doors.map((door) => ({
         ...door,
-        to: { map: "hallway", marker: "manager-room-door" },
+        to: { room: "hallway", marker: "manager-room-door" },
+        id: "hallway/manager-room",
       })),
     },
   },

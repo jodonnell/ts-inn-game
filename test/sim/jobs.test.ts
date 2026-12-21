@@ -11,6 +11,7 @@ import {
   type World,
 } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
+import { inRoom } from "../places"
 
 const press = { ...NO_INPUT, interactPressed: true, interactHeld: true }
 const hold = { ...NO_INPUT, interactHeld: true }
@@ -23,16 +24,24 @@ const fixture = (id: string, x: number, workSteps: number): Fixture => ({
   workSteps,
 })
 
+/** The den is to the right of the hall, with a gap. */
+const DEN_X = 100000
+
 /** Jobs of 10 and 4 steps in the hall, and one of 10 in the den. */
 const world: World = {
-  maps: Object.fromEntries(
+  rooms: Object.fromEntries(
     Object.entries({
-      hall: [fixture("cot", 20000, 10), fixture("crib", 24000, 4)],
-      den: [fixture("sofa", 20000, 10)],
-    }).map(([map, fixtures]): [string, RoomMap] => [
-      map,
+      hall: {
+        x: 0,
+        fixtures: [fixture("cot", 20000, 10), fixture("crib", 24000, 4)],
+      },
+      den: { x: DEN_X, fixtures: [fixture("sofa", DEN_X + 20000, 10)] },
+    }).map(([room, { x, fixtures }]): [string, RoomMap] => [
+      room,
       {
         ...{
+          x,
+          y: 0,
           width: 90000,
           height: 60000,
           walls: [],
@@ -49,18 +58,19 @@ const world: World = {
       },
     ]),
   ),
-  playerStarts: [{ map: "hall", x: 5000, y: 5000 }],
-  desk: { map: "hall", x: 5000, y: 5000 },
+  playerStarts: [{ x: 5000, y: 5000 }],
+  desk: { x: 5000, y: 5000 },
   guestRooms: {},
 }
 
-const atCot: Place = { map: "hall", x: 21000, y: 24000 }
-const atCrib: Place = { map: "hall", x: 25000, y: 24000 }
-const atSofa: Place = { map: "den", x: 21000, y: 24000 }
-const nowhere: Place = { map: "hall", x: 60000, y: 24000 }
+const atCot: Place = inRoom("hall", { x: 21000, y: 24000 }, world)
+const atCrib: Place = inRoom("hall", { x: 25000, y: 24000 }, world)
+const atSofa: Place = inRoom("den", { x: 21000, y: 24000 }, world)
+const nowhere: Place = inRoom("hall", { x: 60000, y: 24000 }, world)
 
 const dirt: Mud = {
-  ...{ map: "hall", x: 59000, y: 24000, width: 2400, height: 1200 },
+  ...inRoom("hall", { x: 59000, y: 24000 }, world),
+  ...{ width: 2400, height: 1200 },
   id: "dirt",
   work: 0,
 }
@@ -124,7 +134,7 @@ describe("holding E at a job", () => {
   })
 
   it("removes mud once it is clean, and only that mud", () => {
-    const other = { ...dirt, id: "other", map: "den" }
+    const other = { ...dirt, id: "other", x: DEN_X + dirt.x }
     const start = gameOf(world, { ann: nowhere }, [dirt, other])
     expect(holdFor(world, start, 39, ["ann"]).mud).toEqual([
       { ...dirt, work: 39 },
@@ -143,7 +153,9 @@ describe("holding E at a job", () => {
   })
 
   it("starts on a job walked up to with E already down", () => {
-    const start = gameOf(world, { ann: { map: "hall", x: 14000, y: 21000 } })
+    const start = gameOf(world, {
+      ann: inRoom("hall", { x: 14000, y: 21000 }, world),
+    })
     let state = frozenTick(world, start, { ann: { ...press, moveX: 1 } })
     for (let i = 0; i < 4; i += 1) {
       expect(workIn(state)).toMatchObject({ cot: 0 })
@@ -288,10 +300,10 @@ describe("a job nobody is working on", () => {
 describe("the jobs of the inn", () => {
   // A second is 20 steps.
   it.each<[string, Place, number, number]>([
-    ["bed-1", { map: "room-1", x: 44800, y: 30400 }, 1, 80],
-    ["bed-1", { map: "room-1", x: 44800, y: 30400 }, 2, 40],
-    ["bed-2", { map: "room-2", x: 44500, y: 30400 }, 1, 80],
-    ["bed-2", { map: "room-2", x: 44500, y: 30400 }, 2, 40],
+    ["bed-1", inRoom("room-1", { x: 44800, y: 30400 }), 1, 80],
+    ["bed-1", inRoom("room-1", { x: 44800, y: 30400 }), 2, 40],
+    ["bed-2", inRoom("room-2", { x: 44500, y: 30400 }), 1, 80],
+    ["bed-2", inRoom("room-2", { x: 44500, y: 30400 }), 2, 40],
   ])("%s from %o, by %i, takes %i steps", (id, place, people, steps) => {
     const ids = ["ann", "bob"].slice(0, people)
     const game = gameOf(

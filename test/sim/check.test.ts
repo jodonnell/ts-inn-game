@@ -8,6 +8,7 @@ import {
   type Guest,
   type Report,
 } from "@/src/sim/state"
+import { inRoom } from "../places"
 
 const game = createGame(innWorld, { seed: 1, players: ["ann", "bob"] })
 const [ann, bob] = game.players
@@ -15,7 +16,8 @@ const guest: Guest = {
   ...{ ...game.guests[0], plan: "walk", room: "room-1", waited: 7 },
 }
 const MUD = {
-  ...{ id: "mud-9-soaked-guest", map: "hallway", x: 30_000, y: 25_000 },
+  id: "mud-9-soaked-guest",
+  ...inRoom("hallway", { x: 30_000, y: 25_000 }),
   ...{ width: 2400, height: 1200, work: 3 },
 }
 const payment = { guest: guest.id, room: "room-1", amount: 50 }
@@ -53,6 +55,17 @@ describe("stateOf", () => {
   it("takes a floor on which some things still lie", () => {
     const some = { ...state, litter: { ...state.litter, "tray-1": false } }
     expect(read(copy(some))).toEqual(some)
+  })
+
+  it("takes a guest going through a door", () => {
+    const through = { from: "lobby", to: "hallway", shut: true }
+    const going = { ...state, guests: [{ ...guest, through }] }
+    expect(read(copy(going))).toEqual(going)
+  })
+
+  it("takes an open door", () => {
+    const open = { ...state, doors: { ...state.doors, "hallway/room-1": true } }
+    expect(read(copy(open))).toEqual(open)
   })
 
   it("takes money given back to a guest", () => {
@@ -159,8 +172,12 @@ describe("stateOf", () => {
     ["two players with one id", { players: [ann, bob, ann] }],
     ["a player without a name", withAnn({ id: "" })],
     ["a player with an endless name", withAnn({ id: "a".repeat(65) })],
-    ["a player in no room", at({ map: "attic" })],
-    ["a player in a room of every record", at({ map: "toString" })],
+    // Below the hallway's front wall, left of the lobby, the inn has no room.
+    [
+      "a player in no room",
+      at(inRoom("hallway", { x: 10 * 3200, y: 12 * 3200 })),
+    ],
+    ["a player whose place names its room, as before", at({ map: "lobby" })],
     ["a player far outside", at({ x: 1e9 })],
     ["a player left of everything", at({ x: -9000 })],
     ["a player between two units", at({ y: 18_000.5 })],
@@ -190,6 +207,12 @@ describe("stateOf", () => {
     ["litter missing", { litter: { "tray-1": true } }],
     ["litter there by half", { litter: { ...state.litter, "tray-1": 1 } }],
     ["litter nobody knows", { litter: { ...state.litter, "bed-2": true } }],
+    ["a door missing", { doors: { "hallway/room-1": false } }],
+    ["a door open by half", { doors: { ...state.doors, "hallway/room-1": 1 } }],
+    [
+      "a door nobody knows",
+      { doors: { ...state.doors, "room-1/room-2": true } },
+    ],
     ["a key missing", { keys: { "room-1": "rack" } }],
     ["a key held by a wall", heldBy({ kind: "wall", id: "ann" })],
     ["a key held by nobody here", heldBy({ kind: "player", id: guest.id })],
@@ -210,6 +233,14 @@ describe("stateOf", () => {
     ["a plan nobody has", withGuest({ plan: "dance" })],
     ["a room nobody can have", withGuest({ room: "hallway" })],
     ["a guest who walks to no room", withGuest({ room: null })],
+    [
+      "a guest going through a door to nowhere",
+      withGuest({ through: { from: "lobby", to: "cellar", shut: true } }),
+    ],
+    [
+      "a guest going through a door by half",
+      withGuest({ through: { from: "lobby", to: "hallway", shut: 1 } }),
+    ],
     ["a guest who looked too long", withGuest({ looked: CONFIG.inspectSteps })],
     ["a guest neither wet nor dry", withGuest({ wet: null })],
     ["a room that is wrong in no known way", withGuest({ wrong: "leak" })],
@@ -232,6 +263,7 @@ describe("stateOf", () => {
     ["two guests with one id", { guests: [guest, guest] }],
     ["mud with no size", withMud({ width: 0 })],
     ["mud bigger than the room", withMud({ height: 1e6 })],
+    ["mud in no room", withMud({ x: -9000 })],
     ["mud that is clean", withMud({ work: CONFIG.mudWorkSteps })],
     ["mud twice", { mud: [MUD, MUD] }],
     ["mud with the id of a bed", withMud({ id: "bed-2" })],

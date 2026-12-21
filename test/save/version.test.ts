@@ -50,18 +50,25 @@ const numbers = () => {
   }
 }
 
-/** The size of each room, and a hash of all that people can't walk through. */
+/**
+ * The place of each room in the inn and its size, and a hash of all that people
+ * can't walk through.
+ */
 const rooms = () =>
   Object.fromEntries(
-    Object.entries(innWorld.maps).map(([name, room]) => {
-      const { width, height, walls, furniture, fixtures } = room
+    Object.entries(innWorld.rooms).map(([name, room]) => {
+      const { x, y, width, height, walls, furniture, fixtures } = room
       const solid = hashOf([walls, furniture, fixtures])
-      return [name, `${width} x ${height}, ${solid}`]
+      return [name, `${width} x ${height} at ${x}, ${y}, ${solid}`]
     }),
   )
 
-/** Of version 2 */
+/** Of version 4 */
 const SHAPE = [
+  "doors.hallway/lobby: boolean",
+  "doors.hallway/room-1: boolean",
+  "doors.hallway/room-2: boolean",
+  "doors.lobby/manager-room: boolean",
   "fixtures.bed-1.done: boolean",
   "fixtures.bed-1.work: number",
   "fixtures.bed-2.done: boolean",
@@ -70,13 +77,15 @@ const SHAPE = [
   "guests[].id: string",
   "guests[].looked: number",
   "guests[].moved: boolean",
-  "guests[].place.map: string",
   "guests[].place.x: number",
   "guests[].place.y: number",
   "guests[].plan: string",
   "guests[].room: null",
   "guests[].room: string",
   "guests[].sinceMud: number",
+  "guests[].through.from: string",
+  "guests[].through.shut: boolean",
+  "guests[].through.to: string",
   "guests[].waited: null",
   "guests[].waited: number",
   "guests[].wet: boolean",
@@ -94,7 +103,6 @@ const SHAPE = [
   "litter.tray-1: boolean",
   "mud[].height: number",
   "mud[].id: string",
-  "mud[].map: string",
   "mud[].width: number",
   "mud[].work: number",
   "mud[].x: number",
@@ -106,7 +114,6 @@ const SHAPE = [
   "playFrom: number",
   "players[].away: boolean",
   "players[].id: string",
-  "players[].place.map: string",
   "players[].place.x: number",
   "players[].place.y: number",
   "players[].reads: number",
@@ -142,14 +149,14 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 2,
+    version: 4,
     shape: SHAPE,
     counter: {
-      behind: { height: 6400, width: 22400, x: 3200, y: 16000 },
-      front: { height: 3200, width: 41600, x: 3200, y: 25600 },
-      map: "lobby",
+      behind: { height: 6400, width: 22400, x: 112000, y: 44800 },
+      front: { height: 3200, width: 41600, x: 112000, y: 54400 },
+      room: "lobby",
     },
-    desk: { map: "lobby", x: 16000, y: 27520 },
+    desk: { x: 124800, y: 56320 },
     guestRooms: ["room-1", "room-2"],
     lines: [
       "assigned",
@@ -180,11 +187,11 @@ it("has a new version whenever older saves may not fit any more", () => {
     },
     plans: ["complain", "inspect", "return", "stay", "wait", "walk"],
     rooms: {
-      hallway: "57600 x 35200, 62a0a2e3f4b6",
-      lobby: "51200 x 48000, 5052f9ae2263",
-      "manager-room": "32000 x 32000, e193dcb45e4f",
-      "room-1": "108800 x 57600, c6afbfde2ade",
-      "room-2": "108800 x 57600, a4406f4b0824",
+      hallway: "112000 x 35200 at 0, 32000, 29be48009047",
+      lobby: "51200 x 48000 at 108800, 28800, 7a0d822bd9aa",
+      "manager-room": "32000 x 32000 at 108800, 9600, bd0dc6181037",
+      "room-1": "57600 x 51200 at 0, 0, 6a24f18c1ad5",
+      "room-2": "57600 x 51200 at 54400, 0, 161047e50817",
     },
   })
 })

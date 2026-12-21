@@ -14,7 +14,7 @@ import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState, type Player } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { walk } from "@/src/sim/walking"
-import type { Place } from "@/src/sim/world"
+import { doorIdOf, middleOf, roomAt, type Place } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 
 /*
@@ -36,10 +36,10 @@ const STORY_STEPS = 5 * 60 * CONFIG.stepsPerSecond
 /** What a player does, yielding their input for each step. */
 export type Script = Generator<PlayerInput, void, void>
 
-/** Something to walk up to, known by what E would do there. */
+/** Something to walk up to, known by what E would do there, or by where it is. */
 export type Target = Readonly<{
   name: string
-  isIt: (can: Interactions) => boolean
+  isIt: (can: Interactions, at: Player) => boolean
   /** The rooms it is in now. */
   maps: (state: GameState) => readonly string[]
 }>
@@ -48,22 +48,52 @@ export const hookOf = (room: string): Target => ({
   name: `the hook of ${room}`,
   isIt: ({ tap }) =>
     (tap?.kind === "takeKey" || tap?.kind === "returnKey") && tap.room === room,
-  maps: () => [innWorld.guestRooms[room].keySlot.map],
+  maps: () => [innWorld.guestRooms[room].keySlot.room],
 })
 
 export const theGuest: Target = {
   name: "the guest",
   isIt: ({ tap }) => tap?.kind === "talk",
-  maps: ({ guests }) => guests.map(({ place }) => place.map),
+  maps: ({ guests }) => guests.map(({ place }) => roomAt(innWorld, place)),
 }
 
-export const doorTo = (map: string): Target => ({
-  name: `the door to ${map}`,
-  isIt: ({ tap }) => tap?.kind === "door" && tap.door.to.map === map,
-  maps: () =>
-    Object.keys(innWorld.maps).filter((each) =>
-      innWorld.maps[each].doors.some(({ to }) => to.map === map),
+/** The door to a room, from the room it leads from, to open or close. */
+export const doorTo = (map: string): Target => {
+  const maps = Object.keys(innWorld.rooms).filter((each) =>
+    innWorld.rooms[each].doors.some(({ to }) => to.room === map),
+  )
+  const ids = maps.map((each) =>
+    doorIdOf(each, { to: { room: map, marker: "" } }),
+  )
+  return {
+    name: `the door to ${map}`,
+    isIt: ({ tap }) => tap?.kind === "door" && ids.includes(tap.door),
+    maps: () => maps,
+  }
+}
+
+/** A closed door, to open, from the room it leads from. */
+const toOpen = (from: string, map: string): Target => {
+  const id = doorIdOf(from, { to: { room: map, marker: "" } })
+  return {
+    name: `the closed door to ${map}`,
+    isIt: ({ tap }) => tap?.kind === "door" && tap.door === id && tap.opens,
+    maps: () => [from],
+  }
+}
+
+/** Anywhere in a room, on its floor and out of the doorway. */
+const into = (map: string): Target => ({
+  name: `into ${map}`,
+  isIt: (_, { place }) =>
+    innWorld.rooms[map].floors.some(
+      (floor) =>
+        place.x >= floor.x + CONFIG.playerHalfSize &&
+        place.x <= floor.x + floor.width - CONFIG.playerHalfSize &&
+        place.y >= floor.y + CONFIG.playerHalfSize &&
+        place.y <= floor.y + floor.height - CONFIG.playerHalfSize,
     ),
+  maps: () => [map],
 })
 
 /** One that nobody has made yet. */
@@ -90,13 +120,13 @@ export const someLitter: Target = {
 export const someMud: Target = {
   name: "some mud",
   isIt: ({ hold }) => hold?.type === "mud",
-  maps: ({ mud }) => mud.map(({ map }) => map),
+  maps: ({ mud }) => mud.map((each) => roomAt(innWorld, middleOf(each))),
 }
 
 /** A spot where a tap does one thing and holding does another. */
 export const both = (one: Target, other: Target): Target => ({
   name: `${one.name} and ${other.name} at once`,
-  isIt: (can) => one.isIt(can) && other.isIt(can),
+  isIt: (can, at) => one.isIt(can, at) && other.isIt(can, at),
   maps: (state) =>
     one.maps(state).filter((map) => other.maps(state).includes(map)),
 })
@@ -117,7 +147,7 @@ const routeTo = (
 ): PlayerInput[] | null => {
   type Reached = { at: Player; way: PlayerInput | null; from: Reached | null }
   const isThere = (at: Player) =>
-    target.isIt(interactionsOf(innWorld, state, at, CONFIG))
+    target.isIt(interactionsOf(innWorld, state, at, CONFIG), at)
   const spotOf = ({ place }: Player) =>
     [place.x, place.y]
       .map((each) => Math.round(each / CONFIG.playerSpeed))
@@ -137,7 +167,7 @@ const routeTo = (
       return route
     }
     for (const way of WAYS) {
-      const at = walk(innWorld, reached.at, way, CONFIG)
+      const at = walk(innWorld, state.doors, reached.at, way, CONFIG)
       if (seen.has(spotOf(at))) continue
       seen.add(spotOf(at))
       queue.push({ at, way, from: reached })
@@ -146,8 +176,14 @@ const routeTo = (
   return null
 }
 
-const describePlace = ({ map, x, y }: Place) =>
-  `${map} at ${x / CONFIG.unitsPerTile}, ${y / CONFIG.unitsPerTile}`
+const describePlace = (place: Place) => {
+  const room = roomAt(innWorld, place)
+  const { x, y } = innWorld.rooms[room]
+  const [right, down] = [place.x - x, place.y - y].map(
+    (each) => each / CONFIG.unitsPerTile,
+  )
+  return `${room} at ${right}, ${down}`
+}
 
 /** A player to write a script for. */
 export class Person {
@@ -196,25 +232,44 @@ export class Person {
    */
   *goTo(target: Target): Script {
     const maps = target.maps(this.story.state)
-    if (!maps.includes(this.self.place.map) && maps.length > 0) {
+    const here = roomAt(innWorld, this.self.place)
+    if (!maps.includes(here) && maps.length > 0) {
       yield* this.goThroughDoorTo(maps[0])
     }
+    yield* this.walkUpTo(target)
+  }
+
+  /**
+   * Walks until E would act on the target, in the room they are in, or until
+   * what they walk for is over, as a door opens or closes on the way.
+   */
+  private *walkUpTo(target: Target, isOver = () => false): Script {
     const isThere = () =>
-      target.isIt(interactionsOf(innWorld, this.story.state, this.self, CONFIG))
+      target.isIt(
+        interactionsOf(innWorld, this.story.state, this.self, CONFIG),
+        this.self,
+      )
     const started = this.story.state.step
-    while (!isThere()) {
+    while (!isThere() && !isOver()) {
       if (this.story.state.step - started > PATIENCE_STEPS) {
         this.giveUp(`walking to ${target.name}`)
       }
       const route = routeTo(this.story.state, this.self, target)
       if (!route) return this.giveUp(`looking for a way to ${target.name}`)
-      for (const way of route) yield way
+      for (const way of route) {
+        if (isOver()) return
+        yield way
+      }
     }
   }
 
   /** Presses E and lets go again, with a choice if the screen shows some. */
   private *press(choice: ChoiceId | null): Script {
     yield* this.pause(REACTION_STEPS)
+    yield* this.pressNow(choice)
+  }
+
+  private *pressNow(choice: ChoiceId | null): Script {
     const held = { ...NO_INPUT, interactHeld: true }
     yield { ...held, interactPressed: true, choice }
     for (let i = 1; i < TAP_STEPS; i += 1) yield held
@@ -230,15 +285,40 @@ export class Person {
     yield* this.tap()
   }
 
-  /** Through every door on the way to a room. */
+  /**
+   * Through every door on the way to a room, opening each that is closed, and
+   * leaving it open. Who sees a door open, as someone else opens it, doesn't
+   * press E on it, but walks through. One shut on the way is opened again.
+   */
   *goThroughDoorTo(map: string): Script {
-    while (this.self.place.map !== map) {
-      const here = this.self.place.map
-      const next = passageTowards(innWorld, here, map)?.beyond.map
+    const roomOf = () => roomAt(innWorld, this.self.place)
+    const started = this.story.state.step
+    while (roomOf() !== map) {
+      const here = roomOf()
+      const beyond = passageTowards(innWorld, here, map)?.beyond
+      const next = beyond && roomAt(innWorld, beyond)
       if (next === undefined) return this.giveUp(`finding a way to ${map}`)
-      yield* this.goAndTap(doorTo(next))
-      expect(this.self.place.map).toBe(next)
+      const id = doorIdOf(here, { to: { room: next, marker: "" } })
+      const isOpen = () => this.story.state.doors[id]
+      const inside = into(next)
+      while (!inside.isIt(this.can(), this.self)) {
+        if (this.story.state.step - started > PATIENCE_STEPS) {
+          this.giveUp(`going through the door to ${next}`)
+        }
+        if (isOpen()) {
+          yield* this.walkUpTo(inside, () => !isOpen())
+          continue
+        }
+        yield* this.walkUpTo(toOpen(here, next), isOpen)
+        yield* this.pause(REACTION_STEPS)
+        if (!isOpen()) yield* this.pressNow(null)
+      }
     }
+  }
+
+  /** What E would do for them now. */
+  private can() {
+    return interactionsOf(innWorld, this.story.state, this.self, CONFIG)
   }
 
   /** Holds E until something is so, and lets go. */
@@ -291,7 +371,7 @@ export class Person {
   /**
    * Cleans all the mud, the nearest first and one room after another. If a
    * friend finishes a patch beside a door just before this player presses E on
-   * it, the press goes through the door instead. Then they come back, as anyone
+   * it, the press opens or closes the door instead. Then they go on, as anyone
    * would.
    */
   *cleanAllMud(): Script {
@@ -309,7 +389,7 @@ export class Person {
 
 /** Leaves the bedroom, where everyone starts, and goes on with the script. */
 function* fromTheLobby(me: Person, script: (me: Person) => Script): Script {
-  if (me.self.place.map === "manager-room") {
+  if (roomAt(innWorld, me.self.place) === "manager-room") {
     yield* me.goThroughDoorTo("lobby")
   }
   yield* script(me)

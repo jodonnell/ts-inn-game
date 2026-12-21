@@ -1,5 +1,5 @@
 import type { Guest } from "./state"
-import type { World } from "./world"
+import { roomAt, type World } from "./world"
 
 /** The guests who are there when a game starts: one walk-in, wet from the storm. */
 export const openingGuests = ({ desk }: World): readonly Guest[] => [
@@ -23,10 +23,12 @@ export const openingGuests = ({ desk }: World): readonly Guest[] => [
  * through its doors, in the manager's room and the hallway. Guest rooms are too
  * far off.
  */
-export const hearsBell = (
-  { maps, desk, guestRooms }: World,
-  map: string,
-): boolean =>
-  map === desk.map ||
-  (!Object.hasOwn(guestRooms, map) &&
-    maps[map].doors.some(({ to }) => to.map === desk.map))
+export const hearsBell = (world: World, room: string): boolean => {
+  const { rooms, desk, guestRooms } = world
+  const lobby = roomAt(world, desk)
+  return (
+    room === lobby ||
+    (!Object.hasOwn(guestRooms, room) &&
+      rooms[room].doors.some(({ to }) => to.room === lobby))
+  )
+}

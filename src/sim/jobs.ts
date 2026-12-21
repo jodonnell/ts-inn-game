@@ -1,7 +1,7 @@
 import type { Config } from "./config"
 import { shared } from "./shared"
 import type { FixtureState, GameState, Mud } from "./state"
-import type { Fixture, Rect, World } from "./world"
+import { middleOf, roomAt, type Fixture, type Rect, type World } from "./world"
 
 /** Something to work on: a bed of the world, or mud. */
 export type Job = Rect &
@@ -18,14 +18,14 @@ export type Job = Rect &
 export const jobsIn = (
   world: World,
   state: GameState,
-  map: string,
+  room: string,
   config: Config,
 ): Job[] => [
-  ...world.maps[map].fixtures
+  ...world.rooms[room].fixtures
     .filter(({ id }) => !state.fixtures[id].done)
     .map((fixture) => ({ ...fixture, work: state.fixtures[fixture.id].work })),
   ...state.mud
-    .filter((mud) => mud.map === map)
+    .filter((mud) => roomAt(world, middleOf(mud)) === room)
     .map(({ id, x, y, width, height, work }) => ({
       ...{ id, x, y, width, height, work },
       type: "mud" as const,
@@ -64,7 +64,7 @@ export const stepJobs = (
     fixtures: shared(
       fixtures,
       Object.fromEntries(
-        Object.values(world.maps).flatMap((room) =>
+        Object.values(world.rooms).flatMap((room) =>
           room.fixtures.map((fixture) => [fixture.id, stepFixture(fixture)]),
         ),
       ),

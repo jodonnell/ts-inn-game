@@ -1,5 +1,11 @@
 import { CONFIG, type Config } from "@/src/sim/config"
-import type { Place, Rect, RoomMap, World } from "@/src/sim/world"
+import {
+  roomAt,
+  type Place,
+  type Rect,
+  type RoomMap,
+  type World,
+} from "@/src/sim/world"
 import { flatten, type View, type WindowSize } from "./camera"
 import { toSpace } from "./space"
 
@@ -57,7 +63,7 @@ export const viewFrom = (
   const width = Math.max(1, window.width)
   const height = Math.max(1, window.height)
   const pixelsPerTile = Math.min(width / SHOWN.width, height / SHOWN.height)
-  const room = drawnPart(world.maps[place.map], config)
+  const room = drawnPart(world.rooms[roomAt(world, place)], config)
   const corner = (x: number, y: number, up = 0) =>
     flatten(toSpace({ x, y }, up, config))
   const east = room.x + room.width

@@ -11,7 +11,7 @@ import type { PlayerInput } from "./input"
 import { keyCarriedBy } from "./keys"
 import { isInReach, isWithin } from "./reach"
 import type { GameState, Guest, KeyHolder, Payment, Player } from "./state"
-import type { Place, Rect, World } from "./world"
+import { roomAt, type Place, type Rect, type World } from "./world"
 
 type Talk = NonNullable<Player["talk"]>
 
@@ -92,16 +92,19 @@ export const toldTo = (
 }
 
 /** The counter that a guest waits in front of, if they do. */
-export const counterOf = ({ counter }: World, { place, plan }: Guest) =>
-  (plan === "wait" || plan === "complain") &&
-  counter?.map === place.map &&
-  isWithin(place, counter.front)
+export const counterOf = (world: World, { place, plan }: Guest) => {
+  const { counter } = world
+  return (plan === "wait" || plan === "complain") &&
+    counter?.room === roomAt(world, place) &&
+    isWithin(place, counter.front)
     ? counter
     : null
+}
 
 /** Whether someone there stands behind the counter. */
-export const isBehindCounter = ({ counter }: World, { map, x, y }: Place) =>
-  counter?.map === map && isWithin({ x, y }, counter.behind)
+export const isBehindCounter = (world: World, place: Place) =>
+  world.counter?.room === roomAt(world, place) &&
+  isWithin(place, world.counter.behind)
 
 /** Whether a guest waits at the counter that someone stands behind. */
 const isAcross = (world: World, from: Place, guest: Guest) =>
@@ -119,7 +122,8 @@ export const talkTapsFrom = (
 ): (Rect & Readonly<{ tap: TalkTap }>)[] =>
   guests.flatMap((guest) => {
     const { id, place } = guest
-    if (place.map !== from.map || isTalkedTo(players, id)) return []
+    const isElsewhere = roomAt(world, place) !== roomAt(world, from)
+    if (isElsewhere || isTalkedTo(players, id)) return []
     const body = bodyOf(guest, config)
     return isInReach(from, body, config) || isAcross(world, from, guest)
       ? [{ ...body, tap: { kind: "talk", guest: id } }]

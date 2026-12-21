@@ -7,15 +7,18 @@ import {
   doorOf,
   getPicture,
   getPlace,
+  getRoom,
   getState,
   goAroundDesk,
   goBackToLobby,
   goBehindDesk,
+  goIntoRoom,
   goOutToHallway,
   goToHallway,
   goToLobby,
   hookOf,
   pickUp,
+  roomOf,
   skipScene,
   startNewGame,
   takeKey,
@@ -53,13 +56,18 @@ test("walks up the screen and opens a door with E", async ({ page }) => {
     .toBeLessThan(start.x - 1000)
   await page.keyboard.up("ArrowUp")
   const beside = (await getPlace(page))!
-  expect(beside).toMatchObject({ map: "hallway" })
+  expect(roomOf(beside)).toBe("hallway")
   expect(beside.y).toBeLessThan(start.y - 1000)
 
   // They may have gone past the door by now.
-  await walkTo(page, doorOf("room-1"), "Go into Room 1")
+  await walkTo(page, doorOf("room-1"), "Open the door")
   await page.keyboard.press("e")
-  await expect.poll(() => getPlace(page)).toMatchObject({ map: "room-1" })
+  await expect
+    .poll(async () => (await getState(page)).doors["hallway/room-1"])
+    .toBe(true)
+  await expect(page.getByText("Close the door")).toBeVisible()
+  // And then they can walk in.
+  await goIntoRoom(page, "room-1")
 })
 
 test("draws the inn, and what changes in it", async ({ page }) => {
@@ -70,7 +78,7 @@ test("draws the inn, and what changes in it", async ({ page }) => {
   await startNewGame(page)
   await skipScene(page)
   await goToHallway(page)
-  await walkTo(page, doorOf("room-1"), "Go into Room 1")
+  await walkTo(page, doorOf("room-1"), "Open the door")
   // Only the inn: the clock over it goes on by itself.
   await page.addStyleTag({ content: ".ui { display: none }" })
 
@@ -98,9 +106,7 @@ test("draws the inn, and what changes in it", async ({ page }) => {
   expect(walked).toBeLessThan(0.1)
 
   // They may have gone past the door by now.
-  await walkTo(page, doorOf("room-1"), "Go into Room 1")
-  await page.keyboard.press("e")
-  await expect.poll(() => getPlace(page)).toMatchObject({ map: "room-1" })
+  await goIntoRoom(page, "room-1")
   expect(differenceOf(hallway, await getPicture(page))).toBeGreaterThan(0.3)
 })
 
@@ -219,9 +225,10 @@ test("greets the guest and gives them a key, by keyboard", async ({ page }) => {
 
   await page.keyboard.press("e")
   await expect(page.getByRole("heading")).toBeHidden()
-  // They go to their room, leaving mud, which holding E cleans up.
+  // They go to their room, leaving mud, which holding E cleans up. They walk
+  // through every door, and open it, which takes them longer than 15 seconds.
   await expect
-    .poll(async () => (await getState(page)).guests[0].plan, { timeout: 15000 })
+    .poll(async () => (await getState(page)).guests[0].plan, { timeout: 30000 })
     .toBe("stay")
   const { mud } = await getState(page)
   await goAroundDesk(page)
@@ -289,8 +296,14 @@ test("hangs a key back, and moves a guest who complains to the other room", asyn
   expect(await getKeys()).toEqual({ "room-1": guest, "room-2": "rack" })
   await page.keyboard.press("e")
   await expect
-    .poll(async () => (await getState(page)).guests[0], { timeout: 30000 })
-    .toMatchObject({ plan: "stay", place: { map: "room-1" } })
+    .poll(
+      async () => {
+        const [guest] = (await getState(page)).guests
+        return guest && { plan: guest.plan, room: roomOf(guest.place) }
+      },
+      { timeout: 30000 },
+    )
+    .toEqual({ plan: "stay", room: "room-1" })
 })
 
 test("picks the marked choice with Tab, Down and Enter", async ({ page }) => {
@@ -396,16 +409,13 @@ test("rings the bell in the opening scene, and rustles only for what is picked u
   await skipScene(page)
   const bells = await soundsStarted(page)
 
-  expect(await getPlace(page)).toMatchObject({ map: "manager-room" })
+  expect(await getRoom(page)).toBe("manager-room")
   await goToHallway(page)
-  await walkTo(page, doorOf("room-2"), "Go into Room 2, the master bedroom")
-  await expect(
-    page.getByText("Go into Room 2, the master bedroom"),
-  ).toBeVisible()
+  await walkTo(page, doorOf("room-2"), "Open the door")
+  await expect(page.getByText("Open the door")).toBeVisible()
   // Skipping the scene left no bell to ring later.
   expect(await soundsStarted(page)).toEqual(bells)
-  await page.keyboard.press("e")
-  await expect.poll(() => getPlace(page)).toMatchObject({ map: "room-2" })
+  await goIntoRoom(page, "room-2")
   // Nothing in there makes a sound by itself.
   await page.waitForTimeout(1500)
   expect(await soundsStarted(page)).toEqual(bells)

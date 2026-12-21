@@ -2,7 +2,7 @@ import { Color, Group, Mesh, Scene } from "three"
 import { minuteOfDayAt } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { createGame } from "@/src/sim/state"
-import type { World } from "@/src/sim/world"
+import { middleOf, type World } from "@/src/sim/world"
 import { createActor, type Doing } from "./acting"
 import { keyIn } from "./crowd"
 import { daylightAt } from "./daylight"
@@ -16,6 +16,7 @@ import { makePeopleShapes } from "./people"
 import { POSE_NAMES, toolAt } from "./poses"
 import { buildRoom } from "./room"
 import { createShine } from "./shine"
+import { toSpace } from "./space"
 import type { OwnSpot } from "./stance"
 import { createSurfaces } from "./surfaces"
 import { KEY_COLORS, keyShape, mop, mopHandle } from "./things"
@@ -61,16 +62,22 @@ const COLUMNS = { from: 1.7, apart: 1.27 }
 type Poser = Shown &
   Readonly<{ who: number; x: number; z: number; heading: number }>
 
-/** Who stands where on a page, counting from 1. The last is as far as it goes. */
-export const planPoses = (wanted: number): Poser[] => {
+/**
+ * Who stands where on a page, counting from 1. The last is as far as it goes.
+ * Rows and columns are in tiles from the hallway's corner.
+ */
+export const planPoses = (world: World, wanted: number): Poser[] => {
   const page = Math.min(PAGES, Math.max(1, wanted || 1))
+  const corner = toSpace(world.rooms.hallway)
   return SHOWN.slice((page - 1) * ON_A_PAGE, page * ON_A_PAGE).flatMap(
     (shown, i) =>
       PEOPLE.flatMap((person, who) =>
         ROWS.map((row) => ({
           ...{ ...shown, ...row, who },
           name: `${person}: ${shown.name}`,
-          x: COLUMNS.from + (i * PEOPLE.length + who) * COLUMNS.apart,
+          x:
+            corner.x + COLUMNS.from + (i * PEOPLE.length + who) * COLUMNS.apart,
+          z: corner.z + row.z,
         })),
       ),
   )
@@ -80,7 +87,7 @@ export const planPoses = (wanted: number): Poser[] => {
 const PACE = (CONFIG.playerSpeed * CONFIG.stepsPerSecond) / CONFIG.unitsPerTile
 
 export const createPoseScene = (world: World, page: number): InnScene => {
-  const { hallway } = world.maps
+  const { hallway } = world.rooms
   const scene = new Scene()
   const outside = new Color()
   scene.background = outside
@@ -107,7 +114,7 @@ export const createPoseScene = (world: World, page: number): InnScene => {
     mop: new Mesh(tools.mop, material),
     handle: new Mesh(tools.handle, material),
   })
-  const posers = planPoses(page).map((poser) => {
+  const posers = planPoses(world, page).map((poser) => {
     const cloth = surfaces.makeMaterial()
     lights.light(cloth)
     const figure = createFigure(shapes[poser.who], cloth)
@@ -130,7 +137,7 @@ export const createPoseScene = (world: World, page: number): InnScene => {
 
   return {
     scene,
-    show({ current, alpha }, playerId, reducedMotion = false) {
+    show({ current, alpha }, _playerId, reducedMotion = false) {
       const step = current.step + alpha
       const daylight = daylightAt(minuteOfDayAt(step, CONFIG))
       lights.follow(daylight)
@@ -159,7 +166,8 @@ export const createPoseScene = (world: World, page: number): InnScene => {
         figure.mesh.updateWorldMatrix(true, true)
         if (poser.carrying) keyIn(figure, poser.carrying, key.position)
       }
-      return current.players.find(({ id }) => id === playerId)?.place
+      // Whatever room the player is in, the line-up is in the hallway.
+      return middleOf(hallway.floors[0])
     },
     showEverything() {},
     setQuality: ({ plain }) => lights.setPlain(plain),

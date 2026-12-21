@@ -1,18 +1,21 @@
+import { CONFIG } from "@/src/sim/config"
 import type { Place } from "@/src/sim/world"
 
 /**
  * Where to draw someone who was at one place in the last state, if they were
  * there at all, and is at another now. `alpha` is how far the frame is from the
- * one to the other, from 0 to 1. Going to another map is never smoothed.
+ * one to the other, from 0 to 1. Nobody walks a tile in a step, so a jump that
+ * long, as through a door, is never smoothed.
  */
 export const placeBetween = (
   previous: Place | undefined,
   current: Place,
   alpha: number,
 ): Place =>
-  previous?.map === current.map
+  previous &&
+  Math.hypot(current.x - previous.x, current.y - previous.y) <=
+    CONFIG.unitsPerTile
     ? {
-        map: current.map,
         x: previous.x + (current.x - previous.x) * alpha,
         y: previous.y + (current.y - previous.y) * alpha,
       }

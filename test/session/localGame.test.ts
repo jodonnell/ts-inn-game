@@ -138,19 +138,22 @@ describe("a game on this computer", () => {
   })
 
   it("tells each player's controls what they are being told", () => {
-    // She walks east into the lobby and to the guest, and then presses E.
+    // She walks east to the lobby, opens its door, goes down to line up with
+    // it, through it and to the guest, and then presses E.
     const ana = playerWho()
     const ben = playerWho()
     const game = newGame({ ana, ben })
     ana.takeInput.mockImplementation(() => {
       const { step } = game.getFrame().current
-      if (step === 60 || step >= 70) {
+      if (step === 126 || step >= 164) {
         return { ...NO_INPUT, interactPressed: true }
       }
-      return { ...NO_INPUT, moveX: 1, moveY: step > 60 ? -1 : 0 }
+      if (step <= 126) return { ...NO_INPUT, moveX: 1 }
+      if (step <= 132) return { ...NO_INPUT, moveY: 1 }
+      return { ...NO_INPUT, moveX: 1, moveY: step > 156 ? -1 : 0 }
     })
     game.start()
-    for (let i = 0; i < 71; i += 1) frame(STEP_MS)
+    for (let i = 0; i < 165; i += 1) frame(STEP_MS)
     expect(game.getFrame().current.players[0].talk?.line).toBe("needsRoom")
     expect(ana.takeInput).toHaveBeenLastCalledWith(null)
     frame(STEP_MS)

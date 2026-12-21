@@ -4,20 +4,18 @@ import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState, type Player } from "@/src/sim/state"
 import type { Place } from "@/src/sim/world"
+import { inRoom } from "../places"
 
 /*
  * Moments of a game in the real inn, for what is shown over it.
  */
 
 /** A spot in a room, in tiles. */
-export const at = (map: string, x: number, y: number): Place => ({
-  map,
-  x: x * CONFIG.unitsPerTile,
-  y: y * CONFIG.unitsPerTile,
-})
+export const at = (room: string, x: number, y: number): Place =>
+  inRoom(room, { x: x * CONFIG.unitsPerTile, y: y * CONFIG.unitsPerTile })
 
 /** Near the first door, which is all there is to use. */
-export const BY_DOOR = at("hallway", 4, 7.5)
+export const BY_DOOR = at("hallway", 9, 7.5)
 /** Near the guest, and nothing else. */
 export const BY_GUEST = at("lobby", 6.3, 8.9)
 /** Across the desk from the guest. */
@@ -25,7 +23,7 @@ export const BEHIND_DESK = at("lobby", 5, 6.5)
 export const BY_HOOK_1 = at("lobby", 6, 4.6)
 export const BY_HOOK_2 = at("lobby", 7.3, 4.6)
 /** Near nothing. */
-export const IN_HALLWAY = at("hallway", 8, 9.3)
+export const IN_HALLWAY = at("hallway", 18, 9.3)
 export const IN_LOBBY = at("lobby", 10, 11)
 export const IN_ROOM_2 = at("room-2", 9, 12)
 /** In front of the manager's door, which is all there is to use. */
@@ -37,7 +35,7 @@ export const BY_BED = at("room-2", 13.875, 9.875)
 
 /** A patch of mud in front of the first door, and near it. */
 export const MUD = {
-  ...at("hallway", 3.6, 7.2),
+  ...at("hallway", 8.6, 7.2),
   ...{ id: "mud-1", width: 2400, height: 1200, work: 0 },
 }
 

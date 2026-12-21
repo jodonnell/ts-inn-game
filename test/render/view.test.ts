@@ -5,20 +5,26 @@ import { viewFrom, WALL_HEIGHT, WALL_THICKNESS } from "@/src/render/view"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { NO_SCENERY } from "@/src/sim/world"
+import { inRoom } from "../places"
 import type { Place, RoomMap, World } from "@/src/sim/world"
 
 const tiles = (count: number) => count * CONFIG.unitsPerTile
 
-/** A room with a wall a tile wide around it, from its corner and of this size in tiles. */
-const walledRoom = (width: number, height: number): RoomMap => {
+/**
+ * A room with a wall a tile wide around it, of this size in tiles, with its
+ * corner this many tiles east of the inn's.
+ */
+const walledRoom = (east: number, width: number, height: number): RoomMap => {
   const wall = (x: number, y: number, w: number, h: number) => ({
-    x: tiles(x),
+    x: tiles(east + x),
     y: tiles(y),
     width: tiles(w),
     height: tiles(h),
   })
   return {
-    // There is unused space on the map beside it, as on the inn's maps.
+    x: tiles(east),
+    y: 0,
+    // There is unused space in the room beside it, as in the inn's rooms.
     width: tiles(width + 30),
     height: tiles(height + 30),
     walls: [
@@ -41,14 +47,16 @@ const walledRoom = (width: number, height: number): RoomMap => {
 
 const world: World = {
   ...innWorld,
-  maps: { ...innWorld.maps, big: walledRoom(60, 60), small: walledRoom(8, 6) },
+  // Far to the east of the inn's own rooms
+  rooms: {
+    ...innWorld.rooms,
+    big: walledRoom(200, 60, 60),
+    small: walledRoom(400, 8, 6),
+  },
 }
 
-const at = (map: string, x: number, y: number): Place => ({
-  map,
-  x: tiles(x),
-  y: tiles(y),
-})
+const at = (room: string, x: number, y: number): Place =>
+  inRoom(room, { x: tiles(x), y: tiles(y) }, world)
 
 const desktop = { width: 1920, height: 1080 }
 const narrow = { width: 390, height: 844 }
@@ -151,9 +159,9 @@ describe("the view of a player", () => {
     "shows every bedroom whole in a %s window, without moving",
     (_, window) => {
       for (const map of ["room-1", "room-2", "manager-room"]) {
-        const { floors, markers } = innWorld.maps[map]
+        const { floors, markers } = innWorld.rooms[map]
         const [first, ...others] = Object.values(markers).map((marker) =>
-          viewFrom(innWorld, { map, ...marker }, window),
+          viewFrom(innWorld, marker, window),
         )
         for (const other of others) expect(other).toEqual(first)
         for (const { x, y, width, height } of floors) {
@@ -187,13 +195,15 @@ describe("the view of a player", () => {
     /** How far a step takes them across the screen, but for rounding. */
     const { x: right, y: down } = flatten(toSpace({ x: step, y: 0 }))
     const most = { x: right + 1e-9, y: down + 1e-9 }
-    for (const [map, { floors }] of Object.entries(innWorld.maps)) {
+    for (const { floors } of Object.values(innWorld.rooms)) {
       for (const floor of floors) {
+        // Its far edges are not on it, and may be in the room next door.
+        const last = { x: floor.width - 1, y: floor.height - 1 }
         for (const share of [0, 0.5, 1]) {
-          const y = floor.y + floor.height * share
+          const y = floor.y + last.y * share
           let before: ReturnType<typeof viewFrom> | undefined
-          for (let x = floor.x; x <= floor.x + floor.width; x += step) {
-            const view = viewFrom(innWorld, { map, x, y }, window)
+          for (let x = floor.x; x <= floor.x + last.x; x += step) {
+            const view = viewFrom(innWorld, { x, y }, window)
             // All of them, with room to spare for what is over their head
             const feet = toScreen(view, toSpace({ x, y }))
             const head = toScreen(view, toSpace({ x, y }, 1.6))
@@ -222,9 +232,9 @@ describe("the view of a player", () => {
     ["a laptop", { width: 1440, height: 900 }],
     ["a small one", { width: 1280, height: 720 }],
   ])("has all of the front desk as one comes out to it, on %s", (_, window) => {
-    const { maps, desk, guestRooms } = innWorld
-    const { markers, doors, furniture, frontDoor } = maps.lobby
-    const out = { map: "lobby", ...markers["manager-room-door"] }
+    const { rooms, desk, guestRooms } = innWorld
+    const { markers, doors, furniture, frontDoor } = rooms.lobby
+    const out = markers["manager-room-door"]
     const view = viewFrom(innWorld, out, window)
     const counter = furniture.find(({ kind }) => kind === "desk")!
     const hooks = Object.values(guestRooms).map(({ keySlot }) => keySlot)
@@ -257,7 +267,8 @@ describe("the view of a player", () => {
         window,
       )
       expect(pixelsPerTile).toBeGreaterThan(0)
-      expect(centre.x).toBeCloseTo(0)
+      // In line with the middle of the room
+      expect(centre.x).toBeCloseTo(flatten(toSpace(at("big", 30, 30))).x)
       expect(Number.isFinite(centre.y)).toBe(true)
     }
   })

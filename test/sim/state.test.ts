@@ -4,12 +4,13 @@ import { seedRandom } from "@/src/sim/random"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame } from "@/src/sim/state"
 import { isStuck } from "@/src/sim/walking"
-import { box } from "@/src/sim/world"
+import { box, roomAt } from "@/src/sim/world"
+import { inRoom } from "../places"
 
 const starts = innWorld.playerStarts
 
 describe("createGame", () => {
-  it("starts at step 0, with one player in the manager's room, every key on the rack, a guest at the desk, and no mud or payments", () => {
+  it("starts at step 0, with one player in the manager's room, every key on the rack, every door closed, a guest at the desk, and no mud or payments", () => {
     expect(createGame(innWorld, { seed: 7, players: ["ann"] })).toEqual({
       step: 0,
       playFrom: 0,
@@ -24,11 +25,17 @@ describe("createGame", () => {
         ...{ "bottle-1": true, "tray-1": true },
       },
       keys: { "room-1": "rack", "room-2": "rack" },
+      doors: {
+        "hallway/room-1": false,
+        "hallway/room-2": false,
+        "hallway/lobby": false,
+        "lobby/manager-room": false,
+      },
       mud: [],
       guests: [
         {
           id: "soaked-guest",
-          place: { map: "lobby", x: 16000, y: 27520 },
+          place: inRoom("lobby", { x: 16000, y: 27520 }),
           plan: "wait",
           room: null,
           asked: false,
@@ -47,10 +54,10 @@ describe("createGame", () => {
 
   it("has everything on the floor of any room lie there", () => {
     const cup = { ...box(1, 1, 1, 1), id: "cup", kind: "tray" } as const
-    const { maps } = innWorld
-    const lobby = { ...maps.lobby, litter: [cup] }
-    const hallway = { ...maps.hallway, litter: [{ ...cup, id: "mug" }] }
-    const world = { ...innWorld, maps: { lobby, hallway } }
+    const { rooms } = innWorld
+    const lobby = { ...rooms.lobby, litter: [cup] }
+    const hallway = { ...rooms.hallway, litter: [{ ...cup, id: "mug" }] }
+    const world = { ...innWorld, rooms: { lobby, hallway } }
     const { litter } = createGame(world, { seed: 7, players: ["ann"] })
     expect(litter).toEqual({ cup: true, mug: true })
   })
@@ -84,7 +91,9 @@ describe("createGame", () => {
   it("starts each player where they can walk", () => {
     const players = ["ann", "bob", "cid", "dee", "eve"]
     for (const { place } of createGame(innWorld, { seed: 7, players }).players)
-      expect(isStuck(place, innWorld.maps[place.map], CONFIG)).toBe(false)
+      expect(
+        isStuck(place, innWorld.rooms[roomAt(innWorld, place)], CONFIG),
+      ).toBe(false)
   })
 
   it("refuses two players with the same id", () => {
