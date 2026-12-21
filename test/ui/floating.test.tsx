@@ -2,13 +2,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { render } from "@testing-library/react"
 import { toScreen } from "@/src/render/camera"
+import { hookOf } from "@/src/render/handing"
 import { bedsIn } from "@/src/render/inBed"
 import { toSpace } from "@/src/render/space"
+import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import {
   Floating,
   HEAD_HEIGHT,
+  MARK_HEIGHTS,
   overManager,
+  overMark,
   overPerson,
   placeBy,
   underJob,
@@ -103,6 +107,36 @@ describe("what things are put over", () => {
     const spot = underJob(MUD)(picture)!
     expect(spot.x).toBeCloseTo(corner(0.5, 0.5).x)
     expect(spot.y).toBeCloseTo(corner(1, 1).y)
+  })
+})
+
+describe("a mark over what E would act on", () => {
+  const picture = pictureOf(gameWith({ ann: { place: BY_DOOR } }))
+  const { view } = picture
+
+  it("is over the head of a guest", () => {
+    const guest = { kind: "guest", id: "soaked-guest" } as const
+    expect(overMark(guest)(picture)).toEqual(overPerson(guest)(picture))
+  })
+
+  it("is over the middle of a thing, as high as it is", () => {
+    const [door] = innWorld.rooms.hallway.doors
+    const middle = { x: door.x + door.width / 2, y: door.y + door.height / 2 }
+    expect(
+      overMark({ kind: "door", id: door.id, area: door })(picture),
+    ).toEqual(toScreen(view, toSpace(middle, MARK_HEIGHTS.door)))
+    expect(MARK_HEIGHTS.mud).toBeLessThan(MARK_HEIGHTS.bed)
+  })
+
+  it("is just over the hook a key hangs on", () => {
+    const { keySlot } = innWorld.guestRooms["room-1"]
+    const hook = hookOf(keySlot, CONFIG)
+    const spot = overMark({ kind: "hook", id: "room-1", area: keySlot })(
+      picture,
+    )
+    expect(spot).toEqual(
+      toScreen(view, { ...hook, y: hook.y + MARK_HEIGHTS.hook }),
+    )
   })
 })
 

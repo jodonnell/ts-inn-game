@@ -378,7 +378,21 @@ describe("what is shown over the game", () => {
     expect(hints()).toEqual([])
   })
 
-  it("tells screen readers the hint, which nothing floats over anyone for", async () => {
+  it("marks what E would act on, which only the hint tells screen readers", async () => {
+    const marks = () => [...document.querySelectorAll(".floating > .mark")]
+    await mount(gameWith({ ann: { place: IN_HALLWAY } }))
+    expect(marks()).toHaveLength(0)
+    await show(gameWith({ ann: { place: BY_DOOR } }, { mud: [MUD] }))
+    expect(marks()).toHaveLength(2)
+    expect(marks().map((each) => each.getAttribute("aria-hidden"))).toEqual([
+      "true",
+      "true",
+    ])
+    await show(gameWith({ ann: { place: BY_DOOR, workIn: 0 } }, { mud: [MUD] }))
+    expect(marks()).toHaveLength(0)
+  })
+
+  it("tells screen readers the hint, which no words float over anyone for", async () => {
     const container = await mount(gameWith({ ann: { place: IN_HALLWAY } }))
     // It has to be there before its text, or that may not be read out.
     const hint = container.querySelector(".hint")
@@ -386,7 +400,7 @@ describe("what is shown over the game", () => {
     await show(gameWith({ ann: { place: BY_DOOR } }, { mud: [MUD] }))
     expect(container.querySelector(".hint")).toBe(hint)
     expect(hint?.children).toHaveLength(2)
-    expect(container.querySelector(".floating")).toBeNull()
+    expect(container.querySelector(".floating")?.textContent).toBe("")
     expect(container.querySelector("kbd")).toBeNull()
   })
 

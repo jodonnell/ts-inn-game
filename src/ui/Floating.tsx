@@ -5,12 +5,14 @@ import {
   type WindowSize,
 } from "@/src/render/camera"
 import type { Picture } from "@/src/render/gameView"
+import { hookOf } from "@/src/render/handing"
 import { bedsIn, headOf, inBedAt } from "@/src/render/inBed"
 import { placeBetween } from "@/src/render/smoothing"
 import { toSpace } from "@/src/render/space"
 import type { GameState } from "@/src/sim/state"
 import type { Rect, World } from "@/src/sim/world"
-import type { Person } from "./hud"
+import { CONFIG } from "@/src/sim/config"
+import type { Mark, Person } from "./hud"
 import { useEachPicture, type Pictures } from "./pictures"
 
 /** The point in the window that something is by, or null to hide it. */
@@ -62,6 +64,29 @@ export const underJob =
     const front = { x: x + width / 2 + ahead, y: y + height / 2 + ahead }
     return toScreen(view, toSpace(front))
   }
+
+/**
+ * How high marks are over the floor, in tiles: about the top of each thing. Over
+ * a hook it is how far above the hook.
+ */
+export const MARK_HEIGHTS: Readonly<
+  Record<Exclude<Mark["kind"], "guest">, number>
+> = { door: 1.3, hook: 0.2, litter: 0.35, bed: 0.75, mud: 0.1 }
+
+/** Over what E would act on: a guest's head, or the middle of a thing. */
+export const overMark = (mark: Mark): Anchor => {
+  if (mark.kind === "guest") return overPerson(mark)
+  const { kind, area } = mark
+  if (kind === "hook") {
+    const hook = hookOf(area, CONFIG)
+    const over = { ...hook, y: hook.y + MARK_HEIGHTS.hook }
+    return ({ view }) => toScreen(view, over)
+  }
+  const { x, y, width, height } = area
+  const middle = { x: x + width / 2, y: y + height / 2 }
+  const over = toSpace(middle, MARK_HEIGHTS[kind])
+  return ({ view }) => toScreen(view, over)
+}
 
 /**
  * The top left corner of something of this size: over or under the point, in

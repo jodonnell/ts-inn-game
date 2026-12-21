@@ -546,6 +546,26 @@
   max-width: calc(100% - 16px);
 }
 
+/* A small diamond of light over what E would act on. */
+.mark {
+  width: 0.7em;
+  height: 0.7em;
+  margin: 0 0.35em 0.6em;
+  border: 2px solid var(--paper);
+  border-radius: 0.15em;
+  background: #f5c35b;
+  box-shadow:
+    0 0 0.5em 0.15em rgb(255 214 120 / 70%),
+    0 1px 3px rgb(30 18 12 / 45%);
+  rotate: 45deg;
+}
+
+@keyframes mark-bob {
+  to {
+    translate: 0 -0.25em;
+  }
+}
+
 /* For screen readers only, which skip what isn't displayed at all. */
 .hint {
   position: absolute;
@@ -957,6 +977,10 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .mark {
+    animation: mark-bob 1.6s ease-in-out infinite alternate;
+  }
+
   .conversation {
     animation: conversation-opens 0.14s ease-out;
   }
