@@ -419,10 +419,31 @@ export const goThrough = async (
 export const goToLobby = (page: Page, playerId = "p1") =>
   goThrough(page, "manager-room", "lobby", playerId)
 
+/**
+ * The guest at the desk asks whoever comes by first, and a door can't be opened
+ * while they do. So if they ask this player, room 1 is offered, and the guest
+ * waits for its key.
+ */
+const answerIfAsked = async (page: Page, playerId: string) => {
+  const talkOf = async () =>
+    (await getState(page)).players.find(({ id }) => id === playerId)?.talk
+  const isAsked = await expect
+    .poll(async () => (await talkOf())?.line ?? null, { timeout: 1000 })
+    .toMatch(/^needsRoom/)
+    .then(() => true)
+    .catch(() => false)
+  if (!isAsked) return
+  await page.keyboard.press("1")
+  await expect.poll(talkOf, { timeout: 15_000 }).toBeUndefined()
+}
+
 /** From where a new game starts, through the lobby, out to the hallway. */
 export const goToHallway = async (page: Page, playerId = "p1") => {
   await goToLobby(page, playerId)
   await goAroundDesk(page, playerId)
+  // In front of the door, the guest at the desk can hear them.
+  await walkTo(page, frontOf("lobby", "hallway"), null, playerId)
+  await answerIfAsked(page, playerId)
   await goOutToHallway(page, playerId)
 }
 

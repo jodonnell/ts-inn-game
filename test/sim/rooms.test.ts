@@ -4,7 +4,12 @@ import { NO_INPUT } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { isInReach, isWithin } from "@/src/sim/reach"
 import { innWorld } from "@/src/sim/rooms"
-import { createGame, type GameState, type Player } from "@/src/sim/state"
+import {
+  createGame,
+  type GameState,
+  type Guest,
+  type Player,
+} from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { isStuck, isStuckIn } from "@/src/sim/walking"
 import {
@@ -539,7 +544,12 @@ describe("what a press does behind the desk", () => {
         ...{ area: keySlot, tap: { kind: "takeKey", room } },
       })),
     ]
-    for (const guests of [started.guests, []]) {
+    // One who was answered, as one who wasn't would ask whoever comes by.
+    const answered = started.guests.map((guest): Guest => ({
+      ...guest,
+      answer: "given",
+    }))
+    for (const guests of [answered, []]) {
       for (const { area, tap } of areas) {
         for (let share = 0; share <= 1; share += 1 / 8) {
           const from = { x: Math.round(area.x + share * area.width), y: out.y }

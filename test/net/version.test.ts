@@ -11,30 +11,27 @@ import type {
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT } from "@/src/sim/input"
 import { innWorld } from "@/src/sim/rooms"
-import {
-  doorTo,
-  hookOf,
-  someLitter,
-  Story,
-  theBed,
-  theGuest,
-} from "../sim/play"
+import { doorTo, hookOf, someLitter, Story, theBed } from "../sim/play"
 
 /** A game in which a bit of everything happens. */
 const playAll = () => {
   const story = new Story(["ann", "bob"])
   story.play({
     *ann(me) {
-      yield* me.goAndTap(theGuest)
+      yield* me.meetTheGuest()
       yield* me.hear("needsRoom")
       yield* me.answer("offerRoom1")
       yield* me.hearOut("willWait")
       yield* me.goAndTap(hookOf("room-2"))
-      yield* me.goAndTap(theGuest)
+      yield* me.meetTheGuest()
       yield* me.hearOut("assigned")
       yield* me.waitUntil("they complain", ({ guests }) =>
         guests.some(({ plan }) => plan === "complain"),
       )
+      yield* me.meetTheGuest()
+      yield* me.hear("complaint")
+      yield* me.answer("getItReady")
+      yield* me.hearOut("willWaitUntilReady")
       yield* me.cleanAllMud()
     },
     *bob(me) {
@@ -81,5 +78,5 @@ it("has a new version whenever the game isn't the same any more", () => {
     { version: VERSION, game },
     "Two windows with and without this change can't play together. Raise " +
       "VERSION in src/net/hello.ts, and put both here",
-  ).toEqual({ version: 14, game: "5ef8ca87fd36" })
+  ).toEqual({ version: 15, game: "38a6b8dfb8fc" })
 })

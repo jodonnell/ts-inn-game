@@ -21,9 +21,14 @@ import {
 const ABOUT = { paid: 50, gotBack: 0, wrong: "bed" } as const
 const OTHER = { room: "1", back: 40 }
 const lineIds = Object.keys(DIALOGUE) as LineId[]
-const choiceIds = Object.values(DIALOGUE).flatMap(({ choices }) =>
-  choices.map(({ id }) => id),
-)
+// A short question has the same answers as its long one.
+const choiceIds = [
+  ...new Set(
+    Object.values(DIALOGUE).flatMap(({ choices }) =>
+      choices.map(({ id }) => id),
+    ),
+  ),
+]
 
 describe.each(LOCALES)("the words in %s", (locale) => {
   const words = createWords(locale)
@@ -33,8 +38,8 @@ describe.each(LOCALES)("the words in %s", (locale) => {
       ...lineIds.map((id) => words.line(id, ABOUT)),
       ...choiceIds.map((id) => words.choice(id, OTHER)),
     ]
-    expect(all).toHaveLength(19)
-    expect(new Set(all).size).toBe(19)
+    expect(all).toHaveLength(21)
+    expect(new Set(all).size).toBe(21)
     // A missing one would show its key.
     for (const text of all) expect(text).toMatch(/^\S+ .+[.?]$/)
   })

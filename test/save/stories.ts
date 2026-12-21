@@ -7,7 +7,6 @@ import {
   someLitter,
   Story,
   theBed,
-  theGuest,
   type Person,
   type Script,
 } from "../sim/play"
@@ -27,24 +26,24 @@ export const hears =
     players.some(({ talk }) => talk?.line === line)
 
 function* giveRoom2(me: Person): Script {
-  yield* me.goAndTap(theGuest)
+  yield* me.meetTheGuest()
   yield* me.hear("needsRoom")
   yield* me.answer("offerRoom1")
   yield* me.hearOut("willWait")
   yield* me.goAndTap(hookOf("room-2"))
-  yield* me.goAndTap(theGuest)
+  yield* me.meetTheGuest()
   yield* me.hearOut("assigned")
 }
 
 /** The guest comes back from room 2, and gets room 1. */
 function* moveToRoom1(me: Person): Script {
   yield* me.waitUntil("the guest is back", planIs("complain"))
-  yield* me.goAndTap(theGuest)
+  yield* me.meetTheGuest()
   yield* me.hear("complaint")
   yield* me.answer("offerOther")
   yield* me.hearOut("willWait")
   yield* me.goAndTap(hookOf("room-1"))
-  yield* me.goAndTap(theGuest)
+  yield* me.meetTheGuest()
   yield* me.hearOut("reassigned")
   yield* me.waitUntil("the guest has settled in", planIs("stay"))
   yield* me.cleanAllMud()
@@ -88,6 +87,11 @@ export const playTogether = (world?: World) => {
       yield* closeReport(me)
     },
     *bob(me) {
+      // The guest asks him first, as he passes on his way.
+      yield* me.meetTheGuest()
+      yield* me.hear("needsRoom")
+      yield* me.answer("offerRoom1")
+      yield* me.hearOut("willWait")
       yield* me.goThroughDoorTo("room-2")
       yield* me.goTo(theBed)
       yield* me.holdUntil("Ann is done talking", hears("willWait"))

@@ -230,10 +230,16 @@ describe("skipping the opening scene", () => {
     }
     const { desk } = innWorld
     const { entrance } = innWorld.rooms["manager-room"].markers
+    // The guest has nothing to ask, so only E could start a talk at the desk.
+    const guests = start.guests.map((guest) => ({
+      ...guest,
+      answer: "given" as const,
+    }))
     for (const place of [desk, entrance]) {
       const state: GameState = {
         ...start,
         players: [{ id: "ann", place }],
+        guests,
       }
       const [, begun] = run(state, 1, { ann: pressing })
       expect(begun.playFrom).toBe(1)

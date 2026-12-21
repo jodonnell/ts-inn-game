@@ -284,3 +284,29 @@
   waits for an answer? Default: as before, only the talk.
 - (6) An answer that offers another room isn't shown if its talk is over before it has been said (by walking
   off), as the room can't be named then. Default: so.
+- (7) A guest who was left with no answer asks again, in short, of any free player within 3 tiles: another player
+  who stood by all along is asked at once. Should they wait until someone comes back from out of earshot?
+  Default: no memory of who left; the talk only ends out of earshot, so the one who left is asked again only on
+  coming back.
+- (7) A player who brings a key that the guest can have isn't asked, so that E gives it as before. Should the
+  guest ask them too, and the key be given only after an answer? Default: not asked.
+- (7) A guest who was answered ("I'll wait here", "I'll get it ready") never speaks first again until they set
+  off for a room, even once their room is ready. Should a complaining guest ask again when it is? Default: no;
+  E at them still gives the complaint and its answers.
+- (7) Passing the desk now has the guest ask, and while they talk E goes only to the talk (item 5), so a door
+  can't be opened and a key can't be taken until one answers or walks 8 tiles off. The hooks are about 5 tiles
+  from the desk. Is that too much until item 8's Q? Default: as it is.
+- (7) `heardAt` measures with `Math.hypot`, which `guests.ts` notes may differ between browsers, and it still
+  ends a talk out of earshot (item 5). Who is asked goes by whole numbers instead. Should `heardAt` too?
+  Default: left as it is.
+- (7) `test/session/online.test.ts`: the wandering player now stops to turn the guest away, so the walks get 70 s
+  instead of 60 to reach every room, and "hardly ever corrects them when 150 ms become more and less" uses dice
+  seed 4 instead of 5. Its limit of one step off already failed for about a quarter of seeds before this item.
+  Default: so.
+- (7) Patience (`waited`) starts when a guest first speaks to anyone who passes within 3 tiles, which is earlier
+  than the first press of E was before. Item 8 says "I'll be right with you" keeps patience "as it is now".
+  Default: so, from the first time they speak.
+- (7) A press of E that was still waiting to be a tap or a hold (beside mud) when a guest speaks up is spent: it
+  does nothing once the talk ends. Should someone holding E to work not be asked until they let go? Default:
+  they are asked, and the press is spent.
+

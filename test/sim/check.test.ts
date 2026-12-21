@@ -95,6 +95,21 @@ describe("stateOf", () => {
     },
   )
 
+  it.each(["none", "given"] as const)(
+    "takes a guest at the desk whose answer is %s",
+    (answer) => {
+      const guests = [{ ...guest, plan: "complain", wrong: "bed", answer }]
+      const talk = {
+        guest: guest.id,
+        line: "complaintAgain",
+        since: state.step,
+      }
+      const players = [{ ...ann, talk }, bob]
+      const asking = { ...state, guests, players } as const
+      expect(read(copy(asking))).toEqual(asking)
+    },
+  )
+
   const REPORT: Report = {
     ...{ earned: 50, undone: ["room-2"] },
     stay: {
@@ -203,6 +218,12 @@ describe("stateOf", () => {
     ["a talk with nobody", withTalk({ guest: "x" })],
     ["a line nobody says", withTalk({ line: "constructor" })],
     ["a complaint of somebody who has none", withTalk({ line: "complaint" })],
+    [
+      "a short complaint of somebody who has none",
+      withTalk({ line: "complaintAgain" }),
+    ],
+    ["an answer at the desk by half", withGuest({ answer: "maybe" })],
+    ["an answer kept by a guest who set off", withGuest({ answer: "given" })],
     ["a line said from no step", withTalk({ since: undefined })],
     ["a line said from a step to come", withTalk({ since: state.step + 1 })],
     ["a line said from before any step", withTalk({ since: -1 })],

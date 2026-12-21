@@ -92,8 +92,12 @@ describe("the answers to a complaint", () => {
     expect(answering(full, "offerOther").players).toBe(full.players)
     const next = answering(hearing("complaint"), "offerOther")
     expect(next.players[0].talk?.line).toBe("willWait")
-    // They keep waiting, with the key they have, until they are given another.
-    expect([next.guests, next.keys]).toEqual([[guest], KEYS])
+    // They keep waiting, with the key they have, until they are given another,
+    // and have nothing more to ask meanwhile.
+    expect([next.guests, next.keys]).toEqual([
+      [{ ...guest, answer: "given" }],
+      KEYS,
+    ])
   })
 })
 
@@ -109,7 +113,7 @@ describe("a guest who is told that their room is ready", () => {
   it("goes back to it once they have said so, with the key they have", () => {
     const told = answering(hearing("complaint", READY), "roomIsReady")
     expect(told.players[0].talk?.line).toBe("willLookAgain")
-    expect(told.guests).toEqual([guest])
+    expect(told.guests).toEqual([{ ...guest, answer: "given" }])
     const next = heardOut(innWorld, told, "ann")
     expect(next.players[0].talk).toBeUndefined()
     expect(next.guests[0]).toMatchObject({
@@ -133,8 +137,12 @@ describe("a guest who is told that their room is ready", () => {
   it.each<[Partial<Guest>, Partial<Guest>]>([
     [{ plan: "stay" }, {}],
     // Talked to, they start to count how long they wait: from the step the
-    // talk ends, when nobody talks to them any more.
-    [{ plan: "wait", room: null, wrong: null, waited: null }, { waited: 1 }],
+    // talk ends, when nobody talks to them any more. Answered, they have
+    // nothing more to ask.
+    [
+      { plan: "wait", room: null, wrong: null, waited: null, answer: "given" },
+      { waited: 1 },
+    ],
   ])("only goes if they were complaining: %#", (change, after) => {
     const guests = [{ ...guest, ...change }]
     const state = hearing("willLookAgain", { guests })

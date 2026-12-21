@@ -401,18 +401,23 @@ test("rings the bell in the opening scene, creaks each door that opens, and rust
   await walkTo(page, doorOf("room-2"), "Open the door")
   await expect(page.getByText("Open the door")).toBeVisible()
   // Skipping the scene left no bell to ring later. The manager's door and the
-  // lobby's were opened on the way.
+  // lobby's were opened on the way. The guest asked on the way, and was
+  // answered, in voices.
+  const unvoiced = async () =>
+    (await soundsStarted(page)).filter((each) => each !== VOICE)
   const opened = [...bells, CREAK, CREAK]
-  await expect.poll(() => soundsStarted(page)).toEqual(opened)
+  await expect.poll(unvoiced).toEqual(opened)
+  const heard = await soundsStarted(page)
+  expect(heard).toContain(VOICE)
   await goIntoRoom(page, "room-2")
-  await expect.poll(() => soundsStarted(page)).toEqual([...opened, CREAK])
+  await expect.poll(() => soundsStarted(page)).toEqual([...heard, CREAK])
   // Nothing in there makes a sound by itself.
   await page.waitForTimeout(1500)
-  expect(await soundsStarted(page)).toEqual([...opened, CREAK])
+  expect(await soundsStarted(page)).toEqual([...heard, CREAK])
   await pickUp(page, "towels")
   await expect
     .poll(() => soundsStarted(page))
-    .toEqual([...opened, CREAK, RUSTLE])
+    .toEqual([...heard, CREAK, RUSTLE])
 })
 
 test("babbles in the guest's voice as their words type out", async ({

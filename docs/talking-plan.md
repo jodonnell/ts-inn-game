@@ -133,13 +133,26 @@ can be played as before.
         sentence would give way to a next, and E does nothing meanwhile. "Go on" is gone. The guest's next line
         starts as the answer does, as before.
 
-- [ ] 7 **Guests speak first.** A guest with something to say starts with the nearest player who comes within 3
+- [x] 7 **Guests speak first.** A guest with something to say starts with the nearest player who comes within 3
       tiles and isn't talking to anyone. One who was left with no answer says only the short question again, from
       `words.ts`: "A room, please?", "My room isn't ready."
 
       - With two players coming at once, the one nearer at that tick, then the one first in `players`.
       - E at a guest still starts a talk, for answering them. A key is still given by walking up to a guest with
         it and pressing E, as now.
+      - Built: who has something to say is a guest at the desk, waiting for a room or complaining, who hasn't been
+        answered there: `answer` of the guest, saved and checked (saves go to version 8), is `given` once someone
+        picks an answer, `none` once someone walks out of earshot while answers show, and is dropped when they set
+        off for a room. `speakUp` in `src/sim/talking.ts` starts each one, after the step's presses, with the
+        nearest free player within `earshot.allTiles`, by the square of the distance in whole units, in their
+        room or one an open door joins to it, as `heardAt` would have it; whoever talks, reads the report or is
+        away isn't free. A press of E still waiting to be a tap or a hold is spent when a guest speaks up. A player who carries a key the guest can have isn't
+        asked, so that E gives it. No more is remembered of who walked off: a talk ends unanswered only out of
+        earshot, so the guest starts again, in short, only when someone is within 3 tiles again, which may be
+        another player who was near all along. The short lines `needsRoomAgain` and `complaintAgain` have the
+        same answers as the long ones. One who was answered ("I'll wait here") says nothing by themselves, and E
+        at them is as before. The story tests now let the guest speak first, and whoever goes by the desk first
+        answers them, as one can't open a door or take a key while a guest talks to them.
 
 - [ ] 8 **"I'll be right with you."** Q, while a guest is talking to you, says "I'll be right with you" over your
       head, in your voice, for everyone. It ends the talk, and you keep walking. Ignoring a guest now counts

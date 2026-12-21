@@ -15,7 +15,7 @@ import { createGame, type GameState } from "@/src/sim/state"
 import { roomAt } from "@/src/sim/world"
 import type { Asked } from "@/src/sim/report"
 import { createFakeChannels } from "../net/fakeChannel"
-import { hookOf, Person, theGuest, type Script } from "../sim/play"
+import { hookOf, Person, type Script } from "../sim/play"
 import { fakeFrames, setVisibility } from "./fakeFrames"
 import { fakeLink } from "./fakeLink"
 import { told } from "./told"
@@ -261,7 +261,14 @@ describe("two windows", () => {
 
   it("give a key to one of two who reach for it in the same step", async () => {
     const { one, two } = await openBoth()
-    // Along the hallway, through the doors on the way, and up to the rack
+    // The guest asks whoever passes, so one answers first. Then both go along
+    // the hallway, through the doors on the way, and up to the rack.
+    one.follow(function* (me) {
+      yield* me.meetTheGuest()
+      yield* me.answer("offerRoom1")
+      yield* me.hearOut("willWait")
+    })
+    playOut(one, two)
     for (const each of [one, two])
       each.follow((me) => me.goTo(hookOf("room-1")))
     playOut(one, two)
@@ -282,7 +289,7 @@ describe("two windows", () => {
   it("tell the controls what the player is being told", async () => {
     const { one, two } = await openBoth()
     // Along the hallway, through its door, and up to the guest in the lobby
-    two.follow((me) => me.goAndTap(theGuest))
+    two.follow((me) => me.meetTheGuest())
     playOut(one, two)
     play(2, one, two)
     expect(playerIn(two.state(), "p2").talk?.line).toBe("needsRoom")

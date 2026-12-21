@@ -110,9 +110,11 @@ const isReason = keyOf<Reason>({
 
 /**
  * Whoever waits has no room yet, and only who gave up on theirs comes back.
+ * Only who is at the desk has an answer there, or none.
  * Nobody gets a room before somebody has talked to them.
  */
-const isLikely = ({ plan, room, wrong, waited }: Guest) => {
+const isLikely = ({ plan, room, wrong, waited, answer }: Guest) => {
+  if (answer && plan !== "wait" && plan !== "complain") return false
   if (plan === "wait") return room === null && wrong === null
   const isBack = plan === "return" || plan === "complain"
   return room !== null && waited !== null && !(isBack && wrong === null)
@@ -179,6 +181,7 @@ export const stateOf = (
     wet: isBoolean,
     sinceMud: whole(0, config.mudEvery - 1),
     waited: orNull(whole(0, config.longWaitSteps)),
+    answer: maybe(keyOf<NonNullable<Guest["answer"]>>({ none: 0, given: 0 })),
     disturbed: maybe(isTrue),
     through: maybe(
       where(
@@ -290,7 +293,9 @@ export const stateOf = (
     new Set(talkedTo).size === talkedTo.length &&
     // They say what was wrong, so something must have been.
     players.every(
-      ({ talk }) => talk?.line !== "complaint" || !content.has(talk.guest),
+      ({ talk }) =>
+        (talk?.line !== "complaint" && talk?.line !== "complaintAgain") ||
+        !content.has(talk.guest),
     ) &&
     // Who reads the report has one, and talks to nobody meanwhile.
     players.every(

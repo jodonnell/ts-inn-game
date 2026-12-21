@@ -101,6 +101,13 @@ export type Guest = Readonly<{
    */
   waited: number | null
   /**
+   * Whether what they want at the desk has been answered this time: `given`
+   * once someone has, and `none` once someone walked off from their question
+   * without. It is missing until somebody has talked to them about it, and
+   * again once they set off for a room.
+   */
+  answer?: "none" | "given"
+  /**
    * Somebody came into their room after they had settled in. It is missing until
    * then, and stays.
    */

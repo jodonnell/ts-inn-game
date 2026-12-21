@@ -261,12 +261,19 @@ export class Person {
 
   /**
    * Walks until E would act on the target, in the room they are in, or until
-   * what they walk for is over, as a door opens or closes on the way.
+   * what they walk for is over, as a door opens or closes on the way. A guest
+   * who starts talking to them on the way stops them, as E would go to the
+   * talk then: a script must see to that first.
    */
   private *walkUpTo(target: Target, isOver = () => false): Script {
     const isThere = () => target.isIt(this.can(), this.self, this.world)
     const started = this.story.state.step
+    const wasTalking = this.self.talk !== undefined
     while (!isThere() && !isOver()) {
+      if (this.isAskedOnTheWay()) return
+      if (this.self.talk && !wasTalking) {
+        this.giveUp(`walking to ${target.name}, as a guest talked to them`)
+      }
       if (this.story.state.step - started > PATIENCE_STEPS) {
         this.giveUp(`walking to ${target.name}`)
       }
@@ -302,6 +309,33 @@ export class Person {
   }
 
   /**
+   * Walks up to the guest and talks to them: they may start by themselves as
+   * the player comes near, and if they don't, E does.
+   */
+  *meetTheGuest(): Script {
+    const isTalking = () => this.self.talk !== undefined
+    const maps = theGuest.maps(this.story.state, this.world)
+    this.isMeeting = true
+    try {
+      if (!isTalking() && !maps.includes(roomAt(this.world, this.self.place))) {
+        yield* this.goThroughDoorTo(maps[0])
+      }
+      yield* this.walkUpTo(theGuest, isTalking)
+    } finally {
+      this.isMeeting = false
+    }
+    if (!isTalking()) yield* this.tap()
+  }
+
+  /** They are on their way to meet the guest, who may speak first. */
+  private isMeeting = false
+
+  /** The guest they go to meet has started talking to them on the way. */
+  private isAskedOnTheWay() {
+    return this.isMeeting && this.self.talk !== undefined
+  }
+
+  /**
    * Through every door on the way to a room, opening each that is closed, and
    * leaving it open. Who sees a door open, as someone else opens it, doesn't
    * press E on it, but walks through. One shut on the way is opened again.
@@ -310,6 +344,7 @@ export class Person {
     const roomOf = () => roomAt(this.world, this.self.place)
     const started = this.story.state.step
     while (roomOf() !== map) {
+      if (this.isAskedOnTheWay()) return
       const here = roomOf()
       const beyond = passageTowards(this.world, here, map)?.beyond
       const next = beyond && roomAt(this.world, beyond)
@@ -318,6 +353,7 @@ export class Person {
       const isOpen = () => this.story.state.doors[id]
       const inside = into(next)
       while (!inside.isIt(this.can(), this.self, this.world)) {
+        if (this.isAskedOnTheWay()) return
         if (this.story.state.step - started > PATIENCE_STEPS) {
           this.giveUp(`going through the door to ${next}`)
         }

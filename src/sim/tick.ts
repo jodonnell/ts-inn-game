@@ -13,9 +13,11 @@ import { stepScene } from "./scene"
 import { shared } from "./shared"
 import type { GameState, Player } from "./state"
 import {
+  answer,
   hushed,
   letChoose,
   sendBack,
+  speakUp,
   startTalk,
   stepTalk,
   turnAway,
@@ -114,6 +116,10 @@ const settle = (
       switch (did.kind) {
         case "talk":
           return startTalk(current, player.id, did.guest, step + 1, config)
+        case "answered":
+          return answer(current, did.guest, "given")
+        case "unanswered":
+          return answer(current, did.guest, "none")
         case "turnAway":
           return turnAway(current, did.guest)
         case "letChoose":
@@ -156,7 +162,12 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
     ),
   )
   const worked = stepped.flatMap(({ worked }) => worked ?? [])
-  const settled = settle(world, state, stepped, config)
+  const settled = speakUp(
+    world,
+    settle(world, state, stepped, config),
+    state.step + 1,
+    config,
+  )
   const jobs = stepJobs(world, state, worked, config)
   const around = { ...settled, ...jobs, step: state.step }
   const guests = stepGuests(world, around, config)

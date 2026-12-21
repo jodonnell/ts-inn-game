@@ -36,8 +36,15 @@ describe("how long a guest has waited at the desk", () => {
     expect(waited(talking)).toEqual([0])
   })
 
+  it("is nothing as soon as they first speak to somebody themselves", () => {
+    const talking = after(1, gameOf())
+    expect(talking.players[0].talk?.line).toBe("needsRoom")
+    expect(waited(talking)).toEqual([0])
+  })
+
   it("is every step in which they wait for a room from then on", () => {
-    expect(waited(after(50, gameOf({ waited: 0 })))).toEqual([50])
+    const answered = { waited: 0, answer: "given" } as const
+    expect(waited(after(50, gameOf(answered)))).toEqual([50])
   })
 
   it("stands still while somebody talks to them", () => {
@@ -48,19 +55,24 @@ describe("how long a guest has waited at the desk", () => {
 
   it("goes on while they wait for an answer to a complaint", () => {
     const back = { room: "room-2", wrong: "both", waited: 7 } as const
-    const start = gameOf({ ...back, plan: "complain" })
+    const start = gameOf({ ...back, plan: "complain", answer: "given" })
     expect(waited(after(10, start))).toEqual([17])
   })
 
   it("is counted no further than what is long, after which nothing changes", () => {
     const config = { ...CONFIG, longWaitSteps: 12 }
-    const long = after(12, gameOf({ waited: 0 }), {}, config)
+    const answered = { waited: 0, answer: "given" } as const
+    const long = after(12, gameOf(answered), {}, config)
     expect(waited(long)).toEqual([12])
     expect(after(1, long, {}, config).guests).toBe(long.guests)
   })
 
   it("doesn't start before anybody has talked to them, in the scene or after", () => {
-    const start = gameOf()
+    // Nobody comes near them.
+    const start = gameWith(
+      { ann: { place: IN_ROOM_2 }, bob: { place: IN_ROOM_2 } },
+      { guests: [opening] },
+    )
     expect(waited(after(500, start))).toEqual([null])
     const scene = after(500, { ...start, playFrom: null })
     expect(scene.playFrom).not.toBeNull()

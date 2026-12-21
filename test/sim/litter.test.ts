@@ -26,7 +26,9 @@ const gameOf = (
 
 describe("picking something up", () => {
   it("takes it off the floor with one press, and nothing else", () => {
-    const start = gameOf({ ann: onto("tray-1"), bob: innWorld.desk })
+    // Bob is far enough from the guest at the desk not to be asked.
+    const [far] = innWorld.playerStarts
+    const start = gameOf({ ann: onto("tray-1"), bob: far })
     expect(frozenTick(innWorld, start, pressing("ann"))).toEqual({
       ...start,
       step: 1,

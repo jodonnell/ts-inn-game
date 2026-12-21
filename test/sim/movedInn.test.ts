@@ -4,7 +4,7 @@ import type { GameState } from "@/src/sim/state"
 import type { World } from "@/src/sim/world"
 import { innMovedBy, movedInto } from "../save/movedInn"
 import { playAlone, playTogether } from "../save/stories"
-import { Story, theGuest } from "./play"
+import { Story } from "./play"
 
 /*
  * Where the inn is changes no rule: the same story, played in the inn moved by
@@ -18,17 +18,20 @@ const MOVES = {
   "right and down": { x: 4, y: 2 },
 }
 
-/** The guest is told there is no room after all, once Ann has seen room 2. */
+/**
+ * The guest, who asks Ann as she passes, is told there is no room, and she goes
+ * to see room 2 all the same.
+ */
 const playTurnedAway = (world: World) => {
   const story = new Story(["ann"], world)
   story.play({
     *ann(me) {
-      yield* me.goThroughDoorTo("room-2")
-      yield* me.goThroughDoorTo("lobby")
-      yield* me.goAndTap(theGuest)
+      yield* me.meetTheGuest()
       yield* me.hear("needsRoom")
       yield* me.answer("noRoomTonight")
       yield* me.hearOut("turnedAway")
+      yield* me.goThroughDoorTo("room-2")
+      yield* me.goThroughDoorTo("lobby")
     },
   })
   return story

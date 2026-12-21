@@ -85,6 +85,7 @@ const SHAPE = [
   "fixtures.bed-1.work: number",
   "fixtures.bed-2.done: boolean",
   "fixtures.bed-2.work: number",
+  "guests[].answer: string",
   "guests[].asked: boolean",
   "guests[].id: string",
   "guests[].looked: number",
@@ -169,7 +170,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 7,
+    version: 8,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 112000, y: 44800 },
@@ -182,8 +183,10 @@ it("has a new version whenever older saves may not fit any more", () => {
       "assigned",
       "choosesMaster",
       "complaint",
+      "complaintAgain",
       "isBetter",
       "needsRoom",
+      "needsRoomAgain",
       "reassigned",
       "settledIn",
       "turnedAway",

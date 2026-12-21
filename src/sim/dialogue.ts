@@ -6,6 +6,8 @@
 /** Something a guest says. */
 export type LineId =
   | "needsRoom"
+  /** Asked in short, by a guest who was left with no answer to the above. */
+  | "needsRoomAgain"
   | "willWait"
   | "willWaitLonger"
   | "choosesMaster"
@@ -13,6 +15,8 @@ export type LineId =
   | "assigned"
   | "reassigned"
   | "complaint"
+  /** Said in short, by a guest who was left with no answer to the above. */
+  | "complaintAgain"
   | "willWaitUntilReady"
   | "willLookAgain"
   | "isBetter"
@@ -53,28 +57,34 @@ export type Line = Readonly<{
 /** The guest room that is called so, by the name of its map. */
 export const MASTER_BEDROOM = "room-2"
 
+const NEEDS_ROOM: Line = {
+  choices: [
+    { id: "offerRoom1", next: "willWait" },
+    { id: "offerMaster", next: "willWaitLonger" },
+    { id: "letThemChoose", next: "choosesMaster" },
+    { id: "noRoomTonight", next: "turnedAway" },
+  ],
+}
+
+const COMPLAINT: Line = {
+  choices: [
+    { id: "roomIsReady", next: "willLookAgain", when: "isReady" },
+    { id: "getItReady", next: "willWaitUntilReady", when: "isNotReady" },
+    { id: "offerOther", next: "willWait", when: "hasOther" },
+  ],
+}
+
 export const DIALOGUE: Readonly<Record<LineId, Line>> = {
-  needsRoom: {
-    choices: [
-      { id: "offerRoom1", next: "willWait" },
-      { id: "offerMaster", next: "willWaitLonger" },
-      { id: "letThemChoose", next: "choosesMaster" },
-      { id: "noRoomTonight", next: "turnedAway" },
-    ],
-  },
+  needsRoom: NEEDS_ROOM,
+  needsRoomAgain: NEEDS_ROOM,
   willWait: { choices: [] },
   willWaitLonger: { choices: [] },
   choosesMaster: { choices: [], outcome: "letChoose", chooses: MASTER_BEDROOM },
   turnedAway: { choices: [], outcome: "turnAway" },
   assigned: { choices: [] },
   reassigned: { choices: [] },
-  complaint: {
-    choices: [
-      { id: "roomIsReady", next: "willLookAgain", when: "isReady" },
-      { id: "getItReady", next: "willWaitUntilReady", when: "isNotReady" },
-      { id: "offerOther", next: "willWait", when: "hasOther" },
-    ],
-  },
+  complaint: COMPLAINT,
+  complaintAgain: COMPLAINT,
   willWaitUntilReady: { choices: [] },
   willLookAgain: { choices: [], outcome: "sendBack" },
   isBetter: { choices: [] },
@@ -92,6 +102,7 @@ export const SENTENCE_LENGTHS: Readonly<
   Record<LineId | "paidBack", readonly number[]>
 > = {
   needsRoom: [29, 14, 33, 22],
+  needsRoomAgain: [27],
   willWait: [10, 27],
   willWaitLonger: [25, 19, 26, 21],
   choosesMaster: [36, 22, 24, 35],
@@ -100,6 +111,7 @@ export const SENTENCE_LENGTHS: Readonly<
   reassigned: [31, 28, 16, 24],
   paidBack: [30, 20, 29, 16, 24],
   complaint: [35, 39, 33],
+  complaintAgain: [28],
   willWaitUntilReady: [10, 14, 35],
   willLookAgain: [10, 35],
   isBetter: [19, 27, 23],

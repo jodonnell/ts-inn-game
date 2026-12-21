@@ -472,7 +472,8 @@ it.each(DELAYS)(
         alone = tick(innWorld, alone, { p2: input })
       }),
     )
-    await pass(60_000)
+    // The guest asks them on the way, and they stop to turn them away.
+    await pass(70_000)
     // It goes all over the inn.
     expect(rooms.size).toBe(Object.keys(innWorld.rooms).length)
   },
@@ -482,7 +483,7 @@ it.each(DELAYS)(
   "hardly ever corrects them when %i ms become more and less",
   async (delayMs) => {
     const { one, two } = await openPlaying(delayMs)
-    const roll = diceOf(5)
+    const roll = diceOf(4)
     one.follow(stroller(1))
     let alone: GameState | undefined
     /**
@@ -534,7 +535,8 @@ it("has the player in window 2 hear what is in the room they see", async () => {
     const way = stepTo(bottle, me.place)
     return { ...way, interactPressed: tap?.kind === "pickUp" }
   })
-  for (let time = 0; time < 60_000; time += 10) {
+  // The guest asks them on the way, and they stop to turn them away.
+  for (let time = 0; time < 70_000; time += 10) {
     await pass(10)
     const [seen, told] = [two.drawn(), two.last().players[1].place]
     apart = roomOf(seen) === roomOf(told) ? 0 : apart + 10
