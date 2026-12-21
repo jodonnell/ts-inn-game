@@ -47,9 +47,18 @@ export const AT_VERSION_4: Readonly<Record<string, Point>> = {
  */
 export const innOfVersion4 = innWith(AT_VERSION_4)
 
+/** Every door of an inn, closed. */
+export const closedDoorsOf = ({ rooms }: World): GameState["doors"] =>
+  Object.fromEntries(
+    Object.values(rooms).flatMap(({ doors }) =>
+      doors.map(({ id }) => [id, false]),
+    ),
+  )
+
 /**
  * The same game in another inn, with everybody and all mud in the same spot of
- * the same room. Mud is in the room its middle is in.
+ * the same room. Mud is in the room its middle is in. The doors are the other
+ * inn's: those it has that the game didn't are closed.
  */
 export const movedInto = (
   from: World,
@@ -63,6 +72,12 @@ export const movedInto = (
   }
   return {
     ...state,
+    doors: Object.fromEntries(
+      Object.keys(closedDoorsOf(to)).map((id) => [
+        id,
+        state.doors[id] === true,
+      ]),
+    ),
     players: state.players.map((player) => ({
       ...player,
       place: moved(player.place),

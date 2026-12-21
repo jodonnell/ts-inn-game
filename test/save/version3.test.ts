@@ -5,7 +5,7 @@ import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { frozenTick } from "../sim/frozen"
-import { innOfVersion4, movedInto } from "./movedInn"
+import { closedDoorsOf, innOfVersion4, movedInto } from "./movedInn"
 import saves from "./version3.json"
 
 /*
@@ -15,12 +15,7 @@ import saves from "./version3.json"
 
 const MINUTE = 60 * CONFIG.stepsPerSecond
 
-const CLOSED = {
-  "hallway/room-1": false,
-  "hallway/room-2": false,
-  "hallway/lobby": false,
-  "lobby/manager-room": false,
-}
+const CLOSED = closedDoorsOf(innWorld)
 
 describe.each(Object.entries(saves))("a game of version 3, %s", (_, save) => {
   const read = readSave(JSON.stringify(save))

@@ -154,6 +154,10 @@ const ROOM_PARTS = [
   ...["doors", "floor", "furniture", "walls"],
   // The wall it shares with the hallway, and what is on it
   ...["side hallway/room-1", "wall hallway/room-1", "walls"],
+  // And the one it shares with its bathroom, with the door in it
+  ...["door room-1/room-1-bathroom", "leaf", "doors"],
+  ...["side room-1/room-1-bathroom", "wall room-1/room-1-bathroom"],
+  ...["walls", "walls"],
   ...["hangings", "ornaments", "rugs"],
   ...["beams", "halos", "lamps", "panes", "shades", "windows"],
 ]
@@ -1542,8 +1546,8 @@ describe("keys", () => {
         "room-2": "rack",
       } as const
       const { scene, show } = builtInn()
-      // On the floor of every room
-      const start = at(map, 7.5, 8.6)
+      // On the floor of the room
+      const [start] = Object.values(room.markers)
       const facing = WAYS.map(({ x, y }) => {
         show(still(game({ ann: start }, { keys })), "ann")
         const there = { ...start, x: start.x + x * 600, y: start.y + y * 600 }
@@ -1581,7 +1585,13 @@ describe("keys", () => {
           }
         }
       }
-      expect(spots).toBeGreaterThan(100)
+      // At least one to each tile of floor
+      const tiles = room.floors.reduce(
+        (sum, { width, height }) =>
+          sum + (width * height) / CONFIG.unitsPerTile ** 2,
+        0,
+      )
+      expect(spots).toBeGreaterThan(tiles)
     },
   )
 

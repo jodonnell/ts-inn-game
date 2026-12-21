@@ -8,7 +8,7 @@ import type { Connection } from "./connection"
  *
  * 9 is out. 10 is doors that open and close: docs/one-map-plan.md, item 4.
  */
-export const VERSION = 10
+export const VERSION = 11
 
 /** Every version says hello like this, for others to know it by. */
 type Hello = Readonly<{ kind: "hello"; version: number }>
