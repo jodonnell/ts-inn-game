@@ -17,17 +17,18 @@ import {
 
 test.use({ launchOptions: { args: LOOPBACK } })
 
-/**
- * Keeps every state that a page shows, for `statesSeen`. Asking for them drives
- * the game's loop too, so trouble that only comes from slow frames stays hidden.
- */
+/** Keeps every state that a page shows, for `statesSeen`. */
 const keepStates = () => {
   const kept = new Map<number, GameState>()
   Object.assign(window, { __statesKept: kept })
-  // More often than there are states
+  // A busy page would miss states if it only asked now and then, so it is told
+  // of each, and of each game that a reload starts.
+  let watched: Window["__newGameTestApi"]
   setInterval(() => {
-    const state = window.__newGameTestApi?.getState()
-    if (state) kept.set(state.step, state)
+    const api = window.__newGameTestApi
+    if (api === watched) return
+    watched = api
+    api?.watch((state) => kept.set(state.step, state))
   }, 10)
 }
 
