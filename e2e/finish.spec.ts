@@ -5,6 +5,7 @@ import { innWorld } from "@/src/sim/rooms"
 import { expect, test } from "@playwright/test"
 import {
   DAWN,
+  getDrawing,
   inRoomSpace,
   lookAt,
   MIDDAY,
@@ -12,12 +13,12 @@ import {
   openEmptyPage,
   showInn,
 } from "./helpers/innView"
-import { differenceOf, getPicture } from "./helpers/newGame"
+import { differenceOf } from "./helpers/newGame"
 
 const room = "room-1"
 const place = innWorld.guestRooms[room].guestDestination
 
-// The one test of everything at once: without a graphics card it is slow.
+// The one test of everything at once
 test("the finish shades corners and has lamps glow, at the same brightness", async ({
   page,
 }) => {
@@ -32,7 +33,7 @@ test("the finish shades corners and has lamps glow, at the same brightness", asy
   ]
   const look = async (quality: number) => {
     await showInn(page, momentAt(DAWN, place), quality)
-    const pixels = await getPicture(page)
+    const pixels = await getDrawing(page)
     const red = pixels.reduce((sum, color) => sum + (color & 0xff), 0)
     const [corner, open, air] = await lookAt(page, place, spots)
     return { corner, open, air, mean: red / pixels.length }
@@ -55,7 +56,7 @@ test("the picture comes back the same after losing the graphics card", async ({
   await openEmptyPage(page)
   const moment = momentAt(MIDDAY, place)
   await showInn(page, moment, 0)
-  const before = await getPicture(page)
+  const before = await getDrawing(page)
   const isBack = await page.evaluate(async () => {
     const canvas = document.querySelector("canvas")!
     const gl = canvas.getContext("webgl2")!
@@ -75,8 +76,8 @@ test("the picture comes back the same after losing the graphics card", async ({
     return !gl.isContextLost()
   })
   expect(isBack).toBe(true)
-  expect(differenceOf(before, await getPicture(page), 4)).toBeLessThan(0.001)
+  expect(differenceOf(before, await getDrawing(page), 4)).toBeLessThan(0.001)
   // And it stays, as the game goes on.
   await showInn(page, moment, 0)
-  expect(differenceOf(before, await getPicture(page), 4)).toBeLessThan(0.001)
+  expect(differenceOf(before, await getDrawing(page), 4)).toBeLessThan(0.001)
 })

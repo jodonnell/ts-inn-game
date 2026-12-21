@@ -1,8 +1,10 @@
 import type {} from "@/src/newGame"
+import { writeSave } from "@/src/save/format"
 import { playStepAt } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { MASTER_BEDROOM } from "@/src/sim/dialogue"
 import { innWorld } from "@/src/sim/rooms"
+import { createGame, type GameState } from "@/src/sim/state"
 import { strikesOf } from "@/src/sim/storm"
 import { findRoom, middleOf, type Place } from "@/src/sim/world"
 import { createWords } from "@/src/ui/words"
@@ -31,10 +33,16 @@ export const spotIn = (room: string, x: number, y: number): Place => ({
   y: innWorld.rooms[room].y + y * CONFIG.unitsPerTile,
 })
 
+/** The colour of each pixel, from their bytes in base 64. */
+export const pixelsOf = (base64: string): number[] => {
+  const bytes = new Uint8Array(Buffer.from(base64, "base64"))
+  return [...new Uint32Array(bytes.buffer)]
+}
+
 /** What is drawn on the page, as the colour of each pixel of it. */
 export const getPicture = async (page: Page) => {
   const png = (await page.screenshot()).toString("base64")
-  return page.evaluate(async (data) => {
+  const pixels = await page.evaluate(async (data) => {
     const response = await fetch(`data:image/png;base64,${data}`)
     const image = await createImageBitmap(await response.blob())
     const canvas = new OffscreenCanvas(image.width, image.height)
@@ -43,8 +51,14 @@ export const getPicture = async (page: Page) => {
     const { data: bytes } = context.getImageData(
       ...([0, 0, image.width, image.height] as const),
     )
-    return [...new Uint32Array(bytes.buffer)]
+    // As bytes, since a list of so many numbers takes long to hand over.
+    const reader = new FileReader()
+    const isRead = new Promise((resolve) => (reader.onload = resolve))
+    reader.readAsDataURL(new Blob([bytes]))
+    await isRead
+    return String(reader.result).split(",")[1]
   }, png)
+  return pixelsOf(pixels)
 }
 
 /**
@@ -70,6 +84,27 @@ export const startNewGame = async (page: Page, search = "") => {
   await page
     .getByRole("button", { name: /Play alone|Jugar a solas/ })
     .press("Enter")
+  await hasStarted(page)
+}
+
+/**
+ * Goes on with a saved game in which the player is at this spot, with nothing
+ * else done yet but these changes: so a test needn't walk to what it is about.
+ */
+export const startAt = async (
+  page: Page,
+  place: Place,
+  changes: Partial<GameState> = {},
+) => {
+  const game = createGame(innWorld, { seed: 1, players: ["p1"] })
+  const players = game.players.map((player) => ({ ...player, place }))
+  await page.goto("/?new&e2e=1")
+  await page.evaluate(
+    (text) => localStorage.setItem("inn-game/save/alone", text),
+    writeSave({ ...game, players, ...changes }),
+  )
+  await page.reload()
+  await page.getByRole("button", { name: /^Continue/ }).press("Enter")
   await hasStarted(page)
 }
 
@@ -445,6 +480,11 @@ const answerIfAsked = async (page: Page, playerId: string) => {
 export const goToHallway = async (page: Page, playerId = "p1") => {
   await goToLobby(page, playerId)
   await goAroundDesk(page, playerId)
+  await goPastGuest(page, playerId)
+}
+
+/** From the front of the desk out to the hallway, whatever the guest asks. */
+export const goPastGuest = async (page: Page, playerId = "p1") => {
   // In front of the door, the guest at the desk can hear them.
   await walkTo(page, frontOf("lobby", "hallway"), null, playerId)
   await answerIfAsked(page, playerId)

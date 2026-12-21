@@ -6,9 +6,6 @@ const BROKER = {
   config: { iceServers: [] },
 }
 
-/** For `launchOptions`, so that two pages can meet on this computer itself. */
-export const LOOPBACK = ["--allow-loopback-in-peer-connection"]
-
 const isLocal = ({ hostname }: URL) =>
   hostname === "127.0.0.1" || hostname === "localhost"
 

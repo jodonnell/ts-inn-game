@@ -47,7 +47,7 @@ const inBathroom = inside("room-2-bathroom")
 /** By the basin, clear of the tiles, the wall and the cap that are looked at */
 const IN_BATHROOM = spotIn("room-2-bathroom", 4.4, 9.6)
 
-// Together, as each page is slow to get ready without a graphics card.
+// Together, as each page is slow to get ready.
 test("rooms have boards, parquet and tiles, under papered and panelled walls", async ({
   page,
 }) => {
@@ -186,7 +186,7 @@ const floorAround = (look: Look, { x, z }: SpacePoint) => {
 }
 
 test("varnish catches the light of lamps and windows", async ({ page }) => {
-  // Small, as so much light is slow to draw without a graphics card
+  // Small, as so much light is slow to draw
   const size = { width: 560, height: 350 }
   await openEmptyPage(page, size)
   await showInn(page, momentAt(NIGHT, IN_HALLWAY), ALL_LIGHT)
