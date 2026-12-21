@@ -28,7 +28,10 @@ export default defineConfig({
   // The longest test first, so that the others run beside it and not after it
   projects: [
     { name: "longest", testMatch: "story.spec.ts" },
-    { name: "others", testIgnore: "story.spec.ts" },
+    // Reading signs at every hour takes 25 s alone, and more on a busy
+    // computer: so it gets twice as long as the others.
+    { name: "slow", testMatch: "clear.spec.ts", timeout: 60_000 },
+    { name: "others", testIgnore: ["story.spec.ts", "clear.spec.ts"] },
   ],
   webServer: {
     // Fails if the port is taken, and doesn't use what is there: that could be
