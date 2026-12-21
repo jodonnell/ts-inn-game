@@ -1,4 +1,19 @@
 import { defineConfig } from "@playwright/test"
+import { createHash } from "node:crypto"
+import { fileURLToPath } from "node:url"
+
+/**
+ * Each copy of the game (each worktree) has a port of its own, so that its
+ * tests never reach the server of another, which has other code. It is the
+ * same every time, and for every worker.
+ */
+const ownPort = () => {
+  const folder = fileURLToPath(new URL(".", import.meta.url))
+  const hash = createHash("sha256").update(folder).digest().readUInt16BE(0)
+  return 5200 + (hash % 700)
+}
+const port = Number(process.env.E2E_PORT ?? ownPort())
+const url = `http://127.0.0.1:${port}`
 
 export default defineConfig({
   testDir: "e2e",
@@ -7,12 +22,14 @@ export default defineConfig({
   // it can get. More at once only makes every page slow, and time out.
   workers: 2,
   use: {
-    baseURL: process.env.E2E_BASE_URL ?? "http://127.0.0.1:5173",
+    baseURL: process.env.E2E_BASE_URL ?? url,
     headless: true,
   },
   webServer: {
-    command: "npm run dev -- --host 127.0.0.1 --port 5173",
-    url: "http://127.0.0.1:5173",
-    reuseExistingServer: true,
+    // Fails if the port is taken, and doesn't use what is there: that could be
+    // another copy of the game.
+    command: `npm run dev -- --host 127.0.0.1 --port ${port} --strictPort`,
+    url,
+    reuseExistingServer: false,
   },
 })
