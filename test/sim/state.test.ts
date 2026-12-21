@@ -4,7 +4,7 @@ import { seedRandom } from "@/src/sim/random"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame } from "@/src/sim/state"
 import { isStuck } from "@/src/sim/walking"
-import { box, roomAt } from "@/src/sim/world"
+import { box, roomAt, type Point } from "@/src/sim/world"
 import { inRoom } from "../places"
 
 const starts = innWorld.playerStarts
@@ -20,10 +20,12 @@ describe("createGame", () => {
         "bed-1": { done: true, work: 0 },
         "bed-2": { done: false, work: 0 },
       },
-      litter: {
-        ...{ "towels-1": true, "pillow-1": true },
-        ...{ "bottle-1": true, "tray-1": true },
-      },
+      litter: Object.fromEntries(
+        innWorld.rooms["room-2"].litter.map(({ id, x, y }) => [
+          id,
+          { kind: "floor", x, y },
+        ]),
+      ),
       keys: { "room-1": "rack", "room-2": "rack" },
       doors: {
         "hallway/room-1": false,
@@ -52,14 +54,18 @@ describe("createGame", () => {
     })
   })
 
-  it("has everything on the floor of any room lie there", () => {
+  it("has everything on the floor of any room lie where it is", () => {
     const cup = { ...box(1, 1, 1, 1), id: "cup", kind: "tray" } as const
     const { rooms } = innWorld
     const lobby = { ...rooms.lobby, litter: [cup] }
     const hallway = { ...rooms.hallway, litter: [{ ...cup, id: "mug" }] }
     const world = { ...innWorld, rooms: { lobby, hallway } }
     const { litter } = createGame(world, { seed: 7, players: ["ann"] })
-    expect(litter).toEqual({ cup: true, mug: true })
+    const lyingAt = ({ x, y }: Point) => ({ kind: "floor", x, y })
+    expect(litter).toEqual({
+      cup: lyingAt(lobby.litter[0]),
+      mug: lyingAt(hallway.litter[0]),
+    })
   })
 
   it("starts with the opening scene if asked to, and is otherwise the same", () => {

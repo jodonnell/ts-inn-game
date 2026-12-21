@@ -4,6 +4,7 @@ import { CONFIG, type Config } from "@/src/sim/config"
 import { MASTER_BEDROOM } from "@/src/sim/dialogue"
 import { interactionsOf, type TapTarget } from "@/src/sim/interaction"
 import { jobsIn, type Job } from "@/src/sim/jobs"
+import { litterIn } from "@/src/sim/litter"
 import { sceneAt, sceneTexts } from "@/src/sim/scene"
 import type { GameState, Player, Report } from "@/src/sim/state"
 import {
@@ -149,17 +150,32 @@ const areaOf = ({ x, y, width, height }: Rect): Rect => ({
   height,
 })
 
-const tapMarkOf = (world: World, player: Player, tap: TapTarget): Mark => {
-  const here = world.rooms[roomAt(world, player.place)]
+/** What a tap would act on, if it is anything but what they hold. */
+const tapMarkOf = (
+  world: World,
+  state: GameState,
+  player: Player,
+  tap: TapTarget,
+): Mark | null => {
+  const room = roomAt(world, player.place)
+  const here = world.rooms[room]
   switch (tap.kind) {
+    case "putDown":
+      return null
+    case "putBack": {
+      const bed = here.fixtures.find(({ id }) => id === tap.bed)!
+      return { kind: "bed", id: bed.id, area: areaOf(bed) }
+    }
     case "talk":
       return { kind: "guest", id: tap.guest }
     case "door": {
       const door = here.doors.find(({ id }) => id === tap.door)!
       return { kind: "door", id: door.id, area: door }
     }
+    // Where it lies now
     case "pickUp": {
-      const thing = here.litter.find(({ id }) => id === tap.id)!
+      const lying = litterIn(world, state, room)
+      const thing = lying.find(({ id }) => id === tap.id)!
       return { kind: "litter", id: thing.id, area: thing }
     }
     default:
@@ -221,10 +237,13 @@ const hintFor = (
     case "door":
       return { kind: tap.opens ? "openDoor" : "closeDoor" }
     case "pickUp": {
-      const { litter } = world.rooms[roomAt(world, player.place)]
-      const { kind } = litter.find(({ id }) => id === tap.id)!
+      const lying = litterIn(world, state, roomAt(world, player.place))
+      const { kind } = lying.find(({ id }) => id === tap.id)!
       return { kind: "pickUp", thing: kind }
     }
+    case "putDown":
+    case "putBack":
+      return { kind: tap.kind, thing: tap.thing }
     default:
       return { kind: tap.kind, ...named(tap.room) }
   }
@@ -248,6 +267,7 @@ export const hudOf = (
     jobsIn(world, previous, map, config).map(({ id, work }) => [id, work]),
   )
   const scene = sceneFor(current, player)
+  const tapMark = tap && tapMarkOf(world, current, player, tap)
   return {
     clock: scene ? null : clock,
     scene,
@@ -260,8 +280,9 @@ export const hudOf = (
     marks: isWorking
       ? []
       : [
-          ...(tap ? [tapMarkOf(world, player, tap)] : []),
-          ...(hold
+          ...(tapMark ? [tapMark] : []),
+          // Once, if the tap is at the same thing
+          ...(hold && !(tapMark?.kind === hold.type && tapMark.id === hold.id)
             ? [{ kind: hold.type, id: hold.id, area: areaOf(hold) }]
             : []),
         ],

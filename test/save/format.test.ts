@@ -11,6 +11,10 @@ import { createGame, type GameState } from "@/src/sim/state"
 import { middleOf, roomAt, type Point } from "@/src/sim/world"
 import { innMovedBy, innWith, movedInto } from "./movedInn"
 import { playAlone, playTogether } from "./stories"
+import version1 from "./version1.json"
+import version2 from "./version2.json"
+import version3 from "./version3.json"
+import version4 from "./version4.json"
 
 /** An id of a game, as it is made up for one. */
 const G1 = "G".repeat(24)
@@ -40,6 +44,12 @@ const apart = playTogether().history.find(
       2,
 )!
 
+/** Something that lay on a floor at first, as the world has it. */
+const thingOf = (id: string) =>
+  Object.values(innWorld.rooms)
+    .flatMap(({ litter }) => litter)
+    .find((thing) => thing.id === id)!
+
 /** A place as a room and the spot in it, from its top left corner. */
 const inItsRoom = (place: Point, at: Point = place) => {
   const room = roomAt(innWorld, at)
@@ -60,9 +70,39 @@ it("says which version of saves it is, and where everybody is by their room", ()
     ...apart,
     players: apart.players.map(placed),
     guests: apart.guests.map(placed),
-    // Mud is in the room its middle is in.
+    // Mud is in the room its middle is in, and so is what lies on a floor.
     mud: apart.mud.map((mud) => ({ ...mud, ...inItsRoom(mud, middleOf(mud)) })),
+    litter: Object.fromEntries(
+      Object.entries(apart.litter).map(([id, at]) => {
+        if (at.kind !== "floor") return [id, at]
+        const { width, height } = thingOf(id)
+        return [
+          id,
+          { ...at, ...inItsRoom(at, middleOf({ ...at, width, height })) },
+        ]
+      }),
+    ),
   } satisfies Record<keyof GameState, unknown>)
+})
+
+it("keeps what is carried, and what was put down in another room, where it is", () => {
+  const { width, height } = thingOf("pillow-1")
+  const hallway = middleOf(innWorld.rooms.hallway.floors[0])
+  const moved = innMovedBy({ x: 1, y: 2 })
+  for (const pillow of [
+    {
+      kind: "floor",
+      x: hallway.x - Math.floor(width / 2),
+      y: hallway.y - Math.floor(height / 2),
+    },
+    { kind: "carried", by: "bob" },
+  ] as const) {
+    const state = { ...game, litter: { ...game.litter, "pillow-1": pillow } }
+    expect(readSave(writeSave(state), { world: moved })).toEqual({
+      ok: true,
+      state: movedInto(innWorld, moved, state),
+    })
+  }
 })
 
 describe("a game read back into an inn whose rooms have all moved", () => {
@@ -134,6 +174,32 @@ it.each([
 ])("takes other JSON for no save: %s", (_, text) =>
   expect(readSave(text)).toEqual({ ok: false, problem: "notASave" }),
 )
+
+/*
+ * Version 6 keeps where each thing is that lay on a floor, and no upgrade
+ * brings a save from before it.
+ */
+it.each(
+  [version1, version2, version3, version4].flatMap((saves) =>
+    Object.entries(saves).map(([name, save]) => [
+      `saved by version ${save.version}, ${name}`,
+      save,
+    ]),
+  ),
+)("refuses an older save as such: %s", (_, save) => {
+  expect(readSave(JSON.stringify(save))).toEqual({
+    ok: false,
+    problem: "older",
+  })
+})
+
+it("refuses a save of version 5, the last before things were carried", () => {
+  expect(SAVE_VERSION).toBe(6)
+  expect(readSave(saveWith({ version: 5 }))).toEqual({
+    ok: false,
+    problem: "older",
+  })
+})
 
 it("leaves a save of a newer version of the game alone", () => {
   const text = saveWith({ version: SAVE_VERSION + 1 })

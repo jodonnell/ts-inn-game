@@ -1,7 +1,8 @@
 import { isMudPatch } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
+import { thingOf } from "@/src/sim/litter"
 import { isWithin } from "@/src/sim/reach"
-import type { GameState } from "@/src/sim/state"
+import type { GameState, Whereabouts } from "@/src/sim/state"
 import { isStuckIn } from "@/src/sim/walking"
 import {
   findRoom,
@@ -27,7 +28,29 @@ const byRoom = (world: World, place: Place, at: Place = place): RoomPlace => {
   return { room, x: place.x - corner.x, y: place.y - corner.y }
 }
 
-/** Everybody's place, and all mud's, by their room, as a save keeps them. */
+/** The size of something that lay on a floor at first. */
+const sizeOf = (world: World, id: string) => {
+  const { width, height } = thingOf(world, id).thing
+  return { width, height }
+}
+
+/** Each thing, with what lies on a floor as `place` has it. */
+const withThingsPlaced = (
+  litter: Readonly<Record<string, unknown>>,
+  place: (id: string, lying: Place) => unknown,
+) =>
+  Object.fromEntries(
+    Object.entries(litter).map(([id, at]) => {
+      const whereabouts = at as Whereabouts
+      if (whereabouts.kind !== "floor") return [id, at]
+      return [id, place(id, whereabouts)]
+    }),
+  )
+
+/**
+ * Everybody's place, all mud's and all that lies on a floor, by their room, as
+ * a save keeps them.
+ */
 export const placedByRoom = (world: World, state: GameState) => ({
   ...state,
   players: state.players.map((player) => ({
@@ -42,6 +65,11 @@ export const placedByRoom = (world: World, state: GameState) => ({
   mud: state.mud.map((mud) => ({
     ...mud,
     ...byRoom(world, mud, middleOf(mud)),
+  })),
+  // So is what lies on a floor.
+  litter: withThingsPlaced(state.litter, (id, lying) => ({
+    kind: "floor",
+    ...byRoom(world, lying, middleOf({ ...lying, ...sizeOf(world, id) })),
   })),
 })
 
@@ -119,8 +147,8 @@ const isOnNothing = (world: World, room: string, mud: unknown) => {
 }
 
 /**
- * Everybody, and all mud, where they are in this inn, from the state of a save
- * that nothing has checked yet. It throws if a room isn't in this inn. All is in
+ * Everybody, all mud and all that lies on a floor, where they are in this inn,
+ * from the state of a save that nothing has checked yet. It throws if a room isn't in this inn. All is in
  * the order it was, so the same game is always written the same.
  *
  * Nobody is stuck: whoever can't stand where they were, as their room changed,
@@ -165,5 +193,9 @@ export const placedInInn =
         const placed = inInn(world, each)
         return isOnNothing(world, each.room, placed) ? [] : [placed]
       }),
+      litter: withThingsPlaced(
+        (state.litter ?? {}) as Readonly<Record<string, unknown>>,
+        (_, lying) => inInn(world, lying as unknown as RoomPlace),
+      ),
     }
   }

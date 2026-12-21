@@ -9,6 +9,8 @@ export type CodeProblem =
   | "damaged"
   /** A newer version of the game made it. */
   | "newer"
+  /** An older version made it, which this one can't bring up to date. */
+  | "older"
   /** The browser is too old to read any. */
   | "unsupported"
 
@@ -101,7 +103,10 @@ export const readSaveCode = async (typed: string): Promise<ReadCode> => {
       await readText(through(packed, new DecompressionStream(FORMAT))),
     )
     if (save.ok) return save
-    return save.problem === "newer" ? { ok: false, problem: "newer" } : damaged
+    const { problem } = save
+    return problem === "newer" || problem === "older"
+      ? { ok: false, problem }
+      : damaged
   } catch {
     return damaged
   }

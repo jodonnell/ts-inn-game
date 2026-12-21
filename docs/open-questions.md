@@ -238,3 +238,13 @@
   none, which no room the world check lets through has, they stay where they were. Default: so.
 - (3) Should the test of the story in a moved inn play every ending of `test/sim/story.test.ts`? It plays the two
   save stories and the guest turned away, in about 5 s; every ending would add about 13 s for each move. Default: no.
+
+## Trash plan
+
+- (1) The pillow goes back only on a bed of its own room. Default: so.
+- (1) A room isn't ready while anything lies on its floor, even a thing from another room. Default: so.
+- (1) Putting the pillow back makes no sound; only picking up rustles. Default: so.
+- (1) Someone who leaves for good from behind the counter puts what they carry down at the desk, as nobody can
+  pick things up behind it. Default: so.
+- (1) The old save upgrades stay in `format.ts`, though no save reaches them now, for a later real upgrade to
+  take the place of the marker. Default: kept.

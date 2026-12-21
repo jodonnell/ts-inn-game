@@ -28,9 +28,9 @@ guest sees it costs a star.
 ## Items
 
 Each is a PR, test first. The story tests for one and two players (`test/sim/story.test.ts`) pass after each.
-Each item that changes what is saved raises `VERSION` and `SAVE_VERSION`, with an upgrade in `format.ts`.
+Each item that changes what is saved raises `VERSION` and `SAVE_VERSION`, with no upgrade: old saves are refused.
 
-- [ ] 1 **Carrying, and the pillow back on the bed.** A thing on the floor is picked up into your hands with E,
+- [x] 1 **Carrying, and the pillow back on the bed.** A thing on the floor is picked up into your hands with E,
       and put down at your feet with E. Where each thing is (on the floor at a place, in someone's hands, or put
       away) is in the state instead of whether it still lies there. One thing at a time, a key besides. Someone who
       leaves for good puts it down. E at the bed with the pillow in hand puts it back, and the bed is drawn with it:
@@ -38,6 +38,8 @@ Each item that changes what is saved raises `VERSION` and `SAVE_VERSION`, with a
       pillow" and "Put the pillow back", in English and Spanish. The character is drawn holding it, as with a key.
       Only the pillow is carried for now: the towels, bottle and tray still vanish with one press (the bottle and
       tray until item 2, the towels until item 5).
+      Done so: with full hands nothing on the floor can be picked up. Someone who leaves for good behind the
+      counter puts it down at the desk. Old saves and codes are refused as "older".
 - [ ] 2 **Trash cans.** A can in each guest room, drawn showing how full it is, with its fill in the state.
       Room 2's starts with 2 of 3. The bottle and the tray are carried, and E at the can drops them in. A full
       can takes no more, and the hint says "The bin is full". The pillow can't go in.

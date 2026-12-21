@@ -15,7 +15,8 @@ import {
   both,
   doorTo,
   hookOf,
-  someLitter,
+  isAllPutAway,
+  itsBed,
   someMud,
   Story,
   theGuest,
@@ -52,8 +53,8 @@ const PAID_AND_MOVED = [
   { guest: "soaked-guest", room: ROOM_1, amount: -40 },
 ]
 /** The bed is made, and nothing lies on the floor. */
-const isMadeUp = ({ fixtures, litter }: GameState) =>
-  fixtures["bed-2"].done && !Object.values(litter).includes(true)
+const isMadeUp = (state: GameState) =>
+  state.fixtures["bed-2"].done && isAllPutAway(state)
 
 /** Nobody is in the middle of anything, and it can all happen again the same. */
 const expectNothingHalfDone = (story: Story) => {
@@ -488,7 +489,11 @@ describe("a guest sent back to room 2 once it is made up", () => {
       },
     })
     // Nothing in the game can do this yet.
-    const litter = { ...story.state.litter, "tray-1": true }
+    const { x, y } = innWorld.rooms[ROOM_2].litter.find(
+      ({ id }) => id === "tray-1",
+    )!
+    const tray = { kind: "floor", x, y } as const
+    const litter = { ...story.state.litter, "tray-1": tray }
     let state: GameState = { ...story.state, litter }
     for (let i = 0; i < 60 * CONFIG.stepsPerSecond; i += 1)
       state = tick(innWorld, state, {})
@@ -599,6 +604,7 @@ describe("a guest given room 2 once it is made up", () => {
       function* (me) {
         yield* me.makeBed()
         yield* me.goAndTap(thing("pillow-1"))
+        yield* me.goAndTap(itsBed)
         yield* me.goAndTap(thing("tray-1"))
         yield* me.goAndTap(thing("towels-1"))
       },
@@ -795,9 +801,9 @@ describe("how the stay of the guest went", () => {
   function* makeUpSlowly(me: Person, story: Story, seconds: number): Script {
     yield* pause(seconds)
     yield* me.makeBed()
-    while (Object.values(story.state.litter).includes(true)) {
+    while (!isAllPutAway(story.state)) {
       yield* pause(seconds)
-      yield* me.goAndTap(someLitter)
+      yield* me.putAwayNext()
     }
     yield* pause(seconds)
   }

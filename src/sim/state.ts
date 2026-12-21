@@ -53,6 +53,17 @@ export type KeyHolder =
 /** Who has the key of each guest room, by the room's name. */
 export type Keys = Readonly<Record<string, KeyHolder>>
 
+/**
+ * Where something is that lay on a floor at first. It is on a floor, with its
+ * top left corner here, and its size as the world has it. Or it is in the hands
+ * of the player with this id. Or it is put away, where it belongs, or gone for
+ * good: nobody can get at it then.
+ */
+export type Whereabouts =
+  | Readonly<{ kind: "floor"; x: number; y: number }>
+  | Readonly<{ kind: "carried"; by: string }>
+  | Readonly<{ kind: "putAway" }>
+
 /** What is wrong with a room that isn't ready: its bed, its floor, or both. */
 export type Wrong = "bed" | "floor" | "both"
 
@@ -134,11 +145,8 @@ export type GameState = Readonly<{
   players: readonly Player[]
   /** Every fixture of every room, by its id. */
   fixtures: Readonly<Record<string, FixtureState>>
-  /**
-   * Whether each thing that lay on a floor at first still does, by its id. Once
-   * somebody has picked it up, it is gone for good.
-   */
-  litter: Readonly<Record<string, boolean>>
+  /** Where each thing is that lay on a floor at first, by its id. */
+  litter: Readonly<Record<string, Whereabouts>>
   /** The only record of who holds a key: it isn't on the player too. */
   keys: Keys
   /** Whether each door is open, by its id. One door is listed in both rooms. */
@@ -194,7 +202,7 @@ export const createGame = (
     ),
     litter: Object.fromEntries(
       Object.values(world.rooms).flatMap((room) =>
-        room.litter.map(({ id }) => [id, true]),
+        room.litter.map(({ id, x, y }) => [id, { kind: "floor", x, y }]),
       ),
     ),
     keys: Object.fromEntries(

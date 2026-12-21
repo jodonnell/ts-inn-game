@@ -7,7 +7,14 @@ import {
   Vector3,
   type BufferGeometry,
 } from "three"
-import { makeBed, ownQuilt, smoothOn, unmakeBed } from "@/src/render/beds"
+import {
+  madePillow,
+  makeBed,
+  ownQuilt,
+  smoothOn,
+  unmadePillow,
+  unmakeBed,
+} from "@/src/render/beds"
 import { PATTERNS } from "@/src/render/patterns"
 import { RUG_HEIGHT } from "@/src/render/rugs"
 import { daybed } from "@/src/render/seats"
@@ -51,6 +58,28 @@ describe("a bed", () => {
     expect(glossesOf("plain")).toEqual([0])
     expect(Math.min(...glossesOf("wood"))).toBeGreaterThan(0.3)
   })
+
+  it.each([
+    ["made", makeBed, madePillow],
+    ["unmade", unmakeBed, unmadePillow],
+  ] as const)(
+    "can be drawn without one pillow, which is drawn by itself, when %s",
+    (_, bed, pillow) => {
+      const [whole, lacking, alone] = [
+        bed(area),
+        bed(area, { lacking: true }),
+        pillow(area),
+      ]
+      expect(trianglesIn(lacking) + trianglesIn(alone)).toBe(trianglesIn(whole))
+      // On the mattress, inside the bed
+      const box = boxOf(cornersOf(alone))
+      expect(box.min.y).toBeGreaterThan(0.45)
+      expect(box.min.x).toBeGreaterThan(area.x)
+      expect(box.max.x).toBeLessThan(area.x + area.width)
+      expect(box.min.z).toBeGreaterThan(area.z)
+      expect(box.max.z).toBeLessThan(area.z + area.depth)
+    },
+  )
 
   it.each(states)("keeps to its place when %s", (_, bed) => {
     const box = boxOf(cornersOf(bed(area)))

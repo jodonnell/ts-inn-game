@@ -133,6 +133,21 @@ describe("the hints", () => {
     })
   })
 
+  it("name the thing to put down, or back on the bed", () => {
+    const pillow = { "pillow-1": { kind: "carried", by: "ann" } } as const
+    const inHand = (place: Place) => {
+      const state = gameWith({ ann: { place } })
+      return { ...state, litter: { ...state.litter, ...pillow } }
+    }
+    expect(hudFor(inHand(IN_HALLWAY))?.tap).toEqual({
+      ...{ kind: "putDown", thing: "pillow" },
+    })
+    expect(hudFor(inHand(BY_BED))).toMatchObject({
+      tap: { kind: "putBack", thing: "pillow" },
+      hold: "bed",
+    })
+  })
+
   it("offer a key only to the player who carries it", () => {
     const state = (carrier: string) =>
       gameWith(
@@ -209,6 +224,31 @@ describe("the marks over what E would act on", () => {
     expect(marksOf(state, "fay")?.[0]).toEqual({
       ...{ kind: "litter", id: tray.id, area: tray },
     })
+  })
+
+  it("are over the bed for the pillow in hand, and none to put it down", () => {
+    const state = gameWith({
+      ann: { place: BY_BED },
+      bob: { place: IN_HALLWAY },
+    })
+    const litter = {
+      ...state.litter,
+      "pillow-1": { kind: "carried", by: "ann" },
+    } as const
+    const both = { ...state, litter }
+    const [bed] = innWorld.rooms["room-2"].fixtures
+    const onBed = { id: bed.id, area: { x: bed.x, y: bed.y } }
+    // Once, for both the tap and the hold
+    expect(marksOf(both, "ann")).toMatchObject([{ kind: "bed", ...onBed }])
+    expect(
+      marksOf(
+        {
+          ...both,
+          litter: { ...litter, "pillow-1": { kind: "carried", by: "bob" } },
+        },
+        "bob",
+      ),
+    ).toEqual([])
   })
 
   it("are over both a tap and a hold, and gone while working", () => {

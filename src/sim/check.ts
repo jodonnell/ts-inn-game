@@ -1,5 +1,6 @@
 import { CONFIG, type Config } from "./config"
 import { DIALOGUE, type LineId } from "./dialogue"
+import { isCarried as canCarry } from "./litter"
 import type {
   FixtureState,
   GameState,
@@ -9,10 +10,17 @@ import type {
   Payment,
   Player,
   Report,
+  Whereabouts,
   Wrong,
 } from "./state"
 import type { Reason, Stay } from "./stays"
-import { findRoom, middleOf, type Place, type World } from "./world"
+import {
+  findRoom,
+  middleOf,
+  type Litter,
+  type Place,
+  type World,
+} from "./world"
 
 /*
  * Checks a state that came from outside: from another player, or a save. It
@@ -176,6 +184,26 @@ export const stateOf = (
 
   const fixtures = Object.values(world.rooms).flatMap((room) => room.fixtures)
   const litter = Object.values(world.rooms).flatMap((room) => room.litter)
+  type Lying = Extract<Whereabouts, { kind: "floor" }>
+  /**
+   * On a floor of the inn, with its middle in a room, or put away. Only what is
+   * carried can be in hand.
+   */
+  const isWhereabouts = ({ width, height, kind }: Litter): Is<Whereabouts> => {
+    const isLying = where(
+      recordOf<Lying>({ kind: keyOf({ floor: 0 }), x: isWhole, y: isWhole }),
+      ({ x, y }) => isInRoom(middleOf({ x, y, width, height })),
+    )
+    const isCarried = recordOf<Extract<Whereabouts, { kind: "carried" }>>({
+      kind: keyOf({ carried: 0 }),
+      by: isId,
+    })
+    const isPutAway = recordOf<Extract<Whereabouts, { kind: "putAway" }>>({
+      kind: keyOf({ putAway: 0 }),
+    })
+    return (data): data is Whereabouts =>
+      isLying(data) || (canCarry(kind) && isCarried(data)) || isPutAway(data)
+  }
   const isFixture = (workSteps: number) =>
     where(
       recordOf<FixtureState>({
@@ -214,7 +242,9 @@ export const stateOf = (
       ),
     ),
     litter: recordOf(
-      Object.fromEntries(litter.map(({ id }) => [id, isBoolean])),
+      Object.fromEntries(
+        litter.map((thing) => [thing.id, isWhereabouts(thing)]),
+      ),
     ),
     keys: recordOf(
       Object.fromEntries(
@@ -241,11 +271,14 @@ export const stateOf = (
   })
   if (!isState(data)) return null
 
-  const { step, playFrom, players, keys, mud, guests } = data
+  const { step, playFrom, players, keys, mud, guests, litter: things } = data
   const { payments, report } = data
   const hasReport = isReport(report)
   const ids = { player: idsOf(players), guest: idsOf(guests) }
   const talkedTo = players.flatMap(({ talk }) => talk?.guest ?? [])
+  const carriers = Object.values(things).flatMap((at) =>
+    at.kind === "carried" ? [at.by] : [],
+  )
   const content = idsOf(guests.filter(({ wrong }) => wrong === null))
   // In one pass, as this runs on every state that another player sends.
   const paid = new Map<string, number>()
@@ -259,6 +292,9 @@ export const stateOf = (
     idsOf([...fixtures, ...mud]).size === fixtures.length + mud.length &&
     talkedTo.every((id) => ids.guest.has(id)) &&
     new Set(talkedTo).size === talkedTo.length &&
+    // Each carries one thing at a time.
+    carriers.every((id) => ids.player.has(id)) &&
+    new Set(carriers).size === carriers.length &&
     // They say what was wrong, so something must have been.
     players.every(
       ({ talk }) => talk?.line !== "complaint" || !content.has(talk.guest),

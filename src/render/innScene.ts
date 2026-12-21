@@ -5,11 +5,13 @@ import {
   Scene,
   type ShaderMaterial,
   SkinnedMesh,
+  Vector3,
   type BufferGeometry,
   type Object3D,
 } from "three"
 import { minuteOfDayAt, playStepAt } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
+import { isCarried } from "@/src/sim/litter"
 import { sceneStrikes } from "@/src/sim/scene"
 import type { GameState, KeyHolder } from "@/src/sim/state"
 import { stormStrengthAt, strikesOf } from "@/src/sim/storm"
@@ -27,7 +29,7 @@ import { daylightAt } from "./daylight"
 import type { Frame } from "./frame"
 import { createFlight, hookOf } from "./handing"
 import { createBedding } from "./bedding"
-import { makeBed, unmakeBed } from "./beds"
+import { madePillow, makeBed, unmadePillow, unmakeBed } from "./beds"
 import { bedsIn, inBedAt } from "./inBed"
 import { roomsInView } from "@/src/sim/doors"
 import { partsByWall, setsInView } from "./inView"
@@ -83,6 +85,12 @@ export type InnScene = Readonly<{
  * only have a number aren't in it.
  */
 export type RoomNames = Readonly<Record<string, string>>
+
+/**
+ * Where something carried is from where a key would be in the same hand: under
+ * it, so that both are seen.
+ */
+const BELOW_HAND = new Vector3(0, -0.32, 0)
 
 /** The whole inn in 3D. Everything is made here, and later only moved. */
 export const createInnScene = (
@@ -256,35 +264,83 @@ export const createInnScene = (
 
   /** Draws each fixture as it is now, and each thing on a floor. */
   const fixtures: ((state: GameState) => void)[] = []
-  const addFixture = (map: string, fixture: Fixture) => {
+  /**
+   * A bed, made or not. The first of its room goes without a pillow of its own
+   * while that is anywhere else, as the pillow on its floor is from it. A room
+   * with two beds would need to say which one the pillow is from.
+   */
+  const addFixture = (map: string, fixture: Fixture, pillow?: string) => {
     const { id } = fixture
     const area = areaOf(fixture, config)
     const own = materialOf(map)
-    const made = meshOf(makeBed(area), `${id}: made`, own)
-    const unmade = meshOf(unmakeBed(area), `${id}: unmade`, own)
+    const lacking = { lacking: pillow !== undefined }
+    const made = meshOf(makeBed(area, lacking), `${id}: made`, own)
+    const unmade = meshOf(unmakeBed(area, lacking), `${id}: unmade`, own)
     rooms.get(map)!.add(made, unmade)
     fixtures.push(({ fixtures: states }) => {
       made.visible = states[id].done
       unmade.visible = !states[id].done
     })
+    if (pillow === undefined) return
+    const pillows = {
+      made: meshOf(madePillow(area), `${id}: pillow, made`, own),
+      unmade: meshOf(unmadePillow(area), `${id}: pillow, unmade`, own),
+    }
+    rooms.get(map)!.add(pillows.made, pillows.unmade)
+    fixtures.push(({ fixtures: states, litter }) => {
+      const isBack = litter[pillow].kind === "putAway"
+      pillows.made.visible = isBack && states[id].done
+      pillows.unmade.visible = isBack && !states[id].done
+    })
   }
   for (const [map, room] of Object.entries(world.rooms)) {
-    for (const fixture of room.fixtures) {
-      addFixture(map, fixture)
-    }
+    const pillow = room.litter.find(({ kind }) => isCarried(kind))?.id
+    room.fixtures.forEach((fixture, index) => {
+      addFixture(map, fixture, index === 0 ? pillow : undefined)
+    })
   }
 
-  for (const [map, room] of Object.entries(world.rooms)) {
-    for (const thing of room.litter) {
-      const { id, kind } = thing
-      const mesh = meshOf(
-        litterShape(kind, areaOf(thing, config)),
-        ...([id, materialOf(map)] as const),
-      )
-      rooms.get(map)!.add(mesh)
-      fixtures.push(({ litter }) => {
-        mesh.visible = litter[id]
-      })
+  /**
+   * What lay on a floor at first, wherever it is now: on a floor, in a room in
+   * view, or in the hand of whoever carries it, below any key.
+   */
+  const things = Object.values(world.rooms).flatMap((room) =>
+    room.litter.map((thing) => {
+      const { width, depth } = areaOf(thing, config)
+      const around = { x: -width / 2, z: -depth / 2, width, depth }
+      const mesh = meshOf(litterShape(thing.kind, around), thing.id)
+      inn.add(mesh)
+      return { thing, mesh }
+    }),
+  )
+  /**
+   * On a floor, by its room's light, casting a shadow only in the room one is
+   * in, as everything there does. In hand, like a key: lit as one, and with no
+   * shadow, which beside whoever carries it would look like mud.
+   */
+  const showThings = (
+    { litter }: GameState,
+    maps: readonly string[],
+    own: string,
+  ) => {
+    for (const { thing, mesh } of things) {
+      const at = litter[thing.id]
+      if (at.kind === "floor") {
+        const middle = { x: at.x + thing.width / 2, y: at.y + thing.height / 2 }
+        const room = roomAt(world, middle)
+        mesh.visible = maps.includes(room)
+        mesh.material = materialOf(room)
+        mesh.castShadow = room === own
+        mesh.position.copy(toSpace(middle, 0, config))
+        continue
+      }
+      const hand =
+        at.kind === "carried" && crowd.keyOf({ kind: "player", id: at.by })
+      mesh.visible = Boolean(hand)
+      if (!hand) continue
+      mesh.material = material
+      mesh.castShadow = false
+      mesh.position.copy(hand).add(BELOW_HAND)
     }
   }
 
@@ -507,6 +563,7 @@ export const createInnScene = (
       showBedding(frame, reducedMotion)
       crowd.show(frame, playerId, shown, reducedMotion)
       showKeys(frame, map)
+      showThings(current, shown, map)
       const before = previous.players.find(({ id }) => id === playerId)
       return placeBetween(before?.place, viewer.place, ownAlpha)
     },

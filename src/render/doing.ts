@@ -1,10 +1,11 @@
 import type { Config } from "@/src/sim/config"
 import { faultsIn } from "@/src/sim/faults"
 import { interactionsOf } from "@/src/sim/interaction"
+import { carriedBy, thingOf } from "@/src/sim/litter"
 import type { LineId } from "@/src/sim/dialogue"
 import type { GameState, Guest, Player } from "@/src/sim/state"
 import { counterOf } from "@/src/sim/talking"
-import type { Point, Rect, World } from "@/src/sim/world"
+import type { Litter, Point, Rect, World } from "@/src/sim/world"
 import type { PoseName } from "./poses"
 import type { Side } from "./stance"
 
@@ -20,6 +21,8 @@ export type Deed = Readonly<{
   /** What they face while they do it, if it makes any difference. */
   towards: Point | null
   holdsKey: boolean
+  /** What they carry besides a key, if anything. */
+  holds: Litter["kind"] | null
   /** The middle of what they work on. */
   job: Point | null
 }>
@@ -37,7 +40,7 @@ const middleOf = ({ x, y, width, height }: Rect): Point => ({
   y: y + height / 2,
 })
 
-type Doing = Omit<Deed, "holdsKey">
+type Doing = Omit<Deed, "holdsKey" | "holds">
 const STANDING: Doing = { pose: "stand", towards: null, job: null }
 
 /** The job someone holds interact for. */
@@ -117,11 +120,13 @@ export const deedOf = (
   if (kind === "guest") {
     const guest = state.guests.find((each) => each.id === id)
     const doing = guest ? doneByGuest(world, state, guest) : STANDING
-    return { ...doing, holdsKey }
+    return { ...doing, holdsKey, holds: null }
   }
   const player = state.players.find((each) => each.id === id)
   const doing = player ? doneByPlayer(world, state, player, config) : STANDING
-  return { ...doing, holdsKey }
+  const held = carriedBy(state, id)
+  const holds = held === undefined ? null : thingOf(world, held).thing.kind
+  return { ...doing, holdsKey, holds }
 }
 
 /** How much it counts which hand is further from the wall behind, if at all. */

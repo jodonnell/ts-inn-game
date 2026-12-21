@@ -35,6 +35,7 @@ import {
 } from "@/src/sim/world"
 import { areasOf } from "./areas"
 import { deepFreeze, frozenTick } from "./frozen"
+import { lyingOnly } from "./lying"
 import { innBefore } from "./oldHallway"
 import { inRoom } from "../places"
 
@@ -1137,11 +1138,10 @@ describe("guests and keys in random play", () => {
           id,
           { done: isReady || fixtures[id].done, work: 0 },
         ])
-        const lying = Object.keys(litter).map((id) => [id, !isReady])
         state = {
           ...state,
           fixtures: Object.fromEntries(made),
-          litter: Object.fromEntries(lying),
+          litter: lyingOnly(litter, () => !isReady),
         }
       }
       const empty = spots.findIndex((_, spot) => !state.guests.some(isAt(spot)))

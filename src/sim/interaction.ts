@@ -2,14 +2,20 @@ import type { Config } from "./config"
 import { doorTapOf, type DoorTap } from "./doors"
 import { jobsIn, type Job } from "./jobs"
 import { keyTapAt, type KeyTap } from "./keys"
-import { litterIn, type PickUpTap } from "./litter"
+import {
+  carriedBy,
+  litterIn,
+  putBackTapOf,
+  putDownTapOf,
+  type LitterTap,
+} from "./litter"
 import { nearest, nearestInReach } from "./reach"
 import type { GameState, Player } from "./state"
 import { isBehindCounter, talkTapsFrom, type TalkTap } from "./talking"
 import { roomAt, type World } from "./world"
 
 /** What a tap would act on. */
-export type TapTarget = KeyTap | TalkTap | PickUpTap | DoorTap
+export type TapTarget = KeyTap | TalkTap | LitterTap | DoorTap
 
 /**
  * What interact would do for one player. A tap and a hold are answered apart,
@@ -31,10 +37,12 @@ const hooksFor = (world: World, state: GameState, { id, place }: Player) =>
 
 /**
  * Things on the floor go ahead of all else, also with a key in hand: they are
- * gone after one press, so they never hide anything for long. Then the rack goes
- * ahead of guests, and doors come last. Behind a counter a tap is only for
- * guests, whether or not there is one to talk to. So a press that comes too late
- * never does something else there.
+ * gone or in hand after one press, so they never hide anything for long. With
+ * something in hand, nothing on the floor is for a tap, and a bed it goes back
+ * on goes ahead instead. Then the rack goes ahead of guests, and doors come
+ * after them. What is in hand is put down when there is nothing else to tap.
+ * Behind a counter a tap is only for guests, whether or not there is one to
+ * talk to. So a press that comes too late never does something else there.
  */
 const tapTarget = (
   world: World,
@@ -46,9 +54,15 @@ const tapTarget = (
   const room = roomAt(world, place)
   const guest = nearest(place, talkTapsFrom(world, state, place, config))
   if (isBehindCounter(world, place)) return guest?.tap ?? null
-  const lying = litterIn(world, state, room)
-  const thing = nearestInReach(place, lying, config)
-  if (thing) return { kind: "pickUp", id: thing.id }
+  const held = carriedBy(state, player.id)
+  if (held === undefined) {
+    const lying = litterIn(world, state, room)
+    const thing = nearestInReach(place, lying, config)
+    if (thing) return { kind: "pickUp", id: thing.id }
+  } else {
+    const back = putBackTapOf(world, held, place, config)
+    if (back) return back
+  }
   const hook = nearestInReach(place, hooksFor(world, state, player), config)
   if (hook) return hook.tap
   if (guest) return guest.tap
@@ -56,7 +70,9 @@ const tapTarget = (
     const tap = doorTapOf(door, state, config)
     return tap ? [{ ...door, tap }] : []
   })
-  return nearestInReach(place, doors, config)?.tap ?? null
+  const door = nearestInReach(place, doors, config)?.tap
+  if (door) return door
+  return held === undefined ? null : putDownTapOf(world, held)
 }
 
 /**

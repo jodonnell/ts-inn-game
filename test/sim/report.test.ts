@@ -6,6 +6,7 @@ import { askedOf } from "@/src/sim/report"
 import type { GameState, Guest } from "@/src/sim/state"
 import { BY_BED, BY_GUEST, IN_HALLWAY, IN_LOBBY, gameWith } from "../ui/inn"
 import { frozenTick } from "./frozen"
+import { lyingOnly } from "./lying"
 
 /** Settled in room 1, right after they came. */
 const guest: Guest = {
@@ -142,7 +143,7 @@ describe("the report on the morning", () => {
     const { fixtures, litter } = came
     const made = {
       fixtures: { ...fixtures, "bed-2": { done: true, work: 0 } },
-      litter: Object.fromEntries(Object.keys(litter).map((id) => [id, false])),
+      litter: lyingOnly(litter),
     }
     const close = { ...NO_INPUT, choice: "playOn" }
     const later = after(5 * reportSteps, { ...came, ...made }, { ann: close })

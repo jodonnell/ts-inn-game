@@ -338,7 +338,7 @@ export const BY_BED = {
   y: BED.y + BED.height + 0.5 * CONFIG.unitsPerTile,
 }
 
-/** Picks up a thing from the floor of room 2, where they are. */
+/** Picks up a thing from the floor of room 2, where they are: into their hands, or gone. */
 export const pickUp = async (
   page: Page,
   kind: (typeof LITTER)[number]["kind"],
@@ -355,8 +355,8 @@ export const pickUp = async (
   await walkUpTo(page, spot, `Pick up the ${kind}`, playerId)
   await page.keyboard.press("e")
   await expect
-    .poll(async () => (await getState(page)).litter[thing.id])
-    .toBe(false)
+    .poll(async () => (await getState(page)).litter[thing.id].kind)
+    .not.toBe("floor")
 }
 
 const inLobby = (x: number, y: number): Place => spotIn("lobby", x, y)

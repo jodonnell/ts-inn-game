@@ -6,7 +6,7 @@ import { inputOf, type Inputs, type PlayerInput } from "./input"
 import { interactionsOf } from "./interaction"
 import { stepJobs } from "./jobs"
 import { tapKey, withoutKeyOf, type KeyTap } from "./keys"
-import { pickUp, type PickUpTap } from "./litter"
+import { tapLitter, withoutLitterOf, type LitterTap } from "./litter"
 import { stepPress } from "./press"
 import { stepReader, stepReport } from "./report"
 import { stepScene } from "./scene"
@@ -47,10 +47,10 @@ type Stepped = Readonly<{
   did:
     | KeyTap
     | TalkTap
-    | PickUpTap
+    | LitterTap
     | DoorTap
     | Outcome
-    | Readonly<{ kind: "giveUpKey" }>
+    | Readonly<{ kind: "leave" }>
     | null
 }>
 
@@ -66,7 +66,7 @@ const stepPlayer = (
   config: Config,
 ): Stepped => {
   if (input.away) {
-    const did = input.away === "forGood" ? { kind: "giveUpKey" as const } : null
+    const did = input.away === "forGood" ? { kind: "leave" as const } : null
     return { player: goAway(before, input.away), worked: null, did }
   }
   const player = comeBack(before)
@@ -120,11 +120,21 @@ const settle = (
         case "sendBack":
           return sendBack(current, did.guest)
         case "pickUp":
-          return { ...current, litter: pickUp(current.litter, did) }
+        case "putDown":
+        case "putBack":
+          return {
+            ...current,
+            litter: tapLitter(world, current.litter, did, player),
+          }
         case "door":
           return { ...current, doors: pressDoor(world, current, did, config) }
-        case "giveUpKey":
-          return { ...current, keys: withoutKeyOf(current.keys, player.id) }
+        // They hang up their key, and put down what they carry.
+        case "leave":
+          return {
+            ...current,
+            keys: withoutKeyOf(current.keys, player.id),
+            litter: withoutLitterOf(world, current.litter, player),
+          }
         default:
           return { ...current, keys: tapKey(current.keys, did, player.id) }
       }

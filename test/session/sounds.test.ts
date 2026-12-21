@@ -10,6 +10,7 @@ import {
   IN_MANAGER_ROOM,
   IN_ROOM_2,
 } from "../ui/inn"
+import { lyingOnly } from "../sim/lying"
 
 const IN_ROOM_1 = innWorld.guestRooms["room-1"].guestDestination
 
@@ -158,9 +159,7 @@ describe("picking something up", () => {
       },
       {
         step,
-        litter: Object.fromEntries(
-          Object.keys(litter).map((id) => [id, isThere(id)]),
-        ),
+        litter: lyingOnly(litter, isThere),
       },
     )
   }

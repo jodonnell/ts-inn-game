@@ -10,6 +10,7 @@ import {
   type PlayerInput,
 } from "@/src/sim/input"
 import { interactionsOf, type Interactions } from "@/src/sim/interaction"
+import { carriedBy } from "@/src/sim/litter"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState, type Player } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
@@ -122,6 +123,17 @@ export const someLitter: Target = {
   isIt: ({ tap }) => tap?.kind === "pickUp",
   maps: () => ["room-2"],
 }
+
+/** The bed that what one carries goes back on. */
+export const itsBed: Target = {
+  name: "the bed to put it back on",
+  isIt: ({ tap }) => tap?.kind === "putBack",
+  maps: () => ["room-2"],
+}
+
+/** Whether everything that lay on a floor is put away. */
+export const isAllPutAway = ({ litter }: GameState) =>
+  Object.values(litter).every(({ kind }) => kind === "putAway")
 
 export const someMud: Target = {
   name: "some mud",
@@ -371,11 +383,18 @@ export class Person {
     )
   }
 
+  /**
+   * Puts back what they carry, or else picks up the nearest thing on the floor
+   * of room 2.
+   */
+  *putAwayNext(): Script {
+    const isCarrying = carriedBy(this.story.state, this.id) !== undefined
+    yield* this.goAndTap(isCarrying ? itsBed : someLitter)
+  }
+
   /** Nobody else may do it meanwhile, or the last one is gone before them. */
   *pickUpAll(): Script {
-    while (Object.values(this.story.state.litter).includes(true)) {
-      yield* this.goAndTap(someLitter)
-    }
+    while (!isAllPutAway(this.story.state)) yield* this.putAwayNext()
   }
 
   /** Makes up room 2: the bed first, and then what lies on the floor. */

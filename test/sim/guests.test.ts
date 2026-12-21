@@ -16,6 +16,7 @@ import {
 } from "@/src/sim/world"
 import { innWorld as realInn } from "@/src/sim/rooms"
 import { frozenTick } from "./frozen"
+import { lyingOnly } from "./lying"
 // One room between the desk and all others, for steps that are easy to count
 import { innBefore as innWorld } from "./oldHallway"
 import { inRoom } from "../places"
@@ -162,8 +163,9 @@ const madeUp = ({
       { done: !undone.includes(id), work: 0 },
     ]),
   ),
-  litter: Object.fromEntries(
-    rooms["room-2"].litter.map(({ id }) => [id, lying.includes(id)]),
+  litter: lyingOnly(
+    createGame(innWorld, { seed: 1, players: [] }).litter,
+    (id) => lying.includes(id),
   ),
 })
 

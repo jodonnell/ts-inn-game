@@ -53,8 +53,46 @@ describe("stateOf", () => {
   })
 
   it("takes a floor on which some things still lie", () => {
-    const some = { ...state, litter: { ...state.litter, "tray-1": false } }
+    const tray = { kind: "putAway" }
+    const some = { ...state, litter: { ...state.litter, "tray-1": tray } }
     expect(read(copy(some))).toEqual(some)
+  })
+
+  it("takes a thing in someone's hands, or put down in another room", () => {
+    const lying = {
+      kind: "floor",
+      ...inRoom("hallway", { x: 30_000, y: 25_000 }),
+    }
+    for (const pillow of [{ kind: "carried", by: "bob" }, lying]) {
+      const moved = {
+        ...state,
+        litter: { ...state.litter, "pillow-1": pillow },
+      }
+      expect(read(copy(moved))).toEqual(moved)
+    }
+  })
+
+  it("refuses two things in the hands of one", () => {
+    // An inn with two pillows on the floor
+    const room2 = innWorld.rooms["room-2"]
+    const litter = room2.litter.map((thing) =>
+      thing.id === "tray-1" ? { ...thing, kind: "pillow" as const } : thing,
+    )
+    const world = {
+      ...innWorld,
+      rooms: { ...innWorld.rooms, "room-2": { ...room2, litter } },
+    }
+    const inHand = (ids: readonly string[]) => ({
+      ...state,
+      litter: {
+        ...state.litter,
+        ...Object.fromEntries(
+          ids.map((id) => [id, { kind: "carried", by: "ann" }]),
+        ),
+      },
+    })
+    expect(stateOf(copy(inHand(["tray-1"])), world)).toEqual(inHand(["tray-1"]))
+    expect(stateOf(copy(inHand(["tray-1", "pillow-1"])), world)).toBeNull()
   })
 
   it("takes a guest going through a door", () => {
@@ -149,6 +187,13 @@ describe("stateOf", () => {
   const at = (change: object) => withAnn({ place: { ...ann.place, ...change } })
   const withGuest = (change: object) => ({ guests: [{ ...guest, ...change }] })
   const withMud = (change: object) => ({ mud: [{ ...MUD, ...change }] })
+  const withThing = (at: object) => ({
+    litter: { ...state.litter, "pillow-1": at },
+  })
+  const carried = (by: string) => ({ kind: "carried", by })
+  const withTray = (at: object) => ({
+    litter: { ...state.litter, "tray-1": at },
+  })
   const withPaid = (change: object) => ({
     payments: [{ ...payment, ...change }],
   })
@@ -204,9 +249,18 @@ describe("stateOf", () => {
         fixtures: { ...state.fixtures, "leak-1": { done: true, work: 0 } },
       },
     ],
-    ["litter missing", { litter: { "tray-1": true } }],
-    ["litter there by half", { litter: { ...state.litter, "tray-1": 1 } }],
-    ["litter nobody knows", { litter: { ...state.litter, "bed-2": true } }],
+    ["litter missing", { litter: { "tray-1": state.litter["tray-1"] } }],
+    ["litter there by half", { litter: { ...state.litter, "tray-1": true } }],
+    [
+      "litter nobody knows",
+      { litter: { ...state.litter, "bed-2": state.litter["tray-1"] } },
+    ],
+    ["litter somewhere unknown", withThing({ kind: "lost" })],
+    ["litter in no room", withThing({ kind: "floor", x: -9000, y: 0 })],
+    ["litter between two units", withThing({ kind: "floor", x: 0.5, y: 0 })],
+    ["litter in the hands of nobody here", withThing(carried(guest.id))],
+    ["litter in hand with a place", withThing({ ...carried("ann"), x: 0 })],
+    ["a thing in hand that is never carried", withTray(carried("bob"))],
     ["a door missing", { doors: { "hallway/room-1": false } }],
     ["a door open by half", { doors: { ...state.doors, "hallway/room-1": 1 } }],
     [

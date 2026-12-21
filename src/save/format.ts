@@ -235,17 +235,25 @@ const intoRooms: Upgrade = ({ players, guests, mud, ...state }) => {
 }
 
 /**
+ * In place of an upgrade, where saves of before can't be brought up to date.
+ * They are refused as older, and so are all before them.
+ */
+const NO_WAY_UP = null
+
+/**
  * From version 1 to 2, from 2 to 3, and so on. None may ever go, and one that
  * has been out may not change, or somebody's game is lost.
  */
-const UPGRADES: readonly Upgrade[] = [
+const UPGRADES: readonly (Upgrade | typeof NO_WAY_UP)[] = [
   withFirstGuestAnew,
   intoOneInn,
   withDoorsClosed,
   intoRooms,
+  // For docs/trash-plan.md, item 1: where each thing is that lay on a floor.
+  NO_WAY_UP,
 ]
 
-const versionAfter = (upgrades: readonly Upgrade[]) => upgrades.length + 1
+const versionAfter = (upgrades: readonly unknown[]) => upgrades.length + 1
 
 /**
  * Which version of saves this game writes. Only another upgrade raises it. It
@@ -268,6 +276,8 @@ export type SaveProblem =
   | "notASave"
   /** A newer version of the game wrote it. */
   | "newer"
+  /** An older version wrote it, which this one can't bring up to date. */
+  | "older"
   /** The game in it is incomplete, or no game that this inn could have. */
   | "damaged"
 
@@ -320,7 +330,7 @@ const upgrade = (state: unknown, upgrades: readonly Upgrade[]): unknown => {
 
 /** What a save is read with, if not this game's own. */
 type Reading = Readonly<{
-  upgrades?: readonly Upgrade[]
+  upgrades?: readonly (Upgrade | typeof NO_WAY_UP)[]
   /** The inn it is read into. */
   world?: World
 }>
@@ -340,8 +350,10 @@ export const readSave = (
   const version = saved?.version
   if (!isVersion(version)) return { ok: false, problem: "notASave" }
   if (version > versionAfter(upgrades)) return { ok: false, problem: "newer" }
+  const ahead = upgrades.slice(version - 1)
+  if (ahead.includes(NO_WAY_UP)) return { ok: false, problem: "older" }
   const upgraded = upgrade(saved?.state, [
-    ...upgrades.slice(version - 1),
+    ...ahead.filter((each) => each !== NO_WAY_UP),
     placedInInn(world),
   ])
   const read = stateOf(upgraded, world)

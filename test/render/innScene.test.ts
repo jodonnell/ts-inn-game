@@ -1367,11 +1367,102 @@ describe("what players judge a room by", () => {
       expect(Math.hypot(east - middle.x, south - middle.z)).toBeLessThan(0.1)
     }
     const [first, ...others] = ids
-    const without = { ...state, litter: { ...state.litter, [first]: false } }
+    const without = {
+      ...state,
+      litter: { ...state.litter, [first]: { kind: "putAway" } },
+    } as const
     show(still(without), "ann")
     expect(ids.filter(isLying)).toEqual(others)
     show(still(state), "bob")
     expect(ids.filter(isLying)).toEqual([])
+  })
+
+  /** The pillow on the floor of room 2, as it lay at first. */
+  const pillow = innWorld.rooms["room-2"].litter.find(
+    ({ kind }) => kind === "pillow",
+  )!
+  const withPillow = (
+    places: Places,
+    at: GameState["litter"][string],
+    changes: Partial<GameState> = {},
+  ) => {
+    const state = game(places, changes)
+    return { ...state, litter: { ...state.litter, [pillow.id]: at } }
+  }
+
+  it("is what lies on a floor where it lies now, in whichever room", () => {
+    const { x, y } = at("hallway", 12, 9)
+    const lying = { kind: "floor", x, y } as const
+    const { scene, show } = sceneOf(withPillow({ ann: hall }, lying))
+    expect(shownIn(scene)).toContain(pillow.id)
+    scene.updateMatrixWorld()
+    const box = new Box3().setFromObject(find(scene, pillow.id))
+    const middle = toSpace({
+      x: x + pillow.width / 2,
+      y: y + pillow.height / 2,
+    })
+    const { x: east, z: south } = box.getCenter(new Vector3())
+    expect(Math.hypot(east - middle.x, south - middle.z)).toBeLessThan(0.1)
+    // From room 2, with its door closed, the hallway can't be seen.
+    show(still(withPillow({ ann: room2 }, lying)), "ann")
+    expect(shownIn(scene)).not.toContain(pillow.id)
+  })
+
+  it("is the pillow in the hand of who carries it, in sight", () => {
+    const carried = { kind: "carried", by: "bob" } as const
+    const places = { ann: room1, bob: room1 }
+    const { scene, show } = sceneOf(withPillow(places, carried))
+    show(later(still(withPillow(places, carried))), "ann")
+    expect(shownIn(scene)).toContain(pillow.id)
+    const held = spotOf(scene, pillow.id).sub(spotOf(scene, "bob"))
+    // Up in a hand, beside them
+    expect(held.y).toBeGreaterThan(0.5)
+    expect(Math.hypot(held.x, held.z)).toBeLessThan(0.7)
+    const box = new Box3().setFromObject(find(scene, pillow.id))
+    expect(isInSight(find(scene, "bob"), box.getCenter(new Vector3()))).toBe(
+      true,
+    )
+    // Nobody can see it in a room they aren't in.
+    show(still(withPillow({ ...places, bob: room2 }, carried)), "ann")
+    expect(shownIn(scene)).not.toContain(pillow.id)
+  })
+
+  it("is lit and shadowed as a key is while carried, and by its room on a floor", () => {
+    const meshOf = (scene: Scene, name: string) => find(scene, name) as Mesh
+    const lying = { kind: "floor", x: pillow.x, y: pillow.y } as const
+    const carried = { kind: "carried", by: "bob" } as const
+    const { scene, show } = sceneOf(withPillow({ ann: room2 }, lying))
+    const onFloor = meshOf(scene, pillow.id).material
+    expect(meshOf(scene, pillow.id).castShadow).toBe(true)
+    show(still(withPillow({ ann: room1, bob: room1 }, carried)), "ann")
+    const key = meshOf(scene, "key of room-1")
+    expect(meshOf(scene, pillow.id).material).toBe(key.material)
+    expect(meshOf(scene, pillow.id).material).not.toBe(onFloor)
+    expect(meshOf(scene, pillow.id).castShadow).toBe(false)
+    // Lying in a room in view that they aren't in, it casts none.
+    const open = { ...game({}).doors, "hallway/room-2": true }
+    show(still(withPillow({ ann: hall }, lying, { doors: open })), "ann")
+    expect(shownIn(scene)).toContain(pillow.id)
+    expect(meshOf(scene, pillow.id).castShadow).toBe(false)
+  })
+
+  it("is the pillow back on its bed, made or not, once it is put back", () => {
+    const back = { kind: "putAway" } as const
+    const onBed = (done: boolean, at: GameState["litter"][string]) => {
+      const state = withPillow({ ann: room2 }, at)
+      const fixtures = { ...state.fixtures, "bed-2": { done, work: 0 } }
+      const { scene } = sceneOf({ ...state, fixtures })
+      return ["bed-2: pillow, made", "bed-2: pillow, unmade", pillow.id].filter(
+        (name) => shownIn(scene).includes(name),
+      )
+    }
+    expect(onBed(true, back)).toEqual(["bed-2: pillow, made"])
+    expect(onBed(false, back)).toEqual(["bed-2: pillow, unmade"])
+    const lying = { kind: "floor", x: pillow.x, y: pillow.y } as const
+    expect(onBed(true, lying)).toEqual([pillow.id])
+    // A bed with no pillow of its own to lack has them all.
+    const { scene } = sceneOf(game({ ann: room1 }))
+    expect(shownIn(scene)).not.toContain("bed-1: pillow, made")
   })
 
   it("has nothing in front of what lies on the floor", () => {
@@ -1387,7 +1478,9 @@ describe("what players judge a room by", () => {
         y: places.getY(3 * i),
       }))
     })
-    const gone = Object.fromEntries(litter.map(({ id }) => [id, false]))
+    const gone = Object.fromEntries(
+      litter.map(({ id }) => [id, { kind: "putAway" } as const]),
+    )
     for (const done of [true, false]) {
       const fixtures = Object.fromEntries(
         Object.keys(state.fixtures).map((id) => [id, { done, work: 0 }]),
@@ -2306,9 +2399,14 @@ describe("the things the scene is made of", () => {
     }
     // Something is picked up.
     for (const lies of [true, false]) {
-      const litter = Object.fromEntries(
-        Object.keys(busy.litter).map((id) => [id, lies]),
-      )
+      const litter = lies
+        ? busy.litter
+        : Object.fromEntries(
+            Object.keys(busy.litter).map((id) => [
+              id,
+              { kind: "putAway" } as const,
+            ]),
+          )
       inn.show(still(game({ ann: room2 }, { litter })), "ann")
     }
     // Someone leaves, and comes back.

@@ -5,6 +5,7 @@ import type { ChoiceId, LineId } from "@/src/sim/dialogue"
 import type { Job } from "@/src/sim/jobs"
 import type { Wrong } from "@/src/sim/state"
 import type { Reason } from "@/src/sim/stays"
+import type { Carried } from "@/src/sim/litter"
 import type { Litter } from "@/src/sim/world"
 import type { SaveProblem } from "@/src/save/format"
 import type { BringInProblem } from "@/src/session/menu"
@@ -23,6 +24,10 @@ export type TapHint =
       isMaster: boolean
     }>
   | Readonly<{ kind: "pickUp"; thing: Litter["kind"] }>
+  | Readonly<{ kind: "putDown" | "putBack"; thing: Carried }>
+
+/** What a tap would do with a thing, which it names. */
+type OfThing = "pickUp" | "putDown" | "putBack"
 
 /** What a guest can speak of. */
 export type AboutGuest = Readonly<{
@@ -156,12 +161,13 @@ type SavedGameId = (typeof SAVED_GAME_IDS)[number]
 
 /** Why a saved game can't be gone on with. */
 export const SAVE_PROBLEM_IDS = [
-  ...(["newer", "damaged", "notASave", "tooLong"] as const),
+  ...(["newer", "older", "damaged", "notASave", "tooLong"] as const),
 ] as const satisfies readonly SaveProblem[]
 
 /** Why there is no code of a game, or no game in what was entered as one. */
 export const CODE_PROBLEM_IDS = [
-  ...(["notACode", "damaged", "newer", "unsupported", "notKept"] as const),
+  ...(["notACode", "damaged", "newer", "older", "unsupported"] as const),
+  "notKept",
 ] as const satisfies readonly BringInProblem[]
 
 /** What is said of a friend by name: in the lobby, and then in the game. */
@@ -188,13 +194,17 @@ type Language = Readonly<{
   stars: string
   notMadeUp: string
   masterNotMadeUp: string
-  tap: Texts<Exclude<TapHint["kind"], "pickUp">>
+  tap: Texts<Exclude<TapHint["kind"], OfThing>>
   /** The same for the master bedroom, by its number and as such. */
   tapMaster: Texts<AboutRoom>
   /** On its sign. */
   masterBedroom: string
   /** What a tap would do with something on the floor. */
   pickUp: Texts<Litter["kind"]>
+  /** And with something in hand, with nothing else to act on. */
+  putDown: Texts<Carried>
+  /** And with it in hand where it belongs. */
+  putBack: Texts<Carried>
   /** What holding interact would do. */
   job: Texts<Job["type"]>
   /** What someone is doing who holds it. */
@@ -315,6 +325,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       bottle: "Pick up the bottle",
       tray: "Pick up the tray",
     },
+    putDown: { pillow: "Put down the pillow" },
+    putBack: { pillow: "Put the pillow back" },
     job: {
       mud: "Clean up the mud",
       bed: "Make the bed",
@@ -480,6 +492,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     saveProblem: {
       newer:
         "Your saved game is from a newer version of the game. Refresh the page to get that version, and then you can go on.",
+      older:
+        "Your saved game is from an older version of the game, which this one can't open.",
       damaged: "Your saved game is damaged and can't be opened.",
       notASave:
         "What was saved here is no game, or only part of one, and can't be opened.",
@@ -495,6 +509,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
         "This code is cut short or damaged. Copy all of it again, and paste it here.",
       newer:
         "This code was made by a newer version of the game. Refresh the page to get that version, and then paste it again.",
+      older:
+        "This code was made by an older version of the game, which this one can't open.",
       notKept: "The code is right, but this browser can't save the game.",
     },
     friend: {
@@ -601,6 +617,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       bottle: "Recoger la botella",
       tray: "Recoger la bandeja",
     },
+    putDown: { pillow: "Dejar la almohada" },
+    putBack: { pillow: "Devolver la almohada a la cama" },
     job: {
       mud: "Limpiar el barro",
       bed: "Hacer la cama",
@@ -766,6 +784,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     saveProblem: {
       newer:
         "Tu partida guardada es de una versión más nueva del juego. Recarga la página para tener esa versión y podrás seguir.",
+      older:
+        "Tu partida guardada es de una versión más antigua del juego, que esta no puede abrir.",
       damaged: "Tu partida guardada está dañada y no se puede abrir.",
       notASave:
         "Lo que se guardó aquí no es una partida, o solo una parte, y no se puede abrir.",
@@ -781,6 +801,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
         "Este código está incompleto o dañado. Cópialo entero otra vez y pégalo aquí.",
       newer:
         "Este código es de una versión más nueva del juego. Recarga la página para tener esa versión y pégalo otra vez.",
+      older:
+        "Este código es de una versión más antigua del juego, que esta no puede abrir.",
       notKept:
         "El código es correcto, pero en este navegador no se puede guardar la partida.",
     },
@@ -837,7 +859,7 @@ export const createWords = (locale: Locale) => {
     notMadeUp: ({ isMaster, ...about }: Undone) =>
       i18n.t(isMaster ? "masterNotMadeUp" : "notMadeUp", about),
     tap: (hint: TapHint) => {
-      if (hint.kind === "pickUp") return i18n.t(`pickUp.${hint.thing}`)
+      if ("thing" in hint) return i18n.t(`${hint.kind}.${hint.thing}`)
       const isOfMaster = "isMaster" in hint && hint.isMaster
       return i18n.t(`${isOfMaster ? "tapMaster" : "tap"}.${hint.kind}`, {
         ...hint,

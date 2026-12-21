@@ -89,7 +89,10 @@ export type Crowd = Readonly<{
   passingOf: (
     room: string,
   ) => (Handing & Readonly<{ walking: readonly boolean[] }>) | null
-  /** Where the key is of someone who can be seen, or null. */
+  /**
+   * Where the key is of someone who can be seen, or null: or would be, as what
+   * else they carry is held by it.
+   */
   keyOf: (who: Who) => Vector3 | null
   dispose: () => void
 }>
@@ -276,7 +279,7 @@ export const createCrowd = (
     const isWalking = step > 0
     member.isWalking = isWalking
     const deed = deedOf(world, current, who, config)
-    const { pose, towards, holdsKey } = deed
+    const { pose, towards, holdsKey, holds } = deed
     const reachFor = isWalking ? null : reachesFor(current, who, here)
     if (!isWalking) {
       const { unitsPerTile } = config
@@ -334,7 +337,9 @@ export const createCrowd = (
     const beat = who.kind === "guest" ? TURN_SECONDS / 2 : 0
     const stance = member.actor.act(
       {
-        ...{ pose, isWalking, carrying: holdsKey ? hand : null },
+        // A key and anything else are held up in the same hand.
+        ...{ pose, isWalking },
+        carrying: holdsKey || holds !== null ? hand : null,
         walked: member.walked - (1 - along) * step,
         pace: (speed * config.stepsPerSecond) / config.unitsPerTile,
         ...{ beat, job, reach },

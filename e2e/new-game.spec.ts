@@ -18,6 +18,8 @@ import {
   skipScene,
   startNewGame,
   walkTo,
+  walkUpTo,
+  BY_BED,
 } from "./helpers/newGame"
 
 // Older links had ?new for this game, and ?old for one that is gone.
@@ -346,6 +348,30 @@ test("rings the bell in the opening scene, creaks each door that opens, and rust
   await expect
     .poll(() => soundsStarted(page))
     .toEqual([...opened, CREAK, RUSTLE])
+})
+
+test("carries the pillow with E, and puts it back on the bed with E", async ({
+  page,
+}) => {
+  test.slow()
+  await page.setViewportSize({ width: 640, height: 360 })
+  await startNewGame(page)
+  await skipScene(page)
+  await goToHallway(page)
+  await walkTo(page, doorOf("room-2"), "Open the door")
+  await goIntoRoom(page, "room-2")
+  await pickUp(page, "pillow")
+  expect((await getState(page)).litter["pillow-1"]).toEqual({
+    kind: "carried",
+    by: "p1",
+  })
+  await expect(page.getByText("Put down the pillow")).toBeVisible()
+  await walkUpTo(page, BY_BED, "Put the pillow back")
+  await page.keyboard.press("e")
+  await expect
+    .poll(async () => (await getState(page)).litter["pillow-1"])
+    .toEqual({ kind: "putAway" })
+  await expect(page.getByText("Make the bed")).toBeVisible()
 })
 
 test("the opening scene locks the controls, and E skips it", async ({

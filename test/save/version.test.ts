@@ -73,7 +73,7 @@ const rooms = () =>
     }),
   )
 
-/** Of version 5, as a save writes it */
+/** Of version 6, as a save writes it */
 const SHAPE = [
   "doors.hallway/lobby: boolean",
   "doors.hallway/room-1: boolean",
@@ -108,10 +108,23 @@ const SHAPE = [
   "keys.room-2.id: string",
   "keys.room-2.kind: string",
   "keys.room-2: string",
-  "litter.bottle-1: boolean",
-  "litter.pillow-1: boolean",
-  "litter.towels-1: boolean",
-  "litter.tray-1: boolean",
+  "litter.bottle-1.kind: string",
+  "litter.bottle-1.room: string",
+  "litter.bottle-1.x: number",
+  "litter.bottle-1.y: number",
+  "litter.pillow-1.by: string",
+  "litter.pillow-1.kind: string",
+  "litter.pillow-1.room: string",
+  "litter.pillow-1.x: number",
+  "litter.pillow-1.y: number",
+  "litter.towels-1.kind: string",
+  "litter.towels-1.room: string",
+  "litter.towels-1.x: number",
+  "litter.towels-1.y: number",
+  "litter.tray-1.kind: string",
+  "litter.tray-1.room: string",
+  "litter.tray-1.x: number",
+  "litter.tray-1.y: number",
   "mud[].height: number",
   "mud[].id: string",
   "mud[].room: string",
@@ -164,7 +177,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 5,
+    version: 6,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 112000, y: 44800 },
