@@ -14,7 +14,7 @@ import {
   toldTo,
   type Told,
 } from "@/src/sim/talking"
-import { roomAt, type World } from "@/src/sim/world"
+import { roomAt, type Rect, type World } from "@/src/sim/world"
 import type { Pictures } from "./pictures"
 import type { AboutGuest, OtherRoom, TapHint, TextId, Undone } from "./words"
 
@@ -133,6 +133,44 @@ const reportFor = (
   return { ...report, undone }
 }
 
+/** Something that E would act on, which is marked where it is. */
+export type Mark =
+  | Readonly<{ kind: "guest"; id: string }>
+  | Readonly<{
+      kind: "door" | "hook" | "litter" | Job["type"]
+      id: string
+      area: Rect
+    }>
+
+const areaOf = ({ x, y, width, height }: Rect): Rect => ({
+  x,
+  y,
+  width,
+  height,
+})
+
+const tapMarkOf = (world: World, player: Player, tap: TapTarget): Mark => {
+  const here = world.rooms[roomAt(world, player.place)]
+  switch (tap.kind) {
+    case "talk":
+      return { kind: "guest", id: tap.guest }
+    case "door": {
+      const door = here.doors.find(({ id }) => id === tap.door)!
+      return { kind: "door", id: door.id, area: door }
+    }
+    case "pickUp": {
+      const thing = here.litter.find(({ id }) => id === tap.id)!
+      return { kind: "litter", id: thing.id, area: thing }
+    }
+    default:
+      return {
+        kind: "hook",
+        id: tap.room,
+        area: world.guestRooms[tap.room].keySlot,
+      }
+  }
+}
+
 /**
  * All that is shown over the game for one player, but for where it is and how
  * far jobs are: those change all the time, and this only now and then.
@@ -153,6 +191,8 @@ export type Hud = Readonly<{
   /** What a tap and a hold would do, for the hint. Null while they work. */
   tap: TapHint | null
   hold: Job["type"] | null
+  /** What the tap and the hold would act on. None while they work. */
+  marks: readonly Mark[]
   /** The jobs in their room that have been started on, by anyone. */
   jobs: readonly StartedJob[]
   /** Everyone else in their room who is in a conversation. */
@@ -217,6 +257,14 @@ export const hudOf = (
     report: reportFor(world, current, player, config),
     tap: tap && !isWorking ? hintFor(world, current, player, tap) : null,
     hold: hold && !isWorking ? hold.type : null,
+    marks: isWorking
+      ? []
+      : [
+          ...(tap ? [tapMarkOf(world, player, tap)] : []),
+          ...(hold
+            ? [{ kind: hold.type, id: hold.id, area: areaOf(hold) }]
+            : []),
+        ],
     jobs: jobsIn(world, current, map, config)
       .filter(({ work }) => work > 0)
       .map(({ work, ...job }) => ({
