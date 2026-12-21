@@ -1,3 +1,4 @@
+import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { expect, test, type Locator, type Page } from "@playwright/test"
 import {
@@ -380,21 +381,33 @@ test("the opening scene locks the controls, and E skips it", async ({
 })
 
 test("the opening scene is heard, and ends by itself", async ({ page }) => {
-  // The scene alone takes 24 seconds.
-  test.slow()
   await page.setViewportSize({ width: 640, height: 360 })
   await listenToPage(page)
+  // Stopped, and run on by the test: the scene would take 24 seconds.
+  await page.clock.install({ time: 0 })
   await startNewGame(page)
+  await page.clock.pauseAt(60_000)
+  const sceneSteps = Object.values(CONFIG.scene.steps).reduce((a, b) => a + b)
+  /** Runs the game on, a few steps at a time, up to this step. */
+  const runTo = async (step: number) => {
+    for (;;) {
+      const now = (await getState(page)).step
+      if (now >= step) return
+      const ms = (1000 / CONFIG.stepsPerSecond) * Math.min(4, step - now)
+      await page.clock.fastForward(ms)
+    }
+  }
+  await runTo(sceneSteps - 1)
   const [near] = THUNDER
   await expect
-    .poll(() => allSoundsStarted(page), { timeout: 25_000 })
+    .poll(() => allSoundsStarted(page))
     .toEqual([BELL, near, BELL, BELL, near, BUZZ, BUZZ])
   expect(await getState(page)).toMatchObject({ playFrom: null })
   await expect(page.locator(".clock")).toHaveCount(0)
 
-  await expect
-    .poll(async () => (await getState(page)).playFrom, { timeout: 20_000 })
-    .toBe(470)
+  await runTo(sceneSteps)
+  expect((await getState(page)).playFrom).toBe(sceneSteps)
+  await page.clock.resume()
   await expect(page.locator(".clock")).toContainText("5:3")
   await goToHallway(page)
 })
