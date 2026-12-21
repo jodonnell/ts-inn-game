@@ -1,0 +1,33 @@
+# Saves and tests that survive a new floor plan
+
+The inn will get many more rooms, and Claude lays them out, so the floor plan will change often. Today each
+change costs more than it should: in `docs/one-map-plan.md`, items 3 and 4 broke 84 and about 150 tests, and
+games saved before a change need an upgrade written by hand.
+
+## What was measured
+
+On 2026-12-20, every room was moved one tile right and one down (`at` in `src/sim/rooms.ts`), which changes no
+rule. 63 of 3,035 unit tests failed:
+
+- 53 in `test/save/version1-3.test.ts`, and they are right to. Saves keep everyone's place in the inn, and the
+  upgrades write out where each room was (`CORNERS` in `src/save/format.ts`). Once a room moves, a game saved
+  before has people where the room used to be: in a wall, or another room.
+- 2 are the game's fingerprint (`test/net/version.test.ts`, `test/save/version.test.ts`), which should fail.
+- 8 pin places in the inn as numbers: 3 in `test/sim/walking.test.ts`, 3 in `test/render/room.test.ts`, 1 in
+  `test/render/walls.test.ts`, 1 in `test/sim/story.test.ts`.
+
+`test/render/innScene.test.ts` takes 35 s, the slowest file, as 34 of its tests build the whole inn again.
+
+## Items
+
+- [ ] 1 **A save keeps places by room.** Players, guests and mud are written with their room and their place in
+      it, and read back into the inn as it is then. A game saved before a room moved opens with everybody in
+      the same spot of the same room. Raise `SAVE_VERSION` with an upgrade; old saves still open.
+- [ ] 2 **Nobody opens a save stuck.** Someone whose place, once read, is in a wall or furniture (as that
+      room was changed) is put on the nearest floor of their room they can stand on, and mud on nothing is
+      dropped. A test changes a room's furniture under a saved game.
+- [ ] 3 **The inn may move.** A test plays the story in the inn moved by a few tiles, and expects the same
+      endings. The 8 tests above find their places from the world instead of numbers.
+- [ ] 4 **The inn is built once per file.** Tests in `test/render/innScene.test.ts` that only look share one
+      built inn; those that change it build their own. The file takes under 15 s alone, with no test lost.
+
