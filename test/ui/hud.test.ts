@@ -49,13 +49,10 @@ describe("the hints", () => {
       return [tap, hold]
     }
     expect(hintsFor("ann")).toEqual([{ kind: "talk" }, null])
-    expect(hintsFor("bob")).toEqual([
-      { kind: "goIn", room: "1", isMaster: false },
-      null,
-    ])
+    expect(hintsFor("bob")).toEqual([{ kind: "openDoor" }, null])
     expect(hintsFor("cat")).toEqual([null, null])
     expect(hintsFor("dan")).toEqual([null, "bed"])
-    expect(hintsFor("eve")).toEqual([{ kind: "goOut" }, null])
+    expect(hintsFor("eve")).toEqual([{ kind: "openDoor" }, null])
   })
 
   it("are none during the opening scene, when interact does nothing", () => {
@@ -66,19 +63,28 @@ describe("the hints", () => {
     }
   })
 
-  it("tell the rooms of everyone from each other, from both sides of doors", () => {
-    const tapAt = (place: Place) => hudFor(gameWith({ ann: { place } }))?.tap
+  it("say whether a door opens or closes, from both sides of it", () => {
+    const tapAt = (place: Place, open = false) => {
+      const game = gameWith({ ann: { place } })
+      const doors = Object.fromEntries(
+        Object.keys(game.doors).map((id) => [id, open]),
+      )
+      return hudFor({ ...game, doors })?.tap
+    }
     const { lobby, hallway, "manager-room": managers } = innWorld.rooms
-    const inside = managers.markers.entrance
-    const inLobby = lobby.markers["hallway-door"]
-    const inHallway = hallway.markers["lobby-door"]
-    expect(tapAt(BY_MANAGER_DOOR)).toEqual({ kind: "goHome" })
-    expect(tapAt(inside)).toEqual({ kind: "goToLobby" })
+    for (const place of [
+      BY_MANAGER_DOOR,
+      managers.markers.entrance,
+      lobby.markers["hallway-door"],
+      hallway.markers["lobby-door"],
+    ]) {
+      expect(tapAt(place)).toEqual({ kind: "openDoor" })
+      expect(tapAt(place, true)).toEqual({ kind: "closeDoor" })
+    }
+    // Out of the manager's door, the guest at the desk comes first.
     const out = lobby.markers["manager-room-door"]
     const game = gameWith({ ann: { place: out } })
     expect(hudFor({ ...game, guests: [] })?.tap).toBeNull()
-    expect(tapAt(inLobby)).toEqual({ kind: "goOut" })
-    expect(tapAt(inHallway)).toEqual({ kind: "goToLobby" })
   })
 
   it("are for the guest too, from across the desk", () => {
@@ -157,10 +163,7 @@ describe("the hints", () => {
           { mud: [MUD] },
         ),
       )
-    const both = {
-      tap: { kind: "goIn", room: "1", isMaster: false },
-      hold: "mud",
-    }
+    const both = { tap: { kind: "openDoor" }, hold: "mud" }
     expect(hudWith()).toMatchObject(both)
     expect(hudWith(2)).toMatchObject(both)
     expect(hudWith(0)).toMatchObject({ tap: null, hold: null })
@@ -168,11 +171,7 @@ describe("the hints", () => {
 
   it("show what a tap does next while E is still down after a job", () => {
     const state = gameWith({ ann: { place: BY_DOOR, workIn: 0 } })
-    expect(hudFor(state)?.tap).toEqual({
-      kind: "goIn",
-      room: "1",
-      isMaster: false,
-    })
+    expect(hudFor(state)?.tap).toEqual({ kind: "openDoor" })
   })
 })
 

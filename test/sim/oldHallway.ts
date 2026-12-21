@@ -1,5 +1,12 @@
 import { innWorld } from "@/src/sim/rooms"
-import { box, buildWorld, type Door, type World } from "@/src/sim/world"
+import {
+  box,
+  buildWorld,
+  doorIdOf,
+  type InnDoor,
+  type RoomMap,
+  type World,
+} from "@/src/sim/world"
 import { CONFIG } from "@/src/sim/config"
 import { inRoom } from "../places"
 
@@ -45,13 +52,23 @@ const bare = buildWorld({
 const tiles = (count: number) => count * CONFIG.unitsPerTile
 const { hallway } = bare.rooms
 
-/** Two tiles wide in the back wall, from so many on. */
-const doorAt = (x: number, room: string): Door => ({
+/** Two tiles wide in the back wall, from so many on. They lead nowhere near. */
+const doorAt = (x: number, room: string): InnDoor => ({
   ...box(hallway.x + tiles(x), hallway.y + tiles(6), tiles(2), tiles(1)),
   to: { room, marker: "entrance" },
+  id: doorIdOf("hallway", { to: { room, marker: "entrance" } }),
 })
 
-const { "room-1": bedroom, "room-2": messyRoom } = innWorld.rooms
+/** A room of the inn, whose doors meet nothing here. */
+const apart = (room: RoomMap): RoomMap => ({
+  ...room,
+  doors: room.doors.map(({ doorway: _, ...door }) => {
+    void _
+    return door
+  }),
+})
+const bedroom = apart(innWorld.rooms["room-1"])
+const messyRoom = apart(innWorld.rooms["room-2"])
 const manager = innWorld.rooms["manager-room"]
 const { "room-1": one, "room-2": two } = innWorld.guestRooms
 
@@ -78,9 +95,10 @@ export const innBefore: World = {
     },
     "manager-room": {
       ...manager,
-      doors: manager.doors.map((door) => ({
+      doors: apart(manager).doors.map((door) => ({
         ...door,
         to: { room: "hallway", marker: "manager-room-door" },
+        id: "hallway/manager-room",
       })),
     },
   },

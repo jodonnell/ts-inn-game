@@ -57,6 +57,17 @@ describe("stateOf", () => {
     expect(read(copy(some))).toEqual(some)
   })
 
+  it("takes a guest going through a door", () => {
+    const through = { from: "lobby", to: "hallway", shut: true }
+    const going = { ...state, guests: [{ ...guest, through }] }
+    expect(read(copy(going))).toEqual(going)
+  })
+
+  it("takes an open door", () => {
+    const open = { ...state, doors: { ...state.doors, "hallway/room-1": true } }
+    expect(read(copy(open))).toEqual(open)
+  })
+
   it("takes money given back to a guest", () => {
     const back = { ...payment, amount: -40 }
     const moved = { ...state, payments: [payment, back] }
@@ -196,6 +207,12 @@ describe("stateOf", () => {
     ["litter missing", { litter: { "tray-1": true } }],
     ["litter there by half", { litter: { ...state.litter, "tray-1": 1 } }],
     ["litter nobody knows", { litter: { ...state.litter, "bed-2": true } }],
+    ["a door missing", { doors: { "hallway/room-1": false } }],
+    ["a door open by half", { doors: { ...state.doors, "hallway/room-1": 1 } }],
+    [
+      "a door nobody knows",
+      { doors: { ...state.doors, "room-1/room-2": true } },
+    ],
     ["a key missing", { keys: { "room-1": "rack" } }],
     ["a key held by a wall", heldBy({ kind: "wall", id: "ann" })],
     ["a key held by nobody here", heldBy({ kind: "player", id: guest.id })],
@@ -216,6 +233,14 @@ describe("stateOf", () => {
     ["a plan nobody has", withGuest({ plan: "dance" })],
     ["a room nobody can have", withGuest({ room: "hallway" })],
     ["a guest who walks to no room", withGuest({ room: null })],
+    [
+      "a guest going through a door to nowhere",
+      withGuest({ through: { from: "lobby", to: "cellar", shut: true } }),
+    ],
+    [
+      "a guest going through a door by half",
+      withGuest({ through: { from: "lobby", to: "hallway", shut: 1 } }),
+    ],
     ["a guest who looked too long", withGuest({ looked: CONFIG.inspectSteps })],
     ["a guest neither wet nor dry", withGuest({ wet: null })],
     ["a room that is wrong in no known way", withGuest({ wrong: "leak" })],

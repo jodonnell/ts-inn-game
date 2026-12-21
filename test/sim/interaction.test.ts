@@ -7,8 +7,8 @@ import {
   NO_SCENERY,
   box,
   findRoom,
-  type Door,
   type Fixture,
+  type InnDoor,
   type Litter,
   type Place,
   type World,
@@ -36,10 +36,13 @@ const answersIn = (world: World, state: GameState, config = CONFIG) => {
   return answers
 }
 
-const door: Door = {
+const door: InnDoor = {
   ...box(20000, 20000, 6400, 3200),
   to: { room: "den", marker: "middle" },
+  id: "den/hall",
 }
+/** What a tap on the door does, as it starts closed. */
+const openDoor = { kind: "door", door: "den/hall", opens: true }
 
 const bed: Fixture = {
   ...box(20000, 28000, 6400, 3200),
@@ -106,7 +109,7 @@ describe("what a tap would do", () => {
     const world = worldWith([])
     const state = gameOf(world, { ann: nearDoor, bob: nearNothing })
     expect(answersIn(world, state)).toEqual({
-      ann: { tap: { kind: "door", door }, hold: null },
+      ann: { tap: openDoor, hold: null },
       bob: { tap: null, hold: null },
     })
   })
@@ -187,8 +190,8 @@ describe("what a hold would do", () => {
     const world = worldWith([bed])
     const state = gameOf(world, { ann: nearBoth, bob: nearDoor })
     expect(answersIn(world, state)).toEqual({
-      ann: { tap: { kind: "door", door }, hold: bedJob },
-      bob: { tap: { kind: "door", door }, hold: null },
+      ann: { tap: openDoor, hold: bedJob },
+      bob: { tap: openDoor, hold: null },
     })
   })
 
@@ -294,7 +297,7 @@ describe("the fixture a hold would pick", () => {
     const places = { ann: nearBoth, bob: inDenNearBoth }
     const both = worldWith([bed], [denBed])
     expect(answersIn(both, gameOf(both, places))).toEqual({
-      ann: { tap: { kind: "door", door }, hold: bedJob },
+      ann: { tap: openDoor, hold: bedJob },
       bob: { tap: null, hold: { ...denBed, work: 0 } },
     })
     const onlyHall = worldWith([bed])
@@ -326,7 +329,7 @@ describe("mud a hold would pick", () => {
   it("is in the player's own room, without hiding the door", () => {
     const places = { ann: nearBoth, bob: inDenNearBoth }
     expect(muddy(worldWith([]), places, mud)).toEqual({
-      ann: { tap: { kind: "door", door }, hold: answer },
+      ann: { tap: openDoor, hold: answer },
       bob: { tap: null, hold: null },
     })
   })
@@ -411,9 +414,10 @@ describe("the answers when the inn opens", () => {
       innWorld,
       gameOf(innWorld, { ann: place }),
     ).ann
+    const doors = innWorld.rooms[findRoom(innWorld, place)!].doors
     const tapped =
       tap?.kind === "door"
-        ? tap.door.to.room
+        ? doors.find(({ id }) => id === tap.door)!.to.room
         : tap?.kind === "pickUp"
           ? tap.id
           : tap

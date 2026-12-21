@@ -123,7 +123,7 @@ export const CONFIG: Config = {
   guestSpeed: 400,
   // 3.6 seconds, so that two can just make up room 2 in time
   inspectSteps: 72,
-  // 90 seconds. Making up room 2 first takes 22 without a pause, and up to 80 for
+  // 90 seconds. Making up room 2 first takes 31 without a pause, and up to 80 for
   // someone new who looks around and stops to think all the time.
   longWaitSteps: 1800,
   // 40 px

@@ -82,6 +82,8 @@ export type DoorPlace = Span &
     middle: number
     /** It leads outside. */
     isFront: boolean
+    /** Of a door to another room. */
+    id?: string
   }>
 
 const placeOfDoor = (
@@ -107,7 +109,10 @@ export const doorPlaces = (
   { doors, frontDoor }: RoomMap,
   config: Config,
 ): DoorPlace[] => [
-  ...doors.map((door) => placeOfDoor(door, false, config)),
+  ...doors.map((door) => ({
+    ...placeOfDoor(door, false, config),
+    id: door.id,
+  })),
   ...(frontDoor ? [placeOfDoor(frontDoor, true, config)] : []),
 ]
 

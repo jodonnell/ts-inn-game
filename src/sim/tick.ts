@@ -1,6 +1,6 @@
 import { comeBack, goAway } from "./away"
 import { CONFIG, type Config } from "./config"
-import { goThrough } from "./doors"
+import { pressDoor, type DoorTap } from "./doors"
 import { stepGuests } from "./guests"
 import { inputOf, type Inputs, type PlayerInput } from "./input"
 import { interactionsOf } from "./interaction"
@@ -48,6 +48,7 @@ type Stepped = Readonly<{
     | KeyTap
     | TalkTap
     | PickUpTap
+    | DoorTap
     | Outcome
     | Readonly<{ kind: "giveUpKey" }>
     | null
@@ -76,7 +77,7 @@ const stepPlayer = (
   if (player.reads !== undefined) {
     return { player: stepReader(player, input), worked: null, did: null }
   }
-  const walked = walk(world, player, input, config)
+  const walked = walk(world, state.doors, player, input, config)
   const { workIn } = walked
   if (!input.interactPressed && workIn === undefined) {
     return { player: walked, worked: null, did: null }
@@ -86,17 +87,13 @@ const stepPlayer = (
   const pressed = withWorkIn(walked, press.workIn)
   const worked = press.action === "work" && can.hold ? can.hold.id : null
   const tap = press.action === "tap" ? can.tap : null
-  if (tap?.kind === "door") {
-    const player = goThrough(world, pressed, tap.door)
-    return { player, worked, did: null }
-  }
   return { player: pressed, worked, did: tap }
 }
 
 /** What several players can act on in the same step. */
 type Shared = Pick<
   GameState,
-  "players" | "keys" | "litter" | "guests" | "payments"
+  "players" | "keys" | "litter" | "doors" | "guests" | "payments"
 >
 
 /**
@@ -105,7 +102,8 @@ type Shared = Pick<
  * gets it.
  */
 const settle = (
-  { keys, litter, guests, payments }: GameState,
+  world: World,
+  { keys, litter, doors, guests, payments }: GameState,
   stepped: readonly Stepped[],
   config: Config,
 ): Shared =>
@@ -123,6 +121,8 @@ const settle = (
           return sendBack(current, did.guest)
         case "pickUp":
           return { ...current, litter: pickUp(current.litter, did) }
+        case "door":
+          return { ...current, doors: pressDoor(world, current, did, config) }
         case "giveUpKey":
           return { ...current, keys: withoutKeyOf(current.keys, player.id) }
         default:
@@ -130,7 +130,7 @@ const settle = (
       }
     },
     {
-      ...{ keys, litter, guests, payments },
+      ...{ keys, litter, doors, guests, payments },
       players: stepped.map(({ player }) => player),
     },
   )
@@ -149,7 +149,7 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
     stepPlayer(world, state, player, inputOf(inputs, player.id), config),
   )
   const worked = stepped.flatMap(({ worked }) => worked ?? [])
-  const settled = settle(state, stepped, config)
+  const settled = settle(world, state, stepped, config)
   const jobs = stepJobs(world, state, worked, config)
   const around = { ...settled, ...jobs, step: state.step }
   const next = {

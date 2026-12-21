@@ -12,6 +12,7 @@ import {
   goAroundDesk,
   goBackToLobby,
   goBehindDesk,
+  goIntoRoom,
   goOutToHallway,
   goToHallway,
   goToLobby,
@@ -59,9 +60,14 @@ test("walks up the screen and opens a door with E", async ({ page }) => {
   expect(beside.y).toBeLessThan(start.y - 1000)
 
   // They may have gone past the door by now.
-  await walkTo(page, doorOf("room-1"), "Go into Room 1")
+  await walkTo(page, doorOf("room-1"), "Open the door")
   await page.keyboard.press("e")
-  await expect.poll(() => getRoom(page)).toBe("room-1")
+  await expect
+    .poll(async () => (await getState(page)).doors["hallway/room-1"])
+    .toBe(true)
+  await expect(page.getByText("Close the door")).toBeVisible()
+  // And then they can walk in.
+  await goIntoRoom(page, "room-1")
 })
 
 test("draws the inn, and what changes in it", async ({ page }) => {
@@ -72,7 +78,7 @@ test("draws the inn, and what changes in it", async ({ page }) => {
   await startNewGame(page)
   await skipScene(page)
   await goToHallway(page)
-  await walkTo(page, doorOf("room-1"), "Go into Room 1")
+  await walkTo(page, doorOf("room-1"), "Open the door")
   // Only the inn: the clock over it goes on by itself.
   await page.addStyleTag({ content: ".ui { display: none }" })
 
@@ -100,9 +106,7 @@ test("draws the inn, and what changes in it", async ({ page }) => {
   expect(walked).toBeLessThan(0.1)
 
   // They may have gone past the door by now.
-  await walkTo(page, doorOf("room-1"), "Go into Room 1")
-  await page.keyboard.press("e")
-  await expect.poll(() => getRoom(page)).toBe("room-1")
+  await goIntoRoom(page, "room-1")
   expect(differenceOf(hallway, await getPicture(page))).toBeGreaterThan(0.3)
 })
 
@@ -221,9 +225,10 @@ test("greets the guest and gives them a key, by keyboard", async ({ page }) => {
 
   await page.keyboard.press("e")
   await expect(page.getByRole("heading")).toBeHidden()
-  // They go to their room, leaving mud, which holding E cleans up.
+  // They go to their room, leaving mud, which holding E cleans up. They walk
+  // through every door, and open it, which takes them longer than 15 seconds.
   await expect
-    .poll(async () => (await getState(page)).guests[0].plan, { timeout: 15000 })
+    .poll(async () => (await getState(page)).guests[0].plan, { timeout: 30000 })
     .toBe("stay")
   const { mud } = await getState(page)
   await goAroundDesk(page)
@@ -406,14 +411,11 @@ test("rings the bell in the opening scene, and rustles only for what is picked u
 
   expect(await getRoom(page)).toBe("manager-room")
   await goToHallway(page)
-  await walkTo(page, doorOf("room-2"), "Go into Room 2, the master bedroom")
-  await expect(
-    page.getByText("Go into Room 2, the master bedroom"),
-  ).toBeVisible()
+  await walkTo(page, doorOf("room-2"), "Open the door")
+  await expect(page.getByText("Open the door")).toBeVisible()
   // Skipping the scene left no bell to ring later.
   expect(await soundsStarted(page)).toEqual(bells)
-  await page.keyboard.press("e")
-  await expect.poll(() => getRoom(page)).toBe("room-2")
+  await goIntoRoom(page, "room-2")
   // Nothing in there makes a sound by itself.
   await page.waitForTimeout(1500)
   expect(await soundsStarted(page)).toEqual(bells)

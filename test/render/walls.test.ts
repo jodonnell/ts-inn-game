@@ -105,6 +105,7 @@ describe("a door in a side wall", () => {
     ...{ x: hallway.x + x * unitsPerTile, y: hallway.y + 7 * unitsPerTile },
     ...{ width: unitsPerTile, height: 2 * unitsPerTile },
     to: { room: "room-1", marker: "entrance" },
+    id: "hallway/room-1",
   })
   const half = DOOR.width / 2 + DOOR.frame
 
@@ -154,6 +155,7 @@ describe("a door in a front wall", () => {
         ...{
           facing: "north" as const,
           to: { room: "room-1", marker: "entrance" },
+          id: "hallway/room-1",
         },
       },
     ],

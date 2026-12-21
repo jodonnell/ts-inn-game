@@ -27,6 +27,8 @@ import { DOOR, doorPlaces, frontPanes, type DoorPlace } from "./walls"
  */
 
 const DOOR_COLOR = 0x7a4634
+/** Of a doorway, where nothing behind it is drawn. */
+const DARK = 0x0a0705
 const BRASS = 0xf2c14e
 
 /** What each kind of floor is laid with, in its colour. */
@@ -116,8 +118,8 @@ const frameShapes = (middle: number, z: number) => {
   ]
 }
 
-/** A door in it, with four panels and its knob on the right. */
-const innerDoor = (middle: number, z: number) => {
+/** A door in it, with four panels, and its knob on the right unless it says. */
+const innerDoor = (middle: number, z: number, knobOn = "right") => {
   const { width, height } = DOOR
   const x = middle - width / 2
   const panel = (from: number, bottom: number, tall: number) =>
@@ -127,7 +129,7 @@ const innerDoor = (middle: number, z: number) => {
         ...([bottom, tall, 0xa5583a, "south", 0.05] as const),
       ),
     )
-  const knob = x + width - 0.1
+  const knob = knobOn === "right" ? x + width - 0.1 : x + 0.1
   return [
     wooden(block({ x, z, width, depth: 0.03 }, 0, height, DOOR_COLOR, 0)),
     ...[0.16, 0.71].flatMap((from) => [
@@ -201,9 +203,9 @@ const frontDoor = (middle: number, z: number) => {
 
 /**
  * How tall the posts and the door are of a doorway in a low wall: no taller, or
- * a post would hide the key of someone before it.
+ * a post would hide the key of someone in the doorway or before it.
  */
-const CUT = { post: 0.96, door: 0.9 }
+const CUT = { post: 0.78, door: 0.76 }
 
 /** The posts to both sides of a doorway in the wall on the right. */
 const doorwayPosts = ({ wall: x, middle }: DoorPlace) => {
@@ -236,14 +238,16 @@ const LEAF = { thick: 0.05, panel: 0.025, panels: [0.16, 0.71] }
  * A doorway in the wall on the right, which one sees from behind. It is cut as
  * that wall is, but not as low, with its door open to the outside.
  */
-const openDoorway = (door: DoorPlace) => {
+const openDoorway = (door: DoorPlace): Drawing => {
   const { width } = DOOR
   const north = door.middle - width / 2
   const leaf = { x: door.wall + WALL_THICKNESS + 0.03, z: north }
   const face = leaf.z + LEAF.thick
   const knob = { x: leaf.x + width - 0.1, z: face + 0.07 }
-  return [
-    ...doorwayPosts(door),
+  // At its north end, where it hides nothing of the doorway
+  const hinge = leaf
+  const turn = Math.PI / 2
+  const open = [
     wooden(
       block(
         { ...leaf, width, depth: LEAF.thick },
@@ -261,15 +265,19 @@ const openDoorway = (door: DoorPlace) => {
         ),
       ),
     ),
-    cover(ball(knob, 0.74, 0.065, BRASS), "plain", POLISHED),
+    cover(ball(knob, 0.6, 0.065, BRASS), "plain", POLISHED),
   ]
+  return {
+    fixed: doorwayPosts(door),
+    leaf: { shapes: fromHinge(open, hinge, -turn), hinge, turn },
+  }
 }
 
 /**
  * A doorway in the wall at the front, cut like one on the right. Its door is
  * open to the outside at its west end, where it hides nothing of the doorway.
  */
-const frontDoorway = (door: DoorPlace) => {
+const frontDoorway = (door: DoorPlace): Drawing => {
   const { width } = DOOR
   const west = door.middle - width / 2
   const leaf = { x: west, z: door.wall + WALL_THICKNESS + 0.03 }
@@ -279,8 +287,9 @@ const frontDoorway = (door: DoorPlace) => {
   const posts = doorwayPosts({ ...door, middle: -door.middle }).map((shape) =>
     shape.rotateY(-Math.PI / 2),
   )
-  return [
-    ...posts,
+  const hinge = leaf
+  const turn = -Math.PI / 2
+  const open = [
     wooden(
       block(
         { ...leaf, width: LEAF.thick, depth: width },
@@ -298,22 +307,93 @@ const frontDoorway = (door: DoorPlace) => {
         ),
       ),
     ),
-    cover(ball(knob, 0.74, 0.065, BRASS), "plain", POLISHED),
+    cover(ball(knob, 0.6, 0.065, BRASS), "plain", POLISHED),
   ]
+  return {
+    fixed: posts,
+    leaf: { shapes: fromHinge(open, hinge, -turn), hinge, turn },
+  }
 }
 
-const doorShapes = (door: DoorPlace) => {
+/** The leaf of a door to another room, which turns on its hinge. */
+type Leaf = Readonly<{
+  /** Shut, from its hinge. */
+  shapes: BufferGeometry[]
+  hinge: Readonly<{ x: number; z: number }>
+  /** How far it turns to stand open, anticlockwise from above. */
+  turn: number
+  /** What is seen through it while it is open, if not what is behind. */
+  opening?: BufferGeometry
+}>
+
+/** A door as it is drawn: what stays put, and its leaf if that turns. */
+type Drawing = Readonly<{ fixed: BufferGeometry[]; leaf?: Leaf }>
+
+/** The shapes of a leaf from its hinge, and turned by so much. */
+const fromHinge = (
+  shapes: readonly BufferGeometry[],
+  { x, z }: Leaf["hinge"],
+  turn = 0,
+) => shapes.map((shape) => shape.translate(-x, 0, -z).rotateY(turn))
+
+const drawDoor = (door: DoorPlace): Drawing => {
   const { facing, middle, wall, isFront } = door
   if (facing === "west") return openDoorway(door)
   if (facing === "north") return frontDoorway(door)
-  const shut = (at: number) => [
-    ...frameShapes(at, wall),
-    ...(isFront ? frontDoor : innerDoor)(at, wall),
-  ]
-  if (facing === "south") return shut(middle)
-  // Turned to the east, what was to the west is to the south.
-  return shut(-middle).map((shape) => shape.rotateY(Math.PI / 2))
+  // The one to the outside stays shut.
+  if (isFront) {
+    return { fixed: [...frameShapes(middle, wall), ...frontDoor(middle, wall)] }
+  }
+  const { width } = DOOR
+  /**
+   * Dark, where its leaf was: the room behind isn't drawn, and the paper of the
+   * wall behind the door would look like a door painted on it.
+   */
+  const opening = (at: number) =>
+    cover(
+      block(
+        { x: at - width / 2, z: wall, width, depth: 0.01 },
+        ...([0, DOOR.height, DARK, 0] as const),
+      ),
+      ...(["plain", 0] as const),
+    )
+  // On the face of its leaf, which turns into the room
+  const z = wall + 0.03
+  if (facing === "south") {
+    const hinge = { x: middle - width / 2, z }
+    return {
+      fixed: frameShapes(middle, wall),
+      leaf: {
+        shapes: fromHinge(innerDoor(middle, wall), hinge),
+        ...{ hinge, turn: -Math.PI / 2, opening: opening(middle) },
+      },
+    }
+  }
+  // Turned to the east, what was to the west is to the south. Its hinge is at
+  // the north end, as that of the doorway it meets on the other side is.
+  const quarter = (shape: BufferGeometry) => shape.rotateY(Math.PI / 2)
+  const hinge = { x: -middle + width / 2, z }
+  return {
+    fixed: frameShapes(-middle, wall).map(quarter),
+    leaf: {
+      shapes: fromHinge(innerDoor(-middle, wall, "left"), hinge).map(quarter),
+      ...{ hinge: { x: hinge.z, z: -hinge.x }, turn: Math.PI / 2 },
+      opening: quarter(opening(-middle)),
+    },
+  }
 }
+
+/** The leaf of a door, as it is built in a room: it turns on its hinge. */
+type HungLeaf = Readonly<{
+  id: string
+  pivot: Group
+  turn: number
+  /** Shown while it is open. */
+  opening?: Mesh
+}>
+
+/** The leaves of the doors of each room that is built. */
+const doorsOf = new WeakMap<Group, readonly HungLeaf[]>()
 
 /** What lies or hangs so flat that its shadow would hardly be seen. */
 const SHADOWLESS = ["floor", "rugs", "hangings"]
@@ -325,6 +405,10 @@ export const buildRoom = (
   config = CONFIG,
 ): Group => {
   const { scenery } = room
+  const drawings = doorPlaces(room, config).map((door) => ({
+    door,
+    drawing: drawDoor(door),
+  }))
   // What is in front comes first, so that little is drawn and then hidden.
   const parts = {
     furniture: [...room.furniture, ...scenery.standing].flatMap((piece) =>
@@ -332,7 +416,7 @@ export const buildRoom = (
     ),
     ornaments: ornamentShapes(room),
     hangings: hangingShapes(room),
-    doors: doorPlaces(room, config).flatMap(doorShapes),
+    doors: drawings.flatMap(({ drawing }) => drawing.fixed),
     walls: wallShapes(room, config),
     rugs: rugsOf(
       scenery.rugs.map((rug) => ({
@@ -345,6 +429,8 @@ export const buildRoom = (
     ],
   }
   const group = new Group()
+  const leaves: HungLeaf[] = []
+  doorsOf.set(group, leaves)
   for (const [name, shapes] of Object.entries(parts)) {
     if (shapes.length === 0) continue
     const isFlat = SHADOWLESS.includes(name)
@@ -357,5 +443,43 @@ export const buildRoom = (
     mesh.frustumCulled = false
     group.add(mesh)
   }
+  for (const { door, drawing } of drawings) {
+    const { id } = door
+    const { leaf: turning } = drawing
+    if (id === undefined || !turning) continue
+    const pivot = new Group()
+    pivot.name = `door ${id}`
+    pivot.position.set(turning.hinge.x, 0, turning.hinge.z)
+    const opening = turning.opening && new Mesh(turning.opening, material)
+    if (opening) {
+      opening.name = "opening"
+      opening.visible = false
+      opening.frustumCulled = false
+      group.add(opening)
+    }
+    leaves.push({ id, pivot, turn: turning.turn, opening })
+    const leaf = new Mesh(join(turning.shapes), material)
+    leaf.name = "leaf"
+    leaf.castShadow = true
+    leaf.receiveShadow = true
+    leaf.frustumCulled = false
+    pivot.add(leaf)
+    group.add(pivot)
+  }
   return group
+}
+
+/** Sets every door of a built room open or shut, as these say, at once. */
+export const showDoors = (
+  room: Group,
+  doors: Readonly<Record<string, boolean>>,
+) => {
+  const leaves = doorsOf.get(room) ?? []
+  // Every frame, so with nothing made anew
+  for (let i = 0; i < leaves.length; i += 1) {
+    const { id, pivot, turn, opening } = leaves[i]
+    const isOpen = doors[id] === true
+    pivot.rotation.y = isOpen ? turn : 0
+    if (opening) opening.visible = isOpen
+  }
 }

@@ -6,9 +6,9 @@ import type { Connection } from "./connection"
  * another way: the messages, the state, the rules, the rooms or the numbers.
  * test/net/version.test.ts fails after most of those.
  *
- * 8 is out. 9 is the inn as one map: docs/one-map-plan.md, item 2.
+ * 9 is out. 10 is doors that open and close: docs/one-map-plan.md, item 4.
  */
-export const VERSION = 9
+export const VERSION = 10
 
 /** Every version says hello like this, for others to know it by. */
 type Hello = Readonly<{ kind: "hello"; version: number }>

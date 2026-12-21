@@ -103,10 +103,30 @@ const intoOneInn: Upgrade = ({ players, guests, mud, ...state }) => {
 }
 
 /**
+ * For docs/one-map-plan.md, item 4: doors open and close, and nobody goes
+ * through one at once any more. Every door is closed, and as nobody can be in a
+ * doorway, nobody is shut in one. The doors are written out, as the inn may have
+ * others by the time this is read.
+ */
+const withDoorsClosed: Upgrade = (state) => ({
+  ...state,
+  doors: {
+    "hallway/room-1": false,
+    "hallway/room-2": false,
+    "hallway/lobby": false,
+    "lobby/manager-room": false,
+  },
+})
+
+/**
  * From version 1 to 2, from 2 to 3, and so on. None may ever go, and one that
  * has been out may not change, or somebody's game is lost.
  */
-const UPGRADES: readonly Upgrade[] = [withFirstGuestAnew, intoOneInn]
+const UPGRADES: readonly Upgrade[] = [
+  withFirstGuestAnew,
+  intoOneInn,
+  withDoorsClosed,
+]
 
 const versionAfter = (upgrades: readonly Upgrade[]) => upgrades.length + 1
 

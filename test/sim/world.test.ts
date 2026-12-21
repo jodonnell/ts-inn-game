@@ -267,6 +267,8 @@ describe("buildWorld", () => {
         width: 6400,
         height: 3200,
         to: { room: "attic", marker: "hatch" },
+        // Named by both rooms, the same from either side
+        id: "attic/hall",
       },
     ])
     expect(attic.markers).toEqual({ hatch: { x: DEN, y: 3200 } })
@@ -528,6 +530,62 @@ describe("buildWorld", () => {
       'Room "hall", marker "touching": a player there would be stuck',
       'Room "hall", marker "inWall": a player there would be stuck',
       'Room "den", marker "onBed": a player there would be stuck',
+    ])
+  })
+})
+
+/**
+ * A hall below a den, the door of each in the wall between them. A press opens
+ * the one door, which is in both rooms.
+ */
+const denOverHall = (): Draft<InnPlan> => {
+  const inn = smallInn()
+  inn.rooms.den = room({
+    ...{ at: { x: 0, y: 0 }, height: 6 },
+    walls: [box(0, 5, 10, 1)],
+    floors: [{ ...box(0, 0, 10, 5), kind: "bedroom" }],
+    markers: { inside: { x: 5, y: 2 }, middle: { x: 2, y: 2 } },
+    doors: [
+      {
+        ...box(4, 4, 2, 1),
+        ...{ facing: "north", to: { room: "hall", marker: "outside" } },
+      },
+    ],
+  })
+  inn.rooms.hall = room({
+    ...{ at: { x: 0, y: 5 }, height: 5 },
+    walls: [box(0, 0, 10, 1)],
+    floors: [{ ...box(0, 1, 10, 4), kind: "hallway" }],
+    markers: { outside: { x: 5, y: 3 } },
+    doors: [{ ...box(4, 1, 2, 1), to: { room: "den", marker: "inside" } }],
+  })
+  inn.guestRooms.den.keySlot = {
+    ...box(8, 1.5, 0.5, 0.5),
+    room: "hall",
+    label: "1",
+  }
+  return inn
+}
+
+describe("the doorway of a door", () => {
+  it("is the gap in the wall between it and the door it leads to", () => {
+    const { den, hall } = buildWorld(denOverHall()).rooms
+    const doorway = { x: 12800, y: 16000, width: 6400, height: 3200 }
+    expect(den.doors[0]).toMatchObject({ id: "den/hall", doorway })
+    expect(hall.doors[0]).toMatchObject({ id: "den/hall", doorway })
+  })
+
+  it("is none where the two doors don't meet", () => {
+    const { den, hall } = buildWorld(smallInn()).rooms
+    expect(den.doors[0].doorway).toBeUndefined()
+    expect(hall.doors[0].doorway).toBeUndefined()
+  })
+
+  it("is in the room on each side of its middle", () => {
+    const world = buildWorld(denOverHall())
+    const at = (y: number) => roomAt(world, { x: 16000, y: y * 3200 })
+    expect([at(5), at(5.49), at(5.5), at(5.99)]).toEqual([
+      ...["den", "den", "hall", "hall"],
     ])
   })
 })

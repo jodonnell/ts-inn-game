@@ -178,18 +178,8 @@ const hintFor = (
         ? { kind: "talk" }
         : { kind: "giveKey", ...named(room) }
     }
-    case "door": {
-      const { room } = tap.door.to
-      if (Object.hasOwn(world.guestRooms, room)) {
-        return { kind: "goIn", ...named(room) }
-      }
-      if (room === roomAt(world, world.desk)) return { kind: "goToLobby" }
-      // Where they all start is their own room. What is left is the hallway.
-      const isHome = world.playerStarts.some(
-        (start) => roomAt(world, start) === room,
-      )
-      return { kind: isHome ? "goHome" : "goOut" }
-    }
+    case "door":
+      return { kind: tap.opens ? "openDoor" : "closeDoor" }
     case "pickUp": {
       const { litter } = world.rooms[roomAt(world, player.place)]
       const { kind } = litter.find(({ id }) => id === tap.id)!

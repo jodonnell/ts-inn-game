@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type Direction, type Inputs } from "@/src/sim/input"
 import { createGame, type GameState } from "@/src/sim/state"
+import { innWorld } from "@/src/sim/rooms"
 import {
   NO_SCENERY,
   box,
+  roomAt,
   type Place,
   type RoomMap,
   type World,
@@ -366,5 +368,37 @@ describe("walking in the inn", () => {
       return [way, `${fromCorner(soon)} then ${fromCorner(late)}`]
     })
     expect(Object.fromEntries(walked)).toEqual(expected)
+  })
+})
+
+describe("walking through a door", () => {
+  const TILE = CONFIG.unitsPerTile
+  /** In the hallway, right in front of the door to room 1. */
+  const before = innWorld.rooms.hallway.markers["room-1-door"]
+  const northAfter = (from: Place, doors: GameState["doors"]) => {
+    let state = { ...gameOf(innWorld, { ann: from }), doors }
+    for (let i = 0; i < 60; i += 1) {
+      state = frozenTick(innWorld, state, { ann: walk(0, -1) })
+    }
+    return state.players[0].place
+  }
+  const closed = createGame(innWorld, { seed: 1, players: [] }).doors
+  const open = { ...closed, "hallway/room-1": true }
+  /** As far north as anyone gets in the hallway, against its back wall */
+  const atBackWall = 16 * TILE + CONFIG.playerHalfSize + 1
+
+  it("is stopped by it when it is closed", () => {
+    expect(northAfter(before, closed)).toEqual({ ...before, y: atBackWall })
+  })
+
+  it("goes on into the room beyond when it is open, as far as that room's back wall", () => {
+    const end = northAfter(before, open)
+    expect(roomAt(innWorld, end)).toBe("room-1")
+    expect(end).toEqual({ ...before, y: 7 * TILE + CONFIG.playerHalfSize + 1 })
+  })
+
+  it("is only through its doorway, and not through the wall beside it", () => {
+    const beside = { ...before, x: 13 * TILE }
+    expect(northAfter(beside, open)).toEqual({ ...beside, y: atBackWall })
   })
 })

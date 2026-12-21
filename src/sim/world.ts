@@ -29,6 +29,13 @@ export type MarkerRef = Readonly<{ room: string; marker: string }>
 export type Door = Rect &
   Readonly<{ to: MarkerRef; facing?: "south" | "east" | "west" | "north" }>
 
+/**
+ * A door in the inn. It is one door with its partner in the room it leads to,
+ * and both have the same id, from the names of the two rooms. The gap in the wall
+ * between them is its doorway, where the two meet; half of it is in each room.
+ */
+export type InnDoor = Door & Readonly<{ id: string; doorway?: Rect }>
+
 /** Something that stands on the floor and only blocks walking, like a wall. */
 export type Furniture = Rect &
   Readonly<{
@@ -251,7 +258,7 @@ export type RoomMap = Rect &
     lamps: readonly Lamp[]
     scenery: Scenery
     markers: ByName<Point>
-    doors: readonly Door[]
+    doors: readonly InnDoor[]
     frontDoor?: Rect
     fixtures: readonly Fixture[]
     litter: readonly Litter[]
@@ -339,6 +346,61 @@ const buildScenery = (
   ),
 })
 
+/** The id of a door, from the room it is in and the one it leads to. */
+export const doorIdOf = (room: string, { to }: Pick<Door, "to">) =>
+  [room, to.room].toSorted().join("/")
+
+/** The gap a tile deep in the wall that a door is in, behind it. */
+const gapBehind = (
+  { x, y, width, height, facing = "south" }: Door,
+  { unitsPerTile: tile }: Config,
+): Rect =>
+  ({
+    south: { x, y: y - tile, width, height: tile },
+    north: { x, y: y + height, width, height: tile },
+    east: { x: x - tile, y, width: tile, height },
+    west: { x: x + width, y, width: tile, height },
+  })[facing]
+
+const isSameRect = (one: Rect, other: Rect) =>
+  one.x === other.x &&
+  one.y === other.y &&
+  one.width === other.width &&
+  one.height === other.height
+
+/** Each door with its id, and its doorway if it meets the door it leads to. */
+const withDoorways = (
+  rooms: Record<string, RoomMap>,
+  config: Config,
+): Record<string, RoomMap> =>
+  mapValues(rooms, (room, name) => ({
+    ...room,
+    doors: room.doors.map((door) => {
+      const gap = gapBehind(door, config)
+      const partner = rooms[door.to.room]?.doors.find(
+        ({ to }) => to.room === name,
+      )
+      const meets = partner && isSameRect(gap, gapBehind(partner, config))
+      return {
+        ...door,
+        id: doorIdOf(name, door),
+        ...(meets && { doorway: gap }),
+      }
+    }),
+  }))
+
+/** The half of a door's doorway that is in its room: the half beside it. */
+const nearHalf = (
+  { facing = "south" }: Door,
+  { x, y, width, height }: Rect,
+): Rect =>
+  ({
+    south: { x, y: y + height / 2, width, height: height / 2 },
+    north: { x, y, width, height: height / 2 },
+    east: { x: x + width / 2, y, width: width / 2, height },
+    west: { x, y, width: width / 2, height },
+  })[facing]
+
 const buildRoom = (plan: RoomPlan, config: Config): RoomMap => {
   const corner = pointToUnits(plan.at, config)
   const move = moveBy(corner)
@@ -360,7 +422,7 @@ const buildRoom = (plan: RoomPlan, config: Config): RoomMap => {
     lamps: plan.lamps.map(point),
     scenery: buildScenery(plan.scenery ?? NO_SCENERY, move, config),
     markers: mapValues(plan.markers, (marker) => point(marker)),
-    doors: plan.doors.map(rect),
+    doors: plan.doors.map((door) => ({ ...rect(door), id: "" })),
     ...(plan.frontDoor && { frontDoor: rect(plan.frontDoor) }),
     fixtures: plan.fixtures.map((fixture) =>
       move(buildFixture(fixture, config)),
@@ -540,8 +602,8 @@ export const placeOf = (
 ): Place => rooms[room].markers[marker]
 
 /**
- * The room a place is in: the one whose floor it is on, or else the one it is
- * inside of. There is none outside every room.
+ * The room a place is in: the one whose floor it is on, or whose half of a
+ * doorway, or else the one it is inside of. There is none outside every room.
  */
 export const findRoom = (
   { rooms }: Pick<World, "rooms">,
@@ -551,7 +613,14 @@ export const findRoom = (
   const onFloor = all.find(([, room]) =>
     room.floors.some((floor) => isOn(place, floor)),
   )
-  return (onFloor ?? all.find(([, room]) => isOn(place, room)))?.[0]
+  const inDoorway = all.find(([, room]) =>
+    room.doors.some(
+      (door) => door.doorway && isOn(place, nearHalf(door, door.doorway)),
+    ),
+  )
+  return (onFloor ??
+    inDoorway ??
+    all.find(([, room]) => isOn(place, room)))?.[0]
 }
 
 /** The room a place is in, which it must be in. */
@@ -565,7 +634,10 @@ export const roomAt = (world: Pick<World, "rooms">, place: Point): string => {
 
 /** Throws an error listing everything wrong with the plan, a line each. */
 export const buildWorld = (plan: InnPlan, config = CONFIG): World => {
-  const rooms = mapValues(plan.rooms, (room) => buildRoom(room, config))
+  const rooms = withDoorways(
+    mapValues(plan.rooms, (room) => buildRoom(room, config)),
+    config,
+  )
   const problems = findProblems(rooms, plan, config)
   if (problems.length > 0) throw new Error(problems.join("\n"))
   const { counter } = plan

@@ -297,7 +297,10 @@ describe("what else is only there to look at", () => {
   it("leaves a room without any as it is", () => {
     const bare = { ...innWorld.rooms.hallway, scenery: NO_SCENERY }
     const names = buildRoom(bare, plain).children.map(({ name }) => name)
-    expect(names.sort()).toEqual(["doors", "floor", "furniture", "walls"])
+    expect(names.sort()).toEqual([
+      ...["door hallway/lobby", "door hallway/room-1", "door hallway/room-2"],
+      ...["doors", "floor", "furniture", "opening", "opening", "walls"],
+    ])
   })
 
   it("has the lamp on the desk glow, with no light of its own", () => {

@@ -63,8 +63,12 @@ const rooms = () =>
     }),
   )
 
-/** Of version 3 */
+/** Of version 4 */
 const SHAPE = [
+  "doors.hallway/lobby: boolean",
+  "doors.hallway/room-1: boolean",
+  "doors.hallway/room-2: boolean",
+  "doors.lobby/manager-room: boolean",
   "fixtures.bed-1.done: boolean",
   "fixtures.bed-1.work: number",
   "fixtures.bed-2.done: boolean",
@@ -79,6 +83,9 @@ const SHAPE = [
   "guests[].room: null",
   "guests[].room: string",
   "guests[].sinceMud: number",
+  "guests[].through.from: string",
+  "guests[].through.shut: boolean",
+  "guests[].through.to: string",
   "guests[].waited: null",
   "guests[].waited: number",
   "guests[].wet: boolean",
@@ -142,7 +149,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 3,
+    version: 4,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 112000, y: 44800 },

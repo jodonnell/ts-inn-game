@@ -26,7 +26,6 @@ import { PLAINEST, QUALITY_STEPS } from "@/src/render/quality"
 import { toSpace } from "@/src/render/space"
 import { lampSpots } from "@/src/render/wallThings"
 import { CONFIG } from "@/src/sim/config"
-import { isWithin } from "@/src/sim/reach"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState, type Mud } from "@/src/sim/state"
 import { sceneStrikes, sceneTexts } from "@/src/sim/scene"
@@ -108,6 +107,7 @@ const spotOf = (scene: Scene, name: string) => {
 }
 
 const ROOM_PARTS = [
+  ...["door hallway/room-1", "leaf"],
   ...["doors", "floor", "furniture", "walls"],
   ...["hangings", "ornaments", "rugs"],
   ...["beams", "halos", "lamps", "panes", "shades", "windows"],
@@ -123,9 +123,11 @@ describe("the inn's scene", () => {
 
     inn.show(still(state), "ann")
     expect(shownIn(inn.scene)).toEqual([
-      ...["ann", "beams", "doors", "fire", "floor", "furniture"],
+      ...["ann", "beams", "door hallway/lobby", "door lobby/manager-room"],
+      ...["doors", "fire", "floor", "furniture"],
       ...["gus", "halos", "hangings", "hour hand"],
-      ...["key of room-1", "key of room-2", "key rack", "lamps", "minute hand"],
+      ...["key of room-1", "key of room-2", "key rack", "lamps"],
+      ...["leaf", "leaf", "minute hand"],
       ...["ornaments", "panes", "rugs", "shades"],
       ...["walls", "warmth", "windows"],
     ])
@@ -168,8 +170,9 @@ describe("the inn's scene", () => {
     }
     expect(seenOn("room-1", 1.7)).toBe("door signs")
     expect(seenOn("room-2", 1.7)).toBe("door signs")
-    expect(seenOn("room-1", 1.2)).toBe("doors")
-    expect(seenOn("room-2", 1.2)).toBe("door signs")
+    expect(seenOn("room-1", 1.2)).toBe("leaf")
+    // On its leaf, as it turns with it
+    expect(seenOn("room-2", 1.2)).toBe("name sign")
   })
 
   it("has the same number over each door as over its key", () => {
@@ -210,6 +213,41 @@ describe("the inn's scene", () => {
     }
   })
 
+  it("shows each door of the room in view open or shut, as it is", () => {
+    const { scene, show } = createInnScene(innWorld)
+    const door = innWorld.rooms.hallway.doors.find(
+      ({ to }) => to.room === "room-1",
+    )!
+    const face = {
+      ...{ x: (door.x + door.width / 2) / 3200, y: 1.2 },
+      z: door.y / 3200 + 0.1,
+    }
+    const state = game({ ann: hall })
+    const withDoor = (open: boolean) =>
+      still({ ...state, doors: { ...state.doors, [door.id]: open } })
+    show(withDoor(true), "ann")
+    expect(seenAt(scene, face)).toBe("opening")
+    show(withDoor(false), "ann")
+    expect(seenAt(scene, face)).toBe("leaf")
+  })
+
+  it("has the name on a door turn with it", () => {
+    const names = { "room-2": "Master bedroom" }
+    const { scene, show } = createInnScene(innWorld, CONFIG, names)
+    const door = innWorld.rooms.hallway.doors.find(
+      ({ to }) => to.room === "room-2",
+    )!
+    const x = (door.x + door.width / 2) / 3200
+    const state = game({ ann: hall })
+    show(still({ ...state, doors: { ...state.doors, [door.id]: true } }), "ann")
+    const onSign = { x, y: 1.2, z: door.y / 3200 + 0.1 }
+    expect(seenAt(scene, onSign)).toBe("opening")
+    scene.updateMatrixWorld()
+    const leaf = new Box3().setFromObject(find(scene, `door ${door.id}`))
+    const sign = new Box3().setFromObject(find(scene, "name sign"))
+    expect(leaf.containsBox(sign)).toBe(true)
+  })
+
   it("has the name on a door leave its knob free", () => {
     const names = { "room-2": "Master bedroom" }
     const { scene, show } = createInnScene(innWorld, CONFIG, names)
@@ -220,7 +258,7 @@ describe("the inn's scene", () => {
     const x = (door.x + door.width / 2) / 3200
     // The upper part of the brass plate that the knob is on
     const plate = { x: x + 0.51, y: 0.9, z: door.y / 3200 + 0.04 }
-    expect(seenAt(scene, plate)).toBe("doors")
+    expect(seenAt(scene, plate)).toBe("leaf")
   })
 
   it("takes away whoever has left the inn", () => {
@@ -1267,8 +1305,6 @@ describe("keys", () => {
           for (let down = edge; down <= floor.height - edge; down += 1280) {
             const spot = { x: floor.x + right, y: floor.y + down }
             if (isStuck(spot, room, CONFIG)) continue
-            // A door takes whoever steps on it through at once.
-            if (room.doors.some((door) => isWithin(spot, door))) continue
             spots += 1
             const { x, z } = toSpace(spot)
             facing.forEach((parts, way) =>

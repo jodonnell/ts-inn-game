@@ -15,7 +15,7 @@ it("shows the game's HUD, with no message", () => {
   const playing = { world: innWorld, playerId: "ann", pictures, controls }
   render(<App locale="en" playing={playing} notice={null} />)
 
-  expect(screen.getByText("E Go into Room 1")).toBeDefined()
+  expect(screen.getByText("E Open the door")).toBeDefined()
   expect(screen.queryByRole("alert")).toBeNull()
   expect(screen.queryByRole("status")).toBeNull()
 })
@@ -53,7 +53,7 @@ it("says over the game that it has stopped", () => {
   const controls = createControls([])
   const playing = { world: innWorld, playerId: "ann", pictures, controls }
   render(<App locale="en" playing={playing} notice={{ kind: "lost" }} />)
-  expect(screen.getByText("E Go into Room 1")).toBeDefined()
+  expect(screen.getByText("E Open the door")).toBeDefined()
   const { textContent } = screen.getByRole("status")
   expect(textContent).toMatch(/stopped\. It goes on by itself/)
   // It goes on in a hidden window too, so that is no help.

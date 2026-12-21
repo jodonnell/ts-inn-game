@@ -147,6 +147,18 @@ export const stateOf = (
     wet: isBoolean,
     sinceMud: whole(0, config.mudEvery - 1),
     waited: orNull(whole(0, config.longWaitSteps)),
+    through: maybe(
+      where(
+        recordOf<NonNullable<Guest["through"]>>({
+          from: keyOf(world.rooms),
+          to: keyOf(world.rooms),
+          shut: isBoolean,
+        }),
+        // Through a door there is
+        ({ from, to }) =>
+          world.rooms[from].doors.some((door) => door.to.room === to),
+      ),
+    ),
   })
 
   const { width, height } = config.mudPatch
@@ -206,6 +218,13 @@ export const stateOf = (
     keys: recordOf(
       Object.fromEntries(
         Object.keys(world.guestRooms).map((room) => [room, isHolder]),
+      ),
+    ),
+    doors: recordOf(
+      Object.fromEntries(
+        Object.values(world.rooms).flatMap((room) =>
+          room.doors.map(({ id }) => [id, isBoolean]),
+        ),
       ),
     ),
     mud: listOf(isMud),

@@ -12,6 +12,13 @@ export const inOneInn = <T extends OldState>(state: T) => {
   const moved = ({ map, ...point }: Old) => inRoom(map, point)
   return {
     ...state,
+    // As saves of version 3 and before had no doors, all are closed.
+    doors: {
+      "hallway/room-1": false,
+      "hallway/room-2": false,
+      "hallway/lobby": false,
+      "lobby/manager-room": false,
+    },
     players: state.players.map((player) => ({
       ...player,
       place: moved(player.place),

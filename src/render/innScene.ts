@@ -34,7 +34,7 @@ import { litterShape } from "./litter"
 import { openingAt } from "./opening"
 import { screenShapes } from "./ornaments"
 import type { Quality } from "./quality"
-import { buildRoom } from "./room"
+import { buildRoom, showDoors } from "./room"
 import { createShine, fireShapes } from "./shine"
 import { placeBetween } from "./smoothing"
 import { toSpace, type SpacePoint } from "./space"
@@ -42,6 +42,7 @@ import { flashAt, inStorm } from "./storm"
 import { createSurfaces } from "./surfaces"
 import { createSurroundings } from "./surroundings"
 import {
+  doorName,
   doorSigns,
   KEY_COLORS,
   keyRack,
@@ -293,13 +294,22 @@ export const createInnScene = (
   for (const [map, inside] of Object.entries(world.rooms)) {
     // In the same order, with any front door after them
     const places = doorPlaces(inside, config)
-    const doors = inside.doors.flatMap(({ to }, i) => {
+    const doors = inside.doors.flatMap(({ to, id }, i) => {
       const hook = hooks.find(({ room }) => room === to.room)
       const { facing, middle, wall } = places[i]
-      return hook && facing === "south" ? [{ ...hook, middle, wall }] : []
+      return hook && facing === "south" ? [{ ...hook, middle, wall, id }] : []
     })
     if (doors.length === 0) continue
-    rooms.get(map)!.add(meshOf(doorSigns(doors), "door signs"))
+    const room = rooms.get(map)!
+    room.add(meshOf(doorSigns(doors), "door signs"))
+    for (const door of doors) {
+      if (!door.name) continue
+      // On the leaf, which turns on its hinge
+      const leaf = room.getObjectByName(`door ${door.id}`)!
+      const { x, z } = leaf.position
+      const sign = doorName(door, door.name).translate(-x, 0, -z)
+      leaf.add(meshOf(sign, "name sign"))
+    }
   }
   const keys = hooks.map((hook) => {
     const mesh = meshOf(keyShape(hook.color, hook.label), `key of ${hook.room}`)
@@ -388,6 +398,7 @@ export const createInnScene = (
       rooms.forEach((room, name) => {
         room.visible = name === map
       })
+      showDoors(rooms.get(map)!, current.doors)
       crowd.spares.visible = false
       fixtures.forEach((showFixture) => showFixture(current))
       showMud(current, map)

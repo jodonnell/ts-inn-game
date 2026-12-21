@@ -1,15 +1,15 @@
 import type { Config } from "./config"
+import { doorTapOf, type DoorTap } from "./doors"
 import { jobsIn, type Job } from "./jobs"
 import { keyTapAt, type KeyTap } from "./keys"
 import { litterIn, type PickUpTap } from "./litter"
 import { nearest, nearestInReach } from "./reach"
 import type { GameState, Player } from "./state"
 import { isBehindCounter, talkTapsFrom, type TalkTap } from "./talking"
-import { roomAt, type Door, type World } from "./world"
+import { roomAt, type World } from "./world"
 
 /** What a tap would act on. */
-export type TapTarget =
-  KeyTap | TalkTap | PickUpTap | Readonly<{ kind: "door"; door: Door }>
+export type TapTarget = KeyTap | TalkTap | PickUpTap | DoorTap
 
 /**
  * What interact would do for one player. A tap and a hold are answered apart,
@@ -52,9 +52,11 @@ const tapTarget = (
   const hook = nearestInReach(place, hooksFor(world, state, player), config)
   if (hook) return hook.tap
   if (guest) return guest.tap
-  const door = nearestInReach(place, world.rooms[room].doors, config)
-  if (door) return { kind: "door", door }
-  return null
+  const doors = world.rooms[room].doors.flatMap((door) => {
+    const tap = doorTapOf(door, state, config)
+    return tap ? [{ ...door, tap }] : []
+  })
+  return nearestInReach(place, doors, config)?.tap ?? null
 }
 
 /**

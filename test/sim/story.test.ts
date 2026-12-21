@@ -137,11 +137,14 @@ describe("a guest given room 1", () => {
         yield* me.waitUntil("the guest has settled in", guestIs("stay"))
         expect(story.state.mud.length).toBeGreaterThan(0)
 
-        // Beside the door a tap goes through it, and holding cleans.
+        // Beside the door a tap opens it, which the guest shut behind them,
+        // and holding cleans.
         yield* me.goTo(both(doorTo(ROOM_1), someMud))
         const { mud } = story.state
+        expect(story.state.doors["hallway/room-1"]).toBe(false)
         yield* me.tap()
-        expect(roomOf(me.self.place)).toBe(ROOM_1)
+        expect(story.state.doors["hallway/room-1"]).toBe(true)
+        expect(roomOf(me.self.place)).toBe("hallway")
         expect(story.state.mud).toEqual(mud)
         yield* me.goAndTap(theGuest)
         yield* me.hearOut("settledIn")
@@ -392,6 +395,7 @@ describe("a guest sent back to room 2 once it is made up", () => {
       },
       *bob(me) {
         yield* me.goAndTap(hookOf(ROOM_1))
+        yield* me.waitUntil("the guest is back", guestIs("complain"))
         yield* me.waitUntil("the guest goes back", (state) => {
           return guestIn(state).wrong !== null && guestIs("walk")(state)
         })
@@ -646,6 +650,11 @@ describe("a guest given room 2 once it is made up", () => {
     raceTheGuest(
       story,
       function* (me) {
+        // Through two doorways, the guest takes so long that he would be done
+        // in time if he started at once.
+        yield* me.waitUntil("the guest is in the hallway", (state) => {
+          return roomOf(guestIn(state).place) === "hallway"
+        })
         yield* me.makeUpRoom2()
         // At once: its door is so far from the back of the room now that if
         // he went last, the inn would be quiet long enough for the report.
@@ -689,7 +698,7 @@ describe("making up room 2", () => {
   }
 
   // Its door is at the front now, and the towels at the back.
-  it("takes one player who knows where everything is 12 seconds, and two 6", () => {
+  it("takes one player who knows where everything is 12 seconds, and two 7", () => {
     const alone = new Story(["ann"])
     alone.play({
       *ann(me) {
@@ -710,7 +719,8 @@ describe("making up room 2", () => {
         yield* me.pickUpAll()
       },
     })
-    expect(Math.round(secondsFor(together))).toBe(6)
+    // The second comes through the doorway after the first.
+    expect(Math.round(secondsFor(together))).toBe(7)
   })
 })
 
@@ -826,8 +836,9 @@ describe("how the stay of the guest went", () => {
       },
     })
     expect(stayIn(story)).toEqual(stay)
-    // What is long is three and a half times this, with the longer hallway.
-    expect(Math.round(secondsWaited(story))).toBe(26)
+    // What is long is nearly three times this, with the longer hallway and the
+    // doors to open and walk through.
+    expect(Math.round(secondsWaited(story))).toBe(31)
   })
 
   /** Looks into both rooms and for the key, and stops to think all the time. */

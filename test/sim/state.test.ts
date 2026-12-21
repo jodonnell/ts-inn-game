@@ -10,7 +10,7 @@ import { inRoom } from "../places"
 const starts = innWorld.playerStarts
 
 describe("createGame", () => {
-  it("starts at step 0, with one player in the manager's room, every key on the rack, a guest at the desk, and no mud or payments", () => {
+  it("starts at step 0, with one player in the manager's room, every key on the rack, every door closed, a guest at the desk, and no mud or payments", () => {
     expect(createGame(innWorld, { seed: 7, players: ["ann"] })).toEqual({
       step: 0,
       playFrom: 0,
@@ -25,6 +25,12 @@ describe("createGame", () => {
         ...{ "bottle-1": true, "tray-1": true },
       },
       keys: { "room-1": "rack", "room-2": "rack" },
+      doors: {
+        "hallway/room-1": false,
+        "hallway/room-2": false,
+        "hallway/lobby": false,
+        "lobby/manager-room": false,
+      },
       mud: [],
       guests: [
         {

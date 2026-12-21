@@ -109,7 +109,8 @@ describe("what hangs on the walls", () => {
               : toSpace({ x: x + width * share, y }, up)
           const name = seenAt(scene, at)
           // The front door has glass of its own.
-          const own = door === front ? ["doors", "panes"] : ["doors"]
+          // The others have leaves of their own, which turn, in their frames.
+          const own = door === front ? ["doors", "panes"] : ["doors", "leaf"]
           expect(own).toContain(name)
         }
       }

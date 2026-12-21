@@ -24,10 +24,11 @@ import {
   NO_SCENERY,
   box,
   findRoom,
+  doorIdOf,
   roomAt,
   type Counter,
-  type Door,
   type GuestRoom,
+  type InnDoor,
   type Place,
   type RoomMap,
   type World,
@@ -52,9 +53,10 @@ const guestRoom = (hookX: number, label: string): GuestRoom => ({
   keySlot: { ...box(hookX, 20000, 2000, 2000), room: "hall", label },
 })
 
-const door: Door = {
+const door: InnDoor = {
   ...box(28000, 20000, 6400, 2000),
   to: { room: "den", marker: "inside" },
+  id: "den/hall",
 }
 
 /** In the hall, from left to right: the den's hook, the loft's and a door. */
@@ -140,7 +142,7 @@ const tapsIn = (state: GameState, config = CONFIG) =>
   )
 
 const talkTo = (guest: string) => ({ kind: "talk", guest })
-const open = { kind: "door", door }
+const open = { kind: "door", door: "den/hall", opens: true }
 
 describe("what a tap near a guest would do", () => {
   it("is to talk, for whoever is near them in the same room", () => {
@@ -315,7 +317,9 @@ describe("a tap at a guest", () => {
       { id: "ann", place: below },
     ])
     // Now that she is talking, his next press is at the door.
-    expect(run(next, { bob: press }).players[1].place).toEqual(inside)
+    const opened = run(next, { bob: press })
+    expect(opened.doors).toEqual({ "den/hall": true })
+    expect(opened.players[1].place).toEqual(atGus)
   })
 
   it("lets two players talk to a guest each, in different rooms", () => {
@@ -539,7 +543,8 @@ describe("turning a guest away", () => {
       expect(next.keys).toBe(keys)
       expect(next.payments).toEqual([])
       // His tap was at the door, as she was still talking to the guest.
-      expect(next.players.find(({ id }) => id === "bob")?.place).toEqual(inside)
+      expect(next.doors).toEqual({ "den/hall": true })
+      expect(next.players.find(({ id }) => id === "bob")?.place).toEqual(atGus)
     }
   })
 })
@@ -984,7 +989,10 @@ describe("guests and keys in random play", () => {
     markers: Object.fromEntries(
       Object.entries(room.markers).map(([name, at]) => [name, lower(at)]),
     ),
-    doors: room.doors.map(lower),
+    doors: room.doors.map((door) => ({
+      ...lower(door),
+      id: `hallway/room${end}`,
+    })),
     ...(room.frontDoor && { frontDoor: lower(room.frontDoor) }),
     fixtures: room.fixtures.map((each) => ({
       ...lower(each),
@@ -1008,9 +1016,10 @@ describe("guests and keys in random play", () => {
     }
   }
   /** A door that guests take, and that is too far from the floor for players. */
-  const guestsDoorTo = (room: string) => ({
+  const guestsDoorTo = (room: string): InnDoor => ({
     ...hallway.doors[0],
     ...{ y: hallway.y, to: { room, marker: "entrance" } },
+    id: doorIdOf("hallway", { to: { room, marker: "entrance" } }),
   })
   /**
    * That inn with two more rooms, one made up, so a complaint can be settled. No door
@@ -1025,7 +1034,7 @@ describe("guests and keys in random play", () => {
         doors: [
           ...hallway.doors.map((door) =>
             door.to.room === "manager-room"
-              ? { ...door, to: hallway.doors[0].to }
+              ? { ...door, to: hallway.doors[0].to, id: hallway.doors[0].id }
               : door,
           ),
           guestsDoorTo("room-3"),
@@ -1270,7 +1279,13 @@ describe("guests and keys in random play", () => {
           if (!after.talk) seen.ended += 1
           return []
         }
-        const walked = walk(bigInn, before, inputs[before.id], CONFIG)
+        const walked = walk(
+          bigInn,
+          state.doors,
+          before,
+          inputs[before.id],
+          CONFIG,
+        )
         const can = interactionsOf(bigInn, state, walked, CONFIG)
         return inputs[before.id].interactPressed && can.tap?.kind === "talk"
           ? [can.tap.guest]
@@ -1289,12 +1304,14 @@ describe("guests and keys in random play", () => {
     }
     expect(mudIds.size).toBeGreaterThan(0)
 
-    // Whatever line they are on, a choice and a press get everyone out.
+    // Whatever line they are on, a choice and a press get everyone out, once
+    // all have let go of E, which may start a talk.
+    const letGo = frozenTick(bigInn, state, {})
     const answers = ids.flatMap((id) => {
-      const choice = toldTo(bigInn, state, id)?.choices[0]
+      const choice = toldTo(bigInn, letGo, id)?.choices[0]
       return choice ? [[id, pick(choice)] as const] : []
     })
-    const picked = frozenTick(bigInn, state, Object.fromEntries(answers))
+    const picked = frozenTick(bigInn, letGo, Object.fromEntries(answers))
     const still = picked.players.filter(({ talk }) => talk).map(({ id }) => id)
     const ended = frozenTick(
       bigInn,

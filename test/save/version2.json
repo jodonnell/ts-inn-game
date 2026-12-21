@@ -593,13 +593,9 @@
         "earned": 50,
         "stay": {
           "stars": 2,
-          "reasons": [
-            "both"
-          ]
+          "reasons": ["both"]
         },
-        "undone": [
-          "room-2"
-        ]
+        "undone": ["room-2"]
       }
     },
     "window": "R2MZ9XKP3T6VQW7C4H8JDNFB"
@@ -928,13 +924,9 @@
         "earned": 50,
         "stay": {
           "stars": 2,
-          "reasons": [
-            "both"
-          ]
+          "reasons": ["both"]
         },
-        "undone": [
-          "room-2"
-        ]
+        "undone": ["room-2"]
       }
     },
     "window": "R2MZ9XKP3T6VQW7C4H8JDNFB"
@@ -1278,13 +1270,9 @@
         "earned": 50,
         "stay": {
           "stars": 2,
-          "reasons": [
-            "both"
-          ]
+          "reasons": ["both"]
         },
-        "undone": [
-          "room-2"
-        ]
+        "undone": ["room-2"]
       }
     },
     "window": "R2MZ9XKP3T6VQW7C4H8JDNFB",

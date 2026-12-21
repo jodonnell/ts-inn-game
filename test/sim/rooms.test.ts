@@ -475,13 +475,12 @@ describe("what a press does behind the desk", () => {
     }
   })
 
-  it("is to go home right at the manager's door, and nowhere else", () => {
+  it("is to open the door home right at the manager's door, and nowhere else", () => {
     const home = lobby.doors.find(({ to }) => to.room === "manager-room")!
     const middle = (home.x + home.width / 2) / TILE
     for (const aside of [-0.5, 0, 0.5]) {
       expect(tapAt(middle + aside, byWall)).toEqual({
-        kind: "door",
-        door: home,
+        ...{ kind: "door", door: "lobby/manager-room", opens: true },
       })
     }
   })
@@ -505,7 +504,10 @@ describe("what a press does behind the desk", () => {
   it("is for the door and the keys wherever one walks up to them", () => {
     const home = lobby.doors.find(({ to }) => to.room === "manager-room")!
     const areas = [
-      { area: home, tap: { kind: "door", door: home } },
+      {
+        area: home,
+        tap: { kind: "door", door: "lobby/manager-room", opens: true },
+      },
       ...Object.entries(innWorld.guestRooms).map(([room, { keySlot }]) => ({
         ...{ area: keySlot, tap: { kind: "takeKey", room } },
       })),
@@ -940,6 +942,12 @@ describe("the inn's layout", () => {
         ...inRoom(map, { x: 25600, y: 44800 }),
         ...{ width: 6400, height: 3200, facing: "north" },
         to: { room: "hallway", marker: `${map}-door` },
+        id: `hallway/${map}`,
+        // Through the front wall, where the hallway's door meets it
+        doorway: {
+          ...inRoom(map, { x: 25600, y: 48000 }),
+          ...{ width: 6400, height: 3200 },
+        },
       },
     ])
     expect(fixtures).toMatchObject([

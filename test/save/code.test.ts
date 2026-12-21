@@ -30,9 +30,10 @@ it.each([
   const most = history.reduce((before, state) =>
     state.mud.length > before.mud.length ? state : before,
   )
-  // Most of it is mud, which a wet guest leaves all along the hallway.
+  // Most of it is mud, which a wet guest leaves all along the hallway, and
+  // through every doorway. A chat app takes a few times as much.
   for (const state of [history[0], most, history.at(-1)!])
-    expect((await writeCode(state)).length).toBeLessThan(1000)
+    expect((await writeCode(state)).length).toBeLessThan(1400)
 })
 
 it("says which game it is", async () => {

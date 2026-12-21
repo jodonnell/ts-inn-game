@@ -373,7 +373,7 @@ describe("what is shown over the game", () => {
     await show(gameWith({ ann: { place: BY_BED } }))
     expect(hints()).toEqual(["Hold E Make the bed"])
     await show(gameWith({ ann: { place: BY_DOOR } }, { mud: [MUD] }))
-    expect(hints()).toEqual(["E Go into Room 1", "Hold E Clean up the mud"])
+    expect(hints()).toEqual(["E Open the door", "Hold E Clean up the mud"])
     await show(gameWith({ ann: { place: IN_HALLWAY } }))
     expect(hints()).toEqual([])
   })
@@ -393,10 +393,7 @@ describe("what is shown over the game", () => {
   it("is in the player's language", async () => {
     const both = gameWith({ ann: { place: BY_DOOR } }, { mud: [MUD] })
     await mount(both, "es")
-    expect(hints()).toEqual([
-      "E Entrar en la habitación 1",
-      "Mantén E Limpiar el barro",
-    ])
+    expect(hints()).toEqual(["E Abrir la puerta", "Mantén E Limpiar el barro"])
   })
 
   it("shows how far a job is, moving it along with every picture", async () => {

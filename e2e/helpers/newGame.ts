@@ -148,7 +148,9 @@ const AISLES = Object.entries(MIDDLES).map(([room, middle]) => {
 /**
  * Walks along the room towards a spot in it until the hint says this, and stops.
  * Only screen readers get that hint: nothing of it shows. Without a hint they
- * stop once they are there.
+ * stop once they are there. Going straight, they don't keep to the middle of
+ * the room on the way, as through a doorway, and they give up if they come to
+ * a stop on the way, as at a door that was shut. It says whether they got there.
  *
  * It looks and steers in the page, in every frame. Playwright's own key presses
  * can come half a second late on a busy machine, and then two keys pressed
@@ -159,9 +161,10 @@ export const walkTo = async (
   spot: Place,
   hint: string | null,
   playerId = "p1",
-) => {
-  await page.evaluate(
-    async ({ spot, hint, tile, playerId, aisles }) => {
+  isStraight = false,
+) =>
+  page.evaluate(
+    async ({ spot, hint, tile, playerId, aisles, isStraight }) => {
       const nextFrame = () =>
         new Promise((resolve) => requestAnimationFrame(resolve))
       const isSaid = () =>
@@ -195,11 +198,19 @@ export const walkTo = async (
         "1,-1": ["ArrowRight"],
         "-1,1": ["ArrowLeft"],
       }
+      /** Where they were last, and the step from which they have been there. */
+      let still = { x: NaN, y: NaN, since: 0 }
       for (;;) {
-        const { players } = window.__newGameTestApi!.getState()
+        const { players, step } = window.__newGameTestApi!.getState()
         const { place } = players.find(({ id }) => id === playerId)!
+        if (place.x !== still.x || place.y !== still.y) {
+          still = { ...place, since: step }
+        } else if (isStraight && held.length > 0 && step > still.since + 10) {
+          hold([])
+          return false
+        }
         // Along the middle of the room, clear of what stands by its wall.
-        const isFar = Math.abs(spot.x - place.x) > 1.5 * tile
+        const isFar = !isStraight && Math.abs(spot.x - place.x) > 1.5 * tile
         const aisle = aisles.find(
           ({ x, y, width, height }) =>
             place.x >= x &&
@@ -210,7 +221,10 @@ export const walkTo = async (
         const middle = aisle?.middle ?? spot.y
         const y = isFar ? middle : spot.y
         const way = `${towards(place.x, spot.x)},${towards(place.y, y)}`
-        if (hint === null && way === "0,0") return hold([])
+        if (hint === null && way === "0,0") {
+          hold([])
+          return true
+        }
         if (hint !== null && isSaid()) {
           hold([])
           // A key counts for one more step if it went down since the last one,
@@ -221,7 +235,7 @@ export const walkTo = async (
           // And then the hint has to be drawn.
           await nextFrame()
           await nextFrame()
-          if (isSaid()) return
+          if (isSaid()) return true
         }
         hold(KEYS[way])
         await nextFrame()
@@ -229,10 +243,9 @@ export const walkTo = async (
     },
     {
       ...{ spot, hint, tile: CONFIG.unitsPerTile, playerId },
-      aisles: AISLES,
+      ...{ aisles: AISLES, isStraight },
     },
   )
-}
 
 /**
  * Walks right up to a spot where the hint says this. `walkTo` stops as soon as it
@@ -260,11 +273,30 @@ export const hookOf = (room: string): Place => {
     y: y + height + 0.6 * CONFIG.unitsPerTile,
   }
 }
-export const doorOf = (room: string): Place => {
-  const { hallwayEntrance } = innWorld.guestRooms[room]
-  const y = hallwayEntrance.y - 0.5 * CONFIG.unitsPerTile
-  return { ...hallwayEntrance, y }
+/** The door in a room that leads to another. */
+const doorBetween = (room: string, to: string) =>
+  innWorld.rooms[room].doors.find((door) => door.to.room === to)!
+
+/**
+ * In front of the door from one room to another, a tile from its middle, away
+ * from its doorway. From there one walks straight through it, to in front of it
+ * on the other side.
+ */
+export const frontOf = (room: string, to: string): Place => {
+  const door = doorBetween(room, to)
+  const { x, y } = middleOf(door)
+  const away = {
+    south: { x: 0, y: 1 },
+    north: { x: 0, y: -1 },
+    east: { x: 1, y: 0 },
+    west: { x: -1, y: 0 },
+  }[door.facing ?? "south"]
+  const { unitsPerTile: tile } = CONFIG
+  return { x: x + away.x * tile, y: y + away.y * tile }
 }
+
+/** In the hallway, in front of the door of a guest room. */
+export const doorOf = (room: string): Place => frontOf("hallway", room)
 
 const { fixtures: ROOM_2, litter: LITTER } = innWorld.rooms["room-2"]
 export const BED = ROOM_2.find(({ type }) => type === "bed")!
@@ -318,16 +350,44 @@ export const goBehindDesk = async (page: Page, playerId = "p1") => {
 const isIn = (page: Page, room: string, playerId: string) =>
   expect.poll(() => getRoom(page, playerId)).toBe(room)
 
-/** From where a new game starts, by the manager's bed, out behind the desk. */
-export const goToLobby = async (page: Page, playerId = "p1") => {
-  await isIn(page, "manager-room", playerId)
-  const { entrance } = innWorld.rooms["manager-room"].markers
-  // Half a tile on towards the door, in the front wall, to be well in reach
-  const byDoor = { ...entrance, y: entrance.y + 0.5 * CONFIG.unitsPerTile }
-  await walkUpTo(page, byDoor, "Go to the lobby", playerId)
-  await page.keyboard.press("e")
-  await isIn(page, "lobby", playerId)
+/**
+ * From one room into the next: up to the door, opening it if it is closed, and
+ * straight through to in front of it on the other side. It is left open.
+ *
+ * Window 2 shows a door as window 1 last said it was. So a press there on one
+ * that looks closed may close it, if someone has just opened it, or someone may
+ * close it on them as they go. Then they go back to it and try again.
+ */
+export const goThrough = async (
+  page: Page,
+  room: string,
+  to: string,
+  playerId = "p1",
+) => {
+  await isIn(page, room, playerId)
+  const { id } = doorBetween(room, to)
+  const isOpen = async () => (await getState(page)).doors[id]
+  for (let tries = 0; ; tries += 1) {
+    expect(tries, `tries to go through the door to the ${to}`).toBeLessThan(4)
+    await walkTo(page, frontOf(room, to), null, playerId)
+    if (!(await isOpen())) {
+      await walkTo(page, frontOf(room, to), "Open the door", playerId)
+      await page.keyboard.press("e")
+      const opened = await expect
+        .poll(isOpen, { timeout: 3000 })
+        .toBe(true)
+        .then(() => true)
+        .catch(() => false)
+      if (!opened) continue
+    }
+    if (await walkTo(page, frontOf(to, room), null, playerId, true)) break
+  }
+  await isIn(page, to, playerId)
 }
+
+/** From where a new game starts, by the manager's bed, out behind the desk. */
+export const goToLobby = (page: Page, playerId = "p1") =>
+  goThrough(page, "manager-room", "lobby", playerId)
 
 /** From where a new game starts, through the lobby, out to the hallway. */
 export const goToHallway = async (page: Page, playerId = "p1") => {
@@ -337,17 +397,12 @@ export const goToHallway = async (page: Page, playerId = "p1") => {
 }
 
 /** From the front of the desk, out to the hallway. */
-export const goOutToHallway = async (page: Page, playerId = "p1") => {
-  const { y } = innWorld.rooms.lobby.markers["hallway-door"]
-  const byDoor = { ...inLobby(2.5, 0), y }
-  await walkUpTo(page, byDoor, "Go out to the hallway", playerId)
-  await page.keyboard.press("e")
-  await isIn(page, "hallway", playerId)
-}
+export const goOutToHallway = (page: Page, playerId = "p1") =>
+  goThrough(page, "lobby", "hallway", playerId)
 
 const words = createWords("en")
-/** What the hint says of a guest room or its key, by how it names the room. */
-const hintOf = (kind: "takeKey" | "returnKey" | "goIn", room: string) =>
+/** What the hint says of a guest room's key, by how it names the room. */
+const hintOf = (kind: "takeKey" | "returnKey", room: string) =>
   words.tap({
     kind,
     room: innWorld.guestRooms[room].keySlot.label,
@@ -362,29 +417,32 @@ export const takeKey = async (page: Page, room: string, playerId = "p1") => {
 }
 
 /** From the hallway, into a guest room. */
-export const goIntoRoom = async (page: Page, room: string, playerId = "p1") => {
-  await walkUpTo(page, doorOf(room), hintOf("goIn", room), playerId)
-  await page.keyboard.press("e")
-  await isIn(page, room, playerId)
-}
+export const goIntoRoom = (page: Page, room: string, playerId = "p1") =>
+  goThrough(page, "hallway", room, playerId)
 
 /** From a guest room, out to the hallway. */
-export const leaveRoom = async (page: Page, room: string, playerId = "p1") => {
-  const { entrance } = innWorld.rooms[room].markers
-  // Half a tile on towards the door, in the front wall
-  const byDoor = { ...entrance, y: entrance.y + 0.5 * CONFIG.unitsPerTile }
-  await walkUpTo(page, byDoor, "Go out to the hallway", playerId)
-  await page.keyboard.press("e")
-  await isIn(page, "hallway", playerId)
-}
+export const leaveRoom = (page: Page, room: string, playerId = "p1") =>
+  goThrough(page, room, "hallway", playerId)
 
 /** From the hallway, back to the front of the desk. */
-export const goBackToLobby = async (page: Page, playerId = "p1") => {
-  const { x, y } = innWorld.rooms.hallway.markers["lobby-door"]
-  const byDoor = { x: x + 0.5 * CONFIG.unitsPerTile, y }
-  await walkUpTo(page, byDoor, "Go to the lobby", playerId)
-  await page.keyboard.press("e")
-  await isIn(page, "lobby", playerId)
+export const goBackToLobby = (page: Page, playerId = "p1") =>
+  goThrough(page, "hallway", "lobby", playerId)
+
+/**
+ * The nearest spot to this one on the floor of a room, where someone fits. Mud
+ * can lie in a doorway, which is in the wall once its door is shut, but can be
+ * reached from the floor beside it.
+ */
+const onFloorBy = (room: string, { x, y }: Place): Place => {
+  const half = CONFIG.playerHalfSize
+  const clamp = (value: number, from: number, size: number) =>
+    Math.min(Math.max(value, from + half), from + size - half)
+  const spots = innWorld.rooms[room].floors.map((floor) => ({
+    x: clamp(x, floor.x, floor.width),
+    y: clamp(y, floor.y, floor.height),
+  }))
+  const away = (spot: Place) => Math.hypot(spot.x - x, spot.y - y)
+  return spots.reduce((best, spot) => (away(spot) < away(best) ? spot : best))
 }
 
 /**
@@ -402,7 +460,8 @@ export const cleanMud = async (page: Page, room: string, playerId = "p1") => {
   for (;;) {
     const patches = await mudThere()
     if (patches.length === 0) return
-    await walkUpTo(page, patches[0], "Clean up the mud", playerId)
+    const spot = onFloorBy(room, middleOf(patches[0]))
+    await walkUpTo(page, spot, "Clean up the mud", playerId)
     await page.keyboard.down("e")
     // They may have come by another one on the way.
     await page.waitForFunction(

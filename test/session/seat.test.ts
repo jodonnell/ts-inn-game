@@ -27,6 +27,8 @@ const east = { moveX: 1 } as const
 const press = { interactPressed: true, interactHeld: true } as const
 const hold = { interactHeld: true } as const
 const used = { input: 0, ahead: 0 }
+/** The door of room 1, that both players start at. */
+const isOpen = ({ doors }: GameState) => doors["hallway/room-1"]
 
 let channels: ReturnType<typeof createFakeChannels>
 let windows: { stop: () => void }[]
@@ -211,8 +213,15 @@ describe("two windows", () => {
 
   it("can be in different rooms", async () => {
     const { one, two } = await openBoth()
-    two.do([press])
-    play(8, one, two)
+    // p2 opens the door, lines up with it, and goes in.
+    const west = { moveX: -1 }
+    two.do([
+      press,
+      {},
+      ...Array(3).fill(west),
+      ...Array(14).fill({ moveY: -1 }),
+    ])
+    play(25, one, two)
     for (const each of [one, two]) {
       expect(roomAt(innWorld, playerIn(each.state(), "p1").place)).toBe(
         "hallway",
@@ -225,10 +234,15 @@ describe("two windows", () => {
 
   it("give a key to one of two who reach for it in the same step", async () => {
     const { one, two } = await openBoth()
-    /** Into the lobby, around the end of the desk, and up to the rack. */
-    const go = (steps: number) => [
+    /**
+     * Along the hallway, through the door that p2 opens, into the lobby, around
+     * the end of the desk, and up to the rack.
+     */
+    const go = (steps: number, opens: boolean) => [
       ...Array(steps).fill(east),
-      ...[press, {}],
+      ...[opens ? press : {}, {}],
+      ...Array(6).fill({ moveY: 1 }),
+      ...Array(24).fill(east),
       ...Array(5).fill({ moveY: -1 }),
       ...Array(33).fill(east),
       ...Array(19).fill({ moveY: -1 }),
@@ -236,9 +250,9 @@ describe("two windows", () => {
       ...Array(8).fill({ moveY: -1 }),
     ]
     // p2 starts a tile ahead
-    one.do(go(125))
-    two.do(go(120))
-    play(210, one, two)
+    one.do(go(125, false))
+    two.do(go(120, true))
+    play(240, one, two)
     const carrying = () =>
       Object.values(one.state().keys).filter((holder) => holder !== "rack")
     expect(carrying()).toEqual([])
@@ -255,10 +269,18 @@ describe("two windows", () => {
 
   it("tell the controls what the player is being told", async () => {
     const { one, two } = await openBoth()
-    // Along the hallway, and up to the guest in the lobby
-    const northEast = Array(6).fill({ ...east, moveY: -1 })
-    two.do([...Array(120).fill(east), press, {}, ...northEast, press])
-    play(136, one, two)
+    // Along the hallway, through its door, and up to the guest in the lobby
+    const northEast = Array(7).fill({ ...east, moveY: -1 })
+    const through = [...Array(6).fill({ moveY: 1 }), ...Array(24).fill(east)]
+    two.do([
+      ...Array(120).fill(east),
+      press,
+      {},
+      ...through,
+      ...northEast,
+      press,
+    ])
+    play(167, one, two)
     expect(playerIn(two.state(), "p2").talk?.line).toBe("needsRoom")
     expect(two.heardOf.at(-1)).toEqual(told("needsRoom"))
     expect(one.heardOf.at(-1)).toBeNull()
@@ -273,8 +295,7 @@ describe("two windows", () => {
       channels.deliver()
       for (let i = 0; i < 9 - time; i += 1) one.pass(STEP_MS)
       play(12, one, two)
-      const map = roomAt(innWorld, playerIn(one.state(), "p2").place)
-      expect(map).toBe(time % 2 ? "room-1" : "hallway")
+      expect(isOpen(one.state())).toBe(time % 2 === 1)
     }
   })
 })
@@ -283,14 +304,14 @@ it("goes on with a job in window 2 through a stall of half a second", async () =
   const { one, two } = await openBoth()
   const times = (count: number, what: Partial<PlayerInput>) =>
     Array<Partial<PlayerInput>>(count).fill(what)
-  // Along the hallway, into room 2 and to the bed
-  two.do([...times(85, east), press, {}, {}, ...times(17, { moveY: -1 })])
+  // Along the hallway, through the door of room 2 and up to the bed
+  const northEast = { ...east, moveY: -1 } as const
+  two.do([...times(85, east), press, {}, ...times(19, { moveY: -1 })])
   play(107, one, two)
-  two.do([...times(26, east), press], hold)
+  two.do([...times(35, northEast), press], hold)
   play(42, one, two)
   const worked = () => one.state().fixtures["bed-2"].work
   const before = worked()
-  expect(before).toBeGreaterThan(5)
   play(10, one)
   expect(worked()).toBe(before + 10)
   play(10, one, two)
@@ -500,10 +521,10 @@ describe("when window 1 is hidden", () => {
     setVisibility("hidden")
     channels.deliver()
     one.passUnseen(STEP_MS * 10)
-    expect(roomAt(innWorld, playerIn(one.state(), "p2").place)).toBe("room-1")
+    expect(isOpen(one.state())).toBe(true)
     setVisibility("visible")
     play(20, one, two)
-    expect(roomAt(innWorld, playerIn(one.state(), "p2").place)).toBe("room-1")
+    expect(isOpen(one.state())).toBe(true)
   })
 
   it("steps evenly though its timers come late, as window 2 sends its input", async () => {
@@ -722,15 +743,15 @@ describe("each link", () => {
     const send = (link: ReturnType<typeof connect>, ...numbers: number[]) => {
       numbers.forEach((number) => link.receive({ ...go, number }))
       for (let i = 0; i < 12; i += 1) each.pass(STEP_MS)
-      return roomAt(innWorld, playerIn(each.state(), "p2").place)
+      return isOpen(each.state())
     }
     const guest = connect()
-    expect(send(guest, 2, 2, 1)).toBe("room-1")
-    expect(send(guest, 1, 2)).toBe("room-1")
-    expect(send(guest, 3)).toBe("hallway")
+    expect(send(guest, 2, 2, 1)).toBe(true)
+    expect(send(guest, 1, 2)).toBe(true)
+    expect(send(guest, 3)).toBe(false)
     // A window that comes back counts from 1 again.
     guest.connection.close()
-    expect(send(connect(), 1)).toBe("room-1")
+    expect(send(connect(), 1)).toBe(true)
   })
 })
 

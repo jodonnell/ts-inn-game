@@ -353,23 +353,32 @@ type Signed = Readonly<{
 
 /**
  * What tells guest rooms apart from the hallway, at doors that face south: the
- * number over each, as over its key, and its name on it.
+ * number over each, as over its key.
  */
 export const doorSigns = (
   doors: readonly (Signed & Readonly<{ middle: number; wall: number }>)[],
 ) =>
   join(
-    doors.flatMap(({ middle: x, wall, color, label, name }) => [
+    doors.flatMap(({ middle: x, wall, color, label }) =>
       // In front of the frame
-      ...numberPlate(label, [x, 1.72, wall + 0.14], color),
-      // Over the panels, and clear of the knob
-      ...(name
-        ? nameSign(name, {
-            ...{ x, top: 1.55, z: wall + 0.055 },
-            ...{ width: 1.24, rim: color },
-          })
-        : []),
-    ]),
+      numberPlate(label, [x, 1.72, wall + 0.14], color),
+    ),
+  )
+
+/** The name of a guest room on its door, over the panels and clear of the knob. */
+export const doorName = (
+  {
+    middle: x,
+    wall,
+    color,
+  }: Readonly<{ middle: number; wall: number; color: number }>,
+  name: string,
+) =>
+  join(
+    nameSign(name, {
+      ...{ x, top: 1.55, z: wall + 0.055 },
+      ...{ width: 1.24, rim: color },
+    }),
   )
 
 /** A big brass key with a coloured tag, hanging from its middle, facing south. */

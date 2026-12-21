@@ -93,20 +93,34 @@ describe("startGame", () => {
     )
   }
 
-  /** Walks from the bed down to the door with the keys, and out of it. */
+  /**
+   * Walks from the bed south, down and left on the screen, to the door with the
+   * keys, opens it, and walks on through it.
+   */
   const leaveBedroom = async () => {
-    send("keydown", "ArrowDown")
+    const south = (type: string) => {
+      send(type, "ArrowDown")
+      send(type, "ArrowLeft")
+    }
+    south("keydown")
     await vi.waitFor(
-      () => expect(screen.getByText("E Go to the lobby")).toBeDefined(),
+      () => expect(screen.getByText("E Open the door")).toBeDefined(),
       { timeout: 4000 },
     )
-    send("keyup", "ArrowDown")
+    south("keyup")
     send("keydown", "KeyE")
     await vi.waitFor(() =>
-      // To the guest, who waits across the desk
-      expect(screen.getByText("E Talk")).toBeDefined(),
+      expect(screen.getByText("E Close the door")).toBeDefined(),
     )
     send("keyup", "KeyE")
+    south("keydown")
+    await vi.waitFor(
+      () =>
+        // To the guest, who waits across the desk
+        expect(screen.getByText("E Talk")).toBeDefined(),
+      { timeout: 4000 },
+    )
+    south("keyup")
   }
 
   describe("the start screen", () => {

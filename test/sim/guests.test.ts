@@ -14,6 +14,7 @@ import {
   type RoomPlan,
   type World,
 } from "@/src/sim/world"
+import { innWorld as realInn } from "@/src/sim/rooms"
 import { frozenTick } from "./frozen"
 // One room between the desk and all others, for steps that are easy to count
 import { innBefore as innWorld } from "./oldHallway"
@@ -817,5 +818,120 @@ describe("a wet guest's whole trip", () => {
         return [name, (x - room.x) / 100, (y - room.y) / 100, width, height]
       }),
     ).toEqual(mudAt.map((x) => ["hallway", x, 248, 2400, 1200]))
+  })
+})
+
+describe("a guest who comes to a door", () => {
+  const inn = realInn
+  const start = (doors: GameState["doors"] = {}): GameState => {
+    const game = createGame(inn, { seed: 1, players: [] })
+    return {
+      ...game,
+      doors: { ...game.doors, ...doors },
+      guests: [{ ...gus, place: inn.desk }],
+      report: null,
+    }
+  }
+  /** What happens to the doors, and where the guest ends, in so many steps. */
+  const trip = (state: GameState, steps = 400) => {
+    const changes: string[] = []
+    for (let i = 0; i < steps; i += 1) {
+      const next = frozenTick(inn, state, {})
+      for (const [id, open] of Object.entries(next.doors)) {
+        if (open !== state.doors[id])
+          changes.push(`${id} ${open ? "opens" : "closes"}`)
+      }
+      state = next
+    }
+    return { changes, guest: state.guests[0] }
+  }
+
+  it("opens it if it is closed, goes through, and shuts it behind them", () => {
+    const { changes, guest } = trip(start())
+    expect(changes).toEqual([
+      "hallway/lobby opens",
+      "hallway/lobby closes",
+      "hallway/room-1 opens",
+      "hallway/room-1 closes",
+    ])
+    expect(guest).toMatchObject({
+      plan: "stay",
+      place: inn.guestRooms["room-1"].guestDestination,
+    })
+  })
+
+  it("goes through it and leaves it open if it is open", () => {
+    const open = { "hallway/lobby": true, "hallway/room-1": true }
+    const { changes, guest } = trip(start(open))
+    expect(changes).toEqual([])
+    expect(guest).toMatchObject({ plan: "stay" })
+  })
+
+  it("never goes through it closed, and only through its doorway", () => {
+    let state = start()
+    for (let i = 0; i < 400; i += 1) {
+      state = frozenTick(inn, state, {})
+      const [{ place }] = state.guests
+      const room = inn.rooms[roomAt(inn, place)]
+      const isOnFloor = room.floors.some(
+        (floor) =>
+          place.x >= floor.x &&
+          place.x <= floor.x + floor.width &&
+          place.y >= floor.y &&
+          place.y <= floor.y + floor.height,
+      )
+      const doorway = room.doors.find(
+        ({ doorway }) =>
+          doorway &&
+          place.x >= doorway.x &&
+          place.x <= doorway.x + doorway.width &&
+          place.y >= doorway.y &&
+          place.y <= doorway.y + doorway.height,
+      )
+      expect(isOnFloor || (doorway && state.doors[doorway.id])).toBe(true)
+    }
+  })
+
+  it("waits to shut it until nobody stands in it", () => {
+    // Bob stands in the lobby's doorway, in the way.
+    const { doorway } = inn.rooms.hallway.doors.find(
+      ({ id }) => id === "hallway/lobby",
+    )!
+    const inIt = middleOf(doorway!)
+    const state = { ...start(), players: [{ id: "bob", place: inIt }] }
+    const { changes, guest } = trip(state, 150)
+    expect(changes).toEqual(["hallway/lobby opens"])
+    expect(guest).toMatchObject({
+      plan: "walk",
+      place: inn.rooms.hallway.markers["lobby-door"],
+    })
+    // Once he goes, they shut it and go on.
+    const gone = trip(
+      { ...state, players: [{ id: "bob", place: inn.desk }] },
+      400,
+    )
+    expect(gone.changes.slice(0, 2)).toEqual([
+      "hallway/lobby opens",
+      "hallway/lobby closes",
+    ])
+    expect(gone.guest).toMatchObject({ plan: "stay" })
+  })
+
+  it("opens it again if someone shuts it before they are through", () => {
+    let state = start()
+    let shut = false
+    for (let i = 0; i < 400; i += 1) {
+      state = frozenTick(inn, state, {})
+      // The step it opens, somebody shuts it again: once.
+      if (!shut && state.doors["hallway/lobby"]) {
+        shut = true
+        state = { ...state, doors: { ...state.doors, "hallway/lobby": false } }
+      }
+    }
+    expect(state.guests[0]).toMatchObject({ plan: "stay" })
+    expect(state.doors).toMatchObject({
+      "hallway/lobby": false,
+      "hallway/room-1": false,
+    })
   })
 })

@@ -92,6 +92,12 @@ export type Guest = Readonly<{
    * has, and is null until then. It ends at `longWaitSteps`.
    */
   waited: number | null
+  /**
+   * The door they are going through, from one room to the next: from in front
+   * of it on one side to in front of it on the other. `shut` is whether they
+   * opened it, and so shut it behind them. It is missing at other times.
+   */
+  through?: Readonly<{ from: string; to: string; shut: boolean }>
 }>
 
 /**
@@ -135,6 +141,8 @@ export type GameState = Readonly<{
   litter: Readonly<Record<string, boolean>>
   /** The only record of who holds a key: it isn't on the player too. */
   keys: Keys
+  /** Whether each door is open, by its id. One door is listed in both rooms. */
+  doors: Readonly<Record<string, boolean>>
   /** In every room, oldest first. */
   mud: readonly Mud[]
   guests: readonly Guest[]
@@ -191,6 +199,11 @@ export const createGame = (
     ),
     keys: Object.fromEntries(
       Object.keys(world.guestRooms).map((room) => [room, "rack"]),
+    ),
+    doors: Object.fromEntries(
+      Object.values(world.rooms).flatMap((room) =>
+        room.doors.map(({ id }) => [id, false]),
+      ),
     ),
     mud: [],
     guests: openingGuests(world),

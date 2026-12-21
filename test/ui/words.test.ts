@@ -163,49 +163,38 @@ describe("the words of hints", () => {
       en.tap({ kind: "giveKey", room: "2", isMaster: false }),
       en.tap({ kind: "takeKey", room: "1", isMaster: false }),
       en.tap({ kind: "returnKey", room: "1", isMaster: false }),
-      en.tap({ kind: "goIn", room: "2", isMaster: false }),
-      en.tap({ kind: "goHome" }),
-      en.tap({ kind: "goOut" }),
-      en.tap({ kind: "goToLobby" }),
+      en.tap({ kind: "openDoor" }),
+      en.tap({ kind: "closeDoor" }),
     ]).toEqual([
       "Talk",
       "Give the Room 2 key",
       "Take the Room 1 key",
       "Put back the Room 1 key",
-      "Go into Room 2",
-      "Go into your room",
-      "Go out to the hallway",
-      "Go to the lobby",
+      "Open the door",
+      "Close the door",
     ])
     expect(es.tap({ kind: "takeKey", room: "1", isMaster: false })).toBe(
       "Tomar la llave de la habitación 1",
     )
     expect([
-      es.tap({ kind: "goHome" }),
-      es.tap({ kind: "goOut" }),
-      es.tap({ kind: "goToLobby" }),
-    ]).toEqual([
-      "Entrar en tu habitación",
-      "Salir al pasillo",
-      "Ir al vestíbulo",
-    ])
+      es.tap({ kind: "openDoor" }),
+      es.tap({ kind: "closeDoor" }),
+    ]).toEqual(["Abrir la puerta", "Cerrar la puerta"])
   })
 
   it("say which room is the master bedroom, whatever it has to do with", () => {
-    const kinds = ["giveKey", "takeKey", "returnKey", "goIn"] as const
+    const kinds = ["giveKey", "takeKey", "returnKey"] as const
     const hintsIn = (words: typeof en) =>
       kinds.map((kind) => words.tap({ kind, room: "2", isMaster: true }))
     expect(hintsIn(en)).toEqual([
       "Give the Room 2 key, for the master bedroom",
       "Take the Room 2 key, for the master bedroom",
       "Put back the Room 2 key, for the master bedroom",
-      "Go into Room 2, the master bedroom",
     ])
     expect(hintsIn(es)).toEqual([
       "Dar la llave de la habitación 2, la principal",
       "Tomar la llave de la habitación 2, la principal",
       "Devolver la llave de la habitación 2, la principal",
-      "Entrar en la habitación 2, la principal",
     ])
   })
 
@@ -317,14 +306,13 @@ it("has every word in both languages, none of them the same", () => {
         words.job(job),
         words.working(job),
       ]),
-      ...(["talk", "goOut", "goToLobby"] as const).map((kind) =>
+      ...(["talk", "openDoor", "closeDoor"] as const).map((kind) =>
         words.tap({ kind }),
       ),
-      ...(["giveKey", "takeKey", "returnKey", "goIn"] as const).flatMap(
-        (kind) =>
-          [true, false].map((isMaster) =>
-            words.tap({ kind, room: "1", isMaster }),
-          ),
+      ...(["giveKey", "takeKey", "returnKey"] as const).flatMap((kind) =>
+        [true, false].map((isMaster) =>
+          words.tap({ kind, room: "1", isMaster }),
+        ),
       ),
       ...(["towels", "pillow", "bottle", "tray"] as const).map((thing) =>
         words.tap({ kind: "pickUp", thing }),

@@ -1,7 +1,7 @@
 import type { Config } from "./config"
 import type { PlayerInput } from "./input"
-import type { Player } from "./state"
-import { roomAt, type Point, type RoomMap, type World } from "./world"
+import type { GameState, Player } from "./state"
+import type { Point, Rect, RoomMap, World } from "./world"
 
 /*
  * A step goes along x first and then along y, each up to the first wall in the
@@ -21,12 +21,70 @@ const spanAround = (start: number, size: number, config: Config): Span => ({
 const isWithin = (value: number, { from, to }: Span) =>
   value > from && value < to
 
-/** Everything in a room that blocks walking. */
-const blockedSpans = (room: RoomMap, config: Config) =>
-  [...room.walls, ...room.furniture, ...room.fixtures].map((rect) => ({
+const spansOf = (rects: readonly Rect[], config: Config) =>
+  rects.map((rect) => ({
     x: spanAround(rect.x, rect.width, config),
     y: spanAround(rect.y, rect.height, config),
   }))
+
+/** Everything in a room that blocks walking. */
+const blockedSpans = (room: RoomMap, config: Config) =>
+  spansOf([...room.walls, ...room.furniture, ...room.fixtures], config)
+
+/** What is left of a rectangle with a hole cut out of it: up to four pieces. */
+const cut = (rect: Rect, hole: Rect): Rect[] => {
+  const [left, right] = [
+    Math.max(rect.x, hole.x),
+    Math.min(rect.x + rect.width, hole.x + hole.width),
+  ]
+  const [top, bottom] = [
+    Math.max(rect.y, hole.y),
+    Math.min(rect.y + rect.height, hole.y + hole.height),
+  ]
+  if (left >= right || top >= bottom) return [rect]
+  const end = { x: rect.x + rect.width, y: rect.y + rect.height }
+  return [
+    { ...rect, height: top - rect.y },
+    { ...rect, y: bottom, height: end.y - bottom },
+    { x: rect.x, y: top, width: left - rect.x, height: bottom - top },
+    { x: right, y: top, width: end.x - right, height: bottom - top },
+  ].filter(({ width, height }) => width > 0 && height > 0)
+}
+
+/** What blocks walking anywhere in the inn, as it is with these doors open. */
+const spansFor = (world: World, doors: GameState["doors"], config: Config) => {
+  const rooms = Object.values(world.rooms)
+  const gaps = rooms.flatMap((room) =>
+    room.doors.flatMap(({ id, doorway }) =>
+      doorway && doors[id] ? [doorway] : [],
+    ),
+  )
+  const walls = rooms
+    .flatMap((room) => room.walls)
+    .flatMap((wall) =>
+      gaps.reduce<Rect[]>(
+        (pieces, gap) => pieces.flatMap((each) => cut(each, gap)),
+        [wall],
+      ),
+    )
+  const things = rooms.flatMap((room) => [...room.furniture, ...room.fixtures])
+  return spansOf([...walls, ...things], config)
+}
+
+/** By world, and then by which doors are open: it is the same every step. */
+const known = new WeakMap<World, Map<string, ReturnType<typeof spansOf>>>()
+
+const blockedIn = (world: World, doors: GameState["doors"], config: Config) => {
+  const byDoors =
+    known.get(world) ?? new Map<string, ReturnType<typeof spansOf>>()
+  known.set(world, byDoors)
+  const key = `${config.playerHalfSize} ${Object.keys(doors)
+    .filter((id) => doors[id])
+    .join()}`
+  const spans = byDoors.get(key) ?? spansFor(world, doors, config)
+  byDoors.set(key, spans)
+  return spans
+}
 
 /** Whether a player at this spot would be in or against something solid. */
 export const isStuck = ({ x, y }: Point, room: RoomMap, config: Config) =>
@@ -43,9 +101,13 @@ const walkAxis = (start: number, change: number, spans: readonly Span[]) =>
     return end
   }, start + change)
 
-/** The player after one step of walking. */
+/**
+ * The player after one step of walking. The walls of every room are in the way,
+ * but for the doorways of open doors.
+ */
 export const walk = (
   world: World,
+  doors: GameState["doors"],
   player: Player,
   { moveX, moveY }: PlayerInput,
   config: Config,
@@ -56,7 +118,7 @@ export const walk = (
     config.playerSpeed * (isDiagonal ? Math.SQRT1_2 : 1),
   )
   const { place } = player
-  const blocked = blockedSpans(world.rooms[roomAt(world, place)], config)
+  const blocked = blockedIn(world, doors, config)
   const x = walkAxis(
     place.x,
     moveX * distance,
