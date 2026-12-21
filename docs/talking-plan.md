@@ -2,7 +2,9 @@
 
 Asked for on 2026-12-20: talking happens in a box at the bottom of the screen that stops you, as in an old
 role-playing game. In an inn where you are always busy, guests should start talking when they see you, and you
-should answer as you bustle off. Not approved yet: see To decide.
+should answer as you bustle off. On 2026-12-21: no picking answers on the move, but one key for "I'll be right
+with you"; a babble of a voice as the words come, as in Celeste or Hollow Knight; and no emoticons. Not approved
+yet: see To decide.
 
 A mockup of how a guest's words look: https://claude.ai/artifact/CfwM2FsNZacNfg7F8nL1t6
 
@@ -15,19 +17,23 @@ you leave unanswered stays there to be seen.
 
 1. **A guest says their words over their head,** a sentence at a time. Each types out, rises a little, and fades
    after a few seconds, while the next comes up under it.
-2. **The further you are, the less you hear.** Their words get smaller, fainter and a little blurred as you walk
-   away, and out of earshot they are only "· · ·". It is for each player alone: someone by the desk hears all,
-   someone in the corridor hears nothing.
-3. **Guests start on their own.** One who has something to say starts when a player comes near. Nobody has to
+2. **They have a voice.** As the words type out you hear a babble, short blips with no real words in them, as in
+   Celeste or Hollow Knight. Each guest has their own pitch, and so does each player.
+3. **The further you are, the less you hear.** Their words get smaller, fainter and a little blurred as you walk
+   away, and their voice quieter. Out of earshot the words are only "· · ·" and the voice is gone. It is for each
+   player alone: someone by the desk hears all, someone in the corridor hears nothing.
+4. **Guests start on their own.** One who has something to say starts when a player comes near. Nobody has to
    press anything first.
-4. **You answer without stopping.** The answers show by your own head, small, each with a number key, as long as
-   you are in earshot. You walk on as you pick one. What you said pops up over your head for a moment, for
-   everyone to see.
-5. **No answer is an answer, for now.** Walk out of earshot before you pick one and the guest stops and goes on
+5. **"I'll be right with you."** One key, Q, says it as you go by, without stopping. The guest stops talking and
+   waits for you, and doesn't start again on their own.
+6. **You stop to answer.** Walk up to a guest and press E, and the answers show small by your head, each with a
+   number. What you said pops up over your head for a moment, in your voice, for everyone to see.
+7. **No answer is an answer, for now.** Walk out of earshot without a word and the guest stops and goes on
    waiting. They ask again, in short, when someone comes back.
-6. **Nothing to press at the end.** Lines without answers just play out. What comes of them, like a guest going
+8. **Nothing to press at the end.** Lines without answers just play out. What comes of them, like a guest going
    to their room or leaving, happens when the last sentence is said.
-7. **The box goes.** Nothing stops you to talk any more.
+9. **The box goes.** Nothing stops you to talk any more. There are no icons or emoticons over heads: only words
+   and voices.
 
 ## Items
 
@@ -53,42 +59,62 @@ can be played as before.
       - With reduced motion, a sentence shows whole, and goes without rising.
       - Screen readers get each sentence once, from a live region, as the box gave them the line.
 
-- [ ] 3 **Fading by earshot.** For the player who looks, how big, how clear and how faint a guest's words are
-      comes from how far away they are on the map. Only the picture changes, not the rules.
+- [ ] 3 **A voice.** While a sentence types out, the guest babbles: a blip every few letters, none for spaces and
+      a short rest at a full stop or comma.
+
+      - The blips are made by a script, `scripts/make-voice.mjs`, as the other sounds are: a handful of short
+        vowel-like syllables in one file, with nothing taken from another game.
+      - Each person's pitch comes from their id, so it stays the same for the whole game and for every player.
+        Guests are spread over a range, and players get their own part of it.
+      - `play` in `src/ui/sounds.ts` takes a pitch and a loudness as well, for this.
+      - The blips are picked from the letters, so a sentence sounds the same each time it is said.
+      - When the words show whole at once, with reduced motion, the voice is one short babble.
+
+- [ ] 4 **Fading by earshot.** For the player who looks, how big, how clear and how faint a guest's words are,
+      and how loud their voice, comes from how far away they are on the map. Only the picture and the sound
+      change, not the rules.
 
       - Default: all is heard up to 3 tiles away, nothing past 8, and "· · ·" when there is a fifth left.
       - While the words can still be read, they only get smaller. They fade, box and all, once they are past the
         middle of the way out of earshot, so the contrast holds for whatever is meant to be read.
+      - The voice gets quieter all the way out.
       - Through a wall, or on another map, nothing is heard.
 
-- [ ] 4 **Answering on the move.** While you talk, you can walk. The answers leave the box and show small by your
-      head, each with its number: 1 to 4 picks it, as do a click and up, down and E. Walking out of earshot ends
-      the talk with no answer, and the guest goes on with what they were doing.
+- [ ] 5 **Answers by your head.** The answers leave the box and show small by your head, each with its number:
+      1 to 4 picks it, as do a click and up, down and E. Walking out of earshot ends the talk with no answer, and
+      the guest goes on with what they were doing.
 
       - The box is gone after this item.
       - Nobody else can talk to that guest while you do, as now. Someone else who comes near only hears them.
-      - A tap of E at a guest still starts a talk, until item 6.
+      - A tap of E at a guest still starts a talk.
 
-- [ ] 5 **Your answer over your head, and no press to end.** What you picked shows over your head for about 2
-      s, for everyone. A line without answers ends the talk by itself once its last sentence has been said, and
-      what comes of it happens then.
+- [ ] 6 **Your answer over your head, and no press to end.** What you picked shows over your head for about 2
+      s, for everyone, with your voice. A line without answers ends the talk by itself once its last sentence has
+      been said, and what comes of it happens then.
 
-- [ ] 6 **Guests speak first.** A guest with something to say starts with the nearest player who comes within 3
+- [ ] 7 **Guests speak first.** A guest with something to say starts with the nearest player who comes within 3
       tiles and isn't talking to anyone. One who was left with no answer says only the short question again, from
       `words.ts`: "A room, please?", "My room isn't ready."
 
       - With two players coming at once, the one nearer at that tick, then the one first in `players`.
-      - The tap at a guest goes, with its hint. A key is still given by walking up to a guest with it and pressing
-        E, as now.
+      - E at a guest still starts a talk, for answering them. A key is still given by walking up to a guest with
+        it and pressing E, as now.
+
+- [ ] 8 **"I'll be right with you."** Q, while a guest is talking to you, says "I'll be right with you" over your
+      head, in your voice, for everyone. It ends the talk, and you keep walking.
+
+      - The guest is then told: they don't start again on their own with anyone, until someone talks to them with
+        E.
+      - Q does nothing when no guest is talking to you. The hint for it shows only while one is.
+      - In English and Spanish, in `words.ts`. It is saved, so saves need an upgrade.
 
 ## To decide
 
+- **Does "right with you" buy time?** Default: no, it only quiets the guest, and a long wait counts as it does
+  now. Later, a told guest could wait longer before it counts against you.
+- **Which key?** Default: Q, as it is free and next to E. On a phone, a button that shows while a guest talks.
 - **Can an answer be missed?** Default: no, the guest waits for one as long as you are in earshot. Later, a guest
   in a hurry could take silence as a no, as in Oxenfree.
-- **Answers by number, or by where they are?** Default: number keys 1 to 4. Placing them around you, one for each
-  way to walk, is quicker but harder to read with four.
-- **Four answers to a first guest** is a lot to read while walking. Default: keep them, as they show the prices.
-  Cutting to two is for another plan.
+- **Four answers to a first guest** is a lot to read. Default: keep them, as they show the prices. Cutting to two
+  is for another plan.
 - **Is the box gone for good?** Default: yes. If the report or the texts need it, they keep their own.
-- **What a guest has to say, as an icon over their head** once they have stopped (a bed, a broom) is the next
-  plan, not this one.
