@@ -88,21 +88,48 @@ export const overMark = (mark: Mark): Anchor => {
   return ({ view }) => toScreen(view, over)
 }
 
+/** Which way from its point something goes. */
+export type Side = "over" | "under" | "left" | "right"
+
+/** How far something beside a point is from it, in CSS pixels. */
+export const BESIDE = 24
+
+/**
+ * The side of someone at one point that is away from another, beside them, so
+ * as not to cover what is over the other's head. Right if there is none.
+ */
+export const sideAwayFrom = (
+  from: ScreenPoint,
+  other: ScreenPoint | null,
+): "left" | "right" => (other && other.x > from.x ? "left" : "right")
+
 /**
  * The top left corner of something of this size: over or under the point, in
- * the middle, or as near to there as it can be inside the window.
+ * the middle, or beside it and as high as it is, or as near to there as it can
+ * be inside the window.
  */
 export const placeBy = (
-  side: "over" | "under",
+  side: Side,
   { x, y }: ScreenPoint,
   size: WindowSize,
   window: WindowSize,
 ): ScreenPoint => {
   const inside = (start: number, length: number, end: number) =>
     Math.round(Math.max(MARGIN, Math.min(start, end - MARGIN - length)))
-  const top = side === "over" ? y - size.height : y
+  const isBeside = side === "left" || side === "right"
+  const left = {
+    over: x - size.width / 2,
+    under: x - size.width / 2,
+    left: x - BESIDE - size.width,
+    right: x + BESIDE,
+  }[side]
+  const top = isBeside
+    ? y - size.height / 2
+    : side === "over"
+      ? y - size.height
+      : y
   return {
-    x: inside(x - size.width / 2, size.width, window.width),
+    x: inside(left, size.width, window.width),
     y: inside(top, size.height, window.height),
   }
 }
@@ -110,7 +137,8 @@ export const placeBy = (
 type FloatingProps = Readonly<{
   pictures: Pictures
   by: Anchor
-  side?: "over" | "under"
+  /** Where it goes from its point, or what decides that in each picture. */
+  side?: Side | ((picture: Picture) => Side)
   children: ReactNode
 }>
 
@@ -133,7 +161,8 @@ export const Floating = ({
     if (!point) return
     // Moving it doesn't change its size, so asking for that costs nothing.
     const size = { width: element.offsetWidth, height: element.offsetHeight }
-    const { x, y } = placeBy(side, point, size, picture.view)
+    const way = typeof side === "function" ? side(picture) : side
+    const { x, y } = placeBy(way, point, size, picture.view)
     element.style.transform = `translate(${x}px, ${y}px)`
   })
   return (

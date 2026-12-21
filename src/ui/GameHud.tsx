@@ -216,6 +216,8 @@ export const GameHud = ({
             told={hud.told}
             words={words}
             controls={controls}
+            playerId={playerId}
+            pictures={pictures}
           />
         )}
       </div>

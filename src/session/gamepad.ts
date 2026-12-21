@@ -2,8 +2,8 @@ import type { Action, InputDevice } from "./controls"
 
 const BUTTONS: ReadonlyMap<number, Action> = new Map([
   [0, "interact"],
-  [12, "up"],
-  [13, "down"],
+  [12, "answerUp"],
+  [13, "answerDown"],
   [14, "left"],
   [15, "right"],
 ])

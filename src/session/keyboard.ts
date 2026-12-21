@@ -1,9 +1,12 @@
 import type { Action, InputDevice } from "./controls"
 
-/** By where a key is, not what it types, so WASD keeps its shape on any layout. */
+/**
+ * By where a key is, not what it types, so WASD keeps its shape on any layout.
+ * The arrows' up and down are for answers while there are some: see `Action`.
+ */
 const KEYS: ReadonlyMap<string, Action> = new Map([
-  ["ArrowUp", "up"],
-  ["ArrowDown", "down"],
+  ["ArrowUp", "answerUp"],
+  ["ArrowDown", "answerDown"],
   ["ArrowLeft", "left"],
   ["ArrowRight", "right"],
   ["KeyW", "up"],
@@ -11,6 +14,14 @@ const KEYS: ReadonlyMap<string, Action> = new Map([
   ["KeyA", "left"],
   ["KeyD", "right"],
   ["KeyE", "interact"],
+  ["Digit1", "pick1"],
+  ["Digit2", "pick2"],
+  ["Digit3", "pick3"],
+  ["Digit4", "pick4"],
+  ["Numpad1", "pick1"],
+  ["Numpad2", "pick2"],
+  ["Numpad3", "pick3"],
+  ["Numpad4", "pick4"],
 ])
 
 const isTyping = ({ target }: KeyboardEvent) =>

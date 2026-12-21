@@ -58,13 +58,16 @@ export const createPrediction = (
   let way: ReturnType<Prediction["walked"]> = { previous, current }
 
   /** The doors they went through here, by the input that did it. */
-  const doors = new Map<number, Readonly<{ out: string; to: Place }>>()
+  const doors = new Map<
+    number,
+    Readonly<{ out: string; to: Place; talked: boolean }>
+  >()
 
   /**
    * Once seen to go through a door, they stay there until that input has its
    * answer, or they would go back and forth. But if they can't have been at it,
-   * as another input did something else, or the report came, nothing of that is
-   * left.
+   * as another input did something else, the report came, or a talk that it
+   * didn't know of kept E from opening a door, nothing of that is left.
    */
   const stepOnce = (state: GameState, { input, number }: Sent): GameState => {
     // Nobody walks in the opening scene, and only the answer says it is over.
@@ -72,21 +75,26 @@ export const createPrediction = (
     const next = tick(world, state, { [playerId]: input })
     const [before, after] = [playerIn(state), playerIn(next)]
     const door = doors.get(number)
-    const canGo = !before.talk && before.reads === undefined
+    const canGo =
+      before.reads === undefined && (!before.talk || door?.talked === true)
     const [out, into] = [before.place, after.place].map((place) =>
       roomAt(world, place),
     )
     if (door && door.out === out && canGo) {
+      // A talk that this step started couldn't have; one before goes on.
       const { talk: _, ...rest } = after
       void _
-      const inside = { ...rest, place: door.to }
+      const talk = before.talk && after.talk && { talk: after.talk }
+      const inside = { ...rest, ...talk, place: door.to }
       const players = next.players.map((each) =>
         each === after ? inside : each,
       )
       return { ...next, players }
     }
     doors.delete(number)
-    if (out !== into) doors.set(number, { out, to: after.place })
+    if (out !== into) {
+      doors.set(number, { out, to: after.place, talked: Boolean(before.talk) })
+    }
     return next
   }
 
@@ -108,12 +116,10 @@ export const createPrediction = (
     const state = fromAnswer()
     isAhead = state === null
     if (!state) return
-    const { place, talk } = playerIn((predicted = state))
+    const { place } = playerIn((predicted = state))
     off = { x: current.x - place.x, y: current.y - place.y }
-    // Whoever talks stands still, so they aren't eased there.
-    const most = talk ? 0 : FAR
     const isNear = roomAt(world, place) === roomAt(world, current)
-    if (isNear && Math.hypot(off.x, off.y) <= most) return
+    if (isNear && Math.hypot(off.x, off.y) <= FAR) return
     off = NONE
     previous = current = place
     way = { ...way, previous: way.current }

@@ -14,6 +14,7 @@ import { innWorld } from "@/src/sim/rooms"
 import { sceneTexts } from "@/src/sim/scene"
 import type { GameState } from "@/src/sim/state"
 import { heardAt, toldTo } from "@/src/sim/talking"
+import { overPerson, placeBy, sideAwayFrom } from "@/src/ui/Floating"
 import { GameHud } from "@/src/ui/GameHud"
 import { GOING_SECONDS } from "@/src/ui/saying"
 import { createPictures, type Pictures } from "@/src/ui/pictures"
@@ -811,13 +812,30 @@ describe("what is shown over the game", () => {
       await mount(telling("needsRoom"))
     })
 
-    it("shows who speaks and the choices, but leaves what they say to their head", async () => {
-      expect(screen.getByRole("heading", { name: "Guest" })).toBeDefined()
-      const box = screen.getByRole("heading").closest("section")!
-      expect(within(box).queryByText(/That storm flooded the road/)).toBeNull()
+    it("shows the answers by the player's head, in no box, and leaves what is said to the guest's", async () => {
+      const answers = screen
+        .getByRole("heading", { name: "Guest" })
+        .closest("section")!
+      expect(within(answers).queryByText(/That storm flooded/)).toBeNull()
       expect(screen.getAllByRole("button")).toHaveLength(4)
       expect(marked()).toEqual(["Room 1 is ready now. 50."])
       expect(screen.queryByRole("button", { name: "Go on" })).toBeNull()
+      expect(answers.classList.contains("note")).toBe(false)
+      // Beside their head, on the side away from the guest, whose words are
+      // over theirs. Over the head is for what the player says.
+      const picture = pictureOf(telling("needsRoom"), "ann")
+      const head = overPerson({ kind: "player", id: "ann" })(picture)!
+      const guest = overPerson({ kind: "guest", id: "soaked-guest" })(picture)
+      const side = sideAwayFrom(head, guest)
+      const none = { width: 0, height: 0 }
+      const { x, y } = placeBy(side, head, none, picture.view)
+      const floating = answers.closest<HTMLElement>(".floating")
+      expect(floating?.style.transform).toBe(`translate(${x}px, ${y}px)`)
+    })
+
+    it("goes on from a line without answers by the player's head too", async () => {
+      await tell("willWait")
+      expect(button("Go on").closest(".floating")).not.toBeNull()
     })
 
     it("has the guest name what they have paid", async () => {
@@ -831,15 +849,18 @@ describe("what is shown over the game", () => {
       expect(aloud()).toBe("Here is 90 for the room.")
     })
 
-    it("has only words on its buttons, and no key", async () => {
+    it("has the number that picks it on each answer, and no other key", async () => {
       const onButtons = () =>
         screen.getAllByRole("button").map((each) => each.textContent)
       expect(onButtons()).toEqual([
-        "Room 1 is ready now. 50.",
-        "The master bedroom, if you can wait. 90.",
-        "You can choose.",
-        "I'm sorry, we have no room.",
+        "1Room 1 is ready now. 50.",
+        "2The master bedroom, if you can wait. 90.",
+        "3You can choose.",
+        "4I'm sorry, we have no room.",
       ])
+      // Screen readers are told it as a key, not as part of the answer.
+      expect(button("Room 1 is ready now. 50.").ariaKeyShortcuts).toBe("1")
+      expect(button("You can choose.").ariaKeyShortcuts).toBe("3")
       await tell("willWait")
       expect(onButtons()).toEqual(["Go on"])
     })
@@ -887,9 +908,9 @@ describe("what is shown over the game", () => {
       })
 
       it.each([
-        ["down", "Enter", master, "offerMaster"],
-        ["up", "Enter", no, "noRoomTonight"],
-        ["down", " ", master, "offerMaster"],
+        ["answerDown", "Enter", master, "offerMaster"],
+        ["answerUp", "Enter", no, "noRoomTonight"],
+        ["answerDown", " ", master, "offerMaster"],
       ] as const)(
         "picks the one marked, after %s: %j",
         async (way, key, label, id) => {
@@ -903,7 +924,7 @@ describe("what is shown over the game", () => {
       )
 
       it("picks in the order pressed, even within a step", async () => {
-        presses.push("up")
+        presses.push("answerUp")
         await pressOnFocused("Enter")
         expect(await step()).toBe("noRoomTonight")
         expect(marked()).toEqual([no])
@@ -921,7 +942,7 @@ describe("what is shown over the game", () => {
       })
 
       it("picks what is clicked, marking it, wherever the cursor is", async () => {
-        presses.push("down")
+        presses.push("answerDown")
         await step()
         // The mouse lay there all along.
         fireEvent.pointerDown(button(yes))
@@ -933,7 +954,7 @@ describe("what is shown over the game", () => {
 
     it("never takes focus that isn't on a choice", async () => {
       await tell("needsRoom")
-      presses.push("up")
+      presses.push("answerUp")
       await tell("needsRoom")
       expect(marked()).toEqual(["I'm sorry, we have no room."])
       expect(document.activeElement).toBe(document.body)
@@ -979,8 +1000,11 @@ describe("what is shown over the game", () => {
         // The game's next step
         await act(async () => controls.takeInput(toldTo(innWorld, now, "ann")))
       }
+      /** The answers on the buttons, without their numbers. */
       const onButtons = () =>
-        screen.getAllByRole("button").map((each) => each.textContent)
+        screen
+          .getAllByRole("button")
+          .map((each) => within(each).getByText(/ /).textContent)
 
       it("shows what was wrong, and the answers there are", async () => {
         await see(state)

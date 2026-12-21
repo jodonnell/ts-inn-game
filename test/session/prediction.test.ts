@@ -270,6 +270,19 @@ describe("at a door", () => {
     y: door.y + door.height,
   }
   const outOfReach = { ...edge, x: edge.x - playerSpeed }
+  /**
+   * The game as the answer to the first press there has it: the player talks to
+   * the guest, who has come up to them, so it goes on as they walk.
+   */
+  const talkingAt = (place: Place) => {
+    const talk = { guest: "soaked-guest", line: "needsRoom", since: 0 } as const
+    const state = stateWith(place)
+    const [bob, self] = state.players
+    const guests = state.guests.map((guest) => ({ ...guest, place }))
+    return { ...state, guests, players: [bob, { ...self, talk }] }
+  }
+  const runFrom = (state: GameState, ...inputs: PlayerInput[]) =>
+    inputs.reduce((now, input) => tick(innWorld, now, { me: input }), state)
   /** From the edge: over to the doorway, and up through it into the room. */
   const throughIt = [...steps(right, 11), ...steps(up, 10)]
   /** A step and a half from the room, in the hallway's half of the doorway. */
@@ -325,6 +338,34 @@ describe("at a door", () => {
     expect(me.now()).toEqual({ ...back, x: back.x + playerSpeed })
   })
 
+  it("keeps a talker in the room they walked into until that step has its answer", () => {
+    /** The door open, and the player there talking to the guest beside it. */
+    const talkingAt = (place: Place) => {
+      const state = opened(place)
+      const talk = {
+        guest: "soaked-guest",
+        line: "needsRoom",
+        since: 0,
+      } as const
+      const [bob, self] = state.players
+      return {
+        ...state,
+        guests: state.guests.map((guest) => ({ ...guest, place: inDoorway })),
+        players: [bob, { ...self, talk }],
+      }
+    }
+    const me = startAt(inDoorway, talkingAt(inDoorway))
+    me.do(up, up, right)
+    const shown = me.shown()
+    expect(roomAt(innWorld, shown.current)).toBe("room-1")
+    const back = { ...inDoorway, y: inDoorway.y + playerSpeed }
+    me.receive(answerOf(talkingAt(back), 1))
+    me.receive(answerOf(talkingAt(back), 1))
+    expect(me.shown()).toEqual(shown)
+    me.receive(answerOf(talkingAt(back), 2))
+    expect(me.now()).toEqual({ ...back, x: back.x + playerSpeed })
+  })
+
   it("opens it late if it turns out that it was near enough", () => {
     const me = startAt(outOfReach)
     me.do(NO_INPUT, press, ...throughIt)
@@ -345,12 +386,12 @@ describe("at a door", () => {
     const me = startAt(outOfReach)
     me.do(press, right, press, ...throughIt)
     expect(roomAt(innWorld, me.now())).toBe("room-1")
-    const talk = { guest: "soaked-guest", line: "needsRoom", since: 0 } as const
-    const state = stateWith(outOfReach)
-    const [bob, self] = state.players
-    const talking = { ...state, players: [bob, { ...self, talk }] }
+    const talking = talkingAt(outOfReach)
     me.receive(answerOf(talking, 1))
-    expect(me.now()).toEqual(outOfReach)
+    expect(roomAt(innWorld, me.now())).toBe("hallway")
+    expect(me.now()).toEqual(
+      placeIn(runFrom(talking, right, press, ...throughIt)),
+    )
   })
 
   it("opens none if the report came before that press", () => {
@@ -378,12 +419,9 @@ describe("at a door", () => {
     const me = startAt(edge)
     me.do(press, NO_INPUT, press, ...throughIt)
     expect(roomAt(innWorld, me.now())).toBe("hallway")
-    const talk = { guest: "soaked-guest", line: "needsRoom", since: 0 } as const
-    const state = stateWith(edge)
-    const [bob, self] = state.players
-    const talking = { ...state, players: [bob, { ...self, talk }] }
+    const talking = talkingAt(edge)
     me.receive(answerOf(talking, 1))
-    expect(me.now()).toEqual(edge)
+    expect(me.now()).toEqual(placeIn(runFrom(talking, press, ...throughIt)))
   })
 })
 
@@ -391,14 +429,18 @@ describe("in a conversation", () => {
   const { desk } = innWorld
   const byGuest = { ...desk, x: desk.x - 3200 }
 
-  it("stands still from the press that starts it", () => {
+  it("walks on from the press that starts it, as the rules will have it", () => {
     const me = startAt(byGuest)
     const inputs = [right, press, right, right]
     me.do(...inputs)
     const shown = me.shown()
-    expect(shown.previous).toEqual(shown.current)
+    expect(shown.current).toEqual({
+      ...shown.previous,
+      x: shown.previous.x + playerSpeed,
+    })
     const answers = inputs.map((input) => me.run(input))
     expect(answers[1].players[1].talk).toBeDefined()
+    expect(answers[3].players[1].talk).toEqual(answers[1].players[1].talk)
     answers.forEach((state, index) => me.receive(answerOf(state, index + 1)))
     expect(me.shown()).toEqual(shown)
   })
@@ -411,7 +453,10 @@ describe("in a conversation", () => {
     me.do(...inputs)
     const shown = me.shown()
     expect(shown.current).toEqual({ ...me.now(), x: byGuest.x + playerSpeed })
-    expect(shown.previous).toEqual(shown.current)
+    expect(shown.previous).toEqual({
+      ...me.now(),
+      x: byGuest.x + 2 * playerSpeed,
+    })
     const answers = inputs.map((input) => me.run(input))
     expect(answers[1].players[1].talk?.guest).toBe("soaked-guest")
     answers.forEach((state, index) => me.receive(answerOf(state, index + 1)))
@@ -419,17 +464,19 @@ describe("in a conversation", () => {
   })
 
   it.each([right, { ...right, moveY: -1 } as const])(
-    "stands still at once where the answer says, with no sliding",
+    "eases someone who talks to where the answer says, as anyone who walks",
     (way) => {
       const me = startAt(byGuest)
       me.do(way, way, press, right)
+      const shown = me.shown()
       // One step was skipped.
       const talking = me.run(way, press)
+      expect(talking.players[1].talk).toBeDefined()
       me.receive(answerOf(talking, 3))
-      const place = placeIn(talking)
-      expect(me.shown()).toEqual({ previous: place, current: place })
-      me.do(right)
-      expect(me.shown()).toEqual({ previous: place, current: place })
+      expect(me.shown()).toEqual(shown)
+      const still = Array<PlayerInput>(30).fill(NO_INPUT)
+      me.do(...still)
+      expect(me.now()).toEqual(placeIn(me.run(right, ...still)))
     },
   )
 })

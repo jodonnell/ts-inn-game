@@ -64,6 +64,11 @@ describe("the controls", () => {
     [["left", "right"], 0, 0],
     [["up", "down", "right"], 1, -1],
     [["up", "down", "left", "right"], 0, 0],
+    // With nothing to answer, the arrows walk too.
+    [["answerUp"], -1, -1],
+    [["answerDown", "right"], 1, 0],
+    [["answerUp", "down"], 0, 0],
+    [["pick1"], 0, 0],
   ])("walks %j as %i, %i on the map", (actions, moveX, moveY) => {
     keyboard.press(...actions)
     expect(controls.takeInput(null)).toEqual({ ...NO_INPUT, moveX, moveY })
@@ -171,24 +176,24 @@ describe("the controls", () => {
     })
 
     it("moves the cursor up and down, once for a press, going around", () => {
-      keyboard.press("down")
+      keyboard.press("answerDown")
       asked()
       expect(controls.cursor()).toBe(second)
       asked()
       expect(controls.cursor()).toBe(second)
-      tap("up", gamepad)
+      tap("answerUp", gamepad)
       asked()
       expect(controls.cursor()).toBe(first)
-      tap("up")
+      tap("answerUp")
       asked()
       expect(controls.cursor()).toBe(last)
-      tap("down")
+      tap("answerDown")
       asked()
       expect(controls.cursor()).toBe(first)
     })
 
     it("picks the choice at the cursor, and uses the press up on it", () => {
-      tap("down")
+      tap("answerDown")
       asked()
       keyboard.press("interact")
       expect(asked()).toEqual({
@@ -200,10 +205,10 @@ describe("the controls", () => {
     })
 
     it.each<[Action[], string, string]>([
-      [["interact", "down"], first, first],
-      [["down", "interact"], second, second],
-      [["down", "down", "interact"], third, third],
-      [["down", "interact", "down", "interact"], second, second],
+      [["interact", "answerDown"], first, first],
+      [["answerDown", "interact"], second, second],
+      [["answerDown", "answerDown", "interact"], third, third],
+      [["answerDown", "interact", "answerDown", "interact"], second, second],
     ])("takes presses within a step in order: %j", (actions, picked, at) => {
       actions.forEach((action) => tap(action))
       expect(asked().choice).toBe(picked)
@@ -212,8 +217,8 @@ describe("the controls", () => {
     })
 
     it("moves once for each press within a step", () => {
-      tap("down")
-      tap("down")
+      tap("answerDown")
+      tap("answerDown")
       expect(asked()).toEqual(NO_INPUT)
       expect(controls.cursor()).toBe(third)
     })
@@ -221,9 +226,9 @@ describe("the controls", () => {
     it("confirms the choice at the cursor, after what was pressed before", () => {
       controls.confirm()
       expect(asked().choice).toBe(first)
-      tap("down")
+      tap("answerDown")
       controls.confirm()
-      tap("down")
+      tap("answerDown")
       expect(asked()).toEqual({ ...NO_INPUT, choice: second })
       expect(controls.cursor()).toBe(second)
       expect(asked()).toEqual(NO_INPUT)
@@ -236,7 +241,7 @@ describe("the controls", () => {
     })
 
     it("lets the mouse come after what was pressed before it", () => {
-      tap("down")
+      tap("answerDown")
       controls.pointAt(first)
       tap("interact")
       expect(asked().choice).toBe(first)
@@ -258,7 +263,7 @@ describe("the controls", () => {
     })
 
     it("starts from the first choice again when asked again", () => {
-      tap("down")
+      tap("answerDown")
       asked()
       controls.takeInput(null)
       asked()
@@ -271,7 +276,7 @@ describe("the controls", () => {
       controls.takeInput(some)
       expect(controls.cursor()).toBe(second)
       for (const at of [last, second]) {
-        tap("down")
+        tap("answerDown")
         controls.takeInput(some)
         expect(controls.cursor()).toBe(at)
       }
@@ -284,7 +289,7 @@ describe("the controls", () => {
         controls.takeInput({ line: "needsRoom", choices })
         return controls.cursor()
       }
-      tap("down")
+      tap("answerDown")
       expect(after([first, second])).toBe(second)
       expect(after([last, second])).toBe(second)
       expect(after([last, third])).toBe(last)
@@ -318,12 +323,57 @@ describe("the controls", () => {
       expect(asked()).toEqual(NO_INPUT)
     })
 
+    it("doesn't walk with the up and down that move the cursor", () => {
+      keyboard.press("answerDown")
+      expect(asked()).toEqual(NO_INPUT)
+      expect(asked()).toEqual(NO_INPUT)
+      expect(controls.cursor()).toBe(second)
+    })
+
+    it("walks with the other up and down, and leaves the cursor", () => {
+      keyboard.press("down", "left")
+      expect(asked()).toEqual({ ...NO_INPUT, moveY: 1 })
+      expect(controls.cursor()).toBe(first)
+    })
+
+    it.each<[Action, ChoiceId]>([
+      ["pick1", first],
+      ["pick2", second],
+      ["pick3", third],
+      ["pick4", last],
+    ])("picks with %s the choice of that number", (action, choice) => {
+      tap(action)
+      expect(asked()).toEqual({ ...NO_INPUT, choice })
+      expect(controls.cursor()).toBe(choice)
+    })
+
+    it("picks nothing with a number past the last choice", () => {
+      const two = { line: "needsRoom", choices: [first, second] } as const
+      controls.takeInput(two)
+      tap("pick3")
+      expect(controls.takeInput(two)).toEqual(NO_INPUT)
+      expect(controls.cursor()).toBe(first)
+    })
+
+    it("doesn't close the report with a number", () => {
+      const report = { line: "report", choices: ["playOn"] } as const
+      controls.takeInput(report)
+      tap("pick1")
+      expect(controls.takeInput(report)).toEqual(NO_INPUT)
+    })
+
+    it("picks only the first of the numbers pressed within a step", () => {
+      tap("pick2")
+      tap("pick1")
+      expect(asked().choice).toBe(second)
+    })
+
     it("tells when the cursor moves, until that is stopped", () => {
       const listener = vi.fn()
       const stop = controls.watchCursor(listener)
       asked()
       expect(listener).not.toHaveBeenCalled()
-      tap("down")
+      tap("answerDown")
       asked()
       expect(listener).toHaveBeenCalledTimes(1)
       controls.pointAt(second)

@@ -97,13 +97,25 @@ can be played as before.
         for as long as the guest is in view. The voice's loudness is the share heard. Screen readers are told only
         what can be read. Guests' words now show in rooms an open door joins, too.
 
-- [ ] 5 **Answers by your head.** The answers leave the box and show small by your head, each with its number:
+- [x] 5 **Answers by your head.** The answers leave the box and show small by your head, each with its number:
       1 to 4 picks it, as do a click and up, down and E. Walking out of earshot ends the talk with no answer, and
       the guest goes on with what they were doing.
 
       - The box is gone after this item.
       - Nobody else can talk to that guest while you do, as now. Someone else who comes near only hears them.
       - A tap of E at a guest still starts a talk.
+      - Built: whoever talks now walks, and their talk ends once `heardAt` of the guest is 0 for them (past 8
+        tiles, or through a wall), in `stepTalk`: with no outcome while answers wait, and with the line's outcome
+        (turned away, sent back, let choose) once one was given, as a press would. The answers sit beside the
+        head, as high as it, on the side away from the guest, so that they never cover the guest's words and
+        leave the space over the head for item 6. While answers show, the arrow keys' up and down and the
+        gamepad's pad move the marked one, and W, S and the stick walk; with no answers the arrows walk as
+        before. 1 to 4 (also on the number pad) pick answers, never the report. The answers are dark like the
+        guest's words, the marked one cream, each with its number; screen readers get the same buttons, under a
+        hidden "Guest" heading, with `aria-keyshortcuts`. "Go on" is a button there too. E while answers show
+        still picks, so a door can't be opened while talking: one walks off within the room or through an open
+        door. A talker corrected online is eased to their place, as anyone who walks, and kept in a room they
+        walked into until that step has its answer.
 
 - [ ] 6 **Your answer over your head, and no press to end.** What you picked shows over your head for about 2
       s, for everyone, with your voice. A line without answers ends the talk by itself once its last sentence has

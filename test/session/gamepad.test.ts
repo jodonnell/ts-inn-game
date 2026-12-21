@@ -38,8 +38,8 @@ describe("the gamepad", () => {
 
   it.each([
     ["the A button", padWith([A]), ["interact"]],
-    ["up on the pad", padWith([12]), ["up"]],
-    ["down on the pad", padWith([13]), ["down"]],
+    ["up on the pad", padWith([12]), ["answerUp"]],
+    ["down on the pad", padWith([13]), ["answerDown"]],
     ["left on the pad", padWith([14]), ["left"]],
     ["right on the pad", padWith([15]), ["right"]],
     ["the stick up", padWith([], [0, -0.5]), ["up"]],
@@ -58,7 +58,7 @@ describe("the gamepad", () => {
 
   it("works from any gamepad", () => {
     see(padWith([12]), null, padWith([A]))
-    expect(held()).toEqual(["up", "interact"])
+    expect(held()).toEqual(["answerUp", "interact"])
   })
 
   it("hands out a press once, even if it is already over", () => {
@@ -74,7 +74,9 @@ describe("the gamepad", () => {
       see(padWith([button]))
       see(padWith([]))
     }
-    expect(pressed()).toEqual(["interact", "down", "down", "interact"])
+    expect(pressed()).toEqual([
+      ...["interact", "answerDown", "answerDown", "interact"],
+    ])
     expect(pressed()).toEqual([])
   })
 

@@ -8,6 +8,7 @@ import { toSpace } from "@/src/render/space"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import {
+  BESIDE,
   Floating,
   HEAD_HEIGHT,
   MARK_HEIGHTS,
@@ -15,6 +16,7 @@ import {
   overMark,
   overPerson,
   placeBy,
+  sideAwayFrom,
   underJob,
   type Anchor,
 } from "@/src/ui/Floating"
@@ -43,6 +45,19 @@ describe("where something by a point goes", () => {
     const under = (y: number) => placeBy("under", { x: 400, y }, size, window)
     expect(under(300)).toEqual({ x: 350, y: 300 })
     expect(under(590)).toEqual({ x: 350, y: 552 })
+  })
+
+  it.each([
+    ["left", { x: 400 - BESIDE - 100, y: 280 }],
+    ["right", { x: 400 + BESIDE, y: 280 }],
+  ] as const)("can go beside it on the %s, as high as it is", (side, spot) => {
+    expect(placeBy(side, { x: 400, y: 300 }, size, window)).toEqual(spot)
+  })
+
+  it("goes beside someone on the side away from another", () => {
+    expect(sideAwayFrom({ x: 400, y: 300 }, { x: 500, y: 100 })).toBe("left")
+    expect(sideAwayFrom({ x: 400, y: 300 }, { x: 300, y: 500 })).toBe("right")
+    expect(sideAwayFrom({ x: 400, y: 300 }, null)).toBe("right")
   })
 
   it("is at the top left if the window is too small for it", () => {

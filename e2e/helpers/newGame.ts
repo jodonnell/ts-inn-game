@@ -203,17 +203,20 @@ export const walkTo = async (
       /** Which way to go along an axis, or neither when it is near enough. */
       const towards = (from: number, to: number) =>
         Math.abs(to - from) < tile / 4 ? 0 : Math.sign(to - from)
-      /** The keys that walk each way on the map, by its x and then its y. */
+      /**
+       * The keys that walk each way on the map, by its x and then its y: those
+       * that walk while answers show too.
+       */
       const KEYS: Record<string, string[]> = {
         "0,0": [],
-        "1,0": ["ArrowRight", "ArrowDown"],
-        "-1,0": ["ArrowLeft", "ArrowUp"],
-        "0,1": ["ArrowLeft", "ArrowDown"],
-        "0,-1": ["ArrowRight", "ArrowUp"],
-        "1,1": ["ArrowDown"],
-        "-1,-1": ["ArrowUp"],
-        "1,-1": ["ArrowRight"],
-        "-1,1": ["ArrowLeft"],
+        "1,0": ["KeyD", "KeyS"],
+        "-1,0": ["KeyA", "KeyW"],
+        "0,1": ["KeyA", "KeyS"],
+        "0,-1": ["KeyD", "KeyW"],
+        "1,1": ["KeyS"],
+        "-1,-1": ["KeyW"],
+        "1,-1": ["KeyD"],
+        "-1,1": ["KeyA"],
       }
       /** Where they were last, and the step from which they have been there. */
       let still = { x: NaN, y: NaN, since: 0 }

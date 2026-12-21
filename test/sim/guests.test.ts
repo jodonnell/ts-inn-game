@@ -474,7 +474,8 @@ describe("mud from a guest", () => {
 
   it("stops while someone talks to them", () => {
     const talk = { guest: "gus", line: "assigned", since: 0 } as const
-    const players = [{ id: "ann", place: one.guestDestination, talk }]
+    // Beside them, so they stay in earshot.
+    const players = [{ id: "ann", place: wetGus.place, talk }]
     expect(after(50, gameOf([wetGus], { players })).mud).toEqual([])
   })
 

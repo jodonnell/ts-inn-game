@@ -55,8 +55,8 @@ type Stepped = Readonly<{
 }>
 
 /**
- * Walks, and then acts from where that took the player. Someone who talks, or
- * has the report open, only goes on with that.
+ * Walks, and then acts from where that took the player. Someone who talks only
+ * goes on with that as they walk, and someone with the report open only reads.
  */
 const stepPlayer = (
   world: World,
@@ -70,14 +70,14 @@ const stepPlayer = (
     return { player: goAway(before, input.away), worked: null, did }
   }
   const player = comeBack(before)
-  if (player.talk) {
-    const talked = stepTalk(world, state, player, player.talk, input)
-    return { player: talked.player, worked: null, did: talked.outcome }
-  }
   if (player.reads !== undefined) {
     return { player: stepReader(player, input), worked: null, did: null }
   }
   const walked = walk(world, state.doors, player, input, config)
+  if (walked.talk) {
+    const talked = stepTalk(world, state, walked, walked.talk, input, config)
+    return { player: talked.player, worked: null, did: talked.outcome }
+  }
   const { workIn } = walked
   if (!input.interactPressed && workIn === undefined) {
     return { player: walked, worked: null, did: null }

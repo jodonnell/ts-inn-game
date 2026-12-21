@@ -2,8 +2,25 @@ import type { ChoiceId } from "@/src/sim/dialogue"
 import type { Direction, PlayerInput } from "@/src/sim/input"
 import type { Asked } from "@/src/sim/report"
 
-/** What a key or button does. Directions go by the screen. */
-export type Action = "up" | "down" | "left" | "right" | "interact"
+/**
+ * What a key or button does. Directions go by the screen. `answerUp` and
+ * `answerDown` move the marked answer while there are answers, and walk
+ * otherwise. `pick1` to `pick4` pick the answer of that number.
+ */
+export type Action =
+  | "up"
+  | "down"
+  | "left"
+  | "right"
+  | "interact"
+  | "answerUp"
+  | "answerDown"
+  | "pick1"
+  | "pick2"
+  | "pick3"
+  | "pick4"
+
+const PICKS: readonly Action[] = ["pick1", "pick2", "pick3", "pick4"]
 
 /** Something a player holds in their hands: a keyboard or a gamepad. */
 export type InputDevice = Readonly<{
@@ -103,7 +120,14 @@ export const createControls = (devices: readonly InputDevice[]): Controls => {
     for (const action of presses) {
       if (!cursor || chosen) return
       if (action === "interact") chosen = cursor
-      const by = Number(action === "down") - Number(action === "up")
+      // Numbers are for a guest's answers, not the report.
+      const isTalk = told?.line !== "report"
+      const picked = isTalk ? choices[PICKS.indexOf(action)] : undefined
+      if (picked) {
+        chosen = picked
+        moveCursor(picked)
+      }
+      const by = Number(action === "answerDown") - Number(action === "answerUp")
       const at = choices.indexOf(cursor) + by + choices.length
       moveCursor(choices[at % choices.length])
     }
@@ -129,10 +153,16 @@ export const createControls = (devices: readonly InputDevice[]): Controls => {
       const pressed = new Set(takePresses())
       // A direction that went down and up since the last step still counts.
       const down = held.union(pressed)
-      const along = (forward: Action, back: Action) =>
-        Number(down.has(forward)) - Number(down.has(back))
-      const right = along("right", "left")
-      const below = along("down", "up")
+      const has = (action: Action) => down.has(action)
+      const along = (forward: boolean, back: boolean) =>
+        Number(forward) - Number(back)
+      const right = along(has("right"), has("left"))
+      // While there are answers, the arrows' up and down are for them.
+      const isWalkedBy = (action: Action) => !isAsked && has(action)
+      const below = along(
+        has("down") || isWalkedBy("answerDown"),
+        has("up") || isWalkedBy("answerUp"),
+      )
       const choice = chosen
       const isClicked = goesOn && next !== null && goingOn === 0
       if (isClicked) goingOn = GO_ON_STEPS

@@ -1,31 +1,60 @@
 import {
   useId,
   useLayoutEffect,
+  useMemo,
   useRef,
   useSyncExternalStore,
   type KeyboardEvent,
 } from "react"
 import type { Controls } from "@/src/session/controls"
+import type { Picture } from "@/src/render/gameView"
+import { Floating, overPerson, sideAwayFrom } from "./Floating"
 import type { ToldHud } from "./hud"
+import type { Pictures } from "./pictures"
 import type { Words } from "./words"
 
 type ConversationProps = Readonly<{
   told: ToldHud
   words: Words
   controls: Controls
+  /** Who answers: the answers are by their head. */
+  playerId: string
+  pictures: Pictures
 }>
 
 /**
- * The answers to what a guest says to the player, which is over their head.
- * The keys go through the controls, as they do for the rest of the game: see
+ * The answers to what a guest says to the player, which is over the guest's
+ * head, small beside the player's own on the side away from the guest, each
+ * with the number that picks it. The
+ * keys go through the controls, as they do for the rest of the game: see
  * `cursor`.
  */
 export const Conversation = ({
   told: { choices, other },
   words,
   controls,
+  playerId,
+  pictures,
 }: ConversationProps) => {
   const headingId = useId()
+  const by = useMemo(
+    () => overPerson({ kind: "player", id: playerId }),
+    [playerId],
+  )
+  /** Away from the guest they talk to, whose words are over their head. */
+  const side = useMemo(
+    () => (picture: Picture) => {
+      const head = by(picture)
+      const { current } = picture.frame
+      const guest = current.players.find(({ id }) => id === playerId)?.talk
+        ?.guest
+      const theirs = guest
+        ? overPerson({ kind: "guest", id: guest })(picture)
+        : null
+      return head ? sideAwayFrom(head, theirs) : "right"
+    },
+    [by, playerId],
+  )
   const cursor = useSyncExternalStore(controls.watchCursor, controls.cursor)
   // The cursor follows with the game's next step.
   const marked = choices.find((id) => id === cursor) ?? choices[0]
@@ -46,37 +75,41 @@ export const Conversation = ({
   }
 
   return (
-    <section
-      className="conversation note"
-      aria-labelledby={headingId}
-      // So that a click never gives a button focus, and with it later presses.
-      onMouseDown={(event) => event.preventDefault()}
-    >
-      <h2 id={headingId}>{words.guest()}</h2>
-      {choices.length > 0 ? (
-        <ul ref={list} onKeyDown={confirmWithKey}>
-          {choices.map((id, index) => (
-            // By its place, so one that takes another's place keeps its focus.
-            <li key={index}>
-              <button
-                type="button"
-                ref={id === marked ? markedButton : null}
-                aria-current={id === marked}
-                onPointerDown={() => controls.pointAt(id)}
-                onPointerMove={() => controls.pointAt(id)}
-                onFocus={() => controls.pointAt(id)}
-                onClick={() => controls.choose(id)}
-              >
-                {words.choice(id, other)}
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <button type="button" className="go-on" onClick={controls.goOn}>
-          {words.goOn()}
-        </button>
-      )}
-    </section>
+    <Floating pictures={pictures} by={by} side={side}>
+      <section
+        className="answers"
+        aria-labelledby={headingId}
+        // So that a click never gives a button focus, and with it later presses.
+        onMouseDown={(event) => event.preventDefault()}
+      >
+        <h2 id={headingId}>{words.guest()}</h2>
+        {choices.length > 0 ? (
+          <ul ref={list} onKeyDown={confirmWithKey}>
+            {choices.map((id, index) => (
+              // By its place, so one that takes another's place keeps its focus.
+              <li key={index}>
+                <button
+                  type="button"
+                  ref={id === marked ? markedButton : null}
+                  aria-current={id === marked}
+                  aria-keyshortcuts={String(index + 1)}
+                  onPointerDown={() => controls.pointAt(id)}
+                  onPointerMove={() => controls.pointAt(id)}
+                  onFocus={() => controls.pointAt(id)}
+                  onClick={() => controls.choose(id)}
+                >
+                  <kbd aria-hidden="true">{index + 1}</kbd>
+                  <span>{words.choice(id, other)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <button type="button" className="go-on" onClick={controls.goOn}>
+            {words.goOn()}
+          </button>
+        )}
+      </section>
+    </Floating>
   )
 }

@@ -55,7 +55,10 @@ describe("the report on the morning", () => {
     ["while there is mud anywhere", { mud: [MUD] }],
     [
       "while anybody talks to the guest",
-      { players: gameWith({ ann: here, bob: { ...here, talk } }).players },
+      {
+        players: gameWith({ ann: here, bob: { place: guest.place, talk } })
+          .players,
+      },
     ],
   ])("doesn't come %s", (_, change) => {
     const { players, guests, mud } = { ...settled(), ...change }

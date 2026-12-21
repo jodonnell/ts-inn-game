@@ -137,7 +137,7 @@ test("shows no words for what E does, only a light, and tells screen readers", a
 
   // Nor is there any on the answers of a conversation, or on what ends it.
   await page.keyboard.press("e")
-  await expect(marked(page)).toHaveText("Room 1 is ready now. 50.")
+  await expect(marked(page)).toHaveAccessibleName("Room 1 is ready now. 50.")
   await expect(saysOnlyE).toHaveCount(0)
   await page.keyboard.press("e")
   await expect(page.getByRole("button")).toHaveText(["Go on"])
@@ -194,11 +194,11 @@ test("greets the guest and gives them a key, by keyboard", async ({ page }) => {
   await expect(marked(page)).toContainText("Room 1 is ready now. 50.")
 
   await page.keyboard.press("ArrowDown")
-  await expect(marked(page)).toHaveText(
+  await expect(marked(page)).toHaveAccessibleName(
     "The master bedroom, if you can wait. 90.",
   )
-  await page.keyboard.press("w")
-  await expect(marked(page)).toContainText("Room 1 is ready now. 50.")
+  await page.keyboard.press("ArrowUp")
+  await expect(marked(page)).toHaveAccessibleName("Room 1 is ready now. 50.")
 
   const other = page.locator("button[aria-current=false]").first()
   const background = await backgroundOf(other)
@@ -246,7 +246,7 @@ test("picks the marked choice with Tab, Down and Enter", async ({ page }) => {
   await expect(marked(page)).toContainText("Room 1 is ready now. 50.")
   await page.keyboard.press("ArrowDown")
   await page.keyboard.press("ArrowDown")
-  await expect(marked(page)).toHaveText("You can choose.")
+  await expect(marked(page)).toHaveAccessibleName("You can choose.")
   await page.keyboard.press("ArrowDown")
   await expect(marked(page)).toContainText("I'm sorry")
   await expect(marked(page)).toBeFocused()
@@ -254,18 +254,54 @@ test("picks the marked choice with Tab, Down and Enter", async ({ page }) => {
   await says(page, "turnedAway")
 })
 
+test("picks an answer by its number", async ({ page }) => {
+  await greetGuest(page)
+  await page.keyboard.press("2")
+  await says(page, "willWaitLonger")
+  await expect(page.getByRole("button")).toHaveText(["Go on"])
+})
+
+test("ends the talk with no answer once the player walks out of earshot", async ({
+  page,
+}) => {
+  await greetGuest(page)
+  // By the lobby's east wall, behind the desk's line, past earshot of the guest
+  const { lobby } = innWorld.rooms
+  const tile = CONFIG.unitsPerTile
+  const far = {
+    x: lobby.x + lobby.width - 3 * tile,
+    y: innWorld.desk.y - 3 * tile,
+  }
+  const tiles = Math.hypot(far.x - innWorld.desk.x, far.y - innWorld.desk.y)
+  expect(tiles / tile).toBeGreaterThan(CONFIG.earshot.noneTiles)
+  // With the walking keys, while the answers show
+  await walkTo(page, far, null)
+  await expect(page.getByRole("heading")).toBeHidden()
+  const { players, guests } = await getState(page)
+  expect(players[0].talk).toBeUndefined()
+  expect(guests[0].plan).toBe("wait")
+})
+
 test("turns the guest away with the mouse, leaving nothing in focus", async ({
   page,
 }) => {
-  // A mouse that happens to lie where the choices come up picks none.
-  await page.mouse.move(640, 660)
   await greetGuest(page)
   const no = page.getByRole("button", { name: "we have no room" })
   const { x, y, width, height } = (await no.boundingBox())!
-  expect(x < 640 && x + width > 640 && y < 660 && y + height > 660).toBe(true)
+  const middle = { x: x + width / 2, y: y + height / 2 }
+  // Asked again from the same spot, they come up in the same place.
+  await page.keyboard.press("2")
+  await says(page, "willWaitLonger")
+  await page.keyboard.press("e")
+  await expect(page.getByRole("heading")).toBeHidden()
+  // A mouse that happens to lie where the choices come up picks none.
+  await page.mouse.move(middle.x, middle.y)
+  await page.keyboard.press("e")
+  await expect(no).toBeVisible()
+  expect(await no.boundingBox()).toEqual({ x, y, width, height })
   await page.waitForTimeout(300)
   await expect(marked(page)).toContainText("Room 1 is ready now. 50.")
-  await page.mouse.move(660, 662)
+  await page.mouse.move(middle.x + 4, middle.y + 1)
   await expect(marked(page)).toContainText("I'm sorry")
   await no.click()
   await says(page, "turnedAway")

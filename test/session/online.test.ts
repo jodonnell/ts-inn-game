@@ -708,19 +708,26 @@ it("has them stand still once nothing comes any more", async () => {
 })
 
 describe("with a guest over 400 ms", () => {
-  it("stands still from the press on, and then talks", async () => {
+  it("walks on from the press, never back, and talks", async () => {
     const { two } = await openPlaying(400)
     let pressed = 0
     two.follow(callerFor("p2", () => (pressed = Date.now())))
     while (!pressed) await pass(10)
     await pass(60)
-    const place = two.drawn()
+    let place = two.drawn()
+    const from = place
     expect(two.last().players[1].talk).toBeUndefined()
+    let line: string | undefined
     for (let time = 0; time < 2000; time += 10) {
       await pass(10)
-      expect(two.drawn()).toEqual(place)
+      const now = two.drawn()
+      expect(now.x).toBeGreaterThanOrEqual(place.x)
+      expect(now.y).toBe(place.y)
+      place = now
+      line ??= two.last().players[1].talk?.line
     }
-    expect(two.last().players[1].talk?.line).toBe("needsRoom")
+    expect(place.x).toBeGreaterThan(from.x)
+    expect(line).toBe("needsRoom")
   })
 
   it("walks on if player 1 was there first", async () => {

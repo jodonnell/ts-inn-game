@@ -259,6 +259,15 @@
   Default: so. The numbers are in `src/ui/saying.ts`.
 - (4) The voice's loudness goes down in a straight line with the share heard (half as loud at 5.5 tiles).
   Default: so.
+- (5) While answers show, the arrows' up and down move the marked one and W and S walk; on a gamepad the pad
+  moves it and the stick walks. Someone who walks only with the arrows has to use W and S, or left and right, to
+  walk off. Should all up and down keys move it, and only left and right walk? Default: the arrows mark.
+- (5) E while a talk is open only goes to the talk, so doors can't be opened then: walking off is within the
+  room or through a door already open. Should E at a door, while answers show, open it instead? Default: no.
+- (5) The answers are beside your head, as high as it, on the side away from the guest, so they never cover
+  the guest's words and leave the space over your head for what you say (item 6). Right? Default: so.
+- (5) "How to play" in the menu doesn't tell of 1 to 4 or the arrows for answers, as the numbers show on them.
+  Should it? Default: no.
 - (2) `test/newGame.test.ts`'s gamepad test gives the game 1 s to reach step 4. On a machine under heavy load it
   misses that, and leaves `navigator` stubbed, so the four language tests after it fail too. Default: left as it
   is, as it passes when the machine isn't swamped.

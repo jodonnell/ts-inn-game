@@ -25,14 +25,18 @@ describe("the keyboard", () => {
 
   it.each([
     ["KeyW", "up"],
-    ["ArrowUp", "up"],
+    ["ArrowUp", "answerUp"],
     ["KeyS", "down"],
-    ["ArrowDown", "down"],
+    ["ArrowDown", "answerDown"],
     ["KeyA", "left"],
     ["ArrowLeft", "left"],
     ["KeyD", "right"],
     ["ArrowRight", "right"],
     ["KeyE", "interact"],
+    ["Digit1", "pick1"],
+    ["Numpad2", "pick2"],
+    ["Digit3", "pick3"],
+    ["Numpad4", "pick4"],
   ])("holds %s for %s until it is let go", (code, action) => {
     key("keydown", code)
     expect(held()).toEqual([action])
@@ -75,9 +79,10 @@ describe("the keyboard", () => {
 
   it("holds on while either of two keys for the same thing is down", () => {
     key("keydown", "KeyW")
-    key("keydown", "ArrowUp")
-    key("keyup", "KeyW")
-    expect(held()).toEqual(["up"])
+    key("keydown", "Digit1")
+    key("keydown", "Numpad1")
+    key("keyup", "Digit1")
+    expect(held()).toEqual(["up", "pick1"])
   })
 
   it("hands out a press once, even if it is already over", () => {
@@ -93,8 +98,10 @@ describe("the keyboard", () => {
       key("keydown", code)
       key("keyup", code)
     }
-    for (const code of ["KeyE", "ArrowDown", "KeyS", "KeyE"]) tap(code)
-    expect(pressed()).toEqual(["interact", "down", "down", "interact"])
+    for (const code of ["KeyE", "ArrowDown", "KeyS", "KeyS", "KeyE"]) tap(code)
+    expect(pressed()).toEqual([
+      ...["interact", "answerDown", "down", "down", "interact"],
+    ])
     expect(pressed()).toEqual([])
   })
 
