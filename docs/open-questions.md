@@ -410,3 +410,17 @@ Asked for on 2026-12-21: a supply closet off the hallway, the first room on the 
 - A save code of a game full of mud may be up to 1500 characters, from 1400, as there is one more door to keep.
   Default: so.
 - SAVE_VERSION 12, as older saves lack the closet's door, and VERSION 18. Default: so.
+
+## Five guest rooms
+
+The plan is `docs/more-rooms-plan.md`.
+
+- (1) The key rack keeps its hooks 0.6 tiles apart, from 5 tiles along the lobby's back wall, so that five fit
+  between the manager's door and the end of the desk. The wall lamp beside the founder moves from 4.95 to 4.6
+  tiles, clear of a rack of five. Default: so.
+- (1) With the hooks that close, a press at the rack whose key is gone takes the next one in reach, as it
+  always did with one further. Two windows pressing at once: if the second press reaches the host a step later,
+  it takes the next key, never the same one (`test/session/seat.test.ts`). Default: so.
+- (1) The new length of the hallway is built like the old: a lamp every 4 to 6 tiles, pictures between, a
+  cabinet with a fern and a mirror to the right of Room 3's door. Default: so.
+- (1) SAVE_VERSION 13, as older saves lack Room 3's key, bed, bin and doors, and VERSION 19. Default: so.

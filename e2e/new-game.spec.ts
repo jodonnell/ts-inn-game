@@ -71,6 +71,8 @@ test("walks up the screen and opens a door with E", async ({ page }) => {
 })
 
 test("draws the inn, and what changes in it", async ({ page }) => {
+  // It walks the whole hallway.
+  test.slow()
   // Small, as test browsers draw without a graphics card.
   await page.setViewportSize({ width: 640, height: 360 })
   // People breathe, blink and look round otherwise.
@@ -78,8 +80,9 @@ test("draws the inn, and what changes in it", async ({ page }) => {
   await startNewGame(page)
   await skipScene(page)
   await goToHallway(page)
-  // Up to it first, as the closet's door on the way says the same
-  await walkUpTo(page, doorOf("room-1"), "Open the door")
+  // Up to the one at the far end, where the view stops going along with them.
+  // Up to it first, as the doors on the way say the same.
+  await walkUpTo(page, doorOf("room-3"), "Open the door")
   // Only the inn: the clock over it goes on by itself.
   await page.addStyleTag({ content: ".ui { display: none }" })
 
@@ -108,7 +111,7 @@ test("draws the inn, and what changes in it", async ({ page }) => {
   expect(walked).toBeLessThan(0.15)
 
   // They may have gone past the door by now.
-  await goIntoRoom(page, "room-1")
+  await goIntoRoom(page, "room-3")
   expect(differenceOf(hallway, await getPicture(page))).toBeGreaterThan(0.3)
 })
 

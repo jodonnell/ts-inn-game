@@ -156,7 +156,7 @@ export const CONFIG: Config = {
   // 24 by 12 px
   mudPatch: { x: -1200, y: -800, width: 2400, height: 1200 },
   // Room 2 is the master bedroom
-  roomPrices: { "room-1": 50, "room-2": 90 },
+  roomPrices: { "room-1": 50, "room-2": 90, "room-3": 50 },
   stars: {
     ...{
       ready: 4,

@@ -56,6 +56,8 @@ const cornerOf = (room: string) => toSpace(innWorld.rooms[room])
 type Places = Readonly<Record<string, Place>>
 
 /** A new game with these players and no guest, changed as a test needs. */
+/** Every key on the rack, as in a new game */
+const ON_RACK = createGame(innWorld, { seed: 1, players: [] }).keys
 const game = (places: Places, changes: Partial<GameState> = {}): GameState => {
   const state = createGame(innWorld, { seed: 1, players: Object.keys(places) })
   return {
@@ -182,7 +184,8 @@ describe("the inn's scene", () => {
         ...["ann", "beams", "door hallway/lobby", "door lobby/manager-room"],
         ...["door lobby/street", "fire", "floor", "furniture"],
         ...["gus", "halos", "hangings", "hour hand"],
-        ...["key of room-1", "key of room-2", "key rack", "lamps"],
+        ...["key of room-1", "key of room-2", "key of room-3", "key rack"],
+        "lamps",
         ...["leaf", "leaf", "leaf", "minute hand"],
         // The glass of the front door, in its leaf
         ...["ornaments", "panes", "panes", "rugs", "shades"],
@@ -767,7 +770,9 @@ describe("people", () => {
 
   it("face away from a door in a side or front wall that they come through", () => {
     const { rooms } = innWorld
-    const [first, ...others] = rooms.hallway.doors
+    // The one to Room 1, where they come from
+    const first = rooms.hallway.doors.find(({ to }) => to.room === "room-1")!
+    const others = rooms.hallway.doors.filter((door) => door !== first)
     for (const [side, way] of [
       ["east", [1, 0]],
       ["west", [-1, 0]],
@@ -1667,7 +1672,9 @@ describe("keys", () => {
     expect(onHook.z).toBeGreaterThan(wall)
     expect(onHook.z).toBeLessThan(wall + 0.3)
     expect(isInSight(scene, onHook)).toBe(true)
-    expect(spotOf(scene, "key of room-2").x).toBeGreaterThan(onHook.x + 1)
+    // Clear of the next
+    const next = spotOf(scene, "key of room-2").x
+    expect(next).toBeGreaterThan(onHook.x + slot.width / 3200)
 
     const keys = {
       ...state.keys,
@@ -1697,8 +1704,8 @@ describe("keys", () => {
       const id = kind === "player" ? "bob" : "gus"
       const places = { ann: room1, bob: room1 }
       const keys = {
+        ...ON_RACK,
         "room-1": { kind, id },
-        "room-2": "rack",
       } as const
       const state = game(places, { keys, guests: [guestAt(room1)] })
       const { scene, show } = sceneOf(state)
@@ -1743,8 +1750,8 @@ describe("keys", () => {
     (map) => {
       const room = innWorld.rooms[map]
       const keys = {
+        ...ON_RACK,
         "room-1": { kind: "player", id: "ann" },
-        "room-2": "rack",
       } as const
       const { scene, show } = builtInn()
       // On the floor of the room
@@ -1798,8 +1805,8 @@ describe("keys", () => {
 
   describe("of someone who walks about", () => {
     const keys = {
+      ...ON_RACK,
       "room-1": { kind: "player", id: "ann" },
-      "room-2": "rack",
     } as const
     /** Where the key is from whoever has it. */
     const held = (scene: Scene) => spotOf(scene, key).sub(spotOf(scene, "ann"))
@@ -2094,8 +2101,8 @@ describe("keys", () => {
 
   it("hang nowhere else when the one who has them is in another room", () => {
     const keys = {
+      ...ON_RACK,
       "room-1": { kind: "guest", id: "gus" },
-      "room-2": "rack",
     } as const
     const { scene } = sceneOf(
       game({ ann: room2 }, { keys, guests: [guestAt(room1)] }),

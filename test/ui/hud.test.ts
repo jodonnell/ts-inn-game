@@ -33,6 +33,8 @@ const hudFor = (
 }
 
 const annHas = { kind: "player", id: "ann" } as const
+/** Every key on the rack, as in a new game */
+const ON_RACK = gameWith({}).keys
 const [guest] = gameWith({}).guests
 
 describe("the hints", () => {
@@ -90,7 +92,7 @@ describe("the hints", () => {
   it("are for the guest too, from across the desk", () => {
     const ann = { place: BEHIND_DESK }
     expect(hudFor(gameWith({ ann }))?.tap).toEqual({ kind: "talk" })
-    const keys = { "room-1": "rack", "room-2": annHas } as const
+    const keys = { ...ON_RACK, "room-2": annHas }
     expect(hudFor(gameWith({ ann }, { keys }))?.tap).toEqual({
       ...{ kind: "giveKey", room: "2", isMaster: true },
     })
@@ -100,7 +102,7 @@ describe("the hints", () => {
   it("name the key to take, put back or give", () => {
     const tapWith = (change: Partial<GameState>, place = BY_HOOK_2) =>
       hudFor(gameWith({ ann: { place } }, change))?.tap
-    const keys = { "room-1": "rack", "room-2": annHas } as const
+    const keys = { ...ON_RACK, "room-2": annHas }
     expect(tapWith({})).toEqual({ kind: "takeKey", room: "2", isMaster: true })
     expect(tapWith({}, BY_HOOK_1)).toEqual({
       kind: "takeKey",
@@ -252,7 +254,7 @@ describe("the hints", () => {
         { ann: { place: BY_GUEST }, bob: { place: BY_GUEST } },
         {
           keys: {
-            "room-1": "rack",
+            ...ON_RACK,
             "room-2": { kind: "player", id: carrier },
           },
         },
@@ -433,8 +435,17 @@ describe("a conversation", () => {
     expect(hudFor(complaining)?.told).toMatchObject({
       ...{ line: "complaint", choices: ["getItReady", "offerOther"] },
     })
-    const pat: Guest = { ...guest, id: "pat", plan: "stay", room: "room-1" }
-    const guests = [...complaining.guests, pat]
+    // Somebody stays in every other room.
+    const others = Object.keys(innWorld.guestRooms).filter(
+      (room) => room !== back.room,
+    )
+    const pats = others.map((room): Guest => ({
+      ...guest,
+      id: `pat-${room}`,
+      plan: "stay",
+      room,
+    }))
+    const guests = [...complaining.guests, ...pats]
     expect(hudFor({ ...complaining, guests })?.told).toMatchObject({
       choices: ["getItReady"],
       other: null,

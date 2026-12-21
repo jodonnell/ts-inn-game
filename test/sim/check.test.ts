@@ -36,6 +36,7 @@ const state: GameState = {
   ],
   fixtures: { ...game.fixtures, "bed-2": { done: false, work: 5 } },
   keys: {
+    ...game.keys,
     "room-1": { kind: "guest", id: guest.id },
     "room-2": { kind: "player", id: "bob" },
   },

@@ -31,6 +31,7 @@ import {
 const { desk, guestRooms } = innWorld
 const ROOM_1 = "room-1"
 const ROOM_2 = "room-2"
+const ROOM_3 = "room-3"
 
 /** The room of the inn that a place is in. */
 const roomOf = (place: Place) => roomAt(innWorld, place)
@@ -55,6 +56,10 @@ const PAID_AND_MOVED = [
   ...paidFor(ROOM_2),
   { guest: "soaked-guest", room: ROOM_1, amount: -40 },
 ]
+/** Every key on the rack */
+const ALL_HUNG = Object.fromEntries(
+  Object.keys(guestRooms).map((room) => [room, "rack"]),
+)
 /** The bed is made, and nothing lies on the floor. */
 const isMadeUp = (state: GameState) =>
   state.fixtures["bed-2"].done && isAllPutAway(state)
@@ -82,11 +87,7 @@ const expectGuestSettledIn = ({ state }: Story, room: string) => {
     place: guestRooms[room].guestDestination,
   })
   expect(faultsIn(innWorld, state, room)).toEqual([])
-  expect(state.keys).toEqual({
-    [ROOM_1]: "rack",
-    [ROOM_2]: "rack",
-    [room]: heldByGuest,
-  })
+  expect(state.keys).toEqual({ ...ALL_HUNG, [room]: heldByGuest })
 }
 
 /** Whether somebody is talking to the guest. */
@@ -206,6 +207,45 @@ describe("a guest given room 1", () => {
   })
 })
 
+describe("a guest given room 3", () => {
+  it("settles in there, from one player alone", () => {
+    const story = new Story(["ann"])
+    story.play({
+      *ann(me) {
+        yield* promiseARoom(me)
+        yield* giveFirstKey(me, story, ROOM_3)
+        yield* me.waitUntil("the guest has settled in", guestIs("stay"))
+        yield* me.cleanAllMud()
+      },
+    })
+    expectGuestSettledIn(story, ROOM_3)
+    expect(story.state.payments).toEqual(paidFor(ROOM_3))
+    expectNothingHalfDone(story)
+  })
+
+  it("settles in there while the other player makes up room 2", () => {
+    const story = new Story(["ann", "bob"])
+    story.play({
+      *ann(me) {
+        yield* promiseARoom(me)
+        yield* giveFirstKey(me, story, ROOM_3)
+        yield* me.waitUntil("the guest has settled in", guestIs("stay"))
+        yield* me.cleanAllMud()
+      },
+      *bob(me) {
+        yield* me.goThroughDoorTo(ROOM_2)
+        yield* me.makeUpRoom2()
+        yield* me.goThroughDoorTo("hallway")
+        yield* me.waitUntil("the guest has settled in", guestIs("stay"))
+        yield* me.cleanAllMud()
+      },
+    })
+    expectGuestSettledIn(story, ROOM_3)
+    expect(isMadeUp(story.state)).toBe(true)
+    expectNothingHalfDone(story)
+  })
+})
+
 describe("a guest given another room than they were offered", () => {
   it.each([
     ["offerMaster", ROOM_1],
@@ -256,10 +296,7 @@ describe("a guest given room 2 before it is made up", () => {
         expect(story.state.keys[ROOM_1]).toEqual(heldBy("ann"))
 
         yield* me.meetTheGuest()
-        expect(story.state.keys).toEqual({
-          [ROOM_1]: heldByGuest,
-          [ROOM_2]: "rack",
-        })
+        expect(story.state.keys).toEqual({ ...ALL_HUNG, [ROOM_1]: heldByGuest })
         yield* me.hearOut("reassigned")
         yield* me.waitUntil("the guest has settled in", guestIs("stay"))
 
@@ -782,7 +819,7 @@ describe("a guest who is turned away", () => {
   const expectAsIfNeverHere = (story: Story) => {
     expect(story.state.guests).toEqual([])
     expect(story.state.payments).toEqual([])
-    expect(story.state.keys).toEqual({ [ROOM_1]: "rack", [ROOM_2]: "rack" })
+    expect(story.state.keys).toEqual(ALL_HUNG)
     expectNothingHalfDone(story)
   }
 

@@ -37,7 +37,7 @@ describe("the rooms in view", () => {
 
   it("are at most each room with every room beside it", () => {
     expect(setsInView(innWorld)).toContainEqual([
-      ...["hallway", "room-1", "room-2", "supply-closet", "lobby"],
+      ...["hallway", "room-3", "room-1", "room-2", "supply-closet", "lobby"],
     ])
     // One for each room
     expect(setsInView(innWorld)).toHaveLength(
