@@ -25,6 +25,13 @@ const GRAPHICS_CARD = process.platform === "darwin" ? ["--use-angle=metal"] : []
 /** Two pages of a test link directly, on this computer. */
 const LOOPBACK = ["--allow-loopback-in-peer-connection"]
 
+/**
+ * On a PC with WSL, the folder of a browser in Windows, which can draw with the
+ * graphics card: Linux there can't do it well. See docs/windows-browser.md.
+ */
+const WINDOWS_BROWSER = process.env.E2E_WINDOWS_BROWSER
+const bridgePort = port + 1000
+
 export default defineConfig({
   testDir: "e2e",
   // Long, for when other worktrees keep the computer busy. A test that passes
@@ -38,12 +45,26 @@ export default defineConfig({
     baseURL: process.env.E2E_BASE_URL ?? url,
     headless: true,
     launchOptions: { args: [...GRAPHICS_CARD, ...LOOPBACK] },
+    ...(WINDOWS_BROWSER && {
+      connectOptions: { wsEndpoint: `ws://127.0.0.1:${bridgePort}/inn` },
+    }),
   },
-  webServer: {
-    // Fails if the port is taken, and doesn't use what is there: that could be
-    // another copy of the game.
-    command: `npm run dev -- --host 127.0.0.1 --port ${port} --strictPort`,
-    url,
-    reuseExistingServer: false,
-  },
+  webServer: [
+    {
+      // Fails if the port is taken, and doesn't use what is there: that could be
+      // another copy of the game.
+      command: `npm run dev -- --host 127.0.0.1 --port ${port} --strictPort`,
+      url,
+      reuseExistingServer: false,
+    },
+    ...(WINDOWS_BROWSER
+      ? [
+          {
+            command: `node scripts/windows-browser/bridge.mjs ${bridgePort} "${WINDOWS_BROWSER}" ${LOOPBACK.join(" ")}`,
+            port: bridgePort,
+            reuseExistingServer: false,
+          },
+        ]
+      : []),
+  ],
 })
