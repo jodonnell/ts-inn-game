@@ -1,12 +1,17 @@
-import { expect, it } from "vitest"
+import { describe, expect, it } from "vitest"
 import {
   LONGEST_SAVE,
   readSave,
   SAVE_VERSION,
   writeSave,
 } from "@/src/save/format"
-import { innWorld } from "@/src/sim/rooms"
-import { createGame } from "@/src/sim/state"
+import { CONFIG } from "@/src/sim/config"
+import { innPlan, innWorld } from "@/src/sim/rooms"
+import { isStuck } from "@/src/sim/walking"
+import { createGame, type GameState } from "@/src/sim/state"
+import { middleOf, roomAt, type Point } from "@/src/sim/world"
+import { innMovedBy, innWith, movedInto } from "./movedInn"
+import { playAlone, playTogether } from "./stories"
 
 /** An id of a game, as it is made up for one. */
 const G1 = "G".repeat(24)
@@ -28,9 +33,95 @@ const saveWith = (change: object) => {
   return JSON.stringify({ ...saved, ...change })
 }
 
-it("says which version of saves it is", () => {
-  const saved: unknown = JSON.parse(writeSave(game))
-  expect(saved).toStrictEqual({ version: SAVE_VERSION, state: game })
+/**
+ * Whether nobody stands in a doorway, where a read moves them now as if they
+ * were stuck in the wall.
+ */
+const isClear = ({ players, guests }: GameState) =>
+  [...players, ...guests].every(
+    ({ place }) =>
+      !isStuck(place, innWorld.rooms[roomAt(innWorld, place)], CONFIG),
+  )
+
+/** Two players in different rooms, a guest, and mud. */
+const apart = playTogether().history.find(
+  (state) =>
+    state.mud.length > 0 &&
+    isClear(state) &&
+    new Set(state.players.map(({ place }) => roomAt(innWorld, place))).size ===
+      2,
+)!
+
+/** A place as a room and the spot in it, from its top left corner. */
+const inItsRoom = (place: Point, at: Point = place) => {
+  const room = roomAt(innWorld, at)
+  const corner = innWorld.rooms[room]
+  return { room, x: place.x - corner.x, y: place.y - corner.y }
+}
+
+it("says which version of saves it is, and where everybody is by their room", () => {
+  const { state, ...saved } = JSON.parse(writeSave(apart)) as {
+    state: unknown
+  }
+  expect(saved).toStrictEqual({ version: SAVE_VERSION })
+  const placed = <T extends { place: Point }>(each: T) => ({
+    ...each,
+    place: inItsRoom(each.place),
+  })
+  expect(state).toStrictEqual({
+    ...apart,
+    players: apart.players.map(placed),
+    guests: apart.guests.map(placed),
+    // Mud is in the room its middle is in.
+    mud: apart.mud.map((mud) => ({ ...mud, ...inItsRoom(mud, middleOf(mud)) })),
+  } satisfies Record<keyof GameState, unknown>)
+})
+
+describe("a game read back into an inn whose rooms have all moved", () => {
+  const moved = innMovedBy({ x: 1, y: 1 })
+  const alone = playAlone().history.find(
+    (state) => state.mud.length > 0 && isClear(state),
+  )!
+
+  it.each([
+    ["alone", alone],
+    ["together, in different rooms", apart],
+  ])(
+    "has everybody and all mud in the same spot of the same room, %s",
+    (_, state) => {
+      expect(readSave(writeSave(state), { world: moved })).toEqual({
+        ok: true,
+        state: movedInto(innWorld, moved, state),
+      })
+    },
+  )
+})
+
+it("keeps mud in the room its middle is in, which may not be its corner's", () => {
+  const door = innWorld.rooms.lobby.doors.find(
+    ({ to }) => to.room === "hallway",
+  )!
+  const doorway = door.doorway!
+  const { width, height } = CONFIG.mudPatch
+  // Its corner just on the hallway's half of the doorway, its middle on the lobby's
+  const mud = {
+    ...{ id: "mud-1", width, height, work: 0 },
+    x: doorway.x + doorway.width / 2 - 1,
+    y: doorway.y + doorway.height / 2,
+  }
+  expect(roomAt(innWorld, mud)).toBe("hallway")
+  expect(roomAt(innWorld, middleOf(mud))).toBe("lobby")
+  const state = {
+    ...game,
+    doors: { ...game.doors, [door.id]: true },
+    mud: [mud],
+  }
+  const at = innPlan.rooms.lobby.at
+  const moved = innWith({ lobby: { ...at, y: at.y + 100 } })
+  expect(readSave(writeSave(state), { world: moved })).toEqual({
+    ok: true,
+    state: movedInto(innWorld, moved, state),
+  })
 })
 
 it("gives back which game it is, if it says so in a text that can be one", () => {
@@ -78,6 +169,24 @@ it.each<[string, object]>([
       },
     },
   ],
+  [
+    "somebody in a room this inn hasn't",
+    {
+      state: {
+        ...(JSON.parse(writeSave(game)) as { state: object }).state,
+        players: [{ id: "ann", place: { room: "cellar", x: 0, y: 0 } }],
+      },
+    },
+  ],
+  ...[null, "0", 0.5].map((x): [string, object] => [
+    `somebody at ${JSON.stringify(x)} across their room`,
+    {
+      state: {
+        ...(JSON.parse(writeSave(game)) as { state: object }).state,
+        players: [{ id: "ann", place: { room: "lobby", x, y: x } }],
+      },
+    },
+  ]),
 ])("refuses a save with %s as damaged", (_, change) =>
   expect(readSave(saveWith(change))).toEqual({ ok: false, problem: "damaged" }),
 )
@@ -101,16 +210,18 @@ const upgrades = [
     return { ...state, payments: money }
   },
 ]
-const { payments: _, ...first } = game
+/** The game as a save keeps it, with places by room. */
+const { state: kept } = JSON.parse(writeSave(game)) as { state: object }
+const { payments: _, ...first } = kept as typeof game
 void _
 
 it("brings a save of an older version up to date, a version at a time", () => {
   const read = (version: number, state: object) =>
-    readSave(JSON.stringify({ version, state }), upgrades)
+    readSave(JSON.stringify({ version, state }), { upgrades })
   expect(read(1, first)).toEqual({ ok: true, state: game })
   expect(read(2, { ...first, money: [] })).toEqual({ ok: true, state: game })
-  expect(read(3, game)).toEqual({ ok: true, state: game })
-  expect(read(4, game)).toEqual({ ok: false, problem: "newer" })
+  expect(read(3, kept)).toEqual({ ok: true, state: game })
+  expect(read(4, kept)).toEqual({ ok: false, problem: "newer" })
 })
 
 it.each([
@@ -119,5 +230,8 @@ it.each([
   ["is wrong after its upgrades too", 1, { ...first, step: -1 }],
 ])("refuses an older save as damaged if its game %s", (_, version, state) => {
   const text = JSON.stringify({ version, state })
-  expect(readSave(text, upgrades)).toEqual({ ok: false, problem: "damaged" })
+  expect(readSave(text, { upgrades })).toEqual({
+    ok: false,
+    problem: "damaged",
+  })
 })

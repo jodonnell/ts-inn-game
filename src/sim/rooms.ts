@@ -355,7 +355,7 @@ const managerRoom: RoomPlan = {
   fixtures: [],
 }
 
-const inn: InnPlan = {
+export const innPlan: InnPlan = {
   rooms: {
     ...{ lobby, hallway, "room-1": room1, "room-2": room2 },
     "manager-room": managerRoom,
@@ -389,4 +389,4 @@ const inn: InnPlan = {
   },
 }
 
-export const innWorld = buildWorld(inn)
+export const innWorld = buildWorld(innPlan)

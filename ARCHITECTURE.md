@@ -59,6 +59,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   friend, which both of them keep. A save code moves a game to another computer.
 - A save has a `SAVE_VERSION`, apart from the network's. To change what is saved, raise it and add an upgrade to
   `UPGRADES` in `format.ts`. What can't be read is never overwritten without asking.
+- A save keeps places by room (`byRoom.ts`): the room someone or some mud is in, and where in it from the room's
+  top left corner. So a game goes on in the same spot of the same room after rooms have moved, with no upgrade.
 
 ## Drawing and words: `src/render/` and `src/ui/`
 

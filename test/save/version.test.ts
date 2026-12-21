@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto"
 import { expect, it } from "vitest"
-import { SAVE_VERSION } from "@/src/save/format"
+import { SAVE_VERSION, writeSave } from "@/src/save/format"
 import { CONFIG } from "@/src/sim/config"
 import { DIALOGUE } from "@/src/sim/dialogue"
 import { NO_INPUT } from "@/src/sim/input"
@@ -27,8 +27,18 @@ const fieldsIn = (data: unknown, path = ""): string[] => {
   )
 }
 
+/** Every field in the states as a save writes them. */
 const shapeOf = (states: readonly GameState[]) =>
-  [...new Set(states.flatMap((state) => fieldsIn(state)))].sort()
+  [
+    ...new Set(
+      states.flatMap((state) => {
+        const { state: saved } = JSON.parse(writeSave(state)) as {
+          state: unknown
+        }
+        return fieldsIn(saved)
+      }),
+    ),
+  ].sort()
 
 const hashOf = (data: unknown) =>
   createHash("sha256").update(JSON.stringify(data)).digest("hex").slice(0, 12)
@@ -63,7 +73,7 @@ const rooms = () =>
     }),
   )
 
-/** Of version 4 */
+/** Of version 5, as a save writes it */
 const SHAPE = [
   "doors.hallway/lobby: boolean",
   "doors.hallway/room-1: boolean",
@@ -77,6 +87,7 @@ const SHAPE = [
   "guests[].id: string",
   "guests[].looked: number",
   "guests[].moved: boolean",
+  "guests[].place.room: string",
   "guests[].place.x: number",
   "guests[].place.y: number",
   "guests[].plan: string",
@@ -103,6 +114,7 @@ const SHAPE = [
   "litter.tray-1: boolean",
   "mud[].height: number",
   "mud[].id: string",
+  "mud[].room: string",
   "mud[].width: number",
   "mud[].work: number",
   "mud[].x: number",
@@ -114,6 +126,7 @@ const SHAPE = [
   "playFrom: number",
   "players[].away: boolean",
   "players[].id: string",
+  "players[].place.room: string",
   "players[].place.x: number",
   "players[].place.y: number",
   "players[].reads: number",
@@ -143,13 +156,15 @@ it("has a new version whenever older saves may not fit any more", () => {
       rooms: rooms(),
       ...{ guestRooms: Object.keys(guestRooms), desk, counter },
     },
-    "Would an older save be refused now? Or would somebody in it be stuck in a " +
-      "wall, or wait at the wrong place? If so, add an upgrade for it in " +
-      "src/save/format.ts, which raises SAVE_VERSION. And does anything new say " +
+    "Would an older save be refused now, or does a save say something in " +
+      "another way? Or would somebody in it be stuck in a wall or furniture, or " +
+      "wait at the wrong place? If so, add an upgrade for it in " +
+      "src/save/format.ts, which raises SAVE_VERSION. A room that has only " +
+      "moved needs none, as saves keep places by room. And does anything new say " +
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 4,
+    version: 5,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 112000, y: 44800 },

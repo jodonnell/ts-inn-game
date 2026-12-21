@@ -222,3 +222,9 @@
 - (guest 7) It comes without a sound. The rustle could pass for paper, but it already means that something was picked up. Default: none.
 - (guest 7) Spanish: "Cómo ha ido", "Dinero ganado", "La estancia del huésped", "Quedó pendiente", "Por ella se pagan 90." Better words? Default: these.
 - (guest 7) A guest who has settled in says "I'm just glad to be out of that storm. Now all I want is to sleep." each time, in place of their thanks for the key, and in Spanish "Me alegro de estar a salvo de esa tormenta. Ahora solo quiero dormir." One who had to complain, and stayed in that room, still thanks for making it up, each time. Default: so, as telling the first time apart would need to be saved.
+
+## Sturdy tests plan
+
+- (1) Anyone standing in an open doorway is moved about a tile when a save is opened, as the check for being stuck
+  ignores open doors. It was so before item 1. Default: item 2 leaves people in a doorway of an open door where they
+  are.

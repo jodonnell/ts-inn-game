@@ -20,9 +20,13 @@ rule. 63 of 3,035 unit tests failed:
 
 ## Items
 
-- [ ] 1 **A save keeps places by room.** Players, guests and mud are written with their room and their place in
+- [x] 1 **A save keeps places by room.** Players, guests and mud are written with their room and their place in
       it, and read back into the inn as it is then. A game saved before a room moved opens with everybody in
       the same spot of the same room. Raise `SAVE_VERSION` with an upgrade; old saves still open.
+      *Done:* saves are version 5, with `place: { room, x, y }` from the room's top left corner, and mud in the
+      room its middle is in (`src/save/byRoom.ts`). Saves of version 4 and before are read by the floor plan of
+      their time, written out in `src/save/format.ts`. With every room moved a tile, 1 of 258 save tests fails,
+      the fingerprint, against 53 before.
 - [ ] 2 **Nobody opens a save stuck.** Someone whose place, once read, is in a wall or furniture (as that
       room was changed) is put on the nearest floor of their room they can stand on, and mud on nothing is
       dropped. A test changes a room's furniture under a saved game.

@@ -1,4 +1,4 @@
-import { writeSave } from "@/src/save/format"
+import { readSave, writeSave } from "@/src/save/format"
 import { swapPlayers } from "@/src/save/swap"
 import { clockAt } from "@/src/sim/clock"
 import { innWorld } from "@/src/sim/rooms"
@@ -20,11 +20,13 @@ test.use({ launchOptions: { args: LOOPBACK } })
 // Two pages draw at once, without a graphics card.
 test.describe.configure({ timeout: 120_000 })
 
-const stateKept = (page: Page) =>
-  page.evaluate(() => {
-    const text = localStorage.getItem("inn-game/save/together")!
-    return (JSON.parse(text) as { state: GameState }).state
-  })
+const stateKept = async (page: Page): Promise<GameState> => {
+  const read = readSave(
+    await page.evaluate(() => localStorage.getItem("inn-game/save/together")),
+  )
+  if (!read.ok) throw new Error(`The game kept can't be read: ${read.problem}`)
+  return read.state
+}
 
 test("the friend hosts the game again, and each is who they were", async ({
   openPage,

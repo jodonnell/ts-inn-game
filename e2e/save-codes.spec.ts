@@ -1,4 +1,4 @@
-import { writeSave } from "@/src/save/format"
+import { readSave, writeSave } from "@/src/save/format"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame } from "@/src/sim/state"
@@ -162,8 +162,8 @@ test("asks before a game with a friend takes another one's place", async ({
   await there.keyboard.press("ArrowDown")
   await there.keyboard.press("e")
   await expect(button(there, "Continue Friday, Spring 13 07:32")).toBeFocused()
-  const saved = JSON.parse((await kept(there, TOGETHER))!) as object
-  expect(saved).toMatchObject({ game: G1, state: after(2, both) })
+  const saved = readSave(await kept(there, TOGETHER))
+  expect(saved).toEqual({ ok: true, game: G1, state: after(2, both) })
 })
 
 for (const [width, height] of [

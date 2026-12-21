@@ -5,6 +5,7 @@ import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { frozenTick } from "../sim/frozen"
+import { innOfVersion4, movedInto } from "./movedInn"
 import saves from "./version3.json"
 
 /*
@@ -25,9 +26,11 @@ describe.each(Object.entries(saves))("a game of version 3, %s", (_, save) => {
   const read = readSave(JSON.stringify(save))
 
   it("still opens, with every door closed and all else as it was", () => {
+    // The rooms were where they were at version 4.
+    const state = { ...save.state, doors: CLOSED } as GameState
     expect(read).toEqual({
       ok: true,
-      state: { ...save.state, doors: CLOSED },
+      state: movedInto(innOfVersion4, innWorld, state),
       ...("game" in save && { game: save.game }),
     })
   })
