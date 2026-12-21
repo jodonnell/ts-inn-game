@@ -3,7 +3,13 @@ import { createEars, type Sound } from "@/src/session/sounds"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
-import { gameWith, IN_HALLWAY, IN_MANAGER_ROOM, IN_ROOM_2 } from "../ui/inn"
+import {
+  at as inRoomAt,
+  gameWith,
+  IN_HALLWAY,
+  IN_MANAGER_ROOM,
+  IN_ROOM_2,
+} from "../ui/inn"
 
 const IN_ROOM_1 = innWorld.guestRooms["room-1"].guestDestination
 
@@ -184,6 +190,44 @@ describe("picking something up", () => {
     expect(
       heardBy("ann", [when(1, "tray-1"), when(2, "tray-1")]).flat(),
     ).toEqual([])
+  })
+})
+
+describe("a door", () => {
+  const ROOM_2 = "hallway/room-2"
+  /** Ann is in the hallway, Bob in Room 1 and Meg in the manager's room. */
+  const when = (step: number, doors: Record<string, boolean> = {}) =>
+    gameWith(
+      {
+        ...{ ann: { place: IN_HALLWAY }, bob: { place: IN_ROOM_1 } },
+        meg: { place: IN_MANAGER_ROOM },
+      },
+      { step, doors: { ...newGame.doors, ...doors } },
+    )
+
+  it("creaks open and latches shut, for everyone in a room it is in", () => {
+    const states = [
+      ...[when(1), when(2, { [ROOM_2]: true }), when(3, { [ROOM_2]: true })],
+      when(4),
+    ]
+    expect(heardBy("ann", states)).toEqual([[], ["creak"], [], ["latch"]])
+    expect(heardBy("bob", states).flat()).toEqual([])
+    expect(heardBy("meg", states).flat()).toEqual([])
+  })
+
+  it("is heard in a room one sees through an open door", () => {
+    const open = { "hallway/room-1": true }
+    const states = [when(1, open), when(2, { ...open, [ROOM_2]: true })]
+    expect(heardBy("bob", states)).toEqual([[], ["creak"]])
+  })
+
+  it("is heard from as near as this, through a wall", () => {
+    const door = "lobby/manager-room"
+    const states = [when(1), when(2, { [door]: true })]
+    const near = gameWith({ dan: { place: inRoomAt("hallway", 32.5, 1.5) } })
+    const nearBy = states.map((state) => ({ ...state, players: near.players }))
+    expect(heardBy("dan", nearBy)).toEqual([[], ["creak"]])
+    expect(heardBy("ann", states).flat()).toEqual([])
   })
 })
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { roomsInView, setsInView } from "@/src/render/inView"
+import { setsInView } from "@/src/render/inView"
+import { roomsInView } from "@/src/sim/doors"
 import { innWorld } from "@/src/sim/rooms"
 
 const allShut = Object.fromEntries(

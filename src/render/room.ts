@@ -569,6 +569,8 @@ export const showDoors = (
   room: Group,
   doors: Readonly<Record<string, boolean>>,
   sideOf: (id: string) => DoorSide = () => "apart",
+  /** How far each door has swung open, from 0 to 1, if it is swinging. */
+  openOf: (id: string) => number = (id) => (doors[id] === true ? 1 : 0),
 ) => {
   const leaves = doorsOf.get(room) ?? []
   const parts = partsOf.get(room) ?? []
@@ -586,9 +588,10 @@ export const showDoors = (
     const isOpen = doors[id] === true
     const side = sideOf(id)
     pivot.visible = side !== "beyond"
-    pivot.rotation.y = isOpen ? turn : 0
-    // Dark only where nothing is drawn behind it
-    const isDrawnBehind = side === "beyond" || (side === "own" && isThrough)
-    if (opening) opening.visible = isOpen && !isDrawnBehind
+    pivot.rotation.y = turn * openOf(id)
+    // Dark only where nothing is drawn behind it, also as it swings shut
+    const isDrawnBehind =
+      isOpen && (side === "beyond" || (side === "own" && isThrough))
+    if (opening) opening.visible = openOf(id) > 0 && !isDrawnBehind
   }
 }

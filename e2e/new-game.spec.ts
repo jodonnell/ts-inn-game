@@ -371,7 +371,7 @@ test("says so when the browser can't draw in 3D", async ({ page }) => {
 
 /**
  * Keeps a list of the sounds that start in the page, by how many seconds each
- * lasts: the bell is 2.7 and a rustle 0.3. Thunder is left out, as it comes when
+ * lasts: the bell is 2.7, a rustle 0.3 and a door's creak 0.6. Thunder is left out, as it comes when
  * it likes. Only a file that loaded has a length.
  */
 const listenToPage = (page: Page) =>
@@ -390,6 +390,7 @@ const listenToPage = (page: Page) =>
 const BELL = 2.7
 const RUSTLE = 0.3
 const BUZZ = 0.7
+const CREAK = 0.6
 const THUNDER = [6, 7.5]
 
 const allSoundsStarted = (page: Page) =>
@@ -399,7 +400,7 @@ const allSoundsStarted = (page: Page) =>
 const soundsStarted = async (page: Page) =>
   (await allSoundsStarted(page)).filter((each) => !THUNDER.includes(each))
 
-test("rings the bell in the opening scene, and rustles only for what is picked up", async ({
+test("rings the bell in the opening scene, creaks each door that opens, and rustles only for what is picked up", async ({
   page,
 }) => {
   test.slow()
@@ -414,14 +415,19 @@ test("rings the bell in the opening scene, and rustles only for what is picked u
   await goToHallway(page)
   await walkTo(page, doorOf("room-2"), "Open the door")
   await expect(page.getByText("Open the door")).toBeVisible()
-  // Skipping the scene left no bell to ring later.
-  expect(await soundsStarted(page)).toEqual(bells)
+  // Skipping the scene left no bell to ring later. The manager's door and the
+  // lobby's were opened on the way.
+  const opened = [...bells, CREAK, CREAK]
+  await expect.poll(() => soundsStarted(page)).toEqual(opened)
   await goIntoRoom(page, "room-2")
+  await expect.poll(() => soundsStarted(page)).toEqual([...opened, CREAK])
   // Nothing in there makes a sound by itself.
   await page.waitForTimeout(1500)
-  expect(await soundsStarted(page)).toEqual(bells)
+  expect(await soundsStarted(page)).toEqual([...opened, CREAK])
   await pickUp(page, "towels")
-  await expect.poll(() => soundsStarted(page)).toEqual([...bells, RUSTLE])
+  await expect
+    .poll(() => soundsStarted(page))
+    .toEqual([...opened, CREAK, RUSTLE])
 })
 
 test("the opening scene locks the controls, and E skips it", async ({

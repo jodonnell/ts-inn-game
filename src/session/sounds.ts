@@ -1,17 +1,22 @@
 import { CONFIG, type Config } from "@/src/sim/config"
 import { playStepAt } from "@/src/sim/clock"
+import { roomsInView } from "@/src/sim/doors"
 import { litterIn } from "@/src/sim/litter"
 import { hearsBell } from "@/src/sim/opening"
 import { sceneRings, sceneStrikes, sceneTexts } from "@/src/sim/scene"
 import type { GameState } from "@/src/sim/state"
 import { nearnessOf, strikesOf, type Strike } from "@/src/sim/storm"
-import { roomAt, type World } from "@/src/sim/world"
+import { roomAt, type Place, type World } from "@/src/sim/world"
 
 /** What can be heard in the inn. */
-export type Sound = "bell" | "thunderclap" | "rumble" | "buzz" | "rustle"
+export type Sound =
+  "bell" | "thunderclap" | "rumble" | "buzz" | "rustle" | "creak" | "latch"
 
 /** From strikes at least this near, thunder cracks before it rolls. */
 const CRACKS = 0.5
+/** A door is heard through walls from as near as this, in tiles. */
+const HEARS_DOORS_WITHIN = 4
+
 /** With states skipped, what is from longer ago than this isn't heard. */
 const LATE_SECONDS = 0.5
 
@@ -45,9 +50,39 @@ export const createEars = ({
 }: EarsOptions) => {
   let before: GameState | undefined
 
+  const placeIn = (state: GameState) =>
+    state.players.find(({ id }) => id === playerId)?.place
   const roomIn = (state: GameState) => {
-    const place = state.players.find(({ id }) => id === playerId)?.place
+    const place = placeIn(state)
     return place && roomAt(world, place)
+  }
+
+  const doors = Object.values(world.rooms).flatMap(({ doors }) => doors)
+  const isNear = (place: Place, id: string) => {
+    const within = HEARS_DOORS_WITHIN * config.unitsPerTile
+    return doors.some(
+      (door) =>
+        door.id === id &&
+        Math.hypot(
+          Math.max(door.x - place.x, 0, place.x - door.x - door.width),
+          Math.max(door.y - place.y, 0, place.y - door.y - door.height),
+        ) <= within,
+    )
+  }
+  /** Those that opened or shut since the state before, that can be heard. */
+  const doorsHeard = (last: GameState, state: GameState, room: string) => {
+    // As it was before a door shut, and as it is once one opened
+    const seen = [last, state].flatMap((each) =>
+      roomsInView(world, each.doors, room).flatMap((name) =>
+        world.rooms[name].doors.map(({ id }) => id),
+      ),
+    )
+    const place = placeIn(state)!
+    return Object.keys(state.doors).filter(
+      (id) =>
+        state.doors[id] !== last.doors[id] &&
+        (seen.includes(id) || isNear(place, id)),
+    )
   }
 
   const thunderOf = (strikes: readonly Strike[]) =>
@@ -80,6 +115,9 @@ export const createEars = ({
     if (room === undefined) return
     const lying = (then: GameState) => litterIn(world, then, room).length
     if (lying(state) < lying(last)) play("rustle")
+    for (const door of doorsHeard(last, state, room)) {
+      play(state.doors[door] ? "creak" : "latch")
+    }
     const due = isScene
       ? dueIn(cues.scene, last.step, state.step)
       : dueIn(cues.play, playStepAt(last), playStepAt(state))

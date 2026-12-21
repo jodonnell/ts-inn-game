@@ -274,7 +274,8 @@ describe("the inn's scene", () => {
     show(withDoor(true), "ann")
     // Out of the way, with Room 1 beyond
     expect(seenAt(scene, face)).not.toBe("leaf")
-    show(withDoor(false), "ann")
+    // Once it has swung shut
+    show(later(withDoor(false)), "ann")
     expect(seenAt(scene, face)).toBe("leaf")
   })
 
@@ -301,6 +302,97 @@ describe("the inn's scene", () => {
     expect(shownIn(scene)).toContain("opening")
   })
 
+  describe("a door that opens or shuts", () => {
+    const id = "hallway/room-1"
+    const state = game({ ann: hall })
+    const withDoor = (step: number, open: boolean): GameState => ({
+      ...state,
+      step,
+      doors: { ...state.doors, [id]: open },
+    })
+    /** How far it has turned, from 0 shut to 1 open, at each of these steps. */
+    const swingOf = (
+      steps: readonly (readonly [number, boolean])[],
+      reducedMotion = false,
+    ) => {
+      const open = find(
+        sceneOf(withDoor(steps[0][0], true)).scene,
+        `door ${id}`,
+      ).rotation.y
+      const { scene, show } = createInnScene(innWorld)
+      let previous = withDoor(...steps[0])
+      return steps.map(([step, isOpen]) => {
+        const current = withDoor(step, isOpen)
+        show({ previous, current, alpha: 0 }, "ann", reducedMotion)
+        previous = current
+        // Not -0 when shut
+        return find(scene, `door ${id}`).rotation.y / open + 0
+      })
+    }
+
+    it("swings open in about half a second", () => {
+      const [shut, begun, half, done] = swingOf([
+        ...[
+          [100, false],
+          [101, true],
+        ],
+        ...[
+          [106, true],
+          [112, true],
+        ],
+      ] as const)
+      expect(shut).toBe(0)
+      expect(begun).toBeLessThan(0.1)
+      expect(half).toBeGreaterThan(0.2)
+      expect(half).toBeLessThan(0.8)
+      expect(done).toBe(1)
+    })
+
+    it("swings shut in about half a second", () => {
+      const [open, , half, done] = swingOf([
+        ...[
+          [100, true],
+          [101, false],
+        ],
+        ...[
+          [106, false],
+          [112, false],
+        ],
+      ] as const)
+      expect(open).toBe(1)
+      expect(half).toBeGreaterThan(0.2)
+      expect(half).toBeLessThan(0.8)
+      expect(done).toBe(0)
+    })
+
+    it("is dark behind while it swings shut, as the room beyond is gone", () => {
+      const { scene, show } = createInnScene(innWorld)
+      const isDarkAt = (step: number, isOpen: boolean) => {
+        show(still(withDoor(step, isOpen)), "ann")
+        return shownIn(scene).includes("opening")
+      }
+      expect(isDarkAt(100, true)).toBe(false)
+      expect(isDarkAt(101, false)).toBe(true)
+      expect(isDarkAt(106, false)).toBe(true)
+      expect(isDarkAt(112, false)).toBe(false)
+    })
+
+    it("is at its end at once with reduced motion", () => {
+      const swing = swingOf(
+        [
+          [100, false],
+          [101, true],
+        ] as const,
+        true,
+      )
+      expect(swing).toEqual([0, 1])
+    })
+
+    it("is drawn as it is when it first comes into sight", () => {
+      expect(swingOf([[100, true]] as const)).toEqual([1])
+    })
+  })
+
   it("shows a room behind a tall wall through its doorway", () => {
     const state = game({ ann: hall })
     const id = "hallway/room-1"
@@ -311,7 +403,8 @@ describe("the inn's scene", () => {
     const inside = { x: x / 3200 + 0.4, y: 0.02, z: y / 3200 - 0.1 }
     show(still({ ...state, doors: { ...state.doors, [id]: true } }), "ann")
     expect(seenAt(scene, inside)).toBe("floor")
-    show(still(state), "ann")
+    // Once it has swung shut
+    show(later(still(state)), "ann")
     expect(seenAt(scene, inside)).toBe("leaf")
   })
 

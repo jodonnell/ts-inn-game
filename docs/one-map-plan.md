@@ -106,9 +106,12 @@ Each is a PR, test first. The story tests for one and two players (`test/sim/sto
       long to draw (13–14 ms a frame against 5–6, on an M-series Mac); the quality steps down where that is too
       slow. Left odd: dark ground shows in the gap between the bathrooms and the hallway, a neighbour's tall wall
       can hide a corner of one's floor, and the outer side of a low front wall takes the colour of one's room.
-- [ ] 6 **The door swings, and is heard.** It swings open or shut in about half a second, and creaks open and
+- [x] 6 **The door swings, and is heard.** It swings open or shut in about half a second, and creaks open and
       latches shut. Both sounds are made by a new `scripts/make-door.mjs`, as the others are. Both players hear a
       door they are near, or one in a room they see. Reduced motion: it opens at once, with the sound.
+      Done so: "near" is within 4 tiles, through walls. The latch sound starts as the door does, with a soft
+      breath of air, and clicks as the swing ends. While a door swings shut, the doorway behind it is dark, as
+      the room beyond goes from view at once. Which rooms one sees moved to `src/sim/doors.ts`, for the ears too.
 - [ ] 7 **The docs.** `ARCHITECTURE.md` says the inn is one place, and 6.1 of `graphics-upgrade-plan.md` is
       ticked as replaced.
 

@@ -29,13 +29,15 @@ import { createFlight, hookOf } from "./handing"
 import { createBedding } from "./bedding"
 import { makeBed, unmakeBed } from "./beds"
 import { bedsIn, inBedAt } from "./inBed"
-import { partsByWall, roomsInView, setsInView } from "./inView"
+import { roomsInView } from "@/src/sim/doors"
+import { partsByWall, setsInView } from "./inView"
 import { createLights, shadeWindowLight } from "./lights"
 import { litterShape } from "./litter"
 import { openingAt } from "./opening"
 import { screenShapes } from "./ornaments"
 import type { Quality } from "./quality"
 import { buildRoom, showDoors } from "./room"
+import { createSwings } from "./swinging"
 import { createShine, fireShapes } from "./shine"
 import { placeBetween } from "./smoothing"
 import { toSpace, type SpacePoint } from "./space"
@@ -174,6 +176,7 @@ export const createInnScene = (
   }
 
   const rooms = new Map<string, Group>()
+  const swings = createSwings()
   /** What is left out of the plainest picture. */
   const inTheAir: Object3D[] = []
   let isPlain = false
@@ -488,11 +491,14 @@ export const createInnScene = (
         room.visible = shown.includes(name)
       })
       const ownDoors = world.rooms[map].doors.map(({ id }) => id)
+      const seconds = (current.step + alpha) / config.stepsPerSecond
+      const openOf = swings.at(current.doors, seconds, reducedMotion)
       for (const name of shown) {
-        showDoors(rooms.get(name)!, current.doors, (id) => {
+        const sideOf = (id: string) => {
           if (name === map) return "own"
           return ownDoors.includes(id) ? "beyond" : "apart"
-        })
+        }
+        showDoors(rooms.get(name)!, current.doors, sideOf, openOf)
       }
       crowd.spares.visible = false
       fixtures.forEach((showFixture) => showFixture(current))

@@ -1,23 +1,12 @@
 import { CONFIG } from "@/src/sim/config"
 import type { RoomMap, World } from "@/src/sim/world"
+import { roomsInView } from "@/src/sim/doors"
 import { isOnShared, type SharedWall } from "./walls"
 
 /*
  * Which rooms are drawn: one's own, and every room that an open door joins to
- * it, whole. A room behind a shut door isn't drawn.
+ * it, whole. A room behind a shut door isn't drawn. See `roomsInView`.
  */
-
-/** One's own room first, then the others in the order of its doors. */
-export const roomsInView = (
-  { rooms }: Pick<World, "rooms">,
-  doors: Readonly<Record<string, boolean>>,
-  map: string,
-): readonly string[] => [
-  map,
-  ...rooms[map].doors
-    .filter(({ id, doorway }) => doorway && doors[id] === true)
-    .map(({ to }) => to.room),
-]
 
 /**
  * Every most that can be in view at once: each room with every room beside it.
