@@ -58,8 +58,9 @@ test("walks up the screen and opens a door with E", async ({ page }) => {
   expect(roomOf(beside)).toBe("hallway")
   expect(beside.y).toBeLessThan(start.y - 1000)
 
-  // They may have gone past the door by now.
-  await walkTo(page, doorOf("room-1"), "Open the door")
+  // They may have gone past the door by now. Up to it first, as the closet's
+  // door on the way says the same.
+  await walkUpTo(page, doorOf("room-1"), "Open the door")
   await page.keyboard.press("e")
   await expect
     .poll(async () => (await getState(page)).doors["hallway/room-1"])
@@ -77,7 +78,8 @@ test("draws the inn, and what changes in it", async ({ page }) => {
   await startNewGame(page)
   await skipScene(page)
   await goToHallway(page)
-  await walkTo(page, doorOf("room-1"), "Open the door")
+  // Up to it first, as the closet's door on the way says the same
+  await walkUpTo(page, doorOf("room-1"), "Open the door")
   // Only the inn: the clock over it goes on by itself.
   await page.addStyleTag({ content: ".ui { display: none }" })
 
