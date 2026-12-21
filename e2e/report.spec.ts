@@ -2,7 +2,8 @@ import { writeSave } from "@/src/save/format"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
-import { expect, test, type Page } from "@playwright/test"
+import { expect, type Page } from "@playwright/test"
+import { test } from "./helpers/fastGame"
 import { getState, hasStarted } from "./helpers/newGame"
 
 const game = createGame(innWorld, { seed: 1, players: ["p1"] })

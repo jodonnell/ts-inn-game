@@ -2,7 +2,8 @@ import { readSave, SAVE_VERSION, writeSave } from "@/src/save/format"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
-import { expect, test, type Page } from "@playwright/test"
+import { expect, type Page } from "@playwright/test"
+import { test } from "./helpers/fastGame"
 import {
   getState,
   goToLobby,
@@ -48,7 +49,6 @@ const NEWER = JSON.stringify({ version: 999, state: {} })
 test("goes on where it was after a reload, and after the menu", async ({
   page,
 }) => {
-  test.slow()
   await page.setViewportSize({ width: 640, height: 360 })
   await startNewGame(page)
   await skipScene(page)

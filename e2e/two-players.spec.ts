@@ -1,4 +1,6 @@
-import { expect, test, type BrowserContext, type Page } from "@playwright/test"
+import { CONFIG } from "@/src/sim/config"
+import { expect, type BrowserContext, type Page } from "@playwright/test"
+import { test } from "./helpers/fastGame"
 import {
   BY_BED,
   BED,
@@ -16,7 +18,7 @@ import {
   walkUpTo,
 } from "./helpers/newGame"
 
-// Two pages draw at once, without a graphics card.
+// Two pages draw at once.
 test.describe.configure({ timeout: 120_000 })
 
 /** Opens a window as one of the two players. Playwright keeps all in view. */
@@ -34,7 +36,6 @@ const playersIn = async (page: Page) => {
 
 test("two windows play together", async ({ context }) => {
   // It waits for lightning to pass.
-  test.slow()
   const one = await openSeat(context, 1)
   await expect(one.getByText("Waiting for player 2.")).toBeVisible()
   const two = await openSeat(context, 2)
@@ -137,6 +138,15 @@ test("windows come back after a reload, and share no seat", async ({
     .poll(async () => roomOf((await playersIn(one)).two.place))
     .toBe("hallway")
 
+  // Once window 1 knows that they stand still: it has whoever it stops hearing
+  // from walk on for a few steps, which can be out of reach of the door.
+  const { step } = await getState(one)
+  await expect
+    .poll(async () => (await getState(one)).step)
+    .toBeGreaterThan(step + CONFIG.stepsPerSecond)
+  const { two: stopped } = await playersIn(two)
+  expect((await playersIn(one)).two.place).toEqual(stopped.place)
+
   // Window 2 comes back to where its player was.
   await two.reload()
   await expect(two.getByText("Close the door")).toBeVisible()
@@ -166,26 +176,29 @@ test("windows come back after a reload, and share no seat", async ({
   await hasStarted(two)
 })
 
-test("the game goes on at its pace while window 1 is hidden", async ({
-  context,
-}) => {
-  const one = await openSeat(context, 1)
-  const two = await openSeat(context, 2)
-  await skipScene(one, two)
-  // Playwright keeps every page in view, so this does what a hidden one sees.
-  await one.evaluate(() => {
-    Object.defineProperty(document, "visibilityState", { value: "hidden" })
-    document.dispatchEvent(new Event("visibilitychange"))
-    window.requestAnimationFrame = () => 0
+test.describe("in real time", () => {
+  test.use({ isFast: false })
+  test("the game goes on at its pace while window 1 is hidden", async ({
+    context,
+  }) => {
+    const one = await openSeat(context, 1)
+    const two = await openSeat(context, 2)
+    await skipScene(one, two)
+    // Playwright keeps every page in view, so this does what a hidden one sees.
+    await one.evaluate(() => {
+      Object.defineProperty(document, "visibilityState", { value: "hidden" })
+      document.dispatchEvent(new Event("visibilitychange"))
+      window.requestAnimationFrame = () => 0
+    })
+    const { step } = await getState(two)
+    const start = Date.now()
+    await goToHallway(two, "p2")
+    await expect
+      .poll(async () => (await getState(two)).step - step)
+      .toBeGreaterThan(40)
+    const seconds = (Date.now() - start) / 1000
+    const pace = ((await getState(two)).step - step) / seconds
+    expect(pace).toBeGreaterThan(15)
+    expect(pace).toBeLessThan(25)
   })
-  const { step } = await getState(two)
-  const start = Date.now()
-  await goToHallway(two, "p2")
-  await expect
-    .poll(async () => (await getState(two)).step - step)
-    .toBeGreaterThan(40)
-  const seconds = (Date.now() - start) / 1000
-  const pace = ((await getState(two)).step - step) / seconds
-  expect(pace).toBeGreaterThan(15)
-  expect(pace).toBeLessThan(25)
 })

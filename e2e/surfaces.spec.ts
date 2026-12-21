@@ -53,7 +53,7 @@ const inBathroom = inside("room-2-bathroom")
 /** By the basin, clear of the tiles, the wall and the cap that are looked at */
 const IN_BATHROOM = spotIn("room-2-bathroom", 4.4, 9.6)
 
-// Together, as each page is slow to get ready without a graphics card.
+// Together, as each page is slow to get ready.
 test("rooms have boards, parquet and tiles, under papered and panelled walls", async ({
   page,
 }) => {
@@ -133,15 +133,16 @@ test("patterns stay still as the view moves along with a player", async ({
   await openEmptyPage(page, size)
   // Bare boards on both sides of the runner, clear of the lines along its edges
   const spots = [
-    ...[inHallway(9.3, 7.1), inHallway(9.8, 8.7)],
-    ...[inHallway(14.2, 7.1), inHallway(15.1, 8.7)],
+    ...[pastDoor1(0.3, 7.1), pastDoor1(0.8, 8.7)],
+    ...[pastDoor1(5.2, 7.1), pastDoor1(6.1, 8.7)],
   ]
   // On the wallpaper, on both sides of the mirror
-  spots.push(inHallway(12.4, 6, 1.75), inHallway(10.3, 6, 1.3))
+  spots.push(pastDoor1(3.4, 6, 1.75), pastDoor1(1.3, 6, 1.3))
   const seen: number[][] = []
   for (let i = 0; i < 6; i += 1) {
     // Each time a fraction of a pixel further
-    const x = innWorld.rooms.hallway.x + 12.6 * CONFIG.unitsPerTile + i * 310
+    const { x: door } = innWorld.rooms.hallway.markers["room-1-door"]
+    const x = door + 3.6 * CONFIG.unitsPerTile + i * 310
     const place = { ...IN_HALLWAY, x }
     await showInn(page, momentAt(MIDDAY, place))
     const look = await lookAround(page, place, size)
@@ -192,7 +193,7 @@ const floorAround = (look: Look, { x, z }: SpacePoint) => {
 }
 
 test("varnish catches the light of lamps and windows", async ({ page }) => {
-  // Small, as so much light is slow to draw without a graphics card
+  // Small, as so much light is slow to draw
   const size = { width: 560, height: 350 }
   await openEmptyPage(page, size)
   await showInn(page, momentAt(NIGHT, IN_HALLWAY), ALL_LIGHT)

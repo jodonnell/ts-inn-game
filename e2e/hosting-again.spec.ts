@@ -5,7 +5,6 @@ import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { expect, type Page } from "@playwright/test"
 import { host, press, status, test } from "./helpers/friends"
-import { LOOPBACK } from "./helpers/localNetwork"
 import {
   getPlace,
   getRoom,
@@ -16,8 +15,7 @@ import {
   takeKey,
 } from "./helpers/newGame"
 
-test.use({ launchOptions: { args: LOOPBACK } })
-// Two pages draw at once, without a graphics card.
+// Two pages draw at once.
 test.describe.configure({ timeout: 120_000 })
 
 const stateKept = async (page: Page): Promise<GameState> => {
@@ -46,17 +44,21 @@ test("the friend hosts the game again, and each is who they were", async ({
   await press(ana, "Leave the game")
   await press(ana, "Leave the game")
   await expect(status(bo)).toContainText("either of you can host it again")
-  // On the same step: were Ana's further on, she would be asked below.
+  // The host may have run one more step as she left, which Bo never heard of.
   const [anas, bos] = [await stateKept(ana), await stateKept(bo)]
-  expect(bos).toEqual(swapPlayers(anas))
+  expect(anas.step - bos.step).toBeGreaterThanOrEqual(0)
+  expect(anas.step - bos.step).toBeLessThanOrEqual(1)
+  expect(bos).toEqual({ ...swapPlayers(anas), step: bos.step })
 
   await press(bo, "Back to the menu")
   const again = await host(bo, "Bo")
   expect(again).not.toBe(link)
-  // Ana has this one, as of the same game, so nobody asks her about it.
+  // Ana has this one, as of the same game, so nobody asks her about it, unless
+  // hers is that one step further on.
   await ana.goto(again)
   await ana.reload()
   await press(ana, "Join")
+  if (anas.step > bos.step) await press(ana, "Join")
   await expect(status(ana)).toHaveText(/^Bo is here/)
   for (const page of [ana, bo]) await press(page, "Ready")
   for (const page of [ana, bo]) await hasStarted(page)

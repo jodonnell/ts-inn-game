@@ -2,7 +2,6 @@ import type {} from "@/src/newGame"
 import type { GameState } from "@/src/sim/state"
 import { expect, type Page } from "@playwright/test"
 import { host, press, status, test } from "./helpers/friends"
-import { LOOPBACK } from "./helpers/localNetwork"
 import {
   getRoom,
   getState,
@@ -14,8 +13,6 @@ import {
   skipScene,
   walkUpTo,
 } from "./helpers/newGame"
-
-test.use({ launchOptions: { args: LOOPBACK } })
 
 /** Keeps every state that a page shows, for `statesSeen`. */
 const keepStates = () => {
@@ -141,7 +138,7 @@ test("says what went wrong, and tries again", async ({ openPage, network }) => {
 })
 
 test.describe("with a friend", () => {
-  // Two pages draw at once, without a graphics card.
+  // Two pages draw at once.
   test.describe.configure({ timeout: 120_000 })
 
   test("two meet by a link, play, and keep their place", async ({

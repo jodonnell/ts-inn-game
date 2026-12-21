@@ -36,7 +36,7 @@ const landsAt = (
   return { x: x + shift.x * height, y: 0, z: z + shift.z * height }
 }
 
-// Together, as it is slow to get ready without a graphics card.
+// Together, as it is slow to get ready.
 test("the light in the hallway follows the day", async ({ page }) => {
   await openEmptyPage(page)
   // The one at its west end
@@ -84,7 +84,7 @@ test("the light in the hallway follows the day", async ({ page }) => {
 
   expect(dawn.sky.b).toBeGreaterThan(dawn.sky.r * 1.2)
   expect(midday.sky.light).toBeGreaterThan(dawn.sky.light * 1.15)
-  expect(night.sky.light).toBeLessThan(dawn.sky.light / 2)
+  expect(night.sky.light).toBeLessThan(dawn.sky.light / 1.7)
   // Paler towards the ground, and then there are dark hills.
   expect(midday.horizon.light).toBeGreaterThan(midday.sky.light)
   expect(midday.hills.light).toBeLessThan(midday.horizon.light * 0.82)

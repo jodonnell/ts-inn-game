@@ -18,6 +18,7 @@ import {
   contrastAround,
   inGlassOf,
   DAWN,
+  getDrawing,
   lookIn,
   MIDDAY,
   momentAt,
@@ -26,7 +27,7 @@ import {
   showInn,
   stepAt,
 } from "./helpers/innView"
-import { getPicture, spotIn } from "./helpers/newGame"
+import { spotIn } from "./helpers/newGame"
 
 /*
  * What the game is about stands out from what is behind it at every hour: each
@@ -189,7 +190,7 @@ for (const { name, place, undone, things } of ROOMS) {
         },
         quality,
       )
-      const there = await getPicture(page)
+      const there = await getDrawing(page)
       const { x, z } = at(guestSpots[name])
       // Beside the nose, as they look south
       const cheek = lookIn(there, place).at({
@@ -216,7 +217,7 @@ for (const { name, place, undone, things } of ROOMS) {
         },
         quality,
       )
-      const gone = await getPicture(page)
+      const gone = await getDrawing(page)
       for (const [thing, point] of Object.entries({
         ...things,
         mud: at(mudSpot),
