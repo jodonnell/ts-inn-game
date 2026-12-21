@@ -15,5 +15,8 @@ export default defineConfig({
     environment: "node",
     globals: true,
     clearMocks: true,
+    // The heaviest tests take 2 to 3 s alone, and twice that or more when the
+    // computer is busy: past 5 s they fail with nothing wrong.
+    testTimeout: 20_000,
   },
 })
