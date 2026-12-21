@@ -291,6 +291,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       floor: "There was still stuff on the floor.",
       both: "The bed wasn't made, and there was still stuff on the floor.",
       longWait: "They waited a long time.",
+      disturbed: "Somebody came into their room after they had settled in.",
     },
     stars: "{{stars}} out of 5 stars",
     notMadeUp: "Room {{room}} isn't made up. It pays {{price}}.",
@@ -575,6 +576,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       floor: "Había cosas tiradas por el suelo.",
       both: "La cama estaba sin hacer y había cosas tiradas por el suelo.",
       longWait: "Esperó mucho tiempo.",
+      disturbed: "Alguien entró en su habitación cuando ya se había instalado.",
     },
     stars: "{{stars}} de 5 estrellas",
     notMadeUp:
