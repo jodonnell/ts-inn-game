@@ -17,17 +17,18 @@ import {
 
 test.use({ launchOptions: { args: LOOPBACK } })
 
-/**
- * Keeps every state that a page shows, for `statesSeen`. Asking for them drives
- * the game's loop too, so trouble that only comes from slow frames stays hidden.
- */
+/** Keeps every state that a page shows, for `statesSeen`. */
 const keepStates = () => {
   const kept = new Map<number, GameState>()
   Object.assign(window, { __statesKept: kept })
-  // More often than there are states
+  // A busy page would miss states if it only asked now and then, so it is told
+  // of each, and of each game that a reload starts.
+  let watched: Window["__newGameTestApi"]
   setInterval(() => {
-    const state = window.__newGameTestApi?.getState()
-    if (state) kept.set(state.step, state)
+    const api = window.__newGameTestApi
+    if (api === watched) return
+    watched = api
+    api?.watch((state) => kept.set(state.step, state))
   }, 10)
 }
 
@@ -241,10 +242,11 @@ test.describe("with a friend", () => {
     expect(await ana.title()).toContain(new URL(link).hash)
 
     // Nothing but the link leads them back, in another window.
+    // Ana hears of it only for a while, which a slow start of Bo's game can take.
     const bo = await join()
+    await expect(ana.getByText("Bo is back.")).toBeVisible()
     await hasStarted(bo)
     await expect(bo.getByText("Put back the Room 1 key")).toBeVisible()
-    await expect(ana.getByText("Bo is back.")).toBeVisible()
     await expect(ana.getByText("Away", { exact: true })).toBeHidden()
     const { keys, players } = await getState(ana)
     expect(keys["room-1"]).toEqual({ kind: "player", id: "p2" })

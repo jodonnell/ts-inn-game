@@ -9,6 +9,7 @@ import { CONFIG } from "@/src/sim/config"
 import { DIALOGUE, type LineId } from "@/src/sim/dialogue"
 import { interactionsOf } from "@/src/sim/interaction"
 import { randomBelow, seedRandom } from "@/src/sim/random"
+import { roomsInView } from "@/src/sim/doors"
 import { innWorld } from "@/src/sim/rooms"
 import type { GameState, Player } from "@/src/sim/state"
 import { litterIn } from "@/src/sim/litter"
@@ -472,7 +473,8 @@ it.each(DELAYS)(
       }),
     )
     await pass(60_000)
-    expect(rooms.size).toBe(5)
+    // It goes all over the inn.
+    expect(rooms.size).toBe(Object.keys(innWorld.rooms).length)
   },
 )
 
@@ -495,7 +497,10 @@ it.each(DELAYS)(
         alone ??= state
         const [{ place }, wanted] = [state.players[1], alone.players[1].place]
         const off = Math.hypot(place.x - wanted.x, place.y - wanted.y)
-        expect(roomOf(place)).toBe(roomOf(wanted))
+        // A step off, they may be through the doorway they walk through.
+        expect(roomsInView(innWorld, state.doors, roomOf(wanted))).toContain(
+          roomOf(place),
+        )
         expect(off).toBeLessThanOrEqual(CONFIG.playerSpeed)
         steps.all += 1
         const by = { x: place.x - wanted.x, y: place.y - wanted.y }

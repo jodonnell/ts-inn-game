@@ -105,7 +105,9 @@ const isPlan = keyOf<Guest["plan"]>({
 
 const WRONG: Readonly<Record<Wrong, 0>> = { bed: 0, floor: 0, both: 0 }
 const isWrong = keyOf(WRONG)
-const isReason = keyOf<Reason>({ couldChoose: 0, ...WRONG, longWait: 0 })
+const isReason = keyOf<Reason>({
+  ...{ couldChoose: 0, ...WRONG, longWait: 0, disturbed: 0 },
+})
 
 /**
  * Whoever waits has no room yet, and only who gave up on theirs comes back.
@@ -166,6 +168,7 @@ export const stateOf = (
     wet: isBoolean,
     sinceMud: whole(0, config.mudEvery - 1),
     waited: orNull(whole(0, config.longWaitSteps)),
+    disturbed: maybe(isTrue),
     through: maybe(
       where(
         recordOf<NonNullable<Guest["through"]>>({

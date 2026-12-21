@@ -282,3 +282,27 @@ describe("a room that was bigger when the game was saved", () => {
     expect(canStand(innWorld, "lobby", ann.place)).toBe(true)
   })
 })
+
+describe("a game read into an inn whose doors have changed", () => {
+  /** A save of the game, with its doors changed in the text. */
+  const savedWithDoors = (
+    state: GameState,
+    change: (doors: Record<string, boolean>) => Record<string, boolean>,
+  ) => {
+    const saved = JSON.parse(writeSave(state)) as {
+      state: { doors: Record<string, boolean> }
+    }
+    saved.state.doors = change(saved.state.doors)
+    return JSON.stringify(saved)
+  }
+  const [newDoor, openDoor] = Object.keys(game.doors)
+
+  it("has a door it didn't have shut, one there is no more gone, and the rest as they were", () => {
+    const state = { ...game, doors: { ...game.doors, [openDoor]: true } }
+    const text = savedWithDoors(state, ({ [newDoor]: _, ...rest }) => {
+      void _
+      return { ...rest, "cellar/hallway": true }
+    })
+    expect(open(text).doors).toEqual(state.doors)
+  })
+})

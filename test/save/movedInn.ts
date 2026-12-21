@@ -32,10 +32,19 @@ export const innMovedBy = ({ x, y }: Point): World =>
     ),
   )
 
+/** Every door of an inn, closed. */
+export const closedDoorsOf = ({ rooms }: World): GameState["doors"] =>
+  Object.fromEntries(
+    Object.values(rooms).flatMap(({ doors }) =>
+      doors.map(({ id }) => [id, false]),
+    ),
+  )
+
 /**
  * The same game in another inn, with everybody, all mud and all that lies on a
  * floor in the same spot of the same room. Mud and things are in the room their
- * middle is in.
+ * middle is in. The doors are the other inn's: those it has that the game
+ * didn't are closed.
  */
 export const movedInto = (
   from: World,
@@ -49,6 +58,12 @@ export const movedInto = (
   }
   return {
     ...state,
+    doors: Object.fromEntries(
+      Object.keys(closedDoorsOf(to)).map((id) => [
+        id,
+        state.doors[id] === true,
+      ]),
+    ),
     players: state.players.map((player) => ({
       ...player,
       place: moved(player.place),

@@ -153,7 +153,7 @@ const isOnNothing = (world: World, room: string, mud: unknown) => {
  *
  * Nobody is stuck: whoever can't stand where they were, as their room changed,
  * is put on its nearest spot where they can. Somebody in the doorway of an open
- * door can. Mud on nothing is gone.
+ * door can. Mud on nothing is gone. The doors are this inn's.
  */
 export const placedInInn =
   (world: World) => (state: Readonly<Record<string, unknown>>) => {
@@ -187,6 +187,8 @@ export const placedInInn =
     })
     return {
       ...state,
+      // Those of this inn: a new one is shut, and one there is no more is gone.
+      doors,
       players: (state.players as readonly Placed[]).map(withPlace),
       guests: (state.guests as readonly Placed[]).map(withPlace),
       mud: (state.mud as readonly RoomPlace[]).flatMap((each) => {

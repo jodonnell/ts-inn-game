@@ -81,6 +81,8 @@ const SHAPE = [
   "doors.hallway/room-1: boolean",
   "doors.hallway/room-2: boolean",
   "doors.lobby/manager-room: boolean",
+  "doors.room-1/room-1-bathroom: boolean",
+  "doors.room-2/room-2-bathroom: boolean",
   "fixtures.bed-1.done: boolean",
   "fixtures.bed-1.work: number",
   "fixtures.bed-2.done: boolean",
@@ -173,9 +175,9 @@ it("has a new version whenever older saves may not fit any more", () => {
     },
     "Would an older save be refused now, or does a save say something in " +
       "another way? Or would somebody in it be stuck in a wall or furniture, or " +
-      "wait at the wrong place? If so, add an upgrade for it in " +
-      "src/save/format.ts, which raises SAVE_VERSION. A room that has only " +
-      "moved needs none, as saves keep places by room. And does anything new say " +
+      "wait at the wrong place? If so, raise SAVE_VERSION in src/save/format.ts: " +
+      "older saves are refused, not upgraded. A room that has only moved needs " +
+      "nothing, as saves keep places by room. And does anything new say " +
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
@@ -220,8 +222,10 @@ it("has a new version whenever older saves may not fit any more", () => {
       hallway: "112000 x 35200 at 0, 32000, 29be48009047",
       lobby: "51200 x 48000 at 108800, 28800, 7a0d822bd9aa",
       "manager-room": "32000 x 32000 at 108800, 9600, bd0dc6181037",
-      "room-1": "57600 x 51200 at 0, 0, 81fa74b92a2c",
-      "room-2": "57600 x 51200 at 54400, 0, 15276cd398ec",
+      "room-1": "57600 x 51200 at 0, 0, 0049855ecc46",
+      "room-1-bathroom": "19200 x 41600 at 0, 0, b51aa2abb82d",
+      "room-2": "57600 x 51200 at 54400, 0, d7563b502c34",
+      "room-2-bathroom": "19200 x 41600 at 54400, 0, 947f4174f170",
     },
   })
 })

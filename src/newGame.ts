@@ -26,7 +26,7 @@ import { createWords, localeOf } from "./ui/words"
 declare global {
   interface Window {
     /** For the browser tests, only with `?e2e`. */
-    __newGameTestApi?: { getState: () => GameState }
+    __newGameTestApi?: { getState: () => GameState; watch: Game["watch"] }
     /** What introduces two pages of a test, instead of a service outside. */
     __newGameTestBroker?: Broker
   }
@@ -58,17 +58,21 @@ const showGame = (
   gate: Gate,
   container: HTMLElement,
   roomNames: RoomNames,
+  doNotDisturb: string,
 ) => {
   const pictures = createPictures()
   const view = createGameView({
     world: innWorld,
     playerId,
     getFrame: game.getFrame,
-    ...{ container, roomNames },
+    ...{ container, roomNames, doNotDisturb },
     onDraw: pictures.show,
   })
   if (isBrowserTest()) {
-    window.__newGameTestApi = { getState: () => game.getFrame().current }
+    window.__newGameTestApi = {
+      getState: () => game.getFrame().current,
+      watch: game.watch,
+    }
   }
   /** Nobody else waits for a game alone, so it stands still for the menu. */
   const isAlone = game.getFrame().current.players.length === 1
@@ -134,7 +138,9 @@ export const startGame = (reload = () => window.location.reload()) => {
   const root = document.createElement("div")
   document.body.append(stage, root)
   const locale = localeOf(searchParams().get("locale") ?? navigator.language)
-  const roomNames = { [MASTER_BEDROOM]: createWords(locale).masterBedroom() }
+  const words = createWords(locale)
+  const roomNames = { [MASTER_BEDROOM]: words.masterBedroom() }
+  const doNotDisturb = words.doNotDisturb()
   const ui = mountUi(root, { locale, playing: null, notice: null })
   let shown: ReturnType<typeof showGame> | null = null
 
@@ -152,7 +158,16 @@ export const startGame = (reload = () => window.location.reload()) => {
     if (game !== (shown?.game ?? null)) {
       shown?.end()
       shown =
-        game && showGame(game, PLAYERS[seat], controls, gate, stage, roomNames)
+        game &&
+        showGame(
+          game,
+          PLAYERS[seat],
+          controls,
+          gate,
+          stage,
+          roomNames,
+          doNotDisturb,
+        )
     }
     const playing = shown?.playing
       ? {

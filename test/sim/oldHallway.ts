@@ -67,8 +67,14 @@ const apart = (room: RoomMap): RoomMap => ({
     return door
   }),
 })
-const bedroom = apart(innWorld.rooms["room-1"])
-const messyRoom = apart(innWorld.rooms["room-2"])
+/** A guest room as it was then, with no door to a bathroom. */
+const asThen = (room: RoomMap): RoomMap =>
+  apart({
+    ...room,
+    doors: room.doors.filter(({ to }) => to.room === "hallway"),
+  })
+const bedroom = asThen(innWorld.rooms["room-1"])
+const messyRoom = asThen(innWorld.rooms["room-2"])
 const manager = innWorld.rooms["manager-room"]
 const { "room-1": one, "room-2": two } = innWorld.guestRooms
 

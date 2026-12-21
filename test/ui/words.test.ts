@@ -55,6 +55,11 @@ describe.each(LOCALES)("the words in %s", (locale) => {
     expect(words.masterBedroom().toLowerCase()).toBe(named)
   })
 
+  it("ask on the door of a guest who has settled in not to disturb them", () => {
+    const sign = { en: "Do not disturb", es: "No molestar" }[locale]
+    expect(words.doNotDisturb()).toBe(sign)
+  })
+
   it("name what the guest pays for their room, whichever it is", () => {
     for (const paid of [50, 90])
       expect(words.line("assigned", { ...ABOUT, paid })).toContain(` ${paid} `)
@@ -411,6 +416,7 @@ describe.each([
       "There was still stuff on the floor.",
       "The bed wasn't made, and there was still stuff on the floor.",
       "They waited a long time.",
+      "Somebody came into their room after they had settled in.",
     ],
     ["2 out of 5 stars", "1 out of 5 stars"],
     [
@@ -434,6 +440,7 @@ describe.each([
       "Había cosas tiradas por el suelo.",
       "La cama estaba sin hacer y había cosas tiradas por el suelo.",
       "Esperó mucho tiempo.",
+      "Alguien entró en su habitación cuando ya se había instalado.",
     ],
     ["2 de 5 estrellas", "1 de 5 estrellas"],
     [
@@ -457,7 +464,10 @@ describe.each([
     })
 
     it("gives each reason for the stars, and reads them out", () => {
-      const all = ["couldChoose", "bed", "floor", "both", "longWait"] as const
+      const all = [
+        ...["couldChoose", "bed", "floor", "both"],
+        ...["longWait", "disturbed"],
+      ] as const
       expect(all.map(words.reason)).toEqual(reasons)
       expect([2, 1].map(words.stars)).toEqual(stars)
     })

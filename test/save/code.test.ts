@@ -109,8 +109,8 @@ it("says what is wrong with the save in a code, as far as that helps", async () 
   expect(await readSaveCode(newer)).toMatchObject({ problem: "newer" })
   const older = await codeOf(JSON.stringify({ version: 1, state: {} }))
   expect(await readSaveCode(older)).toMatchObject({ problem: "older" })
-  const empty = JSON.stringify({ version: SAVE_VERSION, state: {} })
-  for (const text of ["", "Hello!", empty, "\0\xff"])
+  const version = `{"version":${SAVE_VERSION},"state":{}}`
+  for (const text of ["", "Hello!", version, "\0\xff"])
     expect(await readSaveCode(await codeOf(text))).toEqual({
       ...{ ok: false, problem: "damaged" },
     })

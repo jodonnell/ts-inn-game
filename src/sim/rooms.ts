@@ -1,4 +1,10 @@
-import { box, buildWorld, type InnPlan, type RoomPlan } from "./world"
+import {
+  box,
+  buildWorld,
+  type Door,
+  type InnPlan,
+  type RoomPlan,
+} from "./world"
 
 /*
  * The rooms of the inn, written by hand in tiles: x goes right and y goes down
@@ -163,23 +169,17 @@ const hallway: RoomPlan = {
 }
 
 /**
- * Both guest rooms are built alike: a bedroom with a bathroom on its left, and
- * the door in the front wall, to the hallway.
+ * Both guest rooms are built alike: a bedroom with the door in the front wall,
+ * to the hallway, and one in the left wall, to its own bathroom.
  */
 const guestRoomShape: Omit<RoomPlan, "at" | "doors" | "fixtures"> = {
   width: 18,
   height: 16,
   walls: [
-    // Bedroom
     box(6, 4, 11, 3), // back wall
     box(17, 4, 1, 11), // right wall
     box(6, 15, 11, 1), // front wall
-    box(5, 5, 1, 5), // left wall, above the bathroom doorway
-    box(5, 11, 1, 4), // left wall, below it
-    // Bathroom
-    box(1, 5, 4, 3), // back wall
-    box(0, 5, 1, 7), // left wall
-    box(0, 12, 5, 1), // front wall
+    box(5, 5, 1, 10), // left wall, the bathroom's right wall
   ],
   furniture: [
     { ...box(10, 7, 2, 1), kind: "wardrobe" },
@@ -187,47 +187,28 @@ const guestRoomShape: Omit<RoomPlan, "at" | "doors" | "fixtures"> = {
     { ...box(16, 7, 1, 1), kind: "vase" },
     { ...box(6, 14, 1, 1), kind: "plant" },
     { ...box(15, 13, 1, 1), kind: "plant" },
-    { ...box(2, 8, 1, 1), kind: "toilet" },
   ],
-  floors: [
-    { ...box(6, 7, 11, 8), kind: "bedroom" },
-    { ...box(1, 8, 4, 4), kind: "bathroom" },
-    { ...box(5, 10, 1, 1), kind: "bathroom" }, // doorway
-  ],
+  floors: [{ ...box(6, 7, 11, 8), kind: "bedroom" }],
   windows: [
     { x: 6.8, y: 7, facing: "south", width: 1, sill: 0.85 },
     { x: 14, y: 7, facing: "south", width: 1.7, sill: 1.12 }, // over the bed
-    { x: 1, y: 10.1, facing: "east", width: 1.2, sill: 0.95 }, // bathroom
   ],
   lamps: [
     { x: 7.8, y: 7, facing: "south", kind: "wall" },
     { x: 12.6, y: 7, facing: "south", kind: "bedside" },
     { x: 15.4, y: 7, facing: "south", kind: "bedside" },
-    { x: 3.9, y: 8, facing: "south", kind: "wall" }, // bathroom
   ],
   scenery: {
-    rugs: [
-      { ...box(10.3, 9.8, 3.3, 2.4), kind: "rug" },
-      { ...box(2.2, 9.8, 0.8, 1.3), kind: "mat" }, // beside the bath
-    ],
+    rugs: [{ ...box(10.3, 9.8, 3.3, 2.4), kind: "rug" }],
     standing: [
       { ...box(15.1, 7, 0.8, 0.8), kind: "nightstand" },
       { ...box(16.1, 13.1, 0.8, 1.4), kind: "trunk" },
-      // Bathroom
-      { ...box(1.1, 9.2, 0.95, 2.1), kind: "bath" },
-      { ...box(4.05, 8, 0.85, 0.65), kind: "basin" },
-      { ...box(3.9, 11, 0.8, 0.8), kind: "plant" },
     ],
     hanging: [
       { x: 6.8, y: 7, facing: "south", width: 1.45, kind: "curtains" },
       { x: 14, y: 7, facing: "south", width: 2.3, kind: "curtains" },
       { x: 16.05, y: 7, facing: "south", width: 0.5, kind: "seascape" },
       { x: 16.65, y: 7, facing: "south", width: 0.45, kind: "portrait" },
-      // Bathroom
-      { x: 1, y: 10.1, facing: "east", width: 1.5, kind: "valance" },
-      { x: 1.5, y: 8, facing: "south", width: 0.5, kind: "landscape" },
-      { x: 3.4, y: 8, facing: "south", width: 0.6, kind: "towel" },
-      { x: 4.47, y: 8, facing: "south", width: 0.5, kind: "mirror" },
     ],
     onTop: [
       { x: 11.2, y: 7.45, kind: "case" },
@@ -239,11 +220,79 @@ const guestRoomShape: Omit<RoomPlan, "at" | "doors" | "fixtures"> = {
   markers: {
     entrance: { x: 9, y: 13 },
     "guest-spot": { x: 9, y: 11 },
+    "bathroom-door": { x: 8, y: 11 },
   },
   // By the right wall, past the foot of the bed: out of the way, and far from
   // the door and where the guest settles
   bin: { ...box(16, 11, 1, 1), startsWith: 0 },
 }
+
+/** A guest room's door to its bathroom, in its left wall. */
+const toBathroom = (room: string): Door => ({
+  ...box(6, 10, 1, 2),
+  ...{ facing: "east", to: { room: `${room}-bathroom`, marker: "entrance" } },
+})
+
+/**
+ * The bathroom on the left of a guest room, with its corner at the room's.
+ * Its right wall is the bedroom's left wall, with the door in it.
+ */
+const bathroomOf = (
+  room: string,
+  at: RoomPlan["at"],
+  { hasWindow }: { hasWindow: boolean },
+): RoomPlan => ({
+  at,
+  width: 6,
+  height: 13,
+  walls: [
+    box(1, 5, 4, 3), // back wall
+    box(0, 5, 1, 7), // left wall
+    box(0, 12, 5, 1), // front wall
+    box(5, 5, 1, 8), // right wall, the bedroom's left wall
+  ],
+  furniture: [
+    { ...box(2, 8, 1, 1), kind: "toilet" },
+    { ...box(1, 9, 1, 2), kind: "bath" },
+    { ...box(4, 8, 1, 1), kind: "basin" },
+  ],
+  floors: [{ ...box(1, 8, 4, 4), kind: "bathroom" }],
+  windows: hasWindow
+    ? [{ x: 1, y: 10.1, facing: "east", width: 1.2, sill: 0.95 }]
+    : [],
+  lamps: [{ x: 3.9, y: 8, facing: "south", kind: "wall" }],
+  scenery: {
+    rugs: [{ ...box(2.2, 9.8, 0.8, 1.3), kind: "mat" }], // beside the bath
+    // In the corner between the toilet and the bath, where nobody fits
+    standing: [{ ...box(1.1, 8.1, 0.8, 0.8), kind: "plant" }],
+    hanging: [
+      ...(hasWindow
+        ? [
+            {
+              x: 1,
+              y: 10.1,
+              facing: "east",
+              width: 1.5,
+              kind: "valance",
+            } as const,
+          ]
+        : []),
+      { x: 1.5, y: 8, facing: "south", width: 0.5, kind: "landscape" },
+      { x: 3.4, y: 8, facing: "south", width: 0.6, kind: "towel" },
+      { x: 4.47, y: 8, facing: "south", width: 0.5, kind: "mirror" },
+    ],
+    // Nothing to put anything on
+    onTop: [],
+  },
+  markers: { entrance: { x: 3, y: 11 } },
+  doors: [
+    {
+      ...box(4, 10, 1, 2),
+      ...{ facing: "west", to: { room, marker: "bathroom-door" } },
+    },
+  ],
+  fixtures: [],
+})
 
 const bed = {
   ...box(13, 7, 2, 2),
@@ -260,6 +309,7 @@ const room1: RoomPlan = {
       ...box(8, 14, 2, 1),
       ...{ facing: "north", to: { room: "hallway", marker: "room-1-door" } },
     },
+    toBathroom("room-1"),
   ],
   fixtures: [{ ...bed, id: "bed-1" }],
 }
@@ -267,19 +317,12 @@ const room1: RoomPlan = {
 const room2: RoomPlan = {
   ...guestRoomShape,
   at: { x: 17, y: 0 },
-  // Its bathroom has no window, as Room 1 is on the other side of the wall.
-  windows: guestRoomShape.windows.filter(({ facing }) => facing === "south"),
-  scenery: {
-    ...guestRoomShape.scenery!,
-    hanging: guestRoomShape.scenery!.hanging.filter(
-      ({ kind }) => kind !== "valance",
-    ),
-  },
   doors: [
     {
       ...box(8, 14, 2, 1),
       ...{ facing: "north", to: { room: "hallway", marker: "room-2-door" } },
     },
+    toBathroom("room-2"),
   ],
   fixtures: [{ ...bed, id: "bed-2", startsDone: false }],
   // With room for the bottle and the tray, until bags can be taken out of it:
@@ -364,6 +407,9 @@ const managerRoom: RoomPlan = {
 export const innPlan: InnPlan = {
   rooms: {
     ...{ lobby, hallway, "room-1": room1, "room-2": room2 },
+    "room-1-bathroom": bathroomOf("room-1", room1.at, { hasWindow: true }),
+    // No window, as Room 1 is on the other side of the wall
+    "room-2-bathroom": bathroomOf("room-2", room2.at, { hasWindow: false }),
     "manager-room": managerRoom,
   },
   playerStarts: [

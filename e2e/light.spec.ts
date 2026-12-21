@@ -106,30 +106,33 @@ test("lamps can be made out on every wall, and light it warmly", async ({
   await openEmptyPage(page)
   const inRoom = innWorld.guestRooms["room-2"].guestDestination
   const lamps = lampSpots(innWorld.rooms["room-2"])
-  const inBathroom = lamps[3]
-  const spots = [
+  const bathroom = innWorld.rooms["room-2-bathroom"]
+  const inBathroom = bathroom.markers.entrance
+  const [overBasin] = lampSpots(bathroom)
+  const aroundLamp = [
     // The brass cap right over the bulb, and the wall on both sides of it
-    { ...inBathroom, y: inBathroom.y + 0.13 },
+    { ...overBasin, y: overBasin.y + 0.13 },
     ...[-0.5, 0.5].map((by) => ({
-      ...{ x: inBathroom.x + by, y: inBathroom.y, z: inBathroom.z - 0.27 },
-    })),
-    // The blue wall right beside the lamps of the bedroom
-    ...lamps.slice(0, 3).map(({ x, y }) => ({
-      x: x + 0.35,
-      y,
-      z: openingOf(bedroomWindow).wall,
+      ...{ x: overBasin.x + by, y: overBasin.y, z: overBasin.z - 0.27 },
     })),
   ]
+  // The blue wall right beside the lamps of the bedroom
+  const blueWall = lamps.slice(0, 3).map(({ x, y }) => ({
+    x: x + 0.35,
+    y,
+    z: openingOf(bedroomWindow).wall,
+  }))
   for (const hour of [DAWN, NIGHT]) {
-    await showInn(page, momentAt(hour, inRoom), ALL_LIGHT)
-    const [brass, ...walls] = await lookAt(page, inRoom, spots)
-    for (const wall of walls.slice(0, 2)) {
+    await showInn(page, momentAt(hour, inBathroom), ALL_LIGHT)
+    const [brass, ...walls] = await lookAt(page, inBathroom, aroundLamp)
+    for (const wall of walls) {
       expect.soft(wall.light, `bathroom at ${hour}`).toBeLessThan(215)
       expect
         .soft(contrastOf(wall, brass), `lamp at ${hour}`)
         .toBeGreaterThan(16)
     }
-    for (const { r, g, b } of walls.slice(2)) {
+    await showInn(page, momentAt(hour, inRoom), ALL_LIGHT)
+    for (const { r, g, b } of await lookAt(page, inRoom, blueWall)) {
       expect.soft(r, `blue wall at ${hour}`).toBeGreaterThan(g * 1.03)
       expect.soft(r, `blue wall at ${hour}`).toBeGreaterThan(b * 1.1)
     }

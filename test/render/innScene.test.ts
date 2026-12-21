@@ -154,6 +154,10 @@ const ROOM_PARTS = [
   ...["doors", "floor", "furniture", "walls"],
   // The wall it shares with the hallway, and what is on it
   ...["side hallway/room-1", "wall hallway/room-1", "walls"],
+  // And the one it shares with its bathroom, with the door in it
+  ...["door room-1/room-1-bathroom", "leaf", "doors"],
+  ...["side room-1/room-1-bathroom", "wall room-1/room-1-bathroom"],
+  ...["walls", "walls"],
   ...["hangings", "ornaments", "rugs"],
   ...["beams", "halos", "lamps", "panes", "shades", "windows"],
 ]
@@ -518,6 +522,32 @@ describe("the inn's scene", () => {
     // The upper part of the brass plate that the knob is on
     const plate = { x: x + 0.51, y: 0.9, z: door.y / 3200 + 0.04 }
     expect(seenAt(scene, plate)).toBe("leaf")
+  })
+
+  it("asks on the door of a guest who has settled in not to disturb them", () => {
+    const { scene, show } = builtInn()
+    const room = "room-1"
+    const door = innWorld.rooms.hallway.doors.find(
+      ({ to }) => to.room === room,
+    )!
+    const x = (door.x + door.width / 2) / 3200
+    const onCard = { x, y: 0.6, z: door.y / 3200 + 0.1 }
+    const { guestDestination } = innWorld.guestRooms[room]
+    const guest = { ...guestAt(guestDestination), room }
+    const withGuest = (plan: "inspect" | "stay") =>
+      game({ ann: hall }, { guests: [{ ...guest, plan }] })
+    show(still(withGuest("inspect")), "ann")
+    expect(seenAt(scene, onCard)).toBe("leaf")
+    show(still(withGuest("stay")), "ann")
+    expect(seenAt(scene, onCard)).toBe("do not disturb")
+    // On its leaf, as it turns with it
+    scene.updateMatrixWorld()
+    const leaf = find(scene, `door ${door.id}`)
+    const card = leaf.getObjectByName("do not disturb")!
+    const bounds = new Box3().setFromObject(leaf)
+    expect(bounds.containsBox(new Box3().setFromObject(card))).toBe(true)
+    show(still(game({ ann: hall })), "ann")
+    expect(seenAt(scene, onCard)).toBe("leaf")
   })
 
   it("takes away whoever has left the inn", () => {
@@ -1655,8 +1685,8 @@ describe("keys", () => {
         "room-2": "rack",
       } as const
       const { scene, show } = builtInn()
-      // On the floor of every room
-      const start = at(map, 7.5, 8.6)
+      // On the floor of the room
+      const [start] = Object.values(room.markers)
       const facing = WAYS.map(({ x, y }) => {
         show(still(game({ ann: start }, { keys })), "ann")
         const there = { ...start, x: start.x + x * 600, y: start.y + y * 600 }
@@ -1694,7 +1724,13 @@ describe("keys", () => {
           }
         }
       }
-      expect(spots).toBeGreaterThan(100)
+      // At least one to each tile of floor
+      const tiles = room.floors.reduce(
+        (sum, { width, height }) =>
+          sum + (width * height) / CONFIG.unitsPerTile ** 2,
+        0,
+      )
+      expect(spots).toBeGreaterThan(tiles)
     },
   )
 

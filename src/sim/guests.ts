@@ -255,3 +255,32 @@ export const stepGuests = (
   )
   return { guests, mud, doors }
 }
+
+/**
+ * The guests after players have moved, each disturbed if someone came into
+ * their room once they had settled in. Who was already there, such as from
+ * making the bed while they looked, doesn't disturb them.
+ */
+export const disturbGuests = (
+  world: World,
+  before: GameState["players"],
+  after: GameState["players"],
+  guests: GameState["guests"],
+): GameState["guests"] => {
+  const comers = (room: string) =>
+    after.some(
+      ({ id, place }) =>
+        roomAt(world, place) === room &&
+        !before.some(
+          (was) => was.id === id && roomAt(world, was.place) === room,
+        ),
+    )
+  return shared(
+    guests,
+    guests.map((guest) => {
+      const { plan, room, disturbed } = guest
+      if (plan !== "stay" || disturbed || room === null) return guest
+      return comers(room) ? { ...guest, disturbed: true } : guest
+    }),
+  )
+}

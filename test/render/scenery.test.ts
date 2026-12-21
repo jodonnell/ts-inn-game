@@ -255,44 +255,49 @@ describe("what else is only there to look at", () => {
     expect(meshOf(room, "furniture").castShadow).toBe(true)
   })
 
-  // Room 2 has nothing on its left wall, as Room 1 is behind it.
-  it.each(rooms.filter(([map]) => map !== "room-2"))(
-    "hangs over people's hands on the left of %s",
-    (map) => {
-      // They hold keys there, right against a wall that faces east.
+  // A bedroom has its bathroom behind its left wall, and Room 2's bathroom has
+  // Room 1.
+  it.each(
+    rooms.filter(
+      ([map]) => !["room-1", "room-2", "room-2-bathroom"].includes(map),
+    ),
+  )("hangs over people's hands on the left of %s", (map) => {
+    // They hold keys there, right against a wall that faces east.
+    const here = innWorld.rooms[map]
+    const toEast = here.scenery.hanging.filter(
+      ({ facing }) => facing === "east",
+    )
+    expect(toEast.length).toBeGreaterThan(0)
+    const only = { ...here, scenery: { ...NO_SCENERY, hanging: toEast } }
+    const heights = cornersOf(meshOf(buildRoom(only, plain), "hangings")).map(
+      ({ y }) => y,
+    )
+    expect(Math.min(...heights)).toBeGreaterThan(1.3)
+  })
+
+  it.each(rooms.filter(([, { scenery }]) => scenery.onTop.length > 0))(
+    "stands on the furniture of %s",
+    (map, { scenery }) => {
       const here = innWorld.rooms[map]
-      const toEast = here.scenery.hanging.filter(
-        ({ facing }) => facing === "east",
-      )
-      expect(toEast.length).toBeGreaterThan(0)
-      const only = { ...here, scenery: { ...NO_SCENERY, hanging: toEast } }
-      const heights = cornersOf(meshOf(buildRoom(only, plain), "hangings")).map(
-        ({ y }) => y,
-      )
-      expect(Math.min(...heights)).toBeGreaterThan(1.3)
+      const room = buildRoom(here, plain)
+      const corners = cornersOf(meshOf(room, "ornaments"))
+      for (const { x, y, kind } of scenery.onTop) {
+        const under = [...here.furniture, ...here.scenery.standing].find(
+          (piece) =>
+            x >= piece.x &&
+            y >= piece.y &&
+            x <= piece.x + piece.width &&
+            y <= piece.y + piece.height,
+        )!
+        const height = TOPS[under.kind as keyof typeof TOPS]
+        const near = corners.filter(
+          (at) => Math.hypot(at.x - x / TILE, at.z - y / TILE) < 0.3,
+        )
+        const bottom = Math.min(...near.map((at) => at.y))
+        expect(bottom, kind).toBeCloseTo(height, 2)
+      }
     },
   )
-
-  it.each(rooms)("stands on the furniture of %s", (map, { scenery }) => {
-    const here = innWorld.rooms[map]
-    const room = buildRoom(here, plain)
-    const corners = cornersOf(meshOf(room, "ornaments"))
-    for (const { x, y, kind } of scenery.onTop) {
-      const under = [...here.furniture, ...here.scenery.standing].find(
-        (piece) =>
-          x >= piece.x &&
-          y >= piece.y &&
-          x <= piece.x + piece.width &&
-          y <= piece.y + piece.height,
-      )!
-      const height = TOPS[under.kind as keyof typeof TOPS]
-      const near = corners.filter(
-        (at) => Math.hypot(at.x - x / TILE, at.z - y / TILE) < 0.3,
-      )
-      const bottom = Math.min(...near.map((at) => at.y))
-      expect(bottom, kind).toBeCloseTo(height, 2)
-    }
-  })
 
   it("leaves a room without any as it is", () => {
     const bare = { ...innWorld.rooms.hallway, scenery: NO_SCENERY }

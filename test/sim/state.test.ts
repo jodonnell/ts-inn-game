@@ -31,12 +31,12 @@ describe("createGame", () => {
         "room-2": innWorld.rooms["room-2"].bin!.startsWith,
       },
       keys: { "room-1": "rack", "room-2": "rack" },
-      doors: {
-        "hallway/room-1": false,
-        "hallway/room-2": false,
-        "hallway/lobby": false,
-        "lobby/manager-room": false,
-      },
+      // Every door of the inn, each once
+      doors: Object.fromEntries(
+        Object.values(innWorld.rooms).flatMap(({ doors }) =>
+          doors.map(({ id }) => [id, false]),
+        ),
+      ),
       mud: [],
       guests: [
         {

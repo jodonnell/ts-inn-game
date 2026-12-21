@@ -9,7 +9,7 @@ export type CodeProblem =
   | "damaged"
   /** A newer version of the game made it. */
   | "newer"
-  /** An older version made it, which this one can't bring up to date. */
+  /** An older version of the game made it, which this one can't open. */
   | "older"
   /** The browser is too old to read any. */
   | "unsupported"

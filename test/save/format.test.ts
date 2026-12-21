@@ -11,10 +11,6 @@ import { createGame, type GameState } from "@/src/sim/state"
 import { middleOf, roomAt, type Point } from "@/src/sim/world"
 import { innMovedBy, innWith, movedInto } from "./movedInn"
 import { playAlone, playTogether } from "./stories"
-import version1 from "./version1.json"
-import version2 from "./version2.json"
-import version3 from "./version3.json"
-import version4 from "./version4.json"
 
 /** An id of a game, as it is made up for one. */
 const G1 = "G".repeat(24)
@@ -175,24 +171,6 @@ it.each([
   expect(readSave(text)).toEqual({ ok: false, problem: "notASave" }),
 )
 
-/*
- * Version 6 keeps where each thing is that lay on a floor, and no upgrade
- * brings a save from before it.
- */
-it.each(
-  [version1, version2, version3, version4].flatMap((saves) =>
-    Object.entries(saves).map(([name, save]) => [
-      `saved by version ${save.version}, ${name}`,
-      save,
-    ]),
-  ),
-)("refuses an older save as such: %s", (_, save) => {
-  expect(readSave(JSON.stringify(save))).toEqual({
-    ok: false,
-    problem: "older",
-  })
-})
-
 it.each([
   // The last before things were carried
   5,
@@ -256,39 +234,13 @@ it("doesn't even look at a text that is longer than any save", () => {
   expect(readSave(`${longest} `)).toEqual(tooLong)
 })
 
-/*
- * Two changes to saves, made up. `money` came with version 2, and was renamed
- * to `payments` in version 3.
- */
-const upgrades = [
-  (state: object) => ({ ...state, money: [] }),
-  ({ money, ...state }: { money?: unknown }) => {
-    if (!money) throw new Error("No money")
-    return { ...state, payments: money }
-  },
-]
-/** The game as a save keeps it, with places by room. */
-const { state: kept } = JSON.parse(writeSave(game)) as { state: object }
-const { payments: _, ...first } = kept as typeof game
-void _
-
-it("brings a save of an older version up to date, a version at a time", () => {
-  const read = (version: number, state: object) =>
-    readSave(JSON.stringify({ version, state }), { upgrades })
-  expect(read(1, first)).toEqual({ ok: true, state: game })
-  expect(read(2, { ...first, money: [] })).toEqual({ ok: true, state: game })
-  expect(read(3, kept)).toEqual({ ok: true, state: game })
-  expect(read(4, kept)).toEqual({ ok: false, problem: "newer" })
-})
-
-it.each([
-  ["an upgrade can't read", 2, first],
-  ["is no record", 1, null],
-  ["is wrong after its upgrades too", 1, { ...first, step: -1 }],
-])("refuses an older save as damaged if its game %s", (_, version, state) => {
-  const text = JSON.stringify({ version, state })
-  expect(readSave(text, { upgrades })).toEqual({
-    ok: false,
-    problem: "damaged",
-  })
+it("refuses a save of any older version, as old saves don't open", () => {
+  const older = Array.from({ length: SAVE_VERSION - 1 }, (_, at) => at + 1)
+  expect(older).not.toHaveLength(0)
+  for (const version of older) {
+    expect(readSave(saveWith({ version }))).toEqual({
+      ok: false,
+      problem: "older",
+    })
+  }
 })

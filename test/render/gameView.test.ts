@@ -124,6 +124,18 @@ describe("the view of the game", () => {
     expect(signsWith({ "room-2": "Master bedroom" })).toBeGreaterThan(without)
   })
 
+  it("asks not to disturb on doors in the player's words", () => {
+    const cardWith = (doNotDisturb?: string) => {
+      const options = { world: innWorld, playerId: "ann", doNotDisturb }
+      const container = document.body
+      createGameView({ ...options, getFrame: () => frame, container })
+      const [[scene]] = FakeRenderer.last.drawScene.mock.calls
+      const card = scene.getObjectByName("do not disturb") as Mesh
+      return card.geometry.getAttribute("position").count
+    }
+    expect(cardWith("No molestar")).not.toBe(cardWith())
+  })
+
   it("fills the window, under everything else on the page", () => {
     create()
     const canvas = document.body.querySelector("canvas")

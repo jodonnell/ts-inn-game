@@ -49,14 +49,18 @@ const inkOf = (name: string) => {
   return rows.map((row) => row.slice(from, to + 1))
 }
 
-it("has every letter of the names of rooms, each with its own shape", () => {
-  const names = LOCALES.map((locale) => createWords(locale).masterBedroom())
+it("has every letter of the names of rooms, and what is on doors, each with its own shape", () => {
+  const names = LOCALES.flatMap((locale) => {
+    const words = createWords(locale)
+    return [words.masterBedroom(), words.doNotDisturb()]
+  })
   const letters = [...new Set(names.join("").toUpperCase())].filter(
     (letter) => letter !== " ",
   )
   expect(letters.length).toBeGreaterThan(14)
   const shapes = letters.map((letter) => inkOf(letter).join("\n"))
   expect(new Set(shapes).size).toBe(letters.length)
+  expect(shapes).not.toContain("")
   // Small ones are written as capitals, which are easier to read from afar.
   expect(inkOf("m")).toEqual(inkOf("M"))
 })
