@@ -28,3 +28,34 @@ export const loudnessOf = (samples: readonly number[]) =>
 /** How much it jumps from sample to sample: the more, the sharper it is. */
 export const sharpnessOf = (samples: readonly number[]) =>
   Math.max(...loudnessOf(samples.slice(1).map((each, i) => each - samples[i])))
+
+/** How much of a sound is at each of these many hertz: every 5th, up to 6000. */
+const spectrumOf = (samples: readonly number[]) =>
+  Array.from({ length: 1191 }, (_, i) => {
+    const hertz = 50 + 5 * i
+    // Goertzel's way to ask for a single frequency
+    const turn = 2 * Math.cos((2 * Math.PI * hertz) / RATE)
+    let [one, two] = [0, 0]
+    for (const each of samples) [one, two] = [each + turn * one - two, one]
+    return { hertz, power: one ** 2 + two ** 2 - turn * one * two }
+  })
+const powerOf = (spectrum: ReturnType<typeof spectrumOf>) =>
+  spectrum.reduce((sum, { power }) => sum + power, 0)
+/** The share of a sound within a semitone of one pitch, where that is most: 1 is a beep. */
+export const beepOf = (samples: readonly number[]) => {
+  const spectrum = spectrumOf(samples)
+  const most = spectrum.map(({ hertz: middle }) =>
+    powerOf(
+      spectrum.filter(
+        ({ hertz }) => Math.abs(hertz - middle) <= Math.max(5, 0.06 * middle),
+      ),
+    ),
+  )
+  return Math.max(...most) / powerOf(spectrum)
+}
+/** How high it sounds, in hertz: the middle of all that is in it. */
+export const heightOf = (samples: readonly number[]) => {
+  const spectrum = spectrumOf(samples)
+  const sum = spectrum.reduce((all, each) => all + each.hertz * each.power, 0)
+  return sum / powerOf(spectrum)
+}

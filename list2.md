@@ -10,7 +10,7 @@ All words are in English and Spanish.
 
 - [x] 1 **Mud is quick to mop up.** A patch of mud takes far less time to clean than now (2 seconds), so that a trail
       is done almost in passing.
-- [ ] 2 **A better door sound.** Doors sound like real, solid doors of an old inn as they open and shut, and pleasant
+- [x] 2 **A better door sound.** Doors sound like real, solid doors of an old inn as they open and shut, and pleasant
       to hear many times.
 - [ ] 3 **A kind word.** E next to a guest there is nothing to talk about with has the manager say something kind,
       like "Have a nice day."

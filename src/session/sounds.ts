@@ -25,7 +25,7 @@ export type Sound =
   | "rumble"
   | "buzz"
   | "rustle"
-  | "creak"
+  | "unlatch"
   | "latch"
   | "drip"
   | "voice"
@@ -167,7 +167,7 @@ export const createEars = ({
     const lying = (then: GameState) => litterIn(world, then, room).length
     if (lying(state) < lying(last)) play("rustle")
     for (const door of doorsHeard(last, state, room)) {
-      play(state.doors[door] ? "creak" : "latch")
+      play(state.doors[door] ? "unlatch" : "latch")
     }
     const drops = ({ step }: GameState) =>
       Math.floor(step / config.leak.dripSteps)

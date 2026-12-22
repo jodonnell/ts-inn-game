@@ -205,12 +205,12 @@ describe("a door", () => {
       { step, doors: { ...newGame.doors, ...doors } },
     )
 
-  it("creaks open and latches shut, for everyone in a room it is in", () => {
+  it("is unlatched as it opens and latches shut, for everyone in a room it is in", () => {
     const states = [
       ...[when(1), when(2, { [ROOM_1]: true }), when(3, { [ROOM_1]: true })],
       when(4),
     ]
-    expect(heardBy("ann", states)).toEqual([[], ["creak"], [], ["latch"]])
+    expect(heardBy("ann", states)).toEqual([[], ["unlatch"], [], ["latch"]])
     expect(heardBy("bob", states).flat()).toEqual([])
     expect(heardBy("meg", states).flat()).toEqual([])
   })
@@ -218,7 +218,7 @@ describe("a door", () => {
   it("is heard in a room one sees through an open door", () => {
     const open = { "hallway/room-3": true }
     const states = [when(1, open), when(2, { ...open, [ROOM_1]: true })]
-    expect(heardBy("bob", states)).toEqual([[], ["creak"]])
+    expect(heardBy("bob", states)).toEqual([[], ["unlatch"]])
   })
 
   it("is heard from as near as this, through a wall", () => {
@@ -227,7 +227,7 @@ describe("a door", () => {
     // In Room 1, by its right wall, the manager's room's left
     const near = gameWith({ dan: { place: inRoomAt("room-1", 15.5, 11.5) } })
     const nearBy = states.map((state) => ({ ...state, players: near.players }))
-    expect(heardBy("dan", nearBy)).toEqual([[], ["creak"]])
+    expect(heardBy("dan", nearBy)).toEqual([[], ["unlatch"]])
     expect(heardBy("ann", states).flat()).toEqual([])
   })
 })

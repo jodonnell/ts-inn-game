@@ -82,7 +82,7 @@ describe("createSounds", () => {
     await wait()
     expect(Howl.started).toEqual(["drip"])
     const { volume } = Howl.of("drip").options
-    for (const other of ["rumble", "buzz", "rustle", "creak", "latch"])
+    for (const other of ["rumble", "buzz", "rustle", "unlatch", "latch"])
       expect(volume).toBeLessThan(Howl.of(other).options.volume!)
   })
 
@@ -95,8 +95,8 @@ describe("createSounds", () => {
     expect(volume).toBeLessThan(Howl.of("thunderclap").options.volume!)
   })
 
-  it.each(["creak", "latch"] as const)(
-    "plays the %s of a door softly",
+  it.each(["unlatch", "latch"] as const)(
+    "plays a door that %ses softly",
     async (sound) => {
       sounds = createSounds()
       sounds.play(sound)
@@ -104,6 +104,29 @@ describe("createSounds", () => {
       expect(Howl.started).toEqual([sound])
       const { volume } = Howl.of(sound).options
       expect(volume).toBeLessThan(Howl.of("thunderclap").options.volume!)
+    },
+  )
+
+  it.each(["unlatch", "latch"] as const)(
+    "never plays a door that %ses quite the same twice in a row",
+    async (sound) => {
+      sounds = createSounds()
+      for (let i = 0; i < 20; i += 1) {
+        sounds.play(sound)
+        await wait()
+      }
+      const full = Howl.of(sound).options.volume!
+      Howl.played.forEach(({ rate, volume }, i) => {
+        // Still the same door, and never louder than it should be
+        expect(Math.abs(rate - 1)).toBeLessThan(0.06)
+        expect(volume).toBeLessThanOrEqual(full)
+        expect(volume).toBeGreaterThan(0.7 * full)
+        if (i === 0) return
+        const before = Howl.played[i - 1]
+        expect(Math.abs(rate - before.rate)).toBeGreaterThan(0.01)
+        expect(volume).not.toBe(before.volume)
+      })
+      expect(Howl.played).toHaveLength(20)
     },
   )
 

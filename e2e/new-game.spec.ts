@@ -333,7 +333,7 @@ test("says so when the browser can't draw in 3D", async ({ page }) => {
 
 /**
  * Keeps a list of the sounds that start in the page, by how many seconds each
- * lasts: the bell is 2.7, a rustle 0.3 and a door's creak 0.6. Thunder is left
+ * lasts: the bell is 2.7, a rustle 0.3 and a door that opens 0.6. Thunder is left
  * out, as it comes when it likes, and the rain, which starts once and loops. Only
  * a file that loaded has a length. A voice's syllables are all parts of one file,
  * of 0.9.
@@ -354,7 +354,7 @@ const listenToPage = (page: Page) =>
 const BELL = 2.7
 const RUSTLE = 0.3
 const BUZZ = 0.7
-const CREAK = 0.6
+const UNLATCH = 0.6
 const VOICE = 0.9
 const THUNDER = [6, 7.5]
 const RAIN = 5
@@ -371,7 +371,7 @@ const soundsStarted = async (page: Page) =>
 test.describe("in real time", () => {
   // As a sound that loads too late is never heard
   test.use({ isFast: false })
-  test("creaks each door that opens, and rustles only for what is picked up", async ({
+  test("unlatches each door that opens, and rustles only for what is picked up", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 640, height: 360 })
@@ -383,10 +383,10 @@ test.describe("in real time", () => {
     await goPastGuest(page)
     const unvoiced = async () =>
       (await soundsStarted(page)).filter((each) => each !== VOICE)
-    await expect.poll(unvoiced).toEqual([CREAK])
+    await expect.poll(unvoiced).toEqual([UNLATCH])
     expect(await soundsStarted(page)).toContain(VOICE)
     await goIntoRoom(page, "room-5")
-    await expect.poll(unvoiced).toEqual([CREAK, CREAK])
+    await expect.poll(unvoiced).toEqual([UNLATCH, UNLATCH])
     // Nothing in there makes a sound by itself.
     const heard = await soundsStarted(page)
     await page.waitForTimeout(1500)

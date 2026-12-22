@@ -606,3 +606,6 @@ The plan is `list2.md`.
 - (1) Who mops as they walk is drawn walking, without the mop. Should it show? Default: no.
 - (1) E held goes on from mud to a bed or the coffee machine beside it, as before. Default: so.
 - (1) SAVE_VERSION 32 and VERSION 42, as less work can be on a patch. Default: so.
+- (2) Is the new door better? A handle and latch let go, with a soft swish, in place of the buzzing hinge; shutting is the
+  same door, lower. It was made by measuring, and nobody has heard it. For more of a creak, raise `CREAK` in
+  `scripts/make-door.mjs` (0.08 now) and run it again. Default: as made.

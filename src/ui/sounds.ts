@@ -1,7 +1,6 @@
 import { Howl, Howler } from "howler"
 import bell from "@/assets/sfx/bell.mp3"
 import buzz from "@/assets/sfx/buzz.wav"
-import creak from "@/assets/sfx/creak.wav"
 import drip from "@/assets/sfx/drip.wav"
 import hum from "@/assets/sfx/hum.wav"
 import latch from "@/assets/sfx/latch.wav"
@@ -10,6 +9,7 @@ import ring from "@/assets/sfx/ring.wav"
 import rumble from "@/assets/sfx/rumble.wav"
 import rustle from "@/assets/sfx/rustle.wav"
 import thunderclap from "@/assets/sfx/thunderclap.wav"
+import unlatch from "@/assets/sfx/unlatch.wav"
 import voice from "@/assets/sfx/voice.wav"
 import type { Sound } from "@/src/session/sounds"
 import { SYLLABLES, TUNE } from "./voice"
@@ -30,8 +30,8 @@ const SOUNDS = {
   // Something picked up, made by scripts/make-rustle.mjs
   rustle: { src: rustle, volume: 0.4, patience: 250 },
   // A door that swings open and shut, made by scripts/make-door.mjs
-  creak: { src: creak, volume: 0.4, patience: 250 },
-  latch: { src: latch, volume: 0.45, patience: 250 },
+  unlatch: { src: unlatch, volume: 0.6, patience: 250 },
+  latch: { src: latch, volume: 0.6, patience: 250 },
   // Water that drips on and on in the room one is in
   drip: { src: drip, volume: 0.2, patience: 250 },
   // Syllables of a babble, made by scripts/make-voice.mjs. They come often, so
@@ -70,6 +70,19 @@ export type HowPlayed = Readonly<{
   loudness?: number
   syllable?: number
 }>
+
+/** Heard so often that they are played a little differently each time. */
+const VARIED: readonly Sound[] = ["unlatch", "latch"]
+
+/**
+ * How one of those is played as the `count`th of them: up to 4% higher or lower,
+ * and up to a fifth softer. The steps are uneven shares of the whole range, so
+ * the next one is always some way off, and none come round again soon.
+ */
+const variedBy = (count: number): HowPlayed => ({
+  pitch: 0.96 + 0.08 * ((count * 0.618) % 1),
+  loudness: 1 - 0.2 * ((count * 0.755) % 1),
+})
 
 /**
  * A press that lets the browser play sound may also skip the opening scene. So
@@ -132,6 +145,8 @@ export const createSounds = (): Sounds => {
   let isWaking = false
   /** The latest ones. Many of them have ended. */
   let started: Started[] = []
+  /** How many of those that vary were asked for. */
+  let varied = 0
 
   const isHidden = () => document.visibilityState === "hidden"
 
@@ -252,7 +267,7 @@ export const createSounds = (): Sounds => {
     rumble: load(SOUNDS.rumble),
     buzz: load(SOUNDS.buzz),
     rustle: load(SOUNDS.rustle),
-    creak: load(SOUNDS.creak),
+    unlatch: load(SOUNDS.unlatch),
     latch: load(SOUNDS.latch),
     drip: load(SOUNDS.drip),
     voice: load(SOUNDS.voice, VOICE_SPRITE),
@@ -290,7 +305,7 @@ export const createSounds = (): Sounds => {
   document.addEventListener("visibilitychange", onVisibilityChange)
 
   return {
-    play(sound, how = {}) {
+    play(sound, how = VARIED.includes(sound) ? variedBy(varied++) : {}) {
       asked.set(sound, { at: performance.now(), how })
       startWhenAllowed()
     },
