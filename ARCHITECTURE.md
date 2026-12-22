@@ -89,10 +89,18 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   the desk there if no seat is free. Their room is left to be made up once a day, as they first go down (`leavesMess`
   until then), and looked at once, when the shift is over and they are back in it. During a break it is as it is. The
   laptop they have with them is only drawn (`laptop.ts` in `src/render`).
+  Who wants a coffee enough comes down for one, by the same rules (`coffee.ts`): with a seat already theirs, they stop at
+  the machine on the way to it (`getCoffee`, `atMachine`), one guest at a time. As they begin to fill their `cup`, all of
+  it happens in that one step: the machine has one less (`used`, and after the last it is to be filled again), they want
+  none for hours, and are a little less tired. Who finds none says so, and minds once a stay (`noCoffee`). With a
+  hangover they come down for this alone. On the first day nobody goes until a while after players have closed the report
+  (`holdOff`).
   What goes on inside them is kept in meters (`meters.ts`): how high one was at some time, which way it goes since, and
-  the guest's own two rates for that, drawn once. So the state only changes as it turns. The one there is now is how
-  tired they are (`tired`). It rises while they are awake, faster from the evening of their `trait` on, and falls while
-  they sleep. They go to bed once it is high enough, get up once it is low enough, and then decide on their day. The
+  the guest's own rates for that, drawn once. So the state only changes as it turns. How much they want a coffee
+  (`craving`) only rises, until they have one, and who drinks none has no such meter. It is as secret as the trait below.
+  The other is how tired they are (`tired`). It rises while they are awake, faster from the evening of their `trait` on,
+  and falls while they sleep. They go to bed once it is high enough, get up once it is low enough, and then decide on
+  their day. The
   trait (early bird, ordinary, night owl or party animal) is a secret, which nothing drawn, said or shown may ask for.
   Who has gone to sleep is `abed` until they are up for the day, so that whoever was woken lies down again, unless they
   are nearly rested. An `alarm` has a guest up by some minute however tired, now for whoever checks out.

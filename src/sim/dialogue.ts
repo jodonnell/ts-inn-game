@@ -109,6 +109,13 @@ export type LineId =
   | "isThatToLieThere"
   | "somebodyCouldTrip"
   | "doesNobodyTidy"
+  /** Said in front of the empty coffee machine: see coffee.ts. */
+  | "whatKindOfInn"
+  | "machineIsEmpty"
+  | "onlyWantedOne"
+  /** And of a cup from it, now and then. */
+  | "smellsGood"
+  | "justWhatINeeded"
 
 /** Something a player can answer. */
 export type ChoiceId =
@@ -308,6 +315,11 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   isThatToLieThere: { choices: [] },
   somebodyCouldTrip: { choices: [] },
   doesNobodyTidy: { choices: [] },
+  whatKindOfInn: { choices: [] },
+  machineIsEmpty: { choices: [] },
+  onlyWantedOne: { choices: [] },
+  smellsGood: { choices: [] },
+  justWhatINeeded: { choices: [] },
 }
 
 /**
@@ -390,4 +402,9 @@ export const SENTENCE_LENGTHS: Readonly<Record<LineId, readonly number[]>> = {
   isThatToLieThere: [32],
   somebodyCouldTrip: [32],
   doesNobodyTidy: [25],
+  whatKindOfInn: [13, 29],
+  machineIsEmpty: [6, 16],
+  onlyWantedOne: [33],
+  smellsGood: [22],
+  justWhatINeeded: [28],
 }

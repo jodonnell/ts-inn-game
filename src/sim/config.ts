@@ -224,6 +224,39 @@ export type Config = Readonly<{
     /** They are back so many minutes before their evening, or before they go out. */
     backBefore: number
   }>
+  /** The coffee that guests fetch in the lobby: see coffee.ts. */
+  coffee: Readonly<{
+    /** How many cups a full machine holds. */
+    cups: number
+    /** How likely it is for each guest that they drink none, in percent. */
+    none: number
+    /** How much they want one, from 0 to this. They go for it from `fetchFrom` on. */
+    full: number
+    fetchFrom: number
+    /** By how much it rises each minute, for each guest at a rate of their own. */
+    rises: TimeRange
+    /** How high it is as the game starts, */
+    atStart: TimeRange
+    /** and what is left of it once they have found the machine empty. */
+    afterNone: number
+    /**
+     * Nobody goes for one before this time on the first day, for players to have had
+     * the time to fill the machine, nor on any day from `until` on. In minutes after
+     * midnight.
+     */
+    firstFrom: number
+    until: number
+    /** Nor on the first day before so many minutes after players have read the report. */
+    afterReport: number
+    /** For how many minutes one fills their cup, */
+    pours: number
+    /** and drinks from it once they sit. */
+    lasts: TimeRange
+    /** How much less tired a cup makes them, as counted in `tiredness`. */
+    wakes: number
+    /** One in so many says something nice of it. */
+    oneInPraises: number
+  }>
   /** What a party leaves of somebody: see hangovers.ts. */
   hangover: Readonly<{
     /** How far they walk in a step, in place of `guestSpeed`. */
@@ -411,6 +444,8 @@ export type Config = Readonly<{
     leakFixedAtOnce: number
     /** A towel they asked for came late, or not at all. It counts once. */
     lateTowel: number
+    /** They came for a coffee, and there was none. It counts once. */
+    noCoffee: number
     /** Their room was made up while they were out, or their bed wasn't. Once each. */
     madeUp: number
     notMadeUp: number
@@ -629,6 +664,22 @@ export const CONFIG: Config = {
   outings: { homeBefore: 90, atLeast: 60, again: 15 },
   // Two or three times on a day in, for 19 to 56 seconds
   lobby: { percent: 40, lasts: { from: 30, to: 90 }, backBefore: 15 },
+  // 1000 to a percent. After a cup they want another in 6 to 12 hours, and any
+  // morning. Who found none looks again after about an hour or more.
+  coffee: {
+    ...{ cups: 6, none: 20, full: 100_000, fetchFrom: 80_000 },
+    ...{
+      rises: { from: 110, to: 230 },
+      atStart: { from: 70_000, to: 100_000 },
+    },
+    afterNone: 70_000,
+    // 7 AM and 5 PM
+    ...{ firstFrom: 7 * 60, until: 17 * 60, afterReport: 60 },
+    // 3 seconds, and 9 to 19
+    ...{ pours: 5, lasts: { from: 15, to: 31 } },
+    // 4%, which is about 11 minutes of the evening
+    ...{ wakes: 4_000, oneInPraises: 3 },
+  },
   // 56 px a second, until 4 PM. They have been in bed since 1 to 3 AM or so.
   hangover: {
     ...{ speed: 280, until: 16 * 60, restedAt: 0 },
@@ -719,6 +770,7 @@ export const CONFIG: Config = {
       leak: -1,
       leakFixedAtOnce: 1,
       lateTowel: -1,
+      noCoffee: -1,
       madeUp: 1,
       notMadeUp: -1,
     },

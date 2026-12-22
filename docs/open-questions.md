@@ -742,3 +742,13 @@ The plan is `list4.md`.
 - (4) The walk-in never works in the lobby, as nobody works on the day they come, and they leave on Saturday. Default: so.
 - (4) Somebody sits in the lobby for 41% of Friday from 8 AM to 9 PM now, and for 25% of both days. Default: so.
 - (4) SAVE_VERSION 44 and VERSION 55. Default: so.
+- (5) A full coffee machine holds 6 cups, and one filling a day is enough for the first guests. One in five drinks none.
+  Most have one a day, three of four before 1 PM. Nobody goes for one after 5 PM. Default: so.
+- (5) Who finds it empty says so and loses a star, once a stay. On the first day nobody comes until an hour of the inn after the
+  report is closed, so the first one minds after 50 seconds at the earliest. Default: so.
+- (5) The report doesn't say that the machine is empty. Should it? Default: no.
+- (5) Hungover guests come down for a coffee, and go back up with it drunk. Default: so.
+- (5) A cup makes them go to bed about 11 minutes later. Default: so.
+- (5) Who goes out has their coffee before, if there is time. Nobody takes one along. Default: so.
+- (5) As a guest stands up from a seat, their hand hops a little in the last picture. Default: smooth it with item 6.
+- (5) SAVE_VERSION 45 and VERSION 56. The longest code of 30 games is 1720 characters, of 1800. Default: so.

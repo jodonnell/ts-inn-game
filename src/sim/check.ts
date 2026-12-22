@@ -23,7 +23,7 @@ import { isOut } from "./outings"
 import { isOnAWalk } from "./passingBy"
 import { patienceOf } from "./personalities"
 import { canBeOnPhone, isOnPhone } from "./phone"
-import type { Meter } from "./meters"
+import type { Craving, Meter } from "./meters"
 import { mostLeaked } from "./promises"
 import { isHangoverTime } from "./hangovers"
 import { isHereToParty } from "./purposes"
@@ -57,6 +57,7 @@ import type {
 } from "./state"
 import {
   isDownstairs,
+  isFetchingCoffee,
   isOnOuting,
   isStayingOn,
   type Reason,
@@ -179,7 +180,7 @@ const isPlan = keyOf<Guest["plan"]>({
   ...{ wait: 0, walk: 0, inspect: 0, stay: 0, return: 0, complain: 0 },
   ...{ bringKey: 0, checkOut: 0, leave: 0 },
   ...{ goOut: 0, out: 0, comeBack: 0 },
-  ...{ goSit: 0, sit: 0, goUp: 0 },
+  ...{ goSit: 0, sit: 0, goUp: 0, getCoffee: 0, atMachine: 0 },
 })
 
 const WRONG: Readonly<Record<Wrong, 0>> = { bed: 0, floor: 0, both: 0 }
@@ -200,6 +201,7 @@ const isReason = keyOf<Reason>({
     lateTowel: 0,
     madeUp: 0,
     notMadeUp: 0,
+    noCoffee: 0,
   },
 })
 
@@ -231,7 +233,7 @@ const isLikely = (guest: Guest) => {
   if (guest.tipsy && !(guest.hungover && plan === "comeBack")) return false
   if (heardSinging && room === null) return false
   const hasAsked = guest.wants !== undefined || guest.lateTowel === true
-  if (!isWorkLikely(guest)) return false
+  if (!isWorkLikely(guest) || !isCoffeeLikely(guest)) return false
   if ((guest.madeUp || guest.notMadeUp) && room === null) return false
   if (hasAsked && (room === null || guest.calledOn === undefined)) return false
   if (plan === "wait" || (plan === "leave" && room === null))
@@ -268,16 +270,38 @@ const isWorkLikely = (guest: Guest) => {
 }
 
 /**
+ * Whether only somebody who drinks coffee gets one, or has found none, and has a room
+ * to come from. Whoever has a cup got it from the machine, and is done with it as they
+ * get up from their seat.
+ */
+const isCoffeeLikely = (guest: Guest) => {
+  const { craving, cup, noCoffee, plan, room } = guest
+  const fetches = isFetchingCoffee(guest)
+  if (cup === undefined && !noCoffee && !fetches) return true
+  if (craving === undefined || room === null) return false
+  return (
+    cup === undefined ||
+    plan === "atMachine" ||
+    plan === "goSit" ||
+    plan === "sit"
+  )
+}
+
+/**
  * Whether somebody with a seat, or who comes back from it, does what they can then.
  * They have it from when they get up in their room until they are up from it.
  */
 const isSeatLikely = ({ plan, doing, seat, ...guest }: Guest) => {
-  if (guest.room === null || guest.wants || guest.hungover) return false
+  if (guest.room === null || guest.wants) return false
+  // With a hangover they come down only for a coffee.
+  if (guest.hungover && !guest.craving) return false
   switch (plan) {
     case "stay": {
       const does = beforeUpset(doing)
       return (getsUp(does) ? does.then : does) === "toBed"
     }
+    case "getCoffee":
+    case "atMachine":
     case "goSit":
       return seat !== undefined && doing === undefined
     case "sit":
@@ -393,6 +417,15 @@ export const stateOf = (
       falls: isWhole,
       isFalling: isBoolean,
     }),
+    craving: maybe(
+      recordOf<Craving>({
+        level: whole(0, config.coffee.full),
+        at: whole(0, MOST_DAYS * MINUTES_PER_DAY),
+        rises: where(isWhole, (rises) => isIn(config.coffee.rises, rises)),
+      }),
+    ),
+    cup: maybe(whole(0, MOST_DAYS * MINUTES_PER_DAY)),
+    noCoffee: maybe(isTrue),
     hungover: maybe(isTrue),
     tipsy: maybe(isTipsy),
     abed: maybe(isTrue),
@@ -497,6 +530,8 @@ export const stateOf = (
     const down = seatWith(world, guest.seat)?.down
     return guest.place.x === down?.x && guest.place.y === down.y
   }
+  const isAtMachine = ({ x, y }: Place) =>
+    x === world.coffee?.beside.x && y === world.coffee.beside.y
   /** Nobody is at a desk that there isn't, or on their way to it, or out but in the inn. */
   const isPossible = (guest: Guest) => {
     const { room, doing, place } = guest
@@ -504,6 +539,7 @@ export const stateOf = (
     const { wayOut } = world
     if (isOut(guest) && (place.x !== wayOut?.x || place.y !== wayOut.y))
       return false
+    if (guest.plan === "atMachine") return isAtMachine(place)
     if (isDownstairs(guest)) return isWhereTheySit(guest)
     if (room === null || doing === undefined) return true
     const does = beforeUpset(doing)
@@ -591,13 +627,17 @@ export const stateOf = (
           isId(id) && !litterIds.has(id) && (isLying(at) || isCarried(at)),
       )
   }
-  const isFixture = (workSteps: number) =>
+  /** Only a coffee machine has cups to take, while it isn't empty. */
+  const isFixture = ({ type, workSteps }: (typeof fixtures)[number]) =>
     where(
       recordOf<FixtureState>({
         done: isBoolean,
         work: whole(0, workSteps - 1),
+        used: maybe(whole(1, config.coffee.cups - 1)),
       }),
-      ({ done, work }) => !(done && work > 0),
+      ({ done, work, used }) =>
+        !(done && work > 0) &&
+        (used === undefined || (done && type === "coffee")),
     )
 
   const isDripping = recordOf<Exclude<LeakState, string>>({
@@ -654,7 +694,7 @@ export const stateOf = (
     players: listOf(isPlayer),
     fixtures: recordOf(
       Object.fromEntries(
-        fixtures.map(({ id, workSteps }) => [id, isFixture(workSteps)]),
+        fixtures.map((fixture) => [fixture.id, isFixture(fixture)]),
       ),
     ),
     leaks: recordOf(
@@ -763,7 +803,11 @@ export const stateOf = (
         isKeptByLeak(leaks, guest),
     ) &&
     talkedTo.every((id) => ids.guest.has(id)) &&
-    guests.every(({ tired }) => tired.at <= now) &&
+    guests.every(
+      ({ tired, craving }) => tired.at <= now && (craving?.at ?? 0) <= now,
+    ) &&
+    // They go to the coffee machine one at a time.
+    guests.filter(isFetchingCoffee).length <= 1 &&
     guests.every(
       ({ decided, cameOn, outing, shift }) =>
         (decided === undefined || (decided >= cameOn && decided <= today)) &&

@@ -29,7 +29,10 @@ type Start = Readonly<{
   players?: Readonly<Record<string, Place>>
   seed?: number
 }>
-/** A morning in the manager's room, with these guests about to put down their phones. */
+/**
+ * A morning in the manager's room, with these guests about to put down their phones,
+ * who want no coffee.
+ */
 export const morning = ({
   rooms = [ROOM],
   minutes = 10 * HOUR,
@@ -42,8 +45,10 @@ export const morning = ({
   const guests = game.guests
     .filter(({ room }) => room !== null && rooms.includes(room))
     .map((guest): Guest => {
+      const { craving: _, ...rested } = outOfBed(onlyResting(guest))
+      void _
       return {
-        ...{ ...outOfBed(onlyResting(guest)), trait: "ordinary" },
+        ...{ ...rested, trait: "ordinary" },
         doing: "reading",
         ...{ checksOut: 9, decided: 0, busyUntil: minutes },
         ...awakeSince(minutes - HOUR),

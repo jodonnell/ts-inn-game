@@ -70,7 +70,17 @@ import {
 import { createLife, isReadingAt, rhythmOf } from "./life"
 import { shadeWindowLight } from "./lights"
 import { makePeopleShapes } from "./people"
-import { CARRYING, mixParts, smooth, toolAt, TURN_SECONDS } from "./poses"
+import {
+  CARRYING,
+  CUP_AT,
+  mixParts,
+  isSippingAt,
+  LIFT_CUP,
+  smooth,
+  toolAt,
+  TURN_SECONDS,
+  withCup,
+} from "./poses"
 import { putInHand } from "./phone"
 import { placeLaptop, type Laptop } from "./laptop"
 import { placeBetween, turnTowards } from "./smoothing"
@@ -110,6 +120,10 @@ const SIT_UP_CALMLY = 1
 const TAKE_PHONE = 0.6
 /** Who goes to work takes their laptop under an arm in so many seconds. */
 const TAKE_LAPTOP = 0.25
+/** Who has filled a cup takes it up in so many, and lets go of it once it is empty. */
+const TAKE_CUP = 0.45
+/** How far a cup is tipped at their mouth. */
+const TIPPED = 0.55
 /** From how far up on they have pushed the quilt down. */
 const UNCOVERED = 0.15
 /** Who is walked in on drops their phone, and is as angry as they get, in these. */
@@ -146,6 +160,14 @@ type Member = {
   reads: number
   /** How far one has taken their laptop under an arm, from 0 to 1. */
   carries: number
+  /** How far one has taken up their cup of coffee, from 0 to 1. */
+  drinks: number
+  /** How near it still is to the machine, from 0 to 1. */
+  fills: number
+  /** Since when they have sat with it, in the picture's time, */
+  sitsWithCup: number | undefined
+  /** and how far it is on its way to their mouth, from 0 to 1. */
+  sips: number
   /** How angry one who lies or sits is at who walked in, from 0 to 1, */
   anger: number
   /** and which way they look for that. */
@@ -237,6 +259,8 @@ export const createCrowd = (
     phone: () => Object3D
     /** A laptop for who works in the lobby, open and shut. */
     laptop: () => Laptop
+    /** A cup of coffee, from the middle of its underside. */
+    cup: () => Object3D
   }>,
   config: Config,
 ): Crowd => {
@@ -249,6 +273,8 @@ export const createCrowd = (
   const phoneOf = new Map<Figure, Object3D>()
   /** The laptop of each, seen only while they are down for work. */
   const laptopOf = new Map<Figure, Laptop>()
+  /** The cup of each, seen only while there is coffee in it. */
+  const cupOf = new Map<Figure, Object3D>()
   const unused: Figure[][] = looks.map(() => [])
   const group = new Group()
   const spares = new Group()
@@ -277,6 +303,9 @@ export const createCrowd = (
     const laptop = make.laptop()
     placeLaptop(figure, laptop)
     laptopOf.set(figure, laptop)
+    const cup = make.cup()
+    figure.mesh.add(cup)
+    cupOf.set(figure, cup)
     return figure
   }
   /** Someone who looks like this, and for a player all they work with too. */
@@ -335,13 +364,25 @@ export const createCrowd = (
       laptop.open.name = `${who.id}: laptop, open`
       laptop.shut.name = `${who.id}: laptop, shut`
     }
+    const cup = cupOf.get(figure)
+    if (cup) cup.name = `${who.id}: cup`
     const member: Member = {
       ...{ look, figure, actor: createActor(), seen, walked: 0 },
       ...{ isWalking: false, isLying: false, isKeyOut: false },
       ...{ isWorking: false, isSeated: false },
       isUnderQuilt: false,
-      ...{ isUp: 0, reads: 0, carries: 0, anger: 0, glance: 0 },
+      ...{
+        isUp: 0,
+        reads: 0,
+        carries: 0,
+        drinks: 0,
+        fills: 0,
+        sips: 0,
+        anger: 0,
+        glance: 0,
+      },
       ...{ tools, live: createLife(rhythmOf(who.id)) },
+      sitsWithCup: undefined,
       ...{ stood: undefined, goesDown: undefined, lay: 0 },
       ...{ heading: 0, wanted: 0, inRight: 0, last: -Infinity },
     }
@@ -478,6 +519,7 @@ export const createCrowd = (
       const reads =
         member.isSeated &&
         !isAtWork(person) &&
+        person.cup === undefined &&
         !isRising(person.doing) &&
         isReadingAt(rhythmOf(person.id), member.last)
       const over = isCalm ? 0 : TAKE_PHONE
@@ -543,6 +585,13 @@ export const createCrowd = (
   }
   const isPhoneSeen = ({ isUnderQuilt, isSeated, isUp, reads }: Member) =>
     (isUnderQuilt && Math.min(isUp, reads) > 0.5) || (isSeated && reads > 0.5)
+
+  /** Puts their cup in the right hand of someone, upright but for a sip. */
+  const placeCup = ({ mesh, handAt }: Figure, cup: Object3D, sip: number) => {
+    mesh.updateWorldMatrix(true, true)
+    mesh.worldToLocal(handAt("right", cup.position)).add(CUP_AT)
+    cup.rotation.x = -TIPPED * sip
+  }
 
   const showPerson = (
     who: Who,
@@ -733,10 +782,26 @@ export const createCrowd = (
     const lifts = reducedMotion ? 0 : TAKE_LAPTOP
     member.carries = nearing(member.carries, isCarrying ? 1 : 0, passed, lifts)
     if (lying) layDown(mesh, lying)
-    const isLookingRound = member.isSeated && member.reads === 0 && !hasLaptop
+    const hasCup = guest?.cup !== undefined
+    const isFilling = hasCup && guest.plan === "atMachine"
+    const drinksIn = reducedMotion ? 0 : TAKE_CUP
+    member.drinks = nearing(member.drinks, hasCup ? 1 : 0, passed, drinksIn)
+    if (!hasCup || !member.isSeated) member.sitsWithCup = undefined
+    else member.sitsWithCup ??= seconds
+    const { sitsWithCup = Infinity } = member
+    const isSipping = !reducedMotion && isSippingAt(seconds - sitsWithCup)
+    const lifted = reducedMotion ? 0 : LIFT_CUP
+    member.sips = nearing(member.sips, isSipping ? 1 : 0, passed, lifted)
+    // It is taken from where it was filled.
+    member.fills = nearing(member.fills, isFilling ? 1 : 0, passed, lifted)
+    const sip = smooth(member.sips)
+    const fills = smooth(member.fills)
+    const isLookingRound =
+      member.isSeated && member.reads === 0 && !hasLaptop && !hasCup
     const isAtRest =
       isLookingRound || (pose === "stand" && !isWalking && !reach && !lying)
-    const upheld = withLaptop(lying?.stance ?? stance, member.carries)
+    const laden = withLaptop(lying?.stance ?? stance, member.carries)
+    const upheld = withCup(laden, { share: member.drinks, sip, fills })
     const steady = sway ? swayed(upheld, sway) : upheld
     const isSinging =
       guest?.says !== undefined &&
@@ -744,6 +809,11 @@ export const createCrowd = (
       !reducedMotion
     const held = isSinging ? singing(steady, seconds) : steady
     figure.hold(member.live(held, isAtRest, seconds, reducedMotion))
+    const cup = cupOf.get(figure)
+    if (cup) {
+      cup.visible = hasCup
+      if (hasCup) placeCup(figure, cup, sip)
+    }
     const moment = { seconds: seconds + beat, isCalm: reducedMotion, job }
     member.tools?.show(isWalking ? null : toolAt(pose, moment))
     return mesh

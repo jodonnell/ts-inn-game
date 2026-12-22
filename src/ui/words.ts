@@ -424,6 +424,11 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       isThatToLieThere: ["Is that meant to be lying there?"],
       somebodyCouldTrip: ["Somebody could trip over that."],
       doesNobodyTidy: ["Does nobody tidy up here?"],
+      whatKindOfInn: ["No coffee?", "What kind of inn is this?"],
+      machineIsEmpty: ["Empty.", "Of course it is."],
+      onlyWantedOne: ["All I wanted was a cup of coffee…"],
+      smellsGood: ["Mmm, that smells good."],
+      justWhatINeeded: ["Ah, just what I needed."],
     },
     complaint: {
       bed: [
@@ -491,6 +496,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       leakFixedAtOnce:
         "The leak in their room was fixed right away, as promised.",
       lateTowel: "The towel they asked for came late, or not at all.",
+      noCoffee: "They came for a coffee, and the machine was empty.",
       madeUp: "Their room was made up while they were out.",
       notMadeUp: "Nobody made up their room while they were out.",
     },
@@ -896,6 +902,11 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       isThatToLieThere: ["¿Eso tiene que estar ahí tirado?"],
       somebodyCouldTrip: ["Alguien podría tropezar con eso."],
       doesNobodyTidy: ["¿Aquí nadie recoge nada?"],
+      whatKindOfInn: ["¿No hay café?", "¿Qué clase de posada es esta?"],
+      machineIsEmpty: ["Vacía.", "Cómo no."],
+      onlyWantedOne: ["Yo solo quería una taza de café…"],
+      smellsGood: ["Mmm, qué bien huele."],
+      justWhatINeeded: ["Ah, justo lo que necesitaba."],
     },
     complaint: {
       bed: [
@@ -963,6 +974,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       leakFixedAtOnce:
         "La gotera de su habitación se arregló enseguida, como se le prometió.",
       lateTowel: "La toalla que pidió llegó tarde o no llegó.",
+      noCoffee: "Quiso tomarse un café y la cafetera estaba vacía.",
       madeUp: "Arreglaron su habitación mientras estaba fuera.",
       notMadeUp: "Nadie arregló su habitación mientras estaba fuera.",
     },

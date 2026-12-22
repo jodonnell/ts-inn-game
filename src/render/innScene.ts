@@ -28,7 +28,7 @@ import {
   type World,
 } from "@/src/sim/world"
 import { areaOf } from "./areas"
-import { coffeeMachine } from "./coffee"
+import { coffeeMachine, cupInHand } from "./coffee"
 import { clockHands, clocksIn, handsAt } from "./clocks"
 import { createCrowd } from "./crowd"
 import { daylightAt } from "./daylight"
@@ -309,6 +309,7 @@ export const createInnScene = (
   const phoneShapes = phoneInHand()
   const laptopShapes = openLaptop()
   const shutShape = shutLaptop()
+  const cupShape = cupInHand()
   /** A laptop with its screen on. */
   const makeLaptop = (name: string, own = material) => {
     const laptop = meshOf(laptopShapes.laptop, name, own)
@@ -342,6 +343,7 @@ export const createInnScene = (
         open: makeLaptop("laptop, open"),
         shut: meshOf(shutShape, "laptop, shut"),
       }),
+      cup: () => meshOf(cupShape, "cup"),
     },
     config,
   )

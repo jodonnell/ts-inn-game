@@ -3,8 +3,8 @@ import { isStuck } from "./walking"
 import type { Furniture, Place, RoomMap, World } from "./world"
 
 /*
- * Where guests can sit down in the lobby: worked out from the furniture that is
- * there, once, as the world is built.
+ * Where guests can sit down in the lobby, and fetch a coffee: worked out from the
+ * furniture that is there, once, as the world is built.
  */
 
 type Facing = "south" | "east" | "north"
@@ -19,6 +19,9 @@ export type Seat = Readonly<{
   /** Where they sit down from, and stand once they have got up. */
   beside: Place
 }>
+
+/** The coffee machine of a room, and where who fetches a cup from it stands. */
+export type CoffeeSpot = Readonly<{ machine: string; beside: Place }>
 
 type Sat = Pick<Seat, "down" | "facing" | "beside">
 
@@ -81,4 +84,23 @@ export const seatsIn = (room: RoomMap, config: Config): readonly Seat[] => {
         : [{ id: `${kind}-${number}`, kind, ...sat }]
     }),
   )
+}
+
+/** Where the coffee machine of a room is, if there is one to stand beside. */
+export const coffeeIn = (
+  room: RoomMap,
+  config: Config,
+): CoffeeSpot | undefined => {
+  const machine = room.fixtures.find(({ type }) => type === "coffee")
+  if (!machine) return undefined
+  const { id, x, y, width, height } = machine
+  const off = config.playerHalfSize + 1
+  const middle = { x: x + width / 2, y: y + height / 2 }
+  // From its side, where nobody hides it who looks from the front
+  const beside = [
+    { x: x - off, y: middle.y },
+    { x: x + width + off, y: middle.y },
+    { x: middle.x, y: y + height + off },
+  ].find((spot) => !isStuck(spot, room, config))
+  return beside && { machine: id, beside }
 }

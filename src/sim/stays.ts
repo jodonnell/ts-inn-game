@@ -21,6 +21,7 @@ export type Reason =
   | "leak"
   | "leakFixedAtOnce"
   | "lateTowel"
+  | "noCoffee"
   | "madeUp"
   | "notMadeUp"
 
@@ -34,7 +35,7 @@ export type Stay = Readonly<{ stars: number; reasons: readonly Reason[] }>
 const causesOf = (guest: Guest, config: Config) => {
   const { room, asked, wrong, waited, disturbed, ignored, sawLitter } = guest
   const { woken = 0, wantedQuiet, lateTowel, madeUp, notMadeUp } = guest
-  const { heardSinging } = guest
+  const { heardSinging, noCoffee } = guest
   const { longWaitSteps, stars } = config
   const leakCosts = leakCostsOf(guest, config)
   // Every guest who may choose says this line, so it needn't be kept for each.
@@ -53,6 +54,7 @@ const causesOf = (guest: Guest, config: Config) => {
     [leakCosts > 0 && "leak", leakCosts * stars.leak],
     [isFixedAtOnce(guest, config) && "leakFixedAtOnce", stars.leakFixedAtOnce],
     [lateTowel === true && "lateTowel", stars.lateTowel],
+    [noCoffee === true && "noCoffee", stars.noCoffee],
     [madeUp === true && "madeUp", stars.madeUp],
     [notMadeUp === true && "notMadeUp", stars.notMadeUp],
   ]
@@ -103,9 +105,20 @@ export const starsOf = (guest: Guest, config: Config): number => {
 export const isOnOuting = ({ plan }: Pick<Guest, "plan">): boolean =>
   plan === "goOut" || plan === "out" || plan === "comeBack"
 
+/** Whether a guest fetches a coffee: on their way to the machine, or at it. */
+export const isFetchingCoffee = ({ plan }: Pick<Guest, "plan">): boolean =>
+  plan === "getCoffee" || plan === "atMachine"
+
 /** Whether a guest has come down to the lobby for a while, or is on the way. */
-export const isDownstairs = ({ plan }: Pick<Guest, "plan">): boolean =>
-  plan === "goSit" || plan === "sit" || plan === "goUp"
+export const isDownstairs = (guest: Pick<Guest, "plan">): boolean => {
+  const { plan } = guest
+  return (
+    isFetchingCoffee(guest) ||
+    plan === "goSit" ||
+    plan === "sit" ||
+    plan === "goUp"
+  )
+}
 
 /** Whether that is for a day's work there, and not only to sit. */
 export const isAtWork = (guest: Pick<Guest, "plan" | "shift">): boolean =>

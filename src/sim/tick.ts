@@ -1,6 +1,8 @@
 import { comeBack, goAway } from "./away"
 import { CONFIG, type Config } from "./config"
 import { payBill, stepCheckOuts } from "./checkingOut"
+import { minutesAt, playStepAt } from "./clock"
+import { holdOff, stepCoffee } from "./coffee"
 import { stepDays } from "./days"
 import { pressDoor, type DoorTap } from "./doors"
 import { disturbGuests, stepGuests } from "./guests"
@@ -261,11 +263,19 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
   const { players, phone } = settled
   const down = stepSitting(
     world,
-    { step, playFrom, players, phone, leaks: state.leaks, ...sleepers },
+    {
+      ...{ step, playFrom, players, phone, report: state.report },
+      ...{ leaks: state.leaks, ...sleepers },
+    },
     config,
   )
-  const days = stepDays(world, { step, playFrom, ...down }, config)
-  const { fixtures, leaks } = jobs
+  const { fixtures, ...served } = stepCoffee(
+    world,
+    { step, playFrom, ...down, fixtures: jobs.fixtures },
+    config,
+  )
+  const days = stepDays(world, { step, playFrom, ...served }, config)
+  const { leaks } = jobs
   const { guests: up, ...leaking } = stepLeaks(
     world,
     { ...settled, step, playFrom, fixtures, leaks, guests: days.guests },
@@ -316,5 +326,7 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
   const calling = { ...all, ...phoned }
   const wanting = { ...calling, guests: stepTowels(calling, config) }
   const turned = { ...wanting, guests: turnMeters(wanting, config) }
-  return stepReport(world, turned, config)
+  const told = stepReport(world, turned, config)
+  const minutes = minutesAt(playStepAt(told), config)
+  return { ...told, guests: holdOff(state, told, minutes, config) }
 }

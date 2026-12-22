@@ -4,6 +4,7 @@ import { CONFIG, type Config, type TimeRange } from "./config"
 import { walkTowards } from "./guests"
 import { ratesIn, traitsFor } from "./meters"
 import { soaked, trackMud } from "./mud"
+import { settleCravings } from "./coffee"
 import { isHereToParty, purposesFor, settleWork } from "./purposes"
 import { numberIn } from "./random"
 import type { GameState, Guest } from "./state"
@@ -145,7 +146,7 @@ export const openingOf = (
   const rained = soaked(config, random)
   const { guest, mud } = walkedIn(world, { ...dry, ...rained.soaked }, config)
   const settled = settleWork([guest, ...sleepers], rained.random, config)
-  return { ...settled, mud }
+  return { ...settleCravings(settled.guests, settled.random, config), mud }
 }
 
 /**

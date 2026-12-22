@@ -30,14 +30,15 @@ const guestFor = ({ guests }: GameState, purpose: PurposeId) =>
 
 /**
  * A new game with only those who slept there, who stay for long, and no leak. Who is
- * here for work goes out to it: working.test.ts has those who do it in the lobby.
+ * here for work goes out to it: working.test.ts has those who do it in the lobby. Nobody
+ * wants a coffee: coffee.test.ts has those who do.
  */
 const longStay = (seed: number): GameState => {
   const game = createGame(world, { seed, players: ["ann", "bob"] })
   const guests = game.guests
     .filter(({ wasHere }) => wasHere)
-    .map(({ worksHere: _, ...guest }) => {
-      void _
+    .map(({ worksHere: _, craving: __, ...guest }) => {
+      void [_, __]
       return { ...guest, checksOut: 9, alarm: 9 * DAY }
     })
   const leaks = Object.fromEntries(

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
 import { DIALOGUE } from "@/src/sim/dialogue"
 import { OUTBURSTS, stillThereAfter } from "@/src/sim/intruding"
+import { NO_COFFEE, PRAISES } from "@/src/sim/coffee"
 import { MINDS } from "@/src/sim/minding"
 import { REMARKS } from "@/src/sim/passingBy"
 import { SONG, WOKEN_BY_SONG } from "@/src/sim/singing"
@@ -32,6 +33,7 @@ describe("the dialogue", () => {
       ...["asksForTowel", "getsTowel", "getsTowelLate"],
       ...["findsRoomMadeUp", "findsRoomNotMadeUp"],
       ...MINDS,
+      ...[...NO_COFFEE, ...PRAISES],
       ...["checksOut", "checksOutAgain", "leavesKey"],
       // In place of a plain goodbye
       ...["goodbyeHappy", "goodbyeUnhappy"],

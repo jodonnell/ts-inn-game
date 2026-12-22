@@ -80,9 +80,11 @@ export const minutesToWalk = (
   from: Place,
   to: Place,
   { riseSteps, guestSpeed, stepsPerDay }: Config,
+  /** How far they walk in a step, if it isn't as far as others. */
+  pace = guestSpeed,
 ): number => {
   const far = Math.abs(to.x - from.x) + Math.abs(to.y - from.y)
-  const steps = riseSteps + far / guestSpeed
+  const steps = riseSteps + far / pace
   return Math.ceil((steps * MINUTES_PER_DAY) / stepsPerDay)
 }
 

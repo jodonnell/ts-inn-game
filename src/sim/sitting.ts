@@ -1,7 +1,14 @@
 import { isUpset } from "./beds"
+import {
+  isMachineFree,
+  minutesByMachine,
+  wantsCoffee,
+  withoutCup,
+} from "./coffee"
 import { dayOf, MINUTES_PER_DAY, minutesAt, playStepAt } from "./clock"
 import type { Config } from "./config"
 import { getUp, headOut } from "./days"
+import { paceOf } from "./hangovers"
 import { isKeptByLeak } from "./leaks"
 import { bedtimeOf } from "./meters"
 import { numberIn, randomBelow } from "./random"
@@ -20,11 +27,20 @@ import type { World } from "./world"
  *
  * Those who work from the lobby do it there for most of a workday, with a break or
  * two up in their room. They go by the same rules, but as soon as it is time.
+ *
+ * Who wants a coffee goes down for that, and fetches it on the way: see coffee.ts.
  */
 
 type Around = Pick<
   GameState,
-  "step" | "playFrom" | "players" | "guests" | "leaks" | "phone" | "random"
+  | "step"
+  | "playFrom"
+  | "players"
+  | "guests"
+  | "leaks"
+  | "phone"
+  | "random"
+  | "report"
 >
 
 /** Whether somebody is to be down at work now, but for breaks. */
@@ -50,26 +66,33 @@ const latestIn = (
     dayOf(now, config) * MINUTES_PER_DAY + config.traits[trait].evening
   const due = Math.min(evening, bedtimeOf(guest, config), outing?.at ?? evening)
   const up = world.guestRooms[room].guestDestination
-  const latest = due - backBefore - minutesToWalk(beside, up, config)
+  const latest =
+    due - backBefore - minutesToWalk(beside, up, config, paceOf(guest, config))
   return Math.min(latest, shift?.until ?? latest)
 }
 
-/** Whether somebody has the time to walk to this seat, and sit there for a while. */
+/**
+ * Whether somebody has the time to walk to this seat, and sit there for a while: or
+ * for as long as they drink, if they fetch a coffee on the way.
+ */
 const hasTimeFor = (
   world: World,
   guest: Guest,
   seat: Seat,
   now: number,
   config: Config,
+  isForCoffee = false,
 ): boolean => {
-  const takes = minutesToWalk(guest.place, seat.beside, config)
-  const until = now + takes + config.lobby.lasts.from
+  const takes = isForCoffee
+    ? minutesByMachine(world, guest, seat, config)
+    : minutesToWalk(guest.place, seat.beside, config, paceOf(guest, config))
+  const { lasts } = isForCoffee && !guest.shift ? config.coffee : config.lobby
+  const until = now + takes + lasts.from
   return until <= latestIn(world, guest, seat, now, config)
 }
 
 /**
- * Whether somebody may leave their room for a while: they are up for the day and
- * well, stay on, and neither wait for something there nor talk to anybody, also on
+ * Whether somebody may leave their room for a while: they are up for the day, stay on, and neither wait for something there nor talk to anybody, also on
  * the phone.
  */
 const isFree = (
@@ -78,7 +101,7 @@ const isFree = (
   now: number,
   config: Config,
 ): boolean => {
-  const { id, checksOut, decided, abed, hungover, wants } = guest
+  const { id, checksOut, decided, abed, wants } = guest
   const today = dayOf(now, config)
   const isCalling =
     phone.rings?.by === id || players.some(({ talk }) => talk?.guest === id)
@@ -86,7 +109,6 @@ const isFree = (
     today < checksOut &&
     decided === today &&
     !abed &&
-    !hungover &&
     !wants &&
     !isCalling &&
     !isKeptByLeak(leaks, guest)
@@ -118,7 +140,7 @@ const withoutSeat = ({ seat: _, ...guest }: Guest): Guest => {
 
 type Drawn = Readonly<{ guest: Guest; random: number }>
 
-/** Somebody who has a seat, and is about to leave their room for it. */
+/** Somebody who has a seat, and is about to leave their room for it, or a coffee first. */
 const setOff = (
   world: World,
   around: Around,
@@ -129,16 +151,26 @@ const setOff = (
 ): Guest => {
   // They calm down first, and then see whether there is still time.
   if (isUpset(guest.doing)) return guest
-  return isFree(around, guest, now, config) &&
+  if (!isFree(around, guest, now, config)) return withoutSeat(guest)
+  const isForCoffee =
+    wantsCoffee(world, around, guest, now, config) &&
+    isMachineFree(world, around, guest, now, config) &&
+    hasTimeFor(world, guest, seat, now, config, true)
+  // With a hangover they go for nothing else.
+  const isForSeat =
+    !isForCoffee &&
+    !guest.hungover &&
     hasTimeFor(world, guest, seat, now, config)
-    ? { ...headOut(guest, "goSit"), seat: seat.id }
+  return isForCoffee || isForSeat
+    ? { ...headOut(guest, isForCoffee ? "getCoffee" : "goSit"), seat: seat.id }
     : withoutSeat(guest)
 }
 
 /**
  * Somebody who is done with what they did in their room, and may go down next.
  * Whether they do, and to which seat, is only drawn if they can. Who is to work there
- * goes whenever they can, and not before.
+ * goes whenever they can, and not before. Who wants a coffee goes for that, also from
+ * their desk. While somebody else does, they wait for it, but not with their work.
  */
 const mayGoDown = (
   world: World,
@@ -153,14 +185,24 @@ const mayGoDown = (
     (doing === "reading" || doing === "working") &&
     busyUntil !== undefined &&
     now >= busyUntil
-  if (!isDone || !isFree(around, guest, now, config)) return { guest, random }
+  const wants = wantsCoffee(world, around, guest, now, config)
+  if (!isDone && !(wants && doing === "working")) return { guest, random }
+  if (!isFree(around, guest, now, config)) return { guest, random }
   if (guest.shift && !isWorkTime(guest, now)) return { guest, random }
-  const seats = seatsFor(world, guest, around.guests, config).filter((seat) =>
-    hasTimeFor(world, guest, seat, now, config),
+  const free = seatsFor(world, guest, around.guests, config)
+  const forCoffee = free.filter(
+    (seat) => wants && hasTimeFor(world, guest, seat, now, config, true),
   )
+  const isNext =
+    forCoffee.length > 0 && isMachineFree(world, around, guest, now, config)
+  if (!isNext && (!isDone || (forCoffee.length > 0 && !guest.shift)))
+    return { guest, random }
+  const seats = isNext
+    ? forCoffee
+    : free.filter((seat) => hasTimeFor(world, guest, seat, now, config))
   if (seats.length === 0) return { guest, random }
   let next = random
-  if (!guest.shift) {
+  if (!guest.shift && !isNext) {
     const chance = randomBelow(random, 100)
     next = chance.random
     if (chance.value >= config.lobby.percent) return { guest, random: next }
@@ -174,8 +216,9 @@ const mayGoDown = (
 }
 
 /**
- * Until when somebody sits there who has just sat down. Who works has a break then,
- * unless too little of their time would be left after it.
+ * Until when somebody sits there who has just sat down. Who has a coffee stays until
+ * they have drunk it. Who works has a break then, unless too little of their time would
+ * be left after it.
  */
 const sitsUntil = (
   world: World,
@@ -187,6 +230,10 @@ const sitsUntil = (
 ): Readonly<{ until: number; random: number }> => {
   const { lobby, worksHere } = config
   const latest = latestIn(world, guest, seat, now, config)
+  // With a hangover they are only there for that.
+  const { cup = guest.hungover && Math.floor(now) } = guest
+  if (cup !== undefined && !guest.shift)
+    return { until: Math.max(0, Math.min(cup, latest)), random }
   const lasts = guest.shift ? worksHere.works : lobby.lasts
   const drawn = numberIn(lasts, random)
   const until = Math.min(Math.floor(now) + drawn.value, latest)
@@ -218,7 +265,9 @@ const sitOn = (
   if (now < busyUntil) return { guest, random }
   // To go on with their day from there, once they are back
   return {
-    guest: { ...others, plan: "goUp", doing: getUp("seat", "toBed") },
+    guest: withoutCup({
+      ...{ ...others, plan: "goUp", doing: getUp("seat", "toBed") },
+    }),
     random,
   }
 }

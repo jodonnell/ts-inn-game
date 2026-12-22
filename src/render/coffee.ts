@@ -3,6 +3,7 @@ import {
   BRASS,
   block,
   glazed,
+  join,
   polished,
   spindle,
   varnished,
@@ -98,6 +99,34 @@ const cupboard = ({ x: left, z: north, width, depth }: Area) => {
     ]),
   ]
 }
+
+/** One of its cups for a hand to hold, full, from the middle of its underside. */
+export const cupInHand = (): BufferGeometry =>
+  join([
+    glazed(
+      spindle(
+        { x: 0, z: 0 },
+        [
+          [0, 0],
+          [0.036, 0],
+          [0.06, 0.09],
+          [0.05, 0.09],
+          [0.046, 0.075],
+        ],
+        ...([CHINA, 14] as const),
+      ),
+    ),
+    glazed(
+      spindle(
+        { x: 0, z: 0 },
+        [
+          [0.047, 0.075],
+          [0, 0.075],
+        ],
+        ...([COFFEE, 14] as const),
+      ),
+    ),
+  ])
 
 const cup = (x: number, z: number) =>
   glazed(

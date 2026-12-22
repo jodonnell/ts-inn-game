@@ -9,7 +9,7 @@ import { moodOf } from "@/src/sim/personalities"
 import { isOnPhone } from "@/src/sim/phone"
 import type { GameState, Guest, Player } from "@/src/sim/state"
 import { counterOf, isAtFrontDesk, isSaidBy } from "@/src/sim/talking"
-import type { Point, Rect, World } from "@/src/sim/world"
+import { roomAt, type Point, type Rect, type World } from "@/src/sim/world"
 import type { PoseName } from "./poses"
 import type { Side } from "./stance"
 
@@ -174,6 +174,17 @@ const doneByGuest = (
     const scolds = isShouting ? "scold" : "cross"
     const pose = isStart && since < STARTLED_SECONDS ? "jolt" : scolds
     return { ...STANDING, pose, towards }
+  }
+  if (plan === "atMachine") {
+    const machine = world.rooms[roomAt(world, place)].fixtures.find(
+      (fixture) => fixture.id === world.coffee?.machine,
+    )
+    const pose = guest.cup === undefined ? "cross" : "fillCup"
+    return {
+      ...STANDING,
+      pose,
+      towards: machine ? edgeOf(machine, place) : null,
+    }
   }
   if (isAtFrontDesk(guest)) {
     const isCross = plan === "complain" || moodOf(guest, config) !== "calm"

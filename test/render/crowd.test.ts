@@ -20,6 +20,7 @@ const makeCrowd = () => {
       tools: () => ({ mop: part(), handle: part() }),
       phone: part,
       laptop: () => ({ open: part(), shut: part() }),
+      cup: part,
     },
     CONFIG,
   )

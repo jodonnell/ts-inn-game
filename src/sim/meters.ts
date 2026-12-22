@@ -27,6 +27,12 @@ export type Rates = Readonly<{ rises: number; falls: number }>
 export type Meter = Rates &
   Readonly<{ level: number; at: number; isFalling: boolean }>
 
+/**
+ * How high something was that only ever rises, until it is over: as for a coffee,
+ * which one doesn't want any more once they have had it.
+ */
+export type Craving = Pick<Meter, "level" | "at" | "rises">
+
 /** The rates that a guest has for good, drawn from what is usual for them. */
 export const ratesIn = (
   { rises, falls }: Readonly<Record<keyof Rates, TimeRange>>,
@@ -39,7 +45,7 @@ export const ratesIn = (
 
 /** How high a meter is at some time: from nothing to all of it. */
 export const levelAt = (
-  { level, at, rises, falls, isFalling }: Meter,
+  { level, at, rises, falls = 0, isFalling = false }: Craving & Partial<Meter>,
   now: number,
   full: number,
 ): number => {
@@ -86,6 +92,21 @@ export const tirednessAt = (
   const minutes = eveningMinutes(guest, tired.at, Math.floor(now), config)
   const day = levelAt(tired, now - minutes, Math.max(tired.level, byDay))
   return Math.min(full, day + (tired.rises + evening) * minutes)
+}
+
+/** How tired somebody is after a cup of coffee: a little less, unless they are rested. */
+export const refreshed = (
+  guest: Someone,
+  now: number,
+  config: Config,
+): Meter => {
+  const level = tirednessAt(guest, now, config)
+  const least = Math.min(level, config.tiredness.restedAt)
+  return {
+    ...guest.tired,
+    ...{ level: Math.max(least, level - config.coffee.wakes) },
+    at: Math.floor(now),
+  }
 }
 
 /** When somebody who is awake will go to bed, in whole minutes. */

@@ -16,7 +16,8 @@ import {
 import { tick } from "@/src/sim/tick"
 import { buildWorld, middleOf } from "@/src/sim/world"
 import { inRoom } from "../places"
-import { guestIn, morning, untilSo } from "./downstairs"
+import { MACHINE, wanting } from "./coffeeTime"
+import { guestIn, morning, NEVER, untilSo } from "./downstairs"
 import { towelsOf } from "./towelsOf"
 import { partyNight, singerOf } from "./party"
 import { fitting } from "./tired"
@@ -1366,6 +1367,88 @@ describe("somebody who works in the lobby", () => {
     ],
   ])("is refused who %s", (_, state, change) => {
     expect(isTaken(state, change)).toBe(false)
+  })
+})
+
+describe("somebody who fetches a coffee", () => {
+  const planIs = (plan: Guest["plan"]) => (state: GameState) =>
+    guestIn(state).plan === plan
+  const start = wanting(2)
+  const goes = untilSo(start, planIs("getCoffee"), NEVER).at(-1)!
+  const there = untilSo(goes, planIs("atMachine"), NEVER).at(-1)!
+  const gets = tick(realInn, there, {}, NEVER)
+  const sits = untilSo(gets, planIs("sit"), NEVER).at(-1)!
+  const goesUp = untilSo(sits, planIs("goUp"), NEVER).at(-1)!
+  const isTaken = (state: GameState, change: Partial<Guest> = {}) => {
+    const guests = state.guests.map((each) => ({ ...each, ...change }))
+    return stateOf(copy({ ...state, guests }), realInn) !== null
+  }
+
+  it("is taken all the way, also once they have found none", () => {
+    for (const each of [start, goes, there, gets, sits, goesUp]) {
+      expect(isTaken(each)).toBe(true)
+      expect(isTaken(each, { noCoffee: true })).toBe(true)
+    }
+  })
+
+  it("is taken all the way with a hangover too, but not to sit without a wish for one", () => {
+    const ill = { purpose: "party", hungover: true } as const
+    for (const each of [start, goes, there, gets, sits, goesUp])
+      expect(isTaken(each, ill)).toBe(true)
+    expect(isTaken(sits, { ...ill, cup: undefined, craving: undefined })).toBe(
+      false,
+    )
+  })
+
+  const craving = guestIn(start).craving!
+  const { rises } = CONFIG.coffee
+  it.each<[string, GameState, Partial<Guest>]>([
+    ["drinks none", goes, { craving: undefined }],
+    ["drinks none, but has a cup", sits, { craving: undefined }],
+    [
+      "minds that there is none, and drinks none",
+      start,
+      {
+        ...{ craving: undefined, noCoffee: true },
+      },
+    ],
+    ["goes to no seat after it", goes, { seat: undefined }],
+    ["goes to it and does something", goes, { doing: "sitting" }],
+    ["fills a cup elsewhere", there, { place: realInn.desk }],
+    ["has a cup before they get there", goes, { cup: 700 }],
+    ["takes it up to their room", goesUp, { cup: 700 }],
+    ["has half a minute left in it", sits, { cup: 700.5 }],
+    ["wants it too much", start, { craving: { ...craving, level: 100_001 } }],
+    ["wants it from later on", start, { craving: { ...craving, at: 601 } }],
+    ["wants it at no rate", start, { craving: { ...craving, rises: 0 } }],
+    ["wants it too fast", start, { craving: { ...craving, rises: rises.to } }],
+  ])("is refused who %s", (_, state, change) => {
+    expect(isTaken(state, change)).toBe(false)
+  })
+
+  it("is refused with another who fetches one at once", () => {
+    const [guest] = there.guests
+    const seat = realInn.seats.find(({ id }) => id !== guest.seat)!.id
+    const other = { ...guest, id: "other", seat }
+    const both = { ...there, guests: [guest, other] }
+    expect(stateOf(copy(both), realInn)).toBeNull()
+  })
+
+  it("is served by a machine with some cups gone, but not all, nor by a bed", () => {
+    const isFine = (id: string, fixture: object) =>
+      stateOf(
+        copy({ ...start, fixtures: { ...start.fixtures, [id]: fixture } }),
+        realInn,
+      ) !== null
+    const { cups } = CONFIG.coffee
+    const full = { done: true, work: 0 }
+    expect(isFine(MACHINE, { ...full, used: 1 })).toBe(true)
+    expect(isFine(MACHINE, { ...full, used: cups - 1 })).toBe(true)
+    for (const used of [0, cups, 1.5])
+      expect(isFine(MACHINE, { ...full, used })).toBe(false)
+    expect(isFine(MACHINE, { done: false, work: 0, used: 1 })).toBe(false)
+    expect(isFine("bed-1", full)).toBe(true)
+    expect(isFine("bed-1", { ...full, used: 1 })).toBe(false)
   })
 })
 

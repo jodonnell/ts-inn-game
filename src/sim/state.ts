@@ -1,7 +1,7 @@
 import type { PersonalityId, PurposeId, TraitId } from "./config"
 import type { KindWordId, LineId, PromiseId, SaidId } from "./dialogue"
 import type { Outburst } from "./intruding"
-import type { Meter } from "./meters"
+import type { Craving, Meter } from "./meters"
 import { openingOf } from "./opening"
 import { seedRandom } from "./random"
 import type { Stay } from "./stays"
@@ -62,6 +62,8 @@ export type FixtureState = Readonly<{
   done: boolean
   /** How many steps of work it has had towards being done, or 0 once it is. */
   work: number
+  /** How many cups are gone from a coffee machine. It is missing if none are. */
+  used?: number
 }>
 
 /** Mud on the floor, to clean away. It never blocks walking. */
@@ -202,6 +204,20 @@ export type Guest = Readonly<{
   /** How tired they are. It rises while they are awake, and falls while they sleep. */
   tired: Meter
   /**
+   * How much they want a coffee: see coffee.ts. It rises until they have one. It is
+   * missing for who drinks none.
+   */
+  craving?: Craving
+  /**
+   * Until when there is any in the cup in their hand, in minutes since the game's
+   * first midnight. It is missing if they have none.
+   */
+  cup?: number
+  /**
+   * They came for a coffee, and there was none. It is missing until then, and stays.
+   */
+  noCoffee?: true
+  /**
    * They have been to a party, and come back from it, sleep it off or have a
    * headache. It is missing otherwise, and again from the afternoon on.
    */
@@ -239,7 +255,8 @@ export type Guest = Readonly<{
    * the desk and complain there, until they are given another room or told that
    * theirs is ready, and walk again. They may go out for a while: down to the
    * street, away, and back to their room to stay on: see outings.ts. Or down to a
-   * seat in the lobby, to sit there, and up again: see sitting.ts. On their last
+   * seat in the lobby, to sit there, and up again: see sitting.ts. On the way there
+   * they may fetch a coffee from the machine: see coffee.ts. On their last
    * morning they bring their key down to the desk and check out there. They leave
    * once they have, or if nobody answers them at all for too long, before they have
    * a room.
@@ -252,6 +269,8 @@ export type Guest = Readonly<{
     | "goOut"
     | "out"
     | "comeBack"
+    | "getCoffee"
+    | "atMachine"
     | "goSit"
     | "sit"
     | "goUp"
@@ -274,7 +293,8 @@ export type Guest = Readonly<{
   /**
    * Until when a guest who is awake goes on with what they do, in minutes since
    * the game's first midnight: see days.ts. Behind their door, it is until when
-   * they wait to shout about a leak. While they are out, it is until when. It is
+   * they wait to shout about a leak. At the coffee machine, it is until when they
+   * stand there. While they are out, it is until when. It is
    * missing while they sleep, and until they have been awake in bed.
    */
   busyUntil?: number

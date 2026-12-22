@@ -26,7 +26,7 @@ All words are in English and Spanish.
       take the same seat.
 - [x] 4 **Some work there.** Some of those who are here for work do it from the lobby rather than go out: they bring a
       laptop, and stay for most of the day.
-- [ ] 5 **They fetch a cup of coffee.** Guests come for coffee from the lobby's machine, mostly in the morning, and drink it
+- [x] 5 **They fetch a cup of coffee.** Guests come for coffee from the lobby's machine, mostly in the morning, and drink it
       in a seat. If nobody has filled the machine there is none, and they mind. How much they want one is a meter too,
       and a cup makes them a little less tired.
 - [ ] 6 **A routine for the whole day.** Their meters, such as how tired they are, how much they want coffee and how

@@ -8,6 +8,7 @@ import {
   type LineId,
 } from "@/src/sim/dialogue"
 import { OUTBURSTS } from "@/src/sim/intruding"
+import { NO_COFFEE, PRAISES } from "@/src/sim/coffee"
 import { MINDS } from "@/src/sim/minding"
 import type { Wrong } from "@/src/sim/state"
 import { SONG, WOKEN_BY_SONG } from "@/src/sim/singing"
@@ -47,8 +48,8 @@ describe.each(LOCALES)("the words in %s", (locale) => {
       ...lineIds.map((id) => words.line(id, ABOUT)),
       ...choiceIds.map((id) => words.choice(id, OTHER)),
     ]
-    expect(all).toHaveLength(85)
-    expect(new Set(all).size).toBe(85)
+    expect(all).toHaveLength(90)
+    expect(new Set(all).size).toBe(90)
     // A missing one would show its key.
     for (const text of all) expect(text).toMatch(/^\S.+[.?!♪…]$/)
   })
@@ -354,6 +355,27 @@ it("has a guest who minds what lies on the floor say so", () => {
     "¿Eso tiene que estar ahí tirado?",
     "Alguien podría tropezar con eso.",
     "¿Aquí nadie recoge nada?",
+  ])
+})
+
+it("has a guest speak of the coffee, or that there is none", () => {
+  const said = (locale: "en" | "es") =>
+    [...NO_COFFEE, ...PRAISES].map((line) =>
+      createWords(locale).line(line, ABOUT),
+    )
+  expect(said("en")).toEqual([
+    "No coffee? What kind of inn is this?",
+    "Empty. Of course it is.",
+    "All I wanted was a cup of coffee…",
+    "Mmm, that smells good.",
+    "Ah, just what I needed.",
+  ])
+  expect(said("es")).toEqual([
+    "¿No hay café? ¿Qué clase de posada es esta?",
+    "Vacía. Cómo no.",
+    "Yo solo quería una taza de café…",
+    "Mmm, qué bien huele.",
+    "Ah, justo lo que necesitaba.",
   ])
 })
 
@@ -740,6 +762,7 @@ describe.each([
       "The ceiling of their room leaked.",
       "The leak in their room was fixed right away, as promised.",
       "The towel they asked for came late, or not at all.",
+      "They came for a coffee, and the machine was empty.",
       "Their room was made up while they were out.",
       "Nobody made up their room while they were out.",
     ],
@@ -778,6 +801,7 @@ describe.each([
       "Había una gotera en su habitación.",
       "La gotera de su habitación se arregló enseguida, como se le prometió.",
       "La toalla que pidió llegó tarde o no llegó.",
+      "Quiso tomarse un café y la cafetera estaba vacía.",
       "Arreglaron su habitación mientras estaba fuera.",
       "Nadie arregló su habitación mientras estaba fuera.",
     ],
@@ -818,7 +842,8 @@ describe.each([
           "ignored",
           "sawLitter",
         ],
-        ...["leak", "leakFixedAtOnce", "lateTowel", "madeUp", "notMadeUp"],
+        ...["leak", "leakFixedAtOnce", "lateTowel", "noCoffee"],
+        ...["madeUp", "notMadeUp"],
       ] as const
       expect(all.map(words.reason)).toEqual(reasons)
       expect([2, 1].map(words.stars)).toEqual(stars)

@@ -11,7 +11,8 @@ import { createGame, type GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { quietInn } from "../quietInn"
 import { at, DAY, fridayNight, until } from "../sim/saturday"
-import { morning as quietMorning } from "../sim/downstairs"
+import { cupsIn, MACHINE, wanting } from "../sim/coffeeTime"
+import { morning as quietMorning, NEVER, untilSo } from "../sim/downstairs"
 import { partyNight, singerOf } from "../sim/party"
 import { towelsOf } from "../sim/towelsOf"
 import { playTogether } from "./stories"
@@ -62,7 +63,7 @@ const numbers = () => {
   const { longWaitSteps, reportSteps, closeSteps, answerSteps } = CONFIG
   const { replySteps, personalities, running, backToSleepMinutes } = CONFIG
   const { riseSteps, leak, phone, towel, mudPatches, hallMud, minds } = CONFIG
-  const { tiredness, traits, purposes, hangover, singing } = CONFIG
+  const { tiredness, traits, purposes, hangover, singing, coffee } = CONFIG
   const patience = Object.entries(personalities).map(([id, each]) => [
     id,
     each.patience,
@@ -73,7 +74,8 @@ const numbers = () => {
     hallMudAlong: hallMud.along,
     ...{ reportSteps, closeSteps, answerSteps, replySteps },
     ...{ backToSleepMinutes, riseSteps },
-    full: tiredness.full,
+    ...{ full: tiredness.full, craves: [coffee.full, coffee.rises] },
+    cups: coffee.cups,
     hangoverUntil: hangover.until,
     singsAgainAfter: singing.again.after,
     purposes: Object.keys(purposes),
@@ -126,6 +128,7 @@ const SHAPE = [
   "fixtures.bed-5.done: boolean",
   "fixtures.bed-5.work: number",
   "fixtures.coffee-machine.done: boolean",
+  "fixtures.coffee-machine.used: number",
   "fixtures.coffee-machine.work: number",
   "guests[].abed: boolean",
   "guests[].alarm: number",
@@ -135,6 +138,10 @@ const SHAPE = [
   "guests[].cameOn: number",
   "guests[].checkOutAt: number",
   "guests[].checksOut: number",
+  "guests[].craving.at: number",
+  "guests[].craving.level: number",
+  "guests[].craving.rises: number",
+  "guests[].cup: number",
   "guests[].decided: number",
   "guests[].disturbed: boolean",
   "guests[].doing.from: string",
@@ -157,6 +164,7 @@ const SHAPE = [
   "guests[].madeUp: boolean",
   "guests[].moved: boolean",
   "guests[].mudLeft: number",
+  "guests[].noCoffee: boolean",
   "guests[].notMadeUp: boolean",
   "guests[].outing.at: number",
   "guests[].outing.lasts: number",
@@ -227,10 +235,6 @@ const SHAPE = [
   "litter.pillow-1.room: string",
   "litter.pillow-1.x: number",
   "litter.pillow-1.y: number",
-  "litter.room-1-bottle.kind: string",
-  "litter.room-1-bottle.room: string",
-  "litter.room-1-bottle.x: number",
-  "litter.room-1-bottle.y: number",
   "litter.room-1-towels.kind: string",
   "litter.room-1-towels.room: string",
   "litter.room-1-towels.x: number",
@@ -239,18 +243,10 @@ const SHAPE = [
   "litter.room-1-tray.room: string",
   "litter.room-1-tray.x: number",
   "litter.room-1-tray.y: number",
-  "litter.room-3-towels.kind: string",
-  "litter.room-3-towels.room: string",
-  "litter.room-3-towels.x: number",
-  "litter.room-3-towels.y: number",
-  "litter.room-3-tray.kind: string",
-  "litter.room-3-tray.room: string",
-  "litter.room-3-tray.x: number",
-  "litter.room-3-tray.y: number",
-  "litter.room-4-pillow.kind: string",
-  "litter.room-4-pillow.room: string",
-  "litter.room-4-pillow.x: number",
-  "litter.room-4-pillow.y: number",
+  "litter.room-4-bottle.kind: string",
+  "litter.room-4-bottle.room: string",
+  "litter.room-4-bottle.x: number",
+  "litter.room-4-bottle.y: number",
   "litter.room-4-towels.kind: string",
   "litter.room-4-towels.room: string",
   "litter.room-4-towels.x: number",
@@ -527,16 +523,28 @@ it("has a new version whenever older saves may not fit any more", () => {
   const shift = { from: 600, until: 1000 }
   const works = { purpose: "work", worksHere: true, shift } as const
   const atWork = quietMorning({ change: works })
+  // One fetches a coffee, and another finds none.
+  const coffees = [2, 0].flatMap((cups) =>
+    untilSo(
+      wanting(cups),
+      ({ guests: [{ plan }] }) => plan === "goSit",
+      NEVER,
+    ).filter((state, i, all) => {
+      const plan = all[i - 1]?.guests[0].plan
+      return state.guests[0].plan !== plan || i === all.length - 1
+    }),
+  )
+  expect(coffees.map(cupsIn)).toContain(1)
   const sung = [singer, hush(), hush(CONFIG.singing.again.after.from), woken]
   const states = [
-    ...[atWork, ...sung],
+    ...[atWork, ...coffees, ...sung],
     ...[muddy, kind, angry, bothered, leaving, ...finds],
     ...[ringing, called[0], known, late, ...minded, shouts.at(-1)!, told],
     ...[askedToSkip(), ...together, unemptied],
     ...[...morning, ...outing].filter((_, i) => i % 10 === 0),
     ...[morning.at(-1)!, outing.at(-1)!],
   ]
-  const { guestRooms, desk, counter, wayOut, seats } = innWorld
+  const { guestRooms, desk, counter, wayOut, seats, coffee } = innWorld
   expect(
     {
       version: SAVE_VERSION,
@@ -547,6 +555,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       rooms: rooms(),
       ...{ guestRooms: Object.keys(guestRooms), desk, counter, wayOut },
       seats: seats.map(({ id }) => id),
+      coffee,
     },
     "Would an older save be refused now, or does a save say something in " +
       "another way? Or would somebody in it be stuck in a wall or furniture, or " +
@@ -556,7 +565,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 44,
+    version: 45,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -570,6 +579,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       ...["settee-1", "settee-2", "armchair-1", "armchair-2"],
       ...["games-1", "games-2"],
     ],
+    coffee: { machine: MACHINE, beside: { x: 206399, y: 52800 } },
     lines: [
       "asksForTowel",
       "asksIfReady",
@@ -604,6 +614,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "isMiserable",
       "isNoBother",
       "isThatToLieThere",
+      "justWhatINeeded",
       "leak",
       "leakFixed",
       "leakFixedAtOnce",
@@ -611,11 +622,13 @@ it("has a new version whenever older saves may not fit any more", () => {
       "leaveMeAlone",
       "leavesKey",
       "longsToLeave",
+      "machineIsEmpty",
       "needsRoom",
       "needsRoomAgain",
       "needsRoomAngry",
       "needsRoomImpatient",
       "notTooLong",
+      "onlyWantedOne",
       "pleaseHurry",
       "reassigned",
       "regretsComing",
@@ -630,6 +643,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "singsOn",
       "singsSoftly",
       "singsSoftlyOn",
+      "smellsGood",
       "somebodyCouldTrip",
       "stillThere",
       "tellsOfLeak",
@@ -638,6 +652,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "turnedAway",
       "waitsForKey",
       "whatAreYouDoing",
+      "whatKindOfInn",
       "whyStillHere",
       "willLookAgain",
       "willWait",
@@ -645,7 +660,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "willWaitUntilReady",
     ],
     numbers: {
-      full: 100_000,
+      ...{ full: 100_000, craves: [100_000, { from: 110, to: 230 }], cups: 6 },
       hangoverUntil: 16 * 60,
       purposes: ["work", "vacation", "party", "rest"],
       // By trait: how fast they tire, and rest
@@ -690,10 +705,12 @@ it("has a new version whenever older saves may not fit any more", () => {
       unitsPerTile: 3200,
     },
     plans: [
+      "atMachine",
       "bringKey",
       "checkOut",
       "comeBack",
       "complain",
+      "getCoffee",
       "goOut",
       "goSit",
       "goUp",

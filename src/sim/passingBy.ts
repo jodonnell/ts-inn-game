@@ -38,6 +38,7 @@ export const isOnAWalk = ({ plan }: Pick<Guest, "plan">): boolean =>
   plan === "bringKey" ||
   plan === "goOut" ||
   plan === "comeBack" ||
+  plan === "getCoffee" ||
   plan === "goSit" ||
   plan === "goUp" ||
   plan === "leave"
@@ -91,6 +92,7 @@ const endOf = (
   world: World,
   { plan, room, seat }: Guest,
 ): Place | undefined => {
+  if (plan === "getCoffee") return world.coffee?.beside
   if (plan === "goSit") return seatWith(world, seat)?.beside
   if (plan === "leave" || plan === "goOut") return world.wayOut
   if (plan === "bringKey") return world.desk
@@ -145,7 +147,7 @@ export const stepPassing = (
       const guest = isOver ? arrived(each) : each
       if (!isOnAWalk(guest) || guest.passed || guest.tipsy) return guest
       // They have their work on their mind.
-      if (guest.shift && guest.plan === "goSit") return guest
+      if (guest.shift && guest.plan !== "goUp") return guest
       if (!hasOpinion(guest, config) || isTalkedTo(players, guest.id))
         return guest
       if (guest.says && !isSaidBy(guest.says, step, config)) return guest
