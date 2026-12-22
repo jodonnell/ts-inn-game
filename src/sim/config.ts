@@ -202,6 +202,15 @@ export type Config = Readonly<{
     /** Who can't go yet for a leak sees again after so many minutes. */
     again: number
   }>
+  /** When guests come down to sit in the lobby for a while: see sitting.ts. */
+  lobby: Readonly<{
+    /** How likely it is as they are done with something in their room, in percent. */
+    percent: number
+    /** For how many minutes they sit there. */
+    lasts: TimeRange
+    /** They are back so many minutes before their evening, or before they go out. */
+    backBefore: number
+  }>
   /** What a party leaves of somebody: see hangovers.ts. */
   hangover: Readonly<{
     /** How far they walk in a step, in place of `guestSpeed`. */
@@ -594,6 +603,8 @@ export const CONFIG: Config = {
   },
   // The way back to the furthest room takes 45 minutes of the 90.
   outings: { homeBefore: 90, atLeast: 60, again: 15 },
+  // Two or three times on a day in, for 19 to 56 seconds
+  lobby: { percent: 40, lasts: { from: 30, to: 90 }, backBefore: 15 },
   // 56 px a second, until 4 PM. They have been in bed since 1 to 3 AM or so.
   hangover: {
     ...{ speed: 280, until: 16 * 60, restedAt: 0 },

@@ -49,6 +49,7 @@ const worldWith = (hall: Partial<RoomMap> = {}): World => ({
   rooms: { hall: room(hall), den: room({ x: DEN_X }) },
   playerStarts: [start],
   desk: start,
+  seats: [],
   guestRooms: {},
 })
 

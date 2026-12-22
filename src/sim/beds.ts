@@ -41,9 +41,13 @@ export const isAtDesk = ({ doing }: Pick<Guest, "doing">): boolean => {
   return doing === "working"
 }
 
-/** Whether they are where nobody can stand: in bed, or on a chair. */
+/** Whether a guest sits in a seat of the lobby, or gets up from it. */
+export const isInSeat = ({ doing }: Pick<Guest, "doing">): boolean =>
+  isRising(doing) ? doing.from === "seat" : doing === "sitting"
+
+/** Whether they are where nobody can stand: in bed, or on a chair or a sofa. */
 export const isOffFeet = (guest: Pick<Guest, "doing">): boolean =>
-  isInBed(guest) || isAtDesk(guest)
+  isInBed(guest) || isAtDesk(guest) || isInSeat(guest)
 
 export const isAsleep = ({ doing }: Pick<Guest, "doing">) =>
   doing === "sleeping"

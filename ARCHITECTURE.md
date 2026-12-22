@@ -76,6 +76,13 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   phone in bed, or sitting up, upset at being woken; working at the desk; upset by who walked in on them; or getting up and walking from one to the
   other. While they are awake they read and work by turns, each time for as long as is drawn anew (`days.ts`), and one
   of a room at a time has its desk.
+  Between two of these turns, who stays in may come down to sit in the lobby for a while (`sitting.ts`). The `seats` of
+  the world are worked out from the lobby's furniture (`seats.ts`), each with a place to stand beside it; one that nobody
+  can stand beside is none. A guest has their `seat` from when they are about to set off until they have got up from it,
+  so no two go to the same. They go only if they are back well before their evening or an outing, and not with a
+  hangover, a towel to come, a leak in their room, or on the day they check out: so nothing comes due while they are
+  down. It is no outing, and leaves nothing to be made up. Whether they read their phone there or look round is only in
+  how they are drawn.
   What goes on inside them is kept in meters (`meters.ts`): how high one was at some time, which way it goes since, and
   the guest's own two rates for that, drawn once. So the state only changes as it turns. The one there is now is how
   tired they are (`tired`). It rises while they are awake, faster from the evening of their `trait` on, and falls while

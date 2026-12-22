@@ -2,6 +2,7 @@ import {
   beforeUpset,
   isAsleep,
   isAtDesk,
+  isInSeat,
   isRising as getsUp,
   wayToDesk,
 } from "./beds"
@@ -16,7 +17,7 @@ import {
 } from "./dialogue"
 import type { Outburst } from "./intruding"
 import { leakIdOf } from "./jobs"
-import { doorOf, isUpForLeak, repliesUntil } from "./leaks"
+import { doorOf, isKeptByLeak, isUpForLeak, repliesUntil } from "./leaks"
 import { bagIdOf } from "./litter"
 import { isOut } from "./outings"
 import { isOnAWalk } from "./passingBy"
@@ -28,6 +29,7 @@ import { isHangoverTime } from "./hangovers"
 import { isHereToParty } from "./purposes"
 import { isWithin } from "./reach"
 import { SONG } from "./singing"
+import { seatWith } from "./seats"
 import { isAtFrontDesk } from "./talking"
 import type {
   Call,
@@ -52,7 +54,7 @@ import type {
   Wish,
   Wrong,
 } from "./state"
-import { isStayingOn, type Reason, type Stay } from "./stays"
+import { isDownstairs, isStayingOn, type Reason, type Stay } from "./stays"
 import { isLate, towelIdsOf } from "./towels"
 import {
   findRoom,
@@ -170,6 +172,7 @@ const isPlan = keyOf<Guest["plan"]>({
   ...{ wait: 0, walk: 0, inspect: 0, stay: 0, return: 0, complain: 0 },
   ...{ bringKey: 0, checkOut: 0, leave: 0 },
   ...{ goOut: 0, out: 0, comeBack: 0 },
+  ...{ goSit: 0, sit: 0, goUp: 0 },
 })
 
 const WRONG: Readonly<Record<Wrong, 0>> = { bed: 0, floor: 0, both: 0 }
@@ -206,6 +209,8 @@ const isIn = ({ from, to }: TimeRange, number: number) =>
  * Nobody gets a room before somebody has talked to them.
  * Only who is here to party has a hangover, or wanted quiet for it as they were bothered.
  * Only who comes back from there is drunk.
+ * Nobody goes down to sit in the lobby with a hangover, or while they wait for a
+ * towel.
  */
 const isLikely = (guest: Guest) => {
   const { plan, room, wrong, waited, answer, wasHere, doing } = guest
@@ -225,7 +230,10 @@ const isLikely = (guest: Guest) => {
   if (plan === "wait" || (plan === "leave" && room === null))
     return room === null && wrong === null
   const isGoing = plan === "bringKey" || plan === "checkOut" || plan === "leave"
-  if (doing !== undefined && plan !== "stay") return false
+  if (guest.seat !== undefined || isDownstairs(guest)) {
+    if (!isSeatLikely(guest)) return false
+  } else if (doing !== undefined && plan !== "stay") return false
+  if (isInSeat(guest) && !isDownstairs(guest)) return false
   // Nobody sleeps on their way, nor once they are up to check out.
   if (guest.abed && (plan !== "stay" || guest.checkOutAt !== undefined))
     return false
@@ -233,6 +241,30 @@ const isLikely = (guest: Guest) => {
   if (wasHere && wrong !== null) return false
   const isBack = plan === "return" || plan === "complain"
   return room !== null && waited !== null && !(isBack && wrong === null)
+}
+
+/**
+ * Whether somebody with a seat, or who comes back from it, does what they can then.
+ * They have it from when they get up in their room until they are up from it.
+ */
+const isSeatLikely = ({ plan, doing, seat, ...guest }: Guest) => {
+  if (guest.room === null || guest.wants || guest.hungover) return false
+  switch (plan) {
+    case "stay": {
+      const does = beforeUpset(doing)
+      return (getsUp(does) ? does.then : does) === "toBed"
+    }
+    case "goSit":
+      return seat !== undefined && doing === undefined
+    case "sit":
+      return seat !== undefined && doing === "sitting"
+    case "goUp":
+      return seat === undefined
+        ? doing === "toBed"
+        : getsUp(doing) && doing.from === "seat" && doing.then === "toBed"
+    default:
+      return false
+  }
 }
 
 const idsOf = (list: readonly Readonly<{ id: string }>[]) =>
@@ -290,19 +322,20 @@ export const stateOf = (
   const isErrand = keyOf<Errand>({ toBed: 0, toDesk: 0, toDoor: 0 })
   const isRising = recordOf<Rising>({
     rises: whole(0, config.riseSteps - 1),
-    from: keyOf({ bed: 0, desk: 0 }),
+    from: keyOf({ bed: 0, desk: 0, seat: 0 }),
     then: isErrand,
   })
   const isDoingSimply = keyOf<Extract<Doing, string>>({
     ...{ sleeping: 0, reading: 0, working: 0, toBed: 0, toDesk: 0 },
-    ...{ toDoor: 0, atDoor: 0, standsBy: 0 },
+    ...{ toDoor: 0, atDoor: 0, standsBy: 0, sitting: 0 },
   })
   const isDroppedSimply = keyOf<Extract<Upset["then"], string>>({
     ...{ reading: 0, working: 0, toBed: 0, toDesk: 0 },
   })
   /** What they go back to. Nobody drops what they do about a leak. */
   const isDropped = (data: unknown): data is NonNullable<Upset["then"]> =>
-    isDroppedSimply(data) || (isRising(data) && data.then !== "toDoor")
+    isDroppedSimply(data) ||
+    (isRising(data) && data.then !== "toDoor" && data.from !== "seat")
   const isUpset = recordOf<Upset>({
     upset: whole(0, stepsIn(config.backToSleepMinutes, config) - 1),
     then: maybe(isDropped),
@@ -344,6 +377,7 @@ export const stateOf = (
     place: isPlace,
     plan: isPlan,
     doing: maybe(isDoing),
+    seat: maybe(isId),
     busyUntil: maybe(whole(0, MOST_DAYS * MINUTES_PER_DAY)),
     checkOutAt: maybe(whole(0, MOST_DAYS * MINUTES_PER_DAY)),
     decided: maybe(whole(-MOST_DAYS, MOST_DAYS)),
@@ -426,6 +460,12 @@ export const stateOf = (
     const doorway = doorOf(world, room)?.doorway
     return doorway !== undefined && isWithin(place, doorway)
   }
+  /** Who sits, or gets up from there, is in their seat. */
+  const isWhereTheySit = (guest: Guest) => {
+    if (!isInSeat(guest)) return true
+    const down = seatWith(world, guest.seat)?.down
+    return guest.place.x === down?.x && guest.place.y === down.y
+  }
   /** Nobody is at a desk that there isn't, or on their way to it, or out but in the inn. */
   const isPossible = (guest: Guest) => {
     const { room, doing, place } = guest
@@ -433,6 +473,7 @@ export const stateOf = (
     const { wayOut } = world
     if (isOut(guest) && (place.x !== wayOut?.x || place.y !== wayOut.y))
       return false
+    if (isDownstairs(guest)) return isWhereTheySit(guest)
     if (room === null || doing === undefined) return true
     const does = beforeUpset(doing)
     const isForDesk =
@@ -658,6 +699,7 @@ export const stateOf = (
     (doing === "atDoor" || doing === "standsBy") &&
     room !== null &&
     leaks[room] === "notYet"
+  const seats = guests.flatMap(({ seat }) => seat ?? [])
   const { day, calls, rings } = data.phone
   const now = minutesAt(playStepAt(data), config)
   const today = dayOf(now, config)
@@ -681,6 +723,14 @@ export const stateOf = (
     ids.guest.size === guests.length &&
     idsOf([...jobs, ...mud]).size === jobs.length + mud.length &&
     !guests.some(isOutTooSoon) &&
+    // Each has a seat of their own, and nobody goes to one while their room leaks.
+    seats.every((id) => seatWith(world, id)) &&
+    new Set(seats).size === seats.length &&
+    !guests.some(
+      (guest) =>
+        (guest.seat !== undefined || isDownstairs(guest)) &&
+        isKeptByLeak(leaks, guest),
+    ) &&
     talkedTo.every((id) => ids.guest.has(id)) &&
     guests.every(({ tired }) => tired.at <= now) &&
     guests.every(

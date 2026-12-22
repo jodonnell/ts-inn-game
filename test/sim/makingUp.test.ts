@@ -12,7 +12,7 @@ import { jobsIn } from "@/src/sim/jobs"
 import { carriedBy, litterIn } from "@/src/sim/litter"
 import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
-import { happinessOf, stayOf } from "@/src/sim/stays"
+import { happinessOf, isDownstairs, stayOf } from "@/src/sim/stays"
 import { lineSteps } from "@/src/sim/talking"
 import { tick } from "@/src/sim/tick"
 import { middleOf, roomAt, type Place } from "@/src/sim/world"
@@ -804,8 +804,12 @@ describe.each([1, 2, 3])(
     it("leaves nobody stuck, and every room of who went out to make up", () => {
       let trips = 0
       for (const { room } of start.guests) {
-        const changes = changesOf(room!)
-        const plans = changes.map((state) => guestIn(state, room!).plan)
+        // In between they may come down to the lobby: see sitting.test.ts.
+        const plans = changesOf(room!)
+          .map((state) => guestIn(state, room!))
+          .filter((guest) => !isDownstairs(guest))
+          .map(({ plan }) => plan)
+          .filter((plan, i, all) => plan !== (all[i - 1] ?? "stay"))
         const [out, ...others] = ["goOut", "out", "comeBack", "stay"]
         plans.forEach((plan, i) => expect(plan).toBe([out, ...others][i % 4]))
         expect(plans.length % 4).toBe(0)

@@ -16,6 +16,7 @@ import {
 import { tick } from "@/src/sim/tick"
 import { buildWorld, middleOf } from "@/src/sim/world"
 import { inRoom } from "../places"
+import { guestIn, morning, untilSo } from "./downstairs"
 import { towelsOf } from "./towelsOf"
 import { partyNight, singerOf } from "./party"
 import { fitting } from "./tired"
@@ -1330,5 +1331,83 @@ describe("somebody drunk, in a state from outside", () => {
       guest.wasHere ? guest : { ...guest, heardSinging: true },
     )
     expect(isTaken({ ...waits, guests })).toBe(false)
+  })
+})
+
+describe("somebody who comes down to sit in the lobby", () => {
+  const goes = untilSo(morning(), (each) => guestIn(each).plan === "goSit")
+  const setsOff = goes[1]
+  const walks = goes.at(-1)!
+  const sits = untilSo(walks, (each) => guestIn(each).plan === "sit").at(-1)!
+  const getsUp = untilSo(sits, (each) => guestIn(each).plan === "goUp").at(-1)!
+  const goesUp = untilSo(getsUp, (each) => !guestIn(each).seat).at(-1)!
+  const isTaken = (state: GameState) => stateOf(copy(state), realInn) !== null
+  const withThem = (state: GameState, change: Partial<Guest>): GameState => ({
+    ...state,
+    guests: state.guests.map((each) => ({ ...each, ...change })),
+  })
+  const { seat } = guestIn(sits)
+  const other = realInn.seats.find(({ id }) => id !== seat)!
+
+  it("is taken all the way", () => {
+    for (const each of [setsOff, walks, sits, getsUp, goesUp])
+      expect(isTaken(each)).toBe(true)
+  })
+
+  it.each<[string, GameState, Partial<Guest>]>([
+    ["goes to no seat", walks, { seat: undefined }],
+    ["goes to one that there isn't", walks, { seat: "armchair-9" }],
+    ["does something on the way", walks, { doing: "sitting" }],
+    ["sits in no seat", sits, { seat: undefined }],
+    ["sits in another than theirs", sits, { seat: other.id }],
+    ["sits beside it", sits, { place: other.beside }],
+    ["sleeps there", sits, { doing: "reading" }],
+    ["sits there with a plan to stay in their room", sits, { plan: "stay" }],
+    [
+      "sits in none, in their room",
+      sits,
+      {
+        ...{ plan: "stay", seat: undefined },
+        place: realInn.guestRooms["room-4"].guestDestination,
+      },
+    ],
+    ["gets up from there and is out", getsUp, { plan: "goOut" }],
+    [
+      "gets up to go to the desk",
+      getsUp,
+      {
+        doing: { rises: 1, from: "seat", then: "toDesk" },
+      },
+    ],
+    ["has no room to go back to", sits, { room: null }],
+    ["keeps the seat on the way up", goesUp, { seat }],
+    ["reads on the way up", goesUp, { doing: "reading" }],
+    ["has one while they read", setsOff, { doing: "reading" }],
+    ["is dizzy with a hangover", sits, { purpose: "party", hungover: true }],
+    [
+      "waits for a towel",
+      sits,
+      {
+        ...{ calledOn: 0, wants: { what: "towel", since: sits.step } },
+      },
+    ],
+  ])("is refused who %s", (_, state, change) => {
+    expect(isTaken(withThem(state, change))).toBe(false)
+  })
+
+  it("is refused as a second in one seat, or while their room leaks", () => {
+    const [guest] = sits.guests
+    const second = { ...guest, id: "second", room: "room-2" }
+    expect(isTaken({ ...sits, guests: [guest, second] })).toBe(false)
+    const { down } = other
+    const beside = { ...second, seat: other.id, place: down }
+    expect(isTaken({ ...sits, guests: [guest, beside] })).toBe(true)
+    const inRoom3 = withThem(sits, { room: "room-3" })
+    const keys = { ...sits.keys, "room-4": "rack" as const }
+    expect(isTaken({ ...inRoom3, keys })).toBe(true)
+    for (const leak of ["notYet", { work: 0 }] as const)
+      expect(isTaken({ ...inRoom3, keys, leaks: { "room-3": leak } })).toBe(
+        false,
+      )
   })
 })

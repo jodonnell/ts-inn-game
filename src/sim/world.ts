@@ -1,4 +1,5 @@
 import { CONFIG, type Config, type PersonalityId } from "./config"
+import { seatsIn, type Seat } from "./seats"
 import { isStuck } from "./walking"
 
 /*
@@ -373,6 +374,8 @@ export type World = Readonly<{
   counter?: Counter
   /** The telephone on the front desk. */
   phone?: Rect
+  /** Where guests can sit in the room of the desk: see seats.ts. */
+  seats: readonly Seat[]
   /** By their names. */
   guestRooms: ByName<GuestRoom>
 }>
@@ -850,6 +853,7 @@ export const buildWorld = (plan: InnPlan, config = CONFIG): World => {
       },
     }),
     ...(phone && { phone: inRoom(phone.room, phone) }),
+    seats: seatsIn(rooms[plan.desk.room], config),
     guestRooms: mapValues(plan.guestRooms, (room, name) => ({
       hallwayEntrance: placeOf(rooms, room.hallwayEntrance),
       interiorEntrance: placeOf(rooms, {

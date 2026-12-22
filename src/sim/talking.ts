@@ -170,22 +170,20 @@ const isToBePromised = ({ doing, leaked, promised, helpedAt }: Guest) =>
   promised === undefined &&
   helpedAt === undefined
 
+/** On which plans guests have something to talk about. */
+const TALKS: readonly Guest["plan"][] = [
+  ...(["wait", "walk", "inspect", "stay"] as const),
+  ...(["return", "complain", "checkOut"] as const),
+]
+
 /**
  * Whether there is anything to talk about with a guest: not once they are leaving,
- * on their way down to do so, or out for a while. Once they have been to bed, they
+ * on their way down to do so, or out of their room for a while. Once they have been to bed, they
  * have nothing more to say, but of a leak.
  */
 export const canTalk = (guest: Guest) => {
   const { plan, doing } = guest
-  return (
-    isToBePromised(guest) ||
-    (doing === undefined &&
-      plan !== "bringKey" &&
-      plan !== "leave" &&
-      plan !== "goOut" &&
-      plan !== "out" &&
-      plan !== "comeBack")
-  )
+  return isToBePromised(guest) || (doing === undefined && TALKS.includes(plan))
 }
 
 /**

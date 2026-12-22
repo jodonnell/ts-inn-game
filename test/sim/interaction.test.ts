@@ -93,6 +93,7 @@ const worldWith = (
     },
     playerStarts: [inDen(5000, 5000)],
     desk: inDen(5000, 5000),
+    seats: [],
     guestRooms: {},
   }
 }

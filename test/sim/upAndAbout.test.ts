@@ -14,9 +14,12 @@ import { happinessOf } from "@/src/sim/stays"
 import { tick } from "@/src/sim/tick"
 import { isStuckIn } from "@/src/sim/walking"
 import { buildWorld, roomAt, type World } from "@/src/sim/world"
-import { dryInn as innWorld } from "../dryInn"
+import { dryInn } from "../dryInn"
 import { isInBedOf } from "../places"
 import { asleepUntil } from "./tired"
+
+/** Without seats in the lobby, so that everybody spends the day in their room. */
+const innWorld: World = { ...dryInn, seats: [] }
 
 const HOUR = 60
 const ROOMS = Object.keys(innWorld.guestRooms)

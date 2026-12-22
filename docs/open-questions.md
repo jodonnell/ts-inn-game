@@ -729,3 +729,9 @@ The plan is `list4.md`.
 - (2.2) Once hushed, one in three begins again softly, and is quiet for good after a second time. Default: so.
 - (2.2) The tune, assets/sfx/song.wav, is made by a script and nobody has listened to it yet. Is it merry, and not too loud?
 - (2.2) SAVE_VERSION 42 and VERSION 53. Default: so.
+- (3) Guests who are in go down to the lobby about twice a day, for half an hour to an hour and a half. From 8 AM to 9 PM
+  somebody sits there 14% of the time. Is that lively enough? Default: so, as workers and coffee come next (4 and 5).
+- (3) The two armchairs and the lamp table between them stand a tile further west, so that one can get to them, and the seats
+  are a bit lower, so that feet reach the floor. The chairs of the chess table are seats too. Default: so.
+- (3) Who sits in the lobby reads their phone or looks around. Nobody plays chess or watches the fire. Default: so.
+- (3) SAVE_VERSION 43 and VERSION 54. The longest code of 30 games is 1675 characters, of 1800. Default: so.

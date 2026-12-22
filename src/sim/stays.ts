@@ -99,9 +99,17 @@ export const starsOf = (guest: Guest, config: Config): number => {
   return Math.min(Math.max(happinessOf(guest, config), least), most)
 }
 
-/** Whether a guest has settled in and stays on, also while they go out for a while. */
-export const isStayingOn = ({ plan }: Pick<Guest, "plan">): boolean =>
-  plan === "stay" || plan === "goOut" || plan === "out" || plan === "comeBack"
+/** Whether a guest is on a trip out of the inn: on their way there or back, or gone. */
+export const isOnOuting = ({ plan }: Pick<Guest, "plan">): boolean =>
+  plan === "goOut" || plan === "out" || plan === "comeBack"
+
+/** Whether a guest has come down to the lobby for a while, or is on the way. */
+export const isDownstairs = ({ plan }: Pick<Guest, "plan">): boolean =>
+  plan === "goSit" || plan === "sit" || plan === "goUp"
+
+/** Whether a guest has settled in and stays on, also while they are out of their room. */
+export const isStayingOn = (guest: Pick<Guest, "plan">): boolean =>
+  guest.plan === "stay" || isOnOuting(guest) || isDownstairs(guest)
 
 /** How the stay of a guest went, or null before they have settled in. */
 export const stayOf = (guest: Guest, config: Config = CONFIG): Stay | null => {

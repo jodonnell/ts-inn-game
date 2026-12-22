@@ -8,8 +8,9 @@ import { NO_INPUT } from "@/src/sim/input"
 import { bedtimeOf } from "@/src/sim/meters"
 import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
-import { happinessOf, stayOf } from "@/src/sim/stays"
+import { happinessOf, isOnOuting, stayOf } from "@/src/sim/stays"
 import { tick } from "@/src/sim/tick"
+import { minutesToWalk } from "@/src/sim/ways"
 import { roomAt } from "@/src/sim/world"
 import { at, DAY, HOUR, minutesOf, until } from "./saturday"
 import { asleepSince, asleepUntil, awakeSince, outOfBed } from "./tired"
@@ -104,7 +105,10 @@ describe("who is here for work", () => {
       expect(went[0] - day * DAY).toBeGreaterThan(8 * HOUR)
       expect(went[0] - day * DAY).toBeLessThan(9 * HOUR)
       expect(came[0] - day * DAY).toBeGreaterThan(18 * HOUR)
-      expect(came[0] - day * DAY).toBeLessThan(19 * HOUR + 5)
+      // They are at the end of the street by 7 PM.
+      const { "front-door": inside } = world.rooms[LOBBY].markers
+      const walk = minutesToWalk(world.wayOut!, inside, CONFIG)
+      expect(came[0] - day * DAY).toBeLessThan(19 * HOUR + walk)
     }
   })
 
@@ -522,7 +526,7 @@ describe("who is to go out while their room is still to leak", () => {
       fixed(late),
       (state) => minutesOf(state) >= 18 * HOUR,
     )
-    for (const state of evening) expect(planOf(state)).toBe("stay")
+    for (const { guests } of evening) expect(isOnOuting(guests[0])).toBe(false)
   })
 
   it.each(PURPOSES)(
@@ -587,10 +591,8 @@ describe("the alarm of who works", () => {
       expect(day.at(-1)!.random).toBe(day[0].random)
       const evening = monday(day.at(-1)!, 20 * HOUR)
       expect(evening.at(-1)!.guests[0].abed).toBeUndefined()
-      for (const {
-        guests: [{ plan }],
-      } of evening)
-        expect(plan).toBe("stay")
+      for (const { guests } of evening)
+        expect(isOnOuting(guests[0])).toBe(false)
     },
   )
 
@@ -678,8 +680,10 @@ describe("what a guest decides for a day", () => {
         { latest: DAY + 18 * HOUR },
       )
       expect(day.at(-1)!.guests[0].abed).toBeUndefined()
-      for (const { outing, plan } of guestsOf(day))
-        expect([outing, plan]).toEqual([undefined, "stay"])
+      for (const guest of guestsOf(day)) {
+        expect(guest.outing).toBeUndefined()
+        expect(isOnOuting(guest)).toBe(false)
+      }
     }
   })
 

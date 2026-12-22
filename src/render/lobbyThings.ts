@@ -65,6 +65,9 @@ export const umbrella = (
 
 const BOARD = { squares: 6, size: 0.075, light: 0xf0dcae, dark: 0x6b3326 }
 
+/** How high the chairs at the games table are, as a share of any other. */
+const LOW_CHAIR = 0.78
+
 /** A round table with a game on it, and a chair at its north and its south. */
 export const games = (area: Area): BufferGeometry[] => {
   const { x, z } = middleOf(area)
@@ -91,15 +94,18 @@ export const games = (area: Area): BufferGeometry[] => {
       ),
       ...(["plain", 0.8] as const),
     )
+  /** Lower than others, for people to have their feet on the floor. */
+  const low = (area: Area) =>
+    chair(area).map((shape) => shape.scale(1, LOW_CHAIR, 1))
   return [
     // Both look at the board.
-    ...chair(seat).map((shape) =>
+    ...low(seat).map((shape) =>
       shape
         .translate(-x, 0, -middleOf(seat).z)
         .rotateY(Math.PI)
         .translate(x, 0, middleOf(seat).z),
     ),
-    ...chair(south),
+    ...low(south),
     varnished(
       spindle(
         { x, z },

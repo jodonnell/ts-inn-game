@@ -48,6 +48,7 @@ import {
   type TalkTap,
 } from "./talking"
 import { stepTowels, tapTowel, type TowelTap } from "./towels"
+import { stepSitting } from "./sitting"
 import { stepSleepers } from "./waking"
 import type { World } from "./world"
 
@@ -257,7 +258,13 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
   // Before guests use doors, which wakes nobody
   const sleepers = stepSleepers(world, state, settled, config)
   const { step, playFrom } = state
-  const days = stepDays(world, { step, playFrom, ...sleepers }, config)
+  const { players, phone } = settled
+  const down = stepSitting(
+    world,
+    { step, playFrom, players, phone, leaks: state.leaks, ...sleepers },
+    config,
+  )
+  const days = stepDays(world, { step, playFrom, ...down }, config)
   const { fixtures, leaks } = jobs
   const { guests: up, ...leaking } = stepLeaks(
     world,

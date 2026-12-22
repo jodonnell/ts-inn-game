@@ -594,6 +594,40 @@ const work = (moment: Moment): Stance => {
   }
 }
 
+/** How high the hips are of who sits with their feet on the floor. */
+export const SEATED = 0.46
+
+/** On a seat with their feet on the floor before it, leaning back. */
+const sitBack = (moment: Moment): Stance => {
+  const breath = sway(moment, 0.27)
+  const body = {
+    ...{ lean: -0.16 + 0.01 * breath, twist: 0, roll: 0 },
+    rise: SEATED - BODY.hip.y,
+  }
+  const leg = (side: Side): Leg => ({
+    ...{ ahead: side === "left" ? 0.27 : 0.23, up: 0, toes: 0 },
+  })
+  return {
+    ...standing(),
+    // Their hands in their lap
+    arms: bothArms(
+      body,
+      (side) => ({ x: signOf(side) * 0.13, y: SEATED + 0.09, z: 0.16 }),
+      0.7,
+    ),
+    legs: { left: leg("left"), right: leg("right") },
+    body,
+    head: { turn: 0, nod: 0.12 + 0.01 * breath, tilt: 0 },
+    face: { eyes: 0.95, brows: 0.1, worry: 0, smile: 0.35, open: 0 },
+  }
+}
+
+/** The same with a phone in both hands, held as in bed. */
+const readInSeat = (moment: Moment): Stance => {
+  const { arms, head, face } = readInBed(moment)
+  return { ...sitBack(moment), arms, head, face }
+}
+
 const POSES = {
   ...{ stand, talk, onPhone },
   // Jobs
@@ -606,6 +640,8 @@ const POSES = {
   ...{ wake, startle, callOut, propUp, sitUp, readInBed, perch },
   // At the desk of their room
   ...{ work },
+  // In a seat in the lobby
+  ...{ sitBack, readInSeat },
 } as const satisfies Record<string, (moment: Moment) => Stance>
 export type PoseName = keyof typeof POSES
 export const POSE_NAMES = Object.keys(POSES) as PoseName[]

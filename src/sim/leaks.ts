@@ -30,6 +30,18 @@ export const isUpForLeak = (doing: Doing | undefined): boolean =>
     ? doing.then === "toDoor"
     : doing === "toDoor" || doing === "atDoor" || doing === "standsBy"
 
+/**
+ * Whether a guest stays in their room for a leak: it drips there, they are up for it,
+ * or it is still to come, as players could miss it if they were away.
+ */
+export const isKeptByLeak = (
+  leaks: GameState["leaks"],
+  { room, doing }: Pick<Guest, "room" | "doing">,
+): boolean => {
+  const leak = room === null ? undefined : leaks[room]
+  return leak === "notYet" || isUpForLeak(doing) || isDripping(leak)
+}
+
 /** The door by which a guest room is entered from the hallway. */
 export const doorOf = ({ rooms, guestRooms }: World, room: string) => {
   const outside = roomAt({ rooms }, guestRooms[room].hallwayEntrance)

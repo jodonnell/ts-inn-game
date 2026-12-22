@@ -22,7 +22,7 @@ All words are in English and Spanish.
 - [x] 2.2 **Whoever was at a party comes back drunk, and loud.** Late at night they sway through the lobby and the hallway,
       singing out loud. That can wake the guests whose doors they pass, who are cross about it. A player who gets to
       them can ask them to keep it down, and then they go on to bed quietly, more or less.
-- [ ] 3 **They sit in the lobby.** Guests come down, sit in an armchair or on the sofa for a while, and go back up. No two
+- [x] 3 **They sit in the lobby.** Guests come down, sit in an armchair or on the sofa for a while, and go back up. No two
       take the same seat.
 - [ ] 4 **Some work there.** Some of those who are here for work do it from the lobby rather than go out: they bring a
       laptop, and stay for most of the day.

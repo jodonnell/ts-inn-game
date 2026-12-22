@@ -6,7 +6,7 @@ import type { PromiseId } from "@/src/sim/dialogue"
 import { wrongIn } from "@/src/sim/faults"
 import { NO_INPUT } from "@/src/sim/input"
 import { isDripping } from "@/src/sim/leaks"
-import { carriedBy } from "@/src/sim/litter"
+import { carriedBy, outOfPlaceIn } from "@/src/sim/litter"
 import { innWorld } from "@/src/sim/rooms"
 import { middleOf, roomAt, type Point, type Rect } from "@/src/sim/world"
 import { createGame, type GameState } from "@/src/sim/state"
@@ -17,7 +17,6 @@ import { insideFrontDoor } from "@/src/sim/ways"
 import {
   doorTo,
   hookOf,
-  isAllPutAway,
   Story,
   type Person,
   type Script,
@@ -248,9 +247,10 @@ describe("the first guest", () => {
         yield* me.goThroughDoorTo(LAST)
         yield* think()
         yield* me.makeBed()
-        while (!isAllPutAway(story.state)) {
+        // Others may go out meanwhile, and leave things about in theirs.
+        while (outOfPlaceIn(innWorld, story.state, LAST).length > 0) {
           if (carriedBy(story.state, me.id) === undefined) yield* think()
-          yield* me.putAwayNext()
+          yield* me.putAwayNext(LAST)
         }
         yield* think()
         yield* me.goThroughDoorTo("lobby")

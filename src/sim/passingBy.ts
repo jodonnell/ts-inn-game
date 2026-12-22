@@ -2,6 +2,7 @@ import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import { isOut } from "./outings"
 import { paceOf } from "./hangovers"
+import { seatWith } from "./seats"
 import { shared } from "./shared"
 import type { GameState, Guest, Player } from "./state"
 import { feelingOf, hasOpinion } from "./stays"
@@ -37,6 +38,8 @@ export const isOnAWalk = ({ plan }: Pick<Guest, "plan">): boolean =>
   plan === "bringKey" ||
   plan === "goOut" ||
   plan === "comeBack" ||
+  plan === "goSit" ||
+  plan === "goUp" ||
   plan === "leave"
 
 type Around = Pick<GameState, "step" | "players" | "guests" | "doors">
@@ -84,7 +87,11 @@ const passesSomebody = (
 }
 
 /** Where the walk of a guest ends, if there is such a place. */
-const endOf = (world: World, { plan, room }: Guest): Place | undefined => {
+const endOf = (
+  world: World,
+  { plan, room, seat }: Guest,
+): Place | undefined => {
+  if (plan === "goSit") return seatWith(world, seat)?.beside
   if (plan === "leave" || plan === "goOut") return world.wayOut
   if (plan === "bringKey") return world.desk
   return room === null ? undefined : world.guestRooms[room].guestDestination

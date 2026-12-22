@@ -97,6 +97,7 @@ const world: World = {
   },
   playerStarts: [inHall(5000, 5000)],
   desk: inHall(5000, 5000),
+  seats: [],
   guestRooms: { den: guestRoom(20000, "1"), loft: guestRoom(24000, "2") },
 }
 

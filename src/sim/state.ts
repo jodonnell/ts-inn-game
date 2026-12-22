@@ -115,12 +115,13 @@ export type Wrong = "bed" | "floor" | "both"
 export type Errand = "toBed" | "toDesk" | "toDoor"
 
 /**
- * Someone who gets up from their bed or the chair at their desk: for how many
- * steps they have, and what they do once they stand beside it.
+ * Someone who gets up from their bed, the chair at their desk or a seat in the
+ * lobby: for how many steps they have, and what they do once they stand beside it,
+ * or for a seat, once they are back in their room.
  */
 export type Rising = Readonly<{
   rises: number
-  from: "bed" | "desk"
+  from: "bed" | "desk" | "seat"
   then: Errand
 }>
 
@@ -137,7 +138,8 @@ export type Upset = Readonly<{
 
 /**
  * What a guest does in their room. In bed they sleep, or read their phone. At the
- * desk they work. Or a player has upset them, wherever they are.
+ * desk they work. In the lobby they sit. Or a player has upset them, wherever they
+ * are.
  * In between they get up and walk. While their room leaks they go out into its
  * open door and shout, and then back in, to stand by until it is fixed.
  */
@@ -145,6 +147,7 @@ export type Doing =
   | "sleeping"
   | "reading"
   | "working"
+  | "sitting"
   | "atDoor"
   | "standsBy"
   | Errand
@@ -223,10 +226,12 @@ export type Guest = Readonly<{
    * and inspect it. They stay if it is ready for them, which they do until they
    * check out, awake or asleep: they go to bed at once. Otherwise they return to
    * the desk and complain there, until they are given another room or told that
-   * theirs is ready, and walk again. They may go out for a while: down to
-   * the street, away, and back to their room to stay on: see outings.ts. On their
-   * last morning they bring their key down to the desk and check out there. They leave once they have, or if nobody
-   * answers them at all for too long, before they have a room.
+   * theirs is ready, and walk again. They may go out for a while: down to the
+   * street, away, and back to their room to stay on: see outings.ts. Or down to a
+   * seat in the lobby, to sit there, and up again: see sitting.ts. On their last
+   * morning they bring their key down to the desk and check out there. They leave
+   * once they have, or if nobody answers them at all for too long, before they have
+   * a room.
    */
   plan:
     | "wait"
@@ -236,16 +241,25 @@ export type Guest = Readonly<{
     | "goOut"
     | "out"
     | "comeBack"
+    | "goSit"
+    | "sit"
+    | "goUp"
     | "return"
     | "complain"
     | "bringKey"
     | "checkOut"
     | "leave"
   /**
-   * What they do in the room they stay in. It is missing until they get into bed
-   * there for the first time, which they do as soon as they have settled in.
+   * What they do in the room they stay in, or in their seat in the lobby. It is
+   * missing until they get into bed there for the first time, which they do as
+   * soon as they have settled in, and on most ways through the inn.
    */
   doing?: Doing
+  /**
+   * The seat in the lobby that they have, by its id: from when they are about to
+   * set off for it until they have got up from it. It is missing otherwise.
+   */
+  seat?: string
   /**
    * Until when a guest who is awake goes on with what they do, in minutes since
    * the game's first midnight: see days.ts. Behind their door, it is until when

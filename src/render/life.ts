@@ -22,6 +22,16 @@ const chance = (rhythm: number, turn: number, what: number) => {
   return ((mixed ^ (mixed >>> 15)) >>> 0) / 2 ** 32
 }
 
+/** For how many seconds at a time who sits reads their phone, or looks round. */
+const READS = 9
+/** Whether someone with this rhythm who sits somewhere reads their phone just now. */
+export const isReadingAt = (rhythm: number, seconds: number): boolean => {
+  const turn = Math.floor(seconds / READS + chance(rhythm, 0, 5))
+  // Never for long at a time, and never for long not
+  const pair = Math.floor(turn / 2)
+  return (turn % 2 === 0) === chance(rhythm, pair, 6) < 0.5
+}
+
 /** How often each comes, and how long it takes, in seconds. */
 const BLINK = { every: 3.1, lasts: 0.15 }
 const LOOK = { every: 6.5, lasts: 2, turns: 0.35 }

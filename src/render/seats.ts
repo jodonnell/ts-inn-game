@@ -209,11 +209,14 @@ type Couch = Readonly<{
   top: number
   /** How much higher its cushions are in their middle. */
   plump: number
+  seat?: typeof SEAT
 }>
 
 /** How wide the arms of a couch are, and how high its seat is */
 const ARM = 0.17
 const SEAT = { low: 0.14, cushion: 0.29, top: 0.45 }
+/** That of one that people sit on with their feet on the floor. */
+const LOW_SEAT = { low: 0.12, cushion: 0.22, top: 0.355 }
 
 /**
  * To sit on, with its back to the north: a low frame on turned feet, a
@@ -221,7 +224,7 @@ const SEAT = { low: 0.14, cushion: 0.29, top: 0.45 }
  */
 const couch = (
   { x, z, width, depth }: Area,
-  { look, cushions, armTop, top, plump }: Couch,
+  { look, cushions, armTop, top, plump, seat = SEAT }: Couch,
 ): BufferGeometry[] => {
   const each = (width - 2 * ARM) / cushions
   return [
@@ -242,11 +245,11 @@ const couch = (
     ),
     soft(
       { x: x + 0.02, z: z + 0.02, width: width - 0.04, depth: depth - 0.04 },
-      ...([SEAT.low, SEAT.cushion - SEAT.low, look.cloth, 0.03] as const),
+      ...([seat.low, seat.cushion - seat.low, look.cloth, 0.03] as const),
     ),
     ...couchBack(
       { x, z, width },
-      { low: SEAT.low, shoulder: armTop - 0.08, top },
+      { low: seat.low, shoulder: armTop - 0.08, top },
       ARM,
       look,
     ),
@@ -254,7 +257,7 @@ const couch = (
       rolledArm(
         middle,
         { back: z + 0.04, front: z + depth - 0.012 },
-        { low: SEAT.low, top: armTop },
+        { low: seat.low, top: armTop },
         look,
       ),
     ),
@@ -264,7 +267,7 @@ const couch = (
           ...{ x: x + ARM + i * each + 0.005, width: each - 0.01 },
           ...{ z: z + 0.16, depth: depth - 0.17 },
         },
-        { bottom: SEAT.cushion, top: SEAT.top, plump },
+        { bottom: seat.cushion, top: seat.top, plump },
         look,
       ),
     ).flat(),
@@ -277,10 +280,16 @@ const couchToEast = ({ x, z, width, depth }: Area, how: Couch) =>
     shape.rotateY(Math.PI / 2),
   )
 
-const IN_LOBBY = { look: TEAL, armTop: 0.6, top: 0.84, plump: 0.03 }
+const IN_LOBBY = {
+  ...{ look: TEAL, armTop: 0.54, top: 0.8, plump: 0.02 },
+  seat: LOW_SEAT,
+}
 
-/** Where a seat in the lobby stands on its tiles, from its back to its front. */
-const SPARE = { side: 0.06, back: 0.05, front: 0.09 }
+/**
+ * Where a seat in the lobby stands on its tiles, from its back to its front. It isn't
+ * deep, as people's legs are short.
+ */
+const SPARE = { side: 0.06, back: 0.05, front: 0.2 }
 
 export const settee = ({ x, z, width, depth }: Area) =>
   couch(

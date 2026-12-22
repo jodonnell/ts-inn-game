@@ -113,6 +113,7 @@ export const innBefore: World = {
   },
   playerStarts: innWorld.playerStarts,
   desk: bare.desk,
+  seats: [],
   guestRooms: {
     "room-3": roomWith(one, "room-3-door", 17),
     "room-1": roomWith(two, "room-1-door", 18.25),

@@ -1,4 +1,5 @@
 import { offOf } from "./beds"
+import { MINUTES_PER_DAY } from "./clock"
 import type { Config } from "./config"
 import {
   findRoom,
@@ -70,6 +71,20 @@ const cornersOf = ({ x, y, width, height }: Rect): Place[] => [
 // Unlike Math.hypot, Math.sqrt gives the same result in every browser.
 const distance = (from: Place, to: Place) =>
   Math.sqrt((to.x - from.x) ** 2 + (to.y - from.y) ** 2)
+
+/**
+ * About how many minutes somebody takes from where they lie or sit to another
+ * place: they get up, and then walk along walls, as rooms and the hallway lie.
+ */
+export const minutesToWalk = (
+  from: Place,
+  to: Place,
+  { riseSteps, guestSpeed, stepsPerDay }: Config,
+): number => {
+  const far = Math.abs(to.x - from.x) + Math.abs(to.y - from.y)
+  const steps = riseSteps + far / guestSpeed
+  return Math.ceil((steps * MINUTES_PER_DAY) / stepsPerDay)
+}
 
 /** A corner on a way: the first one of it, and how long it is up to here. */
 type Reached = Readonly<{ at: Place; first: Place; far: number }>

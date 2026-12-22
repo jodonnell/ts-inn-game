@@ -6,7 +6,7 @@ import { isInSuite } from "./intruding"
 import { isHereToParty } from "./purposes"
 import { numberIn, randomBelow } from "./random"
 import type { GameState, Guest } from "./state"
-import { isStayingOn } from "./stays"
+import { isOnOuting, isStayingOn } from "./stays"
 import { isSaidBy } from "./talking"
 import { roomAt, type Litter, type World } from "./world"
 
@@ -61,7 +61,7 @@ export const isToMakeUp = (
   const isLeft = staying.every(
     (guest) =>
       !isHereToParty(guest) &&
-      guest.plan !== "stay" &&
+      isOnOuting(guest) &&
       !guest.leavesMess &&
       !isInOwnRoom(world, guest),
   )

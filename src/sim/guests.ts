@@ -22,6 +22,7 @@ import { trackMud, type Walked } from "./mud"
 import { restingAt } from "./meters"
 import { patienceOf } from "./personalities"
 import { paceOf } from "./hangovers"
+import { seatWith } from "./seats"
 import { shared } from "./shared"
 import type { GameState, Guest, Rising } from "./state"
 import { isAtFrontDesk, isTalkedTo } from "./talking"
@@ -165,6 +166,8 @@ const isWalking = (guest: Guest, { players }: Around) => {
     plan === "leave" ||
     plan === "goOut" ||
     plan === "comeBack" ||
+    plan === "goSit" ||
+    plan === "goUp" ||
     (plan === "stay" && !isOffFeet(guest) && !isUpset(guest.doing))
   return isOnTheirWay && !isTalkedTo(players, id)
 }
@@ -258,9 +261,10 @@ const losePatience = (
 const goalOf = (
   world: World,
   state: Around,
-  { plan, room }: Guest,
+  { plan, room, seat }: Guest,
   config: Config,
 ): Place | null => {
+  if (plan === "goSit") return seatWith(world, seat)?.beside ?? null
   if (plan === "leave" || plan === "goOut") return world.wayOut ?? null
   if (plan === "return" || plan === "bringKey")
     return spotAtDesk(world, state, config)
@@ -295,6 +299,11 @@ const rise = (
 ): Guest => {
   const rises = doing.rises + 1
   if (rises < config.riseSteps) return { ...guest, doing: { ...doing, rises } }
+  if (doing.from === "seat") {
+    const { seat, ...up } = guest
+    const place = seatWith(world, seat)?.beside ?? guest.place
+    return { ...up, doing: doing.then, place }
+  }
   const room = guest.room!
   const way =
     doing.from === "bed"
@@ -327,6 +336,8 @@ const ARRIVED = {
   bringKey: "checkOut",
   goOut: "out",
   comeBack: "stay",
+  goSit: "sit",
+  goUp: "stay",
 } as const
 
 /** The state after one guest has gone a step on with their plan. */
@@ -376,6 +387,11 @@ const stepGuest = (
     plan: place === goal ? arrived : plan,
     // To go on with their day from there
     ...(plan === "comeBack" && place === goal && { doing: "toBed" as const }),
+    ...(plan === "goSit" &&
+      place === goal && {
+        place: seatWith(world, guest.seat)!.down,
+        doing: "sitting" as const,
+      }),
     ...(way &&
       place === goal && {
         place: way.down,

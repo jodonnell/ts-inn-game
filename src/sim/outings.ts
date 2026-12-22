@@ -2,7 +2,7 @@ import { dayOf, MINUTES_PER_DAY, minutesAt, playStepAt } from "./clock"
 import type { Config } from "./config"
 import { headOut } from "./days"
 import { afterParty } from "./hangovers"
-import { isDripping, isUpForLeak } from "./leaks"
+import { isKeptByLeak } from "./leaks"
 import { soaked } from "./mud"
 import { bedtimeOf } from "./meters"
 import { isHereToParty, isWorkday, outingOn } from "./purposes"
@@ -11,7 +11,7 @@ import { shared } from "./shared"
 import { getTipsy } from "./singing"
 import type { GameState, Guest, Outing } from "./state"
 import { stormStrengthAt } from "./storm"
-import { insideFrontDoor } from "./ways"
+import { insideFrontDoor, minutesToWalk } from "./ways"
 import type { World } from "./world"
 
 /*
@@ -37,10 +37,7 @@ const isTooLate = (guest: Guest, now: number, day: number, config: Config) =>
   now >= day * MINUTES_PER_DAY + outingOn(guest, day, config).atLatest ||
   now + config.outings.atLeast > latestBack(guest, config)
 
-/**
- * About how many minutes it takes from a room to out of the front door: along
- * walls, as rooms and the hallway lie.
- */
+/** About how many minutes it takes from a room to out of the front door. */
 const minutesToStreet = (
   world: World,
   { room }: Guest,
@@ -48,10 +45,7 @@ const minutesToStreet = (
 ): number => {
   const door = insideFrontDoor(world)
   if (!door || room === null) return 0
-  const from = world.guestRooms[room].guestDestination
-  const far = Math.abs(door.x - from.x) + Math.abs(door.y - from.y)
-  const steps = config.riseSteps + far / config.guestSpeed
-  return Math.ceil((steps * MINUTES_PER_DAY) / config.stepsPerDay)
+  return minutesToWalk(world.guestRooms[room].guestDestination, door, config)
 }
 
 /** Whether a day is one on which somebody can go out: neither their first nor last. */
@@ -152,15 +146,13 @@ const setOut = (
   now: number,
   config: Config,
 ): Guest => {
-  const { outing, room, doing } = guest
+  const { outing } = guest
   if (!outing || now < outing.at) return guest
   const day = dayOf(now, config)
   if (isTooLate(guest, now, day, config)) return stayingIn(guest, day)
   // They have their sleep first, and stand by until a leak is fixed. Nobody goes
   // while theirs is to come either, as players could miss it then.
-  const leak = room === null ? undefined : leaks[room]
-  const isLeaking = leak === "notYet" || isUpForLeak(doing) || isDripping(leak)
-  if (guest.abed || isLeaking) {
+  if (guest.abed || isKeptByLeak(leaks, guest)) {
     const { again } = config.outings
     const isUntil = outingOn(guest, day, config).until !== undefined
     const lasts = isUntil ? Math.max(0, outing.lasts - again) : outing.lasts

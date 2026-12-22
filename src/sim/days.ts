@@ -13,20 +13,24 @@ import type { World } from "./world"
  * Once they are tired enough they go to bed from wherever they are.
  */
 
-/** Gets up from the bed or the chair, and then does this. */
-const getUp = (from: Rising["from"], then: Errand): Doing => ({
+/** Gets up from the bed, the chair or their seat, and then does this. */
+export const getUp = (from: Rising["from"], then: Errand): Doing => ({
   ...{ rises: 0, from, then },
 })
 
 /**
  * Someone who stays, and is to go out of their room with this plan: they get up
  * from their bed or chair, and go as soon as they stand, whatever they were about
- * to do. Who was upset halfway up goes on from there.
+ * to do. Who was upset halfway up goes on from there. A seat that they were about
+ * to go down to is free again.
  */
-export const headOut = (guest: Guest, plan: "bringKey" | "goOut"): Guest => {
+export const headOut = (
+  guest: Guest,
+  plan: "bringKey" | "goOut" | "goSit",
+): Guest => {
   if (isRising(guest.doing)) return guest
-  const { says: _, busyUntil: __, doing: ___, ...going } = guest
-  void [_, __, ___]
+  const { says: _, busyUntil: __, doing: ___, seat: ____, ...going } = guest
+  void [_, __, ___, ____]
   const up = beforeUpset(guest.doing)
   if (isRising(up)) return { ...going, doing: up }
   return isOffFeet(guest)

@@ -10,7 +10,7 @@ import { isDripping } from "@/src/sim/leaks"
 import { bedtimeOf } from "@/src/sim/meters"
 import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
-import { stayOf } from "@/src/sim/stays"
+import { isDownstairs, stayOf } from "@/src/sim/stays"
 import { isStuckIn } from "@/src/sim/walking"
 import { insideFrontDoor } from "@/src/sim/ways"
 import { roomAt, type Place } from "@/src/sim/world"
@@ -441,8 +441,11 @@ describe.each([
     it("has some go out, who all come back that day", () => {
       expect(goers.length).toBeGreaterThan(0)
       for (const { id } of goers) {
+        // In between they may come down to the lobby: see sitting.test.ts.
         const plans = friday
-          .map((state) => guestOf(state, id).plan)
+          .map((state) => guestOf(state, id))
+          .filter((guest) => !isDownstairs(guest))
+          .map(({ plan }) => plan)
           .filter((plan, i, all) => plan !== all[i - 1])
         expect(plans).toEqual(["stay", "goOut", "out", "comeBack", "stay"])
         const went = friday.find(planIs(id, "goOut"))!
