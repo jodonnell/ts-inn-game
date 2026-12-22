@@ -208,7 +208,7 @@ const stepWait = (
  */
 const losePatience = (
   guest: Guest,
-  { players }: Around,
+  { players, step }: Around,
   config: Config,
 ): Guest => {
   const { id, plan, answer } = guest
@@ -219,7 +219,8 @@ const losePatience = (
   if (unanswered < patience) return { ...guest, unanswered }
   const { answer: _, ...leaving } = guest
   void _
-  return { ...leaving, unanswered, plan: "leave" }
+  const says = { line: "givesUp", since: step + 1 } as const
+  return { ...leaving, unanswered, plan: "leave", says }
 }
 
 /** Where a guest walks to, or null if there is no such place. */

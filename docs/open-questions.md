@@ -196,14 +196,14 @@
 - (guest 4) On the way back to the desk they say what was wrong too, but only take an answer at the desk. Default: so, as they go there to be helped.
 - (guest 4) Whoever carries Room 1's key gives it to them by pressing E, also if Room 2 is ready by then. To send them back instead, the key has to go on the rack first. Default: so, as E with a key in hand always gives it.
 - (guest 4) They go back once the conversation is over. If the player's connection is lost before, they wait on at the desk, and anybody can tell them again. Default: so, as with turning them away.
-- (guest 4) They wait at the desk for as long as it takes, and never leave. Default: so. **Since item 5 a long wait makes them less happy.**
+- (guest 4) They wait at the desk for as long as it takes, and never leave. Default: so. **Since 2026-12-21 they leave if nobody answers them: see "Guests who leave".** **Since item 5 a long wait makes them less happy.**
 - (guest 4) A guest who is sent back and finds something wrong again complains of that, and what was wrong before is forgotten. Nothing in the game can undo a room yet. Default: so.
 - (guest 4) In a game saved before this, complaining of the leak doesn't count against a guest. Default: so, as the leak is gone.
 - (guest 4) Are the new Spanish words right? "Disculpe, pero la cama estaba sin hacer y el suelo sin recoger." and "Le devolvemos 40." Default: these. **Since (guest 6) it is "había cosas tiradas por el suelo", as a floor "sin recoger" could also be a dirty one.**
 - (guest 4) If the room becomes ready at the very moment you press "I'll get it ready.", the press can count as "Your room is ready now." Default: so, as it's true by then and the guest goes to a ready room.
 - (guest 5) What is a stay worth? Default: 4 stars for a room that was ready, 1 more if they could choose and got the room they chose, 2 less if they had to complain, 1 less for a long wait, and never under 1. The numbers are `stars` in `src/sim/config.ts`.
 - (guest 5) What is a long wait? Default: 90 seconds at the desk, in all. Making up Room 2 first takes 22 without a pause, and about 80 for someone who goes to the wrong room, takes the wrong key and stops for 3 seconds before everything. Real players haven't been timed. It is `longWaitSteps` in `src/sim/config.ts`.
-- (guest 5) The wait counts from when somebody first talks to the guest, and not while anybody does. So nobody is hurried before that, and leaving them alone at first costs nothing. Should it? Default: no, as the first minutes are for looking around.
+- (guest 5) The wait counts from when somebody first talks to the guest, and not while anybody does. So nobody is hurried before that, and leaving them alone at first costs nothing. Should it? Default: no, as the first minutes are for looking around. **Settled 2026-12-21: it should. See "Guests who leave".**
 - (guest 5) The waits before the key and after a complaint are added up. Default: so, as the guest has stood there for all of it.
 - (guest 5) Letting them choose and then giving them Room 1 is worth no extra star, as they asked for the master bedroom. Being given another room than that costs nothing more by itself. Default: so, settled 2026-12-20. Which room they choose is named once, as `chooses` in `src/sim/dialogue.ts`.
 - (guest 5) With a friend the wait goes on while one of them has the menu open, as the game does. Alone the game stands still then. Default: so.
@@ -452,3 +452,18 @@ The plan is `docs/more-rooms-plan.md`.
 - (2) `test/session/online.test.ts`: the wandering player now has 180 seconds, not 120, to get to every room, as
   there are four more. Default: so.
 - (2) SAVE_VERSION 14, as older saves lack Rooms 4 and 5's keys, beds, bins and doors, and VERSION 20. Default: so.
+
+## Guests who leave
+
+- A guest who asks for a room and gets no answer leaves after 30 minutes of the inn's clock, which are about 19
+  seconds. They are impatient after 15 and angry after 23. Too short for somebody new? The numbers are
+  `personalities` in `config.ts`. Default: so.
+- Their patience holds while they talk to a player, also one who only stands there and doesn't answer, so that
+  nobody is hurried as they read the choices. Default: so.
+- Walking off from their question costs 5 of those minutes. "I'll be right with you" is an answer: they then wait
+  as long as it takes, as before. Default: so.
+- A guest who has a room and complains never leaves, as they have paid. Default: so.
+- There are three personalities: easygoing, ordinary and hurried. The one guest is ordinary, and all say the same
+  words. Default: so, until there are more guests.
+- A guest who is turned away still vanishes from the desk, while one who gives up walks out. Should both walk
+  out? Default: left as it is.

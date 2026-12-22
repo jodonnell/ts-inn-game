@@ -6,6 +6,9 @@ import type { Rect } from "./world"
 export type Personality = Readonly<{
   /** How long they ask for a room with no answer before they leave. */
   patience: number
+  /** How long until they are impatient, and then angry. */
+  impatientAt: number
+  angryAt: number
   /** How much of that is gone each time somebody walks off without an answer. */
   snub: number
 }>
@@ -48,6 +51,13 @@ export type Config = Readonly<{
   /** How many steps a guest puts up with a room that isn't ready for them. */
   inspectSteps: number
   personalities: Readonly<Record<PersonalityId, Personality>>
+  /**
+   * How many steps it is from when an impatient guest calls out to when they do
+   * again. It must be longer than it takes to say.
+   */
+  callEvery: number
+  /** How near somebody must be for a guest to call out to them, in tiles. */
+  callTiles: number
   /** How many steps at the desk, in all, are a long wait for a guest. */
   longWaitSteps: number
   /**
@@ -166,10 +176,14 @@ export const CONFIG: Config = {
   inspectSteps: 72,
   // 30 minutes of the clock are about 19 seconds
   personalities: {
-    easygoing: { patience: 45, snub: 3 },
-    ordinary: { patience: 30, snub: 5 },
-    hurried: { patience: 20, snub: 6 },
+    easygoing: { patience: 45, impatientAt: 25, angryAt: 38, snub: 3 },
+    ordinary: { patience: 30, impatientAt: 15, angryAt: 23, snub: 5 },
+    hurried: { patience: 20, impatientAt: 8, angryAt: 14, snub: 6 },
   },
+  // 4 seconds
+  callEvery: 80,
+  // Further than they start talking from, and near enough to be made out
+  callTiles: 6,
   // 90 seconds. Making up room 1 first takes 31 without a pause, and up to 80 for
   // someone new who looks around and stops to think all the time.
   longWaitSteps: 1800,

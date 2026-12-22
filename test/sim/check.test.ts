@@ -484,6 +484,14 @@ describe("stateOf", () => {
       "a guest who has waited longer than is counted",
       withGuest({ waited: CONFIG.longWaitSteps + 1 }),
     ],
+    [
+      "a guest who says what nobody can",
+      withGuest({ says: { line: "toString", since: 0 } }),
+    ],
+    [
+      "a guest who has said something at a later step",
+      withGuest({ says: { line: "callsOut", since: state.step + 1 } }),
+    ],
     ["a guest of no known kind", withGuest({ personality: "toString" })],
     [
       "a guest with less than no patience left",

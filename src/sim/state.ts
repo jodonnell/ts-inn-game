@@ -136,6 +136,12 @@ export type Guest = Readonly<{
    */
   answer?: "none" | "given" | "told"
   /**
+   * What they say with nobody talking to them, and since when: the step of the
+   * first state with it. One who is impatient calls out, and one who gives up
+   * says so. It is missing before that, and once somebody talks to them.
+   */
+  says?: Readonly<{ line: LineId; since: number }>
+  /**
    * Somebody came into their room after they had settled in. It is missing until
    * then, and stays.
    */

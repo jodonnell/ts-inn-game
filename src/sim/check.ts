@@ -208,6 +208,9 @@ export const stateOf = (
     answer: maybe(
       keyOf<NonNullable<Guest["answer"]>>({ none: 0, given: 0, told: 0 }),
     ),
+    says: maybe(
+      recordOf({ line: keyOf<LineId>(DIALOGUE), since: whole(0, MOST_STEPS) }),
+    ),
     disturbed: maybe(isTrue),
     ignored: maybe(isTrue),
     sawBag: maybe(isTrue),
@@ -371,6 +374,7 @@ export const stateOf = (
     ids.guest.size === guests.length &&
     idsOf([...fixtures, ...mud]).size === fixtures.length + mud.length &&
     talkedTo.every((id) => ids.guest.has(id)) &&
+    guests.every(({ says }) => says === undefined || says.since <= step) &&
     // A line is said from a step that has come, or is a reply to an answer.
     players.every(
       ({ talk, said }) =>

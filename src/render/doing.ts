@@ -3,6 +3,7 @@ import { faultsIn } from "@/src/sim/faults"
 import { interactionsOf } from "@/src/sim/interaction"
 import { carriedBy, kindOf, type Lying } from "@/src/sim/litter"
 import type { LineId } from "@/src/sim/dialogue"
+import { moodOf } from "@/src/sim/personalities"
 import type { GameState, Guest, Player } from "@/src/sim/state"
 import { counterOf } from "@/src/sim/talking"
 import type { Point, Rect, World } from "@/src/sim/world"
@@ -82,12 +83,19 @@ const TAKEN: Partial<Record<LineId, PoseName>> = {
   assigned: "relief",
   reassigned: "relief",
   complaint: "cross",
+  needsRoomImpatient: "cross",
+  needsRoomAngry: "cross",
   willWaitUntilReady: "cross",
   isBetter: "relief",
   settledIn: "relief",
 }
 
-const doneByGuest = (world: World, state: GameState, guest: Guest): Doing => {
+const doneByGuest = (
+  world: World,
+  state: GameState,
+  guest: Guest,
+  config: Config,
+): Doing => {
   const { players } = state
   const { id, plan, room, wet, looked, place } = guest
   const host = players.find(({ talk }) => talk?.guest === id)
@@ -96,7 +104,8 @@ const doneByGuest = (world: World, state: GameState, guest: Guest): Doing => {
     return { ...STANDING, pose, towards: host.place }
   }
   if (plan === "wait" || plan === "complain") {
-    const pose = plan === "complain" ? "cross" : wet ? "shiver" : "stand"
+    const isCross = plan === "complain" || moodOf(guest, config) !== "calm"
+    const pose = isCross ? "cross" : wet ? "shiver" : "stand"
     const counter = counterOf(world, guest)
     const towards = counter && edgeOf(counter.behind, place)
     return { ...STANDING, pose, towards }
@@ -122,7 +131,7 @@ export const deedOf = (
   )
   if (kind === "guest") {
     const guest = state.guests.find((each) => each.id === id)
-    const doing = guest ? doneByGuest(world, state, guest) : STANDING
+    const doing = guest ? doneByGuest(world, state, guest, config) : STANDING
     return { ...doing, holdsKey, holds: null }
   }
   const player = state.players.find((each) => each.id === id)

@@ -21,6 +21,7 @@ import { shared } from "./shared"
 import type { GameState, Player } from "./state"
 import {
   answer,
+  callOut,
   hushed,
   ignore,
   letChoose,
@@ -199,12 +200,14 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
     ),
   )
   const worked = stepped.flatMap(({ worked }) => worked ?? [])
-  const settled = speakUp(
+  const now = state.step + 1
+  const asked = speakUp(
     world,
     settle(world, state, stepped, config),
-    state.step + 1,
+    now,
     config,
   )
+  const settled = callOut(world, asked, now, config)
   const jobs = stepJobs(world, state, worked, config)
   const around = { ...settled, ...jobs, step: state.step }
   const guests = stepGuests(world, around, config)

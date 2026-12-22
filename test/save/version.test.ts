@@ -53,11 +53,16 @@ const numbers = () => {
   const { unitsPerTile, stepsPerSecond, tapSteps, inspectSteps } = CONFIG
   const { playerHalfSize, mudEvery, mudWorkSteps, mudPatch } = CONFIG
   const { longWaitSteps, reportSteps, closeSteps, answerSteps } = CONFIG
-  const { replySteps } = CONFIG
+  const { replySteps, personalities } = CONFIG
+  const patience = Object.entries(personalities).map(([id, each]) => [
+    id,
+    each.patience,
+  ])
   return {
     ...{ unitsPerTile, stepsPerSecond, tapSteps, inspectSteps, longWaitSteps },
     ...{ playerHalfSize, mudEvery, mudWorkSteps, mudPatch },
     ...{ reportSteps, closeSteps, answerSteps, replySteps },
+    patience: Object.fromEntries(patience) as unknown,
   }
 }
 
@@ -222,12 +227,17 @@ it("has a new version whenever older saves may not fit any more", () => {
     lines: [
       "asksIfReady",
       "assigned",
+      "callsOut",
+      "callsOutAngry",
       "choosesMaster",
       "complaint",
       "complaintAgain",
+      "givesUp",
       "isBetter",
       "needsRoom",
       "needsRoomAgain",
+      "needsRoomAngry",
+      "needsRoomImpatient",
       "reassigned",
       "settledIn",
       "turnedAway",
@@ -245,6 +255,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       mudEvery: 4000,
       mudPatch: { height: 1200, width: 2400, x: -1200, y: -800 },
       mudWorkSteps: 40,
+      patience: { easygoing: 45, ordinary: 30, hurried: 20 },
       playerHalfSize: 1600,
       replySteps: 30,
       reportSteps: 30,

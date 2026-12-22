@@ -8,6 +8,14 @@ export type LineId =
   | "needsRoom"
   /** Asked in short, by a guest who was left with no answer to the above. */
   | "needsRoomAgain"
+  /** The same, by one whom nobody has answered for long: see personalities.ts. */
+  | "needsRoomImpatient"
+  | "needsRoomAngry"
+  /** Called out to whoever passes by, by one like that. */
+  | "callsOut"
+  | "callsOutAngry"
+  /** Said on their way out, by one who has waited for an answer too long. */
+  | "givesUp"
   | "willWait"
   | "willWaitLonger"
   | "choosesMaster"
@@ -86,6 +94,11 @@ const COMPLAINT: Line = {
 export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   needsRoom: NEEDS_ROOM,
   needsRoomAgain: NEEDS_ROOM,
+  needsRoomImpatient: NEEDS_ROOM,
+  needsRoomAngry: NEEDS_ROOM,
+  callsOut: { choices: [] },
+  callsOutAngry: { choices: [] },
+  givesUp: { choices: [] },
   willWait: { choices: [] },
   willWaitLonger: { choices: [] },
   choosesMaster: { choices: [], outcome: "letChoose", chooses: MASTER_BEDROOM },
@@ -114,6 +127,11 @@ export const SENTENCE_LENGTHS: Readonly<
 > = {
   needsRoom: [29, 14, 33, 22],
   needsRoomAgain: [27],
+  needsRoomImpatient: [8, 30],
+  needsRoomAngry: [8, 32, 31],
+  callsOut: [9],
+  callsOutAngry: [30],
+  givesUp: [10, 25],
   willWait: [10, 27],
   willWaitLonger: [25, 19, 26, 21],
   choosesMaster: [36, 22, 24, 35],

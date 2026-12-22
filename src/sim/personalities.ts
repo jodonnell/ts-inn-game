@@ -22,3 +22,17 @@ export const patienceOf = ({ personality }: Someone, config: Config) =>
 /** How many steps of it are gone when somebody walks off without an answer. */
 export const snubOf = ({ personality }: Someone, config: Config) =>
   stepsOf(config.personalities[personality].snub, config)
+
+/** How a guest takes it that nobody answers them. */
+export type Mood = "calm" | "impatient" | "angry"
+
+/** It is worked out from how long they went unanswered, and never kept. */
+export const moodOf = (
+  { personality, unanswered, answer }: Guest,
+  config: Config,
+): Mood => {
+  if (answer === "given" || answer === "told") return "calm"
+  const { impatientAt, angryAt } = config.personalities[personality]
+  if (unanswered >= stepsOf(angryAt, config)) return "angry"
+  return unanswered >= stepsOf(impatientAt, config) ? "impatient" : "calm"
+}
