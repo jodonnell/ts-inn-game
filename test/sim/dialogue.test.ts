@@ -10,6 +10,7 @@ describe("the dialogue", () => {
       ...["waitsForKey", "asksIfReady"],
       ...["needsRoomImpatient", "needsRoomAngry"],
       ...["callsOut", "callsOutAngry", "givesUp"],
+      ...["getOut", "getOutAgain", "stillThere"],
     ]
     const answers = Object.values(DIALOGUE).flatMap(({ choices }) =>
       choices.map(({ next }) => next),

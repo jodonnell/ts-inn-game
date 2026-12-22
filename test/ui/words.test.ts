@@ -38,8 +38,8 @@ describe.each(LOCALES)("the words in %s", (locale) => {
       ...lineIds.map((id) => words.line(id, ABOUT)),
       ...choiceIds.map((id) => words.choice(id, OTHER)),
     ]
-    expect(all).toHaveLength(28)
-    expect(new Set(all).size).toBe(28)
+    expect(all).toHaveLength(31)
+    expect(new Set(all).size).toBe(31)
     // A missing one would show its key.
     for (const text of all) expect(text).toMatch(/^\S.+[.?!]$/)
   })
@@ -549,6 +549,7 @@ describe.each([
       "The bed wasn't made, and there was still stuff on the floor.",
       "They waited a long time.",
       "Somebody came into their room after they had settled in.",
+      "Noise in their room woke them up.",
       "You walked off while they were talking to you.",
       "They saw a bag of rubbish.",
     ],
@@ -575,6 +576,7 @@ describe.each([
       "La cama estaba sin hacer y había cosas tiradas por el suelo.",
       "Esperó mucho tiempo.",
       "Alguien entró en su habitación cuando ya se había instalado.",
+      "Le despertó el ruido en su habitación.",
       "Te fuiste mientras te estaba hablando.",
       "Vio una bolsa de basura.",
     ],
@@ -602,7 +604,7 @@ describe.each([
     it("gives each reason for the stars, and reads them out", () => {
       const all = [
         ...["couldChoose", "bed", "floor", "both"],
-        ...["longWait", "disturbed", "ignored", "sawBag"],
+        ...["longWait", "disturbed", "woken", "ignored", "sawBag"],
       ] as const
       expect(all.map(words.reason)).toEqual(reasons)
       expect([2, 1].map(words.stars)).toEqual(stars)

@@ -67,6 +67,21 @@ export type Config = Readonly<{
   callEvery: number
   /** How near somebody must be for a guest to call out to them, in tiles. */
   callTiles: number
+  /**
+   * How likely noise in the room of someone asleep is to wake them, in percent: a
+   * player who opens or shuts a door of it, or runs there, for each step of that.
+   */
+  noise: Readonly<{ door: number; runStep: number }>
+  /**
+   * How many minutes of the inn's clock someone who was woken lies awake once no
+   * player is in their room.
+   */
+  backToSleepMinutes: number
+  /**
+   * How many steps it is from when they shout at whoever is in there to when they
+   * do again. It must be longer than it takes to say.
+   */
+  shoutEvery: number
   /** How many steps at the desk, in all, are a long wait for a guest. */
   longWaitSteps: number
   /**
@@ -91,6 +106,8 @@ export type Config = Readonly<{
     longWait: number
     /** Somebody came into their room once they had settled in. */
     disturbed: number
+    /** Noise of a player woke them. For each time, and instead of the above. */
+    woken: number
     /** Somebody walked off while they were talking to them. */
     ignored: number
     /** For a bag of rubbish lying where they were. */
@@ -116,6 +133,15 @@ export type Config = Readonly<{
    * away, less and less further, and nothing from `noneTiles`. See `heardAt`.
    */
   earshot: Readonly<{ allTiles: number; noneTiles: number }>
+  /**
+   * The same for what is shouted. That is heard through a shut door as well, in
+   * the room right behind it: only `throughDoor` of it, from 0 to 1.
+   */
+  shoutEarshot: Readonly<{
+    allTiles: number
+    noneTiles: number
+    throughDoor: number
+  }>
   /** For how many steps all must be done and quiet before the report comes. */
   reportSteps: number
   /**
@@ -196,6 +222,13 @@ export const CONFIG: Config = {
   callEvery: 80,
   // Further than they start talking from, and near enough to be made out
   callTiles: 6,
+  // Going in and shutting the door wakes them about every other time. Running is
+  // as loud as a door for each second of it: 33% as well.
+  noise: { door: 33, runStep: 2 },
+  // About 6 seconds
+  backToSleepMinutes: 10,
+  // 8 seconds
+  shoutEvery: 160,
   // 90 seconds. Making up Room 5 first takes 53 without a pause, and under 90 for
   // someone new who looks around and stops to think all the time.
   longWaitSteps: 1800,
@@ -215,6 +248,7 @@ export const CONFIG: Config = {
       complained: -2,
       longWait: -1,
       disturbed: -1,
+      woken: -2,
       ignored: -1,
       sawBag: -1,
     },
@@ -227,6 +261,9 @@ export const CONFIG: Config = {
   // 1.5 seconds: most answers have typed out by then
   replySteps: 30,
   earshot: { allTiles: 3, noneTiles: 8 },
+  // From any bed to in front of the room's door in the hallway, 11 tiles at most
+  // And softer through it, but clear to read
+  shoutEarshot: { allTiles: 12, noneTiles: 17, throughDoor: 0.6 },
   // A second and a half
   reportSteps: 30,
   // 0.7 seconds

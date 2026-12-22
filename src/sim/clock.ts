@@ -54,6 +54,10 @@ export const playStepAt = (
   alpha = 0,
 ): number => (playFrom === null ? 0 : step + alpha - playFrom)
 
+/** So many minutes of the clock in whole steps, as those are what is counted. */
+export const stepsIn = (minutes: number, { stepsPerDay }: Config): number =>
+  Math.round((minutes * stepsPerDay) / MINUTES_PER_DAY)
+
 /** Minutes since the game's first midnight. */
 export const minutesAt = (
   step: number,

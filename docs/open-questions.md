@@ -514,3 +514,12 @@ The plan is `list.md`.
 - (6) Everyone starts at 4 stars of happiness, which can go below 1 or above 5 inside. Default: so.
 - (6) Coming into the room of a guest who was there from the start now costs them a star, once, as it did the walk-in.
   The report still tells only of the walk-in. Default: so.
+- (7) Noise is a player opening or shutting a door of the room (33% to wake each sleeper) and running in it (33% for each
+  second). Walking is quiet. Going in and shutting the door behind one wakes them about every other time. Right?
+  Default: so.
+- (7) Being woken costs 2 stars, each time, in place of the 1 for coming in. Default: so.
+- (7) They shout again every 8 seconds while somebody stays, and sleep again 10 minutes of the clock (6 seconds) after
+  all have gone. Default: so.
+- (7) A shout carries further than talk, and softly through the shut door of the room, with its words over the door, so
+  whoever wakes them always knows. Default: so.
+- (7) SAVE_VERSION 22 and VERSION 32, as guests can sit up in bed and count how often they were woken. Default: so.

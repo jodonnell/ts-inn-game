@@ -169,38 +169,38 @@ it("has two who share a bed look different", () => {
   expect(one).not.toBe(other)
 })
 
-describe("a room that people are asleep in", () => {
-  /** Whether what is at a spot is drawn dark. */
-  const isDark = ({ x, z }: { x: number; z: number }) => {
-    const { material } = find(inn.scene, "ann") as SkinnedMesh
-    const { vertexShader, fragmentShader } = ShaderLib.lambert
-    const shader = {
-      uniforms: {} as Record<string, { value: readonly Vector4[] }>,
-      ...{ vertexShader, fragmentShader },
-    }
-    ;(material as Material).onBeforeCompile(shader as never, undefined as never)
-    expect(shader.fragmentShader).toContain("isInDarkRoom()")
-    return shader.uniforms.uDarkRooms.value.some(
-      (room) => x >= room.x && x <= room.z && z >= room.y && z <= room.w,
-    )
+/** Whether what is at a spot is drawn dark. */
+const isDark = ({ x, z }: { x: number; z: number }) => {
+  const { material } = find(inn.scene, "ann") as SkinnedMesh
+  const { vertexShader, fragmentShader } = ShaderLib.lambert
+  const shader = {
+    uniforms: {} as Record<string, { value: readonly Vector4[] }>,
+    ...{ vertexShader, fragmentShader },
   }
-  /** The bulbs that shine, and the light in the air, by where they are. */
-  const shiningIn = (map: string) => {
-    const middle = middleOf(map)
-    const found: string[] = []
-    inn.scene.traverseVisible((object) => {
-      if (!(object instanceof Mesh)) return
-      if (!["shades", "halos", "beams"].includes(object.name)) return
-      const box = new Box3().setFromObject(object)
-      if (middle.x < box.min.x || middle.x > box.max.x) return
-      if (Math.abs(box.min.z - middle.z) > 4.5) return
-      const { uLight } = (object.material as ShaderMaterial).uniforms
-      const { r } = uLight.value as { r: number }
-      if (r > 0) found.push(object.name)
-    })
-    return found
-  }
+  ;(material as Material).onBeforeCompile(shader as never, undefined as never)
+  expect(shader.fragmentShader).toContain("isInDarkRoom()")
+  return shader.uniforms.uDarkRooms.value.some(
+    (room) => x >= room.x && x <= room.z && z >= room.y && z <= room.w,
+  )
+}
+/** The bulbs that shine, and the light in the air, by where they are. */
+const shiningIn = (map: string) => {
+  const middle = middleOf(map)
+  const found: string[] = []
+  inn.scene.traverseVisible((object) => {
+    if (!(object instanceof Mesh)) return
+    if (!["shades", "halos", "beams"].includes(object.name)) return
+    const box = new Box3().setFromObject(object)
+    if (middle.x < box.min.x || middle.x > box.max.x) return
+    if (Math.abs(box.min.z - middle.z) > 4.5) return
+    const { uLight } = (object.material as ShaderMaterial).uniforms
+    const { r } = uLight.value as { r: number }
+    if (r > 0) found.push(object.name)
+  })
+  return found
+}
 
+describe("a room that people are asleep in", () => {
   it("is dark, with its bathroom, and the hallway isn't", () => {
     for (const place of [IN_HALLWAY, inside(TWO)]) {
       showFrom(place)
@@ -250,6 +250,129 @@ describe("a room that people are asleep in", () => {
     showFrom(inside(TWO), { guests: [] })
     expect(isDark(middleOf(TWO))).toBe(false)
     expect(shiningIn(TWO)).toContain("shades")
+  })
+})
+
+describe.each([ONE, TWO])("someone woken in %s", (room) => {
+  const [first, ...others] = sleepersIn(room)
+  const bed = world.rooms[room].fixtures.find(({ type }) => type === "bed")!
+  const { stepsPerSecond } = CONFIG
+  const SECONDS = 3
+  /** They are asleep, are woken and shout, and then sleep again. */
+  const stateAt = (step: number): GameState => {
+    const isUp = step >= 1 && step <= SECONDS * stepsPerSecond
+    const { asleep: _, ...awake } = first
+    void _
+    const says = { line: "getOut", since: 1 } as const
+    const woken = { ...awake, sitsUp: 0, woken: 1, says }
+    return {
+      ...game,
+      step,
+      players: [{ id: "ann", place: inside(room) }],
+      guests: isUp ? [woken, ...others] : [first, ...others],
+    }
+  }
+  /** Shows the pictures of these steps one after another. */
+  const play = (from: number, to: number, isCalm = false) =>
+    Array.from({ length: to - from + 1 }, (_, i) => {
+      const current = stateAt(from + i)
+      inn.show({ previous: current, current, alpha: 0 }, "ann", isCalm)
+      inn.scene.updateMatrixWorld(true)
+      return jointOf("head").getWorldPosition(new Vector3())
+    })
+  const jointOf = (joint: (typeof JOINTS)[number]) =>
+    (find(inn.scene, first.id) as SkinnedMesh).skeleton.bones[
+      JOINTS.indexOf(joint)
+    ]
+  const forget = () => showFrom(inside(room), { guests: [] })
+
+  it("sits up without a jump, with open eyes, and lies down again", () => {
+    forget()
+    const end = SECONDS * stepsPerSecond
+    const heads = play(0, 2 * end)
+    const jumps = heads.slice(1).map((spot, i) => spot.distanceTo(heads[i]))
+    expect(Math.max(...jumps)).toBeLessThan(0.2)
+    expect(heads[end].y).toBeGreaterThan(heads[0].y + 0.25)
+    expect(heads.at(-1)!.distanceTo(heads[0])).toBeLessThan(0.05)
+    forget()
+    play(end, end)
+    expect(jointOf("eyes").scale.y).toBeGreaterThan(0.5)
+  })
+
+  it("shouts with an open mouth, and then no more", () => {
+    forget()
+    play(0, stepsPerSecond / 2)
+    expect(jointOf("gape").scale.y).toBeGreaterThan(0.3)
+    play(stepsPerSecond / 2 + 1, SECONDS * stepsPerSecond)
+    expect(jointOf("gape").scale.y).toBeLessThan(0.01)
+  })
+
+  it("is up at once with reduced motion, and for who only sees them later", () => {
+    const end = SECONDS * stepsPerSecond
+    forget()
+    const [asleep, up] = play(0, 1, true)
+    expect(up.y).toBeGreaterThan(asleep.y + 0.25)
+    forget()
+    const [later] = play(end, end, true)
+    expect(up.distanceTo(later)).toBeLessThan(0.05)
+  })
+
+  it("has the quilt down to their lap, and nothing of their legs through it", () => {
+    forget()
+    const end = SECONDS * stepsPerSecond
+    play(end, end)
+    const names = shownIn(inn.scene)
+    expect(names).toContain(`${bed.id}: slept in`)
+    expect(names).not.toContain(`${bed.id}: made`)
+    const cloth = clothOf(find(inn.scene, `${bed.id}: slept in`) as Mesh)
+    const topAt = ({ x, z }: Vector3) =>
+      new Raycaster(
+        new Vector3(x, 3, z),
+        new Vector3(0, -1, 0),
+      ).intersectObject(cloth)[0]?.point.y ?? -1
+    const { z: hips } = jointOf("body").getWorldPosition(new Vector3())
+    const corners = cornersOf(find(inn.scene, first.id) as SkinnedMesh)
+    const legs = corners.filter(
+      ({ joint, at }) => /Thigh|Shin|Foot/.test(joint) && at.z > hips + 0.35,
+    )
+    expect(legs.length).toBeGreaterThan(50)
+    expect(legs.filter(({ at }) => topAt(at) < at.y - 0.004)).toEqual([])
+    const upper = corners.filter(
+      ({ joint, at }) => /body|head/.test(joint) && at.y > 1,
+    )
+    expect(upper.length).toBeGreaterThan(50)
+    expect(upper.filter(({ at }) => topAt(at) > at.y)).toEqual([])
+  })
+
+  it("has the lamps of the room on, until they sleep again", () => {
+    const end = SECONDS * stepsPerSecond
+    forget()
+    play(0, 0)
+    expect(isDark(middleOf(room))).toBe(true)
+    play(1, 1)
+    expect(isDark(middleOf(room))).toBe(false)
+    expect(shiningIn(room)).toContain("shades")
+    play(end + 1, end + 1)
+    expect(isDark(middleOf(room))).toBe(true)
+  })
+
+  it("needs no shape that wasn't there as the inn was built", () => {
+    const fresh = createInnScene(world)
+    const shapes = () => {
+      const found = new Set<BufferGeometry>()
+      fresh.scene.traverse((object) => {
+        if (object instanceof Mesh) found.add(object.geometry as BufferGeometry)
+      })
+      return found
+    }
+    const show = (current: GameState) =>
+      fresh.show({ previous: current, current, alpha: 0 }, "ann", true)
+    // Whoever is there has a figure of their own.
+    show(stateAt(0))
+    const before = shapes()
+    show(stateAt(1))
+    expect([...shapes()].filter((shape) => !before.has(shape))).toHaveLength(0)
+    fresh.dispose()
   })
 })
 
@@ -382,6 +505,21 @@ describe("a guest who settles in and goes to bed", () => {
     showFrom(place, { guests: [] })
     const [, ...hips] = hipsOver(asleepFrom - 1, asleepFrom + 1, true)
     expect(hips[PICTURES - 1].distanceTo(seenLater())).toBeLessThan(0.01)
+  })
+
+  it("stays in what they sleep in when they are woken", () => {
+    seenLater()
+    const lookOf = () => (find(inn.scene, walkIn.id) as SkinnedMesh).geometry
+    const look = lookOf()
+    const last = states.at(-1)!
+    const guests = last.guests.map((guest) => {
+      const { asleep: _, ...awake } = guest
+      void _
+      return guest.id === walkIn.id ? { ...awake, sitsUp: 0 } : guest
+    })
+    const current = { ...last, step: last.step + 1, guests }
+    inn.show({ previous: last, current, alpha: 0 }, "ann")
+    expect(lookOf() === look).toBe(true)
   })
 
   it("lies under its quilt with nothing through it, in the dark", () => {

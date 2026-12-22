@@ -8,7 +8,13 @@ import type { Guest, Wrong } from "./state"
  * only if they also got the room that they chose.
  */
 export type Reason =
-  "couldChoose" | Wrong | "longWait" | "disturbed" | "ignored" | "sawBag"
+  | "couldChoose"
+  | Wrong
+  | "longWait"
+  | "disturbed"
+  | "woken"
+  | "ignored"
+  | "sawBag"
 
 /** How a guest's stay went. The reasons always come in the same order. */
 export type Stay = Readonly<{ stars: number; reasons: readonly Reason[] }>
@@ -18,7 +24,7 @@ export type Stay = Readonly<{ stars: number; reasons: readonly Reason[] }>
  * by how much it moved their happiness. This is the one list of what does.
  */
 const causesOf = (
-  { room, asked, wrong, waited, disturbed, ignored, sawBag }: Guest,
+  { room, asked, wrong, waited, disturbed, woken = 0, ignored, sawBag }: Guest,
   { longWaitSteps, stars }: Config,
 ) => {
   // Every guest who may choose says this line, so it needn't be kept for each.
@@ -27,7 +33,9 @@ const causesOf = (
     [hasChosen && "couldChoose", stars.couldChoose],
     [wrong, stars.complained],
     [waited === longWaitSteps && "longWait", stars.longWait],
-    [disturbed === true && "disturbed", stars.disturbed],
+    // Whoever comes in and wakes them has bothered them once, not twice.
+    [disturbed === true && woken === 0 && "disturbed", stars.disturbed],
+    [woken > 0 && "woken", woken * stars.woken],
     [ignored === true && "ignored", stars.ignored],
     [sawBag === true && "sawBag", stars.sawBag],
   ]

@@ -14,7 +14,7 @@ import { quietInn as innWorld } from "../quietInn"
 import { sceneTexts } from "@/src/sim/scene"
 import type { GameState } from "@/src/sim/state"
 import { heardAt, toldTo } from "@/src/sim/talking"
-import { overPerson, placeBy, sideAwayFrom } from "@/src/ui/Floating"
+import { overDoor, overPerson, placeBy, sideAwayFrom } from "@/src/ui/Floating"
 import { GameHud } from "@/src/ui/GameHud"
 import { GOING_SECONDS } from "@/src/ui/saying"
 import { createPictures, type Pictures } from "@/src/ui/pictures"
@@ -736,6 +736,47 @@ describe("what is shown over the game", () => {
       it("is silent out of earshot", async () => {
         await mount(bobAt(noneTiles), "en", "bob")
         expect(play).not.toHaveBeenCalled()
+      })
+
+      it("is whole from further away when it is shouted", async () => {
+        const state = bobAt(noneTiles)
+        const guests = state.guests.map((guest) => ({
+          ...guest,
+          says: { line: "getOut", since: state.step } as const,
+        }))
+        const players = state.players.map(({ talk: _, ...player }) => {
+          void _
+          return player
+        })
+        await mount({ ...state, players, guests }, "en", "bob")
+        expect(look()).toEqual({ scale: 1, opacity: 1, blur: 0 })
+        expect(loudnesses()).toEqual([1])
+      })
+
+      it("is over the shut door that it is shouted through, and softer", async () => {
+        const room = "room-3"
+        const { hallwayEntrance, guestDestination } = innWorld.guestRooms[room]
+        const door = innWorld.rooms.hallway.doors.find(
+          ({ to }) => to.room === room,
+        )!
+        const [guest] = after(0).guests
+        const says = { line: "getOut", since: 0 } as const
+        const settled = { plan: "stay", room, waited: 0 } as const
+        const state = gameWith(
+          { ann: { place: hallwayEntrance } },
+          { guests: [{ ...guest, ...settled, place: guestDestination, says }] },
+        )
+        await mount(state)
+        const loudness = loudnesses()[0]
+        expect(loudness).toBeGreaterThan(0)
+        expect(loudness).toBeLessThan(1)
+        expect(shown()).toEqual(["G"])
+        const { style } = said().closest<HTMLElement>(".floating")!
+        // Nothing has a size here.
+        const { x, y } = overDoor(door)(pictureOf(state))!
+        expect(style.transform).toBe(
+          `translate(${Math.round(x)}px, ${Math.round(y)}px)`,
+        )
       })
 
       it("is told to screen readers only while it can be read", async () => {

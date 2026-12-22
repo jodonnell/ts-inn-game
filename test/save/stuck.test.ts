@@ -306,3 +306,12 @@ describe("a game read into an inn whose doors have changed", () => {
     expect(open(text).doors).toEqual(state.doors)
   })
 })
+
+it("keeps whoever is in bed there, asleep or sitting up as they were woken", () => {
+  const sleepers = game.guests.filter(({ asleep }) => asleep)
+  expect(sleepers.length).toBeGreaterThan(1)
+  const [{ asleep: _, ...first }, ...others] = sleepers
+  void _
+  const guests = [{ ...first, sitsUp: 3, woken: 1 }, ...others]
+  expect(open(writeSave({ ...game, guests })).guests).toEqual(guests)
+})

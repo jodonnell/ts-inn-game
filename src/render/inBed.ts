@@ -375,6 +375,35 @@ export const asleepAt = (
   }
 }
 
+/** How long someone who was woken shouts, in seconds, while they shake a fist. */
+const SHOUTS = 1.6
+
+/**
+ * How a guest sits up in bed who was woken, where `asleepAt` would have them lie.
+ * `since` is how many seconds ago they last shouted.
+ */
+export const sittingUpAt = (
+  place: Place,
+  since: number,
+  moment: Moment,
+  config: Config = CONFIG,
+): InBed => {
+  const { lying, cover } = asleepAt(place, moment, config)
+  const { hip } = lying
+  const share = smooth(since / 0.15) * smooth((SHOUTS - since) / 0.3)
+  const stance = offFeet(poseAt("sitUp", { ...moment, share }))
+  const { lean } = stance.body
+  return {
+    lying: { ...lying, stance },
+    // Down to the lap
+    cover: { ...cover, hem: hip.z + 0.2, lean },
+  }
+}
+
+/** How a guest is who has sat up so far, from 0 to 1. */
+export const risingTo = (from: Lying, to: Lying, share: number): Lying =>
+  mixLying(from, to, smooth(share))
+
 /** How long a guest takes to get into bed. */
 export const TO_BED_SECONDS = 1.2
 /** When they sit on its edge, as a share of that. */

@@ -34,6 +34,10 @@ const tire = (player: Player, { running }: Config): Player => {
     : { ...player, tired: running.steps, puffs: running.puffSteps }
 }
 
+/** Whether a player ran in the step from one of these to the other. */
+export const hasRun = (before: Player, after: Player): boolean =>
+  (after.tired ?? 0) > (before.tired ?? 0)
+
 /** The player after one step of walking or running, if they have the breath. */
 export const go = (
   world: World,

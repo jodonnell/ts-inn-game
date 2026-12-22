@@ -33,6 +33,12 @@ export type LineId =
   | "willLookAgain"
   | "isBetter"
   | "settledIn"
+  /** Shouted from bed by one whom a player has woken: see waking.ts. */
+  | "getOut"
+  /** The same by one who has been woken before. */
+  | "getOutAgain"
+  /** And by one who is still awake, as somebody is still there. */
+  | "stillThere"
 
 /** Something a player can answer. */
 export type ChoiceId =
@@ -69,6 +75,8 @@ export type Line = Readonly<{
   outcome?: "turnAway" | "letChoose" | "sendBack"
   /** The room they choose by saying it, by the name of its map. */
   chooses?: string
+  /** It is heard from further away: see `heardAt` in talking.ts. */
+  isShouted?: true
 }>
 
 /** The guest room that is called so, by the name of its map. */
@@ -113,6 +121,9 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   willLookAgain: { choices: [], outcome: "sendBack" },
   isBetter: { choices: [] },
   settledIn: { choices: [] },
+  getOut: { choices: [], isShouted: true },
+  getOutAgain: { choices: [], isShouted: true },
+  stillThere: { choices: [], isShouted: true },
 }
 
 /**
@@ -147,4 +158,7 @@ export const SENTENCE_LENGTHS: Readonly<
   willLookAgain: [10, 35],
   isBetter: [19, 27, 23],
   settledIn: [43, 25],
+  getOut: [24],
+  getOutAgain: [19],
+  stillThere: [20],
 }

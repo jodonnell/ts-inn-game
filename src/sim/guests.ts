@@ -1,4 +1,4 @@
-import { wayToBed } from "./beds"
+import { isInBed, wayToBed } from "./beds"
 import type { Config } from "./config"
 import { doorTapOf, passageTowards } from "./doors"
 import { wrongIn } from "./faults"
@@ -124,12 +124,15 @@ const isOutside = (world: World, room: string) =>
   world.wayOut !== undefined && roomAt(world, world.wayOut) === room
 
 /** Whether they walk in this step. Someone talking to them keeps them still. */
-const isWalking = ({ id, plan, asleep }: Guest, { players }: Around) =>
-  (plan === "walk" ||
+const isWalking = (guest: Guest, { players }: Around) => {
+  const { id, plan } = guest
+  const isOnTheirWay =
+    plan === "walk" ||
     plan === "return" ||
     plan === "leave" ||
-    (plan === "stay" && !asleep)) &&
-  !isTalkedTo(players, id)
+    (plan === "stay" && !isInBed(guest))
+  return isOnTheirWay && !isTalkedTo(players, id)
+}
 
 /** The first spot where nobody stands, in a row from the bell to its right. */
 const spotAtDesk = (

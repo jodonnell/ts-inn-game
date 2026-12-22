@@ -5,7 +5,7 @@ import { CONFIG } from "@/src/sim/config"
 import type { GameState } from "@/src/sim/state"
 import { heardAt } from "@/src/sim/talking"
 import type { World } from "@/src/sim/world"
-import { Floating, overPerson } from "./Floating"
+import { Floating, overDoor, overPerson } from "./Floating"
 import type { Person, SaidHud } from "./hud"
 import { useEachPicture, type Pictures } from "./pictures"
 import { lookHeard, sayingAt, typedAt } from "./saying"
@@ -57,7 +57,8 @@ const sentencesOf = (said: SaidHud, words: Words) =>
     : [words.choice(said.choice, said.other)]
 
 /**
- * What a guest or a player says, over their head: a sentence types out, and
+ * What a guest or a player says, over their head, or over the shut door that it is
+ * heard through: a sentence types out, and
  * rises and fades as the next comes. How far it is comes from the step it
  * began, so all see the same. Screen readers are told each sentence once,
  * whole. Their voice babbles as each types out, and only a little with reduced
@@ -74,10 +75,15 @@ export const Said = ({
   play,
 }: SaidProps) => {
   const { by: speaker, since } = said
+  const line = "line" in said ? said.line : undefined
   const sentences = sentencesOf(said, words)
   const lengths = sentences.map(({ length }) => length)
   const { kind, id } = speaker
-  const by = useMemo(() => overPerson({ kind, id }), [kind, id])
+  const { door } = said
+  const by = useMemo(
+    () => (door ? overDoor(door) : overPerson({ kind, id })),
+    [door, kind, id],
+  )
   const motion = useMemo(
     () => window.matchMedia?.("(prefers-reduced-motion: reduce)"),
     [],
@@ -90,7 +96,7 @@ export const Said = ({
     const mouth = drawnAt(frame, speaker)
     const heard =
       ears && mouth
-        ? heardAt(world, frame.current.doors, ears, mouth, CONFIG)
+        ? heardAt(world, frame.current.doors, ears, mouth, CONFIG, line)
         : 0
     // The voice costs nothing to change, and needs no steps.
     // Up, so that "· · ·" comes with a fifth left, not before.

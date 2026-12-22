@@ -335,6 +335,9 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
         "I'm just glad to be out of that storm.",
         "Now all I want is to sleep.",
       ],
+      getOut: ["Get out of my room!"],
+      getOutAgain: ["Not again! Get out!"],
+      stillThere: ["I said, get out!"],
     },
     complaint: {
       bed: [
@@ -385,6 +388,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       both: "The bed wasn't made, and there was still stuff on the floor.",
       longWait: "They waited a long time.",
       disturbed: "Somebody came into their room after they had settled in.",
+      woken: "Noise in their room woke them up.",
       ignored: "You walked off while they were talking to you.",
       sawBag: "They saw a bag of rubbish.",
     },
@@ -705,6 +709,9 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
         "Me alegro de estar a salvo de esa tormenta.",
         "Ahora solo quiero dormir.",
       ],
+      getOut: ["¡Fuera de mi habitación!"],
+      getOutAgain: ["¿Otra vez? ¡Fuera!"],
+      stillThere: ["¡He dicho que fuera!"],
     },
     complaint: {
       bed: [
@@ -757,6 +764,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       both: "La cama estaba sin hacer y había cosas tiradas por el suelo.",
       longWait: "Esperó mucho tiempo.",
       disturbed: "Alguien entró en su habitación cuando ya se había instalado.",
+      woken: "Le despertó el ruido en su habitación.",
       ignored: "Te fuiste mientras te estaba hablando.",
       sawBag: "Vio una bolsa de basura.",
     },

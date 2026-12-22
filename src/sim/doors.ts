@@ -109,6 +109,15 @@ export const passageTowards = (
   return undefined
 }
 
+/** The shut door that is all there is between one room and another, if one is. */
+export const shutDoorBetween = (
+  { rooms }: Pick<World, "rooms">,
+  doors: Readonly<Record<string, boolean>>,
+  room: string,
+  other: string,
+): InnDoor | undefined =>
+  rooms[room].doors.find(({ id, to }) => to.room === other && !doors[id])
+
 /**
  * The rooms one sees: one's own, and every room that an open door joins to it.
  * One's own room comes first, then the others in the order of its doors.

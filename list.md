@@ -26,14 +26,14 @@ All words are in English and Spanish.
       gives or costs stars now. The stars of a stay come from it, for everyone staying and not only the walk-in. It
       is worked out from what the state keeps of what happened to them, so that the two can't disagree, and isn't
       shown as a number in play.
-- [ ] 7 **Noise wakes sleepers.** Making noise in a room where somebody sleeps, such as opening its door, has a
+- [x] 7 **Noise wakes sleepers.** Making noise in a room where somebody sleeps, such as opening its door, has a
       chance to wake them. If they wake, they shout at whoever did it to get out, and it takes a big ding out of
       their happiness. They go back to sleep after a while if it is still night.
 - [ ] 8 **A desk and a chair in every guest room.** Drawn, solid, and with a marker for sitting there. Every room
       can still be walked, worked in and slept in.
 - [ ] 9 **Guests wake in the morning.** Each wakes at a time of their own from 6 to 11 AM, gets out of bed, and
       does something in their room: reads their phone in bed, or works on a laptop at the desk, changing now and
-      then. They go to bed again at night. Coming in on someone awake disturbs them as it does now.
+      then. They go to bed again at night. Someone woken lies down again only while it is night (since item 7, at any hour). Coming in on someone awake disturbs them as it does now.
 - [ ] 10 **A leak in Room 3.** As a player is about to go into Room 5 to make it up for the first time, the guest of
       Room 3 opens their door and shouts "THERE'S A LEAK IN MY ROOM!". In there, water drips from the ceiling, and a
       player can fix it by holding E. Until it is fixed it costs that guest happiness. (The leak removed in

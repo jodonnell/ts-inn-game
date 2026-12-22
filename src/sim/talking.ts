@@ -1,3 +1,4 @@
+import { isInBed } from "./beds"
 import { CONFIG, type Config } from "./config"
 import {
   DIALOGUE,
@@ -8,7 +9,7 @@ import {
   type Line,
   type LineId,
 } from "./dialogue"
-import { roomsInView } from "./doors"
+import { roomsInView, shutDoorBetween } from "./doors"
 import { wrongIn } from "./faults"
 import type { PlayerInput } from "./input"
 import { keyCarriedBy } from "./keys"
@@ -133,8 +134,8 @@ const isAcross = (world: World, from: Place, guest: Guest) =>
 
 /**
  * The guests that a player could talk to from here, each to be tapped: those in
- * reach or across the counter that nobody is talking to yet, and who are awake
- * and not leaving.
+ * reach or across the counter that nobody is talking to yet, and who aren't in
+ * bed or leaving.
  */
 export const talkTapsFrom = (
   world: World,
@@ -143,9 +144,9 @@ export const talkTapsFrom = (
   config: Config,
 ): (Rect & Readonly<{ tap: TalkTap }>)[] =>
   guests.flatMap((guest) => {
-    const { id, place, plan, asleep } = guest
+    const { id, place, plan } = guest
     const isElsewhere = roomAt(world, place) !== roomAt(world, from)
-    if (asleep || plan === "leave") return []
+    if (isInBed(guest) || plan === "leave") return []
     if (isElsewhere || isTalkedTo(players, id)) return []
     const body = bodyOf(guest, config)
     return isInReach(from, body, config) || isAcross(world, from, guest)
@@ -627,20 +628,28 @@ export const stepTalk = (
 /**
  * How much someone at one place hears of what is said at another, from 1, all,
  * to 0, nothing: less the further away it is, and nothing through a wall. A
- * room that an open door joins to theirs is in view, and heard.
+ * room that an open door joins to theirs is in view, and heard. Some lines are
+ * shouted: they are heard from further away, and softly through a shut door.
  */
 export const heardAt = (
   world: Pick<World, "rooms">,
   doors: Readonly<Record<string, boolean>>,
   listener: Place,
   speaker: Place,
-  { earshot: { allTiles, noneTiles }, unitsPerTile }: Config,
+  { earshot, shoutEarshot, unitsPerTile }: Config,
+  line?: LineId,
 ): number => {
+  const isShouted = line !== undefined && DIALOGUE[line].isShouted
+  const { allTiles, noneTiles } = isShouted ? shoutEarshot : earshot
   const room = findRoom(world, listener)
   const theirs = findRoom(world, speaker)
   if (room === undefined || theirs === undefined) return 0
-  if (!roomsInView(world, doors, room).includes(theirs)) return 0
+  const isInView = roomsInView(world, doors, room).includes(theirs)
+  if (!isInView && !(isShouted && shutDoorBetween(world, doors, room, theirs)))
+    return 0
+  const most = isInView ? 1 : shoutEarshot.throughDoor
   const tiles =
     Math.hypot(speaker.x - listener.x, speaker.y - listener.y) / unitsPerTile
-  return Math.min(1, Math.max(0, (noneTiles - tiles) / (noneTiles - allTiles)))
+  const share = (noneTiles - tiles) / (noneTiles - allTiles)
+  return most * Math.min(1, Math.max(0, share))
 }

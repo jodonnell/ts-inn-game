@@ -1,5 +1,5 @@
 import type { Config } from "./config"
-import type { GameState } from "./state"
+import type { GameState, Guest } from "./state"
 import { isStuckIn } from "./walking"
 import type { Place, Rect, World } from "./world"
 
@@ -14,6 +14,10 @@ export const spotInBed = (
   x: x + Math.round((width * (side + 0.5)) / BED_SIDES),
   y: y + Math.round(height / 2),
 })
+
+/** Whether a guest is in bed, asleep or sitting up as they were woken. */
+export const isInBed = ({ asleep, sitsUp }: Pick<Guest, "asleep" | "sitsUp">) =>
+  asleep === true || sitsUp !== undefined
 
 /** Where someone gets into bed, right beside it, and where they then lie. */
 export type WayToBed = Readonly<{ beside: Place; inBed: Place }>

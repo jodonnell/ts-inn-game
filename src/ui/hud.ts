@@ -2,7 +2,7 @@ import type { Frame } from "@/src/render/frame"
 import { clockAt, playStepAt, type Clock } from "@/src/sim/clock"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { MASTER_BEDROOM } from "@/src/sim/dialogue"
-import { roomsInView } from "@/src/sim/doors"
+import { roomsInView, shutDoorBetween } from "@/src/sim/doors"
 import { interactionsOf, type TapTarget } from "@/src/sim/interaction"
 import { jobsIn, type Job } from "@/src/sim/jobs"
 import { litterIn } from "@/src/sim/litter"
@@ -10,6 +10,7 @@ import { sceneAt, sceneTexts } from "@/src/sim/scene"
 import type { GameState, Guest, Player, Report } from "@/src/sim/state"
 import {
   gotBackBy,
+  heardAt,
   isSaidBy,
   keyToGive,
   otherRoomFor,
@@ -100,7 +101,12 @@ const aboutOf = ({ payments }: GameState, guest: Guest): AboutGuest => ({
  * What someone says over their head, since the step it began: a line of a
  * guest, or the answer a player gave.
  */
-export type SaidHud = Readonly<{ by: Person; since: number }> &
+export type SaidHud = Readonly<{
+  by: Person
+  since: number
+  /** The shut door that it is heard through, if it is shouted behind one. */
+  door?: Rect
+}> &
   (
     | Readonly<{ line: LineId; about: AboutGuest }>
     | Readonly<{ choice: ChoiceId; other: OtherRoom | null }>
@@ -182,20 +188,31 @@ const saidBy = (
   return [...theirs, { by: { kind: "player", id }, choice, since, other }]
 }
 
-/** What a guest says with nobody talking to them, until it has been said. */
+/**
+ * What a guest says with nobody talking to them, until it has been said: in a
+ * room in view, or shouted so that the viewer hears it through a shut door.
+ */
 const calledBy = (
   world: World,
   state: GameState,
   guest: Guest,
+  viewer: Player,
   inView: readonly string[],
   config: Config,
 ): SaidHud[] => {
   const { id, says, place } = guest
-  return says &&
-    !isSaidBy(says, state.step, config) &&
-    inView.includes(roomAt(world, place))
-    ? [{ by: { kind: "guest", id }, ...says, about: aboutOf(state, guest) }]
-    : []
+  if (!says || isSaidBy(says, state.step, config)) return []
+  const said: SaidHud = {
+    by: { kind: "guest", id },
+    ...says,
+    about: aboutOf(state, guest),
+  }
+  const [here, there] = [viewer.place, place].map((at) => roomAt(world, at))
+  if (inView.includes(there)) return [said]
+  const { doors } = state
+  const door = shutDoorBetween(world, doors, here, there)
+  const heard = heardAt(world, doors, viewer.place, place, config, says.line)
+  return door && heard > 0 ? [{ ...said, door: areaOf(door) }] : []
 }
 
 /** The report, with each room by what it is called. */
@@ -309,7 +326,7 @@ export type Hud = Readonly<{
   jobs: readonly StartedJob[]
   /**
    * What the guests in their room, or in one that an open door joins to it, say
-   * to anyone, themselves too.
+   * to anyone, themselves too, and what is shouted behind a shut one.
    */
   saying: readonly SaidHud[]
   /** Everyone else in their room who is listening to a guest. */
@@ -407,7 +424,7 @@ export const hudOf = (
         saidBy(world, current, each, inView, config),
       ),
       ...current.guests.flatMap((each) =>
-        calledBy(world, current, each, inView, config),
+        calledBy(world, current, each, player, inView, config),
       ),
     ],
     // Over the head of who gives an answer, it is said.

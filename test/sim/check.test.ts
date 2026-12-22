@@ -485,6 +485,21 @@ describe("stateOf", () => {
     ["a guest neither wet nor dry", withGuest({ wet: null })],
     ["a guest disturbed by half", withGuest({ disturbed: false })],
     ["a guest ignored by half", withGuest({ ignored: false })],
+    ["a guest woken no times", withGuest({ woken: 0 })],
+    [
+      "a guest who sits up in bed for longer than anyone does",
+      withGuest({
+        ...{ plan: "stay", sitsUp: CONFIG.stepsPerDay },
+      }),
+    ],
+    [
+      "a guest who sits up in bed on their way to it",
+      withGuest({ plan: "walk", sitsUp: 1 }),
+    ],
+    [
+      "a guest who sits up in their sleep",
+      withGuest({ plan: "stay", asleep: true, sitsUp: 1 }),
+    ],
     ["a room that is wrong in no known way", withGuest({ wrong: "leak" })],
     ["a guest who complains of nothing", withGuest({ plan: "complain" })],
     ["a guest who comes back for nothing", withGuest({ plan: "return" })],

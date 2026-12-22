@@ -168,22 +168,42 @@ const createQuilt = (area: Area): Bedding => {
 /** How far to each side of someone in a guest's bed the quilt is lifted by them. */
 const BESIDE = 0.385
 
-/** The quilt of a guest's bed over everybody who sleeps in it, as it stays. */
+/** And how far it is pushed down by them if they sit up, all the way and at all. */
+const PUSHED = { from: BESIDE, to: 0.62 }
+
+/**
+ * The quilt of a guest's bed over everybody who is in it, as it stays. Those who
+ * sit up have pushed it down to where their cover ends.
+ */
 export const quiltOver = (
   area: Area,
-  covers: readonly Cover[],
+  asleep: readonly Cover[],
+  sittingUp: readonly Cover[] = [],
 ): BufferGeometry => {
   const lie = smoothOn(area)
-  const { top } = quiltOn(area)
+  const { top, head, foot } = quiltOn(area)
+  const covers = [...asleep, ...sittingUp]
+  /** Where its end at the head is, so far across the bed. */
+  const hemAt = (x: number) =>
+    sittingUp.reduce((hem, cover) => {
+      const { from, to } = PUSHED
+      const share = smooth((to - Math.abs(x - cover.hip.x)) / (to - from))
+      return Math.max(hem, head + (cover.hem - head) * share)
+    }, head)
   return createCloth(
     guestQuilt(area, lie),
     guestQuilt(area, (aside, down, lift) => [aside, lift, down]),
     ([aside, , down]) => {
       const [x, y] = lie(aside, down, 0)
-      const lifted = covers.map((cover) =>
-        overBody(cover, down, top, Math.abs(x - cover.hip.x) / BESIDE),
+      const { from, high } = gather(
+        ...([foot - down, foot - head, foot - hemAt(x), aside] as const),
       )
-      return [x, y + Math.max(0, ...lifted), down]
+      const south = foot - from
+      const lifted = covers.map((cover) =>
+        overBody(cover, south, top, Math.abs(x - cover.hip.x) / BESIDE),
+      )
+      const isOn = 1 - aside ** 4
+      return [x, y + Math.max(0, ...lifted) + isOn * high, south]
     },
     [
       [NEAR, 0, 0],

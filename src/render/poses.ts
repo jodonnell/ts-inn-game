@@ -420,6 +420,36 @@ const propUp = (moment: Moment): Stance => {
   }
 }
 
+/**
+ * Sitting up in bed, woken and cross, with both hands on the quilt. `share` is how
+ * much they shout: with a fist in the air.
+ */
+const sitUp = (moment: Moment): Stance => {
+  const shouts = moment.share ?? 0.5
+  const beat = sway(moment, 2.4)
+  const breath = sway(moment, 0.27)
+  const body = {
+    lean: 1.15 + 0.01 * breath + 0.12 * shouts,
+    ...{ twist: 0.08 * shouts, roll: 0, rise: 0 },
+  }
+  const lap = (side: Side) =>
+    armTo(body, side, { x: signOf(side) * 0.17, y: 0.3, z: 0.24 }, 0.5)
+  const fist = armTo(
+    body,
+    ...(["right", { x: -0.3, y: 0.42, z: 0.75 + 0.05 * beat }, 0.5] as const),
+  )
+  return {
+    ...standing(),
+    arms: { left: lap("left"), right: mixParts(lap("right"), fist, shouts) },
+    body,
+    head: { turn: 0.1, nod: 0.3 + 0.03 * beat * shouts, tilt: 0 },
+    face: {
+      ...{ eyes: 0.85 + 0.15 * shouts, brows: -0.5, worry: -1, smile: -1 },
+      open: shouts * (0.7 + 0.25 * beat),
+    },
+  }
+}
+
 /** On the edge of something as high as their knees, about to get up. */
 const perch = (moment: Moment): Stance => {
   const breath = sway(moment, 0.27)
@@ -447,7 +477,7 @@ const POSES = {
   // Feelings
   ...{ shiver, relief, dismay, cross, slump },
   // In bed, and out of it
-  ...{ wake, startle, callOut, propUp, perch },
+  ...{ wake, startle, callOut, propUp, sitUp, perch },
 } as const satisfies Record<string, (moment: Moment) => Stance>
 export type PoseName = keyof typeof POSES
 export const POSE_NAMES = Object.keys(POSES) as PoseName[]

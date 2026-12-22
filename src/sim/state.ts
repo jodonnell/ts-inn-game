@@ -119,6 +119,13 @@ export type Guest = Readonly<{
    */
   asleep?: true
   /**
+   * They were woken, and sit up in bed: for how many steps no player has been in
+   * their room, after enough of which they sleep again. It is missing otherwise.
+   */
+  sitsUp?: number
+  /** How often noise of players has woken them. It is missing until it has. */
+  woken?: number
+  /**
    * They already stayed here when the game started, so nobody gave them their
    * room, and the report isn't about them. It is missing for all others.
    */
@@ -164,7 +171,8 @@ export type Guest = Readonly<{
   /**
    * What they say with nobody talking to them, and since when: the step of the
    * first state with it. One who is impatient calls out, and one who gives up
-   * says so. It is missing before that, and once somebody talks to them.
+   * says so. One who was woken shouts, until they sleep again. It is missing
+   * before that, and once somebody talks to them.
    */
   says?: Readonly<{ line: LineId; since: number }>
   /**

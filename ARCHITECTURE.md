@@ -37,7 +37,10 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   Each has a day they check out (`checksOut`), counted from the day the game starts on, 0. Nothing acts on it yet.
   Who already sleeps in a room at the start is listed with that room, in `rooms.ts`.
   Whether they stay in their room (`plan`) is kept apart from whether they are `asleep` now. Who settles in walks
-  to their bed and sleeps, for good so far.
+  to their bed and sleeps, unless a player's noise wakes them (`waking.ts`): a door of their room opened or shut,
+  or running there, each by chance. They sit up with the lamps on, shout at whoever is there, and sleep again a
+  while after everyone has gone. A shout carries further than what is said, and
+  softly through a shut door into the room behind it, where its words are over the door.
   Each has a happiness (`happinessOf` in `stays.ts`), worked out from what the state keeps of what happened to
   them, and the stars of their stay come from it. What moves it is one list there. The report only tells of the
   walk-in: the others `wasHere` when the game started.

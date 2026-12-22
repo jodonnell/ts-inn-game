@@ -552,6 +552,46 @@ describe("a conversation", () => {
     expect(hudFor(later)?.saying).toEqual([])
   })
 
+  it("has a shout heard through a shut door too, from the door", () => {
+    const room = "room-3"
+    const { hallwayEntrance, guestDestination } = innWorld.guestRooms[room]
+    const door = innWorld.rooms.hallway.doors.find(
+      ({ to }) => to.room === room,
+    )!
+    const far = {
+      ...hallwayEntrance,
+      x: innWorld.guestRooms["room-1"].hallwayEntrance.x,
+    }
+    const saying = (line: "getOut" | "callsOut", isOpen = false) => {
+      const settled = { plan: "stay", room, place: guestDestination } as const
+      const state = gameWith(
+        {
+          ann: { place: hallwayEntrance },
+          bob: { place: IN_LOBBY },
+          cat: { place: far },
+        },
+        {
+          guests: [
+            { ...guest, ...settled, waited: 0, says: { line, since: 5 } },
+          ],
+          step: 5,
+        },
+      )
+      return { ...state, doors: { ...state.doors, [door.id]: isOpen } }
+    }
+    const { x, y, width, height } = door
+    expect(hudFor(saying("getOut"))?.saying).toMatchObject([
+      { line: "getOut", door: { x, y, width, height } },
+    ])
+    // Not from any other room, too far along the hallway, or if it isn't shouted
+    for (const id of ["bob", "cat"])
+      expect(hudFor(saying("getOut"), id)?.saying).toEqual([])
+    expect(hudFor(saying("callsOut"))?.saying).toEqual([])
+    // Once it is open, it comes from them.
+    const [said] = hudFor(saying("getOut", true))!.saying
+    expect(said).not.toHaveProperty("door")
+  })
+
   it("has what the guest says heard too in a room an open door joins to theirs", () => {
     const lobbyDoor = innWorld.rooms.lobby.doors.find(
       ({ to }) => to.room === "hallway",

@@ -34,6 +34,7 @@ import {
   type Outcome,
   type TalkTap,
 } from "./talking"
+import { stepSleepers } from "./waking"
 import type { World } from "./world"
 
 type Tick = (
@@ -209,13 +210,16 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
   )
   const settled = callOut(world, asked, now, config)
   const jobs = stepJobs(world, state, worked, config)
-  const around = { ...settled, ...jobs, step: state.step }
+  // Before guests use doors, which wakes nobody
+  const sleepers = stepSleepers(world, state, settled, config)
+  const around = { ...settled, ...jobs, ...sleepers, step: state.step }
   const guests = stepGuests(world, around, config)
   const next = {
     ...state,
     ...settled,
     ...jobs,
     ...guests,
+    random: sleepers.random,
     guests: disturbGuests(world, state.players, settled.players, guests.guests),
     step: state.step + 1,
     players: shared(state.players, settled.players),

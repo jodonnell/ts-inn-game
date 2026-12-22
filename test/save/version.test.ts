@@ -53,7 +53,7 @@ const numbers = () => {
   const { unitsPerTile, stepsPerSecond, tapSteps, inspectSteps } = CONFIG
   const { playerHalfSize, mudEvery, mudWorkSteps, mudPatch } = CONFIG
   const { longWaitSteps, reportSteps, closeSteps, answerSteps } = CONFIG
-  const { replySteps, personalities, running } = CONFIG
+  const { replySteps, personalities, running, backToSleepMinutes } = CONFIG
   const patience = Object.entries(personalities).map(([id, each]) => [
     id,
     each.patience,
@@ -62,6 +62,7 @@ const numbers = () => {
     ...{ unitsPerTile, stepsPerSecond, tapSteps, inspectSteps, longWaitSteps },
     ...{ playerHalfSize, mudEvery, mudWorkSteps, mudPatch },
     ...{ reportSteps, closeSteps, answerSteps, replySteps },
+    backToSleepMinutes,
     patience: Object.fromEntries(patience) as unknown,
     ...{ runningSteps: running.steps, puffSteps: running.puffSteps },
   }
@@ -223,7 +224,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 21,
+    version: 22,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -240,6 +241,8 @@ it("has a new version whenever older saves may not fit any more", () => {
       "choosesMaster",
       "complaint",
       "complaintAgain",
+      "getOut",
+      "getOutAgain",
       "givesUp",
       "isBetter",
       "needsRoom",
@@ -248,6 +251,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "needsRoomImpatient",
       "reassigned",
       "settledIn",
+      "stillThere",
       "turnedAway",
       "waitsForKey",
       "willLookAgain",
@@ -257,6 +261,7 @@ it("has a new version whenever older saves may not fit any more", () => {
     ],
     numbers: {
       answerSteps: 50,
+      backToSleepMinutes: 10,
       closeSteps: 14,
       inspectSteps: 72,
       longWaitSteps: 1800,

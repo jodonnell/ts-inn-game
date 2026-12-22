@@ -61,6 +61,19 @@ describe("how the stay of a guest went", () => {
     expect(CONFIG.stars.sawBag).toBe(-1)
   })
 
+  it("is far less if they were woken, whether or not somebody came in as well", () => {
+    const { ready, woken, disturbed, least } = CONFIG.stars
+    expect(woken).toBeLessThan(disturbed)
+    const once = { ...guest, woken: 1 }
+    expect(stayOf(once)).toEqual({ stars: ready + woken, reasons: ["woken"] })
+    expect(stayOf({ ...once, disturbed: true })).toEqual(stayOf(once))
+    // Each time counts, and is told once.
+    expect(happinessOf({ ...guest, woken: 3 })).toBe(ready + 3 * woken)
+    expect(stayOf({ ...guest, woken: 3 })).toEqual({
+      ...{ stars: least, reasons: ["woken"] },
+    })
+  })
+
   it("has what each is worth in the config", () => {
     const stars = { ready: 3, couldChoose: 1.5, complained: -0.5, longWait: -1 }
     const config = { ...CONFIG, stars: { ...CONFIG.stars, ...stars } }

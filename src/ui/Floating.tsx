@@ -10,7 +10,7 @@ import { bedsIn, headOf, inBedAt } from "@/src/render/inBed"
 import { placeBetween } from "@/src/render/smoothing"
 import { toSpace } from "@/src/render/space"
 import type { GameState } from "@/src/sim/state"
-import type { Rect, World } from "@/src/sim/world"
+import { middleOf, type Rect, type World } from "@/src/sim/world"
 import { CONFIG } from "@/src/sim/config"
 import type { Mark, Person } from "./hud"
 import { useEachPicture, type Pictures } from "./pictures"
@@ -88,6 +88,15 @@ export const overMark = (mark: Mark): Anchor => {
   const { x, y, width, height } = area
   const middle = { x: x + width / 2, y: y + height / 2 }
   const over = toSpace(middle, MARK_HEIGHTS[kind])
+  return ({ view }) => toScreen(view, over)
+}
+
+/** Just above a door, clear of the mark on it, in tiles. */
+const OVER_DOOR = 2.1
+
+/** Over a door, for what is heard through it. */
+export const overDoor = (door: Rect): Anchor => {
+  const over = toSpace(middleOf(door), OVER_DOOR)
   return ({ view }) => toScreen(view, over)
 }
 
