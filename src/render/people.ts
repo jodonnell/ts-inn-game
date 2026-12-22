@@ -14,7 +14,9 @@ import {
   face,
   mouth,
   withCorners,
-  capOfHair,
+  combed,
+  headOfHair,
+  lock,
   ARM,
   limbs,
   HAND,
@@ -34,6 +36,16 @@ import {
  * who is who from afar. They stand with their feet at the middle of the floor,
  * facing south, with their arms straight down.
  */
+
+/** The flap over a pocket, so far round to their left and so high. */
+const pocket = (cut: Cut, round: number, top: number, color: number) =>
+  piece(
+    cut,
+    [2, 1],
+    (u, v) => [round + (u - 0.5) * 0.5, between(top - 0.036, top, v)],
+    0.01,
+    color,
+  )
 
 /** The colours of the manager's suit. */
 export const MANAGER_SUIT = { navy: 0x325292, lapel: 0x4a69ad, tie: 0xc9982f }
@@ -103,6 +115,29 @@ const firstManager = () => {
         ),
       ),
       badge(SUIT),
+      // Pockets, and a handkerchief in the one on the chest
+      ...SIDES.map((side) =>
+        pocket(SUIT, signOf(side) * 0.82, 0.425, shade(navy, 0.72)),
+      ),
+      piece(
+        SUIT,
+        [2, 1],
+        (u, v) => [
+          between(-0.76, -0.5, u),
+          0.625 + v * (u === 0.5 ? 0.05 : 0.028),
+        ],
+        ...([0.016, shirt] as const),
+      ),
+      // The seam down the back, which opens at the hem
+      piece(
+        SUIT,
+        [1, 4],
+        (u, v) => [
+          Math.PI + (u - 0.5) * between(0.13, 0.03, v),
+          between(0.275, 0.7, v),
+        ],
+        ...([0.004, shade(navy, 0.66)] as const),
+      ),
       // The collar
       ...SIDES.map((side) =>
         lump(
@@ -140,18 +175,30 @@ const firstManager = () => {
     ...withHead([
       ...face(skin, hair, 0.03),
       ...moustache.map((shape) => withCorners(shape, 0.1)),
-      capOfHair(hair, 0.016, 0.62, 0.54),
-      // Combed up and over from a parting
+      headOfHair(hair, {
+        ...{ thick: 0.032, tip: 0.62, aside: 0.25, covers: 0.54 },
+        ...{ locks: 18, deep: 0.02, swirl: 0.5 },
+      }),
+      // Combed up and over to one side, from a parting
       ...(
         [
-          [-0.62, 0.5, [0.1, 0.085, 0.09], 0.75],
-          [-0.3, 0.68, [0.13, 0.085, 0.1], 0.3],
-          [0.1, 0.78, [0.14, 0.085, 0.11], 0],
-          [0.46, 0.68, [0.11, 0.07, 0.09], -0.55],
-          [0.78, 0.46, [0.075, 0.05, 0.07], -0.9],
+          [[0.5, 0.86], [0.02, 0.8], [-0.66, 0.5], 0.062, 0],
+          [[0.42, 0.74], [-0.05, 0.68], [-0.8, 0.32], 0.058, 1],
+          [[0.5, 0.98], [-0.2, 1], [-0.95, 0.58], 0.065, 1],
+          [[0.48, 0.66], [0.1, 0.56], [-0.45, 0.42], 0.045, 2],
+          [[0.55, 0.8], [0.8, 0.62], [1.12, 0.2], 0.052, 1],
+          [[0.5, 0.68], [0.7, 0.52], [0.92, 0.3], 0.038, 0],
         ] as const
-      ).map(([turn, up, sizes, tilt]) =>
-        lump(onFace(turn, up, -0.022), sizes, hair, { turn, tilt, sides: 9 }),
+      ).map(([from, over, to, wide, tone]) =>
+        lock(
+          [
+            [...from, -0.005],
+            [...over, 0.026],
+            [...to, 0],
+          ],
+          wide,
+          shade(hair, [1, 1.35, 0.82][tone]),
+        ),
       ),
       // In front of the ears
       ...SIDES.map((side) =>
@@ -198,6 +245,21 @@ const secondManager = () => {
           ),
         ),
         ...([0.009, shade(red, 0.7), 8] as const),
+      ),
+      // A strap across its back, with a buckle
+      piece(
+        SUIT,
+        [6, 1],
+        (u, v) => [Math.PI + (u - 0.5) * 1.5, between(0.455, 0.49, v)],
+        ...([0.022, shade(red, 0.66)] as const),
+      ),
+      polished(
+        piece(
+          SUIT,
+          [1, 1],
+          (u, v) => [Math.PI + (u - 0.5) * 0.22, between(0.448, 0.497, v)],
+          ...([0.027, BRASS] as const),
+        ),
       ),
       ...[0.47, 0.405, 0.34].map((y) =>
         polished(
@@ -261,21 +323,28 @@ const secondManager = () => {
     ...withHead([
       ...face(skin, shade(hair, 0.7), -0.02),
       ...mouth(skin, 0.1),
-      capOfHair(hair, 0.02, 0.42, 0.56),
-      // A fringe to one side
+      // All of it goes up to the bun.
+      headOfHair(hair, {
+        ...{ thick: 0.034, tip: 0.7, covers: 0.57 },
+        ...{ locks: 20, deep: 0.02 },
+      }),
+      // A fringe swept to one side
       ...(
         [
-          [-0.62, 0.5, 0.1, 0.7],
-          [-0.22, 0.66, 0.115, 0.35],
-          [0.22, 0.68, 0.115, 0.1],
-          [0.62, 0.55, 0.095, -0.4],
+          [[0.62, 0.9], [0.1, 0.72], [-0.72, 0.4], 0.062, 0],
+          [[0.55, 0.78], [0.1, 0.56], [-0.45, 0.34], 0.052, 1],
+          [[0.6, 1.02], [-0.2, 0.9], [-1, 0.42], 0.062, 1],
+          [[0.6, 0.86], [0.85, 0.6], [1.08, 0.16], 0.05, 0],
         ] as const
-      ).map(([turn, up, size, tilt]) =>
-        lump(
-          onFace(turn, up, -0.045),
-          [size * 1.2, size * 0.72, size * 0.9],
-          hair,
-          { turn, tilt },
+      ).map(([from, over, to, wide, tone]) =>
+        lock(
+          [
+            [...from, 0],
+            [...over, 0.024],
+            [...to, 0.004],
+          ],
+          wide,
+          shade(hair, [1, 1.3][tone]),
         ),
       ),
       // A lock on each side, down to the jaw
@@ -288,12 +357,12 @@ const secondManager = () => {
         ),
       ),
       // The bun, high at the back
-      lump(
-        [0, HEAD.y + 0.235, -0.2],
-        [0.125, 0.12, 0.115],
-        blend(hair, 0xc0603a, 0.15),
-        { sides: 10, rings: 7 },
-      ),
+      combed(blend(hair, 0xc0603a, 0.15), {
+        ...{ radius: 0.125, covers: 1, locks: 9, deep: 0.022 },
+        ...{ swirl: 2.4, rows: 7 },
+      })
+        .rotateX(-0.6)
+        .translate(0, HEAD.y + 0.235, -0.2),
       lump([0, HEAD.y + 0.185, -0.165], [0.1, 0.06, 0.1], red, {
         sides: 10,
         rings: 6,
@@ -345,8 +414,25 @@ const guest = (isWet: boolean) => {
           sides: 7,
         }),
       )
-    : [-0.55, -0.15, 0.3, 0.7].map((turn) =>
-        lump(onFace(turn, 0.6, -0.05), [0.11, 0.08, 0.1], hair, { turn }),
+    : (
+        [
+          [-0.1, -0.95, 0.24, 0.055],
+          [0.0, -0.5, 0.36, 0.058],
+          [0.1, -0.12, 0.44, 0.05],
+          [0.15, 0.3, 0.36, 0.056],
+          [0.2, 0.72, 0.38, 0.055],
+          [0.3, 1.08, 0.2, 0.05],
+        ] as const
+      ).map(([from, to, down, wide], i) =>
+        lock(
+          [
+            [from, 1.05, 0],
+            [between(from, to, 0.6), 0.78, 0.034],
+            [to, down, 0.012],
+          ],
+          wide,
+          shade(hair, i % 2 ? 1.3 : 1),
+        ),
       )
   const drips = (
     [
@@ -368,6 +454,8 @@ const guest = (isWet: boolean) => {
     ...withCoat([
       ...shiny([
         bodice(COAT, coat),
+        // Flaps over its pockets
+        ...SIDES.map((side) => pocket(COAT, signOf(side) * 0.85, 0.4, soaked)),
         // Where the water runs down to
         piece(
           COAT,
@@ -456,7 +544,12 @@ const guest = (isWet: boolean) => {
       ...face(skin, shade(hair, isWet ? 1 : 0.7), 0.05),
       ...mouth(skin, -0.02),
       ...shiny([
-        capOfHair(hair, isWet ? 0.008 : 0.03, 0.6, 0.56),
+        headOfHair(hair, {
+          ...(isWet
+            ? { thick: 0.03, locks: 20, deep: 0.016 }
+            : { thick: 0.044, locks: 14, deep: 0.03, swirl: 0.7 }),
+          ...{ tip: 0.6, covers: 0.56 },
+        }),
         ...fringe,
         // Down the neck, and before the ears
         ...SIDES.map((side) =>
@@ -510,9 +603,28 @@ const sleeper = ({ skin, hair, cloth, isLong }: (typeof SLEEPERS)[number]) => {
     ...withHead([
       ...face(skin, shade(hair, 0.8), 0.02),
       ...mouth(skin, 0),
-      capOfHair(hair, 0.02, 0.6, isLong ? 0.58 : 0.5),
-      ...[-0.5, -0.1, 0.35].map((turn) =>
-        lump(onFace(turn, 0.62, -0.05), [0.12, 0.075, 0.1], hair, { turn }),
+      headOfHair(hair, {
+        ...{ thick: 0.034, locks: 14, deep: 0.026, swirl: 0.5 },
+        ...{ tip: 0.6, covers: isLong ? 0.58 : 0.5 },
+      }),
+      // A fringe, fallen to one side
+      ...(
+        [
+          [-0.05, -0.8, 0.32, 0.055],
+          [0.05, -0.35, 0.42, 0.056],
+          [0.15, 0.15, 0.44, 0.055],
+          [0.2, 0.65, 0.36, 0.055],
+        ] as const
+      ).map(([from, to, down, wide], i) =>
+        lock(
+          [
+            [from, 1.05, 0],
+            [between(from, to, 0.6), 0.78, 0.03],
+            [to, down, 0.012],
+          ],
+          wide,
+          shade(hair, i % 2 ? 1.25 : 1),
+        ),
       ),
       ...(isLong
         ? SIDES.map((side) =>

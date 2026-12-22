@@ -36,7 +36,7 @@ describe("furniture", () => {
     expect(box.min.z).toBeGreaterThanOrEqual(area.z)
     expect(box.max.z).toBeLessThanOrEqual(area.z + area.depth)
     // As many as a guest's bed may have, or a lot fewer
-    const most = piece === "bed" ? 6000 : 2200
+    const most = { bed: 6000, daybed: 3000 }[piece as string] ?? 2200
     expect(corners.length / 3).toBeLessThan(most)
   })
 
@@ -151,6 +151,46 @@ describe("furniture", () => {
       expect(arm).toBeGreaterThan(seat + 0.05)
     }
   })
+
+  it.each([
+    ["settee", "south"],
+    ["armchair", "east"],
+    ["daybed", "east"],
+  ] as const)(
+    "has a %s with a buttoned back, and piping along its edges",
+    (piece, facing) => {
+      const { area, shape } = build(piece)
+      const sofa = new Mesh(shape)
+      const isSouth = facing === "south"
+      const [start, along] = isSouth
+        ? [area.x, area.width]
+        : [area.z, area.depth]
+      // Over the cushions that lie on a daybed
+      const height = piece === "daybed" ? 0.7 : 0.62
+      /** How far out its back is at each spot on a line across it. */
+      const outs = Array.from({ length: 60 }, (_, i) => {
+        const at = start + along / 2 + (i / 59 - 0.5) * (along - 0.6)
+        const from = isSouth
+          ? new Vector3(at, height, area.z + 3)
+          : new Vector3(area.x + 3, height, at)
+        const ahead = isSouth ? new Vector3(0, 0, -1) : new Vector3(-1, 0, 0)
+        const [{ point }] = new Raycaster(from, ahead).intersectObject(sofa)
+        return isSouth ? point.z - area.z : point.x - area.x
+      })
+      expect(Math.max(...outs) - Math.min(...outs)).toBeGreaterThan(0.015)
+      const hollows = outs.filter(
+        (out, i) => i > 0 && i < 59 && out < outs[i - 1] && out <= outs[i + 1],
+      )
+      expect(hollows.length).toBeGreaterThanOrEqual(along > 1 ? 4 : 1)
+
+      // The cloth, the lighter cushions, the piping, and the wood of the feet
+      const colors = shape.getAttribute("color")
+      const seen = new Set<string>()
+      for (let i = 0; i < colors.count; i += 1)
+        seen.add([colors.getX(i), colors.getY(i), colors.getZ(i)].join())
+      expect(seen.size).toBeGreaterThanOrEqual(4)
+    },
+  )
 
   it("has panels all along the front of a desk, however long it is", () => {
     const across = (width: number) => {

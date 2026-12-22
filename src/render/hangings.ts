@@ -18,6 +18,7 @@ import {
   type Corner3,
 } from "./shapes"
 import { jacket, noticeboard, shelf } from "./managerThings"
+import { shade } from "./bodies"
 import { GLASS, putOnWall } from "./wallThings"
 
 /*
@@ -109,6 +110,84 @@ const LANDSCAPE: Painting = [
   },
 ]
 
+/** Snow on the mountains, and a lake that shows them. */
+const LAKE: Painting = [
+  { color: 0xc9dfe6, corners: all },
+  {
+    color: 0x7f8fae,
+    corners: ground([-1, 0.1], [-0.5, 0.7], [0, 0.15], [0.45, 0.85], [1, 0.1]),
+  },
+  {
+    color: 0xfbf8f0,
+    corners: [
+      [-0.7, 0.46],
+      [-0.5, 0.7],
+      [-0.3, 0.48],
+      [-0.48, 0.52],
+    ],
+  },
+  {
+    color: 0xfbf8f0,
+    corners: [
+      [0.24, 0.53],
+      [0.45, 0.85],
+      [0.68, 0.53],
+      [0.46, 0.6],
+    ],
+  },
+  { color: 0x4f8f9f, corners: ground([-1, -0.05], [1, -0.05]) },
+  { color: 0x86b8bf, corners: round(0.35, -0.3, 0.42, 0.07) },
+  {
+    color: 0x2f5a3a,
+    corners: ground([-1, -0.4], [-0.5, -0.55], [0.1, -0.8], [1, -0.75]),
+  },
+  {
+    color: 0x264a33,
+    corners: [
+      [-0.95, -0.55],
+      [-0.5, -0.55],
+      [-0.72, 0.45],
+    ],
+  },
+]
+
+/** Trees in autumn, along a road. */
+const AUTUMN: Painting = [
+  { color: 0xf0e2c0, corners: all },
+  {
+    color: 0xc9a45c,
+    corners: ground([-1, -0.05], [-0.2, 0.12], [0.5, -0.05], [1, 0.08]),
+  },
+  {
+    color: 0xe8d2a0,
+    corners: [
+      [-0.35, -1],
+      [0.35, -1],
+      [0.16, 0],
+      [0.08, 0],
+    ],
+  },
+  ...(
+    [
+      [-0.68, 0xc8552f, 0.34, 0.5],
+      [0.7, 0xd98a2e, 0.32, 0.46],
+      [-0.2, 0xb8432f, 0.15, 0.24],
+      [0.32, 0xe0a63a, 0.14, 0.22],
+    ] as const
+  ).flatMap(([x, color, wide, tall]) => [
+    {
+      color: 0x5b3a28,
+      corners: [
+        [x - 0.04, -0.4 + (0.5 - tall)],
+        [x + 0.04, -0.4 + (0.5 - tall)],
+        [x + 0.04, 0.3],
+        [x - 0.04, 0.3],
+      ] as Corner[],
+    },
+    { color, corners: round(x, 0.32, wide, tall) },
+  ]),
+]
+
 const SEASCAPE: Painting = [
   { color: 0xbfdcea, corners: all },
   { color: 0xf8efdc, corners: round(-0.45, 0.6, 0.3, 0.16) },
@@ -180,6 +259,58 @@ const PORTRAIT: Painting = [
   },
 ]
 
+/** Who ran the inn after him: a lady with her hair up, and pearls. */
+const LADY: Painting = [
+  { color: 0x6b3f47, corners: all },
+  { color: 0x8a5a5c, corners: round(0, 0.15, 0.75, 0.75) },
+  {
+    color: 0x2f6f73,
+    corners: [
+      [-0.75, -1],
+      [0.75, -1],
+      [0.52, -0.5],
+      [0.18, -0.36],
+      [-0.18, -0.36],
+      [-0.52, -0.5],
+    ],
+  },
+  { color: 0x8c4a25, corners: round(0, 0.74, 0.22, 0.19) },
+  { color: 0x8c4a25, corners: round(0, 0.3, 0.45, 0.45) },
+  {
+    color: 0xf5cfae,
+    corners: [
+      [-0.12, -0.55],
+      [0.12, -0.55],
+      [0.12, 0],
+      [-0.12, 0],
+    ],
+  },
+  { color: 0xf5cfae, corners: round(0, 0.14, 0.33, 0.39) },
+  { color: 0xc4484a, corners: round(0, -0.1, 0.09, 0.035) },
+  { color: 0xfdf8ee, corners: round(0, -0.4, 0.17, 0.05) },
+]
+
+/** The cat of the inn, which sat for it, unlike any other cat. */
+const CAT: Painting = [
+  { color: 0x31506b, corners: all },
+  { color: 0x4d718c, corners: round(0, 0.1, 0.78, 0.78) },
+  { color: 0xd98a3c, corners: round(0, -0.85, 0.55, 0.62) },
+  { color: 0xfbeedb, corners: round(0, -0.75, 0.25, 0.4) },
+  ...[-1, 1].map((side) => ({
+    color: 0xd98a3c,
+    corners: [
+      [side * 0.44, 0.2],
+      [side * 0.4, 0.78],
+      [side * 0.08, 0.45],
+    ] as Corner[],
+  })),
+  { color: 0xd98a3c, corners: round(0, 0.12, 0.47, 0.42) },
+  { color: 0xfbeedb, corners: round(0, -0.08, 0.22, 0.17) },
+  { color: 0x241d22, corners: round(-0.2, 0.2, 0.075, 0.09) },
+  { color: 0x241d22, corners: round(0.2, 0.2, 0.075, 0.09) },
+  { color: 0xc4484a, corners: round(0, 0.02, 0.06, 0.045) },
+]
+
 const MAP: Painting = [
   { color: 0xf0dcae, corners: all },
   {
@@ -219,33 +350,39 @@ type Frame = Readonly<{
   color: number
   isGilt: boolean
   mount: number
-  painting: Painting
+  /** Those of a room take turns. */
+  paintings: readonly Painting[]
 }>
 
 const FRAMES = {
   landscape: {
     ...{ tall: 0.74, color: GILT, isGilt: true, mount: 0.02 },
-    painting: LANDSCAPE,
+    paintings: [LANDSCAPE, LAKE, AUTUMN],
   },
   seascape: {
     ...{ tall: 0.8, color: 0x5a301d, isGilt: false, mount: 0.045 },
-    painting: SEASCAPE,
+    paintings: [SEASCAPE],
   },
   portrait: {
     ...{ tall: 1.28, color: GILT, isGilt: true, mount: 0.015 },
-    painting: PORTRAIT,
+    paintings: [PORTRAIT, LADY, CAT],
   },
   map: {
     ...{ tall: 0.8, color: 0x7b4528, isGilt: false, mount: 0.01 },
-    painting: MAP,
+    paintings: [MAP],
   },
 } satisfies Record<string, Frame>
 
 /** The middle of pictures, a little above people's eyes. */
 const EYES = 1.28
 
-const picture = (width: number, frame: Frame): BufferGeometry[] => {
-  const { tall, color, isGilt, mount, painting } = frame
+const picture = (
+  width: number,
+  frame: Frame,
+  number: number,
+): BufferGeometry[] => {
+  const { tall, color, isGilt, mount, paintings } = frame
+  const painting = paintings[number % paintings.length]
   const half = width / 2
   const up = Math.min(half * tall, 0.33)
   const wide = 0.045
@@ -382,6 +519,10 @@ const pole = (half: number, top: number) => [
   ),
 ]
 
+/** The colour of cloth in its folds: darker in the hollows, from -1 to 1. */
+const inFolds = (cloth: number, fold: number) =>
+  fold < -0.25 ? shade(cloth, 0.74) : cloth
+
 /** Two curtains on a brass rod, each held back by a band. */
 const curtains = (
   width: number,
@@ -405,7 +546,7 @@ const curtains = (
       const along = side === 1 ? 1 - u : u
       const x = half - 0.02 - along * wide * share
       const fold = Math.sin(along * folds * 2 * Math.PI)
-      const deep = 0.026 * Math.min(1, share * 1.3)
+      const deep = 0.034 * Math.min(1, share * 1.3)
       return [
         side * x,
         bottom + v * (top - bottom),
@@ -415,12 +556,21 @@ const curtains = (
     const bandAt = bottom + tie * (top - bottom)
     return [
       cover(
-        surface(folds * 5, 9, (u, v) => at(u, v), cloth),
+        surface(
+          folds * 6,
+          9,
+          (u, v) => at(u, v),
+          (u) =>
+            inFolds(
+              cloth,
+              Math.sin((side === 1 ? 1 - u : u) * folds * 2 * Math.PI),
+            ),
+        ),
         "plain",
         0.12,
       ),
       // The hem, and the band that holds it back
-      surface(folds * 5, 1, (u, v) => at(u, 0.02 + 0.05 * v, 0.003), trim),
+      surface(folds * 6, 1, (u, v) => at(u, 0.02 + 0.05 * v, 0.003), trim),
       surface(
         8,
         1,
@@ -458,7 +608,12 @@ const valance = (
   }
   return [
     cover(
-      surface(88, 2, (u, v) => at(u, v), cloth),
+      surface(
+        88,
+        2,
+        (u, v) => at(u, v),
+        (u) => inFolds(cloth, Math.sin(u * 22 * 2 * Math.PI)),
+      ),
       "plain",
       0.12,
     ),
@@ -580,6 +735,14 @@ const hooks = (width: number) => {
   ]
 }
 
+/**
+ * Counts the pictures of a kind along a room's walls. Rooms start at different
+ * ones, by where they are in the inn.
+ */
+const numberOf = (piece: Hanging, { x, y, scenery }: RoomMap) =>
+  scenery.hanging.filter(({ kind }) => kind === piece.kind).indexOf(piece) +
+  Math.round((x + y) / CONFIG.unitsPerTile)
+
 const shapesOf = (piece: Hanging, room: RoomMap, kind: Room) => {
   const width = piece.width / CONFIG.unitsPerTile
   switch (piece.kind) {
@@ -608,7 +771,7 @@ const shapesOf = (piece: Hanging, room: RoomMap, kind: Room) => {
     case "notes":
       return noticeboard(width)
     default:
-      return picture(width, FRAMES[piece.kind])
+      return picture(width, FRAMES[piece.kind], numberOf(piece, room))
   }
 }
 
@@ -622,9 +785,13 @@ const kindOf = ({ floors }: RoomMap, { x, y }: Hanging) =>
       y <= floor.y + floor.height,
   )?.kind ?? "hallway"
 
-export const hangingShapes = (room: RoomMap): BufferGeometry[] =>
+/** What hangs in a room, or in a part of it, which is of the `whole` room. */
+export const hangingShapes = (
+  room: RoomMap,
+  whole: RoomMap = room,
+): BufferGeometry[] =>
   room.scenery.hanging.flatMap((piece) =>
-    shapesOf(piece, room, kindOf(room, piece)).map((shape) =>
+    shapesOf(piece, whole, kindOf(room, piece)).map((shape) =>
       putOnWall(shape, piece),
     ),
   )

@@ -1,6 +1,6 @@
-import { Matrix4, type BufferGeometry } from "three"
+import { Color, Matrix4, type BufferGeometry } from "three"
 import { randomFrom } from "./layout"
-import { bothSides, cover, rod, spindle, surface } from "./shapes"
+import { bothSides, cover, join, rod, spindle, surface } from "./shapes"
 
 /*
  * Plants in pots, and flowers in vases. Each stands on its spot, about `size`
@@ -53,11 +53,81 @@ const leaf = (
       .multiply(new Matrix4().makeRotationX(-pitch)),
   )
 
+type Arch = Readonly<{
+  yaw: number
+  /** How steeply it sets out, and how far it has turned down by its tip. */
+  pitch: number
+  bend: number
+  length: number
+  width: number
+}>
+
+/** The part of a broad leaf that is stalk */
+const STALK = 0.22
+
+/**
+ * A broad leaf on a stalk, which rises from here and arches over. One half of
+ * it catches the light, so that its rib shows.
+ */
+const broadLeaf = (
+  { x, z }: Spot,
+  y: number,
+  { yaw, pitch, bend, length, width }: Arch,
+  color: number,
+) => {
+  const rows = 8
+  const spine = [{ out: 0, up: 0, slope: pitch }]
+  for (let row = 1; row <= rows; row += 1) {
+    const before = spine[row - 1]
+    const slope = pitch - bend * ((row - 0.5) / rows) ** 1.3
+    spine.push({
+      out: before.out + (Math.cos(slope) * length) / rows,
+      up: before.up + (Math.sin(slope) * length) / rows,
+      slope,
+    })
+  }
+  const lit = new Color(color).lerp(new Color(0xd6e88a), 0.22).getHex()
+  return bothSides(
+    surface(
+      2,
+      rows,
+      (u, v) => {
+        const { out, up, slope } = spine[Math.round(v * rows)]
+        const along = Math.max(0, (v - STALK) / (1 - STALK))
+        // Widest near its foot, and then to a point
+        const blade = Math.sin(Math.PI * along ** 0.65)
+        const half = Math.max(v < 1 ? 0.03 : 0, blade) * (width / 2)
+        const across = 1 - 2 * u
+        const fold = 0.35 * Math.abs(across) * half
+        return [
+          across * half,
+          up + fold * Math.cos(slope),
+          out - fold * Math.sin(slope),
+        ]
+      },
+      (u) => (u < 0.5 ? lit : color),
+    ),
+  ).applyMatrix4(
+    new Matrix4()
+      .makeTranslation(x, y, z)
+      .multiply(new Matrix4().makeRotationY(yaw)),
+  )
+}
+
 /** Broad leaves in rings, the upper ones lighter and steeper. */
 const LEAF_RINGS = [
-  { count: 7, pitch: 0.3, length: 0.42, greens: GREENS.dark },
-  { count: 7, pitch: 0.75, length: 0.48, greens: GREENS.middle },
-  { count: 5, pitch: 1.15, length: 0.56, greens: GREENS.light },
+  {
+    ...{ count: 7, pitch: 0.95, bend: 1.75, length: 0.56, width: 0.29 },
+    greens: GREENS.dark,
+  },
+  {
+    ...{ count: 6, pitch: 1.2, bend: 1.5, length: 0.64, width: 0.28 },
+    greens: GREENS.middle,
+  },
+  {
+    ...{ count: 4, pitch: 1.45, bend: 1.05, length: 0.62, width: 0.23 },
+    greens: GREENS.light,
+  },
 ]
 
 export const pottedPlant = (
@@ -100,48 +170,102 @@ export const pottedPlant = (
       ],
       EARTH,
     ),
-    ...LEAF_RINGS.flatMap(({ count, pitch, length, greens }, ring) =>
-      Array.from({ length: count }, (_, i) => {
-        const turn = (i + ring * 0.5 + 0.4 * random()) / count
-        return cover(
-          leaf(
-            spot,
-            at(rim - 0.03),
-            {
-              yaw: turn * 2 * Math.PI,
-              pitch: pitch + 0.15 * random(),
-              length: length * size * (0.85 + 0.25 * random()),
-              width: 0.2 * size,
-            },
-            pick(greens, random()),
-          ),
-          "plain",
-          0.35,
-        )
-      }),
+    ...LEAF_RINGS.flatMap(
+      ({ count, pitch, bend, length, width, greens }, ring) =>
+        Array.from({ length: count }, (_, i) => {
+          const turn = (i + ring * 0.5 + 0.4 * random()) / count
+          return cover(
+            broadLeaf(
+              spot,
+              at(rim - 0.03),
+              {
+                yaw: turn * 2 * Math.PI,
+                pitch: pitch + 0.1 * random(),
+                bend,
+                length: length * size * (0.9 + 0.15 * random()),
+                width: width * size,
+              },
+              pick(greens, random()),
+            ),
+            "plain",
+            0.35,
+          )
+        }),
     ),
   ]
 }
 
 const PETALS = [0xf6b7b0, 0xe8776f, 0xfbeadb, 0xf2c14e, 0xd85c6a]
+const HEART = { yellow: 0xe9b13c, brown: 0x7a4a2a }
+
+/**
+ * How petals open, from the foot of the flower to their tips: how far out and
+ * how high. Tulips stay closed, and daisies lie open.
+ */
+const KINDS = [
+  {
+    petals: 6,
+    line: [
+      [0.2, 0],
+      [0.9, 0.5],
+      [0.72, 1.5],
+    ],
+  },
+  {
+    petals: 7,
+    line: [
+      [0.15, 0.35],
+      [0.8, 0.62],
+      [1.25, 0.5],
+    ],
+  },
+  {
+    petals: 5,
+    line: [
+      [0.15, 0],
+      [0.75, 0.6],
+      [1.15, 0.95],
+    ],
+  },
+] as const
 
 /** An open flower that faces along its stalk, from its foot. */
-const blossom = (radius: number, color: number) =>
-  spindle(
-    { x: 0, z: 0 },
-    (
+const blossom = (radius: number, color: number, kind: number) => {
+  const { petals, line } = KINDS[kind % KINDS.length]
+  const inner = new Color(color).multiplyScalar(0.72).getHex()
+  const heart = color === PETALS[3] ? HEART.brown : HEART.yellow
+  return join([
+    bothSides(
+      surface(
+        2 * petals,
+        2,
+        (u, v) => {
+          const [out, up] = line[Math.round(v * 2)]
+          const step = Math.round(u * 2 * petals)
+          // Between two petals it is cut in, more so at their tips.
+          const cut = step % 2 === 0 ? 1 - 0.42 * v : 1
+          const turn = u * 2 * Math.PI
+          return [
+            radius * out * cut * Math.sin(turn),
+            radius * up * (step % 2 === 0 ? 1 - 0.12 * v : 1),
+            radius * out * cut * Math.cos(turn),
+          ]
+        },
+        (_, v) => (v < 0.5 ? inner : color),
+      ),
+    ),
+    spindle(
+      { x: 0, z: 0 },
       [
-        [0.15, 0],
-        [0.95, 0.5],
-        [1, 1.05],
-        [0.7, 0.8],
-        [0.55, 1.15],
-        [0, 1.35],
-      ] as const
-    ).map(([out, up]) => [out * radius, up * radius]),
-    color,
-    8,
-  )
+        [0.34 * radius, 0.42 * radius],
+        [0.26 * radius, 0.72 * radius],
+        [0, 0.8 * radius],
+      ],
+      heart,
+      6,
+    ),
+  ])
+}
 
 export const flowers = (
   spot: Spot,
@@ -185,7 +309,7 @@ export const flowers = (
         GREENS.dark[1],
         1,
       ),
-      blossom((0.085 + 0.02 * random()) * size, color).translate(
+      blossom((0.085 + 0.02 * random()) * size, color, i + seed).translate(
         0,
         length - 0.02 * size,
         0,

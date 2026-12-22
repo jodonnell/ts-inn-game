@@ -11,10 +11,12 @@ import {
   inGlassOf,
   inRoomSpace,
   lookAround,
+  MIDDAY,
   momentAt,
   openEmptyPage,
   showInn,
   stepAt,
+  STORMY_NIGHT,
   type Seen,
 } from "./helpers/innView"
 
@@ -78,8 +80,16 @@ test("rain runs past the windows under a dark sky, until it clears", async ({
   expect(around).toBeGreaterThan(0.5)
   expect(around).toBeLessThan(6)
 
-  const noon = await look(stepAt(12.5))
-  const nextNoon = await look(stepAt(12.5) + NEXT_DAY)
+  // All of the first day, and it is as dark a night as any
+  const evening = await look(stepAt(STORMY_NIGHT))
+  const eveningSoon = await look(stepAt(STORMY_NIGHT) + 3)
+  expect(changeBetween(glassIn(evening), glassIn(eveningSoon))).toBeGreaterThan(
+    0.5,
+  )
+  expect(skyIn(evening)).toBeLessThan(0.5 * skyIn(now))
+
+  const noon = await look(stepAt(MIDDAY))
+  const nextNoon = await look(stepAt(MIDDAY) + NEXT_DAY)
   expect(glassIn(noon)).toEqual(glassIn(nextNoon))
 
   // Still there, but it doesn't move.

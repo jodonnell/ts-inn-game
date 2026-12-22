@@ -2341,7 +2341,10 @@ describe("the light", () => {
   /** The step so many hours after 5:32 AM. */
   const hoursIn = (hours: number) =>
     Math.round((CONFIG.stepsPerDay * hours) / 24)
-  const [START, NOON, NIGHT] = [0, 7, 18].map(hoursIn)
+  const START = 0
+  /** In the storm of the first day, and on the clear day after it. */
+  const [STORMY_NOON, STORMY_NIGHT] = [7, 18].map(hoursIn)
+  const [NOON, NIGHT] = [24 + 7, 24 + 18].map(hoursIn)
 
   const lightsIn = (scene: Scene) => {
     const found: Light[] = []
@@ -2531,7 +2534,7 @@ describe("the light", () => {
     const { scene, show } = sceneOf(game({ ann: hall }))
     const before = lightsIn(scene)
     for (const place of [room3, room1, ownRoom, hall]) {
-      for (const step of [START, NOON, NIGHT]) {
+      for (const step of [START, STORMY_NIGHT, NOON, NIGHT]) {
         show(still(game({ ann: place }, { step })), "ann")
         // With one more or less, every shader would be made again.
         expect(lightsIn(scene)).toEqual(before)
@@ -2586,7 +2589,7 @@ describe("the light", () => {
       show({ ...still(game({ ann: hall }, { step })), alpha }, "ann")
       return lampsIn(scene)[0].intensity
     }
-    const step = hoursIn(2)
+    const step = hoursIn(24 + 2)
     expect(levelAt(step, 0.5)).toBeLessThan(levelAt(step, 0))
     expect(levelAt(step, 0.5)).toBeGreaterThan(levelAt(step + 1, 0))
   })
@@ -2703,7 +2706,7 @@ describe("the light", () => {
   })
 
   it("goes by the steps of play at dusk, when no storm hides the hour", () => {
-    const [dusk, scene] = [hoursIn(14.75), 470]
+    const [dusk, scene] = [hoursIn(24 + 14.75), 470]
     const lightAt = (step: number, playFrom: number) => {
       const inn = sceneOf(game({ ann: hall }, { step, playFrom }))
       const outside = (inn.scene.background as Color).getHex()
@@ -2714,12 +2717,13 @@ describe("the light", () => {
     expect(now).not.toEqual(lightAt(dusk + scene, 0))
   })
 
-  it("darkens what is around the rooms at night", () => {
+  it("darkens what is around the rooms at night, in the storm too", () => {
     const outsideAt = (step: number) => {
       const { scene } = sceneOf(game({ ann: hall }, { step }))
       return (scene.background as Color).getHSL({} as never).l
     }
     expect(outsideAt(NIGHT)).toBeLessThan(outsideAt(NOON))
+    expect(outsideAt(STORMY_NIGHT)).toBeLessThan(outsideAt(STORMY_NOON) / 1.5)
     expect(outsideAt(NOON)).toBeLessThan(0.3)
   })
 })

@@ -6,7 +6,7 @@
   changed and not yet committed) or `npm run test:related -- src/sim/jobs.ts` (those that import these
   files). For browser tests, run only the specs that cover what changed: `npm run test:e2e:only -- e2e/lobby.spec.ts`.
 - Before each commit, run `npm run prettier; npm run lint; npm run typecheck; npm run test`, and make them pass.
-- Run the whole browser suite, `npm run test:e2e`, once before merging into `main` and before a deploy, not for
+- Run the whole browser suite, `npm run test:e2e`, once before merging into `main`, not for a deploy or for
   every commit. It takes one to two minutes, also while other worktrees run tests. A spec that fails now and
   then has a race in it to be fixed: don't just rerun it.
 - Tests, lint and type checks wait for their turn over all worktrees, in two lines: one for `npm run test` and
