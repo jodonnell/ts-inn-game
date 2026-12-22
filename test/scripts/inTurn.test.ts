@@ -1,0 +1,66 @@
+import { spawn } from "node:child_process"
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { afterEach, beforeEach, describe, expect, it } from "vitest"
+
+let folder: string
+let log: string
+
+beforeEach(() => {
+  folder = mkdtempSync(join(tmpdir(), "in-turn-"))
+  log = join(folder, "log")
+  writeFileSync(log, "")
+})
+afterEach(() => rmSync(folder, { recursive: true, force: true }))
+
+/** Runs a shell command in turn, with a queue of the test's own. */
+const inTurn = (command: string, ...rest: string[]) => {
+  const child = spawn(
+    "sh",
+    ["scripts/in-turn.sh", "sh", "-c", command, "sh", ...rest],
+    { env: { ...process.env, IN_TURN_LOCK: join(folder, "lock"), LOG: log } },
+  )
+  let said = ""
+  child.stderr.on("data", (data) => (said += String(data)))
+  const done = new Promise<{ code: number | null; said: string }>((resolve) =>
+    child.on("close", (code) => resolve({ code, said })),
+  )
+  return { done }
+}
+
+const logged = () => readFileSync(log, "utf8").split("\n").filter(Boolean)
+
+const untilLogged = async (line: string) => {
+  while (!logged().includes(line))
+    await new Promise((resolve) => setTimeout(resolve, 10))
+}
+
+describe("in-turn.sh", () => {
+  it("starts a command only when the one before it is done", async () => {
+    const release = join(folder, "release")
+    const first = inTurn(
+      'echo "first starts" >> "$LOG"; until [ -e "$1" ]; do sleep 0.02; done; echo "first ends" >> "$LOG"',
+      release,
+    )
+    await untilLogged("first starts")
+    const second = inTurn('echo "second starts" >> "$LOG"')
+    // Time for the second to start, if nothing held it back.
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    writeFileSync(release, "")
+    await first.done
+    const { said } = await second.done
+    expect(logged()).toEqual(["first starts", "first ends", "second starts"])
+    expect(said).toMatch(/waiting/i)
+  })
+
+  it("passes on the arguments and how the command ended", async () => {
+    const { code, said } = await inTurn(
+      'echo "$1" >> "$LOG"; exit 3',
+      "two words",
+    ).done
+    expect(code).toBe(3)
+    expect(logged()).toEqual(["two words"])
+    expect(said).not.toMatch(/waiting/i)
+  })
+})
