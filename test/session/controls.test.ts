@@ -82,6 +82,20 @@ describe("the controls", () => {
     expect(controls.takeInput(null)).toEqual(NO_INPUT)
   })
 
+  it("runs while run is held, wherever they go", () => {
+    keyboard.press("run", "up")
+    const walks = { ...NO_INPUT, moveX: -1, moveY: -1 }
+    expect(controls.takeInput(null)).toEqual({ ...walks, runs: true })
+    expect(controls.takeInput(null)).toEqual({ ...walks, runs: true })
+    keyboard.letGo("run")
+    expect(controls.takeInput(null)).toEqual(walks)
+  })
+
+  it("does nothing with run alone", () => {
+    keyboard.press("run")
+    expect(controls.takeInput(null)).toEqual(NO_INPUT)
+  })
+
   it("combines what is down on every device", () => {
     keyboard.press("up")
     gamepad.press("right")
