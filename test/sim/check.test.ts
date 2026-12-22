@@ -14,6 +14,7 @@ import {
 } from "@/src/sim/state"
 import { buildWorld, middleOf } from "@/src/sim/world"
 import { inRoom } from "../places"
+import { towelsOf } from "./towelsOf"
 
 const game = createGame(innWorld, { seed: 1, players: ["ann", "bob"] })
 const [ann, bob] = game.players
@@ -156,10 +157,42 @@ describe("stateOf", () => {
     expect(read(copy({ ...state, bags }))).toEqual({ ...state, bags })
   })
 
-  it("takes a guest who saw a bag, but no other word of it", () => {
-    const saw = { ...state, guests: [{ ...guest, sawBag: true }] }
+  it("takes towels lying on a floor and in someone's hands, as many as can be out", () => {
+    const { mostOut } = CONFIG.towel
+    const lying = {
+      kind: "floor",
+      ...inRoom("hallway", { x: 30_000, y: 25_000 }),
+    }
+    const towels = {
+      ...Object.fromEntries(
+        Array.from({ length: mostOut }, (_, i) => [`towel-${i + 1}`, lying]),
+      ),
+      ...towelsOf("ann"),
+    }
+    expect(Object.keys(towels)).toHaveLength(mostOut)
+    expect(read(copy({ ...state, towels }))).toEqual({ ...state, towels })
+  })
+
+  it("takes a guest who sees something on the floor, but not for longer than it takes", () => {
+    const sees = (seesLitter: unknown) => ({
+      ...state,
+      guests: [{ ...guest, seesLitter }],
+    })
+    expect(read(copy(sees(1)))).toEqual(sees(1))
+    for (const wrong of [0, 0.5, CONFIG.minds.steps, true])
+      expect(read(sees(wrong))).toBeNull()
+    // Who has minded it looks no further.
+    const [seeing] = sees(1).guests
+    const both = { ...state, guests: [{ ...seeing, sawLitter: true }] }
+    expect(read(both)).toBeNull()
+  })
+
+  it("takes a guest who saw something there, but no other word of it", () => {
+    const saw = { ...state, guests: [{ ...guest, sawLitter: true }] }
     expect(read(copy(saw))).toEqual(saw)
-    expect(read({ ...state, guests: [{ ...guest, sawBag: false }] })).toBeNull()
+    expect(
+      read({ ...state, guests: [{ ...guest, sawLitter: false }] }),
+    ).toBeNull()
   })
 
   it("takes a guest going through a door", () => {
@@ -275,8 +308,9 @@ describe("stateOf", () => {
   it.each(Object.keys(state))("needs %s", (field) => {
     expect(read({ ...state, [field]: undefined })).toBeNull()
     expect(read({ ...state, [field]: "x" })).toBeNull()
-    // No bag has been taken out of a bin yet.
-    if (field !== "bags") expect(read({ ...state, [field]: {} })).toBeNull()
+    // No bag has been taken out of a bin yet, and no towel out of the closet.
+    if (field !== "bags" && field !== "towels")
+      expect(read({ ...state, [field]: {} })).toBeNull()
   })
 
   /*
@@ -319,6 +353,7 @@ describe("stateOf", () => {
     litter: { ...state.litter, "pillow-1": at },
   })
   const withBag = (at: object) => ({ bags: { "bag-room-1-40": at } })
+  const withTowel = (at: object, id = "towel-1") => ({ towels: { [id]: at } })
   const withBin = (fill: unknown) => ({
     bins: { ...state.bins, "room-1": fill },
   })
@@ -472,6 +507,20 @@ describe("stateOf", () => {
     [
       "a bag with an endless id",
       { bags: { ["b".repeat(65)]: carried("ann") } },
+    ],
+    ["a towel somewhere unknown", withTowel({ kind: "lost" })],
+    ["a towel put away", withTowel({ kind: "putAway" })],
+    ["a towel in no room", withTowel({ kind: "floor", x: -9000, y: 0 })],
+    ["a towel in the hands of nobody here", withTowel(carried(guest.id))],
+    [
+      "a towel in hand besides a bag",
+      { ...withBag(carried("ann")), ...withTowel(carried("ann")) },
+    ],
+    ["two towels in one hand", { towels: towelsOf("ann", "ann") }],
+    ["a towel by no such name", withTowel(carried("ann"), "towel-0")],
+    [
+      "more towels than can be out of the closet",
+      withTowel(carried("ann"), `towel-${CONFIG.towel.mostOut + 1}`),
     ],
     ["a bin nobody knows", { bins: { ...state.bins, hallway: 0 } }],
     ["a bin fuller than it can be", withBin(CONFIG.binHolds + 1)],
@@ -962,7 +1011,7 @@ describe("towels from the closet, in a state from outside", () => {
   })
   const holding: GameState = {
     ...start,
-    players: [{ ...one, towel: true }, two],
+    towels: towelsOf(one.id),
   }
   const isTaken = (data: unknown) => stateOf(copy(data), realInn) !== null
   const wishFrom = (since: number) => ({ what: "towel", since }) as const
@@ -970,7 +1019,7 @@ describe("towels from the closet, in a state from outside", () => {
   it("can be in hand, also of who is away, and wanted, late or not", () => {
     for (const each of [
       holding,
-      { ...start, players: [{ ...one, towel: true, away: true }, two] },
+      { ...holding, players: [{ ...one, away: true }, two] },
       withThem({ wants: wishFrom(21) }),
       withThem({ wants: wishFrom(20), lateTowel: true }),
       // From an earlier day
@@ -982,7 +1031,6 @@ describe("towels from the closet, in a state from outside", () => {
   })
 
   it.each<[string, unknown]>([
-    ["no other word", { ...start, players: [{ ...one, towel: false }, two] }],
     [
       "one in full hands",
       {

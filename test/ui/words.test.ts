@@ -8,6 +8,7 @@ import {
   type LineId,
 } from "@/src/sim/dialogue"
 import { OUTBURSTS } from "@/src/sim/intruding"
+import { MINDS } from "@/src/sim/minding"
 import type { Wrong } from "@/src/sim/state"
 import { sentenceSteps } from "@/src/sim/talking"
 import { clockAt } from "@/src/sim/clock"
@@ -45,8 +46,8 @@ describe.each(LOCALES)("the words in %s", (locale) => {
       ...lineIds.map((id) => words.line(id, ABOUT)),
       ...choiceIds.map((id) => words.choice(id, OTHER)),
     ]
-    expect(all).toHaveLength(64)
-    expect(new Set(all).size).toBe(64)
+    expect(all).toHaveLength(67)
+    expect(new Set(all).size).toBe(67)
     // A missing one would show its key.
     for (const text of all) expect(text).toMatch(/^\S.+[.?!♪…]$/)
   })
@@ -261,6 +262,21 @@ it("has a guest on the phone say which room they are in, and what they want", ()
   ])
 })
 
+it("has a guest who minds what lies on the floor say so", () => {
+  const said = (locale: "en" | "es") =>
+    MINDS.map((line) => createWords(locale).line(line, ABOUT))
+  expect(said("en")).toEqual([
+    "Is that meant to be lying there?",
+    "Somebody could trip over that.",
+    "Does nobody tidy up here?",
+  ])
+  expect(said("es")).toEqual([
+    "¿Eso tiene que estar ahí tirado?",
+    "Alguien podría tropezar con eso.",
+    "¿Aquí nadie recoge nada?",
+  ])
+})
+
 it("has a guest who gets their towel glad of it, but less so if it is late", () => {
   const said = LOCALES.flatMap((each) =>
     (["getsTowel", "getsTowelLate"] as const).map((line) =>
@@ -448,6 +464,14 @@ describe("the words of hints", () => {
       ...["Take a towel", "Put the towel back"],
       ...["Hand over the towel", "Leave the towel on the bed"],
     ])
+    const thing = "towel"
+    const about = (["putDown", "pickUp"] as const).slice()
+    expect(about.map((kind) => en.tap({ kind, thing }))).toEqual([
+      ...["Put down the towel", "Pick up the towel"],
+    ])
+    expect(about.map((kind) => es.tap({ kind, thing }))).toEqual([
+      ...["Dejar la toalla", "Recoger la toalla"],
+    ])
     expect(kinds.map((kind) => es.tap({ kind }))).toEqual([
       ...["Tomar una toalla", "Devolver la toalla a su sitio"],
       ...["Entregar la toalla", "Dejar la toalla en la cama"],
@@ -565,6 +589,8 @@ it("has every word in both languages, none of them the same", () => {
       words.tap({ kind: "putDown", thing: "bag" }),
       words.tap({ kind: "pickUp", thing: "bag" }),
       words.tap({ kind: "dump" }),
+      words.tap({ kind: "putDown", thing: "towel" }),
+      words.tap({ kind: "pickUp", thing: "towel" }),
       words.tap({ kind: "putDown", thing: "towels" }),
       words.tap({ kind: "hangBack" }),
       ...(["takeTowel", "returnTowel", "giveTowel", "leaveTowel"] as const).map(
@@ -625,7 +651,7 @@ describe.each([
       "Somebody came into their room after they had settled in.",
       "Noise in their room woke them up.",
       "You walked off while they were talking to you.",
-      "They saw a bag of rubbish.",
+      "They saw something left lying on the floor.",
       "The ceiling of their room leaked.",
       "The towel they asked for came late, or not at all.",
       "Their room was made up while they were out.",
@@ -656,7 +682,7 @@ describe.each([
       "Alguien entró en su habitación cuando ya se había instalado.",
       "Le despertó el ruido en su habitación.",
       "Te fuiste mientras te estaba hablando.",
-      "Vio una bolsa de basura.",
+      "Vio algo tirado por el suelo.",
       "Había una gotera en su habitación.",
       "La toalla que pidió llegó tarde o no llegó.",
       "Arreglaron su habitación mientras estaba fuera.",
@@ -686,7 +712,7 @@ describe.each([
     it("gives each reason for the stars, and reads them out", () => {
       const all = [
         ...["couldChoose", "bed", "floor", "both"],
-        ...["longWait", "disturbed", "woken", "ignored", "sawBag"],
+        ...["longWait", "disturbed", "woken", "ignored", "sawLitter"],
         ...["leak", "lateTowel", "madeUp", "notMadeUp"],
       ] as const
       expect(all.map(words.reason)).toEqual(reasons)

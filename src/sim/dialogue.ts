@@ -81,6 +81,10 @@ export type LineId =
   /** Said as they come back to their room, made up or not: see makingUp.ts. */
   | "findsRoomMadeUp"
   | "findsRoomNotMadeUp"
+  /** Said as they see something lie on the floor: see minding.ts. */
+  | "isThatToLieThere"
+  | "somebodyCouldTrip"
+  | "doesNobodyTidy"
 
 /** Something a player can answer. */
 export type ChoiceId =
@@ -231,6 +235,9 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   getsTowelLate: { choices: [] },
   findsRoomMadeUp: { choices: [] },
   findsRoomNotMadeUp: { choices: [] },
+  isThatToLieThere: { choices: [] },
+  somebodyCouldTrip: { choices: [] },
+  doesNobodyTidy: { choices: [] },
 }
 
 /**
@@ -294,4 +301,7 @@ export const SENTENCE_LENGTHS: Readonly<Record<LineId, readonly number[]>> = {
   getsTowelLate: [14, 26],
   findsRoomMadeUp: [26],
   findsRoomNotMadeUp: [24],
+  isThatToLieThere: [32],
+  somebodyCouldTrip: [32],
+  doesNobodyTidy: [25],
 }

@@ -18,6 +18,7 @@ import { frozenTick } from "./frozen"
 import { saidOut } from "./heard"
 import { Person, type Script, type Target } from "./play"
 import { at, DAY, HOUR } from "./saturday"
+import { towelsOf } from "./towelsOf"
 
 const { playerHalfSize: half } = CONFIG
 const PRESS: PlayerInput = {
@@ -44,15 +45,14 @@ const guestOf = ({ guests }: GameState, id = WANTS) =>
   guests.find((guest) => guest.id === id)!
 const playerOf = ({ players }: GameState, id = "ann") =>
   players.find((player) => player.id === id)!
+/** Whether a player has a towel from the closet in hand. */
+const hasTowel = ({ towels }: GameState, id = "ann") =>
+  Object.values(towels).some((at) => at.kind === "carried" && at.by === id)
 const step = (state: GameState, inputs: Inputs = {}) =>
   frozenTick(world, state, inputs)
 const tapOf = (state: GameState, id = "ann") =>
   interactionsOf(world, state, playerOf(state, id), CONFIG).tap
 
-const withPlayers = (state: GameState, players: readonly Player[]) => ({
-  ...state,
-  players,
-})
 const withGuest = (state: GameState, change: Partial<Guest>): GameState => ({
   ...state,
   guests: state.guests.map((each) =>
@@ -60,8 +60,11 @@ const withGuest = (state: GameState, change: Partial<Guest>): GameState => ({
   ),
 })
 
+/** Somebody in the inn, with a towel from the closet in hand or not. */
+type Somebody = Player & Readonly<{ hasTowel?: true }>
+
 /** Everybody who stays reads in bed all day, and one has just asked for a towel. */
-const wanting = (...players: Player[]): GameState => {
+const wanting = (...somebody: Somebody[]): GameState => {
   const game = createGame(world, { seed: 1, players: ["ann"] })
   const state = at(
     {
@@ -80,13 +83,18 @@ const wanting = (...players: Player[]): GameState => {
     10 * HOUR,
   )
   const wants = { what: "towel", since: state.step } as const
-  return withPlayers(withGuest(state, { wants, calledOn: 0 }), players)
+  const holders = somebody.filter((each) => each.hasTowel)
+  return {
+    ...withGuest(state, { wants, calledOn: 0 }),
+    players: somebody.map(({ id, place }) => ({ id, place })),
+    towels: towelsOf(...holders.map(({ id }) => id)),
+  }
 }
 const { doors: SHUT } = wanting({ id: "ann", place: BY_SHELVES })
 const BY_BED = wayToBed(world, SHUT, ROOM, interiorEntrance, CONFIG)!.beside
-const withTowel = (place: Place, id = "ann"): Player => ({
+const withTowel = (place: Place, id = "ann"): Somebody => ({
   ...{ id, place },
-  towel: true,
+  hasTowel: true,
 })
 
 describe("the shelves of the supply closet", () => {
@@ -95,9 +103,9 @@ describe("the shelves of the supply closet", () => {
     expect(roomAt(world, BY_SHELVES)).toBe(CLOSET)
     expect(tapOf(start)).toEqual({ kind: "takeTowel" })
     const taken = step(start, { ann: PRESS })
-    expect(playerOf(taken).towel).toBe(true)
+    expect(taken.towels).toEqual(towelsOf("ann"))
     expect(tapOf(taken)).toEqual({ kind: "returnTowel" })
-    expect(playerOf(step(taken, { ann: PRESS })).towel).toBeUndefined()
+    expect(step(taken, { ann: PRESS }).towels).toEqual({})
   })
 
   it("give one to each of two, also when nobody wants any", () => {
@@ -112,7 +120,35 @@ describe("the shelves of the supply closet", () => {
       guests: start.guests.map((each) => (each.id === WANTS ? content : each)),
     }
     const taken = step(state, { ann: PRESS, bob: PRESS })
-    expect(taken.players.map(({ towel }) => towel)).toEqual([true, true])
+    expect(taken.towels).toEqual(towelsOf("ann", "bob"))
+  })
+
+  it("give no more while as many as may be are out of the closet", () => {
+    const start = wanting(
+      { id: "ann", place: BY_SHELVES },
+      { id: "bob", place: BY_SHELVES },
+    )
+    const lying = { kind: "floor", ...hallwayEntrance } as const
+    const out = (count: number): GameState => ({
+      ...start,
+      towels: Object.fromEntries(
+        Object.keys(towelsOf(...Array<string>(count).fill(""))).map((id) => [
+          id,
+          lying,
+        ]),
+      ),
+    })
+    expect(tapOf(out(CONFIG.towel.mostOut))).toBeNull()
+    // The last goes to the first of two who reach for it at once.
+    const last = out(CONFIG.towel.mostOut - 1)
+    expect(tapOf(last)).toEqual({ kind: "takeTowel" })
+    const taken = step(last, { ann: PRESS, bob: PRESS })
+    expect(Object.keys(taken.towels)).toHaveLength(CONFIG.towel.mostOut)
+    expect([hasTowel(taken), hasTowel(taken, "bob")]).toEqual([true, false])
+    // One that is back there can be taken again.
+    const back = step(taken, { ann: PRESS })
+    expect(back.towels).toEqual(last.towels)
+    expect(tapOf(back, "bob")).toEqual({ kind: "takeTowel" })
   })
 
   it("give none to whose hands are full, but do to who has a key", () => {
@@ -129,7 +165,7 @@ describe("the shelves of the supply closet", () => {
     const lying = { kind: "floor", ...BY_SHELVES } as const
     const state = { ...start, litter: { ...start.litter, "pillow-1": lying } }
     expect(tapOf(state)).toEqual({ kind: "pickUp", id: "pillow-1" })
-    const both = withPlayers(state, [withTowel(BY_SHELVES)])
+    const both = { ...state, towels: towelsOf("ann") }
     expect(tapOf(both)).toEqual({ kind: "returnTowel" })
   })
 
@@ -141,33 +177,78 @@ describe("the shelves of the supply closet", () => {
 })
 
 describe("a towel in hand", () => {
-  it("does nothing elsewhere: it is never put down, and hands are full", () => {
-    const { litter } = wanting()
-    const thing = world.rooms["room-5"].litter[0]
-    const onIt = {
-      x: thing.x + thing.width / 2,
-      y: thing.y + thing.height / 2,
+  const start = wanting(withTowel(hallwayEntrance))
+  /** In the hallway between two doors, out of reach of both. */
+  const inHallway = {
+    x: (["room-3", "room-1"] as const)
+      .map((room) => world.guestRooms[room].hallwayEntrance.x)
+      .reduce((one, other) => (one + other) / 2),
+    y: middleOf(world.rooms.hallway.floors[0]).y,
+  }
+  const [id] = Object.keys(towelsOf("ann"))
+  const middleOfTowel = ({ towels }: GameState) => {
+    const at = towels[id]
+    if (at?.kind !== "floor") throw new Error("It isn't on a floor")
+    return middleOf({ ...at, ...CONFIG.towel.size })
+  }
+
+  it("is put down at the feet where there is nothing else to do, and is taken up again by anybody", () => {
+    const empty = { id: "bob", place: inHallway }
+    const held = wanting(withTowel(inHallway), empty)
+    expect(tapOf(held)).toEqual({ kind: "putDown", id, thing: "towel" })
+    const down = step(held, { ann: PRESS })
+    expect(hasTowel(down)).toBe(false)
+    expect(middleOfTowel(down)).toEqual(inHallway)
+    for (const one of ["ann", "bob"]) {
+      expect(tapOf(down, one)).toEqual({ kind: "pickUp", id })
+      const up = step(down, { [one]: PRESS })
+      expect(up.towels).toEqual(towelsOf(one))
     }
-    const start = wanting(withTowel(onIt))
-    expect(tapOf(start)).toBeNull()
-    const after = step(start, { ann: PRESS })
-    expect(playerOf(after).towel).toBe(true)
-    expect(after.litter).toEqual(litter)
+    // Both at once: it goes to the first of them, and there is one.
+    const both = step(down, { ann: PRESS, bob: PRESS })
+    expect(both.towels).toEqual(towelsOf("ann"))
   })
 
-  it("stays with who is away for a while, and is gone with who left", () => {
-    const start = wanting(withTowel(hallwayEntrance))
-    const away = step(start, { ann: { ...NO_INPUT, away: "briefly" } })
-    expect(playerOf(away)).toEqual({
-      ...withTowel(hallwayEntrance),
-      away: true,
+  it("is one like those from the shelves once it is taken up: to give, and to put back", () => {
+    const pickedUpAt = (place: Place) => {
+      const lying = { kind: "floor", ...place } as const
+      const state = {
+        ...wanting({ id: "ann", place }),
+        towels: { [id]: lying },
+      }
+      const up = step(state, { ann: PRESS })
+      expect(up.towels).toEqual(towelsOf("ann"))
+      return up
+    }
+    expect(tapOf(pickedUpAt(BY_BED))).toEqual({
+      kind: "giveTowel",
+      guest: WANTS,
     })
-    const still = step(away, { ann: { ...NO_INPUT, away: "briefly" } })
-    expect(still.players).toBe(away.players)
-    expect(playerOf(step(away)).towel).toBe(true)
+    expect(tapOf(pickedUpAt(BY_SHELVES))).toEqual({ kind: "returnTowel" })
+  })
+
+  it("can be put down by one as another takes one up, and lie about with others", () => {
+    const held = wanting(withTowel(inHallway), { id: "bob", place: BY_SHELVES })
+    const lying = { kind: "floor", ...BY_SHELVES } as const
+    const state = { ...held, towels: { ...held.towels, "towel-2": lying } }
+    const after = step(state, { ann: PRESS, bob: PRESS })
+    expect(middleOfTowel(after)).toEqual(inHallway)
+    expect(after.towels["towel-2"]).toEqual({ kind: "carried", by: "bob" })
+  })
+
+  it("leaves no hand free for anything else", () => {
+    const thing = world.rooms["room-5"].litter[0]
+    const onIt = wanting(withTowel(middleOf(thing)))
+    expect(tapOf(onIt)?.kind).toBe("putDown")
+    expect(step(onIt, { ann: PRESS }).litter).toEqual(onIt.litter)
+  })
+
+  it("stays with who is away for a while, and is put down by who leaves for good", () => {
+    const away = step(start, { ann: { ...NO_INPUT, away: "briefly" } })
+    expect(playerOf(away).away).toBe(true)
+    expect(away.towels).toBe(start.towels)
     const gone = step(away, { ann: { ...NO_INPUT, away: "forGood" } })
-    expect(playerOf(gone).towel).toBeUndefined()
-    expect(gone.litter).toEqual(start.litter)
+    expect(middleOfTowel(gone)).toEqual(hallwayEntrance)
   })
 })
 
@@ -176,7 +257,7 @@ describe("coming in to somebody who wants a towel", () => {
     ({ to }) => to.room === roomAt(world, hallwayEntrance),
   )!
   /** Walks in from the hallway. The game as they are just in. */
-  const walkedIn = (...players: Player[]) => {
+  const walkedIn = (...players: Somebody[]) => {
     const start = wanting(...players)
     const moveY = Math.sign(interiorEntrance.y - hallwayEntrance.y) as -1 | 1
     let state: GameState = {
@@ -286,7 +367,7 @@ describe("bringing a towel to who asked for one", () => {
   const isBrought = (state: GameState, id = "ann") => {
     const after = step(state, { [id]: PRESS })
     expect(guestOf(after).wants).toBeUndefined()
-    expect(playerOf(after, id).towel).toBeUndefined()
+    expect(hasTowel(after, id)).toBe(false)
     return after
   }
 
@@ -363,8 +444,7 @@ describe("bringing a towel to who asked for one", () => {
       ...start,
       guests: start.guests.map((each) => (each.id === WANTS ? content : each)),
     }
-    expect(tapOf(nobody)).toEqual({ kind: "greet", guest: WANTS })
-    expect(playerOf(step(nobody, { ann: PRESS })).towel).toBe(true)
+    expect(tapOf(nobody)?.kind).toBe("putDown")
     const empty = wanting({ id: "ann", place: BY_BED })
     expect(tapOf(empty)).toEqual({ kind: "greet", guest: WANTS })
     // Nor for the guest of another room
@@ -375,14 +455,16 @@ describe("bringing a towel to who asked for one", () => {
       world.guestRooms["room-1"].interiorEntrance,
       CONFIG,
     )!.beside
-    expect(tapOf(wanting(withTowel(other)))?.kind).toBe("greet")
+    expect(tapOf(wanting(withTowel(other)))?.kind).toBe("putDown")
   })
 
   it("is done by the first of two who bring one, and the other keeps theirs", () => {
     const start = wanting(withTowel(BY_BED), withTowel(BY_BED, "bob"))
     const after = step(start, { ann: PRESS, bob: PRESS })
     expect(guestOf(after).wants).toBeUndefined()
-    expect(after.players.map(({ towel }) => towel)).toEqual([undefined, true])
+    expect(Object.values(after.towels)).toEqual([
+      { kind: "carried", by: "bob" },
+    ])
   })
 
   it("is possible from the bed in every guest room", () => {
@@ -515,7 +597,7 @@ describe("from the ring to the thanks", () => {
         })(),
       }),
       (state) => {
-        const isHeld = playerOf(state, "bob").towel === true
+        const isHeld = hasTowel(state, "bob")
         if (!isHeld || saves > 0) return state
         saves += 1
         const read = readSave(writeSave(state))
@@ -526,7 +608,7 @@ describe("from the ring to the thanks", () => {
     )
     expect(saves).toBe(1)
     const end = history.at(-1)!
-    expect(end.players.some(({ towel }) => towel)).toBe(false)
+    expect(end.towels).toEqual({})
     expect(guestOf(end)).toMatchObject({ says: { line: "getsTowel" } })
     expect(guestOf(end).disturbed).toBeUndefined()
   })

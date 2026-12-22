@@ -15,7 +15,7 @@ export type Reason =
   | "disturbed"
   | "woken"
   | "ignored"
-  | "sawBag"
+  | "sawLitter"
   | "leak"
   | "lateTowel"
   | "madeUp"
@@ -29,7 +29,7 @@ export type Stay = Readonly<{ stars: number; reasons: readonly Reason[] }>
  * by how much it moved their happiness. This is the one list of what does.
  */
 const causesOf = (guest: Guest, config: Config) => {
-  const { room, asked, wrong, waited, disturbed, ignored, sawBag } = guest
+  const { room, asked, wrong, waited, disturbed, ignored, sawLitter } = guest
   const { woken = 0, leaked = 0, lateTowel, madeUp, notMadeUp } = guest
   const { longWaitSteps, stars, leak } = config
   const leakCosts = [leak.costsAfter, leak.costsMoreAfter].filter(
@@ -45,7 +45,7 @@ const causesOf = (guest: Guest, config: Config) => {
     [disturbed === true && woken === 0 && "disturbed", stars.disturbed],
     [woken > 0 && "woken", woken * stars.woken],
     [ignored === true && "ignored", stars.ignored],
-    [sawBag === true && "sawBag", stars.sawBag],
+    [sawLitter === true && "sawLitter", stars.sawLitter],
     [leakCosts > 0 && "leak", leakCosts * stars.leak],
     [lateTowel === true && "lateTowel", stars.lateTowel],
     [madeUp === true && "madeUp", stars.madeUp],

@@ -10,6 +10,7 @@ import { tick } from "@/src/sim/tick"
 import { roomAt, type Place, type Rect } from "@/src/sim/world"
 import { inRoom } from "../places"
 import { lyingOnly } from "../sim/lying"
+import { towelsOf } from "../sim/towelsOf"
 
 const tile = CONFIG.unitsPerTile
 const at = (room: string, x: number, y: number): Place =>
@@ -366,8 +367,7 @@ describe("what someone is seen doing", () => {
 
   it("is holding a towel from the closet", () => {
     const state = withPlayers(apart, apart)
-    const [ann, bob] = state.players
-    const held = { ...state, players: [ann, { ...bob, towel: true as const }] }
+    const held = { ...state, towels: towelsOf("bob") }
     expect(deed(held, "player", "ann").holds).toBeNull()
     expect(deed(held, "player", "bob").holds).toBe("towel")
   })

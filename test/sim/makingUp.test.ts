@@ -18,6 +18,7 @@ import { middleOf, roomAt, type Place } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 import { Story } from "./play"
 import { at, DAY, HOUR, minutesOf, until } from "./saturday"
+import { towelsOf } from "./towelsOf"
 
 /** A room with its door in the front, and one with it in the back. */
 const FRONT = "room-3"
@@ -474,12 +475,13 @@ describe("the bed of a guest who has come back to it unmade", () => {
   it("takes a towel they want, also while they are out", () => {
     const wants = { what: "towel", since: away.step } as const
     const state = withGuestIn(away, FRONT, { wants, calledOn: 0 })
-    const players = [{ id: "ann", place: beside, towel: true as const }]
+    const players = [{ id: "ann", place: beside }]
+    const towels = towelsOf("ann")
     const held = { ...NO_INPUT, interactPressed: true, interactHeld: true }
-    let next = frozenTick(world, { ...state, players }, { ann: held })
+    let next = frozenTick(world, { ...state, players, towels }, { ann: held })
     next = frozenTick(world, next, { ann: NO_INPUT })
     expect(guestIn(next, FRONT).wants).toBeUndefined()
-    expect(next.players[0].towel).toBeUndefined()
+    expect(next.towels).toEqual({})
     expect(isMade(next, FRONT)).toBe(false)
   })
 })
@@ -545,12 +547,13 @@ describe("a room to make up", () => {
   }
   const { x, y } = world.guestRooms[FRONT].guestDestination
 
-  it("is told of for what its guest didn't leave there: a bag, or another room's thing", () => {
+  it("is told of for what its guest didn't leave there: a bag, a towel from the closet, or another room's thing", () => {
     const { litter } = until(world, beforeOuting(), isOut(FRONT)).at(-1)!
     const [other] = world.rooms["room-5"].litter
     const lying = { kind: "floor", x, y } as const
     expect(undoneWith({})).not.toContain(FRONT)
     expect(undoneWith({ bags: { "bag-1": lying } })).toContain(FRONT)
+    expect(undoneWith({ towels: { "towel-1": lying } })).toContain(FRONT)
     expect(undoneWith({ litter: { ...litter, [other.id]: lying } })).toContain(
       FRONT,
     )

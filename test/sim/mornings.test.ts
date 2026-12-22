@@ -204,9 +204,11 @@ describe("a guest who is awake in bed", () => {
   })
 
   it("sees a bag of rubbish that is put down in their room", () => {
-    const { x, y } = INSIDE
+    const { x, y } = world.guestRooms[ROOM].guestDestination
     const bags = { "bag-a": { kind: "floor", x, y } } as const
-    expect(guestOf(run({ ...awake, bags }, 1), ROOM).sawBag).toBe(true)
+    expect(
+      guestOf(run({ ...awake, bags }, CONFIG.minds.steps), ROOM).sawLitter,
+    ).toBe(true)
   })
 
   it("makes a state that others take, and that is saved as it is", () => {

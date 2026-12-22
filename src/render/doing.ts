@@ -3,7 +3,7 @@ import type { Config } from "@/src/sim/config"
 import { faultsIn } from "@/src/sim/faults"
 import { interactionsOf } from "@/src/sim/interaction"
 import { isInSuite, isOutburst } from "@/src/sim/intruding"
-import { carriedBy, kindOf, type Lying } from "@/src/sim/litter"
+import { carriedBy, kindOf, type Carried } from "@/src/sim/litter"
 import type { LineId } from "@/src/sim/dialogue"
 import { moodOf } from "@/src/sim/personalities"
 import { isOnPhone } from "@/src/sim/phone"
@@ -26,7 +26,7 @@ export type Deed = Readonly<{
   towards: Point | null
   holdsKey: boolean
   /** What they carry besides a key, if anything. */
-  holds: Lying["kind"] | "towel" | null
+  holds: Carried | null
   /** The middle of what they work on. */
   job: Point | null
 }>
@@ -209,7 +209,6 @@ export const deedOf = (
   const doing = player ? doneByPlayer(world, state, player, config) : STANDING
   const held = carriedBy(state, id)
   const holds = held === undefined ? null : kindOf(world, state, held)
-  if (player?.towel) return { ...doing, holdsKey, holds: "towel" }
   return { ...doing, holdsKey, holds }
 }
 

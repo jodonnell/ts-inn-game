@@ -45,6 +45,7 @@ describe("createGame", () => {
       },
       // None has been taken out of a bin yet.
       bags: {},
+      towels: {},
       keys: {
         ...{ "room-3": "rack", "room-1": "rack", "room-5": "rack" },
         ...{ "room-2": "rack", "room-4": "rack" },

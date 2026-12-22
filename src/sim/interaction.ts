@@ -17,7 +17,7 @@ import { phoneTapOf, type PhoneTap } from "./phone"
 import { nearest, nearestInReach } from "./reach"
 import type { GameState, Player } from "./state"
 import { isBehindCounter, talkTapsFrom, type TalkTap } from "./talking"
-import { bringTapOf, shelvesIn, type TowelTap } from "./towels"
+import { bringTapOf, hasTowel, shelvesIn, type TowelTap } from "./towels"
 import { roomAt, type World } from "./world"
 
 /** What a tap would act on. */
@@ -57,8 +57,7 @@ const hooksFor = (world: World, state: GameState, { id, place }: Player) =>
  * mistake.
  *
  * Then come the rack, guests, and doors with the shelves of the closet. What is
- * in hand is put down when there is nothing else to tap, except a towel from the
- * closet, which only goes to a guest or back.
+ * in hand is put down when there is nothing else to tap.
  */
 const tapTarget = (
   world: World,
@@ -73,7 +72,8 @@ const tapTarget = (
   const guest = nearest(place, talkTapsFrom(world, state, place, config))
   if (isBehindCounter(world, place)) return guest?.tap ?? null
   const held = carriedBy(state, player.id)
-  if (player.towel) {
+  const isTowel = hasTowel(state, player.id)
+  if (isTowel) {
     const bring = bringTapOf(world, state, place, config)
     if (bring) return bring
   } else if (held === undefined) {
@@ -96,7 +96,10 @@ const tapTarget = (
     const tap = doorTapOf(door, state, config)
     return tap ? [{ ...door, tap }] : []
   })
-  const shelves = held === undefined ? shelvesIn(world, room, player) : []
+  const shelves =
+    held === undefined || isTowel
+      ? shelvesIn(world, state, room, player, config)
+      : []
   const there = nearestInReach(place, [...doors, ...shelves], config)
   if (there) return there.tap
   return held === undefined ? null : putDownTapOf(world, state, held)

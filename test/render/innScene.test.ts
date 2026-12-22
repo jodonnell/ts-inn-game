@@ -54,6 +54,7 @@ import {
   shownIn,
   standingPartsOf,
 } from "./looking"
+import { towelsOf } from "../sim/towelsOf"
 
 const at = (room: string, x: number, y: number): Place =>
   inRoom(room, { x: x * CONFIG.unitsPerTile, y: y * CONFIG.unitsPerTile })
@@ -1830,41 +1831,49 @@ describe("what players judge a room by", () => {
     expect(shownIn(scene)).not.toContain("bag-b")
   })
 
-  it("is a towel from the closet in the hand of each who has one", () => {
-    const { scene, show } = sceneOf(game({ ann: room1, bob: room1 }))
+  it("is a towel from the closet in the hand of each who has one, or on a floor in view", () => {
+    const places = { ann: room1, bob: room1 }
+    const withTowels = (towels: GameState["towels"], where = places) =>
+      game(where, { towels })
+    const { scene, show } = sceneOf(withTowels({}))
     const shapes = new Set<BufferGeometry>()
     scene.traverse((object) => {
       if (object instanceof Mesh) shapes.add(object.geometry)
     })
-    const isTowel = (name: string) => name.startsWith("towel of")
-    expect(shownIn(scene).filter(isTowel)).toEqual([])
-    const withTowels = (...ids: string[]) => {
-      const state = game({ ann: room1, bob: ids.length > 2 ? room3 : room1 })
-      return {
-        ...state,
-        players: state.players.map((player) =>
-          ids.includes(player.id)
-            ? { ...player, towel: true as const }
-            : player,
-        ),
-      }
-    }
-    show(still(withTowels("bob")), "ann")
-    expect(shownIn(scene).filter(isTowel)).toEqual(["towel of bob"])
-    show(later(still(withTowels("bob"))), "ann")
-    const held = spotOf(scene, "towel of bob").sub(spotOf(scene, "bob"))
+    const [one, two] = Object.keys(towelsOf("ann", "bob"))
+    const meshOf = (id: string) => find(scene, id) as Mesh
+    show(later(still(withTowels(towelsOf("bob")))), "ann")
+    expect(shownIn(scene)).toContain(one)
+    const held = spotOf(scene, one).sub(spotOf(scene, "bob"))
     expect(held.y).toBeGreaterThan(0.5)
     expect(Math.hypot(held.x, held.z)).toBeLessThan(0.7)
-    expect((find(scene, "towel of bob") as Mesh).castShadow).toBe(false)
-    show(still(withTowels("ann", "bob")), "ann")
-    expect(shownIn(scene).filter(isTowel)).toHaveLength(2)
+    expect(meshOf(one).castShadow).toBe(false)
     // Its shape was made with the inn, for the graphics card to have.
-    expect(shapes).toContain((find(scene, "towel of bob") as Mesh).geometry)
+    expect(shapes).toContain(meshOf(one).geometry)
+
+    const { x, y } = at("room-1", 12, 11)
+    const lying = { kind: "floor", x, y } as const
+    const both = { ...towelsOf("ann", "bob"), [one]: lying }
+    show(still(withTowels(both)), "ann")
+    expect(shownIn(scene)).toEqual(expect.arrayContaining([one, two]))
+    scene.updateMatrixWorld()
+    const box = new Box3().setFromObject(meshOf(one))
+    const { width, height } = CONFIG.towel.size
+    const middle = toSpace({ x: x + width / 2, y: y + height / 2 })
+    const { x: east, z: south } = box.getCenter(new Vector3())
+    expect(Math.hypot(east - middle.x, south - middle.z)).toBeLessThan(0.1)
+    expect(meshOf(one).castShadow).toBe(true)
+    // On top of any rug, as all that lies there
+    expect(box.min.y).toBeGreaterThan(0)
+    // Unlike the used ones of a room
+    expect(meshOf(one).geometry).not.toBe(meshOf("towels-1").geometry)
+
     // Out of sight in another room
-    show(still(withTowels("ann", "bob", "elsewhere")), "ann")
-    expect(shownIn(scene).filter(isTowel)).toEqual(["towel of ann"])
-    show(still(game({ ann: room1, bob: room1 })), "ann")
-    expect(shownIn(scene).filter(isTowel)).toEqual([])
+    show(still(withTowels(both, { ann: room3, bob: room1 })), "ann")
+    expect(shownIn(scene)).not.toContain(one)
+    expect(shownIn(scene)).not.toContain(two)
+    show(still(withTowels({})), "ann")
+    expect(shownIn(scene)).not.toContain(one)
   })
 
   it("is the pillow back on its bed, made or not, once it is put back", () => {

@@ -4,12 +4,14 @@ import { quietInn as innWorld } from "../quietInn"
 import { createGame, type GameState } from "@/src/sim/state"
 import { middleOf } from "@/src/sim/world"
 import { lyingOnly } from "./lying"
+import { towelsOf } from "./towelsOf"
 
 const game = createGame(innWorld, { seed: 1, players: ["ann"] })
 const madeUp = (litter: GameState["litter"]) => ({
   fixtures: { ...game.fixtures, "bed-1": { done: true, work: 0 } },
   litter,
   bags: game.bags,
+  towels: game.towels,
 })
 
 it("names what is wrong with a room: its bed, its floor, or both", () => {
@@ -20,6 +22,7 @@ it("names what is wrong with a room: its bed, its floor, or both", () => {
         fixtures: { ...game.fixtures, "bed-1": { done, work: 0 } },
         litter: lyingOnly(game.litter, (id) => lying.includes(id)),
         bags: game.bags,
+        towels: game.towels,
       },
       "room-1",
     )
@@ -50,6 +53,17 @@ it("has the floor wrong where a thing of another room lies", () => {
   const onFloor = { kind: "floor", x: bed.x, y: bed.y + bed.height } as const
   const state = madeUp({ ...lyingOnly(game.litter), "pillow-1": onFloor })
   expect(wrongIn(innWorld, state, "room-3")).toBe("floor")
+})
+
+it("has the floor wrong where a towel from the closet lies, but not for one in hand", () => {
+  const [bed] = innWorld.rooms["room-3"].fixtures
+  const onFloor = { kind: "floor", x: bed.x, y: bed.y + bed.height } as const
+  const clear = madeUp(lyingOnly(game.litter))
+  const lying = { ...clear, towels: { "towel-1": onFloor } }
+  expect(wrongIn(innWorld, lying, "room-3")).toBe("floor")
+  expect(wrongIn(innWorld, lying, "room-1")).toBeNull()
+  const held = { ...clear, towels: towelsOf("ann") }
+  expect(wrongIn(innWorld, held, "room-3")).toBeNull()
 })
 
 it("has the floor wrong where a bag lies, but not for one in hand", () => {

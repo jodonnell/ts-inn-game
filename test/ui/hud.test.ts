@@ -25,6 +25,7 @@ import {
   pictureOf,
 } from "./inn"
 import { inRoom } from "../places"
+import { towelsOf } from "../sim/towelsOf"
 
 const hudFor = (
   current: GameState,
@@ -264,7 +265,7 @@ describe("the hints", () => {
     expect(hudFor(gameWith({ ann: { place } }))).toMatchObject({
       ...{ tap: { kind: "takeTowel" }, marks: [mark] },
     })
-    const held = gameWith({ ann: { place, towel: true } })
+    const held = gameWith({ ann: { place } }, { towels: towelsOf("ann") })
     expect(hudFor(held)).toMatchObject({
       ...{ tap: { kind: "returnTowel" }, marks: [mark] },
     })
@@ -273,20 +274,40 @@ describe("the hints", () => {
     const bed = innWorld.rooms[room].fixtures.find(
       ({ type }) => type === "bed",
     )!
-    const byBed = { place: before(bed), towel: true } as const
+    const byBed = { place: before(bed) }
     const wants = { what: "towel", since: 0 } as const
     const them: Guest = {
       ...{ ...guest, id: "cal", plan: "stay", room, waited: 0, wants },
       place: spotInBed(bed, 0),
     }
     const with_ = (doing: "reading" | "sleeping") =>
-      hudFor(gameWith({ ann: byBed }, { guests: [{ ...them, doing }] }))
+      hudFor(
+        gameWith(
+          { ann: byBed },
+          { guests: [{ ...them, doing }], towels: towelsOf("ann") },
+        ),
+      )
     expect(with_("reading")).toMatchObject({
       ...{ tap: { kind: "giveTowel" }, marks: [{ kind: "guest", id: "cal" }] },
     })
     expect(with_("sleeping")).toMatchObject({
       tap: { kind: "leaveTowel" },
       marks: [{ kind: "bed", id: bed.id, area: areaOf(bed) }],
+    })
+  })
+
+  it("offer to put down a towel from the closet, and to pick it up, by its own name", () => {
+    const { hallwayEntrance: one } = innWorld.guestRooms["room-3"]
+    const { hallwayEntrance: other } = innWorld.guestRooms["room-1"]
+    const place = { x: (one.x + other.x) / 2, y: one.y + CONFIG.reach / 2 }
+    const held = gameWith({ ann: { place } }, { towels: towelsOf("ann") })
+    expect(hudFor(held)?.tap).toEqual({ kind: "putDown", thing: "towel" })
+    const lying = { kind: "floor", ...place } as const
+    expect(
+      hudFor(gameWith({ ann: { place } }, { towels: { "towel-1": lying } })),
+    ).toMatchObject({
+      tap: { kind: "pickUp", thing: "towel" },
+      marks: [{ kind: "litter", id: "towel-1" }],
     })
   })
 

@@ -51,11 +51,6 @@ export type Player = Readonly<{
   reads?: number
   /** They have asked to skip the opening scene. It is missing once it is over. */
   skips?: true
-  /**
-   * They have a towel from the supply closet in their hand: see towels.ts. It is
-   * missing when they don't.
-   */
-  towel?: true
   /** Their window is gone: see away.ts. It is missing while they are there. */
   away?: true
 }>
@@ -103,10 +98,11 @@ export type Whereabouts =
   | Readonly<{ kind: "putAway" }>
 
 /**
- * Where a bag of rubbish is, taken out of a bin: on a floor, with its top left
- * corner here and `bagSize` of the config, or in a player's hands.
+ * Where something is that is only there for a while, a bag of rubbish taken out
+ * of a bin or a towel from the closet: on a floor, with its top left corner here
+ * and its size as the config has it, or in a player's hands.
  */
-export type Bag = Exclude<Whereabouts, Readonly<{ kind: "putAway" }>>
+export type Loose = Exclude<Whereabouts, Readonly<{ kind: "putAway" }>>
 
 /** What is wrong with a room that isn't ready: its bed, its floor, or both. */
 export type Wrong = "bed" | "floor" | "both"
@@ -345,10 +341,12 @@ export type Guest = Readonly<{
    */
   ignored?: true
   /**
-   * They have seen a bag of rubbish lying in a room they were in. It is missing
-   * until they have.
+   * For how many steps in a row something has lain on the floor near them: see
+   * minding.ts. It is missing while nothing does, and once they have minded it.
    */
-  sawBag?: true
+  seesLitter?: number
+  /** They have minded something that lay there. It is missing until they have. */
+  sawLitter?: true
   /**
    * How many steps the ceiling of their room has leaked, from their first shout
    * about it until it was fixed, or until it costs them no more. It is missing if
@@ -450,7 +448,12 @@ export type GameState = Readonly<{
    * Every bag taken out of a bin, by its id: see `bagIdOf` in litter.ts. There
    * are none at first.
    */
-  bags: Readonly<Record<string, Bag>>
+  bags: Readonly<Record<string, Loose>>
+  /**
+   * Every towel that is out of the supply closet, by its id: see towels.ts. There
+   * are none at first.
+   */
+  towels: Readonly<Record<string, Loose>>
   /** The only record of who holds a key: it isn't on the player too. */
   keys: Keys
   /** Whether each door is open, by its id. One door is listed in both rooms. */
@@ -530,6 +533,7 @@ export const createGame = (
       ),
     ),
     bags: {},
+    towels: {},
     keys: Object.fromEntries(
       Object.keys(world.guestRooms).map((room) => [room, holderOf(room)]),
     ),

@@ -1,6 +1,6 @@
 import { CONFIG, type Config } from "./config"
 import { isInReach, isWithin, nearestInReach } from "./reach"
-import type { Bag, GameState, Player, Whereabouts } from "./state"
+import type { GameState, Loose, Player, Whereabouts } from "./state"
 import {
   middleOf,
   roomAt,
@@ -14,14 +14,17 @@ import {
  * Things that lay on a floor at first. They are picked up into someone's
  * hands, one at a time and a key besides, and put down at their feet or where
  * they belong: the pillow back on its bed, the towels back on their rail, and
- * rubbish in a bin. A bin's bag is taken out of it, and carried and put down
- * like them.
+ * rubbish in a bin. A bin's bag is taken out of it, and a towel out of the supply
+ * closet (see towels.ts), and both are carried and put down like them.
  */
 
-/** What is carried: everything that lay on a floor at first, and bags. */
-export type Carried = Litter["kind"] | "bag"
+/**
+ * What is carried: everything that lay on a floor at first, `towels` of a room
+ * among it, bags, and the `towel` that is from the closet.
+ */
+export type Carried = Litter["kind"] | "bag" | "towel"
 
-/** Something lying on a floor now: a thing that lay there at first, or a bag. */
+/** Something lying on a floor now, whatever it is. */
 export type Lying = Rect & Readonly<{ id: string; kind: Carried }>
 
 /** What goes in a bin. */
@@ -78,10 +81,12 @@ export type LitterTap =
   | DumpTap
 
 /** Where all that can be carried is. */
-type Litters = Pick<GameState, "litter" | "bags">
+type Litters = Pick<GameState, "litter" | "bags" | "towels">
 
 const isBag = ({ bags }: Pick<GameState, "bags">, id: string) =>
   Object.hasOwn(bags, id)
+const isTowel = ({ towels }: Pick<GameState, "towels">, id: string) =>
+  Object.hasOwn(towels, id)
 
 /** Something that lay on a floor at first, and the room it belongs to. */
 type Belonging = Readonly<{ thing: Litter; room: string }>
@@ -113,59 +118,68 @@ export const thingOf = (world: World, id: string): Belonging => {
 
 /**
  * What lies on the floor of a room now, wherever it lay at first: the things
- * of the inn in order, and then bags in the order they were taken out.
+ * of the inn in order, and then bags and towels in the order they were taken out.
  */
 export const litterIn = (
   world: World,
-  { litter, bags }: Litters,
+  { litter, bags, towels }: Litters,
   room: string,
-  { bagSize }: Config = CONFIG,
+  { bagSize, towel }: Config = CONFIG,
 ): Lying[] => {
   const things = thingsOf(world).flatMap(({ thing }): Lying[] => {
     const at = litter[thing.id]
     return at.kind === "floor" ? [{ ...thing, x: at.x, y: at.y }] : []
   })
-  const lyingBags = Object.entries(bags).flatMap(([id, at]): Lying[] =>
-    at.kind === "floor"
-      ? [{ id, kind: "bag", x: at.x, y: at.y, ...bagSize }]
-      : [],
-  )
-  return [...things, ...lyingBags].filter(
-    (lying) => roomAt(world, middleOf(lying)) === room,
-  )
+  const lyingOf = (
+    kind: "bag" | "towel",
+    all: Readonly<Record<string, Loose>>,
+    size: Readonly<{ width: number; height: number }>,
+  ) =>
+    Object.entries(all).flatMap(([id, at]): Lying[] =>
+      at.kind === "floor" ? [{ id, kind, x: at.x, y: at.y, ...size }] : [],
+    )
+  return [
+    ...things,
+    ...lyingOf("bag", bags, bagSize),
+    ...lyingOf("towel", towels, towel.size),
+  ].filter((lying) => roomAt(world, middleOf(lying)) === room)
 }
 
 /** The things of a room, wherever they are now, that aren't put away. */
 export const outOfPlaceIn = (
   world: World,
-  { litter }: Litters,
+  { litter }: Pick<GameState, "litter">,
   room: string,
 ): Litter[] =>
   world.rooms[room].litter.filter(({ id }) => litter[id].kind !== "putAway")
 
-/** Where something that can be carried is now: a thing or a bag. */
-const whereIs = ({ litter, bags }: Litters, id: string): Whereabouts =>
-  Object.hasOwn(bags, id) ? bags[id] : litter[id]
+/** Where something that can be carried is now. */
+const whereIs = (things: Litters, id: string): Whereabouts => {
+  if (isBag(things, id)) return things.bags[id]
+  if (isTowel(things, id)) return things.towels[id]
+  return things.litter[id]
+}
 
 /**
- * The id of what a player carries, if anything: a thing or a bag. They carry
- * one at a time.
+ * The id of what a player carries, if anything. They carry one thing at a time.
  */
 export const carriedBy = (
   things: Litters,
   playerId: string,
 ): string | undefined =>
-  [...Object.keys(things.litter), ...Object.keys(things.bags)].find((id) => {
-    const at = whereIs(things, id)
-    return at.kind === "carried" && at.by === playerId
-  })
+  [things.litter, things.bags, things.towels]
+    .flatMap((all) => Object.entries<Whereabouts>(all))
+    .find(([, at]) => at.kind === "carried" && at.by === playerId)?.[0]
 
-/** What something that can be carried is: a bag, or a thing of the inn. */
+/** What something that can be carried is. */
 export const kindOf = (
   world: World,
-  things: Pick<GameState, "bags">,
+  things: Pick<GameState, "bags" | "towels">,
   id: string,
-): Lying["kind"] => (isBag(things, id) ? "bag" : thingOf(world, id).thing.kind)
+): Carried => {
+  if (isBag(things, id)) return "bag"
+  return isTowel(things, id) ? "towel" : thingOf(world, id).thing.kind
+}
 
 /**
  * What a tap with this in hand does with nothing else to act on. Only what is
@@ -173,7 +187,7 @@ export const kindOf = (
  */
 export const putDownTapOf = (
   world: World,
-  things: Pick<GameState, "bags">,
+  things: Pick<GameState, "bags" | "towels">,
   id: string,
 ): PutDownTap => ({
   kind: "putDown",
@@ -320,17 +334,26 @@ export const dumpBag = (
   )
 }
 
+/** How wide and deep something that can be carried is. */
+const sizeOf = (
+  world: World,
+  things: Litters,
+  id: string,
+  { bagSize, towel }: Config,
+) => {
+  if (isBag(things, id)) return bagSize
+  return isTowel(things, id) ? towel.size : thingOf(world, id).thing
+}
+
 /** Something lying with its middle at these feet, or as near as whole units go. */
 const lyingAt = (
   world: World,
   things: Litters,
   id: string,
   { x, y }: Place,
-  { bagSize }: Config,
-): Bag => {
-  const { width, height } = isBag(things, id)
-    ? bagSize
-    : thingOf(world, id).thing
+  config: Config,
+): Loose => {
+  const { width, height } = sizeOf(world, things, id, config)
   const half = (size: number) => Math.floor(size / 2)
   return { kind: "floor", x: x - half(width), y: y - half(height) }
 }
@@ -340,10 +363,14 @@ const withWhereabouts = (
   things: Litters,
   id: string,
   at: Whereabouts,
-): Litters =>
-  isBag(things, id) && at.kind !== "putAway"
-    ? { ...things, bags: { ...things.bags, [id]: at } }
-    : { ...things, litter: { ...things.litter, [id]: at } }
+): Litters => {
+  const { litter, bags, towels } = things
+  if (at.kind !== "putAway" && isBag(things, id))
+    return { litter, bags: { ...bags, [id]: at }, towels }
+  if (at.kind !== "putAway" && isTowel(things, id))
+    return { litter, bags, towels: { ...towels, [id]: at } }
+  return { litter: { ...litter, [id]: at }, bags, towels }
+}
 
 /**
  * What lies about and is in hand after a player's tap. It changes nothing if
@@ -351,12 +378,12 @@ const withWhereabouts = (
  */
 export const tapLitter = (
   world: World,
-  { litter, bags }: Litters,
+  { litter, bags, towels }: Litters,
   tap: PickUpTap | PutDownTap | PutBackTap | HangBackTap,
   { id: playerId, place }: Player,
   config: Config,
 ): Litters => {
-  const things = { litter, bags }
+  const things = { litter, bags, towels }
   const at = whereIs(things, tap.id)
   if (tap.kind === "pickUp") {
     if (at.kind !== "floor") return things
@@ -386,11 +413,11 @@ const leftAt = ({ counter, desk }: World, place: Place): Place =>
  */
 export const withoutLitterOf = (
   world: World,
-  { litter, bags }: Litters,
+  { litter, bags, towels }: Litters,
   player: Player,
   config: Config,
 ): Litters => {
-  const things = { litter, bags }
+  const things = { litter, bags, towels }
   const id = carriedBy(things, player.id)
   if (id === undefined) return things
   const place = leftAt(world, player.place)

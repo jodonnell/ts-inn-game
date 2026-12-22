@@ -19,7 +19,6 @@ import { canBeOnPhone, isOnPhone } from "./phone"
 import { isWithin } from "./reach"
 import { isAtFrontDesk } from "./talking"
 import type {
-  Bag,
   Call,
   Doing,
   Errand,
@@ -28,6 +27,7 @@ import type {
   Guest,
   KeyHolder,
   LeakState,
+  Loose,
   Mud,
   Night,
   Outing,
@@ -42,7 +42,7 @@ import type {
   Wrong,
 } from "./state"
 import { isStayingOn, type Reason, type Stay } from "./stays"
-import { isLate } from "./towels"
+import { isLate, towelIdsOf } from "./towels"
 import {
   findRoom,
   middleOf,
@@ -168,7 +168,7 @@ const isReason = keyOf<Reason>({
     disturbed: 0,
     woken: 0,
     ignored: 0,
-    sawBag: 0,
+    sawLitter: 0,
     leak: 0,
     lateTowel: 0,
     madeUp: 0,
@@ -188,6 +188,7 @@ const isReason = keyOf<Reason>({
 const isLikely = (guest: Guest) => {
   const { plan, room, wrong, waited, answer, wasHere, doing } = guest
   if (answer && !isAtFrontDesk(guest)) return false
+  if (guest.seesLitter !== undefined && guest.sawLitter) return false
   if (guest.wants && !isStayingOn(guest)) return false
   const hasAsked = guest.wants !== undefined || guest.lateTowel === true
   if (guest.leavesMess && (plan === "stay" || !isStayingOn(guest))) return false
@@ -252,7 +253,6 @@ export const stateOf = (
     lastKindWord: maybe(keyOf(KIND_WORDS)),
     reads: maybe(whole(0, config.closeSteps)),
     skips: maybe(isTrue),
-    towel: maybe(isTrue),
     away: maybe(isTrue),
   })
 
@@ -338,7 +338,8 @@ export const stateOf = (
     lastOutburst: maybe(isOutburst),
     disturbed: maybe(isTrue),
     ignored: maybe(isTrue),
-    sawBag: maybe(isTrue),
+    seesLitter: maybe(whole(1, config.minds.steps - 1)),
+    sawLitter: maybe(isTrue),
     helpedAt: maybe(whole(0, MOST_STEPS)),
     leaked: maybe(whole(0, stepsIn(config.leak.costsMoreAfter, config))),
     through: maybe(
@@ -415,16 +416,17 @@ export const stateOf = (
     return (data): data is Whereabouts =>
       isLying(data) || isCarried(data) || isPutAway(data)
   }
-  const isBagLying = isLyingOf(config.bagSize)
-  const isBag: Is<Bag> = (data): data is Bag =>
-    isBagLying(data) || isCarried(data)
-  /** Bags by their ids, which no thing of the inn has. */
-  const isBags: Is<GameState["bags"]> = (data): data is GameState["bags"] =>
-    isRecord(data) &&
-    Object.keys(data).length <= MOST_IN_LIST &&
-    Object.entries(data).every(
-      ([id, bag]) => isId(id) && !litterIds.has(id) && isBag(bag),
-    )
+  /** Bags or towels of this size by their ids, which no thing of the inn has. */
+  const isLoose = (size: Size): Is<Readonly<Record<string, Loose>>> => {
+    const isLying = isLyingOf(size)
+    return (data): data is Readonly<Record<string, Loose>> =>
+      isRecord(data) &&
+      Object.keys(data).length <= MOST_IN_LIST &&
+      Object.entries(data).every(
+        ([id, at]) =>
+          isId(id) && !litterIds.has(id) && (isLying(at) || isCarried(at)),
+      )
+  }
   const isFixture = (workSteps: number) =>
     where(
       recordOf<FixtureState>({
@@ -505,7 +507,8 @@ export const stateOf = (
         ),
       ),
     ),
-    bags: isBags,
+    bags: isLoose(config.bagSize),
+    towels: isLoose(config.towel.size),
     keys: recordOf(
       Object.fromEntries(
         Object.keys(world.guestRooms).map((room) => [room, isHolder]),
@@ -535,7 +538,7 @@ export const stateOf = (
   if (!isState(data)) return null
 
   const { step, playFrom, players, keys, mud, guests, litter: things } = data
-  const { bags } = data
+  const { bags, towels } = data
   const binRooms = Object.keys(world.rooms).filter(
     (room) => world.rooms[room].bin,
   )
@@ -568,9 +571,9 @@ export const stateOf = (
   const hasReport = isReport(report)
   const ids = { player: idsOf(players), guest: idsOf(guests) }
   const talkedTo = players.flatMap(({ talk }) => talk?.guest ?? [])
-  const carriers = [...Object.values(things), ...Object.values(bags)].flatMap(
-    (at) => (at.kind === "carried" ? [at.by] : []),
-  )
+  const carriers = [things, bags, towels]
+    .flatMap((all) => Object.values<Whereabouts>(all))
+    .flatMap((at) => (at.kind === "carried" ? [at.by] : []))
   const payers = new Set(payments.map(({ guest }) => guest))
   const content = idsOf(guests.filter(({ wrong }) => wrong === null))
   const isRight =
@@ -618,10 +621,10 @@ export const stateOf = (
     ) &&
     new Set(talkedTo).size === talkedTo.length &&
     Object.keys(bags).every(isBagIdOf) &&
+    Object.keys(towels).every((id) => towelIdsOf(config).includes(id)) &&
     // Each carries one thing at a time.
     carriers.every((id) => ids.player.has(id)) &&
     new Set(carriers).size === carriers.length &&
-    !players.some(({ id, towel }) => towel && carriers.includes(id)) &&
     // They say what was wrong, so something must have been.
     players.every(
       ({ talk }) =>

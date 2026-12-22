@@ -89,5 +89,11 @@ export const movedInto = (
         return [id, moved(at, middleOf({ ...at, ...CONFIG.bagSize }))]
       }),
     ),
+    towels: Object.fromEntries(
+      Object.entries(state.towels).map(([id, at]) => {
+        if (at.kind !== "floor") return [id, at]
+        return [id, moved(at, middleOf({ ...at, ...CONFIG.towel.size }))]
+      }),
+    ),
   }
 }

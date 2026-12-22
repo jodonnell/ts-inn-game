@@ -20,9 +20,13 @@ const squaredToCentre = ({ x, y }: Point, rect: Rect) => {
   return dx * dx + dy * dy
 }
 
-/** Whether something can be used from here: its nearest edge counts. */
+/** Whether something is so far from here at most: its nearest edge counts. */
+export const isNear = (point: Point, thing: Rect, distance: number) =>
+  squaredToEdge(point, thing) <= distance ** 2
+
+/** Whether something can be used from here. */
 export const isInReach = (point: Point, thing: Rect, { reach }: Config) =>
-  squaredToEdge(point, thing) <= reach ** 2
+  isNear(point, thing, reach)
 
 /** Whether a point is in an area, or on its edge. */
 export const isWithin = (point: Point, area: Rect) =>

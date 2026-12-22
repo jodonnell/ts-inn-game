@@ -54,11 +54,11 @@ describe("how the stay of a guest went", () => {
     ).toBe(2)
   })
 
-  it("is a star less if they saw a bag of rubbish", () => {
-    expect(stayOf({ ...guest, sawBag: true })).toEqual({
-      ...{ stars: 4 + CONFIG.stars.sawBag, reasons: ["sawBag"] },
+  it("is a star less if they saw something lying on the floor", () => {
+    expect(stayOf({ ...guest, sawLitter: true })).toEqual({
+      ...{ stars: 4 + CONFIG.stars.sawLitter, reasons: ["sawLitter"] },
     })
-    expect(CONFIG.stars.sawBag).toBe(-1)
+    expect(CONFIG.stars.sawLitter).toBe(-1)
   })
 
   it("is far less if they were woken, whether or not somebody came in as well", () => {
@@ -100,8 +100,11 @@ describe("how the stay of a guest went", () => {
     expect(stayOf({ ...slow, ...chosen })).toEqual({
       ...{ stars: 2, reasons: ["couldChoose", "both", "longWait"] },
     })
-    expect(stayOf({ ...slow, ...chosen, sawBag: true })).toEqual({
-      ...{ stars: 1, reasons: ["couldChoose", "both", "longWait", "sawBag"] },
+    expect(stayOf({ ...slow, ...chosen, sawLitter: true })).toEqual({
+      ...{
+        stars: 1,
+        reasons: ["couldChoose", "both", "longWait", "sawLitter"],
+      },
     })
   })
 

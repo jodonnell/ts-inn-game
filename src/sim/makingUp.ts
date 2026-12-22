@@ -18,7 +18,14 @@ import { roomAt, type Litter, type World } from "./world"
 
 type Rooms = Pick<
   GameState,
-  "step" | "players" | "guests" | "fixtures" | "litter" | "bags" | "random"
+  | "step"
+  | "players"
+  | "guests"
+  | "fixtures"
+  | "litter"
+  | "bags"
+  | "towels"
+  | "random"
 >
 
 /** Whether a guest is in their room, or still in its door, or shutting it. */
@@ -40,7 +47,7 @@ const isShared = (world: World, guests: readonly Guest[], guest: Guest) =>
  */
 export const isToMakeUp = (
   world: World,
-  state: Pick<GameState, "guests" | "fixtures" | "litter" | "bags">,
+  state: Pick<GameState, "guests" | "fixtures" | "litter" | "bags" | "towels">,
   room: string,
 ): boolean => {
   const staying = state.guests.filter(

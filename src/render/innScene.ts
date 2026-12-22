@@ -16,7 +16,7 @@ import { CONFIG } from "@/src/sim/config"
 import { isDripping } from "@/src/sim/leaks"
 import { isOnPhone } from "@/src/sim/phone"
 import { sceneStrikes } from "@/src/sim/scene"
-import type { GameState, KeyHolder, Whereabouts } from "@/src/sim/state"
+import type { GameState, KeyHolder, Loose, Whereabouts } from "@/src/sim/state"
 import { stormStrengthAt, strikesOf } from "@/src/sim/storm"
 import {
   middleOf,
@@ -625,9 +625,9 @@ export const createInnScene = (
     return bagShape({ x: -across / 2, z: -depth / 2, width: across, depth })
   })()
   const bags = new Map<string, Mesh>()
+  /** The same for the towels that are out of the closet. */
   const towelShape = foldedTowel()
-  /** The towel from the closet of each player who has had one in hand. */
-  const towels = new Map<string, Mesh>()
+  const closetTowels = new Map<string, Mesh>()
 
   /**
    * Shows one thing or bag where it is. On a floor, by its room's light,
@@ -660,10 +660,42 @@ export const createInnScene = (
     mesh.position.copy(hand).add(BELOW_HAND)
   }
 
+  type LooseThings = Readonly<{
+    loose: Readonly<Record<string, Loose>>
+    /** Their meshes by their ids, */
+    meshes: Map<string, Mesh>
+    /** all of this one shape. */
+    shape: BufferGeometry
+    size: Readonly<{ width: number; height: number }>
+  }>
   /**
-   * Everything that lay on a floor at first, every bag, and the towels in hand,
-   * where they are. A bag gets a mesh when it is first seen, and loses it once it
-   * is gone.
+   * Shows bags or towels where they are. Each gets a mesh when it is first seen,
+   * and loses it once it is gone.
+   */
+  const showLoose = (
+    { loose, meshes, shape, size }: LooseThings,
+    maps: readonly string[],
+    own: string,
+  ) => {
+    for (const [id, mesh] of meshes) {
+      if (Object.hasOwn(loose, id)) continue
+      inn.remove(mesh)
+      meshes.delete(id)
+    }
+    for (const id in loose) {
+      let mesh = meshes.get(id)
+      if (!mesh) {
+        mesh = meshOf(shape, id)
+        meshes.set(id, mesh)
+        inn.add(mesh)
+      }
+      showThing(mesh, loose[id], size, maps, own)
+    }
+  }
+
+  /**
+   * Everything that lay on a floor at first, every bag, and every towel from the
+   * closet, where they are.
    */
   const showThings = (
     state: GameState,
@@ -673,32 +705,19 @@ export const createInnScene = (
     for (const { thing, mesh } of things) {
       showThing(mesh, state.litter[thing.id], thing, maps, own)
     }
-    for (const [id, mesh] of bags) {
-      if (Object.hasOwn(state.bags, id)) continue
-      inn.remove(mesh)
-      bags.delete(id)
+    const allBags = {
+      loose: state.bags,
+      meshes: bags,
+      shape: bagShapeOf,
+      size: config.bagSize,
     }
-    for (const id in state.bags) {
-      let mesh = bags.get(id)
-      if (!mesh) {
-        mesh = meshOf(bagShapeOf, id)
-        bags.set(id, mesh)
-        inn.add(mesh)
-      }
-      showThing(mesh, state.bags[id], config.bagSize, maps, own)
+    const allTowels = {
+      loose: state.towels,
+      meshes: closetTowels,
+      shape: towelShape,
+      size: config.towel.size,
     }
-    for (const mesh of towels.values()) mesh.visible = false
-    for (const { id: by, towel } of state.players) {
-      if (!towel) continue
-      let mesh = towels.get(by)
-      if (!mesh) {
-        mesh = meshOf(towelShape, `towel of ${by}`)
-        towels.set(by, mesh)
-        inn.add(mesh)
-      }
-      const inHand = { kind: "carried", by } as const
-      showThing(mesh, inHand, { width: 0, height: 0 }, maps, own)
-    }
+    for (const all of [allBags, allTowels]) showLoose(all, maps, own)
   }
 
   const clocks = Object.entries(world.rooms).flatMap(([map, room]) =>
@@ -869,6 +888,9 @@ export const createInnScene = (
       }),
       ...Object.values(state.bags).flatMap((bag) =>
         bag.kind === "floor" ? [lying(bag, config.bagSize)] : [],
+      ),
+      ...Object.values(state.towels).flatMap((towel) =>
+        towel.kind === "floor" ? [lying(towel, config.towel.size)] : [],
       ),
     ]
   }

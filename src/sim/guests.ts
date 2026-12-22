@@ -1,5 +1,4 @@
 import {
-  isAsleep,
   isInBed,
   isOffFeet,
   isRising,
@@ -21,13 +20,12 @@ import {
 import { isUpForLeak, spotForLeak } from "./leaks"
 import { trackMud, type Walked } from "./mud"
 import { dayOf, restingAt } from "./nights"
-import { isOut } from "./outings"
 import { patienceOf } from "./personalities"
 import { shared } from "./shared"
 import type { GameState, Guest, Rising } from "./state"
 import { isAtFrontDesk, isTalkedTo } from "./talking"
 import { insideFrontDoor, roundThings, turnAtDesk } from "./ways"
-import { middleOf, placeOf, roomAt, type Place, type World } from "./world"
+import { placeOf, roomAt, type Place, type World } from "./world"
 
 /** What guests see and change as they go about their plans. */
 type Around = Pick<
@@ -38,6 +36,7 @@ type Around = Pick<
   | "fixtures"
   | "litter"
   | "bags"
+  | "towels"
   | "doors"
   | "guests"
   | "mud"
@@ -386,29 +385,9 @@ const stepGuest = (
 }
 
 /**
- * The guest, who may have seen a bag of rubbish lying in the room they are in.
- * It counts once, so nothing more is kept of it.
- */
-const seeBags = (
-  world: World,
-  around: Around,
-  guest: Guest,
-  config: Config,
-): Guest => {
-  if (guest.sawBag || isAsleep(guest) || isOut(guest)) return guest
-  const lying = Object.values(around.bags).filter((at) => at.kind === "floor")
-  if (lying.length === 0) return guest
-  const room = roomAt(world, guest.place)
-  const isSeen = lying.some(
-    (at) => roomAt(world, middleOf({ ...at, ...config.bagSize })) === room,
-  )
-  return isSeen ? { ...guest, sawBag: true } : guest
-}
-
-/**
  * The guests and the mud after a step, given what is around them by its end.
- * Someone talking to a guest keeps them from walking, but not from looking
- * around. They go one at a time, so two can't take the same spot at the desk.
+ * Someone talking to a guest keeps them from walking. They go one at a time, so
+ * two can't take the same spot at the desk.
  */
 export const stepGuests = (
   world: World,
@@ -425,11 +404,7 @@ export const stepGuests = (
     (state, guest) => stepGuest(world, state, guest, config),
     { ...around, guests: waiting },
   )
-  const seeing = shared(
-    guests,
-    guests.map((guest) => seeBags(world, around, guest, config)),
-  )
-  return { guests: seeing, mud, doors }
+  return { guests, mud, doors }
 }
 
 /**
@@ -454,7 +429,8 @@ export const disturbGuests = (
       if (isUpForLeak(doing)) return guest
       const isWalkedInOn = players.some(
         (player) =>
-          isComingIn(world, before, player, room) && !isBringing(player, guest),
+          isComingIn(world, before, player, room) &&
+          !isBringing(after, player, guest),
       )
       return isWalkedInOn && !isAtEase(after, guest, config)
         ? { ...guest, disturbed: true }

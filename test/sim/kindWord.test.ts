@@ -10,6 +10,7 @@ import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { middleOf, type Place } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 import { at, DAY, HOUR } from "./saturday"
+import { towelsOf } from "./towelsOf"
 
 const ROOM = "room-3"
 const ID = "pat"
@@ -275,9 +276,8 @@ describe("all else that E does", () => {
     const guests = [
       { ...guestOf(start), wants: { what: "towel", since } as const },
     ]
-    const players = [{ ...start.players[0], towel: true as const }]
-    const next = press({ ...start, guests, players })
-    expect(playerOf(next).towel).toBeUndefined()
+    const next = press({ ...start, guests, towels: towelsOf("ann") })
+    expect(next.towels).toEqual({})
     expect(saidBy(next)).toBeUndefined()
   })
 
@@ -298,14 +298,12 @@ describe("all else that E does", () => {
     expect(saidBy(next)).toBeUndefined()
   })
 
-  it("leaves a key or a towel for somebody else in hand", () => {
+  it("leaves a key in hand", () => {
     const start = gameWith({ ann: HERE }, {})
     const holder = { kind: "player", id: "ann" } as const
     const keys = { ...start.keys, "room-5": holder }
-    const players = [{ ...start.players[0], towel: true as const }]
-    const next = press({ ...start, keys, players })
+    const next = press({ ...start, keys })
     expect(next.keys["room-5"]).toEqual(holder)
-    expect(playerOf(next).towel).toBe(true)
     expect(saidBy(next)).toBeDefined()
   })
 

@@ -95,7 +95,7 @@ const calmDown = (
 export const stepSleepers = (
   world: World,
   before: GameState,
-  after: Around & Pick<GameState, "guests">,
+  after: Around & Pick<GameState, "guests" | "towels">,
   config: Config,
 ): Pick<GameState, "guests" | "random"> => {
   const now = before.step + 1
@@ -127,7 +127,7 @@ export const stepSleepers = (
         (player) =>
           !player.away &&
           isInSuite(world, room, player.place) &&
-          !(doing.then && isBringing(player, guest)),
+          !(doing.then && isBringing(after, player, guest)),
       )
       return calmDown(guest, doing, isSomebodyThere, now, resting, config)
     }

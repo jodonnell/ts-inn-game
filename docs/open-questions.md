@@ -651,3 +651,15 @@ The plan is `list3.md`.
 - (2) Two guests who come in the same way leave their patches on the same spots, on top of each other if nobody has cleaned
   there. Should they vary? Default: left as it is.
 - (2) SAVE_VERSION 36 and VERSION 47. Default: so.
+- (3) A guest minds whatever lies within 5 tiles of them for 2 seconds: 1 star less, once a stay, with a line about it. This
+  replaces the star that a bag anywhere in their room cost at once, without a word. Default: so.
+- (3) They don't mind their own room's things in their own room, as they left those there to be made up. In the hallway they
+  do. So who moves into Room 5 can lose a star for its pillow in the hallway, and another for a room that isn't ready
+  without it. Default: so.
+- (3) What they say of it cuts short a hum or a remark in passing, so that nobody hums at what they mind. Default: so.
+- (3) Six towels can be out of the closet at once. Then the shelves give no more, and nothing says why. Should they?
+  Default: no.
+- (3) With a towel in hand, E beside a guest who doesn't want it puts it down rather than say something kind, as with a
+  bag. Default: so.
+- (3) SAVE_VERSION 37 and VERSION 48. Save codes are shorter, as saves leave out bags and towels if there are none: the
+  longest of the tests has 1640 characters. Default: so.

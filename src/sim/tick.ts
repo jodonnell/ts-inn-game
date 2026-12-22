@@ -20,6 +20,7 @@ import {
   type LitterTap,
 } from "./litter"
 import { stepRooms } from "./makingUp"
+import { stepMinding } from "./minding"
 import { stepOutings } from "./outings"
 import { stepPassing } from "./passingBy"
 import { stepPhone, takeCall, type PhoneTap } from "./phone"
@@ -127,6 +128,7 @@ type Shared = Pick<
   | "litter"
   | "bins"
   | "bags"
+  | "towels"
   | "doors"
   | "guests"
   | "phone"
@@ -140,11 +142,13 @@ type Shared = Pick<
  */
 const settle = (
   world: World,
-  { step, keys, litter, bins, bags, doors, guests, phone, payments }: GameState,
+  state: GameState,
   stepped: readonly Stepped[],
   config: Config,
-): Shared =>
-  stepped.reduce<Shared>(
+): Shared => {
+  const { step, keys, litter, bins, bags, towels } = state
+  const { doors, guests, phone, payments } = state
+  return stepped.reduce<Shared>(
     (current, { player, did }) => {
       if (!did) return current
       switch (did.kind) {
@@ -191,8 +195,7 @@ const settle = (
           return tapTowel(world, current, did, player.id, step, config)
         case "door":
           return { ...current, doors: pressDoor(world, current, did, config) }
-        // They hang up their key, and put down what they carry. A towel from the
-        // closet is gone with them: see away.ts.
+        // They hang up their key, and put down what they carry.
         case "leave":
           return {
             ...current,
@@ -204,10 +207,11 @@ const settle = (
       }
     },
     {
-      ...{ keys, litter, bins, bags, doors, guests, phone, payments },
+      ...{ keys, litter, bins, bags, towels, doors, guests, phone, payments },
       players: stepped.map(({ player }) => player),
     },
   )
+}
 
 /**
  * Runs one step of the game. It returns a new state, sharing what didn't
@@ -285,7 +289,8 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
       config,
     ] as const),
   )
-  const met = { ...next, guests: startled }
+  const near = { ...next, guests: startled }
+  const met = { ...near, guests: stepMinding(world, near, config) }
   const all = { ...met, guests: stepPassing(world, state, met, config) }
   const phoned = stepPhone(world, state.phone, all, config)
   const calling = { ...all, ...phoned }

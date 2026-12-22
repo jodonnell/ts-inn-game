@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
 import { DIALOGUE } from "@/src/sim/dialogue"
 import { OUTBURSTS, stillThereAfter } from "@/src/sim/intruding"
+import { MINDS } from "@/src/sim/minding"
 import { REMARKS } from "@/src/sim/passingBy"
 
 /** All that is shouted at somebody who stays, one after another. */
@@ -26,6 +27,7 @@ describe("the dialogue", () => {
       ...["leak", "leakFixed"],
       ...["asksForTowel", "getsTowel", "getsTowelLate"],
       ...["findsRoomMadeUp", "findsRoomNotMadeUp"],
+      ...MINDS,
       ...["checksOut", "checksOutAgain", "leavesKey"],
       // In place of a plain goodbye
       ...["goodbyeHappy", "goodbyeUnhappy"],

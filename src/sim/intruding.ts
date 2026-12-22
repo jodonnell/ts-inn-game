@@ -6,6 +6,7 @@ import { isDripping, isUpForLeak } from "./leaks"
 import { shared } from "./shared"
 import type { Doing, GameState, Guest, Player, Upset } from "./state"
 import { isSaidBy, isTalkedTo } from "./talking"
+import { hasTowel } from "./towels"
 import { roomAt, type Place, type World } from "./world"
 
 /*
@@ -49,8 +50,11 @@ export const isInSuite = (world: World, room: string, place: Place) => {
 }
 
 /** Whether a player has the towel in hand that a guest wants. */
-export const isBringing = ({ towel }: Player, { wants }: Guest) =>
-  towel === true && wants !== undefined
+export const isBringing = (
+  state: Pick<GameState, "towels">,
+  { id }: Player,
+  { wants }: Guest,
+) => wants !== undefined && hasTowel(state, id)
 
 /** What an angry guest goes back to. Who settles in is on their way to bed. */
 const goesBackTo = (doing: Doing | undefined): Upset["then"] | null => {
@@ -76,7 +80,7 @@ export const isComingIn = (
 
 export type Around = Pick<
   GameState,
-  "step" | "playFrom" | "players" | "guests" | "leaks"
+  "step" | "playFrom" | "players" | "guests" | "leaks" | "towels"
 >
 
 /** Whether a room drips, or somebody helped with that a little while ago. */
@@ -136,7 +140,8 @@ export const startleGuests = (
       if (plan !== "stay" || room === null) return guest
       const isWalkedInOn = players.some(
         (player) =>
-          isComingIn(world, before, player, room) && !isBringing(player, guest),
+          isComingIn(world, before, player, room) &&
+          !isBringing(after, player, guest),
       )
       if (!isWalkedInOn) return guest
       const then = goesBackTo(doing)

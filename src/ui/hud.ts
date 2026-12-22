@@ -335,7 +335,7 @@ const tapMarkOf = (
       return { kind: "guest", id: tap.guest }
     case "takeTowel":
     case "returnTowel": {
-      const [shelves] = shelvesIn(world, room, player)
+      const [shelves] = shelvesIn(world, state, room, player, CONFIG)
       return { kind: "shelves", id: room, area: areaOf(shelves) }
     }
     case "answerPhone":

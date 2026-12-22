@@ -12,7 +12,7 @@ All words are in English and Spanish.
       out of the front door for all to see, rather than disappear.
 - [x] 2 **Much less mud.** In the rain, mud is mostly in the lobby, and less dense there than now. Only very seldom does
       a guest leave a spot in the hallway.
-- [ ] 3 **Towels can be put down anywhere.** A towel from the closet can be dropped like a trash bag. A guest who sees
+- [x] 3 **Towels can be put down anywhere.** A towel from the closet can be dropped like a trash bag. A guest who sees
       anything lying on the floor, be it a towel or a bag, is less happy.
 - [ ] 4 **Where does this go?** While a player has something in hand, what it goes into or onto is marked: the trash can
       for rubbish, the big bin for a bag, the rail for towels, the bed for a pillow.

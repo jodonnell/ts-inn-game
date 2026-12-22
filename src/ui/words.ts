@@ -388,6 +388,9 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       getsTowelLate: ["Oh, the towel.", "I'd nearly given up on it."],
       findsRoomMadeUp: ["Oh, how lovely!"],
       findsRoomNotMadeUp: ["Nobody has been in here…"],
+      isThatToLieThere: ["Is that meant to be lying there?"],
+      somebodyCouldTrip: ["Somebody could trip over that."],
+      doesNobodyTidy: ["Does nobody tidy up here?"],
     },
     complaint: {
       bed: [
@@ -444,7 +447,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       disturbed: "Somebody came into their room after they had settled in.",
       woken: "Noise in their room woke them up.",
       ignored: "You walked off while they were talking to you.",
-      sawBag: "They saw a bag of rubbish.",
+      sawLitter: "They saw something left lying on the floor.",
       leak: "The ceiling of their room leaked.",
       lateTowel: "The towel they asked for came late, or not at all.",
       madeUp: "Their room was made up while they were out.",
@@ -487,6 +490,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       bottle: "Pick up the bottle",
       tray: "Pick up the tray",
       bag: "Pick up the bag",
+      towel: "Pick up the towel",
     },
     putDown: {
       towels: "Put down the towels",
@@ -494,6 +498,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       bottle: "Put down the bottle",
       tray: "Put down the tray",
       bag: "Put down the bag",
+      towel: "Put down the towel",
     },
     putBack: { pillow: "Put the pillow back" },
     throwAway: {
@@ -582,7 +587,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       work: "Clean and fix",
       cleanRoom: "Cleaning a room",
       cleaning:
-        "Pick things up with E and carry them where they go: the pillow back on the bed, the towels on the rail in the bathroom, rubbish in the room's bin. A full bin's bag goes out of the front door, to the big bin on the street. A bag left where a guest sees it costs a star.",
+        "Pick things up with E and carry them where they go: the pillow back on the bed, the towels on the rail in the bathroom, rubbish in the room's bin. A full bin's bag goes out of the front door, to the big bin on the street. Anything left on the floor where a guest sees it costs a star.",
       yourName: "Your name",
       optional: "optional",
       host: "Host a game",
@@ -819,6 +824,9 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       getsTowelLate: ["Ah, la toalla.", "Ya casi ni la esperaba."],
       findsRoomMadeUp: ["¡Ay, qué bonito está todo!"],
       findsRoomNotMadeUp: ["Aquí no ha pasado nadie…"],
+      isThatToLieThere: ["¿Eso tiene que estar ahí tirado?"],
+      somebodyCouldTrip: ["Alguien podría tropezar con eso."],
+      doesNobodyTidy: ["¿Aquí nadie recoge nada?"],
     },
     complaint: {
       bed: [
@@ -875,7 +883,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       disturbed: "Alguien entró en su habitación cuando ya se había instalado.",
       woken: "Le despertó el ruido en su habitación.",
       ignored: "Te fuiste mientras te estaba hablando.",
-      sawBag: "Vio una bolsa de basura.",
+      sawLitter: "Vio algo tirado por el suelo.",
       leak: "Había una gotera en su habitación.",
       lateTowel: "La toalla que pidió llegó tarde o no llegó.",
       madeUp: "Arreglaron su habitación mientras estaba fuera.",
@@ -921,6 +929,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       bottle: "Recoger la botella",
       tray: "Recoger la bandeja",
       bag: "Recoger la bolsa",
+      towel: "Recoger la toalla",
     },
     putDown: {
       towels: "Dejar las toallas",
@@ -928,6 +937,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       bottle: "Dejar la botella",
       tray: "Dejar la bandeja",
       bag: "Dejar la bolsa",
+      towel: "Dejar la toalla",
     },
     putBack: { pillow: "Devolver la almohada a la cama" },
     throwAway: {
@@ -1016,7 +1026,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       work: "Limpiar y arreglar",
       cleanRoom: "Limpiar una habitación",
       cleaning:
-        "Con E recoges las cosas y las llevas a su sitio: la almohada a la cama, las toallas al toallero del baño, la basura a la papelera de la habitación. La bolsa de una papelera llena sale por la puerta de la calle, al contenedor. Una bolsa que vea un huésped cuesta una estrella.",
+        "Con E recoges las cosas y las llevas a su sitio: la almohada a la cama, las toallas al toallero del baño, la basura a la papelera de la habitación. La bolsa de una papelera llena sale por la puerta de la calle, al contenedor. Cualquier cosa que un huésped vea tirada por el suelo cuesta una estrella.",
       yourName: "Tu nombre",
       optional: "opcional",
       host: "Crear una partida",

@@ -1,3 +1,4 @@
+import { towelsOf } from "../sim/towelsOf"
 import { describe, expect, it } from "vitest"
 import {
   LONGEST_SAVE,
@@ -62,8 +63,11 @@ it("says which version of saves it is, and where everybody is by their room", ()
     ...each,
     place: inItsRoom(each.place),
   })
+  // Of what there is none of, it says nothing.
+  const { bags: _, towels: __, ...there } = apart
+  void [_, __]
   expect(state).toStrictEqual({
-    ...apart,
+    ...there,
     players: apart.players.map(placed),
     guests: apart.guests.map(placed),
     // Mud is in the room its middle is in, and so is what lies on a floor.
@@ -81,7 +85,7 @@ it("says which version of saves it is, and where everybody is by their room", ()
           ]
         }),
     ),
-  } satisfies Record<keyof GameState, unknown>)
+  } satisfies Record<keyof typeof there, unknown>)
 })
 
 it("keeps what is carried, and what was put down in another room, where it is", () => {
@@ -113,6 +117,34 @@ it("keeps nothing of what is put away, which it is again", () => {
   const saved = JSON.parse(writeSave(state)) as { state: GameState }
   expect(saved.state.litter).toEqual({})
   expect(readSave(writeSave(state))).toEqual({ ok: true, state })
+})
+
+it("says nothing of bags and towels while there are none about", () => {
+  const { state: saved } = JSON.parse(writeSave(game)) as { state: object }
+  expect(saved).not.toHaveProperty("bags")
+  expect(saved).not.toHaveProperty("towels")
+  expect(readSave(writeSave(game))).toEqual({ ok: true, state: game })
+})
+
+it("keeps a towel from the closet as it keeps a bag", () => {
+  const { width, height } = CONFIG.towel.size
+  // Over the edge of the room, which its middle is in
+  const { x, y } = innWorld.rooms.hallway.floors[0]
+  const lying = { kind: "floor", x: x - width / 2 + 1, y } as const
+  const towels = { ...towelsOf("ann", "bob"), "towel-1": lying }
+  const state = { ...game, towels }
+  const { state: saved } = JSON.parse(writeSave(state)) as {
+    state: GameState
+  }
+  expect(saved.towels["towel-1"]).toEqual({
+    ...lying,
+    ...inItsRoom(lying, middleOf({ ...lying, width, height })),
+  })
+  const moved = innMovedBy({ x: 1, y: 2 })
+  expect(readSave(writeSave(state), { world: moved })).toEqual({
+    ok: true,
+    state: movedInto(innWorld, moved, state),
+  })
 })
 
 it("keeps a bag in the same spot of the room it lies in, or in the same hands", () => {
@@ -275,8 +307,10 @@ it.each([
   34,
   // The last before mud was seldom left in the hallway
   35,
+  // The last before towels from the closet could be put down
+  36,
 ])("refuses a save of version %i", (version) => {
-  expect(SAVE_VERSION).toBe(36)
+  expect(SAVE_VERSION).toBe(37)
   expect(readSave(saveWith({ version }))).toEqual({
     ok: false,
     problem: "older",

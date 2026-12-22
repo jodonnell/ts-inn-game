@@ -296,8 +296,10 @@ describe("a guest who has settled in", () => {
   it("sees no bag that is put down in their room while they sleep", () => {
     const { x, y } = guestDestination
     const bags = { "bag-a": { kind: "floor", x, y } } as const
-    const next = tick(world, { ...inBed, bags }, {})
-    expect(guestIn(next).sawBag).toBeUndefined()
+    let next: GameState = { ...inBed, bags }
+    for (let i = 0; i <= CONFIG.minds.steps; i += 1)
+      next = tick(world, next, {})
+    expect(guestIn(next).sawLitter).toBeUndefined()
   })
 
   it("makes a state that others take, and that is saved as it is", () => {

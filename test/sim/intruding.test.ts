@@ -20,6 +20,7 @@ import { tick } from "@/src/sim/tick"
 import { roomAt, type Place } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 import { at, DAY, HOUR, minutesOf } from "./saturday"
+import { towelsOf } from "./towelsOf"
 
 const ROOM = "room-3"
 const ID = "pat"
@@ -484,11 +485,10 @@ describe("a guest who wants a towel", () => {
   const wanting = (change: Partial<Guest> = IN_BED) => {
     const state = gameWith(places, { ...change, wants, calledOn: 0 })
     const since = state.step - 1
-    return withPlayer(
-      withGuest(state, { wants: { what: "towel", since } }),
-      "ann",
-      { towel: true },
-    )
+    return {
+      ...withGuest(state, { wants: { what: "towel", since } }),
+      towels: towelsOf("ann"),
+    }
   }
   const PRESS: PlayerInput = {
     ...NO_INPUT,

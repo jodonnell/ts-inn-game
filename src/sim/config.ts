@@ -153,7 +153,16 @@ export type Config = Readonly<{
   towel: Readonly<{
     /** From how many minutes of the clock after they asked one is late. */
     lateAfter: number
+    /** How many can be out of the closet at once, lying about or in hand. */
+    mostOut: number
+    /** How wide and deep one is that lies on a floor, folded. */
+    size: Readonly<{ width: number; height: number }>
   }>
+  /**
+   * From how many tiles a guest minds something lying on the floor, and once it has
+   * been so near for how many steps: see minding.ts.
+   */
+  minds: Readonly<{ tiles: number; steps: number }>
   /** How many steps a guest takes to get up from their bed or chair. */
   riseSteps: number
   /**
@@ -243,8 +252,8 @@ export type Config = Readonly<{
     woken: number
     /** Somebody walked off while they were talking to them. */
     ignored: number
-    /** For a bag of rubbish lying where they were. */
-    sawBag: number
+    /** Something lay on a floor where they were: see minding.ts. It counts once. */
+    sawLitter: number
     /** A leak in their room, once for each time in `leak` that it lasted. */
     leak: number
     /** A towel they asked for came late, or not at all. It counts once. */
@@ -423,8 +432,10 @@ export const CONFIG: Config = {
     // The furthest bed is 55 tiles away, behind two doors.
     heard: { allTiles: 10, noneTiles: 120, throughDoor: 0.7 },
   },
-  // 75 seconds
-  towel: { lateAfter: 120 },
+  // Late after 75 seconds, and 20 by 14 px
+  towel: { lateAfter: 120, mostOut: 6, size: { width: 2000, height: 1400 } },
+  // 2 seconds
+  minds: { tiles: 5, steps: 40 },
   // 1.4 seconds
   riseSteps: 28,
   // About 6 seconds
@@ -468,7 +479,7 @@ export const CONFIG: Config = {
       disturbed: -1,
       woken: -2,
       ignored: -1,
-      sawBag: -1,
+      sawLitter: -1,
       leak: -1,
       lateTowel: -1,
       madeUp: 1,

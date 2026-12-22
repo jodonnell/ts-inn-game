@@ -10,10 +10,32 @@ import { roomAt, type Place, type Rect, type World } from "./world"
 
 /*
  * The towels that guests ask for on the phone. A player takes one from the shelves
- * of the supply closet, which never run out, and brings it to whoever asked. It is
- * in their hand and nowhere else: it goes to a guest or back to the shelves, and is
- * never put down.
+ * of the supply closet, and brings it to whoever asked. The state keeps those that
+ * are out of the closet, each in hand or lying where somebody put it down: see
+ * litter.ts. There can be `mostOut` at once. One that goes to a guest or back to
+ * the shelves is gone.
  */
+
+/** The id of each towel that can be out of the closet. */
+export const towelIdsOf = ({ towel }: Config): readonly string[] =>
+  Array.from({ length: towel.mostOut }, (_, i) => `towel-${i + 1}`)
+
+type Towels = GameState["towels"]
+
+/** The id of the towel that a player has in hand, if any. */
+const towelOf = (towels: Towels, playerId: string): string | undefined =>
+  Object.entries(towels).find(
+    ([, at]) => at.kind === "carried" && at.by === playerId,
+  )?.[0]
+
+export const hasTowel = (
+  { towels }: Pick<GameState, "towels">,
+  playerId: string,
+): boolean => towelOf(towels, playerId) !== undefined
+
+/** The first towel there is in the closet, if there is any. */
+const nextTowel = (towels: Towels, config: Config): string | undefined =>
+  towelIdsOf(config).find((id) => !Object.hasOwn(towels, id))
 
 /** What a tap at the shelves does. */
 export type ShelfTap =
@@ -28,18 +50,26 @@ export type LeaveTap = Readonly<{
 }>
 export type TowelTap = ShelfTap | GiveTap | LeaveTap
 
-/** The shelves of a room that towels are on, each with what a tap there does. */
+/**
+ * The shelves of a room that towels are on, each with what a tap there does for a
+ * player. There are none while no more can be taken.
+ */
 export const shelvesIn = (
   { rooms }: World,
+  { towels }: Pick<GameState, "towels">,
   room: string,
-  { towel }: Player,
-): (Rect & Readonly<{ tap: ShelfTap }>)[] =>
-  rooms[room].furniture
+  { id }: Player,
+  config: Config,
+): (Rect & Readonly<{ tap: ShelfTap }>)[] => {
+  const isHeld = towelOf(towels, id) !== undefined
+  if (!isHeld && nextTowel(towels, config) === undefined) return []
+  return rooms[room].furniture
     .filter(({ kind }) => kind === "linens")
     .map((shelves) => ({
       ...shelves,
-      tap: { kind: towel ? "returnTowel" : "takeTowel" },
+      tap: { kind: isHeld ? "returnTowel" : "takeTowel" },
     }))
+}
 
 /** Whether a guest is in the room they have, and could be handed something. */
 const isUpIn = (world: World, guest: Guest, room: string) =>
@@ -72,9 +102,12 @@ export const bringTapOf = (
     : null
 }
 
-const withoutTowel = ({ towel: _, ...player }: Player): Player => {
-  void _
-  return player
+/** The towels without the one a player has in hand. */
+const withoutTowelOf = (towels: Towels, playerId: string): Towels => {
+  const held = towelOf(towels, playerId)
+  return Object.fromEntries(
+    Object.entries(towels).filter(([id]) => id !== held),
+  )
 }
 
 /** Whether what a guest wants has taken too long by this step. */
@@ -106,9 +139,10 @@ const withWishGranted = (
 
 /**
  * The state after a player's tap with a towel or for one, in the step after
- * `step`. It changes nothing if someone settled before them has brought one.
+ * `step`. It changes nothing if someone settled before them has brought one, or
+ * taken the last.
  */
-export const tapTowel = <T extends Pick<GameState, "players" | "guests">>(
+export const tapTowel = <T extends Pick<GameState, "towels" | "guests">>(
   world: World,
   state: T,
   tap: TowelTap,
@@ -116,20 +150,19 @@ export const tapTowel = <T extends Pick<GameState, "players" | "guests">>(
   step: number,
   config: Config,
 ): T => {
-  const { players, guests } = state
-  const withPlayer = (change: (player: Player) => Player) =>
-    players.map((each) => (each.id === playerId ? change(each) : each))
-  if (tap.kind === "takeTowel")
-    return {
-      ...state,
-      players: withPlayer((player) => ({ ...player, towel: true })),
-    }
+  const { towels, guests } = state
+  if (tap.kind === "takeTowel") {
+    const next = nextTowel(towels, config)
+    if (next === undefined) return state
+    const taken = { [next]: { kind: "carried", by: playerId } } as const
+    return { ...state, towels: { ...towels, ...taken } }
+  }
   if (tap.kind === "returnTowel")
-    return { ...state, players: withPlayer(withoutTowel) }
+    return { ...state, towels: withoutTowelOf(towels, playerId) }
   if (!guests.some(({ id, wants }) => id === tap.guest && wants)) return state
   return {
     ...state,
-    players: withPlayer(withoutTowel),
+    towels: withoutTowelOf(towels, playerId),
     guests: guests.map((guest) =>
       guest.id === tap.guest
         ? withWishGranted(world, guest, step, config)

@@ -83,10 +83,10 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   what they want, which the guest keeps as `wants` until somebody brings it or they go down to check out. If nobody
   does, or hangs up before that, they try again a few times that day. It has random numbers of its own, so calls
   change nothing else that is drawn.
-  What they want is a towel (`towels.ts`). Any player takes one from the shelves of the supply closet, which never run
-  out, and gives it to them in their room, or lays it on their bed, also while they sleep or are out. It is only ever
-  in a player's hand (`towel`), in place of anything else but a key, and never on a floor: it goes to the guest or back
-  to the shelves, or is gone with a player who leaves for good. Who comes in with it doesn't disturb them. If it takes
+  What they want is a towel (`towels.ts`). Any player takes one from the shelves of the supply closet, and gives it to
+  them in their room, or lays it on their bed, also while they sleep or are out. The state keeps the towels that are out
+  of the closet, a few at most, in hand or on a floor, as it keeps bags. One that goes to the guest or back to the
+  shelves is gone. Who comes in with it doesn't disturb them. If it takes
   longer than two hours or never comes, that costs them happiness once (`lateTowel`). A card with a towel hangs on
   their door for as long as they want it, in place of the one not to disturb. Another asks to make up the room while
   they are out, until that is done. `doorCards.ts` in `src/render/` picks the one that hangs there.
@@ -111,7 +111,10 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   pillow goes back on its bed, the towels on the rail in their bathroom, and the bottle and the tray in a room's
   bin. A bin holds a few things, and the state keeps how full each is. E at a bin with empty hands takes out its
   bag, which the state keeps from then on. A bag goes out of the front door to the big bin on the street, which
-  gets rid of it. A bag lying in a room a guest is in costs their stay a star.
+  gets rid of it. Bags and towels from the closet are put down and picked up by the same rules (`litter.ts`).
+  A guest who has anything lying near them for 2 seconds, in the same room, says so and is less happy, once a stay
+  (`minding.ts`). What is in the street doesn't count. In their own room and its bathroom, nor do the things that belong
+  there, or anything at all before they have settled in, which they complain of instead.
 - **Conversations** are lines and choices by id in `dialogue.ts`. The words are in `src/ui/words.ts`.
 
 ## Two players: `src/net/` and `src/session/`
@@ -132,12 +135,13 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
 - A save has a `SAVE_VERSION`, apart from the network's. Raise it when a save of the one before may not fit any
   more: such a save is refused as older, and not upgraded, as old saves needn't open yet. What can't be read is
   never overwritten without asking.
-- A save keeps places by room (`byRoom.ts`): the room someone, some mud, or a thing or bag on a floor is in,
+- A save keeps places by room (`byRoom.ts`): the room someone, some mud, or anything on a floor is in,
   and where in it from the room's top left corner. So a game goes on in the same spot of the same room after
   rooms have moved, with no upgrade.
   If a room has changed, whoever can't stand where they were is put on its nearest spot where they can, and mud
   no longer in its room, or under furniture, is dropped. Nothing else is moved.
 - What is put away is left out of a save, which keeps save codes short: what a save doesn't have is where it belongs.
+  So are bags and towels while there are none about.
 
 ## Drawing and words: `src/render/` and `src/ui/`
 

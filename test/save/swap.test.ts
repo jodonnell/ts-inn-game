@@ -1,3 +1,4 @@
+import { towelsOf } from "../sim/towelsOf"
 import { expect, it } from "vitest"
 import { swapPlayers } from "@/src/save/swap"
 import { stateOf } from "@/src/sim/check"
@@ -49,8 +50,12 @@ it("gives a game that can be gone on with, and back the same one", () => {
   }
 })
 
-it("swaps who carries a bag", () => {
+it("swaps who carries a bag, or a towel from the closet", () => {
   const [game] = played
+  const towels = towelsOf("ann", "bob")
+  expect(swapPlayers({ ...game, towels }).towels).toEqual(
+    towelsOf("bob", "ann"),
+  )
   const bags = { "bag-a": { kind: "carried", by: "ann" } } as const
   expect(swapPlayers({ ...game, bags }).bags).toEqual({
     "bag-a": { kind: "carried", by: "bob" },

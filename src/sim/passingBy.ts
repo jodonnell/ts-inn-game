@@ -26,6 +26,9 @@ export const REMARKS = {
   unhappy: ["isMiserable", "regretsComing", "longsToLeave"],
 } as const satisfies Record<ReturnType<typeof feelingOf>, readonly LineId[]>
 
+const LINES: readonly LineId[] = Object.values(REMARKS).flat()
+export const isRemark = (line: LineId): boolean => LINES.includes(line)
+
 /** Whether a guest is on a walk through the inn on which they may say something. */
 export const isOnAWalk = ({ plan }: Pick<Guest, "plan">): boolean =>
   plan === "walk" ||
@@ -111,8 +114,7 @@ const remarksOf = (
 const arrived = ({ passed: _, ...guest }: Guest): Guest => {
   void _
   const { says, ...silent } = guest
-  const lines: readonly LineId[] = Object.values(REMARKS).flat()
-  return says && lines.includes(says.line) ? silent : guest
+  return says && isRemark(says.line) ? silent : guest
 }
 
 /**

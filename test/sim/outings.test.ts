@@ -258,7 +258,9 @@ describe("a guest who goes out", () => {
   it("sees no bag that lies in the street while they are out", () => {
     const [out] = during("out")
     const bags = { bag: { kind: "floor", ...world.wayOut! } } as const
-    expect(guestOf(step({ ...out, bags }), id).sawBag).toBeUndefined()
+    let state: GameState = { ...out, bags }
+    for (let i = 0; i <= CONFIG.minds.steps; i += 1) state = step(state)
+    expect(guestOf(state, id).sawLitter).toBeUndefined()
   })
 
   it("isn't disturbed by who comes in meanwhile, or is there as they return", () => {

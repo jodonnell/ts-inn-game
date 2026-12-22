@@ -10,6 +10,12 @@ export const swapPlayers = (state: GameState): GameState => {
   const other = (id: string) => (id === one.id ? two.id : one.id)
   const carriedBy = <T extends Whereabouts>(at: T): T =>
     at.kind === "carried" ? { ...at, by: other(at.by) } : at
+  const swappedAll = <T extends Whereabouts>(
+    things: Readonly<Record<string, T>>,
+  ): Readonly<Record<string, T>> =>
+    Object.fromEntries(
+      Object.entries(things).map(([id, at]) => [id, carriedBy(at)]),
+    )
   const swapped = (holder: KeyHolder): KeyHolder =>
     holder === "rack" || holder.kind === "guest"
       ? holder
@@ -22,12 +28,9 @@ export const swapPlayers = (state: GameState): GameState => {
         swapped(holder),
       ]),
     ),
-    litter: Object.fromEntries(
-      Object.entries(state.litter).map(([id, at]) => [id, carriedBy(at)]),
-    ),
-    bags: Object.fromEntries(
-      Object.entries(state.bags).map(([id, at]) => [id, carriedBy(at)]),
-    ),
+    litter: swappedAll(state.litter),
+    bags: swappedAll(state.bags),
+    towels: swappedAll(state.towels),
     players: [
       { ...two, id: one.id },
       { ...one, id: two.id },

@@ -383,7 +383,7 @@ describe("a guest who passes by a player", () => {
         // Someone in a doorway keeps them from shutting its door.
         .filter((spot) => !isInDoorway(spot))
       // Who has been bothered has an opinion on the way to a room too.
-      const moods = [{ sawBag: true as const }, { woken: 1 }]
+      const moods = [{ sawLitter: true as const }, { woken: 1 }]
       const lines = new Set<string>()
       for (const change of [...moods, ...(plan === "walk" ? [] : [{}])])
         for (const ann of spots) {

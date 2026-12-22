@@ -3,7 +3,7 @@ import { isMudPatch } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { thingOf } from "@/src/sim/litter"
 import { isWithin } from "@/src/sim/reach"
-import type { GameState, Guest, Whereabouts } from "@/src/sim/state"
+import type { GameState, Guest, Loose, Whereabouts } from "@/src/sim/state"
 import { isStuckIn } from "@/src/sim/walking"
 import {
   findRoom,
@@ -48,6 +48,17 @@ const withThingsPlaced = (
     }),
   )
 
+/** Bags or towels of a size, by the room each lies in. */
+const looseByRoom = (
+  world: World,
+  loose: Readonly<Record<string, Loose>>,
+  size: Readonly<{ width: number; height: number }>,
+) =>
+  withThingsPlaced(loose, (_, lying) => ({
+    kind: "floor",
+    ...byRoom(world, lying, middleOf({ ...lying, ...size })),
+  }))
+
 /** Without what is where it belongs, as most things are: that keeps codes short. */
 const notPutAway = (litter: GameState["litter"]) =>
   Object.fromEntries(
@@ -61,6 +72,10 @@ const allPutAway = ({ rooms }: World): GameState["litter"] =>
       litter.map(({ id }) => [id, { kind: "putAway" }]),
     ),
   )
+
+/** What JSON leaves out if there is nothing in it, which keeps codes short too. */
+const orNothing = <T extends object>(things: T): T | undefined =>
+  Object.keys(things).length > 0 ? things : undefined
 
 /**
  * Everybody's place, all mud's and all that lies on a floor, by their room, as
@@ -86,10 +101,9 @@ export const placedByRoom = (world: World, state: GameState) => ({
     kind: "floor",
     ...byRoom(world, lying, middleOf({ ...lying, ...sizeOf(world, id) })),
   })),
-  bags: withThingsPlaced(state.bags, (_, lying) => ({
-    kind: "floor",
-    ...byRoom(world, lying, middleOf({ ...lying, ...CONFIG.bagSize })),
-  })),
+  // Mostly there are none.
+  bags: orNothing(looseByRoom(world, state.bags, CONFIG.bagSize)),
+  towels: orNothing(looseByRoom(world, state.towels, CONFIG.towel.size)),
 })
 
 /** Where something kept by its room is in this inn. */
@@ -200,6 +214,11 @@ export const placedInInn =
         ) ?? place
       )
     }
+    const thingsInInn = (things: unknown) =>
+      withThingsPlaced(
+        (things ?? {}) as Readonly<Record<string, unknown>>,
+        (_, lying) => inInn(world, lying as unknown as RoomPlace),
+      )
     const withPlace = <T extends Placed>(each: T) => ({
       ...each,
       place: standingSpot(each.place.room, inInn(world, each.place)),
@@ -221,16 +240,8 @@ export const placedInInn =
         return isOnNothing(world, each.room, placed) ? [] : [placed]
       }),
       // What a save doesn't have is put away.
-      litter: {
-        ...allPutAway(world),
-        ...withThingsPlaced(
-          (state.litter ?? {}) as Readonly<Record<string, unknown>>,
-          (_, lying) => inInn(world, lying as unknown as RoomPlace),
-        ),
-      },
-      bags: withThingsPlaced(
-        (state.bags ?? {}) as Readonly<Record<string, unknown>>,
-        (_, lying) => inInn(world, lying as unknown as RoomPlace),
-      ),
+      litter: { ...allPutAway(world), ...thingsInInn(state.litter) },
+      bags: thingsInInn(state.bags),
+      towels: thingsInInn(state.towels),
     }
   }

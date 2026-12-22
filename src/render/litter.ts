@@ -203,8 +203,8 @@ export const litterShape = (kind: Litter["kind"], area: Area) => {
 }
 
 /**
- * A clean towel from the supply closet, folded, as one carries it: from the height
- * that it is held at up, with a stripe across it.
+ * A clean towel from the supply closet, folded, with a stripe across it: from the
+ * height that it is held at up, or on top of any rug.
  */
 export const foldedTowel = () => {
   const [width, depth, fold] = [0.46, 0.34, 0.07]
@@ -220,7 +220,11 @@ export const foldedTowel = () => {
     { x: width / 2 - 0.15, z: -depth / 2 - 0.004, width: 0.07, depth },
     ...([0.004, 2 * fold, CLOTH.blue, 0.03] as const),
   )
-  return join([layer(0, 0), layer(fold, 0.008), stripe.translate(0, 0.004, 0)])
+  return join([
+    layer(0, 0),
+    layer(fold, 0.008),
+    stripe.translate(0, 0.004, 0),
+  ]).translate(0, RUG_HEIGHT + 0.002, 0)
 }
 
 /** The dark green of a bin bag, light enough to be seen at night. */
