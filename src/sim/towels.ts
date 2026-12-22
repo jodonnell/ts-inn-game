@@ -1,4 +1,4 @@
-import { bedOf, isAsleep, isInBed } from "./beds"
+import { bedOf, beforeUpset, isAsleep, isInBed } from "./beds"
 import { stepsIn } from "./clock"
 import type { Config } from "./config"
 import { isBothered } from "./phone"
@@ -83,7 +83,8 @@ export const isLate = ({ since }: Wish, step: number, config: Config) =>
 
 /**
  * A guest who gets their towel in the step after this one. They thank whoever
- * brought it if they are there and at ease, but coolly if it is late.
+ * brought it if they are there and at ease, but coolly if it is late. Who was
+ * angry at somebody who walked in is at ease again with it.
  */
 const withWishGranted = (
   world: World,
@@ -91,11 +92,16 @@ const withWishGranted = (
   step: number,
   config: Config,
 ): Guest => {
-  const { room, doing } = guest
+  const { room } = guest
+  const doing = beforeUpset(guest.doing)
   const isThere = room !== null && isUpIn(world, guest, room)
   if (!wants || !isThere || isBothered(doing)) return guest
   const line = isLate(wants, step, config) ? "getsTowelLate" : "getsTowel"
-  return { ...guest, says: { line, since: step + 1 } }
+  return {
+    ...guest,
+    ...(doing && { doing }),
+    says: { line, since: step + 1 },
+  }
 }
 
 /**

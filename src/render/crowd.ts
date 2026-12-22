@@ -10,19 +10,27 @@ import {
 import type { Config } from "@/src/sim/config"
 import type { GameState, Guest, KeyHolder, Player } from "@/src/sim/state"
 import {
+  beforeUpset,
   isAsleep,
   isAtDesk,
   isInBed,
   isOffFeet,
   isRising,
+  isUpset,
   wayToBed,
   wayToDesk,
 } from "@/src/sim/beds"
 import { isOut } from "@/src/sim/outings"
 import { roomAt, type Place, type Point, type World } from "@/src/sim/world"
-import { createActor, type Reach } from "./acting"
+import { angered, createActor, type Reach } from "./acting"
 import { createCamera } from "./camera"
-import { carryingSide, deedOf, type Who } from "./doing"
+import {
+  carryingSide,
+  deedOf,
+  outrageOf,
+  STARTLED_SECONDS,
+  type Who,
+} from "./doing"
 import { createFigure, type Figure } from "./figures"
 import type { Frame } from "./frame"
 import { createHandings, hookOf, reachedOut, type Handing } from "./handing"
@@ -48,7 +56,7 @@ import {
 import { createLife, rhythmOf } from "./life"
 import { shadeWindowLight } from "./lights"
 import { makePeopleShapes } from "./people"
-import { toolAt, TURN_SECONDS } from "./poses"
+import { smooth, toolAt, TURN_SECONDS } from "./poses"
 import { putInHand } from "./phone"
 import { placeBetween, turnTowards } from "./smoothing"
 import { toSpace } from "./space"
@@ -86,6 +94,13 @@ const SIT_UP_CALMLY = 1
 const TAKE_PHONE = 0.6
 /** From how far up on they have pushed the quilt down. */
 const UNCOVERED = 0.15
+/** Who is walked in on drops their phone, and is as angry as they get, in these. */
+const DROP_PHONE = 0.15
+const ANGER = { up: 0.12, down: 0.5 }
+/** How long one shouts who lies or sits, in seconds, while they shake a fist. */
+const SHOUTS = 2
+/** How far round they look, and how fast, by its share in a second. */
+const GLANCE = { most: 1.5, speed: 12 }
 
 /** Someone as they are drawn. */
 type Member = {
@@ -109,6 +124,10 @@ type Member = {
   isUp: number
   /** How far one who is awake there has taken up their phone, from 0 to 1. */
   reads: number
+  /** How angry one who lies or sits is at who walked in, from 0 to 1, */
+  anger: number
+  /** and which way they look for that. */
+  glance: number
   /** A key they have is in their hand, and not put away. */
   isKeyOut: boolean
   /** How they were drawn last, if they were on their feet. */
@@ -280,7 +299,7 @@ export const createCrowd = (
       ...{ isWalking: false, isLying: false, isKeyOut: false },
       isWorking: false,
       isUnderQuilt: false,
-      ...{ isUp: 0, reads: 0 },
+      ...{ isUp: 0, reads: 0, anger: 0, glance: 0 },
       ...{ tools, live: createLife(rhythmOf(who.id)) },
       ...{ stood: undefined, goesDown: undefined, lay: 0 },
       ...{ heading: 0, wanted: 0, inRight: 0, last: -Infinity },
@@ -335,10 +354,12 @@ export const createCrowd = (
   }
 
   /** How far a guest has got up, from 0 to 1: with reduced motion, all at once. */
-  const risenBy = ({ doing }: Guest, alpha: number, isCalm: boolean) => {
+  const risenBy = (guest: Guest, alpha: number, isCalm: boolean) => {
+    const doing = beforeUpset(guest.doing)
     if (!isRising(doing)) return 0
-    // The step after the last of these, they stand.
-    const share = (doing.rises - 1 + alpha) / (config.riseSteps - 1)
+    // The step after the last of these, they stand. Who is angry is held up.
+    const gone = isUpset(guest.doing) ? 0 : alpha
+    const share = (doing.rises - 1 + gone) / (config.riseSteps - 1)
     return isCalm ? 1 : Math.max(0, share)
   }
   /** A guest who gets up from how they lay or sat, to stand beside there. */
@@ -403,12 +424,55 @@ export const createCrowd = (
     const isReading = person.doing === "reading"
     const isAwake = !isAsleep(person)
     if (isAwake) {
-      const over = isCalm || member.isUp === 0 ? 0 : TAKE_PHONE
+      const takes = isUpset(person.doing) ? DROP_PHONE : TAKE_PHONE
+      const over = isCalm || member.isUp === 0 ? 0 : takes
       member.reads = nearing(member.reads, isReading ? 1 : 0, passed, over)
     }
     const up = isReading ? SIT_UP_CALMLY : SIT_UP.up
     const over = isCalm ? 0 : isAwake ? up : SIT_UP.down
     member.isUp = nearing(member.isUp, isAwake ? 1 : 0, passed, over)
+  }
+  /** Has a guest who lies or sits be angry at who walked in on them. */
+  const beAngry = (
+    member: Member,
+    guest: Guest,
+    lying: Lying,
+    { current, alpha }: Frame,
+    passed: number,
+    isCalm: boolean,
+  ): Lying => {
+    const outrage = outrageOf(world, current, guest, config)
+    const { towards, since = Infinity, isStart } = outrage ?? {}
+    const later = since + alpha / config.stepsPerSecond
+    if (towards) {
+      const { hip, turn } = lying
+      const { x, z } = toSpace(towards, 0, config)
+      const way = Math.atan2(x - hip.x, z - hip.z) - turn
+      const round = way - 2 * Math.PI * Math.round(way / (2 * Math.PI))
+      const wanted = MathUtils.clamp(round, -GLANCE.most, GLANCE.most)
+      // From one side to the other by the front, not through their back
+      member.glance =
+        member.anger === 0
+          ? wanted
+          : MathUtils.damp(member.glance, wanted, GLANCE.speed, passed)
+    }
+    const over = isCalm ? 0 : outrage ? ANGER.up : ANGER.down
+    member.anger = nearing(member.anger, outrage ? 1 : 0, passed, over)
+    if (member.anger === 0) return lying
+    const starts =
+      isStart && !isCalm
+        ? smooth(later / 0.12) * smooth((STARTLED_SECONDS - later) / 0.2)
+        : 0
+    const from = isStart ? STARTLED_SECONDS - 0.2 : 0
+    const shouts =
+      smooth((later - from) / 0.2) * smooth((from + SHOUTS - later) / 0.3)
+    const anger = {
+      ...{ share: member.anger, starts, shouts, turn: member.glance },
+      // In bed, that would roll them over.
+      twists: lying.tip === 0,
+    }
+    const moment = { seconds: member.last, isCalm }
+    return { ...lying, stance: angered(lying.stance, anger, moment) }
   }
   const isPhoneSeen = ({ isUnderQuilt, isUp, reads }: Member) =>
     isUnderQuilt && Math.min(isUp, reads) > 0.5
@@ -525,7 +589,9 @@ export const createCrowd = (
     const stance = member.actor.act(
       {
         // A key and anything else are held up in the same hand.
-        ...{ pose, isWalking },
+        // With reduced motion, nobody jumps.
+        pose: pose === "jolt" && reducedMotion ? "scold" : pose,
+        isWalking,
         carrying: (holdsKey && member.isKeyOut) || holds !== null ? hand : null,
         walked: member.walked - (1 - along) * step,
         pace: (speed * config.stepsPerSecond) / config.unitsPerTile,
@@ -552,7 +618,7 @@ export const createCrowd = (
     const share =
       goesDown && !reducedMotion ? (seconds - goesDown.since) / takes : 1
     const now = { seconds, isCalm: reducedMotion }
-    const lying = !down
+    const calm = !down
       ? down
       : guest && risen > 0
         ? risingFrom(down, guest, current, risen, now)
@@ -561,11 +627,17 @@ export const createCrowd = (
             ? sittingDown(goesDown.from, down, share)
             : goingToBed(goesDown.from, down, share, now)
           : down
+    const lying =
+      calm && guest
+        ? beAngry(member, guest, calm, frame, passed, reducedMotion)
+        : calm
+    if (!calm) member.anger = 0
     member.isLying = Boolean(lying)
     member.lay = lying?.turn ?? 0
     member.isUnderQuilt =
       Boolean(down) && !isDesk && Math.min(share, 1 - risen) >= COVERED
-    member.isWorking = isDesk && share >= 1 && !isRising(guest.doing)
+    member.isWorking =
+      isDesk && share >= 1 && !isRising(beforeUpset(guest.doing))
     const phone = phoneOf.get(figure)
     if (phone) phone.visible = isPhoneSeen(member)
     if (lying) layDown(mesh, lying)

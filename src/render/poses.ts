@@ -358,6 +358,53 @@ const cross = (moment: Moment): Stance => {
   }
 }
 
+/** A start, as at somebody who walks in: both hands go up. */
+const jolt = (moment: Moment): Stance => {
+  const shake = sway(moment, 3)
+  const body = { lean: -0.14, twist: 0, roll: 0, rise: 0 }
+  return {
+    ...standing(),
+    arms: bothArms(
+      body,
+      (side) => ({
+        x: signOf(side) * 0.38,
+        y: 1 + 0.01 * shake,
+        z: 0.16,
+      }),
+      0.6,
+    ),
+    body,
+    head: { turn: 0, nod: -0.08, tilt: 0 },
+    face: { eyes: 1.3, brows: 1, worry: 0.6, smile: -0.6, open: 0.8 },
+  }
+}
+
+/** Shouts at somebody, with a fist in the air. */
+const scold = (moment: Moment): Stance => {
+  const beat = sway(moment, 2.4)
+  const rest = standing()
+  const body = { lean: 0.12 + 0.02 * beat, twist: 0.08, roll: 0, rise: 0 }
+  return {
+    ...rest,
+    arms: {
+      left: armTo(body, "left", { x: 0.3, y: 0.55, z: 0.06 }, 0.9),
+      right: armTo(
+        body,
+        "right",
+        { x: -0.36, y: 0.98 + 0.05 * beat, z: 0.2 },
+        0.8,
+      ),
+    },
+    legs: braced(0.07),
+    body,
+    head: { turn: 0, nod: 0.03 * beat, tilt: 0 },
+    face: {
+      ...{ eyes: 1, brows: -0.5, worry: -1, smile: -1 },
+      open: 0.7 + 0.25 * beat,
+    },
+  }
+}
+
 /** Turned away: the head hangs, and so do the arms. */
 const slump = (moment: Moment): Stance => {
   const sigh = sway(moment, 0.3)
@@ -554,7 +601,7 @@ const POSES = {
   // After running for too long
   ...{ puff },
   // Feelings
-  ...{ shiver, relief, dismay, cross, slump },
+  ...{ shiver, relief, dismay, cross, slump, jolt, scold },
   // In bed, and out of it
   ...{ wake, startle, callOut, propUp, sitUp, readInBed, perch },
   // At the desk of their room

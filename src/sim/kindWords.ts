@@ -1,9 +1,8 @@
-import { bedOf, isAsleep, isInBed } from "./beds"
+import { bedOf, isAsleep, isInBed, isUpset } from "./beds"
 import { minuteOfDayAt, playStepAt } from "./clock"
 import type { Config } from "./config"
 import type { KindWordId } from "./dialogue"
 import { isOut } from "./outings"
-import { isUpset } from "./phone"
 import { isInReach, isWithin, nearest } from "./reach"
 import type { GameState, Player } from "./state"
 import { bodyOf, canTalk, isBehindCounter } from "./talking"
@@ -22,7 +21,7 @@ export type GreetTap = Readonly<{ kind: "greet"; guest: string }>
 /**
  * The guest whom a player would say something kind to from here: the nearest in
  * reach, by their bed, or in front of the counter that the player stands behind.
- * Nobody does to one who sleeps, is upset at being woken, has more to talk about,
+ * Nobody does to one who sleeps, is upset, has more to talk about,
  * or talks to a player, also on the phone.
  */
 export const greetTapOf = (

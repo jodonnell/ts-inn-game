@@ -154,8 +154,8 @@ export type Config = Readonly<{
   /** How many steps a guest takes to get up from their bed or chair. */
   riseSteps: number
   /**
-   * How many minutes of the inn's clock someone who was woken lies awake once no
-   * player is in their room.
+   * How many minutes of the inn's clock someone whom a player has upset, such as by
+   * waking them, takes to calm down once nobody is in their room.
    */
   backToSleepMinutes: number
   /**
@@ -194,6 +194,11 @@ export type Config = Readonly<{
      */
     costsAfter: number
     costsMoreAfter: number
+    /**
+     * For how many minutes of the clock after it was fixed nobody who comes in
+     * upsets them.
+     */
+    thankfulMinutes: number
     /** How many steps there are from one drop landing to the next. */
     dripSteps: number
   }>
@@ -419,6 +424,8 @@ export const CONFIG: Config = {
     workSteps: 100,
     // 28 seconds, and 94
     ...{ costsAfter: 45, costsMoreAfter: 150 },
+    // 19 seconds
+    thankfulMinutes: 30,
     // 1.5 seconds
     dripSteps: 30,
   },

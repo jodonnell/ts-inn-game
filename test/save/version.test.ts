@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto"
 import { expect, it } from "vitest"
 import { SAVE_VERSION, writeSave } from "@/src/save/format"
+import { isRising, isUpset } from "@/src/sim/beds"
 import { CONFIG } from "@/src/sim/config"
 import { DIALOGUE } from "@/src/sim/dialogue"
 import { NO_INPUT } from "@/src/sim/input"
@@ -127,11 +128,17 @@ const SHAPE = [
   "guests[].cameOn: number",
   "guests[].checkOutAt: number",
   "guests[].checksOut: number",
+  "guests[].disturbed: boolean",
   "guests[].doing.from: string",
   "guests[].doing.rises: number",
+  "guests[].doing.then.from: string",
+  "guests[].doing.then.rises: number",
+  "guests[].doing.then.then: string",
   "guests[].doing.then: string",
+  "guests[].doing.upset: number",
   "guests[].doing: string",
   "guests[].id: string",
+  "guests[].lastOutburst: string",
   "guests[].lateTowel: boolean",
   "guests[].looked: number",
   "guests[].moved: boolean",
@@ -303,8 +310,24 @@ it("has a new version whenever older saves may not fit any more", () => {
   const kind = tick(innWorld, beside, {
     ann: { ...NO_INPUT, interactPressed: true },
   })
+  // And somebody walks in on one who gets up.
+  const { hallwayEntrance, interiorEntrance } = innWorld.guestRooms["room-1"]
+  const [rising] = until(innWorld, night, ({ guests }) =>
+    guests.some(({ room, doing }) => room === "room-1" && isRising(doing)),
+  ).slice(-1)
+  const moveY = Math.sign(interiorEntrance.y - hallwayEntrance.y) as -1 | 1
+  const angry = until(
+    innWorld,
+    {
+      ...rising,
+      players: [{ ...rising.players[0], place: hallwayEntrance }],
+      doors: { ...rising.doors, "hallway/room-1": true },
+    },
+    ({ guests }) => guests.some(({ doing }) => isUpset(doing)),
+    { inputs: () => ({ ann: { ...NO_INPUT, moveY } }) },
+  ).at(-1)!
   const states = [
-    kind,
+    ...[kind, angry],
     ...[ringing, called[0], known, late],
     ...[askedToSkip(), ...playTogether().history],
     ...[...morning, ...outing].filter((_, i) => i % 10 === 0),
@@ -329,7 +352,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 33,
+    version: 34,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -349,10 +372,14 @@ it("has a new version whenever older saves may not fit any more", () => {
       "checksOut",
       "checksOutAgain",
       "choosesMaster",
+      "comeBackLater",
       "complaint",
       "complaintAgain",
+      "doYouMind",
+      "dontYouKnock",
       "getOut",
       "getOutAgain",
+      "getOutNow",
       "getsTowel",
       "getsTowelLate",
       "givesUp",
@@ -366,6 +393,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "isNoBother",
       "leak",
       "leakFixed",
+      "leaveMeAlone",
       "leavesKey",
       "longsToLeave",
       "needsRoom",
@@ -380,6 +408,8 @@ it("has a new version whenever older saves may not fit any more", () => {
       "thanksForTowel",
       "turnedAway",
       "waitsForKey",
+      "whatAreYouDoing",
+      "whyStillHere",
       "willLookAgain",
       "willWait",
       "willWaitLonger",

@@ -1,15 +1,16 @@
-import { isInBed, isRising } from "./beds"
+import { isInBed, isRising, isUpset } from "./beds"
 import { MINUTES_PER_DAY, minutesAt, playStepAt, stepsIn } from "./clock"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
+import { isBringing, isInSuite, stillThereAfter } from "./intruding"
 import { dayOf, nextNight, restingAt, timeIn } from "./nights"
 import { decideOnOuting } from "./outings"
 import { randomBelow } from "./random"
 import { hasRun } from "./running"
 import { shared } from "./shared"
 import { isStayingOn } from "./stays"
-import type { GameState, Guest } from "./state"
-import { roomAt, type Place, type World } from "./world"
+import type { GameState, Guest, Upset } from "./state"
+import { roomAt, type World } from "./world"
 
 /*
  * Guests wake by themselves in the morning, and sleep again at night: see
@@ -17,17 +18,12 @@ import { roomAt, type Place, type World } from "./world"
  *
  * Who sleeps can also be woken by the noise that players make in their room, or
  * in its bathroom. They sit up and shout at whoever is there to get out. A while
- * after everyone has, they do again what they would at that hour.
+ * after everyone has, they do again what they would at that hour. Those who were
+ * awake as somebody walked in on them, see intruding.ts, calm down here as well.
  */
 
 /** What makes noise, or keeps someone awake. */
 type Around = Pick<GameState, "players" | "doors">
-
-/** Whether a place is in a guest room, or in the bathroom of it. */
-const isInSuite = (world: World, room: string, place: Place) => {
-  const here = roomAt(world, place)
-  return here === room || here === world.guestRooms[room].bathroom
-}
 
 /**
  * How likely what players did in a step is to wake someone in a room, in percent:
@@ -65,31 +61,33 @@ const wake = (guest: Guest, now: number): Guest => {
   }
 }
 
-/** Someone who was woken, after a step with a player there or with none. */
+/** Someone who is upset, after a step with a player there or with none. */
 const calmDown = (
   guest: Guest,
-  upset: number,
+  doing: Upset,
   isSomebodyThere: boolean,
   now: number,
-  /** What they do once they are calm. */
+  /** What someone who was woken does once they are calm. */
   resting: "sleeping" | "reading",
   config: Config,
 ): Guest => {
   const { says, ...rest } = guest
+  const { upset, then } = doing
   if (isSomebodyThere) {
     const isDue = !says || now >= says.since + config.shoutEvery
+    const line = then ? stillThereAfter(says?.line) : "stillThere"
     if (isDue)
-      return { ...guest, doing: { upset: 0 }, ...shout("stillThere", now) }
-    return upset === 0 ? guest : { ...guest, doing: { upset: 0 } }
+      return { ...guest, doing: { ...doing, upset: 0 }, ...shout(line, now) }
+    return upset === 0 ? guest : { ...guest, doing: { ...doing, upset: 0 } }
   }
   return upset + 1 < stepsIn(config.backToSleepMinutes, config)
-    ? { ...guest, doing: { upset: upset + 1 } }
-    : { ...rest, doing: resting }
+    ? { ...guest, doing: { ...doing, upset: upset + 1 } }
+    : { ...rest, doing: then ?? resting }
 }
 
 /**
  * The guests after what players did in a step: some of those asleep woken by it,
- * those who had been woken a step further, and the others asleep or awake as it
+ * those who are upset a step further, and the others asleep or awake as it
  * is their time to be. Each who could be woken draws a random number for it, and
  * each whose night is over draws when their next one is, and whether they go out
  * and when, or on their last day when they check out. Nobody else draws any.
@@ -122,16 +120,18 @@ export const stepSleepers = (
   const guests = after.guests.map((each) => {
     const guest = wakeInTime(each)
     const { doing } = guest
-    if (!isInBed(guest) || isRising(doing)) return guest
     const resting = restingAt(guest, minutes)
     const room = roomAt(world, guest.place)
-    if (typeof doing === "object") {
+    if (isUpset(doing)) {
       const isSomebodyThere = after.players.some(
-        ({ place, away }) => !away && isInSuite(world, room, place),
+        (player) =>
+          !player.away &&
+          isInSuite(world, room, player.place) &&
+          !(doing.then && isBringing(player, guest)),
       )
-      const { upset } = doing
-      return calmDown(guest, upset, isSomebodyThere, now, resting, config)
+      return calmDown(guest, doing, isSomebodyThere, now, resting, config)
     }
+    if (!isInBed(guest) || isRising(doing)) return guest
     if (doing !== resting) return { ...guest, doing: resting }
     if (doing === "reading") return guest
     const percent = noiseIn(world, before, after, room, config)

@@ -47,13 +47,18 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   front door on. Nobody goes while their room leaks, or is still to leak. The report doesn't wait for them.
   Who already sleeps in a room at the start is listed with that room, in `rooms.ts`.
   Whether they stay in their room (`plan`) is kept apart from what they are `doing` there: sleeping, reading their
-  phone in bed, or sitting up, upset at being woken; working at the desk; or getting up and walking from one to the
+  phone in bed, or sitting up, upset at being woken; working at the desk; upset by who walked in on them; or getting up and walking from one to the
   other. While they are awake they read and work by turns, each time for as long as is drawn anew (`days.ts`), and one
   of a room at a time has its desk. Each has the `night` they sleep through, from and until times
   of the clock of their own. The next one is drawn as they wake (`nights.ts`), so by day they are awake, with the
   lamps on. Who settles in walks to their bed, and does there what fits the hour.
   A player's noise wakes who sleeps (`waking.ts`): a door of their room opened or shut, or running there, each by
   chance. They sit up, shout at whoever is there, and a while after everyone has gone do what fits the hour again.
+  One who is awake as a player comes in from outside their room gets a start and shouts at them (`intruding.ts`), each
+  time. They drop what they do, which their `doing` keeps as `then`, until a while after everyone has left. Whatever
+  comes due meanwhile, such as checking out, comes first. It costs them happiness only once (`disturbed`). Who brings a
+  towel they want doesn't anger them, nor does anyone while a player talks to them, or while their room leaks and a
+  little after it was fixed: none of that costs anything either.
   A shout carries further than what is said, one about a leak furthest, and softly through a shut door into the
   room behind it, where its words are over the door.
   A guest room can have a leak in its ceiling, listed with it in `rooms.ts` along with the room whose making up sets

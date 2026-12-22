@@ -225,7 +225,7 @@ describe("someone up in their room", () => {
     expect(statesUntil(innWorld, start, isWorking(ROOM))).toEqual(states)
   })
 
-  it("is disturbed once by who comes in, and says nothing to them", () => {
+  it("is disturbed by who comes in, and stays where they were", () => {
     const { interiorEntrance, hallwayEntrance } = innWorld.guestRooms[ROOM]
     const moveY = Math.sign(interiorEntrance.y - hallwayEntrance.y) as -1 | 1
     const doors = Object.fromEntries(
@@ -240,7 +240,9 @@ describe("someone up in their room", () => {
       state = tick(innWorld, state, { ann: { ...NO_INPUT, moveY } })
     expect(roomAt(innWorld, state.players[0].place)).toBe(ROOM)
     const guest = guestIn(state, ROOM)
-    expect(guest).toEqual({ ...guestIn(working, ROOM), disturbed: true })
+    const { place } = guestIn(working, ROOM)
+    expect(guest).toMatchObject({ place, disturbed: true })
+    expect(isAtDesk(guest)).toBe(true)
     expect(happinessOf(guest)).toBe(CONFIG.stars.ready + CONFIG.stars.disturbed)
     expect(guestIn(state, "room-1").disturbed).toBeUndefined()
   })

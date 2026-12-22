@@ -3,6 +3,7 @@ import {
   isInBed,
   isOffFeet,
   isRising,
+  isUpset,
   wayToBed,
   wayToDesk,
   type WayDown,
@@ -11,6 +12,7 @@ import { minutesAt, playStepAt } from "./clock"
 import type { Config } from "./config"
 import { doorTapOf, passageTowards } from "./doors"
 import { wrongIn } from "./faults"
+import { isAtEase, type Around as Met } from "./intruding"
 import { isUpForLeak, spotForLeak } from "./leaks"
 import { dayOf, restingAt } from "./nights"
 import { isOut } from "./outings"
@@ -154,7 +156,10 @@ const isGuestRoom = ({ guestRooms }: World, room: string) =>
 const isOutside = (world: World, room: string) =>
   world.wayOut !== undefined && roomAt(world, world.wayOut) === room
 
-/** Whether they walk in this step. Someone talking to them keeps them still. */
+/**
+ * Whether they walk in this step. Someone talking to them keeps them still, and
+ * so does one who upsets them.
+ */
 const isWalking = (guest: Guest, { players }: Around) => {
   const { id, plan } = guest
   const isOnTheirWay =
@@ -164,7 +169,7 @@ const isWalking = (guest: Guest, { players }: Around) => {
     plan === "leave" ||
     plan === "goOut" ||
     plan === "comeBack" ||
-    (plan === "stay" && !isOffFeet(guest))
+    (plan === "stay" && !isOffFeet(guest) && !isUpset(guest.doing))
   return isOnTheirWay && !isTalkedTo(players, id)
 }
 
@@ -496,16 +501,18 @@ export const stepGuests = (
  * The guests after players have moved, each disturbed if someone came into
  * their room once they had settled in. Who was already there, such as from
  * making the bed while they looked, doesn't disturb them, nor does anyone while
- * they are up for a leak, or who brings a towel that they want.
+ * they are up for a leak or at ease with visitors, or who brings a towel that
+ * they want.
  */
 export const disturbGuests = (
   world: World,
   before: GameState["players"],
-  after: GameState["players"],
-  guests: GameState["guests"],
+  after: Met,
+  config: Config,
 ): GameState["guests"] => {
+  const { players, guests } = after
   const comers = (room: string, wantsTowel: boolean) =>
-    after.some(
+    players.some(
       ({ id, place, towel }) =>
         roomAt(world, place) === room &&
         !(towel && wantsTowel) &&
@@ -519,7 +526,8 @@ export const disturbGuests = (
       const { plan, room, disturbed, doing, wants } = guest
       if (plan !== "stay" || disturbed || room === null) return guest
       if (isUpForLeak(doing)) return guest
-      return comers(room, wants !== undefined)
+      return comers(room, wants !== undefined) &&
+        !isAtEase(after, guest, config)
         ? { ...guest, disturbed: true }
         : guest
     }),

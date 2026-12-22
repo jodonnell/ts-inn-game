@@ -39,6 +39,15 @@ export type LineId =
   | "getOutAgain"
   /** And by one who is still awake, as somebody is still there. */
   | "stillThere"
+  /** Shouted by one who is up at a player who comes in: see intruding.ts. */
+  | "whatAreYouDoing"
+  | "comeBackLater"
+  | "dontYouKnock"
+  | "doYouMind"
+  /** And by one like that, as somebody is still there. */
+  | "getOutNow"
+  | "whyStillHere"
+  | "leaveMeAlone"
   /** Shouted from their door by one whose room leaks: see leaks.ts. */
   | "leak"
   /** And said once it is fixed. */
@@ -184,6 +193,13 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   getOut: { choices: [], isShouted: true },
   getOutAgain: { choices: [], isShouted: true },
   stillThere: { choices: [], isShouted: true },
+  whatAreYouDoing: { choices: [], isShouted: true },
+  comeBackLater: { choices: [], isShouted: true },
+  dontYouKnock: { choices: [], isShouted: true },
+  doYouMind: { choices: [], isShouted: true },
+  getOutNow: { choices: [], isShouted: true },
+  whyStillHere: { choices: [], isShouted: true },
+  leaveMeAlone: { choices: [], isShouted: true },
   leak: { choices: [], isShouted: "alarm" },
   leakFixed: { choices: [] },
   checksOut: CHECKS_OUT,
@@ -244,6 +260,13 @@ export const SENTENCE_LENGTHS: Readonly<Record<LineId, readonly number[]>> = {
   getOut: [24],
   getOutAgain: [19],
   stillThere: [20],
+  whatAreYouDoing: [29],
+  comeBackLater: [32],
+  dontYouKnock: [27],
+  doYouMind: [16],
+  getOutNow: [11],
+  whyStillHere: [25],
+  leaveMeAlone: [19],
   leak: [33],
   leakFixed: [8, 10],
   checksOut: [28, 42],

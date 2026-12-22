@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
 import { DIALOGUE } from "@/src/sim/dialogue"
+import { OUTBURSTS, stillThereAfter } from "@/src/sim/intruding"
 import { REMARKS } from "@/src/sim/passingBy"
+
+/** All that is shouted at somebody who stays, one after another. */
+const shoutsWhileThere = () => {
+  const lines = [stillThereAfter(undefined)]
+  while (stillThereAfter(lines.at(-1)) !== lines[0])
+    lines.push(stillThereAfter(lines.at(-1)))
+  return lines
+}
 
 describe("the dialogue", () => {
   it("has no line that nobody can say, or choice to one that isn't there", () => {
@@ -12,6 +21,8 @@ describe("the dialogue", () => {
       ...["needsRoomImpatient", "needsRoomAngry"],
       ...["callsOut", "callsOutAngry", "givesUp"],
       ...["getOut", "getOutAgain", "stillThere"],
+      ...OUTBURSTS,
+      ...shoutsWhileThere(),
       ...["leak", "leakFixed"],
       ...["asksForTowel", "getsTowel", "getsTowelLate"],
       ...["checksOut", "checksOutAgain", "leavesKey"],

@@ -1,5 +1,6 @@
 import type { PersonalityId } from "./config"
 import type { ChoiceId, KindWordId, LineId } from "./dialogue"
+import type { Outburst } from "./intruding"
 import { openingOf } from "./opening"
 import { seedRandom } from "./random"
 import type { Stay } from "./stays"
@@ -127,9 +128,19 @@ export type Rising = Readonly<{
 }>
 
 /**
- * What a guest does in their room. In bed they sleep, or read their phone. Or
- * they sit up, upset at being woken: for how many steps no player has been in
- * their room, after enough of which they do either again. At the desk they work.
+ * Someone who is upset, and drops what they do: for how many steps no player has
+ * been in their room, after enough of which they are calm. `then` is what they
+ * go back to if a player walked in on them: see intruding.ts. It is missing for
+ * who was woken, and sits up in bed.
+ */
+export type Upset = Readonly<{
+  upset: number
+  then?: "reading" | "working" | "toBed" | "toDesk" | Rising
+}>
+
+/**
+ * What a guest does in their room. In bed they sleep, or read their phone. At the
+ * desk they work. Or a player has upset them, wherever they are.
  * In between they get up and walk. While their room leaks they go out into its
  * open door and shout, and then back in, to stand by until it is fixed.
  */
@@ -141,7 +152,7 @@ export type Doing =
   | "standsBy"
   | Errand
   | Rising
-  | Readonly<{ upset: number }>
+  | Upset
 
 /** From when to when a guest sleeps: see nights.ts. */
 export type Night = Readonly<{ from: number; until: number }>
@@ -293,7 +304,7 @@ export type Guest = Readonly<{
   /**
    * What they say with nobody talking to them, and since when: the step of the
    * first state with it. One who is impatient calls out, and one who gives up
-   * says so. One who was woken shouts, until they are calm again, and so does
+   * says so. One who is upset shouts, until they are calm again, and so does
    * one whose room leaks, until somebody comes. One who passes by a player says
    * how they feel. It is missing before that, and once somebody talks to them.
    */
@@ -303,6 +314,11 @@ export type Guest = Readonly<{
    * on: see passingBy.ts. It is missing until then, and again after that walk.
    */
   passed?: true
+  /**
+   * What they last shouted as somebody walked in on them, so that the next is
+   * another: see intruding.ts. It is missing until then.
+   */
+  lastOutburst?: Outburst
   /**
    * Somebody came into their room after they had settled in. It is missing until
    * then, and stays.
@@ -324,6 +340,11 @@ export type Guest = Readonly<{
    * it hasn't.
    */
   leaked?: number
+  /**
+   * The step of the first state in which it was fixed. For a while after it they
+   * mind nobody who comes in. It is missing until then.
+   */
+  helpedAt?: number
   /**
    * The door they are going through, from one room to the next: from in front
    * of it on one side to in front of it on the other. `shut` is whether they

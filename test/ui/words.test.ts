@@ -7,6 +7,7 @@ import {
   type KindWordId,
   type LineId,
 } from "@/src/sim/dialogue"
+import { OUTBURSTS } from "@/src/sim/intruding"
 import type { Wrong } from "@/src/sim/state"
 import { sentenceSteps } from "@/src/sim/talking"
 import { clockAt } from "@/src/sim/clock"
@@ -44,8 +45,8 @@ describe.each(LOCALES)("the words in %s", (locale) => {
       ...lineIds.map((id) => words.line(id, ABOUT)),
       ...choiceIds.map((id) => words.choice(id, OTHER)),
     ]
-    expect(all).toHaveLength(55)
-    expect(new Set(all).size).toBe(55)
+    expect(all).toHaveLength(62)
+    expect(new Set(all).size).toBe(62)
     // A missing one would show its key.
     for (const text of all) expect(text).toMatch(/^\S.+[.?!♪]$/)
   })
@@ -89,6 +90,13 @@ describe.each(LOCALES)("the words in %s", (locale) => {
     expect(words.choice("offerMaster", null)).toMatch(
       new RegExp(` .+\\. ${two}\\.$`),
     )
+  })
+
+  it("have a guest who is walked in on shout with three marks", () => {
+    for (const line of OUTBURSTS)
+      expect(words.line(line, ABOUT)).toMatch(
+        locale === "es" ? /^(¿¿¿.+\?\?\?|¡¡¡.+!!!)$/ : /.(\?\?\?|!!!)$/,
+      )
   })
 
   it("have a guest who may choose name the room that is offered as such", () => {

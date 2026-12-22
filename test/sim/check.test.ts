@@ -533,6 +533,11 @@ describe("stateOf", () => {
       }),
     ],
     [
+      "a guest who shouted what nobody does at who comes in",
+      withGuest({ lastOutburst: "getOut" }),
+    ],
+    ["a guest helped at half a step", withGuest({ helpedAt: 0.5 })],
+    [
       "a guest who sits up in bed on their way to it",
       withGuest({ plan: "walk", doing: { upset: 1 } }),
     ],
@@ -742,6 +747,9 @@ describe("a guest up and about in their room", () => {
     ...(["sleeping", "reading", "working", "toBed", "toDesk"] as const),
     ...(["toDoor", "atDoor", "standsBy"] as const),
     ...[{ upset: 0 }, rising, { ...rising, from: "bed" as const }],
+    ...(["reading", "working", "toBed", "toDesk", rising] as const).map(
+      (then) => ({ upset: 1, then }),
+    ),
   ]
 
   it("is in that room, or in its doorway because of a leak", () => {
@@ -771,6 +779,14 @@ describe("a guest up and about in their room", () => {
     expect(isTaken(behind)).toBe(true)
   })
 
+  it("goes back to nothing that they can't have been walked in on at", () => {
+    const toDoor = { rises: 1, from: "bed", then: "toDoor" } as const
+    for (const then of ["sleeping", "standsBy", toDoor, { upset: 0 }]) {
+      const doing = { upset: 0, then } as Guest["doing"]
+      expect(isTaken(withThem({ doing, place: interiorEntrance }))).toBe(false)
+    }
+  })
+
   it("goes to no desk where there is none", () => {
     const { atDesk: _, ...bare } = innPlan.guestRooms[room]
     void _
@@ -779,7 +795,9 @@ describe("a guest up and about in their room", () => {
       guestRooms: { ...innPlan.guestRooms, [room]: bare },
     })
     const toDesk = { rises: 1, from: "bed", then: "toDesk" } as const
-    for (const doing of ["toDesk", toDesk] as const) {
+    const angry = { upset: 0, then: "working" } as const
+    const kept = { upset: 0, then: toDesk } as const
+    for (const doing of ["toDesk", toDesk, angry, kept] as const) {
       const going = withThem({ doing, place: atDesk! })
       expect(isTaken(going)).toBe(true)
       expect(isTaken(going, world)).toBe(false)

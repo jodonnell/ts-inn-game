@@ -1,3 +1,4 @@
+import { isUpset } from "./beds"
 import { MINUTES_PER_DAY, minutesAt, playStepAt, stepsIn } from "./clock"
 import type { Config } from "./config"
 import { DIALOGUE } from "./dialogue"
@@ -62,11 +63,7 @@ export const takeCall = <T extends Pick<GameState, "players" | "phone">>(
   }
 }
 
-/** Whether a guest sits up in bed, upset at being woken. */
-export const isUpset = (doing: Guest["doing"]): boolean =>
-  typeof doing === "object" && "upset" in doing
-
-/** Whether a guest is in trouble: somebody woke them, or their room leaks. */
+/** Whether a guest is in trouble: somebody upset them, or their room leaks. */
 export const isBothered = (doing: Guest["doing"]): boolean =>
   isUpset(doing) || isUpForLeak(doing)
 

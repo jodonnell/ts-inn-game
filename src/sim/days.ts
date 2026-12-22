@@ -1,4 +1,4 @@
-import { isInBed, isOffFeet, isRising, wayToDesk } from "./beds"
+import { beforeUpset, isInBed, isOffFeet, isRising, wayToDesk } from "./beds"
 import { minutesAt, playStepAt } from "./clock"
 import type { Config, TimeRange } from "./config"
 import { restingAt, timeIn } from "./nights"
@@ -20,12 +20,14 @@ const getUp = (from: Rising["from"], then: Errand): Doing => ({
 /**
  * Someone who stays, and is to go out of their room with this plan: they get up
  * from their bed or chair, and go as soon as they stand, whatever they were about
- * to do.
+ * to do. Who was upset halfway up goes on from there.
  */
 export const headOut = (guest: Guest, plan: "bringKey" | "goOut"): Guest => {
   if (isRising(guest.doing)) return guest
   const { says: _, busyUntil: __, doing: ___, ...going } = guest
   void [_, __, ___]
+  const up = beforeUpset(guest.doing)
+  if (isRising(up)) return { ...going, doing: up }
   return isOffFeet(guest)
     ? { ...going, doing: getUp(isInBed(guest) ? "bed" : "desk", "toBed") }
     : { ...going, plan }

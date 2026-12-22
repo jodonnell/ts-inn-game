@@ -1,0 +1,152 @@
+import { isUpset } from "./beds"
+import { minutesAt, playStepAt, stepsIn } from "./clock"
+import type { Config } from "./config"
+import type { LineId } from "./dialogue"
+import { isDripping, isUpForLeak } from "./leaks"
+import { shared } from "./shared"
+import type { Doing, GameState, Guest, Player, Upset } from "./state"
+import { isSaidBy, isTalkedTo } from "./talking"
+import { roomAt, type Place, type World } from "./world"
+
+/*
+ * A guest who is awake in their room as a player walks in on them gets a start,
+ * and shouts at them. They drop what they do for as long as somebody is there,
+ * and go on with it a little later: waking.ts has that, along with those who
+ * were woken. What it costs their stay is up to `disturbGuests` in guests.ts.
+ */
+
+/** What they shout as somebody comes in, */
+export const OUTBURSTS = [
+  ...(["whatAreYouDoing", "comeBackLater"] as const),
+  ...(["dontYouKnock", "doYouMind"] as const),
+] as const satisfies readonly LineId[]
+export type Outburst = (typeof OUTBURSTS)[number]
+
+/** and now and then as they stay. */
+const STILL_THERE = [
+  ...(["getOutNow", "whyStillHere", "leaveMeAlone"] as const),
+] as const satisfies readonly LineId[]
+
+const isAmong = <T extends LineId>(
+  lines: readonly T[],
+  line: LineId | undefined,
+): line is T => lines.some((each) => each === line)
+
+/** Whether a line is shouted at somebody who has just come in. */
+export const isOutburst = (line: LineId): line is Outburst =>
+  isAmong(OUTBURSTS, line)
+
+/** What they shout next at somebody who is still there. */
+export const stillThereAfter = (line: LineId | undefined): LineId => {
+  const last = isAmong(STILL_THERE, line) ? STILL_THERE.indexOf(line) : -1
+  return STILL_THERE[(last + 1) % STILL_THERE.length]
+}
+
+/** Whether a place is in a guest room, or in the bathroom of it. */
+export const isInSuite = (world: World, room: string, place: Place) => {
+  const here = roomAt(world, place)
+  return here === room || here === world.guestRooms[room].bathroom
+}
+
+/** Whether a player has the towel in hand that a guest wants. */
+export const isBringing = ({ towel }: Player, { wants }: Guest) =>
+  towel === true && wants !== undefined
+
+/** What an angry guest goes back to. Who settles in is on their way to bed. */
+const goesBackTo = (doing: Doing | undefined): Upset["then"] | null => {
+  if (doing === undefined) return "toBed"
+  if (isUpset(doing)) return doing.then ?? null
+  if (isUpForLeak(doing) || doing === "sleeping") return null
+  return doing as Upset["then"]
+}
+
+export type Around = Pick<
+  GameState,
+  "step" | "playFrom" | "players" | "guests" | "leaks"
+>
+
+/** Whether a room drips, or somebody helped with that a little while ago. */
+const isHelped = (
+  { step, guests, leaks }: Around,
+  room: string,
+  config: Config,
+) => {
+  const lasts = stepsIn(config.leak.thankfulMinutes, config)
+  return (
+    isDripping(leaks[room]) ||
+    guests.some(
+      ({ room: theirs, helpedAt }) =>
+        theirs === room && helpedAt !== undefined && step < helpedAt + lasts,
+    )
+  )
+}
+
+/**
+ * Whether a guest minds nobody who comes into their room now: a player talks to
+ * them there, so they aren't alone, or they were helped, or are about to be.
+ */
+export const isAtEase = (
+  after: Around,
+  { id, room }: Guest,
+  config: Config,
+): boolean =>
+  isTalkedTo(after.players, id) ||
+  (room !== null && isHelped(after, room, config))
+
+/** Whether it is time for a guest to go out or down, so that they are off. */
+const isOff = (
+  { outing, checkOutAt }: Guest,
+  { step, playFrom }: Around,
+  config: Config,
+) => {
+  const now = minutesAt(playStepAt({ step, playFrom }), config)
+  return [outing?.at, checkOutAt].some((at) => at !== undefined && now >= at)
+}
+
+/**
+ * The guests at the end of a step, some of them startled by a player who has
+ * come into their room in it, from anywhere but its bathroom. Those who come in
+ * while one is still being shouted at hear the same.
+ */
+export const startleGuests = (
+  world: World,
+  before: GameState["players"],
+  after: Around,
+  config: Config,
+): GameState["guests"] => {
+  const { step, players, guests } = after
+  const isComing = (player: Player, room: string) =>
+    !player.away &&
+    roomAt(world, player.place) === room &&
+    !before.some(
+      ({ id, place }) => id === player.id && isInSuite(world, room, place),
+    )
+  return shared(
+    guests,
+    guests.map((guest, index): Guest => {
+      const { plan, room, doing, says, lastOutburst } = guest
+      if (plan !== "stay" || room === null) return guest
+      const isWalkedInOn = players.some(
+        (player) => isComing(player, room) && !isBringing(player, guest),
+      )
+      if (!isWalkedInOn) return guest
+      const then = goesBackTo(doing)
+      if (!then || isAtEase(after, guest, config)) return guest
+      if (isOff(guest, after, config)) return guest
+      if (says && isOutburst(says.line) && !isSaidBy(says, step, config))
+        return guest
+      // As good as by chance the first time, and then by turns. Two of a room
+      // begin with another each.
+      const next = lastOutburst
+        ? OUTBURSTS.indexOf(lastOutburst) + 1
+        : step + index
+      const line = OUTBURSTS[next % OUTBURSTS.length]
+      return {
+        ...guest,
+        doing: { upset: 0, then },
+        says: { line, since: step },
+        lastOutburst: line,
+      }
+    }),
+  )
+}

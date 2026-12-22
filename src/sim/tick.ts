@@ -6,6 +6,7 @@ import { pressDoor, type DoorTap } from "./doors"
 import { disturbGuests, stepGuests } from "./guests"
 import { inputOf, type Inputs, type PlayerInput } from "./input"
 import { interactionsOf } from "./interaction"
+import { startleGuests } from "./intruding"
 import { stepJobs } from "./jobs"
 import { tapKey, withoutKeyOf, type KeyTap } from "./keys"
 import { greet } from "./kindWords"
@@ -267,12 +268,20 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
     ...{ leaks: leaking.leaks, fixtures: left.fixtures, keys, payments },
     ...guests,
     random: days.random,
-    guests: disturbGuests(world, state.players, settled.players, guests.guests),
     step: state.step + 1,
     players: shared(state.players, settled.players),
   }
-  const passing = stepPassing(world, state, next, config)
-  const all = { ...next, guests: passing }
+  const disturbed = disturbGuests(world, state.players, next, config)
+  const startled = startleGuests(
+    ...([
+      world,
+      state.players,
+      { ...next, guests: disturbed },
+      config,
+    ] as const),
+  )
+  const met = { ...next, guests: startled }
+  const all = { ...met, guests: stepPassing(world, state, met, config) }
   const phoned = stepPhone(world, state.phone, all, config)
   const calling = { ...all, ...phoned }
   const wanting = stepTowels(calling, config)

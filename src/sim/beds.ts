@@ -1,5 +1,5 @@
 import type { Config } from "./config"
-import type { Doing, GameState, Guest, Rising } from "./state"
+import type { Doing, GameState, Guest, Rising, Upset } from "./state"
 import { isStuckIn } from "./walking"
 import { middleOf, type Place, type Rect, type World } from "./world"
 
@@ -19,17 +19,27 @@ export const spotInBed = (
 export const isRising = (doing: Doing | undefined): doing is Rising =>
   typeof doing === "object" && "rises" in doing
 
+/** Whether a player has upset someone: woken them, or walked in on them. */
+export const isUpset = (doing: Doing | undefined): doing is Upset =>
+  typeof doing === "object" && "upset" in doing
+
+/** What someone does, or goes back to if a player walked in on them. */
+export const beforeUpset = (doing: Doing | undefined): Doing | undefined =>
+  (isUpset(doing) && doing.then) || doing
+
 /** Whether a guest is in bed, asleep or awake, or gets up from it. */
 export const isInBed = ({ doing }: Pick<Guest, "doing">): boolean => {
   if (isRising(doing)) return doing.from === "bed"
-  return (
-    doing === "sleeping" || doing === "reading" || typeof doing === "object"
-  )
+  if (isUpset(doing)) return !doing.then || isInBed({ doing: doing.then })
+  return doing === "sleeping" || doing === "reading"
 }
 
 /** Whether a guest sits at the desk of their room, or gets up from it. */
-export const isAtDesk = ({ doing }: Pick<Guest, "doing">): boolean =>
-  isRising(doing) ? doing.from === "desk" : doing === "working"
+export const isAtDesk = ({ doing }: Pick<Guest, "doing">): boolean => {
+  if (isRising(doing)) return doing.from === "desk"
+  if (isUpset(doing)) return isAtDesk({ doing: doing.then })
+  return doing === "working"
+}
 
 /** Whether they are where nobody can stand: in bed, or on a chair. */
 export const isOffFeet = (guest: Pick<Guest, "doing">): boolean =>

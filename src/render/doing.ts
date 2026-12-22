@@ -1,12 +1,14 @@
+import { isUpset } from "@/src/sim/beds"
 import type { Config } from "@/src/sim/config"
 import { faultsIn } from "@/src/sim/faults"
 import { interactionsOf } from "@/src/sim/interaction"
+import { isInSuite, isOutburst } from "@/src/sim/intruding"
 import { carriedBy, kindOf, type Lying } from "@/src/sim/litter"
 import type { LineId } from "@/src/sim/dialogue"
 import { moodOf } from "@/src/sim/personalities"
 import { isOnPhone } from "@/src/sim/phone"
 import type { GameState, Guest, Player } from "@/src/sim/state"
-import { counterOf, isAtFrontDesk } from "@/src/sim/talking"
+import { counterOf, isAtFrontDesk, isSaidBy } from "@/src/sim/talking"
 import type { Point, Rect, World } from "@/src/sim/world"
 import type { PoseName } from "./poses"
 import type { Side } from "./stance"
@@ -111,6 +113,35 @@ const nearestTo = (from: Point, players: readonly Player[]): Point | null => {
   return nearest?.place ?? null
 }
 
+/** For how many seconds someone is startled who is walked in on. */
+export const STARTLED_SECONDS = 0.65
+
+/** How somebody who walked in on a guest has made them angry. */
+export type Outrage = Readonly<{
+  /** Who of those there is nearest. */
+  towards: Point | null
+  /** How many seconds ago they last shouted. */
+  since: number
+  /** That was as somebody came in, which startles them. */
+  isStart: boolean
+}>
+
+/** What a guest is angry about now, but not one who was woken: see inBed.ts. */
+export const outrageOf = (
+  world: World,
+  { step, players }: Pick<GameState, "step" | "players">,
+  { doing, room, place, says }: Guest,
+  { stepsPerSecond }: Config,
+): Outrage | null => {
+  if (!isUpset(doing) || !doing.then || room === null) return null
+  const there = players.filter((player) => isInSuite(world, room, player.place))
+  return {
+    towards: nearestTo(place, there),
+    since: says ? (step - says.since) / stepsPerSecond : Infinity,
+    isStart: says !== undefined && isOutburst(says.line),
+  }
+}
+
 const doneByGuest = (
   world: World,
   state: GameState,
@@ -126,6 +157,14 @@ const doneByGuest = (
   if (host?.talk) {
     const pose = TAKEN[host.talk.line] ?? "talk"
     return { ...STANDING, pose, towards: host.place }
+  }
+  const outrage = outrageOf(world, state, guest, config)
+  if (outrage) {
+    const { since, isStart, towards } = outrage
+    const isShouting = says && !isSaidBy(says, state.step, config)
+    const scolds = isShouting ? "scold" : "cross"
+    const pose = isStart && since < STARTLED_SECONDS ? "jolt" : scolds
+    return { ...STANDING, pose, towards }
   }
   if (isAtFrontDesk(guest)) {
     const isCross = plan === "complain" || moodOf(guest, config) !== "calm"

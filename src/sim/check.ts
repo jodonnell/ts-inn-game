@@ -1,4 +1,4 @@
-import { isAtDesk, isRising as getsUp, wayToDesk } from "./beds"
+import { beforeUpset, isAtDesk, isRising as getsUp, wayToDesk } from "./beds"
 import { MINUTES_PER_DAY, minutesAt, playStepAt, stepsIn } from "./clock"
 import { CONFIG, type Config } from "./config"
 import {
@@ -7,6 +7,7 @@ import {
   type KindWordId,
   type LineId,
 } from "./dialogue"
+import type { Outburst } from "./intruding"
 import { leakIdOf } from "./jobs"
 import { doorOf, isUpForLeak } from "./leaks"
 import { bagIdOf } from "./litter"
@@ -35,6 +36,7 @@ import type {
   Player,
   Report,
   Rising,
+  Upset,
   Whereabouts,
   Wish,
   Wrong,
@@ -146,6 +148,10 @@ const isTrue: Is<true> = (data) => data === true
 const isId: Is<string> = (data): data is string =>
   typeof data === "string" && data !== "" && data.length <= LONGEST_ID
 
+const isOutburst = keyOf<Outburst>({
+  ...{ whatAreYouDoing: 0, comeBackLater: 0, dontYouKnock: 0, doYouMind: 0 },
+})
+
 const isPlan = keyOf<Guest["plan"]>({
   ...{ wait: 0, walk: 0, inspect: 0, stay: 0, return: 0, complain: 0 },
   ...{ bringKey: 0, checkOut: 0, leave: 0 },
@@ -246,9 +252,6 @@ export const stateOf = (
     away: maybe(isTrue),
   })
 
-  const isUpset = recordOf<Exclude<Doing, string | Rising>>({
-    upset: whole(0, stepsIn(config.backToSleepMinutes, config) - 1),
-  })
   const isErrand = keyOf<Errand>({ toBed: 0, toDesk: 0, toDoor: 0 })
   const isRising = recordOf<Rising>({
     rises: whole(0, config.riseSteps - 1),
@@ -258,6 +261,16 @@ export const stateOf = (
   const isDoingSimply = keyOf<Extract<Doing, string>>({
     ...{ sleeping: 0, reading: 0, working: 0, toBed: 0, toDesk: 0 },
     ...{ toDoor: 0, atDoor: 0, standsBy: 0 },
+  })
+  const isDroppedSimply = keyOf<Extract<Upset["then"], string>>({
+    ...{ reading: 0, working: 0, toBed: 0, toDesk: 0 },
+  })
+  /** What they go back to. Nobody drops what they do about a leak. */
+  const isDropped = (data: unknown): data is NonNullable<Upset["then"]> =>
+    isDroppedSimply(data) || (isRising(data) && data.then !== "toDoor")
+  const isUpset = recordOf<Upset>({
+    upset: whole(0, stepsIn(config.backToSleepMinutes, config) - 1),
+    then: maybe(isDropped),
   })
   const isDoing: Is<Doing> = (data) =>
     isDoingSimply(data) || isUpset(data) || isRising(data)
@@ -312,9 +325,11 @@ export const stateOf = (
       recordOf({ line: keyOf<LineId>(DIALOGUE), since: whole(0, MOST_STEPS) }),
     ),
     passed: maybe(isTrue),
+    lastOutburst: maybe(isOutburst),
     disturbed: maybe(isTrue),
     ignored: maybe(isTrue),
     sawBag: maybe(isTrue),
+    helpedAt: maybe(whole(0, MOST_STEPS)),
     leaked: maybe(whole(0, stepsIn(config.leak.costsMoreAfter, config))),
     through: maybe(
       where(
@@ -349,8 +364,9 @@ export const stateOf = (
     if (isOut(guest) && (place.x !== wayOut?.x || place.y !== wayOut.y))
       return false
     if (room === null || doing === undefined) return true
+    const does = beforeUpset(doing)
     const isForDesk =
-      isAtDesk(guest) || (getsUp(doing) ? doing.then : doing) === "toDesk"
+      isAtDesk(guest) || (getsUp(does) ? does.then : does) === "toDesk"
     return (
       isWhereTheyStay({ ...guest, room }) &&
       !(isForDesk && wayToDesk(world, room) === null) &&

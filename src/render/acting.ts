@@ -31,6 +31,67 @@ export const mix = (from: Stance, to: Stance, share: number): Stance =>
         face: mixParts(from.face, to.face, share),
       }
 
+/** How angry somebody is who lies or sits. All but `turn` is from 0 to 1. */
+export type Anger = Readonly<{
+  /** How much of it there is. */
+  share: number
+  /** How much they are startled, and how much they shout. */
+  starts: number
+  shouts: number
+  /** How far to their left who they are angry at is, and whether they twist too. */
+  turn: number
+  twists: boolean
+}>
+
+/** As far as a head and a chest turn. */
+const MOST_TURN = { head: 1.15, chest: 0.9 }
+
+/**
+ * Someone who lies or sits like this, and is angry at somebody: they look at them,
+ * from where they are, with the arms and the face of who stands and is.
+ */
+export const angered = (
+  calm: Stance,
+  { share, starts, shouts, turn, twists }: Anger,
+  moment: Moment,
+): Stance => {
+  const [startled, scolding, sullen] = (
+    ["jolt", "scold", "cross"] as const
+  ).map((pose) => poseAt(pose, moment))
+  const { body, head } = calm
+  // Between shouts they have their arms crossed.
+  const { arms } = sullen
+  const within = (most: number, angle: number) =>
+    Math.min(most, Math.max(-most, angle))
+  const twist = twists ? within(MOST_TURN.chest, turn * 0.6) : 0
+  // Arms are alike on both sides. On a chair it is the one on the side they
+  // turn to, which is clear of the desk.
+  const fist: Side = twists && turn > 0 ? "left" : "right"
+  const armOf = (side: Side) => {
+    const shouted =
+      side === fist
+        ? mixParts(arms[side], scolding.arms.right, shouts)
+        : arms[side]
+    return mixParts(shouted, startled.arms[side], starts)
+  }
+  const angry: Stance = {
+    ...calm,
+    arms: { left: armOf("left"), right: armOf("right") },
+    body: {
+      ...body,
+      lean: body.lean - (twists ? 0.16 : 0) - 0.12 * starts,
+      twist: body.twist + twist,
+    },
+    head: { ...head, turn: within(MOST_TURN.head, turn - twist) },
+    face: mixParts(
+      mixParts(sullen.face, scolding.face, shouts),
+      startled.face,
+      starts,
+    ),
+  }
+  return share <= 0 ? calm : mix(calm, angry, smooth(share))
+}
+
 /** A hand on its way to something and back. */
 export type Reach = Readonly<{
   side: Side

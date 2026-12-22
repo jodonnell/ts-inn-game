@@ -615,3 +615,11 @@ The plan is `list2.md`.
 - (3) Players can't greet each other: it went off by accident whenever both worked side by side. Default: so.
 - (3) Nobody greets a guest who is asleep, on the phone, or upset. Default: so.
 - (3) SAVE_VERSION 33 and VERSION 43, as the last kind word is kept, so as not to say it twice in a row. Default: so.
+- (4) Any guest who is awake in their room gets angry each time a player comes in, and shouts again every 8 seconds while
+  one stays. They calm down 6 seconds after. It costs 1 star, once a stay, as before. Default: so.
+- (4) Nobody gets angry at who brings the towel they asked for, while their room leaks, for half an hour of the clock (19
+  seconds) after that was fixed, or while a player is already talking to them. Default: so.
+- (4) A guest who has only just settled in gets angry too. Default: so.
+- (4) Who is on the phone with the desk as somebody walks in hangs up, and calls again if they hadn't said what they want.
+  Default: so.
+- (4) SAVE_VERSION 34 and VERSION 44, as it is kept what an angry guest goes back to. Default: so.

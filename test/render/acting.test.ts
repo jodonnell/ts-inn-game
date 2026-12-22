@@ -297,6 +297,16 @@ describe("a guest's feelings", () => {
     }
   })
 
+  it("has both hands up at a start, and then one of them as a fist", () => {
+    for (const side of SIDES)
+      expect(handOf(of("jolt"), side).y).toBeGreaterThan(BODY.shoulder.y)
+    expect(of("jolt").face.eyes).toBeGreaterThan(1.1)
+    expect(handOf(of("scold"), "right").y).toBeGreaterThan(BODY.shoulder.y)
+    expect(handOf(of("scold"), "left").y).toBeLessThan(BODY.shoulder.y)
+    expect(of("scold").face.worry).toBeLessThan(-0.5)
+    expect(of("scold").face.open).toBeGreaterThan(0.4)
+  })
+
   it("has the head hang when they are turned away", () => {
     const { body, head } = of("slump")
     expect(body.lean + head.nod).toBeGreaterThan(0.45)

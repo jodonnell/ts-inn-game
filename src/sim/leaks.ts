@@ -1,4 +1,4 @@
-import { isAtDesk, isInBed, isRising } from "./beds"
+import { beforeUpset, isAtDesk, isInBed, isRising } from "./beds"
 import { minutesAt, playStepAt, stepsIn } from "./clock"
 import type { Config } from "./config"
 import { wrongIn } from "./faults"
@@ -62,7 +62,7 @@ const isAt = ({ place }: Guest, spot: Place | null) =>
  */
 const called = ({ says: _, ...guest }: Guest, busyUntil: number): Guest => {
   void _
-  const { doing } = guest
+  const doing = beforeUpset(guest.doing)
   if (isRising(doing))
     return { ...guest, busyUntil, doing: { ...doing, then: "toDoor" } }
   const from = isInBed(guest) ? "bed" : isAtDesk(guest) ? "desk" : null
@@ -199,7 +199,7 @@ const afterLeak = (
   const { says, ...silent } = guest
   if (says?.line !== "leakFixed") {
     const thanks = { line: "leakFixed", since: now } as const
-    return { ...guest, doing: "standsBy", says: thanks }
+    return { ...guest, doing: "standsBy", says: thanks, helpedAt: now }
   }
   return isAt(guest, spotForLeak(world, guest)) && isSaidBy(says, now, config)
     ? { ...silent, doing: "toBed" }

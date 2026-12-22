@@ -168,7 +168,7 @@ describe("a guest who is awake in bed", () => {
       expect(new Set(nights.map((night) => night[time] % DAY)).size).toBe(5)
   })
 
-  it("isn't woken by noise, and shouts at nobody, but is disturbed once", () => {
+  it("isn't woken by noise, but disturbed once, and shouts at who comes in", () => {
     const outside = {
       ...awake,
       players: [
@@ -185,7 +185,9 @@ describe("a guest who is awake in bed", () => {
     expect(roomAt(world, inside.players[0].place)).toBe(ROOM)
     const { disturbed, ready } = CONFIG.stars
     const guest = guestOf(inside, ROOM)
-    expect(guest).toEqual({ ...guestOf(outside, ROOM), disturbed: true })
+    expect(guest).toMatchObject({ doing: { then: "reading" }, disturbed: true })
+    expect(guest.says).toBeDefined()
+    expect(guest.woken).toBeUndefined()
     expect(happinessOf(guest)).toBe(ready + disturbed)
     // Nobody else is, and it counts once.
     expect(guestOf(inside, OTHER).disturbed).toBeUndefined()
