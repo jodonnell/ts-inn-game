@@ -1,11 +1,10 @@
 import { isUpset } from "./beds"
-import { MINUTES_PER_DAY, minutesAt, playStepAt, stepsIn } from "./clock"
+import { dayOf, MINUTES_PER_DAY, minutesAt, playStepAt, stepsIn } from "./clock"
 import type { Config } from "./config"
 import { DIALOGUE } from "./dialogue"
 import { shutDoorsBetween } from "./doors"
 import { isUpForLeak } from "./leaks"
-import { dayOf, timeIn } from "./nights"
-import { randomBelow } from "./random"
+import { numberIn, randomBelow } from "./random"
 import { isInReach } from "./reach"
 import { shared } from "./shared"
 import type { Call, GameState, Guest, Phone, Player } from "./state"
@@ -81,14 +80,14 @@ export const canBeOnPhone = ({ plan, doing }: Guest): boolean =>
 const canCall = (
   { plan, doing, wants, calledOn, outing, checkOutAt }: Guest,
   now: number,
-  { phone }: Config,
+  config: Config,
 ) =>
   plan === "stay" &&
   (doing === "reading" || doing === "working") &&
   !wants &&
-  calledOn !== dayOf(now) &&
+  calledOn !== dayOf(now, config) &&
   [outing?.at, checkOutAt].every(
-    (goes) => goes === undefined || goes - now > phone.freeFor,
+    (goes) => goes === undefined || goes - now > config.phone.freeFor,
   )
 
 type Around = Pick<
@@ -116,13 +115,13 @@ export const stepPhone = (
   if (!world.phone) return after
   const { callsPerDay, comes, until, ringMinutes, tries, again } = config.phone
   const now = minutesAt(playStepAt(after), config)
-  const today = dayOf(now)
+  const today = dayOf(now, config)
   const minuteOfDay = now - today * MINUTES_PER_DAY
 
   const draw = (range: typeof comes) => {
-    const drawn = timeIn(range, random)
+    const drawn = numberIn(range, random)
     random = drawn.random
-    return drawn.time
+    return drawn.value
   }
   const guestWith = (id: string) => guests.find((guest) => guest.id === id)
   const change = (id: string, changed: Partial<Guest>) => {

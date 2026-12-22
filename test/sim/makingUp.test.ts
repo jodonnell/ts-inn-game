@@ -20,6 +20,7 @@ import { frozenTick } from "./frozen"
 import { Story } from "./play"
 import { at, DAY, HOUR, minutesOf, until } from "./saturday"
 import { towelsOf } from "./towelsOf"
+import { awakeSince, outOfBed } from "./tired"
 
 /** A room with its door in the front, and one with it in the back. */
 const FRONT = "room-3"
@@ -59,10 +60,10 @@ const beforeOuting = ({
   const guests = game.guests
     .filter(({ room }) => room !== null && rooms.includes(room))
     .map((guest): Guest => ({
-      ...guest,
+      ...outOfBed(guest),
       doing: "reading",
       busyUntil: DAY,
-      night: { from: DAY - 2 * HOUR, until: DAY + 7 * HOUR },
+      ...awakeSince(8 * HOUR),
       outing: { at: 9 * HOUR, lasts },
     }))
   const isThere = (id: string) => guests.some((guest) => guest.id === id)
@@ -708,18 +709,20 @@ describe("players who make up the room of who is out", () => {
     const story = whileOut([FRONT], ["ann"])
     story.play({ ann: (me) => me.makeUp(FRONT) })
     const back = until(world, story.state, isBackIn([FRONT])).at(-1)!
-    const night = { from: 2 * DAY - 2 * HOUR, until: 2 * DAY + 7 * HOUR }
     const outing = { at: DAY + 9 * HOUR, lasts: 4 * HOUR }
     const change = {
       doing: "reading",
       busyUntil: 2 * DAY,
-      night,
+      ...awakeSince(DAY + 8 * HOUR),
       outing,
     } as const
     const place = world.rooms.lobby.markers["hallway-door"]
     const players = [{ id: "ann", place }]
     const next = at(
-      withGuestIn({ ...back, players }, FRONT, change),
+      withGuestIn(
+        { ...back, players, guests: back.guests.map(outOfBed) },
+        ...([FRONT, change] as const),
+      ),
       DAY + 9 * HOUR - 1,
     )
     expect(wrongIn(world, next, FRONT)).toBeNull()
@@ -777,12 +780,15 @@ describe.each([1, 2, 3])(
       ...{ ...game, mud: [], report: null, leaks: { "room-3": "fixed" } },
       guests: game.guests
         .filter(({ wasHere }) => wasHere)
-        .map((guest) => ({ ...guest, checksOut: 3 })),
+        .map((guest) => ({
+          ...{ ...guest, checksOut: 3 },
+          alarm: guest.alarm! + (3 - guest.checksOut) * DAY,
+        })),
     }
     const states = until(
       world,
       start,
-      (state) => minutesOf(state) >= 3 * DAY + HOUR,
+      (state) => minutesOf(state) >= 3 * DAY + CONFIG.newDay,
       { latest: 4 * DAY },
     )
     const changesOf = (room: string) =>

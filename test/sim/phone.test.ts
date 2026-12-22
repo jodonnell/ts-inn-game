@@ -1,12 +1,11 @@
 import { describe, expect, it } from "vitest"
 import { readSave, writeSave } from "@/src/save/format"
 import { stateOf } from "@/src/sim/check"
-import { stepsIn } from "@/src/sim/clock"
+import { dayOf, stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { DIALOGUE } from "@/src/sim/dialogue"
 import { NO_INPUT, type Inputs, type PlayerInput } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
-import { dayOf } from "@/src/sim/nights"
 import { isOnPhone, ringHeardAt } from "@/src/sim/phone"
 import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
@@ -15,6 +14,7 @@ import { middleOf, roomAt, type Place } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 import { askedAt, saidOut } from "./heard"
 import { at, DAY, HOUR, minutesOf, until } from "./saturday"
+import { asleepSince, awakeSince, outOfBed } from "./tired"
 
 const { phone: rules, playerHalfSize: half } = CONFIG
 const PHONE = world.phone!
@@ -73,8 +73,8 @@ const aboutToCall = (
     guests: game.guests
       .filter(({ wasHere }) => wasHere)
       .map((guest) => ({
-        ...{ ...guest, doing: "reading", busyUntil: DAY },
-        night: { from: 23 * HOUR, until: DAY + 7 * HOUR },
+        ...{ ...outOfBed(guest), doing: "reading", busyUntil: DAY },
+        ...awakeSince(8 * HOUR),
       })),
   }
   return placed(at(state, CALLS - 1), places)
@@ -311,7 +311,7 @@ describe("a call that nobody takes", () => {
     // Before calls are drawn for that day, though they are up
     const up = withGuest(late(DAY + rules.comes.from - 10), {
       busyUntil: 2 * DAY,
-      night: { from: DAY + 23 * HOUR, until: 2 * DAY + 7 * HOUR },
+      ...awakeSince(DAY + 7 * HOUR),
     })
     expect(ringsFrom(up)).toBe(false)
   })
@@ -324,8 +324,8 @@ describe("a call that nobody takes", () => {
         guest.id === CALLER
           ? guest
           : {
-              ...{ ...guest, doing: "sleeping" as const },
-              night: { from: 0, until: 20 * HOUR },
+              ...guest,
+              ...asleepSince(8 * HOUR),
             },
       ),
     }
@@ -342,7 +342,7 @@ describe("a guest who is to call", () => {
     after(state, stepsIn(minutes, CONFIG)).some(rings)
 
   it.each<[string, Partial<Guest>]>([
-    ["asleep", { doing: "sleeping", night: { from: 0, until: 20 * HOUR } }],
+    ["asleep", asleepSince(8 * HOUR)],
     ["upset", { doing: { upset: 0 }, busyUntil: undefined }],
     ["about to check out", { checkOutAt: CALLS + rules.freeFor - 5 }],
     [
@@ -477,10 +477,15 @@ describe.each([
     if (choices.length > 0) return { ann: { ...NO_INPUT, choice: choices[0] } }
     return rings(state) && !ann.talk ? { ann: PRESS } : {}
   }
-  const states = until(world, start, (s) => minutesOf(s) >= 2 * DAY, {
-    inputs: inputsOf,
-    latest: 3 * DAY,
-  })
+  const states = until(
+    world,
+    start,
+    (s) => minutesOf(s) >= 2 * DAY + CONFIG.newDay,
+    {
+      inputs: inputsOf,
+      latest: 3 * DAY,
+    },
+  )
   const starts = states.filter(
     (state, i) => i > 0 && rings(state) && !rings(states[i - 1]),
   )
@@ -543,7 +548,7 @@ describe.each([
       expect(read.state).toEqual(state)
     }
     expect(some.some(rings)).toBe(true)
-    expect(dayOf(minutesOf(states.at(-1)!))).toBe(2)
+    expect(dayOf(minutesOf(states.at(-1)!), CONFIG)).toBe(2)
   })
 })
 

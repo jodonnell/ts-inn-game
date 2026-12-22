@@ -1,7 +1,8 @@
 import { beforeUpset, isInBed, isOffFeet, isRising, wayToDesk } from "./beds"
 import { minutesAt, playStepAt } from "./clock"
 import type { Config, TimeRange } from "./config"
-import { restingAt, timeIn } from "./nights"
+import { restingAt } from "./meters"
+import { numberIn } from "./random"
 import { shared } from "./shared"
 import type { Doing, Errand, GameState, Guest, Rising } from "./state"
 import type { World } from "./world"
@@ -9,7 +10,7 @@ import type { World } from "./world"
 /*
  * What guests do in their rooms while they are awake. Once they have read their
  * phone in bed for a while, they work at the desk for longer, and so on by turns.
- * At their time to sleep they go to bed from wherever they are.
+ * Once they are tired enough they go to bed from wherever they are.
  */
 
 /** Gets up from the bed or the chair, and then does this. */
@@ -52,9 +53,9 @@ export const stepDays = (
   const now = minutesAt(playStepAt({ step: step + 1, playFrom }), config)
   let random = drawnBefore
   const goOn = (guest: Guest, range: TimeRange, doing = guest.doing): Guest => {
-    const drawn = timeIn(range, random)
+    const drawn = numberIn(range, random)
     random = drawn.random
-    return { ...guest, doing, busyUntil: Math.floor(now) + drawn.time }
+    return { ...guest, doing, busyUntil: Math.floor(now) + drawn.value }
   }
   const { readFirst, work, read } = config.byDay
 
@@ -66,7 +67,7 @@ export const stepDays = (
       void _
       return asleep
     }
-    if (restingAt(guest, now) === "sleeping") {
+    if (restingAt(guest, now, config) === "sleeping") {
       if (doing === "toDesk") return { ...guest, doing: "toBed" }
       if (doing === "working")
         return { ...guest, doing: getUp("desk", "toBed") }

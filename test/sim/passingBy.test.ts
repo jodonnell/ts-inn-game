@@ -10,7 +10,8 @@ import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { heardAt, isSaidBy } from "@/src/sim/talking"
 import { middleOf, roomAt, type Place } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
-import { at, DAY, HOUR, until } from "./saturday"
+import { at, HOUR, until } from "./saturday"
+import { awakeSince, outOfBed } from "./tired"
 
 const ROOM = "room-3"
 const ID = "pat"
@@ -49,9 +50,9 @@ const settingOff = (
   )!
   void _
   const guest: Guest = {
-    ...{ ...sleeper, id: ID, plan },
+    ...{ ...outOfBed(sleeper), id: ID, plan },
     place: world.guestRooms[ROOM].guestDestination,
-    night: { from: 2 * DAY - HOUR, until: 2 * DAY + 7 * HOUR },
+    ...awakeSince(9 * HOUR),
     ...change,
   }
   const quiet = {

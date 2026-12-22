@@ -40,7 +40,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
   in a doorway or in a guest room.
 - **Guests** share one set of rules (`guests.ts`). What sets one apart is their `personality`: numbers in
-  `config.ts`, which the rules ask for through `personalities.ts`. A new kind of guest is a new entry there.
+  `config.ts`, which the rules ask for through `personalities.ts`. A new kind of guest is a new entry there. When they
+  sleep goes by another thing, their `trait`: see below.
   Each has a day they check out (`checksOut`), counted from the day the game starts on, 0, and the day
   they came (`cameOn`), below 0 for who was there already. On the day they check out they go down to the desk, give
   their key back, pay for all their nights and leave (`checkingOut.ts`). With nobody to serve them they leave the key
@@ -63,11 +64,19 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   Whether they stay in their room (`plan`) is kept apart from what they are `doing` there: sleeping, reading their
   phone in bed, or sitting up, upset at being woken; working at the desk; upset by who walked in on them; or getting up and walking from one to the
   other. While they are awake they read and work by turns, each time for as long as is drawn anew (`days.ts`), and one
-  of a room at a time has its desk. Each has the `night` they sleep through, from and until times
-  of the clock of their own. The next one is drawn as they wake (`nights.ts`), so by day they are awake, with the
-  lamps on. Who settles in walks to their bed, and does there what fits the hour.
+  of a room at a time has its desk.
+  What goes on inside them is kept in meters (`meters.ts`): how high one was at some time, which way it goes since, and
+  the guest's own two rates for that, drawn once. So the state only changes as it turns. The one there is now is how
+  tired they are (`tired`). It rises while they are awake, faster from the evening of their `trait` on, and falls while
+  they sleep. They go to bed once it is high enough, get up once it is low enough, and then decide on their day. The
+  trait (early bird, ordinary, night owl or party animal) is a secret, which nothing drawn, said or shown may ask for.
+  Who has gone to sleep is `abed` until they are up for the day, so that whoever was woken lies down again, unless they
+  are nearly rested. An `alarm` has a guest up by some minute however tired, now for whoever checks out. The walk-in
+  hasn't slept all night, and so is as tired as can be. A guest's day begins at `newDay`, 4 AM, not at midnight
+  (`dayOf` in `clock.ts`), as some are up until after that.
+  Who settles in walks to their bed, and sleeps or reads there by how tired they are.
   A player's noise wakes who sleeps (`waking.ts`): a door of their room opened or shut, or running there, each by
-  chance. They sit up, shout at whoever is there, and a while after everyone has gone do what fits the hour again.
+  chance. They sit up, shout at whoever is there, and a while after everyone has gone sleep again or stay up.
   One who is awake as a player comes in from outside their room gets a start and shouts at them (`intruding.ts`), each
   time. They drop what they do, which their `doing` keeps as `then`, until a while after everyone has left. Whatever
   comes due meanwhile, such as checking out, comes first. It costs them happiness only once (`disturbed`). Who brings a

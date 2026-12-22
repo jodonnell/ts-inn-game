@@ -1,11 +1,11 @@
 import { isInBed, isRising, isUpset } from "./beds"
-import { MINUTES_PER_DAY, minutesAt, playStepAt, stepsIn } from "./clock"
+import { dayOf, MINUTES_PER_DAY, minutesAt, playStepAt, stepsIn } from "./clock"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import { isBringing, isInSuite, stillThereAfter } from "./intruding"
-import { dayOf, nextNight, restingAt, timeIn } from "./nights"
+import { isRested, restingAt, tirednessAt } from "./meters"
 import { decideOnOuting } from "./outings"
-import { randomBelow } from "./random"
+import { numberIn, randomBelow } from "./random"
 import { hasRun } from "./running"
 import { shared } from "./shared"
 import { isStayingOn } from "./stays"
@@ -13,13 +13,14 @@ import type { GameState, Guest, Upset } from "./state"
 import { roomAt, type World } from "./world"
 
 /*
- * Guests wake by themselves in the morning, and sleep again at night: see
- * nights.ts. What they do in between is in days.ts.
+ * Guests sleep once they are tired enough, and wake by themselves once they are
+ * rested, or by an alarm: see meters.ts. What they do in between is in days.ts.
  *
  * Who sleeps can also be woken by the noise that players make in their room, or
  * in its bathroom. They sit up and shout at whoever is there to get out. A while
- * after everyone has, they do again what they would at that hour. Those who were
- * awake as somebody walked in on them, see intruding.ts, calm down here as well.
+ * after everyone has, they sleep again, or stay up if they are nearly rested.
+ * Those who were awake as somebody walked in on them, see intruding.ts, calm down
+ * here as well.
  */
 
 /** What makes noise, or keeps someone awake. */
@@ -86,11 +87,49 @@ const calmDown = (
 }
 
 /**
+ * Somebody who gets up for the day, once they are rested or their alarm goes off.
+ * Only then do they decide whether they go out and when, or on their last day when
+ * they check out. So past midnight nobody has who is still up. No night leaves
+ * them quite as rested as another.
+ */
+const getUp = (
+  world: World,
+  guest: Guest,
+  now: number,
+  config: Config,
+  drawnBefore: number,
+): Readonly<{ guest: Guest; random: number }> => {
+  const { abed, alarm, ...rest } = guest
+  const isDue = alarm !== undefined && isStayingOn(guest) && now >= alarm
+  if (!isDue && !(abed && isRested(guest, now, config)))
+    return { guest, random: drawnBefore }
+  const today = dayOf(now, config)
+  const left = numberIn(config.tiredness.sleptBadly, drawnBefore)
+  const level = tirednessAt(guest, now, config) + left.value
+  const isForLater = alarm !== undefined && dayOf(alarm, config) > today
+  const up: Guest = {
+    ...{ ...rest, ...(isForLater && { alarm }) },
+    tired: {
+      ...{ ...guest.tired, isFalling: false, at: Math.floor(now) },
+      level: Math.min(level, config.tiredness.full),
+    },
+  }
+  if (today < guest.checksOut) {
+    const { outing, random } = decideOnOuting(
+      ...([world, up, now, config, left.random] as const),
+    )
+    return { guest: outing ? { ...up, outing } : up, random }
+  }
+  const goes = numberIn(config.checkOut, left.random)
+  const checkOutAt = today * MINUTES_PER_DAY + goes.value
+  return { guest: { ...up, checkOutAt }, random: goes.random }
+}
+
+/**
  * The guests after what players did in a step: some of those asleep woken by it,
- * those who are upset a step further, and the others asleep or awake as it
- * is their time to be. Each who could be woken draws a random number for it, and
- * each whose night is over draws when their next one is, and whether they go out
- * and when, or on their last day when they check out. Nobody else draws any.
+ * those who are upset a step further, and the others asleep or awake by how
+ * tired they are. Each who could be woken draws a random number for it, and each
+ * who gets up for the day draws some for that. Nobody else draws any.
  */
 export const stepSleepers = (
   world: World,
@@ -101,26 +140,12 @@ export const stepSleepers = (
   const now = before.step + 1
   const minutes = minutesAt(playStepAt({ ...before, step: now }), config)
   let { random } = before
-  const wakeInTime = (guest: Guest): Guest => {
-    if (minutes < guest.night.until) return guest
-    const next = nextNight(minutes, guest.checksOut, config, random)
-    random = next.random
-    const woken = { ...guest, night: next.night }
-    if (!isStayingOn(guest)) return woken
-    if (dayOf(minutes) < guest.checksOut) {
-      const decided = decideOnOuting(world, guest, minutes, config, random)
-      random = decided.random
-      return decided.outing ? { ...woken, outing: decided.outing } : woken
-    }
-    const goes = timeIn(config.checkOut, random)
-    random = goes.random
-    const checkOutAt = dayOf(minutes) * MINUTES_PER_DAY + goes.time
-    return { ...woken, checkOutAt }
-  }
   const guests = after.guests.map((each) => {
-    const guest = wakeInTime(each)
+    const up = getUp(world, each, minutes, config, random)
+    random = up.random
+    const { guest } = up
     const { doing } = guest
-    const resting = restingAt(guest, minutes)
+    const resting = restingAt(guest, minutes, config)
     const room = roomAt(world, guest.place)
     if (isUpset(doing)) {
       const isSomebodyThere = after.players.some(

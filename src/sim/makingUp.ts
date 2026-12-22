@@ -2,9 +2,8 @@ import { bedOf, withBedUnmade } from "./beds"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import { isFullyClean, wrongIn } from "./faults"
-import { timeIn } from "./nights"
 import { isInSuite } from "./intruding"
-import { randomBelow } from "./random"
+import { numberIn, randomBelow } from "./random"
 import type { GameState, Guest } from "./state"
 import { isStayingOn } from "./stays"
 import { isSaidBy } from "./talking"
@@ -85,10 +84,10 @@ const leftToMakeUp = <T extends Rooms>(
       landsAt.length > 0 && state.litter[id].kind === "putAway",
   )
   const others = away.filter(({ kind }) => kind !== "towels")
-  const count = timeIn(makingUp.othersLeft, random)
+  const count = numberIn(makingUp.othersLeft, random)
   random = count.random
   const some: Litter[] = []
-  while (some.length < count.time && others.length > 0)
+  while (some.length < count.value && others.length > 0)
     some.push(...others.splice(draw(others.length), 1))
   const landed = [...away.filter(({ kind }) => kind === "towels"), ...some].map(
     ({ id, landsAt = [] }) =>

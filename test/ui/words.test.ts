@@ -68,6 +68,7 @@ describe.each(LOCALES)("the words in %s", (locale) => {
       goodEvening: ["Good evening!", "¡Buenas noches!"],
       haveANiceDay: ["Have a nice day!", "¡Que tenga un buen día!"],
       haveANiceEvening: ["Have a nice evening!", "¡Que pase una buena noche!"],
+      sleepWell: ["Sleep well!", "¡Que descanse!"],
       enjoyYourStay: ["Enjoy your stay!", "¡Disfrute de su estancia!"],
       safeTravels: ["Safe travels!", "¡Que tenga un buen viaje!"],
     } as const satisfies Record<KindWordId, readonly string[]>

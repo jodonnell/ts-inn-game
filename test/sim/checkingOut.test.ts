@@ -12,17 +12,18 @@ import { isDripping } from "@/src/sim/leaks"
 import { patienceOf } from "@/src/sim/personalities"
 import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
-import { happinessOf } from "@/src/sim/stays"
+import { happinessOf, isStayingOn } from "@/src/sim/stays"
 import { counterOf, keyToGive, otherRoomFor, toldTo } from "@/src/sim/talking"
 import { roomAt, type Place, type Rect } from "@/src/sim/world"
 import { BY_GUEST, IN_LOBBY } from "../ui/inn"
 import { frozenTick } from "./frozen"
 import { at, DAY, fridayNight, FREE, HOUR, minutesOf, until } from "./saturday"
+import { fitting } from "./tired"
 
-const { checkOut, sleep } = CONFIG
+const { checkOut, wakeToCheckOut } = CONFIG
 const night = fridayNight(world)
 /** Before anyone wakes that morning */
-const SATURDAY = DAY + sleep.wake.from - 5
+const SATURDAY = DAY + wakeToCheckOut.from - 5
 const dawn = at(night, SATURDAY)
 /** Those who go that day, and those who don't. */
 const goers = night.guests.filter(({ checksOut }) => checksOut === 1)
@@ -86,8 +87,9 @@ describe("a guest on their last morning", () => {
   it("isn't one who stays longer, or the same guest a day before", () => {
     expect(stayers).toHaveLength(1)
     const [stayer] = stayers
+    // They may go out for a while.
     for (const state of states)
-      expect(guestOf(state, stayer)?.plan).toBe("stay")
+      expect(isStayingOn(guestOf(state, stayer)!)).toBe(true)
     const friday = until(
       world,
       at(night, checkOut.from),
@@ -562,7 +564,9 @@ describe("a Saturday morning on which more goes on", () => {
     )
     const place = world.guestRooms[room].guestDestination
     const guests = dawn.guests.map((guest): Guest =>
-      guest.room === room ? { ...guest, place, doing: "standsBy" } : guest,
+      guest.room === room
+        ? fitting({ ...guest, place, doing: "standsBy" })
+        : guest,
     )
     const leaks = { [room]: { work: 0 } }
     const start = { ...dawn, guests, leaks }
@@ -644,8 +648,8 @@ describe("a guest who gets their room late", () => {
     const start = at(night, minutes)
     const guests = start.guests.map((guest): Guest => {
       if (guest.wasHere) return guest
-      const { doing: _, ...rest } = guest
-      void _
+      const { doing: _, abed: __, ...rest } = guest
+      void [_, __]
       const place = world.guestRooms[FREE].guestDestination
       return { ...rest, plan: "inspect", place }
     })

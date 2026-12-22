@@ -131,6 +131,7 @@ export type KindWordId =
   | "goodEvening"
   | "haveANiceDay"
   | "haveANiceEvening"
+  | "sleepWell"
   /** To a guest who stays, */
   | "enjoyYourStay"
   /** and to one who leaves for good. */

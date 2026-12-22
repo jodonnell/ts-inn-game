@@ -7,7 +7,7 @@ import {
   wayToDesk,
   type WayDown,
 } from "./beds"
-import { minutesAt, playStepAt } from "./clock"
+import { dayOf, MINUTES_PER_DAY, minutesAt, playStepAt } from "./clock"
 import type { Config } from "./config"
 import { doorTapOf, passageTowards } from "./doors"
 import { wrongIn } from "./faults"
@@ -19,7 +19,7 @@ import {
 } from "./intruding"
 import { isUpForLeak, spotForLeak } from "./leaks"
 import { trackMud, type Walked } from "./mud"
-import { dayOf, restingAt } from "./nights"
+import { restingAt } from "./meters"
 import { patienceOf } from "./personalities"
 import { shared } from "./shared"
 import type { GameState, Guest, Rising } from "./state"
@@ -200,9 +200,11 @@ const inspect = (
 ): Guest => {
   if (wrong === null) {
     const late = Math.max(0, today - guest.cameOn)
+    const { alarm } = guest
     return {
       ...{ ...guest, plan: "stay", looked: 0 },
       ...{ cameOn: guest.cameOn + late, checksOut: guest.checksOut + late },
+      ...(alarm !== undefined && { alarm: alarm + late * MINUTES_PER_DAY }),
     }
   }
   const looked = guest.looked + 1
@@ -342,7 +344,7 @@ const stepGuest = (
   const now = minutesAt(playStepAt(state) + 1, config)
   if (plan === "inspect" && room !== null) {
     const wrong = wrongIn(world, state, room)
-    return changeTo(inspect(guest, wrong, dayOf(now), config))
+    return changeTo(inspect(guest, wrong, dayOf(now, config), config))
   }
   if (isRising(guest.doing))
     return changeTo(rise(world, state, guest, guest.doing, config))
@@ -373,7 +375,8 @@ const stepGuest = (
     ...(way &&
       place === goal && {
         place: way.down,
-        doing: guest.doing === "toDesk" ? "working" : restingAt(guest, now),
+        doing:
+          guest.doing === "toDesk" ? "working" : restingAt(guest, now, config),
       }),
   }
   const { mud } = state

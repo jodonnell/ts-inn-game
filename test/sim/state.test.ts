@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
-import { soaked } from "@/src/sim/mud"
-import { randomBelow, seedRandom } from "@/src/sim/random"
+import { openingOf } from "@/src/sim/opening"
+import { seedRandom } from "@/src/sim/random"
 import { createGame } from "@/src/sim/state"
 import { isStuck } from "@/src/sim/walking"
 import { box, roomAt, type Point } from "@/src/sim/world"
@@ -15,8 +15,8 @@ describe("createGame", () => {
     expect(createGame(innWorld, { seed: 7, players: ["ann"] })).toEqual({
       step: 0,
       playFrom: 0,
-      // Drawn for when they wake, and for their mud
-      random: soaked(CONFIG, randomBelow(seedRandom(7), 2).random).random,
+      // After all that is drawn for the guests and their mud
+      random: openingOf(innWorld, seedRandom(7)).random,
       players: [{ id: "ann", place: starts[0] }],
       fixtures: {
         "bed-3": { done: true, work: 0 },
@@ -63,7 +63,14 @@ describe("createGame", () => {
           id: "soaked-guest",
           personality: "ordinary",
           ...{ cameOn: 0, checksOut: 1 },
-          night: { from: 0, until: expect.any(Number) as unknown },
+          trait: expect.any(String) as unknown,
+          // After a night without any sleep
+          tired: {
+            ...{ level: CONFIG.tiredness.full, at: CONFIG.startMinute },
+            ...{ rises: expect.any(Number) as unknown, isFalling: false },
+            falls: expect.any(Number) as unknown,
+          },
+          alarm: expect.any(Number) as unknown,
           place: inRoom("lobby", { x: 16000, y: 27520 }),
           plan: "wait",
           room: null,
@@ -73,8 +80,6 @@ describe("createGame", () => {
           looked: 0,
           wet: true,
           sinceMud: expect.any(Number) as unknown,
-          // One of the few who leave a patch in the hallway
-          hallMud: expect.any(Number) as unknown,
           waited: null,
           unanswered: 0,
         },

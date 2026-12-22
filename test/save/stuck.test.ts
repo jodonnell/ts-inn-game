@@ -13,6 +13,7 @@ import {
   type Place,
   type World,
 } from "@/src/sim/world"
+import { fitting } from "../sim/tired"
 
 /*
  * A save keeps places by room, and the room may have changed by the time it is
@@ -313,11 +314,12 @@ it("keeps whoever is in bed there, asleep or sitting up as they were woken", () 
   expect(sleepers.length).toBeGreaterThan(1)
   const [{ doing: _, ...first }, ...others] = sleepers
   void _
-  const guests = [{ ...first, doing: { upset: 3 }, woken: 1 }, ...others]
+  const upset = fitting({ ...first, doing: { upset: 3 }, woken: 1 })
+  const guests = [upset, ...others]
   expect(open(writeSave({ ...game, guests })).guests).toEqual(guests)
   // And whoever sits at their desk
   const { down } = wayToDesk(innWorld, first.room!)!
-  const up = { ...first, doing: "working", place: down } as const
+  const up = fitting({ ...first, doing: "working", place: down })
   const working = [up, ...others]
   expect(open(writeSave({ ...game, guests: working })).guests).toEqual(working)
 })

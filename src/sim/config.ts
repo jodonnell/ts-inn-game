@@ -16,6 +16,29 @@ export type Personality = Readonly<{
 
 export type PersonalityId = "easygoing" | "ordinary" | "hurried"
 
+/**
+ * What guests are like about sleep, in secret: nothing in the game may name it. See
+ * meters.ts.
+ */
+export type TraitId = "earlyBird" | "ordinary" | "nightOwl" | "partyAnimal"
+
+/** What a trait makes of somebody. */
+export type Trait = Readonly<{
+  /**
+   * From when on in the evening they tire faster, in minutes after midnight. It
+   * can be after the next one.
+   */
+  evening: number
+  /**
+   * By how much they get more tired in a minute awake, and less in one asleep. Each
+   * guest has rates of their own for good, drawn from these.
+   */
+  rises: TimeRange
+  falls: TimeRange
+  /** How tired they are, asleep, as the game starts. */
+  atStart: TimeRange
+}>
+
 /** From one time to just before another, or from so many minutes to so many. */
 export type TimeRange = Readonly<{ from: number; to: number }>
 
@@ -82,16 +105,35 @@ export type Config = Readonly<{
    * player who opens or shuts a door of it, or runs there, for each step of that.
    */
   noise: Readonly<{ door: number; runStep: number }>
+  /** What each secret trait makes of a guest: see meters.ts. */
+  traits: Readonly<Record<TraitId, Trait>>
+  /** How tired guests get, from 0 to `full`: see meters.ts. */
+  tiredness: Readonly<{
+    full: number
+    /** They go to bed once they are this tired, */
+    bedFrom: number
+    /** which they don't get to before their evening, but only up to this, */
+    byDay: number
+    /** and get up once they are only this tired. */
+    restedAt: number
+    /** Who was woken doesn't lie down again if they are no more tired than this. */
+    nearlyRestedAt: number
+    /** By how much more it rises each minute in the evening of their trait. */
+    evening: number
+    /** How much of it is left as they get up, as one night is better than another. */
+    sleptBadly: TimeRange
+  }>
   /**
-   * Between which times of day guests go to sleep and wake, in minutes after
-   * midnight: each at one of their own, drawn anew every day. Before noon they
-   * wake, and at midnight at the latest they sleep. The walk-in sleeps late on
-   * the first day, after a night in the storm. And whoever checks out is awake
-   * in time.
+   * When the day begins for guests, in minutes after midnight: after the last of
+   * them go to bed, and before the first get up. Until then it is still the day
+   * before to them.
    */
-  sleep: Readonly<
-    Record<"bed" | "wake" | "wakeLate" | "wakeToCheckOut", TimeRange>
-  >
+  newDay: number
+  /**
+   * Between which times the alarm of whoever checks out that day goes off, each at
+   * one of their own, in minutes after midnight.
+   */
+  wakeToCheckOut: TimeRange
   /**
    * On their last day, between which times of it guests go down to the desk, each
    * at one of their own, and by when they are to have checked out, in minutes
@@ -291,8 +333,8 @@ export type Config = Readonly<{
   answerSteps: number
   /**
    * From what time of day on something kind that a player says fits the
-   * morning, the afternoon and the evening, which goes on past midnight: see
-   * kindWords.ts.
+   * morning, the afternoon and the evening. Past midnight it is night, until the
+   * morning: see kindWords.ts.
    */
   kindWords: Readonly<{
     morningFrom: number
@@ -405,13 +447,41 @@ export const CONFIG: Config = {
   // Going in and shutting the door wakes them about every other time. Running is
   // as loud as a door for each second of it: 33% as well.
   noise: { door: 33, runStep: 2 },
-  // 9 PM to midnight, 6 to 11 AM, 11 AM to noon, and 6 to 8 AM
-  sleep: {
-    bed: { from: 21 * 60, to: 24 * 60 },
-    wake: { from: 6 * 60, to: 11 * 60 },
-    wakeLate: { from: 11 * 60, to: 12 * 60 },
-    wakeToCheckOut: { from: 6 * 60, to: 8 * 60 },
+  // In bed about an hour after their evening begins, and up around 6, 7, 9 and 10
+  // AM. Most sleep for 7 to 9 hours.
+  traits: {
+    earlyBird: {
+      evening: 20 * 60 + 15,
+      ...{ rises: { from: 57, to: 76 }, falls: { from: 160, to: 186 } },
+      atStart: { from: 11_000, to: 20_000 },
+    },
+    ordinary: {
+      evening: 21 * 60 + 50,
+      ...{ rises: { from: 57, to: 79 }, falls: { from: 160, to: 201 } },
+      atStart: { from: 20_000, to: 36_000 },
+    },
+    nightOwl: {
+      evening: 23 * 60 + 50,
+      ...{ rises: { from: 57, to: 79 }, falls: { from: 160, to: 201 } },
+      atStart: { from: 36_000, to: 52_000 },
+    },
+    partyAnimal: {
+      evening: 24 * 60 + 50,
+      ...{ rises: { from: 57, to: 79 }, falls: { from: 160, to: 201 } },
+      atStart: { from: 47_000, to: 63_000 },
+    },
   },
+  // 1000 to a percent. A night takes about 8 hours, and half an hour more for
+  // somebody who has been up all of the last one.
+  tiredness: {
+    ...{ full: 100_000, bedFrom: 95_000, byDay: 90_000 },
+    // An hour or so before they would get up
+    ...{ restedAt: 10_000, nearlyRestedAt: 20_000 },
+    ...{ evening: 300, sleptBadly: { from: 0, to: 8_000 } },
+  },
+  // 4 AM, and 6 to 8 AM
+  newDay: 4 * 60,
+  wakeToCheckOut: { from: 6 * 60, to: 8 * 60 },
   // From 8 to 10:45 AM, which are 100 seconds, and by 11
   checkOut: { from: 8 * 60, to: 10 * 60 + 45, until: 11 * 60 },
   // 13 to 38 seconds, 1 to 2 minutes, and about 1: most of the day at the desk

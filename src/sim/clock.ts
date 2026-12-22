@@ -67,6 +67,13 @@ export const minutesAt = (
   startMinute + (step * MINUTES_PER_DAY) / stepsPerDay
 
 /**
+ * Which day it is to those who are up, counted from the one the game starts on,
+ * which is 0. Past midnight it is still the same one, until `newDay`.
+ */
+export const dayOf = (now: number, { newDay }: Config): number =>
+  Math.floor((now - newDay) / MINUTES_PER_DAY)
+
+/**
  * The time of day in minutes after midnight, with any part of a minute. The
  * step may be between two steps, for a picture that is.
  */

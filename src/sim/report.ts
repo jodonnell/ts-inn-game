@@ -1,11 +1,10 @@
 import { billOf } from "./checkingOut"
-import { minutesAt, playStepAt } from "./clock"
+import { dayOf, minutesAt, playStepAt } from "./clock"
 import { CONFIG, type Config } from "./config"
 import type { ChoiceId, LineId } from "./dialogue"
 import { leftUndoneIn } from "./faults"
 import type { PlayerInput } from "./input"
 import { isDripping } from "./leaks"
-import { dayOf } from "./nights"
 import type { GameState, Player, Report } from "./state"
 import { isStayingOn, stayOf } from "./stays"
 import { toldTo } from "./talking"
@@ -14,7 +13,7 @@ import type { World } from "./world"
 /** How it all went, as things are now. */
 const reportOn = (world: World, state: GameState, config: Config): Report => {
   const guest = state.guests.find(({ wasHere }) => !wasHere)
-  const today = dayOf(minutesAt(playStepAt(state), config))
+  const today = dayOf(minutesAt(playStepAt(state), config), config)
   const leftWith = (what: "room" | "bin") =>
     Object.keys(world.guestRooms).filter(
       (room) => leftUndoneIn(world, state, room, today) === what,

@@ -11,6 +11,7 @@ import { middleOf, type Place } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 import { at, DAY, HOUR } from "./saturday"
 import { towelsOf } from "./towelsOf"
+import { awakeSince, outOfBed } from "./tired"
 
 const ROOM = "room-3"
 const ID = "pat"
@@ -31,8 +32,8 @@ const gameWith = (
   )!
   void _
   const guest: Guest = {
-    ...{ ...sleeper, id: ID, plan: "goOut", place: HERE },
-    night: { from: 2 * DAY - HOUR, until: 2 * DAY + 7 * HOUR },
+    ...{ ...outOfBed(sleeper), id: ID, plan: "goOut", place: HERE },
+    ...awakeSince(minutes),
     ...change,
   }
   const hasKey = guest.plan !== "leave" && guest.room !== null
@@ -340,6 +341,7 @@ describe("what is said", () => {
   const MORNING = ["goodMorning", "haveANiceDay"]
   const AFTERNOON = ["goodAfternoon", "haveANiceDay"]
   const EVENING = ["goodEvening", "haveANiceEvening"]
+  const NIGHT = ["goodEvening", "sleepWell"]
   const { morningFrom, afternoonFrom, eveningFrom } = CONFIG.kindWords
   it.each([
     ["morning", afternoonFrom - HOUR, MORNING],
@@ -354,11 +356,19 @@ describe("what is said", () => {
       expect(said({ plan })).toEqual(new Set([...words, "safeTravels"]))
   })
 
+  it("fits who is up after midnight, and wishes nobody who leaves a good sleep", () => {
+    const said = (change: Partial<Guest>) =>
+      new Set(wordsSaid(gameWith({ ann: HERE }, change, DAY + HOUR), 6))
+    expect(said({})).toEqual(new Set([...NIGHT, "enjoyYourStay"]))
+    for (const plan of ["bringKey", "leave"] as const)
+      expect(said({ plan })).toEqual(new Set(["goodEvening", "safeTravels"]))
+  })
+
   it.each([
-    ["morning", DAY + morningFrom, EVENING, MORNING],
+    ["morning", DAY + morningFrom, NIGHT, MORNING],
     ["afternoon", afternoonFrom, MORNING, AFTERNOON],
     ["evening", eveningFrom, AFTERNOON, EVENING],
-    ["night still", DAY, EVENING, EVENING],
+    ["night", DAY, EVENING, NIGHT],
   ])("changes to the %s right on time", (_, minutes, before, after) => {
     const start = gameWith({ ann: HERE }, {}, minutes)
     /** All they could say at a time so many steps later. */

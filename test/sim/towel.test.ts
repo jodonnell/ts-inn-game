@@ -19,6 +19,7 @@ import { saidOut } from "./heard"
 import { Person, type Script, type Target } from "./play"
 import { at, DAY, HOUR } from "./saturday"
 import { towelsOf } from "./towelsOf"
+import { asleepSince, awakeSince, outOfBed } from "./tired"
 
 const { playerHalfSize: half } = CONFIG
 const PRESS: PlayerInput = {
@@ -76,8 +77,8 @@ const wanting = (...somebody: Somebody[]): GameState => {
       guests: game.guests
         .filter(({ wasHere }) => wasHere)
         .map((guest) => ({
-          ...{ ...guest, doing: "reading", busyUntil: DAY },
-          night: { from: 23 * HOUR, until: DAY + 7 * HOUR },
+          ...{ ...outOfBed(guest), doing: "reading", busyUntil: DAY },
+          ...awakeSince(8 * HOUR),
         })),
     },
     10 * HOUR,
@@ -325,10 +326,7 @@ describe("a towel that takes too long", () => {
   })
 
   it("also counts for one who is out, or asleep", () => {
-    const asleep = {
-      doing: "sleeping",
-      night: { from: 0, until: DAY },
-    } as const
+    const asleep = asleepSince(10 * HOUR)
     const start = withGuest(askedAgo(wanting(), LATE), asleep)
     expect(guestOf(step(start)).lateTowel).toBe(true)
     const { doing: _, ...up } = guestOf(askedAgo(wanting(), LATE))
@@ -401,7 +399,7 @@ describe("bringing a towel to who asked for one", () => {
 
   it("is laying it on the bed of one who sleeps, who sleeps on", () => {
     const start = withGuest(wanting(withTowel(BY_BED)), {
-      ...{ doing: "sleeping", night: { from: 0, until: DAY } },
+      ...asleepSince(10 * HOUR),
     })
     expect(tapOf(start)?.kind).toBe("leaveTowel")
     const after = isBrought(start)
@@ -473,8 +471,7 @@ describe("bringing a towel to who asked for one", () => {
       const { beside } = wayToBed(world, SHUT, room, from, CONFIG)!
       const guest = {
         ...{ room, place: spotInBed(bedOf(world, room)!, 0) },
-        doing: "sleeping" as const,
-        night: { from: 0, until: DAY },
+        ...asleepSince(10 * HOUR),
       }
       isBrought(withGuest(wanting(withTowel(beside)), guest))
     }

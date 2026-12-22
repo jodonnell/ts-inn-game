@@ -1,9 +1,8 @@
 import { beforeUpset, isAtDesk, isInBed, isRising } from "./beds"
-import { minutesAt, playStepAt, stepsIn } from "./clock"
+import { dayOf, minutesAt, playStepAt, stepsIn } from "./clock"
 import type { Config } from "./config"
 import { DIALOGUE, type LineId, type PromiseId } from "./dialogue"
 import { isLeftUndone } from "./faults"
-import { dayOf } from "./nights"
 import { brokenFrom, isFixedAtOnce, mostLeaked } from "./promises"
 import { shared } from "./shared"
 import type { Doing, GameState, Guest, LeakState } from "./state"
@@ -76,7 +75,7 @@ const called = ({ says: _, ...guest }: Guest, busyUntil: number): Guest => {
   }
 }
 
-/** One who was called for nothing. In bed they do what fits the hour. */
+/** One who was called for nothing. In bed they sleep again if they did before. */
 const sentBack = ({ busyUntil: _, ...guest }: Guest): Guest => {
   void _
   const { doing } = guest
@@ -142,7 +141,12 @@ const beforeLeak = (
   const now = minutesAt(playStepAt({ step: step + 1, playFrom }), config)
   const isWithin = (tiles: number) =>
     isSomebodyWithin(world, around, leak, tiles, config)
-  const isToMakeUp = isLeftUndone(world, around, leak.before, dayOf(now))
+  const isToMakeUp = isLeftUndone(
+    world,
+    around,
+    leak.before,
+    dayOf(now, config),
+  )
   if (!isUpForLeak(guest.doing)) {
     const isDue = isToMakeUp && isWithin(upTiles)
     const until = Math.floor(now) + waitMinutes

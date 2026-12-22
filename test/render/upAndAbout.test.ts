@@ -20,6 +20,7 @@ import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { buildWorld, type Sleeper } from "@/src/sim/world"
 import { shownIn } from "./looking"
+import { asleepSince, asleepUntil } from "../sim/tired"
 
 const someone: Sleeper = { personality: "ordinary", cameOn: -1, checksOut: 1 }
 /** One room is as its plan is, and two share the other, which is built otherwise. */
@@ -50,7 +51,7 @@ const startIn = (room: string): GameState => {
     // Whoever shares the bed sleeps on. Who came that day doesn't go out.
     guests: game.guests.map((guest): Guest => ({
       ...{ ...guest, cameOn: 0 },
-      night: { from: 0, until: guest.id === id ? WAKES : 2 * WAKES },
+      ...(guest.id === id ? asleepUntil(WAKES) : asleepSince(WAKES)),
     })),
   }
 }

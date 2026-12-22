@@ -279,7 +279,7 @@ describe("which game it is", () => {
   it("is the saved one if it goes on, where it was, once both are ready", async () => {
     const begun = createGame(innWorld, { seed: 5, players: ["p1", "p2"] })
     const state = {
-      ...{ ...begun, step: 900, playFrom: 390 },
+      ...{ ...begun, step: 900, playFrom: 890 },
       players: [begun.players[0], { ...begun.players[1], away: true as const }],
       keys: { ...begun.keys, "room-3": { kind: "player", id: "p2" } as const },
     }
@@ -302,7 +302,7 @@ describe("which game it is", () => {
         ...{ ...guest, unanswered: expect.any(Number) as number },
       }))
       expect(now).toEqual({
-        ...{ ...begun, step, playFrom: 390, keys: state.keys, guests },
+        ...{ ...begun, step, playFrom: 890, keys: state.keys, guests },
       })
       expect(idOf(each.view())).toBe(from.game)
     }

@@ -16,11 +16,13 @@ import {
 } from "@/src/sim/state"
 import { happinessOf } from "@/src/sim/stays"
 import { isSaidBy } from "@/src/sim/talking"
+import { bedtimeOf } from "@/src/sim/meters"
 import { tick } from "@/src/sim/tick"
 import { roomAt, type Place } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
-import { at, DAY, HOUR, minutesOf } from "./saturday"
+import { at, HOUR, minutesOf } from "./saturday"
 import { towelsOf } from "./towelsOf"
+import { asleepSince, awakeSince, outOfBed } from "./tired"
 
 const ROOM = "room-3"
 const ID = "pat"
@@ -51,9 +53,9 @@ const gameWith = (
   )!
   void _
   const guest: Guest = {
-    ...{ ...sleeper, id: ID, plan: "stay", place: guestDestination },
+    ...{ ...outOfBed(sleeper), id: ID, plan: "stay", place: guestDestination },
     ...{ cameOn: 0, checksOut: 2, busyUntil: minutes + 3 * HOUR },
-    night: { from: DAY - HOUR, until: DAY + 7 * HOUR },
+    ...awakeSince(minutes),
     ...change,
   }
   return {
@@ -335,15 +337,15 @@ describe("who isn't angry as a player comes in", () => {
   })
 
   it("is one who sleeps", () => {
-    const night = { from: 0, until: DAY }
-    const asleep = { ...IN_BED, doing: "sleeping", night } as const
+    const asleep = { ...IN_BED, ...asleepSince(12 * HOUR) }
     expect(isQuietAs(gameWith(places, asleep))).toBe(true)
   })
 
   it("is one who sits up as they were woken, who has words of their own", () => {
-    const night = { from: 0, until: DAY }
+    const { doing: _, ...abed } = asleepSince(12 * HOUR)
+    void _
     const says = { line: "getOut", since: 1 } as const
-    const woken = { ...IN_BED, night, doing: { upset: 0 }, woken: 1, says }
+    const woken = { ...IN_BED, ...abed, doing: { upset: 0 }, woken: 1, says }
     expect(isQuietAs(gameWith(places, woken))).toBe(true)
   })
 
@@ -561,8 +563,10 @@ describe("what comes due while a guest is angry", () => {
     ["in bed", IN_BED],
     ["at their desk", AT_DESK],
   ])("has them sleep at night once they are alone: %s", (_, change) => {
-    const night = { from: 22 * HOUR, until: DAY + 7 * HOUR }
-    const late = angry({ ...change, night }, 22 * HOUR - 10)
+    const { tired } = awakeSince(12 * HOUR)
+    const { trait } = guestOf(gameWith({}))
+    const bed = bedtimeOf({ trait, tired }, CONFIG)
+    const late = angry({ ...change, tired }, bed - 10)
     const kept = run(late, stepsIn(HOUR, CONFIG))
     expect(isUpset(guestOf(kept))).toBe(true)
     const states = statesUntil(leave(kept), (state) => isAsleep(guestOf(state)))

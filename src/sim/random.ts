@@ -1,3 +1,5 @@
+import type { TimeRange } from "./config"
+
 /*
  * Seeded random numbers (mulberry32). The generator is one whole number kept in
  * the game state: each draw returns its value and the number to keep next.
@@ -22,4 +24,13 @@ export const randomBelow = (
   bits ^= bits + Math.imul(bits ^ (bits >>> 7), bits | 61)
   const drawn = (bits ^ (bits >>> 14)) >>> 0
   return { value: Math.floor((drawn / RANGE) * max), random: next }
+}
+
+/** Draws a whole number from a range, such as a time. */
+export const numberIn = (
+  { from, to }: TimeRange,
+  random: number,
+): { value: number; random: number } => {
+  const drawn = randomBelow(random, to - from)
+  return { value: from + drawn.value, random: drawn.random }
 }

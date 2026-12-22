@@ -19,7 +19,8 @@ import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import type { Place } from "@/src/sim/world"
-import { at, DAY, HOUR } from "../sim/saturday"
+import { at, HOUR } from "../sim/saturday"
+import { awakeSince, outOfBed } from "../sim/tired"
 
 const ROOM = "room-3"
 const ID = "pat"
@@ -45,8 +46,8 @@ const walkedInOn = (change: Partial<Guest>) => {
   )!
   void _
   const guest: Guest = {
-    ...{ ...sleeper, id: ID, plan: "stay", busyUntil: 15 * HOUR },
-    ...{ checksOut: 2, night: { from: DAY - HOUR, until: DAY + HOUR } },
+    ...{ ...outOfBed(sleeper), id: ID, plan: "stay", busyUntil: 15 * HOUR },
+    ...{ checksOut: 2, ...awakeSince(12 * HOUR) },
     ...change,
   }
   const start: GameState = {

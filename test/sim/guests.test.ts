@@ -21,6 +21,7 @@ import { lyingOnly } from "./lying"
 // One room between the desk and all others, for steps that are easy to count
 import { innBefore as innWorld } from "./oldHallway"
 import { inRoom, isInBedOf } from "../places"
+import { wornOut } from "./tired"
 
 const { desk, guestRooms } = innWorld
 const { "room-3": one, "room-1": two } = guestRooms
@@ -31,7 +32,7 @@ const gus: Guest = {
   personality: "ordinary",
   cameOn: 0,
   checksOut: 1,
-  night: { from: 0, until: 11 * 60 },
+  ...{ trait: "ordinary", ...wornOut },
   place: desk,
   plan: "walk",
   room: "room-3",
@@ -569,7 +570,11 @@ describe("a guest moved to another room", () => {
       ...asBefore,
       plan: "stay",
       moved: true,
-      doing: "sleeping",
+      ...{ doing: "sleeping", abed: true },
+      tired: {
+        ...{ ...gus.tired, isFalling: true },
+        at: expect.any(Number) as unknown,
+      },
     })
   })
 

@@ -1,0 +1,173 @@
+import { isAsleep } from "./beds"
+import { MINUTES_PER_DAY, minutesAt, playStepAt } from "./clock"
+import type { Config, TimeRange, TraitId } from "./config"
+import { numberIn, randomBelow } from "./random"
+import { shared } from "./shared"
+import type { GameState, Guest } from "./state"
+
+/*
+ * What goes on inside guests, which players never see a number of: how tired they
+ * are. It rises while they are awake, faster from the evening of their trait on,
+ * and falls while they sleep, at rates of their own. By day it stays a little below
+ * what sends them to bed, so that even after a short night they get through it. So
+ * each goes to bed and gets up at hours that fit them, a little different each day.
+ *
+ * A meter is kept as how high it was at some time and how it goes on from there.
+ * So the state only changes as they fall asleep or wake.
+ */
+
+/** By how much a meter goes up in a minute while it rises, and down while it falls. */
+export type Rates = Readonly<{ rises: number; falls: number }>
+
+/**
+ * How high something in a guest was at a time, in whole minutes since the game's
+ * first midnight, and which way it goes from then on, at rates that stay theirs.
+ */
+export type Meter = Rates &
+  Readonly<{ level: number; at: number; isFalling: boolean }>
+
+/** The rates that a guest has for good, drawn from what is usual for them. */
+export const ratesIn = (
+  { rises, falls }: Readonly<Record<keyof Rates, TimeRange>>,
+  random: number,
+): Readonly<{ rates: Rates; random: number }> => {
+  const up = numberIn(rises, random)
+  const down = numberIn(falls, up.random)
+  return { rates: { rises: up.value, falls: down.value }, random: down.random }
+}
+
+/** How high a meter is at some time: from nothing to all of it. */
+export const levelAt = (
+  { level, at, rises, falls, isFalling }: Meter,
+  now: number,
+  full: number,
+): number => {
+  const minutes = Math.max(0, Math.floor(now) - at)
+  return Math.min(
+    full,
+    Math.max(0, level + (isFalling ? -falls : rises) * minutes),
+  )
+}
+
+type Someone = Pick<Guest, "trait" | "tired">
+
+/**
+ * How many of the whole minutes between two times are in somebody's evening,
+ * which goes on until the next day begins.
+ */
+const eveningMinutes = (
+  { trait }: Someone,
+  from: number,
+  to: number,
+  { traits, newDay }: Config,
+): number => {
+  let minutes = 0
+  const first = Math.floor(from / MINUTES_PER_DAY) - 1
+  for (let day = first; day * MINUTES_PER_DAY < to; day += 1) {
+    const midnight = day * MINUTES_PER_DAY
+    const begins = Math.max(from, midnight + traits[trait].evening)
+    const ends = Math.min(to, midnight + MINUTES_PER_DAY + newDay)
+    minutes += Math.max(0, ends - begins)
+  }
+  return minutes
+}
+
+/** How tired somebody is, if they go on as they are: asleep, or awake. */
+export const tirednessAt = (
+  guest: Someone,
+  now: number,
+  config: Config,
+): number => {
+  const { tired } = guest
+  const { full, byDay, evening } = config.tiredness
+  if (tired.isFalling) return levelAt(tired, now, full)
+  const minutes = eveningMinutes(guest, tired.at, Math.floor(now), config)
+  const day = levelAt(tired, now - minutes, Math.max(tired.level, byDay))
+  return Math.min(full, day + (tired.rises + evening) * minutes)
+}
+
+/** When somebody who is awake will go to bed, in whole minutes. */
+export const bedtimeOf = (guest: Someone, config: Config): number => {
+  const { at } = guest.tired
+  // They only get more tired, and nobody stays up for two days.
+  let [early, late] = [at, at + 2 * MINUTES_PER_DAY]
+  while (early < late) {
+    const middle = Math.floor((early + late) / 2)
+    const isTired =
+      tirednessAt(guest, middle, config) >= config.tiredness.bedFrom
+    if (isTired) late = middle
+    else early = middle + 1
+  }
+  return late
+}
+
+/**
+ * The guests at the end of a step. How tired each is goes the other way from when
+ * they fall asleep on, and from when they wake.
+ */
+export const turnMeters = (
+  { step, playFrom, guests }: Pick<GameState, "step" | "playFrom" | "guests">,
+  config: Config,
+): GameState["guests"] => {
+  const now = minutesAt(playStepAt({ step, playFrom }), config)
+  return shared(
+    guests,
+    guests.map((guest) => {
+      const isFalling = isAsleep(guest)
+      if (isFalling === guest.tired.isFalling) return guest
+      const level = tirednessAt(guest, now, config)
+      const at = Math.floor(now)
+      const tired = { ...guest.tired, level, at, isFalling }
+      return { ...guest, tired, ...(isFalling && { abed: true as const }) }
+    }),
+  )
+}
+
+/**
+ * Whether somebody in the middle of their sleep has had enough of it to get up.
+ * Who was woken needn't be quite as rested as who sleeps on.
+ */
+export const isRested = (
+  guest: Someone,
+  now: number,
+  config: Config,
+): boolean => {
+  const { restedAt, nearlyRestedAt } = config.tiredness
+  const enough = guest.tired.isFalling ? restedAt : nearlyRestedAt
+  return tirednessAt(guest, now, config) <= enough
+}
+
+/**
+ * What a guest does in bed now if nobody bothers them. Who has got up to check
+ * out stays up, however tired.
+ */
+export const restingAt = (
+  guest: Someone & Pick<Guest, "abed" | "checkOutAt">,
+  now: number,
+  config: Config,
+): "sleeping" | "reading" => {
+  if (guest.checkOutAt !== undefined) return "reading"
+  const isTired = tirednessAt(guest, now, config) >= config.tiredness.bedFrom
+  return guest.abed || isTired ? "sleeping" : "reading"
+}
+
+/**
+ * A secret trait for each of so many guests, drawn for the game. Nobody has the
+ * same one as another before each is somebody's.
+ */
+export const traitsFor = (
+  count: number,
+  drawnBefore: number,
+  { traits: all }: Config,
+): Readonly<{ traits: readonly TraitId[]; random: number }> => {
+  let random = drawnBefore
+  const traits: TraitId[] = []
+  let left: TraitId[] = []
+  while (traits.length < count) {
+    if (left.length === 0) left = Object.keys(all) as TraitId[]
+    const drawn = randomBelow(random, left.length)
+    random = drawn.random
+    traits.push(...left.splice(drawn.value, 1))
+  }
+  return { traits, random }
+}

@@ -1,9 +1,8 @@
 import { withBedUnmade } from "./beds"
-import { MINUTES_PER_DAY, minutesAt, playStepAt } from "./clock"
+import { dayOf, MINUTES_PER_DAY, minutesAt, playStepAt } from "./clock"
 import { CONFIG, type Config } from "./config"
 import { headOut } from "./days"
 import { keyCarriedBy } from "./keys"
-import { dayOf } from "./nights"
 import { patienceOf } from "./personalities"
 import { shared } from "./shared"
 import type { GameState, Guest, KeyHolder } from "./state"
@@ -86,10 +85,10 @@ const unansweredAfter = (
   { id, answer, unanswered }: Guest,
   { players }: Pick<GameState, "players">,
   now: number,
-  { checkOut }: Config,
+  config: Config,
 ) => {
   const isSeenTo = isTalkedTo(players, id) || answer === "told"
-  const end = dayOf(now) * MINUTES_PER_DAY + checkOut.until
+  const end = dayOf(now, config) * MINUTES_PER_DAY + config.checkOut.until
   return isSeenTo && now < end ? 0 : unanswered + 1
 }
 

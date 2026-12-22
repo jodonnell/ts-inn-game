@@ -698,3 +698,13 @@ The plan is `list4.md`.
 
 - Three of the first four guests check out on the second morning, and nobody new comes, so their routines are mostly seen
   for a day. Should new guests arrive? Default: not in this plan.
+- (1) Early birds sleep from about 9:30 PM to 6 AM, ordinary guests from 11 to 7, night owls from 1 to 9 and party animals from 2 to
+  10, for 7 to 9 hours. Each has rates of their own, and no two nights leave them quite as rested. Default: so.
+- (1) Traits are dealt anew for each game, so with five guests one of the four comes twice. Default: so.
+- (1) The walk-in falls asleep at once in a room that is ready, for about 8 and a half hours: until 2 PM. Default: so.
+- (1) An alarm wakes who checks out between 6 and 8 AM, so night owls and party animals have only 4 to 7 hours before it.
+  Default: so.
+- (1) By day tiredness stops a little short of what sends them to bed, so that nobody is in bed at 6 PM after a short night.
+  Should they nap instead? Default: no.
+- (1) To guests a day lasts until 4 AM. Past midnight a player's kind words are "Sleep well!". Default: so.
+- (1) SAVE_VERSION 40 and VERSION 51. Default: so.

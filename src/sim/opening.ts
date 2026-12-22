@@ -1,14 +1,16 @@
 import { BED_SIDES, spotInBed } from "./beds"
+import { MINUTES_PER_DAY } from "./clock"
 import { CONFIG, type Config, type TimeRange } from "./config"
 import { walkTowards } from "./guests"
+import { ratesIn, traitsFor } from "./meters"
 import { soaked, trackMud } from "./mud"
-import { firstNight } from "./nights"
+import { numberIn } from "./random"
 import type { GameState, Guest } from "./state"
 import { roomAt, type Place, type World } from "./world"
 import { insideFrontDoor, turnAtDesk } from "./ways"
 
-/** A guest before it is drawn until when they sleep. */
-type Someone = Omit<Guest, "night">
+/** A guest before it is drawn what they are like in secret. */
+type Someone = Omit<Guest, "trait" | "tired" | "alarm">
 
 /** Those who have slept in their rooms all night, and still do. */
 const sleepersIn = ({ rooms, guestRooms }: World): readonly Someone[] =>
@@ -26,6 +28,7 @@ const sleepersIn = ({ rooms, guestRooms }: World): readonly Someone[] =>
         place: spotInBed(bed, side),
         plan: "stay" as const,
         doing: "sleeping" as const,
+        abed: true as const,
         wasHere: true as const,
         room,
         asked: false,
@@ -96,23 +99,36 @@ const walkedIn = (
 /**
  * The guests who are there when a game starts, the walk-in and whoever is
  * asleep, the mud on the floor, and the random numbers after those drawn for
- * when each wakes and for the mud.
+ * what each is like, how tired they are, and the mud. The walk-in hasn't slept
+ * all night, and couldn't be more tired.
  */
 export const openingOf = (
   world: World,
   seeded: number,
   config = CONFIG,
 ): Pick<GameState, "guests" | "mud" | "random"> => {
-  const { wake, wakeLate } = config.sleep
-  let random = seeded
-  const withNight = (guest: Someone, range: TimeRange): Guest => {
-    const drawn = firstNight(range, random)
-    random = drawn.random
-    return { ...guest, night: drawn.night }
-  }
+  const { tiredness, wakeToCheckOut, startMinute } = config
   const [start = world.desk] = wayIn(world)
-  const dry = withNight(walkInAt(start), wakeLate)
-  const sleepers = sleepersIn(world).map((guest) => withNight(guest, wake))
+  const all = [walkInAt(start), ...sleepersIn(world)]
+  const { traits, random: afterTraits } = traitsFor(all.length, seeded, config)
+  let random = afterTraits
+  const draw = (range: TimeRange) => {
+    const drawn = numberIn(range, random)
+    random = drawn.random
+    return drawn.value
+  }
+  const [dry, ...sleepers] = all.map((guest, index): Guest => {
+    const trait = traits[index]
+    const isFalling = guest.abed === true
+    const { rates, random: next } = ratesIn(config.traits[trait], random)
+    random = next
+    const level = isFalling
+      ? draw(config.traits[trait].atStart)
+      : tiredness.full
+    const alarm = guest.checksOut * MINUTES_PER_DAY + draw(wakeToCheckOut)
+    const tired = { level, at: startMinute, isFalling, ...rates }
+    return { ...guest, trait, tired, alarm }
+  })
   const rained = soaked(config, random)
   const { guest, mud } = walkedIn(world, { ...dry, ...rained.soaked }, config)
   return { guests: [guest, ...sleepers], mud, random: rained.random }

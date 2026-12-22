@@ -15,12 +15,16 @@ import {
 import { buildWorld, middleOf } from "@/src/sim/world"
 import { inRoom } from "../places"
 import { towelsOf } from "./towelsOf"
+import { fitting } from "./tired"
 
 const game = createGame(innWorld, { seed: 1, players: ["ann", "bob"] })
 const [ann, bob] = game.players
 const guest: Guest = {
   ...{ ...game.guests[0], plan: "walk", room: "room-3", waited: 7 },
 }
+const sleeper = game.guests.find(({ doing }) => doing === "sleeping")!
+/** The rates that such a guest can have. */
+const OWN = CONFIG.traits[guest.trait]
 const MUD = {
   id: "mud-9-soaked-guest",
   ...inRoom("hallway", { x: 30_000, y: 25_000 }),
@@ -221,7 +225,7 @@ describe("stateOf", () => {
       ...{ ...guest, plan: "stay", doing: "sleeping", wrong: "bed" },
       place: innWorld.guestRooms["room-3"].guestDestination,
     }
-    const staying = { ...state, guests: [asleep] }
+    const staying = { ...state, guests: [fitting(asleep as Guest)] }
     expect(read(copy(staying))).toEqual(staying)
   })
 
@@ -565,15 +569,42 @@ describe("stateOf", () => {
     ["a guest neither wet nor dry", withGuest({ wet: null })],
     ["a guest disturbed by half", withGuest({ disturbed: false })],
     ["a guest ignored by half", withGuest({ ignored: false })],
+    ["a guest of no known trait", withGuest({ trait: "sleepy" })],
+    ["a guest who never tires", withGuest({ tired: undefined })],
+    ...[
+      { level: CONFIG.tiredness.full + 1 },
+      ...[{ level: -1 }, { level: 0.5 }],
+      // Later than it is
+      { at: 24 * 60 },
+      // Slower or faster than anybody of their trait
+      { rises: OWN.rises.from - 1 },
+      { rises: OWN.rises.to },
+      { falls: OWN.falls.from - 1 },
+      { falls: OWN.falls.to },
+      { isFalling: 1 },
+    ].map(
+      (tired) =>
+        [
+          `a guest who can't be this tired: ${JSON.stringify(tired)}`,
+          withGuest({ tired: { ...guest.tired, ...tired } }),
+        ] satisfies [string, unknown],
+    ),
+    ["a guest who sleeps on their way", withGuest({ abed: true })],
     [
-      "a guest who wakes before they sleep",
-      withGuest({ night: { from: 600, until: 600 } }),
+      "a guest who rests though they are awake",
+      withGuest({ tired: { ...guest.tired, isFalling: true } }),
     ],
-    [
-      "a guest who wakes at no whole minute",
-      withGuest({ night: { from: 0, until: 0.5 } }),
-    ],
-    ["a guest who never sleeps", withGuest({ night: undefined })],
+    ...[
+      ["tires though they sleep", { tired: guest.tired }],
+      ["is up though they sleep", { abed: undefined }],
+    ].map(
+      ([what, change]) =>
+        [
+          `a guest who ${what as string}`,
+          { guests: [{ ...sleeper, ...(change as object) }] },
+        ] satisfies [string, unknown],
+    ),
+    ["a guest whose alarm is at no whole minute", withGuest({ alarm: 0.5 })],
     ["a guest woken no times", withGuest({ woken: 0 })],
     [
       "a guest who sits up in bed for longer than anyone does",
@@ -793,7 +824,7 @@ describe("a guest up and about in their room", () => {
   const withThem = (change: Partial<Guest>, more: Partial<GameState> = {}) => ({
     ...{ ...start, ...more },
     guests: start.guests.map((each) =>
-      each === staying ? { ...each, ...change } : each,
+      each === staying ? fitting({ ...each, ...change }) : each,
     ),
   })
   const isTaken = (data: GameState, world = realInn) =>
@@ -870,10 +901,10 @@ describe("a guest up and about in their room", () => {
     const { interiorEntrance: place } = realInn.guestRooms[other.room!]
     const toDoor = { rises: 1, from: "bed", then: "toDoor" } as const
     for (const doing of ["toDoor", "atDoor", "standsBy", toDoor] as const) {
-      const guests = [{ ...other, doing, place }]
+      const guests = [fitting({ ...other, doing, place })]
       expect(isTaken({ ...start, guests, keys: noKeys })).toBe(false)
     }
-    const guests = [{ ...other, doing: "toBed" as const, place }]
+    const guests = [fitting({ ...other, doing: "toBed", place })]
     expect(isTaken({ ...start, guests, keys: noKeys })).toBe(true)
   })
   const noKeys = Object.fromEntries(
@@ -915,7 +946,7 @@ describe("a promise about a leak, in a state from outside", () => {
   const withThem = (change: Partial<Guest>, talk = false): GameState => ({
     ...{ ...start, step: 200, leaks: { [room]: { work: 0 } } },
     guests: start.guests.map((each) =>
-      each.room === room ? { ...each, ...waiting, ...change } : each,
+      each.room === room ? fitting({ ...each, ...waiting, ...change }) : each,
     ),
     players: start.players.map((player) => ({
       ...player,
@@ -996,7 +1027,7 @@ describe("the phone, in a state from outside", () => {
   const rings = { by: caller.id, since: 5 }
   const line = { guest: caller.id, line: "asksForTowel", since: 5 } as const
   const [one, two] = start.players
-  const awake = { ...caller, doing: "reading" } as const
+  const awake = fitting({ ...caller, doing: "reading" } as const)
   const base: GameState = {
     ...{ ...start, step: 20, phone: { ...start.phone, day, calls } },
     guests: start.guests.map((each) => (each === caller ? awake : each)),
@@ -1006,7 +1037,7 @@ describe("the phone, in a state from outside", () => {
   const withCaller = (change: object, from: GameState = base) => ({
     ...from,
     guests: from.guests.map((each) =>
-      each === awake ? { ...each, ...change } : each,
+      each === awake ? fitting({ ...each, ...change }) : each,
     ),
   })
   const wants = { what: "towel", since: 20 }
@@ -1052,7 +1083,7 @@ describe("the phone, in a state from outside", () => {
       {
         ...withPhone({}),
         guests: start.guests.map((each) =>
-          each.wasHere ? { ...each, doing: "reading" } : each,
+          each.wasHere ? fitting({ ...each, doing: "reading" }) : each,
         ),
         players: [
           { ...one, talk: line },
@@ -1088,7 +1119,7 @@ describe("towels from the closet, in a state from outside", () => {
     ...{ ...start, step: late + 20 },
     guests: start.guests.map((each) =>
       each.id === id
-        ? { ...each, doing: "reading", calledOn: 0, ...change }
+        ? fitting({ ...each, doing: "reading", calledOn: 0, ...change })
         : each,
     ),
   })

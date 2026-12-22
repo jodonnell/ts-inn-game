@@ -40,6 +40,7 @@ import { deepFreeze, frozenTick } from "./frozen"
 import { lyingOnly } from "./lying"
 import { innBefore } from "./oldHallway"
 import { inRoom } from "../places"
+import { asleepSince, wornOut } from "./tired"
 
 const size = { y: 0, width: 60000, height: 60000 }
 /** The den is to the right of the hall, with a gap. */
@@ -108,7 +109,7 @@ const gus: Guest = {
   personality: "ordinary",
   cameOn: 0,
   checksOut: 1,
-  night: { from: 0, until: 11 * 60 },
+  ...{ trait: "ordinary", ...wornOut },
   place: inHall(31000, 28000),
   plan: "wait",
   room: null,
@@ -1172,7 +1173,7 @@ describe("a tap at a guest while carrying a key", () => {
       id: "pat",
       place: inside,
       plan: "stay",
-      doing: "sleeping",
+      ...asleepSince(CONFIG.startMinute),
       room: "loft",
     }
     const keys = { den: "rack", loft: annHas } as const

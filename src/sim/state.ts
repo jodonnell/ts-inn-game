@@ -1,6 +1,7 @@
-import type { PersonalityId } from "./config"
+import type { PersonalityId, TraitId } from "./config"
 import type { ChoiceId, KindWordId, LineId, PromiseId } from "./dialogue"
 import type { Outburst } from "./intruding"
+import type { Meter } from "./meters"
 import { openingOf } from "./opening"
 import { seedRandom } from "./random"
 import type { Stay } from "./stays"
@@ -150,9 +151,6 @@ export type Doing =
   | Rising
   | Upset
 
-/** From when to when a guest sleeps: see nights.ts. */
-export type Night = Readonly<{ from: number; until: number }>
-
 /**
  * A trip that a guest has decided on: when they go, in minutes since the game's
  * first midnight, and for how many minutes they mean to be gone.
@@ -167,6 +165,24 @@ export type Guest = Readonly<{
   id: string
   /** What they are like, such as how patient: see personalities.ts. */
   personality: PersonalityId
+  /**
+   * What they are secretly like about sleep: see meters.ts. Nothing that players
+   * see or read may name it.
+   */
+  trait: TraitId
+  /** How tired they are. It rises while they are awake, and falls while they sleep. */
+  tired: Meter
+  /**
+   * They have gone to sleep, and aren't up for the day yet. Who is woken or called
+   * up meanwhile lies down again, unless they are nearly rested. It is missing
+   * while they are up.
+   */
+  abed?: true
+  /**
+   * They are up by this minute since the game's first midnight, however tired. It
+   * is missing if nothing gets them up, and once it has.
+   */
+  alarm?: number
   /**
    * The day they came, counted from the day the game starts on, which is 0. So
    * -1 is the day before. Who gets their room on a later day than they came
@@ -212,11 +228,6 @@ export type Guest = Readonly<{
    * missing while they sleep, and until they have been awake in bed.
    */
   busyUntil?: number
-  /**
-   * When they sleep, unless they are kept from it, in minutes since the game's
-   * first midnight. It is the night they are in, or the next one by day.
-   */
-  night: Night
   /**
    * When they go down to check out, in minutes since the game's first midnight.
    * It is missing until they wake on their last day.

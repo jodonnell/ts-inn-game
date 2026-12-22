@@ -20,6 +20,7 @@ import {
   type LitterTap,
 } from "./litter"
 import { stepRooms } from "./makingUp"
+import { turnMeters } from "./meters"
 import { stepMinding } from "./minding"
 import { stepOutings } from "./outings"
 import { stepPassing } from "./passingBy"
@@ -297,6 +298,7 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
   const all = { ...met, guests: stepPassing(world, state, met, config) }
   const phoned = stepPhone(world, state.phone, all, config)
   const calling = { ...all, ...phoned }
-  const wanting = stepTowels(calling, config)
-  return stepReport(world, { ...calling, guests: wanting }, config)
+  const wanting = { ...calling, guests: stepTowels(calling, config) }
+  const turned = { ...wanting, guests: turnMeters(wanting, config) }
+  return stepReport(world, turned, config)
 }

@@ -58,8 +58,8 @@ const wordsOfDay = (
 ): readonly [KindWordId, KindWordId] => {
   const minute = minuteOfDayAt(playStepAt(state), config)
   const { morningFrom, afternoonFrom, eveningFrom } = config.kindWords
-  if (minute < morningFrom || minute >= eveningFrom)
-    return ["goodEvening", "haveANiceEvening"]
+  if (minute < morningFrom) return ["goodEvening", "sleepWell"]
+  if (minute >= eveningFrom) return ["goodEvening", "haveANiceEvening"]
   const hello = minute < afternoonFrom ? "goodMorning" : "goodAfternoon"
   return [hello, "haveANiceDay"]
 }
@@ -73,7 +73,11 @@ const wordsFor = (
   const [hello, wish] = wordsOfDay(state, config)
   const plan = state.guests.find(({ id }) => id === guest)?.plan
   const isLeaving = plan === "bringKey" || plan === "leave"
-  return [hello, wish, isLeaving ? "safeTravels" : "enjoyYourStay"]
+  if (!isLeaving) return [hello, wish, "enjoyYourStay"]
+  // They have no bed here any more.
+  return wish === "sleepWell"
+    ? [hello, "safeTravels"]
+    : [hello, wish, "safeTravels"]
 }
 
 /**

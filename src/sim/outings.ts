@@ -1,12 +1,12 @@
-import { MINUTES_PER_DAY, minutesAt, playStepAt } from "./clock"
+import { dayOf, MINUTES_PER_DAY, minutesAt, playStepAt } from "./clock"
 import type { Config } from "./config"
 import { headOut } from "./days"
 import { isDripping, isUpForLeak } from "./leaks"
 import { soaked } from "./mud"
-import { dayOf, timeIn } from "./nights"
-import { randomBelow } from "./random"
+import { bedtimeOf } from "./meters"
+import { numberIn, randomBelow } from "./random"
 import { shared } from "./shared"
-import type { GameState, Guest, Night, Outing } from "./state"
+import type { GameState, Guest, Outing } from "./state"
 import { stormStrengthAt } from "./storm"
 import type { World } from "./world"
 
@@ -20,9 +20,9 @@ import type { World } from "./world"
 /** Whether a guest is out of the inn, and so nowhere to be seen. */
 export const isOut = ({ plan }: Pick<Guest, "plan">): boolean => plan === "out"
 
-/** Up to when somebody who sleeps through this night can come back. */
-const latestBack = ({ from }: Night, { outings }: Config) =>
-  from - outings.homeBefore
+/** Up to when somebody can come back, for them to be home well before bed. */
+const latestBack = (guest: Guest, config: Config) =>
+  bedtimeOf(guest, config) - config.outings.homeBefore
 
 /**
  * What a guest who has just woken decides on. Nobody goes out on the day they
@@ -32,10 +32,11 @@ export const decideOnOuting = (
   world: World,
   { plan, cameOn, checksOut }: Guest,
   now: number,
-  { outings, byDay }: Config,
+  config: Config,
   drawnBefore: number,
 ): Readonly<{ outing?: Outing; random: number }> => {
-  const today = dayOf(now)
+  const { outings, byDay } = config
+  const today = dayOf(now, config)
   const midnight = today * MINUTES_PER_DAY
   const { percent, leave, lasts } = outings
   // They read for a while first.
@@ -48,10 +49,10 @@ export const decideOnOuting = (
   if (!canGo || !world.wayOut) return { random: drawnBefore }
   const chance = randomBelow(drawnBefore, 100)
   if (chance.value >= percent) return { random: chance.random }
-  const goes = timeIn({ from, to: leave.to }, chance.random)
+  const goes = numberIn({ from, to: leave.to }, chance.random)
   const kind = randomBelow(goes.random, lasts.length)
-  const long = timeIn(lasts[kind.value], kind.random)
-  const outing = { at: midnight + goes.time, lasts: long.time }
+  const long = numberIn(lasts[kind.value], kind.random)
+  const outing = { at: midnight + goes.value, lasts: long.value }
   return { outing, random: long.random }
 }
 
@@ -71,7 +72,7 @@ const setOut = (
   if (!outing || now < outing.at) return guest
   const leak = room === null ? undefined : leaks[room]
   const least = Math.min(...config.outings.lasts.map(({ from }) => from))
-  const isTooLate = now + least > latestBack(guest.night, config)
+  const isTooLate = now + least > latestBack(guest, config)
   // Nobody goes while their leak is to come, as players could miss it then.
   if (isTooLate || leak === "notYet") {
     const { outing: _, ...staying } = guest
@@ -97,7 +98,7 @@ const comeHome = (
   const { busyUntil, outing, ...back } = guest
   if (busyUntil === undefined) {
     const until = Math.floor(now) + (outing?.lasts ?? 0)
-    const latest = latestBack(guest.night, config)
+    const latest = latestBack(guest, config)
     const backBy = Math.max(0, Math.min(until, latest))
     return { ...still, guest: { ...back, busyUntil: backBy } }
   }

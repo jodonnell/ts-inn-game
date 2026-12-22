@@ -3,7 +3,7 @@ import { readSave, writeSave } from "@/src/save/format"
 import { isAsleep, isInBed, isRising } from "@/src/sim/beds"
 import { stateOf } from "@/src/sim/check"
 import { minutesAt, playStepAt, stepsIn } from "@/src/sim/clock"
-import { CONFIG } from "@/src/sim/config"
+import { CONFIG, type TraitId } from "@/src/sim/config"
 import { wrongIn } from "@/src/sim/faults"
 import { NO_INPUT, type Inputs, type PlayerInput } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
@@ -17,6 +17,7 @@ import { isStuckIn } from "@/src/sim/walking"
 import { buildWorld, middleOf, roomAt, type Place } from "@/src/sim/world"
 import { isInBedOf } from "../places"
 import { lyingOnly } from "./lying"
+import { awakeSince, outOfBed } from "./tired"
 
 const { guestRooms, rooms } = innWorld
 /** The room that leaks, and the one whose door sets it off. */
@@ -344,7 +345,7 @@ describe("the leak", () => {
       const day = stepsIn(12 * 60 - CONFIG.startMinute, CONFIG)
       const guests = game.guests.map((guest) =>
         guest.room === ROOM
-          ? { ...guest, night: { from: 1e4, until: 2e4 }, ...change }
+          ? { ...outOfBed(guest), ...awakeSince(12 * 60), ...change }
           : guest,
       )
       const start = withPlayers(
@@ -499,7 +500,7 @@ describe("fixing the leak", () => {
     expect(run(half, 5).leaks[ROOM]).toEqual({ work: work - 5 })
   })
 
-  it("gets a thank you, and then they go to bed if it is their time to sleep", () => {
+  it("gets a thank you, and then they go to bed if they are still tired", () => {
     expect(guestIn(fixed).says).toEqual({
       line: "leakFixed",
       since: fixed.step,
@@ -525,9 +526,13 @@ describe("fixing the leak", () => {
   })
 
   it("has them read by day, and noise wakes them again as before", () => {
-    const day = guestIn(fixed).night.until + 1
+    const day = 12 * 60
     const step = fixed.playFrom! + stepsIn(day - CONFIG.startMinute, CONFIG)
-    const states = statesUntil({ ...fixed, step }, (state) =>
+    const guests = fixed.guests.map((guest) => ({
+      ...outOfBed(guest),
+      ...(guest.room === ROOM && awakeSince(day)),
+    }))
+    const states = statesUntil({ ...fixed, step, guests }, (state) =>
       isInBed(guestIn(state)),
     )
     expect(guestIn(states.at(-1)!).doing).toBe("reading")
@@ -582,6 +587,58 @@ describe("the report", () => {
     expect(run(doneIn(fixed), steps).report).toBeTypeOf("object")
   })
 })
+
+describe.each(Object.keys(CONFIG.traits) as TraitId[])(
+  "the first morning, whose guest in the room that leaks is secretly: %s",
+  (trait) => {
+    const seeds = Array.from({ length: 200 }, (_, seed) => seed).filter(
+      (seed) =>
+        guestIn(createGame(innWorld, { seed, players: ["ann"] })).trait ===
+        trait,
+    )
+    const start: GameState = {
+      ...createGame(innWorld, { seed: seeds[0], players: ["ann", "bob"] }),
+      report: null,
+    }
+
+    it.each([0, 1, 2, 4])(
+      "has them come to their door and shout, %i hours on",
+      (hours) => {
+        const later = run(start, stepsIn(hours * 60, CONFIG))
+        const near = withPlayers(later, away(shoutTiles))
+        const states = statesUntil(near, isDripping, {}, 10 * SECOND)
+        expect(guestIn(states.at(-1)!).says?.line).toBe("leak")
+        for (const state of [later, states.at(-1)!])
+          expect(stateOf(state, innWorld)).toBe(state)
+      },
+    )
+
+    it("has them go back to bed once it is fixed, or stay up if nearly rested", () => {
+      const calm = statesUntil(
+        {
+          ...fixed,
+          guests: fixed.guests.map((guest) =>
+            guest.room === ROOM
+              ? { ...guest, trait, tired: guestIn(start).tired }
+              : guest,
+          ),
+        },
+        (state) => isInBed(guestIn(state)),
+      ).at(-1)!
+      const { level } = guestIn(start).tired
+      const isTired = level > CONFIG.tiredness.nearlyRestedAt
+      expect(guestIn(calm).doing).toBe(isTired ? "sleeping" : "reading")
+    })
+
+    it("has the report come once all is done, with everybody settled in", () => {
+      const done: GameState = {
+        ...{ ...start, mud: [], report: 0 },
+        guests: start.guests.filter(({ wasHere }) => wasHere),
+      }
+      expect(run(done, 2 * CONFIG.reportSteps).report).toBeTypeOf("object")
+    })
+  },
+)
 
 it("makes states that others take, and that are saved as they are", () => {
   const all = [...shouted, outside, atDoor, waitingInside, fixed]

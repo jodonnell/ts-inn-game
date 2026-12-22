@@ -6,6 +6,7 @@ import { minutesAt, playStepAt, stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
+import { bedtimeOf } from "@/src/sim/meters"
 import { isWithin } from "@/src/sim/reach"
 import { innPlan } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
@@ -15,6 +16,7 @@ import { isStuckIn } from "@/src/sim/walking"
 import { buildWorld, roomAt, type World } from "@/src/sim/world"
 import { dryInn as innWorld } from "../dryInn"
 import { isInBedOf } from "../places"
+import { asleepUntil } from "./tired"
 
 const HOUR = 60
 const ROOMS = Object.keys(innWorld.guestRooms)
@@ -55,19 +57,19 @@ const statesUntil = (
  */
 const beforeWaking = (world: World, room: string, seed = 1): GameState => {
   const game = newGame(world, seed)
-  const night = { from: 0, until: 8 * HOUR }
+  const night = asleepUntil(8 * HOUR)
   const staysIn = { cameOn: 8, checksOut: 9 }
   const bed = world.rooms[room].fixtures.find(({ type }) => type === "bed")!
   const guests = game.guests.map((guest): Guest => {
-    if (guest.room === room) return { ...guest, night, ...staysIn }
+    if (guest.room === room) return { ...guest, ...night, ...staysIn }
     if (guest.wasHere || guestsIn(game, room).length > 0) return guest
     // The walk-in, for the room that nobody has
     const place = {
       x: bed.x + bed.width / 4,
       y: bed.y + bed.height / 2,
     }
-    const slept = { plan: "stay", doing: "sleeping", waited: 0 } as const
-    return { ...guest, ...slept, room, place, night, ...staysIn }
+    const slept = { plan: "stay", waited: 0 } as const
+    return { ...guest, ...slept, room, place, ...night, ...staysIn }
   })
   return at({ ...game, guests }, 8 * HOUR - 1)
 }
@@ -165,20 +167,23 @@ describe.each(ROOMS)("a guest awake in %s", (room) => {
     }
   })
 
-  it("goes to bed from the desk when it is their time to sleep", () => {
+  it("goes to bed from the desk when they are tired", () => {
     const working = toDesk.at(-1)!
-    const night = guestIn(working, room).night
+    const bed = bedtimeOf(guestIn(working, room), CONFIG)
     const guests = working.guests.map((guest) =>
-      guest.id === id ? { ...guest, busyUntil: night.from + HOUR } : guest,
+      guest.id === id ? { ...guest, busyUntil: bed + HOUR } : guest,
     )
-    const evening = at({ ...working, guests }, night.from - 1)
+    const evening = at({ ...working, guests }, bed - 1)
     const states = statesUntil(innWorld, evening, (state) =>
       isAsleep(guestIn(state, room)),
     )
     expect(doings(states)).toEqual(["working", "rising", "toBed", "sleeping"])
-    expect(minutesOf(states.at(-1)!)).toBeLessThan(night.from + HOUR / 2)
+    expect(minutesOf(states.at(-1)!)).toBeLessThan(bed + HOUR / 2)
     // And the next morning it is the same again.
-    const morning = at(states.at(-1)!, night.until - 1)
+    const asleep = tick(innWorld, states.at(-1)!, {})
+    const { level, at: since, falls } = guestIn(asleep, room).tired
+    const slept = (level - CONFIG.tiredness.restedAt) / falls
+    const morning = at(asleep, since + Math.floor(slept) - 1)
     const next = statesUntil(innWorld, morning, isWorking(room))
     expect(doings(next)).toEqual([
       ...["sleeping", "reading", "rising", "toDesk", "working"],
@@ -201,10 +206,11 @@ describe("someone up in their room", () => {
   )
   const walking = on(({ doing }) => doing === "toDesk")
 
-  it("turns back to bed if it is their time to sleep on the way to the desk", () => {
-    const { id, night } = guestIn(walking, ROOM)
+  it("turns back to bed if they are tired on the way to the desk", () => {
+    const { id } = guestIn(walking, ROOM)
+    const bed = bedtimeOf(guestIn(walking, ROOM), CONFIG)
     for (const start of [rising, walking]) {
-      const late = at(start, night.from)
+      const late = at(start, bed)
       const asleep = statesUntil(innWorld, late, (state) =>
         isAsleep(guestIn(state, ROOM)),
       )

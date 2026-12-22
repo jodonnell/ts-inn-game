@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { CONFIG } from "@/src/sim/config"
 import { DIALOGUE, type LineId } from "@/src/sim/dialogue"
 import { NO_INPUT } from "@/src/sim/input"
 import { quietInn as innWorld } from "../quietInn"
@@ -8,6 +9,7 @@ import { BY_GUEST, gameWith } from "../ui/inn"
 import { frozenTick } from "./frozen"
 import { askedAt, heardOut } from "./heard"
 import { lyingOnly } from "./lying"
+import { asleepSince } from "./tired"
 
 const [opening] = gameWith({}).guests
 /** Back at the desk from room 1, as nobody had made it up. */
@@ -149,7 +151,7 @@ describe("a guest who is told that their room is ready", () => {
   })
 
   it.each<[Partial<Guest>, Partial<Guest>]>([
-    [{ plan: "stay", doing: "sleeping" }, {}],
+    [{ plan: "stay", ...asleepSince(CONFIG.startMinute) }, {}],
     // Talked to, they start to count how long they wait: from the step the
     // talk ends, when nobody talks to them any more. Answered, they have
     // nothing more to ask.

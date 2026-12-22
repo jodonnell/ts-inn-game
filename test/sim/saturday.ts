@@ -5,6 +5,7 @@ import type { Inputs } from "@/src/sim/input"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import type { World } from "@/src/sim/world"
+import { asleepSince } from "./tired"
 
 /*
  * The inn on Saturday, the first morning on which guests check out, without
@@ -36,7 +37,8 @@ export const fridayNight = (
   { seed = 1, players = ["ann"] }: Options = {},
 ): GameState => {
   const game = createGame(world, { seed, players })
-  const settle = (guest: Guest): Guest => {
+  const settle = (each: Guest): Guest => {
+    const guest = { ...each, ...asleepSince(DAY), alarm: each.alarm }
     if (guest.wasHere) return guest
     const spot = world.guestRooms[FREE].guestDestination
     const bed = wayToBed(world, game.doors, FREE, spot, CONFIG)!
@@ -60,9 +62,7 @@ export const fridayNight = (
       Object.keys(game.litter).map((each) => [each, { kind: "putAway" }]),
     ),
   }
-  // They wake, and their next night is drawn, and then they sleep again.
-  const awake = tick(world, at(settled, 12 * HOUR), {})
-  return tick(world, at(awake, DAY + 5), {})
+  return tick(world, at(settled, DAY + 5), {})
 }
 
 /** Every state from one until something is so, and at most until a time. */

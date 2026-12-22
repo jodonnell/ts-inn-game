@@ -10,6 +10,7 @@ import { middleOf, roomAt, type Place } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 import { at, DAY, HOUR } from "./saturday"
 import { towelsOf } from "./towelsOf"
+import { asleepSince, awakeSince, outOfBed } from "./tired"
 
 const { steps, tiles } = CONFIG.minds
 const { unitsPerTile: TILE } = CONFIG
@@ -23,8 +24,8 @@ const sleeper = game.guests.find(({ id }) => id === STAYS)!
 const walkIn = game.guests.find(({ wasHere }) => !wasHere)!
 /** One reads in bed all day, and another has been told to wait at the desk. */
 const reads: Guest = {
-  ...{ ...sleeper, doing: "reading", busyUntil: DAY },
-  night: { from: 23 * HOUR, until: DAY + 7 * HOUR },
+  ...{ ...outOfBed(sleeper), doing: "reading", busyUntil: DAY },
+  ...awakeSince(CONFIG.startMinute),
 }
 const waits: Guest = {
   ...{ ...walkIn, id: WAITS, place: world.desk },
@@ -120,8 +121,8 @@ describe("a guest who sees something lying on the floor", () => {
     const held = { towels: towelsOf("ann"), players: beside }
     expect(minds(waits, held)).toBe(false)
     const asleep: Guest = {
-      ...{ ...reads, doing: "sleeping" },
-      night: { from: 0, until: DAY },
+      ...reads,
+      ...asleepSince(CONFIG.startMinute),
     }
     expect(minds(asleep, towelAt(HERE))).toBe(false)
     const { doing: _, ...up } = reads

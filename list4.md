@@ -8,7 +8,7 @@ named `Lives N: ...`. It builds on `list.md` to `list3.md`, which are done, and 
 Items that change what is saved or sent raise `SAVE_VERSION` and `VERSION`, with no upgrade of old saves.
 All words are in English and Spanish.
 
-- [ ] 1 **Guests get tired, each by a secret trait.** Early bird, ordinary, night owl or party animal. An unseen
+- [x] 1 **Guests get tired, each by a secret trait.** Early bird, ordinary, night owl or party animal. An unseen
       meter of how tired they are rises while they are awake and falls while they sleep: they go to bed once
       they are tired enough, and wake once they are rested. By their trait, most sleep about 8 hours at hours that fit
       it, some of them from after midnight. The walk-in, up all night, comes in at 100%: given a room they fall asleep

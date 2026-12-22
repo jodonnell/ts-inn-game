@@ -27,6 +27,7 @@ import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { buildWorld, type Place, type Sleeper } from "@/src/sim/world"
 import { shownIn } from "./looking"
+import { awakeSince } from "../sim/tired"
 
 const [ONE, TWO, EMPTY] = ["room-1", "room-3", "room-5"]
 const someone: Sleeper = { personality: "ordinary", cameOn: -1, checksOut: 1 }
@@ -570,10 +571,10 @@ describe("a guest who settles in and goes to bed", () => {
   })
 
   it("sits down to read in it if they settle in by day", () => {
-    const night = { from: 21 * 60, until: 30 * 60 }
+    const awake = awakeSince(CONFIG.startMinute)
     let state: GameState = {
       ...states[0],
-      guests: states[0].guests.map((guest) => ({ ...guest, night })),
+      guests: states[0].guests.map((guest) => ({ ...guest, ...awake })),
     }
     showFrom(place, { guests: [] })
     const heads: Vector3[] = []

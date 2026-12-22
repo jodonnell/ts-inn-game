@@ -539,16 +539,15 @@ describe("a guest sent back to room 1 once it is made up", () => {
     expectAllWell(story)
   })
 
-  it("is still there to be told after hours, with nothing new but a long wait and other nights", () => {
+  it("is still there to be told after hours, with nothing new but a long wait", () => {
     const story = new Story(["ann"])
     story.play({ ann: (me) => letDown(me, story) })
     const before = story.state
     for (let i = 0; i < 4 * 60 * 60 * CONFIG.stepsPerSecond; i += 1)
       story.state = tick(innWorld, story.state, {})
     const { step, random } = story.state
-    const { night } = guestIn(story.state)
     const waited = CONFIG.longWaitSteps
-    const guests = [{ ...guestIn(before), waited, night }]
+    const guests = [{ ...guestIn(before), waited }]
     // Nobody was there who could have called on the phone.
     const { phone } = story.state
     expect(phone).toMatchObject({ calls: [] })

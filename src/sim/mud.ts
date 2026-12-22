@@ -1,7 +1,6 @@
 import type { Config } from "./config"
 import { passageTowards } from "./doors"
-import { timeIn } from "./nights"
-import { randomBelow } from "./random"
+import { numberIn, randomBelow } from "./random"
 import type { GameState, Guest, Mud } from "./state"
 import { roomAt, type Place, type World } from "./world"
 
@@ -27,7 +26,7 @@ export const soaked = (
   const inLobby = { wet: true, mudLeft: mudPatches, sinceMud: 0 } as const
   const chance = randomBelow(drawnBefore, hallMud.oneIn)
   if (chance.value > 0) return { soaked: inLobby, random: chance.random }
-  const { time: along, random } = timeIn(hallMud.along, chance.random)
+  const { value: along, random } = numberIn(hallMud.along, chance.random)
   return { soaked: { ...inLobby, hallMud: along }, random }
 }
 

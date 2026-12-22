@@ -1,6 +1,12 @@
-import { beforeUpset, isAtDesk, isRising as getsUp, wayToDesk } from "./beds"
-import { MINUTES_PER_DAY, minutesAt, playStepAt, stepsIn } from "./clock"
-import { CONFIG, type Config } from "./config"
+import {
+  beforeUpset,
+  isAsleep,
+  isAtDesk,
+  isRising as getsUp,
+  wayToDesk,
+} from "./beds"
+import { dayOf, MINUTES_PER_DAY, minutesAt, playStepAt, stepsIn } from "./clock"
+import { CONFIG, type Config, type TimeRange } from "./config"
 import {
   DIALOGUE,
   type ChoiceId,
@@ -11,11 +17,11 @@ import type { Outburst } from "./intruding"
 import { leakIdOf } from "./jobs"
 import { doorOf, isUpForLeak, repliesUntil } from "./leaks"
 import { bagIdOf } from "./litter"
-import { dayOf } from "./nights"
 import { isOut } from "./outings"
 import { isOnAWalk } from "./passingBy"
 import { patienceOf } from "./personalities"
 import { canBeOnPhone, isOnPhone } from "./phone"
+import type { Meter } from "./meters"
 import { mostLeaked } from "./promises"
 import { isWithin } from "./reach"
 import { isAtFrontDesk } from "./talking"
@@ -30,7 +36,6 @@ import type {
   LeakState,
   Loose,
   Mud,
-  Night,
   Outing,
   Payment,
   Phone,
@@ -138,7 +143,7 @@ const ANSWERS: Readonly<Record<string, true>> = Object.fromEntries([
 
 const KIND_WORDS: Readonly<Record<KindWordId, 0>> = {
   ...{ goodMorning: 0, goodAfternoon: 0, goodEvening: 0 },
-  ...{ haveANiceDay: 0, haveANiceEvening: 0 },
+  ...{ haveANiceDay: 0, haveANiceEvening: 0, sleepWell: 0 },
   ...{ enjoyYourStay: 0, safeTravels: 0 },
 }
 /** All that a player can have over their head. */
@@ -178,6 +183,9 @@ const isReason = keyOf<Reason>({
   },
 })
 
+const isIn = ({ from, to }: TimeRange, number: number) =>
+  number >= from && number < to
+
 /**
  * Whoever waits has no room yet, nor does who leaves without ever having had one.
  * Only who gave up on theirs comes back.
@@ -200,6 +208,9 @@ const isLikely = (guest: Guest) => {
     return room === null && wrong === null
   const isGoing = plan === "bringKey" || plan === "checkOut" || plan === "leave"
   if (doing !== undefined && plan !== "stay") return false
+  // Nobody sleeps on their way, nor once they are up to check out.
+  if (guest.abed && (plan !== "stay" || guest.checkOutAt !== undefined))
+    return false
   if (wasHere && !isStayingOn(guest) && !isGoing) return false
   if (wasHere && wrong !== null) return false
   const isBack = plan === "return" || plan === "complain"
@@ -284,19 +295,22 @@ export const stateOf = (
   const isGuest = recordOf<Guest>({
     id: isId,
     personality: keyOf(config.personalities),
+    trait: keyOf(config.traits),
+    tired: recordOf<Meter>({
+      level: whole(0, config.tiredness.full),
+      at: whole(0, MOST_DAYS * MINUTES_PER_DAY),
+      rises: isWhole,
+      falls: isWhole,
+      isFalling: isBoolean,
+    }),
+    abed: maybe(isTrue),
+    alarm: maybe(whole(0, MOST_DAYS * MINUTES_PER_DAY)),
     cameOn: whole(-MOST_DAYS, MOST_DAYS),
     checksOut: whole(0, MOST_DAYS),
     place: isPlace,
     plan: isPlan,
     doing: maybe(isDoing),
     busyUntil: maybe(whole(0, MOST_DAYS * MINUTES_PER_DAY)),
-    night: where(
-      recordOf<Night>({
-        from: whole(0, MOST_DAYS * MINUTES_PER_DAY),
-        until: whole(0, MOST_DAYS * MINUTES_PER_DAY),
-      }),
-      ({ from, until }) => from < until,
-    ),
     checkOutAt: maybe(whole(0, MOST_DAYS * MINUTES_PER_DAY)),
     outing: maybe(
       recordOf<Outing>({
@@ -405,8 +419,19 @@ export const stateOf = (
       !(isAtDoor && leaked >= repliesUntil(promised, config))
     )
   }
+  /** They tire and rest as somebody of their trait can. */
+  const hasOwnRates = ({ trait, tired }: Guest) => {
+    const { rises, falls } = config.traits[trait]
+    return isIn(rises, tired.rises) && isIn(falls, tired.falls)
+  }
+  /** They get less tired as they sleep, and only then. */
+  const restsAsleep = (guest: Guest) =>
+    guest.tired.isFalling === isAsleep(guest) &&
+    (guest.abed || !isAsleep(guest))
   const isLikelyGuest = (guest: Guest) =>
     isLikely(guest) &&
+    restsAsleep(guest) &&
+    hasOwnRates(guest) &&
     isLeakLikely(guest) &&
     guest.unanswered <= patienceOf(guest, config) &&
     guest.cameOn < guest.checksOut &&
@@ -589,7 +614,8 @@ export const stateOf = (
     room !== null &&
     leaks[room] === "notYet"
   const { day, calls, rings } = data.phone
-  const today = dayOf(minutesAt(playStepAt(data), config))
+  const now = minutesAt(playStepAt(data), config)
+  const today = dayOf(now, config)
   const callers = calls.flatMap(({ by }) => by ?? [])
   const onPhone = [
     ...(rings ? [rings.by] : []),
@@ -611,6 +637,7 @@ export const stateOf = (
     idsOf([...jobs, ...mud]).size === jobs.length + mud.length &&
     !guests.some(isOutTooSoon) &&
     talkedTo.every((id) => ids.guest.has(id)) &&
+    guests.every(({ tired }) => tired.at <= now) &&
     guests.every(({ says }) => says === undefined || says.since <= step) &&
     guests.every(
       ({ wants, calledOn = 0 }) =>
