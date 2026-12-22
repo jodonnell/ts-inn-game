@@ -19,7 +19,7 @@ import { sharedWalls } from "@/src/render/walls"
 import { buildWallThings } from "@/src/render/wallThings"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
-import { NO_SCENERY, type Rect } from "@/src/sim/world"
+import { NO_SCENERY, type Hanging, type Rect } from "@/src/sim/world"
 import { seenAt } from "./looking"
 
 const TILE = 3200
@@ -261,10 +261,12 @@ describe("what else is only there to look at", () => {
   })
 
   it("has curtains with folds, whose hollows are darker than their ridges", () => {
-    const here = innWorld.rooms["room-2"]
-    const hanging = here.scenery.hanging
-      .filter(({ kind }) => kind === "curtains")
-      .slice(0, 1)
+    const isCurtain = ({ kind, facing }: Hanging) =>
+      kind === "curtains" && facing === "south"
+    const [, here] = rooms.find(([, { scenery }]) =>
+      scenery.hanging.some(isCurtain),
+    )!
+    const hanging = here.scenery.hanging.filter(isCurtain).slice(0, 1)
     const only = { ...here, scenery: { ...NO_SCENERY, hanging } }
     const { geometry } = meshOf(buildRoom(only, plain), "hangings")
     const places = geometry.getAttribute("position")
