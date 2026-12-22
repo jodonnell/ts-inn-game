@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
 import type { Guest } from "@/src/sim/state"
-import { stayOf } from "@/src/sim/stays"
+import { happinessOf, stayOf } from "@/src/sim/stays"
 import { gameWith } from "../ui/inn"
 
 /** Settled in, with nothing to tell of it. */
@@ -97,5 +97,29 @@ describe("how the stay of a guest went", () => {
     expect(stayOf(asked)).toEqual({ stars: 4, reasons: [] })
     const moved = { ...asked, moved: true, wrong: "both" } as const
     expect(stayOf(moved)).toEqual({ stars: 2, reasons: ["both"] })
+  })
+})
+
+describe("how happy a guest is", () => {
+  const { ready, ignored, complained, least, longWait, most } = CONFIG.stars
+
+  it("is one number that all that happened to them moves, also before they have a room", () => {
+    const waiting = { ...guest, plan: "wait", room: null } as const
+    expect(happinessOf(waiting)).toBe(ready)
+    expect(happinessOf({ ...waiting, ignored: true })).toBe(ready + ignored)
+    const slow = { waited: CONFIG.longWaitSteps, wrong: "bed" } as const
+    expect(happinessOf({ ...guest, ...slow })).toBe(
+      ready + complained + longWait,
+    )
+  })
+
+  it("is what their stars come from, though it can go further", () => {
+    const at = (value: number) => {
+      const config = { ...CONFIG, stars: { ...CONFIG.stars, ready: value } }
+      return [happinessOf(guest, config), stayOf(guest, config)?.stars]
+    }
+    expect(at(least - 2)).toEqual([least - 2, least])
+    expect(at(most + 2)).toEqual([most + 2, most])
+    expect(at(ready)).toEqual([ready, ready])
   })
 })

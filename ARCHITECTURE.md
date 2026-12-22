@@ -37,7 +37,10 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   Each has a day they check out (`checksOut`), counted from the day the game starts on, 0. Nothing acts on it yet.
   Who already sleeps in a room at the start is listed with that room, in `rooms.ts`.
   Whether they stay in their room (`plan`) is kept apart from whether they are `asleep` now. Who settles in walks
-  to their bed and sleeps, for good so far. Those who `wasHere` when the game started aren't rated yet.
+  to their bed and sleeps, for good so far.
+  Each has a happiness (`happinessOf` in `stays.ts`), worked out from what the state keeps of what happened to
+  them, and the stars of their stay come from it. What moves it is one list there. The report only tells of the
+  walk-in: the others `wasHere` when the game started.
 - **`GameState`** is everything that changes, for all rooms at once: players, guests, keys, mud, things on the
   floor, bins, bags, payments, which doors are open. It is plain JSON, so it can be sent, saved and compared.
   Nothing derived and no words are in it.

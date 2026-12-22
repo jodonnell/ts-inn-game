@@ -511,3 +511,6 @@ The plan is `list.md`.
 - (5) Room 2's guest stays until Monday. Those of Rooms 1, 3 and 4 check out on Saturday, and so does the walk-in, after
   one night. Room 1's is easygoing, Room 3's hurried and the others ordinary. Default: so.
 - (5) SAVE_VERSION 21 and VERSION 30, as guests have a day to check out. Default: so.
+- (6) Everyone starts at 4 stars of happiness, which can go below 1 or above 5 inside. Default: so.
+- (6) Coming into the room of a guest who was there from the start now costs them a star, once, as it did the walk-in.
+  The report still tells only of the walk-in. Default: so.

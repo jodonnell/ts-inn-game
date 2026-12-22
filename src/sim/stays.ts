@@ -14,29 +14,46 @@ export type Reason =
 export type Stay = Readonly<{ stars: number; reasons: readonly Reason[] }>
 
 /**
- * How the stay of a guest went, or null before they have settled in, and for who
- * was here before the game. It is worked
- * out from what is known of them, and never kept, so the two can't disagree.
+ * All that has pleased or bothered a guest so far, in the order it is told, and
+ * by how much it moved their happiness. This is the one list of what does.
  */
-export const stayOf = (
-  guest: Guest,
-  { longWaitSteps, stars }: Config = CONFIG,
-): Stay | null => {
-  const { plan, wasHere, room, asked, wrong, waited } = guest
-  const { disturbed, ignored, sawBag } = guest
-  if (plan !== "stay" || wasHere) return null
-  const changes: [Reason, number][] = []
+const causesOf = (
+  { room, asked, wrong, waited, disturbed, ignored, sawBag }: Guest,
+  { longWaitSteps, stars }: Config,
+) => {
   // Every guest who may choose says this line, so it needn't be kept for each.
   const hasChosen = asked && room === DIALOGUE.choosesMaster.chooses
-  if (hasChosen) changes.push(["couldChoose", stars.couldChoose])
-  if (wrong !== null) changes.push([wrong, stars.complained])
-  if (waited === longWaitSteps) changes.push(["longWait", stars.longWait])
-  if (disturbed) changes.push(["disturbed", stars.disturbed])
-  if (ignored) changes.push(["ignored", stars.ignored])
-  if (sawBag) changes.push(["sawBag", stars.sawBag])
-  const sum = changes.reduce((all, [, change]) => all + change, stars.ready)
+  const causes: readonly (readonly [Reason | false | null, number])[] = [
+    [hasChosen && "couldChoose", stars.couldChoose],
+    [wrong, stars.complained],
+    [waited === longWaitSteps && "longWait", stars.longWait],
+    [disturbed === true && "disturbed", stars.disturbed],
+    [ignored === true && "ignored", stars.ignored],
+    [sawBag === true && "sawBag", stars.sawBag],
+  ]
+  return causes.flatMap(([reason, change]) =>
+    reason ? [{ reason, change }] : [],
+  )
+}
+
+/**
+ * How happy a guest is with the inn now, also before they have a room. It is
+ * counted in stars, but can go below the least or above the most of them. It is
+ * worked out from what the state keeps of what happened to them, and never kept
+ * itself, so the two can't disagree.
+ */
+export const happinessOf = (guest: Guest, config: Config = CONFIG): number =>
+  causesOf(guest, config).reduce(
+    (sum, { change }) => sum + change,
+    config.stars.ready,
+  )
+
+/** How the stay of a guest went, or null before they have settled in. */
+export const stayOf = (guest: Guest, config: Config = CONFIG): Stay | null => {
+  if (guest.plan !== "stay") return null
+  const { least, most } = config.stars
   return {
-    stars: Math.min(Math.max(sum, stars.least), stars.most),
-    reasons: changes.map(([reason]) => reason),
+    stars: Math.min(Math.max(happinessOf(guest, config), least), most),
+    reasons: causesOf(guest, config).map(({ reason }) => reason),
   }
 }

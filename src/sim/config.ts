@@ -81,9 +81,9 @@ export type Config = Readonly<{
    * src/ui/words.ts name them too.
    */
   roomPrices: Readonly<Record<string, number>>
-  /** What a guest's stay is worth, in stars: see stays.ts. */
+  /** What moves a guest's happiness, counted in stars: see stays.ts. */
   stars: Readonly<{
-    /** A room that was ready. The others are added to it. */
+    /** What they start from, and a room that was ready keeps. The rest is added. */
     ready: number
     couldChoose: number
     /** Below zero, as are the next. It counts once, however often they did. */

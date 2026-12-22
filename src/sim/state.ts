@@ -120,7 +120,7 @@ export type Guest = Readonly<{
   asleep?: true
   /**
    * They already stayed here when the game started, so nobody gave them their
-   * room, and how their stay goes isn't told. It is missing for all others.
+   * room, and the report isn't about them. It is missing for all others.
    */
   wasHere?: true
   /** The room they were given last, by its name. */

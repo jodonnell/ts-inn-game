@@ -78,6 +78,39 @@ describe("guests who are asleep as a game starts", () => {
     expect(state.guests.filter(isAsleep)).toEqual(sleepers)
   })
 
+  it("are each disturbed by whoever comes into their own room", () => {
+    const comers = { ann: "room-1", bob: "room-3" }
+    /** Those disturbed once these have walked into their rooms. */
+    const disturbedBy = (ids: readonly (keyof typeof comers)[]) => {
+      const entrances = ids.map((id) => world.guestRooms[comers[id]])
+      let state: GameState = {
+        ...game,
+        doors: Object.fromEntries(
+          Object.keys(game.doors).map((id) => [id, true]),
+        ),
+        players: ids.map((id, i) => ({
+          id,
+          place: entrances[i].hallwayEntrance,
+        })),
+      }
+      const inputs = Object.fromEntries(
+        entrances.map(({ hallwayEntrance: from, interiorEntrance: to }, i) => [
+          ids[i],
+          { ...NO_INPUT, moveY: Math.sign(to.y - from.y) as -1 | 1 },
+        ]),
+      )
+      for (let i = 0; i < CONFIG.stepsPerSecond; i += 1)
+        state = tick(world, state, inputs)
+      const { ready, disturbed } = CONFIG.stars
+      const those = state.guests.filter((guest) => guest.disturbed)
+      for (const guest of those)
+        expect(stayOf(guest)?.stars).toBe(ready + disturbed)
+      return those.map(({ room }) => room).toSorted()
+    }
+    expect(disturbedBy(["ann"])).toEqual(["room-1"])
+    expect(disturbedBy(["ann", "bob"])).toEqual(["room-1", "room-3", "room-3"])
+  })
+
   it("can't be talked to", () => {
     const state = byBed()
     expect(interactionsOf(world, state, state.players[0], CONFIG).tap).toBe(
@@ -91,9 +124,14 @@ describe("guests who are asleep as a game starts", () => {
     expect(read.ok && read.state).toEqual(game)
   })
 
+  it("are happy with their room, which was ready", () => {
+    const { ready } = CONFIG.stars
+    for (const sleeper of sleepers)
+      expect(stayOf(sleeper)).toEqual({ stars: ready, reasons: [] })
+  })
+
   it("don't keep the report from coming, which isn't of their stay", () => {
     const quiet = { ...game, mud: [], guests: sleepers }
-    for (const sleeper of sleepers) expect(stayOf(sleeper)).toBeNull()
     let state: GameState = quiet
     for (let i = 0; i < CONFIG.reportSteps; i += 1)
       state = tick(world, state, {})

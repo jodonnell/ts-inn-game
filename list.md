@@ -22,7 +22,7 @@ All words are in English and Spanish.
 - [x] 5 **Four people are staying.** One guest sleeps in each of Rooms 1 to 4 at the start, instead of one or two,
       each with a personality and a number of nights they stay. Three of the four check out the next day, the
       fourth later; the walk-in has a number of nights as well. Nothing acts on the nights yet.
-- [ ] 6 **Every guest has a happiness.** One number for each guest that all that pleases or bothers them moves: what
+- [x] 6 **Every guest has a happiness.** One number for each guest that all that pleases or bothers them moves: what
       gives or costs stars now. The stars of a stay come from it, for everyone staying and not only the walk-in. It
       is worked out from what the state keeps of what happened to them, so that the two can't disagree, and isn't
       shown as a number in play.

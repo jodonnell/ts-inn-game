@@ -383,8 +383,8 @@ export const disturbGuests = (
   return shared(
     guests,
     guests.map((guest) => {
-      const { plan, room, disturbed, wasHere } = guest
-      if (plan !== "stay" || wasHere || disturbed || room === null) return guest
+      const { plan, room, disturbed } = guest
+      if (plan !== "stay" || disturbed || room === null) return guest
       return comers(room) ? { ...guest, disturbed: true } : guest
     }),
   )
