@@ -20,7 +20,7 @@ describe("the line-up of every pose", () => {
     for (const who of ["manager 1", "manager 2", "guest"]) {
       for (const pose of [
         ...POSE_NAMES,
-        ...["key", "walk", "walk with key", "take", "give"],
+        ...["key", "walk", "run", "walk with key", "take", "give"],
       ]) {
         const same = pages
           .flat()

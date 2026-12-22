@@ -228,6 +228,31 @@ const refill = (moment: Moment): Stance => {
   }
 }
 
+/** Out of breath: bent over with the hands on the knees, puffing. */
+const puff = (moment: Moment): Stance => {
+  const heave = sway(moment, 1.1)
+  const body = {
+    lean: 0.82 - 0.06 * heave,
+    twist: 0,
+    roll: 0,
+    rise: -0.05 + 0.012 * heave,
+  }
+  return {
+    ...standing(),
+    arms: bothArms(
+      body,
+      (side) => ({ x: signOf(side) * 0.1, y: 0.27, z: 0.14 }),
+      0.9,
+    ),
+    body,
+    head: { turn: 0, nod: -0.35 - 0.08 * heave, tilt: 0 },
+    face: {
+      ...{ eyes: 0.6, brows: 0.4, worry: 0.8, smile: -0.3 },
+      open: 0.5 + 0.35 * heave,
+    },
+  }
+}
+
 /** Soaked and waiting: huddled up, arms round themselves, trembling. */
 const shiver = (moment: Moment): Stance => {
   // It comes over them in waves.
@@ -417,6 +442,8 @@ const POSES = {
   ...{ stand, talk },
   // Jobs
   ...{ scrub, makeBed, refill },
+  // After running for too long
+  ...{ puff },
   // Feelings
   ...{ shiver, relief, dismay, cross, slump },
   // In bed, and out of it

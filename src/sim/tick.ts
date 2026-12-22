@@ -16,6 +16,7 @@ import {
 } from "./litter"
 import { stepPress } from "./press"
 import { stepReader, stepReport } from "./report"
+import { go, rest } from "./running"
 import { stepScene } from "./scene"
 import { shared } from "./shared"
 import type { GameState, Player } from "./state"
@@ -33,7 +34,6 @@ import {
   type Outcome,
   type TalkTap,
 } from "./talking"
-import { walk } from "./walking"
 import type { World } from "./world"
 
 type Tick = (
@@ -67,7 +67,7 @@ type Stepped = Readonly<{
 }>
 
 /**
- * Walks, and then acts from where that took the player. Someone who talks only
+ * Walks or runs, and then acts from where that took the player. Someone who talks only
  * goes on with that as they walk, and someone with the report open only reads.
  */
 const stepPlayer = (
@@ -83,9 +83,9 @@ const stepPlayer = (
   }
   const player = comeBack(before)
   if (player.reads !== undefined) {
-    return { player: stepReader(player, input), worked: null, did: null }
+    return { player: stepReader(rest(player), input), worked: null, did: null }
   }
-  const walked = walk(world, state.doors, player, input, config)
+  const walked = go(world, state.doors, player, input, config)
   if (walked.talk) {
     const talked = stepTalk(world, state, walked, walked.talk, input, config)
     return { player: talked.player, worked: null, did: talked.outcome }

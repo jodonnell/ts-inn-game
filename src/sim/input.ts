@@ -11,6 +11,8 @@ export type Away = "briefly" | "forGood"
 export type PlayerInput = Readonly<{
   moveX: Direction
   moveY: Direction
+  /** They run instead of walking, as long as they have the breath. */
+  runs?: true
   /** Interact went down since the last step. */
   interactPressed: boolean
   interactHeld: boolean
@@ -63,6 +65,7 @@ export const readInput = (sent: unknown): PlayerInput | null => {
   const interactPressed = ownField(sent, "interactPressed")
   const interactHeld = ownField(sent, "interactHeld")
   const choice = ownField(sent, "choice")
+  const runs = ownField(sent, "runs") === true && { runs: true as const }
   const late = ownField(sent, "isLate") === true && { isLate: true as const }
   const how = AWAY.find((each) => each === ownField(sent, "away"))
   const away = how && { away: how }
@@ -71,7 +74,10 @@ export const readInput = (sent: unknown): PlayerInput | null => {
     typeof interactPressed === "boolean" &&
     typeof interactHeld === "boolean" &&
     (choice === null || typeof choice === "string")
-    ? { moveX, moveY, interactPressed, interactHeld, choice, ...late, ...away }
+    ? {
+        ...{ moveX, moveY, interactPressed, interactHeld, choice },
+        ...{ ...runs, ...late, ...away },
+      }
     : null
 }
 

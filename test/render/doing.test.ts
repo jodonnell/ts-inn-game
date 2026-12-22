@@ -42,6 +42,16 @@ describe("what someone is seen doing", () => {
     }
   })
 
+  it("is catching their breath, unless they talk meanwhile", () => {
+    const beside = { ...guest.place, x: guest.place.x - tile }
+    const state = withPlayers(beside, apart)
+    const [ann, bob] = state.players.map((each) => ({ ...each, puffs: 9 }))
+    const talk = { guest: guest.id, line: "needsRoom", since: 0 } as const
+    const puffing = { ...state, players: [{ ...ann, talk }, bob] }
+    expect(deed(puffing, "player", "ann").pose).toBe("talk")
+    expect(deed(puffing, "player", "bob").pose).toBe("puff")
+  })
+
   it("is talking to each other, for both of the two who talk", () => {
     const beside = { ...guest.place, x: guest.place.x - tile }
     const state = tick(innWorld, withPlayers(beside, apart), {

@@ -1,0 +1,53 @@
+import type { Config } from "./config"
+import type { PlayerInput } from "./input"
+import type { GameState, Player } from "./state"
+import { walk } from "./walking"
+import type { World } from "./world"
+
+/*
+ * Running takes stamina, which nobody is shown. Whoever uses up all of it stands
+ * and catches their breath for a while. It comes back with every step that they
+ * don't run, whether they walk, stand or are out of breath.
+ */
+
+/** One step less of something, and nothing once there is none left. */
+const oneLess = (steps: number | undefined) =>
+  steps !== undefined && steps > 1 ? steps - 1 : undefined
+
+/** The player after a step in which they didn't run. */
+export const rest = (player: Player): Player => {
+  const { tired: tiredBefore, puffs: puffsBefore, ...fresh } = player
+  if (tiredBefore === undefined && puffsBefore === undefined) return player
+  const [tired, puffs] = [oneLess(tiredBefore), oneLess(puffsBefore)]
+  return {
+    ...fresh,
+    ...(tired !== undefined && { tired }),
+    ...(puffs !== undefined && { puffs }),
+  }
+}
+
+/** The player after a step in which they ran. */
+const tire = (player: Player, { running }: Config): Player => {
+  const tired = (player.tired ?? 0) + 1
+  return tired < running.steps
+    ? { ...player, tired }
+    : { ...player, tired: running.steps, puffs: running.puffSteps }
+}
+
+/** The player after one step of walking or running, if they have the breath. */
+export const go = (
+  world: World,
+  doors: GameState["doors"],
+  player: Player,
+  input: PlayerInput,
+  config: Config,
+): Player => {
+  if (player.puffs !== undefined) return rest(player)
+  if (!input.runs) return rest(walk(world, doors, player, input, config))
+  const ran = walk(world, doors, player, input, {
+    ...config,
+    playerSpeed: config.running.speed,
+  })
+  // Pushing against a wall is no running.
+  return ran === player ? rest(player) : tire(ran, config)
+}

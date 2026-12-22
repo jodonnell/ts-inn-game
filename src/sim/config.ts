@@ -23,6 +23,15 @@ export type Config = Readonly<{
   stepsPerSecond: number
   /** How far a player walks in a step, in any direction. */
   playerSpeed: number
+  /** Running, and what comes of too much of it: see running.ts. */
+  running: Readonly<{
+    /** How far a player runs in a step, in any direction. */
+    speed: number
+    /** How many steps in all someone well rested can run. */
+    steps: number
+    /** How many steps they stand and catch their breath after that. */
+    puffSteps: number
+  }>
   /**
    * A player's body is a square that reaches this far each way. It must be a
    * whole number, or places next to a wall wouldn't be.
@@ -160,6 +169,8 @@ export const CONFIG: Config = {
   stepsPerSecond: 20,
   // 120 px a second
   playerSpeed: 600,
+  // 192 px a second for 5 seconds, and then 2.5 to catch one's breath
+  running: { speed: 960, steps: 100, puffSteps: 50 },
   // 16 px
   playerHalfSize: 1600,
   // 32 px
