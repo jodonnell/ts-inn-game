@@ -18,5 +18,8 @@ export default defineConfig({
     // The heaviest tests take 2 to 3 s alone, and twice that or more when the
     // computer is busy: past 5 s they fail with nothing wrong.
     testTimeout: 20_000,
+    // Other worktrees run tests and checks meanwhile, and memory is short: with
+    // a worker for nearly every core, all of them get slow and time out.
+    maxWorkers: 3,
   },
 })
