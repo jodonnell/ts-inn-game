@@ -2,6 +2,7 @@ import { readSave, SAVE_VERSION, writeSave } from "@/src/save/format"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
+import { tick } from "@/src/sim/tick"
 import { expect, type Page } from "@playwright/test"
 import { test } from "./helpers/fastGame"
 import {
@@ -69,10 +70,11 @@ test("goes on where it was after a reload, and after the menu", async ({
   const first = page.waitForFunction(() => window.__newGameTestApi?.getState())
   await page.keyboard.press("e")
   const after = (await (await first).jsonValue())!
-  expect(withoutPatience(after)).toEqual(
-    withoutPatience({ ...saved, step: after.step }),
-  )
   expect(after.step - saved.step).toBeLessThan(3 * CONFIG.stepsPerSecond)
+  // A guest may just wake up in these few steps.
+  let goneOn = saved
+  while (goneOn.step < after.step) goneOn = tick(innWorld, goneOn, {})
+  expect(withoutPatience(after)).toEqual(withoutPatience(goneOn))
   // At once as it was, and not out of the black of the scene
   expect(
     await page.locator("canvas").evaluate((canvas) => canvas.style.filter),
