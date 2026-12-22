@@ -3,6 +3,7 @@ import { swapPlayers } from "@/src/save/swap"
 import { clockAt } from "@/src/sim/clock"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
+import { tick } from "@/src/sim/tick"
 import { expect, type Page } from "@playwright/test"
 import { host, press, status, test } from "./helpers/friends"
 import {
@@ -81,7 +82,14 @@ test("the friend hosts the game again, and each is who they were", async ({
 test.describe("a friend whose copy of the game is further on", () => {
   const players = ["p1", "p2"]
   const begun = { ...createGame(innWorld, { seed: 1, players }), playFrom: 0 }
-  const [older, later] = [8500, 12_000].map((step) => ({ ...begun, step }))
+  // Played up to there, as guests aren't the same at another time of day.
+  const playedTo = (from: GameState, step: number) => {
+    let state = from
+    while (state.step < step) state = tick(innWorld, state, {})
+    return state
+  }
+  const older = playedTo(begun, 8500)
+  const later = playedTo(older, 12_000)
   const timeOf = ({ step }: GameState) => {
     const { hour, minute } = clockAt(step)
     return [hour, minute].map((n) => String(n).padStart(2, "0")).join(":")
