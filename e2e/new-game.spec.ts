@@ -475,7 +475,13 @@ test.describe("on a clock of its own", () => {
     await runTo(1)
     // It rains from the start, and once is enough.
     const all = async () => (await allSoundsStarted(page)).toSorted()
-    await expect.poll(all).toEqual([BELL, RAIN].toSorted())
+    await expect
+      .poll(async () => {
+        // Howler tells of a file that has loaded by a timer: stopped, none fires.
+        await page.clock.fastForward(1)
+        return all()
+      })
+      .toEqual([BELL, RAIN].toSorted())
     await page.waitForLoadState("networkidle")
     await runTo(sceneSteps - 1)
     const [near] = THUNDER
