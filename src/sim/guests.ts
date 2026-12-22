@@ -1,6 +1,7 @@
 import type { Config } from "./config"
 import { doorTapOf, passageTowards } from "./doors"
 import { wrongIn } from "./faults"
+import { patienceOf } from "./personalities"
 import { shared } from "./shared"
 import type { GameState, Guest, Mud } from "./state"
 import { isTalkedTo } from "./talking"
@@ -117,9 +118,14 @@ const walkToGoal = (
 const isGuestRoom = ({ guestRooms }: World, room: string) =>
   Object.hasOwn(guestRooms, room)
 
+/** Out in the rain, mud on the ground is nothing to clean. */
+const isOutside = (world: World, room: string) =>
+  world.wayOut !== undefined && roomAt(world, world.wayOut) === room
+
 /** Whether they walk in this step. Someone talking to them keeps them still. */
 const isWalking = ({ id, plan }: Guest, { players }: Around) =>
-  (plan === "walk" || plan === "return") && !isTalkedTo(players, id)
+  (plan === "walk" || plan === "return" || plan === "leave") &&
+  !isTalkedTo(players, id)
 
 /** The first spot where nobody stands, in a row from the bell to its right. */
 const spotAtDesk = (
@@ -195,6 +201,42 @@ const stepWait = (
     : guest
 }
 
+/**
+ * The guest, who may have wanted a room for another step with no answer, while
+ * nobody talked to them. Once they have had enough, they leave. Who has been
+ * told that somebody will be right with them has had an answer.
+ */
+const losePatience = (
+  guest: Guest,
+  { players }: Around,
+  config: Config,
+): Guest => {
+  const { id, plan, answer } = guest
+  if (plan !== "wait" || answer === "given" || answer === "told") return guest
+  if (isTalkedTo(players, id)) return guest
+  const patience = patienceOf(guest, config)
+  const unanswered = Math.min(guest.unanswered + 1, patience)
+  if (unanswered < patience) return { ...guest, unanswered }
+  const { answer: _, ...leaving } = guest
+  void _
+  return { ...leaving, unanswered, plan: "leave" }
+}
+
+/** Where a guest walks to, or null if there is no such place. */
+const goalOf = (
+  world: World,
+  state: Around,
+  { plan, room }: Guest,
+  config: Config,
+): Place | null => {
+  if (plan === "leave") return world.wayOut ?? null
+  if (plan === "return") return spotAtDesk(world, state, config)
+  return room === null ? null : world.guestRooms[room].guestDestination
+}
+
+/** What a guest does once they are where they were going. They leave for good. */
+const ARRIVED = { walk: "inspect", return: "complain" } as const
+
 /** The state after one guest has gone a step on with their plan. */
 const stepGuest = (
   world: World,
@@ -207,19 +249,18 @@ const stepGuest = (
     ...state,
     guests: state.guests.map((each) => (each === guest ? changed : each)),
   })
-  if (room === null) return state
-  if (plan === "inspect") {
+  const gone = () => state.guests.filter((each) => each !== guest)
+  if (plan === "inspect" && room !== null) {
     return changeTo(inspect(guest, wrongIn(world, state, room), config))
   }
   if (!isWalking(guest, state)) return state
 
-  const goal =
-    plan === "walk"
-      ? world.guestRooms[room].guestDestination
-      : spotAtDesk(world, state, config)
+  const goal = goalOf(world, state, guest, config)
+  if (goal === null) return { ...state, guests: gone() }
   const walked = walkToGoal(world, state, guest, goal, config)
   const { place, through, doors } = walked
-  const arrived = plan === "walk" ? "inspect" : "complain"
+  if (plan === "leave" && place === goal) return { ...state, guests: gone() }
+  const arrived = plan === "walk" || plan === "return" ? ARRIVED[plan] : plan
   const { through: _, ...rest } = guest
   void _
   const moved: Guest = {
@@ -229,7 +270,8 @@ const stepGuest = (
     plan: place === goal ? arrived : plan,
   }
   const opened = { ...changeTo(moved), doors }
-  if (!guest.wet || isGuestRoom(world, roomAt(world, guest.place))) {
+  const from = roomAt(world, guest.place)
+  if (!guest.wet || isGuestRoom(world, from) || isOutside(world, from)) {
     return opened
   }
   const patch = mudFrom(guest, walked, state.step, config)
@@ -274,7 +316,9 @@ export const stepGuests = (
 ): Pick<GameState, "guests" | "mud" | "doors"> => {
   const waiting = shared(
     around.guests,
-    around.guests.map((guest) => stepWait(guest, around, config)),
+    around.guests.map((guest) =>
+      losePatience(stepWait(guest, around, config), around, config),
+    ),
   )
   const { guests, mud, doors } = waiting.reduce<Around>(
     (state, guest) => stepGuest(world, state, guest, config),

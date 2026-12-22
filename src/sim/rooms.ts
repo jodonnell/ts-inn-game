@@ -608,8 +608,8 @@ const supplyCloset: RoomPlan = {
 
 /**
  * Outside the front door: a strip of street between the inn and a low wall,
- * east of the manager's room. Players take bags out here. Guests are never sent
- * here, and come in as ever.
+ * east of the manager's room. Players take bags out here, and guests who leave
+ * go off along it. They still first appear at the desk.
  */
 const street: RoomPlan = {
   at: { x: 60, y: 8 },
@@ -634,7 +634,11 @@ const street: RoomPlan = {
     hanging: [],
     onTop: [],
   },
-  markers: { "front-door": { x: 3, y: 2.5 } },
+  markers: {
+    "front-door": { x: 3, y: 2.5 },
+    // Before the bin, at the far end
+    "way-out": { x: 11.3, y: 3 },
+  },
   doors: [
     {
       ...box(2, 3, 2, 1),
@@ -672,6 +676,7 @@ export const innPlan: InnPlan = {
     { room: "manager-room", marker: "by-desk" },
   ],
   desk: { room: "lobby", marker: "desk" },
+  wayOut: { room: "street", marker: "way-out" },
   counter: {
     room: "lobby",
     // Not right at the wall, where one reaches for keys and the manager's door

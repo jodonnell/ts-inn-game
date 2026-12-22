@@ -1,3 +1,4 @@
+import type { PersonalityId } from "./config"
 import type { ChoiceId, LineId } from "./dialogue"
 import { openingGuests } from "./opening"
 import { seedRandom } from "./random"
@@ -84,15 +85,18 @@ export type Wrong = "bed" | "floor" | "both"
 /** Someone staying at the inn, or hoping to. Players walk through them. */
 export type Guest = Readonly<{
   id: string
+  /** What they are like, such as how patient: see personalities.ts. */
+  personality: PersonalityId
   /** Where their feet are. */
   place: Place
   /**
    * What they are doing. They wait at the desk to be given a room, walk to it
    * and inspect it. They stay if it is ready for them, and otherwise return to
    * the desk and complain there, until they are given another room or told that
-   * theirs is ready, and walk again.
+   * theirs is ready, and walk again. They leave if nobody answers them at all
+   * for too long, before they have a room.
    */
-  plan: "wait" | "walk" | "inspect" | "stay" | "return" | "complain"
+  plan: "wait" | "walk" | "inspect" | "stay" | "return" | "complain" | "leave"
   /** The room they were given last, by its name. */
   room: string | null
   /** They could choose their room themselves, and have said which. */
@@ -117,6 +121,12 @@ export type Guest = Readonly<{
    * has, and is null until then. It ends at `longWaitSteps`.
    */
   waited: number | null
+  /**
+   * How much of their patience is gone, in steps: those in which they wanted a
+   * room, with no answer and nobody talking to them, and more for each time
+   * somebody walked off. They leave at `patienceOf`, and it goes no further.
+   */
+  unanswered: number
   /**
    * Whether what they want at the desk has been answered this time: `given`
    * once someone has, `told` once someone said they'll be right with them, and

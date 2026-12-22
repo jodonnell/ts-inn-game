@@ -264,6 +264,8 @@ export type InnPlan = Readonly<{
   playerStarts: readonly MarkerRef[]
   /** Where guests wait for a room, and come back to complain. */
   desk: MarkerRef
+  /** Where guests who leave are gone, if there is anywhere. */
+  wayOut?: MarkerRef
   /** The one at the desk, if it has any. */
   counter?: Counter
   /** The rooms guests can be given, by their names. */
@@ -319,6 +321,7 @@ export type World = Readonly<{
   /** In the order of the players. There is at least one. */
   playerStarts: readonly Place[]
   desk: Place
+  wayOut?: Place
   counter?: Counter
   /** By their names. */
   guestRooms: ByName<GuestRoom>
@@ -527,7 +530,7 @@ const isInside = (rect: Rect, room: RoomMap) =>
 /** What is wrong with the rooms that the types can't rule out. */
 const findProblems = (
   rooms: Record<string, RoomMap>,
-  { playerStarts, desk, counter, guestRooms }: InnPlan,
+  { playerStarts, desk, wayOut, counter, guestRooms }: InnPlan,
   config: Config,
 ): string[] => {
   const problems: string[] = []
@@ -661,6 +664,7 @@ const findProblems = (
     checkMarker(`Player start ${index + 1}`, start),
   )
   checkMarker("Desk", desk)
+  if (wayOut) checkMarker("Way out", wayOut)
   if (counter) {
     checkRoomExists("Counter", counter.room)
     checkSize("Counter, behind it", counter.behind)
@@ -746,6 +750,7 @@ export const buildWorld = (plan: InnPlan, config = CONFIG): World => {
     rooms,
     playerStarts: plan.playerStarts.map((start) => placeOf(rooms, start)),
     desk: placeOf(rooms, plan.desk),
+    ...(plan.wayOut && { wayOut: placeOf(rooms, plan.wayOut) }),
     ...(counter && {
       counter: {
         room: counter.room,

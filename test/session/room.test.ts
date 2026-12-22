@@ -298,7 +298,12 @@ describe("which game it is", () => {
       expect(now.step).toBeGreaterThan(900)
       expect(now.step).toBeLessThan(930)
       const { step } = now
-      expect(now).toEqual({ ...begun, step, playFrom: 390, keys: state.keys })
+      const guests = begun.guests.map((guest) => ({
+        ...{ ...guest, unanswered: expect.any(Number) as number },
+      }))
+      expect(now).toEqual({
+        ...{ ...begun, step, playFrom: 390, keys: state.keys, guests },
+      })
       expect(idOf(each.view())).toBe(from.game)
     }
   })

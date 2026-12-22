@@ -5,6 +5,7 @@ import { roomAt, type World } from "./world"
 export const openingGuests = ({ desk }: World): readonly Guest[] => [
   {
     id: "soaked-guest",
+    personality: "ordinary",
     place: desk,
     plan: "wait",
     room: null,
@@ -15,6 +16,7 @@ export const openingGuests = ({ desk }: World): readonly Guest[] => [
     wet: true,
     sinceMud: 0,
     waited: null,
+    unanswered: 0,
   },
 ]
 

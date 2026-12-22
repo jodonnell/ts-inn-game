@@ -1,5 +1,6 @@
 import { CONFIG, type Config } from "./config"
 import { DIALOGUE, type ChoiceId, type LineId } from "./dialogue"
+import { patienceOf } from "./personalities"
 import { bagIdOf } from "./litter"
 import type {
   Bag,
@@ -112,6 +113,7 @@ const isId: Is<string> = (data): data is string =>
 
 const isPlan = keyOf<Guest["plan"]>({
   ...{ wait: 0, walk: 0, inspect: 0, stay: 0, return: 0, complain: 0 },
+  leave: 0,
 })
 
 const WRONG: Readonly<Record<Wrong, 0>> = { bed: 0, floor: 0, both: 0 }
@@ -128,13 +130,14 @@ const isReason = keyOf<Reason>({
 })
 
 /**
- * Whoever waits has no room yet, and only who gave up on theirs comes back.
+ * Whoever waits, or leaves, has no room yet, and only who gave up on theirs comes back.
  * Only who is at the desk has an answer there, or none.
  * Nobody gets a room before somebody has talked to them.
  */
 const isLikely = ({ plan, room, wrong, waited, answer }: Guest) => {
   if (answer && plan !== "wait" && plan !== "complain") return false
-  if (plan === "wait") return room === null && wrong === null
+  if (plan === "wait" || plan === "leave")
+    return room === null && wrong === null
   const isBack = plan === "return" || plan === "complain"
   return room !== null && waited !== null && !(isBack && wrong === null)
 }
@@ -190,6 +193,7 @@ export const stateOf = (
 
   const isGuest = recordOf<Guest>({
     id: isId,
+    personality: keyOf(config.personalities),
     place: isPlace,
     plan: isPlan,
     room: orNull(isGuestRoom),
@@ -200,6 +204,7 @@ export const stateOf = (
     wet: isBoolean,
     sinceMud: whole(0, config.mudEvery - 1),
     waited: orNull(whole(0, config.longWaitSteps)),
+    unanswered: whole(0, MOST_STEPS),
     answer: maybe(
       keyOf<NonNullable<Guest["answer"]>>({ none: 0, given: 0, told: 0 }),
     ),
@@ -219,6 +224,9 @@ export const stateOf = (
       ),
     ),
   })
+
+  const isLikelyGuest = (guest: Guest) =>
+    isLikely(guest) && guest.unanswered <= patienceOf(guest, config)
 
   const isMud = where(isMudPatch(config), (mud) => isInRoom(middleOf(mud)))
 
@@ -318,7 +326,7 @@ export const stateOf = (
       ),
     ),
     mud: listOf(isMud),
-    guests: listOf(where(isGuest, isLikely)),
+    guests: listOf(where(isGuest, isLikelyGuest)),
     payments: listOf(
       recordOf<Payment>({
         guest: isId,

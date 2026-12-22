@@ -50,7 +50,8 @@ const MUD_REACH = 4
 
 const tile = CONFIG.unitsPerTile
 const guestAt = (place: Place): Guest => ({
-  ...{ id: "guest", place, plan: "stay", room: null, moved: false },
+  ...{ id: "guest", personality: "ordinary", unanswered: 0 },
+  ...{ place, plan: "stay", room: null, moved: false },
   ...{ looked: 0, wet: false, sinceMud: 0 },
   ...{ asked: false, wrong: null, waited: null },
 })

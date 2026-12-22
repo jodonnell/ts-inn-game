@@ -2,6 +2,16 @@ import type { ScenePart } from "./scene"
 import type { Strike } from "./storm"
 import type { Rect } from "./world"
 
+/** What sets one guest apart from another. All times are in minutes of the inn's clock. */
+export type Personality = Readonly<{
+  /** How long they ask for a room with no answer before they leave. */
+  patience: number
+  /** How much of that is gone each time somebody walks off without an answer. */
+  snub: number
+}>
+
+export type PersonalityId = "easygoing" | "ordinary" | "hurried"
+
 /** Every number of the game. Passed to the rules, so tests can change it. */
 export type Config = Readonly<{
   /** Places and sizes are in whole units. */
@@ -37,6 +47,7 @@ export type Config = Readonly<{
   guestSpeed: number
   /** How many steps a guest puts up with a room that isn't ready for them. */
   inspectSteps: number
+  personalities: Readonly<Record<PersonalityId, Personality>>
   /** How many steps at the desk, in all, are a long wait for a guest. */
   longWaitSteps: number
   /**
@@ -153,6 +164,12 @@ export const CONFIG: Config = {
   guestSpeed: 400,
   // 3.6 seconds, so that two can just make up room 1 in time
   inspectSteps: 72,
+  // 30 minutes of the clock are about 19 seconds
+  personalities: {
+    easygoing: { patience: 45, snub: 3 },
+    ordinary: { patience: 30, snub: 5 },
+    hurried: { patience: 20, snub: 6 },
+  },
   // 90 seconds. Making up room 1 first takes 31 without a pause, and up to 80 for
   // someone new who looks around and stops to think all the time.
   longWaitSteps: 1800,

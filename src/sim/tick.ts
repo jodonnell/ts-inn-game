@@ -136,7 +136,7 @@ const settle = (
         case "told":
           return answer(current, did.guest, "told")
         case "unanswered":
-          return ignore(answer(current, did.guest, "none"), did.guest)
+          return ignore(answer(current, did.guest, "none"), did.guest, config)
         case "turnAway":
           return turnAway(current, did.guest)
         case "letChoose":

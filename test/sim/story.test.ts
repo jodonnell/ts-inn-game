@@ -6,6 +6,7 @@ import { faultsIn } from "@/src/sim/faults"
 import { NO_INPUT } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { carriedBy } from "@/src/sim/litter"
+import { patienceOf } from "@/src/sim/personalities"
 import { innWorld } from "@/src/sim/rooms"
 import type { GameState, Guest } from "@/src/sim/state"
 import { stayOf } from "@/src/sim/stays"
@@ -907,8 +908,11 @@ describe("how the stay of the guest went", () => {
     const story = new Story(["ann"])
     story.play({
       *ann(me) {
-        // The guest has been at the desk for long, but nobody had come yet.
-        yield* pause(150)
+        // The guest has been at the desk for a while, but nobody had come yet.
+        yield* me.waitUntil("half their patience is gone", (state) => {
+          const guest = guestIn(state)
+          return guest.unanswered > patienceOf(guest, CONFIG) / 2
+        })
         yield* promiseARoom(me, offer)
         yield* settle(me, story, room)
       },

@@ -39,7 +39,8 @@ it("ends their conversation at once, and leaves the guest as they were", () => {
   const talk = { guest: GUEST, line: "turnedAway", since: 0 } as const
   const away = step(withBob({ talk }), BRIEFLY)
   expect(bobIn(away).talk).toBeUndefined()
-  expect(away.guests).toEqual(game.guests)
+  // They wait for an answer again, as if nobody had talked to them.
+  expect(away.guests).toEqual([{ ...game.guests[0], unanswered: 1 }])
   // Ann can talk to them now.
   const { x, y } = game.guests[0].place
   const ann = { ...game.players[0], place: { x, y } }

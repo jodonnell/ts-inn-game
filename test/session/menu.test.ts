@@ -944,7 +944,12 @@ describe("a game with a friend", () => {
       const friend = await friendComes(menu)
       expect(friend.gameId).toBe(game)
       const { current } = playing(menu).game.getFrame()
-      expect(current).toEqual({ ...state, step: current.step })
+      expect(current).toEqual({
+        ...{ ...state, step: current.step },
+        guests: state.guests.map((guest) => ({
+          ...{ ...guest, unanswered: expect.any(Number) as number },
+        })),
+      })
       expect(current.step).toBeLessThan(510)
       expect(playing(menu).isSaved).toBe(true)
       await pass(1000)

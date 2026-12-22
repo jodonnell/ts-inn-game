@@ -34,6 +34,8 @@ describe.each([
     expect(frozenTick(innWorld, state, holding)).toEqual({
       ...before,
       step: 1,
+      // Nobody has answered them yet.
+      guests: before.guests.map((guest) => ({ ...guest, unanswered: 1 })),
     })
     expect(state).toEqual(before)
   })

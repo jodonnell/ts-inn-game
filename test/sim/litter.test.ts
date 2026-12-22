@@ -38,11 +38,14 @@ const inHallway = {
   y: middleOf(innWorld.rooms.hallway.floors[0]).y,
 }
 
+const begun = createGame(innWorld, { seed: 1, players: [] })
+/** With a guest who has been told to wait, so they change nothing meanwhile. */
 const gameOf = (
   places: Record<string, Place>,
   change: Partial<GameState> = {},
 ): GameState => ({
-  ...createGame(innWorld, { seed: 1, players: [] }),
+  ...begun,
+  guests: begun.guests.map((guest) => ({ ...guest, answer: "told" })),
   players: Object.entries(places).map(([id, place]) => ({ id, place })),
   ...change,
 })

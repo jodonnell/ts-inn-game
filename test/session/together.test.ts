@@ -107,7 +107,10 @@ describe("a saved game", () => {
     expect(sent[0].state).toEqual(saved)
     game.start()
     frames.pass(STEP_MS)
-    expect(sent[1].state).toEqual({ ...saved, step: 81 })
+    const guests = saved.guests.map((guest) => ({
+      ...{ ...guest, unanswered: guest.unanswered + 1 },
+    }))
+    expect(sent[1].state).toEqual({ ...saved, step: 81, guests })
   })
 
   it("has player 2 be away until somebody comes, with their key for a minute", () => {

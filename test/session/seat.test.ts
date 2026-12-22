@@ -730,7 +730,8 @@ describe("each link", () => {
       rubbish.forEach(host.receive)
       one.each.pass(STEP_MS)
     }
-    expect(one.each.state()).toEqual({ ...first, step: 8, random: 7 })
+    const guests = first.guests.map((each) => ({ ...each, unanswered: 8 }))
+    expect(one.each.state()).toEqual({ ...first, step: 8, random: 7, guests })
     expect(two.each.state()).toEqual(first)
     // Once for each link, so that a mistake in the check itself is no riddle.
     const said = ["Something the other window sent was refused."]

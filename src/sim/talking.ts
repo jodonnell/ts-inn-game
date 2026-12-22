@@ -11,6 +11,7 @@ import { roomsInView } from "./doors"
 import { wrongIn } from "./faults"
 import type { PlayerInput } from "./input"
 import { keyCarriedBy } from "./keys"
+import { patienceOf, snubOf } from "./personalities"
 import { isInReach, isWithin } from "./reach"
 import type { GameState, Guest, KeyHolder, Payment, Player } from "./state"
 import { findRoom, roomAt, type Place, type Rect, type World } from "./world"
@@ -124,7 +125,8 @@ const isAcross = (world: World, from: Place, guest: Guest) =>
 
 /**
  * The guests that a player could talk to from here, each to be tapped: those in
- * reach or across the counter that nobody is talking to yet.
+ * reach or across the counter that nobody is talking to yet, and who aren't
+ * leaving.
  */
 export const talkTapsFrom = (
   world: World,
@@ -133,9 +135,9 @@ export const talkTapsFrom = (
   config: Config,
 ): (Rect & Readonly<{ tap: TalkTap }>)[] =>
   guests.flatMap((guest) => {
-    const { id, place } = guest
+    const { id, place, plan } = guest
     const isElsewhere = roomAt(world, place) !== roomAt(world, from)
-    if (isElsewhere || isTalkedTo(players, id)) return []
+    if (isElsewhere || plan === "leave" || isTalkedTo(players, id)) return []
     const body = bodyOf(guest, config)
     return isInReach(from, body, config) || isAcross(world, from, guest)
       ? [{ ...body, tap: { kind: "talk", guest: id } }]
@@ -362,15 +364,27 @@ export const answer = <T extends Pick<GameState, "guests">>(
       }
     : state
 
-/** A guest who was ignored while they talked, as they are from then on. */
+/**
+ * A guest who was ignored while they talked, as they are from then on. It costs
+ * one who wants a room some of their patience.
+ */
 export const ignore = <T extends Pick<GameState, "guests">>(
   state: T,
   guestId: string,
+  config: Config,
 ): T => ({
   ...state,
-  guests: state.guests.map((guest) =>
-    guest.id === guestId ? { ...guest, ignored: true } : guest,
-  ),
+  guests: state.guests.map((guest) => {
+    if (guest.id !== guestId) return guest
+    const { plan, unanswered } = guest
+    const patience = patienceOf(guest, config)
+    const snubbed = Math.min(unanswered + snubOf(guest, config), patience)
+    return {
+      ...guest,
+      ignored: true,
+      unanswered: plan === "wait" ? snubbed : unanswered,
+    }
+  }),
 })
 
 /** A waiting guest goes, and there is nobody to turn away otherwise. */
