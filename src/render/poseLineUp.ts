@@ -32,15 +32,23 @@ import { buildWallThings } from "./wallThings"
 const PEOPLE = ["manager 1", "manager 2", "guest"] as const
 
 type Shown = Readonly<{ name: string; reachesFor: OwnSpot | null }> &
-  Pick<Doing, "pose" | "carrying" | "isWalking">
+  Pick<Doing, "pose" | "carrying" | "isWalking" | "pace">
+/** Walking on the spot, as fast as players do. */
+const paceOf = (speed: number) =>
+  (speed * CONFIG.stepsPerSecond) / CONFIG.unitsPerTile
 const STANDING = {
   ...({ pose: "stand", carrying: null, isWalking: false } as const),
   reachesFor: null,
+  pace: paceOf(CONFIG.playerSpeed),
 }
 const SHOWN: readonly Shown[] = [
   ...POSE_NAMES.map((pose) => ({ ...STANDING, name: pose, pose })),
   { ...STANDING, name: "key", carrying: "right" },
   { ...STANDING, name: "walk", isWalking: true },
+  {
+    ...{ ...STANDING, name: "run", isWalking: true },
+    pace: paceOf(CONFIG.running.speed),
+  },
   { ...STANDING, name: "walk with key", carrying: "right", isWalking: true },
   // A key on its hook, and one for somebody else
   { ...STANDING, name: "take", reachesFor: { x: -0.1, y: 1.35, z: 0.7 } },
@@ -82,9 +90,6 @@ export const planPoses = (world: World, wanted: number): Poser[] => {
       ),
   )
 }
-
-/** Walking on the spot, at the pace of players. */
-const PACE = (CONFIG.playerSpeed * CONFIG.stepsPerSecond) / CONFIG.unitsPerTile
 
 export const createPoseScene = (world: World, page: number): InnScene => {
   const { hallway } = world.rooms
@@ -150,8 +155,7 @@ export const createPoseScene = (world: World, page: number): InnScene => {
         const { pose, reachesFor, isWalking } = poser
         const doing = {
           ...poser,
-          walked: seconds * PACE,
-          pace: PACE,
+          walked: seconds * poser.pace,
           beat: 0,
           job,
           reach: reachesFor && {

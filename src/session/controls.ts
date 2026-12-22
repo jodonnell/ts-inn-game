@@ -13,6 +13,7 @@ export type Action =
   | "down"
   | "left"
   | "right"
+  | "run"
   | "interact"
   | "answerUp"
   | "answerDown"
@@ -158,6 +159,8 @@ export const createControls = (devices: readonly InputDevice[]): Controls => {
         has("down") || isWalkedBy("answerDown"),
         has("up") || isWalkedBy("answerUp"),
       )
+      const [moveX, moveY] = [right + below, below - right].map(directionOf)
+      const runs = held.has("run") && (moveX !== 0 || moveY !== 0)
       const choice = chosen
       const presses = pressed.has("interact") || skips
       chosen = null
@@ -165,8 +168,8 @@ export const createControls = (devices: readonly InputDevice[]): Controls => {
       return {
         // The camera looks from the south-east: up the screen is north-west on
         // the map, and right is north-east.
-        moveX: directionOf(right + below),
-        moveY: directionOf(below - right),
+        ...{ moveX, moveY },
+        ...(runs && { runs: true }),
         interactPressed: !isAsked && presses,
         interactHeld: held.has("interact"),
         choice,

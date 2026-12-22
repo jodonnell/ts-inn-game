@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import { carryingSide, deedOf } from "@/src/render/doing"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT } from "@/src/sim/input"
+import { patienceOf } from "@/src/sim/personalities"
 import { quietInn as innWorld } from "../quietInn"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import type { LineId } from "@/src/sim/dialogue"
@@ -39,6 +40,16 @@ describe("what someone is seen doing", () => {
         holds: null,
       })
     }
+  })
+
+  it("is catching their breath, unless they talk meanwhile", () => {
+    const beside = { ...guest.place, x: guest.place.x - tile }
+    const state = withPlayers(beside, apart)
+    const [ann, bob] = state.players.map((each) => ({ ...each, puffs: 9 }))
+    const talk = { guest: guest.id, line: "needsRoom", since: 0 } as const
+    const puffing = { ...state, players: [{ ...ann, talk }, bob] }
+    expect(deed(puffing, "player", "ann").pose).toBe("talk")
+    expect(deed(puffing, "player", "bob").pose).toBe("puff")
   })
 
   it("is talking to each other, for both of the two who talk", () => {
@@ -235,6 +246,14 @@ describe("what someone is seen doing", () => {
       expect(seen([tray, bed]).towards).toEqual(middle(bed))
       // Nobody has seen anything yet.
       expect(seen([bed], 0).pose).toBe("stand")
+    })
+
+    it("has their arms crossed once nobody has answered them for long", () => {
+      const patience = patienceOf(guest, CONFIG)
+      const { pose } = guestWith({ plan: "wait", unanswered: patience - 1 })
+      expect(pose).toBe("cross")
+      expect(told("needsRoomImpatient").pose).toBe("cross")
+      expect(told("needsRoomAngry").pose).toBe("cross")
     })
 
     it("has their arms crossed to complain, listened to or not", () => {

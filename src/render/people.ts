@@ -176,8 +176,8 @@ const firstManager = () => {
       ...face(skin, hair, 0.03),
       ...moustache.map((shape) => withCorners(shape, 0.1)),
       headOfHair(hair, {
-        ...{ thick: 0.032, tip: 0.62, aside: 0.25, covers: 0.54 },
-        ...{ locks: 18, deep: 0.02, swirl: 0.5 },
+        ...{ thick: 0.032, tip: 0.62, covers: 0.53 },
+        ...{ locks: 18, deep: 0.02 },
       }),
       // Combed up and over to one side, from a parting
       ...(

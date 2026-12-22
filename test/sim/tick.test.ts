@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { NO_INPUT, type Inputs } from "@/src/sim/input"
-import { innWorld } from "@/src/sim/rooms"
+import { quietInn as innWorld } from "../quietInn"
 import { createGame, type GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { frozenTick } from "./frozen"
@@ -34,6 +34,8 @@ describe.each([
     expect(frozenTick(innWorld, state, holding)).toEqual({
       ...before,
       step: 1,
+      // Nobody has answered them yet.
+      guests: before.guests.map((guest) => ({ ...guest, unanswered: 1 })),
     })
     expect(state).toEqual(before)
   })

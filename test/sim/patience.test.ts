@@ -1,0 +1,221 @@
+import { describe, expect, it } from "vitest"
+import { minutesAt } from "@/src/sim/clock"
+import { CONFIG } from "@/src/sim/config"
+import { NO_INPUT, type Inputs } from "@/src/sim/input"
+import { moodOf, patienceOf, snubOf } from "@/src/sim/personalities"
+import { innWorld } from "@/src/sim/rooms"
+import type { GameState, Guest } from "@/src/sim/state"
+import { roomAt } from "@/src/sim/world"
+import { BY_GUEST, IN_ROOM_1, at, gameWith } from "../ui/inn"
+import { frozenTick } from "./frozen"
+
+const [opening] = gameWith({}).guests
+const patience = patienceOf(opening, CONFIG)
+
+/** Ann is far from the guest, unless she is put somewhere else. */
+const gameOf = (change: Partial<Guest> = {}, place = IN_ROOM_1): GameState =>
+  gameWith({ ann: { place } }, { guests: [{ ...opening, ...change }] })
+const step = (state: GameState, inputs: Inputs = {}, world = innWorld) =>
+  frozenTick(world, state, inputs)
+const after = (steps: number, start: GameState, world = innWorld) => {
+  let state = start
+  for (let i = 0; i < steps; i += 1) state = step(state, {}, world)
+  return state
+}
+/** Every state until no guest is left, or for a minute. */
+const untilGone = (start: GameState) => {
+  const states = [start]
+  while (states.at(-1)!.guests.length > 0) {
+    if (states.length > 60 * CONFIG.stepsPerSecond) throw new Error("Stuck")
+    states.push(step(states.at(-1)!))
+  }
+  return states
+}
+
+describe("the patience of a guest who wants a room", () => {
+  it("lasts half an hour of the inn's clock for the first guest", () => {
+    const minutes = minutesAt(patience, CONFIG) - minutesAt(0, CONFIG)
+    expect(minutes).toBeCloseTo(30)
+  })
+
+  it("isn't the same for every personality", () => {
+    const { easygoing, ordinary, hurried } = CONFIG.personalities
+    expect(easygoing.patience).toBeGreaterThan(ordinary.patience)
+    expect(ordinary.patience).toBeGreaterThan(hurried.patience)
+    const last = { unanswered: patience - 1 }
+    expect(step(gameOf(last)).guests[0].plan).toBe("leave")
+    const calm = step(gameOf({ ...last, personality: "easygoing" }))
+    expect(calm.guests[0].plan).toBe("wait")
+  })
+
+  it("runs out if nobody ever comes, and not before", () => {
+    const waiting = after(patience - 1, gameOf())
+    expect(waiting.guests[0].plan).toBe("wait")
+    expect(step(waiting).guests[0].plan).toBe("leave")
+  })
+
+  it("doesn't run during the opening scene", () => {
+    const start = { ...gameOf(), playFrom: null }
+    const [guest] = step(start).guests
+    expect(guest.unanswered).toBe(0)
+  })
+
+  it("holds while somebody is talking to them", () => {
+    const start = after(1, gameOf({ unanswered: 7 }, BY_GUEST))
+    expect(start.players[0].talk).toBeDefined()
+    expect(after(50, start).guests[0].unanswered).toBe(7)
+  })
+
+  it.each(["given", "told"] as const)(
+    "holds once they have been answered: %s",
+    (answer) => {
+      const start = gameOf({ answer, waited: 0, unanswered: patience - 1 })
+      expect(after(50, start).guests[0]).toMatchObject({
+        ...{ plan: "wait", unanswered: patience - 1 },
+      })
+    },
+  )
+
+  it("holds for one who complains: they have paid for a room", () => {
+    const back = { room: "room-1", wrong: "both", waited: 7 } as const
+    const start = gameOf({ ...back, plan: "complain" })
+    expect(after(50, start).guests[0]).toMatchObject({
+      ...{ plan: "complain", unanswered: 0 },
+    })
+  })
+
+  it("is shorter for every time somebody walks off without an answer", () => {
+    const talk = { guest: opening.id, line: "needsRoom", since: 0 } as const
+    const start = gameWith(
+      { ann: { place: IN_ROOM_1, talk } },
+      { guests: [{ ...opening, waited: 0 }] },
+    )
+    const [guest] = step(start).guests
+    expect(guest).toMatchObject({ answer: "none", ignored: true })
+    expect(guest.unanswered).toBeGreaterThanOrEqual(snubOf(opening, CONFIG))
+    expect(snubOf(opening, CONFIG)).toBeGreaterThan(1)
+  })
+})
+
+describe("a guest whose patience has run out", () => {
+  const start = gameOf({ unanswered: patience - 1 })
+
+  it("walks out of the front door to the street, and is gone", () => {
+    const states = untilGone(start)
+    const rooms = states.flatMap(({ guests }) =>
+      guests.map(({ place }) => roomAt(innWorld, place)),
+    )
+    expect([...new Set(rooms)]).toEqual(["lobby", "street"])
+    // They shut the door behind them.
+    expect(states.at(-1)!.doors).toEqual(start.doors)
+  })
+
+  it("leaves mud in the lobby if they are wet, but none on the street", () => {
+    const { mud } = untilGone(start).at(-1)!
+    expect(mud.length).toBeGreaterThan(0)
+    for (const patch of mud) expect(roomAt(innWorld, patch)).toBe("lobby")
+  })
+
+  it("can't be talked to or given a key any more", () => {
+    const leaving = {
+      ...gameOf({ plan: "leave" }, BY_GUEST),
+      keys: {
+        ...start.keys,
+        "room-3": { kind: "player", id: "ann" } as const,
+      },
+    }
+    const press = { ann: { ...NO_INPUT, interactPressed: true } }
+    const next = step(leaving, press)
+    expect(next.players[0].talk).toBeUndefined()
+    expect(next.keys["room-3"]).toEqual(leaving.keys["room-3"])
+  })
+
+  it("is gone at once from an inn with no way out", () => {
+    const { wayOut: _, ...shut } = innWorld
+    void _
+    expect(after(2, start, shut).guests).toEqual([])
+  })
+})
+
+/** The first moment of a mood, for the first guest. */
+const since = (mood: "impatient" | "angry") => {
+  for (let unanswered = 0; unanswered < patience; unanswered += 1)
+    if (moodOf({ ...opening, unanswered }, CONFIG) === mood) return unanswered
+  throw new Error(`They are never ${mood}`)
+}
+
+describe("the mood of a guest", () => {
+  it("gets worse the longer nobody answers", () => {
+    expect(moodOf(opening, CONFIG)).toBe("calm")
+    expect(since("impatient")).toBeGreaterThan(0)
+    expect(since("angry")).toBeGreaterThan(since("impatient"))
+  })
+
+  it("is calm again once they have been answered", () => {
+    for (const answer of ["given", "told"] as const) {
+      const guest = { ...opening, unanswered: since("angry"), answer }
+      expect(moodOf(guest, CONFIG)).toBe("calm")
+    }
+  })
+
+  it.each([
+    ["calm", 0, undefined, "needsRoom"],
+    ["calm", 0, "none", "needsRoomAgain"],
+    // Nobody has heard their story yet.
+    ["impatient", since("impatient"), undefined, "needsRoom"],
+    ["impatient", since("impatient"), "none", "needsRoomImpatient"],
+    ["angry", since("angry"), undefined, "needsRoomAngry"],
+    ["angry", since("angry"), "none", "needsRoomAngry"],
+  ] as const)("shows in how they ask: %s, at %i, %s", (...given) => {
+    const [, unanswered, answer, line] = given
+    const start = gameOf({ unanswered, ...(answer && { answer }) }, BY_GUEST)
+    expect(step(start).players[0].talk?.line).toBe(line)
+  })
+})
+
+describe("a guest who calls out", () => {
+  /** In the lobby, too far for them to start talking to. */
+  const PASSING = at("lobby", 10, 9)
+  const impatient = { unanswered: since("impatient") }
+
+  it("does so to who passes by, once they are impatient", () => {
+    expect(step(gameOf({}, PASSING)).guests[0].says).toBeUndefined()
+    const next = step(gameOf(impatient, PASSING))
+    expect(next.players[0].talk).toBeUndefined()
+    const says = { line: "callsOut", since: next.step }
+    expect(next.guests[0].says).toEqual(says)
+    const angry = step(gameOf({ unanswered: since("angry") }, PASSING))
+    expect(angry.guests[0].says?.line).toBe("callsOutAngry")
+  })
+
+  it("doesn't to nobody, or to somebody whose window is gone", () => {
+    expect(step(gameOf(impatient)).guests[0].says).toBeUndefined()
+    const gone = { ann: { ...NO_INPUT, away: "briefly" } } as const
+    const next = step(gameOf(impatient, PASSING), gone)
+    expect(next.guests[0].says).toBeUndefined()
+  })
+
+  it("does so again after a while, and not all the time", () => {
+    const first = step(gameOf(impatient, PASSING))
+    const says = first.guests[0].says!
+    const before = after(CONFIG.callEvery - 1, first)
+    expect(before.guests[0].says).toEqual(says)
+    const again = step(before).guests[0].says!
+    expect(again.since).toBe(says.since + CONFIG.callEvery)
+  })
+
+  it("stops as soon as somebody talks to them", () => {
+    const calling = step(gameOf(impatient, PASSING))
+    const players = [{ id: "ann", place: BY_GUEST }]
+    const next = step({ ...calling, players })
+    expect(next.players[0].talk).toBeDefined()
+    expect(next.guests[0].says).toBeUndefined()
+  })
+
+  it("says that they have had enough as they leave", () => {
+    const next = step(gameOf({ unanswered: patience - 1 }))
+    const says = { line: "givesUp", since: next.step }
+    expect(next.guests[0]).toMatchObject({ plan: "leave", says })
+    expect(after(10, next).guests[0].says).toEqual(says)
+  })
+})

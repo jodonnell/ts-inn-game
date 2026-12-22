@@ -12,6 +12,7 @@ const sleepersIn = ({ rooms, guestRooms }: World): readonly Guest[] =>
     if (!bed) return []
     return Array.from({ length: Math.min(sleepers, SIDES) }, (_, side) => ({
       id: `sleeper-${room}-${side + 1}`,
+      personality: "ordinary" as const,
       place: {
         x: bed.x + Math.round((bed.width * (side + 0.5)) / SIDES),
         y: bed.y + Math.round(bed.height / 2),
@@ -25,6 +26,7 @@ const sleepersIn = ({ rooms, guestRooms }: World): readonly Guest[] =>
       wet: false,
       sinceMud: 0,
       waited: 0,
+      unanswered: 0,
     }))
   })
 
@@ -35,6 +37,7 @@ const sleepersIn = ({ rooms, guestRooms }: World): readonly Guest[] =>
 export const openingGuests = (world: World): readonly Guest[] => [
   {
     id: "soaked-guest",
+    personality: "ordinary",
     place: world.desk,
     plan: "wait",
     room: null,
@@ -45,6 +48,7 @@ export const openingGuests = (world: World): readonly Guest[] => [
     wet: true,
     sinceMud: 0,
     waited: null,
+    unanswered: 0,
   },
   ...sleepersIn(world),
 ]

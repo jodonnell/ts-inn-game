@@ -10,6 +10,7 @@ import { sceneAt, sceneTexts } from "@/src/sim/scene"
 import type { GameState, Guest, Player, Report } from "@/src/sim/state"
 import {
   gotBackBy,
+  isSaidBy,
   keyToGive,
   otherRoomFor,
   paidBy,
@@ -179,6 +180,22 @@ const saidBy = (
       : null
   if (isOffered && other === null) return theirs
   return [...theirs, { by: { kind: "player", id }, choice, since, other }]
+}
+
+/** What a guest says with nobody talking to them, until it has been said. */
+const calledBy = (
+  world: World,
+  state: GameState,
+  guest: Guest,
+  inView: readonly string[],
+  config: Config,
+): SaidHud[] => {
+  const { id, says, place } = guest
+  return says &&
+    !isSaidBy(says, state.step, config) &&
+    inView.includes(roomAt(world, place))
+    ? [{ by: { kind: "guest", id }, ...says, about: aboutOf(state, guest) }]
+    : []
 }
 
 /** The report, with each room by what it is called. */
@@ -385,9 +402,14 @@ export const hudOf = (
         ...job,
         isWorkedOn: work > (before.get(job.id) ?? 0),
       })),
-    saying: current.players.flatMap((each) =>
-      saidBy(world, current, each, inView, config),
-    ),
+    saying: [
+      ...current.players.flatMap((each) =>
+        saidBy(world, current, each, inView, config),
+      ),
+      ...current.guests.flatMap((each) =>
+        calledBy(world, current, each, inView, config),
+      ),
+    ],
     // Over the head of who gives an answer, it is said.
     talking: current.players.flatMap(({ id, place, talk, said }): Person[] =>
       talk && !said && id !== playerId && roomAt(world, place) === map

@@ -2,6 +2,19 @@ import type { ScenePart } from "./scene"
 import type { Strike } from "./storm"
 import type { Rect } from "./world"
 
+/** What sets one guest apart from another. All times are in minutes of the inn's clock. */
+export type Personality = Readonly<{
+  /** How long they ask for a room with no answer before they leave. */
+  patience: number
+  /** How long until they are impatient, and then angry. */
+  impatientAt: number
+  angryAt: number
+  /** How much of that is gone each time somebody walks off without an answer. */
+  snub: number
+}>
+
+export type PersonalityId = "easygoing" | "ordinary" | "hurried"
+
 /** Every number of the game. Passed to the rules, so tests can change it. */
 export type Config = Readonly<{
   /** Places and sizes are in whole units. */
@@ -10,6 +23,15 @@ export type Config = Readonly<{
   stepsPerSecond: number
   /** How far a player walks in a step, in any direction. */
   playerSpeed: number
+  /** Running, and what comes of too much of it: see running.ts. */
+  running: Readonly<{
+    /** How far a player runs in a step, in any direction. */
+    speed: number
+    /** How many steps in all someone well rested can run. */
+    steps: number
+    /** How many steps they stand and catch their breath after that. */
+    puffSteps: number
+  }>
   /**
    * A player's body is a square that reaches this far each way. It must be a
    * whole number, or places next to a wall wouldn't be.
@@ -37,6 +59,14 @@ export type Config = Readonly<{
   guestSpeed: number
   /** How many steps a guest puts up with a room that isn't ready for them. */
   inspectSteps: number
+  personalities: Readonly<Record<PersonalityId, Personality>>
+  /**
+   * How many steps it is from when an impatient guest calls out to when they do
+   * again. It must be longer than it takes to say.
+   */
+  callEvery: number
+  /** How near somebody must be for a guest to call out to them, in tiles. */
+  callTiles: number
   /** How many steps at the desk, in all, are a long wait for a guest. */
   longWaitSteps: number
   /**
@@ -137,6 +167,8 @@ export const CONFIG: Config = {
   stepsPerSecond: 20,
   // 120 px a second
   playerSpeed: 600,
+  // 192 px a second for 5 seconds, and then 2.5 to catch one's breath
+  running: { speed: 960, steps: 100, puffSteps: 50 },
   // 16 px
   playerHalfSize: 1600,
   // 32 px
@@ -154,6 +186,16 @@ export const CONFIG: Config = {
   guestSpeed: 400,
   // 3.6 seconds, so that two can just make up a room in time
   inspectSteps: 72,
+  // 30 minutes of the clock are about 19 seconds
+  personalities: {
+    easygoing: { patience: 45, impatientAt: 25, angryAt: 38, snub: 3 },
+    ordinary: { patience: 30, impatientAt: 15, angryAt: 23, snub: 5 },
+    hurried: { patience: 20, impatientAt: 8, angryAt: 14, snub: 6 },
+  },
+  // 4 seconds
+  callEvery: 80,
+  // Further than they start talking from, and near enough to be made out
+  callTiles: 6,
   // 90 seconds. Making up Room 5 first takes 53 without a pause, and under 90 for
   // someone new who looks around and stops to think all the time.
   longWaitSteps: 1800,

@@ -18,6 +18,7 @@ import {
   BY_MANAGER_DOOR,
   gameWith,
   IN_HALLWAY,
+  IN_LOBBY,
   IN_ROOM_1,
   MUD,
   pictureOf,
@@ -535,6 +536,20 @@ describe("a conversation", () => {
     expect(hudFor(complaining)?.saying).toMatchObject([
       { line: "complaint", about: { paid: 90, wrong: "floor" } },
     ])
+  })
+
+  it("has what a guest calls out heard with nobody talking to them, until it is said", () => {
+    const calling = gameWith(
+      { ann: { place: IN_LOBBY }, dan: { place: IN_HALLWAY } },
+      { guests: [{ ...guest, says: { line: "callsOut", since: 5 } }], step: 5 },
+    )
+    const by = { kind: "guest", id: guest.id }
+    expect(hudFor(calling)?.saying).toMatchObject([
+      { by, line: "callsOut", since: 5 },
+    ])
+    expect(hudFor(calling, "dan")?.saying).toEqual([])
+    const later = { ...calling, step: 5 + CONFIG.callEvery - 1 }
+    expect(hudFor(later)?.saying).toEqual([])
   })
 
   it("has what the guest says heard too in a room an open door joins to theirs", () => {

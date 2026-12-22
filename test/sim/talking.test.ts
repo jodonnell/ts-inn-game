@@ -105,6 +105,7 @@ const world: World = {
  */
 const gus: Guest = {
   id: "gus",
+  personality: "ordinary",
   place: inHall(31000, 28000),
   plan: "wait",
   room: null,
@@ -115,6 +116,7 @@ const gus: Guest = {
   wet: false,
   sinceMud: 0,
   waited: 0,
+  unanswered: 0,
   answer: "given",
 }
 
@@ -622,8 +624,10 @@ describe("a player who is talking", () => {
       ])
       const untalked = gameOf({ ann: atEdge })
       const [left] = run(untalked, { ann: away }).guests
+      const { unanswered } = next.guests[0]
+      expect(unanswered).toBeGreaterThan(left.unanswered)
       expect(next.guests).toStrictEqual([
-        { ...left, answer: "none", ignored: true },
+        { ...left, answer: "none", ignored: true, unanswered },
       ])
       expect(next.payments).toBe(start.payments)
     })

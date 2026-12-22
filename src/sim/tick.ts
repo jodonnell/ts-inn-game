@@ -16,11 +16,13 @@ import {
 } from "./litter"
 import { stepPress } from "./press"
 import { stepReader, stepReport } from "./report"
+import { go, rest } from "./running"
 import { stepScene } from "./scene"
 import { shared } from "./shared"
 import type { GameState, Player } from "./state"
 import {
   answer,
+  callOut,
   hushed,
   ignore,
   letChoose,
@@ -32,7 +34,6 @@ import {
   type Outcome,
   type TalkTap,
 } from "./talking"
-import { walk } from "./walking"
 import type { World } from "./world"
 
 type Tick = (
@@ -66,7 +67,7 @@ type Stepped = Readonly<{
 }>
 
 /**
- * Walks, and then acts from where that took the player. Someone who talks only
+ * Walks or runs, and then acts from where that took the player. Someone who talks only
  * goes on with that as they walk, and someone with the report open only reads.
  */
 const stepPlayer = (
@@ -82,9 +83,9 @@ const stepPlayer = (
   }
   const player = comeBack(before)
   if (player.reads !== undefined) {
-    return { player: stepReader(player, input), worked: null, did: null }
+    return { player: stepReader(rest(player), input), worked: null, did: null }
   }
-  const walked = walk(world, state.doors, player, input, config)
+  const walked = go(world, state.doors, player, input, config)
   if (walked.talk) {
     const talked = stepTalk(world, state, walked, walked.talk, input, config)
     return { player: talked.player, worked: null, did: talked.outcome }
@@ -136,7 +137,7 @@ const settle = (
         case "told":
           return answer(current, did.guest, "told")
         case "unanswered":
-          return ignore(answer(current, did.guest, "none"), did.guest)
+          return ignore(answer(current, did.guest, "none"), did.guest, config)
         case "turnAway":
           return turnAway(current, did.guest)
         case "letChoose":
@@ -199,12 +200,14 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
     ),
   )
   const worked = stepped.flatMap(({ worked }) => worked ?? [])
-  const settled = speakUp(
+  const now = state.step + 1
+  const asked = speakUp(
     world,
     settle(world, state, stepped, config),
-    state.step + 1,
+    now,
     config,
   )
+  const settled = callOut(world, asked, now, config)
   const jobs = stepJobs(world, state, worked, config)
   const around = { ...settled, ...jobs, step: state.step }
   const guests = stepGuests(world, around, config)

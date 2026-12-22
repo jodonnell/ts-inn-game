@@ -13,6 +13,10 @@ export const HowToPlay = ({ words }: Readonly<{ words: Words }>) => (
       </dt>
       <dd>{words.menu("move")}</dd>
       <dt>
+        {words.hold()} <kbd>Shift</kbd>
+      </dt>
+      <dd>{words.menu("run")}</dd>
+      <dt>
         <kbd>E</kbd>
       </dt>
       <dd>{words.menu("act")}</dd>

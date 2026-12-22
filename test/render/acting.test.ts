@@ -222,6 +222,47 @@ it("has hands over the quilt, which smooth it apart and together", () => {
   expect(Math.max(...wide) - Math.min(...wide)).toBeGreaterThan(0.2)
 })
 
+it("has someone out of breath bent over, hands on knees, and heaving", () => {
+  const all = Array.from({ length: 60 }, (_, i) =>
+    poseAt("puff", { seconds: i / 20, isCalm: false }),
+  )
+  const knee = BODY.hip.y - BODY.leg.upper
+  for (const stance of all) {
+    expect(stance.body.lean).toBeGreaterThan(0.6)
+    expect(stance.face.open).toBeGreaterThan(0.1)
+    for (const side of SIDES) {
+      const { x, y, z } = handOf(stance, side)
+      expect(Math.abs(Math.abs(x) - BODY.hip.x)).toBeLessThan(0.05)
+      expect(Math.abs(y - knee)).toBeLessThan(0.1)
+      expect(z).toBeGreaterThan(0)
+    }
+  }
+  const leans = all.map(({ body }) => body.lean)
+  expect(Math.max(...leans) - Math.min(...leans)).toBeGreaterThan(0.05)
+})
+
+it("goes from walking into running and back without a jump of the feet", () => {
+  const actor = createActor()
+  const fps = 60
+  let walked = 0
+  let before: Stance | undefined
+  for (let frame = 0; frame < 4 * fps; frame += 1) {
+    const pace = Math.floor(frame / fps) % 2 === 0 ? PACE : 1.6 * PACE
+    walked += pace / fps
+    const doing = { ...IDLE, isWalking: true, walked, pace }
+    const now = actor.act(doing, frame / fps, false)
+    // No foot gets further in a picture than half a step
+    if (before) {
+      for (const side of SIDES) {
+        const [one, two] = [before, now].map(({ legs }) => legs[side].ahead)
+        expect(Math.abs(two - one), `frame ${frame}`).toBeLessThan(0.15)
+      }
+      expect(Math.abs(now.body.lean - before.body.lean)).toBeLessThan(0.03)
+    }
+    before = now
+  }
+})
+
 describe("a guest's feelings", () => {
   const calm = { seconds: 1, isCalm: true }
   const of = (pose: PoseName) => poseAt(pose, calm)

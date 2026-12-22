@@ -205,6 +205,15 @@ export const createCrowd = (
     return HEADINGS[door?.facing ?? "south"]
   }
 
+  /** The speed someone goes at who came so far in a step: walls can stop them. */
+  const speedOf = ({ kind }: Who, came: number) => {
+    const { guestSpeed, playerSpeed, running } = config
+    if (kind === "guest") return guestSpeed
+    return came > (playerSpeed + running.speed) / 2
+      ? running.speed
+      : playerSpeed
+  }
+
   const beds = bedsIn(world, config)
   /** How someone is who is in bed, or gets out of it. */
   const lyingOf = (
@@ -345,7 +354,9 @@ export const createCrowd = (
       }
     }
 
-    const speed = who.kind === "player" ? config.playerSpeed : config.guestSpeed
+    // The way of who is ahead of the rest is always that of one step.
+    const steps = ownWay ? 1 : Math.max(1, current.step - frame.previous.step)
+    const speed = speedOf(who, (step * config.unitsPerTile) / steps)
     // The two who talk take turns.
     const beat = who.kind === "guest" ? TURN_SECONDS / 2 : 0
     const stance = member.actor.act(

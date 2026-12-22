@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
+import { patienceOf } from "@/src/sim/personalities"
 import { quietInn as innWorld } from "../quietInn"
 import {
   createGame,
@@ -482,6 +483,19 @@ describe("stateOf", () => {
     [
       "a guest who has waited longer than is counted",
       withGuest({ waited: CONFIG.longWaitSteps + 1 }),
+    ],
+    [
+      "a guest who says what nobody can",
+      withGuest({ says: { line: "toString", since: 0 } }),
+    ],
+    [
+      "a guest who has said something at a later step",
+      withGuest({ says: { line: "callsOut", since: state.step + 1 } }),
+    ],
+    ["a guest of no known kind", withGuest({ personality: "toString" })],
+    [
+      "a guest with less than no patience left",
+      withGuest({ unanswered: patienceOf(guest, CONFIG) + 1 }),
     ],
     ["a guest who has waited backwards", withGuest({ waited: -1 })],
     ["a guest with a room whom nobody greeted", withGuest({ waited: null })],

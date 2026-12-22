@@ -12,7 +12,9 @@ import { roomsInView } from "./doors"
 import { wrongIn } from "./faults"
 import type { PlayerInput } from "./input"
 import { keyCarriedBy } from "./keys"
+import { moodOf, patienceOf, snubOf, type Mood } from "./personalities"
 import { isInReach, isWithin } from "./reach"
+import { shared } from "./shared"
 import type { GameState, Guest, KeyHolder, Payment, Player } from "./state"
 import { findRoom, roomAt, type Place, type Rect, type World } from "./world"
 
@@ -131,7 +133,8 @@ const isAcross = (world: World, from: Place, guest: Guest) =>
 
 /**
  * The guests that a player could talk to from here, each to be tapped: those in
- * reach or across the counter that nobody is talking to yet, and who are awake.
+ * reach or across the counter that nobody is talking to yet, and who are awake
+ * and not leaving.
  */
 export const talkTapsFrom = (
   world: World,
@@ -142,7 +145,8 @@ export const talkTapsFrom = (
   guests.flatMap((guest) => {
     const { id, place, plan } = guest
     const isElsewhere = roomAt(world, place) !== roomAt(world, from)
-    if (plan === "sleep" || isElsewhere || isTalkedTo(players, id)) return []
+    if (plan === "sleep" || plan === "leave") return []
+    if (isElsewhere || isTalkedTo(players, id)) return []
     const body = bodyOf(guest, config)
     return isInReach(from, body, config) || isAcross(world, from, guest)
       ? [{ ...body, tap: { kind: "talk", guest: id } }]
@@ -153,10 +157,16 @@ export const talkTapsFrom = (
  * What a guest says first when someone starts talking to them. Thanks for a key
  * are only for the way to its room, as they tell of money too.
  */
-const greetingOf = ({ plan, moved, wrong, answer }: Guest): LineId => {
+const greetingOf = (guest: Guest, config: Config): LineId => {
+  const { plan, moved, wrong, answer } = guest
+  const mood = moodOf(guest, config)
   const isAgain = answer === "none" || answer === "told"
   if (plan === "wait" && answer === "given") return "waitsForKey"
-  if (plan === "wait") return isAgain ? "needsRoomAgain" : "needsRoom"
+  if (plan === "wait" && mood === "angry") return "needsRoomAngry"
+  // Who hears it for the first time still hears why they came.
+  if (plan === "wait" && !isAgain) return "needsRoom"
+  if (plan === "wait")
+    return mood === "impatient" ? "needsRoomImpatient" : "needsRoomAgain"
   if (plan === "complain" && answer === "given") return "asksIfReady"
   if (plan === "complain" && isAgain) return "complaintAgain"
   if (plan === "return" || plan === "complain") return "complaint"
@@ -256,7 +266,7 @@ export const startTalk = <T extends Handover & Pick<GameState, "players">>(
   if (!guest || isTalkedTo(state.players, guestId)) return state
   const given = handKey(state, playerId, guest, config)
   const after = given.guests.find(({ id }) => id === guestId) ?? guest
-  const talk = { guest: guestId, line: greetingOf(after), since }
+  const talk = { guest: guestId, line: greetingOf(after, config), since }
   return {
     ...given,
     players: state.players.map((player) =>
@@ -280,23 +290,23 @@ const distanceSquared = ({ place }: Player, guest: Guest) => {
 }
 
 /**
- * Whether a player hears all that a guest says, as `heardAt` would have it,
- * but in whole numbers, which every browser works out the same.
+ * Whether a player is within so many tiles of a guest, with no wall between, as
+ * `heardAt` would have it, but in whole numbers, which every browser works out
+ * the same.
  */
-const hearsAll = (
+const isWithinTiles = (
   world: World,
   doors: GameState["doors"],
   player: Player,
   guest: Guest,
-  { earshot, unitsPerTile }: Config,
+  tiles: number,
+  { unitsPerTile }: Config,
 ) => {
   const room = findRoom(world, player.place)
   const theirs = findRoom(world, guest.place)
   if (room === undefined || theirs === undefined) return false
   if (!roomsInView(world, doors, room).includes(theirs)) return false
-  return (
-    distanceSquared(player, guest) <= (earshot.allTiles * unitsPerTile) ** 2
-  )
+  return distanceSquared(player, guest) <= (tiles * unitsPerTile) ** 2
 }
 
 /** Whether a player could be talked to now: they aren't busy otherwise. */
@@ -329,7 +339,14 @@ export const speakUp = <
         (player) =>
           isFree(player) &&
           keyToGive(current, player.id, guest.id) === null &&
-          hearsAll(world, current.doors, player, guest, config),
+          isWithinTiles(
+            world,
+            current.doors,
+            player,
+            guest,
+            config.earshot.allTiles,
+            config,
+          ),
       )
       .reduce<Player | null>(
         (best, player) =>
@@ -339,7 +356,7 @@ export const speakUp = <
         null,
       )
     if (!near) return current
-    const talk = { guest: guest.id, line: greetingOf(guest), since }
+    const talk = { guest: guest.id, line: greetingOf(guest, config), since }
     // A press that was still to be a tap or a hold is spent.
     const { workIn: _, ...asked } = near
     void _
@@ -350,6 +367,42 @@ export const speakUp = <
       ),
     }
   }, state)
+
+/** What a guest in each mood calls out, if anything. */
+const CALLS = {
+  ...{ calm: null, impatient: "callsOut", angry: "callsOutAngry" },
+} as const satisfies Record<Mood, LineId | null>
+
+/**
+ * The state after each guest who has waited for an answer for too long has called
+ * out to whoever is near, also to who is busy, from `since`. They do again after
+ * `callEvery` steps, and stop once somebody talks to them.
+ */
+export const callOut = <
+  T extends Pick<GameState, "players" | "guests" | "doors">,
+>(
+  world: World,
+  state: T,
+  since: number,
+  config: Config,
+): T => {
+  const { players, doors } = state
+  const guests = state.guests.map((guest): Guest => {
+    const { says, ...silent } = guest
+    const quiet = says ? silent : guest
+    if (isTalkedTo(players, guest.id)) return quiet
+    if (guest.plan !== "wait") return guest
+    if (says && since < says.since + config.callEvery) return guest
+    const line = CALLS[moodOf(guest, config)]
+    const isHeard = players.some(
+      (player) =>
+        !player.away &&
+        isWithinTiles(world, doors, player, guest, config.callTiles, config),
+    )
+    return line && isHeard ? { ...guest, says: { line, since } } : quiet
+  })
+  return { ...state, guests: shared(state.guests, guests) }
+}
 
 /**
  * A guest who has been answered at the desk, told that someone will be right
@@ -369,15 +422,27 @@ export const answer = <T extends Pick<GameState, "guests">>(
       }
     : state
 
-/** A guest who was ignored while they talked, as they are from then on. */
+/**
+ * A guest who was ignored while they talked, as they are from then on. It costs
+ * one who wants a room some of their patience.
+ */
 export const ignore = <T extends Pick<GameState, "guests">>(
   state: T,
   guestId: string,
+  config: Config,
 ): T => ({
   ...state,
-  guests: state.guests.map((guest) =>
-    guest.id === guestId ? { ...guest, ignored: true } : guest,
-  ),
+  guests: state.guests.map((guest) => {
+    if (guest.id !== guestId) return guest
+    const { plan, unanswered } = guest
+    const patience = patienceOf(guest, config)
+    const snubbed = Math.min(unanswered + snubOf(guest, config), patience)
+    return {
+      ...guest,
+      ignored: true,
+      unanswered: plan === "wait" ? snubbed : unanswered,
+    }
+  }),
 })
 
 /** A waiting guest goes, and there is nobody to turn away otherwise. */
@@ -427,6 +492,20 @@ export const sentenceSteps = (length: number, { sentence }: Config) =>
 const lengthsOf = ({ payments }: GameState, { guest, line }: Talk) => {
   const isPaidBack = line === "reassigned" && gotBackBy(payments, guest) > 0
   return SENTENCE_LENGTHS[isPaidBack ? "paidBack" : line]
+}
+
+/** Whether a line said since some step has been said to its end by another. */
+export const isSaidBy = (
+  { line, since }: NonNullable<Guest["says"]>,
+  step: number,
+  config: Config,
+) => {
+  const lengths = SENTENCE_LENGTHS[line]
+  const steps = lengths.reduce(
+    (sum, each) => sum + sentenceSteps(each, config),
+    0,
+  )
+  return step >= since + Math.ceil(steps)
 }
 
 /**

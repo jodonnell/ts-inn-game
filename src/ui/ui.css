@@ -47,6 +47,13 @@
   justify-items: center;
 }
 
+/* Closer together on a phone, for the keys to fit in below */
+@media (max-aspect-ratio: 4/5) {
+  .start {
+    gap: 1.4rem;
+  }
+}
+
 /* The same over a game, which can still be seen behind it */
 .over-game {
   gap: 1.4rem;

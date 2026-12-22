@@ -13,6 +13,7 @@ import {
   hasStarted,
   skipScene,
   takeKey,
+  withoutPatience,
 } from "./helpers/newGame"
 
 // Two pages draw at once.
@@ -48,7 +49,9 @@ test("the friend hosts the game again, and each is who they were", async ({
   const [anas, bos] = [await stateKept(ana), await stateKept(bo)]
   expect(anas.step - bos.step).toBeGreaterThanOrEqual(0)
   expect(anas.step - bos.step).toBeLessThanOrEqual(1)
-  expect(bos).toEqual({ ...swapPlayers(anas), step: bos.step })
+  expect(withoutPatience(bos)).toEqual(
+    withoutPatience({ ...swapPlayers(anas), step: bos.step }),
+  )
 
   await press(bo, "Back to the menu")
   const again = await host(bo, "Bo")
@@ -65,7 +68,9 @@ test("the friend hosts the game again, and each is who they were", async ({
   await expect(bo.getByText("Put back the Room 5 key")).toBeVisible()
   const { step, ...now } = await getState(bo)
   expect(step - bos.step).toBeLessThan(200)
-  expect({ ...now, step: bos.step }).toEqual(bos)
+  expect(withoutPatience({ ...now, step: bos.step })).toEqual(
+    withoutPatience(bos),
+  )
 
   // Ana is the one by the bed still, and can walk away from it.
   expect(await getPlace(ana, "p2")).toEqual(bos.players[1].place)

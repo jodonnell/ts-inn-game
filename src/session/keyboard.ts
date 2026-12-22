@@ -13,6 +13,8 @@ const KEYS: ReadonlyMap<string, Action> = new Map([
   ["KeyS", "down"],
   ["KeyA", "left"],
   ["KeyD", "right"],
+  ["ShiftLeft", "run"],
+  ["ShiftRight", "run"],
   ["KeyE", "interact"],
   ["KeyQ", "rightWithYou"],
   ["Digit1", "pick1"],

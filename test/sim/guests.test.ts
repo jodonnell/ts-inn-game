@@ -28,6 +28,7 @@ const { "room-3": one, "room-1": two } = guestRooms
 /** On the way from the desk to room 3, which is made up. */
 const gus: Guest = {
   id: "gus",
+  personality: "ordinary",
   place: desk,
   plan: "walk",
   room: "room-3",
@@ -38,6 +39,7 @@ const gus: Guest = {
   wet: false,
   sinceMud: 0,
   waited: 0,
+  unanswered: 0,
 }
 
 /** A player in the hallway and one in room 3, who both do nothing. */
@@ -109,8 +111,9 @@ describe("a guest with a room", () => {
 })
 
 describe("a guest without a room", () => {
-  it("waits where they are", () => {
-    const guests: Guest[] = [{ ...gus, plan: "wait", room: null, waited: null }]
+  it("waits where they are, once told to", () => {
+    const told = { waited: null, answer: "told" } as const
+    const guests: Guest[] = [{ ...gus, plan: "wait", room: null, ...told }]
     const start = gameOf(guests)
     expect(after(200, start)).toEqual({ ...start, step: 200 })
     expect(after(1, start).guests).toBe(guests)

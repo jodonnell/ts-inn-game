@@ -53,11 +53,17 @@ const numbers = () => {
   const { unitsPerTile, stepsPerSecond, tapSteps, inspectSteps } = CONFIG
   const { playerHalfSize, mudEvery, mudWorkSteps, mudPatch } = CONFIG
   const { longWaitSteps, reportSteps, closeSteps, answerSteps } = CONFIG
-  const { replySteps } = CONFIG
+  const { replySteps, personalities, running } = CONFIG
+  const patience = Object.entries(personalities).map(([id, each]) => [
+    id,
+    each.patience,
+  ])
   return {
     ...{ unitsPerTile, stepsPerSecond, tapSteps, inspectSteps, longWaitSteps },
     ...{ playerHalfSize, mudEvery, mudWorkSteps, mudPatch },
     ...{ reportSteps, closeSteps, answerSteps, replySteps },
+    patience: Object.fromEntries(patience) as unknown,
+    ...{ runningSteps: running.steps, puffSteps: running.puffSteps },
   }
 }
 
@@ -112,6 +118,7 @@ const SHAPE = [
   "guests[].id: string",
   "guests[].looked: number",
   "guests[].moved: boolean",
+  "guests[].personality: string",
   "guests[].place.room: string",
   "guests[].place.x: number",
   "guests[].place.y: number",
@@ -122,6 +129,7 @@ const SHAPE = [
   "guests[].through.from: string",
   "guests[].through.shut: boolean",
   "guests[].through.to: string",
+  "guests[].unanswered: number",
   "guests[].waited: null",
   "guests[].waited: number",
   "guests[].wet: boolean",
@@ -212,7 +220,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 18,
+    version: 19,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -224,12 +232,17 @@ it("has a new version whenever older saves may not fit any more", () => {
     lines: [
       "asksIfReady",
       "assigned",
+      "callsOut",
+      "callsOutAngry",
       "choosesMaster",
       "complaint",
       "complaintAgain",
+      "givesUp",
       "isBetter",
       "needsRoom",
       "needsRoomAgain",
+      "needsRoomAngry",
+      "needsRoomImpatient",
       "reassigned",
       "settledIn",
       "turnedAway",
@@ -247,9 +260,12 @@ it("has a new version whenever older saves may not fit any more", () => {
       mudEvery: 4000,
       mudPatch: { height: 1200, width: 2400, x: -1200, y: -800 },
       mudWorkSteps: 40,
+      patience: { easygoing: 45, ordinary: 30, hurried: 20 },
       playerHalfSize: 1600,
+      puffSteps: 50,
       replySteps: 30,
       reportSteps: 30,
+      runningSteps: 100,
       stepsPerSecond: 20,
       tapSteps: 5,
       unitsPerTile: 3200,

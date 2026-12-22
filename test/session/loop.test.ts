@@ -101,3 +101,76 @@ describe("a loop that others wait for", () => {
     expect(step).not.toHaveBeenCalled()
   })
 })
+
+describe("in a browser, which draws a little after a frame is due", () => {
+  let time: number
+  let due: number
+  beforeEach(() => {
+    time = due = 1000
+    vi.spyOn(performance, "now").mockImplementation(() => time)
+    Object.defineProperty(document, "timeline", {
+      value: {
+        get currentTime() {
+          return due
+        },
+      },
+      configurable: true,
+    })
+  })
+  afterEach(() => {
+    vi.restoreAllMocks()
+    Reflect.deleteProperty(document, "timeline")
+  })
+
+  /** How far it is in steps in each frame, of which some are drawn late. */
+  const drawnOver = (loop: Loop, beforeDrawing: () => void) =>
+    [0, 4, 1, 9, 0, 6, 2, 8].map((late, index) => {
+      due = 1000 + (index + 1) * STEP_MS * 0.3
+      time = due + late
+      beforeDrawing()
+      loop.advance()
+      return step.mock.calls.length + loop.alpha()
+    })
+  const evenly = Array.from({ length: 8 }, (_, index) => (index + 1) * 0.3)
+
+  it("goes on evenly from frame to frame, however late each is drawn", () => {
+    const { scheduleFrame } = frames.options
+    loop = createLoop({ onRun, onFrame, step, scheduleFrame })
+    loop.start()
+    drawnOver(loop, () => {}).forEach((at, index) =>
+      expect(at).toBeCloseTo(evenly[index]),
+    )
+  })
+
+  it.each([
+    ["long ago, as in a page that has not drawn for a while", -60_000],
+    ["still to come, as by another clock", 60_000],
+  ])("goes by the time itself if a frame was due %s", (_, off) => {
+    const { scheduleFrame } = frames.options
+    loop = createLoop({ onRun, onFrame, step, scheduleFrame })
+    loop.start()
+    time += STEP_MS * 1.5
+    due = time + off
+    loop.advance()
+    expect(step).toHaveBeenCalledOnce()
+    expect(loop.alpha()).toBeCloseTo(0.5)
+  })
+
+  it("counts no time twice where a timer wakes it before a frame", () => {
+    let wake = () => {}
+    const scheduleTimer = (callback: () => void) => {
+      wake = callback
+      return () => {}
+    }
+    const options = { onRun, onFrame, step, scheduleTimer }
+    loop = createLoop({ ...options, keepsGoing: true })
+    loop.start()
+    const drawn = drawnOver(loop, () => wake())
+    // A step that has begun by then is drawn from its start, and never undone.
+    drawn.forEach((at, index) => {
+      expect(at).toBeGreaterThan(evenly[index] - 0.001)
+      expect(at - evenly[index]).toBeLessThan(9 / STEP_MS)
+    })
+    expect(drawn.at(-1)).toBeCloseTo(evenly.at(-1)!)
+  })
+})

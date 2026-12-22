@@ -34,6 +34,8 @@ describe("the keyboard", () => {
     ["ArrowRight", "right"],
     ["KeyE", "interact"],
     ["KeyQ", "rightWithYou"],
+    ["ShiftLeft", "run"],
+    ["ShiftRight", "run"],
     ["Digit1", "pick1"],
     ["Numpad2", "pick2"],
     ["Digit3", "pick3"],

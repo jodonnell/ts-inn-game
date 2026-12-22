@@ -1,3 +1,4 @@
+import type { PersonalityId } from "./config"
 import type { ChoiceId, LineId } from "./dialogue"
 import { openingGuests } from "./opening"
 import { seedRandom } from "./random"
@@ -7,6 +8,16 @@ import type { Place, Rect, World } from "./world"
 export type Player = Readonly<{
   id: string
   place: Place
+  /**
+   * How many steps of running they have yet to rest from. It is missing when
+   * they are well rested.
+   */
+  tired?: number
+  /**
+   * They are out of breath, and for how many steps they can't walk yet. It is
+   * missing when they aren't.
+   */
+  puffs?: number
   /**
    * How many steps until holding interact works on jobs, or 0 if it already
    * does. While it is above 0, letting go taps. It is missing when interact is
@@ -84,18 +95,23 @@ export type Wrong = "bed" | "floor" | "both"
 /** Someone staying at the inn, or hoping to. Players walk through them. */
 export type Guest = Readonly<{
   id: string
+  /** What they are like, such as how patient: see personalities.ts. */
+  personality: PersonalityId
   /** Where their feet are. */
   place: Place
   /**
    * What they are doing. They wait at the desk to be given a room, walk to it
    * and inspect it. They stay if it is ready for them, and otherwise return to
    * the desk and complain there, until they are given another room or told that
-   * theirs is ready, and walk again.
+   * theirs is ready, and walk again. They leave if nobody answers them at all
+   * for too long, before they have a room.
    *
    * Or they are asleep in bed, as they were when the game started, and nothing
    * wakes them.
    */
-  plan: "wait" | "walk" | "inspect" | "stay" | "return" | "complain" | "sleep"
+  plan:
+    | ("wait" | "walk" | "inspect" | "stay" | "return" | "complain" | "leave")
+    | "sleep"
   /** The room they were given last, by its name. */
   room: string | null
   /** They could choose their room themselves, and have said which. */
@@ -121,6 +137,12 @@ export type Guest = Readonly<{
    */
   waited: number | null
   /**
+   * How much of their patience is gone, in steps: those in which they wanted a
+   * room, with no answer and nobody talking to them, and more for each time
+   * somebody walked off. They leave at `patienceOf`, and it goes no further.
+   */
+  unanswered: number
+  /**
    * Whether what they want at the desk has been answered this time: `given`
    * once someone has, `told` once someone said they'll be right with them, and
    * `none` once someone walked off from their question without either. It is
@@ -128,6 +150,12 @@ export type Guest = Readonly<{
    * off for a room.
    */
   answer?: "none" | "given" | "told"
+  /**
+   * What they say with nobody talking to them, and since when: the step of the
+   * first state with it. One who is impatient calls out, and one who gives up
+   * says so. It is missing before that, and once somebody talks to them.
+   */
+  says?: Readonly<{ line: LineId; since: number }>
   /**
    * Somebody came into their room after they had settled in. It is missing until
    * then, and stays.
