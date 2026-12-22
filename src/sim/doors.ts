@@ -70,37 +70,33 @@ export type Passage = Readonly<{ at: Place; beyond: Place }>
 const passagesFrom = (
   { rooms }: World,
   room: string,
-): (Passage & Readonly<{ room: string }>)[] =>
-  rooms[room].doors.flatMap(({ to }) => {
+): (Passage & Readonly<{ door: string; room: string }>)[] =>
+  rooms[room].doors.flatMap(({ id, to }) => {
     const back = rooms[to.room].doors.find((door) => door.to.room === room)
     return back
       ? [
           {
             ...{ at: placeOf(rooms, back.to), beyond: placeOf(rooms, to) },
-            room: to.room,
+            ...{ door: id, room: to.room },
           },
         ]
       : []
   })
 
 /**
- * The way out of one room that is the first on the way to another, through as
- * few doors as that takes. Of two as short, the one listed first. There is none
- * if no way leads there, or they are the same room.
+ * The way out of one room that is the first on the way to the nearest of these,
+ * through as few doors as that takes. Of two as short, the one listed first. There
+ * is none if no way leads there.
  */
-export const passageTowards = (
-  world: World,
-  from: string,
-  to: string,
-): Passage | undefined => {
+const firstTowards = (world: World, from: string, to: readonly string[]) => {
   const seen = new Set([from])
-  const firsts = passagesFrom(world, from).map(({ room, ...first }) => ({
-    ...{ first, room },
+  const firsts = passagesFrom(world, from).map((first) => ({
+    ...{ first, room: first.room },
   }))
   // It grows as it is read, the nearest rooms first.
   for (const { first, room } of firsts) {
     if (seen.has(room)) continue
-    if (room === to) return first
+    if (to.includes(room)) return first
     seen.add(room)
     for (const next of passagesFrom(world, room)) {
       firsts.push({ first, room: next.room })
@@ -108,6 +104,23 @@ export const passageTowards = (
   }
   return undefined
 }
+
+/** The same as a place to walk to, or none if they are the same room. */
+export const passageTowards = (
+  world: World,
+  from: string,
+  to: string,
+): Passage | undefined => {
+  const first = firstTowards(world, from, [to])
+  return first && { at: first.at, beyond: first.beyond }
+}
+
+/** The door that is first on the way to the nearest of these rooms, by its id. */
+export const doorTowards = (
+  world: World,
+  from: string,
+  to: readonly string[],
+): string | null => firstTowards(world, from, to)?.door ?? null
 
 /** The shut door that is all there is between one room and another, if one is. */
 export const shutDoorBetween = (

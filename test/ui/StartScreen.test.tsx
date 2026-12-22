@@ -98,6 +98,7 @@ describe("the menu", () => {
         /street/,
         /guest/,
         /star/,
+        /in your hands.*glows/,
       ],
     ],
     [
@@ -114,6 +115,7 @@ describe("the menu", () => {
         /contenedor/,
         /huésped/,
         /estrella/,
+        /en las manos.*brilla/,
       ],
     ],
   ] as const)(

@@ -1,5 +1,5 @@
 import { CONFIG, type Config } from "./config"
-import { isInReach, isWithin, nearestInReach } from "./reach"
+import { isInReach, isWithin } from "./reach"
 import type { GameState, Loose, Player, Whereabouts } from "./state"
 import {
   middleOf,
@@ -195,52 +195,50 @@ export const putDownTapOf = (
   thing: kindOf(world, things, id),
 })
 
-/**
- * What a tap with something in hand would do there that is for it alone: put
- * the pillow back on a bed of its own room, or hang the towels back on the rail
- * of its bathroom, if that is in reach.
- */
-export const putBackTapOf = (
-  world: World,
-  id: string,
-  place: Place,
-  config: Config,
-): PutBackTap | HangBackTap | null => {
-  const found = thingsIn(world).get(id)
-  if (!found) return null
-  const { thing, room } = found
-  const here = roomAt(world, place)
-  if (thing.kind === "towels") {
-    const { rail } = world.rooms[here]
-    const isOwn = here === world.guestRooms[room]?.bathroom
-    const isThere = isOwn && rail && isInReach(place, rail, config)
-    return isThere ? { kind: "hangBack", id, room: here } : null
-  }
-  if (thing.kind !== "pillow" || here !== room) return null
-  const beds = world.rooms[room].fixtures.filter(({ type }) => type === "bed")
-  const bed = nearestInReach(place, beds, config)
-  return bed ? { kind: "putBack", id, thing: thing.kind, bed: bed.id } : null
-}
+/** What a tap with something in hand does at a place that is for it. */
+export type PlaceTap =
+  PutBackTap | HangBackTap | ThrowAwayTap | BinFullTap | DumpTap
 
 /**
- * What a tap with something in hand would do at the bin of the room one is in,
- * if it is in reach: drop it in if it is rubbish, which goes in any room's.
+ * The places of a room that are for what somebody has in hand, each with what a
+ * tap beside it does: a bed of its own room for the pillow, the rail of their
+ * room's bathroom for the towels, any bin for rubbish, though a full one takes
+ * nothing, and the big bin, which never fills, for a bag.
  */
-export const binTapOf = (
+export const placesFor = (
   world: World,
-  { bins }: Pick<GameState, "bins">,
+  { bins, bags }: Pick<GameState, "bins" | "bags">,
   id: string,
-  place: Place,
-  config: Config,
-): ThrowAwayTap | BinFullTap | null => {
-  const kind = thingsIn(world).get(id)?.thing.kind
-  const room = roomAt(world, place)
-  const { bin } = world.rooms[room]
-  if (!kind || !isRubbish(kind) || !bin || !isInReach(place, bin, config))
-    return null
-  return bins[room] < config.binHolds
-    ? { kind: "throwAway", id, thing: kind, room }
-    : { kind: "binFull", room }
+  room: string,
+  { binHolds }: Config,
+): (Rect & Readonly<{ tap: PlaceTap }>)[] => {
+  const { bin, dumpster, rail, fixtures } = world.rooms[room]
+  if (isBag({ bags }, id))
+    return dumpster ? [{ ...dumpster, tap: { kind: "dump", id } }] : []
+  const found = thingsIn(world).get(id)
+  if (!found) return []
+  const { kind } = found.thing
+  if (isRubbish(kind)) {
+    if (!bin) return []
+    const tap: PlaceTap =
+      bins[room] < binHolds
+        ? { kind: "throwAway", id, thing: kind, room }
+        : { kind: "binFull", room }
+    return [{ ...bin, tap }]
+  }
+  if (kind === "towels") {
+    const isOwn = room === world.guestRooms[found.room]?.bathroom
+    return isOwn && rail
+      ? [{ ...rail, tap: { kind: "hangBack", id, room } }]
+      : []
+  }
+  if (room !== found.room) return []
+  return fixtures
+    .filter(({ type }) => type === "bed")
+    .map((bed) => ({
+      ...bed,
+      tap: { kind: "putBack", id, thing: kind, bed: bed.id },
+    }))
 }
 
 /**
@@ -299,23 +297,6 @@ export const takeOut = (
     bins: { ...bins, [room]: 0 },
     bags: { ...bags, [bagIdOf(room, step)]: { kind: "carried", by: playerId } },
   }
-}
-
-/**
- * What a tap with something in hand would do at the big bin of the room one is
- * in, if it is in reach: throw it in for good, if it is a bag. It never fills.
- */
-export const dumpTapOf = (
-  world: World,
-  things: Pick<GameState, "bags">,
-  id: string,
-  place: Place,
-  config: Config,
-): DumpTap | null => {
-  const { dumpster } = world.rooms[roomAt(world, place)]
-  if (!isBag(things, id) || !dumpster || !isInReach(place, dumpster, config))
-    return null
-  return { kind: "dump", id }
 }
 
 /**

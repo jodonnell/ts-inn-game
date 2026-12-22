@@ -36,6 +36,7 @@ import { DOOR_CARDS, doorCardOf, type DoorCard } from "./doorCards"
 import { CRADLE, deskPhone, handset, shakenAt, TURN } from "./deskPhone"
 import type { Frame } from "./frame"
 import { TOPS } from "./furniture"
+import { createGoalMarks } from "./goals"
 import { createFlight, hookOf } from "./handing"
 import { createBedding, quiltOver } from "./bedding"
 import {
@@ -1003,6 +1004,10 @@ export const createInnScene = (
     }
   }
 
+  /** On where what this player has in hand goes. */
+  const goalMarks = createGoalMarks(world, config)
+  inn.add(goalMarks.group)
+
   /** Which of the things in rooms cast a shadow where they can. */
   const casts = new WeakMap<Object3D, boolean>()
   /**
@@ -1069,6 +1074,7 @@ export const createInnScene = (
       showPhone?.(frame, reducedMotion)
       showKeys(frame, map)
       showThings(current, shown, map)
+      goalMarks.show(frame, playerId, seconds, reducedMotion)
       for (const { room, card, mesh } of cards)
         mesh.visible = doorCardOf(world, current, room) === card
       const before = previous.players.find(({ id }) => id === playerId)
@@ -1098,7 +1104,8 @@ export const createInnScene = (
       // Bags come and go, and their shape is kept for the next.
       shapes.add(bagShapeOf)
       shapes.forEach((shape) => shape.dispose())
-      for (const each of [surfaces, shine, lights, surroundings, crowd]) {
+      const all = [surfaces, shine, lights, surroundings, crowd, goalMarks]
+      for (const each of all) {
         each.dispose()
       }
     },

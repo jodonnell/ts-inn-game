@@ -281,7 +281,8 @@ export const bagShape = (area: Area) => {
 /** How high the rim of a bin is, in tiles. */
 export const BIN_RIM = 0.48
 const BIN_FOOT = 0.17
-const BIN_TOP = 0.22
+/** How far its rim reaches out from its middle. */
+export const BIN_TOP = 0.22
 const BIN_FLOOR = 0.03
 const PAPER = [0xf3ead6, 0xe4d6b4, 0xfaf6ec, 0xd6e0e8] as const
 

@@ -587,7 +587,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       work: "Clean and fix",
       cleanRoom: "Cleaning a room",
       cleaning:
-        "Pick things up with E and carry them where they go: the pillow back on the bed, the towels on the rail in the bathroom, rubbish in the room's bin. A full bin's bag goes out of the front door, to the big bin on the street. Anything left on the floor where a guest sees it costs a star.",
+        "Pick things up with E and carry them where they go: the pillow back on the bed, the towels on the rail in the bathroom, rubbish in the room's bin. A full bin's bag goes out of the front door, to the big bin on the street. The place for what you have in your hands glows, or else the door towards it. Anything left on the floor where a guest sees it costs a star.",
       yourName: "Your name",
       optional: "optional",
       host: "Host a game",
@@ -1026,7 +1026,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       work: "Limpiar y arreglar",
       cleanRoom: "Limpiar una habitación",
       cleaning:
-        "Con E recoges las cosas y las llevas a su sitio: la almohada a la cama, las toallas al toallero del baño, la basura a la papelera de la habitación. La bolsa de una papelera llena sale por la puerta de la calle, al contenedor. Cualquier cosa que un huésped vea tirada por el suelo cuesta una estrella.",
+        "Con E recoges las cosas y las llevas a su sitio: la almohada a la cama, las toallas al toallero del baño, la basura a la papelera de la habitación. La bolsa de una papelera llena sale por la puerta de la calle, al contenedor. El sitio de lo que llevas en las manos brilla, o si no la puerta que lleva allí. Cualquier cosa que un huésped vea tirada por el suelo cuesta una estrella.",
       yourName: "Tu nombre",
       optional: "opcional",
       host: "Crear una partida",

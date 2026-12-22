@@ -14,7 +14,7 @@ All words are in English and Spanish.
       a guest leave a spot in the hallway.
 - [x] 3 **Towels can be put down anywhere.** A towel from the closet can be dropped like a trash bag. A guest who sees
       anything lying on the floor, be it a towel or a bag, is less happy.
-- [ ] 4 **Where does this go?** While a player has something in hand, what it goes into or onto is marked: the trash can
+- [x] 4 **Where does this go?** While a player has something in hand, what it goes into or onto is marked: the trash can
       for rubbish, the big bin for a bag, the rail for towels, the bed for a pillow.
 - [ ] 5 **A full clean counts the trash can.** A room whose trash can isn't emptied isn't fully cleaned.
 - [ ] 6 **A sign for a clean room.** A green card shows by itself on the door of a guest room that is fully cleaned.

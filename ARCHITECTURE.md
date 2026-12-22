@@ -149,6 +149,9 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   last two states. The camera frames the room they are in and glides to the next as they walk in. A room behind
   a closed door isn't drawn. Shapes, textures and light are made in code: there are no model or image files.
 - The view lowers its quality by itself where drawing is slow. With reduced motion, little moves by itself.
+- What a player has in hand goes into or onto something, which glows in their own window for as long as they hold it, or
+  else the door towards it, more faintly. `whereTo.ts` in `src/sim/` says what, by the rules that a tap beside it goes by,
+  and nothing of it is in the state. `goals.ts` draws it, from outlines that `outline.ts` works out at the start.
 - React shows the menus and what is over the inn. It only reads the state, and answers go back as input.
 - Every word is in `words.ts`, in both languages. The language is the browser's, or `?locale=es`.
 - Sounds are in `assets/sfx/`. All but the bell and the drip are made by `scripts/make-*.mjs`. The rain is one loop,

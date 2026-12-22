@@ -1,13 +1,15 @@
 import { daylightAt, type Daylight } from "@/src/render/daylight"
 import { areaOf } from "@/src/render/areas"
+import { BIN_RIM, BIN_TOP } from "@/src/render/litter"
 import type { SpacePoint } from "@/src/render/space"
 import { flashAt, inStorm } from "@/src/render/storm"
 import { openingOf } from "@/src/render/wallThings"
 import { CONFIG } from "@/src/sim/config"
 import { PLAINEST } from "@/src/render/quality"
 import { quietInn as innWorld } from "../test/quietInn"
+import { innWorld as drawnInn } from "@/src/sim/rooms"
 import { minuteOfDayAt } from "@/src/sim/clock"
-import type { Guest } from "@/src/sim/state"
+import type { GameState, Guest } from "@/src/sim/state"
 import { strikesOf } from "@/src/sim/storm"
 import type { Place, Rect } from "@/src/sim/world"
 import { expect, test } from "@playwright/test"
@@ -251,3 +253,84 @@ for (const { name, place, undone, things } of ROOMS) {
     }
   })
 }
+
+const [street, { dumpster }] = Object.entries(innWorld.rooms).find(
+  ([, room]) => room.dumpster,
+)!
+const inHand = { kind: "carried", by: "ann" } as const
+/** The pillow and the bed of the inn as it is drawn, where they belong together. */
+const [pillowRoom, { litter: withPillow, fixtures }] = Object.entries(
+  drawnInn.rooms,
+).find(([, room]) => room.litter.some(({ kind }) => kind === "pillow"))!
+const pillow = withPillow.find(({ kind }) => kind === "pillow")!
+const itsBed = fixtures.find(({ type }) => type === "bed")!
+const bottle = litter.find(({ kind }) => kind === "bottle")!
+/** How far from the edge of a thing its line is looked at, in pixels. */
+const LINE_REACH = 6
+const GOALS: readonly Readonly<{
+  thing: string
+  place: Place
+  held: Pick<GameState, "litter"> | Pick<GameState, "bags">
+  /** Where its line is */
+  edge: SpacePoint
+}>[] = [
+  {
+    ...{ thing: "the bed for a pillow", edge: cornerOf(itsBed) },
+    place: innWorld.guestRooms[pillowRoom].guestDestination,
+    held: { litter: { [pillow.id]: inHand } },
+  },
+  {
+    ...{ thing: "the bin for a bottle", place: inRoom },
+    edge: rimOf(innWorld.rooms["room-1"].bin!),
+    held: { litter: { [bottle.id]: inHand } },
+  },
+  {
+    ...{ thing: "the big bin for a bag", edge: cornerOf(dumpster!) },
+    place: middleOfFloor(street),
+    held: { bags: { "bag-room-1-1": inHand } },
+  },
+]
+
+/** Its corner nearest to the camera, on the floor. */
+function cornerOf(rect: Rect): SpacePoint {
+  const { x, z, width, depth } = areaOf(rect, CONFIG)
+  return { x: x + width, y: 0, z: z + depth }
+}
+
+/** The right end of the rim of a can, as the camera sees it. */
+function rimOf(bin: Rect): SpacePoint {
+  const { x, y, z } = middleOf(bin, BIN_RIM)
+  return { x: x + BIN_TOP * Math.SQRT1_2, y, z: z - BIN_TOP * Math.SQRT1_2 }
+}
+
+function middleOfFloor(room: string): Place {
+  const { x, y, width, height } = innWorld.rooms[room].floors[0]
+  return { x: x + width / 2, y: y + height / 2 }
+}
+
+test("where what one holds goes stands out at every hour", async ({ page }) => {
+  await openEmptyPage(page)
+  for (const quality of [PLAINEST, ALL_LIGHT]) {
+    for (const hour of [DAWN, MIDDAY, NIGHT]) {
+      for (const { thing, place, held, edge } of GOALS) {
+        const empty = momentAt(hour, place)
+        const putAway = Object.fromEntries(
+          Object.keys(empty.litter).map((id) => [id, { kind: "putAway" }]),
+        ) as GameState["litter"]
+        const tidy = { ...empty, litter: putAway }
+        await showInn(page, tidy, quality)
+        const before = await getDrawing(page)
+        const holding = {
+          ...{ ...tidy, ...held },
+          litter: { ...putAway, ...("litter" in held && held.litter) },
+        }
+        await showInn(page, holding, quality)
+        const marked = await getDrawing(page)
+        const contrast = contrastAround(marked, before, place, edge, LINE_REACH)
+        expect
+          .soft(contrast, `${thing} at ${hour}, quality ${quality}`)
+          .toBeGreaterThan(CLEAR)
+      }
+    }
+  }
+})

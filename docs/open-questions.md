@@ -663,3 +663,10 @@ The plan is `list3.md`.
   bag. Default: so.
 - (3) SAVE_VERSION 37 and VERSION 48. Save codes are shorter, as saves leave out bags and towels if there are none: the
   longest of the tests has 1640 characters. Default: so.
+- (4) What one holds goes where a warm yellow outline is. If that is in another room, the door towards it has a fainter one.
+  Only the player who holds it sees it. Is the door welcome too? Default: yes.
+- (4) In the long hallway the marked door can be off the screen until one walks nearer. Should an arrow at the edge show the
+  way? Default: no.
+- (4) With its own bin full, rubbish is shown the way to a room where nobody stays, or none. Default: so.
+- (4) The shelves of the closet are only marked for a towel that nobody wants. Default: so.
+- (4) The rail is the hardest to see, brass on white tiles behind a door that is seen through. Default: left as it is.

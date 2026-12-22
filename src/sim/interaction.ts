@@ -4,11 +4,9 @@ import { jobsIn, type Job } from "./jobs"
 import { keyTapAt, type KeyTap } from "./keys"
 import { greetTapOf, type GreetTap } from "./kindWords"
 import {
-  binTapOf,
   carriedBy,
-  dumpTapOf,
   litterIn,
-  putBackTapOf,
+  placesFor,
   putDownTapOf,
   takeOutTapOf,
   type LitterTap,
@@ -83,11 +81,9 @@ const tapTarget = (
     const bag = takeOutTapOf(world, state, place, config)
     if (bag) return bag
   } else {
-    const back =
-      putBackTapOf(world, held, place, config) ??
-      binTapOf(world, state, held, place, config) ??
-      dumpTapOf(world, state, held, place, config)
-    if (back) return back
+    const places = placesFor(world, state, held, room, config)
+    const back = nearestInReach(place, places, config)
+    if (back) return back.tap
   }
   const hook = nearestInReach(place, hooksFor(world, state, player), config)
   if (hook) return hook.tap
@@ -105,6 +101,12 @@ const tapTarget = (
   return held === undefined ? null : putDownTapOf(world, state, held)
 }
 
+/** Whether a player has a hand free of talking, of reading and of the scene. */
+export const canAct = (
+  { playFrom }: Pick<GameState, "playFrom">,
+  { talk, reads }: Player,
+) => !talk && reads === undefined && playFrom !== null
+
 /**
  * The one answer to what interact does for a player, from where they stand.
  * The rules act on it and the hint tells it, so they agree for the same
@@ -121,8 +123,7 @@ export const interactionsOf = (
   player: Player,
   config: Config,
 ): Interactions => {
-  if (player.talk || player.reads !== undefined || state.playFrom === null)
-    return { tap: null, hold: null }
+  if (!canAct(state, player)) return { tap: null, hold: null }
   const jobs = jobsIn(world, state, roomAt(world, player.place), config)
   const hold = nearestInReach(player.place, jobs, config) ?? null
   const tap = tapTarget(world, state, player, config)

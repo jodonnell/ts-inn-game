@@ -76,28 +76,43 @@ const isUpIn = (world: World, guest: Guest, room: string) =>
   roomAt(world, guest.place) === room && !isAsleep(guest)
 
 /**
+ * Who a towel can be brought to in a room: everyone there who wants one, also
+ * while they sleep or are out, those who could be handed it, and the bed it can be
+ * laid on, if anyone wants it.
+ */
+export const wantingIn = (
+  world: World,
+  { guests }: Pick<GameState, "guests">,
+  room: string,
+) => {
+  const wanting = guests.filter((guest) => guest.room === room && guest.wants)
+  return {
+    wanting,
+    up: wanting.filter((guest) => isUpIn(world, guest, room)),
+    bed: wanting.length > 0 ? bedOf(world, room) : undefined,
+  }
+}
+
+/**
  * What a tap with a towel in hand would do for the guest of the room one is in who
  * wants it: hand it to them, or lay it on their bed. That is there also while they
  * sleep or are out, so it can always be brought.
  */
 export const bringTapOf = (
   world: World,
-  { guests }: Pick<GameState, "guests">,
+  state: Pick<GameState, "guests">,
   place: Place,
   config: Config,
 ): GiveTap | LeaveTap | null => {
-  const here = roomAt(world, place)
-  const wanting = guests.filter(({ room, wants }) => room === here && wants)
-  const bed = bedOf(world, here)
+  const { wanting, up, bed } = wantingIn(world, state, roomAt(world, place))
   const isByBed = bed !== undefined && isInReach(place, bed, config)
-  const near = wanting.find(
+  const near = up.find(
     (guest) =>
-      isUpIn(world, guest, here) &&
-      ((isByBed && isInBed(guest)) ||
-        isInReach(place, bodyOf(guest, config), config)),
+      (isByBed && isInBed(guest)) ||
+      isInReach(place, bodyOf(guest, config), config),
   )
   if (near) return { kind: "giveTowel", guest: near.id }
-  return wanting.length > 0 && isByBed
+  return isByBed
     ? { kind: "leaveTowel", guest: wanting[0].id, bed: bed.id }
     : null
 }

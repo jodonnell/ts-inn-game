@@ -1,0 +1,96 @@
+import { isInBed } from "./beds"
+import type { Config } from "./config"
+import { doorTowards, roomsInView } from "./doors"
+import { canAct } from "./interaction"
+import { carriedBy, placesFor, thingOf, type PlaceTap } from "./litter"
+import type { GameState, Player } from "./state"
+import { hasTowel, shelvesIn, wantingIn } from "./towels"
+import { roomAt, type World } from "./world"
+
+/*
+ * Where what a player has in hand goes, for them to see. It goes by the same rules
+ * as a tap beside each place does: see interaction.ts.
+ */
+
+/**
+ * Something that what is in hand goes into or onto: a bed by its id, who wants a
+ * towel by theirs, and all else by its room, which has one at most.
+ */
+export type Goal = Readonly<{
+  kind: "bed" | "guest" | "bin" | "dumpster" | "rail" | "shelves"
+  id: string
+}>
+
+export type WhereTo = Readonly<{
+  /** Those in view. */
+  goals: readonly Goal[]
+  /** The id of the door towards the nearest, if none is in the room one is in. */
+  door: string | null
+}>
+
+const goalOf = (tap: PlaceTap, room: string): Goal[] => {
+  switch (tap.kind) {
+    case "putBack":
+      return [{ kind: "bed", id: tap.bed }]
+    case "hangBack":
+      return [{ kind: "rail", id: room }]
+    case "throwAway":
+      return [{ kind: "bin", id: room }]
+    case "dump":
+      return [{ kind: "dumpster", id: room }]
+    case "binFull":
+      return []
+  }
+}
+
+/** Who wants a towel in a room, and the bed there, for one from the closet. */
+const wantedIn = (world: World, state: GameState, room: string): Goal[] => {
+  const { up, bed } = wantingIn(world, state, room)
+  return [
+    ...(bed ? [{ kind: "bed", id: bed.id } as const] : []),
+    // Who is in bed is handed it over that.
+    ...up
+      .filter((guest) => !isInBed(guest))
+      .map(({ id }) => ({ kind: "guest", id }) as const),
+  ]
+}
+
+/** Where what this player has in hand goes. It is nowhere with empty hands. */
+export const whereItGoes = (
+  world: World,
+  state: GameState,
+  player: Player,
+  config: Config,
+): WhereTo => {
+  const held = carriedBy(state, player.id)
+  if (held === undefined || !canAct(state, player))
+    return { goals: [], door: null }
+  const isTowel = hasTowel(state, player.id)
+  const here = roomAt(world, player.place)
+  const rooms = Object.keys(world.rooms)
+  // A towel that nobody wants goes back.
+  const isWanted =
+    isTowel && rooms.some((room) => wantedIn(world, state, room).length > 0)
+  const goalsIn = (room: string): Goal[] => {
+    if (isWanted) return wantedIn(world, state, room)
+    if (isTowel)
+      return shelvesIn(world, state, room, player, config).map(() => ({
+        ...{ kind: "shelves", id: room },
+      }))
+    return placesFor(world, state, held, room, config).flatMap(({ tap }) =>
+      goalOf(tap, room),
+    )
+  }
+  const goals = roomsInView(world, state.doors, here).flatMap(goalsIn)
+  const all = rooms.filter((room) => goalsIn(room).length > 0)
+  if (all.includes(here)) return { goals, door: null }
+  const own = Object.hasOwn(state.litter, held)
+    ? thingOf(world, held).room
+    : undefined
+  if (own === undefined) return { goals, door: doorTowards(world, here, all) }
+  // Any bin will do, but nobody is sent into another room where a guest stays.
+  const isFree = (room: string) =>
+    !state.guests.some((guest) => guest.room === room)
+  const best = all.includes(own) ? [own] : all.filter(isFree)
+  return { goals, door: doorTowards(world, here, best) }
+}
