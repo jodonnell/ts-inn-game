@@ -10,6 +10,7 @@ import {
   type Object3D,
 } from "three"
 import { clockAt, minuteOfDayAt, playStepAt } from "@/src/sim/clock"
+import { BED_SIDES, spotInBed } from "@/src/sim/beds"
 import { CONFIG } from "@/src/sim/config"
 import { sceneStrikes } from "@/src/sim/scene"
 import type { GameState, KeyHolder, Whereabouts } from "@/src/sim/state"
@@ -287,6 +288,37 @@ export const createInnScene = (
   /** Draws each fixture as it is now, and each thing on a floor. */
   const fixtures: ((state: GameState) => void)[] = []
   /**
+   * What a bed is drawn with while people sleep in it: over one on its left, on
+   * its right, or both. It is made before play, as it would be felt, and is from
+   * the corner of the bed, so that all beds of a size share it.
+   */
+  const sleptInOf = new Map<
+    string,
+    Readonly<{ bed: BufferGeometry; quilts: readonly BufferGeometry[] }>
+  >()
+  const sleptInFor = ({ width, height }: Fixture) => {
+    const size = `${width} x ${height}`
+    const known = sleptInOf.get(size)
+    if (known) return known
+    const bed = { x: 0, y: 0, width, height }
+    const area = areaOf(bed, config)
+    const covers = Array.from(
+      { length: BED_SIDES },
+      (_, side) =>
+        asleepAt(spotInBed(bed, side), { seconds: 0, isCalm: true }, config)
+          .cover,
+    )
+    const over = [[covers[0]], [covers[1]], covers]
+    const shapes = {
+      bed: sleptInBed(area),
+      quilts: over.map((each) => quiltOver(area, each)),
+    }
+    // So that the graphics card can take in each before any is in use.
+    for (const quilt of shapes.quilts) crowd.spares.add(meshOf(quilt, "spare"))
+    sleptInOf.set(size, shapes)
+    return shapes
+  }
+  /**
    * A bed, made or not. The first of its room goes without a pillow of its own
    * while that is anywhere else, as the pillow on its floor is from it. A room
    * with two beds would need to say which one the pillow is from.
@@ -299,35 +331,30 @@ export const createInnScene = (
     const made = meshOf(makeBed(area, lacking), `${id}: made`, own)
     const unmade = meshOf(unmakeBed(area, lacking), `${id}: unmade`, own)
     rooms.get(map)!.add(made, unmade)
-    /** Made when people are first seen asleep in it, over just those. */
-    let sleptIn: Mesh[] = []
-    let asleep = ""
+    const slept = sleptInFor(fixture)
+    const sleptIn = {
+      bed: meshOf(slept.bed, `${id}: with sleepers`, own),
+      quilt: meshOf(slept.quilts[0], `${id}: slept in`, own),
+    }
+    for (const mesh of Object.values(sleptIn)) {
+      mesh.position.set(area.x, 0, area.z)
+      rooms.get(map)!.add(mesh)
+    }
+    const middle = fixture.x + fixture.width / 2
     fixtures.push(({ fixtures: states, guests }) => {
       const sleepers = guests.filter(
-        ({ plan, room }) => plan === "sleep" && room === map,
+        ({ id: guest, room }) => room === map && crowd.isUnderQuilt(guest),
       )
-      const now = sleepers.map(({ id }) => id).join()
-      if (now !== asleep) {
-        for (const mesh of sleptIn) {
-          mesh.removeFromParent()
-          mesh.geometry.dispose()
-        }
-        const covers = sleepers.map(
-          ({ place }) =>
-            asleepAt(place, { seconds: 0, isCalm: true }, config).cover,
-        )
-        sleptIn =
-          covers.length === 0
-            ? []
-            : [
-                meshOf(sleptInBed(area), `${id}: with sleepers`, own),
-                meshOf(quiltOver(area, covers), `${id}: slept in`, own),
-              ]
-        if (sleptIn.length > 0) rooms.get(map)!.add(...sleptIn)
-        asleep = now
-      }
-      made.visible = !now && states[id].done
-      unmade.visible = !now && !states[id].done
+      const [left, right] = [
+        sleepers.some(({ place }) => place.x < middle),
+        sleepers.some(({ place }) => place.x >= middle),
+      ]
+      const isSleptIn = left || right
+      if (isSleptIn)
+        sleptIn.quilt.geometry = slept.quilts[left && right ? 2 : left ? 0 : 1]
+      sleptIn.bed.visible = sleptIn.quilt.visible = isSleptIn
+      made.visible = !isSleptIn && states[id].done
+      unmade.visible = !isSleptIn && !states[id].done
     })
     if (pillow === undefined) return
     const pillows = {
@@ -729,7 +756,7 @@ export const createInnScene = (
   const showDark = ({ guests }: GameState, shown: readonly string[]) => {
     const dark = suites
       .filter(({ map }) =>
-        guests.some(({ plan, room }) => plan === "sleep" && room === map),
+        guests.some(({ asleep, room }) => asleep && room === map),
       )
       .flatMap(({ maps }) => maps)
     const now = [...dark, "", ...shown].join()
@@ -802,17 +829,17 @@ export const createInnScene = (
         ...([seconds, reducedMotion] as const),
       )
       crowd.spares.visible = false
-      fixtures.forEach((showFixture) => showFixture(current))
       showMud(current, shown)
       showTime(frame)
       showBedding(frame, reducedMotion)
       crowd.show(frame, playerId, shown, reducedMotion)
+      // After the crowd, as it knows who has lain down
+      fixtures.forEach((showFixture) => showFixture(current))
       showKeys(frame, map)
       showThings(current, shown, map)
       for (const [room, card] of cards) {
         card.visible = current.guests.some(
-          ({ plan, room: own }) =>
-            (plan === "stay" || plan === "sleep") && own === room,
+          ({ plan, room: own }) => plan === "stay" && own === room,
         )
       }
       const before = previous.players.find(({ id }) => id === playerId)

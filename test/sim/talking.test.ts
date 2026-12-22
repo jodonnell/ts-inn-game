@@ -39,7 +39,7 @@ import { askedAt, heardOut, saidOut as saidOutAt, type Said } from "./heard"
 import { deepFreeze, frozenTick } from "./frozen"
 import { lyingOnly } from "./lying"
 import { innBefore } from "./oldHallway"
-import { inRoom } from "../places"
+import { inRoom, isInBedOf } from "../places"
 
 const size = { y: 0, width: 60000, height: 60000 }
 /** The den is to the right of the hall, with a gap. */
@@ -1215,6 +1215,7 @@ describe("a tap at a guest while carrying a key", () => {
       id: "pat",
       place: inside,
       plan: "stay",
+      asleep: true,
       room: "loft",
     }
     const keys = { den: "rack", loft: annHas } as const
@@ -2185,7 +2186,7 @@ describe("guests and keys in random play", () => {
     for (const { plan, room, place } of settled.guests) {
       expect(["wait", "stay", "complain"]).toContain(plan)
       if (plan === "stay" && room !== null) {
-        expect(place).toEqual(bigInn.guestRooms[room].guestDestination)
+        expect(place).toSatisfy(isInBedOf(room, bigInn))
       } else if (plan === "complain") {
         expect(roomAt(bigInn, place)).toBe("hallway")
         expect(place.y).toBe(atDesk.y)

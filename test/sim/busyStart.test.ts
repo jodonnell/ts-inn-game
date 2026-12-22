@@ -25,7 +25,9 @@ const LAST = Object.keys(guestRooms).toSorted(
 const OTHERS = Object.keys(guestRooms).filter((room) => room !== LAST)
 
 const sleepersOf = (state: GameState, room: string) =>
-  state.guests.filter((guest) => guest.plan === "sleep" && guest.room === room)
+  state.guests.filter(
+    (guest) => guest.wasHere && guest.asleep && guest.room === room,
+  )
 const walkIn = ({ guests }: GameState) =>
   guests.find(({ id }) => id === WALK_IN)!
 

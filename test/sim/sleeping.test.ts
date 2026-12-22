@@ -25,7 +25,7 @@ const world = buildWorld({
   ),
 })
 const game = createGame(world, { seed: 1, players: ["ann"] })
-const isAsleep = ({ plan }: Guest) => plan === "sleep"
+const isAsleep = ({ asleep }: Guest) => asleep === true
 const sleepers = game.guests.filter(isAsleep)
 const bedOf = (room: string) =>
   world.rooms[room].fixtures.find(({ type }) => type === "bed")!
@@ -98,6 +98,160 @@ describe("guests who are asleep as a game starts", () => {
     for (let i = 0; i < CONFIG.reportSteps; i += 1)
       state = tick(world, state, {})
     expect(state.report).toMatchObject({ stay: { stars: CONFIG.stars.ready } })
+  })
+})
+
+describe("a guest who has settled in", () => {
+  const room = "room-5"
+  const bed = bedOf(room)
+  const [walkIn] = game.guests.filter((guest) => !isAsleep(guest))
+  const { guestDestination, hallwayEntrance } = world.guestRooms[room]
+  const door = world.rooms.hallway.doors.find(({ to }) => to.room === room)!
+  /**
+   * In their room, which was ready, with Ann in the hallway and Bob far off, and
+   * no report to come that would keep them from walking.
+   */
+  const settled: GameState = {
+    ...game,
+    fixtures: { ...game.fixtures, [bed.id]: { done: true, work: 0 } },
+    litter: Object.fromEntries(
+      Object.keys(game.litter).map((id) => [id, { kind: "putAway" }]),
+    ),
+    report: null,
+    players: [
+      { id: "ann", place: hallwayEntrance },
+      { id: "bob", place: world.desk },
+    ],
+    doors: { ...game.doors, [door.id]: true },
+    keys: { ...game.keys, [room]: { kind: "guest", id: walkIn.id } },
+    guests: [
+      ...sleepers,
+      { ...walkIn, plan: "stay", room, place: guestDestination, waited: 0 },
+    ],
+  }
+  const guestIn = ({ guests }: GameState) =>
+    guests.find(({ id }) => id === walkIn.id)!
+  /** Every state until they are asleep, if they ever are. */
+  const untilAsleep = (start: GameState) => {
+    const states = [start]
+    while (!isAsleep(guestIn(states.at(-1)!)) && states.length < 400)
+      states.push(tick(world, states.at(-1)!, {}))
+    return states
+  }
+  const inBed = untilAsleep(settled).at(-1)!
+
+  it("walks to the side of their bed, and then sleeps in it", () => {
+    const states = untilAsleep(settled).map(guestIn)
+    const last = states.pop()!
+    expect(isAsleep(last)).toBe(true)
+    expect(isWithin(last.place, bed)).toBe(true)
+    for (const [i, { place }] of states.entries()) {
+      expect(isWithin(place, bed)).toBe(false)
+      const before = states[i - 1]?.place ?? place
+      expect(
+        Math.hypot(place.x - before.x, place.y - before.y),
+      ).toBeLessThanOrEqual(CONFIG.guestSpeed + 1)
+    }
+    // No further from it than one who stands right beside it
+    const { x, y } = states.at(-1)!.place
+    const beside = CONFIG.playerHalfSize + CONFIG.guestSpeed
+    expect(x).toBeGreaterThanOrEqual(bed.x - beside)
+    expect(x).toBeLessThanOrEqual(bed.x + bed.width + beside)
+    expect(y).toBeGreaterThanOrEqual(bed.y - beside)
+    expect(y).toBeLessThanOrEqual(bed.y + bed.height + beside)
+  })
+
+  it("stays up in a room without a bed", () => {
+    const { [room]: own, ...others } = world.rooms
+    const bare = {
+      ...world,
+      rooms: { ...others, [room]: { ...own, fixtures: [] } },
+    }
+    const next = tick(bare, settled, {})
+    expect(guestIn(next)).toEqual(guestIn(settled))
+  })
+
+  it("gets in from the far side if something stands at the near one", () => {
+    const own = world.rooms[room]
+    const middle = bed.x + bed.width / 2
+    const [near] = untilAsleep(settled).slice(-2).map(guestIn)
+    expect(near.place.x).toBeLessThan(middle)
+    const { width, height } = bed
+    const chest = { x: bed.x - width, y: bed.y, width, height }
+    const furniture = [
+      ...own.furniture,
+      { ...chest, kind: "wardrobe" as const },
+    ]
+    const blocked = {
+      ...world,
+      rooms: { ...world.rooms, [room]: { ...own, furniture } },
+    }
+    let state = settled
+    for (let i = 0; i < 400 && !isAsleep(guestIn(state)); i += 1)
+      state = tick(blocked, state, {})
+    expect(isAsleep(guestIn(state))).toBe(true)
+    expect(guestIn(state).place.x).toBeGreaterThan(middle)
+  })
+
+  it("sleeps on, and still has their key, room and stay", () => {
+    let state: GameState = { ...inBed, report: 0 }
+    for (let i = 0; i < 100; i += 1) state = tick(world, state, {})
+    expect(guestIn(state)).toEqual(guestIn(inBed))
+    expect(state.keys[room]).toEqual({ kind: "guest", id: walkIn.id })
+    expect(stayOf(guestIn(state))).toEqual(stayOf(guestIn(settled)))
+    expect(state.report).toMatchObject({ stay: { stars: CONFIG.stars.ready } })
+  })
+
+  it("stays up while somebody talks to them", () => {
+    const talk = { guest: walkIn.id, line: "settledIn", since: 0 } as const
+    const [ann, bob] = settled.players
+    const place = guestDestination
+    let state: GameState = {
+      ...settled,
+      players: [{ ...ann, place, talk }, bob],
+    }
+    for (let i = 0; i < CONFIG.stepsPerSecond; i += 1)
+      state = tick(world, state, {})
+    expect(state.players[0].talk).toBeDefined()
+    expect(guestIn(state).place).toEqual(guestDestination)
+    expect(isAsleep(guestIn(state))).toBe(false)
+  })
+
+  it("is disturbed in their sleep by whoever comes in, and by nobody else", () => {
+    expect(guestIn(inBed).disturbed).toBeUndefined()
+    const { interiorEntrance } = world.guestRooms[room]
+    const moveY = Math.sign(interiorEntrance.y - hallwayEntrance.y) as -1 | 1
+    let state = inBed
+    for (let i = 0; i < CONFIG.stepsPerSecond; i += 1)
+      state = tick(world, state, { ann: { ...NO_INPUT, moveY } })
+    expect(roomAt(world, state.players[0].place)).toBe(room)
+    expect(guestIn(state)).toEqual({ ...guestIn(inBed), disturbed: true })
+    expect(state.guests.filter(({ id }) => id !== walkIn.id)).toEqual(sleepers)
+  })
+
+  it("can't be talked to in bed", () => {
+    const place = {
+      x: bed.x - CONFIG.playerHalfSize,
+      y: bed.y + bed.height / 2,
+    }
+    const [ann, bob] = inBed.players
+    const state = { ...inBed, players: [{ ...ann, place }, bob] }
+    expect(interactionsOf(world, state, state.players[0], CONFIG).tap).toBe(
+      null,
+    )
+  })
+
+  it("sees no bag that is put down in their room while they sleep", () => {
+    const { x, y } = guestDestination
+    const bags = { "bag-a": { kind: "floor", x, y } } as const
+    const next = tick(world, { ...inBed, bags }, {})
+    expect(guestIn(next).sawBag).toBeUndefined()
+  })
+
+  it("makes a state that others take, and that is saved as it is", () => {
+    expect(stateOf(inBed, world)).toBe(inBed)
+    const read = readSave(writeSave(inBed), { world })
+    expect(read.ok && read.state).toEqual(inBed)
   })
 })
 

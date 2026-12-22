@@ -143,9 +143,9 @@ export const talkTapsFrom = (
   config: Config,
 ): (Rect & Readonly<{ tap: TalkTap }>)[] =>
   guests.flatMap((guest) => {
-    const { id, place, plan } = guest
+    const { id, place, plan, asleep } = guest
     const isElsewhere = roomAt(world, place) !== roomAt(world, from)
-    if (plan === "sleep" || plan === "leave") return []
+    if (asleep || plan === "leave") return []
     if (isElsewhere || isTalkedTo(players, id)) return []
     const body = bodyOf(guest, config)
     return isInReach(from, body, config) || isAcross(world, from, guest)

@@ -384,12 +384,15 @@ const COAT: Cut = [
   [0.08, 0.85],
 ]
 
+/** The skin and hair of someone from out in the storm, once they are dry. */
+const GUEST = { skin: 0xedc4a6, hair: 0x4b3a30 } as const
+
 /** Someone from out in the storm: a raincoat with its hood down, and boots. */
 const guest = (isWet: boolean) => {
-  const skin = isWet ? 0xe6c6b4 : 0xedc4a6
+  const skin = isWet ? 0xe6c6b4 : GUEST.skin
   const [hair, coat, boots] = isWet
     ? [0x2a1d18, 0xba871c, 0x1f4038]
-    : [0x4b3a30, 0xf4c84c, 0x2f5f52]
+    : [GUEST.hair, 0xf4c84c, 0x2f5f52]
   const [dark, soaked] = [shade(coat, 0.6), shade(coat, isWet ? 0.5 : 0.9)]
   const gloss = isWet ? 1.5 : 0.15
   const shiny = (shapes: readonly BufferGeometry[]) =>
@@ -573,16 +576,26 @@ const guest = (isWet: boolean) => {
   ])
 }
 
-/** What each who sleeps at the inn looks like: their skin, hair and pyjamas. */
-const SLEEPERS = [
+type Pyjamas = Readonly<{
+  skin: number
+  hair: number
+  cloth: number
+  isLong: boolean
+}>
+
+/**
+ * What each who sleeps at the inn from the start looks like: their skin, hair
+ * and pyjamas.
+ */
+const SLEEPERS: readonly Pyjamas[] = [
   { skin: 0xf0c6a0, hair: 0x8c8378, cloth: 0x7f9cc4, isLong: false },
   { skin: 0xa86a44, hair: 0x261a18, cloth: 0xd98c8c, isLong: true },
   { skin: 0xf3cfb2, hair: 0xb5652e, cloth: 0x86a87c, isLong: true },
   { skin: 0x7d4c30, hair: 0x1d1715, cloth: 0xd9c48a, isLong: false },
-] as const
+]
 
 /** Someone in bed, in pyjamas and socks. */
-const sleeper = ({ skin, hair, cloth, isLong }: (typeof SLEEPERS)[number]) => {
+const sleeper = ({ skin, hair, cloth, isLong }: Pyjamas) => {
   const trim = shade(cloth, 1.25)
   return join([
     ...withBody([
@@ -642,13 +655,21 @@ const sleeper = ({ skin, hair, cloth, isLong }: (typeof SLEEPERS)[number]) => {
 export type PeopleShapes = Readonly<{
   /** One for each player in turn. With more players, they start again. */
   managers: readonly BufferGeometry[]
-  guest: Readonly<{ wet: BufferGeometry; dry: BufferGeometry }>
-  /** Those who are asleep in their rooms, each unlike the next. */
+  /** One who came in from the storm, and in pyjamas once they are in bed. */
+  guest: Readonly<{
+    wet: BufferGeometry
+    dry: BufferGeometry
+    inBed: BufferGeometry
+  }>
+  /** Those who are asleep from the start, each unlike the next. */
   sleepers: readonly BufferGeometry[]
 }>
 
 export const makePeopleShapes = (): PeopleShapes => ({
   managers: [firstManager(), secondManager()],
-  guest: { wet: guest(true), dry: guest(false) },
+  guest: {
+    ...{ wet: guest(true), dry: guest(false) },
+    inBed: sleeper({ ...GUEST, cloth: 0x9a7fb0, isLong: false }),
+  },
   sleepers: SLEEPERS.map(sleeper),
 })

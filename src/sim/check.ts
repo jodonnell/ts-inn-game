@@ -113,7 +113,6 @@ const isId: Is<string> = (data): data is string =>
 
 const isPlan = keyOf<Guest["plan"]>({
   ...{ wait: 0, walk: 0, inspect: 0, stay: 0, return: 0, complain: 0 },
-  sleep: 0,
   leave: 0,
 })
 
@@ -133,14 +132,17 @@ const isReason = keyOf<Reason>({
 /**
  * Whoever waits, or leaves, has no room yet, and only who gave up on theirs comes back.
  * Only who is at the desk has an answer there, or none.
- * Who sleeps is in their room, with nothing wrong with it.
+ * Who sleeps stays in their room, and so does who was here from the start, for
+ * whom nothing was wrong with it.
  * Nobody gets a room before somebody has talked to them.
  */
-const isLikely = ({ plan, room, wrong, waited, answer }: Guest) => {
+const isLikely = (guest: Guest) => {
+  const { plan, room, wrong, waited, answer, asleep, wasHere } = guest
   if (answer && plan !== "wait" && plan !== "complain") return false
   if (plan === "wait" || plan === "leave")
     return room === null && wrong === null
-  if (plan === "sleep" && wrong !== null) return false
+  if ((asleep || wasHere) && plan !== "stay") return false
+  if (wasHere && wrong !== null) return false
   const isBack = plan === "return" || plan === "complain"
   return room !== null && waited !== null && !(isBack && wrong === null)
 }
@@ -201,6 +203,8 @@ export const stateOf = (
     personality: keyOf(config.personalities),
     place: isPlace,
     plan: isPlan,
+    asleep: maybe(isTrue),
+    wasHere: maybe(isTrue),
     room: orNull(isGuestRoom),
     asked: isBoolean,
     moved: isBoolean,

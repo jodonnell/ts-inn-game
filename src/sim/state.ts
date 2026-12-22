@@ -101,17 +101,23 @@ export type Guest = Readonly<{
   place: Place
   /**
    * What they are doing. They wait at the desk to be given a room, walk to it
-   * and inspect it. They stay if it is ready for them, and otherwise return to
+   * and inspect it. They stay if it is ready for them, which they do from then
+   * on, awake or asleep: they go to bed at once. Otherwise they return to
    * the desk and complain there, until they are given another room or told that
    * theirs is ready, and walk again. They leave if nobody answers them at all
    * for too long, before they have a room.
-   *
-   * Or they are asleep in bed, as they were when the game started, and nothing
-   * wakes them.
    */
-  plan:
-    | ("wait" | "walk" | "inspect" | "stay" | "return" | "complain" | "leave")
-    | "sleep"
+  plan: "wait" | "walk" | "inspect" | "stay" | "return" | "complain" | "leave"
+  /**
+   * They are asleep now, in the bed of the room they stay in. It is missing
+   * while they are awake.
+   */
+  asleep?: true
+  /**
+   * They already stayed here when the game started, so nobody gave them their
+   * room, and how their stay goes isn't told. It is missing for all others.
+   */
+  wasHere?: true
   /** The room they were given last, by its name. */
   room: string | null
   /** They could choose their room themselves, and have said which. */

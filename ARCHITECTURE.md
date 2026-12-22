@@ -34,6 +34,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   the desk, but one who gives up on a room walks out of it and off along the street.
 - **Guests** share one set of rules (`guests.ts`). What sets one apart is their `personality`: numbers in
   `config.ts`, which the rules ask for through `personalities.ts`. A new kind of guest is a new entry there.
+  Whether they stay in their room (`plan`) is kept apart from whether they are `asleep` now. Who settles in walks
+  to their bed and sleeps, for good so far. Those who `wasHere` when the game started aren't rated yet.
 - **`GameState`** is everything that changes, for all rooms at once: players, guests, keys, mud, things on the
   floor, bins, bags, payments, which doors are open. It is plain JSON, so it can be sent, saved and compared.
   Nothing derived and no words are in it.

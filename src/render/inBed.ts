@@ -375,6 +375,55 @@ export const asleepAt = (
   }
 }
 
+/** How long a guest takes to get into bed. */
+export const TO_BED_SECONDS = 1.2
+/** When they sit on its edge, as a share of that. */
+const SAT_DOWN = 0.45
+/** When they have lain down so far that the quilt is over them. */
+export const COVERED = 0.82
+
+/** Someone who stands here and faces this way. */
+export const upright = (
+  { x, z }: Readonly<{ x: number; z: number }>,
+  turn: number,
+  stance: Stance,
+): Lying => ({
+  hip: { x, y: BODY.hip.y + stance.body.rise, z },
+  ...{ turn, tip: 0, stance },
+})
+
+/**
+ * A guest who gets into bed: from beside it to its edge, where they sit with
+ * their back to it, and from there to how they lie.
+ */
+export const goingToBed = (
+  from: Lying,
+  to: Lying,
+  share: number,
+  moment: Moment,
+): Lying => {
+  const { lie, sit } = SPOTS.bed
+  /** The side of the bed that they come from: -1 for its left. */
+  const side = from.hip.x < to.hip.x ? -1 : 1
+  const turn = (side * Math.PI) / 2
+  const sitting: Lying = {
+    hip: {
+      x: to.hip.x + side * (sit.x - lie.x),
+      y: sit.y,
+      z: to.hip.z + sit.z - lie.z,
+    },
+    ...{ turn, tip: 0, stance: poseAt("perch", moment) },
+  }
+  if (share >= SAT_DOWN) {
+    const laid = smooth((share - SAT_DOWN) / (1 - SAT_DOWN))
+    return mixLying(sitting, to, laid)
+  }
+  // The short way round
+  const round = 2 * Math.PI
+  const near = from.turn - round * Math.round((from.turn - turn) / round)
+  return mixLying({ ...from, turn: near }, sitting, smooth(share / SAT_DOWN))
+}
+
 /** Puts something that stands at its feet as someone in bed is. */
 export const layDown = (
   object: Pick<Object3D, "position" | "rotation">,

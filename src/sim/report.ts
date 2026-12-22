@@ -10,7 +10,7 @@ import type { World } from "./world"
 /** How it all went, as things are now. */
 const reportOn = (world: World, state: GameState, config: Config): Report => {
   const { guests, payments } = state
-  const guest = guests.find(({ plan }) => plan !== "sleep")
+  const guest = guests.find(({ wasHere }) => !wasHere)
   return {
     earned: payments.reduce((sum, { amount }) => sum + amount, 0),
     stay: guest ? stayOf(guest, config) : null,
@@ -54,7 +54,7 @@ export const stepReader = (player: Player, { choice }: PlayerInput): Player => {
  * holding E.
  */
 const isQuiet = ({ guests, mud, players }: GameState) =>
-  guests.every(({ plan }) => plan === "stay" || plan === "sleep") &&
+  guests.every(({ plan }) => plan === "stay") &&
   mud.length === 0 &&
   players.every(
     ({ talk, workIn }) => talk === undefined && workIn === undefined,

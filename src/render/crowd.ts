@@ -15,7 +15,18 @@ import { carryingSide, deedOf, type Who } from "./doing"
 import { createFigure, type Figure } from "./figures"
 import type { Frame } from "./frame"
 import { createHandings, hookOf, reachedOut, type Handing } from "./handing"
-import { asleepAt, bedsIn, inBedAt, layDown, sleeperOf } from "./inBed"
+import {
+  asleepAt,
+  bedsIn,
+  COVERED,
+  goingToBed,
+  inBedAt,
+  layDown,
+  sleeperOf,
+  TO_BED_SECONDS,
+  upright,
+  type Lying,
+} from "./inBed"
 import { createLife, rhythmOf } from "./life"
 import { shadeWindowLight } from "./lights"
 import { makePeopleShapes } from "./people"
@@ -31,7 +42,7 @@ import { createTools, type MakeTools, type Tools } from "./tools"
  */
 
 /** How many guests there are figures for from the start. Any more are made. */
-const GUESTS = 2
+const GUESTS = 3
 
 /** A key is put into the other hand in this many seconds. */
 const HAND_OVER = 0.18
@@ -63,6 +74,14 @@ type Member = {
   isWalking: boolean
   /** They are in bed, with nothing in their hands. */
   isLying: boolean
+  /** They have lain down so far that the quilt is over them. */
+  isUnderQuilt: boolean
+  /** A key they have is in their hand, and not put away. */
+  isKeyOut: boolean
+  /** How they were drawn last, if they weren't in bed. */
+  stood: Lying | undefined
+  /** A guest who was seen as they went to bed: from when, and how they stood. */
+  toBed: Readonly<{ since: number; from: Lying }> | undefined
   /** Which way they face, and which way they are turning to. */
   heading: number
   wanted: number
@@ -92,10 +111,12 @@ export type Crowd = Readonly<{
     room: string,
   ) => (Handing & Readonly<{ walking: readonly boolean[] }>) | null
   /**
-   * Where the key is of someone who can be seen, or null: or would be, as what
-   * else they carry is held by it.
+   * Where the key is that someone has in their hand who can be seen, or null: or
+   * would be, as what else they carry is held by it.
    */
   keyOf: (who: Who) => Vector3 | null
+  /** Whether a guest with this id has lain down in bed, as they are drawn. */
+  isUnderQuilt: (id: string) => boolean
   dispose: () => void
 }>
 
@@ -107,7 +128,7 @@ const HEADINGS = {
   north: Math.PI,
 }
 
-const isAsleep = ({ plan }: Guest) => plan === "sleep"
+const isAsleep = ({ asleep }: Guest) => asleep === true
 
 const nameOf = ({ kind, id }: Who) => `${kind} ${id}`
 
@@ -156,19 +177,21 @@ export const createCrowd = (
   }
   shapes.managers.forEach((_, look) => putAway(look, makeFor(look)))
   for (let i = 0; i < GUESTS; i += 1) {
-    const { wet, dry } = shapes.guest
-    // One of each, for the graphics card to take in.
-    putAway(guestLook, makeFigure(i % 2 === 0 ? dry : wet))
+    // One of each, for the graphics card to take in. The last is used first.
+    const { inBed, dry, wet } = shapes.guest
+    putAway(guestLook, makeFigure([inBed, dry, wet][i]))
   }
 
   /**
    * The look for a player who comes into the game, which they keep: the first
-   * that nobody has, or the fewest do. Guests who sleep go by their place among
-   * them, so that every window shows the same, and two in a bed differ.
+   * that nobody has, or the fewest do. Guests from before the game go by their
+   * place among them, so that every window shows the same, and two in a bed differ.
    */
   const pickLook = ({ kind, id }: Who, { guests }: GameState) => {
     if (kind === "guest") {
-      const at = guests.filter(isAsleep).findIndex((each) => each.id === id)
+      const at = guests
+        .filter(({ wasHere }) => wasHere)
+        .findIndex((each) => each.id === id)
       return at < 0 ? guestLook : guestLook + 1 + (at % shapes.sleepers.length)
     }
     const taken = [...members.values()].map(({ look }) => look)
@@ -188,8 +211,10 @@ export const createCrowd = (
     tools?.nameAfter(who.id)
     const member: Member = {
       ...{ look, figure, actor: createActor(), seen, walked: 0 },
-      ...{ isWalking: false, isLying: false },
+      ...{ isWalking: false, isLying: false, isKeyOut: false },
+      isUnderQuilt: false,
       ...{ tools, live: createLife(rhythmOf(who.id)) },
+      ...{ stood: undefined, toBed: undefined },
       ...{ heading: 0, wanted: 0, inRight: 0, last: -Infinity },
     }
     members.set(nameOf(who), member)
@@ -302,7 +327,10 @@ export const createCrowd = (
     member.isWalking = isWalking
     const deed = deedOf(world, current, who, config)
     const { pose, towards, holdsKey, holds } = deed
-    const reachFor = isWalking ? null : reachesFor(current, who, here)
+    const reaching = reachesFor(current, who, here)
+    const reachFor = isWalking ? null : reaching
+    // Guests put a key away once they have been handed it.
+    member.isKeyOut = who.kind === "player" || reaching !== null
     if (!isWalking) {
       const { unitsPerTile } = config
       if (towards) face(towards)
@@ -363,7 +391,7 @@ export const createCrowd = (
       {
         // A key and anything else are held up in the same hand.
         ...{ pose, isWalking },
-        carrying: holdsKey || holds !== null ? hand : null,
+        carrying: (holdsKey && member.isKeyOut) || holds !== null ? hand : null,
         walked: member.walked - (1 - along) * step,
         pace: (speed * config.stepsPerSecond) / config.unitsPerTile,
         ...{ beat, job, reach },
@@ -371,8 +399,27 @@ export const createCrowd = (
       seconds,
       reducedMotion,
     )
-    const lying = lyingOf(who, frame, reducedMotion)
+    const inBed = lyingOf(who, frame, reducedMotion)
+    if (!inBed) {
+      member.stood = upright({ x, z }, member.heading, stance)
+      member.toBed = undefined
+    } else if (who.kind === "guest" && !member.isLying && member.stood) {
+      // It goes on from the picture before, if there was one.
+      const since = seconds - passed
+      member.toBed = { since, from: member.stood }
+    }
+    const { toBed } = member
+    const share =
+      toBed && !reducedMotion ? (seconds - toBed.since) / TO_BED_SECONDS : 1
+    const lying =
+      toBed && inBed && share < 1
+        ? goingToBed(toBed.from, inBed, share, {
+            seconds,
+            isCalm: reducedMotion,
+          })
+        : inBed
     member.isLying = Boolean(lying)
+    member.isUnderQuilt = Boolean(inBed) && share >= COVERED
     if (lying) layDown(mesh, lying)
     const isAtRest = pose === "stand" && !isWalking && !reach && !lying
     const held = lying?.stance ?? stance
@@ -431,8 +478,9 @@ export const createCrowd = (
             reducedMotion,
           ] as const),
         )
-        if ("wet" in person && !isAsleep(person)) {
-          mesh.geometry = person.wet ? shapes.guest.wet : shapes.guest.dry
+        if ("wet" in person && !person.wasHere) {
+          const { wet, dry, inBed } = shapes.guest
+          mesh.geometry = isAsleep(person) ? inBed : person.wet ? wet : dry
         }
       }
     },
@@ -447,7 +495,8 @@ export const createCrowd = (
     },
     keyOf(who) {
       const member = members.get(nameOf(who))
-      if (!member?.figure.mesh.visible || member.isLying) return null
+      if (!member?.figure.mesh.visible || member.isLying || !member.isKeyOut)
+        return null
       const { figure, inRight } = member
       figure.mesh.updateWorldMatrix(true, true)
       const at = (side: Side) => keyIn(figure, side, inHand[side])
@@ -455,9 +504,14 @@ export const createCrowd = (
         .clone()
         .lerp(at("right"), MathUtils.smoothstep(inRight, 0, 1))
     },
+    isUnderQuilt: (id) =>
+      members.get(nameOf({ kind: "guest", id }))?.isUnderQuilt ?? false,
     dispose() {
-      const { wet, dry } = shapes.guest
-      const all = [...shapes.managers, wet, dry, ...shapes.sleepers]
+      const all = [
+        ...shapes.managers,
+        ...Object.values(shapes.guest),
+        ...shapes.sleepers,
+      ]
       for (const each of [...all, ...figures]) {
         each.dispose()
       }

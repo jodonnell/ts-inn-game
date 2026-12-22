@@ -14,7 +14,7 @@ All words are in English and Spanish.
 - [x] 2 **Rain can be heard.** While it rains, a steady rain sound loops: louder on the street, softer inside. It
       fades as the storm clears, stops when it is over, and follows the game's sound setting and pausing as the
       other sounds do. Made by a `scripts/make-*.mjs` script, as the others are. In the opening scene too.
-- [ ] 3 **A guest keeps their key out of sight, and goes to bed.** A guest with a key isn't drawn carrying it; the
+- [x] 3 **A guest keeps their key out of sight, and goes to bed.** A guest with a key isn't drawn carrying it; the
       rules still know they have it. Once the walk-in has settled in their room, they get into bed and sleep, drawn
       as the other sleepers are. Their stay, the report and being disturbed go on working.
 - [ ] 4 **Mud from the front door.** When the game starts, the walk-in has already tracked mud from the front door

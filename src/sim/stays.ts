@@ -14,14 +14,17 @@ export type Reason =
 export type Stay = Readonly<{ stars: number; reasons: readonly Reason[] }>
 
 /**
- * How the stay of a guest went, or null before they have settled in. It is worked
+ * How the stay of a guest went, or null before they have settled in, and for who
+ * was here before the game. It is worked
  * out from what is known of them, and never kept, so the two can't disagree.
  */
 export const stayOf = (
-  { plan, room, asked, wrong, waited, disturbed, ignored, sawBag }: Guest,
+  guest: Guest,
   { longWaitSteps, stars }: Config = CONFIG,
 ): Stay | null => {
-  if (plan !== "stay") return null
+  const { plan, wasHere, room, asked, wrong, waited } = guest
+  const { disturbed, ignored, sawBag } = guest
+  if (plan !== "stay" || wasHere) return null
   const changes: [Reason, number][] = []
   // Every guest who may choose says this line, so it needn't be kept for each.
   const hasChosen = asked && room === DIALOGUE.choosesMaster.chooses

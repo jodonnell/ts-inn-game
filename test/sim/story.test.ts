@@ -28,6 +28,7 @@ import {
   type Person,
   type Script,
 } from "./play"
+import { isInBedOf } from "../places"
 import { askedAt } from "./heard"
 
 const { desk, guestRooms } = innWorld
@@ -83,11 +84,9 @@ const expectNothingHalfDone = (story: Story) => {
 }
 
 const expectGuestSettledIn = ({ state }: Story, room: string) => {
-  expect(guestIn(state)).toMatchObject({
-    plan: "stay",
-    room,
-    place: guestRooms[room].guestDestination,
-  })
+  const guest = guestIn(state)
+  expect(guest).toMatchObject({ plan: "stay", asleep: true, room })
+  expect(guest.place).toSatisfy(isInBedOf(room, innWorld))
   expect(faultsIn(innWorld, state, room)).toEqual([])
   expect(state.keys).toEqual({ ...ALL_HUNG, [room]: heldByGuest })
 }
@@ -166,8 +165,11 @@ describe("a guest given room 3", () => {
         expect(story.state.doors["hallway/room-3"]).toBe(true)
         expect(roomOf(me.self.place)).toBe("hallway")
         expect(story.state.mud).toEqual(mud)
-        yield* me.meetTheGuest()
-        yield* me.hearOut("settledIn")
+        yield* me.goThroughDoorTo(ROOM_3)
+        // They are in bed by now, and can't be talked to.
+        expect(guestIn(story.state)).toMatchObject({
+          ...{ asleep: true, disturbed: true },
+        })
         yield* me.goThroughDoorTo("hallway")
 
         yield* me.goTo(both(doorTo(ROOM_3), someMud))
@@ -399,10 +401,6 @@ describe("a guest sent back to room 1 once it is made up", () => {
         })
         yield* sendBack(me)
         yield* me.waitUntil("the guest has settled in", guestIs("stay"))
-        yield* me.goThroughDoorTo(ROOM_1)
-        yield* me.meetTheGuest()
-        yield* me.hearOut("isBetter")
-        yield* me.goThroughDoorTo("hallway")
         yield* me.cleanAllMud()
       },
     })

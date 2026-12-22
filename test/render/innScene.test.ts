@@ -1903,52 +1903,61 @@ describe("keys", () => {
     [-0.12, -0.2],
   ]
 
-  it.each(["player", "guest"] as const)(
-    "are in the hand of the %s who carries them, in sight",
-    (kind) => {
-      const id = kind === "player" ? "bob" : "gus"
-      const places = { ann: room3, bob: room3 }
-      const keys = {
-        ...ON_RACK,
-        "room-3": { kind, id },
-      } as const
-      const state = game(places, { keys, guests: [guestAt(room3)] })
-      const { scene, show } = sceneOf(state)
-      expect(shownIn(scene)).toContain(key)
-      expect(shownIn(scene)).not.toContain("key of room-1")
+  it("are in the hand of the player who carries them, in sight", () => {
+    const places = { ann: room3, bob: room3 }
+    const keys = {
+      ...ON_RACK,
+      "room-3": { kind: "player", id: "bob" },
+    } as const
+    const state = game(places, { keys, guests: [guestAt(room3)] })
+    const { scene, show } = sceneOf(state)
+    expect(shownIn(scene)).toContain(key)
+    expect(shownIn(scene)).not.toContain("key of room-1")
 
-      // Whichever way they face.
-      for (const { x, y } of WAYS) {
-        const there = {
-          ...room3,
-          x: room3.x + x * 600,
-          y: room3.y + y * 600,
-        }
-        const walked =
-          kind === "player"
-            ? game({ ...places, bob: there }, { keys })
-            : game(places, { keys, guests: [guestAt(there)] })
-        show(still(state), "ann")
-        show(later(still(walked)), "ann")
-        for (const name of ["ann", kind === "player" ? "gus" : "bob"]) {
-          const other = scene.getObjectByName(name)
-          if (other) other.visible = false
-        }
-        const carried = find(scene, key)
-        for (const [right, up] of PARTS) {
-          const part = carried.localToWorld(new Vector3(right, up, 0))
-          const where = `${right}, ${up} of it facing ${x}, ${y}`
-          expect(seenAt(carried, part), where).toBe(key)
-          expect(isInSight(find(scene, id), part), where).toBe(true)
-        }
-        // At the end of an arm, and over the hips
-        const held = spotOf(scene, key).sub(spotOf(scene, id))
-        expect(held.y).toBeGreaterThan(0.7)
-        expect(Math.hypot(held.x, held.z)).toBeLessThan(0.6)
-        expect(Math.hypot(held.x, held.z)).toBeGreaterThan(0.3)
+    // Whichever way they face.
+    for (const { x, y } of WAYS) {
+      const there = {
+        ...room3,
+        x: room3.x + x * 600,
+        y: room3.y + y * 600,
       }
-    },
-  )
+      show(still(state), "ann")
+      show(later(still(game({ ...places, bob: there }, { keys }))), "ann")
+      for (const name of ["ann", "gus"]) {
+        const other = scene.getObjectByName(name)
+        if (other) other.visible = false
+      }
+      const carried = find(scene, key)
+      for (const [right, up] of PARTS) {
+        const part = carried.localToWorld(new Vector3(right, up, 0))
+        const where = `${right}, ${up} of it facing ${x}, ${y}`
+        expect(seenAt(carried, part), where).toBe(key)
+        expect(isInSight(find(scene, "bob"), part), where).toBe(true)
+      }
+      // At the end of an arm, and over the hips
+      const held = spotOf(scene, key).sub(spotOf(scene, "bob"))
+      expect(held.y).toBeGreaterThan(0.7)
+      expect(Math.hypot(held.x, held.z)).toBeLessThan(0.6)
+      expect(Math.hypot(held.x, held.z)).toBeGreaterThan(0.3)
+    }
+  })
+
+  it("aren't seen on the guest who has them, nor in how they hold their hands", () => {
+    const handsWith = (holder: GameState["keys"][string]) => {
+      const keys = { ...ON_RACK, "room-3": holder }
+      const state = game({ ann: room3 }, { keys, guests: [guestAt(room3)] })
+      const { scene, show } = sceneOf(state)
+      show(later(still(state)), "ann")
+      const names = shownIn(scene)
+      expect(names).toContain("gus")
+      expect(names).not.toContain(key)
+      const { bones } = (find(scene, "gus") as SkinnedMesh).skeleton
+      return (["leftForearm", "rightForearm"] as const).map((name) =>
+        bones[JOINTS.indexOf(name)].getWorldPosition(new Vector3()).toArray(),
+      )
+    }
+    expect(handsWith({ kind: "guest", id: "gus" })).toEqual(handsWith("rack"))
+  })
 
   it.each(Object.keys(innWorld.rooms))(
     "are in sight wherever in %s someone stands with one",
@@ -2105,11 +2114,13 @@ describe("keys", () => {
       const spots: Vector3[] = [spotOf(scene, key)]
       const turns = [find(scene, key).rotation.y]
       const hands: Record<string, Vector3>[] = []
+      const shown: boolean[] = []
       for (let i = 0; i <= 60; i += 1) {
         const now = { ...to, step: step + 1 + Math.floor(i / 3) }
         show({ ...still(now), alpha: (i % 3) / 3 }, "ann", isCalm)
         spots.push(spotOf(scene, key))
         turns.push(find(scene, key).rotation.y)
+        shown.push(find(scene, key).visible)
         hands.push(
           Object.fromEntries(
             now.players.concat(now.guests as never).map(({ id }) => {
@@ -2134,7 +2145,7 @@ describe("keys", () => {
       const turned = turns.slice(1).map((turn, i) => Math.abs(turn - turns[i]))
       // It doesn't turn all at once either.
       if (!isCalm) expect(Math.max(...turned)).toBeLessThan(0.2)
-      return { scene, spots, hands, furthest: Math.max(...jumps) }
+      return { scene, spots, hands, shown, furthest: Math.max(...jumps) }
     }
     const onHook = () => spotOf(sceneOf(game({ ann: byRack })).scene, key)
     /** Half a tile to the right of the key's hook */
@@ -2181,8 +2192,12 @@ describe("keys", () => {
           },
         ],
       } as GameState
-      const { spots, hands, furthest, scene } = watch(before, after)
+      const { spots, hands, furthest, scene, shown } = watch(before, after)
       expect(furthest).toBeLessThan(0.25)
+      // They put it away once they have it.
+      expect(shown[0]).toBe(true)
+      expect(shown.at(-1)).toBe(false)
+      expect(shown.lastIndexOf(true) + 1).toBe(shown.indexOf(false))
       const gap = Math.min(...hands.map(({ ann, gus }) => ann.distanceTo(gus)))
       expect(gap).toBeLessThan(0.5)
       const gus = spotOf(scene, "gus")

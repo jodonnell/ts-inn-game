@@ -1,8 +1,6 @@
+import { BED_SIDES, spotInBed } from "./beds"
 import type { Guest } from "./state"
 import { roomAt, type World } from "./world"
-
-/** How many can sleep in a bed, each on a side of their own. */
-const SIDES = 2
 
 /** Those who have slept in their rooms all night, and still do. */
 const sleepersIn = ({ rooms, guestRooms }: World): readonly Guest[] =>
@@ -10,14 +8,13 @@ const sleepersIn = ({ rooms, guestRooms }: World): readonly Guest[] =>
     if (sleepers === 0) return []
     const bed = rooms[room].fixtures.find(({ type }) => type === "bed")
     if (!bed) return []
-    return Array.from({ length: Math.min(sleepers, SIDES) }, (_, side) => ({
+    return Array.from({ length: Math.min(sleepers, BED_SIDES) }, (_, side) => ({
       id: `sleeper-${room}-${side + 1}`,
       personality: "ordinary" as const,
-      place: {
-        x: bed.x + Math.round((bed.width * (side + 0.5)) / SIDES),
-        y: bed.y + Math.round(bed.height / 2),
-      },
-      plan: "sleep" as const,
+      place: spotInBed(bed, side),
+      plan: "stay" as const,
+      asleep: true as const,
+      wasHere: true as const,
       room,
       asked: false,
       moved: false,

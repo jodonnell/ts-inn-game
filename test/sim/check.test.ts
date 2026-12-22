@@ -152,6 +152,12 @@ describe("stateOf", () => {
     expect(read(copy(staying))).toEqual(staying)
   })
 
+  it("takes a guest who sleeps after they had to complain", () => {
+    const asleep = { ...guest, plan: "stay", asleep: true, wrong: "bed" }
+    const staying = { ...state, guests: [asleep] }
+    expect(read(copy(staying))).toEqual(staying)
+  })
+
   it("takes a guest who was ignored while they talked", () => {
     const ignored = { ...guest, plan: "stay", ignored: true } as const
     const staying = { ...state, guests: [ignored] }
@@ -326,6 +332,16 @@ describe("stateOf", () => {
     ["a player between two units", at({ y: 18_000.5 })],
     ["a player nowhere", at({ x: null })],
     ["a press that waits too long", withAnn({ workIn: CONFIG.tapSteps + 1 })],
+    ["a guest who walks in their sleep", withGuest({ asleep: true })],
+    ["a guest who may be asleep", withGuest({ plan: "stay", asleep: false })],
+    [
+      "a guest from before the game who has yet to get there",
+      withGuest({ wasHere: true }),
+    ],
+    [
+      "a guest from before the game who had to complain",
+      withGuest({ plan: "stay", wasHere: true, wrong: "bed" }),
+    ],
     ["a talk with nobody", withTalk({ guest: "x" })],
     ["a line nobody says", withTalk({ line: "constructor" })],
     ["a complaint of somebody who has none", withTalk({ line: "complaint" })],

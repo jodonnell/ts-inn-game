@@ -115,6 +115,7 @@ const SHAPE = [
   "fixtures.coffee-machine.work: number",
   "guests[].answer: string",
   "guests[].asked: boolean",
+  "guests[].asleep: boolean",
   "guests[].id: string",
   "guests[].looked: number",
   "guests[].moved: boolean",
@@ -132,6 +133,7 @@ const SHAPE = [
   "guests[].unanswered: number",
   "guests[].waited: null",
   "guests[].waited: number",
+  "guests[].wasHere: boolean",
   "guests[].wet: boolean",
   "guests[].wrong: null",
   "guests[].wrong: string",
@@ -220,7 +222,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 19,
+    version: 20,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -270,7 +272,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       tapSteps: 5,
       unitsPerTile: 3200,
     },
-    plans: ["complain", "inspect", "return", "sleep", "stay", "wait", "walk"],
+    plans: ["complain", "inspect", "return", "stay", "wait", "walk"],
     rooms: {
       hallway: "166400 x 35200 at 0, 32000, 2d69678001ff",
       lobby: "51200 x 48000 at 163200, 28800, 1a90c1d611b8",

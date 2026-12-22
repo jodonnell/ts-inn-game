@@ -1,3 +1,4 @@
+import { wayToBed } from "./beds"
 import type { Config } from "./config"
 import { doorTapOf, passageTowards } from "./doors"
 import { wrongIn } from "./faults"
@@ -123,8 +124,11 @@ const isOutside = (world: World, room: string) =>
   world.wayOut !== undefined && roomAt(world, world.wayOut) === room
 
 /** Whether they walk in this step. Someone talking to them keeps them still. */
-const isWalking = ({ id, plan }: Guest, { players }: Around) =>
-  (plan === "walk" || plan === "return" || plan === "leave") &&
+const isWalking = ({ id, plan, asleep }: Guest, { players }: Around) =>
+  (plan === "walk" ||
+    plan === "return" ||
+    plan === "leave" ||
+    (plan === "stay" && !asleep)) &&
   !isTalkedTo(players, id)
 
 /** The first spot where nobody stands, in a row from the bell to its right. */
@@ -256,7 +260,13 @@ const stepGuest = (
   }
   if (!isWalking(guest, state)) return state
 
-  const goal = goalOf(world, state, guest, config)
+  // Who has settled in goes to bed, if there is one.
+  const bed =
+    plan === "stay" && room !== null
+      ? wayToBed(world, state.doors, room, guest.place, config)
+      : null
+  if (plan === "stay" && bed === null) return state
+  const goal = bed?.beside ?? goalOf(world, state, guest, config)
   if (goal === null) return { ...state, guests: gone() }
   const walked = walkToGoal(world, state, guest, goal, config)
   const { place, through, doors } = walked
@@ -269,6 +279,7 @@ const stepGuest = (
     ...(through && { through }),
     place,
     plan: place === goal ? arrived : plan,
+    ...(bed && place === goal && { place: bed.inBed, asleep: true }),
   }
   const opened = { ...changeTo(moved), doors }
   const from = roomAt(world, guest.place)
@@ -295,7 +306,7 @@ const seeBags = (
   guest: Guest,
   config: Config,
 ): Guest => {
-  if (guest.sawBag || guest.plan === "sleep") return guest
+  if (guest.sawBag || guest.asleep) return guest
   const lying = Object.values(around.bags).filter((at) => at.kind === "floor")
   if (lying.length === 0) return guest
   const room = roomAt(world, guest.place)
@@ -354,8 +365,8 @@ export const disturbGuests = (
   return shared(
     guests,
     guests.map((guest) => {
-      const { plan, room, disturbed } = guest
-      if (plan !== "stay" || disturbed || room === null) return guest
+      const { plan, room, disturbed, wasHere } = guest
+      if (plan !== "stay" || wasHere || disturbed || room === null) return guest
       return comers(room) ? { ...guest, disturbed: true } : guest
     }),
   )

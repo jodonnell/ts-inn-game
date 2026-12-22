@@ -500,3 +500,8 @@ The plan is `list.md`.
   than a voice in the street, and 45% of that in every room inside.
 - (2) The rain stops while the game stands still, as with the menu open when playing alone. Default: so.
 - (2) An open front door doesn't make the rain louder in the lobby. Default: so.
+- (3) The walk-in goes to bed as soon as they have settled in, so what they say in their room is only heard in the 2
+  seconds or so before. Should they stay up a little first? Default: no.
+- (3) A guest's key shows only while it is handed over. They change into pyjamas, and the lights go out, the moment
+  they get into bed. Default: so.
+- (3) SAVE_VERSION 20 and VERSION 28, as who sleeps is no longer a plan of its own. Default: so.
