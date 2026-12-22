@@ -151,7 +151,8 @@ const isAcross = (world: World, from: Place, guest: Guest) =>
 /**
  * The guests that a player could talk to from here, each to be tapped: those in
  * reach or across the counter that nobody is talking to yet, and who aren't
- * leaving, or on their way down to do so. Once they have been to bed, they have nothing more to say.
+ * leaving, or on their way down to do so or out for a while. Once they have been
+ * to bed, they have nothing more to say.
  */
 export const talkTapsFrom = (
   world: World,
@@ -164,6 +165,7 @@ export const talkTapsFrom = (
     const isElsewhere = roomAt(world, place) !== roomAt(world, from)
     if (guest.doing !== undefined) return []
     if (plan === "bringKey" || plan === "leave") return []
+    if (plan === "goOut" || plan === "out" || plan === "comeBack") return []
     if (isElsewhere || isTalkedTo(players, id)) return []
     const body = bodyOf(guest, config)
     return isInReach(from, body, config) || isAcross(world, from, guest)

@@ -291,6 +291,21 @@ describe("a guest who checks out at the desk", () => {
     expect(keyToGive(isFull, "ann", walkIn.id)).toBe(ROOM)
   })
 
+  it("leaves the bed as it is while who shares the room is only out for a while", () => {
+    const bed = world.rooms[ROOM].fixtures.find(({ type }) => type === "bed")!
+    const { doing: _, ...up } = guestOf(dawn, LEAVER)!
+    void _
+    const bedAfter = (plan: "out" | "leave") => {
+      const going = { ...up, checkOutAt: SATURDAY }
+      const other = { ...up, id: "pat", plan, place: world.wayOut! }
+      const next = step({ ...dawn, guests: [going, other] })
+      expect(guestOf(next, LEAVER)!.plan).toBe("bringKey")
+      return next.fixtures[bed.id].done
+    }
+    expect(bedAfter("out")).toBe(true)
+    expect(bedAfter("leave")).toBe(false)
+  })
+
   it("asks again, in short, if the player walks off, and is ignored", () => {
     const place = world.guestRooms[FREE].guestDestination
     const off = step(

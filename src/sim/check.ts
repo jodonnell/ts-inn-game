@@ -5,6 +5,7 @@ import { DIALOGUE, type ChoiceId, type LineId } from "./dialogue"
 import { leakIdOf } from "./jobs"
 import { doorOf, isUpForLeak } from "./leaks"
 import { bagIdOf } from "./litter"
+import { isOut } from "./outings"
 import { patienceOf } from "./personalities"
 import { isWithin } from "./reach"
 import { isAtFrontDesk } from "./talking"
@@ -19,6 +20,7 @@ import type {
   LeakState,
   Mud,
   Night,
+  Outing,
   Payment,
   Player,
   Report,
@@ -26,7 +28,7 @@ import type {
   Whereabouts,
   Wrong,
 } from "./state"
-import type { Reason, Stay } from "./stays"
+import { isStayingOn, type Reason, type Stay } from "./stays"
 import {
   findRoom,
   middleOf,
@@ -127,6 +129,7 @@ const isId: Is<string> = (data): data is string =>
 const isPlan = keyOf<Guest["plan"]>({
   ...{ wait: 0, walk: 0, inspect: 0, stay: 0, return: 0, complain: 0 },
   ...{ bringKey: 0, checkOut: 0, leave: 0 },
+  ...{ goOut: 0, out: 0, comeBack: 0 },
 })
 
 const WRONG: Readonly<Record<Wrong, 0>> = { bed: 0, floor: 0, both: 0 }
@@ -159,7 +162,7 @@ const isLikely = (guest: Guest) => {
     return room === null && wrong === null
   const isGoing = plan === "bringKey" || plan === "checkOut" || plan === "leave"
   if (doing !== undefined && plan !== "stay") return false
-  if (wasHere && plan !== "stay" && !isGoing) return false
+  if (wasHere && !isStayingOn(guest) && !isGoing) return false
   if (wasHere && wrong !== null) return false
   const isBack = plan === "return" || plan === "complain"
   return room !== null && waited !== null && !(isBack && wrong === null)
@@ -249,6 +252,12 @@ export const stateOf = (
       ({ from, until }) => from < until,
     ),
     checkOutAt: maybe(whole(0, MOST_DAYS * MINUTES_PER_DAY)),
+    outing: maybe(
+      recordOf<Outing>({
+        at: whole(0, MOST_DAYS * MINUTES_PER_DAY),
+        lasts: whole(0, MINUTES_PER_DAY),
+      }),
+    ),
     woken: maybe(whole(1, MOST_STEPS)),
     wasHere: maybe(isTrue),
     room: orNull(isGuestRoom),
@@ -257,6 +266,7 @@ export const stateOf = (
     wrong: orNull(isWrong),
     looked: whole(0, config.inspectSteps - 1),
     wet: isBoolean,
+    mudLeft: maybe(whole(1, config.outings.mudPatches)),
     sinceMud: whole(0, config.mudEvery - 1),
     waited: orNull(whole(0, config.longWaitSteps)),
     unanswered: whole(0, MOST_STEPS),
@@ -295,9 +305,13 @@ export const stateOf = (
     const doorway = doorOf(world, room)?.doorway
     return doorway !== undefined && isWithin(place, doorway)
   }
-  /** Nobody is at a desk that there isn't, or on their way to it. */
+  /** Nobody is at a desk that there isn't, or on their way to it, or out but in the inn. */
   const isPossible = (guest: Guest) => {
-    const { room, doing } = guest
+    const { room, doing, place } = guest
+    // Where they come back from
+    const { wayOut } = world
+    if (isOut(guest) && (place.x !== wayOut?.x || place.y !== wayOut.y))
+      return false
     if (room === null || doing === undefined) return true
     const isForDesk =
       isAtDesk(guest) || (getsUp(doing) ? doing.then : doing) === "toDesk"

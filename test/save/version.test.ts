@@ -130,8 +130,11 @@ const SHAPE = [
   "guests[].id: string",
   "guests[].looked: number",
   "guests[].moved: boolean",
+  "guests[].mudLeft: number",
   "guests[].night.from: number",
   "guests[].night.until: number",
+  "guests[].outing.at: number",
+  "guests[].outing.lasts: number",
   "guests[].personality: string",
   "guests[].place.room: string",
   "guests[].place.x: number",
@@ -229,12 +232,20 @@ it("has a new version whenever older saves may not fit any more", () => {
     at(fridayNight(innWorld), DAY + CONFIG.sleep.wake.from),
     ({ payments }) => payments.length > 0,
   )
+  // And the first, on which some go out, and come back in the rain
+  const game = createGame(innWorld, { seed: 1, players: ["ann"] })
+  const fixed = Object.keys(game.leaks).map((room) => [room, "fixed"] as const)
+  const outing = until(
+    innWorld,
+    { ...game, leaks: Object.fromEntries(fixed) },
+    ({ guests }) => guests.some(({ mudLeft }) => mudLeft !== undefined),
+  )
   const states = [
     ...[askedToSkip(), ...playTogether().history],
-    ...morning.filter((_, i) => i % 10 === 0),
-    morning.at(-1)!,
+    ...[...morning, ...outing].filter((_, i) => i % 10 === 0),
+    ...[morning.at(-1)!, outing.at(-1)!],
   ]
-  const { guestRooms, desk, counter } = innWorld
+  const { guestRooms, desk, counter, wayOut } = innWorld
   expect(
     {
       version: SAVE_VERSION,
@@ -243,7 +254,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       lines: Object.keys(DIALOGUE).sort(),
       numbers: numbers(),
       rooms: rooms(),
-      ...{ guestRooms: Object.keys(guestRooms), desk, counter },
+      ...{ guestRooms: Object.keys(guestRooms), desk, counter, wayOut },
     },
     "Would an older save be refused now, or does a save say something in " +
       "another way? Or would somebody in it be stuck in a wall or furniture, or " +
@@ -253,7 +264,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 27,
+    version: 28,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -261,6 +272,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       room: "lobby",
     },
     desk: { x: 179200, y: 56320 },
+    wayOut: { x: 228160, y: 35200 },
     guestRooms: ["room-1", "room-2", "room-3", "room-4", "room-5"],
     lines: [
       "asksIfReady",
@@ -320,9 +332,12 @@ it("has a new version whenever older saves may not fit any more", () => {
     plans: [
       "bringKey",
       "checkOut",
+      "comeBack",
       "complain",
+      "goOut",
       "inspect",
       "leave",
+      "out",
       "return",
       "stay",
       "wait",

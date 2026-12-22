@@ -166,6 +166,15 @@ describe("the report on the morning", () => {
     expect(after(reportSteps, settled()).report).toMatchObject(REPORT)
   })
 
+  it("doesn't wait for guests who are out for a while, or on their way", () => {
+    const pat = { ...guest, id: "pat", room: "room-1", wasHere: true } as const
+    for (const plan of ["goOut", "out", "comeBack"] as const) {
+      const guests = [guest, { ...pat, plan }]
+      const next = after(1, settled({ guests, report: 20 }))
+      expect([plan, next.report]).toEqual([plan, 21])
+    }
+  })
+
   it("doesn't come any more once the guest it is about has checked out", () => {
     const gone = { ...guest, plan: "leave" } as const
     const next = after(1, settled({ guests: [gone], report: 20 }))

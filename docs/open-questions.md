@@ -561,3 +561,12 @@ The plan is `list.md`.
   they leave things on the floor, and should new guests come? Default: not yet.
 - (11) Guests now walk round furniture in every room, by the shortest way. Default: so.
 - (11) SAVE_VERSION 27 and VERSION 37, as guests check out. Default: so.
+- (12) Each morning, a guest who came on an earlier day and doesn't check out goes out with a chance of 60%: half of them for
+  2 to 3 hours, half for 6 to 9. They leave between 8 AM and noon, and are home well before bed. Default: so.
+- (12) Who comes back in the rain leaves 7 patches of mud across the lobby. On the first day that makes about 14 in all.
+  Default: so.
+- (12) The guests who were there from the start don't look wet as they come back: only the mud shows it. Default: leave it.
+- (12) The guest of Room 3 doesn't go out as long as the leak hasn't come and still can, so that nobody misses it. While
+  it drips they stand by, and go once it is fixed. Default: so.
+- (12) The report doesn't wait for guests who are out. Default: so.
+- (12) SAVE_VERSION 28 and VERSION 38, as outings are kept. Default: so.

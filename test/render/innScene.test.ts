@@ -700,7 +700,7 @@ describe("the inn's scene", () => {
     const onCard = { x, y: 0.6, z: door.y / 3200 + 0.1 }
     const { guestDestination } = innWorld.guestRooms[room]
     const guest = { ...guestAt(guestDestination), room }
-    const withGuest = (plan: "inspect" | "stay") =>
+    const withGuest = (plan: "inspect" | "stay" | "out") =>
       game({ ann: hall }, { guests: [{ ...guest, plan }] })
     show(still(withGuest("inspect")), "ann")
     expect(seenAt(scene, onCard)).toBe("leaf")
@@ -712,6 +712,9 @@ describe("the inn's scene", () => {
     const card = leaf.getObjectByName("do not disturb")!
     const bounds = new Box3().setFromObject(leaf)
     expect(bounds.containsBox(new Box3().setFromObject(card))).toBe(true)
+    // Nobody is in there to disturb.
+    show(still(withGuest("out")), "ann")
+    expect(seenAt(scene, onCard)).toBe("leaf")
     show(still(game({ ann: hall })), "ann")
     expect(seenAt(scene, onCard)).toBe("leaf")
   })

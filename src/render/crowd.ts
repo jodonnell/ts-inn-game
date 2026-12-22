@@ -18,6 +18,7 @@ import {
   wayToBed,
   wayToDesk,
 } from "@/src/sim/beds"
+import { isOut } from "@/src/sim/outings"
 import { roomAt, type Place, type Point, type World } from "@/src/sim/world"
 import { createActor, type Reach } from "./acting"
 import { createCamera } from "./camera"
@@ -574,9 +575,12 @@ export const createCrowd = (
     return mesh
   }
 
+  /** All but guests who are out, of whom nothing is to be seen. */
   const everyoneIn = ({ players, guests }: GameState) => [
     ...players.map((person) => ({ kind: "player" as const, person })),
-    ...guests.map((person) => ({ kind: "guest" as const, person })),
+    ...guests
+      .filter((guest) => !isOut(guest))
+      .map((person) => ({ kind: "guest" as const, person })),
   ]
 
   const inHand = { left: new Vector3(), right: new Vector3() }

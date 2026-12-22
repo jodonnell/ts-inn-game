@@ -1,13 +1,13 @@
-import { bedOf, isInBed, isOffFeet, isRising } from "./beds"
+import { bedOf } from "./beds"
 import { MINUTES_PER_DAY, minutesAt, playStepAt } from "./clock"
 import { CONFIG, type Config } from "./config"
-import { getUp } from "./days"
+import { headOut } from "./days"
 import { keyCarriedBy } from "./keys"
 import { dayOf } from "./nights"
 import { patienceOf } from "./personalities"
 import { shared } from "./shared"
 import type { GameState, Guest, KeyHolder } from "./state"
-import { starsOf } from "./stays"
+import { isStayingOn, starsOf } from "./stays"
 import { isTalkedTo } from "./talking"
 import type { World } from "./world"
 
@@ -63,20 +63,13 @@ export const payBill = <
   }
 }
 
-/**
- * Someone who stays, once it is time for them to go down: they get up from their
- * bed or chair, and go as soon as they stand, whatever they were about to do.
- */
+/** Someone who stays, once it is time for them to go down. */
 const goDown = (guest: Guest, now: number): Guest => {
-  const { plan, checkOutAt, doing } = guest
+  const { plan, checkOutAt } = guest
   if (plan !== "stay" || checkOutAt === undefined || now < checkOutAt)
     return guest
-  if (isRising(doing)) return guest
-  const { says: _, busyUntil: __, doing: ___, ...going } = guest
-  void [_, __, ___]
-  return isOffFeet(guest)
-    ? { ...going, doing: getUp(isInBed(guest) ? "bed" : "desk", "toBed") }
-    : { ...going, plan: "bringKey", unanswered: 0 }
+  const going = headOut(guest, "bringKey")
+  return going.plan === "bringKey" ? { ...going, unanswered: 0 } : going
 }
 
 /**
@@ -143,7 +136,7 @@ const stepGuest = (
   const isEmpty =
     plan === "bringKey" &&
     !state.guests.some(
-      (each) => each !== guest && each.room === room && each.plan === "stay",
+      (each) => each !== guest && each.room === room && isStayingOn(each),
     )
   return {
     ...withGuest(going),

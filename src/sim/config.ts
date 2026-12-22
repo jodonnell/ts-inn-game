@@ -97,6 +97,19 @@ export type Config = Readonly<{
    * and then reading in bed again. Each time is drawn anew.
    */
   byDay: Readonly<Record<"readFirst" | "work" | "read", TimeRange>>
+  /** When guests who stay on go out for a part of the day: see outings.ts. */
+  outings: Readonly<{
+    /** How likely each is to, each day, in percent. */
+    percent: number
+    /** When they leave their room, in minutes after midnight. */
+    leave: TimeRange
+    /** For how many minutes they are gone: any of these, as likely as another. */
+    lasts: readonly TimeRange[]
+    /** At least so many minutes before their bedtime they set off home. */
+    homeBefore: number
+    /** How many patches of mud they leave who come back in the rain. */
+    mudPatches: number
+  }>
   /** How many steps a guest takes to get up from their bed or chair. */
   riseSteps: number
   /**
@@ -306,6 +319,19 @@ export const CONFIG: Config = {
     readFirst: { from: 20, to: 60 },
     work: { from: 100, to: 180 },
     read: { from: 60, to: 90 },
+  },
+  // Leaving their room from 8 AM to noon, for 2 to 3 hours or 6 to 9. The way
+  // back to the furthest room takes 45 minutes of the last 90.
+  outings: {
+    percent: 60,
+    leave: { from: 8 * 60, to: 12 * 60 },
+    lasts: [
+      { from: 2 * 60, to: 3 * 60 },
+      { from: 6 * 60, to: 9 * 60 },
+    ],
+    homeBefore: 90,
+    // 9 tiles from the front door on
+    mudPatches: 7,
   },
   // 1.4 seconds
   riseSteps: 28,

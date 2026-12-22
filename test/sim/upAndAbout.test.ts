@@ -50,14 +50,16 @@ const statesUntil = (
 
 /**
  * Someone who has slept in this room, just before they wake at 8 AM. They stay
- * for longer than the tests go on.
+ * for longer than the tests go on, and never go out, as nobody does on the day
+ * they came: see outings.test.ts.
  */
 const beforeWaking = (world: World, room: string, seed = 1): GameState => {
   const game = newGame(world, seed)
   const night = { from: 0, until: 8 * HOUR }
+  const staysIn = { cameOn: 8, checksOut: 9 }
   const bed = world.rooms[room].fixtures.find(({ type }) => type === "bed")!
   const guests = game.guests.map((guest): Guest => {
-    if (guest.room === room) return { ...guest, night, checksOut: 9 }
+    if (guest.room === room) return { ...guest, night, ...staysIn }
     if (guest.wasHere || guestsIn(game, room).length > 0) return guest
     // The walk-in, for the room that nobody has
     const place = {
@@ -65,7 +67,7 @@ const beforeWaking = (world: World, room: string, seed = 1): GameState => {
       y: bed.y + bed.height / 2,
     }
     const slept = { plan: "stay", doing: "sleeping", waited: 0 } as const
-    return { ...guest, ...slept, room, place, night, checksOut: 9 }
+    return { ...guest, ...slept, room, place, night, ...staysIn }
   })
   return at({ ...game, guests }, 8 * HOUR - 1)
 }

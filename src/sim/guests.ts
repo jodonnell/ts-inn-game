@@ -13,6 +13,7 @@ import { doorTapOf, passageTowards } from "./doors"
 import { wrongIn } from "./faults"
 import { isUpForLeak, spotForLeak } from "./leaks"
 import { dayOf, restingAt } from "./nights"
+import { isOut } from "./outings"
 import { patienceOf } from "./personalities"
 import { shared } from "./shared"
 import type { GameState, Guest, Mud, Rising } from "./state"
@@ -161,6 +162,8 @@ const isWalking = (guest: Guest, { players }: Around) => {
     plan === "return" ||
     plan === "bringKey" ||
     plan === "leave" ||
+    plan === "goOut" ||
+    plan === "comeBack" ||
     (plan === "stay" && !isOffFeet(guest))
   return isOnTheirWay && !isTalkedTo(players, id)
 }
@@ -298,7 +301,7 @@ const goalOf = (
   { plan, room }: Guest,
   config: Config,
 ): Place | null => {
-  if (plan === "leave") return world.wayOut ?? null
+  if (plan === "leave" || plan === "goOut") return world.wayOut ?? null
   if (plan === "return" || plan === "bringKey")
     return spotAtDesk(world, state, config)
   return room === null ? null : world.guestRooms[room].guestDestination
@@ -357,11 +360,22 @@ const walkForLeak = (
   return { ...guest, place: walkTowards(place, next, config).end }
 }
 
+/** A guest who has left a patch of mud: their shoes are clean after their last. */
+const withLessMud = (guest: Guest): Guest => {
+  const { mudLeft, ...rest } = guest
+  if (mudLeft === undefined) return guest
+  return mudLeft > 1
+    ? { ...rest, mudLeft: mudLeft - 1 }
+    : { ...rest, wet: false }
+}
+
 /** What a guest does once they are where they were going. They leave for good. */
 const ARRIVED = {
   walk: "inspect",
   return: "complain",
   bringKey: "checkOut",
+  goOut: "out",
+  comeBack: "stay",
 } as const
 
 /** The state after one guest has gone a step on with their plan. */
@@ -406,6 +420,8 @@ const stepGuest = (
     ...(through && { through }),
     place,
     plan: place === goal ? arrived : plan,
+    // To go on with their day from there
+    ...(plan === "comeBack" && place === goal && { doing: "toBed" as const }),
     ...(way &&
       place === goal && {
         place: way.down,
@@ -424,7 +440,9 @@ const stepGuest = (
     state.step,
     config,
   )
-  return { ...opened, guests: changeTo({ ...moved, sinceMud }).guests, mud }
+  const tracked = { ...moved, sinceMud }
+  const after = mud === state.mud ? tracked : withLessMud(tracked)
+  return { ...opened, guests: changeTo(after).guests, mud }
 }
 
 /**
@@ -437,7 +455,7 @@ const seeBags = (
   guest: Guest,
   config: Config,
 ): Guest => {
-  if (guest.sawBag || isAsleep(guest)) return guest
+  if (guest.sawBag || isAsleep(guest) || isOut(guest)) return guest
   const lying = Object.values(around.bags).filter((at) => at.kind === "floor")
   if (lying.length === 0) return guest
   const room = roomAt(world, guest.place)

@@ -135,6 +135,12 @@ export type Doing =
 /** From when to when a guest sleeps: see nights.ts. */
 export type Night = Readonly<{ from: number; until: number }>
 
+/**
+ * A trip that a guest has decided on: when they go, in minutes since the game's
+ * first midnight, and for how many minutes they mean to be gone.
+ */
+export type Outing = Readonly<{ at: number; lasts: number }>
+
 /** Someone staying at the inn, or hoping to. Players walk through them. */
 export type Guest = Readonly<{
   id: string
@@ -155,8 +161,9 @@ export type Guest = Readonly<{
    * and inspect it. They stay if it is ready for them, which they do until they
    * check out, awake or asleep: they go to bed at once. Otherwise they return to
    * the desk and complain there, until they are given another room or told that
-   * theirs is ready, and walk again. On their last morning they bring their key
-   * down to the desk and check out there. They leave once they have, or if nobody
+   * theirs is ready, and walk again. By day they may go out for a while: down to
+   * the street, away, and back to their room to stay on: see outings.ts. On their
+   * last morning they bring their key down to the desk and check out there. They leave once they have, or if nobody
    * answers them at all for too long, before they have a room.
    */
   plan:
@@ -164,6 +171,9 @@ export type Guest = Readonly<{
     | "walk"
     | "inspect"
     | "stay"
+    | "goOut"
+    | "out"
+    | "comeBack"
     | "return"
     | "complain"
     | "bringKey"
@@ -177,8 +187,8 @@ export type Guest = Readonly<{
   /**
    * Until when a guest who is awake goes on with what they do, in minutes since
    * the game's first midnight: see days.ts. Behind their door, it is until when
-   * they wait to shout about a leak. It is missing while they sleep, and until
-   * they have been awake in bed.
+   * they wait to shout about a leak. While they are out, it is until when. It is
+   * missing while they sleep, and until they have been awake in bed.
    */
   busyUntil?: number
   /**
@@ -191,6 +201,11 @@ export type Guest = Readonly<{
    * It is missing until they wake on their last day.
    */
   checkOutAt?: number
+  /**
+   * The trip they are still to go on that day. It is missing if they don't, and
+   * once they are out.
+   */
+  outing?: Outing
   /** How often noise of players has woken them. It is missing until it has. */
   woken?: number
   /**
@@ -213,10 +228,17 @@ export type Guest = Readonly<{
   /** How many steps they have looked at what is wrong with their room. */
   looked: number
   /**
-   * They leave mud as they walk through the lobby and the hallway. It ends once
-   * they have been to bed.
+   * They leave mud as they walk through the lobby and the hallway, from having
+   * come in from the rain. It ends once they have been to bed, or left all the mud
+   * they had.
    */
   wet: boolean
+  /**
+   * How many patches of mud they still leave, if they have come back from being
+   * out in the rain. It is missing for all others, also for who leaves it all the
+   * way.
+   */
+  mudLeft?: number
   /** How far they have walked since they last left mud. */
   sinceMud: number
   /**

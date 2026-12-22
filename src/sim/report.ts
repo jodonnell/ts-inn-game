@@ -5,7 +5,7 @@ import { wrongIn } from "./faults"
 import type { PlayerInput } from "./input"
 import { isDripping } from "./leaks"
 import type { GameState, Player, Report } from "./state"
-import { stayOf } from "./stays"
+import { isStayingOn, stayOf } from "./stays"
 import { toldTo } from "./talking"
 import type { World } from "./world"
 
@@ -51,11 +51,11 @@ export const stepReader = (player: Player, { choice }: PlayerInput): Player => {
 }
 
 /**
- * Whether all is done, with every guest in their room, and nobody is in the
- * middle of anything: of talking, or of holding E.
+ * Whether all is done, with every guest settled in, if some of them are out for
+ * a while, and nobody is in the middle of anything: of talking, or of holding E.
  */
 const isQuiet = ({ guests, mud, leaks, players }: GameState) =>
-  guests.every(({ plan }) => plan === "stay") &&
+  guests.every(isStayingOn) &&
   !Object.values(leaks).some(isDripping) &&
   mud.length === 0 &&
   players.every(

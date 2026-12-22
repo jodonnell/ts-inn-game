@@ -574,6 +574,30 @@ describe("stateOf", () => {
       withGuest({ checkOutAt: 0.5 }),
     ],
     [
+      "a guest who goes out at no whole minute",
+      withGuest({ outing: { at: 0.5, lasts: 1 } }),
+    ],
+    [
+      "a guest who goes out for less than no time",
+      withGuest({ outing: { at: 0, lasts: -1 } }),
+    ],
+    [
+      "a guest who is out and has no room",
+      {
+        ...withGuest({ plan: "out", room: null, place: innWorld.wayOut }),
+        keys: game.keys,
+      },
+    ],
+    [
+      "a guest who is out and still in the inn",
+      withGuest({ plan: "out", place: innWorld.desk }),
+    ],
+    ["a guest with no mud left to leave", withGuest({ mudLeft: 0 })],
+    [
+      "a guest with more mud to leave than anyone comes in with",
+      withGuest({ mudLeft: CONFIG.outings.mudPatches + 1 }),
+    ],
+    [
       "a guest who checks out of no room",
       {
         ...withGuest({ plan: "checkOut", room: null, waited: 0 }),

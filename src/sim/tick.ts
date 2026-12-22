@@ -17,6 +17,7 @@ import {
   withoutLitterOf,
   type LitterTap,
 } from "./litter"
+import { stepOutings } from "./outings"
 import { stepPress } from "./press"
 import { stepReader, stepReport } from "./report"
 import { go, rest } from "./running"
@@ -231,9 +232,13 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
     { ...settled, step, playFrom, fixtures, guests: up },
     config,
   )
+  const out = stepOutings(
+    { step, playFrom, leaks: leaking.leaks, guests: left.guests },
+    config,
+  )
   const around = {
     ...{ ...settled, ...jobs, ...leaking, ...left },
-    ...{ step, playFrom },
+    ...{ step, playFrom, guests: out },
   }
   const guests = stepGuests(world, around, config)
   const next = {

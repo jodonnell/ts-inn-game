@@ -131,13 +131,13 @@ describe("guests who are asleep as a game starts", () => {
   })
 })
 
-/** The same, with guests who don't get up all day: see upAndAbout.test.ts. */
+/** The same, with guests who don't get up all day: see upAndAbout.test.ts and outings.test.ts. */
 const staysInBed = (state: GameState): GameState => ({
   ...state,
-  guests: state.guests.map((guest) => ({
-    ...guest,
-    busyUntil: guest.night.from + DAY,
-  })),
+  guests: state.guests.map(({ outing: _, ...guest }) => {
+    void _
+    return { ...guest, busyUntil: guest.night.from + DAY }
+  }),
 })
 
 describe("a guest who is awake in bed", () => {

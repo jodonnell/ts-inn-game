@@ -32,7 +32,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   between two rooms has an id (their names, sorted), and a doorway through the wall. Which room someone is in comes
   from where they stand: the floor under them, or their half of a doorway.
 - **The street** is the one room outside. The front door opens onto it from the lobby. Guests still appear at
-  the desk, but one who checks out, or gives up on a room, walks out of it and off along the street.
+  the desk, but one who checks out, gives up on a room or goes out for a while walks out of it and off along the street.
 - **Guests walk round** what stands in a room, by the shortest way (`ways.ts`), and from the row at the desk to the front
   door as the carpet goes: along the desk, then up to the door.
 - **Guests** share one set of rules (`guests.ts`). What sets one apart is their `personality`: numbers in
@@ -41,6 +41,10 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   they came (`cameOn`), below 0 for who was there already. On the day they check out they go down to the desk, give
   their key back, pay for all their nights and leave (`checkingOut.ts`). With nobody to serve them they leave the key
   and the money there. Nobody pays before that, and each pays once. The bed is to be made as soon as they go down.
+  On other days they may go out for a few hours or the day (`outings.ts`), decided as they wake, and are back well
+  before bed. While one is `out` they are kept at the end of the street, where nothing sees them nor they anything,
+  and still have their room and key. Who comes back in the rain leaves a few patches of mud from the
+  front door on. Nobody goes while their room leaks, or is still to leak. The report doesn't wait for them.
   Who already sleeps in a room at the start is listed with that room, in `rooms.ts`.
   Whether they stay in their room (`plan`) is kept apart from what they are `doing` there: sleeping, reading their
   phone in bed, or sitting up, upset at being woken; working at the desk; or getting up and walking from one to the

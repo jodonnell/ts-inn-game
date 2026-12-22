@@ -44,7 +44,7 @@ All words are in English and Spanish.
 - [x] 11 **Checking out.** Check-out is at 11 AM. On their last morning, guests come to the desk before then, drop
       off their key and pay for their nights, and leave by the front door. Their room is then to be made up, and
       can be given out again. Guests pay as they check out and not as they check in.
-- [ ] 12 **Guests go out.** In the morning, some of those staying on walk out of the front door for a couple of
+- [x] 12 **Guests go out.** In the morning, some of those staying on walk out of the front door for a couple of
       hours or for the day, and come back to their room.
 - [ ] 13 **Guests say how they feel.** A guest who passes by a player says something that fits their happiness:
       "This place is miserable" when unhappy, humming a nice tune when happy, and in between something plain.

@@ -79,9 +79,13 @@ export const starsOf = (guest: Guest, config: Config): number => {
   return Math.min(Math.max(happinessOf(guest, config), least), most)
 }
 
+/** Whether a guest has settled in and stays on, also while they go out for a while. */
+export const isStayingOn = ({ plan }: Pick<Guest, "plan">): boolean =>
+  plan === "stay" || plan === "goOut" || plan === "out" || plan === "comeBack"
+
 /** How the stay of a guest went, or null before they have settled in. */
 export const stayOf = (guest: Guest, config: Config = CONFIG): Stay | null => {
-  if (guest.plan !== "stay") return null
+  if (!isStayingOn(guest)) return null
   return {
     stars: starsOf(guest, config),
     reasons: causesOf(guest, config).map(({ reason }) => reason),

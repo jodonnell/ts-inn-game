@@ -23,7 +23,7 @@ import { lampSpots } from "@/src/render/wallThings"
 import { isAsleep, spotInBed } from "@/src/sim/beds"
 import { CONFIG } from "@/src/sim/config"
 import { innPlan } from "@/src/sim/rooms"
-import { createGame, type GameState } from "@/src/sim/state"
+import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { buildWorld, type Place, type Sleeper } from "@/src/sim/world"
 import { shownIn } from "./looking"
@@ -212,6 +212,34 @@ describe("a room that people are asleep in", () => {
     }
     // From the room, its bathroom is in view too.
     expect(isDark(middleOf(world.guestRooms[TWO].bathroom!))).toBe(true)
+  })
+
+  /** The same, with those who sleep there out for a while. */
+  const goneOut = game.guests.map((guest): Guest => {
+    const { doing: _, ...gone } = guest
+    void _
+    return guest.room === TWO
+      ? { ...gone, plan: "out", place: world.wayOut! }
+      : guest
+  })
+
+  it("is lit as an empty one while they are out", () => {
+    showFrom(inside(TWO), { guests: goneOut })
+    expect(isDark(middleOf(TWO))).toBe(false)
+    expect(shiningIn(TWO)).toContain("shades")
+  })
+
+  it("has nobody to be seen while they are out, not even in the street", () => {
+    const there = goneOut.map((guest) =>
+      guest.plan === "out" ? { ...guest, plan: "goOut" as const } : guest,
+    )
+    const names = goneOut.flatMap(({ plan, id }) => (plan === "out" ? id : []))
+    const seenWith = (guests: readonly Guest[]) =>
+      shownIn(showFrom(world.wayOut!, { guests })).filter((name) =>
+        names.includes(name),
+      )
+    expect(seenWith(there).length).toBeGreaterThan(0)
+    expect(seenWith(goneOut)).toEqual([])
   })
 
   it("has its lamps off", () => {
