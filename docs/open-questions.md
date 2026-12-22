@@ -496,3 +496,7 @@ The plan is `list.md`.
   10 minutes, and whoever got no answer calls again later.
 - Everyone pays as they check out, so the walk-in no longer pays for their room as they get the key. Default: so.
 - (1) A job left half done also shows only its bar, brown instead of teal, without "Unfinished". Default: so.
+- (2) Nobody has heard the rain yet: `assets/sfx/rain.wav`. Is it pleasant, and loud enough? Default: a little softer
+  than a voice in the street, and 45% of that in every room inside.
+- (2) The rain stops while the game stands still, as with the menu open when playing alone. Default: so.
+- (2) An open front door doesn't make the rain louder in the lobby. Default: so.

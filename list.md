@@ -11,7 +11,7 @@ All words are in English and Spanish.
 - [x] 1 **Only the progress bar while working.** While a player holds E on a job (sweeping, making a bed), no text
       box says "Cleaning up" or the like: just the progress bar shows. The hint of what E would do, before they
       start, stays.
-- [ ] 2 **Rain can be heard.** While it rains, a steady rain sound loops: louder on the street, softer inside. It
+- [x] 2 **Rain can be heard.** While it rains, a steady rain sound loops: louder on the street, softer inside. It
       fades as the storm clears, stops when it is over, and follows the game's sound setting and pausing as the
       other sounds do. Made by a `scripts/make-*.mjs` script, as the others are. In the opening scene too.
 - [ ] 3 **A guest keeps their key out of sight, and goes to bed.** A guest with a key isn't drawn carrying it; the

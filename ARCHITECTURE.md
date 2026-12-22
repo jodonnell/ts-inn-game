@@ -84,7 +84,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
 - The view lowers its quality by itself where drawing is slow. With reduced motion, little moves by itself.
 - React shows the menus and what is over the inn. It only reads the state, and answers go back as input.
 - Every word is in `words.ts`, in both languages. The language is the browser's, or `?locale=es`.
-- Sounds are in `assets/sfx/`. All but the bell are made by `scripts/make-*.mjs`.
+- Sounds are in `assets/sfx/`. All but the bell are made by `scripts/make-*.mjs`. The rain is one loop,
+  as loud as the storm is strong, and louder in the street than inside. It is silent while the game stands still.
 
 ## Running and testing
 

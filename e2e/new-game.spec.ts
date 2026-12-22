@@ -333,9 +333,10 @@ test("says so when the browser can't draw in 3D", async ({ page }) => {
 
 /**
  * Keeps a list of the sounds that start in the page, by how many seconds each
- * lasts: the bell is 2.7, a rustle 0.3 and a door's creak 0.6. Thunder is left out, as it comes when
- * it likes. Only a file that loaded has a length. A voice's syllables are all
- * parts of one file, of 0.9.
+ * lasts: the bell is 2.7, a rustle 0.3 and a door's creak 0.6. Thunder is left
+ * out, as it comes when it likes, and the rain, which starts once and loops. Only
+ * a file that loaded has a length. A voice's syllables are all parts of one file,
+ * of 0.9.
  */
 const listenToPage = (page: Page) =>
   page.addInitScript(() => {
@@ -356,13 +357,16 @@ const BUZZ = 0.7
 const CREAK = 0.6
 const VOICE = 0.9
 const THUNDER = [6, 7.5]
+const RAIN = 5
 
 const allSoundsStarted = (page: Page) =>
   page.evaluate(
     () => (window as unknown as { __soundsStarted: number[] }).__soundsStarted,
   )
 const soundsStarted = async (page: Page) =>
-  (await allSoundsStarted(page)).filter((each) => !THUNDER.includes(each))
+  (await allSoundsStarted(page)).filter(
+    (each) => ![...THUNDER, RAIN].includes(each),
+  )
 
 test.describe("in real time", () => {
   // As a sound that loads too late is never heard
@@ -469,13 +473,18 @@ test.describe("on a clock of its own", () => {
       }
     }
     await runTo(1)
-    await expect.poll(() => allSoundsStarted(page)).toEqual([BELL])
+    // It rains from the start, and once is enough.
+    const all = async () => (await allSoundsStarted(page)).toSorted()
+    await expect.poll(all).toEqual([BELL, RAIN].toSorted())
     await page.waitForLoadState("networkidle")
     await runTo(sceneSteps - 1)
     const [near] = THUNDER
     await expect
-      .poll(() => allSoundsStarted(page))
+      .poll(async () =>
+        (await allSoundsStarted(page)).filter((each) => each !== RAIN),
+      )
       .toEqual([BELL, near, BELL, BELL, near, BUZZ])
+    expect((await all()).filter((each) => each === RAIN)).toHaveLength(1)
     expect(await getState(page)).toMatchObject({ playFrom: null })
     await expect(page.locator(".clock")).toHaveCount(0)
 

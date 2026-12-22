@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { allowSound, createSounds, type Sounds } from "@/src/ui/sounds"
 import { SYLLABLES } from "@/src/ui/voice"
+import { listenTo, loudnessOf } from "./listening"
 import { FakeContext, Howl, Howler, resetHowler } from "./fakeHowler"
 
 vi.mock("howler", () => import("./fakeHowler"))
@@ -202,6 +203,19 @@ describe("createSounds", () => {
       sounds.hush()
       await wait(1000)
       expect(Howl.started).toEqual([])
+    })
+
+    it("starts no bell with the rain, before that press can hush it", async () => {
+      sounds.play("bell")
+      sounds.rain(1)
+      await wait(1000)
+      context.unblock()
+      await wait(50)
+      // As it is told in every step
+      sounds.rain(1)
+      sounds.hush()
+      await wait(1000)
+      expect(Howl.started).toEqual(["rain"])
     })
 
     it("forgets a bell that would come too late", async () => {
@@ -439,6 +453,171 @@ describe("createSounds", () => {
     expect(Howl.of("bell").playing()).toBe(false)
   })
 
+  describe("rain", () => {
+    const rain = () => Howl.of("rain")
+    /** How loud it is, once it has got there. */
+    const settled = async () => {
+      await wait(2000)
+      return rain().volume(Howl.lastId)
+    }
+
+    it("comes up from silence, and goes on in one loop", async () => {
+      sounds = createSounds()
+      await wait(1000)
+      expect(Howl.started).toEqual([])
+      expect(rain().options.loop).toBe(true)
+      sounds.rain(1)
+      expect(rain().volume(Howl.lastId)).toBe(0)
+      expect(await settled()).toBeGreaterThan(0)
+      // As it is told in every step
+      for (let i = 0; i < 50; i += 1) sounds.rain(1)
+      await wait(60_000)
+      expect(Howl.started).toEqual(["rain"])
+      expect(rain().playing()).toBe(true)
+    })
+
+    it("fades to how loud it is now, without starting again", async () => {
+      sounds = createSounds()
+      sounds.rain(1)
+      const street = await settled()
+      const fade = vi.spyOn(rain(), "fade")
+      sounds.rain(0.5)
+      sounds.rain(0.5)
+      const inside = await settled()
+      expect(inside).toBeLessThan(street)
+      expect(inside).toBeGreaterThan(0)
+      expect(fade).toHaveBeenCalledExactlyOnceWith(
+        ...[street, inside, expect.any(Number), Howl.lastId],
+      )
+      expect(Howl.started).toEqual(["rain"])
+    })
+
+    it("stops once it has faded to nothing, and can come again", async () => {
+      sounds = createSounds()
+      sounds.rain(1)
+      await settled()
+      sounds.rain(0)
+      expect(rain().playing()).toBe(true)
+      await settled()
+      expect(rain().playing()).toBe(false)
+      sounds.rain(1)
+      await settled()
+      expect(Howl.started).toEqual(["rain", "rain"])
+    })
+
+    it("goes on if it comes again while it fades to nothing", async () => {
+      sounds = createSounds()
+      sounds.rain(1)
+      const loud = await settled()
+      sounds.rain(0)
+      await wait(50)
+      sounds.rain(1)
+      expect(await settled()).toBe(loud)
+      expect(rain().playing()).toBe(true)
+      expect(Howl.started).toEqual(["rain"])
+    })
+
+    it("ends if it is over before any of it was heard", async () => {
+      sounds = createSounds()
+      sounds.rain(1)
+      sounds.rain(0)
+      await settled()
+      expect(rain().playing()).toBe(false)
+    })
+
+    it("waits for as long as the browser blocks sound", async () => {
+      const context = (Howler.ctx = new FakeContext(true))
+      sounds = createSounds()
+      sounds.rain(1)
+      await wait(60_000)
+      expect(Howl.started).toEqual([])
+      context.unblock()
+      await wait(150)
+      expect(Howl.started).toEqual(["rain"])
+    })
+
+    it("starts once its file has loaded, however late", async () => {
+      Howl.loadsAtOnce = false
+      sounds = createSounds()
+      sounds.rain(1)
+      await wait(60_000)
+      expect(Howl.started).toEqual([])
+      rain().finishLoading()
+      await wait()
+      expect(Howl.started).toEqual(["rain"])
+    })
+
+    it("pauses in a hidden tab, and goes on as loud as it is by then", async () => {
+      sounds = createSounds()
+      sounds.rain(1)
+      const loud = await settled()
+      await setHidden(true)
+      expect(rain().sound).toBe("paused")
+      sounds.rain(0.5)
+      await wait(60_000)
+      expect(rain().sound).toBe("paused")
+      await setHidden(false)
+      expect(rain().sound).toBe("playing")
+      expect(await settled()).toBeLessThan(loud)
+      expect(Howl.started).toEqual(["rain"])
+    })
+
+    it("goes on after a hidden tab if nothing has changed", async () => {
+      sounds = createSounds()
+      sounds.rain(1)
+      await settled()
+      await setHidden(true)
+      await setHidden(false)
+      expect(rain().sound).toBe("playing")
+    })
+
+    it("starts only once a tab is seen", async () => {
+      sounds = createSounds()
+      await setHidden(true)
+      sounds.rain(1)
+      await wait(1000)
+      expect(Howl.started).toEqual([])
+      await setHidden(false)
+      expect(Howl.started).toEqual(["rain"])
+    })
+
+    it("isn't hushed with the opening scene, as it rains on", async () => {
+      sounds = createSounds()
+      sounds.rain(1)
+      const loud = await settled()
+      sounds.play("bell")
+      await wait()
+      sounds.hush()
+      await settled()
+      expect(rain().playing()).toBe(true)
+      expect(rain().volume(Howl.lastId - 1)).toBe(loud)
+    })
+
+    it("is under the voices and the thunder, even in the street", async () => {
+      sounds = createSounds()
+      sounds.rain(1)
+      const street = await settled()
+      const loudest = (name: string, volume: number) =>
+        volume * Math.max(...loudnessOf(listenTo(name)))
+      for (const name of ["voice", "rumble", "thunderclap"]) {
+        const { volume } = Howl.of(name).options
+        expect(loudest("rain", street)).toBeLessThan(loudest(name, volume!))
+      }
+    })
+
+    it("never starts after the game was left", async () => {
+      const context = (Howler.ctx = new FakeContext(true))
+      sounds = createSounds()
+      sounds.rain(1)
+      sounds.dispose()
+      context.unblock()
+      await wait(1000)
+      sounds.rain(0.5)
+      await wait(1000)
+      expect(Howl.started).toEqual([])
+    })
+  })
+
   it("stops and unloads everything when it is disposed of", async () => {
     const context = (Howler.ctx = new FakeContext(true))
     sounds = createSounds()
@@ -449,7 +628,7 @@ describe("createSounds", () => {
     await setHidden(false)
     expect(Howl.started).toEqual([])
     expect(Howl.all.map(({ isUnloaded }) => isUnloaded)).toEqual(
-      Array(8).fill(true),
+      Array(9).fill(true),
     )
   })
 })

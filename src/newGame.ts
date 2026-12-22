@@ -77,15 +77,18 @@ const showGame = (
   const onOpen = (isOpen: boolean) => {
     gate.shut(isOpen)
     if (!isAlone || hasEnded) return
-    if (isOpen) game.stop()
-    else game.start()
+    if (!isOpen) return game.start()
+    game.stop()
+    quietRain()
   }
   // A game that can't be drawn doesn't run, so it loads no sounds either.
   const sounds = view && createSounds()
   if (sounds) {
-    const { play, hush } = sounds
-    game.watch(createEars({ world: innWorld, playerId, play, hush }))
+    const { play, rain, hush } = sounds
+    game.watch(createEars({ world: innWorld, playerId, play, rain, hush }))
   }
+  /** For a game that stands still. Its next state has the rain back. */
+  const quietRain = () => sounds?.rain(0)
   // Last. Anything that must see the game's first state, like the bell, has to
   // call `game.watch` above, and not in a React effect: that may run later.
   if (view) game.start()
@@ -99,6 +102,7 @@ const showGame = (
     },
     /** For the menu over it. */
     onOpen,
+    quietRain,
     end() {
       hasEnded = true
       game.stop()
@@ -160,6 +164,7 @@ export const startGame = (reload = () => window.location.reload()) => {
         game &&
         showGame(game, PLAYERS[seat], controls, gate, stage, doNotDisturb)
     }
+    if (notice?.kind === "lost") shown?.quietRain()
     const playing = shown?.playing
       ? {
           ...{ ...shown.playing, friend, news },

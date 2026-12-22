@@ -5,7 +5,12 @@ import { litterIn } from "@/src/sim/litter"
 import { hearsBell } from "@/src/sim/opening"
 import { sceneRings, sceneStrikes, sceneTexts } from "@/src/sim/scene"
 import type { GameState } from "@/src/sim/state"
-import { nearnessOf, strikesOf, type Strike } from "@/src/sim/storm"
+import {
+  nearnessOf,
+  stormStrengthAt,
+  strikesOf,
+  type Strike,
+} from "@/src/sim/storm"
 import { roomAt, type Place, type World } from "@/src/sim/world"
 
 /** What can be heard in the inn. A voice is said a syllable at a time. */
@@ -23,6 +28,8 @@ export type Sound =
 const CRACKS = 0.5
 /** A door is heard through walls from as near as this, in tiles. */
 const HEARS_DOORS_WITHIN = 4
+/** How loud the rain is inside, as a share of how loud it is in the street. */
+const RAIN_INSIDE = 0.45
 
 /** With states skipped, what is from longer ago than this isn't heard. */
 const LATE_SECONDS = 0.5
@@ -36,8 +43,13 @@ type EarsOptions = Readonly<{
   playerId: string
   play: (sound: Sound) => void
   /**
-   * Ends every sound, also those still waiting to start. It is called as play
-   * begins, for nothing of a skipped scene to be heard in it.
+   * How loud the rain is from now on, from 0 to 1. Unlike `play`, it is also
+   * called for the first state, as it says what goes on and not what happens.
+   */
+  rain: (loudness: number) => void
+  /**
+   * Ends every sound but the rain, also those still waiting to start. It is
+   * called as play begins, for nothing of a skipped scene to be heard in it.
    */
   hush: () => void
   config?: Config
@@ -46,12 +58,13 @@ type EarsOptions = Readonly<{
 /**
  * Works out what a player hears. Give it a game's states in order, the first
  * one too, as `watch` does. It may skip some. The first is always silent, so
- * loading a game or coming back to it repeats nothing.
+ * loading a game or coming back to it repeats nothing. Only the rain goes on.
  */
 export const createEars = ({
   world,
   playerId,
   play,
+  rain,
   hush,
   config = CONFIG,
 }: EarsOptions) => {
@@ -92,6 +105,17 @@ export const createEars = ({
     )
   }
 
+  const rainIn = (state: GameState) => {
+    const room = roomIn(state)
+    if (room === undefined) return 0
+    const isOutside = world.rooms[room].floors.some(
+      ({ kind }) => kind === "street",
+    )
+    return (
+      (isOutside ? 1 : RAIN_INSIDE) * stormStrengthAt(playStepAt(state), config)
+    )
+  }
+
   const thunderOf = (strikes: readonly Strike[]) =>
     strikes.map((strike): Cue => ({
       step: strike.step + strike.thunderAfter,
@@ -115,6 +139,7 @@ export const createEars = ({
   return (state: GameState) => {
     const last = before
     before = state
+    rain(rainIn(state))
     if (!last) return
     const isScene = state.playFrom === null
     if (!isScene && last.playFrom === null) hush()

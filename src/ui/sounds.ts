@@ -3,6 +3,7 @@ import bell from "@/assets/sfx/bell.mp3"
 import buzz from "@/assets/sfx/buzz.wav"
 import creak from "@/assets/sfx/creak.wav"
 import latch from "@/assets/sfx/latch.wav"
+import rain from "@/assets/sfx/rain.wav"
 import rumble from "@/assets/sfx/rumble.wav"
 import rustle from "@/assets/sfx/rustle.wav"
 import thunderclap from "@/assets/sfx/thunderclap.wav"
@@ -63,6 +64,12 @@ const AFTER_PRESS = 150
 /** As long as the picture takes when the opening scene is skipped. */
 const HUSH_MS = 330
 
+/**
+ * How loud rain is in the street, made by scripts/make-rain.mjs, and how long it
+ * takes to get as loud as it is somewhere else, as through the front door.
+ */
+const RAIN = { volume: 0.35, fadeMs: 800 }
+
 /** Something that started, by Howler's id. A sound can overlap itself. */
 type Started = Readonly<{ sound: Sound; id: number; volume: number }>
 /** More than ever play at once. */
@@ -71,7 +78,15 @@ const MOST_STARTED = 20
 /** Plays the game's sounds, but never in a hidden tab. */
 export type Sounds = Readonly<{
   play: (sound: Sound, how?: HowPlayed) => void
-  /** Fades them all out quickly. Those still waiting to start never do. */
+  /**
+   * How loud the rain is from now on, from 0 to 1. It goes on by itself, and
+   * starts as soon as it can be heard, however late. Call it as often as you like.
+   */
+  rain: (loudness: number) => void
+  /**
+   * Fades them all out quickly, but for the rain. Those still waiting to start
+   * never do.
+   */
   hush: () => void
   /** Stops and frees them all. */
   dispose: () => void
@@ -96,10 +111,36 @@ export const createSounds = (): Sounds => {
   /** The latest ones. Many of them have ended. */
   let started: Started[] = []
 
+  /** The rain's one loop, while there is one, and how loud it gets or is. */
+  let raining: { id: number; volume: number } | null = null
+  /** How loud it should be. */
+  let rainVolume = 0
+  const isRainRight = () => (raining?.volume ?? 0) === rainVolume
+
   const isHidden = () => document.visibilityState === "hidden"
+
+  const isAllowed = () => {
+    // It has none in a browser without Web Audio.
+    const context = Howler.ctx as AudioContext | null
+    return !context || context.state === "running"
+  }
+
+  const stopRain = (id: number) => {
+    raining = null
+    rainHowl.stop(id)
+  }
+  const followRain = () => {
+    if (isRainRight() || rainHowl.state() !== "loaded") return
+    const id = raining?.id ?? rainHowl.play()
+    raining = { id, volume: rainVolume }
+    const from = rainHowl.volume(id) as number
+    if (from === 0 && rainVolume === 0) stopRain(id)
+    else rainHowl.fade(from, rainVolume, RAIN.fadeMs, id)
+  }
 
   const start = () => {
     if (isHidden()) return
+    followRain()
     for (const [sound, { at, how }] of asked) {
       const howl = howls[sound]
       if (howl.state() !== "loaded") continue
@@ -125,16 +166,14 @@ export const createSounds = (): Sounds => {
    * but it would play everything that it was asked for in the meantime at once.
    */
   const startWhenAllowed = () => {
-    // It has none in a browser without Web Audio.
-    const context = Howler.ctx as AudioContext | null
-    if (!context || context.state === "running") return start()
-    if (isWaking || asked.size === 0) return
+    if (isAllowed()) return start()
+    if (isWaking || (asked.size === 0 && isRainRight())) return
     isWaking = true
     const before = performance.now()
     const stopWaiting = () => {
       isWaking = false
     }
-    context.resume().then(() => {
+    Howler.ctx.resume().then(() => {
       stopWaiting()
       const wasBlocked = performance.now() - before > AFTER_PRESS
       if (wasBlocked) setTimeout(start, AFTER_PRESS)
@@ -157,6 +196,15 @@ export const createSounds = (): Sounds => {
     voice: load(SOUNDS.voice, VOICE_SPRITE),
   }
 
+  const rainHowl = new Howl({
+    ...{ src: [rain], loop: true, volume: 0, onload: startWhenAllowed },
+    // Howler also calls this when another fade takes over.
+    onfade(id) {
+      const isSilent = raining?.volume === 0 && rainHowl.volume(id) === 0
+      if (isSilent) stopRain(id)
+    },
+  })
+
   // Safari may allow sound only if it is asked within the press that starts the
   // game, and not at the first sound, a moment later. Blocked, it just waits.
   void Howler.ctx?.resume().catch(() => {})
@@ -168,6 +216,7 @@ export const createSounds = (): Sounds => {
       hiddenAt = performance.now()
       paused = started.filter(({ sound, id }) => howls[sound].playing(id))
       paused.forEach(({ sound, id }) => howls[sound].pause(id))
+      if (raining) rainHowl.pause(raining.id)
       return
     }
     const hiddenFor = performance.now() - hiddenAt
@@ -177,6 +226,7 @@ export const createSounds = (): Sounds => {
       else howls[sound].stop(id)
     }
     paused = []
+    if (raining) rainHowl.play(raining.id)
     startWhenAllowed()
   }
   document.addEventListener("visibilitychange", onVisibilityChange)
@@ -185,6 +235,14 @@ export const createSounds = (): Sounds => {
     play(sound, how = {}) {
       asked.set(sound, { at: performance.now(), how })
       startWhenAllowed()
+    },
+    rain(loudness) {
+      // Howler fades by hundredths. It also goes silent sooner for it.
+      rainVolume = Math.round(100 * RAIN.volume * loudness) / 100
+      if (isRainRight()) return
+      // Not the others: one that waits for a press may still be hushed by it.
+      if (!isAllowed()) startWhenAllowed()
+      else if (!isHidden()) followRain()
     },
     hush() {
       asked.clear()
@@ -205,6 +263,7 @@ export const createSounds = (): Sounds => {
       document.removeEventListener("visibilitychange", onVisibilityChange)
       asked.clear()
       Object.values(howls).forEach((howl) => howl.unload())
+      rainHowl.unload()
     },
   }
 }

@@ -7,7 +7,10 @@ type Options = {
   src: string[]
   volume?: number
   preload?: boolean
+  loop?: boolean
   onload?: () => void
+  /** Called when a fade has ended, or was broken off by another. */
+  onfade?: (id: number) => void
   /** Parts of the file, by name: where each starts and how long it is, in ms. */
   sprite?: Record<string, [number, number]>
 }
@@ -42,7 +45,8 @@ export class Howl {
     this.isLoaded = true
     this.options.onload?.()
   }
-  state = () => (this.isLoaded ? "loaded" : "loading")
+  state = () =>
+    this.isUnloaded ? "unloaded" : this.isLoaded ? "loaded" : "loading"
   /** What the last one is doing, or null if it has ended or never started. */
   get sound() {
     return [...this.sounds.values()].at(-1) ?? null
@@ -82,16 +86,25 @@ export class Howl {
     if (played) played.rate = rate
     return this
   }
-  volume(volume: number, id: number) {
+  /** With only an id, it tells how loud that is: while it fades, as at first. */
+  volume(id: number): number
+  volume(volume: number, id: number): this
+  volume(volumeOrId: number, id?: number) {
+    if (id === undefined) return this.playedAs.get(volumeOrId)?.volume ?? 0
     const played = this.playedAs.get(id)
-    if (played) played.volume = volume
+    if (played) played.volume = volumeOrId
+    this.endFade(id)
     return this
   }
   private idsOf = (id?: number) =>
     id === undefined ? [...this.sounds.keys()] : [id]
   pause(id?: number) {
     for (const each of this.idsOf(id)) {
-      if (this.sounds.has(each)) this.sounds.set(each, "paused")
+      if (!this.sounds.has(each)) continue
+      this.sounds.set(each, "paused")
+      // Its fade jumps to its end.
+      const fade = this.fades.get(each)
+      if (fade) this.volume(fade.to, each)
     }
   }
   stop(id?: number) {
@@ -101,14 +114,28 @@ export class Howl {
   once(event: "fade", listener: () => void, id?: number) {
     if (event === "fade") this.onFaded.set(id, listener)
   }
-  fade(_from: number, _to: number, ms: number, id?: number) {
-    void _from
-    void _to
+  /** Those going on, by the ids of what fades. */
+  private readonly fades = new Map<
+    number,
+    { to: number; timer: ReturnType<typeof setTimeout> }
+  >()
+  fade(from: number, to: number, ms: number, id: number) {
+    this.volume(from, id)
+    const end = () => void this.volume(to, id)
+    this.fades.set(id, { to, timer: setTimeout(end, ms) })
+  }
+  /** Tells of it a moment later, as the real one does. */
+  private endFade(id: number) {
+    const fade = this.fades.get(id)
+    if (!fade) return
+    clearTimeout(fade.timer)
+    this.fades.delete(id)
+    const listener = this.onFaded.get(id)
+    this.onFaded.delete(id)
     setTimeout(() => {
-      const listener = this.onFaded.get(id)
-      this.onFaded.delete(id)
       listener?.()
-    }, ms)
+      this.options.onfade?.(id)
+    })
   }
   /** As when all of it has played to its end. */
   end() {

@@ -30,6 +30,7 @@ const heardBy = (
   const listen = createEars({
     ...{ world: innWorld, playerId, config, hush },
     play: (sound) => heard.push(sound),
+    rain: () => {},
   })
   return states.map((state) => {
     heard = []
@@ -227,6 +228,72 @@ describe("a door", () => {
     const nearBy = states.map((state) => ({ ...state, players: near.players }))
     expect(heardBy("dan", nearBy)).toEqual([[], ["creak"]])
     expect(heardBy("ann", states).flat()).toEqual([])
+  })
+})
+
+describe("rain", () => {
+  /** How loud the rain is for a player in each of these states. */
+  const rainFor = (playerId: string, states: readonly GameState[]) => {
+    let loudness: number | undefined
+    const listen = createEars({
+      ...{ world: innWorld, playerId, play: () => {}, hush: () => {} },
+      rain: (now) => (loudness = now),
+    })
+    return states.map((state) => {
+      listen(state)
+      return loudness!
+    })
+  }
+  const IN_STREET = innWorld.rooms.street.markers["front-door"]
+  const { clearsFrom, over } = CONFIG.storm
+  const stepAt = (minute: number) =>
+    ((minute - CONFIG.startMinute) * CONFIG.stepsPerDay) / (24 * 60)
+  const apart = {
+    ann: { place: IN_STREET },
+    bob: { place: IN_ROOM_3 },
+    cid: { place: innWorld.desk },
+  }
+  const when = (step: number) => gameWith(apart, { step })
+
+  it("is heard from the first state on, louder in the street than inside", () => {
+    const [street] = rainFor("ann", [when(1)])
+    const [inside] = rainFor("bob", [when(1)])
+    expect(street).toBe(1)
+    expect(inside).toBeGreaterThan(0)
+    expect(inside).toBeLessThan(street)
+    expect(rainFor("cid", [when(1)])).toEqual([inside])
+  })
+
+  it("gets louder for whoever walks out, and softer as they come in", () => {
+    const outside = gameWith({ ...apart, cid: { place: IN_STREET } })
+    const states = [when(1), { ...outside, step: 2 }, when(3)]
+    const [before, out, back] = rainFor("cid", states)
+    expect(out).toBeGreaterThan(before)
+    expect(back).toBe(before)
+    const [bobs] = rainFor("bob", [when(1)])
+    expect(rainFor("bob", states)).toEqual([bobs, bobs, bobs])
+  })
+
+  it.each(["ann", "bob"])("fades as the storm clears, for %s", (id) => {
+    const minutes = [clearsFrom, (clearsFrom + over) / 2, over, over + 60]
+    const [full, half, ...after] = rainFor(
+      id,
+      minutes.map((minute) => when(Math.ceil(stepAt(minute)))),
+    )
+    expect(half).toBeGreaterThan(0)
+    expect(half).toBeLessThan(full)
+    expect(after).toEqual([0, 0])
+  })
+
+  it("is heard all through the opening scene, and on into play", () => {
+    const states = [inScene(0), inScene(100), begun(101)]
+    const [first, ...rest] = rainFor("ann", states)
+    expect(first).toBeGreaterThan(0)
+    expect(rest).toEqual([first, first])
+  })
+
+  it("is silent for someone who isn't in the game", () => {
+    expect(rainFor("cat", [when(1)])).toEqual([0])
   })
 })
 

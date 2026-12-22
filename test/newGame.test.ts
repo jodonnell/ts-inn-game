@@ -85,6 +85,8 @@ describe("startGame", () => {
 
   const send = (type: string, code: string) =>
     window.dispatchEvent(new KeyboardEvent(type, { code }))
+  /** Every sound that started. The rain is heard in every game. */
+  const heardBesidesRain = () => Howl.started.filter((name) => name !== "rain")
   /** Skips the opening scene, as a player does. */
   const skipScene = async () => {
     send("keydown", "KeyE")
@@ -147,7 +149,7 @@ describe("startGame", () => {
       })
       expect(playButton()).toBeNull()
       expect(document.querySelectorAll("canvas")).toHaveLength(1)
-      expect(Howl.all).toHaveLength(8)
+      expect(Howl.all).toHaveLength(9)
       expect(stateNow()).toMatchObject({ playFrom: null })
     })
 
@@ -240,6 +242,37 @@ describe("startGame", () => {
       )
     })
 
+    it("stops the rain of a game alone, which goes on with it", async () => {
+      await start()
+      const isRaining = () => Howl.of("rain").playing()
+      await vi.waitFor(() => expect(isRaining()).toBe(true))
+      await skipScene()
+      expect(isRaining()).toBe(true)
+      await escape()
+      await vi.waitFor(() => expect(isRaining()).toBe(false), { timeout: 3000 })
+      await escape()
+      await vi.waitFor(() => expect(isRaining()).toBe(true))
+    })
+
+    it("leaves one loop of rain, after another game is started too", async () => {
+      await start()
+      await vi.waitFor(() => expect(Howl.started).toContain("rain"))
+      await skipScene()
+      await escape()
+      await act(async () =>
+        screen.getByRole("button", { name: "Leave the game" }).click(),
+      )
+      const raining = () =>
+        Howl.all.filter(
+          (howl) => howl.options.src[0].includes("rain") && howl.playing(),
+        )
+      expect(raining()).toEqual([])
+      await act(async () =>
+        screen.getByRole("button", { name: /^Continue/ }).click(),
+      )
+      await vi.waitFor(() => expect(raining()).toHaveLength(1))
+    })
+
     it("leads back to the first screen, where nothing of the game runs", async () => {
       await open()
       // A game that runs listens for the page being hidden.
@@ -325,7 +358,7 @@ describe("startGame", () => {
     await vi.waitFor(() => expect(screen.getByRole("time")).toBeDefined())
     expect(document.querySelector("canvas")!.style.filter).toBe("")
     await act(async () => send("keydown", "KeyE"))
-    await vi.waitFor(() => expect(Howl.started).toEqual(["rustle"]), {
+    await vi.waitFor(() => expect(heardBesidesRain()).toEqual(["rustle"]), {
       timeout: 3000,
     })
     expect(screen.queryByRole("progressbar")).toBeNull()
@@ -486,7 +519,7 @@ describe("startGame", () => {
     window.history.replaceState(null, "", "/?new&e2e=1")
     await start()
     await vi.waitFor(() => expect(stateNow()?.step).toBeGreaterThan(4))
-    expect(Howl.started).toEqual(["bell"])
+    expect(heardBesidesRain()).toEqual(["bell"])
 
     await stop()
     expect(Howl.all.every(({ isUnloaded }) => isUnloaded)).toBe(true)
@@ -633,12 +666,12 @@ describe("startGame", () => {
         expect(screen.queryByRole("status")).toBeNull()
         expect(document.querySelectorAll("canvas")).toHaveLength(1)
         expect(stateNow()?.players.map(({ id }) => id)).toEqual(["p1", "p2"])
-        expect(Howl.started).toEqual([])
+        expect(heardBesidesRain()).toEqual([])
         const before = stateNow()!
         expect(before.playFrom).toBeNull()
         await vi.waitFor(() => {
           channels.deliver()
-          expect(Howl.started).toEqual(["bell"])
+          expect(heardBesidesRain()).toEqual(["bell"])
         })
 
         // The other has asked to skip the scene, and waits for this one.
@@ -655,7 +688,7 @@ describe("startGame", () => {
           )
           expect(walked).toEqual([seat === 1, seat === 2])
         })
-        expect(Howl.started).toEqual(["bell"])
+        expect(heardBesidesRain()).toEqual(["bell"])
       },
     )
 
@@ -724,6 +757,21 @@ describe("startGame", () => {
         { timeout: 4000 },
       )
       expect(document.querySelectorAll("canvas")).toHaveLength(1)
+    })
+
+    it("lets no rain be heard while window 1 is quiet, and then again", async () => {
+      window.history.replaceState(null, "", "/?new&e2e=1&seat=2")
+      await start()
+      const other = await openOther(1)
+      const isRaining = () => Howl.of("rain").playing()
+      await vi.waitFor(() => expect(isRaining()).toBe(true))
+      other()!.game!.stop()
+      await vi.waitFor(() => expect(isRaining()).toBe(false), { timeout: 5000 })
+      other()!.game!.start()
+      await vi.waitFor(() => {
+        channels.deliver()
+        expect(isRaining()).toBe(true)
+      })
     })
 
     it("says when the other window has another version", async () => {
@@ -982,6 +1030,25 @@ describe("startGame", () => {
       await vi.waitFor(() =>
         expect(otherView).toMatchObject({ news: { kind: "left" } }),
       )
+    })
+
+    it("lets it rain on for the host, who has the menu open", async () => {
+      await hostThem()
+      const isRaining = () => Howl.of("rain").playing()
+      await vi.waitFor(() => expect(stateNow()!.step).toBeGreaterThan(2))
+      theirs = { ...NO_INPUT, interactPressed: true }
+      await skipScene()
+      theirs = NO_INPUT
+      const fade = vi.spyOn(Howl.of("rain"), "fade")
+      await escape()
+      const { step } = stateNow()!
+      expect(isRaining()).toBe(true)
+      expect(fade).not.toHaveBeenCalled()
+      await vi.waitFor(() =>
+        expect(stateNow()!.step).toBeGreaterThan(step + 10),
+      )
+      expect(fade).not.toHaveBeenCalled()
+      expect(isRaining()).toBe(true)
     })
 
     it("goes on for the friend while the host has the menu, who is asked once", async () => {

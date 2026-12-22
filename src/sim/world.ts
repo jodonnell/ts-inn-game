@@ -74,7 +74,10 @@ export type Furniture = Rect &
       | "toiletries"
   }>
 
-/** Where the inside of a room is. It only matters to how the room looks. */
+/**
+ * Where the inside of a room is. Its kind matters only to how the room looks and
+ * sounds.
+ */
 export type Floor = Rect &
   Readonly<{
     kind: "hallway" | "bedroom" | "bathroom" | "manager" | "lobby" | "street"
