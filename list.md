@@ -31,9 +31,12 @@ All words are in English and Spanish.
       their happiness. They go back to sleep after a while if it is still night.
 - [x] 8 **A desk and a chair in every guest room.** Drawn, solid, and with a marker for sitting there. Every room
       can still be walked, worked in and slept in.
-- [ ] 9 **Guests wake in the morning.** Each wakes at a time of their own from 6 to 11 AM, gets out of bed, and
-      does something in their room: reads their phone in bed, or works on a laptop at the desk, changing now and
-      then. They go to bed again at night. Someone woken lies down again only while it is night (since item 7, at any hour). Coming in on someone awake disturbs them as it does now.
+- [ ] 9.1 **Guests wake in the morning.** Each wakes at a time of their own from 6 to 11 AM, sits up with the lamps on and
+      reads their phone in bed. They go to sleep again at night, at a time of their own. Someone woken by noise lies
+      down again only while they would sleep anyway (since item 7, at any hour). Coming in on someone awake disturbs
+      them as it does now.
+- [ ] 9.2 **They get up and work.** Once awake a while, they get out of bed, get dressed, and work on a laptop at the desk
+      or read their phone in bed, changing now and then. At night they go back to bed.
 - [ ] 10 **A leak in Room 3.** As a player is about to go into Room 5 to make it up for the first time, the guest of
       Room 3 opens their door and shouts "THERE'S A LEAK IN MY ROOM!". In there, water drips from the ceiling, and a
       player can fix it by holding E. Until it is fixed it costs that guest happiness. (The leak removed in
