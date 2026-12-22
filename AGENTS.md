@@ -4,14 +4,19 @@
 
 - While working, run only the tests a change affects: `npm run test:changed` (those that import what is
   changed and not yet committed) or `npm run test:related -- src/sim/jobs.ts` (those that import these
-  files). For browser tests, run only the specs that cover what changed: `npx playwright test e2e/lobby.spec.ts`.
+  files). For browser tests, run only the specs that cover what changed: `npm run test:e2e:only -- e2e/lobby.spec.ts`.
 - Before each commit, run `npm run prettier; npm run lint; npm run typecheck; npm run test`, and make them pass.
 - Run the whole browser suite, `npm run test:e2e`, once before merging into `main` and before a deploy, not for
   every commit. It takes one to two minutes, also while other worktrees run tests. A spec that fails now and
   then has a race in it to be fixed: don't just rerun it.
-- `npm run test` and `npm run test:e2e` wait for their turn: one of them runs at a time over all worktrees. Give them
-  a timeout of 10 minutes or run them in the background, and don't stop one that says it is waiting. The smaller runs
-  above don't wait.
+- Tests, lint and type checks wait for their turn over all worktrees, in two lines: one for `npm run test` and
+  `npm run test:e2e`, one for the smaller runs, lint and type checks. Give them all a timeout of 10 minutes or run
+  them in the background, and don't stop one that says it is waiting.
+- Always run them with these npm scripts. Don't call `vitest`, `playwright`, `eslint` or `tsc` directly, split a suite
+  into parts that run side by side, or raise the number of workers: that goes around the lines, overloads the
+  computer and makes tests of every worktree time out.
+- When a test times out, look at `uptime` before running it again. With a load far above the number of cores, wait
+  for it to fall first.
 - We don't use pull requests: finished work is merged straight into `main`. Don't open one or offer to.
 - Please be considerate that I need to review the commits after you finish a turn. A commit should be atomic.
 - You should always implement code using strict TDD (Kent Beck):

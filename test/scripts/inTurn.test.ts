@@ -14,11 +14,11 @@ beforeEach(() => {
 })
 afterEach(() => rmSync(folder, { recursive: true, force: true }))
 
-/** Runs a shell command in turn, with a queue of the test's own. */
-const inTurn = (command: string, ...rest: string[]) => {
+/** Runs a shell command in turn, with queues of the test's own. */
+const run = (options: string[], command: string, ...rest: string[]) => {
   const child = spawn(
     "sh",
-    ["scripts/in-turn.sh", "sh", "-c", command, "sh", ...rest],
+    ["scripts/in-turn.sh", ...options, "sh", "-c", command, "sh", ...rest],
     { env: { ...process.env, IN_TURN_LOCK: join(folder, "lock"), LOG: log } },
   )
   let said = ""
@@ -28,6 +28,10 @@ const inTurn = (command: string, ...rest: string[]) => {
   )
   return { done }
 }
+
+const inTurn = (command: string, ...rest: string[]) => run([], command, ...rest)
+const quickInTurn = (command: string, ...rest: string[]) =>
+  run(["--quick"], command, ...rest)
 
 const logged = () => readFileSync(log, "utf8").split("\n").filter(Boolean)
 
@@ -62,5 +66,33 @@ describe("in-turn.sh", () => {
     expect(code).toBe(3)
     expect(logged()).toEqual(["two words"])
     expect(said).not.toMatch(/waiting/i)
+  })
+
+  it("lets a quick command go beside a long one, but not beside another quick one", async () => {
+    const release = join(folder, "release")
+    const untilReleased = 'until [ -e "$1" ]; do sleep 0.02; done'
+    const long = inTurn(
+      `echo "long starts" >> "$LOG"; ${untilReleased}`,
+      release,
+    )
+    await untilLogged("long starts")
+    const quick = quickInTurn(
+      `echo "quick starts" >> "$LOG"; ${untilReleased}; echo "quick ends" >> "$LOG"`,
+      release,
+    )
+    await untilLogged("quick starts")
+    const nextQuick = quickInTurn('echo "next quick starts" >> "$LOG"')
+    // Time for it to start, if nothing held it back.
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    writeFileSync(release, "")
+    await Promise.all([long.done, quick.done])
+    const { said } = await nextQuick.done
+    expect(logged()).toEqual([
+      "long starts",
+      "quick starts",
+      "quick ends",
+      "next quick starts",
+    ])
+    expect(said).toMatch(/waiting/i)
   })
 })
