@@ -9,7 +9,6 @@ export const STAFF_TEXTS: Readonly<
   >
 > = {
   sick: { from: "Nora", at: { hour: 5, minute: 11 } },
-  quits: { from: "Hugo", at: { hour: 5, minute: 29 } },
 }
 
 type StaffTextsProps = Readonly<{ texts: TextsHud | null; words: Words }>

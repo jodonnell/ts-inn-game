@@ -67,8 +67,8 @@ export type Undone = Readonly<{
 /** What the report says besides numbers and reasons: its headings come first. */
 type ReportId = "title" | "earned" | "stay" | "undone" | "ready" | "leftWithout"
 
-/** What the staff text in the opening scene: one is sick, and one quits. */
-export type TextId = "sick" | "quits"
+/** What the staff text in the opening scene: one was too sick to clean. */
+export type TextId = "sick"
 
 /** What the menu says, and the lobby. */
 export const MENU_IDS = [
@@ -623,7 +623,6 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     shout: "One minute!",
     text: {
       sick: "Sorry, I didn't get to clean the open room last night. It's Room 5, at the end of the hall.",
-      quits: "I quit. Nothing personal. Mostly.",
     },
     skipWaiting: "Waiting for the other player",
     skipWaitedFor: "The other player wants to skip",
@@ -989,7 +988,6 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     shout: "¡Un momento!",
     text: {
       sick: "Perdón, anoche no me dio tiempo a limpiar la habitación libre. Es la 5, al final del pasillo.",
-      quits: "Renuncio. Nada personal. Bueno, casi nada.",
     },
     skipWaiting: "Esperando al otro jugador",
     skipWaitedFor: "El otro jugador quiere saltar",

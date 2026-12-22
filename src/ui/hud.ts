@@ -62,7 +62,7 @@ const isShouting = (state: GameState, config: Config) => {
 }
 
 /** The texts of the staff in the order they come. */
-const TEXT_IDS: readonly TextId[] = ["sick", "quits"]
+const TEXT_IDS: readonly TextId[] = ["sick"]
 
 export type TextsHud = Readonly<{
   /** Those that are there. */

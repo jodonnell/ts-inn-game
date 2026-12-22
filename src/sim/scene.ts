@@ -26,7 +26,7 @@ export const SCENE_PARTS = [
   "secondThunder",
   /** "One minute!" */
   "shout",
-  /** Still in bed, they see the texts of their staff. */
+  /** Still in bed, they see the text of their staff. */
   "texts",
   /** They get up. Then play begins. */
   "getUp",
@@ -77,10 +77,9 @@ export const sceneRings = (config: Config = CONFIG): readonly number[] => {
   return [1, again, again + config.scene.ringsApart]
 }
 
-/** The steps in which the texts of their staff come: one is sick, one quits. */
+/** The steps in which the texts of their staff come: there is only one. */
 export const sceneTexts = (config: Config = CONFIG): readonly number[] => {
-  const first = startOf("texts", config)
-  return [first, first + config.scene.textsApart]
+  return [startOf("texts", config)]
 }
 
 /**

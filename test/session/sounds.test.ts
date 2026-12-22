@@ -63,17 +63,16 @@ describe("the opening scene", () => {
       [5.2, "bell"],
       [8.5, "thunderclap"],
       [11.5, "buzz"],
-      [17.5, "buzz"],
     ])
   })
 
   it("is heard from where it is, after loading or rejoining", () => {
     expect(heardBy("ann", everyStep.slice(1, 40)).flat()).toEqual([])
     expect(heardBy("ann", everyStep.slice(90)).flat()).toEqual([
-      ...["bell", "thunderclap", "buzz", "buzz"],
+      ...["bell", "thunderclap", "buzz"],
     ])
     // Nor does a text that is already there buzz again.
-    expect(heardBy("ann", everyStep.slice(230)).flat()).toEqual(["buzz"])
+    expect(heardBy("ann", everyStep.slice(231)).flat()).toEqual([])
     expect(heardBy("ann", everyStep.slice(350)).flat()).toEqual([])
     const without = { ...newGame, players: [newGame.players[1]] }
     expect(heardBy("ann", [inScene(90, without), inScene(91)])).toEqual([

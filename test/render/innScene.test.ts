@@ -1340,8 +1340,12 @@ describe("someone with nothing to do", () => {
   })
 })
 
+/** The steps at which they get up in the opening scene, and at which it is over. */
+const LENGTH = Object.values(CONFIG.scene.steps).reduce((a, b) => a + b)
+const GET_UP = LENGTH - CONFIG.scene.steps.getUp
+
 describe("people in bed in the opening scene", () => {
-  const [DARK, TEXTS, LENGTH] = [130, 260, 470]
+  const [DARK, TEXTS] = [130, 260]
   const opening = createGame(innWorld, {
     ...{ seed: 1, players: ["ann", "bob", "cat"], scene: true },
   })
@@ -1440,15 +1444,15 @@ describe("the phone by the bed", () => {
     expect(screen.visible).toBe(true)
     const middle = new Box3().setFromObject(screen).getCenter(new Vector3())
     expect(seenAt(scene, middle)).toBe("screen")
-    const fading = screenAt(443)
+    const fading = screenAt(GET_UP + 3)
     expect(fading.screen.visible).toBe(true)
     expect(fading.light).toBeLessThan(light)
-    expect(screenAt(455).screen.visible).toBe(false)
+    expect(screenAt(GET_UP + 15).screen.visible).toBe(false)
   })
 
   it("is dark in play, and soon after the scene is skipped", () => {
     expect(screenAt(0, 0).screen.visible).toBe(false)
-    expect(screenAt(470, 470).screen.visible).toBe(false)
+    expect(screenAt(LENGTH, LENGTH).screen.visible).toBe(false)
     expect(screenAt(first + 20, first + 10).screen.visible).toBe(false)
   })
 })
@@ -2658,8 +2662,8 @@ describe("the light", () => {
     // And skipping it just before brings none.
     const before = sceneStrikes()[1].step - 1
     expect(sunAt(before + 3, before)).toBe(0)
-    expect(sunAt(470 + inPlay, 470)).toBeGreaterThan(10)
-    expect(sunAt(470 + inScene, 470)).toBe(0)
+    expect(sunAt(LENGTH + inPlay, LENGTH)).toBeGreaterThan(10)
+    expect(sunAt(LENGTH + inScene, LENGTH)).toBe(0)
   })
 
   /** The light of each lamp and all others, and the ground around the room. */
@@ -2679,26 +2683,25 @@ describe("the light", () => {
   })
 
   it("is dark in the opening scene, with the lamps off until they get up", () => {
-    const play = lookOf(470, 470)
+    const play = lookOf(LENGTH, LENGTH)
     expect(play).toEqual(lookOf(0, 0))
-    const getUp = 440
-    for (const step of [120, 200, getUp]) {
+    for (const step of [120, 200, GET_UP]) {
       const dark = lookOf(step, null)
       expect(Math.max(...dark.lamps)).toBe(0)
       const [key, , , sky] = dark.others
       expect(key).toBeLessThan(0.6 * play.others[0])
       expect(sky).toBeGreaterThan(0)
     }
-    const halfway = lookOf(getUp + 10, null)
+    const halfway = lookOf(GET_UP + 10, null)
     expect(halfway.lamps[0]).toBeCloseTo(play.lamps[0] / 2)
     // All of it is as in play before that begins.
-    const last = lookOf(469, null)
+    const last = lookOf(LENGTH - 1, null)
     expect(last).toEqual(play)
   })
 
   it("has its lamps come on quickly when the scene is skipped", () => {
     const lampAt = (step: number) => lookOf(step, 200).lamps[0]
-    const full = lookOf(470, 470).lamps[0]
+    const full = lookOf(LENGTH, LENGTH).lamps[0]
     expect(lampAt(200)).toBe(0)
     expect(lampAt(203)).toBeGreaterThan(0.1 * full)
     expect(lampAt(203)).toBeLessThan(0.9 * full)
@@ -2706,7 +2709,7 @@ describe("the light", () => {
   })
 
   it("goes by the steps of play at dusk, when no storm hides the hour", () => {
-    const [dusk, scene] = [hoursIn(24 + 14.75), 470]
+    const [dusk, scene] = [hoursIn(24 + 14.75), LENGTH]
     const lightAt = (step: number, playFrom: number) => {
       const inn = sceneOf(game({ ann: hall }, { step, playFrom }))
       const outside = (inn.scene.background as Color).getHex()
@@ -2756,7 +2759,7 @@ describe("the things the scene is made of", () => {
     const scene = createGame(innWorld, {
       ...{ seed: 1, players: ["ann", "bob"], scene: true },
     })
-    for (const step of [130, 300, 455]) {
+    for (const step of [130, 300, GET_UP + 15]) {
       inn.show(still({ ...scene, step }), "ann")
     }
     // Something is picked up.

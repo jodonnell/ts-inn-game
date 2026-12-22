@@ -9,7 +9,7 @@ import {
 } from "@/src/sim/scene"
 
 const { stepsPerSecond } = CONFIG
-const LENGTH = 470
+const LENGTH = Object.values(CONFIG.scene.steps).reduce((a, b) => a + b)
 const inScene = (step: number, alpha = 0) =>
   openingAt({ step, playFrom: null }, alpha)
 const inPlay = (playFrom: number, seconds: number) =>
@@ -56,13 +56,14 @@ describe("the picture in the opening scene", () => {
 })
 
 describe("the phone in the opening scene", () => {
-  const [first, second] = sceneTexts()
+  const [first] = sceneTexts()
+  const last = LENGTH - CONFIG.scene.steps.getUp - 1
 
   it("lights up with the first text, and goes dark as they get up", () => {
     for (const step of [0, 130, first - 1, first]) {
       expect(inScene(step).phone).toBe(0)
     }
-    for (const step of [first + 5, second, 439]) {
+    for (const step of [first + 5, last]) {
       expect(inScene(step).phone).toBe(1)
     }
     const [up] = stepsIn("getUp")
@@ -74,7 +75,7 @@ describe("the phone in the opening scene", () => {
 
   it("goes dark when the scene is cut, and stays so in play", () => {
     const levels = [0, 0.1, 0.2, 0.34].map(
-      (seconds) => inPlay(second, seconds).phone,
+      (seconds) => inPlay(last, seconds).phone,
     )
     expect(levels[0]).toBe(1)
     expect(levels).toEqual([...levels].sort((one, other) => other - one))
@@ -91,7 +92,7 @@ describe("the picture as play begins", () => {
   })
 
   it("goes on from wherever the scene was cut, in a third of a second", () => {
-    for (const cut of [1, 60, 125, 160, 250, 452]) {
+    for (const cut of [1, 60, 125, 160, 250, LENGTH - 18]) {
       const before = inScene(cut - 1, 1)
       expect(inPlay(cut, 0)).toEqual(before)
       expect(before.left).toBe(1)

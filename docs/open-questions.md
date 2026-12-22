@@ -461,6 +461,7 @@ People sleep in every guest room but Room 5, at the end of the hallway, which no
   Default: no.
 - The first guest can only be offered Room 5, or no room. The answers with the master bedroom are left out while
   somebody has it, and are kept for when it is free. Default: so.
+- Only Nora texts in the opening scene, and Hugo no longer quits. It is 3 seconds shorter: 20.5 in all. Default: so.
 - Room 5 is far from the lobby, so who cleans it at once keeps the guest waiting 53 seconds, where Room 1 took 31.
   A long wait is still 90. Someone new who stops to think for 3 seconds before each thing stays under it.
   Default: so.

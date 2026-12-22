@@ -305,7 +305,9 @@ describe("what is shown over the game", () => {
 
   describe("the texts of the staff", () => {
     const { start } = bedsIn(innWorld)[0]
-    const [first, second] = sceneTexts()
+    const [first] = sceneTexts()
+    const SCENE = Object.values(CONFIG.scene.steps).reduce((a, b) => a + b)
+    const GET_UP = SCENE - CONFIG.scene.steps.getUp
     const opening = (step: number, playFrom: number | null = null) =>
       gameWith(
         { ann: { place: start }, bob: { place: IN_HALLWAY } },
@@ -322,29 +324,19 @@ describe("what is shown over the game", () => {
       [
         "en",
         "Sorry, I didn't get to clean the open room last night. It's Room 5, at the end of the hall.",
-        "I quit. Nothing personal. Mostly.",
       ],
       [
         "es",
         "Perdón, anoche no me dio tiempo a limpiar la habitación libre. Es la 5, al final del pasillo.",
-        "Renuncio. Nada personal. Bueno, casi nada.",
       ],
-    ] as const)(
-      "say who, when and what, in %s",
-      async (locale, sick, quits) => {
-        await mount(opening(first - 1), locale)
-        expect(texts()).toEqual([])
-        await show(opening(first))
-        expect(texts()).toEqual([["Nora", "05:11", sick]])
-        await show(opening(second))
-        expect(texts()).toEqual([
-          ["Nora", "05:11", sick],
-          ["Hugo", "05:29", quits],
-        ])
-      },
-    )
+    ] as const)("say who, when and what, in %s", async (locale, sick) => {
+      await mount(opening(first - 1), locale)
+      expect(texts()).toEqual([])
+      await show(opening(first))
+      expect(texts()).toEqual([["Nora", "05:11", sick]])
+    })
 
-    it("are told to screen readers once each, for both players", async () => {
+    it("are told to screen readers once, for both players", async () => {
       await mount(opening(first - 1), "en", "bob")
       const told = document.querySelector(".texts")!
       expect(told.getAttribute("aria-live")).toBe("polite")
@@ -357,29 +349,28 @@ describe("what is shown over the game", () => {
       watcher.observe(told, {
         ...{ childList: true, subtree: true, characterData: true },
       })
-      for (let step = first - 1; step < 470; step += 1) {
+      for (let step = first - 1; step < SCENE; step += 1) {
         await show(opening(step), opening(step), 1, "bob")
       }
-      expect(added).toHaveLength(2)
+      expect(added).toHaveLength(1)
       expect(added[0]).toMatch(/^Nora 05:11 Sorry/)
-      expect(added[1]).toMatch(/^Hugo 05:29 I quit/)
       expect(document.activeElement).toBe(document.body)
       watcher.disconnect()
     })
 
     it("fade as they get up, and leave nothing behind", async () => {
-      await mount(opening(439))
+      await mount(opening(GET_UP - 1))
       const isLeaving = () =>
         document.querySelector(".texts")!.getAttribute("data-leaving")
       expect(isLeaving()).toBe("false")
-      await show(opening(441))
+      await show(opening(GET_UP + 1))
       expect(isLeaving()).toBe("true")
-      expect(texts()).toHaveLength(2)
-      await show(opening(455))
+      expect(texts()).toHaveLength(1)
+      await show(opening(GET_UP + 15))
       expect(texts()).toEqual([])
     })
 
-    it.each([first, second, 441])(
+    it.each([first, GET_UP + 1])(
       "go at once when skipped at %s",
       async (step) => {
         await mount(opening(step))

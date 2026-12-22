@@ -725,12 +725,15 @@ describe("the opening scene", () => {
   })
 })
 
+const SCENE = Object.values(CONFIG.scene.steps).reduce((a, b) => a + b)
+const GET_UP = SCENE - CONFIG.scene.steps.getUp
+
 describe("the manager's shout", () => {
   it("is heard by everyone for long enough to read, and once", () => {
     const players = { ann: { place: IN_HALLWAY }, bob: { place: IN_HALLWAY } }
     const isHeard = (step: number, playFrom: number | null, id = "ann") =>
       hudFor(gameWith(players, { step, playFrom }), id)!.shout
-    const heard = Array.from({ length: 470 }, (_, step) => step).filter(
+    const heard = Array.from({ length: SCENE }, (_, step) => step).filter(
       (step) => isHeard(step, null),
     )
     // From the part of the scene that is for it
@@ -750,32 +753,29 @@ describe("the texts of the staff", () => {
   const textsAt = (step: number, playFrom: number | null = null, id = "ann") =>
     hudFor(gameWith(players, { step, playFrom }), id)!.texts
 
-  it("come one after the other, as the phone buzzes, for both players", () => {
-    const [first, second] = sceneTexts()
+  it("is one, which comes as the phone buzzes, for both players", () => {
+    const [first] = sceneTexts()
     for (const id of ["ann", "bob"]) {
       expect(textsAt(first - 1, null, id)).toBeNull()
       const one = { come: ["sick"], isLeaving: false }
       expect(textsAt(first, null, id)).toEqual(one)
-      expect(textsAt(second - 1, null, id)).toEqual(one)
-      const both = { come: ["sick", "quits"], isLeaving: false }
-      expect(textsAt(second, null, id)).toEqual(both)
-      expect(textsAt(439, null, id)).toEqual(both)
+      expect(textsAt(GET_UP - 1, null, id)).toEqual(one)
     }
   })
 
   it("go as they get up, after a moment to fade", () => {
-    const leaving = Array.from({ length: 30 }, (_, i) => textsAt(440 + i))
+    const leaving = Array.from({ length: 30 }, (_, i) => textsAt(GET_UP + i))
     const gone = leaving.indexOf(null)
     expect(gone / CONFIG.stepsPerSecond).toBeGreaterThan(0.2)
     expect(gone / CONFIG.stepsPerSecond).toBeLessThan(0.5)
     leaving.forEach((texts, i) => {
-      const last = { come: ["sick", "quits"], isLeaving: true }
+      const last = { come: ["sick"], isLeaving: true }
       expect(texts).toEqual(i < gone ? last : null)
     })
   })
 
   it("are gone at once when the scene is skipped", () => {
-    for (const cut of [100, 230, 231, 285, 360, 441]) {
+    for (const cut of [100, 230, 231, 285, 360, GET_UP + 1]) {
       for (const later of [0, 1, 60]) {
         expect(textsAt(cut + later, cut)).toBeNull()
       }
@@ -790,8 +790,8 @@ describe("the clock", () => {
       hudFor(gameWith(players, { step, playFrom }))!.clock
     const start = { hour: 5, minute: 32 }
     expect(timeAt(300, null)).toBeNull()
-    expect(timeAt(470, 470)).toMatchObject(start)
-    expect(timeAt(470 + 25, 470)).toMatchObject({ hour: 5, minute: 34 })
+    expect(timeAt(SCENE, SCENE)).toMatchObject(start)
+    expect(timeAt(SCENE + 25, SCENE)).toMatchObject({ hour: 5, minute: 34 })
   })
 })
 

@@ -365,7 +365,7 @@ describe("the opening scene", () => {
       expect(each.state().players).not.toEqual(start.players)
       expect(each.heard).toEqual([
         ...["bell", "thunderclap", "bell", "bell", "thunderclap"],
-        ...["buzz", "buzz", "hush"],
+        ...["buzz", "hush"],
       ])
     }
   })

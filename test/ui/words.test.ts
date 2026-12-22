@@ -16,7 +16,6 @@ import {
   MENU_IDS,
   PROBLEM_IDS,
   SAVE_PROBLEM_IDS,
-  type TextId,
 } from "@/src/ui/words"
 
 const ABOUT = { paid: 50, gotBack: 0, wrong: "bed" } as const
@@ -409,31 +408,16 @@ describe("the words of hints", () => {
 describe.each(LOCALES)("the texts of the staff in %s", (locale) => {
   const words = createWords(locale)
 
-  const { steps, textsApart } = CONFIG.scene
-  const wordsIn = (...ids: TextId[]) =>
-    ids
-      .map((id) => `${STAFF_TEXTS[id].from} ${words.text(id)}`)
-      .join(" ")
-      .split(" ").length
-  const seconds = (count: number) => count / CONFIG.stepsPerSecond
-
-  it("can be read while they are there, even by a slow reader", () => {
-    const secondsFor = (...ids: TextId[]) => wordsIn(...ids) / 3
-    expect(secondsFor("sick", "quits")).toBeLessThan(seconds(steps.texts))
-    expect(secondsFor("quits")).toBeLessThan(seconds(steps.texts - textsApart))
+  it("can be read while it is there, even by a slow reader", () => {
+    const count = `${STAFF_TEXTS.sick.from} ${words.text("sick")}`.split(" ")
+    const seconds = CONFIG.scene.steps.texts / CONFIG.stepsPerSecond
+    expect(count.length / 3).toBeLessThan(seconds)
   })
 
-  it("come one at a time, for who reads as fast as most do", () => {
-    expect(wordsIn("sick") / 4).toBeLessThan(seconds(textsApart))
-  })
-
-  it("came shortly before the game starts, one after the other", () => {
-    const [sick, quits] = [STAFF_TEXTS.sick, STAFF_TEXTS.quits].map(
-      ({ at: { hour, minute } }) => 60 * hour + minute,
-    )
-    expect(sick).toBeGreaterThan(CONFIG.startMinute - 60)
-    expect(quits).toBeGreaterThan(sick)
-    expect(quits).toBeLessThan(CONFIG.startMinute)
+  it("came shortly before the game starts", () => {
+    const { hour, minute } = STAFF_TEXTS.sick.at
+    expect(60 * hour + minute).toBeGreaterThan(CONFIG.startMinute - 60)
+    expect(60 * hour + minute).toBeLessThan(CONFIG.startMinute)
   })
 })
 
@@ -482,7 +466,7 @@ it("has every word in both languages, none of them the same", () => {
       ...CODE_PROBLEM_IDS.map(words.codeProblem),
       ...FRIEND_IDS.map((id) => words.friend(id, "Ana")),
       words.away(),
-      ...[words.text("sick"), words.text("quits")],
+      words.text("sick"),
       ...(["mud", "bed", "coffee"] as const).flatMap((job) => [
         words.job(job),
         words.working(job),

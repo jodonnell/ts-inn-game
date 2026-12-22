@@ -180,7 +180,7 @@ describe("the view of the game", () => {
     frame = at(130, null)
     drawFrame()
     expect(style.filter).toBe("brightness(0.5)")
-    for (const shown of [at(150, null), at(470, 470)]) {
+    for (const shown of [at(150, null), at(410, 410)]) {
       frame = shown
       drawFrame()
       expect(style.filter).toBe("")

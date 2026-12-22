@@ -73,18 +73,13 @@ describe("the opening scene", () => {
     ])
   })
 
-  it("leaves time to read two texts", () => {
-    expect(startOf("getUp") - startOf("texts")).toBeGreaterThanOrEqual(10)
+  it("leaves time to read the text", () => {
+    expect(startOf("getUp") - startOf("texts")).toBeGreaterThanOrEqual(6)
   })
 
-  it("has the first text come at once, and the second a little later", () => {
-    const [first, second, ...more] = sceneTexts().map(
-      (step) => step / stepsPerSecond,
-    )
-    expect(more).toEqual([])
-    expect(first).toBe(startOf("texts"))
-    expect(second - first).toBeGreaterThanOrEqual(5)
-    expect(second - first).toBeLessThanOrEqual(7)
+  it("has one text, which comes at once", () => {
+    const texts = sceneTexts().map((step) => step / stepsPerSecond)
+    expect(texts).toEqual([startOf("texts")])
   })
 
   it("has the bell ring once, and then twice more, a little apart", () => {

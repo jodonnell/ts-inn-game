@@ -118,7 +118,7 @@ const openBoth = async (delayMs: number) => {
 
 const SCENE_SOUNDS = [
   ...["bell", "thunderclap", "bell", "bell", "thunderclap"],
-  ...["buzz", "buzz", "hush"],
+  ...["buzz", "hush"],
 ]
 
 it.each([0, 50, 400])(

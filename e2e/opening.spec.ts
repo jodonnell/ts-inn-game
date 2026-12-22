@@ -86,7 +86,7 @@ const runTo = async (page: Page, step: number) => {
 }
 
 for (const locale of ["en", "es"]) {
-  test(`shows two texts clear of the manager, the shout and Skip, in ${locale}`, async ({
+  test(`shows the text clear of the manager, the shout and Skip, in ${locale}`, async ({
     page,
   }) => {
     test.slow()
@@ -99,7 +99,8 @@ for (const locale of ["en", "es"]) {
     const texts = page.locator(".text")
     const skip = page.locator(".skip button")
     const shout = page.locator(".shout")
-    const [first, second] = sceneTexts()
+    const [first] = sceneTexts()
+    const shoutIsOver = first + 2 * CONFIG.stepsPerSecond
     const [bed] = bedsIn(innWorld)
     /** Where the middle of the manager's head is in a window of this size. */
     const headIn = async (size: { width: number; height: number }) => {
@@ -166,8 +167,8 @@ for (const locale of ["en", "es"]) {
     await page.keyboard.press("x")
     await expect(texts).toHaveCount(1)
     for (const size of SIZES) await checkAt(size, true)
-    await runTo(page, second)
-    await expect(texts).toHaveCount(2)
+    await runTo(page, shoutIsOver)
+    await expect(shout).toHaveCount(0)
     for (const size of SIZES) await checkAt(size, false)
 
     await page.keyboard.press("e")

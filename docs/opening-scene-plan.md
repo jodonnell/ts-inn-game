@@ -38,9 +38,9 @@ branch. Work through the items in order. Each item is one PR.
   | `lightning`     | 7.5 s  | Lightning, as it starts                           |
   | `secondThunder` | 8.5 s  | Its thunder, as it starts                         |
   | `shout`         | 10 s   | "One minute!"                                     |
-  | `texts`         | 11.5 s | Still in bed: the two texts, at once and 6 s on   |
-  | `getUp`         | 22 s   | They get up                                       |
-  | Play            | 23.5 s | `sceneAt` is null                                 |
+  | `texts`         | 11.5 s | Still in bed: the text, at once                   |
+  | `getUp`         | 19 s   | They get up                                       |
+  | Play            | 20.5 s | `sceneAt` is null                                 |
 
 - The sounds and the light of the flash are there already: see `sceneRings` and `sceneStrikes`. The first
   thunder's lightning is 0.6 s before it, behind the black screen.

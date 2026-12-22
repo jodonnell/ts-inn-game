@@ -95,6 +95,7 @@ describe("what things are put over", () => {
 
   it("is the head of the manager in bed, wherever it is as they sit up", () => {
     const { start, area } = bedsIn(innWorld)[0]
+    const SCENE = Object.values(CONFIG.scene.steps).reduce((a, b) => a + b)
     const over = (step: number, playFrom: number | null = null) => {
       const state = gameWith({ ann: { place: start } }, { step, playFrom })
       return {
@@ -107,9 +108,9 @@ describe("what things are put over", () => {
     expect(Math.abs(spot!.x - pillow.x)).toBeLessThan(40)
     expect(Math.abs(spot!.y - pillow.y)).toBeLessThan(40)
     const up = toScreen(view, toSpace(start, HEAD_HEIGHT))
-    const last = over(469).spot!
+    const last = over(SCENE - 1).spot!
     expect(Math.hypot(last.x - up.x, last.y - up.y)).toBeLessThan(15)
-    expect(over(580, 470).spot).toBeNull()
+    expect(over(SCENE + 110, SCENE).spot).toBeNull()
   })
 
   it("is the front of a job, clear of the heads of those working on it", () => {

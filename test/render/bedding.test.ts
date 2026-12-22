@@ -13,6 +13,7 @@ import { createBedding } from "@/src/render/bedding"
 import { createFigure, JOINTS } from "@/src/render/figures"
 import { bedsIn, inBedAt, layDown } from "@/src/render/inBed"
 import { makePeopleShapes } from "@/src/render/people"
+import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame } from "@/src/sim/state"
 
@@ -22,7 +23,9 @@ const start = createGame(innWorld, {
   ...{ seed: 1, players: ["ann", "bob"], scene: true },
 })
 /** When the picture comes up, they are woken, sit up, get up, and are up. */
-const [DARK, WOKEN, SHOUT, TEXTS, UP, END] = [120, 150, 200, 230, 440, 470]
+const [DARK, WOKEN, SHOUT, TEXTS] = [120, 150, 200, 230]
+const END = Object.values(CONFIG.scene.steps).reduce((a, b) => a + b)
+const UP = END - CONFIG.scene.steps.getUp
 
 describe.each(beds.map((bed, i) => [bed.kind, bed, i] as const))(
   "the cover of the %s",

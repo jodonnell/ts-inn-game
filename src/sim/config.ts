@@ -111,8 +111,6 @@ export type Config = Readonly<{
     steps: Readonly<Record<ScenePart, number>>
     /** How many steps there are from the second ring of the bell to the third. */
     ringsApart: number
-    /** How many steps there are from the first text to the second. */
-    textsApart: number
     /** How many steps before the first thunder its lightning is. */
     clapAfter: number
   }>
@@ -212,14 +210,12 @@ export const CONFIG: Config = {
       lightning: 20,
       secondThunder: 30,
       shout: 30,
-      // 10.5 seconds, to read them in either language, also slowly
-      texts: 210,
+      // 7.5 seconds, to read it in either language, also slowly
+      texts: 150,
       getUp: 30,
     },
     // 0.7 seconds: someone is getting impatient
     ringsApart: 14,
-    // 6 seconds, to have read the first by then
-    textsApart: 120,
     // 0.6 seconds, so it is right outside
     clapAfter: 12,
   },

@@ -451,7 +451,7 @@ test.describe("on a clock of its own", () => {
   test("the opening scene is heard, and ends by itself", async ({ page }) => {
     await page.setViewportSize({ width: 640, height: 360 })
     await listenToPage(page)
-    // Stopped, and run on by the test: the scene would take 24 seconds.
+    // Stopped, and run on by the test: the scene would take 20 seconds.
     await page.clock.install({ time: 0 })
     await page.goto("/?new&e2e=1")
     // Before the game starts, as it gives up on a sound that loads too late
@@ -475,7 +475,7 @@ test.describe("on a clock of its own", () => {
     const [near] = THUNDER
     await expect
       .poll(() => allSoundsStarted(page))
-      .toEqual([BELL, near, BELL, BELL, near, BUZZ, BUZZ])
+      .toEqual([BELL, near, BELL, BELL, near, BUZZ])
     expect(await getState(page)).toMatchObject({ playFrom: null })
     await expect(page.locator(".clock")).toHaveCount(0)
 
