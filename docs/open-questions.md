@@ -643,4 +643,11 @@ The plan is `list3.md`.
 
 - (1) Seen from the street, whoever leaves walks to its far end by the big bin, and vanishes there in plain sight. From the
   lobby that isn't seen. Should they fade into the dark there, or the street go on? Default: left as it is.
-- (1) Who is turned away while still wet leaves mud on the way out too, as one who gives up does. Default: so.
+- (1) Who is turned away while still wet leaves mud on the way out too, as one who gives up does. Default: so. **Settled
+  by item 2: nobody leaves mud on the way out.**
+- (2) Whoever comes in from the rain leaves 4 patches in the lobby, 60 px apart, down from 9 for the walk-in (40 px apart)
+  and 7 for others. One in eight leaves a single patch in the hallway too, where the walk-in used to leave up to 36. On
+  the first day that makes about 15 patches in all. Few enough? Default: so.
+- (2) Two guests who come in the same way leave their patches on the same spots, on top of each other if nobody has cleaned
+  there. Should they vary? Default: left as it is.
+- (2) SAVE_VERSION 36 and VERSION 47. Default: so.

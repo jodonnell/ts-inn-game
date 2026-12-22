@@ -1,0 +1,113 @@
+import type { Config } from "./config"
+import { passageTowards } from "./doors"
+import { timeIn } from "./nights"
+import { randomBelow } from "./random"
+import type { GameState, Guest, Mud } from "./state"
+import { roomAt, type Place, type World } from "./world"
+
+/*
+ * Who comes in from the rain has mud on their shoes. They leave a few patches of
+ * it in the lobby, on their way in from the front door. Few of them leave one more,
+ * somewhere along the hallway. There is none in guest rooms, on the street, or in
+ * a doorway, and nobody leaves any on their way out.
+ */
+
+/** A step of walking in one room: where it ended, and how far that was. */
+export type Walked = Readonly<{ end: Place; distance: number }>
+
+/** Somebody who has just come in from the rain, with what they will leave. */
+type Soaked = Pick<Guest, "mudLeft" | "hallMud" | "sinceMud"> &
+  Readonly<{ wet: true }>
+
+/** What somebody brings in from the rain, drawn each time they do. */
+export const soaked = (
+  { mudPatches, hallMud }: Config,
+  drawnBefore: number,
+): Readonly<{ soaked: Soaked; random: number }> => {
+  const inLobby = { wet: true, mudLeft: mudPatches, sinceMud: 0 } as const
+  const chance = randomBelow(drawnBefore, hallMud.oneIn)
+  if (chance.value > 0) return { soaked: inLobby, random: chance.random }
+  const { time: along, random } = timeIn(hallMud.along, chance.random)
+  return { soaked: { ...inLobby, hallMud: along }, random }
+}
+
+/** The patch around somebody's feet. They leave at most one in a step. */
+const patchAt = (
+  { x, y }: Place,
+  { id }: Guest,
+  step: number,
+  { mudPatch }: Config,
+): Mud => ({
+  id: `mud-${step}-${id}`,
+  ...{ width: mudPatch.width, height: mudPatch.height },
+  ...{ x: x + mudPatch.x, y: y + mudPatch.y, work: 0 },
+})
+
+/** Where a step took them over the distance at which they leave their next, or null. */
+const spotInLobby = (
+  { place, sinceMud }: Guest,
+  { end, distance }: Walked,
+  { mudEvery }: Config,
+): Place | null => {
+  if (sinceMud + distance < mudEvery) return null
+  const part = (mudEvery - sinceMud) / distance
+  return {
+    x: place.x + Math.round((end.x - place.x) * part),
+    y: place.y + Math.round((end.y - place.y) * part),
+  }
+}
+
+// Unlike Math.hypot, Math.sqrt gives the same result in every browser.
+const distanceOf = (from: Place, to: Place) =>
+  Math.sqrt((to.x - from.x) ** 2 + (to.y - from.y) ** 2)
+
+/** How much of the way through the hallway is behind them, in percent. */
+const alongHallway = (world: World, place: Place, door: Place): number => {
+  const [hallway, lobby] = [roomAt(world, door), roomAt(world, world.desk)]
+  const start = passageTowards(world, hallway, lobby)?.at ?? place
+  const [behind, ahead] = [distanceOf(start, place), distanceOf(place, door)]
+  return (100 * behind) / Math.max(1, behind + ahead)
+}
+
+/**
+ * What a step of walking makes of a guest, who has walked it by now, and of the
+ * mud: with any patch that they leave.
+ */
+export const trackMud = (
+  world: World,
+  before: Guest,
+  walked: Walked,
+  { guest, mud }: Readonly<{ guest: Guest; mud: GameState["mud"] }>,
+  step: number,
+  config: Config,
+): Readonly<{ guest: Guest; mud: GameState["mud"] }> => {
+  const { plan, place, room, through } = before
+  const { mudLeft, hallMud, ...clean } = guest
+  const isOnTheWayIn = plan === "walk" || plan === "comeBack"
+  // Through a door they leave none.
+  if (!isOnTheWayIn || through) return { guest, mud }
+  const here = roomAt(world, place)
+  const inHall = hallMud !== undefined && { hallMud }
+
+  if (mudLeft !== undefined && here === roomAt(world, world.desk)) {
+    const sinceMud = guest.sinceMud + walked.distance
+    const spot = spotInLobby(before, walked, config)
+    if (!spot) return { guest: { ...guest, sinceMud }, mud }
+    return {
+      guest: {
+        ...{ ...clean, ...inHall, sinceMud: sinceMud - config.mudEvery },
+        ...(mudLeft > 1 && { mudLeft: mudLeft - 1 }),
+      },
+      mud: [...mud, patchAt(spot, before, step, config)],
+    }
+  }
+
+  const door = room === null ? null : world.guestRooms[room].hallwayEntrance
+  if (hallMud === undefined || !door || here !== roomAt(world, door))
+    return { guest, mud }
+  if (alongHallway(world, walked.end, door) < hallMud) return { guest, mud }
+  return {
+    guest: { ...clean, ...(mudLeft !== undefined && { mudLeft }) },
+    mud: [...mud, patchAt(walked.end, before, step, config)],
+  }
+}

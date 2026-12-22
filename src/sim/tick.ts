@@ -253,8 +253,11 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
     { ...settled, step, playFrom, fixtures, guests: up },
     config,
   )
-  const out = stepOutings(
-    { step, playFrom, leaks: leaking.leaks, guests: left.guests },
+  const { guests: out, random } = stepOutings(
+    {
+      ...{ step, playFrom, leaks: leaking.leaks, guests: left.guests },
+      random: days.random,
+    },
     config,
   )
   const around = {
@@ -268,7 +271,7 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
     ...jobs,
     ...{ leaks: leaking.leaks, fixtures: left.fixtures, keys, payments },
     ...guests,
-    random: days.random,
+    random,
     step: state.step + 1,
     players: shared(state.players, settled.players),
   }

@@ -10,7 +10,7 @@ All words are in English and Spanish.
 
 - [x] 1 **Who is turned away walks out.** The guest at the desk at the beginning, told that there is no room, walks
       out of the front door for all to see, rather than disappear.
-- [ ] 2 **Much less mud.** In the rain, mud is mostly in the lobby, and less dense there than now. Only very seldom does
+- [x] 2 **Much less mud.** In the rain, mud is mostly in the lobby, and less dense there than now. Only very seldom does
       a guest leave a spot in the hallway.
 - [ ] 3 **Towels can be put down anywhere.** A towel from the closet can be dropped like a trash bag. A guest who sees
       anything lying on the floor, be it a towel or a bag, is less happy.

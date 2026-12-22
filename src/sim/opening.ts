@@ -1,9 +1,10 @@
 import { BED_SIDES, spotInBed } from "./beds"
-import { CONFIG, type Config } from "./config"
-import { trackMud, walkTowards } from "./guests"
+import { CONFIG, type Config, type TimeRange } from "./config"
+import { walkTowards } from "./guests"
+import { soaked, trackMud } from "./mud"
 import { firstNight } from "./nights"
 import type { GameState, Guest } from "./state"
-import { findRoom, middleOf, roomAt, type Place, type World } from "./world"
+import { roomAt, type Place, type World } from "./world"
 import { insideFrontDoor, turnAtDesk } from "./ways"
 
 /** A guest before it is drawn until when they sleep. */
@@ -39,22 +40,16 @@ const sleepersIn = ({ rooms, guestRooms }: World): readonly Someone[] =>
   })
 
 /**
- * The way in from the front door to the desk, from the middle of its doorway:
- * into the room, and then along the desk, which straight on would lead through.
- * There is none if no door leads from the desk's room to the street.
+ * The way in from right inside the front door to the desk: into the room, and
+ * then along the desk, which straight on would lead through. There is none if no
+ * door leads from the desk's room to the street.
  */
 const wayIn = (world: World): readonly Place[] => {
-  const { rooms, desk, wayOut } = world
   const [inside, turn] = [insideFrontDoor(world), turnAtDesk(world)]
-  if (!wayOut || !inside || !turn) return []
-  const street = findRoom(world, wayOut)
-  const door = rooms[roomAt(world, desk)].doors.find(
-    ({ to }) => to.room === street,
-  )
-  return door?.doorway ? [middleOf(door.doorway), inside, turn, desk] : []
+  return inside && turn ? [inside, turn, world.desk] : []
 }
 
-/** One walk-in, wet from the storm, as they come to the desk. */
+/** One walk-in, on their way to the desk from here. */
 const walkInAt = (place: Place): Someone => ({
   id: "soaked-guest",
   personality: "ordinary",
@@ -62,13 +57,13 @@ const walkInAt = (place: Place): Someone => ({
   cameOn: 0,
   checksOut: 1,
   place,
-  plan: "wait",
+  plan: "walk",
   room: null,
   asked: false,
   moved: false,
   wrong: null,
   looked: 0,
-  wet: true,
+  wet: false,
   sinceMud: 0,
   waited: null,
   unanswered: 0,
@@ -81,43 +76,46 @@ const walkInAt = (place: Place): Someone => ({
  */
 const walkedIn = (
   world: World,
+  walkIn: Guest,
   config: Config,
-): Readonly<{ guest: Someone; mud: GameState["mud"] }> => {
-  const [start = world.desk, ...stops] = wayIn(world)
-  let guest = walkInAt(start)
-  let mud: GameState["mud"] = []
+): Readonly<{ guest: Guest; mud: GameState["mud"] }> => {
+  let now = { guest: walkIn, mud: [] as GameState["mud"] }
   let step = -1
-  for (const stop of stops) {
-    while (guest.place.x !== stop.x || guest.place.y !== stop.y) {
+  for (const stop of wayIn(world).slice(1)) {
+    while (now.guest.place.x !== stop.x || now.guest.place.y !== stop.y) {
+      const { guest, mud } = now
       const walked = walkTowards(guest.place, stop, config)
-      const tracked = trackMud(guest, walked, mud, step, config)
-      guest = { ...guest, place: walked.end, sinceMud: tracked.sinceMud }
-      mud = tracked.mud
+      const moved = { guest: { ...guest, place: walked.end }, mud }
+      now = trackMud(world, guest, walked, moved, step, config)
       step -= 1
     }
   }
-  return { guest, mud }
+  return { ...now, guest: { ...now.guest, plan: "wait" } }
 }
 
 /**
  * The guests who are there when a game starts, the walk-in and whoever is
  * asleep, the mud on the floor, and the random numbers after those drawn for
- * when each wakes.
+ * when each wakes and for the mud.
  */
 export const openingOf = (
   world: World,
   seeded: number,
   config = CONFIG,
 ): Pick<GameState, "guests" | "mud" | "random"> => {
-  const { guest: walkIn, mud } = walkedIn(world, config)
   const { wake, wakeLate } = config.sleep
   let random = seeded
-  const guests = [walkIn, ...sleepersIn(world)].map((guest): Guest => {
-    const drawn = firstNight(guest === walkIn ? wakeLate : wake, random)
+  const withNight = (guest: Someone, range: TimeRange): Guest => {
+    const drawn = firstNight(range, random)
     random = drawn.random
     return { ...guest, night: drawn.night }
-  })
-  return { guests, mud, random }
+  }
+  const [start = world.desk] = wayIn(world)
+  const dry = withNight(walkInAt(start), wakeLate)
+  const sleepers = sleepersIn(world).map((guest) => withNight(guest, wake))
+  const rained = soaked(config, random)
+  const { guest, mud } = walkedIn(world, { ...dry, ...rained.soaked }, config)
+  return { guests: [guest, ...sleepers], mud, random: rained.random }
 }
 
 /**

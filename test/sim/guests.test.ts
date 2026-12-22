@@ -421,67 +421,68 @@ describe("two guests at the desk", () => {
   })
 })
 
+/** Only so much mud on their shoes, from the rain. */
+const WET = { wet: true, mudLeft: CONFIG.mudPatches }
+
 describe("mud from a guest", () => {
-  const wetGus: Guest = { ...gus, wet: true }
-  /** From the hallway's top left corner. */
-  const spotsOf = ({ mud }: GameState) =>
-    mud.map(({ x, y }) => [x - hallway.x, y - hallway.y])
+  const { mudEvery, mudPatch, mudPatches, guestSpeed } = CONFIG
+  const wetGus: Guest = { ...gus, ...WET }
+  /** The steps they take from one patch to the next. */
+  const between = Math.ceil(mudEvery / guestSpeed)
 
-  it("is left every 4000 units in the hallway, around their feet", () => {
+  it("is left as they walk through the room with the desk, around their feet, until it is used up", () => {
     const start = gameOf([wetGus])
-    expect(after(9, start).mud).toBe(start.mud)
-    const first = after(10, start).mud
-    expect(first).toEqual([
-      {
-        id: expect.any(String) as string,
-        ...{ ...hall(49200, 24800), width: 2400, height: 1200 },
-        work: 0,
-      },
-    ])
-    expect(after(11, start).mud).toEqual(first)
+    expect(after(between - 1, start).mud).toBe(start.mud)
+    const first = after(between, start).mud
+    const { width, height } = mudPatch
+    const patchAt = (far: number) => ({
+      id: expect.any(String) as string,
+      ...{ x: desk.x - far + mudPatch.x, y: desk.y + mudPatch.y },
+      ...{ width, height, work: 0 },
+    })
+    expect(first).toEqual([patchAt(mudEvery)])
+    expect(after(between + 1, start).mud).toEqual(first)
     const last = after(400, start)
-    expect(spotsOf(last)).toEqual(
-      Array.from({ length: 10 }, (_, i) => [49200 - i * 4000, 24800]),
+    expect(last.mud).toEqual(
+      Array.from({ length: mudPatches }, (_, i) => patchAt((i + 1) * mudEvery)),
     )
-    expect(
-      last.mud.every((mud) => roomAt(innWorld, middleOf(mud)) === "hallway"),
-    ).toBe(true)
+    expect(last.guests[0]).not.toHaveProperty("mudLeft")
   })
 
-  it("comes only from a wet one", () => {
+  it("comes only from one who still has some on their shoes", () => {
     const pat = { ...gus, id: "pat", room: "room-1" }
-    expect(after(400, gameOf([gus, pat])).mud).toEqual([])
-    expect(after(400, gameOf([wetGus, pat])).mud).toHaveLength(10)
+    expect(after(400, gameOf([gus, { ...pat, wet: true }])).mud).toEqual([])
+    expect(after(400, gameOf([wetGus, pat])).mud).toHaveLength(mudPatches)
   })
 
-  it("carries what is left of the distance on to the way back", () => {
+  it("isn't left on the way back", () => {
     const { mud, guests } = after(500, gameOf([wetGus]), unmadeInOne)
     expect(guests[0].plan).toBe("complain")
-    // 1600 units were left over at the door.
-    expect(spotsOf({ mud } as GameState).slice(9, 12)).toEqual([
-      [13200, 24800],
-      [12800 + 2400 - 1200, 24800],
-      [12800 + 6400 - 1200, 24800],
-    ])
-    expect(mud).toHaveLength(20)
+    expect(mud).toHaveLength(mudPatches)
   })
 
   it("lies where they were at that distance, between two steps", () => {
     const start = gameOf([
       { ...wetGus, place: hall(22400, 32800), sinceMud: 100 },
     ])
-    const { guests, mud } = after(10, start)
+    const { guests, mud } = after(between, start)
     expect(mud).toHaveLength(1)
-    // 3900 along a slope of 3 to 4, which is 2340 up and 3120 left.
-    const spot = hall(22400 - 3120 - 1200, 32800 - 2340 - 800)
+    // Along a slope of 3 to 4
+    const far = mudEvery - 100
+    const spot = hall(
+      22400 - 0.8 * far + mudPatch.x,
+      32800 - 0.6 * far + mudPatch.y,
+    )
     expect(Math.abs(mud[0].x - spot.x)).toBeLessThanOrEqual(2)
     expect(Math.abs(mud[0].y - spot.y)).toBeLessThanOrEqual(2)
     expect(guests[0].sinceMud).toBe(100)
   })
 
   it("counts only what they walk in a short last step", () => {
-    const start = gameOf([{ ...wetGus, place: hall(12800 + 4100, 25600) }])
-    const { guests, mud } = after(11, start)
+    const start = gameOf([
+      { ...wetGus, place: hall(12800 + mudEvery + 100, 25600) },
+    ])
+    const { guests, mud } = after(between + 1, start)
     expect(guests[0].place).toEqual(one.interiorEntrance)
     expect(mud).toHaveLength(1)
     expect(guests[0].sinceMud).toBe(100)
@@ -504,9 +505,10 @@ describe("mud from a guest", () => {
       // Someone cleans all of it at once.
       state = { ...state, mud: [] }
     }
-    // Gus leaves 10, and pat 4 each way.
-    expect(ids).toHaveLength(18)
-    expect(new Set([...ids, ...Object.keys(state.fixtures)]).size).toBe(20)
+    expect(ids.length).toBeGreaterThan(mudPatches)
+    const others = Object.keys(state.fixtures)
+    const all = new Set([...ids, ...others])
+    expect(all.size).toBe(ids.length + others.length)
   })
 
   it("is added after what is there, which keeps its work", () => {
@@ -518,9 +520,10 @@ describe("mud from a guest", () => {
     // Long enough to clean for work to be left on it
     const config = { ...CONFIG, mudWorkSteps: 40 }
     const start = gameOf([wetGus], { mud: [old] })
-    const { mud } = after(10, start, innWorld, config)
+    const { mud } = after(between, start, innWorld, config)
     expect(mud).toHaveLength(2)
-    expect(mud[0]).toEqual({ ...old, work: 20 })
+    // A bit of it is lost in each step in which nobody goes on.
+    expect(mud[0]).toEqual({ ...old, work: old.work - between })
   })
 
   it("has its distance, size and offset in the config", () => {
@@ -604,7 +607,7 @@ describe("a guest moved to another room", () => {
 
 describe("two guests at once", () => {
   it("walk to their own rooms, and one comes back while the other stays", () => {
-    const pat: Guest = { ...gus, id: "pat", room: "room-1", wet: true }
+    const pat: Guest = { ...gus, id: "pat", room: "room-1", ...WET }
     const start = gameOf([gus, pat])
     const early = after(64, start).guests
     expect(early.map(({ plan }) => plan)).toEqual(["walk", "inspect"])
@@ -614,7 +617,11 @@ describe("two guests at once", () => {
       { plan: "complain", place: desk },
     ])
     expect(guests[0].place).toSatisfy(isInBedOf("room-3", innWorld))
-    expect(mud).toHaveLength(8)
+    // As much as there is on the way to the door of room 1
+    const far = desk.x - two.hallwayEntrance.x
+    expect(mud).toHaveLength(
+      Math.min(CONFIG.mudPatches, Math.floor(far / CONFIG.mudEvery)),
+    )
   })
 
   it("can be helped by two players at once, one complaining and one new", () => {
@@ -734,7 +741,7 @@ describe("a guest whose room is further than through one door", () => {
   })
   const start: GameState = {
     ...createGame(world, { seed: 1, players: ["ann"] }),
-    guests: [{ ...gus, place: world.desk, room: "den", wet: true }],
+    guests: [{ ...gus, place: world.desk, room: "den", ...WET, hallMud: 50 }],
   }
   /** Where they come into each room, over so many steps. */
   const arrivals = (steps: number) => {
@@ -767,13 +774,10 @@ describe("a guest whose room is further than through one door", () => {
     expect(after(400, start, world).guests[0].place).toEqual(world.desk)
   })
 
-  it("leaves mud in every room but the guest's own", () => {
+  it("leaves mud in the room with the desk, and seldom one patch in the next", () => {
     const { mud } = after(400, start, world)
-    expect(new Set(mud.map((each) => roomAt(world, middleOf(each))))).toEqual(
-      new Set(["front", "hall"]),
-    )
-    // 22 tiles in all, one every 1.25 of them
-    expect(mud).toHaveLength(17)
+    const muddy = mud.map((each) => roomAt(world, middleOf(each)))
+    expect(muddy).toEqual(["front", "hall"])
   })
 
   it("stays where they are if no way leads there", () => {
@@ -789,9 +793,9 @@ describe("a guest whose room is further than through one door", () => {
   })
 })
 
-/** At 400 units a step, with mud every 4000, until they step into the room. */
+/** At 400 units a step, until they step into the room. */
 describe("a wet guest's whole trip", () => {
-  it.each<[string, string[], number[]]>([
+  it.each<[string, string[]]>([
     [
       "room-3",
       [
@@ -800,7 +804,6 @@ describe("a wet guest's whole trip", () => {
         "119: inspect in room-3",
         "120: stay in room-3",
       ],
-      [492, 452, 412, 372, 332, 292, 252, 212, 172, 132],
     ],
     [
       "room-1",
@@ -812,10 +815,9 @@ describe("a wet guest's whole trip", () => {
         "131: return in hallway",
         "171: complain in hallway",
       ],
-      [492, 452, 412, 372, 412, 452, 492, 532],
     ],
-  ])("to %s", (room, expected, mudAt) => {
-    let state = gameOf([{ ...gus, room, wet: true }])
+  ])("to %s", (room, expected) => {
+    let state = gameOf([{ ...gus, room, ...WET }])
     // They look at what isn't ready for 3 seconds.
     const config = { ...CONFIG, inspectSteps: 60 }
     const changes: string[] = []
@@ -828,15 +830,6 @@ describe("a wet guest's whole trip", () => {
       before = now
     }
     expect(changes).toEqual(expected)
-    expect(
-      state.mud.map((mud) => {
-        // From the top left corner of the room it is in.
-        const name = roomAt(innWorld, middleOf(mud))
-        const { x, y, width, height } = mud
-        const room = rooms[name]
-        return [name, (x - room.x) / 100, (y - room.y) / 100, width, height]
-      }),
-    ).toEqual(mudAt.map((x) => ["hallway", x, 248, 2400, 1200]))
   })
 })
 

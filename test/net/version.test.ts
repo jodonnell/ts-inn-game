@@ -78,5 +78,5 @@ it("has a new version whenever the game isn't the same any more", () => {
     { version: VERSION, game },
     "Two windows with and without this change can't play together. Raise " +
       "VERSION in src/net/hello.ts, and put both here",
-  ).toEqual({ version: 46, game: "48326d2b4d89" })
+  ).toEqual({ version: 47, game: "83dafddfc0fa" })
 })

@@ -280,18 +280,21 @@ export type Guest = Readonly<{
   /** How many steps they have looked at what is wrong with their room. */
   looked: number
   /**
-   * They leave mud as they walk through the lobby and the hallway, from having
-   * come in from the rain. It ends once they have been to bed, or left all the mud
-   * they had.
+   * They have come in from the rain. It ends as they get up from having been to
+   * bed.
    */
   wet: boolean
   /**
-   * How many patches of mud they still leave, if they have come back from being
-   * out in the rain. It is missing for all others, also for who leaves it all the
-   * way.
+   * How many patches of mud they still leave in the lobby on their way in: see
+   * mud.ts. It is missing once they have none left, or if they came in dry.
    */
   mudLeft?: number
-  /** How far they have walked since they last left mud. */
+  /**
+   * Where they are still to leave a patch in the hallway, in percent of their way
+   * along it. It is missing for all but the few who do, and once they have.
+   */
+  hallMud?: number
+  /** How far they have walked through the lobby since they last left mud there. */
   sinceMud: number
   /**
    * How many steps they have stood at the desk in need of something, while nobody

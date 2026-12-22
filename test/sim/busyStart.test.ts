@@ -12,6 +12,7 @@ import { createGame, type GameState } from "@/src/sim/state"
 import { stayOf } from "@/src/sim/stays"
 import { toldTo } from "@/src/sim/talking"
 import { tick } from "@/src/sim/tick"
+import { insideFrontDoor } from "@/src/sim/ways"
 import {
   doorTo,
   hookOf,
@@ -86,19 +87,21 @@ const isOverlapping = (one: Rect, other: Rect) =>
   other.y < one.y + one.height
 
 describe("the mud the walk-in brought in", () => {
-  const { mudEvery, mudPatch } = CONFIG
+  const { mudEvery, mudPatch, mudPatches } = CONFIG
   const lobby = rooms[roomAt(innWorld, innWorld.desk)]
   /** Where their feet were when they left a patch. */
   const feetAt = ({ x, y }: Point) => ({ x: x - mudPatch.x, y: y - mudPatch.y })
   const apart = (one: Point, other: Point) =>
     Math.hypot(one.x - other.x, one.y - other.y)
 
-  it("leads from the front door to where they stand, as far apart as any", () => {
+  it("is a few patches from the front door on, as far apart as any", () => {
     const feet = start.mud.map(feetAt)
-    expect(feet.length).toBeGreaterThan(1)
-    const way = [middleOf(lobby.frontDoor!), ...feet, walkIn(start).place]
-    for (const [i, spot] of way.slice(1).entries()) {
+    expect(feet).toHaveLength(mudPatches)
+    const way = [insideFrontDoor(innWorld)!, ...feet]
+    for (const [i, spot] of feet.entries()) {
+      // Less where they turned
       expect(apart(way[i], spot)).toBeLessThanOrEqual(mudEvery + 2)
+      expect(apart(way[i], spot)).toBeGreaterThan(mudEvery / 2)
     }
   })
 
@@ -130,24 +133,17 @@ describe("the mud the walk-in brought in", () => {
     expect(story.state.mud).toEqual([])
   })
 
-  it("goes on from there as they walk to their room, each patch with its own id", () => {
+  it("is all they leave in the lobby, also as they walk to their room", () => {
     const guest = walkIn(start)
     let state: GameState = {
       ...start,
       guests: [{ ...guest, plan: "walk", room: LAST }],
     }
-    while (state.mud.length < 2 * start.mud.length) {
-      state = tick(innWorld, state, {})
-    }
-    const next = state.mud[start.mud.length]
-    const left = mudEvery - guest.sinceMud
-    expect(left).toBeLessThan(mudEvery)
-    expect(Math.abs(apart(guest.place, feetAt(next)) - left)).toBeLessThan(3)
-    const ids = [
-      ...state.mud.map(({ id }) => id),
-      ...Object.keys(state.fixtures),
-    ]
-    expect(new Set(ids).size).toBe(ids.length)
+    while (walkIn(state).plan === "walk") state = tick(innWorld, state, {})
+    const inLobby = state.mud.filter(
+      (patch) => rooms[roomAt(innWorld, middleOf(patch))] === lobby,
+    )
+    expect(inLobby).toEqual(start.mud)
   })
 
   it("is nowhere in an inn with no front door", () => {

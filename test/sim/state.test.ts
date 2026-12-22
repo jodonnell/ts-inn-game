@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
+import { soaked } from "@/src/sim/mud"
 import { randomBelow, seedRandom } from "@/src/sim/random"
 import { createGame } from "@/src/sim/state"
 import { isStuck } from "@/src/sim/walking"
@@ -14,8 +15,8 @@ describe("createGame", () => {
     expect(createGame(innWorld, { seed: 7, players: ["ann"] })).toEqual({
       step: 0,
       playFrom: 0,
-      // After one was drawn for when the guest wakes
-      random: randomBelow(seedRandom(7), 2).random,
+      // Drawn for when they wake, and for their mud
+      random: soaked(CONFIG, randomBelow(seedRandom(7), 2).random).random,
       players: [{ id: "ann", place: starts[0] }],
       fixtures: {
         "bed-3": { done: true, work: 0 },
@@ -71,6 +72,8 @@ describe("createGame", () => {
           looked: 0,
           wet: true,
           sinceMud: expect.any(Number) as unknown,
+          // One of the few who leave a patch in the hallway
+          hallMud: expect.any(Number) as unknown,
           waited: null,
           unanswered: 0,
         },

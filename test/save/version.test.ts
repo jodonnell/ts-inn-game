@@ -57,14 +57,15 @@ const numbers = () => {
   const { playerHalfSize, mudEvery, mudWorkSteps, mudPatch } = CONFIG
   const { longWaitSteps, reportSteps, closeSteps, answerSteps } = CONFIG
   const { replySteps, personalities, running, backToSleepMinutes } = CONFIG
-  const { riseSteps, leak, phone, towel } = CONFIG
+  const { riseSteps, leak, phone, towel, mudPatches, hallMud } = CONFIG
   const patience = Object.entries(personalities).map(([id, each]) => [
     id,
     each.patience,
   ])
   return {
     ...{ unitsPerTile, stepsPerSecond, tapSteps, inspectSteps, longWaitSteps },
-    ...{ playerHalfSize, mudEvery, mudWorkSteps, mudPatch },
+    ...{ playerHalfSize, mudEvery, mudWorkSteps, mudPatch, mudPatches },
+    hallMudAlong: hallMud.along,
     ...{ reportSteps, closeSteps, answerSteps, replySteps },
     ...{ backToSleepMinutes, riseSteps },
     patience: Object.fromEntries(patience) as unknown,
@@ -137,6 +138,7 @@ const SHAPE = [
   "guests[].doing.then: string",
   "guests[].doing.upset: number",
   "guests[].doing: string",
+  "guests[].hallMud: number",
   "guests[].id: string",
   "guests[].lastOutburst: string",
   "guests[].lateTowel: boolean",
@@ -198,10 +200,14 @@ const SHAPE = [
   "litter.pillow-1.room: string",
   "litter.pillow-1.x: number",
   "litter.pillow-1.y: number",
-  "litter.room-2-bottle.kind: string",
-  "litter.room-2-bottle.room: string",
-  "litter.room-2-bottle.x: number",
-  "litter.room-2-bottle.y: number",
+  "litter.room-1-towels.kind: string",
+  "litter.room-1-towels.room: string",
+  "litter.room-1-towels.x: number",
+  "litter.room-1-towels.y: number",
+  "litter.room-1-tray.kind: string",
+  "litter.room-1-tray.room: string",
+  "litter.room-1-tray.x: number",
+  "litter.room-1-tray.y: number",
   "litter.room-2-pillow.kind: string",
   "litter.room-2-pillow.room: string",
   "litter.room-2-pillow.x: number",
@@ -210,6 +216,22 @@ const SHAPE = [
   "litter.room-2-towels.room: string",
   "litter.room-2-towels.x: number",
   "litter.room-2-towels.y: number",
+  "litter.room-2-tray.kind: string",
+  "litter.room-2-tray.room: string",
+  "litter.room-2-tray.x: number",
+  "litter.room-2-tray.y: number",
+  "litter.room-3-bottle.kind: string",
+  "litter.room-3-bottle.room: string",
+  "litter.room-3-bottle.x: number",
+  "litter.room-3-bottle.y: number",
+  "litter.room-3-pillow.kind: string",
+  "litter.room-3-pillow.room: string",
+  "litter.room-3-pillow.x: number",
+  "litter.room-3-pillow.y: number",
+  "litter.room-3-towels.kind: string",
+  "litter.room-3-towels.room: string",
+  "litter.room-3-towels.x: number",
+  "litter.room-3-towels.y: number",
   "litter.towels-1.kind: string",
   "litter.towels-1.room: string",
   "litter.towels-1.x: number",
@@ -395,7 +417,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 35,
+    version: 36,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -467,7 +489,9 @@ it("has a new version whenever older saves may not fit any more", () => {
       inspectSteps: 72,
       ...{ leakWorkSteps: 100, leakCostsMore: 150 },
       longWaitSteps: 2400,
-      mudEvery: 4000,
+      hallMudAlong: { from: 10, to: 90 },
+      mudEvery: 6000,
+      mudPatches: 4,
       mudPatch: { height: 1200, width: 2400, x: -1200, y: -800 },
       mudWorkSteps: 6,
       patience: { easygoing: 45, ordinary: 30, hurried: 20 },

@@ -64,6 +64,22 @@ const isMadeUp = (state: GameState) =>
 const muddied = ({ mud }: GameState) =>
   mud.filter((patch) => roomAt(innWorld, middleOf(patch)) === "lobby").length
 
+/**
+ * A story whose guest is one of the few who leave a patch of mud in the hallway,
+ * near the end of their way.
+ */
+const storyWithMudInHall = (ids: readonly string[]) => {
+  const story = new Story(ids)
+  const [guest] = story.state.guests
+  const hallMud = CONFIG.hallMud.along.to - 1
+  story.state = { ...story.state, guests: [{ ...guest, hallMud }] }
+  story.history[0] = story.state
+  return story
+}
+/** How much mud is on the hallway's floor. */
+const muddiedHall = ({ mud }: GameState) =>
+  mud.filter((patch) => roomAt(innWorld, middleOf(patch)) === "hallway").length
+
 /** Nobody is in the middle of anything, and it can all happen again the same. */
 const expectNothingHalfDone = (story: Story) => {
   const { state } = story
@@ -141,7 +157,7 @@ function* giveFirstKey(me: Person, story: Story, room: string): Script {
 
 describe("a guest given room 3", () => {
   it("settles in, and one player cleans up after them", () => {
-    const story = new Story(["ann"])
+    const story = storyWithMudInHall(["ann"])
     expect(clockAt(story.state.step)).toMatchObject({
       hour: 5,
       minute: 32,
@@ -154,8 +170,9 @@ describe("a guest given room 3", () => {
         yield* promiseARoom(me)
         yield* giveFirstKey(me, story, ROOM_3)
         yield* me.waitUntil("the guest has settled in", guestIs("stay"))
-        // They left more, all the way from the desk.
-        expect(muddied(story.state)).toBeGreaterThan(tracked)
+        // They left no more in the lobby, but one patch in the hallway.
+        expect(muddied(story.state)).toBe(tracked)
+        expect(muddiedHall(story.state)).toBe(1)
 
         // Beside the door a tap opens it, which the guest shut behind them,
         // and holding cleans.
@@ -190,8 +207,7 @@ describe("a guest given room 3", () => {
   })
 
   it("settles in while one player cleans and the other makes up room 1", () => {
-    const story = new Story(["ann", "bob"])
-    const tracked = muddied(story.state)
+    const story = storyWithMudInHall(["ann", "bob"])
     story.play({
       *ann(me) {
         yield* promiseARoom(me)
@@ -199,8 +215,8 @@ describe("a guest given room 3", () => {
         expect(roomOf(story.state.players[1].place)).not.toBe("lobby")
         yield* giveFirstKey(me, story, ROOM_3)
         yield* me.waitUntil(
-          "there is more mud",
-          (state) => muddied(state) > tracked,
+          "there is mud in the hallway",
+          (state) => muddiedHall(state) > 0,
         )
         yield* me.cleanAllMud()
         yield* me.waitUntil("the guest has settled in", guestIs("stay"))

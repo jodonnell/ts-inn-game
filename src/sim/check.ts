@@ -321,7 +321,10 @@ export const stateOf = (
     wrong: orNull(isWrong),
     looked: whole(0, config.inspectSteps - 1),
     wet: isBoolean,
-    mudLeft: maybe(whole(1, config.outings.mudPatches)),
+    mudLeft: maybe(whole(1, config.mudPatches)),
+    hallMud: maybe(
+      whole(config.hallMud.along.from, config.hallMud.along.to - 1),
+    ),
     sinceMud: whole(0, config.mudEvery - 1),
     waited: orNull(whole(0, config.longWaitSteps)),
     unanswered: whole(0, MOST_STEPS),

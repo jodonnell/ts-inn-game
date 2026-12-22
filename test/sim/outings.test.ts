@@ -189,17 +189,21 @@ describe("a guest who goes out", () => {
     expect(during("goOut").some((state) => guestOf(state, id).wet)).toBe(false)
     expect(guestOf(during("comeBack")[0], id).wet).toBe(true)
     expect(during("out").at(-1)!.mud).toEqual([])
-    const { mud } = trip.at(-1)!
-    expect(mud).toHaveLength(outings.mudPatches)
+    // Few leave one more, in the hallway.
+    const mud = trip
+      .at(-1)!
+      .mud.filter((patch) => roomAt(world, patch) !== "hallway")
+    expect(mud).toHaveLength(CONFIG.mudPatches)
     // No more than one passes on the way to the first of it
     const inside = insideFrontDoor(world)!
     const [first] = mud
     const far = Math.hypot(first.x - inside.x, first.y - inside.y)
     expect(far).toBeLessThan(2 * CONFIG.mudEvery)
     for (const patch of mud) expect(roomAt(world, patch)).toBe("lobby")
-    // Their shoes are clean then.
-    const last = trip.find((state) => state.mud.length === mud.length)!
-    expect(guestOf(last, id).wet).toBe(false)
+    // Their shoes are clean then, and they are dry once they have been to bed.
+    const last = trip.find((state) => state.mud.includes(mud.at(-1)!))!
+    expect(guestOf(last, id)).not.toHaveProperty("mudLeft")
+    expect(guestOf(last, id).wet).toBe(true)
     expect(planIs(id, "comeBack")(last)).toBe(true)
   })
 

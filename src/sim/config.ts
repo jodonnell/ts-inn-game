@@ -113,8 +113,6 @@ export type Config = Readonly<{
     lasts: readonly TimeRange[]
     /** At least so many minutes before their bedtime they set off home. */
     homeBefore: number
-    /** How many patches of mud they leave who come back in the rain. */
-    mudPatches: number
   }>
   /** What is to be done in the room of who has gone out: see makingUp.ts. */
   makingUp: Readonly<{
@@ -210,10 +208,20 @@ export type Config = Readonly<{
   /** How many steps at the desk, in all, are a long wait for a guest. */
   longWaitSteps: number
   /**
-   * How far a wet guest walks between one patch of mud and the next. It must be
-   * at least `guestSpeed`, as they leave no more than one in a step.
+   * How far who comes in from the rain walks between one patch of mud in the
+   * lobby and the next. It must be at least `guestSpeed`, as they leave no more
+   * than one in a step.
    */
   mudEvery: number
+  /** How many patches of mud each of them leaves in the lobby. */
+  mudPatches: number
+  /** The one patch that few of them leave in the hallway as well: see mud.ts. */
+  hallMud: Readonly<{
+    /** One in so many does. */
+    oneIn: number
+    /** Where, in percent of their way along it: as likely in one spot as in another. */
+    along: TimeRange
+  }>
   /** The size of a patch of mud, and where it lies from the guest's feet. */
   mudPatch: Rect
   /**
@@ -398,8 +406,6 @@ export const CONFIG: Config = {
       { from: 6 * 60, to: 9 * 60 },
     ],
     homeBefore: 90,
-    // 9 tiles from the front door on
-    mudPatches: 7,
   },
   // One or two, besides the towels
   makingUp: { othersLeft: { from: 1, to: 3 } },
@@ -442,8 +448,10 @@ export const CONFIG: Config = {
   // 2 minutes. Fixing the leak and making up Room 5 first takes 70 seconds without
   // a pause, and 100 for someone new who stops to think all the time.
   longWaitSteps: 2400,
-  // 40 px
-  mudEvery: 4000,
+  // 60 px, so about 9 tiles in all
+  mudEvery: 6000,
+  mudPatches: 4,
+  hallMud: { oneIn: 8, along: { from: 10, to: 90 } },
   // 24 by 12 px
   mudPatch: { x: -1200, y: -800, width: 2400, height: 1200 },
   // Room 1 is the master bedroom

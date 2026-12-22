@@ -36,6 +36,9 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   off along the street.
 - **Guests walk round** what stands in a room, by the shortest way (`ways.ts`), and from the row at the desk to the front
   door as the carpet goes: along the desk, then up to the door.
+- **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
+  hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
+  in a doorway or in a guest room.
 - **Guests** share one set of rules (`guests.ts`). What sets one apart is their `personality`: numbers in
   `config.ts`, which the rules ask for through `personalities.ts`. A new kind of guest is a new entry there.
   Each has a day they check out (`checksOut`), counted from the day the game starts on, 0, and the day
@@ -44,8 +47,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   and the money there. Nobody pays before that, and each pays once. The bed is to be made as soon as they go down.
   On other days they may go out for a few hours or the day (`outings.ts`), decided as they wake, and are back well
   before bed. While one is `out` they are kept at the end of the street, where nothing sees them nor they anything,
-  and still have their room and key. Who comes back in the rain leaves a few patches of mud from the
-  front door on. Nobody goes while their room leaks, or is still to leak. The report doesn't wait for them.
+  and still have their room and key. Nobody goes while their room leaks, or is still to leak. The report doesn't wait
+  for them.
   As they shut their door behind them, with nobody else of the room in it, they leave it to be made up
   (`makingUp.ts`): the bed, the towels and a thing or two on the floor, each in one of its places in `rooms.ts`. Only
   what is put away can land there again. Coming back they look at it: a room with nothing left to do pleases them

@@ -1873,7 +1873,9 @@ describe("guests and keys in random play", () => {
     const arrive = (spot: number): Guest => {
       arrivals += 1
       const id = `guest-${arrivals}`
-      return { ...asking, id, place: spots[spot], wet: arrivals % 2 === 1 }
+      const wet = arrivals % 2 === 1
+      const rained = wet && { wet, mudLeft: CONFIG.mudPatches }
+      return { ...asking, id, place: spots[spot], ...rained }
     }
     const isAt = (spot: number) => (guest: Guest) =>
       guest.place.x === spots[spot].x && guest.place.y === spots[spot].y

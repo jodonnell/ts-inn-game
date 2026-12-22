@@ -33,15 +33,14 @@ it.each([
   const most = history.reduce((before, state) =>
     state.mud.length > before.mud.length ? state : before,
   )
-  // Most of it is mud, which a wet guest leaves all along the hallway, and
-  // through every doorway. A chat app takes a few times as much.
+  // A chat app takes a few times as much.
   for (const state of [history[0], most, history.at(-1)!])
     expect((await writeCode(state)).length).toBeLessThan(1800)
 })
 
 it("is so after two days on which nobody cleans or makes up a room", async () => {
   // Of 30 games, the one with the longest code
-  let state = createGame(innWorld, { seed: 105, players: ["p1", "p2"] })
+  let state = createGame(innWorld, { seed: 108, players: ["p1", "p2"] })
   const lengths: number[] = []
   let mostLying = 0
   while (minutesOf(state) < 2 * DAY) {

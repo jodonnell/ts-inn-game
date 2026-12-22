@@ -2,6 +2,7 @@ import { MINUTES_PER_DAY, minutesAt, playStepAt } from "./clock"
 import type { Config } from "./config"
 import { headOut } from "./days"
 import { isDripping, isUpForLeak } from "./leaks"
+import { soaked } from "./mud"
 import { dayOf, timeIn } from "./nights"
 import { randomBelow } from "./random"
 import { shared } from "./shared"
@@ -54,7 +55,10 @@ export const decideOnOuting = (
   return { outing, random: long.random }
 }
 
-type Around = Pick<GameState, "step" | "playFrom" | "guests" | "leaks">
+type Around = Pick<
+  GameState,
+  "step" | "playFrom" | "guests" | "leaks" | "random"
+>
 
 /** One who stays in, once it is time for them to go, if they still can. */
 const setOut = (
@@ -79,40 +83,49 @@ const setOut = (
   return isNeeded ? guest : headOut(guest, "goOut")
 }
 
+type Drawn = Readonly<{ guest: Guest; random: number }>
+
 /** One who is out. In the rain they get wet, and leave a little mud as they come in. */
 const comeHome = (
   guest: Guest,
   step: number,
   now: number,
   config: Config,
-): Guest => {
+  drawnBefore: number,
+): Drawn => {
+  const still = { guest, random: drawnBefore }
   const { busyUntil, outing, ...back } = guest
   if (busyUntil === undefined) {
     const until = Math.floor(now) + (outing?.lasts ?? 0)
     const latest = latestBack(guest.night, config)
-    return { ...back, busyUntil: Math.max(0, Math.min(until, latest)) }
+    const backBy = Math.max(0, Math.min(until, latest))
+    return { ...still, guest: { ...back, busyUntil: backBy } }
   }
-  if (now < busyUntil) return guest
-  const isRaining = stormStrengthAt(step, config) > 0
-  return {
-    ...{ ...back, plan: "comeBack", wet: isRaining },
-    ...(isRaining && { mudLeft: config.outings.mudPatches }),
-  }
+  if (now < busyUntil) return still
+  const home: Guest = { ...back, plan: "comeBack", wet: false }
+  if (stormStrengthAt(step, config) <= 0) return { ...still, guest: home }
+  const rained = soaked(config, drawnBefore)
+  return { guest: { ...home, ...rained.soaked }, random: rained.random }
 }
 
-/** The guests after a step, some of them on their way out, or back from there. */
+/**
+ * The guests after a step, some of them on their way out, or back from there, and
+ * the random numbers after those drawn for the mud they bring in.
+ */
 export const stepOutings = (
   around: Around,
   config: Config,
-): GameState["guests"] => {
+): Pick<GameState, "guests" | "random"> => {
   const { step: before, playFrom, guests } = around
   const step = playStepAt({ step: before + 1, playFrom })
   const now = minutesAt(step, config)
-  return shared(
-    guests,
-    guests.map((guest) => {
-      if (isOut(guest)) return comeHome(guest, step, now, config)
+  let { random } = around
+  const next = guests.map((guest) => {
+    if (!isOut(guest))
       return guest.plan === "stay" ? setOut(guest, around, now, config) : guest
-    }),
-  )
+    const drawn = comeHome(guest, step, now, config, random)
+    random = drawn.random
+    return drawn.guest
+  })
+  return { guests: shared(guests, next), random }
 }

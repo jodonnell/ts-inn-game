@@ -572,7 +572,10 @@ describe("stateOf", () => {
         ...withGuest({ plan: "wait", room: null, wrong: "bed" }),
       },
     ],
-    ["mud that should be there by now", withGuest({ sinceMud: 4000 })],
+    [
+      "mud that should be there by now",
+      withGuest({ sinceMud: CONFIG.mudEvery }),
+    ],
     [
       "a guest who has waited longer than is counted",
       withGuest({ waited: CONFIG.longWaitSteps + 1 }),
@@ -614,7 +617,11 @@ describe("stateOf", () => {
     ["a guest with no mud left to leave", withGuest({ mudLeft: 0 })],
     [
       "a guest with more mud to leave than anyone comes in with",
-      withGuest({ mudLeft: CONFIG.outings.mudPatches + 1 }),
+      withGuest({ mudLeft: CONFIG.mudPatches + 1 }),
+    ],
+    [
+      "a guest with mud for the hallway beyond its end",
+      withGuest({ hallMud: CONFIG.hallMud.along.to }),
     ],
     [
       "a guest who checks out of no room",

@@ -110,10 +110,8 @@ describe("a guest whose patience has run out", () => {
     expect(states.at(-1)!.doors).toEqual(start.doors)
   })
 
-  it("leaves mud in the lobby if they are wet, but none on the street", () => {
-    const { mud } = untilGone(start).at(-1)!
-    expect(mud.length).toBeGreaterThan(0)
-    for (const patch of mud) expect(roomAt(innWorld, patch)).toBe("lobby")
+  it("leaves no more mud on the way out", () => {
+    expect(untilGone(start).at(-1)!.mud).toEqual(start.mud)
   })
 
   it("can't be talked to or given a key any more", () => {

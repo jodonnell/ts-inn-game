@@ -19,11 +19,12 @@ import {
   type Around as Met,
 } from "./intruding"
 import { isUpForLeak, spotForLeak } from "./leaks"
+import { trackMud, type Walked } from "./mud"
 import { dayOf, restingAt } from "./nights"
 import { isOut } from "./outings"
 import { patienceOf } from "./personalities"
 import { shared } from "./shared"
-import type { GameState, Guest, Mud, Rising } from "./state"
+import type { GameState, Guest, Rising } from "./state"
 import { isAtFrontDesk, isTalkedTo } from "./talking"
 import { insideFrontDoor, roundThings, turnAtDesk } from "./ways"
 import { middleOf, placeOf, roomAt, type Place, type World } from "./world"
@@ -41,9 +42,6 @@ type Around = Pick<
   | "guests"
   | "mud"
 >
-
-/** A step of walking in one room: where it ended, and how far that was. */
-type Walked = Readonly<{ end: Place; distance: number }>
 
 /** Walks a step straight to another place in the same room. */
 export const walkTowards = (
@@ -154,13 +152,6 @@ const walkToGoal = (
   return { ...still, through: undefined, doors: shut }
 }
 
-const isGuestRoom = ({ guestRooms }: World, room: string) =>
-  Object.hasOwn(guestRooms, room)
-
-/** Out in the rain, mud on the ground is nothing to clean. */
-const isOutside = (world: World, room: string) =>
-  world.wayOut !== undefined && roomAt(world, world.wayOut) === room
-
 /**
  * Whether they walk in this step. Someone talking to them keeps them still, and
  * so does one who upsets them.
@@ -219,49 +210,6 @@ const inspect = (
   return looked < config.inspectSteps
     ? { ...guest, looked }
     : { ...guest, plan: "return", wrong, looked: 0 }
-}
-
-/** What it goes by which mud a wet guest leaves. */
-type Tracking = Pick<Guest, "id" | "place" | "sinceMud">
-
-/**
- * The patch a wet guest leaves in a step, if they have walked far enough since
- * their last. It lies around where their feet were at that distance.
- */
-const mudFrom = (
-  { id, place, sinceMud }: Tracking,
-  { end, distance }: Walked,
-  step: number,
-  { mudEvery, mudPatch }: Config,
-): Mud | null => {
-  if (sinceMud + distance < mudEvery) return null
-  const part = (mudEvery - sinceMud) / distance
-  return {
-    // A guest leaves at most one in a step.
-    id: `mud-${step}-${id}`,
-    ...{ width: mudPatch.width, height: mudPatch.height },
-    x: place.x + Math.round((end.x - place.x) * part) + mudPatch.x,
-    y: place.y + Math.round((end.y - place.y) * part) + mudPatch.y,
-    work: 0,
-  }
-}
-
-/**
- * What a step of walking makes of a wet guest: how far they have walked since
- * they last left mud, and the mud with any patch they leave.
- */
-export const trackMud = (
-  guest: Tracking,
-  walked: Walked,
-  mud: GameState["mud"],
-  step: number,
-  config: Config,
-): Pick<Guest, "sinceMud"> & Pick<GameState, "mud"> => {
-  const patch = mudFrom(guest, walked, step, config)
-  const sinceMud = guest.sinceMud + walked.distance
-  return patch
-    ? { sinceMud: sinceMud - config.mudEvery, mud: [...mud, patch] }
-    : { sinceMud, mud }
 }
 
 /**
@@ -370,15 +318,6 @@ const walkForLeak = (
   return { ...guest, place: walkTowards(place, next, config).end }
 }
 
-/** A guest who has left a patch of mud: their shoes are clean after their last. */
-const withLessMud = (guest: Guest): Guest => {
-  const { mudLeft, ...rest } = guest
-  if (mudLeft === undefined) return guest
-  return mudLeft > 1
-    ? { ...rest, mudLeft: mudLeft - 1 }
-    : { ...rest, wet: false }
-}
-
 /** What a guest does once they are where they were going. They leave for good. */
 const ARRIVED = {
   walk: "inspect",
@@ -438,21 +377,12 @@ const stepGuest = (
         doing: guest.doing === "toDesk" ? "working" : restingAt(guest, now),
       }),
   }
-  const opened = { ...changeTo(moved), doors }
-  const from = roomAt(world, guest.place)
-  if (!guest.wet || isGuestRoom(world, from) || isOutside(world, from)) {
-    return opened
-  }
-  const { sinceMud, mud } = trackMud(
-    guest,
-    walked,
-    state.mud,
-    state.step,
-    config,
+  const { mud } = state
+  const tracked = trackMud(
+    ...([world, guest, walked, { guest: moved, mud }] as const),
+    ...([state.step, config] as const),
   )
-  const tracked = { ...moved, sinceMud }
-  const after = mud === state.mud ? tracked : withLessMud(tracked)
-  return { ...opened, guests: changeTo(after).guests, mud }
+  return { ...changeTo(tracked.guest), mud: tracked.mud, doors }
 }
 
 /**
