@@ -258,6 +258,39 @@ describe("what else is only there to look at", () => {
     expect(count).toBeGreaterThan(colors.count / 4)
   })
 
+  it("has curtains with folds, whose hollows are darker than their ridges", () => {
+    const here = innWorld.rooms["room-2"]
+    const hanging = here.scenery.hanging
+      .filter(({ kind }) => kind === "curtains")
+      .slice(0, 1)
+    const only = { ...here, scenery: { ...NO_SCENERY, hanging } }
+    const { geometry } = meshOf(buildRoom(only, plain), "hangings")
+    const places = geometry.getAttribute("position")
+    const colors = geometry.getAttribute("color")
+    /** How far from the wall each colour of the cloth is, on average. */
+    const outs = new Map<string, number[]>()
+    const wall = hanging[0].y / TILE
+    for (let i = 0; i < places.count; i += 1) {
+      const color = [colors.getX(i), colors.getY(i), colors.getZ(i)].join()
+      const list = outs.get(color) ?? []
+      outs.set(color, [...list, places.getZ(i) - wall])
+    }
+    const [[cloth, ridges], ...others] = [...outs].sort(
+      ([, one], [, other]) => other.length - one.length,
+    )
+    const [r, g, b] = cloth.split(",").map(Number)
+    // The same colour, but darker
+    const hollows = others.find(([color]) => {
+      const [red, green, blue] = color.split(",").map(Number)
+      const by = red / r
+      return by < 0.9 && Math.hypot(green - by * g, blue - by * b) < 0.02
+    })
+    expect(hollows).toBeDefined()
+    const mean = (list: number[]) =>
+      list.reduce((sum, each) => sum + each, 0) / list.length
+    expect(mean(hollows![1])).toBeLessThan(mean(ridges))
+  })
+
   it("needs no shadows of what is flat on the walls", () => {
     const room = buildRoom(innWorld.rooms.hallway, plain)
     expect(meshOf(room, "hangings").castShadow).toBe(false)

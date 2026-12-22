@@ -18,6 +18,7 @@ import {
   type Corner3,
 } from "./shapes"
 import { jacket, noticeboard, shelf } from "./managerThings"
+import { shade } from "./bodies"
 import { GLASS, putOnWall } from "./wallThings"
 
 /*
@@ -382,6 +383,10 @@ const pole = (half: number, top: number) => [
   ),
 ]
 
+/** The colour of cloth in its folds: darker in the hollows, from -1 to 1. */
+const inFolds = (cloth: number, fold: number) =>
+  fold < -0.25 ? shade(cloth, 0.74) : cloth
+
 /** Two curtains on a brass rod, each held back by a band. */
 const curtains = (
   width: number,
@@ -405,7 +410,7 @@ const curtains = (
       const along = side === 1 ? 1 - u : u
       const x = half - 0.02 - along * wide * share
       const fold = Math.sin(along * folds * 2 * Math.PI)
-      const deep = 0.026 * Math.min(1, share * 1.3)
+      const deep = 0.034 * Math.min(1, share * 1.3)
       return [
         side * x,
         bottom + v * (top - bottom),
@@ -415,12 +420,21 @@ const curtains = (
     const bandAt = bottom + tie * (top - bottom)
     return [
       cover(
-        surface(folds * 5, 9, (u, v) => at(u, v), cloth),
+        surface(
+          folds * 6,
+          9,
+          (u, v) => at(u, v),
+          (u) =>
+            inFolds(
+              cloth,
+              Math.sin((side === 1 ? 1 - u : u) * folds * 2 * Math.PI),
+            ),
+        ),
         "plain",
         0.12,
       ),
       // The hem, and the band that holds it back
-      surface(folds * 5, 1, (u, v) => at(u, 0.02 + 0.05 * v, 0.003), trim),
+      surface(folds * 6, 1, (u, v) => at(u, 0.02 + 0.05 * v, 0.003), trim),
       surface(
         8,
         1,
@@ -458,7 +472,12 @@ const valance = (
   }
   return [
     cover(
-      surface(88, 2, (u, v) => at(u, v), cloth),
+      surface(
+        88,
+        2,
+        (u, v) => at(u, v),
+        (u) => inFolds(cloth, Math.sin(u * 22 * 2 * Math.PI)),
+      ),
       "plain",
       0.12,
     ),
