@@ -103,6 +103,15 @@ describe("says which inputs it has used", () => {
 })
 
 describe("after walking ahead of late inputs", () => {
+  it("runs on if they ran, but doesn't take a walk for that", () => {
+    const run = input({ moveX: 1, runs: true })
+    add(run)
+    expect(take(2)[1]).toEqual({ ...run, isLate: true })
+    queue.add(right, 2)
+    expect(take(1)).toEqual([right])
+    expect(queue.used()).toEqual({ input: 2, ahead: 0 })
+  })
+
   it("doesn't walk them again when they come", () => {
     add(right)
     expect(take(3)[2]).toEqual({ ...right, isLate: true })

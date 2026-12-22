@@ -45,7 +45,8 @@ export const goesOn = (before: PlayerInput, next: PlayerInput) =>
   next.interactHeld === before.interactHeld &&
   next.choice === null &&
   next.moveX === before.moveX &&
-  next.moveY === before.moveY
+  next.moveY === before.moveY &&
+  next.runs === before.runs
 
 const isWalking = ({ moveX, moveY }: PlayerInput) => moveX !== 0 || moveY !== 0
 

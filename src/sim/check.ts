@@ -169,6 +169,8 @@ export const stateOf = (
   const isPlayer = recordOf<Player>({
     id: isId,
     place: isPlace,
+    tired: maybe(whole(1, config.running.steps)),
+    puffs: maybe(whole(1, config.running.puffSteps)),
     workIn: maybe(whole(0, config.tapSteps)),
     talk: maybe(
       recordOf({

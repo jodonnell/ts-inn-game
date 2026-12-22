@@ -53,11 +53,12 @@ const numbers = () => {
   const { unitsPerTile, stepsPerSecond, tapSteps, inspectSteps } = CONFIG
   const { playerHalfSize, mudEvery, mudWorkSteps, mudPatch } = CONFIG
   const { longWaitSteps, reportSteps, closeSteps, answerSteps } = CONFIG
-  const { replySteps } = CONFIG
+  const { replySteps, running } = CONFIG
   return {
     ...{ unitsPerTile, stepsPerSecond, tapSteps, inspectSteps, longWaitSteps },
     ...{ playerHalfSize, mudEvery, mudWorkSteps, mudPatch },
     ...{ reportSteps, closeSteps, answerSteps, replySteps },
+    ...{ runningSteps: running.steps, puffSteps: running.puffSteps },
   }
 }
 
@@ -244,8 +245,10 @@ it("has a new version whenever older saves may not fit any more", () => {
       mudPatch: { height: 1200, width: 2400, x: -1200, y: -800 },
       mudWorkSteps: 40,
       playerHalfSize: 1600,
+      puffSteps: 50,
       replySteps: 30,
       reportSteps: 30,
+      runningSteps: 100,
       stepsPerSecond: 20,
       tapSteps: 5,
       unitsPerTile: 3200,

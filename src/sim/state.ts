@@ -8,6 +8,16 @@ export type Player = Readonly<{
   id: string
   place: Place
   /**
+   * How many steps of running they have yet to rest from. It is missing when
+   * they are well rested.
+   */
+  tired?: number
+  /**
+   * They are out of breath, and for how many steps they can't walk yet. It is
+   * missing when they aren't.
+   */
+  puffs?: number
+  /**
    * How many steps until holding interact works on jobs, or 0 if it already
    * does. While it is above 0, letting go taps. It is missing when interact is
    * up, and when its press has tapped: holding on then does nothing.
