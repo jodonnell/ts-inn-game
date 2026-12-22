@@ -67,6 +67,7 @@ const game = (places: Places, changes: Partial<GameState> = {}): GameState => {
     ...state,
     players: Object.entries(places).map(([id, place]) => ({ id, place })),
     guests: [],
+    mud: [],
     ...changes,
   }
 }

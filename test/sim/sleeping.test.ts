@@ -79,7 +79,7 @@ describe("guests who are asleep as a game starts", () => {
   })
 
   it("don't keep the report from coming, which isn't of their stay", () => {
-    const quiet = { ...game, guests: sleepers }
+    const quiet = { ...game, mud: [], guests: sleepers }
     for (const sleeper of sleepers) expect(stayOf(sleeper)).toBeNull()
     let state: GameState = quiet
     for (let i = 0; i < CONFIG.reportSteps; i += 1)
@@ -93,6 +93,7 @@ describe("guests who are asleep as a game starts", () => {
     const settled = { ...walkIn, plan: "stay", room: "room-5", place } as const
     let state: GameState = {
       ...game,
+      mud: [],
       guests: [...sleepers, { ...settled, waited: 0 }],
     }
     for (let i = 0; i < CONFIG.reportSteps; i += 1)
@@ -194,7 +195,7 @@ describe("a guest who has settled in", () => {
   })
 
   it("sleeps on, and still has their key, room and stay", () => {
-    let state: GameState = { ...inBed, report: 0 }
+    let state: GameState = { ...inBed, mud: [], report: 0 }
     for (let i = 0; i < 100; i += 1) state = tick(world, state, {})
     expect(guestIn(state)).toEqual(guestIn(inBed))
     expect(state.keys[room]).toEqual({ kind: "guest", id: walkIn.id })

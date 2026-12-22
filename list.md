@@ -17,7 +17,7 @@ All words are in English and Spanish.
 - [x] 3 **A guest keeps their key out of sight, and goes to bed.** A guest with a key isn't drawn carrying it; the
       rules still know they have it. Once the walk-in has settled in their room, they get into bed and sleep, drawn
       as the other sleepers are. Their stay, the report and being disturbed go on working.
-- [ ] 4 **Mud from the front door.** When the game starts, the walk-in has already tracked mud from the front door
+- [x] 4 **Mud from the front door.** When the game starts, the walk-in has already tracked mud from the front door
       to where they stand at the desk. It is ordinary mud, to be cleaned as any other.
 - [ ] 5 **Four people are staying.** One guest sleeps in each of Rooms 1 to 4 at the start, instead of one or two,
       each with a personality and a number of nights they stay. Three of the four check out the next day, the

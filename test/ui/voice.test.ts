@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { PLAYERS } from "@/src/session/seat"
-import { openingGuests } from "@/src/sim/opening"
+import { openingOf } from "@/src/sim/opening"
 import { innWorld } from "@/src/sim/rooms"
 import {
   BABBLE,
@@ -18,7 +18,7 @@ const pitchesOf = (kind: "guest" | "player", ids: readonly string[]) =>
 
 describe("each person's pitch", () => {
   it("is the same each time, from their id", () => {
-    const [first] = openingGuests(innWorld)
+    const [first] = openingOf(innWorld).guests
     expect(pitchOf({ kind: "guest", id: first.id })).toBe(
       pitchOf({ kind: "guest", id: first.id }),
     )

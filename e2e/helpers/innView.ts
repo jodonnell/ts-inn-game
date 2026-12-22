@@ -105,7 +105,7 @@ export const awayFrom = (
 ): SpacePoint =>
   facing === "south" ? { x, y, z: z + by } : { x: x + by, y, z }
 
-/** A still moment of the inn, with one player and nobody else. */
+/** A still moment of the inn, with one player, nobody else and clean floors. */
 export const momentAt = (
   hour: number,
   place: Place,
@@ -114,6 +114,7 @@ export const momentAt = (
   ...createGame(innWorld, { seed: 1, players: ["ann"] }),
   players: [{ id: "ann", place }],
   guests: [],
+  mud: [],
   step: stepAt(hour),
   ...changes,
 })

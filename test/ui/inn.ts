@@ -46,13 +46,16 @@ export const MUD = {
 
 type Someone = Omit<Player, "id">
 
-/** A new game with each player somewhere, changed as given. */
+/**
+ * A new game with each player somewhere, and clean floors, changed as given.
+ */
 export const gameWith = (
   players: Readonly<Record<string, Someone>>,
   change: Partial<GameState> = {},
 ): GameState => ({
   ...createGame(innWorld, { seed: 1, players: [] }),
   players: Object.entries(players).map(([id, player]) => ({ id, ...player })),
+  mud: [],
   ...change,
 })
 

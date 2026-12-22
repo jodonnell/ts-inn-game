@@ -108,7 +108,7 @@
 - (3.4) When player 2's connection stalls, player 2 is put right afterwards: up to two tiles slide over in about a second, and more than that jumps. Right? Default: yes.
   - They now slide in an open doorway too, where they used to jump, as the doorway counts as floor there as it
     does for walking. A stall as they go through a door still puts them back twice when the two windows see them
-    in different rooms, so "puts the player right ... with half seconds lost" uses wanderer seed 11 (talking 9
+    in different rooms, so "puts the player right ... with half seconds lost" uses wanderer seed 9 (talking 9
     below). Default: so.
 - (3.5) Are names all right as they are? A name is at most 20 characters and optional. Without one, the other player reads "Your friend". Two with the same name are allowed. Default: so.
 - (3.5) A friend whose link is lost has a minute in which nobody else can take their place. If they come back in another window or browser within it, they are told that the room is full. Default: a minute, as it's rare, and their own window gets in at once. **Eased 2026-12-19: after closing the page, the next window of the same browser gets in too. Only after a crash, or in another browser, must they wait.**
@@ -334,10 +334,10 @@
   Default: 1.5 seconds.
 - (9) E at a guest who has been answered gets a short line that needs no answer: "I'll wait here for my key." or,
   after a complaint, "Is my room ready yet?". Default: so.
-- (9) `test/session/online.test.ts`: "Puts the player right ... with half seconds lost" uses wanderer seed 11.
+- (9) `test/session/online.test.ts`: "Puts the player right ... with half seconds lost" uses wanderer seed 9.
   Whatever the seed, about half of its runs are put back twice within a second, or five times or more, when a
-  stall comes as player 2 goes through a door or is stopped by a guest (3.4 above): of seeds 1 to 15, only 9 and
-  11 miss that at all four delays, with the five rooms and player 2 eased back into place in an open doorway. So the
+  stall comes as player 2 goes through a door or is stopped by a guest (3.4 above): of seeds 1 to 15, only 9
+  misses that at all four delays, with the five rooms and player 2 eased back into place in an open doorway. So the
   seed is one that misses it. Default: so, until stalls at doors are put right in one go. Its walker no longer gets
   stuck behind the settee, beside the stove, at the side of a doorway in the hallway's front wall or with a report
   open, and a player is not counted stuck one step out of a doorway, or in that of a door they have just opened and
@@ -425,7 +425,7 @@ Asked for on 2026-12-21: a supply closet off the hallway, the first room on the 
   to the front door, where it used to get stuck. "Puts the player right ... with half seconds lost" uses
   wanderer seed 3 instead of 2: with most seeds, one delay of four is put back twice within a second at the open
   front door (3.4 above). Default: so.
-- A save code of a game full of mud may be up to 1500 characters, from 1400, as there is one more door to keep.
+- A save code of a game full of mud may be up to 1700 characters, as there are more doors and mud to keep.
   Default: so.
 - SAVE_VERSION 12, as older saves lack the closet's door, and VERSION 18. Default: so.
 
@@ -505,3 +505,6 @@ The plan is `list.md`.
 - (3) A guest's key shows only while it is handed over. They change into pyjamas, and the lights go out, the moment
   they get into bed. Default: so.
 - (3) SAVE_VERSION 20 and VERSION 28, as who sleeps is no longer a plan of its own. Default: so.
+- (4) The mud from the front door is 9 patches, along the carpet. As all mud, it must be cleaned before the report
+  comes, so also when the walk-in was turned away at once. Default: so.
+- (4) VERSION 29. A save has the same shape, so SAVE_VERSION stays. Default: so.

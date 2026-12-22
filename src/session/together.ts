@@ -24,8 +24,8 @@ export const PLAYERS = { 1: "p1", 2: "p2" } as const
 
 /**
  * With more than this still waiting for a slow network, new states aren't sent,
- * as they would only come later and later. A state takes about 500 bytes in a
- * new game, and more than all of this with much mud about.
+ * as they would only come later and later. A state takes more than all of
+ * this: some 3700 bytes in a new game.
  */
 const MOST_WAITING_BYTES = 2048
 

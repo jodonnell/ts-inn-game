@@ -352,7 +352,8 @@ describe("the lobby", () => {
     expect(x).toBeGreaterThan(front.x + front.width)
     // It opens onto the street, as other doors do.
     const inFront = { x: x + CONFIG.unitsPerTile, y: y + 3200 }
-    const state = createGame(innWorld, { seed: 1, players: ["ann"] })
+    const game = createGame(innWorld, { seed: 1, players: ["ann"] })
+    const state = { ...game, mud: [] }
     const ann = { id: "ann", place: inFront }
     expect(interactionsOf(innWorld, state, ann, CONFIG)).toEqual({
       tap: { kind: "door", door: doorOf("street").id, opens: true },

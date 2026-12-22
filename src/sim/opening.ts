@@ -1,6 +1,15 @@
 import { BED_SIDES, spotInBed } from "./beds"
-import type { Guest } from "./state"
-import { roomAt, type World } from "./world"
+import { CONFIG, type Config } from "./config"
+import { trackMud, walkTowards } from "./guests"
+import type { GameState, Guest } from "./state"
+import {
+  findRoom,
+  middleOf,
+  placeOf,
+  roomAt,
+  type Place,
+  type World,
+} from "./world"
 
 /** Those who have slept in their rooms all night, and still do. */
 const sleepersIn = ({ rooms, guestRooms }: World): readonly Guest[] =>
@@ -28,27 +37,75 @@ const sleepersIn = ({ rooms, guestRooms }: World): readonly Guest[] =>
   })
 
 /**
- * The guests who are there when a game starts: one walk-in, wet from the storm,
- * and whoever is asleep.
+ * The way in from the front door to the desk, from the middle of its doorway:
+ * into the room, and then along the desk, which straight on would lead through.
+ * There is none if no door leads from the desk's room to the street.
  */
-export const openingGuests = (world: World): readonly Guest[] => [
-  {
-    id: "soaked-guest",
-    personality: "ordinary",
-    place: world.desk,
-    plan: "wait",
-    room: null,
-    asked: false,
-    moved: false,
-    wrong: null,
-    looked: 0,
-    wet: true,
-    sinceMud: 0,
-    waited: null,
-    unanswered: 0,
-  },
-  ...sleepersIn(world),
-]
+const wayIn = (world: World): readonly Place[] => {
+  const { rooms, desk, wayOut } = world
+  const street = wayOut && findRoom(world, wayOut)
+  if (street === undefined) return []
+  const lobby = roomAt(world, desk)
+  const door = rooms[lobby].doors.find(({ to }) => to.room === street)
+  const back = rooms[street].doors.find(({ to }) => to.room === lobby)
+  if (!door?.doorway || !back) return []
+  const inside = placeOf(rooms, back.to)
+  return [middleOf(door.doorway), inside, { x: inside.x, y: desk.y }, desk]
+}
+
+/** One walk-in, wet from the storm, as they come to the desk. */
+const walkInAt = (place: Place): Guest => ({
+  id: "soaked-guest",
+  personality: "ordinary",
+  place,
+  plan: "wait",
+  room: null,
+  asked: false,
+  moved: false,
+  wrong: null,
+  looked: 0,
+  wet: true,
+  sinceMud: 0,
+  waited: null,
+  unanswered: 0,
+})
+
+/**
+ * The walk-in at the desk, and the mud from their way there. They walked it
+ * before the game's first step, so those steps count down from below zero, and
+ * no later mud has the id of any of it.
+ */
+const walkedIn = (
+  world: World,
+  config: Config,
+): Readonly<{ guest: Guest; mud: GameState["mud"] }> => {
+  const [start = world.desk, ...stops] = wayIn(world)
+  let guest = walkInAt(start)
+  let mud: GameState["mud"] = []
+  let step = -1
+  for (const stop of stops) {
+    while (guest.place.x !== stop.x || guest.place.y !== stop.y) {
+      const walked = walkTowards(guest.place, stop, config)
+      const tracked = trackMud(guest, walked, mud, step, config)
+      guest = { ...guest, place: walked.end, sinceMud: tracked.sinceMud }
+      mud = tracked.mud
+      step -= 1
+    }
+  }
+  return { guest, mud }
+}
+
+/**
+ * The guests who are there when a game starts, the walk-in and whoever is
+ * asleep, and the mud on the floor.
+ */
+export const openingOf = (
+  world: World,
+  config = CONFIG,
+): Pick<GameState, "guests" | "mud"> => {
+  const { guest, mud } = walkedIn(world, config)
+  return { guests: [guest, ...sleepersIn(world)], mud }
+}
 
 /**
  * Whether the bell is heard in a room: in the lobby, where the desk is, and

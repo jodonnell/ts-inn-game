@@ -1,6 +1,6 @@
 import type { PersonalityId } from "./config"
 import type { ChoiceId, LineId } from "./dialogue"
-import { openingGuests } from "./opening"
+import { openingOf } from "./opening"
 import { seedRandom } from "./random"
 import type { Stay } from "./stays"
 import type { Place, Rect, World } from "./world"
@@ -257,8 +257,8 @@ export type GameOptions = Readonly<{
 }>
 
 /**
- * A new game, with a guest waiting. Each player has a place of their own to
- * start at, unless there are more players than places.
+ * A new game, with a guest waiting, and their mud on the floor. Each player has
+ * a place of their own to start at, unless there are more players than places.
  */
 export const createGame = (
   world: World,
@@ -268,7 +268,7 @@ export const createGame = (
   if (new Set(players).size < players.length) {
     throw new Error(`Two players have the same id: ${players.join(", ")}`)
   }
-  const guests = openingGuests(world)
+  const { guests, mud } = openingOf(world)
   /** The first of those who have a room has its key. */
   const holderOf = (room: string): KeyHolder => {
     const guest = guests.find((each) => each.room === room)
@@ -309,7 +309,7 @@ export const createGame = (
         room.doors.map(({ id }) => [id, false]),
       ),
     ),
-    mud: [],
+    mud,
     guests,
     payments: [],
     report: 0,

@@ -111,7 +111,8 @@ export const playTogether = (world?: World) => {
       yield* me.goTo(doorTo("hallway"))
       for (let i = 0; i < 100; i += 1) yield { ...NO_INPUT, away: "briefly" }
       yield { ...NO_INPUT, away: "forGood" }
-      yield* me.waitUntil("there is mud", ({ mud }) => mud.length > 0)
+      // Not before, or the guest would complain to him as he cleans by the desk
+      yield* me.waitUntil("the guest has settled in", planIs("stay"))
       yield* me.cleanAllMud()
     },
   })

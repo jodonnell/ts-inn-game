@@ -12,7 +12,7 @@ import type { GameState, Guest } from "@/src/sim/state"
 import { stayOf } from "@/src/sim/stays"
 import { toldTo } from "@/src/sim/talking"
 import { tick } from "@/src/sim/tick"
-import { roomAt, type Place } from "@/src/sim/world"
+import { middleOf, roomAt, type Place } from "@/src/sim/world"
 import {
   aBin,
   both,
@@ -66,6 +66,10 @@ const ALL_HUNG = Object.fromEntries(
 /** The bed is made, and nothing lies on the floor. */
 const isMadeUp = (state: GameState) =>
   state.fixtures["bed-1"].done && isAllPutAway(state)
+
+/** How much mud is on the lobby's floor. */
+const muddied = ({ mud }: GameState) =>
+  mud.filter((patch) => roomAt(innWorld, middleOf(patch)) === "lobby").length
 
 /** Nobody is in the middle of anything, and it can all happen again the same. */
 const expectNothingHalfDone = (story: Story) => {
@@ -149,12 +153,14 @@ describe("a guest given room 3", () => {
       weekday: "friday",
       day: 13,
     })
+    const tracked = muddied(story.state)
     story.play({
       *ann(me) {
         yield* promiseARoom(me)
         yield* giveFirstKey(me, story, ROOM_3)
         yield* me.waitUntil("the guest has settled in", guestIs("stay"))
-        expect(story.state.mud.length).toBeGreaterThan(0)
+        // They left more, all the way from the desk.
+        expect(muddied(story.state)).toBeGreaterThan(tracked)
 
         // Beside the door a tap opens it, which the guest shut behind them,
         // and holding cleans.
@@ -173,9 +179,12 @@ describe("a guest given room 3", () => {
         yield* me.goThroughDoorTo("hallway")
 
         yield* me.goTo(both(doorTo(ROOM_3), someMud))
+        const from = story.state.step
         yield* me.cleanAllMud()
-        // They came all the way from the desk.
-        expect(roomOf(me.self.place)).toBe("lobby")
+        const cleanedIn = story.history
+          .slice(from)
+          .map(({ players: [ann] }) => roomOf(ann.place))
+        expect(cleanedIn).toContain("lobby")
       },
     })
     expectGuestSettledIn(story, ROOM_3)
@@ -189,13 +198,17 @@ describe("a guest given room 3", () => {
 
   it("settles in while one player cleans and the other makes up room 1", () => {
     const story = new Story(["ann", "bob"])
+    const tracked = muddied(story.state)
     story.play({
       *ann(me) {
         yield* promiseARoom(me)
         // Bob went off to room 1 while they talked.
         expect(roomOf(story.state.players[1].place)).not.toBe("lobby")
         yield* giveFirstKey(me, story, ROOM_3)
-        yield* me.waitUntil("there is mud", ({ mud }) => mud.length > 0)
+        yield* me.waitUntil(
+          "there is more mud",
+          (state) => muddied(state) > tracked,
+        )
         yield* me.cleanAllMud()
         yield* me.waitUntil("the guest has settled in", guestIs("stay"))
         yield* me.cleanAllMud()
@@ -842,6 +855,7 @@ describe("a guest who is turned away", () => {
         yield* me.goThroughDoorTo(ROOM_1)
         yield* me.goThroughDoorTo("hallway")
         yield* refuse(me, story, "needsRoomAgain")
+        yield* me.cleanAllMud()
       },
     })
     expect(isMadeUp(story.state)).toBe(false)
@@ -857,6 +871,7 @@ describe("a guest who is turned away", () => {
           ({ keys }) => keys[ROOM_1] !== "rack",
         )
         yield* refuse(me, story)
+        yield* me.cleanAllMud()
       },
       *bob(me) {
         yield* me.goAndTap(hookOf(ROOM_1))

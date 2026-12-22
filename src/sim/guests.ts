@@ -25,7 +25,7 @@ type Around = Pick<
 type Walked = Readonly<{ end: Place; distance: number }>
 
 /** Walks a step straight to another place in the same room. */
-const walkTowards = (
+export const walkTowards = (
   from: Place,
   to: Place,
   { guestSpeed }: Config,
@@ -187,6 +187,24 @@ const mudFrom = (
 }
 
 /**
+ * What a step of walking makes of a wet guest: how far they have walked since
+ * they last left mud, and the mud with any patch they leave.
+ */
+export const trackMud = (
+  guest: Guest,
+  walked: Walked,
+  mud: GameState["mud"],
+  step: number,
+  config: Config,
+): Pick<Guest, "sinceMud"> & Pick<GameState, "mud"> => {
+  const patch = mudFrom(guest, walked, step, config)
+  const sinceMud = guest.sinceMud + walked.distance
+  return patch
+    ? { sinceMud: sinceMud - config.mudEvery, mud: [...mud, patch] }
+    : { sinceMud, mud }
+}
+
+/**
  * The guest, who may have waited at the desk for another step: for a room, or to
  * have a complaint settled. That counts from when somebody has first talked to
  * them, so the opening scene doesn't, and never while somebody does.
@@ -286,14 +304,14 @@ const stepGuest = (
   if (!guest.wet || isGuestRoom(world, from) || isOutside(world, from)) {
     return opened
   }
-  const patch = mudFrom(guest, walked, state.step, config)
-  const sinceMud =
-    guest.sinceMud + walked.distance - (patch ? config.mudEvery : 0)
-  return {
-    ...opened,
-    guests: changeTo({ ...moved, sinceMud }).guests,
-    mud: patch ? [...state.mud, patch] : state.mud,
-  }
+  const { sinceMud, mud } = trackMud(
+    guest,
+    walked,
+    state.mud,
+    state.step,
+    config,
+  )
+  return { ...opened, guests: changeTo({ ...moved, sinceMud }).guests, mud }
 }
 
 /**

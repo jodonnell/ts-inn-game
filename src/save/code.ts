@@ -24,7 +24,7 @@ const START = "INN1-"
 const ANY_START = /^INN[1-9]\d*-/
 
 /**
- * In characters, without spaces. A real code has less than a thousand. Browsers
+ * In characters, without spaces. A real code has less than two thousand. Browsers
  * unpack far ahead of who reads, so this is what bounds the memory it takes: what
  * this many unpack to is some 50 MB at most.
  */

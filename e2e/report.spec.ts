@@ -14,7 +14,7 @@ const [guest] = game.guests
  * tell.
  */
 const SAVED: GameState = {
-  ...{ ...game, step: 4000 },
+  ...{ ...game, step: 4000, mud: [] },
   litter: Object.fromEntries(
     Object.keys(game.litter).map((id) => [id, { kind: "putAway" }]),
   ),
