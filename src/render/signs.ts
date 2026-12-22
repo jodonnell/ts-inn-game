@@ -8,6 +8,8 @@ import { block, cover, cutout, type Corner } from "./shapes"
 
 const ENAMEL = 0xf8ecd2
 const INK = 0x35190f
+/** The towel on a sign: blue, to be seen on the enamel. */
+const TOWEL = { cloth: 0x3f86ad, stripe: 0xfdf9f0 }
 
 /** How thick the strokes of a letter are, if it is 1 tall. */
 const STROKE = 0.17
@@ -110,13 +112,8 @@ const LINE = 0.235
 /** What is free around them at least. */
 const MARGIN = { side: 0.08, end: 0.06 }
 
-/** A sign of enamel with a name on it, a word to a line. */
-export const nameSign = (
-  name: string,
-  { x, top, z, width, rim }: SignPlace,
-): BufferGeometry[] => {
-  const words = name.toUpperCase().split(" ")
-  const tall = words.length * LINE + 2 * MARGIN.end
+/** The enamel plate of a sign, this tall, with a rim. */
+const plateOf = ({ x, top, z, width, rim }: SignPlace, tall: number) => {
   const plate = (edge: number, depth: number, color: number) =>
     cover(
       block(
@@ -125,9 +122,37 @@ export const nameSign = (
       ),
       ...(["plain", 0.7] as const),
     )
+  return [plate(0, DEPTH - 0.015, rim), plate(RIM, DEPTH, ENAMEL)]
+}
+
+/** A sign with a towel on it, hanging over its rail, for any language. */
+export const towelSign = (place: SignPlace): BufferGeometry[] => {
+  const { x, top, z } = place
+  const tall = 3 * LINE + 2 * MARGIN.end
+  const on = (
+    [left, bottom, width, height]: readonly [number, number, number, number],
+    depth: number,
+    color: number,
+  ) =>
+    block(
+      { x: x + left, z: z + DEPTH, width, depth },
+      ...([top - tall + bottom, height, color, 0] as const),
+    )
   return [
-    plate(0, DEPTH - 0.015, rim),
-    plate(RIM, DEPTH, ENAMEL),
+    ...plateOf(place, tall),
+    on([-0.4, 0.66, 0.8, 0.05], 0.01, INK),
+    on([-0.27, 0.13, 0.54, 0.6], 0.02, TOWEL.cloth),
+    on([-0.27, 0.22, 0.54, 0.08], 0.025, TOWEL.stripe),
+  ]
+}
+
+/** A sign of enamel with a name on it, a word to a line. */
+export const nameSign = (name: string, place: SignPlace): BufferGeometry[] => {
+  const { x, top, z, width } = place
+  const words = name.toUpperCase().split(" ")
+  const tall = words.length * LINE + 2 * MARGIN.end
+  return [
+    ...plateOf(place, tall),
     ...words.flatMap((word, line) => {
       const { strokes, wide } = write(word)
       // The letters of a long word are narrower, and drawn with a finer brush.

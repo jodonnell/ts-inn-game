@@ -907,3 +907,61 @@ describe("the phone, in a state from outside", () => {
       expect(isTaken(each, world)).toBe(false)
   })
 })
+
+describe("towels from the closet, in a state from outside", () => {
+  const start = createGame(realInn, { seed: 1, players: ["ann", "bob"] })
+  const [one, two] = start.players
+  const { id } = start.guests.find(({ wasHere }) => wasHere)!
+  const late = stepsIn(CONFIG.towel.lateAfter, CONFIG)
+  const withThem = (change: Partial<Guest>): GameState => ({
+    ...{ ...start, step: late + 20 },
+    guests: start.guests.map((each) =>
+      each.id === id
+        ? { ...each, doing: "reading", calledOn: 0, ...change }
+        : each,
+    ),
+  })
+  const holding: GameState = {
+    ...start,
+    players: [{ ...one, towel: true }, two],
+  }
+  const isTaken = (data: unknown) => stateOf(copy(data), realInn) !== null
+  const wishFrom = (since: number) => ({ what: "towel", since }) as const
+
+  it("can be in hand, also of who is away, and wanted, late or not", () => {
+    for (const each of [
+      holding,
+      { ...start, players: [{ ...one, towel: true, away: true }, two] },
+      withThem({ wants: wishFrom(21) }),
+      withThem({ wants: wishFrom(20), lateTowel: true }),
+      // From an earlier day
+      withThem({ wants: wishFrom(21), lateTowel: true }),
+      withThem({ lateTowel: true }),
+    ])
+      expect(isTaken(each)).toBe(true)
+  })
+
+  it.each<[string, unknown]>([
+    ["no other word", { ...start, players: [{ ...one, towel: false }, two] }],
+    [
+      "one in full hands",
+      {
+        ...holding,
+        litter: { ...start.litter, "pillow-1": carried(one.id) },
+      },
+    ],
+    ["a wish that is late unknown", withThem({ wants: wishFrom(20) })],
+    [
+      "a wish of who never called",
+      withThem({ wants: wishFrom(21), calledOn: undefined }),
+    ],
+    [
+      "a late towel of who never called",
+      withThem({ lateTowel: true, calledOn: undefined }),
+    ],
+    [
+      "a wish of who goes down to check out",
+      withThem({ wants: wishFrom(21), doing: undefined, plan: "bringKey" }),
+    ],
+  ])("doesn't have %s", (_, data) => expect(isTaken(data)).toBe(false))
+})

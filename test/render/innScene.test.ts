@@ -750,6 +750,37 @@ describe("the inn's scene", () => {
     }
   })
 
+  it("shows on the door of a guest who wants a towel that they do, and not to come in", () => {
+    const { scene, show } = builtInn()
+    for (const room of Object.keys(innWorld.guestRooms)) {
+      const door = innWorld.rooms.hallway.doors.find(
+        ({ to }) => to.room === room,
+      )!
+      const leaf =
+        door.facing === "north"
+          ? signedLeafOf(scene, door.id)
+          : find(scene, `door ${door.id}`)
+      const sign = leaf.getObjectByName("wants a towel")!
+      expect(sign, room).toBeDefined()
+      scene.updateMatrixWorld()
+      const onSign = new Box3().setFromObject(sign).getCenter(new Vector3())
+      const guest: Guest = {
+        ...guestAt(innWorld.guestRooms[room].guestDestination),
+        ...{ room, plan: "stay" },
+      }
+      const wants = { what: "towel", since: 0 } as const
+      const withGuest = (change: Partial<Guest>) =>
+        game({ ann: hall }, { guests: [{ ...guest, ...change }] })
+      show(still(withGuest({ wants })), "ann")
+      expect(seenAt(scene, onSign), room).toBe("wants a towel")
+      // Also while they are out for a while
+      show(still(withGuest({ wants, plan: "out" })), "ann")
+      expect(seenAt(scene, onSign), room).toBe("wants a towel")
+      show(still(withGuest({})), "ann")
+      expect(seenAt(scene, onSign), room).toBe("do not disturb")
+    }
+  })
+
   it("takes away whoever has left the inn", () => {
     const state = game({ ann: hall }, { guests: [guestAt(hall)] })
     const { scene, show } = sceneOf(state)
@@ -1730,6 +1761,43 @@ describe("what players judge a room by", () => {
     show(still(game({ ann: room3, bob: room1 }, { bags: both })), "ann")
     expect(shownIn(scene)).not.toContain("bag-a")
     expect(shownIn(scene)).not.toContain("bag-b")
+  })
+
+  it("is a towel from the closet in the hand of each who has one", () => {
+    const { scene, show } = sceneOf(game({ ann: room1, bob: room1 }))
+    const shapes = new Set<BufferGeometry>()
+    scene.traverse((object) => {
+      if (object instanceof Mesh) shapes.add(object.geometry)
+    })
+    const isTowel = (name: string) => name.startsWith("towel of")
+    expect(shownIn(scene).filter(isTowel)).toEqual([])
+    const withTowels = (...ids: string[]) => {
+      const state = game({ ann: room1, bob: ids.length > 2 ? room3 : room1 })
+      return {
+        ...state,
+        players: state.players.map((player) =>
+          ids.includes(player.id)
+            ? { ...player, towel: true as const }
+            : player,
+        ),
+      }
+    }
+    show(still(withTowels("bob")), "ann")
+    expect(shownIn(scene).filter(isTowel)).toEqual(["towel of bob"])
+    show(later(still(withTowels("bob"))), "ann")
+    const held = spotOf(scene, "towel of bob").sub(spotOf(scene, "bob"))
+    expect(held.y).toBeGreaterThan(0.5)
+    expect(Math.hypot(held.x, held.z)).toBeLessThan(0.7)
+    expect((find(scene, "towel of bob") as Mesh).castShadow).toBe(false)
+    show(still(withTowels("ann", "bob")), "ann")
+    expect(shownIn(scene).filter(isTowel)).toHaveLength(2)
+    // Its shape was made with the inn, for the graphics card to have.
+    expect(shapes).toContain((find(scene, "towel of bob") as Mesh).geometry)
+    // Out of sight in another room
+    show(still(withTowels("ann", "bob", "elsewhere")), "ann")
+    expect(shownIn(scene).filter(isTowel)).toEqual(["towel of ann"])
+    show(still(game({ ann: room1, bob: room1 })), "ann")
+    expect(shownIn(scene).filter(isTowel)).toEqual([])
   })
 
   it("is the pillow back on its bed, made or not, once it is put back", () => {

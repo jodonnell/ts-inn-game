@@ -587,3 +587,11 @@ The plan is `list.md`.
 - (14) Nobody has heard the ring yet: `assets/sfx/ring.wav`. It is heard in the hallway and, softly, in the rooms.
   Default: as made.
 - (14) SAVE_VERSION 30 and VERSION 40, as calls and wishes are kept. Default: so.
+- (15) A towel is late 2 hours of the clock (75 seconds) after the guest asked, and costs 1 star, once a stay. From the
+  desk it takes 19 to 29 seconds to bring one. In time it earns nothing. Should it? Default: no.
+- (15) A card with a towel hangs on the door of whoever wants one, in place of "Do not disturb". Default: so.
+- (15) Who brings the towel doesn't disturb the guest. If they are asleep or out, it is laid on their bed. The noise of the
+  door can still wake them. Default: so.
+- (15) A towel from the closet can't be put down: it goes to a guest or back to the shelves. With one that nobody wants
+  any more in hand, nothing can be picked up, and no hint says why. Should it be put down like the rest? Default: no.
+- (15) SAVE_VERSION 31 and VERSION 41, as towels are kept. Default: so.

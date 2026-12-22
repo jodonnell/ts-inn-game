@@ -364,6 +364,14 @@ describe("what someone is seen doing", () => {
     })
   })
 
+  it("is holding a towel from the closet", () => {
+    const state = withPlayers(apart, apart)
+    const [ann, bob] = state.players
+    const held = { ...state, players: [ann, { ...bob, towel: true as const }] }
+    expect(deed(held, "player", "ann").holds).toBeNull()
+    expect(deed(held, "player", "bob").holds).toBe("towel")
+  })
+
   it("is holding a bag of rubbish", () => {
     const bags = { "bag-a": { kind: "carried", by: "ann" } } as const
     const state: GameState = { ...withPlayers(apart, apart), bags }

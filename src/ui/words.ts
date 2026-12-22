@@ -6,6 +6,7 @@ import type { Job } from "@/src/sim/jobs"
 import type { Wrong } from "@/src/sim/state"
 import type { Reason } from "@/src/sim/stays"
 import type { Carried, Lying, Rubbish } from "@/src/sim/litter"
+import type { TowelTap } from "@/src/sim/towels"
 import type { SaveProblem } from "@/src/save/format"
 import type { BringInProblem } from "@/src/session/menu"
 import type { RoomProblem } from "@/src/session/room"
@@ -25,6 +26,7 @@ export type TapHint =
         | "dump"
         | "hangBack"
         | "answerPhone"
+        | TowelTap["kind"]
     }>
   | Readonly<{
       kind: AboutRoom
@@ -370,6 +372,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
         "Could I get an extra towel?",
       ],
       thanksForTowel: ["Thank you!", "Bye."],
+      getsTowel: ["Oh, the towel!", "Thank you so much."],
+      getsTowelLate: ["Oh, the towel.", "I'd nearly given up on it."],
     },
     complaint: {
       bed: [
@@ -421,6 +425,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       ignored: "You walked off while they were talking to you.",
       sawBag: "They saw a bag of rubbish.",
       leak: "The ceiling of their room leaked.",
+      lateTowel: "The towel they asked for came late, or not at all.",
     },
     stars: "{{stars}} out of 5 stars",
     checkedOut: "Room {{room}} checked out: {{amount}}, {{stars}} of 5 stars",
@@ -438,6 +443,10 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       takeOut: "Take out the bag",
       dump: "Throw the bag in the big bin",
       hangBack: "Hang the towels back",
+      takeTowel: "Take a towel",
+      returnTowel: "Put the towel back",
+      giveTowel: "Hand over the towel",
+      leaveTowel: "Leave the towel on the bed",
     },
     tapMaster: {
       giveKey: "Give the Room {{room}} key, for the master bedroom",
@@ -773,6 +782,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
         "¿Podría traerme otra toalla?",
       ],
       thanksForTowel: ["¡Muchas gracias!", "Hasta luego."],
+      getsTowel: ["¡Ah, la toalla!", "Muchísimas gracias."],
+      getsTowelLate: ["Ah, la toalla.", "Ya casi ni la esperaba."],
     },
     complaint: {
       bed: [
@@ -824,6 +835,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       ignored: "Te fuiste mientras te estaba hablando.",
       sawBag: "Vio una bolsa de basura.",
       leak: "Había una gotera en su habitación.",
+      lateTowel: "La toalla que pidió llegó tarde o no llegó.",
     },
     stars: "{{stars}} de 5 estrellas",
     checkedOut:
@@ -844,6 +856,10 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       takeOut: "Sacar la bolsa",
       dump: "Tirar la bolsa al contenedor",
       hangBack: "Colgar las toallas en el toallero",
+      takeTowel: "Tomar una toalla",
+      returnTowel: "Devolver la toalla a su sitio",
+      giveTowel: "Entregar la toalla",
+      leaveTowel: "Dejar la toalla en la cama",
     },
     tapMaster: {
       giveKey: "Dar la llave de la habitación {{room}}, la principal",

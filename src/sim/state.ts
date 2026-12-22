@@ -44,6 +44,11 @@ export type Player = Readonly<{
   reads?: number
   /** They have asked to skip the opening scene. It is missing once it is over. */
   skips?: true
+  /**
+   * They have a towel from the supply closet in their hand: see towels.ts. It is
+   * missing when they don't.
+   */
+  towel?: true
   /** Their window is gone: see away.ts. It is missing while they are there. */
   away?: true
 }>
@@ -210,10 +215,15 @@ export type Guest = Readonly<{
    */
   outing?: Outing
   /**
-   * What they have asked for on the phone, until they check out: see phone.ts. It
-   * is missing if there is nothing.
+   * What they have asked for on the phone, until somebody brings it or they go down
+   * to check out: see phone.ts and towels.ts. It is missing if there is nothing.
    */
   wants?: Wish
+  /**
+   * A towel they asked for took too long, or never came. It is missing until then,
+   * and stays, also once they have got it.
+   */
+  lateTowel?: true
   /**
    * The last day on which they got through on the phone, or gave up on it, counted
    * as `cameOn` is. They don't call again on that day. It is missing until then.

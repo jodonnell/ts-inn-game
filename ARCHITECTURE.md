@@ -64,8 +64,15 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   A guest on their way through the inn who comes near a player says something that fits how they feel, or hums a tune
   (`passingBy.ts`), once on each walk and without stopping.
   By day one who is up in their room may ring the phone at the front desk (`phone.ts`). Whoever takes the call is told
-  what they want, which the guest keeps as `wants` until they check out. If nobody does, or hangs up before that,
-  they try again a few times that day. It has random numbers of its own, so calls change nothing else that is drawn.
+  what they want, which the guest keeps as `wants` until somebody brings it or they go down to check out. If nobody
+  does, or hangs up before that, they try again a few times that day. It has random numbers of its own, so calls
+  change nothing else that is drawn.
+  What they want is a towel (`towels.ts`). Any player takes one from the shelves of the supply closet, which never run
+  out, and gives it to them in their room, or lays it on their bed, also while they sleep or are out. It is only ever
+  in a player's hand (`towel`), in place of anything else but a key, and never on a floor: it goes to the guest or back
+  to the shelves, or is gone with a player who leaves for good. Who comes in with it doesn't disturb them. If it takes
+  longer than two hours or never comes, that costs them happiness once (`lateTowel`). A card with a towel hangs on
+  their door for as long as they want it, in place of the one not to disturb.
   Each has a happiness (`happinessOf` in `stays.ts`), worked out from what the state keeps of what happened to
   them, and the stars of their stay come from it. What moves it is one list there. The report only tells of the
   walk-in: the others `wasHere` when the game started. It says what the walk-in is to pay, and doesn't come any more

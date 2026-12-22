@@ -55,7 +55,7 @@ const numbers = () => {
   const { playerHalfSize, mudEvery, mudWorkSteps, mudPatch } = CONFIG
   const { longWaitSteps, reportSteps, closeSteps, answerSteps } = CONFIG
   const { replySteps, personalities, running, backToSleepMinutes } = CONFIG
-  const { riseSteps, leak, phone } = CONFIG
+  const { riseSteps, leak, phone, towel } = CONFIG
   const patience = Object.entries(personalities).map(([id, each]) => [
     id,
     each.patience,
@@ -69,6 +69,7 @@ const numbers = () => {
     ...{ leakWorkSteps: leak.workSteps, leakCostsMore: leak.costsMoreAfter },
     ...{ runningSteps: running.steps, puffSteps: running.puffSteps },
     ...{ phoneRings: phone.ringMinutes, phoneTries: phone.tries },
+    towelLateAfter: towel.lateAfter,
   }
 }
 
@@ -130,6 +131,7 @@ const SHAPE = [
   "guests[].doing.then: string",
   "guests[].doing: string",
   "guests[].id: string",
+  "guests[].lateTowel: boolean",
   "guests[].looked: number",
   "guests[].moved: boolean",
   "guests[].mudLeft: number",
@@ -226,6 +228,7 @@ const SHAPE = [
   "players[].talk.guest: string",
   "players[].talk.line: string",
   "players[].talk.since: number",
+  "players[].towel: boolean",
   "players[].workIn: number",
   "random: number",
   "report.stay.reasons[]: string",
@@ -274,8 +277,16 @@ it("has a new version whenever older saves may not fit any more", () => {
     ({ guests }) => guests.some(({ wants }) => wants !== undefined),
     { latest: 2 * DAY },
   )
+  // Who took it has a towel in hand, but it is late by the time they bring it.
+  const known = called.at(-1)!
+  const late = until(
+    innWorld,
+    { ...known, players: [{ ...known.players[0], towel: true }] },
+    ({ guests }) => guests.some(({ lateTowel }) => lateTowel),
+    { latest: 2 * DAY },
+  ).at(-1)!
   const states = [
-    ...[ringing, called[0], called.at(-1)!],
+    ...[ringing, called[0], known, late],
     ...[askedToSkip(), ...playTogether().history],
     ...[...morning, ...outing].filter((_, i) => i % 10 === 0),
     ...[morning.at(-1)!, outing.at(-1)!],
@@ -299,7 +310,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 30,
+    version: 31,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -323,6 +334,8 @@ it("has a new version whenever older saves may not fit any more", () => {
       "complaintAgain",
       "getOut",
       "getOutAgain",
+      "getsTowel",
+      "getsTowelLate",
       "givesUp",
       "goodbye",
       "goodbyeHappy",
@@ -373,6 +386,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       runningSteps: 100,
       stepsPerSecond: 20,
       tapSteps: 5,
+      towelLateAfter: 120,
       unitsPerTile: 3200,
     },
     plans: [

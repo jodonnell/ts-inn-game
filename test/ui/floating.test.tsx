@@ -154,6 +154,7 @@ describe("a mark over what E would act on", () => {
     expect(MARK_HEIGHTS.mud).toBeLessThan(MARK_HEIGHTS.bed)
     expect(MARK_HEIGHTS.leak).toBeLessThan(MARK_HEIGHTS.bed)
     expect(MARK_HEIGHTS.coffee).toBeGreaterThan(MARK_HEIGHTS.bed)
+    expect(MARK_HEIGHTS.shelves).toBeGreaterThan(MARK_HEIGHTS.coffee)
   })
 
   it("is just over the hook a key hangs on", () => {

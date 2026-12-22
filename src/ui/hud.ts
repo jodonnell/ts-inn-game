@@ -18,6 +18,7 @@ import {
   type Told,
 } from "@/src/sim/talking"
 import type { ChoiceId, LineId } from "@/src/sim/dialogue"
+import { shelvesIn } from "@/src/sim/towels"
 import { middleOf, roomAt, type Rect, type World } from "@/src/sim/world"
 import type { Pictures } from "./pictures"
 import type {
@@ -272,7 +273,15 @@ const reportFor = (
 export type Mark =
   | Readonly<{ kind: "guest"; id: string }>
   | Readonly<{
-      kind: "door" | "hook" | "litter" | "bin" | "rail" | "phone" | Job["type"]
+      kind:
+        | "door"
+        | "hook"
+        | "litter"
+        | "bin"
+        | "rail"
+        | "phone"
+        | "shelves"
+        | Job["type"]
       id: string
       area: Rect
     }>
@@ -296,7 +305,8 @@ const tapMarkOf = (
   switch (tap.kind) {
     case "putDown":
       return null
-    case "putBack": {
+    case "putBack":
+    case "leaveTowel": {
       const bed = here.fixtures.find(({ id }) => id === tap.bed)!
       return { kind: "bed", id: bed.id, area: areaOf(bed) }
     }
@@ -312,7 +322,13 @@ const tapMarkOf = (
     case "hangBack":
       return { kind: "rail", id: room, area: areaOf(here.rail!) }
     case "talk":
+    case "giveTowel":
       return { kind: "guest", id: tap.guest }
+    case "takeTowel":
+    case "returnTowel": {
+      const [shelves] = shelvesIn(world, room, player)
+      return { kind: "shelves", id: room, area: areaOf(shelves) }
+    }
     case "answerPhone":
       return { kind: "phone", id: "phone", area: areaOf(world.phone!) }
     case "door": {
@@ -406,6 +422,10 @@ const hintFor = (
     case "dump":
     case "hangBack":
     case "answerPhone":
+    case "takeTowel":
+    case "returnTowel":
+    case "giveTowel":
+    case "leaveTowel":
       return { kind: tap.kind }
     default:
       return { kind: tap.kind, ...named(tap.room) }

@@ -42,7 +42,7 @@ export type Outcome = Readonly<{
 }>
 
 /** What a guest can be reached by: a square standing on their feet. */
-const bodyOf = ({ place }: Guest, { guestSize }: Config): Rect => ({
+export const bodyOf = ({ place }: Guest, { guestSize }: Config): Rect => ({
   x: place.x - guestSize / 2,
   y: place.y - guestSize,
   width: guestSize,

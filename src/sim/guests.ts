@@ -496,7 +496,7 @@ export const stepGuests = (
  * The guests after players have moved, each disturbed if someone came into
  * their room once they had settled in. Who was already there, such as from
  * making the bed while they looked, doesn't disturb them, nor does anyone while
- * they are up for a leak.
+ * they are up for a leak, or who brings a towel that they want.
  */
 export const disturbGuests = (
   world: World,
@@ -504,10 +504,11 @@ export const disturbGuests = (
   after: GameState["players"],
   guests: GameState["guests"],
 ): GameState["guests"] => {
-  const comers = (room: string) =>
+  const comers = (room: string, wantsTowel: boolean) =>
     after.some(
-      ({ id, place }) =>
+      ({ id, place, towel }) =>
         roomAt(world, place) === room &&
+        !(towel && wantsTowel) &&
         !before.some(
           (was) => was.id === id && roomAt(world, was.place) === room,
         ),
@@ -515,10 +516,12 @@ export const disturbGuests = (
   return shared(
     guests,
     guests.map((guest) => {
-      const { plan, room, disturbed, doing } = guest
+      const { plan, room, disturbed, doing, wants } = guest
       if (plan !== "stay" || disturbed || room === null) return guest
       if (isUpForLeak(doing)) return guest
-      return comers(room) ? { ...guest, disturbed: true } : guest
+      return comers(room, wants !== undefined)
+        ? { ...guest, disturbed: true }
+        : guest
     }),
   )
 }

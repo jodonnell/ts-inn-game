@@ -39,8 +39,8 @@ describe.each(LOCALES)("the words in %s", (locale) => {
       ...lineIds.map((id) => words.line(id, ABOUT)),
       ...choiceIds.map((id) => words.choice(id, OTHER)),
     ]
-    expect(all).toHaveLength(53)
-    expect(new Set(all).size).toBe(53)
+    expect(all).toHaveLength(55)
+    expect(new Set(all).size).toBe(55)
     // A missing one would show its key.
     for (const text of all) expect(text).toMatch(/^\S.+[.?!♪]$/)
   })
@@ -216,6 +216,20 @@ it("has a guest on the phone say which room they are in, and what they want", ()
   ])
 })
 
+it("has a guest who gets their towel glad of it, but less so if it is late", () => {
+  const said = LOCALES.flatMap((each) =>
+    (["getsTowel", "getsTowelLate"] as const).map((line) =>
+      createWords(each).line(line, ABOUT),
+    ),
+  )
+  expect(said).toEqual([
+    "Oh, the towel! Thank you so much.",
+    "Oh, the towel. I'd nearly given up on it.",
+    "¡Ah, la toalla! Muchísimas gracias.",
+    "Ah, la toalla. Ya casi ni la esperaba.",
+  ])
+})
+
 it("has a guest who has settled in speak of no key or money", () => {
   const said = LOCALES.map((each) => createWords(each).line("settledIn", ABOUT))
   expect(said).toEqual([
@@ -381,6 +395,20 @@ describe("the words of hints", () => {
     ])
   })
 
+  it("say what is done with a towel from the closet", () => {
+    const kinds = (
+      ["takeTowel", "returnTowel", "giveTowel", "leaveTowel"] as const
+    ).slice()
+    expect(kinds.map((kind) => en.tap({ kind }))).toEqual([
+      ...["Take a towel", "Put the towel back"],
+      ...["Hand over the towel", "Leave the towel on the bed"],
+    ])
+    expect(kinds.map((kind) => es.tap({ kind }))).toEqual([
+      ...["Tomar una toalla", "Devolver la toalla a su sitio"],
+      ...["Entregar la toalla", "Dejar la toalla en la cama"],
+    ])
+  })
+
   it("say the bag goes in the big bin in the street", () => {
     expect(en.tap({ kind: "dump" })).toBe("Throw the bag in the big bin")
     expect(es.tap({ kind: "dump" })).toBe("Tirar la bolsa al contenedor")
@@ -492,6 +520,9 @@ it("has every word in both languages, none of them the same", () => {
       words.tap({ kind: "dump" }),
       words.tap({ kind: "putDown", thing: "towels" }),
       words.tap({ kind: "hangBack" }),
+      ...(["takeTowel", "returnTowel", "giveTowel", "leaveTowel"] as const).map(
+        (kind) => words.tap({ kind }),
+      ),
       ...[0, 1, 2, 3, 4, 5, 6].map((days) => date(days * day)),
       ...[1, 2, 3].map((seasons) => date(seasons * 31 * day)),
     ]
@@ -549,6 +580,7 @@ describe.each([
       "You walked off while they were talking to you.",
       "They saw a bag of rubbish.",
       "The ceiling of their room leaked.",
+      "The towel they asked for came late, or not at all.",
     ],
     ["2 out of 5 stars", "1 out of 5 stars"],
     [
@@ -577,6 +609,7 @@ describe.each([
       "Te fuiste mientras te estaba hablando.",
       "Vio una bolsa de basura.",
       "Había una gotera en su habitación.",
+      "La toalla que pidió llegó tarde o no llegó.",
     ],
     ["2 de 5 estrellas", "1 de 5 estrellas"],
     [
@@ -603,7 +636,7 @@ describe.each([
       const all = [
         ...["couldChoose", "bed", "floor", "both"],
         ...["longWait", "disturbed", "woken", "ignored", "sawBag"],
-        "leak",
+        ...["leak", "lateTowel"],
       ] as const
       expect(all.map(words.reason)).toEqual(reasons)
       expect([2, 1].map(words.stars)).toEqual(stars)

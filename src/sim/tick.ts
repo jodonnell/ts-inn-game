@@ -40,6 +40,7 @@ import {
   type Outcome,
   type TalkTap,
 } from "./talking"
+import { stepTowels, tapTowel, type TowelTap } from "./towels"
 import { stepSleepers } from "./waking"
 import type { World } from "./world"
 
@@ -67,6 +68,7 @@ type Stepped = Readonly<{
     | KeyTap
     | TalkTap
     | LitterTap
+    | TowelTap
     | DoorTap
     | PhoneTap
     | Outcome
@@ -175,9 +177,15 @@ const settle = (
         // A full bin takes nothing.
         case "binFull":
           return current
+        case "takeTowel":
+        case "returnTowel":
+        case "giveTowel":
+        case "leaveTowel":
+          return tapTowel(world, current, did, player.id, step, config)
         case "door":
           return { ...current, doors: pressDoor(world, current, did, config) }
-        // They hang up their key, and put down what they carry.
+        // They hang up their key, and put down what they carry. A towel from the
+        // closet is gone with them: see away.ts.
         case "leave":
           return {
             ...current,
@@ -261,5 +269,7 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
   const passing = stepPassing(world, state, next, config)
   const all = { ...next, guests: passing }
   const phoned = stepPhone(world, state.phone, all, config)
-  return stepReport(world, { ...all, ...phoned }, config)
+  const calling = { ...all, ...phoned }
+  const wanting = stepTowels(calling, config)
+  return stepReport(world, { ...calling, guests: wanting }, config)
 }

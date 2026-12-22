@@ -50,7 +50,7 @@ All words are in English and Spanish.
       "This place is miserable" when unhappy, humming a nice tune when happy, and in between something plain.
 - [x] 14 **The phone at the front desk.** A phone stands on the desk. It rings now and then by day, for 5 to 10
       minutes, and E picks it up. It is a guest in their room: "I'm in Room 3, could I get an extra towel?"
-- [ ] 15 **Bringing the towel.** A player takes a towel from the shelves of the supply closet and brings it to the
+- [x] 15 **Bringing the towel.** A player takes a towel from the shelves of the supply closet and brings it to the
       guest who asked. If it takes longer than an hour or two, it costs that guest happiness.
 
 ## The list

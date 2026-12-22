@@ -35,6 +35,7 @@ import type {
   Wrong,
 } from "./state"
 import { isStayingOn, type Reason, type Stay } from "./stays"
+import { isLate } from "./towels"
 import {
   findRoom,
   middleOf,
@@ -150,6 +151,7 @@ const isReason = keyOf<Reason>({
     ignored: 0,
     sawBag: 0,
     leak: 0,
+    lateTowel: 0,
   },
 })
 
@@ -157,7 +159,7 @@ const isReason = keyOf<Reason>({
  * Whoever waits has no room yet, nor does who leaves without ever having had one.
  * Only who gave up on theirs comes back.
  * Only who is at the desk has an answer there, or none.
- * Who has asked for something has a room, and hasn't paid for it yet.
+ * Who has asked for something has called, and stays on in their room.
  * Who does something in their room stays there, and so does who was here from the start, for
  * whom nothing was wrong with it.
  * Nobody gets a room before somebody has talked to them.
@@ -165,7 +167,9 @@ const isReason = keyOf<Reason>({
 const isLikely = (guest: Guest) => {
   const { plan, room, wrong, waited, answer, wasHere, doing } = guest
   if (answer && !isAtFrontDesk(guest)) return false
-  if (guest.wants && (room === null || plan === "leave")) return false
+  if (guest.wants && !isStayingOn(guest)) return false
+  const hasAsked = guest.wants !== undefined || guest.lateTowel === true
+  if (hasAsked && (room === null || guest.calledOn === undefined)) return false
   if (plan === "wait" || (plan === "leave" && room === null))
     return room === null && wrong === null
   const isGoing = plan === "bringKey" || plan === "checkOut" || plan === "leave"
@@ -224,6 +228,7 @@ export const stateOf = (
     ),
     reads: maybe(whole(0, config.closeSteps)),
     skips: maybe(isTrue),
+    towel: maybe(isTrue),
     away: maybe(isTrue),
   })
 
@@ -272,6 +277,7 @@ export const stateOf = (
         since: whole(0, MOST_STEPS),
       }),
     ),
+    lateTowel: maybe(isTrue),
     calledOn: maybe(whole(0, MOST_DAYS)),
     woken: maybe(whole(1, MOST_STEPS)),
     wasHere: maybe(isTrue),
@@ -540,6 +546,11 @@ export const stateOf = (
       ({ wants, calledOn = 0 }) =>
         (wants === undefined || wants.since <= step) && calledOn <= today,
     ) &&
+    // It has cost them by the step on which it is late.
+    guests.every(
+      ({ wants, lateTowel }) =>
+        !wants || lateTowel === true || !isLate(wants, step, config),
+    ) &&
     day <= today &&
     callers.every((id) => ids.guest.has(id)) &&
     new Set(callers).size === callers.length &&
@@ -570,6 +581,7 @@ export const stateOf = (
     // Each carries one thing at a time.
     carriers.every((id) => ids.player.has(id)) &&
     new Set(carriers).size === carriers.length &&
+    !players.some(({ id, towel }) => towel && carriers.includes(id)) &&
     // They say what was wrong, so something must have been.
     players.every(
       ({ talk }) =>

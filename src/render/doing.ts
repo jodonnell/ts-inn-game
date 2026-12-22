@@ -24,7 +24,7 @@ export type Deed = Readonly<{
   towards: Point | null
   holdsKey: boolean
   /** What they carry besides a key, if anything. */
-  holds: Lying["kind"] | null
+  holds: Lying["kind"] | "towel" | null
   /** The middle of what they work on. */
   job: Point | null
 }>
@@ -170,6 +170,7 @@ export const deedOf = (
   const doing = player ? doneByPlayer(world, state, player, config) : STANDING
   const held = carriedBy(state, id)
   const holds = held === undefined ? null : kindOf(world, state, held)
+  if (player?.towel) return { ...doing, holdsKey, holds: "towel" }
   return { ...doing, holdsKey, holds }
 }
 

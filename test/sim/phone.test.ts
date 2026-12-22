@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { readSave, writeSave } from "@/src/save/format"
 import { stateOf } from "@/src/sim/check"
-import { payBill } from "@/src/sim/checkingOut"
 import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { DIALOGUE } from "@/src/sim/dialogue"
@@ -412,16 +411,14 @@ describe("a caller who is kept from it", () => {
     expect(cut.phone.calls).toEqual([])
   })
 
-  it("keeps their wish until they have checked out", () => {
+  it("keeps their wish until they go down to check out", () => {
     const wants = { what: "towel", since: 1 } as const
-    const start = withGuest(aboutToCall({ ann: APART }), {
-      ...{ wants, plan: "checkOut", doing: undefined, busyUntil: undefined },
-      place: world.desk,
-    })
+    const start = withGuest(aboutToCall({ ann: APART }), { wants })
     expect(guestOf(step(start)).wants).toEqual(wants)
-    const left = payBill(start, CALLER, null, start.step, CONFIG)
-    expect(guestOf(left).plan).toBe("leave")
-    expect(guestOf(left).wants).toBeUndefined()
+    const goes = withGuest(start, { doing: "toBed", checkOutAt: CALLS - 1 })
+    const going = guestOf(step(goes))
+    expect(going.plan).toBe("bringKey")
+    expect(going.wants).toBeUndefined()
   })
 })
 

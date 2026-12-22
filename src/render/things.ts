@@ -19,7 +19,7 @@ import {
   type Corner,
   type Corner3,
 } from "./shapes"
-import { nameSign } from "./signs"
+import { nameSign, towelSign } from "./signs"
 
 /*
  * What players use and look after, in a shape for each state it can be in. Beds
@@ -477,8 +477,16 @@ export const doorName = (
     }),
   )
 
-/** How much smaller the sign not to disturb is than one of a name. */
+/** How much smaller the cards that guests hang out are than a sign of a name. */
 const CARD_SCALE = 0.7
+/** Where one hangs, and how it is made there: see `doNotDisturbSign`. */
+const cardOn = (
+  { middle: x, wall }: Readonly<{ middle: number; wall: number }>,
+  parts: BufferGeometry[],
+) =>
+  join(parts)
+    .scale(CARD_SCALE, CARD_SCALE, CARD_SCALE)
+    .translate(x - 0.1, 0.9, wall + 0.055)
 
 /**
  * A card asking not to disturb, under the name on a door and clear of the knob,
@@ -486,12 +494,18 @@ const CARD_SCALE = 0.7
  * knob, which stands out towards whoever looks.
  */
 export const doNotDisturbSign = (
-  { middle: x, wall }: Readonly<{ middle: number; wall: number }>,
+  door: Readonly<{ middle: number; wall: number }>,
   words: string,
 ) =>
-  join(nameSign(words, { x: 0, top: 0, z: 0, width: 1.2, rim: 0xa8322a }))
-    .scale(CARD_SCALE, CARD_SCALE, CARD_SCALE)
-    .translate(x - 0.1, 0.9, wall + 0.055)
+  cardOn(
+    door,
+    nameSign(words, { x: 0, top: 0, z: 0, width: 1.2, rim: 0xa8322a }),
+  )
+
+/** The card that hangs there instead while they wait for a towel, with a blue rim. */
+export const wantsTowelSign = (
+  door: Readonly<{ middle: number; wall: number }>,
+) => cardOn(door, towelSign({ x: 0, top: 0, z: 0, width: 1.2, rim: 0x2c6484 }))
 
 /** A big brass key with a coloured tag, hanging from its middle, facing south. */
 export const keyShape = (color: number, label: string) => {

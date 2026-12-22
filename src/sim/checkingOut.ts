@@ -41,8 +41,8 @@ export const payBill = <
   const { keys, guests, payments } = state
   const guest = guests.find(({ id }) => id === guestId)
   if (guest?.plan !== "checkOut" || guest.room === null) return state
-  const { answer: _, wants: __, ...leaving } = guest
-  void [_, __]
+  const { answer: _, ...leaving } = guest
+  void _
   const { room } = guest
   const canTake =
     playerId !== null && keyCarriedBy(keys, playerId) === undefined
@@ -63,13 +63,18 @@ export const payBill = <
   }
 }
 
-/** Someone who stays, once it is time for them to go down. */
+/**
+ * Someone who stays, once it is time for them to go down. What they still want
+ * can't be brought any more then, and it is as if it had come too late.
+ */
 const goDown = (guest: Guest, now: number): Guest => {
   const { plan, checkOutAt } = guest
   if (plan !== "stay" || checkOutAt === undefined || now < checkOutAt)
     return guest
   const going = headOut(guest, "bringKey")
-  return going.plan === "bringKey" ? { ...going, unanswered: 0 } : going
+  if (going.plan !== "bringKey") return going
+  const { wants, ...left } = going
+  return { ...left, unanswered: 0, ...(wants && { lateTowel: true }) }
 }
 
 /**

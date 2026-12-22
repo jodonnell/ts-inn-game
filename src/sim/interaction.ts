@@ -16,10 +16,12 @@ import { phoneTapOf, type PhoneTap } from "./phone"
 import { nearest, nearestInReach } from "./reach"
 import type { GameState, Player } from "./state"
 import { isBehindCounter, talkTapsFrom, type TalkTap } from "./talking"
+import { bringTapOf, shelvesIn, type TowelTap } from "./towels"
 import { roomAt, type World } from "./world"
 
 /** What a tap would act on. */
-export type TapTarget = KeyTap | TalkTap | LitterTap | DoorTap | PhoneTap
+export type TapTarget =
+  KeyTap | TalkTap | LitterTap | TowelTap | DoorTap | PhoneTap
 
 /**
  * What interact would do for one player. A tap and a hold are answered apart,
@@ -41,16 +43,21 @@ const hooksFor = (world: World, state: GameState, { id, place }: Player) =>
 
 /**
  * The phone goes ahead of all else while it rings, as that is soon over, and
- * also behind the counter. Otherwise things on the floor do, also with a key in
- * hand: they are in hand after one press, so they never hide anything for long. With
- * something in hand, nothing on the floor is for a tap, and where it goes goes
- * ahead instead: a bed for the pillow, a rail for the towels, a bin for
- * rubbish, and the big bin in the street for a bag. A full bin does too,
- * though it takes nothing, so that nothing is put down beside it by mistake.
- * Then the rack goes ahead of guests, and doors come after them. What is in
- * hand is put down when there is nothing else to tap. Behind a counter a tap is
- * only for guests, whether or not there is one to talk to. So a press that
- * comes too late never does something else there.
+ * also behind the counter. There a tap is otherwise only for guests, whether or
+ * not there is one to talk to, so a press that comes too late never does
+ * something else.
+ *
+ * Then things on the floor go ahead, also with a key in hand: they are in hand
+ * after one press, so they never hide anything for long. With something in hand,
+ * nothing on the floor is for a tap, and where it goes goes ahead instead: a bed
+ * for the pillow, a rail for the towels, a bin for rubbish, the big bin in the
+ * street for a bag, and whoever wants it for a towel from the closet. A full bin
+ * does too, though it takes nothing, so that nothing is put down beside it by
+ * mistake.
+ *
+ * Then come the rack, guests, and doors with the shelves of the closet. What is
+ * in hand is put down when there is nothing else to tap, except a towel from the
+ * closet, which only goes to a guest or back.
  */
 const tapTarget = (
   world: World,
@@ -65,7 +72,10 @@ const tapTarget = (
   const guest = nearest(place, talkTapsFrom(world, state, place, config))
   if (isBehindCounter(world, place)) return guest?.tap ?? null
   const held = carriedBy(state, player.id)
-  if (held === undefined) {
+  if (player.towel) {
+    const bring = bringTapOf(world, state, place, config)
+    if (bring) return bring
+  } else if (held === undefined) {
     const lying = litterIn(world, state, room, config)
     const thing = nearestInReach(place, lying, config)
     if (thing) return { kind: "pickUp", id: thing.id }
@@ -85,8 +95,9 @@ const tapTarget = (
     const tap = doorTapOf(door, state, config)
     return tap ? [{ ...door, tap }] : []
   })
-  const door = nearestInReach(place, doors, config)?.tap
-  if (door) return door
+  const shelves = held === undefined ? shelvesIn(world, room, player) : []
+  const there = nearestInReach(place, [...doors, ...shelves], config)
+  if (there) return there.tap
   return held === undefined ? null : putDownTapOf(world, state, held)
 }
 

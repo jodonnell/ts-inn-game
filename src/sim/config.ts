@@ -142,6 +142,11 @@ export type Config = Readonly<{
       throughDoor: number
     }>
   }>
+  /** The towels that guests ask for on it: see towels.ts. */
+  towel: Readonly<{
+    /** From how many minutes of the clock after they asked one is late. */
+    lateAfter: number
+  }>
   /** How many steps a guest takes to get up from their bed or chair. */
   riseSteps: number
   /**
@@ -220,6 +225,8 @@ export type Config = Readonly<{
     sawBag: number
     /** A leak in their room, once for each time in `leak` that it lasted. */
     leak: number
+    /** A towel they asked for came late, or not at all. It counts once. */
+    lateTowel: number
     /** However it went, it is never worth less or more than these. */
     least: number
     most: number
@@ -381,6 +388,8 @@ export const CONFIG: Config = {
     // The furthest bed is 55 tiles away, behind two doors.
     heard: { allTiles: 10, noneTiles: 120, throughDoor: 0.7 },
   },
+  // 75 seconds
+  towel: { lateAfter: 120 },
   // 1.4 seconds
   riseSteps: 28,
   // About 6 seconds
@@ -422,6 +431,7 @@ export const CONFIG: Config = {
       ignored: -1,
       sawBag: -1,
       leak: -1,
+      lateTowel: -1,
     },
     ...{ least: 1, most: 5 },
   },

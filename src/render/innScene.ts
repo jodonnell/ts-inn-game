@@ -3,6 +3,7 @@ import {
   Group,
   Mesh,
   Scene,
+  type Material,
   type ShaderMaterial,
   SkinnedMesh,
   Vector3,
@@ -47,7 +48,7 @@ import { roomsInView } from "@/src/sim/doors"
 import { partsByWall, setsInView } from "./inView"
 import { createLights, shadeWindowLight } from "./lights"
 import { towelsOnRail } from "./bathroom"
-import { bagShape, litterShape, rubbishIn } from "./litter"
+import { bagShape, foldedTowel, litterShape, rubbishIn } from "./litter"
 import { openingAt } from "./opening"
 import { openLaptop, phoneInHand, screenShapes } from "./ornaments"
 import type { Quality } from "./quality"
@@ -74,6 +75,7 @@ import {
   mopHandle,
   mudPatch,
   puddle,
+  wantsTowelSign,
 } from "./things"
 import { buildWallThings } from "./wallThings"
 import { doorPlaces, isOnShared, sharedWalls } from "./walls"
@@ -597,6 +599,9 @@ export const createInnScene = (
     return bagShape({ x: -across / 2, z: -depth / 2, width: across, depth })
   })()
   const bags = new Map<string, Mesh>()
+  const towelShape = foldedTowel()
+  /** The towel from the closet of each player who has had one in hand. */
+  const towels = new Map<string, Mesh>()
 
   /**
    * Shows one thing or bag where it is. On a floor, by its room's light,
@@ -630,8 +635,9 @@ export const createInnScene = (
   }
 
   /**
-   * Everything that lay on a floor at first, and every bag, where it is. A bag
-   * gets a mesh when it is first seen, and loses it once it is gone.
+   * Everything that lay on a floor at first, every bag, and the towels in hand,
+   * where they are. A bag gets a mesh when it is first seen, and loses it once it
+   * is gone.
    */
   const showThings = (
     state: GameState,
@@ -654,6 +660,18 @@ export const createInnScene = (
         inn.add(mesh)
       }
       showThing(mesh, state.bags[id], config.bagSize, maps, own)
+    }
+    for (const mesh of towels.values()) mesh.visible = false
+    for (const { id: by, towel } of state.players) {
+      if (!towel) continue
+      let mesh = towels.get(by)
+      if (!mesh) {
+        mesh = meshOf(towelShape, `towel of ${by}`)
+        towels.set(by, mesh)
+        inn.add(mesh)
+      }
+      const inHand = { kind: "carried", by } as const
+      showThing(mesh, inHand, { width: 0, height: 0 }, maps, own)
     }
   }
 
@@ -727,8 +745,32 @@ export const createInnScene = (
     }
     return true
   }
-  /** The sign not to disturb on the door of each guest room, by its room. */
-  const cards: [string, Object3D][] = []
+  /**
+   * The cards on the door of each guest room: not to disturb, and that a towel is
+   * wanted.
+   */
+  const cards: Readonly<{
+    room: string
+    quiet: Object3D
+    towel: Object3D
+  }>[] = []
+  /** Hangs both on the leaf of a door, which they turn with. */
+  const hangCards = (
+    leaf: Object3D,
+    door: Readonly<{ room: string; middle: number; wall: number }>,
+    own: Material,
+  ) => {
+    const { x, z } = leaf.position
+    const [quiet, towel] = [
+      meshOf(doNotDisturbSign(door, doNotDisturb), "do not disturb", own),
+      meshOf(wantsTowelSign(door), "wants a towel", own),
+    ]
+    for (const card of [quiet, towel]) {
+      card.geometry.translate(-x, 0, -z)
+      leaf.add(card)
+    }
+    cards.push({ room: door.room, quiet, towel })
+  }
   for (const [map, inside] of Object.entries(world.rooms)) {
     // In the same order, the front door among them
     const places = doorPlaces(inside, config)
@@ -747,10 +789,7 @@ export const createInnScene = (
       const own = materialOf(map)
       const sign = frontDoorSign(at).translate(-x, 0, -z)
       leaf.add(meshOf(sign, "door signs", own))
-      const card = doNotDisturbSign(at, doNotDisturb).translate(-x, 0, -z)
-      const cardMesh = meshOf(card, "do not disturb", own)
-      leaf.add(cardMesh)
-      cards.push([door.room, cardMesh])
+      hangCards(leaf, at, own)
     }
     const doors = signed.filter(({ facing }) => facing === "south")
     if (doors.length === 0) continue
@@ -763,12 +802,9 @@ export const createInnScene = (
     for (const door of doors) {
       // On the leaf, which turns on its hinge
       const leaf = room.getObjectByName(`door ${door.id}`)!
-      const { x, z } = leaf.position
-      const card = doNotDisturbSign(door, doNotDisturb).translate(-x, 0, -z)
-      const cardMesh = meshOf(card, "do not disturb", materialOf(map))
-      leaf.add(cardMesh)
-      cards.push([door.room, cardMesh])
+      hangCards(leaf, door, materialOf(map))
       if (!door.name) continue
+      const { x, z } = leaf.position
       const sign = doorName(door, door.name).translate(-x, 0, -z)
       leaf.add(meshOf(sign, "name sign", materialOf(map)))
     }
@@ -882,7 +918,7 @@ export const createInnScene = (
   }
 
   // One that nothing may be using yet.
-  crowd.spares.add(meshOf(mudShape, "spare"))
+  crowd.spares.add(meshOf(mudShape, "spare"), meshOf(towelShape, "spare"))
 
   /**
    * Each guest room with its bathroom, which are dark while all who stay there
@@ -986,11 +1022,14 @@ export const createInnScene = (
       showPhone?.(frame, reducedMotion)
       showKeys(frame, map)
       showThings(current, shown, map)
-      for (const [room, card] of cards) {
-        card.visible = current.guests.some(
-          ({ plan, room: own, doing }) =>
-            plan === "stay" && own === room && !isUpForLeak(doing),
-        )
+      for (const { room, quiet, towel } of cards) {
+        const guests = current.guests.filter((guest) => guest.room === room)
+        towel.visible = guests.some(({ wants }) => wants !== undefined)
+        quiet.visible =
+          !towel.visible &&
+          guests.some(
+            ({ plan, doing }) => plan === "stay" && !isUpForLeak(doing),
+          )
       }
       const before = previous.players.find(({ id }) => id === playerId)
       return placeBetween(before?.place, viewer.place, ownAlpha)
