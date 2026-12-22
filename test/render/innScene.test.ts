@@ -34,7 +34,12 @@ import { lampSpots, openingOf } from "@/src/render/wallThings"
 import { CONFIG } from "@/src/sim/config"
 import { roomsInView } from "@/src/sim/doors"
 import { quietInn as innWorld } from "../quietInn"
-import { createGame, type GameState, type Mud } from "@/src/sim/state"
+import {
+  createGame,
+  type GameState,
+  type Guest,
+  type Mud,
+} from "@/src/sim/state"
 import { sceneStrikes, sceneTexts } from "@/src/sim/scene"
 import { strikesOf } from "@/src/sim/storm"
 import { isStuck } from "@/src/sim/walking"
@@ -1958,6 +1963,21 @@ describe("keys", () => {
       )
     }
     expect(handsWith({ kind: "guest", id: "gus" })).toEqual(handsWith("rack"))
+  })
+
+  it("are out again in the hand of a guest who checks out at the desk", () => {
+    const keys = {
+      ...ON_RACK,
+      "room-3": { kind: "guest", id: "gus" },
+    } as const
+    const seenWith = (plan: Guest["plan"]) => {
+      const guests = [{ ...guestAt(lobby), plan, room: "room-3" }]
+      const { scene, show } = sceneOf(game({ ann: lobby }, { keys, guests }))
+      show(later(still(game({ ann: lobby }, { keys, guests }))), "ann")
+      return shownIn(scene)
+    }
+    expect(seenWith("bringKey")).not.toContain(key)
+    expect(seenWith("checkOut")).toContain(key)
   })
 
   it.each(Object.keys(innWorld.rooms))(

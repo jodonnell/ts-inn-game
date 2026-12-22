@@ -54,6 +54,7 @@ const guestAt = (place: Place): Guest => ({
   ...{
     id: "guest",
     personality: "ordinary",
+    cameOn: 0,
     checksOut: 1,
     night: { from: 0, until: 11 * 60 },
     unanswered: 0,

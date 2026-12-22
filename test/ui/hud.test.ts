@@ -445,7 +445,6 @@ describe("a conversation", () => {
     {
       step: askedAt("complaint", 0),
       guests: [{ ...guest, ...back }],
-      payments: [{ guest: guest.id, room: "room-1", amount: 90 }],
     },
   )
 
@@ -482,37 +481,18 @@ describe("a conversation", () => {
   it("says what its guest complains of, and what another room would be", () => {
     expect(hudFor(complaining)?.told).toMatchObject({
       about: { wrong: "floor" },
-      other: { room: "2", back: 40 },
+      other: { room: "2" },
     })
   })
 
-  it("says what its guest got back for their last room, if anything", () => {
-    const { payments } = complaining
-    const gotBackAfter = (...amounts: number[]) => {
-      const more = amounts.map((amount) => ({ ...payments[0], amount }))
-      const state = { ...complaining, payments: [...payments, ...more] }
-      return hudFor(state)?.told?.about.gotBack
-    }
-    expect(gotBackAfter()).toBe(0)
-    expect(gotBackAfter(-40)).toBe(40)
-    expect(gotBackAfter(-40, 10)).toBe(0)
-    const other = { guest: "another", room: "room-1", amount: 90 }
-    const last = [...payments, { ...payments[0], amount: -40 }, other]
-    expect(
-      hudFor({ ...complaining, payments: last })?.told?.about.gotBack,
-    ).toBe(40)
-  })
-
-  it("says what its guest has paid, less what they got back", () => {
-    expect(hudFor(state)?.told?.about.paid).toBe(0)
-    const guest = "soaked-guest"
-    const payments = [
-      { guest, room: "room-1", amount: 90 },
-      { guest: "another", room: "room-1", amount: 90 },
-      { guest, room: "room-3", amount: -40 },
-    ]
-    expect(hudFor({ ...state, payments })?.told?.about.paid).toBe(50)
-    expect(hudFor({ ...state, payments }, "bob")?.told).toBeNull()
+  it("says what all the nights of its guest cost", () => {
+    const billOf = (change: Partial<Guest>) =>
+      hudFor({ ...state, guests: [{ ...guest, ...change }] })?.told?.about.bill
+    expect(billOf({})).toBe(0)
+    const nights = { cameOn: -1, checksOut: 1 }
+    const prices = CONFIG.roomPrices
+    expect(billOf({ ...nights, room: "room-1" })).toBe(2 * prices["room-1"])
+    expect(billOf({ ...nights, room: "room-3" })).toBe(2 * prices["room-3"])
   })
 
   it("is seen by others in the room, and nobody else", () => {
@@ -528,13 +508,13 @@ describe("a conversation", () => {
       by: { kind: "guest", id: "soaked-guest" },
       line: "needsRoom",
       since: talk.since,
-      about: { paid: 0, gotBack: 0, wrong: null },
+      about: { bill: 0, wrong: null },
     }
     expect(hudFor(state)?.saying).toEqual([said])
     expect(hudFor(state, "bob")?.saying).toEqual([said])
     expect(hudFor(state, "cat")?.saying).toEqual([])
     expect(hudFor(complaining)?.saying).toMatchObject([
-      { line: "complaint", about: { paid: 90, wrong: "floor" } },
+      { line: "complaint", about: { bill: 90, wrong: "floor" } },
     ])
   })
 
@@ -659,7 +639,7 @@ describe("an answer that a player gives", () => {
     expect(hudFor(open)?.saying).toEqual([answer])
   })
 
-  it("names the room it offers instead, and the money back", () => {
+  it("names the room it offers instead", () => {
     const back = { plan: "complain", room: "room-1", wrong: "floor" } as const
     const offered = gameWith(
       {
@@ -671,14 +651,13 @@ describe("an answer that a player gives", () => {
       },
       {
         guests: [{ ...guest, ...back }],
-        payments: [{ guest: guest.id, room: "room-1", amount: 90 }],
         step: since + 1,
       },
     )
     expect(hudFor(offered)?.saying).toContainEqual({
       ...answer,
       choice: "offerOther",
-      other: { room: "2", back: 40 },
+      other: { room: "2" },
     })
   })
 
@@ -704,7 +683,6 @@ describe("an answer that a player gives", () => {
       },
       {
         guests: [{ ...guest, plan: "complain", room: "room-1" }, pat],
-        payments: [{ guest: guest.id, room: "room-1", amount: 90 }],
         step: since + 3,
       },
     )
@@ -866,7 +844,7 @@ it("shows who else in the room is away, but not in the opening scene", () => {
 
 describe("the report", () => {
   const report = {
-    earned: 50,
+    toPay: 50,
     stay: { stars: 4, reasons: [] },
     undone: ["room-3", "room-1"],
   }
@@ -878,7 +856,7 @@ describe("the report", () => {
     )
     expect(hudFor(state)).toMatchObject({
       report: {
-        ...{ earned: 50, stay: report.stay },
+        ...{ toPay: 50, stay: report.stay },
         undone: [
           { room: "3", isMaster: false, price: 50 },
           { room: "1", isMaster: true, price: 90 },
@@ -893,5 +871,27 @@ describe("the report", () => {
       const state = gameWith({ ann: { place, reads: 0 } }, { report })
       expect(hudFor(state)).toMatchObject({ tap: null, hold: null })
     }
+  })
+})
+
+describe("the news of who has checked out", () => {
+  const payment = {
+    ...{ guest: "pat", room: "room-1", amount: 180 },
+    ...{ stars: 4, paidAt: 100 },
+  }
+  const at = (step: number) =>
+    hudFor(
+      gameWith(
+        { ann: { place: IN_HALLWAY }, bob: { place: IN_LOBBY } },
+        { payments: [payment], step },
+      ),
+      "bob",
+    )?.checkedOut
+
+  it("tells of the room, the money and the stars, for a while", () => {
+    const told = [{ room: "1", amount: 180, stars: 4 }]
+    expect(at(100)).toEqual(told)
+    expect(at(100 + 3 * CONFIG.stepsPerSecond)).toEqual(told)
+    expect(at(100 + 20 * CONFIG.stepsPerSecond)).toEqual([])
   })
 })

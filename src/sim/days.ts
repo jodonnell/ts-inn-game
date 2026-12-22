@@ -13,7 +13,7 @@ import type { World } from "./world"
  */
 
 /** Gets up from the bed or the chair, and then does this. */
-const getUp = (from: Rising["from"], then: Errand): Doing => ({
+export const getUp = (from: Rising["from"], then: Errand): Doing => ({
   ...{ rises: 0, from, then },
 })
 

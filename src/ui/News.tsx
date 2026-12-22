@@ -1,21 +1,27 @@
 import type { FriendNews } from "@/src/session/room"
 import { Code, CopyLink } from "./Invite"
-import type { Words } from "./words"
+import type { CheckedOut, Words } from "./words"
 
 type NewsProps = Readonly<{
   news: FriendNews | null
   /** The friend's name, or nothing. */
   friend: string
+  checkedOut: readonly CheckedOut[]
   words: Words
 }>
 
 /**
  * Tells the host in a corner that their friend is gone, and with what they or
- * somebody else can come in. It is there without any news too, or the first
- * wouldn't be read out.
+ * somebody else can come in, and everybody who has just checked out. It is there
+ * without any news too, or the first wouldn't be read out.
  */
-export const News = ({ news, friend, words }: NewsProps) => (
+export const News = ({ news, friend, checkedOut, words }: NewsProps) => (
   <div className="news" aria-live="polite">
+    {checkedOut.map((each) => (
+      <div key={each.room} className="note">
+        <p>{words.checkedOut(each)}</p>
+      </div>
+    ))}
     {news && (
       <div className="note">
         <p>{words.friend(news.kind, friend)}</p>

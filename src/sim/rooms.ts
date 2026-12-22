@@ -710,7 +710,7 @@ export const innPlan: InnPlan = {
       // desk.
       keySlot: { ...box(5, 3.5, 0.5, 0.5), room: "lobby", label: "1" },
       bathroom: "room-1-bathroom",
-      sleepers: [{ personality: "easygoing", checksOut: 1 }],
+      sleepers: [{ personality: "easygoing", cameOn: -1, checksOut: 1 }],
     },
     "room-2": {
       hallwayEntrance: { room: "hallway", marker: "room-2-door" },
@@ -719,7 +719,7 @@ export const innPlan: InnPlan = {
       atDesk: "at-desk",
       keySlot: { ...box(5.6, 3.5, 0.5, 0.5), room: "lobby", label: "2" },
       bathroom: "room-2-bathroom",
-      sleepers: [{ personality: "ordinary", checksOut: 3 }],
+      sleepers: [{ personality: "ordinary", cameOn: -1, checksOut: 3 }],
     },
     "room-3": {
       hallwayEntrance: { room: "hallway", marker: "room-3-door" },
@@ -728,7 +728,7 @@ export const innPlan: InnPlan = {
       atDesk: "at-desk",
       keySlot: { ...box(6.2, 3.5, 0.5, 0.5), room: "lobby", label: "3" },
       bathroom: "room-3-bathroom",
-      sleepers: [{ personality: "hurried", checksOut: 1 }],
+      sleepers: [{ personality: "hurried", cameOn: -1, checksOut: 1 }],
       // Past the foot of the bed and the rug: off the ways between the bed, the
       // desk and the door
       leak: { puddle: box(12, 12.5, 1.8, 1.1), before: "room-5" },
@@ -740,7 +740,7 @@ export const innPlan: InnPlan = {
       atDesk: "at-desk",
       keySlot: { ...box(6.8, 3.5, 0.5, 0.5), room: "lobby", label: "4" },
       bathroom: "room-4-bathroom",
-      sleepers: [{ personality: "ordinary", checksOut: 1 }],
+      sleepers: [{ personality: "ordinary", cameOn: -1, checksOut: 1 }],
     },
     "room-5": {
       hallwayEntrance: { room: "hallway", marker: "room-5-door" },

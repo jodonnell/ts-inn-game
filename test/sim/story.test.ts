@@ -52,14 +52,6 @@ const guestIs =
 
 const heldByGuest = { kind: "guest", id: "soaked-guest" }
 const heldBy = (id: string) => ({ kind: "player", id })
-const paidFor = (room: string) => [
-  { guest: "soaked-guest", room, amount: CONFIG.roomPrices[room] },
-]
-/** They paid for room 1, and then got back what room 3 costs less. */
-const PAID_AND_MOVED = [
-  ...paidFor(ROOM_1),
-  { guest: "soaked-guest", room: ROOM_3, amount: -40 },
-]
 /** Every key on the rack */
 const ALL_HUNG = Object.fromEntries(
   Object.keys(guestRooms).map((room) => [room, "rack"]),
@@ -85,6 +77,8 @@ const expectNothingHalfDone = (story: Story) => {
   for (const { work } of Object.values(state.fixtures)) expect(work).toBe(0)
   expect(state.fixtures["bed-3"].done).toBe(true)
   expect(state.mud).toEqual([])
+  // They pay as they check out.
+  expect(state.payments).toEqual([])
   expect(story.replay()).toEqual(state)
 }
 
@@ -138,10 +132,8 @@ function* answerComplaint(
 function* giveFirstKey(me: Person, story: Story, room: string): Script {
   yield* me.goAndTap(hookOf(room))
   expect(story.state.keys[room]).toEqual(heldBy(me.id))
-  expect(story.state.payments).toEqual([])
   yield* me.meetTheGuest()
   expect(story.state.keys[room]).toEqual(heldByGuest)
-  expect(story.state.payments).toEqual(paidFor(room))
   // They stay to say it.
   expect(guestIn(story.state).place).toEqual(desk)
   yield* me.hearOut("assigned")
@@ -190,7 +182,6 @@ describe("a guest given room 3", () => {
       },
     })
     expectGuestSettledIn(story, ROOM_3)
-    expect(story.state.payments).toEqual(paidFor(ROOM_3))
     expectNothingHalfDone(story)
     // Over an hour has gone by in the inn, on the same day.
     const { hour, day } = clockAt(story.state.step)
@@ -224,7 +215,6 @@ describe("a guest given room 3", () => {
       },
     })
     expectGuestSettledIn(story, ROOM_3)
-    expect(story.state.payments).toEqual(paidFor(ROOM_3))
     expect(isMadeUp(story.state)).toBe(true)
     expectNothingHalfDone(story)
   })
@@ -243,7 +233,6 @@ describe.each([ROOM_5, "room-2", "room-4"])("a guest given %s", (room) => {
       },
     })
     expectGuestSettledIn(story, room)
-    expect(story.state.payments).toEqual(paidFor(room))
     expectNothingHalfDone(story)
   })
 
@@ -275,7 +264,7 @@ describe("a guest given another room than they were offered", () => {
     ["offerMaster", ROOM_3],
     ["letThemChoose", ROOM_3],
     ["offerRoom5", ROOM_1],
-  ] as const)("takes it, and pays for it: %s, then %s", (offer, room) => {
+  ] as const)("takes it: %s, then %s", (offer, room) => {
     const story = new Story(["ann", "bob"])
     story.play({
       *ann(me) {
@@ -332,7 +321,6 @@ describe("a guest given room 1 before it is made up", () => {
     })
     expectGuestSettledIn(story, ROOM_3)
     expect(guestIn(story.state).moved).toBe(true)
-    expect(story.state.payments).toEqual(PAID_AND_MOVED)
     expect(isMadeUp(story.state)).toBe(true)
     expectNothingHalfDone(story)
   })
@@ -375,7 +363,6 @@ describe("a guest given room 1 before it is made up", () => {
       },
     })
     expectGuestSettledIn(story, ROOM_3)
-    expect(story.state.payments).toEqual(PAID_AND_MOVED)
     expect(isMadeUp(story.state)).toBe(true)
     expectNothingHalfDone(story)
   })
@@ -398,7 +385,6 @@ describe("a guest sent back to room 1 once it is made up", () => {
   const expectAllWell = (story: Story) => {
     expectGuestSettledIn(story, ROOM_1)
     expect(guestIn(story.state)).toMatchObject({ moved: false, wrong: "both" })
-    expect(story.state.payments).toEqual(paidFor(ROOM_1))
     expectNothingHalfDone(story)
   }
 
@@ -584,7 +570,6 @@ describe("a guest sent back to room 1 once it is made up", () => {
       ...{ plan: "complain", wrong: "floor", room: ROOM_1, place: desk },
     })
     expect(state.keys[ROOM_1]).toEqual(heldByGuest)
-    expect(state.payments).toEqual(paidFor(ROOM_1))
   })
 })
 
@@ -622,7 +607,6 @@ describe("a friend who never comes back", () => {
       },
     })
     expectGuestSettledIn(story, ROOM_3)
-    expect(story.state.payments).toEqual(PAID_AND_MOVED)
     expectNothingHalfDone(story)
   })
 })
@@ -646,7 +630,6 @@ describe("a guest given room 1 once it is made up", () => {
       },
     })
     expectGuestSettledIn(story, ROOM_1)
-    expect(story.state.payments).toEqual(paidFor(ROOM_1))
     expectNothingHalfDone(story)
   })
 
@@ -722,7 +705,6 @@ describe("a guest given room 1 once it is made up", () => {
     })
     expectGuestSettledIn(story, ROOM_1)
     expect(guestIn(story.state).moved).toBe(false)
-    expect(story.state.payments).toEqual(paidFor(ROOM_1))
     expectNothingHalfDone(story)
   })
 
@@ -758,7 +740,6 @@ describe("a guest given room 1 once it is made up", () => {
       (me) => makeUpForIt(me, story),
     )
     expect(isMadeUp(story.state)).toBe(true)
-    expect(story.state.payments).toEqual(PAID_AND_MOVED)
     expectNothingHalfDone(story)
   })
 
@@ -775,7 +756,6 @@ describe("a guest given room 1 once it is made up", () => {
       },
     })
     expect(isMadeUp(story.state)).toBe(true)
-    expect(story.state.payments).toEqual(PAID_AND_MOVED)
     expectNothingHalfDone(story)
   })
 })
@@ -843,7 +823,6 @@ describe("a guest who is turned away", () => {
 
   const expectAsIfNeverHere = (story: Story) => {
     expect(story.state.guests).toEqual([])
-    expect(story.state.payments).toEqual([])
     expect(story.state.keys).toEqual(ALL_HUNG)
     expectNothingHalfDone(story)
   }
@@ -989,7 +968,6 @@ describe("how the stay of the guest went", () => {
   it("is worse if they dawdle", () => {
     const story = playNewcomer(6)
     expect(stayIn(story)).toEqual({ stars: 3, reasons: ["longWait"] })
-    expect(story.state.payments).toEqual(paidFor(ROOM_1))
   })
 
   it.each([

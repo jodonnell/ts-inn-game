@@ -25,7 +25,11 @@ const MUD = {
   ...inRoom("hallway", { x: 30_000, y: 25_000 }),
   ...{ width: 2400, height: 1200, work: 3 },
 }
-const payment = { guest: guest.id, room: "room-3", amount: 50 }
+/** By somebody who has left since. */
+const payment = {
+  ...{ guest: "someone", room: "room-3", amount: 50 },
+  ...{ stars: 4, paidAt: 80 },
+}
 
 /** A state with something in every field. */
 const state: GameState = {
@@ -185,12 +189,6 @@ describe("stateOf", () => {
     expect(read(copy(open))).toEqual(open)
   })
 
-  it("takes money given back to a guest", () => {
-    const back = { ...payment, amount: -40 }
-    const moved = { ...state, payments: [payment, back] }
-    expect(read(copy(moved))).toEqual(moved)
-  })
-
   it.each(["bed", "floor", "both"] as const)(
     "takes a guest who complains of the %s",
     (wrong) => {
@@ -232,7 +230,7 @@ describe("stateOf", () => {
   )
 
   const REPORT: Report = {
-    ...{ earned: 50, undone: ["room-1"] },
+    ...{ toPay: 50, undone: ["room-1"] },
     stay: {
       ...{ stars: 1 },
       reasons: ["couldChoose", "both", "longWait", "disturbed", "ignored"],
@@ -248,7 +246,7 @@ describe("stateOf", () => {
     for (const each of [
       reported,
       { ...reported, report: none },
-      { ...reported, report: { ...REPORT, earned: 90 } },
+      { ...reported, report: { ...REPORT, toPay: 90 } },
       { ...game, report: CONFIG.reportSteps - 1 },
       { ...game, report: null },
     ])
@@ -569,6 +567,20 @@ describe("stateOf", () => {
       withGuest({ says: { line: "callsOut", since: state.step + 1 } }),
     ],
     ["a guest with no day to check out", withGuest({ checksOut: undefined })],
+    ["a guest who came on no day", withGuest({ cameOn: undefined })],
+    ["a guest who came as they check out", withGuest({ cameOn: 1 })],
+    [
+      "a guest who goes down at no whole minute",
+      withGuest({ checkOutAt: 0.5 }),
+    ],
+    [
+      "a guest who checks out of no room",
+      {
+        ...withGuest({ plan: "checkOut", room: null, waited: 0 }),
+        keys: game.keys,
+      },
+    ],
+    ["a guest who leaves with their key", withGuest({ plan: "leave" })],
     ["a guest who checks out at noon", withGuest({ checksOut: 1.5 })],
     ["a guest of no known kind", withGuest({ personality: "toString" })],
     [
@@ -590,31 +602,17 @@ describe("stateOf", () => {
     ["a payment for no room", withPaid({ room: "hallway" })],
     ["a payment by nobody", withPaid({ guest: 5 })],
     ["a payment of less than nothing", withPaid({ amount: -50 })],
+    ["a payment of more than there is", withPaid({ amount: 1_000_001 })],
+    ["a payment with no stars", withPaid({ stars: 0 })],
+    ["a payment made at a later step", withPaid({ paidAt: 91 })],
     [
-      "a guest given back what another paid",
-      {
-        payments: [
-          { ...payment, guest: "pat" },
-          { ...payment, amount: -40 },
-        ],
-      },
+      "a guest who has paid, and doesn't leave",
+      withPaid({ guest: guest.id, room: guest.room }),
     ],
-    [
-      "more given back at once than there is",
-      {
-        payments: [600_000, 600_000, -1_000_001].map((amount) => ({
-          ...payment,
-          amount,
-        })),
-      },
-    ],
+    ["a guest who pays twice", { payments: [payment, payment] }],
     [
       "a guest of whom it is unclear if they were asked",
       withGuest({ asked: 1 }),
-    ],
-    [
-      "a guest who has paid more than there is, in all",
-      { payments: Array(2).fill({ ...payment, amount: 600_000 }) },
     ],
   ])("refuses %s", (_, change) => {
     expect(read({ ...state, ...change })).toBeNull()
@@ -625,6 +623,7 @@ describe("stateOf", () => {
     let looks = 0
     const payments = Array.from({ length: 1000 }, (_, i) => ({
       ...payment,
+      paidAt: 0,
       get guest() {
         looks += 1
         return `guest-${i}`
@@ -636,7 +635,10 @@ describe("stateOf", () => {
   })
 
   it("takes a payment of a guest who has left since", () => {
-    const left = { ...game, payments: [{ ...payment, guest: "someone" }] }
+    const left = {
+      ...game,
+      payments: [{ ...payment, paidAt: 0 }],
+    }
     expect(read(left)).toBe(left)
   })
 
@@ -658,7 +660,7 @@ describe("stateOf", () => {
       { ...nobodyReads, report: CONFIG.reportSteps },
     ],
     ["that is further off than ever", { ...nobodyReads, report: -1 }],
-    ["of less than nothing earned", withReport({ earned: -1 })],
+    ["of less than nothing earned", withReport({ toPay: -1 })],
     ["of no stars", withStay({ stars: 0 })],
     ["of too many stars", withStay({ stars: 6 })],
     ["of half a star", withStay({ stars: 2.5 })],

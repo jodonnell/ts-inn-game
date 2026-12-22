@@ -43,6 +43,16 @@ export type LineId =
   | "leak"
   /** And said once it is fixed. */
   | "leakFixed"
+  /** Said at the desk by one who checks out: see checkingOut.ts. */
+  | "checksOut"
+  /** The same in short, by one who was left with no answer. */
+  | "checksOutAgain"
+  /** Their goodbye, by how happy they are: see `replyOf` in talking.ts. */
+  | "goodbyeHappy"
+  | "goodbye"
+  | "goodbyeUnhappy"
+  /** Said as they go, by one whom nobody served as they checked out. */
+  | "leavesKey"
 
 /** Something a player can answer. */
 export type ChoiceId =
@@ -53,6 +63,8 @@ export type ChoiceId =
   | "getItReady"
   | "roomIsReady"
   | "offerOther"
+  | "thankThem"
+  | "wishWell"
   /**
    * "I'll be right with you": it ends a talk while answers wait, and the guest
    * waits to be talked to. See `stepTalk` in talking.ts.
@@ -106,6 +118,13 @@ const COMPLAINT: Line = {
   ],
 }
 
+const CHECKS_OUT: Line = {
+  choices: [
+    { id: "thankThem", next: "goodbye" },
+    { id: "wishWell", next: "goodbye" },
+  ],
+}
+
 export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   needsRoom: NEEDS_ROOM,
   needsRoomAgain: NEEDS_ROOM,
@@ -133,18 +152,22 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   stillThere: { choices: [], isShouted: true },
   leak: { choices: [], isShouted: "alarm" },
   leakFixed: { choices: [] },
+  checksOut: CHECKS_OUT,
+  checksOutAgain: CHECKS_OUT,
+  goodbyeHappy: { choices: [] },
+  goodbye: { choices: [] },
+  goodbyeUnhappy: { choices: [] },
+  leavesKey: { choices: [] },
 }
 
 /**
  * How long each sentence of a line is, in characters, in the language whose
  * words for it take longest to say, so that every window has said it all by
- * the same step: see `sentenceSteps` in talking.ts. A guest who got money back
- * says `reassigned` as `paidBack`, and a complaint is as long as the longest of
- * what can be wrong. test/ui/words.test.ts checks them against words.ts.
+ * the same step: see `sentenceSteps` in talking.ts. A complaint is as long as
+ * the longest of what can be wrong, and a bill has three digits.
+ * test/ui/words.test.ts checks them against words.ts.
  */
-export const SENTENCE_LENGTHS: Readonly<
-  Record<LineId | "paidBack", readonly number[]>
-> = {
+export const SENTENCE_LENGTHS: Readonly<Record<LineId, readonly number[]>> = {
   needsRoom: [29, 14, 33, 22],
   needsRoomAgain: [27],
   needsRoomImpatient: [8, 30],
@@ -156,9 +179,8 @@ export const SENTENCE_LENGTHS: Readonly<
   willWaitLonger: [25, 19, 26, 21],
   choosesMaster: [36, 22, 24, 35],
   turnedAway: [13, 17, 34],
-  assigned: [21, 32, 24],
+  assigned: [22, 26, 28],
   reassigned: [31, 28, 16, 24],
-  paidBack: [30, 20, 29, 16, 24],
   complaint: [35, 39, 33],
   complaintAgain: [28],
   waitsForKey: [26],
@@ -172,4 +194,10 @@ export const SENTENCE_LENGTHS: Readonly<
   stillThere: [20],
   leak: [33],
   leakFixed: [8, 10],
+  checksOut: [28, 42],
+  checksOutAgain: [40],
+  goodbyeHappy: [28, 8],
+  goodbye: [10, 8],
+  goodbyeUnhappy: [25, 6],
+  leavesKey: [21, 42],
 }

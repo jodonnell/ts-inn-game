@@ -57,7 +57,7 @@ describe("createGame", () => {
         {
           id: "soaked-guest",
           personality: "ordinary",
-          checksOut: 1,
+          ...{ cameOn: 0, checksOut: 1 },
           night: { from: 0, until: expect.any(Number) as unknown },
           place: inRoom("lobby", { x: 16000, y: 27520 }),
           plan: "wait",

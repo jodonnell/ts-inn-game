@@ -24,7 +24,8 @@ type ConversationProps = Readonly<{
 
 /**
  * The answers to what a guest says to the player, which is over the guest's
- * head, small beside the player's own on the side away from the guest, each
+ * head, small beside the player's own on the side away from the guest and clear
+ * of those words, each
  * with the number that picks it, and under them Q, for "I'll be right with
  * you", which is no answer and is never marked. The keys go through the
  * controls, as they do for the rest of the game: see `cursor`.
@@ -41,19 +42,23 @@ export const Conversation = ({
     () => overPerson({ kind: "player", id: playerId }),
     [playerId],
   )
-  /** Away from the guest they talk to, whose words are over their head. */
-  const side = useMemo(
+  /** The head of the guest they talk to, whose words are over it. */
+  const theirs = useMemo(
     () => (picture: Picture) => {
-      const head = by(picture)
       const { current } = picture.frame
       const guest = current.players.find(({ id }) => id === playerId)?.talk
         ?.guest
-      const theirs = guest
-        ? overPerson({ kind: "guest", id: guest })(picture)
-        : null
-      return head ? sideAwayFrom(head, theirs) : "right"
+      return guest ? overPerson({ kind: "guest", id: guest })(picture) : null
     },
-    [by, playerId],
+    [playerId],
+  )
+  /** Away from the guest. */
+  const side = useMemo(
+    () => (picture: Picture) => {
+      const head = by(picture)
+      return head ? sideAwayFrom(head, theirs(picture)) : "right"
+    },
+    [by, theirs],
   )
   const cursor = useSyncExternalStore(controls.watchCursor, controls.cursor)
   // The cursor follows with the game's next step.
@@ -75,7 +80,7 @@ export const Conversation = ({
   }
 
   return (
-    <Floating pictures={pictures} by={by} side={side}>
+    <Floating pictures={pictures} by={by} side={side} below={theirs}>
       <section
         className="answers"
         aria-labelledby={headingId}

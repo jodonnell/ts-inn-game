@@ -29,7 +29,7 @@ beforeEach(() => {
 })
 
 const REPORT: Report = {
-  ...{ earned: 50, undone: ["room-1"] },
+  ...{ toPay: 50, undone: ["room-1"] },
   stay: { stars: 2, reasons: ["both", "longWait"] },
 }
 /** Ann has it open, or has closed it. */
@@ -56,7 +56,7 @@ const dialog = () => screen.queryByRole("dialog")
 const button = () => screen.getByRole("button", { name: "Play on" })
 
 describe("the report over the game", () => {
-  it("tells what was earned, how the stay went and what is undone", async () => {
+  it("tells what the guest is to pay, how the stay went and what is undone", async () => {
     await mount(game(0))
     const report = screen.getByRole("dialog", { name: "How it went" })
     const parts = [...report.querySelectorAll("dt, dd")].map(
@@ -65,7 +65,7 @@ describe("the report over the game", () => {
         each.textContent,
     )
     expect(parts).toEqual([
-      ...["Money earned", "50"],
+      ...["To pay at check-out", "50"],
       ...["The guest's stay", "2 out of 5 stars"],
       "The bed wasn't made, and there was still stuff on the floor.",
       "They waited a long time.",
@@ -90,9 +90,9 @@ describe("the report over the game", () => {
   })
 
   it("has no stars for a guest who was turned away", async () => {
-    await mount(game(0, { earned: 0, stay: null }), "es")
+    await mount(game(0, { toPay: 0, stay: null }), "es")
     const { textContent } = dialog()!
-    expect(textContent).toContain("Dinero ganado0")
+    expect(textContent).toContain("A pagar al salir0")
     expect(textContent).toContain("El huésped se fue sin habitación.")
     expect(screen.queryByRole("img")).toBeNull()
   })
@@ -134,7 +134,7 @@ describe("the report over the game", () => {
     expect(document.activeElement).toBe(button())
     expect(dialog()!.getAttribute("aria-modal")).toBe("true")
     const told = dialog()!.getAttribute("aria-describedby")!
-    expect(document.getElementById(told)!.textContent).toMatch(/earned50/)
+    expect(document.getElementById(told)!.textContent).toMatch(/check-out50/)
     expect(document.querySelector(".hud")!.hasAttribute("inert")).toBe(true)
     // A click beside the button leaves it the focus.
     expect(fireEvent.mouseDown(dialog()!)).toBe(false)

@@ -6,22 +6,28 @@ import { roomsInView, shutDoorBetween } from "@/src/sim/doors"
 import { interactionsOf, type TapTarget } from "@/src/sim/interaction"
 import { jobsIn, type Job } from "@/src/sim/jobs"
 import { litterIn } from "@/src/sim/litter"
+import { billOf } from "@/src/sim/checkingOut"
 import { sceneAt, sceneTexts } from "@/src/sim/scene"
 import type { GameState, Guest, Player, Report } from "@/src/sim/state"
 import {
-  gotBackBy,
   heardAt,
   isSaidBy,
   keyToGive,
   otherRoomFor,
-  paidBy,
   toldTo,
   type Told,
 } from "@/src/sim/talking"
 import type { ChoiceId, LineId } from "@/src/sim/dialogue"
 import { roomAt, type Rect, type World } from "@/src/sim/world"
 import type { Pictures } from "./pictures"
-import type { AboutGuest, OtherRoom, TapHint, TextId, Undone } from "./words"
+import type {
+  AboutGuest,
+  CheckedOut,
+  OtherRoom,
+  TapHint,
+  TextId,
+  Undone,
+} from "./words"
 
 /** Someone in the inn. */
 export type Person = Readonly<{ kind: "player" | "guest"; id: string }>
@@ -91,9 +97,8 @@ export type ToldHud = Told &
   Readonly<{ about: AboutGuest; other: OtherRoom | null }>
 
 /** What a guest's words say of them. */
-const aboutOf = ({ payments }: GameState, guest: Guest): AboutGuest => ({
-  paid: paidBy(payments, guest.id),
-  gotBack: gotBackBy(payments, guest.id),
+const aboutOf = (guest: Guest, config: Config): AboutGuest => ({
+  bill: billOf(guest, config),
   wrong: guest.wrong,
 })
 
@@ -112,20 +117,10 @@ export type SaidHud = Readonly<{
     | Readonly<{ choice: ChoiceId; other: OtherRoom | null }>
   )
 
-/** The room a guest could have instead of theirs, and the money back for it. */
-const otherFor = (
-  world: World,
-  state: GameState,
-  about: AboutGuest,
-  { roomPrices }: Config,
-): OtherRoom | null => {
+/** The room a guest could have instead of theirs. */
+const otherFor = (world: World, state: GameState): OtherRoom | null => {
   const room = otherRoomFor(world, state)
-  return room === null
-    ? null
-    : {
-        room: world.guestRooms[room].keySlot.label,
-        back: about.paid - roomPrices[room],
-      }
+  return room === null ? null : { room: world.guestRooms[room].keySlot.label }
 }
 
 const toldFor = (
@@ -137,12 +132,11 @@ const toldFor = (
   const told = toldTo(world, state, viewer.id, config)
   const guest = state.guests.find(({ id }) => id === viewer.talk?.guest)
   if (!told || !guest) return null
-  const about = aboutOf(state, guest)
   const isOffered = told.choices.includes("offerOther")
   return {
     ...told,
-    about,
-    other: isOffered ? otherFor(world, state, about, config) : null,
+    about: aboutOf(guest, config),
+    other: isOffered ? otherFor(world, state) : null,
   }
 }
 
@@ -165,7 +159,7 @@ const saidBy = (
   config: Config,
 ): SaidHud[] => {
   const guest = state.guests.find((each) => each.id === talk?.guest)
-  const about = guest && aboutOf(state, guest)
+  const about = guest && aboutOf(guest, config)
   const theirs: SaidHud[] =
     talk &&
     talk.since <= state.step &&
@@ -180,10 +174,7 @@ const saidBy = (
   // The talk it was given in: what comes of it is said once it has been, and
   // later talks later. Its answers have no others.
   const isSameTalk = talk?.since === since + config.replySteps
-  const other =
-    isOffered && about && isSameTalk
-      ? otherFor(world, state, about, config)
-      : null
+  const other = isOffered && isSameTalk ? otherFor(world, state) : null
   if (isOffered && other === null) return theirs
   return [...theirs, { by: { kind: "player", id }, choice, since, other }]
 }
@@ -205,7 +196,7 @@ const calledBy = (
   const said: SaidHud = {
     by: { kind: "guest", id },
     ...says,
-    about: aboutOf(state, guest),
+    about: aboutOf(guest, config),
   }
   const [here, there] = [viewer.place, place].map((at) => roomAt(world, at))
   if (inView.includes(there)) return [said]
@@ -214,6 +205,22 @@ const calledBy = (
   const heard = heardAt(world, doors, viewer.place, place, config, says.line)
   return door && heard > 0 ? [{ ...said, door: areaOf(door) }] : []
 }
+
+/** How long the news stays that a guest has checked out. */
+const CHECKED_OUT_SECONDS = 6
+
+const checkedOutFor = (
+  { guestRooms }: World,
+  { payments, step }: GameState,
+  { stepsPerSecond }: Config,
+): CheckedOut[] =>
+  payments
+    .filter(
+      ({ paidAt }) => step < paidAt + CHECKED_OUT_SECONDS * stepsPerSecond,
+    )
+    .map(({ room, amount, stars }) => ({
+      ...{ room: guestRooms[room].keySlot.label, amount, stars },
+    }))
 
 /** The report, with each room by what it is called. */
 export type ReportHud = Omit<Report, "undone"> &
@@ -315,6 +322,8 @@ export type Hud = Readonly<{
   texts: TextsHud | null
   /** What they are being told, and can answer. */
   told: ToldHud | null
+  /** Who has just checked out, for everybody wherever they are. */
+  checkedOut: readonly CheckedOut[]
   /** The report on how it went, until they close it. */
   report: ReportHud | null
   /** What a tap and a hold would do, for the hint. Null while they work. */
@@ -401,6 +410,7 @@ export const hudOf = (
     shout: isShouting(current, config),
     texts: textsFor(current, config),
     told: toldFor(world, current, player, config),
+    checkedOut: checkedOutFor(world, current, config),
     report: reportFor(world, current, player, config),
     tap: tap && !isWorking ? hintFor(world, current, player, tap) : null,
     hold: hold && !isWorking ? hold.type : null,

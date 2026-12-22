@@ -1,3 +1,4 @@
+import { billOf } from "./checkingOut"
 import { CONFIG, type Config } from "./config"
 import type { ChoiceId, LineId } from "./dialogue"
 import { wrongIn } from "./faults"
@@ -10,10 +11,9 @@ import type { World } from "./world"
 
 /** How it all went, as things are now. */
 const reportOn = (world: World, state: GameState, config: Config): Report => {
-  const { guests, payments } = state
-  const guest = guests.find(({ wasHere }) => !wasHere)
+  const guest = state.guests.find(({ wasHere }) => !wasHere)
   return {
-    earned: payments.reduce((sum, { amount }) => sum + amount, 0),
+    toPay: guest ? billOf(guest, config) : 0,
     stay: guest ? stayOf(guest, config) : null,
     undone: Object.keys(world.guestRooms).filter(
       (room) => wrongIn(world, state, room) !== null,
@@ -51,8 +51,8 @@ export const stepReader = (player: Player, { choice }: PlayerInput): Player => {
 }
 
 /**
- * Whether all is done, with every guest in their room for good, and nobody is in the middle of anything: of talking, or of
- * holding E.
+ * Whether all is done, with every guest in their room, and nobody is in the
+ * middle of anything: of talking, or of holding E.
  */
 const isQuiet = ({ guests, mud, leaks, players }: GameState) =>
   guests.every(({ plan }) => plan === "stay") &&
@@ -62,14 +62,21 @@ const isQuiet = ({ guests, mud, leaks, players }: GameState) =>
     ({ talk, workIn }) => talk === undefined && workIn === undefined,
   )
 
-/** The state with the report after a step. */
+/**
+ * The state with the report after a step. It never comes once the guest it is
+ * about has checked out, as nobody is left to tell of.
+ */
 export const stepReport = (
   world: World,
   state: GameState,
   config: Config,
 ): GameState => {
-  const { report } = state
+  const { report, guests } = state
   if (typeof report !== "number") return state
+  const hasCheckedOut = guests.some(
+    ({ wasHere, plan, room }) => !wasHere && plan === "leave" && room !== null,
+  )
+  if (hasCheckedOut) return { ...state, report: null }
   const quiet = isQuiet(state) ? report + 1 : 0
   if (quiet < config.reportSteps) return { ...state, report: quiet }
   return {

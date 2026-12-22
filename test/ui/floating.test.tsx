@@ -60,6 +60,15 @@ describe("where something by a point goes", () => {
     expect(sideAwayFrom({ x: 400, y: 300 }, null)).toBe("right")
   })
 
+  it("keeps under a height if it is beside a point, but only if it must", () => {
+    const beside = (below: number) =>
+      placeBy("left", { x: 400, y: 300 }, size, window, below).y
+    expect(beside(310)).toBe(310)
+    expect(beside(200)).toBe(280)
+    // Never out of the window
+    expect(beside(900)).toBe(552)
+  })
+
   it("is at the top left if the window is too small for it", () => {
     const tiny = { width: 60, height: 30 }
     expect(placeBy("over", { x: 30, y: 15 }, size, tiny)).toEqual({

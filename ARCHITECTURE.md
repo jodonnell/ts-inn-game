@@ -32,10 +32,15 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   between two rooms has an id (their names, sorted), and a doorway through the wall. Which room someone is in comes
   from where they stand: the floor under them, or their half of a doorway.
 - **The street** is the one room outside. The front door opens onto it from the lobby. Guests still appear at
-  the desk, but one who gives up on a room walks out of it and off along the street.
+  the desk, but one who checks out, or gives up on a room, walks out of it and off along the street.
+- **Guests walk round** what stands in a room, by the shortest way (`ways.ts`), and from the row at the desk to the front
+  door as the carpet goes: along the desk, then up to the door.
 - **Guests** share one set of rules (`guests.ts`). What sets one apart is their `personality`: numbers in
   `config.ts`, which the rules ask for through `personalities.ts`. A new kind of guest is a new entry there.
-  Each has a day they check out (`checksOut`), counted from the day the game starts on, 0. Nothing acts on it yet.
+  Each has a day they check out (`checksOut`), counted from the day the game starts on, 0, and the day
+  they came (`cameOn`), below 0 for who was there already. On the day they check out they go down to the desk, give
+  their key back, pay for all their nights and leave (`checkingOut.ts`). With nobody to serve them they leave the key
+  and the money there. Nobody pays before that, and each pays once. The bed is to be made as soon as they go down.
   Who already sleeps in a room at the start is listed with that room, in `rooms.ts`.
   Whether they stay in their room (`plan`) is kept apart from what they are `doing` there: sleeping, reading their
   phone in bed, or sitting up, upset at being woken; working at the desk; or getting up and walking from one to the
@@ -54,7 +59,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   Until then no noise wakes them and nobody disturbs them.
   Each has a happiness (`happinessOf` in `stays.ts`), worked out from what the state keeps of what happened to
   them, and the stars of their stay come from it. What moves it is one list there. The report only tells of the
-  walk-in: the others `wasHere` when the game started.
+  walk-in: the others `wasHere` when the game started. It says what the walk-in is to pay, and doesn't come any more
+  once they have checked out.
 - **`GameState`** is everything that changes, for all rooms at once: players, guests, keys, mud, leaks, things
   on the floor, bins, bags, payments, which doors are open. It is plain JSON, so it can be sent, saved and compared.
   Nothing derived and no words are in it.

@@ -15,7 +15,8 @@ import { keyCarriedBy } from "./keys"
 import { moodOf, patienceOf, snubOf, type Mood } from "./personalities"
 import { isInReach, isWithin } from "./reach"
 import { shared } from "./shared"
-import type { GameState, Guest, KeyHolder, Payment, Player } from "./state"
+import type { GameState, Guest, KeyHolder, Player } from "./state"
+import { feelingOf } from "./stays"
 import { findRoom, roomAt, type Place, type Rect, type World } from "./world"
 
 type Talk = NonNullable<Player["talk"]>
@@ -45,6 +46,20 @@ const bodyOf = ({ place }: Guest, { guestSize }: Config): Rect => ({
 export const isTalkedTo = (players: readonly Player[], guestId: string) =>
   players.some(({ talk }) => talk?.guest === guestId)
 
+/**
+ * Whether a guest has a room, or one other than some guest. Who leaves doesn't
+ * any more, though it is still known which they had.
+ */
+const isTaken = (
+  guests: readonly Guest[],
+  room: string | null,
+  exceptBy?: string,
+) =>
+  guests.some(
+    (guest) =>
+      guest.room === room && guest.plan !== "leave" && guest.id !== exceptBy,
+  )
+
 /** A room that a guest could have instead of theirs, at once, if there is one. */
 export const otherRoomFor = (
   world: World,
@@ -52,8 +67,7 @@ export const otherRoomFor = (
 ): string | null =>
   Object.keys(world.guestRooms).find(
     (room) =>
-      !state.guests.some((guest) => guest.room === room) &&
-      wrongIn(world, state, room) === null,
+      !isTaken(state.guests, room) && wrongIn(world, state, room) === null,
   ) ?? null
 
 /**
@@ -68,9 +82,7 @@ const isSo = (
   condition: Condition,
 ): boolean => {
   if (condition === "masterIsFree") {
-    return !state.guests.some(
-      ({ id, room }) => id !== guestId && room === MASTER_BEDROOM,
-    )
+    return !isTaken(state.guests, MASTER_BEDROOM, guestId)
   }
   const guest = state.guests.find(({ id }) => id === guestId)
   if (guest?.plan !== "complain" || guest.room === null) return false
@@ -106,16 +118,21 @@ export const toldTo = (
 ): Told | null => {
   const talk = state.players.find(({ id }) => id === playerId)?.talk
   if (!talk) return null
-  const choices = isAsked(state, talk, state.step, config)
+  const choices = isAsked(talk, state.step, config)
     ? choicesFor(world, state, talk).map(({ id }) => id)
     : []
   return { line: talk.line, choices }
 }
 
+/** Whether a guest stands at the desk in need of something. */
+export const isAtFrontDesk = ({ plan }: Pick<Guest, "plan">) =>
+  plan === "wait" || plan === "complain" || plan === "checkOut"
+
 /** The counter that a guest waits in front of, if they do. */
-export const counterOf = (world: World, { place, plan }: Guest) => {
+export const counterOf = (world: World, guest: Guest) => {
+  const { place } = guest
   const { counter } = world
-  return (plan === "wait" || plan === "complain") &&
+  return isAtFrontDesk(guest) &&
     counter?.room === roomAt(world, place) &&
     isWithin(place, counter.front)
     ? counter
@@ -134,7 +151,7 @@ const isAcross = (world: World, from: Place, guest: Guest) =>
 /**
  * The guests that a player could talk to from here, each to be tapped: those in
  * reach or across the counter that nobody is talking to yet, and who aren't
- * leaving. Once they have been to bed, they have nothing more to say.
+ * leaving, or on their way down to do so. Once they have been to bed, they have nothing more to say.
  */
 export const talkTapsFrom = (
   world: World,
@@ -145,7 +162,8 @@ export const talkTapsFrom = (
   guests.flatMap((guest) => {
     const { id, place, plan } = guest
     const isElsewhere = roomAt(world, place) !== roomAt(world, from)
-    if (guest.doing !== undefined || plan === "leave") return []
+    if (guest.doing !== undefined) return []
+    if (plan === "bringKey" || plan === "leave") return []
     if (isElsewhere || isTalkedTo(players, id)) return []
     const body = bodyOf(guest, config)
     return isInReach(from, body, config) || isAcross(world, from, guest)
@@ -155,12 +173,13 @@ export const talkTapsFrom = (
 
 /**
  * What a guest says first when someone starts talking to them. Thanks for a key
- * are only for the way to its room, as they tell of money too.
+ * are only for the way to its room.
  */
 const greetingOf = (guest: Guest, config: Config): LineId => {
   const { plan, moved, wrong, answer } = guest
   const mood = moodOf(guest, config)
   const isAgain = answer === "none" || answer === "told"
+  if (plan === "checkOut") return isAgain ? "checksOutAgain" : "checksOut"
   if (plan === "wait" && answer === "given") return "waitsForKey"
   if (plan === "wait" && mood === "angry") return "needsRoomAngry"
   // Who hears it for the first time still hears why they came.
@@ -182,7 +201,7 @@ const setOff = ({ answer: _, ...guest }: Guest): Guest => {
   return { ...guest, plan: "walk" }
 }
 
-type Handover = Pick<GameState, "keys" | "guests" | "payments">
+type Handover = Pick<GameState, "keys" | "guests">
 
 /**
  * The room whose key a player's tap at a guest would give them: the one the
@@ -198,37 +217,22 @@ export const keyToGive = (
   if ((plan !== "wait" && plan !== "complain") || room === undefined) {
     return null
   }
-  return guests.some((other) => other.room === room) ? null : room
-}
-
-/** What a guest has paid in all, less what they were given back. */
-export const paidBy = (payments: readonly Payment[], guestId: string) =>
-  payments
-    .filter(({ guest }) => guest === guestId)
-    .reduce((sum, { amount }) => sum + amount, 0)
-
-/** What a guest was given back when they last got another room, if anything. */
-export const gotBackBy = (payments: readonly Payment[], guestId: string) => {
-  const last = payments.findLast(({ guest }) => guest === guestId)
-  return last && last.amount < 0 ? -last.amount : 0
+  return isTaken(guests, room) ? null : room
 }
 
 /**
- * Gives a guest the key that `keyToGive` says, and its room. They pay what it
- * costs. If they had another, its key goes back on the rack, and they only pay
- * the difference, or get it back.
+ * Gives a guest the key that `keyToGive` says, and its room. If they had
+ * another, its key goes back on the rack. They pay as they check out.
  */
 const handKey = <T extends Handover>(
   state: T,
   playerId: string,
   guest: Guest,
-  config: Config,
 ): T => {
-  const { keys, guests, payments } = state
+  const { keys, guests } = state
   const room = keyToGive(state, playerId, guest.id)
   if (room === null) return state
   const holder: KeyHolder = { kind: "guest", id: guest.id }
-  const amount = config.roomPrices[room] - paidBy(payments, guest.id)
   const settled: Guest = {
     ...setOff(guest),
     room,
@@ -242,10 +246,6 @@ const handKey = <T extends Handover>(
       [room]: holder,
     },
     guests: guests.map((each) => (each === guest ? settled : each)),
-    payments:
-      amount === 0
-        ? payments
-        : [...payments, { guest: guest.id, room, amount }],
   }
 }
 
@@ -264,7 +264,7 @@ export const startTalk = <T extends Handover & Pick<GameState, "players">>(
 ): T => {
   const guest = state.guests.find(({ id }) => id === guestId)
   if (!guest || isTalkedTo(state.players, guestId)) return state
-  const given = handKey(state, playerId, guest, config)
+  const given = handKey(state, playerId, guest)
   const after = given.guests.find(({ id }) => id === guestId) ?? guest
   const talk = { guest: guestId, line: greetingOf(after, config), since }
   return {
@@ -279,9 +279,9 @@ export const startTalk = <T extends Handover & Pick<GameState, "players">>(
  * Whether a guest has something to say: they want an answer at the desk, and
  * haven't been told to wait for one.
  */
-const hasSomethingToSay = ({ plan, answer }: Guest) =>
-  (plan === "wait" || plan === "complain") &&
-  (answer === undefined || answer === "none")
+const hasSomethingToSay = (guest: Guest) =>
+  isAtFrontDesk(guest) &&
+  (guest.answer === undefined || guest.answer === "none")
 
 /** How far a player is from a guest, squared, so that it is exact. */
 const distanceSquared = ({ place }: Player, guest: Guest) => {
@@ -368,6 +368,9 @@ export const speakUp = <
     }
   }, state)
 
+/** Whether a guest loses patience and leaves while nobody answers them. */
+const isImpatient = ({ plan }: Guest) => plan === "wait" || plan === "checkOut"
+
 /** What a guest in each mood calls out, if anything. */
 const CALLS = {
   ...{ calm: null, impatient: "callsOut", angry: "callsOutAngry" },
@@ -391,7 +394,7 @@ export const callOut = <
     const { says, ...silent } = guest
     const quiet = says ? silent : guest
     if (isTalkedTo(players, guest.id)) return quiet
-    if (guest.plan !== "wait") return guest
+    if (!isImpatient(guest)) return guest
     if (says && since < says.since + config.callEvery) return guest
     const line = CALLS[moodOf(guest, config)]
     const isHeard = players.some(
@@ -424,7 +427,7 @@ export const answer = <T extends Pick<GameState, "guests">>(
 
 /**
  * A guest who was ignored while they talked, as they are from then on. It costs
- * one who wants a room some of their patience.
+ * one who wants a room, or to check out, some of their patience.
  */
 export const ignore = <T extends Pick<GameState, "guests">>(
   state: T,
@@ -434,13 +437,13 @@ export const ignore = <T extends Pick<GameState, "guests">>(
   ...state,
   guests: state.guests.map((guest) => {
     if (guest.id !== guestId) return guest
-    const { plan, unanswered } = guest
+    const { unanswered } = guest
     const patience = patienceOf(guest, config)
     const snubbed = Math.min(unanswered + snubOf(guest, config), patience)
     return {
       ...guest,
       ignored: true,
-      unanswered: plan === "wait" ? snubbed : unanswered,
+      unanswered: isImpatient(guest) ? snubbed : unanswered,
     }
   }),
 })
@@ -485,15 +488,6 @@ export const sendBack = <T extends Pick<GameState, "guests">>(
 export const sentenceSteps = (length: number, { sentence }: Config) =>
   sentence.steps + sentence.stepsPerCharacter * length
 
-/**
- * How long each sentence of the line of a talk is, as long as it takes in any
- * language: see `SENTENCE_LENGTHS`.
- */
-const lengthsOf = ({ payments }: GameState, { guest, line }: Talk) => {
-  const isPaidBack = line === "reassigned" && gotBackBy(payments, guest) > 0
-  return SENTENCE_LENGTHS[isPaidBack ? "paidBack" : line]
-}
-
 /** Whether a line said since some step has been said to its end by another. */
 export const isSaidBy = (
   { line, since }: NonNullable<Guest["says"]>,
@@ -512,13 +506,8 @@ export const isSaidBy = (
  * Whether the line of a talk has had its last sentence said by the step after
  * `step`.
  */
-const isSaidOut = (
-  state: GameState,
-  talk: Talk,
-  step: number,
-  config: Config,
-) => {
-  const steps = lengthsOf(state, talk).reduce(
+const isSaidOut = (talk: Talk, step: number, config: Config) => {
+  const steps = SENTENCE_LENGTHS[talk.line].reduce(
     (sum, each) => sum + sentenceSteps(each, config),
     0,
   )
@@ -530,13 +519,8 @@ const isSaidOut = (
  * last sentence of the line has been said, and the last has typed out. Only
  * then can it be answered.
  */
-const isAsked = (
-  state: GameState,
-  talk: Talk,
-  step: number,
-  config: Config,
-) => {
-  const lengths = lengthsOf(state, talk)
+const isAsked = (talk: Talk, step: number, config: Config) => {
+  const lengths = SENTENCE_LENGTHS[talk.line]
   const before = lengths
     .slice(0, -1)
     .reduce((sum, each) => sum + sentenceSteps(each, config), 0)
@@ -553,6 +537,15 @@ export const hushed = (player: Player, step: number, config: Config) => {
   return said && step + 1 >= said.since + config.answerSteps ? rest : player
 }
 
+/** How a guest says goodbye, by how they feel. */
+const GOODBYES = {
+  ...{ happy: "goodbyeHappy", plain: "goodbye", unhappy: "goodbyeUnhappy" },
+} as const satisfies Record<ReturnType<typeof feelingOf>, LineId>
+
+/** What a guest says to an answer that leads to a line. */
+const replyOf = (guest: Guest | undefined, next: LineId, config: Config) =>
+  guest && next === "goodbye" ? GOODBYES[feelingOf(guest, config)] : next
+
 /** Someone who isn't talking any more, as they were otherwise. */
 const withoutTalk = ({ talk: _, ...rest }: Player): Player => {
   void _
@@ -567,7 +560,8 @@ const withoutTalk = ({ talk: _, ...rest }: Player): Player => {
  * there on the current line, once the guest has asked, answers them: it is said
  * over their head from the step after this one, and the guest's next line
  * from `replySteps` later. A line without any ends by itself once it has been
- * said.
+ * said. One whose guest has had enough and leaves, while it waits for an answer,
+ * is over too.
  *
  * "I'll be right with you", while answers wait, ends it too, even as they walk
  * out of earshot: it is said over their head, and the guest is told.
@@ -589,12 +583,13 @@ export const stepTalk = (
     player: withoutTalk(player),
     outcome: outcome ? { kind: outcome, guest: talk.guest } : null,
   }
+  const guest = state.guests.find(({ id }) => id === talk.guest)
+  if (guest?.plan === "leave" && choices.length > 0) return ended
   if (choice === "rightWithYou" && choices.length > 0) {
     const said = { choice, since: state.step + 1 } as const
     const told = { kind: "told", guest: talk.guest } as const
     return { player: { ...withoutTalk(player), said }, outcome: told }
   }
-  const guest = state.guests.find(({ id }) => id === talk.guest)
   const isGone =
     guest !== undefined &&
     heardAt(world, state.doors, player.place, guest.place, config) === 0
@@ -604,21 +599,21 @@ export const stepTalk = (
     // Or the guest is left with no answer.
     return { ...ended, outcome: { kind: "unanswered", guest: talk.guest } }
   }
-  const isOpen = isAsked(state, talk, state.step, config)
+  const isOpen = isAsked(talk, state.step, config)
   const picked = isOpen ? choices.find(({ id }) => id === choice) : undefined
   if (picked) {
     const since = state.step + 1
     // The guest replies once the answer has been said.
     const next = {
       ...talk,
-      line: picked.next,
+      line: replyOf(guest, picked.next, config),
       since: since + config.replySteps,
     }
     const said = { choice: picked.id, since }
     const answered = { kind: "answered", guest: talk.guest } as const
     return { player: { ...player, talk: next, said }, outcome: answered }
   }
-  if (choices.length > 0 || !isSaidOut(state, talk, state.step, config)) {
+  if (choices.length > 0 || !isSaidOut(talk, state.step, config)) {
     return { player, outcome: null }
   }
   return ended

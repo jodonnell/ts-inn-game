@@ -467,6 +467,10 @@
   bottom: 3.4rem;
 }
 
+.news .note + .note {
+  margin-top: 0.4rem;
+}
+
 .news .note {
   display: grid;
   gap: 0.5em;
@@ -902,7 +906,7 @@
   margin-top: 0.8em;
 }
 
-.report .earned {
+.report .to-pay {
   font-size: 1.5em;
   font-weight: 700;
   line-height: 1.15;
@@ -970,7 +974,7 @@
   }
 
   .report h2,
-  .report .earned,
+  .report .to-pay,
   .stars {
     font-size: 1.2em;
   }

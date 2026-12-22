@@ -13,15 +13,17 @@ const guest: Guest = {
   ...{ ...gameWith({}).guests[0], plan: "stay", room: "room-3", waited: 0 },
   place: innWorld.guestRooms["room-3"].guestDestination,
 }
-const PAID = { guest: guest.id, room: "room-3", amount: 50 }
-
-const PAID_REPORT = { earned: 50, stay: { stars: 4, reasons: [] } }
+/** What they are to pay as they check out: a night in room 3 */
+const REPORT = {
+  toPay: CONFIG.roomPrices["room-3"],
+  stay: { stars: 4, reasons: [] },
+}
 
 /** Ann and Bob in different rooms, with the guest settled in. */
 const settled = (change: Partial<GameState> = {}) =>
   gameWith(
     { ann: { place: IN_HALLWAY }, bob: { place: IN_LOBBY } },
-    { guests: [guest], payments: [PAID], ...change },
+    { guests: [guest], ...change },
   )
 const after = (steps: number, start: GameState, inputs: Inputs = {}) => {
   let state = start
@@ -34,7 +36,7 @@ describe("the report on the morning", () => {
   it("comes a moment after the guest has settled in and the floors are clean", () => {
     expect(after(reportSteps - 1, settled()).report).toBe(reportSteps - 1)
     expect(after(reportSteps, settled()).report).toEqual({
-      ...{ ...PAID_REPORT, undone: ["room-1"] },
+      ...{ ...REPORT, undone: ["room-1"] },
     })
   })
 
@@ -82,9 +84,9 @@ describe("the report on the morning", () => {
   })
 
   it("comes too once the guest was turned away, with no stay to tell of", () => {
-    const gone = settled({ guests: [], payments: [] })
+    const gone = settled({ guests: [] })
     expect(after(reportSteps, gone).report).toEqual({
-      ...{ earned: 0, stay: null, undone: ["room-1"] },
+      ...{ toPay: 0, stay: null, undone: ["room-1"] },
     })
   })
 
@@ -103,7 +105,7 @@ describe("the report on the morning", () => {
     settled({
       players: gameWith({ ann: { place, reads }, bob: { place: IN_LOBBY } })
         .players,
-      report: { earned: 50, stay: null, undone: [] },
+      report: { toPay: 50, stay: null, undone: [] },
     })
 
   it("has whoever reads it stand still and do nothing else, unlike others", () => {
@@ -150,8 +152,27 @@ describe("the report on the morning", () => {
     }
     const close = { ...NO_INPUT, choice: "playOn" }
     const later = after(5 * reportSteps, { ...came, ...made }, { ann: close })
-    expect(later.report).toEqual({ ...PAID_REPORT, undone: ["room-1"] })
+    expect(later.report).toEqual({ ...REPORT, undone: ["room-1"] })
     expect(later.players.map(({ reads }) => reads)).toEqual([undefined, 0])
+  })
+
+  it("waits while guests check out, and comes if the first stays on", () => {
+    const pat = { ...guest, id: "pat", room: "room-1" }
+    for (const plan of ["bringKey", "checkOut", "leave"] as const) {
+      const guests = [guest, { ...pat, plan, wasHere: true as const }]
+      const next = after(1, settled({ guests, report: 20 }))
+      expect([plan, next.report]).toEqual([plan, 0])
+    }
+    expect(after(reportSteps, settled()).report).toMatchObject(REPORT)
+  })
+
+  it("doesn't come any more once the guest it is about has checked out", () => {
+    const gone = { ...guest, plan: "leave" } as const
+    const next = after(1, settled({ guests: [gone], report: 20 }))
+    expect(next.report).toBeNull()
+    // Unlike one who leaves without a room
+    const none = after(1, settled({ guests: [{ ...gone, room: null }] }))
+    expect(none.report).toBe(0)
   })
 
   it("never comes in a game that is to have none", () => {

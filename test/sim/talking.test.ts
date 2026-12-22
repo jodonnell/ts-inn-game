@@ -106,6 +106,7 @@ const world: World = {
 const gus: Guest = {
   id: "gus",
   personality: "ordinary",
+  cameOn: 0,
   checksOut: 1,
   night: { from: 0, until: 11 * 60 },
   place: inHall(31000, 28000),
@@ -558,19 +559,6 @@ describe("a player who is talking", () => {
     const start = talking("willWait")
     const next = run(start, { ann: press }, { ann: hold }, {}, { ann: tap })
     expect(next.players).toStrictEqual(start.players)
-  })
-
-  it("ends a line said another way when they got money back, as long as that takes", () => {
-    const payments = [
-      { guest: "gus", room: "loft", amount: roomPrices.loft },
-      { guest: "gus", room: "den", amount: roomPrices.den - roomPrices.loft },
-    ]
-    const start = talking("reassigned", { payments })
-    const said = saidOut("paidBack")
-    expect(said).toBeGreaterThan(saidOut("reassigned"))
-    const before = run(start, ...idle(said - 1 - start.step))
-    expect(before.players[0].talk).toEqual(start.players[0].talk)
-    expect(run(before, {}).players[0].talk).toBeUndefined()
   })
 
   it("ends each line on its own step, for two in different rooms", () => {
@@ -1129,7 +1117,7 @@ describe("turning a guest away", () => {
 describe("a tap at a guest while carrying a key", () => {
   const complaining: Guest = { ...gus, plan: "complain", room: "den" }
 
-  it("gives a waiting guest the key and the room, and takes the money", () => {
+  it("gives a waiting guest the key and the room, to pay for later", () => {
     const keys = { den: "rack", loft: annHas } as const
     const start = gameOf({ ann: below, bob: inside }, { keys })
     const next = run(start, { ann: press })
@@ -1142,45 +1130,13 @@ describe("a tap at a guest while carrying a key", () => {
       ],
       keys: { den: "rack", loft: gusHas },
       guests: [{ ...asking, plan: "walk", room: "loft" }],
-      payments: [{ guest: "gus", room: "loft", amount: 90 }],
     })
   })
 
-  it.each([
-    ["den", 70],
-    ["loft", 120],
-  ])(
-    "takes the price of the %s in the config, after what others paid",
-    (room, amount) => {
-      const before = [{ guest: "pat", room: "loft", amount: 50 }]
-      const keys: Keys = { den: "rack", loft: "rack", [room]: annHas }
-      const start = gameOf({ ann: below }, { keys, payments: before })
-      const config = { ...CONFIG, roomPrices: { den: 70, loft: 120 } }
-      const next = frozenTick(world, start, { ann: press }, config)
-      expect(next.payments).toEqual([...before, { guest: "gus", room, amount }])
-    },
-  )
-
-  it("swaps them without a payment, if the guest has paid as much already", () => {
-    const start = gameOf(
-      { ann: below },
-      {
-        keys: { den: annHas, loft: gusHas },
-        guests: [{ ...complaining, room: "loft" }],
-        // As they did before each room had a price
-        payments: [{ guest: "gus", room: "loft", amount: 50 }],
-      },
-    )
-    const next = run(start, { ann: press })
-    expect(next.guests[0].room).toBe("den")
-    expect(next.payments).toBe(start.payments)
-  })
-
-  it("swaps a complaining guest's key and room, and gives back what it costs less", () => {
+  it("swaps a complaining guest's key and room", () => {
     const keys = { den: annHas, loft: gusHas }
     const guests = [{ ...complaining, room: "loft" }]
-    const paid = { guest: "gus", room: "loft", amount: 90 }
-    const start = gameOf({ ann: below }, { keys, guests, payments: [paid] })
+    const start = gameOf({ ann: below }, { keys, guests })
     const next = run(start, { ann: press })
     expect(next).toStrictEqual({
       ...start,
@@ -1190,7 +1146,6 @@ describe("a tap at a guest while carrying a key", () => {
       ],
       keys: { den: gusHas, loft: "rack" },
       guests: [{ ...asking, plan: "walk", room: "den", moved: true }],
-      payments: [paid, { guest: "gus", room: "den", amount: -40 }],
     })
   })
 
@@ -1251,12 +1206,10 @@ describe("a tap at a guest while carrying a key", () => {
       )
       const both = { ann: press, bob: press }
       const rackedAttic = guest.room ? { attic: "rack" } : {}
-      const paid = [{ guest: "gus", room: "den", amount: 50 }]
 
       const next = run(start, both)
       expect(next.keys).toEqual({ ...rackedAttic, den: gusHas, loft: bobHas })
       expect(next.guests[0].room).toBe("den")
-      expect(next.payments).toEqual(paid)
       expect(next.players).toStrictEqual([
         { id: "ann", place: below, ...saying(line, next.step) },
         { id: "bob", place: atGus },
@@ -1294,9 +1247,6 @@ describe("a tap at a guest while carrying a key", () => {
     ])
     expect(reversed.keys).toEqual({ den: "rack", loft: gusHas })
     expect(reversed.guests).toEqual([{ ...asking, plan: "walk", room: "loft" }])
-    expect(reversed.payments).toEqual([
-      { guest: "gus", room: "loft", amount: 90 },
-    ])
   })
 
   it("works in the step a friend turns another guest away", () => {
@@ -1319,9 +1269,6 @@ describe("a tap at a guest while carrying a key", () => {
         den: "rack",
         loft: { kind: "guest", id: "pat" },
       })
-      expect(next.payments).toEqual([
-        { guest: "pat", room: "loft", amount: 90 },
-      ])
       const talks = Object.fromEntries(
         next.players.map(({ id, talk }) => [id, talk]),
       )
@@ -1354,7 +1301,6 @@ describe("a tap at a guest while carrying a key", () => {
     const said = saidOut("assigned", given.step)
     const after = run(given, ...idle(said - given.step))
     expect(after.players[1].talk).toBeUndefined()
-    expect(after.payments).toHaveLength(1)
   })
 })
 
@@ -1547,7 +1493,6 @@ describe("talking across a counter", () => {
     expect(toldTo(withCounter, next, "ann")?.line).toBe("assigned")
     expect(next.players[0].place).toEqual(behind)
     expect(next.keys.den).toEqual({ kind: "guest", id: "gus" })
-    expect(next.payments).toHaveLength(1)
   })
 })
 
@@ -1859,6 +1804,7 @@ describe("guests and keys in random play", () => {
       ...two,
       interiorEntrance: moved(two.interiorEntrance),
       guestDestination: moved(two.guestDestination),
+      atDesk: moved(two.atDesk!),
       keySlot: { ...two.keySlot, x: hallway.x + x, label },
     }
   }
@@ -2050,7 +1996,6 @@ describe("guests and keys in random play", () => {
           .toSorted(),
       )
 
-      const paid: GameState["payments"][number][] = []
       for (const before of state.guests) {
         const after = next.guests.find(({ id }) => id === before.id)
         if (!after) {
@@ -2074,29 +2019,16 @@ describe("guests and keys in random play", () => {
           seen.sentBack += 1
         }
         if (after.room === before.room || after.room === null) continue
-        const priceOf = (room: string) =>
-          config.roomPrices[room as keyof typeof config.roomPrices]
-        const price = priceOf(after.room)
-        const pay = (amount: number) =>
-          paid.push({ guest: after.id, room: after.room!, amount })
         if (before.room === null) {
-          pay(price)
           seen.given += 1
         } else {
           expect(before.plan).toBe("complain")
           expect(next.keys[before.room]).toBe("rack")
-          pay(price - priceOf(before.room))
           seen.moved += 1
         }
       }
-      // Those of a step are in the order of the players who gave the keys.
-      const { length } = state.payments
-      expect(next.payments.slice(0, length)).toEqual(state.payments)
-      const byGuest = (a: { guest: string }, b: { guest: string }) =>
-        a.guest.localeCompare(b.guest)
-      expect(next.payments.slice(length).toSorted(byGuest)).toEqual(
-        paid.toSorted(byGuest),
-      )
+      // They pay as they check out, and nobody does so soon.
+      expect(next.payments).toEqual([])
 
       // Nobody who is talked to walks, and no two guests share a spot at the
       // desk for good.

@@ -3,7 +3,6 @@ import {
   isInBed,
   isOffFeet,
   isRising,
-  roundBed,
   wayToBed,
   wayToDesk,
   type WayDown,
@@ -13,11 +12,12 @@ import type { Config } from "./config"
 import { doorTapOf, passageTowards } from "./doors"
 import { wrongIn } from "./faults"
 import { isUpForLeak, spotForLeak } from "./leaks"
-import { restingAt } from "./nights"
+import { dayOf, restingAt } from "./nights"
 import { patienceOf } from "./personalities"
 import { shared } from "./shared"
 import type { GameState, Guest, Mud, Rising } from "./state"
-import { isTalkedTo } from "./talking"
+import { isAtFrontDesk, isTalkedTo } from "./talking"
+import { insideFrontDoor, roundThings, turnAtDesk } from "./ways"
 import { middleOf, placeOf, roomAt, type Place, type World } from "./world"
 
 /** What guests see and change as they go about their plans. */
@@ -63,9 +63,18 @@ type Stepped = Walked &
     doors: GameState["doors"]
   }>
 
+/** Where to walk to first: from the row at the desk to the front door, along it. */
+const viaTurn = (world: World, from: Place, to: Place): Place => {
+  const inside = insideFrontDoor(world)
+  const turn = turnAtDesk(world)
+  const isWayOut = to.x === inside?.x && to.y === inside.y
+  const isInRow = from.y === turn?.y && from.x !== turn.x
+  return isWayOut && isInRow ? turn : to
+}
+
 /**
  * A step towards a goal from a room, straight to it or to the door that is the
- * first on the way there, and round a bed that is in between. Who gets to that
+ * first on the way there, and round what stands in between. Who gets to that
  * door is to go through it next, or is across at once if it has no doorway, as
  * in a made-up inn of rooms apart.
  */
@@ -77,7 +86,13 @@ const walkInRoom = (
 ): Walked & Readonly<{ place: Place; through: Guest["through"] }> => {
   const [here, there] = [roomAt(world, from), roomAt(world, goal)]
   const walkTo = (to: Place) => {
-    const next = roundBed(world, here, from, to, config)
+    const next = roundThings(
+      world,
+      here,
+      from,
+      viaTurn(world, from, to),
+      config,
+    )
     const walked = walkTowards(from, next, config)
     return { ...walked, place: walked.end, through: undefined }
   }
@@ -94,8 +109,8 @@ const walkInRoom = (
 }
 
 /**
- * Walks a step of the way to anywhere in the inn. Nothing is in the way but
- * doors and beds. Going to another room leads through every room between, in
+ * Walks a step of the way to anywhere in the inn. In the way are doors,
+ * and what stands in the rooms. Going to another room leads through every room between, in
  * front of one door after another and then through it to in front of it on the
  * other side. A closed door takes them a step to open, and if they opened it, a step
  * to shut behind them, once nobody stands in it. Where no way leads, they stay
@@ -144,6 +159,7 @@ const isWalking = (guest: Guest, { players }: Around) => {
   const isOnTheirWay =
     plan === "walk" ||
     plan === "return" ||
+    plan === "bringKey" ||
     plan === "leave" ||
     (plan === "stay" && !isOffFeet(guest))
   return isOnTheirWay && !isTalkedTo(players, id)
@@ -169,13 +185,23 @@ const spotAtDesk = (
   return spots.find(isFree) ?? desk
 }
 
-/** The guest after a step of inspecting their room. */
+/**
+ * The guest after a step of inspecting their room. Their nights in it count from
+ * the day they settle in.
+ */
 const inspect = (
   guest: Guest,
   wrong: Guest["wrong"],
+  today: number,
   config: Config,
 ): Guest => {
-  if (wrong === null) return { ...guest, plan: "stay", looked: 0 }
+  if (wrong === null) {
+    const late = Math.max(0, today - guest.cameOn)
+    return {
+      ...{ ...guest, plan: "stay", looked: 0 },
+      ...{ cameOn: guest.cameOn + late, checksOut: guest.checksOut + late },
+    }
+  }
   const looked = guest.looked + 1
   return looked < config.inspectSteps
     ? { ...guest, looked }
@@ -226,8 +252,8 @@ export const trackMud = (
 }
 
 /**
- * The guest, who may have waited at the desk for another step: for a room, or to
- * have a complaint settled. That counts from when somebody has first talked to
+ * The guest, who may have waited at the desk for another step: for a room, to
+ * have a complaint settled, or to check out. That counts from when somebody has first talked to
  * them, so the opening scene doesn't, and never while somebody does.
  */
 const stepWait = (
@@ -235,11 +261,10 @@ const stepWait = (
   { players }: Around,
   { longWaitSteps }: Config,
 ): Guest => {
-  const { id, plan, waited } = guest
+  const { id, waited } = guest
   if (isTalkedTo(players, id))
     return waited === null ? { ...guest, waited: 0 } : guest
-  const isWaiting = plan === "wait" || plan === "complain"
-  return isWaiting && waited !== null && waited < longWaitSteps
+  return isAtFrontDesk(guest) && waited !== null && waited < longWaitSteps
     ? { ...guest, waited: waited + 1 }
     : guest
 }
@@ -274,7 +299,8 @@ const goalOf = (
   config: Config,
 ): Place | null => {
   if (plan === "leave") return world.wayOut ?? null
-  if (plan === "return") return spotAtDesk(world, state, config)
+  if (plan === "return" || plan === "bringKey")
+    return spotAtDesk(world, state, config)
   return room === null ? null : world.guestRooms[room].guestDestination
 }
 
@@ -327,12 +353,16 @@ const walkForLeak = (
 ): Guest => {
   const { place } = guest
   if (place.x === spot.x && place.y === spot.y) return guest
-  const next = roundBed(world, guest.room!, place, spot, config)
+  const next = roundThings(world, guest.room!, place, spot, config)
   return { ...guest, place: walkTowards(place, next, config).end }
 }
 
 /** What a guest does once they are where they were going. They leave for good. */
-const ARRIVED = { walk: "inspect", return: "complain" } as const
+const ARRIVED = {
+  walk: "inspect",
+  return: "complain",
+  bringKey: "checkOut",
+} as const
 
 /** The state after one guest has gone a step on with their plan. */
 const stepGuest = (
@@ -347,8 +377,10 @@ const stepGuest = (
     guests: state.guests.map((each) => (each === guest ? changed : each)),
   })
   const gone = () => state.guests.filter((each) => each !== guest)
+  const now = minutesAt(playStepAt(state) + 1, config)
   if (plan === "inspect" && room !== null) {
-    return changeTo(inspect(guest, wrongIn(world, state, room), config))
+    const wrong = wrongIn(world, state, room)
+    return changeTo(inspect(guest, wrong, dayOf(now), config))
   }
   if (isRising(guest.doing))
     return changeTo(rise(world, state, guest, guest.doing, config))
@@ -364,8 +396,9 @@ const stepGuest = (
   const walked = walkToGoal(world, state, guest, goal, config)
   const { place, through, doors } = walked
   if (plan === "leave" && place === goal) return { ...state, guests: gone() }
-  const arrived = plan === "walk" || plan === "return" ? ARRIVED[plan] : plan
-  const now = minutesAt(playStepAt(state) + 1, config)
+  const arrived = Object.hasOwn(ARRIVED, plan)
+    ? ARRIVED[plan as keyof typeof ARRIVED]
+    : plan
   const { through: _, ...rest } = guest
   void _
   const moved: Guest = {

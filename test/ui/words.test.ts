@@ -18,8 +18,8 @@ import {
   SAVE_PROBLEM_IDS,
 } from "@/src/ui/words"
 
-const ABOUT = { paid: 50, gotBack: 0, wrong: "bed" } as const
-const OTHER = { room: "3", back: 40 }
+const ABOUT = { bill: 50, wrong: "bed" } as const
+const OTHER = { room: "3" }
 const lineIds = Object.keys(DIALOGUE) as LineId[]
 // A short question has the same answers as its long one.
 const choiceIds = [
@@ -38,8 +38,8 @@ describe.each(LOCALES)("the words in %s", (locale) => {
       ...lineIds.map((id) => words.line(id, ABOUT)),
       ...choiceIds.map((id) => words.choice(id, OTHER)),
     ]
-    expect(all).toHaveLength(33)
-    expect(new Set(all).size).toBe(33)
+    expect(all).toHaveLength(41)
+    expect(new Set(all).size).toBe(41)
     // A missing one would show its key.
     for (const text of all) expect(text).toMatch(/^\S.+[.?!]$/)
   })
@@ -85,20 +85,19 @@ describe.each(LOCALES)("the words in %s", (locale) => {
     expect(words.doNotDisturb()).toBe(sign)
   })
 
-  it("name what the guest pays for their room, whichever it is", () => {
-    for (const paid of [50, 90])
-      expect(words.line("assigned", { ...ABOUT, paid })).toContain(` ${paid} `)
+  it("name what the guest pays for their nights as they check out", () => {
+    for (const bill of [50, 180])
+      expect(words.line("checksOut", { ...ABOUT, bill })).toContain(` ${bill} `)
   })
 })
 
 describe.each(LOCALES)("the sentences of guests in %s", (locale) => {
   const words = createWords(locale)
   const wrongs = ["bed", "floor", "both"] as const
-  // Every line, with each complaint, and with money back and without.
+  // Every line and each complaint.
   const everySaid = [
     ...lineIds.map((id) => [id, ABOUT] as const),
     ...wrongs.map((wrong) => ["complaint", { ...ABOUT, wrong }] as const),
-    ["reassigned", { ...ABOUT, gotBack: 40 }] as const,
   ]
 
   it("each fit on one line over a head", () => {
@@ -139,8 +138,8 @@ it.each<[LineId, string, string]>([
   ],
   [
     "assigned",
-    "Thank you for the key. Here is 50 for the room. I can finally get some rest.",
-    "Gracias por la llave. Aquí tiene 50 por la habitación. Por fin podré descansar.",
+    "Thank you for the key. I'll pay when I check out. I can finally get some rest.",
+    "Gracias por la llave. Pagaré cuando me vaya. Por fin podré descansar.",
   ],
   [
     "reassigned",
@@ -190,61 +189,25 @@ it("has a guest who chose the master bedroom say what they wait for", () => {
 })
 
 it("has a guest who has settled in speak of no key or money", () => {
-  const said = LOCALES.map((each) =>
-    createWords(each).line("settledIn", { ...ABOUT, gotBack: 40 }),
-  )
+  const said = LOCALES.map((each) => createWords(each).line("settledIn", ABOUT))
   expect(said).toEqual([
     "I'm just glad to be out of that storm. Now all I want is to sleep.",
     "Me alegro de estar a salvo de esa tormenta. Ahora solo quiero dormir.",
   ])
 })
 
-it("has a guest mention the money they get back with another room", () => {
-  const said = (gotBack: number) =>
-    LOCALES.map((each) =>
-      createWords(each).line("reassigned", { ...ABOUT, gotBack }),
-    )
-  expect(said(40)).toEqual([
-    "Thank you for the other room, and for the 40 back. Here is the old key for the rack. I'm glad I can finally rest.",
-    "Gracias por la otra habitación y por devolverme 40. Aquí tiene la llave anterior, para el tablero. Por fin podré descansar.",
-  ])
-  // Who got nothing back says nothing of it.
-  for (const text of said(0)) expect(text).not.toMatch(/\d|back|devol/)
-})
-
-it("has a player offer another room at the same price without money back", () => {
-  const offers = LOCALES.map((each) =>
-    createWords(each).choice("offerOther", { room: "5", back: 0 }),
-  )
-  expect(offers).toEqual([
-    "Room 5 is ready now.",
-    "La habitación 5 ya está lista.",
-  ])
-  // With money back, it is said.
-  const back = createWords("en").choice("offerOther", { room: "3", back: 40 })
-  expect(back).toBe("Room 3 is ready now. You get 40 back.")
-})
-
 it("has every line take as long to say as the rules say, in whichever language is slowest", () => {
-  const prices = Object.values(CONFIG.roomPrices)
-  const backs = prices.flatMap((high) =>
-    prices.flatMap((low) => (high > low ? [high - low] : [])),
-  )
   const wrongs: readonly Wrong[] = ["bed", "floor", "both"]
   /** Every way a line can be said, as words.ts says it. */
   const aboutsOf = (key: keyof typeof SENTENCE_LENGTHS) => {
     if (key === "complaint") return wrongs.map((wrong) => ({ ...ABOUT, wrong }))
-    if (key === "paidBack")
-      return backs.map((gotBack) => ({ ...ABOUT, gotBack }))
-    return prices.map((paid) => ({ ...ABOUT, paid, gotBack: 0 }))
+    return [50, 180].map((bill) => ({ ...ABOUT, bill }))
   }
   const stepsOf = (lengths: readonly number[]) =>
     lengths.reduce((sum, each) => sum + sentenceSteps(each, CONFIG), 0)
-  expect(Object.keys(SENTENCE_LENGTHS).toSorted()).toEqual(
-    [...lineIds, "paidBack"].toSorted(),
-  )
+  expect(Object.keys(SENTENCE_LENGTHS).toSorted()).toEqual(lineIds.toSorted())
   for (const [key, lengths] of Object.entries(SENTENCE_LENGTHS)) {
-    const line = key === "paidBack" ? "reassigned" : (key as LineId)
+    const line = key as LineId
     const said = LOCALES.flatMap((locale) =>
       aboutsOf(key as keyof typeof SENTENCE_LENGTHS).map((about) =>
         createWords(locale)
@@ -542,7 +505,7 @@ it("shows a name just as it is, whatever is in it", () => {
 describe.each([
   [
     "en",
-    ["How it went", "Money earned", "The guest's stay", "Left undone"],
+    ["How it went", "To pay at check-out", "The guest's stay", "Left undone"],
     ["Their room was ready.", "The guest left without a room."],
     [
       "They could choose their room.",
@@ -567,7 +530,7 @@ describe.each([
     "es",
     [
       "Cómo ha ido",
-      "Dinero ganado",
+      "A pagar al salir",
       "La estancia del huésped",
       "Quedó pendiente",
     ],
@@ -597,7 +560,7 @@ describe.each([
     const words = createWords(locale)
 
     it("says what each part of it is, and how it ended", () => {
-      const ids = ["title", "earned", "stay", "undone"] as const
+      const ids = ["title", "toPay", "stay", "undone"] as const
       expect(ids.map(words.report)).toEqual(headings)
       expect((["ready", "leftWithout"] as const).map(words.report)).toEqual(
         ends,

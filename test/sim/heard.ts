@@ -1,12 +1,10 @@
 import { CONFIG, type Config } from "@/src/sim/config"
-import { SENTENCE_LENGTHS } from "@/src/sim/dialogue"
+import { SENTENCE_LENGTHS, type LineId } from "@/src/sim/dialogue"
 import type { GameState } from "@/src/sim/state"
-import { gotBackBy } from "@/src/sim/talking"
 import type { World } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 
-/** A line, or the way a guest who got money back says `reassigned`. */
-export type Said = keyof typeof SENTENCE_LENGTHS
+export type Said = LineId
 
 /**
  * The step on which a line said from `since` has had its last sentence said:
@@ -55,9 +53,7 @@ export const heardOut = (
 ) => {
   const talk = state.players.find(({ id }) => id === playerId)?.talk
   if (!talk) throw new Error(`${playerId} isn't talking`)
-  const isPaidBack =
-    talk.line === "reassigned" && gotBackBy(state.payments, talk.guest) > 0
-  const end = saidOut(isPaidBack ? "paidBack" : talk.line, talk.since, config)
+  const end = saidOut(talk.line, talk.since, config)
   let heard = state
   while (heard.step < end) heard = frozenTick(world, heard, {}, config)
   return heard

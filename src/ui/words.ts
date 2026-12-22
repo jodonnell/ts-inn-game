@@ -41,19 +41,24 @@ type OfThing = "pickUp" | "putDown" | "putBack" | "throwAway"
 
 /** What a guest can speak of. */
 export type AboutGuest = Readonly<{
-  /** What they have paid, less what they got back. */
-  paid: number
-  /** What they got back for their last room, if it costs less. */
-  gotBack: number
+  /** What they pay for all their nights, or 0 without a room. */
+  bill: number
   /** What they had to complain of. */
   wrong: Wrong | null
 }>
 
-/** Another room that a guest can have, and the money back for it. */
+/** Another room that a guest can have. */
 export type OtherRoom = Readonly<{
   /** Its number. */
   room: string
-  back: number
+}>
+
+/** A guest who has just checked out: their room, what they paid and its stars. */
+export type CheckedOut = Readonly<{
+  /** Its number. */
+  room: string
+  amount: number
+  stars: number
 }>
 
 /** A guest room that isn't ready, and what it pays. */
@@ -65,7 +70,7 @@ export type Undone = Readonly<{
 }>
 
 /** What the report says besides numbers and reasons: its headings come first. */
-type ReportId = "title" | "earned" | "stay" | "undone" | "ready" | "leftWithout"
+type ReportId = "title" | "toPay" | "stay" | "undone" | "ready" | "leftWithout"
 
 /** What the staff text in the opening scene: one was too sick to clean. */
 export type TextId = "sick"
@@ -208,16 +213,13 @@ type Language = Readonly<{
   line: Said<Exclude<LineId, "complaint">>
   /** What a guest complains of. */
   complaint: Said<Wrong>
-  /** The line `reassigned` of someone who got money back. */
-  paidBack: Sentences
   choice: Texts<ChoiceId>
-  /** `offerOther` for a room at the same price, with no money back */
-  otherAtSamePrice: string
   report: Texts<ReportId>
   /** Why a guest's stay has its stars. */
   reason: Texts<Reason>
   /** For screen readers: on screen they are drawn. */
   stars: string
+  checkedOut: string
   notMadeUp: string
   masterNotMadeUp: string
   tap: Texts<Exclude<TapHint["kind"], OfThing>>
@@ -312,7 +314,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       ],
       assigned: [
         "Thank you for the key.",
-        "Here is {{paid}} for the room.",
+        "I'll pay when I check out.",
         "I can finally get some rest.",
       ],
       reassigned: [
@@ -340,6 +342,18 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       stillThere: ["I said, get out!"],
       leak: ["THERE'S A LEAK IN MY ROOM!"],
       leakFixed: ["Finally.", "Thank you."],
+      checksOut: [
+        "I'm checking out.",
+        "Here's my key, and {{bill}} for the room.",
+      ],
+      checksOutAgain: ["I'd like to check out, please."],
+      goodbyeHappy: ["What a lovely stay!", "I'll be back."],
+      goodbye: ["Thank you.", "Goodbye."],
+      goodbyeUnhappy: ["I've had better nights.", "Goodbye."],
+      leavesKey: [
+        "I can't wait any longer.",
+        "I'll leave the key and the money here.",
+      ],
     },
     complaint: {
       bed: [
@@ -357,12 +371,6 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
         "I can't sleep in there like that.",
       ],
     },
-    paidBack: [
-      "Thank you for the other room,",
-      "and for the {{gotBack}} back.",
-      "Here is the old key for the rack.",
-      "I'm glad I can finally rest.",
-    ],
     choice: {
       offerRoom5: "Room 5, if you can wait. 50.",
       offerMaster: "The master bedroom, if you can wait. 90.",
@@ -370,14 +378,15 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       noRoomTonight: "I'm sorry, we have no room.",
       getItReady: "I'll get it ready.",
       roomIsReady: "Your room is ready now.",
-      offerOther: "Room {{room}} is ready now. You get {{back}} back.",
+      offerOther: "Room {{room}} is ready now.",
+      thankThem: "Thank you for staying with us.",
+      wishWell: "Have a safe trip!",
       rightWithYou: "I'll be right with you.",
       playOn: "Play on",
     },
-    otherAtSamePrice: "Room {{room}} is ready now.",
     report: {
       title: "How it went",
-      earned: "Money earned",
+      toPay: "To pay at check-out",
       stay: "The guest's stay",
       undone: "Left undone",
       ready: "Their room was ready.",
@@ -396,6 +405,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       leak: "The ceiling of their room leaked.",
     },
     stars: "{{stars}} out of 5 stars",
+    checkedOut: "Room {{room}} checked out: {{amount}}, {{stars}} of 5 stars",
     notMadeUp: "Room {{room}} isn't made up. It pays {{price}}.",
     masterNotMadeUp: "The master bedroom isn't made up. It pays {{price}}.",
     tap: {
@@ -690,7 +700,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       ],
       assigned: [
         "Gracias por la llave.",
-        "Aquí tiene {{paid}} por la habitación.",
+        "Pagaré cuando me vaya.",
         "Por fin podré descansar.",
       ],
       reassigned: [
@@ -719,6 +729,18 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       stillThere: ["¡He dicho que fuera!"],
       leak: ["¡HAY UNA GOTERA EN MI HABITACIÓN!"],
       leakFixed: ["Por fin.", "Gracias."],
+      checksOut: [
+        "Vengo a dejar la habitación.",
+        "Aquí tiene la llave y {{bill}} por la estancia.",
+      ],
+      checksOutAgain: ["Quisiera dejar la habitación, por favor."],
+      goodbyeHappy: ["¡Qué estancia tan agradable!", "Volveré."],
+      goodbye: ["Gracias.", "Adiós."],
+      goodbyeUnhappy: ["He pasado noches mejores.", "Adiós."],
+      leavesKey: [
+        "No puedo esperar más.",
+        "Dejo la llave y el dinero en el mostrador.",
+      ],
     },
     complaint: {
       bed: [
@@ -736,13 +758,6 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
         "Así no puedo dormir ahí.",
       ],
     },
-    paidBack: [
-      "Gracias por la otra habitación",
-      "y por devolverme {{gotBack}}.",
-      "Aquí tiene la llave anterior,",
-      "para el tablero.",
-      "Por fin podré descansar.",
-    ],
     choice: {
       offerRoom5: "La habitación 5, si puede esperar. 50.",
       offerMaster: "La habitación principal, si puede esperar. 90.",
@@ -750,15 +765,15 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       noRoomTonight: "Lo siento, no nos queda ninguna habitación.",
       getItReady: "Voy a prepararla.",
       roomIsReady: "Su habitación ya está lista.",
-      offerOther:
-        "La habitación {{room}} ya está lista. Le devolvemos {{back}}.",
+      offerOther: "La habitación {{room}} ya está lista.",
+      thankThem: "Gracias por alojarse con nosotros.",
+      wishWell: "¡Buen viaje!",
       rightWithYou: "Enseguida estoy con usted.",
       playOn: "Seguir jugando",
     },
-    otherAtSamePrice: "La habitación {{room}} ya está lista.",
     report: {
       title: "Cómo ha ido",
-      earned: "Dinero ganado",
+      toPay: "A pagar al salir",
       stay: "La estancia del huésped",
       undone: "Quedó pendiente",
       ready: "Su habitación estaba lista.",
@@ -777,6 +792,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       leak: "Había una gotera en su habitación.",
     },
     stars: "{{stars}} de 5 estrellas",
+    checkedOut:
+      "Habitación {{room}}, cuenta pagada: {{amount}}, {{stars}} de 5 estrellas",
     notMadeUp:
       "La habitación {{room}} está sin hacer. Por ella se pagan {{price}}.",
     masterNotMadeUp:
@@ -1051,27 +1068,20 @@ export const createWords = (locale: Locale) => {
     resources: { [locale]: { translation: LANGUAGES[locale] } },
   })
   /** What a guest says, a sentence at a time. */
-  const sentences = (id: LineId, { wrong, ...money }: AboutGuest) => {
-    const isPaidBack = id === "reassigned" && money.gotBack > 0
-    const key =
-      id === "complaint"
-        ? `complaint.${wrong}`
-        : isPaidBack
-          ? "paidBack"
-          : `line.${id}`
-    return i18n.t(key, { ...money, returnObjects: true }) as Sentences
+  const sentences = (id: LineId, { wrong, bill }: AboutGuest) => {
+    const key = id === "complaint" ? `complaint.${wrong}` : `line.${id}`
+    return i18n.t(key, { bill, returnObjects: true }) as Sentences
   }
   return {
     sentences,
     /** All that a guest says at once, as the box shows it. */
     line: (id: LineId, about: AboutGuest) => sentences(id, about).join(" "),
     choice: (id: ChoiceId, other: OtherRoom | null) =>
-      id === "offerOther" && other?.back === 0
-        ? i18n.t("otherAtSamePrice", { ...other })
-        : i18n.t(`choice.${id}`, { ...other }),
+      i18n.t(`choice.${id}`, { ...other }),
     report: (id: ReportId) => i18n.t(`report.${id}`),
     reason: (reason: Reason) => i18n.t(`reason.${reason}`),
     stars: (stars: number) => i18n.t("stars", { stars }),
+    checkedOut: (about: CheckedOut) => i18n.t("checkedOut", about),
     notMadeUp: ({ isMaster, ...about }: Undone) =>
       i18n.t(isMaster ? "masterNotMadeUp" : "notMadeUp", about),
     tap: (hint: TapHint) => {

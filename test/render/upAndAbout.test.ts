@@ -21,7 +21,7 @@ import { tick } from "@/src/sim/tick"
 import { buildWorld, type Sleeper } from "@/src/sim/world"
 import { shownIn } from "./looking"
 
-const someone: Sleeper = { personality: "ordinary", checksOut: 1 }
+const someone: Sleeper = { personality: "ordinary", cameOn: -1, checksOut: 1 }
 /** One room is as its plan is, and two share the other, which is built otherwise. */
 const [ALONE, SHARED] = ["room-3", "room-2"]
 const world = buildWorld({

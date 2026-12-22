@@ -5,7 +5,7 @@ import { carriedBy, kindOf, type Lying } from "@/src/sim/litter"
 import type { LineId } from "@/src/sim/dialogue"
 import { moodOf } from "@/src/sim/personalities"
 import type { GameState, Guest, Player } from "@/src/sim/state"
-import { counterOf } from "@/src/sim/talking"
+import { counterOf, isAtFrontDesk } from "@/src/sim/talking"
 import type { Point, Rect, World } from "@/src/sim/world"
 import type { PoseName } from "./poses"
 import type { Side } from "./stance"
@@ -91,6 +91,8 @@ const TAKEN: Partial<Record<LineId, PoseName>> = {
   willWaitUntilReady: "cross",
   isBetter: "relief",
   settledIn: "relief",
+  goodbyeHappy: "relief",
+  goodbyeUnhappy: "cross",
 }
 
 /** Where the nearest player is who is there. */
@@ -118,7 +120,7 @@ const doneByGuest = (
     const pose = TAKEN[host.talk.line] ?? "talk"
     return { ...STANDING, pose, towards: host.place }
   }
-  if (plan === "wait" || plan === "complain") {
+  if (isAtFrontDesk(guest)) {
     const isCross = plan === "complain" || moodOf(guest, config) !== "calm"
     const pose = isCross ? "cross" : wet ? "shiver" : "stand"
     const counter = counterOf(world, guest)

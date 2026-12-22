@@ -14,10 +14,10 @@ import { buildWorld, roomAt, type Sleeper } from "@/src/sim/world"
 import { dryInnPlan } from "../dryInn"
 
 const SLEEPERS: Readonly<Record<string, readonly Sleeper[]>> = {
-  "room-1": [{ personality: "easygoing", checksOut: 1 }],
+  "room-1": [{ personality: "easygoing", cameOn: -1, checksOut: 1 }],
   "room-3": [
-    { personality: "hurried", checksOut: 2 },
-    { personality: "ordinary", checksOut: 3 },
+    { personality: "hurried", cameOn: -1, checksOut: 2 },
+    { personality: "ordinary", cameOn: -1, checksOut: 3 },
   ],
 }
 

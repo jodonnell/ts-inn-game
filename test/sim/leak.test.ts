@@ -278,7 +278,8 @@ describe("the leak", () => {
     })
 
     it("has them sleep, read and work as others do, days later", () => {
-      let state = withPlayers(called, FAR)
+      const guests = called.guests.map((guest) => ({ ...guest, checksOut: 9 }))
+      let state = withPlayers({ ...called, guests }, FAR)
       const seen = new Set<string>()
       for (let i = 0; i < 3 * CONFIG.stepsPerDay; i += 1) {
         state = tick(innWorld, state, {})

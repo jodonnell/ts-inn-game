@@ -1,5 +1,6 @@
 import { comeBack, goAway } from "./away"
 import { CONFIG, type Config } from "./config"
+import { payBill, stepCheckOuts } from "./checkingOut"
 import { stepDays } from "./days"
 import { pressDoor, type DoorTap } from "./doors"
 import { disturbGuests, stepGuests } from "./guests"
@@ -136,7 +137,10 @@ const settle = (
         case "talk":
           return startTalk(current, player.id, did.guest, step + 1, config)
         case "answered":
-          return answer(current, did.guest, "given")
+          return payBill(
+            answer(current, did.guest, "given"),
+            ...([did.guest, player.id, step + 1, config] as const),
+          )
         case "told":
           return answer(current, did.guest, "told")
         case "unanswered":
@@ -222,13 +226,21 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
     { ...settled, step, playFrom, fixtures, leaks, guests: days.guests },
     config,
   )
-  const around = { ...settled, ...jobs, ...leaking, guests: up, step, playFrom }
+  const { keys, payments, ...left } = stepCheckOuts(
+    world,
+    { ...settled, step, playFrom, fixtures, guests: up },
+    config,
+  )
+  const around = {
+    ...{ ...settled, ...jobs, ...leaking, ...left },
+    ...{ step, playFrom },
+  }
   const guests = stepGuests(world, around, config)
   const next = {
     ...state,
     ...settled,
     ...jobs,
-    leaks: leaking.leaks,
+    ...{ leaks: leaking.leaks, fixtures: left.fixtures, keys, payments },
     ...guests,
     random: days.random,
     guests: disturbGuests(world, state.players, settled.players, guests.guests),

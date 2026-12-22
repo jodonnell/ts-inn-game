@@ -26,10 +26,6 @@ const SAVED: GameState = {
       ignored: true,
     },
   ],
-  payments: [
-    { guest: guest.id, room: "room-1", amount: 90 },
-    { guest: guest.id, room: "room-3", amount: -40 },
-  ],
 }
 
 const goOn = async (page: Page, search = "") => {
@@ -60,7 +56,7 @@ test("comes back after a reload until it is closed, and then never", async ({
 }) => {
   await page.setViewportSize({ width: 640, height: 360 })
   await openSaved(page)
-  await expect(report(page)).toContainText("Money earned50")
+  await expect(report(page)).toContainText("To pay at check-out50")
   await expect(report(page).getByRole("button")).toBeFocused()
 
   await goOn(page)

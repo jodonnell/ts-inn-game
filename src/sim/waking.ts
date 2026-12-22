@@ -1,8 +1,8 @@
 import { isInBed, isRising } from "./beds"
-import { minutesAt, playStepAt, stepsIn } from "./clock"
+import { MINUTES_PER_DAY, minutesAt, playStepAt, stepsIn } from "./clock"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
-import { nextNight, restingAt } from "./nights"
+import { dayOf, nextNight, restingAt, timeIn } from "./nights"
 import { randomBelow } from "./random"
 import { hasRun } from "./running"
 import { shared } from "./shared"
@@ -89,7 +89,8 @@ const calmDown = (
  * The guests after what players did in a step: some of those asleep woken by it,
  * those who had been woken a step further, and the others asleep or awake as it
  * is their time to be. Each who could be woken draws a random number for it, and
- * each whose night is over draws when their next one is. Nobody else draws any.
+ * each whose night is over draws when their next one is, and on their last day when
+ * they check out. Nobody else draws any.
  */
 export const stepSleepers = (
   world: World,
@@ -102,9 +103,14 @@ export const stepSleepers = (
   let { random } = before
   const wakeInTime = (guest: Guest): Guest => {
     if (minutes < guest.night.until) return guest
-    const next = nextNight(minutes, config, random)
+    const next = nextNight(minutes, guest.checksOut, config, random)
     random = next.random
-    return { ...guest, night: next.night }
+    const woken = { ...guest, night: next.night }
+    if (guest.plan !== "stay" || dayOf(minutes) < guest.checksOut) return woken
+    const goes = timeIn(config.checkOut, random)
+    random = goes.random
+    const checkOutAt = dayOf(minutes) * MINUTES_PER_DAY + goes.time
+    return { ...woken, checkOutAt }
   }
   const guests = after.guests.map((each) => {
     const guest = wakeInTime(each)

@@ -44,11 +44,11 @@ export const isAsleep = ({ doing }: Pick<Guest, "doing">) =>
  */
 export type WayDown = Readonly<{ beside: Place; down: Place }>
 
-const bedOf = ({ rooms }: World, room: string) =>
+export const bedOf = ({ rooms }: World, room: string) =>
   rooms[room].fixtures.find(({ type }) => type === "bed")
 
 /** As near as anyone gets to something solid. */
-const offOf = ({ playerHalfSize }: Config) => playerHalfSize + 1
+export const offOf = ({ playerHalfSize }: Config) => playerHalfSize + 1
 
 /**
  * How someone at this place gets into the bed of a guest room: from the side
@@ -89,57 +89,4 @@ export const wayToDesk = (
   const { atDesk } = guestRooms[room]
   const chair = rooms[room].furniture.find(({ kind }) => kind === "desk-chair")
   return atDesk && chair ? { beside: atDesk, down: middleOf(chair) } : null
-}
-
-/** Whether a straight way leads through an area, and not only along its edge. */
-const leadsThrough = (from: Place, to: Place, area: Rect) => {
-  let [enters, leaves] = [0, 1]
-  for (const [start, end, least, size] of [
-    [from.x, to.x, area.x, area.width],
-    [from.y, to.y, area.y, area.height],
-  ]) {
-    const [near, far] = [least - start, least + size - start]
-    const way = end - start
-    if (way === 0) {
-      if (near >= 0 || far <= 0) return false
-      continue
-    }
-    enters = Math.max(enters, Math.min(near / way, far / way))
-    leaves = Math.min(leaves, Math.max(near / way, far / way))
-  }
-  return enters < leaves
-}
-
-/**
- * Where to walk to next on the way to another place in a room: there, or round
- * the foot of the bed if that is in the way.
- */
-export const roundBed = (
-  world: World,
-  room: string,
-  from: Place,
-  to: Place,
-  config: Config,
-): Place => {
-  const bed = bedOf(world, room)
-  if (!bed) return to
-  const off = offOf(config)
-  const area = {
-    x: bed.x - off,
-    y: bed.y - off,
-    width: bed.width + 2 * off,
-    height: bed.height + 2 * off,
-  }
-  if (!leadsThrough(from, to, area)) return to
-  const corners = [bed.x - off, bed.x + bed.width + off].map((x) => ({
-    x,
-    y: bed.y + bed.height + off,
-  }))
-  const last = corners.find((corner) => !leadsThrough(corner, to, area))
-  if (!last) return to
-  return leadsThrough(from, last, area)
-    ? (corners.find(
-        (corner) => corner !== last && !leadsThrough(from, corner, area),
-      ) ?? to)
-    : last
 }

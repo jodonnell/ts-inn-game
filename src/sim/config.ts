@@ -79,9 +79,18 @@ export type Config = Readonly<{
    * Between which times of day guests go to sleep and wake, in minutes after
    * midnight: each at one of their own, drawn anew every day. Before noon they
    * wake, and at midnight at the latest they sleep. The walk-in sleeps late on
-   * the first day, after a night in the storm.
+   * the first day, after a night in the storm. And whoever checks out is awake
+   * in time.
    */
-  sleep: Readonly<Record<"bed" | "wake" | "wakeLate", TimeRange>>
+  sleep: Readonly<
+    Record<"bed" | "wake" | "wakeLate" | "wakeToCheckOut", TimeRange>
+  >
+  /**
+   * On their last day, between which times of it guests go down to the desk, each
+   * at one of their own, and by when they are to have checked out, in minutes
+   * after midnight: see checkingOut.ts.
+   */
+  checkOut: TimeRange & Readonly<{ until: number }>
   /**
    * For how many minutes of the inn's clock a guest who is awake in their room
    * goes on with one thing: reading in bed once they wake, working at the desk,
@@ -144,7 +153,7 @@ export type Config = Readonly<{
   /** The size of a patch of mud, and where it lies from the guest's feet. */
   mudPatch: Rect
   /**
-   * What a guest pays for each room, by the name of its map. The words in
+   * What a guest pays for a night in each room, by the name of its map. The words in
    * src/ui/words.ts name them too.
    */
   roomPrices: Readonly<Record<string, number>>
@@ -170,6 +179,8 @@ export type Config = Readonly<{
     least: number
     most: number
   }>
+  /** From what happiness on a guest is happy, and up to what they are unhappy. */
+  feelings: Readonly<{ happyFrom: number; unhappyTo: number }>
   /**
    * How many steps a sentence that a guest says stays, and how many more for
    * each of its characters, which type out at that pace: see src/ui/saying.ts.
@@ -281,12 +292,15 @@ export const CONFIG: Config = {
   // Going in and shutting the door wakes them about every other time. Running is
   // as loud as a door for each second of it: 33% as well.
   noise: { door: 33, runStep: 2 },
-  // 9 PM to midnight, 6 to 11 AM, and 11 AM to noon
+  // 9 PM to midnight, 6 to 11 AM, 11 AM to noon, and 6 to 8 AM
   sleep: {
     bed: { from: 21 * 60, to: 24 * 60 },
     wake: { from: 6 * 60, to: 11 * 60 },
     wakeLate: { from: 11 * 60, to: 12 * 60 },
+    wakeToCheckOut: { from: 6 * 60, to: 8 * 60 },
   },
+  // From 8 to 10:45 AM, which are 100 seconds, and by 11
+  checkOut: { from: 8 * 60, to: 10 * 60 + 45, until: 11 * 60 },
   // 13 to 38 seconds, 1 to 2 minutes, and about 1: most of the day at the desk
   byDay: {
     readFirst: { from: 20, to: 60 },
@@ -337,6 +351,8 @@ export const CONFIG: Config = {
     },
     ...{ least: 1, most: 5 },
   },
+  // Simply a room that was ready makes them happy.
+  feelings: { happyFrom: 4, unhappyTo: 2 },
   // A second, and 35 ms a character: about 2.5 seconds for a long one
   sentence: { steps: 20, stepsPerCharacter: 0.7 },
   // 2.5 seconds: the longest answer types out in under 2, and can still be read

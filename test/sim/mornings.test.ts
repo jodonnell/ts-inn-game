@@ -145,7 +145,9 @@ describe("a guest who is awake in bed", () => {
 
   it("goes to sleep that night, and wakes the next morning, each day anew", () => {
     const { wake, bed } = CONFIG.sleep
-    let state = staysInBed(awake)
+    // For longer than this
+    const guests = awake.guests.map((guest) => ({ ...guest, checksOut: 9 }))
+    let state = staysInBed({ ...awake, guests })
     const nights: Guest["night"][] = []
     for (let day = 0; day < 5; day += 1) {
       const { night, doing } = guestOf(state, ROOM)

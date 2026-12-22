@@ -459,8 +459,10 @@ export const createCrowd = (
     const { pose, towards, holdsKey, holds } = deed
     const reaching = reachesFor(current, who, here)
     const reachFor = isWalking ? null : reaching
-    // Guests put a key away once they have been handed it.
-    member.isKeyOut = who.kind === "player" || reaching !== null
+    // Guests put a key away once they have been handed it, until they are at the
+    // desk to give it back.
+    const isGivingBack = "plan" in person && person.plan === "checkOut"
+    member.isKeyOut = who.kind === "player" || reaching !== null || isGivingBack
     if (!isWalking) {
       const { unitsPerTile } = config
       if (towards) face(towards)

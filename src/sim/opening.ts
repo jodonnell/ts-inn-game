@@ -3,14 +3,8 @@ import { CONFIG, type Config } from "./config"
 import { trackMud, walkTowards } from "./guests"
 import { firstNight } from "./nights"
 import type { GameState, Guest } from "./state"
-import {
-  findRoom,
-  middleOf,
-  placeOf,
-  roomAt,
-  type Place,
-  type World,
-} from "./world"
+import { findRoom, middleOf, roomAt, type Place, type World } from "./world"
+import { insideFrontDoor, turnAtDesk } from "./ways"
 
 /** A guest before it is drawn until when they sleep. */
 type Someone = Omit<Guest, "night">
@@ -23,9 +17,10 @@ const sleepersIn = ({ rooms, guestRooms }: World): readonly Someone[] =>
     if (!bed) return []
     return sleepers
       .slice(0, BED_SIDES)
-      .map(({ personality, checksOut }, side) => ({
+      .map(({ personality, cameOn, checksOut }, side) => ({
         id: `sleeper-${room}-${side + 1}`,
         personality,
+        cameOn,
         checksOut,
         place: spotInBed(bed, side),
         plan: "stay" as const,
@@ -50,14 +45,13 @@ const sleepersIn = ({ rooms, guestRooms }: World): readonly Someone[] =>
  */
 const wayIn = (world: World): readonly Place[] => {
   const { rooms, desk, wayOut } = world
-  const street = wayOut && findRoom(world, wayOut)
-  if (street === undefined) return []
-  const lobby = roomAt(world, desk)
-  const door = rooms[lobby].doors.find(({ to }) => to.room === street)
-  const back = rooms[street].doors.find(({ to }) => to.room === lobby)
-  if (!door?.doorway || !back) return []
-  const inside = placeOf(rooms, back.to)
-  return [middleOf(door.doorway), inside, { x: inside.x, y: desk.y }, desk]
+  const [inside, turn] = [insideFrontDoor(world), turnAtDesk(world)]
+  if (!wayOut || !inside || !turn) return []
+  const street = findRoom(world, wayOut)
+  const door = rooms[roomAt(world, desk)].doors.find(
+    ({ to }) => to.room === street,
+  )
+  return door?.doorway ? [middleOf(door.doorway), inside, turn, desk] : []
 }
 
 /** One walk-in, wet from the storm, as they come to the desk. */
@@ -65,6 +59,7 @@ const walkInAt = (place: Place): Someone => ({
   id: "soaked-guest",
   personality: "ordinary",
   // They stay for the night to come: until the next day.
+  cameOn: 0,
   checksOut: 1,
   place,
   plan: "wait",

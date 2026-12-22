@@ -28,7 +28,6 @@ const hearing = (line: LineId, change: Partial<GameState> = {}) =>
       step: DIALOGUE[line].choices.length > 0 ? askedAt(line, 0) : 0,
       guests: [guest],
       keys: KEYS,
-      payments: [{ guest: guest.id, room: "room-1", amount: 90 }],
       ...change,
     },
   )

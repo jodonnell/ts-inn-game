@@ -62,12 +62,28 @@ export const happinessOf = (guest: Guest, config: Config = CONFIG): number =>
     config.stars.ready,
   )
 
+/** How a guest feels about the inn, for what they say. */
+export const feelingOf = (
+  guest: Guest,
+  config: Config,
+): "happy" | "plain" | "unhappy" => {
+  const { happyFrom, unhappyTo } = config.feelings
+  const happiness = happinessOf(guest, config)
+  if (happiness >= happyFrom) return "happy"
+  return happiness <= unhappyTo ? "unhappy" : "plain"
+}
+
+/** The stars a guest would give now. */
+export const starsOf = (guest: Guest, config: Config): number => {
+  const { least, most } = config.stars
+  return Math.min(Math.max(happinessOf(guest, config), least), most)
+}
+
 /** How the stay of a guest went, or null before they have settled in. */
 export const stayOf = (guest: Guest, config: Config = CONFIG): Stay | null => {
   if (guest.plan !== "stay") return null
-  const { least, most } = config.stars
   return {
-    stars: Math.min(Math.max(happinessOf(guest, config), least), most),
+    stars: starsOf(guest, config),
     reasons: causesOf(guest, config).map(({ reason }) => reason),
   }
 }

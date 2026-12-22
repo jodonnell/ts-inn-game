@@ -148,7 +148,12 @@ export const GameHud = ({
           {words.menu("menu")}
         </button>
       )}
-      <News news={news ?? null} friend={friend ?? ""} words={words} />
+      <News
+        news={news ?? null}
+        friend={friend ?? ""}
+        checkedOut={hud.checkedOut}
+        words={words}
+      />
       {hud.scene && (
         <SkipScene
           scene={hud.scene}

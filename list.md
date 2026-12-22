@@ -41,7 +41,7 @@ All words are in English and Spanish.
       Room 3 opens their door and shouts "THERE'S A LEAK IN MY ROOM!". In there, water drips from the ceiling, and a
       player can fix it by holding E. Until it is fixed it costs that guest happiness. (The leak removed in
       `f1c8467` has drawing and sound to draw on.)
-- [ ] 11 **Checking out.** Check-out is at 11 AM. On their last morning, guests come to the desk before then, drop
+- [x] 11 **Checking out.** Check-out is at 11 AM. On their last morning, guests come to the desk before then, drop
       off their key and pay for their nights, and leave by the front door. Their room is then to be made up, and
       can be given out again. Guests pay as they check out and not as they check in.
 - [ ] 12 **Guests go out.** In the morning, some of those staying on walk out of the front door for a couple of

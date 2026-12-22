@@ -256,7 +256,11 @@ export type RoomPlan = Readonly<{
 /** Someone who already stays here as a game starts. */
 export type Sleeper = Readonly<{
   personality: PersonalityId
-  /** The day they check out, as for any guest: see state.ts. */
+  /**
+   * The days they came and check out, as for any guest: see state.ts. They came
+   * before the game starts.
+   */
+  cameOn: number
   checksOut: number
 }>
 
@@ -721,7 +725,12 @@ const findProblems = (
       checkMarker(`${roomName}, at the desk`, { room: name, marker: atDesk })
     checkRoomExists(`${roomName}, key slot`, keySlot.room)
     checkSize(`${roomName}, key slot`, rectToUnits(keySlot, config))
-    room.sleepers?.forEach(({ checksOut }, index) => {
+    room.sleepers?.forEach(({ cameOn, checksOut }, index) => {
+      if (!Number.isInteger(cameOn) || cameOn >= 0) {
+        problems.push(
+          `${roomName}, sleeper ${index + 1}: the day they came must be a whole number below zero`,
+        )
+      }
       if (!Number.isInteger(checksOut) || checksOut < 1) {
         problems.push(
           `${roomName}, sleeper ${index + 1}: their day to check out must be a whole number above zero`,

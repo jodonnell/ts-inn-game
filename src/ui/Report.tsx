@@ -22,7 +22,7 @@ type ReportProps = Readonly<{
 
 /** How the morning went, in a window over the game. */
 export const Report = ({
-  report: { earned, stay, undone },
+  report: { toPay, stay, undone },
   words,
   controls: { confirm },
 }: ReportProps) => {
@@ -51,8 +51,8 @@ export const Report = ({
       >
         <h2 id={title}>{words.report("title")}</h2>
         <dl id={about}>
-          <dt>{words.report("earned")}</dt>
-          <dd className="earned">{earned}</dd>
+          <dt>{words.report("toPay")}</dt>
+          <dd className="to-pay">{toPay}</dd>
           <dt>{words.report("stay")}</dt>
           {stay ? (
             <>

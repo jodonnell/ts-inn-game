@@ -29,6 +29,7 @@ const { "room-3": one, "room-1": two } = guestRooms
 const gus: Guest = {
   id: "gus",
   personality: "ordinary",
+  cameOn: 0,
   checksOut: 1,
   night: { from: 0, until: 11 * 60 },
   place: desk,
@@ -583,11 +584,6 @@ describe("a guest moved to another room", () => {
     const [settled] = after(200, back).guests
     expect(settled).toMatchObject({ plan: "stay", doing: "sleeping" })
     expect(settled.place).toSatisfy(isInBedOf("room-3", innWorld))
-    // As if they had paid nothing for the first.
-    expect(back.payments).toEqual([
-      { guest: "gus", room: "room-1", amount: 90 },
-      { guest: "gus", room: "room-3", amount: -40 },
-    ])
   })
 
   it("leaves the room they are in by its door", () => {

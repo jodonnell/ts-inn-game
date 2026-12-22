@@ -191,8 +191,8 @@ const hearOut = (page: Page) =>
  * Waits until the guest says a sentence of this line over their head, as
  * screen readers are told: any of them, as each goes on to the next by itself.
  */
-const says = (page: Page, line: LineId, paid = 0) => {
-  const about: AboutGuest = { paid, gotBack: 0, wrong: null }
+const says = (page: Page, line: LineId) => {
+  const about: AboutGuest = { bill: 0, wrong: null }
   const sentences = createWords("en").sentences(line, about)
   // The answer the player gave is told too.
   const sentence = new RegExp(`^(${sentences.map(RegExp.escape).join("|")})$`)
@@ -254,10 +254,9 @@ test("greets the guest and gives them a key, by keyboard", async ({ page }) => {
   await walkTo(page, innWorld.desk, "Give the Room 5 key")
   await expect(page.getByText("Give the Room 5 key")).toBeVisible()
   await page.keyboard.press("e")
-  await says(page, "assigned", 50)
-  const { keys, payments } = await getState(page)
+  await says(page, "assigned")
+  const { keys } = await getState(page)
   expect(keys["room-5"]).toEqual({ kind: "guest", id: "soaked-guest" })
-  expect(payments).toHaveLength(1)
   await hearOut(page)
 })
 

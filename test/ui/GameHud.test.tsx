@@ -89,7 +89,7 @@ describe("what is shown over the game", () => {
       },
       { step: DIALOGUE[line].choices.length > 0 ? askedAt(line, 0) : 0 },
     )
-  const NOTHING = { paid: 0, gotBack: 0, wrong: null }
+  const NOTHING = { bill: 0, wrong: null }
   /** What a guest is saying now, as screen readers are told. */
   const aloud = () => document.querySelector(".aloud")?.textContent
   /** What E does, for screen readers only. */
@@ -184,6 +184,22 @@ describe("what is shown over the game", () => {
       },
     )
   })
+
+  it.each([
+    ["en", "Room 1 checked out: 180, 4 of 5 stars"],
+    ["es", "Habitación 1, cuenta pagada: 180, 4 de 5 estrellas"],
+  ] as const)(
+    "tells that a guest has checked out: %s",
+    async (locale, text) => {
+      const paid = { guest: "pat", room: "room-1", amount: 180 }
+      const payments = [{ ...paid, stars: 4, paidAt: 7 }]
+      const ann = { place: IN_HALLWAY }
+      await mount(gameWith({ ann }, { payments, step: 8 }), locale)
+      const news = document.querySelector(".news")!
+      expect(news.textContent).toBe(text)
+      expect(news.getAttribute("aria-live")).toBe("polite")
+    },
+  )
 
   it("has the date and time", async () => {
     const container = await mount(gameWith({ ann: { place: IN_HALLWAY } }))
@@ -988,15 +1004,33 @@ describe("what is shown over the game", () => {
       expect(screen.queryByRole("button", { name: "Go on" })).toBeNull()
       expect(answers.classList.contains("note")).toBe(false)
       // Beside their head, on the side away from the guest, whose words are
-      // over theirs. Over the head is for what the player says.
+      // over theirs, and no higher than those end. Over the head is for what the player says.
       const picture = pictureOf(telling("needsRoom"), "ann")
       const head = overPerson({ kind: "player", id: "ann" })(picture)!
-      const guest = overPerson({ kind: "guest", id: "soaked-guest" })(picture)
+      const guest = overPerson({ kind: "guest", id: "soaked-guest" })(picture)!
       const side = sideAwayFrom(head, guest)
       const none = { width: 0, height: 0 }
-      const { x, y } = placeBy(side, head, none, picture.view)
+      const { x, y } = placeBy(side, head, none, picture.view, guest.y)
       const floating = answers.closest<HTMLElement>(".floating")
       expect(floating?.style.transform).toBe(`translate(${x}px, ${y}px)`)
+    })
+
+    it("has the answers clear of the guest's words, from behind the guest too", async () => {
+      const asked = telling("needsRoom")
+      const [ann, ...others] = asked.players
+      const { place } = asked.guests[0]
+      // Further from the camera than the guest
+      const behind = { ...ann, place: { ...place, x: place.x - 3200 } }
+      const state = { ...asked, players: [behind, ...others] }
+      await show(state)
+      const picture = pictureOf(state, "ann")
+      const over = (kind: "player" | "guest", id: string) =>
+        overPerson({ kind, id })(picture)!
+      const theirs = over("guest", "soaked-guest").y
+      expect(over("player", "ann").y).toBeLessThan(theirs)
+      const answers = screen.getByRole("list").closest<HTMLElement>(".floating")
+      const y = Number(/, (.*)px\)/.exec(answers!.style.transform)![1])
+      expect(y).toBe(Math.round(theirs))
     })
 
     it("shows nothing by the player's head on a line without answers, which ends by itself", async () => {
@@ -1006,15 +1040,18 @@ describe("what is shown over the game", () => {
       expect(screen.queryByRole("button")).toBeNull()
     })
 
-    it("has the guest name what they have paid", async () => {
-      const room = "room-1"
-      const payments = [{ guest: "soaked-guest", room, amount: 90 }]
-      const state = { ...telling("assigned"), payments }
-      const [thanks] = createWords("en").sentences("assigned", NOTHING)
+    it("has the guest name what they pay as they check out", async () => {
+      const start = telling("checksOut")
+      const stay = { room: "room-1", cameOn: -1, checksOut: 1 }
+      const guests = [
+        { ...start.guests[0], ...stay, plan: "checkOut" as const },
+      ]
+      const state = { ...start, guests, step: 0 }
+      const [first] = createWords("en").sentences("checksOut", NOTHING)
       const { steps, stepsPerCharacter } = CONFIG.sentence
-      const next = Math.ceil(steps + stepsPerCharacter * thanks.length)
+      const next = Math.ceil(steps + stepsPerCharacter * first.length)
       await show({ ...state, step: state.step + next })
-      expect(aloud()).toBe("Here is 90 for the room.")
+      expect(aloud()).toBe("Here's my key, and 180 for the room.")
     })
 
     it("has the number that picks it on each answer, and Q under them", async () => {
@@ -1162,7 +1199,6 @@ describe("what is shown over the game", () => {
       const state = {
         ...started,
         guests: [{ ...guest, room: "room-1", wrong: "both" as const }],
-        payments: [{ guest: guest.id, room: "room-1", amount: 90 }],
       }
       const ready = {
         ...state,
@@ -1188,7 +1224,7 @@ describe("what is shown over the game", () => {
         expect(aloud()).toBe("I can't sleep in there like that.")
         expect(onButtons()).toEqual([
           "I'll get it ready.",
-          "Room 2 is ready now. You get 40 back.",
+          "Room 2 is ready now.",
         ])
       })
 
@@ -1200,7 +1236,7 @@ describe("what is shown over the game", () => {
         expect(aloud()).toBe("I can't sleep in there like that.")
         expect(onButtons()).toEqual([
           "Your room is ready now.",
-          "Room 2 is ready now. You get 40 back.",
+          "Room 2 is ready now.",
         ])
         expect(marked()).toEqual(["Your room is ready now."])
         // For whoever got to it with Tab

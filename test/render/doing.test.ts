@@ -263,6 +263,43 @@ describe("what someone is seen doing", () => {
       expect(towards).toBe(started.players[0].place)
     })
 
+    describe("on their last morning", () => {
+      const room = "room-1"
+      const checkingOut = (change: Partial<Guest> = {}): GameState => ({
+        ...withPlayers(apart, apart),
+        guests: [
+          {
+            ...{ ...guest, plan: "checkOut", room, wet: false, waited: 0 },
+            ...change,
+          },
+        ],
+      })
+
+      it("is facing the counter with their key, and cross once ignored for long", () => {
+        const counter = innWorld.counter!.behind
+        const { x } = guest.place
+        expect(deed(checkingOut(), "guest", guest.id)).toMatchObject({
+          pose: "stand",
+          towards: { x: Math.max(x, counter.x) },
+        })
+        const unanswered = patienceOf(guest, CONFIG) - 1
+        const ignored = checkingOut({ unanswered })
+        expect(deed(ignored, "guest", guest.id).pose).toBe("cross")
+      })
+
+      it.each([
+        ["goodbyeHappy", "relief"],
+        ["goodbye", "talk"],
+        ["goodbyeUnhappy", "cross"],
+      ] as const)("shows how it was as they say %s: %s", (line, pose) => {
+        const state = checkingOut({ plan: "leave" })
+        const [ann, bob] = state.players
+        const talk = { guest: guest.id, line, since: 0 }
+        const saying = { ...state, players: [{ ...ann, talk }, bob] }
+        expect(deed(saying, "guest", guest.id).pose).toBe(pose)
+      })
+    })
+
     it("is still put out as they say that they will wait, but not to look again", () => {
       expect(told("willWaitUntilReady", "complain").pose).toBe("cross")
       expect(told("willLookAgain", "complain").pose).toBe("talk")

@@ -12,6 +12,9 @@ describe("the dialogue", () => {
       ...["callsOut", "callsOutAngry", "givesUp"],
       ...["getOut", "getOutAgain", "stillThere"],
       ...["leak", "leakFixed"],
+      ...["checksOut", "checksOutAgain", "leavesKey"],
+      // In place of a plain goodbye
+      ...["goodbyeHappy", "goodbyeUnhappy"],
     ]
     const answers = Object.values(DIALOGUE).flatMap(({ choices }) =>
       choices.map(({ next }) => next),

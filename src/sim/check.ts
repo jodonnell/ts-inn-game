@@ -7,6 +7,7 @@ import { doorOf, isUpForLeak } from "./leaks"
 import { bagIdOf } from "./litter"
 import { patienceOf } from "./personalities"
 import { isWithin } from "./reach"
+import { isAtFrontDesk } from "./talking"
 import type {
   Bag,
   Doing,
@@ -125,7 +126,7 @@ const isId: Is<string> = (data): data is string =>
 
 const isPlan = keyOf<Guest["plan"]>({
   ...{ wait: 0, walk: 0, inspect: 0, stay: 0, return: 0, complain: 0 },
-  leave: 0,
+  ...{ bringKey: 0, checkOut: 0, leave: 0 },
 })
 
 const WRONG: Readonly<Record<Wrong, 0>> = { bed: 0, floor: 0, both: 0 }
@@ -144,7 +145,8 @@ const isReason = keyOf<Reason>({
 })
 
 /**
- * Whoever waits, or leaves, has no room yet, and only who gave up on theirs comes back.
+ * Whoever waits has no room yet, nor does who leaves without ever having had one.
+ * Only who gave up on theirs comes back.
  * Only who is at the desk has an answer there, or none.
  * Who does something in their room stays there, and so does who was here from the start, for
  * whom nothing was wrong with it.
@@ -152,10 +154,12 @@ const isReason = keyOf<Reason>({
  */
 const isLikely = (guest: Guest) => {
   const { plan, room, wrong, waited, answer, wasHere, doing } = guest
-  if (answer && plan !== "wait" && plan !== "complain") return false
-  if (plan === "wait" || plan === "leave")
+  if (answer && !isAtFrontDesk(guest)) return false
+  if (plan === "wait" || (plan === "leave" && room === null))
     return room === null && wrong === null
-  if ((doing !== undefined || wasHere) && plan !== "stay") return false
+  const isGoing = plan === "bringKey" || plan === "checkOut" || plan === "leave"
+  if (doing !== undefined && plan !== "stay") return false
+  if (wasHere && plan !== "stay" && !isGoing) return false
   if (wasHere && wrong !== null) return false
   const isBack = plan === "return" || plan === "complain"
   return room !== null && waited !== null && !(isBack && wrong === null)
@@ -231,6 +235,7 @@ export const stateOf = (
   const isGuest = recordOf<Guest>({
     id: isId,
     personality: keyOf(config.personalities),
+    cameOn: whole(-MOST_DAYS, MOST_DAYS),
     checksOut: whole(0, MOST_DAYS),
     place: isPlace,
     plan: isPlan,
@@ -243,6 +248,7 @@ export const stateOf = (
       }),
       ({ from, until }) => from < until,
     ),
+    checkOutAt: maybe(whole(0, MOST_DAYS * MINUTES_PER_DAY)),
     woken: maybe(whole(1, MOST_STEPS)),
     wasHere: maybe(isTrue),
     room: orNull(isGuestRoom),
@@ -304,6 +310,7 @@ export const stateOf = (
   const isLikelyGuest = (guest: Guest) =>
     isLikely(guest) &&
     guest.unanswered <= patienceOf(guest, config) &&
+    guest.cameOn < guest.checksOut &&
     isPossible(guest)
 
   const isMud = where(isMudPatch(config), (mud) => isInRoom(middleOf(mud)))
@@ -363,7 +370,7 @@ export const stateOf = (
   const isHolder: Is<KeyHolder> = (data) => data === "rack" || isPerson(data)
 
   const isReport = recordOf<Report>({
-    earned: whole(0, MOST_MONEY),
+    toPay: whole(0, MOST_MONEY),
     stay: orNull(
       recordOf<Stay>({
         stars: whole(config.stars.least, config.stars.most),
@@ -422,7 +429,9 @@ export const stateOf = (
       recordOf<Payment>({
         guest: isId,
         room: isGuestRoom,
-        amount: whole(-MOST_MONEY, MOST_MONEY),
+        amount: whole(0, MOST_MONEY),
+        stars: whole(config.stars.least, config.stars.most),
+        paidAt: whole(0, MOST_STEPS),
       }),
     ),
     report: (data) => data === null || isUntil(data) || isReport(data),
@@ -459,11 +468,8 @@ export const stateOf = (
   const carriers = [...Object.values(things), ...Object.values(bags)].flatMap(
     (at) => (at.kind === "carried" ? [at.by] : []),
   )
+  const payers = new Set(payments.map(({ guest }) => guest))
   const content = idsOf(guests.filter(({ wrong }) => wrong === null))
-  // In one pass, as this runs on every state that another player sends.
-  const paid = new Map<string, number>()
-  for (const { guest, amount } of payments)
-    paid.set(guest, (paid.get(guest) ?? 0) + amount)
   const isRight =
     (playFrom === null || playFrom <= step) &&
     players.length > 0 &&
@@ -502,14 +508,20 @@ export const stateOf = (
       ({ talk, reads }) =>
         reads === undefined || (talk === undefined && hasReport),
     ) &&
-    // Nobody is given back more than they paid.
-    [...paid.values()].every(whole(0, MOST_MONEY)) &&
+    // Each pays once.
+    payers.size === payments.length &&
+    payments.every(({ paidAt }) => paidAt <= step) &&
+    // Whoever has paid is on their way out, or gone.
+    guests.every(({ id, plan }) => plan === "leave" || !payers.has(id)) &&
     Object.entries(keys).every(
       ([map, holder]) =>
         holder === "rack" ||
         (holder.kind === "player"
           ? ids.player.has(holder.id)
-          : guests.some(({ id, room }) => id === holder.id && room === map)),
+          : guests.some(
+              ({ id, room, plan }) =>
+                id === holder.id && room === map && plan !== "leave",
+            )),
     )
   return isRight ? data : null
 }

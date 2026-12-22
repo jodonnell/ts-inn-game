@@ -141,21 +141,34 @@ export type Guest = Readonly<{
   /** What they are like, such as how patient: see personalities.ts. */
   personality: PersonalityId
   /**
-   * The day they check out, counted from the day the game starts on, which is 0.
-   * So 1 is the next day, whenever they came.
+   * The day they came, counted from the day the game starts on, which is 0. So
+   * -1 is the day before. Who gets their room on a later day than they came
+   * counts as having come then.
    */
+  cameOn: number
+  /** The day they check out, counted the same. They pay for the nights between. */
   checksOut: number
   /** Where their feet are. */
   place: Place
   /**
    * What they are doing. They wait at the desk to be given a room, walk to it
-   * and inspect it. They stay if it is ready for them, which they do from then
-   * on, awake or asleep: they go to bed at once. Otherwise they return to
+   * and inspect it. They stay if it is ready for them, which they do until they
+   * check out, awake or asleep: they go to bed at once. Otherwise they return to
    * the desk and complain there, until they are given another room or told that
-   * theirs is ready, and walk again. They leave if nobody answers them at all
-   * for too long, before they have a room.
+   * theirs is ready, and walk again. On their last morning they bring their key
+   * down to the desk and check out there. They leave once they have, or if nobody
+   * answers them at all for too long, before they have a room.
    */
-  plan: "wait" | "walk" | "inspect" | "stay" | "return" | "complain" | "leave"
+  plan:
+    | "wait"
+    | "walk"
+    | "inspect"
+    | "stay"
+    | "return"
+    | "complain"
+    | "bringKey"
+    | "checkOut"
+    | "leave"
   /**
    * What they do in the room they stay in. It is missing until they get into bed
    * there for the first time, which they do as soon as they have settled in.
@@ -173,6 +186,11 @@ export type Guest = Readonly<{
    * first midnight. It is the night they are in, or the next one by day.
    */
   night: Night
+  /**
+   * When they go down to check out, in minutes since the game's first midnight.
+   * It is missing until they wake on their last day.
+   */
+  checkOutAt?: number
   /** How often noise of players has woken them. It is missing until it has. */
   woken?: number
   /**
@@ -180,7 +198,7 @@ export type Guest = Readonly<{
    * room, and the report isn't about them. It is missing for all others.
    */
   wasHere?: true
-  /** The room they were given last, by its name. */
+  /** The room they were given last, by its name, also once they leave it. */
   room: string | null
   /** They could choose their room themselves, and have said which. */
   asked: boolean
@@ -259,15 +277,22 @@ export type Guest = Readonly<{
 }>
 
 /**
- * Money taken from a guest for a room, by the room's name. Below zero
- * it was given back, as that room costs less than the one they had.
+ * What a guest paid for their nights in a room, by the room's name, as they
+ * checked out: once each. With the stars they gave, and the step of the first
+ * state with it.
  */
-export type Payment = Readonly<{ guest: string; room: string; amount: number }>
+export type Payment = Readonly<{
+  guest: string
+  room: string
+  amount: number
+  stars: number
+  paidAt: number
+}>
 
 /** How the morning went, as it was when the report came. */
 export type Report = Readonly<{
-  /** All that was paid, less what was given back. */
-  earned: number
+  /** What the guest is to pay as they check out, or 0 if they left. */
+  toPay: number
   /** How the guest's stay went, or null if they left without a room. */
   stay: Stay | null
   /** The guest rooms that weren't ready for anybody, by their names. */
@@ -317,8 +342,8 @@ export type GameState = Readonly<{
   payments: readonly Payment[]
   /**
    * The report, once it has come. Until then, it is for how many steps in a row
-   * nothing has been in its way: see report.ts. It is null in a game of before
-   * there was one, if it was too late for that.
+   * nothing has been in its way: see report.ts. It is null once it is too late
+   * for it, as the guest it is about has checked out.
    */
   report: number | Report | null
 }>

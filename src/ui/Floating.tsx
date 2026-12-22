@@ -118,13 +118,15 @@ export const sideAwayFrom = (
 /**
  * The top left corner of something of this size: over or under the point, in
  * the middle, or beside it and as high as it is, or as near to there as it can
- * be inside the window.
+ * be inside the window. Beside it, it goes lower if it must, to start under a
+ * height: what is over someone else's head ends there.
  */
 export const placeBy = (
   side: Side,
   { x, y }: ScreenPoint,
   size: WindowSize,
   window: WindowSize,
+  below = -Infinity,
 ): ScreenPoint => {
   const inside = (start: number, length: number, end: number) =>
     Math.round(Math.max(MARGIN, Math.min(start, end - MARGIN - length)))
@@ -136,7 +138,7 @@ export const placeBy = (
     right: x + BESIDE,
   }[side]
   const top = isBeside
-    ? y - size.height / 2
+    ? Math.max(y - size.height / 2, below)
     : side === "over"
       ? y - size.height
       : y
@@ -151,6 +153,8 @@ type FloatingProps = Readonly<{
   by: Anchor
   /** Where it goes from its point, or what decides that in each picture. */
   side?: Side | ((picture: Picture) => Side)
+  /** What it stays under if it is beside its point, or nothing. */
+  below?: Anchor
   children: ReactNode
 }>
 
@@ -162,6 +166,7 @@ export const Floating = ({
   pictures,
   by,
   side = "over",
+  below,
   children,
 }: FloatingProps) => {
   const ref = useRef<HTMLDivElement>(null)
@@ -174,7 +179,13 @@ export const Floating = ({
     // Moving it doesn't change its size, so asking for that costs nothing.
     const size = { width: element.offsetWidth, height: element.offsetHeight }
     const way = typeof side === "function" ? side(picture) : side
-    const { x, y } = placeBy(way, point, size, picture.view)
+    const { x, y } = placeBy(
+      way,
+      point,
+      size,
+      picture.view,
+      below?.(picture)?.y,
+    )
     element.style.transform = `translate(${x}px, ${y}px)`
   })
   return (

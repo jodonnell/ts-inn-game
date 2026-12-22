@@ -549,3 +549,15 @@ The plan is `list.md`.
 - (10) A guest who was called for nothing goes back to bed. If a player stands about in the hallway for an hour of the
   clock, they come out and shout anyway. Default: so.
 - (10) SAVE_VERSION 26 and VERSION 36, as leaks are kept. Default: so.
+- (11) On their last day guests wake between 6 and 8 AM, and come to the desk at a time of their own between 8 and 10:45.
+  If nobody serves them, they leave the key and the money, less happy. After 11 even one who was told to wait does.
+  Default: so.
+- (11) The four who were there at the start came on Thursday, so on Saturday they pay for two nights, and the walk-in for one.
+  Who changed rooms pays for the last. Default: so.
+- (11) The report of the first morning tells what the walk-in will pay at check-out. If they check out before it has come,
+  it never does. Right? Default: yes.
+- (11) For all to see, a line tells who checked out, what they paid and their stars. Default: so.
+- (11) The bed of who left is unmade. Nothing else is to be cleaned there, and nobody new comes for the room yet. Should
+  they leave things on the floor, and should new guests come? Default: not yet.
+- (11) Guests now walk round furniture in every room, by the shortest way. Default: so.
+- (11) SAVE_VERSION 27 and VERSION 37, as guests check out. Default: so.

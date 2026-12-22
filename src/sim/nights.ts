@@ -22,15 +22,24 @@ export const firstNight = (range: TimeRange, random: number): Drawn => {
   return { night: { from: 0, until: time }, random: next }
 }
 
-/** The night after the day that it is now, so many minutes after the first. */
+/** Which day it is, counted from the one the game starts on, which is 0. */
+export const dayOf = (now: number) => Math.floor(now / MINUTES_PER_DAY)
+
+/**
+ * The night after the day that it is now, so many minutes after the first
+ * midnight, for a guest who checks out on some day.
+ */
 export const nextNight = (
   now: number,
+  checksOut: number,
   { sleep }: Config,
   random: number,
 ): Drawn => {
-  const midnight = Math.floor(now / MINUTES_PER_DAY) * MINUTES_PER_DAY
+  const day = dayOf(now)
+  const midnight = day * MINUTES_PER_DAY
   const bed = timeIn(sleep.bed, random)
-  const wake = timeIn(sleep.wake, bed.random)
+  const isLast = day + 1 >= checksOut
+  const wake = timeIn(isLast ? sleep.wakeToCheckOut : sleep.wake, bed.random)
   return {
     night: {
       from: midnight + bed.time,

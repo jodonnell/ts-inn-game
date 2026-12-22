@@ -7,6 +7,7 @@ import { NO_INPUT } from "@/src/sim/input"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
+import { at, DAY, fridayNight, until } from "../sim/saturday"
 import { playTogether } from "./stories"
 
 /** A scene that one of two has asked to skip. */
@@ -118,7 +119,13 @@ const SHAPE = [
   "fixtures.coffee-machine.work: number",
   "guests[].answer: string",
   "guests[].asked: boolean",
+  "guests[].busyUntil: number",
+  "guests[].cameOn: number",
+  "guests[].checkOutAt: number",
   "guests[].checksOut: number",
+  "guests[].doing.from: string",
+  "guests[].doing.rises: number",
+  "guests[].doing.then: string",
   "guests[].doing: string",
   "guests[].id: string",
   "guests[].looked: number",
@@ -132,6 +139,8 @@ const SHAPE = [
   "guests[].plan: string",
   "guests[].room: null",
   "guests[].room: string",
+  "guests[].says.line: string",
+  "guests[].says.since: number",
   "guests[].sinceMud: number",
   "guests[].through.from: string",
   "guests[].through.shut: boolean",
@@ -155,6 +164,8 @@ const SHAPE = [
   "keys.room-4.id: string",
   "keys.room-4.kind: string",
   "keys.room-4: string",
+  "keys.room-5.id: string",
+  "keys.room-5.kind: string",
   "keys.room-5: string",
   "leaks.room-3: string",
   "litter.bottle-1.kind: string",
@@ -183,7 +194,9 @@ const SHAPE = [
   "mud[].y: number",
   "payments[].amount: number",
   "payments[].guest: string",
+  "payments[].paidAt: number",
   "payments[].room: string",
+  "payments[].stars: number",
   "playFrom: null",
   "playFrom: number",
   "players[].away: boolean",
@@ -200,16 +213,27 @@ const SHAPE = [
   "players[].talk.since: number",
   "players[].workIn: number",
   "random: number",
-  "report.earned: number",
   "report.stay.reasons[]: string",
   "report.stay.stars: number",
+  "report.toPay: number",
   "report.undone[]: string",
+  "report: null",
   "report: number",
   "step: number",
 ]
 
 it("has a new version whenever older saves may not fit any more", () => {
-  const states = [askedToSkip(), ...playTogether().history]
+  // Then the morning on which guests check out
+  const morning = until(
+    innWorld,
+    at(fridayNight(innWorld), DAY + CONFIG.sleep.wake.from),
+    ({ payments }) => payments.length > 0,
+  )
+  const states = [
+    ...[askedToSkip(), ...playTogether().history],
+    ...morning.filter((_, i) => i % 10 === 0),
+    morning.at(-1)!,
+  ]
   const { guestRooms, desk, counter } = innWorld
   expect(
     {
@@ -229,7 +253,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 26,
+    version: 27,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -243,15 +267,21 @@ it("has a new version whenever older saves may not fit any more", () => {
       "assigned",
       "callsOut",
       "callsOutAngry",
+      "checksOut",
+      "checksOutAgain",
       "choosesMaster",
       "complaint",
       "complaintAgain",
       "getOut",
       "getOutAgain",
       "givesUp",
+      "goodbye",
+      "goodbyeHappy",
+      "goodbyeUnhappy",
       "isBetter",
       "leak",
       "leakFixed",
+      "leavesKey",
       "needsRoom",
       "needsRoomAgain",
       "needsRoomAngry",
@@ -287,7 +317,17 @@ it("has a new version whenever older saves may not fit any more", () => {
       tapSteps: 5,
       unitsPerTile: 3200,
     },
-    plans: ["complain", "inspect", "return", "stay", "wait", "walk"],
+    plans: [
+      "bringKey",
+      "checkOut",
+      "complain",
+      "inspect",
+      "leave",
+      "return",
+      "stay",
+      "wait",
+      "walk",
+    ],
     rooms: {
       hallway: "166400 x 35200 at 0, 32000, 2d69678001ff",
       lobby: "51200 x 48000 at 163200, 28800, 1a90c1d611b8",

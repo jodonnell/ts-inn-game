@@ -81,7 +81,7 @@ describe("the blips of a sentence", () => {
 
   it("picks its syllables from the letters, the same each time", () => {
     const words = createWords("en")
-    const about = { paid: 0, gotBack: 0, wrong: null }
+    const about = { bill: 0, wrong: null }
     const [first, second] = words.sentences("needsRoom", about)
     const syllables = (sentence: string) =>
       blipsOf(sentence).map(({ syllable }) => syllable)
@@ -96,7 +96,7 @@ describe("the blips of a sentence", () => {
 
   it("never says the same syllable twice in a row", () => {
     const words = createWords("en")
-    const about = { paid: 0, gotBack: 0, wrong: null }
+    const about = { bill: 0, wrong: null }
     for (const sentence of words.sentences("needsRoom", about)) {
       const syllables = blipsOf(sentence).map(({ syllable }) => syllable)
       syllables

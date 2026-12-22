@@ -13,7 +13,7 @@ import { buildWorld, roomAt, type Place, type Sleeper } from "@/src/sim/world"
 import { dryInnPlan } from "../dryInn"
 
 const [ONE, TWO, WALK_IN] = ["room-1", "room-3", "room-5"]
-const someone: Sleeper = { personality: "ordinary", checksOut: 1 }
+const someone: Sleeper = { personality: "ordinary", cameOn: -1, checksOut: 1 }
 const SLEEPERS: Readonly<Record<string, readonly Sleeper[]>> = {
   [ONE]: [someone],
   [TWO]: [someone, someone],
