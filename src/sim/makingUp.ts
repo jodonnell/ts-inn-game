@@ -3,6 +3,7 @@ import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import { isFullyClean, wrongIn } from "./faults"
 import { isInSuite } from "./intruding"
+import { isHereToParty } from "./purposes"
 import { numberIn, randomBelow } from "./random"
 import type { GameState, Guest } from "./state"
 import { isStayingOn } from "./stays"
@@ -12,7 +13,8 @@ import { roomAt, type Litter, type World } from "./world"
 /*
  * A guest who goes out for a while leaves their room to be made up: the bed, the
  * towels and a thing or two on the floor. All of it is put right as in a room that
- * nobody has yet. As they come back they look whether it was done.
+ * nobody has yet. As they come back they look whether it was done. Who only goes out
+ * in the evening, to party, leaves nothing to do.
  */
 
 type Rooms = Pick<
@@ -58,7 +60,10 @@ export const isToMakeUp = (
   )
   const isLeft = staying.every(
     (guest) =>
-      guest.plan !== "stay" && !guest.leavesMess && !isInOwnRoom(world, guest),
+      !isHereToParty(guest) &&
+      guest.plan !== "stay" &&
+      !guest.leavesMess &&
+      !isInOwnRoom(world, guest),
   )
   return staying.length > 0 && isLeft && !isFullyClean(world, state, room)
 }
@@ -152,7 +157,7 @@ export const stepRooms = <T extends Rooms>(
   after.guests.reduce((state, guest) => {
     const was = before.find(({ id }) => id === guest.id)
     const { room } = guest
-    if (!was || room === null) return state
+    if (!was || room === null || isHereToParty(guest)) return state
     const { leavesMess, ...others } = hushed(guest, after.step, config)
     const withGuest = <S extends T>(from: S, changed: Guest): S => ({
       ...from,

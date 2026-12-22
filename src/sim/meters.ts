@@ -1,7 +1,8 @@
 import { isAsleep } from "./beds"
 import { MINUTES_PER_DAY, minutesAt, playStepAt } from "./clock"
 import type { Config, TimeRange, TraitId } from "./config"
-import { numberIn, randomBelow } from "./random"
+import { soberedUp } from "./hangovers"
+import { deal, numberIn } from "./random"
 import { shared } from "./shared"
 import type { GameState, Guest } from "./state"
 
@@ -50,6 +51,7 @@ export const levelAt = (
 }
 
 type Someone = Pick<Guest, "trait" | "tired">
+type Sleeper = Someone & Pick<Guest, "hungover">
 
 /**
  * How many of the whole minutes between two times are in somebody's evening,
@@ -103,7 +105,7 @@ export const bedtimeOf = (guest: Someone, config: Config): number => {
 
 /**
  * The guests at the end of a step. How tired each is goes the other way from when
- * they fall asleep on, and from when they wake.
+ * they fall asleep on, and from when they wake. A hangover is over by its hour.
  */
 export const turnMeters = (
   { step, playFrom, guests }: Pick<GameState, "step" | "playFrom" | "guests">,
@@ -112,7 +114,8 @@ export const turnMeters = (
   const now = minutesAt(playStepAt({ step, playFrom }), config)
   return shared(
     guests,
-    guests.map((guest) => {
+    guests.map((each) => {
+      const guest = soberedUp(each, now, config)
       const isFalling = isAsleep(guest)
       if (isFalling === guest.tired.isFalling) return guest
       const level = tirednessAt(guest, now, config)
@@ -125,14 +128,16 @@ export const turnMeters = (
 
 /**
  * Whether somebody in the middle of their sleep has had enough of it to get up.
- * Who was woken needn't be quite as rested as who sleeps on.
+ * Who was woken needn't be quite as rested as who sleeps on, and who is hungover
+ * sleeps all of it off.
  */
 export const isRested = (
-  guest: Someone,
+  guest: Sleeper,
   now: number,
   config: Config,
 ): boolean => {
-  const { restedAt, nearlyRestedAt } = config.tiredness
+  const { nearlyRestedAt } = config.tiredness
+  const { restedAt } = guest.hungover ? config.hangover : config.tiredness
   const enough = guest.tired.isFalling ? restedAt : nearlyRestedAt
   return tirednessAt(guest, now, config) <= enough
 }
@@ -160,14 +165,7 @@ export const traitsFor = (
   drawnBefore: number,
   { traits: all }: Config,
 ): Readonly<{ traits: readonly TraitId[]; random: number }> => {
-  let random = drawnBefore
-  const traits: TraitId[] = []
-  let left: TraitId[] = []
-  while (traits.length < count) {
-    if (left.length === 0) left = Object.keys(all) as TraitId[]
-    const drawn = randomBelow(random, left.length)
-    random = drawn.random
-    traits.push(...left.splice(drawn.value, 1))
-  }
+  const ids = Object.keys(all) as TraitId[]
+  const { dealt: traits, random } = deal(ids, count, drawnBefore)
   return { traits, random }
 }

@@ -708,3 +708,17 @@ The plan is `list4.md`.
   Should they nap instead? Default: no.
 - (1) To guests a day lasts until 4 AM. Past midnight a player's kind words are "Sleep well!". Default: so.
 - (1) SAVE_VERSION 40 and VERSION 51. Default: so.
+- (2.1) The first four guests are each here for something else: work, a vacation, to party, and to rest. To party is a night owl
+  or party animal, if there is one. The walk-in is here for any of them. Default: so.
+- (2.1) On Friday who works is out from about 8:40 AM to 6:45 PM, who is on vacation from 10:40 to 8, and who parties from 9 PM to
+  2:30 AM. Half of those who rest go for a walk. Of five, two to five are in the inn at any time. Default: so.
+- (2.1) A hangover lasts until 4 PM: they walk at 70% of their pace, and being woken or walked in on costs a star more, once a
+  stay. Who is here to party has one as the game starts. Default: so.
+- (2.1) Who goes out only for the evening leaves no mess, so their room is never to be made up. Default: so.
+- (2.1) Work on a Monday is never seen, as three of the guests check out on Saturday and the last on Monday. Default: so, until
+  new guests come.
+- (2.1) Who went to bed only two hours or so before their alarm sleeps through it, and doesn't go to work. Default: so.
+- (2.1) If two guests share a room some day, one who comes back to it would be pleased with a room that nobody left to be made
+  up, as the other had only gone to a party. Default: later, as nobody shares one yet.
+- (2.1) SAVE_VERSION 41 and VERSION 52. Saves leave out what is as usual, so the longest code of 30 games went from 1768 to 1593
+  characters. Default: so.

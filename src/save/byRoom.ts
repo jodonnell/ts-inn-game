@@ -3,7 +3,7 @@ import { isMudPatch } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { thingOf } from "@/src/sim/litter"
 import { isWithin } from "@/src/sim/reach"
-import type { GameState, Guest, Loose, Whereabouts } from "@/src/sim/state"
+import type { GameState, Guest, Loose, Mud, Whereabouts } from "@/src/sim/state"
 import { isStuckIn } from "@/src/sim/walking"
 import {
   findRoom,
@@ -77,6 +77,29 @@ const allPutAway = ({ rooms }: World): GameState["litter"] =>
 const orNothing = <T extends object>(things: T): T | undefined =>
   Object.keys(things).length > 0 ? things : undefined
 
+/** What is so for most guests most of the time. */
+const USUAL_GUEST = {
+  ...{ asked: false, moved: false, wrong: null, looked: 0 },
+  ...{ wet: false, sinceMud: 0, waited: 0, unanswered: 0 },
+} satisfies Partial<Guest>
+
+/** What is so for most mud. */
+const USUAL_MUD = { ...CONFIG.mudPatch, work: 0 } satisfies Partial<Mud>
+
+/**
+ * Without what is as usual, which a save says nothing of. What could be, but isn't,
+ * comes first, so that the same game is always written the same.
+ */
+const butUsual = <T extends object>(each: T, usual: Partial<T>): Partial<T> => {
+  const all = { ...usual, ...each }
+  return Object.fromEntries(
+    Object.entries(all).filter(
+      ([field, value]) =>
+        !Object.hasOwn(usual, field) || value !== usual[field as keyof T],
+    ),
+  ) as Partial<T>
+}
+
 /**
  * Everybody's place, all mud's and all that lies on a floor, by their room, as
  * a save keeps them.
@@ -88,14 +111,19 @@ export const placedByRoom = (world: World, state: GameState) => ({
     place: byRoom(world, player.place),
   })),
   guests: state.guests.map((guest) => ({
-    ...guest,
+    ...butUsual(guest, USUAL_GUEST),
     place: byRoom(world, guest.place),
   })),
   // Mud is in the room its middle is in.
   mud: state.mud.map((mud) => ({
-    ...mud,
+    ...butUsual(mud, USUAL_MUD),
     ...byRoom(world, mud, middleOf(mud)),
   })),
+  // One that isn't there is shut.
+  doors: butUsual(
+    state.doors,
+    Object.fromEntries(Object.keys(state.doors).map((id) => [id, false])),
+  ),
   // So is what lies on a floor.
   litter: withThingsPlaced(notPutAway(state.litter), (id, lying) => ({
     kind: "floor",
@@ -229,14 +257,16 @@ export const placedInInn =
       doors,
       players: (state.players as readonly Placed[]).map(withPlace),
       guests: (state.guests as readonly (Placed & Pick<Guest, "doing">)[]).map(
-        (each) =>
+        (saved) => {
+          const each = { ...USUAL_GUEST, ...saved }
           // Nobody can stand there.
-          isOffFeet(each)
+          return isOffFeet(each)
             ? { ...each, place: inInn(world, each.place) }
-            : withPlace(each),
+            : withPlace(each)
+        },
       ),
       mud: (state.mud as readonly RoomPlace[]).flatMap((each) => {
-        const placed = inInn(world, each)
+        const placed = inInn(world, { ...USUAL_MUD, ...each })
         return isOnNothing(world, each.room, placed) ? [] : [placed]
       }),
       // What a save doesn't have is put away.

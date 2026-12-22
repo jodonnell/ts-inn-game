@@ -53,7 +53,8 @@ const keepQuality = (context: BrowserContext) =>
 
 /**
  * A picture of the first page with nobody but players in the lobby or the
- * bedroom, and no lightning. The game stands still for it in all the pages.
+ * bedroom, no lightning, and the front door shut behind who left. The game stands
+ * still for it in all the pages.
  */
 const quietPicture = async (pages: readonly Page[]) => {
   const isQuiet = async () => {
@@ -61,6 +62,7 @@ const quietPicture = async (pages: readonly Page[]) => {
     const step = playStepAt(state)
     return (
       !isFlashBetween(step, step) &&
+      !state.doors["lobby/street"] &&
       !state.guests.some(({ place }) =>
         ["lobby", "manager-room"].includes(roomOf(place) ?? ""),
       )

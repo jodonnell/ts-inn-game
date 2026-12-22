@@ -32,7 +32,7 @@ const gus: Guest = {
   personality: "ordinary",
   cameOn: 0,
   checksOut: 1,
-  ...{ trait: "ordinary", ...wornOut },
+  ...{ trait: "ordinary", purpose: "rest", ...wornOut },
   place: desk,
   plan: "walk",
   room: "room-3",

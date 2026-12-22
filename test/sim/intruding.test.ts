@@ -364,7 +364,7 @@ describe("who isn't angry as a player comes in", () => {
   })
 
   it.each<[string, Partial<Guest>]>([
-    ["out", { outing: { at: 12 * HOUR, lasts: 3 * HOUR } }],
+    ["out", { decided: 0, outing: { at: 12 * HOUR, lasts: 3 * HOUR } }],
     ["down to check out", { checksOut: 1, checkOutAt: 12 * HOUR }],
   ])("is one who gets up to go %s", (_, change) => {
     // So near that they are still at it as somebody comes in
@@ -546,7 +546,7 @@ describe("what comes due while a guest is angry", () => {
     const soon = 12 * HOUR + 5
     const outing = { at: soon, lasts: 3 * HOUR }
     const goes = statesUntil(
-      angry({ ...change, outing }),
+      angry({ ...change, decided: 0, outing }),
       (state) => guestOf(state).plan === "out",
     )
     expect(minutesOf(goes.at(-1)!)).toBeLessThan(soon + HOUR)
@@ -607,7 +607,10 @@ describe("what comes due while a guest is angry", () => {
       const byDoor = world.guestRooms[before].hallwayEntrance
       const unmade = { done: false, work: 0 }
       const due: GameState[] = [
-        withGuest(kept, { outing: { at: 12 * HOUR, lasts: 3 * HOUR } }),
+        withGuest(kept, {
+          decided: 0,
+          outing: { at: 12 * HOUR, lasts: 3 * HOUR },
+        }),
         withGuest(kept, { checksOut: 1, checkOutAt: 12 * HOUR }),
         {
           ...withPlayer(kept, "bob", { place: byDoor }),

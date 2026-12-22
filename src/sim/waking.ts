@@ -4,7 +4,7 @@ import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import { isBringing, isInSuite, stillThereAfter } from "./intruding"
 import { isRested, restingAt, tirednessAt } from "./meters"
-import { decideOnOuting } from "./outings"
+import { decideOnOuting, hasToGetUp, isOffToBed, stayingIn } from "./outings"
 import { numberIn, randomBelow } from "./random"
 import { hasRun } from "./running"
 import { shared } from "./shared"
@@ -58,6 +58,7 @@ const wake = (guest: Guest, now: number): Guest => {
     ...guest,
     doing: { upset: 0 },
     woken: woken + 1,
+    ...(guest.hungover && { wantedQuiet: true }),
     ...shout(line, now),
   }
 }
@@ -86,11 +87,42 @@ const calmDown = (
     : { ...rest, doing: then ?? resting }
 }
 
+type Drawn = Readonly<{ guest: Guest; random: number }>
+
+/**
+ * Somebody who has decided whether they go out on a day, and when. Who already had,
+ * and then slept some more, keeps to it.
+ */
+const withOuting = (
+  world: World,
+  guest: Guest,
+  now: number,
+  config: Config,
+  drawnBefore: number,
+): Drawn => {
+  const decided = dayOf(now, config)
+  if (guest.decided === decided) return { guest, random: drawnBefore }
+  const { outing, random } = decideOnOuting(
+    ...([world, guest, now, config, drawnBefore] as const),
+  )
+  const staying = stayingIn(guest, decided)
+  return { guest: outing ? { ...staying, outing } : staying, random }
+}
+
+/** Whether somebody in their room has had their sleep, and needn't go to bed soon. */
+const isUpForTheDay = (guest: Guest, now: number, config: Config): boolean =>
+  guest.doing !== undefined &&
+  !guest.abed &&
+  restingAt(guest, now, config) === "reading" &&
+  !isOffToBed(guest, dayOf(now, config), config)
+
 /**
  * Somebody who gets up for the day, once they are rested or their alarm goes off.
  * Only then do they decide whether they go out and when, or on their last day when
- * they check out. So past midnight nobody has who is still up. No night leaves
- * them quite as rested as another.
+ * they check out. So past midnight nobody has who is still up. Who gets up before
+ * the day begins decides on it as it does, unless they are off to bed. No night leaves them quite as rested as
+ * another, but whoever is up gets through the day. Who has only just gone to bed
+ * sleeps through the alarm for work, and stays in.
  */
 const getUp = (
   world: World,
@@ -98,14 +130,19 @@ const getUp = (
   now: number,
   config: Config,
   drawnBefore: number,
-): Readonly<{ guest: Guest; random: number }> => {
+): Drawn => {
   const { abed, alarm, ...rest } = guest
-  const isDue = alarm !== undefined && isStayingOn(guest) && now >= alarm
+  const today = dayOf(now, config)
+  const tiredness = tirednessAt(guest, now, config)
+  const isForWork = hasToGetUp(world, guest, now, config)
+  if (isForWork && tiredness >= config.tiredness.sleepsThrough)
+    return { guest: stayingIn(guest, today), random: drawnBefore }
+  const isDue =
+    (alarm !== undefined && isStayingOn(guest) && now >= alarm) || isForWork
   if (!isDue && !(abed && isRested(guest, now, config)))
     return { guest, random: drawnBefore }
-  const today = dayOf(now, config)
   const left = numberIn(config.tiredness.sleptBadly, drawnBefore)
-  const level = tirednessAt(guest, now, config) + left.value
+  const level = tiredness + left.value
   const isForLater = alarm !== undefined && dayOf(alarm, config) > today
   const up: Guest = {
     ...{ ...rest, ...(isForLater && { alarm }) },
@@ -115,10 +152,7 @@ const getUp = (
     },
   }
   if (today < guest.checksOut) {
-    const { outing, random } = decideOnOuting(
-      ...([world, up, now, config, left.random] as const),
-    )
-    return { guest: outing ? { ...up, outing } : up, random }
+    return withOuting(world, up, now, config, left.random)
   }
   const goes = numberIn(config.checkOut, left.random)
   const checkOutAt = today * MINUTES_PER_DAY + goes.value
@@ -139,9 +173,15 @@ export const stepSleepers = (
 ): Pick<GameState, "guests" | "random"> => {
   const now = before.step + 1
   const minutes = minutesAt(playStepAt({ ...before, step: now }), config)
+  const minutesBefore = minutesAt(playStepAt(before), config)
   let { random } = before
   const guests = after.guests.map((each) => {
-    const up = getUp(world, each, minutes, config, random)
+    const isNewDay =
+      dayOf(minutes, config) > dayOf(minutesBefore, config) &&
+      isUpForTheDay(each, minutes, config)
+    const up = isNewDay
+      ? withOuting(world, each, minutes, config, random)
+      : getUp(world, each, minutes, config, random)
     random = up.random
     const { guest } = up
     const { doing } = guest

@@ -28,8 +28,8 @@ const newGame = (seed: number): GameState => ({
 const game = newGame(1)
 const TRAITS = Object.keys(CONFIG.traits) as TraitId[]
 const { full, restedAt, nearlyRestedAt } = CONFIG.tiredness
-/** Nobody is as tired as this who has just had their sleep. */
-const FRESH = restedAt + CONFIG.tiredness.sleptBadly.to
+/** Nobody is as tired as this who has just had their sleep, a minute ago at most. */
+const FRESH = restedAt + CONFIG.tiredness.sleptBadly.to + 100
 
 const DOORS: Config = { ...CONFIG, noise: { door: 100, runStep: 0 } }
 const PRESS: PlayerInput = {
@@ -147,7 +147,9 @@ describe("guests who are asleep as a game starts", () => {
     expect(usual).toEqual(usual.toSorted((one, other) => one - other))
     expect(Math.max(...earlyBird)).toBeLessThan(Math.min(...nightOwl))
     // Their day is still to come.
-    expect(Math.max(...partyAnimal)).toBeLessThan(CONFIG.outings.leave.to)
+    expect(Math.max(...partyAnimal)).toBeLessThan(
+      CONFIG.purposes.vacation.atLatest,
+    )
   })
 
   it("go by the clock, which stands still during the opening scene", () => {

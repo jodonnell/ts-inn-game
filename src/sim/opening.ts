@@ -4,13 +4,14 @@ import { CONFIG, type Config, type TimeRange } from "./config"
 import { walkTowards } from "./guests"
 import { ratesIn, traitsFor } from "./meters"
 import { soaked, trackMud } from "./mud"
+import { isHereToParty, purposesFor } from "./purposes"
 import { numberIn } from "./random"
 import type { GameState, Guest } from "./state"
 import { roomAt, type Place, type World } from "./world"
 import { insideFrontDoor, turnAtDesk } from "./ways"
 
 /** A guest before it is drawn what they are like in secret. */
-type Someone = Omit<Guest, "trait" | "tired" | "alarm">
+type Someone = Omit<Guest, "trait" | "purpose" | "tired" | "alarm">
 
 /** Those who have slept in their rooms all night, and still do. */
 const sleepersIn = ({ rooms, guestRooms }: World): readonly Someone[] =>
@@ -111,7 +112,14 @@ export const openingOf = (
   const [start = world.desk] = wayIn(world)
   const all = [walkInAt(start), ...sleepersIn(world)]
   const { traits, random: afterTraits } = traitsFor(all.length, seeded, config)
-  let random = afterTraits
+  // Those who slept there come first, so that each of them is here for something else.
+  const [ofWalkIn, ...ofSleepers] = traits
+  const { purposes, random: afterPurposes } = purposesFor(
+    [...ofSleepers, ofWalkIn],
+    afterTraits,
+    config,
+  )
+  let random = afterPurposes
   const draw = (range: TimeRange) => {
     const drawn = numberIn(range, random)
     random = drawn.random
@@ -119,15 +127,20 @@ export const openingOf = (
   }
   const [dry, ...sleepers] = all.map((guest, index): Guest => {
     const trait = traits[index]
+    const purpose = purposes.at(index - 1)!
     const isFalling = guest.abed === true
     const { rates, random: next } = ratesIn(config.traits[trait], random)
     random = next
-    const level = isFalling
-      ? draw(config.traits[trait].atStart)
-      : tiredness.full
+    // Who is here to party did so last night, unless they have only just come.
+    const hungover = isFalling && isHereToParty({ purpose })
+    const { atStart } = hungover ? config.hangover : config.traits[trait]
+    const level = isFalling ? draw(atStart) : tiredness.full
     const alarm = guest.checksOut * MINUTES_PER_DAY + draw(wakeToCheckOut)
     const tired = { level, at: startMinute, isFalling, ...rates }
-    return { ...guest, trait, tired, alarm }
+    return {
+      ...{ ...guest, trait, purpose, tired, alarm },
+      ...(hungover && { hungover }),
+    }
   })
   const rained = soaked(config, random)
   const { guest, mud } = walkedIn(world, { ...dry, ...rained.soaked }, config)

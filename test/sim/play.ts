@@ -500,7 +500,8 @@ export class Person {
 
   /** Nobody else may do it meanwhile, or the last one is gone before them. */
   *pickUpAll(): Script {
-    while (!isAllPutAway(this.story.state)) yield* this.putAwayNext()
+    // Others may have left things about in theirs.
+    yield* this.putAwayAllOf(toMakeUp(this.world))
   }
 
   /** Makes up the room: the bed first, and then what lies on the floor. */

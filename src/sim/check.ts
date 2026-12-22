@@ -23,6 +23,8 @@ import { patienceOf } from "./personalities"
 import { canBeOnPhone, isOnPhone } from "./phone"
 import type { Meter } from "./meters"
 import { mostLeaked } from "./promises"
+import { isHangoverTime } from "./hangovers"
+import { isHereToParty } from "./purposes"
 import { isWithin } from "./reach"
 import { isAtFrontDesk } from "./talking"
 import type {
@@ -173,6 +175,7 @@ const isReason = keyOf<Reason>({
     longWait: 0,
     disturbed: 0,
     woken: 0,
+    hungover: 0,
     ignored: 0,
     sawLitter: 0,
     leak: 0,
@@ -194,12 +197,16 @@ const isIn = ({ from, to }: TimeRange, number: number) =>
  * Who does something in their room stays there, and so does who was here from the start, for
  * whom nothing was wrong with it.
  * Nobody gets a room before somebody has talked to them.
+ * Only who is here to party has a hangover, or wanted quiet for it as they were bothered.
  */
 const isLikely = (guest: Guest) => {
   const { plan, room, wrong, waited, answer, wasHere, doing } = guest
   if (answer && !isAtFrontDesk(guest)) return false
   if (guest.seesLitter !== undefined && guest.sawLitter) return false
   if (guest.wants && !isStayingOn(guest)) return false
+  if ((guest.hungover || guest.wantedQuiet) && !isHereToParty(guest))
+    return false
+  if (guest.wantedQuiet && !guest.disturbed && !guest.woken) return false
   const hasAsked = guest.wants !== undefined || guest.lateTowel === true
   if (guest.leavesMess && (plan === "stay" || !isStayingOn(guest))) return false
   if ((guest.madeUp || guest.notMadeUp) && room === null) return false
@@ -296,6 +303,7 @@ export const stateOf = (
     id: isId,
     personality: keyOf(config.personalities),
     trait: keyOf(config.traits),
+    purpose: keyOf(config.purposes),
     tired: recordOf<Meter>({
       level: whole(0, config.tiredness.full),
       at: whole(0, MOST_DAYS * MINUTES_PER_DAY),
@@ -303,6 +311,7 @@ export const stateOf = (
       falls: isWhole,
       isFalling: isBoolean,
     }),
+    hungover: maybe(isTrue),
     abed: maybe(isTrue),
     alarm: maybe(whole(0, MOST_DAYS * MINUTES_PER_DAY)),
     cameOn: whole(-MOST_DAYS, MOST_DAYS),
@@ -312,6 +321,7 @@ export const stateOf = (
     doing: maybe(isDoing),
     busyUntil: maybe(whole(0, MOST_DAYS * MINUTES_PER_DAY)),
     checkOutAt: maybe(whole(0, MOST_DAYS * MINUTES_PER_DAY)),
+    decided: maybe(whole(-MOST_DAYS, MOST_DAYS)),
     outing: maybe(
       recordOf<Outing>({
         at: whole(0, MOST_DAYS * MINUTES_PER_DAY),
@@ -353,6 +363,7 @@ export const stateOf = (
     passed: maybe(isTrue),
     lastOutburst: maybe(isOutburst),
     disturbed: maybe(isTrue),
+    wantedQuiet: maybe(isTrue),
     ignored: maybe(isTrue),
     seesLitter: maybe(whole(1, config.minds.steps - 1)),
     sawLitter: maybe(isTrue),
@@ -638,6 +649,12 @@ export const stateOf = (
     !guests.some(isOutTooSoon) &&
     talkedTo.every((id) => ids.guest.has(id)) &&
     guests.every(({ tired }) => tired.at <= now) &&
+    guests.every(
+      ({ decided, cameOn, outing }) =>
+        (decided === undefined || (decided >= cameOn && decided <= today)) &&
+        (outing === undefined || dayOf(outing.at, config) === decided),
+    ) &&
+    guests.every(({ hungover }) => !hungover || isHangoverTime(now, config)) &&
     guests.every(({ says }) => says === undefined || says.since <= step) &&
     guests.every(
       ({ wants, calledOn = 0 }) =>

@@ -22,6 +22,12 @@ export type PersonalityId = "easygoing" | "ordinary" | "hurried"
  */
 export type TraitId = "earlyBird" | "ordinary" | "nightOwl" | "partyAnimal"
 
+/**
+ * What guests are here for, which is as secret, and decides when they go out: see
+ * purposes.ts.
+ */
+export type PurposeId = "work" | "vacation" | "party" | "rest"
+
 /** What a trait makes of somebody. */
 export type Trait = Readonly<{
   /**
@@ -38,6 +44,29 @@ export type Trait = Readonly<{
   /** How tired they are, asleep, as the game starts. */
   atStart: TimeRange
 }>
+
+/**
+ * When somebody goes out by what they are here for. All times are in minutes after
+ * midnight, and those of the night after are more than a day.
+ */
+export type Purpose = Readonly<{
+  /** How likely they are to go out on a day, in percent. */
+  percent: number
+  /** When they are out of the front door. Who gets up too late for that goes at once, */
+  leaves: TimeRange
+  /** but nobody from this time on, as it isn't worth it any more. */
+  atLatest: number
+  /**
+   * They only go from Monday to Friday, and an alarm gets them up for it. On other
+   * days they do as who only rests.
+   */
+  onWeekdays?: true
+}> &
+  // Until when they are gone, or for how long
+  (
+    | Readonly<{ until: TimeRange; lasts?: undefined }>
+    | Readonly<{ lasts: TimeRange; until?: undefined }>
+  )
 
 /** From one time to just before another, or from so many minutes to so many. */
 export type TimeRange = Readonly<{ from: number; to: number }>
@@ -107,6 +136,8 @@ export type Config = Readonly<{
   noise: Readonly<{ door: number; runStep: number }>
   /** What each secret trait makes of a guest: see meters.ts. */
   traits: Readonly<Record<TraitId, Trait>>
+  /** What each thing that guests are here for makes of their days: see purposes.ts. */
+  purposes: Readonly<Record<PurposeId, Purpose>>
   /** How tired guests get, from 0 to `full`: see meters.ts. */
   tiredness: Readonly<{
     full: number
@@ -118,6 +149,11 @@ export type Config = Readonly<{
     restedAt: number
     /** Who was woken doesn't lie down again if they are no more tired than this. */
     nearlyRestedAt: number
+    /**
+     * Who is still at least this tired as their alarm goes off for work, as they have
+     * only just gone to bed, sleeps through it and stays in that day.
+     */
+    sleepsThrough: number
     /** By how much more it rises each minute in the evening of their trait. */
     evening: number
     /** How much of it is left as they get up, as one night is better than another. */
@@ -148,14 +184,23 @@ export type Config = Readonly<{
   byDay: Readonly<Record<"readFirst" | "work" | "read", TimeRange>>
   /** When guests who stay on go out for a part of the day: see outings.ts. */
   outings: Readonly<{
-    /** How likely each is to, each day, in percent. */
-    percent: number
-    /** When they leave their room, in minutes after midnight. */
-    leave: TimeRange
-    /** For how many minutes they are gone: any of these, as likely as another. */
-    lasts: readonly TimeRange[]
-    /** At least so many minutes before their bedtime they set off home. */
+    /** At least so many minutes before their bedtime they set off home, */
     homeBefore: number
+    /** and nobody goes for whom that leaves less than so many. */
+    atLeast: number
+    /** Who can't go yet for a leak sees again after so many minutes. */
+    again: number
+  }>
+  /** What a party leaves of somebody: see hangovers.ts. */
+  hangover: Readonly<{
+    /** How far they walk in a step, in place of `guestSpeed`. */
+    speed: number
+    /** Until when it lasts, in minutes after midnight. */
+    until: number
+    /** How tired they still are as they get up, in place of `restedAt`. */
+    restedAt: number
+    /** How tired they are, asleep, as the game starts. */
+    atStart: TimeRange
   }>
   /** What is to be done in the room of who has gone out: see makingUp.ts. */
   makingUp: Readonly<{
@@ -305,6 +350,8 @@ export type Config = Readonly<{
     disturbed: number
     /** Noise of a player woke them. For each time, and instead of the above. */
     woken: number
+    /** On top of either, for who had a hangover. It counts once. */
+    hungover: number
     /** Somebody walked off while they were talking to them. */
     ignored: number
     /** Something lay on a floor where they were: see minding.ts. It counts once. */
@@ -471,12 +518,40 @@ export const CONFIG: Config = {
       atStart: { from: 47_000, to: 63_000 },
     },
   },
+  purposes: {
+    // Out from 8:15 to 8:45 AM, and at the front door from about 6:10 PM to 7
+    work: {
+      ...{ percent: 100, onWeekdays: true, atLatest: 14 * 60 },
+      leaves: { from: 8 * 60 + 15, to: 8 * 60 + 45 },
+      until: { from: 18 * 60 + 5, to: 18 * 60 + 50 },
+    },
+    // From 9 to 11:30 AM, until 7 to 10 PM
+    vacation: {
+      ...{ percent: 100, atLatest: 15 * 60 },
+      leaves: { from: 9 * 60, to: 11 * 60 + 30 },
+      until: { from: 19 * 60, to: 22 * 60 },
+    },
+    // From 8 to 10 PM, and at the front door from about 1 to 3 AM
+    party: {
+      ...{ percent: 100, atLatest: 23 * 60 },
+      leaves: { from: 20 * 60, to: 22 * 60 },
+      until: { from: 25 * 60, to: 26 * 60 + 50 },
+    },
+    // On about half of the days, for 1 to 3 hours
+    rest: {
+      ...{ percent: 50, atLatest: 17 * 60 },
+      leaves: { from: 10 * 60, to: 15 * 60 },
+      lasts: { from: 60, to: 3 * 60 },
+    },
+  },
   // 1000 to a percent. A night takes about 8 hours, and half an hour more for
   // somebody who has been up all of the last one.
   tiredness: {
     ...{ full: 100_000, bedFrom: 95_000, byDay: 90_000 },
     // An hour or so before they would get up
     ...{ restedAt: 10_000, nearlyRestedAt: 20_000 },
+    // After less than two hours or so of sleep
+    sleepsThrough: 75_000,
     ...{ evening: 300, sleptBadly: { from: 0, to: 8_000 } },
   },
   // 4 AM, and 6 to 8 AM
@@ -490,16 +565,12 @@ export const CONFIG: Config = {
     work: { from: 100, to: 180 },
     read: { from: 60, to: 90 },
   },
-  // Leaving their room from 8 AM to noon, for 2 to 3 hours or 6 to 9. The way
-  // back to the furthest room takes 45 minutes of the last 90.
-  outings: {
-    percent: 60,
-    leave: { from: 8 * 60, to: 12 * 60 },
-    lasts: [
-      { from: 2 * 60, to: 3 * 60 },
-      { from: 6 * 60, to: 9 * 60 },
-    ],
-    homeBefore: 90,
+  // The way back to the furthest room takes 45 minutes of the 90.
+  outings: { homeBefore: 90, atLeast: 60, again: 15 },
+  // 56 px a second, until 4 PM. They have been in bed since 1 to 3 AM or so.
+  hangover: {
+    ...{ speed: 280, until: 16 * 60, restedAt: 0 },
+    atStart: { from: 52_000, to: 72_000 },
   },
   // One or two, besides the towels
   makingUp: { othersLeft: { from: 1, to: 3 } },
@@ -571,6 +642,7 @@ export const CONFIG: Config = {
       longWait: -1,
       disturbed: -1,
       woken: -2,
+      hungover: -1,
       ignored: -1,
       sawLitter: -1,
       leak: -1,

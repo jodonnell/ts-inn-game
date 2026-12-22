@@ -101,10 +101,12 @@ describe("guests who are asleep as a game starts", () => {
       )
       for (let i = 0; i < CONFIG.stepsPerSecond; i += 1)
         state = tick(world, state, inputs)
-      const { ready, disturbed } = CONFIG.stars
+      const { ready, disturbed, hungover } = CONFIG.stars
       const those = state.guests.filter((guest) => guest.disturbed)
       for (const guest of those)
-        expect(stayOf(guest)?.stars).toBe(ready + disturbed)
+        expect(stayOf(guest)?.stars).toBe(
+          ready + disturbed + (guest.hungover ? hungover : 0),
+        )
       return those.map(({ room }) => room).toSorted()
     }
     expect(disturbedBy(["ann"])).toEqual(["room-1"])

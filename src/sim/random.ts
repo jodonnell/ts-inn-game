@@ -26,6 +26,27 @@ export const randomBelow = (
   return { value: Math.floor((drawn / RANGE) * max), random: next }
 }
 
+/**
+ * Deals so many out of these, in an order that is drawn. None comes a second time
+ * before each has come once.
+ */
+export const deal = <T>(
+  all: readonly T[],
+  count: number,
+  drawnBefore: number,
+): Readonly<{ dealt: readonly T[]; random: number }> => {
+  let random = drawnBefore
+  const dealt: T[] = []
+  let left: T[] = []
+  while (dealt.length < count) {
+    if (left.length === 0) left = [...all]
+    const drawn = randomBelow(random, left.length)
+    random = drawn.random
+    dealt.push(...left.splice(drawn.value, 1))
+  }
+  return { dealt, random }
+}
+
 /** Draws a whole number from a range, such as a time. */
 export const numberIn = (
   { from, to }: TimeRange,

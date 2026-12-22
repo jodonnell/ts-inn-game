@@ -20,6 +20,15 @@ export const outOfBed = ({ abed: _, alarm: __, ...guest }: Guest): Guest => {
   return guest
 }
 
+/**
+ * The guest as one who is only here to rest, and not hungover: nothing gets them up,
+ * and no outing is of a kind of its own.
+ */
+export const onlyResting = ({ hungover: _, ...guest }: Guest): Guest => {
+  void _
+  return { ...guest, purpose: "rest" }
+}
+
 /** Somebody who got up rested at this minute, and is up until 10 PM at least. */
 export const awakeSince = (minutes: number): Pick<Guest, "tired"> => ({
   tired: {

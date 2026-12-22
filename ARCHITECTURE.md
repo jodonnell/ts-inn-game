@@ -46,11 +46,16 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   they came (`cameOn`), below 0 for who was there already. On the day they check out they go down to the desk, give
   their key back, pay for all their nights and leave (`checkingOut.ts`). With nobody to serve them they leave the key
   and the money there. Nobody pays before that, and each pays once. The bed is to be made as soon as they go down.
-  On other days they may go out for a few hours or the day (`outings.ts`), decided as they wake, and are back well
-  before bed. While one is `out` they are kept at the end of the street, where nothing sees them nor they anything,
-  and still have their room and key. Nobody goes while their room leaks, or is still to leak. The report doesn't wait
+  On other days they may go out (`outings.ts`), decided once for each day (`decided`), as they get up or as it begins. When goes by
+  what they are here for, their `purpose` (`purposes.ts`): who works leaves by an alarm before 9 AM on weekdays and is back
+  after 6 PM, who is on vacation is gone for most of the day, and who only rests for a short while on some days. They are
+  back well before bed. Who is here to party goes out in the evening, also on the day they came, and comes back late at
+  night. Then they are `hungover` until the afternoon (`hangovers.ts`): they sleep in, walk slowly, and mind being woken
+  or walked in on more than others (`wantedQuiet`). The purpose is as secret as the trait. While one is `out` they are kept at the end of the street, where nothing sees them nor they anything,
+  and still have their room and key. Nobody goes while their room leaks, or is
+  still to leak: they go late then, or not at all, as does who sleeps past it. The report doesn't wait
   for them.
-  As they shut their door behind them, with nobody else of the room in it, they leave it to be made up
+  As they shut their door behind them, but for the evening, with nobody else of the room in it, they leave it to be made up
   (`makingUp.ts`): the bed, the towels and a thing or two on the floor, each in one of its places in `rooms.ts`. Only
   what is put away can land there again. Coming back they look at it: a room that is fully clean pleases them
   (`madeUp`), a bed that isn't made bothers them (`notMadeUp`), each once a stay. They can sleep in a bed that isn't
@@ -71,7 +76,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   they sleep. They go to bed once it is high enough, get up once it is low enough, and then decide on their day. The
   trait (early bird, ordinary, night owl or party animal) is a secret, which nothing drawn, said or shown may ask for.
   Who has gone to sleep is `abed` until they are up for the day, so that whoever was woken lies down again, unless they
-  are nearly rested. An `alarm` has a guest up by some minute however tired, now for whoever checks out. The walk-in
+  are nearly rested. An `alarm` has a guest up by some minute however tired, now for whoever checks out.
+  Who works has one too, which rings once a day; who has only just gone to bed sleeps through it, and stays in. The walk-in
   hasn't slept all night, and so is as tired as can be. A guest's day begins at `newDay`, 4 AM, not at midnight
   (`dayOf` in `clock.ts`), as some are up until after that.
   Who settles in walks to their bed, and sleeps or reads there by how tired they are.
@@ -156,7 +162,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   If a room has changed, whoever can't stand where they were is put on its nearest spot where they can, and mud
   no longer in its room, or under furniture, is dropped. Nothing else is moved.
 - What is put away is left out of a save, which keeps save codes short: what a save doesn't have is where it belongs.
-  So are bags and towels while there are none about.
+  So are bags and towels while there are none about, shut doors, and what is as usual for guests and mud (`USUAL_GUEST`
+  and `USUAL_MUD`).
 
 ## Drawing and words: `src/render/` and `src/ui/`
 

@@ -1,4 +1,4 @@
-import type { PersonalityId, TraitId } from "./config"
+import type { PersonalityId, PurposeId, TraitId } from "./config"
 import type { ChoiceId, KindWordId, LineId, PromiseId } from "./dialogue"
 import type { Outburst } from "./intruding"
 import type { Meter } from "./meters"
@@ -170,8 +170,15 @@ export type Guest = Readonly<{
    * see or read may name it.
    */
   trait: TraitId
+  /** What they are here for, which is as secret: see purposes.ts. */
+  purpose: PurposeId
   /** How tired they are. It rises while they are awake, and falls while they sleep. */
   tired: Meter
+  /**
+   * They have been to a party, and come back from it, sleep it off or have a
+   * headache. It is missing otherwise, and again from the afternoon on.
+   */
+  hungover?: true
   /**
    * They have gone to sleep, and aren't up for the day yet. Who is woken or called
    * up meanwhile lies down again, unless they are nearly rested. It is missing
@@ -198,7 +205,7 @@ export type Guest = Readonly<{
    * and inspect it. They stay if it is ready for them, which they do until they
    * check out, awake or asleep: they go to bed at once. Otherwise they return to
    * the desk and complain there, until they are given another room or told that
-   * theirs is ready, and walk again. By day they may go out for a while: down to
+   * theirs is ready, and walk again. They may go out for a while: down to
    * the street, away, and back to their room to stay on: see outings.ts. On their
    * last morning they bring their key down to the desk and check out there. They leave once they have, or if nobody
    * answers them at all for too long, before they have a room.
@@ -233,6 +240,12 @@ export type Guest = Readonly<{
    * It is missing until they wake on their last day.
    */
   checkOutAt?: number
+  /**
+   * The last day for which they have decided whether they go out, or slept through
+   * their alarm, counted as `cameOn` is. They do so once a day. It is missing until
+   * the first time.
+   */
+  decided?: number
   /**
    * The trip they are still to go on that day. It is missing if they don't, and
    * once they are out.
@@ -347,6 +360,11 @@ export type Guest = Readonly<{
    * then, and stays.
    */
   disturbed?: true
+  /**
+   * That, or the noise that woke them, was while they were hungover. It is missing
+   * until then, and stays.
+   */
+  wantedQuiet?: true
   /**
    * Somebody walked out of earshot while they were talking to them, with no
    * answer. It is missing until then, and stays.

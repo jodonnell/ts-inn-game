@@ -58,7 +58,7 @@ const statesUntil = (
 const beforeWaking = (world: World, room: string, seed = 1): GameState => {
   const game = newGame(world, seed)
   const night = asleepUntil(8 * HOUR)
-  const staysIn = { cameOn: 8, checksOut: 9 }
+  const staysIn = { decided: 0, checksOut: 9 }
   const bed = world.rooms[room].fixtures.find(({ type }) => type === "bed")!
   const guests = game.guests.map((guest): Guest => {
     if (guest.room === room) return { ...guest, ...night, ...staysIn }

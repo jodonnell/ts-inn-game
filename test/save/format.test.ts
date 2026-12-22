@@ -66,12 +66,29 @@ it("says which version of saves it is, and where everybody is by their room", ()
   // Of what there is none of, it says nothing.
   const { bags: _, towels: __, ...there } = apart
   void [_, __]
+  /** Without what is as it mostly is, which it says nothing of either. */
+  const butUsual = (each: object, usual: Readonly<Record<string, unknown>>) =>
+    Object.fromEntries(
+      Object.entries(each).filter(
+        ([field, value]) => !(field in usual) || usual[field] !== value,
+      ),
+    )
+  const usualGuest = {
+    ...{ asked: false, moved: false, wrong: null, looked: 0 },
+    ...{ wet: false, sinceMud: 0, waited: 0, unanswered: 0 },
+  }
   expect(state).toStrictEqual({
     ...there,
     players: apart.players.map(placed),
-    guests: apart.guests.map(placed),
+    guests: apart.guests.map((guest) => butUsual(placed(guest), usualGuest)),
     // Mud is in the room its middle is in, and so is what lies on a floor.
-    mud: apart.mud.map((mud) => ({ ...mud, ...inItsRoom(mud, middleOf(mud)) })),
+    mud: apart.mud.map((mud) => ({
+      ...butUsual(mud, { ...CONFIG.mudPatch, work: 0 }),
+      ...inItsRoom(mud, middleOf(mud)),
+    })),
+    doors: Object.fromEntries(
+      Object.entries(apart.doors).filter(([, isOpen]) => isOpen),
+    ),
     // What isn't there is put away.
     litter: Object.fromEntries(
       Object.entries(apart.litter)
@@ -117,6 +134,33 @@ it("keeps nothing of what is put away, which it is again", () => {
   const saved = JSON.parse(writeSave(state)) as { state: GameState }
   expect(saved.state.litter).toEqual({})
   expect(readSave(writeSave(state))).toEqual({ ok: true, state })
+})
+
+it("leaves out what is as usual, and has it again", () => {
+  type Saved = Readonly<{ state: Readonly<Record<string, unknown>> }>
+  const { state } = JSON.parse(writeSave(game)) as Saved
+  const [walkIn, sleeper] = state.guests as Record<string, unknown>[]
+  const usual = ["asked", "moved", "wrong", "looked", "unanswered"]
+  for (const field of usual) expect(sleeper).not.toHaveProperty(field)
+  for (const field of ["wet", "sinceMud", "waited"])
+    expect(sleeper).not.toHaveProperty(field)
+  // But what isn't usual is there, also if it is nothing.
+  expect(walkIn).toMatchObject({ wet: true, waited: null })
+  expect(state.doors).toEqual({})
+  for (const patch of state.mud as object[])
+    expect(patch).not.toHaveProperty("width")
+  expect(readSave(writeSave(game))).toEqual({ ok: true, state: game })
+
+  const [door] = Object.keys(game.doors)
+  const other: GameState = {
+    ...{ ...game, doors: { ...game.doors, [door]: true } },
+    mud: game.mud.map((patch) => ({ ...patch, work: 1 })),
+    guests: game.guests.map((guest) => ({
+      ...{ ...guest, asked: true, moved: true, looked: 3 },
+      ...{ sinceMud: 5, unanswered: 7, waited: 9 },
+    })),
+  }
+  expect(readSave(writeSave(other))).toEqual({ ok: true, state: other })
 })
 
 it("says nothing of bags and towels while there are none about", () => {
@@ -314,7 +358,7 @@ it.each([
   // The last before guests got tired
   39,
 ])("refuses a save of version %i", (version) => {
-  expect(SAVE_VERSION).toBe(40)
+  expect(SAVE_VERSION).toBe(41)
   expect(readSave(saveWith({ version }))).toEqual({
     ok: false,
     problem: "older",

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { isAsleep } from "@/src/sim/beds"
 import { minutesAt } from "@/src/sim/clock"
-import { CONFIG } from "@/src/sim/config"
+import { CONFIG, type PurposeId } from "@/src/sim/config"
 import type { PromiseId } from "@/src/sim/dialogue"
 import { wrongIn } from "@/src/sim/faults"
 import { NO_INPUT } from "@/src/sim/input"
@@ -219,13 +219,14 @@ describe("the first guest", () => {
     expect(guest).toMatchObject({ plan: "stay", room: LAST })
     expect(stayOf(guest)).toEqual({ stars: CONFIG.stars.ready, reasons: [] })
     for (const room of OTHERS) {
-      // Some may be up by then.
+      // Some may be up by then, or out.
       const guests = story.state.guests.filter((each) => each.room === room)
       expect(guests.map(({ id }) => id)).toEqual(
         sleepersOf(start, room).map(({ id }) => id),
       )
       for (const each of guests) {
-        expect(roomAt(innWorld, each.place)).toBe(room)
+        if (each.plan === "stay")
+          expect(roomAt(innWorld, each.place)).toBe(room)
         expect(stayOf(each)).toEqual({ stars: CONFIG.stars.ready, reasons: [] })
       }
     }
@@ -316,6 +317,44 @@ describe("the first guest", () => {
     expect(stayOf(guest)?.reasons).toEqual([])
     expect(story.state.leaks[LEAKING]).toBe("fixed")
   })
+
+  it.each(Object.keys(CONFIG.purposes) as PurposeId[])(
+    "has a first morning up to the report, whoever is there: %s",
+    (purpose) => {
+      // Here for this is the one whose room leaks, or the walk-in.
+      for (const isLeaking of [true, false]) {
+        const story = new Story(["ann"], innWorld)
+        const seed = Array.from({ length: 80 }, (_, each) => each).find(
+          (each) =>
+            createGame(innWorld, { seed: each, players: ["ann"] }).guests.some(
+              (guest) =>
+                guest.purpose === purpose &&
+                guest.room === (isLeaking ? LEAKING : null),
+            ),
+        )!
+        story.state = createGame(innWorld, { seed, players: ["ann"] })
+        story.play({
+          *ann(me) {
+            yield* promise(me)
+            yield* seeToTheLeak(me)
+            yield* me.goThroughDoorTo(LAST)
+            yield* me.makeUpRoom()
+            yield* giveTheKey(me)
+            yield* me.waitUntil("the guest has settled in", isIn("stay"))
+            yield* me.goThroughDoorTo("lobby")
+            yield* me.cleanAllMud()
+            yield* me.waitUntil(
+              "the report has come",
+              ({ report }) => typeof report === "object",
+            )
+          },
+        })
+        expect(story.state.report).toMatchObject({
+          stay: { stars: CONFIG.stars.ready, reasons: [] },
+        })
+      }
+    },
+  )
 
   it("comes back if it isn't clean, and can only wait for it", () => {
     const story = new Story(["ann"], innWorld)

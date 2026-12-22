@@ -14,7 +14,7 @@ import { middleOf, roomAt, type Place } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 import { askedAt, saidOut } from "./heard"
 import { at, DAY, HOUR, minutesOf, until } from "./saturday"
-import { asleepSince, awakeSince, outOfBed } from "./tired"
+import { asleepSince, awakeSince, outOfBed, onlyResting } from "./tired"
 
 const { phone: rules, playerHalfSize: half } = CONFIG
 const PHONE = world.phone!
@@ -73,7 +73,8 @@ const aboutToCall = (
     guests: game.guests
       .filter(({ wasHere }) => wasHere)
       .map((guest) => ({
-        ...{ ...outOfBed(guest), doing: "reading", busyUntil: DAY },
+        ...{ ...outOfBed(onlyResting(guest)), doing: "reading" },
+        busyUntil: DAY,
         ...awakeSince(8 * HOUR),
       })),
   }
@@ -347,7 +348,10 @@ describe("a guest who is to call", () => {
     ["about to check out", { checkOutAt: CALLS + rules.freeFor - 5 }],
     [
       "about to go out",
-      { outing: { at: CALLS + rules.freeFor - 5, lasts: 2 * HOUR } },
+      {
+        decided: 0,
+        outing: { at: CALLS + rules.freeFor - 5, lasts: 2 * HOUR },
+      },
     ],
     ["in want of something already", { wants: { what: "towel", since: 1 } }],
     ["one who has called that day", { calledOn: 0 }],

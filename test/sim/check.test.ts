@@ -1180,3 +1180,68 @@ describe("towels from the closet, in a state from outside", () => {
     ],
   ])("doesn't have %s", (_, data) => expect(isTaken(data)).toBe(false))
 })
+
+describe("the day a guest has decided for, in a state from outside", () => {
+  const start = createGame(realInn, { seed: 1, players: ["ann"] })
+  const isTaken = (change: Partial<Guest>) => {
+    const guests = start.guests.map((each) => ({ ...each, ...change }))
+    return stateOf(copy({ ...start, guests }), realInn) !== null
+  }
+  const outing = { at: 600, lasts: 100 }
+
+  it("has come, and is that of the outing they decided on", () => {
+    expect(isTaken({ decided: 0 })).toBe(true)
+    expect(isTaken({ decided: 0, outing })).toBe(true)
+    for (const decided of [1, -1, 0.5]) expect(isTaken({ decided })).toBe(false)
+    expect(isTaken({ outing })).toBe(false)
+    expect(
+      isTaken({ decided: 0, outing: { ...outing, at: outing.at + 1440 } }),
+    ).toBe(false)
+  })
+})
+
+describe("a hangover, in a state from outside", () => {
+  const start = createGame(realInn, { seed: 1, players: ["ann"] })
+  const { id } = start.guests.find(({ hungover }) => hungover)!
+  const withThem = (change: Partial<Guest>, state = start): GameState => ({
+    ...state,
+    guests: state.guests.map((each) =>
+      each.id === id ? { ...each, ...change } : each,
+    ),
+  })
+  const isTaken = (data: unknown) => stateOf(copy(data), realInn) !== null
+  const over = stepsIn(CONFIG.hangover.until - CONFIG.startMinute, CONFIG)
+
+  it("is of who is here to party, and can have made them want quiet", () => {
+    expect(isTaken(start)).toBe(true)
+    for (const bothered of [{ woken: 1 }, { disturbed: true }] as const)
+      for (const hungover of [true, undefined] as const)
+        expect(
+          isTaken(withThem({ ...bothered, hungover, wantedQuiet: true })),
+        ).toBe(true)
+  })
+
+  it.each<[string, unknown]>([
+    ["of who is here for something else", withThem({ purpose: "rest" })],
+    [
+      "that wanted quiet of who is here for something else",
+      withThem({
+        ...{ purpose: "work", hungover: undefined },
+        ...{ woken: 1, wantedQuiet: true },
+      }),
+    ],
+    [
+      "that wanted quiet when nobody bothered them",
+      withThem({ wantedQuiet: true }),
+    ],
+    ["late in the day", { ...start, step: over + 1 }],
+    ["that is none", withThem({ hungover: false as unknown as true })],
+  ])("isn't one %s", (_, data) => expect(isTaken(data)).toBe(false))
+
+  it("isn't of a guest who is here for nothing that is known", () => {
+    for (const purpose of [undefined, "toString", "holiday"])
+      expect(isTaken(withThem({ purpose: purpose as Guest["purpose"] }))).toBe(
+        false,
+      )
+  })
+})

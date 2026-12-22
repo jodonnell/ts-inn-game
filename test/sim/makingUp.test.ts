@@ -20,7 +20,7 @@ import { frozenTick } from "./frozen"
 import { Story } from "./play"
 import { at, DAY, HOUR, minutesOf, until } from "./saturday"
 import { towelsOf } from "./towelsOf"
-import { awakeSince, outOfBed } from "./tired"
+import { awakeSince, onlyResting, outOfBed } from "./tired"
 
 /** A room with its door in the front, and one with it in the back. */
 const FRONT = "room-3"
@@ -60,10 +60,11 @@ const beforeOuting = ({
   const guests = game.guests
     .filter(({ room }) => room !== null && rooms.includes(room))
     .map((guest): Guest => ({
-      ...outOfBed(guest),
+      ...outOfBed(onlyResting(guest)),
       doing: "reading",
       busyUntil: DAY,
       ...awakeSince(8 * HOUR),
+      decided: 0,
       outing: { at: 9 * HOUR, lasts },
     }))
   const isThere = (id: string) => guests.some((guest) => guest.id === id)
@@ -190,7 +191,7 @@ describe("a room that two guests have", () => {
     const place = { ...one.place, x: 2 * bed.x + bed.width - one.place.x }
     const other: Guest = { ...one, id: "other", place }
     const outing = { at, lasts: 2 * HOUR }
-    return { ...start, guests: [one, { ...other, outing }] }
+    return { ...start, guests: [one, { ...other, decided: 0, outing }] }
   }
   const planOf = ({ guests }: GameState, id: string) =>
     guests.find((each) => each.id === id)!.plan
@@ -434,6 +435,7 @@ describe("a guest who comes back to their room", () => {
       until(
         world,
         withGuestIn(at(state, 9 * HOUR), FRONT, {
+          decided: 0,
           outing: { at: 9 * HOUR, lasts: 2 * HOUR },
         }),
         isOut(FRONT),
@@ -714,6 +716,7 @@ describe("players who make up the room of who is out", () => {
       doing: "reading",
       busyUntil: 2 * DAY,
       ...awakeSince(DAY + 8 * HOUR),
+      decided: 1,
       outing,
     } as const
     const place = world.rooms.lobby.markers["hallway-door"]
@@ -808,10 +811,11 @@ describe.each([1, 2, 3])(
         expect(plans.length % 4).toBe(0)
         trips += plans.length / 4
         const last = states.at(-1)!
-        expect(isMade(last, room!)).toBe(plans.length === 0)
-        expect(guestIn(last, room!).notMadeUp).toBe(
-          plans.length > 0 ? true : undefined,
-        )
+        // Who only goes out in the evening leaves nothing to do.
+        const isLeft =
+          plans.length > 0 && guestIn(last, room!).purpose !== "party"
+        expect(isMade(last, room!)).toBe(!isLeft)
+        expect(guestIn(last, room!).notMadeUp).toBe(isLeft || undefined)
         expect(isAsleep(guestIn(last, room!))).toBe(true)
       }
       expect(trips).toBeGreaterThan(3)

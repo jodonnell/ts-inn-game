@@ -60,7 +60,7 @@ const numbers = () => {
   const { longWaitSteps, reportSteps, closeSteps, answerSteps } = CONFIG
   const { replySteps, personalities, running, backToSleepMinutes } = CONFIG
   const { riseSteps, leak, phone, towel, mudPatches, hallMud, minds } = CONFIG
-  const { tiredness, traits } = CONFIG
+  const { tiredness, traits, purposes, hangover } = CONFIG
   const patience = Object.entries(personalities).map(([id, each]) => [
     id,
     each.patience,
@@ -72,6 +72,8 @@ const numbers = () => {
     ...{ reportSteps, closeSteps, answerSteps, replySteps },
     ...{ backToSleepMinutes, riseSteps },
     full: tiredness.full,
+    hangoverUntil: hangover.until,
+    purposes: Object.keys(purposes),
     rates: Object.values(traits).map(({ rises, falls }) => [rises, falls]),
     patience: Object.fromEntries(patience) as unknown,
     ...{ leakWorkSteps: leak.workSteps, leakCostsMore: leak.costsMoreAfter },
@@ -109,14 +111,8 @@ const SHAPE = [
   "doors.hallway/room-3: boolean",
   "doors.hallway/room-4: boolean",
   "doors.hallway/room-5: boolean",
-  "doors.hallway/supply-closet: boolean",
   "doors.lobby/manager-room: boolean",
   "doors.lobby/street: boolean",
-  "doors.room-1/room-1-bathroom: boolean",
-  "doors.room-2/room-2-bathroom: boolean",
-  "doors.room-3/room-3-bathroom: boolean",
-  "doors.room-4/room-4-bathroom: boolean",
-  "doors.room-5/room-5-bathroom: boolean",
   "fixtures.bed-1.done: boolean",
   "fixtures.bed-1.work: number",
   "fixtures.bed-2.done: boolean",
@@ -132,12 +128,12 @@ const SHAPE = [
   "guests[].abed: boolean",
   "guests[].alarm: number",
   "guests[].answer: string",
-  "guests[].asked: boolean",
   "guests[].busyUntil: number",
   "guests[].calledOn: number",
   "guests[].cameOn: number",
   "guests[].checkOutAt: number",
   "guests[].checksOut: number",
+  "guests[].decided: number",
   "guests[].disturbed: boolean",
   "guests[].doing.from: string",
   "guests[].doing.rises: number",
@@ -148,6 +144,7 @@ const SHAPE = [
   "guests[].doing.upset: number",
   "guests[].doing: string",
   "guests[].hallMud: number",
+  "guests[].hungover: boolean",
   "guests[].id: string",
   "guests[].lastOutburst: string",
   "guests[].lateTowel: boolean",
@@ -168,6 +165,7 @@ const SHAPE = [
   "guests[].plan: string",
   "guests[].promised.at: number",
   "guests[].promised.fix: string",
+  "guests[].purpose: string",
   "guests[].room: null",
   "guests[].room: string",
   "guests[].sawLitter: boolean",
@@ -187,11 +185,11 @@ const SHAPE = [
   "guests[].unanswered: number",
   "guests[].waited: null",
   "guests[].waited: number",
+  "guests[].wantedQuiet: boolean",
   "guests[].wants.since: number",
   "guests[].wants.what: string",
   "guests[].wasHere: boolean",
   "guests[].wet: boolean",
-  "guests[].wrong: null",
   "guests[].wrong: string",
   "keys.room-1.id: string",
   "keys.room-1.kind: string",
@@ -227,18 +225,6 @@ const SHAPE = [
   "litter.room-1-towels.room: string",
   "litter.room-1-towels.x: number",
   "litter.room-1-towels.y: number",
-  "litter.room-2-pillow.kind: string",
-  "litter.room-2-pillow.room: string",
-  "litter.room-2-pillow.x: number",
-  "litter.room-2-pillow.y: number",
-  "litter.room-2-towels.kind: string",
-  "litter.room-2-towels.room: string",
-  "litter.room-2-towels.x: number",
-  "litter.room-2-towels.y: number",
-  "litter.room-2-tray.kind: string",
-  "litter.room-2-tray.room: string",
-  "litter.room-2-tray.x: number",
-  "litter.room-2-tray.y: number",
   "litter.room-3-pillow.kind: string",
   "litter.room-3-pillow.room: string",
   "litter.room-3-pillow.x: number",
@@ -247,6 +233,10 @@ const SHAPE = [
   "litter.room-3-towels.room: string",
   "litter.room-3-towels.x: number",
   "litter.room-3-towels.y: number",
+  "litter.room-3-tray.kind: string",
+  "litter.room-3-tray.room: string",
+  "litter.room-3-tray.x: number",
+  "litter.room-3-tray.y: number",
   "litter.room-4-bottle.kind: string",
   "litter.room-4-bottle.room: string",
   "litter.room-4-bottle.x: number",
@@ -255,10 +245,6 @@ const SHAPE = [
   "litter.room-4-towels.room: string",
   "litter.room-4-towels.x: number",
   "litter.room-4-towels.y: number",
-  "litter.room-4-tray.kind: string",
-  "litter.room-4-tray.room: string",
-  "litter.room-4-tray.x: number",
-  "litter.room-4-tray.y: number",
   "litter.towels-1.kind: string",
   "litter.towels-1.room: string",
   "litter.towels-1.x: number",
@@ -267,10 +253,8 @@ const SHAPE = [
   "litter.tray-1.room: string",
   "litter.tray-1.x: number",
   "litter.tray-1.y: number",
-  "mud[].height: number",
   "mud[].id: string",
   "mud[].room: string",
-  "mud[].width: number",
   "mud[].work: number",
   "mud[].x: number",
   "mud[].y: number",
@@ -432,6 +416,23 @@ it("has a new version whenever older saves may not fit any more", () => {
     ({ guests }) => guests.some(({ doing }) => isUpset(doing)),
     { inputs: () => ({ ann: { ...NO_INPUT, moveY } }) },
   ).at(-1)!
+  // Or on one with a hangover, who wanted quiet.
+  const ill = game.guests.find(({ hungover }) => hungover)!
+  const theirs = innWorld.guestRooms[ill.room!]
+  const [from, to] = [theirs.hallwayEntrance, theirs.interiorEntrance]
+  const bothered = until(
+    innWorld,
+    {
+      ...{ ...game, players: [{ id: "ann", place: from }] },
+      doors: { ...game.doors, [`hallway/${ill.room}`]: true },
+    },
+    ({ guests }) => guests.some(({ wantedQuiet }) => wantedQuiet),
+    {
+      inputs: () => ({
+        ann: { ...NO_INPUT, moveY: Math.sign(to.y - from.y) as -1 | 1 },
+      }),
+    },
+  ).at(-1)!
   // And one shouts about a leak, and is promised to have it fixed.
   const [leaking, { leak }] = Object.entries(innWorld.guestRooms).find(
     ([, each]) => each.leak,
@@ -478,7 +479,7 @@ it("has a new version whenever older saves may not fit any more", () => {
     createGame(innWorld, { seed, players: ["ann"] }),
   ).find(({ guests }) => guests.some(({ hallMud }) => hallMud !== undefined))!
   const states = [
-    ...[muddy, kind, angry, leaving, ...finds],
+    ...[muddy, kind, angry, bothered, leaving, ...finds],
     ...[ringing, called[0], known, late, ...minded, shouts.at(-1)!, told],
     ...[askedToSkip(), ...together, unemptied],
     ...[...morning, ...outing].filter((_, i) => i % 10 === 0),
@@ -503,7 +504,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 40,
+    version: 41,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -580,6 +581,8 @@ it("has a new version whenever older saves may not fit any more", () => {
     ],
     numbers: {
       full: 100_000,
+      hangoverUntil: 16 * 60,
+      purposes: ["work", "vacation", "party", "rest"],
       // By trait: how fast they tire, and rest
       rates: [
         [

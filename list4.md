@@ -14,7 +14,7 @@ All words are in English and Spanish.
       it, some of them from after midnight. The walk-in, up all night, comes in at 100%: given a room they fall asleep
       at once, and sleep as long as it takes. The meter runs at a different rate for each guest, also for two with the
       same trait, and so will later ones. Nothing in the game names the trait or shows the meter.
-- [ ] 2.1 **Each is here for a reason, and goes out by it.** This is besides their trait, so that a night owl can be here for
+- [x] 2.1 **Each is here for a reason, and goes out by it.** This is besides their trait, so that a night owl can be here for
       work. Who is here for work gets up for it, leaves in time for 9 AM and is back a little after 6 PM, on weekdays.
       Who is on vacation sleeps as they like, goes out for most of the day and stays out a bit later. Who is here to
       party goes out in the evening, comes back at night, and is hungover the next day: they sleep in, move slowly and

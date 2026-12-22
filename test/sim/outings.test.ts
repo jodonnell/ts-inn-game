@@ -3,7 +3,7 @@ import { readSave, writeSave } from "@/src/save/format"
 import { isAsleep, isOffFeet } from "@/src/sim/beds"
 import { stateOf } from "@/src/sim/check"
 import { stepsIn } from "@/src/sim/clock"
-import { CONFIG } from "@/src/sim/config"
+import { CONFIG, type PurposeId } from "@/src/sim/config"
 import { NO_INPUT, type Inputs } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { isDripping } from "@/src/sim/leaks"
@@ -16,9 +16,14 @@ import { insideFrontDoor } from "@/src/sim/ways"
 import { roomAt, type Place } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 import { at, DAY, HOUR, minutesOf, until } from "./saturday"
-import { asleepSince, awakeSince, outOfBed } from "./tired"
+import {
+  asleepSince,
+  asleepUntil,
+  awakeSince,
+  onlyResting,
+  outOfBed,
+} from "./tired"
 
-const { outings } = CONFIG
 /** Whoever has slept all night is up by then. */
 const MORNING = 11 * HOUR
 const STREET = roomAt(world, world.wayOut!)
@@ -64,11 +69,15 @@ const beforeOuting = (lasts: number, game = tidyGame(1)): GameState => {
         guest.id === id
           ? {
               ...{
-                ...outOfBed(guest),
+                ...outOfBed(onlyResting(guest)),
                 doing: "reading",
                 ...awakeSince(8 * HOUR),
               },
-              ...{ busyUntil: DAY, outing: { at: 9 * HOUR, lasts } },
+              ...{
+                busyUntil: DAY,
+                decided: 0,
+                outing: { at: 9 * HOUR, lasts },
+              },
             }
           : // Nobody else is about.
             { ...guest, ...asleepSince(8 * HOUR) },
@@ -93,45 +102,51 @@ const tripFrom = (start: GameState, id: string) => {
 }
 
 describe("which guests go out", () => {
-  /** As everybody but the walk-in gets up. */
+  /** As everybody but the walk-in gets up, whatever they did last night. */
+  const wakeUp = (state: GameState, change: Partial<Guest> = {}) => {
+    const guests = state.guests.map(({ hungover: _, ...guest }) => {
+      void _
+      const sleeps = guest.wasHere && asleepUntil(MORNING)
+      return { ...guest, ...sleeps, ...change }
+    })
+    return step(at({ ...state, guests }, MORNING))
+  }
   const mornings = Array.from({ length: 150 }, (_, seed) =>
-    step(at(tidyGame(seed), MORNING)),
+    wakeUp(tidyGame(seed)),
   )
 
-  it("is some of those who stay on, most often one to three of the four", () => {
-    const going = mornings.map(
-      ({ guests }) => guests.filter(({ outing }) => outing).length,
-    )
-    expect(Math.min(...going)).toBe(0)
-    const some = going.filter((count) => count >= 1 && count <= 3)
-    expect(some.length / going.length).toBeGreaterThan(0.7)
+  it("is all of who has a reason to, and some of who only rests", () => {
+    const goes = (purpose: PurposeId) =>
+      mornings.filter(({ guests }) =>
+        guests.some((each) => each.purpose === purpose && each.outing),
+      ).length / mornings.length
+    // The day is a Friday.
+    for (const purpose of ["work", "vacation", "party"] as const)
+      expect(goes(purpose)).toBe(1)
+    expect(goes("rest")).toBeGreaterThan(0.35)
+    expect(goes("rest")).toBeLessThan(0.65)
   })
 
-  it("is for a couple of hours or for the day, and from the morning on", () => {
-    const all = mornings.flatMap(({ guests }) =>
-      guests.flatMap(({ outing }) => outing ?? []),
-    )
-    for (const kind of outings.lasts) {
-      const such = all.filter(
-        ({ lasts }) => lasts >= kind.from && lasts < kind.to,
-      )
-      expect(such.length).toBeGreaterThan(all.length / 4)
-    }
-    for (const outing of all) {
-      expect(outing.at).toBeGreaterThan(MORNING)
-      expect(outing.at).toBeLessThan(outings.leave.to)
-    }
+  it("is soon after they get up if they are late, and never at once", () => {
+    for (const { guests } of mornings)
+      for (const { purpose, outing } of guests) {
+        if (!outing) continue
+        expect(outing.at).toBeGreaterThan(MORNING)
+        expect(outing.at).toBeLessThan(CONFIG.purposes[purpose].atLatest)
+        if (purpose === "work") expect(outing.at).toBeLessThan(MORNING + HOUR)
+      }
   })
 
-  it("isn't who came that day, nor who checks out", () => {
+  it("isn't who came that day, but for the evening, nor who checks out", () => {
     for (const change of [{ cameOn: 0 }, { checksOut: 0, cameOn: -1 }]) {
-      const all = Array.from({ length: 30 }, (_, seed) => {
-        const game = tidyGame(seed)
-        const guests = game.guests.map((each) => ({ ...each, ...change }))
-        return step(at({ ...game, guests }, MORNING))
-      })
-      for (const { guests } of all)
-        expect(guests.some(({ outing }) => outing)).toBe(false)
+      const all = Array.from({ length: 30 }, (_, seed) =>
+        wakeUp(tidyGame(seed), change),
+      )
+      const going = all.flatMap(({ guests }) =>
+        guests.filter(({ outing }) => outing).map(({ purpose }) => purpose),
+      )
+      const isLast = "checksOut" in change
+      expect(new Set(going)).toEqual(new Set(isLast ? [] : ["party"]))
     }
   })
 })
@@ -418,7 +433,9 @@ describe.each([
       start,
       (state) => minutesOf(state) >= DAY + 12.5 * HOUR,
     )
-    const friday = states.filter((state) => minutesOf(state) < DAY)
+    const friday = states.filter(
+      (state) => minutesOf(state) < DAY + CONFIG.newDay,
+    )
     const goers = stayers.filter(({ id }) => friday.some(planIs(id, "out")))
 
     it("has some go out, who all come back that day", () => {
@@ -429,9 +446,12 @@ describe.each([
           .filter((plan, i, all) => plan !== all[i - 1])
         expect(plans).toEqual(["stay", "goOut", "out", "comeBack", "stay"])
         const went = friday.find(planIs(id, "goOut"))!
-        const { from, to } = outings.leave
-        expect(minutesOf(went)).toBeGreaterThanOrEqual(from)
-        expect(minutesOf(went)).toBeLessThan(to + 5)
+        const { purpose } = guestOf(went, id)
+        const { leaves, atLatest } = CONFIG.purposes[purpose]
+        // That is when they are out of the front door, not of their room.
+        expect(minutesOf(went)).toBeGreaterThan(leaves.from - HOUR)
+        expect(minutesOf(went)).toBeLessThan(atLatest)
+        if (purpose === "party") continue
         const bedtime = bedtimeOf(guestOf(went, id), CONFIG)
         const home = friday[friday.findLastIndex(planIs(id, "comeBack")) + 1]
         expect(minutesOf(home)).toBeLessThan(bedtime)

@@ -21,6 +21,7 @@ import {
   wayToDesk,
 } from "@/src/sim/beds"
 import { isOut } from "@/src/sim/outings"
+import { paceOf } from "@/src/sim/hangovers"
 import { roomAt, type Place, type Point, type World } from "@/src/sim/world"
 import { angered, createActor, type Reach } from "./acting"
 import { createCamera } from "./camera"
@@ -318,9 +319,9 @@ export const createCrowd = (
   }
 
   /** The speed someone goes at who came so far in a step: walls can stop them. */
-  const speedOf = ({ kind }: Who, came: number) => {
-    const { guestSpeed, playerSpeed, running } = config
-    if (kind === "guest") return guestSpeed
+  const speedOf = (person: Player | Guest, came: number) => {
+    const { playerSpeed, running } = config
+    if ("plan" in person) return paceOf(person, config)
     return came > (playerSpeed + running.speed) / 2
       ? running.speed
       : playerSpeed
@@ -583,7 +584,7 @@ export const createCrowd = (
 
     // The way of who is ahead of the rest is always that of one step.
     const steps = ownWay ? 1 : Math.max(1, current.step - frame.previous.step)
-    const speed = speedOf(who, (step * config.unitsPerTile) / steps)
+    const speed = speedOf(person, (step * config.unitsPerTile) / steps)
     // The two who talk take turns.
     const beat = who.kind === "guest" ? TURN_SECONDS / 2 : 0
     const stance = member.actor.act(

@@ -40,7 +40,7 @@ it.each([
 
 it("is so after two days on which nobody cleans or makes up a room", async () => {
   // Of 30 games, the one with the longest code
-  let state = createGame(innWorld, { seed: 108, players: ["p1", "p2"] })
+  let state = createGame(innWorld, { seed: 216, players: ["p1", "p2"] })
   const lengths: number[] = []
   let mostLying = 0
   while (minutesOf(state) < 2 * DAY) {

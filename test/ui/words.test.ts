@@ -692,6 +692,7 @@ describe.each([
       "They waited a long time.",
       "Somebody came into their room after they had settled in.",
       "Noise in their room woke them up.",
+      "They were hungover, and wanted quiet.",
       "You walked off while they were talking to you.",
       "They saw something left lying on the floor.",
       "The ceiling of their room leaked.",
@@ -728,6 +729,7 @@ describe.each([
       "Esperó mucho tiempo.",
       "Alguien entró en su habitación cuando ya se había instalado.",
       "Le despertó el ruido en su habitación.",
+      "Tenía resaca y quería tranquilidad.",
       "Te fuiste mientras te estaba hablando.",
       "Vio algo tirado por el suelo.",
       "Había una gotera en su habitación.",
@@ -764,7 +766,14 @@ describe.each([
     it("gives each reason for the stars, and reads them out", () => {
       const all = [
         ...["couldChoose", "bed", "floor", "both"],
-        ...["longWait", "disturbed", "woken", "ignored", "sawLitter"],
+        ...[
+          "longWait",
+          "disturbed",
+          "woken",
+          "hungover",
+          "ignored",
+          "sawLitter",
+        ],
         ...["leak", "leakFixedAtOnce", "lateTowel", "madeUp", "notMadeUp"],
       ] as const
       expect(all.map(words.reason)).toEqual(reasons)

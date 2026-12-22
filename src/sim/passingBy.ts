@@ -1,6 +1,7 @@
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import { isOut } from "./outings"
+import { paceOf } from "./hangovers"
 import { shared } from "./shared"
 import type { GameState, Guest, Player } from "./state"
 import { feelingOf, hasOpinion } from "./stays"
@@ -103,7 +104,7 @@ const remarksOf = (
   const [dx, dy] = [end.x - guest.place.x, end.y - guest.place.y]
   const isDoneInTime = (line: LineId) =>
     dx * dx + dy * dy >=
-    ((lineSteps(line, config) + 1) * config.guestSpeed) ** 2
+    ((lineSteps(line, config) + 1) * paceOf(guest, config)) ** 2
   return REMARKS[feelingOf(guest, config)].filter(
     (line) =>
       isDoneInTime(line) && !(guest.plan === "leave" && line === "saysHello"),

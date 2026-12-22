@@ -221,7 +221,7 @@ describe.each([ALONE, SHARED])("someone who gets up in %s", (room) => {
   })
 
   it("types, but not with reduced motion", () => {
-    const last = toDesk.slice(-CONFIG.stepsPerSecond)
+    const last = toDesk.slice(-2 * CONFIG.stepsPerSecond)
     const movedIn = (isCalm: boolean) => {
       forget()
       const [[first], ...rest] = play(last, isCalm).map(({ hands }) => hands)

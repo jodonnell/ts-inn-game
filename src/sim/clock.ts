@@ -30,6 +30,10 @@ export type Clock = Readonly<{
   night: number
 }>
 
+/** The day of the week of a day, counted from the one the game starts on, which is 0. */
+export const weekdayOf = (day: number): Weekday =>
+  WEEKDAYS[day % WEEKDAYS.length]
+
 /** How many minutes it is from one time of day to the next time it is another. */
 const minutesUntil = (from: number, to: number) =>
   (to - from + MINUTES_PER_DAY) % MINUTES_PER_DAY
@@ -94,7 +98,7 @@ export const clockAt = (step: number, config: Config = CONFIG): Clock => {
   return {
     hour: Math.floor(minuteOfDay / MINUTES_PER_HOUR),
     minute: Math.floor(minuteOfDay % MINUTES_PER_HOUR),
-    weekday: WEEKDAYS[days % WEEKDAYS.length],
+    weekday: weekdayOf(days),
     season: SEASONS[Math.floor(date / daysPerSeason) % SEASONS.length],
     day: (date % daysPerSeason) + 1,
     night: darknessAt(minuteOfDay, config),

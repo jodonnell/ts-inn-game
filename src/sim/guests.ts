@@ -21,6 +21,7 @@ import { isUpForLeak, spotForLeak } from "./leaks"
 import { trackMud, type Walked } from "./mud"
 import { restingAt } from "./meters"
 import { patienceOf } from "./personalities"
+import { paceOf } from "./hangovers"
 import { shared } from "./shared"
 import type { GameState, Guest, Rising } from "./state"
 import { isAtFrontDesk, isTalkedTo } from "./talking"
@@ -333,9 +334,12 @@ const stepGuest = (
   world: World,
   state: Around,
   guest: Guest,
-  config: Config,
+  usual: Config,
 ): Around => {
   const { plan, room } = guest
+  const guestSpeed = paceOf(guest, usual)
+  const config =
+    guestSpeed === usual.guestSpeed ? usual : { ...usual, guestSpeed }
   const changeTo = (changed: Guest): Around => ({
     ...state,
     guests: state.guests.map((each) => (each === guest ? changed : each)),
@@ -427,8 +431,9 @@ export const disturbGuests = (
   return shared(
     guests,
     guests.map((guest) => {
-      const { plan, room, disturbed, doing } = guest
-      if (plan !== "stay" || disturbed || room === null) return guest
+      const { plan, room, disturbed, doing, hungover, wantedQuiet } = guest
+      const knowsAll = disturbed && (!hungover || wantedQuiet)
+      if (plan !== "stay" || knowsAll || room === null) return guest
       if (isUpForLeak(doing)) return guest
       const isWalkedInOn = players.some(
         (player) =>
@@ -436,7 +441,10 @@ export const disturbGuests = (
           !isBringing(after, player, guest),
       )
       return isWalkedInOn && !isAtEase(after, guest, config)
-        ? { ...guest, disturbed: true }
+        ? {
+            ...{ ...guest, disturbed: true },
+            ...(hungover && { wantedQuiet: true }),
+          }
         : guest
     }),
   )
