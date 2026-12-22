@@ -1,6 +1,7 @@
 import { daylightAt } from "@/src/render/daylight"
 import type { SpacePoint } from "@/src/render/space"
 import { lampSpots, openingOf } from "@/src/render/wallThings"
+import { minuteOfDayAt } from "@/src/sim/clock"
 import { innWorld } from "@/src/sim/rooms"
 import { expect, test } from "@playwright/test"
 import {
@@ -17,6 +18,8 @@ import {
   NIGHT,
   openEmptyPage,
   showInn,
+  stepAt,
+  STORMY_NIGHT,
   type Seen,
 } from "./helpers/innView"
 
@@ -29,7 +32,7 @@ const landsAt = (
   along: number,
   up: number,
 ): SpacePoint => {
-  const { shift } = daylightAt(hour * 60)
+  const { shift } = daylightAt(minuteOfDayAt(stepAt(hour)))
   const height = bottom + (top - bottom) * up
   const across = from + (to - from) * along
   const [x, z] = facing === "south" ? [across, wall] : [wall, across]
@@ -122,7 +125,7 @@ test("lamps can be made out on every wall, and light it warmly", async ({
     y,
     z: openingOf(bedroomWindow).wall,
   }))
-  for (const hour of [DAWN, NIGHT]) {
+  for (const hour of [DAWN, STORMY_NIGHT, NIGHT]) {
     await showInn(page, momentAt(hour, inBathroom), ALL_LIGHT)
     const [brass, ...walls] = await lookAt(page, inBathroom, aroundLamp)
     for (const wall of walls) {

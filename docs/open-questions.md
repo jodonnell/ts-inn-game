@@ -68,7 +68,7 @@
 - (opening 1) Should every game have the same storm? Default: yes. It is worked out from the step and a fixed number in `src/sim/config.ts`, as games keep no seed of their own that stays the same.
 - (opening 1) Nobody has listened to the thunder yet. Is it too loud, or too much like noise? Default: near thunder at 0.7 of full loudness and far at 0.45, in `src/ui/sounds.ts`.
 - (opening 1) Is the faint rain over the dark ground around the rooms welcome, or distracting? Default: it stays, as it shows the storm at first glance.
-- (opening 1) The storm lasts until 10:30 AM, about 3 minutes of play. Longer? Default: as it is.
+- (opening 1) The storm lasts until 10:30 AM, about 3 minutes of play. Longer? Default: as it is. **Answered 2026-12-21: yes, the entire first day. It clears from midnight to 4:30 AM.**
 - (opening 2) Should the bell sound duller through the bedroom door? Default: no, it is as loud as at the desk.
 - (opening 2) With one player, the daybed is just the manager's sofa. Fine? Default: yes, it is always there.
 - (opening 2) A game of more than four players would have some start at the same spot. Default: fine, as players walk through each other.

@@ -4,7 +4,7 @@ Build the opening described in `day-1-vertical-slice.md`, on top of the new 3D g
 branch. Work through the items in order. Each item is one PR.
 
 - [x] 1 **The storm.** Lightning and thunder, with rain and a dark, stormy sky outside every window. It's still
-      going when the game opens, and clears through the first morning. A flash lights the room through its
+      going when the game opens, lasts the whole first day, and clears in the night after. A flash lights the room through its
       windows, and its thunder follows. Both players see and hear the same strikes. Flashes are soft, never
       rapid, and calmer with the system's reduced-motion setting. The thunder sound is our own, made in code.
       This replaces the weather half of 3.5 in `graphics-upgrade-plan.md`.
