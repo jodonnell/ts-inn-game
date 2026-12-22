@@ -167,7 +167,7 @@ export const betweenFlashes = (page: Page) =>
     .toBe(false)
 
 /** Whether lightning of play is seen at any step from one to the other, or nearly. */
-const isFlashBetween = (from: number, to: number) => {
+export const isFlashBetween = (from: number, to: number) => {
   const { stepsPerSecond } = CONFIG
   return strikesOf().some(
     (strike) =>

@@ -1,10 +1,10 @@
+import { playStepAt } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { expect, type BrowserContext, type Page } from "@playwright/test"
-import { test } from "./helpers/fastGame"
+import { holdClock, test } from "./helpers/fastGame"
 import {
   BY_BED,
   BED,
-  betweenFlashes,
   differenceOf,
   getPicture,
   getState,
@@ -12,6 +12,7 @@ import {
   goIntoRoom,
   goToHallway,
   hasStarted,
+  isFlashBetween,
   roomOf,
   skipScene,
   walkTo,
@@ -34,7 +35,49 @@ const playersIn = async (page: Page) => {
   return { one, two }
 }
 
+/**
+ * Has pages draw at one quality, as without a graphics card. With one it falls
+ * while the computer is busy, and that changes the whole picture.
+ */
+const keepQuality = (context: BrowserContext) =>
+  context.addInitScript(() => {
+    const { prototype } = WebGL2RenderingContext
+    const read = Reflect.get(prototype, "getParameter")
+    const UNMASKED_RENDERER_WEBGL = 0x9246
+    prototype.getParameter = function (name) {
+      return name === UNMASKED_RENDERER_WEBGL
+        ? "SwiftShader"
+        : (read.call(this, name) as unknown)
+    }
+  })
+
+/**
+ * A picture of the first page with nobody but players in the lobby or the
+ * bedroom, and no lightning. The game stands still for it in all the pages.
+ */
+const quietPicture = async (pages: readonly Page[]) => {
+  const isQuiet = async () => {
+    const state = await getState(pages[0])
+    const step = playStepAt(state)
+    return (
+      !isFlashBetween(step, step) &&
+      !state.guests.some(({ place }) =>
+        ["lobby", "manager-room"].includes(roomOf(place) ?? ""),
+      )
+    )
+  }
+  for (;;) {
+    if (!(await isQuiet())) continue
+    await holdClock(pages, true)
+    // It went on until it was held.
+    const picture = (await isQuiet()) && (await getPicture(pages[0]))
+    await holdClock(pages, false)
+    if (picture) return picture
+  }
+}
+
 test("two windows play together", async ({ context }) => {
+  await keepQuality(context)
   // It waits for lightning to pass.
   const one = await openSeat(context, 1)
   await expect(one.getByText("Waiting for player 2.")).toBeVisible()
@@ -60,10 +103,10 @@ test("two windows play together", async ({ context }) => {
   await one.addStyleTag({ content: ".ui { visibility: hidden }" })
   // Rain falls and people breathe otherwise.
   await one.emulateMedia({ reducedMotion: "reduce" })
-  await betweenFlashes(one)
-  const together = await getPicture(one)
+  // The guest at the desk is seen through the door, until they give up.
+  const together = await quietPicture(both)
   // While both are there, nothing changes as much as someone leaving.
-  expect(differenceOf(together, await getPicture(one))).toBeLessThan(0.0005)
+  expect(differenceOf(together, await quietPicture(both))).toBeLessThan(0.0005)
   await goToHallway(two, "p2")
   // They left the doors open behind them.
   await expect(two.getByText("Close the door")).toBeVisible()
@@ -74,8 +117,7 @@ test("two windows play together", async ({ context }) => {
     expect((await playersIn(page)).one).toEqual(start.one)
   }
   // Player 1 still sees the bedroom, but nobody beside them.
-  await betweenFlashes(one)
-  const alone = differenceOf(together, await getPicture(one))
+  const alone = differenceOf(together, await quietPicture(both))
   expect(alone).toBeGreaterThan(0.001)
   expect(alone).toBeLessThan(0.1)
   await one.addStyleTag({ content: ".ui { visibility: visible }" })
@@ -144,8 +186,11 @@ test("windows come back after a reload, and share no seat", async ({
   await expect
     .poll(async () => (await getState(one)).step)
     .toBeGreaterThan(step + CONFIG.stepsPerSecond)
-  const { two: stopped } = await playersIn(two)
-  expect((await playersIn(one)).two.place).toEqual(stopped.place)
+  await walkTo(two, frontOf("hallway", "lobby"), "Close the door", "p2")
+  await expect(async () => {
+    const { two: stopped } = await playersIn(two)
+    expect((await playersIn(one)).two.place).toEqual(stopped.place)
+  }).toPass()
 
   // Window 2 comes back to where its player was.
   await two.reload()
