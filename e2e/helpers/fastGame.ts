@@ -12,6 +12,8 @@ declare global {
 const STEPS_PER_FRAME = 2
 /** Far fewer steps than after which a window takes the other for out of touch. */
 const QUIET_FRAMES = 5
+/** In real milliseconds: after as long the game gives up a link too. */
+const GONE_AFTER = 5000
 
 /**
  * Has games in these pages run by the frames they draw, and not by the time: six
@@ -23,23 +25,28 @@ const QUIET_FRAMES = 5
  * Two windows let go of what a player holds after a second of the game without
  * word from the other. Here that is over in a few frames, and a busy computer
  * can hold a window up for longer. So each tells the other of its frames, and
- * its time stands still while the other draws none.
+ * its time stands still while the other draws none, but not for good: one that
+ * is closed or crashes may not get to say so.
  */
 export const runFast = (context: BrowserContext) =>
   context.addInitScript(
-    ({ ms, quietFrames }) => {
+    ({ ms, quietFrames, goneAfter }) => {
       const nextFrame = window.requestAnimationFrame.bind(window)
-      let now = performance.now()
+      const realNow = performance.now.bind(performance)
+      let now = realNow()
       const beats = new BroadcastChannel("e2e/frames")
       /** How many frames ago the other window drew one, if there is another. */
       let quiet: number | null = null
+      let heardAt = 0
       beats.onmessage = ({ data }) => {
+        heardAt = realNow()
         quiet = data === "frame" ? 0 : null
       }
       addEventListener("pagehide", () => beats.postMessage("gone"))
       const onFrame = () => {
         beats.postMessage("frame")
         if (quiet !== null) quiet += 1
+        if (realNow() - heardAt > goneAfter) quiet = null
         const isWaiting = quiet !== null && quiet > quietFrames
         if (!isWaiting && !window.isClockHeld) now += ms
         nextFrame(onFrame)
@@ -50,6 +57,7 @@ export const runFast = (context: BrowserContext) =>
     {
       ms: (STEPS_PER_FRAME * 1000) / CONFIG.stepsPerSecond,
       quietFrames: QUIET_FRAMES,
+      goneAfter: GONE_AFTER,
     },
   )
 
