@@ -2,7 +2,7 @@ import { CONFIG, type Config } from "./config"
 import type { GameState } from "./state"
 
 const MINUTES_PER_HOUR = 60
-const MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR
+export const MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR
 
 /** In order, from the day the game starts on. */
 const WEEKDAYS = [

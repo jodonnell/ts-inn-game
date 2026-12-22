@@ -10,7 +10,7 @@ import {
   type Object3D,
 } from "three"
 import { clockAt, minuteOfDayAt, playStepAt } from "@/src/sim/clock"
-import { isInBed, spotInBed } from "@/src/sim/beds"
+import { isAsleep, isInBed, spotInBed } from "@/src/sim/beds"
 import { CONFIG } from "@/src/sim/config"
 import { sceneStrikes } from "@/src/sim/scene"
 import type { GameState, KeyHolder, Whereabouts } from "@/src/sim/state"
@@ -44,7 +44,7 @@ import { createLights, shadeWindowLight } from "./lights"
 import { towelsOnRail } from "./bathroom"
 import { bagShape, litterShape, rubbishIn } from "./litter"
 import { openingAt } from "./opening"
-import { screenShapes } from "./ornaments"
+import { phoneInHand, screenShapes } from "./ornaments"
 import type { Quality } from "./quality"
 import { buildRoom, showDoors, standingDoors } from "./room"
 import { createSeeThrough, type Spot } from "./seeThrough"
@@ -273,6 +273,7 @@ export const createInnScene = (
   }
 
   const tools = { mop: mop(), handle: mopHandle() }
+  const phoneShapes = phoneInHand()
   const crowd = createCrowd(
     world,
     {
@@ -285,6 +286,14 @@ export const createInnScene = (
         mop: meshOf(tools.mop, "mop"),
         handle: meshOf(tools.handle, "handle"),
       }),
+      phone() {
+        const phone = meshOf(phoneShapes.phone, "phone")
+        const screen = new Mesh(phoneShapes.screen, shine.handScreen)
+        screen.name = "phone screen"
+        screen.frustumCulled = false
+        phone.add(screen)
+        return phone
+      },
     },
     config,
   )
@@ -315,7 +324,7 @@ export const createInnScene = (
     const coverOf = (side: number, how: InQuilt) =>
       (how === "asleep"
         ? asleepAt(spotInBed(bed, side), moment, config)
-        : sittingUpAt(spotInBed(bed, side), Infinity, moment, config)
+        : sittingUpAt(spotInBed(bed, side), {}, moment, config)
       ).cover
     const quilts = new Map(
       IN_QUILT.flatMap((left) =>
@@ -782,7 +791,7 @@ export const createInnScene = (
         const inBed = guests.filter(
           (guest) => guest.room === map && isInBed(guest),
         )
-        return inBed.length > 0 && inBed.every(({ asleep }) => asleep)
+        return inBed.length > 0 && inBed.every(isAsleep)
       })
       .flatMap(({ maps }) => maps)
     const now = [...dark, "", ...shown].join()

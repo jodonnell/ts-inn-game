@@ -18,7 +18,7 @@ const pitchesOf = (kind: "guest" | "player", ids: readonly string[]) =>
 
 describe("each person's pitch", () => {
   it("is the same each time, from their id", () => {
-    const [first] = openingOf(innWorld).guests
+    const [first] = openingOf(innWorld, 1).guests
     expect(pitchOf({ kind: "guest", id: first.id })).toBe(
       pitchOf({ kind: "guest", id: first.id }),
     )

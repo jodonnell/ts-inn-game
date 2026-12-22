@@ -150,7 +150,7 @@ describe("a guest who is told that their room is ready", () => {
   })
 
   it.each<[Partial<Guest>, Partial<Guest>]>([
-    [{ plan: "stay", asleep: true }, {}],
+    [{ plan: "stay", doing: "sleeping" }, {}],
     // Talked to, they start to count how long they wait: from the step the
     // talk ends, when nobody talks to them any more. Answered, they have
     // nothing more to ask.

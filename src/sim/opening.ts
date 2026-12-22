@@ -1,6 +1,7 @@
 import { BED_SIDES, spotInBed } from "./beds"
 import { CONFIG, type Config } from "./config"
 import { trackMud, walkTowards } from "./guests"
+import { firstNight } from "./nights"
 import type { GameState, Guest } from "./state"
 import {
   findRoom,
@@ -11,8 +12,11 @@ import {
   type World,
 } from "./world"
 
+/** A guest before it is drawn until when they sleep. */
+type Someone = Omit<Guest, "night">
+
 /** Those who have slept in their rooms all night, and still do. */
-const sleepersIn = ({ rooms, guestRooms }: World): readonly Guest[] =>
+const sleepersIn = ({ rooms, guestRooms }: World): readonly Someone[] =>
   Object.entries(guestRooms).flatMap(([room, { sleepers = [] }]) => {
     if (sleepers.length === 0) return []
     const bed = rooms[room].fixtures.find(({ type }) => type === "bed")
@@ -25,7 +29,7 @@ const sleepersIn = ({ rooms, guestRooms }: World): readonly Guest[] =>
         checksOut,
         place: spotInBed(bed, side),
         plan: "stay" as const,
-        asleep: true as const,
+        doing: "sleeping" as const,
         wasHere: true as const,
         room,
         asked: false,
@@ -57,7 +61,7 @@ const wayIn = (world: World): readonly Place[] => {
 }
 
 /** One walk-in, wet from the storm, as they come to the desk. */
-const walkInAt = (place: Place): Guest => ({
+const walkInAt = (place: Place): Someone => ({
   id: "soaked-guest",
   personality: "ordinary",
   // They stay for the night to come: until the next day.
@@ -83,7 +87,7 @@ const walkInAt = (place: Place): Guest => ({
 const walkedIn = (
   world: World,
   config: Config,
-): Readonly<{ guest: Guest; mud: GameState["mud"] }> => {
+): Readonly<{ guest: Someone; mud: GameState["mud"] }> => {
   const [start = world.desk, ...stops] = wayIn(world)
   let guest = walkInAt(start)
   let mud: GameState["mud"] = []
@@ -102,14 +106,23 @@ const walkedIn = (
 
 /**
  * The guests who are there when a game starts, the walk-in and whoever is
- * asleep, and the mud on the floor.
+ * asleep, the mud on the floor, and the random numbers after those drawn for
+ * when each wakes.
  */
 export const openingOf = (
   world: World,
+  seeded: number,
   config = CONFIG,
-): Pick<GameState, "guests" | "mud"> => {
-  const { guest, mud } = walkedIn(world, config)
-  return { guests: [guest, ...sleepersIn(world)], mud }
+): Pick<GameState, "guests" | "mud" | "random"> => {
+  const { guest: walkIn, mud } = walkedIn(world, config)
+  const { wake, wakeLate } = config.sleep
+  let random = seeded
+  const guests = [walkIn, ...sleepersIn(world)].map((guest): Guest => {
+    const drawn = firstNight(guest === walkIn ? wakeLate : wake, random)
+    random = drawn.random
+    return { ...guest, night: drawn.night }
+  })
+  return { guests, mud, random }
 }
 
 /**

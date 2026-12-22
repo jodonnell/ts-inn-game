@@ -1,7 +1,9 @@
-import { isInBed, wayToBed } from "./beds"
+import { isAsleep, isInBed, wayToBed } from "./beds"
+import { minutesAt, playStepAt } from "./clock"
 import type { Config } from "./config"
 import { doorTapOf, passageTowards } from "./doors"
 import { wrongIn } from "./faults"
+import { restingAt } from "./nights"
 import { patienceOf } from "./personalities"
 import { shared } from "./shared"
 import type { GameState, Guest, Mud } from "./state"
@@ -12,6 +14,7 @@ import { middleOf, placeOf, roomAt, type Place, type World } from "./world"
 type Around = Pick<
   GameState,
   | "step"
+  | "playFrom"
   | "players"
   | "fixtures"
   | "litter"
@@ -167,12 +170,15 @@ const inspect = (
     : { ...guest, plan: "return", wrong, looked: 0 }
 }
 
+/** What it goes by which mud a wet guest leaves. */
+type Tracking = Pick<Guest, "id" | "place" | "sinceMud">
+
 /**
  * The patch a wet guest leaves in a step, if they have walked far enough since
  * their last. It lies around where their feet were at that distance.
  */
 const mudFrom = (
-  { id, place, sinceMud }: Guest,
+  { id, place, sinceMud }: Tracking,
   { end, distance }: Walked,
   step: number,
   { mudEvery, mudPatch }: Config,
@@ -194,7 +200,7 @@ const mudFrom = (
  * they last left mud, and the mud with any patch they leave.
  */
 export const trackMud = (
-  guest: Guest,
+  guest: Tracking,
   walked: Walked,
   mud: GameState["mud"],
   step: number,
@@ -293,6 +299,7 @@ const stepGuest = (
   const { place, through, doors } = walked
   if (plan === "leave" && place === goal) return { ...state, guests: gone() }
   const arrived = plan === "walk" || plan === "return" ? ARRIVED[plan] : plan
+  const now = minutesAt(playStepAt(state) + 1, config)
   const { through: _, ...rest } = guest
   void _
   const moved: Guest = {
@@ -300,7 +307,8 @@ const stepGuest = (
     ...(through && { through }),
     place,
     plan: place === goal ? arrived : plan,
-    ...(bed && place === goal && { place: bed.inBed, asleep: true }),
+    ...(bed &&
+      place === goal && { place: bed.inBed, doing: restingAt(guest, now) }),
   }
   const opened = { ...changeTo(moved), doors }
   const from = roomAt(world, guest.place)
@@ -327,7 +335,7 @@ const seeBags = (
   guest: Guest,
   config: Config,
 ): Guest => {
-  if (guest.sawBag || guest.asleep) return guest
+  if (guest.sawBag || isAsleep(guest)) return guest
   const lying = Object.values(around.bags).filter((at) => at.kind === "floor")
   if (lying.length === 0) return guest
   const room = roomAt(world, guest.place)

@@ -212,7 +212,8 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
   const jobs = stepJobs(world, state, worked, config)
   // Before guests use doors, which wakes nobody
   const sleepers = stepSleepers(world, state, settled, config)
-  const around = { ...settled, ...jobs, ...sleepers, step: state.step }
+  const { step, playFrom } = state
+  const around = { ...settled, ...jobs, ...sleepers, step, playFrom }
   const guests = stepGuests(world, around, config)
   const next = {
     ...state,

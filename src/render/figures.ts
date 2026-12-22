@@ -8,6 +8,7 @@ import {
   Vector3,
   type BufferGeometry,
   type Material,
+  type Object3D,
 } from "three"
 import {
   BODY,
@@ -176,6 +177,8 @@ export type Figure = Readonly<{
   hold: (stance: Stance) => void
   /** Where the middle of a hand is now, once the joints have been worked out. */
   handAt: (side: Side, to: Vector3) => Vector3
+  /** The joints of both forearms, for what someone holds to go along with. */
+  forearms: Readonly<Record<Side, Object3D>>
   dispose: () => void
 }>
 
@@ -269,6 +272,7 @@ export const createFigure = (
     },
     handAt: (side, to) =>
       arms[side].lower.localToWorld(to.set(0, -BODY.arm.lower, 0)),
+    forearms: { left: arms.left.lower, right: arms.right.lower },
     dispose() {
       for (const each of [skeleton, material, shadow]) each.dispose()
     },

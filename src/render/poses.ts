@@ -450,6 +450,33 @@ const sitUp = (moment: Moment): Stance => {
   }
 }
 
+/** Where someone who reads in bed holds their phone: its middle, and how it is tipped. */
+export const PHONE_AT = { x: 0, y: 0.19, z: 0.37, tip: -2.75 }
+
+/** Sitting up in bed as `sitUp` does, with a phone in both hands, at ease. */
+const readInBed = (moment: Moment): Stance => {
+  const breath = sway(moment, 0.27)
+  // A thumb goes over it now and then.
+  const swipe = Math.max(0, sway(moment, 0.9)) * smooth(2 * sway(moment, 0.13))
+  const body = { lean: 1.15 + 0.01 * breath, twist: 0, roll: 0, rise: 0 }
+  const { x, y, z } = PHONE_AT
+  return {
+    ...standing(),
+    arms: bothArms(
+      body,
+      (side) => ({
+        x: x + signOf(side) * 0.07,
+        y: y + 0.065 - (side === "left" ? 0.02 * swipe : 0),
+        z: z - 0.05 + (side === "left" ? 0.02 * swipe : 0),
+      }),
+      0.7,
+    ),
+    body,
+    head: { turn: 0, nod: 0.7 + 0.02 * breath, tilt: 0.05 },
+    face: { eyes: 0.8, brows: 0.1, worry: 0.1, smile: 0.15, open: 0 },
+  }
+}
+
 /** On the edge of something as high as their knees, about to get up. */
 const perch = (moment: Moment): Stance => {
   const breath = sway(moment, 0.27)
@@ -477,7 +504,7 @@ const POSES = {
   // Feelings
   ...{ shiver, relief, dismay, cross, slump },
   // In bed, and out of it
-  ...{ wake, startle, callOut, propUp, sitUp, perch },
+  ...{ wake, startle, callOut, propUp, sitUp, readInBed, perch },
 } as const satisfies Record<string, (moment: Moment) => Stance>
 export type PoseName = keyof typeof POSES
 export const POSE_NAMES = Object.keys(POSES) as PoseName[]

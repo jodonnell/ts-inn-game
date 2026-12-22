@@ -4,11 +4,12 @@ import {
   Vector3,
   type BufferGeometry,
   type Material,
+  type Object3D,
   type SkinnedMesh,
 } from "three"
 import type { Config } from "@/src/sim/config"
 import type { GameState, Guest, KeyHolder, Player } from "@/src/sim/state"
-import { isInBed } from "@/src/sim/beds"
+import { isAsleep, isInBed } from "@/src/sim/beds"
 import { roomAt, type Place, type Point, type World } from "@/src/sim/world"
 import { createActor, type Reach } from "./acting"
 import { createCamera } from "./camera"
@@ -34,6 +35,7 @@ import { createLife, rhythmOf } from "./life"
 import { shadeWindowLight } from "./lights"
 import { makePeopleShapes } from "./people"
 import { toolAt, TURN_SECONDS } from "./poses"
+import { putInHand } from "./phone"
 import { placeBetween, turnTowards } from "./smoothing"
 import { toSpace } from "./space"
 import { signOf, type Side } from "./stance"
@@ -65,6 +67,9 @@ export const keyIn = (figure: Figure, side: Side, to: Vector3) =>
 
 /** A guest who is woken sits up in so many seconds, and lies down again in these. */
 const SIT_UP = { up: 0.35, down: 1 }
+/** Who wakes by themselves takes their time, and then to take up their phone. */
+const SIT_UP_CALMLY = 1
+const TAKE_PHONE = 0.6
 /** From how far up on they have pushed the quilt down. */
 const UNCOVERED = 0.15
 
@@ -86,6 +91,8 @@ type Member = {
   isUnderQuilt: boolean
   /** How far a guest has sat up in bed, from 0 to 1. */
   isUp: number
+  /** How far one who is awake there has taken up their phone, from 0 to 1. */
+  reads: number
   /** A key they have is in their hand, and not put away. */
   isKeyOut: boolean
   /** How they were drawn last, if they weren't in bed. */
@@ -141,6 +148,13 @@ const HEADINGS = {
   north: Math.PI,
 }
 
+/** Goes from one share to another in so many seconds from 0 to 1, or at once. */
+const nearing = (from: number, to: number, passed: number, over: number) => {
+  if (over === 0) return to
+  const gone = passed / over
+  return from < to ? Math.min(to, from + gone) : Math.max(to, from - gone)
+}
+
 const nameOf = ({ kind, id }: Who) => `${kind} ${id}`
 
 export const createCrowd = (
@@ -149,6 +163,8 @@ export const createCrowd = (
     /** The material that one of them is drawn with. */
     material: () => Material
     tools: MakeTools
+    /** A phone, from its middle, with its screen ahead. */
+    phone: () => Object3D
   }>,
   config: Config,
 ): Crowd => {
@@ -157,6 +173,8 @@ export const createCrowd = (
   const guestLook = shapes.managers.length
   const figures: Figure[] = []
   const toolsOf = new Map<Figure, Tools>()
+  /** The phone of each guest, seen only while they read. */
+  const phoneOf = new Map<Figure, Object3D>()
   const unused: Figure[][] = looks.map(() => [])
   const group = new Group()
   const spares = new Group()
@@ -177,10 +195,17 @@ export const createCrowd = (
     spares.add(figure.mesh)
     unused[look].push(figure)
   }
+  const makeGuest = (shape: BufferGeometry) => {
+    const figure = makeFigure(shape)
+    const phone = make.phone()
+    putInHand(figure, phone)
+    phoneOf.set(figure, phone)
+    return figure
+  }
   /** Someone who looks like this, and for a player all they work with too. */
   const makeFor = (look: number) => {
+    if (look >= guestLook) return makeGuest(looks[look])
     const figure = makeFigure(looks[look])
-    if (look >= guestLook) return figure
     const tools = createTools(make.tools)
     figure.mesh.add(tools.group)
     toolsOf.set(figure, tools)
@@ -190,7 +215,7 @@ export const createCrowd = (
   for (let i = 0; i < GUESTS; i += 1) {
     // One of each, for the graphics card to take in. The last is used first.
     const { inBed, dry, wet } = shapes.guest
-    putAway(guestLook, makeFigure([inBed, dry, wet][i]))
+    putAway(guestLook, makeGuest([inBed, dry, wet][i]))
   }
 
   /**
@@ -220,11 +245,13 @@ export const createCrowd = (
     group.add(figure.mesh)
     const tools = toolsOf.get(figure)
     tools?.nameAfter(who.id)
+    const phone = phoneOf.get(figure)
+    if (phone) phone.name = `${who.id}: phone`
     const member: Member = {
       ...{ look, figure, actor: createActor(), seen, walked: 0 },
       ...{ isWalking: false, isLying: false, isKeyOut: false },
       isUnderQuilt: false,
-      isUp: 0,
+      ...{ isUp: 0, reads: 0 },
       ...{ tools, live: createLife(rhythmOf(who.id)) },
       ...{ stood: undefined, toBed: undefined },
       ...{ heading: 0, wanted: 0, inRight: 0, last: -Infinity },
@@ -256,8 +283,8 @@ export const createCrowd = (
   const lyingOf = (
     { id, kind }: Who,
     { current, alpha }: Frame,
-    /** How far they have sat up, if they are a guest. */
-    isUp: number,
+    /** How far they have sat up, and taken up their phone, if they are a guest. */
+    { isUp, reads }: Pick<Member, "isUp" | "reads">,
     isCalm: boolean,
   ) => {
     if (kind === "guest") {
@@ -270,7 +297,7 @@ export const createCrowd = (
       const { lying } = asleepAt(place, moment, config)
       if (isUp === 0) return lying
       const since = says ? seconds - says.since / stepsPerSecond : Infinity
-      const up = sittingUpAt(place, since, moment, config)
+      const up = sittingUpAt(place, { since, reads }, moment, config)
       return risingTo(lying, up.lying, isUp)
     }
     const bed = beds.find((each) => sleeperOf(each, current)?.id === id)
@@ -304,6 +331,30 @@ export const createCrowd = (
     if (!place || roomAt(world, place) !== room) return null
     return { since, isHook: false, at: toSpace(place, 0.82, config) }
   }
+
+  /** Has a guest in bed sit up while they are awake, and take up their phone. */
+  const sitUp = (
+    member: Member,
+    person: Player | Guest,
+    passed: number,
+    isCalm: boolean,
+  ) => {
+    if (!("doing" in person) || !isInBed(person)) {
+      member.isUp = member.reads = 0
+      return
+    }
+    const isReading = person.doing === "reading"
+    const isAwake = !isAsleep(person)
+    if (isAwake) {
+      const over = isCalm || member.isUp === 0 ? 0 : TAKE_PHONE
+      member.reads = nearing(member.reads, isReading ? 1 : 0, passed, over)
+    }
+    const up = isReading ? SIT_UP_CALMLY : SIT_UP.up
+    const over = isCalm ? 0 : isAwake ? up : SIT_UP.down
+    member.isUp = nearing(member.isUp, isAwake ? 1 : 0, passed, over)
+  }
+  const isPhoneSeen = ({ isUnderQuilt, isUp, reads }: Member) =>
+    isUnderQuilt && Math.min(isUp, reads) > 0.5
 
   const showPerson = (
     who: Who,
@@ -421,11 +472,8 @@ export const createCrowd = (
       seconds,
       reducedMotion,
     )
-    const sitsUp = "sitsUp" in person && person.sitsUp !== undefined
-    if (reducedMotion) member.isUp = sitsUp ? 1 : 0
-    else if (sitsUp) member.isUp = Math.min(1, member.isUp + passed / SIT_UP.up)
-    else member.isUp = Math.max(0, member.isUp - passed / SIT_UP.down)
-    const inBed = lyingOf(who, frame, member.isUp, reducedMotion)
+    sitUp(member, person, passed, reducedMotion)
+    const inBed = lyingOf(who, frame, member, reducedMotion)
     if (!inBed) {
       member.stood = upright({ x, z }, member.heading, stance)
       member.toBed = undefined
@@ -446,6 +494,8 @@ export const createCrowd = (
         : inBed
     member.isLying = Boolean(lying)
     member.isUnderQuilt = Boolean(inBed) && share >= COVERED
+    const phone = phoneOf.get(figure)
+    if (phone) phone.visible = isPhoneSeen(member)
     if (lying) layDown(mesh, lying)
     const isAtRest = pose === "stand" && !isWalking && !reach && !lying
     const held = lying?.stance ?? stance

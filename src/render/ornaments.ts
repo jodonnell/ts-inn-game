@@ -8,6 +8,7 @@ import {
   block,
   cover,
   glazed,
+  join,
   polished,
   rod,
   spindle,
@@ -465,6 +466,23 @@ export const smallLampSpots = (room: RoomMap): SpacePoint[] =>
       const up = (SHADE.bottom + SHADE.top) / 2
       return toSpace(piece, heightUnder(room, piece) + up)
     })
+
+/**
+ * A phone and its lit screen to hold in a hand: from its middle, upright, and
+ * with the screen ahead.
+ */
+export const phoneInHand = () => {
+  const { height, turn } = PHONE
+  const upright = (shape: BufferGeometry) =>
+    shape
+      .rotateY(-turn)
+      .translate(0, -height / 2, 0)
+      .rotateX(Math.PI / 2)
+  return {
+    phone: upright(join(phone())),
+    screen: upright(glass(0.016, height + 0.001, 0.003, 0xffffff)),
+  }
+}
 
 /** The screens of phones, for when they are on: just over their dark glass. */
 export const screenShapes = (room: RoomMap): BufferGeometry[] =>

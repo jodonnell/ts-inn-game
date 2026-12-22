@@ -1,16 +1,18 @@
 import { isInBed } from "./beds"
-import { stepsIn } from "./clock"
+import { MINUTES_PER_DAY, stepsIn } from "./clock"
 import { CONFIG, type Config } from "./config"
 import { DIALOGUE, type ChoiceId, type LineId } from "./dialogue"
 import { patienceOf } from "./personalities"
 import { bagIdOf } from "./litter"
 import type {
   Bag,
+  Doing,
   FixtureState,
   GameState,
   Guest,
   KeyHolder,
   Mud,
+  Night,
   Payment,
   Player,
   Report,
@@ -137,17 +139,16 @@ const isReason = keyOf<Reason>({
 /**
  * Whoever waits, or leaves, has no room yet, and only who gave up on theirs comes back.
  * Only who is at the desk has an answer there, or none.
- * Who sleeps or was woken stays in their room, and so does who was here from the start, for
+ * Who is in bed stays in their room, and so does who was here from the start, for
  * whom nothing was wrong with it.
  * Nobody gets a room before somebody has talked to them.
  */
 const isLikely = (guest: Guest) => {
-  const { plan, room, wrong, waited, answer, asleep, sitsUp, wasHere } = guest
+  const { plan, room, wrong, waited, answer, wasHere } = guest
   if (answer && plan !== "wait" && plan !== "complain") return false
   if (plan === "wait" || plan === "leave")
     return room === null && wrong === null
   if ((isInBed(guest) || wasHere) && plan !== "stay") return false
-  if (asleep && sitsUp !== undefined) return false
   if (wasHere && wrong !== null) return false
   const isBack = plan === "return" || plan === "complain"
   return room !== null && waited !== null && !(isBack && wrong === null)
@@ -204,14 +205,26 @@ export const stateOf = (
     away: maybe(isTrue),
   })
 
+  const isUpset = recordOf<Extract<Doing, object>>({
+    upset: whole(0, stepsIn(config.backToSleepMinutes, config) - 1),
+  })
+  const isDoing: Is<Doing> = (data) =>
+    data === "sleeping" || data === "reading" || isUpset(data)
+
   const isGuest = recordOf<Guest>({
     id: isId,
     personality: keyOf(config.personalities),
     checksOut: whole(0, MOST_DAYS),
     place: isPlace,
     plan: isPlan,
-    asleep: maybe(isTrue),
-    sitsUp: maybe(whole(0, stepsIn(config.backToSleepMinutes, config) - 1)),
+    doing: maybe(isDoing),
+    night: where(
+      recordOf<Night>({
+        from: whole(0, MOST_DAYS * MINUTES_PER_DAY),
+        until: whole(0, MOST_DAYS * MINUTES_PER_DAY),
+      }),
+      ({ from, until }) => from < until,
+    ),
     woken: maybe(whole(1, MOST_STEPS)),
     wasHere: maybe(isTrue),
     room: orNull(isGuestRoom),

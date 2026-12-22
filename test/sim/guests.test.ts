@@ -30,6 +30,7 @@ const gus: Guest = {
   id: "gus",
   personality: "ordinary",
   checksOut: 1,
+  night: { from: 0, until: 11 * 60 },
   place: desk,
   plan: "walk",
   room: "room-3",
@@ -103,8 +104,8 @@ describe("a guest with a room", () => {
   })
 
   it("goes to bed once they have settled in", () => {
-    const { plan, asleep, place } = after(300, gameOf([gus])).guests[0]
-    expect({ plan, asleep }).toEqual({ plan: "stay", asleep: true })
+    const { plan, doing, place } = after(300, gameOf([gus])).guests[0]
+    expect({ plan, doing }).toEqual({ plan: "stay", doing: "sleeping" })
     expect(place).toSatisfy(isInBedOf("room-3", innWorld))
   })
 
@@ -196,7 +197,7 @@ describe("a guest inspecting their room", () => {
       [120, "inspect"],
       [121, "stay"],
     ])
-    expect(after(400, start).guests[0].asleep).toBe(true)
+    expect(after(400, start).guests[0].doing).toBe("sleeping")
   })
 
   it("goes back to the desk after 3.6 seconds if it isn't, and complains", () => {
@@ -561,7 +562,7 @@ describe("a guest moved to another room", () => {
       ...asBefore,
       plan: "stay",
       moved: true,
-      asleep: true,
+      doing: "sleeping",
     })
   })
 
@@ -580,7 +581,7 @@ describe("a guest moved to another room", () => {
     const back = heardOut(innWorld, step(again, { ann: press }), "ann")
     expect(back.keys).toEqual({ "room-3": gusHasTwo, "room-1": "rack" })
     const [settled] = after(200, back).guests
-    expect(settled).toMatchObject({ plan: "stay", asleep: true })
+    expect(settled).toMatchObject({ plan: "stay", doing: "sleeping" })
     expect(settled.place).toSatisfy(isInBedOf("room-3", innWorld))
     // As if they had paid nothing for the first.
     expect(back.payments).toEqual([
@@ -610,7 +611,7 @@ describe("two guests at once", () => {
     expect(early.map(({ plan }) => plan)).toEqual(["walk", "inspect"])
     const { guests, mud } = after(400, start)
     expect(guests).toMatchObject([
-      { plan: "stay", asleep: true },
+      { plan: "stay", doing: "sleeping" },
       { plan: "complain", place: desk },
     ])
     expect(guests[0].place).toSatisfy(isInBedOf("room-3", innWorld))
@@ -651,7 +652,7 @@ describe("two guests at once", () => {
     const later = after(200, ended)
     expect(later.guests).toMatchObject([
       { id: "pat", plan: "wait", place: desk },
-      { id: "gus", plan: "stay", asleep: true },
+      { id: "gus", plan: "stay", doing: "sleeping" },
     ])
     expect(later.guests[1].place).toSatisfy(isInBedOf("room-3", innWorld))
   })
@@ -873,7 +874,7 @@ describe("a guest who comes to a door", () => {
       "hallway/room-3 opens",
       "hallway/room-3 closes",
     ])
-    expect(guest).toMatchObject({ plan: "stay", asleep: true })
+    expect(guest).toMatchObject({ plan: "stay", doing: "sleeping" })
     expect(guest.place).toSatisfy(isInBedOf("room-3", inn))
   })
 

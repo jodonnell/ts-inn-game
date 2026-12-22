@@ -107,6 +107,7 @@ const gus: Guest = {
   id: "gus",
   personality: "ordinary",
   checksOut: 1,
+  night: { from: 0, until: 11 * 60 },
   place: inHall(31000, 28000),
   plan: "wait",
   room: null,
@@ -1216,7 +1217,7 @@ describe("a tap at a guest while carrying a key", () => {
       id: "pat",
       place: inside,
       plan: "stay",
-      asleep: true,
+      doing: "sleeping",
       room: "loft",
     }
     const keys = { den: "rack", loft: annHas } as const

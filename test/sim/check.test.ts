@@ -152,8 +152,14 @@ describe("stateOf", () => {
     expect(read(copy(staying))).toEqual(staying)
   })
 
+  it("takes a guest who reads in bed", () => {
+    const reading = { ...guest, plan: "stay", doing: "reading" } as const
+    const staying = { ...state, guests: [reading] }
+    expect(read(copy(staying))).toEqual(staying)
+  })
+
   it("takes a guest who sleeps after they had to complain", () => {
-    const asleep = { ...guest, plan: "stay", asleep: true, wrong: "bed" }
+    const asleep = { ...guest, plan: "stay", doing: "sleeping", wrong: "bed" }
     const staying = { ...state, guests: [asleep] }
     expect(read(copy(staying))).toEqual(staying)
   })
@@ -332,8 +338,11 @@ describe("stateOf", () => {
     ["a player between two units", at({ y: 18_000.5 })],
     ["a player nowhere", at({ x: null })],
     ["a press that waits too long", withAnn({ workIn: CONFIG.tapSteps + 1 })],
-    ["a guest who walks in their sleep", withGuest({ asleep: true })],
-    ["a guest who may be asleep", withGuest({ plan: "stay", asleep: false })],
+    ["a guest who walks in their sleep", withGuest({ doing: "sleeping" })],
+    [
+      "a guest who does nothing known in bed",
+      withGuest({ plan: "stay", doing: "resting" }),
+    ],
     [
       "a guest from before the game who has yet to get there",
       withGuest({ wasHere: true }),
@@ -485,20 +494,25 @@ describe("stateOf", () => {
     ["a guest neither wet nor dry", withGuest({ wet: null })],
     ["a guest disturbed by half", withGuest({ disturbed: false })],
     ["a guest ignored by half", withGuest({ ignored: false })],
+    [
+      "a guest who wakes before they sleep",
+      withGuest({ night: { from: 600, until: 600 } }),
+    ],
+    [
+      "a guest who wakes at no whole minute",
+      withGuest({ night: { from: 0, until: 0.5 } }),
+    ],
+    ["a guest who never sleeps", withGuest({ night: undefined })],
     ["a guest woken no times", withGuest({ woken: 0 })],
     [
       "a guest who sits up in bed for longer than anyone does",
       withGuest({
-        ...{ plan: "stay", sitsUp: CONFIG.stepsPerDay },
+        ...{ plan: "stay", doing: { upset: CONFIG.stepsPerDay } },
       }),
     ],
     [
       "a guest who sits up in bed on their way to it",
-      withGuest({ plan: "walk", sitsUp: 1 }),
-    ],
-    [
-      "a guest who sits up in their sleep",
-      withGuest({ plan: "stay", asleep: true, sitsUp: 1 }),
+      withGuest({ plan: "walk", doing: { upset: 1 } }),
     ],
     ["a room that is wrong in no known way", withGuest({ wrong: "leak" })],
     ["a guest who complains of nothing", withGuest({ plan: "complain" })],

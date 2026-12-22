@@ -529,3 +529,7 @@ The plan is `list.md`.
 - (8) `test/session/online.test.ts` needs a new wanderer seed whenever a room changes (talking 9 above). Putting stalls at
   doors right in one go would end that. Default: later.
 - (8) SAVE_VERSION 23 and VERSION 33, as places on the map changed. Default: so.
+- (9.1) Guests go to sleep between 9 PM and midnight and wake between 6 and 11 AM, at new times every day. The walk-in, who
+  came at 5:32 AM, sleeps until between 11 AM and noon that first day. Default: so.
+- (9.1) Coming in on someone who reads in bed costs a star, once, and they say nothing. E does nothing. Default: so.
+- (9.1) SAVE_VERSION 24 and VERSION 34, as guests have a night and something they do. Default: so.

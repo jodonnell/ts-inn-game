@@ -379,19 +379,22 @@ export const asleepAt = (
 const SHOUTS = 1.6
 
 /**
- * How a guest sits up in bed who was woken, where `asleepAt` would have them lie.
- * `since` is how many seconds ago they last shouted.
+ * How a guest sits up in bed who is awake, where `asleepAt` would have them lie.
+ * `since` is how many seconds ago they last shouted, if they were woken, and
+ * `reads` how far they have taken up their phone instead, from 0 to 1.
  */
 export const sittingUpAt = (
   place: Place,
-  since: number,
+  { since = Infinity, reads = 0 }: Readonly<{ since?: number; reads?: number }>,
   moment: Moment,
   config: Config = CONFIG,
 ): InBed => {
   const { lying, cover } = asleepAt(place, moment, config)
   const { hip } = lying
   const share = smooth(since / 0.15) * smooth((SHOUTS - since) / 0.3)
-  const stance = offFeet(poseAt("sitUp", { ...moment, share }))
+  const upset = poseAt("sitUp", { ...moment, share })
+  const reading = poseAt("readInBed", moment)
+  const stance = offFeet(mix(upset, reading, smooth(reads)))
   const { lean } = stance.body
   return {
     lying: { ...lying, stance },

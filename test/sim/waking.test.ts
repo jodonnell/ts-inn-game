@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { isAsleep } from "@/src/sim/beds"
 import { stateOf } from "@/src/sim/check"
 import { stepsIn } from "@/src/sim/clock"
 import { CONFIG, type Config } from "@/src/sim/config"
@@ -83,7 +84,7 @@ const press = (state: GameState, id: string, config: Config) =>
 const inRoom = ({ guests }: GameState, room: string) =>
   guests.filter((guest) => guest.room === room)
 const areAsleep = (state: GameState, room: string) =>
-  inRoom(state, room).map(({ asleep }) => asleep === true)
+  inRoom(state, room).map(isAsleep)
 const outside = (room: string) => world.guestRooms[room].hallwayEntrance
 const inside = (room: string) => world.guestRooms[room].interiorEntrance
 
@@ -179,7 +180,7 @@ describe("a guest who opens their own door", () => {
       seen.add(state.doors[doorIdOf(TWO)])
     }
     expect(seen).toEqual(new Set([false, true]))
-    expect(state.guests[0].asleep).toBe(true)
+    expect(isAsleep(state.guests[0])).toBe(true)
   })
 })
 
@@ -268,7 +269,7 @@ describe("someone who has been woken", () => {
     const long = run(short, 2, DOORS)
     expect(areAsleep(long, TWO)).toEqual([true, true])
     for (const guest of inRoom(long, TWO)) {
-      expect(guest.sitsUp).toBeUndefined()
+      expect(guest.doing).toBe("sleeping")
       expect(guest.says).toBeUndefined()
       expect(guest.woken).toBe(1)
     }
@@ -346,10 +347,10 @@ it("wakes the walk-in in their bed as well", () => {
     place: guestDestination,
   }
   let state: GameState = { ...at(outside(WALK_IN)), guests: [settled] }
-  for (let i = 0; i < 400 && !state.guests[0].asleep; i += 1)
+  for (let i = 0; i < 400 && !isAsleep(state.guests[0]); i += 1)
     state = tick(world, state, {}, DOORS)
-  expect(state.guests[0].asleep).toBe(true)
+  expect(isAsleep(state.guests[0])).toBe(true)
   const [guest] = press(state, "ann", DOORS).guests
-  expect(guest.asleep).toBeUndefined()
+  expect(isAsleep(guest)).toBe(false)
   expect(guest).toMatchObject({ woken: 1, place: state.guests[0].place })
 })

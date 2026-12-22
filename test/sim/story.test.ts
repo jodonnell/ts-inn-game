@@ -28,6 +28,7 @@ import {
   type Person,
   type Script,
 } from "./play"
+import { isInBed } from "@/src/sim/beds"
 import { isInBedOf } from "../places"
 import { askedAt } from "./heard"
 
@@ -89,7 +90,9 @@ const expectNothingHalfDone = (story: Story) => {
 
 const expectGuestSettledIn = ({ state }: Story, room: string) => {
   const guest = guestIn(state)
-  expect(guest).toMatchObject({ plan: "stay", asleep: true, room })
+  expect(guest).toMatchObject({ plan: "stay", room })
+  // Asleep, unless it has got late or someone woke them
+  expect(guest).toSatisfy(isInBed)
   expect(guest.place).toSatisfy(isInBedOf(room, innWorld))
   expect(faultsIn(innWorld, state, room)).toEqual([])
   expect(state.keys).toEqual({ ...ALL_HUNG, [room]: heldByGuest })
@@ -173,9 +176,8 @@ describe("a guest given room 3", () => {
         expect(story.state.mud).toEqual(mud)
         yield* me.goThroughDoorTo(ROOM_3)
         // They are in bed by now, and can't be talked to.
-        expect(guestIn(story.state)).toMatchObject({
-          ...{ asleep: true, disturbed: true },
-        })
+        expect(guestIn(story.state)).toSatisfy(isInBed)
+        expect(guestIn(story.state).disturbed).toBe(true)
         yield* me.goThroughDoorTo("hallway")
 
         yield* me.goTo(both(doorTo(ROOM_3), someMud))
@@ -535,15 +537,17 @@ describe("a guest sent back to room 1 once it is made up", () => {
     expectAllWell(story)
   })
 
-  it("is still there to be told after hours, with nothing new but a long wait", () => {
+  it("is still there to be told after hours, with nothing new but a long wait and other nights", () => {
     const story = new Story(["ann"])
     story.play({ ann: (me) => letDown(me, story) })
     const before = story.state
     for (let i = 0; i < 4 * 60 * 60 * CONFIG.stepsPerSecond; i += 1)
       story.state = tick(innWorld, story.state, {})
-    const { step } = story.state
-    const guests = [{ ...guestIn(before), waited: CONFIG.longWaitSteps }]
-    expect(story.state).toEqual({ ...before, step, guests })
+    const { step, random } = story.state
+    const { night } = guestIn(story.state)
+    const waited = CONFIG.longWaitSteps
+    const guests = [{ ...guestIn(before), waited, night }]
+    expect(story.state).toEqual({ ...before, step, random, guests })
     const [ann] = before.players
     // Just asked, so its answers show.
     const since = step - askedAt("complaint", 0)

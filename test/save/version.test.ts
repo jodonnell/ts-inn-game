@@ -116,11 +116,13 @@ const SHAPE = [
   "fixtures.coffee-machine.work: number",
   "guests[].answer: string",
   "guests[].asked: boolean",
-  "guests[].asleep: boolean",
   "guests[].checksOut: number",
+  "guests[].doing: string",
   "guests[].id: string",
   "guests[].looked: number",
   "guests[].moved: boolean",
+  "guests[].night.from: number",
+  "guests[].night.until: number",
   "guests[].personality: string",
   "guests[].place.room: string",
   "guests[].place.x: number",
@@ -224,7 +226,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 23,
+    version: 24,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },

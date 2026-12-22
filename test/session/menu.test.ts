@@ -927,7 +927,8 @@ describe("a game with a friend", () => {
     const game = createToken()
     const begun = createGame(innWorld, { seed: 1, players: ["p1", "p2"] })
     const state = {
-      ...{ ...begun, step: 500, playFrom: 30 },
+      // Before anyone gets up
+      ...{ ...begun, step: 500, playFrom: 400 },
       keys: { ...begun.keys, "room-3": { kind: "player", id: "p2" } as const },
     }
     const save = { ok: true, state, game }

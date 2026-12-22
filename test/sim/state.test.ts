@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
-import { seedRandom } from "@/src/sim/random"
+import { randomBelow, seedRandom } from "@/src/sim/random"
 import { createGame } from "@/src/sim/state"
 import { isStuck } from "@/src/sim/walking"
 import { box, roomAt, type Point } from "@/src/sim/world"
@@ -14,7 +14,8 @@ describe("createGame", () => {
     expect(createGame(innWorld, { seed: 7, players: ["ann"] })).toEqual({
       step: 0,
       playFrom: 0,
-      random: seedRandom(7),
+      // After one was drawn for when the guest wakes
+      random: randomBelow(seedRandom(7), 2).random,
       players: [{ id: "ann", place: starts[0] }],
       fixtures: {
         "bed-3": { done: true, work: 0 },
@@ -56,6 +57,7 @@ describe("createGame", () => {
           id: "soaked-guest",
           personality: "ordinary",
           checksOut: 1,
+          night: { from: 0, until: expect.any(Number) as unknown },
           place: inRoom("lobby", { x: 16000, y: 27520 }),
           plan: "wait",
           room: null,

@@ -19,6 +19,7 @@ describe("how far someone leans into it as they go", () => {
       {
         material: () => new MeshBasicMaterial(),
         tools: () => ({ mop: part(), handle: part() }),
+        phone: part,
       },
       CONFIG,
     )

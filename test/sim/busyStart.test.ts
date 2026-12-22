@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { isAsleep } from "@/src/sim/beds"
 import { minutesAt } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { wrongIn } from "@/src/sim/faults"
@@ -10,6 +11,7 @@ import { createGame, type GameState } from "@/src/sim/state"
 import { stayOf } from "@/src/sim/stays"
 import { toldTo } from "@/src/sim/talking"
 import { tick } from "@/src/sim/tick"
+import { isInBedOf } from "../places"
 import { hookOf, isAllPutAway, Story, type Person, type Script } from "./play"
 
 const { guestRooms, rooms } = innWorld
@@ -29,7 +31,7 @@ const OTHERS = Object.keys(guestRooms).filter((room) => room !== LAST)
 
 const sleepersOf = (state: GameState, room: string) =>
   state.guests.filter(
-    (guest) => guest.wasHere && guest.asleep && guest.room === room,
+    (guest) => guest.wasHere && isAsleep(guest) && guest.room === room,
   )
 const walkIn = ({ guests }: GameState) =>
   guests.find(({ id }) => id === WALK_IN)!
@@ -187,7 +189,15 @@ describe("the first guest", () => {
     expect(guest).toMatchObject({ plan: "stay", room: LAST })
     expect(stayOf(guest)).toEqual({ stars: CONFIG.stars.ready, reasons: [] })
     for (const room of OTHERS) {
-      expect(sleepersOf(story.state, room)).toEqual(sleepersOf(start, room))
+      // Some may be awake by then.
+      const guests = story.state.guests.filter((each) => each.room === room)
+      expect(guests.map(({ id }) => id)).toEqual(
+        sleepersOf(start, room).map(({ id }) => id),
+      )
+      for (const each of guests) {
+        expect(each.place).toSatisfy(isInBedOf(room))
+        expect(stayOf(each)).toEqual({ stars: CONFIG.stars.ready, reasons: [] })
+      }
     }
   })
 

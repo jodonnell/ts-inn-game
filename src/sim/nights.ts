@@ -1,0 +1,47 @@
+import { MINUTES_PER_DAY } from "./clock"
+import type { Config, TimeRange } from "./config"
+import { randomBelow } from "./random"
+import type { Guest, Night } from "./state"
+
+/*
+ * When guests sleep. Each goes to sleep and wakes at times of their own, drawn
+ * from the game's random numbers: for the night to come, once they wake.
+ */
+
+const timeIn = ({ from, to }: TimeRange, random: number) => {
+  const drawn = randomBelow(random, to - from)
+  return { time: from + drawn.value, random: drawn.random }
+}
+
+type Drawn = Readonly<{ night: Night; random: number }>
+
+/** The night that somebody is in as the game starts, until a time in a range. */
+export const firstNight = (range: TimeRange, random: number): Drawn => {
+  const { time, random: next } = timeIn(range, random)
+  return { night: { from: 0, until: time }, random: next }
+}
+
+/** The night after the day that it is now, so many minutes after the first. */
+export const nextNight = (
+  now: number,
+  { sleep }: Config,
+  random: number,
+): Drawn => {
+  const midnight = Math.floor(now / MINUTES_PER_DAY) * MINUTES_PER_DAY
+  const bed = timeIn(sleep.bed, random)
+  const wake = timeIn(sleep.wake, bed.random)
+  return {
+    night: {
+      from: midnight + bed.time,
+      until: midnight + MINUTES_PER_DAY + wake.time,
+    },
+    random: wake.random,
+  }
+}
+
+/** What a guest does in bed now if nobody bothers them. */
+export const restingAt = (
+  { night }: Pick<Guest, "night">,
+  now: number,
+): "sleeping" | "reading" =>
+  now >= night.from && now < night.until ? "sleeping" : "reading"

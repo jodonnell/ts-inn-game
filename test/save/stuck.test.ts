@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { isAsleep } from "@/src/sim/beds"
 import { readSave, writeSave } from "@/src/save/format"
 import { CONFIG } from "@/src/sim/config"
 import { innPlan, innWorld } from "@/src/sim/rooms"
@@ -308,10 +309,10 @@ describe("a game read into an inn whose doors have changed", () => {
 })
 
 it("keeps whoever is in bed there, asleep or sitting up as they were woken", () => {
-  const sleepers = game.guests.filter(({ asleep }) => asleep)
+  const sleepers = game.guests.filter(isAsleep)
   expect(sleepers.length).toBeGreaterThan(1)
-  const [{ asleep: _, ...first }, ...others] = sleepers
+  const [{ doing: _, ...first }, ...others] = sleepers
   void _
-  const guests = [{ ...first, sitsUp: 3, woken: 1 }, ...others]
+  const guests = [{ ...first, doing: { upset: 3 }, woken: 1 }, ...others]
   expect(open(writeSave({ ...game, guests })).guests).toEqual(guests)
 })

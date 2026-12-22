@@ -16,10 +16,11 @@ import {
   type Vector4,
 } from "three"
 import { JOINTS } from "@/src/render/figures"
+import { BODY } from "@/src/render/stance"
 import { createInnScene } from "@/src/render/innScene"
 import { toSpace } from "@/src/render/space"
 import { lampSpots } from "@/src/render/wallThings"
-import { spotInBed } from "@/src/sim/beds"
+import { isAsleep, spotInBed } from "@/src/sim/beds"
 import { CONFIG } from "@/src/sim/config"
 import { innPlan } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
@@ -44,7 +45,7 @@ const world = buildWorld({
 })
 const game = createGame(world, { seed: 1, players: ["ann"] })
 const sleepersIn = (room: string) =>
-  game.guests.filter((guest) => guest.asleep && guest.room === room)
+  game.guests.filter((guest) => isAsleep(guest) && guest.room === room)
 
 const inn = createInnScene(world)
 afterAll(() => inn.dispose())
@@ -147,7 +148,7 @@ describe.each([ONE, TWO])("people asleep in %s", (room) => {
   })
 
   it("have the bed look as ever once nobody sleeps in it", () => {
-    const awake = game.guests.filter(({ asleep }) => !asleep)
+    const awake = game.guests.filter((guest) => !isAsleep(guest))
     const names = shownIn(showFrom(inside(room), { guests: awake }))
     expect(names).not.toContain(`${bed.id}: slept in`)
     expect(
@@ -253,18 +254,21 @@ describe("a room that people are asleep in", () => {
   })
 })
 
-describe.each([ONE, TWO])("someone woken in %s", (room) => {
+/** One of a room who is woken by noise, or wakes to read, to be shown over time. */
+const awakeIn = (room: string, how: "woken" | "reading") => {
+  const isReading = how === "reading"
   const [first, ...others] = sleepersIn(room)
-  const bed = world.rooms[room].fixtures.find(({ type }) => type === "bed")!
   const { stepsPerSecond } = CONFIG
-  const SECONDS = 3
-  /** They are asleep, are woken and shout, and then sleep again. */
+  const end = 3 * stepsPerSecond
+  /** They are asleep, are woken and shout, or read, and then sleep again. */
   const stateAt = (step: number): GameState => {
-    const isUp = step >= 1 && step <= SECONDS * stepsPerSecond
-    const { asleep: _, ...awake } = first
+    const isUp = step >= 1 && step <= end
+    const { doing: _, ...awake } = first
     void _
     const says = { line: "getOut", since: 1 } as const
-    const woken = { ...awake, sitsUp: 0, woken: 1, says }
+    const woken = isReading
+      ? { ...awake, doing: "reading" as const }
+      : { ...awake, doing: { upset: 0 }, woken: 1, says }
     return {
       ...game,
       step,
@@ -285,10 +289,26 @@ describe.each([ONE, TWO])("someone woken in %s", (room) => {
       JOINTS.indexOf(joint)
     ]
   const forget = () => showFrom(inside(room), { guests: [] })
+  const handAt = () =>
+    jointOf("rightForearm").localToWorld(new Vector3(0, -BODY.arm.lower, 0))
+  return { first, others, end, stateAt, play, jointOf, handAt, forget }
+}
+
+describe.each([
+  ...([
+    [ONE, "woken"],
+    [ONE, "reading"],
+    [TWO, "woken"],
+    [TWO, "reading"],
+  ] as const),
+])("someone in %s who is %s", (room, how) => {
+  const isReading = how === "reading"
+  const bed = world.rooms[room].fixtures.find(({ type }) => type === "bed")!
+  const { first, others, end, ...shown } = awakeIn(room, how)
+  const { stateAt, play, jointOf, handAt, forget } = shown
 
   it("sits up without a jump, with open eyes, and lies down again", () => {
     forget()
-    const end = SECONDS * stepsPerSecond
     const heads = play(0, 2 * end)
     const jumps = heads.slice(1).map((spot, i) => spot.distanceTo(heads[i]))
     expect(Math.max(...jumps)).toBeLessThan(0.2)
@@ -299,16 +319,31 @@ describe.each([ONE, TWO])("someone woken in %s", (room) => {
     expect(jointOf("eyes").scale.y).toBeGreaterThan(0.5)
   })
 
-  it("shouts with an open mouth, and then no more", () => {
+  it("has a lit phone in their hand if they read, and only then", () => {
+    const phone = `${first.id}: phone`
     forget()
-    play(0, stepsPerSecond / 2)
-    expect(jointOf("gape").scale.y).toBeGreaterThan(0.3)
-    play(stepsPerSecond / 2 + 1, SECONDS * stepsPerSecond)
-    expect(jointOf("gape").scale.y).toBeLessThan(0.01)
+    play(0, 0)
+    expect(shownIn(inn.scene)).not.toContain(phone)
+    play(1, end)
+    expect(shownIn(inn.scene).includes(phone)).toBe(isReading)
+    for (const { id } of others)
+      expect(shownIn(inn.scene)).not.toContain(`${id}: phone`)
+    if (isReading) {
+      const at = find(inn.scene, phone).getWorldPosition(new Vector3())
+      expect(at.distanceTo(handAt())).toBeLessThan(0.2)
+      // Its light side to their eyes
+      const eyes = jointOf("eyes").getWorldPosition(new Vector3())
+      const screen = find(find(inn.scene, phone), "phone screen") as Mesh
+      const facing = screen.getWorldDirection(new Vector3())
+      expect(facing.dot(eyes.sub(at).normalize())).toBeGreaterThan(0.9)
+      const { uLight } = (screen.material as ShaderMaterial).uniforms
+      expect((uLight.value as { b: number }).b).toBeGreaterThan(0.1)
+    }
+    play(end + 1, 2 * end)
+    expect(shownIn(inn.scene)).not.toContain(phone)
   })
 
   it("is up at once with reduced motion, and for who only sees them later", () => {
-    const end = SECONDS * stepsPerSecond
     forget()
     const [asleep, up] = play(0, 1, true)
     expect(up.y).toBeGreaterThan(asleep.y + 0.25)
@@ -319,7 +354,6 @@ describe.each([ONE, TWO])("someone woken in %s", (room) => {
 
   it("has the quilt down to their lap, and nothing of their legs through it", () => {
     forget()
-    const end = SECONDS * stepsPerSecond
     play(end, end)
     const names = shownIn(inn.scene)
     expect(names).toContain(`${bed.id}: slept in`)
@@ -345,7 +379,6 @@ describe.each([ONE, TWO])("someone woken in %s", (room) => {
   })
 
   it("has the lamps of the room on, until they sleep again", () => {
-    const end = SECONDS * stepsPerSecond
     forget()
     play(0, 0)
     expect(isDark(middleOf(room))).toBe(true)
@@ -376,9 +409,51 @@ describe.each([ONE, TWO])("someone woken in %s", (room) => {
   })
 })
 
+describe.each([ONE, TWO])("someone awake in %s", (room) => {
+  it("looks calm if they read, and never as if they shouted", () => {
+    const { end, play, jointOf, forget } = awakeIn(room, "reading")
+    forget()
+    for (let i = 0; i < end; i += 1) {
+      play(i, i)
+      expect(jointOf("gape").scale.y).toBeLessThan(0.15)
+      expect(jointOf("leftBrow").rotation.z).toBeLessThanOrEqual(0.01)
+    }
+  })
+
+  it("takes up their phone once they are no longer upset", () => {
+    const { first, others, end, ...shown } = awakeIn(room, "reading")
+    const { stateAt, handAt, forget } = shown
+    forget()
+    const upset: GameState = {
+      ...stateAt(1),
+      guests: [{ ...first, doing: { upset: 0 }, woken: 1 }, ...others],
+    }
+    const spots = Array.from({ length: 2 * end }, (_, i) => {
+      const step = i + 1
+      const current = { ...(step < end ? upset : stateAt(end)), step }
+      inn.show({ previous: current, current, alpha: 0 }, "ann")
+      inn.scene.updateMatrixWorld(true)
+      return handAt()
+    })
+    const jumps = spots.slice(1).map((spot, i) => spot.distanceTo(spots[i]))
+    expect(Math.max(...jumps)).toBeLessThan(0.2)
+    expect(shownIn(inn.scene)).toContain(`${first.id}: phone`)
+  })
+
+  it("shouts with an open mouth if they were woken, and then no more", () => {
+    const { end, play, jointOf, forget } = awakeIn(room, "woken")
+    const { stepsPerSecond } = CONFIG
+    forget()
+    play(0, stepsPerSecond / 2)
+    expect(jointOf("gape").scale.y).toBeGreaterThan(0.3)
+    play(stepsPerSecond / 2 + 1, end)
+    expect(jointOf("gape").scale.y).toBeLessThan(0.01)
+  })
+})
+
 describe("a guest who settles in and goes to bed", () => {
   const bed = world.rooms[EMPTY].fixtures.find(({ type }) => type === "bed")!
-  const [walkIn] = game.guests.filter(({ asleep }) => !asleep)
+  const [walkIn] = game.guests.filter((guest) => !isAsleep(guest))
   const place = inside(EMPTY)
   /** Every state from settling in to two seconds after they fall asleep. */
   const states: GameState[] = [
@@ -396,7 +471,7 @@ describe("a guest who settles in and goes to bed", () => {
   ]
   const guestIn = ({ guests }: GameState) =>
     guests.find(({ id }) => id === walkIn.id)!
-  const isUp = (state: GameState) => !guestIn(state).asleep
+  const isUp = (state: GameState) => !isAsleep(guestIn(state))
   while (isUp(states.at(-1)!) && states.length < 400)
     states.push(tick(world, states.at(-1)!, {}))
   const asleepFrom = states.length - 1
@@ -466,6 +541,43 @@ describe("a guest who settles in and goes to bed", () => {
     expect(covered.lastIndexOf(false) + 1).toBe(covered.indexOf(true))
   })
 
+  it("sits down to read in it if they settle in by day", () => {
+    const night = { from: 21 * 60, until: 30 * 60 }
+    let state: GameState = {
+      ...states[0],
+      guests: states[0].guests.map((guest) => ({ ...guest, night })),
+    }
+    showFrom(place, { guests: [] })
+    const heads: Vector3[] = []
+    const shown: string[][] = []
+    for (let i = 0; i < states.length; i += 1) {
+      const previous = state
+      state = tick(world, state, {})
+      for (let picture = 0; picture < PICTURES; picture += 1) {
+        const alpha = picture / PICTURES
+        inn.show({ previous, current: state, alpha }, "ann")
+        inn.scene.updateMatrixWorld(true)
+        const { bones } = (find(inn.scene, walkIn.id) as SkinnedMesh).skeleton
+        heads.push(
+          bones[JOINTS.indexOf("head")].getWorldPosition(new Vector3()),
+        )
+        shown.push(shownIn(inn.scene))
+      }
+    }
+    expect(guestIn(state).doing).toBe("reading")
+    const jumps = heads.slice(1).map((spot, i) => spot.distanceTo(heads[i]))
+    expect(Math.max(...jumps)).toBeLessThan(0.3)
+    // Once up on the bed, they never lie flat.
+    const up = heads.at(-1)!.y - 0.1
+    const highs = heads.slice(heads.findIndex(({ y }) => y > up))
+    expect(Math.min(...highs.map(({ y }) => y))).toBeGreaterThan(up)
+    // The phone only once they have settled under the quilt
+    const has = (name: string) => shown.map((names) => names.includes(name))
+    const [phone, quilt] = [`${walkIn.id}: phone`, `${bed.id}: slept in`]
+    expect(has(phone)).toEqual(has(quilt))
+    expect(has(phone).at(-1)).toBe(true)
+  })
+
   it("needs no shape that wasn't there as the inn was built", () => {
     const fresh = createInnScene(world)
     const shapes = () => {
@@ -490,7 +602,7 @@ describe("a guest who settles in and goes to bed", () => {
         show(
           sides.map((side) => ({
             ...guestIn(states[0]),
-            ...{ id: `${walkIn.id}-${side}`, room, asleep: true },
+            ...{ id: `${walkIn.id}-${side}`, room, doing: "sleeping" },
             place: spotInBed(own, side),
           })),
         )
@@ -513,9 +625,9 @@ describe("a guest who settles in and goes to bed", () => {
     const look = lookOf()
     const last = states.at(-1)!
     const guests = last.guests.map((guest) => {
-      const { asleep: _, ...awake } = guest
+      const { doing: _, ...awake } = guest
       void _
-      return guest.id === walkIn.id ? { ...awake, sitsUp: 0 } : guest
+      return guest.id === walkIn.id ? { ...awake, doing: { upset: 0 } } : guest
     })
     const current = { ...last, step: last.step + 1, guests }
     inn.show({ previous: last, current, alpha: 0 }, "ann")

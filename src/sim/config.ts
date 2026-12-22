@@ -15,6 +15,9 @@ export type Personality = Readonly<{
 
 export type PersonalityId = "easygoing" | "ordinary" | "hurried"
 
+/** From one time to just before another. */
+export type TimeRange = Readonly<{ from: number; to: number }>
+
 /** Every number of the game. Passed to the rules, so tests can change it. */
 export type Config = Readonly<{
   /** Places and sizes are in whole units. */
@@ -72,6 +75,13 @@ export type Config = Readonly<{
    * player who opens or shuts a door of it, or runs there, for each step of that.
    */
   noise: Readonly<{ door: number; runStep: number }>
+  /**
+   * Between which times of day guests go to sleep and wake, in minutes after
+   * midnight: each at one of their own, drawn anew every day. Before noon they
+   * wake, and at midnight at the latest they sleep. The walk-in sleeps late on
+   * the first day, after a night in the storm.
+   */
+  sleep: Readonly<Record<"bed" | "wake" | "wakeLate", TimeRange>>
   /**
    * How many minutes of the inn's clock someone who was woken lies awake once no
    * player is in their room.
@@ -225,6 +235,12 @@ export const CONFIG: Config = {
   // Going in and shutting the door wakes them about every other time. Running is
   // as loud as a door for each second of it: 33% as well.
   noise: { door: 33, runStep: 2 },
+  // 9 PM to midnight, 6 to 11 AM, and 11 AM to noon
+  sleep: {
+    bed: { from: 21 * 60, to: 24 * 60 },
+    wake: { from: 6 * 60, to: 11 * 60 },
+    wakeLate: { from: 11 * 60, to: 12 * 60 },
+  },
   // About 6 seconds
   backToSleepMinutes: 10,
   // 8 seconds

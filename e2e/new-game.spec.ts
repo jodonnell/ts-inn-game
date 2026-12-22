@@ -306,7 +306,8 @@ test("turns the guest away with the mouse, leaving nothing in focus", async ({
   // They go once they have said so.
   await hearOut(page)
   const { guests } = await getState(page)
-  expect(guests.filter(({ asleep }) => !asleep)).toEqual([])
+  // Only those who were staying already, some of them awake by now
+  expect(guests.filter(({ wasHere }) => !wasHere)).toEqual([])
   await expect(page.getByText("E Talk", { exact: true })).toBeHidden()
 })
 

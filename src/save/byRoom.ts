@@ -195,13 +195,12 @@ export const placedInInn =
       // Those of this inn: a new one is shut, and one there is no more is gone.
       doors,
       players: (state.players as readonly Placed[]).map(withPlace),
-      guests: (
-        state.guests as readonly (Placed & Pick<Guest, "asleep" | "sitsUp">)[]
-      ).map((each) =>
-        // Nobody can stand there.
-        isInBed(each)
-          ? { ...each, place: inInn(world, each.place) }
-          : withPlace(each),
+      guests: (state.guests as readonly (Placed & Pick<Guest, "doing">)[]).map(
+        (each) =>
+          // Nobody can stand there.
+          isInBed(each)
+            ? { ...each, place: inInn(world, each.place) }
+            : withPlace(each),
       ),
       mud: (state.mud as readonly RoomPlace[]).flatMap((each) => {
         const placed = inInn(world, each)

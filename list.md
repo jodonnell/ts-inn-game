@@ -31,7 +31,7 @@ All words are in English and Spanish.
       their happiness. They go back to sleep after a while if it is still night.
 - [x] 8 **A desk and a chair in every guest room.** Drawn, solid, and with a marker for sitting there. Every room
       can still be walked, worked in and slept in.
-- [ ] 9.1 **Guests wake in the morning.** Each wakes at a time of their own from 6 to 11 AM, sits up with the lamps on and
+- [x] 9.1 **Guests wake in the morning.** Each wakes at a time of their own from 6 to 11 AM, sits up with the lamps on and
       reads their phone in bed. They go to sleep again at night, at a time of their own. Someone woken by noise lies
       down again only while they would sleep anyway (since item 7, at any hour). Coming in on someone awake disturbs
       them as it does now.

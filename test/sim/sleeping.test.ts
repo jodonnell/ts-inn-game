@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { isAsleep } from "@/src/sim/beds"
 import { readSave, writeSave } from "@/src/save/format"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
@@ -31,7 +32,6 @@ const world = buildWorld({
   ),
 })
 const game = createGame(world, { seed: 1, players: ["ann"] })
-const isAsleep = ({ asleep }: Guest) => asleep === true
 const sleepers = game.guests.filter(isAsleep)
 const bedOf = (room: string) =>
   world.rooms[room].fixtures.find(({ type }) => type === "bed")!

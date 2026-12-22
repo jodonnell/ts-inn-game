@@ -477,17 +477,21 @@ export const createShine = () => {
   unlit.uniforms.uLight.value.set(0)
   /** Of a phone. It has the shader of bulbs, so it needs none of its own. */
   const screen = createBulb()
+  /** Of a phone in someone's hands, which is on as long as it is seen. */
+  const handScreen = createBulb()
   const halo = createHalo()
   const fire = createFire()
   /** Its light. It has the shader of halos. */
   const warmth = createHalo()
   const beam = createBeam()
   const screenLight = new Color(0x6a9bff).multiplyScalar(0.55)
+  handScreen.uniforms.uLight.value.copy(screenLight)
   return {
     pane,
     shade,
     unlit,
     screen,
+    handScreen,
     fire,
     /** The light in the air of a room. */
     inAir(room: RoomMap): Group {
@@ -549,7 +553,17 @@ export const createShine = () => {
       screen.uniforms.uLight.value.copy(screenLight).multiplyScalar(level)
     },
     dispose() {
-      const all = [pane, shade, unlit, screen, halo, beam, fire, warmth]
+      const all = [
+        pane,
+        shade,
+        unlit,
+        screen,
+        handScreen,
+        halo,
+        beam,
+        fire,
+        warmth,
+      ]
       for (const material of all) material.dispose()
     },
   }

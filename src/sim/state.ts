@@ -92,6 +92,16 @@ export type Bag = Exclude<Whereabouts, Readonly<{ kind: "putAway" }>>
 /** What is wrong with a room that isn't ready: its bed, its floor, or both. */
 export type Wrong = "bed" | "floor" | "both"
 
+/**
+ * What a guest does in bed: they sleep, or read their phone. Or they sit up,
+ * upset at being woken: for how many steps no player has been in their room,
+ * after enough of which they do either again.
+ */
+export type Doing = "sleeping" | "reading" | Readonly<{ upset: number }>
+
+/** From when to when a guest sleeps: see nights.ts. */
+export type Night = Readonly<{ from: number; until: number }>
+
 /** Someone staying at the inn, or hoping to. Players walk through them. */
 export type Guest = Readonly<{
   id: string
@@ -114,15 +124,15 @@ export type Guest = Readonly<{
    */
   plan: "wait" | "walk" | "inspect" | "stay" | "return" | "complain" | "leave"
   /**
-   * They are asleep now, in the bed of the room they stay in. It is missing
-   * while they are awake.
+   * What they do in bed, in the room they stay in. It is missing until they get
+   * into it.
    */
-  asleep?: true
+  doing?: Doing
   /**
-   * They were woken, and sit up in bed: for how many steps no player has been in
-   * their room, after enough of which they sleep again. It is missing otherwise.
+   * When they sleep, unless they are kept from it, in minutes since the game's
+   * first midnight. It is the night they are in, or the next one by day.
    */
-  sitsUp?: number
+  night: Night
   /** How often noise of players has woken them. It is missing until it has. */
   woken?: number
   /**
@@ -171,7 +181,7 @@ export type Guest = Readonly<{
   /**
    * What they say with nobody talking to them, and since when: the step of the
    * first state with it. One who is impatient calls out, and one who gives up
-   * says so. One who was woken shouts, until they sleep again. It is missing
+   * says so. One who was woken shouts, until they are calm again. It is missing
    * before that, and once somebody talks to them.
    */
   says?: Readonly<{ line: LineId; since: number }>
@@ -281,7 +291,7 @@ export const createGame = (
   if (new Set(players).size < players.length) {
     throw new Error(`Two players have the same id: ${players.join(", ")}`)
   }
-  const { guests, mud } = openingOf(world)
+  const { guests, mud, random } = openingOf(world, seedRandom(seed))
   /** The first of those who have a room has its key. */
   const holderOf = (room: string): KeyHolder => {
     const guest = guests.find((each) => each.room === room)
@@ -290,7 +300,7 @@ export const createGame = (
   return {
     step: 0,
     playFrom: scene ? null : 0,
-    random: seedRandom(seed),
+    random,
     players: players.map((id, index) => ({
       id,
       place: playerStarts[index % playerStarts.length],

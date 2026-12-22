@@ -15,9 +15,11 @@ export const spotInBed = (
   y: y + Math.round(height / 2),
 })
 
-/** Whether a guest is in bed, asleep or sitting up as they were woken. */
-export const isInBed = ({ asleep, sitsUp }: Pick<Guest, "asleep" | "sitsUp">) =>
-  asleep === true || sitsUp !== undefined
+/** Whether a guest is in bed, asleep or awake. */
+export const isInBed = ({ doing }: Pick<Guest, "doing">) => doing !== undefined
+
+export const isAsleep = ({ doing }: Pick<Guest, "doing">) =>
+  doing === "sleeping"
 
 /** Where someone gets into bed, right beside it, and where they then lie. */
 export type WayToBed = Readonly<{ beside: Place; inBed: Place }>
