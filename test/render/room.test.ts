@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest"
-import { Box3, Mesh, MeshLambertMaterial, Vector3, type Group } from "three"
+import {
+  Box3,
+  Mesh,
+  MeshLambertMaterial,
+  Raycaster,
+  Vector3,
+  type Group,
+} from "three"
+import { createCamera } from "@/src/render/camera"
 import { ACROSS, PATTERNS, type Pattern } from "@/src/render/patterns"
 import { buildRoom, showDoors } from "@/src/render/room"
 import { toSpace, type SpacePoint } from "@/src/render/space"
@@ -734,6 +742,38 @@ describe("the doors of the inn", () => {
       expect(across.from).toBeGreaterThan(
         isInto ? wall - 0.01 : wall + WALL_THICKNESS,
       )
+    },
+  )
+
+  it.each(rooms)(
+    "has one thing at each spot of the doors of %s, or they would shimmer",
+    (map, room) => {
+      const built = build(map)
+      const towards = createCamera().position.normalize()
+      for (const open of [true, false]) {
+        withDoors(built, room, open).updateMatrixWorld()
+        for (const { id } of room.doors) {
+          const door = built.getObjectByName(`door ${id}`)!
+          const leaf = door.getObjectByName("leaf") as Mesh
+          const colors = leaf.geometry.getAttribute("color")
+          const { min, max } = new Box3().setFromObject(leaf)
+          const spots = [0.12, 0.31, 0.5, 0.69, 0.88, 0.93]
+          for (const [along, up] of spots.flatMap((x) =>
+            spots.map((y) => [x, y]),
+          )) {
+            const from = new Vector3(along, up, along)
+              .multiply(max.clone().sub(min))
+              .add(min)
+              .addScaledVector(towards, 50)
+            const ray = new Raycaster(from, towards.clone().negate())
+            const hits = ray.intersectObject(leaf)
+            const seen = hits
+              .filter(({ distance }) => distance - hits[0].distance < 0.001)
+              .map(({ face }) => colors.getX(face!.a).toFixed(3))
+            expect(new Set(seen).size, id).toBeLessThanOrEqual(1)
+          }
+        }
+      }
     },
   )
 
