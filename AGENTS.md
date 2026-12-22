@@ -12,7 +12,8 @@
 - `npm run test` and `npm run test:e2e` wait for their turn: one of them runs at a time over all worktrees. Give them
   a timeout of 10 minutes or run them in the background, and don't stop one that says it is waiting. The smaller runs
   above don't wait.
-- Please be considerate that I need to review the PRs after you finish a turn. A PR should be atomic.
+- We don't use pull requests: finished work is merged straight into `main`. Don't open one or offer to.
+- Please be considerate that I need to review the commits after you finish a turn. A commit should be atomic.
 - You should always implement code using strict TDD (Kent Beck):
   - For every behavior change or new production code, add a minimal test first.
   - Run tests immediately after adding the test and confirm the failure is expected.
