@@ -68,6 +68,20 @@ describe("stateOf", () => {
     expect(read(copy(asked))).toEqual(asked)
   })
 
+  it("takes only known words for something kind that a player said", () => {
+    const withWords = (choice: string, lastKindWord: string) => ({
+      ...game,
+      players: [
+        { ...ann, said: { choice, since: game.step }, lastKindWord },
+        bob,
+      ],
+    })
+    const kind = withWords("safeTravels", "safeTravels")
+    expect(read(copy(kind))).toEqual(kind)
+    expect(read(withWords("safeTravel", "safeTravels"))).toBeNull()
+    expect(read(withWords("safeTravels", "offerRoom5"))).toBeNull()
+  })
+
   it("takes a floor on which some things still lie", () => {
     const tray = { kind: "putAway" }
     const some = { ...state, litter: { ...state.litter, "tray-1": tray } }

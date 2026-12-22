@@ -17,7 +17,7 @@ import {
   toldTo,
   type Told,
 } from "@/src/sim/talking"
-import type { ChoiceId, LineId } from "@/src/sim/dialogue"
+import type { ChoiceId, KindWordId, LineId } from "@/src/sim/dialogue"
 import { shelvesIn } from "@/src/sim/towels"
 import { middleOf, roomAt, type Rect, type World } from "@/src/sim/world"
 import type { Pictures } from "./pictures"
@@ -124,7 +124,7 @@ const phoneOf = ({ phone }: World, line: LineId) =>
 
 /**
  * What someone says over their head, since the step it began: a line of a
- * guest, or the answer a player gave.
+ * guest, or the answer a player gave, or something kind they said.
  */
 export type SaidHud = Readonly<{
   by: Person
@@ -136,7 +136,7 @@ export type SaidHud = Readonly<{
 }> &
   (
     | Readonly<{ line: LineId; about: AboutGuest }>
-    | Readonly<{ choice: ChoiceId; other: OtherRoom | null }>
+    | Readonly<{ choice: ChoiceId | KindWordId; other: OtherRoom | null }>
   )
 
 /** The room a guest could have instead of theirs. */
@@ -298,7 +298,10 @@ const areaOf = ({ x, y, width, height }: Rect): Rect => ({
   height,
 })
 
-/** What a tap would act on, if it is anything but what they hold. */
+/**
+ * What a tap would act on, if it is anything but what they hold. A guest to say
+ * something kind to isn't marked, or a light would come on over all who pass by.
+ */
 const tapMarkOf = (
   world: World,
   state: GameState,
@@ -309,6 +312,7 @@ const tapMarkOf = (
   const here = world.rooms[room]
   switch (tap.kind) {
     case "putDown":
+    case "greet":
       return null
     case "putBack":
     case "leaveTowel": {
@@ -431,6 +435,7 @@ const hintFor = (
     case "returnTowel":
     case "giveTowel":
     case "leaveTowel":
+    case "greet":
       return { kind: tap.kind }
     default:
       return { kind: tap.kind, ...named(tap.room) }

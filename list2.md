@@ -12,7 +12,7 @@ All words are in English and Spanish.
       is done almost in passing.
 - [x] 2 **A better door sound.** Doors sound like real, solid doors of an old inn as they open and shut, and pleasant
       to hear many times.
-- [ ] 3 **A kind word.** E next to a guest there is nothing to talk about with has the manager say something kind,
+- [x] 3 **A kind word.** E next to a guest there is nothing to talk about with has the manager say something kind,
       like "Have a nice day."
 - [ ] 4 **"What are you doing in here?"** A guest who is in their room as a player comes in acts surprised and angry,
       and tells them so: "What are you doing in here???", "I'm in here, come back later!!!"

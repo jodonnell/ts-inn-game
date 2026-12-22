@@ -1,7 +1,7 @@
 import i18next from "i18next"
 import type { Seat } from "@/src/session/claimSeat"
 import type { Clock, Season, Weekday } from "@/src/sim/clock"
-import type { ChoiceId, LineId } from "@/src/sim/dialogue"
+import type { ChoiceId, KindWordId, LineId } from "@/src/sim/dialogue"
 import type { Job } from "@/src/sim/jobs"
 import type { Wrong } from "@/src/sim/state"
 import type { Reason } from "@/src/sim/stays"
@@ -29,6 +29,7 @@ export type TapHint =
         | "dump"
         | "hangBack"
         | "answerPhone"
+        | "greet"
         | TowelTap["kind"]
     }>
   | Readonly<{
@@ -221,7 +222,7 @@ type Language = Readonly<{
   line: Said<Exclude<LineId, "complaint">>
   /** What a guest complains of. */
   complaint: Said<Wrong>
-  choice: Texts<ChoiceId>
+  choice: Texts<ChoiceId | KindWordId>
   report: Texts<ReportId>
   /** Why a guest's stay has its stars. */
   reason: Texts<Reason>
@@ -408,6 +409,13 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       onMyWay: "I'm on my way!",
       rightWithYou: "I'll be right with you.",
       playOn: "Play on",
+      goodMorning: "Good morning!",
+      goodAfternoon: "Good afternoon!",
+      goodEvening: "Good evening!",
+      haveANiceDay: "Have a nice day!",
+      haveANiceEvening: "Have a nice evening!",
+      enjoyYourStay: "Enjoy your stay!",
+      safeTravels: "Safe travels!",
     },
     report: {
       title: "How it went",
@@ -442,6 +450,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       openDoor: "Open the door",
       closeDoor: "Close the door",
       answerPhone: "Answer the phone",
+      greet: "Say something kind",
       binFull: "The bin is full",
       takeOut: "Take out the bag",
       dump: "Throw the bag in the big bin",
@@ -817,6 +826,13 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       onMyWay: "¡Voy enseguida!",
       rightWithYou: "Enseguida estoy con usted.",
       playOn: "Seguir jugando",
+      goodMorning: "¡Buenos días!",
+      goodAfternoon: "¡Buenas tardes!",
+      goodEvening: "¡Buenas noches!",
+      haveANiceDay: "¡Que tenga un buen día!",
+      haveANiceEvening: "¡Que pase una buena noche!",
+      enjoyYourStay: "¡Disfrute de su estancia!",
+      safeTravels: "¡Que tenga un buen viaje!",
     },
     report: {
       title: "Cómo ha ido",
@@ -854,6 +870,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       openDoor: "Abrir la puerta",
       closeDoor: "Cerrar la puerta",
       answerPhone: "Contestar el teléfono",
+      greet: "Decir algo amable",
       binFull: "La papelera está llena",
       takeOut: "Sacar la bolsa",
       dump: "Tirar la bolsa al contenedor",
@@ -1128,7 +1145,7 @@ export const createWords = (locale: Locale) => {
     sentences,
     /** All that a guest says at once, as the box shows it. */
     line: (id: LineId, about: AboutGuest) => sentences(id, about).join(" "),
-    choice: (id: ChoiceId, other: OtherRoom | null) =>
+    choice: (id: ChoiceId | KindWordId, other: OtherRoom | null) =>
       i18n.t(`choice.${id}`, { ...other }),
     report: (id: ReportId) => i18n.t(`report.${id}`),
     reason: (reason: Reason) => i18n.t(`reason.${reason}`),

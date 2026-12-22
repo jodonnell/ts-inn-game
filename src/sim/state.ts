@@ -1,5 +1,5 @@
 import type { PersonalityId } from "./config"
-import type { ChoiceId, LineId } from "./dialogue"
+import type { ChoiceId, KindWordId, LineId } from "./dialogue"
 import { openingOf } from "./opening"
 import { seedRandom } from "./random"
 import type { Stay } from "./stays"
@@ -32,11 +32,17 @@ export type Player = Readonly<{
    */
   talk?: Readonly<{ guest: string; line: LineId; since: number }>
   /**
-   * The answer they last gave a guest, over their head for all to hear, and
-   * since when: the step of the first state with it. It is missing once it has
-   * been there for `answerSteps`, and before they have answered.
+   * The answer they last gave a guest, or something kind they said to one,
+   * over their head for all to hear, and since when: the step of the first state
+   * with it. It is missing once it has been there for `answerSteps`, and before
+   * they have said anything.
    */
-  said?: Readonly<{ choice: ChoiceId; since: number }>
+  said?: Readonly<{ choice: ChoiceId | KindWordId; since: number }>
+  /**
+   * The last kind thing they said, so that the next is another: see kindWords.ts.
+   * It is missing until they have.
+   */
+  lastKindWord?: KindWordId
   /**
    * They have the report open, and how many steps they can't close it for yet.
    * It is missing when they don't, so also once they have closed it.

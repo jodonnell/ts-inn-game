@@ -746,6 +746,29 @@ describe("an answer that a player gives", () => {
   })
 })
 
+describe("something kind to say to a guest", () => {
+  const leaving: Guest = { ...guest, plan: "leave" }
+  const state = gameWith(
+    { ann: { place: BY_GUEST }, bob: { place: IN_LOBBY } },
+    { guests: [leaving] },
+  )
+
+  it("is hinted at, but not marked, as guests pass by all the time", () => {
+    expect(hudFor(state)).toMatchObject({ tap: { kind: "greet" }, marks: [] })
+    expect(hudFor(state, "bob")).toMatchObject({ tap: null, marks: [] })
+  })
+
+  it("is over the head of who says it, for all in the room", () => {
+    const [ann, bob] = state.players
+    const said = { choice: "safeTravels", since: state.step } as const
+    const next = { ...state, players: [{ ...ann, said }, bob] }
+    for (const id of ["ann", "bob"])
+      expect(hudFor(next, id)?.saying).toEqual([
+        { by: annHas, ...said, other: null },
+      ])
+  })
+})
+
 it("has the time, and nothing for someone who isn't in the game", () => {
   const state = gameWith({ ann: { place: BY_DOOR } })
   expect(hudFor(state)?.clock).toEqual({

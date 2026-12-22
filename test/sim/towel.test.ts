@@ -363,9 +363,10 @@ describe("bringing a towel to who asked for one", () => {
       ...start,
       guests: start.guests.map((each) => (each.id === WANTS ? content : each)),
     }
-    expect(tapOf(nobody)).toBeNull()
+    expect(tapOf(nobody)).toEqual({ kind: "greet", guest: WANTS })
     expect(playerOf(step(nobody, { ann: PRESS })).towel).toBe(true)
-    expect(tapOf(wanting({ id: "ann", place: BY_BED }))).toBeNull()
+    const empty = wanting({ id: "ann", place: BY_BED })
+    expect(tapOf(empty)).toEqual({ kind: "greet", guest: WANTS })
     // Nor for the guest of another room
     const other = wayToBed(
       world,
@@ -374,7 +375,7 @@ describe("bringing a towel to who asked for one", () => {
       world.guestRooms["room-1"].interiorEntrance,
       CONFIG,
     )!.beside
-    expect(tapOf(wanting(withTowel(other)))).toBeNull()
+    expect(tapOf(wanting(withTowel(other)))?.kind).toBe("greet")
   })
 
   it("is done by the first of two who bring one, and the other keeps theirs", () => {

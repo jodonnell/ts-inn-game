@@ -158,10 +158,21 @@ const isAcross = (world: World, from: Place, guest: Guest) =>
   counterOf(world, guest) !== null && isBehindCounter(world, from)
 
 /**
+ * Whether there is anything to talk about with a guest: not once they are leaving,
+ * on their way down to do so, or out for a while. Once they have been to bed, they
+ * have nothing more to say.
+ */
+export const canTalk = ({ plan, doing }: Guest) =>
+  doing === undefined &&
+  plan !== "bringKey" &&
+  plan !== "leave" &&
+  plan !== "goOut" &&
+  plan !== "out" &&
+  plan !== "comeBack"
+
+/**
  * The guests that a player could talk to from here, each to be tapped: those in
- * reach or across the counter that nobody is talking to yet, and who aren't
- * leaving, or on their way down to do so or out for a while. Once they have been
- * to bed, they have nothing more to say.
+ * reach or across the counter that nobody is talking to yet.
  */
 export const talkTapsFrom = (
   world: World,
@@ -170,12 +181,9 @@ export const talkTapsFrom = (
   config: Config,
 ): (Rect & Readonly<{ tap: TalkTap }>)[] =>
   guests.flatMap((guest) => {
-    const { id, place, plan } = guest
+    const { id, place } = guest
     const isElsewhere = roomAt(world, place) !== roomAt(world, from)
-    if (guest.doing !== undefined) return []
-    if (plan === "bringKey" || plan === "leave") return []
-    if (plan === "goOut" || plan === "out" || plan === "comeBack") return []
-    if (isElsewhere || isTalkedTo(players, id)) return []
+    if (!canTalk(guest) || isElsewhere || isTalkedTo(players, id)) return []
     const body = bodyOf(guest, config)
     return isInReach(from, body, config) || isAcross(world, from, guest)
       ? [{ ...body, tap: { kind: "talk", guest: id } }]

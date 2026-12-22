@@ -2,6 +2,7 @@ import type { Config } from "./config"
 import { doorTapOf, type DoorTap } from "./doors"
 import { jobsIn, type Job } from "./jobs"
 import { keyTapAt, type KeyTap } from "./keys"
+import { greetTapOf, type GreetTap } from "./kindWords"
 import {
   binTapOf,
   carriedBy,
@@ -21,7 +22,7 @@ import { roomAt, type World } from "./world"
 
 /** What a tap would act on. */
 export type TapTarget =
-  KeyTap | TalkTap | LitterTap | TowelTap | DoorTap | PhoneTap
+  KeyTap | TalkTap | LitterTap | TowelTap | DoorTap | PhoneTap | GreetTap
 
 /**
  * What interact would do for one player. A tap and a hold are answered apart,
@@ -107,23 +108,21 @@ const tapTarget = (
  * state and place. A press is answered after that step's walk, which can give
  * a different answer from the hint the player last got. While they talk,
  * interact only goes on with the conversation: see talking.ts. With the report
- * open it only closes that: see report.ts. During the opening scene it only asks
- * to skip that: see scene.ts.
+ * open it only closes that: see report.ts. With nothing at all to tap or hold,
+ * they say something kind to a guest beside them: see kindWords.ts. During the
+ * opening scene it only asks to skip that: see scene.ts.
  */
 export const interactionsOf = (
   world: World,
   state: GameState,
   player: Player,
   config: Config,
-): Interactions =>
-  player.talk || player.reads !== undefined || state.playFrom === null
-    ? { tap: null, hold: null }
-    : {
-        tap: tapTarget(world, state, player, config),
-        hold:
-          nearestInReach(
-            player.place,
-            jobsIn(world, state, roomAt(world, player.place), config),
-            config,
-          ) ?? null,
-      }
+): Interactions => {
+  if (player.talk || player.reads !== undefined || state.playFrom === null)
+    return { tap: null, hold: null }
+  const jobs = jobsIn(world, state, roomAt(world, player.place), config)
+  const hold = nearestInReach(player.place, jobs, config) ?? null
+  const tap = tapTarget(world, state, player, config)
+  if (tap || hold) return { tap, hold }
+  return { tap: greetTapOf(world, state, player.place, config), hold }
+}

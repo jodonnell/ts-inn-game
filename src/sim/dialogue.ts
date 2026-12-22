@@ -91,6 +91,18 @@ export type ChoiceId =
   /** It closes the report, and is no answer to anybody: see report.ts. */
   | "playOn"
 
+/** Something kind that a player says with nothing else to do: see kindWords.ts. */
+export type KindWordId =
+  | "goodMorning"
+  | "goodAfternoon"
+  | "goodEvening"
+  | "haveANiceDay"
+  | "haveANiceEvening"
+  /** To a guest who stays, */
+  | "enjoyYourStay"
+  /** and to one who leaves for good. */
+  | "safeTravels"
+
 /** What must be so for an answer to be there: see `isSo` in talking.ts. */
 export type Condition = "isReady" | "isNotReady" | "hasOther" | "masterIsFree"
 

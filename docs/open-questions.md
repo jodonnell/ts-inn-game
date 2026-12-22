@@ -609,3 +609,9 @@ The plan is `list2.md`.
 - (2) Is the new door better? A handle and latch let go, with a soft swish, in place of the buzzing hinge; shutting is the
   same door, lower. It was made by measuring, and nobody has heard it. For more of a creak, raise `CREAK` in
   `scripts/make-door.mjs` (0.08 now) and run it again. Default: as made.
+- (3) E does this only where there is nothing else to do: it says good morning, afternoon or evening, "Have a nice day!",
+  "Enjoy your stay!", or "Safe travels!" to who leaves. Nothing shows beforehand that E would. Default: so.
+- (3) Should the guest answer, such as "Thank you"? Default: no.
+- (3) Players can't greet each other: it went off by accident whenever both worked side by side. Default: so.
+- (3) Nobody greets a guest who is asleep, on the phone, or upset. Default: so.
+- (3) SAVE_VERSION 33 and VERSION 43, as the last kind word is kept, so as not to say it twice in a row. Default: so.

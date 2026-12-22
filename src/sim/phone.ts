@@ -62,9 +62,13 @@ export const takeCall = <T extends Pick<GameState, "players" | "phone">>(
   }
 }
 
+/** Whether a guest sits up in bed, upset at being woken. */
+export const isUpset = (doing: Guest["doing"]): boolean =>
+  typeof doing === "object" && "upset" in doing
+
 /** Whether a guest is in trouble: somebody woke them, or their room leaks. */
 export const isBothered = (doing: Guest["doing"]): boolean =>
-  (typeof doing === "object" && "upset" in doing) || isUpForLeak(doing)
+  isUpset(doing) || isUpForLeak(doing)
 
 /**
  * Whether a guest can be on the phone: in their room, awake, and not in trouble.

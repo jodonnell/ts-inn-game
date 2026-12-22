@@ -8,6 +8,7 @@ import { inputOf, type Inputs, type PlayerInput } from "./input"
 import { interactionsOf } from "./interaction"
 import { stepJobs } from "./jobs"
 import { tapKey, withoutKeyOf, type KeyTap } from "./keys"
+import { greet } from "./kindWords"
 import { stepLeaks } from "./leaks"
 import {
   dumpBag,
@@ -109,6 +110,10 @@ const stepPlayer = (
   const pressed = withWorkIn(walked, press.workIn)
   const worked = press.action === "work" && can.hold ? can.hold.id : null
   const tap = press.action === "tap" ? can.tap : null
+  if (tap?.kind === "greet") {
+    const player = greet(state, pressed, tap, config)
+    return { player, worked: null, did: null }
+  }
   return { player: pressed, worked, did: tap }
 }
 

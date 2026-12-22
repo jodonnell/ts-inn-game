@@ -4,6 +4,7 @@ import { SAVE_VERSION, writeSave } from "@/src/save/format"
 import { CONFIG } from "@/src/sim/config"
 import { DIALOGUE } from "@/src/sim/dialogue"
 import { NO_INPUT } from "@/src/sim/input"
+import { interactionsOf } from "@/src/sim/interaction"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
@@ -218,6 +219,7 @@ const SHAPE = [
   "playFrom: number",
   "players[].away: boolean",
   "players[].id: string",
+  "players[].lastKindWord: string",
   "players[].place.room: string",
   "players[].place.x: number",
   "players[].place.y: number",
@@ -285,7 +287,24 @@ it("has a new version whenever older saves may not fit any more", () => {
     ({ guests }) => guests.some(({ lateTowel }) => lateTowel),
     { latest: 2 * DAY },
   ).at(-1)!
+  // Somebody says something kind to who passes by them.
+  const beside = morning
+    .flatMap((state) =>
+      state.guests.map(({ place }) => ({
+        ...state,
+        players: [{ ...state.players[0], place }],
+      })),
+    )
+    .find(
+      (state) =>
+        interactionsOf(innWorld, state, state.players[0], CONFIG).tap?.kind ===
+        "greet",
+    )!
+  const kind = tick(innWorld, beside, {
+    ann: { ...NO_INPUT, interactPressed: true },
+  })
   const states = [
+    kind,
     ...[ringing, called[0], known, late],
     ...[askedToSkip(), ...playTogether().history],
     ...[...morning, ...outing].filter((_, i) => i % 10 === 0),
@@ -310,7 +329,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 32,
+    version: 33,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },

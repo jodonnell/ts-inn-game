@@ -1,7 +1,12 @@
 import { isAtDesk, isRising as getsUp, wayToDesk } from "./beds"
 import { MINUTES_PER_DAY, minutesAt, playStepAt, stepsIn } from "./clock"
 import { CONFIG, type Config } from "./config"
-import { DIALOGUE, type ChoiceId, type LineId } from "./dialogue"
+import {
+  DIALOGUE,
+  type ChoiceId,
+  type KindWordId,
+  type LineId,
+} from "./dialogue"
 import { leakIdOf } from "./jobs"
 import { doorOf, isUpForLeak } from "./leaks"
 import { bagIdOf } from "./litter"
@@ -128,6 +133,14 @@ const ANSWERS: Readonly<Record<string, true>> = Object.fromEntries([
   ["rightWithYou", true],
 ])
 
+const KIND_WORDS: Readonly<Record<KindWordId, 0>> = {
+  ...{ goodMorning: 0, goodAfternoon: 0, goodEvening: 0 },
+  ...{ haveANiceDay: 0, haveANiceEvening: 0 },
+  ...{ enjoyYourStay: 0, safeTravels: 0 },
+}
+/** All that a player can have over their head. */
+const SAID: Readonly<Record<string, unknown>> = { ...ANSWERS, ...KIND_WORDS }
+
 const isBoolean: Is<boolean> = (data) => typeof data === "boolean"
 const isTrue: Is<true> = (data) => data === true
 const isId: Is<string> = (data): data is string =>
@@ -222,10 +235,11 @@ export const stateOf = (
     ),
     said: maybe(
       recordOf({
-        choice: keyOf<ChoiceId>(ANSWERS),
+        choice: keyOf<ChoiceId | KindWordId>(SAID),
         since: whole(0, MOST_STEPS),
       }),
     ),
+    lastKindWord: maybe(keyOf(KIND_WORDS)),
     reads: maybe(whole(0, config.closeSteps)),
     skips: maybe(isTrue),
     towel: maybe(isTrue),

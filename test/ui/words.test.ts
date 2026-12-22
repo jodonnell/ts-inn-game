@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
-import { DIALOGUE, SENTENCE_LENGTHS, type LineId } from "@/src/sim/dialogue"
+import {
+  DIALOGUE,
+  SENTENCE_LENGTHS,
+  type KindWordId,
+  type LineId,
+} from "@/src/sim/dialogue"
 import type { Wrong } from "@/src/sim/state"
 import { sentenceSteps } from "@/src/sim/talking"
 import { clockAt } from "@/src/sim/clock"
@@ -52,6 +57,28 @@ describe.each(LOCALES)("the words in %s", (locale) => {
     }[locale]
     expect(words.choice("rightWithYou", null)).toBe(said)
     expect(said.length).toBeLessThanOrEqual(LONGEST_SENTENCE)
+  })
+
+  it("have a player say something kind to a guest, on one line, that can still be read", () => {
+    const kind = {
+      goodMorning: ["Good morning!", "¡Buenos días!"],
+      goodAfternoon: ["Good afternoon!", "¡Buenas tardes!"],
+      goodEvening: ["Good evening!", "¡Buenas noches!"],
+      haveANiceDay: ["Have a nice day!", "¡Que tenga un buen día!"],
+      haveANiceEvening: ["Have a nice evening!", "¡Que pase una buena noche!"],
+      enjoyYourStay: ["Enjoy your stay!", "¡Disfrute de su estancia!"],
+      safeTravels: ["Safe travels!", "¡Que tenga un buen viaje!"],
+    } as const satisfies Record<KindWordId, readonly string[]>
+    for (const [id, said] of Object.entries(kind)) {
+      const text = words.choice(id as KindWordId, null)
+      expect(text).toBe(said[LOCALES.indexOf(locale)])
+      expect(text.length).toBeLessThanOrEqual(LONGEST_SENTENCE)
+      const { sentence, answerSteps, stepsPerSecond } = CONFIG
+      const typed = text.length * sentence.stepsPerCharacter
+      expect(typed).toBeLessThanOrEqual(answerSteps - stepsPerSecond)
+    }
+    const hint = { en: "Say something kind", es: "Decir algo amable" }[locale]
+    expect(words.tap({ kind: "greet" })).toBe(hint)
   })
 
   it("name the price of a room as it is offered", () => {
@@ -497,9 +524,9 @@ it("has every word in both languages, none of them the same", () => {
         words.job(job),
         words.working(job),
       ]),
-      ...(["talk", "openDoor", "closeDoor", "answerPhone"] as const).map(
-        (kind) => words.tap({ kind }),
-      ),
+      ...(
+        ["talk", "openDoor", "closeDoor", "answerPhone", "greet"] as const
+      ).map((kind) => words.tap({ kind })),
       ...(["giveKey", "takeKey", "returnKey"] as const).flatMap((kind) =>
         [true, false].map((isMaster) =>
           words.tap({ kind, room: "3", isMaster }),

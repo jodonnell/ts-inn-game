@@ -245,6 +245,16 @@ export type Config = Readonly<{
   /** How many steps a player's answer stays over their head. */
   answerSteps: number
   /**
+   * From what time of day on something kind that a player says fits the
+   * morning, the afternoon and the evening, which goes on past midnight: see
+   * kindWords.ts.
+   */
+  kindWords: Readonly<{
+    morningFrom: number
+    afternoonFrom: number
+    eveningFrom: number
+  }>
+  /**
    * How many steps after a player answers a guest the guest begins to reply,
    * so as not to talk over them.
    */
@@ -445,6 +455,12 @@ export const CONFIG: Config = {
   sentence: { steps: 20, stepsPerCharacter: 0.7 },
   // 2.5 seconds: the longest answer types out in under 2, and can still be read
   answerSteps: 50,
+  // 5 AM, noon and 6 PM
+  kindWords: {
+    morningFrom: 5 * 60,
+    afternoonFrom: 12 * 60,
+    eveningFrom: 18 * 60,
+  },
   // 1.5 seconds: most answers have typed out by then
   replySteps: 30,
   earshot: { allTiles: 3, noneTiles: 8 },
