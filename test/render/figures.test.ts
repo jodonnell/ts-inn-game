@@ -9,7 +9,7 @@ import {
 import { armTowards, POSE_NAMES, poseAt } from "@/src/render/poses"
 import { createFigure, JOINTS } from "@/src/render/figures"
 import { makePeopleShapes } from "@/src/render/people"
-import { BODY, SIDES, standing, type Stance } from "@/src/render/stance"
+import { BODY, HEAD, SIDES, standing, type Stance } from "@/src/render/stance"
 import { walkAt } from "@/src/render/stride"
 import { coversOf } from "./looking"
 
@@ -117,8 +117,39 @@ it("has trousers reach the shoes, however long the stride", () => {
 describe.each(Object.entries(people))("%s", (_, shape) => {
   const calm = { seconds: 1, isCalm: true }
 
-  it("is one shape of no more triangles than people had before", () => {
-    expect(shape.getAttribute("position").count / 3).toBeLessThanOrEqual(4664)
+  it("is one shape of few enough triangles for a crowd", () => {
+    expect(shape.getAttribute("position").count / 3).toBeLessThanOrEqual(6000)
+  })
+
+  it("has hair in locks, seen from behind too, and no smooth cap", () => {
+    const { y: middle, squash } = HEAD
+    const colors = shape.getAttribute("color")
+    const seen = new Set<string>()
+    const far = cornersOf(shape, standing()).flatMap(({ x, y, z }, i) => {
+      if (z > -0.15 || y < middle - 0.05 || y > middle + 0.1) return []
+      const out = Math.hypot(x, (y - middle) / squash, z)
+      // Not the skin under it
+      if (out < HEAD.radius + 0.001) return []
+      seen.add([colors.getX(i), colors.getY(i), colors.getZ(i)].join())
+      return [out]
+    })
+    expect(Math.max(...far) - Math.min(...far)).toBeGreaterThan(0.012)
+    expect(seen.size).toBeGreaterThanOrEqual(2)
+  })
+
+  it("has fingers side by side at the end of each hand", () => {
+    const knuckles = BODY.shoulder.y - BODY.arm.upper - BODY.arm.lower - 0.06
+    const places = shape.getAttribute("position")
+    for (const sign of [1, -1]) {
+      const tips = Array.from({ length: places.count }, (_, i) => i)
+        .filter((i) => places.getX(i) * sign > 0.14)
+        .filter((i) => places.getY(i) < knuckles && places.getY(i) > 0.32)
+        .map((i) => places.getZ(i))
+        .filter((z) => Math.abs(z) < 0.07)
+        .sort((one, other) => one - other)
+      const gaps = tips.filter((z, i) => i > 0 && z - tips[i - 1] > 0.004)
+      expect(gaps.length).toBeGreaterThanOrEqual(2)
+    }
   })
 
   it("hangs together: every corner goes with its joints", () => {
