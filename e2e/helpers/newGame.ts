@@ -77,6 +77,19 @@ export const differenceOf = (one: number[], other: number[], least = 24) =>
 export const getState = (page: Page) =>
   page.evaluate(() => window.__newGameTestApi!.getState())
 
+/**
+ * A state without how impatient its guests are, and what they call out: that goes
+ * on in every step, for tests that compare two states a few steps apart.
+ */
+export const withoutPatience = (state: GameState) => ({
+  ...state,
+  guests: state.guests.map(({ unanswered: _, says: __, ...guest }) => {
+    void _
+    void __
+    return guest
+  }),
+})
+
 /** Opens the page and presses Play alone. */
 export const startNewGame = async (page: Page, search = "") => {
   await page.goto(`/?new&e2e=1${search}`)

@@ -11,6 +11,7 @@ import {
   skipScene,
   startNewGame,
   takeKey,
+  withoutPatience,
 } from "./helpers/newGame"
 
 const KEY = "inn-game/save/alone"
@@ -68,7 +69,9 @@ test("goes on where it was after a reload, and after the menu", async ({
   const first = page.waitForFunction(() => window.__newGameTestApi?.getState())
   await page.keyboard.press("e")
   const after = (await (await first).jsonValue())!
-  expect(after).toEqual({ ...saved, step: after.step })
+  expect(withoutPatience(after)).toEqual(
+    withoutPatience({ ...saved, step: after.step }),
+  )
   expect(after.step - saved.step).toBeLessThan(3 * CONFIG.stepsPerSecond)
   // At once as it was, and not out of the black of the scene
   expect(
