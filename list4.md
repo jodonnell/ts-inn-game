@@ -29,7 +29,7 @@ All words are in English and Spanish.
 - [x] 5 **They fetch a cup of coffee.** Guests come for coffee from the lobby's machine, mostly in the morning, and drink it
       in a seat. If nobody has filled the machine there is none, and they mind. How much they want one is a meter too,
       and a cup makes them a little less tired.
-- [ ] 6 **A routine for the whole day.** Their meters, such as how tired they are, how much they want coffee and how
+- [x] 6 **A routine for the whole day.** Their meters, such as how tired they are, how much they want coffee and how
       much they want to get out, decide what each does next. So the day hangs together, by their trait and
       reason and a little different each day, with no long stretch of nothing. What they say in passing gives a clue
       to what they are like.

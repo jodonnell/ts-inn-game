@@ -20,7 +20,7 @@ import { frozenTick } from "./frozen"
 import { Story } from "./play"
 import { at, DAY, HOUR, minutesOf, until } from "./saturday"
 import { towelsOf } from "./towelsOf"
-import { awakeSince, onlyResting, outOfBed } from "./tired"
+import { atEase, awakeSince, onlyResting, outOfBed } from "./tired"
 
 /** A room with its door in the front, and one with it in the back. */
 const FRONT = "room-3"
@@ -64,6 +64,7 @@ const beforeOuting = ({
       doing: "reading",
       busyUntil: DAY,
       ...awakeSince(8 * HOUR),
+      restless: { ...atEase.restless, at: 8 * HOUR },
       decided: 0,
       outing: { at: 9 * HOUR, lasts },
     }))
@@ -499,6 +500,8 @@ describe("a guest who comes back to their room", () => {
     const other: Guest = {
       ...{ ...home, id: "other", plan: "stay", doing: "standsBy" },
       ...{ place: world.guestRooms[FRONT].guestDestination, busyUntil: DAY },
+      // They don't want to get out of it before they are back.
+      restless: { ...atEase.restless, at: DAY },
     }
     const state = { ...madeUp(away, FRONT), guests: [guest, other] }
     const isIn = ({ guests }: GameState) =>

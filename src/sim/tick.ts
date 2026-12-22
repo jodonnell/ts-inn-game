@@ -29,6 +29,7 @@ import { stepPassing } from "./passingBy"
 import { stepPhone, takeCall, type PhoneTap } from "./phone"
 import { stepPress } from "./press"
 import { stepReader, stepReport } from "./report"
+import { turnRestless } from "./restless"
 import { go, rest } from "./running"
 import { stepScene } from "./scene"
 import { shared } from "./shared"
@@ -255,7 +256,12 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
     now,
     config,
   )
-  const settled = callOut(world, asked, now, config)
+  const called = callOut(world, asked, now, config)
+  const minutes = minutesAt(playStepAt({ ...state, step: now }), config)
+  // Before anybody can go for a coffee, as the report may just have been closed
+  const { report } = state
+  const closed = holdOff(state, { ...called, report }, minutes, config)
+  const settled = { ...called, guests: closed }
   const jobs = stepJobs(world, state, worked, config)
   // Before guests use doors, which wakes nobody
   const sleepers = stepSleepers(world, state, settled, config)
@@ -264,7 +270,7 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
   const down = stepSitting(
     world,
     {
-      ...{ step, playFrom, players, phone, report: state.report },
+      ...{ step, playFrom, players, phone, report },
       ...{ leaks: state.leaks, ...sleepers },
     },
     config,
@@ -325,8 +331,9 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
   const phoned = stepPhone(world, state.phone, all, config)
   const calling = { ...all, ...phoned }
   const wanting = { ...calling, guests: stepTowels(calling, config) }
-  const turned = { ...wanting, guests: turnMeters(wanting, config) }
-  const told = stepReport(world, turned, config)
-  const minutes = minutesAt(playStepAt(told), config)
+  const rested = { ...wanting, guests: turnMeters(wanting, config) }
+  const about = turnRestless(state.guests, rested, config)
+  const told = stepReport(world, { ...rested, guests: about }, config)
+  // Also if it comes while nobody is there to close it
   return { ...told, guests: holdOff(state, told, minutes, config) }
 }

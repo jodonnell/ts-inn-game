@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { CLUES } from "@/src/sim/clues"
 import { CONFIG } from "@/src/sim/config"
 import { DIALOGUE } from "@/src/sim/dialogue"
 import { OUTBURSTS, stillThereAfter } from "@/src/sim/intruding"
@@ -41,7 +42,7 @@ describe("the dialogue", () => {
       ...[...SONG.loudly, ...SONG.softly, "saysSorry"],
       ...WOKEN_BY_SONG,
       // Said in passing
-      ...Object.values(REMARKS).flat(),
+      ...[...Object.values(REMARKS), ...Object.values(CLUES)].flat(),
     ]
     const answers = Object.values(DIALOGUE).flatMap(({ choices }) =>
       choices.map(({ next }) => next),

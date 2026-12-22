@@ -516,7 +516,7 @@ describe("with players about", () => {
   })
 })
 
-it("happens about two or three times on a day in, between getting up and the evening", () => {
+it("happens a few times on a day in, between getting up and the evening", () => {
   let [trips, days] = [0, 0]
   for (const seed of [1, 2, 3, 4, 5, 6]) {
     const start = morning({
@@ -535,8 +535,8 @@ it("happens about two or three times on a day in, between getting up and the eve
       if (state.guests.some(({ plan }) => plan === "sit" || plan === "goSit"))
         expect(minutesOf(state)).toBeLessThan(evening)
   }
-  expect(trips / days).toBeGreaterThanOrEqual(1.5)
-  expect(trips / days).toBeLessThanOrEqual(3)
+  expect(trips / days).toBeGreaterThanOrEqual(2)
+  expect(trips / days).toBeLessThanOrEqual(5)
 })
 
 it("comes down only once the opening scene is over", () => {

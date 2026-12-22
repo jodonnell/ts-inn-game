@@ -1,17 +1,18 @@
 import { isUpset } from "./beds"
-import {
-  isMachineFree,
-  minutesByMachine,
-  wantsCoffee,
-  withoutCup,
-} from "./coffee"
-import { dayOf, MINUTES_PER_DAY, minutesAt, playStepAt } from "./clock"
+import { isMachineFree, wantsCoffee, withoutCup } from "./coffee"
+import { minutesAt, playStepAt } from "./clock"
 import type { Config } from "./config"
 import { getUp, headOut } from "./days"
-import { paceOf } from "./hangovers"
-import { isKeptByLeak } from "./leaks"
-import { bedtimeOf } from "./meters"
+import { goForWalk } from "./outings"
 import { numberIn, randomBelow } from "./random"
+import {
+  hasTimeFor,
+  isFree,
+  isWorkTime,
+  latestIn,
+  nextFor,
+  type Around,
+} from "./routine"
 import { seatWith, type Seat } from "./seats"
 import { shared } from "./shared"
 import type { GameState, Guest } from "./state"
@@ -20,118 +21,16 @@ import type { World } from "./world"
 
 /*
  * Guests who stay in by day come down now and then to sit in the lobby for a while,
- * and go back up. It is a break from what they do in their room by turns: see
- * days.ts. Their seat is theirs from when they set off until they have got up from
- * it. They are always back well before anything else they are to do, so nothing
- * comes due meanwhile.
+ * and go back up. It is a break from what they do in their room by turns: see days.ts,
+ * and routine.ts for when they take one. Their seat is theirs from when they set off
+ * until they have got up from it. They are always back well before anything else they
+ * are to do, so nothing comes due meanwhile.
  *
  * Those who work from the lobby do it there for most of a workday, with a break or
  * two up in their room. They go by the same rules, but as soon as it is time.
  *
  * Who wants a coffee goes down for that, and fetches it on the way: see coffee.ts.
  */
-
-type Around = Pick<
-  GameState,
-  | "step"
-  | "playFrom"
-  | "players"
-  | "guests"
-  | "leaks"
-  | "phone"
-  | "random"
-  | "report"
->
-
-/** Whether somebody is to be down at work now, but for breaks. */
-const isWorkTime = ({ shift }: Guest, now: number): boolean =>
-  shift !== undefined && now >= shift.from && now < shift.until
-
-/**
- * By when somebody is to have got up from this seat, to be back in time for what
- * comes next on their day: the evening, going to bed, or an outing. Or their work
- * down there is over.
- */
-const latestIn = (
-  world: World,
-  guest: Guest,
-  { beside }: Seat,
-  now: number,
-  config: Config,
-): number => {
-  const { room, outing, trait, shift } = guest
-  if (room === null) return -Infinity
-  const { backBefore } = config.lobby
-  const evening =
-    dayOf(now, config) * MINUTES_PER_DAY + config.traits[trait].evening
-  const due = Math.min(evening, bedtimeOf(guest, config), outing?.at ?? evening)
-  const up = world.guestRooms[room].guestDestination
-  const latest =
-    due - backBefore - minutesToWalk(beside, up, config, paceOf(guest, config))
-  return Math.min(latest, shift?.until ?? latest)
-}
-
-/**
- * Whether somebody has the time to walk to this seat, and sit there for a while: or
- * for as long as they drink, if they fetch a coffee on the way.
- */
-const hasTimeFor = (
-  world: World,
-  guest: Guest,
-  seat: Seat,
-  now: number,
-  config: Config,
-  isForCoffee = false,
-): boolean => {
-  const takes = isForCoffee
-    ? minutesByMachine(world, guest, seat, config)
-    : minutesToWalk(guest.place, seat.beside, config, paceOf(guest, config))
-  const { lasts } = isForCoffee && !guest.shift ? config.coffee : config.lobby
-  const until = now + takes + lasts.from
-  return until <= latestIn(world, guest, seat, now, config)
-}
-
-/**
- * Whether somebody may leave their room for a while: they are up for the day, stay on, and neither wait for something there nor talk to anybody, also on
- * the phone.
- */
-const isFree = (
-  { players, leaks, phone }: Around,
-  guest: Guest,
-  now: number,
-  config: Config,
-): boolean => {
-  const { id, checksOut, decided, abed, wants } = guest
-  const today = dayOf(now, config)
-  const isCalling =
-    phone.rings?.by === id || players.some(({ talk }) => talk?.guest === id)
-  return (
-    today < checksOut &&
-    decided === today &&
-    !abed &&
-    !wants &&
-    !isCalling &&
-    !isKeptByLeak(leaks, guest)
-  )
-}
-
-/**
- * The seats for somebody that nobody sits in, or is on the way to. Those who work
- * need room for a laptop, which a chess table hasn't, and leave seats for others.
- */
-const seatsFor = (
-  { seats }: World,
-  { shift }: Guest,
-  guests: readonly Guest[],
-  { worksHere }: Config,
-): readonly Seat[] => {
-  const free = seats.filter(({ id }) => !guests.some(({ seat }) => seat === id))
-  if (!shift) return free
-  const others = guests.filter((each) => each.shift && each.seat !== undefined)
-  return others.length < worksHere.atOnce
-    ? free.filter(({ kind }) => kind !== "games")
-    : []
-}
 
 const withoutSeat = ({ seat: _, ...guest }: Guest): Guest => {
   void _
@@ -167,12 +66,10 @@ const setOff = (
 }
 
 /**
- * Somebody who is done with what they did in their room, and may go down next.
- * Whether they do, and to which seat, is only drawn if they can. Who is to work there
- * goes whenever they can, and not before. Who wants a coffee goes for that, also from
- * their desk. While somebody else does, they wait for it, but not with their work.
+ * Somebody in their room, who may go down or out of it next: see routine.ts. To which
+ * seat is only drawn if they go.
  */
-const mayGoDown = (
+const goOn = (
   world: World,
   around: Around,
   guest: Guest,
@@ -180,35 +77,11 @@ const mayGoDown = (
   config: Config,
   random: number,
 ): Drawn => {
-  const { doing, busyUntil } = guest
-  const isDone =
-    (doing === "reading" || doing === "working") &&
-    busyUntil !== undefined &&
-    now >= busyUntil
-  const wants = wantsCoffee(world, around, guest, now, config)
-  if (!isDone && !(wants && doing === "working")) return { guest, random }
-  if (!isFree(around, guest, now, config)) return { guest, random }
-  if (guest.shift && !isWorkTime(guest, now)) return { guest, random }
-  const free = seatsFor(world, guest, around.guests, config)
-  const forCoffee = free.filter(
-    (seat) => wants && hasTimeFor(world, guest, seat, now, config, true),
-  )
-  const isNext =
-    forCoffee.length > 0 && isMachineFree(world, around, guest, now, config)
-  if (!isNext && (!isDone || (forCoffee.length > 0 && !guest.shift)))
-    return { guest, random }
-  const seats = isNext
-    ? forCoffee
-    : free.filter((seat) => hasTimeFor(world, guest, seat, now, config))
-  if (seats.length === 0) return { guest, random }
-  let next = random
-  if (!guest.shift && !isNext) {
-    const chance = randomBelow(random, 100)
-    next = chance.random
-    if (chance.value >= config.lobby.percent) return { guest, random: next }
-  }
-  const drawn = randomBelow(next, seats.length)
-  const seat = seats[drawn.value]
+  const next = nextFor(world, around, guest, now, config)
+  if (next.does === "goesOut") return goForWalk(guest, now, config, random)
+  if (next.does !== "comesDown") return { guest, random }
+  const drawn = randomBelow(random, next.seats.length)
+  const seat = next.seats[drawn.value]
   return {
     guest: setOff(world, around, guest, seat, now, config),
     random: drawn.random,
@@ -303,7 +176,7 @@ export const stepSitting = (
     }
     return seat
       ? { guest: setOff(world, around, guest, seat, now, config), random }
-      : mayGoDown(world, around, guest, now, config, random)
+      : goOn(world, around, guest, now, config, random)
   }
   const { guests, random } = state.guests.reduce<Around>((around, guest) => {
     const next = stepOne(around, guest)

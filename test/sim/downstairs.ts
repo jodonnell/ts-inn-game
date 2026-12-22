@@ -4,21 +4,23 @@ import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import type { Place, World } from "@/src/sim/world"
 import { at, HOUR, minutesOf } from "./saturday"
-import { awakeSince, onlyResting, outOfBed } from "./tired"
+import { atEase, awakeSince, onlyResting, outOfBed } from "./tired"
 
 /*
  * Guests who are up on a quiet day, and may come down to sit in the lobby.
  */
 
 export const ROOM = "room-4"
+const { restless } = CONFIG
 /** Everyone who can goes down as soon as they have read for long enough. */
 export const EAGER: Config = {
   ...CONFIG,
-  lobby: { ...CONFIG.lobby, percent: 100 },
+  restless: { ...restless, goFrom: 0 },
 }
+/** Nobody ever wants to get out of their room. */
 export const NEVER: Config = {
   ...CONFIG,
-  lobby: { ...CONFIG.lobby, percent: 0 },
+  restless: { ...restless, goFrom: restless.full + 1 },
 }
 
 type Start = Readonly<{
@@ -31,7 +33,7 @@ type Start = Readonly<{
 }>
 /**
  * A morning in the manager's room, with these guests about to put down their phones,
- * who want no coffee.
+ * who want no coffee, and have been for their walk.
  */
 export const morning = ({
   rooms = [ROOM],
@@ -50,8 +52,9 @@ export const morning = ({
       return {
         ...{ ...rested, trait: "ordinary" },
         doing: "reading",
-        ...{ checksOut: 9, decided: 0, busyUntil: minutes },
+        ...{ checksOut: 9, decided: 0, busyUntil: minutes, walked: true },
         ...awakeSince(minutes - HOUR),
+        restless: { ...atEase.restless, at: minutes },
         ...change,
       }
     })

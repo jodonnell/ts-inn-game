@@ -80,7 +80,15 @@ it("says which version of saves it is, and where everybody is by their room", ()
   expect(state).toStrictEqual({
     ...there,
     players: apart.players.map(placed),
-    guests: apart.guests.map((guest) => butUsual(placed(guest), usualGuest)),
+    guests: apart.guests.map(({ tired, restless, craving, ...guest }) => ({
+      ...butUsual(placed(guest), usualGuest),
+      // All meters are in one row.
+      meters: [
+        ...[tired.level, tired.at, tired.rises, tired.falls],
+        ...[restless.level, restless.at, restless.rises],
+        ...(craving ? [craving.level, craving.at, craving.rises] : []),
+      ],
+    })),
     // Mud is in the room its middle is in, and so is what lies on a floor.
     mud: apart.mud.map((mud) => ({
       ...butUsual(mud, { ...CONFIG.mudPatch, work: 0 }),
@@ -365,8 +373,10 @@ it.each([
   43,
   // The last before they fetched coffee
   44,
+  // The last before they wanted to get out of their room
+  45,
 ])("refuses a save of version %i", (version) => {
-  expect(SAVE_VERSION).toBe(45)
+  expect(SAVE_VERSION).toBe(46)
   expect(readSave(saveWith({ version }))).toEqual({
     ok: false,
     problem: "older",
@@ -411,6 +421,18 @@ it.each<[string, object]>([
       },
     },
   ]),
+  ...[undefined, [], [0, 0, 60, 170], ["0", 0, 60, 170, 0, 0, 200]].map(
+    (meters): [string, object] => {
+      const { state } = JSON.parse(writeSave(game)) as {
+        state: { guests: readonly object[] }
+      }
+      const guests = state.guests.map((guest) => ({ ...guest, meters }))
+      return [
+        `guests whose meters are ${JSON.stringify(meters)}`,
+        { state: { ...state, guests } },
+      ]
+    },
+  ),
 ])("refuses a save with %s as damaged", (_, change) =>
   expect(readSave(saveWith(change))).toEqual({ ok: false, problem: "damaged" }),
 )

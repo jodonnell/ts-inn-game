@@ -5,6 +5,7 @@ import { walkTowards } from "./guests"
 import { ratesIn, traitsFor } from "./meters"
 import { soaked, trackMud } from "./mud"
 import { settleCravings } from "./coffee"
+import { settleRestless } from "./restless"
 import { isHereToParty, purposesFor, settleWork } from "./purposes"
 import { numberIn } from "./random"
 import type { GameState, Guest } from "./state"
@@ -12,7 +13,7 @@ import { roomAt, type Place, type World } from "./world"
 import { insideFrontDoor, turnAtDesk } from "./ways"
 
 /** A guest before it is drawn what they are like in secret. */
-type Someone = Omit<Guest, "trait" | "purpose" | "tired" | "alarm">
+type Someone = Omit<Guest, "trait" | "purpose" | "tired" | "alarm" | "restless">
 
 /** Those who have slept in their rooms all night, and still do. */
 const sleepersIn = ({ rooms, guestRooms }: World): readonly Someone[] =>
@@ -138,15 +139,18 @@ export const openingOf = (
     const level = isFalling ? draw(atStart) : tiredness.full
     const alarm = guest.checksOut * MINUTES_PER_DAY + draw(wakeToCheckOut)
     const tired = { level, at: startMinute, isFalling, ...rates }
+    // At a rate of their own, which is drawn last
+    const restless = { level: 0, at: startMinute, rises: 0 }
     return {
-      ...{ ...guest, trait, purpose, tired, alarm },
+      ...{ ...guest, trait, purpose, tired, alarm, restless },
       ...(hungover && { hungover }),
     }
   })
   const rained = soaked(config, random)
   const { guest, mud } = walkedIn(world, { ...dry, ...rained.soaked }, config)
   const settled = settleWork([guest, ...sleepers], rained.random, config)
-  return { ...settleCravings(settled.guests, settled.random, config), mud }
+  const thirsty = settleCravings(settled.guests, settled.random, config)
+  return { ...settleRestless(thirsty.guests, thirsty.random, config), mud }
 }
 
 /**

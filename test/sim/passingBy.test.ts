@@ -11,7 +11,7 @@ import { heardAt, isSaidBy } from "@/src/sim/talking"
 import { middleOf, roomAt, type Place } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 import { at, HOUR, until } from "./saturday"
-import { awakeSince, outOfBed } from "./tired"
+import { atEase, awakeSince, onlyResting, outOfBed } from "./tired"
 
 const ROOM = "room-3"
 const ID = "pat"
@@ -39,6 +39,12 @@ const isNear = (one: Place, other: Place, tiles = CONFIG.passTiles) =>
   roomAt(world, one) === roomAt(world, other) &&
   Math.hypot(one.x - other.x, one.y - other.y) <= tiles * CONFIG.unitsPerTile
 
+/** Somebody who gives no clue to what they are like: see clues.test.ts. */
+const withNothingOnTheirMind = ({ craving: _, ...guest }: Guest): Guest => {
+  void _
+  return { ...outOfBed(onlyResting(guest)), ...atEase, trait: "ordinary" }
+}
+
 /** One guest alone in the inn, about to set off from their room with this plan. */
 const settingOff = (
   plan: Guest["plan"],
@@ -50,7 +56,7 @@ const settingOff = (
   )!
   void _
   const guest: Guest = {
-    ...{ ...outOfBed(sleeper), id: ID, plan },
+    ...{ ...withNothingOnTheirMind(sleeper), id: ID, plan },
     place: world.guestRooms[ROOM].guestDestination,
     ...awakeSince(9 * HOUR),
     ...change,

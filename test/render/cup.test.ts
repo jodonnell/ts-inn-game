@@ -184,14 +184,17 @@ describe("the hand that holds it", () => {
   }
   type Moves = ReturnType<typeof movesIn>
   const most = (moves: Moves) => Math.max(...moves.map(({ far }) => far))
-  /** Those of who gets up from their seat, but for as they begin to walk. */
-  const gettingUp = (moves: Moves) =>
-    moves.filter(({ state }) => {
+  /** Those of who gets up from their seat, and begins to walk. */
+  const gettingUp = (moves: Moves) => {
+    const isGettingUp = ({ state }: Moves[number]) => {
       const { plan, doing } = guestIn(state)
-      return (
-        plan === "goUp" && isRising(doing) && doing.rises < CONFIG.riseSteps - 1
-      )
-    })
+      return plan === "goUp" && isRising(doing)
+    }
+    const last = moves.findLastIndex(isGettingUp)
+    return moves.filter(
+      (move, i) => isGettingUp(move) || (i > last && i <= last + 5 * PICTURES),
+    )
+  }
 
   const seats = world.seats.filter(({ id }) => id.endsWith("1"))
   const armchair = seats.find(({ kind }) => kind !== "games")!
@@ -240,8 +243,14 @@ describe("the hand that holds it", () => {
     if (change === works) return
     // As those get up who had none
     const sober = from(begin({ craving: undefined }), planIs("goUp"), EAGER)
-    const usual = most(gettingUp(movesIn(andOn(sober.slice(-100)))))
+    const risen = movesIn(andOn(sober.slice(-100)))
+    const usual = most(gettingUp(risen))
     expect(most(rises)).toBeLessThan(1.1 * Math.max(usual, sips))
+    // No more than an arm swings as they walk on
+    const walks = risen.filter(
+      ({ state }) => planIs("goUp")(state) && !isRising(guestIn(state).doing),
+    )
+    expect(usual).toBeLessThan(1.1 * most(walks.slice(5 * PICTURES)))
   })
 })
 

@@ -752,3 +752,14 @@ The plan is `list4.md`.
 - (5) Who goes out has their coffee before, if there is time. Nobody takes one along. Default: so.
 - (5) As a guest stands up from a seat, their hand hops a little in the last picture. Default: smooth it with item 6.
 - (5) SAVE_VERSION 45 and VERSION 56. The longest code of 30 games is 1720 characters, of 1800. Default: so.
+- (6) Who is here to rest goes for a walk nearly every day, for 1 to 3 hours, rather than on half of the days. Default: so.
+- (6) From 8 AM to 9 PM on the first Friday somebody is in the lobby half of the time, and two or more a tenth. On Saturday most
+  check out, so it is empty for nine tenths until new guests come. Default: so.
+- (6) Early birds don't come down once their evening begins, and spend up to 4 and a half hours in their room before bed.
+  Default: so.
+- (6) About every other remark in passing is a clue to what somebody is like. Unhappy guests give none. Default: so.
+- (6) If nobody fills the coffee machine, who wants a coffee keeps coming down for one rather than going for a walk.
+  Default: so.
+- (6) A guest walked in on just as they set off keeps their seat for as long as the player stays in their room. Default: later.
+- (6) SAVE_VERSION 46 and VERSION 57. The longest code of 30 games is 1772 characters of a goal of 1800, so what guests save next
+  needs room made for it. Default: so.

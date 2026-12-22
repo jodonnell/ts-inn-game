@@ -148,6 +148,8 @@ type Member = {
   isWalking: boolean
   /** They are in bed or on a chair, or get up, with no key in their hands. */
   isLying: boolean
+  /** How they were drawn then. */
+  lying: Stance | undefined
   /** They sit in the lobby, and have sat down. */
   isSeated: boolean
   /** They sit at their desk, and have sat down. */
@@ -369,6 +371,7 @@ export const createCrowd = (
     const member: Member = {
       ...{ look, figure, actor: createActor(), seen, walked: 0 },
       ...{ isWalking: false, isLying: false, isKeyOut: false },
+      lying: undefined,
       ...{ isWorking: false, isSeated: false },
       isUnderQuilt: false,
       ...{
@@ -712,6 +715,8 @@ export const createCrowd = (
     // The way of who is ahead of the rest is always that of one step.
     const steps = ownWay ? 1 : Math.max(1, current.step - frame.previous.step)
     const speed = speedOf(person, (step * config.unitsPerTile) / steps)
+    const isUp = who.kind === "guest" && !isOffFeet(person as Guest)
+    const gotUpFrom = isUp ? member.lying : undefined
     // The two who talk take turns.
     const beat = who.kind === "guest" ? TURN_SECONDS / 2 : 0
     const stance = member.actor.act(
@@ -723,7 +728,7 @@ export const createCrowd = (
         carrying: (holdsKey && member.isKeyOut) || holds !== null ? hand : null,
         walked,
         pace: (speed * config.stepsPerSecond) / config.unitsPerTile,
-        ...{ beat, job, reach },
+        ...{ beat, job, reach, gotUpFrom },
       },
       seconds,
       reducedMotion,
@@ -764,6 +769,7 @@ export const createCrowd = (
         : calm
     if (!calm) member.anger = 0
     member.isLying = Boolean(lying)
+    member.lying = lying?.stance
     member.lay = lying?.turn ?? 0
     member.isUnderQuilt =
       Boolean(down) && !isDesk && !seat && Math.min(share, 1 - risen) >= COVERED

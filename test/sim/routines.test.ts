@@ -324,21 +324,29 @@ describe("who is here to party", () => {
 })
 
 describe("who only rests", () => {
-  it("goes out for a short while by day, on about half of the days", () => {
-    const mornings = Array.from({ length: 80 }, (_, seed) => {
+  it("goes out for a short while by day once they want to, not at a time set as they get up", () => {
+    const left: number[] = []
+    for (const seed of [0, 1, 2, 3, 4, 5]) {
       const rested = only(longStay(seed), "rest", asleepUntil(8 * HOUR))
-      return tick(world, at(rested, 8 * HOUR + 1), {}).guests[0]
-    })
-    expect(mornings.some(({ abed }) => abed)).toBe(false)
-    const all = mornings.flatMap(({ outing }) => outing ?? [])
-    expect(all.length / mornings.length).toBeGreaterThan(0.3)
-    expect(all.length / mornings.length).toBeLessThan(0.7)
-    for (const { at: goes, lasts } of all) {
-      expect(lasts).toBeGreaterThanOrEqual(HOUR)
-      expect(lasts).toBeLessThan(3 * HOUR)
-      expect(goes).toBeGreaterThan(9 * HOUR)
-      expect(goes).toBeLessThan(15 * HOUR)
+      const day = until(
+        world,
+        at(rested, 8 * HOUR + 1),
+        (state) => minutesOf(state) >= 19 * HOUR,
+      )
+      expect(day[1].guests[0]).toMatchObject({ decided: 0, plan: "stay" })
+      expect(day[1].guests[0].outing).toBeUndefined()
+      const [gone, back] = ["goOut", "comeBack"].map((plan) =>
+        timesOf(day, ({ guests: [guest] }) => guest.plan === plan),
+      )
+      // Once a day at most
+      expect([gone.length, back.length]).toEqual([1, 1])
+      left.push(...gone)
+      expect(gone[0]).toBeGreaterThan(9 * HOUR)
+      expect(gone[0]).toBeLessThan(15 * HOUR)
+      expect(back[0] - gone[0]).toBeGreaterThanOrEqual(HOUR)
+      expect(back[0] - gone[0]).toBeLessThan(4 * HOUR)
     }
+    expect(new Set(left.map(Math.floor)).size).toBeGreaterThan(3)
   })
 })
 
@@ -659,20 +667,21 @@ describe("what a guest decides for a day", () => {
   })
 
   it("is open until they are up, if they are off to bed as it begins", () => {
-    const went = SEEDS.filter((seed) =>
-      guestsOf(lateToBed("rest", 1, seed)).some(({ plan }) => plan === "out"),
-    )
-    expect(went.length).toBeGreaterThan(SEEDS.length * 0.2)
-    expect(went.length).toBeLessThan(SEEDS.length * 0.8)
+    for (const seed of SEEDS.slice(0, 5)) {
+      const guests = guestsOf(lateToBed("vacation", 1, seed))
+      for (const { abed, outing } of guests)
+        if (abed) expect(outing).toBeUndefined()
+      expect(guests.some(({ plan }) => plan === "out")).toBe(true)
+    }
     // Who works has slept enough by their alarm.
     const monday = guestsOf(lateToBed("work", 3, 1))
     expect(monday.some(({ plan }) => plan === "out")).toBe(true)
   })
 
-  /** A guest who rests here, asleep until 11 AM, who has decided for the day. */
+  /** A guest on vacation, asleep until 11 AM, who has decided for the day. */
   const sleepsIn = (change: Partial<Guest>, seed = 2) =>
     at(
-      only(longStay(seed), "rest", {
+      only(longStay(seed), "vacation", {
         ...{ ...asleepUntil(DAY + 11 * HOUR), decided: 1, ...change },
       }),
       DAY + 9 * HOUR,
@@ -694,24 +703,28 @@ describe("what a guest decides for a day", () => {
     }
   })
 
-  it("is made good late if they slept past it, unless it is too late", () => {
-    const outing = { at: DAY + 10 * HOUR, lasts: 2 * HOUR }
+  it("is made good late if they slept past it, and they are back as they would be, unless it is too late", () => {
+    const outing = { at: DAY + 10 * HOUR, lasts: 5 * HOUR }
     const isGone = ({ guests: [{ plan }] }: GameState) => plan === "out"
-    const gone = until(world, sleepsIn({ outing }), isGone, {
+    const trip = until(world, sleepsIn({ outing }), isGone, {
       latest: DAY + 13 * HOUR,
-    }).at(-1)!
+    })
+    const gone = trip.at(-1)!
+    const [left] = timesOf(trip, ({ guests: [{ plan }] }) => plan === "goOut")
+    const walk = minutesOf(gone) - left
     expect(minutesOf(gone)).toBeGreaterThan(DAY + 11 * HOUR)
     expect(minutesOf(gone)).toBeLessThan(DAY + 12 * HOUR)
     const { busyUntil } = tick(world, gone, {}).guests[0]
-    expect(busyUntil! - minutesOf(gone)).toBeCloseTo(outing.lasts, -1)
+    const late = Math.abs(busyUntil! - (outing.at + walk + outing.lasts))
+    expect(late).toBeLessThanOrEqual(CONFIG.outings.again + 5)
 
-    const late = purposes.rest.atLatest
-    const slept = asleepUntil(DAY + late + 5)
+    const { atLatest } = purposes.vacation
+    const slept = asleepUntil(DAY + atLatest + 5)
     const evening = until(
       world,
       sleepsIn({ outing, ...slept }),
-      (state) => minutesOf(state) >= DAY + late + HOUR,
-      { latest: DAY + late + 2 * HOUR },
+      (state) => minutesOf(state) >= DAY + atLatest + HOUR,
+      { latest: DAY + atLatest + 2 * HOUR },
     )
     // They may come down to the lobby.
     for (const guest of guestsOf(evening)) expect(isOnOuting(guest)).toBe(false)

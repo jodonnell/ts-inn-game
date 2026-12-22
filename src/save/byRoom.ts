@@ -1,4 +1,4 @@
-import { isOffFeet } from "@/src/sim/beds"
+import { isAsleep, isOffFeet } from "@/src/sim/beds"
 import { isMudPatch } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { thingOf } from "@/src/sim/litter"
@@ -101,6 +101,44 @@ const butUsual = <T extends object>(each: T, usual: Partial<T>): Partial<T> => {
 }
 
 /**
+ * How tired a guest is, how much they want to get out, and how much a coffee if they
+ * drink any, as only the numbers one after another: that keeps codes short too.
+ */
+const withMetersInARow = <T extends Pick<Guest, "tired" | "restless">>({
+  tired,
+  restless,
+  craving,
+  ...guest
+}: T & Pick<Guest, "craving">) => ({
+  ...guest,
+  meters: [
+    ...[tired.level, tired.at, tired.rises, tired.falls],
+    ...[restless, craving].flatMap((each) =>
+      each ? [each.level, each.at, each.rises] : [],
+    ),
+  ],
+})
+
+type Rowed = Pick<Guest, "doing"> & Readonly<{ meters: readonly unknown[] }>
+/** The same guest with each by its name. It throws if there are too few or too many. */
+const withMetersNamed = <T extends Rowed>({ meters, ...guest }: T) => {
+  if (meters.length !== 7 && meters.length !== 10)
+    throw new Error(`No meters: ${meters.length}`)
+  const [level, at, rises, falls] = meters
+  const from = (first: number) => ({
+    ...{ level: meters[first], at: meters[first + 1] },
+    rises: meters[first + 2],
+  })
+  return {
+    ...guest,
+    // Who is asleep gets less tired.
+    tired: { level, at, isFalling: isAsleep(guest), rises, falls },
+    restless: from(4),
+    ...(meters.length === 10 && { craving: from(7) }),
+  }
+}
+
+/**
  * Everybody's place, all mud's and all that lies on a floor, by their room, as
  * a save keeps them.
  */
@@ -111,7 +149,7 @@ export const placedByRoom = (world: World, state: GameState) => ({
     place: byRoom(world, player.place),
   })),
   guests: state.guests.map((guest) => ({
-    ...butUsual(guest, USUAL_GUEST),
+    ...butUsual(withMetersInARow(guest), USUAL_GUEST),
     place: byRoom(world, guest.place),
   })),
   // Mud is in the room its middle is in.
@@ -256,15 +294,13 @@ export const placedInInn =
       // Those of this inn: a new one is shut, and one there is no more is gone.
       doors,
       players: (state.players as readonly Placed[]).map(withPlace),
-      guests: (state.guests as readonly (Placed & Pick<Guest, "doing">)[]).map(
-        (saved) => {
-          const each = { ...USUAL_GUEST, ...saved }
-          // Nobody can stand there.
-          return isOffFeet(each)
-            ? { ...each, place: inInn(world, each.place) }
-            : withPlace(each)
-        },
-      ),
+      guests: (state.guests as readonly (Placed & Rowed)[]).map((saved) => {
+        const each = { ...USUAL_GUEST, ...withMetersNamed(saved) }
+        // Nobody can stand there.
+        return isOffFeet(each)
+          ? { ...each, place: inInn(world, each.place) }
+          : withPlace(each)
+      }),
       mud: (state.mud as readonly RoomPlace[]).flatMap((each) => {
         const placed = inInn(world, { ...USUAL_MUD, ...each })
         return isOnNothing(world, each.room, placed) ? [] : [placed]

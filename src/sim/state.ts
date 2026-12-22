@@ -209,6 +209,11 @@ export type Guest = Readonly<{
    */
   craving?: Craving
   /**
+   * How much they want to get out of their room: see restless.ts. It rises while they
+   * are up in it, and falls while they aren't.
+   */
+  restless: Craving
+  /**
    * Until when there is any in the cup in their hand, in minutes since the game's
    * first midnight. It is missing if they have none.
    */
@@ -314,6 +319,8 @@ export type Guest = Readonly<{
    * once they are out.
    */
   outing?: Outing
+  /** They have been for a walk on the day they decided for. It is missing otherwise. */
+  walked?: true
   /**
    * Their work in the lobby on that day, also during their breaks. It is missing
    * until they have decided on it, and once they are back in their room after it.

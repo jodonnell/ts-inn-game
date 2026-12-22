@@ -51,8 +51,6 @@ export type Trait = Readonly<{
  * midnight, and those of the night after are more than a day.
  */
 export type Purpose = Readonly<{
-  /** How likely they are to go out on a day, in percent. */
-  percent: number
   /** When they are out of the front door. Who gets up too late for that goes at once, */
   leaves: TimeRange
   /** but nobody from this time on, as it isn't worth it any more. */
@@ -63,7 +61,7 @@ export type Purpose = Readonly<{
    */
   onWeekdays?: true
 }> &
-  // Until when they are gone, or for how long
+  // Until when they are gone, or for how long: then they go when they feel like it
   (
     | Readonly<{ until: TimeRange; lasts?: undefined }>
     | Readonly<{ lasts: TimeRange; until?: undefined }>
@@ -140,6 +138,15 @@ export type Config = Readonly<{
   callTiles: number
   /** How near a player a guest passes by to say something to them, in tiles. */
   passTiles: number
+  /** When what they say in passing may be a clue to what they are like: see clues.ts. */
+  clues: Readonly<{
+    /** Up to when it is early, and from when on it is late, in minutes after midnight, */
+    earlyUntil: number
+    lateFrom: number
+    /** how tired they are to say so, and how much they want to get out of their room. */
+    tiredFrom: number
+    coopedFrom: number
+  }>
   /**
    * How likely noise in the room of someone asleep is to wake them, in percent: a
    * player who opens or shuts a door of it, or runs there, for each step of that.
@@ -215,10 +222,23 @@ export type Config = Readonly<{
     /** Who can't go yet for a leak sees again after so many minutes. */
     again: number
   }>
+  /** How much guests want to get out of their room, from 0 to `full`: see restless.ts. */
+  restless: Readonly<{
+    /** They drop what they do for it once they want it this much, */
+    full: number
+    /** and go as soon as they are done with it from this on. */
+    goFrom: number
+    /** By how much it rises each minute, for each guest at a rate of their own, */
+    rises: TimeRange
+    /** how much more at some times of the day, in minutes after midnight, */
+    byDay: TimeRange & Readonly<{ adds: number }>
+    /** on top of which that of the evening comes, */
+    evening: TimeRange & Readonly<{ adds: number }>
+    /** and by how much it falls while they aren't in it. */
+    falls: number
+  }>
   /** When guests come down to sit in the lobby for a while: see sitting.ts. */
   lobby: Readonly<{
-    /** How likely it is as they are done with something in their room, in percent. */
-    percent: number
     /** For how many minutes they sit there. */
     lasts: TimeRange
     /** They are back so many minutes before their evening, or before they go out. */
@@ -575,6 +595,11 @@ export const CONFIG: Config = {
   callTiles: 6,
   // Near enough to be heard well, and read before they are gone
   passTiles: 4,
+  // 10 AM and 9 PM. By day nobody is this tired who has slept well.
+  clues: {
+    ...{ earlyUntil: 10 * 60, lateFrom: 21 * 60 },
+    ...{ tiredFrom: 80_000, coopedFrom: 70_000 },
+  },
   // Going in and shutting the door wakes them about every other time. Running is
   // as loud as a door for each second of it: 33% as well.
   noise: { door: 33, runStep: 2 },
@@ -605,25 +630,25 @@ export const CONFIG: Config = {
   purposes: {
     // Out from 8:15 to 8:45 AM, and at the front door from about 6:10 PM to 7
     work: {
-      ...{ percent: 100, onWeekdays: true, atLatest: 14 * 60 },
+      ...{ onWeekdays: true, atLatest: 14 * 60 },
       leaves: { from: 8 * 60 + 15, to: 8 * 60 + 45 },
       until: { from: 18 * 60 + 5, to: 18 * 60 + 50 },
     },
     // From 9 to 11:30 AM, until 7 to 10 PM
     vacation: {
-      ...{ percent: 100, atLatest: 15 * 60 },
+      atLatest: 15 * 60,
       leaves: { from: 9 * 60, to: 11 * 60 + 30 },
       until: { from: 19 * 60, to: 22 * 60 },
     },
     // From 8 to 10 PM, and at the front door from about 1 to 3 AM
     party: {
-      ...{ percent: 100, atLatest: 23 * 60 },
+      atLatest: 23 * 60,
       leaves: { from: 20 * 60, to: 22 * 60 },
       until: { from: 25 * 60, to: 26 * 60 + 50 },
     },
-    // On about half of the days, for 1 to 3 hours
+    // Once a day at most, for 1 to 3 hours
     rest: {
-      ...{ percent: 50, atLatest: 17 * 60 },
+      atLatest: 17 * 60,
       leaves: { from: 10 * 60, to: 15 * 60 },
       lasts: { from: 60, to: 3 * 60 },
     },
@@ -632,7 +657,7 @@ export const CONFIG: Config = {
   worksHere: {
     percent: 50,
     hours: {
-      ...{ percent: 100, atLatest: 14 * 60 },
+      atLatest: 14 * 60,
       leaves: { from: 8 * 60 + 30, to: 9 * 60 + 30 },
       until: { from: 16 * 60, to: 18 * 60 },
     },
@@ -662,8 +687,16 @@ export const CONFIG: Config = {
   },
   // The way back to the furthest room takes 45 minutes of the 90.
   outings: { homeBefore: 90, atLeast: 60, again: 15 },
-  // Two or three times on a day in, for 19 to 56 seconds
-  lobby: { percent: 40, lasts: { from: 30, to: 90 }, backBefore: 15 },
+  // 1000 to a percent. By day they go after 90 to 140 minutes, and after 3 hours at the
+  // latest. From 6 to 9 PM it is about an hour. An hour away from it is enough.
+  restless: {
+    ...{ full: 100_000, goFrom: 80_000, rises: { from: 180, to: 480 } },
+    byDay: { from: 7 * 60, to: 21 * 60, adds: 400 },
+    evening: { from: 18 * 60, to: 21 * 60, adds: 500 },
+    falls: 1_500,
+  },
+  // For 19 to 56 seconds
+  lobby: { lasts: { from: 30, to: 90 }, backBefore: 15 },
   // 1000 to a percent. After a cup they want another in 6 to 12 hours, and any
   // morning. Who found none looks again after about an hour or more.
   coffee: {

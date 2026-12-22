@@ -48,8 +48,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   and the money there. Nobody pays before that, and each pays once. The bed is to be made as soon as they go down.
   On other days they may go out (`outings.ts`), decided once for each day (`decided`), as they get up or as it begins. When goes by
   what they are here for, their `purpose` (`purposes.ts`): who works leaves by an alarm before 9 AM on weekdays and is back
-  after 6 PM, who is on vacation is gone for most of the day, and who only rests for a short while on some days. They are
-  back well before bed. Who is here to party goes out in the evening, also on the day they came, and comes back late at
+  after 6 PM, and who is on vacation is gone for most of the day. They are back well before bed. Who only rests plans
+  nothing, but goes for a walk of an hour to three, once a day at most (`walked`), when they want to get out. Who is here to party goes out in the evening, also on the day they came, and comes back late at
   night. Then they are `hungover` until the afternoon (`hangovers.ts`): they sleep in, walk slowly, and mind being woken
   or walked in on more than others (`wantedQuiet`).
   From the front door to their room they are `tipsy` and sing out loud (`singing.ts`), a bit slower than others. Each
@@ -95,13 +95,19 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   none for hours, and are a little less tired. Who finds none says so, and minds once a stay (`noCoffee`). With a
   hangover they come down for this alone. On the first day nobody goes until a while after players have closed the report
   (`holdOff`).
+  What somebody up in their room does next is worked out in one place, `nextFor` in `routine.ts`: first what is due or
+  keeps them there, then bed once they are tired enough, then what they want the most if they want it enough, a coffee or
+  to get out, and else to go on reading and working by turns. To get out is a walk for who can go on one, and otherwise
+  a seat in the lobby.
   What goes on inside them is kept in meters (`meters.ts`): how high one was at some time, which way it goes since, and
   the guest's own rates for that, drawn once. So the state only changes as it turns. How much they want a coffee
   (`craving`) only rises, until they have one, and who drinks none has no such meter. It is as secret as the trait below.
-  The other is how tired they are (`tired`). It rises while they are awake, faster from the evening of their `trait` on,
+  How much they want to get out of their room (`restless`, in `restless.ts`) rises while they are up in it, faster by day
+  and most in the evening, and falls while they are anywhere else. The third is how tired they are (`tired`). It rises while they are awake, faster from the evening of their `trait` on,
   and falls while they sleep. They go to bed once it is high enough, get up once it is low enough, and then decide on
   their day. The
-  trait (early bird, ordinary, night owl or party animal) is a secret, which nothing drawn, said or shown may ask for.
+  trait (early bird, ordinary, night owl or party animal) is a secret, which nothing drawn, said or shown may ask for,
+  but for the clues below.
   Who has gone to sleep is `abed` until they are up for the day, so that whoever was woken lies down again, unless they
   are nearly rested. An `alarm` has a guest up by some minute however tired, now for whoever checks out.
   Who works has one too, which rings once a day; who has only just gone to bed sleeps through it, and stays in. The walk-in
@@ -126,7 +132,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   That ends the talk at once, for the player to be free, and the guest replies by themselves.
   Until then no noise wakes them and nobody disturbs them.
   A guest on their way through the inn who comes near a player says something that fits how they feel, or hums a tune
-  (`passingBy.ts`), once on each walk and without stopping.
+  (`passingBy.ts`), once on each walk and without stopping. About every other time it is a clue instead to their trait, to
+  what they are here for, or to what they want now (`clues.ts`), which never names it. Who is unhappy gives none.
   By day one who is up in their room may ring the phone at the front desk (`phone.ts`). Whoever takes the call is told
   what they want, which the guest keeps as `wants` until somebody brings it or they go down to check out. If nobody
   does, or hangs up before that, they try again a few times that day. It has random numbers of its own, so calls
@@ -190,7 +197,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   no longer in its room, or under furniture, is dropped. Nothing else is moved.
 - What is put away is left out of a save, which keeps save codes short: what a save doesn't have is where it belongs.
   So are bags and towels while there are none about, shut doors, and what is as usual for guests and mud (`USUAL_GUEST`
-  and `USUAL_MUD`).
+  and `USUAL_MUD`). The meters of a guest are only a row of numbers there (`meters`).
 
 ## Drawing and words: `src/render/` and `src/ui/`
 

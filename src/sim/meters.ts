@@ -7,8 +7,9 @@ import { shared } from "./shared"
 import type { GameState, Guest } from "./state"
 
 /*
- * What goes on inside guests, which players never see a number of: how tired they
- * are. It rises while they are awake, faster from the evening of their trait on,
+ * What goes on inside guests, which players never see a number of. How much they want
+ * a coffee is in coffee.ts, and how much to get out of their room in restless.ts. Here
+ * is how tired they are. It rises while they are awake, faster from the evening of their trait on,
  * and falls while they sleep, at rates of their own. By day it stays a little below
  * what sends them to bed, so that even after a short night they get through it. So
  * each goes to bed and gets up at hours that fit them, a little different each day.
@@ -60,25 +61,33 @@ type Someone = Pick<Guest, "trait" | "tired">
 type Sleeper = Someone & Pick<Guest, "hungover">
 
 /**
- * How many of the whole minutes between two times are in somebody's evening,
- * which goes on until the next day begins.
+ * How many of the whole minutes between two times are within this part of a day, given
+ * in minutes after its midnight. It may go on past the next one.
  */
-const eveningMinutes = (
-  { trait }: Someone,
+export const minutesWithin = (
+  part: TimeRange,
   from: number,
   to: number,
-  { traits, newDay }: Config,
 ): number => {
   let minutes = 0
   const first = Math.floor(from / MINUTES_PER_DAY) - 1
   for (let day = first; day * MINUTES_PER_DAY < to; day += 1) {
     const midnight = day * MINUTES_PER_DAY
-    const begins = Math.max(from, midnight + traits[trait].evening)
-    const ends = Math.min(to, midnight + MINUTES_PER_DAY + newDay)
+    const begins = Math.max(from, midnight + part.from)
+    const ends = Math.min(to, midnight + part.to)
     minutes += Math.max(0, ends - begins)
   }
   return minutes
 }
+
+/** Somebody's evening, which goes on until the next day begins. */
+const eveningOf = (
+  { trait }: Someone,
+  { traits, newDay }: Config,
+): TimeRange => ({
+  from: traits[trait].evening,
+  to: MINUTES_PER_DAY + newDay,
+})
 
 /** How tired somebody is, if they go on as they are: asleep, or awake. */
 export const tirednessAt = (
@@ -89,7 +98,9 @@ export const tirednessAt = (
   const { tired } = guest
   const { full, byDay, evening } = config.tiredness
   if (tired.isFalling) return levelAt(tired, now, full)
-  const minutes = eveningMinutes(guest, tired.at, Math.floor(now), config)
+  const minutes = minutesWithin(
+    ...([eveningOf(guest, config), tired.at, Math.floor(now)] as const),
+  )
   const day = levelAt(tired, now - minutes, Math.max(tired.level, byDay))
   return Math.min(full, day + (tired.rises + evening) * minutes)
 }

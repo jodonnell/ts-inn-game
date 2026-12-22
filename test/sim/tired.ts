@@ -41,6 +41,11 @@ export const awakeSince = (minutes: number): Pick<Guest, "tired"> => ({
   },
 })
 
+/** Somebody who doesn't want to get out of their room yet. */
+export const atEase: Pick<Guest, "restless"> = {
+  restless: { level: 0, at: 0, rises: CONFIG.restless.rises.from },
+}
+
 /** Somebody who hasn't slept for so long that they couldn't be more tired. */
 export const wornOut: Pick<Guest, "tired"> = {
   tired: { level: full, at: 0, isFalling: false, ...RATES },

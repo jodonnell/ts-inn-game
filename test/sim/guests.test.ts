@@ -21,7 +21,7 @@ import { lyingOnly } from "./lying"
 // One room between the desk and all others, for steps that are easy to count
 import { innBefore as innWorld } from "./oldHallway"
 import { inRoom, isInBedOf } from "../places"
-import { wornOut } from "./tired"
+import { atEase, wornOut } from "./tired"
 
 const { desk, guestRooms } = innWorld
 const { "room-3": one, "room-1": two } = guestRooms
@@ -32,7 +32,7 @@ const gus: Guest = {
   personality: "ordinary",
   cameOn: 0,
   checksOut: 1,
-  ...{ trait: "ordinary", purpose: "rest", ...wornOut },
+  ...{ trait: "ordinary", purpose: "rest", ...wornOut, ...atEase },
   place: desk,
   plan: "walk",
   room: "room-3",
@@ -190,6 +190,12 @@ describe("a guest inspecting their room", () => {
     place: two.guestDestination,
     plan: "inspect",
   }
+  const settled: Guest = {
+    ...looking,
+    plan: "stay",
+    // From now on they are in there.
+    restless: { ...gus.restless, at: expect.any(Number) as number },
+  }
 
   it("stays if it is ready, whatever the other room needs", () => {
     const lying = rooms["room-1"].litter.map(({ id }) => id)
@@ -239,14 +245,14 @@ describe("a guest inspecting their room", () => {
     ])
     // But they settle in if it is put right in time.
     const late = { ...after(71, gameOf([looking], madeUp(wrong))), ...madeUp() }
-    expect(after(1, late).guests[0]).toStrictEqual({ ...looking, plan: "stay" })
+    expect(after(1, late).guests[0]).toStrictEqual(settled)
   })
 
   it("stays if it is made up within those seconds", () => {
     const start = gameOf([looking])
     const late = { ...after(71, start), ...madeUp() }
     expect(late.guests[0].plan).toBe("inspect")
-    expect(after(1, late).guests[0]).toStrictEqual({ ...looking, plan: "stay" })
+    expect(after(1, late).guests[0]).toStrictEqual(settled)
     expect(after(300, late).guests[0].plan).toBe("stay")
   })
 
@@ -574,6 +580,10 @@ describe("a guest moved to another room", () => {
       tired: {
         ...{ ...gus.tired, isFalling: true },
         at: expect.any(Number) as unknown,
+      },
+      restless: {
+        ...{ at: expect.any(Number) as unknown, rises: gus.restless.rises },
+        level: expect.any(Number) as unknown,
       },
     })
   })

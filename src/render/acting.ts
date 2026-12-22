@@ -14,7 +14,8 @@ import { strideOf, walkAt } from "./stride"
 
 /*
  * How people go from one pose to another. Poses run into one another, but
- * walking drops them at once: nobody waits for a movement.
+ * walking drops them at once: nobody waits for a movement. Only who gets up walks
+ * already as they do, and goes on from there.
  */
 
 /** A key is held up beside the head, clear of the body, for everyone to see. */
@@ -115,6 +116,8 @@ export type Doing = Readonly<{
   job: NonNullable<Moment["job"]> | null
   /** They only reach out while they stand. */
   reach: Reach | null
+  /** How they were in the picture before, if they got up in it from a bed or a seat. */
+  gotUpFrom?: Stance
 }>
 
 /** How many seconds it takes to go into another pose, and to get going. */
@@ -138,6 +141,10 @@ export const createActor = (): Actor => {
   let from = standing()
   let shown = from
   let last = -Infinity
+  /** How many seconds they take to get going. */
+  let starts = GET_GOING
+  /** When they last got up from a bed or a seat. */
+  let upSince = -Infinity
   /** How far they had walked by the last picture, in tiles. */
   let before = 0
   /**
@@ -153,15 +160,20 @@ export const createActor = (): Actor => {
     act(doing, seconds, isCalm) {
       const { pose, carrying, isWalking, walked, pace, beat, job, reach } =
         doing
+      const { gotUpFrom } = doing
       const isFirst = now === undefined
       // It can jump, as when another window's game is picked up again.
       const passed = isFirst || seconds < last ? Infinity : seconds - last
       const doingNow = isWalking ? "walk" : pose
-      if (doingNow !== now) {
+      if (gotUpFrom || doingNow !== now) {
+        // They may stand for a moment before they walk on.
+        const isUp = gotUpFrom || seconds - upSince < SETTLE
         since = last
-        from = isWalking ? standing() : shown
+        starts = isUp ? SETTLE : GET_GOING
+        from = gotUpFrom ?? (isWalking && !isUp ? standing() : shown)
         now = doingNow
       }
+      if (gotUpFrom) upSince = seconds
       if (passed === Infinity) since = -Infinity
       last = seconds
       const share = (time: number) => smooth((seconds - since) / time)
@@ -177,7 +189,7 @@ export const createActor = (): Actor => {
         strides += come / strideOf(going)
         const walk = walkAt(strides, going, isCalm)
         // Feet are right from the first step.
-        shown = { ...mix(from, walk, share(GET_GOING)), legs: walk.legs }
+        shown = { ...mix(from, walk, share(starts)), legs: walk.legs }
       } else {
         strides = 0
         const moment = { seconds: seconds + beat, isCalm, job }

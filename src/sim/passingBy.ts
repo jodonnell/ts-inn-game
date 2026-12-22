@@ -1,3 +1,5 @@
+import { minutesAt, playStepAt } from "./clock"
+import { CLUES, cluesOf } from "./clues"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import { isOut } from "./outings"
@@ -17,9 +19,10 @@ import { roomAt, type Place, type World } from "./world"
 
 /*
  * A guest on their way through the inn who passes by a player says something that
- * fits how they feel about it, or hums a tune, without stopping for it. They do
- * once on each walk, so nobody hears it again and again. Who is drunk sings
- * instead: see singing.ts.
+ * fits how they feel about it, or hums a tune, without stopping for it. About every
+ * other time it is a clue to what they are like instead, unless they are unhappy here:
+ * see clues.ts. They do once on each walk, so nobody hears it again and again. Who is
+ * drunk sings instead: see singing.ts.
  */
 
 /** What guests say in passing, by how they feel. */
@@ -29,7 +32,10 @@ export const REMARKS = {
   unhappy: ["isMiserable", "regretsComing", "longsToLeave"],
 } as const satisfies Record<ReturnType<typeof feelingOf>, readonly LineId[]>
 
-const LINES: readonly LineId[] = Object.values(REMARKS).flat()
+const LINES: readonly LineId[] = [
+  ...Object.values(REMARKS),
+  ...Object.values(CLUES),
+].flat()
 export const isRemark = (line: LineId): boolean => LINES.includes(line)
 
 /** Whether a guest is on a walk through the inn on which they may say something. */
@@ -43,7 +49,10 @@ export const isOnAWalk = ({ plan }: Pick<Guest, "plan">): boolean =>
   plan === "goUp" ||
   plan === "leave"
 
-type Around = Pick<GameState, "step" | "players" | "guests" | "doors">
+type Around = Pick<
+  GameState,
+  "step" | "playFrom" | "players" | "guests" | "doors"
+>
 
 /** Whether a player is a few tiles from a guest, in the same room. */
 const isBeside = (
@@ -107,6 +116,7 @@ const endOf = (
 const remarksOf = (
   world: World,
   guest: Guest,
+  now: number,
   config: Config,
 ): readonly LineId[] => {
   const end = endOf(world, guest)
@@ -115,7 +125,10 @@ const remarksOf = (
   const isDoneInTime = (line: LineId) =>
     dx * dx + dy * dy >=
     ((lineSteps(line, config) + 1) * paceOf(guest, config)) ** 2
-  return REMARKS[feelingOf(guest, config)].filter(
+  const feeling = feelingOf(guest, config)
+  const clues = feeling === "unhappy" ? [] : cluesOf(guest, now, config)
+  // Twice as likely each, as often enough there is none to give
+  return [...REMARKS[feeling], ...clues, ...clues].filter(
     (line) =>
       isDoneInTime(line) && !(guest.plan === "leave" && line === "saysHello"),
   )
@@ -138,7 +151,8 @@ export const stepPassing = (
   after: Around,
   config: Config,
 ): GameState["guests"] => {
-  const { step, players, guests } = after
+  const { step, playFrom, players, guests } = after
+  const now = minutesAt(playStepAt({ step, playFrom }), config)
   return shared(
     guests,
     guests.map((each) => {
@@ -152,7 +166,7 @@ export const stepPassing = (
         return guest
       if (guest.says && !isSaidBy(guest.says, step, config)) return guest
       if (!passesSomebody(world, before, after, guest, config)) return guest
-      const lines = remarksOf(world, guest, config)
+      const lines = remarksOf(world, guest, now, config)
       if (lines.length === 0) return guest
       // As good as by chance, as nobody comes by at a set step
       const line = lines[step % lines.length]

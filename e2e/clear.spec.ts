@@ -61,6 +61,7 @@ const guestAt = (place: Place): Guest => ({
     trait: "ordinary",
     purpose: "rest",
     tired: { level: 0, at: 0, isFalling: false, rises: 60, falls: 170 },
+    restless: { level: 0, at: 0, rises: 200 },
     unanswered: 0,
   },
   ...{ place, plan: "stay", room: null, moved: false },

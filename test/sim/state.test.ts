@@ -73,6 +73,10 @@ describe("createGame", () => {
             ...{ rises: expect.any(Number) as unknown, isFalling: false },
             falls: expect.any(Number) as unknown,
           },
+          restless: {
+            ...{ level: 0, at: CONFIG.startMinute },
+            rises: expect.any(Number) as unknown,
+          },
           alarm: expect.any(Number) as unknown,
           place: inRoom("lobby", { x: 16000, y: 27520 }),
           plan: "wait",

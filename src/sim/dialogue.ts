@@ -85,6 +85,27 @@ export type LineId =
   | "isNoBother"
   | "hums"
   | "humsAgain"
+  /** The same, with a clue to what they are like: see clues.ts. */
+  | "lovesMornings"
+  | "upForHours"
+  | "nightIsYoung"
+  | "notTiredYet"
+  | "yawns"
+  | "nearlyAsleep"
+  | "headHurts"
+  | "isTooBright"
+  | "dutyCalls"
+  | "mustNotBeLate"
+  | "doneForToday"
+  | "putsFeetUp"
+  | "muchToSee"
+  | "forgetsHome"
+  | "dressedToDance"
+  | "dontWaitUp"
+  | "couldDoWithCoffee"
+  | "nobodyBeforeCoffee"
+  | "hadToGetOut"
+  | "stretchesLegs"
   /** Sung by one who comes home drunk, line after line: see singing.ts. */
   | "sings"
   | "singsOn"
@@ -293,6 +314,26 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   isNoBother: { choices: [] },
   hums: { choices: [], isHummed: true },
   humsAgain: { choices: [], isHummed: true },
+  lovesMornings: { choices: [] },
+  upForHours: { choices: [] },
+  nightIsYoung: { choices: [] },
+  notTiredYet: { choices: [] },
+  yawns: { choices: [] },
+  nearlyAsleep: { choices: [] },
+  headHurts: { choices: [] },
+  isTooBright: { choices: [] },
+  dutyCalls: { choices: [] },
+  mustNotBeLate: { choices: [] },
+  doneForToday: { choices: [] },
+  putsFeetUp: { choices: [] },
+  muchToSee: { choices: [] },
+  forgetsHome: { choices: [] },
+  dressedToDance: { choices: [] },
+  dontWaitUp: { choices: [] },
+  couldDoWithCoffee: { choices: [] },
+  nobodyBeforeCoffee: { choices: [] },
+  hadToGetOut: { choices: [] },
+  stretchesLegs: { choices: [] },
   sings: { choices: [], sung: { phrase: 0 } },
   singsOn: { choices: [], sung: { phrase: 1 } },
   singsMore: { choices: [], sung: { phrase: 2 } },
@@ -386,6 +427,26 @@ export const SENTENCE_LENGTHS: Readonly<Record<LineId, readonly number[]>> = {
   isNoBother: [22],
   hums: [14, 25],
   humsAgain: [14, 25],
+  lovesMornings: [25],
+  upForHours: [23],
+  nightIsYoung: [19],
+  notTiredYet: [28],
+  yawns: [26],
+  nearlyAsleep: [31],
+  headHurts: [14],
+  isTooBright: [23],
+  dutyCalls: [18],
+  mustNotBeLate: [29],
+  doneForToday: [20],
+  putsFeetUp: [34],
+  muchToSee: [32],
+  forgetsHome: [31],
+  dressedToDance: [29],
+  dontWaitUp: [21],
+  couldDoWithCoffee: [25],
+  nobodyBeforeCoffee: [28],
+  hadToGetOut: [34],
+  stretchesLegs: [26],
   sings: [29, 29],
   singsOn: [28, 27],
   singsMore: [30, 32],

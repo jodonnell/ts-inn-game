@@ -178,7 +178,10 @@ const staysInBed = (state: GameState): GameState => ({
   ...state,
   guests: state.guests.map(({ outing: _, ...guest }) => {
     void _
-    return { ...guest, busyUntil: minutesOf(state) + 2 * DAY }
+    const busyUntil = minutesOf(state) + 2 * DAY
+    // They don't mind for as long either.
+    const restless = { ...guest.restless, level: 0, at: busyUntil }
+    return { ...guest, busyUntil, restless }
   }),
 })
 

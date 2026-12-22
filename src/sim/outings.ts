@@ -6,7 +6,7 @@ import { isKeptByLeak } from "./leaks"
 import { soaked } from "./mud"
 import { bedtimeOf } from "./meters"
 import { isHereToParty, isWorkday, outingOn } from "./purposes"
-import { numberIn, randomBelow } from "./random"
+import { numberIn } from "./random"
 import { shared } from "./shared"
 import { getTipsy } from "./singing"
 import type { GameState, Guest, Outing } from "./state"
@@ -17,7 +17,8 @@ import type { World } from "./world"
 /*
  * Guests who stay on may go out for a part of the day, or for the evening, as fits
  * what they are here for: see purposes.ts. They decide on it once for each day, as
- * they get up or as it begins. They walk out of the front door and off along the
+ * they get up or as it begins. Who only rests goes for a walk instead, once a day, when
+ * they want to get out: see routine.ts. They walk out of the front door and off along the
  * street, and come back that way, by day well before bed. In between they are kept
  * at the end of the street, where they went off, but nobody can see or meet them,
  * nor they anything.
@@ -65,8 +66,8 @@ export const offWork = (guest: Guest): Guest => {
 
 /** Somebody who has decided for a day, and goes nowhere on it. */
 export const stayingIn = (guest: Guest, decided: number): Guest => {
-  const { outing: _, ...staying } = offWork(guest)
-  void _
+  const { outing: _, walked: __, ...staying } = offWork(guest)
+  void [_, __]
   return { ...staying, decided }
 }
 
@@ -109,7 +110,8 @@ export const isOffToBed = (
 
 /**
  * What a guest decides on for the day, by what they are here for. Nobody goes out
- * on the day they check out, and on the one they came only for the evening.
+ * on the day they check out, and on the one they came only for the evening. Who only
+ * rests decides on nothing yet.
  */
 const decideOnOuting = (
   world: World,
@@ -120,7 +122,7 @@ const decideOnOuting = (
 ): Readonly<{ outing?: Outing; random: number }> => {
   const today = dayOf(now, config)
   const midnight = today * MINUTES_PER_DAY
-  const { percent, leaves, until, lasts } = outingOn(guest, today, config)
+  const { leaves, until } = outingOn(guest, today, config)
   const takes = minutesToStreet(world, guest, config)
   // They read for a while first.
   const ready = Math.ceil(now) - midnight + config.byDay.readFirst.from + takes
@@ -129,15 +131,13 @@ const decideOnOuting = (
     guest.plan === "stay" &&
     isFreeDay(guest, today, isHereToParty(guest)) &&
     !isTooLate(guest, midnight + from, today, config)
-  if (!canGo || !world.wayOut) return { random: drawnBefore }
-  const chance = randomBelow(drawnBefore, 100)
-  if (chance.value >= percent) return { random: chance.random }
+  if (!canGo || !until || !world.wayOut) return { random: drawnBefore }
   const to = Math.max(leaves.to, from + 1)
-  const goes = numberIn({ from, to }, chance.random)
-  const comes = numberIn(until ?? lasts, goes.random)
+  const goes = numberIn({ from, to }, drawnBefore)
+  const comes = numberIn(until, goes.random)
   const outing = {
     at: midnight + goes.value - takes,
-    lasts: until ? comes.value - goes.value : comes.value,
+    lasts: comes.value - goes.value,
   }
   return { outing, random: comes.random }
 }
@@ -175,6 +175,46 @@ export const withDayPlanned = (
   return { guest: { ...staying, shift, leavesMess: true }, random }
 }
 
+/**
+ * Whether somebody could go for a walk now: who only rests on a day that is theirs, at a
+ * time for it, if they haven't been on one yet.
+ */
+export const canStroll = (
+  world: World,
+  guest: Guest,
+  now: number,
+  config: Config,
+): boolean => {
+  const day = dayOf(now, config)
+  const { lasts, leaves } = outingOn(guest, day, config)
+  const minute =
+    now - day * MINUTES_PER_DAY + minutesToStreet(world, guest, config)
+  return (
+    lasts !== undefined &&
+    !guest.walked &&
+    world.wayOut !== undefined &&
+    isFreeDay(guest, day) &&
+    minute >= leaves.from &&
+    minute < leaves.to &&
+    !isTooLate(guest, now, day, config)
+  )
+}
+
+/** Somebody who sets off on their walk of the day. How long it takes is drawn. */
+export const goForWalk = (
+  guest: Guest,
+  now: number,
+  config: Config,
+  drawnBefore: number,
+): Drawn => {
+  const { lasts } = outingOn(guest, dayOf(now, config), config)
+  if (!lasts) return { guest, random: drawnBefore }
+  const drawn = numberIn(lasts, drawnBefore)
+  const outing = { at: Math.floor(now), lasts: drawn.value }
+  const goes = headOut({ ...guest, outing, walked: true }, "goOut")
+  return { guest: goes, random: drawn.random }
+}
+
 type Around = Pick<
   GameState,
   "step" | "playFrom" | "guests" | "leaks" | "random"
@@ -195,8 +235,7 @@ const setOut = (
   // while theirs is to come either, as players could miss it then.
   if (guest.abed || isKeptByLeak(leaks, guest)) {
     const { again } = config.outings
-    const isUntil = outingOn(guest, day, config).until !== undefined
-    const lasts = isUntil ? Math.max(0, outing.lasts - again) : outing.lasts
+    const lasts = Math.max(0, outing.lasts - again)
     return { ...guest, outing: { at: outing.at + again, lasts } }
   }
   return headOut(guest, "goOut")

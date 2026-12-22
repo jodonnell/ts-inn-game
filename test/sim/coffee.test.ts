@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 import { readSave, writeSave } from "@/src/save/format"
-import { isRising, isUpset } from "@/src/sim/beds"
+import { isRising, isUpset, wayToDesk } from "@/src/sim/beds"
 import { stateOf } from "@/src/sim/check"
 import { cravingAt, NO_COFFEE } from "@/src/sim/coffee"
 import { CONFIG, type Config } from "@/src/sim/config"
@@ -229,6 +229,26 @@ describe("the report on the first morning", () => {
     expect(goes).not.toBeNull()
     expect(goes! - closed!).toBeLessThan(soon + 5)
     for (const state of states) expect(stateOf(state, world)).toBe(state)
+  })
+  it("has nobody at their desk go down for nothing as it is closed", () => {
+    const desk = wayToDesk(world, ROOM)!.down
+    const busy = {
+      doing: "working",
+      place: desk,
+      busyUntil: 20 * HOUR,
+    } as const
+    const guests = start.guests.map((guest) => ({ ...guest, ...busy }))
+    const opens = untilSo(
+      { ...start, guests },
+      ({ players }) => players.some(({ reads }) => reads !== undefined),
+      NEVER,
+    ).at(-1)!
+    let state = opens
+    while (minutesOf(state) < minutesOf(opens) + coffee.afterReport - 2) {
+      state = tick(world, state, { ann: close, bob: close }, NEVER)
+      expect(guestIn(state)).toMatchObject({ plan: "stay", doing: "working" })
+    }
+    expect(state.players.some(({ reads }) => reads !== undefined)).toBe(false)
   })
   it("has nobody go for a coffee while somebody reads it", () => {
     expect(play(() => ({ ann: close })).goes).toBeNull()

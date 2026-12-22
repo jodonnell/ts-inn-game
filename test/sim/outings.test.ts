@@ -115,7 +115,7 @@ describe("which guests go out", () => {
     wakeUp(tidyGame(seed)),
   )
 
-  it("is all of who has a reason to, if only to the lobby, and some of who only rests", () => {
+  it("is all of who has a reason to, if only to the lobby, and nobody yet who only rests", () => {
     const goes = (purpose: PurposeId) =>
       mornings.filter(({ guests }) =>
         guests.some(
@@ -125,8 +125,8 @@ describe("which guests go out", () => {
     // The day is a Friday.
     for (const purpose of ["work", "vacation", "party"] as const)
       expect(goes(purpose)).toBe(1)
-    expect(goes("rest")).toBeGreaterThan(0.35)
-    expect(goes("rest")).toBeLessThan(0.65)
+    // They go when they want to: see routine.test.ts.
+    expect(goes("rest")).toBe(0)
   })
 
   it("is soon after they get up if they are late, and never at once", () => {

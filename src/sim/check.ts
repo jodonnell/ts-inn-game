@@ -424,6 +424,11 @@ export const stateOf = (
         rises: where(isWhole, (rises) => isIn(config.coffee.rises, rises)),
       }),
     ),
+    restless: recordOf<Craving>({
+      level: whole(0, config.restless.full),
+      at: whole(0, MOST_DAYS * MINUTES_PER_DAY),
+      rises: where(isWhole, (rises) => isIn(config.restless.rises, rises)),
+    }),
     cup: maybe(whole(0, MOST_DAYS * MINUTES_PER_DAY)),
     noCoffee: maybe(isTrue),
     hungover: maybe(isTrue),
@@ -445,6 +450,7 @@ export const stateOf = (
         lasts: whole(0, MINUTES_PER_DAY),
       }),
     ),
+    walked: maybe(isTrue),
     shift: maybe(
       recordOf<Shift>({
         from: whole(0, MOST_DAYS * MINUTES_PER_DAY),
@@ -803,8 +809,8 @@ export const stateOf = (
         isKeptByLeak(leaks, guest),
     ) &&
     talkedTo.every((id) => ids.guest.has(id)) &&
-    guests.every(
-      ({ tired, craving }) => tired.at <= now && (craving?.at ?? 0) <= now,
+    guests.every(({ tired, craving, restless }) =>
+      [tired, craving, restless].every((meter) => (meter?.at ?? 0) <= now),
     ) &&
     // They go to the coffee machine one at a time.
     guests.filter(isFetchingCoffee).length <= 1 &&

@@ -55,13 +55,12 @@ const statesUntil = (
 
 /**
  * Someone who has slept in this room, just before they wake at 8 AM. They stay
- * for longer than the tests go on, and never go out, as nobody does on the day
- * they came: see outings.test.ts.
+ * for longer than the tests go on, and never go out, as they have been for their walk.
  */
 const beforeWaking = (world: World, room: string, seed = 1): GameState => {
   const game = newGame(world, seed)
   const night = asleepUntil(8 * HOUR)
-  const staysIn = { decided: 0, checksOut: 9 }
+  const staysIn = { decided: 0, walked: true, checksOut: 9 } as const
   const bed = world.rooms[room].fixtures.find(({ type }) => type === "bed")!
   const guests = game.guests.map((guest): Guest => {
     if (guest.room === room) return { ...guest, ...night, ...staysIn }
