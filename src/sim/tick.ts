@@ -1,5 +1,6 @@
 import { comeBack, goAway } from "./away"
 import { CONFIG, type Config } from "./config"
+import { stepDays } from "./days"
 import { pressDoor, type DoorTap } from "./doors"
 import { disturbGuests, stepGuests } from "./guests"
 import { inputOf, type Inputs, type PlayerInput } from "./input"
@@ -213,14 +214,15 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
   // Before guests use doors, which wakes nobody
   const sleepers = stepSleepers(world, state, settled, config)
   const { step, playFrom } = state
-  const around = { ...settled, ...jobs, ...sleepers, step, playFrom }
+  const days = stepDays(world, { step, playFrom, ...sleepers }, config)
+  const around = { ...settled, ...jobs, ...days, step, playFrom }
   const guests = stepGuests(world, around, config)
   const next = {
     ...state,
     ...settled,
     ...jobs,
     ...guests,
-    random: sleepers.random,
+    random: days.random,
     guests: disturbGuests(world, state.players, settled.players, guests.guests),
     step: state.step + 1,
     players: shared(state.players, settled.players),

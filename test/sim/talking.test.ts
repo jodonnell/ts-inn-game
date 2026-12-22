@@ -39,7 +39,7 @@ import { askedAt, heardOut, saidOut as saidOutAt, type Said } from "./heard"
 import { deepFreeze, frozenTick } from "./frozen"
 import { lyingOnly } from "./lying"
 import { innBefore } from "./oldHallway"
-import { inRoom, isInBedOf } from "../places"
+import { inRoom } from "../places"
 
 const size = { y: 0, width: 60000, height: 60000 }
 /** The den is to the right of the hall, with a gap. */
@@ -2185,10 +2185,12 @@ describe("guests and keys in random play", () => {
     // Left alone, every guest gets to where they were going.
     let settled = ended
     for (let i = 0; i < 600; i += 1) settled = tick(bigInn, settled, {})
-    for (const { plan, room, place } of settled.guests) {
+    for (const { plan, room, place, doing } of settled.guests) {
       expect(["wait", "stay", "complain"]).toContain(plan)
       if (plan === "stay" && room !== null) {
-        expect(place).toSatisfy(isInBedOf(room, bigInn))
+        // They went to bed, and may be up again.
+        expect(doing).toBeDefined()
+        expect(roomAt(bigInn, place)).toBe(room)
       } else if (plan === "complain") {
         expect(roomAt(bigInn, place)).toBe("hallway")
         expect(place.y).toBe(atDesk.y)

@@ -11,6 +11,7 @@ import { armTowards, poseAt, smooth, type Moment, type PoseName } from "./poses"
 import type { Area } from "./shapes"
 import { toSpace } from "./space"
 import { BODY, HEAD, standing, type Leg, type OwnSpot } from "./stance"
+import { strideOf, walkAt } from "./stride"
 import type { Stance } from "./stance"
 
 /*
@@ -18,7 +19,8 @@ import type { Stance } from "./stance"
  * asleep, woken, and getting up to just where play begins. It goes by the state
  * alone, so that any window shows the same at any moment.
  *
- * Guests who sleep in their rooms lie as the manager does.
+ * Guests who sleep in their rooms lie as the manager does. How they sit down at
+ * their desks is here as well.
  */
 
 /** Someone as they lie, sit or stand by their bed. */
@@ -407,6 +409,12 @@ export const sittingUpAt = (
 export const risingTo = (from: Lying, to: Lying, share: number): Lying =>
   mixLying(from, to, smooth(share))
 
+/** The same way to face, so that it is the short way round to another. */
+const nearTurn = (turn: number, to: number) => {
+  const round = 2 * Math.PI
+  return turn - round * Math.round((turn - to) / round)
+}
+
 /** How long a guest takes to get into bed. */
 export const TO_BED_SECONDS = 1.2
 /** When they sit on its edge, as a share of that. */
@@ -450,11 +458,93 @@ export const goingToBed = (
     const laid = smooth((share - SAT_DOWN) / (1 - SAT_DOWN))
     return mixLying(sitting, to, laid)
   }
-  // The short way round
-  const round = 2 * Math.PI
-  const near = from.turn - round * Math.round((from.turn - turn) / round)
+  const near = nearTurn(from.turn, turn)
   return mixLying({ ...from, turn: near }, sitting, smooth(share / SAT_DOWN))
 }
+
+/** A guest who gets out of bed to stand beside it, with their back to it. */
+export const gettingOutOfBed = (
+  from: Lying,
+  beside: Readonly<{ x: number; z: number }>,
+  share: number,
+  moment: Moment,
+): Lying => {
+  const turn = beside.x < from.hip.x ? -Math.PI / 2 : Math.PI / 2
+  const stand = upright(beside, turn, standing())
+  return goingToBed(stand, from, 1 - share, moment)
+}
+
+/** Where someone's hips are on a chair, from its middle, and how high. */
+const ON_CHAIR = { x: -0.28, y: 0.57 }
+
+/** Someone who works at a desk to the west, on the chair with this middle. */
+export const atDeskAt = (
+  place: Place,
+  moment: Moment,
+  config: Config = CONFIG,
+): Lying => {
+  const { x, z } = toSpace(place, 0, config)
+  return {
+    hip: { x: x + ON_CHAIR.x, y: ON_CHAIR.y, z },
+    ...{ turn: -Math.PI / 2, tip: 0, stance: poseAt("work", moment) },
+  }
+}
+
+/** How long a guest takes to sit down at their desk. */
+export const TO_DESK_SECONDS = 1.4
+/** How far north of a chair one is clear of it, to sit down from the side. */
+const BESIDE_CHAIR = 0.72
+/** How much of the time they walk round the chair, and are then on their way onto it. */
+const WALKS = 0.6
+
+/**
+ * A guest between where they stand behind their chair and how they sit on it: 0
+ * is there, and 1 on it. They go round its back, by the north.
+ */
+const roundChair = (
+  stand: Lying,
+  sit: Lying,
+  share: number,
+  isGettingUp: boolean,
+): Lying => {
+  const corner = { x: sit.hip.x, z: sit.hip.z - BESIDE_CHAIR }
+  const [east, south] = [stand.hip.x - corner.x, stand.hip.z - corner.z]
+  const far = Math.hypot(east, south)
+  const ahead = isGettingUp
+    ? Math.atan2(east, south)
+    : Math.atan2(-east, -south)
+  const pace = far / (WALKS * TO_DESK_SECONDS)
+  const at = (gone: number, stance: Stance, turn: number) =>
+    upright(
+      { x: stand.hip.x - east * gone, z: stand.hip.z - south * gone },
+      turn,
+      stance,
+    )
+  const strides = (gone: number) =>
+    ((isGettingUp ? 1 - gone : gone) * far) / strideOf(pace)
+  if (share < WALKS) {
+    const gone = share / WALKS
+    const walking = walkAt(strides(gone), pace)
+    // It begins as they stood, and they have turned by the first step.
+    const begun = isGettingUp ? 1 : smooth(gone / 0.25)
+    const from = nearTurn(stand.turn, ahead)
+    return at(gone, mix(stand.stance, walking, begun), lerp(from, ahead, begun))
+  }
+  const seated = smooth((share - WALKS) / (1 - WALKS))
+  const beside = at(1, standing(), nearTurn(ahead, sit.turn))
+  return mixLying(beside, sit, seated)
+}
+
+/** A guest who sits down at their desk from where they stood behind the chair. */
+export const sittingDown = (from: Lying, to: Lying, share: number): Lying =>
+  roundChair(from, to, share, false)
+
+/** A guest who gets up from their desk, to stand behind the chair. */
+export const standingUp = (
+  from: Lying,
+  beside: Readonly<{ x: number; z: number }>,
+  share: number,
+): Lying => roundChair(upright(beside, 0, standing()), from, 1 - share, true)
 
 /** Puts something that stands at its feet as someone in bed is. */
 export const layDown = (

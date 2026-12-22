@@ -92,12 +92,32 @@ export type Bag = Exclude<Whereabouts, Readonly<{ kind: "putAway" }>>
 /** What is wrong with a room that isn't ready: its bed, its floor, or both. */
 export type Wrong = "bed" | "floor" | "both"
 
+/** Where a guest who is up is on their way to in their room. */
+export type Errand = "toBed" | "toDesk"
+
 /**
- * What a guest does in bed: they sleep, or read their phone. Or they sit up,
- * upset at being woken: for how many steps no player has been in their room,
- * after enough of which they do either again.
+ * Someone who gets up from their bed or the chair at their desk: for how many
+ * steps they have, and what they do once they stand beside it.
  */
-export type Doing = "sleeping" | "reading" | Readonly<{ upset: number }>
+export type Rising = Readonly<{
+  rises: number
+  from: "bed" | "desk"
+  then: Errand
+}>
+
+/**
+ * What a guest does in their room. In bed they sleep, or read their phone. Or
+ * they sit up, upset at being woken: for how many steps no player has been in
+ * their room, after enough of which they do either again. At the desk they work.
+ * In between they get up and walk.
+ */
+export type Doing =
+  | "sleeping"
+  | "reading"
+  | "working"
+  | Errand
+  | Rising
+  | Readonly<{ upset: number }>
 
 /** From when to when a guest sleeps: see nights.ts. */
 export type Night = Readonly<{ from: number; until: number }>
@@ -124,10 +144,16 @@ export type Guest = Readonly<{
    */
   plan: "wait" | "walk" | "inspect" | "stay" | "return" | "complain" | "leave"
   /**
-   * What they do in bed, in the room they stay in. It is missing until they get
-   * into it.
+   * What they do in the room they stay in. It is missing until they get into bed
+   * there for the first time, which they do as soon as they have settled in.
    */
   doing?: Doing
+  /**
+   * Until when a guest who is awake goes on with what they do, in minutes since
+   * the game's first midnight: see days.ts. It is missing while they sleep, and
+   * until they have been awake in bed.
+   */
+  busyUntil?: number
   /**
    * When they sleep, unless they are kept from it, in minutes since the game's
    * first midnight. It is the night they are in, or the next one by day.
@@ -154,7 +180,10 @@ export type Guest = Readonly<{
   wrong: Wrong | null
   /** How many steps they have looked at what is wrong with their room. */
   looked: number
-  /** They leave mud as they walk through the lobby and the hallway. */
+  /**
+   * They leave mud as they walk through the lobby and the hallway. It ends once
+   * they have been to bed.
+   */
   wet: boolean
   /** How far they have walked since they last left mud. */
   sinceMud: number

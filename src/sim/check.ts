@@ -1,4 +1,4 @@
-import { isInBed } from "./beds"
+import { isAtDesk, wayToDesk } from "./beds"
 import { MINUTES_PER_DAY, stepsIn } from "./clock"
 import { CONFIG, type Config } from "./config"
 import { DIALOGUE, type ChoiceId, type LineId } from "./dialogue"
@@ -7,6 +7,7 @@ import { bagIdOf } from "./litter"
 import type {
   Bag,
   Doing,
+  Errand,
   FixtureState,
   GameState,
   Guest,
@@ -16,6 +17,7 @@ import type {
   Payment,
   Player,
   Report,
+  Rising,
   Whereabouts,
   Wrong,
 } from "./state"
@@ -139,16 +141,16 @@ const isReason = keyOf<Reason>({
 /**
  * Whoever waits, or leaves, has no room yet, and only who gave up on theirs comes back.
  * Only who is at the desk has an answer there, or none.
- * Who is in bed stays in their room, and so does who was here from the start, for
+ * Who does something in their room stays there, and so does who was here from the start, for
  * whom nothing was wrong with it.
  * Nobody gets a room before somebody has talked to them.
  */
 const isLikely = (guest: Guest) => {
-  const { plan, room, wrong, waited, answer, wasHere } = guest
+  const { plan, room, wrong, waited, answer, wasHere, doing } = guest
   if (answer && plan !== "wait" && plan !== "complain") return false
   if (plan === "wait" || plan === "leave")
     return room === null && wrong === null
-  if ((isInBed(guest) || wasHere) && plan !== "stay") return false
+  if ((doing !== undefined || wasHere) && plan !== "stay") return false
   if (wasHere && wrong !== null) return false
   const isBack = plan === "return" || plan === "complain"
   return room !== null && waited !== null && !(isBack && wrong === null)
@@ -205,11 +207,20 @@ export const stateOf = (
     away: maybe(isTrue),
   })
 
-  const isUpset = recordOf<Extract<Doing, object>>({
+  const isUpset = recordOf<Exclude<Doing, string | Rising>>({
     upset: whole(0, stepsIn(config.backToSleepMinutes, config) - 1),
   })
+  const isErrand = keyOf<Errand>({ toBed: 0, toDesk: 0 })
+  const isRising = recordOf<Rising>({
+    rises: whole(0, config.riseSteps - 1),
+    from: keyOf({ bed: 0, desk: 0 }),
+    then: isErrand,
+  })
+  const isDoingSimply = keyOf<Extract<Doing, string>>({
+    ...{ sleeping: 0, reading: 0, working: 0, toBed: 0, toDesk: 0 },
+  })
   const isDoing: Is<Doing> = (data) =>
-    data === "sleeping" || data === "reading" || isUpset(data)
+    isDoingSimply(data) || isUpset(data) || isRising(data)
 
   const isGuest = recordOf<Guest>({
     id: isId,
@@ -218,6 +229,7 @@ export const stateOf = (
     place: isPlace,
     plan: isPlan,
     doing: maybe(isDoing),
+    busyUntil: maybe(whole(0, MOST_DAYS * MINUTES_PER_DAY)),
     night: where(
       recordOf<Night>({
         from: whole(0, MOST_DAYS * MINUTES_PER_DAY),
@@ -260,7 +272,12 @@ export const stateOf = (
   })
 
   const isLikelyGuest = (guest: Guest) =>
-    isLikely(guest) && guest.unanswered <= patienceOf(guest, config)
+    isLikely(guest) &&
+    guest.unanswered <= patienceOf(guest, config) &&
+    // Nobody is at a desk that there isn't.
+    (guest.room === null ||
+      wayToDesk(world, guest.room) !== null ||
+      !(isAtDesk(guest) || guest.doing === "toDesk"))
 
   const isMud = where(isMudPatch(config), (mud) => isInRoom(middleOf(mud)))
 

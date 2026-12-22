@@ -131,12 +131,21 @@ describe("guests who are asleep as a game starts", () => {
   })
 })
 
+/** The same, with guests who don't get up all day: see upAndAbout.test.ts. */
+const staysInBed = (state: GameState): GameState => ({
+  ...state,
+  guests: state.guests.map((guest) => ({
+    ...guest,
+    busyUntil: guest.night.from + DAY,
+  })),
+})
+
 describe("a guest who is awake in bed", () => {
   const awake = past(game, guestOf(game, ROOM).night.until)
 
   it("goes to sleep that night, and wakes the next morning, each day anew", () => {
     const { wake, bed } = CONFIG.sleep
-    let state = awake
+    let state = staysInBed(awake)
     const nights: Guest["night"][] = []
     for (let day = 0; day < 5; day += 1) {
       const { night, doing } = guestOf(state, ROOM)
@@ -150,7 +159,7 @@ describe("a guest who is awake in bed", () => {
       )
       state = past(state, night.from)
       expect(guestOf(state, ROOM).doing).toBe("sleeping")
-      state = past(state, night.until)
+      state = staysInBed(past(state, night.until))
       nights.push(night)
     }
     for (const time of ["from", "until"] as const)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { isAsleep } from "@/src/sim/beds"
+import { isAsleep, wayToDesk } from "@/src/sim/beds"
 import { readSave, writeSave } from "@/src/save/format"
 import { CONFIG } from "@/src/sim/config"
 import { innPlan, innWorld } from "@/src/sim/rooms"
@@ -315,4 +315,9 @@ it("keeps whoever is in bed there, asleep or sitting up as they were woken", () 
   void _
   const guests = [{ ...first, doing: { upset: 3 }, woken: 1 }, ...others]
   expect(open(writeSave({ ...game, guests })).guests).toEqual(guests)
+  // And whoever sits at their desk
+  const { down } = wayToDesk(innWorld, first.room!)!
+  const up = { ...first, doing: "working", place: down } as const
+  const working = [up, ...others]
+  expect(open(writeSave({ ...game, guests: working })).guests).toEqual(working)
 })

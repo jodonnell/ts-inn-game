@@ -1,0 +1,81 @@
+import { wayToDesk } from "./beds"
+import { minutesAt, playStepAt } from "./clock"
+import type { Config, TimeRange } from "./config"
+import { restingAt, timeIn } from "./nights"
+import { shared } from "./shared"
+import type { Doing, Errand, GameState, Guest, Rising } from "./state"
+import type { World } from "./world"
+
+/*
+ * What guests do in their rooms while they are awake. Once they have read their
+ * phone in bed for a while, they work at the desk for longer, and so on by turns.
+ * At their time to sleep they go to bed from wherever they are.
+ */
+
+/** Gets up from the bed or the chair, and then does this. */
+const getUp = (from: Rising["from"], then: Errand): Doing => ({
+  ...{ rises: 0, from, then },
+})
+
+/** Whether what someone does takes them to the desk, or has them there. */
+const isForDesk = (doing: Doing | undefined): boolean =>
+  typeof doing === "object" && "then" in doing
+    ? isForDesk(doing.then)
+    : doing === "working" || doing === "toDesk"
+
+/**
+ * The guests as they begin a step, some of them with something else to do. Only
+ * one of a room is at its desk. Whoever takes to something draws a random number
+ * for how long. Nobody else draws any.
+ */
+export const stepDays = (
+  world: World,
+  { step, playFrom, guests, random: drawnBefore }: DaysState,
+  config: Config,
+): Pick<GameState, "guests" | "random"> => {
+  const now = minutesAt(playStepAt({ step: step + 1, playFrom }), config)
+  let random = drawnBefore
+  const goOn = (guest: Guest, range: TimeRange, doing = guest.doing): Guest => {
+    const drawn = timeIn(range, random)
+    random = drawn.random
+    return { ...guest, doing, busyUntil: Math.floor(now) + drawn.time }
+  }
+  const { readFirst, work, read } = config.byDay
+
+  const stepDay = (guest: Guest, all: readonly Guest[]): Guest => {
+    const { doing, busyUntil, room } = guest
+    if (doing === "sleeping") {
+      if (busyUntil === undefined) return guest
+      const { busyUntil: _, ...asleep } = guest
+      void _
+      return asleep
+    }
+    if (restingAt(guest, now) === "sleeping") {
+      if (doing === "toDesk") return { ...guest, doing: "toBed" }
+      if (doing === "working")
+        return { ...guest, doing: getUp("desk", "toBed") }
+      return guest
+    }
+    if (doing !== "reading" && doing !== "working") return guest
+    if (busyUntil === undefined) return goOn(guest, readFirst)
+    if (now < busyUntil) return guest
+    if (doing === "working") return goOn(guest, read, getUp("desk", "toBed"))
+    const isDeskFree =
+      room !== null &&
+      wayToDesk(world, room) !== null &&
+      !all.some((each) => each.room === room && isForDesk(each.doing))
+    return isDeskFree
+      ? goOn(guest, work, getUp("bed", "toDesk"))
+      : goOn(guest, read)
+  }
+
+  // One at a time, so that two can't take to the same desk
+  const after = guests.reduce<readonly Guest[]>(
+    (all, guest) =>
+      all.map((each) => (each === guest ? stepDay(guest, all) : each)),
+    guests,
+  )
+  return { guests: shared(guests, after), random }
+}
+
+type DaysState = Pick<GameState, "step" | "playFrom" | "guests" | "random">

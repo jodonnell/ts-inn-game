@@ -1,4 +1,13 @@
-import { isAsleep, isInBed, wayToBed } from "./beds"
+import {
+  isAsleep,
+  isInBed,
+  isOffFeet,
+  isRising,
+  roundBed,
+  wayToBed,
+  wayToDesk,
+  type WayDown,
+} from "./beds"
 import { minutesAt, playStepAt } from "./clock"
 import type { Config } from "./config"
 import { doorTapOf, passageTowards } from "./doors"
@@ -6,7 +15,7 @@ import { wrongIn } from "./faults"
 import { restingAt } from "./nights"
 import { patienceOf } from "./personalities"
 import { shared } from "./shared"
-import type { GameState, Guest, Mud } from "./state"
+import type { GameState, Guest, Mud, Rising } from "./state"
 import { isTalkedTo } from "./talking"
 import { middleOf, placeOf, roomAt, type Place, type World } from "./world"
 
@@ -55,8 +64,9 @@ type Stepped = Walked &
 
 /**
  * A step towards a goal from a room, straight to it or to the door that is the
- * first on the way there. Who gets to that door is to go through it next, or
- * is across at once if it has no doorway, as in a made-up inn of rooms apart.
+ * first on the way there, and round a bed that is in between. Who gets to that
+ * door is to go through it next, or is across at once if it has no doorway, as
+ * in a made-up inn of rooms apart.
  */
 const walkInRoom = (
   world: World,
@@ -66,7 +76,8 @@ const walkInRoom = (
 ): Walked & Readonly<{ place: Place; through: Guest["through"] }> => {
   const [here, there] = [roomAt(world, from), roomAt(world, goal)]
   const walkTo = (to: Place) => {
-    const walked = walkTowards(from, to, config)
+    const next = roundBed(world, here, from, to, config)
+    const walked = walkTowards(from, next, config)
     return { ...walked, place: walked.end, through: undefined }
   }
   if (here === there) return walkTo(goal)
@@ -83,9 +94,9 @@ const walkInRoom = (
 
 /**
  * Walks a step of the way to anywhere in the inn. Nothing is in the way but
- * doors. Going to another room leads through every room between, in front of
- * one door after another and then through it to in front of it on the other
- * side. A closed door takes them a step to open, and if they opened it, a step
+ * doors and beds. Going to another room leads through every room between, in
+ * front of one door after another and then through it to in front of it on the
+ * other side. A closed door takes them a step to open, and if they opened it, a step
  * to shut behind them, once nobody stands in it. Where no way leads, they stay
  * where they are.
  */
@@ -133,7 +144,7 @@ const isWalking = (guest: Guest, { players }: Around) => {
     plan === "walk" ||
     plan === "return" ||
     plan === "leave" ||
-    (plan === "stay" && !isInBed(guest))
+    (plan === "stay" && !isOffFeet(guest))
   return isOnTheirWay && !isTalkedTo(players, id)
 }
 
@@ -266,6 +277,43 @@ const goalOf = (
   return room === null ? null : world.guestRooms[room].guestDestination
 }
 
+/** How a guest who stays in their room gets into bed there, or onto the chair. */
+const wayDownOf = (
+  world: World,
+  { doors, guests }: Around,
+  { id, room, place, doing }: Guest,
+  config: Config,
+): WayDown | null => {
+  if (room === null) return null
+  if (doing === "toDesk") return wayToDesk(world, room)
+  const taken = guests
+    .filter((each) => each.id !== id && isInBed(each))
+    .map((each) => each.place)
+  return wayToBed(world, doors, room, place, config, taken)
+}
+
+/**
+ * Someone after another step of getting up. They have dressed by the time they
+ * stand, and are dry.
+ */
+const rise = (
+  world: World,
+  { doors }: Around,
+  guest: Guest,
+  doing: Rising,
+  config: Config,
+): Guest => {
+  const rises = doing.rises + 1
+  if (rises < config.riseSteps) return { ...guest, doing: { ...doing, rises } }
+  const room = guest.room!
+  const way =
+    doing.from === "bed"
+      ? wayToBed(world, doors, room, guest.place, config)
+      : wayToDesk(world, room)
+  const place = way?.beside ?? guest.place
+  return { ...guest, doing: doing.then, place, wet: false }
+}
+
 /** What a guest does once they are where they were going. They leave for good. */
 const ARRIVED = { walk: "inspect", return: "complain" } as const
 
@@ -285,15 +333,14 @@ const stepGuest = (
   if (plan === "inspect" && room !== null) {
     return changeTo(inspect(guest, wrongIn(world, state, room), config))
   }
+  if (isRising(guest.doing))
+    return changeTo(rise(world, state, guest, guest.doing, config))
   if (!isWalking(guest, state)) return state
 
-  // Who has settled in goes to bed, if there is one.
-  const bed =
-    plan === "stay" && room !== null
-      ? wayToBed(world, state.doors, room, guest.place, config)
-      : null
-  if (plan === "stay" && bed === null) return state
-  const goal = bed?.beside ?? goalOf(world, state, guest, config)
+  // Who has settled in goes to bed first, if there is one.
+  const way = plan === "stay" ? wayDownOf(world, state, guest, config) : null
+  if (plan === "stay" && way === null) return state
+  const goal = way?.beside ?? goalOf(world, state, guest, config)
   if (goal === null) return { ...state, guests: gone() }
   const walked = walkToGoal(world, state, guest, goal, config)
   const { place, through, doors } = walked
@@ -307,8 +354,11 @@ const stepGuest = (
     ...(through && { through }),
     place,
     plan: place === goal ? arrived : plan,
-    ...(bed &&
-      place === goal && { place: bed.inBed, doing: restingAt(guest, now) }),
+    ...(way &&
+      place === goal && {
+        place: way.down,
+        doing: guest.doing === "toDesk" ? "working" : restingAt(guest, now),
+      }),
   }
   const opened = { ...changeTo(moved), doors }
   const from = roomAt(world, guest.place)

@@ -533,3 +533,9 @@ The plan is `list.md`.
   came at 5:32 AM, sleeps until between 11 AM and noon that first day. Default: so.
 - (9.1) Coming in on someone who reads in bed costs a star, once, and they say nothing. E does nothing. Default: so.
 - (9.1) SAVE_VERSION 24 and VERSION 34, as guests have a night and something they do. Default: so.
+- (9.2) After waking, guests read for 20 to 60 minutes of the clock, then work for 100 to 180 and read for 60 to 90 by turns.
+  Default: so.
+- (9.2) E does nothing with a guest who has been to bed, also at the desk. Should they have something to say? Default: no.
+- (9.2) A bed that someone got out of looks made, as an unmade one would look like a job. Default: so.
+- (9.2) Guests now walk round a bed that is in their way. Default: so.
+- (9.2) SAVE_VERSION 25 and VERSION 35, as guests do more things, for as long as they like. Default: so.

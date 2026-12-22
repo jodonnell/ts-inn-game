@@ -1,4 +1,3 @@
-import { isInBed } from "./beds"
 import { CONFIG, type Config } from "./config"
 import {
   DIALOGUE,
@@ -134,8 +133,8 @@ const isAcross = (world: World, from: Place, guest: Guest) =>
 
 /**
  * The guests that a player could talk to from here, each to be tapped: those in
- * reach or across the counter that nobody is talking to yet, and who aren't in
- * bed or leaving.
+ * reach or across the counter that nobody is talking to yet, and who aren't
+ * leaving. Once they have been to bed, they have nothing more to say.
  */
 export const talkTapsFrom = (
   world: World,
@@ -146,7 +145,7 @@ export const talkTapsFrom = (
   guests.flatMap((guest) => {
     const { id, place, plan } = guest
     const isElsewhere = roomAt(world, place) !== roomAt(world, from)
-    if (isInBed(guest) || plan === "leave") return []
+    if (guest.doing !== undefined || plan === "leave") return []
     if (isElsewhere || isTalkedTo(players, id)) return []
     const body = bodyOf(guest, config)
     return isInReach(from, body, config) || isAcross(world, from, guest)

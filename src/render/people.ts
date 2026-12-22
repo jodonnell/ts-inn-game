@@ -576,43 +576,85 @@ const guest = (isWet: boolean) => {
   ])
 }
 
-type Pyjamas = Readonly<{
-  skin: number
-  hair: number
-  cloth: number
-  isLong: boolean
+type Lodger = Readonly<{ skin: number; hair: number; isLong: boolean }>
+/** What they have on, of these colours. */
+type Outfit = Readonly<{
+  top: number
+  trousers: number
+  shoes: number
+  /** Of the shoes. */
+  gloss: number
+  /** Buttons for pyjamas, or the collar of a shirt under a jumper. */
+  trim: number
+  isDressed: boolean
 }>
 
-/**
- * What each who sleeps at the inn from the start looks like: their skin, hair
- * and pyjamas.
- */
-const SLEEPERS: readonly Pyjamas[] = [
-  { skin: 0xf0c6a0, hair: 0x8c8378, cloth: 0x7f9cc4, isLong: false },
-  { skin: 0xa86a44, hair: 0x261a18, cloth: 0xd98c8c, isLong: true },
-  { skin: 0xf3cfb2, hair: 0xb5652e, cloth: 0x86a87c, isLong: true },
-  { skin: 0x7d4c30, hair: 0x1d1715, cloth: 0xd9c48a, isLong: false },
-]
+/** Pyjamas and socks of one cloth. */
+const pyjamas = (cloth: number): Outfit => ({
+  ...{ top: cloth, trousers: cloth, isDressed: false },
+  ...{ shoes: shade(cloth, 1.25), gloss: 0, trim: shade(cloth, 1.25) },
+})
+const clothes = (top: number, trousers: number, shoes: number): Outfit => ({
+  ...{ top, trousers, shoes, isDressed: true },
+  ...{ gloss: 0.6, trim: 0xf3ead8 },
+})
 
-/** Someone in bed, in pyjamas and socks. */
-const sleeper = ({ skin, hair, cloth, isLong }: Pyjamas) => {
-  const trim = shade(cloth, 1.25)
+/** What each who sleeps at the inn from the start looks like, in bed and by day. */
+const SLEEPERS: readonly (Lodger & Readonly<{ inBed: Outfit; up: Outfit }>)[] =
+  [
+    {
+      ...{ skin: 0xf0c6a0, hair: 0x8c8378, isLong: false },
+      ...{
+        inBed: pyjamas(0x7f9cc4),
+        up: clothes(0x2f5d50, 0x5a4a3c, 0x3a2418),
+      },
+    },
+    {
+      ...{ skin: 0xa86a44, hair: 0x261a18, isLong: true },
+      ...{
+        inBed: pyjamas(0xd98c8c),
+        up: clothes(0xc8862c, 0x33415c, 0x4a2a1c),
+      },
+    },
+    {
+      ...{ skin: 0xf3cfb2, hair: 0xb5652e, isLong: true },
+      ...{
+        inBed: pyjamas(0x86a87c),
+        up: clothes(0x3f6c9c, 0x40404a, 0x2a2020),
+      },
+    },
+    {
+      ...{ skin: 0x7d4c30, hair: 0x1d1715, isLong: false },
+      ...{
+        inBed: pyjamas(0xd9c48a),
+        up: clothes(0xa8453a, 0x3c4a44, 0x2c1c14),
+      },
+    },
+  ]
+
+/** Someone who stays at the inn, in their pyjamas or dressed. */
+const lodger = ({ skin, hair, isLong }: Lodger, outfit: Outfit) => {
+  const { top, trousers, trim, isDressed } = outfit
   return join([
     ...withBody([
-      bodice(SUIT, cloth),
-      neckline(SUIT, 0.62, 0.79, 0.4, 0.006, skin),
-      ...[0.56, 0.47, 0.38].map((y) =>
-        lump(onCut(SUIT, 0, y, 0.004), [0.014, 0.014, 0.01], trim, {
-          ...{ sides: 6, rings: 5 },
-        }),
-      ),
+      bodice(SUIT, top),
+      ...(isDressed
+        ? [
+            neckline(SUIT, 0.64, 0.8, 0.62, 0.006, trim),
+            neckline(SUIT, 0.7, 0.81, 0.36, 0.01, skin),
+          ]
+        : [
+            neckline(SUIT, 0.62, 0.79, 0.4, 0.006, skin),
+            ...[0.56, 0.47, 0.38].map((y) =>
+              lump(onCut(SUIT, 0, y, 0.004), [0.014, 0.014, 0.01], trim, {
+                ...{ sides: 6, rings: 5 },
+              }),
+            ),
+          ]),
     ]),
-    ...limbs(ARM, (x, sign) => [
-      sleeve(x, 0.066, cloth),
-      ...hand(x, sign, skin),
-    ]),
-    ...trouserLegs(cloth),
-    ...shoes(trim, 0),
+    ...limbs(ARM, (x, sign) => [sleeve(x, 0.066, top), ...hand(x, sign, skin)]),
+    ...trouserLegs(trousers),
+    ...shoes(outfit.shoes, outfit.gloss),
     ...withHead([
       ...face(skin, shade(hair, 0.8), 0.02),
       ...mouth(skin, 0),
@@ -663,13 +705,16 @@ export type PeopleShapes = Readonly<{
   }>
   /** Those who are asleep from the start, each unlike the next. */
   sleepers: readonly BufferGeometry[]
+  /** The same, dressed. */
+  dressed: readonly BufferGeometry[]
 }>
 
 export const makePeopleShapes = (): PeopleShapes => ({
   managers: [firstManager(), secondManager()],
   guest: {
     ...{ wet: guest(true), dry: guest(false) },
-    inBed: sleeper({ ...GUEST, cloth: 0x9a7fb0, isLong: false }),
+    inBed: lodger({ ...GUEST, isLong: false }, pyjamas(0x9a7fb0)),
   },
-  sleepers: SLEEPERS.map(sleeper),
+  sleepers: SLEEPERS.map((each) => lodger(each, each.inBed)),
+  dressed: SLEEPERS.map((each) => lodger(each, each.up)),
 })

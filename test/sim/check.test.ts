@@ -514,6 +514,27 @@ describe("stateOf", () => {
       "a guest who sits up in bed on their way to it",
       withGuest({ plan: "walk", doing: { upset: 1 } }),
     ],
+    [
+      "a guest who gets up for longer than anyone does",
+      withGuest({
+        plan: "stay",
+        doing: { rises: CONFIG.riseSteps, from: "bed", then: "toDesk" },
+      }),
+    ],
+    [
+      "a guest who gets up to do nothing known",
+      withGuest({
+        ...{ plan: "stay", doing: { rises: 1, from: "bed", then: "fly" } },
+      }),
+    ],
+    [
+      "a guest who works at a desk they left",
+      withGuest({ plan: "walk", doing: "working" }),
+    ],
+    [
+      "a guest who is busy until no whole minute",
+      withGuest({ busyUntil: 0.5 }),
+    ],
     ["a room that is wrong in no known way", withGuest({ wrong: "leak" })],
     ["a guest who complains of nothing", withGuest({ plan: "complain" })],
     ["a guest who comes back for nothing", withGuest({ plan: "return" })],

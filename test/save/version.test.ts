@@ -54,6 +54,7 @@ const numbers = () => {
   const { playerHalfSize, mudEvery, mudWorkSteps, mudPatch } = CONFIG
   const { longWaitSteps, reportSteps, closeSteps, answerSteps } = CONFIG
   const { replySteps, personalities, running, backToSleepMinutes } = CONFIG
+  const { riseSteps } = CONFIG
   const patience = Object.entries(personalities).map(([id, each]) => [
     id,
     each.patience,
@@ -62,7 +63,7 @@ const numbers = () => {
     ...{ unitsPerTile, stepsPerSecond, tapSteps, inspectSteps, longWaitSteps },
     ...{ playerHalfSize, mudEvery, mudWorkSteps, mudPatch },
     ...{ reportSteps, closeSteps, answerSteps, replySteps },
-    backToSleepMinutes,
+    ...{ backToSleepMinutes, riseSteps },
     patience: Object.fromEntries(patience) as unknown,
     ...{ runningSteps: running.steps, puffSteps: running.puffSteps },
   }
@@ -226,7 +227,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 24,
+    version: 25,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -274,6 +275,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       playerHalfSize: 1600,
       puffSteps: 50,
       replySteps: 30,
+      riseSteps: 28,
       reportSteps: 30,
       runningSteps: 100,
       stepsPerSecond: 20,

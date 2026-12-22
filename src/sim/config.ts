@@ -15,7 +15,7 @@ export type Personality = Readonly<{
 
 export type PersonalityId = "easygoing" | "ordinary" | "hurried"
 
-/** From one time to just before another. */
+/** From one time to just before another, or from so many minutes to so many. */
 export type TimeRange = Readonly<{ from: number; to: number }>
 
 /** Every number of the game. Passed to the rules, so tests can change it. */
@@ -82,6 +82,14 @@ export type Config = Readonly<{
    * the first day, after a night in the storm.
    */
   sleep: Readonly<Record<"bed" | "wake" | "wakeLate", TimeRange>>
+  /**
+   * For how many minutes of the inn's clock a guest who is awake in their room
+   * goes on with one thing: reading in bed once they wake, working at the desk,
+   * and then reading in bed again. Each time is drawn anew.
+   */
+  byDay: Readonly<Record<"readFirst" | "work" | "read", TimeRange>>
+  /** How many steps a guest takes to get up from their bed or chair. */
+  riseSteps: number
   /**
    * How many minutes of the inn's clock someone who was woken lies awake once no
    * player is in their room.
@@ -241,6 +249,14 @@ export const CONFIG: Config = {
     wake: { from: 6 * 60, to: 11 * 60 },
     wakeLate: { from: 11 * 60, to: 12 * 60 },
   },
+  // 13 to 38 seconds, 1 to 2 minutes, and about 1: most of the day at the desk
+  byDay: {
+    readFirst: { from: 20, to: 60 },
+    work: { from: 100, to: 180 },
+    read: { from: 60, to: 90 },
+  },
+  // 1.4 seconds
+  riseSteps: 28,
   // About 6 seconds
   backToSleepMinutes: 10,
   // 8 seconds

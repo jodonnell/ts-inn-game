@@ -484,6 +484,43 @@ export const phoneInHand = () => {
   }
 }
 
+/**
+ * A laptop, open towards the east, and its lit screen: from the middle of its
+ * underside.
+ */
+export const openLaptop = () => {
+  const [deep, wide, thick, high] = [0.27, 0.4, 0.02, 0.26]
+  const flat = (inset: number) => ({
+    ...{ x: inset - deep / 2, z: inset - wide / 2 },
+    ...{ width: deep - 2 * inset, depth: wide - 2 * inset },
+  })
+  const matt = (shape: BufferGeometry) =>
+    cover(shape, ...(["plain", 0.4] as const))
+  /** Upright on the west edge, and leant back. */
+  const lid = (shape: BufferGeometry) =>
+    shape.rotateZ(0.28).translate(-deep / 2, thick, 0)
+  const upright = (inset: number, ahead: number, deepness: number) => ({
+    ...{ x: ahead, z: inset - wide / 2 },
+    ...{ width: deepness, depth: wide - 2 * inset },
+  })
+  return {
+    laptop: join([
+      matt(block(flat(0), 0, thick, 0xb9bec6, 0.006)),
+      matt(
+        block(
+          { ...flat(0.03), width: deep * 0.5 },
+          ...([thick, 0.003, 0x2a303b, 0] as const),
+        ),
+      ),
+      lid(matt(block(upright(0, -0.014, 0.014), 0, high, 0xb9bec6, 0.004))),
+      lid(matt(block(upright(0.01, 0, 0.002), 0.01, high - 0.02, 0x0d1118, 0))),
+    ]),
+    screen: lid(
+      block(upright(0.022, 0.002, 0.002), 0.024, high - 0.046, 0xffffff, 0),
+    ),
+  }
+}
+
 /** The screens of phones, for when they are on: just over their dark glass. */
 export const screenShapes = (room: RoomMap): BufferGeometry[] =>
   room.scenery.onTop

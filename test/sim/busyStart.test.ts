@@ -11,7 +11,6 @@ import { createGame, type GameState } from "@/src/sim/state"
 import { stayOf } from "@/src/sim/stays"
 import { toldTo } from "@/src/sim/talking"
 import { tick } from "@/src/sim/tick"
-import { isInBedOf } from "../places"
 import { hookOf, isAllPutAway, Story, type Person, type Script } from "./play"
 
 const { guestRooms, rooms } = innWorld
@@ -189,13 +188,13 @@ describe("the first guest", () => {
     expect(guest).toMatchObject({ plan: "stay", room: LAST })
     expect(stayOf(guest)).toEqual({ stars: CONFIG.stars.ready, reasons: [] })
     for (const room of OTHERS) {
-      // Some may be awake by then.
+      // Some may be up by then.
       const guests = story.state.guests.filter((each) => each.room === room)
       expect(guests.map(({ id }) => id)).toEqual(
         sleepersOf(start, room).map(({ id }) => id),
       )
       for (const each of guests) {
-        expect(each.place).toSatisfy(isInBedOf(room))
+        expect(roomAt(innWorld, each.place)).toBe(room)
         expect(stayOf(each)).toEqual({ stars: CONFIG.stars.ready, reasons: [] })
       }
     }

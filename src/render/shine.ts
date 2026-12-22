@@ -477,7 +477,7 @@ export const createShine = () => {
   unlit.uniforms.uLight.value.set(0)
   /** Of a phone. It has the shader of bulbs, so it needs none of its own. */
   const screen = createBulb()
-  /** Of a phone in someone's hands, which is on as long as it is seen. */
+  /** Of a phone in someone's hands or a laptop, on as long as it is seen. */
   const handScreen = createBulb()
   const halo = createHalo()
   const fire = createFire()

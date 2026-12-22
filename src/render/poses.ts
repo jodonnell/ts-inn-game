@@ -495,6 +495,43 @@ const perch = (moment: Moment): Stance => {
   }
 }
 
+/** Where the hands of someone are who works at a desk, with a laptop on it. */
+export const KEYS_AT = { x: 0.085, y: 0.655, z: 0.35 }
+
+/** On a chair with their legs under a desk, typing with both hands. */
+const work = (moment: Moment): Stance => {
+  const breath = sway(moment, 0.27)
+  // They type for a while, and then think.
+  const types = smooth(1.2 + 2 * sway(moment, 0.11))
+  const body = { lean: 0.2 + 0.01 * breath, twist: 0, roll: 0, rise: -0.13 }
+  const leg: Leg = { ahead: 0.17, up: 0, toes: 0.1 }
+  const { x, y, z } = KEYS_AT
+  const tap = (side: Side) =>
+    0.012 *
+    types *
+    Math.max(0, sway(moment, side === "left" ? 2.3 : 3.1, x * signOf(side)))
+  return {
+    ...standing(),
+    arms: bothArms(
+      body,
+      (side) => ({
+        x: signOf(side) * x + 0.012 * types * sway(moment, 0.7),
+        y: y + body.rise + tap(side),
+        z,
+      }),
+      0.8,
+    ),
+    legs: { left: leg, right: leg },
+    body,
+    head: {
+      turn: 0.05 * sway(moment, 0.31),
+      nod: 0.1 + 0.02 * breath,
+      tilt: 0,
+    },
+    face: { eyes: 0.9, brows: 0.1, worry: 0, smile: 0.1, open: 0 },
+  }
+}
+
 const POSES = {
   ...{ stand, talk },
   // Jobs
@@ -505,6 +542,8 @@ const POSES = {
   ...{ shiver, relief, dismay, cross, slump },
   // In bed, and out of it
   ...{ wake, startle, callOut, propUp, sitUp, readInBed, perch },
+  // At the desk of their room
+  ...{ work },
 } as const satisfies Record<string, (moment: Moment) => Stance>
 export type PoseName = keyof typeof POSES
 export const POSE_NAMES = Object.keys(POSES) as PoseName[]

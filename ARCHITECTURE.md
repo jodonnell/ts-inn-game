@@ -27,7 +27,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
 
 - **`World`** is what never changes: rooms, walls, furniture, doors, markers, beds. It is plain data, written by
   hand in `rooms.ts`, and checked by `world.ts` when it is built.
-  Each guest room has a desk with a chair, and `atDesk` is the spot beside it to sit down from. Nobody sits there yet.
+  Each guest room has a desk with a chair, and `atDesk` is the spot beside it to sit down from.
 - **The inn is one place.** Its rooms sit side by side on one map, in one set of units, and share walls. Each door
   between two rooms has an id (their names, sorted), and a doorway through the wall. Which room someone is in comes
   from where they stand: the floor under them, or their half of a doorway.
@@ -38,7 +38,9 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   Each has a day they check out (`checksOut`), counted from the day the game starts on, 0. Nothing acts on it yet.
   Who already sleeps in a room at the start is listed with that room, in `rooms.ts`.
   Whether they stay in their room (`plan`) is kept apart from what they are `doing` there: sleeping, reading their
-  phone in bed, or sitting up, upset at being woken. Each has the `night` they sleep through, from and until times
+  phone in bed, or sitting up, upset at being woken; working at the desk; or getting up and walking from one to the
+  other. While they are awake they read and work by turns, each time for as long as is drawn anew (`days.ts`), and one
+  of a room at a time has its desk. Each has the `night` they sleep through, from and until times
   of the clock of their own. The next one is drawn as they wake (`nights.ts`), so by day they are awake, with the
   lamps on. Who settles in walks to their bed, and does there what fits the hour.
   A player's noise wakes who sleeps (`waking.ts`): a door of their room opened or shut, or running there, each by

@@ -71,28 +71,28 @@ describe("the line-up of every pose", () => {
     },
   )
 
-  it("has hands go out to take and to give, and come back", () => {
-    const { scene, show } = createPoseScene(innWorld, PAGES)
-    const state = createGame(innWorld, { seed: 1, players: ["p1"] })
-    const aheads: Record<string, number[]> = { take: [], give: [] }
-    for (let step = 0; step < 40; step += 1) {
-      const now = { ...state, step }
-      show({ previous: now, current: now, alpha: 0 }, "p1")
-      for (const [name, list] of Object.entries(aheads)) {
-        const person = scene.getObjectByName(
-          `manager 1: ${name}`,
-        ) as SkinnedMesh
+  it.each(["take", "give"])(
+    "has a hand go out to %s, and come back",
+    (name) => {
+      const shown = `manager 1: ${name}`
+      const page = pages.findIndex((posers) =>
+        posers.some((poser) => poser.name === shown),
+      )
+      const { scene, show } = createPoseScene(innWorld, page + 1)
+      const state = createGame(innWorld, { seed: 1, players: ["p1"] })
+      const aheads = Array.from({ length: 40 }, (_, step) => {
+        const now = { ...state, step }
+        show({ previous: now, current: now, alpha: 0 }, "p1")
+        const person = scene.getObjectByName(shown) as SkinnedMesh
         const { bones } = person.skeleton
         const hand = bones[JOINTS.indexOf("rightForearm")].localToWorld(
           new Vector3(0, -BODY.arm.lower, 0),
         )
-        list.push(person.worldToLocal(hand).z)
-      }
-    }
-    for (const list of Object.values(aheads)) {
-      expect(Math.max(...list) - Math.min(...list)).toBeGreaterThan(0.2)
-    }
-  })
+        return person.worldToLocal(hand).z
+      })
+      expect(Math.max(...aheads) - Math.min(...aheads)).toBeGreaterThan(0.2)
+    },
+  )
 
   it.each(pages)(
     "has them in the hallway, clear of each other and of furniture",

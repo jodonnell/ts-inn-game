@@ -8,7 +8,8 @@ import type { Guest, Night } from "./state"
  * from the game's random numbers: for the night to come, once they wake.
  */
 
-const timeIn = ({ from, to }: TimeRange, random: number) => {
+/** A time drawn from a range. */
+export const timeIn = ({ from, to }: TimeRange, random: number) => {
   const drawn = randomBelow(random, to - from)
   return { time: from + drawn.value, random: drawn.random }
 }

@@ -10,7 +10,7 @@ import {
   type Object3D,
 } from "three"
 import { clockAt, minuteOfDayAt, playStepAt } from "@/src/sim/clock"
-import { isAsleep, isInBed, spotInBed } from "@/src/sim/beds"
+import { isAsleep, spotInBed, wayToDesk } from "@/src/sim/beds"
 import { CONFIG } from "@/src/sim/config"
 import { sceneStrikes } from "@/src/sim/scene"
 import type { GameState, KeyHolder, Whereabouts } from "@/src/sim/state"
@@ -28,6 +28,7 @@ import { clockHands, clocksIn, handsAt } from "./clocks"
 import { createCrowd } from "./crowd"
 import { daylightAt } from "./daylight"
 import type { Frame } from "./frame"
+import { TOPS } from "./furniture"
 import { createFlight, hookOf } from "./handing"
 import { createBedding, quiltOver } from "./bedding"
 import {
@@ -37,14 +38,14 @@ import {
   unmadePillow,
   unmakeBed,
 } from "./beds"
-import { asleepAt, bedsIn, inBedAt, sittingUpAt } from "./inBed"
+import { asleepAt, atDeskAt, bedsIn, inBedAt, sittingUpAt } from "./inBed"
 import { roomsInView } from "@/src/sim/doors"
 import { partsByWall, setsInView } from "./inView"
 import { createLights, shadeWindowLight } from "./lights"
 import { towelsOnRail } from "./bathroom"
 import { bagShape, litterShape, rubbishIn } from "./litter"
 import { openingAt } from "./opening"
-import { phoneInHand, screenShapes } from "./ornaments"
+import { openLaptop, phoneInHand, screenShapes } from "./ornaments"
 import type { Quality } from "./quality"
 import { buildRoom, showDoors, standingDoors } from "./room"
 import { createSeeThrough, type Spot } from "./seeThrough"
@@ -113,6 +114,9 @@ const HEAD = { height: 0.8, reach: 0.3 }
 const IN_QUILT = ["asleep", "sittingUp", null] as const
 type InQuilt = NonNullable<(typeof IN_QUILT)[number]>
 const quiltName = (both: readonly (InQuilt | null)[]) => both.join()
+
+/** How far the middle of a laptop is ahead of the hips of who works at it. */
+const LAPTOP_AHEAD = 0.4
 
 /** The whole inn in 3D. Everything is made here, and later only moved. */
 export const createInnScene = (
@@ -418,6 +422,32 @@ export const createInnScene = (
     room.fixtures
       .filter(({ type }) => type === "coffee")
       .forEach((machine) => addCoffeeMachine(map, machine))
+  }
+
+  /** The laptop on the desk of each guest room, while somebody works at it. */
+  const laptopShapes = openLaptop()
+  for (const map of Object.keys(world.guestRooms)) {
+    const way = wayToDesk(world, map)
+    if (!way) continue
+    const laptop = meshOf(
+      laptopShapes.laptop,
+      `${map}: laptop`,
+      materialOf(map),
+    )
+    const screen = new Mesh(laptopShapes.screen, shine.handScreen)
+    screen.name = "laptop screen"
+    screen.frustumCulled = false
+    laptop.add(screen)
+    const { hip } = atDeskAt(way.down, { seconds: 0, isCalm: true }, config)
+    laptop.position.set(
+      ...([hip.x - LAPTOP_AHEAD, TOPS["writing-desk"], hip.z] as const),
+    )
+    rooms.get(map)!.add(laptop)
+    fixtures.push(({ guests }) => {
+      laptop.visible = guests.some(
+        ({ id, room }) => room === map && crowd.isWorking(id),
+      )
+    })
   }
 
   /** What is in each bin, drawn by how much there is, by its room's light. */
@@ -774,8 +804,8 @@ export const createInnScene = (
   crowd.spares.add(meshOf(mudShape, "spare"))
 
   /**
-   * Each guest room with its bathroom, which are dark while people sleep there,
-   * unless one of them has been woken: they put the lamps on.
+   * Each guest room with its bathroom, which are dark while all who stay there
+   * sleep: whoever is awake puts the lamps on.
    */
   const suites = Object.entries(world.guestRooms).map(
     ([map, { bathroom }]) => ({
@@ -788,10 +818,10 @@ export const createInnScene = (
   const showDark = ({ guests }: GameState, shown: readonly string[]) => {
     const dark = suites
       .filter(({ map }) => {
-        const inBed = guests.filter(
-          (guest) => guest.room === map && isInBed(guest),
+        const staying = guests.filter(
+          ({ plan, room }) => plan === "stay" && room === map,
         )
-        return inBed.length > 0 && inBed.every(isAsleep)
+        return staying.length > 0 && staying.every(isAsleep)
       })
       .flatMap(({ maps }) => maps)
     const now = [...dark, "", ...shown].join()

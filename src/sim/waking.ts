@@ -1,3 +1,4 @@
+import { isInBed, isRising } from "./beds"
 import { minutesAt, playStepAt, stepsIn } from "./clock"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
@@ -9,8 +10,8 @@ import type { GameState, Guest } from "./state"
 import { roomAt, type Place, type World } from "./world"
 
 /*
- * Guests wake by themselves in the morning, read their phone in bed, and sleep
- * again at night: see nights.ts.
+ * Guests wake by themselves in the morning, and sleep again at night: see
+ * nights.ts. What they do in between is in days.ts.
  *
  * Who sleeps can also be woken by the noise that players make in their room, or
  * in its bathroom. They sit up and shout at whoever is there to get out. A while
@@ -108,7 +109,7 @@ export const stepSleepers = (
   const guests = after.guests.map((each) => {
     const guest = wakeInTime(each)
     const { doing } = guest
-    if (doing === undefined) return guest
+    if (!isInBed(guest) || isRising(doing)) return guest
     const resting = restingAt(guest, minutes)
     const room = roomAt(world, guest.place)
     if (typeof doing === "object") {
