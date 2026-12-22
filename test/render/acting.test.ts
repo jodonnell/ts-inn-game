@@ -286,6 +286,17 @@ describe("a guest's feelings", () => {
     }
   })
 
+  it("has one hand at the ear on the phone, whether they talk or listen", () => {
+    for (let seconds = 0; seconds < 5; seconds += 0.1) {
+      const stance = poseAt("onPhone", { seconds, isCalm: false })
+      const { x, y, z } = handOf(stance, "right")
+      expect(y).toBeGreaterThan(0.9)
+      expect(x).toBeLessThan(-0.2)
+      expect(Math.hypot(x, y - BODY.head.y, z)).toBeGreaterThan(0.26)
+      expect(handOf(stance, "left").y).toBeLessThan(0.7)
+    }
+  })
+
   it("has the head hang when they are turned away", () => {
     const { body, head } = of("slump")
     expect(body.lean + head.nod).toBeGreaterThan(0.45)

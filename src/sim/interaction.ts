@@ -12,13 +12,14 @@ import {
   takeOutTapOf,
   type LitterTap,
 } from "./litter"
+import { phoneTapOf, type PhoneTap } from "./phone"
 import { nearest, nearestInReach } from "./reach"
 import type { GameState, Player } from "./state"
 import { isBehindCounter, talkTapsFrom, type TalkTap } from "./talking"
 import { roomAt, type World } from "./world"
 
 /** What a tap would act on. */
-export type TapTarget = KeyTap | TalkTap | LitterTap | DoorTap
+export type TapTarget = KeyTap | TalkTap | LitterTap | DoorTap | PhoneTap
 
 /**
  * What interact would do for one player. A tap and a hold are answered apart,
@@ -39,8 +40,9 @@ const hooksFor = (world: World, state: GameState, { id, place }: Player) =>
   })
 
 /**
- * Things on the floor go ahead of all else, also with a key in hand: they are
- * in hand after one press, so they never hide anything for long. With
+ * The phone goes ahead of all else while it rings, as that is soon over, and
+ * also behind the counter. Otherwise things on the floor do, also with a key in
+ * hand: they are in hand after one press, so they never hide anything for long. With
  * something in hand, nothing on the floor is for a tap, and where it goes goes
  * ahead instead: a bed for the pillow, a rail for the towels, a bin for
  * rubbish, and the big bin in the street for a bag. A full bin does too,
@@ -57,6 +59,8 @@ const tapTarget = (
   config: Config,
 ): TapTarget | null => {
   const { place } = player
+  const phone = phoneTapOf(world, state, place, config)
+  if (phone) return phone
   const room = roomAt(world, place)
   const guest = nearest(place, talkTapsFrom(world, state, place, config))
   if (isBehindCounter(world, place)) return guest?.tap ?? null

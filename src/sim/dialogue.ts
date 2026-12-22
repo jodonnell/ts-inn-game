@@ -62,6 +62,9 @@ export type LineId =
   | "isNoBother"
   | "hums"
   | "humsAgain"
+  /** Said on the phone, from their room: see phone.ts. */
+  | "asksForTowel"
+  | "thanksForTowel"
 
 /** Something a player can answer. */
 export type ChoiceId =
@@ -74,6 +77,8 @@ export type ChoiceId =
   | "offerOther"
   | "thankThem"
   | "wishWell"
+  | "bringTowel"
+  | "onMyWay"
   /**
    * "I'll be right with you": it ends a talk while answers wait, and the guest
    * waits to be talked to. See `stepTalk` in talking.ts.
@@ -107,6 +112,8 @@ export type Line = Readonly<{
   isShouted?: true | "alarm"
   /** It is a tune, hummed and not spoken. */
   isHummed?: true
+  /** It comes out of the phone at the front desk, and not from the guest. */
+  isByPhone?: true
 }>
 
 /** The guest room that is called so, by the name of its map. */
@@ -177,6 +184,14 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   isNoBother: { choices: [] },
   hums: { choices: [], isHummed: true },
   humsAgain: { choices: [], isHummed: true },
+  asksForTowel: {
+    choices: [
+      { id: "bringTowel", next: "thanksForTowel" },
+      { id: "onMyWay", next: "thanksForTowel" },
+    ],
+    isByPhone: true,
+  },
+  thanksForTowel: { choices: [], isByPhone: true },
 }
 
 /**
@@ -227,4 +242,6 @@ export const SENTENCE_LENGTHS: Readonly<Record<LineId, readonly number[]>> = {
   isNoBother: [22],
   hums: [14, 25],
   humsAgain: [14, 25],
+  asksForTowel: [31, 28],
+  thanksForTowel: [16, 12],
 }

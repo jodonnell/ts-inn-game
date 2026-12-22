@@ -67,6 +67,25 @@ describe("what someone is seen doing", () => {
     expect(deed(state, "player", "bob").pose).toBe("stand")
   })
 
+  it("is holding the phone and facing it, while who calls does what they did", () => {
+    const { x, y, width, height } = innWorld.phone!
+    const place = { x: x + width / 2, y: y - 2000 }
+    const caller: Guest = {
+      ...{ ...guest, plan: "stay", doing: "reading", room: "room-3" },
+      place: innWorld.guestRooms["room-3"].guestDestination,
+    }
+    const quiet = { ...withPlayers(place, apart), guests: [caller] }
+    const talk = { guest: guest.id, line: "asksForTowel", since: 0 } as const
+    const [ann, bob] = quiet.players
+    const state = { ...quiet, players: [{ ...ann, talk }, bob] }
+    expect(deed(state, "player", "ann")).toMatchObject({
+      ...{ pose: "onPhone", towards: { x: x + width / 2, y: y + height / 2 } },
+    })
+    expect(deed(state, "guest", guest.id)).toEqual(
+      deed(quiet, "guest", guest.id),
+    )
+  })
+
   it("is working on what interact is held for, and facing it", () => {
     const [bed] = innWorld.rooms["room-1"].fixtures
     // Out of reach of everything that a tap would pick up

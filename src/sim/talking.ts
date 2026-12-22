@@ -17,7 +17,14 @@ import { isInReach, isWithin } from "./reach"
 import { shared } from "./shared"
 import type { GameState, Guest, KeyHolder, Player } from "./state"
 import { feelingOf } from "./stays"
-import { findRoom, roomAt, type Place, type Rect, type World } from "./world"
+import {
+  findRoom,
+  middleOf,
+  roomAt,
+  type Place,
+  type Rect,
+  type World,
+} from "./world"
 
 type Talk = NonNullable<Player["talk"]>
 
@@ -42,9 +49,11 @@ const bodyOf = ({ place }: Guest, { guestSize }: Config): Rect => ({
   height: guestSize,
 })
 
-/** Whether anyone is talking to a guest. */
+/** Whether anyone is talking to a guest in person, and not on the phone. */
 export const isTalkedTo = (players: readonly Player[], guestId: string) =>
-  players.some(({ talk }) => talk?.guest === guestId)
+  players.some(
+    ({ talk }) => talk?.guest === guestId && !DIALOGUE[talk.line].isByPhone,
+  )
 
 /**
  * Whether a guest has a room, or one other than some guest. Who leaves doesn't
@@ -518,7 +527,7 @@ const isSaidOut = (talk: Talk, step: number, config: Config) =>
  * last sentence of the line has been said, and the last has typed out. Only
  * then can it be answered.
  */
-const isAsked = (talk: Talk, step: number, config: Config) => {
+export const isAsked = (talk: Talk, step: number, config: Config) => {
   const lengths = SENTENCE_LENGTHS[talk.line]
   const before = lengths
     .slice(0, -1)
@@ -546,9 +555,22 @@ const replyOf = (guest: Guest | undefined, next: LineId, config: Config) =>
   guest && next === "goodbye" ? GOODBYES[feelingOf(guest, config)] : next
 
 /** Someone who isn't talking any more, as they were otherwise. */
-const withoutTalk = ({ talk: _, ...rest }: Player): Player => {
+export const withoutTalk = ({ talk: _, ...rest }: Player): Player => {
   void _
   return rest
+}
+
+/** Whether a place is further from the phone at the desk than its cord goes, or in another room. */
+const isOffCord = (
+  world: World,
+  { x, y }: Place,
+  { phone, unitsPerTile }: Config,
+) => {
+  if (!world.phone) return true
+  const at = middleOf(world.phone)
+  if (roomAt(world, { x, y }) !== roomAt(world, at)) return true
+  const [dx, dy] = [x - at.x, y - at.y]
+  return dx * dx + dy * dy > (phone.cordTiles * unitsPerTile) ** 2
 }
 
 /**
@@ -565,6 +587,10 @@ const withoutTalk = ({ talk: _, ...rest }: Player): Player => {
  * "I'll be right with you", while answers wait, ends it too, even as they walk
  * out of earshot: it is said over their head, and the guest is told.
  *
+ * On the phone it goes by how far they are from that. The guest isn't at the desk,
+ * so nothing comes of it for them there, and they can't be told to wait: what they
+ * have asked for is seen to in phone.ts.
+ *
  * A press that comes with a choice only makes that choice. So pressing twice
  * before the screen shows the answer can't skip the answer.
  */
@@ -576,7 +602,7 @@ export const stepTalk = (
   { choice }: PlayerInput,
   config: Config,
 ): Readonly<{ player: Player; outcome: Outcome | null }> => {
-  const { outcome } = DIALOGUE[talk.line]
+  const { outcome, isByPhone } = DIALOGUE[talk.line]
   const choices = choicesFor(world, state, talk)
   const ended = {
     player: withoutTalk(player),
@@ -584,12 +610,14 @@ export const stepTalk = (
   }
   const guest = state.guests.find(({ id }) => id === talk.guest)
   if (guest?.plan === "leave" && choices.length > 0) return ended
-  if (choice === "rightWithYou" && choices.length > 0) {
+  if (isByPhone && isOffCord(world, player.place, config)) return ended
+  if (choice === "rightWithYou" && !isByPhone && choices.length > 0) {
     const said = { choice, since: state.step + 1 } as const
     const told = { kind: "told", guest: talk.guest } as const
     return { player: { ...withoutTalk(player), said }, outcome: told }
   }
   const isGone =
+    !isByPhone &&
     guest !== undefined &&
     heardAt(world, state.doors, player.place, guest.place, config) === 0
   if (isGone) {
@@ -610,7 +638,10 @@ export const stepTalk = (
     }
     const said = { choice: picked.id, since }
     const answered = { kind: "answered", guest: talk.guest } as const
-    return { player: { ...player, talk: next, said }, outcome: answered }
+    return {
+      player: { ...player, talk: next, said },
+      outcome: isByPhone ? null : answered,
+    }
   }
   if (choices.length > 0 || !isSaidOut(talk, state.step, config)) {
     return { player, outcome: null }

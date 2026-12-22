@@ -700,6 +700,8 @@ export const innPlan: InnPlan = {
     behind: box(1, 5, 7, 2),
     front: box(1, 8, 13, 1),
   },
+  // Between the lamp and the guest book, near the doors that players come from
+  phone: { ...box(2.5, 7.32, 0.4, 0.36), room: "lobby" },
   guestRooms: {
     "room-1": {
       hallwayEntrance: { room: "hallway", marker: "room-1-door" },

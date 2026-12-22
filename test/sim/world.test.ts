@@ -6,6 +6,7 @@ import {
   findRoom,
   roomAt,
   type InnPlan,
+  type Rect,
   type RoomPlan,
 } from "@/src/sim/world"
 
@@ -420,6 +421,19 @@ describe("buildWorld", () => {
       { x: 12800, y: 6400 },
       { x: DEN + 16000, y: 9600 },
     ])
+  })
+
+  it("puts the phone in its room, and reports one in no room or of no size", () => {
+    expect(buildWorld(smallInn())).not.toHaveProperty("phone")
+    const withPhone = (area: Rect, room = "den") => ({
+      ...smallInn(),
+      phone: { ...area, room },
+    })
+    expect(buildWorld(withPhone(box(3, 3, 1, 1))).phone).toEqual(
+      box(DEN + 9600, 9600, 3200, 3200),
+    )
+    expect(problemsOf(withPhone(box(3, 3, 1, 1), "attic"))).toHaveLength(1)
+    expect(problemsOf(withPhone(box(3, 3, 0, 1)))).toHaveLength(1)
   })
 
   it("reports an inn where nobody can start", () => {

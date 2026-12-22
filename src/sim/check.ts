@@ -1,17 +1,20 @@
 import { isAtDesk, isRising as getsUp, wayToDesk } from "./beds"
-import { MINUTES_PER_DAY, stepsIn } from "./clock"
+import { MINUTES_PER_DAY, minutesAt, playStepAt, stepsIn } from "./clock"
 import { CONFIG, type Config } from "./config"
 import { DIALOGUE, type ChoiceId, type LineId } from "./dialogue"
 import { leakIdOf } from "./jobs"
 import { doorOf, isUpForLeak } from "./leaks"
 import { bagIdOf } from "./litter"
+import { dayOf } from "./nights"
 import { isOut } from "./outings"
 import { isOnAWalk } from "./passingBy"
 import { patienceOf } from "./personalities"
+import { canBeOnPhone, isOnPhone } from "./phone"
 import { isWithin } from "./reach"
 import { isAtFrontDesk } from "./talking"
 import type {
   Bag,
+  Call,
   Doing,
   Errand,
   FixtureState,
@@ -23,10 +26,12 @@ import type {
   Night,
   Outing,
   Payment,
+  Phone,
   Player,
   Report,
   Rising,
   Whereabouts,
+  Wish,
   Wrong,
 } from "./state"
 import { isStayingOn, type Reason, type Stay } from "./stays"
@@ -152,6 +157,7 @@ const isReason = keyOf<Reason>({
  * Whoever waits has no room yet, nor does who leaves without ever having had one.
  * Only who gave up on theirs comes back.
  * Only who is at the desk has an answer there, or none.
+ * Who has asked for something has a room, and hasn't paid for it yet.
  * Who does something in their room stays there, and so does who was here from the start, for
  * whom nothing was wrong with it.
  * Nobody gets a room before somebody has talked to them.
@@ -159,6 +165,7 @@ const isReason = keyOf<Reason>({
 const isLikely = (guest: Guest) => {
   const { plan, room, wrong, waited, answer, wasHere, doing } = guest
   if (answer && !isAtFrontDesk(guest)) return false
+  if (guest.wants && (room === null || plan === "leave")) return false
   if (plan === "wait" || (plan === "leave" && room === null))
     return room === null && wrong === null
   const isGoing = plan === "bringKey" || plan === "checkOut" || plan === "leave"
@@ -259,6 +266,13 @@ export const stateOf = (
         lasts: whole(0, MINUTES_PER_DAY),
       }),
     ),
+    wants: maybe(
+      recordOf<Wish>({
+        what: keyOf({ towel: 0 }),
+        since: whole(0, MOST_STEPS),
+      }),
+    ),
+    calledOn: maybe(whole(0, MOST_DAYS)),
     woken: maybe(whole(1, MOST_STEPS)),
     wasHere: maybe(isTrue),
     room: orNull(isGuestRoom),
@@ -386,6 +400,24 @@ export const stateOf = (
   })
   const isHolder: Is<KeyHolder> = (data) => data === "rack" || isPerson(data)
 
+  const isCall = where(
+    recordOf<Call>({
+      at: whole(0, MOST_DAYS * MINUTES_PER_DAY),
+      by: maybe(isId),
+      missed: maybe(whole(1, config.phone.tries - 1)),
+    }),
+    ({ by, missed }) => by !== undefined || missed === undefined,
+  )
+  const isPhone = where(
+    recordOf<Phone>({
+      random: whole(0, 2 ** 32 - 1),
+      day: whole(-1, MOST_DAYS),
+      calls: listOf(isCall),
+      rings: maybe(recordOf({ by: isId, since: whole(0, MOST_STEPS) })),
+    }),
+    ({ calls }) => world.phone !== undefined || calls.length === 0,
+  )
+
   const isReport = recordOf<Report>({
     toPay: whole(0, MOST_MONEY),
     stay: orNull(
@@ -442,6 +474,7 @@ export const stateOf = (
     ),
     mud: listOf(isMud),
     guests: listOf(where(isGuest, isLikelyGuest)),
+    phone: isPhone,
     payments: listOf(
       recordOf<Payment>({
         guest: isId,
@@ -479,6 +512,13 @@ export const stateOf = (
     (doing === "atDoor" || doing === "standsBy") &&
     room !== null &&
     leaks[room] === "notYet"
+  const { day, calls, rings } = data.phone
+  const today = dayOf(minutesAt(playStepAt(data), config))
+  const callers = calls.flatMap(({ by }) => by ?? [])
+  const onPhone = [
+    ...(rings ? [rings.by] : []),
+    ...players.filter(isOnPhone).flatMap(({ talk }) => talk?.guest ?? []),
+  ]
   const hasReport = isReport(report)
   const ids = { player: idsOf(players), guest: idsOf(guests) }
   const talkedTo = players.flatMap(({ talk }) => talk?.guest ?? [])
@@ -496,6 +536,22 @@ export const stateOf = (
     !guests.some(isOutTooSoon) &&
     talkedTo.every((id) => ids.guest.has(id)) &&
     guests.every(({ says }) => says === undefined || says.since <= step) &&
+    guests.every(
+      ({ wants, calledOn = 0 }) =>
+        (wants === undefined || wants.since <= step) && calledOn <= today,
+    ) &&
+    day <= today &&
+    callers.every((id) => ids.guest.has(id)) &&
+    new Set(callers).size === callers.length &&
+    (rings === undefined ||
+      (callers.includes(rings.by) &&
+        rings.since <= step &&
+        step < rings.since + stepsIn(config.phone.ringMinutes, config))) &&
+    // One phone, which rings for one guest or has one on it, if there is any.
+    onPhone.length <= (world.phone ? 1 : 0) &&
+    guests.every(
+      (guest) => !onPhone.includes(guest.id) || canBeOnPhone(guest),
+    ) &&
     // A line is said from a step that has come, or is a reply to an answer.
     players.every(
       ({ talk, said }) =>

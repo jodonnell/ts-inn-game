@@ -141,6 +141,21 @@ const talk = (moment: Moment): Stance => {
   }
 }
 
+/** Talks and listens with the phone's handset at the right ear. */
+const onPhone = (moment: Moment): Stance => {
+  const { arms, body, head, face } = talk(moment)
+  const rest = standing()
+  return {
+    ...rest,
+    arms: {
+      left: arms.left,
+      right: armTowards("right", { x: -0.34, y: 1, z: 0.12 }, 0.9),
+    },
+    ...{ body: { ...rest.body, lean: body.lean }, face },
+    head: { ...head, tilt: 0.08 },
+  }
+}
+
 /** Where a job is when there is none, as in the line-up. */
 const AHEAD = { x: 0, z: 0.8 }
 
@@ -533,7 +548,7 @@ const work = (moment: Moment): Stance => {
 }
 
 const POSES = {
-  ...{ stand, talk },
+  ...{ stand, talk, onPhone },
   // Jobs
   ...{ scrub, makeBed, refill },
   // After running for too long

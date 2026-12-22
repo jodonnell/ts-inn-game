@@ -55,7 +55,7 @@ const numbers = () => {
   const { playerHalfSize, mudEvery, mudWorkSteps, mudPatch } = CONFIG
   const { longWaitSteps, reportSteps, closeSteps, answerSteps } = CONFIG
   const { replySteps, personalities, running, backToSleepMinutes } = CONFIG
-  const { riseSteps, leak } = CONFIG
+  const { riseSteps, leak, phone } = CONFIG
   const patience = Object.entries(personalities).map(([id, each]) => [
     id,
     each.patience,
@@ -68,6 +68,7 @@ const numbers = () => {
     patience: Object.fromEntries(patience) as unknown,
     ...{ leakWorkSteps: leak.workSteps, leakCostsMore: leak.costsMoreAfter },
     ...{ runningSteps: running.steps, puffSteps: running.puffSteps },
+    ...{ phoneRings: phone.ringMinutes, phoneTries: phone.tries },
   }
 }
 
@@ -120,6 +121,7 @@ const SHAPE = [
   "guests[].answer: string",
   "guests[].asked: boolean",
   "guests[].busyUntil: number",
+  "guests[].calledOn: number",
   "guests[].cameOn: number",
   "guests[].checkOutAt: number",
   "guests[].checksOut: number",
@@ -152,6 +154,8 @@ const SHAPE = [
   "guests[].unanswered: number",
   "guests[].waited: null",
   "guests[].waited: number",
+  "guests[].wants.since: number",
+  "guests[].wants.what: string",
   "guests[].wasHere: boolean",
   "guests[].wet: boolean",
   "guests[].wrong: null",
@@ -201,6 +205,13 @@ const SHAPE = [
   "payments[].paidAt: number",
   "payments[].room: string",
   "payments[].stars: number",
+  "phone.calls[].at: number",
+  "phone.calls[].by: string",
+  "phone.calls[].missed: number",
+  "phone.day: number",
+  "phone.random: number",
+  "phone.rings.by: string",
+  "phone.rings.since: number",
   "playFrom: null",
   "playFrom: number",
   "players[].away: boolean",
@@ -245,7 +256,26 @@ it("has a new version whenever older saves may not fit any more", () => {
     { ...game, leaks: Object.fromEntries(fixed) },
     ({ guests }) => guests.some(({ mudLeft }) => mudLeft !== undefined),
   )
+  // And a call that somebody takes at the desk, until they know of the wish
+  const { x, y } = innWorld.phone!
+  const atPhone = { x, y: y - CONFIG.playerHalfSize - 1 }
+  const ringing = until(
+    innWorld,
+    at(
+      { ...night, players: [{ ...night.players[0], place: atPhone }] },
+      DAY + CONFIG.phone.comes.from,
+    ),
+    ({ phone }) => phone.rings !== undefined,
+    { latest: 2 * DAY },
+  ).at(-1)!
+  const called = until(
+    innWorld,
+    tick(innWorld, ringing, { ann: { ...NO_INPUT, interactPressed: true } }),
+    ({ guests }) => guests.some(({ wants }) => wants !== undefined),
+    { latest: 2 * DAY },
+  )
   const states = [
+    ...[ringing, called[0], called.at(-1)!],
     ...[askedToSkip(), ...playTogether().history],
     ...[...morning, ...outing].filter((_, i) => i % 10 === 0),
     ...[morning.at(-1)!, outing.at(-1)!],
@@ -269,7 +299,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 29,
+    version: 30,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -280,6 +310,7 @@ it("has a new version whenever older saves may not fit any more", () => {
     wayOut: { x: 228160, y: 35200 },
     guestRooms: ["room-1", "room-2", "room-3", "room-4", "room-5"],
     lines: [
+      "asksForTowel",
       "asksIfReady",
       "asksToPass",
       "assigned",
@@ -314,6 +345,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "saysHello",
       "settledIn",
       "stillThere",
+      "thanksForTowel",
       "turnedAway",
       "waitsForKey",
       "willLookAgain",
@@ -333,6 +365,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       mudWorkSteps: 40,
       patience: { easygoing: 45, ordinary: 30, hurried: 20 },
       playerHalfSize: 1600,
+      ...{ phoneRings: 10, phoneTries: 3 },
       puffSteps: 50,
       replySteps: 30,
       riseSteps: 28,

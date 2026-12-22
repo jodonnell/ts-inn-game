@@ -6,6 +6,7 @@ import drip from "@/assets/sfx/drip.wav"
 import hum from "@/assets/sfx/hum.wav"
 import latch from "@/assets/sfx/latch.wav"
 import rain from "@/assets/sfx/rain.wav"
+import ring from "@/assets/sfx/ring.wav"
 import rumble from "@/assets/sfx/rumble.wav"
 import rustle from "@/assets/sfx/rustle.wav"
 import thunderclap from "@/assets/sfx/thunderclap.wav"
@@ -83,7 +84,9 @@ const HUSH_MS = 330
  * How loud rain is in the street, made by scripts/make-rain.mjs, and how long it
  * takes to get as loud as it is somewhere else, as through the front door.
  */
-const RAIN = { volume: 0.35, fadeMs: 800 }
+const RAIN = { src: rain, volume: 0.35, fadeMs: 800 }
+/** The phone at the desk, made by scripts/make-ring.mjs: it is there or it isn't. */
+const RING = { src: ring, volume: 0.5, fadeMs: 0 }
 
 /** Something that started, by Howler's id. A sound can overlap itself. */
 type Started = Readonly<{ sound: Sound; id: number; volume: number }>
@@ -98,8 +101,12 @@ export type Sounds = Readonly<{
    * starts as soon as it can be heard, however late. Call it as often as you like.
    */
   rain: (loudness: number) => void
+  /** The same for the phone at the front desk, which starts and stops at once. */
+  ring: (loudness: number) => void
+  /** Silences both, until they are told of again: for a game that stands still. */
+  quiet: () => void
   /**
-   * Fades them all out quickly, but for the rain. Those still waiting to start
+   * Fades them all out quickly, but for the rain and the phone. Those still waiting to start
    * never do.
    */
   hush: () => void
@@ -126,12 +133,6 @@ export const createSounds = (): Sounds => {
   /** The latest ones. Many of them have ended. */
   let started: Started[] = []
 
-  /** The rain's one loop, while there is one, and how loud it gets or is. */
-  let raining: { id: number; volume: number } | null = null
-  /** How loud it should be. */
-  let rainVolume = 0
-  const isRainRight = () => (raining?.volume ?? 0) === rainVolume
-
   const isHidden = () => document.visibilityState === "hidden"
 
   const isAllowed = () => {
@@ -140,22 +141,63 @@ export const createSounds = (): Sounds => {
     return !context || context.state === "running"
   }
 
-  const stopRain = (id: number) => {
-    raining = null
-    rainHowl.stop(id)
-  }
-  const followRain = () => {
-    if (isRainRight() || rainHowl.state() !== "loaded") return
-    const id = raining?.id ?? rainHowl.play()
-    raining = { id, volume: rainVolume }
-    const from = rainHowl.volume(id) as number
-    if (from === 0 && rainVolume === 0) stopRain(id)
-    else rainHowl.fade(from, rainVolume, RAIN.fadeMs, id)
+  /** What goes on by itself, as loud as it is told, and in one loop. */
+  const createLoop = ({ src, volume: full, fadeMs }: typeof RAIN) => {
+    /** The one that plays, while there is one, and how loud it gets or is. */
+    let going: { id: number; volume: number } | null = null
+    /** How loud it should be. */
+    let volume = 0
+    const isRight = () => (going?.volume ?? 0) === volume
+
+    const howl = new Howl({
+      ...{
+        src: [src],
+        loop: true,
+        volume: 0,
+        onload: () => startWhenAllowed(),
+      },
+      // Howler also calls this when another fade takes over.
+      onfade(id) {
+        const isSilent = going?.volume === 0 && howl.volume(id) === 0
+        if (isSilent) stop(id)
+      },
+    })
+    const stop = (id: number) => {
+      going = null
+      howl.stop(id)
+    }
+    const follow = () => {
+      if (isRight() || howl.state() !== "loaded") return
+      const id = going?.id ?? howl.play()
+      going = { id, volume }
+      const from = howl.volume(id) as number
+      if (volume === 0 && (from === 0 || fadeMs === 0)) stop(id)
+      else if (fadeMs === 0) howl.volume(volume, id)
+      else howl.fade(from, volume, fadeMs, id)
+    }
+    return {
+      ...{ isRight, follow },
+      tell(loudness: number) {
+        // Howler fades by hundredths. It also goes silent sooner for it.
+        volume = Math.round(100 * full * loudness) / 100
+        if (isRight()) return
+        // Not the others: one that waits for a press may still be hushed by it.
+        if (!isAllowed()) startWhenAllowed()
+        else if (!isHidden()) follow()
+      },
+      pause: () => void (going && howl.pause(going.id)),
+      /** Plays on after a pause, or stops if it is over by now. */
+      goOn() {
+        if (going && volume === 0 && fadeMs === 0) stop(going.id)
+        else if (going) howl.play(going.id)
+      },
+      unload: () => void howl.unload(),
+    }
   }
 
   const start = () => {
     if (isHidden()) return
-    followRain()
+    loops.forEach(({ follow }) => follow())
     for (const [sound, { at, how }] of asked) {
       const howl = howls[sound]
       if (howl.state() !== "loaded") continue
@@ -182,7 +224,11 @@ export const createSounds = (): Sounds => {
    */
   const startWhenAllowed = () => {
     if (isAllowed()) return start()
-    if (isWaking || (asked.size === 0 && isRainRight())) return
+    if (
+      isWaking ||
+      (asked.size === 0 && loops.every(({ isRight }) => isRight()))
+    )
+      return
     isWaking = true
     const before = performance.now()
     const stopWaiting = () => {
@@ -213,14 +259,9 @@ export const createSounds = (): Sounds => {
     hum: load(SOUNDS.hum, HUM_SPRITE),
   }
 
-  const rainHowl = new Howl({
-    ...{ src: [rain], loop: true, volume: 0, onload: startWhenAllowed },
-    // Howler also calls this when another fade takes over.
-    onfade(id) {
-      const isSilent = raining?.volume === 0 && rainHowl.volume(id) === 0
-      if (isSilent) stopRain(id)
-    },
-  })
+  const raining = createLoop(RAIN)
+  const ringing = createLoop(RING)
+  const loops = [raining, ringing]
 
   // Safari may allow sound only if it is asked within the press that starts the
   // game, and not at the first sound, a moment later. Blocked, it just waits.
@@ -233,7 +274,7 @@ export const createSounds = (): Sounds => {
       hiddenAt = performance.now()
       paused = started.filter(({ sound, id }) => howls[sound].playing(id))
       paused.forEach(({ sound, id }) => howls[sound].pause(id))
-      if (raining) rainHowl.pause(raining.id)
+      loops.forEach(({ pause }) => pause())
       return
     }
     const hiddenFor = performance.now() - hiddenAt
@@ -243,7 +284,7 @@ export const createSounds = (): Sounds => {
       else howls[sound].stop(id)
     }
     paused = []
-    if (raining) rainHowl.play(raining.id)
+    loops.forEach(({ goOn }) => goOn())
     startWhenAllowed()
   }
   document.addEventListener("visibilitychange", onVisibilityChange)
@@ -253,14 +294,9 @@ export const createSounds = (): Sounds => {
       asked.set(sound, { at: performance.now(), how })
       startWhenAllowed()
     },
-    rain(loudness) {
-      // Howler fades by hundredths. It also goes silent sooner for it.
-      rainVolume = Math.round(100 * RAIN.volume * loudness) / 100
-      if (isRainRight()) return
-      // Not the others: one that waits for a press may still be hushed by it.
-      if (!isAllowed()) startWhenAllowed()
-      else if (!isHidden()) followRain()
-    },
+    rain: raining.tell,
+    ring: ringing.tell,
+    quiet: () => loops.forEach(({ tell }) => tell(0)),
     hush() {
       asked.clear()
       paused = []
@@ -280,7 +316,7 @@ export const createSounds = (): Sounds => {
       document.removeEventListener("visibilitychange", onVisibilityChange)
       asked.clear()
       Object.values(howls).forEach((howl) => howl.unload())
-      rainHowl.unload()
+      loops.forEach(({ unload }) => unload())
     },
   }
 }

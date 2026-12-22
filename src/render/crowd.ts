@@ -150,6 +150,8 @@ export type Crowd = Readonly<{
    * would be, as what else they carry is held by it.
    */
   keyOf: (who: Who) => Vector3 | null
+  /** Where a player who is on the phone has its handset, and which way they face. */
+  handsetOf: (id: string) => Readonly<{ at: Vector3; heading: number }> | null
   /**
    * Whether the quilt lies over a guest with this id who sleeps, or is down to
    * the lap of one who sits up in bed, as they are drawn, or neither.
@@ -669,6 +671,13 @@ export const createCrowd = (
       return at("left")
         .clone()
         .lerp(at("right"), MathUtils.smoothstep(inRight, 0, 1))
+    },
+    handsetOf(id) {
+      const member = members.get(nameOf({ kind: "player", id }))
+      if (!member?.figure.mesh.visible) return null
+      const { figure, heading } = member
+      figure.mesh.updateWorldMatrix(true, true)
+      return { at: figure.handAt("right", new Vector3()), heading }
     },
     underQuilt(id) {
       const member = members.get(nameOf({ kind: "guest", id }))

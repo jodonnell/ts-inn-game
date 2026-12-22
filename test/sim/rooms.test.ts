@@ -14,6 +14,7 @@ import {
 import { tick } from "@/src/sim/tick"
 import { isStuck, isStuckIn } from "@/src/sim/walking"
 import {
+  middleOf,
   roomAt,
   type Door,
   type OnWall,
@@ -484,6 +485,23 @@ describe("the lobby", () => {
       .toSorted((one, other) => one.x - other.x)
       .map(({ kind }) => kind)
     expect(onDesk).toEqual(["lamp", "register", "bell", "post", "lamp"])
+  })
+
+  it("has the phone on the desk, clear of all else on it", () => {
+    const phone = innWorld.phone!
+    expect(roomAt(innWorld, middleOf(phone))).toBe("lobby")
+    const desk = lobby.furniture.find(({ kind }) => kind === "desk")!
+    for (const x of [phone.x, phone.x + phone.width])
+      for (const y of [phone.y, phone.y + phone.height])
+        expect(isWithin({ x, y }, desk)).toBe(true)
+    // As much as the widest of them, the guest book, goes to each side
+    const clear = 0.2 * CONFIG.unitsPerTile
+    for (const { x, kind } of lobby.scenery.onTop.filter((piece) =>
+      isWithin(piece, desk),
+    )) {
+      const far = Math.max(phone.x - x, x - phone.x - phone.width)
+      expect(far, kind).toBeGreaterThan(clear)
+    }
   })
 
   it("has a clock and the founder on the wall where managers stand", () => {

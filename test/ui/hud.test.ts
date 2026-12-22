@@ -508,13 +508,13 @@ describe("a conversation", () => {
       by: { kind: "guest", id: "soaked-guest" },
       line: "needsRoom",
       since: talk.since,
-      about: { bill: 0, wrong: null },
+      about: { bill: 0, wrong: null, room: "" },
     }
     expect(hudFor(state)?.saying).toEqual([said])
     expect(hudFor(state, "bob")?.saying).toEqual([said])
     expect(hudFor(state, "cat")?.saying).toEqual([])
     expect(hudFor(complaining)?.saying).toMatchObject([
-      { line: "complaint", about: { bill: 90, wrong: "floor" } },
+      { line: "complaint", about: { bill: 90, wrong: "floor", room: "1" } },
     ])
   })
 
@@ -893,5 +893,47 @@ describe("the news of who has checked out", () => {
     expect(at(100)).toEqual(told)
     expect(at(100 + 3 * CONFIG.stepsPerSecond)).toEqual(told)
     expect(at(100 + 20 * CONFIG.stepsPerSecond)).toEqual([])
+  })
+})
+
+describe("the phone at the front desk", () => {
+  const phone = innWorld.phone!
+  const { x, y, width, height } = phone
+  const area = { x, y, width, height }
+  const AT_PHONE = { x: x + width / 2, y: y - CONFIG.playerHalfSize - 1 }
+  const room = "room-3"
+  const caller: Guest = {
+    ...{ ...guest, id: "cal", plan: "stay", doing: "reading", waited: 0 },
+    ...{ room, place: innWorld.guestRooms[room].guestDestination },
+  }
+  const talk = { guest: "cal", line: "asksForTowel", since: 5 } as const
+  const others = {
+    bob: { place: IN_LOBBY },
+    cat: { place: innWorld.guestRooms[room].interiorEntrance },
+  }
+  const quiet = gameWith(
+    { ann: { place: AT_PHONE }, ...others },
+    { guests: [caller], step: 6 },
+  )
+
+  it("is marked with what E does only while it rings, for who can reach it", () => {
+    const rings = { by: "cal", since: 5 }
+    const ringing = { ...quiet, phone: { ...quiet.phone, rings } }
+    expect(hudFor(ringing)).toMatchObject({
+      tap: { kind: "answerPhone" },
+      marks: [{ kind: "phone", id: "phone", area }],
+    })
+    expect(hudFor(ringing, "bob")).toMatchObject({ tap: null, marks: [] })
+    expect(hudFor(quiet)).toMatchObject({ tap: null, marks: [] })
+  })
+
+  it("has the words of who calls come out of it, and not from their room", () => {
+    const players = { ann: { place: AT_PHONE, talk }, ...others }
+    const called = gameWith(players, { guests: [caller], step: 6 })
+    const said = { line: "asksForTowel", about: { room: "3" }, phone: area }
+    expect(hudFor(called)?.told).toMatchObject({ ...said, choices: [] })
+    expect(hudFor(called)?.saying).toMatchObject([said])
+    expect(hudFor(called, "bob")?.saying).toMatchObject([said])
+    expect(hudFor(called, "cat")?.saying).toEqual([])
   })
 })

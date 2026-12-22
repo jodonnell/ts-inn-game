@@ -13,6 +13,7 @@ describe("the dialogue", () => {
       ...["callsOut", "callsOutAngry", "givesUp"],
       ...["getOut", "getOutAgain", "stillThere"],
       ...["leak", "leakFixed"],
+      "asksForTowel",
       ...["checksOut", "checksOutAgain", "leavesKey"],
       // In place of a plain goodbye
       ...["goodbyeHappy", "goodbyeUnhappy"],

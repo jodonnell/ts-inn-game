@@ -303,6 +303,8 @@ export type InnPlan = Readonly<{
   wayOut?: MarkerRef
   /** The one at the desk, if it has any. */
   counter?: Counter
+  /** The telephone, on the front desk, if there is one. */
+  phone?: Rect & Readonly<{ room: string }>
   /** The rooms guests can be given, by their names. */
   guestRooms: ByName<GuestRoomPlan>
 }>
@@ -361,6 +363,8 @@ export type World = Readonly<{
   desk: Place
   wayOut?: Place
   counter?: Counter
+  /** The telephone on the front desk. */
+  phone?: Rect
   /** By their names. */
   guestRooms: ByName<GuestRoom>
 }>
@@ -568,7 +572,7 @@ const isInside = (rect: Rect, room: RoomMap) =>
 /** What is wrong with the rooms that the types can't rule out. */
 const findProblems = (
   rooms: Record<string, RoomMap>,
-  { playerStarts, desk, wayOut, counter, guestRooms }: InnPlan,
+  { playerStarts, desk, wayOut, counter, phone, guestRooms }: InnPlan,
   config: Config,
 ): string[] => {
   const problems: string[] = []
@@ -708,6 +712,10 @@ const findProblems = (
     checkSize("Counter, behind it", counter.behind)
     checkSize("Counter, in front of it", counter.front)
   }
+  if (phone) {
+    checkRoomExists("Phone", phone.room)
+    checkSize("Phone", phone)
+  }
 
   for (const [name, room] of Object.entries(guestRooms)) {
     const roomName = `Guest room "${name}"`
@@ -805,7 +813,7 @@ export const buildWorld = (plan: InnPlan, config = CONFIG): World => {
   )
   const problems = findProblems(rooms, plan, config)
   if (problems.length > 0) throw new Error(problems.join("\n"))
-  const { counter } = plan
+  const { counter, phone } = plan
   const moveTo = (room: string) => moveBy(rooms[room])
   const inRoom = (room: string, rect: Rect) =>
     moveTo(room)(rectToUnits(rect, config))
@@ -821,6 +829,7 @@ export const buildWorld = (plan: InnPlan, config = CONFIG): World => {
         front: inRoom(counter.room, counter.front),
       },
     }),
+    ...(phone && { phone: inRoom(phone.room, phone) }),
     guestRooms: mapValues(plan.guestRooms, (room, name) => ({
       hallwayEntrance: placeOf(rooms, room.hallwayEntrance),
       interiorEntrance: placeOf(rooms, {

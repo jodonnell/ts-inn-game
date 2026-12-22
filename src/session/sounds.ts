@@ -4,6 +4,7 @@ import { roomsInView } from "@/src/sim/doors"
 import { isDripping } from "@/src/sim/leaks"
 import { litterIn } from "@/src/sim/litter"
 import { hearsBell } from "@/src/sim/opening"
+import { ringHeardAt } from "@/src/sim/phone"
 import { sceneRings, sceneStrikes, sceneTexts } from "@/src/sim/scene"
 import type { GameState } from "@/src/sim/state"
 import {
@@ -53,6 +54,8 @@ type EarsOptions = Readonly<{
    * called for the first state, as it says what goes on and not what happens.
    */
   rain: (loudness: number) => void
+  /** The same for the phone at the front desk, which is 0 while it doesn't ring. */
+  ring: (loudness: number) => void
   /**
    * Ends every sound but the rain, also those still waiting to start. It is
    * called as play begins, for nothing of a skipped scene to be heard in it.
@@ -64,13 +67,15 @@ type EarsOptions = Readonly<{
 /**
  * Works out what a player hears. Give it a game's states in order, the first
  * one too, as `watch` does. It may skip some. The first is always silent, so
- * loading a game or coming back to it repeats nothing. Only the rain goes on.
+ * loading a game or coming back to it repeats nothing. Only the rain goes on,
+ * and the phone.
  */
 export const createEars = ({
   world,
   playerId,
   play,
   rain,
+  ring,
   hush,
   config = CONFIG,
 }: EarsOptions) => {
@@ -122,6 +127,13 @@ export const createEars = ({
     )
   }
 
+  const ringIn = (state: GameState) => {
+    const place = placeIn(state)
+    return state.phone.rings && place
+      ? ringHeardAt(world, state.doors, place, config)
+      : 0
+  }
+
   const thunderOf = (strikes: readonly Strike[]) =>
     strikes.map((strike): Cue => ({
       step: strike.step + strike.thunderAfter,
@@ -146,6 +158,7 @@ export const createEars = ({
     const last = before
     before = state
     rain(rainIn(state))
+    ring(ringIn(state))
     if (!last) return
     const isScene = state.playFrom === null
     if (!isScene && last.playFrom === null) hush()

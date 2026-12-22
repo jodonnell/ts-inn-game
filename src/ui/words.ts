@@ -24,6 +24,7 @@ export type TapHint =
         | "takeOut"
         | "dump"
         | "hangBack"
+        | "answerPhone"
     }>
   | Readonly<{
       kind: AboutRoom
@@ -45,6 +46,8 @@ export type AboutGuest = Readonly<{
   bill: number
   /** What they had to complain of. */
   wrong: Wrong | null
+  /** The number of theirs, or nothing without one. */
+  room: string
 }>
 
 /** Another room that a guest can have. */
@@ -362,6 +365,11 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       isNoBother: ["Don't mind me."],
       hums: ["♪ Hm-hm-hmmm ♪", "♪ Hm-hmm, hm-hmm, hmmmm ♪"],
       humsAgain: ["♪ Mm-hm-hmmm ♪", "♪ Mm-hmm, mm-hmm, hmmmm ♪"],
+      asksForTowel: [
+        "Hello, I'm in Room {{room}}.",
+        "Could I get an extra towel?",
+      ],
+      thanksForTowel: ["Thank you!", "Bye."],
     },
     complaint: {
       bed: [
@@ -389,6 +397,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       offerOther: "Room {{room}} is ready now.",
       thankThem: "Thank you for staying with us.",
       wishWell: "Have a safe trip!",
+      bringTowel: "Of course, I'll bring you one.",
+      onMyWay: "I'm on my way!",
       rightWithYou: "I'll be right with you.",
       playOn: "Play on",
     },
@@ -423,6 +433,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       returnKey: "Put back the Room {{room}} key",
       openDoor: "Open the door",
       closeDoor: "Close the door",
+      answerPhone: "Answer the phone",
       binFull: "The bin is full",
       takeOut: "Take out the bag",
       dump: "Throw the bag in the big bin",
@@ -757,6 +768,11 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       isNoBother: ["No se preocupe por mí."],
       hums: ["♪ Mm-mm-mmmm ♪", "♪ Mm-mmm, mm-mmm, mmmmm ♪"],
       humsAgain: ["♪ Tu-ru-ruuu ♪", "♪ Tu-ruu, tu-ruu, ruuuu ♪"],
+      asksForTowel: [
+        "Hola, llamo de la habitación {{room}}.",
+        "¿Podría traerme otra toalla?",
+      ],
+      thanksForTowel: ["¡Muchas gracias!", "Hasta luego."],
     },
     complaint: {
       bed: [
@@ -784,6 +800,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       offerOther: "La habitación {{room}} ya está lista.",
       thankThem: "Gracias por alojarse con nosotros.",
       wishWell: "¡Buen viaje!",
+      bringTowel: "Claro, ahora mismo le llevo una.",
+      onMyWay: "¡Voy enseguida!",
       rightWithYou: "Enseguida estoy con usted.",
       playOn: "Seguir jugando",
     },
@@ -821,6 +839,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       returnKey: "Devolver la llave de la habitación {{room}}",
       openDoor: "Abrir la puerta",
       closeDoor: "Cerrar la puerta",
+      answerPhone: "Contestar el teléfono",
       binFull: "La papelera está llena",
       takeOut: "Sacar la bolsa",
       dump: "Tirar la bolsa al contenedor",
@@ -1084,9 +1103,9 @@ export const createWords = (locale: Locale) => {
     resources: { [locale]: { translation: LANGUAGES[locale] } },
   })
   /** What a guest says, a sentence at a time. */
-  const sentences = (id: LineId, { wrong, bill }: AboutGuest) => {
+  const sentences = (id: LineId, { wrong, bill, room }: AboutGuest) => {
     const key = id === "complaint" ? `complaint.${wrong}` : `line.${id}`
-    return i18n.t(key, { bill, returnObjects: true }) as Sentences
+    return i18n.t(key, { bill, room, returnObjects: true }) as Sentences
   }
   return {
     sentences,

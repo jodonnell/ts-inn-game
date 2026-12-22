@@ -19,6 +19,7 @@ import {
 } from "./litter"
 import { stepOutings } from "./outings"
 import { stepPassing } from "./passingBy"
+import { stepPhone, takeCall, type PhoneTap } from "./phone"
 import { stepPress } from "./press"
 import { stepReader, stepReport } from "./report"
 import { go, rest } from "./running"
@@ -67,6 +68,7 @@ type Stepped = Readonly<{
     | TalkTap
     | LitterTap
     | DoorTap
+    | PhoneTap
     | Outcome
     | Readonly<{ kind: "leave" }>
     | null
@@ -118,6 +120,7 @@ type Shared = Pick<
   | "bags"
   | "doors"
   | "guests"
+  | "phone"
   | "payments"
 >
 
@@ -128,7 +131,7 @@ type Shared = Pick<
  */
 const settle = (
   world: World,
-  { step, keys, litter, bins, bags, doors, guests, payments }: GameState,
+  { step, keys, litter, bins, bags, doors, guests, phone, payments }: GameState,
   stepped: readonly Stepped[],
   config: Config,
 ): Shared =>
@@ -138,6 +141,8 @@ const settle = (
       switch (did.kind) {
         case "talk":
           return startTalk(current, player.id, did.guest, step + 1, config)
+        case "answerPhone":
+          return takeCall(current, player.id, step + 1)
         case "answered":
           return payBill(
             answer(current, did.guest, "given"),
@@ -184,7 +189,7 @@ const settle = (
       }
     },
     {
-      ...{ keys, litter, bins, bags, doors, guests, payments },
+      ...{ keys, litter, bins, bags, doors, guests, phone, payments },
       players: stepped.map(({ player }) => player),
     },
   )
@@ -254,5 +259,7 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
     players: shared(state.players, settled.players),
   }
   const passing = stepPassing(world, state, next, config)
-  return stepReport(world, { ...next, guests: passing }, config)
+  const all = { ...next, guests: passing }
+  const phoned = stepPhone(world, state.phone, all, config)
+  return stepReport(world, { ...all, ...phoned }, config)
 }

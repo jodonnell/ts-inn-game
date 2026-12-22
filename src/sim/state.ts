@@ -141,6 +141,9 @@ export type Night = Readonly<{ from: number; until: number }>
  */
 export type Outing = Readonly<{ at: number; lasts: number }>
 
+/** Something a guest wants to be brought, and since when: the step they said so. */
+export type Wish = Readonly<{ what: "towel"; since: number }>
+
 /** Someone staying at the inn, or hoping to. Players walk through them. */
 export type Guest = Readonly<{
   id: string
@@ -206,6 +209,16 @@ export type Guest = Readonly<{
    * once they are out.
    */
   outing?: Outing
+  /**
+   * What they have asked for on the phone, until they check out: see phone.ts. It
+   * is missing if there is nothing.
+   */
+  wants?: Wish
+  /**
+   * The last day on which they got through on the phone, or gave up on it, counted
+   * as `cameOn` is. They don't call again on that day. It is missing until then.
+   */
+  calledOn?: number
   /** How often noise of players has woken them. It is missing until it has. */
   woken?: number
   /**
@@ -316,6 +329,34 @@ export type Payment = Readonly<{
   paidAt: number
 }>
 
+/**
+ * A call to the front desk that is to come, in minutes since the game's first
+ * midnight. Who calls is only known once it has rung, and so is how often nobody
+ * heard them out. That is missing until then.
+ */
+export type Call = Readonly<{ at: number; by?: string; missed?: number }>
+
+/** The phone at the front desk: see phone.ts. */
+export type Phone = Readonly<{
+  /**
+   * The state of its own random number generator, so that calls change nothing
+   * else that is drawn.
+   */
+  random: number
+  /**
+   * The last day for which it was drawn when calls come, counted as a guest's
+   * days are. It is -1 before the first.
+   */
+  day: number
+  /** Those still to come on that day, and the one that rings. */
+  calls: readonly Call[]
+  /**
+   * It rings: for a call by the guest with this id, and since when, the step of
+   * the first state with it. It is missing while it doesn't.
+   */
+  rings?: Readonly<{ by: string; since: number }>
+}>
+
 /** How the morning went, as it was when the report came. */
 export type Report = Readonly<{
   /** What the guest is to pay as they check out, or 0 if they left. */
@@ -365,6 +406,7 @@ export type GameState = Readonly<{
   /** In every room, oldest first. */
   mud: readonly Mud[]
   guests: readonly Guest[]
+  phone: Phone
   /** Oldest first. */
   payments: readonly Payment[]
   /**
@@ -443,6 +485,8 @@ export const createGame = (
     ),
     mud,
     guests,
+    // Any other seed will do, so that it doesn't draw what the game does.
+    phone: { random: seedRandom(~seed), day: -1, calls: [] },
     payments: [],
     report: 0,
   }

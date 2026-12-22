@@ -642,6 +642,73 @@ describe("createSounds", () => {
     })
   })
 
+  describe("the phone at the desk", () => {
+    const ring = () => Howl.of("ring")
+
+    it("rings at once and as loud as told, in one loop, until it is over", async () => {
+      sounds = createSounds()
+      sounds.ring(1)
+      expect(Howl.started).toEqual(["ring"])
+      expect(ring().options.loop).toBe(true)
+      const loud = ring().volume(Howl.lastId)
+      expect(loud).toBeGreaterThan(0)
+      await wait(1000)
+      sounds.ring(1)
+      sounds.ring(0.5)
+      expect(ring().volume(Howl.lastId)).toBeCloseTo(loud / 2, 1)
+      expect(Howl.started).toEqual(["ring"])
+      sounds.ring(0)
+      expect(ring().playing()).toBe(false)
+      sounds.ring(1)
+      expect(Howl.started).toEqual(["ring", "ring"])
+    })
+
+    it("pauses in a hidden tab, and isn't heard after if it is over by then", async () => {
+      sounds = createSounds()
+      sounds.ring(1)
+      await setHidden(true)
+      expect(ring().sound).toBe("paused")
+      await setHidden(false)
+      expect(ring().sound).toBe("playing")
+      await setHidden(true)
+      sounds.ring(0)
+      await setHidden(false)
+      expect(ring().playing()).toBe(false)
+      await setHidden(true)
+      sounds.ring(1)
+      expect(ring().playing()).toBe(false)
+      sounds.ring(0)
+      await setHidden(false)
+      expect(Howl.started).toEqual(["ring"])
+    })
+
+    it("rings from when the browser lets it, if it still does", async () => {
+      const context = (Howler.ctx = new FakeContext(true))
+      sounds = createSounds()
+      sounds.ring(1)
+      await wait(3000)
+      expect(Howl.started).toEqual([])
+      context.unblock()
+      await wait(150)
+      expect(Howl.started).toEqual(["ring"])
+    })
+  })
+
+  it("quiets all that goes on by itself, until it is told of again", async () => {
+    sounds = createSounds()
+    sounds.rain(1)
+    sounds.ring(1)
+    await wait(2000)
+    sounds.quiet()
+    await wait(2000)
+    const playing = () =>
+      ["rain", "ring"].map((name) => Howl.of(name).playing())
+    expect(playing()).toEqual([false, false])
+    sounds.rain(1)
+    sounds.ring(1)
+    expect(playing()).toEqual([true, true])
+  })
+
   it("stops and unloads everything when it is disposed of", async () => {
     const context = (Howler.ctx = new FakeContext(true))
     sounds = createSounds()
@@ -652,7 +719,7 @@ describe("createSounds", () => {
     await setHidden(false)
     expect(Howl.started).toEqual([])
     expect(Howl.all.map(({ isUnloaded }) => isUnloaded)).toEqual(
-      Array(11).fill(true),
+      Array(12).fill(true),
     )
   })
 })

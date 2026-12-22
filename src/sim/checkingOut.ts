@@ -41,8 +41,8 @@ export const payBill = <
   const { keys, guests, payments } = state
   const guest = guests.find(({ id }) => id === guestId)
   if (guest?.plan !== "checkOut" || guest.room === null) return state
-  const { answer: _, ...leaving } = guest
-  void _
+  const { answer: _, wants: __, ...leaving } = guest
+  void [_, __]
   const { room } = guest
   const canTake =
     playerId !== null && keyCarriedBy(keys, playerId) === undefined

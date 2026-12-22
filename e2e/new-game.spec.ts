@@ -192,7 +192,7 @@ const hearOut = (page: Page) =>
  * screen readers are told: any of them, as each goes on to the next by itself.
  */
 const says = (page: Page, line: LineId) => {
-  const about: AboutGuest = { bill: 0, wrong: null }
+  const about: AboutGuest = { bill: 0, wrong: null, room: "" }
   const sentences = createWords("en").sentences(line, about)
   // The answer the player gave is told too.
   const sentence = new RegExp(`^(${sentences.map(RegExp.escape).join("|")})$`)

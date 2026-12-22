@@ -73,7 +73,7 @@ export const MARK_HEIGHTS: Readonly<
   Record<Exclude<Mark["kind"], "guest">, number>
 > = {
   ...{ door: 1.3, hook: 0.2, litter: 0.35, bin: 0.6, rail: 1.05, bed: 0.75 },
-  ...{ coffee: 1.15, leak: 0.1, mud: 0.1 },
+  ...{ coffee: 1.15, leak: 0.1, mud: 0.1, phone: 1.25 },
 }
 
 /** Over what E would act on: a guest's head, or the middle of a thing. */
@@ -97,6 +97,18 @@ const OVER_DOOR = 2.1
 /** Over a door, for what is heard through it. */
 export const overDoor = (door: Rect): Anchor => {
   const over = toSpace(middleOf(door), OVER_DOOR)
+  return ({ view }) => toScreen(view, over)
+}
+
+/**
+ * So high over the phone that what is said there is clear of the head of who
+ * stands by it, and of what they answer over that, in tiles.
+ */
+const OVER_PHONE = 2.75
+
+/** Over the phone at the front desk, for what comes out of it. */
+export const overPhone = (phone: Rect): Anchor => {
+  const over = toSpace(middleOf(phone), OVER_PHONE)
   return ({ view }) => toScreen(view, over)
 }
 

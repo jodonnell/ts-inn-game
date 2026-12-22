@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/sim/check"
-import { stepsIn } from "@/src/sim/clock"
+import { MINUTES_PER_DAY, minutesAt, stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { patienceOf } from "@/src/sim/personalities"
 import { innPlan, innWorld as realInn } from "@/src/sim/rooms"
@@ -810,5 +810,100 @@ describe("a guest up and about in their room", () => {
     const steps = stepsIn(costsMoreAfter, CONFIG)
     expect(isTaken(withThem({ leaked: steps }))).toBe(true)
     expect(isTaken(withThem({ leaked: steps + 1 }))).toBe(false)
+  })
+})
+
+describe("the phone, in a state from outside", () => {
+  const start = createGame(realInn, { seed: 1, players: ["ann", "bob"] })
+  const [caller, other] = start.guests.filter(({ wasHere }) => wasHere)
+  const day = Math.floor(minutesAt(0, CONFIG) / MINUTES_PER_DAY)
+  const calls = [
+    { at: 600, by: caller.id, missed: 1 },
+    { at: 700, by: other.id },
+    { at: 800 },
+  ]
+  const rings = { by: caller.id, since: 5 }
+  const line = { guest: caller.id, line: "asksForTowel", since: 5 } as const
+  const [one, two] = start.players
+  const awake = { ...caller, doing: "reading" } as const
+  const base: GameState = {
+    ...{ ...start, step: 20, phone: { ...start.phone, day, calls } },
+    guests: start.guests.map((each) => (each === caller ? awake : each)),
+  }
+  const ringing = { ...base, phone: { ...base.phone, rings } }
+  const onPhone = { ...base, players: [{ ...one, talk: line }, two] }
+  const withCaller = (change: object, from: GameState = base) => ({
+    ...from,
+    guests: from.guests.map((each) =>
+      each === awake ? { ...each, ...change } : each,
+    ),
+  })
+  const wants = { what: "towel", since: 20 }
+  const isTaken = (data: unknown, world = realInn) =>
+    stateOf(copy(data), world) !== null
+
+  it("can ring, be answered, and have been asked for something", () => {
+    for (const each of [
+      ...[start, base, ringing, onPhone],
+      withCaller({ wants, calledOn: day }),
+    ])
+      expect(isTaken(each)).toBe(true)
+  })
+
+  const withPhone = (change: object) => ({
+    ...base,
+    phone: { ...base.phone, ...change },
+  })
+  const { tries, ringMinutes } = CONFIG.phone
+  const tooLong = stepsIn(ringMinutes, CONFIG)
+  it.each<[string, unknown]>([
+    ["no numbers to draw", withPhone({ random: undefined })],
+    ["calls of a day to come", withPhone({ day: day + 1 })],
+    ["a call at no whole minute", withPhone({ calls: [{ at: 0.5 }] })],
+    ["a call by nobody here", withPhone({ calls: [{ at: 1, by: "x" }] })],
+    ["a call missed by nobody", withPhone({ calls: [{ at: 1, missed: 1 }] })],
+    [
+      "a call missed as often as they try",
+      withPhone({ calls: [{ at: 1, by: caller.id, missed: tries }] }),
+    ],
+    ["two calls by one", withPhone({ calls: [calls[0], calls[0]] })],
+    ["ringing for no call", withPhone({ calls: [calls[1]], rings })],
+    [
+      "ringing from a step to come",
+      withPhone({ rings: { ...rings, since: 21 } }),
+    ],
+    ["ringing for too long", { ...ringing, step: 5 + tooLong }],
+    ["ringing while someone is on it", { ...onPhone, phone: ringing.phone }],
+    ["ringing for who sleeps", withCaller({ doing: "sleeping" }, ringing)],
+    ["a caller who sleeps", withCaller({ doing: "sleeping" }, onPhone)],
+    [
+      "two on it at once",
+      {
+        ...withPhone({}),
+        guests: start.guests.map((each) =>
+          each.wasHere ? { ...each, doing: "reading" } : each,
+        ),
+        players: [
+          { ...one, talk: line },
+          { ...two, talk: { ...line, guest: other.id } },
+        ],
+      },
+    ],
+    ["a wish for the moon", withCaller({ wants: { ...wants, what: "moon" } })],
+    ["a wish to come", withCaller({ wants: { ...wants, since: 21 } })],
+    [
+      "a wish of who leaves",
+      withCaller({ wants, doing: undefined, plan: "leave" }),
+    ],
+    ["a call on a day to come", withCaller({ calledOn: day + 1 })],
+  ])("doesn't have %s", (_, data) => expect(isTaken(data)).toBe(false))
+
+  it("neither rings nor is to where there is none", () => {
+    const { phone: _, ...bare } = innPlan
+    void _
+    const world = buildWorld(bare)
+    expect(isTaken(start, world)).toBe(true)
+    for (const each of [base, ringing, { ...onPhone, phone: start.phone }])
+      expect(isTaken(each, world)).toBe(false)
   })
 })

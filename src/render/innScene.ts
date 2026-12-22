@@ -13,6 +13,7 @@ import { clockAt, minuteOfDayAt, playStepAt } from "@/src/sim/clock"
 import { isAsleep, spotInBed, wayToDesk } from "@/src/sim/beds"
 import { CONFIG } from "@/src/sim/config"
 import { isDripping, isUpForLeak } from "@/src/sim/leaks"
+import { isOnPhone } from "@/src/sim/phone"
 import { sceneStrikes } from "@/src/sim/scene"
 import type { GameState, KeyHolder, Whereabouts } from "@/src/sim/state"
 import { stormStrengthAt, strikesOf } from "@/src/sim/storm"
@@ -21,6 +22,7 @@ import {
   roomAt,
   type Fixture,
   type Place,
+  type Rect,
   type World,
 } from "@/src/sim/world"
 import { areaOf } from "./areas"
@@ -28,6 +30,7 @@ import { coffeeMachine } from "./coffee"
 import { clockHands, clocksIn, handsAt } from "./clocks"
 import { createCrowd } from "./crowd"
 import { daylightAt } from "./daylight"
+import { CRADLE, deskPhone, handset, shakenAt, TURN } from "./deskPhone"
 import type { Frame } from "./frame"
 import { TOPS } from "./furniture"
 import { createFlight, hookOf } from "./handing"
@@ -497,6 +500,37 @@ export const createInnScene = (
     }
   }
 
+  /** The phone at the front desk, and its handset. */
+  const addPhone = (area: Rect) => {
+    const middle = middleOf(area)
+    const own = materialOf(roomAt(world, middle))
+    const at = toSpace(middle, TOPS.desk, config)
+    const body = meshOf(deskPhone(), "desk phone", own)
+    const held = meshOf(handset(), "handset", own)
+    body.position.copy(at)
+    rooms.get(roomAt(world, middle))!.add(body, held)
+    return ({ current, alpha }: Frame, isCalm: boolean) => {
+      const { rings } = current.phone
+      const steps = rings ? current.step + alpha - rings.since : 0
+      const isShaking = rings !== undefined && !isCalm
+      const { turn, up } = isShaking
+        ? shakenAt(steps / config.stepsPerSecond)
+        : { turn: 0, up: 0 }
+      body.rotation.y = TURN + turn
+      const user = current.players.find(isOnPhone)
+      const taken = user && crowd.handsetOf(user.id)
+      if (taken) {
+        // Upright, with its ends to their head
+        held.rotation.set(0, taken.heading, Math.PI / 2, "YXZ")
+        held.position.copy(taken.at)
+        return
+      }
+      held.rotation.set(0, TURN + turn, 0)
+      held.position.set(at.x, at.y + CRADLE + up, at.z)
+    }
+  }
+  const showPhone = world.phone && addPhone(world.phone)
+
   /** What is in each bin, drawn by how much there is, by its room's light. */
   for (const [map, { bin }] of Object.entries(world.rooms)) {
     if (!bin) continue
@@ -948,6 +982,8 @@ export const createInnScene = (
       // After the crowd, as it knows who has lain down
       fixtures.forEach((showFixture) => showFixture(current))
       showLeaks(frame, reducedMotion)
+      // After the crowd too, for whose hand it is in
+      showPhone?.(frame, reducedMotion)
       showKeys(frame, map)
       showThings(current, shown, map)
       for (const [room, card] of cards) {

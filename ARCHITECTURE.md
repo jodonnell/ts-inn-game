@@ -63,6 +63,9 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   Until then no noise wakes them and nobody disturbs them.
   A guest on their way through the inn who comes near a player says something that fits how they feel, or hums a tune
   (`passingBy.ts`), once on each walk and without stopping.
+  By day one who is up in their room may ring the phone at the front desk (`phone.ts`). Whoever takes the call is told
+  what they want, which the guest keeps as `wants` until they check out. If nobody does, or hangs up before that,
+  they try again a few times that day. It has random numbers of its own, so calls change nothing else that is drawn.
   Each has a happiness (`happinessOf` in `stays.ts`), worked out from what the state keeps of what happened to
   them, and the stars of their stay come from it. What moves it is one list there. The report only tells of the
   walk-in: the others `wasHere` when the game started. It says what the walk-in is to pay, and doesn't come any more
@@ -118,7 +121,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
 - React shows the menus and what is over the inn. It only reads the state, and answers go back as input.
 - Every word is in `words.ts`, in both languages. The language is the browser's, or `?locale=es`.
 - Sounds are in `assets/sfx/`. All but the bell and the drip are made by `scripts/make-*.mjs`. The rain is one loop,
-  as loud as the storm is strong, and louder in the street than inside. It is silent while the game stands still.
+  as loud as the storm is strong, and louder in the street than inside, and so is the phone at the desk, for as long
+  as it rings. Both are silent while the game stands still.
 
 ## Running and testing
 

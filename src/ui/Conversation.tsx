@@ -8,7 +8,7 @@ import {
 } from "react"
 import type { Controls } from "@/src/session/controls"
 import type { Picture } from "@/src/render/gameView"
-import { Floating, overPerson, sideAwayFrom } from "./Floating"
+import { Floating, overPerson, overPhone, sideAwayFrom } from "./Floating"
 import type { ToldHud } from "./hud"
 import type { Pictures } from "./pictures"
 import type { Words } from "./words"
@@ -27,11 +27,12 @@ type ConversationProps = Readonly<{
  * head, small beside the player's own on the side away from the guest and clear
  * of those words, each
  * with the number that picks it, and under them Q, for "I'll be right with
- * you", which is no answer and is never marked. The keys go through the
+ * you", which is no answer and is never marked. On the phone there is no Q, and
+ * the guest's words are over the phone. The keys go through the
  * controls, as they do for the rest of the game: see `cursor`.
  */
 export const Conversation = ({
-  told: { choices, other },
+  told: { choices, other, phone },
   words,
   controls,
   playerId,
@@ -42,15 +43,16 @@ export const Conversation = ({
     () => overPerson({ kind: "player", id: playerId }),
     [playerId],
   )
-  /** The head of the guest they talk to, whose words are over it. */
+  /** The head of the guest they talk to, or the phone: their words are over it. */
   const theirs = useMemo(
     () => (picture: Picture) => {
+      if (phone) return overPhone(phone)(picture)
       const { current } = picture.frame
       const guest = current.players.find(({ id }) => id === playerId)?.talk
         ?.guest
       return guest ? overPerson({ kind: "guest", id: guest })(picture) : null
     },
-    [playerId],
+    [phone, playerId],
   )
   /** Away from the guest. */
   const side = useMemo(
@@ -108,15 +110,17 @@ export const Conversation = ({
             </li>
           ))}
         </ul>
-        <button
-          type="button"
-          className="later"
-          aria-keyshortcuts="Q"
-          onClick={() => controls.choose("rightWithYou")}
-        >
-          <kbd aria-hidden="true">Q</kbd>
-          <span>{words.choice("rightWithYou", null)}</span>
-        </button>
+        {!phone && (
+          <button
+            type="button"
+            className="later"
+            aria-keyshortcuts="Q"
+            onClick={() => controls.choose("rightWithYou")}
+          >
+            <kbd aria-hidden="true">Q</kbd>
+            <span>{words.choice("rightWithYou", null)}</span>
+          </button>
+        )}
       </section>
     </Floating>
   )

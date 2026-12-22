@@ -4,6 +4,7 @@ import { interactionsOf } from "@/src/sim/interaction"
 import { carriedBy, kindOf, type Lying } from "@/src/sim/litter"
 import type { LineId } from "@/src/sim/dialogue"
 import { moodOf } from "@/src/sim/personalities"
+import { isOnPhone } from "@/src/sim/phone"
 import type { GameState, Guest, Player } from "@/src/sim/state"
 import { counterOf, isAtFrontDesk } from "@/src/sim/talking"
 import type { Point, Rect, World } from "@/src/sim/world"
@@ -60,6 +61,9 @@ const doneByPlayer = (
   config: Config,
 ): Doing => {
   const { talk, place } = player
+  if (talk && world.phone && isOnPhone(player)) {
+    return { ...STANDING, pose: "onPhone", towards: middleOf(world.phone) }
+  }
   if (talk) {
     const guest = state.guests.find((each) => each.id === talk.guest)
     return { ...STANDING, pose: "talk", towards: guest?.place ?? null }
@@ -115,7 +119,10 @@ const doneByGuest = (
 ): Doing => {
   const { players } = state
   const { id, plan, room, wet, looked, place, doing, says } = guest
-  const host = players.find(({ talk }) => talk?.guest === id)
+  // Who calls on the phone goes on with what they do.
+  const host = players.find(
+    (player) => player.talk?.guest === id && !isOnPhone(player),
+  )
   if (host?.talk) {
     const pose = TAKEN[host.talk.line] ?? "talk"
     return { ...STANDING, pose, towards: host.place }

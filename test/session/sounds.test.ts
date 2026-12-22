@@ -31,6 +31,7 @@ const heardBy = (
     ...{ world: innWorld, playerId, config, hush },
     play: (sound) => heard.push(sound),
     rain: () => {},
+    ring: () => {},
   })
   return states.map((state) => {
     heard = []
@@ -238,6 +239,7 @@ describe("rain", () => {
     const listen = createEars({
       ...{ world: innWorld, playerId, play: () => {}, hush: () => {} },
       rain: (now) => (loudness = now),
+      ring: () => {},
     })
     return states.map((state) => {
       listen(state)
@@ -294,6 +296,49 @@ describe("rain", () => {
 
   it("is silent for someone who isn't in the game", () => {
     expect(rainFor("cat", [when(1)])).toEqual([0])
+  })
+})
+
+describe("the phone at the desk", () => {
+  /** How loud it rings for a player in each of these states. */
+  const ringFor = (playerId: string, states: readonly GameState[]) => {
+    let loudness: number | undefined
+    const listen = createEars({
+      ...{ world: innWorld, playerId, play: () => {}, hush: () => {} },
+      rain: () => {},
+      ring: (now) => (loudness = now),
+    })
+    return states.map((state) => {
+      listen(state)
+      return loudness!
+    })
+  }
+  const quiet = gameWith({
+    ann: { place: innWorld.desk },
+    bob: { place: IN_HALLWAY },
+    cid: { place: IN_ROOM_3 },
+  })
+  const rings = { by: "someone", since: 1 }
+  const ringing = { ...quiet, phone: { ...quiet.phone, rings } }
+
+  it("is heard for as long as it rings, from the first state on", () => {
+    const states = [ringing, ringing, quiet, ringing]
+    const [first, ...rest] = ringFor("ann", states)
+    expect(first).toBeGreaterThan(0.9)
+    expect(rest).toEqual([first, 0, first])
+  })
+
+  it("is heard in the hallway, and more softly in the rooms", () => {
+    const [ann, bob, cid] = ["ann", "bob", "cid"].map(
+      (id) => ringFor(id, [ringing])[0],
+    )
+    expect(bob).toBeLessThan(ann)
+    expect(cid).toBeLessThan(bob)
+    expect(cid).toBeGreaterThan(0)
+  })
+
+  it("is silent for someone who isn't in the game", () => {
+    expect(ringFor("dan", [ringing])).toEqual([0])
   })
 })
 

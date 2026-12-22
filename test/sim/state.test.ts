@@ -72,6 +72,7 @@ describe("createGame", () => {
           unanswered: 0,
         },
       ],
+      phone: { random: seedRandom(~7), day: -1, calls: [] },
       payments: [],
       report: 0,
     })

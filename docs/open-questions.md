@@ -577,3 +577,13 @@ The plan is `list.md`.
 - (13) A room that was simply ready makes a guest happy, so most guests hum. The limits are those of the goodbye at
   check-out. Right? Default: yes.
 - (13) SAVE_VERSION 29 and VERSION 39, as it is kept who has said something on their walk. Default: so.
+- (14) One or two calls come on the first day, between 8 AM and 6 PM, and mostly one on Saturday, as most check out. The
+  phone rings for 10 minutes of the clock (6 seconds). If nobody takes it, they try again 30 to 60 minutes later,
+  three times in all. A missed call costs nothing. Enough calls? Default: so.
+- (14) Who hangs up before the guest has said what they want gets called again. Default: so.
+- (14) If nobody answers the guest on the line for an hour of the clock, they hang up, and want the towel all the same.
+  Default: so.
+- (14) The phone doesn't ring while a guest waits at the desk without a room, so the opening is as it was. Default: so.
+- (14) Nobody has heard the ring yet: `assets/sfx/ring.wav`. It is heard in the hallway and, softly, in the rooms.
+  Default: as made.
+- (14) SAVE_VERSION 30 and VERSION 40, as calls and wishes are kept. Default: so.

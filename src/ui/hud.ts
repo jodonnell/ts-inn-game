@@ -1,7 +1,7 @@
 import type { Frame } from "@/src/render/frame"
 import { clockAt, playStepAt, type Clock } from "@/src/sim/clock"
 import { CONFIG, type Config } from "@/src/sim/config"
-import { MASTER_BEDROOM } from "@/src/sim/dialogue"
+import { DIALOGUE, MASTER_BEDROOM } from "@/src/sim/dialogue"
 import { roomsInView, shutDoorBetween } from "@/src/sim/doors"
 import { interactionsOf, type TapTarget } from "@/src/sim/interaction"
 import { jobsIn, type Job } from "@/src/sim/jobs"
@@ -18,7 +18,7 @@ import {
   type Told,
 } from "@/src/sim/talking"
 import type { ChoiceId, LineId } from "@/src/sim/dialogue"
-import { roomAt, type Rect, type World } from "@/src/sim/world"
+import { middleOf, roomAt, type Rect, type World } from "@/src/sim/world"
 import type { Pictures } from "./pictures"
 import type {
   AboutGuest,
@@ -94,13 +94,27 @@ const textsFor = (state: GameState, config: Config): TextsHud | null => {
 
 /** What a guest tells a player, and all there is to say about it. */
 export type ToldHud = Told &
-  Readonly<{ about: AboutGuest; other: OtherRoom | null }>
+  Readonly<{
+    about: AboutGuest
+    other: OtherRoom | null
+    /** The phone that the guest is on, unless they are there. */
+    phone?: Rect
+  }>
 
 /** What a guest's words say of them. */
-const aboutOf = (guest: Guest, config: Config): AboutGuest => ({
+const aboutOf = (
+  { guestRooms }: World,
+  guest: Guest,
+  config: Config,
+): AboutGuest => ({
   bill: billOf(guest, config),
   wrong: guest.wrong,
+  room: guest.room === null ? "" : guestRooms[guest.room].keySlot.label,
 })
+
+/** The phone at the front desk, if a line comes out of it. */
+const phoneOf = ({ phone }: World, line: LineId) =>
+  phone && DIALOGUE[line].isByPhone ? { phone: areaOf(phone) } : {}
 
 /**
  * What someone says over their head, since the step it began: a line of a
@@ -111,6 +125,8 @@ export type SaidHud = Readonly<{
   since: number
   /** The shut door that it is heard through, if it is shouted behind one. */
   door?: Rect
+  /** The phone that it comes out of, if who says it is on the phone. */
+  phone?: Rect
 }> &
   (
     | Readonly<{ line: LineId; about: AboutGuest }>
@@ -135,7 +151,8 @@ const toldFor = (
   const isOffered = told.choices.includes("offerOther")
   return {
     ...told,
-    about: aboutOf(guest, config),
+    ...phoneOf(world, told.line),
+    about: aboutOf(world, guest, config),
     other: isOffered ? otherFor(world, state) : null,
   }
 }
@@ -147,7 +164,7 @@ const lineOf = ({ line, since }: NonNullable<Player["talk"]>) => ({
 
 /**
  * What a player and the guest they talk to say, over their heads, for whoever
- * is in a room in view. A guest's reply to an answer is said from when it
+ * is in a room in view. On the phone, what the guest says is over that. A guest's reply to an answer is said from when it
  * begins, once the answer has been said. Another room offered can't be named
  * once the talk it was offered in is over, and isn't said then.
  */
@@ -159,14 +176,22 @@ const saidBy = (
   config: Config,
 ): SaidHud[] => {
   const guest = state.guests.find((each) => each.id === talk?.guest)
-  const about = guest && aboutOf(guest, config)
+  const about = guest && aboutOf(world, guest, config)
+  const onPhone = talk && phoneOf(world, talk.line)
+  const from = onPhone?.phone ? middleOf(onPhone.phone) : guest?.place
   const theirs: SaidHud[] =
     talk &&
     talk.since <= state.step &&
     guest &&
     about &&
-    inView.includes(roomAt(world, guest.place))
-      ? [{ by: { kind: "guest", id: guest.id }, ...lineOf(talk), about }]
+    from &&
+    inView.includes(roomAt(world, from))
+      ? [
+          {
+            by: { kind: "guest", id: guest.id },
+            ...{ ...lineOf(talk), ...onPhone, about },
+          },
+        ]
       : []
   if (!said || !inView.includes(roomAt(world, place))) return theirs
   const { choice, since } = said
@@ -196,7 +221,7 @@ const calledBy = (
   const said: SaidHud = {
     by: { kind: "guest", id },
     ...says,
-    about: aboutOf(guest, config),
+    about: aboutOf(world, guest, config),
   }
   const [here, there] = [viewer.place, place].map((at) => roomAt(world, at))
   if (inView.includes(there)) return [said]
@@ -247,7 +272,7 @@ const reportFor = (
 export type Mark =
   | Readonly<{ kind: "guest"; id: string }>
   | Readonly<{
-      kind: "door" | "hook" | "litter" | "bin" | "rail" | Job["type"]
+      kind: "door" | "hook" | "litter" | "bin" | "rail" | "phone" | Job["type"]
       id: string
       area: Rect
     }>
@@ -288,6 +313,8 @@ const tapMarkOf = (
       return { kind: "rail", id: room, area: areaOf(here.rail!) }
     case "talk":
       return { kind: "guest", id: tap.guest }
+    case "answerPhone":
+      return { kind: "phone", id: "phone", area: areaOf(world.phone!) }
     case "door": {
       const door = here.doors.find(({ id }) => id === tap.door)!
       return { kind: "door", id: door.id, area: door }
@@ -378,6 +405,7 @@ const hintFor = (
     case "takeOut":
     case "dump":
     case "hangBack":
+    case "answerPhone":
       return { kind: tap.kind }
     default:
       return { kind: tap.kind, ...named(tap.room) }

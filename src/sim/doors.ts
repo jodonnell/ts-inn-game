@@ -119,6 +119,33 @@ export const shutDoorBetween = (
   rooms[room].doors.find(({ id, to }) => to.room === other && !doors[id])
 
 /**
+ * How many shut doors are on the way from one room to another, by the way with the
+ * fewest, or null if there is none.
+ */
+export const shutDoorsBetween = (
+  { rooms }: Pick<World, "rooms">,
+  doors: Readonly<Record<string, boolean>>,
+  from: string,
+  to: string,
+): number | null => {
+  const seen = new Set<string>()
+  let next = [from]
+  for (let shut = 0; next.length > 0; shut += 1) {
+    const behind: string[] = []
+    // It grows as it is read, by what is beyond open doors.
+    for (const room of next) {
+      if (seen.has(room)) continue
+      if (room === to) return shut
+      seen.add(room)
+      for (const { id, to: beyond } of rooms[room].doors)
+        (doors[id] ? next : behind).push(beyond.room)
+    }
+    next = behind
+  }
+  return null
+}
+
+/**
  * The rooms one sees: one's own, and every room that an open door joins to it.
  * One's own room comes first, then the others in the order of its doors.
  */

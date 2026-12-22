@@ -15,6 +15,7 @@ import {
   overManager,
   overMark,
   overPerson,
+  overPhone,
   placeBy,
   sideAwayFrom,
   underJob,
@@ -165,6 +166,15 @@ describe("a mark over what E would act on", () => {
       toScreen(view, { ...hook, y: hook.y + MARK_HEIGHTS.hook }),
     )
   })
+})
+
+it("has the words from the phone over the head of who stands by it, and what they answer", () => {
+  const phone = innWorld.phone!
+  const place = { x: phone.x, y: phone.y - CONFIG.playerHalfSize - 1 }
+  const picture = pictureOf(gameWith({ ann: { place } }))
+  const head = overPerson({ kind: "player", id: "ann" })(picture)!
+  const lineHeight = 30
+  expect(overPhone(phone)(picture)!.y).toBeLessThan(head.y - lineHeight)
 })
 
 describe("something floating over the game", () => {

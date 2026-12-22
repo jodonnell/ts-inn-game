@@ -19,7 +19,7 @@ import {
   SAVE_PROBLEM_IDS,
 } from "@/src/ui/words"
 
-const ABOUT = { bill: 50, wrong: "bed" } as const
+const ABOUT = { bill: 50, wrong: "bed", room: "3" } as const
 const OTHER = { room: "3" }
 const lineIds = Object.keys(DIALOGUE) as LineId[]
 // A short question has the same answers as its long one.
@@ -39,8 +39,8 @@ describe.each(LOCALES)("the words in %s", (locale) => {
       ...lineIds.map((id) => words.line(id, ABOUT)),
       ...choiceIds.map((id) => words.choice(id, OTHER)),
     ]
-    expect(all).toHaveLength(49)
-    expect(new Set(all).size).toBe(49)
+    expect(all).toHaveLength(53)
+    expect(new Set(all).size).toBe(53)
     // A missing one would show its key.
     for (const text of all) expect(text).toMatch(/^\S.+[.?!♪]$/)
   })
@@ -206,6 +206,16 @@ it("shows what is hummed as notes, for just as long as its tune", () => {
   }
 })
 
+it("has a guest on the phone say which room they are in, and what they want", () => {
+  const said = LOCALES.map((each) =>
+    createWords(each).line("asksForTowel", { ...ABOUT, room: "4" }),
+  )
+  expect(said).toEqual([
+    "Hello, I'm in Room 4. Could I get an extra towel?",
+    "Hola, llamo de la habitación 4. ¿Podría traerme otra toalla?",
+  ])
+})
+
 it("has a guest who has settled in speak of no key or money", () => {
   const said = LOCALES.map((each) => createWords(each).line("settledIn", ABOUT))
   expect(said).toEqual([
@@ -257,6 +267,7 @@ describe("the words of hints", () => {
       en.tap({ kind: "returnKey", room: "3", isMaster: false }),
       en.tap({ kind: "openDoor" }),
       en.tap({ kind: "closeDoor" }),
+      en.tap({ kind: "answerPhone" }),
     ]).toEqual([
       "Talk",
       "Give the Room 1 key",
@@ -264,6 +275,7 @@ describe("the words of hints", () => {
       "Put back the Room 3 key",
       "Open the door",
       "Close the door",
+      "Answer the phone",
     ])
     expect(es.tap({ kind: "takeKey", room: "3", isMaster: false })).toBe(
       "Tomar la llave de la habitación 3",
@@ -271,7 +283,8 @@ describe("the words of hints", () => {
     expect([
       es.tap({ kind: "openDoor" }),
       es.tap({ kind: "closeDoor" }),
-    ]).toEqual(["Abrir la puerta", "Cerrar la puerta"])
+      es.tap({ kind: "answerPhone" }),
+    ]).toEqual(["Abrir la puerta", "Cerrar la puerta", "Contestar el teléfono"])
   })
 
   it("say which room is the master bedroom, whatever it has to do with", () => {
@@ -454,8 +467,8 @@ it("has every word in both languages, none of them the same", () => {
         words.job(job),
         words.working(job),
       ]),
-      ...(["talk", "openDoor", "closeDoor"] as const).map((kind) =>
-        words.tap({ kind }),
+      ...(["talk", "openDoor", "closeDoor", "answerPhone"] as const).map(
+        (kind) => words.tap({ kind }),
       ),
       ...(["giveKey", "takeKey", "returnKey"] as const).flatMap((kind) =>
         [true, false].map((isMaster) =>

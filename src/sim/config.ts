@@ -112,6 +112,36 @@ export type Config = Readonly<{
     /** How many patches of mud they leave who come back in the rain. */
     mudPatches: number
   }>
+  /** The phone at the front desk, on which guests call: see phone.ts. */
+  phone: Readonly<{
+    /** How many guests call on a day: any of these, as likely as another. */
+    callsPerDay: TimeRange
+    /** Between which times each first does, in minutes after midnight. */
+    comes: TimeRange
+    /** From this time on it rings no more that day. */
+    until: number
+    /** For how many minutes of the clock it rings. */
+    ringMinutes: number
+    /** How often a guest tries on a day, */
+    tries: number
+    /** and how many minutes later they do again. */
+    again: TimeRange
+    /** Nobody calls who goes out or checks out within so many minutes. */
+    freeFor: number
+    /** For how many minutes who calls waits for an answer before they hang up. */
+    answerWithin: number
+    /** How far from the phone someone can go who is on it, in tiles. */
+    cordTiles: number
+    /**
+     * How far its ringing is heard, in tiles, as for `earshot`, and which share of
+     * it comes through each shut door on the way.
+     */
+    heard: Readonly<{
+      allTiles: number
+      noneTiles: number
+      throughDoor: number
+    }>
+  }>
   /** How many steps a guest takes to get up from their bed or chair. */
   riseSteps: number
   /**
@@ -336,6 +366,20 @@ export const CONFIG: Config = {
     homeBefore: 90,
     // 9 tiles from the front door on
     mudPatches: 7,
+  },
+  // One or two on a day. It rings for 6 seconds, and again 19 to 38 later.
+  phone: {
+    callsPerDay: { from: 1, to: 3 },
+    comes: { from: 8 * 60, to: 18 * 60 },
+    until: 20 * 60,
+    ringMinutes: 10,
+    tries: 3,
+    again: { from: 30, to: 60 },
+    freeFor: 120,
+    answerWithin: 60,
+    cordTiles: 3,
+    // The furthest bed is 55 tiles away, behind two doors.
+    heard: { allTiles: 10, noneTiles: 120, throughDoor: 0.7 },
   },
   // 1.4 seconds
   riseSteps: 28,

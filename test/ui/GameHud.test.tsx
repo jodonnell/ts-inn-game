@@ -89,7 +89,7 @@ describe("what is shown over the game", () => {
       },
       { step: DIALOGUE[line].choices.length > 0 ? askedAt(line, 0) : 0 },
     )
-  const NOTHING = { bill: 0, wrong: null }
+  const NOTHING = { bill: 0, wrong: null, room: "" }
   /** What a guest is saying now, as screen readers are told. */
   const aloud = () => document.querySelector(".aloud")?.textContent
   /** What E does, for screen readers only. */
@@ -1147,6 +1147,23 @@ describe("what is shown over the game", () => {
       fireEvent.click(later)
       expect(marked()).toEqual(["Room 5, if you can wait. 50."])
       expect(controls.takeInput(told("needsRoom")).choice).toBe("rightWithYou")
+    })
+
+    it("has no Q on the phone, whose caller can't be told to wait", async () => {
+      const phone = innWorld.phone!
+      const place = { x: phone.x, y: phone.y - 2000 }
+      const talk = { guest: "soaked-guest", line: "asksForTowel", since: 0 }
+      await show(
+        gameWith(
+          { ann: { place, talk } as const } as Parameters<typeof gameWith>[0],
+          { step: askedAt("asksForTowel", 0) },
+        ),
+      )
+      const answers = screen.getAllByRole("button")
+      expect(answers.map((each) => each.textContent)).toEqual([
+        "1Of course, I'll bring you one.",
+        "2I'm on my way!",
+      ])
     })
 
     it("says it in Spanish too", async () => {
