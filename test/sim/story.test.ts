@@ -809,7 +809,7 @@ describe("making up room 1", () => {
 })
 
 describe("a guest who is turned away", () => {
-  /** Says there is no room, and the guest goes. */
+  /** Says there is no room, and the guest walks out of the front door. */
   function* refuse(
     me: Person,
     story: Story,
@@ -821,7 +821,10 @@ describe("a guest who is turned away", () => {
     // They are still there to say goodbye.
     expect(guestIn(story.state).plan).toBe("wait")
     yield* me.hearOut("turnedAway")
-    expect(story.state.guests).toEqual([])
+    expect(guestIn(story.state).plan).toBe("leave")
+    yield* me.waitUntil("the guest is gone", ({ guests }) => !guests.length)
+    const [last] = story.history.findLast(({ guests }) => guests.length)!.guests
+    expect(roomOf(last.place)).toBe(roomOf(innWorld.wayOut!))
   }
 
   const expectAsIfNeverHere = (story: Story) => {

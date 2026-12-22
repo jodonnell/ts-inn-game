@@ -8,7 +8,7 @@ named `Clear N: ...`. It builds on `list.md` and `list2.md`, which are done, and
 Items that change what is saved or sent raise `SAVE_VERSION` and `VERSION`, with no upgrade of old saves.
 All words are in English and Spanish.
 
-- [ ] 1 **Who is turned away walks out.** The guest at the desk at the beginning, told that there is no room, walks
+- [x] 1 **Who is turned away walks out.** The guest at the desk at the beginning, told that there is no room, walks
       out of the front door for all to see, rather than disappear.
 - [ ] 2 **Much less mud.** In the rain, mud is mostly in the lobby, and less dense there than now. Only very seldom does
       a guest leave a spot in the hallway.

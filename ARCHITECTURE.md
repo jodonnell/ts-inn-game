@@ -32,7 +32,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   between two rooms has an id (their names, sorted), and a doorway through the wall. Which room someone is in comes
   from where they stand: the floor under them, or their half of a doorway.
 - **The street** is the one room outside. The front door opens onto it from the lobby. Guests still appear at
-  the desk, but one who checks out, gives up on a room or goes out for a while walks out of it and off along the street.
+  the desk, but one who checks out, is turned away, gives up on a room or goes out for a while walks out of it and
+  off along the street.
 - **Guests walk round** what stands in a room, by the shortest way (`ways.ts`), and from the row at the desk to the front
   door as the carpet goes: along the desk, then up to the door.
 - **Guests** share one set of rules (`guests.ts`). What sets one apart is their `personality`: numbers in

@@ -36,7 +36,7 @@
 - (1.6) What happens to a half-done job nobody is working on? The old game loses it slowly while you stand beside it, and all at once when you walk away. Default: it always goes slowly, so a friend can pick up where you left off.
 - (3.3) If a player's input is lost online while E is waiting to be a tap or a hold, should that count as letting go? Default: yes, so at worst they go through a door they had just pressed E beside. **Settled 2026-12-19: only after a second, as below.**
 - (2.3) Should the prompt still say "Return Room 1 key first" at another key's hook? E now skips a hook that would do nothing, so it can use the door or hook beside it. Default: no such hint. **Settled 2026-12-18: prompts are gone.**
-- (1.9) Should a guest who is turned away be seen walking out? Default: they vanish at once, as in the old game.
+- (1.9) Should a guest who is turned away be seen walking out? Default: they vanish at once, as in the old game. **Settled 2026-12-22: they walk out.**
 - (2.5) If a friend starts talking to a guest just before your own press, your E goes to whatever else is in reach, which beside a door means going through it. Default: left as it is. It can't happen behind the front desk, where E is only for guests. **Settled for the desk 2026-12-19: a press that comes too late there does nothing.**
 - (2.5) The leak takes one person 8 seconds to contain, but the guest leaves after 3 in the room, as in the old game. So you must start before they arrive, or share it. Sharing is tight: two make it with about 0.2 seconds to spare, and only if one is already inside room 2 when the other takes the key. Default: left as it is. A more patient guest or a quicker leak would ease it. Judge it when you play. **Measured again 2026-12-19, with the lobby: the guest now leaves after 3.6 seconds, which keeps it as tight.** **Settled 2026-12-20: the leak is gone.**
 - (2.5) When several guests are at the desk, they stand in a row to its left. Is that the right look? The game still has one guest. **Settled 2026-12-19: in the lobby they queue to its right, as below.**
@@ -482,7 +482,7 @@ People sleep in every guest room but Room 5, at the end of the hallway, which no
 - There are three personalities: easygoing, ordinary and hurried. The one guest is ordinary, and all say the same
   words. Default: so, until there are more guests.
 - A guest who is turned away still vanishes from the desk, while one who gives up walks out. Should both walk
-  out? Default: left as it is.
+  out? Default: left as it is. **Settled 2026-12-22: they walk out.**
 
 ## Guests' days
 
@@ -641,3 +641,6 @@ The plan is `list2.md`.
 
 The plan is `list3.md`.
 
+- (1) Seen from the street, whoever leaves walks to its far end by the big bin, and vanishes there in plain sight. From the
+  lobby that isn't seen. Should they fade into the dark there, or the street go on? Default: left as it is.
+- (1) Who is turned away while still wet leaves mud on the way out too, as one who gives up does. Default: so.

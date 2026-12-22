@@ -4,10 +4,11 @@ import { CONFIG } from "@/src/sim/config"
 import { walkTowards } from "@/src/sim/guests"
 import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { lineSteps } from "@/src/sim/talking"
 import { tick } from "@/src/sim/tick"
 import { isStuckIn } from "@/src/sim/walking"
 import { roundThings, turnAtDesk } from "@/src/sim/ways"
-import { roomAt, type Place } from "@/src/sim/world"
+import { middleOf, roomAt, type Place } from "@/src/sim/world"
 
 const { desk, wayOut, rooms } = world
 const LOBBY = roomAt(world, desk)
@@ -18,6 +19,9 @@ const isSame = (one: Place, other: Place) =>
 
 /** Where someone stands who has just come in from the hallway or the street. */
 const { "hallway-door": HALLWAY, "front-door": FRONT } = rooms[LOBBY].markers
+/** In the hallway, by the lobby's door, and in the street, in its middle. */
+const { "lobby-door": HALLWAY_SIDE } = rooms.hallway.markers
+const IN_STREET = middleOf(rooms[roomAt(world, wayOut!)].floors[0])
 /** As many as the inn has rooms can stand at the desk. */
 const ROW = Object.keys(world.guestRooms).map((_, i) => ({
   ...desk,
@@ -100,5 +104,55 @@ describe("a guest who goes out into the street", () => {
     const { "lobby-door": outside } = rooms.hallway.markers
     const way = wayOutFrom(outside)
     expect(way.some((at) => isSame(at, FRONT))).toBe(true)
+  })
+
+  /** Ann has said that there is no room, and the guest is about to have replied. */
+  const turnedAway = (places: Readonly<Record<string, Place>>): GameState => {
+    const since = game.step - lineSteps("turnedAway", CONFIG) + 1
+    const talk = { guest: walkIn.id, line: "turnedAway", since } as const
+    return {
+      ...{ ...leaving(spot), playFrom: game.step },
+      guests: [{ ...walkIn, waited: 0, answer: "given" }],
+      players: Object.entries(places).map(([id, place]) => ({
+        ...{ id, place },
+        ...(id === "ann" && { talk }),
+      })),
+    }
+  }
+  const { counter, desk: spot } = world
+  const BEHIND = { x: spot.x, y: middleOf(counter!.behind).y }
+
+  it.each<[string, Readonly<Record<string, Place>>]>([
+    ["one player", { ann: BEHIND }],
+    ["a friend in the hallway", { ann: BEHIND, bob: HALLWAY_SIDE }],
+    ["a friend in the street", { ann: BEHIND, bob: IN_STREET }],
+  ])("is one who was told that there is no room, with %s", (_, places) => {
+    const start = turnedAway(places)
+    const frontDoor = rooms[LOBBY].doors.find(
+      ({ to }) => to.room === roomAt(world, wayOut!),
+    )!
+    const states = [start]
+    while (states.at(-1)!.guests.length > 0) {
+      expect(states.length).toBeLessThan(1500)
+      states.push(tick(world, states.at(-1)!, {}))
+    }
+    // They have said their line first.
+    expect(states[1].players[0].talk).toBeUndefined()
+    for (const [i, state] of states.slice(1, -1).entries()) {
+      const [one, other] = [states[i].guests[0].place, state.guests[0].place]
+      const far = Math.hypot(one.x - other.x, one.y - other.y)
+      expect(far).toBeLessThanOrEqual(CONFIG.guestSpeed + 1)
+      // It can be saved and gone on with at any time.
+      expect(stateOf(state, world)).not.toBeNull()
+    }
+    const way = states.flatMap(({ guests }) => guests.map(({ place }) => place))
+    expect(way.some((at) => isSame(at, FRONT))).toBe(true)
+    expect(roomAt(world, way.at(-1)!)).toBe(roomAt(world, wayOut!))
+    // The door opened for them, and is shut behind them before they are gone.
+    const isOpen = states.map(({ doors }) => doors[frontDoor.id] === true)
+    expect(isOpen).toContain(true)
+    expect(isOpen.at(-2)).toBe(false)
+    expect(states.at(-1)!.keys).toEqual(start.keys)
+    expect(states.at(-1)!.payments).toEqual([])
   })
 })

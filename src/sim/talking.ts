@@ -214,10 +214,16 @@ const greetingOf = (guest: Guest, config: Config): LineId => {
   return isBack ? "willLookAgain" : "assigned"
 }
 
-/** A guest who sets off for their room, with nothing more to ask at the desk. */
-const setOff = ({ answer: _, ...guest }: Guest): Guest => {
+/**
+ * A guest who sets off for their room, or for good, with nothing more to ask at
+ * the desk.
+ */
+const setOff = (
+  { answer: _, ...guest }: Guest,
+  plan: "walk" | "leave" = "walk",
+): Guest => {
   void _
-  return { ...guest, plan: "walk" }
+  return { ...guest, plan }
 }
 
 type Handover = Pick<GameState, "keys" | "guests">
@@ -467,16 +473,21 @@ export const ignore = <T extends Pick<GameState, "guests">>(
   }),
 })
 
-/** A waiting guest goes, and there is nobody to turn away otherwise. */
+/**
+ * A waiting guest sets off for the front door, and there is nobody to turn away
+ * otherwise.
+ */
 export const turnAway = <T extends Pick<GameState, "guests">>(
   state: T,
   guestId: string,
-): T => {
-  const isLeaving = ({ id, plan }: Guest) => id === guestId && plan === "wait"
-  return state.guests.some(isLeaving)
-    ? { ...state, guests: state.guests.filter((guest) => !isLeaving(guest)) }
-    : state
-}
+): T => ({
+  ...state,
+  guests: state.guests.map((guest) =>
+    guest.id === guestId && guest.plan === "wait"
+      ? setOff(guest, "leave")
+      : guest,
+  ),
+})
 
 /** A guest who could choose their room is one who was asked from then on. */
 export const letChoose = <T extends Pick<GameState, "guests">>(

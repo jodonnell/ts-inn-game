@@ -302,12 +302,18 @@ test("turns the guest away with the mouse, leaving nothing in focus", async ({
     "BODY",
   )
 
-  // They go once they have said so.
+  // They walk out once they have said so, and are gone from the street.
   await hearOut(page)
-  const { guests } = await getState(page)
-  // Only those who were staying already, some of them awake by now
-  expect(guests.filter(({ wasHere }) => !wasHere)).toEqual([])
   await expect(page.getByText("E Talk", { exact: true })).toBeHidden()
+  const walkIn = async () =>
+    // The others were staying already, some of them awake by now.
+    (await getState(page)).guests.find(({ wasHere }) => !wasHere)
+  expect((await walkIn())?.plan).toBe("leave")
+  // They are in the street for less than a second of a fast game.
+  await expect
+    .poll(async () => roomOf((await walkIn())?.place), { intervals: [50] })
+    .toBe(roomOf(innWorld.wayOut))
+  await expect.poll(walkIn).toBeUndefined()
 })
 
 test("fits the window again when its size changes", async ({ page }) => {

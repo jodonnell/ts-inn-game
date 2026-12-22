@@ -1020,12 +1020,15 @@ describe("what a press does behind the desk", () => {
       state = tick(innWorld, state, {})
     state = tick(innWorld, state, refuse)
     state = heardOut(innWorld, state, "ann")
-    expect(state.guests).toEqual([])
     for (const inputs of [{}, press, {}, press]) {
       state = tick(innWorld, state, inputs)
     }
-    expect(state.guests).toEqual([])
-    expect(state.players).toEqual([ann])
+    expect(state.guests).toMatchObject([{ plan: "leave" }])
+    // At most she wishes them well as they go.
+    const { said: _, lastKindWord: __, ...left } = state.players[0]
+    void _
+    void __
+    expect(left).toEqual(ann)
   })
 
   it("never takes a friend home who is a moment too late to talk", () => {
