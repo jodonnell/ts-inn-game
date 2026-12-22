@@ -251,8 +251,10 @@ it.each([
   29,
   // The last before players brought towels
   30,
+  // The last before mud was quick to mop up
+  31,
 ])("refuses a save of version %i", (version) => {
-  expect(SAVE_VERSION).toBe(31)
+  expect(SAVE_VERSION).toBe(32)
   expect(readSave(saveWith({ version }))).toEqual({
     ok: false,
     problem: "older",

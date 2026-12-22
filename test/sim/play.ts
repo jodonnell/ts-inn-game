@@ -294,15 +294,16 @@ export class Person {
 
   /**
    * Walks until E would act on the target, finding a new way if it moves. If it
-   * is in another room, they first go there.
+   * is in another room, they first go there. They stop where what they walk for
+   * is over.
    */
-  *goTo(target: Target): Script {
+  *goTo(target: Target, isOver = () => false): Script {
     const maps = target.maps(this.story.state, this.world)
     const here = roomAt(this.world, this.self.place)
     if (!maps.includes(here) && maps.length > 0) {
       yield* this.goThroughDoorTo(maps[0])
     }
-    yield* this.walkUpTo(target)
+    yield* this.walkUpTo(target, isOver)
   }
 
   /**
@@ -493,8 +494,11 @@ export class Person {
    * would.
    */
   *cleanAllMud(): Script {
-    while (this.story.state.mud.length > 0) {
-      yield* this.goTo(someMud)
+    const isClean = () => this.story.state.mud.length === 0
+    while (!isClean()) {
+      // A friend may clean the last of it on the way.
+      yield* this.goTo(someMud, isClean)
+      if (isClean()) return
       const id = this.can().hold?.id
       yield* this.holdUntil(
         `${id} is clean`,

@@ -137,11 +137,38 @@ describe("holding E at a job", () => {
   it("removes mud once it is clean, and only that mud", () => {
     const other = { ...dirt, id: "other", x: DEN_X + dirt.x }
     const start = gameOf(world, { ann: nowhere }, [dirt, other])
-    expect(holdFor(world, start, 39, ["ann"]).mud).toEqual([
-      { ...dirt, work: 39 },
+    const almost = CONFIG.mudWorkSteps - 1
+    expect(holdFor(world, start, almost, ["ann"]).mud).toEqual([
+      { ...dirt, work: almost },
       other,
     ])
-    expect(holdFor(world, start, 40, ["ann"]).mud).toEqual([other])
+    expect(holdFor(world, start, almost + 1, ["ann"]).mud).toEqual([other])
+  })
+
+  it("cleans a trail of mud in passing, with E down and no stop", () => {
+    // As a guest leaves it, one in the hall and one in the den
+    const trailFrom = (x: number) =>
+      Array.from({ length: 6 }, (_, i): Mud => ({
+        ...{ ...dirt, ...CONFIG.mudPatch, id: `${x}-${i}` },
+        ...{ x: x + i * CONFIG.mudEvery, y: dirt.y },
+      }))
+    const [inHall, inDen] = [30000, DEN_X + 30000].map(trailFrom)
+    // They set off and end out of reach of it.
+    const ahead = CONFIG.reach + CONFIG.playerSpeed
+    const before = (trail: Mud[]) => ({ ...nowhere, x: trail[0].x - ahead })
+    const isPast = ({ players }: GameState) =>
+      players[0].place.x > inHall.at(-1)!.x + CONFIG.mudPatch.width + ahead
+    const walkAlong = (places: Record<string, Place>) => {
+      let state = gameOf(world, places, [...inHall, ...inDen])
+      for (let input = press; !isPast(state); input = hold) {
+        const walking = { ...input, moveX: 1 as const }
+        state = frozenTick(world, state, { ann: walking, bob: walking })
+      }
+      return state.mud
+    }
+    expect(walkAlong({ ann: before(inHall) })).toEqual(inDen)
+    const both = { ann: before(inHall), bob: before(inDen) }
+    expect(walkAlong(both)).toEqual([])
   })
 
   it("never has mud in the way of walking", () => {
@@ -203,11 +230,15 @@ describe("two players", () => {
     const start = gameOf(world, { ann: nowhere, bob: nowhere }, [dirt])
     const mudAfter = (steps: number) =>
       workIn(holdFor(world, start, steps, ["ann", "bob"])).dirt
-    expect(mudAfter(19)).toBe(38)
-    expect(mudAfter(20)).toBeUndefined()
+    const steps = Math.ceil(CONFIG.mudWorkSteps / 2)
+    expect(mudAfter(steps - 1)).toBe(2 * (steps - 1))
+    expect(mudAfter(steps)).toBeUndefined()
 
     // Together they would go one step past its total.
-    const nearlyDone = { ...start, mud: [{ ...dirt, work: 39 }] }
+    const nearlyDone = {
+      ...start,
+      mud: [{ ...dirt, work: CONFIG.mudWorkSteps - 1 }],
+    }
     expect(holdFor(world, nearlyDone, 1, ["ann", "bob"]).mud).toEqual([])
   })
 

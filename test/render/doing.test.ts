@@ -152,7 +152,7 @@ describe("what someone is seen doing", () => {
 
   it("is mopping mud, and faces its middle from anywhere beside it", () => {
     const mud = {
-      ...{ id: "mud", work: 10, width: 2400, height: 1200 },
+      ...{ id: "mud", work: 1, width: 2400, height: 1200 },
       ...at("hallway", 10, 8),
     }
     const place = at("hallway", 10.1, 9.1)

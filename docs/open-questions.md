@@ -600,3 +600,9 @@ The plan is `list.md`.
 
 The plan is `list2.md`.
 
+- (1) A patch of mud takes 0.3 seconds, down from 2: with E held, a trail is clean about as fast as one walks along it, and
+  not quite if one runs. The walk-in's 9 patches take about 5 seconds, down from 20. Default: so.
+- (1) Mud no longer shows a progress bar, which would only flash up at each patch. Default: so.
+- (1) Who mops as they walk is drawn walking, without the mop. Should it show? Default: no.
+- (1) E held goes on from mud to a bed or the coffee machine beside it, as before. Default: so.
+- (1) SAVE_VERSION 32 and VERSION 42, as less work can be on a patch. Default: so.

@@ -8,7 +8,7 @@ come first. Commits are named `More N: ...`. It builds on `list.md`, which is do
 Items that change what is saved or sent raise `SAVE_VERSION` and `VERSION`, with no upgrade of old saves.
 All words are in English and Spanish.
 
-- [ ] 1 **Mud is quick to mop up.** A patch of mud takes far less time to clean than now (2 seconds), so that a trail
+- [x] 1 **Mud is quick to mop up.** A patch of mud takes far less time to clean than now (2 seconds), so that a trail
       is done almost in passing.
 - [ ] 2 **A better door sound.** Doors sound like real, solid doors of an old inn as they open and shut, and pleasant
       to hear many times.

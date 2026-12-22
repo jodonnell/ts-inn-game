@@ -356,7 +356,7 @@ describe("mud a hold would pick", () => {
     ...box(22000, 26000, 2400, 1200),
     id: "mud",
     type: "mud",
-    workSteps: 40,
+    workSteps: CONFIG.mudWorkSteps,
     work: 3,
   }
   const muddy = (world: World, places: Record<string, Place>, ...all: Mud[]) =>

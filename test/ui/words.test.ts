@@ -415,14 +415,15 @@ describe("the words of hints", () => {
   })
 
   it("say what holding does, how it goes, and what is left", () => {
-    const jobs = ["mud", "bed", "coffee", "leak"] as const
+    const longJobs = ["bed", "coffee", "leak"] as const
+    const jobs = ["mud", ...longJobs] as const
     expect([en.hold(), es.hold()]).toEqual(["Hold", "Mantén"])
     expect(jobs.map(en.job)).toEqual([
       ...["Clean up the mud", "Make the bed", "Refill the coffee machine"],
       "Fix the leak",
     ])
-    expect(jobs.map(en.working)).toEqual([
-      ...["Cleaning up", "Making the bed", "Refilling the coffee machine"],
+    expect(longJobs.map(en.working)).toEqual([
+      ...["Making the bed", "Refilling the coffee machine"],
       "Fixing the leak",
     ])
     expect(en.unfinished()).toBe("Unfinished")
@@ -491,7 +492,8 @@ it("has every word in both languages, none of them the same", () => {
       ...FRIEND_IDS.map((id) => words.friend(id, "Ana")),
       words.away(),
       words.text("sick"),
-      ...(["mud", "bed", "coffee", "leak"] as const).flatMap((job) => [
+      words.job("mud"),
+      ...(["bed", "coffee", "leak"] as const).flatMap((job) => [
         words.job(job),
         words.working(job),
       ]),

@@ -515,7 +515,10 @@ describe("mud from a guest", () => {
       id: "old",
       work: 30,
     }
-    const { mud } = after(10, gameOf([wetGus], { mud: [old] }))
+    // Long enough to clean for work to be left on it
+    const config = { ...CONFIG, mudWorkSteps: 40 }
+    const start = gameOf([wetGus], { mud: [old] })
+    const { mud } = after(10, start, innWorld, config)
     expect(mud).toHaveLength(2)
     expect(mud[0]).toEqual({ ...old, work: 20 })
   })
