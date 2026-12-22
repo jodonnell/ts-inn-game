@@ -15,7 +15,7 @@ import { carryingSide, deedOf, type Who } from "./doing"
 import { createFigure, type Figure } from "./figures"
 import type { Frame } from "./frame"
 import { createHandings, hookOf, reachedOut, type Handing } from "./handing"
-import { bedsIn, inBedAt, layDown, sleeperOf } from "./inBed"
+import { asleepAt, bedsIn, inBedAt, layDown, sleeperOf } from "./inBed"
 import { createLife, rhythmOf } from "./life"
 import { shadeWindowLight } from "./lights"
 import { makePeopleShapes } from "./people"
@@ -51,7 +51,7 @@ export const keyIn = (figure: Figure, side: Side, to: Vector3) =>
 
 /** Someone as they are drawn. */
 type Member = {
-  /** Their place among the looks, the last of which is a guest's. */
+  /** Their place among the looks: players', a guest's and sleepers'. */
   look: number
   figure: Figure
   actor: ReturnType<typeof createActor>
@@ -61,6 +61,8 @@ type Member = {
   /** How many tiles they have walked. */
   walked: number
   isWalking: boolean
+  /** They are in bed, with nothing in their hands. */
+  isLying: boolean
   /** Which way they face, and which way they are turning to. */
   heading: number
   wanted: number
@@ -105,6 +107,8 @@ const HEADINGS = {
   north: Math.PI,
 }
 
+const isAsleep = ({ plan }: Guest) => plan === "sleep"
+
 const nameOf = ({ kind, id }: Who) => `${kind} ${id}`
 
 export const createCrowd = (
@@ -117,7 +121,7 @@ export const createCrowd = (
   config: Config,
 ): Crowd => {
   const shapes = makePeopleShapes()
-  const looks = [...shapes.managers, shapes.guest.wet]
+  const looks = [...shapes.managers, shapes.guest.wet, ...shapes.sleepers]
   const guestLook = shapes.managers.length
   const figures: Figure[] = []
   const toolsOf = new Map<Figure, Tools>()
@@ -144,7 +148,7 @@ export const createCrowd = (
   /** Someone who looks like this, and for a player all they work with too. */
   const makeFor = (look: number) => {
     const figure = makeFigure(looks[look])
-    if (look === guestLook) return figure
+    if (look >= guestLook) return figure
     const tools = createTools(make.tools)
     figure.mesh.add(tools.group)
     toolsOf.set(figure, tools)
@@ -159,10 +163,14 @@ export const createCrowd = (
 
   /**
    * The look for a player who comes into the game, which they keep: the first
-   * that nobody has, or the fewest do.
+   * that nobody has, or the fewest do. Guests who sleep go by their place among
+   * them, so that every window shows the same, and two in a bed differ.
    */
-  const pickLook = ({ kind }: Who) => {
-    if (kind === "guest") return guestLook
+  const pickLook = ({ kind, id }: Who, { guests }: GameState) => {
+    if (kind === "guest") {
+      const at = guests.filter(isAsleep).findIndex((each) => each.id === id)
+      return at < 0 ? guestLook : guestLook + 1 + (at % shapes.sleepers.length)
+    }
     const taken = [...members.values()].map(({ look }) => look)
     const wearers = (look: number) =>
       taken.filter((each) => each === look).length
@@ -171,8 +179,8 @@ export const createCrowd = (
       .toSorted((a, b) => wearers(a) - wearers(b))[0]
   }
 
-  const join = (who: Who, seen: Member["seen"]): Member => {
-    const look = pickLook(who)
+  const join = (who: Who, seen: Member["seen"], state: GameState): Member => {
+    const look = pickLook(who, state)
     const figure = unused[look].pop() ?? makeFor(look)
     figure.mesh.name = who.id
     group.add(figure.mesh)
@@ -180,7 +188,7 @@ export const createCrowd = (
     tools?.nameAfter(who.id)
     const member: Member = {
       ...{ look, figure, actor: createActor(), seen, walked: 0 },
-      isWalking: false,
+      ...{ isWalking: false, isLying: false },
       ...{ tools, live: createLife(rhythmOf(who.id)) },
       ...{ heading: 0, wanted: 0, inRight: 0, last: -Infinity },
     }
@@ -204,7 +212,12 @@ export const createCrowd = (
     { current, alpha }: Frame,
     isCalm: boolean,
   ) => {
-    if (kind === "guest") return null
+    if (kind === "guest") {
+      const guest = current.guests.find((each) => each.id === id)
+      if (!guest || !isAsleep(guest)) return null
+      const seconds = (current.step + alpha) / config.stepsPerSecond
+      return asleepAt(guest.place, { seconds, isCalm }, config).lying
+    }
     const bed = beds.find((each) => sleeperOf(each, current)?.id === id)
     return bed ? inBedAt(bed, current, alpha, isCalm, config)?.lying : null
   }
@@ -254,7 +267,7 @@ export const createCrowd = (
     const here = roomAt(world, place)
     const reached = { ...way.current, room: here }
     const first = { ...way.previous, room: roomAt(world, before ?? place) }
-    const member = members.get(nameOf(who)) ?? join(who, first)
+    const member = members.get(nameOf(who)) ?? join(who, first, current)
     const { seen, figure } = member
     const face = ({ x, y }: Point) => {
       if (x === place.x && y === place.y) return
@@ -348,6 +361,7 @@ export const createCrowd = (
       reducedMotion,
     )
     const lying = lyingOf(who, frame, reducedMotion)
+    member.isLying = Boolean(lying)
     if (lying) layDown(mesh, lying)
     const isAtRest = pose === "stand" && !isWalking && !reach && !lying
     const held = lying?.stance ?? stance
@@ -406,7 +420,7 @@ export const createCrowd = (
             reducedMotion,
           ] as const),
         )
-        if ("wet" in person) {
+        if ("wet" in person && !isAsleep(person)) {
           mesh.geometry = person.wet ? shapes.guest.wet : shapes.guest.dry
         }
       }
@@ -422,7 +436,7 @@ export const createCrowd = (
     },
     keyOf(who) {
       const member = members.get(nameOf(who))
-      if (!member?.figure.mesh.visible) return null
+      if (!member?.figure.mesh.visible || member.isLying) return null
       const { figure, inRight } = member
       figure.mesh.updateWorldMatrix(true, true)
       const at = (side: Side) => keyIn(figure, side, inHand[side])
@@ -432,7 +446,8 @@ export const createCrowd = (
     },
     dispose() {
       const { wet, dry } = shapes.guest
-      for (const each of [...shapes.managers, wet, dry, ...figures]) {
+      const all = [...shapes.managers, wet, dry, ...shapes.sleepers]
+      for (const each of [...all, ...figures]) {
         each.dispose()
       }
     },

@@ -1,5 +1,5 @@
 import { Vector3, type BufferAttribute, type BufferGeometry } from "three"
-import { ownQuilt, quiltOn, smoothOn } from "./beds"
+import { guestQuilt, ownQuilt, quiltOn, smoothOn } from "./beds"
 import type { Bed, Cover } from "./inBed"
 import { smooth } from "./poses"
 import { daybedBlanket, overArm } from "./seats"
@@ -163,6 +163,33 @@ const createQuilt = (area: Area): Bedding => {
       [0, 0, -NEAR],
     ],
   )
+}
+
+/** How far to each side of someone in a guest's bed the quilt is lifted by them. */
+const BESIDE = 0.385
+
+/** The quilt of a guest's bed over everybody who sleeps in it, as it stays. */
+export const quiltOver = (
+  area: Area,
+  covers: readonly Cover[],
+): BufferGeometry => {
+  const lie = smoothOn(area)
+  const { top } = quiltOn(area)
+  return createCloth(
+    guestQuilt(area, lie),
+    guestQuilt(area, (aside, down, lift) => [aside, lift, down]),
+    ([aside, , down]) => {
+      const [x, y] = lie(aside, down, 0)
+      const lifted = covers.map((cover) =>
+        overBody(cover, down, top, Math.abs(x - cover.hip.x) / BESIDE),
+      )
+      return [x, y + Math.max(0, ...lifted), down]
+    },
+    [
+      [NEAR, 0, 0],
+      [0, 0, -NEAR],
+    ],
+  ).shape
 }
 
 /** How wide the blanket is when it is spread, and where it lies on the seat. */

@@ -472,6 +472,9 @@ const MILKY = 0xf6ecdc
 export const createShine = () => {
   const pane = createPane()
   const shade = createBulb()
+  /** Of a lamp that is off, in a dark room. */
+  const unlit = createBulb()
+  unlit.uniforms.uLight.value.set(0)
   /** Of a phone. It has the shader of bulbs, so it needs none of its own. */
   const screen = createBulb()
   const halo = createHalo()
@@ -483,6 +486,7 @@ export const createShine = () => {
   return {
     pane,
     shade,
+    unlit,
     screen,
     fire,
     /** The light in the air of a room. */
@@ -528,6 +532,9 @@ export const createShine = () => {
         .set(MILKY)
         .multiply(sky.color)
         .multiplyScalar(0.55 * sky.strength)
+      unlit.uniforms.uDay.value
+        .copy(shade.uniforms.uDay.value)
+        .multiplyScalar(0.25)
       shade.uniforms.uLight.value.set(LAMPLIGHT).multiplyScalar(2.6 * lamps)
       halo.uniforms.uLight.value
         .set(LAMPLIGHT)
@@ -542,7 +549,7 @@ export const createShine = () => {
       screen.uniforms.uLight.value.copy(screenLight).multiplyScalar(level)
     },
     dispose() {
-      const all = [pane, shade, screen, halo, beam, fire, warmth]
+      const all = [pane, shade, unlit, screen, halo, beam, fire, warmth]
       for (const material of all) material.dispose()
     },
   }

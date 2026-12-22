@@ -9,6 +9,7 @@ import { areaOf } from "./areas"
 import { CUT_SECONDS } from "./opening"
 import { armTowards, poseAt, smooth, type Moment, type PoseName } from "./poses"
 import type { Area } from "./shapes"
+import { toSpace } from "./space"
 import { BODY, HEAD, standing, type Leg, type OwnSpot } from "./stance"
 import type { Stance } from "./stance"
 
@@ -16,6 +17,8 @@ import type { Stance } from "./stance"
  * The manager in bed in the opening scene, and a second player on the daybed:
  * asleep, woken, and getting up to just where play begins. It goes by the state
  * alone, so that any window shows the same at any moment.
+ *
+ * Guests who sleep in their rooms lie as the manager does.
  */
 
 /** Someone as they lie, sit or stand by their bed. */
@@ -271,6 +274,9 @@ const gettingUp = (bed: Bed, waking: Waking, config: Config): Lying => {
   return { ...off, hip: { ...off.hip, y } }
 }
 
+/** How far south the chin is of who lies with their hips here, and bent so far. */
+const chinOf = (hip: OwnSpot, lean: number) => hip.z - 0.47 * Math.cos(lean)
+
 const coverFor = (
   { kind, area }: Bed,
   { hip, stance }: Lying,
@@ -279,7 +285,7 @@ const coverFor = (
   const { lean } = stance.body
   const { made, down } = SPOTS[kind].hem
   // Up to the chin, and then down to the lap
-  const chin = hip.z - 0.47 * Math.cos(lean)
+  const chin = chinOf(hip, lean)
   const lap = hip.z + 0.2
   const inUse = lerp(chin, lap, smooth(props * 1.6))
   const pushed = lerp(inUse, area.z + down, smooth(up / 0.14))
@@ -347,6 +353,25 @@ export const inBedAt = (
       lean: lerp(one.lean, other.lean, joined),
       away: lerp(one.away, other.away, joined),
     },
+  }
+}
+
+/** How far south of the middle of a guest's bed the hips of who sleeps in it are. */
+const GUEST_HIPS = 0.22
+
+/** How a guest lies who is asleep in bed, with their place in the middle of it. */
+export const asleepAt = (
+  place: Place,
+  moment: Moment,
+  config: Config = CONFIG,
+): InBed => {
+  const { x, z } = toSpace(place, 0, config)
+  const hip = { x, y: SPOTS.bed.lie.y, z: z + GUEST_HIPS }
+  const stance = offFeet(poseAt("wake", { ...moment, share: 0 }))
+  const { lean } = stance.body
+  return {
+    lying: { hip, turn: 0, tip: -Math.PI / 2, stance },
+    cover: { hem: chinOf(hip, lean), under: 1, hip, lean, away: 0 },
   }
 }
 

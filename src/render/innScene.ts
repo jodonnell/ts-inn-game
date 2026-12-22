@@ -28,9 +28,15 @@ import { createCrowd } from "./crowd"
 import { daylightAt } from "./daylight"
 import type { Frame } from "./frame"
 import { createFlight, hookOf } from "./handing"
-import { createBedding } from "./bedding"
-import { madePillow, makeBed, unmadePillow, unmakeBed } from "./beds"
-import { bedsIn, inBedAt } from "./inBed"
+import { createBedding, quiltOver } from "./bedding"
+import {
+  madePillow,
+  makeBed,
+  sleptInBed,
+  unmadePillow,
+  unmakeBed,
+} from "./beds"
+import { asleepAt, bedsIn, inBedAt } from "./inBed"
 import { roomsInView } from "@/src/sim/doors"
 import { partsByWall, setsInView } from "./inView"
 import { createLights, shadeWindowLight } from "./lights"
@@ -197,6 +203,8 @@ export const createInnScene = (
 
   const rooms = new Map<string, Group>()
   const swings = createSwings()
+  /** The light in the air of each room, which is gone while it is dark. */
+  const airOf = new Map<string, Object3D[]>()
   /** What is left out of the plainest picture. */
   const inTheAir: Object3D[] = []
   let isPlain = false
@@ -233,6 +241,7 @@ export const createInnScene = (
       into.add(buildWallThings(part, { solid: materialOf(map), pane, shade }))
       const air = shine.inAir(part)
       into.add(air)
+      airOf.set(map, [...(airOf.get(map) ?? []), air])
       inTheAir.push(...air.children)
     }
     const addShining = (
@@ -289,9 +298,35 @@ export const createInnScene = (
     const made = meshOf(makeBed(area, lacking), `${id}: made`, own)
     const unmade = meshOf(unmakeBed(area, lacking), `${id}: unmade`, own)
     rooms.get(map)!.add(made, unmade)
-    fixtures.push(({ fixtures: states }) => {
-      made.visible = states[id].done
-      unmade.visible = !states[id].done
+    /** Made when people are first seen asleep in it, over just those. */
+    let sleptIn: Mesh[] = []
+    let asleep = ""
+    fixtures.push(({ fixtures: states, guests }) => {
+      const sleepers = guests.filter(
+        ({ plan, room }) => plan === "sleep" && room === map,
+      )
+      const now = sleepers.map(({ id }) => id).join()
+      if (now !== asleep) {
+        for (const mesh of sleptIn) {
+          mesh.removeFromParent()
+          mesh.geometry.dispose()
+        }
+        const covers = sleepers.map(
+          ({ place }) =>
+            asleepAt(place, { seconds: 0, isCalm: true }, config).cover,
+        )
+        sleptIn =
+          covers.length === 0
+            ? []
+            : [
+                meshOf(sleptInBed(area), `${id}: with sleepers`, own),
+                meshOf(quiltOver(area, covers), `${id}: slept in`, own),
+              ]
+        if (sleptIn.length > 0) rooms.get(map)!.add(...sleptIn)
+        asleep = now
+      }
+      made.visible = !now && states[id].done
+      unmade.visible = !now && !states[id].done
     })
     if (pillow === undefined) return
     const pillows = {
@@ -681,6 +716,36 @@ export const createInnScene = (
   // One that nothing may be using yet.
   crowd.spares.add(meshOf(mudShape, "spare"))
 
+  /** Each guest room with its bathroom, which are dark while people sleep there. */
+  const suites = Object.entries(world.guestRooms).map(
+    ([map, { bathroom }]) => ({
+      map,
+      maps: bathroom === undefined ? [map] : [map, bathroom],
+    }),
+  )
+  /** The rooms that are dark, in one, and all that are in view. */
+  let darkRooms = ""
+  const showDark = ({ guests }: GameState, shown: readonly string[]) => {
+    const dark = suites
+      .filter(({ map }) =>
+        guests.some(({ plan, room }) => plan === "sleep" && room === map),
+      )
+      .flatMap(({ maps }) => maps)
+    const now = [...dark, "", ...shown].join()
+    if (now === darkRooms) return
+    darkRooms = now
+    const inView = dark.filter((map) => shown.includes(map))
+    lights.darken(inView.map((map) => world.rooms[map]))
+    for (const map of suites.flatMap(({ maps }) => maps)) {
+      const isDark = dark.includes(map)
+      for (const air of airOf.get(map) ?? []) air.visible = !isDark
+      rooms.get(map)!.traverse((object) => {
+        if (!(object instanceof Mesh) || object.name !== "shades") return
+        object.material = isDark ? shine.unlit : shine.shade
+      })
+    }
+  }
+
   /** Which of the things in rooms cast a shadow where they can. */
   const casts = new WeakMap<Object3D, boolean>()
   /**
@@ -710,6 +775,8 @@ export const createInnScene = (
         surroundings.moveTo(shown.map((name) => world.rooms[name]))
         rooms.forEach((room, name) => castShadows(room, name === map))
       }
+      // Before the lights, which are off there
+      showDark(current, shown)
       showLight(frame, reducedMotion)
       inn.visible = viewer !== undefined
       if (!viewer || map === undefined) return undefined
@@ -743,7 +810,8 @@ export const createInnScene = (
       showThings(current, shown, map)
       for (const [room, card] of cards) {
         card.visible = current.guests.some(
-          (guest) => guest.plan === "stay" && guest.room === room,
+          ({ plan, room: own }) =>
+            (plan === "stay" || plan === "sleep") && own === room,
         )
       }
       const before = previous.players.find(({ id }) => id === playerId)
@@ -756,6 +824,8 @@ export const createInnScene = (
     },
     showEverything() {
       seeThrough.showAll()
+      // Which has the air of dark rooms in view until they are shown again.
+      darkRooms = "all"
       inn.traverse((object) => {
         object.visible = !(isPlain && inTheAir.includes(object))
       })

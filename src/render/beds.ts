@@ -177,6 +177,8 @@ type Cover = Readonly<{
   hem: number
   /** Whether it bends along the bed, and not only across it. */
   isSoft?: boolean
+  /** How many strips it bends in across the bed, if not as ever. */
+  strips?: number
 }>
 
 /** Where a quilt ends on a bed, and how it hangs, with the bed's top under it. */
@@ -221,7 +223,7 @@ const quiltShapes = (area: Area, look: Cover, lie: Lay) => {
     rows = 1,
   ) =>
     surface(
-      28,
+      look.strips ?? 28,
       rows,
       (u, v) => lie(2 * u - 1, to + (from - to) * v, lift),
       color,
@@ -258,12 +260,22 @@ export const madePillow = ({ x, z, width }: Area) =>
 export const unmadePillow = ({ x, z }: Area) =>
   pillow(x + 0.62, z + 1.12, { turn: -0.95, tip: -0.06 })
 
+/** The quilt of a guest's bed. */
+const GUEST_QUILT: Cover = {
+  ...{ patches: [7, 4], patch: patchwork, blanket: THROW, hem: HEM },
+}
+
+/** A guest's bed that people sleep in. Its quilt is apart, as it lies over them. */
+export const sleptInBed = (area: Area) =>
+  join([...frame(area), pillow(area.x + 0.55, area.z + 0.37), madePillow(area)])
+
+/** The quilt of a guest's bed, to lie over whoever is under it. */
+export const guestQuilt = (area: Area, lie: Lay) =>
+  join(quiltShapes(area, { ...GUEST_QUILT, isSoft: true, strips: 48 }, lie))
+
 /** A guest's bed, as it should be, with its pillows straight. */
 export const makeBed = (area: Area, { lacking = false }: Lacking = {}) => {
   const { x, z, width } = area
-  const look: Cover = {
-    ...{ patches: [7, 4], patch: patchwork, blanket: THROW, hem: HEM },
-  }
   return join([
     ...frame(area),
     pillow(x + 0.55, z + 0.37),
@@ -272,7 +284,7 @@ export const makeBed = (area: Area, { lacking = false }: Lacking = {}) => {
       ...{ tip: 0.5, color: THROW, size: [0.42, 0.34, 0.15] },
       bottom: MATTRESS.top + 0.04,
     }),
-    ...quiltShapes(area, look, smoothOn(area)),
+    ...quiltShapes(area, GUEST_QUILT, smoothOn(area)),
   ])
 }
 

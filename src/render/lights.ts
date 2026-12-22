@@ -79,6 +79,8 @@ export type InnLights = Readonly<{
    */
   moveTo: (rooms: readonly RoomMap[]) => void
   follow: (daylight: Daylight) => void
+  /** Has it dark in these rooms, for those who sleep there, and nowhere else. */
+  darken: (rooms: readonly RoomMap[]) => void
   /** Has only simple light, with no shadows, or all of it again. */
   setPlain: (plain: boolean) => void
   dispose: () => void
@@ -106,18 +108,28 @@ const withShadow = (pixels: number, softness: number) => {
   return light
 }
 
-/** A room with the walls around it, in space: west, north, east, south. */
-const boundsOf = ({ floors }: RoomMap) => {
+/**
+ * How much of its light is left in a room that people sleep in, besides its lamps,
+ * which are off: enough to see them by, and bluer than by day.
+ */
+const DARK = [0.35, 0.42, 0.62] as const
+/** Up to the middle of its walls: the other side of them is another room's. */
+const DARK_WALL = 0.5
+
+/**
+ * A room with so much of the walls around it, in space: west, north, east, south.
+ * They are a tile thick, which the room beyond shares.
+ */
+const boundsOf = ({ floors }: RoomMap, wall = 1) => {
   const starts = floors.map((floor) => toSpace(floor))
   const ends = floors.map((floor) =>
     toSpace({ x: floor.x + floor.width, y: floor.y + floor.height }),
   )
-  // Its walls are a tile thick, which the room beyond shares.
   return new Vector4(
-    Math.min(...starts.map(({ x }) => x)) - 1,
-    Math.min(...starts.map(({ z }) => z)) - 1,
-    Math.max(...ends.map(({ x }) => x)) + 1,
-    Math.max(...ends.map(({ z }) => z)) + 1,
+    Math.min(...starts.map(({ x }) => x)) - wall,
+    Math.min(...starts.map(({ z }) => z)) - wall,
+    Math.max(...ends.map(({ x }) => x)) + wall,
+    Math.max(...ends.map(({ z }) => z)) + wall,
   )
 }
 
@@ -154,7 +166,15 @@ export const createLights = (
     ShaderChunk.lights_fragment_begin,
     most((room) => room.windows.length),
   )
-  const lampUniforms = { uLampRooms: { value: lampRooms } }
+  /** The rooms in view that are dark. */
+  const darkRooms = Array.from(
+    { length: Math.max(1, ...sets.map((rooms) => rooms.length)) },
+    () => NOWHERE.clone(),
+  )
+  const lampUniforms = {
+    uLampRooms: { value: lampRooms },
+    uDarkRooms: { value: darkRooms },
+  }
   /** Lamps too far from a pixel to light it, or in another room, are skipped. */
   const keepLampsIn = (material: Material) => {
     const before = material.onBeforeCompile.bind(material)
@@ -175,18 +195,30 @@ export const createLights = (
         "#include <common>",
         `$&
         uniform vec4 uLampRooms[${lamps.length}];
+        uniform vec4 uDarkRooms[${darkRooms.length}];
         varying vec3 vLampAt;
         bool isInLampRoom(vec4 room) {
           return vLampAt.x >= room.x && vLampAt.x <= room.z &&
                  vLampAt.z >= room.y && vLampAt.z <= room.w;
+        }
+        bool isInDarkRoom() {
+          for ( int i = 0; i < ${darkRooms.length}; i ++ ) {
+            if ( isInLampRoom( uDarkRooms[ i ] ) ) return true;
+          }
+          return false;
         }`,
+      )
+      const dimmed = replaceIn(
+        fragment,
+        "#include <opaque_fragment>",
+        `if ( isInDarkRoom() ) outgoingLight *= vec3( ${DARK.join(", ")} );\n$&`,
       )
       // Not even worked out for a lamp of another room. Lamps cast no shadow,
       // so the loop needs no unrolling, and a short shader is made quicker.
       const loop =
         /#pragma unroll_loop_start\s*for \( int i = 0; i < NUM_POINT_LIGHTS; i \+\+ \) \{\s*pointLight = pointLights\[ i \];[\s\S]*?(RE_Direct\( directLight[^;]*;)\s*\}/
-      if (!loop.test(fragment)) throw new Error("The shader has no lamps")
-      shader.fragmentShader = fragment
+      if (!loop.test(dimmed)) throw new Error("The shader has no lamps")
+      shader.fragmentShader = dimmed
         // In what is glossy, too
         .replaceAll(
           "shine += pointLights[ i ].color",
@@ -209,6 +241,9 @@ export const createLights = (
   let reach = 1
   /** How strong each lamp of this room is. */
   let strengths: number[] = []
+  /** The room that each is in, and those that are dark. */
+  let owners: RoomMap[] = []
+  let dark: readonly RoomMap[] = []
   const aim = (
     light: DirectionalLight,
     { x, z }: Readonly<{ x: number; z: number }>,
@@ -250,11 +285,12 @@ export const createLights = (
         const spots = lampSpots(each)
         const bounds = boundsOf(each)
         return each.lamps.map((lamp, index) => ({
-          ...{ lamp, spot: spots[index], bounds },
+          ...{ lamp, spot: spots[index], bounds, room: each },
           look: LAMPS_IN[floorUnder(each, lamp)],
         }))
       })
       strengths = all.map(({ look }) => look.strength)
+      owners = all.map(({ room }) => room)
       lamps.forEach((light, index) => {
         const shining = all[index]
         lampRooms[index].copy(shining?.bounds ?? NOWHERE)
@@ -288,9 +324,17 @@ export const createLights = (
       sky.groundColor.copy(around.ground)
       sky.intensity = around.strength
       lamps.forEach((lamp, index) => {
-        lamp.intensity = (strengths[index] ?? 0) * daylight.lamps
+        const isOff = dark.includes(owners[index])
+        lamp.intensity = isOff ? 0 : (strengths[index] ?? 0) * daylight.lamps
       })
       windows.follow(daylight)
+    },
+    darken(rooms) {
+      dark = rooms
+      darkRooms.forEach((value, index) => {
+        const room = rooms[index]
+        value.copy(room ? boundsOf(room, DARK_WALL) : NOWHERE)
+      })
     },
     setPlain(plain) {
       key.castShadow = sun.visible = fill.visible = !plain

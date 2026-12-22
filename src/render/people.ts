@@ -480,13 +480,63 @@ const guest = (isWet: boolean) => {
   ])
 }
 
+/** What each who sleeps at the inn looks like: their skin, hair and pyjamas. */
+const SLEEPERS = [
+  { skin: 0xf0c6a0, hair: 0x8c8378, cloth: 0x7f9cc4, isLong: false },
+  { skin: 0xa86a44, hair: 0x261a18, cloth: 0xd98c8c, isLong: true },
+  { skin: 0xf3cfb2, hair: 0xb5652e, cloth: 0x86a87c, isLong: true },
+  { skin: 0x7d4c30, hair: 0x1d1715, cloth: 0xd9c48a, isLong: false },
+] as const
+
+/** Someone in bed, in pyjamas and socks. */
+const sleeper = ({ skin, hair, cloth, isLong }: (typeof SLEEPERS)[number]) => {
+  const trim = shade(cloth, 1.25)
+  return join([
+    ...withBody([
+      bodice(SUIT, cloth),
+      neckline(SUIT, 0.62, 0.79, 0.4, 0.006, skin),
+      ...[0.56, 0.47, 0.38].map((y) =>
+        lump(onCut(SUIT, 0, y, 0.004), [0.014, 0.014, 0.01], trim, {
+          ...{ sides: 6, rings: 5 },
+        }),
+      ),
+    ]),
+    ...limbs(ARM, (x, sign) => [
+      sleeve(x, 0.066, cloth),
+      ...hand(x, sign, skin),
+    ]),
+    ...trouserLegs(cloth),
+    ...shoes(trim, 0),
+    ...withHead([
+      ...face(skin, shade(hair, 0.8), 0.02),
+      ...mouth(skin, 0),
+      capOfHair(hair, 0.02, 0.6, isLong ? 0.58 : 0.5),
+      ...[-0.5, -0.1, 0.35].map((turn) =>
+        lump(onFace(turn, 0.62, -0.05), [0.12, 0.075, 0.1], hair, { turn }),
+      ),
+      ...(isLong
+        ? SIDES.map((side) =>
+            lump(
+              onFace(signOf(side) * 1.15, -0.2, -0.01),
+              ...([[0.045, 0.17, 0.07], hair] as const),
+              { turn: signOf(side) * 1.15, sides: 8, rings: 6 },
+            ),
+          )
+        : []),
+    ]),
+  ])
+}
+
 export type PeopleShapes = Readonly<{
   /** One for each player in turn. With more players, they start again. */
   managers: readonly BufferGeometry[]
   guest: Readonly<{ wet: BufferGeometry; dry: BufferGeometry }>
+  /** Those who are asleep in their rooms, each unlike the next. */
+  sleepers: readonly BufferGeometry[]
 }>
 
 export const makePeopleShapes = (): PeopleShapes => ({
   managers: [firstManager(), secondManager()],
   guest: { wet: guest(true), dry: guest(false) },
+  sleepers: SLEEPERS.map(sleeper),
 })
