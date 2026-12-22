@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest"
 import { BoxGeometry, Mesh, MeshBasicMaterial, type SkinnedMesh } from "three"
 import { createCrowd, type Crowd } from "@/src/render/crowd"
 import { JOINTS } from "@/src/render/figures"
+import { swayAt } from "@/src/render/swaying"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
@@ -10,19 +11,23 @@ const { playerSpeed, running } = CONFIG
 const start = innWorld.rooms.hallway.markers["room-2-door"]
 const base = createGame(innWorld, { seed: 1, players: [] })
 
+const makeCrowd = () => {
+  const part = () => new Mesh(new BoxGeometry(), new MeshBasicMaterial())
+  return createCrowd(
+    innWorld,
+    {
+      material: () => new MeshBasicMaterial(),
+      tools: () => ({ mop: part(), handle: part() }),
+      phone: part,
+    },
+    CONFIG,
+  )
+}
+
 describe("how far someone leans into it as they go", () => {
   let crowd: Crowd
   beforeAll(() => {
-    const part = () => new Mesh(new BoxGeometry(), new MeshBasicMaterial())
-    crowd = createCrowd(
-      innWorld,
-      {
-        material: () => new MeshBasicMaterial(),
-        tools: () => ({ mop: part(), handle: part() }),
-        phone: part,
-      },
-      CONFIG,
-    )
+    crowd = makeCrowd()
   })
 
   /** After going so far in each step for a second, by states so many apart. */
@@ -68,5 +73,82 @@ describe("how far someone leans into it as they go", () => {
       leanAt("walker", playerSpeed),
       1,
     )
+  })
+})
+
+describe("who comes home from a party", () => {
+  const { unitsPerTile, singing } = CONFIG
+  const lobbyDoor = innWorld.rooms.hallway.markers["lobby-door"]
+  const drunk: Partial<Guest> = {
+    ...{ plan: "comeBack", purpose: "party", hungover: true },
+    tipsy: { voice: "loudly" },
+  }
+  /** How they are drawn in each step along the hallway, from the lobby's door. */
+  const walk = (guest: Partial<Guest>, isCalm = false) => {
+    const crowd = makeCrowd()
+    const stateAt = (step: number): GameState => {
+      const place = { ...lobbyDoor, x: lobbyDoor.x - singing.speed * step }
+      const walks = { ...base.guests[0], ...guest, id: "pat", place }
+      return { ...base, step, players: [], guests: [walks as Guest] }
+    }
+    const drawn = Array.from({ length: 400 }, (_, i) => {
+      const [previous, current] = [stateAt(i), stateAt(i + 1)]
+      crowd.show({ previous, current, alpha: 1 }, "ann", ["hallway"], isCalm)
+      const mesh = crowd.group.getObjectByName("pat") as SkinnedMesh
+      const boneOf = (joint: (typeof JOINTS)[number]) =>
+        mesh.skeleton.bones[JOINTS.indexOf(joint)]
+      return {
+        aside: mesh.position.z - lobbyDoor.y / unitsPerTile,
+        roll: boneOf("body").rotation.z,
+        gape: boneOf("gape").scale.y,
+      }
+    })
+    crowd.dispose()
+    return drawn
+  }
+  const most = (each: readonly number[]) => Math.max(...each.map(Math.abs))
+  const asidesOf = (drawn: ReturnType<typeof walk>) =>
+    drawn.map(({ aside }) => aside)
+
+  it("sways from side to side, gently, and leans over with it", () => {
+    const drawn = walk(drunk)
+    const asides = asidesOf(drawn)
+    expect(Math.max(...asides)).toBeGreaterThan(0.15)
+    expect(Math.min(...asides)).toBeLessThan(-0.15)
+    expect(most(asides)).toBeLessThan(0.5)
+    // With no jumps: never faster to the side than ahead
+    const steps = asides.slice(1).map((each, i) => each - asides[i])
+    expect(most(steps)).toBeLessThan(singing.speed / unitsPerTile)
+    expect(most(drawn.map(({ roll }) => roll))).toBeGreaterThan(
+      1.5 * most(walk({ plan: "comeBack" }).map(({ roll }) => roll)),
+    )
+  })
+
+  it("goes straight and upright through a door, wherever they are in their sway", () => {
+    for (let walked = 0; walked < 12; walked += 0.5)
+      for (const each of Object.values(swayAt(walked, 0.5)))
+        expect(each).toBeCloseTo(0)
+    // So nothing jumps as they are in their room, and sway no more.
+    const [first] = asidesOf(walk(drunk))
+    expect(Math.abs(first)).toBeLessThan(0.05)
+  })
+
+  it("sways on once asked to be quiet, but not who is sober, or with reduced motion", () => {
+    expect(
+      most(asidesOf(walk({ ...drunk, tipsy: { hushed: 0 } }))),
+    ).toBeGreaterThan(0.15)
+    for (const drawn of [walk({ plan: "comeBack" }), walk(drunk, true)])
+      expect(most(asidesOf(drawn))).toBeLessThan(1e-6)
+  })
+
+  it("has their mouth open as they sing, and shut as they don't", () => {
+    const says = { line: "sings", since: 0 } as const
+    const gapeOf = (guest: Partial<Guest>) =>
+      Math.max(
+        ...walk(guest)
+          .slice(0, 40)
+          .map(({ gape }) => gape),
+      )
+    expect(gapeOf({ ...drunk, says })).toBeGreaterThan(2 * gapeOf(drunk))
   })
 })

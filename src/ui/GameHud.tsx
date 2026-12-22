@@ -38,6 +38,8 @@ export type Playing = Readonly<{
   menu?: GameMenuOptions
   /** Plays a sound, such as a guest's voice. Without it, nothing is heard. */
   play?: Sounds["play"]
+  /** Breaks one off. */
+  cut?: Sounds["cut"]
 }>
 
 /** How much of a job is done in what is drawn, from 0 to 1. */
@@ -200,6 +202,7 @@ export const GameHud = ({
             words={words}
             pictures={pictures}
             play={playing.play}
+            cut={playing.cut}
           />
         ))}
       </div>

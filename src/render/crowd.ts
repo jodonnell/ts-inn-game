@@ -21,8 +21,15 @@ import {
   wayToDesk,
 } from "@/src/sim/beds"
 import { isOut } from "@/src/sim/outings"
+import { DIALOGUE } from "@/src/sim/dialogue"
 import { paceOf } from "@/src/sim/hangovers"
-import { roomAt, type Place, type Point, type World } from "@/src/sim/world"
+import {
+  middleOf,
+  roomAt,
+  type Place,
+  type Point,
+  type World,
+} from "@/src/sim/world"
 import { angered, createActor, type Reach } from "./acting"
 import { createCamera } from "./camera"
 import {
@@ -62,6 +69,7 @@ import { putInHand } from "./phone"
 import { placeBetween, turnTowards } from "./smoothing"
 import { toSpace } from "./space"
 import { signOf, type Side } from "./stance"
+import { singing, swayAt, swayed } from "./swaying"
 import { createTools, type MakeTools, type Tools } from "./tools"
 
 /*
@@ -312,6 +320,14 @@ export const createCrowd = (
   const tilesBetween = (from: Point, to: Point) =>
     Math.hypot(to.x - from.x, to.y - from.y) / config.unitsPerTile
 
+  /** How many tiles it is from here to the nearest door of the room. */
+  const toDoor = (room: string, from: Point) =>
+    Math.min(
+      ...world.rooms[room].doors.map((door) =>
+        tilesBetween(middleOf(door), from),
+      ),
+    )
+
   /** Whoever comes in through a door faces away from it, into the room. */
   const headingFrom = (before: string, room: string) => {
     const door = world.rooms[room].doors.find((each) => each.to.room === before)
@@ -554,9 +570,21 @@ export const createCrowd = (
         : Math.max(to, member.inRight - over)
 
     const { mesh } = figure
-    const { x, z } = toSpace(placeBetween(before, place, along), 0, config)
-    mesh.position.set(x, 0, z)
-    mesh.rotation.set(0, member.heading, 0)
+    const at = placeBetween(before, place, along)
+    const walked = member.walked - (1 - along) * step
+    const isDrunk = "tipsy" in person && person.tipsy !== undefined
+    const sway =
+      isDrunk && !reducedMotion ? swayAt(walked, toDoor(here, at)) : null
+    const { x, z } = toSpace(at, 0, config)
+    const { heading } = member
+    // To their left, by which way they face
+    const aside = sway?.aside ?? 0
+    mesh.position.set(
+      x + aside * Math.cos(heading),
+      0,
+      z - aside * Math.sin(heading),
+    )
+    mesh.rotation.set(0, heading + (sway?.turn ?? 0), 0)
     mesh.visible = maps.includes(here)
 
     const [sin, cos] = [Math.sin(member.heading), Math.cos(member.heading)]
@@ -594,7 +622,7 @@ export const createCrowd = (
         pose: pose === "jolt" && reducedMotion ? "scold" : pose,
         isWalking,
         carrying: (holdsKey && member.isKeyOut) || holds !== null ? hand : null,
-        walked: member.walked - (1 - along) * step,
+        walked,
         pace: (speed * config.stepsPerSecond) / config.unitsPerTile,
         ...{ beat, job, reach },
       },
@@ -643,7 +671,13 @@ export const createCrowd = (
     if (phone) phone.visible = isPhoneSeen(member)
     if (lying) layDown(mesh, lying)
     const isAtRest = pose === "stand" && !isWalking && !reach && !lying
-    const held = lying?.stance ?? stance
+    const upheld = lying?.stance ?? stance
+    const steady = sway ? swayed(upheld, sway) : upheld
+    const isSinging =
+      guest?.says !== undefined &&
+      DIALOGUE[guest.says.line].sung !== undefined &&
+      !reducedMotion
+    const held = isSinging ? singing(steady, seconds) : steady
     figure.hold(member.live(held, isAtRest, seconds, reducedMotion))
     const moment = { seconds: seconds + beat, isCalm: reducedMotion, job }
     member.tools?.show(isWalking ? null : toolAt(pose, moment))

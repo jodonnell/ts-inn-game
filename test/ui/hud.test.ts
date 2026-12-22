@@ -4,7 +4,7 @@ import { CONFIG } from "@/src/sim/config"
 import { quietInn as innWorld } from "../quietInn"
 import { sceneTexts } from "@/src/sim/scene"
 import type { GameState, Guest } from "@/src/sim/state"
-import { roomAt, type Place, type Rect } from "@/src/sim/world"
+import { middleOf, roomAt, type Place, type Rect } from "@/src/sim/world"
 import { createHud, hudOf } from "@/src/ui/hud"
 import { createPictures } from "@/src/ui/pictures"
 import { deepFreeze } from "../sim/frozen"
@@ -40,6 +40,7 @@ const annHas = { kind: "player", id: "ann" } as const
 /** Every key on the rack, as in a new game */
 const ON_RACK = gameWith({}).keys
 const [guest] = gameWith({}).guests
+const [MANAGERS_FLOOR] = innWorld.rooms["manager-room"].floors
 
 describe("the hints", () => {
   it("are for what the player themself can do", () => {
@@ -787,6 +788,40 @@ describe("something kind to say to a guest", () => {
       expect(hudFor(next, id)?.saying).toEqual([
         { by: annHas, ...said, other: null },
       ])
+  })
+})
+
+describe("somebody who sings at night", () => {
+  const singer: Guest = {
+    ...{ ...guest, plan: "comeBack", room: "room-1", waited: 0 },
+    ...{ purpose: "party", hungover: true, tipsy: { voice: "loudly" } },
+    says: { line: "sings", since: 5 },
+  }
+  const { doors } = innWorld.rooms["manager-room"]
+  const { hallwayEntrance: place } = innWorld.guestRooms["room-3"]
+  const state = gameWith(
+    { ann: { place: BY_GUEST }, bob: { place: middleOf(MANAGERS_FLOOR) } },
+    { guests: [singer], step: 6 },
+  )
+
+  it("is marked beside whoever can ask them to keep it down", () => {
+    expect(hudFor(state)).toMatchObject({
+      tap: { kind: "hush" },
+      marks: [{ kind: "guest", id: singer.id }],
+    })
+    expect(hudFor(state, "bob")?.marks).toEqual([])
+  })
+
+  it("is heard from the first door on the way to them", () => {
+    const [door] = doors
+    const { x, y, width, height } = door
+    for (const at of [singer.place, place]) {
+      const guests = [{ ...singer, place: at }]
+      expect(hudFor({ ...state, guests }, "bob")?.saying).toMatchObject([
+        { line: "sings", door: { x, y, width, height } },
+      ])
+    }
+    expect(hudFor(state)?.saying[0]).not.toHaveProperty("door")
   })
 })
 

@@ -1,3 +1,5 @@
+import type { Line } from "@/src/sim/dialogue"
+
 /**
  * The syllables in assets/sfx/voice.wav, that scripts/make-voice.mjs makes: how
  * many, how many milliseconds apart they start, and how long each is.
@@ -22,16 +24,62 @@ export const TUNE = [
   { at: 2880, length: 460 },
 ] as const
 
+type Note = Readonly<{ at: number; length: number }>
+
+/**
+ * How many milliseconds each phrase takes of the song in assets/sfx/song.wav, that
+ * scripts/make-song.mjs makes: one after another there.
+ */
+export const PHRASE_MS = 3770
+/** How many milliseconds each beat of it takes, and is silent at its end. */
+const BEAT = 290
+const GAP = 30
+
+/** The notes of each of its phrases, from the start of that: the last is held. */
+export const MELODY: readonly (readonly Note[])[] = Array.from(
+  { length: 4 },
+  () =>
+    Array.from({ length: 12 }, (_, beat) => ({
+      at: beat * BEAT,
+      length: (beat === 11 ? 2 : 1) * BEAT - GAP,
+    })),
+)
+
+/** Where a tune is played from: which sound, and which of its notes are its own. */
+export type Tune = Readonly<{
+  sound: "hum" | "song"
+  notes: readonly Note[]
+  /** Which note of the sound its first is. */
+  first: number
+}>
+
+/** The tune of a line, or null if that is spoken. */
+export const tuneOf = ({ isHummed, sung }: Line): Tune | null => {
+  if (isHummed) return { sound: "hum", notes: TUNE, first: 0 }
+  if (!sung) return null
+  const before = MELODY.slice(0, sung.phrase)
+  return {
+    ...{ sound: "song", notes: MELODY[sung.phrase] },
+    first: before.reduce((sum, { length }) => sum + length, 0),
+  }
+}
+
 /** A note starts at most this many milliseconds late, or is left out. */
 const NOTE_LATE = 100
 
 /**
- * The note of the tune that starts after one moment and by another, by its
- * place in it, or null if none does, or did a while ago.
+ * The note of a tune that starts after one moment and by another, by its place in
+ * its sound, or null if none does, or did a while ago.
  */
-export const noteHeard = (before: number, now: number): number | null => {
-  const latest = TUNE.findLastIndex(({ at }) => at > before && at <= now)
-  return latest >= 0 && now - TUNE[latest].at <= NOTE_LATE ? latest : null
+export const noteHeard = (
+  { notes, first }: Tune,
+  before: number,
+  now: number,
+): number | null => {
+  const latest = notes.findLastIndex(({ at }) => at > before && at <= now)
+  return latest >= 0 && now - notes[latest].at <= NOTE_LATE
+    ? first + latest
+    : null
 }
 
 /** Someone who can speak. */

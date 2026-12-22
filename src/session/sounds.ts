@@ -17,7 +17,7 @@ import { roomAt, type Place, type World } from "@/src/sim/world"
 
 /**
  * What can be heard in the inn. A voice is said a syllable at a time, and a tune
- * hummed a note at a time.
+ * hummed or sung a note at a time.
  */
 export type Sound =
   | "bell"
@@ -30,6 +30,7 @@ export type Sound =
   | "drip"
   | "voice"
   | "hum"
+  | "song"
 
 /** From strikes at least this near, thunder cracks before it rolls. */
 const CRACKS = 0.5

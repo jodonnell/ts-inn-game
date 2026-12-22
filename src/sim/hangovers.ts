@@ -32,13 +32,14 @@ export const soberedUp = (guest: Guest, now: number, config: Config): Guest => {
 }
 
 /**
- * How far a guest walks in a step. It is less with a hangover, which comes only
- * once they are back in their room. A leak has them forget it.
+ * How far a guest walks in a step. It is less for who is drunk, and less still
+ * with a hangover, which comes only once they are back in their room. A leak has
+ * them forget it.
  */
 export const paceOf = (
-  { hungover, plan, doing }: Guest,
-  { guestSpeed, hangover }: Config,
-): number =>
-  hungover && plan !== "comeBack" && !isUpForLeak(doing)
-    ? hangover.speed
-    : guestSpeed
+  { hungover, tipsy, doing }: Guest,
+  { guestSpeed, hangover, singing }: Config,
+): number => {
+  if (tipsy) return singing.speed
+  return hungover && !isUpForLeak(doing) ? hangover.speed : guestSpeed
+}

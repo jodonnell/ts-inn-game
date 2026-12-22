@@ -14,13 +14,21 @@ import {
 import { phoneTapOf, type PhoneTap } from "./phone"
 import { nearest, nearestInReach } from "./reach"
 import type { GameState, Player } from "./state"
+import { hushTapOf, type HushTap } from "./singing"
 import { isBehindCounter, talkTapsFrom, type TalkTap } from "./talking"
 import { bringTapOf, hasTowel, shelvesIn, type TowelTap } from "./towels"
 import { roomAt, type World } from "./world"
 
 /** What a tap would act on. */
 export type TapTarget =
-  KeyTap | TalkTap | LitterTap | TowelTap | DoorTap | PhoneTap | GreetTap
+  | KeyTap
+  | TalkTap
+  | LitterTap
+  | TowelTap
+  | DoorTap
+  | PhoneTap
+  | HushTap
+  | GreetTap
 
 /**
  * What interact would do for one player. A tap and a hold are answered apart,
@@ -54,8 +62,9 @@ const hooksFor = (world: World, state: GameState, { id, place }: Player) =>
  * does too, though it takes nothing, so that nothing is put down beside it by
  * mistake.
  *
- * Then come the rack, guests, and doors with the shelves of the closet. What is
- * in hand is put down when there is nothing else to tap.
+ * Then come the rack, guests, and one who sings, who has soon walked on, and so
+ * hides no door for long. Then doors with the shelves of the closet. What is in
+ * hand is put down when there is nothing else to tap.
  */
 const tapTarget = (
   world: World,
@@ -68,7 +77,8 @@ const tapTarget = (
   if (phone) return phone
   const room = roomAt(world, place)
   const guest = nearest(place, talkTapsFrom(world, state, place, config))
-  if (isBehindCounter(world, place)) return guest?.tap ?? null
+  const hush = hushTapOf(world, state, place, config)
+  if (isBehindCounter(world, place)) return guest?.tap ?? hush
   const held = carriedBy(state, player.id)
   const isTowel = hasTowel(state, player.id)
   if (isTowel) {
@@ -88,6 +98,7 @@ const tapTarget = (
   const hook = nearestInReach(place, hooksFor(world, state, player), config)
   if (hook) return hook.tap
   if (guest) return guest.tap
+  if (hush) return hush
   const doors = world.rooms[room].doors.flatMap((door) => {
     const tap = doorTapOf(door, state, config)
     return tap ? [{ ...door, tap }] : []

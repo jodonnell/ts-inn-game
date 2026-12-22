@@ -39,6 +39,9 @@ export type LineId =
   | "getOutAgain"
   /** And by one who is still awake, as somebody is still there. */
   | "stillThere"
+  /** Shouted from bed by one whom a singer has woken: see singing.ts. */
+  | "triesToSleep"
+  | "asksTheTime"
   /** Shouted by one who is up at a player who comes in: see intruding.ts. */
   | "whatAreYouDoing"
   | "comeBackLater"
@@ -82,6 +85,16 @@ export type LineId =
   | "isNoBother"
   | "hums"
   | "humsAgain"
+  /** Sung by one who comes home drunk, line after line: see singing.ts. */
+  | "sings"
+  | "singsOn"
+  | "singsMore"
+  | "singsGoodNight"
+  /** And by one who begins again, once they were asked to keep it down. */
+  | "singsSoftly"
+  | "singsSoftlyOn"
+  /** Said by them as a player asks that. */
+  | "saysSorry"
   /** Said on the phone, from their room: see phone.ts. */
   | "asksForTowel"
   | "thanksForTowel"
@@ -137,6 +150,12 @@ export type KindWordId =
   /** and to one who leaves for good. */
   | "safeTravels"
 
+/** What a player says to a guest who sings at night: see singing.ts. */
+export type HushId = "keepItDown"
+
+/** All that a player can have over their head. */
+export type SaidId = ChoiceId | KindWordId | HushId
+
 /** What must be so for an answer to be there: see `isSo` in talking.ts. */
 export type Condition = "isReady" | "isNotReady" | "hasOther" | "masterIsFree"
 
@@ -162,6 +181,11 @@ export type Line = Readonly<{
   isShouted?: true | "alarm"
   /** It is a tune, hummed and not spoken. */
   isHummed?: true
+  /**
+   * It is sung: which phrase of the tune it has, and whether it is sung softly. It
+   * is heard far through the inn, also through shut doors.
+   */
+  sung?: Readonly<{ phrase: number; isSoft?: true }>
   /** It comes out of the phone at the front desk, and not from the guest. */
   isByPhone?: true
   /**
@@ -224,6 +248,8 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   getOut: { choices: [], isShouted: true },
   getOutAgain: { choices: [], isShouted: true },
   stillThere: { choices: [], isShouted: true },
+  triesToSleep: { choices: [], isShouted: true },
+  asksTheTime: { choices: [], isShouted: true },
   whatAreYouDoing: { choices: [], isShouted: true },
   comeBackLater: { choices: [], isShouted: true },
   dontYouKnock: { choices: [], isShouted: true },
@@ -260,6 +286,13 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   isNoBother: { choices: [] },
   hums: { choices: [], isHummed: true },
   humsAgain: { choices: [], isHummed: true },
+  sings: { choices: [], sung: { phrase: 0 } },
+  singsOn: { choices: [], sung: { phrase: 1 } },
+  singsMore: { choices: [], sung: { phrase: 2 } },
+  singsGoodNight: { choices: [], sung: { phrase: 3 } },
+  singsSoftly: { choices: [], sung: { phrase: 0, isSoft: true } },
+  singsSoftlyOn: { choices: [], sung: { phrase: 3, isSoft: true } },
+  saysSorry: { choices: [] },
   asksForTowel: {
     choices: [
       { id: "bringTowel", next: "thanksForTowel" },
@@ -309,6 +342,8 @@ export const SENTENCE_LENGTHS: Readonly<Record<LineId, readonly number[]>> = {
   getOut: [24],
   getOutAgain: [19],
   stillThere: [20],
+  triesToSleep: [33],
+  asksTheTime: [30],
   whatAreYouDoing: [29],
   comeBackLater: [32],
   dontYouKnock: [27],
@@ -339,6 +374,13 @@ export const SENTENCE_LENGTHS: Readonly<Record<LineId, readonly number[]>> = {
   isNoBother: [22],
   hums: [14, 25],
   humsAgain: [14, 25],
+  sings: [29, 29],
+  singsOn: [28, 27],
+  singsMore: [30, 32],
+  singsGoodNight: [30, 28],
+  singsSoftly: [30, 24],
+  singsSoftlyOn: [32, 28],
+  saysSorry: [14],
   asksForTowel: [31, 28],
   thanksForTowel: [16, 12],
   getsTowel: [15, 19],

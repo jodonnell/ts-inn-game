@@ -30,6 +30,7 @@ import { stepReader, stepReport } from "./report"
 import { go, rest } from "./running"
 import { stepScene } from "./scene"
 import { shared } from "./shared"
+import { askToHush, saysHush, stepSinging, type HushTap } from "./singing"
 import type { GameState, Player } from "./state"
 import {
   answer,
@@ -77,6 +78,7 @@ type Stepped = Readonly<{
     | TowelTap
     | DoorTap
     | PhoneTap
+    | HushTap
     | Outcome
     | Readonly<{ kind: "leave" }>
     | null
@@ -119,7 +121,8 @@ const stepPlayer = (
     const player = greet(state, pressed, tap, config)
     return { player, worked: null, did: null }
   }
-  return { player: pressed, worked, did: tap }
+  const acts = tap?.kind === "hush" ? saysHush(pressed, state.step) : pressed
+  return { player: acts, worked, did: tap }
 }
 
 /** What several players can act on in the same step. */
@@ -175,6 +178,11 @@ const settle = (
           return letChoose(current, did.guest)
         case "sendBack":
           return sendBack(current, did.guest)
+        case "hush":
+          return {
+            ...current,
+            guests: askToHush(current.guests, did, step + 1),
+          }
         case "pickUp":
         case "putDown":
         case "putBack":
@@ -293,7 +301,8 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
       config,
     ] as const),
   )
-  const near = { ...next, guests: startled }
+  const upset = { ...next, guests: startled }
+  const near = { ...upset, ...stepSinging(world, state.guests, upset, config) }
   const met = { ...near, guests: stepMinding(world, near, config) }
   const all = { ...met, guests: stepPassing(world, state, met, config) }
   const phoned = stepPhone(world, state.phone, all, config)

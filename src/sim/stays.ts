@@ -15,6 +15,7 @@ export type Reason =
   | "disturbed"
   | "woken"
   | "hungover"
+  | "heardSinging"
   | "ignored"
   | "sawLitter"
   | "leak"
@@ -33,6 +34,7 @@ export type Stay = Readonly<{ stars: number; reasons: readonly Reason[] }>
 const causesOf = (guest: Guest, config: Config) => {
   const { room, asked, wrong, waited, disturbed, ignored, sawLitter } = guest
   const { woken = 0, wantedQuiet, lateTowel, madeUp, notMadeUp } = guest
+  const { heardSinging } = guest
   const { longWaitSteps, stars } = config
   const leakCosts = leakCostsOf(guest, config)
   // Every guest who may choose says this line, so it needn't be kept for each.
@@ -45,6 +47,7 @@ const causesOf = (guest: Guest, config: Config) => {
     [disturbed === true && woken === 0 && "disturbed", stars.disturbed],
     [woken > 0 && "woken", woken * stars.woken],
     [wantedQuiet === true && "hungover", stars.hungover],
+    [heardSinging === true && "heardSinging", stars.heardSinging],
     [ignored === true && "ignored", stars.ignored],
     [sawLitter === true && "sawLitter", stars.sawLitter],
     [leakCosts > 0 && "leak", leakCosts * stars.leak],

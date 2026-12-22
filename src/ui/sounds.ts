@@ -8,11 +8,12 @@ import rain from "@/assets/sfx/rain.wav"
 import ring from "@/assets/sfx/ring.wav"
 import rumble from "@/assets/sfx/rumble.wav"
 import rustle from "@/assets/sfx/rustle.wav"
+import song from "@/assets/sfx/song.wav"
 import thunderclap from "@/assets/sfx/thunderclap.wav"
 import unlatch from "@/assets/sfx/unlatch.wav"
 import voice from "@/assets/sfx/voice.wav"
 import type { Sound } from "@/src/session/sounds"
-import { SYLLABLES, TUNE } from "./voice"
+import { MELODY, PHRASE_MS, SYLLABLES, TUNE } from "./voice"
 
 /**
  * Each sound's file and loudness, and how many milliseconds late it may start.
@@ -40,6 +41,9 @@ const SOUNDS = {
   // The notes of a tune, made by scripts/make-hum.mjs. They are held for longer
   // than syllables, and sound louder for it.
   hum: { src: hum, volume: 0.16, patience: 100 },
+  // The notes of who comes home from a party, made by scripts/make-song.mjs: it is
+  // to be noticed from the lobby, but not to be a nuisance beside them.
+  song: { src: song, volume: 0.24, patience: 100 },
 } satisfies Record<Sound, object>
 
 /** The voice's syllables, by their number, as parts of its file. */
@@ -61,6 +65,16 @@ const HUM_SPRITE = Object.fromEntries(
   ]),
 )
 
+/** And those of a song, a phrase after another. */
+const SONG_SPRITE = Object.fromEntries(
+  MELODY.flatMap((phrase, i) =>
+    phrase.map(({ at, length }) => ({ at: i * PHRASE_MS + at, length })),
+  ).map(({ at, length }, i): [string, [number, number]] => [
+    String(i),
+    [at, length],
+  ]),
+)
+
 /**
  * How a sound is played: `pitch` as a share of its own (2 is an octave up),
  * `loudness` as a share of its usual, and for the voice, which syllable, or of a tune, which note.
@@ -69,6 +83,8 @@ export type HowPlayed = Readonly<{
   pitch?: number
   loudness?: number
   syllable?: number
+  /** Who it comes from, for `cut` to tell them apart. */
+  by?: string
 }>
 
 /** Heard so often that they are played a little differently each time. */
@@ -92,6 +108,8 @@ const AFTER_PRESS = 150
 
 /** As long as the picture takes when the opening scene is skipped. */
 const HUSH_MS = 330
+/** For who falls silent: not at once, which would click. */
+const CUT_MS = 50
 
 /**
  * How loud rain is in the street, made by scripts/make-rain.mjs, and how long it
@@ -102,7 +120,12 @@ const RAIN = { src: rain, volume: 0.35, fadeMs: 800 }
 const RING = { src: ring, volume: 0.5, fadeMs: 0 }
 
 /** Something that started, by Howler's id. A sound can overlap itself. */
-type Started = Readonly<{ sound: Sound; id: number; volume: number }>
+type Started = Readonly<{
+  sound: Sound
+  by?: string
+  id: number
+  volume: number
+}>
 /** More than ever play at once. */
 const MOST_STARTED = 20
 
@@ -118,6 +141,11 @@ export type Sounds = Readonly<{
   ring: (loudness: number) => void
   /** Silences both, until they are told of again: for a game that stands still. */
   quiet: () => void
+  /**
+   * Breaks off a sound of one person at once, or what of it is still waiting to
+   * start. That of others goes on.
+   */
+  cut: (sound: Sound, by: string) => void
   /**
    * Fades them all out quickly, but for the rain and the phone. Those still waiting to start
    * never do.
@@ -218,7 +246,7 @@ export const createSounds = (): Sounds => {
       if (howl.state() !== "loaded") continue
       asked.delete(sound)
       if (performance.now() - at > SOUNDS[sound].patience) continue
-      const { pitch, loudness = 1, syllable } = how
+      const { pitch, loudness = 1, syllable, by } = how
       const id = howl.play(
         syllable === undefined ? undefined : String(syllable),
       )
@@ -230,7 +258,7 @@ export const createSounds = (): Sounds => {
       const playing = started.filter((each) =>
         howls[each.sound].playing(each.id),
       )
-      started = [...playing, { sound, id, volume }].slice(-MOST_STARTED)
+      started = [...playing, { sound, by, id, volume }].slice(-MOST_STARTED)
     }
   }
   /**
@@ -272,6 +300,7 @@ export const createSounds = (): Sounds => {
     drip: load(SOUNDS.drip),
     voice: load(SOUNDS.voice, VOICE_SPRITE),
     hum: load(SOUNDS.hum, HUM_SPRITE),
+    song: load(SOUNDS.song, SONG_SPRITE),
   }
 
   const raining = createLoop(RAIN)
@@ -304,6 +333,14 @@ export const createSounds = (): Sounds => {
   }
   document.addEventListener("visibilitychange", onVisibilityChange)
 
+  const fadeOut = ({ sound, id, volume }: Started, ms: number) => {
+    const howl = howls[sound]
+    const stop = () => void howl.stop(id)
+    if (!howl.playing(id)) return stop()
+    howl.once("fade", stop, id)
+    howl.fade(volume, 0, ms, id)
+  }
+
   return {
     play(sound, how = VARIED.includes(sound) ? variedBy(varied++) : {}) {
       asked.set(sound, { at: performance.now(), how })
@@ -312,19 +349,17 @@ export const createSounds = (): Sounds => {
     rain: raining.tell,
     ring: ringing.tell,
     quiet: () => loops.forEach(({ tell }) => tell(0)),
+    cut(sound, by) {
+      if (asked.get(sound)?.how.by === by) asked.delete(sound)
+      const isIt = (each: Started) => each.sound === sound && each.by === by
+      paused = paused.filter((each) => !isIt(each))
+      started.filter(isIt).forEach((each) => fadeOut(each, CUT_MS))
+      started = started.filter((each) => !isIt(each))
+    },
     hush() {
       asked.clear()
       paused = []
-      for (const { sound, id, volume } of started) {
-        const howl = howls[sound]
-        const stop = () => void howl.stop(id)
-        if (!howl.playing(id)) {
-          stop()
-          continue
-        }
-        howl.once("fade", stop, id)
-        howl.fade(volume, 0, HUSH_MS, id)
-      }
+      started.forEach((each) => fadeOut(each, HUSH_MS))
       started = []
     },
     dispose() {

@@ -10,9 +10,10 @@ import {
 import { OUTBURSTS } from "@/src/sim/intruding"
 import { MINDS } from "@/src/sim/minding"
 import type { Wrong } from "@/src/sim/state"
+import { SONG, WOKEN_BY_SONG } from "@/src/sim/singing"
 import { sentenceSteps } from "@/src/sim/talking"
 import { clockAt } from "@/src/sim/clock"
-import { TUNE_MS } from "@/src/ui/voice"
+import { PHRASE_MS, TUNE_MS } from "@/src/ui/voice"
 import { STAFF_TEXTS } from "@/src/ui/StaffTexts"
 import {
   CODE_PROBLEM_IDS,
@@ -46,8 +47,8 @@ describe.each(LOCALES)("the words in %s", (locale) => {
       ...lineIds.map((id) => words.line(id, ABOUT)),
       ...choiceIds.map((id) => words.choice(id, OTHER)),
     ]
-    expect(all).toHaveLength(76)
-    expect(new Set(all).size).toBe(76)
+    expect(all).toHaveLength(85)
+    expect(new Set(all).size).toBe(85)
     // A missing one would show its key.
     for (const text of all) expect(text).toMatch(/^\S.+[.?!♪…]$/)
   })
@@ -94,8 +95,8 @@ describe.each(LOCALES)("the words in %s", (locale) => {
     )
   })
 
-  it("have a guest who is walked in on shout with three marks", () => {
-    for (const line of OUTBURSTS)
+  it("have a guest who is walked in on, or woken by a song, shout with three marks", () => {
+    for (const line of [...OUTBURSTS, ...WOKEN_BY_SONG])
       expect(words.line(line, ABOUT)).toMatch(
         locale === "es" ? /^(¿¿¿.+\?\?\?|¡¡¡.+!!!)$/ : /.(\?\?\?|!!!)$/,
       )
@@ -251,6 +252,43 @@ it("shows what is hummed as notes, for just as long as its tune", () => {
     expect(left).toBeGreaterThanOrEqual(0)
     expect(left).toBeLessThan(200)
   }
+})
+
+it("shows what is sung as notes, for as long as its phrase of the tune", () => {
+  const sung = lineIds.filter((id) => DIALOGUE[id].sung)
+  expect(sung).toEqual([...SONG.loudly, ...SONG.softly])
+  for (const id of sung) {
+    for (const words of LOCALES.map(createWords))
+      for (const sentence of words.sentences(id, ABOUT))
+        expect(sentence).toMatch(/^♪ .+ ♪$/u)
+    const steps = SENTENCE_LENGTHS[id].reduce(
+      (sum, each) => sum + sentenceSteps(each, CONFIG),
+      0,
+    )
+    const left = (1000 * steps) / CONFIG.stepsPerSecond - PHRASE_MS
+    expect(left).toBeGreaterThanOrEqual(0)
+    expect(left).toBeLessThan(800)
+  }
+})
+
+it("has a singer asked to keep it down, who is sorry", () => {
+  const said = LOCALES.map((locale) => {
+    const words = createWords(locale)
+    const hint = words.tap({ kind: "hush" })
+    return [
+      hint,
+      words.choice("keepItDown", null),
+      words.line("saysSorry", ABOUT),
+    ]
+  })
+  expect(said).toEqual([
+    ["Ask them to keep it down", "Shh! People are sleeping.", "Shhh… sorry!"],
+    [
+      "Pedirle que baje la voz",
+      "¡Chis! Hay gente durmiendo.",
+      "Shhh… ¡perdón!",
+    ],
+  ])
 })
 
 it("has a guest on the phone say which room they are in, and what they want", () => {
@@ -609,7 +647,10 @@ it("has every word in both languages, none of them the same", () => {
         words.working(job),
       ]),
       ...(
-        ["talk", "openDoor", "closeDoor", "answerPhone", "greet"] as const
+        [
+          ...(["talk", "openDoor", "closeDoor", "answerPhone"] as const),
+          ...(["greet", "hush"] as const),
+        ] as const
       ).map((kind) => words.tap({ kind })),
       ...(["giveKey", "takeKey", "returnKey"] as const).flatMap((kind) =>
         [true, false].map((isMaster) =>
@@ -693,6 +734,7 @@ describe.each([
       "Somebody came into their room after they had settled in.",
       "Noise in their room woke them up.",
       "They were hungover, and wanted quiet.",
+      "Somebody came home singing, and woke them up.",
       "You walked off while they were talking to you.",
       "They saw something left lying on the floor.",
       "The ceiling of their room leaked.",
@@ -730,6 +772,7 @@ describe.each([
       "Alguien entró en su habitación cuando ya se había instalado.",
       "Le despertó el ruido en su habitación.",
       "Tenía resaca y quería tranquilidad.",
+      "Alguien volvió cantando y le despertó.",
       "Te fuiste mientras te estaba hablando.",
       "Vio algo tirado por el suelo.",
       "Había una gotera en su habitación.",
@@ -771,6 +814,7 @@ describe.each([
           "disturbed",
           "woken",
           "hungover",
+          "heardSinging",
           "ignored",
           "sawLitter",
         ],

@@ -19,7 +19,7 @@ All words are in English and Spanish.
       Who is on vacation sleeps as they like, goes out for most of the day and stays out a bit later. Who is here to
       party goes out in the evening, comes back at night, and is hungover the next day: they sleep in, move slowly and
       want quiet. Others only rest, and go out for a short while or stay in.
-- [ ] 2.2 **Whoever was at a party comes back drunk, and loud.** Late at night they sway through the lobby and the hallway,
+- [x] 2.2 **Whoever was at a party comes back drunk, and loud.** Late at night they sway through the lobby and the hallway,
       singing out loud. That can wake the guests whose doors they pass, who are cross about it. A player who gets to
       them can ask them to keep it down, and then they go on to bed quietly, more or less.
 - [ ] 3 **They sit in the lobby.** Guests come down, sit in an armchair or on the sofa for a while, and go back up. No two

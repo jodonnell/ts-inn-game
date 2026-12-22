@@ -2,7 +2,7 @@ import i18next from "i18next"
 import type { Seat } from "@/src/session/claimSeat"
 import type { DoorCards } from "@/src/render/innScene"
 import type { Clock, Season, Weekday } from "@/src/sim/clock"
-import type { ChoiceId, KindWordId, LineId } from "@/src/sim/dialogue"
+import type { LineId, SaidId } from "@/src/sim/dialogue"
 import type { Job } from "@/src/sim/jobs"
 import type { Wrong } from "@/src/sim/state"
 import type { Reason } from "@/src/sim/stays"
@@ -31,6 +31,7 @@ export type TapHint =
         | "hangBack"
         | "answerPhone"
         | "greet"
+        | "hush"
         | TowelTap["kind"]
     }>
   | Readonly<{
@@ -225,7 +226,7 @@ type Language = Readonly<{
   line: Said<Exclude<LineId, "complaint">>
   /** What a guest complains of. */
   complaint: Said<Wrong>
-  choice: Texts<ChoiceId | KindWordId>
+  choice: Texts<SaidId>
   report: Texts<ReportId>
   /** Why a guest's stay has its stars. */
   reason: Texts<Reason>
@@ -354,6 +355,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       getOut: ["Get out of my room!"],
       getOutAgain: ["Not again! Get out!"],
       stillThere: ["I said, get out!"],
+      triesToSleep: ["Some of us are trying to sleep!!!"],
+      asksTheTime: ["Do you know what time it is???"],
       whatAreYouDoing: ["What are you doing in here???"],
       comeBackLater: ["I'm in here, come back later!!!"],
       dontYouKnock: ["Don't you knock???"],
@@ -390,6 +393,25 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       isNoBother: ["Don't mind me."],
       hums: ["♪ Hm-hm-hmmm ♪", "♪ Hm-hmm, hm-hmm, hmmmm ♪"],
       humsAgain: ["♪ Mm-hm-hmmm ♪", "♪ Mm-hmm, mm-hmm, hmmmm ♪"],
+      sings: ["♪ Oh, the moon's in my shoe ♪", "♪ and my hat's on the stair ♪"],
+      singsOn: ["♪ and I danced with a lamp ♪", "♪ but it didn't much care ♪"],
+      singsMore: [
+        "♪ Oh, the stars all go round ♪",
+        "♪ and the floor goes round too ♪",
+      ],
+      singsGoodNight: [
+        "♪ So good night, little door ♪",
+        "♪ now which of you is you? ♪",
+      ],
+      singsSoftly: [
+        "♪ …oh, the moon… in my shoe… ♪",
+        "♪ …and my hat, my hat… ♪",
+      ],
+      singsSoftlyOn: [
+        "♪ …so good night, little door… ♪",
+        "♪ …good night, good night… ♪",
+      ],
+      saysSorry: ["Shhh… sorry!"],
       asksForTowel: [
         "Hello, I'm in Room {{room}}.",
         "Could I get an extra towel?",
@@ -443,6 +465,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       sleepWell: "Sleep well!",
       enjoyYourStay: "Enjoy your stay!",
       safeTravels: "Safe travels!",
+      keepItDown: "Shh! People are sleeping.",
     },
     report: {
       title: "How it went",
@@ -461,6 +484,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       disturbed: "Somebody came into their room after they had settled in.",
       woken: "Noise in their room woke them up.",
       hungover: "They were hungover, and wanted quiet.",
+      heardSinging: "Somebody came home singing, and woke them up.",
       ignored: "You walked off while they were talking to you.",
       sawLitter: "They saw something left lying on the floor.",
       leak: "The ceiling of their room leaked.",
@@ -485,6 +509,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       closeDoor: "Close the door",
       answerPhone: "Answer the phone",
       greet: "Say something kind",
+      hush: "Ask them to keep it down",
       binFull: "The bin is full",
       takeOut: "Take out the bag",
       dump: "Throw the bag in the big bin",
@@ -805,6 +830,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       getOut: ["¡Fuera de mi habitación!"],
       getOutAgain: ["¿Otra vez? ¡Fuera!"],
       stillThere: ["¡He dicho que fuera!"],
+      triesToSleep: ["¡¡¡Hay gente que quiere dormir!!!"],
+      asksTheTime: ["¿¿¿Sabe qué hora es???"],
       whatAreYouDoing: ["¿¿¿Qué hace aquí???"],
       comeBackLater: ["¡¡¡Está ocupado, vuelva luego!!!"],
       dontYouKnock: ["¿¿¿Es que no sabe llamar???"],
@@ -841,6 +868,22 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       isNoBother: ["No se preocupe por mí."],
       hums: ["♪ Mm-mm-mmmm ♪", "♪ Mm-mmm, mm-mmm, mmmmm ♪"],
       humsAgain: ["♪ Tu-ru-ruuu ♪", "♪ Tu-ruu, tu-ruu, ruuuu ♪"],
+      sings: ["♪ Ay, la luna en mi zapato ♪", "♪ y el sombrero en un rincón ♪"],
+      singsOn: ["♪ Con un poste bailé un rato ♪", "♪ y me dio su corazón ♪"],
+      singsMore: ["♪ Giran todas las estrellas ♪", "♪ y este suelo gira más ♪"],
+      singsGoodNight: [
+        "♪ Buenas noches, puertecita ♪",
+        "♪ ¿cuál de todas tú serás? ♪",
+      ],
+      singsSoftly: [
+        "♪ …ay, la luna… en mi zapato… ♪",
+        "♪ …la luna, la luna… ♪",
+      ],
+      singsSoftlyOn: [
+        "♪ …buenas noches, puertecita… ♪",
+        "♪ …noches, noches… ♪",
+      ],
+      saysSorry: ["Shhh… ¡perdón!"],
       asksForTowel: [
         "Hola, llamo de la habitación {{room}}.",
         "¿Podría traerme otra toalla?",
@@ -894,6 +937,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       sleepWell: "¡Que descanse!",
       enjoyYourStay: "¡Disfrute de su estancia!",
       safeTravels: "¡Que tenga un buen viaje!",
+      keepItDown: "¡Chis! Hay gente durmiendo.",
     },
     report: {
       title: "Cómo ha ido",
@@ -912,6 +956,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       disturbed: "Alguien entró en su habitación cuando ya se había instalado.",
       woken: "Le despertó el ruido en su habitación.",
       hungover: "Tenía resaca y quería tranquilidad.",
+      heardSinging: "Alguien volvió cantando y le despertó.",
       ignored: "Te fuiste mientras te estaba hablando.",
       sawLitter: "Vio algo tirado por el suelo.",
       leak: "Había una gotera en su habitación.",
@@ -939,6 +984,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       closeDoor: "Cerrar la puerta",
       answerPhone: "Contestar el teléfono",
       greet: "Decir algo amable",
+      hush: "Pedirle que baje la voz",
       binFull: "La papelera está llena",
       takeOut: "Sacar la bolsa",
       dump: "Tirar la bolsa al contenedor",
@@ -1218,7 +1264,7 @@ export const createWords = (locale: Locale) => {
     sentences,
     /** All that a guest says at once, as the box shows it. */
     line: (id: LineId, about: AboutGuest) => sentences(id, about).join(" "),
-    choice: (id: ChoiceId | KindWordId, other: OtherRoom | null) =>
+    choice: (id: SaidId, other: OtherRoom | null) =>
       i18n.t(`choice.${id}`, { ...other }),
     report: (id: ReportId) => i18n.t(`report.${id}`),
     reason: (reason: Reason) => i18n.t(`reason.${reason}`),

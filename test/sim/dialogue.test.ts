@@ -4,6 +4,7 @@ import { DIALOGUE } from "@/src/sim/dialogue"
 import { OUTBURSTS, stillThereAfter } from "@/src/sim/intruding"
 import { MINDS } from "@/src/sim/minding"
 import { REMARKS } from "@/src/sim/passingBy"
+import { SONG, WOKEN_BY_SONG } from "@/src/sim/singing"
 
 /** All that is shouted at somebody who stays, one after another. */
 const shoutsWhileThere = () => {
@@ -34,6 +35,9 @@ describe("the dialogue", () => {
       ...["checksOut", "checksOutAgain", "leavesKey"],
       // In place of a plain goodbye
       ...["goodbyeHappy", "goodbyeUnhappy"],
+      // Of who comes home from a party, and of whom they wake
+      ...[...SONG.loudly, ...SONG.softly, "saysSorry"],
+      ...WOKEN_BY_SONG,
       // Said in passing
       ...Object.values(REMARKS).flat(),
     ]

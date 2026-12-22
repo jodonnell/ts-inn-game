@@ -51,7 +51,13 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   after 6 PM, who is on vacation is gone for most of the day, and who only rests for a short while on some days. They are
   back well before bed. Who is here to party goes out in the evening, also on the day they came, and comes back late at
   night. Then they are `hungover` until the afternoon (`hangovers.ts`): they sleep in, walk slowly, and mind being woken
-  or walked in on more than others (`wantedQuiet`). The purpose is as secret as the trait. While one is `out` they are kept at the end of the street, where nothing sees them nor they anything,
+  or walked in on more than others (`wantedQuiet`).
+  From the front door to their room they are `tipsy` and sing out loud (`singing.ts`), a bit slower than others. Each
+  guest asleep behind a door that they pass in the hallway can wake from it, by chance, and shouts from bed, which costs a
+  little, once a stay (`heardSinging`). A song is heard further than talk, through every shut door on the way, by the
+  first of them. Any player beside the singer can ask them to keep it down with E. They say sorry and go on quietly, but
+  one in three begins again once, softly. That they sway is only in how they are drawn (`swaying.ts`).
+  The purpose is as secret as the trait. While one is `out` they are kept at the end of the street, where nothing sees them nor they anything,
   and still have their room and key. Nobody goes while their room leaks, or is
   still to leak: they go late then, or not at all, as does who sleeps past it. The report doesn't wait
   for them.
@@ -124,7 +130,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
 - **Units:** whole numbers, 3200 to a tile. All numbers that tune the game are in `config.ts`.
 - **What E does** is worked out in one place, `interaction.ts`, for both the action and its hint. Last of all, with
   nothing to tap or hold, it has the player say something kind to a guest beside them who has nothing to talk about
-  (`kindWords.ts`). That changes nothing for the guest, and only screen readers get a hint of it.
+  (`kindWords.ts`). One who comes home singing goes before a door, as they are soon gone. A kind word changes nothing for the guest, and only screen readers get a hint of it.
 - **Doors** open and close with E, and stay as they are left. Walls block everyone but where a door is open, and
   nobody is moved from room to room: they walk. Guests open a closed door, go through and shut it behind them.
 - **Things on the floor** of a guest room are carried to where they belong. The state keeps where each one is:

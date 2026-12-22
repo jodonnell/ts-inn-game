@@ -11,6 +11,7 @@ import { createGame, type GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { quietInn } from "../quietInn"
 import { at, DAY, fridayNight, until } from "../sim/saturday"
+import { partyNight, singerOf } from "../sim/party"
 import { towelsOf } from "../sim/towelsOf"
 import { playTogether } from "./stories"
 
@@ -60,7 +61,7 @@ const numbers = () => {
   const { longWaitSteps, reportSteps, closeSteps, answerSteps } = CONFIG
   const { replySteps, personalities, running, backToSleepMinutes } = CONFIG
   const { riseSteps, leak, phone, towel, mudPatches, hallMud, minds } = CONFIG
-  const { tiredness, traits, purposes, hangover } = CONFIG
+  const { tiredness, traits, purposes, hangover, singing } = CONFIG
   const patience = Object.entries(personalities).map(([id, each]) => [
     id,
     each.patience,
@@ -73,6 +74,7 @@ const numbers = () => {
     ...{ backToSleepMinutes, riseSteps },
     full: tiredness.full,
     hangoverUntil: hangover.until,
+    singsAgainAfter: singing.again.after,
     purposes: Object.keys(purposes),
     rates: Object.values(traits).map(({ rises, falls }) => [rises, falls]),
     patience: Object.fromEntries(patience) as unknown,
@@ -144,6 +146,7 @@ const SHAPE = [
   "guests[].doing.upset: number",
   "guests[].doing: string",
   "guests[].hallMud: number",
+  "guests[].heardSinging: boolean",
   "guests[].hungover: boolean",
   "guests[].id: string",
   "guests[].lastOutburst: string",
@@ -176,6 +179,9 @@ const SHAPE = [
   "guests[].through.from: string",
   "guests[].through.shut: boolean",
   "guests[].through.to: string",
+  "guests[].tipsy.again: number",
+  "guests[].tipsy.hushed: number",
+  "guests[].tipsy.voice: string",
   "guests[].tired.at: number",
   "guests[].tired.falls: number",
   "guests[].tired.isFalling: boolean",
@@ -478,7 +484,40 @@ it("has a new version whenever older saves may not fit any more", () => {
   const muddy = Array.from({ length: 100 }, (_, seed) =>
     createGame(innWorld, { seed, players: ["ann"] }),
   ).find(({ guests }) => guests.some(({ hallMud }) => hallMud !== undefined))!
+  // One comes home singing, and is asked to keep it down: another begins again.
+  const party = partyNight(innWorld, { players: ["ann"] })
+  const isSinging = ({ guests }: GameState) =>
+    guests.some(({ says }) => says && DIALOGUE[says.line].sung)
+  const singer = until(innWorld, party, isSinging, { latest: 2 * DAY }).at(-1)!
+  const hush = (again?: number) => {
+    const state = {
+      ...singer,
+      players: [{ id: "ann", place: singerOf(singer).place }],
+      guests: singer.guests.map((guest) =>
+        guest.tipsy
+          ? { ...guest, tipsy: { voice: "loudly" as const, again } }
+          : guest,
+      ),
+    }
+    return tick(innWorld, state, {
+      ann: { ...NO_INPUT, interactPressed: true },
+    })
+  }
+  // Of a few nights, one on which they wake somebody
+  const [woken] = [1, 2, 3, 4, 5, 6].flatMap((seed) => {
+    const night = partyNight(innWorld, { seed, players: ["ann"] })
+    const home = until(
+      innWorld,
+      night,
+      (state) => singerOf(state).plan === "stay",
+    )
+    return home.filter(({ guests }) =>
+      guests.some(({ heardSinging }) => heardSinging),
+    )
+  })
+  const sung = [singer, hush(), hush(CONFIG.singing.again.after.from), woken]
   const states = [
+    ...sung,
     ...[muddy, kind, angry, bothered, leaving, ...finds],
     ...[ringing, called[0], known, late, ...minded, shouts.at(-1)!, told],
     ...[askedToSkip(), ...together, unemptied],
@@ -504,7 +543,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 41,
+    version: 42,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -517,6 +556,7 @@ it("has a new version whenever older saves may not fit any more", () => {
     lines: [
       "asksForTowel",
       "asksIfReady",
+      "asksTheTime",
       "asksToPass",
       "assigned",
       "callsOut",
@@ -565,11 +605,19 @@ it("has a new version whenever older saves may not fit any more", () => {
       "saidRightAway",
       "saidShortly",
       "saysHello",
+      "saysSorry",
       "settledIn",
+      "sings",
+      "singsGoodNight",
+      "singsMore",
+      "singsOn",
+      "singsSoftly",
+      "singsSoftlyOn",
       "somebodyCouldTrip",
       "stillThere",
       "tellsOfLeak",
       "thanksForTowel",
+      "triesToSleep",
       "turnedAway",
       "waitsForKey",
       "whatAreYouDoing",
@@ -604,6 +652,7 @@ it("has a new version whenever older saves may not fit any more", () => {
         shortly: { costsAfter: 150, costsMoreAfter: 240 },
       },
       longWaitSteps: 2400,
+      singsAgainAfter: { from: 80, to: 160 },
       hallMudAlong: { from: 10, to: 90 },
       ...{ mindsSteps: 40, towelsOut: 6 },
       mudEvery: 6000,

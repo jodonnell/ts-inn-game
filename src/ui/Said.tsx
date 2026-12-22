@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import type { Frame } from "@/src/render/frame"
 import { placeBetween } from "@/src/render/smoothing"
 import { CONFIG } from "@/src/sim/config"
@@ -11,7 +11,7 @@ import type { Person, SaidHud } from "./hud"
 import { useEachPicture, type Pictures } from "./pictures"
 import { lookHeard, sayingAt, typedAt } from "./saying"
 import type { Sounds } from "./sounds"
-import { blipHeard, noteHeard, pitchOf } from "./voice"
+import { blipHeard, noteHeard, pitchOf, tuneOf, type Tune } from "./voice"
 import type { Words } from "./words"
 
 /** The step that is drawn, between the last two. */
@@ -49,6 +49,8 @@ type SaidProps = Readonly<{
   pictures: Pictures
   /** For their voice. */
   play?: Sounds["play"]
+  /** For who stops in the middle of a song. */
+  cut?: Sounds["cut"]
 }>
 
 /** What is said, a sentence at a time: a guest's line, or a player's answer. */
@@ -63,7 +65,8 @@ const sentencesOf = (said: SaidHud, words: Words) =>
  * rises and fades as the next comes. How far it is comes from the step it
  * began, so all see the same. Screen readers are told each sentence once,
  * whole. Their voice babbles as each types out, and only a little with reduced
- * motion. A tune that is hummed is heard as such instead. For the player who
+ * motion. A tune that is hummed or sung is heard as such instead, and who stops
+ * singing is silent at once. For the player who
  * looks, it is smaller, fainter and quieter the further they are from who says
  * it, down to only "· · ·", which screen readers aren't told.
  */
@@ -74,6 +77,7 @@ export const Said = ({
   words,
   pictures,
   play,
+  cut,
 }: SaidProps) => {
   const { by: speaker, since } = said
   const line = "line" in said ? said.line : undefined
@@ -135,14 +139,20 @@ export const Said = ({
     ...{ index: -1, shown: -1, going: -1, look: "" },
     ...{ heard: "", isDots: false },
   })
-  const isHummed = line !== undefined && DIALOGUE[line].isHummed === true
-  const hum = (frame: Frame, loudness: number) => {
+  const tune = line === undefined ? null : tuneOf(DIALOGUE[line])
+  /** Who sings, if they do: only their song is cut off as they stop. */
+  const singer = tune?.sound === "song" ? `${kind} ${id}` : undefined
+  const hum = (tune: Tune, frame: Frame, loudness: number) => {
     const now = (1000 * (stepOf(frame) - since)) / CONFIG.stepsPerSecond
-    const note = noteHeard(hummed.current, now)
+    const note = noteHeard(tune, hummed.current, now)
     hummed.current = Math.max(hummed.current, now)
     if (note !== null && loudness > 0)
-      play?.("hum", { pitch, loudness, syllable: note })
+      play?.(tune.sound, { pitch, loudness, syllable: note, by: singer })
   }
+  useEffect(
+    () => (singer ? () => cut?.("song", singer) : undefined),
+    [singer, cut],
+  )
   const babble = (frame: Frame, loudness: number, isStill: boolean) => {
     const voiced = typedAt(lengths, stepOf(frame) - since, CONFIG)
     const { index: wasVoiced, typed: wasTyped } = heard.current
@@ -160,7 +170,7 @@ export const Said = ({
     const now = sayingIn(frame)
     const far = lookIn(frame)
     if (!far.isDots && now.index !== told) setTold(now.index)
-    if (isHummed) hum(frame, far.loudness)
+    if (tune) hum(tune, frame, far.loudness)
     else babble(frame, far.loudness, isStill)
     const was = written.current
     const heardLook = `${far.scale} ${far.opacity} ${far.blur}`

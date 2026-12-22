@@ -19,7 +19,15 @@ import { GameHud } from "@/src/ui/GameHud"
 import { GOING_SECONDS } from "@/src/ui/saying"
 import { createPictures, type Pictures } from "@/src/ui/pictures"
 import type { Sounds } from "@/src/ui/sounds"
-import { BABBLE, blipsOf, pitchOf, TUNE, TUNE_MS } from "@/src/ui/voice"
+import {
+  BABBLE,
+  blipsOf,
+  MELODY,
+  PHRASE_MS,
+  pitchOf,
+  TUNE,
+  TUNE_MS,
+} from "@/src/ui/voice"
 import { createWords, type Locale } from "@/src/ui/words"
 import { told } from "../session/told"
 import {
@@ -43,8 +51,10 @@ describe("what is shown over the game", () => {
   let presses: Action[]
   /** What the game is asked to play. */
   let play: Mock<Sounds["play"]>
+  let cut: Mock<Sounds["cut"]>
   beforeEach(() => {
     play = vi.fn<Sounds["play"]>()
+    cut = vi.fn<Sounds["cut"]>()
     pictures = createPictures()
     presses = []
     controls = createControls([
@@ -70,7 +80,7 @@ describe("what is shown over the game", () => {
         words={createWords(locale)}
         playing={{
           ...{ world: innWorld, playerId: id, pictures, controls },
-          ...{ friend, play },
+          ...{ friend, play, cut },
         }}
       />,
     )
@@ -741,6 +751,52 @@ describe("what is shown over the game", () => {
         const long = TUNE.find(({ length }) => length > 400)!
         await mount(humming(((long.at + 300) / 1000) * CONFIG.stepsPerSecond))
         expect(play).not.toHaveBeenCalled()
+      })
+    })
+
+    describe("when it is sung", () => {
+      const pitch = pitchOf({ kind: "guest", id: "soaked-guest" })
+      const [first, second] = MELODY
+      /** The guest sings this line, so many steps in. */
+      const singing = (steps: number, line: LineId) => {
+        const state = telling("assigned")
+        const { talk: _, ...ann } = state.players[0]
+        void _
+        const says = { line, since: 0 }
+        return {
+          ...{ ...state, step: steps, players: [ann, state.players[1]] },
+          guests: state.guests.map((each) => ({ ...each, says })),
+        }
+      }
+      const heardNotes = () => play.mock.calls.map(([, how]) => how?.syllable)
+      const end = Math.ceil((PHRASE_MS / 1000) * CONFIG.stepsPerSecond)
+
+      it("has each line its own phrase of the tune, in their voice", async () => {
+        await mount(singing(0, "singsOn"))
+        for (let step = 1; step < end; step += 1)
+          await show(singing(step, "singsOn"))
+        expect(heardNotes()).toEqual(second.map((_, i) => first.length + i))
+        for (const [sound, how] of play.mock.calls) {
+          expect(sound).toBe("song")
+          expect(how).toMatchObject({ pitch, loudness: 1 })
+          expect(how?.by).toBe("guest soaked-guest")
+        }
+        expect(typed()).toMatch(/^♪ .+ ♪$/)
+      })
+
+      it("is cut off as they are asked to keep it down", async () => {
+        const state = singing(5, "sings")
+        await mount(state)
+        expect(cut).not.toHaveBeenCalled()
+        const silent = state.guests.map(({ says: _, ...guest }) => {
+          void _
+          return guest
+        })
+        await show({ ...state, step: 6, guests: silent }, state)
+        expect(cut).toHaveBeenCalledExactlyOnceWith(
+          "song",
+          "guest soaked-guest",
+        )
       })
     })
 

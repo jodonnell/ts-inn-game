@@ -2,7 +2,7 @@ import type { Frame } from "@/src/render/frame"
 import { clockAt, playStepAt, type Clock } from "@/src/sim/clock"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { DIALOGUE, MASTER_BEDROOM } from "@/src/sim/dialogue"
-import { roomsInView, shutDoorBetween } from "@/src/sim/doors"
+import { doorTowards, roomsInView, shutDoorBetween } from "@/src/sim/doors"
 import { interactionsOf, type TapTarget } from "@/src/sim/interaction"
 import { jobsIn, type Job } from "@/src/sim/jobs"
 import { litterIn } from "@/src/sim/litter"
@@ -17,7 +17,7 @@ import {
   toldTo,
   type Told,
 } from "@/src/sim/talking"
-import type { ChoiceId, KindWordId, LineId } from "@/src/sim/dialogue"
+import type { LineId, SaidId } from "@/src/sim/dialogue"
 import { shelvesIn } from "@/src/sim/towels"
 import { middleOf, roomAt, type Rect, type World } from "@/src/sim/world"
 import type { Pictures } from "./pictures"
@@ -137,7 +137,7 @@ export type SaidHud = Readonly<{
 }> &
   (
     | Readonly<{ line: LineId; about: AboutGuest }>
-    | Readonly<{ choice: ChoiceId | KindWordId; other: OtherRoom | null }>
+    | Readonly<{ choice: SaidId; other: OtherRoom | null }>
   )
 
 /** The room a guest could have instead of theirs. */
@@ -211,9 +211,15 @@ const saidBy = (
   return [...theirs, { by: { kind: "player", id }, choice, since, other }]
 }
 
+/** The door of a room that is first on the way to another. */
+const firstDoorTo = (world: World, here: string, there: string) => {
+  const first = doorTowards(world, here, [there])
+  return world.rooms[here].doors.find(({ id }) => id === first)
+}
+
 /**
  * What a guest says with nobody talking to them, until it has been said: in a
- * room in view, or shouted so that the viewer hears it through a shut door.
+ * room in view, or shouted or sung so that the viewer hears it through a shut door.
  */
 const calledBy = (
   world: World,
@@ -233,7 +239,10 @@ const calledBy = (
   const [here, there] = [viewer.place, place].map((at) => roomAt(world, at))
   if (inView.includes(there)) return [said]
   const { doors } = state
-  const door = shutDoorBetween(world, doors, here, there)
+  // A song comes from further away, by the first door on the way.
+  const door = DIALOGUE[says.line].sung
+    ? firstDoorTo(world, here, there)
+    : shutDoorBetween(world, doors, here, there)
   const heard = heardAt(world, doors, viewer.place, place, config, says.line)
   return door && heard > 0 ? [{ ...said, door: areaOf(door) }] : []
 }
@@ -335,6 +344,7 @@ const tapMarkOf = (
     case "hangBack":
       return { kind: "rail", id: room, area: areaOf(here.rail!) }
     case "talk":
+    case "hush":
     case "giveTowel":
       return { kind: "guest", id: tap.guest }
     case "takeTowel":
@@ -440,6 +450,7 @@ const hintFor = (
     case "giveTowel":
     case "leaveTowel":
     case "greet":
+    case "hush":
       return { kind: tap.kind }
     default:
       return { kind: tap.kind, ...named(tap.room) }

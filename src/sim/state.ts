@@ -1,5 +1,5 @@
 import type { PersonalityId, PurposeId, TraitId } from "./config"
-import type { ChoiceId, KindWordId, LineId, PromiseId } from "./dialogue"
+import type { KindWordId, LineId, PromiseId, SaidId } from "./dialogue"
 import type { Outburst } from "./intruding"
 import type { Meter } from "./meters"
 import { openingOf } from "./opening"
@@ -34,12 +34,12 @@ export type Player = Readonly<{
    */
   talk?: Readonly<{ guest: string; line: LineId; since: number }>
   /**
-   * The answer they last gave a guest, or something kind they said to one,
+   * The answer they last gave a guest, or something else they said to one,
    * over their head for all to hear, and since when: the step of the first state
    * with it. It is missing once it has been there for `answerSteps`, and before
    * they have said anything.
    */
-  said?: Readonly<{ choice: ChoiceId | KindWordId; since: number }>
+  said?: Readonly<{ choice: SaidId; since: number }>
   /**
    * The last kind thing they said, so that the next is another: see kindWords.ts.
    * It is missing until they have.
@@ -160,6 +160,19 @@ export type Outing = Readonly<{ at: number; lasts: number }>
 /** Something a guest wants to be brought, and since when: the step they said so. */
 export type Wish = Readonly<{ what: "towel"; since: number }>
 
+/** Somebody who is drunk, on their way home: see singing.ts. */
+export type Tipsy = Readonly<{
+  /**
+   * They sing at the top of their voice, or softly if they have begun again. It
+   * is missing once a player has asked them to keep it down.
+   */
+  voice?: "loudly" | "softly"
+  /** The step of the first state in which one had, while they are quiet. */
+  hushed?: number
+  /** How many steps after that they begin again. It is missing if they don't. */
+  again?: number
+}>
+
 /** Someone staying at the inn, or hoping to. Players walk through them. */
 export type Guest = Readonly<{
   id: string
@@ -179,6 +192,11 @@ export type Guest = Readonly<{
    * headache. It is missing otherwise, and again from the afternoon on.
    */
   hungover?: true
+  /**
+   * They are on their way home from it, drunk. It is missing otherwise, and again
+   * once they are in their room.
+   */
+  tipsy?: Tipsy
   /**
    * They have gone to sleep, and aren't up for the day yet. Who is woken or called
    * up meanwhile lies down again, unless they are nearly rested. It is missing
@@ -365,6 +383,11 @@ export type Guest = Readonly<{
    * until then, and stays.
    */
   wantedQuiet?: true
+  /**
+   * Somebody who came home singing has woken them: see singing.ts. It is missing
+   * until then, and stays.
+   */
+  heardSinging?: true
   /**
    * Somebody walked out of earshot while they were talking to them, with no
    * answer. It is missing until then, and stays.

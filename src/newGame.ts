@@ -101,7 +101,7 @@ const showGame = (
     /** What the UI goes by, or null if the game can't be drawn. */
     playing: view && {
       ...{ world: innWorld, playerId, pictures, controls },
-      play: sounds?.play,
+      ...{ play: sounds?.play, cut: sounds?.cut },
     },
     /** For the menu over it. */
     onOpen,

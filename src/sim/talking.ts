@@ -1,4 +1,4 @@
-import { CONFIG, type Config } from "./config"
+import { CONFIG, type Config, type HeardFar } from "./config"
 import {
   DIALOGUE,
   MASTER_BEDROOM,
@@ -9,7 +9,7 @@ import {
   type LineId,
   type PromiseId,
 } from "./dialogue"
-import { roomsInView, shutDoorBetween } from "./doors"
+import { roomsInView, shutDoorBetween, shutDoorsBetween } from "./doors"
 import { wrongIn } from "./faults"
 import type { PlayerInput } from "./input"
 import { keyCarriedBy } from "./keys"
@@ -715,19 +715,49 @@ export const stepTalk = (
 }
 
 /**
+ * How much someone at one place hears of something loud at another, from 1, all, to
+ * 0, nothing: less the further away it is, and less through each shut door on the
+ * way there.
+ */
+export const heardFar = (
+  world: Pick<World, "rooms">,
+  doors: Readonly<Record<string, boolean>>,
+  listener: Place,
+  source: Place,
+  { allTiles, noneTiles, throughDoor }: HeardFar,
+  unitsPerTile: number,
+): number => {
+  const [here, there] = [listener, source].map((at) => findRoom(world, at))
+  if (here === undefined || there === undefined) return 0
+  const shut = shutDoorsBetween(world, doors, here, there)
+  if (shut === null) return 0
+  const tiles =
+    Math.hypot(source.x - listener.x, source.y - listener.y) / unitsPerTile
+  const share = (noneTiles - tiles) / (noneTiles - allTiles)
+  return throughDoor ** shut * Math.min(1, Math.max(0, share))
+}
+
+/**
  * How much someone at one place hears of what is said at another, from 1, all,
  * to 0, nothing: less the further away it is, and nothing through a wall. A
  * room that an open door joins to theirs is in view, and heard. Some lines are
- * shouted: they are heard from further away, and softly through a shut door.
+ * shouted: they are heard from further away, and softly through a shut door. One
+ * that is sung is heard as `heardFar` says.
  */
 export const heardAt = (
   world: Pick<World, "rooms">,
   doors: Readonly<Record<string, boolean>>,
   listener: Place,
   speaker: Place,
-  { earshot, shoutEarshot, alarmEarshot, unitsPerTile }: Config,
+  { earshot, shoutEarshot, alarmEarshot, singing, unitsPerTile }: Config,
   line?: LineId,
 ): number => {
+  const sung = line && DIALOGUE[line].sung
+  if (sung) {
+    const { heard } = singing
+    const far = heardFar(world, doors, listener, speaker, heard, unitsPerTile)
+    return sung.isSoft ? heard.softly * far : far
+  }
   const isShouted = line !== undefined && DIALOGUE[line].isShouted
   const { allTiles, noneTiles } =
     isShouted === "alarm" ? alarmEarshot : isShouted ? shoutEarshot : earshot

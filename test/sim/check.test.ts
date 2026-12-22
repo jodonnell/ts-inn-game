@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/sim/check"
 import { MINUTES_PER_DAY, minutesAt, stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
+import type { LineId } from "@/src/sim/dialogue"
 import { patienceOf } from "@/src/sim/personalities"
 import { innPlan, innWorld as realInn } from "@/src/sim/rooms"
 import { quietInn as innWorld } from "../quietInn"
@@ -12,9 +13,11 @@ import {
   type LeakState,
   type Report,
 } from "@/src/sim/state"
+import { tick } from "@/src/sim/tick"
 import { buildWorld, middleOf } from "@/src/sim/world"
 import { inRoom } from "../places"
 import { towelsOf } from "./towelsOf"
+import { partyNight, singerOf } from "./party"
 import { fitting } from "./tired"
 
 const game = createGame(innWorld, { seed: 1, players: ["ann", "bob"] })
@@ -1214,7 +1217,11 @@ describe("a hangover, in a state from outside", () => {
 
   it("is of who is here to party, and can have made them want quiet", () => {
     expect(isTaken(start)).toBe(true)
-    for (const bothered of [{ woken: 1 }, { disturbed: true }] as const)
+    for (const bothered of [
+      { woken: 1 },
+      { disturbed: true },
+      { heardSinging: true },
+    ] as const)
       for (const hungover of [true, undefined] as const)
         expect(
           isTaken(withThem({ ...bothered, hungover, wantedQuiet: true })),
@@ -1243,5 +1250,85 @@ describe("a hangover, in a state from outside", () => {
       expect(isTaken(withThem({ purpose: purpose as Guest["purpose"] }))).toBe(
         false,
       )
+  })
+})
+
+describe("somebody drunk, in a state from outside", () => {
+  const home = Array.from({ length: 350 }).reduce<GameState>(
+    (state) => tick(realInn, state, {}),
+    partyNight(realInn, { players: ["ann"] }),
+  )
+  // Of whom one is on their way along the hallway
+  const singer = singerOf(home)
+  const withThem = (change: Partial<Guest>): GameState => ({
+    ...home,
+    guests: home.guests.map((each) =>
+      each.id === singer.id ? { ...each, ...change } : each,
+    ),
+  })
+  const isTaken = (data: unknown) => stateOf(copy(data), realInn) !== null
+  const { step } = home
+  const { from, to } = CONFIG.singing.again.after
+  const says = (line: LineId) => ({ says: { line, since: step } })
+
+  it("sings, or was asked not to", () => {
+    expect(singer.tipsy?.voice).toBe("loudly")
+    expect(isTaken(home)).toBe(true)
+    const quiet = { ...singer, says: undefined }
+    for (const change of [
+      { tipsy: { voice: "loudly", again: from } },
+      { tipsy: { voice: "softly" }, ...says("singsSoftly") },
+      { ...quiet, tipsy: { hushed: step } },
+      { ...quiet, tipsy: { hushed: step - to + 2, again: to - 1 } },
+      { tipsy: { hushed: step }, ...says("saysSorry") },
+    ] as const)
+      expect(isTaken(withThem(change)), JSON.stringify(change.tipsy)).toBe(true)
+  })
+
+  it.each<[string, Partial<Guest>]>([
+    ["at another voice", { tipsy: { voice: "badly" as "softly" } }],
+    ["who neither sings nor was asked not to", { tipsy: {} }],
+    ["who does both", { tipsy: { voice: "loudly", hushed: step } }],
+    ["who was asked later", { tipsy: { hushed: step + 1 } }],
+    [
+      "who should have begun again",
+      { says: undefined, tipsy: { hushed: step - from, again: from } },
+    ],
+    [
+      "who begins again a second time",
+      { tipsy: { voice: "softly", again: from }, ...says("singsSoftly") },
+    ],
+    ["who begins again at once", { tipsy: { voice: "loudly", again: 1 } }],
+    ["who begins again late", { tipsy: { voice: "loudly", again: to } }],
+    ["who has no hangover to come", { hungover: undefined }],
+    ["who is on their way out", { plan: "goOut" }],
+    [
+      "who is in their room",
+      { place: realInn.guestRooms[singer.room!].guestDestination },
+    ],
+    ["who sings, but was asked not to", { tipsy: { hushed: step } }],
+    ["who sings another song", says("singsSoftly")],
+  ])("isn't one %s", (_, change) =>
+    expect(isTaken(withThem(change))).toBe(false),
+  )
+
+  it("is the only one who sings, and wakes only who has a room", () => {
+    const [other] = home.guests.filter(({ id }) => id !== singer.id)
+    const withOther = (change: Partial<Guest>) => ({
+      ...home,
+      guests: home.guests.map((each) =>
+        each === other ? { ...each, ...change } : each,
+      ),
+    })
+    expect(isTaken(withOther({ heardSinging: true }))).toBe(true)
+    expect(isTaken(withOther({ heardSinging: false as unknown as true }))).toBe(
+      false,
+    )
+    expect(isTaken(withOther(says("sings")))).toBe(false)
+    const waits = createGame(realInn, { seed: 1, players: ["ann"] })
+    const guests = waits.guests.map((guest) =>
+      guest.wasHere ? guest : { ...guest, heardSinging: true },
+    )
+    expect(isTaken({ ...waits, guests })).toBe(false)
   })
 })

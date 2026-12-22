@@ -10,7 +10,7 @@ import { isNear } from "./reach"
 import { shared } from "./shared"
 import type { GameState, Guest } from "./state"
 import { isSaidBy, isTalkedTo } from "./talking"
-import { roomAt, type World } from "./world"
+import { isInStreet, roomAt, type World } from "./world"
 
 /*
  * A guest who sees something lying on the floor, whatever it is, is less happy for
@@ -54,18 +54,13 @@ const isMinded = (
   return !isOwn && !isStillToSettle(guest)
 }
 
-/** Whether a guest is up in the inn, with nobody talking to them. */
-const isLooking = (world: World, { players }: Around, guest: Guest) => {
-  const { wayOut } = world
-  const isInStreet =
-    wayOut !== undefined && roomAt(world, guest.place) === roomAt(world, wayOut)
-  return (
-    !isAsleep(guest) &&
-    !isOut(guest) &&
-    !isInStreet &&
-    !isTalkedTo(players, guest.id)
-  )
-}
+/** Whether a guest is up in the inn, and sober, with nobody talking to them. */
+const isLooking = (world: World, { players }: Around, guest: Guest) =>
+  !isAsleep(guest) &&
+  !isOut(guest) &&
+  !guest.tipsy &&
+  !isInStreet(world, guest.place) &&
+  !isTalkedTo(players, guest.id)
 
 /**
  * Whether a guest is in the middle of saying something else, or of shouting. What

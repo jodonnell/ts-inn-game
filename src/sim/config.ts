@@ -1,5 +1,6 @@
 import type { PromiseId } from "./dialogue"
 import type { ScenePart } from "./scene"
+import type { Tipsy } from "./state"
 import type { Strike } from "./storm"
 import type { Rect } from "./world"
 
@@ -70,6 +71,16 @@ export type Purpose = Readonly<{
 
 /** From one time to just before another, or from so many minutes to so many. */
 export type TimeRange = Readonly<{ from: number; to: number }>
+
+/**
+ * How far something is heard, in tiles, as for `earshot`, and which share of it
+ * comes through each shut door on the way.
+ */
+export type HeardFar = Readonly<{
+  allTiles: number
+  noneTiles: number
+  throughDoor: number
+}>
 
 /** Every number of the game. Passed to the rules, so tests can change it. */
 export type Config = Readonly<{
@@ -202,6 +213,24 @@ export type Config = Readonly<{
     /** How tired they are, asleep, as the game starts. */
     atStart: TimeRange
   }>
+  /** Whoever comes home from a party, drunk: see singing.ts. */
+  singing: Readonly<{
+    /** How far they walk in a step, in place of `guestSpeed`. */
+    speed: number
+    /** How many steps there are between two lines of their song. */
+    breathSteps: number
+    /** How likely it is to wake each whose door they pass, in percent. */
+    wakes: Readonly<Record<NonNullable<Tipsy["voice"]>, number>>
+    /** Who has been asked to keep it down begins again later, */
+    again: Readonly<{
+      /** one in so many, */
+      oneIn: number
+      /** so many steps after that. */
+      after: TimeRange
+    }>
+    /** How far a song is heard, and how much less one is that is sung softly. */
+    heard: HeardFar & Readonly<{ softly: number }>
+  }>
   /** What is to be done in the room of who has gone out: see makingUp.ts. */
   makingUp: Readonly<{
     /** How many things lie on its floor besides the towels: any of these. */
@@ -231,11 +260,7 @@ export type Config = Readonly<{
      * How far its ringing is heard, in tiles, as for `earshot`, and which share of
      * it comes through each shut door on the way.
      */
-    heard: Readonly<{
-      allTiles: number
-      noneTiles: number
-      throughDoor: number
-    }>
+    heard: HeardFar
   }>
   /** The towels that guests ask for on it: see towels.ts. */
   towel: Readonly<{
@@ -352,6 +377,8 @@ export type Config = Readonly<{
     woken: number
     /** On top of either, for who had a hangover. It counts once. */
     hungover: number
+    /** Somebody who came home singing woke them. It counts once. */
+    heardSinging: number
     /** Somebody walked off while they were talking to them. */
     ignored: number
     /** Something lay on a floor where they were: see minding.ts. It counts once. */
@@ -572,6 +599,14 @@ export const CONFIG: Config = {
     ...{ speed: 280, until: 16 * 60, restedAt: 0 },
     atStart: { from: 52_000, to: 72_000 },
   },
+  // 64 px a second, half a second, and 4 to 8 seconds
+  singing: {
+    ...{ speed: 320, breathSteps: 10 },
+    wakes: { loudly: 35, softly: 10 },
+    again: { oneIn: 3, after: { from: 80, to: 160 } },
+    // From the end of the hallway to the lobby, and through the manager's door
+    heard: { allTiles: 10, noneTiles: 60, throughDoor: 0.6, softly: 0.4 },
+  },
   // One or two, besides the towels
   makingUp: { othersLeft: { from: 1, to: 3 } },
   // One or two on a day. It rings for 6 seconds, and again 19 to 38 later.
@@ -643,6 +678,7 @@ export const CONFIG: Config = {
       disturbed: -1,
       woken: -2,
       hungover: -1,
+      heardSinging: -1,
       ignored: -1,
       sawLitter: -1,
       leak: -1,

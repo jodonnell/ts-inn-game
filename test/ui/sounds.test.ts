@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { allowSound, createSounds, type Sounds } from "@/src/ui/sounds"
-import { SYLLABLES, TUNE } from "@/src/ui/voice"
+import { MELODY, PHRASE_MS, SYLLABLES, TUNE } from "@/src/ui/voice"
 import { listenTo, loudnessOf } from "./listening"
 import { FakeContext, Howl, Howler, resetHowler } from "./fakeHowler"
 
@@ -158,6 +158,49 @@ describe("createSounds", () => {
     expect(Howl.played).toEqual([
       { name: "hum", sprite: "1", rate: 1.2, volume: volume! * 0.5 },
     ])
+  })
+
+  it("sings a note of a song, and cuts it off as it is over", async () => {
+    sounds = createSounds()
+    const { sprite, volume } = Howl.of("song").options
+    const [first, second] = MELODY
+    expect(sprite?.["0"]).toEqual([0, first[0].length])
+    expect(sprite?.[String(first.length)]).toEqual([
+      PHRASE_MS + second[0].at,
+      second[0].length,
+    ])
+    expect(volume).toBeGreaterThan(Howl.of("hum").options.volume!)
+    expect(volume).toBeLessThan(Howl.of("rumble").options.volume!)
+    const [by, other] = ["guest pat", "guest sam"]
+    sounds.play("song", { by: other, syllable: 1 })
+    await wait()
+    Howl.played.length = 0
+    sounds.play("song", { by, syllable: 3, pitch: 1.2, loudness: 0.5 })
+    await wait()
+    expect(Howl.played).toEqual([
+      { name: "song", sprite: "3", rate: 1.2, volume: volume! * 0.5 },
+    ])
+    const id = Howl.lastId
+    const fade = vi.spyOn(Howl.of("song"), "fade")
+    // Another who sings goes on.
+    sounds.cut("song", by)
+    expect(fade).toHaveBeenCalledExactlyOnceWith(
+      ...([volume! * 0.5, 0, expect.any(Number), id] as const),
+    )
+    expect(fade.mock.calls[0][2]).toBeLessThan(150)
+    // One that still waits to start never does.
+    Howl.played.length = 0
+    isHidden = true
+    sounds.play("song", { by, syllable: 4 })
+    sounds.cut("song", by)
+    await setHidden(false)
+    expect(Howl.played).toEqual([])
+    // But that of another does.
+    await setHidden(true)
+    sounds.play("song", { by: other, syllable: 5 })
+    sounds.cut("song", by)
+    await setHidden(false)
+    expect(Howl.played).toMatchObject([{ sprite: "5" }])
   })
 
   it("plays the others as before, whole and at their own loudness", async () => {
@@ -742,7 +785,7 @@ describe("createSounds", () => {
     await setHidden(false)
     expect(Howl.started).toEqual([])
     expect(Howl.all.map(({ isUnloaded }) => isUnloaded)).toEqual(
-      Array(12).fill(true),
+      Array(13).fill(true),
     )
   })
 })

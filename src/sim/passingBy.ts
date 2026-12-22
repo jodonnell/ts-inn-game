@@ -17,7 +17,8 @@ import { roomAt, type Place, type World } from "./world"
 /*
  * A guest on their way through the inn who passes by a player says something that
  * fits how they feel about it, or hums a tune, without stopping for it. They do
- * once on each walk, so nobody hears it again and again.
+ * once on each walk, so nobody hears it again and again. Who is drunk sings
+ * instead: see singing.ts.
  */
 
 /** What guests say in passing, by how they feel. */
@@ -135,7 +136,7 @@ export const stepPassing = (
       const was = before.guests.find(({ id }) => id === each.id)
       const isOver = each.passed && was?.plan !== each.plan
       const guest = isOver ? arrived(each) : each
-      if (!isOnAWalk(guest) || guest.passed) return guest
+      if (!isOnAWalk(guest) || guest.passed || guest.tipsy) return guest
       if (!hasOpinion(guest, config) || isTalkedTo(players, guest.id))
         return guest
       if (guest.says && !isSaidBy(guest.says, step, config)) return guest

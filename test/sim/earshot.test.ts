@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
+import type { LineId } from "@/src/sim/dialogue"
 import { innWorld } from "@/src/sim/rooms"
 import { heardAt } from "@/src/sim/talking"
-import { placeOf, type Place } from "@/src/sim/world"
+import { middleOf, placeOf, type Place } from "@/src/sim/world"
 import { inRoom } from "../places"
 
 const { unitsPerTile } = CONFIG
@@ -58,5 +59,40 @@ describe("how much of what someone says is heard", () => {
       y: 2 * unitsPerTile,
     })
     expect(heard(inRoom1, allOpen)).toBe(0)
+  })
+})
+
+describe("how much of a song is heard", () => {
+  const song = (from: Place, doors = allShut, line: LineId = "sings") =>
+    heardAt(innWorld, doors, from, talker, CONFIG, line)
+  const bed = middleOf(
+    innWorld.rooms["manager-room"].furniture.find(
+      ({ kind }) => kind === "bed",
+    )!,
+  )
+
+  it("is far more than of talk, and less the further away", () => {
+    const along = (tiles: number): Place => ({
+      x: talker.x - tiles * unitsPerTile,
+      y: talker.y,
+    })
+    expect(song(talker)).toBe(1)
+    const far = song(along(2 * noneTiles))
+    expect(far).toBeLessThan(1)
+    expect(far).toBeGreaterThan(0.5)
+  })
+
+  it("comes through every shut door on the way, as far as the manager's bed", () => {
+    const far = song(bed)
+    expect(far).toBeGreaterThan(0.1)
+    expect(far).toBeLessThan(0.5)
+    expect(song(innWorld.desk)).toBeGreaterThan(far)
+    expect(song(bed, allOpen)).toBeGreaterThan(song(innWorld.desk))
+  })
+
+  it("is much less of one that is sung softly", () => {
+    const softly = song(talker, allShut, "singsSoftly")
+    expect(softly).toBeLessThan(0.6)
+    expect(softly).toBeGreaterThan(0.2)
   })
 })

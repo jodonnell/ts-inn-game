@@ -2,12 +2,18 @@ import { isInBed, isRising, isUpset } from "./beds"
 import { dayOf, MINUTES_PER_DAY, minutesAt, playStepAt, stepsIn } from "./clock"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
-import { isBringing, isInSuite, stillThereAfter } from "./intruding"
+import {
+  isBringing,
+  isInSuite,
+  stillThereAfter,
+  toldToGetOut,
+} from "./intruding"
 import { isRested, restingAt, tirednessAt } from "./meters"
 import { decideOnOuting, hasToGetUp, isOffToBed, stayingIn } from "./outings"
 import { numberIn, randomBelow } from "./random"
 import { hasRun } from "./running"
 import { shared } from "./shared"
+import { isShoutedAtSong } from "./singing"
 import { isStayingOn } from "./stays"
 import type { GameState, Guest, Upset } from "./state"
 import { roomAt, type World } from "./world"
@@ -53,13 +59,12 @@ const shout = (line: LineId, since: number): Pick<Guest, "says"> => ({
 
 const wake = (guest: Guest, now: number): Guest => {
   const { woken = 0 } = guest
-  const line = woken === 0 ? "getOut" : "getOutAgain"
   return {
     ...guest,
     doing: { upset: 0 },
     woken: woken + 1,
     ...(guest.hungover && { wantedQuiet: true }),
-    ...shout(line, now),
+    ...shout(toldToGetOut(guest), now),
   }
 }
 
@@ -77,7 +82,12 @@ const calmDown = (
   const { upset, then } = doing
   if (isSomebodyThere) {
     const isDue = !says || now >= says.since + config.shoutEvery
-    const line = then ? stillThereAfter(says?.line) : "stillThere"
+    // Who was woken by a song has told nobody to get out yet.
+    const line = then
+      ? stillThereAfter(says?.line)
+      : says && isShoutedAtSong(says.line)
+        ? toldToGetOut(guest)
+        : "stillThere"
     if (isDue)
       return { ...guest, doing: { ...doing, upset: 0 }, ...shout(line, now) }
     return upset === 0 ? guest : { ...guest, doing: { ...doing, upset: 0 } }

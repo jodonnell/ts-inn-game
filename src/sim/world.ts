@@ -820,6 +820,11 @@ export const roomAt = (world: Pick<World, "rooms">, place: Point): string => {
   return room
 }
 
+/** Whether a place is in the street, if there is one. */
+export const isInStreet = (world: World, place: Point): boolean =>
+  world.wayOut !== undefined &&
+  roomAt(world, place) === roomAt(world, world.wayOut)
+
 /** Throws an error listing everything wrong with the plan, a line each. */
 export const buildWorld = (plan: InnPlan, config = CONFIG): World => {
   const rooms = withDoorways(

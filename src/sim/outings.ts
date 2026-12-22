@@ -8,6 +8,7 @@ import { bedtimeOf } from "./meters"
 import { isHereToParty, isWorkday, outingOn } from "./purposes"
 import { numberIn, randomBelow } from "./random"
 import { shared } from "./shared"
+import { getTipsy } from "./singing"
 import type { GameState, Guest, Outing } from "./state"
 import { stormStrengthAt } from "./storm"
 import { insideFrontDoor } from "./ways"
@@ -187,12 +188,14 @@ const comeHome = (
     return { ...still, guest: { ...back, busyUntil: backBy } }
   }
   if (now < busyUntil) return still
+  const party = isHereToParty(guest) ? getTipsy(config, drawnBefore) : null
+  const random = party?.random ?? drawnBefore
   const home: Guest = {
     ...{ ...back, plan: "comeBack", wet: false },
-    ...(isHereToParty(guest) && afterParty(guest, now, config)),
+    ...(party && { ...afterParty(guest, now, config), tipsy: party.tipsy }),
   }
-  if (stormStrengthAt(step, config) <= 0) return { ...still, guest: home }
-  const rained = soaked(config, drawnBefore)
+  if (stormStrengthAt(step, config) <= 0) return { guest: home, random }
+  const rained = soaked(config, random)
   return { guest: { ...home, ...rained.soaked }, random: rained.random }
 }
 

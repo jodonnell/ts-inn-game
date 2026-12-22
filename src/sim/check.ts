@@ -9,9 +9,10 @@ import { dayOf, MINUTES_PER_DAY, minutesAt, playStepAt, stepsIn } from "./clock"
 import { CONFIG, type Config, type TimeRange } from "./config"
 import {
   DIALOGUE,
-  type ChoiceId,
+  type HushId,
   type KindWordId,
   type LineId,
+  type SaidId,
 } from "./dialogue"
 import type { Outburst } from "./intruding"
 import { leakIdOf } from "./jobs"
@@ -26,6 +27,7 @@ import { mostLeaked } from "./promises"
 import { isHangoverTime } from "./hangovers"
 import { isHereToParty } from "./purposes"
 import { isWithin } from "./reach"
+import { SONG } from "./singing"
 import { isAtFrontDesk } from "./talking"
 import type {
   Call,
@@ -44,6 +46,7 @@ import type {
   Player,
   Report,
   Rising,
+  Tipsy,
   Upset,
   Whereabouts,
   Wish,
@@ -148,8 +151,11 @@ const KIND_WORDS: Readonly<Record<KindWordId, 0>> = {
   ...{ haveANiceDay: 0, haveANiceEvening: 0, sleepWell: 0 },
   ...{ enjoyYourStay: 0, safeTravels: 0 },
 }
+const HUSH: Readonly<Record<HushId, 0>> = { keepItDown: 0 }
 /** All that a player can have over their head. */
-const SAID: Readonly<Record<string, unknown>> = { ...ANSWERS, ...KIND_WORDS }
+const SAID: Readonly<Record<string, unknown>> = {
+  ...{ ...ANSWERS, ...KIND_WORDS, ...HUSH },
+}
 
 const isBoolean: Is<boolean> = (data) => typeof data === "boolean"
 const isTrue: Is<true> = (data) => data === true
@@ -176,6 +182,7 @@ const isReason = keyOf<Reason>({
     disturbed: 0,
     woken: 0,
     hungover: 0,
+    heardSinging: 0,
     ignored: 0,
     sawLitter: 0,
     leak: 0,
@@ -198,6 +205,7 @@ const isIn = ({ from, to }: TimeRange, number: number) =>
  * whom nothing was wrong with it.
  * Nobody gets a room before somebody has talked to them.
  * Only who is here to party has a hangover, or wanted quiet for it as they were bothered.
+ * Only who comes back from there is drunk.
  */
 const isLikely = (guest: Guest) => {
   const { plan, room, wrong, waited, answer, wasHere, doing } = guest
@@ -206,7 +214,10 @@ const isLikely = (guest: Guest) => {
   if (guest.wants && !isStayingOn(guest)) return false
   if ((guest.hungover || guest.wantedQuiet) && !isHereToParty(guest))
     return false
-  if (guest.wantedQuiet && !guest.disturbed && !guest.woken) return false
+  const { disturbed, woken, heardSinging } = guest
+  if (guest.wantedQuiet && !disturbed && !woken && !heardSinging) return false
+  if (guest.tipsy && !(guest.hungover && plan === "comeBack")) return false
+  if (heardSinging && room === null) return false
   const hasAsked = guest.wants !== undefined || guest.lateTowel === true
   if (guest.leavesMess && (plan === "stay" || !isStayingOn(guest))) return false
   if ((guest.madeUp || guest.notMadeUp) && room === null) return false
@@ -266,7 +277,7 @@ export const stateOf = (
     ),
     said: maybe(
       recordOf({
-        choice: keyOf<ChoiceId | KindWordId>(SAID),
+        choice: keyOf<SaidId>(SAID),
         since: whole(0, MOST_STEPS),
       }),
     ),
@@ -299,6 +310,19 @@ export const stateOf = (
   const isDoing: Is<Doing> = (data) =>
     isDoingSimply(data) || isUpset(data) || isRising(data)
 
+  const { again, wakes } = config.singing
+  /** They sing, or were asked not to. Who has begun again doesn't once more. */
+  const isTipsy = where(
+    recordOf<Tipsy>({
+      voice: maybe(keyOf(wakes)),
+      hushed: maybe(whole(0, MOST_STEPS)),
+      again: maybe(whole(again.after.from, again.after.to - 1)),
+    }),
+    (tipsy) =>
+      (tipsy.voice === undefined) === (tipsy.hushed !== undefined) &&
+      !(tipsy.voice === "softly" && tipsy.again !== undefined),
+  )
+
   const isGuest = recordOf<Guest>({
     id: isId,
     personality: keyOf(config.personalities),
@@ -312,6 +336,7 @@ export const stateOf = (
       isFalling: isBoolean,
     }),
     hungover: maybe(isTrue),
+    tipsy: maybe(isTipsy),
     abed: maybe(isTrue),
     alarm: maybe(whole(0, MOST_DAYS * MINUTES_PER_DAY)),
     cameOn: whole(-MOST_DAYS, MOST_DAYS),
@@ -363,6 +388,7 @@ export const stateOf = (
     passed: maybe(isTrue),
     lastOutburst: maybe(isOutburst),
     disturbed: maybe(isTrue),
+    heardSinging: maybe(isTrue),
     wantedQuiet: maybe(isTrue),
     ignored: maybe(isTrue),
     seesLitter: maybe(whole(1, config.minds.steps - 1)),
@@ -430,6 +456,13 @@ export const stateOf = (
       !(isAtDoor && leaked >= repliesUntil(promised, config))
     )
   }
+  /** Only who is drunk sings, and that ends as they come into their room. */
+  const isSungRight = ({ says, tipsy, place, room }: Guest) => {
+    if (tipsy && findRoom(world, place) === room) return false
+    if (!says || !DIALOGUE[says.line].sung) return true
+    const song: readonly LineId[] = tipsy?.voice ? SONG[tipsy.voice] : []
+    return song.includes(says.line)
+  }
   /** They tire and rest as somebody of their trait can. */
   const hasOwnRates = ({ trait, tired }: Guest) => {
     const { rises, falls } = config.traits[trait]
@@ -444,6 +477,7 @@ export const stateOf = (
     restsAsleep(guest) &&
     hasOwnRates(guest) &&
     isLeakLikely(guest) &&
+    isSungRight(guest) &&
     guest.unanswered <= patienceOf(guest, config) &&
     guest.cameOn < guest.checksOut &&
     (guest.passed === undefined || isOnAWalk(guest)) &&
@@ -655,6 +689,11 @@ export const stateOf = (
         (outing === undefined || dayOf(outing.at, config) === decided),
     ) &&
     guests.every(({ hungover }) => !hungover || isHangoverTime(now, config)) &&
+    // Who begins again has by then.
+    guests.every(
+      ({ tipsy: { hushed = step, again = Infinity } = {} }) =>
+        hushed <= step && step < hushed + again,
+    ) &&
     guests.every(({ says }) => says === undefined || says.since <= step) &&
     guests.every(
       ({ wants, calledOn = 0 }) =>

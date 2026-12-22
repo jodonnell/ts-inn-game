@@ -722,3 +722,10 @@ The plan is `list4.md`.
   up, as the other had only gone to a party. Default: later, as nobody shares one yet.
 - (2.1) SAVE_VERSION 41 and VERSION 52. Saves leave out what is as usual, so the longest code of 30 games went from 1768 to 1593
   characters. Default: so.
+- (2.2) The song seldom wakes anybody on the first night: on 5 of 35, as the singer is often in Room 1 and passes no other
+  guest's door. Should it be more, such as by reaching the rooms around their own? Default: 35% for each door passed.
+- (2.2) Being woken by a song costs 1 star, once a stay, and one more with a hangover. Who is also woken by a player at another
+  time loses both. Default: so.
+- (2.2) Once hushed, one in three begins again softly, and is quiet for good after a second time. Default: so.
+- (2.2) The tune, assets/sfx/song.wav, is made by a script and nobody has listened to it yet. Is it merry, and not too loud?
+- (2.2) SAVE_VERSION 42 and VERSION 53. Default: so.

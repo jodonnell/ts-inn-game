@@ -49,6 +49,18 @@ export const isInSuite = (world: World, room: string, place: Place) => {
   return here === room || here === world.guestRooms[room].bathroom
 }
 
+/** Whether any player is in a guest room or its bathroom, and not away. */
+export const isSomebodyIn = (
+  world: World,
+  players: GameState["players"],
+  room: string,
+): boolean =>
+  players.some(({ away, place }) => !away && isInSuite(world, room, place))
+
+/** What a guest who was asleep shouts first at whoever is there. */
+export const toldToGetOut = ({ woken = 0 }: Pick<Guest, "woken">): LineId =>
+  woken === 0 ? "getOut" : "getOutAgain"
+
 /** Whether a player has the towel in hand that a guest wants. */
 export const isBringing = (
   state: Pick<GameState, "towels">,

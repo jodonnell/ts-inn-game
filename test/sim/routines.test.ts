@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { isToMakeUp } from "@/src/sim/makingUp"
-import { isAsleep, isInBed } from "@/src/sim/beds"
+import { isAsleep, isInBed, isUpset } from "@/src/sim/beds"
 import { stateOf } from "@/src/sim/check"
 import { weekdayOf } from "@/src/sim/clock"
 import { CONFIG, type Config, type PurposeId } from "@/src/sim/config"
@@ -137,7 +137,13 @@ describe("who is here for work", () => {
   })
 
   it("sleeps through the night after it, as others do", () => {
-    const beds = comes("work", isAsleep)
+    // Who comes home singing can wake them for a moment.
+    const beds = comes(
+      "work",
+      (guest) =>
+        isAsleep(guest) ||
+        (isUpset(guest.doing) && guest.heardSinging === true),
+    )
     const wakes = comes("work", (guest) => !guest.abed)
     // They are asleep as the game starts, and as these days end.
     expect(wakes.length).toBe(beds.length)

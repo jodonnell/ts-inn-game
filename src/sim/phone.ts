@@ -2,15 +2,14 @@ import { isUpset } from "./beds"
 import { dayOf, MINUTES_PER_DAY, minutesAt, playStepAt, stepsIn } from "./clock"
 import type { Config } from "./config"
 import { DIALOGUE } from "./dialogue"
-import { shutDoorsBetween } from "./doors"
 import { isUpForLeak } from "./leaks"
 import { numberIn, randomBelow } from "./random"
 import { isInReach } from "./reach"
 import { shared } from "./shared"
 import type { Call, GameState, Guest, Phone, Player } from "./state"
 import { isStayingOn } from "./stays"
-import { isAsked, withoutTalk } from "./talking"
-import { findRoom, middleOf, roomAt, type Place, type World } from "./world"
+import { heardFar, isAsked, withoutTalk } from "./talking"
+import { middleOf, roomAt, type Place, type World } from "./world"
 
 /*
  * The phone at the front desk. By day a guest rings it now and then from their
@@ -232,13 +231,7 @@ export const ringHeardAt = (
   listener: Place,
   { phone, unitsPerTile }: Config,
 ): number => {
-  const here = findRoom(world, listener)
-  if (!world.phone || here === undefined) return 0
+  if (!world.phone) return 0
   const at = middleOf(world.phone)
-  const shut = shutDoorsBetween(world, doors, here, roomAt(world, at))
-  if (shut === null) return 0
-  const { allTiles, noneTiles, throughDoor } = phone.heard
-  const tiles = Math.hypot(at.x - listener.x, at.y - listener.y) / unitsPerTile
-  const share = (noneTiles - tiles) / (noneTiles - allTiles)
-  return throughDoor ** shut * Math.min(1, Math.max(0, share))
+  return heardFar(world, doors, listener, at, phone.heard, unitsPerTile)
 }
