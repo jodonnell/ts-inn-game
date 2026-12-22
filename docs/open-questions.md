@@ -483,3 +483,15 @@ People sleep in every guest room but Room 5, at the end of the hallway, which no
   words. Default: so, until there are more guests.
 - A guest who is turned away still vanishes from the desk, while one who gives up walks out. Should both walk
   out? Default: left as it is.
+
+## Guests' days
+
+The plan is `list.md`.
+
+- "3 are checking out the next day": the game starts before dawn on Friday. Is that this same morning, or Saturday?
+  Default: Saturday, at 11 AM, so there is one whole day with everyone there. It is one number for each guest.
+- There were one or two sleepers in a room. "4 people staying" makes it one in each of Rooms 1 to 4. Default: so.
+- The leak was taken out on 2026-12-20, and is asked for again in Room 3. Default: it comes back there, simpler.
+- 5 to 10 minutes of the inn's clock are 3 to 6 seconds of play, which is short for a phone to ring. Default: about
+  10 minutes, and whoever got no answer calls again later.
+- Everyone pays as they check out, so the walk-in no longer pays for their room as they get the key. Default: so.
