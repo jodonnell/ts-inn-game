@@ -6,7 +6,7 @@ import { askedOf } from "@/src/sim/report"
 import type { Place } from "@/src/sim/world"
 import type { InputSource } from "./controls"
 import type { Game } from "./localGame"
-import { createLoop, type LoopTime } from "./loop"
+import { createLoop, frameTime, type LoopTime } from "./loop"
 import { createPrediction, type Sent } from "./prediction"
 import { createTimeline } from "./timeline"
 import { createWatchers } from "./watchers"
@@ -69,7 +69,6 @@ export const createGuestGame = ({
   onLost,
   ...time
 }: GuestGameOptions): GuestGame => {
-  const { now = () => performance.now() } = time
   const timeline = createTimeline(first.state)
   const prediction = createPrediction(innWorld, first, playerId)
   const movePrevious = createMover()
@@ -119,7 +118,7 @@ export const createGuestGame = ({
     },
     getFrame() {
       loop.advance()
-      const { previous, current, alpha } = timeline.sample(now())
+      const { previous, current, alpha } = timeline.sample(frameTime(time))
       const own = prediction.shown()
       return {
         previous: movePrevious(previous, playerId, own.previous),

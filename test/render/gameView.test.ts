@@ -17,6 +17,7 @@ import {
 import { PLAINEST, QUALITY_STEPS } from "@/src/render/quality"
 import { toSpace } from "@/src/render/space"
 import { viewFrom } from "@/src/render/view"
+import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame } from "@/src/sim/state"
 import { FakeRenderer } from "./fakeRenderer"
@@ -221,6 +222,21 @@ describe("the view of the game", () => {
         }
         expect(drawnAnew()).toEqual(everything)
       }
+    })
+
+    it("works out both in every frame while its player walks", () => {
+      create()
+      drawnAnew()
+      const [ann, bob] = state.players
+      for (const tiles of [0.1, 0.2, 0.3]) {
+        const x = ann.place.x + tiles * CONFIG.unitsPerTile
+        const players = [{ ...ann, place: { ...ann.place, x } }, bob]
+        const current = { ...state, players }
+        frame = { previous: current, current, alpha: 0 }
+        expect(drawnAnew()).toEqual(everything)
+      }
+      const { shadows, glow } = drawnAnew()
+      expect(shadows).not.toBe(glow)
     })
 
     it("works out both at once in another size", () => {

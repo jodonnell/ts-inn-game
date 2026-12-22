@@ -386,7 +386,8 @@ const drawDoor = (door: DoorPlace): Drawing => {
   const z = wall + 0.03
   if (facing === "south") {
     const hinge = { x: middle - width / 2, z }
-    const shapes = isFront ? frontDoor(middle, wall) : innerDoor(middle, wall)
+    const makeLeaf = isFront ? frontDoor : innerDoor
+    const shapes = twoSided(makeLeaf, middle, wall, "right")
     return {
       fixed: frameShapes(middle, wall),
       leaf: {
@@ -403,7 +404,9 @@ const drawDoor = (door: DoorPlace): Drawing => {
   return {
     fixed: frameShapes(-middle, wall).map(quarter),
     leaf: {
-      shapes: fromHinge(innerDoor(-middle, wall, "left"), hinge).map(quarter),
+      shapes: fromHinge(twoSided(innerDoor, -middle, wall, "left"), hinge).map(
+        quarter,
+      ),
       ...{ hinge: { x: hinge.z, z: -hinge.x }, turn: Math.PI / 2 },
       opening: quarter(opening(-middle)),
     },
