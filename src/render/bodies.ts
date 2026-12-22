@@ -265,14 +265,11 @@ export const headOfHair = (
   {
     thick,
     tip,
-    aside = 0,
     ...rest
-  }: Omit<Combed, "radius"> &
-    Readonly<{ thick: number; tip: number; aside?: number }>,
+  }: Omit<Combed, "radius"> & Readonly<{ thick: number; tip: number }>,
 ) =>
   combed(color, { radius: HEAD.radius + thick, ...rest })
     .rotateX(-tip)
-    .rotateZ(-aside)
     .translate(0, HEAD.y, 0)
 
 /** A lock of hair along the head through these places, to a point at its end. */

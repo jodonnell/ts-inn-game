@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process"
+import { type ChildProcess, spawn } from "node:child_process"
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -6,21 +6,33 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest"
 
 let folder: string
 let log: string
+let children: ChildProcess[] = []
 
 beforeEach(() => {
   folder = mkdtempSync(join(tmpdir(), "in-turn-"))
   log = join(folder, "log")
   writeFileSync(log, "")
 })
-afterEach(() => rmSync(folder, { recursive: true, force: true }))
+afterEach(() => {
+  // One that waits for ever would outlive the test, with all it started.
+  for (const { pid, exitCode, signalCode } of children)
+    if (pid && exitCode === null && signalCode === null)
+      process.kill(-pid, "SIGKILL")
+  children = []
+  rmSync(folder, { recursive: true, force: true })
+})
 
 /** Runs a shell command in turn, with queues of the test's own. */
 const run = (options: string[], command: string, ...rest: string[]) => {
   const child = spawn(
     "sh",
     ["scripts/in-turn.sh", ...options, "sh", "-c", command, "sh", ...rest],
-    { env: { ...process.env, IN_TURN_LOCK: join(folder, "lock"), LOG: log } },
+    {
+      env: { ...process.env, IN_TURN_LOCK: join(folder, "lock"), LOG: log },
+      detached: true,
+    },
   )
+  children.push(child)
   let said = ""
   child.stderr.on("data", (data) => (said += String(data)))
   const done = new Promise<{ code: number | null; said: string }>((resolve) =>
@@ -94,5 +106,38 @@ describe("in-turn.sh", () => {
       "next quick starts",
     ])
     expect(said).toMatch(/waiting/i)
+  })
+
+  it.each([
+    { outer: "", inner: "" },
+    { outer: "--quick", inner: "--quick" },
+    { outer: "", inner: "--quick" },
+    { outer: "--quick", inner: "" },
+  ])(
+    "doesn't wait for itself, when a run in turn ($outer) starts another ($inner)",
+    async ({ outer, inner }) => {
+      const { code, said } = await run(
+        outer ? [outer] : [],
+        `sh scripts/in-turn.sh ${inner} sh -c 'echo "inner runs" >> "$LOG"; exit 3'`,
+      ).done
+      expect(logged()).toEqual(["inner runs"])
+      expect(code).toBe(3)
+      expect(said).not.toMatch(/waiting/i)
+    },
+  )
+
+  it("doesn't wait for a quick turn within a long one, which has its turn", async () => {
+    const release = join(folder, "release")
+    const quick = quickInTurn(
+      'echo "quick starts" >> "$LOG"; until [ -e "$1" ]; do sleep 0.02; done',
+      release,
+    )
+    await untilLogged("quick starts")
+    await inTurn(
+      `sh scripts/in-turn.sh --quick sh -c 'echo "inner runs" >> "$LOG"'`,
+    ).done
+    expect(logged()).toEqual(["quick starts", "inner runs"])
+    writeFileSync(release, "")
+    await quick.done
   })
 })

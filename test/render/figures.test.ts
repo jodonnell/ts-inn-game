@@ -137,6 +137,34 @@ describe.each(Object.entries(people))("%s", (_, shape) => {
     expect(seen.size).toBeGreaterThanOrEqual(2)
   })
 
+  it("has hair that comes down as far on the one side as on the other", () => {
+    const { y: middle, squash } = HEAD
+    const colors = shape.getAttribute("color")
+    const colorAt = (i: number) =>
+      [colors.getX(i), colors.getY(i), colors.getZ(i)].join()
+    const corners = cornersOf(shape, standing())
+    const isOverSkin = ({ x, y, z }: Vector3) =>
+      Math.hypot(x, (y - middle) / squash, z) > HEAD.radius + 0.001
+    const ofHair = new Set(
+      corners.flatMap((corner, i) =>
+        corner.z < -0.2 && corner.y > middle && isOverSkin(corner)
+          ? [colorAt(i)]
+          : [],
+      ),
+    )
+    // Over and behind the ears, not the sideburns ahead of them
+    const [left, right] = [1, -1].map((sign) =>
+      Math.min(
+        ...corners.flatMap(({ x, y, z }, i) =>
+          x * sign > 0.2 && z > -0.15 && z < 0.05 && ofHair.has(colorAt(i))
+            ? [y]
+            : [],
+        ),
+      ),
+    )
+    expect(Math.abs(left - right)).toBeLessThan(0.03)
+  })
+
   it("has fingers side by side at the end of each hand", () => {
     const knuckles = BODY.shoulder.y - BODY.arm.upper - BODY.arm.lower - 0.06
     const places = shape.getAttribute("position")
