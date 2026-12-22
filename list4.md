@@ -12,7 +12,8 @@ All words are in English and Spanish.
       unseen meter of how tired they are rises while they are awake and falls while they sleep: they go to bed once
       they are tired enough, and wake once they are rested. By their trait, most sleep about 8 hours at hours that fit
       it, some of them from after midnight. The walk-in, up all night, comes in at 100%: given a room they fall asleep
-      at once, and sleep as long as it takes. Nothing in the game names the trait or shows the meter.
+      at once, and sleep as long as it takes. The meter runs at a different rate for each guest, also for two with the
+      same trait, and so will later ones. Nothing in the game names the trait or shows the meter.
 - [ ] 2 **They go out by it.** A sightseer is out for the whole day and comes back in the evening. A party animal goes out
       in the evening and comes back at night. Others go out for a shorter while, or stay in.
 - [ ] 3 **They sit in the lobby.** Guests come down, sit in an armchair or on the sofa for a while, and go back up. No two
@@ -35,3 +36,5 @@ The user's text, word for word:
 And what they added on 2026-12-22, which goes before the rest:
 
 > like maybe they need internal meters, like the guest that comes in who says they havent slept all night has like tired, 100% so they will fall asleep immiadatley when given a room and will sleep for however many hours
+>
+> and maybe the meteers deplete at different rates for differentt guests?
