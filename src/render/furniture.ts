@@ -6,7 +6,7 @@ import { ownBed } from "./beds"
 import { flowers, pottedPlant } from "./foliage"
 import { bigBin, trashCan } from "./litter"
 import { coatStand, games, umbrella } from "./lobbyThings"
-import { armchair, chair, daybed, settee } from "./seats"
+import { armchair, chair, daybed, deskChair, settee } from "./seats"
 import {
   ball,
   BRASS,
@@ -14,6 +14,7 @@ import {
   cutout,
   cover,
   glazed,
+  MAHOGANY,
   polished,
   raised,
   rod,
@@ -34,7 +35,6 @@ import { linens, toiletries } from "./supplies"
 
 export type Piece = Furniture["kind"] | Standing["kind"]
 
-const MAHOGANY = { body: 0x74301f, front: 0x94442b, dark: 0x4f2016 }
 const LEATHER = 0x8c5a34
 
 type Wood = typeof WALNUT
@@ -42,7 +42,7 @@ type Wood = typeof WALNUT
 /** How high things stand that are put on these. */
 export const TOPS = {
   ...{ cabinet: 0.82, desk: 0.88, wardrobe: 1.6, nightstand: 0.58 },
-  ...{ bureau: 0.76, table: 0.4 },
+  ...{ bureau: 0.76, "writing-desk": 0.78, table: 0.4 },
 } satisfies Partial<Record<Piece, number>>
 
 /** How high things are that sunlight in the air ends at, if they fill its way. */
@@ -463,13 +463,22 @@ const nightstand = (area: Area) => {
   ]
 }
 
+/** What a desk to write at is made of, and how high it is. */
+type Writing = Readonly<{
+  wood: Wood
+  top: number
+  /** How far it comes out, of the depth of its place. */
+  out: number
+  /** How high the room for knees is, under its drawer. */
+  knees: number
+}>
+
 /** To write at: a drawer over the knees, and three beside them. */
-const bureau = (area: Area) => {
-  const { body, front: pale, dark }: Wood = WALNUT
+const pedestalDesk = (area: Area, { wood: look, top, out, knees }: Writing) => {
+  const { body, front: pale, dark } = look
   const [x, z] = [area.x + 0.06, area.z + 0.03]
-  const [width, depth] = [area.width - 0.12, 0.72 * area.depth]
+  const [width, depth] = [area.width - 0.12, out * area.depth]
   const face = z + depth
-  const top = TOPS.bureau
   const [east, pedestal] = [x + width - 0.03, 0.75]
   const west = { from: x + 0.03, to: east - pedestal }
   const rows = [
@@ -478,6 +487,7 @@ const bureau = (area: Area) => {
     [0.53, 0.65],
   ] as const
   const edges = [east - pedestal + 0.05, east - 0.05] as const
+  const drawer = [knees + 0.02, top - 0.07] as const
   return [
     wood({ x, z, width, depth: depth + 0.04 }, top - 0.05, 0.05, pale, 0.02),
     cover(
@@ -494,13 +504,18 @@ const bureau = (area: Area) => {
     // Over the knees
     wood(
       { x: west.from, z, width: west.to - west.from, depth },
-      top - 0.19,
-      0.145,
+      knees,
+      top - 0.045 - knees,
       body,
       0.012,
     ),
-    front([west.from + 0.08, west.to - 0.04], face, [0.59, 0.69], pale),
-    knob((west.from + west.to) / 2 + 0.02, 0.64, face + 0.028, 0.025),
+    front([west.from + 0.08, west.to - 0.04], face, drawer, pale),
+    knob(
+      (west.from + west.to) / 2 + 0.02,
+      (drawer[0] + drawer[1]) / 2,
+      face + 0.028,
+      Math.min(0.025, (drawer[1] - drawer[0]) / 2 - 0.004),
+    ),
     wood(
       { x: west.from + 0.04, z, width: west.to - west.from, depth: 0.03 },
       0.2,
@@ -509,7 +524,7 @@ const bureau = (area: Area) => {
       0,
     ),
     ...[z + 0.05, face - 0.05].map((south) =>
-      foot(west.from + 0.05, south, top - 0.18, 0.045, dark),
+      foot(west.from + 0.05, south, knees + 0.01, 0.045, dark),
     ),
     // And beside them
     upright(
@@ -537,6 +552,26 @@ const bureau = (area: Area) => {
     ),
   ]
 }
+
+const bureau = (area: Area) =>
+  pedestalDesk(area, { wood: WALNUT, top: TOPS.bureau, out: 0.72, knees: 0.57 })
+
+/**
+ * How much of its place the desk of a guest room leaves free at the north end:
+ * there are curtains there, or a door behind it that is to be seen.
+ */
+const DESK_GAP = 0.28
+
+/**
+ * A guest's, of the same wood as their bed and wardrobe, with its back to the
+ * west and its drawers at the north end. It has more room for the knees of who
+ * sits there.
+ */
+const writingDesk = ({ x, z, width, depth }: Area) =>
+  pedestalDesk(
+    { x: 0, z: 0, width: depth - DESK_GAP, depth: width },
+    { wood: MAHOGANY, top: TOPS["writing-desk"], out: 0.86, knees: 0.64 },
+  ).map((shape) => shape.rotateY(Math.PI / 2).translate(x, 0, z + depth))
 
 /** A travelling trunk, with straps over its lid. */
 const trunk = ({ x, z, width, depth }: Area) => {
@@ -665,6 +700,7 @@ export const FURNITURE: Readonly<
   ...{ toilet, bath, basin, daybed, bureau, chair, settee, armchair, table },
   ...{ stove, games, coatstand: coatStand, bin: trashCan, dumpster: bigBin },
   ...{ rail: towelRail, linens, toiletries },
+  ...{ "writing-desk": writingDesk, "desk-chair": deskChair },
   bed: (area) => [ownBed(area)],
   plant: (area) =>
     pottedPlant(middleOf(area), 0, Math.min(1.02, 1.2 * area.width), 0xc9724a),

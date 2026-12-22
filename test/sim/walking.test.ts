@@ -273,7 +273,7 @@ describe("walking into things", () => {
 describe("walking in the inn", () => {
   // The door is in the front wall, so the entrance is by it at the front.
   const fromDoor = {
-    "-1,-1": "24560,37360 then 20801,24001",
+    "-1,-1": "24560,37360 then 20801,30401",
     "-1,0": "22800,41600 then 20801,41600",
     "-1,1": "24560,45840 then 24001,46399",
     "0,-1": "28800,35600 then 28800,24001",
@@ -283,7 +283,7 @@ describe("walking in the inn", () => {
     "1,1": "33040,45840 then 46399,46399",
   }
   const fromSpot = {
-    "-1,-1": "24560,30960 then 20801,24001",
+    "-1,-1": "24560,30960 then 20801,30401",
     "-1,0": "22800,35200 then 20801,35200",
     "-1,1": "24560,39440 then 20801,43199",
     "0,-1": "28800,29200 then 28800,24001",

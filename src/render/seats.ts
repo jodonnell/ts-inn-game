@@ -5,6 +5,7 @@ import {
   block,
   cover,
   cutout,
+  MAHOGANY,
   rod,
   spindle,
   surface,
@@ -361,10 +362,8 @@ export const overArm = (area: Area): LayFlat => {
   }
 }
 
-/** A wooden chair that looks north, pushed up to a desk and turned a little. */
-export const chair = (area: Area): BufferGeometry[] => {
-  const { x } = middleOf(area)
-  const z = area.z + 0.36
+/** A wooden chair with a cushion, which looks north from the middle of its seat. */
+const ladderBack = (wood: typeof WALNUT, cloth: number): BufferGeometry[] => {
   const [half, seat, top] = [0.2, 0.44, 0.9]
   const leg = (right: number, down: number, height: number, lean: number) =>
     varnished(
@@ -374,7 +373,7 @@ export const chair = (area: Area): BufferGeometry[] => {
           [right, height, down],
         ],
         0.022,
-        WALNUT.body,
+        wood.body,
         1,
       ),
       true,
@@ -385,7 +384,7 @@ export const chair = (area: Area): BufferGeometry[] => {
         { x: -half, z: half - 0.012, width: 2 * half, depth: 0.024 },
         bottom,
         0.06,
-        WALNUT.front,
+        wood.front,
         0,
       ),
     ),
@@ -403,7 +402,7 @@ export const chair = (area: Area): BufferGeometry[] => {
           { x: -half, z: at, width: 2 * half, depth: 0.02 },
           seat - 0.13,
           0.1,
-          WALNUT.body,
+          wood.body,
           0,
         ),
       ),
@@ -418,7 +417,7 @@ export const chair = (area: Area): BufferGeometry[] => {
         },
         seat - 0.04,
         0.04,
-        WALNUT.front,
+        wood.front,
         0.015,
       ),
     ),
@@ -431,8 +430,20 @@ export const chair = (area: Area): BufferGeometry[] => {
       },
       seat,
       0.045,
-      RUST,
+      cloth,
       0.02,
     ),
-  ].map((shape) => shape.rotateY(-0.2).translate(x, 0, z))
+  ]
 }
+
+/** One pushed up to a desk to its north, and turned a little. */
+export const chair = (area: Area) =>
+  ladderBack(WALNUT, RUST).map((shape) =>
+    shape.rotateY(-0.2).translate(middleOf(area).x, 0, area.z + 0.36),
+  )
+
+/** One drawn up to the desk of a guest room, to its west. */
+export const deskChair = ({ x, z }: Area) =>
+  ladderBack(MAHOGANY, TEAL.cloth).map((shape) =>
+    shape.rotateY(Math.PI / 2).translate(x + 0.26, 0, z + 0.5),
+  )

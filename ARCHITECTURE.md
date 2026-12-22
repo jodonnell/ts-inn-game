@@ -27,6 +27,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
 
 - **`World`** is what never changes: rooms, walls, furniture, doors, markers, beds. It is plain data, written by
   hand in `rooms.ts`, and checked by `world.ts` when it is built.
+  Each guest room has a desk with a chair, and `atDesk` is the spot beside it to sit down from. Nobody sits there yet.
 - **The inn is one place.** Its rooms sit side by side on one map, in one set of units, and share walls. Each door
   between two rooms has an id (their names, sorted), and a doorway through the wall. Which room someone is in comes
   from where they stand: the floor under them, or their half of a doorway.

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { wayToBed } from "@/src/sim/beds"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
@@ -1283,6 +1284,109 @@ describe("the inn's scenery", () => {
     },
   )
 
+  describe.each(Object.keys(innWorld.guestRooms))("the desk of %s", (map) => {
+    const room = innWorld.rooms[map]
+    const { interiorEntrance, guestDestination, atDesk } =
+      innWorld.guestRooms[map]
+    const desks = room.furniture.filter(({ kind }) => kind === "writing-desk")
+    const chairs = room.furniture.filter(({ kind }) => kind === "desk-chair")
+    const isAt = (one: Point, other: Point) =>
+      one.x === other.x && one.y === other.y
+    /** Where a player can get to on foot from the door to the hallway. */
+    const walkable = () => {
+      const from = { ...room, markers: { entrance: interiorEntrance } }
+      return bodiesIn(from).map(({ x, y }) => ({
+        x: x + CONFIG.playerHalfSize,
+        y: y + CONFIG.playerHalfSize,
+      }))
+    }
+
+    it("has a chair drawn up to it, both in the bedroom and in nothing's way", () => {
+      expect([desks.length, chairs.length]).toEqual([1, 1])
+      const [[desk], [chair]] = [desks, chairs]
+      // To its right, where the camera sees who sits there
+      expect(chair.x).toBe(desk.x + desk.width)
+      expect(chair.y).toBeGreaterThanOrEqual(desk.y)
+      expect(chair.y + chair.height).toBeLessThanOrEqual(desk.y + desk.height)
+      for (const piece of [desk, chair]) {
+        expect(room.floors.some((floor) => isIn(piece, floor))).toBe(true)
+        const others = [
+          ...[...room.furniture, ...room.fixtures, ...room.doors],
+          ...[...room.litter, ...room.scenery.standing],
+        ].filter((other) => other !== piece)
+        for (const other of others)
+          expect(overlap(piece, other), JSON.stringify(other)).toBe(false)
+      }
+    })
+
+    it("has a spot right beside the chair, to sit down from", () => {
+      expect(atDesk).toBeDefined()
+      const [chair] = chairs
+      const gap = atDesk!.x - CONFIG.playerHalfSize - (chair.x + chair.width)
+      expect(gap).toBeGreaterThan(0)
+      expect(gap).toBeLessThan(TILE / 3)
+      expect(atDesk!.y).toBeGreaterThan(chair.y)
+      expect(atDesk!.y).toBeLessThan(chair.y + chair.height)
+      const isNear = walkable().some(
+        ({ x, y }) =>
+          Math.max(Math.abs(x - atDesk!.x), Math.abs(y - atDesk!.y)) <=
+          TILE / 8,
+      )
+      expect(isNear).toBe(true)
+    })
+
+    it("is, like all else, off the straight ways of guests between the door, their spot, the bathroom, the bed and it", () => {
+      const doors = { ...createGame(innWorld, { seed: 1, players: [] }).doors }
+      const beside = [interiorEntrance, atDesk!].map(
+        (from) => wayToBed(innWorld, doors, map, from, CONFIG)!.beside,
+      )
+      const toBathroom = room.markers["bathroom-door"]
+      const spots = [
+        ...[interiorEntrance, guestDestination, toBathroom, atDesk!],
+        ...beside,
+      ]
+      for (const from of spots) {
+        for (const to of spots) {
+          if (isAt(from, to)) continue
+          for (let share = 0; share <= 1; share += 1 / 64) {
+            const at = {
+              x: from.x + share * (to.x - from.x),
+              y: from.y + share * (to.y - from.y),
+            }
+            const way = `${JSON.stringify(from)} to ${JSON.stringify(to)}`
+            expect(isStuck(at, room, CONFIG), way).toBe(false)
+          }
+        }
+      }
+    })
+
+    it("leaves every job in reach, and no pocket for anyone to be stuck in", () => {
+      const spots = walkable()
+      const known = new Set(spots.map(({ x, y }) => `${x}, ${y}`))
+      for (const job of [...room.fixtures, ...room.litter, room.bin!])
+        expect(
+          spots.some((spot) => isInReach(spot, job, CONFIG)),
+          JSON.stringify(job),
+        ).toBe(true)
+      const [floor] = room.floors
+      const step = TILE / 8
+      // The same grid of spots as theirs
+      const start = (from: number, by: number) => by + ((from - by) % step)
+      for (
+        let x = start(interiorEntrance.x, floor.x);
+        x < floor.x + floor.width;
+        x += step
+      )
+        for (
+          let y = start(interiorEntrance.y, floor.y);
+          y < floor.y + floor.height;
+          y += step
+        )
+          if (!isStuck({ x, y }, room, CONFIG))
+            expect(known.has(`${x}, ${y}`), `${x}, ${y}`).toBe(true)
+    })
+  })
+
   it.each(rooms)("stands only where nobody can walk in %s", (_, room) => {
     const bodies = bodiesIn(room)
     expect(bodies.length).toBeGreaterThan(50)
@@ -1434,8 +1538,8 @@ describe("the inn's layout", () => {
     "......############",
     "##################",
     "##################",
-    "######....###...##",
-    "#.#.##...........#",
+    "#######...###...##",
+    "#.#.####.........#",
     "##..##...........#",
     "##...#...........#",
     "#....#..........##",
@@ -1516,8 +1620,8 @@ describe("the inn's layout", () => {
     "##..##...........#",
     "##...#..........##",
     "#....#...........#",
-    "######.........#.#",
-    ".....##..........#",
+    "#######........#.#",
+    ".....###...#.....#",
     ".....#############",
   ]
 

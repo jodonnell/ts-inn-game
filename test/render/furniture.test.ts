@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import { Box3, Mesh, Raycaster, Vector3 } from "three"
 import { FURNITURE, TOPS, type Piece } from "@/src/render/furniture"
 import { join, POLISHED } from "@/src/render/shapes"
+import { BODY } from "@/src/render/stance"
 import { fireOf } from "@/src/render/stove"
 import { coversOf } from "./looking"
 
@@ -11,6 +12,7 @@ const SIZES: Partial<Record<Piece, readonly [width: number, depth: number]>> = {
   ...{ bed: [1, 2], daybed: [1, 2], bureau: [2, 1] },
   ...{ games: [1, 3], desk: [7, 1], settee: [2, 1], table: [2, 1] },
   ...{ nightstand: [0.8, 0.8], basin: [0.85, 0.65], umbrellas: [0.7, 0.7] },
+  "writing-desk": [1, 2],
   ...{ dumpster: [2, 1], linens: [3, 1], toiletries: [2, 1] },
 }
 const build = (piece: Piece) => {
@@ -55,19 +57,23 @@ describe("furniture", () => {
     },
   )
 
-  it.each(["cabinet", "desk", "wardrobe", "nightstand", "bureau"] as const)(
-    "has a %s of varnished wood, with brass on it",
-    (piece) => {
-      const covers = coversOf(build(piece).shape)
-      const wood = covers.filter(({ pattern }) => pattern === "wood")
-      expect(wood.length).toBeGreaterThan(0)
-      for (const { gloss } of wood) {
-        expect(gloss).toBeGreaterThan(0.3)
-        expect(gloss).toBeLessThanOrEqual(1)
-      }
-      expect(covers).toContainEqual({ pattern: "plain", gloss: POLISHED })
-    },
-  )
+  it.each([
+    "cabinet",
+    "desk",
+    "wardrobe",
+    "nightstand",
+    "bureau",
+    "writing-desk",
+  ] as const)("has a %s of varnished wood, with brass on it", (piece) => {
+    const covers = coversOf(build(piece).shape)
+    const wood = covers.filter(({ pattern }) => pattern === "wood")
+    expect(wood.length).toBeGreaterThan(0)
+    for (const { gloss } of wood) {
+      expect(gloss).toBeGreaterThan(0.3)
+      expect(gloss).toBeLessThanOrEqual(1)
+    }
+    expect(covers).toContainEqual({ pattern: "plain", gloss: POLISHED })
+  })
 
   it.each(Object.entries(TOPS) as [Piece, number][])(
     "has a %s with a flat top to put things on",
@@ -191,6 +197,45 @@ describe("furniture", () => {
       expect(seen.size).toBeGreaterThanOrEqual(4)
     },
   )
+
+  it("has a writing desk and a chair that fit someone who sits and works there", () => {
+    // As they stand in guest rooms: the chair to the east of the desk's south half
+    const deskArea = { x: 0, z: 0, width: 1, depth: 2 }
+    const desk = new Mesh(join(FURNITURE["writing-desk"](deskArea)))
+    const chairArea = { x: 1, z: 1, width: 1, depth: 1 }
+    const chair = new Mesh(join(FURNITURE["desk-chair"](chairArea)))
+    const highAt = (piece: Mesh, x: number, z: number) => {
+      const ray = new Raycaster(new Vector3(x, 3, z), new Vector3(0, -1, 0))
+      return ray.intersectObject(piece)[0]?.point.y ?? 0
+    }
+    const { min, max } = new Box3().setFromObject(chair)
+    const middle = (min.z + max.z) / 2
+    // Its seat is in front, and its back is away from the desk
+    const seat = highAt(chair, min.x + 0.15, middle)
+    expect(seat).toBeGreaterThan(0.4)
+    expect(seat).toBeLessThan(0.55)
+    expect(highAt(chair, max.x - 0.04, middle)).toBeGreaterThan(seat + 0.3)
+    // The top is flat there, for a laptop
+    const top = TOPS["writing-desk"]
+    for (const x of [0.35, 0.5, 0.7])
+      for (const aside of [-0.25, 0, 0.25])
+        expect(highAt(desk, x, middle + aside)).toBeCloseTo(top, 1)
+    // Hands reach well over its edge from the front of the seat.
+    const { upper, lower } = BODY.arm
+    const hands = min.x + 0.2 - 0.9 * (upper + lower)
+    const edge = new Box3().setFromObject(desk).max.x
+    expect(edge - hands).toBeGreaterThan(0)
+    // They are clear of it themselves.
+    expect(min.x).toBeGreaterThan(edge)
+    // And under it there is room for their knees, from side to side.
+    for (const aside of [-0.2, 0, 0.2]) {
+      const knees = new Vector3(3, seat + 0.14, middle + aside)
+      const [hit] = new Raycaster(
+        ...([knees, new Vector3(-1, 0, 0)] as const),
+      ).intersectObject(desk)
+      expect(hit?.point.x ?? 0).toBeLessThan(0.4)
+    }
+  })
 
   it("has panels all along the front of a desk, however long it is", () => {
     const across = (width: number) => {

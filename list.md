@@ -29,7 +29,7 @@ All words are in English and Spanish.
 - [x] 7 **Noise wakes sleepers.** Making noise in a room where somebody sleeps, such as opening its door, has a
       chance to wake them. If they wake, they shout at whoever did it to get out, and it takes a big ding out of
       their happiness. They go back to sleep after a while if it is still night.
-- [ ] 8 **A desk and a chair in every guest room.** Drawn, solid, and with a marker for sitting there. Every room
+- [x] 8 **A desk and a chair in every guest room.** Drawn, solid, and with a marker for sitting there. Every room
       can still be walked, worked in and slept in.
 - [ ] 9 **Guests wake in the morning.** Each wakes at a time of their own from 6 to 11 AM, gets out of bed, and
       does something in their room: reads their phone in bed, or works on a laptop at the desk, changing now and

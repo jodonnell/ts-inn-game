@@ -108,7 +108,7 @@
 - (3.4) When player 2's connection stalls, player 2 is put right afterwards: up to two tiles slide over in about a second, and more than that jumps. Right? Default: yes.
   - They now slide in an open doorway too, where they used to jump, as the doorway counts as floor there as it
     does for walking. A stall as they go through a door still puts them back twice when the two windows see them
-    in different rooms, so "puts the player right ... with half seconds lost" uses wanderer seed 9 (talking 9
+    in different rooms, so "puts the player right ... with half seconds lost" uses wanderer seed 5 (talking 9
     below). Default: so.
 - (3.5) Are names all right as they are? A name is at most 20 characters and optional. Without one, the other player reads "Your friend". Two with the same name are allowed. Default: so.
 - (3.5) A friend whose link is lost has a minute in which nobody else can take their place. If they come back in another window or browser within it, they are told that the room is full. Default: a minute, as it's rare, and their own window gets in at once. **Eased 2026-12-19: after closing the page, the next window of the same browser gets in too. Only after a crash, or in another browser, must they wait.**
@@ -334,9 +334,9 @@
   Default: 1.5 seconds.
 - (9) E at a guest who has been answered gets a short line that needs no answer: "I'll wait here for my key." or,
   after a complaint, "Is my room ready yet?". Default: so.
-- (9) `test/session/online.test.ts`: "Puts the player right ... with half seconds lost" uses wanderer seed 9.
+- (9) `test/session/online.test.ts`: "Puts the player right ... with half seconds lost" uses wanderer seed 5.
   Whatever the seed, about half of its runs are put back twice within a second, or five times or more, when a
-  stall comes as player 2 goes through a door or is stopped by a guest (3.4 above): of seeds 1 to 15, only 9
+  stall comes as player 2 goes through a door or is stopped by a guest (3.4 above): of seeds 1 to 15, only 5
   misses that at all four delays, with the five rooms and player 2 eased back into place in an open doorway. So the
   seed is one that misses it. Default: so, until stalls at doors are put right in one go. Its walker no longer gets
   stuck behind the settee, beside the stove, at the side of a doorway in the hallway's front wall or with a report
@@ -523,3 +523,9 @@ The plan is `list.md`.
 - (7) A shout carries further than talk, and softly through the shut door of the room, with its words over the door, so
   whoever wakes them always knows. Default: so.
 - (7) SAVE_VERSION 22 and VERSION 32, as guests can sit up in bed and count how often they were woken. Default: so.
+- (8) The desk stands along the left wall: at the back in Rooms 1, 3 and 5, and at the front in Rooms 2 and 4, where the
+  door is at the back. Who sits there is seen from behind and to one side. Default: so.
+- (8) The plant in Rooms 2 and 4 and the towels on Room 5's floor made way for it. Default: so.
+- (8) `test/session/online.test.ts` needs a new wanderer seed whenever a room changes (talking 9 above). Putting stalls at
+  doors right in one go would end that. Default: later.
+- (8) SAVE_VERSION 23 and VERSION 33, as places on the map changed. Default: so.

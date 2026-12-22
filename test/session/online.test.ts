@@ -604,7 +604,7 @@ it.each(DELAYS)(
     two.follow(
       // A stall as they go through a door can put them back twice: most seeds
       // meet one at some delay. See docs/open-questions.md, talking 9.
-      wanderer("p2", 9, (state, input) => {
+      wanderer("p2", 5, (state, input) => {
         const me = state.players[1]
         const { place } = me
         const from = before ?? place

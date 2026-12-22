@@ -471,6 +471,28 @@ describe("a room", () => {
     )
   })
 
+  it.each(Object.keys(innWorld.guestRooms))(
+    "hides nothing of who sits at the desk of %s from the chest up, nor what they work on",
+    (map) => {
+      // With its doors shut: nobody but them need be there
+      const isSeen = nearlyInSight(createSight(build(map)))
+      const areaOf = (kind: string) => {
+        const { x, y, width, height } = innWorld.rooms[map].furniture.find(
+          (piece) => piece.kind === kind,
+        )!
+        return { x, y: y + height / 2, width }
+      }
+      const [chair, desk] = [areaOf("desk-chair"), areaOf("writing-desk")]
+      const on = (x: number, height: number) =>
+        isSeen(toSpace({ x, y: chair.y }, height))
+      const seat = chair.x + 0.3 * chair.width
+      // Over the rungs of the chair's back, which one sees between
+      for (const height of [0.95, 1.1, 1.3]) expect(on(seat, height)).toBe(true)
+      const work = desk.x + desk.width / 2
+      for (const height of [0.85, 1]) expect(on(work, height)).toBe(true)
+    },
+  )
+
   it.each(rooms)("never hides anyone's head or chest in %s", (map) => {
     // A hair beside counts too, so that where the room is can't decide it
     const room = build(map)

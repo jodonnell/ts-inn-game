@@ -12,6 +12,7 @@ import { writeSave } from "@/src/save/format"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
+import { middleOf } from "@/src/sim/world"
 import { PUBLIC_BROKER } from "@/src/net/broker"
 import { createToken } from "@/src/net/rooms"
 import {
@@ -22,7 +23,6 @@ import {
 } from "@/src/session/room"
 import { createFakeChannels } from "./net/fakeChannel"
 import { createFakeNetwork } from "./net/fakeNetwork"
-import { inRoom } from "./places"
 import { FakeRenderer } from "./render/fakeRenderer"
 import { Howl, Howler, resetHowler } from "./ui/fakeHowler"
 
@@ -336,7 +336,10 @@ describe("startGame", () => {
 
   it("goes on with a saved game, with nothing of before heard or said", async () => {
     // Where they can pick up the towels
-    const place = inRoom("room-5", { x: 6.6 * 3200, y: 7.55 * 3200 })
+    const towels = innWorld.rooms["room-5"].litter.find(
+      ({ kind }) => kind === "towels",
+    )!
+    const place = middleOf(towels)
     const begun = createGame(innWorld, { seed: 1, players: ["p1"] })
     const saved: GameState = {
       ...begun,

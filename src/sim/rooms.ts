@@ -230,6 +230,10 @@ const guestRoomShape: Omit<RoomPlan, "at" | "doors" | "fixtures"> = {
     { ...box(12, 7, 1, 1), kind: "nightstand" },
     { ...box(16, 7, 1, 1), kind: "vase" },
     { ...box(6, 14, 1, 1), kind: "plant" },
+    // Along the left wall, behind the bathroom's door,
+    // where the camera sees who sits there
+    { ...box(6, 7, 1, 2), kind: "writing-desk" },
+    { ...box(7, 8, 1, 1), kind: "desk-chair" },
     { ...box(15, 13, 1, 1), kind: "plant" },
   ],
   floors: [{ ...box(6, 7, 11, 8), kind: "bedroom" }],
@@ -255,6 +259,8 @@ const guestRoomShape: Omit<RoomPlan, "at" | "doors" | "fixtures"> = {
       { x: 16.65, y: 7, facing: "south", width: 0.45, kind: "portrait" },
     ],
     onTop: [
+      // At the back of the desk, clear of where one works at it
+      { x: 6.35, y: 7.6, kind: "lamp" },
       { x: 11.2, y: 7.45, kind: "case" },
       { x: 12.35, y: 7.35, kind: "flowers" },
       { x: 12.72, y: 7.3, kind: "books" },
@@ -264,6 +270,7 @@ const guestRoomShape: Omit<RoomPlan, "at" | "doors" | "fixtures"> = {
   markers: {
     entrance: { x: 9, y: 13 },
     "guest-spot": { x: 9, y: 11 },
+    "at-desk": { x: 8.8, y: 8.8 },
     "bathroom-door": { x: 8, y: 11 },
   },
   // By the right wall, past the foot of the bed: out of the way, and far from
@@ -292,7 +299,11 @@ const southGuestRoomShape: Omit<RoomPlan, "at" | "doors" | "fixtures"> = {
     { ...box(10, 1, 2, 1), kind: "wardrobe" },
     { ...box(12, 1, 1, 1), kind: "nightstand" },
     { ...box(16, 1, 1, 1), kind: "vase" },
-    { ...box(6, 8, 1, 1), kind: "plant" },
+    { ...box(11, 8, 1, 1), kind: "plant" },
+    // Along the left wall, in front of the bathroom's door,
+    // where the camera sees who sits there
+    { ...box(6, 7, 1, 2), kind: "writing-desk" },
+    { ...box(7, 8, 1, 1), kind: "desk-chair" },
     { ...box(15, 7, 1, 1), kind: "plant" },
   ],
   floors: [{ ...box(6, 1, 11, 8), kind: "bedroom" }],
@@ -315,6 +326,8 @@ const southGuestRoomShape: Omit<RoomPlan, "at" | "doors" | "fixtures"> = {
       { x: 16.65, y: 1, facing: "south", width: 0.45, kind: "portrait" },
     ],
     onTop: [
+      // At the back of the desk, clear of where one works at it
+      { x: 6.35, y: 7.6, kind: "lamp" },
       { x: 11.2, y: 1.45, kind: "case" },
       { x: 12.35, y: 1.35, kind: "flowers" },
       { x: 12.72, y: 1.3, kind: "books" },
@@ -324,6 +337,7 @@ const southGuestRoomShape: Omit<RoomPlan, "at" | "doors" | "fixtures"> = {
   markers: {
     entrance: { x: 8, y: 3 },
     "guest-spot": { x: 9, y: 5 },
+    "at-desk": { x: 8.8, y: 8.2 },
     "bathroom-door": { x: 8, y: 6 },
   },
   // As in the other rooms: by the right wall, far from the door and the guest
@@ -455,7 +469,7 @@ const room5: RoomPlan = {
   bin: { ...guestRoomShape.bin!, startsWith: 1 },
   // In the open, and never in reach together with the door or the settled guest
   litter: [
-    { ...box(6.15, 7.2, 0.9, 0.7), id: "towels-1", kind: "towels" },
+    { ...box(8.2, 7.2, 0.9, 0.7), id: "towels-1", kind: "towels" },
     { ...box(12.1, 8.9, 0.7, 0.5), id: "pillow-1", kind: "pillow" },
     { ...box(13.1, 12.8, 0.8, 0.4), id: "bottle-1", kind: "bottle" },
     { ...box(14.95, 9.6, 1.2, 0.8), id: "tray-1", kind: "tray" },
@@ -691,6 +705,7 @@ export const innPlan: InnPlan = {
       hallwayEntrance: { room: "hallway", marker: "room-1-door" },
       interiorEntrance: "entrance",
       guestDestination: "guest-spot",
+      atDesk: "at-desk",
       // The hooks are 0.6 tiles apart, so that five fit before the end of the
       // desk.
       keySlot: { ...box(5, 3.5, 0.5, 0.5), room: "lobby", label: "1" },
@@ -701,6 +716,7 @@ export const innPlan: InnPlan = {
       hallwayEntrance: { room: "hallway", marker: "room-2-door" },
       interiorEntrance: "entrance",
       guestDestination: "guest-spot",
+      atDesk: "at-desk",
       keySlot: { ...box(5.6, 3.5, 0.5, 0.5), room: "lobby", label: "2" },
       bathroom: "room-2-bathroom",
       sleepers: [{ personality: "ordinary", checksOut: 3 }],
@@ -709,6 +725,7 @@ export const innPlan: InnPlan = {
       hallwayEntrance: { room: "hallway", marker: "room-3-door" },
       interiorEntrance: "entrance",
       guestDestination: "guest-spot",
+      atDesk: "at-desk",
       keySlot: { ...box(6.2, 3.5, 0.5, 0.5), room: "lobby", label: "3" },
       bathroom: "room-3-bathroom",
       sleepers: [{ personality: "hurried", checksOut: 1 }],
@@ -717,6 +734,7 @@ export const innPlan: InnPlan = {
       hallwayEntrance: { room: "hallway", marker: "room-4-door" },
       interiorEntrance: "entrance",
       guestDestination: "guest-spot",
+      atDesk: "at-desk",
       keySlot: { ...box(6.8, 3.5, 0.5, 0.5), room: "lobby", label: "4" },
       bathroom: "room-4-bathroom",
       sleepers: [{ personality: "ordinary", checksOut: 1 }],
@@ -725,6 +743,7 @@ export const innPlan: InnPlan = {
       hallwayEntrance: { room: "hallway", marker: "room-5-door" },
       interiorEntrance: "entrance",
       guestDestination: "guest-spot",
+      atDesk: "at-desk",
       keySlot: { ...box(7.4, 3.5, 0.5, 0.5), room: "lobby", label: "5" },
       bathroom: "room-5-bathroom",
     },

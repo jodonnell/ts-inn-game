@@ -403,6 +403,18 @@ describe("buildWorld", () => {
     })
   })
 
+  it("finds where one sits down at the desk of a guest room, if it has one", () => {
+    const inn = smallInn()
+    expect(buildWorld(inn).guestRooms.den).not.toHaveProperty("atDesk")
+    inn.guestRooms.den.atDesk = "middle"
+    const { guestRooms, rooms } = buildWorld(inn)
+    expect(guestRooms.den.atDesk).toEqual(rooms.den.markers.middle)
+    inn.guestRooms.den.atDesk = "nowhere"
+    expect(problemsOf(inn)).toEqual([
+      'Guest room "den", at the desk: room "den" has no marker "nowhere"',
+    ])
+  })
+
   it("finds where players start", () => {
     expect(buildWorld(smallInn()).playerStarts).toEqual([
       { x: 12800, y: 6400 },

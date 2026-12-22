@@ -54,6 +54,10 @@ export type Furniture = Rect &
       | "daybed"
       | "bureau"
       | "chair"
+      // In a guest room, with the chair to its right: whoever sits there looks
+      // west
+      | "writing-desk"
+      | "desk-chair"
       // Where guests wait
       | "settee"
       | "armchair"
@@ -263,6 +267,11 @@ export type GuestRoomPlan = Readonly<{
   interiorEntrance: string
   /** The room's own marker, where a guest settles. */
   guestDestination: string
+  /**
+   * The room's own marker right beside the chair at its desk, if it has one:
+   * where a guest gets to on foot to sit down.
+   */
+  atDesk?: string
   keySlot: KeySlot
   /** Its own bathroom, if it has one, where its towels hang on the rail. */
   bathroom?: string
@@ -324,6 +333,7 @@ export type GuestRoom = Readonly<{
   hallwayEntrance: Place
   interiorEntrance: Place
   guestDestination: Place
+  atDesk?: Place
   keySlot: KeySlot
   bathroom?: string
   sleepers?: readonly Sleeper[]
@@ -686,7 +696,7 @@ const findProblems = (
 
   for (const [name, room] of Object.entries(guestRooms)) {
     const roomName = `Guest room "${name}"`
-    const { interiorEntrance, guestDestination, keySlot } = room
+    const { interiorEntrance, guestDestination, atDesk, keySlot } = room
     checkMarker(`${roomName}, hallway entrance`, room.hallwayEntrance)
     checkMarker(`${roomName}, interior entrance`, {
       room: name,
@@ -696,6 +706,8 @@ const findProblems = (
       room: name,
       marker: guestDestination,
     })
+    if (atDesk !== undefined)
+      checkMarker(`${roomName}, at the desk`, { room: name, marker: atDesk })
     checkRoomExists(`${roomName}, key slot`, keySlot.room)
     checkSize(`${roomName}, key slot`, rectToUnits(keySlot, config))
     room.sleepers?.forEach(({ checksOut }, index) => {
@@ -787,6 +799,9 @@ export const buildWorld = (plan: InnPlan, config = CONFIG): World => {
       guestDestination: placeOf(rooms, {
         room: name,
         marker: room.guestDestination,
+      }),
+      ...(room.atDesk !== undefined && {
+        atDesk: placeOf(rooms, { room: name, marker: room.atDesk }),
       }),
       keySlot: { ...room.keySlot, ...inRoom(room.keySlot.room, room.keySlot) },
       ...(room.bathroom !== undefined && { bathroom: room.bathroom }),
