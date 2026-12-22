@@ -10,11 +10,12 @@ const game = createGame(innWorld, { seed: 1, players: ["p1"] })
 const [guest] = game.guests
 /**
  * The guest has had to complain and to wait, and went to room 3. Nobody has made
- * up the master bedroom, though its floor is clear. In no game is there more to
- * tell.
+ * up the master bedroom, though its floor is clear, or emptied the bin of room 3.
+ * There is seldom more to tell of, and then the list scrolls.
  */
 const SAVED: GameState = {
   ...{ ...game, step: 4000, mud: [] },
+  bins: { ...game.bins, "room-3": 1 },
   litter: Object.fromEntries(
     Object.keys(game.litter).map((id) => [id, { kind: "putAway" }]),
   ),
@@ -84,6 +85,7 @@ for (const [width, height] of [
     await page.setViewportSize({ width, height })
     await openSaved(page, "&locale=es")
     await expect(report(page)).toContainText("La habitación principal")
+    await expect(report(page)).toContainText("papelera de la habitación 3")
     for (const each of [report(page), report(page).getByRole("button")]) {
       const box = (await each.boundingBox())!
       expect(box.x).toBeGreaterThanOrEqual(8)

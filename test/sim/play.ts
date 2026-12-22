@@ -161,6 +161,21 @@ export const aBin: Target = {
     Object.keys(bins).filter((room) => bins[room] < CONFIG.binHolds),
 }
 
+/** The bin of a room, to take its bag out of. */
+const binOf = (room: string): Target => ({
+  name: `the bin of ${room}`,
+  isIt: ({ tap }) => tap?.kind === "takeOut" && tap.room === room,
+  maps: () => [room],
+})
+
+/** Where bags go. */
+const theBigBin: Target = {
+  name: "the big bin",
+  isIt: ({ tap }) => tap?.kind === "dump",
+  maps: (_, { rooms }) =>
+    Object.keys(rooms).filter((room) => rooms[room].dumpster),
+}
+
 /** Whether everything that lay on a floor is put away. */
 export const isAllPutAway = ({ litter }: GameState) =>
   Object.values(litter).every(({ kind }) => kind === "putAway")
@@ -494,10 +509,18 @@ export class Person {
     yield* this.pickUpAll()
   }
 
-  /** The same in any room, whose guest may be out. */
+  /** The same in any room, whose guest may be out, and its bin too. */
   *makeUp(room: string): Script {
     yield* this.makeBed(room)
     yield* this.putAwayAllOf(room)
+    yield* this.emptyBin(room)
+  }
+
+  /** Takes what is in it, if anything, to the big bin. */
+  *emptyBin(room: string): Script {
+    if (this.story.state.bins[room] === 0) return
+    yield* this.goAndTap(binOf(room))
+    yield* this.goAndTap(theBigBin)
   }
 
   /** Nobody else may do it meanwhile here either. */

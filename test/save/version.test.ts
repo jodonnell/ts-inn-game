@@ -9,6 +9,7 @@ import { interactionsOf } from "@/src/sim/interaction"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
+import { quietInn } from "../quietInn"
 import { at, DAY, fridayNight, until } from "../sim/saturday"
 import { towelsOf } from "../sim/towelsOf"
 import { playTogether } from "./stories"
@@ -280,6 +281,7 @@ const SHAPE = [
   "players[].talk.since: number",
   "players[].workIn: number",
   "random: number",
+  "report.binsLeft[]: string",
   "report.stay.reasons[]: string",
   "report.stay.stars: number",
   "report.toPay: number",
@@ -408,10 +410,26 @@ it("has a new version whenever older saves may not fit any more", () => {
     ({ guests }) => guests.some(({ doing }) => isUpset(doing)),
     { inputs: () => ({ ann: { ...NO_INPUT, moveY } }) },
   ).at(-1)!
+  // Two have made up a room as the report comes, but not emptied its bin.
+  const together = playTogether().history
+  const last = together.find(({ report }) => report === CONFIG.reportSteps - 1)!
+  const unemptied = tick(
+    quietInn,
+    {
+      ...last,
+      fixtures: Object.fromEntries(
+        Object.keys(last.fixtures).map((id) => [id, { done: true, work: 0 }]),
+      ),
+      litter: Object.fromEntries(
+        Object.keys(last.litter).map((id) => [id, { kind: "putAway" }]),
+      ),
+    },
+    {},
+  )
   const states = [
     ...[kind, angry, leaving, ...finds],
     ...[ringing, called[0], known, late, ...minded],
-    ...[askedToSkip(), ...playTogether().history],
+    ...[askedToSkip(), ...together, unemptied],
     ...[...morning, ...outing].filter((_, i) => i % 10 === 0),
     ...[morning.at(-1)!, outing.at(-1)!],
   ]
@@ -434,7 +452,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 37,
+    version: 38,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },

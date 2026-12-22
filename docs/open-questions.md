@@ -670,3 +670,13 @@ The plan is `list3.md`.
 - (4) With its own bin full, rubbish is shown the way to a room where nobody stays, or none. Default: so.
 - (4) The shelves of the closet are only marked for a towel that nobody wants. Default: so.
 - (4) The rail is the hardest to see, brass on white tiles behind a door that is seen through. Default: left as it is.
+- (5) A room is fully clean when its bed is made, its things are where they belong, nothing lies in it or its bathroom, and
+  its bin is empty. "Make up room" hangs on the door until then, and only then is a guest who comes back pleased.
+  Default: so.
+- (5) With its bag taken out to the street, a room takes one player about 43 seconds, up from 23, for the same star. Is that
+  too long? Default: no, as nobody came back before it could be done.
+- (5) A guest who moves in doesn't mind a full bin, and a room with one can be given. The report names it. Should it cost a
+  star? Default: no.
+- (5) Room 5's bin has something in it from the start, so the first report names it unless the player empties it.
+  Default: so.
+- (5) SAVE_VERSION 38, as the report is saved, and VERSION 49. Default: so.

@@ -71,13 +71,15 @@ export type CheckedOut = Readonly<{
   stars: number
 }>
 
-/** A guest room that isn't ready, and what it pays. */
-export type Undone = Readonly<{
+/** What a guest room is called. */
+export type RoomName = Readonly<{
   /** Its number. */
   room: string
   isMaster: boolean
-  price: number
 }>
+
+/** A guest room that isn't made up, and what it pays. */
+export type Undone = RoomName & Readonly<{ price: number }>
 
 /** What the report says besides numbers and reasons: its headings come first. */
 type ReportId = "title" | "toPay" | "stay" | "undone" | "ready" | "leftWithout"
@@ -232,6 +234,8 @@ type Language = Readonly<{
   checkedOut: string
   notMadeUp: string
   masterNotMadeUp: string
+  binLeft: string
+  masterBinLeft: string
   tap: Texts<Exclude<TapHint["kind"], OfThing>>
   /** The same for the master bedroom, by its number and as such. */
   tapMaster: Texts<AboutRoom>
@@ -457,6 +461,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     checkedOut: "Room {{room}} checked out: {{amount}}, {{stars}} of 5 stars",
     notMadeUp: "Room {{room}} isn't made up. It pays {{price}}.",
     masterNotMadeUp: "The master bedroom isn't made up. It pays {{price}}.",
+    binLeft: "Room {{room}}'s bin wasn't emptied.",
+    masterBinLeft: "The master bedroom's bin wasn't emptied.",
     tap: {
       talk: "Talk",
       giveKey: "Give the Room {{room}} key",
@@ -587,7 +593,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       work: "Clean and fix",
       cleanRoom: "Cleaning a room",
       cleaning:
-        "Pick things up with E and carry them where they go: the pillow back on the bed, the towels on the rail in the bathroom, rubbish in the room's bin. A full bin's bag goes out of the front door, to the big bin on the street. The place for what you have in your hands glows, or else the door towards it. Anything left on the floor where a guest sees it costs a star.",
+        "Pick things up with E and carry them where they go: the pillow back on the bed, the towels on the rail in the bathroom, rubbish in the room's bin. A room is only clean once its bin is empty too: its bag goes out of the front door, to the big bin on the street. The place for what you have in your hands glows, or else the door towards it. Anything left on the floor where a guest sees it costs a star.",
       yourName: "Your name",
       optional: "optional",
       host: "Host a game",
@@ -896,6 +902,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       "La habitación {{room}} está sin hacer. Por ella se pagan {{price}}.",
     masterNotMadeUp:
       "La habitación principal está sin hacer. Por ella se pagan {{price}}.",
+    binLeft: "Falta vaciar la papelera de la habitación {{room}}.",
+    masterBinLeft: "Falta vaciar la papelera de la habitación principal.",
     tap: {
       talk: "Hablar",
       giveKey: "Dar la llave de la habitación {{room}}",
@@ -1026,7 +1034,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       work: "Limpiar y arreglar",
       cleanRoom: "Limpiar una habitación",
       cleaning:
-        "Con E recoges las cosas y las llevas a su sitio: la almohada a la cama, las toallas al toallero del baño, la basura a la papelera de la habitación. La bolsa de una papelera llena sale por la puerta de la calle, al contenedor. El sitio de lo que llevas en las manos brilla, o si no la puerta que lleva allí. Cualquier cosa que un huésped vea tirada por el suelo cuesta una estrella.",
+        "Con E recoges las cosas y las llevas a su sitio: la almohada a la cama, las toallas al toallero del baño, la basura a la papelera de la habitación. Una habitación solo está limpia si su papelera también está vacía: la bolsa sale por la puerta de la calle, al contenedor. El sitio de lo que llevas en las manos brilla, o si no la puerta que lleva allí. Cualquier cosa que un huésped vea tirada por el suelo cuesta una estrella.",
       yourName: "Tu nombre",
       optional: "opcional",
       host: "Crear una partida",
@@ -1192,6 +1200,8 @@ export const createWords = (locale: Locale) => {
     checkedOut: (about: CheckedOut) => i18n.t("checkedOut", about),
     notMadeUp: ({ isMaster, ...about }: Undone) =>
       i18n.t(isMaster ? "masterNotMadeUp" : "notMadeUp", about),
+    binLeft: ({ isMaster, room }: RoomName) =>
+      i18n.t(isMaster ? "masterBinLeft" : "binLeft", { room }),
     tap: (hint: TapHint) => {
       if ("thing" in hint) return i18n.t(`${hint.kind}.${hint.thing}`)
       const isOfMaster = "isMaster" in hint && hint.isMaster

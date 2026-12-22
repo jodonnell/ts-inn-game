@@ -1,5 +1,5 @@
 import { expect, it } from "vitest"
-import { wrongIn } from "@/src/sim/faults"
+import { isFullyClean, wrongIn } from "@/src/sim/faults"
 import { quietInn as innWorld } from "../quietInn"
 import { createGame, type GameState } from "@/src/sim/state"
 import { middleOf } from "@/src/sim/world"
@@ -13,6 +13,10 @@ const madeUp = (litter: GameState["litter"]) => ({
   bags: game.bags,
   towels: game.towels,
 })
+
+const EMPTY = Object.fromEntries(
+  Object.keys(game.bins).map((room) => [room, 0]),
+)
 
 it("names what is wrong with a room: its bed, its floor, or both", () => {
   const inRoom1 = (done: boolean, lying: readonly string[]) =>
@@ -76,4 +80,28 @@ it("has the floor wrong where a bag lies, but not for one in hand", () => {
   const held = { ...clear, bags: { "bag-a": carried } }
   expect(wrongIn(innWorld, held, "room-3")).toBeNull()
   expect(wrongIn(innWorld, held, "room-1")).toBeNull()
+})
+
+it("is fully clean only with its bin empty too, whatever is in others", () => {
+  const clear = madeUp(lyingOnly(game.litter))
+  const isClean = (room: string, change: Partial<GameState> = {}) =>
+    isFullyClean(innWorld, { ...clear, bins: EMPTY, ...change }, room)
+  expect(isClean("room-1")).toBe(true)
+  const bins = { ...EMPTY, "room-1": 1 }
+  expect(isClean("room-1", { bins })).toBe(false)
+  expect(isClean("room-3", { bins })).toBe(true)
+  // Nor is it with anything wrong as a guest sees it
+  expect(isClean("room-1", { fixtures: game.fixtures })).toBe(false)
+  expect(isClean("room-1", { litter: game.litter })).toBe(false)
+})
+
+it("isn't fully clean while anything lies in its bathroom", () => {
+  const { bathroom } = innWorld.guestRooms["room-1"]
+  const spot = middleOf(innWorld.rooms[bathroom!].floors[0])
+  const state = {
+    ...{ ...madeUp(lyingOnly(game.litter)), bins: EMPTY },
+    bags: { "bag-a": { kind: "floor", ...spot } as const },
+  }
+  expect(isFullyClean(innWorld, state, "room-1")).toBe(false)
+  expect(isFullyClean(innWorld, state, "room-3")).toBe(true)
 })

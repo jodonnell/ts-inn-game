@@ -824,6 +824,7 @@ describe("the inn's scene", () => {
             ...{ ...state, guests: [{ ...guest, ...change }] },
             fixtures: { ...state.fixtures, [bed]: { done, work: 0 } },
             litter: { ...Object.fromEntries(others), [thing.id]: at },
+            bins: { ...state.bins, [room]: 0 },
           }),
           "ann",
         )

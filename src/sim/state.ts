@@ -413,8 +413,10 @@ export type Report = Readonly<{
   toPay: number
   /** How the guest's stay went, or null if they left without a room. */
   stay: Stay | null
-  /** The guest rooms that weren't ready for anybody, by their names. */
+  /** The guest rooms that weren't made up, by their names. */
   undone: readonly string[]
+  /** Those that only lacked an empty bin to be fully clean. */
+  binsLeft: readonly string[]
 }>
 
 /**

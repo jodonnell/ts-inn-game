@@ -2,7 +2,7 @@ import { billOf } from "./checkingOut"
 import { minutesAt, playStepAt } from "./clock"
 import { CONFIG, type Config } from "./config"
 import type { ChoiceId, LineId } from "./dialogue"
-import { isLeftUndone } from "./faults"
+import { leftUndoneIn } from "./faults"
 import type { PlayerInput } from "./input"
 import { isDripping } from "./leaks"
 import { dayOf } from "./nights"
@@ -15,12 +15,15 @@ import type { World } from "./world"
 const reportOn = (world: World, state: GameState, config: Config): Report => {
   const guest = state.guests.find(({ wasHere }) => !wasHere)
   const today = dayOf(minutesAt(playStepAt(state), config))
+  const leftWith = (what: "room" | "bin") =>
+    Object.keys(world.guestRooms).filter(
+      (room) => leftUndoneIn(world, state, room, today) === what,
+    )
   return {
     toPay: guest ? billOf(guest, config) : 0,
     stay: guest ? stayOf(guest, config) : null,
-    undone: Object.keys(world.guestRooms).filter((room) =>
-      isLeftUndone(world, state, room, today),
-    ),
+    undone: leftWith("room"),
+    binsLeft: leftWith("bin"),
   }
 }
 

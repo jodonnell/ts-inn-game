@@ -36,7 +36,7 @@ describe("the report on the morning", () => {
   it("comes a moment after the guest has settled in and the floors are clean", () => {
     expect(after(reportSteps - 1, settled()).report).toBe(reportSteps - 1)
     expect(after(reportSteps, settled()).report).toEqual({
-      ...{ ...REPORT, undone: ["room-1"] },
+      ...{ ...REPORT, undone: ["room-1"], binsLeft: [] },
     })
   })
 
@@ -86,7 +86,36 @@ describe("the report on the morning", () => {
   it("comes too once the guest was turned away, with no stay to tell of", () => {
     const gone = settled({ guests: [] })
     expect(after(reportSteps, gone).report).toEqual({
-      ...{ toPay: 0, stay: null, undone: ["room-1"] },
+      ...{ toPay: 0, stay: null, undone: ["room-1"], binsLeft: [] },
+    })
+  })
+
+  /** The master bedroom made up, and this many things in some bins. */
+  const withBins = (bins: GameState["bins"]) => {
+    const { fixtures, litter, bins: before } = settled()
+    return settled({
+      ...{ bins: { ...before, ...bins }, litter: lyingOnly(litter) },
+      fixtures: { ...fixtures, "bed-1": { done: true, work: 0 } },
+    })
+  }
+
+  it("names the rooms with only a bin that isn't empty, and is no later for it", () => {
+    const bins = { "room-1": 0, "room-2": 1, "room-3": CONFIG.binHolds }
+    expect(after(reportSteps, withBins(bins)).report).toEqual({
+      ...{ ...REPORT, undone: [], binsLeft: ["room-2", "room-3"] },
+    })
+    const none = { "room-1": 0, "room-2": 0, "room-3": 0 }
+    expect(after(reportSteps, withBins(none)).report).toEqual({
+      ...{ ...REPORT, undone: [], binsLeft: [] },
+    })
+  })
+
+  it("names a room only once that isn't made up either", () => {
+    const bins = { "room-1": 2 }
+    const { fixtures, litter } = settled()
+    const start = { ...withBins(bins), fixtures, litter }
+    expect(after(reportSteps, start).report).toMatchObject({
+      ...{ undone: ["room-1"], binsLeft: [] },
     })
   })
 
@@ -105,7 +134,7 @@ describe("the report on the morning", () => {
     settled({
       players: gameWith({ ann: { place, reads }, bob: { place: IN_LOBBY } })
         .players,
-      report: { toPay: 50, stay: null, undone: [] },
+      report: { toPay: 50, stay: null, undone: [], binsLeft: [] },
     })
 
   it("has whoever reads it stand still and do nothing else, unlike others", () => {
@@ -152,7 +181,8 @@ describe("the report on the morning", () => {
     }
     const close = { ...NO_INPUT, choice: "playOn" }
     const later = after(5 * reportSteps, { ...came, ...made }, { ann: close })
-    expect(later.report).toEqual({ ...REPORT, undone: ["room-1"] })
+    expect(later.report).toEqual(came.report)
+    expect(came.report).toMatchObject({ undone: ["room-1"] })
     expect(later.players.map(({ reads }) => reads)).toEqual([undefined, 0])
   })
 

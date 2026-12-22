@@ -29,7 +29,7 @@ beforeEach(() => {
 })
 
 const REPORT: Report = {
-  ...{ toPay: 50, undone: ["room-1"] },
+  ...{ toPay: 50, undone: ["room-1"], binsLeft: ["room-3"] },
   stay: { stars: 2, reasons: ["both", "longWait"] },
 }
 /** Ann has it open, or has closed it. */
@@ -70,6 +70,7 @@ describe("the report over the game", () => {
       "The bed wasn't made, and there was still stuff on the floor.",
       "They waited a long time.",
       ...["Left undone", "The master bedroom isn't made up. It pays 90."],
+      "Room 3's bin wasn't emptied.",
     ])
     expect(report.querySelectorAll("[data-is-given=true]")).toHaveLength(2)
     expect(report.querySelectorAll("[data-is-given]")).toHaveLength(5)
@@ -77,9 +78,16 @@ describe("the report over the game", () => {
 
   it("says so if the room was simply ready, and only names what is undone", async () => {
     const stay = { stars: 4, reasons: [] }
-    await mount(game(0, { stay, undone: [] }))
+    await mount(game(0, { stay, undone: [], binsLeft: [] }))
     expect(dialog()!.textContent).toContain("Their room was ready.")
     expect(dialog()!.textContent).not.toContain("Left undone")
+  })
+
+  it("tells of a bin too if that is all that is undone", async () => {
+    await mount(game(0, { undone: [], binsLeft: ["room-1"] }), "es")
+    expect(dialog()!.textContent).toContain(
+      "Quedó pendienteFalta vaciar la papelera de la habitación principal.",
+    )
   })
 
   it("doesn't say so of as many stars with something to tell", async () => {

@@ -466,16 +466,21 @@ export const stateOf = (
     ({ calls }) => world.phone !== undefined || calls.length === 0,
   )
 
-  const isReport = recordOf<Report>({
-    toPay: whole(0, MOST_MONEY),
-    stay: orNull(
-      recordOf<Stay>({
-        stars: whole(config.stars.least, config.stars.most),
-        reasons: setOf(isReason),
-      }),
-    ),
-    undone: setOf(isGuestRoom),
-  })
+  const isReport = where(
+    recordOf<Report>({
+      toPay: whole(0, MOST_MONEY),
+      stay: orNull(
+        recordOf<Stay>({
+          stars: whole(config.stars.least, config.stars.most),
+          reasons: setOf(isReason),
+        }),
+      ),
+      undone: setOf(isGuestRoom),
+      binsLeft: setOf(isGuestRoom),
+    }),
+    // A room is told of once.
+    ({ undone, binsLeft }) => !binsLeft.some((room) => undone.includes(room)),
+  )
   const isUntil = whole(0, config.reportSteps - 1)
 
   const isState = recordOf<GameState>({

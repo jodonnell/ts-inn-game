@@ -935,6 +935,7 @@ describe("the report", () => {
     toPay: 50,
     stay: { stars: 4, reasons: [] },
     undone: ["room-3", "room-1"],
+    binsLeft: ["room-2"],
   }
   it("is there for whoever has it open, with what is undone by its name and price", () => {
     const place = BY_GUEST
@@ -949,6 +950,7 @@ describe("the report", () => {
           { room: "3", isMaster: false, price: 50 },
           { room: "1", isMaster: true, price: 90 },
         ],
+        binsLeft: [{ room: "2", isMaster: false }],
       },
     })
     expect(hudFor(state, "bob")!.report).toBeNull()

@@ -662,6 +662,10 @@ describe.each([
       "The master bedroom isn't made up. It pays 90.",
       "Room 3 isn't made up. It pays 50.",
     ],
+    [
+      "The master bedroom's bin wasn't emptied.",
+      "Room 3's bin wasn't emptied.",
+    ],
     "Play on",
   ],
   [
@@ -693,11 +697,15 @@ describe.each([
       "La habitación principal está sin hacer. Por ella se pagan 90.",
       "La habitación 3 está sin hacer. Por ella se pagan 50.",
     ],
+    [
+      "Falta vaciar la papelera de la habitación principal.",
+      "Falta vaciar la papelera de la habitación 3.",
+    ],
     "Seguir jugando",
   ],
 ] as const)(
   "the report in %s",
-  (locale, headings, ends, reasons, stars, undone, playOn) => {
+  (locale, headings, ends, reasons, stars, undone, binsLeft, playOn) => {
     const words = createWords(locale)
 
     it("says what each part of it is, and how it ended", () => {
@@ -725,6 +733,7 @@ describe.each([
         { room: "3", isMaster: false, price: 50 },
       ]
       expect(rooms.map(words.notMadeUp)).toEqual(undone)
+      expect(rooms.map(words.binLeft)).toEqual(binsLeft)
     })
   },
 )

@@ -277,7 +277,7 @@ describe("stateOf", () => {
   )
 
   const REPORT: Report = {
-    ...{ toPay: 50, undone: ["room-1"] },
+    ...{ toPay: 50, undone: ["room-1"], binsLeft: ["room-3"] },
     stay: {
       ...{ stars: 1 },
       reasons: ["couldChoose", "both", "longWait", "disturbed", "ignored"],
@@ -289,7 +289,7 @@ describe("stateOf", () => {
   }
 
   it("takes the report, before it comes, as it is read, and where there is none", () => {
-    const none = { ...REPORT, stay: null, undone: [] }
+    const none = { ...REPORT, stay: null, undone: [], binsLeft: [] }
     for (const each of [
       reported,
       { ...reported, report: none },
@@ -767,6 +767,9 @@ describe("stateOf", () => {
     ["for one reason twice", withStay({ reasons: ["bed", "bed"] })],
     ["of a room nobody can have", withReport({ undone: ["hallway"] })],
     ["of one room twice", withReport({ undone: ["room-1", "room-1"] })],
+    ["of the bin of no guest room", withReport({ binsLeft: ["hallway"] })],
+    ["of one bin twice", withReport({ binsLeft: ["room-3", "room-3"] })],
+    ["of a room and its bin", withReport({ binsLeft: ["room-1"] })],
     ["with something else in it", withReport({ tip: 5 })],
     ["that can't be closed for too long", withReader({ reads: 15 })],
     ["that could be closed long ago", withReader({ reads: -1 })],

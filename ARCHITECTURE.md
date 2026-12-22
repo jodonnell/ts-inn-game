@@ -51,11 +51,14 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   for them.
   As they shut their door behind them, with nobody else of the room in it, they leave it to be made up
   (`makingUp.ts`): the bed, the towels and a thing or two on the floor, each in one of its places in `rooms.ts`. Only
-  what is put away can land there again. Coming back they look at it: a room with nothing left to do pleases them
+  what is put away can land there again. Coming back they look at it: a room that is fully clean pleases them
   (`madeUp`), a bed that isn't made bothers them (`notMadeUp`), each once a stay. They can sleep in a bed that isn't
   made, which is no job while somebody lies in it. What they may have left sets off no leak, and the report doesn't
-  tell of it (`isLeftUndone` in `faults.ts`). While a player is in the room or its bathroom, all of that waits
+  tell of it (`isLeftUndone` in `faults.ts`), nor of their bin. While a player is in the room or its bathroom, all of that waits
   (`leavesMess`) until they have gone. If they never do, the guest finds the room as it was, and thinks nothing of it.
+  A guest room is fully clean (`isFullyClean` in `faults.ts`) once its bed is made, its things are where they belong,
+  nothing lies on its floor or its bathroom's, and its bin is empty. The report names a room that lacks only the last.
+  Who moves in or looks for a room asks for less (`wrongIn`): neither the bin nor the bathroom.
   Who already sleeps in a room at the start is listed with that room, in `rooms.ts`.
   Whether they stay in their room (`plan`) is kept apart from what they are `doing` there: sleeping, reading their
   phone in bed, or sitting up, upset at being woken; working at the desk; upset by who walked in on them; or getting up and walking from one to the

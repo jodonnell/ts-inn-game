@@ -26,6 +26,7 @@ import type {
   CheckedOut,
   LongJob,
   OtherRoom,
+  RoomName,
   TapHint,
   TextId,
   Undone,
@@ -254,8 +255,8 @@ const checkedOutFor = (
     }))
 
 /** The report, with each room by what it is called. */
-export type ReportHud = Omit<Report, "undone"> &
-  Readonly<{ undone: readonly Undone[] }>
+export type ReportHud = Omit<Report, "undone" | "binsLeft"> &
+  Readonly<{ undone: readonly Undone[]; binsLeft: readonly RoomName[] }>
 
 const reportFor = (
   { guestRooms }: World,
@@ -266,12 +267,15 @@ const reportFor = (
   if (reads === undefined || report === null || typeof report === "number") {
     return null
   }
-  const undone = report.undone.map((room) => ({
+  const nameOf = (room: string): RoomName => ({
     room: guestRooms[room].keySlot.label,
     isMaster: room === MASTER_BEDROOM,
+  })
+  const undone = report.undone.map((room) => ({
+    ...nameOf(room),
     price: roomPrices[room],
   }))
-  return { ...report, undone }
+  return { ...report, undone, binsLeft: report.binsLeft.map(nameOf) }
 }
 
 /** Something that E would act on, which is marked where it is. */

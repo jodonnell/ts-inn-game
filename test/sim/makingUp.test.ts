@@ -14,6 +14,7 @@ import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { happinessOf, stayOf } from "@/src/sim/stays"
 import { lineSteps } from "@/src/sim/talking"
+import { tick } from "@/src/sim/tick"
 import { middleOf, roomAt, type Place } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 import { Story } from "./play"
@@ -233,6 +234,15 @@ describe("the card on the door of a guest who goes out", () => {
       expect(cardIn(state)).toBe("make up room")
   })
 
+  it("stays until their bin is empty too", () => {
+    const away = until(world, beforeOuting(), isOut(FRONT)).at(-1)!
+    const done = madeUp(away, FRONT)
+    expect(cardIn({ ...done, bins: { ...done.bins, [FRONT]: 1 } })).toBe(
+      "make up room",
+    )
+    expect(cardIn({ ...done, bins: { ...done.bins, [BACK]: 1 } })).toBeNull()
+  })
+
   it("keeps what a player has begun of a bed that wasn't made before", () => {
     const states = until(world, beforeOuting(), isOut(FRONT))
     const left = states.findIndex(
@@ -357,6 +367,54 @@ describe("a guest who comes back to their room", () => {
       expect(happinessOf(guestIn(back, FRONT))).toBe(before)
       expect(lineOf(back)).toBeUndefined()
     }
+  })
+
+  it("minds nothing either if only their bin isn't empty, whoever's rubbish it is", () => {
+    const done = madeUp(away, FRONT)
+    const back = backFrom({ ...done, bins: { ...done.bins, [FRONT]: 1 } })
+    expect(happinessOf(guestIn(back, FRONT))).toBe(before)
+    expect(lineOf(back)).toBeUndefined()
+    // Another room's bin is nothing to them.
+    const other = backFrom({ ...done, bins: { ...done.bins, [BACK]: 1 } })
+    expect(happinessOf(guestIn(other, FRONT))).toBe(before + pleases)
+  })
+
+  it("is pleased if one of two players empties it by the step they come back in", () => {
+    const { bin } = world.rooms[FRONT]
+    const done = madeUp(away, FRONT)
+    const place = { x: bin!.x - 1, y: bin!.y + bin!.height / 2 }
+    const hall = world.guestRooms[BACK].hallwayEntrance
+    const start: GameState = {
+      ...{ ...done, bins: { ...done.bins, [FRONT]: 1 } },
+      players: [
+        { id: "ann", place },
+        { id: "bob", place: hall },
+      ],
+    }
+    const states = until(world, start, isBack)
+    const isLeft = states.at(-1)!
+    expect(guestIn(isLeft, FRONT).madeUp).toBeUndefined()
+    /** What becomes of it if Ann empties it so many steps before they are in. */
+    const emptied = (early: number) => {
+      const from = states.at(-2 - early)!
+      const press = { ...NO_INPUT, interactPressed: true, interactHeld: true }
+      let state = tick(world, from, { ann: press })
+      while (!isBack(state)) state = tick(world, state, {})
+      return tick(world, state, {})
+    }
+    for (const early of [0, 1]) {
+      const after = emptied(early)
+      expect(after.bins[FRONT]).toBe(0)
+      expect(Object.keys(after.bags)).toHaveLength(1)
+      expect(guestIn(after, FRONT).madeUp).toBe(true)
+      expect(stateOf(after, world)).toBe(after)
+    }
+    // In the step after, it is too late.
+    const late = tick(world, isLeft, {
+      ann: { ...NO_INPUT, interactPressed: true, interactHeld: true },
+    })
+    expect(late.bins[FRONT]).toBe(0)
+    expect(guestIn(late, FRONT).madeUp).toBeUndefined()
   })
 
   it("has said it a little later, and goes on with their day", () => {
@@ -547,6 +605,17 @@ describe("a room to make up", () => {
   }
   const { x, y } = world.guestRooms[FRONT].guestDestination
 
+  it("is told of for what somebody left in its bathroom", () => {
+    const { rail } = world.rooms[world.guestRooms[FRONT].bathroom!]
+    const lying = { kind: "floor", ...middleOf(rail!) } as const
+    expect(undoneWith({ bags: { "bag-1": lying } })).toContain(FRONT)
+    // Their own things they may have left there themselves.
+    const { litter } = until(world, beforeOuting(), isOut(FRONT)).at(-1)!
+    const own = world.rooms[FRONT].litter.map(({ id }) => [id, lying])
+    const theirs = { ...litter, ...Object.fromEntries(own) }
+    expect(undoneWith({ litter: theirs })).not.toContain(FRONT)
+  })
+
   it("is told of for what its guest didn't leave there: a bag, a towel from the closet, or another room's thing", () => {
     const { litter } = until(world, beforeOuting(), isOut(FRONT)).at(-1)!
     const [other] = world.rooms["room-5"].litter
@@ -557,6 +626,22 @@ describe("a room to make up", () => {
     expect(undoneWith({ litter: { ...litter, [other.id]: lying } })).toContain(
       FRONT,
     )
+  })
+
+  it("isn't told of for its bin, unless its guest came today", () => {
+    const away = until(world, beforeOuting(), isOut(FRONT)).at(-1)!
+    /** The rooms whose bin is all that is left to do, with one thing in this one. */
+    const binsLeftWith = (cameOn: number) => {
+      const { litter, fixtures, bins } = madeUp(away, FRONT)
+      const state = {
+        ...{ ...withGuestIn(away, FRONT, { cameOn }), litter, fixtures },
+        ...{ bins: { ...bins, [FRONT]: 1 }, report: CONFIG.reportSteps - 1 },
+      }
+      const { report } = frozenTick(world, state, {})
+      return typeof report === "object" ? report?.binsLeft : undefined
+    }
+    expect(binsLeftWith(-1)).toEqual([])
+    expect(binsLeftWith(0)).toEqual([FRONT])
   })
 
   it("is told of all the same if its guest came today, and hasn't been out", () => {
@@ -598,7 +683,10 @@ describe("players who make up the room of who is out", () => {
     const story = whileOut([FRONT], ["ann", "bob"])
     story.play({
       ann: (me) => me.makeBed(FRONT),
-      bob: (me) => me.putAwayAllOf(FRONT),
+      *bob(me) {
+        yield* me.putAwayAllOf(FRONT)
+        yield* me.emptyBin(FRONT)
+      },
     })
     expect(reasonsIn(story.state, [FRONT])).toEqual([["madeUp"]])
   })
@@ -656,7 +744,12 @@ describe("players who make up the room of who is out", () => {
     if (!read.ok) throw new Error("It can't be read")
     expect(read.state).toEqual(story.state)
     story.state = read.state
-    story.play({ ann: (me) => me.putAwayAllOf(FRONT) })
+    story.play({
+      *ann(me) {
+        yield* me.putAwayAllOf(FRONT)
+        yield* me.emptyBin(FRONT)
+      },
+    })
     expect(reasonsIn(story.state, [FRONT])).toEqual([["madeUp"]])
   })
 

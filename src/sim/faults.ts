@@ -1,4 +1,4 @@
-import { litterIn, outOfPlaceIn } from "./litter"
+import { litterIn, outOfPlaceIn, type Lying } from "./litter"
 import type { GameState, Wrong } from "./state"
 import { isStayingOn } from "./stays"
 import type { Rect, World } from "./world"
@@ -40,25 +40,81 @@ export const wrongIn = (
   return isFloor ? "floor" : null
 }
 
+/** What lies on the floor of a guest room's bathroom. */
+const litterInBathroomOf = (world: World, state: Around, room: string) => {
+  const { bathroom } = world.guestRooms[room]
+  return bathroom ? litterIn(world, state, bathroom) : []
+}
+
 /**
- * Whether anything is wrong with a room, but for what a guest who stays there may
- * have left as they went out: its bed and its own things (see makingUp.ts). Who
- * came today hasn't been out yet, as that is decided when they wake.
+ * Whether a guest room is fully cleaned: nothing is wrong with it, nothing lies in
+ * its bathroom, and its bin is empty, if it has one. A guest who looks at a room
+ * asks for less: see `wrongIn`. There is never any mud in a guest room.
  */
-export const isLeftUndone = (
+export const isFullyClean = (
   world: World,
-  state: Around & Pick<GameState, "guests">,
+  state: Around & Pick<GameState, "bins">,
   room: string,
-  today: number,
-): boolean => {
-  const mayHaveBeenOut = state.guests.some(
+): boolean =>
+  wrongIn(world, state, room) === null &&
+  litterInBathroomOf(world, state, room).length === 0 &&
+  !(state.bins[room] > 0)
+
+type Lived = Around & Pick<GameState, "guests">
+
+/**
+ * Whether a guest who stays in a room may have been out since they came. Who came
+ * today hasn't been yet, as that is decided when they wake.
+ */
+const mayHaveBeenOut = ({ guests }: Lived, room: string, today: number) =>
+  guests.some(
     (guest) =>
       guest.room === room && isStayingOn(guest) && guest.cameOn < today,
   )
-  if (!mayHaveBeenOut) return wrongIn(world, state, room) !== null
-  const own = world.rooms[room].litter.map(({ id }) => id)
+
+/** Those of these things that don't belong to a room. */
+const strangeTo = (
+  { rooms }: World,
+  room: string,
+  things: readonly Lying[],
+): readonly Lying[] =>
+  things.filter(({ id }) => !rooms[room].litter.some((own) => own.id === id))
+
+/**
+ * Whether anything is wrong with a room, but for what a guest who stays there may
+ * have left as they went out: its bed and its own things (see makingUp.ts).
+ */
+export const isLeftUndone = (
+  world: World,
+  state: Lived,
+  room: string,
+  today: number,
+): boolean => {
+  if (!mayHaveBeenOut(state, room, today))
+    return wrongIn(world, state, room) !== null
   return (
     undoneIn(world, state, room).some(({ type }) => type !== "bed") ||
-    litterIn(world, state, room).some(({ id }) => !own.includes(id))
+    strangeTo(world, room, litterIn(world, state, room)).length > 0
   )
+}
+
+/**
+ * What the report tells of a guest room that isn't fully clean: that it isn't made
+ * up, or if that is all, that its bin isn't empty. What a guest who stays there
+ * may have left as they went out isn't told of, nor is their bin.
+ */
+export const leftUndoneIn = (
+  world: World,
+  state: Lived & Pick<GameState, "bins">,
+  room: string,
+  today: number,
+): "room" | "bin" | null => {
+  const inBathroom = litterInBathroomOf(world, state, room)
+  if (
+    isLeftUndone(world, state, room, today) ||
+    strangeTo(world, room, inBathroom).length > 0
+  )
+    return "room"
+  const isTold = !mayHaveBeenOut(state, room, today)
+  return isTold && !isFullyClean(world, state, room) ? "bin" : null
 }

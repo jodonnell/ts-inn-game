@@ -22,7 +22,7 @@ type ReportProps = Readonly<{
 
 /** How the morning went, in a window over the game. */
 export const Report = ({
-  report: { toPay, stay, undone },
+  report: { toPay, stay, undone, binsLeft },
   words,
   controls: { confirm },
 }: ReportProps) => {
@@ -67,9 +67,14 @@ export const Report = ({
           ) : (
             <dd>{words.report("leftWithout")}</dd>
           )}
-          {undone.length > 0 && <dt>{words.report("undone")}</dt>}
+          {undone.length + binsLeft.length > 0 && (
+            <dt>{words.report("undone")}</dt>
+          )}
           {undone.map((each) => (
             <dd key={each.room}>{words.notMadeUp(each)}</dd>
+          ))}
+          {binsLeft.map((each) => (
+            <dd key={each.room}>{words.binLeft(each)}</dd>
           ))}
         </dl>
         <button type="button" data-focus onClick={confirm}>

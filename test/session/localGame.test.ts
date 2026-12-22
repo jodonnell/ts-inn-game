@@ -172,7 +172,7 @@ describe("a game on this computer", () => {
 
   it("asks the controls of who has the report open to close it", () => {
     const start = createGame(innWorld, { seed: 7, players: ["ana"] })
-    const report = { toPay: 0, stay: null, undone: [] }
+    const report = { toPay: 0, stay: null, undone: [], binsLeft: [] }
     const players = [{ ...start.players[0], reads: 0 }]
     const ana = playerWho({ choice: "playOn" })
     newGame({ ana }, false, { ...start, players, report }).start()
