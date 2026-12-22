@@ -43,7 +43,7 @@ test("moves a game alone to another browser", async ({
   await press(here, "Copy the code")
   await expect(here.getByText(/^Copied/)).toBeVisible()
   const code = await here.title()
-  expect(code.length).toBeLessThan(1100)
+  expect(code.length).toBeLessThan(1200)
 
   const there = await openElsewhere()
   await press(there, BRING)

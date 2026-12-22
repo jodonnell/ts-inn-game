@@ -10,6 +10,7 @@ import {
   type PlayerInput,
 } from "@/src/sim/input"
 import { interactionsOf, type Interactions } from "@/src/sim/interaction"
+import { isDripping } from "@/src/sim/leaks"
 import { carriedBy, isRubbish, thingOf } from "@/src/sim/litter"
 import { createGame, type GameState, type Player } from "@/src/sim/state"
 import { toldTo } from "@/src/sim/talking"
@@ -157,6 +158,16 @@ export const aBin: Target = {
 /** Whether everything that lay on a floor is put away. */
 export const isAllPutAway = ({ litter }: GameState) =>
   Object.values(litter).every(({ kind }) => kind === "putAway")
+
+/** The room where water drips from the ceiling, if any does. */
+const leakingIn = ({ leaks }: GameState) =>
+  Object.keys(leaks).filter((room) => isDripping(leaks[room]))
+
+export const theLeak: Target = {
+  name: "the leak",
+  isIt: ({ hold }) => hold?.type === "leak",
+  maps: leakingIn,
+}
 
 export const someMud: Target = {
   name: "some mud",
@@ -435,6 +446,14 @@ export class Person {
       (toldTo(this.world, this.story.state, this.id)?.choices.length ?? 0) > 0
     yield* this.waitUntil("the guest asks", isAsked)
     yield* this.press(choice)
+  }
+
+  *fixLeak(): Script {
+    yield* this.goTo(theLeak)
+    yield* this.holdUntil(
+      "nothing leaks",
+      (state) => leakingIn(state).length === 0,
+    )
   }
 
   *makeBed(): Script {

@@ -326,3 +326,54 @@ it("has a key in the hand that the body doesn't hide from the camera", () => {
     expect(towardsCamera).toBeGreaterThan(-0.2)
   }
 })
+
+describe("someone whose room leaks", () => {
+  const [room, { leak, interiorEntrance, guestDestination }] = Object.entries(
+    innWorld.guestRooms,
+  ).find(([, each]) => each.leak)!
+  const { x, y, width, height } = leak!.puddle
+  const middle = { x: x + width / 2, y: y + height / 2 }
+  const near = innWorld.guestRooms[room].hallwayEntrance
+  const far = at("lobby", 8, 10)
+  const withGuest = (change: Partial<Guest>): GameState => ({
+    ...withPlayers(far, near),
+    guests: [
+      { ...guest, plan: "stay", room, place: interiorEntrance, ...change },
+    ],
+  })
+  const deedIn = (state: GameState) => deed(state, "guest", guest.id)
+
+  it("calls whoever is nearest from their door", () => {
+    const says = { line: "leak", since: 0 } as const
+    const state = withGuest({ doing: "atDoor", says })
+    expect(deedIn(state)).toMatchObject({ pose: "dismay", towards: near })
+    // Nobody is seen there whose window is gone.
+    const [ann, bob] = state.players
+    const players = [ann, { ...bob, away: true as const }]
+    expect(deedIn({ ...state, players }).towards).toEqual(far)
+    expect(deedIn({ ...state, players: [] }).towards).toBeNull()
+  })
+
+  it("is cross about the water, until it is fixed", () => {
+    const standing = { doing: "standsBy", place: guestDestination } as const
+    expect(deedIn(withGuest(standing))).toMatchObject({
+      ...{ pose: "cross", towards: middle },
+    })
+    const says = { line: "leakFixed", since: 0 } as const
+    expect(deedIn(withGuest({ ...standing, says }))).toMatchObject({
+      ...{ pose: "relief", towards: near },
+    })
+  })
+
+  it("has a player mop it up", () => {
+    const place = { x: middle.x, y: y + height + CONFIG.playerHalfSize + 100 }
+    const state = {
+      ...started,
+      leaks: { [room]: { work: 1 } },
+      players: [{ id: "ann", place, workIn: 0 }],
+    }
+    expect(deed(state, "player", "ann")).toMatchObject({
+      ...{ pose: "scrub", towards: middle, job: middle },
+    })
+  })
+})

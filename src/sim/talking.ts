@@ -635,11 +635,12 @@ export const heardAt = (
   doors: Readonly<Record<string, boolean>>,
   listener: Place,
   speaker: Place,
-  { earshot, shoutEarshot, unitsPerTile }: Config,
+  { earshot, shoutEarshot, alarmEarshot, unitsPerTile }: Config,
   line?: LineId,
 ): number => {
   const isShouted = line !== undefined && DIALOGUE[line].isShouted
-  const { allTiles, noneTiles } = isShouted ? shoutEarshot : earshot
+  const { allTiles, noneTiles } =
+    isShouted === "alarm" ? alarmEarshot : isShouted ? shoutEarshot : earshot
   const room = findRoom(world, listener)
   const theirs = findRoom(world, speaker)
   if (room === undefined || theirs === undefined) return 0

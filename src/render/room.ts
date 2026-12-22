@@ -7,7 +7,8 @@ import {
   type Object3D,
 } from "three"
 import { CONFIG, type Config } from "@/src/sim/config"
-import type { Floor, RoomMap } from "@/src/sim/world"
+import { isWithin } from "@/src/sim/reach"
+import type { Floor, Point, RoomMap } from "@/src/sim/world"
 import { areaOf, around, inset, overlap } from "./areas"
 import { FURNITURE } from "./furniture"
 import { hangingShapes } from "./hangings"
@@ -63,6 +64,11 @@ const FLOORS: Readonly<
   lobby: { pattern: "parquet", color: 0xc98a50 },
   street: { pattern: "cobbles", color: 0x9c968d },
 }
+
+/** What the floor of a room looks like at a point of it. */
+export const patternAt = ({ floors }: RoomMap, point: Point): Pattern =>
+  FLOORS[(floors.find((floor) => isWithin(point, floor)) ?? floors[0]).kind]
+    .pattern
 
 const floorShape = (floor: Floor, config: Config) => {
   const { pattern, color } = FLOORS[floor.kind]

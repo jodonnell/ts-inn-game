@@ -5,12 +5,12 @@ import { stepsIn } from "@/src/sim/clock"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { NO_INPUT, type Inputs, type PlayerInput } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
-import { innPlan } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { happinessOf } from "@/src/sim/stays"
 import { heardAt } from "@/src/sim/talking"
 import { tick } from "@/src/sim/tick"
 import { buildWorld, roomAt, type Place, type Sleeper } from "@/src/sim/world"
+import { dryInnPlan } from "../dryInn"
 
 const [ONE, TWO, WALK_IN] = ["room-1", "room-3", "room-5"]
 const someone: Sleeper = { personality: "ordinary", checksOut: 1 }
@@ -20,9 +20,9 @@ const SLEEPERS: Readonly<Record<string, readonly Sleeper[]>> = {
 }
 /** The inn with one asleep in a room, and two in one bed in another. */
 const world = buildWorld({
-  ...innPlan,
+  ...dryInnPlan,
   guestRooms: Object.fromEntries(
-    Object.entries(innPlan.guestRooms).map(([name, room]) => [
+    Object.entries(dryInnPlan.guestRooms).map(([name, room]) => [
       name,
       { ...room, sleepers: SLEEPERS[name] ?? [] },
     ]),

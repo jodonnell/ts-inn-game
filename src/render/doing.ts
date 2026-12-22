@@ -93,6 +93,18 @@ const TAKEN: Partial<Record<LineId, PoseName>> = {
   settledIn: "relief",
 }
 
+/** Where the nearest player is who is there. */
+const nearestTo = (from: Point, players: readonly Player[]): Point | null => {
+  const [nearest] = players
+    .filter(({ away }) => !away)
+    .map(({ place }) => ({
+      place,
+      far: Math.hypot(place.x - from.x, place.y - from.y),
+    }))
+    .toSorted((one, other) => one.far - other.far)
+  return nearest?.place ?? null
+}
+
 const doneByGuest = (
   world: World,
   state: GameState,
@@ -100,7 +112,7 @@ const doneByGuest = (
   config: Config,
 ): Doing => {
   const { players } = state
-  const { id, plan, room, wet, looked, place } = guest
+  const { id, plan, room, wet, looked, place, doing, says } = guest
   const host = players.find(({ talk }) => talk?.guest === id)
   if (host?.talk) {
     const pose = TAKEN[host.talk.line] ?? "talk"
@@ -119,6 +131,14 @@ const doneByGuest = (
       ...{ ...STANDING, pose: "dismay" },
       towards: fault ? middleOf(fault) : null,
     }
+  }
+  if (doing === "atDoor" || says?.line === "leakFixed") {
+    const pose = doing === "atDoor" ? "dismay" : "relief"
+    return { ...STANDING, pose, towards: nearestTo(place, players) }
+  }
+  const leak = room === null ? undefined : world.guestRooms[room].leak
+  if (doing === "standsBy" && leak) {
+    return { ...STANDING, pose: "cross", towards: middleOf(leak.puddle) }
   }
   return STANDING
 }

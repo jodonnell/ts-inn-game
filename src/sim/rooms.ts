@@ -729,6 +729,9 @@ export const innPlan: InnPlan = {
       keySlot: { ...box(6.2, 3.5, 0.5, 0.5), room: "lobby", label: "3" },
       bathroom: "room-3-bathroom",
       sleepers: [{ personality: "hurried", checksOut: 1 }],
+      // Past the foot of the bed and the rug: off the ways between the bed, the
+      // desk and the door
+      leak: { puddle: box(12, 12.5, 1.8, 1.1), before: "room-5" },
     },
     "room-4": {
       hallwayEntrance: { room: "hallway", marker: "room-4-door" },

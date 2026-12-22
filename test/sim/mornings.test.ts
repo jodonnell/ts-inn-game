@@ -6,11 +6,11 @@ import { minutesAt, playStepAt, stepsIn } from "@/src/sim/clock"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { NO_INPUT, type Inputs, type PlayerInput } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
-import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { happinessOf } from "@/src/sim/stays"
 import { tick } from "@/src/sim/tick"
 import { roomAt } from "@/src/sim/world"
+import { dryInn as world } from "../dryInn"
 
 const HOUR = 60
 const DAY = 24 * HOUR

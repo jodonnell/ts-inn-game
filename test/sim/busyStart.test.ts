@@ -4,6 +4,7 @@ import { minutesAt } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { wrongIn } from "@/src/sim/faults"
 import { NO_INPUT } from "@/src/sim/input"
+import { isDripping } from "@/src/sim/leaks"
 import { carriedBy } from "@/src/sim/litter"
 import { innWorld } from "@/src/sim/rooms"
 import { middleOf, roomAt, type Point, type Rect } from "@/src/sim/world"
@@ -11,7 +12,14 @@ import { createGame, type GameState } from "@/src/sim/state"
 import { stayOf } from "@/src/sim/stays"
 import { toldTo } from "@/src/sim/talking"
 import { tick } from "@/src/sim/tick"
-import { hookOf, isAllPutAway, Story, type Person, type Script } from "./play"
+import {
+  doorTo,
+  hookOf,
+  isAllPutAway,
+  Story,
+  type Person,
+  type Script,
+} from "./play"
 
 const { guestRooms, rooms } = innWorld
 const start = createGame(innWorld, { seed: 1, players: ["ann"] })
@@ -32,6 +40,9 @@ const sleepersOf = (state: GameState, room: string) =>
   state.guests.filter(
     (guest) => guest.wasHere && isAsleep(guest) && guest.room === room,
   )
+/** Who was asleep there as the game started, awake or not. */
+const sleepersIn = (state: GameState, room: string) =>
+  state.guests.filter((guest) => guest.wasHere && guest.room === room)
 const walkIn = ({ guests }: GameState) =>
   guests.find(({ id }) => id === WALK_IN)!
 
@@ -160,6 +171,15 @@ function* giveTheKey(me: Person): Script {
   yield* me.meetTheGuest()
   yield* me.hearOut("assigned")
 }
+/** The one that leaks as somebody is about to go into the last. */
+const LEAKING = Object.keys(guestRooms).find((room) => guestRooms[room].leak)!
+const isShoutedAbout = ({ leaks }: GameState) => isDripping(leaks[LEAKING])
+/** Goes to the door of the last room, where they hear of the leak, and fixes it. */
+function* seeToTheLeak(me: Person): Script {
+  yield* me.goTo(doorTo(LAST))
+  yield* me.waitUntil("there is a leak", isShoutedAbout)
+  yield* me.fixLeak()
+}
 const isIn =
   (plan: string) =>
   (state: GameState): boolean =>
@@ -173,11 +193,12 @@ describe("the first guest", () => {
     expect(told.choices).toEqual(["offerRoom5", "noRoomTonight"])
   })
 
-  it("settles in once one player has cleaned it, without a long wait", () => {
+  it("settles in once one player has cleaned it, without a long wait, and fixed the leak first", () => {
     const story = new Story(["ann"], innWorld)
     story.play({
       *ann(me) {
         yield* promise(me)
+        yield* seeToTheLeak(me)
         yield* me.goThroughDoorTo(LAST)
         yield* me.makeUpRoom()
         yield* giveTheKey(me)
@@ -211,6 +232,8 @@ describe("the first guest", () => {
         yield* think()
         yield* me.goThroughDoorTo("hallway")
         yield* think()
+        yield* seeToTheLeak(me)
+        yield* think()
         yield* me.goThroughDoorTo(LAST)
         yield* think()
         yield* me.makeBed()
@@ -226,6 +249,36 @@ describe("the first guest", () => {
       },
     })
     expect(stayOf(walkIn(story.state))?.reasons).toEqual([])
+    const [guest] = sleepersIn(story.state, LEAKING)
+    expect(stayOf(guest)?.reasons).toEqual([])
+  })
+
+  it("settles in while a friend sees to the leak in another room", () => {
+    const story = new Story(["ann", "bob"], innWorld)
+    story.play({
+      *ann(me) {
+        yield* promise(me)
+        yield* me.goThroughDoorTo(LAST)
+        yield* me.makeUpRoom()
+        yield* giveTheKey(me)
+        yield* me.waitUntil("the guest has settled in", isIn("stay"))
+      },
+      *bob(me) {
+        yield* me.waitUntil("there is a leak", isShoutedAbout)
+        yield* me.fixLeak()
+      },
+    })
+    // They were at it at the same time, each in their room.
+    const isApart = ({ players: [ann, bob] }: GameState) =>
+      roomAt(innWorld, ann.place) === LAST &&
+      roomAt(innWorld, bob.place) === LEAKING &&
+      bob.workIn !== undefined
+    expect(story.history.some(isApart)).toBe(true)
+    expect(stayOf(walkIn(story.state))?.reasons).toEqual([])
+    const [guest] = sleepersIn(story.state, LEAKING)
+    expect(guest.leaked).toBeGreaterThan(0)
+    expect(stayOf(guest)?.reasons).toEqual([])
+    expect(story.state.leaks[LEAKING]).toBe("fixed")
   })
 
   it("comes back if it isn't clean, and can only wait for it", () => {

@@ -11,6 +11,7 @@ describe("the dialogue", () => {
       ...["needsRoomImpatient", "needsRoomAngry"],
       ...["callsOut", "callsOutAngry", "givesUp"],
       ...["getOut", "getOutAgain", "stillThere"],
+      ...["leak", "leakFixed"],
     ]
     const answers = Object.values(DIALOGUE).flatMap(({ choices }) =>
       choices.map(({ next }) => next),

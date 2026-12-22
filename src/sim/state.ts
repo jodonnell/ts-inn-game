@@ -69,6 +69,13 @@ export type Mud = Rect &
 export type KeyHolder =
   "rack" | Readonly<{ kind: "player" | "guest"; id: string }>
 
+/**
+ * A leak in the ceiling of a guest room: how many steps of work it has had while
+ * it drips. It drips from when its guest has first shouted about it, once in a
+ * game, until it is fixed for good.
+ */
+export type LeakState = "notYet" | Readonly<{ work: number }> | "fixed"
+
 /** Who has the key of each guest room, by the room's name. */
 export type Keys = Readonly<Record<string, KeyHolder>>
 
@@ -92,8 +99,11 @@ export type Bag = Exclude<Whereabouts, Readonly<{ kind: "putAway" }>>
 /** What is wrong with a room that isn't ready: its bed, its floor, or both. */
 export type Wrong = "bed" | "floor" | "both"
 
-/** Where a guest who is up is on their way to in their room. */
-export type Errand = "toBed" | "toDesk"
+/**
+ * Where a guest who is up is on their way to in their room. At the door they
+ * wait, to shout about a leak: see leaks.ts.
+ */
+export type Errand = "toBed" | "toDesk" | "toDoor"
 
 /**
  * Someone who gets up from their bed or the chair at their desk: for how many
@@ -109,12 +119,15 @@ export type Rising = Readonly<{
  * What a guest does in their room. In bed they sleep, or read their phone. Or
  * they sit up, upset at being woken: for how many steps no player has been in
  * their room, after enough of which they do either again. At the desk they work.
- * In between they get up and walk.
+ * In between they get up and walk. While their room leaks they go out into its
+ * open door and shout, and then back in, to stand by until it is fixed.
  */
 export type Doing =
   | "sleeping"
   | "reading"
   | "working"
+  | "atDoor"
+  | "standsBy"
   | Errand
   | Rising
   | Readonly<{ upset: number }>
@@ -150,8 +163,9 @@ export type Guest = Readonly<{
   doing?: Doing
   /**
    * Until when a guest who is awake goes on with what they do, in minutes since
-   * the game's first midnight: see days.ts. It is missing while they sleep, and
-   * until they have been awake in bed.
+   * the game's first midnight: see days.ts. Behind their door, it is until when
+   * they wait to shout about a leak. It is missing while they sleep, and until
+   * they have been awake in bed.
    */
   busyUntil?: number
   /**
@@ -210,7 +224,8 @@ export type Guest = Readonly<{
   /**
    * What they say with nobody talking to them, and since when: the step of the
    * first state with it. One who is impatient calls out, and one who gives up
-   * says so. One who was woken shouts, until they are calm again. It is missing
+   * says so. One who was woken shouts, until they are calm again, and so does
+   * one whose room leaks, until somebody comes. It is missing
    * before that, and once somebody talks to them.
    */
   says?: Readonly<{ line: LineId; since: number }>
@@ -229,6 +244,12 @@ export type Guest = Readonly<{
    * until they have.
    */
   sawBag?: true
+  /**
+   * How many steps the ceiling of their room has leaked, from their first shout
+   * about it until it was fixed, or until it costs them no more. It is missing if
+   * it hasn't.
+   */
+  leaked?: number
   /**
    * The door they are going through, from one room to the next: from in front
    * of it on one side to in front of it on the other. `shut` is whether they
@@ -271,6 +292,8 @@ export type GameState = Readonly<{
   players: readonly Player[]
   /** Every fixture of every room, by its id. */
   fixtures: Readonly<Record<string, FixtureState>>
+  /** The leak of every guest room that has one, by the room's name. */
+  leaks: Readonly<Record<string, LeakState>>
   /** Where each thing is that lay on a floor at first, by its id. */
   litter: Readonly<Record<string, Whereabouts>>
   /**
@@ -340,6 +363,11 @@ export const createGame = (
           id,
           { done: startsDone, work: 0 },
         ]),
+      ),
+    ),
+    leaks: Object.fromEntries(
+      Object.entries(world.guestRooms).flatMap(([room, { leak }]) =>
+        leak ? [[room, "notYet"]] : [],
       ),
     ),
     litter: Object.fromEntries(

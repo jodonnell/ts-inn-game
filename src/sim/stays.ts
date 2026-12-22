@@ -1,3 +1,4 @@
+import { stepsIn } from "./clock"
 import { CONFIG, type Config } from "./config"
 import { DIALOGUE } from "./dialogue"
 import type { Guest, Wrong } from "./state"
@@ -15,6 +16,7 @@ export type Reason =
   | "woken"
   | "ignored"
   | "sawBag"
+  | "leak"
 
 /** How a guest's stay went. The reasons always come in the same order. */
 export type Stay = Readonly<{ stars: number; reasons: readonly Reason[] }>
@@ -23,10 +25,13 @@ export type Stay = Readonly<{ stars: number; reasons: readonly Reason[] }>
  * All that has pleased or bothered a guest so far, in the order it is told, and
  * by how much it moved their happiness. This is the one list of what does.
  */
-const causesOf = (
-  { room, asked, wrong, waited, disturbed, woken = 0, ignored, sawBag }: Guest,
-  { longWaitSteps, stars }: Config,
-) => {
+const causesOf = (guest: Guest, config: Config) => {
+  const { room, asked, wrong, waited, disturbed, ignored, sawBag } = guest
+  const { woken = 0, leaked = 0 } = guest
+  const { longWaitSteps, stars, leak } = config
+  const leakCosts = [leak.costsAfter, leak.costsMoreAfter].filter(
+    (minutes) => leaked >= stepsIn(minutes, config),
+  ).length
   // Every guest who may choose says this line, so it needn't be kept for each.
   const hasChosen = asked && room === DIALOGUE.choosesMaster.chooses
   const causes: readonly (readonly [Reason | false | null, number])[] = [
@@ -38,6 +43,7 @@ const causesOf = (
     [woken > 0 && "woken", woken * stars.woken],
     [ignored === true && "ignored", stars.ignored],
     [sawBag === true && "sawBag", stars.sawBag],
+    [leakCosts > 0 && "leak", leakCosts * stars.leak],
   ]
   return causes.flatMap(([reason, change]) =>
     reason ? [{ reason, change }] : [],

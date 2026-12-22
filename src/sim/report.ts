@@ -2,6 +2,7 @@ import { CONFIG, type Config } from "./config"
 import type { ChoiceId, LineId } from "./dialogue"
 import { wrongIn } from "./faults"
 import type { PlayerInput } from "./input"
+import { isDripping } from "./leaks"
 import type { GameState, Player, Report } from "./state"
 import { stayOf } from "./stays"
 import { toldTo } from "./talking"
@@ -53,8 +54,9 @@ export const stepReader = (player: Player, { choice }: PlayerInput): Player => {
  * Whether all is done, with every guest in their room for good, and nobody is in the middle of anything: of talking, or of
  * holding E.
  */
-const isQuiet = ({ guests, mud, players }: GameState) =>
+const isQuiet = ({ guests, mud, leaks, players }: GameState) =>
   guests.every(({ plan }) => plan === "stay") &&
+  !Object.values(leaks).some(isDripping) &&
   mud.length === 0 &&
   players.every(
     ({ talk, workIn }) => talk === undefined && workIn === undefined,

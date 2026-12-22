@@ -39,6 +39,10 @@ export type LineId =
   | "getOutAgain"
   /** And by one who is still awake, as somebody is still there. */
   | "stillThere"
+  /** Shouted from their door by one whose room leaks: see leaks.ts. */
+  | "leak"
+  /** And said once it is fixed. */
+  | "leakFixed"
 
 /** Something a player can answer. */
 export type ChoiceId =
@@ -75,8 +79,11 @@ export type Line = Readonly<{
   outcome?: "turnAway" | "letChoose" | "sendBack"
   /** The room they choose by saying it, by the name of its map. */
   chooses?: string
-  /** It is heard from further away: see `heardAt` in talking.ts. */
-  isShouted?: true
+  /**
+   * It is heard from further away, and an alarm from further yet: see `heardAt`
+   * in talking.ts.
+   */
+  isShouted?: true | "alarm"
 }>
 
 /** The guest room that is called so, by the name of its map. */
@@ -124,6 +131,8 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   getOut: { choices: [], isShouted: true },
   getOutAgain: { choices: [], isShouted: true },
   stillThere: { choices: [], isShouted: true },
+  leak: { choices: [], isShouted: "alarm" },
+  leakFixed: { choices: [] },
 }
 
 /**
@@ -161,4 +170,6 @@ export const SENTENCE_LENGTHS: Readonly<
   getOut: [24],
   getOutAgain: [19],
   stillThere: [20],
+  leak: [33],
+  leakFixed: [8, 10],
 }

@@ -38,8 +38,8 @@ describe.each(LOCALES)("the words in %s", (locale) => {
       ...lineIds.map((id) => words.line(id, ABOUT)),
       ...choiceIds.map((id) => words.choice(id, OTHER)),
     ]
-    expect(all).toHaveLength(31)
-    expect(new Set(all).size).toBe(31)
+    expect(all).toHaveLength(33)
+    expect(new Set(all).size).toBe(33)
     // A missing one would show its key.
     for (const text of all) expect(text).toMatch(/^\S.+[.?!]$/)
   })
@@ -393,13 +393,15 @@ describe("the words of hints", () => {
   })
 
   it("say what holding does, how it goes, and what is left", () => {
-    const jobs = ["mud", "bed", "coffee"] as const
+    const jobs = ["mud", "bed", "coffee", "leak"] as const
     expect([en.hold(), es.hold()]).toEqual(["Hold", "Mantén"])
     expect(jobs.map(en.job)).toEqual([
       ...["Clean up the mud", "Make the bed", "Refill the coffee machine"],
+      "Fix the leak",
     ])
     expect(jobs.map(en.working)).toEqual([
       ...["Cleaning up", "Making the bed", "Refilling the coffee machine"],
+      "Fixing the leak",
     ])
     expect(en.unfinished()).toBe("Unfinished")
   })
@@ -467,7 +469,7 @@ it("has every word in both languages, none of them the same", () => {
       ...FRIEND_IDS.map((id) => words.friend(id, "Ana")),
       words.away(),
       words.text("sick"),
-      ...(["mud", "bed", "coffee"] as const).flatMap((job) => [
+      ...(["mud", "bed", "coffee", "leak"] as const).flatMap((job) => [
         words.job(job),
         words.working(job),
       ]),
@@ -552,6 +554,7 @@ describe.each([
       "Noise in their room woke them up.",
       "You walked off while they were talking to you.",
       "They saw a bag of rubbish.",
+      "The ceiling of their room leaked.",
     ],
     ["2 out of 5 stars", "1 out of 5 stars"],
     [
@@ -579,6 +582,7 @@ describe.each([
       "Le despertó el ruido en su habitación.",
       "Te fuiste mientras te estaba hablando.",
       "Vio una bolsa de basura.",
+      "Había una gotera en su habitación.",
     ],
     ["2 de 5 estrellas", "1 de 5 estrellas"],
     [
@@ -605,6 +609,7 @@ describe.each([
       const all = [
         ...["couldChoose", "bed", "floor", "both"],
         ...["longWait", "disturbed", "woken", "ignored", "sawBag"],
+        "leak",
       ] as const
       expect(all.map(words.reason)).toEqual(reasons)
       expect([2, 1].map(words.stars)).toEqual(stars)

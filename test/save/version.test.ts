@@ -54,7 +54,7 @@ const numbers = () => {
   const { playerHalfSize, mudEvery, mudWorkSteps, mudPatch } = CONFIG
   const { longWaitSteps, reportSteps, closeSteps, answerSteps } = CONFIG
   const { replySteps, personalities, running, backToSleepMinutes } = CONFIG
-  const { riseSteps } = CONFIG
+  const { riseSteps, leak } = CONFIG
   const patience = Object.entries(personalities).map(([id, each]) => [
     id,
     each.patience,
@@ -65,6 +65,7 @@ const numbers = () => {
     ...{ reportSteps, closeSteps, answerSteps, replySteps },
     ...{ backToSleepMinutes, riseSteps },
     patience: Object.fromEntries(patience) as unknown,
+    ...{ leakWorkSteps: leak.workSteps, leakCostsMore: leak.costsMoreAfter },
     ...{ runningSteps: running.steps, puffSteps: running.puffSteps },
   }
 }
@@ -155,6 +156,7 @@ const SHAPE = [
   "keys.room-4.kind: string",
   "keys.room-4: string",
   "keys.room-5: string",
+  "leaks.room-3: string",
   "litter.bottle-1.kind: string",
   "litter.bottle-1.room: string",
   "litter.bottle-1.x: number",
@@ -227,7 +229,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 25,
+    version: 26,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -248,6 +250,8 @@ it("has a new version whenever older saves may not fit any more", () => {
       "getOutAgain",
       "givesUp",
       "isBetter",
+      "leak",
+      "leakFixed",
       "needsRoom",
       "needsRoomAgain",
       "needsRoomAngry",
@@ -267,7 +271,8 @@ it("has a new version whenever older saves may not fit any more", () => {
       backToSleepMinutes: 10,
       closeSteps: 14,
       inspectSteps: 72,
-      longWaitSteps: 1800,
+      ...{ leakWorkSteps: 100, leakCostsMore: 150 },
+      longWaitSteps: 2400,
       mudEvery: 4000,
       mudPatch: { height: 1200, width: 2400, x: -1200, y: -800 },
       mudWorkSteps: 40,

@@ -12,6 +12,7 @@ import {
 import { clockAt, minuteOfDayAt, playStepAt } from "@/src/sim/clock"
 import { isAsleep, spotInBed, wayToDesk } from "@/src/sim/beds"
 import { CONFIG } from "@/src/sim/config"
+import { isDripping, isUpForLeak } from "@/src/sim/leaks"
 import { sceneStrikes } from "@/src/sim/scene"
 import type { GameState, KeyHolder, Whereabouts } from "@/src/sim/state"
 import { stormStrengthAt, strikesOf } from "@/src/sim/storm"
@@ -47,7 +48,7 @@ import { bagShape, litterShape, rubbishIn } from "./litter"
 import { openingAt } from "./opening"
 import { openLaptop, phoneInHand, screenShapes } from "./ornaments"
 import type { Quality } from "./quality"
-import { buildRoom, showDoors, standingDoors } from "./room"
+import { buildRoom, patternAt, showDoors, standingDoors } from "./room"
 import { createSeeThrough, type Spot } from "./seeThrough"
 import { createSwings } from "./swinging"
 import { join } from "./shapes"
@@ -61,6 +62,7 @@ import {
   doNotDisturbSign,
   doorName,
   doorSigns,
+  drop,
   KEY_COLORS,
   keyRack,
   keyShape,
@@ -68,6 +70,7 @@ import {
   mop,
   mopHandle,
   mudPatch,
+  puddle,
 } from "./things"
 import { buildWallThings } from "./wallThings"
 import { doorPlaces, isOnShared, sharedWalls } from "./walls"
@@ -114,6 +117,13 @@ const HEAD = { height: 0.8, reach: 0.3 }
 const IN_QUILT = ["asleep", "sittingUp", null] as const
 type InQuilt = NonNullable<(typeof IN_QUILT)[number]>
 const quiltName = (both: readonly (InQuilt | null)[]) => both.join()
+
+/** Of a drop from a ceiling: how high it falls from and to, in tiles. */
+const FALL = { from: 2.1, to: 0.1 }
+/** It falls in this last share of the time from one to the next. */
+const FALLING = 0.35
+/** How much smaller a puddle is once it is all but dry. */
+const DRIES_BY = 0.7
 
 /** How far the middle of a laptop is ahead of the hips of who works at it. */
 const LAPTOP_AHEAD = 0.4
@@ -448,6 +458,43 @@ export const createInnScene = (
         ({ id, room }) => room === map && crowd.isWorking(id),
       )
     })
+  }
+
+  /** The leak of each guest room that has one, while it drips. */
+  const dropShape = drop()
+  const leaks = Object.entries(world.guestRooms).flatMap(([map, { leak }]) => {
+    if (!leak) return []
+    const { width, depth } = areaOf(leak.puddle, config)
+    const around = { x: -width / 2, z: -depth / 2, width, depth }
+    const middle = middleOf(leak.puddle)
+    const own = materialOf(map)
+    const water = meshOf(
+      puddle(around, patternAt(world.rooms[map], middle)),
+      ...([`${map}: puddle`, own] as const),
+    )
+    const falling = meshOf(dropShape, `${map}: drop`, own)
+    for (const mesh of [water, falling]) {
+      // The drop's would look like mud.
+      mesh.castShadow = false
+      mesh.position.copy(toSpace(middle, 0, config))
+      rooms.get(map)!.add(mesh)
+    }
+    return [{ map, water, falling }]
+  })
+  /** A drop lands as each `dripSteps` are over, when it is heard. */
+  const showLeaks = ({ current, alpha }: Frame, isCalm: boolean) => {
+    const { dripSteps, workSteps } = config.leak
+    const share = ((current.step + alpha) / dripSteps) % 1
+    const fallen = isCalm ? 0.7 : (share - 1 + FALLING) / FALLING
+    for (const { map, water, falling } of leaks) {
+      const state = current.leaks[map]
+      water.visible = isDripping(state)
+      falling.visible = isDripping(state) && fallen >= 0
+      if (!isDripping(state)) continue
+      const size = 1 - (DRIES_BY * state.work) / workSteps
+      water.scale.set(size, 1, size)
+      falling.position.y = FALL.from + (FALL.to - FALL.from) * fallen ** 2
+    }
   }
 
   /** What is in each bin, drawn by how much there is, by its room's light. */
@@ -900,11 +947,13 @@ export const createInnScene = (
       crowd.show(frame, playerId, shown, reducedMotion)
       // After the crowd, as it knows who has lain down
       fixtures.forEach((showFixture) => showFixture(current))
+      showLeaks(frame, reducedMotion)
       showKeys(frame, map)
       showThings(current, shown, map)
       for (const [room, card] of cards) {
         card.visible = current.guests.some(
-          ({ plan, room: own }) => plan === "stay" && own === room,
+          ({ plan, room: own, doing }) =>
+            plan === "stay" && own === room && !isUpForLeak(doing),
         )
       }
       const before = previous.players.find(({ id }) => id === playerId)

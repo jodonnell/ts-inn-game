@@ -7,6 +7,7 @@ import { inputOf, type Inputs, type PlayerInput } from "./input"
 import { interactionsOf } from "./interaction"
 import { stepJobs } from "./jobs"
 import { tapKey, withoutKeyOf, type KeyTap } from "./keys"
+import { stepLeaks } from "./leaks"
 import {
   dumpBag,
   tapLitter,
@@ -215,12 +216,19 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
   const sleepers = stepSleepers(world, state, settled, config)
   const { step, playFrom } = state
   const days = stepDays(world, { step, playFrom, ...sleepers }, config)
-  const around = { ...settled, ...jobs, ...days, step, playFrom }
+  const { fixtures, leaks } = jobs
+  const { guests: up, ...leaking } = stepLeaks(
+    world,
+    { ...settled, step, playFrom, fixtures, leaks, guests: days.guests },
+    config,
+  )
+  const around = { ...settled, ...jobs, ...leaking, guests: up, step, playFrom }
   const guests = stepGuests(world, around, config)
   const next = {
     ...state,
     ...settled,
     ...jobs,
+    leaks: leaking.leaks,
     ...guests,
     random: days.random,
     guests: disturbGuests(world, state.players, settled.players, guests.guests),

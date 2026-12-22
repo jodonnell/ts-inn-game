@@ -1,9 +1,12 @@
-import { isAtDesk, wayToDesk } from "./beds"
+import { isAtDesk, isRising as getsUp, wayToDesk } from "./beds"
 import { MINUTES_PER_DAY, stepsIn } from "./clock"
 import { CONFIG, type Config } from "./config"
 import { DIALOGUE, type ChoiceId, type LineId } from "./dialogue"
-import { patienceOf } from "./personalities"
+import { leakIdOf } from "./jobs"
+import { doorOf, isUpForLeak } from "./leaks"
 import { bagIdOf } from "./litter"
+import { patienceOf } from "./personalities"
+import { isWithin } from "./reach"
 import type {
   Bag,
   Doing,
@@ -12,6 +15,7 @@ import type {
   GameState,
   Guest,
   KeyHolder,
+  LeakState,
   Mud,
   Night,
   Payment,
@@ -135,6 +139,7 @@ const isReason = keyOf<Reason>({
     woken: 0,
     ignored: 0,
     sawBag: 0,
+    leak: 0,
   },
 })
 
@@ -210,7 +215,7 @@ export const stateOf = (
   const isUpset = recordOf<Exclude<Doing, string | Rising>>({
     upset: whole(0, stepsIn(config.backToSleepMinutes, config) - 1),
   })
-  const isErrand = keyOf<Errand>({ toBed: 0, toDesk: 0 })
+  const isErrand = keyOf<Errand>({ toBed: 0, toDesk: 0, toDoor: 0 })
   const isRising = recordOf<Rising>({
     rises: whole(0, config.riseSteps - 1),
     from: keyOf({ bed: 0, desk: 0 }),
@@ -218,6 +223,7 @@ export const stateOf = (
   })
   const isDoingSimply = keyOf<Extract<Doing, string>>({
     ...{ sleeping: 0, reading: 0, working: 0, toBed: 0, toDesk: 0 },
+    ...{ toDoor: 0, atDoor: 0, standsBy: 0 },
   })
   const isDoing: Is<Doing> = (data) =>
     isDoingSimply(data) || isUpset(data) || isRising(data)
@@ -257,6 +263,7 @@ export const stateOf = (
     disturbed: maybe(isTrue),
     ignored: maybe(isTrue),
     sawBag: maybe(isTrue),
+    leaked: maybe(whole(0, stepsIn(config.leak.costsMoreAfter, config))),
     through: maybe(
       where(
         recordOf<NonNullable<Guest["through"]>>({
@@ -271,13 +278,33 @@ export const stateOf = (
     ),
   })
 
+  /** In the room they do something in, or its doorway while it leaks. */
+  const isWhereTheyStay = ({
+    room,
+    doing,
+    place,
+  }: Guest & { room: string }) => {
+    if (findRoom(world, place) === room) return true
+    if (doing !== "atDoor" && doing !== "standsBy") return false
+    const doorway = doorOf(world, room)?.doorway
+    return doorway !== undefined && isWithin(place, doorway)
+  }
+  /** Nobody is at a desk that there isn't, or on their way to it. */
+  const isPossible = (guest: Guest) => {
+    const { room, doing } = guest
+    if (room === null || doing === undefined) return true
+    const isForDesk =
+      isAtDesk(guest) || (getsUp(doing) ? doing.then : doing) === "toDesk"
+    return (
+      isWhereTheyStay({ ...guest, room }) &&
+      !(isForDesk && wayToDesk(world, room) === null) &&
+      !(isUpForLeak(doing) && !world.guestRooms[room].leak)
+    )
+  }
   const isLikelyGuest = (guest: Guest) =>
     isLikely(guest) &&
     guest.unanswered <= patienceOf(guest, config) &&
-    // Nobody is at a desk that there isn't.
-    (guest.room === null ||
-      wayToDesk(world, guest.room) !== null ||
-      !(isAtDesk(guest) || guest.doing === "toDesk"))
+    isPossible(guest)
 
   const isMud = where(isMudPatch(config), (mud) => isInRoom(middleOf(mud)))
 
@@ -323,6 +350,12 @@ export const stateOf = (
       ({ done, work }) => !(done && work > 0),
     )
 
+  const isDripping = recordOf<Exclude<LeakState, string>>({
+    work: whole(0, config.leak.workSteps - 1),
+  })
+  const isLeak: Is<LeakState> = (data): data is LeakState =>
+    data === "notYet" || data === "fixed" || isDripping(data)
+
   const isPerson = recordOf<Exclude<KeyHolder, "rack">>({
     kind: keyOf({ player: 0, guest: 0 }),
     id: isId,
@@ -349,6 +382,13 @@ export const stateOf = (
     fixtures: recordOf(
       Object.fromEntries(
         fixtures.map(({ id, workSteps }) => [id, isFixture(workSteps)]),
+      ),
+    ),
+    leaks: recordOf(
+      Object.fromEntries(
+        Object.entries(world.guestRooms).flatMap(([room, { leak }]) =>
+          leak ? [[room, isLeak]] : [],
+        ),
       ),
     ),
     litter: recordOf(
@@ -403,7 +443,16 @@ export const stateOf = (
         id.startsWith(before) && /^(0|[1-9]\d*)$/.test(at) && Number(at) < step
       )
     })
-  const { payments, report } = data
+  const { payments, report, leaks } = data
+  const jobs = [
+    ...fixtures,
+    ...Object.keys(leaks).map((room) => ({ id: leakIdOf(room) })),
+  ]
+  /** Nobody is out for a leak that hasn't begun. */
+  const isOutTooSoon = ({ room, doing }: Guest) =>
+    (doing === "atDoor" || doing === "standsBy") &&
+    room !== null &&
+    leaks[room] === "notYet"
   const hasReport = isReport(report)
   const ids = { player: idsOf(players), guest: idsOf(guests) }
   const talkedTo = players.flatMap(({ talk }) => talk?.guest ?? [])
@@ -420,7 +469,8 @@ export const stateOf = (
     players.length > 0 &&
     ids.player.size === players.length &&
     ids.guest.size === guests.length &&
-    idsOf([...fixtures, ...mud]).size === fixtures.length + mud.length &&
+    idsOf([...jobs, ...mud]).size === jobs.length + mud.length &&
+    !guests.some(isOutTooSoon) &&
     talkedTo.every((id) => ids.guest.has(id)) &&
     guests.every(({ says }) => says === undefined || says.since <= step) &&
     // A line is said from a step that has come, or is a reply to an answer.

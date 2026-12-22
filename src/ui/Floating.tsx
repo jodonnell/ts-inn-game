@@ -73,7 +73,7 @@ export const MARK_HEIGHTS: Readonly<
   Record<Exclude<Mark["kind"], "guest">, number>
 > = {
   ...{ door: 1.3, hook: 0.2, litter: 0.35, bin: 0.6, rail: 1.05, bed: 0.75 },
-  ...{ coffee: 1.15, mud: 0.1 },
+  ...{ coffee: 1.15, leak: 0.1, mud: 0.1 },
 }
 
 /** Over what E would act on: a guest's head, or the middle of a thing. */

@@ -5,13 +5,13 @@ import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
-import { innPlan } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { stayOf } from "@/src/sim/stays"
 import { toldTo } from "@/src/sim/talking"
 import { tick } from "@/src/sim/tick"
 import { isWithin } from "@/src/sim/reach"
 import { buildWorld, roomAt, type Sleeper } from "@/src/sim/world"
+import { dryInnPlan } from "../dryInn"
 
 const SLEEPERS: Readonly<Record<string, readonly Sleeper[]>> = {
   "room-1": [{ personality: "easygoing", checksOut: 1 }],
@@ -23,9 +23,9 @@ const SLEEPERS: Readonly<Record<string, readonly Sleeper[]>> = {
 
 /** The inn with people asleep in some of its rooms, and in no others. */
 const world = buildWorld({
-  ...innPlan,
+  ...dryInnPlan,
   guestRooms: Object.fromEntries(
-    Object.entries(innPlan.guestRooms).map(([name, room]) => [
+    Object.entries(dryInnPlan.guestRooms).map(([name, room]) => [
       name,
       { ...room, sleepers: SLEEPERS[name] ?? [] },
     ]),

@@ -338,6 +338,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       getOut: ["Get out of my room!"],
       getOutAgain: ["Not again! Get out!"],
       stillThere: ["I said, get out!"],
+      leak: ["THERE'S A LEAK IN MY ROOM!"],
+      leakFixed: ["Finally.", "Thank you."],
     },
     complaint: {
       bed: [
@@ -391,6 +393,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       woken: "Noise in their room woke them up.",
       ignored: "You walked off while they were talking to you.",
       sawBag: "They saw a bag of rubbish.",
+      leak: "The ceiling of their room leaked.",
     },
     stars: "{{stars}} out of 5 stars",
     notMadeUp: "Room {{room}} isn't made up. It pays {{price}}.",
@@ -436,11 +439,13 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       mud: "Clean up the mud",
       bed: "Make the bed",
       coffee: "Refill the coffee machine",
+      leak: "Fix the leak",
     },
     working: {
       mud: "Cleaning up",
       bed: "Making the bed",
       coffee: "Refilling the coffee machine",
+      leak: "Fixing the leak",
     },
     weekday: {
       friday: "Friday",
@@ -712,6 +717,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       getOut: ["¡Fuera de mi habitación!"],
       getOutAgain: ["¿Otra vez? ¡Fuera!"],
       stillThere: ["¡He dicho que fuera!"],
+      leak: ["¡HAY UNA GOTERA EN MI HABITACIÓN!"],
+      leakFixed: ["Por fin.", "Gracias."],
     },
     complaint: {
       bed: [
@@ -767,6 +774,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       woken: "Le despertó el ruido en su habitación.",
       ignored: "Te fuiste mientras te estaba hablando.",
       sawBag: "Vio una bolsa de basura.",
+      leak: "Había una gotera en su habitación.",
     },
     stars: "{{stars}} de 5 estrellas",
     notMadeUp:
@@ -814,11 +822,13 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       mud: "Limpiar el barro",
       bed: "Hacer la cama",
       coffee: "Rellenar la cafetera",
+      leak: "Arreglar la gotera",
     },
     working: {
       mud: "Limpiando",
       bed: "Haciendo la cama",
       coffee: "Rellenando la cafetera",
+      leak: "Arreglando la gotera",
     },
     weekday: {
       friday: "Viernes",

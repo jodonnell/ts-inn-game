@@ -455,6 +455,21 @@ describe("what is shown over the game", () => {
     expect(filled()).toBeCloseTo(39 / 80)
   })
 
+  it("shows how far the fixing of a leak is", async () => {
+    const [room, { leak }] = Object.entries(innWorld.guestRooms).find(
+      ([, each]) => each.leak,
+    )!
+    const { x, y, width, height } = leak!.puddle
+    const place = { x: x + width / 2, y: y + height + 1700 }
+    const { workSteps } = CONFIG.leak
+    const fixing = (work: number) =>
+      gameWith({ ann: { place, workIn: 0 } }, { leaks: { [room]: { work } } })
+    await mount(fixing(0))
+    await show(fixing(workSteps / 2), fixing(workSteps / 2 - 1))
+    const bar = screen.getByRole("progressbar", { name: "Fixing the leak" })
+    expect(bar.getAttribute("aria-valuenow")).toBe("50")
+  })
+
   it("shows only the bar of a job, with no words or note around it", async () => {
     const withWork = (work: number) =>
       gameWith(

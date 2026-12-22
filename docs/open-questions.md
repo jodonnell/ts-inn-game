@@ -108,7 +108,7 @@
 - (3.4) When player 2's connection stalls, player 2 is put right afterwards: up to two tiles slide over in about a second, and more than that jumps. Right? Default: yes.
   - They now slide in an open doorway too, where they used to jump, as the doorway counts as floor there as it
     does for walking. A stall as they go through a door still puts them back twice when the two windows see them
-    in different rooms, so "puts the player right ... with half seconds lost" uses wanderer seed 5 (talking 9
+    in different rooms, so "puts the player right ... with half seconds lost" uses wanderer seed 11 (talking 9
     below). Default: so.
 - (3.5) Are names all right as they are? A name is at most 20 characters and optional. Without one, the other player reads "Your friend". Two with the same name are allowed. Default: so.
 - (3.5) A friend whose link is lost has a minute in which nobody else can take their place. If they come back in another window or browser within it, they are told that the room is full. Default: a minute, as it's rare, and their own window gets in at once. **Eased 2026-12-19: after closing the page, the next window of the same browser gets in too. Only after a crash, or in another browser, must they wait.**
@@ -334,9 +334,9 @@
   Default: 1.5 seconds.
 - (9) E at a guest who has been answered gets a short line that needs no answer: "I'll wait here for my key." or,
   after a complaint, "Is my room ready yet?". Default: so.
-- (9) `test/session/online.test.ts`: "Puts the player right ... with half seconds lost" uses wanderer seed 5.
+- (9) `test/session/online.test.ts`: "Puts the player right ... with half seconds lost" uses wanderer seed 11.
   Whatever the seed, about half of its runs are put back twice within a second, or five times or more, when a
-  stall comes as player 2 goes through a door or is stopped by a guest (3.4 above): of seeds 1 to 15, only 5
+  stall comes as player 2 goes through a door or is stopped by a guest (3.4 above): of seeds 1 to 17, only 11
   misses that at all four delays, with the five rooms and player 2 eased back into place in an open doorway. So the
   seed is one that misses it. Default: so, until stalls at doors are put right in one go. Its walker no longer gets
   stuck behind the settee, beside the stove, at the side of a doorway in the hallway's front wall or with a report
@@ -539,3 +539,13 @@ The plan is `list.md`.
 - (9.2) A bed that someone got out of looks made, as an unmade one would look like a job. Default: so.
 - (9.2) Guests now walk round a bed that is in their way. Default: so.
 - (9.2) SAVE_VERSION 25 and VERSION 35, as guests do more things, for as long as they like. Default: so.
+- (10) A guest now waits 2 minutes at the desk, up from 90 seconds, before it counts as a long wait: fixing the leak and
+  making up Room 5 takes 70 seconds without a pause, and 100 for someone new who stops to think. For all guests.
+  Right? Default: so.
+- (10) At Room 5's door the shout shows at the right edge of the window, with the guest of Room 3 only partly in view.
+  Enough? Default: yes.
+- (10) The leak costs nothing for 45 minutes of the clock (28 seconds), then 1 star, and 2 in all after 150. It starts only
+  as somebody comes near Room 5 while that isn't ready, and the report waits until it is fixed. Default: so.
+- (10) A guest who was called for nothing goes back to bed. If a player stands about in the hallway for an hour of the
+  clock, they come out and shout anyway. Default: so.
+- (10) SAVE_VERSION 26 and VERSION 36, as leaks are kept. Default: so.

@@ -1,14 +1,18 @@
 import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/sim/check"
+import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { patienceOf } from "@/src/sim/personalities"
+import { innPlan, innWorld as realInn } from "@/src/sim/rooms"
 import { quietInn as innWorld } from "../quietInn"
 import {
   createGame,
   type GameState,
   type Guest,
+  type LeakState,
   type Report,
 } from "@/src/sim/state"
+import { buildWorld, middleOf } from "@/src/sim/world"
 import { inRoom } from "../places"
 
 const game = createGame(innWorld, { seed: 1, players: ["ann", "bob"] })
@@ -153,13 +157,19 @@ describe("stateOf", () => {
   })
 
   it("takes a guest who reads in bed", () => {
-    const reading = { ...guest, plan: "stay", doing: "reading" } as const
+    const reading = {
+      ...{ ...guest, plan: "stay", doing: "reading" },
+      place: innWorld.guestRooms["room-3"].guestDestination,
+    } as const
     const staying = { ...state, guests: [reading] }
     expect(read(copy(staying))).toEqual(staying)
   })
 
   it("takes a guest who sleeps after they had to complain", () => {
-    const asleep = { ...guest, plan: "stay", doing: "sleeping", wrong: "bed" }
+    const asleep = {
+      ...{ ...guest, plan: "stay", doing: "sleeping", wrong: "bed" },
+      place: innWorld.guestRooms["room-3"].guestDestination,
+    }
     const staying = { ...state, guests: [asleep] }
     expect(read(copy(staying))).toEqual(staying)
   })
@@ -668,5 +678,111 @@ describe("stateOf", () => {
     const right = { ...reported, guests }
     expect(read(right)).toBe(right)
     expect(read({ ...right, ...change })).toBeNull()
+  })
+})
+
+describe("a guest up and about in their room", () => {
+  const start = createGame(realInn, { seed: 1, players: ["ann"] })
+  const [room, { leak, atDesk, interiorEntrance, hallwayEntrance }] =
+    Object.entries(realInn.guestRooms).find(([, each]) => each.leak)!
+  const staying = start.guests.find((each) => each.room === room)!
+  const withThem = (change: Partial<Guest>, more: Partial<GameState> = {}) => ({
+    ...{ ...start, ...more },
+    guests: start.guests.map((each) =>
+      each === staying ? { ...each, ...change } : each,
+    ),
+  })
+  const isTaken = (data: GameState, world = realInn) =>
+    stateOf(copy(data), world) !== null
+  const { doorway } = realInn.rooms[room].doors.find(
+    ({ to }) => to.room === "hallway",
+  )!
+  const rising = { rises: 1, from: "desk", then: "toBed" } as const
+  const DOINGS = [
+    ...(["sleeping", "reading", "working", "toBed", "toDesk"] as const),
+    ...(["toDoor", "atDoor", "standsBy"] as const),
+    ...[{ upset: 0 }, rising, { ...rising, from: "bed" as const }],
+  ]
+
+  it("is in that room, or in its doorway because of a leak", () => {
+    const inDoorway = middleOf(doorway!)
+    const leaks = { [room]: { work: 0 } }
+    const isTaken = (data: GameState) =>
+      stateOf(copy({ ...data, leaks }), realInn) !== null
+    for (const doing of DOINGS) {
+      const isForLeak = doing === "atDoor" || doing === "standsBy"
+      expect(isTaken(withThem({ doing, place: interiorEntrance }))).toBe(true)
+      expect(isTaken(withThem({ doing, place: hallwayEntrance }))).toBe(false)
+      expect(isTaken(withThem({ doing, place: inDoorway }))).toBe(isForLeak)
+      const elsewhere = realInn.guestRooms["room-1"].interiorEntrance
+      expect(isTaken(withThem({ doing, place: elsewhere }))).toBe(false)
+    }
+  })
+
+  it("is out for a leak only once it has begun", () => {
+    for (const doing of ["atDoor", "standsBy"] as const) {
+      const out = withThem({ doing, place: interiorEntrance })
+      const isTakenWith = (state: LeakState) =>
+        isTaken({ ...out, leaks: { [room]: state } })
+      expect(isTakenWith("notYet")).toBe(false)
+      expect(isTakenWith({ work: 0 })).toBe(true)
+    }
+    const behind = withThem({ doing: "toDoor", place: interiorEntrance })
+    expect(isTaken(behind)).toBe(true)
+  })
+
+  it("goes to no desk where there is none", () => {
+    const { atDesk: _, ...bare } = innPlan.guestRooms[room]
+    void _
+    const world = buildWorld({
+      ...innPlan,
+      guestRooms: { ...innPlan.guestRooms, [room]: bare },
+    })
+    const toDesk = { rises: 1, from: "bed", then: "toDesk" } as const
+    for (const doing of ["toDesk", toDesk] as const) {
+      const going = withThem({ doing, place: atDesk! })
+      expect(isTaken(going)).toBe(true)
+      expect(isTaken(going, world)).toBe(false)
+    }
+  })
+
+  it("is up for a leak only in a room that has one", () => {
+    const other = start.guests.find(
+      (each) => each.wasHere && each.room !== room,
+    )!
+    const { interiorEntrance: place } = realInn.guestRooms[other.room!]
+    const toDoor = { rises: 1, from: "bed", then: "toDoor" } as const
+    for (const doing of ["toDoor", "atDoor", "standsBy", toDoor] as const) {
+      const guests = [{ ...other, doing, place }]
+      expect(isTaken({ ...start, guests, keys: noKeys })).toBe(false)
+    }
+    const guests = [{ ...other, doing: "toBed" as const, place }]
+    expect(isTaken({ ...start, guests, keys: noKeys })).toBe(true)
+  })
+  const noKeys = Object.fromEntries(
+    Object.keys(start.keys).map((each) => [each, "rack"] as const),
+  )
+
+  it("can have a leak of the inn, dripping or not, and no other", () => {
+    expect(leak).toBeDefined()
+    const { workSteps, costsMoreAfter } = CONFIG.leak
+    const leaking = (state: unknown, name = room) =>
+      ({ ...start, leaks: { [name]: state } }) as GameState
+    for (const state of [
+      "notYet",
+      "fixed",
+      { work: 0 },
+      { work: workSteps - 1 },
+    ])
+      expect(isTaken(leaking(state))).toBe(true)
+    for (const state of ["dry", null, {}, { work: workSteps }, { work: -1 }])
+      expect(isTaken(leaking(state))).toBe(false)
+    expect(isTaken(leaking("notYet", "room-1"))).toBe(false)
+    expect(isTaken({ ...start, leaks: {} })).toBe(false)
+    const mud = [{ ...MUD, id: `leak-${room}` }]
+    expect(isTaken({ ...start, mud })).toBe(false)
+    const steps = stepsIn(costsMoreAfter, CONFIG)
+    expect(isTaken(withThem({ leaked: steps }))).toBe(true)
+    expect(isTaken(withThem({ leaked: steps + 1 }))).toBe(false)
   })
 })

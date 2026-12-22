@@ -2,6 +2,7 @@ import { Howl, Howler } from "howler"
 import bell from "@/assets/sfx/bell.mp3"
 import buzz from "@/assets/sfx/buzz.wav"
 import creak from "@/assets/sfx/creak.wav"
+import drip from "@/assets/sfx/drip.wav"
 import latch from "@/assets/sfx/latch.wav"
 import rain from "@/assets/sfx/rain.wav"
 import rumble from "@/assets/sfx/rumble.wav"
@@ -29,6 +30,8 @@ const SOUNDS = {
   // A door that swings open and shut, made by scripts/make-door.mjs
   creak: { src: creak, volume: 0.4, patience: 250 },
   latch: { src: latch, volume: 0.45, patience: 250 },
+  // Water that drips on and on in the room one is in
+  drip: { src: drip, volume: 0.2, patience: 250 },
   // Syllables of a babble, made by scripts/make-voice.mjs. They come often, so
   // softly, and one that is late is better left out.
   voice: { src: voice, volume: 0.25, patience: 100 },
@@ -193,6 +196,7 @@ export const createSounds = (): Sounds => {
     rustle: load(SOUNDS.rustle),
     creak: load(SOUNDS.creak),
     latch: load(SOUNDS.latch),
+    drip: load(SOUNDS.drip),
     voice: load(SOUNDS.voice, VOICE_SPRITE),
   }
 

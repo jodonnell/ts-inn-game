@@ -45,13 +45,18 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   lamps on. Who settles in walks to their bed, and does there what fits the hour.
   A player's noise wakes who sleeps (`waking.ts`): a door of their room opened or shut, or running there, each by
   chance. They sit up, shout at whoever is there, and a while after everyone has gone do what fits the hour again.
-  A shout carries further than what is said, and softly through a shut door into the room behind it, where its
-  words are over the door.
+  A shout carries further than what is said, one about a leak furthest, and softly through a shut door into the
+  room behind it, where its words are over the door.
+  A guest room can have a leak in its ceiling, listed with it in `rooms.ts` along with the room whose making up sets
+  it off, once a game (`leaks.ts`). As a player comes near that other room, the guest gets up unseen, opens their
+  door and shouts. If the player turns back before that, so does the guest, until the next time. After the shout they
+  go back in with whoever comes, or after a while, and stand by until it is fixed, which is a job like any other.
+  Until then no noise wakes them and nobody disturbs them.
   Each has a happiness (`happinessOf` in `stays.ts`), worked out from what the state keeps of what happened to
   them, and the stars of their stay come from it. What moves it is one list there. The report only tells of the
   walk-in: the others `wasHere` when the game started.
-- **`GameState`** is everything that changes, for all rooms at once: players, guests, keys, mud, things on the
-  floor, bins, bags, payments, which doors are open. It is plain JSON, so it can be sent, saved and compared.
+- **`GameState`** is everything that changes, for all rooms at once: players, guests, keys, mud, leaks, things
+  on the floor, bins, bags, payments, which doors are open. It is plain JSON, so it can be sent, saved and compared.
   Nothing derived and no words are in it.
 - **`tick(world, state, inputs, config)`** is one step, 20 a second. It returns a new state and leaves the old
   one alone. The same inputs always give the same game: no clock, no `Math.random`, only seeded numbers.
@@ -100,7 +105,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
 - The view lowers its quality by itself where drawing is slow. With reduced motion, little moves by itself.
 - React shows the menus and what is over the inn. It only reads the state, and answers go back as input.
 - Every word is in `words.ts`, in both languages. The language is the browser's, or `?locale=es`.
-- Sounds are in `assets/sfx/`. All but the bell are made by `scripts/make-*.mjs`. The rain is one loop,
+- Sounds are in `assets/sfx/`. All but the bell and the drip are made by `scripts/make-*.mjs`. The rain is one loop,
   as loud as the storm is strong, and louder in the street than inside. It is silent while the game stands still.
 
 ## Running and testing

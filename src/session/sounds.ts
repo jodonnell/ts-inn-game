@@ -1,6 +1,7 @@
 import { CONFIG, type Config } from "@/src/sim/config"
 import { playStepAt } from "@/src/sim/clock"
 import { roomsInView } from "@/src/sim/doors"
+import { isDripping } from "@/src/sim/leaks"
 import { litterIn } from "@/src/sim/litter"
 import { hearsBell } from "@/src/sim/opening"
 import { sceneRings, sceneStrikes, sceneTexts } from "@/src/sim/scene"
@@ -22,6 +23,7 @@ export type Sound =
   | "rustle"
   | "creak"
   | "latch"
+  | "drip"
   | "voice"
 
 /** From strikes at least this near, thunder cracks before it rolls. */
@@ -149,6 +151,11 @@ export const createEars = ({
     if (lying(state) < lying(last)) play("rustle")
     for (const door of doorsHeard(last, state, room)) {
       play(state.doors[door] ? "creak" : "latch")
+    }
+    const drops = ({ step }: GameState) =>
+      Math.floor(step / config.leak.dripSteps)
+    if (isDripping(state.leaks[room]) && drops(state) > drops(last)) {
+      play("drip")
     }
     const due = isScene
       ? dueIn(cues.scene, last.step, state.step)

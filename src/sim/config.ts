@@ -100,6 +100,40 @@ export type Config = Readonly<{
    * do again. It must be longer than it takes to say.
    */
   shoutEvery: number
+  /** A leak in the ceiling of a guest room: see leaks.ts. */
+  leak: Readonly<{
+    /**
+     * How near a player must be to the door that sets it off, in tiles along the
+     * hallway: for the guest whose room leaks to get up, unseen, and then to
+     * open their door and shout. The first is far enough for them to be at their
+     * door by the second, also ahead of someone who runs. The second leaves time
+     * to hear them before that door is opened.
+     */
+    upTiles: number
+    shoutTiles: number
+    /**
+     * They go on with their day, to be called again, once nobody is this near.
+     * It is well past `upTiles`, for them not to go to and fro.
+     */
+    awayTiles: number
+    /**
+     * For how many minutes of the clock they wait behind their door at most.
+     * Then they shout all the same.
+     */
+    waitMinutes: number
+    /** For how many minutes of the clock they shout, if nobody comes in. */
+    callMinutes: number
+    /** How many steps one person takes to fix it. */
+    workSteps: number
+    /**
+     * From how many minutes of the clock after the first shout it costs the guest
+     * some happiness, and from how many as much again.
+     */
+    costsAfter: number
+    costsMoreAfter: number
+    /** How many steps there are from one drop landing to the next. */
+    dripSteps: number
+  }>
   /** How many steps at the desk, in all, are a long wait for a guest. */
   longWaitSteps: number
   /**
@@ -130,6 +164,8 @@ export type Config = Readonly<{
     ignored: number
     /** For a bag of rubbish lying where they were. */
     sawBag: number
+    /** A leak in their room, once for each time in `leak` that it lasted. */
+    leak: number
     /** However it went, it is never worth less or more than these. */
     least: number
     most: number
@@ -160,6 +196,8 @@ export type Config = Readonly<{
     noneTiles: number
     throughDoor: number
   }>
+  /** The same for an alarm: that is shouted along the hallway, to be heard. */
+  alarmEarshot: Readonly<{ allTiles: number; noneTiles: number }>
   /** For how many steps all must be done and quiet before the report comes. */
   reportSteps: number
   /**
@@ -261,9 +299,21 @@ export const CONFIG: Config = {
   backToSleepMinutes: 10,
   // 8 seconds
   shoutEvery: 160,
-  // 90 seconds. Making up Room 5 first takes 53 without a pause, and under 90 for
-  // someone new who looks around and stops to think all the time.
-  longWaitSteps: 1800,
+  // Someone who walks hears the shout a second before they are at the door, and
+  // who runs, half a second. 60 minutes are 38 seconds.
+  leak: {
+    ...{ upTiles: 31, shoutTiles: 6, awayTiles: 37 },
+    ...{ waitMinutes: 60, callMinutes: 60 },
+    // 5 seconds
+    workSteps: 100,
+    // 28 seconds, and 94
+    ...{ costsAfter: 45, costsMoreAfter: 150 },
+    // 1.5 seconds
+    dripSteps: 30,
+  },
+  // 2 minutes. Fixing the leak and making up Room 5 first takes 70 seconds without
+  // a pause, and 100 for someone new who stops to think all the time.
+  longWaitSteps: 2400,
   // 40 px
   mudEvery: 4000,
   // 24 by 12 px
@@ -283,6 +333,7 @@ export const CONFIG: Config = {
       woken: -2,
       ignored: -1,
       sawBag: -1,
+      leak: -1,
     },
     ...{ least: 1, most: 5 },
   },
@@ -296,6 +347,8 @@ export const CONFIG: Config = {
   // From any bed to in front of the room's door in the hallway, 11 tiles at most
   // And softer through it, but clear to read
   shoutEarshot: { allTiles: 12, noneTiles: 17, throughDoor: 0.6 },
+  // From the door of Room 3 still clear at that of Room 5, 17 tiles away
+  alarmEarshot: { allTiles: 15, noneTiles: 22 },
   // A second and a half
   reportSteps: 30,
   // 0.7 seconds

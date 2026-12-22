@@ -1,20 +1,37 @@
 import type { Config } from "./config"
 import { shared } from "./shared"
-import type { FixtureState, GameState, Mud } from "./state"
+import { isDripping } from "./leaks"
+import type { FixtureState, GameState, LeakState, Mud } from "./state"
 import { middleOf, roomAt, type Fixture, type Rect, type World } from "./world"
 
-/** Something to work on: a fixture of the world, or mud. */
+/** Something to work on: a fixture of the world, a leak, or mud. */
 export type Job = Rect &
   Readonly<{
     id: string
-    type: Fixture["type"] | "mud"
+    type: Fixture["type"] | "leak" | "mud"
     /** How many steps one person takes to finish it. */
     workSteps: number
     /** How many steps of work it has had. */
     work: number
   }>
 
-/** What still needs work in a room: its fixtures first, then its mud. */
+/** The id of the job that the leak of a guest room is. */
+export const leakIdOf = (room: string) => `leak-${room}`
+
+const leaksIn = (
+  { guestRooms }: World,
+  { leaks }: GameState,
+  room: string,
+  { leak: { workSteps } }: Config,
+): Job[] => {
+  const state = leaks[room]
+  const leak = guestRooms[room]?.leak
+  if (!leak || !isDripping(state)) return []
+  const { work } = state
+  return [{ ...leak.puddle, id: leakIdOf(room), type: "leak", workSteps, work }]
+}
+
+/** What still needs work in a room: its fixtures first, its leak, and its mud. */
 export const jobsIn = (
   world: World,
   state: GameState,
@@ -24,6 +41,7 @@ export const jobsIn = (
   ...world.rooms[room].fixtures
     .filter(({ id }) => !state.fixtures[id].done)
     .map((fixture) => ({ ...fixture, work: state.fixtures[fixture.id].work })),
+  ...leaksIn(world, state, room, config),
   ...state.mud
     .filter((mud) => roomAt(world, middleOf(mud)) === room)
     .map(({ id, x, y, width, height, work }) => ({
@@ -33,7 +51,7 @@ export const jobsIn = (
     })),
 ]
 
-type Jobs = Pick<GameState, "fixtures" | "mud">
+type Jobs = Pick<GameState, "fixtures" | "leaks" | "mud">
 
 /**
  * The jobs after one step, given the id of the job each person worked on. Each
@@ -41,7 +59,7 @@ type Jobs = Pick<GameState, "fixtures" | "mud">
  */
 export const stepJobs = (
   world: World,
-  { fixtures, mud }: Jobs,
+  { fixtures, leaks, mud }: Jobs,
   worked: readonly string[],
   config: Config,
 ): Jobs => {
@@ -56,6 +74,12 @@ export const stepJobs = (
     if (work >= workSteps) return { done: true, work: 0 }
     return work === fixture.work ? fixture : { ...fixture, work }
   }
+  const stepLeak = (room: string, leak: LeakState): LeakState => {
+    if (!isDripping(leak)) return leak
+    const work = workAfter(leakIdOf(room), leak.work)
+    if (work >= config.leak.workSteps) return "fixed"
+    return work === leak.work ? leak : { work }
+  }
   const stepMud = (patch: Mud): Mud => {
     const work = workAfter(patch.id, patch.work)
     return work === patch.work ? patch : { ...patch, work }
@@ -67,6 +91,15 @@ export const stepJobs = (
         Object.values(world.rooms).flatMap((room) =>
           room.fixtures.map((fixture) => [fixture.id, stepFixture(fixture)]),
         ),
+      ),
+    ),
+    leaks: shared(
+      leaks,
+      Object.fromEntries(
+        Object.entries(leaks).map(([room, leak]) => [
+          room,
+          stepLeak(room, leak),
+        ]),
       ),
     ),
     mud: shared(

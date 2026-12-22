@@ -12,6 +12,7 @@ import { minutesAt, playStepAt } from "./clock"
 import type { Config } from "./config"
 import { doorTapOf, passageTowards } from "./doors"
 import { wrongIn } from "./faults"
+import { isUpForLeak, spotForLeak } from "./leaks"
 import { restingAt } from "./nights"
 import { patienceOf } from "./personalities"
 import { shared } from "./shared"
@@ -314,6 +315,22 @@ const rise = (
   return { ...guest, doing: doing.then, place, wet: false }
 }
 
+/**
+ * Someone who is up for a leak in their room, a step further to where they stand
+ * for it: straight, also between the doorway of their open door and the room.
+ */
+const walkForLeak = (
+  world: World,
+  guest: Guest,
+  spot: Place,
+  config: Config,
+): Guest => {
+  const { place } = guest
+  if (place.x === spot.x && place.y === spot.y) return guest
+  const next = roundBed(world, guest.room!, place, spot, config)
+  return { ...guest, place: walkTowards(place, next, config).end }
+}
+
 /** What a guest does once they are where they were going. They leave for good. */
 const ARRIVED = { walk: "inspect", return: "complain" } as const
 
@@ -336,6 +353,8 @@ const stepGuest = (
   if (isRising(guest.doing))
     return changeTo(rise(world, state, guest, guest.doing, config))
   if (!isWalking(guest, state)) return state
+  const spot = spotForLeak(world, guest)
+  if (spot) return changeTo(walkForLeak(world, guest, spot, config))
 
   // Who has settled in goes to bed first, if there is one.
   const way = plan === "stay" ? wayDownOf(world, state, guest, config) : null
@@ -425,7 +444,8 @@ export const stepGuests = (
 /**
  * The guests after players have moved, each disturbed if someone came into
  * their room once they had settled in. Who was already there, such as from
- * making the bed while they looked, doesn't disturb them.
+ * making the bed while they looked, doesn't disturb them, nor does anyone while
+ * they are up for a leak.
  */
 export const disturbGuests = (
   world: World,
@@ -444,8 +464,9 @@ export const disturbGuests = (
   return shared(
     guests,
     guests.map((guest) => {
-      const { plan, room, disturbed } = guest
+      const { plan, room, disturbed, doing } = guest
       if (plan !== "stay" || disturbed || room === null) return guest
+      if (isUpForLeak(doing)) return guest
       return comers(room) ? { ...guest, disturbed: true } : guest
     }),
   )

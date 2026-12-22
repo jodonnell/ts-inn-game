@@ -260,6 +260,14 @@ export type Sleeper = Readonly<{
   checksOut: number
 }>
 
+/** A leak in the ceiling of a guest room, that starts during the game: see leaks.ts. */
+export type Leak = Readonly<{
+  /** The water on the floor under it, which people walk through. */
+  puddle: Rect
+  /** The guest room that a player is about to go into for it to start. */
+  before: string
+}>
+
 export type GuestRoomPlan = Readonly<{
   /** In the hallway, in front of the room's door. */
   hallwayEntrance: MarkerRef
@@ -277,6 +285,8 @@ export type GuestRoomPlan = Readonly<{
   bathroom?: string
   /** Who is asleep in its bed as a game starts: up to 2 people. */
   sleepers?: readonly Sleeper[]
+  /** With its puddle in this room. */
+  leak?: Leak
 }>
 
 export type InnPlan = Readonly<{
@@ -337,6 +347,7 @@ export type GuestRoom = Readonly<{
   keySlot: KeySlot
   bathroom?: string
   sleepers?: readonly Sleeper[]
+  leak?: Leak
 }>
 
 export type World = Readonly<{
@@ -717,6 +728,17 @@ const findProblems = (
         )
       }
     })
+    if (room.leak) {
+      const { puddle, before } = room.leak
+      const leak = `${roomName}, leak`
+      if (checkSize(leak, puddle) && Object.hasOwn(rooms, name)) {
+        const area = moveBy(rooms[name])(rectToUnits(puddle, config))
+        if (!isInside(area, rooms[name]))
+          problems.push(`${leak}: it is outside the room`)
+      }
+      if (!Object.hasOwn(guestRooms, before))
+        problems.push(`${leak}: there is no guest room "${before}"`)
+    }
     const bathroom = `${roomName}, bathroom`
     if (
       room.bathroom !== undefined &&
@@ -806,6 +828,9 @@ export const buildWorld = (plan: InnPlan, config = CONFIG): World => {
       keySlot: { ...room.keySlot, ...inRoom(room.keySlot.room, room.keySlot) },
       ...(room.bathroom !== undefined && { bathroom: room.bathroom }),
       ...(room.sleepers && { sleepers: room.sleepers }),
+      ...(room.leak && {
+        leak: { ...room.leak, puddle: inRoom(name, room.leak.puddle) },
+      }),
     })),
   }
 }

@@ -37,7 +37,7 @@ All words are in English and Spanish.
       them as it does now.
 - [x] 9.2 **They get up and work.** Once awake a while, they get out of bed, get dressed, and work on a laptop at the desk
       or read their phone in bed, changing now and then. At night they go back to bed.
-- [ ] 10 **A leak in Room 3.** As a player is about to go into Room 5 to make it up for the first time, the guest of
+- [x] 10 **A leak in Room 3.** As a player is about to go into Room 5 to make it up for the first time, the guest of
       Room 3 opens their door and shouts "THERE'S A LEAK IN MY ROOM!". In there, water drips from the ceiling, and a
       player can fix it by holding E. Until it is fixed it costs that guest happiness. (The leak removed in
       `f1c8467` has drawing and sound to draw on.)
