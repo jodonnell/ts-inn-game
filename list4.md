@@ -14,11 +14,14 @@ All words are in English and Spanish.
       it, some of them from after midnight. The walk-in, up all night, comes in at 100%: given a room they fall asleep
       at once, and sleep as long as it takes. The meter runs at a different rate for each guest, also for two with the
       same trait, and so will later ones. Nothing in the game names the trait or shows the meter.
-- [ ] 2 **Each is here for a reason, and goes out by it.** This is besides their trait, so that a night owl can be here for
+- [ ] 2.1 **Each is here for a reason, and goes out by it.** This is besides their trait, so that a night owl can be here for
       work. Who is here for work gets up for it, leaves in time for 9 AM and is back a little after 6 PM, on weekdays.
       Who is on vacation sleeps as they like, goes out for most of the day and stays out a bit later. Who is here to
       party goes out in the evening, comes back at night, and is hungover the next day: they sleep in, move slowly and
       want quiet. Others only rest, and go out for a short while or stay in.
+- [ ] 2.2 **Whoever was at a party comes back drunk, and loud.** Late at night they sway through the lobby and the hallway,
+      singing out loud. That can wake the guests whose doors they pass, who are cross about it. A player who gets to
+      them can ask them to keep it down, and then they go on to bed quietly, more or less.
 - [ ] 3 **They sit in the lobby.** Guests come down, sit in an armchair or on the sofa for a while, and go back up. No two
       take the same seat.
 - [ ] 4 **Some work there.** Some of those who are here for work do it from the lobby rather than go out: they bring a
@@ -28,7 +31,8 @@ All words are in English and Spanish.
       and a cup makes them a little less tired.
 - [ ] 6 **A routine for the whole day.** Their meters, such as how tired they are, how much they want coffee and how
       much they want to get out, decide what each does next. So the day hangs together, by their trait and
-      reason and a little different each day, with no long stretch of nothing. What they say in passing gives a clue to what they are like.
+      reason and a little different each day, with no long stretch of nothing. What they say in passing gives a clue
+      to what they are like.
 
 Not in this plan, but it would make the most of it: new guests who arrive in the days after. Three of the first four
 check out on the second morning.
@@ -44,3 +48,5 @@ And what they added on 2026-12-22, which goes before the rest:
 > and maybe the meteers deplete at different rates for differentt guests?
 >
 > like the guests might be there for different reasons.  like someone who is there for work will be gone from 9-6 or whatever.  a vacatiioner might be out a bit later.  maybe the party owl is hungover.  etc
+>
+> maybe the party animal comes back in late drunk singing and being loud
