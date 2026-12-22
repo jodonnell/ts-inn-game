@@ -904,6 +904,86 @@ describe("a guest up and about in their room", () => {
   })
 })
 
+describe("a promise about a leak, in a state from outside", () => {
+  const start = createGame(realInn, { seed: 1, players: ["ann"] })
+  const [room, { interiorEntrance: place }] = Object.entries(
+    realInn.guestRooms,
+  ).find(([, each]) => each.leak)!
+  const { promises, costsMoreAfter } = CONFIG.leak
+  const most = stepsIn(costsMoreAfter, CONFIG)
+  const waiting = { doing: "standsBy", leaked: 90, place } as const
+  const withThem = (change: Partial<Guest>, talk = false): GameState => ({
+    ...{ ...start, step: 200, leaks: { [room]: { work: 0 } } },
+    guests: start.guests.map((each) =>
+      each.room === room ? { ...each, ...waiting, ...change } : each,
+    ),
+    players: start.players.map((player) => ({
+      ...player,
+      ...(talk && {
+        talk: {
+          guest: start.guests.find((each) => each.room === room)!.id,
+          ...({ line: "tellsOfLeak", since: 190 } as const),
+        },
+      }),
+    })),
+  })
+  const isTaken = (data: unknown) => stateOf(copy(data), realInn) !== null
+  const { leaked: _, ...dry } = waiting
+  void _
+
+  it("is one that the game can make", () => {
+    for (const fix of ["rightAway", "shortly"] as const) {
+      const longest = stepsIn(promises[fix].costsMoreAfter, CONFIG)
+      expect(isTaken(withThem({ promised: { fix, at: 0 } }))).toBe(true)
+      const at = 80
+      const promised = { fix, at }
+      const last = at + longest
+      expect(isTaken(withThem({ promised, leaked: last }))).toBe(true)
+      expect(isTaken(withThem({ promised, leaked: last + 1 }))).toBe(false)
+      expect(isTaken(withThem({ promised, leaked: at - 1 }))).toBe(false)
+      // They reply from their door, and then go in.
+      const atDoor = { promised, doing: "atDoor" } as const
+      expect(isTaken(withThem(atDoor))).toBe(true)
+      const replied = at + 10 * CONFIG.stepsPerSecond
+      expect(isTaken(withThem({ ...atDoor, leaked: replied }))).toBe(false)
+      const inside = { promised, leaked: replied }
+      expect(isTaken(withThem(inside))).toBe(true)
+      const late = { fix, at: most + 1 }
+      expect(isTaken(withThem({ promised: late, leaked: most + 9 }))).toBe(
+        false,
+      )
+    }
+    const other = { fix: "never", at: 0 } as unknown as Guest["promised"]
+    expect(isTaken(withThem({ promised: other }))).toBe(false)
+    expect(isTaken(withThem({ leaked: 1.5 }))).toBe(false)
+    expect(isTaken(withThem({ leaked: -1 }))).toBe(false)
+  })
+
+  it("is given only to who has a leak to tell of", () => {
+    const promised = { fix: "shortly", at: 0 } as const
+    const never = withThem({ promised })
+    const guests = never.guests.map((guest) =>
+      guest.room === room
+        ? { ...guest, ...dry, leaked: undefined, promised }
+        : guest,
+    )
+    expect(isTaken({ ...never, guests })).toBe(false)
+    const elsewhere = never.guests.map((guest) =>
+      guest.wasHere && guest.room !== room
+        ? { ...guest, leaked: 9, promised }
+        : guest,
+    )
+    expect(isTaken({ ...never, guests: elsewhere })).toBe(false)
+  })
+
+  it("is talked about only until it is given", () => {
+    expect(isTaken(withThem({}, true))).toBe(true)
+    const promised = { fix: "shortly", at: 0 } as const
+    expect(isTaken(withThem({ promised }, true))).toBe(false)
+    expect(isTaken(withThem({ leaked: undefined }, true))).toBe(false)
+  })
+})
+
 describe("the phone, in a state from outside", () => {
   const start = createGame(realInn, { seed: 1, players: ["ann", "bob"] })
   const [caller, other] = start.guests.filter(({ wasHere }) => wasHere)

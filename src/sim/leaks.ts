@@ -1,11 +1,13 @@
 import { beforeUpset, isAtDesk, isInBed, isRising } from "./beds"
 import { minutesAt, playStepAt, stepsIn } from "./clock"
 import type { Config } from "./config"
+import { DIALOGUE, type LineId, type PromiseId } from "./dialogue"
 import { isLeftUndone } from "./faults"
 import { dayOf } from "./nights"
+import { brokenFrom, isFixedAtOnce, mostLeaked } from "./promises"
 import { shared } from "./shared"
 import type { Doing, GameState, Guest, LeakState } from "./state"
-import { isSaidBy } from "./talking"
+import { isSaidBy, isTalkedTo, lineSteps } from "./talking"
 import { roomAt, type Leak, type Place, type World } from "./world"
 
 /*
@@ -13,8 +15,9 @@ import { roomAt, type Leak, type Place, type World } from "./world"
  * is about to go into another room, which isn't ready, to make it up. The guest
  * is up by then, unseen behind their door. They open it and shout about it, or go
  * back to bed until the next time if the player turns back before that. Once
- * somebody comes in they go back in too, and stand by until it is fixed: a job
- * like any other. Then they go on with their day.
+ * somebody comes in, or promises to fix it, they go back in too, and stand by
+ * until it is fixed: a job like any other. Then they go on with their day. What a
+ * promise changes is in promises.ts.
  */
 
 /** Whether it drips now. */
@@ -160,6 +163,46 @@ const beforeLeak = (
   }
 }
 
+/** What a guest shouts once a promise is broken. */
+const REMINDERS = {
+  ...{ rightAway: "saidRightAway", shortly: "saidShortly" },
+} as const satisfies Record<PromiseId, LineId>
+
+/** What a guest says to a promise. */
+const replyTo = (fix: PromiseId): LineId =>
+  DIALOGUE.tellsOfLeak.choices.find(({ id }) => id === fix)!.next
+
+/**
+ * Until how many steps of leaking a guest who was promised something replies to
+ * it, where they stand: once the player's answer has been said, which begins a
+ * step after it is given.
+ */
+export const repliesUntil = (
+  { fix, at }: NonNullable<Guest["promised"]>,
+  config: Config,
+): number => at + config.replySteps + 1 + lineSteps(replyTo(fix), config)
+
+/** The guest while it drips, once a player has promised them to fix it. */
+const whilePromised = (
+  { step }: Pick<Around, "step">,
+  { says, ...guest }: Guest,
+  promised: NonNullable<Guest["promised"]>,
+  config: Config,
+): Guest => {
+  const before = guest.leaked ?? 0
+  const leaked = Math.min(before + 1, mostLeaked(promised, config))
+  const now = step + 1
+  const isReplying = leaked < repliesUntil(promised, config)
+  const doing = isReplying ? guest.doing : "standsBy"
+  const waiting: Guest = { ...guest, doing, leaked }
+  const { fix, at } = promised
+  if (before === at + config.replySteps)
+    return { ...waiting, says: { line: replyTo(fix), since: now } }
+  if (leaked > before && leaked === brokenFrom(promised, config))
+    return { ...waiting, says: { line: REMINDERS[fix], since: now } }
+  return says && !isSaidBy(says, now, config) ? { ...waiting, says } : waiting
+}
+
 /** The guest while it drips. */
 const whileDripping = (
   world: World,
@@ -168,13 +211,16 @@ const whileDripping = (
   guest: Guest,
   config: Config,
 ): Guest => {
-  const { callMinutes, costsMoreAfter } = config.leak
+  if (guest.promised)
+    return whilePromised({ step }, guest, guest.promised, config)
+  const { callMinutes } = config.leak
   const leaked = Math.min(
     (guest.leaked ?? 0) + 1,
-    stepsIn(costsMoreAfter, config),
+    mostLeaked(undefined, config),
   )
   const { says, ...silent } = guest
   if (guest.doing !== "atDoor") return { ...guest, leaked }
+  if (isTalkedTo(players, guest.id)) return { ...silent, leaked }
   const now = step + 1
   // Whoever is in there already hears all of it too.
   const isSaid = says !== undefined && isSaidBy(says, now, config)
@@ -189,6 +235,14 @@ const whileDripping = (
   }
 }
 
+/** How a guest says thank you, by what they were promised and whether it was kept. */
+const thanksOf = (guest: Guest, config: Config): LineId => {
+  if (!guest.promised) return "leakFixed"
+  if (isFixedAtOnce(guest, config)) return "leakFixedAtOnce"
+  const isKept = (guest.leaked ?? 0) < brokenFrom(guest.promised, config)
+  return isKept ? "leakFixedInTime" : "leakFixed"
+}
+
 /** The guest once it is fixed: they say thank you, and then go to bed. */
 const afterLeak = (
   world: World,
@@ -199,11 +253,12 @@ const afterLeak = (
   if (!isUpForLeak(guest.doing)) return guest
   const now = step + 1
   const { says, ...silent } = guest
-  if (says?.line !== "leakFixed") {
-    const thanks = { line: "leakFixed", since: now } as const
-    return { ...guest, doing: "standsBy", says: thanks, helpedAt: now }
+  if (guest.helpedAt === undefined) {
+    const helped: Guest = { ...guest, doing: "standsBy", helpedAt: now }
+    return { ...helped, says: { line: thanksOf(helped, config), since: now } }
   }
-  return isAt(guest, spotForLeak(world, guest)) && isSaidBy(says, now, config)
+  const isSaid = !says || isSaidBy(says, now, config)
+  return isAt(guest, spotForLeak(world, guest)) && isSaid
     ? { ...silent, doing: "toBed" }
     : guest
 }

@@ -9,13 +9,14 @@ import {
 } from "./dialogue"
 import type { Outburst } from "./intruding"
 import { leakIdOf } from "./jobs"
-import { doorOf, isUpForLeak } from "./leaks"
+import { doorOf, isUpForLeak, repliesUntil } from "./leaks"
 import { bagIdOf } from "./litter"
 import { dayOf } from "./nights"
 import { isOut } from "./outings"
 import { isOnAWalk } from "./passingBy"
 import { patienceOf } from "./personalities"
 import { canBeOnPhone, isOnPhone } from "./phone"
+import { mostLeaked } from "./promises"
 import { isWithin } from "./reach"
 import { isAtFrontDesk } from "./talking"
 import type {
@@ -170,6 +171,7 @@ const isReason = keyOf<Reason>({
     ignored: 0,
     sawLitter: 0,
     leak: 0,
+    leakFixedAtOnce: 0,
     lateTowel: 0,
     madeUp: 0,
     notMadeUp: 0,
@@ -341,7 +343,13 @@ export const stateOf = (
     seesLitter: maybe(whole(1, config.minds.steps - 1)),
     sawLitter: maybe(isTrue),
     helpedAt: maybe(whole(0, MOST_STEPS)),
-    leaked: maybe(whole(0, stepsIn(config.leak.costsMoreAfter, config))),
+    leaked: maybe(isWhole),
+    promised: maybe(
+      recordOf<NonNullable<Guest["promised"]>>({
+        fix: keyOf(config.leak.promises),
+        at: whole(0, mostLeaked(undefined, config)),
+      }),
+    ),
     through: maybe(
       where(
         recordOf<NonNullable<Guest["through"]>>({
@@ -384,8 +392,22 @@ export const stateOf = (
       !(isUpForLeak(doing) && !world.guestRooms[room].leak)
     )
   }
+  /** Nobody is promised anything before they shout, or stays at the door after it. */
+  const isLeakLikely = ({ room, doing, leaked, promised }: Guest) => {
+    if (leaked === undefined) return promised === undefined
+    if (leaked < 0 || leaked > mostLeaked(promised, config)) return false
+    if (!promised) return true
+    const hasLeak = room !== null && world.guestRooms[room].leak !== undefined
+    const isAtDoor = doing === "atDoor"
+    return (
+      hasLeak &&
+      promised.at <= leaked &&
+      !(isAtDoor && leaked >= repliesUntil(promised, config))
+    )
+  }
   const isLikelyGuest = (guest: Guest) =>
     isLikely(guest) &&
+    isLeakLikely(guest) &&
     guest.unanswered <= patienceOf(guest, config) &&
     guest.cameOn < guest.checksOut &&
     (guest.passed === undefined || isOnAWalk(guest)) &&
@@ -635,6 +657,15 @@ export const stateOf = (
       ({ talk }) =>
         (talk?.line !== "complaint" && talk?.line !== "complaintAgain") ||
         !content.has(talk.guest),
+    ) &&
+    // They tell of their leak until they are promised something about it.
+    players.every(
+      ({ talk }) =>
+        talk?.line !== "tellsOfLeak" ||
+        guests.some(
+          ({ id, leaked, promised }) =>
+            id === talk.guest && leaked !== undefined && !promised,
+        ),
     ) &&
     // Who reads the report has one, and talks to nobody meanwhile.
     players.every(

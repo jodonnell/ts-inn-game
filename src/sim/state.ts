@@ -1,5 +1,5 @@
 import type { PersonalityId } from "./config"
-import type { ChoiceId, KindWordId, LineId } from "./dialogue"
+import type { ChoiceId, KindWordId, LineId, PromiseId } from "./dialogue"
 import type { Outburst } from "./intruding"
 import { openingOf } from "./opening"
 import { seedRandom } from "./random"
@@ -316,7 +316,8 @@ export type Guest = Readonly<{
    * What they say with nobody talking to them, and since when: the step of the
    * first state with it. One who is impatient calls out, and one who gives up
    * says so. One who is upset shouts, until they are calm again, and so does
-   * one whose room leaks, until somebody comes. One who passes by a player says
+   * one whose room leaks, until somebody comes or promises to fix it, and once
+   * more if that takes too long. One who passes by a player says
    * how they feel. It is missing before that, and once somebody talks to them.
    */
   says?: Readonly<{ line: LineId; since: number }>
@@ -353,6 +354,12 @@ export type Guest = Readonly<{
    * it hasn't.
    */
   leaked?: number
+  /**
+   * What a player has promised them about the leak, once and for all players, and
+   * how many steps it had leaked by then: see promises.ts. It is missing until
+   * somebody has, and stays.
+   */
+  promised?: Readonly<{ fix: PromiseId; at: number }>
   /**
    * The step of the first state in which it was fixed. For a while after it they
    * mind nobody who comes in. It is missing until then.

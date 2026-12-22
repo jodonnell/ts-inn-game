@@ -36,6 +36,7 @@ import {
   hushed,
   ignore,
   letChoose,
+  promise,
   sendBack,
   speakUp,
   startTalk,
@@ -165,6 +166,8 @@ const settle = (
           return answer(current, did.guest, "told")
         case "unanswered":
           return ignore(answer(current, did.guest, "none"), did.guest, config)
+        case "promised":
+          return promise(current, did.guest, did.fix)
         case "turnAway":
           return turnAway(current, did.guest)
         case "letChoose":

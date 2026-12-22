@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import { isAsleep } from "@/src/sim/beds"
 import { minutesAt } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
+import type { PromiseId } from "@/src/sim/dialogue"
 import { wrongIn } from "@/src/sim/faults"
 import { NO_INPUT } from "@/src/sim/input"
 import { isDripping } from "@/src/sim/leaks"
@@ -20,6 +21,7 @@ import {
   Story,
   type Person,
   type Script,
+  type Target,
 } from "./play"
 
 const { guestRooms, rooms } = innWorld
@@ -176,6 +178,18 @@ function* seeToTheLeak(me: Person): Script {
   yield* me.waitUntil("there is a leak", isShoutedAbout)
   yield* me.fixLeak()
 }
+const theOneWithTheLeak: Target = {
+  name: "the guest whose room leaks",
+  isIt: ({ tap }) => tap?.kind === "talk",
+  maps: () => ["hallway"],
+}
+/** Hears of the leak at the last door, and promises its guest to fix it. */
+function* promiseToFixIt(me: Person, how: PromiseId): Script {
+  yield* me.goTo(doorTo(LAST))
+  yield* me.waitUntil("there is a leak", isShoutedAbout)
+  yield* me.goAndTap(theOneWithTheLeak)
+  yield* me.answer(how)
+}
 const isIn =
   (plan: string) =>
   (state: GameState): boolean =>
@@ -247,6 +261,32 @@ describe("the first guest", () => {
     expect(stayOf(walkIn(story.state))?.reasons).toEqual([])
     const [guest] = sleepersIn(story.state, LEAKING)
     expect(stayOf(guest)?.reasons).toEqual([])
+  })
+
+  it("leaves time to keep either promise about the leak: at once, or after the last room", () => {
+    const { ready, leakFixedAtOnce } = CONFIG.stars
+    const endings = [
+      { how: "rightAway", stars: ready + leakFixedAtOnce },
+      { how: "shortly", stars: ready },
+    ] as const
+    for (const { how, stars } of endings) {
+      const story = new Story(["ann"], innWorld)
+      story.play({
+        *ann(me) {
+          yield* promise(me)
+          yield* promiseToFixIt(me, how)
+          if (how === "rightAway") yield* me.fixLeak()
+          yield* me.goThroughDoorTo(LAST)
+          yield* me.makeUpRoom()
+          if (how === "shortly") yield* me.fixLeak()
+          yield* giveTheKey(me)
+          yield* me.waitUntil("the guest has settled in", isIn("stay"))
+        },
+      })
+      expect(stayOf(walkIn(story.state))?.reasons).toEqual([])
+      const [guest] = sleepersIn(story.state, LEAKING)
+      expect(stayOf(guest)?.stars).toBe(stars)
+    }
   })
 
   it("settles in while a friend sees to the leak in another room", () => {

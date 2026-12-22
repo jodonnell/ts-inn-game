@@ -46,8 +46,8 @@ describe.each(LOCALES)("the words in %s", (locale) => {
       ...lineIds.map((id) => words.line(id, ABOUT)),
       ...choiceIds.map((id) => words.choice(id, OTHER)),
     ]
-    expect(all).toHaveLength(67)
-    expect(new Set(all).size).toBe(67)
+    expect(all).toHaveLength(76)
+    expect(new Set(all).size).toBe(76)
     // A missing one would show its key.
     for (const text of all) expect(text).toMatch(/^\S.+[.?!♪…]$/)
   })
@@ -259,6 +259,47 @@ it("has a guest on the phone say which room they are in, and what they want", ()
   expect(said).toEqual([
     "Hello, I'm in Room 4. Could I get an extra towel?",
     "Hola, llamo de la habitación 4. ¿Podría traerme otra toalla?",
+  ])
+})
+
+it("has a player answer a guest about their leak, who takes it as it is meant", () => {
+  const said = LOCALES.map((locale) => {
+    const words = createWords(locale)
+    return [
+      words.line("tellsOfLeak", ABOUT),
+      words.choice("rightAway", null),
+      words.line("pleaseHurry", ABOUT),
+      words.line("saidRightAway", ABOUT),
+      words.line("leakFixedAtOnce", ABOUT),
+      words.choice("shortly", null),
+      words.line("notTooLong", ABOUT),
+      words.line("saidShortly", ABOUT),
+      words.line("leakFixedInTime", ABOUT),
+    ]
+  })
+  expect(said).toEqual([
+    [
+      "There's a leak in my room!",
+      "I'll get to it right away.",
+      "Thank you! Please hurry.",
+      "You said right away!",
+      "That was quick! Thank you so much!",
+      "I'll be with you shortly.",
+      "All right, but don't be too long.",
+      "You said shortly!",
+      "That's better. Thank you.",
+    ],
+    [
+      "¡Hay una gotera en mi habitación!",
+      "Me pongo con ello ahora mismo.",
+      "¡Gracias! Dese prisa, por favor.",
+      "¡Dijo que ahora mismo!",
+      "¡Qué rapidez! ¡Muchísimas gracias!",
+      "Estaré con usted en un momento.",
+      "Está bien, pero no tarde demasiado.",
+      "¡Dijo que en un momento!",
+      "Así está mejor. Gracias.",
+    ],
   ])
 })
 
@@ -653,6 +694,7 @@ describe.each([
       "You walked off while they were talking to you.",
       "They saw something left lying on the floor.",
       "The ceiling of their room leaked.",
+      "The leak in their room was fixed right away, as promised.",
       "The towel they asked for came late, or not at all.",
       "Their room was made up while they were out.",
       "Nobody made up their room while they were out.",
@@ -688,6 +730,7 @@ describe.each([
       "Te fuiste mientras te estaba hablando.",
       "Vio algo tirado por el suelo.",
       "Había una gotera en su habitación.",
+      "La gotera de su habitación se arregló enseguida, como se le prometió.",
       "La toalla que pidió llegó tarde o no llegó.",
       "Arreglaron su habitación mientras estaba fuera.",
       "Nadie arregló su habitación mientras estaba fuera.",
@@ -721,7 +764,7 @@ describe.each([
       const all = [
         ...["couldChoose", "bed", "floor", "both"],
         ...["longWait", "disturbed", "woken", "ignored", "sawLitter"],
-        ...["leak", "lateTowel", "madeUp", "notMadeUp"],
+        ...["leak", "leakFixedAtOnce", "lateTowel", "madeUp", "notMadeUp"],
       ] as const
       expect(all.map(words.reason)).toEqual(reasons)
       expect([2, 1].map(words.stars)).toEqual(stars)

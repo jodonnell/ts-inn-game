@@ -429,6 +429,21 @@ describe("someone whose room leaks", () => {
     })
   })
 
+  it("faces whoever is nearest with what they say as they wait", () => {
+    const standing = { doing: "standsBy", place: guestDestination } as const
+    const poses = {
+      ...{ pleaseHurry: "talk", notTooLong: "talk" },
+      ...{ saidRightAway: "scold", saidShortly: "scold" },
+      ...{ leakFixedAtOnce: "relief", leakFixedInTime: "relief" },
+    } as const
+    for (const [line, pose] of Object.entries(poses)) {
+      const says = { line: line as keyof typeof poses, since: 0 }
+      expect(deedIn(withGuest({ ...standing, says }))).toMatchObject({
+        ...{ pose, towards: near },
+      })
+    }
+  })
+
   it("has a player mop it up", () => {
     const place = { x: middle.x, y: y + height + CONFIG.playerHalfSize + 100 }
     const state = {

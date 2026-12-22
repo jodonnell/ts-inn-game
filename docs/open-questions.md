@@ -680,3 +680,14 @@ The plan is `list3.md`.
 - (5) Room 5's bin has something in it from the start, so the first report names it unless the player empties it.
   Default: so.
 - (5) SAVE_VERSION 38, as the report is saved, and VERSION 49. Default: so.
+- (6) A green card on the doors of clean rooms: skipped, as the user said on 2026-12-22.
+- (7) "I'll get to it right away": 1 star more if the leak is fixed within 30 minutes of the clock (19 seconds), 1 less after
+  45, and another after 100. "I'll be with you shortly": 1 less after 150 (94 seconds), another after 240. Without an
+  answer it is as before. For one player who goes straight there, "right away" is always best; "shortly" leaves time to
+  make up Room 5 first. Default: so.
+- (7) Who is told "right away" only after a star is lost, and has it fixed at once, still gets the extra star. Default: so.
+- (7) The report only tells of the walk-in, so what the guest with the leak thought shows in their thanks, and in their stars
+  as they check out. Should the report tell of them too? Default: no.
+- (7) A broken promise is shouted once as the star goes. It carries along the hallway, but not into Room 5. Default: so.
+- (7) There is no "I'll be right with you" on Q in this talk, as it would sound like a third promise. Default: so.
+- (7) SAVE_VERSION 39 and VERSION 50. Default: so.

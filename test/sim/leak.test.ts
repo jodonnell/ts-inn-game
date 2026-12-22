@@ -451,20 +451,6 @@ describe("the guest whose room leaks", () => {
       expect(guestIn(state).doing).toBe("standsBy")
     }
   })
-
-  it("isn't there to be talked to", () => {
-    for (const state of [atDoor, waitingInside]) {
-      const { place } = guestIn(state)
-      const beside = withPlayers(state, place)
-      const { tap } = interactionsOf(
-        innWorld,
-        beside,
-        beside.players[0],
-        CONFIG,
-      )
-      expect(tap?.kind).not.toBe("talk")
-    }
-  })
 })
 
 describe("fixing the leak", () => {

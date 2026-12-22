@@ -72,6 +72,7 @@ const numbers = () => {
     ...{ backToSleepMinutes, riseSteps },
     patience: Object.fromEntries(patience) as unknown,
     ...{ leakWorkSteps: leak.workSteps, leakCostsMore: leak.costsMoreAfter },
+    leakPromises: leak.promises,
     ...{ runningSteps: running.steps, puffSteps: running.puffSteps },
     ...{ phoneRings: phone.ringMinutes, phoneTries: phone.tries },
     ...{ towelLateAfter: towel.lateAfter, towelsOut: towel.mostOut },
@@ -145,6 +146,7 @@ const SHAPE = [
   "guests[].id: string",
   "guests[].lastOutburst: string",
   "guests[].lateTowel: boolean",
+  "guests[].leaked: number",
   "guests[].leavesMess: boolean",
   "guests[].looked: number",
   "guests[].madeUp: boolean",
@@ -161,6 +163,8 @@ const SHAPE = [
   "guests[].place.x: number",
   "guests[].place.y: number",
   "guests[].plan: string",
+  "guests[].promised.at: number",
+  "guests[].promised.fix: string",
   "guests[].room: null",
   "guests[].room: string",
   "guests[].sawLitter: boolean",
@@ -195,6 +199,7 @@ const SHAPE = [
   "keys.room-5.id: string",
   "keys.room-5.kind: string",
   "keys.room-5: string",
+  "leaks.room-3.work: number",
   "leaks.room-3: string",
   "litter.bottle-1.kind: string",
   "litter.bottle-1.room: string",
@@ -410,6 +415,31 @@ it("has a new version whenever older saves may not fit any more", () => {
     ({ guests }) => guests.some(({ doing }) => isUpset(doing)),
     { inputs: () => ({ ann: { ...NO_INPUT, moveY } }) },
   ).at(-1)!
+  // And one shouts about a leak, and is promised to have it fixed.
+  const [leaking, { leak }] = Object.entries(innWorld.guestRooms).find(
+    ([, each]) => each.leak,
+  )!
+  const door = innWorld.guestRooms[leak!.before].hallwayEntrance
+  const shouts = until(
+    innWorld,
+    { ...game, players: [{ id: "ann", place: door }] },
+    ({ guests }) => guests.some(({ doing }) => doing === "atDoor"),
+  )
+  const told = until(
+    innWorld,
+    {
+      ...shouts.at(-1)!,
+      players: [
+        { id: "ann", place: innWorld.guestRooms[leaking].interiorEntrance },
+      ],
+    },
+    ({ guests }) => guests.some(({ promised }) => promised !== undefined),
+    {
+      inputs: ({ players: [{ talk }] }) => ({
+        ann: { ...NO_INPUT, interactPressed: !talk, choice: "shortly" },
+      }),
+    },
+  ).at(-1)!
   // Two have made up a room as the report comes, but not emptied its bin.
   const together = playTogether().history
   const last = together.find(({ report }) => report === CONFIG.reportSteps - 1)!
@@ -428,7 +458,7 @@ it("has a new version whenever older saves may not fit any more", () => {
   )
   const states = [
     ...[kind, angry, leaving, ...finds],
-    ...[ringing, called[0], known, late, ...minded],
+    ...[ringing, called[0], known, late, ...minded, shouts.at(-1)!, told],
     ...[askedToSkip(), ...together, unemptied],
     ...[...morning, ...outing].filter((_, i) => i % 10 === 0),
     ...[morning.at(-1)!, outing.at(-1)!],
@@ -452,7 +482,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 38,
+    version: 39,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -497,6 +527,8 @@ it("has a new version whenever older saves may not fit any more", () => {
       "isThatToLieThere",
       "leak",
       "leakFixed",
+      "leakFixedAtOnce",
+      "leakFixedInTime",
       "leaveMeAlone",
       "leavesKey",
       "longsToLeave",
@@ -504,12 +536,17 @@ it("has a new version whenever older saves may not fit any more", () => {
       "needsRoomAgain",
       "needsRoomAngry",
       "needsRoomImpatient",
+      "notTooLong",
+      "pleaseHurry",
       "reassigned",
       "regretsComing",
+      "saidRightAway",
+      "saidShortly",
       "saysHello",
       "settledIn",
       "somebodyCouldTrip",
       "stillThere",
+      "tellsOfLeak",
       "thanksForTowel",
       "turnedAway",
       "waitsForKey",
@@ -526,6 +563,10 @@ it("has a new version whenever older saves may not fit any more", () => {
       closeSteps: 14,
       inspectSteps: 72,
       ...{ leakWorkSteps: 100, leakCostsMore: 150 },
+      leakPromises: {
+        rightAway: { costsAfter: 45, costsMoreAfter: 100 },
+        shortly: { costsAfter: 150, costsMoreAfter: 240 },
+      },
       longWaitSteps: 2400,
       hallMudAlong: { from: 10, to: 90 },
       ...{ mindsSteps: 40, towelsOut: 6 },

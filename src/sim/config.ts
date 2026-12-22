@@ -1,3 +1,4 @@
+import type { PromiseId } from "./dialogue"
 import type { ScenePart } from "./scene"
 import type { Strike } from "./storm"
 import type { Rect } from "./world"
@@ -206,6 +207,18 @@ export type Config = Readonly<{
      */
     costsAfter: number
     costsMoreAfter: number
+    /** The same once a player has promised to fix it, from then on: see promises.ts. */
+    promises: Readonly<
+      Record<
+        PromiseId,
+        Readonly<{ costsAfter: number; costsMoreAfter: number }>
+      >
+    >
+    /**
+     * Within how many minutes of the clock it is to be fixed for a guest to be
+     * pleased, who was promised that it would be right away.
+     */
+    atOnceMinutes: number
     /**
      * For how many minutes of the clock after it was fixed nobody who comes in
      * upsets them.
@@ -256,6 +269,8 @@ export type Config = Readonly<{
     sawLitter: number
     /** A leak in their room, once for each time in `leak` that it lasted. */
     leak: number
+    /** It was fixed as soon as they were promised. */
+    leakFixedAtOnce: number
     /** A towel they asked for came late, or not at all. It counts once. */
     lateTowel: number
     /** Their room was made up while they were out, or their bed wasn't. Once each. */
@@ -451,6 +466,14 @@ export const CONFIG: Config = {
     workSteps: 100,
     // 28 seconds, and 94
     ...{ costsAfter: 45, costsMoreAfter: 150 },
+    promises: {
+      // 28 seconds, and 63
+      rightAway: { costsAfter: 45, costsMoreAfter: 100 },
+      // 94 seconds, and 150: time to make up Room 5 first
+      shortly: { costsAfter: 150, costsMoreAfter: 240 },
+    },
+    // 19 seconds
+    atOnceMinutes: 30,
     // 19 seconds
     thankfulMinutes: 30,
     // 1.5 seconds
@@ -481,6 +504,7 @@ export const CONFIG: Config = {
       ignored: -1,
       sawLitter: -1,
       leak: -1,
+      leakFixedAtOnce: 1,
       lateTowel: -1,
       madeUp: 1,
       notMadeUp: -1,

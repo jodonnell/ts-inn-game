@@ -24,7 +24,10 @@ describe("the dialogue", () => {
       ...["getOut", "getOutAgain", "stillThere"],
       ...OUTBURSTS,
       ...shoutsWhileThere(),
-      ...["leak", "leakFixed"],
+      ...["leak", "tellsOfLeak", "leakFixed"],
+      // By what was promised, and whether it was kept
+      ...["saidRightAway", "saidShortly"],
+      ...["leakFixedAtOnce", "leakFixedInTime"],
       ...["asksForTowel", "getsTowel", "getsTowelLate"],
       ...["findsRoomMadeUp", "findsRoomNotMadeUp"],
       ...MINDS,

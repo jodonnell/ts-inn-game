@@ -96,9 +96,18 @@ const TAKEN: Partial<Record<LineId, PoseName>> = {
   needsRoomAngry: "cross",
   willWaitUntilReady: "cross",
   isBetter: "relief",
+  tellsOfLeak: "dismay",
   settledIn: "relief",
   goodbyeHappy: "relief",
   goodbyeUnhappy: "cross",
+}
+
+/** How someone looks who waits for their leak to be fixed, as they say this. */
+const WAITING: Partial<Record<LineId, PoseName>> = {
+  ...{ pleaseHurry: "talk", notTooLong: "talk" },
+  ...{ saidRightAway: "scold", saidShortly: "scold" },
+  ...{ leakFixed: "relief", leakFixedAtOnce: "relief" },
+  leakFixedInTime: "relief",
 }
 
 /** Where the nearest player is who is there. */
@@ -180,8 +189,9 @@ const doneByGuest = (
       towards: fault ? middleOf(fault) : null,
     }
   }
-  if (doing === "atDoor" || says?.line === "leakFixed") {
-    const pose = doing === "atDoor" ? "dismay" : "relief"
+  const waits = says && WAITING[says.line]
+  if (doing === "atDoor" || waits) {
+    const pose = waits ?? "dismay"
     return { ...STANDING, pose, towards: nearestTo(place, players) }
   }
   const leak = room === null ? undefined : world.guestRooms[room].leak

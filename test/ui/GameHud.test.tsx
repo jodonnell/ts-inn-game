@@ -1166,6 +1166,15 @@ describe("what is shown over the game", () => {
       ])
     })
 
+    it("has no Q for a guest whose room leaks, as it would be one more promise", async () => {
+      await tell("tellsOfLeak")
+      const answers = screen.getAllByRole("button")
+      expect(answers.map((each) => each.textContent)).toEqual([
+        "1I'll get to it right away.",
+        "2I'll be with you shortly.",
+      ])
+    })
+
     it("says it in Spanish too", async () => {
       await mount(telling("needsRoom"), "es")
       expect(

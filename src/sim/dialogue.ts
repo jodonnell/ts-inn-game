@@ -50,8 +50,19 @@ export type LineId =
   | "leaveMeAlone"
   /** Shouted from their door by one whose room leaks: see leaks.ts. */
   | "leak"
-  /** And said once it is fixed. */
+  /** Said by them to a player who talks to them about it. */
+  | "tellsOfLeak"
+  /** What they say to each promise. */
+  | "pleaseHurry"
+  | "notTooLong"
+  /** Shouted by them once it is broken. */
+  | "saidRightAway"
+  | "saidShortly"
+  /** And said once it is fixed: late, or with nothing promised, */
   | "leakFixed"
+  /** or as they were promised, right away or in time. */
+  | "leakFixedAtOnce"
+  | "leakFixedInTime"
   /** Said at the desk by one who checks out: see checkingOut.ts. */
   | "checksOut"
   /** The same in short, by one who was left with no answer. */
@@ -99,6 +110,9 @@ export type ChoiceId =
   | "wishWell"
   | "bringTowel"
   | "onMyWay"
+  /** To fix a leak at once, or after something else: see promises.ts. */
+  | "rightAway"
+  | "shortly"
   /**
    * "I'll be right with you": it ends a talk while answers wait, and the guest
    * waits to be talked to. See `stepTalk` in talking.ts.
@@ -106,6 +120,9 @@ export type ChoiceId =
   | "rightWithYou"
   /** It closes the report, and is no answer to anybody: see report.ts. */
   | "playOn"
+
+/** What a player can promise a guest whose room leaks. */
+export type PromiseId = Extract<ChoiceId, "rightAway" | "shortly">
 
 /** Something kind that a player says with nothing else to do: see kindWords.ts. */
 export type KindWordId =
@@ -146,6 +163,12 @@ export type Line = Readonly<{
   isHummed?: true
   /** It comes out of the phone at the front desk, and not from the guest. */
   isByPhone?: true
+  /**
+   * Its answers are promises, and end the talk, so that the player is free to
+   * keep them. The guest says the next line by themselves. Nobody can put them
+   * off with "I'll be right with you", which would be one more.
+   */
+  asksPromise?: true
 }>
 
 /** The guest room that is called so, by the name of its map. */
@@ -208,7 +231,20 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   whyStillHere: { choices: [], isShouted: true },
   leaveMeAlone: { choices: [], isShouted: true },
   leak: { choices: [], isShouted: "alarm" },
+  tellsOfLeak: {
+    choices: [
+      { id: "rightAway", next: "pleaseHurry" },
+      { id: "shortly", next: "notTooLong" },
+    ],
+    asksPromise: true,
+  },
+  pleaseHurry: { choices: [] },
+  notTooLong: { choices: [] },
+  saidRightAway: { choices: [], isShouted: "alarm" },
+  saidShortly: { choices: [], isShouted: "alarm" },
   leakFixed: { choices: [] },
+  leakFixedAtOnce: { choices: [] },
+  leakFixedInTime: { choices: [] },
   checksOut: CHECKS_OUT,
   checksOutAgain: CHECKS_OUT,
   goodbyeHappy: { choices: [] },
@@ -280,7 +316,14 @@ export const SENTENCE_LENGTHS: Readonly<Record<LineId, readonly number[]>> = {
   whyStillHere: [25],
   leaveMeAlone: [19],
   leak: [33],
+  tellsOfLeak: [33],
+  pleaseHurry: [9, 22],
+  notTooLong: [35],
+  saidRightAway: [22],
+  saidShortly: [24],
   leakFixed: [8, 10],
+  leakFixedAtOnce: [13, 20],
+  leakFixedInTime: [14, 10],
   checksOut: [28, 42],
   checksOutAgain: [40],
   goodbyeHappy: [28, 8],

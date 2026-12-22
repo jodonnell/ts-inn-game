@@ -79,6 +79,9 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   it off, once a game (`leaks.ts`). As a player comes near that other room, the guest gets up unseen, opens their
   door and shouts. If the player turns back before that, so does the guest, until the next time. After the shout they
   go back in with whoever comes, or after a while, and stand by until it is fixed, which is a job like any other.
+  Any player can talk to them until then and promise once to fix it, right away or shortly, which the guest keeps as
+  `promised` (`promises.ts`): it sets how soon the leak costs them happiness, and right away pleases them if it is kept.
+  That ends the talk at once, for the player to be free, and the guest replies by themselves.
   Until then no noise wakes them and nobody disturbs them.
   A guest on their way through the inn who comes near a player says something that fits how they feel, or hums a tune
   (`passingBy.ts`), once on each walk and without stopping.

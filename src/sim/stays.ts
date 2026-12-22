@@ -1,6 +1,6 @@
-import { stepsIn } from "./clock"
 import { CONFIG, type Config } from "./config"
 import { DIALOGUE } from "./dialogue"
+import { isFixedAtOnce, leakCostsOf } from "./promises"
 import type { Guest, Wrong } from "./state"
 
 /**
@@ -17,6 +17,7 @@ export type Reason =
   | "ignored"
   | "sawLitter"
   | "leak"
+  | "leakFixedAtOnce"
   | "lateTowel"
   | "madeUp"
   | "notMadeUp"
@@ -30,11 +31,9 @@ export type Stay = Readonly<{ stars: number; reasons: readonly Reason[] }>
  */
 const causesOf = (guest: Guest, config: Config) => {
   const { room, asked, wrong, waited, disturbed, ignored, sawLitter } = guest
-  const { woken = 0, leaked = 0, lateTowel, madeUp, notMadeUp } = guest
-  const { longWaitSteps, stars, leak } = config
-  const leakCosts = [leak.costsAfter, leak.costsMoreAfter].filter(
-    (minutes) => leaked >= stepsIn(minutes, config),
-  ).length
+  const { woken = 0, lateTowel, madeUp, notMadeUp } = guest
+  const { longWaitSteps, stars } = config
+  const leakCosts = leakCostsOf(guest, config)
   // Every guest who may choose says this line, so it needn't be kept for each.
   const hasChosen = asked && room === DIALOGUE.choosesMaster.chooses
   const causes: readonly (readonly [Reason | false | null, number])[] = [
@@ -47,6 +46,7 @@ const causesOf = (guest: Guest, config: Config) => {
     [ignored === true && "ignored", stars.ignored],
     [sawLitter === true && "sawLitter", stars.sawLitter],
     [leakCosts > 0 && "leak", leakCosts * stars.leak],
+    [isFixedAtOnce(guest, config) && "leakFixedAtOnce", stars.leakFixedAtOnce],
     [lateTowel === true && "lateTowel", stars.lateTowel],
     [madeUp === true && "madeUp", stars.madeUp],
     [notMadeUp === true && "notMadeUp", stars.notMadeUp],
