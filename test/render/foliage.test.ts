@@ -49,7 +49,7 @@ describe.each([
   })
 
   it("has few triangles", () => {
-    expect(look(make(spot, 0, 1)).corners.length / 3).toBeLessThan(1500)
+    expect(look(make(spot, 0, 1)).corners.length / 3).toBeLessThan(1900)
   })
 })
 
@@ -75,6 +75,18 @@ describe("the leaves of a potted plant", () => {
     // Two for each of the nine greens there are
     expect(shades.size).toBeGreaterThan(9)
   })
+})
+
+it("has flowers with petals around a heart of another colour", () => {
+  const { corners } = look(flowers(spot, 0, 1))
+  const colors = new Set(
+    corners
+      .filter(({ y }) => y > 0.6)
+      .filter(({ r, g, b }) => !(g > 1.3 * r && g > 1.3 * b))
+      .map(({ r, g, b }) => `${r}, ${g}, ${b}`),
+  )
+  // A light and a dark shade for each of a few kinds, and their hearts
+  expect(colors.size).toBeGreaterThanOrEqual(7)
 })
 
 it("has no two plants alike", () => {

@@ -15,7 +15,9 @@ import { MANAGER_SUIT } from "@/src/render/people"
 import { buildRoom } from "@/src/render/room"
 import { carpetShapes, RUG_HEIGHT, rugShapes } from "@/src/render/rugs"
 import { WALL_HEIGHT } from "@/src/render/view"
+import { sharedWalls } from "@/src/render/walls"
 import { buildWallThings } from "@/src/render/wallThings"
+import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { NO_SCENERY, type Rect } from "@/src/sim/world"
 import { seenAt } from "./looking"
@@ -290,6 +292,36 @@ describe("what else is only there to look at", () => {
       list.reduce((sum, each) => sum + each, 0) / list.length
     expect(mean(hollows![1])).toBeLessThan(mean(ridges))
   })
+
+  it.each(["landscape", "portrait"] as const)(
+    "has no %s in the hallway that is like another",
+    (wanted) => {
+      const { hallway } = innWorld.rooms
+      const all = hallway.scenery.hanging.filter(({ kind }) => kind === wanted)
+      expect(all.length).toBeGreaterThan(1)
+      const only = { ...hallway, scenery: { ...NO_SCENERY, hanging: all } }
+      // As in the game: in a part for each wall it shares with another room
+      const shared = sharedWalls(innWorld, "hallway")
+      const seen = all.map(() => new Set<string>())
+      buildRoom(only, plain, CONFIG, shared).traverse((part) => {
+        if (part.name !== "hangings") return
+        const { geometry } = part as Mesh
+        const places = geometry.getAttribute("position")
+        const colors = geometry.getAttribute("color")
+        for (let i = 0; i < places.count; i += 1) {
+          const which = all.findIndex(
+            ({ x, width }) =>
+              Math.abs(places.getX(i) - x / TILE) < width / TILE / 2,
+          )
+          const color = [colors.getX(i), colors.getY(i), colors.getZ(i)]
+          seen[which]?.add(color.join())
+        }
+      })
+      const looks = seen.map((colors) => [...colors].sort().join(" "))
+      expect(looks).not.toContain("")
+      expect(new Set(looks).size).toBe(all.length)
+    },
+  )
 
   it("needs no shadows of what is flat on the walls", () => {
     const room = buildRoom(innWorld.rooms.hallway, plain)

@@ -1,6 +1,6 @@
 import { Color, Matrix4, type BufferGeometry } from "three"
 import { randomFrom } from "./layout"
-import { bothSides, cover, rod, spindle, surface } from "./shapes"
+import { bothSides, cover, join, rod, spindle, surface } from "./shapes"
 
 /*
  * Plants in pots, and flowers in vases. Each stands on its spot, about `size`
@@ -196,24 +196,76 @@ export const pottedPlant = (
 }
 
 const PETALS = [0xf6b7b0, 0xe8776f, 0xfbeadb, 0xf2c14e, 0xd85c6a]
+const HEART = { yellow: 0xe9b13c, brown: 0x7a4a2a }
+
+/**
+ * How petals open, from the foot of the flower to their tips: how far out and
+ * how high. Tulips stay closed, and daisies lie open.
+ */
+const KINDS = [
+  {
+    petals: 6,
+    line: [
+      [0.2, 0],
+      [0.9, 0.5],
+      [0.72, 1.5],
+    ],
+  },
+  {
+    petals: 7,
+    line: [
+      [0.15, 0.35],
+      [0.8, 0.62],
+      [1.25, 0.5],
+    ],
+  },
+  {
+    petals: 5,
+    line: [
+      [0.15, 0],
+      [0.75, 0.6],
+      [1.15, 0.95],
+    ],
+  },
+] as const
 
 /** An open flower that faces along its stalk, from its foot. */
-const blossom = (radius: number, color: number) =>
-  spindle(
-    { x: 0, z: 0 },
-    (
+const blossom = (radius: number, color: number, kind: number) => {
+  const { petals, line } = KINDS[kind % KINDS.length]
+  const inner = new Color(color).multiplyScalar(0.72).getHex()
+  const heart = color === PETALS[3] ? HEART.brown : HEART.yellow
+  return join([
+    bothSides(
+      surface(
+        2 * petals,
+        2,
+        (u, v) => {
+          const [out, up] = line[Math.round(v * 2)]
+          const step = Math.round(u * 2 * petals)
+          // Between two petals it is cut in, more so at their tips.
+          const cut = step % 2 === 0 ? 1 - 0.42 * v : 1
+          const turn = u * 2 * Math.PI
+          return [
+            radius * out * cut * Math.sin(turn),
+            radius * up * (step % 2 === 0 ? 1 - 0.12 * v : 1),
+            radius * out * cut * Math.cos(turn),
+          ]
+        },
+        (_, v) => (v < 0.5 ? inner : color),
+      ),
+    ),
+    spindle(
+      { x: 0, z: 0 },
       [
-        [0.15, 0],
-        [0.95, 0.5],
-        [1, 1.05],
-        [0.7, 0.8],
-        [0.55, 1.15],
-        [0, 1.35],
-      ] as const
-    ).map(([out, up]) => [out * radius, up * radius]),
-    color,
-    8,
-  )
+        [0.34 * radius, 0.42 * radius],
+        [0.26 * radius, 0.72 * radius],
+        [0, 0.8 * radius],
+      ],
+      heart,
+      6,
+    ),
+  ])
+}
 
 export const flowers = (
   spot: Spot,
@@ -257,7 +309,7 @@ export const flowers = (
         GREENS.dark[1],
         1,
       ),
-      blossom((0.085 + 0.02 * random()) * size, color).translate(
+      blossom((0.085 + 0.02 * random()) * size, color, i + seed).translate(
         0,
         length - 0.02 * size,
         0,
