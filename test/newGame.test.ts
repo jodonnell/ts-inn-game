@@ -664,12 +664,13 @@ describe("startGame", () => {
         )
         expect(document.querySelector("canvas")).toBeNull()
         expect(stateNow()).toBeUndefined()
+        // Once they are there, the bell rings within a moment.
+        expect(heardBesidesRain()).toEqual([])
 
         await openOther(other)
         expect(screen.queryByRole("status")).toBeNull()
         expect(document.querySelectorAll("canvas")).toHaveLength(1)
         expect(stateNow()?.players.map(({ id }) => id)).toEqual(["p1", "p2"])
-        expect(heardBesidesRain()).toEqual([])
         const before = stateNow()!
         expect(before.playFrom).toBeNull()
         await vi.waitFor(() => {
