@@ -38,6 +38,7 @@ export const createFixedStepClock = (
         isStepping = false
       }
     },
-    alpha: (now) => Math.min(1, (backlog + Math.max(0, now - last)) / stepMs),
+    // It may be asked for a little before the last time it counted.
+    alpha: (now) => Math.max(0, Math.min(1, (backlog + now - last) / stepMs)),
   }
 }

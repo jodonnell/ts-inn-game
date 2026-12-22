@@ -4,7 +4,7 @@ import { createFixedStepClock } from "./fixedStep"
 
 /** The time, and the browser's frames and timers. Tests pass their own. */
 export type LoopTime = Readonly<{
-  /** The time in milliseconds. */
+  /** The time in milliseconds. If it is passed, frames are due at it too. */
   now?: () => number
   /** Calls back before the next drawing. Returns a function that cancels it. */
   scheduleFrame?: (callback: () => void) => () => void
@@ -41,6 +41,23 @@ const nextAnimationFrame = (callback: () => void) => {
   return () => cancelAnimationFrame(id)
 }
 
+/** A frame that was due longer ago than this isn't the one being drawn. */
+const LONG_AGO_MS = 100
+
+/**
+ * When the frame that is being drawn was due, which is as even as the screen is.
+ * The time at which it is drawn is a little later, and never by as much: gone by
+ * that, whatever moves would tremble, and all of the picture with the camera.
+ * It is the time itself if no frame is being drawn.
+ */
+export const frameTime = ({ now }: LoopTime): number => {
+  if (now) return now()
+  const time = performance.now()
+  const due = document.timeline?.currentTime
+  if (typeof due !== "number") return time
+  return due <= time && time - due < LONG_AGO_MS ? due : time
+}
+
 const STEP_MS = 1000 / CONFIG.stepsPerSecond
 
 export const createLoop = ({
@@ -48,10 +65,13 @@ export const createLoop = ({
   onRun,
   onFrame,
   step,
-  now = () => performance.now(),
+  now: ownNow,
   scheduleFrame = nextAnimationFrame,
   scheduleTimer = inBackground,
 }: LoopOptions): Loop => {
+  const now = ownNow ?? (() => performance.now())
+  /** Up to when it has run: a timer may have run it past when a frame was due. */
+  let reached = 0
   /** It cancels the next frame or timer. While the loop isn't running, it is missing. */
   let cancelNext: (() => void) | null = null
   /** How far drawing had got when the loop last stopped running. */
@@ -67,15 +87,18 @@ export const createLoop = ({
     const left = STEP_MS * (1 - clock.alpha(now()))
     return scheduleTimer(runFrame, Math.max(1, Math.ceil(left)))
   }
-  const advance = () => {
+  const advanceTo = (time: number) => {
     if (!cancelNext) return
     onFrame()
-    clock.advance(now())
+    reached = Math.max(reached, time)
+    clock.advance(reached)
   }
+  const advance = () => advanceTo(frameTime({ now: ownNow }))
   const runFrame = () => {
     const thisOne = cancelNext
     try {
-      advance()
+      if (keepsGoing) advanceTo(now())
+      else advance()
     } finally {
       // Not if it was stopped, even if it was started again: that has its own.
       if (cancelNext && cancelNext === thisOne) {
@@ -86,7 +109,8 @@ export const createLoop = ({
   const run = () => {
     if (cancelNext) return
     onRun()
-    clock.reset(now(), stoppedAlpha)
+    reached = now()
+    clock.reset(reached, stoppedAlpha)
     cancelNext = scheduleNext()
   }
   const pause = () => {
@@ -109,6 +133,7 @@ export const createLoop = ({
       pause()
     },
     advance,
-    alpha: () => (cancelNext ? clock.alpha(now()) : stoppedAlpha),
+    alpha: () =>
+      cancelNext ? clock.alpha(frameTime({ now: ownNow })) : stoppedAlpha,
   }
 }
