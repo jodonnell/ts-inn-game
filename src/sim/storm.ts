@@ -3,10 +3,11 @@ import { CONFIG, type Config } from "./config"
 import { randomBelow, seedRandom } from "./random"
 
 /*
- * The storm that is still going when the game opens, and clears through the
- * first morning. Everything about it follows from the step of play alone (see
- * `playStepAt`), so it is the same on every screen without anything being sent.
- * During the opening scene it is at its worst, with lightning from scene.ts.
+ * The storm that is still going when the game opens, lasts the whole first day
+ * and clears in the night after it. Everything about it follows from the step of
+ * play alone (see `playStepAt`), so it is the same on every screen without
+ * anything being sent. During the opening scene it is at its worst, with
+ * lightning from scene.ts.
  */
 
 /**
