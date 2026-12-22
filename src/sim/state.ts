@@ -160,6 +160,12 @@ export type Doing =
  */
 export type Outing = Readonly<{ at: number; lasts: number }>
 
+/**
+ * When a guest works in the lobby on a day: from when they set off for it, and until
+ * when they stay, in minutes since the game's first midnight.
+ */
+export type Shift = Readonly<{ from: number; until: number }>
+
 /** Something a guest wants to be brought, and since when: the step they said so. */
 export type Wish = Readonly<{ what: "towel"; since: number }>
 
@@ -188,6 +194,11 @@ export type Guest = Readonly<{
   trait: TraitId
   /** What they are here for, which is as secret: see purposes.ts. */
   purpose: PurposeId
+  /**
+   * They are here for work, and do it from the lobby rather than go out. It is
+   * missing for all others.
+   */
+  worksHere?: true
   /** How tired they are. It rises while they are awake, and falls while they sleep. */
   tired: Meter
   /**
@@ -284,6 +295,11 @@ export type Guest = Readonly<{
    */
   outing?: Outing
   /**
+   * Their work in the lobby on that day, also during their breaks. It is missing
+   * until they have decided on it, and once they are back in their room after it.
+   */
+  shift?: Shift
+  /**
    * What they have asked for on the phone, until somebody brings it or they go down
    * to check out: see phone.ts and towels.ts. It is missing if there is nothing.
    */
@@ -302,7 +318,8 @@ export type Guest = Readonly<{
   notMadeUp?: true
   /**
    * They have gone out while a player was in their room, which is left to be made
-   * up only once nobody is there to see it. It is missing otherwise.
+   * up only once nobody is there to see it. Or they are to go down to work, and
+   * leave it so then. It is missing otherwise.
    */
   leavesMess?: true
   /**

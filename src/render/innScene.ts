@@ -53,7 +53,7 @@ import { createLights, shadeWindowLight } from "./lights"
 import { towelsOnRail } from "./bathroom"
 import { bagShape, foldedTowel, litterShape, rubbishIn } from "./litter"
 import { openingAt } from "./opening"
-import { openLaptop, phoneInHand, screenShapes } from "./ornaments"
+import { openLaptop, phoneInHand, screenShapes, shutLaptop } from "./ornaments"
 import type { Quality } from "./quality"
 import { buildRoom, patternAt, showDoors, standingDoors } from "./room"
 import { createSeeThrough, type Spot } from "./seeThrough"
@@ -307,6 +307,17 @@ export const createInnScene = (
 
   const tools = { mop: mop(), handle: mopHandle() }
   const phoneShapes = phoneInHand()
+  const laptopShapes = openLaptop()
+  const shutShape = shutLaptop()
+  /** A laptop with its screen on. */
+  const makeLaptop = (name: string, own = material) => {
+    const laptop = meshOf(laptopShapes.laptop, name, own)
+    const screen = new Mesh(laptopShapes.screen, shine.handScreen)
+    screen.name = "laptop screen"
+    screen.frustumCulled = false
+    laptop.add(screen)
+    return laptop
+  }
   const crowd = createCrowd(
     world,
     {
@@ -327,6 +338,10 @@ export const createInnScene = (
         phone.add(screen)
         return phone
       },
+      laptop: () => ({
+        open: makeLaptop("laptop, open"),
+        shut: meshOf(shutShape, "laptop, shut"),
+      }),
     },
     config,
   )
@@ -459,19 +474,10 @@ export const createInnScene = (
   }
 
   /** The laptop on the desk of each guest room, while somebody works at it. */
-  const laptopShapes = openLaptop()
   for (const map of Object.keys(world.guestRooms)) {
     const way = wayToDesk(world, map)
     if (!way) continue
-    const laptop = meshOf(
-      laptopShapes.laptop,
-      `${map}: laptop`,
-      materialOf(map),
-    )
-    const screen = new Mesh(laptopShapes.screen, shine.handScreen)
-    screen.name = "laptop screen"
-    screen.frustumCulled = false
-    laptop.add(screen)
+    const laptop = makeLaptop(`${map}: laptop`, materialOf(map))
     const { hip } = atDeskAt(way.down, { seconds: 0, isCalm: true }, config)
     laptop.position.set(
       ...([hip.x - LAPTOP_AHEAD, TOPS["writing-desk"], hip.z] as const),

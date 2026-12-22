@@ -149,6 +149,19 @@ export type Config = Readonly<{
   traits: Readonly<Record<TraitId, Trait>>
   /** What each thing that guests are here for makes of their days: see purposes.ts. */
   purposes: Readonly<Record<PurposeId, Purpose>>
+  /** Those here for work who do it from the lobby: see sitting.ts. */
+  worksHere: Readonly<{
+    /** How likely that is for each, in percent. */
+    percent: number
+    /** When they are down there on a workday, in place of when others are out. */
+    hours: Purpose
+    /** How many of them are down there at once, to leave seats for others. */
+    atOnce: number
+    /** For how many minutes they sit there until a break, */
+    works: TimeRange
+    /** and how long that is, up in their room. */
+    breaks: TimeRange
+  }>
   /** How tired guests get, from 0 to `full`: see meters.ts. */
   tiredness: Readonly<{
     full: number
@@ -579,6 +592,17 @@ export const CONFIG: Config = {
       leaves: { from: 10 * 60, to: 15 * 60 },
       lasts: { from: 60, to: 3 * 60 },
     },
+  },
+  // Down from 8:30 to 9:30 AM until 4 to 6 PM, with one break or two
+  worksHere: {
+    percent: 50,
+    hours: {
+      ...{ percent: 100, atLatest: 14 * 60 },
+      leaves: { from: 8 * 60 + 30, to: 9 * 60 + 30 },
+      until: { from: 16 * 60, to: 18 * 60 },
+    },
+    atOnce: 2,
+    ...{ works: { from: 120, to: 180 }, breaks: { from: 20, to: 41 } },
   },
   // 1000 to a percent. A night takes about 8 hours, and half an hour more for
   // somebody who has been up all of the last one.

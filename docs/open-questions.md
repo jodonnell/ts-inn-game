@@ -735,3 +735,10 @@ The plan is `list4.md`.
   are a bit lower, so that feet reach the floor. The chairs of the chess table are seats too. Default: so.
 - (3) Who sits in the lobby reads their phone or looks around. Nobody plays chess or watches the fire. Default: so.
 - (3) SAVE_VERSION 43 and VERSION 54. The longest code of 30 games is 1675 characters, of 1800. Default: so.
+- (4) Half of those who are here for work do it from the lobby, for their whole stay: from about 9 AM to 5 PM on workdays, with
+  one or two breaks of half an hour up in their room. On the first Friday there is one in 23 of 40 games. Default: so.
+- (4) Their room is to be made up while they work, as if they were out. They judge it once, when they are done. Default: so.
+- (4) They don't call the desk during a break. Default: so.
+- (4) The walk-in never works in the lobby, as nobody works on the day they come, and they leave on Saturday. Default: so.
+- (4) Somebody sits in the lobby for 41% of Friday from 8 AM to 9 PM now, and for 25% of both days. Default: so.
+- (4) SAVE_VERSION 44 and VERSION 55. Default: so.

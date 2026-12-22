@@ -1334,6 +1334,41 @@ describe("somebody drunk, in a state from outside", () => {
   })
 })
 
+describe("somebody who works in the lobby", () => {
+  const shift = { from: 10 * 60, until: 17 * 60 }
+  const work = { purpose: "work", worksHere: true, shift } as const
+  const start = morning({ change: { ...work, leavesMess: true } })
+  const down = untilSo(start, (each) => guestIn(each).plan === "sit").at(-1)!
+  const isTaken = (state: GameState, change: Partial<Guest>) => {
+    const guests = state.guests.map((each) => ({ ...each, ...change }))
+    return stateOf(copy({ ...state, guests }), realInn) !== null
+  }
+
+  it("is taken before it, there, and with no work today", () => {
+    expect(isTaken(start, {})).toBe(true)
+    expect(isTaken(down, {})).toBe(true)
+    expect(isTaken(down, { shift: undefined })).toBe(true)
+  })
+
+  it.each<[string, GameState, Partial<Guest>]>([
+    ["is here for something else", down, { purpose: "vacation" }],
+    ["goes out to work", down, { worksHere: undefined }],
+    ["is done before they begin", down, { shift: { ...shift, until: 600 } }],
+    ["works on another day", down, { shift: { from: 2040, until: 2460 } }],
+    ["works from half a minute on", down, { shift: { ...shift, from: 600.5 } }],
+    ["is to go out too", down, { outing: { at: 700, lasts: 60 } }],
+    ["is on their way out", start, { plan: "goOut", doing: undefined }],
+    ["leaves a mess with no work", start, { shift: undefined }],
+    [
+      "leaves a mess as they only sit there",
+      down,
+      { shift: undefined, leavesMess: true },
+    ],
+  ])("is refused who %s", (_, state, change) => {
+    expect(isTaken(state, change)).toBe(false)
+  })
+})
+
 describe("somebody who comes down to sit in the lobby", () => {
   const goes = untilSo(morning(), (each) => guestIn(each).plan === "goSit")
   const setsOff = goes[1]

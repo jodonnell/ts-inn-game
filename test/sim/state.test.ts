@@ -65,6 +65,7 @@ describe("createGame", () => {
           ...{ cameOn: 0, checksOut: 1 },
           trait: expect.any(String) as unknown,
           purpose: expect.any(String) as unknown,
+          worksHere: openingOf(innWorld, seedRandom(7)).guests[0].worksHere,
           // After a night without any sleep
           tired: {
             ...{ level: CONFIG.tiredness.full, at: CONFIG.startMinute },

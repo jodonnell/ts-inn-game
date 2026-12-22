@@ -48,13 +48,20 @@ import type {
   Player,
   Report,
   Rising,
+  Shift,
   Tipsy,
   Upset,
   Whereabouts,
   Wish,
   Wrong,
 } from "./state"
-import { isDownstairs, isStayingOn, type Reason, type Stay } from "./stays"
+import {
+  isDownstairs,
+  isOnOuting,
+  isStayingOn,
+  type Reason,
+  type Stay,
+} from "./stays"
 import { isLate, towelIdsOf } from "./towels"
 import {
   findRoom,
@@ -224,7 +231,7 @@ const isLikely = (guest: Guest) => {
   if (guest.tipsy && !(guest.hungover && plan === "comeBack")) return false
   if (heardSinging && room === null) return false
   const hasAsked = guest.wants !== undefined || guest.lateTowel === true
-  if (guest.leavesMess && (plan === "stay" || !isStayingOn(guest))) return false
+  if (!isWorkLikely(guest)) return false
   if ((guest.madeUp || guest.notMadeUp) && room === null) return false
   if (hasAsked && (room === null || guest.calledOn === undefined)) return false
   if (plan === "wait" || (plan === "leave" && room === null))
@@ -241,6 +248,23 @@ const isLikely = (guest: Guest) => {
   if (wasHere && wrong !== null) return false
   const isBack = plan === "return" || plan === "complain"
   return room !== null && waited !== null && !(isBack && wrong === null)
+}
+
+/**
+ * Whether somebody works from the lobby as they can: only who is here for work does,
+ * and not on their way out of the inn. They have still to leave their room to be made
+ * up until they first go down, and all others only once they are out of it.
+ */
+const isWorkLikely = (guest: Guest) => {
+  const { purpose, worksHere, shift, outing, leavesMess, plan } = guest
+  if (worksHere && purpose !== "work") return false
+  if (shift === undefined) return !leavesMess || isOnOuting(guest)
+  return (
+    worksHere === true &&
+    outing === undefined &&
+    shift.from < shift.until &&
+    (plan === "stay" || isDownstairs(guest))
+  )
 }
 
 /**
@@ -361,6 +385,7 @@ export const stateOf = (
     personality: keyOf(config.personalities),
     trait: keyOf(config.traits),
     purpose: keyOf(config.purposes),
+    worksHere: maybe(isTrue),
     tired: recordOf<Meter>({
       level: whole(0, config.tiredness.full),
       at: whole(0, MOST_DAYS * MINUTES_PER_DAY),
@@ -385,6 +410,12 @@ export const stateOf = (
       recordOf<Outing>({
         at: whole(0, MOST_DAYS * MINUTES_PER_DAY),
         lasts: whole(0, MINUTES_PER_DAY),
+      }),
+    ),
+    shift: maybe(
+      recordOf<Shift>({
+        from: whole(0, MOST_DAYS * MINUTES_PER_DAY),
+        until: whole(0, MOST_DAYS * MINUTES_PER_DAY),
       }),
     ),
     wants: maybe(
@@ -734,9 +765,11 @@ export const stateOf = (
     talkedTo.every((id) => ids.guest.has(id)) &&
     guests.every(({ tired }) => tired.at <= now) &&
     guests.every(
-      ({ decided, cameOn, outing }) =>
+      ({ decided, cameOn, outing, shift }) =>
         (decided === undefined || (decided >= cameOn && decided <= today)) &&
-        (outing === undefined || dayOf(outing.at, config) === decided),
+        [outing?.at, shift?.from].every(
+          (goes) => goes === undefined || dayOf(goes, config) === decided,
+        ),
     ) &&
     guests.every(({ hungover }) => !hungover || isHangoverTime(now, config)) &&
     // Who begins again has by then.

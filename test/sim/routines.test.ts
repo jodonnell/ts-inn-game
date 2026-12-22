@@ -28,12 +28,18 @@ const STREET = roomAt(world, world.wayOut!)
 const guestFor = ({ guests }: GameState, purpose: PurposeId) =>
   guests.find((guest) => guest.purpose === purpose)!
 
-/** A new game with only those who slept there, who stay for long, and no leak. */
+/**
+ * A new game with only those who slept there, who stay for long, and no leak. Who is
+ * here for work goes out to it: working.test.ts has those who do it in the lobby.
+ */
 const longStay = (seed: number): GameState => {
   const game = createGame(world, { seed, players: ["ann", "bob"] })
   const guests = game.guests
     .filter(({ wasHere }) => wasHere)
-    .map((guest) => ({ ...guest, checksOut: 9, alarm: 9 * DAY }))
+    .map(({ worksHere: _, ...guest }) => {
+      void _
+      return { ...guest, checksOut: 9, alarm: 9 * DAY }
+    })
   const leaks = Object.fromEntries(
     Object.keys(game.leaks).map((room) => [room, "fixed" as const]),
   )
@@ -706,8 +712,8 @@ describe("what a guest decides for a day", () => {
       (state) => minutesOf(state) >= DAY + late + HOUR,
       { latest: DAY + late + 2 * HOUR },
     )
-    expect(evening.at(-1)!.guests[0]).toMatchObject({ plan: "stay" })
-    for (const { plan } of guestsOf(evening)) expect(plan).toBe("stay")
+    // They may come down to the lobby.
+    for (const guest of guestsOf(evening)) expect(isOnOuting(guest)).toBe(false)
     expect(evening.at(-1)!.guests[0].outing).toBeUndefined()
   })
 })

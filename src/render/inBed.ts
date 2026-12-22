@@ -511,10 +511,13 @@ const IN_SEAT = {
   games: { ahead: 0.17, inwards: 0, clear: 0.55 },
 } as const
 
-/** Someone who sits in this seat, and has taken up their phone so far, from 0 to 1. */
+/**
+ * Someone who sits in this seat, and has taken up their phone so far, from 0 to 1,
+ * or works on a laptop.
+ */
 export const inSeatAt = (
   { kind, down, facing, beside }: Seat,
-  reads: number,
+  { reads, works }: Readonly<{ reads: number; works: boolean }>,
   moment: Moment,
   config: Config = CONFIG,
 ): Lying => {
@@ -528,11 +531,13 @@ export const inSeatAt = (
       z: z + ahead * Math.cos(turn),
     },
     ...{ turn, tip: 0 },
-    stance: mix(
-      poseAt("sitBack", moment),
-      poseAt("readInSeat", moment),
-      smooth(reads),
-    ),
+    stance: works
+      ? poseAt("workInSeat", moment)
+      : mix(
+          poseAt("sitBack", moment),
+          poseAt("readInSeat", moment),
+          smooth(reads),
+        ),
   }
 }
 

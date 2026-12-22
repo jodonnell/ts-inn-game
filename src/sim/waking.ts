@@ -9,7 +9,7 @@ import {
   toldToGetOut,
 } from "./intruding"
 import { isRested, restingAt, tirednessAt } from "./meters"
-import { decideOnOuting, hasToGetUp, isOffToBed, stayingIn } from "./outings"
+import { hasToGetUp, isOffToBed, stayingIn, withDayPlanned } from "./outings"
 import { numberIn, randomBelow } from "./random"
 import { hasRun } from "./running"
 import { shared } from "./shared"
@@ -110,13 +110,9 @@ const withOuting = (
   config: Config,
   drawnBefore: number,
 ): Drawn => {
-  const decided = dayOf(now, config)
-  if (guest.decided === decided) return { guest, random: drawnBefore }
-  const { outing, random } = decideOnOuting(
-    ...([world, guest, now, config, drawnBefore] as const),
-  )
-  const staying = stayingIn(guest, decided)
-  return { guest: outing ? { ...staying, outing } : staying, random }
+  if (guest.decided === dayOf(now, config))
+    return { guest, random: drawnBefore }
+  return withDayPlanned(world, guest, now, config, drawnBefore)
 }
 
 /** Whether somebody in their room has had their sleep, and needn't go to bed soon. */

@@ -815,9 +815,11 @@ describe.each([1, 2, 3])(
         expect(plans.length % 4).toBe(0)
         trips += plans.length / 4
         const last = states.at(-1)!
-        // Who only goes out in the evening leaves nothing to do.
+        // Who only goes out in the evening leaves nothing to do, and who works in
+        // the lobby does without going out.
+        const { purpose, worksHere } = guestIn(last, room!)
         const isLeft =
-          plans.length > 0 && guestIn(last, room!).purpose !== "party"
+          (plans.length > 0 || worksHere === true) && purpose !== "party"
         expect(isMade(last, room!)).toBe(!isLeft)
         expect(guestIn(last, room!).notMadeUp).toBe(isLeft || undefined)
         expect(isAsleep(guestIn(last, room!))).toBe(true)

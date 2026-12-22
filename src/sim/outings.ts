@@ -55,9 +55,17 @@ const isFreeDay = (
   hasEvening = false,
 ) => day < checksOut && (day > cameOn || hasEvening)
 
+/** Somebody whose work in the lobby is over for the day, or isn't to be. */
+export const offWork = (guest: Guest): Guest => {
+  if (!guest.shift) return guest
+  const { shift: _, leavesMess: __, ...off } = guest
+  void [_, __]
+  return off
+}
+
 /** Somebody who has decided for a day, and goes nowhere on it. */
 export const stayingIn = (guest: Guest, decided: number): Guest => {
-  const { outing: _, ...staying } = guest
+  const { outing: _, ...staying } = offWork(guest)
   void _
   return { ...staying, decided }
 }
@@ -76,7 +84,7 @@ export const hasToGetUp = (
   const day = dayOf(now, config)
   if (!guest.abed || guest.plan !== "stay" || !world.wayOut) return false
   if (!isFreeDay(guest, day) || !isWorkday(guest, day, config)) return false
-  if (guest.decided === day && !guest.outing) return false
+  if (guest.decided === day && !guest.outing && !guest.shift) return false
   const { leaves, atLatest } = outingOn(guest, day, config)
   const takes = minutesToStreet(world, guest, config)
   const alarm = leaves.from - takes - config.byDay.readFirst.from
@@ -103,7 +111,7 @@ export const isOffToBed = (
  * What a guest decides on for the day, by what they are here for. Nobody goes out
  * on the day they check out, and on the one they came only for the evening.
  */
-export const decideOnOuting = (
+const decideOnOuting = (
   world: World,
   guest: Guest,
   now: number,
@@ -134,6 +142,39 @@ export const decideOnOuting = (
   return { outing, random: comes.random }
 }
 
+type Drawn = Readonly<{ guest: Guest; random: number }>
+
+/**
+ * Somebody who has decided on the day. Who works from the lobby is there when others
+ * would be out, and is to leave their room as those do.
+ */
+export const withDayPlanned = (
+  world: World,
+  guest: Guest,
+  now: number,
+  config: Config,
+  drawnBefore: number,
+): Drawn => {
+  const today = dayOf(now, config)
+  const { outing, random } = decideOnOuting(
+    ...([world, guest, now, config, drawnBefore] as const),
+  )
+  const staying = stayingIn(guest, today)
+  if (!outing) return { guest: staying, random }
+  if (
+    !guest.worksHere ||
+    guest.room === null ||
+    !isWorkday(guest, today, config)
+  )
+    return { guest: { ...staying, outing }, random }
+  // They are in the lobby when others are out of the front door, a bit further on.
+  const comes = outing.at + minutesToStreet(world, guest, config)
+  const { guestDestination } = world.guestRooms[guest.room]
+  const from = comes - minutesToWalk(guestDestination, world.desk, config)
+  const shift = { from, until: comes + outing.lasts }
+  return { guest: { ...staying, shift, leavesMess: true }, random }
+}
+
 type Around = Pick<
   GameState,
   "step" | "playFrom" | "guests" | "leaks" | "random"
@@ -160,8 +201,6 @@ const setOut = (
   }
   return headOut(guest, "goOut")
 }
-
-type Drawn = Readonly<{ guest: Guest; random: number }>
 
 /** One who is out. In the rain they get wet, and leave a little mud as they come in. */
 const comeHome = (

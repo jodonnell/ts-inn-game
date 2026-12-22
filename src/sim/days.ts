@@ -59,7 +59,11 @@ export const stepDays = (
   const goOn = (guest: Guest, range: TimeRange, doing = guest.doing): Guest => {
     const drawn = numberIn(range, random)
     random = drawn.random
-    return { ...guest, doing, busyUntil: Math.floor(now) + drawn.value }
+    const until = Math.floor(now) + drawn.value
+    // They are ready to go down to work once it is time: see sitting.ts.
+    const { from = 0 } = guest.shift ?? {}
+    const busyUntil = now < from ? Math.min(until, from) : until
+    return { ...guest, doing, busyUntil }
   }
   const { readFirst, work, read } = config.byDay
 

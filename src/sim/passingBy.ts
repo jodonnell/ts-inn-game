@@ -144,6 +144,8 @@ export const stepPassing = (
       const isOver = each.passed && was?.plan !== each.plan
       const guest = isOver ? arrived(each) : each
       if (!isOnAWalk(guest) || guest.passed || guest.tipsy) return guest
+      // They have their work on their mind.
+      if (guest.shift && guest.plan === "goSit") return guest
       if (!hasOpinion(guest, config) || isTalkedTo(players, guest.id))
         return guest
       if (guest.says && !isSaidBy(guest.says, step, config)) return guest

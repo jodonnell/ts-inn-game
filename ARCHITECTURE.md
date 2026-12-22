@@ -83,6 +83,12 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   hangover, a towel to come, a leak in their room, or on the day they check out: so nothing comes due while they are
   down. It is no outing, and leaves nothing to be made up. Whether they read their phone there or look round is only in
   how they are drawn.
+  Some of those here for work do it from the lobby (`worksHere`, drawn once for the stay) rather than go out. As they get
+  up for a workday they plan their `shift`, from when until when. They go down by the same rules as others, but as soon as
+  it begins, not to the chess table, and no more than two at once. They have a break or two in their room, and work at
+  the desk there if no seat is free. Their room is left to be made up once a day, as they first go down (`leavesMess`
+  until then), and looked at once, when the shift is over and they are back in it. During a break it is as it is. The
+  laptop they have with them is only drawn (`laptop.ts` in `src/render`).
   What goes on inside them is kept in meters (`meters.ts`): how high one was at some time, which way it goes since, and
   the guest's own two rates for that, drawn once. So the state only changes as it turns. The one there is now is how
   tired they are (`tired`). It rises while they are awake, faster from the evening of their `trait` on, and falls while

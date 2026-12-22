@@ -315,7 +315,8 @@ describe("asking a singer to keep it down", () => {
     )!
     const { hallwayEntrance } = world.guestRooms[PASSED[0]]
     const atDoor = { ann: hallwayEntrance }
-    const by = withPlayers(passing, atDoor)
+    // With no mud from the singer there, which would be cleaned first
+    const by = withPlayers({ ...passing, mud: [] }, atDoor)
     expect(tapOf(by)).toBe("hush")
     expect(tapOf(tick(world, by, { ann: PRESS }))).toBe("door")
   })

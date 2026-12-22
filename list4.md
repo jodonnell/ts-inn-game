@@ -24,7 +24,7 @@ All words are in English and Spanish.
       them can ask them to keep it down, and then they go on to bed quietly, more or less.
 - [x] 3 **They sit in the lobby.** Guests come down, sit in an armchair or on the sofa for a while, and go back up. No two
       take the same seat.
-- [ ] 4 **Some work there.** Some of those who are here for work do it from the lobby rather than go out: they bring a
+- [x] 4 **Some work there.** Some of those who are here for work do it from the lobby rather than go out: they bring a
       laptop, and stay for most of the day.
 - [ ] 5 **They fetch a cup of coffee.** Guests come for coffee from the lobby's machine, mostly in the morning, and drink it
       in a seat. If nobody has filled the machine there is none, and they mind. How much they want one is a meter too,

@@ -4,7 +4,7 @@ import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import type { Place, World } from "@/src/sim/world"
 import { at, HOUR, minutesOf } from "./saturday"
-import { awakeSince, outOfBed } from "./tired"
+import { awakeSince, onlyResting, outOfBed } from "./tired"
 
 /*
  * Guests who are up on a quiet day, and may come down to sit in the lobby.
@@ -42,10 +42,9 @@ export const morning = ({
   const guests = game.guests
     .filter(({ room }) => room !== null && rooms.includes(room))
     .map((guest): Guest => {
-      const { hungover: _, ...up } = outOfBed(guest)
-      void _
       return {
-        ...{ ...up, purpose: "rest", trait: "ordinary", doing: "reading" },
+        ...{ ...outOfBed(onlyResting(guest)), trait: "ordinary" },
+        doing: "reading",
         ...{ checksOut: 9, decided: 0, busyUntil: minutes },
         ...awakeSince(minutes - HOUR),
         ...change,

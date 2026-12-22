@@ -53,12 +53,23 @@ describe("what guests are here for", () => {
     expect(new Set(traits)).toEqual(new Set(TRAITS))
   })
 
+  it("is work that they do from the inn for about half of those who work", () => {
+    const all = games.flatMap(({ guests }) => guests)
+    const workers = all.filter(({ purpose }) => purpose === "work")
+    const here = workers.filter(({ worksHere }) => worksHere)
+    expect(here.length / workers.length).toBeGreaterThan(0.35)
+    expect(here.length / workers.length).toBeLessThan(0.65)
+    expect(all.filter(({ worksHere }) => worksHere)).toEqual(here)
+  })
+
   it("is secret: nothing that draws, says or shows anything asks for it", () => {
     for (const folder of ["src/ui", "src/render", "src/session"])
       for (const file of readdirSync(folder, { recursive: true })) {
         const path = join(folder, file.toString())
         if (!/\.tsx?$/.test(path)) continue
-        expect(readFileSync(path, "utf8"), path).not.toMatch(/\bpurposes?\b/)
+        expect(readFileSync(path, "utf8"), path).not.toMatch(
+          /\b(purposes?|worksHere)\b/,
+        )
       }
   })
 })

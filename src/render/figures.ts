@@ -179,6 +179,8 @@ export type Figure = Readonly<{
   handAt: (side: Side, to: Vector3) => Vector3
   /** The joints of both forearms, for what someone holds to go along with. */
   forearms: Readonly<Record<Side, Object3D>>
+  /** The joint of their hips, for what goes along with their chest. */
+  body: Object3D
   dispose: () => void
 }>
 
@@ -272,6 +274,7 @@ export const createFigure = (
     },
     handAt: (side, to) =>
       arms[side].lower.localToWorld(to.set(0, -BODY.arm.lower, 0)),
+    body,
     forearms: { left: arms.left.lower, right: arms.right.lower },
     dispose() {
       for (const each of [skeleton, material, shadow]) each.dispose()

@@ -107,6 +107,10 @@ export const isOnOuting = ({ plan }: Pick<Guest, "plan">): boolean =>
 export const isDownstairs = ({ plan }: Pick<Guest, "plan">): boolean =>
   plan === "goSit" || plan === "sit" || plan === "goUp"
 
+/** Whether that is for a day's work there, and not only to sit. */
+export const isAtWork = (guest: Pick<Guest, "plan" | "shift">): boolean =>
+  guest.shift !== undefined && isDownstairs(guest)
+
 /** Whether a guest has settled in and stays on, also while they are out of their room. */
 export const isStayingOn = (guest: Pick<Guest, "plan">): boolean =>
   guest.plan === "stay" || isOnOuting(guest) || isDownstairs(guest)

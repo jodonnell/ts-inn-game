@@ -115,10 +115,12 @@ describe("which guests go out", () => {
     wakeUp(tidyGame(seed)),
   )
 
-  it("is all of who has a reason to, and some of who only rests", () => {
+  it("is all of who has a reason to, if only to the lobby, and some of who only rests", () => {
     const goes = (purpose: PurposeId) =>
       mornings.filter(({ guests }) =>
-        guests.some((each) => each.purpose === purpose && each.outing),
+        guests.some(
+          (each) => each.purpose === purpose && (each.outing ?? each.shift),
+        ),
       ).length / mornings.length
     // The day is a Friday.
     for (const purpose of ["work", "vacation", "party"] as const)

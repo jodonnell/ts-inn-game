@@ -42,10 +42,26 @@ export const purposesFor = (
   return { purposes, random }
 }
 
-type Someone = Pick<Guest, "purpose">
+type Someone = Pick<Guest, "purpose" | "worksHere">
+
+/** Who works from the lobby, drawn for each who is here for work, for all their stay. */
+export const settleWork = (
+  guests: readonly Guest[],
+  drawnBefore: number,
+  { worksHere: { percent } }: Config,
+): Readonly<{ guests: readonly Guest[]; random: number }> => {
+  let random = drawnBefore
+  const settled = guests.map((guest): Guest => {
+    if (guest.purpose !== "work") return guest
+    const drawn = randomBelow(random, 100)
+    random = drawn.random
+    return drawn.value < percent ? { ...guest, worksHere: true } : guest
+  })
+  return { guests: settled, random }
+}
 
 /** Whether somebody goes out in the evening, and not by day. */
-export const isHereToParty = ({ purpose }: Someone): boolean =>
+export const isHereToParty = ({ purpose }: Pick<Guest, "purpose">): boolean =>
   purpose === "party"
 
 const isWeekend = (day: number) => {
@@ -60,13 +76,17 @@ export const isWorkday = (
   { purposes }: Config,
 ): boolean => purposes[purpose].onWeekdays === true && !isWeekend(day)
 
-/** What somebody's outing is like on a day: on a free one, as of who only rests. */
+/**
+ * What somebody's outing is like on a day: on a free one, as of who only rests. For
+ * who works from the lobby, it is their time down there.
+ */
 export const outingOn = (
   guest: Someone,
   day: number,
   config: Config,
 ): Purpose => {
-  const { purposes } = config
+  const { purposes, worksHere } = config
   const own = purposes[guest.purpose]
-  return own.onWeekdays && !isWorkday(guest, day, config) ? purposes.rest : own
+  if (own.onWeekdays && !isWorkday(guest, day, config)) return purposes.rest
+  return guest.worksHere ? worksHere.hours : own
 }

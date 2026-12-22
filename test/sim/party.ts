@@ -14,8 +14,8 @@ export const SINGERS_ROOM = "room-4"
 export const PASSED = ["room-1", "room-2", "room-3"] as const
 
 const outside = (guest: Guest, place: Place, now: number): Guest => {
-  const { doing: _, hungover: __, ...up } = outOfBed(guest)
-  void [_, __]
+  const { doing: _, ...up } = outOfBed(onlyResting(guest))
+  void _
   return {
     ...{ ...up, purpose: "party", plan: "out", place, decided: 0 },
     busyUntil: now + 1,

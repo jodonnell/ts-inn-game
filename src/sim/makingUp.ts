@@ -1,12 +1,14 @@
 import { bedOf, withBedUnmade } from "./beds"
+import { minutesAt, playStepAt } from "./clock"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import { isFullyClean, wrongIn } from "./faults"
 import { isInSuite } from "./intruding"
+import { offWork } from "./outings"
 import { isHereToParty } from "./purposes"
 import { numberIn, randomBelow } from "./random"
 import type { GameState, Guest } from "./state"
-import { isOnOuting, isStayingOn } from "./stays"
+import { isAtWork, isOnOuting, isStayingOn } from "./stays"
 import { isSaidBy } from "./talking"
 import { roomAt, type Litter, type World } from "./world"
 
@@ -15,11 +17,15 @@ import { roomAt, type Litter, type World } from "./world"
  * towels and a thing or two on the floor. All of it is put right as in a room that
  * nobody has yet. As they come back they look whether it was done. Who only goes out
  * in the evening, to party, leaves nothing to do.
+ *
+ * Who goes down to work in the lobby leaves it so as well, but once a day: during a
+ * break they find it as it is, and only look at it once their work is over.
  */
 
 type Rooms = Pick<
   GameState,
   | "step"
+  | "playFrom"
   | "players"
   | "guests"
   | "fixtures"
@@ -61,7 +67,7 @@ export const isToMakeUp = (
   const isLeft = staying.every(
     (guest) =>
       !isHereToParty(guest) &&
-      isOnOuting(guest) &&
+      (isOnOuting(guest) || isAtWork(guest)) &&
       !guest.leavesMess &&
       !isInOwnRoom(world, guest),
   )
@@ -146,15 +152,17 @@ const hushed = (guest: Guest, step: number, config: Config): Guest => {
  * The inn after guests have walked a step: the room of each who has just gone out
  * is to be made up, once nobody of it is left inside, nor any player who would
  * see it happen. Who has just come back to theirs looks at it, unless somebody
- * else of it was there meanwhile, or a player all the time.
+ * else of it was there meanwhile, or a player all the time. So does who is in it
+ * once their work in the lobby is over.
  */
 export const stepRooms = <T extends Rooms>(
   world: World,
   before: readonly Guest[],
   after: T,
   config: Config,
-): T =>
-  after.guests.reduce((state, guest) => {
+): T => {
+  const now = minutesAt(playStepAt(after), config)
+  return after.guests.reduce((state, guest) => {
     const was = before.find(({ id }) => id === guest.id)
     const { room } = guest
     if (!was || room === null || isHereToParty(guest)) return state
@@ -164,6 +172,12 @@ export const stepRooms = <T extends Rooms>(
       guests: from.guests.map((each) => (each === guest ? changed : each)),
     })
     const isEmpty = !isShared(world, after.guests, guest)
+    if (guest.shift && guest.plan === "stay" && now >= guest.shift.until) {
+      const off = offWork(others)
+      return isEmpty && !leavesMess
+        ? withGuest(state, lookAround(world, state, room, off, config))
+        : withGuest(state, off)
+    }
     if (was.plan === "comeBack" && guest.plan === "stay") {
       const isLeft = !after.guests.some(
         (each) => each.room === room && each.leavesMess,
@@ -176,7 +190,10 @@ export const stepRooms = <T extends Rooms>(
       was.plan === "goOut" &&
       isInOwnRoom(world, was) &&
       !isInOwnRoom(world, guest)
-    const isAway = guest.plan === "goOut" || guest.plan === "out"
+    const isAway =
+      guest.plan === "goOut" ||
+      guest.plan === "out" ||
+      (isAtWork(guest) && guest.plan !== "goUp" && !isInOwnRoom(world, guest))
     const leaves = isEmpty && (isLeaving || (leavesMess && isAway))
     const isSeen = () =>
       after.players.some(
@@ -191,3 +208,4 @@ export const stepRooms = <T extends Rooms>(
       ? state
       : withGuest(state, { ...others, ...(leavesMess && { leavesMess }) })
   }, after)
+}

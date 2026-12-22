@@ -77,7 +77,7 @@ export const canBeOnPhone = ({ plan, doing }: Guest): boolean =>
 
 /** Whether a guest could ring the desk now: nothing else is on their mind. */
 const canCall = (
-  { plan, doing, wants, calledOn, outing, checkOutAt }: Guest,
+  { plan, doing, wants, calledOn, outing, shift, checkOutAt }: Guest,
   now: number,
   config: Config,
 ) =>
@@ -85,7 +85,7 @@ const canCall = (
   (doing === "reading" || doing === "working") &&
   !wants &&
   calledOn !== dayOf(now, config) &&
-  [outing?.at, checkOutAt].every(
+  [outing?.at, shift?.from, checkOutAt].every(
     (goes) => goes === undefined || goes - now > config.phone.freeFor,
   )
 

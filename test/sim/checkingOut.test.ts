@@ -477,7 +477,16 @@ describe("a whole Saturday morning", () => {
       const isTheirs = stayers.some((guest) => guest.room === room)
       expect(holder !== "rack" && holder.kind === "guest").toBe(isTheirs)
     }
-    expect(Object.values(end.doors)).not.toContain(true)
+    // But for one that somebody who stays goes through just then
+    const passed = end.guests.flatMap(({ through }) => through ?? [])
+    const isPassed = (id: string) =>
+      passed.some(({ from, to }) =>
+        world.rooms[from].doors.some(
+          (door) => door.id === id && door.to.room === to,
+        ),
+      )
+    for (const [id, isOpen] of Object.entries(end.doors))
+      expect(isOpen && !isPassed(id)).toBe(false)
     for (const state of states.filter((_, i) => i % 50 === 0)) {
       expect(stateOf(state, world)).toBe(state)
       const talked = state.players.flatMap(({ talk }) => talk?.guest ?? [])

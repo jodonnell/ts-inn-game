@@ -25,6 +25,7 @@ import { isOut } from "@/src/sim/outings"
 import { DIALOGUE } from "@/src/sim/dialogue"
 import { paceOf } from "@/src/sim/hangovers"
 import { seatWith } from "@/src/sim/seats"
+import { isAtWork } from "@/src/sim/stays"
 import {
   middleOf,
   roomAt,
@@ -69,11 +70,12 @@ import {
 import { createLife, isReadingAt, rhythmOf } from "./life"
 import { shadeWindowLight } from "./lights"
 import { makePeopleShapes } from "./people"
-import { smooth, toolAt, TURN_SECONDS } from "./poses"
+import { CARRYING, mixParts, smooth, toolAt, TURN_SECONDS } from "./poses"
 import { putInHand } from "./phone"
+import { placeLaptop, type Laptop } from "./laptop"
 import { placeBetween, turnTowards } from "./smoothing"
 import { toSpace } from "./space"
-import { signOf, type Side } from "./stance"
+import { signOf, type Side, type Stance } from "./stance"
 import { singing, swayAt, swayed } from "./swaying"
 import { createTools, type MakeTools, type Tools } from "./tools"
 
@@ -106,6 +108,8 @@ const SIT_UP = { up: 0.35, down: 1 }
 /** Who wakes by themselves takes their time, and then to take up their phone. */
 const SIT_UP_CALMLY = 1
 const TAKE_PHONE = 0.6
+/** Who goes to work takes their laptop under an arm in so many seconds. */
+const TAKE_LAPTOP = 0.25
 /** From how far up on they have pushed the quilt down. */
 const UNCOVERED = 0.15
 /** Who is walked in on drops their phone, and is as angry as they get, in these. */
@@ -140,6 +144,8 @@ type Member = {
   isUp: number
   /** How far one who is awake there or sits has taken up their phone, from 0 to 1. */
   reads: number
+  /** How far one has taken their laptop under an arm, from 0 to 1. */
+  carries: number
   /** How angry one who lies or sits is at who walked in, from 0 to 1, */
   anger: number
   /** and which way they look for that. */
@@ -212,6 +218,13 @@ const nearing = (from: number, to: number, passed: number, over: number) => {
   return from < to ? Math.min(to, from + gone) : Math.max(to, from - gone)
 }
 
+/** Someone who holds themselves like this, and has a laptop under an arm so far. */
+const withLaptop = (stance: Stance, share: number): Stance => {
+  if (share === 0) return stance
+  const left = mixParts(stance.arms.left, CARRYING, smooth(share))
+  return { ...stance, arms: { ...stance.arms, left } }
+}
+
 const nameOf = ({ kind, id }: Who) => `${kind} ${id}`
 
 export const createCrowd = (
@@ -222,6 +235,8 @@ export const createCrowd = (
     tools: MakeTools
     /** A phone, from its middle, with its screen ahead. */
     phone: () => Object3D
+    /** A laptop for who works in the lobby, open and shut. */
+    laptop: () => Laptop
   }>,
   config: Config,
 ): Crowd => {
@@ -232,6 +247,8 @@ export const createCrowd = (
   const toolsOf = new Map<Figure, Tools>()
   /** The phone of each guest, seen only while they read. */
   const phoneOf = new Map<Figure, Object3D>()
+  /** The laptop of each, seen only while they are down for work. */
+  const laptopOf = new Map<Figure, Laptop>()
   const unused: Figure[][] = looks.map(() => [])
   const group = new Group()
   const spares = new Group()
@@ -257,6 +274,9 @@ export const createCrowd = (
     const phone = make.phone()
     putInHand(figure, phone)
     phoneOf.set(figure, phone)
+    const laptop = make.laptop()
+    placeLaptop(figure, laptop)
+    laptopOf.set(figure, laptop)
     return figure
   }
   /** Someone who looks like this, and for a player all they work with too. */
@@ -310,12 +330,17 @@ export const createCrowd = (
     tools?.nameAfter(who.id)
     const phone = phoneOf.get(figure)
     if (phone) phone.name = `${who.id}: phone`
+    const laptop = laptopOf.get(figure)
+    if (laptop) {
+      laptop.open.name = `${who.id}: laptop, open`
+      laptop.shut.name = `${who.id}: laptop, shut`
+    }
     const member: Member = {
       ...{ look, figure, actor: createActor(), seen, walked: 0 },
       ...{ isWalking: false, isLying: false, isKeyOut: false },
       ...{ isWorking: false, isSeated: false },
       isUnderQuilt: false,
-      ...{ isUp: 0, reads: 0, anger: 0, glance: 0 },
+      ...{ isUp: 0, reads: 0, carries: 0, anger: 0, glance: 0 },
       ...{ tools, live: createLife(rhythmOf(who.id)) },
       ...{ stood: undefined, goesDown: undefined, lay: 0 },
       ...{ heading: 0, wanted: 0, inRight: 0, last: -Infinity },
@@ -371,7 +396,8 @@ export const createCrowd = (
       const moment = { seconds, isCalm }
       if (isAtDesk(guest)) return atDeskAt(place, moment, config)
       const seat = seatOf(guest)
-      if (seat) return inSeatAt(seat, reads, moment, config)
+      const works = isAtWork(guest)
+      if (seat) return inSeatAt(seat, { reads, works }, moment, config)
       const { lying } = asleepAt(place, moment, config)
       if (isUp === 0) return lying
       const since = says ? seconds - says.since / stepsPerSecond : Infinity
@@ -451,6 +477,7 @@ export const createCrowd = (
     if ("doing" in person && isInSeat(person)) {
       const reads =
         member.isSeated &&
+        !isAtWork(person) &&
         !isRising(person.doing) &&
         isReadingAt(rhythmOf(person.id), member.last)
       const over = isCalm ? 0 : TAKE_PHONE
@@ -696,11 +723,20 @@ export const createCrowd = (
     member.isWorking = isDesk && isDown
     const phone = phoneOf.get(figure)
     if (phone) phone.visible = isPhoneSeen(member)
+    const hasLaptop = guest !== null && isAtWork(guest)
+    const laptop = laptopOf.get(figure)
+    if (laptop) {
+      laptop.open.visible = hasLaptop && member.isSeated
+      laptop.shut.visible = hasLaptop && !member.isSeated
+    }
+    const isCarrying = hasLaptop && !member.isSeated
+    const lifts = reducedMotion ? 0 : TAKE_LAPTOP
+    member.carries = nearing(member.carries, isCarrying ? 1 : 0, passed, lifts)
     if (lying) layDown(mesh, lying)
-    const isLookingRound = member.isSeated && member.reads === 0
+    const isLookingRound = member.isSeated && member.reads === 0 && !hasLaptop
     const isAtRest =
       isLookingRound || (pose === "stand" && !isWalking && !reach && !lying)
-    const upheld = lying?.stance ?? stance
+    const upheld = withLaptop(lying?.stance ?? stance, member.carries)
     const steady = sway ? swayed(upheld, sway) : upheld
     const isSinging =
       guest?.says !== undefined &&

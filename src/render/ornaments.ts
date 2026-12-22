@@ -484,12 +484,28 @@ export const phoneInHand = () => {
   }
 }
 
+const LAPTOP = { deep: 0.27, wide: 0.4, thick: 0.02, high: 0.26 }
+
+/** A shut one, upright and from its middle, with its long sides ahead. */
+export const shutLaptop = () => {
+  const { deep, wide, thick } = LAPTOP
+  const half = (x: number) =>
+    cover(
+      block(
+        { x, z: -wide / 2, width: thick - 0.003, depth: wide },
+        ...([-deep / 2, deep, 0xb9bec6, 0.006] as const),
+      ),
+      ...(["plain", 0.4] as const),
+    )
+  return join([half(-thick), half(0.003)])
+}
+
 /**
  * A laptop, open towards the east, and its lit screen: from the middle of its
  * underside.
  */
 export const openLaptop = () => {
-  const [deep, wide, thick, high] = [0.27, 0.4, 0.02, 0.26]
+  const { deep, wide, thick, high } = LAPTOP
   const flat = (inset: number) => ({
     ...{ x: inset - deep / 2, z: inset - wide / 2 },
     ...{ width: deep - 2 * inset, depth: wide - 2 * inset },

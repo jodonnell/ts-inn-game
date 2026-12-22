@@ -24,8 +24,12 @@ export const outOfBed = ({ abed: _, alarm: __, ...guest }: Guest): Guest => {
  * The guest as one who is only here to rest, and not hungover: nothing gets them up,
  * and no outing is of a kind of its own.
  */
-export const onlyResting = ({ hungover: _, ...guest }: Guest): Guest => {
-  void _
+export const onlyResting = ({
+  hungover: _,
+  worksHere: __,
+  ...guest
+}: Guest): Guest => {
+  void [_, __]
   return { ...guest, purpose: "rest" }
 }
 

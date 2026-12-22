@@ -560,29 +560,37 @@ const perch = (moment: Moment): Stance => {
 /** Where the hands of someone are who works at a desk, with a laptop on it. */
 export const KEYS_AT = { x: 0.085, y: 0.655, z: 0.35 }
 
-/** On a chair with their legs under a desk, typing with both hands. */
-const work = (moment: Moment): Stance => {
-  const breath = sway(moment, 0.27)
+/** Both arms of someone who types with their hands at these keys. */
+const typing = (
+  moment: Moment,
+  body: Stance["body"],
+  { x, y, z }: OwnSpot,
+): Stance["arms"] => {
   // They type for a while, and then think.
   const types = smooth(1.2 + 2 * sway(moment, 0.11))
-  const body = { lean: 0.2 + 0.01 * breath, twist: 0, roll: 0, rise: -0.13 }
-  const leg: Leg = { ahead: 0.17, up: 0, toes: 0.1 }
-  const { x, y, z } = KEYS_AT
   const tap = (side: Side) =>
     0.012 *
     types *
     Math.max(0, sway(moment, side === "left" ? 2.3 : 3.1, x * signOf(side)))
+  return bothArms(
+    body,
+    (side) => ({
+      x: signOf(side) * x + 0.012 * types * sway(moment, 0.7),
+      y: y + tap(side),
+      z,
+    }),
+    0.8,
+  )
+}
+
+/** On a chair with their legs under a desk, typing with both hands. */
+const work = (moment: Moment): Stance => {
+  const breath = sway(moment, 0.27)
+  const body = { lean: 0.2 + 0.01 * breath, twist: 0, roll: 0, rise: -0.13 }
+  const leg: Leg = { ahead: 0.17, up: 0, toes: 0.1 }
   return {
     ...standing(),
-    arms: bothArms(
-      body,
-      (side) => ({
-        x: signOf(side) * x + 0.012 * types * sway(moment, 0.7),
-        y: y + body.rise + tap(side),
-        z,
-      }),
-      0.8,
-    ),
+    arms: typing(moment, body, { ...KEYS_AT, y: KEYS_AT.y + body.rise }),
     legs: { left: leg, right: leg },
     body,
     head: {
@@ -628,6 +636,33 @@ const readInSeat = (moment: Moment): Stance => {
   return { ...sitBack(moment), arms, head, face }
 }
 
+/** Where the laptop is of who has it on their knees: the middle of its underside. */
+export const LAPTOP_AT = { x: 0, y: 0.5, z: 0.31, tip: 0.06 }
+
+/** On the same seat, typing on a laptop on their knees. */
+const workInSeat = (moment: Moment): Stance => {
+  const calm = sitBack(moment)
+  const body = { ...calm.body, lean: calm.body.lean + 0.24 }
+  const { y, z } = LAPTOP_AT
+  const { head, face } = work(moment)
+  return {
+    ...calm,
+    arms: typing(moment, body, { x: KEYS_AT.x, y: y + 0.07, z: z - 0.05 }),
+    body,
+    head: { ...head, nod: head.nod + 0.22 },
+    face,
+  }
+}
+
+/** Where a shut laptop is under the left arm of who stands: its middle. */
+export const UNDER_ARM = { x: 0.225, y: 0.55, z: 0.05 }
+/** That arm, down its outer side with the hand under its edge. */
+export const CARRYING = armTowards(
+  "left",
+  { x: UNDER_ARM.x + 0.05, y: UNDER_ARM.y - 0.13, z: UNDER_ARM.z + 0.02 },
+  0.6,
+)
+
 const POSES = {
   ...{ stand, talk, onPhone },
   // Jobs
@@ -641,7 +676,7 @@ const POSES = {
   // At the desk of their room
   ...{ work },
   // In a seat in the lobby
-  ...{ sitBack, readInSeat },
+  ...{ sitBack, readInSeat, workInSeat },
 } as const satisfies Record<string, (moment: Moment) => Stance>
 export type PoseName = keyof typeof POSES
 export const POSE_NAMES = Object.keys(POSES) as PoseName[]

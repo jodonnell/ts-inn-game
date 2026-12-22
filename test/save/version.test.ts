@@ -11,6 +11,7 @@ import { createGame, type GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { quietInn } from "../quietInn"
 import { at, DAY, fridayNight, until } from "../sim/saturday"
+import { morning as quietMorning } from "../sim/downstairs"
 import { partyNight, singerOf } from "../sim/party"
 import { towelsOf } from "../sim/towelsOf"
 import { playTogether } from "./stories"
@@ -112,7 +113,6 @@ const SHAPE = [
   "doors.hallway/room-2: boolean",
   "doors.hallway/room-3: boolean",
   "doors.hallway/room-4: boolean",
-  "doors.hallway/room-5: boolean",
   "doors.lobby/manager-room: boolean",
   "doors.lobby/street: boolean",
   "fixtures.bed-1.done: boolean",
@@ -176,6 +176,8 @@ const SHAPE = [
   "guests[].says.since: number",
   "guests[].seat: string",
   "guests[].seesLitter: number",
+  "guests[].shift.from: number",
+  "guests[].shift.until: number",
   "guests[].sinceMud: number",
   "guests[].through.from: string",
   "guests[].through.shut: boolean",
@@ -197,6 +199,7 @@ const SHAPE = [
   "guests[].wants.what: string",
   "guests[].wasHere: boolean",
   "guests[].wet: boolean",
+  "guests[].worksHere: boolean",
   "guests[].wrong: string",
   "keys.room-1.id: string",
   "keys.room-1.kind: string",
@@ -236,6 +239,14 @@ const SHAPE = [
   "litter.room-1-tray.room: string",
   "litter.room-1-tray.x: number",
   "litter.room-1-tray.y: number",
+  "litter.room-3-towels.kind: string",
+  "litter.room-3-towels.room: string",
+  "litter.room-3-towels.x: number",
+  "litter.room-3-towels.y: number",
+  "litter.room-3-tray.kind: string",
+  "litter.room-3-tray.room: string",
+  "litter.room-3-tray.x: number",
+  "litter.room-3-tray.y: number",
   "litter.room-4-pillow.kind: string",
   "litter.room-4-pillow.room: string",
   "litter.room-4-pillow.x: number",
@@ -244,6 +255,10 @@ const SHAPE = [
   "litter.room-4-towels.room: string",
   "litter.room-4-towels.x: number",
   "litter.room-4-towels.y: number",
+  "litter.room-4-tray.kind: string",
+  "litter.room-4-tray.room: string",
+  "litter.room-4-tray.x: number",
+  "litter.room-4-tray.y: number",
   "litter.towels-1.kind: string",
   "litter.towels-1.room: string",
   "litter.towels-1.x: number",
@@ -508,9 +523,13 @@ it("has a new version whenever older saves may not fit any more", () => {
       guests.some(({ heardSinging }) => heardSinging),
     )
   })
+  // One works in the lobby.
+  const shift = { from: 600, until: 1000 }
+  const works = { purpose: "work", worksHere: true, shift } as const
+  const atWork = quietMorning({ change: works })
   const sung = [singer, hush(), hush(CONFIG.singing.again.after.from), woken]
   const states = [
-    ...sung,
+    ...[atWork, ...sung],
     ...[muddy, kind, angry, bothered, leaving, ...finds],
     ...[ringing, called[0], known, late, ...minded, shouts.at(-1)!, told],
     ...[askedToSkip(), ...together, unemptied],
@@ -537,7 +556,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 43,
+    version: 44,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
