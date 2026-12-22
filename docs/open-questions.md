@@ -452,3 +452,18 @@ The plan is `docs/more-rooms-plan.md`.
 - (2) `test/session/online.test.ts`: the wandering player now has 180 seconds, not 120, to get to every room, as
   there are four more. Default: so.
 - (2) SAVE_VERSION 14, as older saves lack Rooms 4 and 5's keys, beds, bins and doors, and VERSION 20. Default: so.
+
+## A busy start
+
+People sleep in every guest room but Room 5, at the end of the hallway, which nobody got to clean.
+
+- Sleepers never wake, and walking in on them costs nothing: they tell of no stay in the report. Should it?
+  Default: no.
+- The first guest can only be offered Room 5, or no room. The answers with the master bedroom are left out while
+  somebody has it, and are kept for when it is free. Default: so.
+- Room 5 is far from the lobby, so who cleans it at once keeps the guest waiting 53 seconds, where Room 1 took 31.
+  A long wait is still 90. Someone new who stops to think for 3 seconds before each thing stays under it.
+  Default: so.
+- Tests of rules that need free rooms play in `test/quietInn.ts`: nobody asleep, and Room 1 to be cleaned. The
+  real start is tested in `test/sim/busyStart.test.ts`. Default: so.
+- SAVE_VERSION 18, as older saves have nobody asleep and another room to clean, and VERSION 25. Default: so.

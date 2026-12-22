@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
 import { seedRandom } from "@/src/sim/random"
-import { innWorld } from "@/src/sim/rooms"
 import { createGame } from "@/src/sim/state"
 import { isStuck } from "@/src/sim/walking"
 import { box, roomAt, type Point } from "@/src/sim/world"
 import { inRoom } from "../places"
+import { quietInn as innWorld } from "../quietInn"
 
 const starts = innWorld.playerStarts
 

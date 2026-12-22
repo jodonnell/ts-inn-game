@@ -303,15 +303,15 @@ describe("startGame", () => {
 
   it("goes on with a saved game, with nothing of before heard or said", async () => {
     // Where they can pick up the towels
-    const place = inRoom("room-1", { x: 6.6 * 3200, y: 7.55 * 3200 })
+    const place = inRoom("room-5", { x: 6.6 * 3200, y: 7.55 * 3200 })
     const begun = createGame(innWorld, { seed: 1, players: ["p1"] })
     const saved: GameState = {
       ...begun,
       players: [{ id: "p1", place }],
       // Some time after the scene, between two strikes of lightning
       ...{ step: 2000, playFrom: 390 },
-      fixtures: { ...begun.fixtures, "bed-1": { done: true, work: 0 } },
-      keys: { ...begun.keys, "room-1": { kind: "player", id: "p1" } },
+      fixtures: { ...begun.fixtures, "bed-5": { done: true, work: 0 } },
+      keys: { ...begun.keys, "room-5": { kind: "player", id: "p1" } },
     }
     localStorage.setItem("inn-game/save/alone", writeSave(saved))
     window.history.replaceState(null, "", "/?new&e2e=1")

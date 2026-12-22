@@ -1,6 +1,6 @@
 import { writeSave } from "@/src/save/format"
 import { CONFIG } from "@/src/sim/config"
-import { innWorld } from "@/src/sim/rooms"
+import { quietInn as innWorld } from "../test/quietInn"
 import { createGame, type GameState } from "@/src/sim/state"
 import { expect, type Page } from "@playwright/test"
 import { test } from "./helpers/fastGame"
@@ -10,10 +10,14 @@ const game = createGame(innWorld, { seed: 1, players: ["p1"] })
 const [guest] = game.guests
 /**
  * The guest has had to complain and to wait, and went to room 3. Nobody has made
- * up the other one. In no game is there more to tell.
+ * up the master bedroom, though its floor is clear. In no game is there more to
+ * tell.
  */
 const SAVED: GameState = {
   ...{ ...game, step: 4000 },
+  litter: Object.fromEntries(
+    Object.keys(game.litter).map((id) => [id, { kind: "putAway" }]),
+  ),
   guests: [
     {
       ...{ ...guest, plan: "stay", room: "room-3", moved: true, wrong: "both" },

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
-import { innWorld } from "@/src/sim/rooms"
+import { quietInn as innWorld } from "../quietInn"
 import { sceneTexts } from "@/src/sim/scene"
 import type { GameState, Guest } from "@/src/sim/state"
 import { roomAt, type Place } from "@/src/sim/world"
@@ -560,7 +560,7 @@ describe("an answer that a player gives", () => {
     line: "willWait",
     since: since + CONFIG.replySteps,
   } as const
-  const said = { choice: "offerRoom3", since } as const
+  const said = { choice: "offerRoom5", since } as const
   const state = gameWith(
     {
       ann: { place: BY_GUEST, talk, said },
@@ -571,7 +571,7 @@ describe("an answer that a player gives", () => {
   )
   const answer = {
     by: { kind: "player", id: "ann" },
-    choice: "offerRoom3",
+    choice: "offerRoom5",
     since,
     other: null,
   }

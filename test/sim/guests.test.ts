@@ -14,7 +14,7 @@ import {
   type RoomPlan,
   type World,
 } from "@/src/sim/world"
-import { innWorld as realInn } from "@/src/sim/rooms"
+import { quietInn as realInn } from "../quietInn"
 import { frozenTick } from "./frozen"
 import { heardOut } from "./heard"
 import { lyingOnly } from "./lying"

@@ -432,20 +432,13 @@ const room1: RoomPlan = {
     },
     toBathroom("room-1"),
   ],
-  fixtures: [{ ...bed, id: "bed-1", startsDone: false }],
-  // With room for the bottle and the tray. With 2, the story tests' times can't
-  // be met: docs/open-questions.md, "Trash plan"
-  bin: { ...guestRoomShape.bin!, startsWith: 1 },
-  // In the open, and never in reach together with the door or the settled guest
-  litter: [
-    { ...box(6.15, 7.2, 0.9, 0.7), id: "towels-1", kind: "towels" },
-    { ...box(12.1, 8.9, 0.7, 0.5), id: "pillow-1", kind: "pillow" },
-    { ...box(13.1, 12.8, 0.8, 0.4), id: "bottle-1", kind: "bottle" },
-    { ...box(14.95, 9.6, 1.2, 0.8), id: "tray-1", kind: "tray" },
-  ],
+  fixtures: [{ ...bed, id: "bed-1" }],
 }
 
-/** West of Room 3, at the far end of the hallway, and built as it is. */
+/**
+ * West of Room 3, at the far end of the hallway, and built as it is. It is the
+ * only free room as a game starts, and nobody got to clean it.
+ */
 const room5: RoomPlan = {
   ...guestRoomShape,
   at: { x: 0, y: 0 },
@@ -456,7 +449,17 @@ const room5: RoomPlan = {
     },
     toBathroom("room-5"),
   ],
-  fixtures: [{ ...bed, id: "bed-5" }],
+  fixtures: [{ ...bed, id: "bed-5", startsDone: false }],
+  // With room for the bottle and the tray. With 2, the story tests' times can't
+  // be met: docs/open-questions.md, "Trash plan"
+  bin: { ...guestRoomShape.bin!, startsWith: 1 },
+  // In the open, and never in reach together with the door or the settled guest
+  litter: [
+    { ...box(6.15, 7.2, 0.9, 0.7), id: "towels-1", kind: "towels" },
+    { ...box(12.1, 8.9, 0.7, 0.5), id: "pillow-1", kind: "pillow" },
+    { ...box(13.1, 12.8, 0.8, 0.4), id: "bottle-1", kind: "bottle" },
+    { ...box(14.95, 9.6, 1.2, 0.8), id: "tray-1", kind: "tray" },
+  ],
 }
 
 /**
@@ -687,6 +690,7 @@ export const innPlan: InnPlan = {
       // desk.
       keySlot: { ...box(5, 3.5, 0.5, 0.5), room: "lobby", label: "1" },
       bathroom: "room-1-bathroom",
+      sleepers: 2,
     },
     "room-2": {
       hallwayEntrance: { room: "hallway", marker: "room-2-door" },
@@ -694,6 +698,7 @@ export const innPlan: InnPlan = {
       guestDestination: "guest-spot",
       keySlot: { ...box(5.6, 3.5, 0.5, 0.5), room: "lobby", label: "2" },
       bathroom: "room-2-bathroom",
+      sleepers: 1,
     },
     "room-3": {
       hallwayEntrance: { room: "hallway", marker: "room-3-door" },
@@ -701,6 +706,7 @@ export const innPlan: InnPlan = {
       guestDestination: "guest-spot",
       keySlot: { ...box(6.2, 3.5, 0.5, 0.5), room: "lobby", label: "3" },
       bathroom: "room-3-bathroom",
+      sleepers: 2,
     },
     "room-4": {
       hallwayEntrance: { room: "hallway", marker: "room-4-door" },
@@ -708,6 +714,7 @@ export const innPlan: InnPlan = {
       guestDestination: "guest-spot",
       keySlot: { ...box(6.8, 3.5, 0.5, 0.5), room: "lobby", label: "4" },
       bathroom: "room-4-bathroom",
+      sleepers: 1,
     },
     "room-5": {
       hallwayEntrance: { room: "hallway", marker: "room-5-door" },

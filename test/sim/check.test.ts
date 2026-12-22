@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
-import { innWorld } from "@/src/sim/rooms"
+import { quietInn as innWorld } from "../quietInn"
 import {
   createGame,
   type GameState,
@@ -30,7 +30,7 @@ const state: GameState = {
     {
       ...ann,
       talk: { guest: guest.id, line: "assigned", since: 84 },
-      said: { choice: "offerRoom3", since: 80 },
+      said: { choice: "offerRoom5", since: 80 },
     },
     { ...bob, workIn: 2, away: true },
   ],
@@ -180,7 +180,7 @@ describe("stateOf", () => {
   )
 
   it("takes a reply that a guest gives once the player's answer has been said", () => {
-    const said = { choice: "offerRoom3", since: state.step } as const
+    const said = { choice: "offerRoom5", since: state.step } as const
     const since = said.since + CONFIG.replySteps
     const talk = { guest: guest.id, line: "willWait", since } as const
     const answered = { ...state, players: [{ ...ann, said, talk }, bob] }
@@ -339,7 +339,7 @@ describe("stateOf", () => {
     [
       "a reply said later than its answer's",
       withAnn({
-        said: { choice: "offerRoom3", since: state.step },
+        said: { choice: "offerRoom5", since: state.step },
         talk: {
           ...state.players[0].talk,
           since: state.step + CONFIG.replySteps + 1,

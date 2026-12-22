@@ -4,7 +4,7 @@ import { NO_INPUT } from "@/src/sim/input"
 import type { GameState, Guest } from "@/src/sim/state"
 import { stayOf } from "@/src/sim/stays"
 import { tick } from "@/src/sim/tick"
-import { innWorld } from "@/src/sim/rooms"
+import { quietInn as innWorld } from "../quietInn"
 import { roomAt, type Place } from "@/src/sim/world"
 import { gameWith } from "../ui/inn"
 

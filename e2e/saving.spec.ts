@@ -53,7 +53,7 @@ test("goes on where it was after a reload, and after the menu", async ({
   await startNewGame(page)
   await skipScene(page)
   await goToLobby(page)
-  await takeKey(page, "room-3")
+  await takeKey(page, "room-5")
   const before = await getState(page)
 
   await page.reload()

@@ -3,7 +3,7 @@ import type { SpacePoint } from "@/src/render/space"
 import { lampSpots } from "@/src/render/wallThings"
 import { RAIL } from "@/src/render/walls"
 import { CONFIG } from "@/src/sim/config"
-import { innWorld } from "@/src/sim/rooms"
+import { quietInn as innWorld } from "../test/quietInn"
 import { expect, test } from "@playwright/test"
 import {
   ALL_LIGHT,

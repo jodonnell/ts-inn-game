@@ -8,7 +8,7 @@ import {
 } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { randomBelow, seedRandom } from "@/src/sim/random"
-import { innWorld } from "@/src/sim/rooms"
+import { quietInn as innWorld } from "../quietInn"
 import { createGame, type GameState, type Keys } from "@/src/sim/state"
 import { walk } from "@/src/sim/walking"
 import {

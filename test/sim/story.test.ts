@@ -6,7 +6,7 @@ import { faultsIn } from "@/src/sim/faults"
 import { NO_INPUT } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { carriedBy } from "@/src/sim/litter"
-import { innWorld } from "@/src/sim/rooms"
+import { quietInn as innWorld } from "../quietInn"
 import type { GameState, Guest } from "@/src/sim/state"
 import { stayOf } from "@/src/sim/stays"
 import { toldTo } from "@/src/sim/talking"
@@ -103,7 +103,7 @@ const isAnswered = (state: GameState) => guestIn(state).answer === "given"
  */
 function* promiseARoom(
   me: Person,
-  offer: "offerRoom3" | "offerMaster" | "letThemChoose" = "offerRoom3",
+  offer: "offerRoom5" | "offerMaster" | "letThemChoose" = "offerRoom5",
 ): Script {
   yield* me.meetTheGuest()
   yield* me.hear("needsRoom")
@@ -199,7 +199,7 @@ describe("a guest given room 3", () => {
       },
       *bob(me) {
         yield* me.goThroughDoorTo(ROOM_1)
-        yield* me.makeUpRoom1()
+        yield* me.makeUpRoom()
         yield* me.goThroughDoorTo("hallway")
         yield* me.waitUntil("the guest has settled in", guestIs("stay"))
         yield* me.cleanAllMud()
@@ -240,7 +240,7 @@ describe.each([ROOM_5, "room-2", "room-4"])("a guest given %s", (room) => {
       },
       *bob(me) {
         yield* me.goThroughDoorTo(ROOM_1)
-        yield* me.makeUpRoom1()
+        yield* me.makeUpRoom()
         yield* me.goThroughDoorTo("hallway")
         yield* me.waitUntil("the guest has settled in", guestIs("stay"))
         yield* me.cleanAllMud()
@@ -256,7 +256,7 @@ describe("a guest given another room than they were offered", () => {
   it.each([
     ["offerMaster", ROOM_3],
     ["letThemChoose", ROOM_3],
-    ["offerRoom3", ROOM_1],
+    ["offerRoom5", ROOM_1],
   ] as const)("takes it, and pays for it: %s, then %s", (offer, room) => {
     const story = new Story(["ann", "bob"])
     story.play({
@@ -307,7 +307,7 @@ describe("a guest given room 1 before it is made up", () => {
         yield* me.waitUntil("the guest has settled in", guestIs("stay"))
 
         yield* me.goThroughDoorTo(ROOM_1)
-        yield* me.makeUpRoom1()
+        yield* me.makeUpRoom()
         yield* me.goThroughDoorTo("hallway")
         yield* me.cleanAllMud()
       },
@@ -337,7 +337,7 @@ describe("a guest given room 1 before it is made up", () => {
           guests.every(({ place }) => roomOf(place) !== "lobby"),
         )
         yield* me.goThroughDoorTo(ROOM_1)
-        yield* me.makeUpRoom1()
+        yield* me.makeUpRoom()
         yield* me.goThroughDoorTo("hallway")
         yield* me.cleanAllMud()
       },
@@ -392,7 +392,7 @@ describe("a guest sent back to room 1 once it is made up", () => {
         yield* me.meetTheGuest()
         yield* answerComplaint(me, "getItReady")
         yield* me.goThroughDoorTo(ROOM_1)
-        yield* me.makeUpRoom1()
+        yield* me.makeUpRoom()
         expect(guestIn(story.state)).toMatchObject({
           ...{ plan: "complain", place: desk },
         })
@@ -432,7 +432,7 @@ describe("a guest sent back to room 1 once it is made up", () => {
         yield* me.waitUntil("Ann hears the complaint", ({ players }) =>
           players.some(({ talk }) => talk?.line === "complaint"),
         )
-        yield* me.makeUpRoom1()
+        yield* me.makeUpRoom()
       },
     })
     expectAllWell(story)
@@ -447,7 +447,7 @@ describe("a guest sent back to room 1 once it is made up", () => {
         // Bob could still bring it.
         yield* answerComplaint(me, "offerOther")
         yield* me.goThroughDoorTo(ROOM_1)
-        yield* me.makeUpRoom1()
+        yield* me.makeUpRoom()
         yield* sendBack(me)
         yield* me.waitUntil("the guest has settled in", guestIs("stay"))
         yield* me.cleanAllMud()
@@ -475,7 +475,7 @@ describe("a guest sent back to room 1 once it is made up", () => {
         yield* me.meetTheGuest()
         yield* answerComplaint(me, "getItReady")
         yield* me.goThroughDoorTo(ROOM_1)
-        yield* me.makeUpRoom1()
+        yield* me.makeUpRoom()
         yield* me.goAndTap(hookOf(ROOM_3))
         yield* me.goAndTap(hookOf(ROOM_3))
         yield* sendBack(me)
@@ -511,7 +511,7 @@ describe("a guest sent back to room 1 once it is made up", () => {
         yield* promiseARoom(me)
         yield* me.goThroughDoorTo(ROOM_1)
         yield* me.waitUntil("the guest has given up", guestIs("complain"))
-        yield* me.makeUpRoom1()
+        yield* me.makeUpRoom()
         yield* me.waitUntil("Ann is gone", () => isAnnGone)
         yield* me.waitUntil("they are free", (state) => {
           return !isSaying("willLookAgain")(state)
@@ -551,7 +551,7 @@ describe("a guest sent back to room 1 once it is made up", () => {
         yield* me.meetTheGuest()
         yield* answerComplaint(me, "getItReady")
         yield* me.goThroughDoorTo(ROOM_1)
-        yield* me.makeUpRoom1()
+        yield* me.makeUpRoom()
         yield* sendBack(me)
       },
     })
@@ -618,7 +618,7 @@ describe("a guest given room 1 once it is made up", () => {
       *ann(me) {
         yield* promiseARoom(me, "offerMaster")
         yield* me.goThroughDoorTo(ROOM_1)
-        yield* me.makeUpRoom1()
+        yield* me.makeUpRoom()
         expect(guestIn(story.state)).toMatchObject({
           plan: "wait",
           place: desk,
@@ -734,7 +734,7 @@ describe("a guest given room 1 once it is made up", () => {
         yield* me.waitUntil("the guest is in the hallway", (state) => {
           return roomOf(guestIn(state).place) === "hallway"
         })
-        yield* me.makeUpRoom1()
+        yield* me.makeUpRoom()
         // At once: its door is so far from the back of the room now that if
         // he went last, the inn would be quiet long enough for the report.
         yield* me.goThroughDoorTo("hallway")
@@ -752,7 +752,7 @@ describe("a guest given room 1 once it is made up", () => {
       *ann(me) {
         yield* giveFirstKey(me, story, ROOM_1)
         yield* me.goThroughDoorTo(ROOM_1)
-        yield* me.makeUpRoom1()
+        yield* me.makeUpRoom()
         expect(guestIn(story.state).plan).not.toBe("stay")
         yield* me.goThroughDoorTo("hallway")
         yield* makeUpForIt(me, story)
@@ -783,7 +783,7 @@ describe("making up room 1", () => {
       *ann(me) {
         yield* promiseARoom(me)
         yield* me.goThroughDoorTo(ROOM_1)
-        yield* me.makeUpRoom1()
+        yield* me.makeUpRoom()
       },
     })
     const longWait = CONFIG.longWaitSteps / CONFIG.stepsPerSecond
@@ -864,7 +864,7 @@ describe("a guest who is turned away", () => {
         yield* me.goThroughDoorTo(ROOM_1)
         yield* me.waitUntil("the guest goes", ({ guests }) => !guests.length)
         expect(story.state.keys[ROOM_1]).toEqual(heldBy("bob"))
-        yield* me.makeUpRoom1()
+        yield* me.makeUpRoom()
         yield* me.goThroughDoorTo("hallway")
         yield* me.goAndTap(hookOf(ROOM_1))
       },
@@ -900,7 +900,7 @@ describe("how the stay of the guest went", () => {
   }
 
   it.each([
-    ["offerRoom3", ROOM_3, { stars: 4, reasons: [] }],
+    ["offerRoom5", ROOM_3, { stars: 4, reasons: [] }],
     // They would have liked the other room.
     ["letThemChoose", ROOM_3, { stars: 4, reasons: [] }],
   ] as const)("is good if the key comes at once: %s", (offer, room, stay) => {
@@ -926,7 +926,7 @@ describe("how the stay of the guest went", () => {
       *ann(me) {
         yield* promiseARoom(me, offer)
         yield* me.goThroughDoorTo(ROOM_1)
-        yield* me.makeUpRoom1()
+        yield* me.makeUpRoom()
         yield* settle(me, story, ROOM_1)
       },
     })

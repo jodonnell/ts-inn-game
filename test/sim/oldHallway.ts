@@ -1,4 +1,4 @@
-import { innWorld } from "@/src/sim/rooms"
+import { quietInn as innWorld } from "../quietInn"
 import {
   box,
   buildWorld,

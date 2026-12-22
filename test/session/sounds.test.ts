@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest"
 import { createEars, type Sound } from "@/src/session/sounds"
 import { CONFIG, type Config } from "@/src/sim/config"
-import { innWorld } from "@/src/sim/rooms"
+import { quietInn as innWorld } from "../quietInn"
 import { createGame, type GameState } from "@/src/sim/state"
 import {
   at as inRoomAt,

@@ -1,7 +1,7 @@
 import type { Picture } from "@/src/render/gameView"
 import { viewFrom } from "@/src/render/view"
 import { CONFIG } from "@/src/sim/config"
-import { innWorld } from "@/src/sim/rooms"
+import { quietInn as innWorld } from "../quietInn"
 import { createGame, type GameState, type Player } from "@/src/sim/state"
 import type { Place } from "@/src/sim/world"
 import { inRoom } from "../places"

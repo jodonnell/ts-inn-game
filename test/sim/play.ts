@@ -11,7 +11,6 @@ import {
 } from "@/src/sim/input"
 import { interactionsOf, type Interactions } from "@/src/sim/interaction"
 import { carriedBy, isRubbish, thingOf } from "@/src/sim/litter"
-import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState, type Player } from "@/src/sim/state"
 import { toldTo } from "@/src/sim/talking"
 import { tick } from "@/src/sim/tick"
@@ -23,10 +22,11 @@ import {
   type Place,
   type World,
 } from "@/src/sim/world"
+import { quietInn } from "../quietInn"
 import { frozenTick } from "./frozen"
 
 /*
- * Plays the real inn as people would: only by sending inputs to `tick`, from a
+ * Plays the inn as people would: only by sending inputs to `tick`, from a
  * new game. Each player follows a script, all of them at once, a step at a time.
  */
 
@@ -67,8 +67,8 @@ export const theGuest: Target = {
 
 /** The door to a room, from the room it leads from, to open or close. */
 export const doorTo = (map: string): Target => {
-  const maps = Object.keys(innWorld.rooms).filter((each) =>
-    innWorld.rooms[each].doors.some(({ to }) => to.room === map),
+  const maps = Object.keys(quietInn.rooms).filter((each) =>
+    quietInn.rooms[each].doors.some(({ to }) => to.room === map),
   )
   const ids = maps.map((each) =>
     doorIdOf(each, { to: { room: map, marker: "" } }),
@@ -104,39 +104,43 @@ const into = (map: string): Target => ({
   maps: () => [map],
 })
 
+/** The room that starts unmade, with things on its floor. */
+const toMakeUp = (world: World) =>
+  Object.keys(world.rooms).find((room) => world.rooms[room].litter.length > 0)!
+
 /** One that nobody has made yet. */
 export const theBed: Target = {
   name: "the unmade bed",
   isIt: ({ hold }) => hold?.type === "bed",
-  maps: () => ["room-1"],
+  maps: (_, world) => [toMakeUp(world)],
 }
 
-/** One of the things on the floor of room 1. */
+/** One of the things on its floor. */
 export const thing = (id: string): Target => ({
   name: id,
   isIt: ({ tap }) => tap?.kind === "pickUp" && tap.id === id,
-  maps: () => ["room-1"],
+  maps: (_, world) => [toMakeUp(world)],
 })
 
-/** The nearest thing that lies on the floor of room 1. */
+/** The nearest thing that lies on its floor. */
 export const someLitter: Target = {
   name: "something on the floor",
   isIt: ({ tap }) => tap?.kind === "pickUp",
-  maps: () => ["room-1"],
+  maps: (_, world) => [toMakeUp(world)],
 }
 
 /** The bed that what one carries goes back on. */
 export const itsBed: Target = {
   name: "the bed to put it back on",
   isIt: ({ tap }) => tap?.kind === "putBack",
-  maps: () => ["room-1"],
+  maps: (_, world) => [toMakeUp(world)],
 }
 
-/** The rail in room 1's bathroom, to hang the towels back on. */
+/** The rail in its bathroom, to hang the towels back on. */
 export const itsRail: Target = {
   name: "the rail to hang them back on",
   isIt: ({ tap }) => tap?.kind === "hangBack",
-  maps: (_, world) => [world.guestRooms["room-1"].bathroom!],
+  maps: (_, world) => [world.guestRooms[toMakeUp(world)].bathroom!],
 }
 
 /**
@@ -240,7 +244,7 @@ export class Person {
   constructor(
     private readonly story: Seen,
     readonly id: string,
-    private readonly world: World = innWorld,
+    private readonly world: World = quietInn,
   ) {}
 
   get self(): Player {
@@ -434,16 +438,15 @@ export class Person {
   }
 
   *makeBed(): Script {
+    const { fixtures } = this.world.rooms[toMakeUp(this.world)]
+    const { id } = fixtures.find(({ type }) => type === "bed")!
     yield* this.goTo(theBed)
-    yield* this.holdUntil(
-      "the bed is made",
-      ({ fixtures }) => fixtures["bed-1"].done,
-    )
+    yield* this.holdUntil("the bed is made", (state) => state.fixtures[id].done)
   }
 
   /**
    * Puts back what they carry, or drops it in a bin, or else picks up the
-   * nearest thing on the floor of room 1.
+   * nearest thing on its floor.
    */
   *putAwayNext(): Script {
     const held = carriedBy(this.story.state, this.id)
@@ -458,8 +461,8 @@ export class Person {
     while (!isAllPutAway(this.story.state)) yield* this.putAwayNext()
   }
 
-  /** Makes up room 1: the bed first, and then what lies on the floor. */
-  *makeUpRoom1(): Script {
+  /** Makes up the room: the bed first, and then what lies on the floor. */
+  *makeUpRoom(): Script {
     yield* this.makeBed()
     yield* this.pickUpAll()
   }
@@ -507,7 +510,7 @@ export class Story {
   constructor(
     players: readonly string[],
     /** The inn it is played in. */
-    readonly world: World = innWorld,
+    readonly world: World = quietInn,
   ) {
     this.state = createGame(world, { seed: 1, players })
     this.history = [this.state]

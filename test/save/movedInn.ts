@@ -1,4 +1,4 @@
-import { innPlan } from "@/src/sim/rooms"
+import { quietPlan as innPlan } from "../quietInn"
 import { CONFIG } from "@/src/sim/config"
 import type { GameState } from "@/src/sim/state"
 import {

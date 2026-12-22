@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { DIALOGUE, type LineId } from "@/src/sim/dialogue"
 import { NO_INPUT } from "@/src/sim/input"
-import { innWorld } from "@/src/sim/rooms"
+import { quietInn as innWorld } from "../quietInn"
 import type { GameState, Guest } from "@/src/sim/state"
 import { toldTo } from "@/src/sim/talking"
 import { BY_GUEST, gameWith } from "../ui/inn"

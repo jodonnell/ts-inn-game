@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest"
-import { innWorld } from "@/src/sim/rooms"
+import { quietInn as innWorld } from "../quietInn"
 import type { GameState } from "@/src/sim/state"
 import type { World } from "@/src/sim/world"
 import { innMovedBy, movedInto } from "../save/movedInn"

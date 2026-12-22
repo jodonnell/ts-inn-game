@@ -6,7 +6,7 @@ import { FURNITURE } from "@/src/render/furniture"
 import { join } from "@/src/render/shapes"
 import { RUG_HEIGHT } from "@/src/render/rugs"
 import { CONFIG } from "@/src/sim/config"
-import { innWorld } from "@/src/sim/rooms"
+import { quietInn as innWorld } from "../quietInn"
 
 const things = innWorld.rooms["room-1"].litter.map(
   (thing) => [thing.kind, areaOf(thing, CONFIG)] as const,

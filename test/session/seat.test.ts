@@ -266,7 +266,7 @@ describe("two windows", () => {
     // the hallway, through the doors on the way, and up to the rack.
     one.follow(function* (me) {
       yield* me.meetTheGuest()
-      yield* me.answer("offerRoom3")
+      yield* me.answer("offerRoom5")
       yield* me.hearOut("willWait")
     })
     playOut(one, two)

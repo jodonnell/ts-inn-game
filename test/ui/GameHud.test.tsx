@@ -10,7 +10,7 @@ import { bedsIn } from "@/src/render/inBed"
 import type { FriendNews } from "@/src/session/room"
 import { DIALOGUE, type LineId } from "@/src/sim/dialogue"
 import { CONFIG } from "@/src/sim/config"
-import { innWorld } from "@/src/sim/rooms"
+import { quietInn as innWorld } from "../quietInn"
 import { sceneTexts } from "@/src/sim/scene"
 import type { GameState } from "@/src/sim/state"
 import { heardAt, toldTo } from "@/src/sim/talking"
@@ -321,12 +321,12 @@ describe("what is shown over the game", () => {
     it.each([
       [
         "en",
-        "So sorry, been hugging the toilet all night. Room 3's made up, but I never got to the master bedroom, Room 1.",
+        "Sorry, I didn't get to clean the open room last night. It's Room 5, at the end of the hall.",
         "I quit. Nothing personal. Mostly.",
       ],
       [
         "es",
-        "Perdón, llevo toda la noche abrazada al inodoro. La habitación 3 está lista, pero dejé sin hacer la habitación principal, la 1.",
+        "Perdón, anoche no me dio tiempo a limpiar la habitación libre. Es la 5, al final del pasillo.",
         "Renuncio. Nada personal. Bueno, casi nada.",
       ],
     ] as const)(
@@ -361,7 +361,7 @@ describe("what is shown over the game", () => {
         await show(opening(step), opening(step), 1, "bob")
       }
       expect(added).toHaveLength(2)
-      expect(added[0]).toMatch(/^Nora 05:11 So sorry/)
+      expect(added[0]).toMatch(/^Nora 05:11 Sorry/)
       expect(added[1]).toMatch(/^Hugo 05:29 I quit/)
       expect(document.activeElement).toBe(document.body)
       watcher.disconnect()
@@ -790,7 +790,7 @@ describe("what is shown over the game", () => {
   })
 
   describe("what a player answers", () => {
-    const answer = createWords("en").choice("offerRoom3", null)
+    const answer = createWords("en").choice("offerRoom5", null)
     const { stepsPerCharacter: PER } = CONFIG.sentence
     /** Ann has just answered, and the guest goes on to what comes of it. */
     const answered = (steps: number) => {
@@ -799,7 +799,7 @@ describe("what is shown over the game", () => {
         line: "willWait",
         since: 0,
       } as const
-      const said = { choice: "offerRoom3", since: 0 } as const
+      const said = { choice: "offerRoom5", since: 0 } as const
       const state = gameWith({
         ann: { place: BY_GUEST, talk, said },
         bob: { place: IN_LOBBY },
@@ -912,7 +912,7 @@ describe("what is shown over the game", () => {
       expect(within(answers).queryByText(/That storm flooded/)).toBeNull()
       // The four answers, and Q
       expect(screen.getAllByRole("button")).toHaveLength(5)
-      expect(marked()).toEqual(["Room 3 is ready now. 50."])
+      expect(marked()).toEqual(["Room 5, if you can wait. 50."])
       expect(screen.queryByRole("button", { name: "Go on" })).toBeNull()
       expect(answers.classList.contains("note")).toBe(false)
       // Beside their head, on the side away from the guest, whose words are
@@ -949,7 +949,7 @@ describe("what is shown over the game", () => {
       const onButtons = () =>
         screen.getAllByRole("button").map((each) => each.textContent)
       expect(onButtons()).toEqual([
-        "1Room 3 is ready now. 50.",
+        "1Room 5, if you can wait. 50.",
         "2The master bedroom, if you can wait. 90.",
         "3You can choose.",
         "4I'm sorry, we have no room.",
@@ -957,7 +957,7 @@ describe("what is shown over the game", () => {
       ])
       expect(button("I'll be right with you.").ariaKeyShortcuts).toBe("Q")
       // Screen readers are told it as a key, not as part of the answer.
-      expect(button("Room 3 is ready now. 50.").ariaKeyShortcuts).toBe("1")
+      expect(button("Room 5, if you can wait. 50.").ariaKeyShortcuts).toBe("1")
       expect(button("You can choose.").ariaKeyShortcuts).toBe("3")
     })
 
@@ -967,9 +967,9 @@ describe("what is shown over the game", () => {
       fireEvent.pointerMove(no)
       expect(controls.cursor()).toBe("noRoomTonight")
       expect(marked()).toEqual(["I'm sorry, we have no room."])
-      act(() => button("Room 3 is ready now. 50.").focus())
-      expect(controls.cursor()).toBe("offerRoom3")
-      expect(marked()).toEqual(["Room 3 is ready now. 50."])
+      act(() => button("Room 5, if you can wait. 50.").focus())
+      expect(controls.cursor()).toBe("offerRoom5")
+      expect(marked()).toEqual(["Room 5, if you can wait. 50."])
     })
 
     it("says they'll be right with the guest with a click on Q, which marks nothing", async () => {
@@ -977,7 +977,7 @@ describe("what is shown over the game", () => {
       const later = button("I'll be right with you.")
       expect(fireEvent.mouseDown(later)).toBe(false)
       fireEvent.click(later)
-      expect(marked()).toEqual(["Room 3 is ready now. 50."])
+      expect(marked()).toEqual(["Room 5, if you can wait. 50."])
       expect(controls.takeInput(told("needsRoom")).choice).toBe("rightWithYou")
     })
 
@@ -997,7 +997,7 @@ describe("what is shown over the game", () => {
     })
 
     describe("with Tab and Enter", () => {
-      const yes = "Room 3 is ready now. 50."
+      const yes = "Room 5, if you can wait. 50."
       const master = "The master bedroom, if you can wait. 90."
       const no = "I'm sorry, we have no room."
       const step = async () => {
@@ -1061,7 +1061,7 @@ describe("what is shown over the game", () => {
         fireEvent.pointerDown(button(yes))
         expect(marked()).toEqual([yes])
         fireEvent.click(button(yes))
-        expect(await step()).toBe("offerRoom3")
+        expect(await step()).toBe("offerRoom5")
       })
     })
 
@@ -1074,7 +1074,7 @@ describe("what is shown over the game", () => {
     })
 
     it("never leaves focus on a button of the next line", async () => {
-      button("Room 3 is ready now. 50.").focus()
+      button("Room 5, if you can wait. 50.").focus()
       await tell("willWait")
       expect(document.activeElement).toBe(document.body)
     })

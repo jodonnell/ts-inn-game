@@ -349,7 +349,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       "I'm glad I can finally rest.",
     ],
     choice: {
-      offerRoom3: "Room 3 is ready now. 50.",
+      offerRoom5: "Room 5, if you can wait. 50.",
       offerMaster: "The master bedroom, if you can wait. 90.",
       letThemChoose: "You can choose.",
       noRoomTonight: "I'm sorry, we have no room.",
@@ -622,7 +622,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     skip: "Skip",
     shout: "One minute!",
     text: {
-      sick: "So sorry, been hugging the toilet all night. Room 3's made up, but I never got to the master bedroom, Room 1.",
+      sick: "Sorry, I didn't get to clean the open room last night. It's Room 5, at the end of the hall.",
       quits: "I quit. Nothing personal. Mostly.",
     },
     skipWaiting: "Waiting for the other player",
@@ -711,7 +711,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       "Por fin podré descansar.",
     ],
     choice: {
-      offerRoom3: "La habitación 3 ya está lista. 50.",
+      offerRoom5: "La habitación 5, si puede esperar. 50.",
       offerMaster: "La habitación principal, si puede esperar. 90.",
       letThemChoose: "Puede elegir usted.",
       noRoomTonight: "Lo siento, no nos queda ninguna habitación.",
@@ -988,7 +988,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     skip: "Saltar",
     shout: "¡Un momento!",
     text: {
-      sick: "Perdón, llevo toda la noche abrazada al inodoro. La habitación 3 está lista, pero dejé sin hacer la habitación principal, la 1.",
+      sick: "Perdón, anoche no me dio tiempo a limpiar la habitación libre. Es la 5, al final del pasillo.",
       quits: "Renuncio. Nada personal. Bueno, casi nada.",
     },
     skipWaiting: "Esperando al otro jugador",

@@ -21,6 +21,7 @@ import {
   type RoomMap,
 } from "@/src/sim/world"
 import { inRoom } from "../places"
+import { quietInn } from "../quietInn"
 import { askedAt, heardOut } from "./heard"
 
 const TILE = CONFIG.unitsPerTile
@@ -101,7 +102,7 @@ describe("the inn", () => {
     )
   })
 
-  it("starts with a bed made in every guest room but room 1", () => {
+  it("starts with a bed made in every guest room but room 5", () => {
     const fixtures = Object.entries(innWorld.guestRooms).flatMap(([map]) =>
       innWorld.rooms[map].fixtures.map((fixture) => [
         map,
@@ -112,11 +113,11 @@ describe("the inn", () => {
       ]),
     )
     expect(fixtures).toEqual([
-      ["room-1", "bed-1", "bed", 80, false],
+      ["room-1", "bed-1", "bed", 80, true],
       ["room-2", "bed-2", "bed", 80, true],
       ["room-3", "bed-3", "bed", 80, true],
       ["room-4", "bed-4", "bed", 80, true],
-      ["room-5", "bed-5", "bed", 80, true],
+      ["room-5", "bed-5", "bed", 80, false],
     ])
   })
 })
@@ -845,7 +846,8 @@ describe("the guest bathrooms", () => {
 
 describe("what a press does behind the desk", () => {
   const { lobby } = innWorld.rooms
-  const started = createGame(innWorld, { seed: 1, players: ["ann"] })
+  // On a quiet night, with every key on the rack
+  const started = createGame(quietInn, { seed: 1, players: ["ann"] })
   const [guest] = started.guests
   /** The lobby's top left corner, in tiles. */
   const corner = { x: lobby.x / TILE, y: lobby.y / TILE }
@@ -1219,11 +1221,11 @@ describe("the inn's scenery", () => {
     }
   })
 
-  it("leaves what is on the floor of room 1 in the open, away from its door", () => {
-    const room = innWorld.rooms["room-1"]
+  it("leaves what is on the floor of room 5 in the open, away from its door", () => {
+    const room = innWorld.rooms["room-5"]
     const { litter, furniture, fixtures, doors, scenery } = room
     const bodies = bodiesIn(room)
-    const { x, y } = innWorld.guestRooms["room-1"].guestDestination
+    const { x, y } = innWorld.guestRooms["room-5"].guestDestination
     const size = CONFIG.guestSize
     // What they can be reached by
     const guest = {
@@ -1369,9 +1371,9 @@ describe("a new game's guest rooms", () => {
   const bedOf = (room: RoomMap) =>
     room.fixtures.find(({ type }) => type === "bed")!
 
-  it("have an unmade bed and four things on the floor in room 1 only", () => {
+  it("have an unmade bed and four things on the floor in room 5 only", () => {
     const messy = rooms.filter(([, { litter }]) => litter.length > 0)
-    expect(messy.map(([map]) => map)).toEqual(["room-1"])
+    expect(messy.map(([map]) => map)).toEqual(["room-5"])
     const kinds = messy[0][1].litter.map(({ kind }) => kind)
     expect(kinds.sort()).toEqual(["bottle", "pillow", "towels", "tray"])
     const beds = Object.keys(innWorld.guestRooms).map((map) => [
@@ -1380,22 +1382,22 @@ describe("a new game's guest rooms", () => {
     ])
     expect(beds).toEqual([
       ...[
-        ["room-1", false],
+        ["room-1", true],
         ["room-2", true],
         ["room-3", true],
       ],
       ...[
         ["room-4", true],
-        ["room-5", true],
+        ["room-5", false],
       ],
     ])
   })
 
-  // Until bags come, room 1's has room for the bottle and the tray both.
-  it("have an empty bin in every room but room 1, and one with something in it there", () => {
-    const { "room-1": two } = innWorld.rooms
+  // Until bags come, room 5's has room for the bottle and the tray both.
+  it("have an empty bin in every room but room 5, and one with something in it there", () => {
+    const { "room-5": two } = innWorld.rooms
     for (const map of Object.keys(innWorld.guestRooms).filter(
-      (map) => map !== "room-1",
+      (map) => map !== "room-5",
     ))
       expect(innWorld.rooms[map].bin?.startsWith, map).toBe(0)
     expect(two.bin?.startsWith).toBe(1)

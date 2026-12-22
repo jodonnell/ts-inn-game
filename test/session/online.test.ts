@@ -11,7 +11,7 @@ import { toldTo } from "@/src/sim/talking"
 import { interactionsOf } from "@/src/sim/interaction"
 import { randomBelow, seedRandom } from "@/src/sim/random"
 import { roomsInView } from "@/src/sim/doors"
-import { innWorld } from "@/src/sim/rooms"
+import { quietInn as innWorld } from "../quietInn"
 import type { GameState, Player } from "@/src/sim/state"
 import { litterIn } from "@/src/sim/litter"
 import { tick } from "@/src/sim/tick"
@@ -167,7 +167,8 @@ it("doesn't fall further and further behind on a narrow link", async () => {
   const { length } = two.states
   await pass(30_000)
   expect(one.last().step - two.last().step).toBeLessThan(15)
-  expect(two.states.length - length).toBeGreaterThan(300)
+  // At least every other one of 30 seconds
+  expect(two.states.length - length).toBeGreaterThanOrEqual(300)
   expect(two.status()).toBe("playing")
   const steps = two.states.map(({ step }) => step)
   expect(steps).toEqual(steps.toSorted((a, b) => a - b))

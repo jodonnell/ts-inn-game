@@ -28,7 +28,7 @@ export type LineId =
 
 /** Something a player can answer. */
 export type ChoiceId =
-  | "offerRoom3"
+  | "offerRoom5"
   | "offerMaster"
   | "letThemChoose"
   | "noRoomTonight"
@@ -68,7 +68,7 @@ export const MASTER_BEDROOM = "room-1"
 
 const NEEDS_ROOM: Line = {
   choices: [
-    { id: "offerRoom3", next: "willWait" },
+    { id: "offerRoom5", next: "willWait" },
     { id: "offerMaster", next: "willWaitLonger", when: "masterIsFree" },
     { id: "letThemChoose", next: "choosesMaster", when: "masterIsFree" },
     { id: "noRoomTonight", next: "turnedAway" },

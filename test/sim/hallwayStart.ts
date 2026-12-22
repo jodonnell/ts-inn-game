@@ -1,13 +1,16 @@
 import { vi } from "vitest"
-import type { World } from "@/src/sim/world"
+import { buildWorld, type World } from "@/src/sim/world"
+import { quietOf } from "../quietPlan"
 
 /*
  * Stands in for `src/sim/rooms`, in tests of games that start in the hallway:
- * players are side by side at the door of room 3 there, and not in bed.
+ * players are side by side at the door of room 3 there, and not in bed. It is a quiet night: see ../quietPlan.
  */
 
-const { innWorld: inn } =
+const actual =
   await vi.importActual<typeof import("@/src/sim/rooms")>("@/src/sim/rooms")
+export const innPlan = quietOf(actual.innPlan)
+const inn = buildWorld(innPlan)
 const door = inn.guestRooms["room-3"].hallwayEntrance
 
 export const innWorld: World = {

@@ -1,6 +1,6 @@
 import { expect, it } from "vitest"
 import { wrongIn } from "@/src/sim/faults"
-import { innWorld } from "@/src/sim/rooms"
+import { quietInn as innWorld } from "../quietInn"
 import { createGame, type GameState } from "@/src/sim/state"
 import { middleOf } from "@/src/sim/world"
 import { lyingOnly } from "./lying"

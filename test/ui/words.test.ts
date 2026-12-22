@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
+import { innWorld } from "@/src/sim/rooms"
 import { DIALOGUE, SENTENCE_LENGTHS, type LineId } from "@/src/sim/dialogue"
 import type { Wrong } from "@/src/sim/state"
 import { sentenceSteps } from "@/src/sim/talking"
@@ -54,9 +55,9 @@ describe.each(LOCALES)("the words in %s", (locale) => {
   })
 
   it("name the price of a room as it is offered", () => {
-    const { "room-3": one, "room-1": two } = CONFIG.roomPrices
-    expect(words.choice("offerRoom3", null)).toMatch(
-      new RegExp(` 3 .+\\. ${one}\\.$`),
+    const { "room-5": one, "room-1": two } = CONFIG.roomPrices
+    expect(words.choice("offerRoom5", null)).toMatch(
+      new RegExp(` 5, .+\\. ${one}\\.$`),
     )
     expect(words.choice("offerMaster", null)).toMatch(
       new RegExp(` .+\\. ${two}\\.$`),
@@ -67,7 +68,17 @@ describe.each(LOCALES)("the words in %s", (locale) => {
     const named = { en: "master bedroom", es: "habitación principal" }[locale]
     expect(words.choice("offerMaster", null)).toContain(named)
     expect(words.line("choosesMaster", ABOUT)).toContain(named)
-    expect(words.text("sick")).toContain(named)
+  })
+
+  it("have the text before the game name the one room that is left to clean", () => {
+    const { rooms, guestRooms } = innWorld
+    const unmade = Object.keys(guestRooms).filter((room) =>
+      rooms[room].fixtures.some(({ startsDone }) => !startsDone),
+    )
+    expect(unmade).toHaveLength(1)
+    const { label } = guestRooms[unmade[0]].keySlot
+    expect(words.text("sick").match(/\d+/g)).toEqual([label])
+    expect(words.choice("offerRoom5", null)).toContain(label)
   })
 
   it("ask on the door of a guest who has settled in not to disturb them", () => {

@@ -2,7 +2,7 @@ import { daylightAt } from "@/src/render/daylight"
 import type { SpacePoint } from "@/src/render/space"
 import { lampSpots, openingOf } from "@/src/render/wallThings"
 import { minuteOfDayAt } from "@/src/sim/clock"
-import { innWorld } from "@/src/sim/rooms"
+import { quietInn as innWorld } from "../test/quietInn"
 import { expect, test } from "@playwright/test"
 import {
   ALL_LIGHT,
