@@ -26,6 +26,7 @@ import {
   openEmptyPage,
   showInn,
   stepAt,
+  STORMY_NIGHT,
 } from "./helpers/innView"
 import { spotIn } from "./helpers/newGame"
 
@@ -157,6 +158,7 @@ for (const { name, place, undone, things } of ROOMS) {
       step?: number
     }[] = [
       { hour: DAWN, quality: PLAINEST, mudSpot: mudSpots[name] },
+      { hour: STORMY_NIGHT, quality: PLAINEST, mudSpot: mudSpots[name] },
       { hour: MIDDAY, quality: PLAINEST, mudSpot: mudSpots[name] },
       { hour: NIGHT, quality: PLAINEST, mudSpot: mudSpots[name] },
       // As players see it, with mud where it is hardest to see
@@ -164,7 +166,7 @@ for (const { name, place, undone, things } of ROOMS) {
         ...{ hour: MIDDAY, quality: ALL_LIGHT },
         mudSpot:
           name === "hallway"
-            ? inLight(daylightAt(MIDDAY * 60))
+            ? inLight(daylightAt(minuteOfDayAt(stepAt(MIDDAY))))
             : mudSpots[name],
       },
       {

@@ -9,7 +9,7 @@ import {
   type BufferGeometry,
   type Object3D,
 } from "three"
-import { minuteOfDayAt, playStepAt } from "@/src/sim/clock"
+import { clockAt, minuteOfDayAt, playStepAt } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { sceneStrikes } from "@/src/sim/scene"
 import type { GameState, KeyHolder, Whereabouts } from "@/src/sim/state"
@@ -159,6 +159,7 @@ export const createInnScene = (
       stormStrengthAt(played, config),
       flashIn(frame, left, isCalm),
       lit,
+      clockAt(played, config).night,
     )
     lights.follow(daylight)
     outside.copy(daylight.outside)

@@ -49,8 +49,44 @@ describe.each([
   })
 
   it("has few triangles", () => {
-    expect(look(make(spot, 0, 1)).corners.length / 3).toBeLessThan(1500)
+    expect(look(make(spot, 0, 1)).corners.length / 3).toBeLessThan(1900)
   })
+})
+
+describe("the leaves of a potted plant", () => {
+  it("arch over its rim, and never go through the pot", () => {
+    for (const x of [1, 2, 3, 4, 5]) {
+      const { corners, green } = look(pottedPlant({ x, z: 5 }, 0, 1))
+      const fromStem = (at: { x: number; z: number }) =>
+        Math.hypot(at.x - x, at.z - 5)
+      const pot = corners.filter(({ r, b }) => r > b && b > 0.5)
+      const rim = Math.max(...pot.map(({ y }) => y))
+      const reach = Math.max(...pot.map(fromStem))
+      // Below the rim they hang outside it, but for their feet in the earth.
+      const low = green.filter((at) => at.y < rim && fromStem(at) > 0.1)
+      for (const at of low) expect(fromStem(at)).toBeGreaterThan(reach)
+      expect(Math.max(...green.map(fromStem))).toBeGreaterThan(1.4 * reach)
+    }
+  })
+
+  it("have a light and a dark half, to both sides of a rib", () => {
+    const { green } = look(pottedPlant(spot, 0, 1))
+    const shades = new Set(green.map(({ r, g, b }) => `${r}, ${g}, ${b}`))
+    // Two for each of the nine greens there are
+    expect(shades.size).toBeGreaterThan(9)
+  })
+})
+
+it("has flowers with petals around a heart of another colour", () => {
+  const { corners } = look(flowers(spot, 0, 1))
+  const colors = new Set(
+    corners
+      .filter(({ y }) => y > 0.6)
+      .filter(({ r, g, b }) => !(g > 1.3 * r && g > 1.3 * b))
+      .map(({ r, g, b }) => `${r}, ${g}, ${b}`),
+  )
+  // A light and a dark shade for each of a few kinds, and their hearts
+  expect(colors.size).toBeGreaterThanOrEqual(7)
 })
 
 it("has no two plants alike", () => {

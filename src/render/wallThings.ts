@@ -23,6 +23,7 @@ import {
   post,
   rod,
   spindle,
+  surface,
 } from "./shapes"
 import { toSpace, type SpacePoint } from "./space"
 
@@ -184,31 +185,109 @@ const lanternShape = (at: OnWall, kind: "lantern" | "street" = "lantern") => {
   return putOnWall(cover(lantern, "plain", POLISHED), at)
 }
 
-/** A brass plate, with an arm that bends over and holds a cap on the bulb. */
+/**
+ * A stepped brass plate, with a swan's neck that holds a shade by its collar,
+ * and a curl under it.
+ */
 const armShape = ({ kind, ...at }: Lamp) => {
   if (kind === "lantern" || kind === "street") return lanternShape(at, kind)
   const { height, away, size } = LAMPS[kind]
   const middle = { x: 0, z: away }
   const up = (by: number) => height + by * size
   const bend = new CatmullRomCurve3([
-    new Vector3(0, up(0.1), 0),
+    new Vector3(0, up(0.1), 0.02),
     new Vector3(0, up(0.24), away * 0.25),
     new Vector3(0, up(0.31), away * 0.7),
-    new Vector3(0, up(0.17), away),
+    new Vector3(0, up(0.15), away),
   ])
   const arm = join([
-    post({ x: 0, z: 0 }, 0.085 * size, 0.085 * size, 0, 0.04, BRASS)
+    spindle(
+      { x: 0, z: 0 },
+      (
+        [
+          [0.088, 0],
+          [0.092, 0.012],
+          [0.07, 0.02],
+          [0.066, 0.034],
+          [0.036, 0.042],
+          [0, 0.06],
+        ] as const
+      ).map(([out, thick]) => [out * size, thick]),
+      ...([BRASS, 16] as const),
+    )
+      // It is taller than it is wide
+      .scale(1, 1, 1.35)
       .rotateX(Math.PI / 2)
       .translate(0, up(0.1), 0),
-    paint(new TubeGeometry(bend, 12, 0.022 * size, 6), BRASS),
-    post(middle, 0.1 * size, 0.04 * size, up(0.07), 0.11 * size, BRASS),
+    paint(new TubeGeometry(bend, 12, 0.02 * size, 6), BRASS),
+    rod(
+      [
+        [0, up(0.05), 0.02],
+        [0, up(0.0), away * 0.3],
+        [0, up(0.07), away * 0.5],
+        [0, up(0.12), away * 0.36],
+        [0, up(0.08), away * 0.28],
+      ],
+      ...([0.012 * size, BRASS, 10] as const),
+    ),
+    spindle(
+      middle,
+      (
+        [
+          [0.062, 0.07],
+          [0.066, 0.085],
+          [0.044, 0.1],
+          [0.05, 0.12],
+          [0.03, 0.15],
+          [0.022, 0.18],
+          [0, 0.185],
+        ] as const
+      ).map(([out, rise]) => [out * size, up(rise)]),
+      ...([BRASS, 12] as const),
+    ),
   ])
   return putOnWall(cover(arm, "plain", POLISHED), at)
 }
 
+/** A glass bell from its rim up to its collar: how wide, and how high. */
+const BELL = [
+  [0.138, -0.09],
+  [0.116, -0.065],
+  [0.108, -0.01],
+  [0.092, 0.04],
+  [0.058, 0.08],
+] as const
+const FLUTES = 10
+
+/** The glass round the bulb: a fluted bell that opens downwards. */
+const bellShape = ({ x, z }: { x: number; z: number }, y: number, size = 1) =>
+  surface(
+    3 * FLUTES,
+    BELL.length - 1,
+    (u, v) => {
+      const [wide, rise] = BELL[Math.round(v * (BELL.length - 1))]
+      const turn = u * 2 * Math.PI
+      const flute = Math.cos(FLUTES * turn) * (1 - v)
+      const out = size * wide * (1 + 0.09 * flute)
+      return [
+        x + out * Math.sin(turn),
+        y + size * (rise - 0.012 * flute),
+        z + out * Math.cos(turn),
+      ]
+    },
+    0xffffff,
+  )
+
 const bulbShape = ({ kind, ...at }: Lamp) => {
   const { height, away, size } = LAMPS[kind]
-  return putOnWall(ball({ x: 0, z: away }, height, BULB * size, 0xffffff), at)
+  const middle = { x: 0, z: away }
+  const isCaged = kind === "lantern" || kind === "street"
+  return putOnWall(
+    isCaged
+      ? ball(middle, height, BULB * size, 0xffffff)
+      : bellShape(middle, height, size),
+    at,
+  )
 }
 
 /** Where each lamp's light comes from: its bulb. */

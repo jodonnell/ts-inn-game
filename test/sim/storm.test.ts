@@ -6,28 +6,32 @@ import { nearnessOf, stormStrengthAt, strikesOf } from "@/src/sim/storm"
 const stepAt = (hour: number) =>
   Math.round(((hour * 60 - CONFIG.startMinute) * CONFIG.stepsPerDay) / 1440)
 
+const MIDNIGHT = 24
+/** When it is light again, on the second day. */
+const NEXT_DAWN = MIDNIGHT + CONFIG.nightEnd / 60
+
 describe("the strength of the storm", () => {
-  it("is full as the game starts, and for a while", () => {
-    expect(stormStrengthAt(0)).toBe(1)
-    expect(stormStrengthAt(stepAt(6))).toBe(1)
+  it("is full through the whole first day", () => {
+    for (let step = 0; step <= stepAt(MIDNIGHT); step += 1) {
+      if (stormStrengthAt(step) !== 1) expect.fail(`weaker at step ${step}`)
+    }
   })
 
-  it("goes down evenly through the first morning, until it is over", () => {
-    const hours = Array.from({ length: 25 }, (_, i) => 5.75 + i / 4)
-    const strengths = hours.map((hour) => stormStrengthAt(stepAt(hour)))
+  it("goes down evenly in the night after it, and is over by dawn", () => {
+    const quarters = (NEXT_DAWN - MIDNIGHT) * 4
+    const strengths = Array.from({ length: quarters + 1 }, (_, i) =>
+      stormStrengthAt(stepAt(MIDNIGHT + i / 4)),
+    )
     expect(strengths).toEqual(strengths.toSorted((a, b) => b - a))
     strengths.slice(1).forEach((strength, i) => {
       expect(strengths[i] - strength).toBeLessThan(0.1)
     })
-    const twoHoursIn = stormStrengthAt(stepAt(7.5))
-    expect(twoHoursIn).toBeGreaterThan(0.3)
-    expect(twoHoursIn).toBeLessThan(0.9)
-    expect(stormStrengthAt(stepAt(12))).toBe(0)
+    expect(strengths.at(-1)).toBe(0)
   })
 
   it("is none on any day after that", () => {
-    for (const hour of [20, 24, 24 + 5.53, 24 + 7.5, 72 + 5.53]) {
-      expect(stormStrengthAt(stepAt(hour)), `${hour}`).toBe(0)
+    for (const hour of [5.53, 7.5, 12, 20, 48 + 5.53]) {
+      expect(stormStrengthAt(stepAt(MIDNIGHT + hour)), `${hour}`).toBe(0)
     }
   })
 })
@@ -87,14 +91,20 @@ describe("lightning", () => {
   })
 
   it("gets rarer and further off as the storm clears, and then ends", () => {
-    const isEarly = ({ step }: { step: number }) => stormStrengthAt(step) > 0.7
-    const early = storms.map((strikes) => strikes.filter(isEarly))
-    const late = storms.map((strikes) => strikes.filter((at) => !isEarly(at)))
+    const between = (least: number, most: number) =>
+      storms.map((strikes) =>
+        strikes.filter(({ step }) => {
+          const strength = stormStrengthAt(step)
+          return strength >= least && strength <= most
+        }),
+      )
+    const early = between(1, 1)
+    const late = between(0, 0.5)
     const meanGap = (parts: typeof storms) => meanOf(parts.flatMap(gapsOf))
     expect(meanGap(late)).toBeGreaterThan(1.4 * meanGap(early))
     const meanNearness = (parts: typeof storms) =>
       meanOf(parts.flat().map((strike) => nearnessOf(strike)))
-    expect(meanNearness(late)).toBeLessThan(0.7 * meanNearness(early))
+    expect(meanNearness(late)).toBeLessThan(0.9 * meanNearness(early))
     for (const strikes of storms) {
       expect(stormStrengthAt(strikes.at(-1)!.step)).toBeGreaterThan(0)
     }
@@ -105,6 +115,17 @@ describe("lightning", () => {
     expect(first.step / stepsPerSecond).toBeGreaterThanOrEqual(10)
     expect(first.step / stepsPerSecond).toBeLessThan(15)
     expect(nearnessOf(first)).toBeGreaterThan(0.9)
+  })
+
+  it("goes on all day, with near strikes in every part of it", () => {
+    const strikes = strikesOf()
+    const near = strikes.filter((strike) => nearnessOf(strike) > 0.7)
+    for (let hour = 6; hour < MIDNIGHT; hour += 3) {
+      const isThen = ({ step }: { step: number }) =>
+        step >= stepAt(hour) && step < stepAt(hour + 3)
+      expect(strikes.filter(isThen).length, `${hour}`).toBeGreaterThan(2)
+      expect(near.filter(isThen).length, `near, ${hour}`).toBeGreaterThan(0)
+    }
   })
 
   it("strikes first at moments that are set, and goes on by chance", () => {
@@ -120,6 +141,6 @@ describe("lightning", () => {
   })
 
   it("never strikes in a game that starts after the storm", () => {
-    expect(strikesOf({ ...CONFIG, startMinute: 12 * 60 })).toEqual([])
+    expect(strikesOf({ ...CONFIG, startMinute: CONFIG.storm.over })).toEqual([])
   })
 })

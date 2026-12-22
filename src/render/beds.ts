@@ -32,6 +32,7 @@ const MATTRESS = { top: 0.56, side: 0.13, head: 0.14, foot: 0.16 }
 const frame = ({ x, z, width, depth }: Area) => {
   const [west, east] = [x + 0.08, x + width - 0.08]
   const [north, south] = [z + 0.08, z + depth - 0.09]
+  const middleX = (west + east) / 2
   const post = (at: number, down: number, top: number) =>
     varnished(
       spindle(
@@ -70,7 +71,28 @@ const frame = ({ x, z, width, depth }: Area) => {
         side + (middle - side) * swing ** 1.4,
       ]
     })
+    // A panel on its front, as far from its edges all around
+    const inset = top
+      .slice(1, -1)
+      .map(([at, up]): Corner => [
+        at + 0.03 * Math.sign(middleX - at),
+        up - 0.09,
+      ])
+    const [first, last] = [inset[0], inset.at(-1)!]
     return [
+      varnished(
+        cutout(
+          [
+            [first[0], bottom + 0.06],
+            [last[0], bottom + 0.06],
+            ...inset.toReversed(),
+          ],
+          down + thick,
+          0.014,
+          WOOD.front,
+        ),
+        true,
+      ),
       varnished(
         cutout(
           [[west, bottom], [east, bottom], ...top.toReversed()],
@@ -86,7 +108,7 @@ const frame = ({ x, z, width, depth }: Area) => {
             .map(([at, up]) => [at, up, down + thick / 2]),
           0.034,
           WOOD.front,
-          16,
+          12,
         ),
       ),
     ]
@@ -123,7 +145,7 @@ const frame = ({ x, z, width, depth }: Area) => {
 }
 
 /** Rounder than a box and squarer than a ball. */
-const plump = (value: number) => Math.sign(value) * Math.abs(value) ** 0.55
+const plump = (value: number) => Math.sign(value) * Math.abs(value) ** 0.45
 
 /** A pillow around this spot, turned by so much and tipped up at its back. */
 export const pillow = (
@@ -150,10 +172,15 @@ export const pillow = (
     (u, v) => {
       const [way, rise] = [-u * 2 * Math.PI, (v - 0.5) * Math.PI]
       const out = Math.max(0, Math.cos(rise)) ** 0.6
+      const [right, ahead] = [plump(Math.cos(way)), -plump(Math.sin(way))]
+      // Its sides are drawn in between its corners, which are thin.
+      const corner = Math.abs(right * ahead) * out ** 2
+      const drawn = 0.93 + 0.07 * corner
+      const thin = 1 - 0.55 * corner
       return [
-        (width / 2) * plump(Math.cos(way)) * out,
-        (height / 2) * Math.sin(rise),
-        (depth / 2) * -plump(Math.sin(way)) * out,
+        (width / 2) * right * out * drawn,
+        (height / 2) * Math.sin(rise) * thin,
+        (depth / 2) * ahead * out * drawn,
       ]
     },
     color,
@@ -166,6 +193,9 @@ export const pillow = (
 /** The colour of each square of a patchwork quilt. */
 const patchwork = (column: number, row: number) =>
   QUILT[(column * 5 + row * 3 + ((column * row) % 3)) % QUILT.length]
+
+/** How deep the seams of a quilt are: not down to the mattress. */
+const SEAM = 0.015
 
 const quilted = (shape: BufferGeometry) => cover(shape, "sprigs", 0)
 
@@ -216,23 +246,40 @@ const quiltShapes = (area: Area, look: Cover, lie: Lay) => {
   const [across, along] = look.patches
   const strip = (
     [from, to]: readonly [number, number],
-    lift: number,
+    lift: number | ((u: number, v: number) => number),
     color: number | ((u: number, v: number) => number),
     rows = 1,
   ) =>
     surface(
-      28,
+      across * 4,
       rows,
-      (u, v) => lie(2 * u - 1, to + (from - to) * v, lift),
+      (u, v) =>
+        lie(
+          2 * u - 1,
+          to + (from - to) * v,
+          typeof lift === "number" ? lift : lift(u, v),
+        ),
       color,
     )
+  const { flat, hang } = quiltOn(area)
+  /**
+   * Full in the middle of each patch, and sewn down along its edges. Where it
+   * hangs, right against the mattress, it is as thick all over.
+   */
+  const stuffing = (u: number, v: number) =>
+    SEAM *
+    Math.max(0, 1 - ((Math.abs(2 * u - 1) * (flat + hang)) / flat) ** 8) *
+    (Math.sqrt(
+      Math.abs(Math.sin(Math.PI * u * across) * Math.sin(Math.PI * v * along)),
+    ) -
+      1)
   return [
     quilted(
       strip(
         [head, foot],
-        0,
+        stuffing,
         (u, v) => look.patch(Math.floor(u * across), Math.floor(v * along)),
-        look.isSoft ? 24 : 12,
+        look.isSoft ? 24 : 16,
       ),
     ),
     // The sheet folded over it, and a blanket over its foot

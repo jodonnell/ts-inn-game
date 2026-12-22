@@ -493,7 +493,7 @@ export const buildRoom = (
       FURNITURE[piece.kind](areaOf(piece, config)),
     ),
     ornaments: ornamentShapes(room),
-    hangings: hangingShapes(apart),
+    hangings: hangingShapes(apart, room),
     doors: drawings
       .filter(({ door }) => !isShared(door.id))
       .flatMap(({ drawing }) => drawing.fixed),
@@ -541,7 +541,7 @@ export const buildRoom = (
     const doorway = room.doors.find((door) => door.id === id)?.doorway
     const side = named("side")
     addParts(side, {
-      hangings: hangingShapes(on[id]),
+      hangings: hangingShapes(on[id], room),
       doors: drawings
         .filter(({ door }) => door.id === id)
         .flatMap(({ drawing }) => drawing.fixed),
