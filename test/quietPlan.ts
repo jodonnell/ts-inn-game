@@ -32,7 +32,7 @@ export const quietOf = (plan: InnPlan): InnPlan => {
     guestRooms: Object.fromEntries(
       Object.entries(guestRooms).map(([name, room]) => [
         name,
-        { ...room, sleepers: 0 },
+        { ...room, sleepers: [] },
       ]),
     ),
   }

@@ -55,6 +55,7 @@ describe("createGame", () => {
         {
           id: "soaked-guest",
           personality: "ordinary",
+          checksOut: 1,
           place: inRoom("lobby", { x: 16000, y: 27520 }),
           plan: "wait",
           room: null,

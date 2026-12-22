@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { minutesAt } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { wrongIn } from "@/src/sim/faults"
 import { NO_INPUT } from "@/src/sim/input"
@@ -34,10 +35,21 @@ const walkIn = ({ guests }: GameState) =>
   guests.find(({ id }) => id === WALK_IN)!
 
 describe("the inn as a game starts", () => {
-  it("has one or two people asleep in every room but the last", () => {
-    const counts = OTHERS.map((room) => sleepersOf(start, room).length)
-    expect(new Set(counts)).toEqual(new Set([1, 2]))
+  it("has one guest asleep in every room but the last", () => {
+    for (const room of OTHERS) expect(sleepersOf(start, room)).toHaveLength(1)
     expect(sleepersOf(start, LAST)).toEqual([])
+    expect(start.guests).toHaveLength(OTHERS.length + 1)
+  })
+
+  it("has all but one of them check out the next day, as the walk-in does", () => {
+    const today = Math.floor(minutesAt(0, CONFIG) / (24 * 60))
+    const days = OTHERS.flatMap((room) => sleepersOf(start, room)).map(
+      ({ checksOut }) => checksOut,
+    )
+    const later = days.filter((day) => day !== today + 1)
+    expect(later).toHaveLength(1)
+    expect(later[0]).toBeGreaterThan(today + 1)
+    expect(walkIn(start).checksOut).toBe(today + 1)
   })
 
   it("has only the key of the last room on the rack", () => {

@@ -19,12 +19,13 @@ All words are in English and Spanish.
       as the other sleepers are. Their stay, the report and being disturbed go on working.
 - [x] 4 **Mud from the front door.** When the game starts, the walk-in has already tracked mud from the front door
       to where they stand at the desk. It is ordinary mud, to be cleaned as any other.
-- [ ] 5 **Four people are staying.** One guest sleeps in each of Rooms 1 to 4 at the start, instead of one or two,
+- [x] 5 **Four people are staying.** One guest sleeps in each of Rooms 1 to 4 at the start, instead of one or two,
       each with a personality and a number of nights they stay. Three of the four check out the next day, the
       fourth later; the walk-in has a number of nights as well. Nothing acts on the nights yet.
-- [ ] 6 **Every guest has a happiness.** One number for each guest, kept in the state, that all that pleases or
-      bothers them moves: what gives or costs stars now. The stars of a stay come from it, for everyone staying and
-      not only the walk-in. It isn't shown as a number in play.
+- [ ] 6 **Every guest has a happiness.** One number for each guest that all that pleases or bothers them moves: what
+      gives or costs stars now. The stars of a stay come from it, for everyone staying and not only the walk-in. It
+      is worked out from what the state keeps of what happened to them, so that the two can't disagree, and isn't
+      shown as a number in play.
 - [ ] 7 **Noise wakes sleepers.** Making noise in a room where somebody sleeps, such as opening its door, has a
       chance to wake them. If they wake, they shout at whoever did it to get out, and it takes a big ding out of
       their happiness. They go back to sleep after a while if it is still night.

@@ -45,6 +45,8 @@ type Fields<T> = { readonly [K in keyof T]-?: Is<T[K]> }
 const MOST_IN_LIST = 5000
 /** Years of play */
 const MOST_STEPS = 2 ** 40
+/** More days than any game gets to */
+const MOST_DAYS = 1_000_000
 const MOST_MONEY = 1_000_000
 const LONGEST_ID = 64
 
@@ -201,6 +203,7 @@ export const stateOf = (
   const isGuest = recordOf<Guest>({
     id: isId,
     personality: keyOf(config.personalities),
+    checksOut: whole(0, MOST_DAYS),
     place: isPlace,
     plan: isPlan,
     asleep: maybe(isTrue),

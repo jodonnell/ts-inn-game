@@ -24,17 +24,21 @@ import { CONFIG } from "@/src/sim/config"
 import { innPlan } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
-import { buildWorld, type Place } from "@/src/sim/world"
+import { buildWorld, type Place, type Sleeper } from "@/src/sim/world"
 import { shownIn } from "./looking"
 
 const [ONE, TWO, EMPTY] = ["room-1", "room-3", "room-5"]
-const SLEEPERS: Readonly<Record<string, number>> = { [ONE]: 1, [TWO]: 2 }
+const someone: Sleeper = { personality: "ordinary", checksOut: 1 }
+const SLEEPERS: Readonly<Record<string, readonly Sleeper[]>> = {
+  [ONE]: [someone],
+  [TWO]: [someone, someone],
+}
 const world = buildWorld({
   ...innPlan,
   guestRooms: Object.fromEntries(
     Object.entries(innPlan.guestRooms).map(([name, room]) => [
       name,
-      { ...room, sleepers: SLEEPERS[name] ?? 0 },
+      { ...room, sleepers: SLEEPERS[name] ?? [] },
     ]),
   ),
 })
@@ -88,7 +92,7 @@ describe.each([ONE, TWO])("people asleep in %s", (room) => {
     const scene = showFrom(inside(room))
     const low = toSpace(bed)
     const high = toSpace({ x: bed.x + bed.width, y: bed.y + bed.height })
-    expect(sleepers).toHaveLength(SLEEPERS[room])
+    expect(sleepers).toHaveLength(SLEEPERS[room].length)
     for (const { id } of sleepers) {
       expect(shownIn(scene)).toContain(id)
       const { bones } = (find(scene, id) as SkinnedMesh).skeleton

@@ -508,6 +508,8 @@ describe("stateOf", () => {
       "a guest who has said something at a later step",
       withGuest({ says: { line: "callsOut", since: state.step + 1 } }),
     ],
+    ["a guest with no day to check out", withGuest({ checksOut: undefined })],
+    ["a guest who checks out at noon", withGuest({ checksOut: 1.5 })],
     ["a guest of no known kind", withGuest({ personality: "toString" })],
     [
       "a guest with less than no patience left",

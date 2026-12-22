@@ -508,3 +508,6 @@ The plan is `list.md`.
 - (4) The mud from the front door is 9 patches, along the carpet. As all mud, it must be cleaned before the report
   comes, so also when the walk-in was turned away at once. Default: so.
 - (4) VERSION 29. A save has the same shape, so SAVE_VERSION stays. Default: so.
+- (5) Room 2's guest stays until Monday. Those of Rooms 1, 3 and 4 check out on Saturday, and so does the walk-in, after
+  one night. Room 1's is easygoing, Room 3's hurried and the others ordinary. Default: so.
+- (5) SAVE_VERSION 21 and VERSION 30, as guests have a day to check out. Default: so.

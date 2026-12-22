@@ -106,6 +106,7 @@ const world: World = {
 const gus: Guest = {
   id: "gus",
   personality: "ordinary",
+  checksOut: 1,
   place: inHall(31000, 28000),
   plan: "wait",
   room: null,

@@ -572,6 +572,20 @@ describe("buildWorld", () => {
     ])
   })
 
+  it("reports sleepers who check out before the next day, or in the middle of one", () => {
+    const inn = smallInn()
+    const checkingOut = (checksOut: number) => ({
+      personality: "ordinary" as const,
+      checksOut,
+    })
+    inn.guestRooms.den.sleepers = [checkingOut(1), checkingOut(0)]
+    const problem =
+      'Guest room "den", sleeper 2: their day to check out must be a whole number above zero'
+    expect(problemsOf(inn)).toEqual([problem])
+    inn.guestRooms.den.sleepers = [checkingOut(1), checkingOut(1.5)]
+    expect(problemsOf(inn)).toEqual([problem])
+  })
+
   it("reports a big bin outside its room, or of no size", () => {
     const inn = smallInn()
     const { hall, den } = inn.rooms

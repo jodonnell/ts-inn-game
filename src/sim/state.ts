@@ -97,6 +97,11 @@ export type Guest = Readonly<{
   id: string
   /** What they are like, such as how patient: see personalities.ts. */
   personality: PersonalityId
+  /**
+   * The day they check out, counted from the day the game starts on, which is 0.
+   * So 1 is the next day, whenever they came.
+   */
+  checksOut: number
   /** Where their feet are. */
   place: Place
   /**

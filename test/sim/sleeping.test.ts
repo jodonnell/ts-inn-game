@@ -10,9 +10,15 @@ import { stayOf } from "@/src/sim/stays"
 import { toldTo } from "@/src/sim/talking"
 import { tick } from "@/src/sim/tick"
 import { isWithin } from "@/src/sim/reach"
-import { buildWorld, roomAt } from "@/src/sim/world"
+import { buildWorld, roomAt, type Sleeper } from "@/src/sim/world"
 
-const SLEEPERS: Readonly<Record<string, number>> = { "room-1": 1, "room-3": 2 }
+const SLEEPERS: Readonly<Record<string, readonly Sleeper[]>> = {
+  "room-1": [{ personality: "easygoing", checksOut: 1 }],
+  "room-3": [
+    { personality: "hurried", checksOut: 2 },
+    { personality: "ordinary", checksOut: 3 },
+  ],
+}
 
 /** The inn with people asleep in some of its rooms, and in no others. */
 const world = buildWorld({
@@ -20,7 +26,7 @@ const world = buildWorld({
   guestRooms: Object.fromEntries(
     Object.entries(innPlan.guestRooms).map(([name, room]) => [
       name,
-      { ...room, sleepers: SLEEPERS[name] ?? 0 },
+      { ...room, sleepers: SLEEPERS[name] ?? [] },
     ]),
   ),
 })
@@ -49,6 +55,13 @@ describe("guests who are asleep as a game starts", () => {
     const spots = sleepers.map(({ place: { x, y } }) => `${x}, ${y}`)
     expect(new Set(spots).size).toBe(sleepers.length)
     expect(new Set(game.guests.map(({ id }) => id)).size).toBe(4)
+  })
+
+  it("are who the world says, each with a day to check out", () => {
+    for (const [room, those] of Object.entries(SLEEPERS)) {
+      const inRoom = sleepers.filter((each) => each.room === room)
+      expect(inRoom).toMatchObject(those)
+    }
   })
 
   it("have the key of their room, and nobody has the others", () => {

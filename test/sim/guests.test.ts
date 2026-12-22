@@ -29,6 +29,7 @@ const { "room-3": one, "room-1": two } = guestRooms
 const gus: Guest = {
   id: "gus",
   personality: "ordinary",
+  checksOut: 1,
   place: desk,
   plan: "walk",
   room: "room-3",

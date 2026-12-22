@@ -1,4 +1,4 @@
-import { CONFIG, type Config } from "./config"
+import { CONFIG, type Config, type PersonalityId } from "./config"
 import { isStuck } from "./walking"
 
 /*
@@ -249,6 +249,13 @@ export type RoomPlan = Readonly<{
   rail?: Rect
 }>
 
+/** Someone who already stays here as a game starts. */
+export type Sleeper = Readonly<{
+  personality: PersonalityId
+  /** The day they check out, as for any guest: see state.ts. */
+  checksOut: number
+}>
+
 export type GuestRoomPlan = Readonly<{
   /** In the hallway, in front of the room's door. */
   hallwayEntrance: MarkerRef
@@ -259,8 +266,8 @@ export type GuestRoomPlan = Readonly<{
   keySlot: KeySlot
   /** Its own bathroom, if it has one, where its towels hang on the rail. */
   bathroom?: string
-  /** How many people are asleep in its bed as a game starts: up to 2, or none. */
-  sleepers?: number
+  /** Who is asleep in its bed as a game starts: up to 2 people. */
+  sleepers?: readonly Sleeper[]
 }>
 
 export type InnPlan = Readonly<{
@@ -319,7 +326,7 @@ export type GuestRoom = Readonly<{
   guestDestination: Place
   keySlot: KeySlot
   bathroom?: string
-  sleepers?: number
+  sleepers?: readonly Sleeper[]
 }>
 
 export type World = Readonly<{
@@ -691,6 +698,13 @@ const findProblems = (
     })
     checkRoomExists(`${roomName}, key slot`, keySlot.room)
     checkSize(`${roomName}, key slot`, rectToUnits(keySlot, config))
+    room.sleepers?.forEach(({ checksOut }, index) => {
+      if (!Number.isInteger(checksOut) || checksOut < 1) {
+        problems.push(
+          `${roomName}, sleeper ${index + 1}: their day to check out must be a whole number above zero`,
+        )
+      }
+    })
     const bathroom = `${roomName}, bathroom`
     if (
       room.bathroom !== undefined &&

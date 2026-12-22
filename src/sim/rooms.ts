@@ -695,7 +695,7 @@ export const innPlan: InnPlan = {
       // desk.
       keySlot: { ...box(5, 3.5, 0.5, 0.5), room: "lobby", label: "1" },
       bathroom: "room-1-bathroom",
-      sleepers: 2,
+      sleepers: [{ personality: "easygoing", checksOut: 1 }],
     },
     "room-2": {
       hallwayEntrance: { room: "hallway", marker: "room-2-door" },
@@ -703,7 +703,7 @@ export const innPlan: InnPlan = {
       guestDestination: "guest-spot",
       keySlot: { ...box(5.6, 3.5, 0.5, 0.5), room: "lobby", label: "2" },
       bathroom: "room-2-bathroom",
-      sleepers: 1,
+      sleepers: [{ personality: "ordinary", checksOut: 3 }],
     },
     "room-3": {
       hallwayEntrance: { room: "hallway", marker: "room-3-door" },
@@ -711,7 +711,7 @@ export const innPlan: InnPlan = {
       guestDestination: "guest-spot",
       keySlot: { ...box(6.2, 3.5, 0.5, 0.5), room: "lobby", label: "3" },
       bathroom: "room-3-bathroom",
-      sleepers: 2,
+      sleepers: [{ personality: "hurried", checksOut: 1 }],
     },
     "room-4": {
       hallwayEntrance: { room: "hallway", marker: "room-4-door" },
@@ -719,7 +719,7 @@ export const innPlan: InnPlan = {
       guestDestination: "guest-spot",
       keySlot: { ...box(6.8, 3.5, 0.5, 0.5), room: "lobby", label: "4" },
       bathroom: "room-4-bathroom",
-      sleepers: 1,
+      sleepers: [{ personality: "ordinary", checksOut: 1 }],
     },
     "room-5": {
       hallwayEntrance: { room: "hallway", marker: "room-5-door" },

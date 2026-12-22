@@ -13,27 +13,30 @@ import {
 
 /** Those who have slept in their rooms all night, and still do. */
 const sleepersIn = ({ rooms, guestRooms }: World): readonly Guest[] =>
-  Object.entries(guestRooms).flatMap(([room, { sleepers = 0 }]) => {
-    if (sleepers === 0) return []
+  Object.entries(guestRooms).flatMap(([room, { sleepers = [] }]) => {
+    if (sleepers.length === 0) return []
     const bed = rooms[room].fixtures.find(({ type }) => type === "bed")
     if (!bed) return []
-    return Array.from({ length: Math.min(sleepers, BED_SIDES) }, (_, side) => ({
-      id: `sleeper-${room}-${side + 1}`,
-      personality: "ordinary" as const,
-      place: spotInBed(bed, side),
-      plan: "stay" as const,
-      asleep: true as const,
-      wasHere: true as const,
-      room,
-      asked: false,
-      moved: false,
-      wrong: null,
-      looked: 0,
-      wet: false,
-      sinceMud: 0,
-      waited: 0,
-      unanswered: 0,
-    }))
+    return sleepers
+      .slice(0, BED_SIDES)
+      .map(({ personality, checksOut }, side) => ({
+        id: `sleeper-${room}-${side + 1}`,
+        personality,
+        checksOut,
+        place: spotInBed(bed, side),
+        plan: "stay" as const,
+        asleep: true as const,
+        wasHere: true as const,
+        room,
+        asked: false,
+        moved: false,
+        wrong: null,
+        looked: 0,
+        wet: false,
+        sinceMud: 0,
+        waited: 0,
+        unanswered: 0,
+      }))
   })
 
 /**
@@ -57,6 +60,8 @@ const wayIn = (world: World): readonly Place[] => {
 const walkInAt = (place: Place): Guest => ({
   id: "soaked-guest",
   personality: "ordinary",
+  // They stay for the night to come: until the next day.
+  checksOut: 1,
   place,
   plan: "wait",
   room: null,

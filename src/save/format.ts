@@ -11,7 +11,7 @@ import { placedByRoom, placedInInn } from "./byRoom"
  * saves needn't open yet. It is apart from VERSION in src/net/hello.ts, which
  * rises with any change of the rules: saves go on through most of those.
  */
-export const SAVE_VERSION = 20
+export const SAVE_VERSION = 21
 
 /**
  * In characters. A game takes about a thousand, and a patch of mud a hundred
