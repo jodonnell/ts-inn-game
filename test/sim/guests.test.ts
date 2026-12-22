@@ -23,14 +23,14 @@ import { innBefore as innWorld } from "./oldHallway"
 import { inRoom } from "../places"
 
 const { desk, guestRooms } = innWorld
-const { "room-1": one, "room-2": two } = guestRooms
+const { "room-3": one, "room-1": two } = guestRooms
 
-/** On the way from the desk to room 1, which is made up. */
+/** On the way from the desk to room 3, which is made up. */
 const gus: Guest = {
   id: "gus",
   place: desk,
   plan: "walk",
-  room: "room-1",
+  room: "room-3",
   asked: false,
   moved: false,
   wrong: null,
@@ -40,7 +40,7 @@ const gus: Guest = {
   waited: 0,
 }
 
-/** A player in the hallway and one in room 1, who both do nothing. */
+/** A player in the hallway and one in room 3, who both do nothing. */
 const gameOf = (guests: Guest[], change: Partial<GameState> = {}) => ({
   ...createGame(innWorld, { seed: 1, players: [] }),
   players: [
@@ -66,13 +66,13 @@ const after = (
 
 const { rooms } = innWorld
 const { hallway } = rooms
-/** The same inn with the bed that nobody has made in room 1, not room 2. */
+/** The same inn with the bed that nobody has made in room 3, not room 1. */
 const unmadeInOne: World = {
   ...innWorld,
   rooms: {
     ...rooms,
-    "room-1": { ...rooms["room-1"], fixtures: rooms["room-2"].fixtures },
-    "room-2": { ...rooms["room-2"], fixtures: rooms["room-1"].fixtures },
+    "room-3": { ...rooms["room-3"], fixtures: rooms["room-1"].fixtures },
+    "room-1": { ...rooms["room-1"], fixtures: rooms["room-3"].fixtures },
   },
 }
 
@@ -92,7 +92,7 @@ describe("a guest with a room", () => {
     expect(placeAfter(1)).toEqual({ ...desk, x: along(54000) })
     expect(placeAfter(103)).toEqual(hall(13200, 25600))
     expect(placeAfter(104)).toEqual(one.interiorEntrance)
-    const { y } = rooms["room-1"]
+    const { y } = rooms["room-3"]
     // Up from the door in the front wall, 2 tiles to their spot
     expect(placeAfter(105)).toEqual({ ...one.interiorEntrance, y: y + 41200 })
     expect(placeAfter(119)).toEqual({ ...one.guestDestination, y: y + 35600 })
@@ -160,7 +160,7 @@ const madeUp = ({
   lying = [],
 }: { undone?: string[]; lying?: string[] } = {}) => ({
   fixtures: Object.fromEntries(
-    ["bed-1", "bed-2"].map((id) => [
+    ["bed-3", "bed-1"].map((id) => [
       id,
       { done: !undone.includes(id), work: 0 },
     ]),
@@ -172,7 +172,7 @@ const madeUp = ({
 })
 
 describe("a guest inspecting their room", () => {
-  const gusInTwo: Guest = { ...gus, room: "room-2" }
+  const gusInTwo: Guest = { ...gus, room: "room-1" }
   const looking: Guest = {
     ...gusInTwo,
     place: two.guestDestination,
@@ -180,8 +180,8 @@ describe("a guest inspecting their room", () => {
   }
 
   it("stays if it is ready, whatever the other room needs", () => {
-    const lying = rooms["room-2"].litter.map(({ id }) => id)
-    const start = gameOf([gus], madeUp({ undone: ["bed-2"], lying }))
+    const lying = rooms["room-1"].litter.map(({ id }) => id)
+    const start = gameOf([gus], madeUp({ undone: ["bed-1"], lying }))
     expect(plansOver(400, start)).toEqual([
       [0, "walk"],
       [120, "inspect"],
@@ -215,7 +215,7 @@ describe("a guest inspecting their room", () => {
   })
 
   it.each<[string, Parameters<typeof madeUp>[0]]>([
-    ["an unmade bed", { undone: ["bed-2"] }],
+    ["an unmade bed", { undone: ["bed-1"] }],
     ["something on its floor", { lying: ["tray-1"] }],
   ])("goes back to the desk from %s just like that", (_, wrong) => {
     const start = gameOf([gusInTwo], madeUp(wrong))
@@ -239,15 +239,15 @@ describe("a guest inspecting their room", () => {
   })
 
   it("stays if the bed is made in the very last step of them", () => {
-    const work = innWorld.rooms["room-2"].fixtures[0].workSteps - 1
-    const beside = inRoom("room-2", { x: 44500, y: 30400 }, innWorld)
+    const work = innWorld.rooms["room-1"].fixtures[0].workSteps - 1
+    const beside = inRoom("room-1", { x: 44500, y: 30400 }, innWorld)
     const start = gameOf([{ ...looking, looked: 71 }], {
       players: [{ id: "ann", place: beside, workIn: 0 }],
       ...madeUp(),
-      fixtures: { ...madeUp().fixtures, "bed-2": { done: false, work } },
+      fixtures: { ...madeUp().fixtures, "bed-1": { done: false, work } },
     })
     const next = step(start, { ann: { ...NO_INPUT, interactHeld: true } })
-    expect(next.fixtures["bed-2"].done).toBe(true)
+    expect(next.fixtures["bed-1"].done).toBe(true)
     expect(next.guests[0].plan).toBe("stay")
     expect(step(start).guests[0].plan).toBe("return")
   })
@@ -259,9 +259,9 @@ describe("a guest inspecting their room", () => {
   })
 
   it.each<[Parameters<typeof madeUp>[0], Guest["wrong"]]>([
-    [{ undone: ["bed-2"] }, "bed"],
+    [{ undone: ["bed-1"] }, "bed"],
     [{ lying: ["tray-1"] }, "floor"],
-    [{ undone: ["bed-2"], lying: ["tray-1"] }, "both"],
+    [{ undone: ["bed-1"], lying: ["tray-1"] }, "both"],
   ])(
     "keeps in mind what was wrong as they gave up, whatever is done then: %#",
     (wrong, seen) => {
@@ -285,7 +285,7 @@ describe("a guest inspecting their room", () => {
     const last = (guest: Guest) =>
       plansOver(
         400,
-        gameOf([guest], madeUp({ undone: ["bed-2"] })),
+        gameOf([guest], madeUp({ undone: ["bed-1"] })),
         unmadeInOne,
       ).at(-1)?.[1]
     expect([last(gus), last(gusInTwo)]).toEqual(["complain", "stay"])
@@ -301,13 +301,13 @@ describe("a guest inspecting their room", () => {
     const ended = heardOut(innWorld, later, "ann")
     expect(ended.guests[0].place).toEqual({
       ...looking.place,
-      y: rooms["room-2"].y + 35600,
+      y: rooms["room-1"].y + 35600,
     })
   })
 })
 
 describe("two guests at the desk", () => {
-  const pat: Guest = { ...gus, id: "pat", room: "room-1" }
+  const pat: Guest = { ...gus, id: "pat", room: "room-3" }
   /** On the desk's row, so far along the inn. */
   const returning = (guest: Guest, x: number): Guest => ({
     ...guest,
@@ -320,7 +320,7 @@ describe("two guests at the desk", () => {
   it.each<Guest["plan"]>(["wait", "complain"])(
     "stand side by side when one is there with the plan to %s",
     (plan) => {
-      const room = plan === "wait" ? null : "room-2"
+      const room = plan === "wait" ? null : "room-1"
       const there: Guest = { ...gus, plan, room, place: desk }
       for (const guests of [
         [there, returning(pat, along(48000))],
@@ -358,13 +358,13 @@ describe("two guests at the desk", () => {
     const ann = { id: "ann", place: belowDesk(desk.x) }
     const start = gameOf(
       [
-        { ...gus, plan: "complain", room: "room-2", place: desk },
-        returning({ ...pat, room: "room-3" }, along(48000)),
+        { ...gus, plan: "complain", room: "room-1", place: desk },
+        returning({ ...pat, room: "room-5" }, along(48000)),
       ],
       {
         keys: {
-          "room-1": { kind: "player", id: "ann" },
-          "room-2": { kind: "guest", id: "gus" },
+          "room-3": { kind: "player", id: "ann" },
+          "room-1": { kind: "guest", id: "gus" },
         },
         players: [ann],
       },
@@ -438,7 +438,7 @@ describe("mud from a guest", () => {
   })
 
   it("comes only from a wet one", () => {
-    const pat = { ...gus, id: "pat", room: "room-2" }
+    const pat = { ...gus, id: "pat", room: "room-1" }
     expect(after(400, gameOf([gus, pat])).mud).toEqual([])
     expect(after(400, gameOf([wetGus, pat])).mud).toHaveLength(10)
   })
@@ -484,7 +484,7 @@ describe("mud from a guest", () => {
   })
 
   it("has an id of its own, with two guests and some already cleaned", () => {
-    const pat = { ...wetGus, id: "pat", room: "room-2" }
+    const pat = { ...wetGus, id: "pat", room: "room-1" }
     let state = gameOf([wetGus, pat])
     const ids: string[] = []
     for (let i = 0; i < 300; i += 1) {
@@ -531,16 +531,16 @@ const withKey = (room: string, state: GameState): GameState => ({
 })
 
 describe("a guest moved to another room", () => {
-  const complaining: Guest = { ...gus, plan: "complain", room: "room-2" }
+  const complaining: Guest = { ...gus, plan: "complain", room: "room-1" }
   const gusHasTwo = { kind: "guest", id: "gus" } as const
 
   it("walks there from the desk, and stays", () => {
-    const keys = { "room-1": "rack", "room-2": gusHasTwo } as const
-    const start = withKey("room-1", gameOf([complaining], { keys }))
+    const keys = { "room-3": "rack", "room-1": gusHasTwo } as const
+    const start = withKey("room-3", gameOf([complaining], { keys }))
     const given = step(start, { ann: press })
     expect(given.guests[0]).toStrictEqual({
       ...gus,
-      room: "room-1",
+      room: "room-3",
       moved: true,
     })
     const ended = heardOut(innWorld, given, "ann")
@@ -553,9 +553,9 @@ describe("a guest moved to another room", () => {
   })
 
   it("comes back again if that one isn't ready either", () => {
-    const keys = { "room-1": gusHasTwo, "room-2": "rack" } as const
-    const inOne: Guest = { ...complaining, room: "room-1" }
-    const start = withKey("room-2", gameOf([inOne], { keys }))
+    const keys = { "room-3": gusHasTwo, "room-1": "rack" } as const
+    const inOne: Guest = { ...complaining, room: "room-3" }
+    const start = withKey("room-1", gameOf([inOne], { keys }))
     const moved = heardOut(innWorld, step(start, { ann: press }), "ann")
     expect(plansOver(400, moved).map(([, plan]) => plan)).toEqual([
       "walk",
@@ -563,17 +563,17 @@ describe("a guest moved to another room", () => {
       "return",
       "complain",
     ])
-    const again = withKey("room-1", after(400, moved))
+    const again = withKey("room-3", after(400, moved))
     const back = heardOut(innWorld, step(again, { ann: press }), "ann")
-    expect(back.keys).toEqual({ "room-1": gusHasTwo, "room-2": "rack" })
+    expect(back.keys).toEqual({ "room-3": gusHasTwo, "room-1": "rack" })
     expect(after(200, back).guests[0]).toMatchObject({
       plan: "stay",
       place: one.guestDestination,
     })
     // As if they had paid nothing for the first.
     expect(back.payments).toEqual([
-      { guest: "gus", room: "room-2", amount: 90 },
-      { guest: "gus", room: "room-1", amount: -40 },
+      { guest: "gus", room: "room-1", amount: 90 },
+      { guest: "gus", room: "room-3", amount: -40 },
     ])
   })
 
@@ -592,7 +592,7 @@ describe("a guest moved to another room", () => {
 
 describe("two guests at once", () => {
   it("walk to their own rooms, and one comes back while the other stays", () => {
-    const pat: Guest = { ...gus, id: "pat", room: "room-2", wet: true }
+    const pat: Guest = { ...gus, id: "pat", room: "room-1", wet: true }
     const start = gameOf([gus, pat])
     const early = after(64, start).guests
     expect(early.map(({ plan }) => plan)).toEqual(["walk", "inspect"])
@@ -616,13 +616,13 @@ describe("two guests at once", () => {
     const complaining: Guest = {
       ...gus,
       plan: "complain",
-      room: "room-2",
+      room: "room-1",
       place: beside,
     }
     const start = gameOf([pat, complaining], {
       keys: {
-        "room-1": { kind: "player", id: "bob" },
-        "room-2": { kind: "guest", id: "gus" },
+        "room-3": { kind: "player", id: "bob" },
+        "room-1": { kind: "guest", id: "gus" },
       },
       players: [
         { id: "ann", place: belowDesk(desk.x) },
@@ -779,22 +779,22 @@ describe("a guest whose room is further than through one door", () => {
 describe("a wet guest's whole trip", () => {
   it.each<[string, string[], number[]]>([
     [
-      "room-1",
+      "room-3",
       [
         "0: walk in hallway",
-        "103: walk in room-1",
-        "119: inspect in room-1",
-        "120: stay in room-1",
+        "103: walk in room-3",
+        "119: inspect in room-3",
+        "120: stay in room-3",
       ],
       [492, 452, 412, 372, 332, 292, 252, 212, 172, 132],
     ],
     [
-      "room-2",
+      "room-1",
       [
         "0: walk in hallway",
-        "39: walk in room-2",
-        "55: inspect in room-2",
-        "115: return in room-2",
+        "39: walk in room-1",
+        "55: inspect in room-1",
+        "115: return in room-1",
         "131: return in hallway",
         "171: complain in hallway",
       ],
@@ -856,17 +856,17 @@ describe("a guest who comes to a door", () => {
     expect(changes).toEqual([
       "hallway/lobby opens",
       "hallway/lobby closes",
-      "hallway/room-1 opens",
-      "hallway/room-1 closes",
+      "hallway/room-3 opens",
+      "hallway/room-3 closes",
     ])
     expect(guest).toMatchObject({
       plan: "stay",
-      place: inn.guestRooms["room-1"].guestDestination,
+      place: inn.guestRooms["room-3"].guestDestination,
     })
   })
 
   it("goes through it and leaves it open if it is open", () => {
-    const open = { "hallway/lobby": true, "hallway/room-1": true }
+    const open = { "hallway/lobby": true, "hallway/room-3": true }
     const { changes, guest } = trip(start(open))
     expect(changes).toEqual([])
     expect(guest).toMatchObject({ plan: "stay" })
@@ -936,7 +936,7 @@ describe("a guest who comes to a door", () => {
     expect(state.guests[0]).toMatchObject({ plan: "stay" })
     expect(state.doors).toMatchObject({
       "hallway/lobby": false,
-      "hallway/room-1": false,
+      "hallway/room-3": false,
     })
   })
 })
@@ -958,11 +958,11 @@ describe("a bag of rubbish", () => {
       plan: "stay",
       place: one.guestDestination,
     } as const
-    expect(sawBag({ "bag-a": lyingIn("room-1") }, settled)).toBe(true)
+    expect(sawBag({ "bag-a": lyingIn("room-3") }, settled)).toBe(true)
   })
 
   it("isn't seen in another room, or in someone's hands", () => {
-    expect(sawBag({ "bag-a": lyingIn("room-2") })).toBeUndefined()
+    expect(sawBag({ "bag-a": lyingIn("room-1") })).toBeUndefined()
     expect(sawBag({ "bag-a": { kind: "carried", by: "ann" } })).toBeUndefined()
   })
 

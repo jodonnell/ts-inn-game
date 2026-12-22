@@ -9,22 +9,22 @@ import { getState, hasStarted } from "./helpers/newGame"
 const game = createGame(innWorld, { seed: 1, players: ["p1"] })
 const [guest] = game.guests
 /**
- * The guest has had to complain and to wait, and went to room 1. Nobody has made
+ * The guest has had to complain and to wait, and went to room 3. Nobody has made
  * up the other one. In no game is there more to tell.
  */
 const SAVED: GameState = {
   ...{ ...game, step: 4000 },
   guests: [
     {
-      ...{ ...guest, plan: "stay", room: "room-1", moved: true, wrong: "both" },
-      place: innWorld.guestRooms["room-1"].guestDestination,
+      ...{ ...guest, plan: "stay", room: "room-3", moved: true, wrong: "both" },
+      place: innWorld.guestRooms["room-3"].guestDestination,
       waited: CONFIG.longWaitSteps,
       ignored: true,
     },
   ],
   payments: [
-    { guest: guest.id, room: "room-2", amount: 90 },
-    { guest: guest.id, room: "room-1", amount: -40 },
+    { guest: guest.id, room: "room-1", amount: 90 },
+    { guest: guest.id, room: "room-3", amount: -40 },
   ],
 }
 

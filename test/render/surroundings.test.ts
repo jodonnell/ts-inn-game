@@ -5,17 +5,17 @@ import { toSpace } from "@/src/render/space"
 import { createSurroundings } from "@/src/render/surroundings"
 import { innWorld } from "@/src/sim/rooms"
 
-const { hallway, lobby, street, "room-1": room1 } = innWorld.rooms
+const { hallway, lobby, street, "room-3": room3 } = innWorld.rooms
 
 describe("what is around the rooms", () => {
   it("goes around every room in view, as each spills light on it", () => {
-    const around = createSurroundings([[hallway, room1, lobby]])
-    around.moveTo([hallway, room1, lobby])
+    const around = createSurroundings([[hallway, room3, lobby]])
+    around.moveTo([hallway, room3, lobby])
     const { uniforms } = (around.object as Mesh).material as ShaderMaterial
     const middles = (uniforms.uFloors.value as Vector4[]).map(({ x, y }) =>
       [x, y].map((value) => value.toFixed(2)).join(),
     )
-    for (const floor of [hallway, room1, lobby].flatMap(
+    for (const floor of [hallway, room3, lobby].flatMap(
       ({ floors }) => floors,
     )) {
       const { x, z } = toSpace({

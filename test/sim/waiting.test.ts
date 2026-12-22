@@ -3,7 +3,7 @@ import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type Inputs } from "@/src/sim/input"
 import { innWorld } from "@/src/sim/rooms"
 import type { GameState, Guest } from "@/src/sim/state"
-import { BY_GUEST, IN_ROOM_2, gameWith } from "../ui/inn"
+import { BY_GUEST, IN_ROOM_1, gameWith } from "../ui/inn"
 import { frozenTick } from "./frozen"
 
 const [opening] = gameWith({}).guests
@@ -11,7 +11,7 @@ const [opening] = gameWith({}).guests
 /** Ann stands near the guest, and Bob is in another room. */
 const gameOf = (change: Partial<Guest> = {}): GameState =>
   gameWith(
-    { ann: { place: BY_GUEST }, bob: { place: IN_ROOM_2 } },
+    { ann: { place: BY_GUEST }, bob: { place: IN_ROOM_1 } },
     { guests: [{ ...opening, ...change }] },
   )
 const after = (
@@ -54,7 +54,7 @@ describe("how long a guest has waited at the desk", () => {
   })
 
   it("goes on while they wait for an answer to a complaint", () => {
-    const back = { room: "room-2", wrong: "both", waited: 7 } as const
+    const back = { room: "room-1", wrong: "both", waited: 7 } as const
     const start = gameOf({ ...back, plan: "complain", answer: "given" })
     expect(waited(after(10, start))).toEqual([17])
   })
@@ -70,7 +70,7 @@ describe("how long a guest has waited at the desk", () => {
   it("doesn't start before anybody has talked to them, in the scene or after", () => {
     // Nobody comes near them.
     const start = gameWith(
-      { ann: { place: IN_ROOM_2 }, bob: { place: IN_ROOM_2 } },
+      { ann: { place: IN_ROOM_1 }, bob: { place: IN_ROOM_1 } },
       { guests: [opening] },
     )
     expect(waited(after(500, start))).toEqual([null])
@@ -83,7 +83,7 @@ describe("how long a guest has waited at the desk", () => {
     "stands still while they %s",
     (plan) => {
       // Nowhere they go is so near that they get there in five steps.
-      const there = { place: IN_ROOM_2, room: "room-2", wrong: "both" } as const
+      const there = { place: IN_ROOM_1, room: "room-1", wrong: "both" } as const
       const next = after(5, gameOf({ ...there, plan, waited: 7 }))
       expect(next.guests[0]).toMatchObject({ plan, waited: 7 })
     },

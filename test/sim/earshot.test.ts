@@ -15,10 +15,10 @@ const allShut = Object.fromEntries(
 )
 const allOpen = Object.fromEntries(Object.keys(allShut).map((id) => [id, true]))
 
-/** Someone talking in the hallway, in front of room 1's door. */
+/** Someone talking in the hallway, in front of room 3's door. */
 const talker = placeOf(innWorld.rooms, {
   room: "hallway",
-  marker: "room-1-door",
+  marker: "room-3-door",
 })
 /** So many tiles along the hallway from them. */
 const along = (tiles: number): Place => ({
@@ -45,7 +45,7 @@ describe("how much of what someone says is heard", () => {
 
   it("is nothing through a wall, but heard through an open door", () => {
     const inside = placeOf(innWorld.rooms, {
-      room: "room-1",
+      room: "room-3",
       marker: "entrance",
     })
     expect(heard(inside)).toBe(0)
@@ -53,10 +53,10 @@ describe("how much of what someone says is heard", () => {
   })
 
   it("is nothing from a room no open door joins to theirs", () => {
-    const inRoom2 = inRoom("room-2", {
+    const inRoom1 = inRoom("room-1", {
       x: 2 * unitsPerTile,
       y: 2 * unitsPerTile,
     })
-    expect(heard(inRoom2, allOpen)).toBe(0)
+    expect(heard(inRoom1, allOpen)).toBe(0)
   })
 })

@@ -566,7 +566,7 @@ it("has the player in window 2 hear what is in the room they see", async () => {
   two.follow((state) => {
     const input = wander(state)
     const me = state.players[1]
-    // In room 2, they first pick up what lies not far from the door.
+    // In room 1, they first pick up what lies not far from the door.
     const [bottle] = litterIn(innWorld, state, roomOf(me.place)).filter(
       ({ kind }) => kind === "bottle",
     )

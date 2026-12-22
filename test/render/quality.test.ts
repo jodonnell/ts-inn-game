@@ -147,7 +147,7 @@ describe("the watch on how fast frames come", () => {
     expect(play(30, cost).at(-1)).toBe(2)
     isBusy = false
     expect(play(120, cost)).toEqual([2])
-    expect(play(120, cost, "room-1")).toEqual([2, 1])
+    expect(play(120, cost, "room-3")).toEqual([2, 1])
     expect(play(120, cost, "hallway")).toEqual([1, 0])
   })
 
@@ -157,7 +157,7 @@ describe("the watch on how fast frames come", () => {
     play(30, cost)
     let tries = 0
     for (let i = 0; i < 40; i += 1) {
-      const steps = play(45, cost, i % 2 ? "hallway" : "room-1")
+      const steps = play(45, cost, i % 2 ? "hallway" : "room-3")
       if (steps.length > 1) tries += 1
     }
     expect(tries).toBeGreaterThan(0)

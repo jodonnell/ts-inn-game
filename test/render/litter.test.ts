@@ -8,7 +8,7 @@ import { RUG_HEIGHT } from "@/src/render/rugs"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 
-const things = innWorld.rooms["room-2"].litter.map(
+const things = innWorld.rooms["room-1"].litter.map(
   (thing) => [thing.kind, areaOf(thing, CONFIG)] as const,
 )
 
@@ -46,7 +46,7 @@ it("is large enough to be seen in a dark room", () => {
 })
 
 describe("a bin", () => {
-  const area = areaOf(innWorld.rooms["room-2"].bin!, CONFIG)
+  const area = areaOf(innWorld.rooms["room-1"].bin!, CONFIG)
   const boxOf = (shape: ReturnType<typeof join>) =>
     new Box3().setFromBufferAttribute(
       shape.getAttribute("position") as BufferAttribute,

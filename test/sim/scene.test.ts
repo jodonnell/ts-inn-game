@@ -152,7 +152,7 @@ describe("play, after the opening scene", () => {
 describe("during the opening scene", () => {
   it("nobody walks, opens doors, works or talks", () => {
     const { entrance } = innWorld.rooms["manager-room"].markers
-    const [bed] = innWorld.rooms["room-2"].fixtures
+    const [bed] = innWorld.rooms["room-1"].fixtures
     const spots = [
       entrance,
       innWorld.desk,

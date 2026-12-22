@@ -52,30 +52,30 @@ it("ends their conversation at once, and leaves the guest as they were", () => {
 })
 
 it("holds no job going for them", () => {
-  const { x, y } = innWorld.rooms["room-2"].fixtures.find(
-    ({ id }) => id === "bed-2",
+  const { x, y } = innWorld.rooms["room-1"].fixtures.find(
+    ({ id }) => id === "bed-1",
   )!
   const place = { x, y }
   const hold = { ...NO_INPUT, interactHeld: true }
   const working = step(withBob({ place, workIn: 0 }), hold, NO_INPUT, 10)
-  expect(working.fixtures["bed-2"].work).toBe(10)
+  expect(working.fixtures["bed-1"].work).toBe(10)
   const away = step(working, { ...hold, away: "briefly" }, NO_INPUT, 4)
-  expect(away.fixtures["bed-2"].work).toBe(6)
+  expect(away.fixtures["bed-1"].work).toBe(6)
   // What they held down before counts no more.
-  expect(step(away, hold).fixtures["bed-2"].work).toBe(5)
+  expect(step(away, hold).fixtures["bed-1"].work).toBe(5)
 })
 
 it("leaves them their key, until they are away for good", () => {
   const keys = {
-    "room-1": { kind: "player", id: "bob" },
-    "room-2": { kind: "player", id: "ann" },
+    "room-3": { kind: "player", id: "bob" },
+    "room-1": { kind: "player", id: "ann" },
   } as const
   const away = step(withBob({}, { keys }), BRIEFLY, NO_INPUT, 10)
   expect(away.keys).toBe(keys)
   expect(step(away, NO_INPUT).keys).toBe(keys)
 
   const given = step(away, { ...NO_INPUT, away: "forGood" })
-  expect(given.keys).toEqual({ ...keys, "room-1": "rack" })
+  expect(given.keys).toEqual({ ...keys, "room-3": "rack" })
   expect(bobIn(given)).toEqual(bobIn(away))
   expect(step(given, { ...NO_INPUT, away: "forGood" }).keys).toBe(given.keys)
 })

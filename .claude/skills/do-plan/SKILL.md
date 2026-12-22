@@ -29,7 +29,7 @@ Run the checks yourself:
 ```
 npm run prettier; npm run lint; npm run typecheck; npm run test
 npm run build
-npx playwright test <the specs that cover what changed>
+npm run test:e2e:only -- <the specs that cover what changed>
 ```
 
 The whole browser suite runs once at the end of the plan (see below), not after each item, as `AGENTS.md` says.
@@ -104,7 +104,7 @@ Rules:
 - Never use git stash (the stash is shared between worktrees).
 - Never weaken a test, lint rule or type check to make something pass.
 - Use npm. Before finishing, run `npm run prettier; npm run lint; npm run typecheck; npm run test`,
-  `npm run build`, and the browser specs that cover what you changed (`npx playwright test e2e/<spec>`),
+  `npm run build`, and the browser specs that cover what you changed (`npm run test:e2e:only -- e2e/<spec>`),
   and make them pass. Not the whole browser suite.
 - For anything visible, check it in a headless browser with the project's Playwright; never open a visible window. Keep scripts and screenshots in the session scratchpad, never
   in the project. Stop any dev server you started, by its process id, when done.

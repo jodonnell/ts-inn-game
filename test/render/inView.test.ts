@@ -19,12 +19,12 @@ describe("the rooms in view", () => {
   })
 
   it("are one's own first, and every room an open door joins to it", () => {
-    const doors = opened("hallway/room-1", "hallway/lobby")
+    const doors = opened("hallway/room-3", "hallway/lobby")
     expect(roomsInView(innWorld, doors, "hallway")).toEqual([
-      ...["hallway", "room-1", "lobby"],
+      ...["hallway", "room-3", "lobby"],
     ])
-    expect(roomsInView(innWorld, doors, "room-1")).toEqual([
-      ...["room-1", "hallway"],
+    expect(roomsInView(innWorld, doors, "room-3")).toEqual([
+      ...["room-3", "hallway"],
     ])
   })
 
@@ -37,7 +37,7 @@ describe("the rooms in view", () => {
 
   it("are at most each room with every room beside it", () => {
     expect(setsInView(innWorld)).toContainEqual([
-      ...["hallway", "room-3", "room-1", "room-2", "room-5", "room-4"],
+      ...["hallway", "room-5", "room-3", "room-1", "room-4", "room-2"],
       ...["supply-closet", "lobby"],
     ])
     // One for each room

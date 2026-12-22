@@ -3,6 +3,10 @@
 Asked for on 2026-12-21: five guest rooms, not two. Along the hallway from the lobby, the left side is the
 supply closet, then a room, then another; the right side is three rooms.
 
+**Renumbered on 2026-12-21.** The rooms are now numbered from the lobby on: 1, 3 and 5 on the north side, 2 and 4
+on the south. This plan, and every other one from before then, uses the old numbers. Old to new: 1 is 3, 2 (the
+master bedroom) is 1, 3 is 5, 4 is 2, and 5 is 4.
+
 ## Decided
 
 - **"Left" and "right" are as you walk in from the lobby,** going west. The right side is north of the hallway,

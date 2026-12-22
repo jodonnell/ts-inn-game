@@ -110,14 +110,14 @@ it("keeps a bag in the same spot of the room it lies in, or in the same hands", 
     y: hallway.y - Math.floor(height / 2),
   } as const
   const bags = {
-    "bag-room-2-40": lying,
-    "bag-room-1-9": { kind: "carried", by: "bob" },
+    "bag-room-1-40": lying,
+    "bag-room-3-9": { kind: "carried", by: "bob" },
   } as const
   const state = { ...game, step: 90, bags }
   const { state: saved } = JSON.parse(writeSave(state)) as {
     state: GameState
   }
-  expect(saved.bags["bag-room-2-40"]).toEqual({
+  expect(saved.bags["bag-room-1-40"]).toEqual({
     ...lying,
     ...inItsRoom(lying, middleOf({ ...lying, width, height })),
   })
@@ -221,8 +221,10 @@ it.each([
   14,
   // The last before the coffee machine
   15,
+  // The last before the rooms were numbered from the lobby
+  16,
 ])("refuses a save of version %i", (version) => {
-  expect(SAVE_VERSION).toBe(16)
+  expect(SAVE_VERSION).toBe(17)
   expect(readSave(saveWith({ version }))).toEqual({
     ok: false,
     problem: "older",
@@ -245,7 +247,7 @@ it.each<[string, object]>([
     {
       state: {
         ...game,
-        keys: { ...game.keys, "room-1": { kind: "player", id: "eve" } },
+        keys: { ...game.keys, "room-3": { kind: "player", id: "eve" } },
       },
     },
   ],

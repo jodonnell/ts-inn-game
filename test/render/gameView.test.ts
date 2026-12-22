@@ -103,7 +103,7 @@ describe("the view of the game", () => {
     expect(drawings[2]).not.toContain("spare")
     for (const drawing of drawings.slice(0, 2)) {
       expect(drawing).toEqual(
-        expect.arrayContaining(["spare", "bed-2: unmade", "tray-1"]),
+        expect.arrayContaining(["spare", "bed-1: unmade", "tray-1"]),
       )
     }
     expect(drawings[0]).not.toContain("beams")
@@ -121,7 +121,7 @@ describe("the view of the game", () => {
       return rack.geometry.getAttribute("position").count
     }
     const without = signsWith()
-    expect(signsWith({ "room-2": "Master bedroom" })).toBeGreaterThan(without)
+    expect(signsWith({ "room-1": "Master bedroom" })).toBeGreaterThan(without)
   })
 
   it("asks not to disturb on doors in the player's words", () => {
@@ -153,7 +153,7 @@ describe("the view of the game", () => {
     const { drawings } = FakeRenderer.last
     drawFrame()
     expect(drawings.at(-1)).toEqual(expect.arrayContaining(["ann", "bob"]))
-    const place = innWorld.guestRooms["room-1"].interiorEntrance
+    const place = innWorld.guestRooms["room-3"].interiorEntrance
     const inside = {
       ...state,
       players: [{ id: "ann", place }, state.players[1]],
@@ -161,7 +161,7 @@ describe("the view of the game", () => {
     frame = { previous: state, current: inside, alpha: 0.5 }
     drawFrame()
     expect(drawings).toHaveLength(5)
-    expect(drawings.at(-1)).toContain("bed-1: made")
+    expect(drawings.at(-1)).toContain("bed-3: made")
     expect(drawings.at(-1)).not.toContain("bob")
   })
 
@@ -211,7 +211,7 @@ describe("the view of the game", () => {
 
     it("works out both at once in another room", () => {
       create()
-      const place = innWorld.guestRooms["room-1"].interiorEntrance
+      const place = innWorld.guestRooms["room-3"].interiorEntrance
       const players = [{ id: "ann", place }, state.players[1]]
       for (const wait of [0, 1]) {
         Array.from({ length: wait }, drawnAnew)
@@ -281,7 +281,7 @@ describe("the view of the game", () => {
     const size = { width: 1280, height: 720 }
     const [from, to] = [
       state.players[0].place,
-      innWorld.guestRooms["room-1"].interiorEntrance,
+      innWorld.guestRooms["room-3"].interiorEntrance,
     ]
     const [before, after] = [from, to].map((place) =>
       viewFrom(innWorld, place, size),
@@ -307,7 +307,7 @@ describe("the view of the game", () => {
 
   it("holds people still with reduced motion, from when it is asked for", () => {
     create()
-    const [bed] = innWorld.rooms["room-2"].fixtures
+    const [bed] = innWorld.rooms["room-1"].fixtures
     const place = { x: bed.x + 3200, y: bed.y + 8100 }
     const { drawScene } = FakeRenderer.last
     const handsAt = (step: number) => {
@@ -335,7 +335,7 @@ describe("the view of the game", () => {
     canvas.dispatchEvent(new Event("webglcontextrestored"))
     expect(drawings).toHaveLength(before + 3)
     expect(drawings.at(-2)).toEqual(
-      expect.arrayContaining(["spare", "bed-2: unmade"]),
+      expect.arrayContaining(["spare", "bed-1: unmade"]),
     )
     expect(drawings.at(-1)).toContain("ann")
     expect(drawings.at(-1)).not.toContain("spare")

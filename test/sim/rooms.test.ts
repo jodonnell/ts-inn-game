@@ -40,16 +40,16 @@ describe("the inn", () => {
     const { hallway } = innWorld.rooms
     const { markers, doors, floors } = hallway
     expect(markers).toMatchObject({
-      "room-3-door": inRoom("hallway", { x: 28800, y: 25600 }),
-      "room-1-door": inRoom("hallway", { x: 83200, y: 25600 }),
-      "room-2-door": inRoom("hallway", { x: 137600, y: 25600 }),
+      "room-5-door": inRoom("hallway", { x: 28800, y: 25600 }),
+      "room-3-door": inRoom("hallway", { x: 83200, y: 25600 }),
+      "room-1-door": inRoom("hallway", { x: 137600, y: 25600 }),
     })
     expect(doors.map(({ to }) => to)).toEqual([
+      { room: "room-5", marker: "entrance" },
       { room: "room-3", marker: "entrance" },
       { room: "room-1", marker: "entrance" },
-      { room: "room-2", marker: "entrance" },
-      { room: "room-5", marker: "entrance" },
       { room: "room-4", marker: "entrance" },
+      { room: "room-2", marker: "entrance" },
       { room: "supply-closet", marker: "entrance" },
       { room: "lobby", marker: "hallway-door" },
     ])
@@ -59,6 +59,15 @@ describe("the inn", () => {
     const { x, width, facing } = doors.find(({ to }) => to.room === "lobby")!
     expect(facing).toBe("west")
     expect(x + width).toBe(floors[0].x + floors[0].width)
+  })
+
+  it("numbers the guest rooms from the lobby on, odd on the north side and even on the south", () => {
+    const fromLobby = (rooms: readonly string[]) =>
+      [...rooms]
+        .sort((one, other) => innWorld.rooms[other].x - innWorld.rooms[one].x)
+        .map((room) => Number(innWorld.guestRooms[room].keySlot.label))
+    expect(fromLobby(NORTH_ROOMS)).toEqual(NORTH_ROOMS.map((_, i) => 2 * i + 1))
+    expect(fromLobby(SOUTH_ROOMS)).toEqual(SOUTH_ROOMS.map((_, i) => 2 * i + 2))
   })
 
   it("has a way back through every door, to right in front of it", () => {
@@ -84,7 +93,7 @@ describe("the inn", () => {
 
   it("has a price for each guest room, with the master bedroom's higher", () => {
     expect(CONFIG.roomPrices).toEqual({
-      ...{ "room-1": 50, "room-2": 90, "room-3": 50 },
+      ...{ "room-1": 90, "room-2": 50, "room-3": 50 },
       ...{ "room-4": 50, "room-5": 50 },
     })
     expect(Object.keys(CONFIG.roomPrices)).toEqual(
@@ -92,7 +101,7 @@ describe("the inn", () => {
     )
   })
 
-  it("starts with a bed made in every guest room but room 2", () => {
+  it("starts with a bed made in every guest room but room 1", () => {
     const fixtures = Object.entries(innWorld.guestRooms).flatMap(([map]) =>
       innWorld.rooms[map].fixtures.map((fixture) => [
         map,
@@ -103,8 +112,8 @@ describe("the inn", () => {
       ]),
     )
     expect(fixtures).toEqual([
-      ["room-1", "bed-1", "bed", 80, true],
-      ["room-2", "bed-2", "bed", 80, false],
+      ["room-1", "bed-1", "bed", 80, false],
+      ["room-2", "bed-2", "bed", 80, true],
       ["room-3", "bed-3", "bed", 80, true],
       ["room-4", "bed-4", "bed", 80, true],
       ["room-5", "bed-5", "bed", 80, true],
@@ -150,7 +159,7 @@ describe("the inn's floor plan", () => {
       if (northOf(room) - southOf(hallway) === TILE) return "in front"
       return `${map} is apart`
     })
-    // Room 1, 2 and 3 behind, and Room 4 and 5 in front
+    // Rooms 1, 3 and 5 behind, and Rooms 2 and 4 in front
     expect(sides.toSorted()).toEqual([
       ...["behind", "behind", "behind", "in front", "in front"],
     ])
@@ -212,7 +221,7 @@ describe("the manager's room", () => {
   })
 
   it("is smaller than a guest room", () => {
-    expect(sizeOf(room)).toBeLessThan(sizeOf(innWorld.rooms["room-1"]) / 1.5)
+    expect(sizeOf(room)).toBeLessThan(sizeOf(innWorld.rooms["room-3"]) / 1.5)
   })
 
   it("is where every player starts, with room between them", () => {
@@ -499,7 +508,7 @@ describe("the lobby", () => {
     let state: GameState = {
       ...createGame(innWorld, { seed: 1, players: ["ann"] }),
       guests: Array.from({ length: count }, (_, i) => ({
-        ...{ ...guests[0], id: `${i}`, plan: "return", room: "room-2" },
+        ...{ ...guests[0], id: `${i}`, plan: "return", room: "room-1" },
         place: lobby.markers["hallway-door"],
       })),
     }
@@ -677,17 +686,17 @@ describe("the supply closet", () => {
   })
 })
 
-describe("room 3", () => {
+describe("room 5", () => {
   const { hallway } = innWorld.rooms
-  const three = innWorld.rooms["room-3"]
+  const three = innWorld.rooms["room-5"]
   const doorTo = (map: string) =>
     hallway.doors.find(({ to }) => to.room === map)!
 
-  it("is west of room 1, past the end of the hallway as it was", () => {
-    const one = innWorld.rooms["room-1"]
+  it("is west of room 3, past the end of the hallway as it was", () => {
+    const one = innWorld.rooms["room-3"]
     expect(three.x + three.width - TILE).toBe(one.x)
     expect(three.y).toBe(one.y)
-    expect(doorTo("room-3").x).toBeLessThan(doorTo("room-1").x)
+    expect(doorTo("room-5").x).toBeLessThan(doorTo("room-3").x)
     // The hallway reaches to its far wall, with the window at the end.
     expect(hallway.x).toBe(three.x)
   })
@@ -699,22 +708,22 @@ describe("room 3", () => {
   })
 
   it("has its door out of reach of every other door in the hallway", () => {
-    const before = hallway.markers["room-3-door"]
+    const before = hallway.markers["room-5-door"]
     for (const door of hallway.doors.filter(
-      (door) => door !== doorTo("room-3"),
+      (door) => door !== doorTo("room-5"),
     ))
       expect(isInReach(before, door, CONFIG), door.to.room).toBe(false)
   })
 
   it("has a cabinet to the right of its door in the hallway", () => {
-    const door = doorTo("room-3")
+    const door = doorTo("room-5")
     const cabinets = hallway.furniture.filter(({ kind }) => kind === "cabinet")
     const next = cabinets.find(
       ({ x, y }) => x > door.x + door.width && y === door.y,
     )!
     expect(next).toBeDefined()
     // Before the next door along
-    expect(next.x).toBeLessThan(doorTo("room-1").x)
+    expect(next.x).toBeLessThan(doorTo("room-3").x)
   })
 
   it("has lamps and pictures all along the hallway's back wall", () => {
@@ -741,22 +750,22 @@ describe("room 3", () => {
   })
 })
 
-describe("rooms 4 and 5", () => {
+describe("rooms 2 and 4", () => {
   const { hallway } = innWorld.rooms
   const closet = innWorld.rooms["supply-closet"]
-  const four = innWorld.rooms["room-4"]
-  const five = innWorld.rooms["room-5"]
+  const four = innWorld.rooms["room-2"]
+  const five = innWorld.rooms["room-4"]
   const doorTo = (map: string) =>
     hallway.doors.find(({ to }) => to.room === map)!
   const westOf = ({ floors }: RoomMap) => Math.min(...floors.map(({ x }) => x))
   const eastOf = ({ floors }: RoomMap) =>
     Math.max(...floors.map(({ x, width }) => x + width))
 
-  it("are in front of the hallway, west of the closet: room 4 next to it, and room 5 past it", () => {
-    expect(SOUTH_ROOMS).toEqual(["room-4", "room-5"])
+  it("are in front of the hallway, west of the closet: room 2 next to it, and room 4 past it", () => {
+    expect(SOUTH_ROOMS).toEqual(["room-2", "room-4"])
     // Each shares a wall with the next, bathrooms on their left
-    const fourBath = innWorld.rooms["room-4-bathroom"]
-    const fiveBath = innWorld.rooms["room-5-bathroom"]
+    const fourBath = innWorld.rooms["room-2-bathroom"]
+    const fiveBath = innWorld.rooms["room-4-bathroom"]
     expect(westOf(closet) - eastOf(four)).toBe(TILE)
     expect(westOf(four) - eastOf(fourBath)).toBe(TILE)
     expect(westOf(fourBath) - eastOf(five)).toBe(TILE)
@@ -765,7 +774,7 @@ describe("rooms 4 and 5", () => {
     expect(westOf(fiveBath)).toBeGreaterThan(westOf(hallway))
     // Their bathrooms are in front of the hallway too, and none of their walls
     // stands on its floor.
-    for (const map of ["room-4", "room-5"]) {
+    for (const map of ["room-2", "room-4"]) {
       const bath = innWorld.rooms[`${map}-bathroom`]
       expect(Math.min(...bath.floors.map(({ y }) => y))).toBeGreaterThan(
         southOfHallway,
@@ -775,7 +784,7 @@ describe("rooms 4 and 5", () => {
     }
   })
 
-  it.each(["room-4", "room-5"])(
+  it.each(["room-2", "room-4"])(
     "has the door of %s in the hallway's front wall, out of reach of every other door",
     (map) => {
       expect(doorTo(map).facing).toBe("north")
@@ -790,7 +799,7 @@ describe("rooms 4 and 5", () => {
     },
   )
 
-  it.each(["room-4", "room-5"])(
+  it.each(["room-2", "room-4"])(
     "has pictures on the back wall of %s, and no window or curtains",
     (map) => {
       const room = innWorld.rooms[map]
@@ -1046,20 +1055,20 @@ describe("the inn's windows and lamps", () => {
   const OUTSIDE = {
     lobby: ["south", "south", "east"],
     hallway: ["east"],
+    "room-3": ["south", "south"],
+    // Room 5 is on the other side of its left wall.
+    "room-3-bathroom": [],
     "room-1": ["south", "south"],
     // Room 3 is on the other side of its left wall.
     "room-1-bathroom": [],
-    "room-2": ["south", "south"],
-    // Room 1 is on the other side of its left wall.
-    "room-2-bathroom": [],
-    "room-3": ["south", "south"],
-    "room-3-bathroom": ["east"],
-    // The hallway is behind them, and their front walls are never drawn.
-    "room-4": [],
-    // Room 5 is on the other side of its left wall.
-    "room-4-bathroom": [],
-    "room-5": [],
+    "room-5": ["south", "south"],
     "room-5-bathroom": ["east"],
+    // The hallway is behind them, and their front walls are never drawn.
+    "room-2": [],
+    // Room 4 is on the other side of its left wall.
+    "room-2-bathroom": [],
+    "room-4": [],
+    "room-4-bathroom": ["east"],
     "manager-room": ["south"],
     // Between the hallway and the lobby
     "supply-closet": [],
@@ -1210,11 +1219,11 @@ describe("the inn's scenery", () => {
     }
   })
 
-  it("leaves what is on the floor of room 2 in the open, away from its door", () => {
-    const room = innWorld.rooms["room-2"]
+  it("leaves what is on the floor of room 1 in the open, away from its door", () => {
+    const room = innWorld.rooms["room-1"]
     const { litter, furniture, fixtures, doors, scenery } = room
     const bodies = bodiesIn(room)
-    const { x, y } = innWorld.guestRooms["room-2"].guestDestination
+    const { x, y } = innWorld.guestRooms["room-1"].guestDestination
     const size = CONFIG.guestSize
     // What they can be reached by
     const guest = {
@@ -1360,9 +1369,9 @@ describe("a new game's guest rooms", () => {
   const bedOf = (room: RoomMap) =>
     room.fixtures.find(({ type }) => type === "bed")!
 
-  it("have an unmade bed and four things on the floor in room 2 only", () => {
+  it("have an unmade bed and four things on the floor in room 1 only", () => {
     const messy = rooms.filter(([, { litter }]) => litter.length > 0)
-    expect(messy.map(([map]) => map)).toEqual(["room-2"])
+    expect(messy.map(([map]) => map)).toEqual(["room-1"])
     const kinds = messy[0][1].litter.map(({ kind }) => kind)
     expect(kinds.sort()).toEqual(["bottle", "pillow", "towels", "tray"])
     const beds = Object.keys(innWorld.guestRooms).map((map) => [
@@ -1371,8 +1380,8 @@ describe("a new game's guest rooms", () => {
     ])
     expect(beds).toEqual([
       ...[
-        ["room-1", true],
-        ["room-2", false],
+        ["room-1", false],
+        ["room-2", true],
         ["room-3", true],
       ],
       ...[
@@ -1382,11 +1391,11 @@ describe("a new game's guest rooms", () => {
     ])
   })
 
-  // Until bags come, room 2's has room for the bottle and the tray both.
-  it("have an empty bin in every room but room 2, and one with something in it there", () => {
-    const { "room-2": two } = innWorld.rooms
+  // Until bags come, room 1's has room for the bottle and the tray both.
+  it("have an empty bin in every room but room 1, and one with something in it there", () => {
+    const { "room-1": two } = innWorld.rooms
     for (const map of Object.keys(innWorld.guestRooms).filter(
-      (map) => map !== "room-2",
+      (map) => map !== "room-1",
     ))
       expect(innWorld.rooms[map].bin?.startsWith, map).toBe(0)
     expect(two.bin?.startsWith).toBe(1)
@@ -1591,9 +1600,9 @@ describe("the inn's layout", () => {
       keySlot: { label, width: 1600, height: 1600 },
     })
     expect(innWorld.guestRooms).toMatchObject({
-      "room-1": roomOf("room-1", "1", 83200),
-      "room-2": roomOf("room-2", "2", 137600),
-      "room-3": roomOf("room-3", "3", 28800),
+      "room-3": roomOf("room-3", "3", 83200),
+      "room-1": roomOf("room-1", "1", 137600),
+      "room-5": roomOf("room-5", "5", 28800),
     })
     // In front of the hallway, the same seen from the other side: the way in
     // is in front of the door, and the guest's spot further in

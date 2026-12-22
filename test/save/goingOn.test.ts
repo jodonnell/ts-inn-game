@@ -23,7 +23,7 @@ const areApart: Moment = ({ players }) =>
   players.length
 const hasKey: Moment = ({ keys }) =>
   Object.values(keys).some((who) => who !== "rack" && who.kind === "player")
-const isAtBed: Moment = ({ fixtures }) => fixtures["bed-2"].work > 5
+const isAtBed: Moment = ({ fixtures }) => fixtures["bed-1"].work > 5
 
 const MOMENTS: Record<string, Moment> = {
   "as it begins": () => true,
@@ -47,7 +47,7 @@ const APART: typeof MOMENTS = {
     litter["pillow-1"].kind === "carried",
   "with the pillow put down outside its room": (state) =>
     state.litter["pillow-1"].kind === "floor" &&
-    !litterIn(innWorld, state, "room-2").some(({ id }) => id === "pillow-1"),
+    !litterIn(innWorld, state, "room-1").some(({ id }) => id === "pillow-1"),
   "as a friend is away, with a key in their hand": (state) =>
     hasKey(state) && state.players[1].away === true,
 }

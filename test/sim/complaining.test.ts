@@ -10,14 +10,14 @@ import { askedAt, heardOut } from "./heard"
 import { lyingOnly } from "./lying"
 
 const [opening] = gameWith({}).guests
-/** Back at the desk from room 2, as nobody had made it up. */
+/** Back at the desk from room 1, as nobody had made it up. */
 const guest: Guest = {
-  ...{ ...opening, plan: "complain", room: "room-2", wrong: "both" },
+  ...{ ...opening, plan: "complain", room: "room-1", wrong: "both" },
   waited: 0,
 }
 const KEYS: GameState["keys"] = {
   ...gameWith({}).keys,
-  "room-2": { kind: "guest", id: guest.id },
+  "room-1": { kind: "guest", id: guest.id },
 }
 
 /** Ann hears the guest say this, and they have just asked, if they ask. */
@@ -28,7 +28,7 @@ const hearing = (line: LineId, change: Partial<GameState> = {}) =>
       step: DIALOGUE[line].choices.length > 0 ? askedAt(line, 0) : 0,
       guests: [guest],
       keys: KEYS,
-      payments: [{ guest: guest.id, room: "room-2", amount: 90 }],
+      payments: [{ guest: guest.id, room: "room-1", amount: 90 }],
       ...change,
     },
   )
@@ -65,7 +65,7 @@ describe("the answers to a complaint", () => {
   it("has one to give them another room, if one is ready that nobody has", () => {
     const inHand = { kind: "player", id: "bob" } as const
     for (const key of ["rack", inHand] as const) {
-      const keys = { ...KEYS, "room-1": key }
+      const keys = { ...KEYS, "room-3": key }
       expect(answersIn(hearing("complaint", { keys }))?.choices).toEqual([
         ...["getItReady", "offerOther"],
       ])
@@ -84,7 +84,7 @@ describe("the answers to a complaint", () => {
 
   it("starts with one that the room is ready, as soon as it is", () => {
     const { fixtures, litter } = hearing("complaint")
-    const made = { ...fixtures, "bed-2": { done: true, work: 0 } }
+    const made = { ...fixtures, "bed-1": { done: true, work: 0 } }
     const clear = lyingOnly(litter)
     const halves = [{ fixtures: made }, { litter: clear }]
     for (const half of halves)
@@ -119,7 +119,7 @@ describe("the answers to a complaint", () => {
 /** Nothing is wrong in any room. */
 const { fixtures, litter } = gameWith({})
 const READY = {
-  fixtures: { ...fixtures, "bed-2": { done: true, work: 0 } },
+  fixtures: { ...fixtures, "bed-1": { done: true, work: 0 } },
   litter: lyingOnly(litter),
 }
 const press = { ...NO_INPUT, interactPressed: true }
@@ -132,7 +132,7 @@ describe("a guest who is told that their room is ready", () => {
     const next = heardOut(innWorld, told, "ann")
     expect(next.players[0].talk).toBeUndefined()
     expect(next.guests[0]).toMatchObject({
-      ...{ plan: "walk", room: "room-2", moved: false },
+      ...{ plan: "walk", room: "room-1", moved: false },
       // Item 5 and the report still know that they had to complain.
       wrong: "both",
     })
@@ -140,7 +140,7 @@ describe("a guest who is told that their room is ready", () => {
   })
 
   it("goes alone, if another complains too", () => {
-    const pat: Guest = { ...guest, id: "pat", room: "room-1" }
+    const pat: Guest = { ...guest, id: "pat", room: "room-3" }
     const state = hearing("willLookAgain", { guests: [pat, guest] })
     const next = heardOut(innWorld, state, "ann")
     expect(next.guests.map(({ id, plan }) => [id, plan])).toEqual([
@@ -210,7 +210,7 @@ describe("what a guest with something to complain of says first", () => {
   it("is that they will look again, as they go back", () => {
     expect(said({ plan: "walk" })?.line).toBe("willLookAgain")
     // Those in another room go on about that one.
-    const moved = { room: "room-1", moved: true }
+    const moved = { room: "room-3", moved: true }
     expect(said({ plan: "walk", ...moved })?.line).toBe("reassigned")
   })
 

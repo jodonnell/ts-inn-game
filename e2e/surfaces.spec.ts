@@ -22,7 +22,7 @@ import {
 } from "./helpers/innView"
 import { spotIn } from "./helpers/newGame"
 
-const inRoom = innWorld.guestRooms["room-2"].guestDestination
+const inRoom = innWorld.guestRooms["room-1"].guestDestination
 
 type Look = Awaited<ReturnType<typeof lookAround>>
 
@@ -41,17 +41,17 @@ const inside =
   (x: number, z: number, y = 0): SpacePoint =>
     inRoomSpace(room, { x, y, z })
 const inHallway = inside("hallway")
-/** Where Room 1's door is along the hallway, in tiles from its left end */
-const DOOR_1 =
-  (innWorld.rooms.hallway.markers["room-1-door"].x - innWorld.rooms.hallway.x) /
+/** Where Room 3's door is along the hallway, in tiles from its left end */
+const DOOR_3 =
+  (innWorld.rooms.hallway.markers["room-3-door"].x - innWorld.rooms.hallway.x) /
   CONFIG.unitsPerTile
-/** In the hallway, so many tiles along from Room 1's door */
-const pastDoor1 = (x: number, z: number, y = 0) => inHallway(DOOR_1 + x, z, y)
+/** In the hallway, so many tiles along from Room 3's door */
+const pastDoor3 = (x: number, z: number, y = 0) => inHallway(DOOR_3 + x, z, y)
 const inLobby = inside("lobby")
-const inBedroom = inside("room-2")
-const inBathroom = inside("room-2-bathroom")
+const inBedroom = inside("room-1")
+const inBathroom = inside("room-1-bathroom")
 /** By the basin, clear of the tiles, the wall and the cap that are looked at */
-const IN_BATHROOM = spotIn("room-2-bathroom", 4.4, 9.6)
+const IN_BATHROOM = spotIn("room-1-bathroom", 4.4, 9.6)
 
 // Together, as each page is slow to get ready.
 test("rooms have boards, parquet and tiles, under papered and panelled walls", async ({
@@ -69,9 +69,9 @@ test("rooms have boards, parquet and tiles, under papered and panelled walls", a
 
   // Narrow boards along the hallway: many to cross, and few ends
   const across =
-    linesIn(hallway.along(pastDoor1(4, 6.8), pastDoor1(4, 9.8))) / 3
+    linesIn(hallway.along(pastDoor3(4, 6.8), pastDoor3(4, 9.8))) / 3
   const along =
-    linesIn(hallway.along(pastDoor1(-1, 9.1), pastDoor1(4.5, 9.1))) / 5.5
+    linesIn(hallway.along(pastDoor3(-1, 9.1), pastDoor3(4.5, 9.1))) / 5.5
   expect.soft(across).toBeGreaterThan(8 / 3)
   expect.soft(along).toBeLessThan(across / 2)
   // Parquet in the lobby and the bedroom: blocks that lie both ways
@@ -91,7 +91,7 @@ test("rooms have boards, parquet and tiles, under papered and panelled walls", a
   // Each wall has a rail, and is another colour over it than under it.
   for (const [name, look, x, z, spotIn] of [
     // Between the seascape and the map, where nothing hangs
-    ["hallway", hallway, DOOR_1 + 7.4, 6, inHallway],
+    ["hallway", hallway, DOOR_3 + 7.4, 6, inHallway],
     ["lobby", lobby, 5.3, 4, inLobby],
     ["bedroom", room, 7.5, 7, inBedroom],
     ["bathroom", bathroom, 1.95, 8, inBathroom],
@@ -103,14 +103,14 @@ test("rooms have boards, parquet and tiles, under papered and panelled walls", a
     expect.soft(contrastOf(rail, below), name).toBeGreaterThan(8)
   }
   // The stripes of the paper, past the first door
-  const paper = (x: number): SpacePoint => pastDoor1(x, 6, 1.75)
+  const paper = (x: number): SpacePoint => pastDoor3(x, 6, 1.75)
   const stripes = hallway.along(paper(3.2), paper(6.7))
   expect.soft(linesIn(stripes)).toBeGreaterThanOrEqual(6)
 
   // High walls and low ones all end in the same pale cap.
   const caps = [
-    hallway.at(pastDoor1(3, 10.17, 0.5)),
-    hallway.at(pastDoor1(3, 5.83, 2)),
+    hallway.at(pastDoor3(3, 10.17, 0.5)),
+    hallway.at(pastDoor3(3, 5.83, 2)),
     bathroom.at(inBathroom(3, 12.17, 0.5)),
     room.at(inBedroom(12, 6.83, 2)),
   ]
@@ -133,15 +133,15 @@ test("patterns stay still as the view moves along with a player", async ({
   await openEmptyPage(page, size)
   // Bare boards on both sides of the runner, clear of the lines along its edges
   const spots = [
-    ...[pastDoor1(0.3, 7.1), pastDoor1(0.8, 8.7)],
-    ...[pastDoor1(5.2, 7.1), pastDoor1(6.1, 8.7)],
+    ...[pastDoor3(0.3, 7.1), pastDoor3(0.8, 8.7)],
+    ...[pastDoor3(5.2, 7.1), pastDoor3(6.1, 8.7)],
   ]
   // On the wallpaper, on both sides of the mirror
-  spots.push(pastDoor1(3.4, 6, 1.75), pastDoor1(1.3, 6, 1.3))
+  spots.push(pastDoor3(3.4, 6, 1.75), pastDoor3(1.3, 6, 1.3))
   const seen: number[][] = []
   for (let i = 0; i < 6; i += 1) {
     // Each time a fraction of a pixel further
-    const { x: door } = innWorld.rooms.hallway.markers["room-1-door"]
+    const { x: door } = innWorld.rooms.hallway.markers["room-3-door"]
     const x = door + 3.6 * CONFIG.unitsPerTile + i * 310
     const place = { ...IN_HALLWAY, x }
     await showInn(page, momentAt(MIDDAY, place))
@@ -173,8 +173,8 @@ test("the seams of boards are lines and not dots", async ({ page }) => {
   // and the player, and past the player
   const dots = [3.6, 4.3, 8, 9.5, 11.5].map((x) =>
     Math.max(
-      look.dotsBetween(pastDoor1(x, 6.2), pastDoor1(x, 7.3)),
-      look.dotsBetween(pastDoor1(x, 8.7), pastDoor1(x, 9.3)),
+      look.dotsBetween(pastDoor3(x, 6.2), pastDoor3(x, 7.3)),
+      look.dotsBetween(pastDoor3(x, 8.7), pastDoor3(x, 9.3)),
     ),
   )
   expect(meanOf(dots)).toBeLessThan(7)

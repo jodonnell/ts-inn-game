@@ -64,16 +64,16 @@ const at = ({ x, y }: Place, up = 0): SpacePoint => ({
 })
 
 const spot = spotIn
-const [bed] = innWorld.rooms["room-2"].fixtures
-const { litter } = innWorld.rooms["room-2"]
-const inRoom = innWorld.guestRooms["room-2"].guestDestination
+const [bed] = innWorld.rooms["room-1"].fixtures
+const { litter } = innWorld.rooms["room-1"]
+const inRoom = innWorld.guestRooms["room-1"].guestDestination
 const guestSpots: Record<string, Place> = {
-  "room-2": spot("room-2", 10.3, 11.2),
+  "room-1": spot("room-1", 10.3, 11.2),
   hallway: spot("hallway", 13, 9),
   lobby: innWorld.desk,
 }
 const mudSpots: Record<string, Place> = {
-  "room-2": spot("room-2", 9, 13),
+  "room-1": spot("room-1", 9, 13),
   // On the runner, between two medallions, where the guest hides none of it
   hallway: spot("hallway", 10.475, 8),
   // On the way from the desk to the hallway
@@ -102,19 +102,19 @@ const inLight = ({ shift }: Daylight) => {
   return { x: (x + shift.x * height) * tile, y: (z + shift.z * height) * tile }
 }
 const keySlotOf = (room: string) => innWorld.guestRooms[room].keySlot
-const keySlot = keySlotOf("room-1")
+const keySlot = keySlotOf("room-3")
 
 const ROOMS = [
   {
-    ...{ name: "room-2", place: inRoom },
+    ...{ name: "room-1", place: inRoom },
     undone: [bed.id],
     things: {
       "an unmade bed": middleOf(bed, 0.5),
       ...Object.fromEntries(
         litter.map((thing) => [`the ${thing.kind}`, middleOf(thing, 0.1)]),
       ),
-      mud: at(mudSpots["room-2"]),
-      "a guest": at(guestSpots["room-2"], 0.6),
+      mud: at(mudSpots["room-1"]),
+      "a guest": at(guestSpots["room-1"], 0.6),
     },
   },
   {
@@ -213,7 +213,7 @@ for (const { name, place, undone, things } of ROOMS) {
             litter.map(({ id }) => [id, { kind: "putAway" }]),
           ),
           // With someone who isn't here
-          keys: { ...here.keys, "room-1": { kind: "guest", id: "nobody" } },
+          keys: { ...here.keys, "room-3": { kind: "guest", id: "nobody" } },
         },
         quality,
       )

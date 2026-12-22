@@ -52,7 +52,8 @@ The camera looks from the south-east, so only back (north) and left (west) walls
 
 - A door has a `facing` in `src/sim/rooms.ts`: south (as most do), east or west. One that faces west is in the low
   wall on the right, which one sees from behind, so it is drawn as an open doorway (`openDoorway` in
-  `src/render/room.ts`). Its posts may not get taller, or they hide the key of someone before them.
+  `src/render/room.ts`). It is as tall as any door, and is seen through while
+  it hides someone (`src/render/seeThrough.ts`).
 - `frontDoor` is drawn, and no rule knows of it. To let guests walk out, make it one of the `doors` and have
   players' presses skip it.
 - The `counter` in `rooms.ts` says where one stands `behind` it and where a guest waits in `front`. From anywhere

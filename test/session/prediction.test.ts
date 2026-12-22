@@ -115,7 +115,7 @@ describe("when the answer is another", () => {
   it("jumps there if it is far, or in another room", () => {
     for (const place of [
       { ...start, x: start.x + 3 * CONFIG.unitsPerTile },
-      innWorld.guestRooms["room-1"].interiorEntrance,
+      innWorld.guestRooms["room-3"].interiorEntrance,
     ]) {
       const me = startAt(start)
       me.do(right)
@@ -251,10 +251,10 @@ const press: PlayerInput = {
 }
 
 describe("at a door", () => {
-  const { hallwayEntrance } = innWorld.guestRooms["room-1"]
-  const id = "hallway/room-1"
+  const { hallwayEntrance } = innWorld.guestRooms["room-3"]
+  const id = "hallway/room-3"
   const door = innWorld.rooms.hallway.doors.find(
-    ({ to }) => to.room === "room-1",
+    ({ to }) => to.room === "room-3",
   )!
   const up: PlayerInput = { ...NO_INPUT, moveY: -1 }
   const steps = (way: PlayerInput, count: number) =>
@@ -297,7 +297,7 @@ describe("at a door", () => {
     })
     const rooms = places.map((place) => roomAt(innWorld, place))
     expect(rooms[0]).toBe("hallway")
-    expect(rooms[15]).toBe("room-1")
+    expect(rooms[15]).toBe("room-3")
     expect(rooms.at(-1)).toBe("hallway")
     expect(places[0]).toEqual(hallwayEntrance)
     expect(places.at(-1)).toEqual(hallwayEntrance)
@@ -342,7 +342,7 @@ describe("at a door", () => {
     const me = startAt(inDoorway, opened(inDoorway))
     me.do(up, up, right)
     const shown = me.shown()
-    expect(roomAt(innWorld, shown.current)).toBe("room-1")
+    expect(roomAt(innWorld, shown.current)).toBe("room-3")
     // From there it wouldn't have walked in.
     const back = { ...inDoorway, y: inDoorway.y + playerSpeed }
     me.receive(answerOf(opened(back), 1))
@@ -371,7 +371,7 @@ describe("at a door", () => {
     const me = startAt(inDoorway, talkingAt(inDoorway))
     me.do(up, up, right)
     const shown = me.shown()
-    expect(roomAt(innWorld, shown.current)).toBe("room-1")
+    expect(roomAt(innWorld, shown.current)).toBe("room-3")
     const back = { ...inDoorway, y: inDoorway.y + playerSpeed }
     me.receive(answerOf(talkingAt(back), 1))
     me.receive(answerOf(talkingAt(back), 1))
@@ -385,7 +385,7 @@ describe("at a door", () => {
     me.do(NO_INPUT, press, ...throughIt)
     expect(roomAt(innWorld, me.now())).toBe("hallway")
     me.receive(answerOf(stateWith(edge), 1))
-    expect(roomAt(innWorld, me.now())).toBe("room-1")
+    expect(roomAt(innWorld, me.now())).toBe("room-3")
   })
 
   it("opens it with a later press if the first did nothing", () => {
@@ -393,13 +393,13 @@ describe("at a door", () => {
     me.do(press, NO_INPUT, press, ...throughIt)
     expect(roomAt(innWorld, me.now())).toBe("hallway")
     me.receive(answerOf(stateWith(edge), 1))
-    expect(roomAt(innWorld, me.now())).toBe("room-1")
+    expect(roomAt(innWorld, me.now())).toBe("room-3")
   })
 
   it("opens none if an earlier press started a conversation", () => {
     const me = startAt(outOfReach)
     me.do(press, right, press, ...throughIt)
-    expect(roomAt(innWorld, me.now())).toBe("room-1")
+    expect(roomAt(innWorld, me.now())).toBe("room-3")
     const talking = talkingAt(outOfReach)
     me.receive(answerOf(talking, 1))
     expect(roomAt(innWorld, me.now())).toBe("hallway")
@@ -411,7 +411,7 @@ describe("at a door", () => {
   it("opens none if the report came before that press", () => {
     const me = startAt(hallwayEntrance)
     me.do(NO_INPUT, press, ...steps(up, 14))
-    expect(roomAt(innWorld, me.now())).toBe("room-1")
+    expect(roomAt(innWorld, me.now())).toBe("room-3")
     const state = stateWith(hallwayEntrance)
     const [bob, self] = state.players
     const { closeSteps } = CONFIG
@@ -426,7 +426,7 @@ describe("at a door", () => {
     me.receive(answerOf(opened(off)))
     me.do(...steps(up, 14))
     expect(me.now()).toEqual({ ...off, y: off.y - 14 * playerSpeed })
-    expect(roomAt(innWorld, me.now())).toBe("room-1")
+    expect(roomAt(innWorld, me.now())).toBe("room-3")
   })
 
   it("closes no door that it never opened", () => {

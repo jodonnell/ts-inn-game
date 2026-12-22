@@ -388,7 +388,7 @@ describe("a tap at a guest", () => {
       next,
       ...idle(asked("needsRoomAgain", next.step) - next.step),
     )
-    const later = run(heard, { bob: pick("offerRoom1") })
+    const later = run(heard, { bob: pick("offerRoom3") })
     expect(later.players.map(({ talk }) => talk?.line)).toEqual([
       "needsRoomAgain",
       "willWait",
@@ -407,7 +407,7 @@ describe("a tap at a guest", () => {
     expect(sinces(both)).toEqual([annFirst.step, both.step])
     const annAsked = asked("needsRoomAgain", annFirst.step)
     const later = run(both, ...idle(annAsked - both.step))
-    const answered = run(later, { ann: pick("offerRoom1") })
+    const answered = run(later, { ann: pick("offerRoom3") })
     expect(answered.players[0].talk).toEqual(
       saying("willWait", answered.step + config.replySteps).talk,
     )
@@ -485,8 +485,8 @@ describe("a player who is talking", () => {
   })
 
   it.each<[string, PlayerInput]>([
-    ["alone", pick("offerRoom1")],
-    ["with E", { ...press, choice: "offerRoom1" }],
+    ["alone", pick("offerRoom3")],
+    ["with E", { ...press, choice: "offerRoom3" }],
   ])("gets the answer to the choice they pick, %s", (_, input) => {
     const answered = run(talking("needsRoom"), { ann: input })
     const next = run(answered, { ann: hold })
@@ -494,7 +494,7 @@ describe("a player who is talking", () => {
       id: "ann",
       place: below,
       ...saying("willWait", answered.step + config.replySteps),
-      said: { choice: "offerRoom1", since: answered.step },
+      said: { choice: "offerRoom3", since: answered.step },
     })
   })
 
@@ -731,8 +731,8 @@ describe("an answer that a player picks", () => {
   const { answerSteps } = config
 
   it("is over their head from the next step, for as long as the config says", () => {
-    const answered = run(talking("needsRoom"), { ann: pick("offerRoom1") })
-    const said = { choice: "offerRoom1", since: answered.step }
+    const answered = run(talking("needsRoom"), { ann: pick("offerRoom3") })
+    const said = { choice: "offerRoom3", since: answered.step }
     expect(answered.players[0]).toStrictEqual({
       id: "ann",
       place: below,
@@ -759,12 +759,12 @@ describe("an answer that a player picks", () => {
     const start = talking("needsRoom", {
       players: [{ id: "ann", place: atEdge, ...saying("needsRoom", START) }],
     })
-    const answered = run(start, { ann: pick("offerRoom1") })
+    const answered = run(start, { ann: pick("offerRoom3") })
     const away = { ann: { ...NO_INPUT, moveY: 1 } } as const
     const walked = run(answered, away)
     expect(walked.players[0].talk).toBeUndefined()
     expect(walked.players[0].said).toEqual({
-      choice: "offerRoom1",
+      choice: "offerRoom3",
       since: answered.step,
     })
     const gone = run(walked, ...idle(answered.step + answerSteps - walked.step))
@@ -817,7 +817,7 @@ it("knows what each player is being told", () => {
   }
   expect(toldTo(innWorld, state, "ann")).toEqual({
     line: "needsRoom",
-    choices: ["offerRoom1", "offerMaster", "letThemChoose", "noRoomTonight"],
+    choices: ["offerRoom3", "offerMaster", "letThemChoose", "noRoomTonight"],
   })
   expect(toldTo(innWorld, state, "bob")).toBeNull()
   expect(toldTo(innWorld, state, "cid")).toBeNull()
@@ -825,7 +825,7 @@ it("knows what each player is being told", () => {
 
 describe("a guest's question", () => {
   const allAnswers = [
-    "offerRoom1",
+    "offerRoom3",
     "offerMaster",
     "letThemChoose",
     "noRoomTonight",
@@ -839,24 +839,24 @@ describe("a guest's question", () => {
       line: "needsRoom",
       choices: [],
     })
-    const tooSoon = run(before, { ann: pick("offerRoom1") })
+    const tooSoon = run(before, { ann: pick("offerRoom3") })
     expect(tooSoon.step).toBe(asked)
     expect(tooSoon.players).toStrictEqual(start.players)
     expect(toldTo(world, tooSoon, "ann")?.choices).toEqual(allAnswers)
   })
 
   it("is answered once the player's answer has been said", () => {
-    const answered = run(talking("needsRoom"), { ann: pick("offerRoom1") })
+    const answered = run(talking("needsRoom"), { ann: pick("offerRoom3") })
     expect(answered.players[0]).toStrictEqual({
       id: "ann",
       place: below,
       ...saying("willWait", answered.step + config.replySteps),
-      said: { choice: "offerRoom1", since: answered.step },
+      said: { choice: "offerRoom3", since: answered.step },
     })
   })
 
   it("ends a reply without answers once it has been said, after the wait", () => {
-    const answered = run(talking("needsRoom"), { ann: pick("offerRoom1") })
+    const answered = run(talking("needsRoom"), { ann: pick("offerRoom3") })
     const end = saidOut("willWait", answered.step + config.replySteps)
     const before = run(answered, ...idle(end - 1 - answered.step))
     expect(before.players[0].talk).toBeDefined()
@@ -1628,7 +1628,7 @@ describe("a guest who speaks first", () => {
     const spoke = run(start, {})
     const since = spoke.players[0].talk!.since
     const heardAll = run(spoke, ...idle(asked("needsRoom", since) - spoke.step))
-    const answered = run(heardAll, { ann: pick("offerRoom1") })
+    const answered = run(heardAll, { ann: pick("offerRoom3") })
     expect(answered.guests[0].answer).toBe("given")
     const heard = heardOut(world, answered, "ann", config)
     expect(heard.players[0].talk).toBeUndefined()
@@ -1750,7 +1750,7 @@ describe("a guest who speaks first", () => {
       spoke,
       ...idle(asked("needsRoom", spoke.step) - spoke.step),
     )
-    const answered = run(heardAll, { ann: pick("offerRoom1") })
+    const answered = run(heardAll, { ann: pick("offerRoom3") })
     const heard = heardOut(world, answered, "ann", config)
     const after = run(heard, {}, {})
     expect(after.players[0].talk).toBeUndefined()
@@ -1804,9 +1804,9 @@ describe("a guest who speaks first", () => {
 
 describe("guests and keys in random play", () => {
   const ids = ["ann", "bob", "cid", "dee"]
-  const { "room-1": one, "room-2": two } = innBefore.guestRooms
-  const { "room-1": ready, "room-2": messy } = innBefore.rooms
-  /** The two more rooms are as far below rooms 1 and 2, clear of the inn. */
+  const { "room-3": one, "room-1": two } = innBefore.guestRooms
+  const { "room-3": ready, "room-1": messy } = innBefore.rooms
+  /** The two more rooms are as far below rooms 3 and 1, clear of the inn. */
   const below = 40 * CONFIG.unitsPerTile
   const lower = <T extends Place>(thing: T): T => ({
     ...thing,
@@ -1842,8 +1842,8 @@ describe("guests and keys in random play", () => {
   })
   const { hallway } = innBefore.rooms
   /**
-   * A room like room 2, and a hook so far along the hallway's rack. It is the
-   * copy of this one, so its spots are as far from its corner as room 2's.
+   * A room like room 1, and a hook so far along the hallway's rack. It is the
+   * copy of this one, so its spots are as far from its corner as room 1's.
    */
   const hook = (of: RoomMap, x: number, label: string): GuestRoom => {
     const moved = (place: Place) =>
@@ -1877,13 +1877,13 @@ describe("guests and keys in random play", () => {
               ? { ...door, to: hallway.doors[0].to, id: hallway.doors[0].id }
               : door,
           ),
-          guestsDoorTo("room-3"),
-          guestsDoorTo("room-4"),
+          guestsDoorTo("room-5"),
+          guestsDoorTo("room-2"),
         ],
       },
-      "room-3": copied(messy, "-3"),
-      // Its door is where room 2's is.
-      "room-4": copied(
+      "room-5": copied(messy, "-3"),
+      // Its door is where room 1's is.
+      "room-2": copied(
         {
           ...ready,
           doors: messy.doors.map((door) => ({
@@ -1895,13 +1895,13 @@ describe("guests and keys in random play", () => {
       ),
     },
     guestRooms: {
-      "room-1": one,
-      "room-2": two,
-      "room-3": hook(messy, 50400, "3"),
-      "room-4": hook(ready, 46400, "4"),
+      "room-3": one,
+      "room-1": two,
+      "room-5": hook(messy, 50400, "3"),
+      "room-2": hook(ready, 46400, "4"),
     },
   }
-  const roomPrices = { "room-1": 50, "room-2": 90, "room-3": 20, "room-4": 70 }
+  const roomPrices = { "room-3": 50, "room-1": 90, "room-5": 20, "room-2": 70 }
   const config = { ...CONFIG, roomPrices }
   const spots = [
     atDesk,
@@ -1938,7 +1938,7 @@ describe("guests and keys in random play", () => {
     }
     const ways = new Map<string, Pick<PlayerInput, "moveX" | "moveY">>()
     const choices = [
-      ...[null, null, "offerRoom1", "offerRoom1", "offerMaster"],
+      ...[null, null, "offerRoom3", "offerRoom3", "offerMaster"],
       ...["letThemChoose", "noRoomTonight", "toString"],
       ...["getItReady", "roomIsReady", "roomIsReady", "offerOther"],
     ]
@@ -1994,7 +1994,7 @@ describe("guests and keys in random play", () => {
             // in the hallway, up to the rack without a key or down to the
             // guests with one.
             const { place } = state.players.find((each) => each.id === id)!
-            // In a room, its door is where room 1's is from its corner, in
+            // In a room, its door is where room 3's is from its corner, in
             // its front wall.
             const name = roomAt(bigInn, place)
             const { x } = bigInn.rooms[name]

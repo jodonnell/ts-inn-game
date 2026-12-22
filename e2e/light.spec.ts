@@ -20,7 +20,7 @@ import {
   type Seen,
 } from "./helpers/innView"
 
-const [bedroomWindow] = innWorld.rooms["room-2"].windows
+const [bedroomWindow] = innWorld.rooms["room-1"].windows
 
 /** Where light through this spot of a window lands on the floor. */
 const landsAt = (
@@ -104,9 +104,9 @@ test("lamps can be made out on every wall, and light it warmly", async ({
   page,
 }) => {
   await openEmptyPage(page)
-  const inRoom = innWorld.guestRooms["room-2"].guestDestination
-  const lamps = lampSpots(innWorld.rooms["room-2"])
-  const bathroom = innWorld.rooms["room-2-bathroom"]
+  const inRoom = innWorld.guestRooms["room-1"].guestDestination
+  const lamps = lampSpots(innWorld.rooms["room-1"])
+  const bathroom = innWorld.rooms["room-1-bathroom"]
   const inBathroom = bathroom.markers.entrance
   const [overBasin] = lampSpots(bathroom)
   const aroundLamp = [

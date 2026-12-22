@@ -29,7 +29,7 @@ const deed = (state: GameState, kind: "player" | "guest", id: string) =>
   deedOf(innWorld, state, { kind, id }, CONFIG)
 
 describe("what someone is seen doing", () => {
-  const apart = at("room-1", 12, 11)
+  const apart = at("room-3", 12, 11)
 
   it("is standing about, facing nothing, if it is nothing else", () => {
     const state = withPlayers(guest.place, apart)
@@ -57,9 +57,9 @@ describe("what someone is seen doing", () => {
   })
 
   it("is working on what interact is held for, and facing it", () => {
-    const [bed] = innWorld.rooms["room-2"].fixtures
+    const [bed] = innWorld.rooms["room-1"].fixtures
     // Out of reach of everything that a tap would pick up
-    const beside = at("room-2", 13.875, 9.875)
+    const beside = at("room-1", 13.875, 9.875)
     const hold = { ...NO_INPUT, interactPressed: true, interactHeld: true }
     const before = withPlayers(beside, apart)
     const working = tick(innWorld, before, { ann: hold })
@@ -89,10 +89,10 @@ describe("what someone is seen doing", () => {
   })
 
   it("is making a bed, from the side they stand at", () => {
-    const bed = innWorld.rooms["room-2"].fixtures.find(
+    const bed = innWorld.rooms["room-1"].fixtures.find(
       ({ type }) => type === "bed",
     )!
-    const place = at("room-2", 14.2, 9.6)
+    const place = at("room-1", 14.2, 9.6)
     const state: GameState = {
       ...withPlayers(place, apart),
       players: [{ id: "ann", place, workIn: 0 }],
@@ -138,8 +138,8 @@ describe("what someone is seen doing", () => {
   })
 
   it("is at the same job as a friend who helps", () => {
-    const [bed] = innWorld.rooms["room-2"].fixtures
-    const beside = at("room-2", 14, 9.6)
+    const [bed] = innWorld.rooms["room-1"].fixtures
+    const beside = at("room-1", 14, 9.6)
     const state = {
       ...started,
       players: ["ann", "bob"].map((id) => ({ id, place: beside, workIn: 0 })),
@@ -173,7 +173,7 @@ describe("what someone is seen doing", () => {
     it("is shivering while they wait soaked, and not when dry", () => {
       expect(guestWith({ plan: "wait", wet: true }).pose).toBe("shiver")
       expect(guestWith({ plan: "wait", wet: false }).pose).toBe("stand")
-      expect(guestWith({ plan: "stay", room: "room-1" }).pose).toBe("stand")
+      expect(guestWith({ plan: "stay", room: "room-3" }).pose).toBe("stand")
     })
 
     it("is facing the counter while they wait in front of it", () => {
@@ -191,19 +191,19 @@ describe("what someone is seen doing", () => {
       }
       const across = { x, y: y - 2 * tile }
       expect(towardsOf({ plan: "wait" })).toEqual(across)
-      expect(towardsOf({ plan: "complain", room: "room-2" })).toEqual(across)
-      expect(towardsOf({ plan: "walk", room: "room-2" })).toBeNull()
+      expect(towardsOf({ plan: "complain", room: "room-1" })).toEqual(across)
+      expect(towardsOf({ plan: "walk", room: "room-1" })).toBeNull()
       const aside = { ...guest.place, y: y + 2 * tile }
       expect(towardsOf({ plan: "wait", place: aside })).toBeNull()
     })
 
     it("is dismayed at the first thing wrong that they look at", () => {
-      const room = innWorld.rooms["room-2"]
-      const place = innWorld.guestRooms["room-2"].guestDestination
+      const room = innWorld.rooms["room-1"]
+      const place = innWorld.guestRooms["room-1"].guestDestination
       const looking = {
         ...guest,
         plan: "inspect",
-        room: "room-2",
+        room: "room-1",
         place,
       } as const
       const [bed] = room.fixtures
@@ -268,8 +268,8 @@ describe("what someone is seen doing", () => {
     const state: GameState = {
       ...withPlayers(apart, apart),
       keys: {
-        "room-1": { kind: "guest", id: guest.id },
-        "room-2": { kind: "player", id: "bob" },
+        "room-3": { kind: "guest", id: guest.id },
+        "room-1": { kind: "player", id: "bob" },
       },
     }
     expect(deed(state, "player", "ann").holdsKey).toBe(false)
@@ -280,7 +280,7 @@ describe("what someone is seen doing", () => {
   it("is holding the thing they carry, a key besides", () => {
     const state: GameState = {
       ...withPlayers(apart, apart),
-      keys: { "room-1": "rack", "room-2": { kind: "player", id: "bob" } },
+      keys: { "room-3": "rack", "room-1": { kind: "player", id: "bob" } },
       litter: { ...started.litter, "pillow-1": { kind: "carried", by: "bob" } },
     }
     expect(deed(state, "player", "ann").holds).toBeNull()

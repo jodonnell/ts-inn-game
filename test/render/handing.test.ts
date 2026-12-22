@@ -10,7 +10,7 @@ import type { KeyHolder, Keys } from "@/src/sim/state"
 const ann: KeyHolder = { kind: "player", id: "ann" }
 const gus: KeyHolder = { kind: "guest", id: "gus" }
 const keys = (one: KeyHolder, two: KeyHolder = "rack"): Keys => ({
-  ...{ "room-1": one, "room-2": two },
+  ...{ "room-3": one, "room-1": two },
 })
 
 describe("a key that changes hands", () => {
@@ -23,7 +23,7 @@ describe("a key that changes hands", () => {
     expect(handings.at(keys(from), 2.8)).toEqual([])
     expect(handings.at(keys(from), 2.9)).toEqual([])
     expect(handings.at(keys(to), 3)).toEqual([
-      { room: "room-1", from, to, since: 3 },
+      { room: "room-3", from, to, since: 3 },
     ])
     expect(handings.at(keys(to), 3 + HANDING_SECONDS / 2)).toHaveLength(1)
     expect(handings.at(keys(to), 3 + HANDING_SECONDS)).toEqual([])
@@ -33,7 +33,7 @@ describe("a key that changes hands", () => {
     const handings = createHandings()
     handings.at(keys(gus, ann), 1.9)
     expect(handings.at(keys("rack", gus), 2)).toEqual([
-      { room: "room-2", from: ann, to: gus, since: 2 },
+      { room: "room-1", from: ann, to: gus, since: 2 },
     ])
   })
 
