@@ -595,3 +595,8 @@ The plan is `list.md`.
 - (15) A towel from the closet can't be put down: it goes to a guest or back to the shelves. With one that nobody wants
   any more in hand, nothing can be picked up, and no hint says why. Should it be put down like the rest? Default: no.
 - (15) SAVE_VERSION 31 and VERSION 41, as towels are kept. Default: so.
+
+## More for the inn
+
+The plan is `list2.md`.
+
