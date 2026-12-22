@@ -80,17 +80,17 @@ test("two windows play together", async ({ context }) => {
   expect(alone).toBeLessThan(0.1)
   await one.addStyleTag({ content: ".ui { visibility: visible }" })
 
-  // Player 2 starts on the bed in room 2, and player 1 comes to help.
-  await goIntoRoom(two, "room-2", "p2")
+  // Player 2 starts on the bed in room 1, and player 1 comes to help.
+  await goIntoRoom(two, "room-1", "p2")
   await expect(two.getByText("Close the door")).toBeVisible()
   await walkUpTo(two, BY_BED, "Make the bed", "p2")
   // Every door on the way is open by now.
   await goToHallway(one)
-  await goIntoRoom(one, "room-2")
+  await goIntoRoom(one, "room-1")
   await expect(one.getByText("Close the door")).toBeVisible()
   await expect
     .poll(async () => roomOf((await playersIn(two)).one.place))
-    .toBe("room-2")
+    .toBe("room-1")
   await walkTo(one, BY_BED, "Make the bed")
 
   /** How much of it is done in a step, at most, until it all is. */

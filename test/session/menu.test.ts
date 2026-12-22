@@ -928,7 +928,7 @@ describe("a game with a friend", () => {
     const begun = createGame(innWorld, { seed: 1, players: ["p1", "p2"] })
     const state = {
       ...{ ...begun, step: 500, playFrom: 30 },
-      keys: { ...begun.keys, "room-1": { kind: "player", id: "p2" } as const },
+      keys: { ...begun.keys, "room-3": { kind: "player", id: "p2" } as const },
     }
     const save = { ok: true, state, game }
     const keep = () => localStorage.setItem(KEY, writeSave(state, { game }))

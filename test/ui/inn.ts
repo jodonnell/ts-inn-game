@@ -25,18 +25,18 @@ const byHookOf = (room: string): Place => {
   const { x, width } = innWorld.guestRooms[room].keySlot
   return { x: x + width / 2, y: at("lobby", 0, 4.6).y }
 }
+export const BY_HOOK_3 = byHookOf("room-3")
 export const BY_HOOK_1 = byHookOf("room-1")
-export const BY_HOOK_2 = byHookOf("room-2")
 /** Near nothing. */
 export const IN_HALLWAY = at("hallway", 18, 9.3)
 export const IN_LOBBY = at("lobby", 10, 11)
-export const IN_ROOM_2 = at("room-2", 9, 12)
+export const IN_ROOM_1 = at("room-1", 9, 12)
 /** In front of the manager's door, which is all there is to use. */
 export const BY_MANAGER_DOOR = at("lobby", 3, 4.6)
 /** Near nothing. */
 export const IN_MANAGER_ROOM = at("manager-room", 4.4, 7.2)
 /** Near the bed that nobody has made, and nothing else. */
-export const BY_BED = at("room-2", 13.875, 9.875)
+export const BY_BED = at("room-1", 13.875, 9.875)
 
 /** A patch of mud in front of the first door, and near it. */
 export const MUD = {

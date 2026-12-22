@@ -104,14 +104,14 @@ describe("a game on this computer", () => {
     })
 
     it("has who doesn't play in it now be away, without a key", () => {
-      const keys = { ...saved.keys, "room-1": { kind: "player", id: "ben" } }
+      const keys = { ...saved.keys, "room-3": { kind: "player", id: "ben" } }
       const held = { ...saved, keys } as GameState
       const game = newGame({ ana: playerWho(input) }, false, held)
       game.start()
       frame(STEP_MS)
       const { players, keys: after } = game.getFrame().current
       expect(players.map(({ away }) => away)).toEqual([undefined, true])
-      expect(after["room-1"]).toBe("rack")
+      expect(after["room-3"]).toBe("rack")
       frame(STEP_MS)
       expect(game.getFrame().current.players[1]).toBe(players[1])
     })

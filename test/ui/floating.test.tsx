@@ -145,9 +145,9 @@ describe("a mark over what E would act on", () => {
   })
 
   it("is just over the hook a key hangs on", () => {
-    const { keySlot } = innWorld.guestRooms["room-1"]
+    const { keySlot } = innWorld.guestRooms["room-3"]
     const hook = hookOf(keySlot, CONFIG)
-    const spot = overMark({ kind: "hook", id: "room-1", area: keySlot })(
+    const spot = overMark({ kind: "hook", id: "room-3", area: keySlot })(
       picture,
     )
     expect(spot).toEqual(

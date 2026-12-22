@@ -6,10 +6,10 @@ import { gameWith } from "../ui/inn"
 
 /** Settled in, with nothing to tell of it. */
 const guest: Guest = {
-  ...{ ...gameWith({}).guests[0], plan: "stay", room: "room-1", waited: 0 },
+  ...{ ...gameWith({}).guests[0], plan: "stay", room: "room-3", waited: 0 },
 }
 /** They could choose, and this is what they chose. */
-const chosen = { asked: true, room: "room-2" }
+const chosen = { asked: true, room: "room-1" }
 
 describe("how the stay of a guest went", () => {
   it("is four stars for a room that was ready", () => {
@@ -93,7 +93,7 @@ describe("how the stay of a guest went", () => {
   })
 
   it("is no better for being asked, if they got another room than they chose", () => {
-    const asked = { ...guest, asked: true, room: "room-1" }
+    const asked = { ...guest, asked: true, room: "room-3" }
     expect(stayOf(asked)).toEqual({ stars: 4, reasons: [] })
     const moved = { ...asked, moved: true, wrong: "both" } as const
     expect(stayOf(moved)).toEqual({ stars: 2, reasons: ["both"] })

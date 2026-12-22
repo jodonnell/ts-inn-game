@@ -301,10 +301,10 @@ describe("a job nobody is working on", () => {
 describe("the jobs of the inn", () => {
   // A second is 20 steps.
   it.each<[string, Place, number, number]>([
-    ["bed-1", inRoom("room-1", { x: 44800, y: 30400 }), 1, 80],
-    ["bed-1", inRoom("room-1", { x: 44800, y: 30400 }), 2, 40],
-    ["bed-2", inRoom("room-2", { x: 44500, y: 30400 }), 1, 80],
-    ["bed-2", inRoom("room-2", { x: 44500, y: 30400 }), 2, 40],
+    ["bed-3", inRoom("room-3", { x: 44800, y: 30400 }), 1, 80],
+    ["bed-3", inRoom("room-3", { x: 44800, y: 30400 }), 2, 40],
+    ["bed-1", inRoom("room-1", { x: 44500, y: 30400 }), 1, 80],
+    ["bed-1", inRoom("room-1", { x: 44500, y: 30400 }), 2, 40],
   ])("%s from %o, by %i, takes %i steps", (id, place, people, steps) => {
     const ids = ["ann", "bob"].slice(0, people)
     const game = gameOf(

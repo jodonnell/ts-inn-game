@@ -12,13 +12,13 @@ import {
   BEHIND_DESK,
   BY_DOOR,
   BY_GUEST,
+  BY_HOOK_3,
   BY_HOOK_1,
-  BY_HOOK_2,
   BY_BED,
   BY_MANAGER_DOOR,
   gameWith,
   IN_HALLWAY,
-  IN_ROOM_2,
+  IN_ROOM_1,
   MUD,
   pictureOf,
 } from "./inn"
@@ -45,7 +45,7 @@ describe("the hints", () => {
       bob: { place: BY_DOOR },
       cat: { place: IN_HALLWAY },
       dan: { place: BY_BED },
-      eve: { place: inRoom("room-1", { x: 28800, y: 42400 }) },
+      eve: { place: inRoom("room-3", { x: 28800, y: 42400 }) },
     })
     const hintsFor = (id: string) => {
       const { tap, hold } = hudFor(state, id)!
@@ -113,41 +113,41 @@ describe("the hints", () => {
   it("are for the guest too, from across the desk", () => {
     const ann = { place: BEHIND_DESK }
     expect(hudFor(gameWith({ ann }))?.tap).toEqual({ kind: "talk" })
-    const keys = { ...ON_RACK, "room-2": annHas }
+    const keys = { ...ON_RACK, "room-1": annHas }
     expect(hudFor(gameWith({ ann }, { keys }))?.tap).toEqual({
-      ...{ kind: "giveKey", room: "2", isMaster: true },
+      ...{ kind: "giveKey", room: "1", isMaster: true },
     })
     expect(hudFor(gameWith({ ann }, { guests: [] }))?.tap).toBeNull()
   })
 
   it("name the key to take, put back or give", () => {
-    const tapWith = (change: Partial<GameState>, place = BY_HOOK_2) =>
+    const tapWith = (change: Partial<GameState>, place = BY_HOOK_1) =>
       hudFor(gameWith({ ann: { place } }, change))?.tap
-    const keys = { ...ON_RACK, "room-2": annHas }
-    expect(tapWith({})).toEqual({ kind: "takeKey", room: "2", isMaster: true })
-    expect(tapWith({}, BY_HOOK_1)).toEqual({
+    const keys = { ...ON_RACK, "room-1": annHas }
+    expect(tapWith({})).toEqual({ kind: "takeKey", room: "1", isMaster: true })
+    expect(tapWith({}, BY_HOOK_3)).toEqual({
       kind: "takeKey",
-      room: "1",
+      room: "3",
       isMaster: false,
     })
     expect(tapWith({ keys })).toEqual({
       kind: "returnKey",
-      room: "2",
+      room: "1",
       isMaster: true,
     })
     expect(tapWith({ keys }, BY_GUEST)).toEqual({
       kind: "giveKey",
-      room: "2",
+      room: "1",
       isMaster: true,
     })
-    const stays: Guest = { ...guest, plan: "stay", room: "room-1" }
+    const stays: Guest = { ...guest, plan: "stay", room: "room-3" }
     expect(tapWith({ keys, guests: [stays] }, BY_GUEST)).toEqual({
       kind: "talk",
     })
   })
 
   it("name the thing to pick up", () => {
-    const tray = innWorld.rooms["room-2"].litter.find(
+    const tray = innWorld.rooms["room-1"].litter.find(
       ({ kind }) => kind === "tray",
     )!
     const place = { x: tray.x, y: tray.y }
@@ -172,7 +172,7 @@ describe("the hints", () => {
   })
 
   it("offer to hang the towels back, over their rail, or to put them down", () => {
-    const { bathroom } = innWorld.guestRooms["room-2"]
+    const { bathroom } = innWorld.guestRooms["room-1"]
     const rail = innWorld.rooms[bathroom!].rail!
     const below = {
       x: rail.x + rail.width / 2,
@@ -194,7 +194,7 @@ describe("the hints", () => {
   })
 
   it("name what goes in the bin, and say when it is full", () => {
-    const bin = innWorld.rooms["room-2"].bin!
+    const bin = innWorld.rooms["room-1"].bin!
     const besideBin = { x: bin.x - CONFIG.reach / 2, y: bin.y + bin.height / 2 }
     const withTray = (fill: number) => {
       const state = gameWith({ ann: { place: besideBin } })
@@ -202,7 +202,7 @@ describe("the hints", () => {
       return {
         ...state,
         litter: { ...state.litter, "tray-1": tray },
-        bins: { ...state.bins, "room-2": fill },
+        bins: { ...state.bins, "room-1": fill },
       }
     }
     expect(hudFor(withTray(0))?.tap).toEqual({
@@ -215,22 +215,22 @@ describe("the hints", () => {
     const { x, y, width, height } = bin
     for (const fill of [0, CONFIG.binHolds]) {
       expect(hudFor(withTray(fill))?.marks).toEqual([
-        { kind: "bin", id: "room-2", area: { x, y, width, height } },
+        { kind: "bin", id: "room-1", area: { x, y, width, height } },
       ])
     }
   })
 
   it("offer to take the bag out of a bin with anything in it, and name the bag", () => {
-    const bin = innWorld.rooms["room-2"].bin!
+    const bin = innWorld.rooms["room-1"].bin!
     const besideBin = { x: bin.x - CONFIG.reach / 2, y: bin.y + bin.height / 2 }
     const state = gameWith({ ann: { place: besideBin } })
-    const withFill = { ...state, bins: { ...state.bins, "room-2": 1 } }
+    const withFill = { ...state, bins: { ...state.bins, "room-1": 1 } }
     const { x, y, width, height } = bin
     expect(hudFor(withFill)).toMatchObject({
       tap: { kind: "takeOut" },
-      marks: [{ kind: "bin", id: "room-2", area: { x, y, width, height } }],
+      marks: [{ kind: "bin", id: "room-1", area: { x, y, width, height } }],
     })
-    const empty = { ...state, bins: { ...state.bins, "room-2": 0 } }
+    const empty = { ...state, bins: { ...state.bins, "room-1": 0 } }
     expect(hudFor(empty)?.tap).toBeNull()
     const carried = { kind: "carried", by: "ann" } as const
     const held = { ...state, bags: { "bag-a": carried } }
@@ -276,11 +276,11 @@ describe("the hints", () => {
         {
           keys: {
             ...ON_RACK,
-            "room-2": { kind: "player", id: carrier },
+            "room-1": { kind: "player", id: carrier },
           },
         },
       )
-    const give = { kind: "giveKey", room: "2", isMaster: true }
+    const give = { kind: "giveKey", room: "1", isMaster: true }
     const talk = { kind: "talk" }
     for (const [carrier, ann, bob] of [
       ["ann", give, talk],
@@ -316,7 +316,7 @@ describe("the marks over what E would act on", () => {
   const roomOf = (place: Place) => roomAt(innWorld, place)
 
   it("are over the guest, the door, the hook, the thing or the job", () => {
-    const tray = innWorld.rooms["room-2"].litter.find(
+    const tray = innWorld.rooms["room-1"].litter.find(
       ({ kind }) => kind === "tray",
     )!
     const state = gameWith({
@@ -324,7 +324,7 @@ describe("the marks over what E would act on", () => {
       bob: { place: BY_DOOR },
       cat: { place: IN_HALLWAY },
       dan: { place: BY_BED },
-      eve: { place: BY_HOOK_2 },
+      eve: { place: BY_HOOK_1 },
       fay: { place: { x: tray.x, y: tray.y } },
     })
     expect(marksOf(state, "ann")).toEqual([{ kind: "guest", id: guest.id }])
@@ -333,13 +333,13 @@ describe("the marks over what E would act on", () => {
       { kind: "door", id: door.id, area: door },
     ])
     expect(marksOf(state, "cat")).toEqual([])
-    const [bed] = innWorld.rooms["room-2"].fixtures
+    const [bed] = innWorld.rooms["room-1"].fixtures
     expect(marksOf(state, "dan")).toMatchObject([
       { kind: "bed", id: bed.id, area: { x: bed.x, y: bed.y } },
     ])
-    const { keySlot } = innWorld.guestRooms["room-2"]
+    const { keySlot } = innWorld.guestRooms["room-1"]
     expect(marksOf(state, "eve")).toEqual([
-      { kind: "hook", id: "room-2", area: keySlot },
+      { kind: "hook", id: "room-1", area: keySlot },
     ])
     // The tray is by the bed too.
     expect(marksOf(state, "fay")?.[0]).toEqual({
@@ -357,7 +357,7 @@ describe("the marks over what E would act on", () => {
       "pillow-1": { kind: "carried", by: "ann" },
     } as const
     const both = { ...state, litter }
-    const [bed] = innWorld.rooms["room-2"].fixtures
+    const [bed] = innWorld.rooms["room-1"].fixtures
     const onBed = { id: bed.id, area: { x: bed.x, y: bed.y } }
     // Once, for both the tap and the hold
     expect(marksOf(both, "ann")).toMatchObject([{ kind: "bed", ...onBed }])
@@ -394,14 +394,14 @@ describe("jobs under way", () => {
   const working = (work: number, mud = 0): GameState =>
     gameWith(
       {
-        ann: { place: IN_ROOM_2 },
+        ann: { place: IN_ROOM_1 },
         bob: { place: BY_BED, workIn: 0 },
         cat: { place: IN_HALLWAY },
       },
       {
         fixtures: {
-          "bed-1": { done: true, work: 0 },
-          "bed-2": { done: false, work },
+          "bed-3": { done: true, work: 0 },
+          "bed-1": { done: false, work },
         },
         mud: [{ ...MUD, work: mud }],
       },
@@ -409,7 +409,7 @@ describe("jobs under way", () => {
 
   it("are seen by everyone in the room, and nobody else", () => {
     const [before, now] = [working(20), working(21)]
-    const [bed] = innWorld.rooms["room-2"].fixtures
+    const [bed] = innWorld.rooms["room-1"].fixtures
     const jobs = [{ ...bed, isWorkedOn: true }]
     expect(hudFor(now, "ann", before)?.jobs).toEqual(jobs)
     expect(hudFor(now, "bob", before)?.jobs).toEqual(jobs)
@@ -434,17 +434,17 @@ describe("a conversation", () => {
     {
       ann: { place: BY_GUEST, talk },
       bob: { place: BY_GUEST },
-      cat: { place: IN_ROOM_2 },
+      cat: { place: IN_ROOM_1 },
     },
     { step: askedAt("needsRoom", 0) },
   )
-  const back = { plan: "complain", room: "room-2", wrong: "floor" } as const
+  const back = { plan: "complain", room: "room-1", wrong: "floor" } as const
   const complaining = gameWith(
     { ann: { place: BY_GUEST, talk: { ...talk, line: "complaint" } } },
     {
       step: askedAt("complaint", 0),
       guests: [{ ...guest, ...back }],
-      payments: [{ guest: guest.id, room: "room-2", amount: 90 }],
+      payments: [{ guest: guest.id, room: "room-1", amount: 90 }],
     },
   )
 
@@ -481,7 +481,7 @@ describe("a conversation", () => {
   it("says what its guest complains of, and what another room would be", () => {
     expect(hudFor(complaining)?.told).toMatchObject({
       about: { wrong: "floor" },
-      other: { room: "1", back: 40 },
+      other: { room: "2", back: 40 },
     })
   })
 
@@ -495,7 +495,7 @@ describe("a conversation", () => {
     expect(gotBackAfter()).toBe(0)
     expect(gotBackAfter(-40)).toBe(40)
     expect(gotBackAfter(-40, 10)).toBe(0)
-    const other = { guest: "another", room: "room-2", amount: 90 }
+    const other = { guest: "another", room: "room-1", amount: 90 }
     const last = [...payments, { ...payments[0], amount: -40 }, other]
     expect(
       hudFor({ ...complaining, payments: last })?.told?.about.gotBack,
@@ -506,9 +506,9 @@ describe("a conversation", () => {
     expect(hudFor(state)?.told?.about.paid).toBe(0)
     const guest = "soaked-guest"
     const payments = [
-      { guest, room: "room-2", amount: 90 },
-      { guest: "another", room: "room-2", amount: 90 },
-      { guest, room: "room-1", amount: -40 },
+      { guest, room: "room-1", amount: 90 },
+      { guest: "another", room: "room-1", amount: 90 },
+      { guest, room: "room-3", amount: -40 },
     ]
     expect(hudFor({ ...state, payments })?.told?.about.paid).toBe(50)
     expect(hudFor({ ...state, payments }, "bob")?.told).toBeNull()
@@ -560,18 +560,18 @@ describe("an answer that a player gives", () => {
     line: "willWait",
     since: since + CONFIG.replySteps,
   } as const
-  const said = { choice: "offerRoom1", since } as const
+  const said = { choice: "offerRoom3", since } as const
   const state = gameWith(
     {
       ann: { place: BY_GUEST, talk, said },
       bob: { place: BY_GUEST },
-      cat: { place: IN_ROOM_2 },
+      cat: { place: IN_ROOM_1 },
     },
     { step: since + 1 },
   )
   const answer = {
     by: { kind: "player", id: "ann" },
-    choice: "offerRoom1",
+    choice: "offerRoom3",
     since,
     other: null,
   }
@@ -605,7 +605,7 @@ describe("an answer that a player gives", () => {
   })
 
   it("names the room it offers instead, and the money back", () => {
-    const back = { plan: "complain", room: "room-2", wrong: "floor" } as const
+    const back = { plan: "complain", room: "room-1", wrong: "floor" } as const
     const offered = gameWith(
       {
         ann: {
@@ -616,14 +616,14 @@ describe("an answer that a player gives", () => {
       },
       {
         guests: [{ ...guest, ...back }],
-        payments: [{ guest: guest.id, room: "room-2", amount: 90 }],
+        payments: [{ guest: guest.id, room: "room-1", amount: 90 }],
         step: since + 1,
       },
     )
     expect(hudFor(offered)?.saying).toContainEqual({
       ...answer,
       choice: "offerOther",
-      other: { room: "1", back: 40 },
+      other: { room: "2", back: 40 },
     })
   })
 
@@ -636,7 +636,7 @@ describe("an answer that a player gives", () => {
   })
 
   it("isn't said if it offers a room to a guest they no longer talk to", () => {
-    // Room 1 is ready, and nobody has it.
+    // Room 3 is ready, and nobody has it.
     const pat: Guest = { ...guest, id: "pat" }
     const later = { guest: "pat", line: "needsRoom", since: since + 2 } as const
     const other = gameWith(
@@ -648,8 +648,8 @@ describe("an answer that a player gives", () => {
         },
       },
       {
-        guests: [{ ...guest, plan: "complain", room: "room-2" }, pat],
-        payments: [{ guest: guest.id, room: "room-2", amount: 90 }],
+        guests: [{ ...guest, plan: "complain", room: "room-1" }, pat],
+        payments: [{ guest: guest.id, room: "room-1", amount: 90 }],
         step: since + 3,
       },
     )
@@ -801,7 +801,7 @@ it("shows who else in the room is away, but not in the opening scene", () => {
     ann: { place: BY_DOOR, away },
     bob: { place: IN_HALLWAY, away },
     cat: { place: IN_HALLWAY },
-    dan: { place: IN_ROOM_2, away },
+    dan: { place: IN_ROOM_1, away },
   }
   const bob = { kind: "player", id: "bob" }
   expect(hudFor(gameWith(players))!.away).toEqual([bob])
@@ -813,7 +813,7 @@ describe("the report", () => {
   const report = {
     earned: 50,
     stay: { stars: 4, reasons: [] },
-    undone: ["room-1", "room-2"],
+    undone: ["room-3", "room-1"],
   }
   it("is there for whoever has it open, with what is undone by its name and price", () => {
     const place = BY_GUEST
@@ -825,8 +825,8 @@ describe("the report", () => {
       report: {
         ...{ earned: 50, stay: report.stay },
         undone: [
-          { room: "1", isMaster: false, price: 50 },
-          { room: "2", isMaster: true, price: 90 },
+          { room: "3", isMaster: false, price: 50 },
+          { room: "1", isMaster: true, price: 90 },
         ],
       },
     })

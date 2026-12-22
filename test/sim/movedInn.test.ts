@@ -20,7 +20,7 @@ const MOVES = {
 
 /**
  * The guest, who asks Ann as she passes, is told there is no room, and she goes
- * to see room 2 all the same.
+ * to see room 1 all the same.
  */
 const playTurnedAway = (world: World) => {
   const story = new Story(["ann"], world)
@@ -30,7 +30,7 @@ const playTurnedAway = (world: World) => {
       yield* me.hear("needsRoom")
       yield* me.answer("noRoomTonight")
       yield* me.hearOut("turnedAway")
-      yield* me.goThroughDoorTo("room-2")
+      yield* me.goThroughDoorTo("room-1")
       yield* me.goThroughDoorTo("lobby")
     },
   })
@@ -38,7 +38,7 @@ const playTurnedAway = (world: World) => {
 }
 
 describe.each([
-  ["alone, with the guest moved from room 2 to room 1", playAlone],
+  ["alone, with the guest moved from room 1 to room 3", playAlone],
   ["with a friend, the same way", playTogether],
   ["alone, with the guest turned away", playTurnedAway],
 ])("the story played %s", (_, play) => {

@@ -8,11 +8,11 @@ import {
   gameWith,
   IN_HALLWAY,
   IN_MANAGER_ROOM,
-  IN_ROOM_2,
+  IN_ROOM_1,
 } from "../ui/inn"
 import { lyingOnly } from "../sim/lying"
 
-const IN_ROOM_1 = innWorld.guestRooms["room-1"].guestDestination
+const IN_ROOM_3 = innWorld.guestRooms["room-3"].guestDestination
 
 /** A game without a storm, as its thunder would be heard among the rest. */
 const STILL: Config = {
@@ -130,8 +130,8 @@ describe("the bell", () => {
     const apart = {
       ann: { place: IN_HALLWAY },
       meg: { place: IN_MANAGER_ROOM },
-      bob: { place: IN_ROOM_1 },
-      cid: { place: IN_ROOM_2 },
+      bob: { place: IN_ROOM_3 },
+      cid: { place: IN_ROOM_1 },
       dan: { place: innWorld.desk },
     }
     const states = [0, 1].map((step) => inScene(step, gameWith(apart)))
@@ -154,8 +154,8 @@ describe("picking something up", () => {
     const isThere = (id: string) => !gone.includes(id)
     return gameWith(
       {
-        ...{ ann: { place: IN_ROOM_2 }, bob: { place: IN_ROOM_1 } },
-        cat: { place: IN_ROOM_2 },
+        ...{ ann: { place: IN_ROOM_1 }, bob: { place: IN_ROOM_3 } },
+        cat: { place: IN_ROOM_1 },
       },
       {
         step,
@@ -193,12 +193,12 @@ describe("picking something up", () => {
 })
 
 describe("a door", () => {
-  const ROOM_2 = "hallway/room-2"
-  /** Ann is in the hallway, Bob in Room 1 and Meg in the manager's room. */
+  const ROOM_1 = "hallway/room-1"
+  /** Ann is in the hallway, Bob in Room 3 and Meg in the manager's room. */
   const when = (step: number, doors: Record<string, boolean> = {}) =>
     gameWith(
       {
-        ...{ ann: { place: IN_HALLWAY }, bob: { place: IN_ROOM_1 } },
+        ...{ ann: { place: IN_HALLWAY }, bob: { place: IN_ROOM_3 } },
         meg: { place: IN_MANAGER_ROOM },
       },
       { step, doors: { ...newGame.doors, ...doors } },
@@ -206,7 +206,7 @@ describe("a door", () => {
 
   it("creaks open and latches shut, for everyone in a room it is in", () => {
     const states = [
-      ...[when(1), when(2, { [ROOM_2]: true }), when(3, { [ROOM_2]: true })],
+      ...[when(1), when(2, { [ROOM_1]: true }), when(3, { [ROOM_1]: true })],
       when(4),
     ]
     expect(heardBy("ann", states)).toEqual([[], ["creak"], [], ["latch"]])
@@ -215,16 +215,16 @@ describe("a door", () => {
   })
 
   it("is heard in a room one sees through an open door", () => {
-    const open = { "hallway/room-1": true }
-    const states = [when(1, open), when(2, { ...open, [ROOM_2]: true })]
+    const open = { "hallway/room-3": true }
+    const states = [when(1, open), when(2, { ...open, [ROOM_1]: true })]
     expect(heardBy("bob", states)).toEqual([[], ["creak"]])
   })
 
   it("is heard from as near as this, through a wall", () => {
     const door = "lobby/manager-room"
     const states = [when(1), when(2, { [door]: true })]
-    // In Room 2, by its right wall, the manager's room's left
-    const near = gameWith({ dan: { place: inRoomAt("room-2", 15.5, 11.5) } })
+    // In Room 1, by its right wall, the manager's room's left
+    const near = gameWith({ dan: { place: inRoomAt("room-1", 15.5, 11.5) } })
     const nearBy = states.map((state) => ({ ...state, players: near.players }))
     expect(heardBy("dan", nearBy)).toEqual([[], ["creak"]])
     expect(heardBy("ann", states).flat()).toEqual([])
@@ -271,7 +271,7 @@ describe("thunder", () => {
   })
 
   it("is heard in every room", () => {
-    const apart = { ann: { place: IN_HALLWAY }, bob: { place: IN_ROOM_1 } }
+    const apart = { ann: { place: IN_HALLWAY }, bob: { place: IN_ROOM_3 } }
     const states = [111, 112].map((step) => gameWith(apart, { step }))
     for (const id of ["ann", "bob"]) {
       expect(heardBy(id, states, { config })).toEqual([[], ["thunderclap"]])

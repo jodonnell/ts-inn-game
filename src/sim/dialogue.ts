@@ -28,7 +28,7 @@ export type LineId =
 
 /** Something a player can answer. */
 export type ChoiceId =
-  | "offerRoom1"
+  | "offerRoom3"
   | "offerMaster"
   | "letThemChoose"
   | "noRoomTonight"
@@ -64,11 +64,11 @@ export type Line = Readonly<{
 }>
 
 /** The guest room that is called so, by the name of its map. */
-export const MASTER_BEDROOM = "room-2"
+export const MASTER_BEDROOM = "room-1"
 
 const NEEDS_ROOM: Line = {
   choices: [
-    { id: "offerRoom1", next: "willWait" },
+    { id: "offerRoom3", next: "willWait" },
     { id: "offerMaster", next: "willWaitLonger" },
     { id: "letThemChoose", next: "choosesMaster" },
     { id: "noRoomTonight", next: "turnedAway" },

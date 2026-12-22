@@ -20,9 +20,9 @@ const playAll = () => {
     *ann(me) {
       yield* me.meetTheGuest()
       yield* me.hear("needsRoom")
-      yield* me.answer("offerRoom1")
+      yield* me.answer("offerRoom3")
       yield* me.hearOut("willWait")
-      yield* me.goAndTap(hookOf("room-2"))
+      yield* me.goAndTap(hookOf("room-1"))
       yield* me.meetTheGuest()
       yield* me.hearOut("assigned")
       yield* me.waitUntil("they complain", ({ guests }) =>
@@ -35,11 +35,11 @@ const playAll = () => {
       yield* me.cleanAllMud()
     },
     *bob(me) {
-      yield* me.goThroughDoorTo("room-2")
+      yield* me.goThroughDoorTo("room-1")
       yield* me.goAndTap(someLitter)
       yield* me.goTo(theBed)
       yield* me.holdUntil("a bit is done", ({ fixtures }) => {
-        return fixtures["bed-2"].work > 20
+        return fixtures["bed-1"].work > 20
       })
       yield* me.goTo(doorTo("hallway"))
       for (const away of ["briefly", "forGood"] as const)
@@ -78,5 +78,5 @@ it("has a new version whenever the game isn't the same any more", () => {
     { version: VERSION, game },
     "Two windows with and without this change can't play together. Raise " +
       "VERSION in src/net/hello.ts, and put both here",
-  ).toEqual({ version: 22, game: "2462c08c9822" })
+  ).toEqual({ version: 23, game: "a7be169c3eb7" })
 })

@@ -15,7 +15,7 @@ import {
 } from "./helpers/innView"
 import { differenceOf } from "./helpers/newGame"
 
-const room = "room-1"
+const room = "room-3"
 const place = innWorld.guestRooms[room].guestDestination
 
 // The one test of everything at once

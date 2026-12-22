@@ -61,14 +61,14 @@ test("walks up the screen and opens a door with E", async ({ page }) => {
 
   // They may have gone past the door by now. Up to it first, as the closet's
   // door on the way says the same.
-  await walkUpTo(page, doorOf("room-1"), "Open the door")
+  await walkUpTo(page, doorOf("room-3"), "Open the door")
   await page.keyboard.press("e")
   await expect
-    .poll(async () => (await getState(page)).doors["hallway/room-1"])
+    .poll(async () => (await getState(page)).doors["hallway/room-3"])
     .toBe(true)
   await expect(page.getByText("Close the door")).toBeVisible()
   // And then they can walk in.
-  await goIntoRoom(page, "room-1")
+  await goIntoRoom(page, "room-3")
 })
 
 test.describe("in real time", () => {
@@ -79,8 +79,8 @@ test.describe("in real time", () => {
     // People breathe, blink and look round otherwise.
     await page.emulateMedia({ reducedMotion: "reduce" })
     // By the one at the far end, where the view stops going along with them
-    await startAt(page, doorOf("room-3"))
-    await walkUpTo(page, doorOf("room-3"), "Open the door")
+    await startAt(page, doorOf("room-5"))
+    await walkUpTo(page, doorOf("room-5"), "Open the door")
     // Only the inn: the clock over it goes on by itself.
     await page.addStyleTag({ content: ".ui { display: none }" })
 
@@ -108,7 +108,7 @@ test.describe("in real time", () => {
     expect(walked).toBeLessThan(0.15)
 
     // They may have gone past the door by now.
-    await goIntoRoom(page, "room-3")
+    await goIntoRoom(page, "room-5")
     expect(differenceOf(hallway, await getPicture(page))).toBeGreaterThan(0.3)
   })
 })
@@ -141,12 +141,12 @@ test("shows no words for what E does, only a light, and tells screen readers", a
 
   // Nor is there any on the answers of a conversation, and nothing ends it.
   await page.keyboard.press("e")
-  await expect(marked(page)).toHaveAccessibleName("Room 1 is ready now. 50.", {
+  await expect(marked(page)).toHaveAccessibleName("Room 3 is ready now. 50.", {
     timeout: ASKED_MS,
   })
   await expect(saysOnlyE).toHaveCount(0)
   await page.keyboard.press("e")
-  await answers(page, "Room 1 is ready now. 50.")
+  await answers(page, "Room 3 is ready now. 50.")
   await expect(page.getByRole("button")).toHaveCount(0)
   await expect(saysOnlyE).toHaveCount(0)
 })
@@ -212,14 +212,14 @@ test("greets the guest and gives them a key, by keyboard", async ({ page }) => {
   await page.setViewportSize({ width: 960, height: 540 })
   await greetGuest(page)
   // The E that opened it has picked nothing.
-  await expect(marked(page)).toContainText("Room 1 is ready now. 50.")
+  await expect(marked(page)).toContainText("Room 3 is ready now. 50.")
 
   await page.keyboard.press("ArrowDown")
   await expect(marked(page)).toHaveAccessibleName(
     "The master bedroom, if you can wait. 90.",
   )
   await page.keyboard.press("ArrowUp")
-  await expect(marked(page)).toHaveAccessibleName("Room 1 is ready now. 50.")
+  await expect(marked(page)).toHaveAccessibleName("Room 3 is ready now. 50.")
 
   const other = page.locator("button[aria-current=false]").first()
   // With the colours of the system, as in Windows High Contrast
@@ -231,7 +231,7 @@ test("greets the guest and gives them a key, by keyboard", async ({ page }) => {
 
   await page.keyboard.press("e")
   await says(page, "willWait")
-  await answers(page, "Room 1 is ready now. 50.")
+  await answers(page, "Room 3 is ready now. 50.")
   // With no answers to it, nothing is by the player's head.
   await expect(page.getByRole("heading")).toBeHidden()
   expect((await getState(page)).guests[0].plan).toBe("wait")
@@ -244,16 +244,16 @@ test("greets the guest and gives them a key, by keyboard", async ({ page }) => {
   await expect(page.getByRole("heading")).toBeHidden()
   expect((await getState(page)).players[0].talk).toBeUndefined()
 
-  await walkTo(page, hookOf("room-1"), "Take the Room 1 key")
-  await expect(page.getByText("Take the Room 1 key")).toBeVisible()
+  await walkTo(page, hookOf("room-3"), "Take the Room 3 key")
+  await expect(page.getByText("Take the Room 3 key")).toBeVisible()
   await page.keyboard.press("e")
-  await expect(page.getByText("Put back the Room 1 key")).toBeVisible()
-  await walkTo(page, innWorld.desk, "Give the Room 1 key")
-  await expect(page.getByText("Give the Room 1 key")).toBeVisible()
+  await expect(page.getByText("Put back the Room 3 key")).toBeVisible()
+  await walkTo(page, innWorld.desk, "Give the Room 3 key")
+  await expect(page.getByText("Give the Room 3 key")).toBeVisible()
   await page.keyboard.press("e")
   await says(page, "assigned", 50)
   const { keys, payments } = await getState(page)
-  expect(keys["room-1"]).toEqual({ kind: "guest", id: "soaked-guest" })
+  expect(keys["room-3"]).toEqual({ kind: "guest", id: "soaked-guest" })
   expect(payments).toHaveLength(1)
   await hearOut(page)
 })
@@ -262,7 +262,7 @@ test("picks the marked choice with Tab, Down and Enter", async ({ page }) => {
   await greetGuest(page)
   await page.keyboard.press("Tab")
   await expect(marked(page)).toBeFocused()
-  await expect(marked(page)).toContainText("Room 1 is ready now. 50.")
+  await expect(marked(page)).toContainText("Room 3 is ready now. 50.")
   await page.keyboard.press("ArrowDown")
   await page.keyboard.press("ArrowDown")
   await expect(marked(page)).toHaveAccessibleName("You can choose.")
@@ -292,7 +292,7 @@ test("turns the guest away with the mouse, leaving nothing in focus", async ({
   await expect(no).toBeVisible()
   expect(await no.boundingBox()).toEqual({ x, y, width, height })
   await page.waitForTimeout(300)
-  await expect(marked(page)).toContainText("Room 1 is ready now. 50.")
+  await expect(marked(page)).toContainText("Room 3 is ready now. 50.")
   await page.mouse.move(middle.x + 4, middle.y + 1)
   await expect(marked(page)).toContainText("I'm sorry")
   await no.click()
@@ -377,7 +377,7 @@ test.describe("in real time", () => {
       (await soundsStarted(page)).filter((each) => each !== VOICE)
     await expect.poll(unvoiced).toEqual([CREAK])
     expect(await soundsStarted(page)).toContain(VOICE)
-    await goIntoRoom(page, "room-2")
+    await goIntoRoom(page, "room-1")
     await expect.poll(unvoiced).toEqual([CREAK, CREAK])
     // Nothing in there makes a sound by itself.
     const heard = await soundsStarted(page)
@@ -394,19 +394,19 @@ test("carries a bag out of the front door, and throws it in the big bin in the s
   await page.setViewportSize({ width: 640, height: 360 })
   // The guest has been told to wait, and so doesn't stop them on the way.
   const { guests } = createGame(innWorld, { seed: 1, players: ["p1"] })
-  await startAt(page, frontOf("room-2", "hallway"), {
+  await startAt(page, frontOf("room-1", "hallway"), {
     guests: guests.map((guest) => ({ ...guest, waited: 0, answer: "told" })),
   })
-  // Room 2's bin has something in it from the start. Beside its lower end, as
+  // Room 1's bin has something in it from the start. Beside its lower end, as
   // the tray is in reach of its upper one.
-  const bin = innWorld.rooms["room-2"].bin!
+  const bin = innWorld.rooms["room-1"].bin!
   const byBin = { x: bin.x - CONFIG.reach / 2, y: bin.y + 0.9 * bin.height }
   await walkUpTo(page, byBin, "Take out the bag")
   await page.keyboard.press("e")
   const bags = async () => Object.values((await getState(page)).bags)
   await expect.poll(bags).toEqual([{ kind: "carried", by: "p1" }])
 
-  await goThrough(page, "room-2", "hallway")
+  await goThrough(page, "room-1", "hallway")
   await goThrough(page, "hallway", "lobby")
   await goThrough(page, "lobby", "street")
   const bigBin = innWorld.rooms.street.dumpster!

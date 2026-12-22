@@ -5,7 +5,7 @@ import { createGame, type GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { frozenTick } from "./frozen"
 
-const { hallwayEntrance, guestDestination } = innWorld.guestRooms["room-2"]
+const { hallwayEntrance, guestDestination } = innWorld.guestRooms["room-1"]
 
 const alone = createGame(innWorld, { seed: 7, players: ["ann"] })
 

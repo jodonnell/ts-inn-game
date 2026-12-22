@@ -394,8 +394,8 @@ describe("the answers when the inn opens", () => {
   it.each<[string, Place, string | null, string | null]>([
     ["the first start", innWorld.playerStarts[0], null, null],
     ["the second start", innWorld.playerStarts[1], null, null],
+    ["room 3's door", markerPlace("hallway", "room-3-door"), "room-3", null],
     ["room 1's door", markerPlace("hallway", "room-1-door"), "room-1", null],
-    ["room 2's door", markerPlace("hallway", "room-2-door"), "room-2", null],
     [
       "the manager's door",
       inRoom("lobby", { x: 3 * 3200, y: 4.6 * 3200 }),
@@ -439,13 +439,13 @@ describe("the answers when the inn opens", () => {
       null,
       null,
     ],
+    ["inside room 3", markerPlace("room-3", "entrance"), "hallway", null],
     ["inside room 1", markerPlace("room-1", "entrance"), "hallway", null],
-    ["inside room 2", markerPlace("room-2", "entrance"), "hallway", null],
-    ["bed 1", inRoom("room-1", { x: 44800, y: 30400 }), null, null],
+    ["bed 3", inRoom("room-3", { x: 44800, y: 30400 }), null, null],
     [
-      "bed 2, which is unmade, with a pillow beside it",
-      inRoom("room-2", { x: 41000, y: 30400 }),
-      ...(["pillow-1", "bed-2"] as const),
+      "bed 1, which is unmade, with a pillow beside it",
+      inRoom("room-1", { x: 41000, y: 30400 }),
+      ...(["pillow-1", "bed-1"] as const),
     ],
   ])("at %s", (_, place, tapping, fixture) => {
     const { tap, hold } = answersIn(
@@ -463,16 +463,16 @@ describe("the answers when the inn opens", () => {
   })
 })
 
-it("works on the unmade bed from all around it in room 2", () => {
-  const held = areasOf(innWorld.rooms["room-2"], (x, y) => {
-    const place = inRoom("room-2", { x, y })
+it("works on the unmade bed from all around it in room 1", () => {
+  const held = areasOf(innWorld.rooms["room-1"], (x, y) => {
+    const place = inRoom("room-1", { x, y })
     // Its right and bottom edges are in no room.
-    if (findRoom(innWorld, place) !== "room-2") return null
+    if (findRoom(innWorld, place) !== "room-1") return null
     const state = gameOf(innWorld, { ann: place })
     return answersIn(innWorld, state).ann.hold?.id ?? null
   })
   expect(held).toEqual({
-    "bed-2": [
+    "bed-1": [
       "y 192-192: x 416-480",
       "y 200-200: x 400-496",
       "y 208-216: x 392-504",

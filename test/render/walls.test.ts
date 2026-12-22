@@ -14,7 +14,7 @@ import {
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 
-const { hallway, "room-1": bedroom } = innWorld.rooms
+const { hallway, "room-3": bedroom } = innWorld.rooms
 const rooms = Object.entries(innWorld.rooms)
 /** The hallway's corner in the inn, in tiles. */
 const hall = {
@@ -127,8 +127,8 @@ describe("a door in a side wall", () => {
   const zone = (x: number) => ({
     ...{ x: hallway.x + x * unitsPerTile, y: hallway.y + 7 * unitsPerTile },
     ...{ width: unitsPerTile, height: 2 * unitsPerTile },
-    to: { room: "room-1", marker: "entrance" },
-    id: "hallway/room-1",
+    to: { room: "room-3", marker: "entrance" },
+    id: "hallway/room-3",
   })
   const half = DOOR.width / 2 + DOOR.frame
 
@@ -177,8 +177,8 @@ describe("a door in a front wall", () => {
         ...{ width: 2 * unitsPerTile, height: unitsPerTile },
         ...{
           facing: "north" as const,
-          to: { room: "room-1", marker: "entrance" },
-          id: "hallway/room-1",
+          to: { room: "room-3", marker: "entrance" },
+          id: "hallway/room-3",
         },
       },
     ],
@@ -297,17 +297,17 @@ describe("the wall between two rooms that a door joins", () => {
         drawnThrough(map, id).own.thick[id].map(({ height }) => height),
       ),
     ]
-    expect(heights("room-1", "hallway/room-1")).toEqual([LOW_WALL_HEIGHT])
-    expect(heights("hallway", "hallway/room-1")).toContain(WALL_HEIGHT)
+    expect(heights("room-3", "hallway/room-3")).toEqual([LOW_WALL_HEIGHT])
+    expect(heights("hallway", "hallway/room-3")).toContain(WALL_HEIGHT)
     expect(heights("hallway", "hallway/lobby")).toEqual([LOW_WALL_HEIGHT])
     expect(heights("lobby", "hallway/lobby")).toContain(WALL_HEIGHT)
   })
 
   it("has a doorway through it as tall as the door, under a lintel", () => {
-    const { own } = drawnThrough("hallway", "hallway/room-1")
-    const door = hallway.doors.find(({ id }) => id === "hallway/room-1")!
+    const { own } = drawnThrough("hallway", "hallway/room-3")
+    const door = hallway.doors.find(({ id }) => id === "hallway/room-3")!
     const middle = (door.x + door.width / 2) / CONFIG.unitsPerTile
-    const over = own.thick["hallway/room-1"].filter(
+    const over = own.thick["hallway/room-3"].filter(
       ({ area }) => area.x < middle && area.x + area.width > middle,
     )
     expect(over).toHaveLength(1)

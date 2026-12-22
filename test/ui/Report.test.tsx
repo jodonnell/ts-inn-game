@@ -29,7 +29,7 @@ beforeEach(() => {
 })
 
 const REPORT: Report = {
-  ...{ earned: 50, undone: ["room-2"] },
+  ...{ earned: 50, undone: ["room-1"] },
   stay: { stars: 2, reasons: ["both", "longWait"] },
 }
 /** Ann has it open, or has closed it. */

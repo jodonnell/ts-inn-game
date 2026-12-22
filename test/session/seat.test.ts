@@ -29,8 +29,8 @@ const east = { moveX: 1 } as const
 const press = { interactPressed: true, interactHeld: true } as const
 const hold = { interactHeld: true } as const
 const used = { input: 0, ahead: 0 }
-/** The door of room 1, that both players start at. */
-const isOpen = ({ doors }: GameState) => doors["hallway/room-1"]
+/** The door of room 3, that both players start at. */
+const isOpen = ({ doors }: GameState) => doors["hallway/room-3"]
 
 let channels: ReturnType<typeof createFakeChannels>
 let windows: { stop: () => void }[]
@@ -247,7 +247,7 @@ describe("two windows", () => {
   it("can be in different rooms", async () => {
     const { one, two } = await openBoth()
     // p2 opens the door and goes in.
-    two.follow((me) => me.goThroughDoorTo("room-1"))
+    two.follow((me) => me.goThroughDoorTo("room-3"))
     playOut(one, two)
     play(2, one, two)
     for (const each of [one, two]) {
@@ -255,7 +255,7 @@ describe("two windows", () => {
         "hallway",
       )
       expect(roomAt(innWorld, playerIn(each.state(), "p2").place)).toBe(
-        "room-1",
+        "room-3",
       )
     }
   })
@@ -266,12 +266,12 @@ describe("two windows", () => {
     // the hallway, through the doors on the way, and up to the rack.
     one.follow(function* (me) {
       yield* me.meetTheGuest()
-      yield* me.answer("offerRoom1")
+      yield* me.answer("offerRoom3")
       yield* me.hearOut("willWait")
     })
     playOut(one, two)
     for (const each of [one, two])
-      each.follow((me) => me.goTo(hookOf("room-1")))
+      each.follow((me) => me.goTo(hookOf("room-3")))
     playOut(one, two)
     const carrying = () =>
       Object.values(one.state().keys).filter((holder) => holder !== "rack")
@@ -286,13 +286,13 @@ describe("two windows", () => {
     // The first to reach for it has it. The other's press reaches the host a
     // step later, and takes another key in reach, as the rack is close.
     const { keys } = one.state()
-    expect(keys["room-1"]).toEqual({ kind: "player", id: "p1" })
+    expect(keys["room-3"]).toEqual({ kind: "player", id: "p1" })
     const ofTwo = Object.keys(innWorld.guestRooms).filter((room) => {
       const holder = keys[room]
       return holder !== "rack" && holder.id === "p2"
     })
     expect(ofTwo).toHaveLength(1)
-    expect(ofTwo[0]).not.toBe("room-1")
+    expect(ofTwo[0]).not.toBe("room-3")
     expect(two.state().keys).toEqual(keys)
   })
 
@@ -329,13 +329,13 @@ it("goes on with a job in window 2 through a stall of half a second", async () =
   const { one, two } = await openBoth()
   const times = (count: number, what: Partial<PlayerInput>) =>
     Array<Partial<PlayerInput>>(count).fill(what)
-  // Along the hallway, through the door of room 2 and up to the bed
+  // Along the hallway, through the door of room 1 and up to the bed
   const northEast = { ...east, moveY: -1 } as const
   two.do([...times(85, east), press, {}, ...times(19, { moveY: -1 })])
   play(107, one, two)
   two.do([...times(35, northEast), press], hold)
   play(42, one, two)
-  const worked = () => one.state().fixtures["bed-2"].work
+  const worked = () => one.state().fixtures["bed-1"].work
   const before = worked()
   play(10, one)
   expect(worked()).toBe(before + 10)

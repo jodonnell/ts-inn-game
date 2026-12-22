@@ -8,18 +8,18 @@ import { innWorld } from "@/src/sim/rooms"
 import { roomAt, type Place } from "@/src/sim/world"
 import { gameWith } from "../ui/inn"
 
-const room = "room-1"
+const room = "room-3"
 const { guestDestination, hallwayEntrance, interiorEntrance } =
   innWorld.guestRooms[room]
 const door = innWorld.rooms.hallway.doors.find(({ to }) => to.room === room)!
 
-/** Settled in to room 1, at where a guest goes in it. */
+/** Settled in to room 3, at where a guest goes in it. */
 const guest: Guest = {
   ...gameWith({}).guests[0],
   ...{ plan: "stay", room, place: guestDestination, waited: 0 },
 }
 
-/** Ann at a place, with the door of room 1 open, and the guest. */
+/** Ann at a place, with the door of room 3 open, and the guest. */
 const gameFrom = (ann: Place, changes: Partial<Guest> = {}): GameState => {
   const state = gameWith(
     { ann: { place: ann } },
@@ -28,7 +28,7 @@ const gameFrom = (ann: Place, changes: Partial<Guest> = {}): GameState => {
   return { ...state, doors: { ...state.doors, [door.id]: true } }
 }
 
-/** Ann walks from the hallway into room 1. The game as she is just in. */
+/** Ann walks from the hallway into room 3. The game as she is just in. */
 const walkedIn = (changes: Partial<Guest> = {}) => {
   const moveY = Math.sign(interiorEntrance.y - hallwayEntrance.y) as -1 | 1
   const input = { ...NO_INPUT, moveY }

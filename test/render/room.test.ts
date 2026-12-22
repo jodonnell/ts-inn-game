@@ -63,14 +63,14 @@ const spotsIn = (areas: readonly Rect[]) =>
 
 describe("a room", () => {
   it("has a floor, with the furniture standing on it", () => {
-    const room = build("room-1")
-    const { markers, furniture } = innWorld.rooms["room-1"]
+    const room = build("room-3")
+    const { markers, furniture } = innWorld.rooms["room-3"]
     const middleOfThe = (kind: string) =>
       middleOf(furniture.find((piece) => piece.kind === kind)!)
     expect(seenAt(room, toSpace(markers["guest-spot"]))).toBe("floor")
     expect(seenAt(room, toSpace(middleOfThe("wardrobe"), 1))).toBe("furniture")
-    const bathroom = build("room-1-bathroom")
-    const toilet = innWorld.rooms["room-1-bathroom"].furniture.find(
+    const bathroom = build("room-3-bathroom")
+    const toilet = innWorld.rooms["room-3-bathroom"].furniture.find(
       ({ kind }) => kind === "toilet",
     )!
     expect(seenAt(bathroom, toSpace(middleOf(toilet), 0.4))).toBe("furniture")
@@ -129,8 +129,8 @@ describe("a room", () => {
       "hallway",
       "manager-room",
       "room-1",
-      "room-2",
       "room-3",
+      "room-5",
       "street",
     ])
   })
@@ -214,10 +214,10 @@ describe("a room", () => {
     }
   })
 
-  /** The leaf of the hallway's door to room 1. */
+  /** The leaf of the hallway's door to room 3. */
   const leafOfHallway = () =>
     build("hallway")
-      .getObjectByName("door hallway/room-1")!
+      .getObjectByName("door hallway/room-3")!
       .getObjectByName("leaf") as Mesh
 
   it("has brass on its doors, which shines more than their varnish", () => {
@@ -250,7 +250,7 @@ describe("a room", () => {
 
   it.each([
     ["hallway", "stripes"],
-    ["room-1", "sprigs"],
+    ["room-3", "sprigs"],
   ] as const)(
     "has paper on the walls of %s, with a soft sheen",
     (map, paper) => {
@@ -280,12 +280,12 @@ describe("a room", () => {
       mainColorOf("lobby", "walls", "stripes"),
       mainColorOf("lobby", "walls", "plain"),
       mainColorOf("lobby", "floor", "parquet"),
-      mainColorOf("room-1", "floor", "parquet"),
+      mainColorOf("room-3", "floor", "parquet"),
       mainColorOf("hallway", "walls", "stripes"),
-      mainColorOf("room-1", "walls", "sprigs"),
+      mainColorOf("room-3", "walls", "sprigs"),
       mainColorOf("manager-room", "walls", "sprigs"),
       mainColorOf("hallway", "walls", "plain"),
-      mainColorOf("room-1", "walls", "plain"),
+      mainColorOf("room-3", "walls", "plain"),
       mainColorOf("manager-room", "walls", "plain"),
       mainColorOf("hallway", "floor", "boards"),
       mainColorOf("manager-room", "floor", "boards"),
@@ -342,7 +342,7 @@ describe("a room", () => {
   })
 
   it("has glazed tiles on the walls of its bathroom", () => {
-    expect(glossOf("room-1-bathroom", "glazed")).toBeGreaterThanOrEqual(1)
+    expect(glossOf("room-3-bathroom", "glazed")).toBeGreaterThanOrEqual(1)
   })
 
   it.each(rooms)("has a threshold at every door of %s", (map) => {
@@ -370,12 +370,12 @@ describe("a room", () => {
     const inHallway = (spot: SpacePoint) => inRoomSpace("hallway", spot)
     expect(seenAt(hallway, inHallway({ x: 10.1, y: 1.8, z: 6 }))).toBe("walls")
     expect(seenAt(hallway, inHallway({ x: 1, y: 1.8, z: 8 }))).toBe("walls")
-    const bedroom = build("room-1")
-    const inBedroom = (spot: SpacePoint) => inRoomSpace("room-1", spot)
+    const bedroom = build("room-3")
+    const inBedroom = (spot: SpacePoint) => inRoomSpace("room-3", spot)
     expect(seenAt(bedroom, inBedroom({ x: 15.6, y: 1.8, z: 7 }))).toBe("walls")
-    const bathroom = build("room-1-bathroom")
+    const bathroom = build("room-3-bathroom")
     const inBathroom = (spot: SpacePoint) =>
-      inRoomSpace("room-1-bathroom", spot)
+      inRoomSpace("room-3-bathroom", spot)
     expect(seenAt(bathroom, inBathroom({ x: 3.5, y: 1.8, z: 8 }))).toBe("walls")
     expect(seenAt(bathroom, inBathroom({ x: 1, y: 1.8, z: 10 }))).toBe("walls")
   })
@@ -451,8 +451,8 @@ describe("a room", () => {
         `${x}, ${z}`,
       ).toBe("walls")
     }
-    const bedroom = build("room-1")
-    const inBedroom = (spot: SpacePoint) => inRoomSpace("room-1", spot)
+    const bedroom = build("room-3")
+    const inBedroom = (spot: SpacePoint) => inRoomSpace("room-3", spot)
     expect(seenAt(bedroom, inBedroom({ x: 17.2, y: 0.4, z: 15.2 }))).toBe(
       "walls",
     )
@@ -507,8 +507,8 @@ describe("a room with a door in its front wall", () => {
         ...{ width: 2 * unitsPerTile, height: unitsPerTile },
         ...{
           facing: "north" as const,
-          to: { room: "room-1", marker: "entrance" },
-          id: "hallway/room-1",
+          to: { room: "room-3", marker: "entrance" },
+          id: "hallway/room-3",
         },
       },
     ],
@@ -573,8 +573,8 @@ describe("a room with doors in its side walls", () => {
     ...inRoom("hallway", { x: x * unitsPerTile, y: 7 * unitsPerTile }),
     ...{ width: unitsPerTile, height: 2 * unitsPerTile },
   })
-  const to = { room: "room-1", marker: "entrance" }
-  const id = "hallway/room-1"
+  const to = { room: "room-3", marker: "entrance" }
+  const id = "hallway/room-3"
   /** Where the right wall is, in tiles from the hallway's corner. */
   const end = hallway.width / unitsPerTile - 1
   const both: RoomMap = {

@@ -164,7 +164,7 @@ describe("the view of a player", () => {
   ])(
     "shows every bedroom whole in a %s window, without moving",
     (_, window) => {
-      for (const map of ["room-1", "room-2", "manager-room"]) {
+      for (const map of ["room-3", "room-1", "manager-room"]) {
         const { floors, markers } = innWorld.rooms[map]
         const [first, ...others] = Object.values(markers).map((marker) =>
           viewFrom(innWorld, marker, window),
@@ -283,21 +283,21 @@ describe("the view of a player", () => {
 describe("the camera going into another room", () => {
   const window = { width: 1200, height: 750 }
   const hall = inRoom("hallway", { x: tiles(15), y: tiles(8) })
-  const room1 = inRoom("room-1", { x: tiles(9), y: tiles(10) })
-  const [inHall, inRoom1] = [hall, room1].map((place) =>
+  const room3 = inRoom("room-3", { x: tiles(9), y: tiles(10) })
+  const [inHall, inRoom3] = [hall, room3].map((place) =>
     viewFrom(innWorld, place, window),
   )
 
   it("glides there over half a second, easing in and out", () => {
     const glide = createGlide()
     expect(glide(inHall, "hallway", 10)).toEqual(inHall)
-    expect(glide(inRoom1, "room-1", 10).centre).toEqual(inHall.centre)
-    const early = glide(inRoom1, "room-1", 10.05).centre
-    const half = glide(inRoom1, "room-1", 10 + GLIDE_SECONDS / 2).centre
-    const way = inRoom1.centre.x - inHall.centre.x
+    expect(glide(inRoom3, "room-3", 10).centre).toEqual(inHall.centre)
+    const early = glide(inRoom3, "room-3", 10.05).centre
+    const half = glide(inRoom3, "room-3", 10 + GLIDE_SECONDS / 2).centre
+    const way = inRoom3.centre.x - inHall.centre.x
     expect((early.x - inHall.centre.x) / way).toBeLessThan(0.1)
     expect((half.x - inHall.centre.x) / way).toBeCloseTo(0.5)
-    expect(glide(inRoom1, "room-1", 10 + GLIDE_SECONDS)).toEqual(inRoom1)
+    expect(glide(inRoom3, "room-3", 10 + GLIDE_SECONDS)).toEqual(inRoom3)
   })
 
   it("follows the player in a room at once", () => {
@@ -310,8 +310,8 @@ describe("the camera going into another room", () => {
   it("goes on from where it is if they turn back halfway", () => {
     const glide = createGlide()
     glide(inHall, "hallway", 10)
-    glide(inRoom1, "room-1", 10)
-    const half = glide(inRoom1, "room-1", 10 + GLIDE_SECONDS / 2).centre
+    glide(inRoom3, "room-3", 10)
+    const half = glide(inRoom3, "room-3", 10 + GLIDE_SECONDS / 2).centre
     expect(glide(inHall, "hallway", 10 + GLIDE_SECONDS / 2).centre).toEqual(
       half,
     )
@@ -329,7 +329,7 @@ describe("the camera going into another room", () => {
       const glide = createGlide()
       glide(before, "hallway", 10)
       glide(inHall, "hallway", 10 + frame)
-      const { centre } = glide(inRoom1, "room-1", 10 + 2 * frame)
+      const { centre } = glide(inRoom3, "room-3", 10 + 2 * frame)
       return centre.x - inHall.centre.x
     }
     const pace = inHall.centre.x - beside.centre.x
@@ -342,6 +342,6 @@ describe("the camera going into another room", () => {
   it("cuts with reduced motion", () => {
     const glide = createGlide()
     glide(inHall, "hallway", 10)
-    expect(glide(inRoom1, "room-1", 10, true)).toEqual(inRoom1)
+    expect(glide(inRoom3, "room-3", 10, true)).toEqual(inRoom3)
   })
 })

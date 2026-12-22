@@ -37,8 +37,8 @@ const bare = buildWorld({
       floors: [{ ...box(1, 6, 24, 4), kind: "hallway" }],
       ...{ windows: [], lamps: [], doors: [], fixtures: [], litter: [] },
       markers: {
-        "room-1-door": { x: 4, y: 8 },
-        "room-2-door": { x: 12, y: 8 },
+        "room-3-door": { x: 4, y: 8 },
+        "room-1-door": { x: 12, y: 8 },
         desk: { x: 17, y: 8 },
         "manager-room-door": { x: 20, y: 8 },
       },
@@ -73,10 +73,10 @@ const asThen = (room: RoomMap): RoomMap =>
     ...room,
     doors: room.doors.filter(({ to }) => to.room === "hallway"),
   })
-const bedroom = asThen(innWorld.rooms["room-1"])
-const messyRoom = asThen(innWorld.rooms["room-2"])
+const bedroom = asThen(innWorld.rooms["room-3"])
+const messyRoom = asThen(innWorld.rooms["room-1"])
 const manager = innWorld.rooms["manager-room"]
-const { "room-1": one, "room-2": two } = innWorld.guestRooms
+const { "room-3": one, "room-1": two } = innWorld.guestRooms
 
 const roomWith = (room: typeof one, door: string, hook: number) => ({
   ...room,
@@ -90,12 +90,12 @@ const roomWith = (room: typeof one, door: string, hook: number) => ({
 
 export const innBefore: World = {
   rooms: {
-    ...{ "room-1": bedroom, "room-2": messyRoom },
+    ...{ "room-3": bedroom, "room-1": messyRoom },
     hallway: {
       ...hallway,
       doors: [
-        doorAt(3, "room-1"),
-        doorAt(11, "room-2"),
+        doorAt(3, "room-3"),
+        doorAt(11, "room-1"),
         doorAt(19, "manager-room"),
       ],
     },
@@ -111,7 +111,7 @@ export const innBefore: World = {
   playerStarts: innWorld.playerStarts,
   desk: bare.desk,
   guestRooms: {
-    "room-1": roomWith(one, "room-1-door", 17),
-    "room-2": roomWith(two, "room-2-door", 18.25),
+    "room-3": roomWith(one, "room-3-door", 17),
+    "room-1": roomWith(two, "room-1-door", 18.25),
   },
 }

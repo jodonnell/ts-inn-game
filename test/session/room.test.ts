@@ -281,7 +281,7 @@ describe("which game it is", () => {
     const state = {
       ...{ ...begun, step: 900, playFrom: 390 },
       players: [begun.players[0], { ...begun.players[1], away: true as const }],
-      keys: { ...begun.keys, "room-1": { kind: "player", id: "p2" } as const },
+      keys: { ...begun.keys, "room-3": { kind: "player", id: "p2" } as const },
     }
     const from = { state, game: createToken() }
     const host = openHost("Ana", ["ABC234"], from)

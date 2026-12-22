@@ -108,35 +108,35 @@ const into = (map: string): Target => ({
 export const theBed: Target = {
   name: "the unmade bed",
   isIt: ({ hold }) => hold?.type === "bed",
-  maps: () => ["room-2"],
+  maps: () => ["room-1"],
 }
 
-/** One of the things on the floor of room 2. */
+/** One of the things on the floor of room 1. */
 export const thing = (id: string): Target => ({
   name: id,
   isIt: ({ tap }) => tap?.kind === "pickUp" && tap.id === id,
-  maps: () => ["room-2"],
+  maps: () => ["room-1"],
 })
 
-/** The nearest thing that lies on the floor of room 2. */
+/** The nearest thing that lies on the floor of room 1. */
 export const someLitter: Target = {
   name: "something on the floor",
   isIt: ({ tap }) => tap?.kind === "pickUp",
-  maps: () => ["room-2"],
+  maps: () => ["room-1"],
 }
 
 /** The bed that what one carries goes back on. */
 export const itsBed: Target = {
   name: "the bed to put it back on",
   isIt: ({ tap }) => tap?.kind === "putBack",
-  maps: () => ["room-2"],
+  maps: () => ["room-1"],
 }
 
-/** The rail in room 2's bathroom, to hang the towels back on. */
+/** The rail in room 1's bathroom, to hang the towels back on. */
 export const itsRail: Target = {
   name: "the rail to hang them back on",
   isIt: ({ tap }) => tap?.kind === "hangBack",
-  maps: (_, world) => [world.guestRooms["room-2"].bathroom!],
+  maps: (_, world) => [world.guestRooms["room-1"].bathroom!],
 }
 
 /**
@@ -437,13 +437,13 @@ export class Person {
     yield* this.goTo(theBed)
     yield* this.holdUntil(
       "the bed is made",
-      ({ fixtures }) => fixtures["bed-2"].done,
+      ({ fixtures }) => fixtures["bed-1"].done,
     )
   }
 
   /**
    * Puts back what they carry, or drops it in a bin, or else picks up the
-   * nearest thing on the floor of room 2.
+   * nearest thing on the floor of room 1.
    */
   *putAwayNext(): Script {
     const held = carriedBy(this.story.state, this.id)
@@ -458,8 +458,8 @@ export class Person {
     while (!isAllPutAway(this.story.state)) yield* this.putAwayNext()
   }
 
-  /** Makes up room 2: the bed first, and then what lies on the floor. */
-  *makeUpRoom2(): Script {
+  /** Makes up room 1: the bed first, and then what lies on the floor. */
+  *makeUpRoom1(): Script {
     yield* this.makeBed()
     yield* this.pickUpAll()
   }

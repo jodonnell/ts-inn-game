@@ -63,13 +63,13 @@ describe("player 2, with nobody at the other end", () => {
     const { connection } = admit()
     const state = () => game.getFrame().current
     // They can walk to it, but only the rules are of interest here.
-    const keys = { ...state().keys, "room-1": key }
+    const keys = { ...state().keys, "room-3": key }
     Object.assign(state(), { keys })
     frames.pass(STEP_MS)
-    expect(state().keys["room-1"]).toEqual(key)
+    expect(state().keys["room-3"]).toEqual(key)
     connection.close(reason)
     frames.pass(STEP_MS)
-    return { state, admit, key: () => state().keys["room-1"] }
+    return { state, admit, key: () => state().keys["room-3"] }
   }
 
   it("is away, with their key for a minute, and is played on from there", () => {
@@ -99,7 +99,7 @@ describe("player 2, with nobody at the other end", () => {
 describe("a saved game", () => {
   const key = { kind: "player", id: "p2" } as const
   const fresh = createGame(innWorld, { seed: 5, players: ["p1", "p2"] })
-  const saved = { ...fresh, step: 80, keys: { ...fresh.keys, "room-1": key } }
+  const saved = { ...fresh, step: 80, keys: { ...fresh.keys, "room-3": key } }
 
   it("goes on with player 2, if somebody is there", () => {
     const { game, admit } = host(saved)
@@ -116,9 +116,9 @@ describe("a saved game", () => {
     const state = () => game.getFrame().current
     for (let i = 0; i < 59; i += 1) frames.pass(1000)
     expect(state().players.map(({ away }) => away)).toEqual([undefined, true])
-    expect(state().keys["room-1"]).toEqual(key)
+    expect(state().keys["room-3"]).toEqual(key)
     frames.pass(2000)
-    expect(state().keys["room-1"]).toBe("rack")
+    expect(state().keys["room-3"]).toBe("rack")
     admit()
     frames.pass(STEP_MS)
     expect(state().players[1].away).toBeUndefined()
@@ -158,14 +158,14 @@ it("has the answers of player 2 go by the latest state that came", () => {
     guests: [
       {
         ...guest,
-        ...{ plan: "complain", room: "room-2", wrong: "both", waited: 0 },
+        ...{ plan: "complain", room: "room-1", wrong: "both", waited: 0 },
       },
     ],
   }
   const ready: GameState = {
     ...state,
     step: state.step + 1,
-    fixtures: { ...state.fixtures, "bed-2": { done: true, work: 0 } },
+    fixtures: { ...state.fixtures, "bed-1": { done: true, work: 0 } },
     litter: lyingOnly(state.litter),
   }
   const takeInput = vi.fn<InputSource["takeInput"]>(() => NO_INPUT)

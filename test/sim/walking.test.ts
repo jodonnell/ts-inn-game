@@ -297,7 +297,7 @@ describe("walking in the inn", () => {
   it.each<[string, string, Record<string, string>]>([
     [
       "hallway",
-      "room-1-door",
+      "room-3-door",
       {
         "-1,-1": "8560,21360 then 4801,20801",
         "-1,0": "6800,25600 then 4801,25600",
@@ -311,7 +311,7 @@ describe("walking in the inn", () => {
     ],
     [
       "hallway",
-      "room-2-door",
+      "room-1-door",
       {
         "-1,-1": "34160,21360 then 27201,20801",
         "-1,0": "32400,25600 then 4801,25600",
@@ -351,10 +351,10 @@ describe("walking in the inn", () => {
         "1,1": "68240,29840 then 78399,30399",
       },
     ],
+    ["room-3", "entrance", fromDoor],
+    ["room-3", "guest-spot", fromSpot],
     ["room-1", "entrance", fromDoor],
     ["room-1", "guest-spot", fromSpot],
-    ["room-2", "entrance", fromDoor],
-    ["room-2", "guest-spot", fromSpot],
   ])("in %s from %s", (name, marker, expected) => {
     const room = innBefore.rooms[name]
     const from = room.markers[marker]
@@ -375,8 +375,8 @@ describe("walking in the inn", () => {
 
 describe("walking through a door", () => {
   const TILE = CONFIG.unitsPerTile
-  /** In the hallway, right in front of the door to room 1. */
-  const before = innWorld.rooms.hallway.markers["room-1-door"]
+  /** In the hallway, right in front of the door to room 3. */
+  const before = innWorld.rooms.hallway.markers["room-3-door"]
   const northAfter = (from: Place, doors: GameState["doors"]) => {
     let state = { ...gameOf(innWorld, { ann: from }), doors }
     for (let i = 0; i < 60; i += 1) {
@@ -385,7 +385,7 @@ describe("walking through a door", () => {
     return state.players[0].place
   }
   const closed = createGame(innWorld, { seed: 1, players: [] }).doors
-  const open = { ...closed, "hallway/room-1": true }
+  const open = { ...closed, "hallway/room-3": true }
   /**
    * As far north as anyone gets from a place on the floor of a room, against
    * its back wall: the top of that floor.
@@ -408,11 +408,11 @@ describe("walking through a door", () => {
 
   it("goes on into the room beyond when it is open, as far as that room's back wall", () => {
     const end = northAfter(before, open)
-    expect(roomAt(innWorld, end)).toBe("room-1")
-    const { entrance } = innWorld.rooms["room-1"].markers
+    expect(roomAt(innWorld, end)).toBe("room-3")
+    const { entrance } = innWorld.rooms["room-3"].markers
     expect(end).toEqual({
       ...before,
-      y: atBackWallFrom("room-1", { ...entrance, x: before.x }),
+      y: atBackWallFrom("room-3", { ...entrance, x: before.x }),
     })
   })
 
@@ -428,7 +428,7 @@ describe("walking through a door", () => {
 
 describe("being stuck in the inn", () => {
   const door = innWorld.rooms.hallway.doors.find(
-    ({ to }) => to.room === "room-1",
+    ({ to }) => to.room === "room-3",
   )!
   const { x, y, width, height } = door.doorway!
   const inDoorway = { x: x + width / 2, y: y + height / 2 }
@@ -445,7 +445,7 @@ describe("being stuck in the inn", () => {
 
   it("is not so where nothing is near", () => {
     const { markers } = innWorld.rooms.hallway
-    expect(isStuckIn(innWorld, closed, markers["room-1-door"], CONFIG)).toBe(
+    expect(isStuckIn(innWorld, closed, markers["room-3-door"], CONFIG)).toBe(
       false,
     )
   })

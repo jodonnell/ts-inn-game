@@ -8,12 +8,12 @@ import { BY_BED, BY_GUEST, IN_HALLWAY, IN_LOBBY, gameWith } from "../ui/inn"
 import { frozenTick } from "./frozen"
 import { lyingOnly } from "./lying"
 
-/** Settled in room 1, right after they came. */
+/** Settled in room 3, right after they came. */
 const guest: Guest = {
-  ...{ ...gameWith({}).guests[0], plan: "stay", room: "room-1", waited: 0 },
-  place: innWorld.guestRooms["room-1"].guestDestination,
+  ...{ ...gameWith({}).guests[0], plan: "stay", room: "room-3", waited: 0 },
+  place: innWorld.guestRooms["room-3"].guestDestination,
 }
-const PAID = { guest: guest.id, room: "room-1", amount: 50 }
+const PAID = { guest: guest.id, room: "room-3", amount: 50 }
 
 const PAID_REPORT = { earned: 50, stay: { stars: 4, reasons: [] } }
 
@@ -34,7 +34,7 @@ describe("the report on the morning", () => {
   it("comes a moment after the guest has settled in and the floors are clean", () => {
     expect(after(reportSteps - 1, settled()).report).toBe(reportSteps - 1)
     expect(after(reportSteps, settled()).report).toEqual({
-      ...{ ...PAID_REPORT, undone: ["room-2"] },
+      ...{ ...PAID_REPORT, undone: ["room-1"] },
     })
   })
 
@@ -51,7 +51,7 @@ describe("the report on the morning", () => {
     ],
     [
       "while they look at their room",
-      { guests: [{ ...guest, plan: "inspect", room: "room-2" }] },
+      { guests: [{ ...guest, plan: "inspect", room: "room-1" }] },
     ],
     ["while there is mud anywhere", { mud: [MUD] }],
     [
@@ -84,7 +84,7 @@ describe("the report on the morning", () => {
   it("comes too once the guest was turned away, with no stay to tell of", () => {
     const gone = settled({ guests: [], payments: [] })
     expect(after(reportSteps, gone).report).toEqual({
-      ...{ earned: 0, stay: null, undone: ["room-2"] },
+      ...{ earned: 0, stay: null, undone: ["room-1"] },
     })
   })
 
@@ -145,12 +145,12 @@ describe("the report on the morning", () => {
     const came = after(reportSteps, settled())
     const { fixtures, litter } = came
     const made = {
-      fixtures: { ...fixtures, "bed-2": { done: true, work: 0 } },
+      fixtures: { ...fixtures, "bed-1": { done: true, work: 0 } },
       litter: lyingOnly(litter),
     }
     const close = { ...NO_INPUT, choice: "playOn" }
     const later = after(5 * reportSteps, { ...came, ...made }, { ann: close })
-    expect(later.report).toEqual({ ...PAID_REPORT, undone: ["room-2"] })
+    expect(later.report).toEqual({ ...PAID_REPORT, undone: ["room-1"] })
     expect(later.players.map(({ reads }) => reads)).toEqual([undefined, 0])
   })
 

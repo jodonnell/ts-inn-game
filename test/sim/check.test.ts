@@ -13,14 +13,14 @@ import { inRoom } from "../places"
 const game = createGame(innWorld, { seed: 1, players: ["ann", "bob"] })
 const [ann, bob] = game.players
 const guest: Guest = {
-  ...{ ...game.guests[0], plan: "walk", room: "room-1", waited: 7 },
+  ...{ ...game.guests[0], plan: "walk", room: "room-3", waited: 7 },
 }
 const MUD = {
   id: "mud-9-soaked-guest",
   ...inRoom("hallway", { x: 30_000, y: 25_000 }),
   ...{ width: 2400, height: 1200, work: 3 },
 }
-const payment = { guest: guest.id, room: "room-1", amount: 50 }
+const payment = { guest: guest.id, room: "room-3", amount: 50 }
 
 /** A state with something in every field. */
 const state: GameState = {
@@ -30,15 +30,15 @@ const state: GameState = {
     {
       ...ann,
       talk: { guest: guest.id, line: "assigned", since: 84 },
-      said: { choice: "offerRoom1", since: 80 },
+      said: { choice: "offerRoom3", since: 80 },
     },
     { ...bob, workIn: 2, away: true },
   ],
-  fixtures: { ...game.fixtures, "bed-2": { done: false, work: 5 } },
+  fixtures: { ...game.fixtures, "bed-1": { done: false, work: 5 } },
   keys: {
     ...game.keys,
-    "room-1": { kind: "guest", id: guest.id },
-    "room-2": { kind: "player", id: "bob" },
+    "room-3": { kind: "guest", id: guest.id },
+    "room-1": { kind: "player", id: "bob" },
   },
   mud: [MUD],
   guests: [guest],
@@ -81,7 +81,7 @@ describe("stateOf", () => {
 
   it("takes a bin with anything from nothing to as much as it holds", () => {
     for (const fill of [0, CONFIG.binHolds]) {
-      const filled = { ...state, bins: { ...state.bins, "room-1": fill } }
+      const filled = { ...state, bins: { ...state.bins, "room-3": fill } }
       expect(read(copy(filled))).toEqual(filled)
     }
   })
@@ -101,13 +101,13 @@ describe("stateOf", () => {
 
   it("refuses two things in the hands of one", () => {
     // An inn with two pillows on the floor
-    const room2 = innWorld.rooms["room-2"]
-    const litter = room2.litter.map((thing) =>
+    const room1 = innWorld.rooms["room-1"]
+    const litter = room1.litter.map((thing) =>
       thing.id === "tray-1" ? { ...thing, kind: "pillow" as const } : thing,
     )
     const world = {
       ...innWorld,
-      rooms: { ...innWorld.rooms, "room-2": { ...room2, litter } },
+      rooms: { ...innWorld.rooms, "room-1": { ...room1, litter } },
     }
     const inHand = (ids: readonly string[]) => ({
       ...state,
@@ -124,11 +124,11 @@ describe("stateOf", () => {
 
   it("takes bags lying on a floor and in someone's hands", () => {
     const bags = {
-      "bag-room-2-40": {
+      "bag-room-1-40": {
         kind: "floor",
         ...inRoom("hallway", { x: 30_000, y: 25_000 }),
       },
-      "bag-room-1-80": carried("ann"),
+      "bag-room-3-80": carried("ann"),
     }
     expect(read(copy({ ...state, bags }))).toEqual({ ...state, bags })
   })
@@ -158,7 +158,7 @@ describe("stateOf", () => {
   })
 
   it("takes an open door", () => {
-    const open = { ...state, doors: { ...state.doors, "hallway/room-1": true } }
+    const open = { ...state, doors: { ...state.doors, "hallway/room-3": true } }
     expect(read(copy(open))).toEqual(open)
   })
 
@@ -180,7 +180,7 @@ describe("stateOf", () => {
   )
 
   it("takes a reply that a guest gives once the player's answer has been said", () => {
-    const said = { choice: "offerRoom1", since: state.step } as const
+    const said = { choice: "offerRoom3", since: state.step } as const
     const since = said.since + CONFIG.replySteps
     const talk = { guest: guest.id, line: "willWait", since } as const
     const answered = { ...state, players: [{ ...ann, said, talk }, bob] }
@@ -209,7 +209,7 @@ describe("stateOf", () => {
   )
 
   const REPORT: Report = {
-    ...{ earned: 50, undone: ["room-2"] },
+    ...{ earned: 50, undone: ["room-1"] },
     stay: {
       ...{ stars: 1 },
       reasons: ["couldChoose", "both", "longWait", "disturbed", "ignored"],
@@ -258,10 +258,10 @@ describe("stateOf", () => {
     [
       "a fixture",
       {
-        fixtures: { ...state.fixtures, "bed-1": { done: true, work: 0, x: 1 } },
+        fixtures: { ...state.fixtures, "bed-3": { done: true, work: 0, x: 1 } },
       },
     ],
-    ["a key's holder", { keys: { "room-1": "rack", "room-2": {} } }],
+    ["a key's holder", { keys: { "room-3": "rack", "room-1": {} } }],
     ["one named like a prototype", JSON.parse('{ "__proto__": {} }') as object],
   ])("refuses a field it doesn't know in %s", (_, change) => {
     const changed = { ...state } as object
@@ -283,9 +283,9 @@ describe("stateOf", () => {
   const withThing = (at: object) => ({
     litter: { ...state.litter, "pillow-1": at },
   })
-  const withBag = (at: object) => ({ bags: { "bag-room-2-40": at } })
+  const withBag = (at: object) => ({ bags: { "bag-room-1-40": at } })
   const withBin = (fill: unknown) => ({
-    bins: { ...state.bins, "room-2": fill },
+    bins: { ...state.bins, "room-1": fill },
   })
   const withPaid = (change: object) => ({
     payments: [{ ...payment, ...change }],
@@ -293,11 +293,11 @@ describe("stateOf", () => {
   const withBed = (change: object) => ({
     fixtures: {
       ...state.fixtures,
-      "bed-2": { done: false, work: 0, ...change },
+      "bed-1": { done: false, work: 0, ...change },
     },
   })
   const heldBy = (holder: unknown) => ({
-    keys: { "room-1": "rack", "room-2": holder },
+    keys: { "room-3": "rack", "room-1": holder },
   })
 
   it.each<[string, object]>([
@@ -315,7 +315,7 @@ describe("stateOf", () => {
     [
       "a player in no room",
       at({
-        x: innWorld.rooms["room-5-bathroom"].x - 2 * 3200,
+        x: innWorld.rooms["room-4-bathroom"].x - 2 * 3200,
         y: inRoom("hallway", { x: 0, y: 12 * 3200 }).y,
       }),
     ],
@@ -339,7 +339,7 @@ describe("stateOf", () => {
     [
       "a reply said later than its answer's",
       withAnn({
-        said: { choice: "offerRoom1", since: state.step },
+        said: { choice: "offerRoom3", since: state.step },
         talk: {
           ...state.players[0].talk,
           since: state.step + CONFIG.replySteps + 1,
@@ -359,7 +359,7 @@ describe("stateOf", () => {
     ["an answer with more to it", withSaid({ to: "gus" })],
     ["a skip that is no skip", withAnn({ skips: false })],
     ["someone away who isn't", withAnn({ away: false })],
-    ["a fixture missing", { fixtures: { "bed-2": { done: false, work: 0 } } }],
+    ["a fixture missing", { fixtures: { "bed-1": { done: false, work: 0 } } }],
     ["a fixture done by half", withBed({ done: 1 })],
     ["more work than there is", withBed({ work: 80 })],
     ["work on what is done", withBed({ done: true, work: 1 })],
@@ -373,14 +373,14 @@ describe("stateOf", () => {
     ["litter there by half", { litter: { ...state.litter, "tray-1": true } }],
     [
       "litter nobody knows",
-      { litter: { ...state.litter, "bed-2": state.litter["tray-1"] } },
+      { litter: { ...state.litter, "bed-1": state.litter["tray-1"] } },
     ],
     ["litter somewhere unknown", withThing({ kind: "lost" })],
     ["litter in no room", withThing({ kind: "floor", x: -9000, y: 0 })],
     ["litter between two units", withThing({ kind: "floor", x: 0.5, y: 0 })],
     ["litter in the hands of nobody here", withThing(carried(guest.id))],
     ["litter in hand with a place", withThing({ ...carried("ann"), x: 0 })],
-    ["a bin missing", { bins: { "room-1": 0 } }],
+    ["a bin missing", { bins: { "room-3": 0 } }],
     ["a bag somewhere unknown", withBag({ kind: "lost" })],
     ["a bag put away", withBag({ kind: "putAway" })],
     ["a bag in no room", withBag({ kind: "floor", x: -9000, y: 0 })],
@@ -395,8 +395,8 @@ describe("stateOf", () => {
       "two bags in one hand",
       {
         bags: {
-          "bag-room-1-3": carried("ann"),
-          "bag-room-2-4": carried("ann"),
+          "bag-room-3-3": carried("ann"),
+          "bag-room-1-4": carried("ann"),
         },
       },
     ],
@@ -406,19 +406,19 @@ describe("stateOf", () => {
       "a bag of a room without a bin",
       { bags: { "bag-hallway-4": carried("ann") } },
     ],
-    ["a bag taken out now", { bags: { "bag-room-2-90": carried("ann") } }],
-    ["a bag taken out later", { bags: { "bag-room-2-200": carried("ann") } }],
+    ["a bag taken out now", { bags: { "bag-room-1-90": carried("ann") } }],
+    ["a bag taken out later", { bags: { "bag-room-1-200": carried("ann") } }],
     [
       "a bag taken out at half a step",
-      { bags: { "bag-room-2-4.5": carried("ann") } },
+      { bags: { "bag-room-1-4.5": carried("ann") } },
     ],
     [
       "a bag taken out before the start",
-      { bags: { "bag-room-2--1": carried("ann") } },
+      { bags: { "bag-room-1--1": carried("ann") } },
     ],
     [
       "a bag taken out at step 007",
-      { bags: { "bag-room-2-007": carried("ann") } },
+      { bags: { "bag-room-1-007": carried("ann") } },
     ],
     ["a bag without an id", { bags: { "": carried("ann") } }],
     [
@@ -430,13 +430,13 @@ describe("stateOf", () => {
     ["a bin with less than nothing in it", withBin(-1)],
     ["a bin full by half", withBin(0.5)],
     ["a bin full of nothing countable", withBin("2")],
-    ["a door missing", { doors: { "hallway/room-1": false } }],
-    ["a door open by half", { doors: { ...state.doors, "hallway/room-1": 1 } }],
+    ["a door missing", { doors: { "hallway/room-3": false } }],
+    ["a door open by half", { doors: { ...state.doors, "hallway/room-3": 1 } }],
     [
       "a door nobody knows",
-      { doors: { ...state.doors, "room-1/room-2": true } },
+      { doors: { ...state.doors, "room-3/room-1": true } },
     ],
-    ["a key missing", { keys: { "room-1": "rack" } }],
+    ["a key missing", { keys: { "room-3": "rack" } }],
     ["a key held by a wall", heldBy({ kind: "wall", id: "ann" })],
     ["a key held by nobody here", heldBy({ kind: "player", id: guest.id })],
     ["a key held by no guest here", heldBy({ kind: "guest", id: "bob" })],
@@ -491,7 +491,7 @@ describe("stateOf", () => {
     ["mud in no room", withMud({ x: -9000 })],
     ["mud that is clean", withMud({ work: CONFIG.mudWorkSteps })],
     ["mud twice", { mud: [MUD, MUD] }],
-    ["mud with the id of a bed", withMud({ id: "bed-2" })],
+    ["mud with the id of a bed", withMud({ id: "bed-1" })],
     ["a list with nothing in it but its length", { mud: new Array(3) }],
     ["payments with a gap", { payments: [payment].concat(new Array(1)) }],
     ["too much mud", { mud: Array(1e5).fill(MUD) }],
@@ -573,7 +573,7 @@ describe("stateOf", () => {
     ["for a reason nobody has", withStay({ reasons: ["smell"] })],
     ["for one reason twice", withStay({ reasons: ["bed", "bed"] })],
     ["of a room nobody can have", withReport({ undone: ["hallway"] })],
-    ["of one room twice", withReport({ undone: ["room-2", "room-2"] })],
+    ["of one room twice", withReport({ undone: ["room-1", "room-1"] })],
     ["with something else in it", withReport({ tip: 5 })],
     ["that can't be closed for too long", withReader({ reads: 15 })],
     ["that could be closed long ago", withReader({ reads: -1 })],

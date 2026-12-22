@@ -61,27 +61,27 @@ describe("walking on the screen", () => {
   })
 
   it("cuts to the new room as someone walks into it through an open door", () => {
-    const open = { ...newGame().doors, "hallway/room-1": true }
+    const open = { ...newGame().doors, "hallway/room-3": true }
     const north = { ...NO_INPUT, moveY: -1 as const }
     let before: GameState = { ...newGame(), doors: open }
     let now = tick(innWorld, before, { a: north })
-    // Up to the step in which they come into room 1, in the doorway
+    // Up to the step in which they come into room 3, in the doorway
     while (roomAt(innWorld, placeOf(now, "a")) === "hallway") {
       before = now
       now = tick(innWorld, before, { a: north })
     }
-    expect(roomAt(innWorld, placeOf(now, "a"))).toBe("room-1")
+    expect(roomAt(innWorld, placeOf(now, "a"))).toBe("room-3")
     expect(roomAt(innWorld, placeOf(now, "b"))).toBe("hallway")
 
     const viewOf = (id: string, alpha: number) =>
       viewFrom(innWorld, drawn(before, now, id, alpha), window)
     // Framed as the room they are drawn in, which is the hallway until they cross
-    const [hallway, room1] = [before, now].map((state) =>
+    const [hallway, room3] = [before, now].map((state) =>
       viewFrom(innWorld, placeOf(state, "a"), window),
     )
     expect(viewOf("a", 0)).toEqual(hallway)
-    expect(viewOf("a", 1)).toEqual(room1)
-    expect(room1).not.toEqual(hallway)
+    expect(viewOf("a", 1)).toEqual(room3)
+    expect(room3).not.toEqual(hallway)
     for (const alpha of [0, 0.5, 1]) {
       expect(viewOf("b", alpha)).toEqual(
         viewFrom(innWorld, placeOf(before, "b"), window),

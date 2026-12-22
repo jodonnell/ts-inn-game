@@ -182,7 +182,7 @@ export const twoPictures = async (page: Page) => {
  * tiles from its top.
  */
 const MIDDLES: Record<string, number> = {
-  ...{ hallway: 8.5, "room-1": 10, "room-2": 10, "manager-room": 6.6 },
+  ...{ hallway: 8.5, "room-3": 10, "room-1": 10, "manager-room": 6.6 },
 }
 /**
  * Those rooms, and that middle of each, in the inn. Each is as far as its floors
@@ -387,15 +387,15 @@ export const frontOf = (room: string, to: string): Place => {
 /** In the hallway, in front of the door of a guest room. */
 export const doorOf = (room: string): Place => frontOf("hallway", room)
 
-const { fixtures: ROOM_2, litter: LITTER } = innWorld.rooms["room-2"]
-export const BED = ROOM_2.find(({ type }) => type === "bed")!
+const { fixtures: ROOM_1, litter: LITTER } = innWorld.rooms["room-1"]
+export const BED = ROOM_1.find(({ type }) => type === "bed")!
 /** On the floor at the foot of the bed. */
 export const BY_BED = {
   x: BED.x + BED.width / 2,
   y: BED.y + BED.height + 0.5 * CONFIG.unitsPerTile,
 }
 
-/** Picks up a thing from the floor of room 2, where they are, into their hands. */
+/** Picks up a thing from the floor of room 1, where they are, into their hands. */
 export const pickUp = async (
   page: Page,
   kind: (typeof LITTER)[number]["kind"],

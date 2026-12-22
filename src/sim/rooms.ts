@@ -125,7 +125,7 @@ const hallway: RoomPlan = {
     box(1, 10, 50, 1), // front wall
   ],
   furniture: [
-    // To the right of Room 3's and Room 1's doors, and at the far end
+    // To the right of Room 5's and Room 3's doors, and at the far end
     { ...box(11, 6, 1, 1), kind: "cabinet" },
     { ...box(28, 6, 1, 1), kind: "cabinet" },
     { ...box(49, 6, 1, 1), kind: "cabinet" },
@@ -134,11 +134,11 @@ const hallway: RoomPlan = {
   // At the end, as the guest rooms are behind the back wall
   windows: [{ x: 1, y: 8, facing: "east", width: 1.8, sill: 0.8 }],
   lamps: [
-    // Along Room 3
+    // Along Room 5
     { x: 2.5, y: 6, facing: "south", kind: "wall" },
     { x: 7, y: 6, facing: "south", kind: "wall" },
     { x: 13.5, y: 6, facing: "south", kind: "wall" },
-    // Along Room 1 and Room 2
+    // Along Room 3 and Room 1
     { x: 19.5, y: 6, facing: "south", kind: "wall" },
     { x: 24, y: 6, facing: "south", kind: "wall" },
     { x: 30.5, y: 6, facing: "south", kind: "wall" },
@@ -153,13 +153,13 @@ const hallway: RoomPlan = {
     hanging: [
       // Curtains there would hide the key of someone in front of them.
       { x: 1, y: 8, facing: "east", width: 2.1, kind: "valance" },
-      // Along Room 3
+      // Along Room 5
       { x: 4.5, y: 6, facing: "south", width: 0.6, kind: "seascape" },
       { x: 5.9, y: 6, facing: "south", width: 0.5, kind: "map" },
       { x: 11.5, y: 6, facing: "south", width: 0.6, kind: "mirror" },
       { x: 15.6, y: 6, facing: "south", width: 0.65, kind: "landscape" },
       { x: 17.4, y: 6, facing: "south", width: 0.42, kind: "portrait" },
-      // Along Room 1 and Room 2
+      // Along Room 3 and Room 1
       { x: 21.5, y: 6, facing: "south", width: 0.65, kind: "landscape" },
       { x: 23, y: 6, facing: "south", width: 0.42, kind: "portrait" },
       { x: 28.5, y: 6, facing: "south", width: 0.6, kind: "mirror" },
@@ -177,29 +177,29 @@ const hallway: RoomPlan = {
     ],
   },
   markers: {
-    "room-1-door": { x: 26, y: 8 },
-    "room-2-door": { x: 43, y: 8 },
-    "room-3-door": { x: 9, y: 8 },
+    "room-3-door": { x: 26, y: 8 },
+    "room-1-door": { x: 43, y: 8 },
+    "room-5-door": { x: 9, y: 8 },
     "lobby-door": { x: 49, y: 9 },
     "supply-closet-door": { x: 45, y: 8 },
-    "room-4-door": { x: 30, y: 8 },
-    "room-5-door": { x: 13, y: 8 },
+    "room-2-door": { x: 30, y: 8 },
+    "room-4-door": { x: 13, y: 8 },
   },
   doors: [
-    { ...box(8, 6, 2, 1), to: { room: "room-3", marker: "entrance" } },
-    { ...box(25, 6, 2, 1), to: { room: "room-1", marker: "entrance" } },
-    { ...box(42, 6, 2, 1), to: { room: "room-2", marker: "entrance" } },
-    // In the front wall, across from Room 3's and Room 1's
+    { ...box(8, 6, 2, 1), to: { room: "room-5", marker: "entrance" } },
+    { ...box(25, 6, 2, 1), to: { room: "room-3", marker: "entrance" } },
+    { ...box(42, 6, 2, 1), to: { room: "room-1", marker: "entrance" } },
+    // In the front wall, across from Room 5's and Room 3's
     {
       ...box(12, 9, 2, 1),
-      ...{ facing: "north", to: { room: "room-5", marker: "entrance" } },
+      ...{ facing: "north", to: { room: "room-4", marker: "entrance" } },
     },
     {
       ...box(29, 9, 2, 1),
-      ...{ facing: "north", to: { room: "room-4", marker: "entrance" } },
+      ...{ facing: "north", to: { room: "room-2", marker: "entrance" } },
     },
     // In the front wall, the first door on the left from the lobby, and out of
-    // reach of the lobby's and Room 2's
+    // reach of the lobby's and Room 1's
     {
       ...box(44, 9, 2, 1),
       ...{ facing: "north", to: { room: "supply-closet", marker: "entrance" } },
@@ -409,9 +409,22 @@ const bed = {
   startsDone: true,
 } as const
 
-const room1: RoomPlan = {
+const room3: RoomPlan = {
   ...guestRoomShape,
   at: { x: 17, y: 0 },
+  doors: [
+    {
+      ...box(8, 14, 2, 1),
+      ...{ facing: "north", to: { room: "hallway", marker: "room-3-door" } },
+    },
+    toBathroom("room-3"),
+  ],
+  fixtures: [{ ...bed, id: "bed-3" }],
+}
+
+const room1: RoomPlan = {
+  ...guestRoomShape,
+  at: { x: 34, y: 0 },
   doors: [
     {
       ...box(8, 14, 2, 1),
@@ -419,20 +432,7 @@ const room1: RoomPlan = {
     },
     toBathroom("room-1"),
   ],
-  fixtures: [{ ...bed, id: "bed-1" }],
-}
-
-const room2: RoomPlan = {
-  ...guestRoomShape,
-  at: { x: 34, y: 0 },
-  doors: [
-    {
-      ...box(8, 14, 2, 1),
-      ...{ facing: "north", to: { room: "hallway", marker: "room-2-door" } },
-    },
-    toBathroom("room-2"),
-  ],
-  fixtures: [{ ...bed, id: "bed-2", startsDone: false }],
+  fixtures: [{ ...bed, id: "bed-1", startsDone: false }],
   // With room for the bottle and the tray. With 2, the story tests' times can't
   // be met: docs/open-questions.md, "Trash plan"
   bin: { ...guestRoomShape.bin!, startsWith: 1 },
@@ -445,43 +445,43 @@ const room2: RoomPlan = {
   ],
 }
 
-/** West of Room 1, at the far end of the hallway, and built as it is. */
-const room3: RoomPlan = {
+/** West of Room 3, at the far end of the hallway, and built as it is. */
+const room5: RoomPlan = {
   ...guestRoomShape,
   at: { x: 0, y: 0 },
   doors: [
     {
       ...box(8, 14, 2, 1),
-      ...{ facing: "north", to: { room: "hallway", marker: "room-3-door" } },
+      ...{ facing: "north", to: { room: "hallway", marker: "room-5-door" } },
     },
-    toBathroom("room-3"),
+    toBathroom("room-5"),
   ],
-  fixtures: [{ ...bed, id: "bed-3" }],
+  fixtures: [{ ...bed, id: "bed-5" }],
 }
 
 /**
  * In front of the hallway, west of the supply closet, with its bathroom
- * between it and Room 5.
+ * between it and Room 4.
  */
-const room4: RoomPlan = {
+const room2: RoomPlan = {
   ...southGuestRoomShape,
   at: { x: 22, y: 20 },
+  doors: [
+    { ...box(7, 1, 2, 1), to: { room: "hallway", marker: "room-2-door" } },
+    toBathroom("room-2", 5),
+  ],
+  fixtures: [{ ...bed, ...box(13, 1, 2, 2), id: "bed-2" }],
+}
+
+/** West of Room 2, across from Room 5. */
+const room4: RoomPlan = {
+  ...southGuestRoomShape,
+  at: { x: 5, y: 20 },
   doors: [
     { ...box(7, 1, 2, 1), to: { room: "hallway", marker: "room-4-door" } },
     toBathroom("room-4", 5),
   ],
   fixtures: [{ ...bed, ...box(13, 1, 2, 2), id: "bed-4" }],
-}
-
-/** West of Room 4, across from Room 3. */
-const room5: RoomPlan = {
-  ...southGuestRoomShape,
-  at: { x: 5, y: 20 },
-  doors: [
-    { ...box(7, 1, 2, 1), to: { room: "hallway", marker: "room-5-door" } },
-    toBathroom("room-5", 5),
-  ],
-  fixtures: [{ ...bed, ...box(13, 1, 2, 2), id: "bed-5" }],
 }
 
 /**
@@ -514,7 +514,7 @@ const managerRoom: RoomPlan = {
     { ...box(8, 8, 1, 1), kind: "plant" },
   ],
   floors: [{ ...box(1, 4, 8, 5), kind: "manager" }],
-  // It lights the bed. There is none on the left, as Room 2 is there.
+  // It lights the bed. There is none on the left, as Room 1 is there.
   windows: [{ x: 1.8, y: 4, facing: "south", width: 1, sill: 1.12 }],
   lamps: [
     { x: 2.8, y: 4, facing: "south", kind: "bedside" },
@@ -649,18 +649,18 @@ const street: RoomPlan = {
 
 export const innPlan: InnPlan = {
   rooms: {
-    ...{ lobby, hallway, "room-1": room1, "room-2": room2, "room-3": room3 },
+    ...{ lobby, hallway, "room-3": room3, "room-1": room1, "room-5": room5 },
+    // No window, as Room 5 is on the other side of the wall
+    "room-3-bathroom": bathroomOf("room-3", room3.at, { hasWindow: false }),
     // No window, as Room 3 is on the other side of the wall
     "room-1-bathroom": bathroomOf("room-1", room1.at, { hasWindow: false }),
-    // No window, as Room 1 is on the other side of the wall
-    "room-2-bathroom": bathroomOf("room-2", room2.at, { hasWindow: false }),
-    "room-3-bathroom": bathroomOf("room-3", room3.at, { hasWindow: true }),
-    ...{ "room-4": room4, "room-5": room5 },
-    // No window, as Room 5 is on the other side of the wall
-    "room-4-bathroom": bathroomInFront("room-4", room4.at, {
+    "room-5-bathroom": bathroomOf("room-5", room5.at, { hasWindow: true }),
+    ...{ "room-2": room2, "room-4": room4 },
+    // No window, as Room 4 is on the other side of the wall
+    "room-2-bathroom": bathroomInFront("room-2", room2.at, {
       hasWindow: false,
     }),
-    "room-5-bathroom": bathroomInFront("room-5", room5.at, { hasWindow: true }),
+    "room-4-bathroom": bathroomInFront("room-4", room4.at, { hasWindow: true }),
     "manager-room": managerRoom,
     "supply-closet": supplyCloset,
     street,

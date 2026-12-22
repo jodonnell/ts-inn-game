@@ -151,18 +151,18 @@ export const CONFIG: Config = {
   guestSize: 3200,
   // 80 px a second
   guestSpeed: 400,
-  // 3.6 seconds, so that two can just make up room 2 in time
+  // 3.6 seconds, so that two can just make up room 1 in time
   inspectSteps: 72,
-  // 90 seconds. Making up room 2 first takes 31 without a pause, and up to 80 for
+  // 90 seconds. Making up room 1 first takes 31 without a pause, and up to 80 for
   // someone new who looks around and stops to think all the time.
   longWaitSteps: 1800,
   // 40 px
   mudEvery: 4000,
   // 24 by 12 px
   mudPatch: { x: -1200, y: -800, width: 2400, height: 1200 },
-  // Room 2 is the master bedroom
+  // Room 1 is the master bedroom
   roomPrices: {
-    ...{ "room-1": 50, "room-2": 90, "room-3": 50 },
+    ...{ "room-1": 90, "room-2": 50, "room-3": 50 },
     ...{ "room-4": 50, "room-5": 50 },
   },
   stars: {

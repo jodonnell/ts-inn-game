@@ -154,7 +154,7 @@ describe("the controls", () => {
 
   describe("while the player is asked something", () => {
     const [first, second, third, last] = [
-      ...(["offerRoom1", "offerMaster"] as const),
+      ...(["offerRoom3", "offerMaster"] as const),
       ...(["letThemChoose", "noRoomTonight"] as const),
     ]
     const asked = () => controls.takeInput(told("needsRoom"))

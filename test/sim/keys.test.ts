@@ -326,7 +326,7 @@ describe("a key someone carries", () => {
 
   it("goes through an open door with them, and stays with them", () => {
     const { "hallway-door": atDoor } = innWorld.rooms.lobby.markers
-    const game = gameOf({ ann: atDoor }, { "room-1": ann }, innWorld)
+    const game = gameOf({ ann: atDoor }, { "room-3": ann }, innWorld)
     const start = { ...game, doors: { ...game.doors, "hallway/lobby": true } }
     const west = { ...NO_INPUT, moveX: -1 } as const
     let state: GameState = start
@@ -386,7 +386,7 @@ describe("a key beside mud", () => {
 
 /** Below both hooks and left of the third door, as near as walls allow. */
 const atRack: Place = inRoom("hallway", { x: 57600, y: 20801 }, innBefore)
-/** In front of the third door, with hook 2 in reach. */
+/** In front of the third door, with hook 1 in reach. */
 const atThirdDoor: Place = inRoom("hallway", { x: 61000, y: 20801 }, innBefore)
 
 describe("the rack beside a door", () => {
@@ -397,8 +397,8 @@ describe("the rack beside a door", () => {
     const places = { ann: atRack, bob: entrance }
     const start = gameOf(places, {}, innBefore)
     const taken = frozenTick(innBefore, start, pressing("ann"))
-    expect(taken.keys).toEqual({ "room-1": "rack", "room-2": ann })
-    expect(tapsIn(taken, innBefore).ann).toEqual(giveBack("room-2"))
+    expect(taken.keys).toEqual({ "room-3": "rack", "room-1": ann })
+    expect(tapsIn(taken, innBefore).ann).toEqual(giveBack("room-1"))
 
     let state: GameState = {
       ...taken,
@@ -429,7 +429,7 @@ describe("the rack beside a door", () => {
     const places = { ann: atThirdDoor, bob: atThirdDoor }
     const start = gameOf(places, {}, innBefore)
     const next = frozenTick(innBefore, start, pressing("ann", "bob"))
-    expect(next.keys).toEqual({ "room-1": "rack", "room-2": ann })
+    expect(next.keys).toEqual({ "room-3": "rack", "room-1": ann })
     expect(next.players).toBe(start.players)
     // Bob can't use the rack now, so his next tap is at the door.
     const later = frozenTick(innBefore, next, pressing("bob"))
@@ -445,7 +445,7 @@ describe("the rack beside a door", () => {
  * door and no other hook.
  */
 describe("where the rack and the doors can be used from", () => {
-  const hook1 = [
+  const hook3 = [
     "y 144-144: x 544-560",
     "y 152-152: x 528-576",
     "y 160-168: x 520-584",
@@ -454,7 +454,7 @@ describe("where the rack and the doors can be used from", () => {
     "y 216-216: x 528-576",
     "y 224-224: x 544-560",
   ]
-  const hook2 = [
+  const hook1 = [
     "y 144-144: x 584-600",
     "y 152-152: x 568-616",
     "y 160-168: x 560-624",
@@ -505,7 +505,7 @@ describe("where the rack and the doors can be used from", () => {
       "rack",
       {
         // Where both are in reach, the nearer one counts.
-        "takeKey room-1": [
+        "takeKey room-3": [
           "y 144-144: x 544-560",
           "y 152-152: x 528-568",
           "y 160-168: x 520-568",
@@ -514,7 +514,7 @@ describe("where the rack and the doors can be used from", () => {
           "y 216-216: x 528-568",
           "y 224-224: x 544-560",
         ],
-        "takeKey room-2": [
+        "takeKey room-1": [
           "y 144-144: x 584-600",
           "y 152-152: x 576-616",
           "y 160-168: x 576-624",
@@ -526,16 +526,16 @@ describe("where the rack and the doors can be used from", () => {
         door: doorsPast2,
       },
     ],
-    ["player", "rack", { "returnKey room-1": hook1, door: doorsPast1 }],
-    ["rack", "player", { "returnKey room-2": hook2, door: doorsPast2 }],
-    ["guest", "rack", { "takeKey room-2": hook2, door: doorsPast2 }],
-    ["rack", "guest", { "takeKey room-1": hook1, door: doorsPast1 }],
-    ["player", "guest", { "returnKey room-1": hook1, door: doorsPast1 }],
-    ["guest", "player", { "returnKey room-2": hook2, door: doorsPast2 }],
+    ["player", "rack", { "returnKey room-3": hook3, door: doorsPast1 }],
+    ["rack", "player", { "returnKey room-1": hook1, door: doorsPast2 }],
+    ["guest", "rack", { "takeKey room-1": hook1, door: doorsPast2 }],
+    ["rack", "guest", { "takeKey room-3": hook3, door: doorsPast1 }],
+    ["player", "guest", { "returnKey room-3": hook3, door: doorsPast1 }],
+    ["guest", "player", { "returnKey room-1": hook1, door: doorsPast2 }],
     ["guest", "guest", { door: doors }],
-  ])("with key 1: %s, key 2: %s", (one, two, expected) => {
+  ])("with key 3: %s, key 1: %s", (one, two, expected) => {
     const holderOf = { rack: "rack", player: ann, guest: guest("gus") } as const
-    const keys = { "room-1": holderOf[one], "room-2": holderOf[two] }
+    const keys = { "room-3": holderOf[one], "room-1": holderOf[two] }
     const areas = areasOf(innBefore.rooms.hallway, (x, y) => {
       const place = inRoom("hallway", { x, y }, innBefore)
       // Its right and bottom edges are in no room.
@@ -596,7 +596,7 @@ describe("keys in random play", () => {
     const gus = guest("gus")
     // With an odd seed, a guest has the first key, which nobody may touch.
     const isGuestIn = seed % 2 === 1
-    const startKeys: Keys = isGuestIn ? { "room-1": gus } : {}
+    const startKeys: Keys = isGuestIn ? { "room-3": gus } : {}
     let state = gameOf(places, startKeys, innWorld)
     const seen = { taken: 0, returned: 0, contested: 0, carriedAway: 0 }
     const ways = new Map<string, Pick<PlayerInput, "moveX" | "moveY">>()
@@ -635,7 +635,7 @@ describe("keys in random play", () => {
       )
       expect(new Set(carriers).size).toBe(carriers.length)
       for (const id of carriers) expect(ids).toContain(id)
-      if (isGuestIn) expect(next.keys["room-1"]).toEqual(gus)
+      if (isGuestIn) expect(next.keys["room-3"]).toEqual(gus)
 
       for (const [room, holder] of Object.entries(next.keys)) {
         const before = state.keys[room]
