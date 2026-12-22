@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
 import { DIALOGUE } from "@/src/sim/dialogue"
+import { REMARKS } from "@/src/sim/passingBy"
 
 describe("the dialogue", () => {
   it("has no line that nobody can say, or choice to one that isn't there", () => {
@@ -15,6 +16,8 @@ describe("the dialogue", () => {
       ...["checksOut", "checksOutAgain", "leavesKey"],
       // In place of a plain goodbye
       ...["goodbyeHappy", "goodbyeUnhappy"],
+      // Said in passing
+      ...Object.values(REMARKS).flat(),
     ]
     const answers = Object.values(DIALOGUE).flatMap(({ choices }) =>
       choices.map(({ next }) => next),

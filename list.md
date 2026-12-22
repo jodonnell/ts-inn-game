@@ -46,7 +46,7 @@ All words are in English and Spanish.
       can be given out again. Guests pay as they check out and not as they check in.
 - [x] 12 **Guests go out.** In the morning, some of those staying on walk out of the front door for a couple of
       hours or for the day, and come back to their room.
-- [ ] 13 **Guests say how they feel.** A guest who passes by a player says something that fits their happiness:
+- [x] 13 **Guests say how they feel.** A guest who passes by a player says something that fits their happiness:
       "This place is miserable" when unhappy, humming a nice tune when happy, and in between something plain.
 - [ ] 14 **The phone at the front desk.** A phone stands on the desk. It rings now and then by day, for 5 to 10
       minutes, and E picks it up. It is a guest in their room: "I'm in Room 3, could I get an extra towel?"

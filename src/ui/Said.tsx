@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from "react"
 import type { Frame } from "@/src/render/frame"
 import { placeBetween } from "@/src/render/smoothing"
 import { CONFIG } from "@/src/sim/config"
+import { DIALOGUE } from "@/src/sim/dialogue"
 import type { GameState } from "@/src/sim/state"
 import { heardAt } from "@/src/sim/talking"
 import type { World } from "@/src/sim/world"
@@ -10,7 +11,7 @@ import type { Person, SaidHud } from "./hud"
 import { useEachPicture, type Pictures } from "./pictures"
 import { lookHeard, sayingAt, typedAt } from "./saying"
 import type { Sounds } from "./sounds"
-import { blipHeard, pitchOf } from "./voice"
+import { blipHeard, noteHeard, pitchOf } from "./voice"
 import type { Words } from "./words"
 
 /** The step that is drawn, between the last two. */
@@ -62,9 +63,9 @@ const sentencesOf = (said: SaidHud, words: Words) =>
  * rises and fades as the next comes. How far it is comes from the step it
  * began, so all see the same. Screen readers are told each sentence once,
  * whole. Their voice babbles as each types out, and only a little with reduced
- * motion. For the player who looks, it is smaller, fainter and quieter the
- * further they are from who says it, down to only "· · ·", which screen
- * readers aren't told.
+ * motion. A tune that is hummed is heard as such instead. For the player who
+ * looks, it is smaller, fainter and quieter the further they are from who says
+ * it, down to only "· · ·", which screen readers aren't told.
  */
 export const Said = ({
   said,
@@ -116,6 +117,8 @@ export const Said = ({
   const pitch = pitchOf(speaker)
   /** How far the voice has gone: which sentence, and to which character. */
   const heard = useRef({ index: -1, typed: 0 })
+  /** How many milliseconds of a tune have been hummed. */
+  const hummed = useRef(-1)
   const typed = useRef<HTMLSpanElement>(null)
   const unsaid = useRef<HTMLSpanElement>(null)
   const going = useRef<HTMLParagraphElement>(null)
@@ -127,24 +130,33 @@ export const Said = ({
     ...{ index: -1, shown: -1, going: -1, look: "" },
     ...{ heard: "", isDots: false },
   })
-  useEachPicture(pictures, ({ frame }) => {
-    const isStill = motion?.matches ?? false
-    const now = sayingIn(frame)
-    const far = lookIn(frame)
-    if (!far.isDots && now.index !== told) setTold(now.index)
+  const isHummed = line !== undefined && DIALOGUE[line].isHummed === true
+  const hum = (frame: Frame, loudness: number) => {
+    const now = (1000 * (stepOf(frame) - since)) / CONFIG.stepsPerSecond
+    const note = noteHeard(hummed.current, now)
+    hummed.current = Math.max(hummed.current, now)
+    if (note !== null && loudness > 0)
+      play?.("hum", { pitch, loudness, syllable: note })
+  }
+  const babble = (frame: Frame, loudness: number, isStill: boolean) => {
     const voiced = typedAt(lengths, stepOf(frame) - since, CONFIG)
     const { index: wasVoiced, typed: wasTyped } = heard.current
     const from = voiced.index === wasVoiced ? wasTyped : 0
     const voicing = sentences[voiced.index] ?? ""
     // Once all of it has been heard, as the question stays, there is no more.
-    if (from < voicing.length && voiced.typed > from) {
-      const blip = blipHeard(voicing, from, voiced.typed, isStill)
-      const { loudness } = far
-      if (blip && loudness > 0) {
-        play?.("voice", { pitch, loudness, syllable: blip.syllable })
-      }
-      heard.current = voiced
-    }
+    if (from >= voicing.length || voiced.typed <= from) return
+    const blip = blipHeard(voicing, from, voiced.typed, isStill)
+    if (blip && loudness > 0)
+      play?.("voice", { pitch, loudness, syllable: blip.syllable })
+    heard.current = voiced
+  }
+  useEachPicture(pictures, ({ frame }) => {
+    const isStill = motion?.matches ?? false
+    const now = sayingIn(frame)
+    const far = lookIn(frame)
+    if (!far.isDots && now.index !== told) setTold(now.index)
+    if (isHummed) hum(frame, far.loudness)
+    else babble(frame, far.loudness, isStill)
     const was = written.current
     const heardLook = `${far.scale} ${far.opacity} ${far.blur}`
     if (box.current && heardLook !== was.heard) {

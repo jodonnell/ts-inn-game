@@ -5,6 +5,7 @@ import { DIALOGUE, SENTENCE_LENGTHS, type LineId } from "@/src/sim/dialogue"
 import type { Wrong } from "@/src/sim/state"
 import { sentenceSteps } from "@/src/sim/talking"
 import { clockAt } from "@/src/sim/clock"
+import { TUNE_MS } from "@/src/ui/voice"
 import { STAFF_TEXTS } from "@/src/ui/StaffTexts"
 import {
   CODE_PROBLEM_IDS,
@@ -38,10 +39,10 @@ describe.each(LOCALES)("the words in %s", (locale) => {
       ...lineIds.map((id) => words.line(id, ABOUT)),
       ...choiceIds.map((id) => words.choice(id, OTHER)),
     ]
-    expect(all).toHaveLength(41)
-    expect(new Set(all).size).toBe(41)
+    expect(all).toHaveLength(49)
+    expect(new Set(all).size).toBe(49)
     // A missing one would show its key.
-    for (const text of all) expect(text).toMatch(/^\S.+[.?!]$/)
+    for (const text of all) expect(text).toMatch(/^\S.+[.?!♪]$/)
   })
 
   it("have a player say they'll be right with a guest, in a sentence that fits over a head", () => {
@@ -186,6 +187,23 @@ it("has a guest who chose the master bedroom say what they wait for", () => {
     "How kind of you to ask! Then I'd love the master bedroom. I can wait until it's ready.",
     "¡Qué amable de su parte preguntarme! Entonces me encantaría la habitación principal. Puedo esperar hasta que esté lista.",
   ])
+})
+
+it("shows what is hummed as notes, for just as long as its tune", () => {
+  const hummed = lineIds.filter((id) => DIALOGUE[id].isHummed)
+  expect(hummed.length).toBeGreaterThan(1)
+  for (const id of hummed) {
+    for (const words of LOCALES.map(createWords))
+      for (const sentence of words.sentences(id, ABOUT))
+        expect(sentence).toMatch(/^♪ [\p{L}, -]+ ♪$/u)
+    const steps = SENTENCE_LENGTHS[id].reduce(
+      (sum, each) => sum + sentenceSteps(each, CONFIG),
+      0,
+    )
+    const left = (1000 * steps) / CONFIG.stepsPerSecond - TUNE_MS
+    expect(left).toBeGreaterThanOrEqual(0)
+    expect(left).toBeLessThan(200)
+  }
 })
 
 it("has a guest who has settled in speak of no key or money", () => {

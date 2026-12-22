@@ -61,6 +61,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   door and shouts. If the player turns back before that, so does the guest, until the next time. After the shout they
   go back in with whoever comes, or after a while, and stand by until it is fixed, which is a job like any other.
   Until then no noise wakes them and nobody disturbs them.
+  A guest on their way through the inn who comes near a player says something that fits how they feel, or hums a tune
+  (`passingBy.ts`), once on each walk and without stopping.
   Each has a happiness (`happinessOf` in `stays.ts`), worked out from what the state keeps of what happened to
   them, and the stars of their stay come from it. What moves it is one list there. The report only tells of the
   walk-in: the others `wasHere` when the game started. It says what the walk-in is to pay, and doesn't come any more

@@ -70,6 +70,8 @@ export type Config = Readonly<{
   callEvery: number
   /** How near somebody must be for a guest to call out to them, in tiles. */
   callTiles: number
+  /** How near a player a guest passes by to say something to them, in tiles. */
+  passTiles: number
   /**
    * How likely noise in the room of someone asleep is to wake them, in percent: a
    * player who opens or shuts a door of it, or runs there, for each step of that.
@@ -302,6 +304,8 @@ export const CONFIG: Config = {
   callEvery: 80,
   // Further than they start talking from, and near enough to be made out
   callTiles: 6,
+  // Near enough to be heard well, and read before they are gone
+  passTiles: 4,
   // Going in and shutting the door wakes them about every other time. Running is
   // as loud as a door for each second of it: 33% as well.
   noise: { door: 33, runStep: 2 },

@@ -135,6 +135,7 @@ const SHAPE = [
   "guests[].night.until: number",
   "guests[].outing.at: number",
   "guests[].outing.lasts: number",
+  "guests[].passed: boolean",
   "guests[].personality: string",
   "guests[].place.room: string",
   "guests[].place.x: number",
@@ -226,10 +227,14 @@ const SHAPE = [
 ]
 
 it("has a new version whenever older saves may not fit any more", () => {
-  // Then the morning on which guests check out
+  // Then the morning on which guests check out, and pass by somebody on
+  // their way
+  const night = fridayNight(innWorld)
+  const { hallwayEntrance: place } = innWorld.guestRooms["room-1"]
+  const passed = { ...night, players: [{ ...night.players[0], place }] }
   const morning = until(
     innWorld,
-    at(fridayNight(innWorld), DAY + CONFIG.sleep.wake.from),
+    at(passed, DAY + CONFIG.sleep.wake.from),
     ({ payments }) => payments.length > 0,
   )
   // And the first, on which some go out, and come back in the rain
@@ -264,7 +269,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 28,
+    version: 29,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -276,6 +281,7 @@ it("has a new version whenever older saves may not fit any more", () => {
     guestRooms: ["room-1", "room-2", "room-3", "room-4", "room-5"],
     lines: [
       "asksIfReady",
+      "asksToPass",
       "assigned",
       "callsOut",
       "callsOutAngry",
@@ -290,15 +296,22 @@ it("has a new version whenever older saves may not fit any more", () => {
       "goodbye",
       "goodbyeHappy",
       "goodbyeUnhappy",
+      "hums",
+      "humsAgain",
       "isBetter",
+      "isMiserable",
+      "isNoBother",
       "leak",
       "leakFixed",
       "leavesKey",
+      "longsToLeave",
       "needsRoom",
       "needsRoomAgain",
       "needsRoomAngry",
       "needsRoomImpatient",
       "reassigned",
+      "regretsComing",
+      "saysHello",
       "settledIn",
       "stillThere",
       "turnedAway",

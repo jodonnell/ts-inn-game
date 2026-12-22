@@ -6,6 +6,7 @@ import { leakIdOf } from "./jobs"
 import { doorOf, isUpForLeak } from "./leaks"
 import { bagIdOf } from "./litter"
 import { isOut } from "./outings"
+import { isOnAWalk } from "./passingBy"
 import { patienceOf } from "./personalities"
 import { isWithin } from "./reach"
 import { isAtFrontDesk } from "./talking"
@@ -276,6 +277,7 @@ export const stateOf = (
     says: maybe(
       recordOf({ line: keyOf<LineId>(DIALOGUE), since: whole(0, MOST_STEPS) }),
     ),
+    passed: maybe(isTrue),
     disturbed: maybe(isTrue),
     ignored: maybe(isTrue),
     sawBag: maybe(isTrue),
@@ -325,6 +327,7 @@ export const stateOf = (
     isLikely(guest) &&
     guest.unanswered <= patienceOf(guest, config) &&
     guest.cameOn < guest.checksOut &&
+    (guest.passed === undefined || isOnAWalk(guest)) &&
     isPossible(guest)
 
   const isMud = where(isMudPatch(config), (mud) => isInRoom(middleOf(mud)))

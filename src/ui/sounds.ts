@@ -3,6 +3,7 @@ import bell from "@/assets/sfx/bell.mp3"
 import buzz from "@/assets/sfx/buzz.wav"
 import creak from "@/assets/sfx/creak.wav"
 import drip from "@/assets/sfx/drip.wav"
+import hum from "@/assets/sfx/hum.wav"
 import latch from "@/assets/sfx/latch.wav"
 import rain from "@/assets/sfx/rain.wav"
 import rumble from "@/assets/sfx/rumble.wav"
@@ -10,7 +11,7 @@ import rustle from "@/assets/sfx/rustle.wav"
 import thunderclap from "@/assets/sfx/thunderclap.wav"
 import voice from "@/assets/sfx/voice.wav"
 import type { Sound } from "@/src/session/sounds"
-import { SYLLABLES } from "./voice"
+import { SYLLABLES, TUNE } from "./voice"
 
 /**
  * Each sound's file and loudness, and how many milliseconds late it may start.
@@ -35,6 +36,9 @@ const SOUNDS = {
   // Syllables of a babble, made by scripts/make-voice.mjs. They come often, so
   // softly, and one that is late is better left out.
   voice: { src: voice, volume: 0.25, patience: 100 },
+  // The notes of a tune, made by scripts/make-hum.mjs. They are held for longer
+  // than syllables, and sound louder for it.
+  hum: { src: hum, volume: 0.16, patience: 100 },
 } satisfies Record<Sound, object>
 
 /** The voice's syllables, by their number, as parts of its file. */
@@ -48,9 +52,17 @@ const VOICE_SPRITE = Object.fromEntries(
   ),
 )
 
+/** The tune's notes, the same way. */
+const HUM_SPRITE = Object.fromEntries(
+  TUNE.map(({ at, length }, i): [string, [number, number]] => [
+    String(i),
+    [at, length],
+  ]),
+)
+
 /**
  * How a sound is played: `pitch` as a share of its own (2 is an octave up),
- * `loudness` as a share of its usual, and for the voice, which syllable.
+ * `loudness` as a share of its usual, and for the voice, which syllable, or of a tune, which note.
  */
 export type HowPlayed = Readonly<{
   pitch?: number
@@ -198,6 +210,7 @@ export const createSounds = (): Sounds => {
     latch: load(SOUNDS.latch),
     drip: load(SOUNDS.drip),
     voice: load(SOUNDS.voice, VOICE_SPRITE),
+    hum: load(SOUNDS.hum, HUM_SPRITE),
   }
 
   const rainHowl = new Howl({

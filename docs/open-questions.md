@@ -570,3 +570,10 @@ The plan is `list.md`.
   it drips they stand by, and go once it is fixed. Default: so.
 - (12) The report doesn't wait for guests who are out. Default: so.
 - (12) SAVE_VERSION 28 and VERSION 38, as outings are kept. Default: so.
+- (13) A guest on their way says one line, or hums, as they come within 4 tiles of a player in the same room: once on each
+  walk, and only what they can finish before they arrive. So who stays at the desk hears few of them. Default: so.
+- (13) Is the tune pleasant and loud enough? It was made by a script (`assets/sfx/hum.wav`), and nobody has heard it.
+  Default: as made.
+- (13) A room that was simply ready makes a guest happy, so most guests hum. The limits are those of the goodbye at
+  check-out. Right? Default: yes.
+- (13) SAVE_VERSION 29 and VERSION 39, as it is kept who has said something on their walk. Default: so.

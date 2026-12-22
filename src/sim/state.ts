@@ -265,10 +265,15 @@ export type Guest = Readonly<{
    * What they say with nobody talking to them, and since when: the step of the
    * first state with it. One who is impatient calls out, and one who gives up
    * says so. One who was woken shouts, until they are calm again, and so does
-   * one whose room leaks, until somebody comes. It is missing
-   * before that, and once somebody talks to them.
+   * one whose room leaks, until somebody comes. One who passes by a player says
+   * how they feel. It is missing before that, and once somebody talks to them.
    */
   says?: Readonly<{ line: LineId; since: number }>
+  /**
+   * They have said something to a player whom they passed by on the walk they are
+   * on: see passingBy.ts. It is missing until then, and again after that walk.
+   */
+  passed?: true
   /**
    * Somebody came into their room after they had settled in. It is missing until
    * then, and stays.

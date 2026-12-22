@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { allowSound, createSounds, type Sounds } from "@/src/ui/sounds"
-import { SYLLABLES } from "@/src/ui/voice"
+import { SYLLABLES, TUNE } from "@/src/ui/voice"
 import { listenTo, loudnessOf } from "./listening"
 import { FakeContext, Howl, Howler, resetHowler } from "./fakeHowler"
 
@@ -120,6 +120,20 @@ describe("createSounds", () => {
     expect(Howl.played).toEqual([
       { name: "voice", sprite: "2", rate: 1.2, volume: volume! * 0.5 },
       { name: "voice", sprite: "0", rate: 0.9, volume },
+    ])
+  })
+
+  it("hums a note of a tune, softer than a bell or a phone", async () => {
+    sounds = createSounds()
+    const { sprite, volume } = Howl.of("hum").options
+    TUNE.forEach(({ at, length }, i) =>
+      expect(sprite?.[String(i)]).toEqual([at, length]),
+    )
+    expect(volume).toBeLessThan(Howl.of("buzz").options.volume!)
+    sounds.play("hum", { syllable: 1, pitch: 1.2, loudness: 0.5 })
+    await wait()
+    expect(Howl.played).toEqual([
+      { name: "hum", sprite: "1", rate: 1.2, volume: volume! * 0.5 },
     ])
   })
 
@@ -638,7 +652,7 @@ describe("createSounds", () => {
     await setHidden(false)
     expect(Howl.started).toEqual([])
     expect(Howl.all.map(({ isUnloaded }) => isUnloaded)).toEqual(
-      Array(10).fill(true),
+      Array(11).fill(true),
     )
   })
 })

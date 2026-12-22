@@ -1,0 +1,147 @@
+import type { Config } from "./config"
+import type { LineId } from "./dialogue"
+import { isOut } from "./outings"
+import { shared } from "./shared"
+import type { GameState, Guest, Player } from "./state"
+import { feelingOf, hasOpinion } from "./stays"
+import {
+  isBehindCounter,
+  isSaidBy,
+  isTalkedTo,
+  isWithinTiles,
+  lineSteps,
+} from "./talking"
+import { roomAt, type Place, type World } from "./world"
+
+/*
+ * A guest on their way through the inn who passes by a player says something that
+ * fits how they feel about it, or hums a tune, without stopping for it. They do
+ * once on each walk, so nobody hears it again and again.
+ */
+
+/** What guests say in passing, by how they feel. */
+export const REMARKS = {
+  happy: ["hums", "humsAgain"],
+  plain: ["saysHello", "asksToPass", "isNoBother"],
+  unhappy: ["isMiserable", "regretsComing", "longsToLeave"],
+} as const satisfies Record<ReturnType<typeof feelingOf>, readonly LineId[]>
+
+/** Whether a guest is on a walk through the inn on which they may say something. */
+export const isOnAWalk = ({ plan }: Pick<Guest, "plan">): boolean =>
+  plan === "walk" ||
+  plan === "bringKey" ||
+  plan === "goOut" ||
+  plan === "comeBack" ||
+  plan === "leave"
+
+type Around = Pick<GameState, "step" | "players" | "guests" | "doors">
+
+/** Whether a player is a few tiles from a guest, in the same room. */
+const isBeside = (
+  world: World,
+  { doors }: Around,
+  player: Player | undefined,
+  guest: Guest | undefined,
+  config: Config,
+) =>
+  player !== undefined &&
+  guest !== undefined &&
+  // Nobody has met them while they were out.
+  !isOut(guest) &&
+  roomAt(world, player.place) === roomAt(world, guest.place) &&
+  isWithinTiles(world, doors, player, guest, config.passTiles, config)
+
+/**
+ * Whether a guest comes near a player in this step who wasn't near them in the
+ * one before, and isn't busy. So who stands by them as they set off, such as to
+ * give them their key, only counts once they have been apart. Who is behind the
+ * counter doesn't count for a guest on their way there to check out.
+ */
+const passesSomebody = (
+  world: World,
+  before: Around,
+  after: Around,
+  guest: Guest,
+  config: Config,
+) => {
+  const was = before.guests.find(({ id }) => id === guest.id)
+  return after.players.some((player) => {
+    const { id, talk, reads, away } = player
+    if (talk || reads !== undefined || away) return false
+    if (guest.plan === "bringKey" && isBehindCounter(world, player.place))
+      return false
+    const then = before.players.find((each) => each.id === id)
+    return (
+      isBeside(world, after, player, guest, config) &&
+      !isBeside(world, before, then, was, config)
+    )
+  })
+}
+
+/** Where the walk of a guest ends, if there is such a place. */
+const endOf = (world: World, { plan, room }: Guest): Place | undefined => {
+  if (plan === "leave" || plan === "goOut") return world.wayOut
+  if (plan === "bringKey") return world.desk
+  return room === null ? undefined : world.guestRooms[room].guestDestination
+}
+
+/**
+ * What a guest could say now and be done with before they are there, as it would
+ * be cut short then. The way is at least as long as straight there. Who leaves
+ * for good has just said goodbye, and doesn't say hello.
+ */
+const remarksOf = (
+  world: World,
+  guest: Guest,
+  config: Config,
+): readonly LineId[] => {
+  const end = endOf(world, guest)
+  if (!end) return []
+  const [dx, dy] = [end.x - guest.place.x, end.y - guest.place.y]
+  const isDoneInTime = (line: LineId) =>
+    dx * dx + dy * dy >=
+    ((lineSteps(line, config) + 1) * config.guestSpeed) ** 2
+  return REMARKS[feelingOf(guest, config)].filter(
+    (line) =>
+      isDoneInTime(line) && !(guest.plan === "leave" && line === "saysHello"),
+  )
+}
+
+/** A guest whose walk is over, with nothing of it left to say. */
+const arrived = ({ passed: _, ...guest }: Guest): Guest => {
+  void _
+  const { says, ...silent } = guest
+  const lines: readonly LineId[] = Object.values(REMARKS).flat()
+  return says && lines.includes(says.line) ? silent : guest
+}
+
+/**
+ * The guests at the end of a step, some of them with something to say to a
+ * player they have just come near. Nothing else they say is cut short for it.
+ */
+export const stepPassing = (
+  world: World,
+  before: Around,
+  after: Around,
+  config: Config,
+): GameState["guests"] => {
+  const { step, players, guests } = after
+  return shared(
+    guests,
+    guests.map((each) => {
+      const was = before.guests.find(({ id }) => id === each.id)
+      const isOver = each.passed && was?.plan !== each.plan
+      const guest = isOver ? arrived(each) : each
+      if (!isOnAWalk(guest) || guest.passed) return guest
+      if (!hasOpinion(guest, config) || isTalkedTo(players, guest.id))
+        return guest
+      if (guest.says && !isSaidBy(guest.says, step, config)) return guest
+      if (!passesSomebody(world, before, after, guest, config)) return guest
+      const lines = remarksOf(world, guest, config)
+      if (lines.length === 0) return guest
+      // As good as by chance, as nobody comes by at a set step
+      const line = lines[step % lines.length]
+      return { ...guest, passed: true, says: { line, since: step } }
+    }),
+  )
+}

@@ -354,6 +354,14 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
         "I can't wait any longer.",
         "I'll leave the key and the money here.",
       ],
+      isMiserable: ["This place is miserable."],
+      regretsComing: ["I should've stayed somewhere else."],
+      longsToLeave: ["I can't wait to get out of here."],
+      saysHello: ["Hello there."],
+      asksToPass: ["Excuse me."],
+      isNoBother: ["Don't mind me."],
+      hums: ["♪ Hm-hm-hmmm ♪", "♪ Hm-hmm, hm-hmm, hmmmm ♪"],
+      humsAgain: ["♪ Mm-hm-hmmm ♪", "♪ Mm-hmm, mm-hmm, hmmmm ♪"],
     },
     complaint: {
       bed: [
@@ -741,6 +749,14 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
         "No puedo esperar más.",
         "Dejo la llave y el dinero en el mostrador.",
       ],
+      isMiserable: ["Este sitio es deprimente."],
+      regretsComing: ["Tendría que haberme ido a otro sitio."],
+      longsToLeave: ["Qué ganas tengo de irme de aquí."],
+      saysHello: ["Hola, ¿qué tal?"],
+      asksToPass: ["Con permiso."],
+      isNoBother: ["No se preocupe por mí."],
+      hums: ["♪ Mm-mm-mmmm ♪", "♪ Mm-mmm, mm-mmm, mmmmm ♪"],
+      humsAgain: ["♪ Tu-ru-ruuu ♪", "♪ Tu-ruu, tu-ruu, ruuuu ♪"],
     },
     complaint: {
       bed: [

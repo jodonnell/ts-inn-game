@@ -73,6 +73,15 @@ export const feelingOf = (
   return happiness <= unhappyTo ? "unhappy" : "plain"
 }
 
+/**
+ * Whether a guest has anything to say of the inn: they have had a room, or
+ * something has pleased or bothered them on the way to their first. Who leaves
+ * without one has already said what they think.
+ */
+export const hasOpinion = (guest: Guest, config: Config): boolean =>
+  guest.room !== null &&
+  (guest.plan !== "walk" || causesOf(guest, config).length > 0)
+
 /** The stars a guest would give now. */
 export const starsOf = (guest: Guest, config: Config): number => {
   const { least, most } = config.stars

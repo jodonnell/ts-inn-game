@@ -18,6 +18,7 @@ import {
   type LitterTap,
 } from "./litter"
 import { stepOutings } from "./outings"
+import { stepPassing } from "./passingBy"
 import { stepPress } from "./press"
 import { stepReader, stepReport } from "./report"
 import { go, rest } from "./running"
@@ -252,5 +253,6 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
     step: state.step + 1,
     players: shared(state.players, settled.players),
   }
-  return stepReport(world, next, config)
+  const passing = stepPassing(world, state, next, config)
+  return stepReport(world, { ...next, guests: passing }, config)
 }

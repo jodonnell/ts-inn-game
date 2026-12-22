@@ -4,6 +4,36 @@
  */
 export const SYLLABLES = { count: 6, every: 150, length: 90 } as const
 
+/** How many milliseconds the tune in assets/sfx/hum.wav takes. */
+export const TUNE_MS = 3360
+
+/**
+ * The notes of that tune, that scripts/make-hum.mjs makes: at how many
+ * milliseconds each starts, and how long it is.
+ */
+export const TUNE = [
+  { at: 0, length: 220 },
+  { at: 240, length: 220 },
+  { at: 480, length: 820 },
+  { at: 1440, length: 220 },
+  { at: 1680, length: 460 },
+  { at: 2160, length: 220 },
+  { at: 2400, length: 460 },
+  { at: 2880, length: 460 },
+] as const
+
+/** A note starts at most this many milliseconds late, or is left out. */
+const NOTE_LATE = 100
+
+/**
+ * The note of the tune that starts after one moment and by another, by its
+ * place in it, or null if none does, or did a while ago.
+ */
+export const noteHeard = (before: number, now: number): number | null => {
+  const latest = TUNE.findLastIndex(({ at }) => at > before && at <= now)
+  return latest >= 0 && now - TUNE[latest].at <= NOTE_LATE ? latest : null
+}
+
 /** Someone who can speak. */
 type Speaker = Readonly<{ kind: "guest" | "player"; id: string }>
 

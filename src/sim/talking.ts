@@ -296,7 +296,7 @@ const distanceSquared = ({ place }: Player, guest: Guest) => {
  * `heardAt` would have it, but in whole numbers, which every browser works out
  * the same.
  */
-const isWithinTiles = (
+export const isWithinTiles = (
   world: World,
   doors: GameState["doors"],
   player: Player,
@@ -490,31 +490,28 @@ export const sendBack = <T extends Pick<GameState, "guests">>(
 export const sentenceSteps = (length: number, { sentence }: Config) =>
   sentence.steps + sentence.stepsPerCharacter * length
 
+/** How many steps it takes to say a line to its end. */
+export const lineSteps = (line: LineId, config: Config): number =>
+  Math.ceil(
+    SENTENCE_LENGTHS[line].reduce(
+      (sum, each) => sum + sentenceSteps(each, config),
+      0,
+    ),
+  )
+
 /** Whether a line said since some step has been said to its end by another. */
 export const isSaidBy = (
   { line, since }: NonNullable<Guest["says"]>,
   step: number,
   config: Config,
-) => {
-  const lengths = SENTENCE_LENGTHS[line]
-  const steps = lengths.reduce(
-    (sum, each) => sum + sentenceSteps(each, config),
-    0,
-  )
-  return step >= since + Math.ceil(steps)
-}
+) => step >= since + lineSteps(line, config)
 
 /**
  * Whether the line of a talk has had its last sentence said by the step after
  * `step`.
  */
-const isSaidOut = (talk: Talk, step: number, config: Config) => {
-  const steps = SENTENCE_LENGTHS[talk.line].reduce(
-    (sum, each) => sum + sentenceSteps(each, config),
-    0,
-  )
-  return step + 1 >= talk.since + Math.ceil(steps)
-}
+const isSaidOut = (talk: Talk, step: number, config: Config) =>
+  isSaidBy(talk, step + 1, config)
 
 /**
  * Whether the guest of a talk has asked their question by `step`: all but the

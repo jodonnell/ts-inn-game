@@ -53,6 +53,15 @@ export type LineId =
   | "goodbyeUnhappy"
   /** Said as they go, by one whom nobody served as they checked out. */
   | "leavesKey"
+  /** Said in passing, by how they feel: see passingBy.ts. */
+  | "isMiserable"
+  | "regretsComing"
+  | "longsToLeave"
+  | "saysHello"
+  | "asksToPass"
+  | "isNoBother"
+  | "hums"
+  | "humsAgain"
 
 /** Something a player can answer. */
 export type ChoiceId =
@@ -96,6 +105,8 @@ export type Line = Readonly<{
    * in talking.ts.
    */
   isShouted?: true | "alarm"
+  /** It is a tune, hummed and not spoken. */
+  isHummed?: true
 }>
 
 /** The guest room that is called so, by the name of its map. */
@@ -158,6 +169,14 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   goodbye: { choices: [] },
   goodbyeUnhappy: { choices: [] },
   leavesKey: { choices: [] },
+  isMiserable: { choices: [] },
+  regretsComing: { choices: [] },
+  longsToLeave: { choices: [] },
+  saysHello: { choices: [] },
+  asksToPass: { choices: [] },
+  isNoBother: { choices: [] },
+  hums: { choices: [], isHummed: true },
+  humsAgain: { choices: [], isHummed: true },
 }
 
 /**
@@ -200,4 +219,12 @@ export const SENTENCE_LENGTHS: Readonly<Record<LineId, readonly number[]>> = {
   goodbye: [10, 8],
   goodbyeUnhappy: [25, 6],
   leavesKey: [21, 42],
+  isMiserable: [25],
+  regretsComing: [37],
+  longsToLeave: [32],
+  saysHello: [15],
+  asksToPass: [12],
+  isNoBother: [22],
+  hums: [14, 25],
+  humsAgain: [14, 25],
 }

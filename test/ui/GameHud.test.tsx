@@ -19,7 +19,7 @@ import { GameHud } from "@/src/ui/GameHud"
 import { GOING_SECONDS } from "@/src/ui/saying"
 import { createPictures, type Pictures } from "@/src/ui/pictures"
 import type { Sounds } from "@/src/ui/sounds"
-import { BABBLE, blipsOf, pitchOf } from "@/src/ui/voice"
+import { BABBLE, blipsOf, pitchOf, TUNE, TUNE_MS } from "@/src/ui/voice"
 import { createWords, type Locale } from "@/src/ui/words"
 import { told } from "../session/told"
 import {
@@ -682,6 +682,65 @@ describe("what is shown over the game", () => {
         await typeOut()
         expect(play.mock.calls).toEqual(blipsIn(first).slice(0, BABBLE))
         vi.unstubAllGlobals()
+      })
+    })
+
+    describe("when it is hummed", () => {
+      /** The guest hums, with bob on their other side, so many steps in. */
+      const humming = (steps: number, line: LineId = "hums") => {
+        const state = telling("assigned")
+        const { talk: _, ...ann } = state.players[0]
+        void _
+        const says = { line, since: 0 }
+        return {
+          ...{ ...state, step: steps, players: [ann, state.players[1]] },
+          guests: state.guests.map((each) => ({ ...each, says })),
+        }
+      }
+      const pitch = pitchOf({ kind: "guest", id: "soaked-guest" })
+      const end = Math.ceil((TUNE_MS / 1000) * CONFIG.stepsPerSecond)
+      const heardNotes = () =>
+        play.mock.calls.map(([sound, how]) => [sound, how?.syllable])
+
+      it("is a tune in their voice, a note at a time, and no babble", async () => {
+        await mount(humming(0))
+        for (let step = 1; step < end; step += 1) await show(humming(step))
+        expect(heardNotes()).toEqual(TUNE.map((_, i) => ["hum", i]))
+        for (const [, how] of play.mock.calls)
+          expect(how).toMatchObject({ pitch, loudness: 1 })
+        expect(typed()).toMatch(/^♪ .+ ♪$/)
+      })
+
+      it("ends as they are silent, and is as loud as they are near", async () => {
+        await mount(humming(0), "en", "bob")
+        const { doors, players, guests } = humming(0)
+        const at = [players[1].place, guests[0].place] as const
+        const loudness = heardAt(innWorld, doors, ...at, CONFIG)
+        expect(play.mock.calls).toEqual([
+          ["hum", { pitch, loudness, syllable: 0 }],
+        ])
+        play.mockClear()
+        const state = humming(end)
+        const silent = state.guests.map(({ says: _, ...guest }) => {
+          void _
+          return guest
+        })
+        await show({ ...state, guests: silent }, state, 1, "bob")
+        expect(play).not.toHaveBeenCalled()
+      })
+
+      it("piles up no notes that went by unseen", async () => {
+        await mount(humming(0))
+        play.mockClear()
+        const last = TUNE.at(-1)!
+        await show(humming(((last.at + 20) / 1000) * CONFIG.stepsPerSecond))
+        expect(heardNotes()).toEqual([["hum", TUNE.length - 1]])
+      })
+
+      it("is silent to who comes in between two notes", async () => {
+        const long = TUNE.find(({ length }) => length > 400)!
+        await mount(humming(((long.at + 300) / 1000) * CONFIG.stepsPerSecond))
+        expect(play).not.toHaveBeenCalled()
       })
     })
 
