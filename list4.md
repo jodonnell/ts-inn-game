@@ -8,17 +8,21 @@ named `Lives N: ...`. It builds on `list.md` to `list3.md`, which are done, and 
 Items that change what is saved or sent raise `SAVE_VERSION` and `VERSION`, with no upgrade of old saves.
 All words are in English and Spanish.
 
-- [ ] 1 **Each guest has a secret trait, and sleeps by it.** Early bird, night owl, party animal, homebody or
-      sightseer. Most sleep about 8 hours, each going to bed and waking at hours that fit their trait, some of them
-      after midnight. Nothing in the game names the trait.
+- [ ] 1 **Guests get tired, each by a secret trait.** Early bird, night owl, party animal, homebody or sightseer. An
+      unseen meter of how tired they are rises while they are awake and falls while they sleep: they go to bed once
+      they are tired enough, and wake once they are rested. By their trait, most sleep about 8 hours at hours that fit
+      it, some of them from after midnight. The walk-in, up all night, comes in at 100%: given a room they fall asleep
+      at once, and sleep as long as it takes. Nothing in the game names the trait or shows the meter.
 - [ ] 2 **They go out by it.** A sightseer is out for the whole day and comes back in the evening. A party animal goes out
       in the evening and comes back at night. Others go out for a shorter while, or stay in.
 - [ ] 3 **They sit in the lobby.** Guests come down, sit in an armchair or on the sofa for a while, and go back up. No two
       take the same seat.
 - [ ] 4 **Some work there.** Whoever works from the lobby brings a laptop, and stays for most of the day.
 - [ ] 5 **They fetch a cup of coffee.** Guests come for coffee from the lobby's machine, mostly in the morning, and drink it
-      in a seat. If nobody has filled the machine there is none, and they mind.
-- [ ] 6 **A routine for the whole day.** What each does through the day hangs together, by their trait and a little
+      in a seat. If nobody has filled the machine there is none, and they mind. How much they want one is a meter too,
+      and a cup makes them a little less tired.
+- [ ] 6 **A routine for the whole day.** Their meters, such as how tired they are, how much they want coffee and how
+      much they want to get out, decide what each does next. So the day hangs together, by their trait and a little
       different each day, with no long stretch of nothing. What they say in passing gives a clue to what they are like.
 
 Not in this plan, but it would make the most of it: new guests who arrive in the days after. Three of the first four
@@ -27,3 +31,7 @@ check out on the second morning.
 The user's text, word for word:
 
 > i want guests to have a more realistic life.  the majority of them sleep 8ish hours a day, with a bed time ranging from whatever normal bedtime hours are.  maybe the each have assigned secret traits like night owl, party animal, early bird.  then depending on what they do they would spend their time different.  so one might go out for the entire day and come back at night.  one might work from the hotel lobby all day.  they might want a cup of coffee from the lobby.  they should all be having a routine throughout the day so it feels like they are real characters.  what do you think.
+
+And what they added on 2026-12-22, which goes before the rest:
+
+> like maybe they need internal meters, like the guest that comes in who says they havent slept all night has like tired, 100% so they will fall asleep immiadatley when given a room and will sleep for however many hours
