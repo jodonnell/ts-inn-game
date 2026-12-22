@@ -317,6 +317,28 @@ describe("the camera going into another room", () => {
     )
   })
 
+  it("keeps the pace it followed the player at as they go into a room", () => {
+    const frame = 1 / 60
+    const beside = viewFrom(
+      innWorld,
+      { ...hall, x: hall.x - tiles(0.05) },
+      window,
+    )
+    /** How far it goes in the first picture of the room. */
+    const firstOf = (before: typeof inHall) => {
+      const glide = createGlide()
+      glide(before, "hallway", 10)
+      glide(inHall, "hallway", 10 + frame)
+      const { centre } = glide(inRoom1, "room-1", 10 + 2 * frame)
+      return centre.x - inHall.centre.x
+    }
+    const pace = inHall.centre.x - beside.centre.x
+    expect(pace).not.toBe(0)
+    const kept = firstOf(beside) - firstOf(inHall)
+    expect(kept / pace).toBeGreaterThan(0.9)
+    expect(kept / pace).toBeLessThanOrEqual(1)
+  })
+
   it("cuts with reduced motion", () => {
     const glide = createGlide()
     glide(inHall, "hallway", 10)

@@ -94,33 +94,64 @@ export const viewFrom = (
 export const GLIDE_SECONDS = 0.5
 
 const ease = (share: number) => share * share * (3 - 2 * share)
+/** How much of the pace it had is still in it: it all goes as it gets there. */
+const carried = (share: number) => share * (1 - share) ** 2
+
+const NONE: View["centre"] = { x: 0, y: 0 }
 
 /**
- * Has the view glide from one room to the next, easing in and out, rather than
- * cut. In a room it follows at once. With reduced motion it cuts. `seconds` is
- * any clock that goes on.
+ * Has the view glide from one room to the next rather than cut. It goes on at the
+ * pace it had, as when it followed the player up to the door, and eases into the
+ * next room. In a room it follows at once. With reduced motion it cuts.
+ * `seconds` is any clock that goes on.
  */
 export const createGlide = () => {
   let room: string | undefined
-  let shown: View["centre"] | undefined
-  let from: Readonly<{ centre: View["centre"]; since: number }> | null = null
+  let last: Readonly<{ centre: View["centre"]; seconds: number }> | undefined
+  /** How far it goes in a second. */
+  let pace = NONE
+  let from: Readonly<{
+    centre: View["centre"]
+    pace: View["centre"]
+    since: number
+  }> | null = null
+
+  const show = (view: View, seconds: number): View => {
+    const { centre } = view
+    const passed = last ? seconds - last.seconds : 0
+    if (last && passed > 0) {
+      pace = {
+        x: (centre.x - last.centre.x) / passed,
+        y: (centre.y - last.centre.y) / passed,
+      }
+    }
+    last = { centre, seconds }
+    return view
+  }
+
   return (view: View, map: string, seconds: number, cut = false): View => {
-    if (map !== room && room !== undefined && shown && !cut) {
-      from = { centre: shown, since: seconds }
+    if (map !== room && last && !cut) {
+      // From the last picture, or it would stand still for this one.
+      from = { centre: last.centre, pace, since: last.seconds }
     }
     room = map
     const share = from ? (seconds - from.since) / GLIDE_SECONDS : 1
     if (!from || share >= 1 || cut) {
       from = null
-      shown = view.centre
-      return view
+      return show(view, seconds)
     }
     const along = ease(Math.max(0, share))
-    const { x, y } = from.centre
-    shown = {
-      x: x + (view.centre.x - x) * along,
-      y: y + (view.centre.y - y) * along,
-    }
-    return { ...view, centre: shown }
+    const drift = carried(Math.max(0, share)) * GLIDE_SECONDS
+    const { centre, pace: had } = from
+    return show(
+      {
+        ...view,
+        centre: {
+          x: centre.x + (view.centre.x - centre.x) * along + had.x * drift,
+          y: centre.y + (view.centre.y - centre.y) * along + had.y * drift,
+        },
+      },
+      seconds,
+    )
   }
 }
