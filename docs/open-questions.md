@@ -636,3 +636,8 @@ The plan is `list2.md`.
 - (5) The longest save code of 30 games is 1789 characters. The tests ask for less than 1800, so that a code fits in a chat
   message, and the next thing that is saved will go over. The game itself takes much longer ones. Default: later.
 - (5) SAVE_VERSION 35 and VERSION 45, as things of every room are kept. Default: so.
+
+## Clearer and fairer
+
+The plan is `list3.md`.
+
