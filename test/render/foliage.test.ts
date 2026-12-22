@@ -53,6 +53,30 @@ describe.each([
   })
 })
 
+describe("the leaves of a potted plant", () => {
+  it("arch over its rim, and never go through the pot", () => {
+    for (const x of [1, 2, 3, 4, 5]) {
+      const { corners, green } = look(pottedPlant({ x, z: 5 }, 0, 1))
+      const fromStem = (at: { x: number; z: number }) =>
+        Math.hypot(at.x - x, at.z - 5)
+      const pot = corners.filter(({ r, b }) => r > b && b > 0.5)
+      const rim = Math.max(...pot.map(({ y }) => y))
+      const reach = Math.max(...pot.map(fromStem))
+      // Below the rim they hang outside it, but for their feet in the earth.
+      const low = green.filter((at) => at.y < rim && fromStem(at) > 0.1)
+      for (const at of low) expect(fromStem(at)).toBeGreaterThan(reach)
+      expect(Math.max(...green.map(fromStem))).toBeGreaterThan(1.4 * reach)
+    }
+  })
+
+  it("have a light and a dark half, to both sides of a rib", () => {
+    const { green } = look(pottedPlant(spot, 0, 1))
+    const shades = new Set(green.map(({ r, g, b }) => `${r}, ${g}, ${b}`))
+    // Two for each of the nine greens there are
+    expect(shades.size).toBeGreaterThan(9)
+  })
+})
+
 it("has no two plants alike", () => {
   const reach = (x: number) =>
     look(pottedPlant({ x, z: 0 }, 0, 1)).box.max.x - x

@@ -1,4 +1,4 @@
-import { Matrix4, type BufferGeometry } from "three"
+import { Color, Matrix4, type BufferGeometry } from "three"
 import { randomFrom } from "./layout"
 import { bothSides, cover, rod, spindle, surface } from "./shapes"
 
@@ -53,11 +53,81 @@ const leaf = (
       .multiply(new Matrix4().makeRotationX(-pitch)),
   )
 
+type Arch = Readonly<{
+  yaw: number
+  /** How steeply it sets out, and how far it has turned down by its tip. */
+  pitch: number
+  bend: number
+  length: number
+  width: number
+}>
+
+/** The part of a broad leaf that is stalk */
+const STALK = 0.22
+
+/**
+ * A broad leaf on a stalk, which rises from here and arches over. One half of
+ * it catches the light, so that its rib shows.
+ */
+const broadLeaf = (
+  { x, z }: Spot,
+  y: number,
+  { yaw, pitch, bend, length, width }: Arch,
+  color: number,
+) => {
+  const rows = 8
+  const spine = [{ out: 0, up: 0, slope: pitch }]
+  for (let row = 1; row <= rows; row += 1) {
+    const before = spine[row - 1]
+    const slope = pitch - bend * ((row - 0.5) / rows) ** 1.3
+    spine.push({
+      out: before.out + (Math.cos(slope) * length) / rows,
+      up: before.up + (Math.sin(slope) * length) / rows,
+      slope,
+    })
+  }
+  const lit = new Color(color).lerp(new Color(0xd6e88a), 0.22).getHex()
+  return bothSides(
+    surface(
+      2,
+      rows,
+      (u, v) => {
+        const { out, up, slope } = spine[Math.round(v * rows)]
+        const along = Math.max(0, (v - STALK) / (1 - STALK))
+        // Widest near its foot, and then to a point
+        const blade = Math.sin(Math.PI * along ** 0.65)
+        const half = Math.max(v < 1 ? 0.03 : 0, blade) * (width / 2)
+        const across = 1 - 2 * u
+        const fold = 0.35 * Math.abs(across) * half
+        return [
+          across * half,
+          up + fold * Math.cos(slope),
+          out - fold * Math.sin(slope),
+        ]
+      },
+      (u) => (u < 0.5 ? lit : color),
+    ),
+  ).applyMatrix4(
+    new Matrix4()
+      .makeTranslation(x, y, z)
+      .multiply(new Matrix4().makeRotationY(yaw)),
+  )
+}
+
 /** Broad leaves in rings, the upper ones lighter and steeper. */
 const LEAF_RINGS = [
-  { count: 7, pitch: 0.3, length: 0.42, greens: GREENS.dark },
-  { count: 7, pitch: 0.75, length: 0.48, greens: GREENS.middle },
-  { count: 5, pitch: 1.15, length: 0.56, greens: GREENS.light },
+  {
+    ...{ count: 7, pitch: 0.95, bend: 1.75, length: 0.56, width: 0.29 },
+    greens: GREENS.dark,
+  },
+  {
+    ...{ count: 6, pitch: 1.2, bend: 1.5, length: 0.64, width: 0.28 },
+    greens: GREENS.middle,
+  },
+  {
+    ...{ count: 4, pitch: 1.45, bend: 1.05, length: 0.62, width: 0.23 },
+    greens: GREENS.light,
+  },
 ]
 
 export const pottedPlant = (
@@ -100,25 +170,27 @@ export const pottedPlant = (
       ],
       EARTH,
     ),
-    ...LEAF_RINGS.flatMap(({ count, pitch, length, greens }, ring) =>
-      Array.from({ length: count }, (_, i) => {
-        const turn = (i + ring * 0.5 + 0.4 * random()) / count
-        return cover(
-          leaf(
-            spot,
-            at(rim - 0.03),
-            {
-              yaw: turn * 2 * Math.PI,
-              pitch: pitch + 0.15 * random(),
-              length: length * size * (0.85 + 0.25 * random()),
-              width: 0.2 * size,
-            },
-            pick(greens, random()),
-          ),
-          "plain",
-          0.35,
-        )
-      }),
+    ...LEAF_RINGS.flatMap(
+      ({ count, pitch, bend, length, width, greens }, ring) =>
+        Array.from({ length: count }, (_, i) => {
+          const turn = (i + ring * 0.5 + 0.4 * random()) / count
+          return cover(
+            broadLeaf(
+              spot,
+              at(rim - 0.03),
+              {
+                yaw: turn * 2 * Math.PI,
+                pitch: pitch + 0.1 * random(),
+                bend,
+                length: length * size * (0.9 + 0.15 * random()),
+                width: width * size,
+              },
+              pick(greens, random()),
+            ),
+            "plain",
+            0.35,
+          )
+        }),
     ),
   ]
 }
