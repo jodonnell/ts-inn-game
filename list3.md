@@ -17,7 +17,8 @@ All words are in English and Spanish.
 - [x] 4 **Where does this go?** While a player has something in hand, what it goes into or onto is marked: the trash can
       for rubbish, the big bin for a bag, the rail for towels, the bed for a pillow.
 - [x] 5 **A full clean counts the trash can.** A room whose trash can isn't emptied isn't fully cleaned.
-- [ ] 6 **A sign for a clean room.** A green card shows by itself on the door of a guest room that is fully cleaned.
+- 6 **Skipped, as the user said on 2026-12-22: a sign for a clean room.** A green card shows by itself on the door of a
+      guest room that is fully cleaned.
 - [ ] 7 **An answer about the leak.** The guest who calls out about the leak can be answered: "I'll get to it right away",
       after which they are pleased if it is fixed at once, and unhappy if it isn't soon; or "I'll be with you shortly",
       which gives more time, but pleases nobody, and mustn't take too long either.
