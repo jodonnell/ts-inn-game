@@ -623,3 +623,16 @@ The plan is `list2.md`.
 - (4) Who is on the phone with the desk as somebody walks in hangs up, and calls again if they hadn't said what they want.
   Default: so.
 - (4) SAVE_VERSION 34 and VERSION 44, as it is kept what an angry guest goes back to. Default: so.
+- (5) A guest who goes out leaves the bed unmade, their towels on the floor, and one or two of a pillow, a bottle and a
+  tray. On the first day that is mostly 1 to 3 rooms, and one player takes 17 to 28 seconds for a room. Default: so.
+- (5) All done as they come back: 1 star more. Bed not made: 1 less. A made bed with things still about: neither. Each
+  once a stay. Default: so.
+- (5) "Change their towels" is as in Room 5: pick them up and hang them on the rail. Should used ones go to the closet, and
+  fresh ones come from there? Default: no.
+- (5) The mess only comes once no player is in the room. If one stays until the guest is back, there is none, and the guest
+  thinks nothing of it. Default: so.
+- (5) The card says "Make up room", in Spanish "Arreglar cuarto", short enough to be read in the hallway. Default: so.
+- (5) A room whose guest checked out has an unmade bed, but nothing on its floor. Should it be like this too? Default: no.
+- (5) The longest save code of 30 games is 1789 characters. The tests ask for less than 1800, so that a code fits in a chat
+  message, and the next thing that is saved will go over. The game itself takes much longer ones. Default: later.
+- (5) SAVE_VERSION 35 and VERSION 45, as things of every room are kept. Default: so.

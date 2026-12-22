@@ -17,6 +17,7 @@ import {
   middleOf,
   roomAt,
   type Door,
+  type Litter,
   type OnWall,
   type Point,
   type Rect,
@@ -1193,6 +1194,10 @@ describe("the inn's scenery", () => {
     shared([one.x, one.x + one.width], [other.x, other.x + other.width]) > 0 &&
     shared([one.y, one.y + one.height], [other.y, other.y + other.height]) > 0
 
+  /** Everywhere a thing may lie on the floor of its room: at first, and later. */
+  const placesOf = ({ x, y, width, height, landsAt = [] }: Litter): Rect[] =>
+    [{ x, y }, ...landsAt].map((at) => ({ x: at.x, y: at.y, width, height }))
+
   /** What bodies can cover, an eighth of a tile apart, from where doors lead. */
   const bodiesIn = (room: RoomMap): Rect[] => {
     const step = TILE / 8
@@ -1241,38 +1246,90 @@ describe("the inn's scenery", () => {
     }
   })
 
-  it("leaves what is on the floor of room 5 in the open, away from its door", () => {
-    const room = innWorld.rooms["room-5"]
-    const { litter, furniture, fixtures, doors, scenery } = room
-    const bodies = bodiesIn(room)
-    const { x, y } = innWorld.guestRooms["room-5"].guestDestination
-    const size = CONFIG.guestSize
-    // What they can be reached by
-    const guest = {
-      ...{ x: x - size / 2, y: y - size, width: size, height: size },
-    }
-    litter.forEach((thing, index) => {
-      const others = [
-        ...[...furniture, ...fixtures, ...doors, ...scenery.standing],
-        ...litter.slice(index + 1),
-      ]
-      for (const other of others) {
-        const name = `${thing.id} and ${JSON.stringify(other)}`
-        expect(overlap(thing, other), name).toBe(false)
+  it.each(Object.keys(innWorld.guestRooms))(
+    "has all that can lie on the floor of %s lie in the open, away from its doors",
+    (map) => {
+      const room = innWorld.rooms[map]
+      const { litter, furniture, fixtures, doors, scenery } = room
+      const bodies = bodiesIn(room)
+      const { x, y } = innWorld.guestRooms[map].guestDestination
+      const size = CONFIG.guestSize
+      // What they can be reached by
+      const guest = {
+        ...{ x: x - size / 2, y: y - size, width: size, height: size },
       }
-      // All of it can be walked over, so nothing stands around it.
-      const spots = bodies.map(({ x, y, width, height }) => ({
-        ...{ x: x + width / 2, y: y + height / 2 },
-      }))
-      expect(spots.some((spot) => isWithin(spot, thing))).toBe(true)
-      // Someone a moment after their friend would go out of the door instead, or
-      // start to talk to the guest who lives there.
-      const { id } = thing
-      for (const spot of spots.filter((spot) => isInReach(spot, thing, CONFIG)))
-        for (const other of [...doors, guest])
-          expect(isInReach(spot, other, CONFIG), id).toBe(false)
-    })
-  })
+      expect(litter.length).toBeGreaterThan(0)
+      litter.forEach((thing, index) => {
+        const places = placesOf(thing)
+        const others = [
+          ...[...furniture, ...fixtures, ...doors, ...scenery.standing],
+          ...litter.slice(index + 1).flatMap(placesOf),
+        ]
+        for (const place of places) {
+          const name = `${thing.id} at ${JSON.stringify(place)}`
+          expect(
+            room.floors.some((floor) => isIn(place, floor)),
+            name,
+          ).toBe(true)
+          for (const other of others)
+            expect(
+              overlap(place, other),
+              `${name} and ${JSON.stringify(other)}`,
+            ).toBe(false)
+          // All of it can be walked over, so nothing stands around it.
+          const spots = bodies.map(({ x, y, width, height }) => ({
+            ...{ x: x + width / 2, y: y + height / 2 },
+          }))
+          expect(
+            spots.some((spot) => isWithin(spot, place)),
+            name,
+          ).toBe(true)
+          // Someone a moment after their friend would go out of the door instead,
+          // or start to talk to the guest who lives there.
+          for (const spot of spots.filter((spot) =>
+            isInReach(spot, place, CONFIG),
+          ))
+            for (const other of [...doors, guest])
+              expect(isInReach(spot, other, CONFIG), name).toBe(false)
+        }
+      })
+    },
+  )
+
+  it.each(Object.keys(innWorld.guestRooms))(
+    "has nothing land where the guest of %s walks",
+    (map) => {
+      const room = innWorld.rooms[map]
+      const { interiorEntrance, guestDestination, atDesk } =
+        innWorld.guestRooms[map]
+      const { doors } = createGame(innWorld, { seed: 1, players: [] })
+      const from = [interiorEntrance, guestDestination, atDesk!]
+      const spots = [
+        ...from,
+        ...from.map(
+          (each) => wayToBed(innWorld, doors, map, each, CONFIG)!.beside,
+        ),
+      ]
+      // As wide as their feet are apart
+      const half = TILE / 4
+      for (const { id, width, height, landsAt = [] } of room.litter) {
+        expect(landsAt.length, id).toBeGreaterThan(1)
+        for (const { x, y } of landsAt) {
+          const place = { x, y, width, height }
+          for (const one of spots)
+            for (const other of spots)
+              for (let share = 0; share <= 1; share += 1 / 64) {
+                const feet = {
+                  x: one.x + share * (other.x - one.x) - half,
+                  y: one.y + share * (other.y - one.y) - half,
+                  ...{ width: 2 * half, height: 2 * half },
+                }
+                expect(overlap(feet, place), `${id} at ${x}, ${y}`).toBe(false)
+              }
+        }
+      }
+    },
+  )
 
   it.each(Object.keys(innWorld.guestRooms))(
     "has a bin in the bedroom of %s, in the open and away from its door",
@@ -1282,7 +1339,8 @@ describe("the inn's scenery", () => {
       expect(bin).toBeDefined()
       const bedroom = room.floors.filter(({ kind }) => kind === "bedroom")
       expect(bedroom.some((floor) => isIn(bin!, floor))).toBe(true)
-      for (const other of [...litter, ...scenery.standing, ...doors]) {
+      const lying = litter.flatMap(placesOf)
+      for (const other of [...lying, ...scenery.standing, ...doors]) {
         expect(overlap(bin!, other), JSON.stringify(other)).toBe(false)
       }
       const { x, y } = innWorld.guestRooms[map].guestDestination
@@ -1330,7 +1388,7 @@ describe("the inn's scenery", () => {
         expect(room.floors.some((floor) => isIn(piece, floor))).toBe(true)
         const others = [
           ...[...room.furniture, ...room.fixtures, ...room.doors],
-          ...[...room.litter, ...room.scenery.standing],
+          ...[...room.litter.flatMap(placesOf), ...room.scenery.standing],
         ].filter((other) => other !== piece)
         for (const other of others)
           expect(overlap(piece, other), JSON.stringify(other)).toBe(false)
@@ -1381,7 +1439,10 @@ describe("the inn's scenery", () => {
     it("leaves every job in reach, and no pocket for anyone to be stuck in", () => {
       const spots = walkable()
       const known = new Set(spots.map(({ x, y }) => `${x}, ${y}`))
-      for (const job of [...room.fixtures, ...room.litter, room.bin!])
+      for (const job of [
+        ...[...room.fixtures, ...room.litter.flatMap(placesOf)],
+        room.bin!,
+      ])
         expect(
           spots.some((spot) => isInReach(spot, job, CONFIG)),
           JSON.stringify(job),
@@ -1494,11 +1555,20 @@ describe("a new game's guest rooms", () => {
   const bedOf = (room: RoomMap) =>
     room.fixtures.find(({ type }) => type === "bed")!
 
-  it("have an unmade bed and four things on the floor in room 5 only", () => {
-    const messy = rooms.filter(([, { litter }]) => litter.length > 0)
-    expect(messy.map(([map]) => map)).toEqual(["room-5"])
-    const kinds = messy[0][1].litter.map(({ kind }) => kind)
-    expect(kinds.sort()).toEqual(["bottle", "pillow", "towels", "tray"])
+  it("have the same four things each, on the floor in room 5 only", () => {
+    const { litter } = createGame(innWorld, { seed: 1, players: [] })
+    for (const map of Object.keys(innWorld.guestRooms)) {
+      const things = innWorld.rooms[map].litter
+      const kinds = things.map(({ kind }) => kind)
+      expect(kinds.sort()).toEqual(["bottle", "pillow", "towels", "tray"])
+      for (const { id, x, y } of things)
+        expect(litter[id], id).toEqual(
+          map === "room-5" ? { kind: "floor", x, y } : { kind: "putAway" },
+        )
+    }
+  })
+
+  it("have an unmade bed in room 5 only", () => {
     const beds = Object.keys(innWorld.guestRooms).map((map) => [
       map,
       bedOf(innWorld.rooms[map]).startsDone,

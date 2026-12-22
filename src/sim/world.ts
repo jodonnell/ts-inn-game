@@ -181,14 +181,22 @@ type StartingFixture = Rect &
   }>
 
 /**
- * Something on the floor that doesn't belong there, from the start until somebody
- * picks it up. People walk over it.
+ * Something of a room that can lie on its floor, where it doesn't belong, until
+ * somebody picks it up. People walk over it.
  */
 export type Litter = Rect &
   Readonly<{
     /** Unique in the whole inn. */
     id: string
     kind: "towels" | "pillow" | "bottle" | "tray"
+    /** It isn't on the floor as a game starts, but where it belongs. */
+    startsAway?: true
+    /**
+     * Where its top left corner can be once the guest of its room has gone out for
+     * a while and left it on the floor: see makingUp.ts. They leave it there
+     * only if there is any such place.
+     */
+    landsAt?: readonly Point[]
   }>
 
 /**
@@ -505,6 +513,10 @@ const buildRoom = (plan: RoomPlan, config: Config): RoomMap => {
   const bin = plan.bin && rect(plan.bin)
   const dumpster = plan.dumpster && rect(plan.dumpster)
   const rail = plan.rail && rect(plan.rail)
+  const lying = (thing: Litter): Litter => ({
+    ...rect(thing),
+    ...(thing.landsAt && { landsAt: thing.landsAt.map(point) }),
+  })
   return {
     ...corner,
     width: toUnits(plan.width, config),
@@ -536,7 +548,7 @@ const buildRoom = (plan: RoomPlan, config: Config): RoomMap => {
     fixtures: plan.fixtures.map((fixture) =>
       move(buildFixture(fixture, config)),
     ),
-    litter: (plan.litter ?? []).map(rect),
+    litter: (plan.litter ?? []).map(lying),
     ...(bin && { bin }),
     ...(dumpster && { dumpster }),
     ...(rail && { rail }),
@@ -695,6 +707,9 @@ const findProblems = (
       const name = `${roomName}, litter "${thing.id}"`
       checkSize(name, thing)
       checkInside(name, thing)
+      thing.landsAt?.forEach((at, index) =>
+        checkInside(`${name}, place ${index + 1}`, { ...thing, ...at }),
+      )
       checkId(name, thing.id, key)
     }
   }

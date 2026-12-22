@@ -42,7 +42,7 @@ const APART: typeof MOMENTS = {
   "as one talks and the other works in another room": (state) =>
     areApart(state) && hears("waitsForKey")(state) && isAtBed(state),
   "with one thing picked up": ({ litter }) =>
-    Object.values(litter).some(({ kind }) => kind !== "floor"),
+    Object.values(litter).some(({ kind }) => kind === "carried"),
   "with the pillow in somebody's hands": ({ litter }) =>
     litter["pillow-1"].kind === "carried",
   "with the pillow put down outside its room": (state) =>

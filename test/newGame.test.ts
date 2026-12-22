@@ -476,15 +476,18 @@ describe("startGame", () => {
     wanted.dispose()
   })
 
-  it.each(LOCALES)("asks not to disturb on doors in %s", async (locale) => {
+  it.each(LOCALES)("has the cards on doors in %s", async (locale) => {
     window.history.replaceState(null, "", `/?new&e2e=1&locale=${locale}`)
     await start()
     const placesOn = (scene: Scene) =>
-      (scene.getObjectByName("do not disturb") as Mesh).geometry.getAttribute(
-        "position",
-      ).array
+      ["do not disturb", "make up room"].map(
+        (name) =>
+          (scene.getObjectByName(name) as Mesh).geometry.getAttribute(
+            "position",
+          ).array,
+      )
     const [[scene]] = FakeRenderer.last.drawScene.mock.calls
-    const words = createWords(locale).doNotDisturb()
+    const words = createWords(locale).doorCards()
     const wanted = createInnScene(innWorld, CONFIG, {}, words)
     expect(placesOn(scene)).toEqual(placesOn(wanted.scene))
     wanted.dispose()

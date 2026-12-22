@@ -1,3 +1,4 @@
+import { isInBed } from "./beds"
 import type { Config } from "./config"
 import { shared } from "./shared"
 import { isDripping } from "./leaks"
@@ -31,6 +32,9 @@ const leaksIn = (
   return [{ ...leak.puddle, id: leakIdOf(room), type: "leak", workSteps, work }]
 }
 
+const isSleptIn = ({ guests }: GameState, room: string) =>
+  guests.some((guest) => guest.room === room && isInBed(guest))
+
 /** What still needs work in a room: its fixtures first, its leak, and its mud. */
 export const jobsIn = (
   world: World,
@@ -40,6 +44,8 @@ export const jobsIn = (
 ): Job[] => [
   ...world.rooms[room].fixtures
     .filter(({ id }) => !state.fixtures[id].done)
+    // Nobody makes a bed that somebody lies in.
+    .filter(({ type }) => type !== "bed" || !isSleptIn(state, room))
     .map((fixture) => ({ ...fixture, work: state.fixtures[fixture.id].work })),
   ...leaksIn(world, state, room, config),
   ...state.mud

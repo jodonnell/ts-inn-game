@@ -45,6 +45,13 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   before bed. While one is `out` they are kept at the end of the street, where nothing sees them nor they anything,
   and still have their room and key. Who comes back in the rain leaves a few patches of mud from the
   front door on. Nobody goes while their room leaks, or is still to leak. The report doesn't wait for them.
+  As they shut their door behind them, with nobody else of the room in it, they leave it to be made up
+  (`makingUp.ts`): the bed, the towels and a thing or two on the floor, each in one of its places in `rooms.ts`. Only
+  what is put away can land there again. Coming back they look at it: a room with nothing left to do pleases them
+  (`madeUp`), a bed that isn't made bothers them (`notMadeUp`), each once a stay. They can sleep in a bed that isn't
+  made, which is no job while somebody lies in it. What they may have left sets off no leak, and the report doesn't
+  tell of it (`isLeftUndone` in `faults.ts`). While a player is in the room or its bathroom, all of that waits
+  (`leavesMess`) until they have gone. If they never do, the guest finds the room as it was, and thinks nothing of it.
   Who already sleeps in a room at the start is listed with that room, in `rooms.ts`.
   Whether they stay in their room (`plan`) is kept apart from what they are `doing` there: sleeping, reading their
   phone in bed, or sitting up, upset at being woken; working at the desk; upset by who walked in on them; or getting up and walking from one to the
@@ -77,7 +84,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   in a player's hand (`towel`), in place of anything else but a key, and never on a floor: it goes to the guest or back
   to the shelves, or is gone with a player who leaves for good. Who comes in with it doesn't disturb them. If it takes
   longer than two hours or never comes, that costs them happiness once (`lateTowel`). A card with a towel hangs on
-  their door for as long as they want it, in place of the one not to disturb.
+  their door for as long as they want it, in place of the one not to disturb. Another asks to make up the room while
+  they are out, until that is done. `doorCards.ts` in `src/render/` picks the one that hangs there.
   Each has a happiness (`happinessOf` in `stays.ts`), worked out from what the state keeps of what happened to
   them, and the stars of their stay come from it. What moves it is one list there. The report only tells of the
   walk-in: the others `wasHere` when the game started. It says what the walk-in is to pay, and doesn't come any more
@@ -125,6 +133,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   rooms have moved, with no upgrade.
   If a room has changed, whoever can't stand where they were is put on its nearest spot where they can, and mud
   no longer in its room, or under furniture, is dropped. Nothing else is moved.
+- What is put away is left out of a save, which keeps save codes short: what a save doesn't have is where it belongs.
 
 ## Drawing and words: `src/render/` and `src/ui/`
 

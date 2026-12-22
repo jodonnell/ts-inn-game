@@ -57,6 +57,21 @@ export type WayDown = Readonly<{ beside: Place; down: Place }>
 export const bedOf = ({ rooms }: World, room: string) =>
   rooms[room].fixtures.find(({ type }) => type === "bed")
 
+/**
+ * The fixtures with a room's bed as someone who has left it leaves it. If nobody
+ * had made it, what was begun of that stays.
+ */
+export const withBedUnmade = (
+  world: World,
+  fixtures: GameState["fixtures"],
+  room: string,
+): GameState["fixtures"] => {
+  const bed = bedOf(world, room)
+  return bed && fixtures[bed.id].done
+    ? { ...fixtures, [bed.id]: { done: false, work: 0 } }
+    : fixtures
+}
+
 /** As near as anyone gets to something solid. */
 export const offOf = ({ playerHalfSize }: Config) => playerHalfSize + 1
 

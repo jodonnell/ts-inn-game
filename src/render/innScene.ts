@@ -13,7 +13,7 @@ import {
 import { clockAt, minuteOfDayAt, playStepAt } from "@/src/sim/clock"
 import { isAsleep, spotInBed, wayToDesk } from "@/src/sim/beds"
 import { CONFIG } from "@/src/sim/config"
-import { isDripping, isUpForLeak } from "@/src/sim/leaks"
+import { isDripping } from "@/src/sim/leaks"
 import { isOnPhone } from "@/src/sim/phone"
 import { sceneStrikes } from "@/src/sim/scene"
 import type { GameState, KeyHolder, Whereabouts } from "@/src/sim/state"
@@ -22,6 +22,7 @@ import {
   middleOf,
   roomAt,
   type Fixture,
+  type Litter,
   type Place,
   type Rect,
   type World,
@@ -31,6 +32,7 @@ import { coffeeMachine } from "./coffee"
 import { clockHands, clocksIn, handsAt } from "./clocks"
 import { createCrowd } from "./crowd"
 import { daylightAt } from "./daylight"
+import { DOOR_CARDS, doorCardOf, type DoorCard } from "./doorCards"
 import { CRADLE, deskPhone, handset, shakenAt, TURN } from "./deskPhone"
 import type { Frame } from "./frame"
 import { TOPS } from "./furniture"
@@ -70,6 +72,7 @@ import {
   KEY_COLORS,
   keyRack,
   keyShape,
+  makeUpRoomSign,
   frontDoorSign,
   mop,
   mopHandle,
@@ -133,13 +136,23 @@ const DRIES_BY = 0.7
 /** How far the middle of a laptop is ahead of the hips of who works at it. */
 const LAPTOP_AHEAD = 0.4
 
+/** What the cards on the doors of guest rooms say, in the player's language. */
+export type DoorCards = Readonly<{
+  /** Of a guest who has settled in, */
+  doNotDisturb: string
+  /** and of one who is out for a while, until their room is made up. */
+  makeUpRoom: string
+}>
+
 /** The whole inn in 3D. Everything is made here, and later only moved. */
 export const createInnScene = (
   world: World,
   config = CONFIG,
   roomNames: RoomNames = {},
-  /** What the sign on the door of a guest who has settled in says. */
-  doNotDisturb = "Do not disturb",
+  doorCards: DoorCards = {
+    doNotDisturb: "Do not disturb",
+    makeUpRoom: "Make up room",
+  },
 ): InnScene => {
   const scene = new Scene()
   const surfaces = createSurfaces()
@@ -333,8 +346,11 @@ export const createInnScene = (
       quilts: ReadonlyMap<string, BufferGeometry>
     }>
   >()
-  const sleptInFor = ({ width, height }: Fixture) => {
-    const size = `${width} x ${height}`
+  const sleptInFor = (
+    { width, height }: Fixture,
+    lacking: Readonly<{ lacking: boolean }>,
+  ) => {
+    const size = `${width} x ${height}, ${lacking.lacking}`
     const known = sleptInOf.get(size)
     if (known) return known
     const bed = { x: 0, y: 0, width, height }
@@ -359,7 +375,7 @@ export const createInnScene = (
         }),
       ),
     )
-    const shapes = { bed: sleptInBed(area), quilts }
+    const shapes = { bed: sleptInBed(area, lacking), quilts }
     // So that the graphics card can take in each before any is in use.
     for (const quilt of shapes.quilts.values())
       crowd.spares.add(meshOf(quilt, "spare"))
@@ -379,7 +395,7 @@ export const createInnScene = (
     const made = meshOf(makeBed(area, lacking), `${id}: made`, own)
     const unmade = meshOf(unmakeBed(area, lacking), `${id}: unmade`, own)
     rooms.get(map)!.add(made, unmade)
-    const slept = sleptInFor(fixture)
+    const slept = sleptInFor(fixture, lacking)
     const sleptIn = {
       bed: meshOf(slept.bed, `${id}: with sleepers`, own),
       quilt: meshOf(
@@ -392,13 +408,14 @@ export const createInnScene = (
       rooms.get(map)!.add(mesh)
     }
     const middle = fixture.x + fixture.width / 2
+    let isSleptIn = false
     fixtures.push(({ fixtures: states, guests }) => {
       const both: (InQuilt | null)[] = [null, null]
       for (const { id: guest, room, place } of guests) {
         const how = room === map ? crowd.underQuilt(guest) : null
         if (how) both[place.x < middle ? 0 : 1] = how
       }
-      const isSleptIn = both.some((how) => how !== null)
+      isSleptIn = both.some((how) => how !== null)
       if (isSleptIn) sleptIn.quilt.geometry = slept.quilts.get(quiltName(both))!
       sleptIn.bed.visible = sleptIn.quilt.visible = isSleptIn
       made.visible = !isSleptIn && states[id].done
@@ -412,8 +429,9 @@ export const createInnScene = (
     rooms.get(map)!.add(pillows.made, pillows.unmade)
     fixtures.push(({ fixtures: states, litter }) => {
       const isBack = litter[pillow].kind === "putAway"
-      pillows.made.visible = isBack && states[id].done
-      pillows.unmade.visible = isBack && !states[id].done
+      const isStraight = isSleptIn || states[id].done
+      pillows.made.visible = isBack && isStraight
+      pillows.unmade.visible = isBack && !isStraight
     })
   }
   const addCoffeeMachine = (map: string, fixture: Fixture) => {
@@ -573,15 +591,23 @@ export const createInnScene = (
     })
   }
 
+  const thingShapes = new Map<string, BufferGeometry>()
+  /** One for all things of a kind, if they are of one size. */
+  const thingShapeOf = (thing: Litter) => {
+    const { width, depth } = areaOf(thing, config)
+    const name = `${thing.kind}, ${width} x ${depth}`
+    const around = { x: -width / 2, z: -depth / 2, width, depth }
+    const shape = thingShapes.get(name) ?? litterShape(thing.kind, around)
+    thingShapes.set(name, shape)
+    return shape
+  }
   /**
-   * What lay on a floor at first, wherever it is now: on a floor, in a room in
-   * view, or in the hand of whoever carries it, below any key.
+   * What can lie on a floor, wherever it is now: on a floor, in a room in view,
+   * or in the hand of whoever carries it, below any key.
    */
   const things = Object.values(world.rooms).flatMap((room) =>
     room.litter.map((thing) => {
-      const { width, depth } = areaOf(thing, config)
-      const around = { x: -width / 2, z: -depth / 2, width, depth }
-      const mesh = meshOf(litterShape(thing.kind, around), thing.id)
+      const mesh = meshOf(thingShapeOf(thing), thing.id)
       inn.add(mesh)
       return { thing, mesh }
     }),
@@ -745,31 +771,30 @@ export const createInnScene = (
     }
     return true
   }
-  /**
-   * The cards on the door of each guest room: not to disturb, and that a towel is
-   * wanted.
-   */
+  /** The cards on the door of each guest room, of which one shows at most. */
   const cards: Readonly<{
     room: string
-    quiet: Object3D
-    towel: Object3D
+    card: DoorCard
+    mesh: Object3D
   }>[] = []
-  /** Hangs both on the leaf of a door, which they turn with. */
+  /** Hangs all of them on the leaf of a door, which they turn with. */
   const hangCards = (
     leaf: Object3D,
     door: Readonly<{ room: string; middle: number; wall: number }>,
     own: Material,
   ) => {
     const { x, z } = leaf.position
-    const [quiet, towel] = [
-      meshOf(doNotDisturbSign(door, doNotDisturb), "do not disturb", own),
-      meshOf(wantsTowelSign(door), "wants a towel", own),
-    ]
-    for (const card of [quiet, towel]) {
-      card.geometry.translate(-x, 0, -z)
-      leaf.add(card)
+    const { doNotDisturb, makeUpRoom } = doorCards
+    const shapes: Readonly<Record<DoorCard, BufferGeometry>> = {
+      "do not disturb": doNotDisturbSign(door, doNotDisturb),
+      "wants a towel": wantsTowelSign(door),
+      "make up room": makeUpRoomSign(door, makeUpRoom),
     }
-    cards.push({ room: door.room, quiet, towel })
+    for (const card of DOOR_CARDS) {
+      const mesh = meshOf(shapes[card].translate(-x, 0, -z), card, own)
+      leaf.add(mesh)
+      cards.push({ room: door.room, card, mesh })
+    }
   }
   for (const [map, inside] of Object.entries(world.rooms)) {
     // In the same order, the front door among them
@@ -1022,15 +1047,8 @@ export const createInnScene = (
       showPhone?.(frame, reducedMotion)
       showKeys(frame, map)
       showThings(current, shown, map)
-      for (const { room, quiet, towel } of cards) {
-        const guests = current.guests.filter((guest) => guest.room === room)
-        towel.visible = guests.some(({ wants }) => wants !== undefined)
-        quiet.visible =
-          !towel.visible &&
-          guests.some(
-            ({ plan, doing }) => plan === "stay" && !isUpForLeak(doing),
-          )
-      }
+      for (const { room, card, mesh } of cards)
+        mesh.visible = doorCardOf(world, current, room) === card
       const before = previous.players.find(({ id }) => id === playerId)
       return placeBetween(before?.place, viewer.place, ownAlpha)
     },

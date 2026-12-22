@@ -1,4 +1,4 @@
-import { bedOf } from "./beds"
+import { withBedUnmade } from "./beds"
 import { MINUTES_PER_DAY, minutesAt, playStepAt } from "./clock"
 import { CONFIG, type Config } from "./config"
 import { headOut } from "./days"
@@ -98,16 +98,6 @@ type Around = Pick<
   "step" | "playFrom" | "players" | "guests" | "keys" | "payments" | "fixtures"
 >
 type Left = Pick<GameState, "guests" | "keys" | "payments" | "fixtures">
-
-/** The fixtures with a room's bed as someone who has left it leaves it. */
-const withBedUnmade = (
-  world: World,
-  fixtures: GameState["fixtures"],
-  room: string,
-): GameState["fixtures"] => {
-  const bed = bedOf(world, room)
-  return bed ? { ...fixtures, [bed.id]: { done: false, work: 0 } } : fixtures
-}
 
 const stepGuest = (
   world: World,

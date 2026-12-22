@@ -313,8 +313,12 @@ const GUEST_QUILT: Cover = {
 }
 
 /** A guest's bed that people sleep in. Its quilt is apart, as it lies over them. */
-export const sleptInBed = (area: Area) =>
-  join([...frame(area), pillow(area.x + 0.55, area.z + 0.37), madePillow(area)])
+export const sleptInBed = (area: Area, { lacking = false }: Lacking = {}) =>
+  join([
+    ...frame(area),
+    pillow(area.x + 0.55, area.z + 0.37),
+    ...(lacking ? [] : [madePillow(area)]),
+  ])
 
 /** The quilt of a guest's bed, to lie over whoever is under it. */
 export const guestQuilt = (area: Area, lie: Lay) =>

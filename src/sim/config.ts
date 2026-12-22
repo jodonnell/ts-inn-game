@@ -116,6 +116,11 @@ export type Config = Readonly<{
     /** How many patches of mud they leave who come back in the rain. */
     mudPatches: number
   }>
+  /** What is to be done in the room of who has gone out: see makingUp.ts. */
+  makingUp: Readonly<{
+    /** How many things lie on its floor besides the towels: any of these. */
+    othersLeft: TimeRange
+  }>
   /** The phone at the front desk, on which guests call: see phone.ts. */
   phone: Readonly<{
     /** How many guests call on a day: any of these, as likely as another. */
@@ -236,6 +241,9 @@ export type Config = Readonly<{
     leak: number
     /** A towel they asked for came late, or not at all. It counts once. */
     lateTowel: number
+    /** Their room was made up while they were out, or their bed wasn't. Once each. */
+    madeUp: number
+    notMadeUp: number
     /** However it went, it is never worth less or more than these. */
     least: number
     most: number
@@ -393,6 +401,8 @@ export const CONFIG: Config = {
     // 9 tiles from the front door on
     mudPatches: 7,
   },
+  // One or two, besides the towels
+  makingUp: { othersLeft: { from: 1, to: 3 } },
   // One or two on a day. It rings for 6 seconds, and again 19 to 38 later.
   phone: {
     callsPerDay: { from: 1, to: 3 },
@@ -453,6 +463,8 @@ export const CONFIG: Config = {
       sawBag: -1,
       leak: -1,
       lateTowel: -1,
+      madeUp: 1,
+      notMadeUp: -1,
     },
     ...{ least: 1, most: 5 },
   },

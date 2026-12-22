@@ -48,6 +48,20 @@ const withThingsPlaced = (
     }),
   )
 
+/** Without what is where it belongs, as most things are: that keeps codes short. */
+const notPutAway = (litter: GameState["litter"]) =>
+  Object.fromEntries(
+    Object.entries(litter).filter(([, { kind }]) => kind !== "putAway"),
+  )
+
+/** All things of this inn, put away. */
+const allPutAway = ({ rooms }: World): GameState["litter"] =>
+  Object.fromEntries(
+    Object.values(rooms).flatMap(({ litter }) =>
+      litter.map(({ id }) => [id, { kind: "putAway" }]),
+    ),
+  )
+
 /**
  * Everybody's place, all mud's and all that lies on a floor, by their room, as
  * a save keeps them.
@@ -68,7 +82,7 @@ export const placedByRoom = (world: World, state: GameState) => ({
     ...byRoom(world, mud, middleOf(mud)),
   })),
   // So is what lies on a floor.
-  litter: withThingsPlaced(state.litter, (id, lying) => ({
+  litter: withThingsPlaced(notPutAway(state.litter), (id, lying) => ({
     kind: "floor",
     ...byRoom(world, lying, middleOf({ ...lying, ...sizeOf(world, id) })),
   })),
@@ -206,10 +220,14 @@ export const placedInInn =
         const placed = inInn(world, each)
         return isOnNothing(world, each.room, placed) ? [] : [placed]
       }),
-      litter: withThingsPlaced(
-        (state.litter ?? {}) as Readonly<Record<string, unknown>>,
-        (_, lying) => inInn(world, lying as unknown as RoomPlace),
-      ),
+      // What a save doesn't have is put away.
+      litter: {
+        ...allPutAway(world),
+        ...withThingsPlaced(
+          (state.litter ?? {}) as Readonly<Record<string, unknown>>,
+          (_, lying) => inInn(world, lying as unknown as RoomPlace),
+        ),
+      },
       bags: withThingsPlaced(
         (state.bags ?? {}) as Readonly<Record<string, unknown>>,
         (_, lying) => inInn(world, lying as unknown as RoomPlace),

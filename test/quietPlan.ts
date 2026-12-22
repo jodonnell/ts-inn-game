@@ -19,8 +19,8 @@ const asIn = (room: RoomPlan, other: RoomPlan): RoomPlan => ({
  */
 export const quietOf = (plan: InnPlan): InnPlan => {
   const { rooms, guestRooms } = plan
-  const toMakeUp = Object.keys(guestRooms).find(
-    (room) => rooms[room].litter?.length,
+  const toMakeUp = Object.keys(guestRooms).find((room) =>
+    rooms[room].litter?.some(({ startsAway }) => !startsAway),
   )!
   return {
     ...plan,

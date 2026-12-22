@@ -25,6 +25,7 @@ describe("the dialogue", () => {
       ...shoutsWhileThere(),
       ...["leak", "leakFixed"],
       ...["asksForTowel", "getsTowel", "getsTowelLate"],
+      ...["findsRoomMadeUp", "findsRoomNotMadeUp"],
       ...["checksOut", "checksOutAgain", "leavesKey"],
       // In place of a plain goodbye
       ...["goodbyeHappy", "goodbyeUnhappy"],

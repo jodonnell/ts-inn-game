@@ -74,10 +74,11 @@ const walkFrom = (start: GameState) => {
   const plan = guestOf(start)?.plan
   return until(world, start, (state) => guestOf(state)?.plan !== plan)
 }
-/** What the guest says on their way, each once. */
+/** What the guest says on their way, each once, but not of the room they find. */
 const remarksIn = (states: readonly GameState[]): Says[] =>
   states
     .flatMap((state) => guestOf(state)?.says ?? [])
+    .filter(({ line }) => !line.startsWith("findsRoom"))
     .filter((says, i, all) => says.since !== all[i - 1]?.since)
 
 /** Where they walk through a room, with nobody there. */
@@ -191,7 +192,7 @@ describe("a guest who passes by a player", () => {
     expect(remarksIn(back)).toHaveLength(1)
     // Nothing of it is kept.
     for (const state of [out, back.at(-1)!]) {
-      expect(guestOf(state)).not.toHaveProperty("says")
+      expect(remarksIn([state])).toEqual([])
       expect(guestOf(state)).not.toHaveProperty("passed")
     }
   })

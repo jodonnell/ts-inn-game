@@ -11,7 +11,7 @@ import {
 } from "@/src/sim/input"
 import { interactionsOf, type Interactions } from "@/src/sim/interaction"
 import { isDripping } from "@/src/sim/leaks"
-import { carriedBy, isRubbish, thingOf } from "@/src/sim/litter"
+import { carriedBy, isRubbish, outOfPlaceIn, thingOf } from "@/src/sim/litter"
 import { createGame, type GameState, type Player } from "@/src/sim/state"
 import { toldTo } from "@/src/sim/talking"
 import { tick } from "@/src/sim/tick"
@@ -107,14 +107,17 @@ const into = (map: string): Target => ({
 
 /** The room that starts unmade, with things on its floor. */
 const toMakeUp = (world: World) =>
-  Object.keys(world.rooms).find((room) => world.rooms[room].litter.length > 0)!
+  Object.keys(world.rooms).find((room) =>
+    world.rooms[room].litter.some(({ startsAway }) => !startsAway),
+  )!
 
-/** One that nobody has made yet. */
-export const theBed: Target = {
+/** One that nobody has made yet, in this room or the one that starts so. */
+const bedIn = (room?: string): Target => ({
   name: "the unmade bed",
   isIt: ({ hold }) => hold?.type === "bed",
-  maps: (_, world) => [toMakeUp(world)],
-}
+  maps: (_, world) => [room ?? toMakeUp(world)],
+})
+export const theBed = bedIn()
 
 /** One of the things on its floor. */
 export const thing = (id: string): Target => ({
@@ -124,25 +127,28 @@ export const thing = (id: string): Target => ({
 })
 
 /** The nearest thing that lies on its floor. */
-export const someLitter: Target = {
+const litterOf = (room?: string): Target => ({
   name: "something on the floor",
   isIt: ({ tap }) => tap?.kind === "pickUp",
-  maps: (_, world) => [toMakeUp(world)],
-}
+  maps: (_, world) => [room ?? toMakeUp(world)],
+})
+export const someLitter = litterOf()
 
 /** The bed that what one carries goes back on. */
-export const itsBed: Target = {
+const ownBedIn = (room?: string): Target => ({
   name: "the bed to put it back on",
   isIt: ({ tap }) => tap?.kind === "putBack",
-  maps: (_, world) => [toMakeUp(world)],
-}
+  maps: (_, world) => [room ?? toMakeUp(world)],
+})
+export const itsBed = ownBedIn()
 
 /** The rail in its bathroom, to hang the towels back on. */
-export const itsRail: Target = {
+const railOf = (room?: string): Target => ({
   name: "the rail to hang them back on",
   isIt: ({ tap }) => tap?.kind === "hangBack",
-  maps: (_, world) => [world.guestRooms[toMakeUp(world)].bathroom!],
-}
+  maps: (_, world) => [world.guestRooms[room ?? toMakeUp(world)].bathroom!],
+})
+export const itsRail = railOf()
 
 /**
  * A bin with room in it, for the rubbish one carries: the one of the room they
@@ -457,10 +463,10 @@ export class Person {
     )
   }
 
-  *makeBed(): Script {
-    const { fixtures } = this.world.rooms[toMakeUp(this.world)]
+  *makeBed(room = toMakeUp(this.world)): Script {
+    const { fixtures } = this.world.rooms[room]
     const { id } = fixtures.find(({ type }) => type === "bed")!
-    yield* this.goTo(theBed)
+    yield* this.goTo(bedIn(room))
     yield* this.holdUntil("the bed is made", (state) => state.fixtures[id].done)
   }
 
@@ -468,12 +474,13 @@ export class Person {
    * Puts back what they carry, or drops it in a bin, or else picks up the
    * nearest thing on its floor.
    */
-  *putAwayNext(): Script {
+  *putAwayNext(from?: string): Script {
     const held = carriedBy(this.story.state, this.id)
-    if (held === undefined) return yield* this.goAndTap(someLitter)
-    const { kind } = thingOf(this.world, held).thing
-    if (kind === "towels") return yield* this.goAndTap(itsRail)
-    yield* this.goAndTap(isRubbish(kind) ? aBin : itsBed)
+    if (held === undefined) return yield* this.goAndTap(litterOf(from))
+    const { thing, room } = thingOf(this.world, held)
+    const { kind } = thing
+    if (kind === "towels") return yield* this.goAndTap(railOf(room))
+    yield* this.goAndTap(isRubbish(kind) ? aBin : ownBedIn(room))
   }
 
   /** Nobody else may do it meanwhile, or the last one is gone before them. */
@@ -485,6 +492,19 @@ export class Person {
   *makeUpRoom(): Script {
     yield* this.makeBed()
     yield* this.pickUpAll()
+  }
+
+  /** The same in any room, whose guest may be out. */
+  *makeUp(room: string): Script {
+    yield* this.makeBed(room)
+    yield* this.putAwayAllOf(room)
+  }
+
+  /** Nobody else may do it meanwhile here either. */
+  *putAwayAllOf(room: string): Script {
+    const { world, story } = this
+    while (outOfPlaceIn(world, story.state, room).length > 0)
+      yield* this.putAwayNext(room)
   }
 
   /**
@@ -545,6 +565,8 @@ export class Story {
 
   /** Runs the players' scripts side by side until all of them have ended. */
   play(scripts: Scripts) {
+    // It may begin on a later day.
+    const end = this.state.step + STORY_STEPS
     const running = Object.entries(scripts).map(([id, script]) => ({
       id,
       script: fromTheLobby(
@@ -563,7 +585,7 @@ export class Story {
           : { id, done: false, value: { ...NO_INPUT, choice: "playOn" } }
       })
       if (turns.every(({ done }) => done)) return
-      if (this.state.step >= STORY_STEPS) {
+      if (this.state.step >= end) {
         const busy = turns.filter(({ done }) => !done).map(({ id }) => id)
         throw new Error(
           `The story never ends: ${busy.join(" and ")} still had things to do ` +

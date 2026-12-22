@@ -45,10 +45,10 @@ describe.each(LOCALES)("the words in %s", (locale) => {
       ...lineIds.map((id) => words.line(id, ABOUT)),
       ...choiceIds.map((id) => words.choice(id, OTHER)),
     ]
-    expect(all).toHaveLength(62)
-    expect(new Set(all).size).toBe(62)
+    expect(all).toHaveLength(64)
+    expect(new Set(all).size).toBe(64)
     // A missing one would show its key.
-    for (const text of all) expect(text).toMatch(/^\S.+[.?!♪]$/)
+    for (const text of all) expect(text).toMatch(/^\S.+[.?!♪…]$/)
   })
 
   it("have a player say they'll be right with a guest, in a sentence that fits over a head", () => {
@@ -118,7 +118,17 @@ describe.each(LOCALES)("the words in %s", (locale) => {
 
   it("ask on the door of a guest who has settled in not to disturb them", () => {
     const sign = { en: "Do not disturb", es: "No molestar" }[locale]
-    expect(words.doNotDisturb()).toBe(sign)
+    expect(words.doorCards().doNotDisturb).toBe(sign)
+  })
+
+  it("ask on the door of a guest who is out to make up their room", () => {
+    const { makeUpRoom, doNotDisturb } = words.doorCards()
+    const sign = { en: "Make up room", es: "Arreglar cuarto" }[locale]
+    expect(makeUpRoom).toBe(sign)
+    // In letters as big as those of the other card: they shrink with long words.
+    const longest = (text: string) =>
+      Math.max(...text.split(" ").map(({ length }) => length))
+    expect(longest(makeUpRoom)).toBeLessThanOrEqual(longest(doNotDisturb))
   })
 
   it("name what the guest pays for their nights as they check out", () => {
@@ -618,6 +628,8 @@ describe.each([
       "They saw a bag of rubbish.",
       "The ceiling of their room leaked.",
       "The towel they asked for came late, or not at all.",
+      "Their room was made up while they were out.",
+      "Nobody made up their room while they were out.",
     ],
     ["2 out of 5 stars", "1 out of 5 stars"],
     [
@@ -647,6 +659,8 @@ describe.each([
       "Vio una bolsa de basura.",
       "Había una gotera en su habitación.",
       "La toalla que pidió llegó tarde o no llegó.",
+      "Arreglaron su habitación mientras estaba fuera.",
+      "Nadie arregló su habitación mientras estaba fuera.",
     ],
     ["2 de 5 estrellas", "1 de 5 estrellas"],
     [
@@ -673,7 +687,7 @@ describe.each([
       const all = [
         ...["couldChoose", "bed", "floor", "both"],
         ...["longWait", "disturbed", "woken", "ignored", "sawBag"],
-        ...["leak", "lateTowel"],
+        ...["leak", "lateTowel", "madeUp", "notMadeUp"],
       ] as const
       expect(all.map(words.reason)).toEqual(reasons)
       expect([2, 1].map(words.stars)).toEqual(stars)

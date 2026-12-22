@@ -4,7 +4,12 @@ import { roomAt, type World } from "@/src/sim/world"
 import { aimCamera, createCamera, type View, type WindowSize } from "./camera"
 import { createFinish, EXPOSURE } from "./finish"
 import type { Frame } from "./frame"
-import { createInnScene, type InnScene, type RoomNames } from "./innScene"
+import {
+  createInnScene,
+  type DoorCards,
+  type InnScene,
+  type RoomNames,
+} from "./innScene"
 import { openingAt } from "./opening"
 import {
   createQualityWatch,
@@ -56,8 +61,8 @@ type Options = Readonly<{
   quality?: number
   /** For the signs of rooms. */
   roomNames?: RoomNames
-  /** For the sign on the door of a guest who has settled in. */
-  doNotDisturb?: string
+  /** What the cards on the doors of guest rooms say. */
+  doorCards?: DoorCards
   /** What to draw, if it isn't the game: see `poseLineUp.ts`. */
   createScene?: (world: World) => InnScene
 }>
@@ -94,8 +99,8 @@ export const createGameView = ({
   onDraw,
   quality,
   roomNames,
-  doNotDisturb,
-  createScene = (inn) => createInnScene(inn, CONFIG, roomNames, doNotDisturb),
+  doorCards,
+  createScene = (inn) => createInnScene(inn, CONFIG, roomNames, doorCards),
 }: Options): Readonly<{ dispose: () => void }> | null => {
   const canvas = document.createElement("canvas")
   const renderer = startRenderer(canvas)

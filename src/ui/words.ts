@@ -1,5 +1,6 @@
 import i18next from "i18next"
 import type { Seat } from "@/src/session/claimSeat"
+import type { DoorCards } from "@/src/render/innScene"
 import type { Clock, Season, Weekday } from "@/src/sim/clock"
 import type { ChoiceId, KindWordId, LineId } from "@/src/sim/dialogue"
 import type { Job } from "@/src/sim/jobs"
@@ -234,8 +235,8 @@ type Language = Readonly<{
   tap: Texts<Exclude<TapHint["kind"], OfThing>>
   /** The same for the master bedroom, by its number and as such. */
   tapMaster: Texts<AboutRoom>
-  /** On the door of a guest who has settled in. */
-  doNotDisturb: string
+  /** On the doors of guest rooms. */
+  doorCards: DoorCards
   /** What a tap would do with something on the floor. */
   pickUp: Texts<Lying["kind"]>
   /** And with something in hand, with nothing else to act on. */
@@ -385,6 +386,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       thanksForTowel: ["Thank you!", "Bye."],
       getsTowel: ["Oh, the towel!", "Thank you so much."],
       getsTowelLate: ["Oh, the towel.", "I'd nearly given up on it."],
+      findsRoomMadeUp: ["Oh, how lovely!"],
+      findsRoomNotMadeUp: ["Nobody has been in here…"],
     },
     complaint: {
       bed: [
@@ -444,6 +447,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       sawBag: "They saw a bag of rubbish.",
       leak: "The ceiling of their room leaked.",
       lateTowel: "The towel they asked for came late, or not at all.",
+      madeUp: "Their room was made up while they were out.",
+      notMadeUp: "Nobody made up their room while they were out.",
     },
     stars: "{{stars}} out of 5 stars",
     checkedOut: "Room {{room}} checked out: {{amount}}, {{stars}} of 5 stars",
@@ -472,7 +477,10 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       takeKey: "Take the Room {{room}} key, for the master bedroom",
       returnKey: "Put back the Room {{room}} key, for the master bedroom",
     },
-    doNotDisturb: "Do not disturb",
+    doorCards: {
+      doNotDisturb: "Do not disturb",
+      makeUpRoom: "Make up room",
+    },
     pickUp: {
       towels: "Pick up the towels",
       pillow: "Pick up the pillow",
@@ -809,6 +817,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       thanksForTowel: ["¡Muchas gracias!", "Hasta luego."],
       getsTowel: ["¡Ah, la toalla!", "Muchísimas gracias."],
       getsTowelLate: ["Ah, la toalla.", "Ya casi ni la esperaba."],
+      findsRoomMadeUp: ["¡Ay, qué bonito está todo!"],
+      findsRoomNotMadeUp: ["Aquí no ha pasado nadie…"],
     },
     complaint: {
       bed: [
@@ -868,6 +878,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       sawBag: "Vio una bolsa de basura.",
       leak: "Había una gotera en su habitación.",
       lateTowel: "La toalla que pidió llegó tarde o no llegó.",
+      madeUp: "Arreglaron su habitación mientras estaba fuera.",
+      notMadeUp: "Nadie arregló su habitación mientras estaba fuera.",
     },
     stars: "{{stars}} de 5 estrellas",
     checkedOut:
@@ -899,7 +911,10 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       takeKey: "Tomar la llave de la habitación {{room}}, la principal",
       returnKey: "Devolver la llave de la habitación {{room}}, la principal",
     },
-    doNotDisturb: "No molestar",
+    doorCards: {
+      doNotDisturb: "No molestar",
+      makeUpRoom: "Arreglar cuarto",
+    },
     pickUp: {
       towels: "Recoger las toallas",
       pillow: "Recoger la almohada",
@@ -1176,7 +1191,10 @@ export const createWords = (locale: Locale) => {
     },
     /** What the sign at its key and on its door says, a word to a line. */
     /** What the sign on the door of a settled guest says, a word to a line. */
-    doNotDisturb: () => i18n.t("doNotDisturb"),
+    doorCards: (): DoorCards => ({
+      doNotDisturb: i18n.t("doorCards.doNotDisturb"),
+      makeUpRoom: i18n.t("doorCards.makeUpRoom"),
+    }),
     job: (type: Job["type"]) => i18n.t(`job.${type}`),
     working: (type: LongJob) => i18n.t(`working.${type}`),
     date: ({ weekday, season, day }: Omit<Clock, "night">) =>

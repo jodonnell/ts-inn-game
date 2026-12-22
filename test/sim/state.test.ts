@@ -27,10 +27,13 @@ describe("createGame", () => {
       },
       leaks: { "room-3": "notYet" },
       litter: Object.fromEntries(
-        innWorld.rooms["room-1"].litter.map(({ id, x, y }) => [
-          id,
-          { kind: "floor", x, y },
-        ]),
+        // Only room 1 is to be made up.
+        Object.entries(innWorld.rooms).flatMap(([room, { litter }]) =>
+          litter.map(({ id, x, y }) => [
+            id,
+            room === "room-1" ? { kind: "floor", x, y } : { kind: "putAway" },
+          ]),
+        ),
       ),
       bins: {
         "room-3": innWorld.rooms["room-3"].bin!.startsWith,

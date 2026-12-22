@@ -68,15 +68,18 @@ it("says which version of saves it is, and where everybody is by their room", ()
     guests: apart.guests.map(placed),
     // Mud is in the room its middle is in, and so is what lies on a floor.
     mud: apart.mud.map((mud) => ({ ...mud, ...inItsRoom(mud, middleOf(mud)) })),
+    // What isn't there is put away.
     litter: Object.fromEntries(
-      Object.entries(apart.litter).map(([id, at]) => {
-        if (at.kind !== "floor") return [id, at]
-        const { width, height } = thingOf(id)
-        return [
-          id,
-          { ...at, ...inItsRoom(at, middleOf({ ...at, width, height })) },
-        ]
-      }),
+      Object.entries(apart.litter)
+        .filter(([, { kind }]) => kind !== "putAway")
+        .map(([id, at]) => {
+          if (at.kind !== "floor") return [id, at]
+          const { width, height } = thingOf(id)
+          return [
+            id,
+            { ...at, ...inItsRoom(at, middleOf({ ...at, width, height })) },
+          ]
+        }),
     ),
   } satisfies Record<keyof GameState, unknown>)
 })
@@ -99,6 +102,17 @@ it("keeps what is carried, and what was put down in another room, where it is", 
       state: movedInto(innWorld, moved, state),
     })
   }
+})
+
+it("keeps nothing of what is put away, which it is again", () => {
+  const { litter } = game
+  const away = Object.fromEntries(
+    Object.keys(litter).map((id) => [id, { kind: "putAway" }] as const),
+  )
+  const state = { ...game, litter: away }
+  const saved = JSON.parse(writeSave(state)) as { state: GameState }
+  expect(saved.state.litter).toEqual({})
+  expect(readSave(writeSave(state))).toEqual({ ok: true, state })
 })
 
 it("keeps a bag in the same spot of the room it lies in, or in the same hands", () => {
@@ -257,8 +271,10 @@ it.each([
   32,
   // The last before guests were angry at who walks in on them
   33,
+  // The last before the rooms of guests who are out were made up
+  34,
 ])("refuses a save of version %i", (version) => {
-  expect(SAVE_VERSION).toBe(34)
+  expect(SAVE_VERSION).toBe(35)
   expect(readSave(saveWith({ version }))).toEqual({
     ok: false,
     problem: "older",

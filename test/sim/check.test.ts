@@ -969,6 +969,7 @@ describe("towels from the closet, in a state from outside", () => {
       // From an earlier day
       withThem({ wants: wishFrom(21), lateTowel: true }),
       withThem({ lateTowel: true }),
+      withThem({ madeUp: true, notMadeUp: true }),
     ])
       expect(isTaken(each)).toBe(true)
   })
@@ -981,6 +982,19 @@ describe("towels from the closet, in a state from outside", () => {
         ...holding,
         litter: { ...start.litter, "pillow-1": carried(one.id) },
       },
+    ],
+    [
+      "a room that was made up of who never had one",
+      {
+        ...start,
+        guests: start.guests.map((each) =>
+          each.room === null ? { ...each, madeUp: true } : each,
+        ),
+      },
+    ],
+    [
+      "a room to be left to make up of who is in it",
+      withThem({ leavesMess: true }),
     ],
     ["a wish that is late unknown", withThem({ wants: wishFrom(20) })],
     [

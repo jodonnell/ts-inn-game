@@ -16,7 +16,7 @@ All words are in English and Spanish.
       like "Have a nice day."
 - [x] 4 **"What are you doing in here?"** A guest who is in their room as a player comes in acts surprised and angry,
       and tells them so: "What are you doing in here???", "I'm in here, come back later!!!"
-- [ ] 5 **Making up the room of a guest who is out.** A guest who goes out for the day leaves their room to be made
+- [x] 5 **Making up the room of a guest who is out.** A guest who goes out for the day leaves their room to be made
       up, as Room 5 is at the start: the bed to make, the towels to change, and so on. It matters to them, as they
       come back, whether it was done.
 

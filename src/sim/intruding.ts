@@ -60,6 +60,20 @@ const goesBackTo = (doing: Doing | undefined): Upset["then"] | null => {
   return doing as Upset["then"]
 }
 
+/**
+ * Whether a player has just come into a guest room, from anywhere but its
+ * bathroom. `before` are the players as the step began.
+ */
+export const isComingIn = (
+  world: World,
+  before: GameState["players"],
+  { id, place, away }: Player,
+  room: string,
+): boolean =>
+  !away &&
+  roomAt(world, place) === room &&
+  !before.some((was) => was.id === id && isInSuite(world, room, was.place))
+
 export type Around = Pick<
   GameState,
   "step" | "playFrom" | "players" | "guests" | "leaks"
@@ -115,19 +129,14 @@ export const startleGuests = (
   config: Config,
 ): GameState["guests"] => {
   const { step, players, guests } = after
-  const isComing = (player: Player, room: string) =>
-    !player.away &&
-    roomAt(world, player.place) === room &&
-    !before.some(
-      ({ id, place }) => id === player.id && isInSuite(world, room, place),
-    )
   return shared(
     guests,
     guests.map((guest, index): Guest => {
       const { plan, room, doing, says, lastOutburst } = guest
       if (plan !== "stay" || room === null) return guest
       const isWalkedInOn = players.some(
-        (player) => isComing(player, room) && !isBringing(player, guest),
+        (player) =>
+          isComingIn(world, before, player, room) && !isBringing(player, guest),
       )
       if (!isWalkedInOn) return guest
       const then = goesBackTo(doing)

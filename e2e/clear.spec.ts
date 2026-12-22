@@ -193,6 +193,13 @@ for (const { name, place, undone, things } of ROOMS) {
         {
           ...here,
           fixtures: fixtures(false),
+          // As its guest may leave it
+          litter: {
+            ...here.litter,
+            ...Object.fromEntries(
+              litter.map(({ id, x, y }) => [id, { kind: "floor", x, y }]),
+            ),
+          },
           guests: [guestAt(guestSpots[name])],
           mud: [mudSpot, onBoards, onCarpet, onDoormat].map((each, i) =>
             mudAt(each, `mud-${i}`),
@@ -220,7 +227,7 @@ for (const { name, place, undone, things } of ROOMS) {
           ...here,
           fixtures: fixtures(true),
           litter: Object.fromEntries(
-            litter.map(({ id }) => [id, { kind: "putAway" }]),
+            Object.keys(here.litter).map((id) => [id, { kind: "putAway" }]),
           ),
           // With someone who isn't here
           keys: { ...here.keys, "room-3": { kind: "guest", id: "nobody" } },

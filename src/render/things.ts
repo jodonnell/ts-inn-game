@@ -502,6 +502,16 @@ export const doNotDisturbSign = (
     nameSign(words, { x: 0, top: 0, z: 0, width: 1.2, rim: 0xa8322a }),
   )
 
+/** The card asking to make up the room of a guest who is out, with a yellow rim. */
+export const makeUpRoomSign = (
+  door: Readonly<{ middle: number; wall: number }>,
+  words: string,
+) =>
+  cardOn(
+    door,
+    nameSign(words, { x: 0, top: 0, z: 0, width: 1.2, rim: 0xd9a02c }),
+  )
+
 /** The card that hangs there instead while they wait for a towel, with a blue rim. */
 export const wantsTowelSign = (
   door: Readonly<{ middle: number; wall: number }>,

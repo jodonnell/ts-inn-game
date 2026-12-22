@@ -19,6 +19,7 @@ import {
   withoutLitterOf,
   type LitterTap,
 } from "./litter"
+import { stepRooms } from "./makingUp"
 import { stepOutings } from "./outings"
 import { stepPassing } from "./passingBy"
 import { stepPhone, takeCall, type PhoneTap } from "./phone"
@@ -261,7 +262,7 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
     ...{ step, playFrom, guests: out },
   }
   const guests = stepGuests(world, around, config)
-  const next = {
+  const walked = {
     ...state,
     ...settled,
     ...jobs,
@@ -271,6 +272,7 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
     step: state.step + 1,
     players: shared(state.players, settled.players),
   }
+  const next = stepRooms(world, out, walked, config)
   const disturbed = disturbGuests(world, state.players, next, config)
   const startled = startleGuests(
     ...([

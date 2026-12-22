@@ -590,12 +590,20 @@ describe("buildWorld", () => {
     const { hall, den } = inn.rooms
     const cup = { ...box(1, 1, 1, 1), id: "cup", kind: "tray" } as const
     hall.litter = [cup, { ...cup, id: "bed" }, { ...cup, id: "lid", width: 0 }]
-    den.litter = [cup, { ...cup, id: "mug", x: 9.1 }]
+    const landsAt = [
+      { x: 1, y: 1 },
+      { x: 9.1, y: 1 },
+    ]
+    den.litter = [
+      ...[cup, { ...cup, id: "mug", x: 9.1 }],
+      { ...cup, id: "jug", landsAt },
+    ]
     expect(problemsOf(inn)).toEqual([
       'Room "hall", litter "lid": its size must be above zero',
       'Room "den", fixture "bed": its id is already used in room "hall"',
       'Room "den", litter "cup": its id is already used in room "hall"',
       'Room "den", litter "mug": it is outside the room',
+      'Room "den", litter "jug", place 2: it is outside the room',
     ])
   })
 

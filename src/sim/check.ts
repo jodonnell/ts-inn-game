@@ -171,6 +171,8 @@ const isReason = keyOf<Reason>({
     sawBag: 0,
     leak: 0,
     lateTowel: 0,
+    madeUp: 0,
+    notMadeUp: 0,
   },
 })
 
@@ -188,6 +190,8 @@ const isLikely = (guest: Guest) => {
   if (answer && !isAtFrontDesk(guest)) return false
   if (guest.wants && !isStayingOn(guest)) return false
   const hasAsked = guest.wants !== undefined || guest.lateTowel === true
+  if (guest.leavesMess && (plan === "stay" || !isStayingOn(guest))) return false
+  if ((guest.madeUp || guest.notMadeUp) && room === null) return false
   if (hasAsked && (room === null || guest.calledOn === undefined)) return false
   if (plan === "wait" || (plan === "leave" && room === null))
     return room === null && wrong === null
@@ -305,6 +309,9 @@ export const stateOf = (
       }),
     ),
     lateTowel: maybe(isTrue),
+    madeUp: maybe(isTrue),
+    notMadeUp: maybe(isTrue),
+    leavesMess: maybe(isTrue),
     calledOn: maybe(whole(0, MOST_DAYS)),
     woken: maybe(whole(1, MOST_STEPS)),
     wasHere: maybe(isTrue),

@@ -12,7 +12,12 @@ import { minutesAt, playStepAt } from "./clock"
 import type { Config } from "./config"
 import { doorTapOf, passageTowards } from "./doors"
 import { wrongIn } from "./faults"
-import { isAtEase, type Around as Met } from "./intruding"
+import {
+  isAtEase,
+  isBringing,
+  isComingIn,
+  type Around as Met,
+} from "./intruding"
 import { isUpForLeak, spotForLeak } from "./leaks"
 import { dayOf, restingAt } from "./nights"
 import { isOut } from "./outings"
@@ -500,9 +505,9 @@ export const stepGuests = (
 /**
  * The guests after players have moved, each disturbed if someone came into
  * their room once they had settled in. Who was already there, such as from
- * making the bed while they looked, doesn't disturb them, nor does anyone while
- * they are up for a leak or at ease with visitors, or who brings a towel that
- * they want.
+ * making the bed while they looked, or in its bathroom, doesn't disturb them,
+ * nor does anyone while they are up for a leak or at ease with visitors, or who
+ * brings a towel that they want.
  */
 export const disturbGuests = (
   world: World,
@@ -511,23 +516,17 @@ export const disturbGuests = (
   config: Config,
 ): GameState["guests"] => {
   const { players, guests } = after
-  const comers = (room: string, wantsTowel: boolean) =>
-    players.some(
-      ({ id, place, towel }) =>
-        roomAt(world, place) === room &&
-        !(towel && wantsTowel) &&
-        !before.some(
-          (was) => was.id === id && roomAt(world, was.place) === room,
-        ),
-    )
   return shared(
     guests,
     guests.map((guest) => {
-      const { plan, room, disturbed, doing, wants } = guest
+      const { plan, room, disturbed, doing } = guest
       if (plan !== "stay" || disturbed || room === null) return guest
       if (isUpForLeak(doing)) return guest
-      return comers(room, wants !== undefined) &&
-        !isAtEase(after, guest, config)
+      const isWalkedInOn = players.some(
+        (player) =>
+          isComingIn(world, before, player, room) && !isBringing(player, guest),
+      )
+      return isWalkedInOn && !isAtEase(after, guest, config)
         ? { ...guest, disturbed: true }
         : guest
     }),

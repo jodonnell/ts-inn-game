@@ -242,6 +242,18 @@ export type Guest = Readonly<{
    */
   lateTowel?: true
   /**
+   * They have come back to their room once and found it made up. It is missing
+   * until then, and stays.
+   */
+  madeUp?: true
+  /** The same for finding their bed not made. */
+  notMadeUp?: true
+  /**
+   * They have gone out while a player was in their room, which is left to be made
+   * up only once nobody is there to see it. It is missing otherwise.
+   */
+  leavesMess?: true
+  /**
    * The last day on which they got through on the phone, or gave up on it, counted
    * as `cameOn` is. They don't call again on that day. It is missing until then.
    */
@@ -503,7 +515,10 @@ export const createGame = (
     ),
     litter: Object.fromEntries(
       Object.values(world.rooms).flatMap((room) =>
-        room.litter.map(({ id, x, y }) => [id, { kind: "floor", x, y }]),
+        room.litter.map(({ id, x, y, startsAway }) => [
+          id,
+          startsAway ? { kind: "putAway" } : { kind: "floor", x, y },
+        ]),
       ),
     ),
     bins: Object.fromEntries(

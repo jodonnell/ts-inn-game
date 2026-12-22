@@ -50,7 +50,9 @@ const inkOf = (name: string) => {
 }
 
 it("has every letter of what is on doors, each with its own shape", () => {
-  const names = LOCALES.map((locale) => createWords(locale).doNotDisturb())
+  const names = LOCALES.flatMap((locale) =>
+    Object.values(createWords(locale).doorCards()),
+  )
   const letters = [...new Set(names.join("").toUpperCase())].filter(
     (letter) => letter !== " ",
   )
@@ -82,8 +84,10 @@ it("has a line for each word, its letters side by side", () => {
   expect(lines.map(stretchesIn)).toEqual([6, 7])
 })
 
-it.each(LOCALES)("leaves room around its words, in %s", (locale) => {
-  const rows = drawn(createWords(locale).doNotDisturb())
+it.each(
+  LOCALES.flatMap((locale) => Object.values(createWords(locale).doorCards())),
+)("leaves room around its words: %s", (words) => {
+  const rows = drawn(words)
   const isFree = (row: string) => !row.includes("#")
   for (const edge of [rows.slice(0, 2), rows.slice(-2)])
     expect(edge.every(isFree)).toBe(true)

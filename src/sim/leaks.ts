@@ -1,7 +1,8 @@
 import { beforeUpset, isAtDesk, isInBed, isRising } from "./beds"
 import { minutesAt, playStepAt, stepsIn } from "./clock"
 import type { Config } from "./config"
-import { wrongIn } from "./faults"
+import { isLeftUndone } from "./faults"
+import { dayOf } from "./nights"
 import { shared } from "./shared"
 import type { Doing, GameState, Guest, LeakState } from "./state"
 import { isSaidBy } from "./talking"
@@ -137,7 +138,7 @@ const beforeLeak = (
   const now = minutesAt(playStepAt({ step: step + 1, playFrom }), config)
   const isWithin = (tiles: number) =>
     isSomebodyWithin(world, around, leak, tiles, config)
-  const isToMakeUp = wrongIn(world, around, leak.before) !== null
+  const isToMakeUp = isLeftUndone(world, around, leak.before, dayOf(now))
   if (!isUpForLeak(guest.doing)) {
     const isDue = isToMakeUp && isWithin(upTiles)
     const until = Math.floor(now) + waitMinutes

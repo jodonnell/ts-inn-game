@@ -232,7 +232,13 @@ describe("the inn's scene", () => {
     for (const id of ["bob", "cat"]) {
       inn.show(still(state), id)
       expect(shownIn(inn.scene)).toEqual(
-        ["bed-3: made", "bob", "cat", ...ROOM_PARTS].sort(),
+        [
+          "bed-3: made",
+          "bed-3: pillow, made",
+          "bob",
+          "cat",
+          ...ROOM_PARTS,
+        ].sort(),
       )
     }
   })
@@ -778,6 +784,67 @@ describe("the inn's scene", () => {
       expect(seenAt(scene, onSign), room).toBe("wants a towel")
       show(still(withGuest({})), "ann")
       expect(seenAt(scene, onSign), room).toBe("do not disturb")
+    }
+  })
+
+  it("asks on the door of a guest who is out to make up their room, until that is done", () => {
+    const { scene, show } = builtInn()
+    const CARDS = ["do not disturb", "wants a towel", "make up room"]
+    for (const room of Object.keys(innWorld.guestRooms)) {
+      const door = innWorld.rooms.hallway.doors.find(
+        ({ to }) => to.room === room,
+      )!
+      const leaf =
+        door.facing === "north"
+          ? signedLeafOf(scene, door.id)
+          : find(scene, `door ${door.id}`)
+      const sign = leaf.getObjectByName("make up room")!
+      expect(sign, room).toBeDefined()
+      scene.updateMatrixWorld()
+      const onSign = new Box3().setFromObject(sign).getCenter(new Vector3())
+      const guest: Guest = {
+        ...{ ...guestAt(innWorld.wayOut!), room, plan: "out" },
+      }
+      const bed = innWorld.rooms[room].fixtures[0].id
+      const [thing] = innWorld.rooms[room].litter
+      const cardsWith = (
+        change: Partial<Guest>,
+        { done = false, isThingBack = true } = {},
+      ) => {
+        const state = game({ ann: hall })
+        const at = isThingBack
+          ? ({ kind: "putAway" } as const)
+          : ({ kind: "floor", x: thing.x, y: thing.y } as const)
+        const others = Object.keys(state.litter).map(
+          (id) => [id, { kind: "putAway" }] as const,
+        )
+        show(
+          still({
+            ...{ ...state, guests: [{ ...guest, ...change }] },
+            fixtures: { ...state.fixtures, [bed]: { done, work: 0 } },
+            litter: { ...Object.fromEntries(others), [thing.id]: at },
+          }),
+          "ann",
+        )
+        const shown = CARDS.filter((name) => shownIn(scene).includes(name))
+        expect(shown.length).toBeLessThanOrEqual(1)
+        if (shown[0] === "make up room")
+          expect(seenAt(scene, onSign), room).toBe("make up room")
+        return shown
+      }
+      const wants = { what: "towel", since: 0 } as const
+      const done = { done: true }
+      expect(cardsWith({}), room).toEqual(["make up room"])
+      expect(cardsWith({ plan: "comeBack" })).toEqual(["make up room"])
+      expect(cardsWith({}, { done: true, isThingBack: false })).toEqual([
+        "make up room",
+      ])
+      expect(cardsWith({}, done)).toEqual([])
+      expect(cardsWith({ wants })).toEqual(["wants a towel"])
+      expect(cardsWith({ plan: "stay" })).toEqual(["do not disturb"])
+      // Nobody has it yet, or any more.
+      expect(cardsWith({ plan: "walk" })).toEqual([])
+      expect(cardsWith({ plan: "leave" })).toEqual([])
     }
   })
 
@@ -1814,12 +1881,32 @@ describe("what players judge a room by", () => {
     expect(onBed(false, back)).toEqual(["bed-1: pillow, unmade"])
     const lying = { kind: "floor", x: pillow.x, y: pillow.y } as const
     expect(onBed(true, lying)).toEqual([pillow.id])
-    // A bed with no pillow of its own to lack has them all.
-    const { scene } = sceneOf(game({ ann: room3 }))
-    expect(shownIn(scene)).not.toContain("bed-3: pillow, made")
   })
 
-  it("is the towels on their rail once hung back, and room 3's always", () => {
+  it("is the pillow back on a bed that somebody lies in, as on a made one", () => {
+    const { x, y, height } = innWorld.rooms["room-1"].fixtures[0]
+    const sleeper: Guest = {
+      ...guestAt({ x: x + 1600, y: y + height / 2 }),
+      ...{ room: "room-1", plan: "stay", doing: "sleeping" },
+    }
+    const shownWith = (done: boolean, at: GameState["litter"][string]) => {
+      const guests = [sleeper]
+      const state = withPillow({ ann: room1 }, at, { guests })
+      const fixtures = { ...state.fixtures, "bed-1": { done, work: 0 } }
+      const { scene } = sceneOf({ ...state, fixtures })
+      return shownIn(scene).filter((name) => /^bed-1: /.test(name))
+    }
+    const lying = { kind: "floor", x: pillow.x, y: pillow.y } as const
+    const sleptIn = ["bed-1: slept in", "bed-1: with sleepers"]
+    for (const done of [true, false]) {
+      expect(shownWith(done, { kind: "putAway" })).toEqual(
+        ["bed-1: pillow, made", ...sleptIn].sort(),
+      )
+      expect(shownWith(done, lying)).toEqual(sleptIn)
+    }
+  })
+
+  it("is the towels on their rail once hung back, whatever lies in other rooms", () => {
     const towels = innWorld.rooms["room-1"].litter.find(
       ({ kind }) => kind === "towels",
     )!
@@ -1864,31 +1951,56 @@ describe("what players judge a room by", () => {
     expect(shownIn(scene)).toContain(`room-3: ${full} in the bin`)
   })
 
-  it("has nothing in front of what lies on the floor", () => {
-    const { litter } = innWorld.rooms["room-1"]
-    const state = game({ ann: room1 })
-    const { scene, show } = sceneOf(state)
-    scene.updateMatrixWorld()
-    const corners = litter.flatMap(({ id }) => {
-      const { geometry } = find(scene, id) as Mesh
-      const places = geometry.getAttribute("position")
-      return Array.from({ length: places.count / 3 }, (_, i) => ({
-        ...{ id, x: places.getX(3 * i), z: places.getZ(3 * i) },
-        y: places.getY(3 * i),
-      }))
-    })
-    const gone = Object.fromEntries(
-      litter.map(({ id }) => [id, { kind: "putAway" } as const]),
-    )
-    for (const done of [true, false]) {
-      const fixtures = Object.fromEntries(
-        Object.keys(state.fixtures).map((id) => [id, { done, work: 0 }]),
+  it.each(Object.keys(innWorld.guestRooms))(
+    "has nothing in front of what lies on the floor of %s, wherever it lands",
+    (map) => {
+      const { litter } = innWorld.rooms[map]
+      const ann = innWorld.guestRooms[map].guestDestination
+      const state = game({ ann })
+      const { scene, show } = builtInn()
+      show(still(state), "ann")
+      const corners = litter.flatMap(
+        ({ id, width, height, landsAt = [], ...at }) => {
+          const { geometry } = find(scene, id) as Mesh
+          const places = geometry.getAttribute("position")
+          return [{ x: at.x, y: at.y }, ...landsAt].flatMap(({ x, y }) => {
+            const middle = toSpace({ x: x + width / 2, y: y + height / 2 })
+            return Array.from({ length: places.count / 3 }, (_, i) => ({
+              ...{ id, x: middle.x + places.getX(3 * i) },
+              y: places.getY(3 * i),
+              z: middle.z + places.getZ(3 * i),
+            }))
+          })
+        },
       )
-      show(still({ ...state, fixtures, litter: gone }), "ann")
-      const isSeen = createSight(scene)
-      for (const { id, ...point } of corners) {
-        expect(isSeen(point), `${id}: ${JSON.stringify(point)}`).toBe(true)
+      const gone = Object.fromEntries(
+        Object.keys(state.litter).map((id) => [
+          id,
+          { kind: "putAway" } as const,
+        ]),
+      )
+      for (const done of [true, false]) {
+        const fixtures = Object.fromEntries(
+          Object.keys(state.fixtures).map((id) => [id, { done, work: 0 }]),
+        )
+        show(still({ ...state, fixtures, litter: gone }), "ann")
+        const isSeen = createSight(scene)
+        for (const { id, ...point } of corners) {
+          expect(isSeen(point), `${id}: ${JSON.stringify(point)}`).toBe(true)
+        }
       }
+    },
+  )
+
+  it("is things of a kind all of one shape", () => {
+    const { scene } = builtInn()
+    for (const kind of ["towels", "pillow", "bottle", "tray"]) {
+      const shapes = Object.values(innWorld.rooms)
+        .flatMap(({ litter }) => litter)
+        .filter((thing) => thing.kind === kind)
+        .map(({ id }) => (find(scene, id) as Mesh).geometry)
+      expect(shapes.length).toBeGreaterThan(1)
+      expect(new Set(shapes).size, kind).toBe(1)
     }
   })
 
@@ -2934,7 +3046,7 @@ describe("the things the scene is made of", () => {
     // And then only what should be seen is.
     inn.show(still(game({ ann: room3 })), "ann")
     expect(shownIn(inn.scene)).toEqual(
-      ["ann", "bed-3: made", ...ROOM_PARTS].sort(),
+      ["ann", "bed-3: made", "bed-3: pillow, made", ...ROOM_PARTS].sort(),
     )
   })
 

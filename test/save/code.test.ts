@@ -2,8 +2,11 @@ import { randomBytes } from "node:crypto"
 import { expect, it, vi } from "vitest"
 import { readSaveCode, writeSaveCode } from "@/src/save/code"
 import { LONGEST_SAVE, SAVE_VERSION, writeSave } from "@/src/save/format"
+import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame } from "@/src/sim/state"
+import { tick } from "@/src/sim/tick"
+import { DAY, minutesOf } from "../sim/saturday"
 import { playAlone, playTogether } from "./stories"
 
 /** An id of a game, as it is made up for one. */
@@ -34,6 +37,25 @@ it.each([
   // through every doorway. A chat app takes a few times as much.
   for (const state of [history[0], most, history.at(-1)!])
     expect((await writeCode(state)).length).toBeLessThan(1800)
+})
+
+it("is so after two days on which nobody cleans or makes up a room", async () => {
+  // Of 30 games, the one with the longest code
+  let state = createGame(innWorld, { seed: 105, players: ["p1", "p2"] })
+  const lengths: number[] = []
+  let mostLying = 0
+  while (minutesOf(state) < 2 * DAY) {
+    state = tick(innWorld, state, {})
+    if (state.step % (30 * CONFIG.stepsPerSecond) !== 0) continue
+    lengths.push((await writeCode(state)).length)
+    const lying = Object.values(state.litter).filter(
+      ({ kind }) => kind === "floor",
+    )
+    mostLying = Math.max(mostLying, lying.length)
+  }
+  // More than Room 5 alone has
+  expect(mostLying).toBeGreaterThan(innWorld.rooms["room-5"].litter.length)
+  expect(Math.max(...lengths)).toBeLessThan(1800)
 })
 
 it("says which game it is", async () => {

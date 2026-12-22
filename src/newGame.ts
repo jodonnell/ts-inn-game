@@ -2,6 +2,7 @@ import type { Broker } from "./net/broker"
 import { createPeerTransport } from "./net/peers"
 import { createWindowTransport } from "./net/windows"
 import { createGameView } from "./render/gameView"
+import type { DoorCards } from "./render/innScene"
 import { createControls, type Controls } from "./session/controls"
 import { createGate, type Gate } from "./session/gate"
 import { createGamepad } from "./session/gamepad"
@@ -55,14 +56,14 @@ const showGame = (
   controls: Controls,
   gate: Gate,
   container: HTMLElement,
-  doNotDisturb: string,
+  doorCards: DoorCards,
 ) => {
   const pictures = createPictures()
   const view = createGameView({
     world: innWorld,
     playerId,
     getFrame: game.getFrame,
-    ...{ container, doNotDisturb },
+    ...{ container, doorCards },
     onDraw: pictures.show,
   })
   if (isBrowserTest()) {
@@ -145,7 +146,7 @@ export const startGame = (reload = () => window.location.reload()) => {
   document.body.append(stage, root)
   const locale = localeOf(searchParams().get("locale") ?? navigator.language)
   const words = createWords(locale)
-  const doNotDisturb = words.doNotDisturb()
+  const doorCards = words.doorCards()
   const ui = mountUi(root, { locale, playing: null, notice: null })
   let shown: ReturnType<typeof showGame> | null = null
 
@@ -163,8 +164,7 @@ export const startGame = (reload = () => window.location.reload()) => {
     if (game !== (shown?.game ?? null)) {
       shown?.end()
       shown =
-        game &&
-        showGame(game, PLAYERS[seat], controls, gate, stage, doNotDisturb)
+        game && showGame(game, PLAYERS[seat], controls, gate, stage, doorCards)
     }
     if (notice?.kind === "lost") shown?.quiet()
     const playing = shown?.playing

@@ -140,11 +140,14 @@ const SHAPE = [
   "guests[].id: string",
   "guests[].lastOutburst: string",
   "guests[].lateTowel: boolean",
+  "guests[].leavesMess: boolean",
   "guests[].looked: number",
+  "guests[].madeUp: boolean",
   "guests[].moved: boolean",
   "guests[].mudLeft: number",
   "guests[].night.from: number",
   "guests[].night.until: number",
+  "guests[].notMadeUp: boolean",
   "guests[].outing.at: number",
   "guests[].outing.lasts: number",
   "guests[].passed: boolean",
@@ -195,6 +198,18 @@ const SHAPE = [
   "litter.pillow-1.room: string",
   "litter.pillow-1.x: number",
   "litter.pillow-1.y: number",
+  "litter.room-2-bottle.kind: string",
+  "litter.room-2-bottle.room: string",
+  "litter.room-2-bottle.x: number",
+  "litter.room-2-bottle.y: number",
+  "litter.room-2-pillow.kind: string",
+  "litter.room-2-pillow.room: string",
+  "litter.room-2-pillow.x: number",
+  "litter.room-2-pillow.y: number",
+  "litter.room-2-towels.kind: string",
+  "litter.room-2-towels.room: string",
+  "litter.room-2-towels.x: number",
+  "litter.room-2-towels.y: number",
   "litter.towels-1.kind: string",
   "litter.towels-1.room: string",
   "litter.towels-1.x: number",
@@ -268,6 +283,34 @@ it("has a new version whenever older saves may not fit any more", () => {
     { ...game, leaks: Object.fromEntries(fixed) },
     ({ guests }) => guests.some(({ mudLeft }) => mudLeft !== undefined),
   )
+  // One goes out while a player is in their room.
+  const setsOff = outing.find(({ guests }) =>
+    guests.some(({ plan }) => plan === "goOut"),
+  )!
+  const goer = setsOff.guests.find(({ plan }) => plan === "goOut")!
+  const inside = innWorld.guestRooms[goer.room!].guestDestination
+  const leaving = until(
+    innWorld,
+    { ...setsOff, players: [{ id: "ann", place: inside }] },
+    ({ guests }) => guests.some(({ leavesMess }) => leavesMess),
+  ).at(-1)!
+  // Their room is made up or not by then.
+  const finds = [true, false].map((done) =>
+    until(
+      innWorld,
+      {
+        ...outing.at(-1)!,
+        fixtures: Object.fromEntries(
+          Object.keys(game.fixtures).map((id) => [id, { done, work: 0 }]),
+        ),
+        litter: Object.fromEntries(
+          Object.keys(game.litter).map((id) => [id, { kind: "putAway" }]),
+        ),
+      },
+      ({ guests }) =>
+        guests.some(({ madeUp, notMadeUp }) => madeUp || notMadeUp),
+    ).at(-1)!,
+  )
   // And a call that somebody takes at the desk, until they know of the wish
   const { x, y } = innWorld.phone!
   const atPhone = { x, y: y - CONFIG.playerHalfSize - 1 }
@@ -327,7 +370,7 @@ it("has a new version whenever older saves may not fit any more", () => {
     { inputs: () => ({ ann: { ...NO_INPUT, moveY } }) },
   ).at(-1)!
   const states = [
-    ...[kind, angry],
+    ...[kind, angry, leaving, ...finds],
     ...[ringing, called[0], known, late],
     ...[askedToSkip(), ...playTogether().history],
     ...[...morning, ...outing].filter((_, i) => i % 10 === 0),
@@ -352,7 +395,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 34,
+    version: 35,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -377,6 +420,8 @@ it("has a new version whenever older saves may not fit any more", () => {
       "complaintAgain",
       "doYouMind",
       "dontYouKnock",
+      "findsRoomMadeUp",
+      "findsRoomNotMadeUp",
       "getOut",
       "getOutAgain",
       "getOutNow",

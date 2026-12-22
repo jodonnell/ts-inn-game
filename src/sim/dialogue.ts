@@ -78,6 +78,9 @@ export type LineId =
   | "getsTowel"
   /** The same once it is late. */
   | "getsTowelLate"
+  /** Said as they come back to their room, made up or not: see makingUp.ts. */
+  | "findsRoomMadeUp"
+  | "findsRoomNotMadeUp"
 
 /** Something a player can answer. */
 export type ChoiceId =
@@ -226,6 +229,8 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   thanksForTowel: { choices: [], isByPhone: true },
   getsTowel: { choices: [] },
   getsTowelLate: { choices: [] },
+  findsRoomMadeUp: { choices: [] },
+  findsRoomNotMadeUp: { choices: [] },
 }
 
 /**
@@ -287,4 +292,6 @@ export const SENTENCE_LENGTHS: Readonly<Record<LineId, readonly number[]>> = {
   thanksForTowel: [16, 12],
   getsTowel: [15, 19],
   getsTowelLate: [14, 26],
+  findsRoomMadeUp: [26],
+  findsRoomNotMadeUp: [24],
 }

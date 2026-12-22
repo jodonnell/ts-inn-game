@@ -18,6 +18,8 @@ export type Reason =
   | "sawBag"
   | "leak"
   | "lateTowel"
+  | "madeUp"
+  | "notMadeUp"
 
 /** How a guest's stay went. The reasons always come in the same order. */
 export type Stay = Readonly<{ stars: number; reasons: readonly Reason[] }>
@@ -28,7 +30,7 @@ export type Stay = Readonly<{ stars: number; reasons: readonly Reason[] }>
  */
 const causesOf = (guest: Guest, config: Config) => {
   const { room, asked, wrong, waited, disturbed, ignored, sawBag } = guest
-  const { woken = 0, leaked = 0, lateTowel } = guest
+  const { woken = 0, leaked = 0, lateTowel, madeUp, notMadeUp } = guest
   const { longWaitSteps, stars, leak } = config
   const leakCosts = [leak.costsAfter, leak.costsMoreAfter].filter(
     (minutes) => leaked >= stepsIn(minutes, config),
@@ -46,6 +48,8 @@ const causesOf = (guest: Guest, config: Config) => {
     [sawBag === true && "sawBag", stars.sawBag],
     [leakCosts > 0 && "leak", leakCosts * stars.leak],
     [lateTowel === true && "lateTowel", stars.lateTowel],
+    [madeUp === true && "madeUp", stars.madeUp],
+    [notMadeUp === true && "notMadeUp", stars.notMadeUp],
   ]
   return causes.flatMap(([reason, change]) =>
     reason ? [{ reason, change }] : [],
