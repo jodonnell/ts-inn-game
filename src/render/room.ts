@@ -4,6 +4,7 @@ import {
   PlaneGeometry,
   type BufferGeometry,
   type Material,
+  type Object3D,
 } from "three"
 import { CONFIG, type Config } from "@/src/sim/config"
 import type { Floor, RoomMap } from "@/src/sim/world"
@@ -139,8 +140,10 @@ const frameShapes = (middle: number, z: number) => {
   ]
 }
 
+type KnobSide = "left" | "right"
+
 /** A door in it, with four panels, and its knob on the right unless it says. */
-const innerDoor = (middle: number, z: number, knobOn = "right") => {
+const innerDoor = (middle: number, z: number, knobOn: KnobSide = "right") => {
   const { width, height } = DOOR
   const x = middle - width / 2
   const panel = (from: number, bottom: number, tall: number) =>
@@ -171,9 +174,9 @@ const FRONT_DOOR = { wood: 0x24504a, panel: 0x2f6a60, glass: 0x8fb4c6 }
 
 /**
  * A wide leaf, with a panel low down and glass over it, in six lights, and a
- * handle on the right. The glass that shines is `frontGlass`.
+ * handle on the right unless it says. The glass that shines is `frontGlass`.
  */
-const frontDoor = (middle: number, z: number) => {
+const frontDoor = (middle: number, z: number, knobOn: KnobSide = "right") => {
   const { width, height } = DOOR
   const x = middle - width / 2
   const panes = frontPanes({ middle })
@@ -187,7 +190,8 @@ const frontDoor = (middle: number, z: number) => {
         ...([at, 0.035, FRONT_DOOR.wood, 0] as const),
       ),
     )
-  const handle = { x: middle + width / 2 - 0.12, z: z + 0.042 }
+  const aside = (knobOn === "right" ? 1 : -1) * (width / 2 - 0.12)
+  const handle = { x: middle + aside, z: z + 0.042 }
   return [
     wooden(
       block(
@@ -240,119 +244,94 @@ const frontGlass = (middle: number, z: number) =>
   )
 
 /**
- * How tall the posts and the door are of a doorway in a low wall: no taller, or
- * a post would hide the key of someone in the doorway or before it.
+ * The frame of a doorway in the wall on the right: a post to each side and a
+ * lintel over them, as tall as the frame of any door though the wall is low.
  */
-const CUT = { post: 0.78, door: 0.76 }
-
-/** The posts to both sides of a doorway in the wall on the right. */
-const doorwayPosts = ({ wall: x, middle }: DoorPlace) => {
-  const { width, frame } = DOOR
+const doorwayFrame = ({ wall: x, middle }: DoorPlace) => {
+  const { width, height, frame } = DOOR
   const north = middle - width / 2
-  const post = (z: number) => [
+  const across = { x: x - 0.03, width: WALL_THICKNESS + 0.06 }
+  const wide = { x: x - 0.06, width: WALL_THICKNESS + 0.12 }
+  const long = width + 2 * frame
+  const post = (z: number) =>
+    painted(block({ ...across, z, depth: frame }, -0.1, 0.1 + height, TRIM, 0))
+  return [
+    ...[north - frame, north + width].map(post),
     painted(
       block(
-        { x: x - 0.03, z, width: WALL_THICKNESS + 0.06, depth: frame },
-        ...([-0.1, 0.1 + CUT.post, TRIM, 0] as const),
-      ),
-    ),
-    painted(
-      block(
-        {
-          ...{ x: x - 0.06, z: z - 0.03 },
-          ...{ width: WALL_THICKNESS + 0.12, depth: frame + 0.06 },
-        },
-        ...([CUT.post, 0.06, TRIM, 0.015] as const),
-      ),
-    ),
-  ]
-  return [...post(north - frame), ...post(north + width)]
-}
-
-/** How thick an open door is, and the panels on the side of it that is seen. */
-const LEAF = { thick: 0.05, panel: 0.025, panels: [0.16, 0.71] }
-
-/**
- * A doorway in the wall on the right, which one sees from behind. It is cut as
- * that wall is, but not as low, with its door open to the outside.
- */
-const openDoorway = (door: DoorPlace): Drawing => {
-  const { width } = DOOR
-  const north = door.middle - width / 2
-  const leaf = { x: door.wall + WALL_THICKNESS + 0.03, z: north }
-  const face = leaf.z + LEAF.thick
-  const knob = { x: leaf.x + width - 0.1, z: face + 0.07 }
-  // At its north end, where it hides nothing of the doorway
-  const hinge = leaf
-  const turn = Math.PI / 2
-  const open = [
-    wooden(
-      block(
-        { ...leaf, width, depth: LEAF.thick },
-        0.01,
-        CUT.door,
-        DOOR_COLOR,
+        { ...across, z: north - frame, depth: long },
+        height,
+        frame,
+        TRIM,
         0,
       ),
     ),
-    ...LEAF.panels.map((from) =>
-      wooden(
-        raised(
-          { x: leaf.x + from, z: face, width: 0.43, depth: LEAF.panel },
-          ...([0.16, 0.44, 0xa5583a, "south", 0.05] as const),
-        ),
+    painted(
+      block(
+        { ...wide, z: north - frame - 0.03, depth: long + 0.06 },
+        ...([height + frame, 0.06, TRIM, 0.015] as const),
       ),
     ),
-    cover(ball(knob, 0.6, 0.065, BRASS), "plain", POLISHED),
   ]
+}
+
+/** How far past a low wall the middle of a door in it is, clear of its frame. */
+const PAST_FRAME = WALL_THICKNESS + 0.06
+
+/**
+ * A leaf that faces south, shut, with its other side as it looks from there:
+ * one sees either, as the door is shut or open.
+ */
+const twoSided = (
+  makeLeaf: typeof innerDoor,
+  middle: number,
+  z: number,
+  knobOn: KnobSide,
+) => [
+  ...makeLeaf(middle, z, knobOn),
+  ...makeLeaf(0, 0, knobOn === "right" ? "left" : "right").map((shape) =>
+    shape.rotateY(Math.PI).translate(middle, 0, z),
+  ),
+]
+
+/**
+ * A doorway in the wall on the right, which one sees from behind. Its door
+ * opens to the outside, at its north end, where it hides nothing of the doorway.
+ */
+const openDoorway = (door: DoorPlace): Drawing => {
+  const { wall, middle } = door
+  const x = wall + PAST_FRAME
+  // Turned to the east, what was to the east is to the north.
+  const hinge = { x: -middle + DOOR.width / 2, z: x }
+  const shut = twoSided(innerDoor, -middle, x, "left")
   return {
-    fixed: doorwayPosts(door),
-    leaf: { shapes: fromHinge(open, hinge, -turn), hinge, turn },
+    ...{ fixed: [], frame: doorwayFrame(door) },
+    leaf: {
+      shapes: fromHinge(shut, hinge).map((shape) => shape.rotateY(Math.PI / 2)),
+      hinge: { x, z: middle - DOOR.width / 2 },
+      turn: Math.PI / 2,
+    },
   }
 }
 
 /**
- * A doorway in the wall at the front, cut like one on the right. Its door is
- * open to the outside at its west end, where it hides nothing of the doorway.
+ * A doorway in the wall at the front, like one on the right. Its door opens to
+ * the outside at its west end, where it hides nothing of the doorway.
  */
 const frontDoorway = (door: DoorPlace): Drawing => {
-  const { width } = DOOR
-  const [wood, panel] = door.isFront
-    ? [FRONT_DOOR.wood, FRONT_DOOR.panel]
-    : [DOOR_COLOR, 0xa5583a]
-  const west = door.middle - width / 2
-  const leaf = { x: west, z: door.wall + WALL_THICKNESS + 0.03 }
-  const face = leaf.x + LEAF.thick
-  const knob = { x: face + 0.07, z: leaf.z + width - 0.1 }
-  // Those of a doorway on the right, turned: what was to the east is to the south.
-  const posts = doorwayPosts({ ...door, middle: -door.middle }).map((shape) =>
-    shape.rotateY(-Math.PI / 2),
-  )
-  const hinge = leaf
-  const turn = -Math.PI / 2
-  const open = [
-    wooden(
-      block(
-        { ...leaf, width: LEAF.thick, depth: width },
-        0.01,
-        CUT.door,
-        wood,
-        0,
-      ),
-    ),
-    ...LEAF.panels.map((from) =>
-      wooden(
-        raised(
-          { x: face, z: leaf.z + from, width: LEAF.panel, depth: 0.43 },
-          ...([0.16, 0.44, panel, "east", 0.05] as const),
-        ),
-      ),
-    ),
-    cover(ball(knob, 0.6, 0.065, BRASS), "plain", POLISHED),
-  ]
+  const { wall, middle, isFront } = door
+  const hinge = { x: middle - DOOR.width / 2, z: wall + PAST_FRAME }
+  const makeLeaf = isFront ? frontDoor : innerDoor
   return {
-    fixed: posts,
-    leaf: { shapes: fromHinge(open, hinge, -turn), hinge, turn },
+    fixed: [],
+    // That of a doorway on the right, turned: what was to the east is to the south.
+    frame: doorwayFrame({ ...door, middle: -middle }).map((shape) =>
+      shape.rotateY(-Math.PI / 2),
+    ),
+    leaf: {
+      shapes: fromHinge(twoSided(makeLeaf, middle, hinge.z, "right"), hinge),
+      ...{ hinge, turn: -Math.PI / 2 },
+    },
   }
 }
 
@@ -369,8 +348,15 @@ type Leaf = Readonly<{
   glass?: BufferGeometry[]
 }>
 
-/** A door as it is drawn: what stays put, and its leaf if that turns. */
-type Drawing = Readonly<{ fixed: BufferGeometry[]; leaf?: Leaf }>
+/**
+ * A door as it is drawn: what stays put, and its leaf if that turns. The frame of
+ * one in a low wall is apart, as one sees through it while it hides someone.
+ */
+type Drawing = Readonly<{
+  fixed: BufferGeometry[]
+  frame?: BufferGeometry[]
+  leaf?: Leaf
+}>
 
 /** The shapes of a leaf from its hinge, and turned by so much. */
 const fromHinge = (
@@ -400,7 +386,8 @@ const drawDoor = (door: DoorPlace): Drawing => {
   const z = wall + 0.03
   if (facing === "south") {
     const hinge = { x: middle - width / 2, z }
-    const shapes = isFront ? frontDoor(middle, wall) : innerDoor(middle, wall)
+    const makeLeaf = isFront ? frontDoor : innerDoor
+    const shapes = twoSided(makeLeaf, middle, wall, "right")
     return {
       fixed: frameShapes(middle, wall),
       leaf: {
@@ -417,7 +404,9 @@ const drawDoor = (door: DoorPlace): Drawing => {
   return {
     fixed: frameShapes(-middle, wall).map(quarter),
     leaf: {
-      shapes: fromHinge(innerDoor(-middle, wall, "left"), hinge).map(quarter),
+      shapes: fromHinge(twoSided(innerDoor, -middle, wall, "left"), hinge).map(
+        quarter,
+      ),
       ...{ hinge: { x: hinge.z, z: -hinge.x }, turn: Math.PI / 2 },
       opening: quarter(opening(-middle)),
     },
@@ -433,7 +422,19 @@ type HungLeaf = Readonly<{
   isThrough: boolean
   /** Shown while it is open. */
   opening?: Mesh
+  /** Its frame, if it is in a low wall. */
+  frame?: Object3D
 }>
+
+/** A door in a low wall, which stands taller than it and so may hide someone. */
+export type StandingDoor = Pick<HungLeaf, "id" | "pivot" | "turn"> &
+  Readonly<{ frame: Object3D }>
+
+/** The doors in the low walls of a room that is built. */
+export const standingDoors = (room: Group): StandingDoor[] =>
+  (doorsOf.get(room) ?? []).flatMap(({ id, pivot, turn, frame }) =>
+    frame ? [{ id, pivot, turn, frame }] : [],
+  )
 
 /** The leaves of the doors of each room that is built. */
 const doorsOf = new WeakMap<Group, readonly HungLeaf[]>()
@@ -492,7 +493,7 @@ export const buildRoom = (
       FURNITURE[piece.kind](areaOf(piece, config)),
     ),
     ornaments: ornamentShapes(room),
-    hangings: hangingShapes(apart),
+    hangings: hangingShapes(apart, room),
     doors: drawings
       .filter(({ door }) => !isShared(door.id))
       .flatMap(({ drawing }) => drawing.fixed),
@@ -540,7 +541,7 @@ export const buildRoom = (
     const doorway = room.doors.find((door) => door.id === id)?.doorway
     const side = named("side")
     addParts(side, {
-      hangings: hangingShapes(on[id]),
+      hangings: hangingShapes(on[id], room),
       doors: drawings
         .filter(({ door }) => door.id === id)
         .flatMap(({ drawing }) => drawing.fixed),
@@ -563,6 +564,10 @@ export const buildRoom = (
     const { id } = door
     const isThrough = room.doors[index]?.doorway !== undefined
     const { leaf: turning } = drawing
+    // With what else is on its wall, if the room shares that
+    const beside = sharedParts.find((part) => part.id === id)?.side ?? group
+    if (drawing.frame) addParts(beside, { frame: drawing.frame })
+    const frame = drawing.frame && beside.children.at(-1)
     if (id === undefined || !turning) continue
     const pivot = new Group()
     pivot.name = `door ${id}`
@@ -574,7 +579,7 @@ export const buildRoom = (
       opening.frustumCulled = false
       group.add(opening)
     }
-    leaves.push({ id, pivot, turn: turning.turn, isThrough, opening })
+    leaves.push({ id, pivot, turn: turning.turn, isThrough, opening, frame })
     const leaf = new Mesh(join(turning.shapes), material)
     leaf.name = "leaf"
     leaf.castShadow = true

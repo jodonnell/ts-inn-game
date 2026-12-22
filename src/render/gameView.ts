@@ -166,8 +166,9 @@ export const createGameView = ({
     }
   }
   /**
-   * Shadows and the glow take turns, as a frame late can't be seen in either,
-   * and each frame then has less to do.
+   * Shadows and the glow take turns, and each frame then has less to do. That
+   * can't be seen while all stands still or only others walk. While the player
+   * walks, or the camera moves, both are new: they would tremble behind it.
    */
   const drawScene = () => {
     const shadows = anew || shadowsNext
@@ -178,6 +179,8 @@ export const createGameView = ({
     anew = false
   }
   let room: string | undefined
+  /** Where the player and the middle of the picture were in the last one. */
+  let before: readonly number[] = []
   const glide = createGlide()
   /** `at` is when it is drawn, in ms. */
   const draw = (at = performance.now()) => {
@@ -199,6 +202,9 @@ export const createGameView = ({
         ...([roomAt(world, place), at / 1000, motion.matches] as const),
       )
     if (view) aimCamera(camera, view)
+    const spots = view ? [place.x, place.y, view.centre.x, view.centre.y] : []
+    if (spots.some((spot, index) => spot !== before[index])) anew = true
+    before = spots
     drawScene()
     onDraw?.(view ? { frame, view } : null)
   }

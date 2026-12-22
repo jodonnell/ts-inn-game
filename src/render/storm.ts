@@ -89,7 +89,7 @@ const shine = (color: number, strength: number): Shine => ({
 
 type Clouds = Omit<Daylight, "shift">
 
-/** The light under the thickest clouds, at any hour of the morning. */
+/** The light under the thickest clouds, at any hour of the day. */
 const STORM: Clouds = {
   sun: shine(0xdfe8ff, 0),
   key: shine(0x8fa8d0, 0.85),
@@ -108,6 +108,16 @@ const UNLIT: Clouds = {
   glow: shine(0x7fa4e6, 9),
   lamps: 0,
   outside: new Color(0x151a24),
+}
+
+/** Under the same clouds at night, with neither moon nor stars. */
+const STORMY_NIGHT: Clouds = {
+  ...STORM,
+  key: shine(0xb4bbdc, 0.8),
+  sky: { ...shine(0x98a1c6, 0.76), ground: new Color(0x7a6660) },
+  glow: shine(0x7088c0, 0.8),
+  pane: { high: new Color(0x0a0f1c), low: new Color(0x1d2638) },
+  outside: new Color(0x10141f),
 }
 
 /** What a flash adds to the light, when it is right outside. */
@@ -139,31 +149,37 @@ const addShine = (to: Shine, { color, strength }: Shine, share: number) => {
   }
 }
 
-/** The light under the clouds with the lamps so far on. */
-const cloudsWith = (lit: number): Clouds => ({
-  ...STORM,
-  key: mixShines(UNLIT.key, STORM.key, lit),
+const mixClouds = (from: Clouds, to: Clouds, share: number): Clouds => ({
+  sun: mixShines(from.sun, to.sun, share),
+  key: mixShines(from.key, to.key, share),
   sky: {
-    ...mixShines(UNLIT.sky, STORM.sky, lit),
-    ground: mixColors(UNLIT.sky.ground, STORM.sky.ground, lit),
+    ...mixShines(from.sky, to.sky, share),
+    ground: mixColors(from.sky.ground, to.sky.ground, share),
   },
-  glow: mixShines(UNLIT.glow, STORM.glow, lit),
-  lamps: mix(UNLIT.lamps, STORM.lamps, lit),
-  outside: mixColors(UNLIT.outside, STORM.outside, lit),
+  glow: mixShines(from.glow, to.glow, share),
+  lamps: mix(from.lamps, to.lamps, share),
+  pane: {
+    high: mixColors(from.pane.high, to.pane.high, share),
+    low: mixColors(from.pane.low, to.pane.low, share),
+  },
+  outside: mixColors(from.outside, to.outside, share),
+  rain: mix(from.rain, to.rain, share),
 })
 
 /**
  * The day as it is in a storm so strong, from 0 to 1, with its lightning. `lit`
- * is how far the lamps are on, which they always are but in the opening scene.
+ * is how far the lamps are on, which they always are but in the opening scene,
+ * and `night` how dark the hour is, from 0 to 1.
  */
 export const inStorm = (
   day: Daylight,
   strength: number,
   flash: Flash,
   lit = 1,
+  night = 0,
 ): Daylight => {
   if (strength <= 0) return day
-  const clouds = cloudsWith(lit)
+  const clouds = mixClouds(mixClouds(UNLIT, STORM, lit), STORMY_NIGHT, night)
   const { room } = flash
   const sun = mixShines(day.sun, clouds.sun, strength)
   const sky = mixShines(day.sky, clouds.sky, strength)

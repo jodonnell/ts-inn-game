@@ -68,7 +68,7 @@
 - (opening 1) Should every game have the same storm? Default: yes. It is worked out from the step and a fixed number in `src/sim/config.ts`, as games keep no seed of their own that stays the same.
 - (opening 1) Nobody has listened to the thunder yet. Is it too loud, or too much like noise? Default: near thunder at 0.7 of full loudness and far at 0.45, in `src/ui/sounds.ts`.
 - (opening 1) Is the faint rain over the dark ground around the rooms welcome, or distracting? Default: it stays, as it shows the storm at first glance.
-- (opening 1) The storm lasts until 10:30 AM, about 3 minutes of play. Longer? Default: as it is.
+- (opening 1) The storm lasts until 10:30 AM, about 3 minutes of play. Longer? Default: as it is. **Answered 2026-12-21: yes, the entire first day. It clears from midnight to 4:30 AM.**
 - (opening 2) Should the bell sound duller through the bedroom door? Default: no, it is as loud as at the desk.
 - (opening 2) With one player, the daybed is just the manager's sofa. Fine? Default: yes, it is always there.
 - (opening 2) A game of more than four players would have some start at the same spot. Default: fine, as players walk through each other.
@@ -164,7 +164,7 @@
 - (4.3) The two buttons are only in the menus before a game, not in the one over it. Default: so, as leaving saves the game and shows them.
 - (lobby 1) The hallway lost the 8 tiles where the desk, key rack and manager's door were, so it now fits the window whole. Too short? Default: so, as a longer one makes every walk between the desk and the rooms longer.
 - (lobby 1) The front door does nothing when pressed, and nothing says why. Should the manager say something about the storm? Default: nothing for now.
-- (lobby 1) The doorway from the hallway to the lobby is in the low wall at the front, so one sees it from behind: two posts and a door that stands open. Clear enough? Default: yes.
+- (lobby 1) The doorway from the hallway to the lobby is in the low wall at the front, so one sees it from behind: two posts and a door that stands open. Clear enough? Default: yes. **Settled 2026-12-21: doors in low walls are drawn at their full height, in a full frame. While one is shut and hides someone, or something on the floor, it is seen through; while it is open, only its frame is.**
 - (lobby 1) Behind the desk, E is only for guests, whether or not one is there or talked to. Keys and the manager's door answer only in the half tile right at the wall, where walking up against it leads. So who has just come out and presses E never goes back in. Default: so, as a press that does something else by mistake is worse.
 - (lobby 2) The guest in room 2 leaves after 3.6 seconds, up from 3, as the way to the keys is longer. Two still just make it, with 0.15 to 0.4 seconds to spare, and one alone just doesn't. Default: as tight as before. The numbers are in `front-desk-plan.md`.
 - (lobby 2) Several guests queue to the right of the bell, away from the hallway door. Default: so. The game still has one guest.

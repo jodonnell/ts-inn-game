@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest"
-import { Box3, Mesh, MeshLambertMaterial, Vector3, type Group } from "three"
+import {
+  Box3,
+  Mesh,
+  MeshLambertMaterial,
+  Raycaster,
+  Vector3,
+  type Group,
+} from "three"
+import { createCamera } from "@/src/render/camera"
 import { ACROSS, PATTERNS, type Pattern } from "@/src/render/patterns"
 import { buildRoom, showDoors } from "@/src/render/room"
 import { toSpace, type SpacePoint } from "@/src/render/space"
@@ -23,6 +31,7 @@ import {
   isInSight,
   nearlyInSight,
   seenAt,
+  standingPartsOf,
 } from "./looking"
 
 const build = (map: string) =>
@@ -152,10 +161,11 @@ describe("a room", () => {
         for (const along of [0.28, 1.72]) {
           // Taller than the wall they stand in, or they would be lost in it
           expect(seenAt(room, { x: x + along, y: 0.8, z: z + 0.14 })).toBe(
-            "doors",
+            "frame",
           )
         }
-        expect(seenAt(room, { x: x - 0.4, y: 0.45, z: z + 0.14 })).toBe("walls")
+        // On the side without the hinge, as the open leaf is before the other
+        expect(seenAt(room, { x: x + 2.4, y: 0.45, z: z + 0.14 })).toBe("walls")
       }
     },
   )
@@ -463,7 +473,10 @@ describe("a room", () => {
 
   it.each(rooms)("never hides anyone's head or chest in %s", (map) => {
     // A hair beside counts too, so that where the room is can't decide it
-    const isSeen = nearlyInSight(createSight(build(map)))
+    const room = build(map)
+    // Doors in low walls are seen through instead: see innScene.test.ts.
+    for (const part of standingPartsOf(room)) part.visible = false
+    const isSeen = nearlyInSight(createSight(room))
     const { floors } = innWorld.rooms[map]
     const spots = spotsIn(floors).filter(
       (spot) => !isStuck(spot, innWorld.rooms[map], CONFIG),
@@ -488,7 +501,11 @@ describe("a room", () => {
 /** How big the doors of a room are, their frames and leaves together. */
 const boundsOf = (room: RoomMap) => {
   const built = buildRoom(room, new MeshLambertMaterial())
-  const bounds = new Box3().setFromObject(built.getObjectByName("doors")!)
+  const bounds = new Box3()
+  for (const name of ["doors", "frame"]) {
+    const part = built.getObjectByName(name)
+    if (part) bounds.expandByObject(part)
+  }
   for (const { id } of room.doors) {
     bounds.expandByObject(built.getObjectByName(`door ${id}`)!)
   }
@@ -524,9 +541,9 @@ describe("a room with a door in its front wall", () => {
     }
     for (const x of [3.28, 4.72]) {
       // Taller than the wall they stand in, or they would be lost in it
-      expect(seenAt(room, at({ x, y: 0.8, z: 10.14 }))).toBe("doors")
+      expect(seenAt(room, at({ x, y: 0.8, z: 10.14 }))).toBe("frame")
     }
-    expect(seenAt(room, at({ x: 2.6, y: 0.45, z: 10.14 }))).toBe("walls")
+    expect(seenAt(room, at({ x: 5.4, y: 0.45, z: 10.14 }))).toBe("walls")
   })
 
   it("has it as tall as the one on the right, turned along the wall", () => {
@@ -611,27 +628,9 @@ describe("a room with doors in its side walls", () => {
     }
     for (const z of [7.28, 8.72]) {
       // Taller than the wall they stand in, or they would be lost in it
-      expect(seenAt(room, at({ x: end + 0.14, y: 0.8, z }))).toBe("doors")
+      expect(seenAt(room, at({ x: end + 0.14, y: 0.8, z }))).toBe("frame")
     }
-    expect(seenAt(room, at({ x: end + 0.14, y: 0.45, z: 6.6 }))).toBe("walls")
-  })
-
-  it("has the one on the right hide nobody's head or chest", () => {
-    const isSeen = createSight(build())
-    const spots = spotsIn(hallway.floors).filter(
-      (spot) =>
-        !isStuck(spot, hallway, CONFIG) &&
-        spot.x > hallway.x + (end - 4) * unitsPerTile,
-    )
-    expect(spots.length).toBeGreaterThan(50)
-    for (const spot of spots) {
-      for (const height of [0.8, 1.2]) {
-        expect(
-          isSeen(toSpace(spot, height)),
-          `${JSON.stringify(spot)} at ${height}`,
-        ).toBe(true)
-      }
-    }
+    expect(seenAt(room, at({ x: end + 0.14, y: 0.45, z: 9.4 }))).toBe("walls")
   })
 
   it("has a threshold at both, along their walls", () => {
@@ -707,7 +706,26 @@ describe("the doors of the inn", () => {
       const { along, across } = leafIn(builtWith(map, { [id]: false }), map, id)
       expect(along.to - along.from).toBeCloseTo(DOOR.width, 2)
       expect((along.from + along.to) / 2).toBeCloseTo(middle, 2)
-      expect(across.to - across.from).toBeLessThan(0.25)
+      // With a knob on each side
+      expect(across.to - across.from).toBeLessThan(0.4)
+    },
+  )
+
+  it.each(byRoom)(
+    "has each door of %s at its full height, in a frame over it: %s",
+    (map, id) => {
+      const { wall, middle, facing } = placeIn(map, id)
+      for (const open of [true, false]) {
+        const room = builtWith(map, { [id]: open })
+        const { bounds } = leafIn(room, map, id)
+        expect(bounds.max.y).toBeGreaterThan(DOOR.height - 0.02)
+        const over = { x: middle, y: DOOR.height + DOOR.frame / 2, z: wall }
+        const spot =
+          facing === "south" || facing === "north"
+            ? over
+            : { ...over, x: wall, z: middle }
+        expect(["doors", "frame"]).toContain(seenAt(room, spot))
+      }
     },
   )
 
@@ -717,13 +735,45 @@ describe("the doors of the inn", () => {
       const { facing, wall } = placeIn(map, id)
       const { along, across } = leafIn(builtWith(map, { [id]: true }), map, id)
       expect(across.to - across.from).toBeCloseTo(DOOR.width, 2)
-      expect(along.to - along.from).toBeLessThan(0.25)
+      expect(along.to - along.from).toBeLessThan(0.4)
       // Into the room from a wall one sees the face of, and out of it from one
       // that one sees the back of
       const isInto = facing === "south" || facing === "east"
       expect(across.from).toBeGreaterThan(
         isInto ? wall - 0.01 : wall + WALL_THICKNESS,
       )
+    },
+  )
+
+  it.each(rooms)(
+    "has one thing at each spot of the doors of %s, or they would shimmer",
+    (map, room) => {
+      const built = build(map)
+      const towards = createCamera().position.normalize()
+      for (const open of [true, false]) {
+        withDoors(built, room, open).updateMatrixWorld()
+        for (const { id } of room.doors) {
+          const door = built.getObjectByName(`door ${id}`)!
+          const leaf = door.getObjectByName("leaf") as Mesh
+          const colors = leaf.geometry.getAttribute("color")
+          const { min, max } = new Box3().setFromObject(leaf)
+          const spots = [0.12, 0.31, 0.5, 0.69, 0.88, 0.93]
+          for (const [along, up] of spots.flatMap((x) =>
+            spots.map((y) => [x, y]),
+          )) {
+            const from = new Vector3(along, up, along)
+              .multiply(max.clone().sub(min))
+              .add(min)
+              .addScaledVector(towards, 50)
+            const ray = new Raycaster(from, towards.clone().negate())
+            const hits = ray.intersectObject(leaf)
+            const seen = hits
+              .filter(({ distance }) => distance - hits[0].distance < 0.001)
+              .map(({ face }) => colors.getX(face!.a).toFixed(3))
+            expect(new Set(seen).size, id).toBeLessThanOrEqual(1)
+          }
+        }
+      }
     },
   )
 

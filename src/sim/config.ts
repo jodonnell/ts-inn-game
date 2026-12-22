@@ -137,9 +137,12 @@ export type Config = Readonly<{
     /** How many steps before the first thunder its lightning is. */
     clapAfter: number
   }>
-  /** The storm of the first morning: see storm.ts. */
+  /** The storm of the first day: see storm.ts. */
   storm: Readonly<{
-    /** When it starts to clear and when it is over, in minutes of that day. */
+    /**
+     * When it starts to clear and when it is over, in minutes after the game's
+     * first midnight. More than a day of them is in the night after.
+     */
     clearsFrom: number
     over: number
     /**
@@ -252,12 +255,13 @@ export const CONFIG: Config = {
     clapAfter: 12,
   },
   storm: {
-    // 6 AM to 10:30 AM, about 3 minutes of play
-    clearsFrom: 6 * 60,
-    over: 10 * 60 + 30,
+    // From the end of the first day, over 11 minutes of play in, to 4:30 AM: just
+    // before it gets light, about 3 minutes later
+    clearsFrom: 24 * 60,
+    over: 28 * 60 + 30,
     // None: the opening scene has its own, and chance leaves 13 seconds after it
     firstStrikes: [],
-    // Near ones early, and only far ones by the end
+    // A near one first, some near ones all day, and only far ones by the end
     seed: 2610,
   },
 }

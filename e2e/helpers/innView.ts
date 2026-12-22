@@ -34,10 +34,12 @@ export const ALL_LIGHT = PLAINEST - 1
 
 /** As the game starts, in a storm. */
 export const DAWN = 5 + 32 / 60
-/** The same time the day after, when there is none. */
+/** The night after, when it still goes on. */
+export const STORMY_NIGHT = 23.5
+/** The day after, when there is none. */
 export const CALM_DAWN = 24 + DAWN
-export const MIDDAY = 12.5
-export const NIGHT = 23.5
+export const MIDDAY = 24 + 12.5
+export const NIGHT = 24 + STORMY_NIGHT
 
 /** The step of the game it is so many hours after its first midnight. */
 export const stepAt = (hour: number) => {

@@ -29,7 +29,7 @@ import {
 } from "@/src/render/innScene"
 import type { Frame } from "@/src/render/frame"
 import { PLAINEST, QUALITY_STEPS } from "@/src/render/quality"
-import { toSpace } from "@/src/render/space"
+import { toSpace, type SpacePoint } from "@/src/render/space"
 import { lampSpots, openingOf } from "@/src/render/wallThings"
 import { CONFIG } from "@/src/sim/config"
 import { roomsInView } from "@/src/sim/doors"
@@ -43,9 +43,11 @@ import { inRoom } from "../places"
 import {
   createSight,
   isInSight,
+  isSeeThrough,
   nearlyInSight,
   seenAt,
   shownIn,
+  standingPartsOf,
 } from "./looking"
 
 const at = (room: string, x: number, y: number): Place =>
@@ -173,9 +175,11 @@ const spotOf = (scene: Scene, name: string) => {
 
 const ROOM_PARTS = [
   ...["door hallway/room-3", "leaf"],
-  ...["doors", "floor", "furniture", "walls"],
+  ...["floor", "furniture", "walls"],
   // The wall it shares with the hallway, and what is on it
   ...["side hallway/room-3", "wall hallway/room-3", "walls"],
+  // The frame of the door in it, which stands taller than that wall
+  "frame",
   // And the one it shares with its bathroom, with the door in it
   ...["door room-3/room-3-bathroom", "leaf", "doors"],
   ...["side room-3/room-3-bathroom", "wall room-3/room-3-bathroom"],
@@ -356,8 +360,8 @@ describe("the inn's scene", () => {
     expect(low.some(({ to }) => to.room in innWorld.guestRooms)).toBe(true)
     expect(low.some(({ to }) => !(to.room in innWorld.guestRooms))).toBe(true)
     for (const door of low) {
-      const before = { x: door.x + door.width / 2, y: door.y + door.height / 2 }
-      show(still(game({ ann: before, bob: room3 })), "ann")
+      // Not right behind the door, which one would see through
+      show(still(game({ ann: hall, bob: room3 })), "ann")
       scene.updateMatrixWorld()
       const signs = leavesOf(scene, door.id).flatMap(
         (leaf) => leaf.getObjectByName("door signs") ?? [],
@@ -413,6 +417,94 @@ describe("the inn's scene", () => {
     const doors = { ...state.doors, [id]: true, "hallway/lobby": true }
     show(still({ ...state, doors }), "bob")
     expect(shownIn(scene)).toContain("opening")
+  })
+
+  describe("a door in a wall at the front or on the right", () => {
+    const { hallway } = innWorld.rooms
+    const doors = hallway.doors.filter(({ facing }) =>
+      ["north", "west"].includes(facing ?? "south"),
+    )
+    const { mudPatch } = CONFIG
+
+    /** The leaf of a door and its frame, as the hallway has them. */
+    const partsOf = (scene: Scene, id: string) => {
+      const parts: Object3D[] = []
+      scene.traverse((side) => {
+        const frame = side.getObjectByName("frame")
+        if (side.name !== `side ${id}` || !frame) return
+        const leaf = side.parent!.getObjectByName(`door ${id}`)!
+        parts.push(leaf.getObjectByName("leaf")!, frame)
+      })
+      expect(parts).toHaveLength(2)
+      return parts
+    }
+    const middleOfZone = ({ x, y, width, height }: (typeof doors)[number]) => ({
+      x: x + width / 2,
+      y: y + height / 2,
+    })
+    /** Halfway between two of them along the front, so that neither is near */
+    const far = (() => {
+      const [one, other] = doors.map(middleOfZone)
+      return { x: (one.x + other.x) / 2, y: one.y }
+    })()
+
+    it("is seen through while it is shut and hides someone, or what lies on the floor", () => {
+      const { scene, show } = builtInn()
+      expect(doors.length).toBeGreaterThan(1)
+      for (const door of doors) {
+        const behind = middleOfZone(door)
+        const patch = {
+          x: behind.x - mudPatch.width / 2,
+          y: behind.y - mudPatch.height / 2,
+        }
+        const states = {
+          nobody: [game({ ann: far }), false],
+          player: [game({ ann: behind }), true],
+          other: [game({ ann: far, bob: behind }), true],
+          guest: [game({ ann: far }, { guests: [guestAt(behind)] }), true],
+          mud: [game({ ann: far }, { mud: [mudAt("m", patch)] }), true],
+        } as const
+        for (const [who, [state, isThrough]] of Object.entries(states)) {
+          show(still(state), "ann", true)
+          expect(partsOf(scene, door.id).map(isSeeThrough), who).toEqual([
+            isThrough,
+            isThrough,
+          ])
+        }
+      }
+    })
+
+    it("is whole once it is open, and only its frame is seen through before someone", () => {
+      const { scene, show } = builtInn()
+      for (const door of doors) {
+        const state = game({ ann: middleOfZone(door) })
+        const open = { ...state.doors, [door.id]: true }
+        show(still({ ...state, doors: open }), "ann", true)
+        expect(partsOf(scene, door.id).map(isSeeThrough)).toEqual([false, true])
+      }
+    })
+
+    it("fades little by little, but at once with reduced motion", () => {
+      const { scene, show } = builtInn()
+      const [door] = doors
+      const opacityAfter = (steps: number, isCalm: boolean) => {
+        const before = game({ ann: far })
+        const step = before.step + 100
+        show(still({ ...before, step }), "ann", isCalm)
+        const now = game({ ann: middleOfZone(door) })
+        for (let i = 1; i <= steps; i += 1) {
+          show(still({ ...now, step: step + i }), "ann", isCalm)
+        }
+        const [leaf] = partsOf(scene, door.id) as Mesh[]
+        return (leaf.material as Material).opacity
+      }
+      const end = opacityAfter(1, true)
+      expect(end).toBeLessThan(0.5)
+      const soon = opacityAfter(3, false)
+      expect(soon).toBeGreaterThan(end)
+      expect(soon).toBeLessThan(1)
+      expect(opacityAfter(CONFIG.stepsPerSecond, false)).toBeCloseTo(end)
+    })
   })
 
   describe("a door that opens or shuts", () => {
@@ -627,11 +719,10 @@ describe("the inn's scene", () => {
     expect(low.length).toBeGreaterThan(0)
     for (const door of low) {
       const { room } = door.to
-      const before = { x: door.x + door.width / 2, y: door.y + door.height / 2 }
       const inside = innWorld.guestRooms[room].guestDestination
       const guest = { ...guestAt(inside), room }
       const withGuest = (plan: "inspect" | "stay") =>
-        game({ ann: before, bob: inside }, { guests: [{ ...guest, plan }] })
+        game({ ann: hall, bob: inside }, { guests: [{ ...guest, plan }] })
       const card = signedLeafOf(scene, door.id).getObjectByName(
         "do not disturb",
       )!
@@ -645,7 +736,7 @@ describe("the inn's scene", () => {
       // Not from inside, where the hallway isn't drawn
       show(still(withGuest("stay")), "bob")
       expect(shownIn(scene), room).not.toContain("do not disturb")
-      show(still(game({ ann: before })), "ann")
+      show(still(game({ ann: hall })), "ann")
       expect(seenAt(scene, onCard), room).toBe("leaf")
     }
   })
@@ -1066,7 +1157,11 @@ describe("people", () => {
     for (const map of ["room-3", "room-1"]) {
       const { scene } = sceneOf(game({ ann: at(map, 9, 10) }))
       find(scene, "ann").visible = false
+      // Those are seen through: see "are in sight wherever ... someone stands".
+      const standing = standingPartsOf(scene).filter(({ visible }) => visible)
+      for (const part of standing) part.visible = false
       const isSeen = createSight(scene)
+      for (const part of standing) part.visible = true
       for (let x = 6.6; x < 17; x += 0.2) {
         for (let y = 7.6; y < 15; y += 0.2) {
           const spot = at(map, x, y)
@@ -1868,16 +1963,28 @@ describe("keys", () => {
         show(later(still(game({ ann: there }, { keys }))), "ann")
         scene.updateMatrixWorld()
         const carried = find(scene, key)
-        return PARTS.map(([right, up]) =>
-          carried
-            .localToWorld(new Vector3(right, up, 0))
-            .sub(find(scene, "ann").position),
-        )
+        return [
+          ...PARTS.map(([right, up]) =>
+            carried
+              .localToWorld(new Vector3(right, up, 0))
+              .sub(find(scene, "ann").position),
+          ),
+          // Their chest and head
+          ...[new Vector3(0, 0.8, 0), new Vector3(0, 1.2, 0)],
+        ]
       })
       // Only they move: what is around them can be looked through once.
       for (const name of ["ann", key]) find(scene, name).visible = false
       // A hair beside counts too, so that where the room is can't decide it
+      const standing = standingPartsOf(scene).filter(({ visible }) => visible)
+      const sightPast = (parts: readonly Object3D[]) => {
+        const sights = parts.map((part) => nearlyInSight(createSight(part)))
+        return (point: SpacePoint) => sights.every((isSeen) => isSeen(point))
+      }
+      const isPastDoors = sightPast(standing)
+      for (const part of standing) part.visible = false
       const isPastRoom = nearlyInSight(createSight(scene))
+      for (const part of standing) part.visible = true
       let spots = 0
       for (const floor of room.floors) {
         // From as near to the walls as anyone gets, two fifths of a tile at a time
@@ -1888,12 +1995,20 @@ describe("keys", () => {
             if (isStuck(spot, room, CONFIG)) continue
             spots += 1
             const { x, z } = toSpace(spot)
+            const isHidden = facing
+              .flat()
+              .some((part) => !isPastDoors(part.clone().add({ x, y: 0, z })))
+            // With them there, a door before them is seen through.
+            if (isHidden)
+              show(still(game({ ann: spot }, { keys })), "ann", true)
+            const isPastThem = isHidden ? sightPast(standing) : () => true
             facing.forEach((parts, way) =>
               parts.forEach((part, i) => {
                 const { x: east, y: south } = WAYS[way]
                 const where = `part ${i} at ${x}, ${z}, facing ${east}, ${south}`
                 const point = part.clone().add({ x, y: 0, z })
                 expect(isPastRoom(point), where).toBe(true)
+                expect(isPastThem(point), `${where}, past doors`).toBe(true)
               }),
             )
           }
@@ -2226,7 +2341,10 @@ describe("the light", () => {
   /** The step so many hours after 5:32 AM. */
   const hoursIn = (hours: number) =>
     Math.round((CONFIG.stepsPerDay * hours) / 24)
-  const [START, NOON, NIGHT] = [0, 7, 18].map(hoursIn)
+  const START = 0
+  /** In the storm of the first day, and on the clear day after it. */
+  const [STORMY_NOON, STORMY_NIGHT] = [7, 18].map(hoursIn)
+  const [NOON, NIGHT] = [24 + 7, 24 + 18].map(hoursIn)
 
   const lightsIn = (scene: Scene) => {
     const found: Light[] = []
@@ -2416,7 +2534,7 @@ describe("the light", () => {
     const { scene, show } = sceneOf(game({ ann: hall }))
     const before = lightsIn(scene)
     for (const place of [room3, room1, ownRoom, hall]) {
-      for (const step of [START, NOON, NIGHT]) {
+      for (const step of [START, STORMY_NIGHT, NOON, NIGHT]) {
         show(still(game({ ann: place }, { step })), "ann")
         // With one more or less, every shader would be made again.
         expect(lightsIn(scene)).toEqual(before)
@@ -2471,7 +2589,7 @@ describe("the light", () => {
       show({ ...still(game({ ann: hall }, { step })), alpha }, "ann")
       return lampsIn(scene)[0].intensity
     }
-    const step = hoursIn(2)
+    const step = hoursIn(24 + 2)
     expect(levelAt(step, 0.5)).toBeLessThan(levelAt(step, 0))
     expect(levelAt(step, 0.5)).toBeGreaterThan(levelAt(step + 1, 0))
   })
@@ -2588,7 +2706,7 @@ describe("the light", () => {
   })
 
   it("goes by the steps of play at dusk, when no storm hides the hour", () => {
-    const [dusk, scene] = [hoursIn(14.75), 470]
+    const [dusk, scene] = [hoursIn(24 + 14.75), 470]
     const lightAt = (step: number, playFrom: number) => {
       const inn = sceneOf(game({ ann: hall }, { step, playFrom }))
       const outside = (inn.scene.background as Color).getHex()
@@ -2599,12 +2717,13 @@ describe("the light", () => {
     expect(now).not.toEqual(lightAt(dusk + scene, 0))
   })
 
-  it("darkens what is around the rooms at night", () => {
+  it("darkens what is around the rooms at night, in the storm too", () => {
     const outsideAt = (step: number) => {
       const { scene } = sceneOf(game({ ann: hall }, { step }))
       return (scene.background as Color).getHSL({} as never).l
     }
     expect(outsideAt(NIGHT)).toBeLessThan(outsideAt(NOON))
+    expect(outsideAt(STORMY_NIGHT)).toBeLessThan(outsideAt(STORMY_NOON) / 1.5)
     expect(outsideAt(NOON)).toBeLessThan(0.3)
   })
 })

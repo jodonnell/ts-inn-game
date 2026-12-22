@@ -115,6 +115,58 @@ describe("a bed", () => {
     expect(spread(unmade.map(({ y }) => y))).toBeGreaterThan(0.12)
   })
 
+  it("has a quilt with stuffing, which rises between its seams, when made", () => {
+    const onTop = quiltOn(makeBed).map(({ y }) => y)
+    expect(spread(onTop)).toBeGreaterThan(0.01)
+  })
+
+  it.each(states)(
+    "has pillows with corners, thinner than their middle, when %s",
+    (_, bed) => {
+      const alone = bed === makeBed ? madePillow(area) : unmadePillow(area)
+      const corners = cornersOf(alone)
+      const box = boxOf(corners)
+      const middle = box.getCenter(new Vector3())
+      const thickAt = (near: (far: number) => boolean) => {
+        const heights = corners
+          .filter(({ x, z }) => near(Math.hypot(x - middle.x, z - middle.z)))
+          .map(({ y }) => y)
+        return heights.length ? spread(heights) : 0
+      }
+      expect(thickAt((far) => far < 0.12)).toBeGreaterThan(0.11)
+    },
+  )
+
+  it.each(states)("has a panel set into its headboard when %s", (_, bed) => {
+    const front = new Raycaster(
+      new Vector3(area.x + 1, 0.86, area.z + 1),
+      new Vector3(0, 0, -1),
+    )
+    const side = new Raycaster(
+      new Vector3(area.x + 0.22, 0.72, area.z + 1),
+      new Vector3(0, 0, -1),
+    )
+    const mesh = new Mesh(bed(area), new MeshBasicMaterial())
+    const [panel, frame] = [front, side].map(
+      (ray) => ray.intersectObject(mesh)[0].point.z,
+    )
+    expect(panel - frame).toBeGreaterThan(0.008)
+  })
+
+  it("has a quilt that no mattress pokes through at its side, when made", () => {
+    const mesh = new Mesh(makeBed(area), new MeshBasicMaterial())
+    const colors = mesh.geometry.getAttribute("color")
+    for (let z = 8; z < 8.7; z += 0.02) {
+      for (const y of [0.42, 0.47, 0.52]) {
+        const from = new Vector3(area.x + 4, y, z)
+        const ray = new Raycaster(from, new Vector3(-1, 0, 0))
+        const [{ face }] = ray.intersectObject(mesh)
+        // Not white, as the sheet is
+        expect(colors.getX(face!.a), `${z} at ${y}`).toBeLessThan(0.9)
+      }
+    }
+  })
+
   it("has a quilt that slides to the floor when it is unmade", () => {
     const lowest = (bed: typeof makeBed) =>
       Math.min(

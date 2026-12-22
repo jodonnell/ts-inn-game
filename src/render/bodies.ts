@@ -1,4 +1,10 @@
-import { Color, SphereGeometry, type BufferGeometry } from "three"
+import {
+  CatmullRomCurve3,
+  Color,
+  SphereGeometry,
+  Vector3,
+  type BufferGeometry,
+} from "three"
 import { moveWith, type Joint } from "./figures"
 import {
   block,
@@ -201,28 +207,108 @@ const gape = () => {
   return moveWith(shape, "gape")
 }
 
-/** Hair over the top and back of the head: a cap tipped back, off the face. */
-export const capOfHair = (
+type Combed = Readonly<{
+  radius: number
+  squash?: number
+  /** How much of the ball it covers from its crown: 1 is all of it. */
+  covers: number
+  locks: number
+  /** How deep the grooves between locks are. */
+  deep: number
+  /** How far the locks turn on their way from the crown (radians). */
+  swirl?: number
+  rows?: number
+}>
+
+/** A ball of hair, or part of one, in locks that all start at its crown. */
+export const combed = (
   color: number,
-  thick: number,
-  tip: number,
-  covers: number,
+  {
+    radius,
+    squash = HEAD.squash,
+    covers,
+    locks,
+    deep,
+    swirl = 0,
+    rows = 7,
+  }: Combed,
+) => {
+  const each = 3
+  const columns = locks * each
+  const tones = [color, shade(color, 1.35), shade(color, 0.82), color]
+  return surface(
+    columns,
+    rows,
+    (u, v) => {
+      const inGroove = Math.round(u * columns) % each === 0
+      // The tips of the locks reach further than the grooves between them.
+      const tip = v === 0 && inGroove ? 0.05 : 0
+      const down = (1 - v) * Math.PI * (covers - tip)
+      const full = Math.min(1, 0.45 + 2.5 * v) * Math.min(1, 2.5 * (1 - v))
+      const far = radius + (inGroove ? -deep : 0) * full
+      // Its edge turns in, to lie on the head
+      const out = far - (v === 0 ? 0.6 * deep : 0)
+      const round = u * 2 * Math.PI + swirl * (1 - v)
+      return [
+        out * Math.sin(down) * Math.sin(round),
+        out * Math.cos(down) * squash,
+        out * Math.sin(down) * Math.cos(round),
+      ]
+    },
+    (u) => tones[Math.floor(u * locks) % tones.length],
+  )
+}
+
+/** Hair over the top and back of the head: tipped back, off the face. */
+export const headOfHair = (
+  color: number,
+  {
+    thick,
+    tip,
+    ...rest
+  }: Omit<Combed, "radius"> & Readonly<{ thick: number; tip: number }>,
 ) =>
-  paint(
-    new SphereGeometry(
-      HEAD.radius + thick,
-      20,
-      9,
-      0,
-      2 * Math.PI,
-      0,
-      Math.PI * covers,
-    )
-      .scale(1, HEAD.squash, 1)
-      .rotateX(-tip)
-      .translate(0, HEAD.y, 0),
+  combed(color, { radius: HEAD.radius + thick, ...rest })
+    .rotateX(-tip)
+    .translate(0, HEAD.y, 0)
+
+/** A lock of hair along the head through these places, to a point at its end. */
+export const lock = (
+  through: readonly (readonly [turn: number, up: number, out: number])[],
+  wide: number,
+  color: number,
+) => {
+  const line = new CatmullRomCurve3(
+    through.map((place) => new Vector3(...onFace(...place))),
+  )
+  const [rows, sides] = [7, 6]
+  const middle = new Vector3(0, HEAD.y, 0)
+  const spine = Array.from({ length: rows + 1 }, (_, row) => {
+    const at = line.getPoint(row / rows)
+    const out = at.clone().sub(middle).normalize()
+    const aside = line
+      .getTangent(row / rows)
+      .cross(out)
+      .normalize()
+    // Closed at its root, and fullest soon after it
+    const full = Math.sin(Math.PI * (row / rows) ** 0.6)
+    return { at, out, aside, full: Math.max(0, full) }
+  })
+  return surface(
+    sides,
+    rows,
+    (u, v) => {
+      const { at, out, aside, full } = spine[Math.round(v * rows)]
+      const turn = u * 2 * Math.PI
+      const spot = at
+        .clone()
+        .addScaledVector(aside, wide * full * Math.cos(turn))
+        .addScaledVector(out, -0.55 * wide * full * Math.sin(turn))
+      return [spot.x, spot.y, spot.z]
+    },
     color,
   )
+}
 
 type Limb = Readonly<{
   /** What each side of it is called, in `Joint`. */
@@ -281,7 +367,9 @@ export const sleeve = (
       [width * 0.8, end],
       [width * 0.92, end + 0.005],
       [width * 0.88, between(end, ARM.bends, 0.5)],
-      [width * 0.95, ARM.bends],
+      // Creased inside the elbow
+      [width * 0.99, ARM.bends - 0.03],
+      [width * 0.9, ARM.bends],
       [width, ARM.bends + 0.07],
       [width, BODY.shoulder.y - 0.02],
       [width * 0.85, BODY.shoulder.y + 0.025],
@@ -291,11 +379,19 @@ export const sleeve = (
     ...([color, 10] as const),
   )
 export const hand = (x: number, sign: number, skin: number) => [
-  lump([x, HAND, 0], [0.047, 0.058, 0.052], skin, { sides: 9, rings: 6 }),
+  lump([x, HAND + 0.006, 0], [0.04, 0.05, 0.05], skin, { sides: 9, rings: 6 }),
+  // Three fingers, a little bent
+  ...[-0.031, 0, 0.031].map((ahead) =>
+    lump(
+      [x - sign * 0.006, HAND - 0.042 + 6 * ahead ** 2, ahead],
+      [0.02, 0.034, 0.0165],
+      skin,
+      { tilt: sign * -0.2, sides: 6, rings: 5 },
+    ),
+  ),
   // The thumb, ahead
-  lump([x - sign * 0.02, HAND + 0.012, 0.045], [0.018, 0.03, 0.02], skin, {
-    sides: 6,
-    rings: 5,
+  lump([x - sign * 0.02, HAND + 0.012, 0.047], [0.018, 0.032, 0.02], skin, {
+    ...{ back: -0.35, sides: 6, rings: 5 },
   }),
 ]
 export const trouserLegs = (color: number, width = 0.078) =>

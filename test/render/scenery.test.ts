@@ -15,9 +15,11 @@ import { MANAGER_SUIT } from "@/src/render/people"
 import { buildRoom } from "@/src/render/room"
 import { carpetShapes, RUG_HEIGHT, rugShapes } from "@/src/render/rugs"
 import { WALL_HEIGHT } from "@/src/render/view"
+import { sharedWalls } from "@/src/render/walls"
 import { buildWallThings } from "@/src/render/wallThings"
+import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
-import { NO_SCENERY, type Rect } from "@/src/sim/world"
+import { NO_SCENERY, type Hanging, type Rect } from "@/src/sim/world"
 import { seenAt } from "./looking"
 
 const TILE = 3200
@@ -258,6 +260,71 @@ describe("what else is only there to look at", () => {
     expect(count).toBeGreaterThan(colors.count / 4)
   })
 
+  it("has curtains with folds, whose hollows are darker than their ridges", () => {
+    const isCurtain = ({ kind, facing }: Hanging) =>
+      kind === "curtains" && facing === "south"
+    const [, here] = rooms.find(([, { scenery }]) =>
+      scenery.hanging.some(isCurtain),
+    )!
+    const hanging = here.scenery.hanging.filter(isCurtain).slice(0, 1)
+    const only = { ...here, scenery: { ...NO_SCENERY, hanging } }
+    const { geometry } = meshOf(buildRoom(only, plain), "hangings")
+    const places = geometry.getAttribute("position")
+    const colors = geometry.getAttribute("color")
+    /** How far from the wall each colour of the cloth is, on average. */
+    const outs = new Map<string, number[]>()
+    const wall = hanging[0].y / TILE
+    for (let i = 0; i < places.count; i += 1) {
+      const color = [colors.getX(i), colors.getY(i), colors.getZ(i)].join()
+      const list = outs.get(color) ?? []
+      outs.set(color, [...list, places.getZ(i) - wall])
+    }
+    const [[cloth, ridges], ...others] = [...outs].sort(
+      ([, one], [, other]) => other.length - one.length,
+    )
+    const [r, g, b] = cloth.split(",").map(Number)
+    // The same colour, but darker
+    const hollows = others.find(([color]) => {
+      const [red, green, blue] = color.split(",").map(Number)
+      const by = red / r
+      return by < 0.9 && Math.hypot(green - by * g, blue - by * b) < 0.02
+    })
+    expect(hollows).toBeDefined()
+    const mean = (list: number[]) =>
+      list.reduce((sum, each) => sum + each, 0) / list.length
+    expect(mean(hollows![1])).toBeLessThan(mean(ridges))
+  })
+
+  it.each(["landscape", "portrait"] as const)(
+    "has no %s in the hallway that is like another",
+    (wanted) => {
+      const { hallway } = innWorld.rooms
+      const all = hallway.scenery.hanging.filter(({ kind }) => kind === wanted)
+      expect(all.length).toBeGreaterThan(1)
+      const only = { ...hallway, scenery: { ...NO_SCENERY, hanging: all } }
+      // As in the game: in a part for each wall it shares with another room
+      const shared = sharedWalls(innWorld, "hallway")
+      const seen = all.map(() => new Set<string>())
+      buildRoom(only, plain, CONFIG, shared).traverse((part) => {
+        if (part.name !== "hangings") return
+        const { geometry } = part as Mesh
+        const places = geometry.getAttribute("position")
+        const colors = geometry.getAttribute("color")
+        for (let i = 0; i < places.count; i += 1) {
+          const which = all.findIndex(
+            ({ x, width }) =>
+              Math.abs(places.getX(i) - x / TILE) < width / TILE / 2,
+          )
+          const color = [colors.getX(i), colors.getY(i), colors.getZ(i)]
+          seen[which]?.add(color.join())
+        }
+      })
+      const looks = seen.map((colors) => [...colors].sort().join(" "))
+      expect(looks).not.toContain("")
+      expect(new Set(looks).size).toBe(all.length)
+    },
+  )
+
   it("needs no shadows of what is flat on the walls", () => {
     const room = buildRoom(innWorld.rooms.hallway, plain)
     expect(meshOf(room, "hangings").castShadow).toBe(false)
@@ -318,8 +385,10 @@ describe("what else is only there to look at", () => {
       ...["door hallway/lobby", "door hallway/room-1", "door hallway/room-2"],
       ...["door hallway/room-3", "door hallway/room-4", "door hallway/room-5"],
       "door hallway/supply-closet",
-      ...["doors", "floor", "furniture", "opening", "opening", "opening"],
-      "walls",
+      ...["doors", "floor"],
+      // Of the doors in its low walls
+      ...["frame", "frame", "frame", "frame", "furniture"],
+      ...["opening", "opening", "opening", "walls"],
     ])
   })
 

@@ -1,5 +1,7 @@
 import {
+  Group,
   Mesh,
+  MeshLambertMaterial,
   Ray,
   Raycaster,
   Vector3,
@@ -8,6 +10,7 @@ import {
 } from "three"
 import { createCamera, flatten } from "@/src/render/camera"
 import { PATTERNS, type Pattern } from "@/src/render/patterns"
+import { standingDoors } from "@/src/render/room"
 import type { SpacePoint } from "@/src/render/space"
 
 /**
@@ -17,9 +20,36 @@ import type { SpacePoint } from "@/src/render/space"
 export const seenAt = (scene: Object3D, { x, y, z }: SpacePoint) =>
   hitAt(scene, { x, y, z })?.object.name
 
+/** Whether one sees through a thing, as through a door before someone. */
+export const isSeeThrough = (object: Object3D) =>
+  object instanceof Mesh &&
+  object.material instanceof MeshLambertMaterial &&
+  object.material.transparent &&
+  object.material.opacity < 0.5
+
+/**
+ * The leaves and frames of doors in low walls, taller than those. One sees through
+ * them while they are shut and hide someone, so that depends on who is where.
+ */
+export const standingPartsOf = (scene: Object3D) => {
+  const parts: Mesh[] = []
+  scene.updateMatrixWorld()
+  scene.traverse((room) => {
+    if (!(room instanceof Group)) return
+    for (const { pivot, frame } of standingDoors(room)) {
+      for (const part of [pivot, frame]) {
+        part.traverse((each) => {
+          if (each instanceof Mesh) parts.push(each)
+        })
+      }
+    }
+  })
+  return parts
+}
+
 /** Whether nothing that is shown hides a point from the camera. */
 export const isInSight = (scene: Object3D, point: SpacePoint) => {
-  const hit = hitAt(scene, point)
+  const hit = hitAt(scene, point, (object) => !isSeeThrough(object))
   return !hit || hit.distance > hit.toPoint - 0.001
 }
 
@@ -45,7 +75,7 @@ export const createSight = (scene: Object3D) => {
     }
   }
   scene.traverseVisible((object) => {
-    if (!(object instanceof Mesh)) return
+    if (!(object instanceof Mesh) || isSeeThrough(object)) return
     // What is only light in the air says that nothing hits it.
     if (object.raycast !== Mesh.prototype.raycast) return
     const { index, attributes } = object.geometry
@@ -93,13 +123,19 @@ export const nearlyInSight =
 
 const AWAY = 50
 
-const hitAt = (scene: Object3D, { x, y, z }: SpacePoint) => {
+const hitAt = (
+  scene: Object3D,
+  { x, y, z }: SpacePoint,
+  counts: (object: Object3D) => boolean = () => true,
+) => {
   scene.updateMatrixWorld()
   const towards = createCamera().position.normalize()
   const from = new Vector3(x, y, z).addScaledVector(towards, AWAY)
   // It would also find what is hidden.
   const shown: Object3D[] = []
-  scene.traverseVisible((object) => shown.push(object))
+  scene.traverseVisible((object) => {
+    if (counts(object)) shown.push(object)
+  })
   const [hit] = new Raycaster(from, towards.negate()).intersectObjects(
     shown,
     false,
