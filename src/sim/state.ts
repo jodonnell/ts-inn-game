@@ -91,8 +91,11 @@ export type Guest = Readonly<{
    * and inspect it. They stay if it is ready for them, and otherwise return to
    * the desk and complain there, until they are given another room or told that
    * theirs is ready, and walk again.
+   *
+   * Or they are asleep in bed, as they were when the game started, and nothing
+   * wakes them.
    */
-  plan: "wait" | "walk" | "inspect" | "stay" | "return" | "complain"
+  plan: "wait" | "walk" | "inspect" | "stay" | "return" | "complain" | "sleep"
   /** The room they were given last, by its name. */
   room: string | null
   /** They could choose their room themselves, and have said which. */
@@ -231,6 +234,12 @@ export const createGame = (
   if (new Set(players).size < players.length) {
     throw new Error(`Two players have the same id: ${players.join(", ")}`)
   }
+  const guests = openingGuests(world)
+  /** The first of those who have a room has its key. */
+  const holderOf = (room: string): KeyHolder => {
+    const guest = guests.find((each) => each.room === room)
+    return guest ? { kind: "guest", id: guest.id } : "rack"
+  }
   return {
     step: 0,
     playFrom: scene ? null : 0,
@@ -259,7 +268,7 @@ export const createGame = (
     ),
     bags: {},
     keys: Object.fromEntries(
-      Object.keys(world.guestRooms).map((room) => [room, "rack"]),
+      Object.keys(world.guestRooms).map((room) => [room, holderOf(room)]),
     ),
     doors: Object.fromEntries(
       Object.values(world.rooms).flatMap((room) =>
@@ -267,7 +276,7 @@ export const createGame = (
       ),
     ),
     mud: [],
-    guests: openingGuests(world),
+    guests,
     payments: [],
     report: 0,
   }

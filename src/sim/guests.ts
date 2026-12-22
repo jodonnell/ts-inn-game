@@ -252,7 +252,7 @@ const seeBags = (
   guest: Guest,
   config: Config,
 ): Guest => {
-  if (guest.sawBag) return guest
+  if (guest.sawBag || guest.plan === "sleep") return guest
   const lying = Object.values(around.bags).filter((at) => at.kind === "floor")
   if (lying.length === 0) return guest
   const room = roomAt(world, guest.place)

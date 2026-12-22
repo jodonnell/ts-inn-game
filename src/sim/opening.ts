@@ -1,11 +1,41 @@
 import type { Guest } from "./state"
 import { roomAt, type World } from "./world"
 
-/** The guests who are there when a game starts: one walk-in, wet from the storm. */
-export const openingGuests = ({ desk }: World): readonly Guest[] => [
+/** How many can sleep in a bed, each on a side of their own. */
+const SIDES = 2
+
+/** Those who have slept in their rooms all night, and still do. */
+const sleepersIn = ({ rooms, guestRooms }: World): readonly Guest[] =>
+  Object.entries(guestRooms).flatMap(([room, { sleepers = 0 }]) => {
+    if (sleepers === 0) return []
+    const bed = rooms[room].fixtures.find(({ type }) => type === "bed")
+    if (!bed) return []
+    return Array.from({ length: Math.min(sleepers, SIDES) }, (_, side) => ({
+      id: `sleeper-${room}-${side + 1}`,
+      place: {
+        x: bed.x + Math.round((bed.width * (side + 0.5)) / SIDES),
+        y: bed.y + Math.round(bed.height / 2),
+      },
+      plan: "sleep" as const,
+      room,
+      asked: false,
+      moved: false,
+      wrong: null,
+      looked: 0,
+      wet: false,
+      sinceMud: 0,
+      waited: 0,
+    }))
+  })
+
+/**
+ * The guests who are there when a game starts: one walk-in, wet from the storm,
+ * and whoever is asleep.
+ */
+export const openingGuests = (world: World): readonly Guest[] => [
   {
     id: "soaked-guest",
-    place: desk,
+    place: world.desk,
     plan: "wait",
     room: null,
     asked: false,
@@ -16,6 +46,7 @@ export const openingGuests = ({ desk }: World): readonly Guest[] => [
     sinceMud: 0,
     waited: null,
   },
+  ...sleepersIn(world),
 ]
 
 /**

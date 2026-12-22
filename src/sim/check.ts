@@ -112,6 +112,7 @@ const isId: Is<string> = (data): data is string =>
 
 const isPlan = keyOf<Guest["plan"]>({
   ...{ wait: 0, walk: 0, inspect: 0, stay: 0, return: 0, complain: 0 },
+  sleep: 0,
 })
 
 const WRONG: Readonly<Record<Wrong, 0>> = { bed: 0, floor: 0, both: 0 }
@@ -130,11 +131,13 @@ const isReason = keyOf<Reason>({
 /**
  * Whoever waits has no room yet, and only who gave up on theirs comes back.
  * Only who is at the desk has an answer there, or none.
+ * Who sleeps is in their room, with nothing wrong with it.
  * Nobody gets a room before somebody has talked to them.
  */
 const isLikely = ({ plan, room, wrong, waited, answer }: Guest) => {
   if (answer && plan !== "wait" && plan !== "complain") return false
   if (plan === "wait") return room === null && wrong === null
+  if (plan === "sleep" && wrong !== null) return false
   const isBack = plan === "return" || plan === "complain"
   return room !== null && waited !== null && !(isBack && wrong === null)
 }

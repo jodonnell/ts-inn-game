@@ -1,6 +1,7 @@
 import { CONFIG, type Config } from "./config"
 import {
   DIALOGUE,
+  MASTER_BEDROOM,
   SENTENCE_LENGTHS,
   type ChoiceId,
   type Condition,
@@ -54,8 +55,9 @@ export const otherRoomFor = (
   ) ?? null
 
 /**
- * Whether a condition of an answer to a guest is met. None is for one who isn't
- * at the desk: they say what they have to, and go on there.
+ * Whether a condition of an answer to a guest is met. A room is free if nobody
+ * else has it. The other conditions are not for one who isn't at the desk: they
+ * say what they have to, and go on there.
  */
 const isSo = (
   world: World,
@@ -63,6 +65,11 @@ const isSo = (
   guestId: string,
   condition: Condition,
 ): boolean => {
+  if (condition === "masterIsFree") {
+    return !state.guests.some(
+      ({ id, room }) => id !== guestId && room === MASTER_BEDROOM,
+    )
+  }
   const guest = state.guests.find(({ id }) => id === guestId)
   if (guest?.plan !== "complain" || guest.room === null) return false
   const isReady = wrongIn(world, state, guest.room) === null
@@ -124,7 +131,7 @@ const isAcross = (world: World, from: Place, guest: Guest) =>
 
 /**
  * The guests that a player could talk to from here, each to be tapped: those in
- * reach or across the counter that nobody is talking to yet.
+ * reach or across the counter that nobody is talking to yet, and who are awake.
  */
 export const talkTapsFrom = (
   world: World,
@@ -133,9 +140,9 @@ export const talkTapsFrom = (
   config: Config,
 ): (Rect & Readonly<{ tap: TalkTap }>)[] =>
   guests.flatMap((guest) => {
-    const { id, place } = guest
+    const { id, place, plan } = guest
     const isElsewhere = roomAt(world, place) !== roomAt(world, from)
-    if (isElsewhere || isTalkedTo(players, id)) return []
+    if (plan === "sleep" || isElsewhere || isTalkedTo(players, id)) return []
     const body = bodyOf(guest, config)
     return isInReach(from, body, config) || isAcross(world, from, guest)
       ? [{ ...body, tap: { kind: "talk", guest: id } }]

@@ -44,7 +44,7 @@ export type ChoiceId =
   | "playOn"
 
 /** What must be so for an answer to be there: see `isSo` in talking.ts. */
-export type Condition = "isReady" | "isNotReady" | "hasOther"
+export type Condition = "isReady" | "isNotReady" | "hasOther" | "masterIsFree"
 
 export type Line = Readonly<{
   /**
@@ -69,8 +69,8 @@ export const MASTER_BEDROOM = "room-1"
 const NEEDS_ROOM: Line = {
   choices: [
     { id: "offerRoom3", next: "willWait" },
-    { id: "offerMaster", next: "willWaitLonger" },
-    { id: "letThemChoose", next: "choosesMaster" },
+    { id: "offerMaster", next: "willWaitLonger", when: "masterIsFree" },
+    { id: "letThemChoose", next: "choosesMaster", when: "masterIsFree" },
     { id: "noRoomTonight", next: "turnedAway" },
   ],
 }

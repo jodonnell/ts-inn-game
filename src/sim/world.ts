@@ -256,6 +256,8 @@ export type GuestRoomPlan = Readonly<{
   keySlot: KeySlot
   /** Its own bathroom, if it has one, where its towels hang on the rail. */
   bathroom?: string
+  /** How many people are asleep in its bed as a game starts: up to 2, or none. */
+  sleepers?: number
 }>
 
 export type InnPlan = Readonly<{
@@ -312,6 +314,7 @@ export type GuestRoom = Readonly<{
   guestDestination: Place
   keySlot: KeySlot
   bathroom?: string
+  sleepers?: number
 }>
 
 export type World = Readonly<{
@@ -765,6 +768,7 @@ export const buildWorld = (plan: InnPlan, config = CONFIG): World => {
       }),
       keySlot: { ...room.keySlot, ...inRoom(room.keySlot.room, room.keySlot) },
       ...(room.bathroom !== undefined && { bathroom: room.bathroom }),
+      ...(room.sleepers && { sleepers: room.sleepers }),
     })),
   }
 }

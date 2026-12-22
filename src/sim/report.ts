@@ -10,7 +10,7 @@ import type { World } from "./world"
 /** How it all went, as things are now. */
 const reportOn = (world: World, state: GameState, config: Config): Report => {
   const { guests, payments } = state
-  const guest = guests.at(0)
+  const guest = guests.find(({ plan }) => plan !== "sleep")
   return {
     earned: payments.reduce((sum, { amount }) => sum + amount, 0),
     stay: guest ? stayOf(guest, config) : null,
@@ -50,11 +50,11 @@ export const stepReader = (player: Player, { choice }: PlayerInput): Player => {
 }
 
 /**
- * Whether all is done, and nobody is in the middle of anything: of talking, or of
+ * Whether all is done, with every guest in their room for good, and nobody is in the middle of anything: of talking, or of
  * holding E.
  */
 const isQuiet = ({ guests, mud, players }: GameState) =>
-  guests.every(({ plan }) => plan === "stay") &&
+  guests.every(({ plan }) => plan === "stay" || plan === "sleep") &&
   mud.length === 0 &&
   players.every(
     ({ talk, workIn }) => talk === undefined && workIn === undefined,
