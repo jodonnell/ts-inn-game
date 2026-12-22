@@ -691,3 +691,10 @@ The plan is `list3.md`.
 - (7) A broken promise is shouted once as the star goes. It carries along the hallway, but not into Room 5. Default: so.
 - (7) There is no "I'll be right with you" on Q in this talk, as it would sound like a third promise. Default: so.
 - (7) SAVE_VERSION 39 and VERSION 50. Default: so.
+
+## Guests with lives of their own
+
+The plan is `list4.md`.
+
+- Three of the first four guests check out on the second morning, and nobody new comes, so their routines are mostly seen
+  for a day. Should new guests arrive? Default: not in this plan.

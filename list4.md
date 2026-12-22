@@ -1,0 +1,29 @@
+# Guests with lives of their own: plan
+
+Made from the text at the bottom, which is in the user's own words and wins wherever the two differ. Commits are
+named `Lives N: ...`. It builds on `list.md` to `list3.md`, which are done, and the same rules hold:
+
+"A minute" is one of the inn's clock (0.6 seconds of play) unless it says otherwise. Every new number goes in
+`CONFIG`, and every chance comes from the seeded random numbers in the state.
+Items that change what is saved or sent raise `SAVE_VERSION` and `VERSION`, with no upgrade of old saves.
+All words are in English and Spanish.
+
+- [ ] 1 **Each guest has a secret trait, and sleeps by it.** Early bird, night owl, party animal, homebody or
+      sightseer. Most sleep about 8 hours, each going to bed and waking at hours that fit their trait, some of them
+      after midnight. Nothing in the game names the trait.
+- [ ] 2 **They go out by it.** A sightseer is out for the whole day and comes back in the evening. A party animal goes out
+      in the evening and comes back at night. Others go out for a shorter while, or stay in.
+- [ ] 3 **They sit in the lobby.** Guests come down, sit in an armchair or on the sofa for a while, and go back up. No two
+      take the same seat.
+- [ ] 4 **Some work there.** Whoever works from the lobby brings a laptop, and stays for most of the day.
+- [ ] 5 **They fetch a cup of coffee.** Guests come for coffee from the lobby's machine, mostly in the morning, and drink it
+      in a seat. If nobody has filled the machine there is none, and they mind.
+- [ ] 6 **A routine for the whole day.** What each does through the day hangs together, by their trait and a little
+      different each day, with no long stretch of nothing. What they say in passing gives a clue to what they are like.
+
+Not in this plan, but it would make the most of it: new guests who arrive in the days after. Three of the first four
+check out on the second morning.
+
+The user's text, word for word:
+
+> i want guests to have a more realistic life.  the majority of them sleep 8ish hours a day, with a bed time ranging from whatever normal bedtime hours are.  maybe the each have assigned secret traits like night owl, party animal, early bird.  then depending on what they do they would spend their time different.  so one might go out for the entire day and come back at night.  one might work from the hotel lobby all day.  they might want a cup of coffee from the lobby.  they should all be having a routine throughout the day so it feels like they are real characters.  what do you think.
