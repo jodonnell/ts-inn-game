@@ -47,7 +47,7 @@ export type Doing = Readonly<{
   isWalking: boolean
   /** How many tiles they have come, ever. It only counts while they walk. */
   walked: number
-  /** How fast they walk, in tiles a second. */
+  /** How fast they walk or run, in tiles a second. */
   pace: number
   /** How many seconds ahead of others they are, so that not all move as one. */
   beat: number
@@ -77,8 +77,14 @@ export const createActor = (): Actor => {
   let from = standing()
   let shown = from
   let last = -Infinity
-  /** Where they last stood, in tiles. */
-  let stood = 0
+  /** How far they had walked by the last picture, in tiles. */
+  let before = 0
+  /**
+   * How many strides they have taken since they last stood, and at which pace.
+   * They are counted as they come, as those of a runner are longer.
+   */
+  let strides = 0
+  let going = 0
   /** How far each hand is lifted with a key, from 0 to 1. */
   const lifted = { left: 0, right: 0 }
 
@@ -99,12 +105,20 @@ export const createActor = (): Actor => {
       last = seconds
       const share = (time: number) => smooth((seconds - since) / time)
 
+      const come = walked - before
+      before = walked
+
       if (isWalking) {
-        const walk = walkAt((walked - stood) / strideOf(pace), pace, isCalm)
+        const isOff = strides === 0
+        going = isOff
+          ? pace
+          : going + (pace - going) * Math.min(1, passed / GET_GOING)
+        strides += come / strideOf(going)
+        const walk = walkAt(strides, going, isCalm)
         // Feet are right from the first step.
         shown = { ...mix(from, walk, share(GET_GOING)), legs: walk.legs }
       } else {
-        stood = walked
+        strides = 0
         const moment = { seconds: seconds + beat, isCalm, job }
         shown = mix(from, poseAt(pose, moment), share(SETTLE))
       }

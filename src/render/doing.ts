@@ -64,7 +64,10 @@ const doneByPlayer = (
     return { ...STANDING, pose: "talk", towards: guest?.place ?? null }
   }
   const job = jobOf(world, state, player, config)
-  if (!job) return STANDING
+  if (!job) {
+    const isPuffing = player.puffs !== undefined
+    return isPuffing ? { ...STANDING, pose: "puff" } : STANDING
+  }
   const edge = edgeOf(job, place)
   const middle = middleOf(job)
   if (job.type === "bed") {
