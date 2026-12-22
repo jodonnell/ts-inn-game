@@ -318,8 +318,10 @@ describe("what else is only there to look at", () => {
       ...["door hallway/lobby", "door hallway/room-1", "door hallway/room-2"],
       ...["door hallway/room-3", "door hallway/room-4", "door hallway/room-5"],
       "door hallway/supply-closet",
-      ...["doors", "floor", "furniture", "opening", "opening", "opening"],
-      "walls",
+      ...["doors", "floor"],
+      // Of the doors in its low walls
+      ...["frame", "frame", "frame", "frame", "furniture"],
+      ...["opening", "opening", "opening", "walls"],
     ])
   })
 

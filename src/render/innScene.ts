@@ -39,7 +39,8 @@ import { bagShape, litterShape, rubbishIn } from "./litter"
 import { openingAt } from "./opening"
 import { screenShapes } from "./ornaments"
 import type { Quality } from "./quality"
-import { buildRoom, showDoors } from "./room"
+import { buildRoom, showDoors, standingDoors } from "./room"
+import { createSeeThrough, type Spot } from "./seeThrough"
 import { createSwings } from "./swinging"
 import { join } from "./shapes"
 import { createShine, fireShapes } from "./shine"
@@ -55,8 +56,7 @@ import {
   KEY_COLORS,
   keyRack,
   keyShape,
-  lowDoNotDisturbSign,
-  lowDoorSign,
+  frontDoorSign,
   mop,
   mopHandle,
   mudPatch,
@@ -96,6 +96,11 @@ export type RoomNames = Readonly<Record<string, string>>
  * it, so that both are seen.
  */
 const BELOW_HAND = new Vector3(0, -0.32, 0)
+
+/** How high people have to be seen from, and how far out a hand with a key is. */
+const CHEST = { height: 0.5, reach: 0.6 }
+/** Where at least someone's head is. */
+const HEAD = { height: 0.8, reach: 0.3 }
 
 /** The whole inn in 3D. Everything is made here, and later only moved. */
 export const createInnScene = (
@@ -530,18 +535,16 @@ export const createInnScene = (
       return hook ? [{ ...hook, middle, wall, id, facing }] : []
     })
     const room = rooms.get(map)!
-    // A door in a wall at the front is low, as that wall is cut for the
-    // camera: what would be over it is on the face of its leaf that is seen.
+    // Nothing is over a door in a wall at the front, as that wall is low: all is
+    // on the side of its leaf that is seen.
     for (const door of signed.filter(({ facing }) => facing === "north")) {
       const leaf = room.getObjectByName(`door ${door.id}`)!
       const { x, z } = leaf.position
-      const shut = (leaf.getObjectByName("leaf") as Mesh).geometry
-      shut.computeBoundingBox()
-      const at = { ...door, face: z, top: shut.boundingBox!.max.y }
+      const at = { ...door, wall: z }
       const own = materialOf(map)
-      const sign = lowDoorSign(at).translate(-x, 0, -z)
+      const sign = frontDoorSign(at).translate(-x, 0, -z)
       leaf.add(meshOf(sign, "door signs", own))
-      const card = lowDoNotDisturbSign(at, doNotDisturb).translate(-x, 0, -z)
+      const card = doNotDisturbSign(at, doNotDisturb).translate(-x, 0, -z)
       const cardMesh = meshOf(card, "do not disturb", own)
       leaf.add(cardMesh)
       cards.push([door.room, cardMesh])
@@ -567,6 +570,45 @@ export const createInnScene = (
       leaf.add(meshOf(sign, "name sign", materialOf(map)))
     }
   }
+
+  /** The doors in low walls, now that their signs are on them. */
+  const seeThrough = createSeeThrough(
+    [...rooms].flatMap(([map, group]) =>
+      standingDoors(group).map((door) => ({
+        ...door,
+        room: map,
+        makeMaterial() {
+          const faint = surfaces.roomMaterial()
+          lights.light(faint, world.rooms[map])
+          return faint
+        },
+      })),
+    ),
+  )
+  /** What no door may hide: this much of everyone, and what is on floors. */
+  const spotsToSee = (state: GameState, person: typeof CHEST): Spot[] => {
+    const lying = (corner: Place, size: Parameters<typeof showThing>[2]) => {
+      const { width, height } = size
+      const middle = { x: corner.x + width / 2, y: corner.y + height / 2 }
+      const reach = Math.max(width, height) / 2 / config.unitsPerTile
+      return { ...toSpace(middle, 0, config), reach }
+    }
+    return [
+      ...[...state.players, ...state.guests].map(({ place }) => ({
+        ...toSpace(place, person.height, config),
+        reach: person.reach,
+      })),
+      ...state.mud.map((mud) => lying(mud, mud)),
+      ...things.flatMap(({ thing }) => {
+        const at = state.litter[thing.id]
+        return at.kind === "floor" ? [lying(at, thing)] : []
+      }),
+      ...Object.values(state.bags).flatMap((bag) =>
+        bag.kind === "floor" ? [lying(bag, config.bagSize)] : [],
+      ),
+    ]
+  }
+
   const keys = hooks.map((hook) => {
     const mesh = meshOf(keyShape(hook.color, hook.label), `key of ${hook.room}`)
     // Beside whoever carries it, its shadow would look like mud.
@@ -684,6 +726,13 @@ export const createInnScene = (
         }
         showDoors(rooms.get(name)!, current.doors, sideOf, openOf)
       }
+      seeThrough.show(
+        spotsToSee(current, CHEST),
+        spotsToSee(current, HEAD),
+        shown,
+        openOf,
+        ...([seconds, reducedMotion] as const),
+      )
       crowd.spares.visible = false
       fixtures.forEach((showFixture) => showFixture(current))
       showMud(current, shown)
@@ -706,6 +755,7 @@ export const createInnScene = (
       for (const each of inTheAir) each.visible = !isPlain
     },
     showEverything() {
+      seeThrough.showAll()
       inn.traverse((object) => {
         object.visible = !(isPlain && inTheAir.includes(object))
       })
