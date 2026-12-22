@@ -49,6 +49,7 @@ const shareDone = (
   return (before + (workIn(current) - before) * alpha) / workSteps
 }
 
+/** How far a job is: only a bar, as its words are for screen readers. */
 const Progress = ({
   job,
   words,
@@ -65,13 +66,15 @@ const Progress = ({
       bar.current?.setAttribute("aria-valuenow", tenths)
     }
   })
-  const label = job.isWorkedOn ? words.working(job.type) : words.unfinished()
   return (
-    <div className="progress note" data-worked-on={job.isWorkedOn}>
-      <span>{label}</span>
-      <div ref={bar} className="bar" role="progressbar" aria-label={label}>
-        <div ref={fill} />
-      </div>
+    <div
+      ref={bar}
+      className="progress"
+      data-worked-on={job.isWorkedOn}
+      role="progressbar"
+      aria-label={job.isWorkedOn ? words.working(job.type) : words.unfinished()}
+    >
+      <div ref={fill} />
     </div>
   )
 }

@@ -445,7 +445,6 @@ describe("what is shown over the game", () => {
       Number(/scaleX\((.*)\)/.exec(fill.style.transform)?.[1])
     expect(filled()).toBeCloseTo(39 / 80)
     expect(bar.getAttribute("aria-valuenow")).toBe("40")
-    expect(screen.getByText("Making the bed")).toBeDefined()
 
     await show(working(40), working(38), 1)
     expect(filled()).toBeCloseTo(0.5)
@@ -454,6 +453,32 @@ describe("what is shown over the game", () => {
     await show(working(39), working(40))
     expect(screen.getByRole("progressbar", { name: "Unfinished" })).toBe(bar)
     expect(filled()).toBeCloseTo(39 / 80)
+  })
+
+  it("shows only the bar of a job, with no words or note around it", async () => {
+    const withWork = (work: number) =>
+      gameWith(
+        { ann: { place: BY_BED, workIn: 0 } },
+        {
+          fixtures: {
+            ...gameWith({}).fixtures,
+            "bed-1": { done: false, work },
+          },
+        },
+      )
+    await mount(withWork(0))
+    const isOnlyTheBar = () => {
+      const bar = screen.getByRole("progressbar")
+      expect(bar.closest(".floating")?.textContent).toBe("")
+      expect(bar.closest(".note")).toBeNull()
+    }
+
+    await show(withWork(40), withWork(38))
+    isOnlyTheBar()
+
+    // Left unfinished
+    await show(withWork(39), withWork(40))
+    isOnlyTheBar()
   })
 
   it("shows that others listen to a guest, and what the guest says", async () => {

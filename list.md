@@ -8,7 +8,7 @@ in the order that lets each build on the one before, small ones first. Commits a
 Items that change what is saved or sent raise `SAVE_VERSION` and `VERSION`, with no upgrade of old saves.
 All words are in English and Spanish.
 
-- [ ] 1 **Only the progress bar while working.** While a player holds E on a job (sweeping, making a bed), no text
+- [x] 1 **Only the progress bar while working.** While a player holds E on a job (sweeping, making a bed), no text
       box says "Cleaning up" or the like: just the progress bar shows. The hint of what E would do, before they
       start, stays.
 - [ ] 2 **Rain can be heard.** While it rains, a steady rain sound loops: louder on the street, softer inside. It

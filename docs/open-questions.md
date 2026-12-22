@@ -495,3 +495,4 @@ The plan is `list.md`.
 - 5 to 10 minutes of the inn's clock are 3 to 6 seconds of play, which is short for a phone to ring. Default: about
   10 minutes, and whoever got no answer calls again later.
 - Everyone pays as they check out, so the walk-in no longer pays for their room as they get the key. Default: so.
+- (1) A job left half done also shows only its bar, brown instead of teal, without "Unfinished". Default: so.
