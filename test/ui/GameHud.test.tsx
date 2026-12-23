@@ -239,11 +239,41 @@ describe("what is shown over the game", () => {
     },
   )
 
-  it("has the date and time", async () => {
-    const container = await mount(gameWith({ ann: { place: IN_HALLWAY } }))
-    expect(container.textContent).toBe("Friday, Spring 13 05:32")
-    await show(gameWith({ ann: { place: IN_HALLWAY } }, { step: 13 }))
-    expect(container.textContent).toBe("Friday, Spring 13 05:33")
+  describe("the plaque in the corner", () => {
+    const ann = { place: IN_HALLWAY }
+    const paid = { guest: "pat", room: "room-1", stars: 4, reasons: [] }
+    /** What screen readers are told of it. */
+    const readOut = () =>
+      document.querySelector(".clock > .read-out")?.textContent
+    /** What is drawn on it, which they skip. */
+    const drawn = () =>
+      [...document.querySelectorAll(".clock > [aria-hidden] text")].map(
+        (each) => each.textContent,
+      )
+
+    it("has the date, the time and the money", async () => {
+      await mount(gameWith({ ann }))
+      expect(readOut()).toBe("Friday, Spring 13 05:32 $0")
+      expect(drawn()).toEqual(["05:32", "Friday", "Spring 13", "$0"])
+      await show(gameWith({ ann }, { step: 13 }))
+      expect(readOut()).toBe("Friday, Spring 13 05:33 $0")
+      expect(drawn()).toContain("05:33")
+    })
+
+    it("has all the money that guests have paid", async () => {
+      const payments = [
+        { ...paid, amount: 1000, paidAt: 7 },
+        { ...paid, amount: 250, paidAt: 8 },
+      ]
+      await mount(gameWith({ ann }, { payments, step: 9 }))
+      expect(drawn()).toContain("$1,250")
+    })
+
+    it("is in Spanish too", async () => {
+      await mount(gameWith({ ann }), "es")
+      expect(readOut()).toBe("Viernes, 13 de primavera 05:32 $0")
+      expect(drawn()).toEqual(["05:32", "Viernes", "13 de primavera", "$0"])
+    })
   })
 
   describe("in the opening scene", () => {

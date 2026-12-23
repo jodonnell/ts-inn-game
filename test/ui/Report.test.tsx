@@ -6,6 +6,8 @@ import {
   type Action,
   type Controls,
 } from "@/src/session/controls"
+import { ceremonyOf } from "@/src/sim/ceremony"
+import { CONFIG } from "@/src/sim/config"
 import { askedOf } from "@/src/sim/report"
 import { innWorld } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
@@ -89,7 +91,7 @@ describe("the report over the game", () => {
     expect(dialog()!.getAttribute("aria-modal")).toBe("true")
     const told = dialog()!.getAttribute("aria-describedby")!
     expect(document.getElementById(told)!.textContent).toMatch(
-      /Taken in today0/,
+      /Taken in today\s*\$0/,
     )
     expect(document.querySelector(".hud")!.hasAttribute("inert")).toBe(true)
     // A click beside the button leaves it the focus.
@@ -109,5 +111,94 @@ describe("the report over the game", () => {
     expect(dialog()!.textContent).toContain("End of the day")
     expect(document.activeElement).toBe(button())
     expect(await show(game(0))).toBeNull()
+  })
+})
+
+describe("the reveal of the report", () => {
+  const paid = (
+    guest: string,
+    room: string,
+    amount: number,
+    stars: number,
+  ) => ({
+    ...{ guest, room, amount, stars, paidAt: 0 },
+    reasons: ["leak"] as const,
+  })
+  const payments = [paid("pat", "room-1", 90, 4), paid("kim", "room-3", 100, 2)]
+  const { steps, guests, countsFrom, shownAt } = ceremonyOf(payments, CONFIG)
+  /** So many steps after it came. */
+  const since = (step: number) => ({ ...game(steps - step), payments })
+
+  /** What can be seen of it: each guest's stars, if they have paid, and the money. */
+  const seen = () => {
+    const isShown = (each: Element) =>
+      each.closest('[data-is-shown="false"]') === null
+    const all = (what: string) => [...dialog()!.querySelectorAll(what)]
+    return {
+      stars: all(".paid")
+        .filter(isShown)
+        .map((row) => row.querySelectorAll('[data-is-given="true"]').length),
+      reasons: all(".reason").filter(isShown).length,
+      undone: all(".undone").filter(isShown).length > 0,
+      counted: all(".counted")[0].textContent,
+      isReady: button().getAttribute("aria-disabled") !== "true",
+    }
+  }
+
+  it("shows who pays, their stars, the money, and then the button", async () => {
+    const { show } = await mount(since(0))
+    const nothing = { stars: [], reasons: 0, undone: false, isReady: false }
+    expect(seen()).toEqual({ ...nothing, counted: "$0" })
+    await show(since(guests[0].paysAt))
+    expect(seen()).toMatchObject({ stars: [0], reasons: 0 })
+    await show(since(guests[0].starsAt[1]))
+    expect(seen()).toMatchObject({ stars: [2], reasons: 0 })
+    await show(since(guests[0].starsAt[3]))
+    expect(seen()).toMatchObject({ stars: [4], reasons: 1, counted: "$0" })
+    await show(since(Math.round((countsFrom + shownAt) / 2)))
+    expect(seen()).toMatchObject({ stars: [4, 2], reasons: 2, undone: false })
+    expect(seen().counted).not.toMatch(/^\$(0|190)$/)
+    await show(since(shownAt))
+    const all = { stars: [4, 2], reasons: 2, undone: true, counted: "$190" }
+    expect(seen()).toEqual({ ...all, isReady: false })
+    await show(since(steps))
+    expect(seen()).toEqual({ ...all, isReady: true })
+  })
+
+  it("tells screen readers all of it from the start", async () => {
+    await mount(since(0))
+    const told = dialog()!.querySelector("dl")!
+    expect(told.querySelector(".taken .read-out")!.textContent).toBe("$190")
+    expect(told.querySelector(".counted")!.getAttribute("aria-hidden")).toBe(
+      "true",
+    )
+    expect(screen.getByLabelText("4 out of 5 stars")).not.toBeNull()
+  })
+
+  const skips: [string, () => unknown][] = [
+    ["Escape", () => fireEvent.keyDown(window, { key: "Escape" })],
+    ["Enter", () => fireEvent.keyDown(window, { key: "Enter" })],
+    ["a tap on the button", () => fireEvent.click(button())],
+    ["a tap anywhere", () => fireEvent.click(dialog()!)],
+    ["E", () => down.push("interact")],
+  ]
+  it.each(skips)(
+    "is skipped with %s, once for each press",
+    async (_, press) => {
+      await mount(since(20))
+      controls.takeInput(askedOf(innWorld, since(20), "ann"))
+      press()
+      const asked = askedOf(innWorld, since(21), "ann")
+      expect(controls.takeInput(asked)).toMatchObject({
+        ...{ interactPressed: true, choice: null },
+      })
+      expect(controls.takeInput(asked).interactPressed).toBe(false)
+    },
+  )
+
+  it("isn't closed by a tap beside the button", async () => {
+    const { show } = await mount(since(steps))
+    fireEvent.click(dialog()!)
+    expect(await show(since(steps))).toBeNull()
   })
 })

@@ -1,4 +1,4 @@
-import { dayOf, minutesAt, playStepAt } from "./clock"
+import { ceremonyOf, dayPaid, paidOn } from "./ceremony"
 import { CONFIG, type Config } from "./config"
 import type { ChoiceId, LineId } from "./dialogue"
 import { leftUndoneIn } from "./faults"
@@ -18,6 +18,10 @@ const roomsLeftWith = (
   Object.keys(world.guestRooms).filter(
     (room) => leftUndoneIn(world, state, room, day) === what,
   )
+
+/** The money in some payments. */
+export const sumOf = (payments: readonly Payment[]): number =>
+  payments.reduce((sum, { amount }) => sum + amount, 0)
 
 /** How a day went, for whoever goes to bed at the end of it. */
 export type DayReport = Readonly<{
@@ -39,15 +43,12 @@ export const dayReportOf = (
   day: number,
   config: Config,
 ): DayReport => {
-  const { playFrom, payments } = state
-  const dayPaid = ({ paidAt: step }: Payment) =>
-    dayOf(minutesAt(playStepAt({ step, playFrom }), config), config)
-  const sumOf = (all: readonly Payment[]) =>
-    all.reduce((sum, { amount }) => sum + amount, 0)
-  const onDay = payments.filter((each) => dayPaid(each) === day)
+  const onDay = paidOn(state, day, config)
   return {
     taken: sumOf(onDay),
-    takenInAll: sumOf(payments.filter((each) => dayPaid(each) <= day)),
+    takenInAll: sumOf(
+      state.payments.filter((each) => dayPaid(state, each, config) <= day),
+    ),
     checkedOut: onDay.map(({ room, amount, stars, reasons }) => ({
       ...{ room, amount, stars, reasons },
     })),
@@ -86,9 +87,25 @@ export const askedOf = (
   return { line: "report", choices: reads === 0 ? ["goodNight"] : [] }
 }
 
-/** A step of someone who has the report open: all they can do is close it. */
-export const stepReader = (player: Player, { choice }: PlayerInput): Player => {
+/**
+ * A step of someone who has the report open: all they can do is skip its reveal, and
+ * close it. Neither can be done at once, as the press may be meant for something else.
+ */
+export const stepReader = (
+  state: Pick<GameState, "playFrom" | "payments">,
+  player: Player,
+  { choice, interactPressed }: PlayerInput,
+  config: Config,
+): Player => {
   const { reads = 0, ...closed } = player
+  const { closeSteps } = config
+  if (interactPressed && reads > closeSteps) {
+    const { steps } = ceremonyOf(
+      paidOn(state, player.inBed ?? 0, config),
+      config,
+    )
+    if (steps - reads >= closeSteps) return { ...player, reads: closeSteps }
+  }
   if (reads > 0) return { ...player, reads: reads - 1 }
   return choice === "goodNight" ? closed : player
 }

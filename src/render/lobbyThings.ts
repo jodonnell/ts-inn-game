@@ -273,3 +273,75 @@ export const coatStand = (area: Area): BufferGeometry[] => {
     ...umbrella(beside(0.1, 0.14), 0.12, 0.4, 0xe0a63f, 0x5a301d),
   ]
 }
+
+/**
+ * For the luggage of guests: a hoop of brass over a deck on four wheels. It is
+ * empty, as a bag on it would look like one to carry.
+ */
+export const luggageCart = (area: Area): BufferGeometry[] => {
+  const { x, z } = middleOf(area)
+  const [half, deep, deck, spring] = [0.32, 0.24, 0.2, 0.86]
+  const bends = 10
+  const hoop = (south: number) =>
+    rod(
+      [
+        [x - half, deck, z + south] as const,
+        ...Array.from({ length: bends + 1 }, (_, i) => {
+          const turn = Math.PI * (1 - i / bends)
+          return [
+            x + half * Math.cos(turn),
+            spring + half * Math.sin(turn),
+            z + south,
+          ] as const
+        }),
+        [x + half, deck, z + south] as const,
+      ],
+      ...([0.024, BRASS, 20] as const),
+    )
+  const corners = [-1, 1].flatMap((right) =>
+    [-1, 1].map((down) => ({
+      x: x + right * (half - 0.03),
+      z: z + down * (deep - 0.05),
+    })),
+  )
+  const plate = {
+    ...{ x: x - half - 0.05, z: z - deep - 0.03 },
+    ...{ width: 2 * half + 0.1, depth: 2 * deep + 0.06 },
+  }
+  const felt = {
+    ...{ x: plate.x + 0.04, z: plate.z + 0.04 },
+    ...{ width: plate.width - 0.08, depth: plate.depth - 0.08 },
+  }
+  return [
+    ...[
+      hoop(0),
+      ball({ x, z }, spring + half + 0.045, 0.05, BRASS),
+      block(plate, ...([deck - 0.04, 0.05, BRASS, 0.02] as const)),
+    ].map(polished),
+    cover(
+      block(felt, ...([deck, 0.025, 0x8c3442, 0.012] as const)),
+      ...(["plain", 0] as const),
+    ),
+    ...corners.map((spot) =>
+      cover(
+        // Turned as if it stood, and then laid on its side to roll
+        spindle(
+          { x: 0, z: 0 },
+          [
+            [0, -0.03],
+            [0.07, -0.03],
+            [0.08, -0.015],
+            [0.08, 0.015],
+            [0.07, 0.03],
+            [0, 0.03],
+          ],
+          0x2a1d1b,
+          16,
+        )
+          .rotateX(Math.PI / 2)
+          .translate(spot.x, 0.08, spot.z),
+        ...(["plain", 0.4] as const),
+      ),
+    ),
+  ]
+}

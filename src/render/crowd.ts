@@ -104,7 +104,7 @@ const HAND_OVER = 0.18
 const IN_HAND = createCamera()
   .position.clone()
   .setLength(0.12)
-  .add({ x: -0.045, y: -0.05, z: 0.045 })
+  .add({ x: -0.075, y: -0.05, z: 0.075 })
 
 /** Where a key is that someone holds, once their joints have been worked out. */
 export const keyIn = (figure: Figure, side: Side, to: Vector3) =>

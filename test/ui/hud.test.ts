@@ -858,6 +858,20 @@ it("has the time, and nothing for someone who isn't in the game", () => {
   expect(hudFor(state, "bob")).toBeNull()
 })
 
+it("has the money that guests have paid on all days", () => {
+  const day = CONFIG.stepsPerDay
+  const paid = { guest: "pat", room: "room-1", stars: 4, reasons: [] }
+  const payments = [
+    { ...paid, amount: 180, paidAt: 7 },
+    { ...paid, amount: 90, paidAt: day + 7 },
+  ]
+  const ann = { place: BY_DOOR }
+  expect(hudFor(gameWith({ ann }))?.money).toBe(0)
+  expect(hudFor(gameWith({ ann }, { payments, step: day + 8 }))?.money).toBe(
+    270,
+  )
+})
+
 describe("the HUD of a game", () => {
   it("is a new one only when what it says changes", () => {
     const pictures = createPictures()

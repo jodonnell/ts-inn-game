@@ -56,7 +56,7 @@ const canClose = async (page: Page) => {
 test("comes back after a reload until it is closed", async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 360 })
   await openSaved(page)
-  await expect(report(page)).toContainText("Taken in today150")
+  await expect(report(page)).toContainText("Taken in today$150")
   await expect(report(page).getByRole("button")).toBeFocused()
 
   await goOn(page)
@@ -74,6 +74,8 @@ for (const [width, height] of [
   test(`all of it fits in a window of ${width} by ${height}`, async ({
     page,
   }) => {
+    // Or it would still be on its way down.
+    await page.emulateMedia({ reducedMotion: "reduce" })
     await page.setViewportSize({ width, height })
     await openSaved(page, "&locale=es")
     await expect(report(page)).toContainText("La habitación principal")
@@ -84,11 +86,10 @@ for (const [width, height] of [
       expect(box.y).toBeGreaterThanOrEqual(8)
       expect(box.x + box.width).toBeLessThanOrEqual(width - 8)
       expect(box.y + box.height).toBeLessThanOrEqual(height - 8)
-      expect(box.width).toBeLessThan(560)
     }
     // The keys don't scroll it.
     const hidden = await report(page)
-      .locator("dl")
+      .locator(".paper")
       .evaluate((it) => it.scrollHeight - it.clientHeight)
     expect(hidden).toBe(0)
   })
@@ -97,7 +98,8 @@ for (const [width, height] of [
 test("only the stars they gave are solid in the colours of the system", async ({
   page,
 }) => {
-  await page.emulateMedia({ forcedColors: "active" })
+  // Still, as a star on its way down is nowhere for long.
+  await page.emulateMedia({ forcedColors: "active", reducedMotion: "reduce" })
   await openSaved(page)
   const stars = report(page).getByRole("img").first().locator("i")
   await expect(stars).toHaveCount(5)

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { Box3, Mesh, type ShaderMaterial, Vector3 } from "three"
+import { Box3, Mesh, type Color, type ShaderMaterial, Vector3 } from "three"
+import { daylightAt } from "@/src/render/daylight"
 import { SOLID } from "@/src/render/furniture"
 import { RUG_HEIGHT } from "@/src/render/rugs"
 import { createShine, fireAt, fireShapes } from "@/src/render/shine"
@@ -216,4 +217,13 @@ describe("the fire in a stove", () => {
     expect(uLevel.value).toBeGreaterThan(0)
     expect(uLevel.value).toBeLessThan(fireAt(3) / 5)
   })
+})
+
+it("has shades of cream cloth on its lamps, also by day", () => {
+  const shine = createShine()
+  shine.follow(daylightAt(12.5 * 60))
+  const { r, g, b } = shine.shade.uniforms.uDay.value as Color
+  const { color } = daylightAt(12.5 * 60).sky
+  expect(b / color.b).toBeLessThan((0.65 * r) / color.r)
+  expect(g).toBeGreaterThan(b)
 })

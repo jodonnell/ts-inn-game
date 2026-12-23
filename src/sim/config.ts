@@ -560,6 +560,19 @@ export type Config = Readonly<{
    * was meant for something else doesn't.
    */
   closeSteps: number
+  /** How the report on a day is revealed before that: see ceremony.ts. */
+  ceremony: Readonly<{
+    /** How many steps it has to come into view, before the first guest */
+    comesSteps: number
+    /** How many each guest gets, and all of them at most: more go by faster */
+    guestSteps: number
+    guestsSteps: number
+    /** When their first star comes, and each after it, as a share of their steps */
+    firstStar: number
+    nextStar: number
+    /** How long the money counts up for */
+    countSteps: number
+  }>
   /** How many steps a day and night take. */
   stepsPerDay: number
   daysPerSeason: number
@@ -894,6 +907,12 @@ export const CONFIG: Config = {
   alarmEarshot: { allTiles: 15, noneTiles: 22 },
   // 0.7 seconds
   closeSteps: 14,
+  // 5 seconds with two guests, and 11 with a full inn
+  ceremony: {
+    ...{ comesSteps: 16, guestSteps: 28, guestsSteps: 168 },
+    ...{ firstStar: 0.3, nextStar: 0.12 },
+    countSteps: 26,
+  },
   // 15 minutes
   stepsPerDay: 18000,
   daysPerSeason: 31,

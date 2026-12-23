@@ -1,4 +1,4 @@
-import { layBoards, parquetAt, randomFrom, wrap } from "./layout"
+import { layBoards, randomFrom } from "./layout"
 
 /*
  * Pictures of what floors and walls are covered with, painted pixel by pixel
@@ -10,23 +10,21 @@ import { layBoards, parquetAt, randomFrom, wrap } from "./layout"
 /** Every pattern is as big as this, and they follow one another in this order. */
 export const SIZE = { width: 1024, height: 512 }
 export const PATTERNS = [
-  ...(["plain", "boards", "parquet", "wood"] as const),
-  ...(["tiles", "glazed", "stripes", "sprigs"] as const),
-  "cobbles",
+  ...(["plain", "boards", "wood", "tiles"] as const),
+  ...(["glazed", "plaster", "sprigs", "cobbles"] as const),
 ] as const
 
 export type Pattern = (typeof PATTERNS)[number]
 
 /** How many tiles each covers from side to side: half as many up and down. */
 export const ACROSS: Readonly<Record<Pattern, number>> = {
-  ...{ plain: 1, boards: 8, parquet: 8, wood: 4 },
-  ...{ tiles: 4, glazed: 4, stripes: 4, sprigs: 4 },
+  ...{ plain: 1, boards: 8, wood: 4 },
+  ...{ tiles: 4, glazed: 4, plaster: 4, sprigs: 4 },
   cobbles: 4,
 }
 
-/** How wide boards and the blocks of parquet are, in tiles. */
+/** How wide boards are, in tiles. */
 const BOARD = 0.2
-const BLOCK = { width: 0.25, long: 4 }
 
 type Tint = readonly [red: number, green: number, blue: number]
 type Paint = (red: number, green: number, blue: number, gloss: number) => void
@@ -145,32 +143,6 @@ const boards = (grain: Float32Array): Painter => {
   }
 }
 
-const parquet = (grain: Float32Array): Painter => {
-  const cell = (BLOCK.width * SIZE.width) / ACROSS.parquet
-  /** Cells along each side of what is painted. */
-  const side = SIZE.height / cell
-  const random = randomFrom(23)
-  const looks = Array.from({ length: side * side * 2 }, random)
-  return {
-    ...{ width: SIZE.height, height: SIZE.height },
-    at(x, y, paint) {
-      const [column, row] = [Math.floor(x / cell), Math.floor(y / cell)]
-      const block = parquetAt(column, row, BLOCK.long)
-      const { isUpright } = block
-      const [inX, inY] = [(x % cell) + 0.5, (y % cell) + 0.5]
-      const along = block.along * cell + (isUpright ? inY : inX)
-      const inside = Math.min(
-        fromSide(isUpright ? inX : inY, cell),
-        fromSide(along, BLOCK.long * cell),
-      )
-      const which = wrap(block.y, side) * side + wrap(block.x, side)
-      const look = looks[2 * which + (isUpright ? 1 : 0)]
-      if (isUpright) paintWood(paint, grain, look, y, x, inside)
-      else paintWood(paint, grain, look, x, y, inside)
-    },
-  }
-}
-
 /** Wood with no seams, for doors and rails: its grain runs from side to side. */
 const wood = (grain: Float32Array): Painter => ({
   ...{ width: GRAIN, height: GRAIN },
@@ -196,9 +168,9 @@ const paintTile = (
 }
 
 const WHITE: Tint = [1, 1, 1]
-const BLUE: Tint = [0.4, 0.55, 0.66]
+const OLIVE: Tint = [0.5, 0.53, 0.3]
 
-/** Big white tiles on the floor, with a small blue one where four meet. */
+/** Big white tiles on the floor, with a small olive one where four meet. */
 const tiles = (): Painter => {
   const side = SIZE.width / ACROSS.tiles / 2
   const small = side * 0.19
@@ -210,7 +182,7 @@ const tiles = (): Painter => {
       const [sideX, sideY] = [fromSide(inX, side), fromSide(inY, side)]
       const fromSmall = (sideX + sideY - small) * Math.SQRT1_2
       const look = looks[Math.floor(y / side) * 4 + Math.floor(x / side)]
-      if (fromSmall < 0) paintTile(paint, -fromSmall, BLUE, look)
+      if (fromSmall < 0) paintTile(paint, -fromSmall, OLIVE, look)
       else paintTile(paint, Math.min(sideX, sideY, fromSmall), WHITE, look)
     },
   }
@@ -237,30 +209,40 @@ const glazed = (): Painter => {
   }
 }
 
-/** Broad satin stripes, with a fine line beside each and buds in every other. */
-const stripes = (): Painter => {
-  const side = SIZE.width / ACROSS.stripes / 2
+/** Troughs and swells from 0 to 1, so many across, that repeat. */
+const swells = (columns: number, rows: number, seed: number) => {
+  const values = Float32Array.from({ length: columns * rows }, randomFrom(seed))
+  const at = (column: number, row: number) =>
+    values[(row % rows) * columns + (column % columns)]
+  /** `across` and `up` go from 0 to 1 over the whole. */
+  return (across: number, up: number) => {
+    const [x, y] = [across * columns, up * rows]
+    const [column, row] = [Math.floor(x), Math.floor(y)]
+    const [right, rise] = [smooth(0, 1, x - column), smooth(0, 1, y - row)]
+    return mix(
+      mix(at(column, row), at(column + 1, row), right),
+      mix(at(column, row + 1), at(column + 1, row + 1), right),
+      rise,
+    )
+  }
+}
+
+/** Plaster put on by hand: soft patches, and the strokes of a trowel. */
+const plaster = (): Painter => {
+  const side = SIZE.height
+  const patches = swells(5, 5, 31)
+  const strokes = swells(9, 26, 37)
+  const grit = swells(96, 96, 41)
   return {
     ...{ width: side, height: side },
     at(x, y, paint) {
       const [across, up] = [(x + 0.5) / side, (y + 0.5) / side]
-      const dark =
-        smooth(0.49, 0.51, across) * (1 - smooth(0.99, 1.01, across)) +
-        (1 - smooth(-0.01, 0.01, across))
-      const line = 1 - smooth(0.008, 0.02, Math.abs(across - 0.25) - 0.19)
-      const fine = line * smooth(-0.02, -0.008, Math.abs(across - 0.25) - 0.19)
-      // A bud with a leaf to each side
-      const [right, rise] = [Math.abs(across - 0.25), up - 0.5]
-      const bud = Math.hypot(right, (rise - 0.06) * 0.7) - 0.045
-      const leaf = Math.hypot(right - 0.06, (rise + 0.08 - right) * 2.2) - 0.05
-      const print = 1 - smooth(-0.012, 0.012, Math.min(bud, leaf))
-      const tint = Math.max(0.8 * fine, print)
-      paint(
-        mix(mix(1, 0.88, dark), 0.8, tint),
-        mix(mix(1, 0.77, dark), 0.6, tint),
-        mix(mix(1, 0.76, dark), 0.58, tint),
-        mix(0.3, 1, dark),
-      )
+      const light =
+        0.9 +
+        0.05 * patches(across, up) +
+        0.05 * strokes(across, up) +
+        0.03 * grit(across, up)
+      paint(light, light * 0.995, light * 0.985, 0.6 + 0.4 * light)
     },
   }
 }
@@ -328,7 +310,7 @@ const cobbles = (): Painter => {
 
 const PAINTERS: Readonly<
   Record<Exclude<Pattern, "plain">, (grain: Float32Array) => Painter>
-> = { boards, parquet, wood, tiles, glazed, stripes, sprigs, cobbles }
+> = { boards, wood, tiles, glazed, plaster, sprigs, cobbles }
 
 /**
  * How much light a tint leaves, where tints go as eyes see them. In amounts of

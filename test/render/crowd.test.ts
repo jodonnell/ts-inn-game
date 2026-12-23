@@ -143,7 +143,7 @@ describe("who comes home from a party", () => {
       expect(most(asidesOf(drawn))).toBeLessThan(1e-6)
   })
 
-  it("has their mouth open as they sing, and shut as they don't", () => {
+  it("has their mouth wide open as they sing, and only agape as they don't", () => {
     const says = { line: "sings", since: 0 } as const
     const gapeOf = (guest: Partial<Guest>) =>
       Math.max(
@@ -151,6 +151,6 @@ describe("who comes home from a party", () => {
           .slice(0, 40)
           .map(({ gape }) => gape),
       )
-    expect(gapeOf({ ...drunk, says })).toBeGreaterThan(2 * gapeOf(drunk))
+    expect(gapeOf({ ...drunk, says })).toBeGreaterThan(gapeOf(drunk) + 0.15)
   })
 })

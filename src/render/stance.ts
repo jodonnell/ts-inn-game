@@ -15,22 +15,23 @@ export const signOf = (side: Side) => (side === "left" ? 1 : -1)
 export type OwnSpot = Readonly<{ x: number; y: number; z: number }>
 
 /**
- * The joints, for someone who stands upright. People have big heads and short
- * legs: the camera is far away, and heads and hands tell what they are up to.
+ * The joints, for someone who stands upright. People are half head, on a thin
+ * little body: the camera is far away, and heads and hands tell what they are up
+ * to.
  */
 export const BODY = {
-  hip: { x: 0.09, y: 0.36 },
+  hip: { x: 0.055, y: 0.36 },
   /** From the hip to the knee, and on to the ankle. */
   leg: { upper: 0.15, lower: 0.15 },
-  shoulder: { x: 0.2, y: 0.745 },
+  shoulder: { x: 0.1, y: 0.72 },
   /** From the shoulder to the elbow, and on to the middle of the hand. */
-  arm: { upper: 0.165, lower: 0.175 },
-  /** What the head turns on, and its middle. */
-  neck: 0.82,
-  head: { y: 1.13, radius: 0.3 },
+  arm: { upper: 0.2, lower: 0.2 },
+  /** What the head turns on. */
+  neck: 0.785,
 } as const
 
-export const HEAD = { ...BODY.head, squash: 0.96 }
+/** The middle of the head, and half its height and depth. It is a little wider. */
+export const HEAD = { y: 1.085, radius: 0.33 } as const
 
 /** A place on the face, so far to their left and up from its middle (radians). */
 export const onFace = (
@@ -41,17 +42,22 @@ export const onFace = (
   const far = HEAD.radius + out
   return [
     Math.sin(turn) * Math.cos(up) * far,
-    HEAD.y + Math.sin(up) * far * HEAD.squash,
+    HEAD.y + Math.sin(up) * far,
     Math.cos(turn) * Math.cos(up) * far,
   ]
 }
 
-/** Where what moves in a face is: so far to the side, and up. */
+/** Where what moves in a face is. */
 export const FACE = {
-  eye: { turn: 0.32, up: -0.03 },
-  brow: { turn: 0.32, up: 0.235 },
-  /** Its corners are so far to the side. */
-  mouth: { turn: 0.15, up: -0.35 },
+  /**
+   * The middle of an eye, from that of the head: to the side, up and ahead. It is
+   * turned to its side, and as flat as this.
+   */
+  eye: { x: 0.146, up: 0.035, ahead: 0.262, turn: 0.32, flat: 0.52 },
+  /** So far to the side, and up. */
+  brow: { turn: 0.48, up: 0.71 },
+  /** The middle of the mouth. */
+  mouth: { up: -0.71 },
 } as const
 
 type Each<T> = Readonly<Record<Side, T>>
@@ -104,12 +110,12 @@ export type Stance = Readonly<{
     worry: number
     /** The corners of the mouth up, or down below 0. */
     smile: number
-    /** The mouth open, up to 1. */
+    /** The mouth open wider than ever, up to 1. */
     open: number
   }>
 }>
 
-const AT_THE_SIDE: Arm = { forward: 0.1, out: 0.16, reach: 0.96, elbow: 0.35 }
+const AT_THE_SIDE: Arm = { forward: 0.1, out: 0.3, reach: 0.93, elbow: 0.6 }
 const ON_THE_FLOOR: Leg = { ahead: 0, up: 0, toes: 0 }
 
 /** At ease, with nothing to do. Every pose starts from here. */
