@@ -25,19 +25,11 @@ export type Bedding = Readonly<{
 /** How far from a spot its neighbours are that its slope is taken from. */
 const NEAR = 0.004
 
-/**
- * A cloth that can lie in other ways than it was made in. `spots` has for each
- * corner of its shape where on the cloth it is. The last two are small steps on
- * the cloth to the right and up, as seen from the side that shows.
- */
-const createCloth = (
-  shape: BufferGeometry,
-  spots: BufferGeometry,
-  drape: Drape,
-  [right, up]: readonly [Spot, Spot],
-): Bedding => {
-  const places = shape.getAttribute("position") as BufferAttribute
-  const normals = shape.getAttribute("normal") as BufferAttribute
+/** The spots of a cloth, and which of them each corner of its shape is. */
+type Weave = Readonly<{ unlike: readonly Spot[]; spotOf: readonly number[] }>
+
+/** From a shape that has each corner where on the cloth it is. Uses it up. */
+const weaveOf = (spots: BufferGeometry): Weave => {
   const list = spots.getAttribute("position")
   // Each spot is worked out once, for all the triangles that meet there.
   const numbers = new Map<string, number>()
@@ -50,7 +42,21 @@ const createCloth = (
     return number
   })
   spots.dispose()
+  return { unlike, spotOf }
+}
 
+/**
+ * A cloth that can lie in other ways than it was made in. The last two are small
+ * steps on it to the right and up, as seen from the side that shows.
+ */
+const createCloth = (
+  shape: BufferGeometry,
+  { unlike, spotOf }: Weave,
+  drape: Drape,
+  [right, up]: readonly [Spot, Spot],
+): Bedding => {
+  const places = shape.getAttribute("position") as BufferAttribute
+  const normals = shape.getAttribute("normal") as BufferAttribute
   const at = unlike.map(() => new Vector3())
   const facing = unlike.map(() => new Vector3())
   const [toRight, toUp] = [new Vector3(), new Vector3()]
@@ -145,7 +151,7 @@ const createQuilt = (area: Area): Bedding => {
   const { flat, hang, top, head, foot } = quiltOn(area)
   return createCloth(
     ownQuilt(area, lie),
-    ownQuilt(area, (aside, down, lift) => [aside, lift, down]),
+    weaveOf(ownQuilt(area, (aside, down, lift) => [aside, lift, down])),
     ([aside, , down], cover) => {
       const [x, y] = lie(aside, down, 0)
       if (!cover) return [x, y, down]
@@ -171,6 +177,15 @@ const BESIDE = 0.385
 /** And how far it is pushed down by them if they sit up, all the way and at all. */
 const PUSHED = { from: BESIDE, to: 0.62 }
 
+/** The quilt of a guest's bed, to lay over whoever is in it: see `quiltOver`. */
+export type GuestQuilt = Readonly<{ shape: BufferGeometry; weave: Weave }>
+
+/** For all the ways it lies on a bed of this area, as it takes long to make. */
+export const makeGuestQuilt = (area: Area): GuestQuilt => ({
+  shape: guestQuilt(area, smoothOn(area)),
+  weave: weaveOf(guestQuilt(area, (aside, down, lift) => [aside, lift, down])),
+})
+
 /**
  * The quilt of a guest's bed over everybody who is in it, as it stays. Those who
  * sit up have pushed it down to where their cover ends.
@@ -179,6 +194,7 @@ export const quiltOver = (
   area: Area,
   asleep: readonly Cover[],
   sittingUp: readonly Cover[] = [],
+  { shape, weave } = makeGuestQuilt(area),
 ): BufferGeometry => {
   const lie = smoothOn(area)
   const { top, head, foot } = quiltOn(area)
@@ -191,8 +207,8 @@ export const quiltOver = (
       return Math.max(hem, head + (cover.hem - head) * share)
     }, head)
   return createCloth(
-    guestQuilt(area, lie),
-    guestQuilt(area, (aside, down, lift) => [aside, lift, down]),
+    shape.clone(),
+    weave,
     ([aside, , down]) => {
       const [x, y] = lie(aside, down, 0)
       const { from, high } = gather(
@@ -222,7 +238,7 @@ const createBlanket = (area: Area): Bedding => {
   const put = overArm(area)
   return createCloth(
     daybedBlanket(put),
-    daybedBlanket((u, v) => [u, 0, v]),
+    weaveOf(daybedBlanket((u, v) => [u, 0, v])),
     ([u, , v], cover) => {
       const stowed = put(u, v)
       if (!cover || cover.away === 1) return stowed

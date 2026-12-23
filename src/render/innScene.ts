@@ -40,7 +40,7 @@ import type { Frame } from "./frame"
 import { TOPS } from "./furniture"
 import { createGoalMarks } from "./goals"
 import { createFlight, hookOf } from "./handing"
-import { createBedding, quiltOver } from "./bedding"
+import { createBedding, makeGuestQuilt, quiltOver } from "./bedding"
 import {
   madePillow,
   makeBed,
@@ -386,6 +386,7 @@ export const createInnScene = (
         ? asleepAt(spotInBed(bed, side), moment, config)
         : sittingUpAt(spotInBed(bed, side), {}, moment, config)
       ).cover
+    const plain = makeGuestQuilt(area)
     const quilts = new Map(
       IN_QUILT.flatMap((left) =>
         IN_QUILT.flatMap((right) => {
@@ -395,7 +396,12 @@ export const createInnScene = (
             both.flatMap((each, side) =>
               each === how ? [coverOf(side, how)] : [],
             )
-          const quilt = quiltOver(area, covers("asleep"), covers("sittingUp"))
+          const quilt = quiltOver(
+            area,
+            covers("asleep"),
+            covers("sittingUp"),
+            plain,
+          )
           return [[quiltName(both), quilt] as const]
         }),
       ),
