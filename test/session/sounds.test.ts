@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from "vitest"
 import { CALLS } from "@/src/session/outdoors"
-import { createEars, type HowHeard, type Sound } from "@/src/session/sounds"
+import {
+  createEars,
+  TITLE_ROLL_SECONDS,
+  type HowHeard,
+  type Sound,
+} from "@/src/session/sounds"
 import { ceremonyOf } from "@/src/sim/ceremony"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { quietInn as innWorld } from "../quietInn"
@@ -332,15 +337,42 @@ describe("the cut to black at the end of the first day", () => {
     expect(hush).toHaveBeenCalledTimes(1)
   })
 
-  it("has one ding of the bell, with the last word of the title", () => {
-    const last = endingStartOf(TITLE.at(-1)!.part)
-    const steps = Array.from({ length: 100 }, (_, i) => last - 60 + i)
+  /** What is heard from one step of play to another, with the steps it comes at. */
+  const heardFrom = (from: number, to: number) => {
+    const steps = Array.from({ length: to - from }, (_, i) => from + i)
     const heard = heardBy(
       "ann",
       steps.map((step) => by(step)),
     )
-    expect(steps.filter((_, i) => heard[i].length > 0)).toEqual([last])
-    expect(heard.flat()).toEqual(["bell"])
+    return steps.flatMap((step, i) =>
+      heard[i].map((sound) => ({ step, sound })),
+    )
+  }
+
+  it("has a blow for each word of the title, and one ding of the bell with the last", () => {
+    const [first, second, last] = TITLE.map(({ part }) => endingStartOf(part))
+    const heard = heardFrom(black, endingOverAt())
+    const at = (sound: Sound) =>
+      heard.flatMap((each) => (each.sound === sound ? [each.step] : []))
+    expect(at("title1")).toEqual([first])
+    expect(at("title2")).toEqual([second])
+    expect(at("bell")).toEqual([last])
+    // Its drums roll before its blow.
+    const rolls = TITLE_ROLL_SECONDS * CONFIG.stepsPerSecond
+    expect(at("title3")).toEqual([last - rolls])
+    expect(heard).toHaveLength(4)
+  })
+
+  it("has a bus come with the headlights, and children with the door", () => {
+    const heard = heardFrom(endingStartOf("headlights") - 1, black)
+    const [bus, burst, more] = ["bus", "childrenBurst", "children"].map(
+      (sound) => heard.filter((each) => each.sound === sound),
+    )
+    expect(bus).toEqual([{ step: endingStartOf("headlights"), sound: "bus" }])
+    const bursts = { step: endingStartOf("children"), sound: "childrenBurst" }
+    expect(burst).toEqual([bursts])
+    expect(more).toHaveLength(1)
+    expect(more[0].step).toBeGreaterThan(bursts.step)
   })
 
   it("has no rain and no phone in it", () => {

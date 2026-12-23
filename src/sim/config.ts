@@ -1096,10 +1096,11 @@ export const CONFIG: Config = {
       quiet: 30,
       children: 160,
       black: 30,
-      word1: 30,
-      word2: 30,
+      // They pop up fast: the drums roll into the last as the second still rings.
+      word1: 24,
+      word2: 38,
       // It stays for a while
-      word3: 70,
+      word3: 80,
     },
   },
   // All are in after 3 seconds. A player walks at 3.75 tiles a second, and runs faster.

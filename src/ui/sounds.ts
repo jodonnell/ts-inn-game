@@ -2,7 +2,10 @@ import { Howl, Howler } from "howler"
 import air from "@/assets/sfx/air.wav"
 import bell from "@/assets/sfx/bell.mp3"
 import birds from "@/assets/sfx/birds.wav"
+import bus from "@/assets/sfx/bus.wav"
 import buzz from "@/assets/sfx/buzz.wav"
+import childrenBurst from "@/assets/sfx/children-burst.wav"
+import children from "@/assets/sfx/children.wav"
 import crickets from "@/assets/sfx/crickets.wav"
 import drip from "@/assets/sfx/drip.wav"
 import hum from "@/assets/sfx/hum.wav"
@@ -15,6 +18,9 @@ import rumble from "@/assets/sfx/rumble.wav"
 import rustle from "@/assets/sfx/rustle.wav"
 import song from "@/assets/sfx/song.wav"
 import thunderclap from "@/assets/sfx/thunderclap.wav"
+import title1 from "@/assets/sfx/title-1.wav"
+import title2 from "@/assets/sfx/title-2.wav"
+import title3 from "@/assets/sfx/title-3.wav"
 import unlatch from "@/assets/sfx/unlatch.wav"
 import voice from "@/assets/sfx/voice.wav"
 import { CALLS } from "@/src/session/outdoors"
@@ -54,6 +60,15 @@ const SOUNDS = {
   song: { src: song, volume: 0.24, patience: 100 },
   // A payment in the report on a day, made by scripts/make-register.mjs
   register: { src: register, volume: 0.45, patience: 250 },
+  // The end of the first day: an old coach pulls up, made by scripts/make-bus.mjs,
+  bus: { src: bus, volume: 0.5, patience: 500 },
+  // children burst in, made by scripts/make-children.mjs,
+  childrenBurst: { src: childrenBurst, volume: 0.7, patience: 250 },
+  children: { src: children, volume: 0.6, patience: 500 },
+  // and an orchestra has a blow for each word, made by scripts/make-title.mjs.
+  title1: { src: title1, volume: 0.9, patience: 100 },
+  title2: { src: title2, volume: 0.9, patience: 100 },
+  title3: { src: title3, volume: 0.9, patience: 100 },
 } satisfies Record<Sound, object>
 
 /** The voice's syllables, by their number, as parts of its file. */
@@ -334,6 +349,12 @@ export const createSounds = (): Sounds => {
     hum: load(SOUNDS.hum, HUM_SPRITE),
     song: load(SOUNDS.song, SONG_SPRITE),
     register: load(SOUNDS.register),
+    bus: load(SOUNDS.bus),
+    childrenBurst: load(SOUNDS.childrenBurst),
+    children: load(SOUNDS.children),
+    title1: load(SOUNDS.title1),
+    title2: load(SOUNDS.title2),
+    title3: load(SOUNDS.title3),
   }
 
   const raining = createLoop(RAIN)

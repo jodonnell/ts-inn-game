@@ -3,7 +3,7 @@ import { isNight } from "@/src/sim/bedtime"
 import { ceremonyOf, paidOn } from "@/src/sim/ceremony"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { playStepAt } from "@/src/sim/clock"
-import { endingAt, isCutToBlack, isFrom, TITLE } from "@/src/sim/ending"
+import { endingAt, endingStartOf, isCutToBlack, TITLE } from "@/src/sim/ending"
 import { roomsInView } from "@/src/sim/doors"
 import { jobsIn, workOn, type Job } from "@/src/sim/jobs"
 import { isDripping } from "@/src/sim/leaks"
@@ -40,6 +40,12 @@ export type Sound =
   | "hum"
   | "song"
   | "register"
+  | "bus"
+  | "childrenBurst"
+  | "children"
+  | "title1"
+  | "title2"
+  | "title3"
 
 /**
  * How a sound is played, each as a share of its usual: `loudness`, up to 1, and
@@ -59,6 +65,11 @@ const HEARS_DOORS_WITHIN = 4
 const WEATHER_INSIDE = 0.45
 /** What is mopped up. */
 const MOPPED: readonly Job["type"][] = ["mud", "leak"]
+
+/** How long the drums roll in assets/sfx/title-3.wav before its blow. */
+export const TITLE_ROLL_SECONDS = 1.35
+/** How long after the first of the children the rest of their noise begins. */
+const CHILDREN_AFTER_SECONDS = 1.6
 
 /** With states skipped, what is from longer ago than this isn't heard. */
 const LATE_SECONDS = 0.5
@@ -159,10 +170,6 @@ export const createEars = ({
     return isOutside ? 1 : WEATHER_INSIDE
   }
 
-  /** Whether the title of the first day is there to its last word. */
-  const isTitleWhole = (state: GameState) =>
-    isFrom(endingAt(state, 0, config), TITLE[TITLE.length - 1].part)
-
   const ringIn = (state: GameState) => {
     const place = placeIn(state)
     return state.phone.rings && place
@@ -211,6 +218,12 @@ export const createEars = ({
       step: strike.step + strike.thunderAfter,
       sound: nearnessOf(strike, config) >= CRACKS ? "thunderclap" : "rumble",
     }))
+  const stepsOf = (seconds: number) =>
+    Math.round(seconds * config.stepsPerSecond)
+  const [firstWord, secondWord, lastWord] = TITLE.map(({ part }) =>
+    endingStartOf(part, config),
+  )
+  const children = endingStartOf("children", config)
   const cues = {
     scene: [
       ...sceneRings(config).map((step): Cue => ({ step, sound: "bell" })),
@@ -219,12 +232,28 @@ export const createEars = ({
       ...sceneTexts(config).map((step): Cue => ({ step, sound: "buzz" })),
     ],
     play: thunderOf(strikesOf(config)),
+    ending: [
+      { step: endingStartOf("headlights", config), sound: "bus" },
+      { step: children, sound: "childrenBurst" },
+      { step: children + stepsOf(CHILDREN_AFTER_SECONDS), sound: "children" },
+      { step: firstWord, sound: "title1" },
+      { step: secondWord, sound: "title2" },
+      { step: lastWord - stepsOf(TITLE_ROLL_SECONDS), sound: "title3" },
+      { step: lastWord, sound: "bell" },
+    ] satisfies Cue[],
   }
   const mostLate = LATE_SECONDS * config.stepsPerSecond
   /** What was due after one step and by another, if it isn't too late. */
   const dueIn = (among: readonly Cue[], after: number, by: number) =>
     among.find(({ step }) => step > after && step <= by && step > by - mostLate)
       ?.sound
+
+  /** What comes with the end of the first day, if they are not in bed already. */
+  const playEnding = (last: GameState, state: GameState) => {
+    if (endingAt(state, 0, config) === null) return
+    const due = dueIn(cues.ending, playStepAt(last), playStepAt(state))
+    if (due) play(due)
+  }
 
   return (state: GameState) => {
     const last = before
@@ -240,7 +269,7 @@ export const createEars = ({
     // Not a sound at the cut to black, nor under the title until its last word
     if (isBlack) {
       if (last && !isCutToBlack(last, config)) hush()
-      if (last && isTitleWhole(state) && !isTitleWhole(last)) play("bell")
+      if (last) playEnding(last, state)
       return
     }
     // They sleep through it, and it goes by too fast to be heard.
@@ -280,6 +309,7 @@ export const createEars = ({
     const due = isScene
       ? dueIn(cues.scene, last.step, state.step)
       : dueIn(cues.play, playStepAt(last), playStepAt(state))
+    playEnding(last, state)
     // The whole inn hears thunder, and everyone in the scene the phone.
     if (due && (due !== "bell" || hearsBell(world, room))) play(due)
   }
