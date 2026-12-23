@@ -240,10 +240,10 @@ describe("a leak", () => {
   const isBlue = ({ r, b }: Seen) => b > 2 * r
 
   it("is blue water that one sees the floor through", () => {
-    const corners = cornersOf(puddle(area, "parquet"))
+    const corners = cornersOf(puddle(area, "boards"))
     const water = corners.filter(isBlue)
     expect(water.length).toBeGreaterThan(0)
-    expect(water.some(({ pattern }) => pattern === "parquet")).toBe(true)
+    expect(water.some(({ pattern }) => pattern === "boards")).toBe(true)
     // It shines more than varnish, and lies flat.
     expect(Math.max(...water.map(({ gloss }) => gloss))).toBeGreaterThan(1)
     expect(boxOf(corners).max.y).toBeLessThan(0.04)

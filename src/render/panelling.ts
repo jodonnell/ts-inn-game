@@ -16,12 +16,14 @@ import {
 } from "./walls"
 
 /*
- * What walls look like: paper over wood panels, or paint over tiles, with a
- * rail in between and a pale cap on top.
+ * What walls look like: plaster over wood panels, or over tiles, with a rail
+ * in between and a dark cap on top.
  */
 
-/** What caps, rails and the frames of doors are painted with. */
-export const TRIM = 0xf8e5c8
+/** What the caps of walls are painted with. */
+export const CAPS = 0x8d6a60
+/** What rails and the frames of doors are made of. */
+export const TRIM = 0x8a4636
 
 type Look = Readonly<{
   /** Over the rail, and then under it. */
@@ -30,35 +32,35 @@ type Look = Readonly<{
   rail: number
   /** The outside of the low walls in front. */
   outside: number
-  /** Of stone, outside, under a cap of this colour: it has no panels or paper. */
+  /** Of stone, outside, under a cap of this colour: it has no panels or plaster. */
   stone?: Readonly<{ cap: number }>
 }>
 
 const LOOKS: Readonly<Record<Floor["kind"], Look>> = {
   hallway: {
-    upper: { color: 0xdb9488, pattern: "stripes", gloss: 0.35 },
-    lower: { color: 0x2f6454, isTiled: false },
-    ...{ rail: TRIM, outside: 0xb07a70 },
+    upper: { color: 0xf0dcb8, pattern: "plaster", gloss: 0.15 },
+    lower: { color: 0x6e352c, isTiled: false },
+    ...{ rail: TRIM, outside: 0x664845 },
   },
   bedroom: {
-    upper: { color: 0xa6c9e0, pattern: "sprigs", gloss: 0.35 },
-    lower: { color: 0x4f7896, isTiled: false },
-    ...{ rail: TRIM, outside: 0x7c9db4 },
+    upper: { color: 0xecdcb9, pattern: "plaster", gloss: 0.15 },
+    lower: { color: 0x703a2c, isTiled: false },
+    ...{ rail: TRIM, outside: 0x6a4b47 },
   },
   bathroom: {
-    upper: { color: 0x93c2b6, pattern: "plain", gloss: 0.15 },
-    lower: { color: 0xf1f8fa, isTiled: true },
-    ...{ rail: 0x5a8ca8, outside: 0xcfc4b2 },
+    upper: { color: 0xaeb283, pattern: "plaster", gloss: 0.15 },
+    lower: { color: 0xf1ecd8, isTiled: true },
+    ...{ rail: 0x7d7a4c, outside: 0x625049 },
   },
   manager: {
-    upper: { color: 0xe0bd7a, pattern: "sprigs", gloss: 0.35 },
-    lower: { color: 0x7d4a35, isTiled: false },
-    ...{ rail: TRIM, outside: 0xb8965e },
+    upper: { color: 0xe8cf9f, pattern: "plaster", gloss: 0.15 },
+    lower: { color: 0x6a3a2a, isTiled: false },
+    ...{ rail: TRIM, outside: 0x64463c },
   },
   lobby: {
-    upper: { color: 0xe3c193, pattern: "stripes", gloss: 0.35 },
-    lower: { color: 0x7a3f3c, isTiled: false },
-    ...{ rail: TRIM, outside: 0xb59a76 },
+    upper: { color: 0xf4e2c0, pattern: "plaster", gloss: 0.15 },
+    lower: { color: 0x72322c, isTiled: false },
+    ...{ rail: TRIM, outside: 0x6c4a46 },
   },
   // Low walls of old brown stone, wet with rain
   street: {
@@ -230,7 +232,7 @@ export const wallBodies = (
     const { outside, stone } = LOOKS[kind]
     return [
       block(body, bottom, top - bottom, outside, 0),
-      cover(block(cap, top, CAP, stone?.cap ?? TRIM, 0), "plain", SATIN),
+      cover(block(cap, top, CAP, stone?.cap ?? CAPS, 0), "plain", SATIN),
     ]
   })
 }

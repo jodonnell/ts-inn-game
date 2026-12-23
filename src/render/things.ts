@@ -227,7 +227,7 @@ const HEEL: readonly Corner[] = [
   [-0.68, -0.58],
 ]
 
-const MUD = { print: 0x26130a, smear: 0x5c3a20, wet: 0xb98f6a }
+const MUD = { print: 0x9a7440, smear: 0xcfa766, wet: 0xf6e4bc }
 
 /**
  * Two muddy footprints in a patch of mud, around its middle, smeared and

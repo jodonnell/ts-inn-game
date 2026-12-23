@@ -10,6 +10,7 @@ import {
 import { createCamera } from "@/src/render/camera"
 import { ACROSS, PATTERNS, type Pattern } from "@/src/render/patterns"
 import { buildRoom, showDoors } from "@/src/render/room"
+import { mudPatch } from "@/src/render/things"
 import { toSpace, type SpacePoint } from "@/src/render/space"
 import { WALL_HEIGHT, WALL_THICKNESS } from "@/src/render/view"
 import { DOOR, doorPlaces, drawnWalls } from "@/src/render/walls"
@@ -258,15 +259,12 @@ describe("a room", () => {
     expect(wooden).toBeGreaterThan(0)
   })
 
-  it.each([
-    ["hallway", "stripes"],
-    ["room-3", "sprigs"],
-  ] as const)(
-    "has paper on the walls of %s, with a soft sheen",
-    (map, paper) => {
-      const gloss = glossOf(map, paper)
-      expect(gloss).toBeGreaterThan(0.1)
-      expect(gloss).toBeLessThan(0.6)
+  it.each(["hallway", "lobby", "room-3", "manager-room"])(
+    "has plaster on the walls of %s, nearly matt",
+    (map) => {
+      const gloss = glossOf(map, "plaster")
+      expect(gloss).toBeGreaterThan(0)
+      expect(gloss).toBeLessThan(0.3)
     },
   )
 
@@ -285,24 +283,54 @@ describe("a room", () => {
     return [...counts].toSorted(([, a], [, b]) => b - a)[0]?.[0]
   }
 
-  it("has paper, panels and a floor of its own in every kind of room", () => {
+  /** How light a colour is that covers most of something, from 0 to 1. */
+  const lightOf = (color: string | undefined) => {
+    const [r, g, b] = color!.split(",").map(Number)
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+  }
+
+  it("has plaster, panels and boards of its own in every kind of room", () => {
+    const kinds = ["lobby", "hallway", "room-3", "manager-room"]
     const looks = [
-      mainColorOf("lobby", "walls", "stripes"),
-      mainColorOf("lobby", "walls", "plain"),
-      mainColorOf("lobby", "floor", "parquet"),
-      mainColorOf("room-3", "floor", "parquet"),
-      mainColorOf("hallway", "walls", "stripes"),
-      mainColorOf("room-3", "walls", "sprigs"),
-      mainColorOf("manager-room", "walls", "sprigs"),
-      mainColorOf("hallway", "walls", "plain"),
-      mainColorOf("room-3", "walls", "plain"),
-      mainColorOf("manager-room", "walls", "plain"),
-      mainColorOf("hallway", "floor", "boards"),
-      mainColorOf("manager-room", "floor", "boards"),
+      ...kinds.flatMap((map) => [
+        mainColorOf(map, "walls", "plaster"),
+        mainColorOf(map, "floor", "boards"),
+      ]),
       mainColorOf("street", "floor", "cobbles"),
     ]
     expect(looks).not.toContain(undefined)
     expect(new Set(looks).size).toBe(looks.length)
+  })
+
+  it.each(["lobby", "hallway", "room-3", "manager-room"])(
+    "has pale plaster in %s, over panels and boards that are far darker",
+    (map) => {
+      const plaster = lightOf(mainColorOf(map, "walls", "plaster"))
+      expect(plaster).toBeGreaterThan(
+        5 * lightOf(mainColorOf(map, "walls", "plain")),
+      )
+      expect(plaster).toBeGreaterThan(
+        5 * lightOf(mainColorOf(map, "floor", "boards")),
+      )
+    },
+  )
+
+  it("has mud on its boards that is far lighter than they are", () => {
+    const colors = mudPatch(CONFIG.mudPatch, CONFIG.unitsPerTile).getAttribute(
+      "color",
+    )
+    // What most of it is made of
+    const counts = new Map<string, number>()
+    for (let i = 0; i < colors.count; i += 1) {
+      const key = [colors.getX(i), colors.getY(i), colors.getZ(i)].join()
+      counts.set(key, (counts.get(key) ?? 0) + 1)
+    }
+    const mud = Math.min(...[...counts.keys()].map(lightOf))
+    for (const map of ["lobby", "hallway", "room-3", "manager-room"]) {
+      expect(mud).toBeGreaterThan(
+        1.5 * lightOf(mainColorOf(map, "floor", "boards")),
+      )
+    }
   })
 
   it("has a front door of its own kind, with glass to see out by, which opens", () => {

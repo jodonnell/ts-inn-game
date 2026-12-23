@@ -54,4 +54,13 @@ describe("the patterns of floors and walls", () => {
       expect(mostBetween(name, last, way)).toBeLessThanOrEqual(inside)
     }
   })
+
+  it("have plaster that is nearly even, with no line to be seen", () => {
+    const light = Array.from({ length: width }, (_, x) =>
+      pixelAt("plaster", x, 100),
+    ).map(([red]) => red)
+    expect(Math.max(...light) - Math.min(...light)).toBeLessThan(50)
+    expect(mostBetween("plaster", 100, "x")).toBeLessThan(16)
+    expect(mostBetween("plaster", 100, "y")).toBeLessThan(16)
+  })
 })

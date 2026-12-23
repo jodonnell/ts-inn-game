@@ -57,11 +57,11 @@ const BRASS = 0xf2c14e
 const FLOORS: Readonly<
   Record<Floor["kind"], Readonly<{ pattern: Pattern; color: number }>>
 > = {
-  hallway: { pattern: "boards", color: 0xc9763f },
-  bedroom: { pattern: "parquet", color: 0xd89b5c },
+  hallway: { pattern: "boards", color: 0x785349 },
+  bedroom: { pattern: "boards", color: 0x7d594b },
   bathroom: { pattern: "tiles", color: 0xf4f7f6 },
-  manager: { pattern: "boards", color: 0xb0673d },
-  lobby: { pattern: "parquet", color: 0xc98a50 },
+  manager: { pattern: "boards", color: 0x75584a },
+  lobby: { pattern: "boards", color: 0x745046 },
   street: { pattern: "cobbles", color: 0x9c968d },
 }
 
@@ -72,11 +72,11 @@ export const patternAt = ({ floors }: RoomMap, point: Point): Pattern =>
 
 const floorShape = (floor: Floor, config: Config) => {
   const { pattern, color } = FLOORS[floor.kind]
-  return cover(block(areaOf(floor, config), -0.1, 0.1, color, 0), pattern, 1)
+  return cover(block(areaOf(floor, config), -0.1, 0.1, color, 0), pattern, 0.95)
 }
 
 /** A low sill where a door is, or where one kind of floor meets another. */
-const SILL = { height: 0.02, reach: 0.09, color: 0x7a4a2c }
+const SILL = { height: 0.02, reach: 0.09, color: 0x8a4a34 }
 
 const sillShapes = (room: RoomMap, config: Config) => {
   const floors = room.floors.map((floor) => ({

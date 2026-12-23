@@ -1,10 +1,5 @@
 import { describe, expect, it } from "vitest"
-import {
-  layBoards,
-  panelsAlong,
-  parquetAt,
-  stretches,
-} from "@/src/render/layout"
+import { layBoards, panelsAlong, stretches } from "@/src/render/layout"
 
 describe("floor boards", () => {
   const floor = { ...{ rows: 20, length: 8 }, ...{ shortest: 1, longest: 2.6 } }
@@ -49,48 +44,6 @@ describe("floor boards", () => {
     for (const look of looks) {
       expect(look).toBeGreaterThanOrEqual(0)
       expect(look).toBeLessThan(1)
-    }
-  })
-})
-
-describe("parquet", () => {
-  /** In blocks four times as long as wide, each cell as wide as a block. */
-  const at = (x: number, y: number) => parquetAt(x, y, 4)
-
-  it("has blocks lie both ways, each one whole", () => {
-    const cells = new Map<string, { x: number; y: number; along: number }[]>()
-    for (let x = 0; x < 24; x += 1) {
-      for (let y = 0; y < 24; y += 1) {
-        const block = at(x, y)
-        const key = `${block.x},${block.y},${block.isUpright}`
-        cells.set(key, [
-          ...(cells.get(key) ?? []),
-          { x, y, along: block.along },
-        ])
-      }
-    }
-    const whole = [...cells].filter(([, { length }]) => length === 4)
-    const upright = whole.filter(([key]) => key.endsWith("true"))
-    expect(upright.length).toBeGreaterThan(30)
-    expect(whole.length - upright.length).toBeGreaterThan(30)
-    for (const [key, block] of whole) {
-      expect(block.map(({ along }) => along).sort()).toEqual([0, 1, 2, 3])
-      const across = key.endsWith("true") ? "x" : "y"
-      expect(new Set(block.map((cell) => cell[across])).size).toBe(1)
-    }
-    // Others are cut off by the edge of this piece of floor, and none is longer.
-    expect(Math.max(...[...cells.values()].map(({ length }) => length))).toBe(4)
-  })
-
-  it("comes again after two lengths, either way", () => {
-    for (const [x, y] of [
-      [0, 0],
-      [3, 1],
-      [6, 5],
-    ]) {
-      const { along, isUpright } = at(x, y)
-      expect(at(x + 8, y)).toMatchObject({ along, isUpright })
-      expect(at(x, y + 8)).toMatchObject({ along, isUpright })
     }
   })
 })
