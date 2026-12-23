@@ -12,7 +12,11 @@ import {
 } from "@/src/sim/input"
 import { interactionsOf, type Interactions } from "@/src/sim/interaction"
 import { isInSuite } from "@/src/sim/intruding"
+import { isInReach } from "@/src/sim/reach"
+import { isRunning, type Machine } from "@/src/sim/laundry"
 import { isDripping } from "@/src/sim/leaks"
+import { hasSheets } from "@/src/sim/linen"
+import { hasTowel } from "@/src/sim/towels"
 import { carriedBy, isRubbish, outOfPlaceIn, thingOf } from "@/src/sim/litter"
 import { askedOf } from "@/src/sim/report"
 import { createGame, type GameState, type Player } from "@/src/sim/state"
@@ -178,15 +182,40 @@ const usedBedIn = (room: string): Target => ({
   isIt: ({ tap }) => tap?.kind === "stripBed",
   maps: () => [room],
 })
-/** Where used linen goes, and clean linen comes from. */
-const theLinens: Target = {
-  name: "the shelves with the linen",
-  isIt: ({ tap }) => tap?.kind === "swapLinen",
+/** The rail of a room's bathroom, by what E does there with its towels. */
+const railWith = (
+  room: string,
+  tap: "takeUsedTowels" | "hangTowels",
+): Target => ({
+  name: `the rail of ${room}, to ${tap}`,
+  isIt: (can) => can.tap?.kind === tap,
+  maps: (_, { guestRooms }) => [guestRooms[room].bathroom!],
+})
+/** Something in the supply closet, by what E does there. */
+const inCloset = (name: string, ...taps: readonly string[]): Target => ({
+  name,
+  isIt: ({ tap }) => tap !== null && taps.includes(tap.kind),
   maps: (_, { rooms }) =>
     Object.keys(rooms).filter((room) =>
       rooms[room].furniture.some(({ kind }) => kind === "linens"),
     ),
+})
+/** Where used linen goes, or comes out of washed as it does, */
+const theWasher = inCloset("the washer", "washLinen", "swapWash")
+/** or is left before it while that runs, */
+const byWasher: Target = {
+  ...inCloset("the floor before the washer"),
+  isIt: ({ tap }, { place }, world) =>
+    tap?.kind === "putDown" &&
+    world.rooms[roomAt(world, place)].furniture.some(
+      (piece) => piece.kind === "washer" && isInReach(place, piece, CONFIG),
+    ),
 }
+/** where that goes then, */
+const theDryer = inCloset("the dryer", "dryLinen", "swapDry")
+/** and where clean ones come from. */
+const theLinens = inCloset("the shelf with sheets", "takeLinen")
+const theTowels = inCloset("the shelf with towels", "takeTowel")
 
 /** The bin of a room, to take its bag out of. */
 const binOf = (room: string): Target => ({
@@ -555,11 +584,28 @@ export class Person {
     yield* this.pickUpAll()
   }
 
-  /** Strips a used bed, and makes it with clean linen from the closet. */
+  /**
+   * Replaces the sheets and the towels of who has left: takes both to the washer, and
+   * others from the closet back with them. What was washed before goes on into the
+   * dryer meanwhile. While the washer runs, they are left before that.
+   */
   *changeLinen(room: string): Script {
+    const { story } = this
+    const isFree = (machine: Machine) => (state: GameState) =>
+      !isRunning(state, machine, CONFIG)
     yield* this.goAndTap(usedBedIn(room))
-    yield* this.goAndTap(theLinens)
+    yield* this.goAndTap(railWith(room, "takeUsedTowels"))
+    const canWash = isFree("washer")(story.state)
+    yield* this.goAndTap(canWash ? theWasher : byWasher)
+    if (carriedBy(story.state, this.id) !== undefined) {
+      yield* this.waitUntil("the dryer is done", isFree("dryer"))
+      yield* this.goAndTap(theDryer)
+    }
+    // They are clean if the dryer had some that were done.
+    if (!hasSheets(story.state, this.id)) yield* this.goAndTap(theLinens)
+    if (!hasTowel(story.state, this.id)) yield* this.goAndTap(theTowels)
     yield* this.makeBed(room)
+    yield* this.goAndTap(railWith(room, "hangTowels"))
   }
 
   /** The same in any room, whose guest may be out or gone, and its bin too. */

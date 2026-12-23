@@ -705,7 +705,8 @@ const supplyCloset: RoomPlan = {
   ],
   furniture: [
     // Against the back wall, a tile from both sides of the door
-    { ...box(1, 1, 3, 1), kind: "linens" },
+    { ...box(1, 1, 1.5, 1), kind: "linens" },
+    { ...box(2.5, 1, 1.5, 1), kind: "towels" },
     { ...box(7.5, 1, 1, 1), kind: "washer" },
     // With room to stand before it, clear of the can
     { ...box(8.5, 1, 1, 1), kind: "dryer" },

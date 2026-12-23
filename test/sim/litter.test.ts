@@ -710,7 +710,7 @@ describe("the big can in the supply closet", () => {
     ([, room]) => room.can,
   )!
   const { canHolds } = CONFIG
-  const linens = furniture.find(({ kind }) => kind === "linens")!
+  const linens = furniture.find(({ kind }) => kind === "towels")!
   /** Two places in reach of it: left of it, and by its corner. */
   const leftOf = {
     x: can!.x - CONFIG.playerHalfSize - 1,

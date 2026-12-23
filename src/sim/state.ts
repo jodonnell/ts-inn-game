@@ -1,5 +1,6 @@
 import {
   CONFIG,
+  type Config,
   type ItemId,
   type PersonalityId,
   type PurposeId,
@@ -118,13 +119,15 @@ export type Keys = Readonly<Record<string, KeyHolder>>
  * Where something is that lay on a floor at first. It is on a floor, with its
  * top left corner here, and its size as the world has it. Or it is in the hands
  * of the player with this id. Or it is put away, where it belongs, or gone for
- * good: nobody can get at it then. The towels of a guest who has left are in the wash
- * until their bed is made: see linen.ts.
+ * good: nobody can get at it then. Only the towels of a room can be `used`, on the rail
+ * of its bathroom once its guest has left, and then `inWash`, until clean ones hang
+ * there: see towels.ts.
  */
 export type Whereabouts =
   | Readonly<{ kind: "floor"; x: number; y: number }>
   | Readonly<{ kind: "carried"; by: string }>
   | Readonly<{ kind: "putAway" }>
+  | Readonly<{ kind: "used" }>
   | Readonly<{ kind: "inWash" }>
 
 /**
@@ -134,11 +137,30 @@ export type Whereabouts =
  */
 export type Loose = Exclude<
   Whereabouts,
-  Readonly<{ kind: "putAway" | "inWash" }>
+  Readonly<{ kind: "putAway" | "used" | "inWash" }>
 >
 
-/** The linen of a bed that was stripped, or the clean linen it was swapped for. */
-export type Linen = Loose & Readonly<{ is: "used" | "clean" }>
+/** The sheets of one bed: see linen.ts and laundry.ts. */
+export type Linen = Loose & Readonly<{ is: "used" | "wet" | "clean" }>
+/** So many towels, carried as one: see towels.ts. */
+export type Towels = Linen & Readonly<{ count: number }>
+
+/**
+ * What is in a machine, the sheets of one bed at most, and when it is done, in minutes
+ * since the game's first midnight.
+ */
+export type Load = Readonly<{ sheets: number; towels: number; until: number }>
+
+/** What is in the supply closet for beds and guests: see laundry.ts. */
+export type Laundry = Readonly<{
+  /** How many clean sheets and towels are on the shelves. */
+  sheets: number
+  towels: number
+  /** How many towels guests were brought, by their room, until its used ones are taken. */
+  lent: Readonly<Record<string, number>>
+  washer: Load | null
+  dryer: Load | null
+}>
 
 /** What is wrong with a room that isn't ready: its bed, its floor, or both. */
 export type Wrong = "bed" | "floor" | "both"
@@ -651,7 +673,7 @@ export type GameState = Readonly<{
    * Every towel that is out of the supply closet, by its id: see towels.ts. There
    * are none at first.
    */
-  towels: Readonly<Record<string, Loose>>
+  towels: Readonly<Record<string, Towels>>
   /**
    * Every cup of coffee that a player has poured for a guest, and every empty one that
    * a guest has left in the lobby, by its id: see cups.ts.
@@ -659,10 +681,11 @@ export type GameState = Readonly<{
    */
   cups: Readonly<Record<string, Loose>>
   /**
-   * All linen on its way between a bed and the supply closet, by its id: see
-   * `linenIdOf` in linen.ts. There is none at first.
+   * All linen in hand or on a floor, by its id: see `linenIdsOf` in linen.ts. There
+   * is none at first.
    */
   linen: Readonly<Record<string, Linen>>
+  laundry: Laundry
   fire: Fire
   /** The only record of who holds a key: it isn't on the player too. */
   keys: Keys
@@ -686,6 +709,12 @@ export type GameOptions = Readonly<{
   /** It starts with the opening scene, and not at once with play. */
   scene?: boolean
 }>
+
+/** The laundry as a game starts: some spare linen, and nothing in the machines. */
+export const firstLaundry = ({ linen: { spares } }: Config): Laundry => ({
+  ...{ sheets: spares, towels: spares, lent: {} },
+  ...{ washer: null, dryer: null },
+})
 
 /**
  * A new game, with a guest waiting, and their mud on the floor. Each player has
@@ -748,6 +777,7 @@ export const createGame = (
     towels: {},
     cups: {},
     linen: {},
+    laundry: firstLaundry(CONFIG),
     fire: { fed: CONFIG.startMinute, work: 0 },
     keys: Object.fromEntries(
       Object.keys(world.guestRooms).map((room) => [room, holderOf(room)]),

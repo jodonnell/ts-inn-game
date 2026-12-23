@@ -76,9 +76,9 @@ export type Furniture = Rect &
       | "can"
       // Where a guest room's towels hang, in its bathroom
       | "rail"
-      // Open shelves in the supply closet, stacked with towels, sheets and
-      // pillows
+      // Open shelves in the supply closet, for the sheets of beds and for towels
       | "linens"
+      | "towels"
       // Beside them, for used linen
       | "washer"
       | "dryer"

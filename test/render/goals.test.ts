@@ -35,7 +35,7 @@ const [street, { dumpster }] = Object.entries(world.rooms).find(
 )!
 const closet = "supply-closet"
 const shelves = world.rooms[closet].furniture.find(
-  ({ kind }) => kind === "linens",
+  ({ kind }) => kind === "towels",
 )!
 
 const gameOf = (
@@ -90,7 +90,8 @@ const strengthOf = (name: string) =>
   )
 
 describe("the marks on where what one holds goes", () => {
-  const CASES: readonly [string, Place, Partial<GameState>, string, Rect][] = [
+  type Case = readonly [string, Place, Partial<GameState>, string, Rect]
+  const CASES: readonly Case[] = [
     ["a pillow", inMiddleOf(room), holding(pillow.id), `bed ${bed.id}`, bed],
     [
       ...(["towels", inMiddleOf(bathroom), holding(towels.id)] as const),
@@ -113,7 +114,20 @@ describe("the marks on where what one holds goes", () => {
       ...(["a bag in the closet", inMiddleOf(closet), BAG] as const),
       ...([`can ${closet}`, world.rooms[closet].can!] as const),
     ],
-    ["a towel", inMiddleOf(closet), TOWEL, `shelves ${closet}`, shelves],
+    ["a towel", inMiddleOf(closet), TOWEL, `towels ${closet}`, shelves],
+    ...(
+      [
+        ["used", "washer"],
+        ["wet", "dryer"],
+      ] as const
+    ).map(([is, machine]): Case => [
+      ...([`${is} linen`, inMiddleOf(closet)] as const),
+      {
+        linen: { "linen-1": { kind: "carried", by: "ann", is } },
+      },
+      `${machine} ${closet}`,
+      world.rooms[closet].furniture.find(({ kind }) => kind === machine)!,
+    ]),
   ]
 
   it.each(CASES)(

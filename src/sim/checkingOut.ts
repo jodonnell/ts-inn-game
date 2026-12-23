@@ -103,10 +103,11 @@ type Around = Pick<
   | "payments"
   | "fixtures"
   | "litter"
+  | "laundry"
 >
 type Left = Pick<
   GameState,
-  "guests" | "keys" | "payments" | "fixtures" | "litter"
+  "guests" | "keys" | "payments" | "fixtures" | "litter" | "laundry"
 >
 
 const stepGuest = (
@@ -160,9 +161,9 @@ export const stepCheckOuts = (
     (current, guest) => stepGuest(world, current, guest, config),
     state,
   )
-  const { keys, payments, fixtures, litter } = left
+  const { keys, payments, fixtures, litter, laundry } = left
   return {
     guests: shared(state.guests, guests),
-    ...{ keys, payments, fixtures, litter },
+    ...{ keys, payments, fixtures, litter, laundry },
   }
 }

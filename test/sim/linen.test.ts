@@ -9,7 +9,7 @@ import { wrongIn } from "@/src/sim/faults"
 import { NO_INPUT, type Inputs, type PlayerInput } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { withLinenUsed } from "@/src/sim/linen"
-import { carriedBy, litterIn } from "@/src/sim/litter"
+import { litterIn } from "@/src/sim/litter"
 import { isToMakeUp } from "@/src/sim/makingUp"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { FixtureState, GameState } from "@/src/sim/state"
@@ -70,8 +70,8 @@ const inn = (
   players: Object.entries(places).map(([id, place]) => ({ id, place })),
 })
 type Is = GameState["linen"][string]["is"]
-const heldBy = (by: string, is: Is, step = 1): GameState["linen"] => ({
-  [`linen-${ROOM}-${step}`]: { kind: "carried", by, is },
+const heldBy = (by: string, is: Is, n = 1): GameState["linen"] => ({
+  [`linen-${n}`]: { kind: "carried", by, is },
 })
 const step = (state: GameState, inputs: Inputs = {}) =>
   frozenTick(world, state, inputs)
@@ -106,20 +106,24 @@ describe("a used bed", () => {
     })
     const after = press(start, "ann")
     expect(bedIn(after)).toEqual(BARE)
-    expect(linenIn(after)).toEqual([{ kind: "carried", by: "ann", is: "used" }])
+    expect(linenIn(after)).toMatchObject([{ by: "ann", is: "used" }])
     expect(stateOf(after, world)).toBe(after)
     expect(bedIn(holdOn(start, "ann")).done).toBe(false)
   })
 
-  it("needs empty hands", () => {
-    const start = { ...inn({ ann: BY_BED }), towels: towelsOf("ann") }
+  it("needs hands without any sheets, but for towels", () => {
+    const start = inn({ ann: BY_BED }, { [ROOM]: USED }, heldBy("ann", "clean"))
     expect(canDo(start).tap?.kind).toBe("putDown")
     expect(canDo(start).hold).toBeNull()
+    const towels = towelsOf("ann")
+    const stripped = press({ ...inn({ ann: BY_BED }), towels }, "ann")
+    expect(linenIn(stripped)).toMatchObject([{ by: "ann", is: "used" }])
+    expect(stripped.towels).toEqual(towels)
   })
 
   it("is stripped by one of two", () => {
     const after = press(inn({ ann: BY_BED, bob: BY_BED }), "ann", "bob")
-    expect(linenIn(after)).toEqual([{ kind: "carried", by: "ann", is: "used" }])
+    expect(linenIn(after)).toMatchObject([{ by: "ann", is: "used" }])
   })
 
   it("has the room to be made up until it is made with clean linen", () => {
@@ -198,22 +202,6 @@ it("isn't needed for a bed that was only slept in, nor used up by it", () => {
   expect(after.linen).toEqual(held.linen)
 })
 
-describe("the shelves of the closet", () => {
-  it("give clean linen for used, with one press", () => {
-    const start = inn(
-      { ann: BY_SHELVES },
-      ...([{ [ROOM]: BARE }, heldBy("ann", "used")] as const),
-    )
-    expect(canDo(start).tap?.kind).toBe("swapLinen")
-    const after = press(start, "ann")
-    expect(linenIn(after)).toEqual([
-      { kind: "carried", by: "ann", is: "clean" },
-    ])
-    // A bed needs it, so it can't be put back.
-    expect(canDo(after).tap?.kind).toBe("putDown")
-  })
-})
-
 describe("linen", () => {
   const start = inn(
     { ann: world.rooms.lobby.markers["hallway-door"], bob: BY_SHELVES },
@@ -238,9 +226,9 @@ describe("linen", () => {
   it("is kept in a save and between two players, and swaps with them", () => {
     expect(stateOf(JSON.parse(JSON.stringify(start)), world)).toEqual(start)
     expect(readSave(writeSave(start))).toEqual({ ok: true, state: start })
-    expect(linenIn(swapPlayers(start))).toEqual([
-      { kind: "carried", by: "bob", is: "used" },
-      { kind: "carried", by: "ann", is: "clean" },
+    expect(linenIn(swapPlayers(start))).toMatchObject([
+      { by: "bob", is: "used" },
+      { by: "ann", is: "clean" },
     ])
   })
 
@@ -253,7 +241,11 @@ describe("linen", () => {
     const isFine = (state: object) =>
       stateOf(JSON.parse(JSON.stringify(state)), world) !== null
     expect(isFine(start)).toBe(true)
-    expect(isFine({ ...start, linen: heldBy("ann", "used") })).toBe(false)
+    // Nor can it all be missing: there is less of it than of stripped beds.
+    const laundry = { ...start.laundry, sheets: 0 }
+    expect(isFine({ ...start, laundry })).toBe(true)
+    const less = { ...start, laundry, linen: heldBy("ann", "used") }
+    expect(isFine(less)).toBe(false)
     const [id] = Object.keys(start.linen)
     const with_ = (key: string, change: object) => ({
       ...start,
@@ -261,6 +253,7 @@ describe("linen", () => {
     })
     expect(isFine(with_(id, { is: "old" }))).toBe(false)
     expect(isFine(with_(id, { is: undefined }))).toBe(false)
+    expect(isFine(with_(id, { towels: 1 }))).toBe(false)
     expect(isFine(with_("linen", { kind: "floor", ...world.desk }))).toBe(false)
     const withBed = (each: object, key = bed.id) => ({
       ...start,
@@ -291,7 +284,7 @@ describe("where linen goes", () => {
       ...{ goals: [], door: doorOf(ROOM) },
     })
     expect(goesFrom(BY_SHELVES, "used")).toEqual({
-      ...{ goals: [{ kind: "shelves", id: CLOSET }], door: null },
+      ...{ goals: [{ kind: "washer", id: CLOSET }], door: null },
     })
   })
 
@@ -317,83 +310,49 @@ it("leaves a bed stripped that a guest had to do with, as its linen is still abo
 
 describe("the towels of who has left", () => {
   const TOWELS = world.rooms[ROOM].litter.find(({ kind }) => kind === "towels")!
-  const IN_WASH = { kind: "inWash" } as const
   const beside = world.guestRooms[ROOM].guestDestination
   const withTowels = (
     state: GameState,
-    at: GameState["litter"][string] = IN_WASH,
-  ) => ({ ...state, litter: { ...state.litter, [TOWELS.id]: at } })
-  const inWash = (by: Readonly<Record<string, Place>>, is: Is = "clean") =>
-    withTowels(inn(by, { [ROOM]: BARE }, heldBy("ann", is)))
+    at: GameState["litter"][string],
+  ): GameState => ({ ...state, litter: { ...state.litter, [TOWELS.id]: at } })
 
-  it("go in the wash with the linen, wherever they are but in a hand", () => {
+  it("are used, and on the rail, wherever they were but in a hand", () => {
     const floor = { kind: "floor", x: beside.x, y: beside.y } as const
     const held = { kind: "carried", by: "ann" } as const
+    const used = { kind: "used" } as const
     const cases = [
-      [{ kind: "putAway" }, IN_WASH],
-      [floor, IN_WASH],
+      [{ kind: "putAway" }, used],
+      [floor, used],
       [held, held],
+      [used, used],
+      [{ kind: "inWash" }, { kind: "inWash" }],
     ] as const
-    for (const [before, after] of cases) {
-      const state = withTowels(inn({ ann: beside }), before)
-      const { litter } = withLinenUsed(world, state, ROOM)
-      expect(litter).toEqual({ ...state.litter, [TOWELS.id]: after })
+    for (const [before, after] of cases)
+      // Also if the bed was never made for them
+      for (const each of [USED, BARE]) {
+        const state = withTowels(inn({ ann: beside }, { [ROOM]: each }), before)
+        const { litter } = withLinenUsed(world, state, ROOM)
+        expect(litter).toEqual({ ...state.litter, [TOWELS.id]: after })
+      }
+  })
+
+  it("have the room to be made up until there are clean ones, like the bed", () => {
+    const made = { [ROOM]: { done: true, work: 0 } }
+    for (const kind of ["used", "inWash"] as const) {
+      const state = withTowels(inn({ ann: beside }, made), { kind })
+      expect(wrongIn(world, state, ROOM)).toBe("floor")
+      expect(isToMakeUp(world, state, ROOM)).toBe(true)
+      expect(readSave(writeSave(state))).toEqual({ ok: true, state })
     }
   })
 
-  it("aren't told of as lying on the floor, only the bed as not made", () => {
-    expect(wrongIn(world, inWash({ ann: BY_BED }), ROOM)).toBe("bed")
-  })
-
-  it("are in the hands of who has made the bed, fresh, to be hung on the rail", () => {
-    const made = holdOn(inWash({ ann: BY_BED }), "ann")
-    expect(bedIn(made).done).toBe(true)
-    expect(made.linen).toEqual({})
-    expect(made.litter[TOWELS.id]).toEqual({ kind: "carried", by: "ann" })
-    expect(stateOf(made, world)).toBe(made)
-    expect(isToMakeUp(world, made, ROOM)).toBe(true)
-    // Where they go is shown as for any others.
-    const { bathroom } = world.guestRooms[ROOM]
-    const { goals, door } = whereItGoes(world, made, made.players[0], CONFIG)
-    expect(goals).toEqual([])
-    expect(door).toBe(
-      world.rooms[ROOM].doors.find(({ to }) => to.room === bathroom)!.id,
-    )
-    const { rail } = world.rooms[bathroom!]
-    const at = { ...made, players: [{ id: "ann", place: below(rail!) }] }
-    const hung = press(at, "ann")
-    expect(hung.litter[TOWELS.id]).toEqual({ kind: "putAway" })
-    expect(isToMakeUp(world, hung, ROOM)).toBe(false)
-  })
-
-  it("go to one of two who make it, whose linen it took", () => {
-    const start = inWash({ ann: BY_BED, bob: BY_BED })
-    const linen = heldBy("bob", "clean")
-    const made = holdOn({ ...start, linen }, "ann", "bob")
-    expect(made.litter[TOWELS.id]).toEqual({ kind: "carried", by: "bob" })
-  })
-
-  it("are with whoever had them in hand all along, and nobody gets more", () => {
-    const held = { kind: "carried", by: "bob" } as const
-    const by = { ann: BY_BED, bob: BY_SHELVES }
-    const made = holdOn(withTowels(inWash(by), held), "ann")
-    expect(bedIn(made).done).toBe(true)
-    expect(made.litter[TOWELS.id]).toEqual(held)
-    expect(carriedBy(made, "ann")).toBeUndefined()
-  })
-
-  it("are kept in a save, and only in the wash while the bed isn't made", () => {
-    const start = inWash({ ann: beside })
-    expect(readSave(writeSave(start))).toEqual({ ok: true, state: start })
-    const isFine = (state: GameState) =>
-      stateOf(JSON.parse(JSON.stringify(state)), world) !== null
-    expect(isFine(start)).toBe(true)
-    expect(isFine(withTowels(inn({ ann: BY_BED })))).toBe(true)
-    const made = { [ROOM]: { done: true, work: 0 } }
-    expect(isFine(withTowels(inn({ ann: BY_BED }, made)))).toBe(false)
+  it("are the only thing of a room that is ever washed", () => {
+    const start = inn({ ann: beside })
     const other = world.rooms[ROOM].litter.find(({ kind }) => kind !== "towels")
-    const litter = { ...start.litter, [other!.id]: IN_WASH }
-    expect(isFine({ ...start, litter })).toBe(false)
+    for (const kind of ["used", "inWash"] as const) {
+      const litter = { ...start.litter, [other!.id]: { kind } }
+      expect(stateOf({ ...start, litter }, world)).toBeNull()
+    }
   })
 })
 
@@ -417,21 +376,31 @@ describe("players who change the linen", () => {
       expect(wrongIn(world, state, room)).toBeNull()
       expect(isToMakeUp(world, state, room)).toBe(false)
     }
-    expect(state.linen).toEqual({})
-    expect(Object.values(state.litter)).not.toContainEqual({ kind: "inWash" })
+    // What is still to be washed can wait.
+    for (const { kind, is } of [
+      ...linenIn(state),
+      ...Object.values(state.towels),
+    ])
+      expect([kind, is]).toEqual(["floor", "used"])
   }
 
-  it("do so alone in both rooms that are left on the first day, before anybody new comes", () => {
+  it("have one ready alone before anybody new comes on the first day, and both before they would give up", () => {
     const story = storyOf("ann")
+    const took: number[] = []
     story.play({
       *ann(me) {
-        for (const room of LEFT) yield* me.makeUp(room)
+        for (const room of LEFT) {
+          yield* me.makeUp(room)
+          took.push(story.state.step - start.step)
+        }
       },
     })
     expectReady(story)
-    const { arrivals, checkOut } = CONFIG
-    const free = stepsIn(arrivals.comes.from - checkOut.until, CONFIG)
-    expect(story.state.step - start.step).toBeLessThan(free)
+    const { arrivals, checkOut, personalities } = CONFIG
+    const waits = Object.values(personalities).map(({ patience }) => patience)
+    const free = arrivals.comes.from - checkOut.until
+    expect(took[0]).toBeLessThan(stepsIn(free, CONFIG))
+    expect(took[1]).toBeLessThan(stepsIn(free + Math.min(...waits), CONFIG))
   })
 
   it("take a room each", () => {

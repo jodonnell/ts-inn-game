@@ -1,4 +1,4 @@
-import { towelsOf } from "../sim/towelsOf"
+import { aTowel, towelsOf } from "../sim/towelsOf"
 import { describe, expect, it } from "vitest"
 import {
   LONGEST_SAVE,
@@ -84,9 +84,10 @@ it("says which version of saves it is, and where everybody is by their room", ()
     towels: ___,
     cups: ____,
     linen: _____,
+    laundry: ______,
     ...there
   } = apart
-  void [_, __, ___, ____, _____]
+  void [_, __, ___, ____, _____, ______]
   /** Without what is as it mostly is, which it says nothing of either. */
   const butUsual = (each: object, usual: Readonly<Record<string, unknown>>) =>
     Object.fromEntries(
@@ -324,14 +325,15 @@ it("keeps a towel from the closet as it keeps a bag", () => {
   // Over the edge of the room, which its middle is in
   const { x, y } = innWorld.rooms.hallway.floors[0]
   const lying = { kind: "floor", x: x - width / 2 + 1, y } as const
-  const towels = { ...towelsOf("ann", "bob"), "towel-1": lying }
+  const towels = { ...towelsOf("ann", "bob"), "towel-1": aTowel(lying) }
   const state = { ...game, towels }
   const { state: saved } = JSON.parse(writeSave(state)) as {
     state: GameState
   }
-  expect(saved.towels["towel-1"]).toEqual(
-    inItsRoom(lying, middleOf({ ...lying, width, height })),
-  )
+  expect(saved.towels["towel-1"]).toEqual({
+    ...inItsRoom(lying, middleOf({ ...lying, width, height })),
+    ...{ is: "clean", count: 1 },
+  })
   const moved = innMovedBy({ x: 1, y: 2 })
   expect(readSave(writeSave(state), { world: moved })).toEqual({
     ok: true,
@@ -561,8 +563,10 @@ it.each([
   60,
   // The last before the washer and the dryer stood in the supply closet
   61,
+  // The last before linen was washed and dried
+  62,
 ])("refuses a save of version %i", (version) => {
-  expect(SAVE_VERSION).toBe(62)
+  expect(SAVE_VERSION).toBe(63)
   expect(readSave(saveWith({ version }))).toEqual({
     ok: false,
     problem: "older",

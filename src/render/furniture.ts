@@ -33,7 +33,7 @@ import {
 } from "./shapes"
 
 import { stove } from "./stove"
-import { linens } from "./supplies"
+import { linens, towelShelves } from "./supplies"
 import { dryer, MACHINE_TOP, washer } from "./washing"
 import { aged, isInCloth, seedOf, threadbare, withered } from "./wear"
 
@@ -58,7 +58,7 @@ export const TOPS = {
 export const SOLID: Partial<Record<Piece | Fixture["type"], number>> = {
   ...TOPS,
   ...{ bed: 0.57, bath: 0.58, stove: 0.8, coatstand: 1.35 },
-  ...{ linens: 1.62, washer: MACHINE_TOP, dryer: MACHINE_TOP },
+  ...{ linens: 1.62, towels: 1.62, washer: MACHINE_TOP, dryer: MACHINE_TOP },
 }
 
 const wood = (...args: Parameters<typeof block>) => varnished(block(...args))
@@ -739,7 +739,7 @@ export const FURNITURE: Readonly<
     dumpster: bigBin,
     can: bagCan,
   },
-  ...{ rail: towelRail, linens, washer, dryer },
+  ...{ rail: towelRail, linens, towels: towelShelves, washer, dryer },
   ...{ "writing-desk": writingDesk, "desk-chair": deskChair },
   bed: (area) => [ownBed(area)],
   plant: (area) =>

@@ -18,7 +18,7 @@ import { buildWorld, middleOf } from "@/src/sim/world"
 import { inRoom } from "../places"
 import { wanting } from "./coffeeTime"
 import { guestIn, morning, NEVER, untilSo } from "./downstairs"
-import { towelsOf } from "./towelsOf"
+import { aTowel, inHandOf, towelsOf } from "./towelsOf"
 import { partyNight, singerOf } from "./party"
 import { fitting } from "./tired"
 
@@ -191,10 +191,10 @@ describe("stateOf", () => {
 
   it("takes towels lying on a floor and in someone's hands, as many as can be out", () => {
     const { mostOut } = CONFIG.towel
-    const lying = {
+    const lying = aTowel({
       kind: "floor",
       ...inRoom("hallway", { x: 30_000, y: 25_000 }),
-    }
+    })
     const towels = {
       ...Object.fromEntries(
         Array.from({ length: mostOut }, (_, i) => [`towel-${i + 1}`, lying]),
@@ -593,16 +593,16 @@ describe("stateOf", () => {
     ["a towel somewhere unknown", withTowel({ kind: "lost" })],
     ["a towel put away", withTowel({ kind: "putAway" })],
     ["a towel in no room", withTowel({ kind: "floor", x: -9000, y: 0 })],
-    ["a towel in the hands of nobody here", withTowel(carried(guest.id))],
+    ["a towel in the hands of nobody here", withTowel(inHandOf(guest.id))],
     [
       "a towel in hand besides a bag",
-      { ...withBag(carried("ann")), ...withTowel(carried("ann")) },
+      { ...withBag(carried("ann")), ...withTowel(inHandOf("ann")) },
     ],
     ["two towels in one hand", { towels: towelsOf("ann", "ann") }],
-    ["a towel by no such name", withTowel(carried("ann"), "towel-0")],
+    ["a towel by no such name", withTowel(inHandOf("ann"), "towel-0")],
     [
       "more towels than can be out of the closet",
-      withTowel(carried("ann"), `towel-${CONFIG.towel.mostOut + 1}`),
+      withTowel(inHandOf("ann"), `towel-${CONFIG.towel.mostOut + 1}`),
     ],
     ["a bin nobody knows", { bins: { ...state.bins, hallway: 0 } }],
     ["a bin fuller than it can be", withBin(CONFIG.binHolds + 1)],

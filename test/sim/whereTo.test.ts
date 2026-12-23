@@ -110,8 +110,8 @@ const containersOf = ({ guests }: GameState): Container[] => [
         : []),
       ...(rail ? [{ kind: "rail", id: room, room, area: rail } as const] : []),
       ...furniture
-        .filter(({ kind }) => kind === "linens")
-        .map((area): Container => ({ kind: "shelves", id: room, room, area })),
+        .filter(({ kind }) => kind === "towels")
+        .map((area): Container => ({ kind: "towels", id: room, room, area })),
       ...(["wardrobe", "writing-desk"] as const).flatMap((kind) =>
         furniture
           .filter((piece) => piece.kind === kind)
@@ -145,7 +145,7 @@ const putsIn = (tap: TapTarget | null, { kind, id, room }: Container) => {
     case "tidyAway":
       return kind === tap.into && tap.room === id
     case "returnTowel":
-      return kind === "shelves" && id === room
+      return kind === "towels" && id === room
     case "putBack":
       return kind === "bed" && tap.bed === id
     case "leaveTowel":
@@ -206,7 +206,7 @@ describe("where what a player holds goes", () => {
             (goal) => goal.kind === kind && goal.id === id,
           )
           const isWantedElsewhere =
-            kind === "shelves" && state.guests.some(({ wants }) => wants)
+            kind === "towels" && state.guests.some(({ wants }) => wants)
           expect(isMarked, `${kind} ${id}`).toBe(isPut && !isWantedElsewhere)
         }
       }

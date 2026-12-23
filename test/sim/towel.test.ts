@@ -18,7 +18,7 @@ import { frozenTick } from "./frozen"
 import { saidOut } from "./heard"
 import { Person, type Script, type Target } from "./play"
 import { at, DAY, HOUR } from "./saturday"
-import { towelsOf } from "./towelsOf"
+import { aTowel, inHandOf, towelsOf } from "./towelsOf"
 import { asleepSince, awakeSince, outOfBed } from "./tired"
 
 const { playerHalfSize: half } = CONFIG
@@ -30,7 +30,7 @@ const PRESS: PlayerInput = {
 
 const CLOSET = "supply-closet"
 const SHELVES = world.rooms[CLOSET].furniture.find(
-  ({ kind }) => kind === "linens",
+  ({ kind }) => kind === "towels",
 )!
 const BY_SHELVES: Place = {
   x: SHELVES.x + SHELVES.width / 2,
@@ -131,15 +131,15 @@ describe("the shelves of the supply closet", () => {
     )
     const lying = { kind: "floor", ...hallwayEntrance } as const
     const out = (count: number): GameState => ({
-      ...start,
+      ...{ ...start, laundry: { ...start.laundry, towels: 9 } },
       towels: Object.fromEntries(
         Object.keys(towelsOf(...Array<string>(count).fill(""))).map((id) => [
           id,
-          lying,
+          aTowel(lying),
         ]),
       ),
     })
-    expect(tapOf(out(CONFIG.towel.mostOut))).toBeNull()
+    expect(tapOf(out(CONFIG.towel.mostOut))?.kind).toBe("noneClean")
     // The last goes to the first of two who reach for it at once.
     const last = out(CONFIG.towel.mostOut - 1)
     expect(tapOf(last)).toEqual({ kind: "takeTowel" })
@@ -215,7 +215,7 @@ describe("a towel in hand", () => {
       const lying = { kind: "floor", ...place } as const
       const state = {
         ...wanting({ id: "ann", place }),
-        towels: { [id]: lying },
+        towels: { [id]: aTowel(lying) },
       }
       const up = step(state, { ann: PRESS })
       expect(up.towels).toEqual(towelsOf("ann"))
@@ -231,10 +231,13 @@ describe("a towel in hand", () => {
   it("can be put down by one as another takes one up, and lie about with others", () => {
     const held = wanting(withTowel(inHallway), { id: "bob", place: BY_SHELVES })
     const lying = { kind: "floor", ...BY_SHELVES } as const
-    const state = { ...held, towels: { ...held.towels, "towel-2": lying } }
+    const state = {
+      ...held,
+      towels: { ...held.towels, "towel-2": aTowel(lying) },
+    }
     const after = step(state, { ann: PRESS, bob: PRESS })
     expect(middleOfTowel(after)).toEqual(inHallway)
-    expect(after.towels["towel-2"]).toEqual({ kind: "carried", by: "bob" })
+    expect(after.towels["towel-2"]).toEqual(inHandOf("bob"))
   })
 
   it("leaves no hand free for anything else", () => {
@@ -460,9 +463,7 @@ describe("bringing a towel to who asked for one", () => {
     const start = wanting(withTowel(BY_BED), withTowel(BY_BED, "bob"))
     const after = step(start, { ann: PRESS, bob: PRESS })
     expect(guestOf(after).wants).toBeUndefined()
-    expect(Object.values(after.towels)).toEqual([
-      { kind: "carried", by: "bob" },
-    ])
+    expect(Object.values(after.towels)).toEqual([inHandOf("bob")])
   })
 
   it("is possible from the bed in every guest room", () => {

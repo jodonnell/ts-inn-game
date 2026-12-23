@@ -923,3 +923,17 @@ hours, then to a dryer, and back on the shelves, which start with about two spar
 - (1) The washer and the dryer stand where the shelves with the toiletries did, and those are on a shelf on the wall over
   them. The washer is white and the dryer green, to be told apart. Default: so.
 - (1) SAVE_VERSION 62 and VERSION 79. Default: so.
+- (2) Sheets and towels are apart: each has a shelf, and one can hold both at once. After check-out the used towels hang
+  on the rail in the bathroom, and are replaced there, as the sheets are on the bed. Asked for.
+- (2) The washer runs for 2 hours of the clock (75 seconds) and the dryer for 1. Default: so.
+- (2) A machine takes what one player can hold, the sheets of one bed and some towels, in one press. What is done can be
+  swapped for what one holds. Default: so.
+- (2) A machine doesn't open while it runs. What is for it can be put down on the floor before it. Default: so.
+- (2) A room without clean towels isn't made up. A guest who is given it says that its floor is wrong, as with towels on
+  the floor. Should they say that there are no towels? Default: no.
+- (2) Alone, both rooms that are left on the first day take about 65 minutes of the clock, where a new guest can come
+  after 60. One room is ready long before that. Default: fine.
+- (2) The towels that guests ask for by phone are from the same shelf. They stay in the room, and are among its used ones
+  later. Nobody asks for one while there is none to bring. Default: so.
+- (2) Clean ones can go from the dryer straight to a room, without the shelves. Default: so.
+- (2) SAVE_VERSION 63 and VERSION 80, so saves from before are refused. Default: so.

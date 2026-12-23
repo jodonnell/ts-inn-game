@@ -1706,29 +1706,6 @@ describe("what players judge a room by", () => {
     expect(shownIn(scene)).toContain("bed-1: unmade")
   })
 
-  it("is whether the towels of who has left are in a heap on their bed, off the rail", () => {
-    const withTowels = (linen?: "used" | "none") => {
-      const state = game({ ann: room1 })
-      const bed = {
-        done: linen === undefined,
-        work: 0,
-        ...(linen && { linen }),
-      }
-      const kind = linen ? ("inWash" as const) : ("putAway" as const)
-      const litter = { ...state.litter, "room-1-towels": { kind } }
-      return { ...state, litter, fixtures: { ...state.fixtures, "bed-1": bed } }
-    }
-    const { scene, show } = sceneOf(withTowels("used"))
-    const isOnBed = () => shownIn(scene).includes("bed-1: used towels")
-    expect(isOnBed()).toBe(true)
-    expect(shownIn(scene)).not.toContain("room-1-towels")
-    show(still(withTowels("none")), "ann")
-    expect(isOnBed()).toBe(false)
-    show(still(withTowels()), "ann")
-    expect(isOnBed()).toBe(false)
-    expect(shownIn(scene)).not.toContain("room-1-towels")
-  })
-
   it("is whether the bed of who has left is stripped, with its pillows straight", () => {
     const withLinen = (linen: "used" | "none") => {
       const state = game({ ann: room1 })
@@ -1744,9 +1721,7 @@ describe("what players judge a room by", () => {
       shownIn(scene)
         .filter((name) => name.startsWith("bed-1: "))
         .sort()
-    expect(bedParts()).toEqual([
-      ...["bed-1: pillow, unmade", "bed-1: unmade", "bed-1: used towels"],
-    ])
+    expect(bedParts()).toEqual([...["bed-1: pillow, unmade", "bed-1: unmade"]])
     show(still(withLinen("none")), "ann")
     expect(bedParts()).toEqual(["bed-1: pillow, made", "bed-1: stripped"])
   })
@@ -1914,7 +1889,7 @@ describe("what players judge a room by", () => {
     expect(shapes).toContain(meshOf(one).geometry)
 
     const { x, y } = at("room-1", 12, 11)
-    const lying = { kind: "floor", x, y } as const
+    const lying = { kind: "floor", x, y, is: "clean", count: 1 } as const
     const both = { ...towelsOf("ann", "bob"), [one]: lying }
     show(still(withTowels(both)), "ann")
     expect(shownIn(scene)).toEqual(expect.arrayContaining([one, two]))
@@ -1941,11 +1916,11 @@ describe("what players judge a room by", () => {
   it("is the linen of a bed in a hand or on a floor in view, unlike each other", () => {
     const { x, y } = at("room-1", 12, 11)
     const linen = {
-      "linen-room-1-1": { kind: "floor", x, y, is: "used" },
-      "linen-room-2-1": { kind: "carried", by: "bob", is: "clean" },
+      "linen-1": { kind: "floor", x, y, is: "used" },
+      "linen-2": { kind: "carried", by: "bob", is: "clean" },
     } as const
     const { scene, show } = sceneOf(game({ ann: room1, bob: room1 }))
-    const [lies, held] = ["linen-room-1-1", "linen-room-2-1"] as const
+    const [lies, held] = ["linen-1", "linen-2"] as const
     const shapeOf = (id: string) => (find(scene, id) as Mesh).geometry
     show(later(still(game({ ann: room1, bob: room1 }, { linen }))), "ann")
     expect(shownIn(scene)).toEqual(expect.arrayContaining([lies, held]))
@@ -1959,6 +1934,25 @@ describe("what players judge a room by", () => {
     expect(shownIn(scene)).not.toContain(held)
     show(still(game({ ann: room1, bob: room1 })), "ann")
     expect(shownIn(scene)).not.toContain(lies)
+  })
+
+  it("is sheets and towels in one hand, the towels on top, each as they are", () => {
+    const { scene, show } = sceneOf(game({ ann: room1, bob: room1 }))
+    const shapes = (["used", "wet", "clean"] as const).map((is) => {
+      const by = { kind: "carried", by: "bob", is } as const
+      const held = {
+        linen: { "linen-1": by },
+        towels: { "towel-1": { ...by, count: 1 } },
+      }
+      show(later(still(game({ ann: room1, bob: room1 }, held))), "ann")
+      expect(spotOf(scene, "towel-1").y).toBeGreaterThan(
+        spotOf(scene, "linen-1").y,
+      )
+      return ["linen-1", "towel-1"].map(
+        (id) => (find(scene, id) as Mesh).geometry,
+      )
+    })
+    expect(new Set(shapes.flat()).size).toBe(6)
   })
 
   it("is the pillow back on its bed, made or not, once it is put back", () => {
@@ -2009,7 +2003,7 @@ describe("what players judge a room by", () => {
       const litter = { ...state.litter, [towels.id]: at }
       const { scene } = sceneOf({ ...state, litter })
       return shownIn(scene).filter((name) =>
-        name.endsWith("towels on the rail"),
+        name.includes(": towels on the rail"),
       )
     }
     const inRoom1 = at("room-1-bathroom", 3, 10)
@@ -2020,6 +2014,11 @@ describe("what players judge a room by", () => {
     const lying = { kind: "floor", x: towels.x, y: towels.y } as const
     expect(onRails(lying, inRoom1)).toEqual([])
     expect(onRails({ kind: "carried", by: "ann" }, inRoom1)).toEqual([])
+    // Those of who has left can be told from clean ones, until they are taken.
+    expect(onRails({ kind: "used" }, inRoom1)).toEqual([
+      "room-1-bathroom: towels on the rail, used",
+    ])
+    expect(onRails({ kind: "inWash" }, inRoom1)).toEqual([])
     expect(onRails(lying, at("room-3-bathroom", 3, 10))).toEqual([
       "room-3-bathroom: towels on the rail",
     ])

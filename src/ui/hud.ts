@@ -11,6 +11,7 @@ import { DIALOGUE, MASTER_BEDROOM } from "@/src/sim/dialogue"
 import { doorTowards, roomsInView, shutDoorBetween } from "@/src/sim/doors"
 import { interactionsOf, type TapTarget } from "@/src/sim/interaction"
 import { jobsIn, type Job } from "@/src/sim/jobs"
+import type { Machine, Shelf } from "@/src/sim/laundry"
 import { litterIn, type TidiedInto } from "@/src/sim/litter"
 import { billOf } from "@/src/sim/checkingOut"
 import { sceneAt, sceneTexts } from "@/src/sim/scene"
@@ -420,7 +421,8 @@ export type Mark =
         | "can"
         | "rail"
         | "phone"
-        | "shelves"
+        | Shelf
+        | Machine
         | TidiedInto
         | Job["type"]
       id: string
@@ -476,6 +478,9 @@ const tapMarkOf = (
       return { kind: tap.into, id: room, area: areaOf(piece) }
     }
     case "hangBack":
+    case "takeUsedTowels":
+    case "hangTowels":
+    case "needsTowels":
       return { kind: "rail", id: room, area: areaOf(here.rail!) }
     case "talk":
     case "hush":
@@ -484,9 +489,24 @@ const tapMarkOf = (
       return { kind: "guest", id: tap.guest }
     case "takeTowel":
     case "returnTowel":
-    case "swapLinen": {
-      const shelves = here.furniture.find(({ kind }) => kind === "linens")!
-      return { kind: "shelves", id: room, area: areaOf(shelves) }
+    case "takeLinen":
+    case "shelveLinen":
+    case "notClean":
+    case "noneClean": {
+      const isTowels = tap.kind === "takeTowel" || tap.kind === "returnTowel"
+      const shelf = "shelf" in tap ? tap.shelf : isTowels ? "towels" : "linens"
+      const piece = here.furniture.find(({ kind }) => kind === shelf)!
+      return { kind: shelf, id: room, area: areaOf(piece) }
+    }
+    case "washLinen":
+    case "swapWash":
+    case "takeWash":
+    case "dryLinen":
+    case "swapDry":
+    case "takeDry": {
+      const { machine } = tap
+      const piece = here.furniture.find(({ kind }) => kind === machine)!
+      return { kind: machine, id: room, area: areaOf(piece) }
     }
     case "pourCoffee":
     case "returnCup": {
@@ -625,9 +645,21 @@ const hintFor = (
     case "greet":
     case "hush":
     case "goToBed":
+    case "takeUsedTowels":
+    case "hangTowels":
+    case "needsTowels":
     case "stripBed":
-    case "swapLinen":
     case "needsLinen":
+    case "washLinen":
+    case "swapWash":
+    case "takeWash":
+    case "dryLinen":
+    case "swapDry":
+    case "takeDry":
+    case "shelveLinen":
+    case "takeLinen":
+    case "notClean":
+    case "noneClean":
       return { kind: tap.kind }
     default:
       return { kind: tap.kind, ...named(tap.room) }

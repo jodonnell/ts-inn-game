@@ -10,7 +10,7 @@ import { lineSteps } from "@/src/sim/talking"
 import { middleOf, roomAt, type Place } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 import { at, DAY, HOUR } from "./saturday"
-import { towelsOf } from "./towelsOf"
+import { aTowel, towelsOf } from "./towelsOf"
 import { asleepSince, awakeSince, outOfBed } from "./tired"
 
 const { steps, tiles } = CONFIG.minds
@@ -60,7 +60,9 @@ const after = (count: number, start: GameState) => {
 const guestOf = ({ guests }: GameState, id: string) =>
   guests.find((guest) => guest.id === id)!
 const lyingAt = ({ x, y }: Place) => ({ kind: "floor", x, y }) as const
-const towelAt = (place: Place) => ({ towels: { "towel-1": lyingAt(place) } })
+const towelAt = (place: Place) => ({
+  towels: { "towel-1": aTowel(lyingAt(place)) },
+})
 /** Whether they mind what lies there, once they have had the time to. */
 const minds = (guest: Guest, change: Partial<GameState>) =>
   guestOf(after(steps + 1, quiet([guest], change)), guest.id).sawLitter === true
@@ -87,7 +89,7 @@ describe("a guest who sees something lying on the floor", () => {
     expect(cost).toBeLessThan(0)
     expect(happinessOf(guestOf(seen, WAITS))).toBe(happinessOf(waits) + cost)
     // More of it, for longer, costs no more.
-    const more = { ...seen, towels: { "towel-2": lyingAt(world.desk) } }
+    const more = { ...seen, towels: { "towel-2": aTowel(lyingAt(world.desk)) } }
     const later = guestOf(after(3 * steps, more), WAITS)
     expect(happinessOf(later)).toBe(happinessOf(waits) + cost)
   })
@@ -183,7 +185,10 @@ describe("a guest who sees something lying on the floor", () => {
 
   it("is each who sees something, in different rooms at once", () => {
     const { x, y } = IN_LOBBY
-    const towels = { "towel-1": lyingAt(HERE), "towel-2": lyingAt({ x, y }) }
+    const towels = {
+      "towel-1": aTowel(lyingAt(HERE)),
+      "towel-2": aTowel(lyingAt({ x, y })),
+    }
     const seen = after(steps, quiet([reads, waits], { towels }))
     expect(seen.guests.map(({ sawLitter }) => sawLitter)).toEqual([true, true])
   })

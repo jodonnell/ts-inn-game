@@ -1,18 +1,18 @@
 import type { Config } from "./config"
 import { bedOf } from "./beds"
 import { nearestInReach } from "./reach"
+import { withTowelsUsed } from "./towels"
 import type { FixtureState, GameState, Linen } from "./state"
 import type { Fixture, Place, Rect, World } from "./world"
 
 /*
- * The linen of a guest who has checked out. Their bed is used then: it can't just be
- * made, but is stripped first, which leaves the used linen in hand. At the shelves of
- * the supply closet that goes for clean linen, with which any stripped bed can be made.
- * So there is always as much linen about as there are stripped beds, and nobody can
- * run out of it. A bed that was only slept in is made as it is.
+ * The sheets of a guest who has checked out. Their bed is used then: it can't just be
+ * made, but is stripped first, which leaves the used sheets in hand. Those go in the
+ * wash: see laundry.ts. Any stripped bed can be made with any clean sheets. So there are
+ * always at least as many about as there are stripped beds, and nobody can run out of
+ * them for good. A bed that was only slept in is made as it is.
  *
- * The room's towels go along: they are `inWash` from when the guest leaves until the bed
- * is made, and then in the hands of who made it, to be hung in the bathroom.
+ * The towels of the room are replaced too, in its bathroom: see towels.ts.
  *
  * Linen is put down and picked up like all else: see litter.ts.
  */
@@ -25,37 +25,30 @@ const USED: FixtureState = { done: false, work: 0, linen: "used" }
 /** One without any linen. */
 const STRIPPED: FixtureState = { done: false, work: 0, linen: "none" }
 
-const towelsIn = ({ rooms }: World, room: string) =>
-  rooms[room].litter.filter(({ kind }) => kind === "towels")
-
 /**
- * The state once a room's last guest is gone for good: their bed is used, and their
- * towels are in a heap on it, unless a player has them in hand. If nobody had made
- * their bed after it was stripped, it still is.
+ * The state once a room's last guest is gone for good: their bed is used, unless nobody
+ * had made it after it was stripped, and so are their towels.
  */
-export const withLinenUsed = <T extends Fixtures & Pick<GameState, "litter">>(
+export const withLinenUsed = <
+  T extends Fixtures & Pick<GameState, "litter" | "laundry">,
+>(
   world: World,
   state: T,
   room: string,
 ): T => {
-  const { fixtures, litter } = state
+  const { fixtures } = state
   const bed = bedOf(world, room)
-  if (!bed || fixtures[bed.id].linen === "none") return state
-  const used = towelsIn(world, room)
-    .filter(({ id }) => litter[id].kind !== "carried")
-    .map(({ id }) => [id, { kind: "inWash" }] as const)
+  if (!bed) return state
+  const isBare = fixtures[bed.id].linen === "none"
   return {
-    ...state,
-    fixtures: { ...fixtures, [bed.id]: USED },
-    litter: { ...litter, ...Object.fromEntries(used) },
+    ...withTowelsUsed(world, state, room),
+    fixtures: isBare ? fixtures : { ...fixtures, [bed.id]: USED },
   }
 }
 
-/** What a tap with empty hands does at a used bed. */
+/** What a tap without any sheets in hand does at a used bed. */
 export type StripTap = Readonly<{ kind: "stripBed"; room: string; bed: string }>
-/** What one with used linen in hand does at the shelves of the closet. */
-export type SwapTap = Readonly<{ kind: "swapLinen"; id: string }>
-/** What one does with it at a stripped bed: nothing. */
+/** What one with used or wet linen in hand does at a stripped bed: nothing. */
 export type NeedsTap = Readonly<{ kind: "needsLinen"; bed: string }>
 
 /** The beds of a room whose linen is like this. */
@@ -83,7 +76,7 @@ export const toStripIn = (
   }))
 
 /** The linen a player has in hand, if any, with its id. */
-const linenOf = (
+export const linenOf = (
   { linen }: Linens,
   playerId: string,
 ): readonly [string, Linen] | undefined =>
@@ -106,54 +99,42 @@ export const isToMake = (
   hasSheets(state, id) &&
   nearestInReach(place, strippedIn(world, state, room), config) !== undefined
 
-/** The places of a room that are for this linen in hand, with what a tap there does. */
-export const placesForLinen = (
-  world: World,
-  state: Fixtures & Linens,
-  id: string,
-  room: string,
-): (Rect & Readonly<{ tap: SwapTap | NeedsTap }>)[] => {
-  if (state.linen[id].is !== "used") return []
-  return [
-    ...world.rooms[room].furniture
-      .filter(({ kind }) => kind === "linens")
-      .map((shelves) => ({
-        ...shelves,
-        tap: { kind: "swapLinen", id } as const,
-      })),
-    ...strippedIn(world, state, room).map((bed) => ({
-      ...bed,
-      tap: { kind: "needsLinen", bed: bed.id } as const,
-    })),
-  ]
-}
+/** The id of each bit of linen that can be about: one for all the sheets of the inn. */
+export const linenIdsOf = (
+  { guestRooms }: World,
+  { linen }: Config,
+): readonly string[] =>
+  Array.from(
+    { length: Object.keys(guestRooms).length + linen.spares },
+    (_, i) => `linen-${i + 1}`,
+  )
 
-/** The id of the linen that a room's bed is stripped of in a step. */
-export const linenIdOf = (room: string, step: number) => `linen-${room}-${step}`
+/** The first of them that is free. */
+export const nextLinenId = (
+  world: World,
+  { linen }: Linens,
+  config: Config,
+): string | undefined =>
+  linenIdsOf(world, config).find((id) => !Object.hasOwn(linen, id))
 
 /**
- * The state after a player's tap for linen or with it in this step. It changes nothing
- * if someone settled before them has stripped the bed.
+ * The state after a player has stripped a bed: its sheets are in hand. It changes nothing
+ * if someone settled before them has.
  */
-export const tapLinen = <T extends Fixtures & Linens>(
+export const stripBed = <T extends Fixtures & Linens>(
+  world: World,
   state: T,
-  tap: StripTap | SwapTap,
+  { bed }: StripTap,
   playerId: string,
-  step: number,
+  config: Config,
 ): T => {
   const { fixtures, linen } = state
-  const carried = { kind: "carried", by: playerId } as const
-  if (tap.kind === "swapLinen")
-    return {
-      ...state,
-      linen: { ...linen, [tap.id]: { ...carried, is: "clean" } },
-    }
-  if (fixtures[tap.bed].linen !== "used") return state
-  const id = linenIdOf(tap.room, step)
+  const id = nextLinenId(world, state, config)
+  if (fixtures[bed].linen !== "used" || id === undefined) return state
   return {
     ...state,
-    fixtures: { ...fixtures, [tap.bed]: STRIPPED },
-    linen: { ...linen, [id]: { ...carried, is: "used" } },
+    fixtures: { ...fixtures, [bed]: STRIPPED },
+    linen: { ...linen, [id]: { kind: "carried", by: playerId, is: "used" } },
   }
 }
 
@@ -162,10 +143,9 @@ export type Worked = Readonly<{ by: string; job: string }>
 
 /**
  * The state after a step that made some beds. Each that was stripped has used up the
- * linen of one of those who made it, who then has the room's fresh towels in hand, if
- * it lacks them: they came with the clean linen, and are hung up like any others.
+ * sheets of one of those who made it.
  */
-export const withBedsMade = <T extends Linens & Pick<GameState, "litter">>(
+export const withBedsMade = <T extends Linens>(
   world: World,
   state: T,
   before: GameState["fixtures"],
@@ -173,28 +153,18 @@ export const withBedsMade = <T extends Linens & Pick<GameState, "litter">>(
   worked: readonly Worked[],
 ): T =>
   Object.keys(world.rooms)
-    .flatMap((room) =>
-      strippedIn(world, { fixtures: before }, room).map(({ id }) => ({
-        ...{ room, id },
-      })),
-    )
+    .flatMap((room) => strippedIn(world, { fixtures: before }, room))
     .filter(({ id }) => after[id].done)
-    .reduce((current, { room, id }) => {
+    .reduce((current, { id }) => {
       const maker = worked.find(
         ({ by, job }) => job === id && hasSheets(current, by),
       )
-      if (!maker) return current
-      const [used] = linenOf(current, maker.by)!
-      const fresh = towelsIn(world, room)
-        .filter((towels) => current.litter[towels.id].kind === "inWash")
-        .map(
-          (towels) => [towels.id, { kind: "carried", by: maker.by }] as const,
-        )
+      const [used] = (maker && linenOf(current, maker.by)) ?? []
+      if (used === undefined) return current
       return {
         ...current,
         linen: Object.fromEntries(
           Object.entries(current.linen).filter(([each]) => each !== used),
         ),
-        litter: { ...current.litter, ...Object.fromEntries(fresh) },
       }
     }, state)

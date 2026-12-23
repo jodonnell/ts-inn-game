@@ -9,8 +9,9 @@ import type { Wrong } from "@/src/sim/state"
 import type { Reason } from "@/src/sim/stays"
 import type { Carried, Forgotten, Lying, Rubbish } from "@/src/sim/litter"
 import type { CupTap } from "@/src/sim/cups"
-import type { NeedsTap, StripTap, SwapTap } from "@/src/sim/linen"
-import type { TowelTap } from "@/src/sim/towels"
+import type { LaundryTap } from "@/src/sim/laundry"
+import type { NeedsTap, StripTap } from "@/src/sim/linen"
+import type { NeedsTowelsTap, TowelTap } from "@/src/sim/towels"
 import type { SaveProblem } from "@/src/save/format"
 import type { BringInProblem } from "@/src/session/menu"
 import type { RoomProblem } from "@/src/session/room"
@@ -39,8 +40,9 @@ export type TapHint =
         | TowelTap["kind"]
         | CupTap["kind"]
         | StripTap["kind"]
-        | SwapTap["kind"]
+        | LaundryTap["kind"]
         | NeedsTap["kind"]
+        | NeedsTowelsTap["kind"]
     }>
   | Readonly<{
       kind: AboutRoom
@@ -49,7 +51,7 @@ export type TapHint =
       isMaster: boolean
     }>
   | Readonly<{ kind: "pickUp"; thing: Lying["kind"] }>
-  | Readonly<{ kind: "putDown"; thing: Carried }>
+  | Readonly<{ kind: "putDown"; thing: Carried | "linenAndTowels" }>
   | Readonly<{ kind: "putBack"; thing: "pillow" }>
   | Readonly<{ kind: "tidyAway"; thing: Forgotten }>
   | Readonly<{ kind: "throwAway"; thing: Rubbish }>
@@ -274,7 +276,7 @@ type Language = Readonly<{
   /** What a tap would do with something on the floor. */
   pickUp: Texts<Lying["kind"]>
   /** And with something in hand, with nothing else to act on. */
-  putDown: Texts<Carried>
+  putDown: Texts<Carried | "linenAndTowels">
   /** And with it in hand where it belongs. */
   putBack: Texts<"pillow">
   /** The same with something that a guest forgot. */
@@ -649,8 +651,20 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       giveCoffee: "Hand over the coffee",
       leaveCoffee: "Leave the coffee by the bed",
       stripBed: "Strip the bed",
-      swapLinen: "Swap it for clean linen",
-      needsLinen: "It needs clean linen from the supply closet",
+      washLinen: "Put it in the washer",
+      swapWash: "Swap it for the washed laundry",
+      takeWash: "Take the wet laundry out of the washer",
+      dryLinen: "Put it in the dryer",
+      swapDry: "Swap it for the dry laundry",
+      takeDry: "Take the clean laundry out of the dryer",
+      shelveLinen: "Put the clean sheets back",
+      takeLinen: "Take clean sheets",
+      notClean: "It has to be washed and dried first",
+      noneClean: "There are no clean ones left",
+      needsLinen: "It needs clean sheets from the supply closet",
+      takeUsedTowels: "Take the used towels",
+      hangTowels: "Hang up clean towels",
+      needsTowels: "It needs clean towels from the supply closet",
     },
     tapMaster: {
       giveKey: "Give the Room {{room}} key, for the master bedroom",
@@ -679,8 +693,11 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       towel: "Pick up the towel",
       cup: "Pick up the cup of coffee",
       emptyCup: "Pick up the empty cup",
-      usedLinen: "Pick up the used linen",
-      cleanLinen: "Pick up the clean linen",
+      usedLinen: "Pick up the used sheets",
+      wetLinen: "Pick up the wet sheets",
+      cleanLinen: "Pick up the clean sheets",
+      usedTowels: "Pick up the used towels",
+      wetTowels: "Pick up the wet towels",
     },
     putDown: {
       towels: "Put down the towels",
@@ -700,8 +717,12 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       towel: "Put down the towel",
       cup: "Put down the cup of coffee",
       emptyCup: "Put down the empty cup",
-      usedLinen: "Put down the used linen",
-      cleanLinen: "Put down the clean linen",
+      usedLinen: "Put down the used sheets",
+      wetLinen: "Put down the wet sheets",
+      cleanLinen: "Put down the clean sheets",
+      usedTowels: "Put down the used towels",
+      wetTowels: "Put down the wet towels",
+      linenAndTowels: "Put down the sheets and towels",
     },
     putBack: { pillow: "Put the pillow back" },
     tidyAway: {
@@ -810,7 +831,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       work: "Clean and fix",
       cleanRoom: "Cleaning a room",
       cleaning:
-        "Pick things up with E and carry them where they go: the pillow back on the bed, the towels on the rail in the bathroom, a lost shoe or sock in the wardrobe, a book or cards on the desk, rubbish in the room's bin. A room is only clean once its bin is empty too: its bag goes out of the front door, to the big bin on the street. The trash can in the supply closet holds 8 bags, and they come out of it as one big bag. The place for what you have in your hands glows, or else the door towards it. Anything left on the floor where a guest sees it costs a star.",
+        "Pick things up with E and carry them where they go: the pillow back on the bed, the towels on the rail in the bathroom, a lost shoe or sock in the wardrobe, a book or cards on the desk, rubbish in the room's bin. A room is only clean once its bin is empty too: its bag goes out of the front door, to the big bin on the street. The trash can in the supply closet holds 8 bags, and they come out of it as one big bag. When a guest has checked out, replace the sheets and the towels, which you can carry together: strip the bed, take the used towels off the rail in the bathroom, and put both in the washer in the supply closet, then in the dryer, then back on the shelves. Make the bed with clean sheets from there, and hang up clean towels. The place for what you have in your hands glows, or else the door towards it. Anything left on the floor where a guest sees it costs a star.",
       yourName: "Your name",
       optional: "optional",
       host: "Host a game",
@@ -1270,8 +1291,20 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       giveCoffee: "Entregar el café",
       leaveCoffee: "Dejar el café junto a la cama",
       stripBed: "Deshacer la cama",
-      swapLinen: "Cambiarla por ropa blanca limpia",
-      needsLinen: "Hace falta ropa blanca limpia del almacén",
+      washLinen: "Meterla en la lavadora",
+      swapWash: "Cambiarla por la ropa lavada",
+      takeWash: "Sacar la ropa mojada de la lavadora",
+      dryLinen: "Meterla en la secadora",
+      swapDry: "Cambiarla por la ropa seca",
+      takeDry: "Sacar la ropa limpia de la secadora",
+      shelveLinen: "Devolver las sábanas limpias a su sitio",
+      takeLinen: "Tomar sábanas limpias",
+      notClean: "Antes hay que lavarla y secarla",
+      noneClean: "No queda nada limpio",
+      needsLinen: "Hacen falta sábanas limpias del almacén",
+      takeUsedTowels: "Tomar las toallas usadas",
+      hangTowels: "Colgar toallas limpias",
+      needsTowels: "Hacen falta toallas limpias del almacén",
     },
     tapMaster: {
       giveKey: "Dar la llave de la habitación {{room}}, la principal",
@@ -1300,8 +1333,11 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       towel: "Recoger la toalla",
       cup: "Recoger la taza de café",
       emptyCup: "Recoger la taza vacía",
-      usedLinen: "Recoger la ropa blanca usada",
-      cleanLinen: "Recoger la ropa blanca limpia",
+      usedLinen: "Recoger las sábanas usadas",
+      wetLinen: "Recoger las sábanas mojadas",
+      cleanLinen: "Recoger las sábanas limpias",
+      usedTowels: "Recoger las toallas usadas",
+      wetTowels: "Recoger las toallas mojadas",
     },
     putDown: {
       towels: "Dejar las toallas",
@@ -1321,8 +1357,12 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       towel: "Dejar la toalla",
       cup: "Dejar la taza de café",
       emptyCup: "Dejar la taza vacía",
-      usedLinen: "Dejar la ropa blanca usada",
-      cleanLinen: "Dejar la ropa blanca limpia",
+      usedLinen: "Dejar las sábanas usadas",
+      wetLinen: "Dejar las sábanas mojadas",
+      cleanLinen: "Dejar las sábanas limpias",
+      usedTowels: "Dejar las toallas usadas",
+      wetTowels: "Dejar las toallas mojadas",
+      linenAndTowels: "Dejar las sábanas y las toallas",
     },
     putBack: { pillow: "Devolver la almohada a la cama" },
     tidyAway: {
@@ -1431,7 +1471,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       work: "Limpiar y arreglar",
       cleanRoom: "Limpiar una habitación",
       cleaning:
-        "Con E recoges las cosas y las llevas a su sitio: la almohada a la cama, las toallas al toallero del baño, un zapato o un calcetín al armario, un libro o unas cartas al escritorio, la basura a la papelera de la habitación. Una habitación solo está limpia si su papelera también está vacía: la bolsa sale por la puerta de la calle, al contenedor. En el cubo de basura del cuarto de suministros caben 8 bolsas, y salen de él como una sola, grande. El sitio de lo que llevas en las manos brilla, o si no la puerta que lleva allí. Cualquier cosa que un huésped vea tirada por el suelo cuesta una estrella.",
+        "Con E recoges las cosas y las llevas a su sitio: la almohada a la cama, las toallas al toallero del baño, un zapato o un calcetín al armario, un libro o unas cartas al escritorio, la basura a la papelera de la habitación. Una habitación solo está limpia si su papelera también está vacía: la bolsa sale por la puerta de la calle, al contenedor. En el cubo de basura del cuarto de suministros caben 8 bolsas, y salen de él como una sola, grande. Cuando un huésped se ha ido, cambia las sábanas y las toallas, que puedes llevar juntas: deshaz la cama, toma las toallas usadas del toallero del baño y mete todo en la lavadora del cuarto de suministros, luego en la secadora y luego en los estantes. Haz la cama con sábanas limpias de allí y cuelga toallas limpias. El sitio de lo que llevas en las manos brilla, o si no la puerta que lleva allí. Cualquier cosa que un huésped vea tirada por el suelo cuesta una estrella.",
       yourName: "Tu nombre",
       optional: "opcional",
       host: "Crear una partida",

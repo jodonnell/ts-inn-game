@@ -73,45 +73,43 @@ const pile = (
     ),
   )
 
-/**
- * Towels on the lowest shelf, sheets folded flat on the next, pillows on the
- * one over that, and blankets on the top.
- */
+/** Shelves of sheets, folded flat, with pillows over them, and blankets on the top. */
 export const linens = (area: Area): BufferGeometry[] => {
   const z = area.z + 0.08
   const { white, cream, blue, sage, rose, pale } = LINEN
-  const towels = [
-    [white, white, white, blue],
-    [cream, cream, sage, sage],
-    [white, rose, rose, white],
-    [blue, blue, white, white],
-  ]
-  const sheets = [
-    [white, white, pale, pale, white],
-    [cream, white, white, cream, white],
-    [pale, white, white, white, pale],
-  ]
-  const blankets = [
-    [sage, cream],
-    [rose, blue],
-  ]
   const along = (count: number) => placesAlong(area, count)
   return [
     ...frame(area),
-    ...along(towels.length).flatMap((place, i) =>
-      pile(place, z, SHELVES[0], towels[i], 0.085),
-    ),
-    ...along(sheets.length).flatMap((place, i) =>
-      pile(place, z, SHELVES[1], sheets[i], 0.055),
+    ...[SHELVES[0], SHELVES[1]].flatMap((bottom, shelf) =>
+      along(2).flatMap((place, i) =>
+        pile(
+          ...([place, z, bottom] as const),
+          (shelf + i) % 2 ? [white, pale, white] : [pale, white, cream],
+          0.055,
+        ),
+      ),
     ),
     // Plump, two to a place
-    ...along(3).flatMap((place) =>
+    ...along(2).flatMap((place) =>
       pile(place, z, SHELVES[2], [white, white], 0.14, {
         ...{ depth: 0.3, edge: 0.05 },
       }),
     ),
-    ...along(blankets.length).flatMap((place, i) =>
-      pile(place, z, SHELVES[3], blankets[i], 0.11),
+    ...along(2).flatMap((place, i) =>
+      pile(place, z, SHELVES[3], i ? [rose, blue] : [sage, cream], 0.11),
+    ),
+  ]
+}
+
+/** Shelves of towels, beside them. */
+export const towelShelves = (area: Area): BufferGeometry[] => {
+  const { white, blue } = LINEN
+  return [
+    ...frame(area),
+    ...SHELVES.slice(0, 3).flatMap((bottom) =>
+      placesAlong(area, 2).flatMap((place) =>
+        pile(place, area.z + 0.08, bottom, [white, blue, white], 0.085),
+      ),
     ),
   ]
 }

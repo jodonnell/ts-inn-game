@@ -314,8 +314,17 @@ export type Config = Readonly<{
     /** One in so many says something nice of it. */
     oneInPraises: number
   }>
-  /** The linen of a bed as it lies on a floor: see linen.ts. */
-  linen: Readonly<{ size: Readonly<{ width: number; height: number }> }>
+  /** The linen of beds: see linen.ts and laundry.ts. */
+  linen: Readonly<{
+    /** How wide and deep it is as it lies on a floor. */
+    size: Readonly<{ width: number; height: number }>
+    /** How many sheets and towels there are at first besides those in the rooms. */
+    spares: number
+    /** For how many minutes the washer runs, */
+    washes: number
+    /** and the dryer. */
+    dries: number
+  }>
   /** What a party leaves of somebody: see hangovers.ts. */
   hangover: Readonly<{
     /** How far they walk in a step, in place of `guestSpeed`. */
@@ -842,8 +851,12 @@ export const CONFIG: Config = {
     heard: { allTiles: 10, noneTiles: 120, throughDoor: 0.7 },
   },
   // 20 by 14 px
-  linen: { size: { width: 2400, height: 1800 } },
-  towel: { mostOut: 6, size: { width: 2000, height: 1400 } },
+  // 24 by 18 px. Two hours are 75 seconds.
+  linen: {
+    ...{ size: { width: 2400, height: 1800 }, spares: 2 },
+    ...{ washes: 120, dries: 60 },
+  },
+  towel: { mostOut: 8, size: { width: 2000, height: 1400 } },
   // 4 seconds
   toilet: { workSteps: 80 },
   // A bit less than two minutes of play, and 3 seconds

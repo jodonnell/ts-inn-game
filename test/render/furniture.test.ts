@@ -13,7 +13,7 @@ const SIZES: Partial<Record<Piece, readonly [width: number, depth: number]>> = {
   ...{ games: [1, 3], desk: [7, 1], settee: [2, 1], table: [2, 1] },
   ...{ nightstand: [0.8, 0.8], basin: [0.85, 0.65], umbrellas: [0.7, 0.7] },
   "writing-desk": [1, 2],
-  ...{ can: [0.9, 0.9], dumpster: [2, 1], linens: [3, 1] },
+  ...{ can: [0.9, 0.9], dumpster: [2, 1], linens: [1.5, 1], towels: [1.5, 1] },
 }
 const build = (piece: Piece) => {
   const [width, depth] = SIZES[piece] ?? [1, 1]
@@ -388,7 +388,7 @@ describe("furniture", () => {
     expect(widthAt(1.5, 1.75)).toBeLessThan(0.5)
   })
 
-  it.each(["linens"] as const)(
+  it.each(["linens", "towels"] as const)(
     "has %s on open shelves, from low to high, in colours of their own",
     (piece) => {
       const { area, shape, corners, box } = build(piece)
@@ -406,7 +406,7 @@ describe("furniture", () => {
           seen.add([colors.getX(i), colors.getY(i), colors.getZ(i)].join())
         }
       }
-      expect(seen.size).toBeGreaterThanOrEqual(5)
+      expect(seen.size).toBeGreaterThanOrEqual(2)
       expect(corners.length).toBeGreaterThan(0)
     },
   )

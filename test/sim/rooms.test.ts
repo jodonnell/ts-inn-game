@@ -692,10 +692,10 @@ describe("the supply closet", () => {
     expect(closet.bin).toBeUndefined()
   })
 
-  it("has shelves of linens, a washer and a dryer against its back wall", () => {
+  it("has shelves of linens and of towels, a washer and a dryer against its back wall", () => {
     const pieces = closet.furniture.filter(({ kind }) => kind !== "can")
     expect(pieces.map(({ kind }) => kind).sort()).toEqual([
-      ...["dryer", "linens", "washer"],
+      ...["dryer", "linens", "towels", "washer"],
     ])
     for (const { y } of pieces) expect(y).toBe(closet.floors[0].y)
     // Each is in reach of somewhere one can stand.
@@ -755,11 +755,11 @@ describe("the supply closet", () => {
   it("has the can where one walks up to it, never in reach together with a shelf of towels or the door", () => {
     const places = placesIn()
     const can = closet.can!
-    const linens = closet.furniture.find(({ kind }) => kind === "linens")!
+    const towels = closet.furniture.find(({ kind }) => kind === "towels")!
     const byCan = places.filter((at) => isInReach(at, can, CONFIG))
     // From where they walk straight up to it, and more
     expect(byCan.length).toBeGreaterThan(10)
-    for (const thing of [linens, closet.doors[0]]) {
+    for (const thing of [towels, closet.doors[0]]) {
       expect(places.some((at) => isInReach(at, thing, CONFIG))).toBe(true)
       expect(byCan.filter((at) => isInReach(at, thing, CONFIG))).toEqual([])
     }

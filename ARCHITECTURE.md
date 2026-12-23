@@ -157,8 +157,9 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   change nothing else that is drawn.
   What they want is a towel (`towels.ts`). Any player takes one from the shelves of the supply closet, and gives it to
   them in their room, or lays it on their bed, also while they sleep or are out. The state keeps the towels that are out
-  of the closet, a few at most, in hand or on a floor, as it keeps bags. One that goes to the guest or back to the
-  shelves is gone. Who comes in with it doesn't disturb them. If it takes
+  of the closet, a few at most, in hand or on a floor, as it keeps bags. They are from the same stock as those of the
+  beds. One that goes to the guest is `lent` to their room, and is among its used ones. Nobody asks for
+  one while there is none to bring. Who comes in with it doesn't disturb them. If it takes
   longer than two hours or never comes, that costs them happiness once (`lateTowel`). A card with a towel hangs on
   their door for as long as they want it, in place of the one not to disturb. Another asks to make up the room while
   they are out, or while nobody has it, until that is done. `doorCards.ts` in `src/render/` picks the one that hangs there.
@@ -197,12 +198,16 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   A guest who has anything lying near them for 2 seconds, in the same room, says so and is less happy, once a stay
   (`minding.ts`). What is in the street doesn't count. In their own room and its bathroom, nor do the things that belong
   there, or anything at all before they have settled in, which they complain of instead.
-- **Linen** is changed once a room's last guest has gone down to check out (`linen.ts`). Their bed is `used`, and E
-  strips it, which leaves the used linen in hand. E at the shelves of the supply closet swaps that for clean linen, with
-  which any stripped bed can be made. So there is always as much linen about as there are stripped beds. The room's
-  towels are `inWash` from when its guest goes until the bed is made: who has made it has them in hand then, fresh, and
-  hangs them on the rail like any others. A bed that was only slept in, by a guest who is out, is made with the linen
-  that it has.
+- **Sheets and towels** of a room are replaced once its last guest has gone down to check out. Their bed is `used`
+  (`linen.ts`), and E strips it. Their towels hang `used` on the rail in the bathroom (`towels.ts`), and E takes them
+  off, which leaves them `inWash`. One can have both sheets and towels in hand, and nothing else with them. Clean ones
+  come from two shelves in the supply closet, `linens` and `towels`: the sheets make any stripped bed, and the towels go
+  on any empty rail. A bed that was only slept in, by a guest who is out, is made with the sheets that it has.
+- **The laundry** (`laundry.ts`) is a washer, which runs for two hours, and a dryer, for one. E puts all in hand that is
+  used in the washer, and all that is wet in the dryer. A machine keeps it until someone takes it out, or swaps it for
+  what they hold. While it runs, what is for it can be put down before it. The state has how many sheets and towels are
+  on the shelves (`laundry`), two of each to begin with besides those in the rooms. All others are in a room, in a
+  machine, in hand or on a floor, so there are always enough for every bed and rail.
 - **Conversations** are lines and choices by id in `dialogue.ts`. The words are in `src/ui/words.ts`.
 
 ## Two players: `src/net/` and `src/session/`
@@ -229,7 +234,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   If a room has changed, whoever can't stand where they were is put on its nearest spot where they can, and mud
   no longer in its room, or under furniture, is dropped. Nothing else is moved.
 - What is put away is left out of a save, which keeps save codes short: what a save doesn't have is where it belongs.
-  So are bags and towels while there are none about, shut doors, empty bins, the big can while it is empty, keys with the guest of their room or on
+  So are bags and towels while there are none about, the laundry while it is as at first, shut doors, empty bins, the big can while it is empty, keys with the guest of their room or on
   the rack, and what is as usual for guests, mud and fixtures (`USUAL_GUEST` and so on). Guests, mud and payments are
   rows of values there, without the names of their fields: a guest's (`GUEST_ROW`) has all else and the meters at its
   end, and one of mud is counted from the one before. A code stays under the 2000 characters that a chat app takes,
