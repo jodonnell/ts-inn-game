@@ -167,8 +167,9 @@ test.describe("with a friend", () => {
     await press(ana, "Ready")
     for (const page of [ana, bo]) await hasStarted(page)
     expect((await getState(bo)).playFrom).toBeNull()
-    await ana.keyboard.press("e")
     await expect(async () => {
+      // Each time, as the start screen may still be there to take the first.
+      await ana.keyboard.press("e")
       await letRun([ana, bo], 3)
       const soon = { timeout: 100 }
       await expect(ana.getByText("Waiting for Bo")).toBeVisible(soon)
@@ -292,9 +293,10 @@ test.describe("with a friend", () => {
     await press(bo, "Ready")
     await press(ana, "Ready")
     for (const page of [ana, bo]) await hasStarted(page)
-    await bo.keyboard.press("e")
     const words = ana.getByText(/^W{20} wants to skip/)
     await expect(async () => {
+      // Each time, as the start screen may still be there to take the first.
+      await bo.keyboard.press("e")
       await letRun([ana, bo], 3)
       await expect(words).toBeVisible({ timeout: 100 })
     }).toPass({ timeout: 15_000 })
