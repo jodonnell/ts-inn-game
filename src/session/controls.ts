@@ -7,8 +7,8 @@ import { isPage, type Asked } from "@/src/sim/report"
  * `answerDown` move the marked answer while there are answers, and walk
  * otherwise. `pick1` to `pick4` pick the answer of that number, and
  * `rightWithYou` says "I'll be right with you" instead. `menu` opens and closes
- * the menu over the game, and `back` leaves a menu or a page as Escape does: see
- * `watchPresses`. `fastForward` is for trying things out, and nothing that the
+ * the menu over the game, `back` leaves a menu or a page as Escape does, and
+ * `zoomIn`, `zoomOut` and `zoomUsual` are for `zoom.ts`: see `watchPresses`. `fastForward` is for trying things out, and nothing that the
  * player does in the game.
  */
 export type Action =
@@ -27,6 +27,9 @@ export type Action =
   | "rightWithYou"
   | "menu"
   | "back"
+  | "zoomIn"
+  | "zoomOut"
+  | "zoomUsual"
   | "fastForward"
 
 const PICKS: readonly Action[] = ["pick1", "pick2", "pick3", "pick4"]

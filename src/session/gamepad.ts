@@ -4,6 +4,10 @@ const BUTTONS = new Map<number, readonly Action[]>([
   [0, ["interact"]],
   // B goes back in a menu, and is for a guest otherwise.
   [1, ["rightWithYou", "back"]],
+  // The bumpers, and the right stick pressed.
+  [4, ["zoomOut"]],
+  [5, ["zoomIn"]],
+  [11, ["zoomUsual"]],
   // The right trigger.
   [7, ["run"]],
   // Start.
