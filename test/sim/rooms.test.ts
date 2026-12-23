@@ -1575,10 +1575,13 @@ describe("a new game's guest rooms", () => {
       )
       const lying = things.filter(({ id }) => litter[id].kind === "floor")
       expect(lying.map(({ kind }) => kind)).toEqual(
-        map === "room-5" ? ["towels", "pillow", "bottle", "tray"] : [],
+        map === "room-5" ? expect.arrayContaining(["towels", "pillow"]) : [],
       )
-      for (const { id, x, y } of lying)
-        expect(litter[id], id).toEqual({ kind: "floor", x, y })
+      for (const { id, x, y, landsAt = [] } of lying)
+        expect(
+          [{ x, y }, ...landsAt].map((at) => ({ kind: "floor", ...at })),
+          id,
+        ).toContainEqual(litter[id])
     }
   })
 

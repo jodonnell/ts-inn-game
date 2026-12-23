@@ -6,7 +6,7 @@ import type { PromiseId } from "@/src/sim/dialogue"
 import { wrongIn } from "@/src/sim/faults"
 import { NO_INPUT } from "@/src/sim/input"
 import { isDripping } from "@/src/sim/leaks"
-import { carriedBy, outOfPlaceIn } from "@/src/sim/litter"
+import { carriedBy, litterIn, outOfPlaceIn } from "@/src/sim/litter"
 import { innWorld } from "@/src/sim/rooms"
 import { middleOf, roomAt, type Point, type Rect } from "@/src/sim/world"
 import { createGame, type GameState } from "@/src/sim/state"
@@ -76,6 +76,28 @@ describe("the inn as a game starts", () => {
       (room) => start.keys[room] === "rack",
     )
     expect(hung).toEqual([LAST])
+  })
+
+  it("has other things on the floor of the last room in every game, but as many", () => {
+    const lyingIn = (seed: number) => {
+      const state = createGame(innWorld, { seed, players: ["ann"] })
+      expect(createGame(innWorld, { seed, players: ["ann"] })).toEqual(state)
+      const lying = litterIn(innWorld, state, LAST)
+      lying.forEach((one, i) => {
+        for (const other of lying.slice(i + 1))
+          expect(isOverlapping(one, other), `${one.id}, ${other.id}`).toBe(
+            false,
+          )
+      })
+      return lying.map(({ kind }) => kind)
+    }
+    const games = Array.from({ length: 40 }, (_, seed) => lyingIn(seed))
+    for (const kinds of games) {
+      expect(kinds.length).toBe(4)
+      expect(kinds.slice(0, 2)).toEqual(["towels", "pillow"])
+    }
+    const seen = new Set(games.flat())
+    expect(seen).toEqual(new Set(rooms[LAST].litter.map(({ kind }) => kind)))
   })
 
   it("has only the last room left to clean", () => {

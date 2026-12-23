@@ -53,10 +53,12 @@ type Options = Readonly<{
   players?: readonly string[]
   rooms?: readonly string[]
   lasts?: number
+  /** Counted from 0. */
+  day?: number
 }>
 
 /**
- * Just before 9 AM of the first day, with the guests of some rooms about to go
+ * Just before 9 AM of the first day, or another, with the guests of some rooms about to go
  * out and all others gone, and nothing to do in the inn.
  */
 const beforeOuting = ({
@@ -64,18 +66,21 @@ const beforeOuting = ({
   players = ["ann"],
   rooms = [FRONT],
   lasts = 2 * HOUR,
+  day = 0,
 }: Options = {}): GameState => {
   const game = createGame(world, { seed, players })
+  const midnight = day * DAY
   const guests = game.guests
     .filter(({ room }) => room !== null && rooms.includes(room))
     .map((guest): Guest => ({
       ...outOfBed(onlyResting(guest)),
       doing: "reading",
-      busyUntil: DAY,
-      ...awakeSince(8 * HOUR),
-      restless: { ...atEase.restless, at: 8 * HOUR },
-      decided: 0,
-      outing: { at: 9 * HOUR, lasts },
+      busyUntil: midnight + DAY,
+      ...awakeSince(midnight + 8 * HOUR),
+      restless: { ...atEase.restless, at: midnight + 8 * HOUR },
+      decided: day,
+      outing: { at: midnight + 9 * HOUR, lasts },
+      ...(day > 0 && { checksOut: day + 1, alarm: midnight + 2 * DAY }),
     }))
   const isThere = (id: string) => guests.some((guest) => guest.id === id)
   const state: GameState = {
@@ -90,7 +95,7 @@ const beforeOuting = ({
       Object.keys(game.leaks).map((room) => [room, "fixed"]),
     ),
   }
-  return at(state, 9 * HOUR - 1)
+  return at(state, midnight + 9 * HOUR - 1)
 }
 
 const isOut =
@@ -185,6 +190,27 @@ describe("what a guest who goes out leaves on the floor", () => {
       landsAt.map(({ x, y }) => `${x}, ${y}`),
     )
     expect(all).toEqual(new Set(places))
+  })
+
+  it("is more from the second day on, as there is more time for it", () => {
+    const { firstDay, later } = CONFIG.makingUp.othersLeft
+    const countsOn = (day: number) =>
+      Array.from({ length: 20 }, (_, seed) => {
+        const start = beforeOuting({ seed, day })
+        const latest = day * DAY + 13 * HOUR
+        const left = until(world, start, isOut(FRONT), { latest }).at(-1)!
+        // Besides the towels
+        return kindsOut(left, FRONT).length - 1
+      })
+    for (const [day, { from, to }] of [
+      [0, firstDay],
+      [1, later],
+      [2, later],
+    ] as const)
+      expect(new Set(countsOn(day)), `day ${day}`).toEqual(
+        new Set(Array.from({ length: to - from }, (_, i) => from + i)),
+      )
+    expect(later.from).toBeGreaterThan(firstDay.from)
   })
 
   it("lies apart, however much of it there is", () => {

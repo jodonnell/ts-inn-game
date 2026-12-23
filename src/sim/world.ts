@@ -265,6 +265,8 @@ export type RoomPlan = Readonly<{
   frontDoor?: Rect
   fixtures: readonly FixturePlan[]
   litter?: readonly Litter[]
+  /** How many more of it lie on the floor as a game starts, drawn by its seed. */
+  strewn?: number
   bin?: Bin
   /**
    * The big bin that bags of rubbish are thrown in, for good. It is listed among
@@ -365,6 +367,7 @@ export type RoomMap = Rect &
     frontDoor?: Rect
     fixtures: readonly Fixture[]
     litter: readonly Litter[]
+    strewn?: number
     bin?: Bin
     dumpster?: Rect
     rail?: Rect
@@ -570,6 +573,7 @@ const buildRoom = (plan: RoomPlan, config: Config): RoomMap => {
       move(buildFixture(fixture, config)),
     ),
     litter: (plan.litter ?? []).map(lying),
+    ...(plan.strewn && { strewn: plan.strewn }),
     ...(bin && { bin }),
     ...(dumpster && { dumpster }),
     ...(rail && { rail }),

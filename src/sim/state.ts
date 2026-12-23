@@ -12,6 +12,7 @@ import { arrivalsFor } from "./arrivals"
 import { openingOf } from "./opening"
 import { seedRandom } from "./random"
 import type { Reason } from "./stays"
+import { strewSome } from "./strewing"
 import type { Place, Rect, World } from "./world"
 
 export type Player = Readonly<{
@@ -699,7 +700,7 @@ export const createGame = (
     const guest = guests.find((each) => each.room === room)
     return guest ? { kind: "guest", id: guest.id } : "rack"
   }
-  return {
+  const game: GameState = {
     step: 0,
     playFrom: scene ? null : 0,
     random,
@@ -754,4 +755,11 @@ export const createGame = (
     payments: [],
     spent: { mortgage: 0, shop: 0 },
   }
+  // Drawn by themselves too, for the rest of the game to be the same without them
+  const strewn = Object.entries(world.rooms).reduce(
+    (state, [room, { strewn = 0 }]) =>
+      strewSome(world, state, room, strewn, CONFIG),
+    { ...game, random: seedRandom(seed + 1) },
+  )
+  return { ...game, litter: strewn.litter }
 }

@@ -5,7 +5,12 @@ const MASTER = "room-1"
 /** A room as another is as a game starts: just as unmade, or as ready. */
 const asIn = (room: RoomPlan, other: RoomPlan): RoomPlan => ({
   ...room,
-  litter: other.litter,
+  // The same in every game
+  litter: other.litter?.map(({ startsAway, ...thing }) => {
+    const starts = other.strewn && ["bottle", "tray"].includes(thing.kind)
+    return { ...thing, ...(startsAway && !starts && { startsAway }) }
+  }),
+  strewn: undefined,
   bin: room.bin && { ...room.bin, startsWith: other.bin!.startsWith },
   fixtures: room.fixtures.map((fixture, i) => ({
     ...fixture,

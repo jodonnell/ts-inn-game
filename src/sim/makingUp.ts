@@ -1,5 +1,5 @@
 import { bedOf, withBedUnmade } from "./beds"
-import { minutesAt, playStepAt } from "./clock"
+import { dayOf, minutesAt, playStepAt } from "./clock"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import { isFullyClean, wrongIn } from "./faults"
@@ -102,8 +102,10 @@ const leftToMakeUp = <T extends Rooms>(
   const towels = looseIn(world, state, room).filter(
     ({ kind }) => kind === "towels",
   )
+  const { firstDay, later } = config.makingUp.othersLeft
+  const isFirst = dayOf(minutesAt(playStepAt(state), config), config) === 0
   const { value: count, random } = numberIn(
-    config.makingUp.othersLeft,
+    isFirst ? firstDay : later,
     state.random,
   )
   const left = strew(world, { ...state, random }, room, towels, config)

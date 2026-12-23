@@ -864,3 +864,8 @@ The plan is `list5.md`.
 - (1) Guests also leave a newspaper, an empty can, a crisp packet and a takeaway box, which go in a bin, a shoe and a sock,
   which go in the wardrobe of the room, and a book and cards, which go on its desk. They belong to the room, as the towels
   do: whose they are is not kept, and nobody asks for them. Default: so.
+- (1) What lies about in the room that starts unmade is drawn by the seed of the game: the towels and the pillow always,
+  and two of all the others. It is as much work as before, since the first day is tight already. Default: so.
+- (1) A guest who goes out leaves one or two things besides the towels on the first day, as before, and two or three on
+  later days. Who checks out leaves nothing on the floor, as that morning has the linen to change. Default: so.
+- (1) SAVE_VERSION 60 and VERSION 77. Default: so.

@@ -574,15 +574,14 @@ const room5: RoomPlan = {
     toBathroom("room-5"),
   ],
   fixtures: [{ ...bed, id: "bed-5", startsDone: false }],
-  // With room for the bottle and the tray. With 2, the story tests' times can't
+  // With room for two things, as many as are strewn. With 2, the story tests' times can't
   // be met: docs/open-questions.md, "Trash plan"
   bin: { ...guestRoomShape.bin!, startsWith: 1 },
   litter: thingsOf((kind) => `${kind}-1`, landings, {
     towels: { x: 8.2, y: 7.2 },
     pillow: { x: 12.1, y: 8.9 },
-    bottle: { x: 13.1, y: 12.8 },
-    tray: { x: 14.95, y: 9.6 },
   }),
+  strewn: 2,
 }
 
 /**
