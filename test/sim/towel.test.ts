@@ -387,21 +387,21 @@ describe("bringing a towel to who asked for one", () => {
     expect(guestOf(isBrought(start)).says?.line).toBe("getsTowel")
   })
 
-  it("is also laying it on their bed, wherever they are in the room", () => {
+  it("isn't laying it on their bed while they are up in the room", () => {
     const start = withGuest(wanting(withTowel(BY_BED)), {
       ...{ doing: "working", place: DESK.down },
     })
-    expect(tapOf(start)).toEqual({
-      ...{ kind: "leaveTowel", guest: WANTS, bed: BED.id },
-    })
-    expect(guestOf(isBrought(start)).says?.line).toBe("getsTowel")
+    expect(tapOf(start)?.kind).toBe("putDown")
+    expect(guestOf(step(start, { ann: PRESS })).wants).toBeDefined()
   })
 
   it("is laying it on the bed of one who sleeps, who sleeps on", () => {
     const start = withGuest(wanting(withTowel(BY_BED)), {
       ...asleepSince(10 * HOUR),
     })
-    expect(tapOf(start)?.kind).toBe("leaveTowel")
+    expect(tapOf(start)).toEqual({
+      ...{ kind: "leaveTowel", guest: WANTS, bed: BED.id },
+    })
     const after = isBrought(start)
     expect(guestOf(after)).toMatchObject({ doing: "sleeping" })
     expect(guestOf(after).says).toBeUndefined()

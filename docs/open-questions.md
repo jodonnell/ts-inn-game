@@ -592,6 +592,8 @@ The plan is `list.md`.
 - (15) A card with a towel hangs on the door of whoever wants one, in place of "Do not disturb". Default: so.
 - (15) Who brings the towel doesn't disturb the guest. If they are asleep or out, it is laid on their bed. The noise of the
   door can still wake them. Default: so.
+- (15) While who wants a towel or a coffee is up in their room, it is handed to them, and can't be left at their bed.
+  Default: so.
 - (15) A towel from the closet can't be put down: it goes to a guest or back to the shelves. With one that nobody wants
   any more in hand, nothing can be picked up, and no hint says why. Should it be put down like the rest? Default: no.
 - (15) SAVE_VERSION 31 and VERSION 41, as towels are kept. Default: so.

@@ -37,7 +37,7 @@ export type ShelfTap =
   Readonly<{ kind: "takeTowel" }> | Readonly<{ kind: "returnTowel" }>
 /** What a tap with a towel in hand does by the guest who wants it, */
 export type GiveTap = Readonly<{ kind: "giveTowel"; guest: string }>
-/** or at the bed in their room, by its id. */
+/** or at the bed in their room, by its id, while they sleep or are out. */
 export type LeaveTap = Readonly<{
   kind: "leaveTowel"
   guest: string

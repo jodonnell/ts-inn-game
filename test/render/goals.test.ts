@@ -135,11 +135,10 @@ describe("the marks on where what one holds goes", () => {
     expect(marksIn(gameOf(places, holding(pillow.id, "bob")))).toEqual([])
   })
 
-  it("are on the bed and round the guest for a towel that one wants, wherever they walk", () => {
+  it("are round the guest who is up for a towel that they want, wherever they walk, and not on the bed", () => {
     const guests = [wanting]
     const state = gameOf({ ann: inMiddleOf(room) }, { ...TOWEL, guests })
-    const names = [`goes in bed ${bed.id}`, "goes in guest"]
-    expect(new Set(marksIn(state))).toEqual(new Set(names))
+    expect(new Set(marksIn(state))).toEqual(new Set(["goes in guest"]))
     const placeOf = () =>
       partsOf("goes in guest")[0].getWorldPosition(new Vector3())
     const before = placeOf()
