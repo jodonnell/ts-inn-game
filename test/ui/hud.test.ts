@@ -65,7 +65,7 @@ describe("the hints", () => {
     expect(hintsFor("eve")).toEqual([{ kind: "openDoor" }, null])
   })
 
-  it("are to refill the coffee machine, over it, until it is full", () => {
+  it("are to make coffee at the machine, and to pour one once it is made", () => {
     const machine = innWorld.rooms.lobby.fixtures.find(
       ({ type }) => type === "coffee",
     )!
@@ -81,7 +81,8 @@ describe("the hints", () => {
     })
     const fixtures = { ...empty.fixtures, [id]: { done: true, work: 0 } }
     expect(hudFor({ ...empty, fixtures })).toMatchObject({
-      ...{ tap: null, hold: null, marks: [] },
+      ...{ tap: { kind: "pourCoffee" }, hold: null },
+      marks: [{ kind: "coffee", id, area: { x, y, width, height } }],
     })
   })
 

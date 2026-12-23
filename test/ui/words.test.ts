@@ -662,11 +662,11 @@ describe("the words of hints", () => {
     const jobs = ["mud", "bed", "coffee", "leak", "toilet", "fire"] as const
     expect([en.hold(), es.hold()]).toEqual(["Hold", "Mantén"])
     expect(jobs.map(en.job)).toEqual([
-      ...["Clean up the mud", "Make the bed", "Refill the coffee machine"],
+      ...["Clean up the mud", "Make the bed", "Make coffee"],
       ...["Fix the leak", "Unblock the toilet", "Put wood on the fire"],
     ])
     expect(jobs.map(en.working)).toEqual([
-      ...["Cleaning up", "Making the bed", "Refilling the coffee machine"],
+      ...["Cleaning up", "Making the bed", "Making coffee"],
       ...["Fixing the leak", "Unblocking the toilet"],
       "Putting wood on the fire",
     ])

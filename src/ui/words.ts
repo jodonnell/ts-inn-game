@@ -671,7 +671,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     job: {
       mud: "Clean up the mud",
       bed: "Make the bed",
-      coffee: "Refill the coffee machine",
+      coffee: "Make coffee",
       leak: "Fix the leak",
       toilet: "Unblock the toilet",
       fire: "Put wood on the fire",
@@ -679,7 +679,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     working: {
       mud: "Cleaning up",
       bed: "Making the bed",
-      coffee: "Refilling the coffee machine",
+      coffee: "Making coffee",
       leak: "Fixing the leak",
       toilet: "Unblocking the toilet",
       fire: "Putting wood on the fire",
@@ -1253,7 +1253,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     job: {
       mud: "Limpiar el barro",
       bed: "Hacer la cama",
-      coffee: "Rellenar la cafetera",
+      coffee: "Hacer café",
       leak: "Arreglar la gotera",
       toilet: "Desatascar el váter",
       fire: "Echar leña al fuego",
@@ -1261,7 +1261,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     working: {
       mud: "Limpiando",
       bed: "Haciendo la cama",
-      coffee: "Rellenando la cafetera",
+      coffee: "Haciendo café",
       leak: "Arreglando la gotera",
       toilet: "Desatascando el váter",
       fire: "Echando leña al fuego",

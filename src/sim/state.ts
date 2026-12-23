@@ -79,12 +79,10 @@ export type Player = Readonly<{
 
 /** What can change about a bed or a coffee machine. */
 export type FixtureState = Readonly<{
-  /** It needs no work now: the bed is made, or the coffee machine is full. */
+  /** It needs no work now: the bed is made, or there is coffee in the machine. */
   done: boolean
   /** How many steps of work it has had towards being done, or 0 once it is. */
   work: number
-  /** How many cups are gone from a coffee machine. It is missing if none are. */
-  used?: number
 }>
 
 /** Mud on the floor, to clean away. It never blocks walking. */

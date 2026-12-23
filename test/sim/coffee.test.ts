@@ -5,6 +5,7 @@ import { readSave, writeSave } from "@/src/save/format"
 import { isRising, isUpset } from "@/src/sim/beds"
 import { stateOf } from "@/src/sim/check"
 import { cravingAt, NO_COFFEE } from "@/src/sim/coffee"
+import { stepsIn } from "@/src/sim/clock"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { NO_INPUT } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
@@ -16,8 +17,8 @@ import { tick } from "@/src/sim/tick"
 import { isStuckIn } from "@/src/sim/walking"
 import { roomAt } from "@/src/sim/world"
 import { guestIn, morning, NEVER, ROOM, untilSo } from "./downstairs"
-import { cupsIn, dyingForOne, MACHINE, wanting, withCups } from "./coffeeTime"
-import { DAY, HOUR, minutesOf } from "./saturday"
+import { dyingForOne, isMade, MACHINE, wanting, withCoffee } from "./coffeeTime"
+import { at, DAY, HOUR, minutesOf } from "./saturday"
 
 /*
  * Guests who fetch a cup of coffee from the lobby's machine: see coffee.ts.
@@ -64,15 +65,14 @@ describe("a guest who wants a coffee", () => {
     expect(minutes).toBeLessThanOrEqual(coffee.lasts.to + 4)
   })
 
-  it("has the cup from the machine until they get up, and it is one less", () => {
+  it("has the cup from the machine until they get up, and there is as much in it", () => {
     for (const state of trip) {
       const { plan } = guestIn(state)
       if (plan === "goSit") expect(hasCup(state)).toBe(true)
       if (["stay", "getCoffee", "goUp"].includes(plan))
         expect(hasCup(state)).toBe(false)
     }
-    expect(cupsIn(trip[0])).toBe(coffee.cups)
-    expect(cupsIn(trip.at(-1)!)).toBe(coffee.cups - 1)
+    expect(trip.every(isMade)).toBe(true)
   })
 
   it("goes on foot, through nothing", () => {
@@ -128,7 +128,7 @@ describe("a guest who wants a coffee", () => {
     expect(isRising(guestIn(next).doing)).toBe(true)
     expect(guestIn(next).seat).toBeDefined()
     const busyUntil = 10 * HOUR + 30
-    const reads = wanting(3, { change: { busyUntil } })
+    const reads = wanting(true, { change: { busyUntil } })
     const goes = untilSo(reads, planIs("getCoffee"), NEVER).at(-1)!
     expect(minutesOf(goes)).toBeGreaterThanOrEqual(busyUntil)
   })
@@ -145,33 +145,44 @@ describe("nobody goes for a coffee", () => {
     return states
   }
   it("who drinks none, or has just had one", () => {
-    expectNone(wanting(6, { change: { craving: undefined } }))
+    expectNone(wanting(true, { change: { craving: undefined } }))
     const craving = { level: 0, at: 10 * HOUR, rises: coffee.rises.from }
-    expectNone(wanting(6, { change: { craving } }))
+    expectNone(wanting(true, { change: { craving } }))
   })
   it("late in the day", () => {
-    expectNone(wanting(6, { minutes: coffee.until }))
+    expectNone(wanting(true, { minutes: coffee.until }))
   })
   it("before players have had the time to fill it, on the first day", () => {
     // All that there is to do as the game starts is done by then.
     expect(coffee.firstFrom).toBe(10 * HOUR)
     const early = coffee.firstFrom - HOUR
-    const first = wanting(0, { minutes: early })
+    const first = wanting(false, { minutes: early })
     const goes = untilSo(first, planIs("getCoffee"), NEVER).at(-1)!
     expect(minutesOf(goes)).toBeGreaterThanOrEqual(coffee.firstFrom)
-    const next = wanting(0, { minutes: DAY + early, change: { decided: 1 } })
+    const next = wanting(true, { minutes: DAY + early, change: { decided: 1 } })
     const later = untilSo(next, planIs("getCoffee"), NEVER).at(-1)!
     expect(minutesOf(later)).toBeLessThan(DAY + coffee.firstFrom)
   })
+  it("before players have had the time to make it, on any other day", () => {
+    const minutes = DAY + CONFIG.bedtime.wakeAt
+    const up = { minutes, change: { decided: 1 } }
+    const goes = untilSo(wanting(true, up), planIs("getCoffee"), NEVER).at(-1)!
+    expect(minutesOf(goes)).toBeGreaterThanOrEqual(DAY + coffee.from)
+    // Long enough to get there from bed, and make it
+    const { x, y } = world.rooms["manager-room"]
+    const far = Math.hypot(beside.x - x, beside.y - y) / CONFIG.playerSpeed
+    const steps = stepsIn(coffee.from - CONFIG.bedtime.wakeAt, CONFIG)
+    expect(steps).toBeGreaterThan(2 * far + machine.workSteps)
+  })
   it("with a towel to come", () => {
-    const start = wanting(6, { change: { calledAt: 10 * HOUR } })
+    const start = wanting(true, { change: { calledAt: 10 * HOUR } })
     const wants = { what: "towel", since: start.step } as const
     const guests = start.guests.map((guest) => ({ ...guest, wants }))
     expectNone({ ...start, guests })
   })
   it("who has to go out soon, and is not late for it", () => {
     const outing = { at: 10 * HOUR + 40, lasts: 2 * HOUR }
-    const states = expectNone(wanting(6, { change: { outing } }))
+    const states = expectNone(wanting(true, { change: { outing } }))
     const gone = states.find(planIs("goOut"))!
     expect(minutesOf(gone) - outing.at).toBeLessThan(5)
   })
@@ -179,7 +190,7 @@ describe("nobody goes for a coffee", () => {
 
 describe("who has a hangover", () => {
   const change = { purpose: "party", hungover: true } as const
-  const start = wanting(6, { change })
+  const start = wanting(true, { change })
   const isIll = (state: GameState) => guestIn(state).hungover === true
 
   it("comes down for a coffee, slowly, and goes back up once it is empty", () => {
@@ -233,7 +244,7 @@ describe("who has a hangover", () => {
   })
 
   it("goes straight back up if there is none", () => {
-    const trip = tripFrom(wanting(0, { change }))
+    const trip = tripFrom(wanting(false, { change }))
     expect(plansOf(trip)).toEqual([
       ...["stay", "getCoffee", "atMachine", "goUp", "stay"],
     ])
@@ -245,7 +256,7 @@ describe("who has a hangover", () => {
     const now = 10 * HOUR
     const craving = { level: 0, at: now, rises: coffee.rises.from }
     const states = untilSo(
-      wanting(6, { change: { ...change, craving } }),
+      wanting(true, { change: { ...change, craving } }),
       (state) => minutesOf(state) >= now + 3 * HOUR,
     )
     expect(plansOf(states)).toEqual(["stay"])
@@ -256,7 +267,7 @@ describe("who has a hangover", () => {
     const up = untilSo(start, (s) => guestIn(s).seat !== undefined, NEVER)
     const near = up.at(-1)!
     const other: Guest = {
-      ...guestIn(wanting(6, { rooms: ["room-1"] }), "room-1"),
+      ...guestIn(wanting(true, { rooms: ["room-1"] }), "room-1"),
       ...{ plan: "atMachine", place: beside, doing: undefined },
       seat: world.seats.find(({ id }) => id !== guestIn(near).seat)!.id,
       busyUntil: 10 * HOUR + 40,
@@ -269,7 +280,7 @@ describe("who has a hangover", () => {
 
 it("has one before they go out, if there is time, and goes no later for it", () => {
   const outing = { at: 12 * HOUR + 30, lasts: 2 * HOUR }
-  const start = wanting(6, { change: { outing } })
+  const start = wanting(true, { change: { outing } })
   const states = untilSo(start, planIs("goOut"), NEVER)
   expect(plansOf(states)).toContain("atMachine")
   expect(minutesOf(states.at(-1)!) - outing.at).toBeLessThan(5)
@@ -282,7 +293,7 @@ it("leaves what is left of one that they have no time to finish", () => {
     hasCup(states.findLast(planIs("sit"))!)
   const trips = times.flatMap((at) => {
     const outing = { at, lasts: 2 * HOUR }
-    const start = wanting(6, { change: { outing } })
+    const start = wanting(true, { change: { outing } })
     const goes = untilSo(
       start,
       (state) => ["getCoffee", "goOut"].includes(guestIn(state).plan),
@@ -296,43 +307,50 @@ it("leaves what is left of one that they have no time to finish", () => {
 })
 
 describe("the machine", () => {
-  it("has a job for players again once the last cup is gone, as at first", () => {
-    const last = tripFrom(wanting(1)).at(-1)!
-    expect(last.fixtures[MACHINE]).toEqual({ done: false, work: 0 })
-    const near = {
-      ...last,
-      players: last.players.map((player) => ({ ...player, place: beside })),
-    }
-    const { hold } = interactionsOf(world, near, near.players[0], CONFIG)
-    expect(hold?.id).toBe(MACHINE)
-  })
-
-  it("holds so many cups, and is full again once it was filled", () => {
-    let { fixtures } = wanting()
-    for (let had = 1; had <= coffee.cups; had += 1) {
-      // Another guest on the same morning
-      const last = tripFrom({ ...wanting(), fixtures }).at(-1)!
-      expect(cupsIn(last)).toBe(coffee.cups - had)
-      ;({ fixtures } = last)
-    }
-    let filled: GameState = {
-      ...{ ...wanting(), fixtures, guests: [] },
-      players: [{ id: "ann", place: beside }],
-    }
+  /** With a player beside it who holds E, for so many steps. */
+  const held = (start: GameState, steps: number) => {
     const press = { ...NO_INPUT, interactPressed: true, interactHeld: true }
     const hold = { ...NO_INPUT, interactHeld: true }
-    filled = tick(world, filled, { ann: press })
-    for (let i = 0; i < machine.workSteps + CONFIG.tapSteps; i += 1)
-      filled = tick(world, filled, { ann: hold })
-    expect(cupsIn(filled)).toBe(coffee.cups)
+    let state: GameState = {
+      ...{ ...start, guests: [] },
+      players: [{ id: "ann", place: beside }],
+    }
+    for (let i = 0; i < steps; i += 1)
+      state = tick(world, state, { ann: i === 0 ? press : hold })
+    return state
+  }
+
+  it("is empty at first, and coffee is made by holding E", () => {
+    expect(isMade(createGame(world, { seed: 1, players: ["ann"] }))).toBe(false)
+    const enough = machine.workSteps + CONFIG.tapSteps + 1
+    expect(isMade(held(wanting(false), enough / 2))).toBe(false)
+    expect(isMade(held(wanting(false), enough))).toBe(true)
+  })
+
+  it("has enough for everybody all day, and is empty again the next morning", () => {
+    const start = { ...wanting(), guests: [] }
+    const newDay = DAY + CONFIG.newDay
+    const states = untilSo(start, (s) => minutesOf(s) > newDay + 5, NEVER, DAY)
+    for (const state of states)
+      expect(isMade(state)).toBe(minutesOf(state) < newDay)
+    const { fixtures } = states.at(-1)!
+    expect(fixtures[MACHINE]).toEqual({ done: false, work: 0 })
+  })
+
+  it("keeps the work of who makes coffee just as the day begins", () => {
+    const start = at(wanting(false), DAY + CONFIG.newDay - 1)
+    const steps = stepsIn(2, CONFIG)
+    expect(steps).toBeLessThan(machine.workSteps)
+    const { work } = held(start, steps + CONFIG.tapSteps).fixtures[MACHINE]
+    expect(work).toBeGreaterThanOrEqual(steps - 1)
   })
 
   it("is for one at a time, and the next comes a little later", () => {
     const rooms = ["room-1", "room-2", "room-3", "room-4"]
     for (const seed of [1, 2, 3]) {
       const states = untilSo(
-        wanting(6, { rooms, seed, minutes: 8 * HOUR }),
-        (state) => cupsIn(state) === coffee.cups - rooms.length,
+        wanting(true, { rooms, seed, minutes: 8 * HOUR }),
+        (state) => state.guests.every(({ craving }) => craving!.level === 0),
         NEVER,
       )
       for (const { guests } of states) {
@@ -342,15 +360,13 @@ describe("the machine", () => {
         expect(there.length).toBeLessThanOrEqual(1)
       }
       const last = states.at(-1)!
-      // Each has had one.
-      for (const { craving } of last.guests) expect(craving!.level).toBe(0)
       expect(minutesOf(last)).toBeLessThan(coffee.firstFrom + 4 * HOUR)
     }
   })
 
   it("is no less for players with a guest at it", () => {
-    const there = untilSo(wanting(1), planIs("atMachine"), NEVER).at(-1)!
-    const empty = withCups(there, 0)
+    const there = untilSo(wanting(true), planIs("atMachine"), NEVER).at(-1)!
+    const empty = withCoffee(there, false)
     const state = {
       ...empty,
       players: empty.players.map((player) => ({ ...player, place: beside })),
@@ -361,8 +377,8 @@ describe("the machine", () => {
     }
   })
 
-  it("loses no cup and makes none as somebody fills it just then", () => {
-    const near = untilSo(wanting(0), planIs("atMachine"), NEVER).at(-1)!
+  it("gives them one if somebody makes coffee just then", () => {
+    const near = untilSo(wanting(false), planIs("atMachine"), NEVER).at(-1)!
     // A player is done as they look, or right after.
     for (const left of [0, 1, 2]) {
       const work = machine.workSteps - 1 - left
@@ -377,7 +393,7 @@ describe("the machine", () => {
       const hold = { ...NO_INPUT, interactHeld: true }
       while (planIs("atMachine")(now))
         now = tick(world, now, { ann: hold }, NEVER)
-      expect(cupsIn(now)).toBe(coffee.cups - 1)
+      expect(isMade(now)).toBe(true)
       expect(hasCup(now)).toBe(true)
       expect(guestIn(now).noCoffee).toBe(left === 0 ? undefined : true)
     }
@@ -385,7 +401,7 @@ describe("the machine", () => {
 })
 
 describe("a guest who finds the machine empty", () => {
-  const start = wanting(0)
+  const start = wanting(false)
   const trip = tripFrom(start)
 
   it("says so there, and sits down without", () => {
@@ -398,7 +414,7 @@ describe("a guest who finds the machine empty", () => {
       if (says) expect(plan).toBe("atMachine")
       expect(hasCup(state)).toBe(false)
     }
-    expect(cupsIn(trip.at(-1)!)).toBe(0)
+    expect(isMade(trip.at(-1)!)).toBe(false)
   })
 
   it("is a star less happy, for a reason of its own", () => {
@@ -429,7 +445,7 @@ describe("a guest who finds the machine empty", () => {
     const again = tripFrom(states.at(-1)!)
     expect(happinessOf(guestIn(again.at(-1)!))).toBe(happinessOf(guestIn(back)))
     // Or finds it filled by then.
-    const filled = tripFrom(withCups(back, 1))
+    const filled = tripFrom(withCoffee(back))
     expect(filled.some(hasCup)).toBe(true)
     expect(guestIn(filled.at(-1)!).noCoffee).toBe(true)
   })
@@ -438,7 +454,7 @@ describe("a guest who finds the machine empty", () => {
 it("now and then says something nice of a cup, and never for long", () => {
   const seeds = Array.from({ length: 24 }, (_, seed) => seed)
   const pleased = seeds.filter((seed) => {
-    const there = untilSo(wanting(6, { seed }), planIs("goSit"), NEVER)
+    const there = untilSo(wanting(true, { seed }), planIs("goSit"), NEVER)
     const lines = linesOf(there)
     expect(lines.length).toBeLessThanOrEqual(1)
     for (const line of lines) expect(NO_COFFEE).not.toContain(line)
@@ -470,7 +486,7 @@ describe("a cup", () => {
   it("does nothing for who is quite rested", () => {
     const { tired } = guestIn(wanting())
     const rested = { ...tired, level: tiredness.restedAt, at: 10 * HOUR }
-    const [, is] = around(wanting(6, { change: { tired: rested } }))
+    const [, is] = around(wanting(true, { change: { tired: rested } }))
     expect(is.tired).toBeGreaterThanOrEqual(tiredness.restedAt)
   })
 })
@@ -478,7 +494,7 @@ describe("a cup", () => {
 it("is fetched on the way to their seat by who works in the lobby", () => {
   const shift = { from: 10 * HOUR, until: 17 * HOUR }
   const change = { purpose: "work", worksHere: true, shift } as const
-  const down = untilSo(wanting(6, { change }), planIs("sit"), NEVER)
+  const down = untilSo(wanting(true, { change }), planIs("sit"), NEVER)
   expect(plansOf(down)).toEqual(WAY.slice(0, 5))
   // They work on after it.
   const sits = untilSo(down.at(-1)!, planIs("goUp"), NEVER)
@@ -542,7 +558,7 @@ describe("with a player in the way", () => {
 
   it("keeps nobody else from the machine, as long as somebody is in their room", () => {
     const [mine, theirs] = [10 * HOUR + 10, 10 * HOUR + 20]
-    const pair = wanting(6, { rooms: [ROOM, "room-1"] })
+    const pair = wanting(true, { rooms: [ROOM, "room-1"] })
     const start = {
       ...pair,
       guests: pair.guests.map((guest) => ({
@@ -573,7 +589,7 @@ describe("with a player in the way", () => {
     ["get up", isUp],
     ["have just stood up", hasStood],
   ])("goes later if somebody walks in on them as they %s", (_, isSo) => {
-    const start = wanting(6, { change: { busyUntil: 10 * HOUR + 10 } })
+    const start = wanting(true, { change: { busyUntil: 10 * HOUR + 10 } })
     const inside = walkedIn(start, isSo)
     expect(isUpset(guestIn(inside).doing)).toBe(true)
     expect(stateOf(inside, world)).toBe(inside)

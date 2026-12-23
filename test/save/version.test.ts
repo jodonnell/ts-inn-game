@@ -10,7 +10,7 @@ import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { at, DAY, fridayNight, stayingFriday, until } from "../sim/saturday"
-import { cupsIn, MACHINE, wanting } from "../sim/coffeeTime"
+import { MACHINE, wanting } from "../sim/coffeeTime"
 import {
   EAGER,
   morning as quietMorning,
@@ -87,7 +87,6 @@ const numbers = () => {
     ...{ backToSleepMinutes, riseSteps },
     ...{ full: tiredness.full, craves: [coffee.full, coffee.rises] },
     wantsOut: [restless.full, restless.rises],
-    cups: coffee.cups,
     hangoverUntil: hangover.until,
     singsAgainAfter: singing.again.after,
     purposes: Object.keys(purposes),
@@ -152,7 +151,6 @@ const SHAPE = [
   "fixtures.bed-4.done: boolean",
   "fixtures.bed-5.done: boolean",
   "fixtures.coffee-machine.done: boolean",
-  "fixtures.coffee-machine.used: number",
   "guests[][0]: string",
   "guests[][10]: number",
   "guests[][11]: number",
@@ -570,9 +568,9 @@ it("has a new version whenever older saves may not fit any more", () => {
   const works = { purpose: "work", worksHere: true, shift } as const
   const atWork = quietMorning({ change: works })
   // One fetches a coffee, and another finds none.
-  const coffees = [2, 0].flatMap((cups) =>
+  const coffees = [true, false].flatMap((isThere) =>
     untilSo(
-      wanting(cups),
+      wanting(isThere),
       ({ guests: [{ plan }] }) => plan === "goSit",
       NEVER,
     ).filter((state, i, all) => {
@@ -580,7 +578,6 @@ it("has a new version whenever older saves may not fit any more", () => {
       return state.guests[0].plan !== plan || i === all.length - 1
     }),
   )
-  expect(coffees.map(cupsIn)).toContain(1)
   // One has sat in the lobby for a while, and goes back up.
   const rested = untilSo(
     quietMorning(),
@@ -633,7 +630,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 56,
+    version: 57,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -766,7 +763,7 @@ it("has a new version whenever older saves may not fit any more", () => {
     ],
     numbers: {
       wantsOut: [100_000, { from: 180, to: 480 }],
-      ...{ full: 100_000, craves: [100_000, { from: 110, to: 230 }], cups: 6 },
+      ...{ full: 100_000, craves: [100_000, { from: 110, to: 230 }] },
       hangoverUntil: 16 * 60,
       purposes: ["work", "vacation", "party", "rest"],
       // By trait: how fast they tire, and rest

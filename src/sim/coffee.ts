@@ -21,9 +21,11 @@ import type { World } from "./world"
  * They go by the rules of who comes down to sit: see sitting.ts. They have a seat
  * already, and stop at the machine on their way to it. Who has a hangover comes down
  * for one too, and for nothing else. They go one at a time, so
- * that no two are ever at it. Each cup takes one of those in the machine, and after
- * the last it is to be filled again. Who finds it empty says so, and minds, but once
- * a stay.
+ * that no two are ever at it.
+ *
+ * The machine is empty every morning, until a player makes coffee. Then there is
+ * enough for everybody until the next day. Who finds it empty says so, and minds, but
+ * once a stay.
  */
 
 /** What they say in front of an empty machine, */
@@ -66,8 +68,8 @@ export const cravingAt = (
 ): number => (craving ? levelAt(craving, now, coffee.full) : 0)
 
 /**
- * Whether somebody would go for a coffee at this time: not late in the day, nor on the
- * first before players have had the time to fill the machine.
+ * Whether somebody would go for a coffee at this time: not late in the day, nor before
+ * players have had the time to make it.
  */
 export const wantsCoffee = (
   world: World,
@@ -75,12 +77,13 @@ export const wantsCoffee = (
   now: number,
   config: Config,
 ): boolean => {
-  const { firstFrom, until, fetchFrom } = config.coffee
+  const { firstFrom, from, until, fetchFrom } = config.coffee
   const today = dayOf(now, config)
+  const minute = now - today * MINUTES_PER_DAY
   return (
     world.coffee !== undefined &&
-    (today > 0 || now >= firstFrom) &&
-    now - today * MINUTES_PER_DAY < until &&
+    minute >= (today > 0 ? from : firstFrom) &&
+    minute < until &&
     cravingAt(guest, now, config) >= fetchFrom
   )
 }
@@ -133,25 +136,15 @@ type Around = Pick<
   GameState,
   "step" | "playFrom" | "guests" | "fixtures" | "random"
 >
-type Served = Readonly<{
-  guest: Guest
-  machine: FixtureState
-  random: number
-}>
+type Served = Readonly<{ guest: Guest; random: number }>
 
-/** The machine once a cup is taken from it. After the last it is to be filled. */
-export const withCupTaken = (
-  { used = 0 }: FixtureState,
-  { coffee }: Config,
-): FixtureState =>
-  used + 1 < coffee.cups
-    ? { done: true, work: 0, used: used + 1 }
-    : { done: false, work: 0 }
+/** An empty machine, as at first and every morning. */
+const EMPTY: FixtureState = { done: false, work: 0 }
 
-/** Somebody at the machine who takes a cup from it, and fills it. */
+/** Somebody at the machine who fills a cup. */
 const takeCup = (
   world: World,
-  { guest, machine, random }: Served,
+  { guest, random }: Served,
   step: number,
   now: number,
   config: Config,
@@ -173,7 +166,6 @@ const takeCup = (
       cup: at + pours + walks + drinks.value,
       ...(praises.value === 0 && { says: { line, since: step } }),
     },
-    machine: withCupTaken(machine, config),
     random: praises.random,
   }
 }
@@ -218,8 +210,8 @@ const goOn = ({ busyUntil: _, ...guest }: Guest): Guest => {
 
 /**
  * The guests and the machine after a step, as they fetch a cup from it one at a time,
- * and drink up. Who has found it empty takes one all the same if a player has filled
- * it while they stood there.
+ * and drink up. Who has found it empty takes one all the same if a player has made
+ * some while they stood there.
  */
 export const stepCoffee = (
   world: World,
@@ -228,11 +220,16 @@ export const stepCoffee = (
 ): Pick<GameState, "guests" | "fixtures" | "random"> => {
   const { playFrom, guests, fixtures } = state
   const step = state.step + 1
-  const now = minutesAt(playStepAt({ step, playFrom }), config)
+  const [before, now] = [state.step, step].map((each) =>
+    minutesAt(playStepAt({ step: each, playFrom }), config),
+  )
   const id = world.coffee?.machine
   if (id === undefined) return state
   let { random } = state
-  let machine = fixtures[id]
+  const isNewDay = dayOf(now, config) > dayOf(before, config)
+  const { done } = fixtures[id]
+  // Who makes coffee just then goes on.
+  const machine = isNewDay && done ? EMPTY : fixtures[id]
   const next = guests.map((each): Guest => {
     const isDrunkUp = each.cup !== undefined && now >= each.cup
     const guest = isDrunkUp ? withoutCup(each) : each
@@ -242,9 +239,9 @@ export const stepCoffee = (
     if (!isDue) return guest
     if (cup === undefined && machine.done) {
       const served = takeCup(
-        ...([world, { guest, machine, random }, step, now, config] as const),
+        ...([world, { guest, random }, step, now, config] as const),
       )
-      ;({ machine, random } = served)
+      random = served.random
       return served.guest
     }
     return busyUntil === undefined

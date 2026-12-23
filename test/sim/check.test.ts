@@ -16,7 +16,7 @@ import {
 import { tick } from "@/src/sim/tick"
 import { buildWorld, middleOf } from "@/src/sim/world"
 import { inRoom } from "../places"
-import { MACHINE, wanting } from "./coffeeTime"
+import { wanting } from "./coffeeTime"
 import { guestIn, morning, NEVER, untilSo } from "./downstairs"
 import { towelsOf } from "./towelsOf"
 import { partyNight, singerOf } from "./party"
@@ -1417,7 +1417,7 @@ describe("somebody who works in the lobby", () => {
 describe("somebody who fetches a coffee", () => {
   const planIs = (plan: Guest["plan"]) => (state: GameState) =>
     guestIn(state).plan === plan
-  const start = wanting(2)
+  const start = wanting(true)
   const goes = untilSo(start, planIs("getCoffee"), NEVER).at(-1)!
   const there = untilSo(goes, planIs("atMachine"), NEVER).at(-1)!
   const gets = tick(realInn, there, {}, NEVER)
@@ -1476,23 +1476,6 @@ describe("somebody who fetches a coffee", () => {
     const other = { ...guest, id: "other", seat }
     const both = { ...there, guests: [guest, other] }
     expect(stateOf(copy(both), realInn)).toBeNull()
-  })
-
-  it("is served by a machine with some cups gone, but not all, nor by a bed", () => {
-    const isFine = (id: string, fixture: object) =>
-      stateOf(
-        copy({ ...start, fixtures: { ...start.fixtures, [id]: fixture } }),
-        realInn,
-      ) !== null
-    const { cups } = CONFIG.coffee
-    const full = { done: true, work: 0 }
-    expect(isFine(MACHINE, { ...full, used: 1 })).toBe(true)
-    expect(isFine(MACHINE, { ...full, used: cups - 1 })).toBe(true)
-    for (const used of [0, cups, 1.5])
-      expect(isFine(MACHINE, { ...full, used })).toBe(false)
-    expect(isFine(MACHINE, { done: false, work: 0, used: 1 })).toBe(false)
-    expect(isFine("bed-1", full)).toBe(true)
-    expect(isFine("bed-1", { ...full, used: 1 })).toBe(false)
   })
 })
 

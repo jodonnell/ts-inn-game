@@ -182,7 +182,6 @@ type Shared = Pick<
   | "phone"
   | "payments"
   | "spent"
-  | "fixtures"
 >
 
 /**
@@ -196,7 +195,7 @@ const settle = (
   stepped: readonly Stepped[],
   config: Config,
 ): Shared => {
-  const { step, keys, litter, bins, bags, towels, cups, fixtures } = state
+  const { step, keys, litter, bins, bags, towels, cups } = state
   const { doors, guests, phone, payments, spent } = state
   const all = stepped.flatMap(({ player, did }) =>
     did.map((each) => ({ player, did: each })),
@@ -276,7 +275,7 @@ const settle = (
     },
     {
       ...{ keys, litter, bins, bags, towels, doors, guests, phone, payments },
-      ...{ cups, fixtures, spent },
+      ...{ cups, spent },
       players: stepped.map(({ player }) => player),
     },
   )
@@ -323,14 +322,7 @@ const stepPlay = (
       ] as const),
     ),
   }
-  const jobs = stepJobs(
-    ...([
-      world,
-      { ...state, fixtures: settled.fixtures },
-      worked,
-      config,
-    ] as const),
-  )
+  const jobs = stepJobs(...([world, state, worked, config] as const))
   // Before guests use doors, which wakes nobody
   const sleepers = stepSleepers(world, state, settled, config)
   const { step, playFrom } = state

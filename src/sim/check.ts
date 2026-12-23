@@ -692,17 +692,13 @@ export const stateOf = (
           isId(id) && !litterIds.has(id) && (isLying(at) || isCarried(at)),
       )
   }
-  /** Only a coffee machine has cups to take, while it isn't empty. */
-  const isFixture = ({ type, workSteps }: (typeof fixtures)[number]) =>
+  const isFixture = ({ workSteps }: (typeof fixtures)[number]) =>
     where(
       recordOf<FixtureState>({
         done: isBoolean,
         work: whole(0, workSteps - 1),
-        used: maybe(whole(1, config.coffee.cups - 1)),
       }),
-      ({ done, work, used }) =>
-        !(done && work > 0) &&
-        (used === undefined || (done && type === "coffee")),
+      ({ done, work }) => !(done && work > 0),
     )
 
   const isDripping = recordOf<Exclude<LeakState, string>>({

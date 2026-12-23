@@ -104,10 +104,10 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   laptop they have with them is only drawn (`laptop.ts` in `src/render`).
   Who wants a coffee enough comes down for one, by the same rules (`coffee.ts`): with a seat already theirs, they stop at
   the machine on the way to it (`getCoffee`, `atMachine`), one guest at a time. As they begin to fill their `cup`, all of
-  it happens in that one step: the machine has one less (`used`, and after the last it is to be filled again), they want
-  none for hours, and are a little less tired. Who finds none says so, and minds once a stay (`noCoffee`). With a
-  hangover they come down for this alone. On the first day nobody goes before 10 AM (`firstFrom`), for
-  players to have had the time to fill the machine.
+  it happens in that one step: they want none for hours, and are a little less tired. Who finds none says so, and minds
+  once a stay (`noCoffee`). With a hangover they come down for this alone. The machine is empty as each day begins, until a
+  player makes coffee, and then there is enough for everybody until the next: guests, and players at any time. Nobody
+  goes before 7:30 AM (`from`), nor before 10 AM on the first day (`firstFrom`), for players to have had the time to make it.
   What somebody up in their room does next is worked out in one place, `nextFor` in `routine.ts`: first what is due or
   keeps them there, then bed once they are tired enough, then what they want the most if they want it enough, a coffee or
   to get out, and else to go on reading and working by turns. To get out is a walk for who can go on one, and otherwise

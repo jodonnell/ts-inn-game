@@ -5,7 +5,7 @@ import { morning } from "./downstairs"
 import { HOUR } from "./saturday"
 
 /*
- * Guests who would like a cup of coffee, and what is in the machine.
+ * Guests who would like a cup of coffee, and the machine it comes from.
  */
 
 const { coffee } = CONFIG
@@ -15,33 +15,24 @@ export const dyingForOne = (minutes: number): Pick<Guest, "craving"> => ({
   craving: { level: coffee.full, at: minutes, rises: coffee.rises.from },
 })
 
-/** The game with so many cups in the machine. */
-export const withCups = (state: GameState, cups: number): GameState => ({
+/** The game with coffee made for the day, or an empty machine. */
+export const withCoffee = (state: GameState, isMade = true): GameState => ({
   ...state,
-  fixtures: {
-    ...state.fixtures,
-    [MACHINE]: {
-      ...{ done: cups > 0, work: 0 },
-      ...(cups > 0 && cups < coffee.cups && { used: coffee.cups - cups }),
-    },
-  },
+  fixtures: { ...state.fixtures, [MACHINE]: { done: isMade, work: 0 } },
 })
-export const cupsIn = ({ fixtures }: GameState) => {
-  const { done, used = 0 } = fixtures[MACHINE]
-  return done ? coffee.cups - used : 0
-}
+export const isMade = ({ fixtures }: GameState) => fixtures[MACHINE].done
 
 type Start = NonNullable<Parameters<typeof morning>[0]>
 
-/** Somebody up in their room who would like a coffee, with so many cups in it. */
+/** Somebody up in their room who would like a coffee, made or not. */
 export const wanting = (
-  cups = coffee.cups,
+  isThere = true,
   { minutes = 10 * HOUR, change, ...rest }: Start = {},
 ): GameState =>
-  withCups(
+  withCoffee(
     morning({
       ...{ minutes, ...rest },
       change: { ...dyingForOne(minutes), ...change },
     }),
-    cups,
+    isThere,
   )
