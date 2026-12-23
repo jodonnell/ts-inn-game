@@ -18,6 +18,7 @@ import {
   FEEDS_IN,
   HAMMERS_FROM,
   PLUNGES_FROM,
+  PLUNGES_IN,
   SWEEPS_FROM,
   type PoseName,
 } from "./poses"
@@ -95,9 +96,12 @@ type Spot = Readonly<{
 /**
  * Where there is room to plunge a toilet: a bit to the west of its front, so that
  * the camera sees past them, and beside it. Two who help each other have room there
- * for their heads.
+ * for their heads, and take turns, as there is one bowl for both plungers.
  */
-const PLUNGING: readonly Spot[] = [{ round: -0.35 }, { round: 1.5 }]
+const PLUNGING: readonly Spot[] = [
+  { round: -0.35 },
+  { round: 1.5, ahead: PLUNGES_IN / 2 },
+]
 
 /**
  * The same for the door of a stove: to both sides of it, with the hand that the camera

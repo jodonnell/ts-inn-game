@@ -72,7 +72,8 @@ describe("the broken boards of the inn", () => {
   it.each(rooms)("are in the open in %s, if it has boards", (name, room) => {
     const { boards = [], floors, walls, furniture, fixtures, litter } = room
     if (!isBoarded(room)) return expect(room.boards).toBeUndefined()
-    expect(boards.length).toBeGreaterThanOrEqual(3)
+    // Fewer where hardly any floor is free, as between the machines of the closet
+    expect(boards.length).toBeGreaterThanOrEqual(2)
     const inTheWay = [
       ...[walls, furniture, fixtures].flat(),
       ...litter.flatMap((thing) =>

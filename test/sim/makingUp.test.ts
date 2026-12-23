@@ -28,7 +28,7 @@ import {
   NOBODY_COMES,
   until,
 } from "./saturday"
-import { towelsOf } from "./towelsOf"
+import { aTowel, towelsOf } from "./towelsOf"
 import { atEase, awakeSince, onlyResting, outOfBed } from "./tired"
 import { dusted } from "../dusted"
 
@@ -321,7 +321,14 @@ describe("the card on the door of a room that nobody has", () => {
     expect(doorCardOf(world, gone, room)).toBe("make up room")
     const { fixtures } = gone
     const made = { ...fixtures, [bed.id]: { done: true, work: 0 } }
-    expect(doorCardOf(world, { ...gone, fixtures: made }, room)).toBeNull()
+    const withBed = { ...gone, fixtures: made }
+    // Its towels are used too.
+    expect(doorCardOf(world, withBed, room)).toBe("make up room")
+    const towels = world.rooms[room].litter.find(
+      ({ kind }) => kind === "towels",
+    )!
+    const litter = { ...gone.litter, [towels.id]: { kind: "putAway" } } as const
+    expect(doorCardOf(world, { ...withBed, litter }, room)).toBeNull()
   })
 
   it("asks for the one that a game starts with", () => {
@@ -742,7 +749,9 @@ describe("a room to make up", () => {
     const lying = { kind: "floor", x, y } as const
     expect(undoneWith({})).not.toContain(FRONT)
     expect(undoneWith({ bags: { "bag-1": lying } })).toContain(FRONT)
-    expect(undoneWith({ towels: { "towel-1": lying } })).toContain(FRONT)
+    expect(undoneWith({ towels: { "towel-1": aTowel(lying) } })).toContain(
+      FRONT,
+    )
     expect(undoneWith({ litter: { ...litter, [other.id]: lying } })).toContain(
       FRONT,
     )

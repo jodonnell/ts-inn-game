@@ -3,7 +3,7 @@ import type { Config } from "./config"
 import { doorTowards, roomsInView } from "./doors"
 import { canAct } from "./interaction"
 import {
-  carriedBy,
+  allCarriedBy,
   placesFor,
   thingOf,
   type PlaceTap,
@@ -11,8 +11,9 @@ import {
 } from "./litter"
 import type { GameState, Player, Want } from "./state"
 import { hasCup } from "./cups"
-import { hasSheets, strippedIn } from "./linen"
-import { hasTowel, shelvesIn } from "./towels"
+import { isRunning, type Machine, type Shelf } from "./laundry"
+import { strippedIn } from "./linen"
+import { isRailBare } from "./towels"
 import { wantingIn } from "./wishes"
 import { roomAt, type World } from "./world"
 
@@ -27,7 +28,9 @@ import { roomAt, type World } from "./world"
  */
 export type Goal = Readonly<{
   kind:
-    | ("bed" | "guest" | "bin" | "can" | "dumpster" | "rail" | "shelves")
+    | ("bed" | "guest" | "bin" | "can" | "dumpster" | "rail")
+    | Machine
+    | Shelf
     | TidiedInto
   id: string
 }>
@@ -53,11 +56,8 @@ const goalOf = (tap: PlaceTap, room: string): Goal[] => {
       return [{ kind: "can", id: room }]
     case "dump":
       return [{ kind: "dumpster", id: room }]
-    case "swapLinen":
-      return [{ kind: "shelves", id: room }]
     case "canFull":
     case "binFull":
-    case "needsLinen":
       return []
   }
 }
@@ -79,6 +79,80 @@ const wantedIn = (
   ]
 }
 
+/** Where in a room sheets or towels go that aren't clean: a machine that is free. */
+const machineFor = (
+  world: World,
+  state: GameState,
+  is: "used" | "wet",
+  room: string,
+  config: Config,
+): Goal[] => {
+  const machine = is === "used" ? "washer" : "dryer"
+  return isRunning(state, machine, config) ? [] : pieceIn(world, room, machine)
+}
+
+const pieceIn = (
+  { rooms }: World,
+  room: string,
+  kind: Machine | Shelf,
+): Goal[] =>
+  rooms[room].furniture.some((piece) => piece.kind === kind)
+    ? [{ kind, id: room }]
+    : []
+
+/**
+ * Where something in hand goes in each room. Clean sheets, a clean towel and a coffee go
+ * to who or what lacks them anywhere, and only else back.
+ */
+const goalsFor = (
+  world: World,
+  state: GameState,
+  player: Player,
+  id: string,
+  config: Config,
+): ((room: string) => Goal[]) => {
+  const orBack = (
+    wanted: (room: string) => Goal[],
+    back: (room: string) => Goal[],
+  ) =>
+    Object.keys(world.rooms).some((room) => wanted(room).length > 0)
+      ? wanted
+      : back
+  if (Object.hasOwn(state.linen, id)) {
+    const { is } = state.linen[id]
+    if (is !== "clean")
+      return (room) => machineFor(world, state, is, room, config)
+    return orBack(
+      (room) =>
+        strippedIn(world, state, room).map((bed) => ({
+          ...{ kind: "bed", id: bed.id },
+        })),
+      (room) => pieceIn(world, room, "linens"),
+    )
+  }
+  if (Object.hasOwn(state.towels, id)) {
+    const { is } = state.towels[id]
+    if (is !== "clean")
+      return (room) => machineFor(world, state, is, room, config)
+    return orBack(
+      (room) => [
+        ...wantedIn(world, state, room, "towel"),
+        ...(isRailBare(world, state, room)
+          ? [{ kind: "rail", id: room } as const]
+          : []),
+      ],
+      (room) => pieceIn(world, room, "towels"),
+    )
+  }
+  const placed = (room: string) =>
+    placesFor(world, state, id, room, config).flatMap(({ tap }) =>
+      goalOf(tap, room),
+    )
+  return hasCup(state, player.id)
+    ? orBack((room) => wantedIn(world, state, room, "coffee"), placed)
+    : placed
+}
+
 /** Where what this player has in hand goes. It is nowhere with empty hands. */
 export const whereItGoes = (
   world: World,
@@ -86,42 +160,31 @@ export const whereItGoes = (
   player: Player,
   config: Config,
 ): WhereTo => {
-  const held = carriedBy(state, player.id)
-  if (held === undefined || !canAct(state, player))
+  const all = allCarriedBy(state, player.id)
+  if (all.length === 0 || !canAct(state, player))
     return { goals: [], door: null }
-  const isTowel = hasTowel(state, player.id)
-  const isCup = hasCup(state, player.id)
-  const what = isCup ? "coffee" : "towel"
   const here = roomAt(world, player.place)
   const rooms = Object.keys(world.rooms)
-  // A towel that nobody wants goes back.
-  const isWanted =
-    (isTowel || isCup) &&
-    rooms.some((room) => wantedIn(world, state, room, what).length > 0)
-  const goalsIn = (room: string): Goal[] => {
-    if (isWanted) return wantedIn(world, state, room, what)
-    if (isTowel)
-      return shelvesIn(world, state, room, player, config).map(() => ({
-        ...{ kind: "shelves", id: room },
-      }))
-    if (hasSheets(state, player.id))
-      return strippedIn(world, state, room).map(({ id }) => ({
-        ...{ kind: "bed", id },
-      }))
-    return placesFor(world, state, held, room, config).flatMap(({ tap }) =>
-      goalOf(tap, room),
-    )
-  }
+  const each = all.map((id) => goalsFor(world, state, player, id, config))
+  // Both sheets and towels may go in one machine.
+  const goalsIn = (room: string) =>
+    each
+      .flatMap((goals) => goals(room))
+      .filter(
+        ({ kind, id }, i, those) =>
+          those.findIndex((goal) => goal.kind === kind && goal.id === id) === i,
+      )
   const goals = roomsInView(world, state.doors, here).flatMap(goalsIn)
-  const all = rooms.filter((room) => goalsIn(room).length > 0)
-  if (all.includes(here)) return { goals, door: null }
-  const own = Object.hasOwn(state.litter, held)
-    ? thingOf(world, held).room
-    : undefined
-  if (own === undefined) return { goals, door: doorTowards(world, here, all) }
+  const there = rooms.filter((room) => goalsIn(room).length > 0)
+  if (there.includes(here)) return { goals, door: null }
+  const own = all
+    .filter((id) => Object.hasOwn(state.litter, id))
+    .map((id) => thingOf(world, id).room)
+    .at(0)
+  if (own === undefined) return { goals, door: doorTowards(world, here, there) }
   // Any bin will do, but nobody is sent into another room where a guest stays.
   const isFree = (room: string) =>
     !state.guests.some((guest) => guest.room === room)
-  const best = all.includes(own) ? [own] : all.filter(isFree)
+  const best = there.includes(own) ? [own] : there.filter(isFree)
   return { goals, door: doorTowards(world, here, best) }
 }

@@ -22,6 +22,8 @@ import {
 
 const CHINA = 0xfdfbf6
 const SEAT = 0x8a4d2e
+/** How high the seat of a toilet is. */
+export const SEAT_TOP = 0.45
 /** In the toilet, whose lid is up for a plunger to get in. */
 const WATER = 0x9fd0dd
 /** The towels, white with blue stripes, as they lie on the floor too. */
@@ -114,8 +116,8 @@ export const toilet = (area: Area): BufferGeometry[] => {
           [0.215, 0.405],
           [0.24, 0.415],
           [0.24, 0.435],
-          [0.215, 0.45],
-          [0.18, 0.45],
+          [0.215, SEAT_TOP],
+          [0.18, SEAT_TOP],
           [0.155, 0.435],
           [0.155, 0.41],
         ],
@@ -457,6 +459,50 @@ export const towelsOnRail = (area: Area): BufferGeometry => {
         z + 0.085 * Math.cos(Math.PI * v),
       ],
       TOWEL,
+    ),
+  ])
+}
+
+/** Grubby, so that one can tell them from clean ones on the white tiles. */
+const USED_TOWEL = 0xc2ab80
+
+/** The same once who used them has left: pulled askew, and bunched up over the bars. */
+export const usedTowelsOnRail = (area: Area): BufferGeometry => {
+  const { x, z } = middleOf(area)
+  const width = 0.6 * area.width
+  /** One side of it, down to a hem that hangs lower at one end. */
+  const side = (by: number, low: number, color: number, stripe = 0) =>
+    surface(
+      16,
+      6,
+      (u, v) => {
+        const hem = low + stripe + 0.2 * (by > 0 ? u : 1 - u)
+        const top = stripe ? hem + 0.04 : RAIL_TOP + 0.02
+        const bunched = 1 - 0.15 * (stripe ? 0 : v)
+        return [
+          x + (u - 0.5) * width * bunched * Math.sign(by),
+          hem + v * (top - hem),
+          z + by + Math.sign(by) * 0.03 * Math.sin(u * 19 + 2 * v),
+        ]
+      },
+      color,
+    )
+  return join([
+    side(0.1, 0.3, USED_TOWEL),
+    side(-0.1, 0.55, USED_TOWEL),
+    side(0.104, 0.3, STRIPE, 0.06),
+    side(0.104, 0.3, STRIPE, 0.14),
+    surface(
+      8,
+      4,
+      (u, v) => [
+        x + (u - 0.5) * width * 0.85,
+        RAIL_TOP +
+          0.02 +
+          (0.05 + 0.02 * Math.sin(u * 14)) * Math.sin(Math.PI * v),
+        z + 0.1 * Math.cos(Math.PI * v),
+      ],
+      USED_TOWEL,
     ),
   ])
 }

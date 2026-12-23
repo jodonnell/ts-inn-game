@@ -317,13 +317,16 @@ const poker = () => ({
   ]),
 })
 
-/** What people work with, each in two parts: see `tools.ts`. */
+/** What people work with, each in two parts, and a drop of water: see `tools.ts`. */
 export const toolShapes = (): ToolShapes => ({
-  mop: { foot: mop(), handle: toolHandle(0xd09a5a) },
-  plunger: { foot: plungerCup(), handle: toolHandle(PLUNGER.handle) },
-  duster: { foot: dusterHead(), handle: toolHandle(0xd09a5a) },
-  hammer: hammer(),
-  ...{ log: log(), poker: poker() },
+  parts: {
+    mop: { foot: mop(), handle: toolHandle(0xd09a5a) },
+    plunger: { foot: plungerCup(), handle: toolHandle(PLUNGER.handle) },
+    duster: { foot: dusterHead(), handle: toolHandle(0xd09a5a) },
+    hammer: hammer(),
+    ...{ log: log(), poker: poker() },
+  },
+  drop: drop(),
 })
 
 /** The sole of a shoe that points east, from -1 to 1, and its heel. */

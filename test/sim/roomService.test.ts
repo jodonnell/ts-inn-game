@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { readSave, writeSave } from "@/src/save/format"
 import { swapPlayers } from "@/src/save/swap"
-import { bedOf, wayToBed } from "@/src/sim/beds"
+import { bedOf, wayToBed, wayToDesk } from "@/src/sim/beds"
 import { cravingAt } from "@/src/sim/coffee"
 import { CONFIG } from "@/src/sim/config"
 import { cupIdsOf } from "@/src/sim/cups"
@@ -158,6 +158,16 @@ describe("a cup of coffee in hand", () => {
     const bed = bedOf(world, ROOM)!.id
     expect(tapOf(asleep)).toEqual({ kind: "leaveCoffee", guest: CALLER, bed })
     expect(guestOf(step(asleep, { ann: PRESS })).wants).toBeUndefined()
+  })
+
+  it("isn't left by the bed of who is up in the room", () => {
+    const { down: place } = wayToDesk(world, ROOM)!
+    const up = {
+      ...inn({ ann: BY_BED }, { doing: "working", place }),
+      cups: cupOf("ann"),
+    }
+    expect(tapOf(up)?.kind).toBe("putDown")
+    expect(guestOf(step(up, { ann: PRESS })).wants).toBeDefined()
   })
 
   it("is no towel, nor is a towel a coffee", () => {

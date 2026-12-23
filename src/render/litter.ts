@@ -238,14 +238,27 @@ export const usedLinen = () =>
       .translate(-0.08, 0.13, 0.02),
   ]).translate(0, RUG_HEIGHT + 0.002, 0)
 
-/** The used towels of who has left, in a heap on their bed. */
-export const usedTowels = ({ x, z }: Area) =>
+/** The same out of the washer: twisted together, and darker as it is wet. */
+export const wetLinen = () =>
   join([
-    towel([0.62, 0.46, 0.16], 1, [CLOTH.white, CLOTH.blue]).rotateY(0.4),
-    towel([0.46, 0.36, 0.13], 4, [CLOTH.white, CLOTH.blue])
+    towel([0.86, 0.5, 0.26], 3, [0xa9bfcc, 0x8fa9b8]).rotateY(0.35),
+    towel([0.62, 0.42, 0.2], 6, [0x8fa9b8, 0xa9bfcc])
+      .rotateY(-0.5)
+      .translate(0.05, 0.14, 0),
+  ]).translate(0, RUG_HEIGHT + 0.002, 0)
+
+/** A heap of towels, smaller than one of sheets, with stripes. */
+const heapOfTowels = (colors: readonly [number, number]) =>
+  join([
+    towel([0.62, 0.46, 0.16], 1, colors).rotateY(0.4),
+    towel([0.46, 0.36, 0.13], 4, colors)
       .rotateY(-0.9)
       .translate(0.06, 0.08, 0.03),
-  ]).translate(x + 0.56, 0.58, z + 1.12)
+  ]).translate(0, RUG_HEIGHT + 0.002, 0)
+
+/** The used towels of who has left, and the same out of the washer. */
+export const usedTowels = () => heapOfTowels([CLOTH.white, CLOTH.blue])
+export const wetTowels = () => heapOfTowels([0x8fa9b8, 0x3f6188])
 
 /** Clean sheets from the supply closet, folded flat, one on another. */
 export const cleanLinen = () => {

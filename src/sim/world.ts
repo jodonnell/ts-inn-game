@@ -77,10 +77,12 @@ export type Furniture = Rect &
       | "can"
       // Where a guest room's towels hang, in its bathroom
       | "rail"
-      // Open shelves in the supply closet, stacked with towels, sheets and
-      // pillows, or with shampoo, soap and toilet rolls
+      // Open shelves in the supply closet, for the sheets of beds and for towels
       | "linens"
-      | "toiletries"
+      | "towels"
+      // Beside them, for used linen
+      | "washer"
+      | "dryer"
   }>
 
 /**
@@ -143,6 +145,8 @@ export type Hanging = OnWall &
       | "jacket"
       | "shelf"
       | "notes"
+      // A shelf with shampoo, lotion, soap and toilet rolls
+      | "toiletries"
       // It shows the game's time, and hangs only on walls that face south.
       | "clock"
   }>

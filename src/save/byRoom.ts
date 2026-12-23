@@ -13,6 +13,7 @@ import type {
   Payment,
   Whereabouts,
 } from "@/src/sim/state"
+import { firstLaundry } from "@/src/sim/state"
 import { isStuckIn } from "@/src/sim/walking"
 import {
   findRoom,
@@ -308,6 +309,16 @@ const hasWeb = ({ rooms }: World, id: string) =>
     webs.some((web) => web.id === id),
   )
 
+/** What is in the laundry, but for what is as at first. */
+const laundryToSave = ({ lent, ...others }: GameState["laundry"]) => {
+  const { lent: _, ...first } = firstLaundry(CONFIG)
+  void _
+  return {
+    ...butUsual(others, first),
+    ...(Object.keys(lent).length > 0 && { lent }),
+  }
+}
+
 /** The bins of this inn, each with nothing in it. */
 const noBins = ({ rooms }: World): GameState["bins"] =>
   Object.fromEntries(
@@ -378,7 +389,16 @@ export const placedByRoom = (world: World, state: GameState) => ({
   bags: orNothing(
     looseByRoom(world, state.bags, (id) => bagSizeOf(id, CONFIG)),
   ),
-  towels: orNothing(looseByRoom(world, state.towels, () => CONFIG.towel.size)),
+  towels: orNothing(
+    Object.fromEntries(
+      Object.entries(
+        looseByRoom(world, state.towels, () => CONFIG.towel.size),
+      ).map(([id, at]) => {
+        const { is, count } = state.towels[id]
+        return [id, { ...at, is, count }]
+      }),
+    ),
+  ),
   cups: orNothing(looseByRoom(world, state.cups, () => CONFIG.coffee.cupSize)),
   linen: orNothing(
     Object.fromEntries(
@@ -387,6 +407,7 @@ export const placedByRoom = (world: World, state: GameState) => ({
       ).map(([id, at]) => [id, { ...at, is: state.linen[id].is }]),
     ),
   ),
+  laundry: orNothing(laundryToSave(state.laundry)),
 })
 
 /** Where something kept by its room is in this inn. */
@@ -555,5 +576,9 @@ export const placedInInn =
       towels: thingsInInn(state.towels),
       cups: thingsInInn(state.cups),
       linen: thingsInInn(state.linen),
+      laundry: {
+        ...firstLaundry(CONFIG),
+        ...(state.laundry !== undefined && asRecord(state.laundry)),
+      },
     }
   }

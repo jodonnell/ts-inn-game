@@ -20,7 +20,7 @@ import {
   untilSo,
 } from "../sim/downstairs"
 import { partyNight, singerOf } from "../sim/party"
-import { towelsOf } from "../sim/towelsOf"
+import { aTowel, towelsOf } from "../sim/towelsOf"
 import { playTogether } from "./stories"
 
 /** A scene that one of two has asked to skip. */
@@ -109,7 +109,7 @@ const numbers = () => {
     boardWorkSteps: board.workSteps,
     mindsSteps: minds.steps,
     shabbyLooks: CONFIG.shabby.looks,
-    linenSize: linen.size,
+    linenOf: linen,
     newGuests: {
       ...{ onDays: arrivals.onDays, comes: arrivals.comes },
       apart: arrivals.apart,
@@ -266,14 +266,23 @@ const SHAPE = [
   "keys.room-1.kind: string",
   "keys.room-3.id: string",
   "keys.room-3.kind: string",
+  "laundry.dryer.sheets: number",
+  "laundry.dryer.towels: number",
+  "laundry.dryer.until: number",
+  "laundry.lent.room-1: number",
+  "laundry.sheets: number",
+  "laundry.towels: number",
+  "laundry.washer.sheets: number",
+  "laundry.washer.towels: number",
+  "laundry.washer.until: number",
   "leaks.room-3.work: number",
   "leaks.room-3: string",
-  "linen.linen-room-1-1.by: string",
-  "linen.linen-room-1-1.is: string",
-  "linen.linen-room-1-1.kind: string",
-  "linen.linen-room-1-1.room: string",
-  "linen.linen-room-1-1.x: number",
-  "linen.linen-room-1-1.y: number",
+  "linen.linen-1.by: string",
+  "linen.linen-1.is: string",
+  "linen.linen-1.kind: string",
+  "linen.linen-1.room: string",
+  "linen.linen-1.x: number",
+  "linen.linen-1.y: number",
   "litter.bottle-1.room: string",
   "litter.bottle-1.x: number",
   "litter.bottle-1.y: number",
@@ -371,6 +380,8 @@ const SHAPE = [
   "spent.shop: number",
   "step: number",
   "towels.towel-1.by: string",
+  "towels.towel-1.count: number",
+  "towels.towel-1.is: string",
   "towels.towel-1.kind: string",
   "towels.towel-1.room: string",
   "towels.towel-1.x: number",
@@ -464,7 +475,11 @@ it("has a new version whenever older saves may not fit any more", () => {
   const lying = { kind: "floor", x: asked.place.x, y: asked.place.y } as const
   const minded = until(
     innWorld,
-    { ...known, towels: { "towel-1": lying }, cups: { "cup-1": lying } },
+    {
+      ...known,
+      towels: { "towel-1": aTowel(lying) },
+      cups: { "cup-1": lying },
+    },
     ({ guests }) => guests.some(({ sawLitter }) => sawLitter),
     { latest: 2 * DAY },
   )
@@ -652,7 +667,7 @@ it("has a new version whenever older saves may not fit any more", () => {
   // Linen lies about, and is in hand.
   const held = { kind: "carried", by: "ann", is: "clean" } as const
   const linens = [held, { ...lying, is: "used" } as const].map((each) => ({
-    ...{ ...known, linen: { "linen-room-1-1": each } },
+    ...{ ...known, linen: { "linen-1": each } },
   }))
   // One cobweb is gone, and another is being swept, and so it is with floorboards.
   const [gone, begun] = innWorld.rooms.hallway.webs!
@@ -662,9 +677,17 @@ it("has a new version whenever older saves may not fit any more", () => {
     webs: { [gone.id]: { backAt: 3 * DAY }, [begun.id]: { work: 1 } },
     boards: { [good.id]: "mended" as const, [loose.id]: { work: 1 } },
   }
+  // And is in the machines, and with a guest.
+  const LOAD = { sheets: 1, towels: 1, until: 1 }
+  const washing: GameState = {
+    ...known,
+    laundry: {
+      ...{ sheets: 1, towels: 0, lent: { "room-1": 1 } },
+      ...{ washer: LOAD, dryer: LOAD },
+    },
+  }
   const states = [
-    dusted,
-    ...linens,
+    ...[dusted, ...linens, washing],
     ...[comesIn, atWork, ...coffees, ...rested, ...sung],
     ...[muddy, kind, angry, ...left, bothered, leaving, ...finds],
     ...[
@@ -702,7 +725,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 64,
+    version: 65,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -864,7 +887,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       ...{
         mindsSteps: 40,
         shabbyLooks: 60,
-        towelsOut: 6,
+        towelsOut: 8,
         cupsOut: 3,
         canHolds: 8,
       },
@@ -872,7 +895,10 @@ it("has a new version whenever older saves may not fit any more", () => {
         ...{ onDays: [3], comes: { from: 13 * 60, to: 17 * 60 } },
         apart: 45,
       },
-      linenSize: { width: 2400, height: 1800 },
+      linenOf: {
+        ...{ size: { width: 2400, height: 1800 }, spares: 2 },
+        ...{ washes: 120, dries: 60 },
+      },
       looks: 9,
       mudEvery: 6000,
       mudPatches: 4,
@@ -928,7 +954,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "room-4": "48000 x 32000 at 16000, 64000, 488a74d84619",
       "room-4-bathroom": "19200 x 41600 at 16000, 48000, ec3d023818ea",
       street: "41600 x 16000 at 192000, 25600, 42f0da679ddf",
-      "supply-closet": "38400 x 16000 at 124800, 64000, 679eece0bbd0",
+      "supply-closet": "38400 x 16000 at 124800, 64000, 02c9f9476956",
     },
   })
 })

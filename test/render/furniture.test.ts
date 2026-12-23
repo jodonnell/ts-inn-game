@@ -13,7 +13,7 @@ const SIZES: Partial<Record<Piece, readonly [width: number, depth: number]>> = {
   ...{ games: [1, 3], desk: [7, 1], settee: [2, 1], table: [2, 1] },
   ...{ nightstand: [0.8, 0.8], basin: [0.85, 0.65], umbrellas: [0.7, 0.7] },
   "writing-desk": [1, 2],
-  ...{ can: [0.9, 0.9], dumpster: [2, 1], linens: [3, 1], toiletries: [2, 1] },
+  ...{ can: [0.9, 0.9], dumpster: [2, 1], linens: [1.5, 1], towels: [1.5, 1] },
 }
 const build = (piece: Piece) => {
   const [width, depth] = SIZES[piece] ?? [1, 1]
@@ -411,28 +411,41 @@ describe("furniture", () => {
     expect(widthAt(1.5, 1.75)).toBeLessThan(0.5)
   })
 
-  it.each(["linens", "toiletries"] as const)(
-    "has %s on open shelves, from low to high, in colours of their own",
+  it.each(["linens", "towels"] as const)(
+    "has open shelves for %s, on which nothing is that nobody can take",
     (piece) => {
-      const { area, shape, corners, box } = build(piece)
+      const { area, shape, box } = build(piece)
       expect(box.max.y).toBeGreaterThan(1.4)
-      // Seen from the front at every height, what is on each shelf is there.
-      const colors = shape.getAttribute("color")
-      const seen = new Set<string>()
-      for (const height of [0.3, 0.7, 1.1]) {
-        for (let share = 0.2; share < 0.85; share += 0.15) {
+      // Its back is seen between the shelves, wherever there is stock at times.
+      const back = area.z + 0.1
+      for (const height of [0.3, 0.7])
+        for (const share of [0.3, 0.7]) {
           const from = new Vector3(area.x + share * area.width, height, 9)
           const ray = new Raycaster(from, new Vector3(0, 0, -1))
           const [hit] = ray.intersectObject(new Mesh(shape))
-          expect(hit, `${share} along at ${height}`).toBeDefined()
-          const i = hit.face!.a
-          seen.add([colors.getX(i), colors.getY(i), colors.getZ(i)].join())
+          expect(hit.point.z).toBeLessThan(back)
         }
-      }
-      expect(seen.size).toBeGreaterThanOrEqual(5)
-      expect(corners.length).toBeGreaterThan(0)
     },
   )
+
+  it("has a washer and a dryer that are told apart, each with a round door to the front", () => {
+    const [washer, dryer] = (["washer", "dryer"] as const).map(build)
+    const colorAt = (piece: typeof washer, share: number, height: number) => {
+      const { area, shape } = piece
+      const from = new Vector3(area.x + share * area.width, height, 9)
+      const ray = new Raycaster(from, new Vector3(0, 0, -1))
+      const [hit] = ray.intersectObject(new Mesh(shape))
+      const colors = shape.getAttribute("color")
+      const i = hit.face!.a
+      return [colors.getX(i), colors.getY(i), colors.getZ(i)].join()
+    }
+    for (const piece of [washer, dryer]) {
+      // Low enough for the shelf on the wall over them
+      expect(piece.box.max.y).toBeLessThan(1)
+      expect(colorAt(piece, 0.5, 0.42)).not.toBe(colorAt(piece, 0.15, 0.1))
+    }
+    expect(colorAt(washer, 0.5, 0.42)).not.toBe(colorAt(dryer, 0.5, 0.42))
+  })
 
   it("has a big bin for the street, far bigger than a trash can, with a lid", () => {
     const big = build("dumpster")

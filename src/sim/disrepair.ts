@@ -61,13 +61,17 @@ const doorsOf = ({ doors }: RoomMap, { unitsPerTile }: Config) =>
 const WEB = { end: 0.4, along: 0.5 }
 /** Along a wall there is one for about so many tiles. */
 const WEB_EACH = 5
+const TO_TAP: readonly RoomMap["furniture"][number]["kind"][] = [
+  ...(["linens", "towels", "washer", "dryer", "can"] as const),
+]
+
 /** What there always is to tap in a room, or to work on. */
 const tapsIn = (
   { doors, fixtures, furniture }: RoomMap,
   hooks: readonly Rect[],
 ): readonly Rect[] => [
   ...[doors, fixtures, hooks].flat(),
-  ...furniture.filter(({ kind }) => kind === "linens" || kind === "can"),
+  ...furniture.filter(({ kind }) => TO_TAP.includes(kind)),
 ]
 
 /**

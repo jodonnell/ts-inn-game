@@ -324,11 +324,12 @@ describe("a guest who checks out at the desk", () => {
     const bed = world.rooms[ROOM].fixtures.find(({ type }) => type === "bed")!
     expect(dawn.fixtures[bed.id].done).toBe(true)
     const next = step(talking, { ann: pick("thankThem") })
-    expect(wrongIn(world, next, ROOM)).toBe("bed")
+    // The bed, and the towels in the bathroom
+    expect(wrongIn(world, next, ROOM)).toBe("both")
     const towels = world.rooms[ROOM].litter.find(
       ({ kind }) => kind === "towels",
     )!
-    expect(next.litter[towels.id]).toEqual({ kind: "inWash" })
+    expect(next.litter[towels.id]).toEqual({ kind: "used" })
     expect(next.fixtures[bed.id]).toEqual({
       ...{ done: false, work: 0, linen: "used" },
     })
@@ -655,7 +656,7 @@ describe("the first morning", () => {
         for (const { stars } of end.payments)
           expect(stars).toBe(isServed ? ready : ready + longWait)
         for (const { room } of goers) {
-          expect(wrongIn(world, end, room!)).toBe("bed")
+          expect(wrongIn(world, end, room!)).toBe("both")
           expect(end.keys[room!]).not.toMatchObject({ kind: "guest" })
         }
         expect(stateOf(end, world)).toBe(end)
