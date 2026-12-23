@@ -59,7 +59,7 @@ describe("the leaves of a potted plant", () => {
       const { corners, green } = look(pottedPlant({ x, z: 5 }, 0, 1))
       const fromStem = (at: { x: number; z: number }) =>
         Math.hypot(at.x - x, at.z - 5)
-      const pot = corners.filter(({ r, b }) => r > b && b > 0.5)
+      const pot = corners.filter(({ r, b }) => r > b && b > 0.3)
       const rim = Math.max(...pot.map(({ y }) => y))
       const reach = Math.max(...pot.map(fromStem))
       // Below the rim they hang outside it, but for their feet in the earth.

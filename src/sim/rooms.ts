@@ -44,7 +44,7 @@ const lobby: RoomPlan = {
     { ...box(14, 4, 1, 1), kind: "coatstand" },
     { ...box(14, 10, 1, 3), kind: "games" },
     { ...box(14, 13, 1, 1), kind: "plant" },
-    { ...box(1, 13, 1, 1), kind: "plant" },
+    { ...box(1, 13, 1, 1), kind: "cart" },
   ],
   floors: [{ ...box(1, 4, 14, 10), kind: "lobby" }],
   windows: [
@@ -64,7 +64,7 @@ const lobby: RoomPlan = {
   scenery: {
     rugs: [
       { ...box(6.1, 11.1, 3.8, 2.7), kind: "rug" },
-      { ...box(11.2, 4.25, 1.6, 0.85), kind: "doormat" },
+      { ...box(11, 4.1, 2, 1.05), kind: "welcome" },
       // From the front door, and then along the desk to the bell
       { ...box(11.45, 5.3, 1.1, 2.75), kind: "carpet" },
       { ...box(4.2, 8.05, 8.35, 1.1), kind: "carpet" },

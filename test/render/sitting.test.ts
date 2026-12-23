@@ -10,7 +10,7 @@ import { JOINTS } from "@/src/render/figures"
 import { FURNITURE } from "@/src/render/furniture"
 import { createInnScene } from "@/src/render/innScene"
 import { toSpace } from "@/src/render/space"
-import { BODY } from "@/src/render/stance"
+import { BODY, HEAD } from "@/src/render/stance"
 import { isRising } from "@/src/sim/beds"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld as world } from "@/src/sim/rooms"
@@ -183,7 +183,7 @@ it("shows two on the sofa side by side, neither in the other nor in its arms", (
     inn.scene.getObjectByName(guest.id)!.getWorldPosition(new Vector3()),
   )
   // As wide as heads are, which are the widest there is of them
-  expect(Math.abs(one.x - other.x)).toBeGreaterThan(2 * BODY.head.radius)
+  expect(Math.abs(one.x - other.x)).toBeGreaterThan(2 * HEAD.radius)
   const piece = LOBBY.furniture.find(({ kind }) => kind === "settee")!
   const [left, right] = [
     toSpace(piece).x,

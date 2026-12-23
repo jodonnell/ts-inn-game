@@ -1,5 +1,5 @@
 /*
- * Where each piece goes of what floors and walls are made of: boards, parquet
+ * Where each piece goes of what floors and walls are made of: boards
  * and panels. Only numbers, all in tiles, and the same every time.
  */
 
@@ -69,20 +69,6 @@ export const layBoards = ({
 
 /** The remainder, above zero for numbers below it too. */
 export const wrap = (value: number, by: number) => ((value % by) + by) % by
-
-/**
- * The block of a herringbone floor that covers a cell, where cells are as wide
- * as a block and blocks `long` cells long: its first cell, and how many cells
- * along it this one is.
- */
-export const parquetAt = (x: number, y: number, long: number) => {
-  const turn = wrap(x - y, 2 * long)
-  const isUpright = turn >= long
-  const along = isUpright ? 2 * long - 1 - turn : turn
-  return isUpright
-    ? { x, y: y - along, along, isUpright }
-    : { x: x - along, y, along, isUpright }
-}
 
 /** From one place to another along a wall. */
 export type Span = Readonly<{ from: number; to: number }>

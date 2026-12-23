@@ -825,7 +825,7 @@ it("has a new version whenever older saves may not fit any more", () => {
     ],
     rooms: {
       hallway: "166400 x 35200 at 0, 32000, 2d69678001ff",
-      lobby: "51200 x 48000 at 163200, 28800, 7754b5e5545d",
+      lobby: "51200 x 48000 at 163200, 28800, 5fe88580af26",
       "manager-room": "32000 x 32000 at 163200, 9600, b8c74b7ef996",
       "room-3": "57600 x 51200 at 54400, 0, cf68c101af85",
       "room-3-bathroom": "19200 x 41600 at 54400, 0, e5e6c99043fc",

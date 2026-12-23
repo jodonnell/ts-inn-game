@@ -475,16 +475,19 @@ const mirror = (width: number) => {
   ]
 }
 
+/** With gold along their hems, and around them where they are held back. */
+const BURGUNDY = [0x7d2634, 0xd9a24a] as const
+
 const CURTAINS: Readonly<
   Record<Room, readonly [cloth: number, lining: number]>
 > = {
-  hallway: [0x3f7f68, 0xe9c46a],
-  bedroom: [0xe9a58c, 0xfbe9cf],
-  bathroom: [0xf6f3ea, 0x4c86a3],
-  manager: [0x4a7a5c, 0xf0d9a0],
-  lobby: [0x2f6f73, 0xe9c46a],
+  hallway: BURGUNDY,
+  bedroom: BURGUNDY,
+  bathroom: [0xf3ead3, 0x8c9457],
+  manager: [0x59622f, 0xd9a24a],
+  lobby: BURGUNDY,
   // It has no windows: as the lobby's, if it ever has
-  street: [0x2f6f73, 0xe9c46a],
+  street: BURGUNDY,
 }
 
 /** How far curtains hang from the wall, to clear the sill of a window. */

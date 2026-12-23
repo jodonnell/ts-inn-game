@@ -119,8 +119,8 @@ test("lamps can be made out on every wall, and light it warmly", async ({
       ...{ x: overBasin.x + by, y: overBasin.y, z: overBasin.z - 0.27 },
     })),
   ]
-  // The blue wall right beside the lamps of the bedroom
-  const blueWall = lamps.slice(0, 3).map(({ x, y }) => ({
+  // The wall right beside the lamps of the bedroom
+  const besideLamps = lamps.slice(0, 3).map(({ x, y }) => ({
     x: x + 0.35,
     y,
     z: openingOf(bedroomWindow).wall,
@@ -135,9 +135,9 @@ test("lamps can be made out on every wall, and light it warmly", async ({
         .toBeGreaterThan(16)
     }
     await showInn(page, momentAt(hour, inRoom), ALL_LIGHT)
-    for (const { r, g, b } of await lookAt(page, inRoom, blueWall)) {
-      expect.soft(r, `blue wall at ${hour}`).toBeGreaterThan(g * 1.03)
-      expect.soft(r, `blue wall at ${hour}`).toBeGreaterThan(b * 1.1)
+    for (const { r, g, b } of await lookAt(page, inRoom, besideLamps)) {
+      expect.soft(r, `wall at ${hour}`).toBeGreaterThan(g * 1.03)
+      expect.soft(r, `wall at ${hour}`).toBeGreaterThan(b * 1.1)
     }
   }
 })

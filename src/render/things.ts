@@ -227,7 +227,7 @@ const HEEL: readonly Corner[] = [
   [-0.68, -0.58],
 ]
 
-const MUD = { print: 0x26130a, smear: 0x5c3a20, wet: 0xb98f6a }
+const MUD = { print: 0x9a7440, smear: 0xcfa766, wet: 0xf6e4bc }
 
 /**
  * Two muddy footprints in a patch of mud, around its middle, smeared and
@@ -472,8 +472,8 @@ export const doorName = (
 ) =>
   join(
     nameSign(name, {
-      ...{ x, top: 1.55, z: wall + 0.055 },
-      ...{ width: 1.24, rim: color },
+      ...{ x, top: 1.42, z: wall + 0.055 },
+      ...{ width: 1.06, rim: color },
     }),
   )
 
@@ -486,7 +486,7 @@ const cardOn = (
 ) =>
   join(parts)
     .scale(CARD_SCALE, CARD_SCALE, CARD_SCALE)
-    .translate(x - 0.1, 0.9, wall + 0.055)
+    .translate(x - 0.1, 0.8, wall + 0.055)
 
 /**
  * A card asking not to disturb, under the name on a door and clear of the knob,

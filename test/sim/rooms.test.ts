@@ -474,10 +474,15 @@ describe("the lobby", () => {
     expect(down.x + down.width).toBe(along.x + along.width)
     expect(isWithin(desk, along)).toBe(true)
     // It starts past the mat at the door.
-    const mat = rugs.find(({ kind }) => kind === "doormat")!
+    const mat = rugs.find(({ kind }) => kind === "welcome")!
     expect(isWithin({ x: middle, y: mat.y }, door)).toBe(true)
     expect(mat.y + mat.height).toBeLessThan(down.y)
     expect(onTop.some(({ kind }) => kind === "bell")).toBe(true)
+  })
+
+  it("has one cart for luggage", () => {
+    const carts = lobby.furniture.filter(({ kind }) => kind === "cart")
+    expect(carts).toHaveLength(1)
   })
 
   it("has all a reception needs on the desk, with a lamp at both ends", () => {

@@ -5,6 +5,7 @@ import { buildRoom, showDoors } from "@/src/render/room"
 import { toSpace } from "@/src/render/space"
 import { WALL_HEIGHT } from "@/src/render/view"
 import { buildWallThings, lampSpots } from "@/src/render/wallThings"
+import { frontPanes } from "@/src/render/walls"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { coversOf, isInSight, seenAt } from "./looking"
@@ -53,9 +54,14 @@ describe("what hangs on the walls", () => {
         const spot = toSpace(pane, height)
         return seenAt(scene, { ...spot, z: spot.z + 0.05 })
       }
-      for (const height of [0.8, 1.1, 1.4]) expect(at(height)).toBe("panes")
-      // Its bars, through their middles, and its panel are of its leaf.
-      for (const height of [0.4, 0.995, 1.255, 1.6]) {
+      // In three lights
+      const [{ bottom, top }] = frontPanes({ middle: 0 })
+      const tall = top - bottom
+      for (const share of [1 / 6, 1 / 2, 5 / 6])
+        expect(at(bottom + share * tall)).toBe("panes")
+      // Its bars, through their middles, and its panel and rim are of its leaf.
+      const bars = [1 / 3, 2 / 3].map((share) => bottom + share * tall + 0.017)
+      for (const height of [0.4, ...bars, top]) {
         expect(at(height), `${height}`).toBe("leaf")
       }
     }
@@ -186,22 +192,22 @@ describe("what hangs on the walls", () => {
     }
   })
 
-  it("has a fluted glass shade on each lamp in the hallway, wider at its rim", () => {
+  it("has a globe of glass round the bulb of each lamp in the hallway", () => {
     const things = build("hallway").children[1]
     const { geometry } = things.getObjectByName("shades") as Mesh
     const places = geometry.getAttribute("position")
-    const [spot] = lampSpots(innWorld.rooms.hallway)
-    /** How far from the middle the glass is there, between these heights. */
-    const outs = (low: number, high: number) =>
-      Array.from({ length: places.count }, (_, i) =>
+    for (const spot of lampSpots(innWorld.rooms.hallway)) {
+      const glass = Array.from({ length: places.count }, (_, i) =>
         new Vector3().fromBufferAttribute(places as never, i),
-      )
-        .filter(({ x, z }) => Math.hypot(x - spot.x, z - spot.z) < 0.3)
-        .filter(({ y }) => y - spot.y > low && y - spot.y < high)
-        .map(({ x, z }) => Math.hypot(x - spot.x, z - spot.z))
-    const rim = outs(-0.12, -0.06)
-    expect(Math.min(...rim)).toBeGreaterThan(Math.max(...outs(0.05, 0.12)))
-    expect(Math.max(...rim) - Math.min(...rim)).toBeGreaterThan(0.008)
+      ).filter(({ x, z }) => Math.hypot(x - spot.x, z - spot.z) < 0.3)
+      const { min, max } = new Box3().setFromPoints(glass)
+      // Around its bulb: the camera sees none of its back, which isn't there.
+      const middle = new Vector3(spot.x, (min.y + max.y) / 2, spot.z)
+      expect(Math.abs(middle.y - spot.y)).toBeLessThan(0.05)
+      // As far out on every side
+      const outs = glass.map((point) => point.distanceTo(middle))
+      expect(Math.max(...outs) - Math.min(...outs)).toBeLessThan(0.01)
+    }
   })
 
   it("has lamps of brass, which shines more than anything painted", () => {

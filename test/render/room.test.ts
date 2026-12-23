@@ -10,6 +10,8 @@ import {
 import { createCamera } from "@/src/render/camera"
 import { ACROSS, PATTERNS, type Pattern } from "@/src/render/patterns"
 import { buildRoom, showDoors } from "@/src/render/room"
+import { POLISHED } from "@/src/render/shapes"
+import { mudPatch } from "@/src/render/things"
 import { toSpace, type SpacePoint } from "@/src/render/space"
 import { WALL_HEIGHT, WALL_THICKNESS } from "@/src/render/view"
 import { DOOR, doorPlaces, drawnWalls } from "@/src/render/walls"
@@ -195,15 +197,32 @@ describe("a room", () => {
   }
 
   it.each(rooms)("has the doors of %s set back in their frames", (map) => {
-    for (const door of backDoorsOf(innWorld.rooms[map])) {
+    const room = withDoors(build(map), innWorld.rooms[map], false)
+    room.updateMatrixWorld()
+    for (const door of innWorld.rooms[map].doors) {
+      if (door.facing) continue
       const { x, z } = toSpace(door)
       const middle = x + 1
-      const near = [z - 1, z + 0.5] as const
-      const comesOut = (from: number, to: number) =>
-        mostOf(map, "doors", [middle + from, middle + to], near, "z") - z
-      const leaf = comesOut(-0.5, 0.4)
-      for (const post of [comesOut(-0.8, -0.67), comesOut(0.67, 0.8)]) {
-        expect(post).toBeGreaterThan(leaf + 0.02)
+      const leaf = room
+        .getObjectByName(`door ${door.id}`)!
+        .getObjectByName("leaf") as Mesh
+      const places = leaf.geometry.getAttribute("position")
+      const surface = leaf.geometry.getAttribute("surface")
+      // Its wood, as its knob does come out
+      const out = Array.from({ length: places.count }, (_, i) =>
+        PATTERNS[surface.getZ(i)] === "wood"
+          ? leaf.localToWorld(
+              new Vector3().fromBufferAttribute(places as never, i),
+            ).z - z
+          : -Infinity,
+      )
+      for (const [from, to] of [
+        [-0.8, -0.67],
+        [0.67, 0.8],
+      ]) {
+        const along = [middle + from, middle + to] as const
+        const post = mostOf(map, "doors", along, [z - 1, z + 0.5], "z") - z
+        expect(post).toBeGreaterThan(Math.max(...out) + 0.02)
       }
     }
   })
@@ -222,6 +241,63 @@ describe("a room", () => {
       expect(over.length).toBeGreaterThan(0)
       expect(Math.min(...over.map(({ y }) => y))).toBeCloseTo(top)
     }
+  })
+
+  it.each(rooms)("has round arches for the doors of %s", (map) => {
+    const room = withDoors(build(map), innWorld.rooms[map], false)
+    for (const door of backDoorsOf(innWorld.rooms[map])) {
+      const { x, z } = toSpace(door)
+      const middle = x + 1
+      const at = (aside: number, y: number) =>
+        seenAt(room, { x: middle + aside, y, z })
+      const top = DOOR.height - 0.1
+      expect(["leaf", "panes"]).toContain(at(0, top - 0.15))
+      // Its corners are round: its frame is there, and then the wall.
+      const corner = DOOR.width / 2 - 0.06
+      const past = DOOR.width / 2 + DOOR.frame
+      for (const side of [-1, 1]) {
+        expect(at(side * corner, top)).toBe("doors")
+        expect(at(side * (past - 0.02), DOOR.height)).toBe("walls")
+      }
+    }
+  })
+
+  /** What of a leaf is polished brass, as wide as it is. */
+  const brassOf = (map: string, id: string) => {
+    const { geometry } = build(map)
+      .getObjectByName(`door ${id}`)!
+      .getObjectByName("leaf") as Mesh
+    const places = geometry.getAttribute("position")
+    const surface = geometry.getAttribute("surface")
+    return Array.from({ length: places.count }, (_, i) => i)
+      .filter((i) => surface.getW(i) >= POLISHED)
+      .map((i) => new Vector3().fromBufferAttribute(places as never, i))
+  }
+
+  it("has a big round knob on both sides of its doors", () => {
+    const { id } = innWorld.rooms.hallway.doors.find(
+      ({ to }) => to.room === "room-3",
+    )!
+    const outs = brassOf("hallway", id).map(({ z }) => z)
+    const furthest = [Math.min(...outs), Math.max(...outs)]
+    for (const out of furthest) {
+      const knob = brassOf("hallway", id).filter(
+        ({ z }) => Math.abs(z - out) < 0.08,
+      )
+      const tall = knob.map(({ y }) => y)
+      expect(Math.max(...tall) - Math.min(...tall)).toBeGreaterThan(0.15)
+    }
+  })
+
+  it("has a porthole in the doors that guests have nothing to do with", () => {
+    const { doors } = innWorld.rooms.hallway
+    const hasPorthole = (id: string) =>
+      // Brass up there, in the middle of it
+      brassOf("hallway", id).some(({ y }) => y > 1.3)
+    const toRoom = doors.find(({ to }) => to.room === "room-3")!
+    const toLobby = doors.find(({ to }) => to.room === "lobby")!
+    expect(hasPorthole(toRoom.id)).toBe(false)
+    expect(hasPorthole(toLobby.id)).toBe(true)
   })
 
   /** The leaf of the hallway's door to room 3. */
@@ -258,15 +334,12 @@ describe("a room", () => {
     expect(wooden).toBeGreaterThan(0)
   })
 
-  it.each([
-    ["hallway", "stripes"],
-    ["room-3", "sprigs"],
-  ] as const)(
-    "has paper on the walls of %s, with a soft sheen",
-    (map, paper) => {
-      const gloss = glossOf(map, paper)
-      expect(gloss).toBeGreaterThan(0.1)
-      expect(gloss).toBeLessThan(0.6)
+  it.each(["hallway", "lobby", "room-3", "manager-room"])(
+    "has plaster on the walls of %s, nearly matt",
+    (map) => {
+      const gloss = glossOf(map, "plaster")
+      expect(gloss).toBeGreaterThan(0)
+      expect(gloss).toBeLessThan(0.3)
     },
   )
 
@@ -285,24 +358,54 @@ describe("a room", () => {
     return [...counts].toSorted(([, a], [, b]) => b - a)[0]?.[0]
   }
 
-  it("has paper, panels and a floor of its own in every kind of room", () => {
+  /** How light a colour is that covers most of something, from 0 to 1. */
+  const lightOf = (color: string | undefined) => {
+    const [r, g, b] = color!.split(",").map(Number)
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+  }
+
+  it("has plaster, panels and boards of its own in every kind of room", () => {
+    const kinds = ["lobby", "hallway", "room-3", "manager-room"]
     const looks = [
-      mainColorOf("lobby", "walls", "stripes"),
-      mainColorOf("lobby", "walls", "plain"),
-      mainColorOf("lobby", "floor", "parquet"),
-      mainColorOf("room-3", "floor", "parquet"),
-      mainColorOf("hallway", "walls", "stripes"),
-      mainColorOf("room-3", "walls", "sprigs"),
-      mainColorOf("manager-room", "walls", "sprigs"),
-      mainColorOf("hallway", "walls", "plain"),
-      mainColorOf("room-3", "walls", "plain"),
-      mainColorOf("manager-room", "walls", "plain"),
-      mainColorOf("hallway", "floor", "boards"),
-      mainColorOf("manager-room", "floor", "boards"),
+      ...kinds.flatMap((map) => [
+        mainColorOf(map, "walls", "plaster"),
+        mainColorOf(map, "floor", "boards"),
+      ]),
       mainColorOf("street", "floor", "cobbles"),
     ]
     expect(looks).not.toContain(undefined)
     expect(new Set(looks).size).toBe(looks.length)
+  })
+
+  it.each(["lobby", "hallway", "room-3", "manager-room"])(
+    "has pale plaster in %s, over panels and boards that are far darker",
+    (map) => {
+      const plaster = lightOf(mainColorOf(map, "walls", "plaster"))
+      expect(plaster).toBeGreaterThan(
+        5 * lightOf(mainColorOf(map, "walls", "plain")),
+      )
+      expect(plaster).toBeGreaterThan(
+        5 * lightOf(mainColorOf(map, "floor", "boards")),
+      )
+    },
+  )
+
+  it("has mud on its boards that is far lighter than they are", () => {
+    const colors = mudPatch(CONFIG.mudPatch, CONFIG.unitsPerTile).getAttribute(
+      "color",
+    )
+    // What most of it is made of
+    const counts = new Map<string, number>()
+    for (let i = 0; i < colors.count; i += 1) {
+      const key = [colors.getX(i), colors.getY(i), colors.getZ(i)].join()
+      counts.set(key, (counts.get(key) ?? 0) + 1)
+    }
+    const mud = Math.min(...[...counts.keys()].map(lightOf))
+    for (const map of ["lobby", "hallway", "room-3", "manager-room"]) {
+      expect(mud).toBeGreaterThan(
+        1.5 * lightOf(mainColorOf(map, "floor", "boards")),
+      )
+    }
   })
 
   it("has a front door of its own kind, with glass to see out by, which opens", () => {

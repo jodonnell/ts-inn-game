@@ -110,7 +110,7 @@ describe("rugs", () => {
         // Through its border, into its field
         stretches(shapes, [x, 0], [x, 0.36]),
       )
-      // The ends of the borders, through the edge and its tassels
+      // And at their ends
       const ends = [0.45, 0.75].map((z) => stretches(shapes, [0, z], [0.4, z]))
       for (const runs of [...across, ...ends]) {
         expect(runs.length).toBeGreaterThan(2)
@@ -118,10 +118,47 @@ describe("rugs", () => {
         const widths = runs.slice(1, -1).map(({ width }) => width)
         expect(Math.min(...widths), JSON.stringify(runs)).toBeGreaterThan(0.054)
       }
-      const tassels = stretches(shapes, [0.02, 0], [0.02, area.depth])
-      for (const { width } of tassels) expect(width).toBeGreaterThan(0.1)
     },
   )
+})
+
+describe("the felt of rugs", () => {
+  const area = { x: 0, z: 0, width: 5.2, depth: 1.6 }
+  const isGold = (color: string) => {
+    const { r, g, b } = new Color(`#${color}`)
+    return r > 0.4 && g > 1.5 * b
+  }
+
+  it.each(["runner", "rug", "kilim", "welcome"] as const)(
+    "has two gold lines along the edge of a %s, and none in it",
+    (kind) => {
+      const runs = stretches(rugShapes(kind, area), [2.6, 0], [2.6, 0.8])
+      const gold = runs.map(({ color }) => isGold(color))
+      expect(gold).toEqual([false, true, false, true, false])
+    },
+  )
+
+  it("is burgundy, but for the managers' own", () => {
+    const middleOf = (kind: "runner" | "rug" | "kilim") => {
+      const runs = stretches(rugShapes(kind, area), [2.6, 0.7], [2.6, 0.8])
+      return new Color(`#${runs[0].color}`)
+    }
+    for (const kind of ["runner", "rug"] as const) {
+      const { r, g, b } = middleOf(kind)
+      expect(r).toBeGreaterThan(2 * Math.max(g, b))
+    }
+    expect(middleOf("kilim").g).toBeGreaterThan(middleOf("kilim").b)
+  })
+
+  it("is half round to welcome who comes in, straight along their door", () => {
+    const wideAt = (z: number) =>
+      stretches(rugShapes("welcome", area), [0, z], [area.width, z]).reduce(
+        (sum, { width }) => sum + width,
+        0,
+      )
+    expect(wideAt(0.1)).toBeGreaterThan(0.9 * area.width)
+    expect(wideAt(0.9 * area.depth)).toBeLessThan(0.6 * area.width)
+  })
 })
 
 describe("a carpet around a corner", () => {
@@ -247,7 +284,7 @@ describe("what else is only there to look at", () => {
     const only = { ...here, scenery: { ...NO_SCENERY, hanging } }
     const { geometry } = meshOf(buildRoom(only, plain), "hangings")
     const colors = geometry.getAttribute("color")
-    const blue = new Color(MANAGER_SUIT.navy)
+    const blue = new Color(MANAGER_SUIT.cloth)
     const isBlue = (i: number) =>
       Math.hypot(
         colors.getX(i) - blue.r,
@@ -294,6 +331,27 @@ describe("what else is only there to look at", () => {
       list.reduce((sum, each) => sum + each, 0) / list.length
     expect(mean(hollows![1])).toBeLessThan(mean(ridges))
   })
+
+  it.each(["lobby", "hallway", "room-1"])(
+    "has burgundy cloth with gold at the windows of %s",
+    (map) => {
+      const here = innWorld.rooms[map]
+      const hanging = here.scenery.hanging.filter(({ kind }) =>
+        ["curtains", "valance"].includes(kind),
+      )
+      const only = { ...here, scenery: { ...NO_SCENERY, hanging } }
+      const colors = meshOf(
+        buildRoom(only, plain),
+        "hangings",
+      ).geometry.getAttribute("color")
+      const all = Array.from({ length: colors.count }, (_, i) =>
+        new Color().fromBufferAttribute(colors as never, i),
+      )
+      const burgundy = all.filter(({ r, g, b }) => r > 3 * Math.max(g, b))
+      expect(burgundy.length).toBeGreaterThan(0.4 * all.length)
+      expect(all.some(({ r, g, b }) => r > 0.5 && g > 3 * b)).toBe(true)
+    },
+  )
 
   it.each(["landscape", "portrait"] as const)(
     "has no %s in the hallway that is like another",

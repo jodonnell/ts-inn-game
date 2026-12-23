@@ -51,7 +51,7 @@ const NIGHT: Omit<Moment, "hour"> = {
   glow: [0x86a2f0, 1.2],
   lamps: 1,
   pane: [0x0e1a48, 0x33488a],
-  outside: 0x161c2e,
+  outside: 0x282130,
 }
 
 /** In order through the day. */
@@ -63,7 +63,7 @@ const MOMENTS: readonly Moment[] = [
     ...NIGHT,
     sun: [0xa9c0ff, 0],
     pane: [0x182a66, 0x4562ac],
-    outside: 0x192132,
+    outside: 0x231c29,
   },
   {
     hour: 5.6,
@@ -73,7 +73,7 @@ const MOMENTS: readonly Moment[] = [
     glow: [0x6f9cff, 17],
     lamps: 1,
     pane: [0x3158ac, 0x9cc0f4],
-    outside: 0x1c2940,
+    outside: 0x2a2434,
   },
   {
     hour: 6.5,
@@ -83,7 +83,7 @@ const MOMENTS: readonly Moment[] = [
     glow: [0xffc4a0, 4],
     lamps: 0.65,
     pane: [0x7795d2, 0xffc594],
-    outside: 0x2d3242,
+    outside: 0x2c252d,
   },
   {
     hour: 8.5,
@@ -93,7 +93,7 @@ const MOMENTS: readonly Moment[] = [
     glow: [0xd5e4ff, 3],
     lamps: 0.2,
     pane: [0x7cb0ea, 0xdcefff],
-    outside: 0x44525e,
+    outside: 0x3b3236,
   },
   {
     hour: 12.5,
@@ -103,7 +103,7 @@ const MOMENTS: readonly Moment[] = [
     glow: [0xe0ecff, 3],
     lamps: 0.03,
     pane: [0x74b2f0, 0xe4f4ff],
-    outside: 0x566971,
+    outside: 0x56494c,
   },
   {
     hour: 16,
@@ -113,7 +113,7 @@ const MOMENTS: readonly Moment[] = [
     glow: [0xeceaf4, 2.6],
     lamps: 0.12,
     pane: [0x80aee0, 0xffeccb],
-    outside: 0x535f66,
+    outside: 0x4e4246,
   },
   {
     hour: 18.3,
@@ -123,7 +123,7 @@ const MOMENTS: readonly Moment[] = [
     glow: [0xffbe90, 2.2],
     lamps: 0.7,
     pane: [0x7384c2, 0xffae72],
-    outside: 0x38334a,
+    outside: 0x3a2836,
   },
   {
     hour: 19.6,
@@ -133,7 +133,7 @@ const MOMENTS: readonly Moment[] = [
     glow: [0xa994e0, 1.6],
     lamps: 1,
     pane: [0x374088, 0xb87498],
-    outside: 0x201f34,
+    outside: 0x231a2b,
   },
   { hour: 20.2, ...NIGHT, sun: [0xa9c0ff, 0], pane: [0x1c2560, 0x58508f] },
   { hour: 21.5, ...NIGHT },
