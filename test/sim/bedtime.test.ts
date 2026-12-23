@@ -33,13 +33,15 @@ const tapOf = (state: GameState, index = 0) =>
   interactionsOf(inn, state, state.players[index], CONFIG).tap
 const step = (state: GameState, inputs: Inputs = {}) =>
   frozenTick(inn, state, inputs)
-/** They go to bed, and close the report on their day as soon as they can. */
+/** They go to bed, and close the report and all that comes after it as soon as they can. */
 const toBed = (state: GameState, id: string, others: Inputs = {}) => {
   let next = step(state, { ...others, [id]: E })
-  const close = { ...others, [id]: { ...NO_INPUT, choice: "goodNight" } }
-  const reads = () => next.players.find((each) => each.id === id)!.reads
-  while (reads() !== undefined) next = step(next, close)
-  return next
+  for (;;) {
+    const asked = askedOf(inn, next, id)
+    if (!asked) return next
+    const choice = asked.choices.at(0) ?? null
+    next = step(next, { ...others, [id]: { ...NO_INPUT, choice } })
+  }
 }
 const inBedOf = ({ players }: GameState) => players.map(({ inBed }) => inBed)
 

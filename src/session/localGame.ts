@@ -36,8 +36,11 @@ export type Game = Readonly<{
   stop: () => void
 }>
 
-/** How many times as fast the game goes by while its player fast-forwards. */
-const FAST_FORWARD = 10
+/**
+ * How many times as fast the game goes by while its player fast-forwards. The
+ * opening scene is skipped instead.
+ */
+const FAST_FORWARD = 60
 
 type LocalGameOptions = LoopTime &
   Readonly<{
@@ -74,19 +77,32 @@ export const createLocalGame = ({
 
   /** Only alone: a friend's window couldn't keep up with a faster game. */
   const isFast = () => sources.length === 1 && sources[0].isFastForward?.()
+  /** The opening scene is to be skipped in the next step. */
+  let skipsScene = false
+  const letGo = () => sources.forEach((source) => source.release())
 
   const loop = createLoop({
     ...time,
     speed: () => (isFast() ? FAST_FORWARD : 1),
-    onRun: () => sources.forEach((source) => source.release()),
-    onFrame: () => sources.forEach((source) => source.update()),
+    onRun: letGo,
+    onFrame() {
+      sources.forEach((source) => source.update())
+      if (current.playFrom !== null || !isFast()) return
+      skipsScene = true
+      // Or play would race off at once, for as long as the key is still down.
+      letGo()
+    },
     step() {
       const taken = Object.fromEntries(
         Object.entries(players).map(([id, source]) => [
           id,
-          source.takeInput(askedOf(innWorld, current, id)),
+          {
+            ...source.takeInput(askedOf(innWorld, current, id)),
+            ...(skipsScene && { interactPressed: true }),
+          },
         ]),
       )
+      skipsScene = false
       previous = current
       current = tick(innWorld, current, { ...gone, ...taken })
       watchers.tell(current)

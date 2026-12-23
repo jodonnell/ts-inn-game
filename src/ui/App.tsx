@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react"
 import type { Seat } from "@/src/session/claimSeat"
 import { GameHud, type Playing } from "./GameHud"
-import { ReportWarmUp } from "./Report"
+import { ReportWarmUp } from "./ReportWarmUp"
 import { StartScreen, type Start } from "./StartScreen"
 import { createWords, type Locale, type Words } from "./words"
 

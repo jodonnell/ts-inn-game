@@ -3,6 +3,8 @@
  * has those for each language.
  */
 
+import type { ItemId } from "./config"
+
 /** Something a guest says. */
 export type LineId =
   | "needsRoom"
@@ -186,7 +188,10 @@ export type ChoiceId =
    */
   | "rightWithYou"
   /** It closes the report, and is no answer to anybody: see report.ts. */
-  | "goodNight"
+  | PageChoiceId
+
+/** What is done on the pages that come at the end of the day: see report.ts. */
+export type PageChoiceId = "goOn" | "payMortgage" | "goodNight" | ItemId
 
 /** What a player can promise a guest whose room leaks. */
 export type PromiseId = Extract<ChoiceId, "rightAway" | "shortly">

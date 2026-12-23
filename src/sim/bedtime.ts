@@ -75,13 +75,14 @@ export const goToBed = (
   return { ...rested, inBed: day, reads: steps }
 }
 
-const getUp = ({ inBed: _, reads: __, ...player }: Player): Player => {
-  void [_, __]
+const getUp = (before: Player): Player => {
+  const { inBed: _, reads: __, page: ___, ...player } = before
+  void [_, __, ___]
   return player
 }
 
 /**
- * Whether everybody who is there is in bed and has closed the report, and somebody is.
+ * Whether everybody who is there is in bed and has closed all pages, and somebody is.
  * Then nobody can get up before the morning.
  */
 export const isNight = ({ players }: Pick<GameState, "players">): boolean => {
@@ -103,7 +104,7 @@ export const stepInBed = (
 
 /**
  * The state after a step, with whoever is in bed up again if it is morning, also if
- * they still have the report open: nobody misses the day for it.
+ * they still have a page open: nobody misses the day for it.
  */
 export const wakeUp = (state: GameState, config: Config): GameState => {
   const now = minutesAt(playStepAt(state), config)

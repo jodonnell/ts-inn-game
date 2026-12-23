@@ -937,7 +937,7 @@
   margin-top: 0.8em;
 }
 
-/* On how the day went: a brass sign in the dark, under two lamps */
+/* On how the day went, and what comes after: a brass sign in the dark, under two lamps */
 .report {
   position: fixed;
   inset: 0;
@@ -959,7 +959,7 @@
   pointer-events: none;
 }
 
-/* As large as the window lets it be. All on it is measured in --u: see Report.tsx */
+/* As large as the window lets it be. All on it is measured in --u: see Sign.tsx */
 .brass-sign {
   --u: min(
     0.76px,
@@ -1013,7 +1013,7 @@
 /* Raised letters, of ivory */
 .brass-sign h2,
 .takings,
-.brass-sign button {
+.brass-sign .close {
   color: #fbe3b8;
   text-shadow:
     0 calc(var(--u) * -1.5) 0 #fff6dc,
@@ -1125,6 +1125,87 @@
   box-sizing: border-box;
 }
 
+.paper .sum {
+  align-items: center;
+  font-size: calc(var(--u) * 52);
+  grid-template-columns: 1fr auto;
+}
+
+.paper .sum + .sum {
+  border-top: max(1px, var(--u) * 2) solid rgb(185 138 74 / 55%);
+  box-sizing: border-box;
+}
+
+.paper .left {
+  color: #7d2430;
+  text-align: center;
+}
+
+/* Something in the shop: a picture, what it is, and its price to press */
+.paper .item {
+  align-items: center;
+  align-content: center;
+  grid-template-columns: calc(var(--u) * 190) 1fr auto;
+  grid-auto-flow: column;
+  row-gap: calc(var(--u) * 10);
+}
+
+.item > svg {
+  width: calc(var(--u) * 160);
+  grid-row: 1 / span 3;
+}
+
+.item > dt,
+.item > .about,
+.item > .missing {
+  grid-column: 2;
+}
+
+.item > dt {
+  font-size: calc(var(--u) * 52);
+}
+
+.item > .about {
+  color: #6b4836;
+  font-size: calc(var(--u) * 34);
+}
+
+.item > .missing {
+  color: #7d2430;
+  font-size: calc(var(--u) * 34);
+}
+
+.item > .price {
+  grid-row: 1 / span 3;
+  grid-column: 3;
+}
+
+.item button {
+  min-width: calc(var(--u) * 180);
+  padding: calc(var(--u) * 16) calc(var(--u) * 24);
+  border: max(1px, var(--u) * 6) solid #b97a26;
+  border-radius: calc(var(--u) * 18);
+  background: #1d4a35;
+  color: #fbe3b8;
+  font: inherit;
+  font-size: calc(var(--u) * 48);
+  cursor: pointer;
+}
+
+.item button[aria-disabled="true"] {
+  background: #8d8068;
+  cursor: default;
+}
+
+.item button:not([aria-disabled="true"]):hover {
+  filter: brightness(1.18);
+}
+
+.item button:focus-visible {
+  outline: max(2px, var(--u) * 8) solid #85262c;
+  outline-offset: calc(var(--u) * 4);
+}
+
 /* Why, under it */
 .paper .reason {
   color: #6b4836;
@@ -1175,7 +1256,7 @@
   opacity: 0;
 }
 
-.brass-sign button {
+.brass-sign .close {
   position: absolute;
   bottom: calc(var(--u) * 84);
   left: calc(var(--u) * 295);
@@ -1190,32 +1271,32 @@
   place-items: center;
 }
 
-.brass-sign button > * {
+.brass-sign .close > * {
   position: relative;
   grid-area: 1 / 1;
 }
 
-.brass-sign button svg {
+.brass-sign .close svg {
   width: 100%;
   height: 100%;
   overflow: visible;
   filter: drop-shadow(0 calc(var(--u) * 8) calc(var(--u) * 8) rgb(0 0 0 / 55%));
 }
 
-.brass-sign button[aria-disabled="true"] {
+.brass-sign .close[aria-disabled="true"] {
   cursor: default;
   filter: brightness(0.5) saturate(0.6);
 }
 
-.brass-sign button:not([aria-disabled="true"]):hover {
+.brass-sign .close:not([aria-disabled="true"]):hover {
   filter: brightness(1.18);
 }
 
-.brass-sign button:focus-visible {
+.brass-sign .close:focus-visible {
   outline: none;
 }
 
-.brass-sign button:not([aria-disabled="true"]):focus-visible svg {
+.brass-sign .close:not([aria-disabled="true"]):focus-visible svg {
   filter: drop-shadow(0 0 calc(var(--u) * 14) #ffcf73);
 }
 
@@ -1244,11 +1325,11 @@
     forced-color-adjust: none;
   }
 
-  .brass-sign button {
+  .brass-sign .close {
     border: 2px solid ButtonBorder;
   }
 
-  .brass-sign button:focus-visible {
+  .brass-sign .close:focus-visible {
     outline: 3px solid Highlight;
   }
 
@@ -1319,7 +1400,7 @@
     animation: star-comes 0.28s ease-out;
   }
 
-  .brass-sign button {
+  .brass-sign .close {
     transition: filter 0.35s ease-out;
   }
 

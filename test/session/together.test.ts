@@ -207,16 +207,17 @@ it("has player 2 close the report once their own window shows it", () => {
     ...frames.options,
   })
   game.start()
-  const readsAfterRound = () => {
+  const afterRound = () => {
     follow(states.at(-1))
     frames.pass(STEP_MS)
     take(sent.at(-1))
     frames.pass(STEP_MS)
-    return game.getFrame().current.players[1].reads
+    const { reads, page } = game.getFrame().current.players[1]
+    return { reads, page }
   }
   // It can't be closed yet, and then only the other window knows that it can.
-  expect(readsAfterRound()).toBe(0)
-  expect(readsAfterRound()).toBeUndefined()
+  expect(afterRound()).toEqual({ reads: 0 })
+  expect(afterRound().page).toBe("mortgage")
   game.stop()
 })
 

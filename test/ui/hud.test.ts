@@ -872,6 +872,14 @@ it("has the money that guests have paid on all days", () => {
   )
 })
 
+it("has only the money that is left once some has been spent", () => {
+  const paid = { guest: "pat", room: "room-1", stars: 4, reasons: [] }
+  const payments = [{ ...paid, amount: 180, paidAt: 7 }]
+  const spent = { mortgage: 60, shop: 40 }
+  const state = gameWith({ ann: { place: BY_DOOR } }, { payments, spent })
+  expect(hudFor(state)?.money).toBe(80)
+})
+
 describe("the HUD of a game", () => {
   it("is a new one only when what it says changes", () => {
     const pictures = createPictures()
