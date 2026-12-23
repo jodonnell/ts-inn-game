@@ -176,6 +176,7 @@ export const MENU_IDS = [
   "menu",
   "zoom",
   "openMenu",
+  "gamepad",
   "paused",
   "pausedUnsaved",
   "goesOn",
@@ -883,6 +884,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       menu: "Menu",
       zoom: "Zoom (or mouse wheel)",
       openMenu: "Open the menu",
+      gamepad:
+        "Gamepad: walk with the left stick and run with RT. A is for E, B goes back, LB and RB zoom, and Start opens the menu.",
       paused:
         "The game is paused. It's saved, so you can leave and go on another time.",
       pausedUnsaved:
@@ -1538,6 +1541,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       menu: "Menú",
       zoom: "Zoom (o rueda del ratón)",
       openMenu: "Abrir el menú",
+      gamepad:
+        "Mando: camina con el stick izquierdo y corre con RT. A hace de E, B vuelve atrás, LB y RB cambian el zoom y Start abre el menú.",
       paused:
         "La partida está en pausa. Está guardada: puedes salir y seguir en otro momento.",
       pausedUnsaved:
