@@ -827,7 +827,7 @@ The plan is `list5.md`.
 - (3.2) SAVE_VERSION 50 and VERSION 61. Default: so.
 - (4) A guest's door counts as left open once it has stood so for 5 seconds after a player opened it or went out, with no
   player in the room or beside the door. It costs one star, once a stay, when the guest is there and awake to see it.
-  Default: so.
+  Default: so. **Since (things 2.1) 8 seconds.**
 - (4) Opening a guest's door and walking off without going in counts too. Default: so.
 - (4) Guests don't shut a door that they find open themselves. Default: so.
 - (4) Shutting the door of somebody asleep can wake them, as its noise always could, which costs two stars, and leaving it
@@ -841,3 +841,5 @@ The plan is `list5.md`.
 - (1) Mud whose edge only touches other mud is left: overlapping is sharing some of the floor. Default: so.
 - (1) A patch that is being mopped still counts as there until it is gone. Default: so.
 - (1) VERSION 67. Default: so.
+- (2.1) A guest's door counts as left open after 8 seconds instead of 5. Default: 8 seconds.
+- (2.1) VERSION 68. Default: so.

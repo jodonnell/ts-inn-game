@@ -10,8 +10,12 @@ changes how the game plays raises `VERSION`. All words are in English and Spanis
 - [x] 1 **Mud doesn't stack.** No patch of mud is ever left where it would overlap one that is there already, whoever left
       that one. The guest leaves nothing there, and the patch counts as left: it isn't made up for further on, so a path
       that is muddy already doesn't get worse. Where the floor is clean, all is as now.
-- [ ] 2 **More time to close a door.** A guest's door that a player leaves open counts as left open after 8 seconds instead
+- [x] 2.1 **More time to close a door.** A guest's door that a player leaves open counts as left open after 8 seconds instead
       of 5 (`leftOpenSteps`). All else about it stays as it is.
+- [ ] 2.2 **Closing a door is easy to aim.** What was meant by the bigger window: the area to stand in, on both sides of an
+      open door, from which E closes it is clearly larger than now, so nobody has to look for the spot. The hint shows in
+      all of it. It holds for every door of the inn. Where something else is just as near, such as a job, a thing on the
+      floor or a guest to talk to, that still comes first, as now, and opening a door stays as it is.
 - [ ] 3.1 **Plunging looks like plunging.** Who unblocks a toilet has a pose of their own instead of the mop's: bent over the
       bowl, both hands on the handle of a plunger, which is drawn like the mop is and goes up and down in the bowl. The
       mop isn't seen. It fits every guest bathroom's toilet from wherever the job can be done.
@@ -30,3 +34,7 @@ The user's text, word for word:
 > make the window for closing doors a bit bigger
 > plunging should be a unique animation, lighting fire should be unique too.
 > there should be a large trash can in the supply closet that can hold many bags.  those can be then taken to th edumpster as a combined one.
+
+And on 2026-12-23, after item 2.1:
+
+> oh i like tha change yu made to door time, but i actually meant that you can press e to close it in a bigger window. right now i find it fiddly to find the spot i need to stand to close it

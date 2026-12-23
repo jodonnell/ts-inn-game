@@ -144,7 +144,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   `promised` (`promises.ts`): it sets how soon the leak costs them happiness, and right away pleases them if it is kept.
   That ends the talk at once, for the player to be free, and the guest replies by themselves.
   Until then no noise wakes them and nobody disturbs them.
-  Who leaves a guest's room is to shut its door (`leftOpen.ts`). It counts as left open once it has stood open for 5
+  Who leaves a guest's room is to shut its door (`leftOpen.ts`). It counts as left open once it has stood open for 8
   seconds after a player opened it or went out of the room, with no player in there or beside it by then. A door that
   only guests have used doesn't count. Once its guest is in the room and awake to see it, at once or as they
   wake or come back, it costs them happiness once a stay (`doorLeftOpen`), and the next player they pass hears of it.

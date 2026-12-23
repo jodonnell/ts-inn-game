@@ -146,6 +146,24 @@ describe("a guest's door that a player leaves open", () => {
     )
   })
 
+  it.each<[string, Places]>([
+    ["one player", {}],
+    [
+      "a friend in another room",
+      { bob: world.guestRooms["room-1"].guestDestination },
+    ],
+  ])("leaves 7 seconds to come back and shut it, with %s", (_, others) => {
+    const left = walkOut(gameWith({ ...INSIDE, ...others }))
+    const late = run(left, 7 * CONFIG.stepsPerSecond)
+    expect(hasNoticed(late)).toBe(false)
+    const shut = press(moved(late, { ann: hallwayEntrance }))
+    expect(isOpen(shut)).toBe(false)
+    const later = guestOf(run(shut, 2 * LONG))
+    expect(later).not.toHaveProperty("doorLeftOpen")
+    expect(later).not.toHaveProperty("tellsOfDoor")
+    expect(happinessOf(later)).toBe(happinessOf(guestOf(left)))
+  })
+
   it("isn't left yet while somebody is beside it", () => {
     const there = moved(cross(gameWith(INSIDE), OUT), { ann: hallwayEntrance })
     const waited = run(there, 2 * LONG)

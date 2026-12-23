@@ -806,8 +806,8 @@ export const CONFIG: Config = {
   fire: { lasts: 180, workSteps: 60 },
   // 2 seconds
   minds: { tiles: 5, steps: 40 },
-  // 5 seconds: time to turn round and shut it, also over a slow connection
-  leftOpenSteps: 100,
+  // 8 seconds: time to turn round and shut it, also over a slow connection
+  leftOpenSteps: 160,
   // 1.4 seconds
   riseSteps: 28,
   // About 6 seconds
