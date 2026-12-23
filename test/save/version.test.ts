@@ -64,7 +64,7 @@ const numbers = () => {
   const { replySteps, personalities, running, backToSleepMinutes } = CONFIG
   const { riseSteps, leak, phone, towel, mudPatches, hallMud, minds } = CONFIG
   const { tiredness, traits, purposes, hangover, singing, coffee } = CONFIG
-  const { restless } = CONFIG
+  const { restless, arrivals } = CONFIG
   const patience = Object.entries(personalities).map(([id, each]) => [
     id,
     each.patience,
@@ -89,6 +89,8 @@ const numbers = () => {
     ...{ phoneRings: phone.ringMinutes, phoneTries: phone.tries },
     ...{ towelLateAfter: towel.lateAfter, towelsOut: towel.mostOut },
     mindsSteps: minds.steps,
+    newGuests: { onDays: arrivals.onDays, comes: arrivals.comes },
+    looks: arrivals.looks,
   }
 }
 
@@ -107,6 +109,8 @@ const rooms = () =>
 
 /** Of version 14, as a save writes it */
 const SHAPE = [
+  "arrivals.came: number",
+  "arrivals.due[]: number",
   "bins.room-1: number",
   "bins.room-2: number",
   "bins.room-3: number",
@@ -138,6 +142,7 @@ const SHAPE = [
   "guests[].answer: string",
   "guests[].busyUntil: number",
   "guests[].calledOn: number",
+  "guests[].cameLater: boolean",
   "guests[].cameOn: number",
   "guests[].checkOutAt: number",
   "guests[].checksOut: number",
@@ -160,6 +165,7 @@ const SHAPE = [
   "guests[].lateTowel: boolean",
   "guests[].leaked: number",
   "guests[].leavesMess: boolean",
+  "guests[].look: number",
   "guests[].looked: number",
   "guests[].madeUp: boolean",
   "guests[].meters[]: number",
@@ -299,6 +305,7 @@ const SHAPE = [
   "players[].place.y: number",
   "players[].reads: number",
   "players[].said.choice: string",
+  "players[].said.room: string",
   "players[].said.since: number",
   "players[].skips: boolean",
   "players[].talk.guest: string",
@@ -549,8 +556,15 @@ it("has a new version whenever older saves may not fit any more", () => {
   )
   expect(coffees.map(cupsIn)).toContain(1)
   const sung = [singer, hush(), hush(CONFIG.singing.again.after.from), woken]
+  // And somebody new comes in from the street.
+  const start = createGame(innWorld, { seed: 1, players: ["ann"] })
+  const comesIn = until(
+    innWorld,
+    at(start, CONFIG.arrivals.comes.from),
+    ({ guests }) => guests.some(({ plan }) => plan === "comeIn"),
+  ).at(-1)!
   const states = [
-    ...[atWork, ...coffees, ...sung],
+    ...[comesIn, atWork, ...coffees, ...sung],
     ...[muddy, kind, angry, bothered, leaving, ...finds],
     ...[ringing, called[0], known, late, ...minded, shouts.at(-1)!, told],
     ...[askedToSkip(), ...together, unemptied],
@@ -578,7 +592,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 48,
+    version: 49,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -594,11 +608,13 @@ it("has a new version whenever older saves may not fit any more", () => {
     ],
     coffee: { machine: MACHINE, beside: { x: 206399, y: 52800 } },
     lines: [
+      "asksForPromised",
       "asksForTowel",
       "asksIfReady",
       "asksTheTime",
       "asksToPass",
       "assigned",
+      "assignedToday",
       "callsOut",
       "callsOutAngry",
       "checksOut",
@@ -632,6 +648,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "hums",
       "humsAgain",
       "isBetter",
+      "isBetterToday",
       "isMiserable",
       "isNoBother",
       "isThatToLieThere",
@@ -653,6 +670,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "needsRoomAgain",
       "needsRoomAngry",
       "needsRoomImpatient",
+      "needsRoomToday",
       "nightIsYoung",
       "nobodyBeforeCoffee",
       "notTiredYet",
@@ -661,12 +679,14 @@ it("has a new version whenever older saves may not fit any more", () => {
       "pleaseHurry",
       "putsFeetUp",
       "reassigned",
+      "reassignedToday",
       "regretsComing",
       "saidRightAway",
       "saidShortly",
       "saysHello",
       "saysSorry",
       "settledIn",
+      "settledInToday",
       "sings",
       "singsGoodNight",
       "singsMore",
@@ -681,6 +701,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "thanksForTowel",
       "triesToSleep",
       "turnedAway",
+      "turnedAwayToday",
       "upForHours",
       "waitsForKey",
       "whatAreYouDoing",
@@ -721,6 +742,8 @@ it("has a new version whenever older saves may not fit any more", () => {
       singsAgainAfter: { from: 80, to: 160 },
       hallMudAlong: { from: 10, to: 90 },
       ...{ mindsSteps: 40, towelsOut: 6 },
+      newGuests: { onDays: [1], comes: { from: 13 * 60, to: 15 * 60 } },
+      looks: 9,
       mudEvery: 6000,
       mudPatches: 4,
       mudPatch: { height: 1200, width: 2400, x: -1200, y: -800 },
@@ -743,6 +766,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "bringKey",
       "checkOut",
       "comeBack",
+      "comeIn",
       "complain",
       "getCoffee",
       "goOut",

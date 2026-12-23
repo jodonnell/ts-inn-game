@@ -95,6 +95,25 @@ describe("the report on the morning", () => {
     },
   )
 
+  it.each<[string, Partial<Guest>]>([
+    ["waits at the desk", { plan: "wait", room: null, place: innWorld.desk }],
+    ["is in a room", { plan: "stay", room: "room-2" }],
+    ["checks out", { plan: "leave", room: "room-2", place: IN_LOBBY }],
+  ])("isn't about somebody who came in later, and %s", (_, change) => {
+    // One night more, so that the bill is another
+    const later = {
+      ...guest,
+      id: "pat",
+      cameLater: true,
+      checksOut: 2,
+    } as const
+    const start = settled({
+      guests: [{ ...later, ...change }, guest],
+      report: reportSteps - 1,
+    })
+    expect(after(1, start).report).toMatchObject(REPORT)
+  })
+
   describe("of a room whose guest checks out", () => {
     const room = goer.room!
     const bed = bedOf(innWorld, room)!

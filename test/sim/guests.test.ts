@@ -29,6 +29,7 @@ const { "room-3": one, "room-1": two } = guestRooms
 /** On the way from the desk to room 3, which is made up. */
 const gus: Guest = {
   id: "gus",
+  look: 0,
   personality: "ordinary",
   cameOn: 0,
   checksOut: 1,

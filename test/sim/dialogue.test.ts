@@ -21,7 +21,10 @@ describe("the dialogue", () => {
     const starts = [
       ...["needsRoom", "assigned", "reassigned", "complaint", "isBetter"],
       ...["settledIn", "needsRoomAgain", "complaintAgain"],
-      ...["waitsForKey", "asksIfReady"],
+      ...["waitsForKey", "asksForPromised", "asksIfReady"],
+      // In place of those, by who comes in by day
+      ...["needsRoomToday", "turnedAwayToday", "assignedToday"],
+      ...["reassignedToday", "isBetterToday", "settledInToday"],
       ...["needsRoomImpatient", "needsRoomAngry"],
       ...["callsOut", "callsOutAngry", "givesUp"],
       ...["getOut", "getOutAgain", "stillThere"],

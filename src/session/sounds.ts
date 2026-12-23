@@ -8,6 +8,7 @@ import { ringHeardAt } from "@/src/sim/phone"
 import { sceneRings, sceneStrikes, sceneTexts } from "@/src/sim/scene"
 import { moodOf } from "@/src/sim/personalities"
 import type { GameState, Guest } from "@/src/sim/state"
+import { isNewAtDesk } from "@/src/sim/talking"
 import {
   nearnessOf,
   stormStrengthAt,
@@ -138,11 +139,11 @@ export const createEars = ({
   }
 
   /**
-   * How often a guest who checks out has rung the bell so far: as they come to the
-   * desk, and again as they are impatient, and then angry.
+   * How often a guest who checks out, or is new and asks for a room, has rung the
+   * bell so far: as they come to the desk, and again as they are impatient, and then angry.
    */
   const ringsOf = (guest: Guest | undefined) =>
-    guest?.plan === "checkOut"
+    guest && (guest.plan === "checkOut" || isNewAtDesk(guest))
       ? { calm: 1, impatient: 2, angry: 3 }[moodOf(guest, config)]
       : 0
   const isBellRung = (last: GameState, state: GameState) =>

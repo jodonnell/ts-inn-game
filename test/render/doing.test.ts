@@ -325,6 +325,8 @@ describe("what someone is seen doing", () => {
       expect(told("willLookAgain", "complain").pose).toBe("talk")
       expect(told("isBetter", "stay").pose).toBe("relief")
       expect(told("settledIn", "stay").pose).toBe("relief")
+      expect(told("isBetterToday", "stay").pose).toBe("relief")
+      expect(told("settledInToday", "stay").pose).toBe("relief")
     })
 
     it.each([
@@ -333,6 +335,9 @@ describe("what someone is seen doing", () => {
       ["turnedAway", "slump"],
       ["assigned", "relief"],
       ["reassigned", "relief"],
+      ["turnedAwayToday", "slump"],
+      ["assignedToday", "relief"],
+      ["reassignedToday", "relief"],
     ] as const)("takes %s with %s, facing who says it", (line, pose) => {
       expect(told(line)).toMatchObject({
         ...{ pose, towards: started.players[0].place },

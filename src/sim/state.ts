@@ -2,6 +2,7 @@ import type { PersonalityId, PurposeId, TraitId } from "./config"
 import type { KindWordId, LineId, PromiseId, SaidId } from "./dialogue"
 import type { Outburst } from "./intruding"
 import type { Craving, Meter } from "./meters"
+import { arrivalsFor } from "./arrivals"
 import { openingOf } from "./opening"
 import { seedRandom } from "./random"
 import type { Stay } from "./stays"
@@ -37,9 +38,10 @@ export type Player = Readonly<{
    * The answer they last gave a guest, or something else they said to one,
    * over their head for all to hear, and since when: the step of the first state
    * with it. It is missing once it has been there for `answerSteps`, and before
-   * they have said anything.
+   * they have said anything. An answer that offers a room keeps which that was,
+   * by its name: see `OFFERS` in talking.ts.
    */
-  said?: Readonly<{ choice: SaidId; since: number }>
+  said?: Readonly<{ choice: SaidId; since: number; room?: string }>
   /**
    * The last kind thing they said, so that the next is another: see kindWords.ts.
    * It is missing until they have.
@@ -187,6 +189,11 @@ export type Tipsy = Readonly<{
 /** Someone staying at the inn, or hoping to. Players walk through them. */
 export type Guest = Readonly<{
   id: string
+  /**
+   * What they look like, by the number of their look: see people.ts in src/render. 0 is
+   * that of the walk-in of the opening.
+   */
+  look: number
   /** What they are like, such as how patient: see personalities.ts. */
   personality: PersonalityId
   /**
@@ -264,9 +271,11 @@ export type Guest = Readonly<{
    * they may fetch a coffee from the machine: see coffee.ts. On their last
    * morning they bring their key down to the desk and check out there. They leave
    * once they have, or if nobody answers them at all for too long, before they have
-   * a room.
+   * a room. Who comes in from the street to ask for one walks to the desk first: see
+   * arrivals.ts.
    */
   plan:
+    | "comeIn"
     | "wait"
     | "walk"
     | "inspect"
@@ -361,6 +370,11 @@ export type Guest = Readonly<{
    * room, and the report isn't about them. It is missing for all others.
    */
   wasHere?: true
+  /**
+   * They came in from the street during play: see arrivals.ts. It is missing for who
+   * `wasHere`, and for the walk-in of the opening.
+   */
+  cameLater?: true
   /** The room they were given last, by its name, also once they leave it. */
   room: string | null
   /** They could choose their room themselves, and have said which. */
@@ -409,9 +423,11 @@ export type Guest = Readonly<{
    * once someone has, `told` once someone said they'll be right with them, and
    * `none` once someone walked off from their question without either. It is
    * missing until somebody has talked to them about it, and again once they set
-   * off for a room.
+   * off for a room. It is `letDown` for one who was offered a room, and waits
+   * for its key, for as long as others have all rooms: see `keepPromises` in
+   * talking.ts.
    */
-  answer?: "none" | "given" | "told"
+  answer?: "none" | "given" | "told" | "letDown"
   /**
    * What they say with nobody talking to them, and since when: the step of the
    * first state with it. One who is impatient calls out, and one who gives up
@@ -524,6 +540,14 @@ export type Phone = Readonly<{
   rings?: Readonly<{ by: string; since: number }>
 }>
 
+/** Who is still to come in from the street, to ask for a room: see arrivals.ts. */
+export type Arrivals = Readonly<{
+  /** How many have. */
+  came: number
+  /** When each of the others does, in minutes since the game's first midnight, in order. */
+  due: readonly number[]
+}>
+
 /** How the morning went, as it was when the report came. */
 export type Report = Readonly<{
   /** What the guest is to pay as they check out, or 0 if they left. */
@@ -580,6 +604,7 @@ export type GameState = Readonly<{
   /** In every room, oldest first. */
   mud: readonly Mud[]
   guests: readonly Guest[]
+  arrivals: Arrivals
   phone: Phone
   /** Oldest first. */
   payments: readonly Payment[]
@@ -663,6 +688,7 @@ export const createGame = (
     ),
     mud,
     guests,
+    arrivals: arrivalsFor(world, seed),
     // Any other seed will do, so that it doesn't draw what the game does.
     phone: { random: seedRandom(~seed), day: -1, calls: [] },
     payments: [],

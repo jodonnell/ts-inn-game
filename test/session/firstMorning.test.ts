@@ -6,7 +6,7 @@ import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT } from "@/src/sim/input"
 import { innWorld } from "@/src/sim/rooms"
-import type { GameState } from "@/src/sim/state"
+import type { GameState, Guest } from "@/src/sim/state"
 import { createFakeNetwork } from "../net/fakeNetwork"
 
 /*
@@ -60,7 +60,7 @@ const openWindow = (seat: Seat) => {
   return { heard, last: () => last }
 }
 
-it("has a guest check out in both windows: with one bell each, and the same payment", async () => {
+it("has a guest check out in both windows, and then somebody new come in: with one bell each", async () => {
   const one = openWindow(1)
   await pass(100)
   net.network.delayMs = 150
@@ -71,9 +71,11 @@ it("has a guest check out in both windows: with one bell each, and the same paym
       return state !== undefined && isSo(state)
     })
   const passUntil = async (isSo: (state: GameState) => boolean) => {
-    // All of them have gone down by then.
+    // All of them have gone down by then, and somebody new come after it.
     const { until } = CONFIG.checkOut
-    const most = stepsIn(until - CONFIG.startMinute, CONFIG)
+    const { comes } = CONFIG.arrivals
+    const last = Math.max(until, comes.to) + 30
+    const most = stepsIn(last - CONFIG.startMinute, CONFIG)
     for (let i = 0; !isInAll(isSo); i += 1) {
       if (i > most) throw new Error("It never came to that")
       await pass(1000 / CONFIG.stepsPerSecond)
@@ -97,4 +99,20 @@ it("has a guest check out in both windows: with one bell each, and the same paym
   const [paid, seen] = windows.map((each) => each.last()!.payments)
   expect(paid).toHaveLength(1)
   expect(seen).toEqual(paid)
+
+  const isNew = ({ cameLater }: Guest) => cameLater === true
+  await passUntil(({ guests }) =>
+    guests.some((guest) => isNew(guest) && guest.plan === "comeIn"),
+  )
+  const before = bells()
+  expect(before[1]).toEqual(before[0])
+  await passUntil(({ guests }) =>
+    guests.some((guest) => isNew(guest) && guest.plan === "wait"),
+  )
+  const after = bells()
+  expect(after[0]).toHaveLength(before[0].length + 1)
+  expect(after[1]).toEqual(after[0])
+  const [theirs, same] = windows.map(({ last }) => last()!.guests.find(isNew)!)
+  // It costs them patience in every step, and one window is a few behind.
+  expect({ ...same, unanswered: theirs.unanswered }).toEqual(theirs)
 })

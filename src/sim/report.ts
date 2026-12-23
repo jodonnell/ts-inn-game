@@ -32,9 +32,12 @@ const isLeftOn = (
       )
 }
 
+/** Whether a guest is the walk-in of the opening, whom the report is about. */
+const isWalkIn = ({ wasHere, cameLater }: Guest) => !wasHere && !cameLater
+
 /** How it all went, as things are now. */
 const reportOn = (world: World, state: GameState, config: Config): Report => {
-  const guest = state.guests.find(({ wasHere }) => !wasHere)
+  const guest = state.guests.find(isWalkIn)
   const today = dayOf(minutesAt(playStepAt(state), config), config)
   const leftWith = (what: "room" | "bin") =>
     Object.keys(world.guestRooms).filter(
@@ -82,10 +85,13 @@ export const stepReader = (player: Player, { choice }: PlayerInput): Player => {
 /**
  * Whether a guest needs nothing of anybody now: they have settled in, if they are
  * out for a while, or it isn't about them, and they have checked out. Until then they
- * are to be served first, which nobody can who reads.
+ * are to be served first, which nobody can who reads. It waits for nobody who came
+ * in later.
  */
 const isSeenTo = (guest: Guest) =>
-  isStayingOn(guest) || (guest.wasHere === true && guest.plan === "leave")
+  guest.cameLater === true ||
+  isStayingOn(guest) ||
+  (guest.wasHere === true && guest.plan === "leave")
 
 /**
  * Whether all is done, with every guest seen to, and nobody is in the middle of
@@ -111,7 +117,7 @@ export const stepReport = (
   const { report, guests } = state
   if (typeof report !== "number") return state
   const hasCheckedOut = guests.some(
-    ({ wasHere, plan, room }) => !wasHere && plan === "leave" && room !== null,
+    (guest) => isWalkIn(guest) && guest.plan === "leave" && guest.room !== null,
   )
   if (hasCheckedOut) return { ...state, report: null }
   const quiet = isQuiet(state) ? report + 1 : 0

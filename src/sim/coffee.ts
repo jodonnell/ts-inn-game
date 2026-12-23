@@ -36,11 +36,13 @@ export const PRAISES = [
 ] as const satisfies readonly LineId[]
 const LINES: readonly LineId[] = [...NO_COFFEE, ...PRAISES]
 
-/** How much each wants a coffee as the game starts, drawn for each but a few. */
+/** How much each wants a coffee as the game starts, or as they come, drawn for each but a few. */
 export const settleCravings = (
   guests: readonly Guest[],
   drawnBefore: number,
-  { coffee, startMinute: at }: Config,
+  { coffee, startMinute }: Config,
+  /** When that is, in minutes since the game's first midnight. */
+  at = startMinute,
 ): Readonly<{ guests: readonly Guest[]; random: number }> => {
   let random = drawnBefore
   const settled = guests.map((guest): Guest => {

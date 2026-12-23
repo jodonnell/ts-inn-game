@@ -29,7 +29,7 @@ import {
 } from "@/src/ui/words"
 
 const ABOUT = { bill: 50, wrong: "bed", room: "3" } as const
-const OTHER = { room: "3" }
+const OTHER = { room: "3", price: 50 }
 const lineIds = Object.keys(DIALOGUE) as LineId[]
 // A short question has the same answers as its long one.
 const choiceIds = [
@@ -48,8 +48,8 @@ describe.each(LOCALES)("the words in %s", (locale) => {
       ...lineIds.map((id) => words.line(id, ABOUT)),
       ...choiceIds.map((id) => words.choice(id, OTHER)),
     ]
-    expect(all).toHaveLength(110)
-    expect(new Set(all).size).toBe(110)
+    expect(all).toHaveLength(118)
+    expect(new Set(all).size).toBe(118)
     // A missing one would show its key.
     for (const text of all) expect(text).toMatch(/^\S.+[.?!♪…]$/)
   })
@@ -93,6 +93,11 @@ describe.each(LOCALES)("the words in %s", (locale) => {
     )
     expect(words.choice("offerMaster", null)).toMatch(
       new RegExp(` .+\\. ${two}\\.$`),
+    )
+    // Any other is offered in the same words.
+    const five = { room: "5", price: one }
+    expect(words.choice("offerRoom", five)).toBe(
+      words.choice("offerRoom5", null),
     )
   })
 

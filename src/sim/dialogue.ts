@@ -27,12 +27,21 @@ export type LineId =
   | "complaintAgain"
   /** Said by one who was answered and waits for a key, when talked to again. */
   | "waitsForKey"
+  /** By one who does, once others have got all the rooms. */
+  | "asksForPromised"
   /** Asked by one who was answered while their room is made ready. */
   | "asksIfReady"
   | "willWaitUntilReady"
   | "willLookAgain"
   | "isBetter"
   | "settledIn"
+  /** Said in place of those above by who comes in by day: see `asSaidBy` in talking.ts. */
+  | "needsRoomToday"
+  | "turnedAwayToday"
+  | "assignedToday"
+  | "reassignedToday"
+  | "isBetterToday"
+  | "settledInToday"
   /** Shouted from bed by one whom a player has woken: see waking.ts. */
   | "getOut"
   /** The same by one who has been woken before. */
@@ -141,6 +150,8 @@ export type LineId =
 /** Something a player can answer. */
 export type ChoiceId =
   | "offerRoom5"
+  /** Another room, once somebody has that one: see `roomToOffer` in talking.ts. */
+  | "offerRoom"
   | "offerMaster"
   | "letThemChoose"
   | "noRoomTonight"
@@ -185,7 +196,13 @@ export type HushId = "keepItDown"
 export type SaidId = ChoiceId | KindWordId | HushId
 
 /** What must be so for an answer to be there: see `isSo` in talking.ts. */
-export type Condition = "isReady" | "isNotReady" | "hasOther" | "masterIsFree"
+export type Condition =
+  | "isReady"
+  | "isNotReady"
+  | "hasOther"
+  | "room5IsFree"
+  | "hasRoom"
+  | "masterIsFree"
 
 export type Line = Readonly<{
   /**
@@ -226,10 +243,12 @@ export type Line = Readonly<{
 
 /** The guest room that is called so, by the name of its map. */
 export const MASTER_BEDROOM = "room-1"
+export const ROOM_5 = "room-5"
 
 const NEEDS_ROOM: Line = {
   choices: [
-    { id: "offerRoom5", next: "willWait" },
+    { id: "offerRoom5", next: "willWait", when: "room5IsFree" },
+    { id: "offerRoom", next: "willWait", when: "hasRoom" },
     { id: "offerMaster", next: "willWaitLonger", when: "masterIsFree" },
     { id: "letThemChoose", next: "choosesMaster", when: "masterIsFree" },
     { id: "noRoomTonight", next: "turnedAway" },
@@ -268,11 +287,18 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   complaint: COMPLAINT,
   complaintAgain: COMPLAINT,
   waitsForKey: { choices: [] },
+  asksForPromised: NEEDS_ROOM,
   asksIfReady: COMPLAINT,
   willWaitUntilReady: { choices: [] },
   willLookAgain: { choices: [], outcome: "sendBack" },
   isBetter: { choices: [] },
   settledIn: { choices: [] },
+  needsRoomToday: NEEDS_ROOM,
+  turnedAwayToday: { choices: [], outcome: "turnAway" },
+  assignedToday: { choices: [] },
+  reassignedToday: { choices: [] },
+  isBetterToday: { choices: [] },
+  settledInToday: { choices: [] },
   getOut: { choices: [], isShouted: true },
   getOutAgain: { choices: [], isShouted: true },
   stillThere: { choices: [], isShouted: true },
@@ -387,11 +413,18 @@ export const SENTENCE_LENGTHS: Readonly<Record<LineId, readonly number[]>> = {
   complaint: [35, 39, 33],
   complaintAgain: [28],
   waitsForKey: [26],
+  asksForPromised: [35],
   asksIfReady: [29],
   willWaitUntilReady: [10, 14, 35],
   willLookAgain: [10, 35],
   isBetter: [19, 27, 23],
   settledIn: [43, 25],
+  needsRoomToday: [6, 27, 26],
+  turnedAwayToday: [14, 29],
+  assignedToday: [22, 26, 24],
+  reassignedToday: [31, 28, 16],
+  isBetterToday: [19, 27],
+  settledInToday: [24, 26],
   getOut: [24],
   getOutAgain: [19],
   stillThere: [20],

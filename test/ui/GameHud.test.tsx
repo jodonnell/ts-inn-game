@@ -225,6 +225,20 @@ describe("what is shown over the game", () => {
     },
   )
 
+  it.each([
+    ["en", "A new guest is at the front desk"],
+    ["es", "Hay un huésped nuevo en recepción"],
+  ] as const)(
+    "tells who is elsewhere that somebody new asks for a room: %s",
+    async (locale, text) => {
+      const [guest] = gameWith({}).guests
+      const asks = { ...guest, plan: "wait", cameLater: true } as const
+      const ann = { place: IN_HALLWAY }
+      await mount(gameWith({ ann }, { guests: [asks] }), locale)
+      expect(document.querySelector(".news")!.textContent).toBe(text)
+    },
+  )
+
   it("has the date and time", async () => {
     const container = await mount(gameWith({ ann: { place: IN_HALLWAY } }))
     expect(container.textContent).toBe("Friday, Spring 13 05:32")

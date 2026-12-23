@@ -154,6 +154,7 @@ export const GameHud = ({
         news={news ?? null}
         friend={friend ?? ""}
         checkingOut={hud.checkingOut}
+        isNewAtDesk={hud.isNewAtDesk}
         checkedOut={hud.checkedOut}
         words={words}
       />

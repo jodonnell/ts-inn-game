@@ -26,6 +26,11 @@ export const at = (state: GameState, minutes: number): GameState => ({
   step: state.playFrom! + stepsIn(minutes - CONFIG.startMinute, CONFIG),
 })
 
+/** Nobody new comes in any more: for tests of those who are there. */
+export const NOBODY_COMES = {
+  arrivals: { came: 0, due: [] },
+} as const satisfies Partial<GameState>
+
 type Options = Readonly<{ seed?: number; players?: readonly string[] }>
 
 /** The guest as one who doesn't check out before Saturday. */
@@ -38,7 +43,7 @@ export const stayingFriday = (guest: Guest): Guest => {
 /**
  * Friday night, with everybody asleep, the walk-in too, and all done: nothing to
  * clean, and the leak fixed. The inn is full: those who would have checked out on
- * Friday stay for a night more here.
+ * Friday stay for a night more here, and nobody new has come.
  */
 export const fridayNight = (
   world: World,
@@ -58,7 +63,7 @@ export const fridayNight = (
   const guests = game.guests.map(settle)
   const { id } = guests.find(({ wasHere }) => !wasHere)!
   const settled: GameState = {
-    ...{ ...game, guests, mud: [], report: null },
+    ...{ ...game, guests, mud: [], report: null, ...NOBODY_COMES },
     keys: { ...game.keys, [FREE]: { kind: "guest", id } },
     leaks: Object.fromEntries(
       Object.keys(game.leaks).map((room) => [room, "fixed"]),

@@ -11,9 +11,10 @@ import { sceneAt, sceneTexts } from "@/src/sim/scene"
 import type { GameState, Guest, Player, Report } from "@/src/sim/state"
 import {
   heardAt,
+  isNewAtDesk,
   isSaidBy,
   keyToGive,
-  otherRoomFor,
+  OFFERS,
   toldTo,
   type Told,
 } from "@/src/sim/talking"
@@ -135,11 +136,15 @@ export type SaidHud = Readonly<{
     | Readonly<{ choice: SaidId; other: OtherRoom | null }>
   )
 
-/** The room a guest could have instead of theirs. */
-const otherFor = (world: World, state: GameState): OtherRoom | null => {
-  const room = otherRoomFor(world, state)
-  return room === null ? null : { room: world.guestRooms[room].keySlot.label }
-}
+/** A room that is offered to a guest, by its name. */
+const offered = (
+  world: World,
+  room: string | null | undefined,
+  { roomPrices }: Config,
+): OtherRoom | null =>
+  room
+    ? { room: world.guestRooms[room].keySlot.label, price: roomPrices[room] }
+    : null
 
 const toldFor = (
   world: World,
@@ -150,12 +155,12 @@ const toldFor = (
   const told = toldTo(world, state, viewer.id, config)
   const guest = state.guests.find(({ id }) => id === viewer.talk?.guest)
   if (!told || !guest) return null
-  const isOffered = told.choices.includes("offerOther")
+  const rooms = told.choices.map((id) => OFFERS[id]?.(world, state))
   return {
     ...told,
     ...phoneOf(world, told.line),
     about: aboutOf(world, guest, config),
-    other: isOffered ? otherFor(world, state) : null,
+    other: offered(world, rooms.find(Boolean), config),
   }
 }
 
@@ -166,9 +171,9 @@ const lineOf = ({ line, since }: NonNullable<Player["talk"]>) => ({
 
 /**
  * What a player and the guest they talk to say, over their heads, for whoever
- * is in a room in view. On the phone, what the guest says is over that. A guest's reply to an answer is said from when it
- * begins, once the answer has been said. Another room offered can't be named
- * once the talk it was offered in is over, and isn't said then.
+ * is in a room in view. On the phone, what the guest says is over that. A guest's reply
+ * to an answer is said from when it begins, once the answer has been said. A room
+ * that was offered is still the one named if somebody else gets it meanwhile.
  */
 const saidBy = (
   world: World,
@@ -196,13 +201,8 @@ const saidBy = (
         ]
       : []
   if (!said || !inView.includes(roomAt(world, place))) return theirs
-  const { choice, since } = said
-  const isOffered = choice === "offerOther"
-  // The talk it was given in: what comes of it is said once it has been, and
-  // later talks later. Its answers have no others.
-  const isSameTalk = talk?.since === since + config.replySteps
-  const other = isOffered && isSameTalk ? otherFor(world, state) : null
-  if (isOffered && other === null) return theirs
+  const { choice, since, room } = said
+  const other = offered(world, room, config)
   return [...theirs, { by: { kind: "player", id }, choice, since, other }]
 }
 
@@ -399,6 +399,8 @@ export type Hud = Readonly<{
   told: ToldHud | null
   /** The rooms of those who wait to check out where this player can't see them. */
   checkingOut: readonly string[]
+  /** Somebody new waits for a room where this player can't see them. */
+  isNewAtDesk: boolean
   /** Who has just checked out, for everybody wherever they are. */
   checkedOut: readonly CheckedOut[]
   /** The report on how it went, until they close it. */
@@ -495,6 +497,12 @@ export const hudOf = (
     texts: textsFor(current, config),
     told: toldFor(world, current, player, config),
     checkingOut: checkingOutFor(world, current, inView),
+    isNewAtDesk: current.guests.some(
+      (guest) =>
+        isNewAtDesk(guest) &&
+        guest.answer !== "given" &&
+        !inView.includes(roomAt(world, guest.place)),
+    ),
     checkedOut: checkedOutFor(world, current, config),
     report: reportFor(world, current, player, config),
     tap: tap && !isWorking ? hintFor(world, current, player, tap) : null,

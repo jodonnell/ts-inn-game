@@ -31,9 +31,18 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
 - **The inn is one place.** Its rooms sit side by side on one map, in one set of units, and share walls. Each door
   between two rooms has an id (their names, sorted), and a doorway through the wall. Which room someone is in comes
   from where they stand: the floor under them, or their half of a doorway.
-- **The street** is the one room outside. The front door opens onto it from the lobby. Guests still appear at
-  the desk, but one who checks out, is turned away, gives up on a room or goes out for a while walks out of it and
+- **The street** is the one room outside. The front door opens onto it from the lobby. The walk-in of the opening is
+  at the desk already, and new guests walk in from the end of the street. One who checks out, is turned away, gives up on a room or goes out for a while walks out of it and
   off along the street.
+- **New guests** come in from the street during play (`arrivals.ts`), for now one on Friday afternoon. The state's
+  `arrivals` has when each of those still to come does, drawn as the game starts, and how many have. What they are like is
+  drawn as they come: they are guests like all others from then on, and `cameLater` tells them from the walk-in of the
+  opening, whom the report is about. They ring the bell, and a note tells who can't see them. In place of the lines about a
+  night in the storm and sleep they have some of their own (`TODAY` in `talking.ts`). They stay in until the next day.
+  Players can offer them any free room: Room 5 while it is, and else another (`roomToOffer`).
+  An offer keeps no room: whoever gets the key first has it. Once others have all rooms, one who was offered one is `letDown`:
+  they ask again, can be turned away and lose patience, until a room is free again (`keepPromises` in `talking.ts`).
+  A guest's `look` is a number in the state, for `people.ts` in `src/render/`: a new one gets one that nobody there has.
 - **Guests walk round** what stands in a room, by the shortest way (`ways.ts`), and from the row at the desk to the front
   door as the carpet goes: along the desk, then up to the door.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
@@ -150,10 +159,10 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   they are out, or while nobody has it, until that is done. `doorCards.ts` in `src/render/` picks the one that hangs there.
   Each has a happiness (`happinessOf` in `stays.ts`), worked out from what the state keeps of what happened to
   them, and the stars of their stay come from it. What moves it is one list there. The report only tells of the
-  walk-in: the others `wasHere` when the game started, and it doesn't wait for those who have checked out and are on their way out, nor tell of a
+  walk-in: the others `wasHere` when the game started, or `cameLater`. It waits for nobody who came later, and it doesn't wait for those who have checked out and are on their way out, nor tell of a
   room whose guest checks out that day. It says what the walk-in is to pay, and doesn't come any more
   once they have checked out.
-- **`GameState`** is everything that changes, for all rooms at once: players, guests, keys, mud, leaks, things
+- **`GameState`** is everything that changes, for all rooms at once: players, guests, who is still to come, keys, mud, leaks, things
   on the floor, bins, bags, payments, which doors are open. It is plain JSON, so it can be sent, saved and compared.
   Nothing derived and no words are in it.
 - **`tick(world, state, inputs, config)`** is one step, 20 a second. It returns a new state and leaves the old

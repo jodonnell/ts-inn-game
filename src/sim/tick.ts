@@ -1,3 +1,4 @@
+import { stepArrivals } from "./arrivals"
 import { comeBack, goAway } from "./away"
 import { CONFIG, type Config } from "./config"
 import { payBill, stepCheckOuts } from "./checkingOut"
@@ -40,6 +41,7 @@ import {
   callOut,
   hushed,
   ignore,
+  keepPromises,
   letChoose,
   promise,
   sendBack,
@@ -252,7 +254,7 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
   const now = state.step + 1
   const asked = speakUp(
     world,
-    settle(world, state, stepped, config),
+    keepPromises(world, settle(world, state, stepped, config)),
     now,
     config,
   )
@@ -292,11 +294,20 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
     { ...settled, step, playFrom, fixtures, guests: up },
     config,
   )
-  const { guests: out, random } = stepOutings(
+  const outings = stepOutings(
     {
       ...{ step, playFrom, leaks: leaking.leaks, guests: left.guests },
       random: days.random,
     },
+    config,
+  )
+  const {
+    guests: out,
+    arrivals,
+    random,
+  } = stepArrivals(
+    world,
+    { step, playFrom, arrivals: state.arrivals, ...outings },
     config,
   )
   const around = {
@@ -310,7 +321,7 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
     ...jobs,
     ...{ leaks: leaking.leaks, fixtures: left.fixtures, keys, payments },
     ...guests,
-    random,
+    ...{ arrivals, random },
     step: state.step + 1,
     players: shared(state.players, settled.players),
   }

@@ -779,3 +779,13 @@ The plan is `list5.md`.
 - (2) The report waits for guests who check out until they have paid, and doesn't count their rooms as left undone that day.
   Default: so.
 - (2) SAVE_VERSION 48 and VERSION 59. Default: so.
+- (3.1) One new guest comes on Friday between 1 and 3 PM, wet if it rains, and stays 1 to 3 nights. Default: so.
+- (3.1) New guests stay in on their first evening, also those who are here to party. Default: so.
+- (3.1) An offer keeps no room free: the first key handed over wins. Who was offered a room and sees the last one go asks
+  again, can be turned away, and leaves in the end if nobody tells them. Default: so.
+- (3.1) Four more looks for guests. No two in the inn look alike with up to eight, and the raincoat is the walk-in's alone.
+  Default: so.
+- (3.1) The report is on the opening's walk-in only, but waits for all mud, also that of a new guest. Default: so.
+- (3.1) `test/session/online.test.ts` plays 3 minutes in each of a few tests, 11 to 14 of the 20 seconds they may take, so
+  they time out now and then on a busy computer. Play less in them? Default: not yet.
+- (3.1) SAVE_VERSION 49 and VERSION 60. Default: so.

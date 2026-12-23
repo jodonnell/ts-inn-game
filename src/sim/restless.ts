@@ -17,7 +17,7 @@ type Someone = Pick<Guest, "plan" | "abed" | "restless">
 /** Whether somebody is up in their room, where it gets on their nerves. */
 const isIndoors = ({ plan, abed }: Someone): boolean => plan === "stay" && !abed
 
-/** The guests as the game starts, each with a rate of their own drawn for good. */
+/** The guests as the game starts, or as they come, each with a rate of their own drawn for good. */
 export const settleRestless = (
   guests: readonly Guest[],
   drawnBefore: number,

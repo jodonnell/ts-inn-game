@@ -3,14 +3,13 @@ import type { Config } from "./config"
 import { headOut } from "./days"
 import { afterParty } from "./hangovers"
 import { isKeptByLeak } from "./leaks"
-import { soaked } from "./mud"
+import { comingIn } from "./mud"
 import { bedtimeOf } from "./meters"
 import { isHereToParty, isWorkday, outingOn } from "./purposes"
 import { numberIn } from "./random"
 import { shared } from "./shared"
 import { getTipsy } from "./singing"
 import type { GameState, Guest, Outing } from "./state"
-import { stormStrengthAt } from "./storm"
 import { insideFrontDoor, minutesToWalk } from "./ways"
 import type { World } from "./world"
 
@@ -264,9 +263,7 @@ const comeHome = (
     ...{ ...back, plan: "comeBack", wet: false },
     ...(party && { ...afterParty(guest, now, config), tipsy: party.tipsy }),
   }
-  if (stormStrengthAt(step, config) <= 0) return { guest: home, random }
-  const rained = soaked(config, random)
-  return { guest: { ...home, ...rained.soaked }, random: rained.random }
+  return comingIn(home, step, config, random)
 }
 
 /**

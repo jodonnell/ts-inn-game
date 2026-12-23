@@ -234,6 +234,23 @@ export type Config = Readonly<{
     /** and by how much it falls while they aren't in it. */
     falls: number
   }>
+  /** New guests who come in from the street, to ask for a room: see arrivals.ts. */
+  arrivals: Readonly<{
+    /** How many do on each day, from the first on. Nobody does after those. */
+    onDays: readonly number[]
+    /** Between which times of it, in minutes after midnight. */
+    comes: TimeRange
+    /** For how many nights they stay: any of these. */
+    nights: TimeRange
+    /** How tired they are then, as counted in `tiredness`: they have slept well. */
+    tired: TimeRange
+    /**
+     * How many looks there are for guests: see people.ts in src/render. The last few
+     * are `fresh`: nobody has them as the game starts.
+     */
+    looks: number
+    fresh: number
+  }>
   /** When guests come down to sit in the lobby for a while: see sitting.ts. */
   lobby: Readonly<{
     /** For how many minutes they sit there. */
@@ -692,6 +709,12 @@ export const CONFIG: Config = {
     byDay: { from: 7 * 60, to: 21 * 60, adds: 400 },
     evening: { from: 18 * 60, to: 21 * 60, adds: 500 },
     falls: 1_500,
+  },
+  // From 1 to 3 PM, up since 7 AM to 9 or so
+  arrivals: {
+    ...{ onDays: [1], comes: { from: 13 * 60, to: 15 * 60 } },
+    ...{ nights: { from: 1, to: 4 }, tired: { from: 32_000, to: 50_000 } },
+    ...{ looks: 9, fresh: 4 },
   },
   // For 19 to 56 seconds
   lobby: { lasts: { from: 30, to: 90 }, backBefore: 15 },

@@ -7,6 +7,7 @@ import {
   wayToDesk,
 } from "./beds"
 import { dayOf, MINUTES_PER_DAY, minutesAt, playStepAt, stepsIn } from "./clock"
+import { newGuestId } from "./arrivals"
 import { CONFIG, type Config, type TimeRange } from "./config"
 import {
   DIALOGUE,
@@ -30,8 +31,9 @@ import { isHereToParty } from "./purposes"
 import { isWithin } from "./reach"
 import { SONG } from "./singing"
 import { seatWith } from "./seats"
-import { isAtFrontDesk } from "./talking"
+import { isAtFrontDesk, OFFERS } from "./talking"
 import type {
+  Arrivals,
   Call,
   Doing,
   Errand,
@@ -177,7 +179,15 @@ const isOutburst = keyOf<Outburst>({
 })
 
 const isPlan = keyOf<Guest["plan"]>({
-  ...{ wait: 0, walk: 0, inspect: 0, stay: 0, return: 0, complain: 0 },
+  ...{
+    comeIn: 0,
+    wait: 0,
+    walk: 0,
+    inspect: 0,
+    stay: 0,
+    return: 0,
+    complain: 0,
+  },
   ...{ bringKey: 0, checkOut: 0, leave: 0 },
   ...{ goOut: 0, out: 0, comeBack: 0 },
   ...{ goSit: 0, sit: 0, goUp: 0, getCoffee: 0, atMachine: 0 },
@@ -211,7 +221,8 @@ const isIn = ({ from, to }: TimeRange, number: number) =>
 /**
  * Whoever waits has no room yet, nor does who leaves without ever having had one.
  * Only who gave up on theirs comes back.
- * Only who is at the desk has an answer there, or none.
+ * Only who is at the desk has an answer there, or none, and only who waits for a first
+ * room can have been let down.
  * Who has asked for something has called, and stays on in their room.
  * Who does something in their room stays there, and so does who was here from the start, for
  * whom nothing was wrong with it.
@@ -224,6 +235,7 @@ const isIn = ({ from, to }: TimeRange, number: number) =>
 const isLikely = (guest: Guest) => {
   const { plan, room, wrong, waited, answer, wasHere, doing } = guest
   if (answer && !isAtFrontDesk(guest)) return false
+  if (answer === "letDown" && plan !== "wait") return false
   if (guest.seesLitter !== undefined && guest.sawLitter) return false
   if (guest.wants && !isStayingOn(guest)) return false
   if ((guest.hungover || guest.wantedQuiet) && !isHereToParty(guest))
@@ -236,8 +248,17 @@ const isLikely = (guest: Guest) => {
   if (!isWorkLikely(guest) || !isCoffeeLikely(guest)) return false
   if ((guest.madeUp || guest.notMadeUp) && room === null) return false
   if (hasAsked && (room === null || guest.calledOn === undefined)) return false
+  if (wasHere && guest.cameLater) return false
+  if (plan === "comeIn")
+    return (
+      guest.cameLater === true &&
+      room === null &&
+      wrong === null &&
+      waited === null &&
+      doing === undefined
+    )
   if (plan === "wait" || (plan === "leave" && room === null))
-    return room === null && wrong === null
+    return room === null && wrong === null && doing === undefined
   const isGoing = plan === "bringKey" || plan === "checkOut" || plan === "leave"
   if (guest.seat !== undefined || isDownstairs(guest)) {
     if (!isSeatLikely(guest)) return false
@@ -359,6 +380,7 @@ export const stateOf = (
       recordOf({
         choice: keyOf<SaidId>(SAID),
         since: whole(0, MOST_STEPS),
+        room: maybe(isGuestRoom),
       }),
     ),
     lastKindWord: maybe(keyOf(KIND_WORDS)),
@@ -406,6 +428,7 @@ export const stateOf = (
 
   const isGuest = recordOf<Guest>({
     id: isId,
+    look: whole(0, config.arrivals.looks - 1),
     personality: keyOf(config.personalities),
     trait: keyOf(config.traits),
     purpose: keyOf(config.purposes),
@@ -470,6 +493,7 @@ export const stateOf = (
     calledOn: maybe(whole(0, MOST_DAYS)),
     woken: maybe(whole(1, MOST_STEPS)),
     wasHere: maybe(isTrue),
+    cameLater: maybe(isTrue),
     room: orNull(isGuestRoom),
     asked: isBoolean,
     moved: isBoolean,
@@ -484,7 +508,9 @@ export const stateOf = (
     waited: orNull(whole(0, config.longWaitSteps)),
     unanswered: whole(0, MOST_STEPS),
     answer: maybe(
-      keyOf<NonNullable<Guest["answer"]>>({ none: 0, given: 0, told: 0 }),
+      keyOf<NonNullable<Guest["answer"]>>({
+        ...{ none: 0, given: 0, told: 0, letDown: 0 },
+      }),
     ),
     says: maybe(
       recordOf({ line: keyOf<LineId>(DIALOGUE), since: whole(0, MOST_STEPS) }),
@@ -692,6 +718,21 @@ export const stateOf = (
     ({ undone, binsLeft }) => !binsLeft.some((room) => undone.includes(room)),
   )
   const isUntil = whole(0, config.reportSteps - 1)
+  /** Each comes at a time at which one does, in order, and no more than ever do. */
+  const isArrivals = ({ came, due }: Arrivals) => {
+    const { onDays, comes } = config.arrivals
+    const dueOn = (day: number) =>
+      due.filter((at) => Math.floor(at / MINUTES_PER_DAY) === day).length
+    return (
+      came + due.length <= onDays.reduce((sum, each) => sum + each, 0) &&
+      due.every((at) => isIn(comes, at % MINUTES_PER_DAY)) &&
+      due.every((at, i) => i === 0 || at >= due[i - 1]) &&
+      due.every((at) => {
+        const day = Math.floor(at / MINUTES_PER_DAY)
+        return dueOn(day) <= (onDays[day] ?? 0)
+      })
+    )
+  }
 
   const isState = recordOf<GameState>({
     step: whole(0, MOST_STEPS),
@@ -738,6 +779,13 @@ export const stateOf = (
     ),
     mud: listOf(isMud),
     guests: listOf(where(isGuest, isLikelyGuest)),
+    arrivals: where(
+      recordOf<Arrivals>({
+        came: whole(0, MOST_IN_LIST),
+        due: listOf(whole(0, MOST_DAYS * MINUTES_PER_DAY)),
+      }),
+      isArrivals,
+    ),
     phone: isPhone,
     payments: listOf(
       recordOf<Payment>({
@@ -766,7 +814,11 @@ export const stateOf = (
         id.startsWith(before) && /^(0|[1-9]\d*)$/.test(at) && Number(at) < step
       )
     })
-  const { payments, report, leaks } = data
+  const { payments, report, leaks, arrivals } = data
+  /** Who came in during play is one of as many as have, by their number. */
+  const newIds = new Set(
+    Array.from({ length: arrivals.came }, (_, i) => newGuestId(i + 1)),
+  )
   const jobs = [
     ...fixtures,
     ...Object.keys(leaks).map((room) => ({ id: leakIdOf(room) })),
@@ -821,6 +873,10 @@ export const stateOf = (
           (goes) => goes === undefined || dayOf(goes, config) === decided,
         ),
     ) &&
+    guests.every(
+      ({ id, cameLater, cameOn }) =>
+        !cameLater || (newIds.has(id) && cameOn >= 0 && cameOn <= today),
+    ) &&
     guests.every(({ hungover }) => !hungover || isHangoverTime(now, config)) &&
     // Who begins again has by then.
     guests.every(
@@ -860,7 +916,9 @@ export const stateOf = (
     players.every(
       ({ said }) =>
         said === undefined ||
-        (said.since <= step && step < said.since + config.answerSteps),
+        (said.since <= step &&
+          step < said.since + config.answerSteps &&
+          said.choice in OFFERS === (said.room !== undefined)),
     ) &&
     new Set(talkedTo).size === talkedTo.length &&
     Object.keys(bags).every(isBagIdOf) &&
