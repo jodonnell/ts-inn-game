@@ -262,7 +262,7 @@ type Language = Readonly<{
   working: Texts<LongJob>
   weekday: Texts<Weekday>
   season: Texts<Season>
-  date: string
+  dayOfSeason: string
   guest: string
   hold: string
   unfinished: string
@@ -641,7 +641,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       fall: "Fall",
       winter: "Winter",
     },
-    date: "{{weekday}}, {{season}} {{day}}",
+    dayOfSeason: "{{season}} {{day}}",
     guest: "Guest",
     hold: "Hold",
     unfinished: "Unfinished",
@@ -1175,7 +1175,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       fall: "otoño",
       winter: "invierno",
     },
-    date: "{{weekday}}, {{day}} de {{season}}",
+    dayOfSeason: "{{day}} de {{season}}",
     guest: "Huésped",
     hold: "Mantén",
     unfinished: "Sin terminar",
@@ -1390,6 +1390,10 @@ export const createWords = (locale: Locale) => {
     const key = id === "complaint" ? `complaint.${wrong}` : `line.${id}`
     return i18n.t(key, { bill, room, returnObjects: true }) as Sentences
   }
+  const weekday = (clock: Pick<Clock, "weekday">) =>
+    i18n.t(`weekday.${clock.weekday}`)
+  const dayOfSeason = ({ season, day }: Pick<Clock, "season" | "day">) =>
+    i18n.t("dayOfSeason", { season: i18n.t(`season.${season}`), day })
   return {
     sentences,
     /** All that a guest says at once, as the box shows it. */
@@ -1420,12 +1424,11 @@ export const createWords = (locale: Locale) => {
     }),
     job: (type: Job["type"]) => i18n.t(`job.${type}`),
     working: (type: LongJob) => i18n.t(`working.${type}`),
-    date: ({ weekday, season, day }: Omit<Clock, "night">) =>
-      i18n.t("date", {
-        weekday: i18n.t(`weekday.${weekday}`),
-        season: i18n.t(`season.${season}`),
-        day,
-      }),
+    weekday,
+    dayOfSeason,
+    date: (clock: Omit<Clock, "night">) =>
+      `${weekday(clock)}, ${dayOfSeason(clock)}`,
+    money: (amount: number) => `$${amount.toLocaleString(locale)}`,
     /** Like 05:32, in every language. */
     time: ({ hour, minute }: Pick<Clock, "hour" | "minute">) =>
       `${twoDigits(hour)}:${twoDigits(minute)}`,

@@ -1,5 +1,5 @@
 import type { Frame } from "@/src/render/frame"
-import { dayReportOf, type DayReport } from "@/src/sim/report"
+import { dayReportOf, sumOf, type DayReport } from "@/src/sim/report"
 import { freeBedIn, isBedtime, isNight } from "@/src/sim/bedtime"
 import { clockAt, playStepAt, stepsIn, type Clock } from "@/src/sim/clock"
 import { CONFIG, type Config } from "@/src/sim/config"
@@ -443,6 +443,8 @@ const tapMarkOf = (
 export type Hud = Readonly<{
   /** It is null in the opening scene, which nothing is shown over. */
   clock: Omit<Clock, "night"> | null
+  /** All that guests have paid. */
+  money: number
   /** The opening scene, or null once play has begun. */
   scene: SceneHud | null
   /** Whether the manager in bed shouts now, or just has. */
@@ -555,6 +557,7 @@ export const hudOf = (
   const tapMark = tap && tapMarkOf(world, current, player, tap)
   return {
     clock: scene ? null : clock,
+    money: sumOf(current.payments),
     scene,
     shout: isShouting(current, config),
     texts: textsFor(current, config),

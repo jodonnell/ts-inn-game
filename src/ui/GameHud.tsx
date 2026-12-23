@@ -17,6 +17,7 @@ import { createHud, type Hud, type StartedJob } from "./hud"
 import { News } from "./News"
 import { Night } from "./Night"
 import { useEachPicture, type Pictures } from "./pictures"
+import { Plaque } from "./Plaque"
 import { Report } from "./Report"
 import { Said } from "./Said"
 import type { Sounds } from "./sounds"
@@ -100,7 +101,7 @@ type GameHudProps = Readonly<{
   onMenu?: (isOpen: boolean) => void
 }>
 
-/** Everything over the game: the clock, progress and conversations. */
+/** Everything over the game: the plaque, progress and conversations. */
 export const GameHud = ({
   words,
   playing,
@@ -129,9 +130,7 @@ export const GameHud = ({
     <div className="hud" inert={isOpen || isReading}>
       <Night hud={hud} words={words} friend={friend ?? ""} />
       {hud.clock && !hud.inBed && (
-        <p className="clock note">
-          {words.date(hud.clock)} <time>{words.time(hud.clock)}</time>
-        </p>
+        <Plaque clock={hud.clock} money={hud.money} words={words} />
       )}
       {/* Under the report too, for the focus to go back to it. */}
       {(canOpen || isOpen || (menu && isReading)) && (
