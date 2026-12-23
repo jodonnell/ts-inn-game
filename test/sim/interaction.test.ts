@@ -222,6 +222,55 @@ describe("what a tap would do with something in hand", () => {
   })
 })
 
+describe("what a tap would do at an open door out of ordinary reach", () => {
+  /** Too far below the door to open it, and near enough to close it. */
+  const below = inHall(23000, door.y + door.height + CONFIG.closeReach)
+  const open = { doors: { [door.id]: true } }
+  const closeDoor = { ...openDoor, opens: false }
+  /** As far from the door as that, and as near to it as a hand reaches. */
+  const byBed: Fixture = {
+    ...bed,
+    ...{ y: below.y + CONFIG.reach, id: "by-bed" },
+  }
+  const answerAt = (world: World, change: Partial<GameState> = {}) =>
+    answersIn(world, { ...gameOf(world, { ann: below }), ...open, ...change })
+      .ann
+
+  it("is to close it, also with something in hand", () => {
+    expect(answerAt(worldWith([]))).toMatchObject({ tap: closeDoor })
+    const pillow: Litter = {
+      ...box(5000, 9000, 800, 800),
+      ...{ id: "pillow", kind: "pillow" },
+    }
+    const world = littered(pillow)
+    const litter = { pillow: { kind: "carried", by: "ann" } } as const
+    const fixtures = { bed: { done: true, work: 0 } }
+    const inHand = { litter, fixtures }
+    // The bed of the hall is in reach there, where the pillow goes.
+    expect(answerAt(world, inHand).tap).toMatchObject({ kind: "putBack" })
+    const { hall, den } = world.rooms
+    const noBed = { ...world, rooms: { den, hall: { ...hall, fixtures: [] } } }
+    expect(answerAt(noBed, { litter }).tap).toMatchObject(closeDoor)
+  })
+
+  it("is nothing beside a job, which holding works on at once", () => {
+    const world = worldWith([byBed])
+    expect(answerAt(world)).toEqual({ tap: null, hold: { ...byBed, work: 0 } })
+    const fixtures = { [byBed.id]: { done: true, work: 0 } }
+    expect(answerAt(world, { fixtures })).toMatchObject({
+      ...{ tap: closeDoor, hold: null },
+    })
+  })
+
+  it("is to say something kind to a guest beside them", () => {
+    const [someone] = createGame(innWorld, { seed: 1, players: [] }).guests
+    const leaving = { ...someone, place: below, plan: "leave" as const }
+    expect(answerAt(worldWith([]), { guests: [leaving] })).toEqual({
+      ...{ tap: { kind: "greet", guest: leaving.id }, hold: null },
+    })
+  })
+})
+
 describe("what a hold would do", () => {
   it("is to work on the fixture in reach, without hiding the door", () => {
     const world = worldWith([bed])

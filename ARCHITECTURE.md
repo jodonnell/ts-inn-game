@@ -145,8 +145,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   That ends the talk at once, for the player to be free, and the guest replies by themselves.
   Until then no noise wakes them and nobody disturbs them.
   Who leaves a guest's room is to shut its door (`leftOpen.ts`). It counts as left open once it has stood open for 8
-  seconds after a player opened it or went out of the room, with no player in there or beside it by then. A door that
-  only guests have used doesn't count. Once its guest is in the room and awake to see it, at once or as they
+  seconds after a player opened it or went out of the room, with no player in there or near enough to close it by
+  then. A door that only guests have used doesn't count. Once its guest is in the room and awake to see it, at once or as they
   wake or come back, it costs them happiness once a stay (`doorLeftOpen`), and the next player they pass hears of it.
   A guest on their way through the inn who comes near a player says something that fits how they feel, or hums a tune
   (`passingBy.ts`), once on each walk and without stopping. About every other time it is a clue instead to their trait, to
@@ -178,9 +178,10 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
 - **What E does** is worked out in one place, `interaction.ts`, for both the action and its hint. Last of all, with
   nothing to tap or hold, it has the player say something kind to a guest beside them who has nothing to talk about
   (`kindWords.ts`). One who comes home singing goes before a door, as they are soon gone. A kind word changes nothing for the guest, and only screen readers get a hint of it.
-- **Doors** open and close with E, and stay as they are left. Walls block everyone but where a door is open, and
-  nobody is moved from room to room: they walk. Guests open a closed door, go through and shut it behind them, but leave
-  one that they find open as it is.
+- **Doors** open and close with E, and stay as they are left. An open one can be closed from further away than anything
+  else is used (`closeReach`), but only where E has nothing else to do in ordinary reach than put down what is in hand,
+  and never from behind the counter. Walls block everyone but where a door is open, and nobody is moved from room to room: they walk. Guests open a closed
+  door, go through and shut it behind them, but leave one that they find open as it is.
 - **Things on the floor** of a guest room are carried to where they belong. The state keeps where each one is:
   on a floor, in someone's hands, or put away. Each player carries one thing at a time, and a key besides. The
   pillow goes back on its bed, the towels on the rail in their bathroom, and the bottle and the tray in a room's

@@ -108,6 +108,34 @@ const workOf = (state: GameState, id = "cot") => state.fixtures[id].work
 /** Whether the door from the hall is open: a tap on it opens it. */
 const isOpen = (state: GameState) => state.doors["den/hall"]
 
+describe("E at an open door that is far off", () => {
+  /** Out of ordinary reach of the door and of the cot, on the way to it. */
+  const start = inHall(24000, 26300)
+  const open = (state: GameState) => ({
+    ...state,
+    doors: { ...state.doors, "den/hall": true },
+  })
+
+  it("closes it, and held on works on what comes in reach", () => {
+    const right = { ...hold, moveX: 1 as const, moveY: -1 as const }
+    const next = run(open(gameOf({ ann: start })), [{ ann: press }])
+    expect(isOpen(next)).toBe(false)
+    expect(workOf(next)).toBe(0)
+    const there = run(next, Array(5).fill({ ann: right }))
+    expect(workOf(there)).toBeGreaterThan(0)
+    expect(isOpen(there)).toBe(false)
+  })
+
+  it("closes it once, however long it is held", () => {
+    const next = run(open(gameOf({ ann: start })), [{ ann: press }])
+    const again = run(
+      open(next),
+      [...held(9), up].map((ann) => ({ ann })),
+    )
+    expect(isOpen(again)).toBe(true)
+  })
+})
+
 describe("E where it could both tap and clean", () => {
   // A quarter of a second is 5 steps.
   it.each([0, 1, 4])(

@@ -1,7 +1,7 @@
 import { bedtimeTapOf, freeBedIn, type BedtimeTap } from "./bedtime"
 import type { Config } from "./config"
 import { hasCup, machineIn, serveTapOf, type CupTap } from "./cups"
-import { doorTapOf, type DoorTap } from "./doors"
+import { doorTapOf, farCloseTapOf, type DoorTap } from "./doors"
 import { jobsIn, type Job } from "./jobs"
 import { keyTapAt, type KeyTap } from "./keys"
 import { greetTapOf, type GreetTap } from "./kindWords"
@@ -143,8 +143,10 @@ export const canAct = (
  * a different answer from the hint the player last got. While they talk,
  * interact only goes on with the conversation: see talking.ts. With the report
  * open it only closes that: see report.ts. With nothing at all to tap or hold,
- * they say something kind to a guest beside them: see kindWords.ts. During the
- * opening scene it only asks to skip that: see scene.ts.
+ * they say something kind to a guest beside them: see kindWords.ts. After that, but
+ * before what is in hand is put down, comes an open door a bit further off, to close
+ * it, though not from behind the counter. During the opening scene interact only asks
+ * to skip that: see scene.ts.
  */
 export const interactionsOf = (
   world: World,
@@ -160,6 +162,10 @@ export const interactionsOf = (
     ({ type }) => !(isAtHook && type === "fire"),
   )
   const hold = nearestInReach(player.place, jobs, config) ?? null
-  if (tap || hold) return { tap, hold }
-  return { tap: greetTapOf(world, state, player.place, config), hold }
+  if (hold || (tap && tap.kind !== "putDown")) return { tap, hold }
+  const greet = tap ? null : greetTapOf(world, state, player.place, config)
+  const close = isBehindCounter(world, player.place)
+    ? null
+    : farCloseTapOf(world, state, player.place, config)
+  return { tap: greet ?? close ?? tap, hold }
 }

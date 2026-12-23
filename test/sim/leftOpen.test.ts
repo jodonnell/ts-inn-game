@@ -173,6 +173,22 @@ describe("a guest's door that a player leaves open", () => {
     expect(hasNoticed(run(off, LONG))).toBe(true)
   })
 
+  it("isn't left yet while somebody could shut it from where they stand", () => {
+    const outside = world.rooms.hallway.doors.find(({ id }) => id === DOOR.id)!
+    const { x } = hallwayEntrance
+    const edge = OUT > 0 ? outside.y + outside.height : outside.y
+    const off = (distance: number) => ({
+      ann: { x, y: edge + OUT * distance },
+    })
+    const out = cross(gameWith(INSIDE), OUT)
+    const near = run(moved(out, off(CONFIG.closeReach)), 2 * LONG)
+    expect(hasNoticed(near)).toBe(false)
+    expect(isOpen(press(near))).toBe(false)
+    const far = run(moved(out, off(CONFIG.closeReach + 1)), LONG)
+    expect(hasNoticed(far)).toBe(true)
+    expect(isOpen(press(far))).toBe(true)
+  })
+
   it("isn't left if somebody goes back in", () => {
     const soon = moved(run(walkOut(gameWith(INSIDE)), LONG / 2), {
       ann: hallwayEntrance,

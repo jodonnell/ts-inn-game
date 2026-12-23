@@ -1,7 +1,9 @@
 import type { Config } from "./config"
+import { isNear, nearest } from "./reach"
 import type { GameState } from "./state"
 import {
   placeOf,
+  roomAt,
   type InnDoor,
   type Place,
   type Rect,
@@ -9,7 +11,13 @@ import {
 } from "./world"
 
 /** What a press on a door does: open it, or close it. */
-export type DoorTap = Readonly<{ kind: "door"; door: string; opens: boolean }>
+export type DoorTap = Readonly<{
+  kind: "door"
+  door: string
+  opens: boolean
+  /** It closes a door that is out of ordinary reach. */
+  isFar?: true
+}>
 
 /** Whether anyone's body is in the doorway: then the door can't be closed. */
 export const isInDoorway = (
@@ -40,6 +48,24 @@ export const doorTapOf = (
   const isOpen = state.doors[door.id] ?? false
   if (isOpen && isInDoorway(door, state, config)) return null
   return { kind: "door", door: door.id, opens: !isOpen }
+}
+
+/**
+ * What a press does with no door in ordinary reach: close the nearest open one of
+ * the room, or nothing while anyone is in that, so that no other is closed for it.
+ */
+export const farCloseTapOf = (
+  world: World,
+  state: Pick<GameState, "doors" | "players" | "guests">,
+  place: Place,
+  config: Config,
+): DoorTap | null => {
+  const open = world.rooms[roomAt(world, place)].doors.filter(
+    (door) => state.doors[door.id] && isNear(place, door, config.closeReach),
+  )
+  const door = nearest(place, open)
+  const tap = door && doorTapOf(door, state, config)
+  return tap ? { ...tap, isFar: true } : null
 }
 
 /**

@@ -12,10 +12,12 @@ changes how the game plays raises `VERSION`. All words are in English and Spanis
       that is muddy already doesn't get worse. Where the floor is clean, all is as now.
 - [x] 2.1 **More time to close a door.** A guest's door that a player leaves open counts as left open after 8 seconds instead
       of 5 (`leftOpenSteps`). All else about it stays as it is.
-- [ ] 2.2 **Closing a door is easy to aim.** What was meant by the bigger window: the area to stand in, on both sides of an
+- [x] 2.2 **Closing a door is easy to aim.** What was meant by the bigger window: the area to stand in, on both sides of an
       open door, from which E closes it is clearly larger than now, so nobody has to look for the spot. The hint shows in
       all of it. It holds for every door of the inn. Where something else is just as near, such as a job, a thing on the
       floor or a guest to talk to, that still comes first, as now, and opening a door stays as it is.
+      Done so: E closes from two tiles instead of one, about twice the area at most doors. The lobby side of the manager's
+      door gains little, as most of it is behind the front desk, where E is only for guests and the phone.
 - [ ] 3.1 **Plunging looks like plunging.** Who unblocks a toilet has a pose of their own instead of the mop's: bent over the
       bowl, both hands on the handle of a plunger, which is drawn like the mop is and goes up and down in the bowl. The
       mop isn't seen. It fits every guest bathroom's toilet from wherever the job can be done.

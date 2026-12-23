@@ -107,6 +107,11 @@ export type Config = Readonly<{
    * measured from their centre. Exactly this far is near enough.
    */
   reach: number
+  /**
+   * The same for closing an open door. It is further, as nobody may stand in the
+   * doorway then. All else that is in ordinary reach goes ahead of it.
+   */
+  closeReach: number
   /** How many steps one person takes to clean a patch of mud. */
   mudWorkSteps: number
   /** How many things a trash can holds. */
@@ -610,6 +615,8 @@ export const CONFIG: Config = {
   playerHalfSize: 1600,
   // 32 px
   reach: 3200,
+  // 64 px
+  closeReach: 6400,
   // 2 seconds
   mudWorkSteps: 40,
   binHolds: 3,

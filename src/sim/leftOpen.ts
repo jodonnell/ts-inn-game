@@ -2,7 +2,7 @@ import type { Config } from "./config"
 import { isInDoorway } from "./doors"
 import { isSomebodyIn } from "./intruding"
 import { doorOf, isUpForLeak } from "./leaks"
-import { isInReach } from "./reach"
+import { isNear } from "./reach"
 import { shared } from "./shared"
 import type { GameState, Guest } from "./state"
 import { isStayingOn } from "./stays"
@@ -47,7 +47,7 @@ const isSomebodyAt = (
   const outside = rooms[door.to.room].doors.find(({ id }) => id === door.id)!
   return (
     players.some(
-      ({ away, place }) => !away && isInReach(place, outside, config),
+      ({ away, place }) => !away && isNear(place, outside, config.closeReach),
     ) || isInDoorway(outside, { players, guests }, config)
   )
 }

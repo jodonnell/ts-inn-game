@@ -843,3 +843,10 @@ The plan is `list5.md`.
 - (1) VERSION 67. Default: so.
 - (2.1) A guest's door counts as left open after 8 seconds instead of 5. Default: 8 seconds.
 - (2.1) VERSION 68. Default: so.
+- (2.2) An open door can be closed from two tiles away instead of one. Default: 6400 units to its edge (`closeReach`).
+- (2.2) Behind the front desk E stays only for guests and the phone, so the manager's door is closed from the lobby only from the strip before it, as until now. Default: so, as a press that comes too late there is to do nothing.
+- (2.2) With something in hand near an open door, E closes the door first, and the next press puts the thing down. Default: so.
+- (2.2) If somebody stands in the nearest open door, E closes no other further off instead. Default: so.
+- (2.2) E held on after closing a door from further off works on the next job that comes in reach, as after a kind word. Default: so.
+- (2.2) A player up to two tiles outside a guest's open door, who could still close it from there, now holds up the 8 seconds after which it counts as left open. Before, it was one tile. Default: so.
+- (2.2) VERSION 69. Default: so.

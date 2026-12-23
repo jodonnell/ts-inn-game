@@ -27,7 +27,7 @@ import {
   MUD,
   pictureOf,
 } from "./inn"
-import { inRoom } from "../places"
+import { inFrontOf, inRoom } from "../places"
 import { towelsOf } from "../sim/towelsOf"
 
 const hudFor = (
@@ -115,6 +115,19 @@ describe("the hints", () => {
     const out = lobby.markers["manager-room-door"]
     const game = gameWith({ ann: { place: out } })
     expect(hudFor({ ...game, guests: [] })?.tap).toBeNull()
+  })
+
+  it("are to close an open door wherever that can be done, over the door", () => {
+    const { doors } = innWorld.rooms.hallway
+    const door = doors.find(({ to }) => to.room === "room-3")!
+    const place = inFrontOf(door, CONFIG.closeReach)
+    const game = gameWith({ ann: { place } })
+    expect(hudFor(game)).toMatchObject({ tap: null, marks: [] })
+    const open = { ...game, doors: { ...game.doors, [door.id]: true } }
+    expect(hudFor(open)).toMatchObject({
+      tap: { kind: "closeDoor" },
+      marks: [{ kind: "door", id: door.id }],
+    })
   })
 
   it("are for the guest too, from across the desk", () => {
