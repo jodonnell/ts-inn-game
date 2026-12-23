@@ -103,7 +103,7 @@ type MortgageId = "title" | "due" | "have" | "today" | "before" | "paid"
 /** What is said in the shop besides its things. */
 type ShopId = "title" | "have" | "yours"
 
-/** What the staff text in the opening scene: one was too sick to clean. */
+/** What the staff text in the opening scene: Sally isn't coming in, and hasn't cleaned. */
 export type TextId = "sick"
 
 /** What the menu says, and the lobby. */
@@ -936,7 +936,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     skip: "Skip",
     shout: "One minute!",
     text: {
-      sick: "Sorry, I didn't get to clean the open room last night. It's Room 5, at the end of the hall.",
+      sick: "Not coming in today, hon. My back. Didn't get to the open room either: Room 5, end of the hall.",
     },
     skipWaiting: "Waiting for the other player",
     skipWaitedFor: "The other player wants to skip",
@@ -1558,7 +1558,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     skip: "Saltar",
     shout: "¡Un momento!",
     text: {
-      sick: "Perdón, anoche no me dio tiempo a limpiar la habitación libre. Es la 5, al final del pasillo.",
+      sick: "Hoy no voy, cielo. La espalda. Tampoco limpié la habitación libre: la 5, al final del pasillo.",
     },
     skipWaiting: "Esperando al otro jugador",
     skipWaitedFor: "El otro jugador quiere saltar",

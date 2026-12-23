@@ -420,17 +420,17 @@ describe("what is shown over the game", () => {
     it.each([
       [
         "en",
-        "Sorry, I didn't get to clean the open room last night. It's Room 5, at the end of the hall.",
+        "Not coming in today, hon. My back. Didn't get to the open room either: Room 5, end of the hall.",
       ],
       [
         "es",
-        "Perdón, anoche no me dio tiempo a limpiar la habitación libre. Es la 5, al final del pasillo.",
+        "Hoy no voy, cielo. La espalda. Tampoco limpié la habitación libre: la 5, al final del pasillo.",
       ],
     ] as const)("say who, when and what, in %s", async (locale, sick) => {
       await mount(opening(first - 1), locale)
       expect(texts()).toEqual([])
       await show(opening(first))
-      expect(texts()).toEqual([["Nora", "05:11", sick]])
+      expect(texts()).toEqual([["Sally", "05:11", sick]])
     })
 
     it("are told to screen readers once, for both players", async () => {
@@ -450,7 +450,7 @@ describe("what is shown over the game", () => {
         await show(opening(step), opening(step), 1, "bob")
       }
       expect(added).toHaveLength(1)
-      expect(added[0]).toMatch(/^Nora 05:11 Sorry/)
+      expect(added[0]).toMatch(/^Sally 05:11 Not coming in/)
       expect(document.activeElement).toBe(document.body)
       watcher.disconnect()
     })
