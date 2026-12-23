@@ -142,6 +142,7 @@ export const MENU_IDS = [
   "run",
   "or",
   "arrows",
+  "click",
   "act",
   "work",
   "cleanRoom",
@@ -176,6 +177,8 @@ export const MENU_IDS = [
   "menu",
   "zoom",
   "openMenu",
+  "fullScreen",
+  "leaveFullScreen",
   "gamepad",
   "paused",
   "pausedUnsaved",
@@ -848,6 +851,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       run: "Run",
       or: "or",
       arrows: "arrow keys",
+      click: "click",
       act: "Talk, take things, open doors",
       work: "Clean and fix",
       cleanRoom: "Cleaning a room",
@@ -887,6 +891,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       menu: "Menu",
       zoom: "Zoom (or mouse wheel)",
       openMenu: "Open the menu",
+      fullScreen: "Full screen",
+      leaveFullScreen: "Leave full screen",
       gamepad:
         "Gamepad: walk with the left stick and run with RT. A is for E, B goes back, LB and RB zoom, and Start opens the menu.",
       paused:
@@ -1508,6 +1514,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       run: "Correr",
       or: "o",
       arrows: "flechas",
+      click: "clic",
       act: "Hablar, tomar cosas, abrir puertas",
       work: "Limpiar y arreglar",
       cleanRoom: "Limpiar una habitación",
@@ -1547,6 +1554,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       menu: "Menú",
       zoom: "Zoom (o rueda del ratón)",
       openMenu: "Abrir el menú",
+      fullScreen: "Pantalla completa",
+      leaveFullScreen: "Salir de pantalla completa",
       gamepad:
         "Mando: camina con el stick izquierdo y corre con RT. A hace de E, B vuelve atrás, LB y RB cambian el zoom y Start abre el menú.",
       paused:

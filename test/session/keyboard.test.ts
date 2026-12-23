@@ -33,6 +33,8 @@ describe("the keyboard", () => {
     ["KeyD", "right"],
     ["ArrowRight", "right"],
     ["KeyE", "interact"],
+    ["Enter", "interact"],
+    ["NumpadEnter", "interact"],
     ["KeyQ", "rightWithYou"],
     ["KeyF", "fastForward"],
     ["ShiftLeft", "run"],
@@ -63,7 +65,7 @@ describe("the keyboard", () => {
       target.dispatchEvent(event)
       return event.defaultPrevented
     }
-    for (const code of ["KeyW", "KeyE", "ArrowLeft"])
+    for (const code of ["KeyW", "KeyE", "ArrowLeft", "Enter"])
       expect(type(field, code)).toBe(false)
     expect(held()).toEqual([])
     expect(pressed()).toEqual([])
@@ -76,6 +78,25 @@ describe("the keyboard", () => {
     field.remove()
     button.remove()
   })
+
+  it.each(["button", "summary"])(
+    "leaves Enter to a %s with the focus, which it presses by itself",
+    (name) => {
+      const element = document.createElement(name)
+      const inside = document.createElement("span")
+      element.append(inside)
+      document.body.append(element)
+      for (const target of [element, inside]) {
+        const init = { code: "Enter", cancelable: true, bubbles: true }
+        const event = new KeyboardEvent("keydown", init)
+        target.dispatchEvent(event)
+        expect(event.defaultPrevented).toBe(false)
+      }
+      expect(held()).toEqual([])
+      expect(pressed()).toEqual([])
+      element.remove()
+    },
+  )
 
   it("keeps its own keys from scrolling the page", () => {
     expect(key("keydown", "ArrowDown").defaultPrevented).toBe(true)

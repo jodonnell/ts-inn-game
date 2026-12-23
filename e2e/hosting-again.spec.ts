@@ -1,6 +1,7 @@
 import { readSave, writeSave } from "@/src/save/format"
 import { swapPlayers } from "@/src/save/swap"
 import { clockAt } from "@/src/sim/clock"
+import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { expect, type Page } from "@playwright/test"
@@ -47,11 +48,12 @@ test("the friend hosts the game again, and each is who they were", async ({
   await press(ana, "Leave the game")
   await press(ana, "Leave the game")
   await expect(status(bo)).toContainText("either of you can host it again")
-  // The host may have run one more step as she left, which Bo never heard of, and
-  // in which a guest may have walked on.
+  // The host may have run a few more steps that Bo never heard of, and in which a
+  // guest may have walked on: after a stall she runs several at once, and sends no
+  // state while the last one still waits. After a second Bo would have lost her.
   const [anas, bos] = [await stateKept(ana), await stateKept(bo)]
   expect(anas.step - bos.step).toBeGreaterThanOrEqual(0)
-  expect(anas.step - bos.step).toBeLessThanOrEqual(1)
+  expect(anas.step - bos.step).toBeLessThan(CONFIG.stepsPerSecond)
   expect(withoutPatience(playedOnTo(anas.step, bos))).toEqual(
     withoutPatience(swapPlayers(anas)),
   )
@@ -60,7 +62,7 @@ test("the friend hosts the game again, and each is who they were", async ({
   const again = await host(bo, "Bo")
   expect(again).not.toBe(link)
   // Ana has this one, as of the same game, so nobody asks her about it, unless
-  // hers is that one step further on.
+  // hers is those few steps further on.
   await ana.goto(again)
   await ana.reload()
   await press(ana, "Join")
