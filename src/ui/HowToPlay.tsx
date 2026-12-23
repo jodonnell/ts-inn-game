@@ -25,6 +25,14 @@ export const HowToPlay = ({ words }: Readonly<{ words: Words }>) => (
       </dt>
       <dd>{words.menu("work")}</dd>
       <dt>
+        {words.menu("wheel")} {words.menu("or")} <kbd>I</kbd> <kbd>P</kbd>
+      </dt>
+      <dd>{words.menu("zoom")}</dd>
+      <dt>
+        <kbd>O</kbd>
+      </dt>
+      <dd>{words.menu("usualZoom")}</dd>
+      <dt>
         <kbd>Esc</kbd>
       </dt>
       <dd>{words.menu("openMenu")}</dd>
