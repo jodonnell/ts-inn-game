@@ -1,9 +1,11 @@
 import type { BufferGeometry } from "three"
 import {
   block,
+  BRASS,
   cover,
   cutout,
   join,
+  polished,
   rod,
   spindle,
   surface,
@@ -18,44 +20,41 @@ import {
  * needs making must be plain from across the room.
  */
 
-const WOOD = { body: 0x74301f, front: 0x94442b, dark: 0x4f2016 }
+const WOOD = { body: 0x642b20, front: 0x8b3e2c }
 const SHEET = 0xfdf9f0
 const CREASE = 0xe9e4da
 const PILLOW = 0xffffff
-const QUILT = [0x3a877f, 0x4b9a90, 0x2f766f, 0x62aba0]
-const HEM = 0xf3dfb6
-const THROW = 0xe08566
+/** The colours of guests' beds, and of the managers'. */
+const BURGUNDY = { padding: 0x8b2f3a, quilt: [0x8c303d, 0x933542, 0x852b38] }
+const OLIVE = { padding: 0x66703a, quilt: [0x68723b, 0x6f7941, 0x616b36] }
+const GOLD = 0xcf9a45
+const LINING = 0xf3dfb6
 
 /** How high the mattress is, and how far in from the area its sides are. */
 const MATTRESS = { top: 0.56, side: 0.13, head: 0.14, foot: 0.16 }
 
-const frame = ({ x, z, width, depth }: Area) => {
+const frame = ({ x, z, width, depth }: Area, padding: number) => {
   const [west, east] = [x + 0.08, x + width - 0.08]
   const [north, south] = [z + 0.08, z + depth - 0.09]
-  const middleX = (west + east) / 2
   const post = (at: number, down: number, top: number) =>
-    varnished(
+    polished(
       spindle(
         { x: at, z: down },
         [
-          [0.035, 0],
-          [0.05, 0.05],
-          [0.04, 0.12],
-          [0.058, 0.16],
-          [0.058, 0.4],
-          [0.035, 0.44],
-          [0.05, 0.5],
-          [0.032, top - 0.14],
-          [0.052, top - 0.1],
-          [0.03, top - 0.07],
-          [0.055, top - 0.035],
-          [0.03, top],
+          [0.045, 0],
+          [0.05, 0.03],
+          [0.032, 0.07],
+          [0.032, top - 0.13],
+          [0.045, top - 0.115],
+          [0.03, top - 0.1],
+          [0.054, top - 0.07],
+          [0.058, top - 0.045],
+          [0.045, top - 0.01],
           [0, top + 0.01],
         ],
-        WOOD.front,
+        BRASS,
         12,
       ),
-      true,
     )
   /** A board between two posts, whose top swings up in its middle. */
   const board = (
@@ -71,28 +70,7 @@ const frame = ({ x, z, width, depth }: Area) => {
         side + (middle - side) * swing ** 1.4,
       ]
     })
-    // A panel on its front, as far from its edges all around
-    const inset = top
-      .slice(1, -1)
-      .map(([at, up]): Corner => [
-        at + 0.03 * Math.sign(middleX - at),
-        up - 0.09,
-      ])
-    const [first, last] = [inset[0], inset.at(-1)!]
     return [
-      varnished(
-        cutout(
-          [
-            [first[0], bottom + 0.06],
-            [last[0], bottom + 0.06],
-            ...inset.toReversed(),
-          ],
-          down + thick,
-          0.014,
-          WOOD.front,
-        ),
-        true,
-      ),
       varnished(
         cutout(
           [[west, bottom], [east, bottom], ...top.toReversed()],
@@ -101,17 +79,49 @@ const frame = ({ x, z, width, depth }: Area) => {
           WOOD.body,
         ),
       ),
-      varnished(
+      polished(
         rod(
           top
             .filter((_, i) => i % 2 === 0)
             .map(([at, up]) => [at, up, down + thick / 2]),
-          0.034,
-          WOOD.front,
+          0.036,
+          BRASS,
           12,
         ),
       ),
     ]
+  }
+  /**
+   * Padding on the headboard, drawn in by buttons, with folds from each of them
+   * to the next.
+   */
+  const tufted = () => {
+    const [from, to] = [west + 0.07, east - 0.07]
+    const across = Math.max(2, Math.round((to - from) / 0.26))
+    const down = 2
+    const [low, side, high] = [0.5, 0.74, 0.91]
+    return cover(
+      surface(
+        4 * across,
+        4 * down,
+        (u, v) => {
+          const [p, q] = [u * across, v * down]
+          const puff = Math.sqrt(
+            Math.abs(Math.sin(Math.PI * (p + q)) * Math.sin(Math.PI * (p - q))),
+          )
+          const rim = Math.min(1, 8 * Math.min(u, 1 - u, 1 - v))
+          const swing = 0.5 - 0.5 * Math.cos(u * 2 * Math.PI)
+          const top = side + (high - side) * swing ** 1.4
+          return [
+            from + u * (to - from),
+            low + v * (top - low),
+            north + 0.022 + rim * (0.016 + 0.04 * puff),
+          ]
+        },
+        padding,
+      ),
+      ...(["plain", 0] as const),
+    )
   }
   const rail = (at: number) =>
     varnished(
@@ -125,6 +135,7 @@ const frame = ({ x, z, width, depth }: Area) => {
     )
   return [
     ...board(north - 0.02, [0.3, 0.8, 0.97], 0.04),
+    tufted(),
     ...board(south - 0.02, [0.2, 0.48, 0.58], 0.04),
     ...[post(west, north, 1.02), post(east, north, 1.02)],
     ...[post(west, south, 0.72), post(east, south, 0.72)],
@@ -190,12 +201,12 @@ export const pillow = (
     .translate(x, bottom + height / 2, z)
 }
 
-/** The colour of each square of a patchwork quilt. */
+/** The colour of each part of a guest's quilt, all but the same. */
 const patchwork = (column: number, row: number) =>
-  QUILT[(column * 5 + row * 3 + ((column * row) % 3)) % QUILT.length]
+  BURGUNDY.quilt[(column + 2 * row) % BURGUNDY.quilt.length]
 
 /** How deep the seams of a quilt are: not down to the mattress. */
-const SEAM = 0.015
+const SEAM = 0.02
 
 const quilted = (shape: BufferGeometry) => cover(shape, "sprigs", 0)
 
@@ -265,14 +276,17 @@ const quiltShapes = (area: Area, look: Cover, lie: Lay) => {
     )
   const { flat, hang } = quiltOn(area)
   /**
-   * Full in the middle of each patch, and sewn down along its edges. Where it
+   * Full in the middle of each diamond, and sewn down along its edges. Where it
    * hangs, right against the mattress, it is as thick all over.
    */
   const stuffing = (u: number, v: number) =>
     SEAM *
     Math.max(0, 1 - ((Math.abs(2 * u - 1) * (flat + hang)) / flat) ** 8) *
     (Math.sqrt(
-      Math.abs(Math.sin(Math.PI * u * across) * Math.sin(Math.PI * v * along)),
+      Math.abs(
+        Math.sin(Math.PI * (u * across + v * along)) *
+          Math.sin(Math.PI * (u * across - v * along)),
+      ),
     ) -
       1)
   return [
@@ -309,13 +323,13 @@ export const unmadePillow = ({ x, z }: Area) =>
 
 /** The quilt of a guest's bed. */
 const GUEST_QUILT: Cover = {
-  ...{ patches: [7, 4], patch: patchwork, blanket: THROW, hem: HEM },
+  ...{ patches: [7, 4], patch: patchwork, blanket: GOLD, hem: 0x7a2733 },
 }
 
 /** A guest's bed that people sleep in. Its quilt is apart, as it lies over them. */
 export const sleptInBed = (area: Area, { lacking = false }: Lacking = {}) =>
   join([
-    ...frame(area),
+    ...frame(area, BURGUNDY.padding),
     pillow(area.x + 0.55, area.z + 0.37),
     ...(lacking ? [] : [madePillow(area)]),
   ])
@@ -328,11 +342,11 @@ export const guestQuilt = (area: Area, lie: Lay) =>
 export const makeBed = (area: Area, { lacking = false }: Lacking = {}) => {
   const { x, z, width } = area
   return join([
-    ...frame(area),
+    ...frame(area, BURGUNDY.padding),
     pillow(x + 0.55, z + 0.37),
     ...(lacking ? [] : [madePillow(area)]),
     pillow(x + width / 2, z + 0.57, {
-      ...{ tip: 0.5, color: THROW, size: [0.42, 0.34, 0.15] },
+      ...{ tip: 0.5, color: GOLD, size: [0.42, 0.34, 0.15] },
       bottom: MATTRESS.top + 0.04,
     }),
     ...quiltShapes(area, GUEST_QUILT, smoothOn(area)),
@@ -342,7 +356,7 @@ export const makeBed = (area: Area, { lacking = false }: Lacking = {}) => {
 /** The manager's, for one. Its quilt is apart, as they sleep under it. */
 export const ownBed = (area: Area) =>
   join([
-    ...frame(area),
+    ...frame(area, OLIVE.padding),
     pillow(area.x + area.width / 2, area.z + 0.37, {
       size: [0.62, 0.42, 0.19],
     }),
@@ -350,9 +364,9 @@ export const ownBed = (area: Area) =>
 
 /** The quilt of the manager's bed, in colours that no guest's has. */
 export const ownQuilt = (area: Area, lie: Lay) => {
-  const quilt = [0xb5503a, 0xc4654a, 0xa34632]
+  const { quilt } = OLIVE
   const look: Cover = {
-    ...{ patches: [5, 4], blanket: 0x3b5a94, hem: 0xe9c46a, isSoft: true },
+    ...{ patches: [5, 4], blanket: 0xb98838, hem: 0x4b5428, isSoft: true },
     patch: (column, row) => quilt[(column + row * 2) % quilt.length],
   }
   return join(quiltShapes(area, look, lie))
@@ -413,7 +427,7 @@ export const unmakeBed = (area: Area, { lacking = false }: Lacking = {}) => {
     ] as const
   }
   return join([
-    ...frame(area),
+    ...frame(area, BURGUNDY.padding),
     sheet,
     pillow(x + 0.58, z + 0.42, { turn: 0.5, tip: 0.1 }),
     ...(lacking ? [] : [unmadePillow(area)]),
@@ -436,7 +450,7 @@ export const unmakeBed = (area: Area, { lacking = false }: Lacking = {}) => {
             down - 0.02 + 0.03 * layer,
           ]
         },
-        layer ? HEM : 0xf8ecd2,
+        layer ? LINING : 0xf8ecd2,
       ),
     ),
   ])

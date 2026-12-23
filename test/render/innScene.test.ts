@@ -20,7 +20,7 @@ import {
   type Vector4,
 } from "three"
 import { TURN_SECONDS } from "@/src/render/poses"
-import { JOINTS } from "@/src/render/figures"
+import { JOINTS, LID } from "@/src/render/figures"
 import { BODY } from "@/src/render/stance"
 import {
   createInnScene,
@@ -31,6 +31,7 @@ import type { Frame } from "@/src/render/frame"
 import { PLAINEST, QUALITY_STEPS } from "@/src/render/quality"
 import { toSpace, type SpacePoint } from "@/src/render/space"
 import { lampSpots, openingOf } from "@/src/render/wallThings"
+import { DOOR } from "@/src/render/walls"
 import { CONFIG } from "@/src/sim/config"
 import { roomsInView } from "@/src/sim/doors"
 import { quietInn as innWorld } from "../quietInn"
@@ -692,9 +693,9 @@ describe("the inn's scene", () => {
       ({ to }) => to.room === "room-1",
     )!
     const x = (door.x + door.width / 2) / 3200
-    // The upper part of the brass plate that the knob is on
-    const plate = { x: x + 0.51, y: 0.9, z: door.y / 3200 + 0.04 }
-    expect(seenAt(scene, plate)).toBe("leaf")
+    const [side, height] = [DOOR.width / 2 - 0.15, 0.7]
+    const knob = { x: x + side, y: height, z: door.y / 3200 + 0.19 }
+    expect(seenAt(scene, knob)).toBe("leaf")
   })
 
   it("asks on the door of a guest who has settled in not to disturb them", () => {
@@ -1430,7 +1431,7 @@ describe("people at work", () => {
 })
 
 describe("someone with nothing to do", () => {
-  const [eyes, head] = ["eyes", "head"].map((name) =>
+  const [lid, head] = ["leftLid", "head"].map((name) =>
     JOINTS.indexOf(name as (typeof JOINTS)[number]),
   )
   const watch = (reducedMotion = false) => {
@@ -1442,7 +1443,7 @@ describe("someone with nothing to do", () => {
       show(still(state), "ann", reducedMotion)
       for (const [name, list] of Object.entries(seen)) {
         const { bones } = (find(scene, name) as SkinnedMesh).skeleton
-        list.push(bones[eyes].scale.y + 10 * bones[head].rotation.y)
+        list.push(bones[lid].rotation.x + 10 * bones[head].rotation.y)
       }
     }
     return Object.values(seen)
@@ -1501,7 +1502,7 @@ describe("people in bed in the opening scene", () => {
       expect(Math.abs(neck.x - x)).toBeLessThan(0.1)
       expect(Math.abs(neck.z - z)).toBeLessThan(0.1)
       expect(neck.y - hips.y).toBeLessThan(0.15)
-      expect(jointOf(id, "eyes").scale.y).toBeLessThan(0.1)
+      expect(jointOf(id, "leftLid").rotation.x).toBeCloseTo(-LID.shut)
     }
     expect(spotOf(inn.scene, "cat").y).toBe(0)
     expect(

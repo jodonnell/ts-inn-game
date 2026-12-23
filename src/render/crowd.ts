@@ -9,6 +9,7 @@ import {
 } from "three"
 import type { Config } from "@/src/sim/config"
 import type { GameState, Guest, KeyHolder, Player } from "@/src/sim/state"
+import { speedInShoes } from "@/src/sim/shop"
 import {
   beforeUpset,
   isAsleep,
@@ -104,7 +105,7 @@ const HAND_OVER = 0.18
 const IN_HAND = createCamera()
   .position.clone()
   .setLength(0.12)
-  .add({ x: -0.045, y: -0.05, z: 0.045 })
+  .add({ x: -0.075, y: -0.05, z: 0.075 })
 
 /** Where a key is that someone holds, once their joints have been worked out. */
 export const keyIn = (figure: Figure, side: Side, to: Vector3) =>
@@ -410,9 +411,10 @@ export const createCrowd = (
   const speedOf = (person: Player | Guest, came: number) => {
     const { playerSpeed, running } = config
     if ("plan" in person) return paceOf(person, config)
-    return came > (playerSpeed + running.speed) / 2
-      ? running.speed
-      : playerSpeed
+    const [walks, runs] = [playerSpeed, running.speed].map((speed) =>
+      speedInShoes(person, speed, config),
+    )
+    return came > (walks + runs) / 2 ? runs : walks
   }
 
   const beds = bedsIn(world, config)

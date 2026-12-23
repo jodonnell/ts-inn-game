@@ -15,7 +15,7 @@ import {
   Vector3,
   type Vector4,
 } from "three"
-import { JOINTS } from "@/src/render/figures"
+import { JOINTS, LID } from "@/src/render/figures"
 import { BODY } from "@/src/render/stance"
 import { createInnScene } from "@/src/render/innScene"
 import { toSpace } from "@/src/render/space"
@@ -98,7 +98,7 @@ describe.each([ONE, TWO])("people asleep in %s", (room) => {
     for (const { id } of sleepers) {
       expect(shownIn(scene)).toContain(id)
       const { bones } = (find(scene, id) as SkinnedMesh).skeleton
-      const [hips, head, eyes] = (["body", "head", "eyes"] as const).map(
+      const [hips, head, lid] = (["body", "head", "leftLid"] as const).map(
         (joint) => bones[JOINTS.indexOf(joint)],
       )
       const spots = [hips, head].map((bone) =>
@@ -112,7 +112,7 @@ describe.each([ONE, TWO])("people asleep in %s", (room) => {
         expect(z).toBeGreaterThan(low.z)
         expect(z).toBeLessThan(high.z)
       }
-      expect(eyes.scale.y).toBeLessThan(0.1)
+      expect(lid.rotation.x).toBeCloseTo(-LID.shut)
     }
   })
 
@@ -136,7 +136,10 @@ describe.each([ONE, TWO])("people asleep in %s", (room) => {
       expect(through.map(({ joint, at }) => [joint, ...at.toArray()])).toEqual(
         [],
       )
-      const face = corners.filter(({ joint }) => joint === "eyes")
+      // Some of them, as each takes a while
+      const face = corners.filter(
+        ({ joint }, i) => i % 10 === 0 && /Lid/.test(joint),
+      )
       expect(face.length).toBeGreaterThan(0)
       expect(face.filter(({ at }) => topAt(at) > at.y + 0.05)).toEqual([])
     }
@@ -345,7 +348,7 @@ describe.each([
     expect(heads.at(-1)!.distanceTo(heads[0])).toBeLessThan(0.05)
     forget()
     play(end, end)
-    expect(jointOf("eyes").scale.y).toBeGreaterThan(0.5)
+    expect(jointOf("leftLid").rotation.x).toBeLessThan(-LID.open / 2)
   })
 
   it("has a lit phone in their hand if they read, and only then", () => {
@@ -361,7 +364,9 @@ describe.each([
       const at = find(inn.scene, phone).getWorldPosition(new Vector3())
       expect(at.distanceTo(handAt())).toBeLessThan(0.2)
       // Its light side to their eyes
-      const eyes = jointOf("eyes").getWorldPosition(new Vector3())
+      const eyes = jointOf("leftLid")
+        .getWorldPosition(new Vector3())
+        .lerp(jointOf("rightLid").getWorldPosition(new Vector3()), 0.5)
       const screen = find(find(inn.scene, phone), "phone screen") as Mesh
       const facing = screen.getWorldDirection(new Vector3())
       expect(facing.dot(eyes.sub(at).normalize())).toBeGreaterThan(0.9)
@@ -444,7 +449,8 @@ describe.each([ONE, TWO])("someone awake in %s", (room) => {
     forget()
     for (let i = 0; i < end; i += 1) {
       play(i, i)
-      expect(jointOf("gape").scale.y).toBeLessThan(0.15)
+      // It is never shut, but no wider than ever.
+      expect(jointOf("gape").scale.y).toBeLessThan(1.05)
       expect(jointOf("leftBrow").rotation.z).toBeLessThanOrEqual(0.01)
     }
   })
@@ -474,9 +480,9 @@ describe.each([ONE, TWO])("someone awake in %s", (room) => {
     const { stepsPerSecond } = CONFIG
     forget()
     play(0, stepsPerSecond / 2)
-    expect(jointOf("gape").scale.y).toBeGreaterThan(0.3)
+    expect(jointOf("gape").scale.y).toBeGreaterThan(1.1)
     play(stepsPerSecond / 2 + 1, end)
-    expect(jointOf("gape").scale.y).toBeLessThan(0.01)
+    expect(jointOf("gape").scale.y).toBeCloseTo(1)
   })
 })
 

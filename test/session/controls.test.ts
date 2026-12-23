@@ -96,6 +96,16 @@ describe("the controls", () => {
     expect(controls.takeInput(null)).toEqual(NO_INPUT)
   })
 
+  it("fast-forwards while that is held, and does nothing else in the game", () => {
+    expect(controls.isFastForward?.()).toBe(false)
+    keyboard.press("fastForward")
+    expect(controls.isFastForward?.()).toBe(true)
+    expect(controls.takeInput(null)).toEqual(NO_INPUT)
+    expect(controls.isFastForward?.()).toBe(true)
+    keyboard.letGo("fastForward")
+    expect(controls.isFastForward?.()).toBe(false)
+  })
+
   it("combines what is down on every device", () => {
     keyboard.press("up")
     gamepad.press("right")
@@ -228,6 +238,25 @@ describe("the controls", () => {
       expect(asked().choice).toBe(picked)
       expect(controls.cursor()).toBe(at)
       expect(asked()).toEqual(NO_INPUT)
+    })
+
+    it("leaves interact for what is in reach, and answers with the rest", () => {
+      const asked = { ...told("needsRoom"), interactActs: true }
+      controls.takeInput(asked)
+      keyboard.press("interact")
+      const acts = { interactPressed: true, choice: null }
+      expect(controls.takeInput(asked)).toMatchObject(acts)
+      expect(controls.takeInput(asked)).toMatchObject({
+        ...{ interactPressed: false, interactHeld: true, choice: null },
+      })
+      // Also with the mouse over an answer before the step
+      keyboard.press("interact")
+      controls.pointAt(asked.choices[1])
+      expect(controls.takeInput(asked)).toMatchObject(acts)
+      keyboard.press("pick2", "interact")
+      expect(controls.takeInput(asked)).toMatchObject({
+        ...{ interactPressed: true, choice: asked.choices[1] },
+      })
     })
 
     it("moves once for each press within a step", () => {
@@ -400,7 +429,7 @@ describe("the controls", () => {
     })
 
     it("does nothing with Q where there is nothing to answer", () => {
-      const report = { line: "report", choices: ["goodNight"] } as const
+      const report = { line: "report", choices: ["goOn"] } as const
       for (const each of [told("willWait"), report, null]) {
         controls.takeInput(each)
         tap("rightWithYou")
@@ -409,10 +438,24 @@ describe("the controls", () => {
     })
 
     it("doesn't close the report with a number", () => {
-      const report = { line: "report", choices: ["goodNight"] } as const
+      const report = { line: "report", choices: ["goOn"] } as const
       controls.takeInput(report)
       tap("pick1")
       expect(controls.takeInput(report)).toEqual(NO_INPUT)
+    })
+
+    it("starts on leaving the shop, and buys only what is marked", () => {
+      const shop = {
+        line: "shop",
+        choices: ["goodNight", "runningShoes"],
+      } as const
+      controls.takeInput(shop)
+      expect(controls.cursor()).toBe("goodNight")
+      tap("pick2")
+      expect(controls.takeInput(shop).choice).toBeNull()
+      tap("answerUp")
+      tap("interact")
+      expect(controls.takeInput(shop).choice).toBe("runningShoes")
     })
 
     it("picks only the first of the numbers pressed within a step", () => {
@@ -440,13 +483,13 @@ describe("the controls", () => {
   })
 
   it("asks once to skip the scene with a click, unless all is let go", () => {
-    controls.skipScene()
+    controls.skip()
     expect(controls.takeInput(null)).toEqual({
       ...NO_INPUT,
       interactPressed: true,
     })
     expect(controls.takeInput(null)).toEqual(NO_INPUT)
-    controls.skipScene()
+    controls.skip()
     controls.release()
     expect(controls.takeInput(null)).toEqual(NO_INPUT)
   })

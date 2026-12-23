@@ -105,20 +105,61 @@ describe("furniture", () => {
     expect(heightAt(0)).toBeLessThan(heightAt(0.3) - 0.1)
   })
 
-  it("has only small brass on the front of the desk, unlike a key", () => {
+  it("has brass along the foot of the desk, and none on its front like a key", () => {
     const { area, shape } = build("desk")
     const places = shape.getAttribute("position")
     const surface = shape.getAttribute("surface")
-    const heights: number[] = []
-    for (let i = 0; i < places.count; i += 1) {
-      if (surface.getW(i) !== POLISHED) continue
-      // Not the gilt line around it, under its top
-      const isOnDoors = places.getY(i) < TOPS.desk - 0.13
-      if (isOnDoors) heights.push(places.getY(i))
-      if (isOnDoors) expect(places.getZ(i)).toBeGreaterThan(area.z + 0.8)
-    }
-    expect(heights.length).toBeGreaterThan(0)
-    expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(0.1)
+    const brass = Array.from({ length: places.count }, (_, i) => i)
+      .filter((i) => surface.getW(i) === POLISHED)
+      .map((i) => ({ x: places.getX(i), y: places.getY(i) }))
+    // Not the gilt line around it, under its top
+    const under = brass.filter(({ y }) => y < TOPS.desk - 0.13)
+    const along = under.map(({ x }) => x)
+    expect(Math.max(...along) - Math.min(...along)).toBeGreaterThan(
+      0.85 * area.width,
+    )
+    for (const { y } of under) expect(y).toBeLessThan(0.2)
+  })
+
+  it.each(["settee", "armchair"] as const)(
+    "has a %s of red leather",
+    (piece) => {
+      const { shape } = build(piece)
+      const [colors, surface] = ["color", "surface"].map((name) =>
+        shape.getAttribute(name),
+      )
+      const red = Array.from({ length: colors.count }, (_, i) => i).filter(
+        (i) => colors.getX(i) > 3 * Math.max(colors.getY(i), colors.getZ(i)),
+      )
+      // Most of it, and it shines a little
+      expect(red.length).toBeGreaterThan(0.5 * colors.count)
+      expect(surface.getW(red[0])).toBeGreaterThan(0.2)
+    },
+  )
+
+  it("has a plant in a pot of pale clay", () => {
+    const { shape } = build("plant")
+    const colors = shape.getAttribute("color")
+    // First the pot, which is as light as the plaster behind it
+    const [r, g, b] = [colors.getX(0), colors.getY(0), colors.getZ(0)]
+    expect(Math.min(r, g, b)).toBeGreaterThan(0.3)
+    expect(r).toBeGreaterThan(b)
+  })
+
+  it("has a cart of brass for luggage, with none on it that one could carry", () => {
+    const { area, box, shape } = build("cart")
+    expect(box.max.y).toBeGreaterThan(1)
+    const places = shape.getAttribute("position")
+    const surface = shape.getAttribute("surface")
+    for (let i = 0; i < places.count; i += 1)
+      if (places.getY(i) > 0.3) expect(surface.getW(i)).toBe(POLISHED)
+    // One sees through its hoop, down to its deck.
+    const down = new Raycaster(
+      new Vector3(area.x + area.width / 2, 1, area.z + area.depth / 2),
+      new Vector3(0, -1, 0),
+    )
+    const [deck] = down.intersectObject(new Mesh(shape))
+    expect(deck.point.y).toBeLessThan(0.3)
   })
 
   it("has a daybed to lie on, with its back and arms around it", () => {

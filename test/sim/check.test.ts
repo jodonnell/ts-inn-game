@@ -1,3 +1,4 @@
+import { longestCeremony } from "@/src/sim/ceremony"
 import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/sim/check"
 import { MINUTES_PER_DAY, minutesAt, stepsIn } from "@/src/sim/clock"
@@ -308,6 +309,35 @@ describe("stateOf", () => {
     expect(read(copy(reading))).toEqual(reading)
     const closed = { ...game, players: [{ ...ann, inBed: 0 }, bob] }
     expect(read(copy(closed))).toEqual(closed)
+  })
+
+  it("takes somebody in bed with the mortgage open, while they can close it soon", () => {
+    const open = (change: object) => ({
+      ...game,
+      players: [{ ...ann, inBed: 0, page: "mortgage", ...change }, bob],
+    })
+    const { closeSteps } = CONFIG
+    expect(read(copy(open({ reads: closeSteps })))).not.toBeNull()
+    expect(read(open({ reads: closeSteps + 1 }))).toBeNull()
+    expect(read(open({}))).toBeNull()
+    expect(read(open({ reads: 0, page: "bills" }))).toBeNull()
+  })
+
+  it("takes no game in which more was spent than guests have paid", () => {
+    const { amount } = payment
+    const spending = (mortgage: number) =>
+      read({ ...state, spent: { mortgage, shop: 0 } })
+    expect(spending(amount)).not.toBeNull()
+    expect(spending(amount + 1)).toBeNull()
+    expect(spending(-1)).toBeNull()
+  })
+
+  it("takes what a player owns if the shop has it, once each", () => {
+    const owning = (owns: unknown) =>
+      read({ ...game, players: [{ ...ann, owns }, bob] })
+    expect(owning(["runningShoes"])).not.toBeNull()
+    const wrong = [["runningShoes", "runningShoes"], ["wings"], [], "shoes"]
+    for (const owns of wrong) expect(owning(owns)).toBeNull()
   })
 
   it.each([undefined, null, 1, "state", [], [state], {}, () => state])(
@@ -784,7 +814,10 @@ describe("stateOf", () => {
   const talk = { guest: guest.id, line: "assigned" }
 
   it.each<[string, object]>([
-    ["that can't be closed for too long", { reads: 15 }],
+    [
+      "that can't be closed for too long",
+      { reads: longestCeremony(CONFIG) + 1 },
+    ],
     ["that could be closed long ago", { reads: -1 }],
     ["out of bed", { inBed: undefined }],
     ["in a conversation", { talk }],

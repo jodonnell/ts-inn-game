@@ -1,12 +1,13 @@
 import { DIALOGUE, type ChoiceId } from "@/src/sim/dialogue"
 import type { Direction, PlayerInput } from "@/src/sim/input"
-import type { Asked } from "@/src/sim/report"
+import { isPage, type Asked } from "@/src/sim/report"
 
 /**
  * What a key or button does. Directions go by the screen. `answerUp` and
  * `answerDown` move the marked answer while there are answers, and walk
  * otherwise. `pick1` to `pick4` pick the answer of that number, and
- * `rightWithYou` says "I'll be right with you" instead.
+ * `rightWithYou` says "I'll be right with you" instead. `fastForward` is for
+ * trying things out, and nothing that the player does in the game.
  */
 export type Action =
   | "up"
@@ -22,6 +23,7 @@ export type Action =
   | "pick3"
   | "pick4"
   | "rightWithYou"
+  | "fastForward"
 
 const PICKS: readonly Action[] = ["pick1", "pick2", "pick3", "pick4"]
 
@@ -47,7 +49,7 @@ export type InputSource = Readonly<{
   update: () => void
   /**
    * What the player does in the next step, given what they are being told, if
-   * they are talking, or that they have the report open. Each press is given only
+   * they are talking, or that they have a page open. Each press is given only
    * once.
    */
   takeInput: (told: Asked | null) => PlayerInput
@@ -56,12 +58,14 @@ export type InputSource = Readonly<{
    * take it does nothing. What is still down counts once it goes down anew.
    */
   release: () => void
+  /** Whether the game is to go by faster now. If it is missing, it never is. */
+  isFastForward?: () => boolean
 }>
 
 export type Controls = InputSource &
   Readonly<{
     /**
-     * The choice that interact would pick, or null if there is none to make.
+     * The choice that interact would pick where it does nothing else, or null if there is none to make.
      * Up and down move it. It starts on the first choice of each line, and goes
      * back there if the one it is on is no longer to be had.
      */
@@ -74,8 +78,8 @@ export type Controls = InputSource &
     confirm: () => void
     /** Moves the cursor to a choice and picks it, as a click does. */
     choose: (choice: ChoiceId) => void
-    /** Asks to skip the opening scene, as interact does. */
-    skipScene: () => void
+    /** Asks to skip the opening scene or the reveal of the report, as interact does. */
+    skip: () => void
     /** Stops listening. */
     dispose: () => void
   }>
@@ -89,6 +93,8 @@ export const createControls = (devices: readonly InputDevice[]): Controls => {
   let cursor: ChoiceId | null = null
   let chosen: ChoiceId | null = null
   let skips = false
+  /** Interact went down for something other than the question. */
+  let acts = false
   const watchers = new Set<() => void>()
 
   const moveCursor = (choice: ChoiceId | null) => {
@@ -101,15 +107,20 @@ export const createControls = (devices: readonly InputDevice[]): Controls => {
 
   /**
    * Uses up the presses so far on the question, in the order they happened.
-   * Whatever comes after a pick does nothing, as the question is answered.
+   * Whatever comes after a pick does nothing, as the question is answered, but
+   * for interact where that is for something else.
    */
   const answerWith = (presses: readonly Action[]) => {
     const choices = told?.choices ?? []
     for (const action of presses) {
-      if (!cursor || chosen) return
+      if (action === "interact" && told?.interactActs) {
+        acts = true
+        continue
+      }
+      if (!cursor || chosen) continue
       if (action === "interact") chosen = cursor
-      // Numbers and Q are for a guest's answers, not the report.
-      const isTalk = told?.line !== "report"
+      // Numbers and Q are for a guest's answers, not a page.
+      const isTalk = told !== null && !isPage(told.line)
       if (isTalk && action === "rightWithYou") chosen = action
       const picked = isTalk ? choices[PICKS.indexOf(action)] : undefined
       if (picked) {
@@ -142,7 +153,7 @@ export const createControls = (devices: readonly InputDevice[]): Controls => {
       // Q works while a guest still asks, before their answers show.
       const hasAnswers =
         next !== null &&
-        next.line !== "report" &&
+        !isPage(next.line) &&
         DIALOGUE[next.line].choices.length > 0
       if (!isAsked && hasAnswers && pressed.has("rightWithYou")) {
         chosen ??= "rightWithYou"
@@ -163,14 +174,16 @@ export const createControls = (devices: readonly InputDevice[]): Controls => {
       const runs = held.has("run") && (moveX !== 0 || moveY !== 0)
       const choice = chosen
       const presses = pressed.has("interact") || skips
+      const interactPressed = acts || (!isAsked && presses)
       chosen = null
       skips = false
+      acts = false
       return {
         // The camera looks from the south-east: up the screen is north-west on
         // the map, and right is north-east.
         ...{ moveX, moveY },
         ...(runs && { runs: true }),
-        interactPressed: !isAsked && presses,
+        interactPressed,
         interactHeld: held.has("interact"),
         choice,
       }
@@ -179,7 +192,10 @@ export const createControls = (devices: readonly InputDevice[]): Controls => {
       devices.forEach((device) => device.release())
       chosen = null
       skips = false
+      acts = false
     },
+    isFastForward: () =>
+      devices.some((device) => device.held().has("fastForward")),
     cursor: () => cursor,
     watchCursor(listener) {
       watchers.add(listener)
@@ -199,7 +215,7 @@ export const createControls = (devices: readonly InputDevice[]): Controls => {
       chosen = choice
       if (told?.choices.includes(choice)) moveCursor(choice)
     },
-    skipScene() {
+    skip() {
       skips = true
     },
     dispose: () => devices.forEach((device) => device.dispose()),

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { freeBedIn, isNight } from "@/src/sim/bedtime"
+import { ceremonyOf } from "@/src/sim/ceremony"
 import { stateOf } from "@/src/sim/check"
 import { dayOf, stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
@@ -32,12 +33,15 @@ const tapOf = (state: GameState, index = 0) =>
   interactionsOf(inn, state, state.players[index], CONFIG).tap
 const step = (state: GameState, inputs: Inputs = {}) =>
   frozenTick(inn, state, inputs)
-/** They go to bed, and close the report on their day as soon as they can. */
+/** They go to bed, and close the report and all that comes after it as soon as they can. */
 const toBed = (state: GameState, id: string, others: Inputs = {}) => {
   let next = step(state, { ...others, [id]: E })
-  const close = { ...others, [id]: { ...NO_INPUT, choice: "goodNight" } }
-  for (let i = 0; i <= CONFIG.closeSteps; i += 1) next = step(next, close)
-  return next
+  for (;;) {
+    const asked = askedOf(inn, next, id)
+    if (!asked) return next
+    const choice = asked.choices.at(0) ?? null
+    next = step(next, { ...others, [id]: { ...NO_INPUT, choice } })
+  }
 }
 const inBedOf = ({ players }: GameState) => players.map(({ inBed }) => inBed)
 
@@ -169,7 +173,7 @@ describe("the report at the end of the day", () => {
   it("comes as one goes to bed, and holds the night up until it is closed", () => {
     const opened = step(evening(), { ann: E })
     expect(opened.players[0]).toMatchObject({
-      ...{ inBed: 0, reads: CONFIG.closeSteps },
+      ...{ inBed: 0, reads: ceremonyOf([], CONFIG).steps },
     })
     expect(isNight(opened)).toBe(false)
     expect(step(opened).step).toBe(opened.step + 1)

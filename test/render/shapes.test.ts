@@ -232,14 +232,14 @@ describe("shapes", () => {
       return Array.from({ length: places.count }, (_, i) => ({
         place: new Vector3().fromBufferAttribute(places as never, i),
         facing: new Vector3().fromBufferAttribute(normals as never, i),
-        across: surfaces.getX(i) * ACROSS.stripes,
-        up: (surfaces.getY(i) * ACROSS.stripes) / 2,
+        across: surfaces.getX(i) * ACROSS.plaster,
+        up: (surfaces.getY(i) * ACROSS.plaster) / 2,
         layer: surfaces.getZ(i),
         gloss: surfaces.getW(i),
       }))
     }
     const wall = (x: number, z: number, width: number, depth: number) =>
-      cover(block({ x, z, width, depth }, 0, 2, 0, 0), "stripes", 0.5)
+      cover(block({ x, z, width, depth }, 0, 2, 0, 0), "plaster", 0.5)
 
     it("has it at its true size on every side", () => {
       const corners = cornersOf(wall(2, 3, 4, 1))
@@ -283,7 +283,7 @@ describe("shapes", () => {
         cornersOf(joined).map(({ layer, gloss }) => `${layer}, ${gloss}`),
       )
       expect([...kinds]).toEqual([
-        `${PATTERNS.indexOf("stripes")}, 0.5`,
+        `${PATTERNS.indexOf("plaster")}, 0.5`,
         `${PATTERNS.indexOf("plain")}, 0`,
       ])
     })

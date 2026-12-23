@@ -80,6 +80,9 @@ export type HeardFar = Readonly<{
   throughDoor: number
 }>
 
+/** What the shop sells: see shop.ts. */
+export type ItemId = "runningShoes"
+
 /** Every number of the game. Passed to the rules, so tests can change it. */
 export type Config = Readonly<{
   /** Places and sizes are in whole units. */
@@ -565,6 +568,26 @@ export type Config = Readonly<{
    * was meant for something else doesn't.
    */
   closeSteps: number
+  /** What there is to pay for the inn, each day: see money.ts. */
+  mortgage: Readonly<{ perDay: number }>
+  /** What each thing in the shop costs, and does. */
+  shop: Readonly<{
+    /** For walking and running */
+    runningShoes: Readonly<{ price: number; percentFaster: number }>
+  }>
+  /** How the report on a day is revealed before that: see ceremony.ts. */
+  ceremony: Readonly<{
+    /** How many steps it has to come into view, before the first guest */
+    comesSteps: number
+    /** How many each guest gets, and all of them at most: more go by faster */
+    guestSteps: number
+    guestsSteps: number
+    /** When their first star comes, and each after it, as a share of their steps */
+    firstStar: number
+    nextStar: number
+    /** How long the money counts up for */
+    countSteps: number
+  }>
   /** How many steps a day and night take. */
   stepsPerDay: number
   daysPerSeason: number
@@ -853,6 +876,8 @@ export const CONFIG: Config = {
   // 24 by 12 px
   mudPatch: { x: -1200, y: -800, width: 2400, height: 1200 },
   // Room 1 is the master bedroom
+  mortgage: { perDay: 100 },
+  shop: { runningShoes: { price: 200, percentFaster: 15 } },
   roomPrices: {
     ...{ "room-1": 90, "room-2": 50, "room-3": 50 },
     ...{ "room-4": 50, "room-5": 50 },
@@ -901,6 +926,12 @@ export const CONFIG: Config = {
   alarmEarshot: { allTiles: 15, noneTiles: 22 },
   // 0.7 seconds
   closeSteps: 14,
+  // 5 seconds with two guests, and 11 with a full inn
+  ceremony: {
+    ...{ comesSteps: 16, guestSteps: 28, guestsSteps: 168 },
+    ...{ firstStar: 0.3, nextStar: 0.12 },
+    countSteps: 26,
+  },
   // 15 minutes
   stepsPerDay: 18000,
   daysPerSeason: 31,

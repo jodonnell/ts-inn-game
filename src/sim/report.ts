@@ -1,9 +1,12 @@
-import { dayOf, minutesAt, playStepAt } from "./clock"
-import { CONFIG, type Config } from "./config"
-import type { ChoiceId, LineId } from "./dialogue"
+import { ceremonyOf, dayPaid, paidOn } from "./ceremony"
+import { CONFIG, type Config, type ItemId } from "./config"
+import type { ChoiceId, LineId, PageChoiceId } from "./dialogue"
 import { leftUndoneIn } from "./faults"
 import type { PlayerInput } from "./input"
 import type { GameState, Payment, Player } from "./state"
+import { answersWithInteract } from "./interaction"
+import { sumOf } from "./money"
+import { buyableFor, itemsIn } from "./shop"
 import { toldTo } from "./talking"
 import type { World } from "./world"
 
@@ -17,10 +20,6 @@ const roomsLeftWith = (
   Object.keys(world.guestRooms).filter(
     (room) => leftUndoneIn(world, state, room, day) === what,
   )
-
-/** The money in some payments. */
-export const sumOf = (payments: readonly Payment[]): number =>
-  payments.reduce((sum, { amount }) => sum + amount, 0)
 
 /** How a day went, for whoever goes to bed at the end of it. */
 export type DayReport = Readonly<{
@@ -42,13 +41,12 @@ export const dayReportOf = (
   day: number,
   config: Config,
 ): DayReport => {
-  const { playFrom, payments } = state
-  const dayPaid = ({ paidAt: step }: Payment) =>
-    dayOf(minutesAt(playStepAt({ step, playFrom }), config), config)
-  const onDay = payments.filter((each) => dayPaid(each) === day)
+  const onDay = paidOn(state, day, config)
   return {
     taken: sumOf(onDay),
-    takenInAll: sumOf(payments.filter((each) => dayPaid(each) <= day)),
+    takenInAll: sumOf(
+      state.payments.filter((each) => dayPaid(state, each, config) <= day),
+    ),
     checkedOut: onDay.map(({ room, amount, stars, reasons }) => ({
       ...{ room, amount, stars, reasons },
     })),
@@ -57,15 +55,43 @@ export const dayReportOf = (
   }
 }
 
-/** What a player can answer now, and what to: a guest's line, or the report. */
+/** What comes at the end of the day, one after another, for who is in bed. */
+export type PageId = "report" | NonNullable<Player["page"]>
+
+/** What closes each. */
+const CLOSES: Readonly<Record<PageId, PageChoiceId>> = {
+  report: "goOn",
+  mortgage: "payMortgage",
+  shop: "goodNight",
+}
+const PAGE_CHOICES: readonly string[] = [
+  ...Object.values(CLOSES),
+  ...itemsIn(CONFIG),
+]
+
+/** Whether it is picked on such a page, and is no answer to a guest. */
+export const isPageChoice = (choice: string): choice is PageChoiceId =>
+  PAGE_CHOICES.includes(choice)
+
+/** The page that somebody has open, if any. */
+export const pageOf = ({ reads, page }: Player): PageId | null =>
+  reads === undefined ? null : (page ?? "report")
+
+/** What a player can answer now, and what to: a guest's line, or a page. */
 export type Asked = Readonly<{
-  line: LineId | "report"
+  line: LineId | PageId
   choices: readonly ChoiceId[]
+  /** Interact does something else where they are, and doesn't pick an answer. */
+  interactActs?: boolean
 }>
 
+/** Whether it is a page, and no guest says it. */
+export const isPage = (line: Asked["line"]): line is PageId =>
+  Object.hasOwn(CLOSES, line)
+
 /**
- * It is null for someone who isn't talking and doesn't read the report. They can't
- * close that at first. And in a game that runs in another window, it is asked of
+ * It is null for someone who isn't talking and has no page open. They can't
+ * close one at first. And in a game that runs in another window, it is asked of
  * what this one has got. So no press from before it was there can close it.
  */
 export const askedOf = (
@@ -74,14 +100,59 @@ export const askedOf = (
   playerId: string,
   config: Config = CONFIG,
 ): Asked | null => {
-  const reads = state.players.find(({ id }) => id === playerId)?.reads
-  if (reads === undefined) return toldTo(world, state, playerId, config)
-  return { line: "report", choices: reads === 0 ? ["goodNight"] : [] }
+  const player = state.players.find(({ id }) => id === playerId)
+  const page = player && pageOf(player)
+  if (!page) {
+    const told = toldTo(world, state, playerId, config)
+    if (!told || !player) return null
+    const interactActs = !answersWithInteract(world, state, player, config)
+    return { ...told, interactActs }
+  }
+  if (player.reads !== 0) return { line: page, choices: [] }
+  // What closes it is first, as that is marked: nothing is bought by mistake.
+  const items = page === "shop" ? buyableFor(state, player, config) : []
+  return { line: page, choices: [CLOSES[page], ...items] }
 }
 
-/** A step of someone who has the report open: all they can do is close it. */
-export const stepReader = (player: Player, { choice }: PlayerInput): Player => {
-  const { reads = 0, ...closed } = player
-  if (reads > 0) return { ...player, reads: reads - 1 }
-  return choice === "goodNight" ? closed : player
+/** What they do on a page that others share in, for `settle` in tick.ts. */
+export type PageDeed =
+  | Readonly<{ kind: "payMortgage"; day: number }>
+  | Readonly<{ kind: "buy"; item: ItemId }>
+
+/**
+ * A step of someone who has a page open: all they can do is close it, buy something
+ * in the shop, and skip the reveal of the report. None of it can be done at once, as the press may be meant for
+ * something else.
+ */
+export const stepReader = (
+  state: Pick<GameState, "playFrom" | "payments" | "spent">,
+  player: Player,
+  { choice, interactPressed }: PlayerInput,
+  config: Config,
+): Readonly<{ player: Player; did: readonly PageDeed[] }> => {
+  const { reads = 0, page, ...closed } = player
+  const { closeSteps } = config
+  const day = player.inBed ?? 0
+  const stays = (reads: number) => ({ player: { ...player, reads }, did: [] })
+  if (!page && interactPressed && reads > closeSteps) {
+    const { steps } = ceremonyOf(paidOn(state, day, config), config)
+    if (steps - reads >= closeSteps) return stays(closeSteps)
+  }
+  if (reads > 0) return stays(reads - 1)
+  if (page === "shop") {
+    const item = buyableFor(state, player, config).find((id) => id === choice)
+    if (item) return { player, did: [{ kind: "buy", item }] }
+  }
+  if (choice !== CLOSES[page ?? "report"]) return { player, did: [] }
+  const opened = (page: Player["page"]) => ({
+    ...{ ...closed, page, reads: closeSteps },
+  })
+  switch (page) {
+    case undefined:
+      return { player: opened("mortgage"), did: [] }
+    case "mortgage":
+      return { player: opened("shop"), did: [{ kind: "payMortgage", day }] }
+    case "shop":
+      return { player: closed, did: [] }
+  }
 }

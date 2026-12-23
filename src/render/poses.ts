@@ -200,7 +200,7 @@ const scrub = (moment: Moment): Stance => {
 }
 
 /** How far from the middle of a toilet's bowl one stands to plunge it. */
-export const PLUNGES_FROM = 0.67
+export const PLUNGES_FROM = 0.7
 
 /** How low and how high a plunger's cup goes, and how much its handle leans. */
 const PLUNGER = { low: 0.25, high: 0.46, leans: 0.92 }

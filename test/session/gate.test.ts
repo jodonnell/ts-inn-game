@@ -32,3 +32,13 @@ it("lets nothing of the player into the game while it is shut", () => {
   gate.game.release()
   expect(source.release).toHaveBeenCalledTimes(3)
 })
+
+it("fast-forwards only while it is open", () => {
+  const gate = createGate({
+    ...{ update: vi.fn(), release: vi.fn(), takeInput: () => NO_INPUT },
+    isFastForward: () => true,
+  })
+  expect(gate.game.isFastForward?.()).toBe(true)
+  gate.shut(true)
+  expect(gate.game.isFastForward?.()).toBe(false)
+})

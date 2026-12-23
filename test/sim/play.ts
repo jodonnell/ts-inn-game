@@ -13,6 +13,7 @@ import { interactionsOf, type Interactions } from "@/src/sim/interaction"
 import { isInSuite } from "@/src/sim/intruding"
 import { isDripping } from "@/src/sim/leaks"
 import { carriedBy, isRubbish, outOfPlaceIn, thingOf } from "@/src/sim/litter"
+import { askedOf } from "@/src/sim/report"
 import { createGame, type GameState, type Player } from "@/src/sim/state"
 import { toldTo } from "@/src/sim/talking"
 import { tick } from "@/src/sim/tick"
@@ -643,12 +644,18 @@ export class Story {
     }))
     for (;;) {
       // Everyone decides from the state before the step. Who has gone to bed closes
-      // the report, and then goes on with what they were doing.
+      // the report and what comes after it, and then goes on with what they were doing.
       const turns = running.map(({ id, script }) => {
         const { reads } = this.state.players.find((each) => each.id === id)!
         return reads === undefined
           ? { id, ...script.next() }
-          : { id, done: false, value: { ...NO_INPUT, choice: "goodNight" } }
+          : {
+              ...{ id, done: false },
+              value: {
+                ...NO_INPUT,
+                choice: askedOf(this.world, this.state, id)?.choices[0] ?? null,
+              },
+            }
       })
       if (turns.every(({ done }) => done)) return
       if (this.state.step >= end) {

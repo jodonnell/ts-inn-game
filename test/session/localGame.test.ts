@@ -160,26 +160,29 @@ describe("a game on this computer", () => {
     expect(ana.takeInput).toHaveBeenLastCalledWith(null)
     frame(STEP_MS)
     // The answers come once the guest has asked.
-    const asking = { line: "needsRoom", choices: [] }
+    const asking = expect.objectContaining({ line: "needsRoom", choices: [] })
     expect(ana.takeInput).toHaveBeenLastCalledWith(asking)
     const { since } = game.getFrame().current.players[0].talk!
     while (game.getFrame().current.step < askedAt("needsRoom", since))
       frame(STEP_MS)
     frame(STEP_MS)
-    expect(ana.takeInput).toHaveBeenLastCalledWith(told("needsRoom"))
+    expect(ana.takeInput).toHaveBeenLastCalledWith(
+      expect.objectContaining(told("needsRoom")),
+    )
     expect(ben.takeInput).toHaveBeenLastCalledWith(null)
   })
 
   it("asks the controls of who has the report open to close it", () => {
     const start = createGame(innWorld, { seed: 7, players: ["ana"] })
     const players = [{ ...start.players[0], inBed: 0, reads: 0 }]
-    const ana = playerWho({ choice: "goodNight" })
+    const ana = playerWho({ choice: "goOn" })
     newGame({ ana }, false, { ...start, players }).start()
     frame(STEP_MS)
-    const asked = { line: "report", choices: ["goodNight"] }
+    const asked = { line: "report", choices: ["goOn"] }
     expect(ana.takeInput).toHaveBeenLastCalledWith(asked)
     frame(STEP_MS)
-    expect(ana.takeInput).toHaveBeenLastCalledWith(null)
+    const next = { line: "mortgage", choices: [] }
+    expect(ana.takeInput).toHaveBeenLastCalledWith(next)
   })
 
   it("looks at the controls in every frame, so no quick press is missed", () => {
@@ -190,6 +193,33 @@ describe("a game on this computer", () => {
     frame(STEP_MS / 4)
     expect(ana.update).toHaveBeenCalledTimes(2)
     expect(ana.takeInput).not.toHaveBeenCalled()
+  })
+
+  it("goes faster while its only player fast-forwards", () => {
+    let isFast = false
+    const ana = { ...playerWho(), isFastForward: () => isFast }
+    const game = newGame({ ana })
+    game.start()
+    frame(STEP_MS)
+    const { step } = game.getFrame().current
+    expect(step).toBe(1)
+
+    isFast = true
+    frame(STEP_MS)
+    const later = game.getFrame().current.step
+    expect(later).toBeGreaterThan(step + 1)
+
+    isFast = false
+    frame(STEP_MS)
+    expect(game.getFrame().current.step).toBe(later + 1)
+  })
+
+  it("keeps its pace for two, whoever would fast-forward", () => {
+    const ana = { ...playerWho(), isFastForward: () => true }
+    const game = newGame({ ana, ben: playerWho() })
+    game.start()
+    frame(STEP_MS)
+    expect(game.getFrame().current.step).toBe(1)
   })
 
   it("tells how far it is between the last two states", () => {

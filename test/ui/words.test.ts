@@ -840,14 +840,14 @@ describe.each([
     ],
     ["2 out of 5 stars", "1 out of 5 stars"],
     [
-      "The master bedroom isn't made up. It pays 90.",
-      "Room 3 isn't made up. It pays 50.",
+      "The master bedroom isn't made up. It pays $90.",
+      "Room 3 isn't made up. It pays $50.",
     ],
     [
       "The master bedroom's bin wasn't emptied.",
       "Room 3's bin wasn't emptied.",
     ],
-    "Good night",
+    "Go on",
   ],
   [
     "es",
@@ -875,18 +875,18 @@ describe.each([
     ],
     ["2 de 5 estrellas", "1 de 5 estrellas"],
     [
-      "La habitación principal está sin hacer. Por ella se pagan 90.",
-      "La habitación 3 está sin hacer. Por ella se pagan 50.",
+      "La habitación principal está sin hacer. Por ella se pagan $90.",
+      "La habitación 3 está sin hacer. Por ella se pagan $50.",
     ],
     [
       "Falta vaciar la papelera de la habitación principal.",
       "Falta vaciar la papelera de la habitación 3.",
     ],
-    "Buenas noches",
+    "Seguir",
   ],
 ] as const)(
   "the report in %s",
-  (locale, headings, ends, reasons, stars, undone, binsLeft, goodNight) => {
+  (locale, headings, ends, reasons, stars, undone, binsLeft, goOn) => {
     const words = createWords(locale)
 
     it("says what each part of it is, and how it ended", () => {
@@ -895,7 +895,7 @@ describe.each([
       expect((["takenInAll", "nobody"] as const).map(words.report)).toEqual(
         ends,
       )
-      expect(words.choice("goodNight", null)).toBe(goodNight)
+      expect(words.choice("goOn", null)).toBe(goOn)
     })
 
     it("gives each reason for the stars, and reads them out", () => {

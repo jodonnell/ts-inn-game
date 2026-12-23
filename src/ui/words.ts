@@ -2,6 +2,7 @@ import i18next from "i18next"
 import type { Seat } from "@/src/session/claimSeat"
 import type { DoorCards } from "@/src/render/innScene"
 import type { Clock, Season, Weekday } from "@/src/sim/clock"
+import { CONFIG, type ItemId } from "@/src/sim/config"
 import type { LineId, SaidId } from "@/src/sim/dialogue"
 import type { Job } from "@/src/sim/jobs"
 import type { Wrong } from "@/src/sim/state"
@@ -87,6 +88,12 @@ export type Undone = RoomName & Readonly<{ price: number }>
 /** What the report says besides numbers and reasons: its headings come first. */
 type ReportId =
   "title" | "taken" | "takenInAll" | "checkedOut" | "nobody" | "undone"
+
+/** What is said of the mortgage besides numbers. */
+type MortgageId = "title" | "due" | "have" | "today" | "before" | "paid"
+
+/** What is said in the shop besides its things. */
+type ShopId = "title" | "have" | "yours"
 
 /** What the staff text in the opening scene: one was too sick to clean. */
 export type TextId = "sick"
@@ -231,6 +238,12 @@ type Language = Readonly<{
   complaint: Said<Wrong>
   choice: Texts<SaidId>
   report: Texts<ReportId>
+  mortgage: Texts<MortgageId>
+  mortgageLeft: string
+  shop: Texts<ShopId>
+  /** What each thing in it does. */
+  aboutItem: Texts<ItemId>
+  missing: string
   /** Why a guest's stay has its stars. */
   reason: Texts<Reason>
   /** For screen readers: on screen they are drawn. */
@@ -238,8 +251,8 @@ type Language = Readonly<{
   checkingOut: string
   newAtDesk: string
   checkedOut: string
-  /** The same in the report on the day, with the stars drawn beside it. */
-  paid: string
+  /** Whose stay it was, in the report on the day. */
+  roomNumber: string
   notMadeUp: string
   masterNotMadeUp: string
   binLeft: string
@@ -531,7 +544,10 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       rightAway: "I'll get to it right away.",
       shortly: "I'll be with you shortly.",
       rightWithYou: "I'll be right with you.",
+      goOn: "Go on",
+      payMortgage: "Pay {{amount}}",
       goodNight: "Good night",
+      runningShoes: "Running shoes",
       goodMorning: "Good morning!",
       goodAfternoon: "Good afternoon!",
       goodEvening: "Good evening!",
@@ -550,6 +566,19 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       checkedOut: "Checked out",
       nobody: "Nobody today.",
     },
+    mortgage: {
+      title: "The mortgage",
+      due: "To pay",
+      have: "You have",
+      today: "For today",
+      before: "From the days before",
+      paid: "It's all paid.",
+    },
+    mortgageLeft:
+      "That's all you have. The other {{amount}} will be added to tomorrow's.",
+    shop: { title: "The shop", have: "You have", yours: "Yours" },
+    aboutItem: { runningShoes: "You move {{percentFaster}}% faster." },
+    missing: "You need {{amount}} more.",
     reason: {
       couldChoose: "They could choose their room.",
       bed: "The bed wasn't made.",
@@ -576,7 +605,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       "The guest in Room {{room}} is at the front desk, to check out",
     newAtDesk: "A new guest is at the front desk",
     checkedOut: "Room {{room}} checked out: {{amount}}, {{stars}} of 5 stars",
-    paid: "Room {{room}}: {{amount}}",
+    roomNumber: "Room {{room}}",
     notMadeUp: "Room {{room}} isn't made up. It pays {{price}}.",
     masterNotMadeUp: "The master bedroom isn't made up. It pays {{price}}.",
     binLeft: "Room {{room}}'s bin wasn't emptied.",
@@ -1094,7 +1123,10 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       rightAway: "Me pongo con ello ahora mismo.",
       shortly: "Estaré con usted en un momento.",
       rightWithYou: "Enseguida estoy con usted.",
+      goOn: "Seguir",
+      payMortgage: "Pagar {{amount}}",
       goodNight: "Buenas noches",
+      runningShoes: "Zapatillas de correr",
       goodMorning: "¡Buenos días!",
       goodAfternoon: "¡Buenas tardes!",
       goodEvening: "¡Buenas noches!",
@@ -1113,6 +1145,19 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       checkedOut: "Cuentas pagadas",
       nobody: "Hoy, nadie.",
     },
+    mortgage: {
+      title: "La hipoteca",
+      due: "A pagar",
+      have: "Tienes",
+      today: "De hoy",
+      before: "De los días anteriores",
+      paid: "Está todo pagado.",
+    },
+    mortgageLeft:
+      "No tienes más. Los otros {{amount}} se sumarán a lo de mañana.",
+    shop: { title: "La tienda", have: "Tienes", yours: "Ya es tuyo" },
+    aboutItem: { runningShoes: "Te mueves un {{percentFaster}} % más rápido." },
+    missing: "Te faltan {{amount}}.",
     reason: {
       couldChoose: "Pudo elegir su habitación.",
       bed: "La cama estaba sin hacer.",
@@ -1140,7 +1185,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     newAtDesk: "Hay un huésped nuevo en recepción",
     checkedOut:
       "Habitación {{room}}, cuenta pagada: {{amount}}, {{stars}} de 5 estrellas",
-    paid: "Habitación {{room}}: {{amount}}",
+    roomNumber: "Habitación {{room}}",
     notMadeUp:
       "La habitación {{room}} está sin hacer. Por ella se pagan {{price}}.",
     masterNotMadeUp:
@@ -1453,6 +1498,7 @@ export const createWords = (locale: Locale) => {
   }
   const weekday = (clock: Pick<Clock, "weekday">) =>
     i18n.t(`weekday.${clock.weekday}`)
+  const money = (amount: number) => `$${amount.toLocaleString(locale)}`
   const dayOfSeason = ({ season, day }: Pick<Clock, "season" | "day">) =>
     i18n.t("dayOfSeason", { season: i18n.t(`season.${season}`), day })
   return {
@@ -1462,14 +1508,27 @@ export const createWords = (locale: Locale) => {
     choice: (id: SaidId, other: OtherRoom | null) =>
       i18n.t(`choice.${id}`, { ...other }),
     report: (id: ReportId) => i18n.t(`report.${id}`),
+    mortgage: (id: MortgageId) => i18n.t(`mortgage.${id}`),
+    /** What is left of it once all the money there is has gone into it. */
+    mortgageLeft: (amount: number) =>
+      i18n.t("mortgageLeft", { amount: money(amount) }),
+    shop: (id: ShopId) => i18n.t(`shop.${id}`),
+    item: (id: ItemId) => i18n.t(`choice.${id}`),
+    aboutItem: (id: ItemId) => i18n.t(`aboutItem.${id}`, CONFIG.shop[id]),
+    /** How much more money something in the shop takes. */
+    missing: (amount: number) => i18n.t("missing", { amount: money(amount) }),
+    payMortgage: (amount: number) =>
+      i18n.t("choice.payMortgage", { amount: money(amount) }),
     reason: (reason: Reason) => i18n.t(`reason.${reason}`),
     stars: (stars: number) => i18n.t("stars", { stars }),
     checkingOut: (room: string) => i18n.t("checkingOut", { room }),
     newAtDesk: () => i18n.t("newAtDesk"),
     checkedOut: (about: CheckedOut) => i18n.t("checkedOut", about),
-    paid: (about: CheckedOut) => i18n.t("paid", about),
-    notMadeUp: ({ isMaster, ...about }: Undone) =>
-      i18n.t(isMaster ? "masterNotMadeUp" : "notMadeUp", about),
+    roomNumber: (room: string) => i18n.t("roomNumber", { room }),
+    notMadeUp: ({ isMaster, room, price }: Undone) =>
+      i18n.t(isMaster ? "masterNotMadeUp" : "notMadeUp", {
+        ...{ room, price: money(price) },
+      }),
     binLeft: ({ isMaster, room }: RoomName) =>
       i18n.t(isMaster ? "masterBinLeft" : "binLeft", { room }),
     tap: (hint: TapHint) => {
@@ -1491,7 +1550,7 @@ export const createWords = (locale: Locale) => {
     dayOfSeason,
     date: (clock: Omit<Clock, "night">) =>
       `${weekday(clock)}, ${dayOfSeason(clock)}`,
-    money: (amount: number) => `$${amount.toLocaleString(locale)}`,
+    money,
     /** Like 05:32, in every language. */
     time: ({ hour, minute }: Pick<Clock, "hour" | "minute">) =>
       `${twoDigits(hour)}:${twoDigits(minute)}`,

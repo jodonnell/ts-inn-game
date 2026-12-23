@@ -195,7 +195,7 @@ const showerCurtain = (pipe: Spot, east: number) => {
       },
       (u, v) =>
         v < 0.25
-          ? 0x4c93b5
+          ? 0x8c9457
           : u * 10 - Math.floor(u * 10) < 0.5
             ? CHINA
             : 0xe9f0f0,
@@ -221,7 +221,7 @@ export const bath = (area: Area): BufferGeometry[] => {
           [0.92, 0.36],
           [0.96, 0.54],
         ],
-        0x4c7f8d,
+        0x6d7540,
       ),
     ),
     glazed(

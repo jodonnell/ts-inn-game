@@ -861,3 +861,4 @@ The plan is `list5.md`.
 - (3.2) On the way there and back they are drawn walking round the stove, with nothing in hand. Plunging does the same now, where before they slid there bent over the plunger. Default: so.
 - (3.2) With reduced motion the poker is held still in the embers, and no log is seen. Default: so.
 - (3.2) Whoever sees to the fire with a key, a bag or anything else in hand holds that up in their other hand meanwhile, the one further from the camera. At the left place their head hides most of it until they are done, so that the log and the poker are seen. Default: so.
+- (merge of main) VERSION 72. Beside a guest who talks to them, E answers rather than closes a door further off. Default: so.

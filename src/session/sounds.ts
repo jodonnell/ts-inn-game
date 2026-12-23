@@ -1,4 +1,6 @@
+import { moneyOf } from "@/src/sim/money"
 import { isNight } from "@/src/sim/bedtime"
+import { ceremonyOf, paidOn } from "@/src/sim/ceremony"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { playStepAt } from "@/src/sim/clock"
 import { roomsInView } from "@/src/sim/doors"
@@ -34,6 +36,7 @@ export type Sound =
   | "voice"
   | "hum"
   | "song"
+  | "register"
 
 /** From strikes at least this near, thunder cracks before it rolls. */
 const CRACKS = 0.5
@@ -153,6 +156,30 @@ export const createEars = ({
         ringsOf(guest) > ringsOf(last.guests.find(({ id }) => id === guest.id)),
     )
 
+  /**
+   * As the report on their day is revealed to them, each payment is rung up, and the
+   * bell of the desk rings once they can close it. What they spend after it is rung
+   * up too.
+   */
+  const revealed = (last: GameState, state: GameState): Sound | null => {
+    const [before, after] = [last, state].map(({ players }) =>
+      players.find(({ id }) => id === playerId),
+    )
+    if (before?.page) {
+      return moneyOf(state) < moneyOf(last) ? "register" : null
+    }
+    if (after?.page) return null
+    const [then, now] = [before?.reads, after?.reads]
+    if (then === undefined || now === undefined || now >= then) return null
+    if (now === 0) return "bell"
+    const day = state.players.find(({ id }) => id === playerId)?.inBed ?? 0
+    const { guests, steps } = ceremonyOf(paidOn(state, day, config), config)
+    const isPaid = guests.some(
+      ({ paysAt }) => paysAt > steps - then && paysAt <= steps - now,
+    )
+    return isPaid ? "register" : null
+  }
+
   const thunderOf = (strikes: readonly Strike[]) =>
     strikes.map((strike): Cue => ({
       step: strike.step + strike.thunderAfter,
@@ -184,6 +211,8 @@ export const createEars = ({
     if (!isScene && last.playFrom === null) hush()
     const room = roomIn(state)
     if (room === undefined) return
+    const reveal = revealed(last, state)
+    if (reveal) play(reveal)
     const lying = (then: GameState) => litterIn(world, then, room).length
     if (lying(state) < lying(last)) play("rustle")
     for (const door of doorsHeard(last, state, room)) {

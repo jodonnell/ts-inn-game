@@ -210,6 +210,27 @@ const isToBePromised = ({ doing, leaked, promised, helpedAt }: Guest) =>
   promised === undefined &&
   helpedAt === undefined
 
+/** Whether someone could talk to a guest in the same room: beside them, or across the counter. */
+export const isInTalkingReach = (
+  world: World,
+  from: Place,
+  guest: Guest,
+  config: Config,
+) =>
+  roomAt(world, guest.place) === roomAt(world, from) &&
+  (isInReach(from, bodyOf(guest, config), config) ||
+    isAcross(world, from, guest))
+
+/** What comes of a talk that is on its last line, whatever ends it. */
+export const outcomeOf = ({ guest, line }: Talk): Outcome | null => {
+  const { outcome } = DIALOGUE[line]
+  return outcome ? { kind: outcome, guest } : null
+}
+
+/** Whether the guest of a talk leaves once it ends. */
+export const turnsAway = ({ line }: Talk) =>
+  DIALOGUE[line].outcome === "turnAway"
+
 /** On which plans guests have something to talk about. */
 const TALKS: readonly Guest["plan"][] = [
   ...(["wait", "walk", "inspect", "stay"] as const),
@@ -237,12 +258,10 @@ export const talkTapsFrom = (
   config: Config,
 ): (Rect & Readonly<{ tap: TalkTap }>)[] =>
   guests.flatMap((guest) => {
-    const { id, place } = guest
-    const isElsewhere = roomAt(world, place) !== roomAt(world, from)
-    if (!canTalk(guest) || isElsewhere || isTalkedTo(players, id)) return []
-    const body = bodyOf(guest, config)
-    return isInReach(from, body, config) || isAcross(world, from, guest)
-      ? [{ ...body, tap: { kind: "talk", guest: id } }]
+    const { id } = guest
+    if (!canTalk(guest) || isTalkedTo(players, id)) return []
+    return isInTalkingReach(world, from, guest, config)
+      ? [{ ...bodyOf(guest, config), tap: { kind: "talk", guest: id } }]
       : []
   })
 
@@ -351,8 +370,8 @@ const handKey = <T extends Handover>(
 /**
  * The state after a player's tap at a guest: they give the key they carry if
  * the guest can have it, and start talking, with a line said from `since`. It
- * changes nothing if someone whose tap was settled before it is talking to the
- * guest now.
+ * changes nothing if someone else whose tap was settled before it is talking to
+ * the guest now.
  */
 export const startTalk = <T extends Handover & Pick<GameState, "players">>(
   state: T,
@@ -362,7 +381,8 @@ export const startTalk = <T extends Handover & Pick<GameState, "players">>(
   config: Config,
 ): T => {
   const guest = state.guests.find(({ id }) => id === guestId)
-  if (!guest || isTalkedTo(state.players, guestId)) return state
+  const others = state.players.filter(({ id }) => id !== playerId)
+  if (!guest || isTalkedTo(others, guestId)) return state
   const given = handKey(state, playerId, guest)
   const after = given.guests.find(({ id }) => id === guestId) ?? guest
   const talk = { guest: guestId, line: greetingOf(after, config), since }
@@ -455,13 +475,13 @@ export const speakUp = <
       )
     if (!near) return current
     const talk = { guest: guest.id, line: greetingOf(guest, config), since }
-    // A press that was still to be a tap or a hold is spent.
-    const { workIn: _, ...asked } = near
-    void _
+    // A press that was still to be a tap or a hold is a hold from now on. Let go,
+    // it may have been for the guest, and must do nothing else instead.
+    const holds = near.workIn !== undefined && { workIn: 0 }
     return {
       ...current,
       players: current.players.map((player) =>
-        player === near ? { ...asked, talk } : player,
+        player === near ? { ...player, ...holds, talk } : player,
       ),
     }
   }, state)
@@ -753,11 +773,11 @@ export const stepTalk = (
   { choice }: PlayerInput,
   config: Config,
 ): Readonly<{ player: Player; outcome: Outcome | null }> => {
-  const { outcome, isByPhone, asksPromise } = DIALOGUE[talk.line]
+  const { isByPhone, asksPromise } = DIALOGUE[talk.line]
   const choices = choicesFor(world, state, talk)
   const ended = {
     player: withoutTalk(player),
-    outcome: outcome ? { kind: outcome, guest: talk.guest } : null,
+    outcome: outcomeOf(talk),
   }
   const guest = state.guests.find(({ id }) => id === talk.guest)
   if (guest?.plan === "leave" && choices.length > 0) return ended

@@ -170,6 +170,38 @@ describe("the phone at the front desk", () => {
   })
 })
 
+describe("the phone while a guest at the desk talks", () => {
+  const talkingTo = (line: "needsRoom" | "turnedAway") => {
+    const state = ringing()
+    const waiting: Guest = createGame(world, { seed: 1, players: ["ann"] })
+      .guests[0]
+    const talk = { guest: waiting.id, line, since: state.step }
+    const next = step(
+      {
+        ...state,
+        guests: [...state.guests, waiting],
+        players: state.players.map((player) => ({ ...player, talk })),
+      },
+      { ann: PRESS },
+    )
+    const guest = next.guests.find(({ id }) => id === waiting.id)!
+    return { talk: playerOf(next).talk, guest }
+  }
+
+  it("can be answered, and the guest waits on", () => {
+    const { talk, guest } = talkingTo("needsRoom")
+    expect(talk?.line).toBe("asksForTowel")
+    expect(guest).toMatchObject({ plan: "wait" })
+    expect(guest.ignored).toBeUndefined()
+  })
+
+  it("can be answered, and one who was turned away leaves", () => {
+    const { talk, guest } = talkingTo("turnedAway")
+    expect(talk?.line).toBe("asksForTowel")
+    expect(guest.plan).toBe("leave")
+  })
+})
+
 describe("a call", () => {
   const taken = step(ringing(), { ann: PRESS })
 

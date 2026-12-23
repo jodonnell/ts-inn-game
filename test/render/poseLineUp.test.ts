@@ -3,7 +3,7 @@ import { Light, SkinnedMesh, Vector3 } from "three"
 import { POSE_NAMES } from "@/src/render/poses"
 import { flatten } from "@/src/render/camera"
 import { BODY } from "@/src/render/stance"
-import { JOINTS } from "@/src/render/figures"
+import { JOINTS, LID } from "@/src/render/figures"
 import { createPoseScene, PAGES, planPoses } from "@/src/render/poseLineUp"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
@@ -51,7 +51,8 @@ describe("the line-up of every pose", () => {
         show({ previous: now, current: now, alpha: 0 }, "p1")
         for (const { name } of posers) {
           const person = scene.getObjectByName(name) as SkinnedMesh
-          const eyes = person.skeleton.bones[JOINTS.indexOf("eyes")].scale.y
+          const lid = person.skeleton.bones[JOINTS.indexOf("leftLid")]
+          const eyes = -lid.rotation.x / LID.open
           const widest = Math.max(open.get(name) ?? 0, eyes)
           open.set(name, widest)
           if (eyes < widest / 2) blinked.add(name)

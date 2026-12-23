@@ -160,14 +160,21 @@ test.describe("with a friend", () => {
     await expect(status(cy)).toContainText("Nobody else can come in")
     await cy.close()
 
+    // The scene mustn't be over by itself before one of them asks to skip it.
+    await holdClock([ana, bo], true)
     await press(bo, "Ready")
     await expect(status(ana)).toHaveText(/^Bo is ready/)
     await press(ana, "Ready")
     for (const page of [ana, bo]) await hasStarted(page)
     expect((await getState(bo)).playFrom).toBeNull()
     await ana.keyboard.press("e")
-    await expect(ana.getByText("Waiting for Bo")).toBeVisible()
-    await expect(bo.getByText("Ana wants to skip")).toBeVisible()
+    await expect(async () => {
+      await letRun([ana, bo], 3)
+      const soon = { timeout: 100 }
+      await expect(ana.getByText("Waiting for Bo")).toBeVisible(soon)
+      await expect(bo.getByText("Ana wants to skip")).toBeVisible(soon)
+    }).toPass({ timeout: 15_000 })
+    await holdClock([ana, bo], false)
     await skipScene(bo, ana)
 
     // Each goes out, and the other sees it.

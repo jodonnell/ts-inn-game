@@ -123,7 +123,7 @@ describe.each<[string, Partial<Guest>]>([
           step: current.step,
           ...{ hips: at("body"), head: at("head") },
           hands: [hand("left"), hand("right")],
-          eyes: jointOf("eyes").scale.y,
+          eyes: jointOf("leftEye").scale.x,
           looks: jointOf("head").getWorldDirection(new Vector3()),
         }
       }),

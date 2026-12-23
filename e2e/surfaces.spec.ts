@@ -54,7 +54,7 @@ const inBathroom = inside("room-1-bathroom")
 const IN_BATHROOM = spotIn("room-1-bathroom", 4.4, 9.6)
 
 // Together, as each page is slow to get ready.
-test("rooms have boards, parquet and tiles, under papered and panelled walls", async ({
+test("rooms have dark boards or tiles, under plastered and panelled walls", async ({
   page,
 }) => {
   await openEmptyPage(page)
@@ -74,12 +74,10 @@ test("rooms have boards, parquet and tiles, under papered and panelled walls", a
     linesIn(hallway.along(pastDoor3(-1, 9.1), pastDoor3(4.5, 9.1))) / 5.5
   expect.soft(across).toBeGreaterThan(8 / 3)
   expect.soft(along).toBeLessThan(across / 2)
-  // Parquet in the lobby and the bedroom: blocks that lie both ways
+  // The same in the lobby and the bedroom
   for (const [look, from, to] of [
-    [room, inBedroom(7.1, 9.6), inBedroom(13.1, 9.6)],
-    [room, inBedroom(10.1, 8.6), inBedroom(10.1, 14.6)],
-    [lobby, inLobby(9.1, 9.6), inLobby(14.6, 9.6)],
-    [lobby, inLobby(11.1, 6.6), inLobby(11.1, 12.6)],
+    [room, inBedroom(8.1, 8.6), inBedroom(8.1, 11.6)],
+    [lobby, inLobby(10.6, 9.6), inLobby(10.6, 13.4)],
   ] as const) {
     expect.soft(linesIn(look.along(from, to))).toBeGreaterThanOrEqual(6)
   }
@@ -102,14 +100,18 @@ test("rooms have boards, parquet and tiles, under papered and panelled walls", a
     expect.soft(contrastOf(above, below), name).toBeGreaterThan(15)
     expect.soft(contrastOf(rail, below), name).toBeGreaterThan(8)
   }
-  // The stripes of the paper, past the first door
-  const paper = (x: number): SpacePoint => pastDoor3(x, 6, 1.75)
-  const stripes = hallway.along(paper(3.2), paper(6.7))
-  expect.soft(linesIn(stripes)).toBeGreaterThanOrEqual(6)
+  // The plaster is far lighter than the floor, and has no lines.
+  const plaster = (x: number): SpacePoint => pastDoor3(x, 6, 1.75)
+  expect
+    .soft(hallway.at(plaster(5)).light)
+    .toBeGreaterThan(2 * hallway.at(pastDoor3(5, 9.1)).light)
+  const bare = hallway.along(plaster(3.2), plaster(6.7))
+  expect.soft(linesIn(bare, 8)).toBe(0)
 
-  // High walls and low ones all end in the same pale cap.
+  // High walls and low ones all end in the same dark cap.
   const caps = [
-    hallway.at(pastDoor3(3, 10.17, 0.5)),
+    // Halfway to the door of Room 2, clear of the frames of both
+    hallway.at(pastDoor3(2, 10.17, 0.5)),
     hallway.at(pastDoor3(3, 5.83, 2)),
     bathroom.at(inBathroom(3, 12.17, 0.5)),
     room.at(inBedroom(12, 6.83, 2)),
@@ -117,7 +119,7 @@ test("rooms have boards, parquet and tiles, under papered and panelled walls", a
   for (const cap of caps) {
     const { r, g, b } = cap
     expect.soft(r).toBeGreaterThan(b)
-    expect.soft(Math.min(r, g, b)).toBeGreaterThan(150)
+    expect.soft(Math.max(r, g, b)).toBeLessThan(150)
     expect.soft(contrastOf(cap, caps[0])).toBeLessThan(6)
   }
 })
@@ -136,7 +138,7 @@ test("patterns stay still as the view moves along with a player", async ({
     ...[pastDoor3(0.3, 7.1), pastDoor3(0.8, 8.7)],
     ...[pastDoor3(5.2, 7.1), pastDoor3(6.1, 8.7)],
   ]
-  // On the wallpaper, on both sides of the mirror
+  // On the plaster, on both sides of the mirror
   spots.push(pastDoor3(3.4, 6, 1.75), pastDoor3(1.3, 6, 1.3))
   const seen: number[][] = []
   for (let i = 0; i < 6; i += 1) {
@@ -148,7 +150,7 @@ test("patterns stay still as the view moves along with a player", async ({
     const look = await lookAround(page, place, size)
     seen.push(
       spots.map((spot) => {
-        // Over a whole stripe of the wallpaper and its gap
+        // Over several spots of the plaster
         const across = [0, 0.1, 0.2, 0.3, 0.4]
         return meanOf(
           across.map((by) => look.at({ ...spot, x: spot.x + by }).light),

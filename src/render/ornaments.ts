@@ -123,7 +123,7 @@ const luggage = () => {
 }
 
 /** How high the shade of a lamp on a desk starts and ends, and how wide it is. */
-const SHADE = { bottom: 0.25, top: 0.43, radius: 0.145, topRadius: 0.085 }
+const SHADE = { bottom: 0.24, top: 0.44, radius: 0.16, topRadius: 0.105 }
 
 const lamp = () => [
   polished(
@@ -147,17 +147,17 @@ const lamp = () => [
   ),
 ]
 
-/** What glows of it: a bowl of milky glass. */
+/** What glows of it: a drum of cream cloth. */
 const shade = () => {
   const { bottom, top, radius, topRadius } = SHADE
   return spindle(
     ORIGIN,
     [
-      [radius - 0.01, bottom],
-      [radius, bottom + 0.02],
-      [radius * 0.95, bottom + 0.07],
-      [topRadius, top - 0.02],
-      [0.02, top],
+      [radius - 0.012, bottom],
+      [radius, bottom + 0.012],
+      [topRadius, top - 0.01],
+      [topRadius - 0.02, top],
+      [0.02, top - 0.004],
     ],
     0xffffff,
     20,
@@ -425,8 +425,8 @@ const MAKERS: Readonly<
 > = {
   ...{ books, case: luggage, lamp, bell, register, papers, mug, phone },
   ...{ post, newspapers },
-  flowers: (seed) => flowers(ORIGIN, 0, 0.62, 0x4f86a8, seed),
-  fern: (seed) => pottedPlant(ORIGIN, 0, 0.6, 0x4f86a8, seed),
+  flowers: (seed) => flowers(ORIGIN, 0, 0.62, undefined, seed),
+  fern: (seed) => pottedPlant(ORIGIN, 0, 0.6, undefined, seed),
 }
 
 const heightUnder = (room: RoomMap, { x, y }: OnTop) => {

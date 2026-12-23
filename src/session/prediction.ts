@@ -59,16 +59,13 @@ export const createPrediction = (
   let way: ReturnType<Prediction["walked"]> = { previous, current }
 
   /** The doors they went through here, by the input that did it. */
-  const doors = new Map<
-    number,
-    Readonly<{ out: string; to: Place; talked: boolean }>
-  >()
+  const doors = new Map<number, Readonly<{ out: string; to: Place }>>()
 
   /**
    * Once seen to go through a door, they stay there until that input has its
    * answer, or they would go back and forth. But if they can't have been at it,
-   * as another input did something else, the report came, or a talk that it
-   * didn't know of kept E from opening a door, nothing of that is left.
+   * as another input did something else, or the report came, nothing of that
+   * is left.
    */
   const stepOnce = (state: GameState, { input, number }: Sent): GameState => {
     // Nobody walks in the opening scene, and only the answer says it is over.
@@ -78,8 +75,7 @@ export const createPrediction = (
     const next = tick(world, state, { [playerId]: input })
     const [before, after] = [playerIn(state), playerIn(next)]
     const door = doors.get(number)
-    const canGo =
-      before.reads === undefined && (!before.talk || door?.talked === true)
+    const canGo = before.reads === undefined
     const [out, into] = [before.place, after.place].map((place) =>
       roomAt(world, place),
     )
@@ -96,7 +92,7 @@ export const createPrediction = (
     }
     doors.delete(number)
     if (out !== into) {
-      doors.set(number, { out, to: after.place, talked: Boolean(before.talk) })
+      doors.set(number, { out, to: after.place })
     }
     return next
   }

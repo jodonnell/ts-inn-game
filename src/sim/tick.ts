@@ -9,7 +9,7 @@ import { stepDays } from "./days"
 import { pressDoor, type DoorTap } from "./doors"
 import { disturbGuests, stepGuests } from "./guests"
 import { inputOf, type Inputs, type PlayerInput } from "./input"
-import { interactionsOf } from "./interaction"
+import { answersWithInteract, interactionsOf } from "./interaction"
 import { startleGuests } from "./intruding"
 import { stepFire, stepJobs } from "./jobs"
 import { tapKey, withoutKeyOf, type KeyTap } from "./keys"
@@ -31,10 +31,12 @@ import { stepOutings } from "./outings"
 import { stepPassing } from "./passingBy"
 import { stepPhone, takeCall, type PhoneTap } from "./phone"
 import { stepPress } from "./press"
-import { stepReader } from "./report"
+import { payMortgage } from "./money"
+import { stepReader, type PageDeed } from "./report"
 import { turnRestless } from "./restless"
 import { go, rest } from "./running"
 import { stepScene } from "./scene"
+import { buy } from "./shop"
 import { shared } from "./shared"
 import { askToHush, saysHush, stepSinging, type HushTap } from "./singing"
 import type { GameState, Player } from "./state"
@@ -45,12 +47,14 @@ import {
   ignore,
   keepPromises,
   letChoose,
+  outcomeOf,
   promise,
   sendBack,
   speakUp,
   startTalk,
   stepTalk,
   turnAway,
+  withoutTalk,
   type Outcome,
   type TalkTap,
 } from "./talking"
@@ -81,24 +85,26 @@ type Stepped = Readonly<{
   player: Player
   /** The id of the job they worked on. */
   worked: string | null
-  /** Something they did to what others can use too, still to be settled. */
-  did:
-    | KeyTap
-    | TalkTap
-    | LitterTap
-    | TowelTap
-    | CupTap
-    | DoorTap
-    | PhoneTap
-    | HushTap
-    | Outcome
-    | Readonly<{ kind: "leave" }>
-    | null
+  /** What they did to what others can use too, in order, still to be settled. */
+  did: readonly Did[]
 }>
 
+type Did =
+  | KeyTap
+  | TalkTap
+  | LitterTap
+  | TowelTap
+  | CupTap
+  | DoorTap
+  | PhoneTap
+  | HushTap
+  | Outcome
+  | PageDeed
+  | Readonly<{ kind: "leave" }>
+
 /**
- * Walks or runs, and then acts from where that took the player. Someone who talks only
- * goes on with that as they walk, and someone with the report open only reads.
+ * Walks or runs, and then acts from where that took the player. Someone who talks
+ * goes on with that meanwhile, and someone with a page open only reads.
  */
 const stepPlayer = (
   world: World,
@@ -108,39 +114,57 @@ const stepPlayer = (
   config: Config,
 ): Stepped => {
   if (input.away) {
-    const did = input.away === "forGood" ? { kind: "leave" as const } : null
+    const did = input.away === "forGood" ? [{ kind: "leave" as const }] : []
     return { player: goAway(before, input.away), worked: null, did }
   }
   const player = comeBack(before)
   if (player.reads !== undefined) {
-    return { player: stepReader(rest(player), input), worked: null, did: null }
+    return { ...stepReader(state, rest(player), input, config), worked: null }
   }
   if (player.inBed !== undefined) {
-    return { player: stepInBed(state, player, input), worked: null, did: null }
+    return { player: stepInBed(state, player, input), worked: null, did: [] }
   }
   const walked = go(world, state.doors, player, input, config)
-  if (walked.talk) {
-    const talked = stepTalk(world, state, walked, walked.talk, input, config)
-    return { player: talked.player, worked: null, did: talked.outcome }
-  }
-  const { workIn } = walked
-  if (!input.interactPressed && workIn === undefined) {
-    return { player: walked, worked: null, did: null }
+  const { talk, workIn } = walked
+  const talked = talk
+    ? stepTalk(world, state, walked, talk, input, config)
+    : { player: walked, outcome: null }
+  const said = talked.outcome ? [talked.outcome] : []
+  // Beside their guest, with nothing else to use, a press can only be to answer.
+  const isToAnswer =
+    talk &&
+    input.interactPressed &&
+    answersWithInteract(world, state, walked, config)
+  if (isToAnswer || (!input.interactPressed && workIn === undefined)) {
+    const player = isToAnswer
+      ? withWorkIn(talked.player, undefined)
+      : talked.player
+    return { player, worked: null, did: said }
   }
   const can = interactionsOf(world, state, walked, config)
   const press = stepPress(workIn, input, can, config)
-  const pressed = withWorkIn(walked, press.workIn)
+  const pressed = withWorkIn(talked.player, press.workIn)
   const worked = press.action === "work" && can.hold ? can.hold.id : null
   const tap = press.action === "tap" ? can.tap : null
   if (tap?.kind === "greet") {
     const player = greet(state, pressed, tap, config)
-    return { player, worked: null, did: null }
+    return { player, worked: null, did: said }
   }
-  if (tap?.kind === "goToBed") {
-    return { player: goToBed(state, pressed, config), worked: null, did: null }
+  const isBedtime = tap?.kind === "goToBed"
+  // These cut short what a guest is saying, and what comes of that still does.
+  const isCut = isBedtime || tap?.kind === "answerPhone" || tap?.kind === "talk"
+  const cut = isCut && pressed.talk ? outcomeOf(pressed.talk) : null
+  const did = cut ? [...said, cut] : said
+  if (isBedtime) {
+    const player = goToBed(state, withoutTalk(pressed), config)
+    return { player, worked: null, did }
   }
-  const acts = tap?.kind === "hush" ? saysHush(pressed, state.step) : pressed
-  return { player: acts, worked, did: tap }
+  // A key comes too late for a talk that this step has ended.
+  if (!tap || (tap.kind === "talk" && talk && !pressed.talk)) {
+    return { player: pressed, worked, did }
+  }
+  const acts = tap.kind === "hush" ? saysHush(pressed, state.step) : pressed
+  return { player: acts, worked, did: [...did, tap] }
 }
 
 /** What several players can act on in the same step. */
@@ -157,6 +181,7 @@ type Shared = Pick<
   | "guests"
   | "phone"
   | "payments"
+  | "spent"
   | "fixtures"
 >
 
@@ -172,10 +197,12 @@ const settle = (
   config: Config,
 ): Shared => {
   const { step, keys, litter, bins, bags, towels, cups, fixtures } = state
-  const { doors, guests, phone, payments } = state
-  return stepped.reduce<Shared>(
+  const { doors, guests, phone, payments, spent } = state
+  const all = stepped.flatMap(({ player, did }) =>
+    did.map((each) => ({ player, did: each })),
+  )
+  return all.reduce<Shared>(
     (current, { player, did }) => {
-      if (!did) return current
       switch (did.kind) {
         case "talk":
           return startTalk(current, player.id, did.guest, step + 1, config)
@@ -232,6 +259,10 @@ const settle = (
           return tapCup(world, current, did, player.id, state, config)
         case "door":
           return { ...current, doors: pressDoor(world, current, did, config) }
+        case "payMortgage":
+          return payMortgage(current, did.day, config)
+        case "buy":
+          return buy(current, player.id, did.item, config)
         // They hang up their key, and put down what they carry.
         case "leave":
           return {
@@ -245,7 +276,7 @@ const settle = (
     },
     {
       ...{ keys, litter, bins, bags, towels, doors, guests, phone, payments },
-      ...{ cups, fixtures },
+      ...{ cups, fixtures, spent },
       players: stepped.map(({ player }) => player),
     },
   )

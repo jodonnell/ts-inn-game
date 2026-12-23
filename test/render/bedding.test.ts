@@ -119,7 +119,7 @@ describe.each(beds.map((bed, i) => [bed.kind, bed, i] as const))(
     it("comes up to the chin of who sleeps, and over nothing of the face", () => {
       const { hem } = show(DARK).cover
       const all = corners()
-      const face = all.filter(({ joint }) => joint === "head")
+      const face = all.filter(({ joint }) => /head|corners|gape/.test(joint))
       const chin = Math.max(...face.map(({ at }) => at.z))
       expect(Math.abs(hem - chin)).toBeLessThan(0.1)
       // No more than the edge of the jaw

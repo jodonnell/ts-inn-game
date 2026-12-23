@@ -10,6 +10,7 @@ import type { LineId } from "@/src/sim/dialogue"
 import { toldTo } from "@/src/sim/talking"
 import { interactionsOf } from "@/src/sim/interaction"
 import { randomBelow, seedRandom } from "@/src/sim/random"
+import { askedOf } from "@/src/sim/report"
 import { roomsInView } from "@/src/sim/doors"
 import { quietInn as innWorld } from "../quietInn"
 import type { GameState, Player } from "@/src/sim/state"
@@ -440,8 +441,11 @@ const wanderer = (
   const through = throughDoors()
   const decide = (state: GameState): PlayerInput => {
     const me = state.players.find((each) => each.id === id)!
-    // Nobody walks while a report is open: they close it, and go on.
-    if (me.reads !== undefined) return { ...NO_INPUT, choice: "goodNight" }
+    // Nobody walks while a report is open: they close it and what comes after it.
+    if (me.reads !== undefined) {
+      const choice = askedOf(innWorld, state, id)?.choices[0] ?? null
+      return { ...NO_INPUT, choice }
+    }
     const going = through.goingOn(state, me)
     if (going) return going
     // In each room they come to, they pick the next door, and walk about.

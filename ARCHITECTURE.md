@@ -166,7 +166,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   them, and the stars of their stay come from it. What moves it is one list there. Each payment keeps the stars
   and the reasons for them.
   From 8 PM on players can go to bed (`bedtime.ts`). That opens the report on their day (`report.ts`), which is worked
-  out from the state and never kept. Once everybody who is there is in bed and has closed it, each `tick` runs many
+  out from the state and never kept. It is revealed bit by bit (`ceremony.ts`): who pays, their stars, and then the
+  money. How far it is follows from `reads`, the steps until it can be closed, and a press skips to its end. Once everybody who is there is in bed and has closed it, each `tick` runs many
   steps of the night, by the same rules, until they get up at 6 AM.
 - **`GameState`** is everything that changes, for all rooms at once: players, guests, who is still to come, keys, mud, leaks, things
   on the floor, bins, bags, payments, which doors are open. It is plain JSON, so it can be sent, saved and compared.
@@ -175,7 +176,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   one alone. The same inputs always give the same game: no clock, no `Math.random`, only seeded numbers.
 - **Nobody is "the player".** Players and guests have ids, and each is in a room. The rules take any number.
 - **Units:** whole numbers, 3200 to a tile. All numbers that tune the game are in `config.ts`.
-- **What E does** is worked out in one place, `interaction.ts`, for both the action and its hint. Last of all, with
+- **What E does** is worked out in one place, `interaction.ts`, for both the action and its hint. A guest who
+  talks to a player never takes E from them: it picks an answer only beside that guest, with nothing else to use there. Last of all, with
   nothing to tap or hold, it has the player say something kind to a guest beside them who has nothing to talk about
   (`kindWords.ts`). One who comes home singing goes before a door, as they are soon gone. A kind word changes nothing for the guest, and only screen readers get a hint of it.
 - **Doors** open and close with E, and stay as they are left. An open one can be closed from further away than anything
@@ -234,6 +236,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   else the door towards it, more faintly. `whereTo.ts` in `src/sim/` says what, by the rules that a tap beside it goes by,
   and nothing of it is in the state. `goals.ts` draws it, from outlines that `outline.ts` works out at the start.
 - React shows the menus and what is over the inn. It only reads the state, and answers go back as input.
+- The plaque in the corner and the report on a day are brass signs drawn as SVG, from the same parts (`brass.tsx`). The
+  report's grows with its list and is as large as the window lets it be: all on it is measured in one unit, `--u`.
 - Every word is in `words.ts`, in both languages. The language is the browser's, or `?locale=es`.
 - Sounds are in `assets/sfx/`. All but the bell and the drip are made by `scripts/make-*.mjs`. The rain is one loop,
   as loud as the storm is strong, and louder in the street than inside, and so is the phone at the desk, for as long

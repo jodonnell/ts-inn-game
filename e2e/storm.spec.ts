@@ -124,6 +124,9 @@ test("near lightning falls through the windows, and far only shows in them", asy
       floor: Math.max(
         ...flash.floor.map((light, i) => light / before.floor[i]),
       ),
+      shades: Math.max(
+        ...flash.floor.map((light, i) => light - before.floor[i]),
+      ),
     }
   }
   const near = await changeOf(strikes[0])
@@ -132,5 +135,7 @@ test("near lightning falls through the windows, and far only shows in them", asy
   expect(near.floor).toBeGreaterThan(1.5)
   expect(far.glass).toBeGreaterThan(1.15)
   expect(far.glass).toBeLessThan(near.glass)
-  expect(far.floor).toBeLessThan(1.05)
+  // Of 255. On dark boards a single shade is a big share of their light.
+  expect(near.shades).toBeGreaterThan(20)
+  expect(far.shades).toBeLessThan(2)
 })

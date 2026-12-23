@@ -13,6 +13,7 @@ import {
 import {
   BODY,
   FACE,
+  HEAD,
   onFace,
   SIDES,
   signOf,
@@ -33,7 +34,9 @@ export const JOINTS = [
   ...(["rightForearm", "leftThigh", "leftShin", "leftFoot"] as const),
   ...(["rightThigh", "rightShin", "rightFoot"] as const),
   // Of the face
-  ...(["eyes", "leftBrow", "rightBrow", "corners", "gape"] as const),
+  ...(["leftEye", "leftLid", "rightEye", "rightLid"] as const),
+  ...(["leftBrow", "rightBrow"] as const),
+  ...(["corners", "gape"] as const),
 ] as const
 export type Joint = (typeof JOINTS)[number]
 
@@ -104,8 +107,19 @@ const makeJoints = () => {
     return bone
   }
   const { eye, brow, mouth } = FACE
+  /** An eye, as flat as it is, and what its lid turns on. */
+  const eyeOf = (side: Side) => {
+    const socket = new Bone()
+    socket.position.set(signOf(side) * eye.x, HEAD.y + eye.up - neck, eye.ahead)
+    socket.rotation.y = signOf(side) * eye.turn
+    socket.scale.z = eye.flat
+    head.add(socket)
+    const lid = new Bone()
+    socket.add(lid)
+    return { socket, lid }
+  }
   const face = {
-    eyes: inFace(0, eye.up),
+    eyes: { left: eyeOf("left"), right: eyeOf("right") },
     brows: {
       left: inFace(brow.turn, brow.up),
       right: inFace(-brow.turn, brow.up),
@@ -121,7 +135,9 @@ const makeJoints = () => {
     ...{ rightThigh: legs.right.upper, rightShin: legs.right.lower },
     ...{ leftFoot: legs.left.foot, rightFoot: legs.right.foot },
     ...{ leftBrow: face.brows.left, rightBrow: face.brows.right },
-    ...{ eyes: face.eyes, corners: face.corners, gape: face.gape },
+    ...{ leftEye: face.eyes.left.socket, leftLid: face.eyes.left.lid },
+    ...{ rightEye: face.eyes.right.socket, rightLid: face.eyes.right.lid },
+    ...{ corners: face.corners, gape: face.gape },
   }
   return {
     ...{ body, head, arms, legs, face },
@@ -158,6 +174,9 @@ const bendWith = <T extends Material>(material: T, joints: Float32Array): T => {
   material.customProgramCacheKey = () => `joints ${ownKey}`
   return material
 }
+
+/** How far back the lid of an eye is turned: shut, and with nothing seen of it. */
+export const LID = { shut: 0.26, open: 1.14 * Math.PI }
 
 /** How far a limb of two parts bends to be only so long from end to end. */
 const bendFor = (upper: number, lower: number, length: number) => {
@@ -247,15 +266,20 @@ export const createFigure = (
     corner: face.corners.position.y,
   }
   const holdFace = ({ eyes, brows, worry, smile, open }: Stance["face"]) => {
-    // Shut, they are only a line. Nothing can be scaled to 0.
-    face.eyes.scale.y = Math.max(0.08, eyes)
     for (const side of SIDES) {
+      // Open, a lid is turned all the way back over the eye, into the head.
+      const { socket, lid } = face.eyes[side]
+      lid.rotation.x = -LID.shut - (LID.open - LID.shut) * Math.min(1, eyes)
+      // In a fright they swell.
+      const wide = 1 + 0.6 * Math.max(0, eyes - 1)
+      socket.scale.set(wide, wide, wide * FACE.eye.flat)
       const { position, rotation } = face.brows[side]
       position.y = at.brow + 0.025 * brows
       rotation.z = -signOf(side) * 0.5 * worry
     }
     face.corners.position.y = at.corner + 0.026 * smile
-    face.gape.scale.setScalar(Math.max(0.001, open))
+    // It is never quite shut.
+    face.gape.scale.set(1 + 0.08 * open, 1 + 0.32 * open, 1)
   }
 
   return {
