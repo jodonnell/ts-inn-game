@@ -926,3 +926,15 @@ The plan is `list5.md`.
 - Buying a larger room isn't built: that needs the sizes in the state and in saves, and the world and its scene built
   again from them. Default: later.
 - SAVE_VERSION 62 and VERSION 79, no upgrade. Default: so.
+
+## Cobwebs and broken floorboards
+
+- Holding E for 1.5 seconds sweeps a cobweb away, and one is back 24 to 48 hours of the game later, by chance, but never
+  while a player is in the room. Default: so.
+- A repaired floorboard takes 3 seconds and never breaks again, for free. Those with a new plank from the start need
+  nothing. Default: so.
+- They come after anything else that E does, so they never hide a door or a job. Default: so.
+- A guest gives a star less for cobwebs, and another for broken floorboards, once they have been awake within 4 tiles of
+  some for 4 hours in all. The inn starts full of both, so those who spend a morning up in a room nobody has seen to
+  lose both stars. Default: so. The numbers are `shabby` and `stars` in `config.ts`.
+- Guests don't say anything about it: it is only in the report. Neither job has a sound yet. Default: later.

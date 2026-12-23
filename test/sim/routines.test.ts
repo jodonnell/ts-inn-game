@@ -14,6 +14,7 @@ import { minutesToWalk } from "@/src/sim/ways"
 import { roomAt } from "@/src/sim/world"
 import { at, DAY, HOUR, minutesOf, NOBODY_COMES, until } from "./saturday"
 import { asleepSince, asleepUntil, awakeSince, outOfBed } from "./tired"
+import { dusted } from "../dusted"
 
 /*
  * How guests spend their days by what they are here for: see purposes.ts. What
@@ -45,7 +46,7 @@ const longStay = (seed: number): GameState => {
     Object.keys(game.leaks).map((room) => [room, "fixed" as const]),
   )
   const keys = { ...game.keys }
-  const quiet = { leaks, mud: [], ...NOBODY_COMES }
+  const quiet = { leaks, mud: [], ...NOBODY_COMES, ...dusted(world) }
   return { ...game, guests, keys, ...quiet }
 }
 /** The game with only one guest, changed so. */

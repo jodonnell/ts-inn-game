@@ -223,6 +223,8 @@ const isReason = keyOf<Reason>({
     heardSinging: 0,
     ignored: 0,
     sawLitter: 0,
+    sawCobwebs: 0,
+    sawBrokenFloor: 0,
     doorLeftOpen: 0,
     leak: 0,
     leakFixedAtOnce: 0,
@@ -258,6 +260,8 @@ const isLikely = (guest: Guest) => {
   if (answer && !isAtFrontDesk(guest)) return false
   if (answer === "letDown" && plan !== "wait") return false
   if (guest.seesLitter !== undefined && guest.sawLitter) return false
+  if (guest.nearWebs !== undefined && guest.sawCobwebs) return false
+  if (guest.nearBoards !== undefined && guest.sawBrokenFloor) return false
   if (guest.wants && !isStayingOn(guest)) return false
   if (!isDoorLikely(guest)) return false
   if ((guest.hungover || guest.wantedQuiet) && !isHereToParty(guest))
@@ -567,6 +571,10 @@ export const stateOf = (
     ignored: maybe(isTrue),
     seesLitter: maybe(whole(1, config.minds.steps - 1)),
     sawLitter: maybe(isTrue),
+    nearWebs: maybe(whole(1, config.shabby.looks - 1)),
+    nearBoards: maybe(whole(1, config.shabby.looks - 1)),
+    sawCobwebs: maybe(isTrue),
+    sawBrokenFloor: maybe(isTrue),
     doorLeft: maybe(isDoorLeft),
     doorLeftOpen: maybe(isTrue),
     tellsOfDoor: maybe(isTrue),

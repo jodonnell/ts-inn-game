@@ -22,6 +22,7 @@ import { lyingOnly } from "./lying"
 import { innBefore as innWorld } from "./oldHallway"
 import { inRoom, isInBedOf } from "../places"
 import { atEase, wornOut } from "./tired"
+import { dusted } from "../dusted"
 
 const { desk, guestRooms } = innWorld
 const { "room-3": one, "room-1": two } = guestRooms
@@ -50,6 +51,7 @@ const gus: Guest = {
 /** A player in the hallway and one in room 3, who both do nothing. */
 const gameOf = (guests: Guest[], change: Partial<GameState> = {}) => ({
   ...createGame(innWorld, { seed: 1, players: [] }),
+  ...dusted(innWorld),
   players: [
     { id: "ann", place: one.hallwayEntrance },
     { id: "bob", place: one.guestDestination },

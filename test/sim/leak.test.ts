@@ -33,6 +33,7 @@ const { shoutTiles, upTiles, workSteps, callMinutes } = CONFIG.leak
 
 const game: GameState = {
   ...createGame(innWorld, { seed: 1, players: ["ann", "bob"] }),
+  ...dusted(innWorld),
   // Which would come as soon as nothing is left to do
 }
 const FAR = game.players[1].place
@@ -585,6 +586,7 @@ describe.each(Object.keys(CONFIG.traits) as TraitId[])(
     )
     const start: GameState = {
       ...createGame(innWorld, { seed: seeds[0], players: ["ann", "bob"] }),
+      ...dusted(innWorld),
     }
 
     it.each([0, 1, 2, 4])(

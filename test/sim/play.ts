@@ -26,6 +26,7 @@ import {
   type Place,
   type World,
 } from "@/src/sim/world"
+import { wellKept } from "../dusted"
 import { quietInn } from "../quietInn"
 import { frozenTick } from "./frozen"
 
@@ -33,6 +34,9 @@ import { frozenTick } from "./frozen"
  * Plays the inn as people would: only by sending inputs to `tick`, from a
  * new game. Each player follows a script, all of them at once, a step at a time.
  */
+
+/** So that no story is about how run down it is. */
+const WELL_KEPT = wellKept(quietInn)
 
 /** A person sees something and acts on it a quarter of a second later. */
 const REACTION_STEPS = 5
@@ -304,7 +308,7 @@ export class Person {
   constructor(
     private readonly story: Seen,
     readonly id: string,
-    private readonly world: World = quietInn,
+    private readonly world: World = WELL_KEPT,
   ) {}
 
   get self(): Player {
@@ -655,7 +659,7 @@ export class Story {
   constructor(
     players: readonly string[],
     /** The inn it is played in. */
-    readonly world: World = quietInn,
+    readonly world: World = WELL_KEPT,
   ) {
     this.state = createGame(world, { seed: 1, players })
     this.history = [this.state]

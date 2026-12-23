@@ -200,6 +200,9 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   A guest who has anything lying near them for 2 seconds, in the same room, says so and is less happy, once a stay
   (`minding.ts`). What is in the street doesn't count. In their own room and its bathroom, nor do the things that belong
   there, or anything at all before they have settled in, which they complain of instead.
+- Guests who are up look around every few minutes for cobwebs and broken floorboards near them (`shabbiness.ts`). Once
+  they have been around either for about four hours in all, in a row or not, they are less happy for it: once a stay
+  for cobwebs, and once for floorboards. It is told in the report, and they say nothing of it.
 - **Linen** is changed once a room's last guest has gone down to check out (`linen.ts`). Their bed is `used`, and E
   strips it, which leaves the used linen in hand. E at the shelves of the supply closet swaps that for clean linen, with
   which any stripped bed can be made. So there is always as much linen about as there are stripped beds. The room's
@@ -248,7 +251,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   state. Shapes, textures and light are made in code: there are no model or image files.
 - The inn starts run down. `condition.ts` says for each part of a room (its cobwebs, its floor, its walls, its
   furniture) whether that is worn or good, and `room.ts` draws it so: for now all is worn. What the inn looks like with
-  a part mended is the good one, and tests build both. It is only looks, and nothing of it is in the state. Where
+  a part mended is the good one, and tests build both. That is only looks, and nothing of it is in the state. Where
   cobwebs hang and which boards are loose is up to the rules: `disrepair.ts` in `src/sim/` works it out from the room as
   the world is built, so a room that moves or changes keeps some.
 - Cobwebs are swept by holding E (`cobwebs.ts` in `src/sim/`), and each is back a day or two later, once no player is in

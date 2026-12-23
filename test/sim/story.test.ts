@@ -7,7 +7,7 @@ import { NO_INPUT } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { carriedBy } from "@/src/sim/litter"
 import { patienceOf } from "@/src/sim/personalities"
-import { quietInn as innWorld } from "../quietInn"
+import { quietInn } from "../quietInn"
 import type { GameState, Guest } from "@/src/sim/state"
 import { stayOf } from "@/src/sim/stays"
 import { toldTo } from "@/src/sim/talking"
@@ -32,6 +32,9 @@ import { isInBed } from "@/src/sim/beds"
 import { isInBedOf } from "../places"
 import { askedAt } from "./heard"
 import { NOBODY_COMES } from "./saturday"
+import { wellKept } from "../dusted"
+
+const innWorld = wellKept(quietInn)
 
 const { desk, guestRooms } = innWorld
 const ROOM_3 = "room-3"

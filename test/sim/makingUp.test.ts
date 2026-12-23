@@ -85,7 +85,7 @@ const beforeOuting = ({
     }))
   const isThere = (id: string) => guests.some((guest) => guest.id === id)
   const state: GameState = {
-    ...{ ...game, guests, mud: [] },
+    ...{ ...game, guests, mud: [], ...dusted(world) },
     keys: Object.fromEntries(
       Object.entries(game.keys).map(([room, holder]) => [
         room,

@@ -19,6 +19,7 @@ import { BY_GUEST, IN_LOBBY } from "../ui/inn"
 import { frozenTick } from "./frozen"
 import { at, DAY, fridayNight, FREE, HOUR, minutesOf, until } from "./saturday"
 import { fitting } from "./tired"
+import { dusted } from "../dusted"
 
 const { checkOut, wakeToCheckOut } = CONFIG
 const night = fridayNight(world)
@@ -613,11 +614,11 @@ describe("a whole Saturday morning", () => {
 })
 
 describe("the first morning", () => {
-  /** The whole inn as a game starts, with everybody in the lobby or up in Room 5. */
+  /** The whole inn as a game starts, but well kept, with everybody in the lobby or up in Room 5. */
   const newGame = (seed: number, players: readonly string[], place: Place) => {
     const game = createGame(world, { seed, players })
     return withPlayers(
-      game,
+      { ...game, ...dusted(world) },
       Object.fromEntries(players.map((id) => [id, { place }])),
     )
   }

@@ -6,6 +6,7 @@ import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import type { World } from "@/src/sim/world"
 import { asleepSince } from "./tired"
+import { dusted } from "../dusted"
 
 /*
  * The inn on Saturday, a morning on which nearly everybody checks out, without
@@ -63,7 +64,7 @@ export const fridayNight = (
   const guests = game.guests.map(settle)
   const { id } = guests.find(({ wasHere }) => !wasHere)!
   const settled: GameState = {
-    ...{ ...game, guests, mud: [], ...NOBODY_COMES },
+    ...{ ...game, guests, mud: [], ...NOBODY_COMES, ...dusted(world) },
     keys: { ...game.keys, [FREE]: { kind: "guest", id } },
     leaks: Object.fromEntries(
       Object.keys(game.leaks).map((room) => [room, "fixed"]),

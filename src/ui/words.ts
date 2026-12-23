@@ -603,6 +603,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       heardSinging: "Somebody came home singing, and woke them up.",
       ignored: "You walked off while they were talking to you.",
       sawLitter: "They saw something left lying on the floor.",
+      sawCobwebs: "There were cobwebs wherever they looked.",
+      sawBrokenFloor: "They were around broken floorboards for hours.",
       doorLeftOpen: "The door of their room was left open.",
       leak: "The ceiling of their room leaked.",
       leakFixedAtOnce:
@@ -1225,6 +1227,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       heardSinging: "Alguien volvió cantando y le despertó.",
       ignored: "Te fuiste mientras te estaba hablando.",
       sawLitter: "Vio algo tirado por el suelo.",
+      sawCobwebs: "Había telarañas por todas partes.",
+      sawBrokenFloor: "Pasó horas entre tablas rotas.",
       doorLeftOpen: "Dejaron abierta la puerta de su habitación.",
       leak: "Había una gotera en su habitación.",
       leakFixedAtOnce:

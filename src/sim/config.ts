@@ -410,6 +410,12 @@ export type Config = Readonly<{
    */
   minds: Readonly<{ tiles: number; steps: number }>
   /**
+   * After how many steps each time guests look around for cobwebs and broken floorboards,
+   * from how many tiles they mind them, and once they have seen some how many times: see
+   * shabbiness.ts.
+   */
+  shabby: Readonly<{ every: number; tiles: number; looks: number }>
+  /**
    * How many steps the door of a guest's room can stand open after the last player has
    * gone from it, before it counts as left open: see leftOpen.ts.
    */
@@ -521,6 +527,10 @@ export type Config = Readonly<{
     ignored: number
     /** Something lay on a floor where they were: see minding.ts. It counts once. */
     sawLitter: number
+    /** They had cobwebs around them for hours: see shabbiness.ts. It counts once. */
+    sawCobwebs: number
+    /** The same for broken floorboards, on top of that. */
+    sawBrokenFloor: number
     /** Players left the door of their room open: see leftOpen.ts. It counts once. */
     doorLeftOpen: number
     /** A leak in their room, once for each time in `leak` that it lasted. */
@@ -861,6 +871,8 @@ export const CONFIG: Config = {
   board: { workSteps: 60 },
   // 2 seconds
   minds: { tiles: 5, steps: 40 },
+  // 4 minutes of the game, 60 times: 4 hours in all
+  shabby: { every: 50, tiles: 4, looks: 60 },
   // 8 seconds: time to turn round and shut it, also over a slow connection
   leftOpenSteps: 160,
   // 1.4 seconds
@@ -919,6 +931,8 @@ export const CONFIG: Config = {
       heardSinging: -1,
       ignored: -1,
       sawLitter: -1,
+      sawCobwebs: -1,
+      sawBrokenFloor: -1,
       doorLeftOpen: -1,
       leak: -1,
       leakFixedAtOnce: 1,

@@ -46,7 +46,7 @@ const fieldsIn = (data: unknown, path = ""): string[] => {
   )
 }
 
-/** Every field in the states as a save writes them. */
+/** Every field in the states as a save writes them. Cobwebs and floorboards are all alike. */
 const shapeOf = (states: readonly GameState[]) =>
   [
     ...new Set(
@@ -54,7 +54,9 @@ const shapeOf = (states: readonly GameState[]) =>
         const { state: saved } = JSON.parse(writeSave(state)) as {
           state: unknown
         }
-        return fieldsIn(saved)
+        return fieldsIn(saved).map((field) =>
+          field.replace(/^(webs|boards)\.[\w-]+/, "$1[]"),
+        )
       }),
     ),
   ].sort()
@@ -106,6 +108,7 @@ const numbers = () => {
     cobwebWorkSteps: cobweb.workSteps,
     boardWorkSteps: board.workSteps,
     mindsSteps: minds.steps,
+    shabbyLooks: CONFIG.shabby.looks,
     linenSize: linen.size,
     newGuests: {
       ...{ onDays: arrivals.onDays, comes: arrivals.comes },
@@ -137,9 +140,8 @@ const SHAPE = [
   "bags.big-bag-supply-closet-0.y: number",
   "bins.room-1: number",
   "bins.room-5: number",
-  "boards.board-hallway-0: string",
-  "boards.board-hallway-1.work: number",
-  "boards.board-lobby-9.work: number",
+  "boards[].work: number",
+  "boards[]: string",
   "cans.supply-closet: number",
   "cups.cup-1.by: string",
   "cups.cup-1.kind: string",
@@ -203,6 +205,8 @@ const SHAPE = [
   "guests[][12].madeUp: boolean",
   "guests[][12].moved: boolean",
   "guests[][12].mudLeft: number",
+  "guests[][12].nearBoards: number",
+  "guests[][12].nearWebs: number",
   "guests[][12].noCoffee: boolean",
   "guests[][12].notMadeUp: boolean",
   "guests[][12].outing.at: number",
@@ -210,6 +214,8 @@ const SHAPE = [
   "guests[][12].passed: boolean",
   "guests[][12].promised.at: number",
   "guests[][12].promised.fix: string",
+  "guests[][12].sawBrokenFloor: boolean",
+  "guests[][12].sawCobwebs: boolean",
   "guests[][12].sawLitter: boolean",
   "guests[][12].says.line: string",
   "guests[][12].says.since: number",
@@ -369,8 +375,8 @@ const SHAPE = [
   "towels.towel-1.room: string",
   "towels.towel-1.x: number",
   "towels.towel-1.y: number",
-  "webs.web-hallway-0.backAt: number",
-  "webs.web-hallway-1.work: number",
+  "webs[].backAt: number",
+  "webs[].work: number",
 ]
 
 it("has a new version whenever older saves may not fit any more", () => {
@@ -855,7 +861,13 @@ it("has a new version whenever older saves may not fit any more", () => {
       longWaitSteps: 2400,
       singsAgainAfter: { from: 80, to: 160 },
       hallMudAlong: { from: 10, to: 90 },
-      ...{ mindsSteps: 40, towelsOut: 6, cupsOut: 3, canHolds: 8 },
+      ...{
+        mindsSteps: 40,
+        shabbyLooks: 60,
+        towelsOut: 6,
+        cupsOut: 3,
+        canHolds: 8,
+      },
       newGuests: {
         ...{ onDays: [3], comes: { from: 13 * 60, to: 17 * 60 } },
         apart: 45,

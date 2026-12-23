@@ -3,6 +3,7 @@ import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import type { Place, World } from "@/src/sim/world"
+import { dusted } from "../dusted"
 import { at, HOUR, minutesOf } from "./saturday"
 import { atEase, awakeSince, onlyResting, outOfBed } from "./tired"
 
@@ -72,7 +73,7 @@ export const morning = ({
   )
   return at(
     {
-      ...{ ...game, guests, keys, leaks, mud: [] },
+      ...{ ...game, guests, keys, leaks, mud: [], ...dusted(world) },
       // No call comes unless a test wants one.
       phone: { ...game.phone, day: 0, calls: [] },
       players: game.players.map((player) => ({

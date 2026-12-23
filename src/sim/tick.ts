@@ -37,6 +37,7 @@ import {
 } from "./litter"
 import { stepRooms } from "./makingUp"
 import { turnMeters } from "./meters"
+import { stepShabbiness } from "./shabbiness"
 import { stepMinding } from "./minding"
 import { stepOutings } from "./outings"
 import { stepPassing } from "./passingBy"
@@ -453,7 +454,9 @@ const stepPlay = (
   const about = turnRestless(state.guests, rested, config)
   const swept = stepWebs(world, rested, worked, minutes, config)
   const boards = stepBoards(world, rested, worked, config)
-  return wakeUp({ ...rested, ...swept, boards, guests: about }, config)
+  const seen = { ...rested, ...swept, boards, guests: about }
+  const shown = { ...seen, guests: stepShabbiness(world, seen, config) }
+  return wakeUp(shown, config)
 }
 
 /**

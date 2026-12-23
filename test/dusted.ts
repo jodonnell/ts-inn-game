@@ -24,3 +24,14 @@ export const dusted = ({
     ),
   ),
 })
+
+/** The same inn with nothing run down about it, wherever it is. */
+export const wellKept = (world: World): World => ({
+  ...world,
+  rooms: Object.fromEntries(
+    Object.entries(world.rooms).map(([name, room]) => [
+      name,
+      { ...room, webs: [], boards: [] },
+    ]),
+  ),
+})

@@ -527,6 +527,15 @@ export type Guest = Readonly<{
   /** They have minded something that lay there. It is missing until they have. */
   sawLitter?: true
   /**
+   * How many times they have looked around with a cobweb near them, and with a broken
+   * floorboard: see shabbiness.ts. Each is missing until they have, and once they mind.
+   */
+  nearWebs?: number
+  nearBoards?: number
+  /** They have had enough of either. It is missing until they have, and stays. */
+  sawCobwebs?: true
+  sawBrokenFloor?: true
+  /**
    * A player has left the door of their room open: see leftOpen.ts. It is the step of
    * the last state in which somebody was by it, and `noticed` once they have found it
    * so. It is missing otherwise, and again once the door has been shut.
