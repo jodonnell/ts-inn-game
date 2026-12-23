@@ -561,7 +561,7 @@ const buildRoom = (plan: RoomPlan, config: Config): RoomMap => {
 }
 
 /** Whether two rectangles share any of their insides. */
-const isOverlapping = (one: Rect, other: Rect) =>
+export const isOverlapping = (one: Rect, other: Rect) =>
   one.x < other.x + other.width &&
   other.x < one.x + one.width &&
   one.y < other.y + other.height &&

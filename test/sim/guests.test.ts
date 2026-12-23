@@ -504,7 +504,9 @@ describe("mud from a guest", () => {
   })
 
   it("has an id of its own, with two guests and some already cleaned", () => {
-    const pat = { ...wetGus, id: "pat", room: "room-1" }
+    // Ahead by as much as a patch is wide, so that neither's lies over the other's
+    const place = { ...desk, x: desk.x - mudPatch.width }
+    const pat = { ...wetGus, id: "pat", room: "room-1", place }
     let state = gameOf([wetGus, pat])
     const ids: string[] = []
     for (let i = 0; i < 300; i += 1) {

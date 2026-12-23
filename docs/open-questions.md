@@ -835,3 +835,9 @@ The plan is `list5.md`.
 - (4) That the door was left open is one of the reasons for the stars in the report of the evening. The note as they check out
   gives none. Default: so.
 - (4) SAVE_VERSION 52 and VERSION 62. Together with "More to do", which raised them too, they are 54 and 66. Default: so.
+
+## Things (things.md)
+
+- (1) Mud whose edge only touches other mud is left: overlapping is sharing some of the floor. Default: so.
+- (1) A patch that is being mopped still counts as there until it is gone. Default: so.
+- (1) VERSION 67. Default: so.

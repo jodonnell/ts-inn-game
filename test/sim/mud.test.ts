@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
 import { isInReach } from "@/src/sim/reach"
+import { openingOf } from "@/src/sim/opening"
 import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { isStuckIn } from "@/src/sim/walking"
@@ -139,4 +140,71 @@ it("isn't left by who walks out again", () => {
     expect(rooms).toContain(LOBBY)
     expect(states.at(-1)!.mud).toEqual([])
   }
+})
+
+describe("mud on a floor that is muddy already", () => {
+  const [room] = ROOMS
+  const isAnyOnAnother = ({ mud }: Pick<GameState, "mud">) =>
+    mud.some((one, index) =>
+      mud.slice(index + 1).some((other) => isOverlapping(one, other)),
+    )
+  const toLeave = { mudLeft: mudPatches, hallMud: hallMud.along.from }
+  const placesOf = ({ mud }: GameState) => mud.map(({ x, y }) => ({ x, y }))
+  /** All that one leaves on a clean floor, the last of it in the hallway */
+  const alone = comesBackTo(room, toLeave)
+  /** The game once all of its guests are in their rooms. */
+  const allThere = (start: GameState) =>
+    until(world, start, ({ guests }) =>
+      guests.every(({ plan }) => plan !== "walk" && plan !== "comeBack"),
+    ).at(-1)!
+  const back = cleaned({
+    ...{ plan: "comeBack", place: world.wayOut!, room, wet: true },
+    ...{ sinceMud: 0, ...toLeave },
+  })
+
+  it.each([0, 1, mudPatches - 1, mudPatches])(
+    "isn't left where it would overlap patch %i, nor made up for further on",
+    (index) => {
+      // Half of it is beside where theirs would be.
+      const there = {
+        ...{ ...alone.mud[index], id: "old" },
+        x: alone.mud[index].x + CONFIG.mudPatch.width / 2,
+      }
+      const state = allThere({ ...back, mud: [there] })
+      const others = placesOf(alone).filter((_, each) => each !== index)
+      expect(placesOf(state)).toEqual([{ x: there.x, y: there.y }, ...others])
+      expect(state.guests[0]).not.toHaveProperty("mudLeft")
+      expect(state.guests[0]).not.toHaveProperty("hallMud")
+    },
+  )
+
+  it("is left right beside what is there", () => {
+    const [first] = alone.mud
+    const there = { ...first, id: "old", x: first.x + first.width }
+    const { mud } = allThere({ ...back, mud: [there] })
+    expect(mud).toHaveLength(alone.mud.length + 1)
+  })
+
+  it("is left once by two who walk side by side, in the same steps", () => {
+    const walking = cleaned({ plan: "walk", room, wet: true, ...toLeave })
+    const [one] = walking.guests
+    const both = { ...walking, guests: [one, { ...one, id: "other" }] }
+    const state = allThere(both)
+    expect(state.mud.length).toBeGreaterThan(0)
+    expect(placesOf(state)).toEqual(placesOf(allThere(walking)))
+    // Neither has what the other's mud kept them from leaving
+    const [first, other] = state.guests
+    expect(other.mudLeft).toBe(first.mudLeft)
+    expect(other.hallMud).toBe(first.hallMud)
+  })
+
+  it("isn't left over their own either, also before the game starts", () => {
+    const mudOf = (config = CONFIG) => openingOf(world, 1, config)
+    expect(isAnyOnAnother(mudOf())).toBe(false)
+    // So close that each would lie on the one before
+    const mudEvery = Math.max(CONFIG.guestSpeed, CONFIG.mudPatch.height / 2)
+    const close = mudOf({ ...CONFIG, mudEvery })
+    expect(close.mud.length).toBeGreaterThan(0)
+    expect(isAnyOnAnother(close)).toBe(false)
+  })
 })

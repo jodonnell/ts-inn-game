@@ -7,7 +7,7 @@ Every new number goes in `CONFIG`, and every chance comes from the seeded random
 Items that change what is saved or sent raise `SAVE_VERSION` and `VERSION`, with no upgrade of old saves. An item that only
 changes how the game plays raises `VERSION`. All words are in English and Spanish.
 
-- [ ] 1 **Mud doesn't stack.** No patch of mud is ever left where it would overlap one that is there already, whoever left
+- [x] 1 **Mud doesn't stack.** No patch of mud is ever left where it would overlap one that is there already, whoever left
       that one. The guest leaves nothing there, and the patch counts as left: it isn't made up for further on, so a path
       that is muddy already doesn't get worse. Where the floor is clean, all is as now.
 - [ ] 2 **More time to close a door.** A guest's door that a player leaves open counts as left open after 8 seconds instead

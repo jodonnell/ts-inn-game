@@ -49,7 +49,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   door as the carpet goes: along the desk, then up to the door.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
-  in a doorway or in a guest room.
+  in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.
 - **Guests** share one set of rules (`guests.ts`). What sets one apart is their `personality`: numbers in
   `config.ts`, which the rules ask for through `personalities.ts`. A new kind of guest is a new entry there. When they
   sleep goes by another thing, their `trait`: see below.

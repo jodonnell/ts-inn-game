@@ -3,13 +3,14 @@ import { passageTowards } from "./doors"
 import { numberIn, randomBelow } from "./random"
 import type { GameState, Guest, Mud } from "./state"
 import { stormStrengthAt } from "./storm"
-import { roomAt, type Place, type World } from "./world"
+import { isOverlapping, roomAt, type Place, type World } from "./world"
 
 /*
  * Who comes in from the rain has mud on their shoes. They leave a few patches of
  * it in the lobby, on their way in from the front door. Few of them leave one more,
  * somewhere along the hallway. There is none in guest rooms, on the street, or in
- * a doorway, and nobody leaves any on their way out.
+ * a doorway, and nobody leaves any on their way out. Nor does any lie over other
+ * mud: what would is not left at all, and not made up for further on.
  */
 
 /** A step of walking in one room: where it ended, and how far that was. */
@@ -55,6 +56,10 @@ const patchAt = (
   ...{ width: mudPatch.width, height: mudPatch.height },
   ...{ x: x + mudPatch.x, y: y + mudPatch.y, work: 0 },
 })
+
+/** The mud with one more patch, unless that would lie over any of it. */
+const withPatch = (mud: GameState["mud"], patch: Mud): GameState["mud"] =>
+  mud.some((there) => isOverlapping(there, patch)) ? mud : [...mud, patch]
 
 /** Where a step took them over the distance at which they leave their next, or null. */
 const spotInLobby = (
@@ -112,7 +117,7 @@ export const trackMud = (
         ...{ ...clean, ...inHall, sinceMud: sinceMud - config.mudEvery },
         ...(mudLeft > 1 && { mudLeft: mudLeft - 1 }),
       },
-      mud: [...mud, patchAt(spot, before, step, config)],
+      mud: withPatch(mud, patchAt(spot, before, step, config)),
     }
   }
 
@@ -122,6 +127,6 @@ export const trackMud = (
   if (alongHallway(world, walked.end, door) < hallMud) return { guest, mud }
   return {
     guest: { ...clean, ...(mudLeft !== undefined && { mudLeft }) },
-    mud: [...mud, patchAt(walked.end, before, step, config)],
+    mud: withPatch(mud, patchAt(walked.end, before, step, config)),
   }
 }
