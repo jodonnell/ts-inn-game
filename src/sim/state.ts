@@ -111,6 +111,12 @@ export type KeyHolder =
  */
 export type LeakState = "notYet" | Readonly<{ work: number }> | "fixed"
 
+/**
+ * A cobweb that is being swept, with how many steps of work it has had, or one that is
+ * gone, with when it can be back, in minutes since the game's first midnight.
+ */
+export type WebState = Readonly<{ work: number }> | Readonly<{ backAt: number }>
+
 /** Who has the key of each guest room, by the room's name. */
 export type Keys = Readonly<Record<string, KeyHolder>>
 
@@ -664,6 +670,11 @@ export type GameState = Readonly<{
    */
   linen: Readonly<Record<string, Linen>>
   fire: Fire
+  /**
+   * The cobwebs that don't simply hang there, by their ids: see cobwebs.ts. There are none
+   * at first.
+   */
+  webs: Readonly<Record<string, WebState>>
   /** The only record of who holds a key: it isn't on the player too. */
   keys: Keys
   /** Whether each door is open, by its id. One door is listed in both rooms. */
@@ -749,6 +760,7 @@ export const createGame = (
     cups: {},
     linen: {},
     fire: { fed: CONFIG.startMinute, work: 0 },
+    webs: {},
     keys: Object.fromEntries(
       Object.keys(world.guestRooms).map((room) => [room, holderOf(room)]),
     ),

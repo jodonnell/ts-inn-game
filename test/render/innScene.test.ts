@@ -185,6 +185,7 @@ const spotOf = (scene: Scene, name: string) => {
 const ROOM_PARTS = [
   ...["door hallway/room-3", "leaf"],
   ...["floor", "furniture", "walls"],
+  "cobwebs",
   // The wall it shares with the hallway, and what is on it
   ...["side hallway/room-3", "wall hallway/room-3", "walls"],
   // The frame of the door in it, which stands taller than that wall
@@ -215,6 +216,8 @@ describe("the inn's scene", () => {
       [
         ...["ann", "beams", "door hallway/lobby", "door lobby/manager-room"],
         "coffee-machine: empty",
+        // On its own walls, and on two that it shares
+        ...["cobwebs", "cobwebs", "cobwebs"],
         ...["door lobby/street", "fire", "floor", "furniture"],
         ...["gus", "halos", "hangings", "hour hand"],
         ...Object.keys(ON_RACK).map((room) => `key of ${room}`),
@@ -3231,5 +3234,29 @@ describe("the things the scene is made of", () => {
     const freed = [...parts].map((part) => vi.spyOn(part, "dispose"))
     inn.dispose()
     for (const spy of freed) expect(spy).toHaveBeenCalledOnce()
+  })
+})
+
+describe("the cobwebs of a room", () => {
+  const buildInn = builtOnce()
+
+  it("are drawn but for those that somebody swept", () => {
+    const inn = buildInn()
+    const { webs = [] } = innWorld.rooms.hallway
+    const cornersOf = (state: GameState) => {
+      inn.show(still(state), "ann")
+      const spots = new Set<string>()
+      inn.scene.traverse((each) => {
+        if (!(each instanceof Mesh) || each.name !== "cobwebs") return
+        const { array } = (each.geometry as BufferGeometry).attributes.position
+        for (let i = 0; i < array.length; i += 3)
+          spots.add([...array.slice(i, i + 3)].join())
+      })
+      return spots.size
+    }
+    const all = cornersOf(game({ ann: hall }))
+    const swept = { [webs[0].id]: { backAt: 1e6 } }
+    expect(cornersOf(game({ ann: hall }, { webs: swept }))).toBeLessThan(all)
+    expect(cornersOf(game({ ann: hall }))).toBe(all)
   })
 })

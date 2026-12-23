@@ -877,8 +877,16 @@ export const buildWorld = (plan: InnPlan, config = CONFIG): World => {
   )
   const problems = findProblems(rooms, plan, config)
   if (problems.length > 0) throw new Error(problems.join("\n"))
+  const hooksIn = (name: string) => [
+    ...Object.values(plan.guestRooms)
+      .filter(({ keySlot }) => keySlot.room === name)
+      .map(({ keySlot }) => moveBy(rooms[name])(rectToUnits(keySlot, config))),
+    ...(plan.phone?.room === name
+      ? [moveBy(rooms[name])(rectToUnits(plan.phone, config))]
+      : []),
+  ]
   const worn = mapValues(rooms, (room, name): RoomMap => {
-    const webs = websIn(name, room, config)
+    const webs = websIn(name, room, hooksIn(name), config)
     const boards = boardsIn(name, room, config)
     return {
       ...room,

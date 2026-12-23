@@ -30,6 +30,7 @@ import {
 } from "./saturday"
 import { towelsOf } from "./towelsOf"
 import { atEase, awakeSince, onlyResting, outOfBed } from "./tired"
+import { dusted } from "../dusted"
 
 /** A room with its door in the front, and one with it in the back. */
 const FRONT = "room-3"
@@ -646,7 +647,8 @@ describe("the bed of a guest who has come back to it unmade", () => {
     expect(isMade(lies, FRONT)).toBe(false)
     expect(isJob(lies)).toBe(false)
     const player = { id: "ann", place: beside }
-    expect(interactionsOf(world, lies, player, CONFIG).hold).toBeNull()
+    const tidy = { ...lies, ...dusted(world) }
+    expect(interactionsOf(world, tidy, player, CONFIG).hold).toBeNull()
     const up = until(
       world,
       withGuestIn(lies, FRONT, { busyUntil: 0 }),

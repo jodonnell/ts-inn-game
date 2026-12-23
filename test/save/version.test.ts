@@ -75,7 +75,7 @@ const numbers = () => {
   const { riseSteps, leak, phone, towel, toilet, mudPatches, hallMud, minds } =
     CONFIG
   const { tiredness, traits, purposes, hangover, singing, coffee } = CONFIG
-  const { restless, fire, arrivals, linen } = CONFIG
+  const { restless, fire, arrivals, linen, cobweb } = CONFIG
   const patience = Object.entries(personalities).map(([id, each]) => [
     id,
     each.patience,
@@ -102,6 +102,7 @@ const numbers = () => {
     cupsOut: coffee.mostOut,
     toiletWorkSteps: toilet.workSteps,
     fireWorkSteps: fire.workSteps,
+    cobwebWorkSteps: cobweb.workSteps,
     mindsSteps: minds.steps,
     linenSize: linen.size,
     newGuests: {
@@ -363,6 +364,8 @@ const SHAPE = [
   "towels.towel-1.room: string",
   "towels.towel-1.x: number",
   "towels.towel-1.y: number",
+  "webs.web-hallway-0.backAt: number",
+  "webs.web-hallway-1.work: number",
 ]
 
 it("has a new version whenever older saves may not fit any more", () => {
@@ -640,7 +643,14 @@ it("has a new version whenever older saves may not fit any more", () => {
   const linens = [held, { ...lying, is: "used" } as const].map((each) => ({
     ...{ ...known, linen: { "linen-room-1-1": each } },
   }))
+  // One cobweb is gone, and another is being swept.
+  const [gone, begun] = innWorld.rooms.hallway.webs!
+  const dusted = {
+    ...known,
+    webs: { [gone.id]: { backAt: 3 * DAY }, [begun.id]: { work: 1 } },
+  }
   const states = [
+    dusted,
     ...linens,
     ...[comesIn, atWork, ...coffees, ...rested, ...sung],
     ...[muddy, kind, angry, ...left, bothered, leaving, ...finds],
@@ -679,7 +689,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 61,
+    version: 62,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -860,6 +870,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       tapSteps: 5,
       ...{ wishLateAfter: 120, toiletWorkSteps: 80 },
       fireWorkSteps: 60,
+      cobwebWorkSteps: 30,
       unitsPerTile: 3200,
     },
     plans: [

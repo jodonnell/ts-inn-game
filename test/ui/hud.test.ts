@@ -31,6 +31,7 @@ import {
 } from "./inn"
 import { inFrontOf, inRoom } from "../places"
 import { towelsOf } from "../sim/towelsOf"
+import { dusted } from "../dusted"
 
 const hudFor = (
   current: GameState,
@@ -426,7 +427,12 @@ describe("the hints", () => {
       y: can.y + can.height / 2,
     }
     const at = (count: number, bags: GameState["bags"] = {}) =>
-      hudFor(gameWith({ ann: { place } }, { cans: { [room]: count }, bags }))
+      hudFor(
+        gameWith(
+          { ann: { place } },
+          { cans: { [room]: count }, bags, ...dusted(innWorld) },
+        ),
+      )
     const carried = { kind: "carried", by: "ann" } as const
     const bag = { "bag-a": carried }
     const marks = [{ kind: "can", id: room, area: can }]

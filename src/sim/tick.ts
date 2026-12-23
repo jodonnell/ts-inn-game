@@ -5,6 +5,7 @@ import { CONFIG, type Config } from "./config"
 import { payBill, stepCheckOuts } from "./checkingOut"
 import { minutesAt, playStepAt } from "./clock"
 import { stepCoffee } from "./coffee"
+import { stepWebs } from "./cobwebs"
 import { stepDays } from "./days"
 import { pressDoor, type DoorTap } from "./doors"
 import { disturbGuests, stepGuests } from "./guests"
@@ -449,7 +450,8 @@ const stepPlay = (
   const wanting = { ...calling, guests: stepWishes(calling, config) }
   const rested = { ...wanting, guests: turnMeters(wanting, config) }
   const about = turnRestless(state.guests, rested, config)
-  return wakeUp({ ...rested, guests: about }, config)
+  const swept = stepWebs(world, rested, worked, minutes, config)
+  return wakeUp({ ...rested, ...swept, guests: about }, config)
 }
 
 /**

@@ -302,6 +302,11 @@ const unusualKeys = (world: World, { keys, guests }: GameState) => {
   )
 }
 
+const hasWeb = ({ rooms }: World, id: string) =>
+  Object.values(rooms).some(({ webs = [] }) =>
+    webs.some((web) => web.id === id),
+  )
+
 /** The bins of this inn, each with nothing in it. */
 const noBins = ({ rooms }: World): GameState["bins"] =>
   Object.fromEntries(
@@ -365,6 +370,7 @@ export const placedByRoom = (world: World, state: GameState) => ({
     byRoom(world, lying, middleOf({ ...lying, ...sizeOf(world, id) })),
   ),
   fire: butUsual(state.fire, NOT_BEGUN),
+  webs: orNothing(state.webs),
   // Mostly there are none.
   cans: orNothing(butUsual(state.cans, emptyCans(world))),
   bags: orNothing(
@@ -527,6 +533,12 @@ export const placedInInn =
       }),
       // What a save doesn't have is put away.
       litter: { ...allPutAway(world), ...thingsInInn(state.litter) },
+      // One that this inn doesn't have any more is forgotten.
+      webs: Object.fromEntries(
+        Object.entries((state.webs ?? {}) as object).filter(([id]) =>
+          hasWeb(world, id),
+        ),
+      ),
       fire: { ...NOT_BEGUN, ...(state.fire as Partial<GameState["fire"]>) },
       cans: {
         ...emptyCans(world),

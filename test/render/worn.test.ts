@@ -3,6 +3,7 @@ import {
   Box3,
   Mesh,
   MeshLambertMaterial,
+  Vector3,
   type BufferGeometry,
   type Object3D,
 } from "three"
@@ -20,7 +21,7 @@ import {
 import { furnitureShapes } from "@/src/render/furniture"
 import { createInnScene } from "@/src/render/innScene"
 import { PATTERNS } from "@/src/render/patterns"
-import { buildRoom } from "@/src/render/room"
+import { buildRoom, showWebs } from "@/src/render/room"
 import { RUG_HEIGHT } from "@/src/render/rugs"
 import { barePatchesIn } from "@/src/render/barePatches"
 import { hangingShapes } from "@/src/render/hangings"
@@ -66,13 +67,22 @@ describe("how each part of a room is kept", () => {
     }
   })
 
-  it.each(rooms)("is drawn both ways in %s, in as many meshes", (_, room) => {
-    const [worn, good] = [WORN, GOOD].map((each) => shapesOf(build(room, each)))
-    expect(shapesOf(build(room))).toEqual(good)
-    for (const shape of [...worn.values()].flat())
-      if (!Number.isFinite(shape)) throw new Error("It has a spot nowhere")
-    expect([...worn.keys()]).toEqual([...good.keys()])
-  })
+  it.each(rooms)(
+    "is drawn both ways in %s, in as many meshes but for cobwebs",
+    (_, room) => {
+      const [worn, good] = [WORN, GOOD].map((each) =>
+        shapesOf(build(room, each)),
+      )
+      expect(shapesOf(build(room))).toEqual(good)
+      for (const shape of [...worn.values()].flat())
+        if (!Number.isFinite(shape)) throw new Error("It has a spot nowhere")
+      // Cobwebs come and go, so they are apart from the walls they hang on.
+      const lasting = [...worn.keys()].filter(
+        (name) => !name.endsWith("/cobwebs"),
+      )
+      expect(lasting).toEqual([...good.keys()])
+    },
+  )
 
   it("can be made good one part at a time", () => {
     const room = innWorld.rooms["room-1"]
@@ -83,10 +93,8 @@ describe("how each part of a room is kept", () => {
         (name) => String(worn.get(name)) !== String(mended.get(name)),
       )
       expect(changed.length, part).toBeGreaterThan(0)
-      // Cobwebs are drawn along with the walls they hang on.
-      if (part !== "cobwebs" && part !== "walls")
-        for (const name of changed)
-          expect(mended.get(name), `${part}: ${name}`).toEqual(good.get(name))
+      for (const name of changed)
+        expect(mended.get(name), `${part}: ${name}`).toEqual(good.get(name))
     }
   })
 
@@ -290,6 +298,41 @@ describe("cobwebs", () => {
       }
     },
   )
+
+  it("are gone once they are swept, and hang there again once they are back", () => {
+    const room = innWorld.rooms["room-1"]
+    const built = build(room, WORN)
+    const [swept, ...others] = room.webs!
+    const isDrawn = (web: Web) => {
+      const { min, max } = boxOf(room, web)
+      const inside = new Box3(min, max).expandByScalar(1e-4)
+      const spot = new Vector3()
+      let count = 0
+      built.traverse((each) => {
+        if (!(each instanceof Mesh) || each.name !== "cobwebs") return
+        const { position } = (each.geometry as BufferGeometry).attributes
+        const seen = new Set<string>()
+        for (let i = 0; i < position.count; i += 1) {
+          spot.fromBufferAttribute(position, i)
+          if (inside.containsPoint(spot)) seen.add(spot.toArray().join())
+        }
+        count += seen.size
+      })
+      return count > 20
+    }
+    const alone = room.webs!.filter(
+      (web) =>
+        web === swept || !boxOf(room, web).intersectsBox(boxOf(room, swept)),
+    )
+    expect(alone.length).toBeGreaterThan(1)
+    const drawn = () => alone.filter(isDrawn).map(({ id }) => id)
+    const all = alone.map(({ id }) => id)
+    expect(drawn()).toEqual(all)
+    showWebs(built, { [swept.id]: { backAt: 9 }, [others[0].id]: { work: 3 } })
+    expect(drawn()).toEqual(all.filter((id) => id !== swept.id))
+    showWebs(built, {})
+    expect(drawn()).toEqual(all)
+  })
 
   it("hang across the corner of both tall walls, with a spider", () => {
     for (const name of SHABBY) {

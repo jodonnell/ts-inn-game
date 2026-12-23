@@ -248,6 +248,10 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   a part mended is the good one, and tests build both. It is only looks, and nothing of it is in the state. Where
   cobwebs hang and which boards are loose is up to the rules: `disrepair.ts` in `src/sim/` works it out from the room as
   the world is built, so a room that moves or changes keeps some.
+- Cobwebs are swept by holding E (`cobwebs.ts` in `src/sim/`), and each is back a day or two later, once no player is in
+  its room. The state has only those that are swept or being swept. They are nearly everywhere, so sweeping is a chore
+  (`isChore` in `jobs.ts`): it comes after all other jobs, and never hides a tap. For that, `disrepair.ts` has each web
+  reached from somewhere with nothing to tap. A room draws its webs as one mesh, of which `patchwork.ts` hides some.
 - The view lowers its quality by itself where drawing is slow. With reduced motion, little moves by itself.
 - What a player has in hand goes into or onto something, which glows in their own window for as long as they hold it, or
   else the door towards it, more faintly. `whereTo.ts` in `src/sim/` says what, by the rules that a tap beside it goes by,

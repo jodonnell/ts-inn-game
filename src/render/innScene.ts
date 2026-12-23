@@ -70,7 +70,13 @@ import {
 import { openingAt } from "./opening"
 import { openLaptop, phoneInHand, screenShapes, shutLaptop } from "./ornaments"
 import type { Quality } from "./quality"
-import { buildRoom, patternAt, showDoors, standingDoors } from "./room"
+import {
+  buildRoom,
+  patternAt,
+  showDoors,
+  showWebs,
+  standingDoors,
+} from "./room"
 import { createSeeThrough, type Spot } from "./seeThrough"
 import { createSwings } from "./swinging"
 import { join } from "./shapes"
@@ -1168,6 +1174,7 @@ export const createInnScene = (
           return ownDoors.includes(id) ? "beyond" : "apart"
         }
         showDoors(rooms.get(name)!, current.doors, sideOf, openOf)
+        showWebs(rooms.get(name)!, current.webs)
       }
       seeThrough.show(
         spotsToSee(current, CHEST),

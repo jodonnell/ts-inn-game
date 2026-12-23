@@ -58,6 +58,7 @@ import type {
   Tipsy,
   Upset,
   Want,
+  WebState,
   Whereabouts,
   Wish,
   Wrong,
@@ -117,6 +118,13 @@ const recordOf =
     isRecord(data) &&
     Object.keys(data).every((key) => Object.hasOwn(fields, key)) &&
     Object.entries<Is<unknown>>(fields).every(([key, is]) => is(data[key]))
+
+/** Some of these ids, each with one of what it says. */
+const areOf =
+  <T>(ids: ReadonlySet<string>, is: Is<T>): Is<Readonly<Record<string, T>>> =>
+  (data): data is Readonly<Record<string, T>> =>
+    isRecord(data) &&
+    Object.entries(data).every(([id, each]) => ids.has(id) && is(each))
 
 const listOf =
   <T>(is: Is<T>): Is<readonly T[]> =>
@@ -743,6 +751,18 @@ export const stateOf = (
   const isLeak: Is<LeakState> = (data): data is LeakState =>
     data === "notYet" || data === "fixed" || isDripping(data)
 
+  const websOfInn = idsOf(
+    Object.values(world.rooms).flatMap(({ webs = [] }) => webs),
+  )
+  const isSwept = recordOf<Extract<WebState, { work: number }>>({
+    work: whole(1, config.cobweb.workSteps - 1),
+  })
+  const isGone = recordOf<Extract<WebState, { backAt: number }>>({
+    backAt: whole(0, MOST_DAYS * MINUTES_PER_DAY),
+  })
+  const isWeb: Is<WebState> = (data): data is WebState =>
+    isSwept(data) || isGone(data)
+
   const isPerson = recordOf<Exclude<KeyHolder, "rack">>({
     kind: keyOf({ player: 0, guest: 0 }),
     id: isId,
@@ -832,6 +852,7 @@ export const stateOf = (
       fed: whole(0, MOST_DAYS * MINUTES_PER_DAY),
       work: whole(0, config.fire.workSteps - 1),
     }),
+    webs: areOf(websOfInn, isWeb),
     keys: recordOf(
       Object.fromEntries(
         Object.keys(world.guestRooms).map((room) => [room, isHolder]),

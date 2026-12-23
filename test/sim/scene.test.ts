@@ -13,6 +13,7 @@ import {
 } from "@/src/sim/scene"
 import { createGame, type GameState } from "@/src/sim/state"
 import { frozenTick } from "./frozen"
+import { dusted } from "../dusted"
 
 const start = createGame(innWorld, {
   ...{ seed: 7, players: ["ann", "bob"], scene: true },
@@ -217,7 +218,8 @@ describe("skipping the opening scene", () => {
   })
 
   it("does nothing else, even if interact is held on into play", () => {
-    const after = run(start, 1, { ann: pressing, bob: pressing }).at(-1)!
+    const tidy = { ...start, ...dusted(innWorld) }
+    const after = run(tidy, 1, { ann: pressing, bob: pressing }).at(-1)!
     for (const player of after.players) {
       const can = interactionsOf(innWorld, after, player, CONFIG)
       // So neither does a press too many, in a hurry to skip it.
@@ -232,7 +234,7 @@ describe("skipping the opening scene", () => {
     }))
     for (const place of [desk, entrance]) {
       const state: GameState = {
-        ...start,
+        ...tidy,
         players: [{ id: "ann", place }],
         guests,
       }

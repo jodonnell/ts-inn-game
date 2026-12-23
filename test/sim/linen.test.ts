@@ -19,6 +19,7 @@ import { frozenTick } from "./frozen"
 import { Story } from "./play"
 import { fridayNight } from "./saturday"
 import { towelsOf } from "./towelsOf"
+import { dusted } from "../dusted"
 
 /*
  * The bed of a guest who has checked out: stripped, and made with clean linen. See
@@ -57,6 +58,7 @@ const inn = (
   linen: GameState["linen"] = {},
 ): GameState => ({
   ...{ ...night, linen, guests: [], phone: { ...night.phone, calls: [] } },
+  ...dusted(world),
   keys: Object.fromEntries(Object.keys(night.keys).map((id) => [id, "rack"])),
   fixtures: {
     ...night.fixtures,

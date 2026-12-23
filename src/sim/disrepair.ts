@@ -61,11 +61,19 @@ const doorsOf = ({ doors }: RoomMap, { unitsPerTile }: Config) =>
 const WEB = { end: 0.4, along: 0.5 }
 /** Along a wall there is one for about so many tiles. */
 const WEB_EACH = 5
-/** How far from its wall one can be swept, in tiles: as near as furniture lets anyone. */
-const SWEPT_FROM = [1, 1.5, 2, 2.5, 3]
+/**
+ * How far off one can be swept, in tiles: from as near as one can stand with nothing there
+ * that a tap is for, so that no web is ever in the way of a door.
+ */
+const SWEPT_FROM = [1, 1.5, 2, 2.5, 3, 3.5]
 
-/** Whether somebody can stand in a room where they reach this. */
-const canReach = (room: RoomMap, thing: Rect, config: Config) => {
+/** Whether somebody can stand in a room where they reach this, but none of those. */
+const canReach = (
+  room: RoomMap,
+  thing: Rect,
+  config: Config,
+  others: readonly Rect[] = [],
+) => {
   const step = config.unitsPerTile / 4
   const reach = config.reach
   const isOnFloor = ({ x, y }: Point) =>
@@ -86,6 +94,7 @@ const canReach = (room: RoomMap, thing: Rect, config: Config) => {
       if (
         isOnFloor(spot) &&
         isInReach(spot, thing, config) &&
+        !others.some((other) => isInReach(spot, other, config)) &&
         !isStuck(spot, room, config)
       )
         return true
@@ -97,11 +106,13 @@ const isUnderRoof = ({ kind }: Floor) => kind !== "street"
 
 /**
  * The cobwebs of a room: at both ends of the two walls at its back, and here and there
- * along them. There is none that nobody could reach, or over a door.
+ * along them. There is none over a door, or that could only be reached from beside
+ * something to tap: a door, shelves, a machine or one of `hooks`.
  */
 export const websIn = (
   name: string,
   room: RoomMap,
+  hooks: readonly Rect[],
   config: Config,
 ): readonly Web[] => {
   const { unitsPerTile: tile } = config
@@ -139,15 +150,27 @@ export const websIn = (
         : []),
     ].map((web) => ({ ...web, facing, wall }))
   })
+  const toTap: readonly Rect[] = [
+    ...[room.doors, room.fixtures, hooks].flat(),
+    ...room.furniture.filter(({ kind }) => kind === "linens" || kind === "can"),
+  ]
   return found
     .flatMap(({ kind, facing, wall, at }): Omit<Web, "id">[] => {
-      const start = { corner: at, along: at - tile / 2, end: at - tile }[kind]
-      const under = (tiles: number): Rect =>
-        facing === "south"
-          ? { x: start, y: wall, width: tile, height: tiles * tile }
-          : { x: wall, y: start, width: tiles * tile, height: tile }
+      /** The floor so many tiles out from it, and from its corner if it is in one. */
+      const under = (tiles: number): Rect => {
+        const [out, along] = [
+          tiles * tile,
+          kind === "along" ? tile : tiles * tile,
+        ]
+        const start = { corner: at, along: at - tile / 2, end: at - along }[
+          kind
+        ]
+        return facing === "south"
+          ? { x: start, y: wall, width: along, height: out }
+          : { x: wall, y: start, width: out, height: along }
+      }
       const from = SWEPT_FROM.map(under).find((each) =>
-        canReach(room, each, config),
+        canReach(room, each, config, toTap),
       )
       const spot = facing === "south" ? { x: at, y: wall } : { x: wall, y: at }
       return from ? [{ ...from, kind, on: { ...spot, facing } }] : []

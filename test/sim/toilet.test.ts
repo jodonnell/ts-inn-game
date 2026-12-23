@@ -18,6 +18,7 @@ import { askedAt } from "./heard"
 import { at, DAY, HOUR, until } from "./saturday"
 import { awakeSince, onlyResting, outOfBed } from "./tired"
 import { towelsOf } from "./towelsOf"
+import { dusted } from "../dusted"
 
 const { playerHalfSize: half } = CONFIG
 const ROOM = "room-3"
@@ -59,7 +60,7 @@ const canOf = (state: GameState, id = "ann") =>
 const inn = (places: Readonly<Record<string, Place>>): GameState => {
   const game = createGame(world, { seed: 1, players: ["ann"] })
   const state: GameState = {
-    ...{ ...game, mud: [], leaks: { [ROOM]: "fixed" } },
+    ...{ ...game, mud: [], leaks: { [ROOM]: "fixed" }, ...dusted(world) },
     phone: { ...game.phone, day: 0 },
     guests: game.guests
       .filter(({ wasHere }) => wasHere)

@@ -2,7 +2,7 @@ import { bedtimeTapOf, freeBedIn, type BedtimeTap } from "./bedtime"
 import type { Config } from "./config"
 import { hasCup, machineIn, serveTapOf, type CupTap } from "./cups"
 import { doorTapOf, farCloseTapOf, type DoorTap } from "./doors"
-import { jobsIn, type Job } from "./jobs"
+import { isChore, jobsIn, type Job } from "./jobs"
 import { keyTapAt, type KeyTap } from "./keys"
 import { greetTapOf, type GreetTap } from "./kindWords"
 import {
@@ -221,6 +221,9 @@ export const canAct = (
  * before what is in hand is put down, comes an open door a bit further off, to close
  * it, though not from behind the counter. During the opening scene interact only asks
  * to skip that: see scene.ts.
+ *
+ * There is a cobweb nearly everywhere, so sweeping comes last: only with no other job in
+ * reach, and nothing to tap but a door a bit further off, or to put down what is in hand.
  */
 export const interactionsOf = (
   world: World,
@@ -240,10 +243,18 @@ export const interactionsOf = (
     ({ id, type }) =>
       !(isAtHook && type === "fire") && !lacksSheets.includes(id),
   )
-  const hold = nearestInReach(player.place, jobs, config) ?? null
-  if (hold || (tap && tap.kind !== "putDown")) return { tap, hold }
+  const [chore, needed] = [true, false].map((isOne) =>
+    nearestInReach(
+      player.place,
+      jobs.filter((job) => isChore(job) === isOne),
+      config,
+    ),
+  )
+  if (needed) return { tap, hold: needed }
+  if (tap && tap.kind !== "putDown") return { tap, hold: null }
   // Beside the guest who talks to them, a press is to answer.
-  if (isByTheirGuest(world, state, player, config)) return { tap, hold }
+  if (isByTheirGuest(world, state, player, config)) return { tap, hold: null }
+  const hold = chore ?? null
   const greet =
     tap || player.talk ? null : greetTapOf(world, state, player.place, config)
   const close = isBehindCounter(world, player.place)
