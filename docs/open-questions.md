@@ -862,3 +862,11 @@ The plan is `list5.md`.
 - (3.2) With reduced motion the poker is held still in the embers, and no log is seen. Default: so.
 - (3.2) Whoever sees to the fire with a key, a bag or anything else in hand holds that up in their other hand meanwhile, the one further from the camera. At the left place their head hides most of it until they are done, so that the log and the poker are seen. Default: so.
 - (merge of main) VERSION 72. Beside a guest who talks to them, E answers rather than closes a door further off. Default: so.
+- (4) The big can stands in the right front corner of the supply closet, by the toiletries. There it is never in reach together with the towels or the door, so none of them ever takes E from another. Default: there.
+- (4) It holds bags only: rubbish itself still goes in a room's bin first. A big bag goes in no can again, and E beside it puts it down, or first closes an open door that is near enough. Default: so.
+- (4) The big bag takes up a tile on the floor, where a bag takes up less than half of one, but it slows nobody down, and costs a guest who sees it lie there what a bag does. It is as large with one bag in it as with eight. Default: so.
+- (4) The way for a single bag is lit to the nearer of the can and the big bin on the street, counted in doors: to the can from the hallway and the rooms, and to the street from the lobby. Once the can is full it is lit to the street. Default: so.
+- (4) The can starts empty each game, and nothing tells of a full one but how it looks and the hint, neither the report nor a guest. Default: so.
+- (4) The words are "Put the bag in the trash can", "The trash can is full" and "Take out the big bag", in Spanish with "cubo de basura", as "papelera" is a room's bin. Default: these.
+- (4) That the can is full is said in the hint, which only screen readers tell, as all hints. On screen the bags are heaped over the rim, and the door towards the street is lit instead of the can. E does nothing there then, so the bag isn't put down by mistake. Default: so.
+- (4) SAVE_VERSION 57 and VERSION 73, no upgrade. Default: so.

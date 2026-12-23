@@ -27,12 +27,14 @@ changes how the game plays raises `VERSION`. All words are in English and Spanis
       the mop's: crouched before the stove, putting logs in and stirring the embers. What they hold is drawn, and no mop is.
       Done so: a log goes in and then a poker stirs, in 3 seconds, which is how long the job takes. Two who help take turns.
       They walk round the stove to it, and the walk to a toilet is one with moving legs now too.
-- [ ] 4 **A big trash can in the supply closet.** It stands on the closet's floor, is much larger than a room's bin, and
+- [x] 4 **A big trash can in the supply closet.** It stands on the closet's floor, is much larger than a room's bin, and
       holds 8 bags. E at it with a bag in hand puts the bag in. When it is full it takes no more, and the hint says so. E at
       it with empty hands takes all of its bags out as one big bag, if there is any, and it is empty again. The big bag is
       carried, put down, picked up and minded by guests as a bag is, is drawn clearly larger, and goes in the big bin
       on the street, but not back in the can. A single bag can still go straight to the street. How full the can is can be
       seen. What is in hand makes the can glow as other places do. Getting towels from the shelves works as before.
+      Done so: that the can is full is seen by the bags heaped over its rim, and only screen readers get the words, as with
+      all hints of E. A bag is guided to the can from the hallway and the rooms, and to the street from the lobby.
 
 The user's text, word for word:
 

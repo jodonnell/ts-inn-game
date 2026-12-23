@@ -13,7 +13,7 @@ const SIZES: Partial<Record<Piece, readonly [width: number, depth: number]>> = {
   ...{ games: [1, 3], desk: [7, 1], settee: [2, 1], table: [2, 1] },
   ...{ nightstand: [0.8, 0.8], basin: [0.85, 0.65], umbrellas: [0.7, 0.7] },
   "writing-desk": [1, 2],
-  ...{ dumpster: [2, 1], linens: [3, 1], toiletries: [2, 1] },
+  ...{ can: [0.9, 0.9], dumpster: [2, 1], linens: [3, 1], toiletries: [2, 1] },
 }
 const build = (piece: Piece) => {
   const [width, depth] = SIZES[piece] ?? [1, 1]

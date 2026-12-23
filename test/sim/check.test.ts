@@ -133,6 +133,13 @@ describe("stateOf", () => {
     }
   })
 
+  it("takes a big can with anything from nothing to as much as it holds", () => {
+    for (const count of [0, CONFIG.canHolds]) {
+      const filled = { ...state, cans: { "supply-closet": count } }
+      expect(read(copy(filled))).toEqual(filled)
+    }
+  })
+
   it("takes the bottle and the tray in someone's hands", () => {
     const litter = {
       ...state.litter,
@@ -176,6 +183,8 @@ describe("stateOf", () => {
         ...inRoom("hallway", { x: 30_000, y: 25_000 }),
       },
       "bag-room-3-80": carried("ann"),
+      // And a big one, out of the can in the closet
+      "big-bag-supply-closet-80": carried("bob"),
     }
     expect(read(copy({ ...state, bags }))).toEqual({ ...state, bags })
   })
@@ -393,7 +402,8 @@ describe("stateOf", () => {
   const withThing = (at: object) => ({
     litter: { ...state.litter, "pillow-1": at },
   })
-  const withBag = (at: object) => ({ bags: { "bag-room-1-40": at } })
+  const withBag = (at: object, id = "bag-room-1-40") => ({ bags: { [id]: at } })
+  const withCan = (count: unknown) => ({ cans: { "supply-closet": count } })
   const withTowel = (at: object, id = "towel-1") => ({ towels: { [id]: at } })
   const withBin = (fill: unknown) => ({
     bins: { ...state.bins, "room-1": fill },
@@ -544,6 +554,37 @@ describe("stateOf", () => {
       "a bag taken out at step 007",
       { bags: { "bag-room-1-007": carried("ann") } },
     ],
+    [
+      "a big bag of a room with no big can",
+      withBag(carried("ann"), "big-bag-room-1-4"),
+    ],
+    [
+      "a bag of the big can that isn't a big one",
+      withBag(carried("ann"), "bag-supply-closet-4"),
+    ],
+    ["a big bag of no room", withBag(carried("ann"), "big-bag-4")],
+    [
+      "a big bag taken out now",
+      withBag(carried("ann"), "big-bag-supply-closet-90"),
+    ],
+    [
+      "a big bag taken out at half a step",
+      withBag(carried("ann"), "big-bag-supply-closet-4.5"),
+    ],
+    [
+      "a big bag taken out at step 007",
+      withBag(carried("ann"), "big-bag-supply-closet-007"),
+    ],
+    [
+      "a big bag in no room",
+      withBag({ kind: "floor", x: -9000, y: 0 }, "big-bag-supply-closet-4"),
+    ],
+    ["a big can missing", { cans: {} }],
+    ["a big can nobody knows", { cans: { ...state.cans, hallway: 0 } }],
+    ["a big can fuller than it can be", withCan(CONFIG.canHolds + 1)],
+    ["a big can with less than nothing in it", withCan(-1)],
+    ["a big can full by half", withCan(0.5)],
+    ["a big can full of nothing countable", withCan("2")],
     ["a bag without an id", { bags: { "": carried("ann") } }],
     [
       "a bag with an endless id",

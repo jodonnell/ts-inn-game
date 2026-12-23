@@ -1,7 +1,7 @@
 import { isAsleep, isOffFeet } from "@/src/sim/beds"
 import { isMudPatch } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
-import { thingOf } from "@/src/sim/litter"
+import { bagSizeOf, thingOf } from "@/src/sim/litter"
 import { isWithin } from "@/src/sim/reach"
 import type {
   FixtureState,
@@ -57,14 +57,14 @@ const withThingsPlaced = (
     ]),
   )
 
-/** Bags or towels of a size, by the room each lies in. */
+/** Bags, towels or cups, each of a size, by the room it lies in. */
 const looseByRoom = (
   world: World,
   loose: Readonly<Record<string, Loose>>,
-  size: Readonly<{ width: number; height: number }>,
+  sizeOf: (id: string) => Readonly<{ width: number; height: number }>,
 ) =>
-  withThingsPlaced(loose, (_, lying) =>
-    byRoom(world, lying, middleOf({ ...lying, ...size })),
+  withThingsPlaced(loose, (id, lying) =>
+    byRoom(world, lying, middleOf({ ...lying, ...sizeOf(id) })),
   )
 
 /** Without what is where it belongs, as most things are: that keeps codes short. */
@@ -310,6 +310,14 @@ const noBins = ({ rooms }: World): GameState["bins"] =>
     ),
   )
 
+/** The big cans of this inn, each empty. */
+const emptyCans = ({ rooms }: World): GameState["cans"] =>
+  Object.fromEntries(
+    Object.entries(rooms).flatMap(([room, { can }]) =>
+      can ? [[room, 0]] : [],
+    ),
+  )
+
 /** Every fixture of this inn, with what a save says of it. */
 const fixturesInInn = ({ rooms }: World, saved: unknown) => {
   const said = asRecord(saved)
@@ -358,9 +366,12 @@ export const placedByRoom = (world: World, state: GameState) => ({
   ),
   fire: butUsual(state.fire, NOT_BEGUN),
   // Mostly there are none.
-  bags: orNothing(looseByRoom(world, state.bags, CONFIG.bagSize)),
-  towels: orNothing(looseByRoom(world, state.towels, CONFIG.towel.size)),
-  cups: orNothing(looseByRoom(world, state.cups, CONFIG.coffee.cupSize)),
+  cans: orNothing(butUsual(state.cans, emptyCans(world))),
+  bags: orNothing(
+    looseByRoom(world, state.bags, (id) => bagSizeOf(id, CONFIG)),
+  ),
+  towels: orNothing(looseByRoom(world, state.towels, () => CONFIG.towel.size)),
+  cups: orNothing(looseByRoom(world, state.cups, () => CONFIG.coffee.cupSize)),
 })
 
 /** Where something kept by its room is in this inn. */
@@ -510,6 +521,10 @@ export const placedInInn =
       // What a save doesn't have is put away.
       litter: { ...allPutAway(world), ...thingsInInn(state.litter) },
       fire: { ...NOT_BEGUN, ...(state.fire as Partial<GameState["fire"]>) },
+      cans: {
+        ...emptyCans(world),
+        ...(state.cans !== undefined && asRecord(state.cans)),
+      },
       bags: thingsInInn(state.bags),
       towels: thingsInInn(state.towels),
       cups: thingsInInn(state.cups),

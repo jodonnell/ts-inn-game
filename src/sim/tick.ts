@@ -18,6 +18,8 @@ import { stepLeaks } from "./leaks"
 import { stepLeftOpen } from "./leftOpen"
 import {
   dumpBag,
+  emptyCan,
+  putInCan,
   tapLitter,
   takeOut,
   throwAway,
@@ -174,6 +176,7 @@ type Shared = Pick<
   | "keys"
   | "litter"
   | "bins"
+  | "cans"
   | "bags"
   | "towels"
   | "cups"
@@ -196,8 +199,8 @@ const settle = (
   stepped: readonly Stepped[],
   config: Config,
 ): Shared => {
-  const { step, keys, litter, bins, bags, towels, cups, fixtures } = state
-  const { doors, guests, phone, payments, spent } = state
+  const { step, keys, litter, bins, cans, bags, towels, cups } = state
+  const { doors, guests, phone, payments, spent, fixtures } = state
   const all = stepped.flatMap(({ player, did }) =>
     did.map((each) => ({ player, did: each })),
   )
@@ -244,7 +247,12 @@ const settle = (
           return { ...current, ...takeOut(current, did, player.id, step) }
         case "dump":
           return { ...current, bags: dumpBag(current.bags, did, player.id) }
-        // A full bin takes nothing.
+        case "putInCan":
+          return { ...current, ...putInCan(current, did, player.id, config) }
+        case "emptyCan":
+          return { ...current, ...emptyCan(current, did, player.id, step) }
+        // A full one takes nothing.
+        case "canFull":
         case "binFull":
           return current
         case "takeTowel":
@@ -276,7 +284,7 @@ const settle = (
     },
     {
       ...{ keys, litter, bins, bags, towels, doors, guests, phone, payments },
-      ...{ cups, fixtures, spent },
+      ...{ cans, cups, fixtures, spent },
       players: stepped.map(({ player }) => player),
     },
   )

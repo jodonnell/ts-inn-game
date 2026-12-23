@@ -170,7 +170,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   money. How far it is follows from `reads`, the steps until it can be closed, and a press skips to its end. Once everybody who is there is in bed and has closed it, each `tick` runs many
   steps of the night, by the same rules, until they get up at 6 AM.
 - **`GameState`** is everything that changes, for all rooms at once: players, guests, who is still to come, keys, mud, leaks, things
-  on the floor, bins, bags, payments, which doors are open. It is plain JSON, so it can be sent, saved and compared.
+  on the floor, bins, the big can, bags, payments, which doors are open. It is plain JSON, so it can be sent, saved and compared.
   Nothing derived and no words are in it.
 - **`tick(world, state, inputs, config)`** is one step, 20 a second. It returns a new state and leaves the old
   one alone. The same inputs always give the same game: no clock, no `Math.random`, only seeded numbers.
@@ -189,7 +189,9 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   pillow goes back on its bed, the towels on the rail in their bathroom, and the bottle and the tray in a room's
   bin. A bin holds a few things, and the state keeps how full each is. E at a bin with empty hands takes out its
   bag, which the state keeps from then on. A bag goes out of the front door to the big bin on the street, which
-  gets rid of it. Bags and towels from the closet are put down and picked up by the same rules (`litter.ts`).
+  gets rid of it. On the way it can wait in the big can in the supply closet, of which the state keeps how many bags are
+  in it. E there with empty hands takes them all out as one big bag, which is one of the state's bags too: only its id
+  says that it is big. Bags and towels from the closet are put down and picked up by the same rules (`litter.ts`).
   A guest who has anything lying near them for 2 seconds, in the same room, says so and is less happy, once a stay
   (`minding.ts`). What is in the street doesn't count. In their own room and its bathroom, nor do the things that belong
   there, or anything at all before they have settled in, which they complain of instead.
@@ -219,7 +221,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   If a room has changed, whoever can't stand where they were is put on its nearest spot where they can, and mud
   no longer in its room, or under furniture, is dropped. Nothing else is moved.
 - What is put away is left out of a save, which keeps save codes short: what a save doesn't have is where it belongs.
-  So are bags and towels while there are none about, shut doors, empty bins, keys with the guest of their room or on
+  So are bags and towels while there are none about, shut doors, empty bins, the big can while it is empty, keys with the guest of their room or on
   the rack, and what is as usual for guests, mud and fixtures (`USUAL_GUEST` and so on). Guests, mud and payments are
   rows of values there, without the names of their fields: a guest's (`GUEST_ROW`) has all else and the meters at its
   end, and one of mud is counted from the one before. A code stays under the 2000 characters that a chat app takes,

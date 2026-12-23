@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { spotInBed } from "@/src/sim/beds"
+import { bigBagIdOf } from "@/src/sim/litter"
 import { CONFIG } from "@/src/sim/config"
 import { quietInn as innWorld } from "../quietInn"
 import type { ChoiceId, LineId } from "@/src/sim/dialogue"
@@ -347,6 +348,28 @@ describe("the hints", () => {
     expect(hudFor(state, "bob")?.tap).not.toEqual({ kind: "dump" })
     const empty = { ...state, bags: {} }
     expect(hudFor(empty)?.tap).toBeNull()
+  })
+
+  it("offer what the big can in the closet is for, over it, and say when it is full", () => {
+    const room = "supply-closet"
+    const can = innWorld.rooms[room].can!
+    const place = {
+      x: can.x - CONFIG.playerHalfSize - 1,
+      y: can.y + can.height / 2,
+    }
+    const at = (count: number, bags: GameState["bags"] = {}) =>
+      hudFor(gameWith({ ann: { place } }, { cans: { [room]: count }, bags }))
+    const carried = { kind: "carried", by: "ann" } as const
+    const bag = { "bag-a": carried }
+    const marks = [{ kind: "can", id: room, area: can }]
+    expect(at(1, bag)).toMatchObject({ tap: { kind: "putInCan" }, marks })
+    const full = at(CONFIG.canHolds, bag)
+    expect(full).toMatchObject({ tap: { kind: "canFull" }, marks })
+    expect(at(1)).toMatchObject({ tap: { kind: "emptyCan" }, marks })
+    expect(at(0)).toMatchObject({ tap: null, marks: [] })
+    expect(at(1, { [bigBagIdOf(room, 0)]: carried })).toMatchObject({
+      ...{ tap: { kind: "putDown", thing: "bigBag" }, marks: [] },
+    })
   })
 
   it("offer a key only to the player who carries it", () => {

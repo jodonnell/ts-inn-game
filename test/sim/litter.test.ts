@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type Inputs } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
-import { dumpBag, litterIn } from "@/src/sim/litter"
+import { bigBagIdOf, dumpBag, litterIn } from "@/src/sim/litter"
 import { isInReach } from "@/src/sim/reach"
 import { isStuck } from "@/src/sim/walking"
 import { quietInn as innWorld } from "../quietInn"
@@ -659,5 +659,201 @@ describe("the big bin in the street", () => {
     const next = frozenTick(innWorld, start, pressing("ann", "bob"))
     expect(next.bins["room-1"]).toBe(0)
     expect(Object.values(next.bags)).toEqual([carriedBy("bob")])
+  })
+})
+
+describe("the big can in the supply closet", () => {
+  const [CLOSET, { can, furniture }] = Object.entries(innWorld.rooms).find(
+    ([, room]) => room.can,
+  )!
+  const { canHolds } = CONFIG
+  const linens = furniture.find(({ kind }) => kind === "linens")!
+  /** Two places in reach of it: left of it, and by its corner. */
+  const leftOf = {
+    x: can!.x - CONFIG.playerHalfSize - 1,
+    y: can!.y + can!.height / 2 - 1,
+  }
+  const byCorner = {
+    x: can!.x - CONFIG.playerHalfSize - 1,
+    y: can!.y - CONFIG.playerHalfSize / 4,
+  }
+  const both = (one: string, other: string) => ({
+    [one]: leftOf,
+    [other]: byCorner,
+  })
+  const withCan = (
+    places: Record<string, Place>,
+    count: number,
+    bags: GameState["bags"] = {},
+  ) => gameOf(places, { cans: { [CLOSET]: count }, bags })
+  const tapFor = (state: GameState, id = "ann") =>
+    interactionsOf(
+      innWorld,
+      state,
+      state.players.find((player) => player.id === id)!,
+      CONFIG,
+    ).tap
+  const next = (state: GameState, ...ids: string[]) =>
+    frozenTick(innWorld, state, pressing(...ids))
+  const orders = [
+    ["ann", "bob"],
+    ["bob", "ann"],
+  ] as const
+  const bag = { "bag-a": carriedBy("ann") }
+  const BIG = bigBagIdOf(CLOSET, 0)
+  const bigBag = { [BIG]: carriedBy("ann") }
+
+  it("is empty at first, holds 8 bags, and there is one", () => {
+    expect(begun.cans).toEqual({ [CLOSET]: 0 })
+    expect(canHolds).toBe(8)
+  })
+
+  it("takes the bag in hand with a press there, and nothing else, also as others are elsewhere", () => {
+    for (const bob of [innWorld.playerStarts[0], besideBin("room-1")])
+      for (const count of [0, canHolds - 1]) {
+        const start = withCan({ ann: leftOf, bob }, count, bag)
+        expect(tapFor(start)).toEqual({
+          ...{ kind: "putInCan", id: "bag-a", room: CLOSET },
+        })
+        expect(next(start, "ann")).toEqual({
+          ...start,
+          step: 1,
+          cans: { [CLOSET]: count + 1 },
+          bags: {},
+        })
+      }
+  })
+
+  it("takes nothing more once it is full, and says so", () => {
+    const start = withCan({ ann: leftOf }, canHolds, bag)
+    expect(tapFor(start)).toEqual({ kind: "canFull", room: CLOSET })
+    expect(next(start, "ann")).toEqual({ ...start, step: 1 })
+  })
+
+  it("gives all its bags as one big bag to empty hands, and is empty again", () => {
+    for (const count of [1, canHolds]) {
+      const start = withCan({ ann: leftOf }, count)
+      expect(tapFor(start)).toEqual({ kind: "emptyCan", room: CLOSET })
+      expect(next(start, "ann")).toEqual({
+        ...start,
+        step: 1,
+        cans: { [CLOSET]: 0 },
+        bags: bigBag,
+      })
+    }
+  })
+
+  it("is nothing to empty hands while it is empty", () => {
+    const start = withCan({ ann: leftOf }, 0)
+    expect(tapFor(start)).toBeNull()
+    expect(next(start, "ann")).toEqual({ ...start, step: 1 })
+  })
+
+  it("takes neither the big bag back, nor rubbish, nor the pillow, which are put down instead", () => {
+    const start = withCan({ ann: leftOf }, 1, bigBag)
+    expect(tapFor(start)).toEqual({
+      ...{ kind: "putDown", id: BIG, thing: "bigBag" },
+    })
+    const down = next(start, "ann")
+    expect(down.cans).toBe(start.cans)
+    expect(down.bags[BIG]).toMatchObject({ kind: "floor" })
+    for (const id of ["bottle-1", "pillow-1"]) {
+      const held = holding(withCan({ ann: leftOf }, 1), { ann: id })
+      expect(tapFor(held)?.kind).toBe("putDown")
+    }
+  })
+
+  it("has its big bag lie at one's feet as large as it is, and picked up again", () => {
+    const start = withCan({ ann: inHallway }, 0, bigBag)
+    const down = next(start, "ann")
+    const [lying] = litterIn(innWorld, down, "hallway")
+    expect(lying).toMatchObject({
+      ...{ id: BIG, kind: "bigBag", ...CONFIG.bigBagSize },
+    })
+    const middle = middleOf(lying)
+    expect(Math.abs(middle.x - inHallway.x)).toBeLessThanOrEqual(1)
+    expect(Math.abs(middle.y - inHallway.y)).toBeLessThanOrEqual(1)
+    expect(next(down, "ann").bags).toEqual(bigBag)
+    // And whoever leaves for good puts it down there too.
+    const left = frozenTick(innWorld, start, {
+      ann: { ...NO_INPUT, away: "forGood" },
+    })
+    expect(left.bags).toEqual(down.bags)
+    const { width, height } = CONFIG.bagSize
+    expect(CONFIG.bigBagSize.width).toBeGreaterThan(width)
+    expect(CONFIG.bigBagSize.height).toBeGreaterThan(height)
+  })
+
+  it("takes the first listed of two who put a bag in its last space at once", () => {
+    for (const [first, second] of orders) {
+      const bags = { "bag-a": carriedBy("ann"), "bag-b": carriedBy("bob") }
+      const start = withCan(both(first, second), canHolds - 1, bags)
+      for (const id of [first, second])
+        expect(tapFor(start, id)?.kind).toBe("putInCan")
+      const after = next(start, "ann", "bob")
+      expect(after.cans).toEqual({ [CLOSET]: canHolds })
+      expect(Object.values(after.bags)).toEqual([carriedBy(second)])
+    }
+  })
+
+  it("gives one big bag to the first listed of two who empty it at once", () => {
+    for (const [first, second] of orders) {
+      const start = withCan(both(first, second), 3)
+      const after = next(start, "ann", "bob")
+      expect(after.cans).toEqual({ [CLOSET]: 0 })
+      expect(after.bags).toEqual({ [BIG]: carriedBy(first) })
+    }
+  })
+
+  it("loses no bag as one puts one in and another empties it at once", () => {
+    for (const [first, second] of orders) {
+      const start = withCan(both(first, second), 3, bag)
+      const after = next(start, "ann", "bob")
+      // Ann's is in the big one if she was first, and else in the can.
+      expect(after.cans).toEqual({ [CLOSET]: first === "ann" ? 0 : 1 })
+      expect(after.bags).toEqual({ [BIG]: carriedBy("bob") })
+    }
+  })
+
+  it("isn't emptied twice in a step, by a third after another bag has gone in", () => {
+    const places = { bob: leftOf, ann: byCorner, cat: leftOf }
+    const after = next(withCan(places, 3, bag), "ann", "bob", "cat")
+    expect(after.cans).toEqual({ [CLOSET]: 1 })
+    expect(after.bags).toEqual({ [BIG]: carriedBy("bob") })
+  })
+
+  it("leaves the towels and the door to who stands by them, full or not", () => {
+    const { entrance } = innWorld.rooms[CLOSET].markers
+    const byTowels = {
+      x: linens.x + linens.width / 2,
+      y: linens.y + linens.height + CONFIG.playerHalfSize + 1,
+    }
+    for (const count of [0, canHolds]) {
+      expect(tapFor(withCan({ ann: byTowels }, count))).toEqual({
+        kind: "takeTowel",
+      })
+      expect(tapFor(withCan({ ann: entrance }, count))?.kind).toBe("door")
+      expect(tapFor(withCan({ ann: entrance }, count, bag))?.kind).toBe("door")
+    }
+  })
+
+  it("has its big bag go in the big bin in the street, and a single one still", () => {
+    const { dumpster } = innWorld.rooms.street
+    const below = {
+      x: dumpster!.x + dumpster!.width / 2,
+      y: dumpster!.y + dumpster!.height + CONFIG.playerHalfSize + 1,
+    }
+    for (const bags of [bag, bigBag]) {
+      // While bob empties the can, in the closet
+      const start = withCan({ ann: below, bob: leftOf }, 2, bags)
+      expect(tapFor(start)).toMatchObject({ kind: "dump" })
+      const alone = next(start, "ann")
+      expect(alone.bags).toEqual({})
+      expect(alone.cans).toBe(start.cans)
+    }
+    const start = withCan({ ann: below, bob: leftOf }, 2, bag)
+    const after = next(start, "ann", "bob")
+    expect(after.bags).toEqual({ [BIG]: carriedBy("bob") })
+    expect(after.cans).toEqual({ [CLOSET]: 0 })
   })
 })

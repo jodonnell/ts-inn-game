@@ -15,16 +15,18 @@ import {
  * Things that lay on a floor at first. They are picked up into someone's
  * hands, one at a time and a key besides, and put down at their feet or where
  * they belong: the pillow back on its bed, the towels back on their rail, and
- * rubbish in a bin. A bin's bag is taken out of it, and a towel out of the supply
+ * rubbish in a bin. A bin's bag is taken out of it, and goes in the big bin in the street, or
+ * in the big can in the supply closet, to come out with the others as one big bag. A towel out of the supply
  * closet (see towels.ts) or a cup of coffee (see cups.ts), and all are carried and put down like them.
  */
 
 /**
  * What is carried: everything that lay on a floor at first, `towels` of a room
- * among it, bags, the `towel` that is from the closet, a `cup` of coffee,
+ * among it, bags, a `bigBag` of them, the `towel` that is from the closet, a `cup` of coffee,
  * and an `emptyCup`.
  */
-export type Carried = Litter["kind"] | "bag" | "towel" | "cup" | "emptyCup"
+export type Carried =
+  Litter["kind"] | "bag" | "bigBag" | "towel" | "cup" | "emptyCup"
 
 /** Something lying on a floor now, whatever it is. */
 export type Lying = Rect & Readonly<{ id: string; kind: Carried }>
@@ -70,7 +72,17 @@ export type ThrowAwayTap = Readonly<{
 export type BinFullTap = Readonly<{ kind: "binFull"; room: string }>
 /** What a tap with empty hands does at a bin with anything in it. */
 export type TakeOutTap = Readonly<{ kind: "takeOut"; room: string }>
-/** What a tap with a bag in hand does at the big bin in the street. */
+/** What a tap with a bag in hand does at the big can of the room it is in. */
+export type PutInCanTap = Readonly<{
+  kind: "putInCan"
+  id: string
+  room: string
+}>
+/** What it does there once the can is full: nothing. */
+export type CanFullTap = Readonly<{ kind: "canFull"; room: string }>
+/** What a tap with empty hands does at a big can with any bag in it. */
+export type EmptyCanTap = Readonly<{ kind: "emptyCan"; room: string }>
+/** What a tap with a bag in hand, big or not, does at the big bin in the street. */
 export type DumpTap = Readonly<{ kind: "dump"; id: string }>
 export type LitterTap =
   | PickUpTap
@@ -80,6 +92,9 @@ export type LitterTap =
   | ThrowAwayTap
   | BinFullTap
   | TakeOutTap
+  | PutInCanTap
+  | CanFullTap
+  | EmptyCanTap
   | DumpTap
 
 /** Where all that can be carried is. */
@@ -91,6 +106,21 @@ const isTowel = ({ towels }: Pick<GameState, "towels">, id: string) =>
   Object.hasOwn(towels, id)
 const isCup = ({ cups }: Pick<GameState, "cups">, id: string) =>
   Object.hasOwn(cups, id)
+
+/**
+ * The id of the big bag with all that was in the big can of a room, from the step it
+ * was taken out in. It is kept among the bags, and only its id tells it from them.
+ */
+export const bigBagIdOf = (room: string, step: number) =>
+  `big-bag-${room}-${step}`
+const isBigBag = (id: string) => id.startsWith("big-bag-")
+
+/** What a bag is, by its id. */
+export const bagKindOf = (id: string) => (isBigBag(id) ? "bigBag" : "bag")
+
+/** How wide and deep a bag is, by its id. */
+export const bagSizeOf = (id: string, { bagSize, bigBagSize }: Config) =>
+  isBigBag(id) ? bigBagSize : bagSize
 
 const cupKindOf = (id: string) => (isUsedCup(id) ? "emptyCup" : "cup")
 
@@ -130,35 +160,37 @@ export const litterIn = (
   world: World,
   { litter, bags, towels, cups }: Litters,
   room: string,
-  { bagSize, towel, coffee }: Config = CONFIG,
+  config: Config = CONFIG,
 ): Lying[] => {
   const things = thingsOf(world).flatMap(({ thing }): Lying[] => {
     const at = litter[thing.id]
     return at.kind === "floor" ? [{ ...thing, x: at.x, y: at.y }] : []
   })
   const lyingOf = (
-    kind: "bag" | "towel" | ((id: string) => "cup" | "emptyCup"),
+    kindOf: (id: string) => Carried,
     all: Readonly<Record<string, Loose>>,
-    size: Readonly<{ width: number; height: number }>,
+    sizeOf: (id: string) => Readonly<{ width: number; height: number }>,
   ) =>
     Object.entries(all).flatMap(([id, at]): Lying[] =>
       at.kind === "floor"
         ? [
             {
-              id,
-              kind: typeof kind === "string" ? kind : kind(id),
-              x: at.x,
-              y: at.y,
-              ...size,
+              ...{ id, kind: kindOf(id) },
+              ...{ x: at.x, y: at.y },
+              ...{ width: sizeOf(id).width, height: sizeOf(id).height },
             },
           ]
         : [],
     )
   return [
     ...things,
-    ...lyingOf("bag", bags, bagSize),
-    ...lyingOf("towel", towels, towel.size),
-    ...lyingOf(cupKindOf, cups, coffee.cupSize),
+    ...lyingOf(bagKindOf, bags, (id) => bagSizeOf(id, config)),
+    ...lyingOf(
+      () => "towel",
+      towels,
+      () => config.towel.size,
+    ),
+    ...lyingOf(cupKindOf, cups, () => config.coffee.cupSize),
   ].filter((lying) => roomAt(world, middleOf(lying)) === room)
 }
 
@@ -195,7 +227,7 @@ export const kindOf = (
   things: Pick<GameState, "bags" | "towels" | "cups">,
   id: string,
 ): Carried => {
-  if (isBag(things, id)) return "bag"
+  if (isBag(things, id)) return bagKindOf(id)
   if (isCup(things, id)) return cupKindOf(id)
   return isTowel(things, id) ? "towel" : thingOf(world, id).thing.kind
 }
@@ -216,24 +248,41 @@ export const putDownTapOf = (
 
 /** What a tap with something in hand does at a place that is for it. */
 export type PlaceTap =
-  PutBackTap | HangBackTap | ThrowAwayTap | BinFullTap | DumpTap
+  | PutBackTap
+  | HangBackTap
+  | ThrowAwayTap
+  | BinFullTap
+  | PutInCanTap
+  | CanFullTap
+  | DumpTap
 
 /**
  * The places of a room that are for what somebody has in hand, each with what a
  * tap beside it does: a bed of its own room for the pillow, the rail of their
  * room's bathroom for the towels, any bin for rubbish, though a full one takes
- * nothing, and the big bin, which never fills, for a bag.
+ * nothing, and the big bin, which never fills, for a bag. A big can is for a bag too, but
+ * for no big one.
  */
 export const placesFor = (
   world: World,
-  { bins, bags }: Pick<GameState, "bins" | "bags">,
+  { bins, cans, bags }: Pick<GameState, "bins" | "cans" | "bags">,
   id: string,
   room: string,
-  { binHolds }: Config,
+  { binHolds, canHolds }: Config,
 ): (Rect & Readonly<{ tap: PlaceTap }>)[] => {
-  const { bin, dumpster, rail, fixtures } = world.rooms[room]
-  if (isBag({ bags }, id))
-    return dumpster ? [{ ...dumpster, tap: { kind: "dump", id } }] : []
+  const { bin, dumpster, can, rail, fixtures } = world.rooms[room]
+  if (isBag({ bags }, id)) {
+    const tap: PlaceTap =
+      cans[room] < canHolds
+        ? { kind: "putInCan", id, room }
+        : { kind: "canFull", room }
+    return [
+      ...(dumpster
+        ? [{ ...dumpster, tap: { kind: "dump", id } as const }]
+        : []),
+      ...(can && !isBigBag(id) ? [{ ...can, tap }] : []),
+    ]
+  }
   const found = thingsIn(world).get(id)
   if (!found) return []
   const { kind } = found.thing
@@ -319,12 +368,59 @@ export const takeOut = (
 }
 
 /**
- * The bags after a player throws one in the big bin: without it, if they still
- * carry it. So a bag is thrown away only once.
+ * What a tap with empty hands would do at the big can of a room, if there is one with
+ * any bag in it.
  */
-export const dumpBag = (
+export const canToEmptyIn = (
+  world: World,
+  { cans }: Pick<GameState, "cans">,
+  room: string,
+): (Rect & Readonly<{ tap: EmptyCanTap }>)[] => {
+  const { can } = world.rooms[room]
+  return can && cans[room] > 0
+    ? [{ ...can, tap: { kind: "emptyCan", room } }]
+    : []
+}
+
+/**
+ * The big cans and the bags after a player puts one in. It changes nothing if someone
+ * whose tap was settled before it has filled the can: the bag stays in their hands.
+ */
+export const putInCan = (
+  { cans, bags }: Pick<GameState, "cans" | "bags">,
+  { id, room }: PutInCanTap,
+  playerId: string,
+  { canHolds }: Config,
+): Pick<GameState, "cans" | "bags"> => {
+  if (cans[room] >= canHolds) return { cans, bags }
+  const without = withoutBag(bags, id, playerId)
+  if (without === bags) return { cans, bags }
+  return { cans: { ...cans, [room]: cans[room] + 1 }, bags: without }
+}
+
+/**
+ * The same after a player takes all of them out in this step, as one. It changes
+ * nothing if someone settled before them has, also if a bag has gone in since: two
+ * big bags of one step would have the same id.
+ */
+export const emptyCan = (
+  { cans, bags }: Pick<GameState, "cans" | "bags">,
+  { room }: EmptyCanTap,
+  playerId: string,
+  step: number,
+): Pick<GameState, "cans" | "bags"> => {
+  const id = bigBagIdOf(room, step)
+  if (cans[room] === 0 || Object.hasOwn(bags, id)) return { cans, bags }
+  return {
+    cans: { ...cans, [room]: 0 },
+    bags: { ...bags, [id]: { kind: "carried", by: playerId } },
+  }
+}
+
+/** The bags without this one, if this player still carries it. */
+const withoutBag = (
   bags: GameState["bags"],
-  { id }: DumpTap,
+  id: string,
   playerId: string,
 ): GameState["bags"] => {
   const at = Object.hasOwn(bags, id) ? bags[id] : undefined
@@ -334,16 +430,21 @@ export const dumpBag = (
   )
 }
 
+/**
+ * The bags after a player throws one in the big bin: without it, if they still
+ * carry it. So a bag is thrown away only once.
+ */
+export const dumpBag = (
+  bags: GameState["bags"],
+  { id }: DumpTap,
+  playerId: string,
+): GameState["bags"] => withoutBag(bags, id, playerId)
+
 /** How wide and deep something that can be carried is. */
-const sizeOf = (
-  world: World,
-  things: Litters,
-  id: string,
-  { bagSize, towel, coffee }: Config,
-) => {
-  if (isBag(things, id)) return bagSize
-  if (isCup(things, id)) return coffee.cupSize
-  return isTowel(things, id) ? towel.size : thingOf(world, id).thing
+const sizeOf = (world: World, things: Litters, id: string, config: Config) => {
+  if (isBag(things, id)) return bagSizeOf(id, config)
+  if (isCup(things, id)) return config.coffee.cupSize
+  return isTowel(things, id) ? config.towel.size : thingOf(world, id).thing
 }
 
 /** Something lying with its middle at these feet, or as near as whole units go. */

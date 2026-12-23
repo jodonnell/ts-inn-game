@@ -670,13 +670,16 @@ const supplyCloset: RoomPlan = {
     { ...box(1, 1, 3, 1), kind: "linens" },
     { ...box(8, 1, 2, 1), kind: "toiletries" },
   ],
+  // In the corner by the toiletries, where it is out of reach of who takes a towel
+  // or uses the door
+  can: box(9.05, 3.05, 0.9, 0.9),
   floors: [{ ...box(1, 1, 9, 3), kind: "hallway" }],
   // The hallway is behind it, and the lobby beside it.
   windows: [],
   lamps: [{ x: 1, y: 1.8, facing: "east", kind: "wall" }],
   scenery: {
-    // Along the shelves
-    rugs: [{ ...box(1.6, 2.3, 7.8, 0.9), kind: "runner" }],
+    // Along the shelves, up to the can
+    rugs: [{ ...box(1.6, 2.3, 7.1, 0.9), kind: "runner" }],
     standing: [],
     hanging: [
       { x: 1, y: 3, facing: "east", width: 1.4, kind: "shelf" },

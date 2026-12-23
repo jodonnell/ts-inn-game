@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import { isInBed } from "@/src/sim/beds"
 import { CONFIG } from "@/src/sim/config"
 import { interactionsOf, type TapTarget } from "@/src/sim/interaction"
+import { bigBagIdOf } from "@/src/sim/litter"
 import { isInReach } from "@/src/sim/reach"
 import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
@@ -80,6 +81,7 @@ const HELD: Readonly<Record<string, Partial<GameState>>> = {
     ]),
   ),
   bag: { bags: { "bag-1": inHand } },
+  "big bag": { bags: { [bigBagIdOf(CLOSET, 0)]: inHand } },
   "towel nobody wants": { towels: towelsOf("ann") },
   "towel that is wanted in bed": {
     ...{ towels: towelsOf("ann"), guests: [wantingIn(WANTS_IN)] },
@@ -99,8 +101,9 @@ type Container = Goal & Readonly<{ room: string; area: Rect }>
 /** All that anything could go into or onto, in every room. */
 const containersOf = ({ guests }: GameState): Container[] => [
   ...rooms.flatMap((room): Container[] => {
-    const { bin, dumpster, rail, furniture, fixtures } = world.rooms[room]
+    const { bin, dumpster, can, rail, furniture, fixtures } = world.rooms[room]
     return [
+      ...(can ? [{ kind: "can", id: room, room, area: can } as const] : []),
       ...(bin ? [{ kind: "bin", id: room, room, area: bin } as const] : []),
       ...(dumpster
         ? [{ kind: "dumpster", id: room, room, area: dumpster } as const]
@@ -130,6 +133,8 @@ const putsIn = (tap: TapTarget | null, { kind, id, room }: Container) => {
       return kind === "bin" && tap.room === id
     case "dump":
       return kind === "dumpster"
+    case "putInCan":
+      return kind === "can" && tap.room === id
     case "hangBack":
       return kind === "rail" && tap.room === id
     case "returnTowel":
@@ -214,6 +219,15 @@ describe("where what a player holds goes", () => {
     expect(withIn(CONFIG.binHolds)).toEqual([])
   })
 
+  it("is no can that is full, from when it fills up", () => {
+    const withIn = (count: number) =>
+      goalsOf(
+        gameOf(inMiddleOf(CLOSET), { ...HELD.bag, cans: { [CLOSET]: count } }),
+      ).goals
+    expect(withIn(CONFIG.canHolds - 1)).toEqual([{ kind: "can", id: CLOSET }])
+    expect(withIn(CONFIG.canHolds)).toEqual([])
+  })
+
   it("is only what is in view: one's own room and what open doors join to it", () => {
     const [room] = withBin
     const door = world.rooms[hallway].doors.find(({ to }) => to.room === room)!
@@ -259,14 +273,29 @@ describe("the door towards where it goes", () => {
   const between = (from: string, to: string) =>
     world.rooms[from].doors.find((door) => door.to.room === to)!.id
   const bag = HELD.bag
+  const fullCan = { cans: { [CLOSET]: CONFIG.canHolds } }
+
+  it("is towards the nearer of the can and the big bin for a bag, and never the can for a big one", () => {
+    const [room] = withBin
+    const lobby = roomAt(world, world.desk)
+    expect(doorOf(room, bag)).toBe(between(room, hallway))
+    expect(doorOf(hallway, bag)).toBe(between(hallway, CLOSET))
+    expect(doorOf(lobby, bag)).toBe(between(lobby, street))
+    for (const at of [CLOSET, street]) expect(doorOf(at, bag)).toBeNull()
+    for (const held of [{ ...bag, ...fullCan }, HELD["big bag"]]) {
+      expect(doorOf(hallway, held)).toBe(between(hallway, lobby))
+      expect(doorOf(CLOSET, held)).toBe(between(CLOSET, hallway))
+    }
+  })
 
   it("is the first on the way there, and none once one is there", () => {
     const [room] = withBin
     const lobby = roomAt(world, world.desk)
-    expect(doorOf(room, bag)).toBe(between(room, hallway))
-    expect(doorOf(hallway, bag)).toBe(between(hallway, lobby))
-    expect(doorOf(lobby, bag)).toBe(between(lobby, street))
-    expect(doorOf(street, bag)).toBeNull()
+    const big = HELD["big bag"]
+    expect(doorOf(room, big)).toBe(between(room, hallway))
+    expect(doorOf(hallway, big)).toBe(between(hallway, lobby))
+    expect(doorOf(lobby, big)).toBe(between(lobby, street))
+    expect(doorOf(street, big)).toBeNull()
     expect(doorOf(room, {})).toBeNull()
   })
 

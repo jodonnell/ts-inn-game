@@ -72,6 +72,8 @@ export type Furniture = Rect &
       | "bin"
       // The big bin in the street, where bags go
       | "dumpster"
+      // The big trash can that bags are gathered in, in the supply closet
+      | "can"
       // Where a guest room's towels hang, in its bathroom
       | "rail"
       // Open shelves in the supply closet, stacked with towels, sheets and
@@ -259,6 +261,11 @@ export type RoomPlan = Readonly<{
    */
   dumpster?: Rect
   /**
+   * A big trash can for the bags of many bins, which come out of it as one. It is
+   * listed among the furniture too.
+   */
+  can?: Rect
+  /**
    * A towel rail, which stands on the floor, for the towels of the guest room
    * whose bathroom this is. It is listed among the furniture too.
    */
@@ -354,6 +361,7 @@ export type RoomMap = Rect &
     litter: readonly Litter[]
     bin?: Bin
     dumpster?: Rect
+    can?: Rect
     rail?: Rect
   }>
 
@@ -520,6 +528,7 @@ const buildRoom = (plan: RoomPlan, config: Config): RoomMap => {
     move({ ...thing, ...pointToUnits(thing, config) })
   const bin = plan.bin && rect(plan.bin)
   const dumpster = plan.dumpster && rect(plan.dumpster)
+  const can = plan.can && rect(plan.can)
   const rail = plan.rail && rect(plan.rail)
   const lying = (thing: Litter): Litter => ({
     ...rect(thing),
@@ -541,6 +550,7 @@ const buildRoom = (plan: RoomPlan, config: Config): RoomMap => {
           ]
         : []),
       ...(dumpster ? [{ ...dumpster, kind: "dumpster" as const }] : []),
+      ...(can ? [{ ...can, kind: "can" as const }] : []),
       ...(rail ? [{ ...rail, kind: "rail" as const }] : []),
     ],
     floors: plan.floors.map(rect),
@@ -559,6 +569,7 @@ const buildRoom = (plan: RoomPlan, config: Config): RoomMap => {
     litter: (plan.litter ?? []).map(lying),
     ...(bin && { bin }),
     ...(dumpster && { dumpster }),
+    ...(can && { can }),
     ...(rail && { rail }),
   }
 }
@@ -660,7 +671,7 @@ const findProblems = (
     )
     // Its bins are checked as such, below.
     room.furniture.forEach((piece, index) => {
-      if (!["bin", "dumpster", "rail"].includes(piece.kind)) {
+      if (!["bin", "dumpster", "can", "rail"].includes(piece.kind)) {
         checkSize(`${roomName}, furniture ${index + 1}`, piece)
       }
     })
@@ -706,6 +717,10 @@ const findProblems = (
     if (room.dumpster) {
       const name = `${roomName}, big bin`
       if (checkSize(name, room.dumpster)) checkInside(name, room.dumpster)
+    }
+    if (room.can) {
+      const name = `${roomName}, can for bags`
+      if (checkSize(name, room.can)) checkInside(name, room.can)
     }
     if (room.rail) {
       const name = `${roomName}, towel rail`

@@ -626,8 +626,13 @@ export type GameState = Readonly<{
    */
   bins: Readonly<Record<string, number>>
   /**
-   * Every bag taken out of a bin, by its id: see `bagIdOf` in litter.ts. There
-   * are none at first.
+   * How many bags are in the big can of each room that has one, by the room's name:
+   * from none, as at first, to `canHolds`.
+   */
+  cans: Readonly<Record<string, number>>
+  /**
+   * Every bag taken out of a bin, and every big one out of a can, by its id: see
+   * `bagIdOf` and `bigBagIdOf` in litter.ts. There are none at first.
    */
   bags: Readonly<Record<string, Loose>>
   /**
@@ -715,6 +720,11 @@ export const createGame = (
     bins: Object.fromEntries(
       Object.entries(world.rooms).flatMap(([name, { bin }]) =>
         bin ? [[name, bin.startsWith]] : [],
+      ),
+    ),
+    cans: Object.fromEntries(
+      Object.entries(world.rooms).flatMap(([name, { can }]) =>
+        can ? [[name, 0]] : [],
       ),
     ),
     bags: {},

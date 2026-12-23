@@ -14,11 +14,13 @@ import {
 import { tick } from "@/src/sim/tick"
 import { isStuck, isStuckIn } from "@/src/sim/walking"
 import {
+  isOverlapping,
   middleOf,
   roomAt,
   type Door,
   type Litter,
   type OnWall,
+  type Place,
   type Point,
   type Rect,
   type RoomMap,
@@ -709,6 +711,58 @@ describe("the supply closet", () => {
       expect(isInReach(inFront, piece, CONFIG), piece.kind).toBe(true)
     }
     expect(roomAt(innWorld, { x, y })).toBe("supply-closet")
+  })
+
+  /** Every place on its floor that one can walk to from its door. */
+  const placesIn = (step = TILE / 8) => {
+    const seen = new Map<string, Place>()
+    const next: Place[] = [closet.markers.entrance]
+    for (let at = next.pop(); at; at = next.pop()) {
+      const { x, y } = at
+      if (seen.has(`${x}, ${y}`) || isStuck(at, closet, CONFIG)) continue
+      seen.set(`${x}, ${y}`, at)
+      next.push({ x: x + step, y }, { x: x - step, y })
+      next.push({ x, y: y + step }, { x, y: y - step })
+    }
+    return [...seen.values()]
+  }
+
+  it("has the only can for bags, on its floor", () => {
+    const all = Object.entries(innWorld.rooms).flatMap(([map, { can }]) =>
+      can ? [map] : [],
+    )
+    expect(all).toEqual(["supply-closet"])
+    const can = closet.can!
+    expect(closet.furniture).toContainEqual({ ...can, kind: "can" })
+    const { x, y, width, height } = can
+    for (const at of [can, { x: x + width, y: y + height }])
+      expect(closet.floors.some((floor) => isWithin(at, floor))).toBe(true)
+    const others = closet.furniture.filter(({ kind }) => kind !== "can")
+    for (const other of [...others, ...closet.scenery.rugs])
+      expect(isOverlapping(can, other), JSON.stringify(other)).toBe(false)
+  })
+
+  it("has the can where one walks up to it, never in reach together with a shelf of towels or the door", () => {
+    const places = placesIn()
+    const can = closet.can!
+    const linens = closet.furniture.find(({ kind }) => kind === "linens")!
+    const byCan = places.filter((at) => isInReach(at, can, CONFIG))
+    // From where they walk straight up to it, and more
+    expect(byCan.length).toBeGreaterThan(10)
+    for (const thing of [linens, closet.doors[0]]) {
+      expect(places.some((at) => isInReach(at, thing, CONFIG))).toBe(true)
+      expect(byCan.filter((at) => isInReach(at, thing, CONFIG))).toEqual([])
+    }
+    // It is in the way of none of the shelves.
+    for (const { x, y, width, height } of closet.furniture.filter(
+      ({ kind }) => kind !== "can",
+    )) {
+      const line = y + height + CONFIG.playerHalfSize
+      const before = places.filter(
+        (at) => at.x >= x && at.x <= x + width && at.y - line < TILE / 4,
+      )
+      expect(before).not.toEqual([])
+    }
   })
 })
 
@@ -1606,6 +1660,14 @@ describe("a new game's guest rooms", () => {
 })
 
 describe("the inn's layout", () => {
+  /** The whole tiles that something stands on, also where it covers only part of one. */
+  const onTiles = ({ x, y, width, height }: Rect): Rect => {
+    const [left, top] = [x, y].map((from) => Math.floor(from / TILE) * TILE)
+    const [right, bottom] = [x + width, y + height].map(
+      (to) => Math.ceil(to / TILE) * TILE,
+    )
+    return { x: left, y: top, width: right - left, height: bottom - top }
+  }
   /** Every tile the walls cover. They must all lie on whole tiles. */
   const tilesOf = (walls: readonly Rect[]) => {
     const tiles = new Set<string>()
@@ -1780,7 +1842,8 @@ describe("the inn's layout", () => {
       const floor = new Set(tilesOf(floors))
       const isFloor = (tile: string) => floor.has(tile)
       expect(tilesOf(walls).filter(isFloor)).toEqual([])
-      expect(tilesOf([...furniture, ...fixtures]).every(isFloor)).toBe(true)
+      const standing = [...furniture, ...fixtures].map(onTiles)
+      expect(tilesOf(standing).every(isFloor)).toBe(true)
       expect(tilesOf(floors)).toHaveLength(
         floors.reduce(
           (sum, each) => sum + (each.width * each.height) / 3200 ** 2,

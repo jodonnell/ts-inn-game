@@ -43,6 +43,7 @@ describe("createGame", () => {
         "room-2": innWorld.rooms["room-2"].bin!.startsWith,
         "room-4": innWorld.rooms["room-4"].bin!.startsWith,
       },
+      cans: { "supply-closet": 0 },
       // None has been taken out of a bin yet.
       bags: {},
       towels: {},

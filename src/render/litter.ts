@@ -230,11 +230,8 @@ export const foldedTowel = () => {
 /** The dark green of a bin bag, light enough to be seen at night. */
 const BAG = 0x34503e
 
-/**
- * A bag of rubbish taken out of a bin: a plump, shiny sack, tied at the top,
- * that fills its place and stands lower than a bin.
- */
-export const bagShape = (area: Area) => {
+/** A plump, shiny sack, tied at the top, this high and with a knot of this size. */
+const sack = (area: Area, height: number, knot: number) => {
   const { x, z } = middleOf(area)
   const radius = (area.width / 2) * 0.96
   const squash = area.depth / area.width
@@ -249,7 +246,6 @@ export const bagShape = (area: Area) => {
     [0.24, 0.94],
     [0.1, 1],
   ]
-  const height = 0.3
   const body = glazed(
     spindle(
       ORIGIN,
@@ -262,16 +258,25 @@ export const bagShape = (area: Area) => {
   const ear = (lean: number) =>
     ball(ORIGIN, 0, 0.035, BAG, 1.4)
       .rotateZ(lean)
-      .translate(-0.05 * Math.sign(lean), height + 0.06, 0)
-  const knot = [
-    ball(ORIGIN, height + 0.025, 0.04, BAG, 0.9),
-    ear(0.5),
-    ear(-0.5),
-  ].map(glazed)
-  return join([body, ...knot])
+      .translate(-0.05 * Math.sign(lean), 0.06, 0)
+  const top = [ball(ORIGIN, 0.025, 0.04, BAG, 0.9), ear(0.5), ear(-0.5)].map(
+    (shape) => glazed(shape.scale(knot, knot, knot).translate(0, height, 0)),
+  )
+  return join([body, ...top])
     .rotateY(0.2)
-    .translate(x, RUG_HEIGHT + 0.002, z)
+    .translate(x, 0, z)
 }
+
+/**
+ * A bag of rubbish taken out of a bin, that fills its place and stands lower than
+ * a bin.
+ */
+export const bagShape = (area: Area) =>
+  sack(area, 0.3, 1).translate(0, RUG_HEIGHT + 0.002, 0)
+
+/** The big one, with all the bags of the big can in it. */
+export const bigBagShape = (area: Area) =>
+  sack(area, 0.52, 1.4).translate(0, RUG_HEIGHT + 0.002, 0)
 
 /*
  * A guest room's bin: a small tin can, open at the top, so that one sees how
@@ -361,6 +366,122 @@ export const rubbishIn = (area: Area, count: number, holds: number) => {
       const middle = level + 0.03 + radius * (index === 0 ? 1 : 0.6)
       return ball(at, middle, radius, PAPER[index % PAPER.length], 0.8)
     }),
+  ])
+}
+
+/*
+ * The big can in the supply closet: a galvanised one with ribs round it, open at the
+ * top, for one to see the bags in it.
+ */
+
+/** How high its rim is, in tiles. */
+export const CAN_RIM = 0.8
+/** How far its rim reaches out from its middle. */
+export const CAN_TOP = 0.428
+const CAN = { foot: 0.33, top: CAN_TOP - 0.018, floor: 0.06, wall: 0.014 }
+const ZINC = 0xa9b4b8
+
+/** How far its side reaches out at this height. */
+const canAt = (height: number) =>
+  CAN.foot + ((CAN.top - CAN.foot) * height) / CAN_RIM
+
+export const bagCan = (area: Area) => {
+  const spot = middleOf(area)
+  const steel = (shape: BufferGeometry) => cover(shape, "plain", 0.7)
+  const rib = (height: number) =>
+    steel(
+      spindle(
+        spot,
+        [
+          [canAt(height - 0.02), height - 0.02],
+          [canAt(height) + 0.016, height],
+          [canAt(height + 0.02), height + 0.02],
+        ],
+        ZINC,
+        28,
+      ),
+    )
+  /** A handle on its side, this way round it. */
+  const handle = (turn: number) => {
+    const out = canAt(0.6)
+    const across = 0.09
+    return steel(
+      rod(
+        [
+          [out - 0.01, 0.6, -across],
+          [out + 0.03, 0.58, -across],
+          [out + 0.03, 0.58, across],
+          [out - 0.01, 0.6, across],
+        ],
+        ...([0.014, 0x7d888c, 8] as const),
+      )
+        .rotateY(turn)
+        .translate(spot.x, 0, spot.z),
+    )
+  }
+  return [
+    steel(
+      spindle(
+        spot,
+        [
+          [0, 0],
+          [CAN.foot, 0],
+          [CAN.top, CAN_RIM - 0.02],
+          // Its rolled rim
+          [CAN_TOP, CAN_RIM - 0.02],
+          [CAN_TOP, CAN_RIM],
+          [CAN.top - CAN.wall, CAN_RIM],
+          [CAN.foot - CAN.wall, CAN.floor],
+          [0, CAN.floor],
+        ],
+        ZINC,
+        28,
+      ),
+    ),
+    ...[0.1, 0.3, 0.5].map(rib),
+    // To the right and to the left, as the camera sees it
+    ...[Math.PI / 4, (5 * Math.PI) / 4].map(handle),
+  ]
+}
+
+/**
+ * The bags in the big can with this many in it, out of all it holds: higher the more
+ * there are, from where the camera sees the first of them, to a heap over the rim.
+ */
+export const bagsIn = (area: Area, count: number, holds: number) => {
+  const spot = middleOf(area)
+  const [low, high] = [CAN_RIM - 0.3, CAN_RIM - 0.04]
+  const level = low + ((high - low) * (count - 1)) / (holds - 1)
+  const reach = canAt(level) - CAN.wall - 0.005
+  /** Each with its knot up, beside the others or on top of them. */
+  const lying = (out: number, turn: number, bottom: number, size: number) => {
+    const at = {
+      x: spot.x + out * Math.cos(turn) - size / 2,
+      z: spot.z + out * Math.sin(turn) - size / 2,
+    }
+    return sack(
+      { ...at, width: size, depth: size },
+      0.55 * size,
+      0.8,
+    ).translate(0, bottom, 0)
+  }
+  // The first at the back, where the near side of the can hides nothing
+  const around = [3.9, 2.4, 5.4, 0.7].slice(0, Math.min(count, 4))
+  return join([
+    // The dark of the sacks below, down in the can
+    spindle(
+      spot,
+      [
+        [reach, level],
+        [0, level + 0.02],
+      ],
+      0x26392d,
+      20,
+    ),
+    ...around.map((turn, i) =>
+      lying(reach - 0.2, turn, level - 0.03 + 0.012 * i, 0.38),
+    ),
+    ...(count > holds / 2 ? [lying(0.02, 1, level + 0.1, 0.42)] : []),
   ])
 }
 

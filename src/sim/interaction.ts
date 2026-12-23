@@ -6,6 +6,7 @@ import { jobsIn, type Job } from "./jobs"
 import { keyTapAt, type KeyTap } from "./keys"
 import { greetTapOf, type GreetTap } from "./kindWords"
 import {
+  canToEmptyIn,
   carriedBy,
   litterIn,
   placesFor,
@@ -107,12 +108,12 @@ const isByTheirGuest = (
  * after one press, so they never hide anything for long. With something in hand,
  * nothing on the floor is for a tap, and where it goes goes ahead instead: a bed
  * for the pillow, a rail for the towels, a bin for rubbish, the big bin in the
- * street for a bag, and whoever wants it for a towel from the closet or a coffee. A full bin
+ * street or the big can in the closet for a bag, and whoever wants it for a towel from the closet or a coffee. A full bin
  * does too, though it takes nothing, so that nothing is put down beside it by
  * mistake.
  *
  * Then come the rack, guests, and one who sings, who has soon walked on, and so
- * hides no door for long. Then doors with the shelves of the closet and the coffee
+ * hides no door for long. Then doors with the shelves of the closet, its big can and the coffee
  * machine, and in the evening the bed that players sleep in. What is in hand is put
  * down when there is nothing else to tap.
  */
@@ -161,6 +162,7 @@ const tapTarget = (
     held === undefined || isTowel
       ? shelvesIn(world, state, room, player, config)
       : []
+  const can = held === undefined ? canToEmptyIn(world, state, room) : []
   const isAnyCup = held !== undefined && Object.hasOwn(state.cups, held)
   const machine =
     held === undefined || isAnyCup
@@ -169,7 +171,7 @@ const tapTarget = (
   const bed = freeBedIn(world, state, room)
   const goToBed = bedtimeTapOf(world, state, place, config)
   const beds = bed && goToBed ? [{ ...bed, tap: goToBed }] : []
-  const near = [...doors, ...shelves, ...machine, ...beds]
+  const near = [...doors, ...shelves, ...can, ...machine, ...beds]
   const there = nearestInReach(place, near, config)
   if (there) return there.tap
   // Beside the guest who talks to them, a press is to answer.

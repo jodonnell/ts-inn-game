@@ -31,7 +31,8 @@ import type { Frame } from "@/src/render/frame"
 import { PLAINEST, QUALITY_STEPS } from "@/src/render/quality"
 import { toSpace, type SpacePoint } from "@/src/render/space"
 import { lampSpots, openingOf } from "@/src/render/wallThings"
-import { DOOR } from "@/src/render/walls"
+import { DOOR, LOW_WALL_HEIGHT } from "@/src/render/walls"
+import { bigBagIdOf } from "@/src/sim/litter"
 import { CONFIG } from "@/src/sim/config"
 import { roomsInView } from "@/src/sim/doors"
 import { quietInn as innWorld } from "../quietInn"
@@ -1973,6 +1974,63 @@ describe("what players judge a room by", () => {
     expect(shownIn(scene)).toContain(`room-3: ${full} in the bin`)
   })
 
+  it("is the big can as full as it is", () => {
+    const [closet, { can, markers }] = Object.entries(innWorld.rooms).find(
+      ([, room]) => room.can,
+    )!
+    const { scene, show } = builtInn()
+    const { x, y, width, height } = can!
+    const middle = toSpace({ x: x + width / 2, y: y + height / 2 })
+    for (let count = 0; count <= CONFIG.canHolds; count += 1) {
+      const cans = { [closet]: count }
+      show(still(game({ ann: markers.entrance }, { cans })), "ann")
+      const shown = shownIn(scene).filter((name) => name.includes("in the can"))
+      expect(shown).toEqual(
+        count === 0 ? [] : [`${closet}: ${count} in the can`],
+      )
+      // One sees them from where the camera is, from the first on.
+      if (count === 0) continue
+      const top = new Box3().setFromObject(find(scene, shown[0])).max.y
+      const spot = { x: middle.x, y: top - 0.02, z: middle.z }
+      expect(isInSight(scene, spot), `${count}`).toBe(true)
+    }
+  })
+
+  it("is a big bag larger than a bag, on the floor and in hand, where it hides no eyes", () => {
+    const { x, y } = at("room-1", 12, 11)
+    const lying = { kind: "floor", x, y } as const
+    const carried = { kind: "carried", by: "bob" } as const
+    const { scene, show } = builtInn()
+    const big = bigBagIdOf("supply-closet", 0)
+    const boxOf = (id: string, bag: GameState["bags"][string]) => {
+      const places = { ann: room1, bob: room1 }
+      const state = game(places, { bags: { [id]: bag } })
+      show(still(state), "ann")
+      show(later(still(state)), "ann")
+      scene.updateMatrixWorld()
+      return new Box3().setFromObject(find(scene, id))
+    }
+    for (const each of [lying, carried]) {
+      const [large, small] = [big, "bag-a"].map((id) =>
+        boxOf(id, each).getSize(new Vector3()),
+      )
+      expect(large.x).toBeGreaterThan(1.25 * small.x)
+      expect(large.y).toBeGreaterThan(1.25 * small.y)
+    }
+    const middle = boxOf(big, lying).getCenter(new Vector3())
+    const { width, height } = CONFIG.bigBagSize
+    const there = toSpace({ x: x + width / 2, y: y + height / 2 })
+    expect(Math.hypot(middle.x - there.x, middle.z - there.z)).toBeLessThan(0.1)
+    const held = boxOf(big, carried)
+    // It hangs clear of the low walls in front, and hides neither eye.
+    expect(held.min.y).toBeGreaterThanOrEqual(LOW_WALL_HEIGHT)
+    const { bones } = (find(scene, "bob") as SkinnedMesh).skeleton
+    for (const eye of ["leftEye", "rightEye"] as const) {
+      const spot = bones[JOINTS.indexOf(eye)].getWorldPosition(new Vector3())
+      expect(isInSight(find(scene, big), spot), eye).toBe(true)
+    }
+  })
+
   it.each(Object.keys(innWorld.guestRooms))(
     "has nothing in front of what lies on the floor of %s, wherever it lands",
     (map) => {
@@ -3083,12 +3141,15 @@ describe("the things the scene is made of", () => {
   it("free the shape of bags, also once no bag is left", () => {
     const inn = createInnScene(innWorld)
     const carried = { kind: "carried", by: "ann" } as const
-    inn.show(still(game({ ann: hall }, { bags: { "bag-a": carried } })), "ann")
-    const shape = (find(inn.scene, "bag-a") as Mesh).geometry
+    const shapes = ["bag-a", bigBagIdOf("supply-closet", 0)].map((id) => {
+      inn.show(still(game({ ann: hall }, { bags: { [id]: carried } })), "ann")
+      return (find(inn.scene, id) as Mesh).geometry
+    })
+    expect(new Set(shapes).size).toBe(2)
     inn.show(still(game({ ann: hall })), "ann")
-    const freed = vi.spyOn(shape, "dispose")
+    const freed = shapes.map((shape) => vi.spyOn(shape, "dispose"))
     inn.dispose()
-    expect(freed).toHaveBeenCalledOnce()
+    for (const spy of freed) expect(spy).toHaveBeenCalledOnce()
   })
 
   it("are freed even if nobody uses them any more", () => {

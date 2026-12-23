@@ -121,6 +121,10 @@ export type Config = Readonly<{
   binHolds: number
   /** How wide and deep a bag of rubbish is, taken out of a can. */
   bagSize: Readonly<{ width: number; height: number }>
+  /** How many bags the big can in the supply closet holds. */
+  canHolds: number
+  /** How wide and deep the big bag is that they come out of it as. */
+  bigBagSize: Readonly<{ width: number; height: number }>
   /**
    * Where interact could both tap and clean, holding it for this many steps
    * cleans, and letting go sooner taps.
@@ -645,6 +649,9 @@ export const CONFIG: Config = {
   binHolds: 3,
   // 24 by 20 px
   bagSize: { width: 2400, height: 2000 },
+  canHolds: 8,
+  // A tile wide
+  bigBagSize: { width: 3200, height: 2800 },
   // A quarter of a second
   tapSteps: 5,
   // 32 px

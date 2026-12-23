@@ -1,6 +1,6 @@
 import { daylightAt, type Daylight } from "@/src/render/daylight"
 import { areaOf } from "@/src/render/areas"
-import { BIN_RIM, BIN_TOP } from "@/src/render/litter"
+import { BIN_RIM, BIN_TOP, CAN_RIM, CAN_TOP } from "@/src/render/litter"
 import type { SpacePoint } from "@/src/render/space"
 import { flashAt, inStorm } from "@/src/render/storm"
 import { openingOf } from "@/src/render/wallThings"
@@ -261,6 +261,9 @@ for (const { name, place, undone, things } of ROOMS) {
 const [street, { dumpster }] = Object.entries(innWorld.rooms).find(
   ([, room]) => room.dumpster,
 )!
+const [closet, { can }] = Object.entries(innWorld.rooms).find(
+  ([, room]) => room.can,
+)!
 const inHand = { kind: "carried", by: "ann" } as const
 /** The pillow and the bed of the inn as it is drawn, where they belong together. */
 const [pillowRoom, { litter: withPillow, fixtures }] = Object.entries(
@@ -293,6 +296,11 @@ const GOALS: readonly Readonly<{
     place: middleOfFloor(street),
     held: { bags: { "bag-room-1-1": inHand } },
   },
+  {
+    ...{ thing: "the big can for a bag", place: middleOfFloor(closet) },
+    edge: rimOf(can!, CAN_RIM, CAN_TOP),
+    held: { bags: { "bag-room-1-1": inHand } },
+  },
 ]
 
 /** Its corner nearest to the camera, on the floor. */
@@ -302,9 +310,9 @@ function cornerOf(rect: Rect): SpacePoint {
 }
 
 /** The right end of the rim of a can, as the camera sees it. */
-function rimOf(bin: Rect): SpacePoint {
-  const { x, y, z } = middleOf(bin, BIN_RIM)
-  return { x: x + BIN_TOP * Math.SQRT1_2, y, z: z - BIN_TOP * Math.SQRT1_2 }
+function rimOf(bin: Rect, height = BIN_RIM, radius = BIN_TOP): SpacePoint {
+  const { x, y, z } = middleOf(bin, height)
+  return { x: x + radius * Math.SQRT1_2, y, z: z - radius * Math.SQRT1_2 }
 }
 
 function middleOfFloor(room: string): Place {

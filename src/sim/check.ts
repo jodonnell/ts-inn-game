@@ -21,7 +21,7 @@ import {
 import type { Outburst } from "./intruding"
 import { leakIdOf } from "./jobs"
 import { doorOf, isKeptByLeak, isUpForLeak, repliesUntil } from "./leaks"
-import { bagIdOf } from "./litter"
+import { bagIdOf, bagSizeOf, bigBagIdOf } from "./litter"
 import { isOut } from "./outings"
 import { isOnAWalk } from "./passingBy"
 import { patienceOf } from "./personalities"
@@ -681,15 +681,17 @@ export const stateOf = (
     return (data): data is Whereabouts =>
       isLying(data) || isCarried(data) || isPutAway(data)
   }
-  /** Bags, towels or cups of this size by their ids, which no thing of the inn has. */
-  const isLoose = (size: Size): Is<Readonly<Record<string, Loose>>> => {
-    const isLying = isLyingOf(size)
+  /** Bags, towels or cups of one of these sizes by their ids, which no thing of the inn has. */
+  const isLoose = (
+    sizeOf: (id: string) => Size,
+  ): Is<Readonly<Record<string, Loose>>> => {
+    const isLying = (id: string, at: unknown) => isLyingOf(sizeOf(id))(at)
     return (data): data is Readonly<Record<string, Loose>> =>
       isRecord(data) &&
       Object.keys(data).length <= MOST_IN_LIST &&
       Object.entries(data).every(
         ([id, at]) =>
-          isId(id) && !litterIds.has(id) && (isLying(at) || isCarried(at)),
+          isId(id) && !litterIds.has(id) && (isLying(id, at) || isCarried(at)),
       )
   }
   /** Only a coffee machine has cups to take, while it isn't empty. */
@@ -785,9 +787,16 @@ export const stateOf = (
         ),
       ),
     ),
-    bags: isLoose(config.bagSize),
-    towels: isLoose(config.towel.size),
-    cups: isLoose(config.coffee.cupSize),
+    cans: recordOf(
+      Object.fromEntries(
+        Object.entries(world.rooms).flatMap(([room, { can }]) =>
+          can ? [[room, whole(0, config.canHolds)]] : [],
+        ),
+      ),
+    ),
+    bags: isLoose((id) => bagSizeOf(id, config)),
+    towels: isLoose(() => config.towel.size),
+    cups: isLoose(() => config.coffee.cupSize),
     fire: recordOf<Fire>({
       fed: whole(0, MOST_DAYS * MINUTES_PER_DAY),
       work: whole(0, config.fire.workSteps - 1),
@@ -837,13 +846,16 @@ export const stateOf = (
     ...cupIdsOf(config),
     ...world.seats.map(({ id }) => usedCupIdOf(id)),
   ]
-  const binRooms = Object.keys(world.rooms).filter(
-    (room) => world.rooms[room].bin,
-  )
-  /** Taken out of a room's bin at a step before this one: see `bagIdOf`. */
-  const isBagIdOf = (id: string) =>
-    binRooms.some((room) => {
-      const before = bagIdOf(room, 0).slice(0, -1)
+  /** What the id of a bag starts with that is out of a bin, or a big one out of a can. */
+  const bagIdStarts = Object.entries(world.rooms)
+    .flatMap(([room, { bin, can }]) => [
+      ...(bin ? [bagIdOf(room, 0)] : []),
+      ...(can ? [bigBagIdOf(room, 0)] : []),
+    ])
+    .map((first) => first.slice(0, -1))
+  /** Taken out at a step before this one. */
+  const isBagId = (id: string) =>
+    bagIdStarts.some((before) => {
       const at = id.slice(before.length)
       return (
         id.startsWith(before) && /^(0|[1-9]\d*)$/.test(at) && Number(at) < step
@@ -964,7 +976,7 @@ export const stateOf = (
           said.choice in OFFERS === (said.room !== undefined)),
     ) &&
     new Set(talkedTo).size === talkedTo.length &&
-    Object.keys(bags).every(isBagIdOf) &&
+    Object.keys(bags).every(isBagId) &&
     Object.keys(towels).every((id) => towelIdsOf(config).includes(id)) &&
     Object.keys(cups).every((id) => cupIds.includes(id)) &&
     // Each carries one thing at a time.
