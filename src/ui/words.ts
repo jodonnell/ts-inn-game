@@ -314,6 +314,7 @@ type Language = Readonly<{
   saveProblem: Texts<SaveProblem>
   codeProblem: Texts<BringInProblem>
   friend: Texts<FriendId>
+  builtAt: string
   skip: string
   shout: string
   text: Texts<TextId>
@@ -931,6 +932,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       back: "{{name}} is back.",
       came: "{{name}} is here.",
     },
+    builtAt: "Updated {{when}}",
     skip: "Skip",
     shout: "One minute!",
     text: {
@@ -1552,6 +1554,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       back: "{{name}} ha vuelto.",
       came: "{{name}} ya está aquí.",
     },
+    builtAt: "Actualizado {{when}}",
     skip: "Saltar",
     shout: "¡Un momento!",
     text: {
@@ -1667,6 +1670,14 @@ export const createWords = (locale: Locale) => {
     /** Nothing has come from the window that runs the game for a while. */
     lost: () => i18n.t("lost"),
     menu: (id: MenuId) => i18n.t(`menu.${id}`),
+    /** When this version of the game was made, on the player's own clock. */
+    builtAt: (time: Date) =>
+      i18n.t("builtAt", {
+        when: time.toLocaleString(locale, {
+          dateStyle: "medium",
+          timeStyle: "short",
+        }),
+      }),
     /** `isSaved` is of the game that it ended, for who was in one. */
     problem: (problem: RoomProblem, isSaved?: boolean) => {
       const ended = SAVED_GAME_IDS.find((id) => id === problem)

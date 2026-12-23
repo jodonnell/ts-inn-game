@@ -17,15 +17,19 @@ export type Start = Readonly<{
   view: Exclude<MenuView, { kind: "playing" }>
   menu: Menu
   controls: Controls
+  /** When this version was built, or null for one that is still worked on. */
+  builtAt: Date | null
 }>
 
 const MainScreen = ({
   words,
   menu,
   view: { save, wentOn },
+  builtAt,
 }: Readonly<{
   words: Words
   menu: Menu
+  builtAt: Date | null
   view: Extract<MenuView, { kind: "main" }>
 }>) => (
   <>
@@ -68,6 +72,7 @@ const MainScreen = ({
       </button>
     </div>
     <HowToPlay words={words} />
+    {builtAt && <small className="built-at">{words.builtAt(builtAt)}</small>}
   </>
 )
 
@@ -148,7 +153,7 @@ const nameOf = (view: Start["view"]) =>
  */
 export const StartScreen = ({
   words,
-  start: { view, menu, controls },
+  start: { view, menu, controls, builtAt },
 }: Readonly<{ words: Words; start: Start }>) => {
   const screen = useRef<HTMLElement>(null)
   useMenuKeys(screen, controls, menu.goBack)
@@ -156,7 +161,7 @@ export const StartScreen = ({
   return (
     <main ref={screen} className="start" {...ONE_PRESS}>
       {view.kind === "main" && (
-        <MainScreen words={words} menu={menu} view={view} />
+        <MainScreen words={words} menu={menu} view={view} builtAt={builtAt} />
       )}
       {(view.kind === "anew" ||
         view.kind === "replace" ||

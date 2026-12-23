@@ -9,9 +9,18 @@ import { fileURLToPath, URL } from "node:url"
  */
 const MAX_WORKERS = process.platform === "darwin" ? 3 : 6
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   plugins: [react()],
   base: "./",
+  // The menu says it, to tell whether a deploy has come through.
+  define:
+    command === "build"
+      ? {
+          "import.meta.env.VITE_BUILT_AT": JSON.stringify(
+            new Date().toISOString(),
+          ),
+        }
+      : {},
   resolve: {
     alias: {
       "@": fileURLToPath(new URL(".", import.meta.url)),
@@ -27,4 +36,4 @@ export default defineConfig({
     testTimeout: 20_000,
     maxWorkers: MAX_WORKERS,
   },
-})
+}))

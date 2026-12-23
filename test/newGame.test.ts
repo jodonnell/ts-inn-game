@@ -221,6 +221,12 @@ describe("startGame", () => {
     })
   })
 
+  it("says in the menu when this build was made", async () => {
+    vi.stubEnv("VITE_BUILT_AT", "2026-12-03T12:00:00.000Z")
+    await open()
+    expect(screen.getByText(/^Updated .*2026/)).toBeDefined()
+  })
+
   it("skips the scene with a click on what comes up for it", async () => {
     window.history.replaceState(null, "", "/?new&e2e=1")
     await start()
