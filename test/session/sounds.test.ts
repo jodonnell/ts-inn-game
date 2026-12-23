@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest"
 import { createEars, type Sound } from "@/src/session/sounds"
+import { ceremonyOf } from "@/src/sim/ceremony"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { quietInn as innWorld } from "../quietInn"
 import { stepsIn } from "@/src/sim/clock"
@@ -552,5 +553,48 @@ describe("the night", () => {
       ]).flat()
     expect(new Set(through())).toEqual(new Set(["unlatch", "latch"]))
     expect(through(0)).toEqual([])
+  })
+})
+
+describe("the report at the end of the day", () => {
+  const paid = (id: string) => ({
+    ...{ guest: id, room: "room-1", amount: 90, stars: 4 },
+    ...{ reasons: [], paidAt: 0 },
+  })
+  const payments = [paid("pat"), paid("kim")]
+  const { steps, guests, shownAt } = ceremonyOf(payments, STILL)
+  /** So many steps after they went to bed, or once they have closed it. */
+  const reading = (since: number | null) =>
+    gameWith(
+      {
+        ann: {
+          ...{ place: IN_MANAGER_ROOM, inBed: 0 },
+          ...(since !== null && { reads: Math.max(0, steps - since) }),
+        },
+        bob: { place: IN_HALLWAY },
+      },
+      { payments, step: 0 },
+    )
+  const all = Array.from({ length: steps + 5 }, (_, i) => reading(i))
+
+  it("rings up each guest as they pay, and the bell once it can be closed", () => {
+    const heard = heardBy("ann", all).flatMap((sounds, since) =>
+      sounds.map((sound) => [since, sound]),
+    )
+    expect(heard).toEqual([
+      ...guests.map(({ paysAt }) => [paysAt, "register"]),
+      [steps, "bell"],
+    ])
+  })
+
+  it("is heard by nobody else, nor again after a reload or as it closes", () => {
+    expect(heardBy("bob", all).flat()).toEqual([])
+    expect(heardBy("ann", [reading(steps), reading(null)]).flat()).toEqual([])
+  })
+
+  it("rings up those who are left just once when it is skipped", () => {
+    const start = CONFIG.closeSteps
+    const skipped = [reading(start), reading(shownAt), reading(shownAt + 1)]
+    expect(heardBy("ann", skipped)).toEqual([[], ["register"], []])
   })
 })
