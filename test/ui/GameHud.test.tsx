@@ -997,6 +997,22 @@ describe("what is shown over the game", () => {
         expect(loudnesses()).toEqual([1])
       })
 
+      it("is heard from Sally too", async () => {
+        const state = bobAt(allTiles)
+        const says = { line: "ohMyBack", since: state.step } as const
+        const { place } = state.guests[0]
+        await mount(
+          {
+            ...{ ...state, guests: [] },
+            players: state.players.map(({ id, place }) => ({ id, place })),
+            maid: { ...state.maid, here: { place, says } },
+          },
+          ...(["en", "bob"] as const),
+        )
+        expect(shown()).toEqual(["O"])
+        expect(loudnesses()).toEqual([1])
+      })
+
       it("is over the shut door that it is shouted through, and softer", async () => {
         const room = "room-3"
         const { hallwayEntrance, guestDestination } = innWorld.guestRooms[room]

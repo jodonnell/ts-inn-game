@@ -6,6 +6,8 @@ import { CONFIG } from "@/src/sim/config"
 import { quietInn as innWorld } from "../quietInn"
 import type { ChoiceId, LineId } from "@/src/sim/dialogue"
 import { NO_INPUT } from "@/src/sim/input"
+import { SALLY } from "@/src/sim/housework"
+import { lineSteps } from "@/src/sim/talking"
 import { sceneTexts } from "@/src/sim/scene"
 import type { GameState, Guest, Linen } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
@@ -894,6 +896,41 @@ describe("an answer that a player gives", () => {
     expect(hudFor({ ...state, players }, "bob")?.talking).toEqual([
       { kind: "player", id: "ann" },
     ])
+  })
+})
+
+describe("Sally, beside a player", () => {
+  const start = gameWith(
+    { ann: { place: IN_HALLWAY }, bob: { place: IN_LOBBY } },
+    { guests: [], step: 5 },
+  )
+  const by = { kind: "maid", id: SALLY } as const
+  const sayingSince = (since: number): GameState => {
+    const says = { line: "ohMyBack", since } as const
+    const here = { place: IN_HALLWAY, says }
+    return { ...start, maid: { ...start.maid, here } }
+  }
+
+  it("is marked and hinted at, to be talked to", () => {
+    const here = { place: IN_HALLWAY }
+    const quiet = { ...start, maid: { ...start.maid, here } }
+    expect(hudFor(quiet)).toMatchObject({ tap: { kind: "chat" }, marks: [by] })
+    expect(hudFor(quiet, "bob")?.marks).toEqual([])
+  })
+
+  it("isn't marked while she speaks, or is about to", () => {
+    expect(hudFor(sayingSince(5))?.marks).toEqual([])
+    expect(hudFor(sayingSince(6))?.marks).toEqual([])
+  })
+
+  it("has what she grumbles over her head, from when she begins until it is said", () => {
+    expect(hudFor(sayingSince(5))?.saying).toMatchObject([
+      { by, line: "ohMyBack", since: 5 },
+    ])
+    expect(hudFor(sayingSince(5), "bob")?.saying).toEqual([])
+    expect(hudFor(sayingSince(6))?.saying).toEqual([])
+    const said = { ...sayingSince(5), step: 5 + lineSteps("ohMyBack", CONFIG) }
+    expect(hudFor(said)?.saying).toEqual([])
   })
 })
 

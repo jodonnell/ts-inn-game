@@ -9,6 +9,8 @@ import { clockAt, playStepAt, stepsIn, type Clock } from "@/src/sim/clock"
 import { CONFIG, type Config, type ItemId } from "@/src/sim/config"
 import { DIALOGUE, MASTER_BEDROOM } from "@/src/sim/dialogue"
 import { doorTowards, roomsInView, shutDoorBetween } from "@/src/sim/doors"
+import { canChat } from "@/src/sim/grumbling"
+import { SALLY } from "@/src/sim/housework"
 import { interactionsOf, type TapTarget } from "@/src/sim/interaction"
 import { jobsIn, type Job } from "@/src/sim/jobs"
 import { litterIn, type TidiedInto } from "@/src/sim/litter"
@@ -25,7 +27,13 @@ import {
   type Told,
 } from "@/src/sim/talking"
 import type { LineId, SaidId } from "@/src/sim/dialogue"
-import { middleOf, roomAt, type Rect, type World } from "@/src/sim/world"
+import {
+  middleOf,
+  roomAt,
+  type Place,
+  type Rect,
+  type World,
+} from "@/src/sim/world"
 import type { Pictures } from "./pictures"
 import type {
   AboutGuest,
@@ -38,7 +46,22 @@ import type {
 } from "./words"
 
 /** Someone in the inn. */
-export type Person = Readonly<{ kind: "player" | "guest"; id: string }>
+export type Person = Readonly<{
+  kind: "player" | "guest" | "maid"
+  id: string
+}>
+
+const SALLY_THERE = { kind: "maid", id: SALLY } as const
+
+/** Where someone is, or nowhere if they aren't in the game or at the inn. */
+export const placeOf = (
+  { players, guests, maid }: GameState,
+  { kind, id }: Person,
+): Place | undefined =>
+  kind === "maid"
+    ? maid.here?.place
+    : (kind === "player" ? players : guests).find((each) => each.id === id)
+        ?.place
 
 /** A job that has had some work. How much of it changes all the time. */
 export type StartedJob = Omit<Job, "work"> &
@@ -247,6 +270,23 @@ const calledBy = (
   return door && heard > 0 ? [{ ...said, door: areaOf(door) }] : []
 }
 
+/** What Sally grumbles to a player, for whoever is in a room in view. */
+const grumbledBy = (
+  world: World,
+  { maid, step }: GameState,
+  inView: readonly string[],
+  config: Config,
+): SaidHud[] => {
+  const { place, says } = maid.here ?? {}
+  if (!place || !says || step < says.since || isSaidBy(says, step, config))
+    return []
+  // She speaks of no room or bill of her own.
+  const about = { bill: 0, wrong: null, room: "" }
+  return inView.includes(roomAt(world, place))
+    ? [{ by: SALLY_THERE, ...says, about }]
+    : []
+}
+
 /** How long the news stays that a guest has checked out. */
 const CHECKED_OUT_SECONDS = 6
 
@@ -427,7 +467,7 @@ const isLateNow = (state: GameState, config: Config) => {
 
 /** Something that E would act on, which is marked where it is. */
 export type Mark =
-  | Readonly<{ kind: "guest"; id: string }>
+  | Readonly<{ kind: "guest" | "maid"; id: string }>
   | Readonly<{
       kind:
         | "door"
@@ -494,6 +534,9 @@ const tapMarkOf = (
     }
     case "hangBack":
       return { kind: "rail", id: room, area: areaOf(here.rail!) }
+    // The light would shine through what is said.
+    case "chat":
+      return canChat(state, player, CONFIG) ? SALLY_THERE : null
     case "talk":
     case "hush":
     case "giveTowel":
@@ -640,6 +683,7 @@ const hintFor = (
     case "giveCoffee":
     case "leaveCoffee":
     case "greet":
+    case "chat":
     case "hush":
     case "goToBed":
     case "stripBed":
@@ -719,6 +763,7 @@ export const hudOf = (
       ...(isInBed ? [] : current.guests).flatMap((each) =>
         calledBy(world, current, each, player, inView, config),
       ),
+      ...grumbledBy(world, current, inView, config),
     ],
     // Over the head of who gives an answer, it is said.
     talking: current.players.flatMap(({ id, place, talk, said }): Person[] =>

@@ -9,10 +9,9 @@ import { hookOf } from "@/src/render/handing"
 import { bedsIn, headOf, inBedAt } from "@/src/render/inBed"
 import { placeBetween } from "@/src/render/smoothing"
 import { toSpace } from "@/src/render/space"
-import type { GameState } from "@/src/sim/state"
 import { middleOf, type Rect, type World } from "@/src/sim/world"
 import { CONFIG } from "@/src/sim/config"
-import type { Mark, Person } from "./hud"
+import { placeOf, type Mark, type Person } from "./hud"
 import { useEachPicture, type Pictures } from "./pictures"
 
 /** The point in the window that something is by, or null to hide it. */
@@ -26,14 +25,11 @@ const MARGIN = 8
 
 /** Over someone's head, right where they are drawn. */
 export const overPerson =
-  ({ kind, id }: Person): Anchor =>
+  (person: Person): Anchor =>
   ({ frame: { previous, current, alpha }, view }) => {
-    const placeIn = ({ players, guests }: GameState) =>
-      (kind === "player" ? players : guests).find((each) => each.id === id)
-        ?.place
-    const place = placeIn(current)
+    const place = placeOf(current, person)
     if (!place) return null
-    const drawn = placeBetween(placeIn(previous), place, alpha)
+    const drawn = placeBetween(placeOf(previous, person), place, alpha)
     return toScreen(view, toSpace(drawn, HEAD_HEIGHT))
   }
 
@@ -70,7 +66,7 @@ export const underJob =
  * a hook it is how far above the hook.
  */
 export const MARK_HEIGHTS: Readonly<
-  Record<Exclude<Mark["kind"], "guest">, number>
+  Record<Exclude<Mark["kind"], "guest" | "maid">, number>
 > = {
   ...{ door: 1.3, hook: 0.2, litter: 0.35, bin: 0.6, rail: 1.05, bed: 0.75 },
   ...{ coffee: 1.15, leak: 0.1, mud: 0.1, phone: 1.25 },
@@ -80,7 +76,7 @@ export const MARK_HEIGHTS: Readonly<
 
 /** Over what E would act on: a guest's head, or the middle of a thing. */
 export const overMark = (mark: Mark): Anchor => {
-  if (mark.kind === "guest") return overPerson(mark)
+  if (!("area" in mark)) return overPerson(mark)
   const { kind, area } = mark
   if (kind === "hook") {
     const hook = hookOf(area, CONFIG)

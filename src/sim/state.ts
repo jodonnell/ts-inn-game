@@ -621,6 +621,8 @@ export type Maid = Readonly<{
     busy?: Readonly<{ id: string; steps: number }>
     /** That she goes out to smoke, and once she does, until when by the clock. */
     smokes?: "onWay" | number
+    /** What she last said to a player, since the step it begins: see grumbling.ts. */
+    says?: Guest["says"]
   }>
 }>
 

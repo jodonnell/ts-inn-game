@@ -7,6 +7,7 @@ import { minutesAt, playStepAt } from "./clock"
 import { stepCoffee } from "./coffee"
 import { stepDays } from "./days"
 import { pressDoor, type DoorTap } from "./doors"
+import { canChat, grumble, type ChatTap } from "./grumbling"
 import { disturbGuests, stepGuests } from "./guests"
 import { inputOf, type Inputs, type PlayerInput } from "./input"
 import { answersWithInteract, interactionsOf } from "./interaction"
@@ -111,6 +112,7 @@ type Did =
   | DoorTap
   | PhoneTap
   | HushTap
+  | ChatTap
   | Outcome
   | PageDeed
   | Readonly<{ kind: "leave" }>
@@ -162,6 +164,12 @@ const stepPlayer = (
   if (tap?.kind === "greet") {
     const player = greet(state, pressed, tap, config)
     return { player, worked: null, did: said }
+  }
+  if (tap?.kind === "chat") {
+    if (!canChat(state, pressed, config))
+      return { player: pressed, worked: null, did: said }
+    const player = greet(state, pressed, tap, config)
+    return { player, worked: null, did: [...said, tap] }
   }
   const isBedtime = tap?.kind === "goToBed"
   // These cut short what a guest is saying, and what comes of that still does.
@@ -246,6 +254,8 @@ const settle = (
             ...current,
             guests: askToHush(current.guests, did, step + 1),
           }
+        case "chat":
+          return { ...current, maid: grumble(state, current.maid, config) }
         case "pickUp":
         case "putDown":
         case "putBack":

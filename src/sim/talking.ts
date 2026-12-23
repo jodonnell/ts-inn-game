@@ -47,7 +47,10 @@ export type Outcome =
   | Readonly<{ kind: "promised"; guest: string; fix: PromiseId }>
 
 /** What a guest can be reached by: a square standing on their feet. */
-export const bodyOf = ({ place }: Guest, { guestSize }: Config): Rect => ({
+export const bodyOf = (
+  { place }: Pick<Guest, "place">,
+  { guestSize }: Config,
+): Rect => ({
   x: place.x - guestSize / 2,
   y: place.y - guestSize,
   width: guestSize,

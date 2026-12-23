@@ -83,13 +83,18 @@ export const noteHeard = (
 }
 
 /** Someone who can speak. */
-type Speaker = Readonly<{ kind: "guest" | "player"; id: string }>
+type Speaker = Readonly<{ kind: "guest" | "player" | "maid"; id: string }>
 
 /**
  * The pitches voices are spread over, as shares of the syllables' own. Guests
- * have the higher part and players the lower, so a player always sounds apart.
+ * have the higher part and players the lower, so a player always sounds apart. Sally
+ * is hoarse from smoking, and lower than all of them.
  */
-const PITCHES = { player: [0.75, 0.92], guest: [0.98, 1.5] } as const
+const PITCHES = {
+  player: [0.75, 0.92],
+  guest: [0.98, 1.5],
+  maid: [0.62, 0.62],
+} as const
 
 /** From 0 to 1, the same for the same text everywhere (FNV-1a). */
 const shareOf = (text: string) => {

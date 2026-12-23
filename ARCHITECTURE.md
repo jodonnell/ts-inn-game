@@ -193,6 +193,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   talks to a player never takes E from them: it picks an answer only beside that guest, with nothing else to use there. Last of all, with
   nothing to tap or hold, it has the player say something kind to a guest beside them who has nothing to talk about
   (`kindWords.ts`). One who comes home singing goes before a door, as they are soon gone. A kind word changes nothing for the guest, and only screen readers get a hint of it.
+  Said to Sally it is marked, as there is one of her, and goes before a door that is further away. She grumbles something back (`grumbling.ts`), which changes nothing about what she does.
 - **Doors** open and close with E, and stay as they are left. An open one can be closed from further away than anything
   else is used (`closeReach`), but only where E has nothing else to do in ordinary reach than put down what is in hand,
   and never from behind the counter. Walls block everyone but where a door is open, and nobody is moved from room to room: they walk. Guests open a closed

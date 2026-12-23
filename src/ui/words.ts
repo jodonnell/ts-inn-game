@@ -34,6 +34,7 @@ export type TapHint =
         | "hangBack"
         | "answerPhone"
         | "greet"
+        | "chat"
         | "hush"
         | "goToBed"
         | TowelTap["kind"]
@@ -493,6 +494,13 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
         "♪ …good night, good night… ♪",
       ],
       saysSorry: ["Shhh… sorry!"],
+      ohMyBack: ["Oh, my back."],
+      goesAsFastAsSheCan: ["I'm going as fast as I can, hon."],
+      youShouldSeeWhatTheyLeave: ["You should see what they leave behind."],
+      isOnHerBreak: ["I'm on my break, hon."],
+      fiveMoreMinutes: ["Five more minutes."],
+      hasBusToCatch: ["I've got a bus to catch."],
+      willBeDirtyTomorrow: ["It'll still be dirty tomorrow, hon."],
       asksForTowel: [
         "Hello, I'm in Room {{room}}.",
         "Could I get an extra towel?",
@@ -634,6 +642,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       answerPhone: "Answer the phone",
       goToBed: "Go to bed",
       greet: "Say something kind",
+      chat: "Talk to Sally",
       hush: "Ask them to keep it down",
       binFull: "The bin is full",
       takeOut: "Take out the bag",
@@ -1112,6 +1121,13 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
         "♪ …noches, noches… ♪",
       ],
       saysSorry: ["Shhh… ¡perdón!"],
+      ohMyBack: ["Ay, mi espalda."],
+      goesAsFastAsSheCan: ["Voy todo lo rápido que puedo, cielo."],
+      youShouldSeeWhatTheyLeave: ["Si vieras cómo lo dejan todo."],
+      isOnHerBreak: ["Estoy en mi descanso, cielo."],
+      fiveMoreMinutes: ["Cinco minutitos más."],
+      hasBusToCatch: ["Se me va el autobús."],
+      willBeDirtyTomorrow: ["Mañana seguirá sucio, cielo."],
       asksForTowel: [
         "Hola, llamo de la habitación {{room}}.",
         "¿Podría traerme otra toalla?",
@@ -1256,6 +1272,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       answerPhone: "Contestar el teléfono",
       goToBed: "Irse a la cama",
       greet: "Decir algo amable",
+      chat: "Hablar con Sally",
       hush: "Pedirle que baje la voz",
       binFull: "La papelera está llena",
       takeOut: "Sacar la bolsa",

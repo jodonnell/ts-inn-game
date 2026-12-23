@@ -2,6 +2,7 @@ import { bedOf, isAsleep, isInBed, isUpset } from "./beds"
 import { minuteOfDayAt, playStepAt } from "./clock"
 import type { Config } from "./config"
 import type { KindWordId } from "./dialogue"
+import type { ChatTap } from "./grumbling"
 import { isOut } from "./outings"
 import { isInReach, isWithin, nearest } from "./reach"
 import type { GameState, Player } from "./state"
@@ -67,11 +68,13 @@ const wordsOfDay = (
 /** What fits who it is said to: whether they stay, or leave for good. */
 const wordsFor = (
   state: GameState,
-  { guest }: GreetTap,
+  tap: GreetTap | ChatTap,
   config: Config,
 ): readonly KindWordId[] => {
   const [hello, wish] = wordsOfDay(state, config)
-  const plan = state.guests.find(({ id }) => id === guest)?.plan
+  // Sally is no guest.
+  if (tap.kind === "chat") return [hello, wish]
+  const plan = state.guests.find(({ id }) => id === tap.guest)?.plan
   // They have no room here yet.
   if (plan === "comeIn") return [hello, wish]
   const isLeaving = plan === "bringKey" || plan === "leave"
@@ -90,7 +93,7 @@ const wordsFor = (
 export const greet = (
   state: GameState,
   player: Player,
-  tap: GreetTap,
+  tap: GreetTap | ChatTap,
   config: Config,
 ): Player => {
   if (player.said) return player

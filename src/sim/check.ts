@@ -473,6 +473,11 @@ export const stateOf = (
     until: whole(0, MOST_DAYS * MINUTES_PER_DAY),
   })
 
+  const isSaid = recordOf<NonNullable<Guest["says"]>>({
+    line: keyOf<LineId>(DIALOGUE),
+    since: whole(0, MOST_STEPS),
+  })
+
   const isGuest = recordOf<Guest>({
     id: isId,
     look: whole(0, config.arrivals.looks - 1),
@@ -558,9 +563,7 @@ export const stateOf = (
         ...{ none: 0, given: 0, told: 0, letDown: 0 },
       }),
     ),
-    says: maybe(
-      recordOf({ line: keyOf<LineId>(DIALOGUE), since: whole(0, MOST_STEPS) }),
-    ),
+    says: maybe(isSaid),
     passed: maybe(isTrue),
     lastOutburst: maybe(isOutburst),
     disturbed: maybe(isTrue),
@@ -597,6 +600,7 @@ export const stateOf = (
           room: maybe(keyOf(world.guestRooms)),
           busy: maybe(recordOf({ id: isId, steps: whole(1, MOST_STEPS) })),
           smokes: maybe(isSmoking),
+          says: maybe(isSaid),
         }),
       ),
     }),
@@ -985,6 +989,8 @@ export const stateOf = (
         hushed <= step && step < hushed + again,
     ) &&
     guests.every(({ says }) => says === undefined || says.since <= step) &&
+    // Sally answers a little after a player has begun to speak.
+    (data.maid.here?.says?.since ?? 0) <= step + config.replySteps &&
     // Only an open door is left so.
     guests.every(
       ({ room, doorLeft }) =>

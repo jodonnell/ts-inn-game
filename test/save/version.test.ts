@@ -321,6 +321,8 @@ const SHAPE = [
   "maid.here.place.x: number",
   "maid.here.place.y: number",
   "maid.here.room: string",
+  "maid.here.says.line: string",
+  "maid.here.says.since: number",
   "maid.here.smokes: number",
   "maid.here.smokes: string",
   "maid.here.through.from: string",
@@ -671,10 +673,11 @@ it("has a new version whenever older saves may not fit any more", () => {
       ...sally,
       maid: { ...sally.maid, here: { ...sally.maid.here!, through } },
     },
-    // Or she is at work, or smokes.
+    // Or she is at work, or smokes, and grumbles.
     ...(["onWay", 1] as const).map((smokes) => {
       const busy = { id: "bed-1", steps: 1 }
-      const here = { ...sally.maid.here!, room: "room-1", busy, smokes }
+      const says = { line: "ohMyBack", since: 1 } as const
+      const here = { ...sally.maid.here!, room: "room-1", busy, smokes, says }
       return { ...sally, maid: { ...sally.maid, here } }
     }),
   ]
@@ -717,7 +720,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 65,
+    version: 66,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -762,6 +765,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "dutyCalls",
       "findsRoomMadeUp",
       "findsRoomNotMadeUp",
+      "fiveMoreMinutes",
       "forgetsHome",
       "getOut",
       "getOutAgain",
@@ -771,10 +775,12 @@ it("has a new version whenever older saves may not fit any more", () => {
       "getsTowel",
       "getsTowelLate",
       "givesUp",
+      "goesAsFastAsSheCan",
       "goodbye",
       "goodbyeHappy",
       "goodbyeUnhappy",
       "hadToGetOut",
+      "hasBusToCatch",
       "headHurts",
       "hums",
       "humsAgain",
@@ -782,6 +788,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "isBetterToday",
       "isMiserable",
       "isNoBother",
+      "isOnHerBreak",
       "isThatToLieThere",
       "isTooBright",
       "justWhatINeeded",
@@ -806,6 +813,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "nobodyBeforeCoffee",
       "notTiredYet",
       "notTooLong",
+      "ohMyBack",
       "onlyWantedOne",
       "pleaseHurry",
       "putsFeetUp",
@@ -842,11 +850,13 @@ it("has a new version whenever older saves may not fit any more", () => {
       "whatAreYouDoing",
       "whatKindOfInn",
       "whyStillHere",
+      "willBeDirtyTomorrow",
       "willLookAgain",
       "willWait",
       "willWaitLonger",
       "willWaitUntilReady",
       "yawns",
+      "youShouldSeeWhatTheyLeave",
     ],
     numbers: {
       wantsOut: [100_000, { from: 180, to: 480 }],

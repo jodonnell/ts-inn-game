@@ -23,6 +23,7 @@ import {
   underJob,
   type Anchor,
 } from "@/src/ui/Floating"
+import { SALLY } from "@/src/sim/housework"
 import { createPictures, type Pictures } from "@/src/ui/pictures"
 import { BY_DOOR, gameWith, IN_HALLWAY, MUD, pictureOf } from "./inn"
 
@@ -103,6 +104,17 @@ describe("what things are put over", () => {
       toScreen(picture.view, toSpace(desk, HEAD_HEIGHT)),
     )
     expect(overPerson({ kind: "player", id: "cat" })(picture)).toBeNull()
+  })
+
+  it("is the head of Sally, for what she says and the mark on her", () => {
+    const sally = { kind: "maid", id: SALLY } as const
+    const state = gameWith({ ann: { place: IN_HALLWAY } })
+    const here = { place: IN_HALLWAY }
+    const there = pictureOf({ ...state, maid: { ...state.maid, here } })
+    const head = toScreen(there.view, toSpace(IN_HALLWAY, HEAD_HEIGHT))
+    expect(overPerson(sally)(there)).toEqual(head)
+    expect(overMark(sally)(there)).toEqual(head)
+    expect(overPerson(sally)(pictureOf(state))).toBeNull()
   })
 
   it("is the head of the manager in bed, wherever it is as they sit up", () => {

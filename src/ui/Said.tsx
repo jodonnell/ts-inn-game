@@ -3,11 +3,10 @@ import type { Frame } from "@/src/render/frame"
 import { placeBetween } from "@/src/render/smoothing"
 import { CONFIG } from "@/src/sim/config"
 import { DIALOGUE } from "@/src/sim/dialogue"
-import type { GameState } from "@/src/sim/state"
 import { heardAt } from "@/src/sim/talking"
 import { middleOf, type World } from "@/src/sim/world"
 import { Floating, overDoor, overPerson, overPhone } from "./Floating"
-import type { Person, SaidHud } from "./hud"
+import { placeOf, type Person, type SaidHud } from "./hud"
 import { useEachPicture, type Pictures } from "./pictures"
 import { lookHeard, sayingAt, typedAt } from "./saying"
 import type { Sounds } from "./sounds"
@@ -31,13 +30,9 @@ const HEARD_STEPS = 20
 const DOTS = "· · ·"
 
 /** Where someone is drawn, or nowhere if they aren't in the game. */
-const drawnAt = ({ previous, current, alpha }: Frame, { kind, id }: Person) => {
-  const placeIn = (state: GameState) =>
-    state[kind === "guest" ? "guests" : "players"].find(
-      (each) => each.id === id,
-    )?.place
-  const place = placeIn(current)
-  return place && placeBetween(placeIn(previous), place, alpha)
+const drawnAt = ({ previous, current, alpha }: Frame, person: Person) => {
+  const place = placeOf(current, person)
+  return place && placeBetween(placeOf(previous, person), place, alpha)
 }
 
 type SaidProps = Readonly<{
