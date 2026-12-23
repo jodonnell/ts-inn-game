@@ -72,6 +72,8 @@ const wordsFor = (
 ): readonly KindWordId[] => {
   const [hello, wish] = wordsOfDay(state, config)
   const plan = state.guests.find(({ id }) => id === guest)?.plan
+  // They have no room here yet.
+  if (plan === "comeIn") return [hello, wish]
   const isLeaving = plan === "bringKey" || plan === "leave"
   if (!isLeaving) return [hello, wish, "enjoyYourStay"]
   // They have no bed here any more.

@@ -573,6 +573,11 @@ const spottedDress = (skin: number) => {
   ]
 }
 
+/**
+ * Each guest but the walk-in from the storm: first those who sleep at the inn from the
+ * start, and then who comes in later. The state says who has which: see `look` in
+ * state.ts.
+ */
 const LODGERS: readonly Lodger[] = [
   {
     // An old gentleman in green, all brows and moustache
@@ -765,6 +770,154 @@ const LODGERS: readonly Lodger[] = [
     night: 0xc98a7a,
     day: plainClothes(0x8a3340, 0x3f4a48, 0xe9d9b4),
   },
+  {
+    // Someone pink with ginger curls from ear to ear
+    head: {
+      ...{ skin: 0xe79aa6, size: [0.365, 0.33, 0.33], pear: 0.1 },
+      lumps: [
+        [1, -0.5, 0.2, 0.06, 0.07],
+        [-1, -0.5, 0.2, 0.05, 0.06],
+        [0.7, 0.6, 0.1, 0.035, 0.06],
+        [0, 0.2, -1, 0.05, 0.1],
+      ],
+      ...{ eye: 0.166, pupil: 0.2 },
+      mouth: { wide: 0.138, open: 0.136, hang: 0.035 },
+      teeth: [[0.02, 0.08, 0.066, -0.04]],
+    },
+    top: (head) => [
+      ...brows(head, softBrow(0.206, 0.022), 0.012),
+      ...(
+        [
+          [-0.62, 0.8, 0.066],
+          [-0.32, 0.97, 0.074],
+          [0, 1, 0.08],
+          [0.32, 0.97, 0.074],
+          [0.62, 0.8, 0.066],
+        ] as const
+      ).map(([x, up, size], i) =>
+        lump(
+          head.on([x, up, -0.12], 0.004),
+          [size, 0.75 * size, size],
+          i % 2 ? 0xa8502a : 0xb95c30,
+          { sides: 9, rings: 7 },
+        ),
+      ),
+    ],
+    night: 0x6f9a98,
+    day: plainClothes(0x41607e, 0x4a3b3a, 0xf1e6cf),
+  },
+  {
+    // A pale one with a black fringe, cut straight
+    head: {
+      ...{ skin: 0xe6d3b3, size: [0.35, 0.335, 0.325], pear: -0.04 },
+      lumps: [
+        [1, 0.2, 0.2, 0.04, 0.06],
+        [-1, -0.4, 0.2, 0.055, 0.07],
+        [0.3, -1, 0.2, 0.04, 0.08],
+        [-0.2, 0.2, -1, 0.05, 0.1],
+      ],
+      ...{ eye: 0.16, pupil: 0.22 },
+      mouth: { wide: 0.128, open: 0.14, hang: 0.03 },
+      teeth: [
+        [-0.03, 0.054, 0.06, 0.05],
+        [0.03, 0.054, 0.066, -0.05],
+      ],
+    },
+    top: (head) => [
+      ...brows(head, softBrow(0.2, 0.004), 0.012),
+      ...[-0.6, -0.4, -0.2, 0, 0.2, 0.4, 0.6].map((x) =>
+        rod(
+          [
+            head.on([0.6 * x, 1, -0.2], 0.004),
+            head.on([0.9 * x, 0.95, 0.25], 0.012),
+            head.on([x, 0.85, 0.55], 0.006),
+          ],
+          ...([0.034, 0x29232b, 7] as const),
+        ),
+      ),
+    ],
+    night: 0xb56a5c,
+    day: plainClothes(0x6d7f4a, 0x3d3a44, 0xe9d9b4),
+  },
+  {
+    // Someone brown with a grey beard and hardly any hair
+    head: {
+      ...{ skin: 0xa86f4c, size: [0.37, 0.33, 0.33], pear: 0.06 },
+      lumps: [
+        [1, -0.2, 0.2, 0.05, 0.06],
+        [-1, 0.1, 0.2, 0.045, 0.06],
+        [-0.5, 0.9, 0.1, 0.045, 0.07],
+        [0.3, 0.1, -1, 0.05, 0.1],
+      ],
+      ...{ eye: 0.162, pupil: 0.19 },
+      mouth: { wide: 0.14, open: 0.126, hang: 0.045 },
+      teeth: [[-0.036, 0.066, 0.06, 0.06]],
+    },
+    top: (head) => [
+      ...brows(head, softBrow(0.206, -0.012), ...([0.0165, 0xd8d0c4] as const)),
+      ...wisps(
+        head,
+        [
+          [[-0.15, 1, 0], -0.05, 0.08],
+          [[0.1, 1, 0], 0.05, 0.09],
+        ],
+        0xd8d0c4,
+      ),
+      // From ear to ear, under the mouth
+      ...[-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1].map((round) =>
+        lump(
+          head.on([0.8 * round, -0.62 - 0.38 * (1 - round * round), 0.6]),
+          ...([[0.082, 0.066, 0.05], 0xd8d0c4] as const),
+          { turn: 0.7 * round, sides: 8, rings: 6 },
+        ),
+      ),
+    ],
+    night: 0xc9b06a,
+    day: plainClothes(0xb06a3a, 0x37454c, 0xf1e6cf),
+  },
+  {
+    // A slate-grey one in a knitted hat
+    head: {
+      ...{ skin: 0x8794a3, size: [0.36, 0.335, 0.33], pear: 0.04 },
+      lumps: [
+        [1, -0.4, 0.2, 0.05, 0.07],
+        [-1, -0.1, 0.2, 0.05, 0.06],
+        [-0.4, -1, 0.2, 0.045, 0.08],
+        [0, 0.1, -1, 0.05, 0.1],
+      ],
+      ...{ eye: 0.168, pupil: 0.18 },
+      mouth: { wide: 0.146, open: 0.144, hang: 0.025 },
+      teeth: [
+        [-0.04, 0.056, 0.07, -0.03],
+        [0.036, 0.05, 0.058, 0.07],
+      ],
+    },
+    top: (head) => {
+      const [x, y, z] = head.on([0.04, 1, -0.1])
+      const wool = 0xc79a3a
+      return [
+        ...brows(head, softBrow(0.206, 0.028), 0.0125),
+        spindle(
+          { x: 0, z: 0 },
+          [
+            [0.2, -0.045],
+            [0.222, -0.03],
+            [0.218, 0.012],
+            [0.196, 0.02],
+            [0.16, 0.058],
+            [0.09, 0.085],
+            [0, 0.092],
+          ],
+          ...([wool, 20] as const),
+        ).translate(x, y - 0.02, z),
+        lump([x, y + 0.074, z], [0.042, 0.034, 0.042], 0xf1e6cf, {
+          ...{ sides: 9, rings: 7 },
+        }),
+      ]
+    },
+    night: 0x9a6f8c,
+    day: plainClothes(0x7a4a68, 0x4a453f, 0xe9d9b4),
+  },
 ]
 
 const headOf = ({ head: look, top }: Lodger) => {
@@ -781,7 +934,7 @@ export type PeopleShapes = Readonly<{
     dry: BufferGeometry
     inBed: BufferGeometry
   }>
-  /** Those who are asleep from the start, each unlike the next. */
+  /** All other guests in their pyjamas, each unlike the next. */
   sleepers: readonly BufferGeometry[]
   /** The same, dressed. */
   dressed: readonly BufferGeometry[]

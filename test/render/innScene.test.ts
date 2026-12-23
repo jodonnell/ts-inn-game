@@ -781,6 +781,10 @@ describe("the inn's scene", () => {
         game({ ann: hall }, { guests: [{ ...guest, ...change }] })
       show(still(withGuest({ wants })), "ann")
       expect(seenAt(scene, onSign), room).toBe("wants a towel")
+      show(still(withGuest({ wants: { what: "toilet", since: 0 } })), "ann")
+      expect(seenAt(scene, onSign), room).toBe("toilet is blocked")
+      show(still(withGuest({ wants: { what: "coffee", since: 0 } })), "ann")
+      expect(seenAt(scene, onSign), room).toBe("wants a coffee")
       // Also while they are out for a while
       show(still(withGuest({ wants, plan: "out" })), "ann")
       expect(seenAt(scene, onSign), room).toBe("wants a towel")
@@ -820,12 +824,17 @@ describe("the inn's scene", () => {
         const others = Object.keys(state.litter).map(
           (id) => [id, { kind: "putAway" }] as const,
         )
+        // The other rooms are ready.
+        const made = Object.keys(state.fixtures).map(
+          (id) => [id, { done: true, work: 0 }] as const,
+        )
+        const empty = Object.keys(state.bins).map((bin) => [bin, 0] as const)
         show(
           still({
             ...{ ...state, guests: [{ ...guest, ...change }] },
-            fixtures: { ...state.fixtures, [bed]: { done, work: 0 } },
+            fixtures: { ...Object.fromEntries(made), [bed]: { done, work: 0 } },
             litter: { ...Object.fromEntries(others), [thing.id]: at },
-            bins: { ...state.bins, [room]: 0 },
+            bins: Object.fromEntries(empty),
           }),
           "ann",
         )
@@ -845,9 +854,11 @@ describe("the inn's scene", () => {
       expect(cardsWith({}, done)).toEqual([])
       expect(cardsWith({ wants })).toEqual(["wants a towel"])
       expect(cardsWith({ plan: "stay" })).toEqual(["do not disturb"])
-      // Nobody has it yet, or any more.
+      // They will see to it when they get there.
       expect(cardsWith({ plan: "walk" })).toEqual([])
-      expect(cardsWith({ plan: "leave" })).toEqual([])
+      // Nobody has it any more.
+      expect(cardsWith({ plan: "leave" })).toEqual(["make up room"])
+      expect(cardsWith({ plan: "leave" }, done)).toEqual([])
     }
   })
 

@@ -29,6 +29,7 @@ const { "room-3": one, "room-1": two } = guestRooms
 /** On the way from the desk to room 3, which is made up. */
 const gus: Guest = {
   id: "gus",
+  look: 0,
   personality: "ordinary",
   cameOn: 0,
   checksOut: 1,
@@ -524,10 +525,7 @@ describe("mud from a guest", () => {
       id: "old",
       work: 30,
     }
-    // Long enough to clean for work to be left on it
-    const config = { ...CONFIG, mudWorkSteps: 40 }
-    const start = gameOf([wetGus], { mud: [old] })
-    const { mud } = after(between, start, innWorld, config)
+    const { mud } = after(between, gameOf([wetGus], { mud: [old] }))
     expect(mud).toHaveLength(2)
     // A bit of it is lost in each step in which nobody goes on.
     expect(mud[0]).toEqual({ ...old, work: old.work - between })

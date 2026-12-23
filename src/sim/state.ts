@@ -1,7 +1,13 @@
-import type { PersonalityId, PurposeId, TraitId } from "./config"
+import {
+  CONFIG,
+  type PersonalityId,
+  type PurposeId,
+  type TraitId,
+} from "./config"
 import type { KindWordId, LineId, PromiseId, SaidId } from "./dialogue"
 import type { Outburst } from "./intruding"
 import type { Craving, Meter } from "./meters"
+import { arrivalsFor } from "./arrivals"
 import { openingOf } from "./opening"
 import { seedRandom } from "./random"
 import type { Reason } from "./stays"
@@ -37,9 +43,10 @@ export type Player = Readonly<{
    * The answer they last gave a guest, or something else they said to one,
    * over their head for all to hear, and since when: the step of the first state
    * with it. It is missing once it has been there for `answerSteps`, and before
-   * they have said anything.
+   * they have said anything. An answer that offers a room keeps which that was,
+   * by its name: see `OFFERS` in talking.ts.
    */
-  said?: Readonly<{ choice: SaidId; since: number }>
+  said?: Readonly<{ choice: SaidId; since: number; room?: string }>
   /**
    * The last kind thing they said, so that the next is another: see kindWords.ts.
    * It is missing until they have.
@@ -107,7 +114,7 @@ export type Whereabouts =
 
 /**
  * Where something is that is only there for a while, a bag of rubbish taken out
- * of a bin or a towel from the closet: on a floor, with its top left corner here
+ * of a bin, a towel from the closet or a cup of coffee: on a floor, with its top left corner here
  * and its size as the config has it, or in a player's hands.
  */
 export type Loose = Exclude<Whereabouts, Readonly<{ kind: "putAway" }>>
@@ -173,8 +180,20 @@ export type Outing = Readonly<{ at: number; lasts: number }>
  */
 export type Shift = Readonly<{ from: number; until: number }>
 
-/** Something a guest wants to be brought, and since when: the step they said so. */
-export type Wish = Readonly<{ what: "towel"; since: number }>
+/**
+ * The fire in the lobby: when somebody last put wood on it, in minutes since the game's
+ * first midnight, and how many steps of work it has had since it burned down.
+ */
+export type Fire = Readonly<{ fed: number; work: number }>
+
+/** What guests call about: a towel or a coffee to be brought, or a blocked toilet. */
+export type Want = "towel" | "toilet" | "coffee"
+
+/**
+ * What a guest wants, and since when: the step they said so. `work` is how many
+ * steps of work a toilet has had. It is missing if there were none.
+ */
+export type Wish = Readonly<{ what: Want; since: number; work?: number }>
 
 /** Somebody who is drunk, on their way home: see singing.ts. */
 export type Tipsy = Readonly<{
@@ -192,6 +211,11 @@ export type Tipsy = Readonly<{
 /** Someone staying at the inn, or hoping to. Players walk through them. */
 export type Guest = Readonly<{
   id: string
+  /**
+   * What they look like, by the number of their look: see people.ts in src/render. 0 is
+   * that of the walk-in of the opening.
+   */
+  look: number
   /** What they are like, such as how patient: see personalities.ts. */
   personality: PersonalityId
   /**
@@ -269,9 +293,11 @@ export type Guest = Readonly<{
    * they may fetch a coffee from the machine: see coffee.ts. On their last
    * morning they bring their key down to the desk and check out there. They leave
    * once they have, or if nobody answers them at all for too long, before they have
-   * a room.
+   * a room. Who comes in from the street to ask for one walks to the desk first: see
+   * arrivals.ts.
    */
   plan:
+    | "comeIn"
     | "wait"
     | "walk"
     | "inspect"
@@ -332,15 +358,15 @@ export type Guest = Readonly<{
    */
   shift?: Shift
   /**
-   * What they have asked for on the phone, until somebody brings it or they go down
-   * to check out: see phone.ts and towels.ts. It is missing if there is nothing.
+   * What they have asked for on the phone, until it is done or they go down
+   * to check out: see phone.ts and wishes.ts. It is missing if there is nothing.
    */
   wants?: Wish
   /**
-   * A towel they asked for took too long, or never came. It is missing until then,
+   * What they asked for took too long, or never came. It is missing until then,
    * and stays, also once they have got it.
    */
-  lateTowel?: true
+  lateWish?: true
   /**
    * They have come back to their room once and found it made up. It is missing
    * until then, and stays.
@@ -355,17 +381,22 @@ export type Guest = Readonly<{
    */
   leavesMess?: true
   /**
-   * The last day on which they got through on the phone, or gave up on it, counted
-   * as `cameOn` is. They don't call again on that day. It is missing until then.
+   * When they last got through on the phone, or gave up on it, in minutes since the
+   * game's first midnight. They don't call again for a while. It is missing until then.
    */
-  calledOn?: number
+  calledAt?: number
   /** How often noise of players has woken them. It is missing until it has. */
   woken?: number
   /**
    * They already stayed here when the game started, so nobody gave them their
-   * room, and the report isn't about them. It is missing for all others.
+   * room. It is missing for all others.
    */
   wasHere?: true
+  /**
+   * They came in from the street during play: see arrivals.ts. It is missing for who
+   * `wasHere`, and for the walk-in of the opening.
+   */
+  cameLater?: true
   /** The room they were given last, by its name, also once they leave it. */
   room: string | null
   /** They could choose their room themselves, and have said which. */
@@ -414,9 +445,11 @@ export type Guest = Readonly<{
    * once someone has, `told` once someone said they'll be right with them, and
    * `none` once someone walked off from their question without either. It is
    * missing until somebody has talked to them about it, and again once they set
-   * off for a room.
+   * off for a room. It is `letDown` for one who was offered a room, and waits
+   * for its key, for as long as others have all rooms: see `keepPromises` in
+   * talking.ts.
    */
-  answer?: "none" | "given" | "told"
+  answer?: "none" | "given" | "told" | "letDown"
   /**
    * What they say with nobody talking to them, and since when: the step of the
    * first state with it. One who is impatient calls out, and one who gives up
@@ -464,6 +497,16 @@ export type Guest = Readonly<{
   /** They have minded something that lay there. It is missing until they have. */
   sawLitter?: true
   /**
+   * A player has left the door of their room open: see leftOpen.ts. It is the step of
+   * the last state in which somebody was by it, and `noticed` once they have found it
+   * so. It is missing otherwise, and again once the door has been shut.
+   */
+  doorLeft?: number | "noticed"
+  /** They have found it so. It is missing until they have, and stays. */
+  doorLeftOpen?: true
+  /** They are still to say so to a player they pass. It is missing otherwise. */
+  tellsOfDoor?: true
+  /**
    * How many steps the ceiling of their room has leaked, from their first shout
    * about it until it was fixed, or until it costs them no more. It is missing if
    * it hasn't.
@@ -505,10 +548,15 @@ export type Payment = Readonly<{
 
 /**
  * A call to the front desk that is to come, in minutes since the game's first
- * midnight. Who calls is only known once it has rung, and so is how often nobody
- * heard them out. That is missing until then.
+ * midnight. Who calls, and what about, is only known once it has rung, and so is
+ * how often nobody heard them out. That is missing until then.
  */
-export type Call = Readonly<{ at: number; by?: string; missed?: number }>
+export type Call = Readonly<{
+  at: number
+  by?: string
+  what?: Want
+  missed?: number
+}>
 
 /** The phone at the front desk: see phone.ts. */
 export type Phone = Readonly<{
@@ -524,11 +572,21 @@ export type Phone = Readonly<{
   day: number
   /** Those still to come on that day, and the one that rings. */
   calls: readonly Call[]
+  /** What the last who got through wanted. It is missing until somebody has. */
+  last?: Want
   /**
    * It rings: for a call by the guest with this id, and since when, the step of
    * the first state with it. It is missing while it doesn't.
    */
   rings?: Readonly<{ by: string; since: number }>
+}>
+
+/** Who is still to come in from the street, to ask for a room: see arrivals.ts. */
+export type Arrivals = Readonly<{
+  /** How many have. */
+  came: number
+  /** When each of the others does, in minutes since the game's first midnight, in order. */
+  due: readonly number[]
 }>
 
 /**
@@ -568,6 +626,13 @@ export type GameState = Readonly<{
    * are none at first.
    */
   towels: Readonly<Record<string, Loose>>
+  /**
+   * Every cup of coffee that a player has poured for a guest, and every empty one that
+   * a guest has left in the lobby, by its id: see cups.ts.
+   * There are none at first.
+   */
+  cups: Readonly<Record<string, Loose>>
+  fire: Fire
   /** The only record of who holds a key: it isn't on the player too. */
   keys: Keys
   /** Whether each door is open, by its id. One door is listed in both rooms. */
@@ -575,6 +640,7 @@ export type GameState = Readonly<{
   /** In every room, oldest first. */
   mud: readonly Mud[]
   guests: readonly Guest[]
+  arrivals: Arrivals
   phone: Phone
   /** Oldest first. */
   payments: readonly Payment[]
@@ -642,6 +708,8 @@ export const createGame = (
     ),
     bags: {},
     towels: {},
+    cups: {},
+    fire: { fed: CONFIG.startMinute, work: 0 },
     keys: Object.fromEntries(
       Object.keys(world.guestRooms).map((room) => [room, holderOf(room)]),
     ),
@@ -652,6 +720,7 @@ export const createGame = (
     ),
     mud,
     guests,
+    arrivals: arrivalsFor(world, seed),
     // Any other seed will do, so that it doesn't draw what the game does.
     phone: { random: seedRandom(~seed), day: -1, calls: [] },
     payments: [],

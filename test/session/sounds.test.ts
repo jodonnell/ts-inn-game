@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from "vitest"
 import { createEars, type Sound } from "@/src/session/sounds"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { quietInn as innWorld } from "../quietInn"
-import { createGame, type GameState } from "@/src/sim/state"
+import { stepsIn } from "@/src/sim/clock"
+import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import {
   at as inRoomAt,
   gameWith,
@@ -122,7 +123,7 @@ describe("the opening scene", () => {
 })
 
 describe("the bell", () => {
-  it("doesn't ring in play", () => {
+  it("doesn't ring in play with nobody who checks out", () => {
     const states = Array.from({ length: 400 }, (_, i) => at(i))
     expect(heardBy("ann", states).flat()).toEqual([])
   })
@@ -141,6 +142,79 @@ describe("the bell", () => {
     expect(heardBy("dan", states)).toEqual([[], ["bell"]])
     expect(heardBy("bob", states)).toEqual([[], []])
     expect(heardBy("cid", states)).toEqual([[], []])
+  })
+
+  describe("as a guest checks out", () => {
+    const { personality } = newGame.guests[0]
+    const { impatientAt, angryAt } = CONFIG.personalities[personality]
+    const players = {
+      ann: { place: innWorld.desk },
+      bob: { place: IN_ROOM_3 },
+      meg: { place: IN_MANAGER_ROOM },
+    }
+    const checkingOut = (step: number, change: Partial<Guest>) =>
+      gameWith(players, {
+        step,
+        guests: [
+          { ...newGame.guests[0], plan: "checkOut", room: "room-1", ...change },
+        ],
+      })
+    const waited = (minutes: number) => ({
+      unanswered: stepsIn(minutes, CONFIG),
+    })
+    const states = [
+      checkingOut(1, { plan: "bringKey" }),
+      checkingOut(2, {}),
+      checkingOut(3, waited(impatientAt - 1)),
+      checkingOut(4, waited(impatientAt)),
+      checkingOut(5, waited(angryAt)),
+      checkingOut(6, { plan: "leave" }),
+    ]
+
+    it("rings when they come to the desk, and again as they lose patience", () => {
+      expect(heardBy("ann", states)).toEqual([
+        ...[[], ["bell"], [], ["bell"], ["bell"], []],
+      ])
+      // Not for who comes into a game in which they wait already
+      expect(heardBy("ann", states.slice(1, 3)).flat()).toEqual([])
+    })
+
+    it("rings so too for somebody new who asks for a room, not for who was there", () => {
+      const asks = { plan: "wait", room: null, cameLater: true } as const
+      const comeIn = { ...asks, plan: "comeIn" } as const
+      const all = [
+        checkingOut(1, comeIn),
+        checkingOut(2, asks),
+        checkingOut(3, { ...asks, ...waited(impatientAt) }),
+        checkingOut(4, { ...asks, ...waited(angryAt) }),
+      ]
+      expect(heardBy("ann", all)).toEqual([[], ["bell"], ["bell"], ["bell"]])
+      const walkIn = all.map((state) => ({
+        ...state,
+        guests: state.guests.map(({ cameLater: _, ...guest }) => {
+          void _
+          return guest
+        }),
+      }))
+      expect(heardBy("ann", walkIn).flat()).toEqual([])
+    })
+
+    it("is heard all over the inn, softer from behind doors", () => {
+      const loudnessFor = (playerId: string) => {
+        const heard: number[] = []
+        const listen = createEars({
+          ...{ world: innWorld, playerId, config: STILL, hush() {} },
+          play: (_, how) => heard.push(how?.loudness ?? 1),
+          ...{ rain() {}, ring() {} },
+        })
+        states.slice(0, 2).forEach(listen)
+        return heard[0]
+      }
+      expect(loudnessFor("ann")).toBe(1)
+      expect(loudnessFor("meg")).toBeLessThan(1)
+      expect(loudnessFor("bob")).toBeLessThan(loudnessFor("meg"))
+      expect(loudnessFor("bob")).toBeGreaterThan(0.2)
+    })
   })
 
   it("is silent for someone who isn't in the game", () => {

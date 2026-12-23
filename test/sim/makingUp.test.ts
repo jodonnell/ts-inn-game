@@ -19,7 +19,15 @@ import { tick } from "@/src/sim/tick"
 import { middleOf, roomAt, type Place } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 import { Story } from "./play"
-import { at, DAY, HOUR, minutesOf, until } from "./saturday"
+import {
+  at,
+  DAY,
+  fridayNight,
+  HOUR,
+  minutesOf,
+  NOBODY_COMES,
+  until,
+} from "./saturday"
 import { towelsOf } from "./towelsOf"
 import { atEase, awakeSince, onlyResting, outOfBed } from "./tired"
 
@@ -213,6 +221,49 @@ describe("a room that two guests have", () => {
     expect(alone.length).toBeGreaterThan(0)
     for (const state of alone) expect(wrongIn(world, state, FRONT)).toBeNull()
     expect(wrongIn(world, states.at(-1)!, FRONT)).toBe("both")
+  })
+})
+
+describe("the card on the door of a room that nobody has", () => {
+  it("asks to make up the one of who has checked out, from when they are out of it", () => {
+    const night = fridayNight(world)
+    const goer = night.guests.find(
+      ({ wasHere, checksOut }) => wasHere && checksOut === 1,
+    )!
+    const room = goer.room!
+    const bed = bedOf(world, room)!
+    const start = { ...at(night, DAY + 6 * HOUR), guests: [goer] }
+    const states = until(world, start, ({ guests }) => guests.length === 0)
+    const seen = new Set<Guest["plan"]>()
+    for (const state of states) {
+      const [guest] = state.guests
+      if (!guest) continue
+      const { place, through, plan } = guest
+      const card = doorCardOf(world, state, room)
+      if (roomAt(world, place) === room) expect(card).not.toBe("make up room")
+      // Once they have shut their door
+      else if (through?.from !== room) {
+        expect(card, plan).toBe("make up room")
+        seen.add(plan)
+      }
+    }
+    expect([...seen]).toEqual(["bringKey", "checkOut", "leave"])
+    const gone = states.at(-1)!
+    expect(doorCardOf(world, gone, room)).toBe("make up room")
+    const { fixtures } = gone
+    const made = { ...fixtures, [bed.id]: { done: true, work: 0 } }
+    expect(doorCardOf(world, { ...gone, fixtures: made }, room)).toBeNull()
+  })
+
+  it("asks for the one that a game starts with", () => {
+    const game = createGame(world, { seed: 1, players: ["ann"] })
+    const carded = Object.keys(world.guestRooms).filter(
+      (room) => doorCardOf(world, game, room) === "make up room",
+    )
+    const empty = Object.keys(game.keys).filter(
+      (room) => game.keys[room] === "rack",
+    )
+    expect(carded).toEqual(empty)
   })
 })
 
@@ -539,7 +590,7 @@ describe("the bed of a guest who has come back to it unmade", () => {
 
   it("takes a towel they want, also while they are out", () => {
     const wants = { what: "towel", since: away.step } as const
-    const state = withGuestIn(away, FRONT, { wants, calledOn: 0 })
+    const state = withGuestIn(away, FRONT, { wants, calledAt: 0 })
     const players = [{ id: "ann", place: beside }]
     const towels = towelsOf("ann")
     const held = { ...NO_INPUT, interactPressed: true, interactHeld: true }
@@ -656,7 +707,7 @@ const whileOut = (rooms: readonly string[], players: readonly string[]) => {
   const place = world.rooms.lobby.markers["hallway-door"]
   const story = new Story(players, world)
   story.state = {
-    ...gone,
+    ...{ ...gone, ...NOBODY_COMES },
     players: players.map((id) => ({ id, place })),
   }
   return story

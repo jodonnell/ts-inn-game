@@ -164,7 +164,7 @@ describe("nobody goes for a coffee", () => {
     expect(minutesOf(later)).toBeLessThan(DAY + coffee.firstFrom)
   })
   it("with a towel to come", () => {
-    const start = wanting(6, { change: { calledOn: 0 } })
+    const start = wanting(6, { change: { calledAt: 10 * HOUR } })
     const wants = { what: "towel", since: start.step } as const
     const guests = start.guests.map((guest) => ({ ...guest, wants }))
     expectNone({ ...start, guests })

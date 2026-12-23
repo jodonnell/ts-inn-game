@@ -29,6 +29,16 @@ describe("what guests are here for", () => {
       )
   })
 
+  it("shows a routine on the first day about every other time, by one who works and stays", () => {
+    const working = staying.filter((guests) =>
+      guests.some(
+        ({ purpose, checksOut }) => purpose === "work" && checksOut > 0,
+      ),
+    )
+    expect(working.length / staying.length).toBeGreaterThan(0.35)
+    expect(working.length / staying.length).toBeLessThan(0.65)
+  })
+
   it("can be anything for the walk-in", () => {
     const all = games.map(
       ({ guests }) => guests.find(({ wasHere }) => !wasHere)!.purpose,

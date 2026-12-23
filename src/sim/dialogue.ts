@@ -27,12 +27,23 @@ export type LineId =
   | "complaintAgain"
   /** Said by one who was answered and waits for a key, when talked to again. */
   | "waitsForKey"
+  /** By one who does, once others have got all the rooms. */
+  | "asksForPromised"
   /** Asked by one who was answered while their room is made ready. */
   | "asksIfReady"
   | "willWaitUntilReady"
   | "willLookAgain"
   | "isBetter"
   | "settledIn"
+  /** Said in place of those above by who comes in by day: see `asSaidBy` in talking.ts. */
+  | "needsRoomToday"
+  | "turnedAwayToday"
+  | "assignedToday"
+  | "reassignedToday"
+  | "isBetterToday"
+  | "settledInToday"
+  /** The same for "turnedAway", if all rooms are taken. */
+  | "turnedAwayFull"
   /** Shouted from bed by one whom a player has woken: see waking.ts. */
   | "getOut"
   /** The same by one who has been woken before. */
@@ -80,6 +91,9 @@ export type LineId =
   | "isMiserable"
   | "regretsComing"
   | "longsToLeave"
+  | "asksToShutDoor"
+  | "doorWasOpen"
+  | "anybodyCouldWalkIn"
   | "saysHello"
   | "asksToPass"
   | "isNoBother"
@@ -118,11 +132,19 @@ export type LineId =
   | "saysSorry"
   /** Said on the phone, from their room: see phone.ts. */
   | "asksForTowel"
-  | "thanksForTowel"
+  | "saysToiletBlocked"
+  | "asksForCoffee"
+  | "thanksOnPhone"
   /** Said in their room, as a player brings what they asked for: see towels.ts. */
   | "getsTowel"
   /** The same once it is late. */
   | "getsTowelLate"
+  /** Said as a player has unblocked their toilet, in time or late: see toilets.ts. */
+  | "toiletWorks"
+  | "toiletWorksLate"
+  /** Said as a player brings their coffee, in time or late: see cups.ts. */
+  | "getsCoffee"
+  | "getsCoffeeLate"
   /** Said as they come back to their room, made up or not: see makingUp.ts. */
   | "findsRoomMadeUp"
   | "findsRoomNotMadeUp"
@@ -141,6 +163,8 @@ export type LineId =
 /** Something a player can answer. */
 export type ChoiceId =
   | "offerRoom5"
+  /** Another room, once somebody has that one: see `roomToOffer` in talking.ts. */
+  | "offerRoom"
   | "offerMaster"
   | "letThemChoose"
   | "noRoomTonight"
@@ -150,6 +174,8 @@ export type ChoiceId =
   | "thankThem"
   | "wishWell"
   | "bringTowel"
+  | "seeToIt"
+  | "bringCoffee"
   | "onMyWay"
   /** To fix a leak at once, or after something else: see promises.ts. */
   | "rightAway"
@@ -185,7 +211,13 @@ export type HushId = "keepItDown"
 export type SaidId = ChoiceId | KindWordId | HushId
 
 /** What must be so for an answer to be there: see `isSo` in talking.ts. */
-export type Condition = "isReady" | "isNotReady" | "hasOther" | "masterIsFree"
+export type Condition =
+  | "isReady"
+  | "isNotReady"
+  | "hasOther"
+  | "room5IsFree"
+  | "hasRoom"
+  | "masterIsFree"
 
 export type Line = Readonly<{
   /**
@@ -226,10 +258,12 @@ export type Line = Readonly<{
 
 /** The guest room that is called so, by the name of its map. */
 export const MASTER_BEDROOM = "room-1"
+export const ROOM_5 = "room-5"
 
 const NEEDS_ROOM: Line = {
   choices: [
-    { id: "offerRoom5", next: "willWait" },
+    { id: "offerRoom5", next: "willWait", when: "room5IsFree" },
+    { id: "offerRoom", next: "willWait", when: "hasRoom" },
     { id: "offerMaster", next: "willWaitLonger", when: "masterIsFree" },
     { id: "letThemChoose", next: "choosesMaster", when: "masterIsFree" },
     { id: "noRoomTonight", next: "turnedAway" },
@@ -268,11 +302,19 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   complaint: COMPLAINT,
   complaintAgain: COMPLAINT,
   waitsForKey: { choices: [] },
+  asksForPromised: NEEDS_ROOM,
   asksIfReady: COMPLAINT,
   willWaitUntilReady: { choices: [] },
   willLookAgain: { choices: [], outcome: "sendBack" },
   isBetter: { choices: [] },
   settledIn: { choices: [] },
+  needsRoomToday: NEEDS_ROOM,
+  turnedAwayToday: { choices: [], outcome: "turnAway" },
+  assignedToday: { choices: [] },
+  reassignedToday: { choices: [] },
+  isBetterToday: { choices: [] },
+  settledInToday: { choices: [] },
+  turnedAwayFull: { choices: [], outcome: "turnAway" },
   getOut: { choices: [], isShouted: true },
   getOutAgain: { choices: [], isShouted: true },
   stillThere: { choices: [], isShouted: true },
@@ -309,6 +351,9 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   isMiserable: { choices: [] },
   regretsComing: { choices: [] },
   longsToLeave: { choices: [] },
+  asksToShutDoor: { choices: [] },
+  doorWasOpen: { choices: [] },
+  anybodyCouldWalkIn: { choices: [] },
   saysHello: { choices: [] },
   asksToPass: { choices: [] },
   isNoBother: { choices: [] },
@@ -343,14 +388,32 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   saysSorry: { choices: [] },
   asksForTowel: {
     choices: [
-      { id: "bringTowel", next: "thanksForTowel" },
-      { id: "onMyWay", next: "thanksForTowel" },
+      { id: "bringTowel", next: "thanksOnPhone" },
+      { id: "onMyWay", next: "thanksOnPhone" },
     ],
     isByPhone: true,
   },
-  thanksForTowel: { choices: [], isByPhone: true },
+  asksForCoffee: {
+    choices: [
+      { id: "bringCoffee", next: "thanksOnPhone" },
+      { id: "onMyWay", next: "thanksOnPhone" },
+    ],
+    isByPhone: true,
+  },
+  saysToiletBlocked: {
+    choices: [
+      { id: "seeToIt", next: "thanksOnPhone" },
+      { id: "onMyWay", next: "thanksOnPhone" },
+    ],
+    isByPhone: true,
+  },
+  thanksOnPhone: { choices: [], isByPhone: true },
   getsTowel: { choices: [] },
   getsTowelLate: { choices: [] },
+  toiletWorks: { choices: [] },
+  toiletWorksLate: { choices: [] },
+  getsCoffee: { choices: [] },
+  getsCoffeeLate: { choices: [] },
   findsRoomMadeUp: { choices: [] },
   findsRoomNotMadeUp: { choices: [] },
   isThatToLieThere: { choices: [] },
@@ -387,11 +450,19 @@ export const SENTENCE_LENGTHS: Readonly<Record<LineId, readonly number[]>> = {
   complaint: [35, 39, 33],
   complaintAgain: [28],
   waitsForKey: [26],
+  asksForPromised: [35],
   asksIfReady: [29],
   willWaitUntilReady: [10, 14, 35],
   willLookAgain: [10, 35],
   isBetter: [19, 27, 23],
   settledIn: [43, 25],
+  needsRoomToday: [6, 27, 26],
+  turnedAwayToday: [14, 29],
+  assignedToday: [22, 26, 24],
+  reassignedToday: [31, 28, 16],
+  isBetterToday: [19, 27],
+  settledInToday: [24, 26],
+  turnedAwayFull: [14, 12],
   getOut: [24],
   getOutAgain: [19],
   stillThere: [20],
@@ -422,6 +493,9 @@ export const SENTENCE_LENGTHS: Readonly<Record<LineId, readonly number[]>> = {
   isMiserable: [25],
   regretsComing: [37],
   longsToLeave: [32],
+  asksToShutDoor: [38],
+  doorWasOpen: [31],
+  anybodyCouldWalkIn: [39],
   saysHello: [15],
   asksToPass: [12],
   isNoBother: [22],
@@ -455,9 +529,15 @@ export const SENTENCE_LENGTHS: Readonly<Record<LineId, readonly number[]>> = {
   singsSoftlyOn: [32, 28],
   saysSorry: [14],
   asksForTowel: [31, 28],
-  thanksForTowel: [16, 12],
+  thanksOnPhone: [16, 12],
   getsTowel: [15, 19],
   getsTowelLate: [14, 26],
+  saysToiletBlocked: [31, 35],
+  toiletWorks: [19, 18],
+  toiletWorksLate: [16, 24],
+  asksForCoffee: [31, 25],
+  getsCoffee: [13, 23],
+  getsCoffeeLate: [15, 24],
   findsRoomMadeUp: [26],
   findsRoomNotMadeUp: [24],
   isThatToLieThere: [32],

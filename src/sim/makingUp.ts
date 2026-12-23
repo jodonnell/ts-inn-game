@@ -8,7 +8,7 @@ import { offWork } from "./outings"
 import { isHereToParty } from "./purposes"
 import { numberIn, randomBelow } from "./random"
 import type { GameState, Guest } from "./state"
-import { isAtWork, isOnOuting, isStayingOn } from "./stays"
+import { isAtWork, isOnOuting } from "./stays"
 import { isSaidBy } from "./talking"
 import { roomAt, type Litter, type World } from "./world"
 
@@ -33,6 +33,7 @@ type Rooms = Pick<
   | "bins"
   | "bags"
   | "towels"
+  | "cups"
   | "random"
 >
 
@@ -49,29 +50,34 @@ const isShared = (world: World, guests: readonly Guest[], guest: Guest) =>
       isInOwnRoom(world, each),
   )
 
+/** Whether a guest is checking out, or has: they don't come back to their room. */
+const isGoingForGood = ({ plan }: Guest) =>
+  plan === "bringKey" || plan === "checkOut" || plan === "leave"
+
 /**
- * Whether the guests of a room have gone out and left it to be made up, and it
- * isn't fully clean yet. It begins with what `stepRooms` does as they go.
+ * Whether a room is to be made up: it isn't fully clean, and its guests have gone
+ * out and left it so, or for good, or nobody has it. For a while it begins with
+ * what `stepRooms` does as they go.
  */
 export const isToMakeUp = (
   world: World,
   state: Pick<
     GameState,
-    "guests" | "fixtures" | "litter" | "bins" | "bags" | "towels"
+    "guests" | "fixtures" | "litter" | "bins" | "bags" | "towels" | "cups"
   >,
   room: string,
 ): boolean => {
-  const staying = state.guests.filter(
-    (guest) => guest.room === room && isStayingOn(guest),
-  )
-  const isLeft = staying.every(
-    (guest) =>
-      !isHereToParty(guest) &&
-      (isOnOuting(guest) || isAtWork(guest)) &&
-      !guest.leavesMess &&
-      !isInOwnRoom(world, guest),
-  )
-  return staying.length > 0 && isLeft && !isFullyClean(world, state, room)
+  const isLeft = state.guests
+    .filter((guest) => guest.room === room)
+    .every(
+      (guest) =>
+        !isInOwnRoom(world, guest) &&
+        (isGoingForGood(guest) ||
+          (!isHereToParty(guest) &&
+            (isOnOuting(guest) || isAtWork(guest)) &&
+            !guest.leavesMess)),
+    )
+  return isLeft && !isFullyClean(world, state, room)
 }
 
 /**

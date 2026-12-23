@@ -1,0 +1,35 @@
+import { innWorld as world } from "@/src/sim/rooms"
+import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { tick } from "@/src/sim/tick"
+
+/*
+ * A game in which everybody gets a room, but nobody cleans anything: the longest
+ * there is to save.
+ */
+
+/** With whoever waits for a room on the way to a free one, as it is, with its key. */
+const withRoomsLet = (state: GameState): GameState => {
+  const guest = state.guests.find(({ plan }) => plan === "wait")
+  const room = Object.keys(world.guestRooms).find(
+    (each) =>
+      !state.guests.some(({ room, plan }) => room === each && plan !== "leave"),
+  )
+  if (!guest || room === undefined) return state
+  const { answer: _, ...waited } = guest
+  void _
+  const goes: Guest = { ...waited, plan: "walk", room, waited: 0 }
+  return {
+    ...state,
+    keys: { ...state.keys, [room]: { kind: "guest", id: guest.id } },
+    guests: state.guests.map((each) => (each === guest ? goes : each)),
+  }
+}
+
+/** Every state of it, one after another. */
+export function* neglectedGame(seed: number): Generator<GameState> {
+  let state = createGame(world, { seed, players: ["p1", "p2"] })
+  for (;;) {
+    yield state
+    state = withRoomsLet(tick(world, state, {}))
+  }
+}

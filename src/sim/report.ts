@@ -18,6 +18,10 @@ const roomsLeftWith = (
     (room) => leftUndoneIn(world, state, room, day) === what,
   )
 
+/** The money in some payments. */
+export const sumOf = (payments: readonly Payment[]): number =>
+  payments.reduce((sum, { amount }) => sum + amount, 0)
+
 /** How a day went, for whoever goes to bed at the end of it. */
 export type DayReport = Readonly<{
   /** The money that guests paid on it, and on all days until then. */
@@ -41,8 +45,6 @@ export const dayReportOf = (
   const { playFrom, payments } = state
   const dayPaid = ({ paidAt: step }: Payment) =>
     dayOf(minutesAt(playStepAt({ step, playFrom }), config), config)
-  const sumOf = (all: readonly Payment[]) =>
-    all.reduce((sum, { amount }) => sum + amount, 0)
   const onDay = payments.filter((each) => dayPaid(each) === day)
   return {
     taken: sumOf(onDay),

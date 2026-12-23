@@ -763,3 +763,75 @@ The plan is `list4.md`.
 - (6) A guest walked in on just as they set off keeps their seat for as long as the player stays in their room. Default: later.
 - (6) SAVE_VERSION 46 and VERSION 57. The longest code of 30 games is 1772 characters of a goal of 1800, so what guests save next
   needs room made for it. Default: so.
+
+## More to do (list6.md)
+
+- (1.1) A blocked toilet takes 4 seconds of holding E, with no tool to fetch, and nothing is seen of it but the plunger on
+  the door's card. Should one fetch a plunger from the supply closet? Default: no.
+- (1.1) A guest whose toilet is blocked isn't upset at who comes in, also with empty hands. Default: so.
+- (1.2) The phone rings for 45 minutes of the clock, which are 28 seconds of play: the longest walk to it takes 15. Too
+  long to listen to? Default: so.
+- (1.3) A coffee is only poured while somebody has asked for one, and doesn't get cold. One that nobody wants any more goes
+  back to the machine, but not into it. Default: so.
+- (1.3) Who drinks no coffee, one in five, never asks for one. Default: so.
+- (2) One guest may call again two hours of the clock after the last time, instead of once a day, as few are in at once.
+  Default: so.
+- (2) On Friday two of four guests leave and up to three new ones come (`list5.md`). Once those have rooms there are 3 to 8
+  calls that day, mostly 5 or more, but none while somebody waits at the desk. On Saturday and Sunday, measured before new
+  guests came, there were 0 to 4. Default: so.
+- (3.1) The fire burns well for four hours of the clock, two and a half minutes of play, and then only glows. Nobody minds, it
+  never goes out, and wood needn't be fetched. Default: so.
+- (3.1) SAVE_VERSION 50 and VERSION 62. The longest code of 30 games is 1792 characters of a goal of 1800, though a save no
+  longer writes empty bins, work not begun, or that what has a room lies on its floor. Default: so.
+- (3.2) The empty cup stands on the floor beside the seat, not on a table. Guests don't mind it. One more isn't left at a seat
+  whose last cup is still about. Default: so.
+- (3.2) SAVE_VERSION 51 and VERSION 63. A game in which cups are left at every seat, and nothing else is ever cleaned either,
+  may have a code a bit longer than the goal of 1800. Default: so.
+- (4) VERSION 64. Measured again over six games in which all is put right at once, with the fire lasting 3 hours of the clock instead of
+  4. On Friday about 16 things of six kinds come up from 7 AM to 10 PM, and the longest wait is 1.7 minutes of play. On
+  Saturday and Sunday, with one guest left, it is 1.9, about 12 things, and 5 of them are the fire. The goal was 1.5: a fire
+  every 2.5 hours gets there, but would be the same thing again and again. New guests (`list5.md`) should fill the rest.
+  Default: 3 hours.
+## Guests come and go
+
+The plan is `list5.md`.
+
+- (1) A patch of mud takes 2 seconds again, up from 0.3, and shows its progress bar again. Default: so.
+- (1) SAVE_VERSION 47 and VERSION 58, as more work can be on a patch. Default: so.
+- (2) Check-out worked, but first happened on Saturday, and only who was in the lobby could tell that somebody waited. Now the
+  guests of Rooms 1 and 4 leave on Friday, for 90 and 100. They ring the bell at the desk, heard all over the inn, and a note
+  in the corner tells who can't see them. Default: so.
+- (2) They set off between 8 and 10:45 AM, at least 20 minutes apart, and wait about 19 seconds before they leave the key and
+  go, for a star less. Is that long enough to get there from the far rooms? Default: yes, as before.
+- (2) A "Make up room" card hangs on the door of every free room that isn't clean, also on Room 5's from the start. Default: so.
+- (2) The report of the evening counts the rooms of those who left that day as left undone too, if nobody made them up by then.
+  Default: so.
+- (2) SAVE_VERSION 48 and VERSION 59. Default: so.
+- (3.1) One new guest comes on Friday between 1 and 3 PM, wet if it rains, and stays 1 to 3 nights. Default: so.
+- (3.1) New guests stay in on their first evening, also those who are here to party. Default: so.
+- (3.1) An offer keeps no room free: the first key handed over wins. Who was offered a room and sees the last one go asks
+  again, can be turned away, and leaves in the end if nobody tells them. Default: so.
+- (3.1) Four more looks for guests. No two in the inn look alike with up to eight, and the raincoat is the walk-in's alone.
+  Default: so.
+- (3.1) `test/session/online.test.ts` plays 3 minutes in each of a few tests, 11 to 14 of the 20 seconds they may take, so
+  they time out now and then on a busy computer. Play less in them? Default: not yet.
+- (3.1) SAVE_VERSION 49 and VERSION 60. Default: so.
+- (3.2) Three new guests come on Friday between 1 and 5 PM, at least 45 inn minutes (28 seconds) apart. If the walk-in of the
+  opening was turned away there are three free rooms, and nobody has to be. Default: so.
+- (3.2) Turning somebody away from a full inn costs no money and no stars. Default: so.
+- (3.2) Who is told "I'll be right with you" waits without end, and no phone call comes meanwhile, as decided by default in
+  "Guests who leave". It matters more with three who come. Should they lose patience after a while? Default: no, as before.
+- (3.2) Should new guests come from Saturday on too? Default: no, so the inn empties over the days.
+- (3.2) The longest save code is over 2000 characters if the inn is full and nobody ever mops. Done since: guests,
+  mud and payments are rows in a save, and such games stay under 1800. SAVE_VERSION 51.
+- (3.2) SAVE_VERSION 50 and VERSION 61. Default: so.
+- (4) A guest's door counts as left open once it has stood so for 5 seconds after a player opened it or went out, with no
+  player in the room or beside the door. It costs one star, once a stay, when the guest is there and awake to see it.
+  Default: so.
+- (4) Opening a guest's door and walking off without going in counts too. Default: so.
+- (4) Guests don't shut a door that they find open themselves. Default: so.
+- (4) Shutting the door of somebody asleep can wake them, as its noise always could, which costs two stars, and leaving it
+  open one. Should shutting a door be quieter? Default: no change.
+- (4) That the door was left open is one of the reasons for the stars in the report of the evening. The note as they check out
+  gives none. Default: so.
+- (4) SAVE_VERSION 52 and VERSION 62. Together with "More to do", which raised them too, they are 54 and 66. Default: so.

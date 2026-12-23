@@ -784,7 +784,7 @@ export const innPlan: InnPlan = {
       // desk.
       keySlot: { ...box(5, 3.5, 0.5, 0.5), room: "lobby", label: "1" },
       bathroom: "room-1-bathroom",
-      sleepers: [{ personality: "easygoing", cameOn: -1, checksOut: 1 }],
+      sleepers: [{ personality: "easygoing", cameOn: -1, checksOut: 0 }],
     },
     "room-2": {
       hallwayEntrance: { room: "hallway", marker: "room-2-door" },
@@ -814,7 +814,7 @@ export const innPlan: InnPlan = {
       atDesk: "at-desk",
       keySlot: { ...box(6.8, 3.5, 0.5, 0.5), room: "lobby", label: "4" },
       bathroom: "room-4-bathroom",
-      sleepers: [{ personality: "ordinary", cameOn: -1, checksOut: 1 }],
+      sleepers: [{ personality: "ordinary", cameOn: -2, checksOut: 0 }],
     },
     "room-5": {
       hallwayEntrance: { room: "hallway", marker: "room-5-door" },

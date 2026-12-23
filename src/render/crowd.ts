@@ -94,9 +94,6 @@ import { createTools, type MakeTools, type Tools } from "./tools"
  * and what they do with their hands and feet.
  */
 
-/** How many guests there are figures for from the start. Any more are made. */
-const GUESTS = 3
-
 /** A key is put into the other hand in this many seconds. */
 const HAND_OVER = 0.18
 
@@ -136,7 +133,7 @@ const GLANCE = { most: 1.5, speed: 12 }
 
 /** Someone as they are drawn. */
 type Member = {
-  /** Their place among the looks: players', a guest's and sleepers'. */
+  /** Which figures theirs is one of: those of a player's look, or the guests'. */
   look: number
   figure: Figure
   actor: ReturnType<typeof createActor>
@@ -267,7 +264,7 @@ export const createCrowd = (
   config: Config,
 ): Crowd => {
   const shapes = makePeopleShapes()
-  const looks = [...shapes.managers, shapes.guest.wet, ...shapes.sleepers]
+  /** After those of the managers: guests share their figures, which change clothes. */
   const guestLook = shapes.managers.length
   const figures: Figure[] = []
   const toolsOf = new Map<Figure, Tools>()
@@ -277,7 +274,7 @@ export const createCrowd = (
   const laptopOf = new Map<Figure, Laptop>()
   /** The cup of each, seen only while there is coffee in it. */
   const cupOf = new Map<Figure, Object3D>()
-  const unused: Figure[][] = looks.map(() => [])
+  const unused: Figure[][] = [...shapes.managers, null].map(() => [])
   const group = new Group()
   const spares = new Group()
   const members = new Map<string, Member>()
@@ -312,19 +309,19 @@ export const createCrowd = (
   }
   /** Someone who looks like this, and for a player all they work with too. */
   const makeFor = (look: number) => {
-    if (look >= guestLook) return makeGuest(looks[look])
-    const figure = makeFigure(looks[look])
+    if (look === guestLook) return makeGuest(shapes.guest.wet)
+    const figure = makeFigure(shapes.managers[look])
     const tools = createTools(make.tools)
     figure.mesh.add(tools.group)
     toolsOf.set(figure, tools)
     return figure
   }
   shapes.managers.forEach((_, look) => putAway(look, makeFor(look)))
-  for (let i = 0; i < GUESTS; i += 1) {
-    // One of each, for the graphics card to take in. The last is used first.
-    const { inBed, dry, wet } = shapes.guest
-    putAway(guestLook, makeGuest([inBed, dry, wet][i]))
-  }
+  // One of each, for the graphics card to take in: more than there are guests at
+  // once, so that none is made during play. The last is used first.
+  const { inBed, dry, wet } = shapes.guest
+  for (const shape of [...shapes.sleepers, inBed, dry, wet])
+    putAway(guestLook, makeGuest(shape))
   // They get dressed during play: the graphics card is to have these by then.
   for (const shape of shapes.dressed) {
     const { mesh } = makeFigure(shape)
@@ -334,16 +331,11 @@ export const createCrowd = (
 
   /**
    * The look for a player who comes into the game, which they keep: the first
-   * that nobody has, or the fewest do. Guests from before the game go by their
-   * place among them, so that every window shows the same, and two in a bed differ.
+   * that nobody has, or the fewest do. What guests look like is in the state, so
+   * that every window shows the same.
    */
-  const pickLook = ({ kind, id }: Who, { guests }: GameState) => {
-    if (kind === "guest") {
-      const at = guests
-        .filter(({ wasHere }) => wasHere)
-        .findIndex((each) => each.id === id)
-      return at < 0 ? guestLook : guestLook + 1 + (at % shapes.sleepers.length)
-    }
+  const pickLook = ({ kind }: Who) => {
+    if (kind === "guest") return guestLook
     const taken = [...members.values()].map(({ look }) => look)
     const wearers = (look: number) =>
       taken.filter((each) => each === look).length
@@ -352,8 +344,8 @@ export const createCrowd = (
       .toSorted((a, b) => wearers(a) - wearers(b))[0]
   }
 
-  const join = (who: Who, seen: Member["seen"], state: GameState): Member => {
-    const look = pickLook(who, state)
+  const join = (who: Who, seen: Member["seen"]): Member => {
+    const look = pickLook(who)
     const figure = unused[look].pop() ?? makeFor(look)
     figure.mesh.name = who.id
     group.add(figure.mesh)
@@ -614,7 +606,7 @@ export const createCrowd = (
     const here = roomAt(world, place)
     const reached = { ...way.current, room: here }
     const first = { ...way.previous, room: roomAt(world, before ?? place) }
-    const member = members.get(nameOf(who)) ?? join(who, first, current)
+    const member = members.get(nameOf(who)) ?? join(who, first)
     const { seen, figure } = member
     const face = ({ x, y }: Point) => {
       if (x === place.x && y === place.y) return
@@ -890,10 +882,9 @@ export const createCrowd = (
         )
         if (!("wet" in person)) continue
         // In bed they are in their pyjamas, and else dressed.
-        if (person.wasHere) {
-          const at = members.get(nameOf(who))!.look - guestLook - 1
+        if (person.look > 0) {
           const worn = isInBed(person) ? shapes.sleepers : shapes.dressed
-          mesh.geometry = worn[at]
+          mesh.geometry = worn[person.look - 1]
         } else {
           const { wet, dry, inBed } = shapes.guest
           mesh.geometry = isInBed(person) ? inBed : person.wet ? wet : dry

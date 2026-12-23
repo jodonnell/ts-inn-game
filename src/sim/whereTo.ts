@@ -3,8 +3,10 @@ import type { Config } from "./config"
 import { doorTowards, roomsInView } from "./doors"
 import { canAct } from "./interaction"
 import { carriedBy, placesFor, thingOf, type PlaceTap } from "./litter"
-import type { GameState, Player } from "./state"
-import { hasTowel, shelvesIn, wantingIn } from "./towels"
+import type { GameState, Player, Want } from "./state"
+import { hasCup } from "./cups"
+import { hasTowel, shelvesIn } from "./towels"
+import { wantingIn } from "./wishes"
 import { roomAt, type World } from "./world"
 
 /*
@@ -43,9 +45,14 @@ const goalOf = (tap: PlaceTap, room: string): Goal[] => {
   }
 }
 
-/** Who wants a towel in a room, and the bed there, for one from the closet. */
-const wantedIn = (world: World, state: GameState, room: string): Goal[] => {
-  const { up, bed } = wantingIn(world, state, room)
+/** Who wants something brought to a room, and the bed there. */
+const wantedIn = (
+  world: World,
+  state: GameState,
+  room: string,
+  what: Want,
+): Goal[] => {
+  const { up, bed } = wantingIn(world, state, room, what)
   return [
     ...(bed ? [{ kind: "bed", id: bed.id } as const] : []),
     // Who is in bed is handed it over that.
@@ -66,13 +73,16 @@ export const whereItGoes = (
   if (held === undefined || !canAct(state, player))
     return { goals: [], door: null }
   const isTowel = hasTowel(state, player.id)
+  const isCup = hasCup(state, player.id)
+  const what = isCup ? "coffee" : "towel"
   const here = roomAt(world, player.place)
   const rooms = Object.keys(world.rooms)
   // A towel that nobody wants goes back.
   const isWanted =
-    isTowel && rooms.some((room) => wantedIn(world, state, room).length > 0)
+    (isTowel || isCup) &&
+    rooms.some((room) => wantedIn(world, state, room, what).length > 0)
   const goalsIn = (room: string): Goal[] => {
-    if (isWanted) return wantedIn(world, state, room)
+    if (isWanted) return wantedIn(world, state, room, what)
     if (isTowel)
       return shelvesIn(world, state, room, player, config).map(() => ({
         ...{ kind: "shelves", id: room },

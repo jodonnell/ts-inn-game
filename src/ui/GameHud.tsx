@@ -2,9 +2,7 @@ import { useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react"
 import type { Frame } from "@/src/render/frame"
 import type { Controls } from "@/src/session/controls"
 import type { FriendNews } from "@/src/session/room"
-import { leakIdOf } from "@/src/sim/jobs"
-import { isDripping } from "@/src/sim/leaks"
-import type { GameState } from "@/src/sim/state"
+import { workOn } from "@/src/sim/jobs"
 import type { World } from "@/src/sim/world"
 import { Conversation } from "./Conversation"
 import {
@@ -19,6 +17,7 @@ import { createHud, type Hud, type StartedJob } from "./hud"
 import { News } from "./News"
 import { Night } from "./Night"
 import { useEachPicture, type Pictures } from "./pictures"
+import { Plaque } from "./Plaque"
 import { Report } from "./Report"
 import { Said } from "./Said"
 import type { Sounds } from "./sounds"
@@ -48,14 +47,8 @@ const shareDone = (
   { previous, current, alpha }: Frame,
   { id, workSteps }: StartedJob,
 ) => {
-  const workIn = ({ fixtures, leaks }: GameState) => {
-    const room = Object.keys(leaks).find((each) => leakIdOf(each) === id)
-    const leak = room === undefined ? undefined : leaks[room]
-    if (isDripping(leak)) return leak.work
-    return fixtures[id]?.work ?? 0
-  }
-  const before = workIn(previous)
-  return (before + (workIn(current) - before) * alpha) / workSteps
+  const before = workOn(previous, id)
+  return (before + (workOn(current, id) - before) * alpha) / workSteps
 }
 
 /** How far a job is: only a bar, as its words are for screen readers. */
@@ -108,7 +101,7 @@ type GameHudProps = Readonly<{
   onMenu?: (isOpen: boolean) => void
 }>
 
-/** Everything over the game: the clock, progress and conversations. */
+/** Everything over the game: the plaque, progress and conversations. */
 export const GameHud = ({
   words,
   playing,
@@ -137,9 +130,7 @@ export const GameHud = ({
     <div className="hud" inert={isOpen || isReading}>
       <Night hud={hud} words={words} friend={friend ?? ""} />
       {hud.clock && !hud.inBed && (
-        <p className="clock note">
-          {words.date(hud.clock)} <time>{words.time(hud.clock)}</time>
-        </p>
+        <Plaque clock={hud.clock} money={hud.money} words={words} />
       )}
       {/* Under the report too, for the focus to go back to it. */}
       {(canOpen || isOpen || (menu && isReading)) && (
@@ -156,6 +147,8 @@ export const GameHud = ({
       <News
         news={news ?? null}
         friend={friend ?? ""}
+        checkingOut={hud.checkingOut}
+        isNewAtDesk={hud.isNewAtDesk}
         checkedOut={hud.checkedOut}
         isLate={hud.isLate}
         words={words}

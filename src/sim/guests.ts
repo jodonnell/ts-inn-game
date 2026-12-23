@@ -13,7 +13,7 @@ import { doorTapOf, passageTowards } from "./doors"
 import { wrongIn } from "./faults"
 import {
   isAtEase,
-  isBringing,
+  isExpected,
   isComingIn,
   type Around as Met,
 } from "./intruding"
@@ -39,6 +39,7 @@ type Around = Pick<
   | "litter"
   | "bags"
   | "towels"
+  | "cups"
   | "doors"
   | "guests"
   | "mud"
@@ -160,6 +161,7 @@ const walkToGoal = (
 const isWalking = (guest: Guest, { players }: Around) => {
   const { id, plan } = guest
   const isOnTheirWay =
+    plan === "comeIn" ||
     plan === "walk" ||
     plan === "return" ||
     plan === "bringKey" ||
@@ -268,7 +270,7 @@ const goalOf = (
   if (plan === "getCoffee") return world.coffee?.beside ?? null
   if (plan === "goSit") return seatWith(world, seat)?.beside ?? null
   if (plan === "leave" || plan === "goOut") return world.wayOut ?? null
-  if (plan === "return" || plan === "bringKey")
+  if (plan === "comeIn" || plan === "return" || plan === "bringKey")
     return spotAtDesk(world, state, config)
   return room === null ? null : world.guestRooms[room].guestDestination
 }
@@ -333,6 +335,7 @@ const walkForLeak = (
 
 /** What a guest does once they are where they were going. They leave for good. */
 const ARRIVED = {
+  comeIn: "wait",
   walk: "inspect",
   return: "complain",
   bringKey: "checkOut",
@@ -457,7 +460,7 @@ export const disturbGuests = (
       const isWalkedInOn = players.some(
         (player) =>
           isComingIn(world, before, player, room) &&
-          !isBringing(after, player, guest),
+          !isExpected(after, player, guest),
       )
       return isWalkedInOn && !isAtEase(after, guest, config)
         ? {

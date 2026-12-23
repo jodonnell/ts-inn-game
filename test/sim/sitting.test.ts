@@ -232,7 +232,7 @@ describe("a guest stays in their room", () => {
   })
   it("with a towel to come", () => {
     const wants = { what: "towel", since: 0 } as const
-    const start = morning({ change: { calledOn: 0 } })
+    const start = morning({ change: { calledAt: 10 * HOUR } })
     const guests = start.guests.map((guest) => ({
       ...guest,
       wants: { ...wants, since: start.step },

@@ -1,7 +1,9 @@
+import { stepArrivals } from "./arrivals"
 import { comeBack, goAway } from "./away"
 import { goToBed, isNight, onlyAway, stepInBed, wakeUp } from "./bedtime"
 import { CONFIG, type Config } from "./config"
 import { payBill, stepCheckOuts } from "./checkingOut"
+import { minutesAt, playStepAt } from "./clock"
 import { stepCoffee } from "./coffee"
 import { stepDays } from "./days"
 import { pressDoor, type DoorTap } from "./doors"
@@ -9,10 +11,11 @@ import { disturbGuests, stepGuests } from "./guests"
 import { inputOf, type Inputs, type PlayerInput } from "./input"
 import { interactionsOf } from "./interaction"
 import { startleGuests } from "./intruding"
-import { stepJobs } from "./jobs"
+import { stepFire, stepJobs } from "./jobs"
 import { tapKey, withoutKeyOf, type KeyTap } from "./keys"
 import { greet } from "./kindWords"
 import { stepLeaks } from "./leaks"
+import { stepLeftOpen } from "./leftOpen"
 import {
   dumpBag,
   tapLitter,
@@ -40,6 +43,7 @@ import {
   callOut,
   hushed,
   ignore,
+  keepPromises,
   letChoose,
   promise,
   sendBack,
@@ -50,7 +54,10 @@ import {
   type Outcome,
   type TalkTap,
 } from "./talking"
-import { stepTowels, tapTowel, type TowelTap } from "./towels"
+import { tapCup, withCupsLeft, type CupTap } from "./cups"
+import { stepToilets } from "./toilets"
+import { tapTowel, type TowelTap } from "./towels"
+import { stepWishes } from "./wishes"
 import { stepSitting } from "./sitting"
 import { stepSleepers } from "./waking"
 import type { World } from "./world"
@@ -80,6 +87,7 @@ type Stepped = Readonly<{
     | TalkTap
     | LitterTap
     | TowelTap
+    | CupTap
     | DoorTap
     | PhoneTap
     | HushTap
@@ -144,10 +152,12 @@ type Shared = Pick<
   | "bins"
   | "bags"
   | "towels"
+  | "cups"
   | "doors"
   | "guests"
   | "phone"
   | "payments"
+  | "fixtures"
 >
 
 /**
@@ -161,7 +171,7 @@ const settle = (
   stepped: readonly Stepped[],
   config: Config,
 ): Shared => {
-  const { step, keys, litter, bins, bags, towels } = state
+  const { step, keys, litter, bins, bags, towels, cups, fixtures } = state
   const { doors, guests, phone, payments } = state
   return stepped.reduce<Shared>(
     (current, { player, did }) => {
@@ -215,6 +225,11 @@ const settle = (
         case "giveTowel":
         case "leaveTowel":
           return tapTowel(world, current, did, player.id, step, config)
+        case "pourCoffee":
+        case "returnCup":
+        case "giveCoffee":
+        case "leaveCoffee":
+          return tapCup(world, current, did, player.id, state, config)
         case "door":
           return { ...current, doors: pressDoor(world, current, did, config) }
         // They hang up their key, and put down what they carry.
@@ -230,6 +245,7 @@ const settle = (
     },
     {
       ...{ keys, litter, bins, bags, towels, doors, guests, phone, payments },
+      ...{ cups, fixtures },
       players: stepped.map(({ player }) => player),
     },
   )
@@ -259,12 +275,31 @@ const stepPlay = (
   const now = state.step + 1
   const asked = speakUp(
     world,
-    settle(world, state, stepped, config),
+    keepPromises(world, settle(world, state, stepped, config)),
     now,
     config,
   )
-  const settled = callOut(world, asked, now, config)
-  const jobs = stepJobs(world, state, worked, config)
+  const called = callOut(world, asked, now, config)
+  const minutes = minutesAt(playStepAt({ ...state, step: now }), config)
+  const settled = {
+    ...called,
+    guests: stepToilets(
+      ...([
+        world,
+        { step: state.step, guests: called.guests },
+        worked,
+        config,
+      ] as const),
+    ),
+  }
+  const jobs = stepJobs(
+    ...([
+      world,
+      { ...state, fixtures: settled.fixtures },
+      worked,
+      config,
+    ] as const),
+  )
   // Before guests use doors, which wakes nobody
   const sleepers = stepSleepers(world, state, settled, config)
   const { step, playFrom } = state
@@ -294,11 +329,20 @@ const stepPlay = (
     { ...settled, step, playFrom, fixtures, guests: up },
     config,
   )
-  const { guests: out, random } = stepOutings(
+  const outings = stepOutings(
     {
       ...{ step, playFrom, leaks: leaking.leaks, guests: left.guests },
       random: days.random,
     },
+    config,
+  )
+  const {
+    guests: out,
+    arrivals,
+    random,
+  } = stepArrivals(
+    world,
+    { step, playFrom, arrivals: state.arrivals, ...outings },
     config,
   )
   const around = {
@@ -312,7 +356,14 @@ const stepPlay = (
     ...jobs,
     ...{ leaks: leaking.leaks, fixtures: left.fixtures, keys, payments },
     ...guests,
-    random,
+    ...{ arrivals, random },
+    cups: withCupsLeft(
+      world,
+      state.guests,
+      { ...settled, guests: out },
+      config,
+    ),
+    fire: stepFire(state, worked, minutes, config),
     step: state.step + 1,
     players: shared(state.players, settled.players),
   }
@@ -328,11 +379,15 @@ const stepPlay = (
   )
   const upset = { ...next, guests: startled }
   const near = { ...upset, ...stepSinging(world, state.guests, upset, config) }
-  const met = { ...near, guests: stepMinding(world, near, config) }
+  const minded = { ...near, guests: stepMinding(world, near, config) }
+  const met = {
+    ...minded,
+    guests: stepLeftOpen(world, state, settled.doors, minded, config),
+  }
   const all = { ...met, guests: stepPassing(world, state, met, config) }
   const phoned = stepPhone(world, state.phone, all, config)
   const calling = { ...all, ...phoned }
-  const wanting = { ...calling, guests: stepTowels(calling, config) }
+  const wanting = { ...calling, guests: stepWishes(calling, config) }
   const rested = { ...wanting, guests: turnMeters(wanting, config) }
   const about = turnRestless(state.guests, rested, config)
   return wakeUp({ ...rested, guests: about }, config)

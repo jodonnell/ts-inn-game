@@ -12,6 +12,8 @@ import {
 } from "three"
 import { clockAt, minuteOfDayAt, playStepAt } from "@/src/sim/clock"
 import { isAsleep, spotInBed, wayToDesk } from "@/src/sim/beds"
+import { isUsedCup } from "@/src/sim/cups"
+import { isFireLow } from "@/src/sim/fire"
 import { CONFIG } from "@/src/sim/config"
 import { isDripping } from "@/src/sim/leaks"
 import { isOnPhone } from "@/src/sim/phone"
@@ -80,6 +82,8 @@ import {
   mudPatch,
   puddle,
   wantsTowelSign,
+  blockedToiletSign,
+  wantsCoffeeSign,
 } from "./things"
 import { buildWallThings } from "./wallThings"
 import { doorPlaces, isOnShared, sharedWalls } from "./walls"
@@ -116,6 +120,8 @@ export type RoomNames = Readonly<Record<string, string>>
  * it, so that both are seen.
  */
 const BELOW_HAND = new Vector3(0, -0.32, 0)
+/** A cup is held by its side. */
+const CUP_FROM_HAND = new Vector3(0, -0.04, 0)
 
 /** How high people have to be seen from, and how far out a hand with a key is. */
 const CHEST = { height: 0.5, reach: 0.6 }
@@ -210,7 +216,7 @@ export const createInnScene = (
     outside.copy(daylight.outside)
     const seconds = isCalm ? 0 : step / config.stepsPerSecond
     shine.follow(daylight, seconds)
-    shine.burn(seconds)
+    shine.burn(seconds, isFireLow(current, config))
     surroundings.follow(daylight, seconds)
     shine.lightScreens(phone)
     screens.forEach((screen) => {
@@ -310,6 +316,7 @@ export const createInnScene = (
   const laptopShapes = openLaptop()
   const shutShape = shutLaptop()
   const cupShape = cupInHand()
+  const emptyShape = cupInHand(true)
   /** A laptop with its screen on. */
   const makeLaptop = (name: string, own = material) => {
     const laptop = meshOf(laptopShapes.laptop, name, own)
@@ -637,6 +644,9 @@ export const createInnScene = (
   /** The same for the towels that are out of the closet. */
   const towelShape = foldedTowel()
   const closetTowels = new Map<string, Mesh>()
+  /** And for the cups of coffee that players bring up. */
+  const pouredCups = new Map<string, Mesh>()
+  const usedCups = new Map<string, Mesh>()
 
   /**
    * Shows one thing or bag where it is. On a floor, by its room's light,
@@ -650,6 +660,8 @@ export const createInnScene = (
     { width, height }: Readonly<{ width: number; height: number }>,
     maps: readonly string[],
     own: string,
+    /** Where it is from the hand it is in. */
+    fromHand = BELOW_HAND,
   ) => {
     if (at.kind === "floor") {
       const middle = { x: at.x + width / 2, y: at.y + height / 2 }
@@ -666,7 +678,7 @@ export const createInnScene = (
     if (!hand) return
     mesh.material = material
     mesh.castShadow = false
-    mesh.position.copy(hand).add(BELOW_HAND)
+    mesh.position.copy(hand).add(fromHand)
   }
 
   type LooseThings = Readonly<{
@@ -676,13 +688,14 @@ export const createInnScene = (
     /** all of this one shape. */
     shape: BufferGeometry
     size: Readonly<{ width: number; height: number }>
+    fromHand?: Vector3
   }>
   /**
    * Shows bags or towels where they are. Each gets a mesh when it is first seen,
    * and loses it once it is gone.
    */
   const showLoose = (
-    { loose, meshes, shape, size }: LooseThings,
+    { loose, meshes, shape, size, fromHand }: LooseThings,
     maps: readonly string[],
     own: string,
   ) => {
@@ -698,7 +711,7 @@ export const createInnScene = (
         meshes.set(id, mesh)
         inn.add(mesh)
       }
-      showThing(mesh, loose[id], size, maps, own)
+      showThing(mesh, loose[id], size, maps, own, fromHand)
     }
   }
 
@@ -726,7 +739,25 @@ export const createInnScene = (
       shape: towelShape,
       size: config.towel.size,
     }
-    for (const all of [allBags, allTowels]) showLoose(all, maps, own)
+    const cupsThat = (isUsed: boolean) =>
+      Object.fromEntries(
+        Object.entries(state.cups).filter(([id]) => isUsedCup(id) === isUsed),
+      )
+    const allCups = {
+      loose: cupsThat(false),
+      meshes: pouredCups,
+      shape: cupShape,
+      size: config.coffee.cupSize,
+      fromHand: CUP_FROM_HAND,
+    }
+    const allUsed = {
+      ...allCups,
+      loose: cupsThat(true),
+      meshes: usedCups,
+      shape: emptyShape,
+    }
+    for (const all of [allBags, allTowels, allCups, allUsed])
+      showLoose(all, maps, own)
   }
 
   const clocks = Object.entries(world.rooms).flatMap(([map, room]) =>
@@ -816,6 +847,8 @@ export const createInnScene = (
     const shapes: Readonly<Record<DoorCard, BufferGeometry>> = {
       "do not disturb": doNotDisturbSign(door, doNotDisturb),
       "wants a towel": wantsTowelSign(door),
+      "toilet is blocked": blockedToiletSign(door),
+      "wants a coffee": wantsCoffeeSign(door),
       "make up room": makeUpRoomSign(door, makeUpRoom),
     }
     for (const card of DOOR_CARDS) {
@@ -900,6 +933,9 @@ export const createInnScene = (
       ),
       ...Object.values(state.towels).flatMap((towel) =>
         towel.kind === "floor" ? [lying(towel, config.towel.size)] : [],
+      ),
+      ...Object.values(state.cups).flatMap((cup) =>
+        cup.kind === "floor" ? [lying(cup, config.coffee.cupSize)] : [],
       ),
     ]
   }

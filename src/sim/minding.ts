@@ -25,7 +25,7 @@ export const MINDS = [
 
 type Around = Pick<
   GameState,
-  "step" | "players" | "guests" | "litter" | "bags" | "towels"
+  "step" | "players" | "guests" | "litter" | "bags" | "towels" | "cups"
 >
 
 /** Whether a guest has a room, but hasn't settled in there yet. */
@@ -48,6 +48,8 @@ const isMinded = (
   { minds, unitsPerTile }: Config,
 ) => {
   const { room, place } = guest
+  // One of them had it.
+  if (lying.kind === "emptyCup") return false
   if (!isNear(place, lying, minds.tiles * unitsPerTile)) return false
   if (room === null || !isInSuite(world, room, place)) return true
   const isOwn = world.rooms[room].litter.some(({ id }) => id === lying.id)

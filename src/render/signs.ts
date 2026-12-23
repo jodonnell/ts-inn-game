@@ -11,6 +11,12 @@ const INK = 0x35190f
 /** The towel on a sign: blue, to be seen on the enamel. */
 const TOWEL = { cloth: 0x3f86ad, stripe: 0xfdf9f0 }
 
+/** The plunger on another: its handle, and its cup. */
+const PLUNGER = { handle: 0xb07a45, cup: 0xa8322a }
+
+/** The cup on another, what is in it, and its steam. */
+const CUP = { china: 0x3f86ad, coffee: 0x5a3220, steam: 0xb9a78c }
+
 /** How thick the strokes of a letter are, if it is 1 tall. */
 const STROKE = 0.17
 
@@ -127,26 +133,54 @@ const plateOf = ({ x, top, z, width, rim }: SignPlace, tall: number) => {
   return [plate(0, DEPTH - 0.015, rim), plate(RIM, DEPTH, ENAMEL)]
 }
 
-/** A sign with a towel on it, hanging over its rail, for any language. */
-export const towelSign = (place: SignPlace): BufferGeometry[] => {
+/** How far right and up something on a sign is, how wide and tall, how thick. */
+type Shape = readonly [
+  at: readonly [left: number, bottom: number, width: number, height: number],
+  depth: number,
+  color: number,
+]
+
+/** A sign with a picture on it, for any language, made of blocks. */
+const pictureSign = (
+  place: SignPlace,
+  shapes: readonly Shape[],
+): BufferGeometry[] => {
   const { x, top, z } = place
   const tall = 3 * LINE + 2 * MARGIN.end
-  const on = (
-    [left, bottom, width, height]: readonly [number, number, number, number],
-    depth: number,
-    color: number,
-  ) =>
+  const on = ([[left, bottom, width, height], depth, color]: Shape) =>
     block(
       { x: x + left, z: z + DEPTH, width, depth },
       ...([top - tall + bottom, height, color, 0] as const),
     )
-  return [
-    ...plateOf(place, tall),
-    on([-0.4, 0.66, 0.8, 0.05], 0.01, INK),
-    on([-0.27, 0.13, 0.54, 0.6], 0.02, TOWEL.cloth),
-    on([-0.27, 0.22, 0.54, 0.08], 0.025, TOWEL.stripe),
-  ]
+  return [...plateOf(place, tall), ...shapes.map(on)]
 }
+
+/** A sign with a towel on it, hanging over its rail. */
+export const towelSign = (place: SignPlace): BufferGeometry[] =>
+  pictureSign(place, [
+    [[-0.4, 0.66, 0.8, 0.05], 0.01, INK],
+    [[-0.27, 0.13, 0.54, 0.6], 0.02, TOWEL.cloth],
+    [[-0.27, 0.22, 0.54, 0.08], 0.025, TOWEL.stripe],
+  ])
+
+/** A sign with a plunger on it. */
+export const plungerSign = (place: SignPlace): BufferGeometry[] =>
+  pictureSign(place, [
+    [[-0.045, 0.34, 0.09, 0.4], 0.02, PLUNGER.handle],
+    [[-0.16, 0.26, 0.32, 0.12], 0.025, PLUNGER.cup],
+    [[-0.26, 0.12, 0.52, 0.16], 0.025, PLUNGER.cup],
+  ])
+
+/** A sign with a steaming cup on it. */
+export const cupSign = (place: SignPlace): BufferGeometry[] =>
+  pictureSign(place, [
+    [[-0.26, 0.2, 0.42, 0.3], 0.02, CUP.china],
+    [[-0.34, 0.12, 0.58, 0.05], 0.02, CUP.china],
+    [[-0.22, 0.45, 0.34, 0.05], 0.025, CUP.coffee],
+    [[0.16, 0.27, 0.12, 0.16], 0.015, CUP.china],
+    [[-0.16, 0.56, 0.05, 0.16], 0.015, CUP.steam],
+    [[0.01, 0.56, 0.05, 0.16], 0.015, CUP.steam],
+  ])
 
 /** A sign of enamel with a name on it, a word to a line. */
 export const nameSign = (name: string, place: SignPlace): BufferGeometry[] => {

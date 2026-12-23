@@ -5,7 +5,7 @@ import { DIALOGUE } from "@/src/sim/dialogue"
 import { OUTBURSTS, stillThereAfter } from "@/src/sim/intruding"
 import { NO_COFFEE, PRAISES } from "@/src/sim/coffee"
 import { MINDS } from "@/src/sim/minding"
-import { REMARKS } from "@/src/sim/passingBy"
+import { DOOR_REMARKS, REMARKS } from "@/src/sim/passingBy"
 import { SONG, WOKEN_BY_SONG } from "@/src/sim/singing"
 
 /** All that is shouted at somebody who stays, one after another. */
@@ -21,7 +21,11 @@ describe("the dialogue", () => {
     const starts = [
       ...["needsRoom", "assigned", "reassigned", "complaint", "isBetter"],
       ...["settledIn", "needsRoomAgain", "complaintAgain"],
-      ...["waitsForKey", "asksIfReady"],
+      ...["waitsForKey", "asksForPromised", "asksIfReady"],
+      // In place of those, by who comes in by day
+      ...["needsRoomToday", "turnedAwayToday", "assignedToday"],
+      ...["reassignedToday", "isBetterToday", "settledInToday"],
+      "turnedAwayFull",
       ...["needsRoomImpatient", "needsRoomAngry"],
       ...["callsOut", "callsOutAngry", "givesUp"],
       ...["getOut", "getOutAgain", "stillThere"],
@@ -32,6 +36,8 @@ describe("the dialogue", () => {
       ...["saidRightAway", "saidShortly"],
       ...["leakFixedAtOnce", "leakFixedInTime"],
       ...["asksForTowel", "getsTowel", "getsTowelLate"],
+      ...["saysToiletBlocked", "toiletWorks", "toiletWorksLate"],
+      ...["asksForCoffee", "getsCoffee", "getsCoffeeLate"],
       ...["findsRoomMadeUp", "findsRoomNotMadeUp"],
       ...MINDS,
       ...[...NO_COFFEE, ...PRAISES],
@@ -43,6 +49,7 @@ describe("the dialogue", () => {
       ...WOKEN_BY_SONG,
       // Said in passing
       ...[...Object.values(REMARKS), ...Object.values(CLUES)].flat(),
+      ...DOOR_REMARKS,
     ]
     const answers = Object.values(DIALOGUE).flatMap(({ choices }) =>
       choices.map(({ next }) => next),

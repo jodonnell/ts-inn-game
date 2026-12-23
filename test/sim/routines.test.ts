@@ -12,7 +12,7 @@ import { happinessOf, isOnOuting, stayOf } from "@/src/sim/stays"
 import { tick } from "@/src/sim/tick"
 import { minutesToWalk } from "@/src/sim/ways"
 import { roomAt } from "@/src/sim/world"
-import { at, DAY, HOUR, minutesOf, until } from "./saturday"
+import { at, DAY, HOUR, minutesOf, NOBODY_COMES, until } from "./saturday"
 import { asleepSince, asleepUntil, awakeSince, outOfBed } from "./tired"
 
 /*
@@ -45,7 +45,8 @@ const longStay = (seed: number): GameState => {
     Object.keys(game.leaks).map((room) => [room, "fixed" as const]),
   )
   const keys = { ...game.keys }
-  return { ...game, guests, leaks, keys, mud: [] }
+  const quiet = { leaks, mud: [], ...NOBODY_COMES }
+  return { ...game, guests, keys, ...quiet }
 }
 /** The game with only one guest, changed so. */
 const only = (

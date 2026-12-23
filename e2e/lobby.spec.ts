@@ -1,7 +1,7 @@
 import type {} from "@/src/newGame"
 import type { GameState } from "@/src/sim/state"
 import { expect, type Page } from "@playwright/test"
-import { holdClock } from "./helpers/fastGame"
+import { holdClock, letRun } from "./helpers/fastGame"
 import { host, press, status, test } from "./helpers/friends"
 import {
   getRoom,
@@ -241,8 +241,7 @@ test.describe("with a friend", () => {
 
     // Nothing but the link leads them back, in another window.
     // Ana hears of it only for a while, which a slow start of Bo's game can take.
-    // Their key is kept for a minute of her clock, which runs fast here, so it
-    // stands still for as long.
+    // Bo's place is kept for a minute of the game, so it waits for his page.
     await holdClock([ana], true)
     const bo = await join()
     await expect(ana.getByText("Bo is back.")).toBeVisible()
@@ -281,13 +280,17 @@ test.describe("with a friend", () => {
     for (const name of [".status", ".players", ".sheet", ".start"])
       expect(await ana.locator(name).evaluate(isWider), name).toBe(false)
 
-    // And beside the button to skip the scene
+    // And beside the button to skip the scene, which mustn't be over by then
+    await holdClock([ana, bo], true)
     await press(bo, "Ready")
     await press(ana, "Ready")
     for (const page of [ana, bo]) await hasStarted(page)
     await bo.keyboard.press("e")
     const words = ana.getByText(/^W{20} wants to skip/)
-    await expect(words).toBeVisible()
+    await expect(async () => {
+      await letRun([ana, bo], 3)
+      await expect(words).toBeVisible({ timeout: 100 })
+    }).toPass({ timeout: 15_000 })
     expect((await words.boundingBox())!.x).toBeGreaterThanOrEqual(0)
     const skip = ana.getByRole("button", { name: "Skip" })
     const { x, width } = (await skip.boundingBox())!

@@ -3,6 +3,12 @@
  * read as well over the tan day as over the dark blue night.
  */
 
+@font-face {
+  font-family: Alegreya;
+  src: url("./fonts/Alegreya-Bold.ttf") format("truetype");
+  font-weight: 700;
+}
+
 .ui {
   --paper: #fdf3df;
   --paper-deep: #f3dfbb;
@@ -11,6 +17,8 @@
   --edge: #8f5f40;
   --accent: #a8452f;
   --work: #2f857b;
+  /* How wide the plaque in the corner is, which is four fifths as high */
+  --plaque: 15em;
 
   color: var(--ink);
   font-family:
@@ -23,6 +31,13 @@
 .ui :where(h2, p, ul) {
   margin: 0;
   padding: 0;
+}
+
+/* Smaller, to leave some of a low window to the game */
+@media (max-height: 500px) {
+  .ui {
+    --plaque: 11em;
+  }
 }
 
 /* A lamp in the night, as the game starts in the dark */
@@ -410,17 +425,42 @@
   box-shadow: 0 2px 8px rgb(30 18 12 / 35%);
 }
 
+/* The plaque with the time, the date and the money: see Plaque.tsx */
 .clock {
   position: absolute;
   top: 0.75rem;
   left: 0.75rem;
-  padding: 0.25em 0.8em;
+  width: var(--plaque);
 }
 
-.clock time {
-  margin-left: 0.35em;
+.clock svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 3px 5px rgb(0 0 0 / 45%));
+}
+
+.clock text {
+  fill: #2b2118;
+  font-family: Alegreya, "Iowan Old Style", Palatino, Georgia, serif;
   font-weight: 700;
   font-variant-numeric: lining-nums tabular-nums;
+  text-anchor: middle;
+}
+
+.clock .weekday {
+  text-transform: uppercase;
+}
+
+.clock .day {
+  font-variant-caps: small-caps;
+}
+
+.clock .money {
+  fill: #fbdcae;
+  paint-order: stroke;
+  stroke: #0a1f17;
+  stroke-width: 8px;
 }
 
 /* Over the inn, and under all else: for who is in bed */
@@ -490,10 +530,11 @@
   outline-offset: 2px;
 }
 
-/* Of the friend, for the host: in a corner, to play on beside it */
+/* Of the friend, for the host: under the plaque, to play on beside it */
 .news {
   position: absolute;
-  top: 3.4rem;
+  /* The plaque goes by the size of letters around it, and these are smaller */
+  top: calc(1.25rem + var(--plaque) * 0.8 / 0.9);
   left: 0.75rem;
   max-width: min(20em, 100% - 1.5rem);
   font-size: 0.9em;
@@ -716,6 +757,7 @@
 
 /* For screen readers only, which skip what isn't displayed at all. */
 .aloud,
+.read-out,
 .answers h2 {
   position: absolute;
   width: 1px;

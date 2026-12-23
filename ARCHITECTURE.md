@@ -31,9 +31,20 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
 - **The inn is one place.** Its rooms sit side by side on one map, in one set of units, and share walls. Each door
   between two rooms has an id (their names, sorted), and a doorway through the wall. Which room someone is in comes
   from where they stand: the floor under them, or their half of a doorway.
-- **The street** is the one room outside. The front door opens onto it from the lobby. Guests still appear at
-  the desk, but one who checks out, is turned away, gives up on a room or goes out for a while walks out of it and
+- **The street** is the one room outside. The front door opens onto it from the lobby. The walk-in of the opening is
+  at the desk already, and new guests walk in from the end of the street. One who checks out, is turned away, gives up on a room or goes out for a while walks out of it and
   off along the street.
+- **New guests** come in from the street during play (`arrivals.ts`), for now three on Friday afternoon, one after another
+  (`CONFIG.arrivals`), for the two rooms that are free by then. The state's
+  `arrivals` has when each of those still to come does, drawn as the game starts, and how many have. What they are like is
+  drawn as they come, each unlike other new ones who are there: they are guests like all others from then on, and `cameLater` tells them from the walk-in of the
+  opening, whom the report is about. They ring the bell, and a note tells who can't see them. In place of the lines about a
+  night in the storm and sleep they have some of their own (`TODAY` in `talking.ts`). They stay in until the next day.
+  Players can offer them any free room: Room 5 while it is, and else another (`roomToOffer`). In a full inn there is
+  none to offer, and who is turned away then says that it is full. It costs nothing.
+  An offer keeps no room: whoever gets the key first has it. Once others have all rooms, one who was offered one is `letDown`:
+  they ask again, can be turned away and lose patience, until a room is free again (`keepPromises` in `talking.ts`).
+  A guest's `look` is a number in the state, for `people.ts` in `src/render/`: a new one gets one that nobody there has.
 - **Guests walk round** what stands in a room, by the shortest way (`ways.ts`), and from the row at the desk to the front
   door as the carpet goes: along the desk, then up to the door.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
@@ -46,6 +57,9 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   they came (`cameOn`), below 0 for who was there already. On the day they check out they go down to the desk, give
   their key back, pay for all their nights and leave (`checkingOut.ts`). With nobody to serve them they leave the key
   and the money there. Nobody pays before that, and each pays once. The bed is to be made as soon as they go down.
+  No two set off at nearly the same time (`checkOut.apart`), though they can still meet at the desk. They
+  ring the bell there (`src/session/sounds.ts`), which is heard all over the inn, and who can't see them reads in a corner
+  that they wait.
   On other days they may go out (`outings.ts`), decided once for each day (`decided`), as they get up or as it begins. When goes by
   what they are here for, their `purpose` (`purposes.ts`): who works leaves by an alarm before 9 AM on weekdays and is back
   after 6 PM, and who is on vacation is gone for most of the day. They are back well before bed. Who only rests plans
@@ -130,6 +144,10 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   `promised` (`promises.ts`): it sets how soon the leak costs them happiness, and right away pleases them if it is kept.
   That ends the talk at once, for the player to be free, and the guest replies by themselves.
   Until then no noise wakes them and nobody disturbs them.
+  Who leaves a guest's room is to shut its door (`leftOpen.ts`). It counts as left open once it has stood open for 5
+  seconds after a player opened it or went out of the room, with no player in there or beside it by then. A door that
+  only guests have used doesn't count. Once its guest is in the room and awake to see it, at once or as they
+  wake or come back, it costs them happiness once a stay (`doorLeftOpen`), and the next player they pass hears of it.
   A guest on their way through the inn who comes near a player says something that fits how they feel, or hums a tune
   (`passingBy.ts`), once on each walk and without stopping. About every other time it is a clue instead to their trait, to
   what they are here for, or to what they want now (`clues.ts`), which never names it. Who is unhappy gives none.
@@ -143,14 +161,14 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   shelves is gone. Who comes in with it doesn't disturb them. If it takes
   longer than two hours or never comes, that costs them happiness once (`lateTowel`). A card with a towel hangs on
   their door for as long as they want it, in place of the one not to disturb. Another asks to make up the room while
-  they are out, until that is done. `doorCards.ts` in `src/render/` picks the one that hangs there.
+  they are out, or while nobody has it, until that is done. `doorCards.ts` in `src/render/` picks the one that hangs there.
   Each has a happiness (`happinessOf` in `stays.ts`), worked out from what the state keeps of what happened to
   them, and the stars of their stay come from it. What moves it is one list there. Each payment keeps the stars
   and the reasons for them.
   From 8 PM on players can go to bed (`bedtime.ts`). That opens the report on their day (`report.ts`), which is worked
   out from the state and never kept. Once everybody who is there is in bed and has closed it, each `tick` runs many
   steps of the night, by the same rules, until they get up at 6 AM.
-- **`GameState`** is everything that changes, for all rooms at once: players, guests, keys, mud, leaks, things
+- **`GameState`** is everything that changes, for all rooms at once: players, guests, who is still to come, keys, mud, leaks, things
   on the floor, bins, bags, payments, which doors are open. It is plain JSON, so it can be sent, saved and compared.
   Nothing derived and no words are in it.
 - **`tick(world, state, inputs, config)`** is one step, 20 a second. It returns a new state and leaves the old
@@ -161,7 +179,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   nothing to tap or hold, it has the player say something kind to a guest beside them who has nothing to talk about
   (`kindWords.ts`). One who comes home singing goes before a door, as they are soon gone. A kind word changes nothing for the guest, and only screen readers get a hint of it.
 - **Doors** open and close with E, and stay as they are left. Walls block everyone but where a door is open, and
-  nobody is moved from room to room: they walk. Guests open a closed door, go through and shut it behind them.
+  nobody is moved from room to room: they walk. Guests open a closed door, go through and shut it behind them, but leave
+  one that they find open as it is.
 - **Things on the floor** of a guest room are carried to where they belong. The state keeps where each one is:
   on a floor, in someone's hands, or put away. Each player carries one thing at a time, and a key besides. The
   pillow goes back on its bed, the towels on the rail in their bathroom, and the bottle and the tray in a room's
@@ -197,8 +216,11 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   If a room has changed, whoever can't stand where they were is put on its nearest spot where they can, and mud
   no longer in its room, or under furniture, is dropped. Nothing else is moved.
 - What is put away is left out of a save, which keeps save codes short: what a save doesn't have is where it belongs.
-  So are bags and towels while there are none about, shut doors, and what is as usual for guests and mud (`USUAL_GUEST`
-  and `USUAL_MUD`). The meters of a guest are only a row of numbers there (`meters`).
+  So are bags and towels while there are none about, shut doors, empty bins, keys with the guest of their room or on
+  the rack, and what is as usual for guests, mud and fixtures (`USUAL_GUEST` and so on). Guests, mud and payments are
+  rows of values there, without the names of their fields: a guest's (`GUEST_ROW`) has all else and the meters at its
+  end, and one of mud is counted from the one before. A code stays under the 2000 characters that a chat app takes,
+  also of a full inn that nobody cleans: `test/save/code.test.ts` checks that such games stay under 1800.
 
 ## Drawing and words: `src/render/` and `src/ui/`
 

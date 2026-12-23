@@ -107,6 +107,7 @@ type Around = Pick<
   | "litter"
   | "bags"
   | "towels"
+  | "cups"
 >
 type Leaking = Pick<GameState, "guests" | "doors" | "leaks">
 

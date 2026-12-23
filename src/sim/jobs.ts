@@ -1,15 +1,16 @@
 import { isInBed } from "./beds"
 import type { Config } from "./config"
+import { FIRE, isFireLow, stoveIn } from "./fire"
 import { shared } from "./shared"
 import { isDripping } from "./leaks"
 import type { FixtureState, GameState, LeakState, Mud } from "./state"
 import { middleOf, roomAt, type Fixture, type Rect, type World } from "./world"
 
-/** Something to work on: a fixture of the world, a leak, or mud. */
+/** Something to work on: a fixture of the world, a leak, mud, a toilet, or the fire. */
 export type Job = Rect &
   Readonly<{
     id: string
-    type: Fixture["type"] | "leak" | "mud"
+    type: Fixture["type"] | "leak" | "mud" | "toilet" | "fire"
     /** How many steps one person takes to finish it. */
     workSteps: number
     /** How many steps of work it has had. */
@@ -32,10 +33,66 @@ const leaksIn = (
   return [{ ...leak.puddle, id: leakIdOf(room), type: "leak", workSteps, work }]
 }
 
+/** The id of the job that the blocked toilet of a guest room is. */
+export const toiletIdOf = (room: string) => `toilet-${room}`
+
+/** The toilet of a guest room, if it has one. */
+export const toiletOf = (
+  { rooms, guestRooms }: World,
+  room: string,
+): Rect | undefined => {
+  const bathroom = guestRooms[room]?.bathroom
+  return bathroom === undefined
+    ? undefined
+    : rooms[bathroom].furniture.find(({ kind }) => kind === "toilet")
+}
+
+/** The toilet in a bathroom, if a guest has called about it. */
+const toiletsIn = (
+  world: World,
+  { guests }: GameState,
+  bathroom: string,
+  { toilet: { workSteps } }: Config,
+): Job[] =>
+  guests.flatMap(({ room, wants }): Job[] => {
+    if (wants?.what !== "toilet" || room === null) return []
+    const toilet = toiletOf(world, room)
+    if (!toilet || world.guestRooms[room].bathroom !== bathroom) return []
+    const { x, y, width, height } = toilet
+    return [
+      {
+        ...{ x, y, width, height, id: toiletIdOf(room), type: "toilet" },
+        ...{ workSteps, work: wants.work ?? 0 },
+      },
+    ]
+  })
+
+/** The fire of a room, if it has burned down. */
+const firesIn = (
+  { rooms }: World,
+  state: GameState,
+  room: string,
+  config: Config,
+): Job[] => {
+  const stove = stoveIn(rooms[room])
+  if (!stove || !isFireLow(state, config)) return []
+  const { x, y, width, height } = stove
+  const { workSteps } = config.fire
+  return [
+    {
+      ...{ x, y, width, height, id: FIRE, type: "fire", workSteps },
+      work: state.fire.work,
+    },
+  ]
+}
+
 const isSleptIn = ({ guests }: GameState, room: string) =>
   guests.some((guest) => guest.room === room && isInBed(guest))
 
-/** What still needs work in a room: its fixtures first, its leak, and its mud. */
+/**
+ * What still needs work in a room: its fixtures first, its leak,
+ * its toilet, its fire, and its mud.
+ */
 export const jobsIn = (
   world: World,
   state: GameState,
@@ -48,6 +105,8 @@ export const jobsIn = (
     .filter(({ type }) => type !== "bed" || !isSleptIn(state, room))
     .map((fixture) => ({ ...fixture, work: state.fixtures[fixture.id].work })),
   ...leaksIn(world, state, room, config),
+  ...toiletsIn(world, state, room, config),
+  ...firesIn(world, state, room, config),
   ...state.mud
     .filter((mud) => roomAt(world, middleOf(mud)) === room)
     .map(({ id, x, y, width, height, work }) => ({
@@ -57,7 +116,43 @@ export const jobsIn = (
     })),
 ]
 
+/** How many steps of work a job has had, by its id: none if it is done. */
+export const workOn = (
+  {
+    fixtures,
+    leaks,
+    guests,
+    fire,
+    mud,
+  }: Pick<GameState, "fixtures" | "leaks" | "guests" | "fire" | "mud">,
+  id: string,
+): number => {
+  if (id === FIRE) return fire.work
+  if (Object.hasOwn(fixtures, id)) return fixtures[id].work
+  const leak = Object.entries(leaks).find(
+    ([room]) => leakIdOf(room) === id,
+  )?.[1]
+  if (isDripping(leak)) return leak.work
+  const patch = mud.find((each) => each.id === id)
+  if (patch) return patch.work
+  const blocked = guests.find(
+    ({ room, wants }) =>
+      wants?.what === "toilet" && room !== null && toiletIdOf(room) === id,
+  )
+  return blocked?.wants?.work ?? 0
+}
+
 type Jobs = Pick<GameState, "fixtures" | "leaks" | "mud">
+
+/** How much work a job has had after a step in which these were worked on. */
+export const workAfter = (
+  worked: readonly string[],
+  id: string,
+  work: number,
+): number => {
+  const people = worked.filter((each) => each === id).length
+  return people > 0 ? work + people : Math.max(0, work - 1)
+}
 
 /**
  * The jobs after one step, given the id of the job each person worked on. Each
@@ -69,25 +164,21 @@ export const stepJobs = (
   worked: readonly string[],
   config: Config,
 ): Jobs => {
-  const workAfter = (id: string, work: number) => {
-    const people = worked.filter((each) => each === id).length
-    return people > 0 ? work + people : Math.max(0, work - 1)
-  }
   const stepFixture = ({ id, workSteps }: Fixture): FixtureState => {
     const fixture = fixtures[id]
     if (fixture.done) return fixture
-    const work = workAfter(id, fixture.work)
+    const work = workAfter(worked, id, fixture.work)
     if (work >= workSteps) return { done: true, work: 0 }
     return work === fixture.work ? fixture : { ...fixture, work }
   }
   const stepLeak = (room: string, leak: LeakState): LeakState => {
     if (!isDripping(leak)) return leak
-    const work = workAfter(leakIdOf(room), leak.work)
+    const work = workAfter(worked, leakIdOf(room), leak.work)
     if (work >= config.leak.workSteps) return "fixed"
     return work === leak.work ? leak : { work }
   }
   const stepMud = (patch: Mud): Mud => {
-    const work = workAfter(patch.id, patch.work)
+    const work = workAfter(worked, patch.id, patch.work)
     return work === patch.work ? patch : { ...patch, work }
   }
   return {
@@ -113,4 +204,18 @@ export const stepJobs = (
       mud.map(stepMud).filter(({ work }) => work < config.mudWorkSteps),
     ),
   }
+}
+
+/** The fire after a step that began at `state`, by the ids of the jobs worked on. */
+export const stepFire = (
+  state: Pick<GameState, "step" | "playFrom" | "fire">,
+  worked: readonly string[],
+  now: number,
+  config: Config,
+): GameState["fire"] => {
+  const { fire } = state
+  if (!isFireLow(state, config)) return fire
+  const work = workAfter(worked, FIRE, fire.work)
+  if (work >= config.fire.workSteps) return { fed: Math.floor(now), work: 0 }
+  return work === fire.work ? fire : { ...fire, work }
 }

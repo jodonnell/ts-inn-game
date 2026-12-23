@@ -55,6 +55,7 @@ const tile = CONFIG.unitsPerTile
 const guestAt = (place: Place): Guest => ({
   ...{
     id: "guest",
+    look: 0,
     personality: "ordinary",
     cameOn: 0,
     checksOut: 1,

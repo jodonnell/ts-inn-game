@@ -36,11 +36,13 @@ export const PRAISES = [
 ] as const satisfies readonly LineId[]
 const LINES: readonly LineId[] = [...NO_COFFEE, ...PRAISES]
 
-/** How much each wants a coffee as the game starts, drawn for each but a few. */
+/** How much each wants a coffee as the game starts, or as they come, drawn for each but a few. */
 export const settleCravings = (
   guests: readonly Guest[],
   drawnBefore: number,
-  { coffee, startMinute: at }: Config,
+  { coffee, startMinute }: Config,
+  /** When that is, in minutes since the game's first midnight. */
+  at = startMinute,
 ): Readonly<{ guests: readonly Guest[]; random: number }> => {
   let random = drawnBefore
   const settled = guests.map((guest): Guest => {
@@ -137,6 +139,15 @@ type Served = Readonly<{
   random: number
 }>
 
+/** The machine once a cup is taken from it. After the last it is to be filled. */
+export const withCupTaken = (
+  { used = 0 }: FixtureState,
+  { coffee }: Config,
+): FixtureState =>
+  used + 1 < coffee.cups
+    ? { done: true, work: 0, used: used + 1 }
+    : { done: false, work: 0 }
+
 /** Somebody at the machine who takes a cup from it, and fills it. */
 const takeCup = (
   world: World,
@@ -145,14 +156,13 @@ const takeCup = (
   now: number,
   config: Config,
 ): Served => {
-  const { cups, pours, lasts, oneInPraises } = config.coffee
+  const { pours, lasts, oneInPraises } = config.coffee
   const at = Math.floor(now)
   const drinks = numberIn(lasts, random)
   const praises = randomBelow(drinks.random, oneInPraises)
   const seat = seatWith(world, guest.seat)
   const pace = paceOf(guest, config)
   const walks = seat ? minutesToWalk(guest.place, seat.beside, config, pace) : 0
-  const used = (machine.used ?? 0) + 1
   const line = PRAISES[step % PRAISES.length]
   return {
     guest: {
@@ -163,8 +173,7 @@ const takeCup = (
       cup: at + pours + walks + drinks.value,
       ...(praises.value === 0 && { says: { line, since: step } }),
     },
-    machine:
-      used < cups ? { done: true, work: 0, used } : { done: false, work: 0 },
+    machine: withCupTaken(machine, config),
     random: praises.random,
   }
 }

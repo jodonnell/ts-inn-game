@@ -19,7 +19,7 @@ import {
   type Corner,
   type Corner3,
 } from "./shapes"
-import { nameSign, towelSign } from "./signs"
+import { cupSign, nameSign, plungerSign, towelSign } from "./signs"
 
 /*
  * What players use and look after, in a shape for each state it can be in. Beds
@@ -516,6 +516,17 @@ export const makeUpRoomSign = (
 export const wantsTowelSign = (
   door: Readonly<{ middle: number; wall: number }>,
 ) => cardOn(door, towelSign({ x: 0, top: 0, z: 0, width: 1.2, rim: 0x2c6484 }))
+
+/** The same while their toilet is blocked. */
+export const blockedToiletSign = (
+  door: Readonly<{ middle: number; wall: number }>,
+) =>
+  cardOn(door, plungerSign({ x: 0, top: 0, z: 0, width: 1.2, rim: 0x2c6484 }))
+
+/** The same while they wait for a coffee. */
+export const wantsCoffeeSign = (
+  door: Readonly<{ middle: number; wall: number }>,
+) => cardOn(door, cupSign({ x: 0, top: 0, z: 0, width: 1.2, rim: 0x2c6484 }))
 
 /** A big brass key with a coloured tag, hanging from its middle, facing south. */
 export const keyShape = (color: number, label: string) => {

@@ -1,0 +1,64 @@
+import { afterAll, describe, expect, it } from "vitest"
+import type { Mesh, Object3D } from "three"
+import { createInnScene } from "@/src/render/innScene"
+import { makePeopleShapes } from "@/src/render/people"
+import { stepArrivals } from "@/src/sim/arrivals"
+import { CONFIG } from "@/src/sim/config"
+import { innWorld } from "@/src/sim/rooms"
+import { createGame, type GameState } from "@/src/sim/state"
+import { at } from "../sim/saturday"
+
+const { comes, looks } = CONFIG.arrivals
+const start = createGame(innWorld, { seed: 1, players: ["ann"] })
+/** The game with four more, who are all at the end of the street. */
+const due = Array.from({ length: 4 }, () => comes.from)
+const later = { ...at(start, comes.from), arrivals: { came: 0, due } }
+const come: GameState = { ...later, ...stepArrivals(innWorld, later, CONFIG) }
+
+const everythingIn = (scene: Object3D) => {
+  const all: Object3D[] = []
+  scene.traverse((each) => all.push(each))
+  return all
+}
+const shapeOf = (scene: Object3D, id: string) =>
+  (scene.getObjectByName(id) as Mesh).geometry
+
+describe("new guests, as they are drawn", () => {
+  const inn = createInnScene(innWorld)
+  afterAll(() => inn.dispose())
+  const show = (state: GameState) => {
+    inn.show({ previous: state, current: state, alpha: 0 }, "ann")
+    return inn.scene
+  }
+
+  it("each look like nobody else there, with nothing made while the game goes on", () => {
+    const before = new Set(everythingIn(show(start)))
+    const scene = show(come)
+    const newIds = come.guests.flatMap(({ id, cameLater }) =>
+      cameLater ? [id] : [],
+    )
+    expect(newIds).toHaveLength(due.length)
+    // Only whether it is so is compared: a whole inn is far too much to print.
+    for (const id of newIds)
+      expect(before.has(scene.getObjectByName(id)!), id).toBe(true)
+    const shapes = come.guests.map(({ id }) => shapeOf(scene, id).id)
+    // Who sleeps is in their pyjamas, and the others are dressed.
+    expect(new Set(shapes).size).toBe(come.guests.length)
+  })
+
+  it("leave everybody else the look they have, also once some have gone", () => {
+    const { id } = start.guests.findLast(({ wasHere }) => wasHere)!
+    const look = shapeOf(show(start), id)
+    show({ ...start, guests: [] })
+    const left = start.guests.filter((guest) => guest.id === id)
+    const now = shapeOf(show({ ...start, guests: left }), id)
+    expect(now === look).toBe(true)
+  })
+})
+
+it("has as many looks as the rules say, awake and in bed", () => {
+  const { sleepers, dressed } = makePeopleShapes()
+  // And that of the walk-in from the storm
+  expect(sleepers).toHaveLength(looks - 1)
+  expect(dressed).toHaveLength(looks - 1)
+})

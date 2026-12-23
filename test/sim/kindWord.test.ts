@@ -263,7 +263,7 @@ describe("all else that E does", () => {
   it("goes ahead with a towel for them", () => {
     const start = gameWith(
       { ann: BED.beside },
-      { ...IN_BED, calledOn: 0, wants: { what: "towel", since: 0 } },
+      { ...IN_BED, calledAt: 0, wants: { what: "towel", since: 0 } },
     )
     const since = start.step - 1
     const guests = [
@@ -282,7 +282,7 @@ describe("all else that E does", () => {
     const since = start.step
     const phone = {
       ...{ ...start.phone, day: 0, rings: { by: "sam", since } },
-      calls: [{ at: 9 * HOUR, by: "sam" }],
+      calls: [{ at: 9 * HOUR, by: "sam", what: "towel" as const }],
     }
     const both = { ...start, guests: [guestOf(start), caller] }
     expect(saidBy(press(both))).toBeDefined()
@@ -304,14 +304,14 @@ describe("all else that E does", () => {
     const start = gameWith({ ann: HERE }, {})
     const mud = {
       ...{ id: "mud", work: 0, width: 2400, height: 1200 },
-      // Out of reach until they have walked a little
+      // Out of reach until they have walked a step
       ...{ x: HERE.x + CONFIG.reach + 1, y: HERE.y },
     }
     let state = step({ ...start, mud: [mud] }, { ann: PRESS })
     expect(saidBy(state)).toBeDefined()
     expect(state.mud).toEqual([mud])
     for (let i = 0; i <= CONFIG.mudWorkSteps; i += 1)
-      state = step(state, { ann: { ...HOLD, moveX: 1 } })
+      state = step(state, { ann: { ...HOLD, moveX: i === 0 ? 1 : 0 } })
     expect(state.mud).toEqual([])
   })
 })

@@ -12,7 +12,7 @@ import { DIALOGUE, type LineId } from "@/src/sim/dialogue"
 import { CONFIG } from "@/src/sim/config"
 import { quietInn as innWorld } from "../quietInn"
 import { sceneTexts } from "@/src/sim/scene"
-import type { GameState } from "@/src/sim/state"
+import { createGame, type GameState } from "@/src/sim/state"
 import { heardAt, toldTo } from "@/src/sim/talking"
 import { overDoor, overPerson, placeBy, sideAwayFrom } from "@/src/ui/Floating"
 import { GameHud } from "@/src/ui/GameHud"
@@ -211,11 +211,69 @@ describe("what is shown over the game", () => {
     },
   )
 
-  it("has the date and time", async () => {
-    const container = await mount(gameWith({ ann: { place: IN_HALLWAY } }))
-    expect(container.textContent).toBe("Friday, Spring 13 05:32")
-    await show(gameWith({ ann: { place: IN_HALLWAY } }, { step: 13 }))
-    expect(container.textContent).toBe("Friday, Spring 13 05:33")
+  it.each([
+    ["en", "The guest in Room 1 is at the front desk, to check out"],
+    ["es", "El huésped de la habitación 1 espera en recepción para irse"],
+  ] as const)(
+    "tells who is elsewhere that a guest waits to check out: %s",
+    async (locale, text) => {
+      const [guest] = gameWith({}).guests
+      const goer = { ...guest, plan: "checkOut", room: "room-1" } as const
+      const ann = { place: IN_HALLWAY }
+      await mount(gameWith({ ann }, { guests: [goer] }), locale)
+      expect(document.querySelector(".news")!.textContent).toBe(text)
+    },
+  )
+
+  it.each([
+    ["en", "A new guest is at the front desk"],
+    ["es", "Hay un huésped nuevo en recepción"],
+  ] as const)(
+    "tells who is elsewhere that somebody new asks for a room: %s",
+    async (locale, text) => {
+      const [guest] = gameWith({}).guests
+      const asks = { ...guest, plan: "wait", cameLater: true } as const
+      const ann = { place: IN_HALLWAY }
+      await mount(gameWith({ ann }, { guests: [asks] }), locale)
+      expect(document.querySelector(".news")!.textContent).toBe(text)
+    },
+  )
+
+  describe("the plaque in the corner", () => {
+    const ann = { place: IN_HALLWAY }
+    const paid = { guest: "pat", room: "room-1", stars: 4, reasons: [] }
+    /** What screen readers are told of it. */
+    const readOut = () =>
+      document.querySelector(".clock > .read-out")?.textContent
+    /** What is drawn on it, which they skip. */
+    const drawn = () =>
+      [...document.querySelectorAll(".clock > [aria-hidden] text")].map(
+        (each) => each.textContent,
+      )
+
+    it("has the date, the time and the money", async () => {
+      await mount(gameWith({ ann }))
+      expect(readOut()).toBe("Friday, Spring 13 05:32 $0")
+      expect(drawn()).toEqual(["05:32", "Friday", "Spring 13", "$0"])
+      await show(gameWith({ ann }, { step: 13 }))
+      expect(readOut()).toBe("Friday, Spring 13 05:33 $0")
+      expect(drawn()).toContain("05:33")
+    })
+
+    it("has all the money that guests have paid", async () => {
+      const payments = [
+        { ...paid, amount: 1000, paidAt: 7 },
+        { ...paid, amount: 250, paidAt: 8 },
+      ]
+      await mount(gameWith({ ann }, { payments, step: 9 }))
+      expect(drawn()).toContain("$1,250")
+    })
+
+    it("is in Spanish too", async () => {
+      await mount(gameWith({ ann }), "es")
+      expect(readOut()).toBe("Viernes, 13 de primavera 05:32 $0")
+      expect(drawn()).toEqual(["05:32", "Viernes", "13 de primavera", "$0"])
+    })
   })
 
   describe("in the opening scene", () => {
@@ -493,6 +551,33 @@ describe("what is shown over the game", () => {
     await mount(fixing(0))
     await show(fixing(workSteps / 2), fixing(workSteps / 2 - 1))
     const bar = screen.getByRole("progressbar", { name: "Fixing the leak" })
+    expect(bar.getAttribute("aria-valuenow")).toBe("50")
+  })
+
+  it("shows how far the unblocking of a toilet is", async () => {
+    const [walkIn] = createGame(innWorld, { seed: 1, players: ["ann"] }).guests
+    const [room, { bathroom }] = Object.entries(innWorld.guestRooms).find(
+      ([, each]) => each.bathroom,
+    )!
+    const toilet = innWorld.rooms[bathroom!].furniture.find(
+      ({ kind }) => kind === "toilet",
+    )!
+    const { workSteps } = CONFIG.toilet
+    const unblocking = (work: number) => {
+      const wants = { what: "toilet", since: 0, work } as const
+      const { x, y, width, height } = toilet
+      const place = {
+        x: x + width / 2 + 1,
+        y: y + height + CONFIG.playerHalfSize + 1,
+      }
+      const guests = [{ ...walkIn, plan: "stay", room, wants } as const]
+      return gameWith({ ann: { place, workIn: 0 } }, { guests })
+    }
+    await mount(unblocking(1))
+    await show(unblocking(workSteps / 2), unblocking(workSteps / 2 - 1))
+    const bar = screen.getByRole("progressbar", {
+      name: "Unblocking the toilet",
+    })
     expect(bar.getAttribute("aria-valuenow")).toBe("50")
   })
 

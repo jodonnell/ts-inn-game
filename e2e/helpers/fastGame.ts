@@ -73,6 +73,22 @@ export const holdClock = async (pages: readonly Page[], isHeld: boolean) => {
   }
 }
 
+/**
+ * Has fast games that stand still go on for a few frames, and then stand still again
+ * by themselves, however long the test takes to look.
+ */
+export const letRun = (pages: readonly Page[], frames: number) =>
+  Promise.all(
+    pages.map((page) =>
+      page.evaluate(async (frames) => {
+        window.isClockHeld = false
+        for (let i = 0; i < frames; i += 1)
+          await new Promise((drawn) => requestAnimationFrame(drawn))
+        window.isClockHeld = true
+      }, frames),
+    ),
+  )
+
 /** For tests that play the game, but none that stops the clock itself. */
 export const test = base.extend<{ isFast: boolean; clockOfGame: void }>({
   isFast: [true, { option: true }],

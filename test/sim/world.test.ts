@@ -625,15 +625,17 @@ describe("buildWorld", () => {
     ])
   })
 
-  it("reports sleepers who check out before the next day, or in the middle of one", () => {
+  it("reports sleepers who check out before the game starts, or in the middle of a day", () => {
     const inn = smallInn()
     const checkingOut = (checksOut: number, cameOn = -1) => ({
       personality: "ordinary" as const,
       ...{ cameOn, checksOut },
     })
     inn.guestRooms.den.sleepers = [checkingOut(1), checkingOut(0)]
+    expect(problemsOf(inn)).toEqual([])
+    inn.guestRooms.den.sleepers = [checkingOut(1), checkingOut(-1, -2)]
     const problem =
-      'Guest room "den", sleeper 2: their day to check out must be a whole number above zero'
+      'Guest room "den", sleeper 2: their day to check out must be a whole number, and not below zero'
     expect(problemsOf(inn)).toEqual([problem])
     inn.guestRooms.den.sleepers = [checkingOut(1), checkingOut(1.5)]
     expect(problemsOf(inn)).toEqual([problem])
