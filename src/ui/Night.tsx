@@ -14,7 +14,7 @@ type NightProps = Readonly<{
  */
 export const Night = ({ hud: { clock, inBed }, words, friend }: NightProps) => (
   <div className="night" data-is-dark={inBed !== null}>
-    {inBed && clock && (
+    {inBed && inBed !== "reading" && clock && (
       <div className="in-bed">
         <p className="how-late">
           <time>{words.time(clock)}</time>

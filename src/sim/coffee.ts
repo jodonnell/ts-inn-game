@@ -68,7 +68,11 @@ type Told = Pick<GameState, "report" | "players">
 /** Whether the report is still to come, or is open for somebody who is there. */
 const isReportDue = ({ report, players }: Told): boolean =>
   typeof report === "number" ||
-  players.some(({ reads, away }) => reads !== undefined && !away)
+  // In bed it is the one on the day.
+  players.some(
+    ({ reads, away, inBed }) =>
+      reads !== undefined && !away && inBed === undefined,
+  )
 
 /**
  * The guests after a step, who on the first day want no coffee for a while once players

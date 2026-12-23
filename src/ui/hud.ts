@@ -1,4 +1,5 @@
 import type { Frame } from "@/src/render/frame"
+import { dayReportOf, type DayReport } from "@/src/sim/report"
 import { freeBedIn, isBedtime, isNight } from "@/src/sim/bedtime"
 import { clockAt, playStepAt, stepsIn, type Clock } from "@/src/sim/clock"
 import { CONFIG, type Config } from "@/src/sim/config"
@@ -268,31 +269,74 @@ const checkedOutFor = (
 export type ReportHud = Omit<Report, "undone" | "binsLeft"> &
   Readonly<{ undone: readonly Undone[]; binsLeft: readonly RoomName[] }>
 
-const reportFor = (
+/** What is left undone, with each room by what it is called. */
+const namedIn = (
   { guestRooms }: World,
-  { report }: GameState,
-  { reads }: Player,
+  { undone, binsLeft }: Pick<Report, "undone" | "binsLeft">,
   { roomPrices }: Config,
-): ReportHud | null => {
-  if (reads === undefined || report === null || typeof report === "number") {
-    return null
-  }
+) => {
   const nameOf = (room: string): RoomName => ({
     room: guestRooms[room].keySlot.label,
     isMaster: room === MASTER_BEDROOM,
   })
-  const undone = report.undone.map((room) => ({
-    ...nameOf(room),
-    price: roomPrices[room],
-  }))
-  return { ...report, undone, binsLeft: report.binsLeft.map(nameOf) }
+  return {
+    undone: undone.map((room) => ({
+      ...nameOf(room),
+      price: roomPrices[room],
+    })),
+    binsLeft: binsLeft.map(nameOf),
+  }
+}
+
+const reportFor = (
+  world: World,
+  { report }: GameState,
+  { reads, inBed }: Player,
+  config: Config,
+): ReportHud | null =>
+  reads === undefined ||
+  inBed !== undefined ||
+  report === null ||
+  typeof report === "number"
+    ? null
+    : { ...report, ...namedIn(world, report, config) }
+
+/** The report on the day, with each room by what it is called. */
+export type DayReportHud = Pick<DayReport, "taken" | "takenInAll"> &
+  Pick<ReportHud, "undone" | "binsLeft"> &
+  Readonly<{ checkedOut: readonly CheckedOut[] }>
+
+const dayReportFor = (
+  world: World,
+  state: GameState,
+  { reads, inBed }: Player,
+  config: Config,
+): DayReportHud | null => {
+  if (reads === undefined || inBed === undefined) return null
+  const report = dayReportOf(world, state, inBed, config)
+  return {
+    ...{ ...report, ...namedIn(world, report, config) },
+    checkedOut: report.checkedOut.map((each) => ({
+      ...{ ...each, room: world.guestRooms[each.room].keySlot.label },
+    })),
+  }
 }
 
 /**
+ * - reading: they have the report on the day open
  * - waiting: they are in bed, and somebody else isn't
  * - night: everybody is, and it goes by
  */
-export type InBedHud = "waiting" | "night"
+export type InBedHud = "reading" | "waiting" | "night"
+
+const inBedFor = (
+  state: GameState,
+  { inBed, reads }: Player,
+): InBedHud | null => {
+  if (inBed === undefined) return null
+  if (reads !== undefined) return "reading"
+  return isNight(state) ? "night" : "waiting"
+}
 
 /** For how many minutes of the clock they are told that they can go to bed: 9 seconds. */
 const TELLS_BEDTIME = 15
@@ -416,6 +460,8 @@ export type Hud = Readonly<{
   checkedOut: readonly CheckedOut[]
   /** The report on how it went, until they close it. */
   report: ReportHud | null
+  /** The one on the day, for who has gone to bed, until they close it. */
+  dayReport: DayReportHud | null
   /** What a tap and a hold would do, for the hint. Null while they work. */
   tap: TapHint | null
   hold: Job["type"] | null
@@ -518,6 +564,7 @@ export const hudOf = (
     told: toldFor(world, current, player, config),
     checkedOut: checkedOutFor(world, current, config),
     report: reportFor(world, current, player, config),
+    dayReport: dayReportFor(world, current, player, config),
     tap: tap && !isWorking ? hintFor(world, current, player, tap) : null,
     hold: hold && !isWorking ? hold.type : null,
     marks: isWorking
@@ -562,7 +609,7 @@ export const hudOf = (
         ? [{ kind: "player", id }]
         : [],
     ),
-    inBed: isInBed ? (isNight(current) ? "night" : "waiting") : null,
+    inBed: inBedFor(current, player),
     isLate: !isInBed && isLateNow(current, config),
   }
 }

@@ -57,7 +57,10 @@ export const bedtimeTapOf = (
     : null
 }
 
-/** The player once they are in bed, where they get their breath back. */
+/**
+ * The player once they are in bed, where they get their breath back, with the report on
+ * their day open: see report.ts.
+ */
 export const goToBed = (
   state: Pick<GameState, "step" | "playFrom">,
   player: Player,
@@ -66,21 +69,28 @@ export const goToBed = (
   const { workIn: _, tired: __, puffs: ___, ...rested } = player
   void [_, __, ___]
   const day = eveningOf(state, config)
-  return day === null ? player : { ...rested, inBed: day }
+  return day === null
+    ? player
+    : { ...rested, inBed: day, reads: config.closeSteps }
 }
 
-const getUp = ({ inBed: _, ...player }: Player): Player => {
-  void _
+const getUp = ({ inBed: _, reads: __, ...player }: Player): Player => {
+  void [_, __]
   return player
 }
 
 /**
- * Whether everybody who is there is in bed, and somebody is. Then nobody can get up
- * before the morning.
+ * Whether everybody who is there is in bed and has closed the report, and somebody is.
+ * Then nobody can get up before the morning.
  */
 export const isNight = ({ players }: Pick<GameState, "players">): boolean => {
   const there = players.filter(({ away }) => !away)
-  return there.length > 0 && there.every(({ inBed }) => inBed !== undefined)
+  return (
+    there.length > 0 &&
+    there.every(
+      ({ inBed, reads }) => inBed !== undefined && reads === undefined,
+    )
+  )
 }
 
 /** A step of someone in bed: until it is night, they can get up again. */
@@ -90,7 +100,10 @@ export const stepInBed = (
   { interactPressed }: PlayerInput,
 ): Player => (interactPressed && !isNight(state) ? getUp(player) : player)
 
-/** The state after a step, with whoever is in bed up again if it is morning. */
+/**
+ * The state after a step, with whoever is in bed up again if it is morning, also if
+ * they still have the report open: nobody misses the day for it.
+ */
 export const wakeUp = (state: GameState, config: Config): GameState => {
   const now = minutesAt(playStepAt(state), config)
   const isOver = ({ inBed }: Player) =>

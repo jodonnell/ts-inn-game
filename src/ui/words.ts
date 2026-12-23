@@ -84,7 +84,17 @@ export type RoomName = Readonly<{
 export type Undone = RoomName & Readonly<{ price: number }>
 
 /** What the report says besides numbers and reasons: its headings come first. */
-type ReportId = "title" | "toPay" | "stay" | "undone" | "ready" | "leftWithout"
+type ReportId =
+  | ("title" | "toPay" | "stay" | "undone" | "ready" | "leftWithout")
+  // In the one on the day
+  | (
+      | "dayTitle"
+      | "taken"
+      | "takenInAll"
+      | "checkedOut"
+      | "nobody"
+      | "goodNight"
+    )
 
 /** What the staff text in the opening scene: one was too sick to clean. */
 export type TextId = "sick"
@@ -234,6 +244,8 @@ type Language = Readonly<{
   /** For screen readers: on screen they are drawn. */
   stars: string
   checkedOut: string
+  /** The same in the report on the day, with the stars drawn beside it. */
+  paid: string
   notMadeUp: string
   masterNotMadeUp: string
   binLeft: string
@@ -504,6 +516,12 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       toPay: "To pay at check-out",
       stay: "The guest's stay",
       undone: "Left undone",
+      dayTitle: "End of the day",
+      taken: "Taken in today",
+      takenInAll: "In all so far",
+      checkedOut: "Checked out",
+      nobody: "Nobody today.",
+      goodNight: "Good night",
       ready: "Their room was ready.",
       leftWithout: "The guest left without a room.",
     },
@@ -529,6 +547,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     },
     stars: "{{stars}} out of 5 stars",
     checkedOut: "Room {{room}} checked out: {{amount}}, {{stars}} of 5 stars",
+    paid: "Room {{room}}: {{amount}}",
     notMadeUp: "Room {{room}} isn't made up. It pays {{price}}.",
     masterNotMadeUp: "The master bedroom isn't made up. It pays {{price}}.",
     binLeft: "Room {{room}}'s bin wasn't emptied.",
@@ -1008,6 +1027,12 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       toPay: "A pagar al salir",
       stay: "La estancia del huésped",
       undone: "Quedó pendiente",
+      dayTitle: "Fin del día",
+      taken: "Ingresos de hoy",
+      takenInAll: "En total hasta ahora",
+      checkedOut: "Cuentas pagadas",
+      nobody: "Hoy, nadie.",
+      goodNight: "Buenas noches",
       ready: "Su habitación estaba lista.",
       leftWithout: "El huésped se fue sin habitación.",
     },
@@ -1034,6 +1059,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     stars: "{{stars}} de 5 estrellas",
     checkedOut:
       "Habitación {{room}}, cuenta pagada: {{amount}}, {{stars}} de 5 estrellas",
+    paid: "Habitación {{room}}: {{amount}}",
     notMadeUp:
       "La habitación {{room}} está sin hacer. Por ella se pagan {{price}}.",
     masterNotMadeUp:
@@ -1341,6 +1367,7 @@ export const createWords = (locale: Locale) => {
     reason: (reason: Reason) => i18n.t(`reason.${reason}`),
     stars: (stars: number) => i18n.t("stars", { stars }),
     checkedOut: (about: CheckedOut) => i18n.t("checkedOut", about),
+    paid: (about: CheckedOut) => i18n.t("paid", about),
     notMadeUp: ({ isMaster, ...about }: Undone) =>
       i18n.t(isMaster ? "masterNotMadeUp" : "notMadeUp", about),
     binLeft: ({ isMaster, room }: RoomName) =>

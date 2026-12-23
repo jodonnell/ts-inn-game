@@ -884,10 +884,11 @@ export const stateOf = (
             id === talk.guest && leaked !== undefined && !promised,
         ),
     ) &&
-    // Who reads the report has one, and talks to nobody meanwhile.
+    // Who reads the report has one, or is in bed, and talks to nobody meanwhile.
     players.every(
-      ({ talk, reads }) =>
-        reads === undefined || (talk === undefined && hasReport),
+      ({ talk, reads, inBed }) =>
+        reads === undefined ||
+        (talk === undefined && (hasReport || inBed !== undefined)),
     ) &&
     // Who is in bed does nothing else, and went there on a day that has come.
     players.every(

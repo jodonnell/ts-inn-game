@@ -5,24 +5,65 @@ import type { ChoiceId, LineId } from "./dialogue"
 import { leftUndoneIn } from "./faults"
 import type { PlayerInput } from "./input"
 import { isDripping } from "./leaks"
-import type { GameState, Player, Report } from "./state"
+import type { GameState, Payment, Player, Report } from "./state"
 import { isStayingOn, stayOf } from "./stays"
 import { toldTo } from "./talking"
 import type { World } from "./world"
+
+/** The guest rooms with this left undone in them, on this day. */
+const roomsLeftWith = (
+  world: World,
+  state: GameState,
+  what: "room" | "bin",
+  day: number,
+) =>
+  Object.keys(world.guestRooms).filter(
+    (room) => leftUndoneIn(world, state, room, day) === what,
+  )
 
 /** How it all went, as things are now. */
 const reportOn = (world: World, state: GameState, config: Config): Report => {
   const guest = state.guests.find(({ wasHere }) => !wasHere)
   const today = dayOf(minutesAt(playStepAt(state), config), config)
-  const leftWith = (what: "room" | "bin") =>
-    Object.keys(world.guestRooms).filter(
-      (room) => leftUndoneIn(world, state, room, today) === what,
-    )
   return {
     toPay: guest ? billOf(guest, config) : 0,
     stay: guest ? stayOf(guest, config) : null,
-    undone: leftWith("room"),
-    binsLeft: leftWith("bin"),
+    undone: roomsLeftWith(world, state, "room", today),
+    binsLeft: roomsLeftWith(world, state, "bin", today),
+  }
+}
+
+/** How a day went, for whoever goes to bed at the end of it. */
+export type DayReport = Readonly<{
+  /** The money that guests paid on it, and on all days until then. */
+  taken: number
+  takenInAll: number
+  /** Who checked out on it, in the order they did. */
+  checkedOut: readonly Pick<Payment, "room" | "amount" | "stars">[]
+}> &
+  Pick<Report, "undone" | "binsLeft">
+
+/** It is worked out from what the state keeps, and never kept itself. */
+export const dayReportOf = (
+  world: World,
+  state: GameState,
+  day: number,
+  config: Config,
+): DayReport => {
+  const { playFrom, payments } = state
+  const dayPaid = ({ paidAt: step }: Payment) =>
+    dayOf(minutesAt(playStepAt({ step, playFrom }), config), config)
+  const sumOf = (all: readonly Payment[]) =>
+    all.reduce((sum, { amount }) => sum + amount, 0)
+  const onDay = payments.filter((each) => dayPaid(each) === day)
+  return {
+    taken: sumOf(onDay),
+    takenInAll: sumOf(payments.filter((each) => dayPaid(each) <= day)),
+    checkedOut: onDay.map(({ room, amount, stars }) => ({
+      ...{ room, amount, stars },
+    })),
+    undone: roomsLeftWith(world, state, "room", day),
+    binsLeft: roomsLeftWith(world, state, "bin", day),
   }
 }
 
@@ -57,14 +98,16 @@ export const stepReader = (player: Player, { choice }: PlayerInput): Player => {
 
 /**
  * Whether all is done, with every guest settled in, if some of them are out for
- * a while, and nobody is in the middle of anything: of talking, or of holding E.
+ * a while, and nobody is in the middle of anything: of talking, or of holding E, nor
+ * in bed.
  */
 const isQuiet = ({ guests, mud, leaks, players }: GameState) =>
   guests.every(isStayingOn) &&
   !Object.values(leaks).some(isDripping) &&
   mud.length === 0 &&
   players.every(
-    ({ talk, workIn }) => talk === undefined && workIn === undefined,
+    ({ talk, workIn, inBed }) =>
+      talk === undefined && workIn === undefined && inBed === undefined,
   )
 
 /**

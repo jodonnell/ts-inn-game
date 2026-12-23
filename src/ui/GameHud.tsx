@@ -19,7 +19,7 @@ import { createHud, type Hud, type StartedJob } from "./hud"
 import { News } from "./News"
 import { Night } from "./Night"
 import { useEachPicture, type Pictures } from "./pictures"
-import { Report } from "./Report"
+import { DayReport, Report } from "./Report"
 import { Said } from "./Said"
 import type { Sounds } from "./sounds"
 import { SkipScene } from "./SkipScene"
@@ -124,7 +124,8 @@ export const GameHud = ({
   const hud = useSyncExternalStore(pictures.watch, getHud)
   // The scene ends by itself, a conversation with its last line, and the report
   // with Escape too.
-  const canOpen = Boolean(menu && hud && !hud.scene && !hud.told && !hud.report)
+  const isReading = Boolean(hud?.report ?? hud?.dayReport)
+  const canOpen = Boolean(menu && hud && !hud.scene && !hud.told && !isReading)
   const { isOpen, open, close } = useGameMenu(menu, canOpen)
   useLayoutEffect(() => {
     if (!isOpen) return
@@ -133,7 +134,7 @@ export const GameHud = ({
   }, [isOpen, onMenu])
   if (!hud) return null
   const over = (
-    <div className="hud" inert={isOpen || hud.report !== null}>
+    <div className="hud" inert={isOpen || isReading}>
       <Night hud={hud} words={words} friend={friend ?? ""} />
       {hud.clock && !hud.inBed && (
         <p className="clock note">
@@ -141,7 +142,7 @@ export const GameHud = ({
         </p>
       )}
       {/* Under the report too, for the focus to go back to it. */}
-      {(canOpen || isOpen || (menu && hud.report)) && (
+      {(canOpen || isOpen || (menu && isReading)) && (
         <button
           type="button"
           className="open-menu"
@@ -253,6 +254,9 @@ export const GameHud = ({
       {over}
       {hud.report && !isOpen && (
         <Report report={hud.report} words={words} controls={controls} />
+      )}
+      {hud.dayReport && !isOpen && (
+        <DayReport report={hud.dayReport} words={words} controls={controls} />
       )}
       {menu && isOpen && (
         <GameMenu

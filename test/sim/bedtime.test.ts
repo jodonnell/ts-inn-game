@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest"
 import { freeBedIn, isNight } from "@/src/sim/bedtime"
 import { stateOf } from "@/src/sim/check"
-import { dayOf } from "@/src/sim/clock"
+import { dayOf, stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type Inputs } from "@/src/sim/input"
+import { askedOf, dayReportOf } from "@/src/sim/report"
 import { interactionsOf } from "@/src/sim/interaction"
 import type { GameState } from "@/src/sim/state"
 import type { Place } from "@/src/sim/world"
@@ -31,6 +32,13 @@ const tapOf = (state: GameState, index = 0) =>
   interactionsOf(inn, state, state.players[index], CONFIG).tap
 const step = (state: GameState, inputs: Inputs = {}) =>
   frozenTick(inn, state, inputs)
+/** They go to bed, and close the report on their day as soon as they can. */
+const toBed = (state: GameState, id: string, others: Inputs = {}) => {
+  let next = step(state, { ...others, [id]: E })
+  const close = { ...others, [id]: { ...NO_INPUT, choice: "playOn" } }
+  for (let i = 0; i <= CONFIG.closeSteps; i += 1) next = step(next, close)
+  return next
+}
 const inBedOf = ({ players }: GameState) => players.map(({ inBed }) => inBed)
 
 /** The states from one on, until nobody is in bed. */
@@ -70,7 +78,7 @@ describe("going to bed", () => {
 
   it("has whoever is in bed do nothing else", () => {
     const start = evening({ ann: BY_BED, bob: markers["by-desk"] })
-    const bed = step(start, { ann: E })
+    const bed = toBed(start, "ann")
     const walked = step(bed, { ann: { ...NO_INPUT, moveX: 1, runs: true } })
     expect(walked.players[0]).toEqual(bed.players[0])
     expect(tapOf(walked)).toBeNull()
@@ -79,7 +87,7 @@ describe("going to bed", () => {
 
 describe("the night", () => {
   it("is soon over once everybody is in bed, and they get up at 6 AM", () => {
-    const states = untilUp(step(evening(), { ann: E }))
+    const states = untilUp(toBed(evening(), "ann"))
     const last = states.at(-1)!
     expect(minutesOf(last)).toBeCloseTo(DAY + wakeAt, 0)
     expect(minutesOf(last)).toBeGreaterThanOrEqual(DAY + wakeAt)
@@ -89,12 +97,12 @@ describe("the night", () => {
 
   it("ends on the same morning for who goes to bed after midnight", () => {
     const late = evening({ ann: BY_BED }, DAY + 2 * HOUR)
-    const last = untilUp(step(late, { ann: E })).at(-1)!
+    const last = untilUp(toBed(late, "ann")).at(-1)!
     expect(minutesOf(last)).toBeCloseTo(DAY + wakeAt, 0)
   })
 
   it("is for guests the same as one that somebody stays up for", () => {
-    const start = step(evening(), { ann: E })
+    const start = toBed(evening(), "ann")
     const slept = untilUp(start).at(-1)!
     let state: GameState = {
       ...start,
@@ -105,18 +113,18 @@ describe("the night", () => {
   })
 
   it("only makes states that a save can have", () => {
-    for (const state of untilUp(step(evening(), { ann: E })))
+    for (const state of untilUp(toBed(evening(), "ann")))
       expect(stateOf(state, inn)).toEqual(state)
   })
 
   it("goes at its usual pace while somebody is still up", () => {
     const start = evening({ ann: BY_BED, bob: markers["by-desk"] })
-    const one = step(start, { ann: E })
+    const one = toBed(start, "ann")
     expect(isNight(one)).toBe(false)
     expect(step(one).step).toBe(one.step + 1)
-    const both = step(
+    const both = toBed(
       { ...one, players: [one.players[0], { id: "bob", place: BY_DAYBED }] },
-      { bob: E },
+      "bob",
     )
     expect(isNight(both)).toBe(true)
     expect(step(both).step).toBe(both.step + nightSteps)
@@ -124,16 +132,16 @@ describe("the night", () => {
 
   it("lets who waits for another get up again with E, and not once it is on", () => {
     const start = evening({ ann: BY_BED, bob: markers["by-desk"] })
-    const bed = step(start, { ann: E })
+    const bed = toBed(start, "ann")
     expect(inBedOf(step(bed, { ann: E }))).toEqual([undefined, undefined])
-    const alone = step(evening(), { ann: E })
+    const alone = toBed(evening(), "ann")
     expect(inBedOf(step(alone, { ann: E }))).toEqual([0])
   })
 
   it("doesn't wait for a player whose window is gone", () => {
     const start = evening({ ann: BY_BED, bob: markers["by-desk"] })
     const gone = { bob: { ...NO_INPUT, away: "briefly" as const } }
-    const bed = step(start, { ann: E, ...gone })
+    const bed = toBed(start, "ann", gone)
     expect(isNight(bed)).toBe(true)
     const last = untilUp(bed, gone).at(-1)!
     expect(minutesOf(last)).toBeCloseTo(DAY + wakeAt, 0)
@@ -142,11 +150,76 @@ describe("the night", () => {
 
   it("wakes who is in bed at 6 AM too if another stayed up all night", () => {
     const start = evening({ ann: BY_BED, bob: markers["by-desk"] })
-    const bed = step(start, { ann: E })
+    const bed = toBed(start, "ann")
     const almost = at(bed, DAY + wakeAt - 1)
     expect(inBedOf(almost)).toEqual([0, undefined])
     const last = untilUp(almost).at(-1)!
     expect(minutesOf(last)).toBeCloseTo(DAY + wakeAt, 0)
     expect(dayOf(minutesOf(last), CONFIG)).toBe(1)
+  })
+})
+
+describe("the report at the end of the day", () => {
+  const paid = (guest: string, room: string, minutes: number) => ({
+    ...{ guest, room, amount: 100, stars: 4 },
+    paidAt: stepsIn(minutes - CONFIG.startMinute, CONFIG),
+  })
+  const SATURDAY = 1
+
+  it("comes as one goes to bed, and holds the night up until it is closed", () => {
+    const opened = step(evening(), { ann: E })
+    expect(opened.players[0]).toMatchObject({
+      ...{ inBed: 0, reads: CONFIG.closeSteps },
+    })
+    expect(isNight(opened)).toBe(false)
+    expect(step(opened).step).toBe(opened.step + 1)
+    expect(askedOf(inn, opened, "ann")?.choices).toEqual([])
+    const closed = toBed(evening(), "ann")
+    expect(closed.players[0].reads).toBeUndefined()
+    expect(isNight(closed)).toBe(true)
+  })
+
+  it("closes by itself in the morning, for nobody to miss it", () => {
+    const opened = at(step(evening(), { ann: E }), DAY + wakeAt - 1)
+    const last = untilUp(opened).at(-1)!
+    expect(last.players[0]).toStrictEqual({ id: "ann", place: BY_BED })
+    expect(minutesOf(last)).toBeCloseTo(DAY + wakeAt, 0)
+  })
+
+  it("tells what that day has brought in, also after midnight", () => {
+    const payments = [
+      paid("pat", "room-1", 10 * HOUR),
+      paid("kim", "room-2", DAY + 9 * HOUR),
+      paid("lee", "room-3", DAY + 10 * HOUR),
+    ]
+    const state = { ...evening({ ann: BY_BED }, 2 * DAY + HOUR), payments }
+    expect(dayReportOf(inn, state, SATURDAY, CONFIG)).toMatchObject({
+      ...{ taken: 200, takenInAll: 300 },
+      checkedOut: [
+        { room: "room-2", amount: 100, stars: 4 },
+        { room: "room-3", amount: 100, stars: 4 },
+      ],
+    })
+    expect(dayReportOf(inn, state, 0, CONFIG).taken).toBe(100)
+  })
+
+  it("tells which rooms are left to be made up, and which bins to be emptied", () => {
+    const state = evening()
+    const messy = {
+      ...state,
+      fixtures: { ...state.fixtures, "bed-1": { done: false, work: 0 } },
+      bins: { ...state.bins, "room-1": 1, "room-2": 1 },
+    }
+    expect(dayReportOf(inn, messy, 0, CONFIG)).toMatchObject({
+      ...{ undone: ["room-1"], binsLeft: ["room-2"] },
+    })
+  })
+
+  it("isn't disturbed by the one on the morning, which waits until they are up", () => {
+    const opened = step({ ...evening(), report: 0 }, { ann: E })
+    let state = opened
+    for (let i = 0; i < 2 * CONFIG.reportSteps; i += 1) state = step(state)
+    expect(state.report).toBe(0)
+    expect(state.players[0].reads).toBe(0)
   })
 })

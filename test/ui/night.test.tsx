@@ -137,3 +137,68 @@ describe("the night", () => {
     expect((await mount(state, "es")).textContent).toContain("En la cama")
   })
 })
+
+describe("the report at the end of the day", () => {
+  const reading = (payments: GameState["payments"] = []) => ({
+    ...evening({ ann: { ...inBed, reads: 0 } }),
+    payments,
+  })
+  const pat = { guest: "pat", room: "room-1", amount: 180, stars: 4 }
+  const kim = { guest: "kim", room: "room-2", amount: 50, stars: 2 }
+  const partsOf = (container: HTMLElement) =>
+    [...container.querySelectorAll(".report dt, .report dd")].map((each) =>
+      [
+        each.textContent,
+        each.querySelector("[aria-label]")?.getAttribute("aria-label"),
+      ]
+        .filter(Boolean)
+        .join(", "),
+    )
+
+  it("tells of the money and of each who checked out, with their stars", async () => {
+    const container = await mount(
+      reading([
+        { ...pat, paidAt: 10 },
+        { ...kim, paidAt: 20 },
+      ]),
+    )
+    expect(container.querySelector("h2")!.textContent).toBe("End of the day")
+    expect(partsOf(container).slice(0, 5)).toEqual([
+      ...["Taken in today", "230", "Checked out"],
+      "Room 1: 180, 4 out of 5 stars",
+      "Room 2: 50, 2 out of 5 stars",
+    ])
+    expect(container.querySelector(".report button")!.textContent).toBe(
+      "Good night",
+    )
+  })
+
+  it("says so if nobody did", async () => {
+    const parts = partsOf(await mount(reading()))
+    expect(parts.slice(0, 4)).toEqual([
+      ...["Taken in today", "0", "Checked out", "Nobody today."],
+    ])
+  })
+
+  it("tells of the money of all days once there was more than one", async () => {
+    const state = reading([{ ...pat, paidAt: 10 }])
+    const tomorrow = {
+      ...state,
+      step: state.step + CONFIG.stepsPerDay,
+      players: state.players.map((each) => ({ ...each, inBed: 1 })),
+    }
+    const parts = partsOf(await mount(tomorrow))
+    expect(parts.slice(0, 4)).toEqual([
+      ...["Taken in today", "0", "In all so far", "180"],
+    ])
+  })
+
+  it("is in Spanish too", async () => {
+    const container = await mount(reading([{ ...pat, paidAt: 10 }]), "es")
+    expect(container.querySelector("h2")!.textContent).toBe("Fin del día")
+    expect(partsOf(container)[3]).toMatch(/^Habitación 1: 180/)
+    expect(container.querySelector(".report button")!.textContent).toBe(
+      "Buenas noches",
+    )
+  })
+})
