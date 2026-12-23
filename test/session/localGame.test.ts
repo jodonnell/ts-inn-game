@@ -214,6 +214,14 @@ describe("a game on this computer", () => {
     expect(game.getFrame().current.step).toBe(later + 1)
   })
 
+  it("goes by a minute in each second of fast-forwarding", () => {
+    const game = newGame({ ana: { ...playerWho(), isFastForward: () => true } })
+    game.start()
+    const inASecond = CONFIG.stepsPerSecond
+    for (let i = 0; i < inASecond; i += 1) frame(STEP_MS)
+    expect(game.getFrame().current.step).toBe(60 * inASecond)
+  })
+
   it("keeps its pace for two, whoever would fast-forward", () => {
     const ana = { ...playerWho(), isFastForward: () => true }
     const game = newGame({ ana, ben: playerWho() })

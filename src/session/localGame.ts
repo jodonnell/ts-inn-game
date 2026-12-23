@@ -37,7 +37,7 @@ export type Game = Readonly<{
 }>
 
 /** How many times as fast the game goes by while its player fast-forwards. */
-const FAST_FORWARD = 10
+const FAST_FORWARD = 60
 
 type LocalGameOptions = LoopTime &
   Readonly<{
