@@ -89,7 +89,10 @@ const numbers = () => {
     ...{ phoneRings: phone.ringMinutes, phoneTries: phone.tries },
     ...{ towelLateAfter: towel.lateAfter, towelsOut: towel.mostOut },
     mindsSteps: minds.steps,
-    newGuests: { onDays: arrivals.onDays, comes: arrivals.comes },
+    newGuests: {
+      ...{ onDays: arrivals.onDays, comes: arrivals.comes },
+      apart: arrivals.apart,
+    },
     looks: arrivals.looks,
   }
 }
@@ -592,7 +595,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 49,
+    version: 50,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -701,6 +704,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "thanksForTowel",
       "triesToSleep",
       "turnedAway",
+      "turnedAwayFull",
       "turnedAwayToday",
       "upForHours",
       "waitsForKey",
@@ -742,7 +746,10 @@ it("has a new version whenever older saves may not fit any more", () => {
       singsAgainAfter: { from: 80, to: 160 },
       hallMudAlong: { from: 10, to: 90 },
       ...{ mindsSteps: 40, towelsOut: 6 },
-      newGuests: { onDays: [1], comes: { from: 13 * 60, to: 15 * 60 } },
+      newGuests: {
+        ...{ onDays: [3], comes: { from: 13 * 60, to: 17 * 60 } },
+        apart: 45,
+      },
       looks: 9,
       mudEvery: 6000,
       mudPatches: 4,

@@ -481,12 +481,17 @@ describe.each([
 
     it("has them check out on their mornings, the first and the next", () => {
       const leaving = stayers.filter(({ checksOut }) => checksOut <= 1)
-      const { payments, doors } = states.at(-1)!
+      const { payments, doors, guests } = states.at(-1)!
       expect(payments.map(({ guest }) => guest).toSorted()).toEqual(
         leaving.map(({ id }) => id).toSorted(),
       )
-      for (const { room } of stayers)
-        expect(doors[`hallway/${room}`]).toBe(false)
+      // None is left open, but somebody who stays on may be in one just then.
+      for (const { room } of stayers) {
+        const isUsed = guests.some(
+          ({ through }) => through?.from === room || through?.to === room,
+        )
+        if (!isUsed) expect(doors[`hallway/${room}`]).toBe(false)
+      }
     })
 
     it("makes states that others take", () => {

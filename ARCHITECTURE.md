@@ -34,12 +34,14 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
 - **The street** is the one room outside. The front door opens onto it from the lobby. The walk-in of the opening is
   at the desk already, and new guests walk in from the end of the street. One who checks out, is turned away, gives up on a room or goes out for a while walks out of it and
   off along the street.
-- **New guests** come in from the street during play (`arrivals.ts`), for now one on Friday afternoon. The state's
+- **New guests** come in from the street during play (`arrivals.ts`), for now three on Friday afternoon, one after another
+  (`CONFIG.arrivals`), for the two rooms that are free by then. The state's
   `arrivals` has when each of those still to come does, drawn as the game starts, and how many have. What they are like is
-  drawn as they come: they are guests like all others from then on, and `cameLater` tells them from the walk-in of the
+  drawn as they come, each unlike other new ones who are there: they are guests like all others from then on, and `cameLater` tells them from the walk-in of the
   opening, whom the report is about. They ring the bell, and a note tells who can't see them. In place of the lines about a
   night in the storm and sleep they have some of their own (`TODAY` in `talking.ts`). They stay in until the next day.
-  Players can offer them any free room: Room 5 while it is, and else another (`roomToOffer`).
+  Players can offer them any free room: Room 5 while it is, and else another (`roomToOffer`). In a full inn there is
+  none to offer, and who is turned away then says that it is full. It costs nothing.
   An offer keeps no room: whoever gets the key first has it. Once others have all rooms, one who was offered one is `letDown`:
   they ask again, can be turned away and lose patience, until a room is free again (`keepPromises` in `talking.ts`).
   A guest's `look` is a number in the state, for `people.ts` in `src/render/`: a new one gets one that nobody there has.

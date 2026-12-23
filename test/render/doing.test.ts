@@ -336,6 +336,7 @@ describe("what someone is seen doing", () => {
       ["assigned", "relief"],
       ["reassigned", "relief"],
       ["turnedAwayToday", "slump"],
+      ["turnedAwayFull", "slump"],
       ["assignedToday", "relief"],
       ["reassignedToday", "relief"],
     ] as const)("takes %s with %s, facing who says it", (line, pose) => {

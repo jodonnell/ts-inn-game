@@ -4,11 +4,12 @@ import {
   CONFIG,
   type Config,
   type PersonalityId,
+  type PurposeId,
   type TimeRange,
 } from "./config"
 import { ratesIn, traitsFor } from "./meters"
 import { comingIn } from "./mud"
-import { purposesFor, settleWork } from "./purposes"
+import { settleWork } from "./purposes"
 import { numberIn, seedRandom } from "./random"
 import { settleRestless } from "./restless"
 import type { Arrivals, GameState, Guest } from "./state"
@@ -34,18 +35,22 @@ export const newGuestId = (came: number) => `guest-${came}`
 export const arrivalsFor = (
   world: World,
   seed: number,
-  { arrivals: { onDays, comes } }: Config = CONFIG,
+  { arrivals: { onDays, comes, apart } }: Config = CONFIG,
 ): Arrivals => {
   if (!insideFrontDoor(world)) return { came: 0, due: [] }
   // Another seed than the phone's, so that neither goes by the other
   let random = seedRandom(seed ^ 0x5eed)
-  const due = onDays.flatMap((count, day) =>
-    Array.from({ length: count }, () => {
-      const drawn = numberIn(comes, random)
+  const due = onDays.flatMap((count, day) => {
+    // As if none had to be apart, and then each as much later as makes them so
+    const left = { ...comes, to: comes.to - (count - 1) * apart }
+    return Array.from({ length: count }, () => {
+      const drawn = numberIn(left, random)
       random = drawn.random
       return day * MINUTES_PER_DAY + drawn.value
-    }).toSorted((one, other) => one - other),
-  )
+    })
+      .toSorted((one, other) => one - other)
+      .map((time, before) => time + before * apart)
+  })
   return { came: 0, due }
 }
 
@@ -73,7 +78,16 @@ const lookFor = (
   return inTurn.find(isFree) ?? inTurn[0]
 }
 
-/** Somebody who comes in now, with all drawn that they are like. */
+/** What none of the others who came in like this has, or all if there is nothing left. */
+const unlike = <T>(all: readonly T[], others: readonly T[]): readonly T[] => {
+  const left = all.filter((each) => !others.includes(each))
+  return left.length > 0 ? left : all
+}
+
+/**
+ * Somebody who comes in now, with all drawn that they are like: another personality
+ * and another reason than others who came in during play and are still there.
+ */
 const newcomer = (
   place: Place,
   { step, playFrom, guests, arrivals, random: drawnBefore }: Around,
@@ -90,16 +104,24 @@ const newcomer = (
     random = drawn.random
     return drawn.value
   }
-  const personalities = Object.keys(config.personalities) as PersonalityId[]
-  const personality = personalities[draw({ from: 0, to: personalities.length })]
+  const pick = <T>(all: readonly T[]) => all[draw({ from: 0, to: all.length })]
+  const others = guests.filter(({ cameLater }) => cameLater)
+  const personality = pick(
+    unlike(
+      Object.keys(config.personalities) as PersonalityId[],
+      others.map((each) => each.personality),
+    ),
+  )
   const { traits, random: afterTrait } = traitsFor(1, random, config)
-  const { purposes, random: afterPurpose } = purposesFor(
-    ...([traits, afterTrait, config] as const),
+  random = afterTrait
+  const purpose = pick(
+    unlike(
+      Object.keys(config.purposes) as PurposeId[],
+      others.map((each) => each.purpose),
+    ),
   )
   const [trait] = traits
-  const { rates, random: afterRates } = ratesIn(
-    ...([config.traits[trait], afterPurpose] as const),
-  )
+  const { rates, random: afterRates } = ratesIn(config.traits[trait], random)
   random = afterRates
   const checksOut = today + draw(nights)
   const guest: Guest = {
@@ -107,7 +129,7 @@ const newcomer = (
     id: newGuestId(came),
     cameLater: true,
     look: lookFor(guests, came, config),
-    ...{ personality, trait, purpose: purposes[0] },
+    ...{ personality, trait, purpose },
     ...{ cameOn: today, checksOut },
     alarm: checksOut * MINUTES_PER_DAY + draw(config.wakeToCheckOut),
     tired: { level: draw(tired), at, isFalling: false, ...rates },

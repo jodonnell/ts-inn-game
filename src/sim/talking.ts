@@ -100,6 +100,10 @@ export const roomToOffer = (
   return ready ?? free[0] ?? null
 }
 
+/** Whether no room is left for anybody. */
+const isFull = (world: World, guests: readonly Guest[]) =>
+  Object.keys(world.guestRooms).every((room) => isTaken(guests, room))
+
 /** The answers that name a room, and which that is as they are given. */
 export const OFFERS: Partial<Record<SaidId, typeof roomToOffer>> = {
   ...{ offerOther: otherRoomFor, offerRoom: roomToOffer },
@@ -523,10 +527,7 @@ export const keepPromises = <T extends Pick<GameState, "guests" | "players">>(
   state: T,
 ): T => {
   const { guests, players } = state
-  const isFull = Object.keys(world.guestRooms).every((room) =>
-    isTaken(guests, room),
-  )
-  const [from, to] = isFull
+  const [from, to] = isFull(world, guests)
     ? (["given", "letDown"] as const)
     : (["letDown", "given"] as const)
   return {
@@ -677,9 +678,20 @@ const GOODBYES = {
   ...{ happy: "goodbyeHappy", plain: "goodbye", unhappy: "goodbyeUnhappy" },
 } as const satisfies Record<ReturnType<typeof feelingOf>, LineId>
 
-/** What a guest says to an answer that leads to a line. */
-const replyOf = (guest: Guest | undefined, next: LineId, config: Config) => {
+/**
+ * What a guest says to an answer that leads to a line. Who comes in by day and is
+ * turned away from a full inn doesn't blame anybody.
+ */
+const replyOf = (
+  world: World,
+  guests: readonly Guest[],
+  guest: Guest | undefined,
+  next: LineId,
+  config: Config,
+) => {
   if (!guest) return next
+  if (next === "turnedAway" && guest.cameLater && isFull(world, guests))
+    return "turnedAwayFull"
   if (next === "goodbye") return GOODBYES[feelingOf(guest, config)]
   return asSaidBy(guest, next)
 }
@@ -770,7 +782,7 @@ export const stepTalk = (
     // The guest replies once the answer has been said.
     const next = {
       ...talk,
-      line: replyOf(guest, picked.next, config),
+      line: replyOf(world, state.guests, guest, picked.next, config),
       since: since + config.replySteps,
     }
     const room = OFFERS[picked.id]?.(world, state)

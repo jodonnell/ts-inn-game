@@ -99,6 +99,7 @@ const TAKEN: Partial<Record<LineId, PoseName>> = {
   tellsOfLeak: "dismay",
   settledIn: "relief",
   ...{ turnedAwayToday: "slump", assignedToday: "relief" },
+  turnedAwayFull: "slump",
   ...{ reassignedToday: "relief", isBetterToday: "relief" },
   settledInToday: "relief",
   goodbyeHappy: "relief",

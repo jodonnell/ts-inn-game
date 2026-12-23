@@ -42,6 +42,8 @@ export type LineId =
   | "reassignedToday"
   | "isBetterToday"
   | "settledInToday"
+  /** The same for "turnedAway", if all rooms are taken. */
+  | "turnedAwayFull"
   /** Shouted from bed by one whom a player has woken: see waking.ts. */
   | "getOut"
   /** The same by one who has been woken before. */
@@ -299,6 +301,7 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   reassignedToday: { choices: [] },
   isBetterToday: { choices: [] },
   settledInToday: { choices: [] },
+  turnedAwayFull: { choices: [], outcome: "turnAway" },
   getOut: { choices: [], isShouted: true },
   getOutAgain: { choices: [], isShouted: true },
   stillThere: { choices: [], isShouted: true },
@@ -425,6 +428,7 @@ export const SENTENCE_LENGTHS: Readonly<Record<LineId, readonly number[]>> = {
   reassignedToday: [31, 28, 16],
   isBetterToday: [19, 27],
   settledInToday: [24, 26],
+  turnedAwayFull: [14, 12],
   getOut: [24],
   getOutAgain: [19],
   stillThere: [20],

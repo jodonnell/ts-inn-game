@@ -238,8 +238,10 @@ export type Config = Readonly<{
   arrivals: Readonly<{
     /** How many do on each day, from the first on. Nobody does after those. */
     onDays: readonly number[]
-    /** Between which times of it, in minutes after midnight. */
+    /** Between which times of it, in minutes after midnight, */
     comes: TimeRange
+    /** and at least so many minutes from one to the next. */
+    apart: number
     /** For how many nights they stay: any of these. */
     nights: TimeRange
     /** How tired they are then, as counted in `tiredness`: they have slept well. */
@@ -710,9 +712,9 @@ export const CONFIG: Config = {
     evening: { from: 18 * 60, to: 21 * 60, adds: 500 },
     falls: 1_500,
   },
-  // From 1 to 3 PM, up since 7 AM to 9 or so
+  // From 1 to 5 PM, up since 7 AM to 9 or so. 45 minutes are 28 seconds.
   arrivals: {
-    ...{ onDays: [1], comes: { from: 13 * 60, to: 15 * 60 } },
+    ...{ onDays: [3], comes: { from: 13 * 60, to: 17 * 60 }, apart: 45 },
     ...{ nights: { from: 1, to: 4 }, tired: { from: 32_000, to: 50_000 } },
     ...{ looks: 9, fresh: 4 },
   },

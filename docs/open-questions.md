@@ -789,3 +789,11 @@ The plan is `list5.md`.
 - (3.1) `test/session/online.test.ts` plays 3 minutes in each of a few tests, 11 to 14 of the 20 seconds they may take, so
   they time out now and then on a busy computer. Play less in them? Default: not yet.
 - (3.1) SAVE_VERSION 49 and VERSION 60. Default: so.
+- (3.2) Three new guests come on Friday between 1 and 5 PM, at least 45 inn minutes (28 seconds) apart. If the walk-in of the
+  opening was turned away there are three free rooms, and nobody has to be. Default: so.
+- (3.2) Turning somebody away from a full inn costs no money and no stars. Default: so.
+- (3.2) Who is told "I'll be right with you" waits without end, and no phone call comes meanwhile, as decided by default in
+  "Guests who leave". It matters more with three who come. Should they lose patience after a while? Default: no, as before.
+- (3.2) Should new guests come from Saturday on too? Default: no, so the inn empties over the days.
+- (3.2) The longest save code is over 2000 characters if the inn is full and nobody ever mops. Default: make it shorter next.
+- (3.2) SAVE_VERSION 50 and VERSION 61. Default: so.

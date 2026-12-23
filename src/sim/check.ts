@@ -718,15 +718,15 @@ export const stateOf = (
     ({ undone, binsLeft }) => !binsLeft.some((room) => undone.includes(room)),
   )
   const isUntil = whole(0, config.reportSteps - 1)
-  /** Each comes at a time at which one does, in order, and no more than ever do. */
+  /** Each comes at a time at which one does, one after another, and no more than ever do. */
   const isArrivals = ({ came, due }: Arrivals) => {
-    const { onDays, comes } = config.arrivals
+    const { onDays, comes, apart } = config.arrivals
     const dueOn = (day: number) =>
       due.filter((at) => Math.floor(at / MINUTES_PER_DAY) === day).length
     return (
       came + due.length <= onDays.reduce((sum, each) => sum + each, 0) &&
       due.every((at) => isIn(comes, at % MINUTES_PER_DAY)) &&
-      due.every((at, i) => i === 0 || at >= due[i - 1]) &&
+      due.every((at, i) => i === 0 || at - due[i - 1] >= apart) &&
       due.every((at) => {
         const day = Math.floor(at / MINUTES_PER_DAY)
         return dueOn(day) <= (onDays[day] ?? 0)
