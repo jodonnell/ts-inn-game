@@ -50,6 +50,11 @@ export type Player = Readonly<{
    * It is missing when they don't, so also once they have closed it.
    */
   reads?: number
+  /**
+   * They have gone to bed, at the end of this day, counted as `dayOf` does: see
+   * bedtime.ts. It is missing while they are up.
+   */
+  inBed?: number
   /** They have asked to skip the opening scene. It is missing once it is over. */
   skips?: true
   /** Their window is gone: see away.ts. It is missing while they are there. */

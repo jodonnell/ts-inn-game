@@ -32,6 +32,7 @@ export type TapHint =
         | "answerPhone"
         | "greet"
         | "hush"
+        | "goToBed"
         | TowelTap["kind"]
     }>
   | Readonly<{
@@ -262,6 +263,12 @@ type Language = Readonly<{
   unfinished: string
   talking: string
   away: string
+  asleep: string
+  /** That it is late enough to go to bed. */
+  bedtime: string
+  bedWaiting: string
+  bedWaitingFor: string
+  getUp: string
   needsWebGL: string
   waitingFor: string
   taken: string
@@ -534,6 +541,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       openDoor: "Open the door",
       closeDoor: "Close the door",
       answerPhone: "Answer the phone",
+      goToBed: "Go to bed",
       greet: "Say something kind",
       hush: "Ask them to keep it down",
       binFull: "The bin is full",
@@ -607,6 +615,11 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     unfinished: "Unfinished",
     talking: "Talking",
     away: "Away",
+    asleep: "In bed",
+    bedtime: "It's getting late. You can go to bed in your room.",
+    bedWaiting: "Waiting for the other player to go to bed",
+    bedWaitingFor: "Waiting for {{name}} to go to bed",
+    getUp: "Get up",
     needsWebGL:
       "This game needs 3D graphics (WebGL), and your browser can't start them. Try updating it, turning on hardware acceleration in its settings, or using another browser.",
     waitingFor:
@@ -1035,6 +1048,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       openDoor: "Abrir la puerta",
       closeDoor: "Cerrar la puerta",
       answerPhone: "Contestar el teléfono",
+      goToBed: "Irse a la cama",
       greet: "Decir algo amable",
       hush: "Pedirle que baje la voz",
       binFull: "La papelera está llena",
@@ -1108,6 +1122,11 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     unfinished: "Sin terminar",
     talking: "Hablando",
     away: "Ausente",
+    asleep: "En la cama",
+    bedtime: "Se hace tarde. Puedes irte a la cama en tu habitación.",
+    bedWaiting: "Esperando a que el otro jugador se acueste",
+    bedWaitingFor: "Esperando a que {{name}} se acueste",
+    getUp: "Levantarse",
     needsWebGL:
       "Este juego necesita gráficos 3D (WebGL) y tu navegador no puede iniciarlos. Prueba a actualizarlo, a activar la aceleración por hardware en sus ajustes o a usar otro navegador.",
     waitingFor:
@@ -1358,6 +1377,13 @@ export const createWords = (locale: Locale) => {
     talking: () => i18n.t("talking"),
     /** Over a player whose window is gone. */
     away: () => i18n.t("away"),
+    /** Over a player who is in bed. */
+    asleep: () => i18n.t("asleep"),
+    bedtime: () => i18n.t("bedtime"),
+    /** Said to who is in bed, while the other player is still up. */
+    bedWaiting: (name: string) =>
+      i18n.t(name ? "bedWaitingFor" : "bedWaiting", { name }),
+    getUp: () => i18n.t("getUp"),
     needsWebGL: () => i18n.t("needsWebGL"),
     /** The window of the player in the other seat isn't there. */
     waitingFor: (seat: Seat) => i18n.t("waitingFor", { seat, own: 3 - seat }),

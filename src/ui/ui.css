@@ -423,6 +423,46 @@
   font-variant-numeric: lining-nums tabular-nums;
 }
 
+/* Over the inn, and under all else: for who is in bed */
+.night {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  background: rgb(8 10 20 / 96%);
+  color: rgb(253 243 223 / 75%);
+  opacity: 0;
+  transition: opacity 0.8s ease-out;
+  text-align: center;
+  place-items: center;
+}
+
+.night[data-is-dark="true"] {
+  opacity: 1;
+}
+
+.night .in-bed {
+  display: grid;
+  gap: 0.6em;
+  padding: 1rem;
+}
+
+.night .how-late {
+  color: var(--paper);
+  font-size: 3em;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.night kbd {
+  font: inherit;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .night {
+    transition: none;
+  }
+}
+
 /* Dim, as the skip button is */
 .open-menu {
   position: absolute;

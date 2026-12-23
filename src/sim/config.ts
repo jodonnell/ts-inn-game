@@ -196,6 +196,15 @@ export type Config = Readonly<{
    * before to them.
    */
   newDay: number
+  /** When players sleep: see bedtime.ts. */
+  bedtime: Readonly<{
+    /** From when they can go to bed, until `newDay`, in minutes after midnight, */
+    from: number
+    /** and when they get up. */
+    wakeAt: number
+    /** How many steps of the night go by in one, once everybody is in bed. */
+    nightSteps: number
+  }>
   /**
    * Between which times the alarm of whoever checks out that day goes off, each at
    * one of their own, in minutes after midnight.
@@ -676,6 +685,8 @@ export const CONFIG: Config = {
   },
   // 4 AM, and 6 to 8 AM
   newDay: 4 * 60,
+  // From 8 PM to 6 AM, which then takes 4 seconds
+  bedtime: { from: 20 * 60, wakeAt: 6 * 60, nightSteps: 100 },
   wakeToCheckOut: { from: 6 * 60, to: 8 * 60 },
   // From 8 to 10:45 AM, which are 100 seconds, and by 11
   checkOut: { from: 8 * 60, to: 10 * 60 + 45, until: 11 * 60 },

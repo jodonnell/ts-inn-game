@@ -8,15 +8,16 @@ import type { Player } from "./state"
 
 /**
  * The player while they are away: they stand still, and do nothing. The report
- * stays open for them, unless they are gone for good: whoever comes in their place
- * wasn't there for what it tells.
+ * stays open for them, and they stay in bed, unless they are gone for good: whoever
+ * comes in their place wasn't there for that.
  */
 export const goAway = (player: Player, how: Away): Player => {
-  const { id, place, away, reads } = player
+  const { id, place, away, reads, inBed } = player
   const keeps = how === "briefly"
   const gone: Player = {
     ...{ id, place, away: true },
     ...(keeps && reads !== undefined && { reads }),
+    ...(keeps && inBed !== undefined && { inBed }),
   }
   const isStill =
     away && Object.keys(player).length === Object.keys(gone).length

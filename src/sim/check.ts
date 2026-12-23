@@ -363,6 +363,7 @@ export const stateOf = (
     ),
     lastKindWord: maybe(keyOf(KIND_WORDS)),
     reads: maybe(whole(0, config.closeSteps)),
+    inBed: maybe(whole(0, MOST_DAYS)),
     skips: maybe(isTrue),
     away: maybe(isTrue),
   })
@@ -887,6 +888,12 @@ export const stateOf = (
     players.every(
       ({ talk, reads }) =>
         reads === undefined || (talk === undefined && hasReport),
+    ) &&
+    // Who is in bed does nothing else, and went there on a day that has come.
+    players.every(
+      ({ inBed, talk, workIn }) =>
+        inBed === undefined ||
+        (inBed <= today && talk === undefined && workIn === undefined),
     ) &&
     // Each pays once.
     payers.size === payments.length &&

@@ -17,6 +17,7 @@ import {
 import { GameMenu, useGameMenu, type GameMenuOptions } from "./GameMenu"
 import { createHud, type Hud, type StartedJob } from "./hud"
 import { News } from "./News"
+import { Night } from "./Night"
 import { useEachPicture, type Pictures } from "./pictures"
 import { Report } from "./Report"
 import { Said } from "./Said"
@@ -133,7 +134,8 @@ export const GameHud = ({
   if (!hud) return null
   const over = (
     <div className="hud" inert={isOpen || hud.report !== null}>
-      {hud.clock && (
+      <Night hud={hud} words={words} friend={friend ?? ""} />
+      {hud.clock && !hud.inBed && (
         <p className="clock note">
           {words.date(hud.clock)} <time>{words.time(hud.clock)}</time>
         </p>
@@ -154,6 +156,7 @@ export const GameHud = ({
         news={news ?? null}
         friend={friend ?? ""}
         checkedOut={hud.checkedOut}
+        isLate={hud.isLate}
         words={words}
       />
       {hud.scene && (
@@ -222,6 +225,11 @@ export const GameHud = ({
       {hud.away.map((person) => (
         <Floating key={person.id} pictures={pictures} by={overPerson(person)}>
           <p className="away note">{words.away()}</p>
+        </Floating>
+      ))}
+      {hud.asleep.map((person) => (
+        <Floating key={person.id} pictures={pictures} by={overPerson(person)}>
+          <p className="away note">{words.asleep()}</p>
         </Floating>
       ))}
       <Hint hud={hud} words={words} />

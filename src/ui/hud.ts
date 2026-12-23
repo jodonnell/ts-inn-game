@@ -1,5 +1,6 @@
 import type { Frame } from "@/src/render/frame"
-import { clockAt, playStepAt, type Clock } from "@/src/sim/clock"
+import { freeBedIn, isBedtime, isNight } from "@/src/sim/bedtime"
+import { clockAt, playStepAt, stepsIn, type Clock } from "@/src/sim/clock"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { DIALOGUE, MASTER_BEDROOM } from "@/src/sim/dialogue"
 import { doorTowards, roomsInView, shutDoorBetween } from "@/src/sim/doors"
@@ -287,6 +288,25 @@ const reportFor = (
   return { ...report, undone, binsLeft: report.binsLeft.map(nameOf) }
 }
 
+/**
+ * - waiting: they are in bed, and somebody else isn't
+ * - night: everybody is, and it goes by
+ */
+export type InBedHud = "waiting" | "night"
+
+/** For how many minutes of the clock they are told that they can go to bed: 9 seconds. */
+const TELLS_BEDTIME = 15
+
+/** Whether one could go to bed since just now. */
+const isLateNow = (state: GameState, config: Config) => {
+  const before = { ...state, step: state.step - stepsIn(TELLS_BEDTIME, config) }
+  return (
+    state.playFrom !== null &&
+    isBedtime(state, config) &&
+    !isBedtime(before, config)
+  )
+}
+
 /** Something that E would act on, which is marked where it is. */
 export type Mark =
   | Readonly<{ kind: "guest"; id: string }>
@@ -352,6 +372,10 @@ const tapMarkOf = (
       const [shelves] = shelvesIn(world, state, room, player, CONFIG)
       return { kind: "shelves", id: room, area: areaOf(shelves) }
     }
+    case "goToBed": {
+      const bed = freeBedIn(world, state, room)!
+      return { kind: "bed", id: bed.kind, area: areaOf(bed) }
+    }
     case "answerPhone":
       return { kind: "phone", id: "phone", area: areaOf(world.phone!) }
     case "door": {
@@ -408,6 +432,12 @@ export type Hud = Readonly<{
   talking: readonly Person[]
   /** Everyone else in their room whose window is gone. */
   away: readonly Person[]
+  /** Everyone else in their room who is in bed. */
+  asleep: readonly Person[]
+  /** Whether they are in bed themselves: then they see none of the rest but the clock. */
+  inBed: InBedHud | null
+  /** They are told that it is late enough to go to bed. */
+  isLate: boolean
 }>
 
 const hintFor = (
@@ -451,6 +481,7 @@ const hintFor = (
     case "leaveTowel":
     case "greet":
     case "hush":
+    case "goToBed":
       return { kind: tap.kind }
     default:
       return { kind: tap.kind, ...named(tap.room) }
@@ -475,7 +506,9 @@ export const hudOf = (
     jobsIn(world, previous, map, config).map(({ id, work }) => [id, work]),
   )
   const scene = sceneFor(current, player)
-  const inView = roomsInView(world, current.doors, map)
+  const isInBed = player.inBed !== undefined
+  // Nothing is said to who sleeps.
+  const inView = isInBed ? [] : roomsInView(world, current.doors, map)
   const tapMark = tap && tapMarkOf(world, current, player, tap)
   return {
     clock: scene ? null : clock,
@@ -506,7 +539,7 @@ export const hudOf = (
       ...current.players.flatMap((each) =>
         saidBy(world, current, each, inView, config),
       ),
-      ...current.guests.flatMap((each) =>
+      ...(isInBed ? [] : current.guests).flatMap((each) =>
         calledBy(world, current, each, player, inView, config),
       ),
     ],
@@ -521,6 +554,16 @@ export const hudOf = (
         ? [{ kind: "player", id }]
         : [],
     ),
+    asleep: current.players.flatMap(({ id, place, away, inBed }): Person[] =>
+      inBed !== undefined &&
+      !away &&
+      id !== playerId &&
+      roomAt(world, place) === map
+        ? [{ kind: "player", id }]
+        : [],
+    ),
+    inBed: isInBed ? (isNight(current) ? "night" : "waiting") : null,
+    isLate: !isInBed && isLateNow(current, config),
   }
 }
 
