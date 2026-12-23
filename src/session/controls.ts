@@ -74,8 +74,8 @@ export type Controls = InputSource &
     confirm: () => void
     /** Moves the cursor to a choice and picks it, as a click does. */
     choose: (choice: ChoiceId) => void
-    /** Asks to skip the opening scene, as interact does. */
-    skipScene: () => void
+    /** Asks to skip the opening scene or the reveal of the report, as interact does. */
+    skip: () => void
     /** Stops listening. */
     dispose: () => void
   }>
@@ -199,7 +199,7 @@ export const createControls = (devices: readonly InputDevice[]): Controls => {
       chosen = choice
       if (told?.choices.includes(choice)) moveCursor(choice)
     },
-    skipScene() {
+    skip() {
       skips = true
     },
     dispose: () => devices.forEach((device) => device.dispose()),

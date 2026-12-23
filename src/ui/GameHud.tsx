@@ -158,7 +158,7 @@ export const GameHud = ({
           scene={hud.scene}
           words={words}
           friend={friend ?? ""}
-          onSkip={controls.skipScene}
+          onSkip={controls.skip}
         />
       )}
       <div className="shouts" aria-live="polite">

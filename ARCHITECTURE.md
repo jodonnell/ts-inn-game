@@ -233,6 +233,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   else the door towards it, more faintly. `whereTo.ts` in `src/sim/` says what, by the rules that a tap beside it goes by,
   and nothing of it is in the state. `goals.ts` draws it, from outlines that `outline.ts` works out at the start.
 - React shows the menus and what is over the inn. It only reads the state, and answers go back as input.
+- The plaque in the corner and the report on a day are brass signs drawn as SVG, from the same parts (`brass.tsx`). The
+  report's grows with its list and is as large as the window lets it be: all on it is measured in one unit, `--u`.
 - Every word is in `words.ts`, in both languages. The language is the browser's, or `?locale=es`.
 - Sounds are in `assets/sfx/`. All but the bell and the drip are made by `scripts/make-*.mjs`. The rain is one loop,
   as loud as the storm is strong, and louder in the street than inside, and so is the phone at the desk, for as long

@@ -1,4 +1,5 @@
 import type { Frame } from "@/src/render/frame"
+import { ceremonyAt, type Revealed } from "@/src/sim/ceremony"
 import { dayReportOf, sumOf, type DayReport } from "@/src/sim/report"
 import { freeBedIn, isBedtime, isNight } from "@/src/sim/bedtime"
 import { clockAt, playStepAt, stepsIn, type Clock } from "@/src/sim/clock"
@@ -300,6 +301,8 @@ export type ReportHud = Pick<DayReport, "taken" | "takenInAll"> &
       Pick<DayReport["checkedOut"][number], "reasons">)[]
     undone: readonly Undone[]
     binsLeft: readonly RoomName[]
+    /** What of it is revealed so far. */
+    revealed: Revealed
   }>
 
 const reportFor = (
@@ -312,6 +315,7 @@ const reportFor = (
   const report = dayReportOf(world, state, inBed, config)
   return {
     ...{ ...report, ...namedIn(world, report, config) },
+    revealed: ceremonyAt(report.checkedOut, reads, config),
     checkedOut: report.checkedOut.map((each) => ({
       ...{ ...each, room: world.guestRooms[each.room].keySlot.label },
     })),
