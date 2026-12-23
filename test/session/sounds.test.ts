@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest"
-import { createEars, type Sound } from "@/src/session/sounds"
+import { CALLS } from "@/src/session/outdoors"
+import { createEars, type HowHeard, type Sound } from "@/src/session/sounds"
 import { ceremonyOf } from "@/src/sim/ceremony"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { quietInn as innWorld } from "../quietInn"
@@ -32,10 +33,9 @@ const heardBy = (
   let heard: Sound[] = []
   const listen = createEars({
     ...{ world: innWorld, playerId, config, hush },
-    play: (sound) => heard.push(sound),
-    rain: () => {},
-    ring: () => {},
-    mop: () => {},
+    // Birds call all day: see below.
+    play: (sound) => sound !== "birds" && heard.push(sound),
+    ...{ rain() {}, ring() {}, mop() {}, air() {}, crickets() {} },
   })
   return states.map((state) => {
     heard = []
@@ -208,7 +208,7 @@ describe("the bell", () => {
         const listen = createEars({
           ...{ world: innWorld, playerId, config: STILL, hush() {} },
           play: (_, how) => heard.push(how?.loudness ?? 1),
-          ...{ rain() {}, ring() {}, mop() {} },
+          ...{ rain() {}, ring() {}, mop() {}, air() {}, crickets() {} },
         })
         states.slice(0, 2).forEach(listen)
         return heard[0]
@@ -316,8 +316,7 @@ describe("rain", () => {
     const listen = createEars({
       ...{ world: innWorld, playerId, play: () => {}, hush: () => {} },
       rain: (now) => (loudness = now),
-      ring: () => {},
-      mop: () => {},
+      ...{ ring() {}, mop() {}, air() {}, crickets() {} },
     })
     return states.map((state) => {
       listen(state)
@@ -377,15 +376,161 @@ describe("rain", () => {
   })
 })
 
+describe("outdoors when it is dry", () => {
+  type Heard = {
+    air: number
+    crickets: number
+    birds: Required<HowHeard>[]
+  }
+  /** What of it a player hears in each of these states. */
+  const heardOutside = (playerId: string, states: readonly GameState[]) => {
+    let now: Heard
+    const listen = createEars({
+      ...{ world: innWorld, playerId, hush() {}, rain() {}, ring() {} },
+      play(sound, how) {
+        if (sound === "birds") now.birds.push(how as Required<HowHeard>)
+      },
+      mop() {},
+      air: (loudness) => (now.air = loudness),
+      crickets: (loudness) => (now.crickets = loudness),
+    })
+    return states.map((state) => {
+      now = { air: -1, crickets: -1, birds: [] }
+      listen(state)
+      return now
+    })
+  }
+  const players = {
+    ann: { place: innWorld.rooms.street.markers["front-door"] },
+    bob: { place: IN_ROOM_3 },
+  }
+  const { stepsPerSecond, startMinute, storm, nightStart, nightFade } = CONFIG
+  const DAY = 24 * 60
+  const when = (step: number) => gameWith(players, { step })
+  /** The step at so many minutes after the first midnight. */
+  const stepAt = (minute: number) => stepsIn(minute - startMinute, CONFIG)
+  const from = (minute: number, seconds = 0) =>
+    Array.from({ length: seconds * stepsPerSecond + 1 }, (_, i) =>
+      when(stepAt(minute) + i),
+    )
+  /** Two minutes of play from noon, on the day after the storm and the next. */
+  const [noon, nextNoon] = [1.5, 2.5].map((days) => from(days * DAY, 120))
+  const midnight = from(2 * DAY, 60)
+  const birdsIn = (heard: readonly Heard[]) => heard.flatMap((h) => h.birds)
+
+  it("is never silent, day or night, and softer inside", () => {
+    for (const states of [noon, midnight]) {
+      const [street, inside] = ["ann", "bob"].map((id) =>
+        heardOutside(id, states).map(({ air }) => air),
+      )
+      expect(Math.min(...inside)).toBeGreaterThan(0)
+      expect(Math.max(...street)).toBeLessThanOrEqual(1)
+      street.forEach((air, i) => expect(inside[i]).toBeLessThan(air))
+    }
+  })
+
+  it("has air that comes and goes slowly, never by much", () => {
+    const air = heardOutside("ann", noon).map((heard) => heard.air)
+    expect(Math.max(...air) - Math.min(...air)).toBeGreaterThan(0.15)
+    expect(Math.min(...air)).toBeGreaterThan(0.5)
+    air.slice(1).forEach((each, i) => {
+      expect(Math.abs(each - air[i])).toBeLessThan(0.01)
+    })
+  })
+
+  it("comes up as the storm clears, and none of it is heard before", () => {
+    const { clearsFrom, over } = storm
+    for (const states of [from(DAY / 2, 60), from(clearsFrom - 60)]) {
+      for (const { air, crickets, birds } of heardOutside("ann", states)) {
+        expect([air, crickets, birds]).toEqual([0, 0, []])
+      }
+    }
+    const [half] = heardOutside("ann", from((clearsFrom + over) / 2))
+    // By the time it is over, it starts to get light.
+    const [clear] = heardOutside("ann", from(over))
+    const [nextNight] = heardOutside("ann", midnight)
+    expect(half.air).toBeGreaterThan(0)
+    expect(half.air).toBeLessThan(clear.air)
+    expect(half.crickets).toBeGreaterThan(0)
+    expect(half.crickets).toBeLessThan(nextNight.crickets)
+  })
+
+  it("has birds by day, now and then, and none at night", () => {
+    const heard = birdsIn(heardOutside("ann", noon))
+    // In two minutes: often, but with room between them
+    expect(heard.length).toBeGreaterThan(12)
+    expect(heard.length).toBeLessThan(40)
+    expect(birdsIn(heardOutside("ann", midnight))).toEqual([])
+  })
+
+  it("has birds that are softer inside, and call as the same ones to all", () => {
+    const [street, inside] = ["ann", "bob"].map((id) =>
+      birdsIn(heardOutside(id, noon)),
+    )
+    expect(inside).toHaveLength(street.length)
+    street.forEach((bird, i) => {
+      expect(bird.loudness).toBeLessThanOrEqual(1)
+      expect(inside[i].loudness).toBeLessThan(bird.loudness)
+      expect(inside[i].loudness).toBeGreaterThan(0)
+      expect({ ...inside[i], loudness: 0 }).toEqual({ ...bird, loudness: 0 })
+    })
+  })
+
+  it("has birds that call in many ways, and otherwise each day", () => {
+    const [one, other] = [noon, nextNoon].map((states) => {
+      const heard = heardOutside("ann", states)
+      return heard.flatMap(({ birds }, step) =>
+        birds.map((bird) => ({ step, ...bird })),
+      )
+    })
+    expect(new Set(one.map(({ syllable }) => syllable)).size).toBeGreaterThan(4)
+    for (const { syllable, pitch } of [...one, ...other]) {
+      expect(CALLS[syllable]).toBeDefined()
+      expect(pitch).toBeGreaterThan(0.8)
+      expect(pitch).toBeLessThan(1.25)
+    }
+    expect(new Set(one.map(({ pitch }) => pitch)).size).toBeGreaterThan(5)
+    const gaps = one.slice(1).map(({ step }, i) => step - one[i].step)
+    expect(new Set(gaps).size).toBeGreaterThan(gaps.length / 2)
+    expect(other).not.toEqual(one)
+  })
+
+  it("has crickets at night, which fall silent as it gets light", () => {
+    const [night] = heardOutside("ann", midnight)
+    const [inside] = heardOutside("bob", midnight)
+    expect(night.crickets).toBe(1)
+    expect(inside.crickets).toBeGreaterThan(0)
+    expect(inside.crickets).toBeLessThan(night.crickets)
+    expect(heardOutside("ann", noon)[0].crickets).toBe(0)
+    const [dusk] = heardOutside("ann", from(DAY + nightStart + nightFade / 2))
+    expect(dusk.crickets).toBeGreaterThan(0)
+    expect(dusk.crickets).toBeLessThan(1)
+  })
+
+  it("has the birds of skipped states too, but not of long ago", () => {
+    const all = birdsIn(heardOutside("ann", noon))
+    const everyThird = noon.filter((_, i) => i % 3 === 0)
+    expect(birdsIn(heardOutside("ann", everyThird))).toEqual(all)
+    expect(birdsIn(heardOutside("ann", [noon[0]]))).toEqual([])
+    const jump = [noon[0], ...noon.slice(-1)]
+    expect(birdsIn(heardOutside("ann", jump)).length).toBeLessThan(2)
+  })
+
+  it("is silent for someone who isn't in the game", () => {
+    for (const { air, crickets, birds } of heardOutside("dan", noon)) {
+      expect([air, crickets, birds]).toEqual([0, 0, []])
+    }
+  })
+})
+
 describe("the phone at the desk", () => {
   /** How loud it rings for a player in each of these states. */
   const ringFor = (playerId: string, states: readonly GameState[]) => {
     let loudness: number | undefined
     const listen = createEars({
       ...{ world: innWorld, playerId, play: () => {}, hush: () => {} },
-      rain: () => {},
+      ...{ rain() {}, mop() {}, air() {}, crickets() {} },
       ring: (now) => (loudness = now),
-      mop: () => {},
     })
     return states.map((state) => {
       listen(state)
@@ -427,7 +572,7 @@ describe("mopping", () => {
     let loudness: number | undefined
     const listen = createEars({
       ...{ world: innWorld, playerId, play: () => {}, hush: () => {} },
-      ...{ rain() {}, ring() {} },
+      ...{ rain() {}, ring() {}, air() {}, crickets() {} },
       mop: (now) => (loudness = now),
     })
     return states.map((state) => {

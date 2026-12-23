@@ -20,6 +20,7 @@ import {
   type Strike,
 } from "@/src/sim/storm"
 import { roomAt, type Place, type World } from "@/src/sim/world"
+import { birdBetween, outdoorsAt } from "./outdoors"
 
 /**
  * What can be heard in the inn. A voice is said a syllable at a time, and a tune
@@ -34,17 +35,28 @@ export type Sound =
   | "unlatch"
   | "latch"
   | "drip"
+  | "birds"
   | "voice"
   | "hum"
   | "song"
   | "register"
 
+/**
+ * How a sound is played, each as a share of its usual: `loudness`, up to 1, and
+ * `pitch`. Of one with several parts, `syllable` is which.
+ */
+export type HowHeard = Readonly<{
+  loudness: number
+  pitch?: number
+  syllable?: number
+}>
+
 /** From strikes at least this near, thunder cracks before it rolls. */
 const CRACKS = 0.5
 /** A door is heard through walls from as near as this, in tiles. */
 const HEARS_DOORS_WITHIN = 4
-/** How loud the rain is inside, as a share of how loud it is in the street. */
-const RAIN_INSIDE = 0.45
+/** How loud the weather is inside, as a share of how loud it is in the street. */
+const WEATHER_INSIDE = 0.45
 /** What is mopped up. */
 const MOPPED: readonly Job["type"][] = ["mud", "leak"]
 
@@ -59,7 +71,7 @@ type EarsOptions = Readonly<{
   /** Whose ears they are: what they hear depends on this player's room. */
   playerId: string
   /** It is as loud as it can be, unless it says what share of that. */
-  play: (sound: Sound, how?: Readonly<{ loudness: number }>) => void
+  play: (sound: Sound, how?: HowHeard) => void
   /**
    * How loud the rain is from now on, from 0 to 1. Unlike `play`, it is also
    * called for the first state, as it says what goes on and not what happens.
@@ -69,6 +81,10 @@ type EarsOptions = Readonly<{
   ring: (loudness: number) => void
   /** The same for a mop, which is 0 while nobody in the room mops. */
   mop: (loudness: number) => void
+  /** The same for the air outdoors when it doesn't rain, */
+  air: (loudness: number) => void
+  /** and for the crickets on such a night. */
+  crickets: (loudness: number) => void
   /**
    * Ends every sound but the rain, also those still waiting to start. It is
    * called as play begins, for nothing of a skipped scene to be heard in it.
@@ -90,6 +106,8 @@ export const createEars = ({
   rain,
   ring,
   mop,
+  air,
+  crickets,
   hush,
   config = CONFIG,
 }: EarsOptions) => {
@@ -130,15 +148,14 @@ export const createEars = ({
     )
   }
 
-  const rainIn = (state: GameState) => {
+  /** How much of what is heard in the street is heard where they are. */
+  const weatherIn = (state: GameState) => {
     const room = roomIn(state)
     if (room === undefined) return 0
     const isOutside = world.rooms[room].floors.some(
       ({ kind }) => kind === "street",
     )
-    return (
-      (isOutside ? 1 : RAIN_INSIDE) * stormStrengthAt(playStepAt(state), config)
-    )
+    return isOutside ? 1 : WEATHER_INSIDE
   }
 
   const ringIn = (state: GameState) => {
@@ -221,7 +238,11 @@ export const createEars = ({
   return (state: GameState) => {
     const last = before
     before = state
-    rain(rainIn(state))
+    const weather = weatherIn(state)
+    const outdoors = outdoorsAt(playStepAt(state), config)
+    rain(weather * stormStrengthAt(playStepAt(state), config))
+    air(weather * outdoors.air)
+    crickets(weather * outdoors.crickets)
     ring(ringIn(state))
     mop(last && isMopped(last, state) ? 1 : 0)
     // They sleep through it, and it goes by too fast to be heard.
@@ -247,6 +268,16 @@ export const createEars = ({
       Math.floor(step / config.leak.dripSteps)
     if (isDripping(state.leaks[room]) && drops(state) > drops(last)) {
       play("drip")
+    }
+    const late = playStepAt(state) - mostLate
+    const bird = birdBetween(
+      Math.max(playStepAt(last), late),
+      playStepAt(state),
+      config,
+    )
+    if (bird) {
+      const { syllable, pitch, loudness } = bird
+      play("birds", { syllable, pitch, loudness: weather * loudness })
     }
     const due = isScene
       ? dueIn(cues.scene, last.step, state.step)

@@ -1,6 +1,9 @@
 import { Howl, Howler } from "howler"
+import air from "@/assets/sfx/air.wav"
 import bell from "@/assets/sfx/bell.mp3"
+import birds from "@/assets/sfx/birds.wav"
 import buzz from "@/assets/sfx/buzz.wav"
+import crickets from "@/assets/sfx/crickets.wav"
 import drip from "@/assets/sfx/drip.wav"
 import hum from "@/assets/sfx/hum.wav"
 import latch from "@/assets/sfx/latch.wav"
@@ -14,6 +17,7 @@ import song from "@/assets/sfx/song.wav"
 import thunderclap from "@/assets/sfx/thunderclap.wav"
 import unlatch from "@/assets/sfx/unlatch.wav"
 import voice from "@/assets/sfx/voice.wav"
+import { CALLS } from "@/src/session/outdoors"
 import type { Sound } from "@/src/session/sounds"
 import { MELODY, PHRASE_MS, SYLLABLES, TUNE } from "./voice"
 
@@ -37,6 +41,8 @@ const SOUNDS = {
   latch: { src: latch, volume: 0.6, patience: 250 },
   // Water that drips on and on in the room one is in
   drip: { src: drip, volume: 0.2, patience: 250 },
+  // The calls of birds outside, made by scripts/make-birds.mjs
+  birds: { src: birds, volume: 0.11, patience: 250 },
   // Syllables of a babble, made by scripts/make-voice.mjs. They come often, so
   // softly, and one that is late is better left out.
   voice: { src: voice, volume: 0.25, patience: 100 },
@@ -69,7 +75,15 @@ const HUM_SPRITE = Object.fromEntries(
   ]),
 )
 
-/** And those of a song, a phrase after another. */
+/** The birds' calls, */
+const BIRDS_SPRITE = Object.fromEntries(
+  CALLS.map(({ at, length }, i): [string, [number, number]] => [
+    String(i),
+    [at, length],
+  ]),
+)
+
+/** And the notes of a song, a phrase after another. */
 const SONG_SPRITE = Object.fromEntries(
   MELODY.flatMap((phrase, i) =>
     phrase.map(({ at, length }) => ({ at: i * PHRASE_MS + at, length })),
@@ -81,7 +95,8 @@ const SONG_SPRITE = Object.fromEntries(
 
 /**
  * How a sound is played: `pitch` as a share of its own (2 is an octave up),
- * `loudness` as a share of its usual, and for the voice, which syllable, or of a tune, which note.
+ * `loudness` as a share of its usual, and for the voice, which syllable, of a tune,
+ * which note, or of the birds, which call.
  */
 export type HowPlayed = Readonly<{
   pitch?: number
@@ -124,6 +139,10 @@ const RAIN = { src: rain, volume: 0.35, fadeMs: 800 }
 const RING = { src: ring, volume: 0.5, fadeMs: 0 }
 /** A mop on the floor, made by scripts/make-mopping.mjs: it stops with whoever mops. */
 const MOPPING = { src: mopping, volume: 0.25, fadeMs: 100 }
+/** Outdoors when it is dry: made by scripts/make-air.mjs, and always there, */
+const AIR = { src: air, volume: 0.25, fadeMs: 800 }
+/** and by scripts/make-crickets.mjs, at night. They are high, so softer. */
+const CRICKETS = { src: crickets, volume: 0.25, fadeMs: 800 }
 
 /** Something that started, by Howler's id. A sound can overlap itself. */
 type Started = Readonly<{
@@ -147,6 +166,10 @@ export type Sounds = Readonly<{
   ring: (loudness: number) => void
   /** And for a mop that goes over the floor. */
   mop: (loudness: number) => void
+  /** For the air outdoors, which comes and goes as gently as the rain does, */
+  air: (loudness: number) => void
+  /** and for the crickets. */
+  crickets: (loudness: number) => void
   /** Silences all of these, until they are told of again: for a game that stands still. */
   quiet: () => void
   /**
@@ -306,6 +329,7 @@ export const createSounds = (): Sounds => {
     unlatch: load(SOUNDS.unlatch),
     latch: load(SOUNDS.latch),
     drip: load(SOUNDS.drip),
+    birds: load(SOUNDS.birds, BIRDS_SPRITE),
     voice: load(SOUNDS.voice, VOICE_SPRITE),
     hum: load(SOUNDS.hum, HUM_SPRITE),
     song: load(SOUNDS.song, SONG_SPRITE),
@@ -315,7 +339,9 @@ export const createSounds = (): Sounds => {
   const raining = createLoop(RAIN)
   const ringing = createLoop(RING)
   const mopped = createLoop(MOPPING)
-  const loops = [raining, ringing, mopped]
+  const airy = createLoop(AIR)
+  const chirping = createLoop(CRICKETS)
+  const loops = [raining, ringing, mopped, airy, chirping]
 
   // Safari may allow sound only if it is asked within the press that starts the
   // game, and not at the first sound, a moment later. Blocked, it just waits.
@@ -359,6 +385,8 @@ export const createSounds = (): Sounds => {
     rain: raining.tell,
     ring: ringing.tell,
     mop: mopped.tell,
+    air: airy.tell,
+    crickets: chirping.tell,
     quiet: () => loops.forEach(({ tell }) => tell(0)),
     cut(sound, by) {
       if (asked.get(sound)?.how.by === by) asked.delete(sound)

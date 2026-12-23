@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { CALLS } from "@/src/session/outdoors"
 import { allowSound, createSounds, type Sounds } from "@/src/ui/sounds"
 import { MELODY, PHRASE_MS, SYLLABLES, TUNE } from "@/src/ui/voice"
 import { listenTo, loudnessOf } from "./listening"
@@ -792,21 +793,83 @@ describe("createSounds", () => {
     })
   })
 
+  describe("outdoors when it is dry", () => {
+    /** How loud something is that goes on by itself, once it has got there. */
+    const settled = async (
+      name: "rain" | "air" | "crickets",
+      loudness: number,
+    ) => {
+      sounds[name](loudness)
+      const id = Howl.lastId
+      await wait(3000)
+      const samples = listenTo(name)
+      const power = samples.reduce((sum, each) => sum + each ** 2, 0)
+      return Howl.of(name).volume(id) * Math.sqrt(power / samples.length)
+    }
+
+    it("has air and crickets that go on in a loop, under the rain", async () => {
+      sounds = createSounds()
+      const rain = await settled("rain", 1)
+      for (const name of ["air", "crickets"] as const) {
+        const loud = await settled(name, 1)
+        expect(Howl.of(name).options.loop).toBe(true)
+        expect(Howl.of(name).playing()).toBe(true)
+        expect(loud).toBeLessThan(rain)
+        expect(loud).toBeGreaterThan(rain / 5)
+      }
+    })
+
+    it("has air that comes up gently", async () => {
+      sounds = createSounds()
+      sounds.air(1)
+      await wait(300)
+      expect(Howl.of("air").volume(Howl.lastId)).toBe(0)
+      await wait(3000)
+      expect(Howl.of("air").volume(Howl.lastId)).toBeGreaterThan(0)
+    })
+
+    it("plays one bird's call at a time, at its own pitch and loudness", async () => {
+      sounds = createSounds()
+      sounds.play("birds", { syllable: 2, pitch: 1.1, loudness: 0.5 })
+      await wait()
+      const { volume, sprite } = Howl.of("birds").options
+      expect(Howl.played).toEqual([
+        { name: "birds", sprite: "2", rate: 1.1, volume: volume! / 2 },
+      ])
+      expect(Object.values(sprite!)).toEqual(
+        CALLS.map(({ at, length }) => [at, length]),
+      )
+    })
+
+    it("has birds that are under the voices", () => {
+      sounds = createSounds()
+      const loudest = (name: string) =>
+        Howl.of(name).options.volume! * Math.max(...loudnessOf(listenTo(name)))
+      expect(loudest("birds")).toBeLessThan(loudest("voice"))
+    })
+  })
+
   it("quiets all that goes on by itself, until it is told of again", async () => {
     sounds = createSounds()
     sounds.rain(1)
     sounds.ring(1)
     sounds.mop(1)
+    sounds.air(1)
+    sounds.crickets(1)
     await wait(2000)
     sounds.quiet()
     await wait(2000)
     const playing = () =>
-      ["rain", "ring", "mopping"].map((name) => Howl.of(name).playing())
-    expect(playing()).toEqual([false, false, false])
+      ["rain", "ring", "mopping", "air", "crickets"].filter((name) =>
+        Howl.of(name).playing(),
+      )
+    expect(playing()).toEqual([])
     sounds.rain(1)
     sounds.ring(1)
     sounds.mop(1)
-    expect(playing()).toEqual([true, true, true])
+    sounds.air(1)
+    sounds.crickets(1)
+    expect(playing()).toHaveLength(5)
   })
 
   it("stops and unloads everything when it is disposed of", async () => {
@@ -819,7 +882,7 @@ describe("createSounds", () => {
     await setHidden(false)
     expect(Howl.started).toEqual([])
     expect(Howl.all.map(({ isUnloaded }) => isUnloaded)).toEqual(
-      Array(15).fill(true),
+      Array(18).fill(true),
     )
   })
 })
