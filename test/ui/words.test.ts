@@ -89,7 +89,7 @@ describe.each(LOCALES)("the words in %s", (locale) => {
   it("name the price of a room as it is offered", () => {
     const { "room-5": one, "room-1": two } = CONFIG.roomPrices
     expect(words.choice("offerRoom5", null)).toMatch(
-      new RegExp(` 5, .+\\. ${one}\\.$`),
+      new RegExp(` 5\\b.*\\. ${one}\\.$`),
     )
     expect(words.choice("offerMaster", null)).toMatch(
       new RegExp(` .+\\. ${two}\\.$`),
@@ -99,6 +99,19 @@ describe.each(LOCALES)("the words in %s", (locale) => {
     expect(words.choice("offerRoom", five)).toBe(
       words.choice("offerRoom5", null),
     )
+  })
+
+  it("never ask a guest to wait as a room is offered, which may be ready", () => {
+    const offers = ["offerRoom5", "offerRoom", "offerMaster"] as const
+    const about = { room: "5", price: 50 }
+    const said = [
+      ...offers.map((offer) => words.choice(offer, about)),
+      ...(["willWait", "willWaitLonger", "choosesMaster"] as const).map(
+        (line) => words.line(line, ABOUT),
+      ),
+    ]
+    for (const text of said)
+      expect(text).not.toMatch(/can wait|puede esperar|ready|lista/)
   })
 
   it("have a guest who is walked in on, or woken by a song, shout with three marks", () => {
@@ -238,8 +251,8 @@ it("has a guest who chose the master bedroom say what they wait for", () => {
     createWords(each).line("choosesMaster", ABOUT),
   )
   expect(said).toEqual([
-    "How kind of you to ask! Then I'd love the master bedroom. I can wait until it's ready.",
-    "¡Qué amable de su parte preguntarme! Entonces me encantaría la habitación principal. Puedo esperar hasta que esté lista.",
+    "How kind of you to ask! Then I'd love the master bedroom. I'll wait here for the key.",
+    "¡Qué amable de su parte preguntarme! Entonces me encantaría la habitación principal. Esperaré la llave aquí.",
   ])
 })
 
@@ -847,7 +860,7 @@ describe.each([
       "The master bedroom's bin wasn't emptied.",
       "Room 3's bin wasn't emptied.",
     ],
-    "Go on",
+    "Continue",
   ],
   [
     "es",
@@ -882,7 +895,7 @@ describe.each([
       "Falta vaciar la papelera de la habitación principal.",
       "Falta vaciar la papelera de la habitación 3.",
     ],
-    "Seguir",
+    "Continuar",
   ],
 ] as const)(
   "the report in %s",

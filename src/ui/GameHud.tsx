@@ -130,7 +130,12 @@ export const GameHud = ({
     <div className="hud" inert={isOpen || isReading}>
       <Night hud={hud} words={words} friend={friend ?? ""} />
       {hud.clock && !hud.inBed && (
-        <Plaque clock={hud.clock} money={hud.money} words={words} />
+        <Plaque
+          clock={hud.clock}
+          money={hud.money}
+          isBellShaking={hud.isBellShaking}
+          words={words}
+        />
       )}
       {/* Under the report too, for the focus to go back to it. */}
       {(canOpen || isOpen || (menu && isReading)) && (
