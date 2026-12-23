@@ -388,6 +388,61 @@ const sweep = (moment: Moment): Stance => {
   }
 }
 
+/** How far before the middle of a board one kneels to hammer on it. */
+export const HAMMERS_FROM = 0.78
+/** From the hand to the head of a hammer, how far it goes on behind it, and blows a second. */
+const HAMMER = { long: 0.32, behind: 0.05, perSecond: 1.8 }
+/** Where the hand has it at a blow and before the next one, and how far it points up then. */
+const BLOW = {
+  down: { hand: { x: -0.1, y: 0.17, z: 0.48 }, up: -0.32 },
+  raised: { hand: { x: -0.32, y: 0.42, z: 0.44 }, up: 1.1 },
+}
+
+/** How far a hammer is raised, from 0 to 1: up slowly, down at once, and a short rest. */
+const raisedAt = ({ seconds, isCalm }: Moment) => {
+  const at = isCalm ? 0 : (seconds * HAMMER.perSecond) % 1
+  return at < 0.62
+    ? smooth(at / 0.55)
+    : Math.max(0, 1 - ((at - 0.62) / 0.16) ** 2)
+}
+
+const hammerAt = (moment: Moment) => {
+  const { down, raised } = BLOW
+  const share = raisedAt(moment)
+  const hand = lerpSpot(down.hand, raised.hand, share)
+  const up = between(down.up, raised.up, share)
+  // Out to the side while it is up, clear of their head
+  const aside = between(0.06, -0.1, share)
+  const along = (far: number): OwnSpot => ({
+    x: hand.x + (far / HAMMER.long) * aside,
+    y: hand.y + far * Math.sin(up),
+    z: hand.z + far * Math.cos(up),
+  })
+  return { hand, foot: along(HAMMER.long), grip: along(-HAMMER.behind) }
+}
+
+/** Down on their knees at a board, with one hand on it and a hammer in the other. */
+const repair = (moment: Moment): Stance => {
+  const { hand } = hammerAt(moment)
+  const raised = raisedAt(moment)
+  const body = {
+    lean: between(0.8, 0.62, raised),
+    ...{ twist: -0.12 * raised, roll: 0, rise: -0.15 },
+  }
+  return {
+    ...standing(),
+    arms: bothArms(
+      body,
+      (side) => (side === "right" ? hand : { x: 0.16, y: 0.1, z: 0.42 }),
+      0.7,
+    ),
+    legs: braced(0.1),
+    body,
+    head: { turn: 0, nod: 0.05 - 0.5 * body.lean, tilt: 0 },
+    face: { eyes: 0.85, brows: -0.3, worry: -0.4, smile: 0, open: 0 },
+  }
+}
+
 /** Over the bed with both hands on the quilt, which go apart and together. */
 const makeBed = (moment: Moment): Stance => {
   const wide = sway(moment, 0.85)
@@ -926,7 +981,7 @@ export const withCup = (
 const POSES = {
   ...{ stand, talk, onPhone },
   // Jobs
-  ...{ scrub, plunge, feedFire, sweep, makeBed, refill },
+  ...{ scrub, plunge, feedFire, sweep, repair, makeBed, refill },
   // Of guests at the coffee machine
   ...{ fillCup },
   // After running for too long
@@ -949,7 +1004,7 @@ export const poseAt = (pose: PoseName, moment: Moment): Stance =>
 /** Something in someone's hands, in their own space, from its foot up. */
 type Held = Readonly<{ foot: OwnSpot; grip: OwnSpot }>
 
-export type ToolKind = "mop" | "plunger" | "duster" | "log" | "poker"
+export type ToolKind = "mop" | "plunger" | "duster" | "hammer" | "log" | "poker"
 export type Tool = Held & Readonly<{ kind: ToolKind }>
 
 /** The tool that goes with a pose at some time, just where the hands of it are. */
@@ -958,6 +1013,7 @@ const TOOLS: Partial<Record<PoseName, (moment: Moment) => Tool>> = {
   plunge: (moment) => ({ kind: "plunger", ...plungerAt(moment) }),
   feedFire: feedAt,
   sweep: (moment) => ({ kind: "duster", ...dusterAt(moment) }),
+  repair: (moment) => ({ kind: "hammer", ...hammerAt(moment) }),
 }
 
 export const toolAt = (pose: PoseName, moment: Moment): Tool | null => {

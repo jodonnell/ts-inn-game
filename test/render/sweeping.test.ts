@@ -1,4 +1,4 @@
-import { afterAll, describe, expect, it } from "vitest"
+import { afterAll, beforeEach, describe, expect, it } from "vitest"
 import { Box3, Line3, Vector3 } from "three"
 import { webShape } from "@/src/render/cobwebs"
 import { CONFIG } from "@/src/sim/config"
@@ -44,6 +44,7 @@ const webs = Object.entries(world.rooms).flatMap(([room, map]) =>
 
 describe("someone who sweeps away a cobweb", () => {
   const stage = createStage(world)
+  beforeEach(() => stage.startOver())
   afterAll(() => stage.dispose())
   const { showAt, spotOf, handsOf } = stage
 

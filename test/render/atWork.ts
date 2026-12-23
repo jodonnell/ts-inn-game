@@ -60,6 +60,10 @@ export const createStage = (world: World) => {
   }
   return {
     boneOf,
+    /** Back to the first morning, for the next test: what there is to do changes by night. */
+    startOver() {
+      step = 0
+    },
     /** Shows this so many steps after what was shown before. */
     showAt(state: GameState, passed: number, isCalm = false) {
       inn ??= createInnScene(world)

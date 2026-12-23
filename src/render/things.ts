@@ -244,6 +244,31 @@ const toolHandle = (color: number) =>
     ),
   )
 
+/**
+ * A hammer. Its head turns with its handle, so it is part of that, which is drawn shorter
+ * along itself than here: hence so long a block. Its foot is the end of the wood.
+ */
+const HAMMER = { iron: 0x596066, wood: 0xd09a5a, handle: 0.37 }
+const hammer = () => {
+  const long = (far: number) => far / HAMMER.handle
+  const iron = (z: number, depth: number, thick: number) =>
+    polished(
+      block(
+        { x: -thick / 2, z, width: thick, depth },
+        ...([long(-thick / 2), long(thick), HAMMER.iron, 0] as const),
+      ),
+    )
+  return {
+    foot: polished(ball({ x: 0, z: 0 }, 0, 0.026, HAMMER.wood)),
+    handle: join([
+      toolHandle(HAMMER.wood),
+      iron(-0.045, 0.1, 0.058),
+      // Its face, which strikes, and its claw
+      ...[iron(-0.075, 0.03, 0.074), iron(0.055, 0.05, 0.034)],
+    ]),
+  }
+}
+
 /** A log for the fire. Its foot is the cut end ahead, and its handle all the rest. */
 const LOG = { radius: 0.055, bark: 0x7a5233, cut: 0xe2b77c }
 /** Something round that is as thick from 0 to so far up, and closed. */
@@ -297,6 +322,7 @@ export const toolShapes = (): ToolShapes => ({
   mop: { foot: mop(), handle: toolHandle(0xd09a5a) },
   plunger: { foot: plungerCup(), handle: toolHandle(PLUNGER.handle) },
   duster: { foot: dusterHead(), handle: toolHandle(0xd09a5a) },
+  hammer: hammer(),
   ...{ log: log(), poker: poker() },
 })
 
