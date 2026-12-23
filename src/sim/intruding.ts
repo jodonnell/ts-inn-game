@@ -61,12 +61,15 @@ export const isSomebodyIn = (
 export const toldToGetOut = ({ woken = 0 }: Pick<Guest, "woken">): LineId =>
   woken === 0 ? "getOut" : "getOutAgain"
 
-/** Whether a player has the towel in hand that a guest wants. */
-export const isBringing = (
+/**
+ * Whether a guest waits for this player to come in: they have the towel in hand that
+ * the guest wants, or the guest's toilet is blocked, which anybody can see to.
+ */
+export const isExpected = (
   state: Pick<GameState, "towels">,
   { id }: Player,
   { wants }: Guest,
-) => wants !== undefined && hasTowel(state, id)
+) => wants?.what === "toilet" || (wants !== undefined && hasTowel(state, id))
 
 /** What an angry guest goes back to. Who settles in is on their way to bed. */
 const goesBackTo = (doing: Doing | undefined): Upset["then"] | null => {
@@ -153,7 +156,7 @@ export const startleGuests = (
       const isWalkedInOn = players.some(
         (player) =>
           isComingIn(world, before, player, room) &&
-          !isBringing(after, player, guest),
+          !isExpected(after, player, guest),
       )
       if (!isWalkedInOn) return guest
       const then = goesBackTo(doing)

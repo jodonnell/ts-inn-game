@@ -80,6 +80,7 @@ import {
   mudPatch,
   puddle,
   wantsTowelSign,
+  blockedToiletSign,
 } from "./things"
 import { buildWallThings } from "./wallThings"
 import { doorPlaces, isOnShared, sharedWalls } from "./walls"
@@ -816,6 +817,7 @@ export const createInnScene = (
     const shapes: Readonly<Record<DoorCard, BufferGeometry>> = {
       "do not disturb": doNotDisturbSign(door, doNotDisturb),
       "wants a towel": wantsTowelSign(door),
+      "toilet is blocked": blockedToiletSign(door),
       "make up room": makeUpRoomSign(door, makeUpRoom),
     }
     for (const card of DOOR_CARDS) {

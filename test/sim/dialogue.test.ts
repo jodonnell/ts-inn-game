@@ -32,6 +32,7 @@ describe("the dialogue", () => {
       ...["saidRightAway", "saidShortly"],
       ...["leakFixedAtOnce", "leakFixedInTime"],
       ...["asksForTowel", "getsTowel", "getsTowelLate"],
+      ...["saysToiletBlocked", "toiletWorks", "toiletWorksLate"],
       ...["findsRoomMadeUp", "findsRoomNotMadeUp"],
       ...MINDS,
       ...[...NO_COFFEE, ...PRAISES],

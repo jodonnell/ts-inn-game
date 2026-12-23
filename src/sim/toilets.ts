@@ -1,0 +1,33 @@
+import type { Config } from "./config"
+import { toiletIdOf, workAfter } from "./jobs"
+import { shared } from "./shared"
+import type { GameState, Guest } from "./state"
+import { withWishGranted } from "./wishes"
+import type { World } from "./world"
+
+/*
+ * A toilet that a guest has called about, as it is blocked. It is a job in their
+ * bathroom like others: see jobs.ts. How far it is stays with what they want, so it
+ * is over as they go down to check out.
+ */
+
+/** The guests after a step, given the id of the job each person worked on. */
+export const stepToilets = (
+  world: World,
+  { step, guests }: Pick<GameState, "step" | "guests">,
+  worked: readonly string[],
+  config: Config,
+): GameState["guests"] =>
+  shared(
+    guests,
+    guests.map((guest): Guest => {
+      const { wants, room } = guest
+      if (wants?.what !== "toilet" || room === null) return guest
+      const { work: before = 0, ...wish } = wants
+      const work = workAfter(worked, toiletIdOf(room), before)
+      if (work === before) return guest
+      if (work >= config.toilet.workSteps)
+        return withWishGranted(world, guest, step, config)
+      return { ...guest, wants: work > 0 ? { ...wish, work } : wish }
+    }),
+  )

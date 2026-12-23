@@ -763,3 +763,9 @@ The plan is `list4.md`.
 - (6) A guest walked in on just as they set off keeps their seat for as long as the player stays in their room. Default: later.
 - (6) SAVE_VERSION 46 and VERSION 57. The longest code of 30 games is 1772 characters of a goal of 1800, so what guests save next
   needs room made for it. Default: so.
+
+## More to do (list6.md)
+
+- (1.1) A blocked toilet takes 4 seconds of holding E, with no tool to fetch, and nothing is seen of it but the plunger on
+  the door's card. Should one fetch a plunger from the supply closet? Default: no.
+- (1.1) A guest whose toilet is blocked isn't upset at who comes in, also with empty hands. Default: so.

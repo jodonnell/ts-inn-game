@@ -118,11 +118,15 @@ export type LineId =
   | "saysSorry"
   /** Said on the phone, from their room: see phone.ts. */
   | "asksForTowel"
-  | "thanksForTowel"
+  | "saysToiletBlocked"
+  | "thanksOnPhone"
   /** Said in their room, as a player brings what they asked for: see towels.ts. */
   | "getsTowel"
   /** The same once it is late. */
   | "getsTowelLate"
+  /** Said as a player has unblocked their toilet, in time or late: see toilets.ts. */
+  | "toiletWorks"
+  | "toiletWorksLate"
   /** Said as they come back to their room, made up or not: see makingUp.ts. */
   | "findsRoomMadeUp"
   | "findsRoomNotMadeUp"
@@ -150,6 +154,7 @@ export type ChoiceId =
   | "thankThem"
   | "wishWell"
   | "bringTowel"
+  | "seeToIt"
   | "onMyWay"
   /** To fix a leak at once, or after something else: see promises.ts. */
   | "rightAway"
@@ -343,14 +348,23 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   saysSorry: { choices: [] },
   asksForTowel: {
     choices: [
-      { id: "bringTowel", next: "thanksForTowel" },
-      { id: "onMyWay", next: "thanksForTowel" },
+      { id: "bringTowel", next: "thanksOnPhone" },
+      { id: "onMyWay", next: "thanksOnPhone" },
     ],
     isByPhone: true,
   },
-  thanksForTowel: { choices: [], isByPhone: true },
+  saysToiletBlocked: {
+    choices: [
+      { id: "seeToIt", next: "thanksOnPhone" },
+      { id: "onMyWay", next: "thanksOnPhone" },
+    ],
+    isByPhone: true,
+  },
+  thanksOnPhone: { choices: [], isByPhone: true },
   getsTowel: { choices: [] },
   getsTowelLate: { choices: [] },
+  toiletWorks: { choices: [] },
+  toiletWorksLate: { choices: [] },
   findsRoomMadeUp: { choices: [] },
   findsRoomNotMadeUp: { choices: [] },
   isThatToLieThere: { choices: [] },
@@ -455,9 +469,12 @@ export const SENTENCE_LENGTHS: Readonly<Record<LineId, readonly number[]>> = {
   singsSoftlyOn: [32, 28],
   saysSorry: [14],
   asksForTowel: [31, 28],
-  thanksForTowel: [16, 12],
+  thanksOnPhone: [16, 12],
   getsTowel: [15, 19],
   getsTowelLate: [14, 26],
+  saysToiletBlocked: [31, 35],
+  toiletWorks: [19, 18],
+  toiletWorksLate: [16, 24],
   findsRoomMadeUp: [26],
   findsRoomNotMadeUp: [24],
   isThatToLieThere: [32],

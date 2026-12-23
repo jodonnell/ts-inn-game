@@ -329,6 +329,8 @@ export type Config = Readonly<{
     freeFor: number
     /** For how many minutes who calls waits for an answer before they hang up. */
     answerWithin: number
+    /** From how many minutes after they asked for something it is late. */
+    lateAfter: number
     /** How far from the phone someone can go who is on it, in tiles. */
     cordTiles: number
     /**
@@ -339,13 +341,13 @@ export type Config = Readonly<{
   }>
   /** The towels that guests ask for on it: see towels.ts. */
   towel: Readonly<{
-    /** From how many minutes of the clock after they asked one is late. */
-    lateAfter: number
     /** How many can be out of the closet at once, lying about or in hand. */
     mostOut: number
     /** How wide and deep one is that lies on a floor, folded. */
     size: Readonly<{ width: number; height: number }>
   }>
+  /** A toilet that they say is blocked: how many steps one person works on it. */
+  toilet: Readonly<{ workSteps: number }>
   /**
    * From how many tiles a guest minds something lying on the floor, and once it has
    * been so near for how many steps: see minding.ts.
@@ -462,8 +464,8 @@ export type Config = Readonly<{
     leak: number
     /** It was fixed as soon as they were promised. */
     leakFixedAtOnce: number
-    /** A towel they asked for came late, or not at all. It counts once. */
-    lateTowel: number
+    /** What they asked for came late, or not at all. It counts once. */
+    lateWish: number
     /** They came for a coffee, and there was none. It counts once. */
     noCoffee: number
     /** Their room was made up while they were out, or their bed wasn't. Once each. */
@@ -738,12 +740,16 @@ export const CONFIG: Config = {
     again: { from: 30, to: 60 },
     freeFor: 120,
     answerWithin: 60,
+    // 75 seconds
+    lateAfter: 120,
     cordTiles: 3,
     // The furthest bed is 55 tiles away, behind two doors.
     heard: { allTiles: 10, noneTiles: 120, throughDoor: 0.7 },
   },
-  // Late after 75 seconds, and 20 by 14 px
-  towel: { lateAfter: 120, mostOut: 6, size: { width: 2000, height: 1400 } },
+  // 20 by 14 px
+  towel: { mostOut: 6, size: { width: 2000, height: 1400 } },
+  // 4 seconds
+  toilet: { workSteps: 80 },
   // 2 seconds
   minds: { tiles: 5, steps: 40 },
   // 1.4 seconds
@@ -802,7 +808,7 @@ export const CONFIG: Config = {
       sawLitter: -1,
       leak: -1,
       leakFixedAtOnce: 1,
-      lateTowel: -1,
+      lateWish: -1,
       noCoffee: -1,
       madeUp: 1,
       notMadeUp: -1,

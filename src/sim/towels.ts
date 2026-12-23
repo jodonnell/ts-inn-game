@@ -1,11 +1,9 @@
-import { bedOf, beforeUpset, isAsleep, isInBed } from "./beds"
-import { stepsIn } from "./clock"
+import { bedOf, isInBed } from "./beds"
 import type { Config } from "./config"
-import { isBothered } from "./phone"
 import { isInReach } from "./reach"
-import { shared } from "./shared"
-import type { GameState, Guest, Player, Wish } from "./state"
-import { bodyOf, isSaidBy } from "./talking"
+import type { GameState, Player } from "./state"
+import { bodyOf } from "./talking"
+import { isUpIn, withWishGranted } from "./wishes"
 import { roomAt, type Place, type Rect, type World } from "./world"
 
 /*
@@ -71,10 +69,6 @@ export const shelvesIn = (
     }))
 }
 
-/** Whether a guest is in the room they have, and could be handed something. */
-const isUpIn = (world: World, guest: Guest, room: string) =>
-  roomAt(world, guest.place) === room && !isAsleep(guest)
-
 /**
  * Who a towel can be brought to in a room: everyone there who wants one, also
  * while they sleep or are out, those who could be handed it, and the bed it can be
@@ -85,7 +79,9 @@ export const wantingIn = (
   { guests }: Pick<GameState, "guests">,
   room: string,
 ) => {
-  const wanting = guests.filter((guest) => guest.room === room && guest.wants)
+  const wanting = guests.filter(
+    (guest) => guest.room === room && guest.wants?.what === "towel",
+  )
   return {
     wanting,
     up: wanting.filter((guest) => isUpIn(world, guest, room)),
@@ -125,33 +121,6 @@ const withoutTowelOf = (towels: Towels, playerId: string): Towels => {
   )
 }
 
-/** Whether what a guest wants has taken too long by this step. */
-export const isLate = ({ since }: Wish, step: number, config: Config) =>
-  step >= since + stepsIn(config.towel.lateAfter, config)
-
-/**
- * A guest who gets their towel in the step after this one. They thank whoever
- * brought it if they are there and at ease, but coolly if it is late. Who was
- * angry at somebody who walked in is at ease again with it.
- */
-const withWishGranted = (
-  world: World,
-  { wants, ...guest }: Guest,
-  step: number,
-  config: Config,
-): Guest => {
-  const { room } = guest
-  const doing = beforeUpset(guest.doing)
-  const isThere = room !== null && isUpIn(world, guest, room)
-  if (!wants || !isThere || isBothered(doing)) return guest
-  const line = isLate(wants, step, config) ? "getsTowelLate" : "getsTowel"
-  return {
-    ...guest,
-    ...(doing && { doing }),
-    says: { line, since: step + 1 },
-  }
-}
-
 /**
  * The state after a player's tap with a towel or for one, in the step after
  * `step`. It changes nothing if someone settled before them has brought one, or
@@ -174,7 +143,10 @@ export const tapTowel = <T extends Pick<GameState, "towels" | "guests">>(
   }
   if (tap.kind === "returnTowel")
     return { ...state, towels: withoutTowelOf(towels, playerId) }
-  if (!guests.some(({ id, wants }) => id === tap.guest && wants)) return state
+  const isWanted = guests.some(
+    ({ id, wants }) => id === tap.guest && wants?.what === "towel",
+  )
+  if (!isWanted) return state
   return {
     ...state,
     towels: withoutTowelOf(towels, playerId),
@@ -185,24 +157,3 @@ export const tapTowel = <T extends Pick<GameState, "towels" | "guests">>(
     ),
   }
 }
-
-/**
- * The guests by this step: those whose towel is late by now, and those whose
- * thanks for one are said.
- */
-export const stepTowels = (
-  { step, guests }: Pick<GameState, "step" | "guests">,
-  config: Config,
-): GameState["guests"] =>
-  shared(
-    guests,
-    guests.map((guest): Guest => {
-      const { says, ...silent } = guest
-      const { wants, lateTowel } = guest
-      if (wants && !lateTowel && isLate(wants, step, config))
-        return { ...guest, lateTowel: true }
-      const isThanks =
-        says?.line === "getsTowel" || says?.line === "getsTowelLate"
-      return isThanks && isSaidBy(says, step, config) ? silent : guest
-    }),
-  )

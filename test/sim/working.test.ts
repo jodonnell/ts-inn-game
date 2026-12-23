@@ -265,7 +265,7 @@ it("waits until a leak is fixed, or a towel has come", () => {
     expect(minutesOf(later.at(-1)!)).toBeLessThan(17 * HOUR)
   }
   const wants = { what: "towel", since: game.step } as const
-  const waits = workday({ change: { calledOn: 0, wants, lateTowel: true } })
+  const waits = workday({ change: { calledOn: 0, wants, lateWish: true } })
   expect(planned(untilSo(waits, noon, EAGER))).toHaveLength(1)
 })
 
@@ -349,7 +349,7 @@ describe("the room of who works in the lobby", () => {
   it("isn't looked at by who couldn't go down at all", () => {
     const wants = { what: "towel", since: start.step } as const
     const held = dayFrom(
-      workday({ change: { calledOn: 0, wants, lateTowel: true } }),
+      workday({ change: { calledOn: 0, wants, lateWish: true } }),
     )
     checkAll(held.filter((_, i) => i % 50 === 0))
     const { madeUp: isPleased, notMadeUp, leavesMess } = guestIn(held.at(-1)!)

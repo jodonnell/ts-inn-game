@@ -168,8 +168,14 @@ export type Outing = Readonly<{ at: number; lasts: number }>
  */
 export type Shift = Readonly<{ from: number; until: number }>
 
-/** Something a guest wants to be brought, and since when: the step they said so. */
-export type Wish = Readonly<{ what: "towel"; since: number }>
+/** What guests call about: a towel to be brought, or a toilet that is blocked. */
+export type Want = "towel" | "toilet"
+
+/**
+ * What a guest wants, and since when: the step they said so. `work` is how many
+ * steps of work a toilet has had. It is missing if there were none.
+ */
+export type Wish = Readonly<{ what: Want; since: number; work?: number }>
 
 /** Somebody who is drunk, on their way home: see singing.ts. */
 export type Tipsy = Readonly<{
@@ -327,15 +333,15 @@ export type Guest = Readonly<{
    */
   shift?: Shift
   /**
-   * What they have asked for on the phone, until somebody brings it or they go down
-   * to check out: see phone.ts and towels.ts. It is missing if there is nothing.
+   * What they have asked for on the phone, until it is done or they go down
+   * to check out: see phone.ts and wishes.ts. It is missing if there is nothing.
    */
   wants?: Wish
   /**
-   * A towel they asked for took too long, or never came. It is missing until then,
+   * What they asked for took too long, or never came. It is missing until then,
    * and stays, also once they have got it.
    */
-  lateTowel?: true
+  lateWish?: true
   /**
    * They have come back to their room once and found it made up. It is missing
    * until then, and stays.
@@ -498,10 +504,15 @@ export type Payment = Readonly<{
 
 /**
  * A call to the front desk that is to come, in minutes since the game's first
- * midnight. Who calls is only known once it has rung, and so is how often nobody
- * heard them out. That is missing until then.
+ * midnight. Who calls, and what about, is only known once it has rung, and so is
+ * how often nobody heard them out. That is missing until then.
  */
-export type Call = Readonly<{ at: number; by?: string; missed?: number }>
+export type Call = Readonly<{
+  at: number
+  by?: string
+  what?: Want
+  missed?: number
+}>
 
 /** The phone at the front desk: see phone.ts. */
 export type Phone = Readonly<{
@@ -517,6 +528,8 @@ export type Phone = Readonly<{
   day: number
   /** Those still to come on that day, and the one that rings. */
   calls: readonly Call[]
+  /** What the last who got through wanted. It is missing until somebody has. */
+  last?: Want
   /**
    * It rings: for a call by the guest with this id, and since when, the step of
    * the first state with it. It is missing while it doesn't.

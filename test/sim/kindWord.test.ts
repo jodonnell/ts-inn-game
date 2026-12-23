@@ -290,7 +290,7 @@ describe("all else that E does", () => {
     const since = start.step
     const phone = {
       ...{ ...start.phone, day: 0, rings: { by: "sam", since } },
-      calls: [{ at: 9 * HOUR, by: "sam" }],
+      calls: [{ at: 9 * HOUR, by: "sam", what: "towel" as const }],
     }
     const both = { ...start, guests: [guestOf(start), caller] }
     expect(saidBy(press(both))).toBeDefined()

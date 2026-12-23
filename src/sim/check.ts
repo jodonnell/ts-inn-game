@@ -51,6 +51,7 @@ import type {
   Shift,
   Tipsy,
   Upset,
+  Want,
   Whereabouts,
   Wish,
   Wrong,
@@ -63,7 +64,8 @@ import {
   type Reason,
   type Stay,
 } from "./stays"
-import { isLate, towelIdsOf } from "./towels"
+import { towelIdsOf } from "./towels"
+import { isLate } from "./wishes"
 import {
   findRoom,
   middleOf,
@@ -198,12 +200,14 @@ const isReason = keyOf<Reason>({
     sawLitter: 0,
     leak: 0,
     leakFixedAtOnce: 0,
-    lateTowel: 0,
+    lateWish: 0,
     madeUp: 0,
     notMadeUp: 0,
     noCoffee: 0,
   },
 })
+
+const isWant = keyOf<Want>({ towel: 0, toilet: 0 })
 
 const isIn = ({ from, to }: TimeRange, number: number) =>
   number >= from && number < to
@@ -232,7 +236,7 @@ const isLikely = (guest: Guest) => {
   if (guest.wantedQuiet && !disturbed && !woken && !heardSinging) return false
   if (guest.tipsy && !(guest.hungover && plan === "comeBack")) return false
   if (heardSinging && room === null) return false
-  const hasAsked = guest.wants !== undefined || guest.lateTowel === true
+  const hasAsked = guest.wants !== undefined || guest.lateWish === true
   if (!isWorkLikely(guest) || !isCoffeeLikely(guest)) return false
   if ((guest.madeUp || guest.notMadeUp) && room === null) return false
   if (hasAsked && (room === null || guest.calledOn === undefined)) return false
@@ -458,12 +462,16 @@ export const stateOf = (
       }),
     ),
     wants: maybe(
-      recordOf<Wish>({
-        what: keyOf({ towel: 0 }),
-        since: whole(0, MOST_STEPS),
-      }),
+      where(
+        recordOf<Wish>({
+          what: isWant,
+          since: whole(0, MOST_STEPS),
+          work: maybe(whole(1, config.toilet.workSteps - 1)),
+        }),
+        ({ what, work }) => work === undefined || what === "toilet",
+      ),
     ),
-    lateTowel: maybe(isTrue),
+    lateWish: maybe(isTrue),
     madeUp: maybe(isTrue),
     notMadeUp: maybe(isTrue),
     leavesMess: maybe(isTrue),
@@ -662,15 +670,20 @@ export const stateOf = (
     recordOf<Call>({
       at: whole(0, MOST_DAYS * MINUTES_PER_DAY),
       by: maybe(isId),
+      what: maybe(isWant),
       missed: maybe(whole(1, config.phone.tries - 1)),
     }),
-    ({ by, missed }) => by !== undefined || missed === undefined,
+    ({ by, what, missed }) =>
+      by === undefined
+        ? what === undefined && missed === undefined
+        : what !== undefined,
   )
   const isPhone = where(
     recordOf<Phone>({
       random: whole(0, 2 ** 32 - 1),
       day: whole(-1, MOST_DAYS),
       calls: listOf(isCall),
+      last: maybe(isWant),
       rings: maybe(recordOf({ by: isId, since: whole(0, MOST_STEPS) })),
     }),
     ({ calls }) => world.phone !== undefined || calls.length === 0,
@@ -834,8 +847,8 @@ export const stateOf = (
     ) &&
     // It has cost them by the step on which it is late.
     guests.every(
-      ({ wants, lateTowel }) =>
-        !wants || lateTowel === true || !isLate(wants, step, config),
+      ({ wants, lateWish }) =>
+        !wants || lateWish === true || !isLate(wants, step, config),
     ) &&
     day <= today &&
     callers.every((id) => ids.guest.has(id)) &&

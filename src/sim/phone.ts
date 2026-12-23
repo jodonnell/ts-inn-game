@@ -1,12 +1,13 @@
 import { isUpset } from "./beds"
 import { dayOf, MINUTES_PER_DAY, minutesAt, playStepAt, stepsIn } from "./clock"
 import type { Config } from "./config"
-import { DIALOGUE } from "./dialogue"
+import { DIALOGUE, type LineId } from "./dialogue"
+import { toiletOf } from "./jobs"
 import { isUpForLeak } from "./leaks"
 import { numberIn, randomBelow } from "./random"
 import { isInReach } from "./reach"
 import { shared } from "./shared"
-import type { Call, GameState, Guest, Phone, Player } from "./state"
+import type { Call, GameState, Guest, Phone, Player, Want } from "./state"
 import { isStayingOn } from "./stays"
 import { heardFar, isAsked, withoutTalk } from "./talking"
 import { middleOf, roomAt, type Place, type World } from "./world"
@@ -18,6 +19,16 @@ import { middleOf, roomAt, type Place, type World } from "./world"
  * later, a few times. There is one line: nobody calls while it rings, or while
  * somebody is on it.
  */
+
+/** What guests call about, and what they say then. */
+const ASKS = {
+  ...{ towel: "asksForTowel", toilet: "saysToiletBlocked" },
+} as const satisfies Record<Want, LineId>
+const WANTS = Object.keys(ASKS) as readonly Want[]
+
+/** What somebody asks for who says this on the phone, if anything. */
+const askedForIn = (line: LineId): Want | undefined =>
+  WANTS.find((what) => ASKS[what] === line)
 
 /** What a tap at the phone does while it rings. */
 export type PhoneTap = Readonly<{ kind: "answerPhone" }>
@@ -50,8 +61,9 @@ export const takeCall = <T extends Pick<GameState, "players" | "phone">>(
   since: number,
 ): T => {
   const { rings, ...phone } = state.phone
-  if (!rings) return state
-  const talk = { guest: rings.by, line: "asksForTowel", since } as const
+  const what = phone.calls.find(({ by }) => by === rings?.by)?.what
+  if (!rings || !what) return state
+  const talk = { guest: rings.by, line: ASKS[what], since }
   return {
     ...state,
     phone,
@@ -110,7 +122,7 @@ export const stepPhone = (
 ): Pick<GameState, "phone" | "players" | "guests"> => {
   const { step } = after
   let { guests, players } = after
-  let { random, day, calls, rings } = after.phone
+  let { random, day, calls, rings, last } = after.phone
   if (!world.phone) return after
   const { callsPerDay, comes, until, ringMinutes, tries, again } = config.phone
   const now = minutesAt(playStepAt(after), config)
@@ -123,6 +135,17 @@ export const stepPhone = (
     return drawn.value
   }
   const guestWith = (id: string) => guests.find((guest) => guest.id === id)
+  /** What a guest may call about: never what the last one wanted. */
+  const mayWant = ({ room }: Guest) => {
+    const isBlocked = guests.some(
+      (each) => each.room === room && each.wants?.what === "toilet",
+    )
+    const hasToilet = room !== null && toiletOf(world, room) !== undefined
+    return WANTS.filter(
+      (what) =>
+        what !== last && (what !== "toilet" || (hasToilet && !isBlocked)),
+    )
+  }
   const change = (id: string, changed: Partial<Guest>) => {
     guests = guests.map((guest) =>
       guest.id === id ? { ...guest, ...changed } : guest,
@@ -134,7 +157,7 @@ export const stepPhone = (
       if (call.by !== by) return [call]
       const missed = (call.missed ?? 0) + 1
       if (missed < tries)
-        return [{ at: Math.floor(now) + draw(again), by, missed }]
+        return [{ ...call, at: Math.floor(now) + draw(again), missed }]
       change(by, { calledOn: today })
       return []
     })
@@ -163,19 +186,19 @@ export const stepPhone = (
     if (!talk || !isOnPhone(player)) return player
     const caller = guestWith(talk.guest)
     if (!caller || !canBeOnPhone(caller)) return withoutTalk(player)
+    const what = askedForIn(talk.line)
     const isNewlyAsked =
-      talk.line === "asksForTowel" &&
+      what !== undefined &&
       isAsked(talk, step, config) &&
       !isAsked(talk, step - 1, config)
     if (isNewlyAsked) {
-      const wants = { what: "towel", since: step } as const
-      change(caller.id, { wants, calledOn: today })
+      change(caller.id, { wants: { what, since: step }, calledOn: today })
+      last = what
       calls = calls.filter(({ by }) => by !== caller.id)
     }
     // With no answer they hang up. What they want has been said all the same.
     const waits = stepsIn(config.phone.answerWithin, config)
-    const isLeft =
-      talk.line === "asksForTowel" && isAsked(talk, step - waits, config)
+    const isLeft = what !== undefined && isAsked(talk, step - waits, config)
     return isLeft ? withoutTalk(player) : player
   })
 
@@ -197,6 +220,7 @@ export const stepPhone = (
     const able = guests.filter(
       (guest) =>
         canCall(guest, now, config) &&
+        mayWant(guest).length > 0 &&
         (call.by === undefined || call.by === guest.id) &&
         !others.includes(guest.id),
     )
@@ -208,12 +232,24 @@ export const stepPhone = (
       caller = able[drawn.value]
     }
     const { id: by } = caller
-    calls = calls.map((each) => (each === call ? { ...call, by } : each))
+    // Who tries again wants the same, unless somebody else has asked for it since.
+    const wanted = mayWant(caller)
+    let { what } = call
+    if (what === undefined || !wanted.includes(what)) {
+      const drawn = randomBelow(random, wanted.length)
+      random = drawn.random
+      what = wanted[drawn.value]
+    }
+    const known = { ...call, by, what }
+    calls = calls.map((each) => (each === call ? known : each))
     rings = { by, since: step }
     break
   }
 
-  const phone = { random, day, calls: shared(after.phone.calls, calls) }
+  const phone = {
+    ...{ random, day, calls: shared(after.phone.calls, calls) },
+    ...(last && { last }),
+  }
   return {
     guests,
     players: shared(after.players, players),

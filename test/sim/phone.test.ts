@@ -69,7 +69,11 @@ const aboutToCall = (
   const state: GameState = {
     ...{ ...game, mud: [], report: null },
     leaks: { "room-3": "fixed" },
-    phone: { ...game.phone, day: 0, calls: [{ at: CALLS, by: CALLER }] },
+    phone: {
+      ...game.phone,
+      day: 0,
+      calls: [{ at: CALLS, by: CALLER, what: "towel" }],
+    },
     guests: game.guests
       .filter(({ wasHere }) => wasHere)
       .map((guest) => ({

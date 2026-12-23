@@ -48,8 +48,8 @@ describe.each(LOCALES)("the words in %s", (locale) => {
       ...lineIds.map((id) => words.line(id, ABOUT)),
       ...choiceIds.map((id) => words.choice(id, OTHER)),
     ]
-    expect(all).toHaveLength(110)
-    expect(new Set(all).size).toBe(110)
+    expect(all).toHaveLength(114)
+    expect(new Set(all).size).toBe(114)
     // A missing one would show its key.
     for (const text of all) expect(text).toMatch(/^\S.+[.?!♪…]$/)
   })
@@ -393,6 +393,32 @@ it("has a guest who gets their towel glad of it, but less so if it is late", () 
   ])
 })
 
+it("has a guest call about their toilet, and thank who unblocks it", () => {
+  const said = LOCALES.map((each) => {
+    const words = createWords(each)
+    return [
+      words.line("saysToiletBlocked", { ...ABOUT, room: "4" }),
+      words.choice("seeToIt", null),
+      words.line("toiletWorks", ABOUT),
+      words.line("toiletWorksLate", ABOUT),
+    ]
+  })
+  expect(said).toEqual([
+    [
+      "Hello, I'm in Room 4. I'm afraid the toilet is blocked.",
+      "Oh dear. I'll see to it.",
+      "Oh, it works again! Thank you so much.",
+      "Oh, it works again. That took a while.",
+    ],
+    [
+      "Hola, llamo de la habitación 4. Me temo que el váter está atascado.",
+      "Vaya. Ahora lo arreglo.",
+      "¡Ah, ya funciona! Muchísimas gracias.",
+      "Ah, ya funciona. Pues ha tardado lo suyo.",
+    ],
+  ])
+})
+
 it("has a guest who has settled in speak of no key or money", () => {
   const said = LOCALES.map((each) => createWords(each).line("settledIn", ABOUT))
   expect(said).toEqual([
@@ -586,16 +612,16 @@ describe("the words of hints", () => {
   })
 
   it("say what holding does, how it goes, and what is left", () => {
-    const longJobs = ["bed", "coffee", "leak"] as const
+    const longJobs = ["bed", "coffee", "leak", "toilet"] as const
     const jobs = ["mud", ...longJobs] as const
     expect([en.hold(), es.hold()]).toEqual(["Hold", "Mantén"])
     expect(jobs.map(en.job)).toEqual([
       ...["Clean up the mud", "Make the bed", "Refill the coffee machine"],
-      "Fix the leak",
+      ...["Fix the leak", "Unblock the toilet"],
     ])
     expect(longJobs.map(en.working)).toEqual([
       ...["Making the bed", "Refilling the coffee machine"],
-      "Fixing the leak",
+      ...["Fixing the leak", "Unblocking the toilet"],
     ])
     expect(en.unfinished()).toBe("Unfinished")
   })
@@ -664,7 +690,7 @@ it("has every word in both languages, none of them the same", () => {
       words.away(),
       words.text("sick"),
       words.job("mud"),
-      ...(["bed", "coffee", "leak"] as const).flatMap((job) => [
+      ...(["bed", "coffee", "leak", "toilet"] as const).flatMap((job) => [
         words.job(job),
         words.working(job),
       ]),
@@ -761,7 +787,7 @@ describe.each([
       "They saw something left lying on the floor.",
       "The ceiling of their room leaked.",
       "The leak in their room was fixed right away, as promised.",
-      "The towel they asked for came late, or not at all.",
+      "What they asked for came late, or not at all.",
       "They came for a coffee, and the machine was empty.",
       "Their room was made up while they were out.",
       "Nobody made up their room while they were out.",
@@ -800,7 +826,7 @@ describe.each([
       "Vio algo tirado por el suelo.",
       "Había una gotera en su habitación.",
       "La gotera de su habitación se arregló enseguida, como se le prometió.",
-      "La toalla que pidió llegó tarde o no llegó.",
+      "Lo que pidió llegó tarde o no llegó.",
       "Quiso tomarse un café y la cafetera estaba vacía.",
       "Arreglaron su habitación mientras estaba fuera.",
       "Nadie arregló su habitación mientras estaba fuera.",
@@ -842,7 +868,7 @@ describe.each([
           "ignored",
           "sawLitter",
         ],
-        ...["leak", "leakFixedAtOnce", "lateTowel", "noCoffee"],
+        ...["leak", "leakFixedAtOnce", "lateWish", "noCoffee"],
         ...["madeUp", "notMadeUp"],
       ] as const
       expect(all.map(words.reason)).toEqual(reasons)

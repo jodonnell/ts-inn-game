@@ -3,7 +3,7 @@ import { dayOf, MINUTES_PER_DAY, minutesAt, playStepAt, stepsIn } from "./clock"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import {
-  isBringing,
+  isExpected,
   isInSuite,
   stillThereAfter,
   toldToGetOut,
@@ -198,7 +198,7 @@ export const stepSleepers = (
         (player) =>
           !player.away &&
           isInSuite(world, room, player.place) &&
-          !(doing.then && isBringing(after, player, guest)),
+          !(doing.then && isExpected(after, player, guest)),
       )
       return calmDown(guest, doing, isSomebodyThere, now, resting, config)
     }

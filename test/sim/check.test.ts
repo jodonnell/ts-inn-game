@@ -1025,10 +1025,10 @@ describe("the phone, in a state from outside", () => {
   const [caller, other] = start.guests.filter(({ wasHere }) => wasHere)
   const day = Math.floor(minutesAt(0, CONFIG) / MINUTES_PER_DAY)
   const calls = [
-    { at: 600, by: caller.id, missed: 1 },
-    { at: 700, by: other.id },
+    { at: 600, by: caller.id, what: "towel", missed: 1 },
+    { at: 700, by: other.id, what: "toilet" },
     { at: 800 },
-  ]
+  ] as const
   const rings = { by: caller.id, since: 5 }
   const line = { guest: caller.id, line: "asksForTowel", since: 5 } as const
   const [one, two] = start.players
@@ -1053,6 +1053,10 @@ describe("the phone, in a state from outside", () => {
     for (const each of [
       ...[start, base, ringing, onPhone],
       withCaller({ wants, calledOn: day }),
+      withCaller({
+        wants: { ...wants, what: "toilet", work: 1 },
+        calledOn: day,
+      }),
     ])
       expect(isTaken(each)).toBe(true)
   })
@@ -1067,11 +1071,27 @@ describe("the phone, in a state from outside", () => {
     ["no numbers to draw", withPhone({ random: undefined })],
     ["calls of a day to come", withPhone({ day: day + 1 })],
     ["a call at no whole minute", withPhone({ calls: [{ at: 0.5 }] })],
-    ["a call by nobody here", withPhone({ calls: [{ at: 1, by: "x" }] })],
+    [
+      "a call by nobody here",
+      withPhone({ calls: [{ at: 1, by: "x", what: "towel" }] }),
+    ],
     ["a call missed by nobody", withPhone({ calls: [{ at: 1, missed: 1 }] })],
     [
       "a call missed as often as they try",
-      withPhone({ calls: [{ at: 1, by: caller.id, missed: tries }] }),
+      withPhone({ calls: [{ ...calls[0], missed: tries }] }),
+    ],
+    ["a call about nothing", withPhone({ calls: [{ at: 1, by: caller.id }] })],
+    ["a call about the moon", withPhone({ last: "moon" })],
+    [
+      "a towel worked on",
+      withCaller({ wants: { ...wants, work: 1 }, calledOn: day }),
+    ],
+    [
+      "a toilet that is done",
+      withCaller({
+        wants: { ...wants, what: "toilet", work: CONFIG.toilet.workSteps },
+        calledOn: day,
+      }),
     ],
     ["two calls by one", withPhone({ calls: [calls[0], calls[0]] })],
     ["ringing for no call", withPhone({ calls: [calls[1]], rings })],
@@ -1119,7 +1139,7 @@ describe("towels from the closet, in a state from outside", () => {
   const start = createGame(realInn, { seed: 1, players: ["ann", "bob"] })
   const [one, two] = start.players
   const { id } = start.guests.find(({ wasHere }) => wasHere)!
-  const late = stepsIn(CONFIG.towel.lateAfter, CONFIG)
+  const late = stepsIn(CONFIG.phone.lateAfter, CONFIG)
   const withThem = (change: Partial<Guest>): GameState => ({
     ...{ ...start, step: late + 20 },
     guests: start.guests.map((each) =>
@@ -1140,10 +1160,10 @@ describe("towels from the closet, in a state from outside", () => {
       holding,
       { ...holding, players: [{ ...one, away: true }, two] },
       withThem({ wants: wishFrom(21) }),
-      withThem({ wants: wishFrom(20), lateTowel: true }),
+      withThem({ wants: wishFrom(20), lateWish: true }),
       // From an earlier day
-      withThem({ wants: wishFrom(21), lateTowel: true }),
-      withThem({ lateTowel: true }),
+      withThem({ wants: wishFrom(21), lateWish: true }),
+      withThem({ lateWish: true }),
       withThem({ madeUp: true, notMadeUp: true }),
     ])
       expect(isTaken(each)).toBe(true)
@@ -1177,7 +1197,7 @@ describe("towels from the closet, in a state from outside", () => {
     ],
     [
       "a late towel of who never called",
-      withThem({ lateTowel: true, calledOn: undefined }),
+      withThem({ lateWish: true, calledOn: undefined }),
     ],
     [
       "a wish of who goes down to check out",

@@ -50,7 +50,9 @@ import {
   type Outcome,
   type TalkTap,
 } from "./talking"
-import { stepTowels, tapTowel, type TowelTap } from "./towels"
+import { stepToilets } from "./toilets"
+import { tapTowel, type TowelTap } from "./towels"
+import { stepWishes } from "./wishes"
 import { stepSitting } from "./sitting"
 import { stepSleepers } from "./waking"
 import type { World } from "./world"
@@ -261,7 +263,17 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
   // Before anybody can go for a coffee, as the report may just have been closed
   const { report } = state
   const closed = holdOff(state, { ...called, report }, minutes, config)
-  const settled = { ...called, guests: closed }
+  const settled = {
+    ...called,
+    guests: stepToilets(
+      ...([
+        world,
+        { step: state.step, guests: closed },
+        worked,
+        config,
+      ] as const),
+    ),
+  }
   const jobs = stepJobs(world, state, worked, config)
   // Before guests use doors, which wakes nobody
   const sleepers = stepSleepers(world, state, settled, config)
@@ -330,7 +342,7 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
   const all = { ...met, guests: stepPassing(world, state, met, config) }
   const phoned = stepPhone(world, state.phone, all, config)
   const calling = { ...all, ...phoned }
-  const wanting = { ...calling, guests: stepTowels(calling, config) }
+  const wanting = { ...calling, guests: stepWishes(calling, config) }
   const rested = { ...wanting, guests: turnMeters(wanting, config) }
   const about = turnRestless(state.guests, rested, config)
   const told = stepReport(world, { ...rested, guests: about }, config)

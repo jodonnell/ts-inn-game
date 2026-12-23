@@ -289,7 +289,7 @@ describe("coming in to somebody who wants a towel", () => {
 })
 
 /** The clock once this much of it has gone by since they asked. */
-const LATE = stepsIn(CONFIG.towel.lateAfter, CONFIG)
+const LATE = stepsIn(CONFIG.phone.lateAfter, CONFIG)
 const askedAgo = (state: GameState, steps: number) =>
   withGuest(state, { wants: { what: "towel", since: state.step - steps } })
 
@@ -297,14 +297,14 @@ describe("a towel that takes too long", () => {
   it("costs the guest happiness, once, from two hours on", () => {
     const start = askedAgo(wanting(), LATE - 2)
     const inTime = step(start)
-    expect(guestOf(inTime).lateTowel).toBeUndefined()
+    expect(guestOf(inTime).lateWish).toBeUndefined()
     const late = step(inTime)
-    expect(guestOf(late).lateTowel).toBe(true)
+    expect(guestOf(late).lateWish).toBe(true)
     expect(happinessOf(guestOf(late))).toBe(
-      happinessOf(guestOf(start)) + CONFIG.stars.lateTowel,
+      happinessOf(guestOf(start)) + CONFIG.stars.lateWish,
     )
-    expect(CONFIG.stars.lateTowel).toBeLessThan(0)
-    expect(stayOf(guestOf(late))?.reasons).toContain("lateTowel")
+    expect(CONFIG.stars.lateWish).toBeLessThan(0)
+    expect(stayOf(guestOf(late))?.reasons).toContain("lateWish")
     // They still want it.
     expect(guestOf(late).wants).toBeDefined()
     expect(step(late).guests).toBe(late.guests)
@@ -314,7 +314,7 @@ describe("a towel that takes too long", () => {
     const start = askedAgo(wanting(withTowel(BY_BED)), LATE - 1)
     const after = step(start, { ann: PRESS })
     expect(guestOf(after).says?.line).toBe("getsTowel")
-    expect(guestOf(step(after)).lateTowel).toBeUndefined()
+    expect(guestOf(step(after)).lateWish).toBeUndefined()
   })
 
   it("gets a cooler thank you, and costs no more", () => {
@@ -328,12 +328,12 @@ describe("a towel that takes too long", () => {
   it("also counts for one who is out, or asleep", () => {
     const asleep = asleepSince(10 * HOUR)
     const start = withGuest(askedAgo(wanting(), LATE), asleep)
-    expect(guestOf(step(start)).lateTowel).toBe(true)
+    expect(guestOf(step(start)).lateWish).toBe(true)
     const { doing: _, ...up } = guestOf(askedAgo(wanting(), LATE))
     void _
     const out = { ...up, plan: "out", place: world.wayOut! } as const
     const state = { ...start, guests: [out] }
-    expect(guestOf(step(state)).lateTowel).toBe(true)
+    expect(guestOf(step(state)).lateWish).toBe(true)
   })
 
   it("is over as they go down to check out, and has cost them the same", () => {
@@ -342,13 +342,13 @@ describe("a towel that takes too long", () => {
     const goes = { ...up, doing: "toBed", checkOutAt: 10 * HOUR } as const
     const start = { ...wanting(), guests: [goes] }
     const going = guestOf(step(start))
-    expect(going).toMatchObject({ plan: "bringKey", lateTowel: true })
+    expect(going).toMatchObject({ plan: "bringKey", lateWish: true })
     expect(going.wants).toBeUndefined()
     const { wants: __, ...content } = goes
     void __
     const other = guestOf(step({ ...start, guests: [content] }))
     expect(other.plan).toBe("bringKey")
-    expect(other.lateTowel).toBeUndefined()
+    expect(other.lateWish).toBeUndefined()
   })
 })
 
@@ -548,7 +548,7 @@ describe("from the ring to the thanks", () => {
     yield* person.waitUntil("it rings", isRinging)
     yield* person.goAndTap(thePhone)
     yield* person.answer("bringTowel")
-    yield* person.hearOut("thanksForTowel")
+    yield* person.hearOut("thanksOnPhone")
   }
   function* bringTowel(person: Person, room: string): Script {
     yield* person.goAndTap(theShelves)
@@ -570,7 +570,7 @@ describe("from the ring to the thanks", () => {
         "getsTowel",
       )
       expect(guestOf(end).wants).toBeUndefined()
-      expect(guestOf(end).lateTowel).toBeUndefined()
+      expect(guestOf(end).lateWish).toBeUndefined()
       expect(guestOf(end).disturbed).toBeUndefined()
     },
   )

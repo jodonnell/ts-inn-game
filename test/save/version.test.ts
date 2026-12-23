@@ -62,7 +62,8 @@ const numbers = () => {
   const { playerHalfSize, mudEvery, mudWorkSteps, mudPatch } = CONFIG
   const { longWaitSteps, reportSteps, closeSteps, answerSteps } = CONFIG
   const { replySteps, personalities, running, backToSleepMinutes } = CONFIG
-  const { riseSteps, leak, phone, towel, mudPatches, hallMud, minds } = CONFIG
+  const { riseSteps, leak, phone, towel, toilet, mudPatches, hallMud, minds } =
+    CONFIG
   const { tiredness, traits, purposes, hangover, singing, coffee } = CONFIG
   const { restless } = CONFIG
   const patience = Object.entries(personalities).map(([id, each]) => [
@@ -87,7 +88,8 @@ const numbers = () => {
     leakPromises: leak.promises,
     ...{ runningSteps: running.steps, puffSteps: running.puffSteps },
     ...{ phoneRings: phone.ringMinutes, phoneTries: phone.tries },
-    ...{ towelLateAfter: towel.lateAfter, towelsOut: towel.mostOut },
+    ...{ wishLateAfter: phone.lateAfter, towelsOut: towel.mostOut },
+    toiletWorkSteps: toilet.workSteps,
     mindsSteps: minds.steps,
   }
 }
@@ -157,7 +159,7 @@ const SHAPE = [
   "guests[].hungover: boolean",
   "guests[].id: string",
   "guests[].lastOutburst: string",
-  "guests[].lateTowel: boolean",
+  "guests[].lateWish: boolean",
   "guests[].leaked: number",
   "guests[].leavesMess: boolean",
   "guests[].looked: number",
@@ -285,7 +287,9 @@ const SHAPE = [
   "phone.calls[].at: number",
   "phone.calls[].by: string",
   "phone.calls[].missed: number",
+  "phone.calls[].what: string",
   "phone.day: number",
+  "phone.last: string",
   "phone.random: number",
   "phone.rings.by: string",
   "phone.rings.since: number",
@@ -391,7 +395,7 @@ it("has a new version whenever older saves may not fit any more", () => {
   const late = until(
     innWorld,
     { ...known, towels: towelsOf(known.players[0].id) },
-    ({ guests }) => guests.some(({ lateTowel }) => lateTowel),
+    ({ guests }) => guests.some(({ lateWish }) => lateWish),
     { latest: 2 * DAY },
   ).at(-1)!
   // Or they leave it on the floor by whoever asked for it.
@@ -574,7 +578,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 46,
+    version: 47,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -662,6 +666,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "saidShortly",
       "saysHello",
       "saysSorry",
+      "saysToiletBlocked",
       "settledIn",
       "sings",
       "singsGoodNight",
@@ -674,7 +679,9 @@ it("has a new version whenever older saves may not fit any more", () => {
       "stillThere",
       "stretchesLegs",
       "tellsOfLeak",
-      "thanksForTowel",
+      "thanksOnPhone",
+      "toiletWorks",
+      "toiletWorksLate",
       "triesToSleep",
       "turnedAway",
       "upForHours",
@@ -731,7 +738,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       runningSteps: 100,
       stepsPerSecond: 20,
       tapSteps: 5,
-      towelLateAfter: 120,
+      ...{ wishLateAfter: 120, toiletWorkSteps: 80 },
       unitsPerTile: 3200,
     },
     plans: [
