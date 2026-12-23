@@ -269,6 +269,19 @@ describe("what is shown over the game", () => {
       expect(drawn()).toContain("$1,250")
     })
 
+    it("has its bell shake while the phone rings", async () => {
+      const quiet = gameWith({ ann })
+      const rings = { by: quiet.guests[0].id, since: 0 }
+      const isShaking = () =>
+        document.querySelector(".clock .bell")?.classList.contains("shakes")
+      await mount(quiet)
+      expect(isShaking()).toBe(false)
+      await show({ ...quiet, step: 1, phone: { ...quiet.phone, rings } })
+      expect(isShaking()).toBe(true)
+      await show({ ...quiet, step: 2 })
+      expect(isShaking()).toBe(false)
+    })
+
     it("is in Spanish too", async () => {
       await mount(gameWith({ ann }), "es")
       expect(readOut()).toBe("Viernes, 13 de primavera 05:32 $0")
@@ -1200,8 +1213,8 @@ describe("what is shown over the game", () => {
       expect(within(answers).queryByText(/That storm flooded/)).toBeNull()
       // The four answers, and Q
       expect(screen.getAllByRole("button")).toHaveLength(5)
-      expect(marked()).toEqual(["Room 5, if you can wait. 50."])
-      expect(screen.queryByRole("button", { name: "Go on" })).toBeNull()
+      expect(marked()).toEqual(["I have room 5 for you. 50."])
+      expect(screen.queryByRole("button", { name: "Continue" })).toBeNull()
       expect(answers.classList.contains("note")).toBe(false)
       // Beside their head, on the side away from the guest, whose words are
       // over theirs, and no higher than those end. Over the head is for what the player says.
@@ -1258,15 +1271,15 @@ describe("what is shown over the game", () => {
       const onButtons = () =>
         screen.getAllByRole("button").map((each) => each.textContent)
       expect(onButtons()).toEqual([
-        "1Room 5, if you can wait. 50.",
-        "2The master bedroom, if you can wait. 90.",
+        "1I have room 5 for you. 50.",
+        "2I have the master bedroom for you. 90.",
         "3You can choose.",
         "4I'm sorry, we have no room.",
         "QI'll be right with you.",
       ])
       expect(button("I'll be right with you.").ariaKeyShortcuts).toBe("Q")
       // Screen readers are told it as a key, not as part of the answer.
-      expect(button("Room 5, if you can wait. 50.").ariaKeyShortcuts).toBe("1")
+      expect(button("I have room 5 for you. 50.").ariaKeyShortcuts).toBe("1")
       expect(button("You can choose.").ariaKeyShortcuts).toBe("3")
     })
 
@@ -1276,9 +1289,9 @@ describe("what is shown over the game", () => {
       fireEvent.pointerMove(no)
       expect(controls.cursor()).toBe("noRoomTonight")
       expect(marked()).toEqual(["I'm sorry, we have no room."])
-      act(() => button("Room 5, if you can wait. 50.").focus())
+      act(() => button("I have room 5 for you. 50.").focus())
       expect(controls.cursor()).toBe("offerRoom5")
-      expect(marked()).toEqual(["Room 5, if you can wait. 50."])
+      expect(marked()).toEqual(["I have room 5 for you. 50."])
     })
 
     it("says they'll be right with the guest with a click on Q, which marks nothing", async () => {
@@ -1286,7 +1299,7 @@ describe("what is shown over the game", () => {
       const later = button("I'll be right with you.")
       expect(fireEvent.mouseDown(later)).toBe(false)
       fireEvent.click(later)
-      expect(marked()).toEqual(["Room 5, if you can wait. 50."])
+      expect(marked()).toEqual(["I have room 5 for you. 50."])
       expect(controls.takeInput(told("needsRoom")).choice).toBe("rightWithYou")
     })
 
@@ -1332,8 +1345,8 @@ describe("what is shown over the game", () => {
     })
 
     describe("with Tab and Enter", () => {
-      const yes = "Room 5, if you can wait. 50."
-      const master = "The master bedroom, if you can wait. 90."
+      const yes = "I have room 5 for you. 50."
+      const master = "I have the master bedroom for you. 90."
       const no = "I'm sorry, we have no room."
       const step = async () => {
         let choice: string | null = null
@@ -1409,7 +1422,7 @@ describe("what is shown over the game", () => {
     })
 
     it("never leaves focus on a button of the next line", async () => {
-      button("Room 5, if you can wait. 50.").focus()
+      button("I have room 5 for you. 50.").focus()
       await tell("willWait")
       expect(document.activeElement).toBe(document.body)
     })

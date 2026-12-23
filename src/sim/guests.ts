@@ -13,7 +13,7 @@ import { doorTapOf, passageTowards } from "./doors"
 import { wrongIn } from "./faults"
 import {
   isAtEase,
-  isExpected,
+  isExpecting,
   isComingIn,
   type Around as Met,
 } from "./intruding"
@@ -441,8 +441,8 @@ export const stepGuests = (
  * The guests after players have moved, each disturbed if someone came into
  * their room once they had settled in. Who was already there, such as from
  * making the bed while they looked, or in its bathroom, doesn't disturb them,
- * nor does anyone while they are up for a leak or at ease with visitors, or who
- * brings a towel that they want.
+ * nor does anyone while they are up for a leak, at ease with visitors, or expect
+ * somebody, as they have called for something.
  */
 export const disturbGuests = (
   world: World,
@@ -458,12 +458,12 @@ export const disturbGuests = (
       const knowsAll = disturbed && (!hungover || wantedQuiet)
       if (plan !== "stay" || knowsAll || room === null) return guest
       if (isUpForLeak(doing)) return guest
-      const isWalkedInOn = players.some(
-        (player) =>
-          isComingIn(world, before, player, room) &&
-          !isExpected(after, player, guest),
+      const isWalkedInOn = players.some((player) =>
+        isComingIn(world, before, player, room),
       )
-      return isWalkedInOn && !isAtEase(after, guest, config)
+      return isWalkedInOn &&
+        !isExpecting(after, guest) &&
+        !isAtEase(after, guest, config)
         ? {
             ...{ ...guest, disturbed: true },
             ...(hungover && { wantedQuiet: true }),

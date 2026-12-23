@@ -186,7 +186,9 @@ describe("the report at the end of the day", () => {
       "They waited a long time.",
       "The ceiling of their room leaked.",
     ])
-    expect(container.querySelector(".report button")!.textContent).toBe("Go on")
+    expect(container.querySelector(".report button")!.textContent).toBe(
+      "Continue",
+    )
   })
 
   it("says so if nobody did", async () => {
@@ -214,7 +216,7 @@ describe("the report at the end of the day", () => {
     expect(container.querySelector("h2")!.textContent).toBe("Fin del día")
     expect(partsOf(container)[3]).toMatch(/^Habitación 1 \$180/)
     expect(container.querySelector(".report button")!.textContent).toBe(
-      "Seguir",
+      "Continuar",
     )
   })
 })

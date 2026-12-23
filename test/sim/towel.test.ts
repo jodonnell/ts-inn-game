@@ -280,11 +280,11 @@ describe("coming in to somebody who wants a towel", () => {
     ).toBeUndefined()
   })
 
-  it("does without one, also right behind a player who has one", () => {
+  it("doesn't without one either, alone or behind a player who has one", () => {
     const empty = { id: "bob", place: hallwayEntrance }
-    expect(guestOf(walkedIn(empty)).disturbed).toBe(true)
+    expect(guestOf(walkedIn(empty)).disturbed).toBeUndefined()
     const both = walkedIn(withTowel(hallwayEntrance), empty)
-    expect(guestOf(both).disturbed).toBe(true)
+    expect(guestOf(both).disturbed).toBeUndefined()
   })
 })
 

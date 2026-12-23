@@ -6,8 +6,6 @@ import { isDripping, isUpForLeak } from "./leaks"
 import { shared } from "./shared"
 import type { Doing, GameState, Guest, Player, Upset } from "./state"
 import { isSaidBy, isTalkedTo } from "./talking"
-import { hasCup } from "./cups"
-import { hasTowel } from "./towels"
 import { roomAt, type Place, type World } from "./world"
 
 /*
@@ -63,17 +61,15 @@ export const toldToGetOut = ({ woken = 0 }: Pick<Guest, "woken">): LineId =>
   woken === 0 ? "getOut" : "getOutAgain"
 
 /**
- * Whether a guest waits for this player to come in: they have in hand what the guest
- * wants, or the guest's toilet is blocked, which anybody can see to.
+ * Whether a guest expects somebody to come in: they have called for something, or
+ * who shares their room has. They don't mind who comes without it either.
  */
-export const isExpected = (
-  state: Pick<GameState, "towels" | "cups">,
-  { id }: Player,
-  { wants }: Guest,
-) =>
-  wants?.what === "toilet" ||
-  (wants?.what === "towel" && hasTowel(state, id)) ||
-  (wants?.what === "coffee" && hasCup(state, id))
+export const isExpecting = (
+  { guests }: Pick<GameState, "guests">,
+  { room }: Guest,
+): boolean =>
+  room !== null &&
+  guests.some((guest) => guest.room === room && guest.wants !== undefined)
 
 /** What an angry guest goes back to. Who settles in is on their way to bed. */
 const goesBackTo = (doing: Doing | undefined): Upset["then"] | null => {
@@ -99,7 +95,7 @@ export const isComingIn = (
 
 export type Around = Pick<
   GameState,
-  "step" | "playFrom" | "players" | "guests" | "leaks" | "towels" | "cups"
+  "step" | "playFrom" | "players" | "guests" | "leaks"
 >
 
 /** Whether a room drips, or somebody helped with that a little while ago. */
@@ -157,12 +153,10 @@ export const startleGuests = (
     guests.map((guest, index): Guest => {
       const { plan, room, doing, says, lastOutburst } = guest
       if (plan !== "stay" || room === null) return guest
-      const isWalkedInOn = players.some(
-        (player) =>
-          isComingIn(world, before, player, room) &&
-          !isExpected(after, player, guest),
+      const isWalkedInOn = players.some((player) =>
+        isComingIn(world, before, player, room),
       )
-      if (!isWalkedInOn) return guest
+      if (!isWalkedInOn || isExpecting(after, guest)) return guest
       const then = goesBackTo(doing)
       if (!then || isAtEase(after, guest, config)) return guest
       if (isOff(guest, after, config)) return guest

@@ -559,7 +559,7 @@ describe("a player who is talking", () => {
     })
   })
 
-  it("is told that the guest can wait for the master bedroom", () => {
+  it("is told that the guest waits for the key of the master bedroom", () => {
     const next = run(talking("needsRoom"), { ann: pick("offerMaster") })
     expect(next.players[0].talk).toEqual(
       saying("willWaitLonger", next.step + config.replySteps).talk,

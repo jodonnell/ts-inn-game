@@ -62,7 +62,7 @@ const dialog = () => screen.getByRole("dialog")
 describe("the mortgage over the game", () => {
   it("tells what is due, and what there is to pay it with", async () => {
     await mount(game(3 * perDay))
-    expect(dialog().querySelector("h2")!.textContent).toBe("The mortgage")
+    expect(dialog().querySelector("h2")!.textContent).toBe("Mortgage")
     expect(dialog().textContent).toContain("To pay$100")
     expect(dialog().textContent).toContain("You have$300")
     expect(dialog().textContent).not.toContain("days before")
@@ -82,10 +82,10 @@ describe("the mortgage over the game", () => {
 
   it("has who has nothing, or nothing to pay, just go on", async () => {
     const { show } = await mount(game(0))
-    expect(dialog().querySelector("button")!.textContent).toBe("Go on")
+    expect(dialog().querySelector("button")!.textContent).toBe("Continue")
     const spent = { mortgage: perDay, shop: 0 }
     await show({ ...game(3 * perDay), spent })
-    expect(dialog().querySelector("button")!.textContent).toBe("Go on")
+    expect(dialog().querySelector("button")!.textContent).toBe("Continue")
     expect(dialog().textContent).toContain("It's all paid.")
   })
 
@@ -123,7 +123,7 @@ describe("the mortgage over the game", () => {
 
   it("is in Spanish too", async () => {
     await mount(game(120, { day: 1 }), "es")
-    expect(dialog().querySelector("h2")!.textContent).toBe("La hipoteca")
+    expect(dialog().querySelector("h2")!.textContent).toBe("Hipoteca")
     expect(dialog().textContent).toContain("De los días anteriores$100")
     expect(screen.getByRole("button", { name: "Pagar $120" })).not.toBeNull()
   })
