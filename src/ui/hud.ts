@@ -29,6 +29,14 @@ import {
 } from "@/src/sim/talking"
 import type { LineId, SaidId } from "@/src/sim/dialogue"
 import {
+  endingAt,
+  isCutToBlack,
+  isFrom,
+  isLookingOn,
+  TITLE,
+} from "@/src/sim/ending"
+import { saidByVisitor, VISITOR, visitorAt } from "@/src/sim/visitor"
+import {
   middleOf,
   roomAt,
   type Place,
@@ -53,6 +61,8 @@ export type Person = Readonly<{
 }>
 
 const SALLY_THERE = { kind: "maid", id: SALLY } as const
+/** Who has reserved a room: see visitor.ts. */
+const VISITOR_THERE = { kind: "visitor", id: VISITOR } as const
 
 /** Where someone is, or nowhere if they aren't in the game or at the inn. */
 export const placeOf = (
@@ -153,8 +163,10 @@ const phoneOf = ({ phone }: World, line: LineId) =>
  * guest, or the answer a player gave, or something kind they said.
  */
 export type SaidHud = Readonly<{
-  by: Person
+  by: Person | typeof VISITOR_THERE
   since: number
+  /** Where they stand who say it, if they are nobody of the inn. */
+  at?: Place
   /** The shut door that it is heard through, if it is shouted behind one. */
   door?: Rect
   /** The phone that it comes out of, if who says it is on the phone. */
@@ -285,6 +297,22 @@ const grumbledBy = (
   const about = { bill: 0, wrong: null, room: "" }
   return inView.includes(roomAt(world, place))
     ? [{ by: SALLY_THERE, ...says, about }]
+    : []
+}
+
+/** What the one says who has reserved a room, for whoever is in a room in view. */
+const askedFor = (
+  world: World,
+  state: GameState,
+  inView: readonly string[],
+  config: Config,
+): SaidHud[] => {
+  const at = visitorAt(world, state, config)?.place
+  const says = saidByVisitor(world, state, config)
+  if (!at || !says || isSaidBy(says, state.step, config)) return []
+  const about = { bill: 0, wrong: null, room: "" }
+  return inView.includes(roomAt(world, at))
+    ? [{ by: VISITOR_THERE, ...says, at, about }]
     : []
 }
 
@@ -464,6 +492,19 @@ const isLateNow = (state: GameState, config: Config) => {
     isBedtime(state, config) &&
     !isBedtime(before, config)
   )
+}
+
+/** What is shown over the inn in the ending of the first day: nothing but its title. */
+export type EndingHud = Readonly<{
+  /** How many words of it have come, or null before the cut to black. */
+  title: number | null
+}>
+
+const endingFor = (state: GameState, config: Config): EndingHud | null => {
+  if (!isLookingOn(state, config)) return null
+  if (!isCutToBlack(state, config)) return { title: null }
+  const now = endingAt(state, 0, config)
+  return { title: TITLE.filter(({ part }) => isFrom(now, part)).length }
 }
 
 /** Something that E would act on, which is marked where it is. */
@@ -653,6 +694,8 @@ export type Hud = Readonly<{
   inBed: InBedHud | null
   /** They are told that it is late enough to go to bed. */
   isLate: boolean
+  /** The ending of the first day, from when players only look on until it is over. */
+  ending: EndingHud | null
 }>
 
 const hintFor = (
@@ -798,6 +841,7 @@ export const hudOf = (
         calledBy(world, current, each, player, inView, config),
       ),
       ...grumbledBy(world, current, inView, config),
+      ...askedFor(world, current, inView, config),
     ],
     // Over the head of who gives an answer, it is said.
     talking: current.players.flatMap(({ id, place, talk, said }): Person[] =>
@@ -820,6 +864,7 @@ export const hudOf = (
     ),
     inBed: inBedFor(current, player),
     isLate: !isInBed && isLateNow(current, config),
+    ending: endingFor(current, config),
   }
 }
 

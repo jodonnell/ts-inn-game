@@ -532,6 +532,20 @@ describe("startGame", () => {
     })
   })
 
+  it("runs with the mouse button held while walking", async () => {
+    window.history.replaceState(null, "", "/?new&e2e=1")
+    await start()
+    await skipScene()
+    send("keydown", "ArrowUp")
+    document.body.dispatchEvent(
+      new MouseEvent("mousedown", { button: 0, bubbles: true }),
+    )
+    // Only running tires.
+    await vi.waitFor(() =>
+      expect(stateNow()?.players[0].tired).toBeGreaterThan(0),
+    )
+  })
+
   it("starts with the opening scene, where the keys do nothing but skip it", async () => {
     window.history.replaceState(null, "", "/?new&e2e=1")
     await start()

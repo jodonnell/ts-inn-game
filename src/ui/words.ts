@@ -143,6 +143,7 @@ export const MENU_IDS = [
   "run",
   "or",
   "arrows",
+  "click",
   "act",
   "work",
   "cleanRoom",
@@ -177,6 +178,8 @@ export const MENU_IDS = [
   "menu",
   "zoom",
   "openMenu",
+  "fullScreen",
+  "leaveFullScreen",
   "gamepad",
   "paused",
   "pausedUnsaved",
@@ -536,6 +539,9 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       onlyWantedOne: ["All I wanted was a cup of coffee…"],
       smellsGood: ["Mmm, that smells good."],
       justWhatINeeded: ["Ah, just what I needed."],
+      roomReady: ["Hi! Is my room ready?"],
+      wontMind: ["Oh, they won't mind."],
+      getsTheKids: ["Great, let me just get the kids."],
     },
     complaint: {
       bed: [
@@ -689,6 +695,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     doorCards: {
       doNotDisturb: "Do not disturb",
       makeUpRoom: "Make up room",
+      reserved: "Reserved",
     },
     pickUp: {
       towels: "Pick up the towels",
@@ -844,6 +851,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       run: "Run",
       or: "or",
       arrows: "arrow keys",
+      click: "click",
       act: "Talk, take things, open doors",
       work: "Clean and fix",
       cleanRoom: "Cleaning a room",
@@ -883,6 +891,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       menu: "Menu",
       zoom: "Zoom (or mouse wheel)",
       openMenu: "Open the menu",
+      fullScreen: "Full screen",
+      leaveFullScreen: "Leave full screen",
       gamepad:
         "Gamepad: walk with the left stick and run with RT. A is for E, B goes back, LB and RB zoom, and Start opens the menu.",
       paused:
@@ -1188,6 +1198,9 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       onlyWantedOne: ["Yo solo quería una taza de café…"],
       smellsGood: ["Mmm, qué bien huele."],
       justWhatINeeded: ["Ah, justo lo que necesitaba."],
+      roomReady: ["¡Hola! ¿Está lista mi habitación?"],
+      wontMind: ["Ah, no les importará."],
+      getsTheKids: ["¡Genial! Voy a buscar a los niños."],
     },
     complaint: {
       bed: [
@@ -1344,6 +1357,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     doorCards: {
       doNotDisturb: "No molestar",
       makeUpRoom: "Arreglar cuarto",
+      reserved: "Reservada",
     },
     pickUp: {
       towels: "Recoger las toallas",
@@ -1499,6 +1513,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       run: "Correr",
       or: "o",
       arrows: "flechas",
+      click: "clic",
       act: "Hablar, tomar cosas, abrir puertas",
       work: "Limpiar y arreglar",
       cleanRoom: "Limpiar una habitación",
@@ -1538,6 +1553,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       menu: "Menú",
       zoom: "Zoom (o rueda del ratón)",
       openMenu: "Abrir el menú",
+      fullScreen: "Pantalla completa",
+      leaveFullScreen: "Salir de pantalla completa",
       gamepad:
         "Mando: camina con el stick izquierdo y corre con RT. A hace de E, B vuelve atrás, LB y RB cambian el zoom y Start abre el menú.",
       paused:
@@ -1708,10 +1725,13 @@ export const createWords = (locale: Locale) => {
         ...hint,
       })
     },
-    /** What the sign at its key and on its door says, a word to a line. */
-    /** What the sign on the door of a settled guest says, a word to a line. */
+    /**
+     * What the signs on the doors of guest rooms say, a word to a line, and the one at
+     * the key of a reserved room.
+     */
     doorCards: (): DoorCards => ({
       doNotDisturb: i18n.t("doorCards.doNotDisturb"),
+      reserved: i18n.t("doorCards.reserved"),
       makeUpRoom: i18n.t("doorCards.makeUpRoom"),
     }),
     job: (type: Job["type"]) => i18n.t(`job.${type}`),

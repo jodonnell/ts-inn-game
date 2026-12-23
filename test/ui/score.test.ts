@@ -84,10 +84,7 @@ it("goes up by a little each bar, and comes down more slowly, without going past
     expect(levelAfterBar(from, to)).toBe(to)
 })
 
-it("has a roll for the band to come in after, and a crash as it does", () => {
-  const { steps, notes } = SCORE.entrance
-  expect(notes.some(([step]) => step < 1)).toBe(true)
-  const atLast = notes.filter(([step]) => step >= steps)
-  expect(atLast.length).toBeGreaterThan(0)
-  for (const [step] of atLast) expect(step).toBe(steps)
+it("has a crash for the band to come in with, all at once", () => {
+  expect(SCORE.crash.length).toBeGreaterThan(0)
+  for (const [step] of SCORE.crash) expect(step).toBe(0)
 })

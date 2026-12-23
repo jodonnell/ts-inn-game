@@ -1,6 +1,7 @@
 import { ceremonyOf, paidOn } from "./ceremony"
 import { dayOf, MINUTES_PER_DAY, minutesAt, playStepAt } from "./clock"
 import type { Config } from "./config"
+import { endingOverAt } from "./ending"
 import type { Inputs, PlayerInput } from "./input"
 import { isInReach } from "./reach"
 import { shared } from "./shared"
@@ -29,13 +30,17 @@ export const freeBedIn = (
   return world.rooms[room].furniture.find(({ kind }) => kind === BEDS[taken])
 }
 
-/** The day it is to those who are up, if it is late enough in it to go to bed. */
+/**
+ * The day it is to those who are up, if it is late enough in it to go to bed. On the
+ * first day it isn't before the ending is over: see ending.ts.
+ */
 const eveningOf = (
   state: Pick<GameState, "step" | "playFrom">,
   config: Config,
 ): number | null => {
   const now = minutesAt(playStepAt(state), config)
   const day = dayOf(now, config)
+  if (playStepAt(state) < endingOverAt(config)) return null
   return now - day * MINUTES_PER_DAY >= config.bedtime.from ? day : null
 }
 

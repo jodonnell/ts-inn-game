@@ -34,7 +34,7 @@ const asIn = (room: RoomPlan, other: RoomPlan): RoomPlan => ({
 
 /**
  * The inn on a quiet night: nobody is asleep in it, the master bedroom is to be
- * made up, and all others are ready.
+ * made up, and all others are ready. None is reserved.
  */
 export const quietOf = (plan: InnPlan): InnPlan => {
   const { rooms, guestRooms } = plan
@@ -51,7 +51,7 @@ export const quietOf = (plan: InnPlan): InnPlan => {
     guestRooms: Object.fromEntries(
       Object.entries(guestRooms).map(([name, room]) => [
         name,
-        { ...room, sleepers: [] },
+        { ...room, sleepers: [], reservedOn: undefined },
       ]),
     ),
   }

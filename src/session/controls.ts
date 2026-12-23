@@ -34,7 +34,7 @@ export type Action =
 
 const PICKS: readonly Action[] = ["pick1", "pick2", "pick3", "pick4"]
 
-/** Something a player holds in their hands: a keyboard or a gamepad. */
+/** Something a player holds in their hands: a keyboard, a mouse or a gamepad. */
 export type InputDevice = Readonly<{
   /** Looks at it again, for a device that doesn't tell of changes by itself. */
   update?: () => void

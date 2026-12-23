@@ -181,7 +181,9 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   Each has a happiness (`happinessOf` in `stays.ts`), worked out from what the state keeps of what happened to
   them, and the stars of their stay come from it. What moves it is one list there. Each payment keeps the stars
   and the reasons for them.
-  From 8 PM on players can go to bed (`bedtime.ts`). That opens the report on their day (`report.ts`), which is worked
+  The first day has an ending of its own at 8 PM (`ending.ts`): `endingAt` tells the part of it that a state is in, by the
+  step alone. `stepEnding.ts` is what it does to the inn. Who comes in it (`visitor.ts`, `children.ts`) isn't in the state.
+  From 8 PM on, and on the first day after that, players can go to bed (`bedtime.ts`). That opens the report on their day (`report.ts`), which is worked
   out from the state and never kept. It is revealed bit by bit (`ceremony.ts`): who pays, their stars, and then the
   money. How far it is follows from `reads`, the steps until it can be closed, and a press skips to its end. Once everybody who is there is in bed and has closed it, each `tick` runs many
   steps of the night, by the same rules, until they get up at 6 AM.

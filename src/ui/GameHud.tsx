@@ -23,6 +23,7 @@ import { Said } from "./Said"
 import type { Sounds } from "./sounds"
 import { SkipScene } from "./SkipScene"
 import { StaffTexts } from "./StaffTexts"
+import { Title } from "./Title"
 import type { Words } from "./words"
 
 /** A game as one player sees and plays it. */
@@ -118,14 +119,30 @@ export const GameHud = ({
   // The scene ends by itself, a conversation with its last line, and what comes at
   // the end of the day with Escape too.
   const isReading = Boolean(hud?.report ?? hud?.mortgage ?? hud?.shop)
-  const canOpen = Boolean(menu && hud && !hud.scene && !hud.told && !isReading)
+  const looksOn = Boolean(hud?.ending)
+  const canOpen = Boolean(
+    menu && hud && !hud.scene && !hud.told && !isReading && !looksOn,
+  )
   const { isOpen, open, close } = useGameMenu(menu, controls, canOpen)
+  // With a friend the game goes on under the menu, and nobody is to miss this.
+  useLayoutEffect(() => {
+    if (looksOn) close()
+  }, [looksOn, close])
   useLayoutEffect(() => {
     if (!isOpen) return
     onMenu?.(true)
     return () => onMenu?.(false)
   }, [isOpen, onMenu])
   if (!hud) return null
+  if (hud.ending) {
+    const { title } = hud.ending
+    return (
+      <div className="hud">
+        <Night hud={hud} words={words} friend={friend ?? ""} />
+        {title !== null && <Title come={title} />}
+      </div>
+    )
+  }
   const over = (
     <div className="hud" inert={isOpen || isReading}>
       <Night hud={hud} words={words} friend={friend ?? ""} />

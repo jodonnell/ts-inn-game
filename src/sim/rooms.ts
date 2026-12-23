@@ -1031,6 +1031,7 @@ export const innPlanWith = (
       keySlot: { ...box(5, 3.5, 0.5, 0.5), room: "lobby", label: "1" },
       bathroom: "room-1-bathroom",
       sleepers: [{ personality: "easygoing", cameOn: -1, checksOut: 0 }],
+      reservedOn: 0,
     },
     "room-2": {
       hallwayEntrance: { room: "hallway", marker: "room-2-door" },

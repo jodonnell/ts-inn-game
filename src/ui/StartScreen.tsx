@@ -3,6 +3,7 @@ import type { Moment } from "@/src/net/messages"
 import type { Controls } from "@/src/session/controls"
 import type { Menu, MenuView } from "@/src/session/menu"
 import { FriendScreen, JoinScreen, Sheet } from "./FriendScreens"
+import { FullScreen } from "./FullScreen"
 import { HowToPlay } from "./HowToPlay"
 import { ONE_PRESS, useMenuKeys, useScreenFocus } from "./menuKeys"
 import { RoomScreen } from "./RoomScreen"
@@ -71,6 +72,7 @@ const MainScreen = ({
         {words.menu("bringIn")}
       </button>
     </div>
+    <FullScreen words={words} inCorner />
     <HowToPlay words={words} />
     {builtAt && <small className="built-at">{words.builtAt(builtAt)}</small>}
   </>

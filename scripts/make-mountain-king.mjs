@@ -318,24 +318,14 @@ function madness(o, ch) {
 }
 
 /**
- * At a sudden jump all stop for a roll of two beats, and then the band comes in at once.
- * Each is as loud as in the part it is named by.
+ * What is played on top as the band comes in at a sudden jump. Each is as loud as in
+ * the part it is named by.
  */
-const ENTRANCE_STEPS = 8
-const ENTRANCE = {
-  snare() {
-    for (let s = 0; s < ENTRANCE_STEPS; s++) snare(s, 0.35 + s * 0.13)
-    snare(ENTRANCE_STEPS, 1.2)
-  },
-  kick() {
-    for (const s of [0, 4, 6, 7, ENTRANCE_STEPS]) kick(s)
-  },
-  brass() {
-    brass(ENTRANCE_STEPS, [52, 59, 64, 67, 71], 3, 1.5)
-  },
-  madness() {
-    put(ENTRANCE_STEPS, 1.5, 0.3, 0, 0.3, (t) => rnd() * Math.exp(-t / 0.4))
-  },
+const CRASH = {
+  snare: () => snare(0, 1.2),
+  kick: () => kick(0),
+  brass: () => brass(0, [52, 59, 64, 67, 71], 3, 1.5),
+  madness: () => put(0, 1.5, 0.3, 0, 0.3, (t) => rnd() * Math.exp(-t / 0.4)),
 }
 
 /** How loud something is to an ear: ITU-R BS.1770 */
@@ -394,8 +384,8 @@ for (const name of names) {
   notesOf[name] = []
   PARTS[name].play()
 }
-const playedIn = (name) => `entrance ${name}`
-for (const [name, play] of Object.entries(ENTRANCE)) {
+const playedIn = (name) => `crash ${name}`
+for (const [name, play] of Object.entries(CRASH)) {
   playing = playedIn(name)
   notesOf[playing] = []
   play()
@@ -404,8 +394,8 @@ const swung = (s) => s + (Math.floor(s) % 2 ? SWING : 0)
 const scored = names.map((name) =>
   notesOf[name].map((note) => ({ ...note, sound: soundOf(note) })),
 )
-const rolled = Object.fromEntries(
-  Object.keys(ENTRANCE).map((name) => [
+const crashed = Object.fromEntries(
+  Object.keys(CRASH).map((name) => [
     name,
     notesOf[playedIn(name)].map((note) => ({ ...note, sound: soundOf(note) })),
   ]),
@@ -460,8 +450,8 @@ const folder = new URL("../assets/music/", import.meta.url)
 for (const [name, { rate, x }] of Object.entries(files))
   writeMono(new URL(`${name}.wav`, folder), x, rate)
 
-const entrance = Object.keys(ENTRANCE).flatMap((name) =>
-  rolled[name].map((note) => ({ ...note, trim: trims[names.indexOf(name)] })),
+const crash = Object.keys(CRASH).flatMap((name) =>
+  crashed[name].map((note) => ({ ...note, trim: trims[names.indexOf(name)] })),
 )
 
 const round = (value, digits) => Number(value.toFixed(digits))
@@ -494,8 +484,6 @@ writeFileSync(
       ({ notes, ...part }) =>
         `${JSON.stringify(part).slice(0, -1)},"notes":[\n${lines(notes)}\n]}`,
     )
-    .join(
-      ",\n",
-    )}\n],"entrance":{"steps":${ENTRANCE_STEPS},"notes":[\n${lines(written(entrance, (s) => s))}\n]}}\n`,
+    .join(",\n")}\n],"crash":[\n${lines(written(crash, (s) => s))}\n]}\n`,
 )
 console.log({ sounds: sounds.length, notes: scored.flat().length })

@@ -24,13 +24,16 @@ const AT_ONCE = 0.25
 /** In steps */
 const BEAT = 4
 const BAR = 16
-/** If it gets more frantic by this much at once, all stop for a roll. */
+/** If it gets more frantic by this much at once, it doesn't wait for the next bar. */
 const JUMP = 0.15
-/** By how many beats a minute its speed changes in a beat, but for in a roll. */
+/** By how many beats a minute its speed changes in a beat, but for at a jump. */
 const HURRIES = 2
 
 /** It starts this long after it is told to, for its first note to be in time. */
 const LEAD = 0.05
+
+/** The same at a jump, which is to be heard with what it is for. */
+const AT_JUMP = 0.02
 
 /** How fast loudness changes, in seconds, and how long until all is silent. */
 const EASE = 0.06
@@ -90,7 +93,8 @@ const roomIn = (context: AudioContext): AudioBuffer => {
 export type Music = Readonly<{
   /**
    * How frantic it is from now on, from 0 to 1, or null for no music. Call it as often
-   * as you like: the music gets there in its own time, by whole bars.
+   * as you like: the music gets there in its own time, by whole bars. Only at a sudden
+   * jump is it there at once, and begins anew.
    */
   follow: (frenzy: number | null) => void
   /** Silences it until it is told of again: for a game that stands still. */
@@ -161,8 +165,6 @@ export const createMusic = ({
   let volume = 1
   let isPaused = false
   let step = 0
-  /** How many steps into the roll it is, and how fast it was before, if it is in one. */
-  let roll: Readonly<{ step: number; from: number }> | null = null
   /** Until when notes are in line, or null while it doesn't play. */
   let until: number | null = null
   const voices = new Set<AudioBufferSourceNode>()
@@ -211,42 +213,25 @@ export const createMusic = ({
   const silence = () => {
     if (until === null) return
     until = null
-    roll = null
     ease(out, 0)
     for (const voice of voices) voice.stop(context.currentTime + SILENT_AFTER)
   }
 
-  /** Puts a moment of the roll in line. As it is over, the tune begins anew. */
-  const playRoll = (
-    when: number,
-    { step: at, from }: NonNullable<typeof roll>,
-  ) => {
-    const { steps, notes: rolled } = score.entrance
-    const isOver = at >= steps
-    const to = speedAt(goal!)
-    speed = from + (to - from) * Math.min(1, at / steps)
-    for (const note of rolled)
-      if (note[0] >= at && note[0] < at + AT_ONCE)
-        playNote(note, when + (note[0] - at) * stepSeconds())
-    if (!isOver) {
-      roll = { step: at + AT_ONCE, from }
-      return true
-    }
-    roll = null
-    step = 0
+  /** Drops all that is in line, and has the whole band begin the tune then. */
+  const jump = (when: number): number => {
+    for (const voice of voices) voice.stop(when)
     setLevel(goal!, when)
-    return false
+    speed = speedAt(level)
+    step = 0
+    for (const note of score.crash) playNote(note, when)
+    return when
   }
 
   const stepSeconds = () => 60 / speed / BEAT
 
   /** Puts the next moment in line, and tells how many seconds it takes. */
   const playMoment = (when: number): number => {
-    const isJump = goal! - level >= JUMP
-    if (!roll && isJump && step % BEAT === 0) roll = { step: 0, from: speed }
-    if (roll && playRoll(when, roll)) return AT_ONCE * stepSeconds()
-
-    if (step % BAR === 0 && level !== goal && !isJump)
+    if (step % BAR === 0 && level !== goal)
       setLevel(levelAfterBar(level, goal!), when)
     const most = (HURRIES * AT_ONCE) / BEAT
     const missing = speedAt(level) - speed
@@ -273,6 +258,7 @@ export const createMusic = ({
       setLoudness()
       setLevel(level, now)
     }
+    if (goal - level >= JUMP) until = jump(now + AT_JUMP)
     // After a hitch it goes on from here, and doesn't catch up.
     if (until < now) until = now + LEAD
     while (until < now + AHEAD) until += playMoment(until)

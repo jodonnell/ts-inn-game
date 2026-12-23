@@ -166,6 +166,11 @@
   justify-items: center;
 }
 
+/* Over a game, where the browser has no full screen */
+.start .moves:empty {
+  display: none;
+}
+
 .start .moves button {
   /* Enough for a finger */
   min-height: 44px;
@@ -179,6 +184,31 @@
 
 .start .moves button:hover {
   color: var(--ink);
+}
+
+/* In the corner, as the rows of the first menu leave no room for one more */
+.start .full-screen {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  /* Enough for a finger */
+  width: 44px;
+  height: 44px;
+  padding: 8px;
+  border-color: transparent;
+  background: none;
+  color: var(--paper);
+}
+
+.start .full-screen:hover {
+  color: var(--ink);
+}
+
+.full-screen svg {
+  display: block;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
 }
 
 /* Why there is no game to go on with, or why one has ended */
@@ -547,6 +577,22 @@
   .night {
     transition: none;
   }
+}
+
+/* Over the black at the end of the first day, on one line where that fits */
+.ending-title {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.32em;
+  place-content: center;
+  color: var(--paper);
+  font-family: Alegreya, "Iowan Old Style", Palatino, Georgia, serif;
+  font-size: max(7.5vw, 3rem);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.1;
 }
 
 /* Dim, as the skip button is */

@@ -327,6 +327,8 @@ export type GuestRoomPlan = Readonly<{
   /** Who is asleep in its bed as a game starts: up to 2 people. */
   sleepers?: readonly Sleeper[]
   mouse?: MousePlan
+  /** The day on which it is kept for somebody, from 0: see reserved.ts. */
+  reservedOn?: number
 }>
 
 export type InnPlan = Readonly<{
@@ -397,6 +399,7 @@ export type GuestRoom = Readonly<{
   bathroom?: string
   sleepers?: readonly Sleeper[]
   mouse?: MousePlan
+  reservedOn?: number
 }>
 
 export type World = Readonly<{
@@ -940,6 +943,7 @@ export const buildWorld = (plan: InnPlan, config = CONFIG): World => {
       ...(room.bathroom !== undefined && { bathroom: room.bathroom }),
       ...(room.sleepers && { sleepers: room.sleepers }),
       ...(room.mouse && { mouse: room.mouse }),
+      ...(room.reservedOn !== undefined && { reservedOn: room.reservedOn }),
     })),
   }
 }
