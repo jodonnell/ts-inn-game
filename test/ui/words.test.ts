@@ -433,6 +433,8 @@ it("has a guest call for a coffee, and thank who brings it", () => {
       words.tap({ kind: "leaveCoffee" }),
       words.tap({ kind: "pickUp", thing: "cup" }),
       words.tap({ kind: "putDown", thing: "cup" }),
+      words.tap({ kind: "pickUp", thing: "emptyCup" }),
+      words.tap({ kind: "putDown", thing: "emptyCup" }),
     ]
   })
   expect(said).toEqual([
@@ -444,6 +446,7 @@ it("has a guest call for a coffee, and thank who brings it", () => {
       ...["Pour a cup of coffee", "Put the cup back"],
       ...["Hand over the coffee", "Leave the coffee by the bed"],
       ...["Pick up the cup of coffee", "Put down the cup of coffee"],
+      ...["Pick up the empty cup", "Put down the empty cup"],
     ],
     [
       "Hola, llamo de la habitación 4. ¿Me podría subir un café?",
@@ -453,6 +456,7 @@ it("has a guest call for a coffee, and thank who brings it", () => {
       ...["Servir una taza de café", "Devolver la taza"],
       ...["Entregar el café", "Dejar el café junto a la cama"],
       ...["Recoger la taza de café", "Dejar la taza de café"],
+      ...["Recoger la taza vacía", "Dejar la taza vacía"],
     ],
   ])
 })

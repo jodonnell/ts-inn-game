@@ -598,7 +598,8 @@ export type GameState = Readonly<{
    */
   towels: Readonly<Record<string, Loose>>
   /**
-   * Every cup of coffee that a player has poured for a guest, by its id: see cups.ts.
+   * Every cup of coffee that a player has poured for a guest, and every empty one that
+   * a guest has left in the lobby, by its id: see cups.ts.
    * There are none at first.
    */
   cups: Readonly<Record<string, Loose>>

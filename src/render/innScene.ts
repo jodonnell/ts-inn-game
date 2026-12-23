@@ -12,6 +12,7 @@ import {
 } from "three"
 import { clockAt, minuteOfDayAt, playStepAt } from "@/src/sim/clock"
 import { isAsleep, spotInBed, wayToDesk } from "@/src/sim/beds"
+import { isUsedCup } from "@/src/sim/cups"
 import { isFireLow } from "@/src/sim/fire"
 import { CONFIG } from "@/src/sim/config"
 import { isDripping } from "@/src/sim/leaks"
@@ -315,6 +316,7 @@ export const createInnScene = (
   const laptopShapes = openLaptop()
   const shutShape = shutLaptop()
   const cupShape = cupInHand()
+  const emptyShape = cupInHand(true)
   /** A laptop with its screen on. */
   const makeLaptop = (name: string, own = material) => {
     const laptop = meshOf(laptopShapes.laptop, name, own)
@@ -644,6 +646,7 @@ export const createInnScene = (
   const closetTowels = new Map<string, Mesh>()
   /** And for the cups of coffee that players bring up. */
   const pouredCups = new Map<string, Mesh>()
+  const usedCups = new Map<string, Mesh>()
 
   /**
    * Shows one thing or bag where it is. On a floor, by its room's light,
@@ -736,14 +739,25 @@ export const createInnScene = (
       shape: towelShape,
       size: config.towel.size,
     }
+    const cupsThat = (isUsed: boolean) =>
+      Object.fromEntries(
+        Object.entries(state.cups).filter(([id]) => isUsedCup(id) === isUsed),
+      )
     const allCups = {
-      loose: state.cups,
+      loose: cupsThat(false),
       meshes: pouredCups,
       shape: cupShape,
       size: config.coffee.cupSize,
       fromHand: CUP_FROM_HAND,
     }
-    for (const all of [allBags, allTowels, allCups]) showLoose(all, maps, own)
+    const allUsed = {
+      ...allCups,
+      loose: cupsThat(true),
+      meshes: usedCups,
+      shape: emptyShape,
+    }
+    for (const all of [allBags, allTowels, allCups, allUsed])
+      showLoose(all, maps, own)
   }
 
   const clocks = Object.entries(world.rooms).flatMap(([map, room]) =>

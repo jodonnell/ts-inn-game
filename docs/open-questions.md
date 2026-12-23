@@ -782,3 +782,7 @@ The plan is `list4.md`.
   never goes out, and wood needn't be fetched. Default: so.
 - (3.1) SAVE_VERSION 50 and VERSION 62. The longest code of 30 games is 1792 characters of a goal of 1800, though a save no
   longer writes empty bins, work not begun, or that what has a room lies on its floor. Default: so.
+- (3.2) The empty cup stands on the floor beside the seat, not on a table. Guests don't mind it. One more isn't left at a seat
+  whose last cup is still about. Default: so.
+- (3.2) SAVE_VERSION 51 and VERSION 63. A game in which cups are left at every seat, and nothing else is ever cleaned either,
+  may have a code a bit longer than the goal of 1800. Default: so.

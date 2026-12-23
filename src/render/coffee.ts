@@ -101,7 +101,7 @@ const cupboard = ({ x: left, z: north, width, depth }: Area) => {
 }
 
 /** One of its cups for a hand to hold, full, from the middle of its underside. */
-export const cupInHand = (): BufferGeometry =>
+export const cupInHand = (isEmpty = false): BufferGeometry =>
   join([
     glazed(
       spindle(
@@ -123,7 +123,7 @@ export const cupInHand = (): BufferGeometry =>
           [0.047, 0.075],
           [0, 0.075],
         ],
-        ...([COFFEE, 14] as const),
+        ...([isEmpty ? CHINA : COFFEE, 14] as const),
       ),
     ),
   ])

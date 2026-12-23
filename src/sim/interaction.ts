@@ -114,8 +114,9 @@ const tapTarget = (
     held === undefined || isTowel
       ? shelvesIn(world, state, room, player, config)
       : []
+  const isAnyCup = held !== undefined && Object.hasOwn(state.cups, held)
   const machine =
-    held === undefined || isCup
+    held === undefined || isAnyCup
       ? machineIn(world, state, room, player.id, config)
       : []
   const there = nearestInReach(

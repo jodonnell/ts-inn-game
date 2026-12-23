@@ -50,7 +50,7 @@ import {
   type Outcome,
   type TalkTap,
 } from "./talking"
-import { tapCup, type CupTap } from "./cups"
+import { tapCup, withCupsLeft, type CupTap } from "./cups"
 import { stepToilets } from "./toilets"
 import { tapTowel, type TowelTap } from "./towels"
 import { stepWishes } from "./wishes"
@@ -339,6 +339,12 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
     ...jobs,
     ...{ leaks: leaking.leaks, fixtures: left.fixtures, keys, payments },
     ...guests,
+    cups: withCupsLeft(
+      world,
+      state.guests,
+      { ...settled, guests: out },
+      config,
+    ),
     fire: stepFire(state, worked, minutes, config),
     random,
     step: state.step + 1,

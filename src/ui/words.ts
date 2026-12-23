@@ -582,6 +582,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       bag: "Pick up the bag",
       towel: "Pick up the towel",
       cup: "Pick up the cup of coffee",
+      emptyCup: "Pick up the empty cup",
     },
     putDown: {
       towels: "Put down the towels",
@@ -591,6 +592,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       bag: "Put down the bag",
       towel: "Put down the towel",
       cup: "Put down the cup of coffee",
+      emptyCup: "Put down the empty cup",
     },
     putBack: { pillow: "Put the pillow back" },
     throwAway: {
@@ -1107,6 +1109,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       bag: "Recoger la bolsa",
       towel: "Recoger la toalla",
       cup: "Recoger la taza de café",
+      emptyCup: "Recoger la taza vacía",
     },
     putDown: {
       towels: "Dejar las toallas",
@@ -1116,6 +1119,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       bag: "Dejar la bolsa",
       towel: "Dejar la toalla",
       cup: "Dejar la taza de café",
+      emptyCup: "Dejar la taza vacía",
     },
     putBack: { pillow: "Devolver la almohada a la cama" },
     throwAway: {

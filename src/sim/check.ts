@@ -65,7 +65,7 @@ import {
   type Reason,
   type Stay,
 } from "./stays"
-import { cupIdsOf } from "./cups"
+import { cupIdsOf, usedCupIdOf } from "./cups"
 import { towelIdsOf } from "./towels"
 import { isLate } from "./wishes"
 import {
@@ -775,6 +775,10 @@ export const stateOf = (
 
   const { step, playFrom, players, keys, mud, guests, litter: things } = data
   const { bags, towels, cups } = data
+  const cupIds = [
+    ...cupIdsOf(config),
+    ...world.seats.map(({ id }) => usedCupIdOf(id)),
+  ]
   const binRooms = Object.keys(world.rooms).filter(
     (room) => world.rooms[room].bin,
   )
@@ -887,7 +891,7 @@ export const stateOf = (
     new Set(talkedTo).size === talkedTo.length &&
     Object.keys(bags).every(isBagIdOf) &&
     Object.keys(towels).every((id) => towelIdsOf(config).includes(id)) &&
-    Object.keys(cups).every((id) => cupIdsOf(config).includes(id)) &&
+    Object.keys(cups).every((id) => cupIds.includes(id)) &&
     // Each carries one thing at a time.
     carriers.every((id) => ids.player.has(id)) &&
     new Set(carriers).size === carriers.length &&

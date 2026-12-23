@@ -1,6 +1,7 @@
 import { minutesAt, playStepAt } from "./clock"
 import { withCupTaken } from "./coffee"
 import type { Config } from "./config"
+import { seatWith } from "./seats"
 import type { GameState } from "./state"
 import { bringTo, withWishGranted } from "./wishes"
 import type { Fixture, Place, World } from "./world"
@@ -10,6 +11,9 @@ import type { Fixture, Place, World } from "./world"
  * the lobby, which takes one of those in it, and brings it up to whoever asked. Like
  * towels, cups are kept while they are in hand or lie about, `mostOut` at most. One
  * that goes to a guest or back to the machine is gone.
+ *
+ * Who had a coffee in the lobby leaves their empty cup beside their seat, one for each
+ * seat at most. A player clears it away to the machine. It can wait: nobody minds it.
  */
 
 type Cups = GameState["cups"]
@@ -18,16 +22,50 @@ type Cups = GameState["cups"]
 export const cupIdsOf = ({ coffee }: Config): readonly string[] =>
   Array.from({ length: coffee.mostOut }, (_, i) => `cup-${i + 1}`)
 
-/** The id of the cup that a player has in hand, if any. */
+const USED = "used-"
+/** The id of the empty cup that who sat in a seat leaves. */
+export const usedCupIdOf = (seat: string) => `${USED}${seat}`
+export const isUsedCup = (id: string): boolean => id.startsWith(USED)
+
+/** The id of the cup that a player has in hand, full or empty, if any. */
 const cupOf = (cups: Cups, playerId: string): string | undefined =>
   Object.entries(cups).find(
     ([, at]) => at.kind === "carried" && at.by === playerId,
   )?.[0]
 
+/** Whether a player has a cup of coffee in hand to bring somebody. */
 export const hasCup = (
   { cups }: Pick<GameState, "cups">,
   playerId: string,
-): boolean => cupOf(cups, playerId) !== undefined
+): boolean => {
+  const id = cupOf(cups, playerId)
+  return id !== undefined && !isUsedCup(id)
+}
+
+/** The cups after a step, with those of guests who have drunk up in their seats. */
+export const withCupsLeft = (
+  world: World,
+  before: GameState["guests"],
+  { cups, guests }: Pick<GameState, "cups" | "guests">,
+  { coffee: { cupSize } }: Config,
+): Cups =>
+  before.reduce((all, { id, plan, cup, seat: seatId }) => {
+    const seat = seatWith(world, seatId)
+    const after = guests.find((guest) => guest.id === id)
+    if (plan !== "sit" || cup === undefined || !seat) return all
+    const used = usedCupIdOf(seat.id)
+    if (!after || after.cup !== undefined || Object.hasOwn(all, used))
+      return all
+    const { x, y } = seat.beside
+    return {
+      ...all,
+      [used]: {
+        kind: "floor",
+        x: x - cupSize.width / 2,
+        y: y - cupSize.height / 2,
+      },
+    }
+  }, cups)
 
 const nextCup = (cups: Cups, config: Config): string | undefined =>
   cupIdsOf(config).find((id) => !Object.hasOwn(cups, id))
@@ -56,7 +94,7 @@ export const machineIn = (
     ({ id }) => id === world.coffee?.machine,
   )
   if (!machine) return []
-  if (hasCup({ cups }, playerId))
+  if (cupOf(cups, playerId) !== undefined)
     return [{ ...machine, tap: { kind: "returnCup" } }]
   const canPour =
     fixtures[machine.id].done &&

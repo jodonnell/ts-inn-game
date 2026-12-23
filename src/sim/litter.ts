@@ -1,4 +1,5 @@
 import { CONFIG, type Config } from "./config"
+import { isUsedCup } from "./cups"
 import { isInReach, isWithin } from "./reach"
 import type { GameState, Loose, Player, Whereabouts } from "./state"
 import {
@@ -20,9 +21,10 @@ import {
 
 /**
  * What is carried: everything that lay on a floor at first, `towels` of a room
- * among it, bags, the `towel` that is from the closet, and a `cup` of coffee.
+ * among it, bags, the `towel` that is from the closet, a `cup` of coffee,
+ * and an `emptyCup`.
  */
-export type Carried = Litter["kind"] | "bag" | "towel" | "cup"
+export type Carried = Litter["kind"] | "bag" | "towel" | "cup" | "emptyCup"
 
 /** Something lying on a floor now, whatever it is. */
 export type Lying = Rect & Readonly<{ id: string; kind: Carried }>
@@ -90,6 +92,8 @@ const isTowel = ({ towels }: Pick<GameState, "towels">, id: string) =>
 const isCup = ({ cups }: Pick<GameState, "cups">, id: string) =>
   Object.hasOwn(cups, id)
 
+const cupKindOf = (id: string) => (isUsedCup(id) ? "emptyCup" : "cup")
+
 /** Something that lay on a floor at first, and the room it belongs to. */
 type Belonging = Readonly<{ thing: Litter; room: string }>
 
@@ -133,18 +137,28 @@ export const litterIn = (
     return at.kind === "floor" ? [{ ...thing, x: at.x, y: at.y }] : []
   })
   const lyingOf = (
-    kind: "bag" | "towel" | "cup",
+    kind: "bag" | "towel" | ((id: string) => "cup" | "emptyCup"),
     all: Readonly<Record<string, Loose>>,
     size: Readonly<{ width: number; height: number }>,
   ) =>
     Object.entries(all).flatMap(([id, at]): Lying[] =>
-      at.kind === "floor" ? [{ id, kind, x: at.x, y: at.y, ...size }] : [],
+      at.kind === "floor"
+        ? [
+            {
+              id,
+              kind: typeof kind === "string" ? kind : kind(id),
+              x: at.x,
+              y: at.y,
+              ...size,
+            },
+          ]
+        : [],
     )
   return [
     ...things,
     ...lyingOf("bag", bags, bagSize),
     ...lyingOf("towel", towels, towel.size),
-    ...lyingOf("cup", cups, coffee.cupSize),
+    ...lyingOf(cupKindOf, cups, coffee.cupSize),
   ].filter((lying) => roomAt(world, middleOf(lying)) === room)
 }
 
@@ -182,7 +196,7 @@ export const kindOf = (
   id: string,
 ): Carried => {
   if (isBag(things, id)) return "bag"
-  if (isCup(things, id)) return "cup"
+  if (isCup(things, id)) return cupKindOf(id)
   return isTowel(things, id) ? "towel" : thingOf(world, id).thing.kind
 }
 
