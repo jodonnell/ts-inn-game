@@ -46,13 +46,16 @@ class FakeNode {
 /** A note that was put in line, and when it is stopped early, if it is. */
 export class FakeSource extends FakeNode {
   when = Infinity
+  /** From where in its file. */
+  offset = 0
   stopsAt = Infinity
   onended: (() => void) | null = null
   constructor(private readonly context: FakeAudio) {
     super()
   }
-  start(when: number) {
+  start(when: number, offset = 0) {
     this.when = when
+    this.offset = offset
     this.context.started.push(this)
   }
   stop(when = this.context.currentTime) {

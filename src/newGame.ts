@@ -4,7 +4,6 @@ import { createPeerTransport } from "./net/peers"
 import { createWindowTransport } from "./net/windows"
 import { createGameView } from "./render/gameView"
 import type { DoorCards } from "./render/innScene"
-import { createConductor } from "./session/conductor"
 import { createControls, type Controls } from "./session/controls"
 import { createGate, type Gate } from "./session/gate"
 import { createGamepad } from "./session/gamepad"
@@ -16,6 +15,7 @@ import type { FriendNews } from "./session/room"
 import { PLAYERS, startSeat, type Seat } from "./session/seat"
 import { createEars } from "./session/sounds"
 import { createZoom } from "./session/zoom"
+import { frenzyOf } from "./sim/frenzy"
 import { innWorld } from "./sim/rooms"
 import type { GameState } from "./sim/state"
 import { mountUi } from "./ui"
@@ -111,8 +111,7 @@ const showGame = (
   const music = context && createMusic({ context })
   if (music) {
     music.setVolume(MUSIC_VOLUMES[memory.music()])
-    const { follow } = music
-    game.watch(createConductor({ world: innWorld, playerId, follow }))
+    game.watch((state) => music.follow(frenzyOf(innWorld, state)))
   }
   /** For a game that stands still. Its next state has the rain and the phone back. */
   const quiet = () => {

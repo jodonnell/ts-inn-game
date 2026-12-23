@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { createMusic, preloadMusic, type Music } from "@/src/ui/music"
-import { speedAt, type Score } from "@/src/ui/score"
+import { speedAt, type Note, type Score } from "@/src/ui/score"
 import { FakeAudio, loudnessAt } from "./fakeAudio"
 
 describe("createMusic", () => {
@@ -81,6 +81,7 @@ describe("createMusic", () => {
     const metronome: Score = {
       ...{ bpm: 100, steps: 16, sounds: [["low", 0, 0.1, 0]] },
       parts: [{ name: "beat", from: -1, to: 0, notes: beats }],
+      entrance: { steps: 8, notes: [] },
     }
     for (const frenzy of [0, 0.5, 1]) {
       music.dispose()
@@ -94,6 +95,112 @@ describe("createMusic", () => {
         expect(time - times[i]).toBeCloseTo(60 / speedAt(frenzy))
       })
     }
+  })
+
+  describe("as it changes", () => {
+    /** By where each begins in the file */
+    const [TUNE, BEAT, BAND, ROLL, CRASH] = [0, 1, 2, 3, 4]
+    const everyBeat = Array.from({ length: 16 }, (_, i) => 4 * i)
+    const noteAt = (step: number, sound: number): Note => [
+      ...([step, sound, 1, 0.1] as const),
+      ...([0, 0] as const),
+    ]
+    /** The tune begins every four bars. The band has a part in what is frantic. */
+    const small: Score = {
+      ...{ bpm: 100, steps: 64 },
+      sounds: [TUNE, BEAT, BAND, ROLL, CRASH].map((at) => ["low", at, 0.1, 0]),
+      parts: [
+        { name: "tune", from: -1, to: 0, notes: [noteAt(0, TUNE)] },
+        {
+          ...{ name: "beat", from: -1, to: 0 },
+          notes: everyBeat.map((step) => noteAt(step, BEAT)),
+        },
+        {
+          ...{ name: "band", from: 0.04, to: 0.08 },
+          notes: everyBeat.map((step) => noteAt(step, BAND)),
+        },
+      ],
+      entrance: {
+        steps: 8,
+        notes: [0, 2, 4, 6]
+          .map((step) => noteAt(step, ROLL))
+          .concat([noteAt(8, CRASH)]),
+      },
+    }
+    const timesOf = (sound: number, after = 0) =>
+      audio.started
+        .filter(({ offset, when }) => offset === sound && when > after)
+        .map(({ when }) => when)
+    /** So far in, in the middle of a bar */
+    const begin = async (frenzy: number) => {
+      music.dispose()
+      music = open(undefined, small)
+      music.follow(frenzy)
+      await pass(3.7)
+      return audio.currentTime
+    }
+
+    it("brings a part in with the first beat of a bar", async () => {
+      await begin(0)
+      expect(timesOf(BAND)).toEqual([])
+      music.follow(0.1)
+      await pass(5)
+      const beats = timesOf(BEAT)
+      const first = beats.indexOf(timesOf(BAND)[0])
+      expect(first).toBeGreaterThan(0)
+      expect(first % 4).toBe(0)
+      expect(timesOf(ROLL)).toEqual([])
+    })
+
+    it("stops for a roll at a jump, within a beat or so, and then all begin the tune anew", async () => {
+      const now = await begin(0)
+      music.follow(0.6)
+      await pass(6)
+      const roll = timesOf(ROLL)
+      expect(roll).toHaveLength(4)
+      expect(roll[0] - now).toBeLessThan(1.2)
+      const [crash, ...more] = timesOf(CRASH)
+      expect(more).toEqual([])
+      expect(crash).toBeGreaterThan(roll[3])
+      // Nothing else is heard in the roll.
+      for (const sound of [TUNE, BEAT, BAND]) {
+        const next = timesOf(sound, roll[0] - 0.01)[0]
+        expect(next).toBeCloseTo(crash)
+      }
+    })
+
+    it("gets faster in the roll, and goes on at the speed it leads to", async () => {
+      await begin(0)
+      music.follow(0.6)
+      await pass(8)
+      const roll = [...timesOf(ROLL), timesOf(CRASH)[0]]
+      const gaps = roll.slice(1).map((time, i) => time - roll[i])
+      expect(gaps.at(-1)).toBeLessThan(gaps[0])
+      const [one, other] = timesOf(BEAT, roll.at(-1)! - 0.01)
+      expect(other - one).toBeCloseTo(60 / speedAt(0.6))
+    })
+
+    it("needs no roll to calm down, which takes some bars", async () => {
+      const now = await begin(0.6)
+      music.follow(0)
+      await pass(5)
+      expect(timesOf(BAND, now + 4).length).toBeGreaterThan(0)
+      await pass(60)
+      expect(timesOf(BAND, audio.currentTime - 5)).toEqual([])
+      expect(timesOf(ROLL)).toEqual([])
+    })
+
+    it("forgets a roll it was silenced in", async () => {
+      await begin(0)
+      music.follow(0.6)
+      await pass(0.9)
+      music.pause()
+      await pass(1)
+      const resumed = audio.currentTime
+      music.follow(0.6)
+      await pass(4)
+      expect(timesOf(BAND, resumed).length).toBeGreaterThan(0)
+    })
   })
 
   it("starts as frantic as it is, as in a game that is gone on with", async () => {
@@ -143,18 +250,6 @@ describe("createMusic", () => {
     expect(await notesFor(2)).toBe(0)
     setHidden(false)
     expect(await notesFor(2)).toBeGreaterThan(0)
-  })
-
-  it("is quieter while the player talks", async () => {
-    music.follow(0)
-    await pass(2)
-    const loudness = () => loudnessAt(audio.started.at(-1)!, audio.destination)
-    const before = loudness()
-    music.follow(0, true)
-    expect(loudness()).toBeLessThan(0.8 * before)
-    expect(loudness()).toBeGreaterThan(0)
-    music.follow(0, false)
-    expect(loudness()).toBeCloseTo(before)
   })
 
   it("is as loud as it is set to, and does nothing when it is off", async () => {

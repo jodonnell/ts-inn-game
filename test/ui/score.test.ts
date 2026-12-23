@@ -1,10 +1,15 @@
 import { expect, it } from "vitest"
-import { drift, fullnessOf, notesIn, SCORE, speedAt } from "@/src/ui/score"
+import {
+  fullnessOf,
+  levelAfterBar,
+  notesIn,
+  SCORE,
+  speedAt,
+} from "@/src/ui/score"
 
 const partOf = (name: string) => SCORE.parts.find((part) => part.name === name)!
 /** From calm to as frantic as it gets. */
 const LEVELS = Array.from({ length: 21 }, (_, i) => i / 20)
-const SECOND = 1
 
 it("has only sounds that there are", () => {
   for (const { notes } of SCORE.parts) {
@@ -67,11 +72,22 @@ it("gets faster all the way", () => {
   })
 })
 
-it("jumps up quickly, and calms down slowly, without going past", () => {
-  const up = drift(0.1, 0.35, SECOND) - 0.1
-  const down = 0.35 - drift(0.35, 0.1, SECOND)
+it("goes up by a little each bar, and comes down more slowly, without going past", () => {
+  const up = levelAfterBar(0.1, 0.9) - 0.1
+  const down = 0.9 - levelAfterBar(0.9, 0.1)
   expect(down).toBeGreaterThan(0)
-  expect(up).toBeGreaterThan(2 * down)
-  expect(drift(0.1, 0.35, 60 * SECOND)).toBe(0.35)
-  expect(drift(0.35, 0.1, 60 * SECOND)).toBe(0.1)
+  expect(up).toBeGreaterThan(down)
+  for (const [from, to] of [
+    [0.1, 0.12],
+    [0.12, 0.1],
+  ])
+    expect(levelAfterBar(from, to)).toBe(to)
+})
+
+it("has a roll for the band to come in after, and a crash as it does", () => {
+  const { steps, notes } = SCORE.entrance
+  expect(notes.some(([step]) => step < 1)).toBe(true)
+  const atLast = notes.filter(([step]) => step >= steps)
+  expect(atLast.length).toBeGreaterThan(0)
+  for (const [step] of atLast) expect(step).toBe(steps)
 })

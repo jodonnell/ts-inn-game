@@ -8,7 +8,7 @@
  * they are played. So src/ui/music.ts can play it at any speed and as full as it likes:
  *
  * - assets/music/low.wav and high.wav: the notes, those with nothing high at half the rate
- * - assets/music/score.json: see `Score` in src/ui/music.ts
+ * - assets/music/score.json: see `Score` in src/ui/score.ts
  */
 /* global console */
 import { writeFileSync } from "node:fs"
@@ -317,6 +317,27 @@ function madness(o, ch) {
   for (let k = 0; k < 8; k++) snare(o + 56 + k, 0.2 + k * 0.06)
 }
 
+/**
+ * At a sudden jump all stop for a roll of two beats, and then the band comes in at once.
+ * Each is as loud as in the part it is named by.
+ */
+const ENTRANCE_STEPS = 8
+const ENTRANCE = {
+  snare() {
+    for (let s = 0; s < ENTRANCE_STEPS; s++) snare(s, 0.35 + s * 0.13)
+    snare(ENTRANCE_STEPS, 1.2)
+  },
+  kick() {
+    for (const s of [0, 4, 6, 7, ENTRANCE_STEPS]) kick(s)
+  },
+  brass() {
+    brass(ENTRANCE_STEPS, [52, 59, 64, 67, 71], 3, 1.5)
+  },
+  madness() {
+    put(ENTRANCE_STEPS, 1.5, 0.3, 0, 0.3, (t) => rnd() * Math.exp(-t / 0.4))
+  },
+}
+
 /** How loud something is to an ear: ITU-R BS.1770 */
 const loudness = (samples) => {
   let [a1, a2, b1, b2, sum] = [0, 0, 0, 0, 0]
@@ -373,9 +394,21 @@ for (const name of names) {
   notesOf[name] = []
   PARTS[name].play()
 }
+const playedIn = (name) => `entrance ${name}`
+for (const [name, play] of Object.entries(ENTRANCE)) {
+  playing = playedIn(name)
+  notesOf[playing] = []
+  play()
+}
 const swung = (s) => s + (Math.floor(s) % 2 ? SWING : 0)
 const scored = names.map((name) =>
   notesOf[name].map((note) => ({ ...note, sound: soundOf(note) })),
+)
+const rolled = Object.fromEntries(
+  Object.keys(ENTRANCE).map((name) => [
+    name,
+    notesOf[playedIn(name)].map((note) => ({ ...note, sound: soundOf(note) })),
+  ]),
 )
 const mix = new Float64Array(N)
 let total = 0
@@ -427,7 +460,20 @@ const folder = new URL("../assets/music/", import.meta.url)
 for (const [name, { rate, x }] of Object.entries(files))
   writeMono(new URL(`${name}.wav`, folder), x, rate)
 
+const entrance = Object.keys(ENTRANCE).flatMap((name) =>
+  rolled[name].map((note) => ({ ...note, trim: trims[names.indexOf(name)] })),
+)
+
 const round = (value, digits) => Number(value.toFixed(digits))
+/** In the order they come in, as `Note` in src/ui/score.ts */
+const written = (notes, at = swung) =>
+  notes
+    .map(({ step, secs, gain, pan, send, sound, trim }) => [
+      ...[round(at(step), 3), sound],
+      round((gain * trim * kept[sound].most * 0.95) / peak, 5),
+      ...[round(secs, 3), pan && round(pan, 2), send],
+    ])
+    .sort(([one], [other]) => one - other)
 const score = {
   ...{ bpm: BPM, steps: FORM.length * P },
   sounds: kept.map(({ file, start, seconds, held }) => [
@@ -435,13 +481,9 @@ const score = {
   ]),
   parts: names.map((name, part) => ({
     ...{ name, from: PARTS[name].from, to: PARTS[name].to },
-    notes: scored[part]
-      .map(({ step, secs, gain, pan, send, sound }) => [
-        ...[round(swung(step), 3), sound],
-        round((gain * trims[part] * kept[sound].most * 0.95) / peak, 5),
-        ...[round(secs, 3), pan && round(pan, 2), send],
-      ])
-      .sort(([one], [other]) => one - other),
+    notes: written(
+      scored[part].map((note) => ({ ...note, trim: trims[part] })),
+    ),
   })),
 }
 const lines = (rows) => rows.map((row) => JSON.stringify(row)).join(",\n")
@@ -452,6 +494,8 @@ writeFileSync(
       ({ notes, ...part }) =>
         `${JSON.stringify(part).slice(0, -1)},"notes":[\n${lines(notes)}\n]}`,
     )
-    .join(",\n")}\n]}\n`,
+    .join(
+      ",\n",
+    )}\n],"entrance":{"steps":${ENTRANCE_STEPS},"notes":[\n${lines(written(entrance, (s) => s))}\n]}}\n`,
 )
 console.log({ sounds: sounds.length, notes: scored.flat().length })

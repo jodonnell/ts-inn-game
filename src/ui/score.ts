@@ -38,6 +38,11 @@ export type Score = Readonly<{
   steps: number
   sounds: readonly NoteSound[]
   parts: readonly Part[]
+  /**
+   * What is played alone at a sudden jump, for so many steps. What comes right at the
+   * end of them is played as the whole band comes in.
+   */
+  entrance: Readonly<{ steps: number; notes: readonly Note[] }>
 }>
 
 export const SCORE = scored as unknown as Score
@@ -56,13 +61,11 @@ export const fullnessOf = (
   return share * share * (3 - 2 * share)
 }
 
-/** By how much it can change in a second: a scream is sudden, and calm comes slowly. */
-const RISES = 0.2
-const FALLS = 0.03
-export const drift = (now: number, goal: number, seconds: number): number =>
-  goal > now
-    ? Math.min(goal, now + RISES * seconds)
-    : Math.max(goal, now - FALLS * seconds)
+/** By how much it can change from one bar to the next: calm comes slowly. */
+const RISES = 0.1
+const FALLS = 0.04
+export const levelAfterBar = (level: number, goal: number): number =>
+  goal > level ? Math.min(goal, level + RISES) : Math.max(goal, level - FALLS)
 
 /** The first of the notes that comes at a step or later. */
 const firstFrom = (notes: readonly Note[], step: number): number => {
