@@ -238,8 +238,8 @@ type Language = Readonly<{
   checkingOut: string
   newAtDesk: string
   checkedOut: string
-  /** The same in the report on the day, with the stars drawn beside it. */
-  paid: string
+  /** Whose stay it was, in the report on the day. */
+  roomNumber: string
   notMadeUp: string
   masterNotMadeUp: string
   binLeft: string
@@ -576,7 +576,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       "The guest in Room {{room}} is at the front desk, to check out",
     newAtDesk: "A new guest is at the front desk",
     checkedOut: "Room {{room}} checked out: {{amount}}, {{stars}} of 5 stars",
-    paid: "Room {{room}}: {{amount}}",
+    roomNumber: "Room {{room}}",
     notMadeUp: "Room {{room}} isn't made up. It pays {{price}}.",
     masterNotMadeUp: "The master bedroom isn't made up. It pays {{price}}.",
     binLeft: "Room {{room}}'s bin wasn't emptied.",
@@ -1140,7 +1140,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     newAtDesk: "Hay un huésped nuevo en recepción",
     checkedOut:
       "Habitación {{room}}, cuenta pagada: {{amount}}, {{stars}} de 5 estrellas",
-    paid: "Habitación {{room}}: {{amount}}",
+    roomNumber: "Habitación {{room}}",
     notMadeUp:
       "La habitación {{room}} está sin hacer. Por ella se pagan {{price}}.",
     masterNotMadeUp:
@@ -1453,6 +1453,7 @@ export const createWords = (locale: Locale) => {
   }
   const weekday = (clock: Pick<Clock, "weekday">) =>
     i18n.t(`weekday.${clock.weekday}`)
+  const money = (amount: number) => `$${amount.toLocaleString(locale)}`
   const dayOfSeason = ({ season, day }: Pick<Clock, "season" | "day">) =>
     i18n.t("dayOfSeason", { season: i18n.t(`season.${season}`), day })
   return {
@@ -1467,9 +1468,11 @@ export const createWords = (locale: Locale) => {
     checkingOut: (room: string) => i18n.t("checkingOut", { room }),
     newAtDesk: () => i18n.t("newAtDesk"),
     checkedOut: (about: CheckedOut) => i18n.t("checkedOut", about),
-    paid: (about: CheckedOut) => i18n.t("paid", about),
-    notMadeUp: ({ isMaster, ...about }: Undone) =>
-      i18n.t(isMaster ? "masterNotMadeUp" : "notMadeUp", about),
+    roomNumber: (room: string) => i18n.t("roomNumber", { room }),
+    notMadeUp: ({ isMaster, room, price }: Undone) =>
+      i18n.t(isMaster ? "masterNotMadeUp" : "notMadeUp", {
+        ...{ room, price: money(price) },
+      }),
     binLeft: ({ isMaster, room }: RoomName) =>
       i18n.t(isMaster ? "masterBinLeft" : "binLeft", { room }),
     tap: (hint: TapHint) => {
@@ -1491,7 +1494,7 @@ export const createWords = (locale: Locale) => {
     dayOfSeason,
     date: (clock: Omit<Clock, "night">) =>
       `${weekday(clock)}, ${dayOfSeason(clock)}`,
-    money: (amount: number) => `$${amount.toLocaleString(locale)}`,
+    money,
     /** Like 05:32, in every language. */
     time: ({ hour, minute }: Pick<Clock, "hour" | "minute">) =>
       `${twoDigits(hour)}:${twoDigits(minute)}`,

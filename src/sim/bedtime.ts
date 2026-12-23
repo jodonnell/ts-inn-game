@@ -1,3 +1,4 @@
+import { ceremonyOf, paidOn } from "./ceremony"
 import { dayOf, MINUTES_PER_DAY, minutesAt, playStepAt } from "./clock"
 import type { Config } from "./config"
 import type { Inputs, PlayerInput } from "./input"
@@ -62,16 +63,16 @@ export const bedtimeTapOf = (
  * their day open: see report.ts.
  */
 export const goToBed = (
-  state: Pick<GameState, "step" | "playFrom">,
+  state: Pick<GameState, "step" | "playFrom" | "payments">,
   player: Player,
   config: Config,
 ): Player => {
   const { workIn: _, tired: __, puffs: ___, ...rested } = player
   void [_, __, ___]
   const day = eveningOf(state, config)
-  return day === null
-    ? player
-    : { ...rested, inBed: day, reads: config.closeSteps }
+  if (day === null) return player
+  const { steps } = ceremonyOf(paidOn(state, day, config), config)
+  return { ...rested, inBed: day, reads: steps }
 }
 
 const getUp = ({ inBed: _, reads: __, ...player }: Player): Player => {

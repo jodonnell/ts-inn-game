@@ -1,3 +1,4 @@
+import { longestCeremony } from "@/src/sim/ceremony"
 import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/sim/check"
 import { MINUTES_PER_DAY, minutesAt, stepsIn } from "@/src/sim/clock"
@@ -784,7 +785,10 @@ describe("stateOf", () => {
   const talk = { guest: guest.id, line: "assigned" }
 
   it.each<[string, object]>([
-    ["that can't be closed for too long", { reads: 15 }],
+    [
+      "that can't be closed for too long",
+      { reads: longestCeremony(CONFIG) + 1 },
+    ],
     ["that could be closed long ago", { reads: -1 }],
     ["out of bed", { inBed: undefined }],
     ["in a conversation", { talk }],

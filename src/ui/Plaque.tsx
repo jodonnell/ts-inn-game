@@ -1,3 +1,4 @@
+import { Coins, Gold, Metals, MIRRORED_ABOUT, sizeFor } from "./brass"
 import type { Hud } from "./hud"
 import type { Words } from "./words"
 
@@ -33,47 +34,6 @@ const LEAVES = [
 const BELL =
   "M665 815C640 815 638 840 636 858Q634 872 626 882H704Q696 872 694 858C692 840 690 815 665 815Z"
 
-/** An edge of round gold wire: dark, then gold, then where light falls on it. */
-const Gold = ({ d, width = 18 }: Readonly<{ d: string; width?: number }>) => (
-  <g fill="none" strokeLinecap="round" strokeLinejoin="round">
-    <path d={d} stroke="#3b220b" strokeWidth={width + 8} />
-    <path d={d} stroke="url(#plaque-gold)" strokeWidth={width} />
-    <path
-      d={d}
-      stroke="#ffe3a0"
-      strokeOpacity="0.75"
-      strokeWidth={width * 0.22}
-      transform={`translate(0 ${-width * 0.2})`}
-    />
-  </g>
-)
-
-const Coins = ({
-  x,
-  y,
-  count,
-}: Readonly<{ x: number; y: number; count: number }>) =>
-  Array.from({ length: count }, (_, index) => {
-    const top = y - index * 27
-    return (
-      <g key={index} stroke="#5d380e" strokeWidth="4">
-        <path
-          d={`M${x - 48} ${top}v24a48 20 0 0 0 96 0v-24`}
-          fill="url(#plaque-coin)"
-        />
-        <ellipse cx={x} cy={top} rx="48" ry="20" fill="#f2c25a" />
-        <ellipse
-          cx={x}
-          cy={top}
-          rx="34"
-          ry="12"
-          fill="#dfa53c"
-          stroke="#b67a22"
-        />
-      </g>
-    )
-  })
-
 const Star = ({ x }: Readonly<{ x: number }>) => (
   <path
     d={`M${x} 403Q${x + 5} 425 ${x + 26} 430Q${x + 5} 435 ${x} 457Q${x - 5} 435 ${x - 26} 430Q${x - 5} 425 ${x} 403Z`}
@@ -81,43 +41,20 @@ const Star = ({ x }: Readonly<{ x: number }>) => (
   />
 )
 
-const mirrored = `matrix(-1 0 0 1 ${2 * MIDDLE} 0)`
+const mirrored = MIRRORED_ABOUT(MIDDLE)
 
 /** All of it that never changes. */
 const Frame = () => (
   <>
-    <defs>
-      <linearGradient id="plaque-gold" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stopColor="#efbd58" />
-        <stop offset="0.5" stopColor="#c98a2c" />
-        <stop offset="1" stopColor="#a4661b" />
-      </linearGradient>
-      <linearGradient id="plaque-coin">
-        <stop offset="0" stopColor="#c98a2c" />
-        <stop offset="0.35" stopColor="#f0be57" />
-        <stop offset="1" stopColor="#9a5f18" />
-      </linearGradient>
-      <radialGradient id="plaque-green">
-        <stop offset="0" stopColor="#1d4a35" />
-        <stop offset="1" stopColor="#0d2a1f" />
-      </radialGradient>
-      <radialGradient id="plaque-red">
-        <stop offset="0" stopColor="#85262c" />
-        <stop offset="1" stopColor="#5a151d" />
-      </radialGradient>
-      <radialGradient id="plaque-paper">
-        <stop offset="0.4" stopColor="#f8e6c6" />
-        <stop offset="1" stopColor="#e5c594" />
-      </radialGradient>
-    </defs>
+    <Metals />
     <g>
       <Gold d={FOOT} width={14} />
       <g transform={mirrored}>
         <Gold d={FOOT} width={14} />
       </g>
     </g>
-    <path d={CREST} fill="url(#plaque-red)" />
-    <path d={PANEL} fill="url(#plaque-green)" />
+    <path d={CREST} fill="url(#brass-red)" />
+    <path d={PANEL} fill="url(#brass-green)" />
     <Gold d={PANEL} />
     <ellipse cx={MIDDLE} cy="228" rx="112" ry="40" fill="#6d1c23" />
     <Gold d={CREST_EDGE} />
@@ -141,7 +78,7 @@ const Frame = () => (
         </g>
       ))}
     </g>
-    <path d={TIME_PLATE} fill="url(#plaque-paper)" />
+    <path d={TIME_PLATE} fill="url(#brass-paper)" />
     <Gold d={TIME_PLATE} width={12} />
     <Star x={229} />
     <Star x={671} />
@@ -151,7 +88,7 @@ const Frame = () => (
     />
     <path
       d="M762 306L790 296L830 302L880 295L930 302L985 295L1040 302L1100 295L1140 303L1172 298V508L1150 522H784L762 508Z"
-      fill="url(#plaque-paper)"
+      fill="url(#brass-paper)"
       stroke="#8a6238"
       strokeWidth="3"
     />
@@ -161,7 +98,7 @@ const Frame = () => (
     {["M176 612a22 22 0 1 0 -8 22", "M1154 612a22 22 0 1 1 8 22"].map((d) => (
       <Gold key={d} d={d} width={14} />
     ))}
-    <path d={MONEY_PANEL} fill="url(#plaque-green)" />
+    <path d={MONEY_PANEL} fill="url(#brass-green)" />
     <Gold d={MONEY_PANEL} />
     {[232, 1098].map((x) => (
       <circle
@@ -169,7 +106,7 @@ const Frame = () => (
         cx={x}
         cy="757"
         r="14"
-        fill="url(#plaque-gold)"
+        fill="url(#brass-gold)"
         stroke="#3b220b"
         strokeWidth="4"
       />
@@ -180,7 +117,7 @@ const Frame = () => (
       cx={MIDDLE}
       cy="860"
       r="80"
-      fill="url(#plaque-red)"
+      fill="url(#brass-red)"
       stroke="#3f0d13"
       strokeWidth="6"
     />
@@ -192,20 +129,13 @@ const Frame = () => (
       stroke="#9b3a40"
       strokeWidth="4"
     />
-    <g fill="url(#plaque-gold)" stroke="#4a2a0c" strokeWidth="3">
+    <g fill="url(#brass-gold)" stroke="#4a2a0c" strokeWidth="3">
       <circle cx={MIDDLE} cy="811" r="9" />
       <circle cx={MIDDLE} cy="896" r="10" />
       <path d={BELL} />
     </g>
   </>
 )
-
-/**
- * How large to write something for it to fit, as other words and languages are
- * longer: `letter` is how wide one is, for its size.
- */
-const sizeFor = (text: string, most: number, width: number, letter: number) =>
-  Math.min(most, width / (text.length * letter))
 
 /** The time, the date and the money, on a plaque like those of old hotels. */
 export const Plaque = ({

@@ -6,6 +6,7 @@ import {
   isRising as getsUp,
   wayToDesk,
 } from "./beds"
+import { longestCeremony } from "./ceremony"
 import { dayOf, MINUTES_PER_DAY, minutesAt, playStepAt, stepsIn } from "./clock"
 import { newGuestId } from "./arrivals"
 import { CONFIG, type Config, type TimeRange } from "./config"
@@ -402,7 +403,7 @@ export const stateOf = (
       }),
     ),
     lastKindWord: maybe(keyOf(KIND_WORDS)),
-    reads: maybe(whole(0, config.closeSteps)),
+    reads: maybe(whole(0, longestCeremony(config))),
     inBed: maybe(whole(0, MOST_DAYS)),
     skips: maybe(isTrue),
     away: maybe(isTrue),

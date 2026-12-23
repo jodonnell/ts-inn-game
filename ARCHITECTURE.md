@@ -166,7 +166,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   them, and the stars of their stay come from it. What moves it is one list there. Each payment keeps the stars
   and the reasons for them.
   From 8 PM on players can go to bed (`bedtime.ts`). That opens the report on their day (`report.ts`), which is worked
-  out from the state and never kept. Once everybody who is there is in bed and has closed it, each `tick` runs many
+  out from the state and never kept. It is revealed bit by bit (`ceremony.ts`): who pays, their stars, and then the
+  money. How far it is follows from `reads`, the steps until it can be closed, and a press skips to its end. Once everybody who is there is in bed and has closed it, each `tick` runs many
   steps of the night, by the same rules, until they get up at 6 AM.
 - **`GameState`** is everything that changes, for all rooms at once: players, guests, who is still to come, keys, mud, leaks, things
   on the floor, bins, bags, payments, which doors are open. It is plain JSON, so it can be sent, saved and compared.
@@ -232,6 +233,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   else the door towards it, more faintly. `whereTo.ts` in `src/sim/` says what, by the rules that a tap beside it goes by,
   and nothing of it is in the state. `goals.ts` draws it, from outlines that `outline.ts` works out at the start.
 - React shows the menus and what is over the inn. It only reads the state, and answers go back as input.
+- The plaque in the corner and the report on a day are brass signs drawn as SVG, from the same parts (`brass.tsx`). The
+  report's grows with its list and is as large as the window lets it be: all on it is measured in one unit, `--u`.
 - Every word is in `words.ts`, in both languages. The language is the browser's, or `?locale=es`.
 - Sounds are in `assets/sfx/`. All but the bell and the drip are made by `scripts/make-*.mjs`. The rain is one loop,
   as loud as the storm is strong, and louder in the street than inside, and so is the phone at the desk, for as long

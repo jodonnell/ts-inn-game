@@ -937,92 +937,200 @@
   margin-top: 0.8em;
 }
 
-/* On how the day went: in the middle, with the game still to be seen */
+/* On how the day went: a brass sign in the dark, under two lamps */
 .report {
   position: fixed;
   inset: 0;
   display: grid;
-  box-sizing: border-box;
-  padding: 0.75rem;
-  background: rgb(11 15 26 / 35%);
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 16% 30% at 36% 0, rgb(214 150 84 / 32%), #0000),
+    radial-gradient(ellipse 16% 30% at 64% 0, rgb(214 150 84 / 32%), #0000),
+    rgb(6 9 20 / 60%);
   user-select: none;
   place-items: center;
 }
 
-/* Only what it tells scrolls, where it doesn't fit: never the button away */
-.report .note {
-  display: flex;
-  flex-direction: column;
-  gap: 0.9em;
-  box-sizing: border-box;
-  width: min(24em, 100%);
-  max-height: calc(100vh - 1.5rem);
-  max-height: calc(100dvh - 1.5rem);
-  padding: 1.1em 1.4em 1.2em;
-  font-size: 1.1em;
+/* As large as the window lets it be. All on it is measured in --u: see Report.tsx */
+.brass-sign {
+  --u: min(
+    0.76px,
+    (100vw - 1.5rem) / var(--wide),
+    (100vh - 1.5rem) / var(--high)
+  );
+  --u: min(
+    0.76px,
+    (100vw - 1.5rem) / var(--wide),
+    (100dvh - 1.5rem) / var(--high)
+  );
+
+  position: relative;
+  width: calc(var(--u) * var(--wide));
+  height: calc(var(--u) * var(--high));
+  color: #2b1a12;
+  font-family: Alegreya, "Iowan Old Style", Palatino, Georgia, serif;
+  font-weight: 700;
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
 }
 
-.report h2 {
-  font-size: 1.5em;
-  font-weight: 600;
-  line-height: 1.15;
+.brass-sign > .sign {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0.6rem 1rem rgb(0 0 0 / 60%));
+}
+
+.sign .crest {
+  fill: url("#brass-gold");
+  paint-order: stroke;
+  stroke: #2a1606;
+  stroke-width: 5px;
+  text-anchor: middle;
+}
+
+.brass-sign h2 {
+  position: absolute;
+  top: calc(var(--u) * 106);
+  left: 0;
+  display: grid;
+  width: 100%;
+  height: calc(var(--u) * 116);
+  font-weight: 700;
+  place-items: center;
+}
+
+/* Raised letters, of ivory */
+.brass-sign h2,
+.takings,
+.brass-sign button {
+  color: #fbe3b8;
+  text-shadow:
+    0 calc(var(--u) * -1.5) 0 #fff6dc,
+    0 calc(var(--u) * 4) 0 #5d3510,
+    0 calc(var(--u) * 7) calc(var(--u) * 6) rgb(0 0 0 / 70%);
+}
+
+.brass-sign dl,
+.brass-sign dd {
+  margin: 0;
+}
+
+.takings {
+  position: absolute;
+  top: calc(var(--u) * 268);
+  left: calc(var(--u) * 285);
+  display: grid;
+  width: calc(var(--u) * 700);
+  height: calc(var(--u) * 196);
+  grid-template-rows: calc(var(--u) * 50) 1fr auto;
+  place-items: center;
+}
+
+.takings > dt {
+  display: flex;
+  gap: 0.5em;
+  align-items: center;
+  font-size: calc(var(--u) * 46);
+}
+
+/* A line on each side */
+.takings > dt::before,
+.takings > dt::after {
+  width: 1.6em;
+  height: max(1px, var(--u) * 4);
+  background: #e9c27c;
+  content: "";
+}
+
+/* The coins are on its left. */
+.takings .taken {
+  margin-left: calc(var(--u) * 130);
+  color: #f6c45c;
+}
+
+.takings .in-all {
+  display: flex;
+  gap: 0.5em;
+  padding-bottom: calc(var(--u) * 6);
+  font-size: calc(var(--u) * 32);
+}
+
+.paper {
+  position: absolute;
+  top: calc(var(--u) * 520);
+  left: calc(var(--u) * 195);
+  width: calc(var(--u) * 880);
+  height: calc(var(--u) * (var(--paper-high) - 68));
+  overflow: hidden auto;
+}
+
+.paper > * {
+  display: grid;
+  align-content: center;
+}
+
+/* With two lines on each side */
+.paper .heading {
+  align-items: center;
+  color: #7d2430;
+  font-size: calc(var(--u) * 54);
+  grid-template-columns: 1fr auto 1fr;
+  gap: calc(var(--u) * 32);
+}
+
+.paper .heading::before,
+.paper .heading::after {
+  height: calc(var(--u) * 9);
+  border: solid #b98a4a;
+  border-width: max(1px, var(--u) * 2) 0;
+  content: "";
+  mask: linear-gradient(to left, #000, #0000);
+}
+
+.paper .heading::after {
+  mask: linear-gradient(to right, #000, #0000);
+}
+
+.paper .nobody {
   text-align: center;
 }
 
-.report dl {
-  min-height: 0;
-  margin: 0;
-  overflow-y: auto;
-}
-
-.report dt {
-  color: var(--accent);
-}
-
-.report dd {
-  margin: 0.1em 0 0;
-  text-wrap: pretty;
-}
-
-.report dd + dt {
-  margin-top: 0.8em;
-}
-
-.report .taken {
-  font-size: 1.5em;
-  font-weight: 700;
-  line-height: 1.15;
-  font-variant-numeric: lining-nums tabular-nums;
-}
-
-.report .paid {
-  display: flex;
-  gap: 1em;
+.paper .paid {
   align-items: center;
-  justify-content: space-between;
+  font-size: calc(var(--u) * 52);
+  grid-template-columns: 1fr 1fr 1fr;
+}
+
+.paper .paid > :nth-child(2) {
+  text-align: center;
+}
+
+.paper .paid > .stars {
+  justify-self: end;
+}
+
+.paper .paid:not(.heading + .paid) {
+  border-top: max(1px, var(--u) * 2) solid rgb(185 138 74 / 55%);
+  box-sizing: border-box;
 }
 
 /* Why, under it */
-.report .reason {
-  color: var(--ink-soft);
-  font-size: 0.9em;
-}
-
-.report .paid .stars {
-  font-size: 1.1em;
+.paper .reason {
+  color: #6b4836;
 }
 
 .stars {
   display: inline-flex;
-  gap: 0.2em;
-  font-size: 1.5em;
-  vertical-align: top;
+  gap: 0.22em;
 }
 
 .stars i {
   width: 1em;
   height: 1em;
-  background: rgb(143 95 64 / 25%);
+  background: rgb(110 90 72 / 38%);
   clip-path: polygon(
     50% 2%,
     64% 35%,
@@ -1037,54 +1145,70 @@
   );
 }
 
+/* With an edge from each point to the middle, light on one side of it */
 .stars [data-is-given="true"] {
-  background: #d08a1d;
+  background: conic-gradient(
+    from 0deg at 50% 54%,
+    #a8650f 0 36deg,
+    #f3bd4a 0 72deg,
+    #a8650f 0 108deg,
+    #e2a233 0 144deg,
+    #8f520b 0 180deg,
+    #d08a1d 0 216deg,
+    #8f520b 0 252deg,
+    #f3bd4a 0 288deg,
+    #c07a18 0 324deg,
+    #ffd876 0
+  );
 }
 
-.report button {
-  flex: none;
-  align-self: center;
-  padding: 0.45em 1.6em;
-  border: 2px solid #7d3020;
-  border-radius: 0.6em;
-  background: var(--accent);
-  color: #fff6e6;
+/* What isn't revealed yet still has its place. */
+.brass-sign [data-is-shown="false"] {
+  opacity: 0;
+}
+
+.brass-sign button {
+  position: absolute;
+  bottom: calc(var(--u) * 84);
+  left: calc(var(--u) * 295);
+  display: grid;
+  width: calc(var(--u) * 680);
+  height: calc(var(--u) * 164);
+  padding: 0;
+  border: 0;
+  background: none;
   font: inherit;
   cursor: pointer;
+  place-items: center;
 }
 
-.report button:hover {
-  background: #953b27;
+.brass-sign button > * {
+  position: relative;
+  grid-area: 1 / 1;
 }
 
-.report button:focus-visible {
-  outline: 3px solid #f0b465;
-  outline-offset: 3px;
+.brass-sign button svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 calc(var(--u) * 8) calc(var(--u) * 8) rgb(0 0 0 / 55%));
 }
 
-/* All of it at once, in a window as low as this */
-@media (max-height: 400px) {
-  .report .note {
-    /* Wider, for fewer lines */
-    width: min(30em, 100%);
-    gap: 0.45em;
-    padding: 0.6em 1.2em 0.7em;
-    font-size: 0.95em;
-  }
+.brass-sign button[aria-disabled="true"] {
+  cursor: default;
+  filter: brightness(0.5) saturate(0.6);
+}
 
-  .report h2,
-  .report .taken,
-  .stars {
-    font-size: 1.2em;
-  }
+.brass-sign button:not([aria-disabled="true"]):hover {
+  filter: brightness(1.18);
+}
 
-  .report dd + dt {
-    margin-top: 0.2em;
-  }
+.brass-sign button:focus-visible {
+  outline: none;
+}
 
-  .report button {
-    padding-block: 0.25em;
-  }
+.brass-sign button:not([aria-disabled="true"]):focus-visible svg {
+  filter: drop-shadow(0 0 calc(var(--u) * 14) #ffcf73);
 }
 
 /* With the colours of the system, which replace all of those above */
@@ -1095,6 +1219,29 @@
     background: Highlight;
     color: HighlightText;
     forced-color-adjust: none;
+  }
+
+  .brass-sign {
+    background: Canvas;
+  }
+
+  .brass-sign svg {
+    display: none;
+  }
+
+  /* Or what is put behind its letters would hide the line above */
+  .takings .taken {
+    color: CanvasText;
+    text-shadow: none;
+    forced-color-adjust: none;
+  }
+
+  .brass-sign button {
+    border: 2px solid ButtonBorder;
+  }
+
+  .brass-sign button:focus-visible {
+    outline: 3px solid Highlight;
   }
 
   .stars [data-is-given] {
@@ -1142,7 +1289,30 @@
   }
 
   .report {
-    animation: appears 0.2s ease-out;
+    animation: appears 0.4s ease-out;
+  }
+
+  /* It is let down from above, a bit too far. */
+  .brass-sign {
+    animation: let-down 0.8s cubic-bezier(0.22, 1.25, 0.36, 1);
+  }
+
+  .brass-sign [data-is-shown] {
+    transition:
+      opacity 0.2s ease-out,
+      translate 0.25s ease-out;
+  }
+
+  .brass-sign [data-is-shown="false"] {
+    translate: 0 0.35em;
+  }
+
+  .paper [data-is-given="true"] {
+    animation: star-comes 0.28s ease-out;
+  }
+
+  .brass-sign button {
+    transition: filter 0.35s ease-out;
   }
 
   .skip button {
@@ -1164,6 +1334,19 @@
 
   .clock {
     animation: appears 0.33s ease-out;
+  }
+
+  @keyframes let-down {
+    from {
+      translate: 0 -100vh;
+    }
+  }
+
+  @keyframes star-comes {
+    from {
+      opacity: 0;
+      scale: 2;
+    }
   }
 
   @keyframes appears {

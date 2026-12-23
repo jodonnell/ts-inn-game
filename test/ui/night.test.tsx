@@ -157,7 +157,14 @@ describe("the report at the end of the day", () => {
   const partsOf = (container: HTMLElement) =>
     [...container.querySelectorAll(".report dt, .report dd")].map((each) =>
       [
-        each.textContent,
+        // What only counts up on screen is left out.
+        [...each.childNodes]
+          .filter(
+            (node) =>
+              !(node instanceof Element && node.matches("[aria-hidden]")),
+          )
+          .map(({ textContent }) => textContent)
+          .join(""),
         each.querySelector("[aria-label]")?.getAttribute("aria-label"),
       ]
         .filter(Boolean)
@@ -173,9 +180,9 @@ describe("the report at the end of the day", () => {
     )
     expect(container.querySelector("h2")!.textContent).toBe("End of the day")
     expect(partsOf(container).slice(0, 7)).toEqual([
-      ...["Taken in today", "230", "Checked out"],
-      "Room 1: 180, 4 out of 5 stars",
-      "Room 2: 50, 2 out of 5 stars",
+      ...["Taken in today", "$230", "Checked out"],
+      "Room 1 $180, 4 out of 5 stars",
+      "Room 2 $50, 2 out of 5 stars",
       "They waited a long time.",
       "The ceiling of their room leaked.",
     ])
@@ -187,7 +194,7 @@ describe("the report at the end of the day", () => {
   it("says so if nobody did", async () => {
     const parts = partsOf(await mount(reading()))
     expect(parts.slice(0, 4)).toEqual([
-      ...["Taken in today", "0", "Checked out", "Nobody today."],
+      ...["Taken in today", "$0", "Checked out", "Nobody today."],
     ])
   })
 
@@ -200,14 +207,14 @@ describe("the report at the end of the day", () => {
     }
     const parts = partsOf(await mount(tomorrow))
     expect(parts.slice(0, 4)).toEqual([
-      ...["Taken in today", "0", "In all so far", "180"],
+      ...["Taken in today", "$0", "In all so far", "$180"],
     ])
   })
 
   it("is in Spanish too", async () => {
     const container = await mount(reading([{ ...pat, paidAt: 10 }]), "es")
     expect(container.querySelector("h2")!.textContent).toBe("Fin del día")
-    expect(partsOf(container)[3]).toMatch(/^Habitación 1: 180/)
+    expect(partsOf(container)[3]).toMatch(/^Habitación 1 \$180/)
     expect(container.querySelector(".report button")!.textContent).toBe(
       "Buenas noches",
     )

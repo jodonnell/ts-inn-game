@@ -5,6 +5,7 @@ import drip from "@/assets/sfx/drip.wav"
 import hum from "@/assets/sfx/hum.wav"
 import latch from "@/assets/sfx/latch.wav"
 import rain from "@/assets/sfx/rain.wav"
+import register from "@/assets/sfx/register.wav"
 import ring from "@/assets/sfx/ring.wav"
 import rumble from "@/assets/sfx/rumble.wav"
 import rustle from "@/assets/sfx/rustle.wav"
@@ -44,6 +45,8 @@ const SOUNDS = {
   // The notes of who comes home from a party, made by scripts/make-song.mjs: it is
   // to be noticed from the lobby, but not to be a nuisance beside them.
   song: { src: song, volume: 0.24, patience: 100 },
+  // A payment in the report on a day, made by scripts/make-register.mjs
+  register: { src: register, volume: 0.45, patience: 250 },
 } satisfies Record<Sound, object>
 
 /** The voice's syllables, by their number, as parts of its file. */
@@ -301,6 +304,7 @@ export const createSounds = (): Sounds => {
     voice: load(SOUNDS.voice, VOICE_SPRITE),
     hum: load(SOUNDS.hum, HUM_SPRITE),
     song: load(SOUNDS.song, SONG_SPRITE),
+    register: load(SOUNDS.register),
   }
 
   const raining = createLoop(RAIN)
