@@ -2,9 +2,7 @@ import { useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react"
 import type { Frame } from "@/src/render/frame"
 import type { Controls } from "@/src/session/controls"
 import type { FriendNews } from "@/src/session/room"
-import { leakIdOf } from "@/src/sim/jobs"
-import { isDripping } from "@/src/sim/leaks"
-import type { GameState } from "@/src/sim/state"
+import { workOn } from "@/src/sim/jobs"
 import type { World } from "@/src/sim/world"
 import { Conversation } from "./Conversation"
 import {
@@ -47,14 +45,8 @@ const shareDone = (
   { previous, current, alpha }: Frame,
   { id, workSteps }: StartedJob,
 ) => {
-  const workIn = ({ fixtures, leaks }: GameState) => {
-    const room = Object.keys(leaks).find((each) => leakIdOf(each) === id)
-    const leak = room === undefined ? undefined : leaks[room]
-    if (isDripping(leak)) return leak.work
-    return fixtures[id]?.work ?? 0
-  }
-  const before = workIn(previous)
-  return (before + (workIn(current) - before) * alpha) / workSteps
+  const before = workOn(previous, id)
+  return (before + (workOn(current, id) - before) * alpha) / workSteps
 }
 
 /** How far a job is: only a bar, as its words are for screen readers. */

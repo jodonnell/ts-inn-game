@@ -4,6 +4,7 @@ import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type Inputs, type PlayerInput } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
+import { workOn } from "@/src/sim/jobs"
 import { innWorld as world } from "@/src/sim/rooms"
 import {
   createGame,
@@ -231,4 +232,13 @@ describe("a blocked toilet", () => {
     if (!read.ok) throw new Error("It can't be read")
     expect(read.state).toEqual(state)
   })
+})
+
+it("is so far along as it has been worked on, for its bar to fill", () => {
+  const start = blocked({ ann: byToilet(ROOM) })
+  let state = step(start, { ann: PRESS })
+  const { id } = canOf(state).hold!
+  expect(workOn(state, id)).toBe(1)
+  for (let i = 0; i < 9; i += 1) state = step(state, { ann: HOLD })
+  expect(workOn(state, id)).toBe(10)
 })

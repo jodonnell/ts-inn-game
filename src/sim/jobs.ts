@@ -95,6 +95,23 @@ export const jobsIn = (
     })),
 ]
 
+/** How many steps of work a job has had, by its id: none if it is done, or mud. */
+export const workOn = (
+  { fixtures, leaks, guests }: Pick<GameState, "fixtures" | "leaks" | "guests">,
+  id: string,
+): number => {
+  if (Object.hasOwn(fixtures, id)) return fixtures[id].work
+  const leak = Object.entries(leaks).find(
+    ([room]) => leakIdOf(room) === id,
+  )?.[1]
+  if (isDripping(leak)) return leak.work
+  const blocked = guests.find(
+    ({ room, wants }) =>
+      wants?.what === "toilet" && room !== null && toiletIdOf(room) === id,
+  )
+  return blocked?.wants?.work ?? 0
+}
+
 type Jobs = Pick<GameState, "fixtures" | "leaks" | "mud">
 
 /** How much work a job has had after a step in which these were worked on. */
