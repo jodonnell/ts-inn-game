@@ -11,7 +11,17 @@ import { createStage, standsFor, watch } from "./atWork"
 import { shownIn } from "./looking"
 
 const { stepsPerSecond, unitsPerTile } = CONFIG
-const start = createGame(world, { seed: 1, players: ["ann", "bob"] })
+const game = createGame(world, { seed: 1, players: ["ann", "bob"] })
+/** Every bed is made, and nothing lies about: that comes first. */
+const start: GameState = {
+  ...game,
+  fixtures: Object.fromEntries(
+    Object.keys(game.fixtures).map((id) => [id, { done: true, work: 0 }]),
+  ),
+  litter: Object.fromEntries(
+    Object.keys(game.litter).map((id) => [id, { kind: "putAway" }]),
+  ),
+}
 const { webs: all, boards } = dusted(world)
 /** How far its tufts go from the middle of a duster, in tiles. */
 const DUSTER = 0.15

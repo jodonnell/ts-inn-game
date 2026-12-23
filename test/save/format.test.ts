@@ -545,7 +545,13 @@ it.each([
   // The last before blocked toilets, and while mud was quick to mop up
   46,
   // Of two lines of work at once, each with some of what is in the next
-  47, 48, 49, 50, 51, 52, 53,
+  47,
+  48,
+  49,
+  50,
+  51,
+  52,
+  53,
   // The last before the mortgage
   54,
   // The last before the shop
@@ -561,8 +567,12 @@ it.each([
   59,
   // The last before guests left books and shoes about
   60,
+  // The last before the standard rooms were small
+  61,
+  // The last before cobwebs could be swept, and before floorboards could be repaired
+  ...[62, 63],
 ])("refuses a save of version %i", (version) => {
-  expect(SAVE_VERSION).toBe(63)
+  expect(SAVE_VERSION).toBe(64)
   expect(readSave(saveWith({ version }))).toEqual({
     ok: false,
     problem: "older",

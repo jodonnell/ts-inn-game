@@ -696,7 +696,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 63,
+    version: 64,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -905,15 +905,15 @@ it("has a new version whenever older saves may not fit any more", () => {
       hallway: "166400 x 35200 at 0, 32000, 2d69678001ff",
       lobby: "51200 x 48000 at 163200, 28800, 5fe88580af26",
       "manager-room": "32000 x 32000 at 163200, 9600, b8c74b7ef996",
-      "room-3": "57600 x 51200 at 54400, 0, cf68c101af85",
+      "room-3": "48000 x 51200 at 54400, 0, 7263bcc00ae2",
       "room-3-bathroom": "19200 x 41600 at 54400, 0, e5e6c99043fc",
       "room-1": "57600 x 51200 at 108800, 0, 3ef3d384254a",
       "room-1-bathroom": "19200 x 41600 at 108800, 0, c972d3659003",
-      "room-5": "57600 x 51200 at 0, 0, 3ce6e86201e3",
+      "room-5": "48000 x 51200 at 0, 0, 523a3675b235",
       "room-5-bathroom": "19200 x 41600 at 0, 0, 5c8b85687d58",
-      "room-2": "57600 x 32000 at 70400, 64000, 5cbb7f25f763",
+      "room-2": "48000 x 32000 at 70400, 64000, f564c1158cef",
       "room-2-bathroom": "19200 x 41600 at 70400, 48000, cb9667fb2753",
-      "room-4": "57600 x 32000 at 16000, 64000, 951e760408bc",
+      "room-4": "48000 x 32000 at 16000, 64000, 488a74d84619",
       "room-4-bathroom": "19200 x 41600 at 16000, 48000, ec3d023818ea",
       street: "41600 x 16000 at 192000, 25600, 42f0da679ddf",
       "supply-closet": "38400 x 16000 at 124800, 64000, 679eece0bbd0",

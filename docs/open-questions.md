@@ -914,3 +914,15 @@ The plan is `list5.md`.
   people use or clean looks as before: bins, the towel rail, the bathrooms, the stove and the linen, which is white.
   Rugs go along with the furniture. Default: so.
 - (1) SAVE_VERSION 61 and VERSION 78, above main's 60 and 77. Default: so.
+
+## Small guest rooms
+
+- The four standard rooms are small: eight tiles wide inside rather than eleven, and as deep as before. The master bedroom
+  is as large as it was, which is what it costs more for. `src/sim/roomSizes.ts` says so for each. Default: so.
+- The right wall is the one that is further in, as the doors, the bathroom and the desk are at the left. The end of the
+  plot behind it is empty, so nothing else moves when a room gets larger. Default: so.
+- A small room keeps one plant and one trunk or none, and has no vase and less luggage. The bin is in the corner far
+  from the door. Fewer places are shared by what lies about, closer together, and none overlap. Default: so.
+- Buying a larger room isn't built: that needs the sizes in the state and in saves, and the world and its scene built
+  again from them. Default: later.
+- SAVE_VERSION 62 and VERSION 79, no upgrade. Default: so.
