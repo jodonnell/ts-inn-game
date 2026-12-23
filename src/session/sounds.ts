@@ -3,7 +3,7 @@ import { isNight } from "@/src/sim/bedtime"
 import { ceremonyOf, paidOn } from "@/src/sim/ceremony"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { playStepAt } from "@/src/sim/clock"
-import { isCutToBlack } from "@/src/sim/ending"
+import { endingAt, isCutToBlack, isFrom, TITLE } from "@/src/sim/ending"
 import { roomsInView } from "@/src/sim/doors"
 import { jobsIn, workOn, type Job } from "@/src/sim/jobs"
 import { isDripping } from "@/src/sim/leaks"
@@ -159,6 +159,10 @@ export const createEars = ({
     return isOutside ? 1 : WEATHER_INSIDE
   }
 
+  /** Whether the title of the first day is there to its last word. */
+  const isTitleWhole = (state: GameState) =>
+    isFrom(endingAt(state, 0, config), TITLE[TITLE.length - 1].part)
+
   const ringIn = (state: GameState) => {
     const place = placeIn(state)
     return state.phone.rings && place
@@ -233,9 +237,10 @@ export const createEars = ({
     crickets(weather * outdoors.crickets)
     ring(isBlack ? 0 : ringIn(state))
     mop(last && isMopped(last, state) ? 1 : 0)
-    // Not a sound at the cut to black, nor under the title
+    // Not a sound at the cut to black, nor under the title until its last word
     if (isBlack) {
       if (last && !isCutToBlack(last, config)) hush()
+      if (last && isTitleWhole(state) && !isTitleWhole(last)) play("bell")
       return
     }
     // They sleep through it, and it goes by too fast to be heard.

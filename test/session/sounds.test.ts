@@ -5,7 +5,7 @@ import { ceremonyOf } from "@/src/sim/ceremony"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { quietInn as innWorld } from "../quietInn"
 import { stepsIn } from "@/src/sim/clock"
-import { endingOverAt, endingStartOf } from "@/src/sim/ending"
+import { endingOverAt, endingStartOf, TITLE } from "@/src/sim/ending"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import {
   at as inRoomAt,
@@ -330,6 +330,17 @@ describe("the cut to black at the end of the first day", () => {
     const heard = heardBy("ann", states, { hush })
     expect(heard.flat()).toEqual([])
     expect(hush).toHaveBeenCalledTimes(1)
+  })
+
+  it("has one ding of the bell, with the last word of the title", () => {
+    const last = endingStartOf(TITLE.at(-1)!.part)
+    const steps = Array.from({ length: 100 }, (_, i) => last - 60 + i)
+    const heard = heardBy(
+      "ann",
+      steps.map((step) => by(step)),
+    )
+    expect(steps.filter((_, i) => heard[i].length > 0)).toEqual([last])
+    expect(heard.flat()).toEqual(["bell"])
   })
 
   it("has no rain and no phone in it", () => {
