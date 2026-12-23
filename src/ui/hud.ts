@@ -13,9 +13,10 @@ import { sceneAt, sceneTexts } from "@/src/sim/scene"
 import type { GameState, Guest, Player } from "@/src/sim/state"
 import {
   heardAt,
+  isNewAtDesk,
   isSaidBy,
   keyToGive,
-  otherRoomFor,
+  OFFERS,
   toldTo,
   type Told,
 } from "@/src/sim/talking"
@@ -26,7 +27,6 @@ import type { Pictures } from "./pictures"
 import type {
   AboutGuest,
   CheckedOut,
-  LongJob,
   OtherRoom,
   RoomName,
   TapHint,
@@ -37,13 +37,9 @@ import type {
 /** Someone in the inn. */
 export type Person = Readonly<{ kind: "player" | "guest"; id: string }>
 
-/**
- * A job that has had some work. How much of it changes all the time. Mud is left
- * out: it is gone so soon that its bars would only flash up along a trail.
- */
-export type StartedJob = Omit<Job, "work" | "type"> &
+/** A job that has had some work. How much of it changes all the time. */
+export type StartedJob = Omit<Job, "work"> &
   Readonly<{
-    type: LongJob
     /** Otherwise the work is slowly being lost. */
     isWorkedOn: boolean
   }>
@@ -142,11 +138,15 @@ export type SaidHud = Readonly<{
     | Readonly<{ choice: SaidId; other: OtherRoom | null }>
   )
 
-/** The room a guest could have instead of theirs. */
-const otherFor = (world: World, state: GameState): OtherRoom | null => {
-  const room = otherRoomFor(world, state)
-  return room === null ? null : { room: world.guestRooms[room].keySlot.label }
-}
+/** A room that is offered to a guest, by its name. */
+const offered = (
+  world: World,
+  room: string | null | undefined,
+  { roomPrices }: Config,
+): OtherRoom | null =>
+  room
+    ? { room: world.guestRooms[room].keySlot.label, price: roomPrices[room] }
+    : null
 
 const toldFor = (
   world: World,
@@ -157,12 +157,12 @@ const toldFor = (
   const told = toldTo(world, state, viewer.id, config)
   const guest = state.guests.find(({ id }) => id === viewer.talk?.guest)
   if (!told || !guest) return null
-  const isOffered = told.choices.includes("offerOther")
+  const rooms = told.choices.map((id) => OFFERS[id]?.(world, state))
   return {
     ...told,
     ...phoneOf(world, told.line),
     about: aboutOf(world, guest, config),
-    other: isOffered ? otherFor(world, state) : null,
+    other: offered(world, rooms.find(Boolean), config),
   }
 }
 
@@ -173,9 +173,9 @@ const lineOf = ({ line, since }: NonNullable<Player["talk"]>) => ({
 
 /**
  * What a player and the guest they talk to say, over their heads, for whoever
- * is in a room in view. On the phone, what the guest says is over that. A guest's reply to an answer is said from when it
- * begins, once the answer has been said. Another room offered can't be named
- * once the talk it was offered in is over, and isn't said then.
+ * is in a room in view. On the phone, what the guest says is over that. A guest's reply
+ * to an answer is said from when it begins, once the answer has been said. A room
+ * that was offered is still the one named if somebody else gets it meanwhile.
  */
 const saidBy = (
   world: World,
@@ -203,13 +203,8 @@ const saidBy = (
         ]
       : []
   if (!said || !inView.includes(roomAt(world, place))) return theirs
-  const { choice, since } = said
-  const isOffered = choice === "offerOther"
-  // The talk it was given in: what comes of it is said once it has been, and
-  // later talks later. Its answers have no others.
-  const isSameTalk = talk?.since === since + config.replySteps
-  const other = isOffered && isSameTalk ? otherFor(world, state) : null
-  if (isOffered && other === null) return theirs
+  const { choice, since, room } = said
+  const other = offered(world, room, config)
   return [...theirs, { by: { kind: "player", id }, choice, since, other }]
 }
 
@@ -264,6 +259,20 @@ const checkedOutFor = (
     .map(({ room, amount, stars }) => ({
       ...{ room: guestRooms[room].keySlot.label, amount, stars },
     }))
+
+/** The rooms of those who wait at the desk to check out, but for who sees them there. */
+const checkingOutFor = (
+  world: World,
+  { guests }: GameState,
+  inView: readonly string[],
+): string[] =>
+  guests.flatMap(({ plan, room, place }) =>
+    plan === "checkOut" &&
+    room !== null &&
+    !inView.includes(roomAt(world, place))
+      ? [world.guestRooms[room].keySlot.label]
+      : [],
+  )
 
 /** What is left undone, with each room by what it is called. */
 const namedIn = (
@@ -453,6 +462,10 @@ export type Hud = Readonly<{
   texts: TextsHud | null
   /** What they are being told, and can answer. */
   told: ToldHud | null
+  /** The rooms of those who wait to check out where this player can't see them. */
+  checkingOut: readonly string[]
+  /** Somebody new waits for a room where this player can't see them. */
+  isNewAtDesk: boolean
   /** Who has just checked out, for everybody wherever they are. */
   checkedOut: readonly CheckedOut[]
   /** The report on the day, for who has gone to bed, until they close it. */
@@ -562,6 +575,13 @@ export const hudOf = (
     shout: isShouting(current, config),
     texts: textsFor(current, config),
     told: toldFor(world, current, player, config),
+    checkingOut: checkingOutFor(world, current, inView),
+    isNewAtDesk: current.guests.some(
+      (guest) =>
+        isNewAtDesk(guest) &&
+        guest.answer !== "given" &&
+        !inView.includes(roomAt(world, guest.place)),
+    ),
     checkedOut: checkedOutFor(world, current, config),
     report: reportFor(world, current, player, config),
     tap: tap && !isWorking ? hintFor(world, current, player, tap) : null,
@@ -575,12 +595,12 @@ export const hudOf = (
             ? [{ kind: hold.type, id: hold.id, area: areaOf(hold) }]
             : []),
         ],
-    jobs: jobsIn(world, current, map, config).flatMap(
-      ({ work, type, ...job }) =>
-        work > 0 && type !== "mud"
-          ? [{ ...job, type, isWorkedOn: work > (before.get(job.id) ?? 0) }]
-          : [],
-    ),
+    jobs: jobsIn(world, current, map, config)
+      .filter(({ work }) => work > 0)
+      .map(({ work, ...job }) => ({
+        ...job,
+        isWorkedOn: work > (before.get(job.id) ?? 0),
+      })),
     saying: [
       ...current.players.flatMap((each) =>
         saidBy(world, current, each, inView, config),

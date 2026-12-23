@@ -1,7 +1,7 @@
 import { CONFIG } from "@/src/sim/config"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import type { Place, World } from "@/src/sim/world"
-import { at, DAY, HOUR } from "./saturday"
+import { at, DAY, HOUR, NOBODY_COMES } from "./saturday"
 import { asleepSince, onlyResting, outOfBed } from "./tired"
 
 /*
@@ -44,7 +44,8 @@ export const partyNight = (
   const leaks = Object.fromEntries(
     Object.keys(game.leaks).map((room) => [room, "fixed" as const]),
   )
-  return at({ ...game, guests, leaks, mud: [] }, now)
+  const quiet = { leaks, mud: [], ...NOBODY_COMES }
+  return at({ ...game, guests, ...quiet }, now)
 }
 
 export const singerOf = ({ guests }: GameState): Guest =>

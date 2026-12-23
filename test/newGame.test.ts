@@ -12,6 +12,7 @@ import { writeSave } from "@/src/save/format"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
+import { tick } from "@/src/sim/tick"
 import { middleOf } from "@/src/sim/world"
 import { PUBLIC_BROKER } from "@/src/net/broker"
 import { createToken } from "@/src/net/rooms"
@@ -357,7 +358,11 @@ describe("startGame", () => {
       screen.getByRole("button", { name: /^Continue/ }).click()
       expect(resume).toHaveBeenCalledOnce()
     })
-    expect(stateNow()).toEqual({ ...saved, step: stateNow()!.step })
+    // It may have gone on for some steps already.
+    const now = stateNow()!
+    let expected = saved
+    while (expected.step < now.step) expected = tick(innWorld, expected, {})
+    expect(now).toEqual(expected)
     await vi.waitFor(() => expect(screen.getByRole("time")).toBeDefined())
     expect(document.querySelector("canvas")!.style.filter).toBe("")
     await act(async () => send("keydown", "KeyE"))

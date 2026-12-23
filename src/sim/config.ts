@@ -107,11 +107,7 @@ export type Config = Readonly<{
    * measured from their centre. Exactly this far is near enough.
    */
   reach: number
-  /**
-   * How many steps one person takes to clean a patch of mud. It must be no more
-   * than they take to walk from one to the next, `mudEvery` at `playerSpeed`, for
-   * a trail to be clean as they walk along it holding E.
-   */
+  /** How many steps one person takes to clean a patch of mud. */
   mudWorkSteps: number
   /** How many things a trash can holds. */
   binHolds: number
@@ -213,9 +209,10 @@ export type Config = Readonly<{
   /**
    * On their last day, between which times of it guests go down to the desk, each
    * at one of their own, and by when they are to have checked out, in minutes
-   * after midnight: see checkingOut.ts.
+   * after midnight: see checkingOut.ts. They go at least so many minutes `apart`
+   * from each other.
    */
-  checkOut: TimeRange & Readonly<{ until: number }>
+  checkOut: TimeRange & Readonly<{ until: number; apart: number }>
   /**
    * For how many minutes of the inn's clock a guest who is awake in their room
    * goes on with one thing: reading in bed once they wake, working at the desk,
@@ -245,6 +242,25 @@ export type Config = Readonly<{
     evening: TimeRange & Readonly<{ adds: number }>
     /** and by how much it falls while they aren't in it. */
     falls: number
+  }>
+  /** New guests who come in from the street, to ask for a room: see arrivals.ts. */
+  arrivals: Readonly<{
+    /** How many do on each day, from the first on. Nobody does after those. */
+    onDays: readonly number[]
+    /** Between which times of it, in minutes after midnight, */
+    comes: TimeRange
+    /** and at least so many minutes from one to the next. */
+    apart: number
+    /** For how many nights they stay: any of these. */
+    nights: TimeRange
+    /** How tired they are then, as counted in `tiredness`: they have slept well. */
+    tired: TimeRange
+    /**
+     * How many looks there are for guests: see people.ts in src/render. The last few
+     * are `fresh`: nobody has them as the game starts.
+     */
+    looks: number
+    fresh: number
   }>
   /** When guests come down to sit in the lobby for a while: see sitting.ts. */
   lobby: Readonly<{
@@ -370,6 +386,11 @@ export type Config = Readonly<{
    * been so near for how many steps: see minding.ts.
    */
   minds: Readonly<{ tiles: number; steps: number }>
+  /**
+   * How many steps the door of a guest's room can stand open after the last player has
+   * gone from it, before it counts as left open: see leftOpen.ts.
+   */
+  leftOpenSteps: number
   /** How many steps a guest takes to get up from their bed or chair. */
   riseSteps: number
   /**
@@ -477,6 +498,8 @@ export type Config = Readonly<{
     ignored: number
     /** Something lay on a floor where they were: see minding.ts. It counts once. */
     sawLitter: number
+    /** Players left the door of their room open: see leftOpen.ts. It counts once. */
+    doorLeftOpen: number
     /** A leak in their room, once for each time in `leak` that it lasted. */
     leak: number
     /** It was fixed as soon as they were promised. */
@@ -587,8 +610,8 @@ export const CONFIG: Config = {
   playerHalfSize: 1600,
   // 32 px
   reach: 3200,
-  // 0.3 seconds
-  mudWorkSteps: 6,
+  // 2 seconds
+  mudWorkSteps: 40,
   binHolds: 3,
   // 24 by 20 px
   bagSize: { width: 2400, height: 2000 },
@@ -696,8 +719,9 @@ export const CONFIG: Config = {
   // From 8 PM to 6 AM, which then takes 4 seconds
   bedtime: { from: 20 * 60, wakeAt: 6 * 60, nightSteps: 100 },
   wakeToCheckOut: { from: 6 * 60, to: 8 * 60 },
-  // From 8 to 10:45 AM, which are 100 seconds, and by 11
-  checkOut: { from: 8 * 60, to: 10 * 60 + 45, until: 11 * 60 },
+  // From 8 to 10:45 AM, which are 100 seconds, and by 11. 20 minutes are 12 seconds,
+  // so that of a full inn, 5 guests, each still finds a time.
+  checkOut: { from: 8 * 60, to: 10 * 60 + 45, until: 11 * 60, apart: 20 },
   // 13 to 38 seconds, 1 to 2 minutes, and about 1: most of the day at the desk
   byDay: {
     readFirst: { from: 20, to: 60 },
@@ -713,6 +737,12 @@ export const CONFIG: Config = {
     byDay: { from: 7 * 60, to: 21 * 60, adds: 400 },
     evening: { from: 18 * 60, to: 21 * 60, adds: 500 },
     falls: 1_500,
+  },
+  // From 1 to 5 PM, up since 7 AM to 9 or so. 45 minutes are 28 seconds.
+  arrivals: {
+    ...{ onDays: [3], comes: { from: 13 * 60, to: 17 * 60 }, apart: 45 },
+    ...{ nights: { from: 1, to: 4 }, tired: { from: 32_000, to: 50_000 } },
+    ...{ looks: 9, fresh: 4 },
   },
   // For 19 to 56 seconds
   lobby: { lasts: { from: 30, to: 90 }, backBefore: 15 },
@@ -776,6 +806,8 @@ export const CONFIG: Config = {
   fire: { lasts: 180, workSteps: 60 },
   // 2 seconds
   minds: { tiles: 5, steps: 40 },
+  // 5 seconds: time to turn round and shut it, also over a slow connection
+  leftOpenSteps: 100,
   // 1.4 seconds
   riseSteps: 28,
   // About 6 seconds
@@ -830,6 +862,7 @@ export const CONFIG: Config = {
       heardSinging: -1,
       ignored: -1,
       sawLitter: -1,
+      doorLeftOpen: -1,
       leak: -1,
       leakFixedAtOnce: 1,
       lateWish: -1,

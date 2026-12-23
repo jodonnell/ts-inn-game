@@ -62,7 +62,7 @@ describe("createGame", () => {
       mud: expect.any(Array) as unknown,
       guests: [
         {
-          id: "soaked-guest",
+          ...{ id: "soaked-guest", look: 0 },
           personality: "ordinary",
           ...{ cameOn: 0, checksOut: 1 },
           trait: expect.any(String) as unknown,
@@ -93,6 +93,11 @@ describe("createGame", () => {
           unanswered: 0,
         },
       ],
+      // When is tested in arrivals.test.ts.
+      arrivals: {
+        came: 0,
+        due: Array.from({ length: 3 }, () => expect.any(Number) as unknown),
+      },
       phone: { random: seedRandom(~7), day: -1, calls: [] },
       payments: [],
     })

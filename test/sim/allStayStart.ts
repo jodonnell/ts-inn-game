@@ -1,0 +1,26 @@
+import { vi } from "vitest"
+import { buildWorld } from "@/src/sim/world"
+
+/*
+ * Stands in for `src/sim/rooms`, in tests of games that go on past the time at
+ * which guests check out on the first day: all of them stay a night longer.
+ */
+
+const actual =
+  await vi.importActual<typeof import("@/src/sim/rooms")>("@/src/sim/rooms")
+export const innPlan: typeof actual.innPlan = {
+  ...actual.innPlan,
+  guestRooms: Object.fromEntries(
+    Object.entries(actual.innPlan.guestRooms).map(([name, room]) => [
+      name,
+      {
+        ...room,
+        sleepers: room.sleepers?.map((sleeper) => ({
+          ...sleeper,
+          checksOut: Math.max(sleeper.checksOut, 1),
+        })),
+      },
+    ]),
+  ),
+}
+export const innWorld = buildWorld(innPlan)

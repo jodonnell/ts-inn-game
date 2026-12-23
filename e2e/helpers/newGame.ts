@@ -6,6 +6,7 @@ import { MASTER_BEDROOM } from "@/src/sim/dialogue"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { strikesOf } from "@/src/sim/storm"
+import { tick } from "@/src/sim/tick"
 import { findRoom, middleOf, type Place } from "@/src/sim/world"
 import { createWords } from "@/src/ui/words"
 import { expect, type Page } from "@playwright/test"
@@ -76,6 +77,16 @@ export const differenceOf = (one: number[], other: number[], least = 24) =>
 
 export const getState = (page: Page) =>
   page.evaluate(() => window.__newGameTestApi!.getState())
+
+/**
+ * A state played on to a later step, with nobody pressing anything: for tests that
+ * compare two states a few steps apart, as guests go on meanwhile.
+ */
+export const playedOnTo = (step: number, state: GameState): GameState => {
+  let goneOn = state
+  while (goneOn.step < step) goneOn = tick(innWorld, goneOn, {})
+  return goneOn
+}
 
 /**
  * A state without how impatient its guests are, and what they call out: that goes
@@ -488,16 +499,17 @@ export const goToLobby = (page: Page, playerId = "p1") =>
   goThrough(page, "manager-room", "lobby", playerId)
 
 /**
- * The guest at the desk asks whoever comes by first, and a door can't be opened
- * while they do. So if they ask this player, they say they'll be right with
- * them, as soon as the guest speaks, and the guest waits to be talked to.
+ * A guest at the desk asks whoever comes by first, for a room or to check out, and
+ * a door can't be opened while they do. So if they ask this player, they say
+ * they'll be right with them, as soon as the guest speaks, and the guest waits to
+ * be talked to. Then the next one at the desk may ask.
  */
 const answerIfAsked = async (page: Page, playerId: string) => {
   const talkOf = async () =>
     (await getState(page)).players.find(({ id }) => id === playerId)?.talk
   const isAsked = await expect
     .poll(async () => (await talkOf())?.line ?? null, { timeout: 1000 })
-    .toMatch(/^needsRoom/)
+    .toMatch(/^(needsRoom|checksOut)/)
     .then(() => true)
     .catch(() => false)
   if (!isAsked) return
@@ -507,6 +519,7 @@ const answerIfAsked = async (page: Page, playerId: string) => {
     return talkOf()
   }
   await expect.poll(sayLater, { timeout: 15_000 }).toBeUndefined()
+  await answerIfAsked(page, playerId)
 }
 
 /** From where a new game starts, through the lobby, out to the hallway. */

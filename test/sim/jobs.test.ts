@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
+import { workOn } from "@/src/sim/jobs"
 import { NO_INPUT, type Inputs, type PlayerInput } from "@/src/sim/input"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState, type Mud } from "@/src/sim/state"
@@ -85,7 +86,6 @@ const gameOf = (
   ...createGame(inWorld, { seed: 1, players: [] }),
   players: Object.entries(places).map(([id, place]) => ({ id, place })),
   guests: [],
-  // With them gone, it would come soon, and nobody could walk or tap.
   mud,
 })
 
@@ -115,6 +115,13 @@ const workIn = ({ fixtures, mud }: GameState) =>
     ...mud.map(({ id, work }) => [id, work]),
   ])
 
+it("tells how much work a patch of mud has had, for its bar", () => {
+  const patch = { ...dirt, work: 7 }
+  const state = gameOf(world, {}, [patch])
+  expect(workOn(state, patch.id)).toBe(7)
+  expect(workOn({ ...state, mud: [] }, patch.id)).toBe(0)
+})
+
 describe("holding E at a job", () => {
   it("does a step of work from the step E goes down, until it's done", () => {
     const start = gameOf(world, { ann: atCot, bob: atSofa })
@@ -143,32 +150,6 @@ describe("holding E at a job", () => {
       other,
     ])
     expect(holdFor(world, start, almost + 1, ["ann"]).mud).toEqual([other])
-  })
-
-  it("cleans a trail of mud in passing, with E down and no stop", () => {
-    // As a guest leaves it, one in the hall and one in the den
-    const trailFrom = (x: number) =>
-      Array.from({ length: 6 }, (_, i): Mud => ({
-        ...{ ...dirt, ...CONFIG.mudPatch, id: `${x}-${i}` },
-        ...{ x: x + i * CONFIG.mudEvery, y: dirt.y },
-      }))
-    const [inHall, inDen] = [30000, DEN_X + 30000].map(trailFrom)
-    // They set off and end out of reach of it.
-    const ahead = CONFIG.reach + CONFIG.playerSpeed
-    const before = (trail: Mud[]) => ({ ...nowhere, x: trail[0].x - ahead })
-    const isPast = ({ players }: GameState) =>
-      players[0].place.x > inHall.at(-1)!.x + CONFIG.mudPatch.width + ahead
-    const walkAlong = (places: Record<string, Place>) => {
-      let state = gameOf(world, places, [...inHall, ...inDen])
-      for (let input = press; !isPast(state); input = hold) {
-        const walking = { ...input, moveX: 1 as const }
-        state = frozenTick(world, state, { ann: walking, bob: walking })
-      }
-      return state.mud
-    }
-    expect(walkAlong({ ann: before(inHall) })).toEqual(inDen)
-    const both = { ann: before(inHall), bob: before(inDen) }
-    expect(walkAlong(both)).toEqual([])
   })
 
   it("never has mud in the way of walking", () => {

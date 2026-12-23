@@ -1,0 +1,165 @@
+import { dayOf, MINUTES_PER_DAY, minutesAt, playStepAt } from "./clock"
+import { settleCravings } from "./coffee"
+import {
+  CONFIG,
+  type Config,
+  type PersonalityId,
+  type PurposeId,
+  type TimeRange,
+} from "./config"
+import { ratesIn, traitsFor } from "./meters"
+import { comingIn } from "./mud"
+import { settleWork } from "./purposes"
+import { numberIn, seedRandom } from "./random"
+import { settleRestless } from "./restless"
+import type { Arrivals, GameState, Guest } from "./state"
+import { insideFrontDoor } from "./ways"
+import type { Place, World } from "./world"
+
+/*
+ * New guests come in from the street while play goes on, and ask for a room at the
+ * desk, as the walk-in of the opening does. When each comes is drawn as the game
+ * starts, and what they are like as they come.
+ */
+
+/** Somebody who hopes for a room, before anything has come of it. */
+export const HOPEFUL = {
+  ...{ room: null, asked: false, moved: false, wrong: null, looked: 0 },
+  ...{ wet: false, sinceMud: 0, waited: null, unanswered: 0 },
+} satisfies Partial<Guest>
+
+/** The id of a new guest, by how many had come once they did. */
+export const newGuestId = (came: number) => `guest-${came}`
+
+/** Who is to come in a new game. Nobody is without a front door to come in by. */
+export const arrivalsFor = (
+  world: World,
+  seed: number,
+  { arrivals: { onDays, comes, apart } }: Config = CONFIG,
+): Arrivals => {
+  if (!insideFrontDoor(world)) return { came: 0, due: [] }
+  // Another seed than the phone's, so that neither goes by the other
+  let random = seedRandom(seed ^ 0x5eed)
+  const due = onDays.flatMap((count, day) => {
+    // As if none had to be apart, and then each as much later as makes them so
+    const left = { ...comes, to: comes.to - (count - 1) * apart }
+    return Array.from({ length: count }, () => {
+      const drawn = numberIn(left, random)
+      random = drawn.random
+      return day * MINUTES_PER_DAY + drawn.value
+    })
+      .toSorted((one, other) => one - other)
+      .map((time, before) => time + before * apart)
+  })
+  return { came: 0, due }
+}
+
+type Around = Pick<
+  GameState,
+  "step" | "playFrom" | "guests" | "arrivals" | "random"
+>
+
+/**
+ * The look for somebody new: one that nobody there has, if there is any, and at first
+ * none that those had who slept there as the game started. That of the walk-in of the
+ * opening, the first, is theirs alone.
+ */
+const lookFor = (
+  guests: readonly Guest[],
+  came: number,
+  { arrivals: { looks, fresh } }: Config,
+): number => {
+  const others = looks - 1
+  const inTurn = Array.from(
+    { length: others },
+    (_, turn) => 1 + ((others - fresh + came - 1 + turn) % others),
+  )
+  const isFree = (each: number) => !guests.some(({ look }) => look === each)
+  return inTurn.find(isFree) ?? inTurn[0]
+}
+
+/** What none of the others who came in like this has, or all if there is nothing left. */
+const unlike = <T>(all: readonly T[], others: readonly T[]): readonly T[] => {
+  const left = all.filter((each) => !others.includes(each))
+  return left.length > 0 ? left : all
+}
+
+/**
+ * Somebody who comes in now, with all drawn that they are like: another personality
+ * and another reason than others who came in during play and are still there.
+ */
+const newcomer = (
+  place: Place,
+  { step, playFrom, guests, arrivals, random: drawnBefore }: Around,
+  config: Config,
+): Readonly<{ guest: Guest; random: number }> => {
+  const { nights, tired } = config.arrivals
+  const playStep = playStepAt({ step: step + 1, playFrom })
+  const now = minutesAt(playStep, config)
+  const [at, today] = [Math.floor(now), dayOf(now, config)]
+  const came = arrivals.came + 1
+  let random = drawnBefore
+  const draw = (range: TimeRange) => {
+    const drawn = numberIn(range, random)
+    random = drawn.random
+    return drawn.value
+  }
+  const pick = <T>(all: readonly T[]) => all[draw({ from: 0, to: all.length })]
+  const others = guests.filter(({ cameLater }) => cameLater)
+  const personality = pick(
+    unlike(
+      Object.keys(config.personalities) as PersonalityId[],
+      others.map((each) => each.personality),
+    ),
+  )
+  const { traits, random: afterTrait } = traitsFor(1, random, config)
+  random = afterTrait
+  const purpose = pick(
+    unlike(
+      Object.keys(config.purposes) as PurposeId[],
+      others.map((each) => each.purpose),
+    ),
+  )
+  const [trait] = traits
+  const { rates, random: afterRates } = ratesIn(config.traits[trait], random)
+  random = afterRates
+  const checksOut = today + draw(nights)
+  const guest: Guest = {
+    ...HOPEFUL,
+    id: newGuestId(came),
+    cameLater: true,
+    look: lookFor(guests, came, config),
+    ...{ personality, trait, purpose },
+    ...{ cameOn: today, checksOut },
+    alarm: checksOut * MINUTES_PER_DAY + draw(config.wakeToCheckOut),
+    tired: { level: draw(tired), at, isFalling: false, ...rates },
+    // At a rate of their own, which is drawn below
+    restless: { level: 0, at, rises: 0 },
+    ...{ place, plan: "comeIn" },
+  }
+  const outside = comingIn(guest, playStep, config, random)
+  const settled = settleWork([outside.guest], outside.random, config)
+  const thirsty = settleCravings(settled.guests, settled.random, config, at)
+  const all = settleRestless(thirsty.guests, thirsty.random, config)
+  return { guest: all.guests[0], random: all.random }
+}
+
+/** The guests after a step, with who comes in it at the end of the street. */
+export const stepArrivals = (
+  world: World,
+  state: Around,
+  config: Config,
+): Pick<GameState, "guests" | "arrivals" | "random"> => {
+  const { step, playFrom, guests, arrivals } = state
+  const now = minutesAt(playStepAt({ step: step + 1, playFrom }), config)
+  const [next, ...due] = arrivals.due
+  if (next === undefined || now < next || !world.wayOut)
+    return { guests, arrivals, random: state.random }
+  const { guest, random } = newcomer(world.wayOut, state, config)
+  const came = arrivals.came + 1
+  return stepArrivals(
+    world,
+    { ...state, guests: [...guests, guest], arrivals: { came, due }, random },
+    config,
+  )
+}

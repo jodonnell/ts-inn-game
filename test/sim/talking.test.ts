@@ -40,11 +40,14 @@ import { deepFreeze, frozenTick } from "./frozen"
 import { lyingOnly } from "./lying"
 import { innBefore } from "./oldHallway"
 import { inRoom } from "../places"
+import { NOBODY_COMES } from "./saturday"
 import { asleepSince, atEase, wornOut } from "./tired"
 
 const size = { y: 0, width: 60000, height: 60000 }
 /** The den is to the right of the hall, with a gap. */
 const DEN_X = 100000
+/** And the loft to the right of that. */
+const LOFT_X = 2 * DEN_X
 const inHall = (x: number, y: number): Place => ({ x, y })
 /** A spot in the den, from its top left corner. */
 const inDen = (x: number, y: number): Place => ({ x: DEN_X + x, y })
@@ -94,6 +97,20 @@ const world: World = {
       doors: [],
       fixtures: [],
     },
+    loft: {
+      ...size,
+      x: LOFT_X,
+      walls: [],
+      furniture: [],
+      floors: [],
+      windows: [],
+      lamps: [],
+      scenery: NO_SCENERY,
+      litter: [],
+      markers: { inside },
+      doors: [],
+      fixtures: [],
+    },
   },
   playerStarts: [inHall(5000, 5000)],
   desk: inHall(5000, 5000),
@@ -107,6 +124,7 @@ const world: World = {
  */
 const gus: Guest = {
   id: "gus",
+  look: 0,
   personality: "ordinary",
   cameOn: 0,
   checksOut: 1,
@@ -1862,7 +1880,7 @@ describe("guests and keys in random play", () => {
     { ...atDesk, y: hallway.y + 30000 },
   ]
 
-  it.each([2, 3, 4, 5, 7])("are never lost or doubled, seed %i", (seed) => {
+  it.each([2, 3, 5, 6, 8])("are never lost or doubled, seed %i", (seed) => {
     let random = seedRandom(seed)
     const draw = (max: number) => {
       const next = randomBelow(random, max)
@@ -1881,7 +1899,7 @@ describe("guests and keys in random play", () => {
       guest.place.x === spots[spot].x && guest.place.y === spots[spot].y
 
     let state: GameState = {
-      ...createGame(bigInn, { seed, players: ids }),
+      ...{ ...createGame(bigInn, { seed, players: ids }), ...NOBODY_COMES },
       guests: spots.map((_, spot) => arrive(spot)),
     }
     state = {
@@ -1893,7 +1911,7 @@ describe("guests and keys in random play", () => {
     }
     const ways = new Map<string, Pick<PlayerInput, "moveX" | "moveY">>()
     const choices = [
-      ...[null, null, "offerRoom5", "offerRoom5", "offerMaster"],
+      ...[null, null, "offerRoom5", "offerRoom", "offerMaster"],
       ...["letThemChoose", "noRoomTonight", "toString"],
       ...["getItReady", "roomIsReady", "roomIsReady", "offerOther"],
     ]

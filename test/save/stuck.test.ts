@@ -231,41 +231,32 @@ describe("a room that was bigger when the game was saved", () => {
     expect(bob).toEqual(game.players[1])
   })
 
-  it("drops mud that was in what is gone of it", () => {
-    const { width, height } = CONFIG.mudPatch
-    const text = saveWith((state) => ({
+  /** A save with a patch there, as a row: its id, place and room, and what is unusual. */
+  const saveWithMud = (id: string, unusual: object) =>
+    saveWith((state) => ({
       ...state,
-      mud: [{ id: "mud-1", width, height, work: 0, room: name, ...above }],
+      mud: [[id, above.x, above.y, name, unusual]],
     }))
-    expect(open(text).mud).toEqual([])
+
+  it("drops mud that was in what is gone of it", () => {
+    expect(open(saveWithMud("mud-1", {})).mud).toEqual([])
   })
 
   const { width, height } = CONFIG.mudPatch
-  it.each<[string, object]>([
-    ["no size", { width: "wide" }],
-    ["no width", { width: 0 }],
-    ["more width than a patch has", { width: width + 1 }],
-    ["more height than a patch has", { height: height + 1 }],
-    ["work below none", { work: -1 }],
-    ["all the work it takes", { work: CONFIG.mudWorkSteps }],
-    ["a field it doesn't know", { wet: true }],
-    ["no id", { id: "" }],
-  ])("still refuses mud there with %s as damaged", (_, change) => {
-    const text = saveWith((state) => ({
-      ...state,
-      mud: [
-        {
-          id: "mud-1",
-          width,
-          height,
-          work: 0,
-          room: name,
-          ...above,
-          ...change,
-        },
-      ],
-    }))
-    expect(readSave(text)).toEqual({ ok: false, problem: "damaged" })
+  it.each<[string, string, object]>([
+    ["no size", "mud-1", { width: "wide" }],
+    ["no width", "mud-1", { width: 0 }],
+    ["more width than a patch has", "mud-1", { width: width + 1 }],
+    ["more height than a patch has", "mud-1", { height: height + 1 }],
+    ["work below none", "mud-1", { work: -1 }],
+    ["all the work it takes", "mud-1", { work: CONFIG.mudWorkSteps }],
+    ["a field it doesn't know", "mud-1", { wet: true }],
+    ["no id", "", {}],
+  ])("still refuses mud there with %s as damaged", (_, id, unusual) => {
+    expect(readSave(saveWithMud(id, unusual))).toEqual({
+      ok: false,
+      problem: "damaged",
+    })
   })
 
   it("comes back at once from somebody far out of the inn, put in their room", () => {

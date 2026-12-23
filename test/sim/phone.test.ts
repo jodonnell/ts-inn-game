@@ -13,7 +13,15 @@ import { heardAt, toldTo } from "@/src/sim/talking"
 import { middleOf, roomAt, type Place } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 import { askedAt, saidOut } from "./heard"
-import { at, DAY, HOUR, minutesOf, until } from "./saturday"
+import {
+  at,
+  DAY,
+  HOUR,
+  minutesOf,
+  NOBODY_COMES,
+  stayingFriday,
+  until,
+} from "./saturday"
 import { asleepSince, awakeSince, outOfBed, onlyResting } from "./tired"
 
 const { phone: rules, playerHalfSize: half } = CONFIG
@@ -519,8 +527,10 @@ describe.each([
   const game = createGame(world, { seed, players: ["ann", "bob"] })
   const start: GameState = {
     ...{ ...game, mud: [], leaks: { "room-3": "fixed" } },
-    // The walk-in has gone elsewhere.
-    guests: game.guests.filter(({ wasHere }) => wasHere),
+    // Nobody waits at the desk, which would keep it from ringing: the walk-in has gone
+    // elsewhere, and nobody else comes. Those who would leave stay a night more.
+    ...NOBODY_COMES,
+    guests: game.guests.filter(({ wasHere }) => wasHere).map(stayingFriday),
     players: [
       { id: "ann", place: BEHIND },
       { id: "bob", place: world.guestRooms["room-4"].hallwayEntrance },
@@ -579,7 +589,7 @@ describe.each([
   it("leave nobody stuck, with those who check out gone", () => {
     const last = states.at(-1)!
     expect(last.payments).toHaveLength(
-      start.guests.filter(({ checksOut }) => checksOut === 1).length,
+      start.guests.filter(({ checksOut }) => checksOut <= 1).length,
     )
     expect(last.players.every(({ talk }) => !talk)).toBe(true)
     expect(rings(last)).toBe(false)

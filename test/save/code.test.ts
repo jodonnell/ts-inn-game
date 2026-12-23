@@ -7,6 +7,7 @@ import { innWorld } from "@/src/sim/rooms"
 import { createGame } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { DAY, minutesOf } from "../sim/saturday"
+import { neglectedGame } from "./neglected"
 import { playAlone, playTogether } from "./stories"
 
 /** An id of a game, as it is made up for one. */
@@ -39,8 +40,8 @@ it.each([
 })
 
 it("is so after two days on which nobody cleans or makes up a room", async () => {
-  // Of 30 games, the one with the longest code
-  let state = createGame(innWorld, { seed: 202, players: ["p1", "p2"] })
+  // Of 30 such games, in which nobody gets a room either, the one with the longest code
+  let state = createGame(innWorld, { seed: 103, players: ["p1", "p2"] })
   const lengths: number[] = []
   let mostLying = 0
   while (minutesOf(state) < 2 * DAY) {
@@ -54,6 +55,22 @@ it("is so after two days on which nobody cleans or makes up a room", async () =>
   }
   // More than Room 5 alone has
   expect(mostLying).toBeGreaterThan(innWorld.rooms["room-5"].litter.length)
+  expect(Math.max(...lengths)).toBeLessThan(1800)
+})
+
+it("is so in a full inn too, with mud that nobody mops up", async () => {
+  // Of 30 such games, the one with the longest code
+  const lengths: number[] = []
+  let [mostGuests, mostMud] = [0, 0]
+  for (const state of neglectedGame(105)) {
+    if (minutesOf(state) >= 2 * DAY) break
+    if (state.step % (30 * CONFIG.stepsPerSecond) !== 0) continue
+    lengths.push((await writeCode(state)).length)
+    mostGuests = Math.max(mostGuests, state.guests.length)
+    mostMud = Math.max(mostMud, state.mud.length)
+  }
+  expect(mostGuests).toBeGreaterThan(Object.keys(innWorld.guestRooms).length)
+  expect(mostMud).toBeGreaterThan(4 * CONFIG.mudPatches)
   expect(Math.max(...lengths)).toBeLessThan(1800)
 })
 

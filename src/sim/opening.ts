@@ -1,3 +1,4 @@
+import { HOPEFUL } from "./arrivals"
 import { BED_SIDES, spotInBed } from "./beds"
 import { MINUTES_PER_DAY } from "./clock"
 import { CONFIG, type Config, type TimeRange } from "./config"
@@ -16,7 +17,10 @@ import { insideFrontDoor, turnAtDesk } from "./ways"
 type Someone = Omit<Guest, "trait" | "purpose" | "tired" | "alarm" | "restless">
 
 /** Those who have slept in their rooms all night, and still do. */
-const sleepersIn = ({ rooms, guestRooms }: World): readonly Someone[] =>
+const sleepersIn = ({
+  rooms,
+  guestRooms,
+}: World): readonly Omit<Someone, "look">[] =>
   Object.entries(guestRooms).flatMap(([room, { sleepers = [] }]) => {
     if (sleepers.length === 0) return []
     const bed = rooms[room].fixtures.find(({ type }) => type === "bed")
@@ -58,21 +62,14 @@ const wayIn = (world: World): readonly Place[] => {
 /** One walk-in, on their way to the desk from here. */
 const walkInAt = (place: Place): Someone => ({
   id: "soaked-guest",
+  look: 0,
   personality: "ordinary",
   // They stay for the night to come: until the next day.
   cameOn: 0,
   checksOut: 1,
   place,
   plan: "walk",
-  room: null,
-  asked: false,
-  moved: false,
-  wrong: null,
-  looked: 0,
-  wet: false,
-  sinceMud: 0,
-  waited: null,
-  unanswered: 0,
+  ...HOPEFUL,
 })
 
 /**
@@ -112,7 +109,13 @@ export const openingOf = (
 ): Pick<GameState, "guests" | "mud" | "random"> => {
   const { tiredness, wakeToCheckOut, startMinute } = config
   const [start = world.desk] = wayIn(world)
-  const all = [walkInAt(start), ...sleepersIn(world)]
+  const all = [
+    walkInAt(start),
+    // Each looks unlike the next: see people.ts in src/render.
+    ...sleepersIn(world).map((each, index) => ({
+      ...{ ...each, look: 1 + (index % (config.arrivals.looks - 1)) },
+    })),
+  ]
   const { traits, random: afterTraits } = traitsFor(all.length, seeded, config)
   // Those who slept there come first, so that each of them is here for something else.
   const [ofWalkIn, ...ofSleepers] = traits
@@ -154,7 +157,7 @@ export const openingOf = (
 }
 
 /**
- * Whether the bell is heard in a room: in the lobby, where the desk is, and
+ * Whether the bell of the opening scene is heard in a room: in the lobby, where the desk is, and
  * through its doors, in the manager's room and the hallway. Guest rooms are too
  * far off.
  */

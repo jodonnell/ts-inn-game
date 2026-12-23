@@ -29,7 +29,7 @@ import {
 } from "@/src/ui/words"
 
 const ABOUT = { bill: 50, wrong: "bed", room: "3" } as const
-const OTHER = { room: "3" }
+const OTHER = { room: "3", price: 50 }
 const lineIds = Object.keys(DIALOGUE) as LineId[]
 // A short question has the same answers as its long one.
 const choiceIds = [
@@ -48,8 +48,8 @@ describe.each(LOCALES)("the words in %s", (locale) => {
       ...lineIds.map((id) => words.line(id, ABOUT)),
       ...choiceIds.map((id) => words.choice(id, OTHER)),
     ]
-    expect(all).toHaveLength(118)
-    expect(new Set(all).size).toBe(118)
+    expect(all).toHaveLength(130)
+    expect(new Set(all).size).toBe(130)
     // A missing one would show its key.
     for (const text of all) expect(text).toMatch(/^\S.+[.?!♪…]$/)
   })
@@ -93,6 +93,11 @@ describe.each(LOCALES)("the words in %s", (locale) => {
     )
     expect(words.choice("offerMaster", null)).toMatch(
       new RegExp(` .+\\. ${two}\\.$`),
+    )
+    // Any other is offered in the same words.
+    const five = { room: "5", price: one }
+    expect(words.choice("offerRoom", five)).toBe(
+      words.choice("offerRoom5", null),
     )
   })
 
@@ -654,20 +659,16 @@ describe("the words of hints", () => {
   })
 
   it("say what holding does, how it goes, and what is left", () => {
-    const longJobs = ["bed", "coffee", "leak", "toilet", "fire"] as const
-    const jobs = ["mud", ...longJobs] as const
+    const jobs = ["mud", "bed", "coffee", "leak", "toilet", "fire"] as const
     expect([en.hold(), es.hold()]).toEqual(["Hold", "Mantén"])
     expect(jobs.map(en.job)).toEqual([
       ...["Clean up the mud", "Make the bed", "Refill the coffee machine"],
       ...["Fix the leak", "Unblock the toilet", "Put wood on the fire"],
     ])
-    expect(longJobs.map(en.working)).toEqual([
-      ...["Making the bed", "Refilling the coffee machine"],
-      ...[
-        "Fixing the leak",
-        "Unblocking the toilet",
-        "Putting wood on the fire",
-      ],
+    expect(jobs.map(en.working)).toEqual([
+      ...["Cleaning up", "Making the bed", "Refilling the coffee machine"],
+      ...["Fixing the leak", "Unblocking the toilet"],
+      "Putting wood on the fire",
     ])
     expect(en.unfinished()).toBe("Unfinished")
   })
@@ -735,8 +736,7 @@ it("has every word in both languages, none of them the same", () => {
       ...FRIEND_IDS.map((id) => words.friend(id, "Ana")),
       words.away(),
       words.text("sick"),
-      words.job("mud"),
-      ...(["bed", "coffee", "leak", "toilet", "fire"] as const).flatMap(
+      ...(["mud", "bed", "coffee", "leak", "toilet", "fire"] as const).flatMap(
         (job) => [words.job(job), words.working(job)],
       ),
       ...(
@@ -830,6 +830,7 @@ describe.each([
       "Somebody came home singing, and woke them up.",
       "You walked off while they were talking to you.",
       "They saw something left lying on the floor.",
+      "The door of their room was left open.",
       "The ceiling of their room leaked.",
       "The leak in their room was fixed right away, as promised.",
       "What they asked for came late, or not at all.",
@@ -864,6 +865,7 @@ describe.each([
       "Alguien volvió cantando y le despertó.",
       "Te fuiste mientras te estaba hablando.",
       "Vio algo tirado por el suelo.",
+      "Dejaron abierta la puerta de su habitación.",
       "Había una gotera en su habitación.",
       "La gotera de su habitación se arregló enseguida, como se le prometió.",
       "Lo que pidió llegó tarde o no llegó.",
@@ -907,6 +909,7 @@ describe.each([
           "heardSinging",
           "ignored",
           "sawLitter",
+          "doorLeftOpen",
         ],
         ...["leak", "leakFixedAtOnce", "lateWish", "noCoffee"],
         ...["madeUp", "notMadeUp"],

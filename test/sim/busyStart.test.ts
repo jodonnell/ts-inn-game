@@ -55,14 +55,19 @@ describe("the inn as a game starts", () => {
     expect(start.guests).toHaveLength(OTHERS.length + 1)
   })
 
-  it("has all but one of them check out the next day, as the walk-in does", () => {
+  it("has two of them check out that day, and none whose room is to leak", () => {
     const today = Math.floor(minutesAt(0, CONFIG) / (24 * 60))
-    const days = OTHERS.flatMap((room) => sleepersOf(start, room)).map(
-      ({ checksOut }) => checksOut,
-    )
-    const later = days.filter((day) => day !== today + 1)
-    expect(later).toHaveLength(1)
-    expect(later[0]).toBeGreaterThan(today + 1)
+    const sleepers = OTHERS.flatMap((room) => sleepersOf(start, room))
+    const [goers, stayers] = [
+      sleepers.filter(({ checksOut }) => checksOut === today),
+      sleepers.filter(({ checksOut }) => checksOut > today),
+    ]
+    expect(goers).toHaveLength(2)
+    expect(stayers).toHaveLength(OTHERS.length - 2)
+    expect(goers.some(({ room }) => guestRooms[room!].leak)).toBe(false)
+    // One of them has been there for longer than the other.
+    const nights = goers.map(({ cameOn, checksOut }) => checksOut - cameOn)
+    expect(nights.toSorted()).toEqual([1, 2])
     expect(walkIn(start).checksOut).toBe(today + 1)
   })
 

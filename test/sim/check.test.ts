@@ -77,6 +77,20 @@ describe("stateOf", () => {
     expect(read(copy(asked))).toEqual(asked)
   })
 
+  it("takes an answer that offers a room only with which it was, and no other with one", () => {
+    const isTaken = (said: object) => {
+      const answered = { ...ann, said: { since: game.step, ...said } }
+      return read({ ...game, players: [answered, bob] }) !== null
+    }
+    for (const choice of ["offerRoom", "offerOther"]) {
+      expect(isTaken({ choice, room: "room-2" })).toBe(true)
+      expect(isTaken({ choice })).toBe(false)
+      expect(isTaken({ choice, room: "lobby" })).toBe(false)
+    }
+    expect(isTaken({ choice: "offerRoom5" })).toBe(true)
+    expect(isTaken({ choice: "offerRoom5", room: "room-5" })).toBe(false)
+  })
+
   it("takes only known words for something kind that a player said", () => {
     const withWords = (choice: string, lastKindWord: string) => ({
       ...game,

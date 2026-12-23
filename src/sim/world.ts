@@ -759,9 +759,9 @@ const findProblems = (
           `${roomName}, sleeper ${index + 1}: the day they came must be a whole number below zero`,
         )
       }
-      if (!Number.isInteger(checksOut) || checksOut < 1) {
+      if (!Number.isInteger(checksOut) || checksOut < 0) {
         problems.push(
-          `${roomName}, sleeper ${index + 1}: their day to check out must be a whole number above zero`,
+          `${roomName}, sleeper ${index + 1}: their day to check out must be a whole number, and not below zero`,
         )
       }
     })

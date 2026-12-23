@@ -116,14 +116,15 @@ export const jobsIn = (
     })),
 ]
 
-/** How many steps of work a job has had, by its id: none if it is done, or mud. */
+/** How many steps of work a job has had, by its id: none if it is done. */
 export const workOn = (
   {
     fixtures,
     leaks,
     guests,
     fire,
-  }: Pick<GameState, "fixtures" | "leaks" | "guests" | "fire">,
+    mud,
+  }: Pick<GameState, "fixtures" | "leaks" | "guests" | "fire" | "mud">,
   id: string,
 ): number => {
   if (id === FIRE) return fire.work
@@ -132,6 +133,8 @@ export const workOn = (
     ([room]) => leakIdOf(room) === id,
   )?.[1]
   if (isDripping(leak)) return leak.work
+  const patch = mud.find((each) => each.id === id)
+  if (patch) return patch.work
   const blocked = guests.find(
     ({ room, wants }) =>
       wants?.what === "toilet" && room !== null && toiletIdOf(room) === id,

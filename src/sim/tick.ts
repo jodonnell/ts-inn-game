@@ -1,3 +1,4 @@
+import { stepArrivals } from "./arrivals"
 import { comeBack, goAway } from "./away"
 import { goToBed, isNight, onlyAway, stepInBed, wakeUp } from "./bedtime"
 import { CONFIG, type Config } from "./config"
@@ -14,6 +15,7 @@ import { stepFire, stepJobs } from "./jobs"
 import { tapKey, withoutKeyOf, type KeyTap } from "./keys"
 import { greet } from "./kindWords"
 import { stepLeaks } from "./leaks"
+import { stepLeftOpen } from "./leftOpen"
 import {
   dumpBag,
   tapLitter,
@@ -41,6 +43,7 @@ import {
   callOut,
   hushed,
   ignore,
+  keepPromises,
   letChoose,
   promise,
   sendBack,
@@ -272,7 +275,7 @@ const stepPlay = (
   const now = state.step + 1
   const asked = speakUp(
     world,
-    settle(world, state, stepped, config),
+    keepPromises(world, settle(world, state, stepped, config)),
     now,
     config,
   )
@@ -326,11 +329,20 @@ const stepPlay = (
     { ...settled, step, playFrom, fixtures, guests: up },
     config,
   )
-  const { guests: out, random } = stepOutings(
+  const outings = stepOutings(
     {
       ...{ step, playFrom, leaks: leaking.leaks, guests: left.guests },
       random: days.random,
     },
+    config,
+  )
+  const {
+    guests: out,
+    arrivals,
+    random,
+  } = stepArrivals(
+    world,
+    { step, playFrom, arrivals: state.arrivals, ...outings },
     config,
   )
   const around = {
@@ -344,6 +356,7 @@ const stepPlay = (
     ...jobs,
     ...{ leaks: leaking.leaks, fixtures: left.fixtures, keys, payments },
     ...guests,
+    ...{ arrivals, random },
     cups: withCupsLeft(
       world,
       state.guests,
@@ -351,7 +364,6 @@ const stepPlay = (
       config,
     ),
     fire: stepFire(state, worked, minutes, config),
-    random,
     step: state.step + 1,
     players: shared(state.players, settled.players),
   }
@@ -367,7 +379,11 @@ const stepPlay = (
   )
   const upset = { ...next, guests: startled }
   const near = { ...upset, ...stepSinging(world, state.guests, upset, config) }
-  const met = { ...near, guests: stepMinding(world, near, config) }
+  const minded = { ...near, guests: stepMinding(world, near, config) }
+  const met = {
+    ...minded,
+    guests: stepLeftOpen(world, state, settled.doors, minded, config),
+  }
   const all = { ...met, guests: stepPassing(world, state, met, config) }
   const phoned = stepPhone(world, state.phone, all, config)
   const calling = { ...all, ...phoned }

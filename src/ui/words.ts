@@ -16,9 +16,6 @@ import type { RoomProblem } from "@/src/session/room"
 /** What a tap would do with a guest room's key. */
 type AboutRoom = "giveKey" | "takeKey" | "returnKey"
 
-/** A job that takes long enough to tell how far it is. */
-export type LongJob = Exclude<Job["type"], "mud">
-
 /** What a tap would do, with the number of the room it is about. */
 export type TapHint =
   | Readonly<{
@@ -61,10 +58,12 @@ export type AboutGuest = Readonly<{
   room: string
 }>
 
-/** Another room that a guest can have. */
+/** A room that a guest is offered. */
 export type OtherRoom = Readonly<{
   /** Its number. */
   room: string
+  /** What a night in it costs. */
+  price: number
 }>
 
 /** A guest who has just checked out: their room, what they paid and its stars. */
@@ -236,6 +235,8 @@ type Language = Readonly<{
   reason: Texts<Reason>
   /** For screen readers: on screen they are drawn. */
   stars: string
+  checkingOut: string
+  newAtDesk: string
   checkedOut: string
   /** The same in the report on the day, with the stars drawn beside it. */
   paid: string
@@ -259,7 +260,7 @@ type Language = Readonly<{
   /** What holding interact would do. */
   job: Texts<Job["type"]>
   /** What someone is doing who holds it. */
-  working: Texts<LongJob>
+  working: Texts<Job["type"]>
   weekday: Texts<Weekday>
   season: Texts<Season>
   dayOfSeason: string
@@ -322,6 +323,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       givesUp: ["Forget it.", "I'll find somewhere else."],
       complaintAgain: ["My room isn't ready."],
       waitsForKey: ["I'll wait here for my key."],
+      asksForPromised: ["What about the room you offered me?"],
       asksIfReady: ["Is my room ready yet?"],
       willWait: ["Thank you.", "I'll wait here for the key."],
       willWaitLonger: [
@@ -364,6 +366,24 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
         "I'm just glad to be out of that storm.",
         "Now all I want is to sleep.",
       ],
+      needsRoomToday: [
+        "Hello!",
+        "I've come a long way today.",
+        "Do you have a room for me?",
+      ],
+      turnedAwayToday: ["That's a pity.", "Then I'll try somewhere else."],
+      assignedToday: [
+        "Thank you for the key.",
+        "I'll pay when I check out.",
+        "I'll go and have a look.",
+      ],
+      reassignedToday: [
+        "Thank you for the other room.",
+        "Here is the old key for the rack.",
+      ],
+      isBetterToday: ["That's much better.", "Thank you for making it up."],
+      settledInToday: ["This will do nicely.", "I'll unpack my things first."],
+      turnedAwayFull: ["All full?", "What a pity."],
       getOut: ["Get out of my room!"],
       getOutAgain: ["Not again! Get out!"],
       stillThere: ["I said, get out!"],
@@ -399,6 +419,9 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       ],
       isMiserable: ["This place is miserable."],
       regretsComing: ["I should've stayed somewhere else."],
+      asksToShutDoor: ["Please shut my door when you leave."],
+      doorWasOpen: ["Somebody left my door open."],
+      anybodyCouldWalkIn: ["With my door open, anyone can walk in."],
       longsToLeave: ["I can't wait to get out of here."],
       saysHello: ["Hello there."],
       asksToPass: ["Excuse me."],
@@ -492,6 +515,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     },
     choice: {
       offerRoom5: "Room 5, if you can wait. 50.",
+      offerRoom: "Room {{room}}, if you can wait. {{price}}.",
       offerMaster: "The master bedroom, if you can wait. 90.",
       letThemChoose: "You can choose.",
       noRoomTonight: "I'm sorry, we have no room.",
@@ -538,6 +562,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       heardSinging: "Somebody came home singing, and woke them up.",
       ignored: "You walked off while they were talking to you.",
       sawLitter: "They saw something left lying on the floor.",
+      doorLeftOpen: "The door of their room was left open.",
       leak: "The ceiling of their room leaked.",
       leakFixedAtOnce:
         "The leak in their room was fixed right away, as promised.",
@@ -547,6 +572,9 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       notMadeUp: "Nobody made up their room while they were out.",
     },
     stars: "{{stars}} out of 5 stars",
+    checkingOut:
+      "The guest in Room {{room}} is at the front desk, to check out",
+    newAtDesk: "A new guest is at the front desk",
     checkedOut: "Room {{room}} checked out: {{amount}}, {{stars}} of 5 stars",
     paid: "Room {{room}}: {{amount}}",
     notMadeUp: "Room {{room}} isn't made up. It pays {{price}}.",
@@ -620,6 +648,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       fire: "Put wood on the fire",
     },
     working: {
+      mud: "Cleaning up",
       bed: "Making the bed",
       coffee: "Refilling the coffee machine",
       leak: "Fixing the leak",
@@ -853,6 +882,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       givesUp: ["Olvídelo.", "Buscaré en otro sitio."],
       complaintAgain: ["Mi habitación no está lista."],
       waitsForKey: ["Esperaré mi llave aquí."],
+      asksForPromised: ["¿Y la habitación que me ofreció?"],
       asksIfReady: ["¿Ya está lista mi habitación?"],
       willWait: ["Gracias.", "Esperaré la llave aquí."],
       willWaitLonger: [
@@ -898,6 +928,28 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
         "Me alegro de estar a salvo de esa tormenta.",
         "Ahora solo quiero dormir.",
       ],
+      needsRoomToday: [
+        "¡Hola!",
+        "Hoy vengo de muy lejos.",
+        "¿Tiene una habitación para mí?",
+      ],
+      turnedAwayToday: ["Qué lástima.", "Entonces probaré en otro sitio."],
+      assignedToday: [
+        "Gracias por la llave.",
+        "Pagaré cuando me vaya.",
+        "Voy a ver la habitación.",
+      ],
+      reassignedToday: [
+        "Gracias por la otra habitación.",
+        "Aquí tiene la llave anterior",
+        "para el tablero.",
+      ],
+      isBetterToday: ["Así está mucho mejor.", "Gracias por prepararla."],
+      settledInToday: [
+        "Aquí estaré muy a gusto.",
+        "Primero desharé la maleta.",
+      ],
+      turnedAwayFull: ["¿Todo ocupado?", "Qué lástima."],
       getOut: ["¡Fuera de mi habitación!"],
       getOutAgain: ["¿Otra vez? ¡Fuera!"],
       stillThere: ["¡He dicho que fuera!"],
@@ -933,6 +985,9 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       ],
       isMiserable: ["Este sitio es deprimente."],
       regretsComing: ["Tendría que haberme ido a otro sitio."],
+      asksToShutDoor: ["Al salir, cierre mi puerta, por favor."],
+      doorWasOpen: ["Alguien dejó mi puerta abierta."],
+      anybodyCouldWalkIn: ["Con la puerta abierta entra cualquiera."],
       longsToLeave: ["Qué ganas tengo de irme de aquí."],
       saysHello: ["Hola, ¿qué tal?"],
       asksToPass: ["Con permiso."],
@@ -1023,6 +1078,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     },
     choice: {
       offerRoom5: "La habitación 5, si puede esperar. 50.",
+      offerRoom: "La habitación {{room}}, si puede esperar. {{price}}.",
       offerMaster: "La habitación principal, si puede esperar. 90.",
       letThemChoose: "Puede elegir usted.",
       noRoomTonight: "Lo siento, no nos queda ninguna habitación.",
@@ -1069,6 +1125,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       heardSinging: "Alguien volvió cantando y le despertó.",
       ignored: "Te fuiste mientras te estaba hablando.",
       sawLitter: "Vio algo tirado por el suelo.",
+      doorLeftOpen: "Dejaron abierta la puerta de su habitación.",
       leak: "Había una gotera en su habitación.",
       leakFixedAtOnce:
         "La gotera de su habitación se arregló enseguida, como se le prometió.",
@@ -1078,6 +1135,9 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       notMadeUp: "Nadie arregló su habitación mientras estaba fuera.",
     },
     stars: "{{stars}} de 5 estrellas",
+    checkingOut:
+      "El huésped de la habitación {{room}} espera en recepción para irse",
+    newAtDesk: "Hay un huésped nuevo en recepción",
     checkedOut:
       "Habitación {{room}}, cuenta pagada: {{amount}}, {{stars}} de 5 estrellas",
     paid: "Habitación {{room}}: {{amount}}",
@@ -1154,6 +1214,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       fire: "Echar leña al fuego",
     },
     working: {
+      mud: "Limpiando",
       bed: "Haciendo la cama",
       coffee: "Rellenando la cafetera",
       leak: "Arreglando la gotera",
@@ -1403,6 +1464,8 @@ export const createWords = (locale: Locale) => {
     report: (id: ReportId) => i18n.t(`report.${id}`),
     reason: (reason: Reason) => i18n.t(`reason.${reason}`),
     stars: (stars: number) => i18n.t("stars", { stars }),
+    checkingOut: (room: string) => i18n.t("checkingOut", { room }),
+    newAtDesk: () => i18n.t("newAtDesk"),
     checkedOut: (about: CheckedOut) => i18n.t("checkedOut", about),
     paid: (about: CheckedOut) => i18n.t("paid", about),
     notMadeUp: ({ isMaster, ...about }: Undone) =>
@@ -1423,7 +1486,7 @@ export const createWords = (locale: Locale) => {
       makeUpRoom: i18n.t("doorCards.makeUpRoom"),
     }),
     job: (type: Job["type"]) => i18n.t(`job.${type}`),
-    working: (type: LongJob) => i18n.t(`working.${type}`),
+    working: (type: Job["type"]) => i18n.t(`working.${type}`),
     weekday,
     dayOfSeason,
     date: (clock: Omit<Clock, "night">) =>

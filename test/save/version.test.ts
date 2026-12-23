@@ -9,7 +9,7 @@ import { interactionsOf } from "@/src/sim/interaction"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
-import { at, DAY, fridayNight, until } from "../sim/saturday"
+import { at, DAY, fridayNight, stayingFriday, until } from "../sim/saturday"
 import { cupsIn, MACHINE, wanting } from "../sim/coffeeTime"
 import {
   EAGER,
@@ -28,10 +28,15 @@ const askedToSkip = () => {
   return tick(innWorld, scene, { ann: { ...NO_INPUT, interactPressed: true } })
 }
 
-/** Every field in some data, and what it holds: `players[].id: string`. */
+/**
+ * Every field in some data, and what it holds: `players[].id: string`. In a row, a list
+ * of a list, each has its place: `mud[][3]: string`.
+ */
 const fieldsIn = (data: unknown, path = ""): string[] => {
   if (Array.isArray(data))
-    return data.flatMap((each) => fieldsIn(each, `${path}[]`))
+    return data.flatMap((each, i) =>
+      fieldsIn(each, path.endsWith("[]") ? `${path}[${i}]` : `${path}[]`),
+    )
   if (typeof data !== "object" || data === null)
     return [`${path}: ${data === null ? "null" : typeof data}`]
   return Object.entries(data).flatMap(([key, value]) =>
@@ -69,7 +74,7 @@ const numbers = () => {
   const { riseSteps, leak, phone, towel, toilet, mudPatches, hallMud, minds } =
     CONFIG
   const { tiredness, traits, purposes, hangover, singing, coffee } = CONFIG
-  const { restless, fire } = CONFIG
+  const { restless, fire, arrivals } = CONFIG
   const patience = Object.entries(personalities).map(([id, each]) => [
     id,
     each.patience,
@@ -97,6 +102,11 @@ const numbers = () => {
     toiletWorkSteps: toilet.workSteps,
     fireWorkSteps: fire.workSteps,
     mindsSteps: minds.steps,
+    newGuests: {
+      ...{ onDays: arrivals.onDays, comes: arrivals.comes },
+      apart: arrivals.apart,
+    },
+    looks: arrivals.looks,
   }
 }
 
@@ -115,6 +125,8 @@ const rooms = () =>
 
 /** Of version 14, as a save writes it */
 const SHAPE = [
+  "arrivals.came: number",
+  "arrivals.due[]: number",
   "bins.room-1: number",
   "bins.room-5: number",
   "cups.cup-1.by: string",
@@ -141,94 +153,98 @@ const SHAPE = [
   "fixtures.bed-5.done: boolean",
   "fixtures.coffee-machine.done: boolean",
   "fixtures.coffee-machine.used: number",
-  "guests[].abed: boolean",
-  "guests[].alarm: number",
-  "guests[].answer: string",
-  "guests[].busyUntil: number",
-  "guests[].calledAt: number",
-  "guests[].cameOn: number",
-  "guests[].checkOutAt: number",
-  "guests[].checksOut: number",
-  "guests[].cup: number",
-  "guests[].decided: number",
-  "guests[].disturbed: boolean",
-  "guests[].doing.from: string",
-  "guests[].doing.rises: number",
-  "guests[].doing.then.from: string",
-  "guests[].doing.then.rises: number",
-  "guests[].doing.then.then: string",
-  "guests[].doing.then: string",
-  "guests[].doing.upset: number",
-  "guests[].doing: string",
-  "guests[].hallMud: number",
-  "guests[].heardSinging: boolean",
-  "guests[].hungover: boolean",
-  "guests[].id: string",
-  "guests[].lastOutburst: string",
-  "guests[].lateWish: boolean",
-  "guests[].leaked: number",
-  "guests[].leavesMess: boolean",
-  "guests[].looked: number",
-  "guests[].madeUp: boolean",
-  "guests[].meters[]: number",
-  "guests[].moved: boolean",
-  "guests[].mudLeft: number",
-  "guests[].noCoffee: boolean",
-  "guests[].notMadeUp: boolean",
-  "guests[].outing.at: number",
-  "guests[].outing.lasts: number",
-  "guests[].passed: boolean",
-  "guests[].personality: string",
-  "guests[].place.room: string",
-  "guests[].place.x: number",
-  "guests[].place.y: number",
-  "guests[].plan: string",
-  "guests[].promised.at: number",
-  "guests[].promised.fix: string",
-  "guests[].purpose: string",
-  "guests[].room: null",
-  "guests[].room: string",
-  "guests[].sawLitter: boolean",
-  "guests[].says.line: string",
-  "guests[].says.since: number",
-  "guests[].seat: string",
-  "guests[].seesLitter: number",
-  "guests[].shift.from: number",
-  "guests[].shift.until: number",
-  "guests[].sinceMud: number",
-  "guests[].through.from: string",
-  "guests[].through.shut: boolean",
-  "guests[].through.to: string",
-  "guests[].tipsy.again: number",
-  "guests[].tipsy.hushed: number",
-  "guests[].tipsy.voice: string",
-  "guests[].trait: string",
-  "guests[].unanswered: number",
-  "guests[].waited: null",
-  "guests[].waited: number",
-  "guests[].walked: boolean",
-  "guests[].wantedQuiet: boolean",
-  "guests[].wants.since: number",
-  "guests[].wants.what: string",
-  "guests[].wasHere: boolean",
-  "guests[].wet: boolean",
-  "guests[].worksHere: boolean",
-  "guests[].wrong: string",
+  "guests[][0]: string",
+  "guests[][10]: number",
+  "guests[][11]: number",
+  "guests[][12].abed: boolean",
+  "guests[][12].alarm: number",
+  "guests[][12].answer: string",
+  "guests[][12].busyUntil: number",
+  "guests[][12].calledAt: number",
+  "guests[][12].cameLater: boolean",
+  "guests[][12].checkOutAt: number",
+  "guests[][12].cup: number",
+  "guests[][12].decided: number",
+  "guests[][12].disturbed: boolean",
+  "guests[][12].doing.from: string",
+  "guests[][12].doing.rises: number",
+  "guests[][12].doing.then.from: string",
+  "guests[][12].doing.then.rises: number",
+  "guests[][12].doing.then.then: string",
+  "guests[][12].doing.then: string",
+  "guests[][12].doing.upset: number",
+  "guests[][12].doing: string",
+  "guests[][12].doorLeft: number",
+  "guests[][12].doorLeft: string",
+  "guests[][12].doorLeftOpen: boolean",
+  "guests[][12].hallMud: number",
+  "guests[][12].heardSinging: boolean",
+  "guests[][12].hungover: boolean",
+  "guests[][12].lastOutburst: string",
+  "guests[][12].lateWish: boolean",
+  "guests[][12].leaked: number",
+  "guests[][12].leavesMess: boolean",
+  "guests[][12].looked: number",
+  "guests[][12].madeUp: boolean",
+  "guests[][12].moved: boolean",
+  "guests[][12].mudLeft: number",
+  "guests[][12].noCoffee: boolean",
+  "guests[][12].notMadeUp: boolean",
+  "guests[][12].outing.at: number",
+  "guests[][12].outing.lasts: number",
+  "guests[][12].passed: boolean",
+  "guests[][12].promised.at: number",
+  "guests[][12].promised.fix: string",
+  "guests[][12].sawLitter: boolean",
+  "guests[][12].says.line: string",
+  "guests[][12].says.since: number",
+  "guests[][12].seat: string",
+  "guests[][12].seesLitter: number",
+  "guests[][12].shift.from: number",
+  "guests[][12].shift.until: number",
+  "guests[][12].sinceMud: number",
+  "guests[][12].tellsOfDoor: boolean",
+  "guests[][12].through.from: string",
+  "guests[][12].through.shut: boolean",
+  "guests[][12].through.to: string",
+  "guests[][12].tipsy.again: number",
+  "guests[][12].tipsy.hushed: number",
+  "guests[][12].tipsy.voice: string",
+  "guests[][12].unanswered: number",
+  "guests[][12].waited: null",
+  "guests[][12].waited: number",
+  "guests[][12].walked: boolean",
+  "guests[][12].wantedQuiet: boolean",
+  "guests[][12].wants.since: number",
+  "guests[][12].wants.what: string",
+  "guests[][12].wasHere: boolean",
+  "guests[][12].wet: boolean",
+  "guests[][12].worksHere: boolean",
+  "guests[][12].wrong: string",
+  "guests[][13]: number",
+  "guests[][14]: number",
+  "guests[][15]: number",
+  "guests[][16]: number",
+  "guests[][17]: number",
+  "guests[][18]: number",
+  "guests[][19]: number",
+  "guests[][1]: number",
+  "guests[][20]: number",
+  "guests[][21]: number",
+  "guests[][22]: number",
+  "guests[][2]: string",
+  "guests[][3]: string",
+  "guests[][4]: string",
+  "guests[][5]: number",
+  "guests[][6]: number",
+  "guests[][7]: string",
+  "guests[][8]: null",
+  "guests[][8]: string",
+  "guests[][9]: string",
   "keys.room-1.id: string",
   "keys.room-1.kind: string",
-  "keys.room-1: string",
-  "keys.room-2.id: string",
-  "keys.room-2.kind: string",
-  "keys.room-2: string",
   "keys.room-3.id: string",
   "keys.room-3.kind: string",
-  "keys.room-3: string",
-  "keys.room-4.id: string",
-  "keys.room-4.kind: string",
-  "keys.room-4: string",
-  "keys.room-5.id: string",
-  "keys.room-5.kind: string",
-  "keys.room-5: string",
   "leaks.room-3.work: number",
   "leaks.room-3: string",
   "litter.bottle-1.room: string",
@@ -269,17 +285,18 @@ const SHAPE = [
   "litter.tray-1.room: string",
   "litter.tray-1.x: number",
   "litter.tray-1.y: number",
-  "mud[].id: string",
-  "mud[].room: string",
-  "mud[].work: number",
-  "mud[].x: number",
-  "mud[].y: number",
-  "payments[].amount: number",
-  "payments[].guest: string",
-  "payments[].paidAt: number",
-  "payments[].reasons[]: string",
-  "payments[].room: string",
-  "payments[].stars: number",
+  "mud[][0]: number",
+  "mud[][1]: number",
+  "mud[][2]: number",
+  "mud[][3]: string",
+  "mud[][4]: string",
+  "mud[][5].work: number",
+  "payments[][0]: string",
+  "payments[][1]: string",
+  "payments[][2]: number",
+  "payments[][3]: number",
+  "payments[][4][]: string",
+  "payments[][5]: number",
   "phone.calls[].at: number",
   "phone.calls[].by: string",
   "phone.calls[].missed: number",
@@ -300,6 +317,7 @@ const SHAPE = [
   "players[].place.y: number",
   "players[].reads: number",
   "players[].said.choice: string",
+  "players[].said.room: string",
   "players[].said.since: number",
   "players[].skips: boolean",
   "players[].talk.guest: string",
@@ -326,12 +344,16 @@ it("has a new version whenever older saves may not fit any more", () => {
     at(passed, DAY + CONFIG.wakeToCheckOut.from),
     ({ payments }) => payments.length > 0,
   )
-  // And the first, on which some go out, and come back in the rain
+  // And the first, on which some go out, and come back in the rain: all
+  // who could, with nobody who checks out
   const game = createGame(innWorld, { seed: 1, players: ["ann"] })
   const fixed = Object.keys(game.leaks).map((room) => [room, "fixed"] as const)
   const outing = until(
     innWorld,
-    { ...game, leaks: Object.fromEntries(fixed) },
+    {
+      ...{ ...game, leaks: Object.fromEntries(fixed) },
+      guests: game.guests.map(stayingFriday),
+    },
     ({ guests }) => guests.some(({ mudLeft }) => mudLeft !== undefined),
   )
   // One goes out while a player is in their room.
@@ -432,6 +454,22 @@ it("has a new version whenever older saves may not fit any more", () => {
     ({ guests }) => guests.some(({ doing }) => isUpset(doing)),
     { inputs: () => ({ ann: { ...NO_INPUT, moveY } }) },
   ).at(-1)!
+  // They go out again and leave the door open, which its guest finds so.
+  const back = -moveY as -1 | 1
+  const left = until(
+    innWorld,
+    {
+      ...angry,
+      players: [{ ...angry.players[0], place: interiorEntrance }],
+    },
+    ({ guests }) => guests.some(({ doorLeftOpen }) => doorLeftOpen),
+    {
+      inputs: ({ guests }) => {
+        const isOut = guests.some(({ doorLeft }) => doorLeft !== undefined)
+        return { ann: { ...NO_INPUT, moveY: back, moveX: isOut ? 1 : 0 } }
+      },
+    },
+  ).slice(-2)
   // Or on one with a hangover, who wanted quiet.
   const ill = game.guests.find(({ hungover }) => hungover)!
   const theirs = innWorld.guestRooms[ill.room!]
@@ -538,9 +576,16 @@ it("has a new version whenever older saves may not fit any more", () => {
     EAGER,
   ).slice(-2)
   const sung = [singer, hush(), hush(CONFIG.singing.again.after.from), woken]
+  // And somebody new comes in from the street.
+  const start = createGame(innWorld, { seed: 1, players: ["ann"] })
+  const comesIn = until(
+    innWorld,
+    at(start, CONFIG.arrivals.comes.from),
+    ({ guests }) => guests.some(({ plan }) => plan === "comeIn"),
+  ).at(-1)!
   const states = [
-    ...[atWork, ...coffees, ...rested, ...sung],
-    ...[muddy, kind, angry, bothered, leaving, ...finds],
+    ...[comesIn, atWork, ...coffees, ...rested, ...sung],
+    ...[muddy, kind, angry, ...left, bothered, leaving, ...finds],
     ...[
       ringing,
       called[0],
@@ -576,7 +621,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 53,
+    version: 54,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -592,12 +637,16 @@ it("has a new version whenever older saves may not fit any more", () => {
     ],
     coffee: { machine: MACHINE, beside: { x: 206399, y: 52800 } },
     lines: [
+      "anybodyCouldWalkIn",
       "asksForCoffee",
+      "asksForPromised",
       "asksForTowel",
       "asksIfReady",
       "asksTheTime",
       "asksToPass",
+      "asksToShutDoor",
       "assigned",
+      "assignedToday",
       "callsOut",
       "callsOutAngry",
       "checksOut",
@@ -612,6 +661,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "doneForToday",
       "dontWaitUp",
       "dontYouKnock",
+      "doorWasOpen",
       "dressedToDance",
       "dutyCalls",
       "findsRoomMadeUp",
@@ -633,6 +683,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "hums",
       "humsAgain",
       "isBetter",
+      "isBetterToday",
       "isMiserable",
       "isNoBother",
       "isThatToLieThere",
@@ -654,6 +705,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "needsRoomAgain",
       "needsRoomAngry",
       "needsRoomImpatient",
+      "needsRoomToday",
       "nightIsYoung",
       "nobodyBeforeCoffee",
       "notTiredYet",
@@ -662,6 +714,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "pleaseHurry",
       "putsFeetUp",
       "reassigned",
+      "reassignedToday",
       "regretsComing",
       "saidRightAway",
       "saidShortly",
@@ -669,6 +722,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "saysSorry",
       "saysToiletBlocked",
       "settledIn",
+      "settledInToday",
       "sings",
       "singsGoodNight",
       "singsMore",
@@ -685,6 +739,8 @@ it("has a new version whenever older saves may not fit any more", () => {
       "toiletWorksLate",
       "triesToSleep",
       "turnedAway",
+      "turnedAwayFull",
+      "turnedAwayToday",
       "upForHours",
       "waitsForKey",
       "whatAreYouDoing",
@@ -725,10 +781,15 @@ it("has a new version whenever older saves may not fit any more", () => {
       singsAgainAfter: { from: 80, to: 160 },
       hallMudAlong: { from: 10, to: 90 },
       ...{ mindsSteps: 40, towelsOut: 6, cupsOut: 3 },
+      newGuests: {
+        ...{ onDays: [3], comes: { from: 13 * 60, to: 17 * 60 } },
+        apart: 45,
+      },
+      looks: 9,
       mudEvery: 6000,
       mudPatches: 4,
       mudPatch: { height: 1200, width: 2400, x: -1200, y: -800 },
-      mudWorkSteps: 6,
+      mudWorkSteps: 40,
       patience: { easygoing: 45, ordinary: 30, hurried: 20 },
       playerHalfSize: 1600,
       ...{ phoneRings: 45, phoneTries: 3 },
@@ -747,6 +808,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "bringKey",
       "checkOut",
       "comeBack",
+      "comeIn",
       "complain",
       "getCoffee",
       "goOut",
