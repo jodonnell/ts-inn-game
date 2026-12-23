@@ -312,26 +312,32 @@ describe("a job nobody is working on", () => {
 
 describe("the jobs of the inn", () => {
   // A second is 20 steps.
-  it.each<[string, Place, number, number]>([
-    ["bed-3", inRoom("room-3", { x: 44800, y: 30400 }), 1, 80],
-    ["bed-3", inRoom("room-3", { x: 44800, y: 30400 }), 2, 40],
-    ["bed-1", inRoom("room-1", { x: 44500, y: 30400 }), 1, 80],
-    ["bed-1", inRoom("room-1", { x: 44500, y: 30400 }), 2, 40],
-  ])("%s from %o, by %i, takes %i steps", (id, place, people, steps) => {
-    const ids = ["ann", "bob"].slice(0, people)
-    const game = gameOf(
-      innWorld,
-      Object.fromEntries(ids.map((each) => [each, place])),
-    )
-    const start = {
-      ...game,
-      fixtures: { ...game.fixtures, [id]: { done: false, work: 0 } },
-    }
-    const after = (count: number) =>
-      holdFor(innWorld, start, count, ids).fixtures[id].done
-    expect(after(steps - 1)).toBe(false)
-    expect(after(steps)).toBe(true)
-  })
+  it.each([
+    ...[["room-3", 1, 80] as const, ["room-3", 2, 40] as const],
+    ...[["room-1", 1, 80] as const, ["room-1", 2, 40] as const],
+  ])(
+    "the bed of %s from its foot, by %i, takes %i steps",
+    (room, people, steps) => {
+      const { id, x, y, width, height } = innWorld.rooms[room].fixtures[0]
+      const place = {
+        x: x + width / 2,
+        y: y + height + CONFIG.playerHalfSize + 1,
+      }
+      const ids = ["ann", "bob"].slice(0, people)
+      const game = gameOf(
+        innWorld,
+        Object.fromEntries(ids.map((each) => [each, place])),
+      )
+      const start = {
+        ...game,
+        fixtures: { ...game.fixtures, [id]: { done: false, work: 0 } },
+      }
+      const after = (count: number) =>
+        holdFor(innWorld, start, count, ids).fixtures[id].done
+      expect(after(steps - 1)).toBe(false)
+      expect(after(steps)).toBe(true)
+    },
+  )
 
   it("fill the empty coffee machine while E is held, and it stays full", () => {
     const { lobby } = innWorld.rooms
