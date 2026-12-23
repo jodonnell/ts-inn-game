@@ -9,9 +9,7 @@ import { litterIn } from "@/src/sim/litter"
 import { hearsBell } from "@/src/sim/opening"
 import { ringHeardAt } from "@/src/sim/phone"
 import { sceneRings, sceneStrikes, sceneTexts } from "@/src/sim/scene"
-import { moodOf } from "@/src/sim/personalities"
-import type { GameState, Guest } from "@/src/sim/state"
-import { isNewAtDesk } from "@/src/sim/talking"
+import type { GameState } from "@/src/sim/state"
 import {
   nearnessOf,
   stormStrengthAt,
@@ -19,6 +17,7 @@ import {
   type Strike,
 } from "@/src/sim/storm"
 import { roomAt, type Place, type World } from "@/src/sim/world"
+import { isBellRung } from "./bell"
 
 /**
  * What can be heard in the inn. A voice is said a syllable at a time, and a tune
@@ -143,20 +142,6 @@ export const createEars = ({
   }
 
   /**
-   * How often a guest who checks out, or is new and asks for a room, has rung the
-   * bell so far: as they come to the desk, and again as they are impatient, and then angry.
-   */
-  const ringsOf = (guest: Guest | undefined) =>
-    guest && (guest.plan === "checkOut" || isNewAtDesk(guest))
-      ? { calm: 1, impatient: 2, angry: 3 }[moodOf(guest, config)]
-      : 0
-  const isBellRung = (last: GameState, state: GameState) =>
-    state.guests.some(
-      (guest) =>
-        ringsOf(guest) > ringsOf(last.guests.find(({ id }) => id === guest.id)),
-    )
-
-  /**
    * As the report on their day is revealed to them, each payment is rung up, and the
    * bell of the desk rings once they can close it. What they spend after it is rung
    * up too.
@@ -218,7 +203,7 @@ export const createEars = ({
     for (const door of doorsHeard(last, state, room)) {
       play(state.doors[door] ? "unlatch" : "latch")
     }
-    if (isBellRung(last, state)) {
+    if (isBellRung(last, state, config)) {
       // The phone stands beside it.
       const place = placeIn(state)!
       const loudness = ringHeardAt(world, state.doors, place, config)

@@ -269,6 +269,19 @@ describe("what is shown over the game", () => {
       expect(drawn()).toContain("$1,250")
     })
 
+    it("has its bell shake while the phone rings", async () => {
+      const quiet = gameWith({ ann })
+      const rings = { by: quiet.guests[0].id, since: 0 }
+      const isShaking = () =>
+        document.querySelector(".clock .bell")?.classList.contains("shakes")
+      await mount(quiet)
+      expect(isShaking()).toBe(false)
+      await show({ ...quiet, step: 1, phone: { ...quiet.phone, rings } })
+      expect(isShaking()).toBe(true)
+      await show({ ...quiet, step: 2 })
+      expect(isShaking()).toBe(false)
+    })
+
     it("is in Spanish too", async () => {
       await mount(gameWith({ ann }), "es")
       expect(readOut()).toBe("Viernes, 13 de primavera 05:32 $0")

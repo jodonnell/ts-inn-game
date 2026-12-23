@@ -129,22 +129,35 @@ const Frame = () => (
       stroke="#9b3a40"
       strokeWidth="4"
     />
-    <g fill="url(#brass-gold)" stroke="#4a2a0c" strokeWidth="3">
-      <circle cx={MIDDLE} cy="811" r="9" />
-      <circle cx={MIDDLE} cy="896" r="10" />
-      <path d={BELL} />
-    </g>
   </>
 )
 
-/** The time, the date and the money, on a plaque like those of old hotels. */
+const Bell = ({ isShaking }: Readonly<{ isShaking: boolean }>) => (
+  <g
+    className={isShaking ? "bell shakes" : "bell"}
+    fill="url(#brass-gold)"
+    stroke="#4a2a0c"
+    strokeWidth="3"
+  >
+    <circle cx={MIDDLE} cy="811" r="9" />
+    <circle cx={MIDDLE} cy="896" r="10" />
+    <path d={BELL} />
+  </g>
+)
+
+/**
+ * The time, the date and the money, on a plaque like those of old hotels. Its bell
+ * shakes as somebody rings.
+ */
 export const Plaque = ({
   clock,
   money,
+  isBellShaking,
   words,
 }: Readonly<{
   clock: NonNullable<Hud["clock"]>
   money: number
+  isBellShaking: boolean
   words: Words
 }>) => {
   const weekday = words.weekday(clock)
@@ -157,6 +170,7 @@ export const Plaque = ({
       </p>
       <svg viewBox="100 60 1130 890" aria-hidden="true">
         <Frame />
+        <Bell isShaking={isBellShaking} />
         <text x="450" y="482" fontSize="155">
           {words.time(clock)}
         </text>

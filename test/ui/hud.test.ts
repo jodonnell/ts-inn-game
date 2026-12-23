@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { spotInBed } from "@/src/sim/beds"
+import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { quietInn as innWorld } from "../quietInn"
 import type { ChoiceId, LineId } from "@/src/sim/dialogue"
@@ -901,6 +902,50 @@ describe("the HUD of a game", () => {
     pictures.show(null)
     expect(hud()).toBeNull()
     expect(show(13, BY_DOOR.x)).not.toBeNull()
+  })
+})
+
+describe("the bell of the plaque", () => {
+  const ann = { place: IN_HALLWAY }
+  const bell = () => {
+    const pictures = createPictures()
+    const hud = createHud(innWorld, pictures, "ann")
+    return (state: GameState) => {
+      pictures.show(pictureOf(state))
+      return hud()!.isBellShaking
+    }
+  }
+  const { room } = guest
+
+  it("shakes for as long as the phone rings, wherever they are", () => {
+    const isShaking = bell()
+    const quiet = gameWith({ ann })
+    const rings = { by: guest.id, since: 0 }
+    const ringing = { ...quiet, phone: { ...quiet.phone, rings } }
+    expect(isShaking(quiet)).toBe(false)
+    for (const step of [1, 10 * CONFIG.stepsPerSecond])
+      expect(isShaking({ ...ringing, step })).toBe(true)
+    expect(isShaking({ ...quiet, step: 300 })).toBe(false)
+  })
+
+  it("shakes for a moment as a guest rings at the desk, each time", () => {
+    const { impatientAt } = CONFIG.personalities[guest.personality]
+    const at = (step: number, change: Partial<Guest>) =>
+      gameWith({ ann }, { step, guests: [{ ...guest, room, ...change }] })
+    const waits = { plan: "checkOut" } as const
+    const isImpatient = {
+      ...{ ...waits, unanswered: stepsIn(impatientAt, CONFIG) },
+    }
+    const isShaking = bell()
+    const later = 5 * CONFIG.stepsPerSecond
+    expect(isShaking(at(1, { plan: "bringKey" }))).toBe(false)
+    expect(isShaking(at(2, waits))).toBe(true)
+    expect(isShaking(at(3, waits))).toBe(true)
+    expect(isShaking(at(later, waits))).toBe(false)
+    expect(isShaking(at(later + 1, isImpatient))).toBe(true)
+    expect(isShaking(at(2 * later + 1, isImpatient))).toBe(false)
+    // It has rung before they came into the game.
+    expect(bell()(at(2, waits))).toBe(false)
   })
 })
 
