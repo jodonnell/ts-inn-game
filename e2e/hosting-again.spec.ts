@@ -3,7 +3,6 @@ import { swapPlayers } from "@/src/save/swap"
 import { clockAt } from "@/src/sim/clock"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
-import { tick } from "@/src/sim/tick"
 import { expect, type Page } from "@playwright/test"
 import { host, press, status, test } from "./helpers/friends"
 import {
@@ -12,6 +11,7 @@ import {
   getState,
   goToLobby,
   hasStarted,
+  playedOnTo,
   skipScene,
   takeKey,
   withoutPatience,
@@ -46,12 +46,13 @@ test("the friend hosts the game again, and each is who they were", async ({
   await press(ana, "Leave the game")
   await press(ana, "Leave the game")
   await expect(status(bo)).toContainText("either of you can host it again")
-  // The host may have run one more step as she left, which Bo never heard of.
+  // The host may have run one more step as she left, which Bo never heard of, and
+  // in which a guest may have walked on.
   const [anas, bos] = [await stateKept(ana), await stateKept(bo)]
   expect(anas.step - bos.step).toBeGreaterThanOrEqual(0)
   expect(anas.step - bos.step).toBeLessThanOrEqual(1)
-  expect(withoutPatience(bos)).toEqual(
-    withoutPatience({ ...swapPlayers(anas), step: bos.step }),
+  expect(withoutPatience(playedOnTo(anas.step, bos))).toEqual(
+    withoutPatience(swapPlayers(anas)),
   )
 
   await press(bo, "Back to the menu")
@@ -67,10 +68,10 @@ test("the friend hosts the game again, and each is who they were", async ({
   for (const page of [ana, bo]) await press(page, "Ready")
   for (const page of [ana, bo]) await hasStarted(page)
   await expect(bo.getByText("Put back the Room 5 key")).toBeVisible()
-  const { step, ...now } = await getState(bo)
-  expect(step - bos.step).toBeLessThan(200)
-  expect(withoutPatience({ ...now, step: bos.step })).toEqual(
-    withoutPatience(bos),
+  const now = await getState(bo)
+  expect(now.step - bos.step).toBeLessThan(200)
+  expect(withoutPatience(now)).toEqual(
+    withoutPatience(playedOnTo(now.step, bos)),
   )
 
   // Ana is the one by the bed still, and can walk away from it.
@@ -83,13 +84,8 @@ test.describe("a friend whose copy of the game is further on", () => {
   const players = ["p1", "p2"]
   const begun = { ...createGame(innWorld, { seed: 1, players }), playFrom: 0 }
   // Played up to there, as guests aren't the same at another time of day.
-  const playedTo = (from: GameState, step: number) => {
-    let state = from
-    while (state.step < step) state = tick(innWorld, state, {})
-    return state
-  }
-  const older = playedTo(begun, 8500)
-  const later = playedTo(older, 12_000)
+  const older = playedOnTo(8500, begun)
+  const later = playedOnTo(12_000, older)
   const timeOf = ({ step }: GameState) => {
     const { hour, minute } = clockAt(step)
     return [hour, minute].map((n) => String(n).padStart(2, "0")).join(":")

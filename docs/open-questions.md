@@ -770,3 +770,12 @@ The plan is `list5.md`.
 
 - (1) A patch of mud takes 2 seconds again, up from 0.3, and shows its progress bar again. Default: so.
 - (1) SAVE_VERSION 47 and VERSION 58, as more work can be on a patch. Default: so.
+- (2) Check-out worked, but first happened on Saturday, and only who was in the lobby could tell that somebody waited. Now the
+  guests of Rooms 1 and 4 leave on Friday, for 90 and 100. They ring the bell at the desk, heard all over the inn, and a note
+  in the corner tells who can't see them. Default: so.
+- (2) They set off between 8 and 10:45 AM, at least 20 minutes apart, and wait about 19 seconds before they leave the key and
+  go, for a star less. Is that long enough to get there from the far rooms? Default: yes, as before.
+- (2) A "Make up room" card hangs on the door of every free room that isn't clean, also on Room 5's from the start. Default: so.
+- (2) The report waits for guests who check out until they have paid, and doesn't count their rooms as left undone that day.
+  Default: so.
+- (2) SAVE_VERSION 48 and VERSION 59. Default: so.

@@ -6,7 +6,8 @@ import { litterIn } from "@/src/sim/litter"
 import { hearsBell } from "@/src/sim/opening"
 import { ringHeardAt } from "@/src/sim/phone"
 import { sceneRings, sceneStrikes, sceneTexts } from "@/src/sim/scene"
-import type { GameState } from "@/src/sim/state"
+import { moodOf } from "@/src/sim/personalities"
+import type { GameState, Guest } from "@/src/sim/state"
 import {
   nearnessOf,
   stormStrengthAt,
@@ -49,7 +50,8 @@ type EarsOptions = Readonly<{
   world: World
   /** Whose ears they are: what they hear depends on this player's room. */
   playerId: string
-  play: (sound: Sound) => void
+  /** It is as loud as it can be, unless it says what share of that. */
+  play: (sound: Sound, how?: Readonly<{ loudness: number }>) => void
   /**
    * How loud the rain is from now on, from 0 to 1. Unlike `play`, it is also
    * called for the first state, as it says what goes on and not what happens.
@@ -135,6 +137,20 @@ export const createEars = ({
       : 0
   }
 
+  /**
+   * How often a guest who checks out has rung the bell so far: as they come to the
+   * desk, and again as they are impatient, and then angry.
+   */
+  const ringsOf = (guest: Guest | undefined) =>
+    guest?.plan === "checkOut"
+      ? { calm: 1, impatient: 2, angry: 3 }[moodOf(guest, config)]
+      : 0
+  const isBellRung = (last: GameState, state: GameState) =>
+    state.guests.some(
+      (guest) =>
+        ringsOf(guest) > ringsOf(last.guests.find(({ id }) => id === guest.id)),
+    )
+
   const thunderOf = (strikes: readonly Strike[]) =>
     strikes.map((strike): Cue => ({
       step: strike.step + strike.thunderAfter,
@@ -169,6 +185,12 @@ export const createEars = ({
     if (lying(state) < lying(last)) play("rustle")
     for (const door of doorsHeard(last, state, room)) {
       play(state.doors[door] ? "unlatch" : "latch")
+    }
+    if (isBellRung(last, state)) {
+      // The phone stands beside it.
+      const place = placeIn(state)!
+      const loudness = ringHeardAt(world, state.doors, place, config)
+      play("bell", { loudness })
     }
     const drops = ({ step }: GameState) =>
       Math.floor(step / config.leak.dripSteps)

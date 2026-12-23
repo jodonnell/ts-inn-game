@@ -123,6 +123,33 @@ const isUpForTheDay = (guest: Guest, now: number, config: Config): boolean =>
   !isOffToBed(guest, dayOf(now, config), config)
 
 /**
+ * When somebody goes down to check out on a day, drawn from the times that are far
+ * enough from when others do: from all of them if there is no such time left.
+ */
+const drawCheckOutAt = (
+  guests: readonly Guest[],
+  today: number,
+  { checkOut }: Config,
+  drawnBefore: number,
+): Readonly<{ at: number; random: number }> => {
+  const { from, to, apart } = checkOut
+  const midnight = today * MINUTES_PER_DAY
+  const all = Array.from(
+    { length: to - from },
+    (_, minute) => midnight + from + minute,
+  )
+  const free = all.filter((at) =>
+    guests.every(
+      ({ checkOutAt }) =>
+        checkOutAt === undefined || Math.abs(at - checkOutAt) >= apart,
+    ),
+  )
+  const times = free.length > 0 ? free : all
+  const { value, random } = randomBelow(drawnBefore, times.length)
+  return { at: times[value], random }
+}
+
+/**
  * Somebody who gets up for the day, once they are rested or their alarm goes off.
  * Only then do they decide whether they go out and when, or on their last day when
  * they check out. So past midnight nobody has who is still up. Who gets up before
@@ -133,6 +160,7 @@ const isUpForTheDay = (guest: Guest, now: number, config: Config): boolean =>
 const getUp = (
   world: World,
   guest: Guest,
+  guests: readonly Guest[],
   now: number,
   config: Config,
   drawnBefore: number,
@@ -160,9 +188,8 @@ const getUp = (
   if (today < guest.checksOut) {
     return withOuting(world, up, now, config, left.random)
   }
-  const goes = numberIn(config.checkOut, left.random)
-  const checkOutAt = today * MINUTES_PER_DAY + goes.value
-  return { guest: { ...up, checkOutAt }, random: goes.random }
+  const goes = drawCheckOutAt(guests, today, config, left.random)
+  return { guest: { ...up, checkOutAt: goes.at }, random: goes.random }
 }
 
 /**
@@ -181,15 +208,18 @@ export const stepSleepers = (
   const minutes = minutesAt(playStepAt({ ...before, step: now }), config)
   const minutesBefore = minutesAt(playStepAt(before), config)
   let { random } = before
-  const guests = after.guests.map((each) => {
+  /** When two get up in the same step, the second knows when the first goes down. */
+  let known = after.guests
+  const guests = after.guests.map((each, index) => {
     const isNewDay =
       dayOf(minutes, config) > dayOf(minutesBefore, config) &&
       isUpForTheDay(each, minutes, config)
     const up = isNewDay
       ? withOuting(world, each, minutes, config, random)
-      : getUp(world, each, minutes, config, random)
+      : getUp(world, each, known, minutes, config, random)
     random = up.random
     const { guest } = up
+    if (guest !== each) known = known.with(index, guest)
     const { doing } = guest
     const resting = restingAt(guest, minutes, config)
     const room = roomAt(world, guest.place)

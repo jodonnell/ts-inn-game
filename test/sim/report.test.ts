@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest"
+import { bedOf } from "@/src/sim/beds"
+import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type Inputs, type PlayerInput } from "@/src/sim/input"
 import { quietInn as innWorld } from "../quietInn"
@@ -68,6 +70,72 @@ describe("the report on the morning", () => {
     // It starts anew once nothing is in its way.
     const next = after(1, settled({ players, guests, mud, report: 20 }))
     expect(next.report).toBe(0)
+  })
+
+  /** Somebody who was there already, and checks out that morning. */
+  const goer: Guest = {
+    ...{ ...guest, id: "pat", room: "room-2", wasHere: true },
+    ...{ cameOn: -1, checksOut: 0 },
+  }
+
+  it("doesn't wait for somebody else who has checked out, on their way", () => {
+    const going = { ...goer, plan: "leave", place: IN_LOBBY } as const
+    const start = settled({ guests: [guest, going], report: 20 })
+    expect(after(1, start).report).toBe(21)
+    expect(after(reportSteps, start).report).toMatchObject(REPORT)
+  })
+
+  it.each(["bringKey", "checkOut"] as const)(
+    "waits for who is still to be served as they check out: %s",
+    (plan) => {
+      const place = plan === "checkOut" ? innWorld.desk : IN_LOBBY
+      const going = { ...goer, plan, place }
+      const start = settled({ guests: [guest, going], report: 20 })
+      expect(after(1, start).report).toBe(0)
+    },
+  )
+
+  describe("of a room whose guest checks out", () => {
+    const room = goer.room!
+    const bed = bedOf(innWorld, room)!
+    const bins = { ...settled().bins, [room]: 1 }
+    const { fixtures } = settled()
+    /** Late in the morning, or a day later, with the room just as they left it. */
+    const leftAs = (
+      guests: readonly Guest[],
+      { isPaid = true, days = 0 } = {},
+    ) => {
+      const paidAt = stepsIn(5 * 60, CONFIG)
+      const start = settled({
+        ...{ guests, bins, step: paidAt + days * CONFIG.stepsPerDay },
+        fixtures: { ...fixtures, [bed.id]: { done: false, work: 0 } },
+        payments: isPaid
+          ? [{ guest: goer.id, room, amount: 50, stars: 4, paidAt }]
+          : [],
+      })
+      return after(reportSteps, start).report
+    }
+    const own = { undone: ["room-1"], binsLeft: [] }
+
+    it("says nothing for all of that day", () => {
+      const leaving = { ...goer, plan: "leave", place: IN_LOBBY } as const
+      expect(leftAs([guest, leaving])).toMatchObject(own)
+      expect(leftAs([guest])).toMatchObject(own)
+      // Nor before they go
+      const stays = {
+        ...goer,
+        place: innWorld.guestRooms[room].guestDestination,
+      }
+      expect(leftAs([guest, stays], { isPaid: false })).toMatchObject(own)
+    })
+
+    it("tells of it the next day, or if somebody else has it by then", () => {
+      const both = { undone: ["room-1", room], binsLeft: [] }
+      const longer = { ...guest, checksOut: 9 }
+      expect(leftAs([longer], { days: 1 })).toMatchObject(both)
+      const place = innWorld.guestRooms[room].guestDestination
+      expect(leftAs([{ ...guest, room, place }])).toMatchObject(both)
+    })
   })
 
   it("waits for who holds E: to work, or who may be about to", () => {
@@ -184,16 +252,6 @@ describe("the report on the morning", () => {
     expect(later.report).toEqual(came.report)
     expect(came.report).toMatchObject({ undone: ["room-1"] })
     expect(later.players.map(({ reads }) => reads)).toEqual([undefined, 0])
-  })
-
-  it("waits while guests check out, and comes if the first stays on", () => {
-    const pat = { ...guest, id: "pat", room: "room-1" }
-    for (const plan of ["bringKey", "checkOut", "leave"] as const) {
-      const guests = [guest, { ...pat, plan, wasHere: true as const }]
-      const next = after(1, settled({ guests, report: 20 }))
-      expect([plan, next.report]).toEqual([plan, 0])
-    }
-    expect(after(reportSteps, settled()).report).toMatchObject(REPORT)
   })
 
   it("doesn't wait for guests who are out for a while, or on their way", () => {

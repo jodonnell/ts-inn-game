@@ -46,6 +46,9 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   they came (`cameOn`), below 0 for who was there already. On the day they check out they go down to the desk, give
   their key back, pay for all their nights and leave (`checkingOut.ts`). With nobody to serve them they leave the key
   and the money there. Nobody pays before that, and each pays once. The bed is to be made as soon as they go down.
+  No two set off at nearly the same time (`checkOut.apart`), though they can still meet at the desk. They
+  ring the bell there (`src/session/sounds.ts`), which is heard all over the inn, and who can't see them reads in a corner
+  that they wait.
   On other days they may go out (`outings.ts`), decided once for each day (`decided`), as they get up or as it begins. When goes by
   what they are here for, their `purpose` (`purposes.ts`): who works leaves by an alarm before 9 AM on weekdays and is back
   after 6 PM, and who is on vacation is gone for most of the day. They are back well before bed. Who only rests plans
@@ -144,10 +147,11 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   shelves is gone. Who comes in with it doesn't disturb them. If it takes
   longer than two hours or never comes, that costs them happiness once (`lateTowel`). A card with a towel hangs on
   their door for as long as they want it, in place of the one not to disturb. Another asks to make up the room while
-  they are out, until that is done. `doorCards.ts` in `src/render/` picks the one that hangs there.
+  they are out, or while nobody has it, until that is done. `doorCards.ts` in `src/render/` picks the one that hangs there.
   Each has a happiness (`happinessOf` in `stays.ts`), worked out from what the state keeps of what happened to
   them, and the stars of their stay come from it. What moves it is one list there. The report only tells of the
-  walk-in: the others `wasHere` when the game started. It says what the walk-in is to pay, and doesn't come any more
+  walk-in: the others `wasHere` when the game started, and it doesn't wait for those who have checked out and are on their way out, nor tell of a
+  room whose guest checks out that day. It says what the walk-in is to pay, and doesn't come any more
   once they have checked out.
 - **`GameState`** is everything that changes, for all rooms at once: players, guests, keys, mud, leaks, things
   on the floor, bins, bags, payments, which doors are open. It is plain JSON, so it can be sent, saved and compared.

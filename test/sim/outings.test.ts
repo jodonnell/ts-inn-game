@@ -15,7 +15,7 @@ import { isStuckIn } from "@/src/sim/walking"
 import { insideFrontDoor } from "@/src/sim/ways"
 import { roomAt, type Place } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
-import { at, DAY, HOUR, minutesOf, until } from "./saturday"
+import { at, DAY, HOUR, minutesOf, stayingFriday, until } from "./saturday"
 import {
   asleepSince,
   asleepUntil,
@@ -107,7 +107,7 @@ describe("which guests go out", () => {
     const guests = state.guests.map(({ hungover: _, ...guest }) => {
       void _
       const sleeps = guest.wasHere && asleepUntil(MORNING)
-      return { ...guest, ...sleeps, ...change }
+      return { ...stayingFriday(guest), ...sleeps, ...change }
     })
     return step(at({ ...state, guests }, MORNING))
   }
@@ -467,15 +467,20 @@ describe.each([
       const night = states.find(
         (state) => minutesOf(state) >= DAY + CONFIG.newDay,
       )!
+      const left = stayers.filter(({ checksOut }) => checksOut === 0)
+      expect(left.length).toBeGreaterThan(0)
+      for (const { id } of left)
+        expect(night.guests.some((guest) => guest.id === id)).toBe(false)
       for (const { id, room } of stayers) {
+        if (left.some((guest) => guest.id === id)) continue
         const guest = guestOf(night, id)
         expect(isAsleep(guest)).toBe(true)
         expect(roomAt(world, guest.place)).toBe(room)
       }
     })
 
-    it("has them check out the next morning as ever", () => {
-      const leaving = stayers.filter(({ checksOut }) => checksOut === 1)
+    it("has them check out on their mornings, the first and the next", () => {
+      const leaving = stayers.filter(({ checksOut }) => checksOut <= 1)
       const { payments, doors } = states.at(-1)!
       expect(payments.map(({ guest }) => guest).toSorted()).toEqual(
         leaving.map(({ id }) => id).toSorted(),

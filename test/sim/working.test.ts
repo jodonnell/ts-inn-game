@@ -15,7 +15,7 @@ import { tick } from "@/src/sim/tick"
 import { minutesToWalk } from "@/src/sim/ways"
 import { roomAt, type World } from "@/src/sim/world"
 import { EAGER, guestIn, morning, NEVER, ROOM, untilSo } from "./downstairs"
-import { at, DAY, HOUR, minutesOf } from "./saturday"
+import { at, DAY, HOUR, minutesOf, stayingFriday } from "./saturday"
 import { asleepSince } from "./tired"
 
 /*
@@ -30,7 +30,7 @@ const beforeWork = (seed: number, change: Partial<Guest> = {}): GameState => {
   const guests = game.guests
     .filter(({ purpose, wasHere }) => purpose === "work" && wasHere)
     .map((guest) => ({
-      ...{ ...guest, worksHere: true as const, checksOut: 9 },
+      ...{ ...stayingFriday(guest), worksHere: true as const, checksOut: 9 },
       ...change,
     }))
   const leaks = { "room-3": "fixed" } as const

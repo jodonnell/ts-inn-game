@@ -5,10 +5,32 @@ import type { ChoiceId, LineId } from "./dialogue"
 import { leftUndoneIn } from "./faults"
 import type { PlayerInput } from "./input"
 import { isDripping } from "./leaks"
-import type { GameState, Player, Report } from "./state"
+import type { GameState, Guest, Player, Report } from "./state"
 import { isStayingOn, stayOf } from "./stays"
 import { toldTo } from "./talking"
 import type { World } from "./world"
+
+/**
+ * Whether the guest of a room checks out on a day, or has, and nobody else has it by
+ * now. It needn't be made up before that day is over.
+ */
+const isLeftOn = (
+  { guests, payments, playFrom }: GameState,
+  room: string,
+  today: number,
+  config: Config,
+) => {
+  const has = guests.filter(
+    (guest) => guest.room === room && guest.plan !== "leave",
+  )
+  const dayAt = (step: number) =>
+    dayOf(minutesAt(playStepAt({ step, playFrom }), config), config)
+  return has.length > 0
+    ? has.every(({ checksOut }) => checksOut <= today)
+    : payments.some(
+        (paid) => paid.room === room && dayAt(paid.paidAt) === today,
+      )
+}
 
 /** How it all went, as things are now. */
 const reportOn = (world: World, state: GameState, config: Config): Report => {
@@ -16,7 +38,9 @@ const reportOn = (world: World, state: GameState, config: Config): Report => {
   const today = dayOf(minutesAt(playStepAt(state), config), config)
   const leftWith = (what: "room" | "bin") =>
     Object.keys(world.guestRooms).filter(
-      (room) => leftUndoneIn(world, state, room, today) === what,
+      (room) =>
+        leftUndoneIn(world, state, room, today) === what &&
+        !isLeftOn(state, room, today, config),
     )
   return {
     toPay: guest ? billOf(guest, config) : 0,
@@ -56,11 +80,19 @@ export const stepReader = (player: Player, { choice }: PlayerInput): Player => {
 }
 
 /**
- * Whether all is done, with every guest settled in, if some of them are out for
- * a while, and nobody is in the middle of anything: of talking, or of holding E.
+ * Whether a guest needs nothing of anybody now: they have settled in, if they are
+ * out for a while, or it isn't about them, and they have checked out. Until then they
+ * are to be served first, which nobody can who reads.
+ */
+const isSeenTo = (guest: Guest) =>
+  isStayingOn(guest) || (guest.wasHere === true && guest.plan === "leave")
+
+/**
+ * Whether all is done, with every guest seen to, and nobody is in the middle of
+ * anything: of talking, or of holding E.
  */
 const isQuiet = ({ guests, mud, leaks, players }: GameState) =>
-  guests.every(isStayingOn) &&
+  guests.every(isSeenTo) &&
   !Object.values(leaks).some(isDripping) &&
   mud.length === 0 &&
   players.every(

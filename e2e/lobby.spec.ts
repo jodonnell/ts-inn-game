@@ -1,6 +1,7 @@
 import type {} from "@/src/newGame"
 import type { GameState } from "@/src/sim/state"
 import { expect, type Page } from "@playwright/test"
+import { holdClock } from "./helpers/fastGame"
 import { host, press, status, test } from "./helpers/friends"
 import {
   getRoom,
@@ -240,8 +241,11 @@ test.describe("with a friend", () => {
 
     // Nothing but the link leads them back, in another window.
     // Ana hears of it only for a while, which a slow start of Bo's game can take.
+    // Bo's place is kept for a minute of the game, so it waits for his page.
+    await holdClock([ana], true)
     const bo = await join()
     await expect(ana.getByText("Bo is back.")).toBeVisible()
+    await holdClock([ana], false)
     await hasStarted(bo)
     await expect(bo.getByText("Put back the Room 5 key")).toBeVisible()
     await expect(ana.getByText("Away", { exact: true })).toBeHidden()

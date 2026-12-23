@@ -12,6 +12,7 @@ import { happinessOf } from "@/src/sim/stays"
 import { tick } from "@/src/sim/tick"
 import { roomAt } from "@/src/sim/world"
 import { dryInn as world } from "../dryInn"
+import { stayingFriday } from "./saturday"
 import { asleepSince, awakeSince, outOfBed } from "./tired"
 
 const HOUR = 60
@@ -123,7 +124,12 @@ describe("guests who are asleep as a game starts", () => {
   it("wake that morning by themselves, at an hour that fits their trait", () => {
     const times: Record<string, number[]> = {}
     for (let seed = 0; seed < 8; seed += 1) {
-      let state = newGame(seed)
+      const real = newGame(seed)
+      // Some would have an alarm that day, to check out.
+      let state: GameState = {
+        ...real,
+        guests: real.guests.map(stayingFriday),
+      }
       while (sleepersOf(state).length > 0) {
         const next = tick(world, state, {})
         for (const guest of sleepersOf(state)) {

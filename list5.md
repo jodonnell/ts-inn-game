@@ -9,7 +9,7 @@ Items that change what is saved or sent raise `SAVE_VERSION` and `VERSION`, with
 All words are in English and Spanish.
 
 - [x] 1 **Mud takes as long to mop up as it used to.** 2 seconds for a patch, with its progress bar, as before `list2.md`.
-- [ ] 2 **Two guests check out on the first day.** Until now nobody did before Saturday, so check-out seemed not to work.
+- [x] 2 **Two guests check out on the first day.** Until now nobody did before Saturday, so check-out seemed not to work.
       Those of Rooms 1 and 4 leave on Friday morning. The guest of Room 3, with the leak, and the one of Room 2 stay.
 - [ ] 3.1 **New guests come in.** Somebody walks in from the street in the afternoon, goes to the desk, asks for a room and
       gets one, or is turned away, by the same rules as the walk-in of the opening. They are guests like the others from

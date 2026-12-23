@@ -540,14 +540,38 @@ export class Person {
   *cleanAllMud(): Script {
     const isClean = () => this.story.state.mud.length === 0
     while (!isClean()) {
-      // A friend may clean the last of it on the way.
-      yield* this.goTo(someMud, isClean)
+      yield* this.checkOutWhoAsks()
+      // A friend may clean the last of it on the way, or somebody checks out.
+      yield* this.goTo(someMud, () => isClean() || this.isAskedToCheckOut())
       if (isClean()) return
+      if (this.isAskedToCheckOut()) continue
       const id = this.can().hold?.id
       yield* this.holdUntil(
         `${id} is clean`,
-        ({ mud }) => !mud.some((patch) => patch.id === id),
+        ({ mud }) =>
+          this.isAskedToCheckOut() || !mud.some((patch) => patch.id === id),
       )
+    }
+  }
+
+  private isAskedToCheckOut() {
+    const { talk } = this.self
+    return talk?.line === "checksOut" || talk?.line === "checksOutAgain"
+  }
+
+  /** Answers a guest who has started to check out with them, if one has. */
+  private *checkOutWhoAsks(): Script {
+    if (!this.isAskedToCheckOut()) return
+    yield* this.answer("thankThem")
+    yield* this.waitUntil("they have said goodbye", () => !this.self.talk)
+  }
+
+  /** Waits where they are, and checks out whoever asks for it meanwhile. */
+  *serveUntil(what: string, isSo: (state: GameState) => boolean): Script {
+    while (!isSo(this.story.state)) {
+      yield* this.checkOutWhoAsks()
+      const isAsked = () => this.isAskedToCheckOut()
+      yield* this.waitUntil(what, (state) => isSo(state) || isAsked())
     }
   }
 }

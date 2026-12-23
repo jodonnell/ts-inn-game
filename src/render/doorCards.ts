@@ -14,8 +14,8 @@ export type DoorCard = (typeof DOOR_CARDS)[number]
 
 /**
  * The one card on the door of a guest room, if any: what its guest wants goes
- * first. Once all who stay there have gone out it asks to make up the room, until
- * it is fully clean.
+ * first. Once all who stay there have gone out, or nobody has it, it asks to make up
+ * the room, until it is fully clean.
  */
 export const doorCardOf = (
   world: World,

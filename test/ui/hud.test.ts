@@ -1019,6 +1019,29 @@ describe("the news of who has checked out", () => {
   })
 })
 
+describe("the news of who waits to check out", () => {
+  const goer: Guest = {
+    ...{ ...guest, id: "pat", plan: "checkOut", room: "room-1", waited: 0 },
+    place: innWorld.desk,
+  }
+  const waitingFor = (playerId: string, change: Partial<Guest> = {}) =>
+    hudFor(
+      gameWith(
+        { ann: { place: IN_HALLWAY }, bob: { place: IN_LOBBY } },
+        { guests: [{ ...goer, ...change }] },
+      ),
+      playerId,
+    )?.checkingOut
+
+  it("tells whoever can't see them of their room, until they leave", () => {
+    expect(waitingFor("ann")).toEqual(["1"])
+    expect(waitingFor("bob")).toEqual([])
+    expect(waitingFor("ann", { plan: "bringKey" })).toEqual([])
+    expect(waitingFor("ann", { plan: "leave" })).toEqual([])
+    expect(waitingFor("ann", { plan: "complain" })).toEqual([])
+  })
+})
+
 describe("the phone at the front desk", () => {
   const phone = innWorld.phone!
   const { x, y, width, height } = phone

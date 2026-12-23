@@ -154,7 +154,7 @@ export const openingOf = (
 }
 
 /**
- * Whether the bell is heard in a room: in the lobby, where the desk is, and
+ * Whether the bell of the opening scene is heard in a room: in the lobby, where the desk is, and
  * through its doors, in the manager's room and the hallway. Guest rooms are too
  * far off.
  */

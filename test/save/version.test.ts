@@ -10,7 +10,7 @@ import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { quietInn } from "../quietInn"
-import { at, DAY, fridayNight, until } from "../sim/saturday"
+import { at, DAY, fridayNight, stayingFriday, until } from "../sim/saturday"
 import { cupsIn, MACHINE, wanting } from "../sim/coffeeTime"
 import { morning as quietMorning, NEVER, untilSo } from "../sim/downstairs"
 import { partyNight, singerOf } from "../sim/party"
@@ -332,12 +332,16 @@ it("has a new version whenever older saves may not fit any more", () => {
     at(passed, DAY + CONFIG.wakeToCheckOut.from),
     ({ payments }) => payments.length > 0,
   )
-  // And the first, on which some go out, and come back in the rain
+  // And the first, on which some go out, and come back in the rain: all
+  // who could, with nobody who checks out
   const game = createGame(innWorld, { seed: 1, players: ["ann"] })
   const fixed = Object.keys(game.leaks).map((room) => [room, "fixed"] as const)
   const outing = until(
     innWorld,
-    { ...game, leaks: Object.fromEntries(fixed) },
+    {
+      ...{ ...game, leaks: Object.fromEntries(fixed) },
+      guests: game.guests.map(stayingFriday),
+    },
     ({ guests }) => guests.some(({ mudLeft }) => mudLeft !== undefined),
   )
   // One goes out while a player is in their room.
@@ -574,7 +578,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 47,
+    version: 48,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },

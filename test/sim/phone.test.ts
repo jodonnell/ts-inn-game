@@ -529,7 +529,7 @@ describe.each([
   it("leave nobody stuck, with those who check out gone", () => {
     const last = states.at(-1)!
     expect(last.payments).toHaveLength(
-      start.guests.filter(({ checksOut }) => checksOut === 1).length,
+      start.guests.filter(({ checksOut }) => checksOut <= 1).length,
     )
     expect(last.players.every(({ talk }) => !talk)).toBe(true)
     expect(rings(last)).toBe(false)

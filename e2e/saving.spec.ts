@@ -1,14 +1,15 @@
 import { readSave, SAVE_VERSION, writeSave } from "@/src/save/format"
+import { clockAt, playStepAt } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
-import { tick } from "@/src/sim/tick"
 import { expect, type Page } from "@playwright/test"
 import { test } from "./helpers/fastGame"
 import {
   getState,
   goToLobby,
   hasStarted,
+  playedOnTo,
   skipScene,
   startNewGame,
   takeKey,
@@ -60,8 +61,13 @@ test("goes on where it was after a reload, and after the menu", async ({
 
   await page.reload()
   await expect(button(page, /^Continue/)).toBeFocused()
-  await expect(button(page, /^Continue/)).toContainText("Friday, Spring 13 05:")
   const saved = await stateKept(page)
+  // Mostly within the first hour, but a busy computer can take longer.
+  const { hour, minute } = clockAt(playStepAt(saved))
+  const time = [hour, minute].map((n) => String(n).padStart(2, "0")).join(":")
+  await expect(button(page, /^Continue/)).toContainText(
+    `Friday, Spring 13 ${time}`,
+  )
   expect(saved.step).toBeGreaterThanOrEqual(before.step)
   expect(saved.players).toEqual(before.players)
 
@@ -72,9 +78,9 @@ test("goes on where it was after a reload, and after the menu", async ({
   const after = (await (await first).jsonValue())!
   expect(after.step - saved.step).toBeLessThan(3 * CONFIG.stepsPerSecond)
   // A guest may just wake up in these few steps.
-  let goneOn = saved
-  while (goneOn.step < after.step) goneOn = tick(innWorld, goneOn, {})
-  expect(withoutPatience(after)).toEqual(withoutPatience(goneOn))
+  expect(withoutPatience(after)).toEqual(
+    withoutPatience(playedOnTo(after.step, saved)),
+  )
   // At once as it was, and not out of the black of the scene
   expect(
     await page.locator("canvas").evaluate((canvas) => canvas.style.filter),

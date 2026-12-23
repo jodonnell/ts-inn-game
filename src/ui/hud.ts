@@ -258,6 +258,20 @@ const checkedOutFor = (
       ...{ room: guestRooms[room].keySlot.label, amount, stars },
     }))
 
+/** The rooms of those who wait at the desk to check out, but for who sees them there. */
+const checkingOutFor = (
+  world: World,
+  { guests }: GameState,
+  inView: readonly string[],
+): string[] =>
+  guests.flatMap(({ plan, room, place }) =>
+    plan === "checkOut" &&
+    room !== null &&
+    !inView.includes(roomAt(world, place))
+      ? [world.guestRooms[room].keySlot.label]
+      : [],
+  )
+
 /** The report, with each room by what it is called. */
 export type ReportHud = Omit<Report, "undone" | "binsLeft"> &
   Readonly<{ undone: readonly Undone[]; binsLeft: readonly RoomName[] }>
@@ -383,6 +397,8 @@ export type Hud = Readonly<{
   texts: TextsHud | null
   /** What they are being told, and can answer. */
   told: ToldHud | null
+  /** The rooms of those who wait to check out where this player can't see them. */
+  checkingOut: readonly string[]
   /** Who has just checked out, for everybody wherever they are. */
   checkedOut: readonly CheckedOut[]
   /** The report on how it went, until they close it. */
@@ -478,6 +494,7 @@ export const hudOf = (
     shout: isShouting(current, config),
     texts: textsFor(current, config),
     told: toldFor(world, current, player, config),
+    checkingOut: checkingOutFor(world, current, inView),
     checkedOut: checkedOutFor(world, current, config),
     report: reportFor(world, current, player, config),
     tap: tap && !isWorking ? hintFor(world, current, player, tap) : null,

@@ -229,6 +229,7 @@ type Language = Readonly<{
   reason: Texts<Reason>
   /** For screen readers: on screen they are drawn. */
   stars: string
+  checkingOut: string
   checkedOut: string
   notMadeUp: string
   masterNotMadeUp: string
@@ -518,6 +519,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       notMadeUp: "Nobody made up their room while they were out.",
     },
     stars: "{{stars}} out of 5 stars",
+    checkingOut:
+      "The guest in Room {{room}} is at the front desk, to check out",
     checkedOut: "Room {{room}} checked out: {{amount}}, {{stars}} of 5 stars",
     notMadeUp: "Room {{room}} isn't made up. It pays {{price}}.",
     masterNotMadeUp: "The master bedroom isn't made up. It pays {{price}}.",
@@ -1017,6 +1020,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       notMadeUp: "Nadie arregló su habitación mientras estaba fuera.",
     },
     stars: "{{stars}} de 5 estrellas",
+    checkingOut:
+      "El huésped de la habitación {{room}} espera en recepción para irse",
     checkedOut:
       "Habitación {{room}}, cuenta pagada: {{amount}}, {{stars}} de 5 estrellas",
     notMadeUp:
@@ -1320,6 +1325,7 @@ export const createWords = (locale: Locale) => {
     report: (id: ReportId) => i18n.t(`report.${id}`),
     reason: (reason: Reason) => i18n.t(`reason.${reason}`),
     stars: (stars: number) => i18n.t("stars", { stars }),
+    checkingOut: (room: string) => i18n.t("checkingOut", { room }),
     checkedOut: (about: CheckedOut) => i18n.t("checkedOut", about),
     notMadeUp: ({ isMaster, ...about }: Undone) =>
       i18n.t(isMaster ? "masterNotMadeUp" : "notMadeUp", about),

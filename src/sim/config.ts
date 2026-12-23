@@ -200,9 +200,10 @@ export type Config = Readonly<{
   /**
    * On their last day, between which times of it guests go down to the desk, each
    * at one of their own, and by when they are to have checked out, in minutes
-   * after midnight: see checkingOut.ts.
+   * after midnight: see checkingOut.ts. They go at least so many minutes `apart`
+   * from each other.
    */
-  checkOut: TimeRange & Readonly<{ until: number }>
+  checkOut: TimeRange & Readonly<{ until: number; apart: number }>
   /**
    * For how many minutes of the inn's clock a guest who is awake in their room
    * goes on with one thing: reading in bed once they wake, working at the desk,
@@ -673,8 +674,9 @@ export const CONFIG: Config = {
   // 4 AM, and 6 to 8 AM
   newDay: 4 * 60,
   wakeToCheckOut: { from: 6 * 60, to: 8 * 60 },
-  // From 8 to 10:45 AM, which are 100 seconds, and by 11
-  checkOut: { from: 8 * 60, to: 10 * 60 + 45, until: 11 * 60 },
+  // From 8 to 10:45 AM, which are 100 seconds, and by 11. 20 minutes are 12 seconds,
+  // so that of a full inn, 5 guests, each still finds a time.
+  checkOut: { from: 8 * 60, to: 10 * 60 + 45, until: 11 * 60, apart: 20 },
   // 13 to 38 seconds, 1 to 2 minutes, and about 1: most of the day at the desk
   byDay: {
     readFirst: { from: 20, to: 60 },

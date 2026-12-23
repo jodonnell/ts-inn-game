@@ -26,6 +26,10 @@ import {
 import { isStuckIn, walk } from "@/src/sim/walking"
 import { createFakeNetwork } from "../net/fakeNetwork"
 
+// Who checks out goes through doors that player 2 walks through, and window 2
+// knows of a guest's door only later.
+vi.mock("@/src/sim/rooms", () => import("../sim/allStayStart"))
+
 /*
  * Two windows play over the real transport for two computers, on a network that
  * the test slows down. They go by the page's own frames and timers, all fake.

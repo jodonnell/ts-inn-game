@@ -227,7 +227,8 @@ describe("a day in the inn", () => {
 
   it("has no stretch of more than about 3 hours in their room, for who is up and well", () => {
     const longest = days.flatMap((states) =>
-      states[0].guests.map(({ id }) => {
+      // Those who check out that morning are gone soon.
+      states.at(-1)!.guests.map(({ id }) => {
         let [since, most] = [Infinity, 0]
         for (const state of states) {
           const guest = state.guests.find((each) => each.id === id)!
