@@ -5,7 +5,7 @@ import { MINUTES_PER_DAY } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { isInDoorway, pressDoor } from "@/src/sim/doors"
 import { isFullyClean } from "@/src/sim/faults"
-import { hasSheets, strippedIn, withLinenUsed } from "@/src/sim/linen"
+import { hasSheets, strippedIn } from "@/src/sim/linen"
 import { carriedBy } from "@/src/sim/litter"
 import { SALLY } from "@/src/sim/housework"
 import { innWorld as world } from "@/src/sim/rooms"
@@ -13,39 +13,18 @@ import { createGame, type GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { isInStreet, middleOf, roomAt } from "@/src/sim/world"
 import { isStuckIn } from "@/src/sim/walking"
-import { strewSome } from "@/src/sim/strewing"
 import { frozenTick } from "./frozen"
-import { at, DAY, HOUR, minutesOf, NOBODY_COMES } from "./saturday"
+import { DAY, HOUR, minutesOf } from "./saturday"
+import {
+  dayWith,
+  emptyInn,
+  playUntil,
+  withAllLying,
+  withMess,
+} from "./sallysDay"
 
 const { firstDay, comes, goes, speed } = CONFIG.maid
 
-/** The inn with nobody staying in it and nothing to do, at so many minutes of a day. */
-const emptyInn = (day: number, minute: number, seed = 1): GameState => {
-  const game = createGame(world, { seed, players: ["ann"] })
-  const empty: GameState = {
-    ...{ ...game, guests: [], mud: [], ...NOBODY_COMES },
-    keys: Object.fromEntries(Object.keys(game.keys).map((id) => [id, "rack"])),
-    leaks: Object.fromEntries(
-      Object.keys(game.leaks).map((room) => [room, "fixed"]),
-    ),
-    fixtures: Object.fromEntries(
-      Object.keys(game.fixtures).map((id) => [id, { done: true, work: 0 }]),
-    ),
-    litter: Object.fromEntries(
-      Object.keys(game.litter).map((id) => [id, { kind: "putAway" }]),
-    ),
-    bins: Object.fromEntries(Object.keys(game.bins).map((id) => [id, 0])),
-  }
-  return at(empty, day * DAY + minute)
-}
-
-/** Every state from one until so many minutes of the clock. */
-const playUntil = (start: GameState, minutes: number) => {
-  const states = [start]
-  while (minutesOf(states.at(-1)!) < minutes)
-    states.push(tick(world, states.at(-1)!, {}))
-  return states
-}
 const timeOf = (state: GameState) => minutesOf(state) % MINUTES_PER_DAY
 /** Where she is, or comes in, while she isn't there. */
 const placeOfHers = ({ maid }: GameState) => maid.here?.place ?? world.wayOut!
@@ -140,37 +119,7 @@ describe("Sally", () => {
 
 const ROOMS = Object.keys(world.guestRooms)
 
-/** The same with these rooms as guests leave them for good. */
-const withMess = (state: GameState, rooms: readonly string[]) =>
-  rooms.reduce((dirty, room) => {
-    const used = withLinenUsed(world, dirty, room)
-    const { later } = CONFIG.makingUp.othersLeft
-    const strewn = strewSome(world, used, room, later.from, CONFIG)
-    return { ...strewn, bins: { ...strewn.bins, [room]: 1 } }
-  }, state)
-
-/** And with all on the floor that can lie there, and the bin full. */
-const withAllLying = (state: GameState, rooms: readonly string[]) =>
-  rooms.reduce((dirty, room) => {
-    const { bathroom } = world.guestRooms[room]
-    const things = [room, bathroom!].flatMap((each) =>
-      world.rooms[each].litter.map(
-        ({ id, x, y }) => [id, { kind: "floor", x, y }] as const,
-      ),
-    )
-    const litter = { ...dirty.litter, ...Object.fromEntries(things) }
-    const bins = { ...dirty.bins, [room]: CONFIG.binHolds }
-    return withLinenUsed(world, { ...dirty, litter, bins }, room)
-  }, state)
-
 const start = firstDay * DAY + 9 * HOUR
-/** Every state of a day on which these rooms are to be made up. */
-const dayWith = (rooms: readonly string[], seed = 1, mess = withMess) =>
-  playUntil(
-    mess(emptyInn(firstDay, 9 * HOUR, seed), rooms),
-    // The day after begins later.
-    firstDay * DAY + 27 * HOUR,
-  )
 const isClean = (state: GameState, room: string) =>
   isFullyClean(world, state, room)
 

@@ -393,6 +393,63 @@ const refill = (moment: Moment): Stance => {
   }
 }
 
+/** Bent down to something on the floor, slowly, with a hand on the back. */
+const stoop = (moment: Moment): Stance => {
+  const gropes = sway(moment, 0.6)
+  const spot = moment.job ?? AHEAD
+  const body = { lean: 1.05 + 0.03 * gropes, twist: 0.12, roll: 0, rise: -0.1 }
+  return {
+    ...standing(),
+    arms: {
+      left: armTo(body, "left", { x: 0.12, y: 0.52, z: -0.12 }, 0.9),
+      right: armTo(
+        body,
+        "right",
+        {
+          x: Math.min(0.1, Math.max(-0.3, spot.x)) + 0.04 * gropes,
+          y: 0.12,
+          z: Math.min(0.55, Math.max(0.35, spot.z)),
+        },
+        0.3,
+      ),
+    },
+    legs: braced(0.08),
+    body,
+    head: { turn: 0, nod: -0.35, tilt: 0.05 * gropes },
+    face: { eyes: 0.7, brows: -0.1, worry: 0.6, smile: -0.6, open: 0.15 },
+  }
+}
+
+/** Where a cigarette is from the hand that holds it: its middle. */
+export const CIGARETTE_AT = { x: 0.03, y: 0.045, z: 0.05 }
+/** One drag on it takes so many seconds, from one to the next. */
+const DRAG_SECONDS = 5.5
+/** Standing about with a cigarette, which goes to the mouth now and then. */
+const smoke = (moment: Moment): Stance => {
+  const breath = sway(moment, 0.2)
+  const at = moment.isCalm ? 0 : (moment.seconds / DRAG_SECONDS) % 1
+  const drags = smooth((at - 0.1) / 0.12) * smooth((0.42 - at) / 0.12)
+  // And then it goes out through the mouth, up into the air.
+  const blows = smooth((at - 0.44) / 0.08) * smooth((0.72 - at) / 0.12)
+  const body = { lean: 0.08 + 0.012 * breath, twist: 0, roll: 0.03, rise: 0 }
+  const low = armTowards("right", { x: -0.3, y: 0.66, z: 0.2 }, 0.8)
+  const high = armTowards("right", { x: -0.12, y: 0.9, z: 0.3 }, 0.9)
+  return {
+    ...standing(),
+    arms: {
+      // Over the belly, under the other elbow
+      left: armTo(body, "left", { x: -0.06, y: 0.53, z: 0.2 }, 0.8),
+      right: mixParts(low, high, drags),
+    },
+    body,
+    head: { turn: 0.12 * blows, nod: 0.05 - 0.22 * blows, tilt: 0.05 },
+    face: {
+      ...{ eyes: 0.65 - 0.3 * drags, brows: 0, worry: -0.2, smile: -0.3 },
+      open: 0.35 * blows,
+    },
+  }
+}
+
 /** Out of breath: bent over with the hands on the knees, puffing. */
 const puff = (moment: Moment): Stance => {
   const heave = sway(moment, 1.1)
@@ -885,6 +942,8 @@ const POSES = {
   ...{ stand, talk, onPhone },
   // Jobs
   ...{ scrub, plunge, feedFire, makeBed, refill },
+  // Of Sally, who is old and smokes
+  ...{ stoop, smoke },
   // Of guests at the coffee machine
   ...{ fillCup },
   // After running for too long

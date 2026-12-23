@@ -26,6 +26,7 @@ const people = {
   "a wet guest": shapes.guest.wet,
   "a dry guest": shapes.guest.dry,
   "the guest in bed": shapes.guest.inBed,
+  Sally: shapes.maid,
   ...Object.fromEntries(
     shapes.sleepers.map((shape, i) => [`sleeper ${i + 1}`, shape]),
   ),

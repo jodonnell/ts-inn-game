@@ -173,6 +173,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   the tap or the work of a player, but takes her longer, and what she carries is carried by `SALLY`. She goes on with a
   room until it is done or its guest is back in it, also when it is time to go. After each she smokes out front, and now
   and then before it is done.
+  In `src/render/` she is one of the crowd like everybody else, with poses and a cigarette of her own (`cigarette.ts`).
   What she is paid a day, `CONFIG.maid.wage`, is on the page after the report, before the mortgage (`money.ts`).
   Each has a happiness (`happinessOf` in `stays.ts`), worked out from what the state keeps of what happened to
   them, and the stars of their stay come from it. What moves it is one list there. Each payment keeps the stars

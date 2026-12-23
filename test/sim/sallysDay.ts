@@ -1,0 +1,71 @@
+import { CONFIG } from "@/src/sim/config"
+import { withLinenUsed } from "@/src/sim/linen"
+import { innWorld as world } from "@/src/sim/rooms"
+import { createGame, type GameState } from "@/src/sim/state"
+import { strewSome } from "@/src/sim/strewing"
+import { tick } from "@/src/sim/tick"
+import { at, DAY, HOUR, minutesOf, NOBODY_COMES } from "./saturday"
+
+/*
+ * Days on which Sally has the inn to herself, with some rooms to be made up.
+ */
+
+const { firstDay } = CONFIG.maid
+
+/** The inn with nobody staying in it and nothing to do, at so many minutes of a day. */
+export const emptyInn = (day: number, minute: number, seed = 1): GameState => {
+  const game = createGame(world, { seed, players: ["ann"] })
+  const empty: GameState = {
+    ...{ ...game, guests: [], mud: [], ...NOBODY_COMES },
+    keys: Object.fromEntries(Object.keys(game.keys).map((id) => [id, "rack"])),
+    leaks: Object.fromEntries(
+      Object.keys(game.leaks).map((room) => [room, "fixed"]),
+    ),
+    fixtures: Object.fromEntries(
+      Object.keys(game.fixtures).map((id) => [id, { done: true, work: 0 }]),
+    ),
+    litter: Object.fromEntries(
+      Object.keys(game.litter).map((id) => [id, { kind: "putAway" }]),
+    ),
+    bins: Object.fromEntries(Object.keys(game.bins).map((id) => [id, 0])),
+  }
+  return at(empty, day * DAY + minute)
+}
+
+/** Every state from one until so many minutes of the clock. */
+export const playUntil = (start: GameState, minutes: number) => {
+  const states = [start]
+  while (minutesOf(states.at(-1)!) < minutes)
+    states.push(tick(world, states.at(-1)!, {}))
+  return states
+}
+/** The same with these rooms as guests leave them for good. */
+export const withMess = (state: GameState, rooms: readonly string[]) =>
+  rooms.reduce((dirty, room) => {
+    const used = withLinenUsed(world, dirty, room)
+    const { later } = CONFIG.makingUp.othersLeft
+    const strewn = strewSome(world, used, room, later.from, CONFIG)
+    return { ...strewn, bins: { ...strewn.bins, [room]: 1 } }
+  }, state)
+
+/** And with all on the floor that can lie there, and the bin full. */
+export const withAllLying = (state: GameState, rooms: readonly string[]) =>
+  rooms.reduce((dirty, room) => {
+    const { bathroom } = world.guestRooms[room]
+    const things = [room, bathroom!].flatMap((each) =>
+      world.rooms[each].litter.map(
+        ({ id, x, y }) => [id, { kind: "floor", x, y }] as const,
+      ),
+    )
+    const litter = { ...dirty.litter, ...Object.fromEntries(things) }
+    const bins = { ...dirty.bins, [room]: CONFIG.binHolds }
+    return withLinenUsed(world, { ...dirty, litter, bins }, room)
+  }, state)
+
+/** Every state of a day on which these rooms are to be made up. */
+export const dayWith = (rooms: readonly string[], seed = 1, mess = withMess) =>
+  playUntil(
+    mess(emptyInn(firstDay, 9 * HOUR, seed), rooms),
+    // The day after begins later.
+    firstDay * DAY + 27 * HOUR,
+  )

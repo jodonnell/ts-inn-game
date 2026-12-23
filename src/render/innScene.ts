@@ -34,6 +34,8 @@ import { areaOf } from "./areas"
 import { coffeeMachine, cupInHand } from "./coffee"
 import { clockHands, clocksIn, handsAt } from "./clocks"
 import { conditionOf, type Condition } from "./condition"
+import { cigaretteShapes, CLOUDS, createCigarette } from "./cigarette"
+import { SALLY } from "@/src/sim/housework"
 import { createCrowd } from "./crowd"
 import { daylightAt } from "./daylight"
 import { DOOR_CARDS, doorCardOf, type DoorCard } from "./doorCards"
@@ -346,6 +348,7 @@ export const createInnScene = (
     laptop.add(screen)
     return laptop
   }
+  const smoked = cigaretteShapes()
   const crowd = createCrowd(
     world,
     {
@@ -368,6 +371,11 @@ export const createInnScene = (
         shut: meshOf(shutShape, "laptop, shut"),
       }),
       cup: () => meshOf(cupShape, "cup"),
+      cigarette: () =>
+        createCigarette(
+          meshOf(smoked.stick, "cigarette"),
+          Array.from({ length: CLOUDS }, () => meshOf(smoked.cloud, "smoke")),
+        ),
     },
     config,
   )
@@ -735,7 +743,8 @@ export const createInnScene = (
       return
     }
     const hand =
-      at.kind === "carried" && crowd.keyOf({ kind: "player", id: at.by })
+      at.kind === "carried" &&
+      crowd.keyOf({ kind: at.by === SALLY ? "maid" : "player", id: at.by })
     mesh.visible = Boolean(hand)
     if (!hand) return
     mesh.material = material
@@ -986,7 +995,11 @@ export const createInnScene = (
       return { ...toSpace(middle, 0, config), reach }
     }
     return [
-      ...[...state.players, ...state.guests].map(({ place }) => ({
+      ...[
+        ...state.players,
+        ...state.guests,
+        ...(state.maid.here ? [state.maid.here] : []),
+      ].map(({ place }) => ({
         ...toSpace(place, person.height, config),
         reach: person.reach,
       })),

@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest"
 import { BoxGeometry, Mesh, MeshBasicMaterial, type SkinnedMesh } from "three"
+import { createCigarette } from "@/src/render/cigarette"
 import { createCrowd, type Crowd } from "@/src/render/crowd"
 import { JOINTS } from "@/src/render/figures"
 import { swayAt } from "@/src/render/swaying"
@@ -31,6 +32,7 @@ const makeCrowd = () => {
       phone: part,
       laptop: () => ({ open: part(), shut: part() }),
       cup: part,
+      cigarette: () => createCigarette(part(), [part()]),
     },
     CONFIG,
   )

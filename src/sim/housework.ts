@@ -42,6 +42,8 @@ import {
 export const SALLY = "sally"
 
 export type Task = Readonly<{
+  /** What she does: `seeTo` is for all that others do with a tap at a place. */
+  kind: "makeBed" | "mop" | "pickUp" | "seeTo"
   /** What it is about: a bed, something on the floor, and so on. */
   id: string
   /** Where that is, and in which room she does it. */
@@ -116,7 +118,7 @@ const taskFor = (
       world.rooms[room].furniture
         .filter((piece) => piece.kind === "linens")
         .map((at): Task => ({
-          ...{ id, at, room, steps },
+          ...{ kind: "seeTo", id, at, room, steps },
           done: (now) =>
             tapTowel(
               ...([world, now, { kind: "returnTowel" }] as const),
@@ -130,7 +132,7 @@ const taskFor = (
       world.rooms[room].fixtures
         .filter((each) => each.id === machine)
         .map((at): Task => ({
-          ...{ id, at, room, steps },
+          ...{ kind: "seeTo", id, at, room, steps },
           done: (now) =>
             tapCup(world, now, { kind: "returnCup" }, SALLY, now, config),
         })),
@@ -142,7 +144,7 @@ const taskFor = (
       placesFor(world, state, id, room, config)
         .filter(({ tap }) => !IDLE.includes(tap.kind))
         .map(({ tap, ...at }): Task => ({
-          ...{ id, at, room, steps },
+          ...{ kind: "seeTo", id, at, room, steps },
           done: (now, place) => tapped(world, tap, now, place, config),
         })),
     )
@@ -155,7 +157,7 @@ const taskFor = (
 const bedTask = (world: World, room: string, config: Config): Task => {
   const bed = bedOf(world, room)!
   return {
-    ...{ id: bed.id, at: bed, room },
+    ...{ kind: "makeBed", id: bed.id, at: bed, room },
     steps: bed.workSteps * config.maid.slowness,
     done: (now) => {
       const made = { ...now.fixtures, [bed.id]: { done: true, work: 0 } }
@@ -175,7 +177,8 @@ const pickUpTask = (
   room: string,
   config: Config,
 ): Task => ({
-  ...{ id, at, room, steps: config.maid.tapSteps },
+  ...{ kind: "pickUp", id, at, room },
+  steps: config.maid.tapSteps,
   done: (now, place) => ({
     ...now,
     ...tapLitter(
@@ -211,7 +214,8 @@ const nextIn = (
   if (used) {
     const { tap, ...at } = used
     return {
-      ...{ id: tap.bed, at, room: own, steps: config.maid.tapSteps },
+      ...{ kind: "seeTo", id: tap.bed, at, room: own },
+      steps: config.maid.tapSteps,
       done: (now) => tapLinen(now, tap, SALLY, lastStep(now)),
     }
   }
@@ -230,7 +234,7 @@ const nextIn = (
   const emptyBin: Task | undefined =
     bin && state.bins[own] > 0
       ? {
-          ...{ id: `bin-${own}`, at: bin, room: own },
+          ...{ kind: "seeTo", id: `bin-${own}`, at: bin, room: own },
           steps: config.maid.tapSteps,
           done: (now) => ({
             ...now,
@@ -297,7 +301,8 @@ export const taskOf = (
   const [mud] = state.mud
   return (
     mud && {
-      ...{ id: mud.id, at: mud, room: roomAt(world, middleOf(mud)) },
+      ...{ kind: "mop", id: mud.id, at: mud },
+      room: roomAt(world, middleOf(mud)),
       steps: config.mudWorkSteps * config.maid.slowness,
       done: (now) => ({
         ...now,
