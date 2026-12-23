@@ -18,6 +18,7 @@ import {
   type Strike,
 } from "@/src/sim/storm"
 import { roomAt, type Place, type World } from "@/src/sim/world"
+import { cutStrikes } from "@/src/sim/power"
 import { birdBetween, outdoorsAt } from "./outdoors"
 import { isBellRung } from "./bell"
 
@@ -266,7 +267,10 @@ export const createEars = ({
     }
     const due = isScene
       ? dueIn(cues.scene, last.step, state.step)
-      : dueIn(cues.play, playStepAt(last), playStepAt(state))
+      : dueIn(
+          [...thunderOf(cutStrikes(state)), ...cues.play],
+          ...([playStepAt(last), playStepAt(state)] as const),
+        )
     // The whole inn hears thunder, and everyone in the scene the phone.
     if (due && (due !== "bell" || hearsBell(world, room))) play(due)
   }

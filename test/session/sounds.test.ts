@@ -674,6 +674,16 @@ describe("thunder", () => {
     },
   )
 
+  it("comes from right outside as the power goes out", () => {
+    const CUT = 200
+    const states = everyStep
+      .filter(({ step }) => step > CUT && step < CUT + 100)
+      .map((state) => ({ ...state, power: { out: CUT, work: 0 } }))
+    const heard = heardBy("ann", states, { config }).flat()
+    expect(heard).toEqual(["thunderclap"])
+    expect(heardBy("ann", states.slice(50), { config }).flat()).toEqual([])
+  })
+
   it("goes by the steps of play, after the opening scene", () => {
     const states = [501, 502, 602, 612].map((step) =>
       at(step, { ...newGame, playFrom: 500 }),
