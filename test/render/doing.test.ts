@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import { carryingSide, deedOf } from "@/src/render/doing"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT } from "@/src/sim/input"
+import { toiletOf } from "@/src/sim/jobs"
 import { patienceOf } from "@/src/sim/personalities"
 import { quietInn as innWorld } from "../quietInn"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
@@ -166,6 +167,24 @@ describe("what someone is seen doing", () => {
     const middle = { x: mud.x + 1200, y: mud.y + 600 }
     expect({ pose, towards }).toEqual({ pose: "scrub", towards: middle })
     expect(job).toEqual(middle)
+  })
+
+  it("is plunging a blocked toilet, not mopping it", () => {
+    const { x, y, width, height } = toiletOf(innWorld, "room-1")!
+    const middle = { x: x + width / 2, y: y + height / 2 }
+    const place = {
+      x: middle.x + 1,
+      y: y + height + CONFIG.playerHalfSize + 1,
+    }
+    const wants = { what: "toilet", since: 0 } as const
+    const state: GameState = {
+      ...withPlayers(place, apart),
+      players: [{ id: "ann", place, workIn: 0 }],
+      guests: [{ ...guest, room: "room-1", plan: "stay", wants }],
+    }
+    expect(deed(state, "player", "ann")).toMatchObject({
+      ...{ pose: "plunge", towards: middle, job: middle },
+    })
   })
 
   it("is at the same job as a friend who helps", () => {

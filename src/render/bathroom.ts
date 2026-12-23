@@ -22,6 +22,8 @@ import {
 
 const CHINA = 0xfdfbf6
 const SEAT = 0x8a4d2e
+/** In the toilet, whose lid is up for a plunger to get in. */
+const WATER = 0x9fd0dd
 /** The towels, white with blue stripes, as they lie on the floor too. */
 const { white: TOWEL, blue: STRIPE } = CLOTH
 
@@ -96,6 +98,10 @@ export const toilet = (area: Area): BufferGeometry[] => {
           [0.2, 0.3],
           [0.225, 0.39],
           [0.225, 0.41],
+          // Over its rim, and down to the water
+          [0.17, 0.415],
+          [0.16, 0.34],
+          [0.13, 0.25],
         ],
         CHINA,
       ),
@@ -109,10 +115,22 @@ export const toilet = (area: Area): BufferGeometry[] => {
           [0.24, 0.415],
           [0.24, 0.435],
           [0.215, 0.45],
-          [0.2, 0.462],
-          [0, 0.468],
+          [0.18, 0.45],
+          [0.155, 0.435],
+          [0.155, 0.41],
         ],
         SEAT,
+      ),
+    ),
+    glazed(
+      oval(
+        bowl,
+        1.25,
+        [
+          [0.15, 0.3],
+          [0, 0.3],
+        ],
+        WATER,
       ),
     ),
   ]

@@ -3,6 +3,7 @@ import { createActor, type Doing } from "@/src/render/acting"
 import {
   armTo,
   armTowards,
+  PLUNGES_FROM,
   POSE_NAMES,
   poseAt,
   toolAt,
@@ -79,7 +80,7 @@ it("has jobs go on with the hands, talk with a gesture, and shivers", () => {
       }),
     )
   }
-  for (const pose of ["scrub", "makeBed", "refill"] as const) {
+  for (const pose of ["scrub", "plunge", "makeBed", "refill"] as const) {
     expect(handsOver(pose)).toBeGreaterThan(0.15)
   }
   expect(handsOver("shiver")).toBeGreaterThan(0.02)
@@ -192,10 +193,40 @@ describe("the tools of a job", () => {
     }
   })
 
+  it("are a plunger in both hands, going up and down in the bowl", () => {
+    const spots = times.map((seconds) => {
+      const job = { x: 0, z: PLUNGES_FROM }
+      const { stance, tool } = at("plunge", seconds, job)
+      if (!tool) throw new Error("There is no plunger")
+      const { foot, grip } = tool
+      // It stays over the middle of the bowl.
+      expect(Math.hypot(foot.x - job.x, foot.z - job.z)).toBeLessThan(0.02)
+      const way = new Vector3(grip.x, grip.y, grip.z).sub(foot)
+      for (const side of SIDES) {
+        const hand = new Vector3().copy(handOf(stance, side)).sub(foot)
+        const off = hand.clone().projectOnVector(way).distanceTo(hand)
+        expect(off, side).toBeLessThan(0.02)
+        expect(hand.length()).toBeLessThan(way.length())
+        expect(stance.arms[side].reach, side).toBeLessThan(1)
+      }
+      return { foot: foot.y, lean: stance.body.lean }
+    })
+    const highest = spots.toSorted((one, other) => other.foot - one.foot)[0]
+    const lowest = spots.toSorted((one, other) => one.foot - other.foot)[0]
+    expect(highest.foot - lowest.foot).toBeGreaterThan(0.15)
+    // They put their back into it.
+    expect(lowest.lean).toBeGreaterThan(highest.lean + 0.2)
+  })
+
   it("are in no other hands", () => {
-    for (const pose of POSE_NAMES) {
-      expect(at(pose, 1).tool !== null, pose).toBe(pose === "scrub")
-    }
+    const tools = POSE_NAMES.flatMap((pose) => {
+      const tool = at(pose, 1).tool
+      return tool ? [[pose, tool.kind]] : []
+    })
+    expect(tools).toEqual([
+      ["scrub", "mop"],
+      ["plunge", "plunger"],
+    ])
   })
 })
 

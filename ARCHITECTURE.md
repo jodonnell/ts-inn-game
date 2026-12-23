@@ -227,7 +227,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
 
 - `gameView.ts` draws the room its player is in, and every room an open door joins to it, smoothed between the
   last two states. The camera frames the room they are in and glides to the next as they walk in. A room behind
-  a closed door isn't drawn. Shapes, textures and light are made in code: there are no model or image files.
+  a closed door isn't drawn. People are drawn where they are, but for who is in a bed or a seat, and who plunges a
+  toilet: they step up to it (`from` in `doing.ts`). Shapes, textures and light are made in code: there are no model or image files.
 - The view lowers its quality by itself where drawing is slow. With reduced motion, little moves by itself.
 - What a player has in hand goes into or onto something, which glows in their own window for as long as they hold it, or
   else the door towards it, more faintly. `whereTo.ts` in `src/sim/` says what, by the rules that a tap beside it goes by,

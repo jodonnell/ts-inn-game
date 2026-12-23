@@ -94,6 +94,17 @@ describe("furniture", () => {
     },
   )
 
+  it("has a toilet with its seat up around an open bowl", () => {
+    const { area, shape } = build("toilet")
+    const [x, z] = [area.x + area.width / 2, area.z + area.depth / 2]
+    const heightAt = (south: number) => {
+      const from = new Vector3(x, 2, z + south)
+      const ray = new Raycaster(from, new Vector3(0, -1, 0))
+      return ray.intersectObject(new Mesh(shape))[0].point.y
+    }
+    expect(heightAt(0)).toBeLessThan(heightAt(0.3) - 0.1)
+  })
+
   it("has only small brass on the front of the desk, unlike a key", () => {
     const { area, shape } = build("desk")
     const places = shape.getAttribute("position")

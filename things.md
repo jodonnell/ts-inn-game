@@ -18,9 +18,11 @@ changes how the game plays raises `VERSION`. All words are in English and Spanis
       floor or a guest to talk to, that still comes first, as now, and opening a door stays as it is.
       Done so: E closes from two tiles instead of one, about twice the area at most doors. The lobby side of the manager's
       door gains little, as most of it is behind the front desk, where E is only for guests and the phone.
-- [ ] 3.1 **Plunging looks like plunging.** Who unblocks a toilet has a pose of their own instead of the mop's: bent over the
+- [x] 3.1 **Plunging looks like plunging.** Who unblocks a toilet has a pose of their own instead of the mop's: bent over the
       bowl, both hands on the handle of a plunger, which is drawn like the mop is and goes up and down in the bowl. The
       mop isn't seen. It fits every guest bathroom's toilet from wherever the job can be done.
+      Done so: as the job can be done from further off than arms reach, whoever does it is drawn stepping up to the bowl,
+      and back afterwards. Two who help stand on two sides of it. Toilets have no lid any more, but an open seat with water.
 - [ ] 3.2 **Seeing to the fire looks like it.** Who puts wood on the fire in the lobby has a pose of their own instead of
       the mop's: crouched before the stove, putting logs in and stirring the embers. What they hold is drawn, and no mop is.
 - [ ] 4 **A big trash can in the supply closet.** It stands on the closet's floor, is much larger than a room's bin, and

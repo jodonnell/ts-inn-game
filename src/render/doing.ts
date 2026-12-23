@@ -6,11 +6,12 @@ import { isInSuite, isOutburst } from "@/src/sim/intruding"
 import { carriedBy, kindOf, type Carried } from "@/src/sim/litter"
 import type { LineId } from "@/src/sim/dialogue"
 import { moodOf } from "@/src/sim/personalities"
+import type { Job } from "@/src/sim/jobs"
 import { isOnPhone } from "@/src/sim/phone"
 import type { GameState, Guest, Player } from "@/src/sim/state"
 import { counterOf, isAtFrontDesk, isSaidBy } from "@/src/sim/talking"
 import { roomAt, type Point, type Rect, type World } from "@/src/sim/world"
-import type { PoseName } from "./poses"
+import { PLUNGES_FROM, type PoseName } from "./poses"
 import type { Side } from "./stance"
 
 /*
@@ -29,6 +30,8 @@ export type Deed = Readonly<{
   holds: Carried | null
   /** The middle of what they work on. */
   job: Point | null
+  /** Where they are drawn while they do it, if not where they are. */
+  from?: Point
 }>
 
 /** The point of something that is nearest, unless one stands on it. */
@@ -56,6 +59,47 @@ const jobOf = (
 ) =>
   player.workIn === 0 ? interactionsOf(world, state, player, config).hold : null
 
+/**
+ * How far round a toilet from its front, to the east, there is room to plunge it:
+ * a bit to the west of its front, so that the camera sees past them, and beside it.
+ * Two who help each other have room there for their heads.
+ */
+const ROUND = [-0.35, 1.5]
+
+/**
+ * Where someone is drawn who plunges a toilet: up to it, wherever they reached it
+ * from, for the plunger to get in the bowl. In the order of the state, each has
+ * the nearest place that is left, so few are moved as a friend joins them.
+ */
+const plungesAt = (
+  world: World,
+  state: GameState,
+  player: Player,
+  job: Job,
+  config: Config,
+): Point => {
+  const { x, y } = middleOf(job)
+  const far = PLUNGES_FROM * config.unitsPerTile
+  const all = ROUND.map((round) => ({
+    x: x + far * Math.sin(round),
+    y: y + far * Math.cos(round),
+  }))
+  const nearestOf = (places: readonly Point[], { place }: Player) =>
+    places.toSorted(
+      (one, other) =>
+        Math.hypot(one.x - place.x, one.y - place.y) -
+        Math.hypot(other.x - place.x, other.y - place.y),
+    )[0]
+  let left = all
+  for (const each of state.players) {
+    if (each.id === player.id) break
+    if (jobOf(world, state, each, config)?.id !== job.id) continue
+    const taken = nearestOf(left, each)
+    left = left.filter((spot) => spot !== taken)
+  }
+  return nearestOf(left.length > 0 ? left : all, player)
+}
+
 const doneByPlayer = (
   world: World,
   state: GameState,
@@ -82,6 +126,10 @@ const doneByPlayer = (
   }
   if (job.type === "coffee") {
     return { pose: "refill", towards: edge, job: middle }
+  }
+  if (job.type === "toilet") {
+    const from = plungesAt(world, state, player, job, config)
+    return { pose: "plunge", towards: middle, job: middle, from }
   }
   return { pose: "scrub", towards: edge && middle, job: middle }
 }

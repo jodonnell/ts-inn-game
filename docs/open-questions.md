@@ -768,6 +768,8 @@ The plan is `list4.md`.
 
 - (1.1) A blocked toilet takes 4 seconds of holding E, with no tool to fetch, and nothing is seen of it but the plunger on
   the door's card. Should one fetch a plunger from the supply closet? Default: no.
+  **Since (things 3.1)** whoever works on it is seen with a plunger, which goes up and down in the bowl. It is still not
+  fetched from anywhere.
 - (1.1) A guest whose toilet is blocked isn't upset at who comes in, also with empty hands. Default: so.
 - (1.2) The phone rings for 45 minutes of the clock, which are 28 seconds of play: the longest walk to it takes 15. Too
   long to listen to? Default: so.
@@ -850,3 +852,7 @@ The plan is `list5.md`.
 - (2.2) E held on after closing a door from further off works on the next job that comes in reach, as after a kind word. Default: so.
 - (2.2) A player up to two tiles outside a guest's open door, who could still close it from there, now holds up the 8 seconds after which it counts as left open. Before, it was one tile. Default: so.
 - (2.2) VERSION 69. Default: so.
+- (3.1) A blocked toilet can be reached from up to 1.7 tiles away, too far for any arm. So whoever plunges it is drawn stepping up to the nearer of two places, a bit to the left of its front or at its right side, and back again after. Where they are by the rules doesn't change. Default: so.
+- (3.1) Two who plunge it together have one of these places each. The host chooses first, so a friend who joins never moves the host. A host who joins a friend and is nearer to the friend's place takes it, and the friend is drawn going to the other: the state doesn't say who was there first. Default: so.
+- (3.1) Toilets are drawn with an open seat and water in the bowl, where they had a closed lid, for the plunger to get in: all of them, always, not only a blocked one. Default: so.
+- (3.1) With reduced motion the plunger is held still halfway down, as the mop is held still. Default: so.

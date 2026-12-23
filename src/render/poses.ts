@@ -196,6 +196,52 @@ const scrub = (moment: Moment): Stance => {
   }
 }
 
+/** How far from the middle of a toilet's bowl one stands to plunge it. */
+export const PLUNGES_FROM = 0.67
+
+/** How low and how high a plunger's cup goes, and how much its handle leans. */
+const PLUNGER = { low: 0.25, high: 0.46, leans: 0.92 }
+/** Where on its handle the hands are, up from the cup, and where that ends. */
+const PLUNGER_HELD = { left: 0.42, right: 0.52, end: 0.57 }
+
+/** How far a plunger is pushed down: from 0, when it is up, to 1. */
+const pushAt = (moment: Moment) => 0.5 + 0.5 * sway(moment, 1.1)
+
+/** A plunger: its cup in the bowl, and spots up along its handle. */
+const plungerAt = (moment: Moment) => {
+  const { x } = moment.job ?? { x: 0 }
+  const foot = {
+    // While they turn to it, it is held out ahead of them.
+    x: Math.min(0.1, Math.max(-0.1, x)),
+    y: between(PLUNGER.high, PLUNGER.low, pushAt(moment)),
+    z: PLUNGES_FROM,
+  }
+  const up = (far: number): OwnSpot => ({
+    x: foot.x,
+    y: foot.y + far * Math.cos(PLUNGER.leans),
+    z: foot.z - far * Math.sin(PLUNGER.leans),
+  })
+  return { foot, up, grip: up(PLUNGER_HELD.end) }
+}
+
+/** Bent over a toilet, with both hands and their back behind a plunger. */
+const plunge = (moment: Moment): Stance => {
+  const { up } = plungerAt(moment)
+  const push = pushAt(moment)
+  const body = {
+    lean: between(0.18, 0.45, push),
+    ...{ twist: 0, roll: 0, rise: -0.07 * push },
+  }
+  return {
+    ...standing(),
+    arms: bothArms(body, (side) => up(PLUNGER_HELD[side]), 0.9),
+    legs: braced(0.09),
+    body,
+    head: { turn: 0, nod: -0.25 * push, tilt: 0 },
+    face: { eyes: 0.8, brows: -0.3, worry: -0.5, smile: -0.5, open: 0 },
+  }
+}
+
 /** Over the bed with both hands on the quilt, which go apart and together. */
 const makeBed = (moment: Moment): Stance => {
   const wide = sway(moment, 0.85)
@@ -734,7 +780,7 @@ export const withCup = (
 const POSES = {
   ...{ stand, talk, onPhone },
   // Jobs
-  ...{ scrub, makeBed, refill },
+  ...{ scrub, plunge, makeBed, refill },
   // Of guests at the coffee machine
   ...{ fillCup },
   // After running for too long
@@ -754,12 +800,27 @@ export const POSE_NAMES = Object.keys(POSES) as PoseName[]
 export const poseAt = (pose: PoseName, moment: Moment): Stance =>
   POSES[pose](moment)
 
-/** A mop in someone's hands, in their own space. */
-export type Tool = Readonly<{ foot: OwnSpot; grip: OwnSpot }>
+/** Something in someone's hands, in their own space, from its foot up. */
+type Held = Readonly<{ foot: OwnSpot; grip: OwnSpot }>
 
 /** The tool that goes with a pose, just where the hands of it are. */
-export const toolAt = (pose: PoseName, moment: Moment): Tool | null =>
-  pose === "scrub" ? mopAt(moment) : null
+const TOOLS = {
+  scrub: { kind: "mop", at: mopAt },
+  plunge: { kind: "plunger", at: plungerAt },
+} as const satisfies Partial<
+  Record<PoseName, Readonly<{ kind: string; at: (moment: Moment) => Held }>>
+>
+export type ToolKind = (typeof TOOLS)[keyof typeof TOOLS]["kind"]
+export type Tool = Held & Readonly<{ kind: ToolKind }>
+
+const hasTool = (pose: PoseName): pose is keyof typeof TOOLS => pose in TOOLS
+
+export const toolAt = (pose: PoseName, moment: Moment): Tool | null => {
+  if (!hasTool(pose)) return null
+  const { kind, at } = TOOLS[pose]
+  const { foot, grip } = at(moment)
+  return { kind, foot, grip }
+}
 
 /** Any number of sides, for arms and legs. */
 export const mixSides = <T extends Arm | Leg>(

@@ -19,7 +19,7 @@ import {
   type Corner,
   type Corner3,
 } from "./shapes"
-import { cupSign, nameSign, plungerSign, towelSign } from "./signs"
+import { cupSign, nameSign, PLUNGER, plungerSign, towelSign } from "./signs"
 
 /*
  * What players use and look after, in a shape for each state it can be in. Beds
@@ -165,7 +165,7 @@ export const drop = () =>
   )
 
 /** The strings of a mop, as they lie on the floor. */
-export const mop = () => {
+const mop = () => {
   const strings = 9
   return join([
     ...Array.from({ length: strings }, (_, i) => {
@@ -193,17 +193,42 @@ export const mop = () => {
   ])
 }
 
-/** Its handle, from the floor to 1 above it. */
-export const mopHandle = () =>
+/** The rubber cup of a plunger, with its mouth down. */
+const plungerCup = () =>
+  cover(
+    spindle(
+      { x: 0, z: 0 },
+      [
+        [0.095, 0.015],
+        [0.12, 0],
+        [0.125, 0.025],
+        [0.105, 0.075],
+        [0.055, 0.1],
+        [0.04, 0.14],
+        [0, 0.145],
+      ],
+      ...([PLUNGER.cup, 18] as const),
+    ),
+    ...(["plain", 0.5] as const),
+  )
+
+/** The handle of a tool, from its foot to 1 above it. */
+const toolHandle = (color: number) =>
   varnished(
     rod(
       [
         [0, 0.06, 0],
         [0, 1, 0],
       ],
-      ...([0.02, 0xd09a5a, 1] as const),
+      ...([0.02, color, 1] as const),
     ),
   )
+
+/** What people work with, each in two parts: see `tools.ts`. */
+export const toolShapes = () => ({
+  mop: { foot: mop(), handle: toolHandle(0xd09a5a) },
+  plunger: { foot: plungerCup(), handle: toolHandle(PLUNGER.handle) },
+})
 
 /** The sole of a shoe that points east, from -1 to 1, and its heel. */
 const SOLE: readonly Corner[] = [

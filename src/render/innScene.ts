@@ -77,13 +77,12 @@ import {
   keyShape,
   makeUpRoomSign,
   frontDoorSign,
-  mop,
-  mopHandle,
   mudPatch,
   puddle,
   wantsTowelSign,
   blockedToiletSign,
   wantsCoffeeSign,
+  toolShapes,
 } from "./things"
 import { buildWallThings } from "./wallThings"
 import { doorPlaces, isOnShared, sharedWalls } from "./walls"
@@ -311,7 +310,11 @@ export const createInnScene = (
     inn.add(group)
   }
 
-  const tools = { mop: mop(), handle: mopHandle() }
+  const { mop, plunger } = toolShapes()
+  const toolOf = ({ foot, handle }: typeof mop, name: string) => ({
+    foot: meshOf(foot, name),
+    handle: meshOf(handle, "handle"),
+  })
   const phoneShapes = phoneInHand()
   const laptopShapes = openLaptop()
   const shutShape = shutLaptop()
@@ -335,8 +338,8 @@ export const createInnScene = (
         return cloth
       },
       tools: () => ({
-        mop: meshOf(tools.mop, "mop"),
-        handle: meshOf(tools.handle, "handle"),
+        mop: toolOf(mop, "mop"),
+        plunger: toolOf(plunger, "plunger"),
       }),
       phone() {
         const phone = meshOf(phoneShapes.phone, "phone")
