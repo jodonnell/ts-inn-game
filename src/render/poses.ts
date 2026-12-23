@@ -83,7 +83,8 @@ const lerpSpot = (from: OwnSpot, to: OwnSpot, share: number): OwnSpot => ({
 
 /** The same names, with numbers some of the way from the one to the other. */
 export const mixParts = <
-  T extends Arm | Leg | Stance["body"] | Stance["head"] | Stance["face"],
+  T extends
+    Arm | Leg | Stance["body"] | Stance["head"] | Stance["face"] | Plunging,
 >(
   from: T,
   to: T,
@@ -202,46 +203,122 @@ const scrub = (moment: Moment): Stance => {
 /** How far from the middle of a toilet's bowl one stands to plunge it. */
 export const PLUNGES_FROM = 0.7
 
-/** How low and how high a plunger's cup goes, and how much its handle leans. */
-const PLUNGER = { low: 0.25, high: 0.46, leans: 0.92 }
 /** Where on its handle the hands are, up from the cup, and where that ends. */
-const PLUNGER_HELD = { left: 0.42, right: 0.52, end: 0.57 }
+const PLUNGER_HELD = { left: 0.46, right: 0.56, end: 0.61 }
 
-/** How far a plunger is pushed down: from 0, when it is up, to 1. */
-const pushAt = (moment: Moment) => 0.5 + 0.5 * sway(moment, 1.1)
+/** In so many seconds a toilet is plunged once, from pump to pop: twice at the job. */
+export const PLUNGES_IN = CONFIG.toilet.workSteps / CONFIG.stepsPerSecond / 2
 
-/** A plunger: its cup in the bowl, and spots up along its handle. */
+/** How a plunger is, and who has it, at some time of a go. */
+type Plunging = Readonly<{
+  /** How high its cup is, and how much its handle leans. */
+  cup: number
+  leans: number
+  /** Of the body, and of the head. */
+  lean: number
+  twist: number
+  rise: number
+  nod: number
+  turn: number
+  /** How much they strain, and how much they start as it comes loose: from 0 to 1. */
+  strains: number
+  starts: number
+}>
+const PUMP = {
+  up: {
+    ...{ cup: 0.42, leans: 0.92, lean: 0.2, twist: 0.05, rise: -0.02 },
+    ...{ nod: 0, turn: 0, strains: 0.2, starts: 0 },
+  },
+  down: {
+    ...{ cup: 0.28, leans: 0.86, lean: 0.42, twist: -0.05, rise: -0.07 },
+    ...{ nod: -0.22, turn: 0, strains: 0.5, starts: 0 },
+  },
+} satisfies Record<string, Plunging>
+/** All their weight on it, which stays there. */
+const SHOVED: Plunging = {
+  ...{ cup: 0.24, leans: 0.82, lean: 0.46, twist: 0, rise: -0.09 },
+  ...{ nod: -0.36, turn: 0, strains: 1, starts: 0 },
+}
+/** Hanging back from it, and it won't come. */
+const HEAVES: Plunging = {
+  ...{ cup: 0.29, leans: 0.98, lean: -0.08, twist: 0, rise: -0.09 },
+  ...{ nod: 0.2, turn: 0, strains: 1, starts: 0 },
+}
+/** Out it comes, and they turn their face away. */
+const POPS: Plunging = {
+  ...{ cup: 0.62, leans: 1.12, lean: -0.1, twist: 0.1, rise: 0 },
+  ...{ nod: -0.1, turn: 0.35, strains: 0, starts: 1 },
+}
+/**
+ * One go, by how far on it is. Two pumps, a shove with a run-up, and a long pull
+ * until it gives.
+ */
+const PLUNGING: readonly (readonly [at: number, how: Plunging])[] = [
+  [0, PUMP.up],
+  [0.08, PUMP.down],
+  [0.16, PUMP.up],
+  [0.24, PUMP.down],
+  [0.35, { ...PUMP.up, lean: 0.1, rise: 0.01 }],
+  [0.44, SHOVED],
+  [0.51, SHOVED],
+  [0.63, HEAVES],
+  [0.76, { ...HEAVES, cup: 0.31, lean: -0.11 }],
+  [0.83, POPS],
+  [0.91, { ...POPS, cup: 0.59, lean: -0.05, twist: 0.04, starts: 0.7 }],
+  [1, PUMP.up],
+]
+/** How often they tremble in a second as they pull, and how far. */
+const TREMBLES = { perSecond: 9, far: 0.012 }
+
+const plungingAt = (moment: Moment): Plunging => {
+  // Calm, the plunger is held down.
+  const at = moment.isCalm ? 0.08 : (moment.seconds / PLUNGES_IN) % 1
+  const next = PLUNGING.findIndex(([from]) => from > at)
+  const [[from, before], [to, after]] = [PLUNGING[next - 1], PLUNGING[next]]
+  const share = smooth((at - from) / (to - from))
+  const how = mixParts(before, after, share)
+  const pulls = smooth((at - 0.51) / 0.08) * smooth((0.78 - at) / 0.04)
+  const shakes = pulls * TREMBLES.far * sway(moment, TREMBLES.perSecond)
+  return { ...how, lean: how.lean + shakes, twist: how.twist + 2 * shakes }
+}
+
+/** A plunger: its cup in the bowl or over it, and spots up along its handle. */
 const plungerAt = (moment: Moment) => {
   const { x } = moment.job ?? { x: 0 }
+  const { cup, leans } = plungingAt(moment)
   const foot = {
     // While they turn to it, it is held out ahead of them.
     x: Math.min(0.1, Math.max(-0.1, x)),
-    y: between(PLUNGER.high, PLUNGER.low, pushAt(moment)),
+    y: cup,
     z: PLUNGES_FROM,
   }
   const up = (far: number): OwnSpot => ({
     x: foot.x,
-    y: foot.y + far * Math.cos(PLUNGER.leans),
-    z: foot.z - far * Math.sin(PLUNGER.leans),
+    y: foot.y + far * Math.cos(leans),
+    z: foot.z - far * Math.sin(leans),
   })
   return { foot, up, grip: up(PLUNGER_HELD.end) }
 }
 
-/** Bent over a toilet, with both hands and their back behind a plunger. */
+/** Over a toilet with a plunger, which gets stuck and comes loose with a pop. */
 const plunge = (moment: Moment): Stance => {
   const { up } = plungerAt(moment)
-  const push = pushAt(moment)
-  const body = {
-    lean: between(0.18, 0.45, push),
-    ...{ twist: 0, roll: 0, rise: -0.07 * push },
-  }
+  const how = plungingAt(moment)
+  const { lean, twist, rise, nod, turn, strains, starts } = how
+  const body = { lean, twist, roll: 0, rise }
   return {
     ...standing(),
     arms: bothArms(body, (side) => up(PLUNGER_HELD[side]), 0.9),
     legs: braced(0.09),
     body,
-    head: { turn: 0, nod: -0.25 * push, tilt: 0 },
-    face: { eyes: 0.8, brows: -0.3, worry: -0.5, smile: -0.5, open: 0 },
+    head: { turn, nod, tilt: 0 },
+    face: {
+      eyes: 1 - 0.6 * strains,
+      brows: 0.6 * starts - 0.25 * strains,
+      worry: 0.3 * starts - 0.5 * strains,
+      smile: -0.7 * strains,
+      open: 0.7 * starts,
+    },
   }
 }
 

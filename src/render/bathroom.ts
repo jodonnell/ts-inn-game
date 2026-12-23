@@ -22,6 +22,8 @@ import {
 
 const CHINA = 0xfdfbf6
 const SEAT = 0x8a4d2e
+/** How high the seat of a toilet is. */
+export const SEAT_TOP = 0.45
 /** In the toilet, whose lid is up for a plunger to get in. */
 const WATER = 0x9fd0dd
 /** The towels, white with blue stripes, as they lie on the floor too. */
@@ -114,8 +116,8 @@ export const toilet = (area: Area): BufferGeometry[] => {
           [0.215, 0.405],
           [0.24, 0.415],
           [0.24, 0.435],
-          [0.215, 0.45],
-          [0.18, 0.45],
+          [0.215, SEAT_TOP],
+          [0.18, SEAT_TOP],
           [0.155, 0.435],
           [0.155, 0.41],
         ],
