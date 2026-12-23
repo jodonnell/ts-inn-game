@@ -156,8 +156,7 @@ test("shows no words for what E does, only a light, and tells screen readers", a
     },
   )
   await expect(saysOnlyE).toHaveCount(0)
-  await page.keyboard.press("e")
-  await answers(page, "Room 5, if you can wait. 50.")
+  await answersWithE(page, "Room 5, if you can wait. 50.")
   await expect(page.getByRole("button")).toHaveCount(0)
   await expect(saysOnlyE).toHaveCount(0)
 })
@@ -183,9 +182,33 @@ const ASKED_MS = 15_000
 
 const marked = (page: Page) => page.locator("button[aria-current=true]")
 
-/** Waits until the player's answer shows over their head, all typed out. */
-const answers = (page: Page, answer: string) =>
-  expect(page.locator(".said .typed").filter({ hasText: answer })).toBeVisible()
+/**
+ * Does something that has one of these words said, and has the game stand still in the
+ * frame in which they show, all typed out. They are soon gone: a busy computer may
+ * only get round to looking for them after that.
+ */
+const standStillAt = async (
+  page: Page,
+  [where, words]: readonly [where: string, words: readonly string[]],
+  act: () => Promise<void>,
+) => {
+  const isShown = page.waitForFunction(
+    ([where, words]) => {
+      const shown = [...document.querySelectorAll(where)].some(
+        (each) =>
+          words.includes(each.textContent ?? "") && each.checkVisibility(),
+      )
+      if (shown) window.isClockHeld = true
+      return shown
+    },
+    ...([[where, words], { polling: "raf", timeout: 15_000 }] as const),
+  )
+  await Promise.all([isShown, act()])
+}
+
+/** Gives the marked answer with E. The game stands still as it is over their head. */
+const answersWithE = (page: Page, answer: string) =>
+  standStillAt(page, [".said .typed", [answer]], () => page.keyboard.press("e"))
 
 /** Waits until the guest has said all of their line, and the talk is over. */
 const hearOut = (page: Page) =>
@@ -195,13 +218,17 @@ const hearOut = (page: Page) =>
     })
     .toBeUndefined()
 
+const sentencesOf = (line: LineId) => {
+  const about: AboutGuest = { bill: 0, wrong: null, room: "" }
+  return createWords("en").sentences(line, about)
+}
+
 /**
  * Waits until the guest says a sentence of this line over their head, as
  * screen readers are told: any of them, as each goes on to the next by itself.
  */
 const says = (page: Page, line: LineId) => {
-  const about: AboutGuest = { bill: 0, wrong: null, room: "" }
-  const sentences = createWords("en").sentences(line, about)
+  const sentences = sentencesOf(line)
   // The answer the player gave is told too.
   const sentence = new RegExp(`^(${sentences.map(RegExp.escape).join("|")})$`)
   return expect(
@@ -240,15 +267,17 @@ test("greets the guest and gives them a key, by keyboard", async ({ page }) => {
   )
   await page.emulateMedia({ forcedColors: "none" })
 
-  await page.keyboard.press("e")
-  await says(page, "willWait")
-  await answers(page, "Room 5, if you can wait. 50.")
+  await answersWithE(page, "Room 5, if you can wait. 50.")
+  await standStillAt(page, [".aloud", sentencesOf("willWait")], () =>
+    holdClock([page], false),
+  )
   // With no answers to it, nothing is by the player's head.
   await expect(page.getByRole("heading")).toBeHidden()
   expect((await getState(page)).guests[0].plan).toBe("wait")
 
   // E held as the line ends doesn't start it again.
   await page.keyboard.down("e")
+  await holdClock([page], false)
   await hearOut(page)
   await page.waitForTimeout(400)
   await page.keyboard.up("e")
