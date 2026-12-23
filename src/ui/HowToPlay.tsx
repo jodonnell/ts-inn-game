@@ -30,11 +30,11 @@ export const HowToPlay = ({ words }: Readonly<{ words: Words }>) => (
       </dt>
       <dd>{words.menu("run")}</dd>
       <dt>
-        <kbd>E</kbd>
+        <kbd>E</kbd> {words.menu("or")} <kbd>Enter</kbd>
       </dt>
       <dd>{words.menu("act")}</dd>
       <dt>
-        {words.hold()} <kbd>E</kbd>
+        {words.hold()} <kbd>E</kbd> {words.menu("or")} <kbd>Enter</kbd>
       </dt>
       <dd>{words.menu("work")}</dd>
       <dt>

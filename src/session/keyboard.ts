@@ -16,6 +16,9 @@ const KEYS: ReadonlyMap<string, Action> = new Map([
   ["ShiftLeft", "run"],
   ["ShiftRight", "run"],
   ["KeyE", "interact"],
+  // What Steam's desktop layout sends for a gamepad's A.
+  ["Enter", "interact"],
+  ["NumpadEnter", "interact"],
   ["KeyQ", "rightWithYou"],
   // The key that types U in Dvorak.
   ["KeyF", "fastForward"],
@@ -31,6 +34,12 @@ const KEYS: ReadonlyMap<string, Action> = new Map([
 
 const isTyping = ({ target }: KeyboardEvent) =>
   target instanceof HTMLInputElement
+
+/** Whether Enter goes to a button or the like with the focus, which it presses. */
+const isPressing = ({ code, target }: KeyboardEvent) =>
+  (code === "Enter" || code === "NumpadEnter") &&
+  target instanceof Element &&
+  target.closest("a, button, summary") !== null
 
 export const createKeyboard = (): InputDevice => {
   /** Which key holds which action, as two keys can hold the same one. */
@@ -48,7 +57,7 @@ export const createKeyboard = (): InputDevice => {
     const action = KEYS.get(event.code)
     // Shortcuts like Cmd+D are the browser's.
     if (!action || event.ctrlKey || event.metaKey || event.altKey) return
-    if (isTyping(event)) return
+    if (isTyping(event) || isPressing(event)) return
     event.preventDefault()
     if (event.repeat) {
       if (unsure.has(event.code)) held.set(event.code, action)
