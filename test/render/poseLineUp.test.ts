@@ -61,11 +61,12 @@ describe("the line-up of every pose", () => {
 
       const tools = new Set<string>()
       scene.traverseVisible(({ name }) => {
-        if (/: (mop|plunger)$/.test(name)) tools.add(name)
+        if (/: (mop|plunger|log|poker)$/.test(name)) tools.add(name)
       })
       const needed = posers.flatMap(({ name }) => {
         if (/^manager .: scrub$/.test(name)) return [`${name}: mop`]
         if (/^manager .: plunge$/.test(name)) return [`${name}: plunger`]
+        if (/^manager .: feedFire$/.test(name)) return [`${name}: log`]
         return []
       })
       expect(tools).toEqual(new Set(needed))

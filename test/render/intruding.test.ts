@@ -90,6 +90,8 @@ describe.each<[string, Partial<Guest>]>([
         tools: () => ({
           mop: { foot: part(), handle: part() },
           plunger: { foot: part(), handle: part() },
+          log: { foot: part(), handle: part() },
+          poker: { foot: part(), handle: part() },
         }),
         phone: part,
         laptop: () => ({ open: part(), shut: part() }),

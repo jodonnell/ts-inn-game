@@ -20,7 +20,7 @@ import { toSpace } from "./space"
 import type { OwnSpot } from "./stance"
 import { createSurfaces } from "./surfaces"
 import { KEY_COLORS, keyShape, toolShapes } from "./things"
-import { createTools } from "./tools"
+import { createTools, toolMeshes } from "./tools"
 import { buildWallThings } from "./wallThings"
 
 /*
@@ -114,12 +114,9 @@ export const createPoseScene = (world: World, page: number): InnScene => {
   const { managers, guest } = makePeopleShapes()
   const brass = keyShape(KEY_COLORS[0], "1")
   const shapes = [...managers, guest.wet]
-  const { mop, plunger } = toolShapes()
-  const toolOf = ({ foot, handle }: typeof mop) => ({
-    foot: new Mesh(foot, material),
-    handle: new Mesh(handle, material),
-  })
-  const makeTools = () => ({ mop: toolOf(mop), plunger: toolOf(plunger) })
+  const shapesOfTools = toolShapes()
+  const makeTools = () =>
+    toolMeshes(shapesOfTools, (shape) => new Mesh(shape, material))
   const posers = planPoses(world, page).map((poser) => {
     const cloth = surfaces.makeMaterial()
     lights.light(cloth)

@@ -1,21 +1,21 @@
 import { afterAll, describe, expect, it } from "vitest"
-import { Box3, Line3, Mesh, Raycaster, Vector3, type SkinnedMesh } from "three"
-import { JOINTS } from "@/src/render/figures"
-import { FURNITURE } from "@/src/render/furniture"
-import { createInnScene, type InnScene } from "@/src/render/innScene"
-import { join } from "@/src/render/shapes"
+import { Line3, Vector3 } from "three"
 import { toSpace } from "@/src/render/space"
-import { BODY, HEAD } from "@/src/render/stance"
+import { HEAD } from "@/src/render/stance"
 import { CONFIG } from "@/src/sim/config"
-import { interactionsOf } from "@/src/sim/interaction"
 import { toiletOf } from "@/src/sim/jobs"
 import { createGame, type GameState } from "@/src/sim/state"
-import { isStuckIn } from "@/src/sim/walking"
 import { middleOf, type Place } from "@/src/sim/world"
 import { quietInn as world } from "../quietInn"
+import {
+  createStage,
+  depthsIn,
+  standsFor as standsToWork,
+  watch,
+} from "./atWork"
 import { seenAt, shownIn } from "./looking"
 
-const { stepsPerSecond, unitsPerTile, playerHalfSize } = CONFIG
+const { stepsPerSecond, unitsPerTile } = CONFIG
 const start = createGame(world, { seed: 1, players: ["ann", "bob"] })
 const [guest] = start.guests
 const rooms = Object.keys(world.guestRooms)
@@ -40,56 +40,16 @@ const working = (room: string, places: readonly Place[]): GameState => ({
   })),
 })
 
-/** So far apart are the places that are tried, in tiles. */
-const apart = 0.25
-
 /** Everywhere that one can stand to unblock it. */
-const standsFor = (room: string): Place[] => {
-  const { x, y, width, height } = toiletIn(room)
-  const along = (from: number, size: number) => {
-    const least = from - 2 * unitsPerTile
-    const beside = [from - playerHalfSize - 1, from + size + playerHalfSize + 1]
-    const count = (size / unitsPerTile + 4) / apart
-    const all = Array.from({ length: count + 1 }, (_, i) =>
-      Math.round(least + i * apart * unitsPerTile),
-    )
-    return [...all, ...beside]
-  }
-  return along(x, width).flatMap((east) =>
-    along(y, height)
-      .map((south) => ({ x: east, y: south }))
-      .filter((place) => {
-        if (isStuckIn(world, doors, place, CONFIG)) return false
-        const state = working(room, [place])
-        const { hold } = interactionsOf(world, state, state.players[0], CONFIG)
-        return hold?.type === "toilet"
-      }),
+const standsFor = (room: string) =>
+  standsToWork(world, toiletIn(room), "toilet", (places) =>
+    working(room, places),
   )
-}
 
 describe("someone who unblocks a toilet", () => {
-  let inn: InnScene | undefined
-  afterAll(() => inn?.dispose())
-  let step = 0
-  const showAt = (state: GameState, passed: number, isCalm = false) => {
-    inn ??= createInnScene(world)
-    step += passed
-    const now = { ...state, step }
-    const [viewer] = state.players
-    inn.show({ previous: now, current: now, alpha: 0 }, viewer.id, isCalm)
-    inn.scene.updateMatrixWorld()
-    return inn.scene
-  }
-  const spotOf = (name: string) =>
-    inn!.scene.getObjectByName(name)!.getWorldPosition(new Vector3())
-  const handsOf = (id: string) => {
-    const { bones } = (inn!.scene.getObjectByName(id) as SkinnedMesh).skeleton
-    return (["leftForearm", "rightForearm"] as const).map((name) =>
-      bones[JOINTS.indexOf(name)].localToWorld(
-        new Vector3(0, -BODY.arm.lower, 0),
-      ),
-    )
-  }
+  const stage = createStage(world)
+  afterAll(() => stage.dispose())
+  const { showAt, spotOf, handsOf, headOf } = stage
   /** How far something is from the middle of a toilet, on the floor. */
   const fromBowl = (room: string, name: string) => {
     const bowl = toSpace(middleOf(toiletIn(room)))
@@ -108,6 +68,7 @@ describe("someone who unblocks a toilet", () => {
         showAt(state, stepsPerSecond)
         const heights: number[] = []
         const seen: (string | undefined)[] = []
+        const names = shownIn(showAt(state, 0))
         for (let i = 0; i < stepsPerSecond; i += 2) {
           const scene = showAt(state, 2)
           expect(fromBowl(room, "ann: plunger"), at).toBeLessThan(0.06)
@@ -124,7 +85,6 @@ describe("someone who unblocks a toilet", () => {
           heights.push(foot.y)
           seen.push(seenAt(scene, line.at(0.35, new Vector3())))
         }
-        const names = shownIn(inn!.scene)
         expect(names).not.toContain("ann: mop")
         expect(names).toContain("ann: plunger")
         expect(Math.max(...heights) - Math.min(...heights)).toBeGreaterThan(0.1)
@@ -164,23 +124,12 @@ describe("someone who unblocks a toilet", () => {
     expect(last.distanceTo(own)).toBeGreaterThan(0.3)
     follow(resting)
     expect(last.distanceTo(own)).toBeLessThan(0.01)
-    expect(shownIn(inn!.scene)).not.toContain("ann: plunger")
+    expect(shownIn(showAt(resting, 0))).not.toContain("ann: plunger")
   })
 
-  /** Shows them at work, and looks at it all through a stroke or more. */
-  const throughStroke = (state: GameState, look: () => void) => {
-    showAt(state, stepsPerSecond)
-    for (let i = 0; i < stepsPerSecond; i += 1) {
-      showAt(state, 1)
-      look()
-    }
-  }
-  const headOf = (id: string) => {
-    const { bones } = (inn!.scene.getObjectByName(id) as SkinnedMesh).skeleton
-    return bones[JOINTS.indexOf("head")].localToWorld(
-      new Vector3(0, HEAD.y - BODY.neck, 0),
-    )
-  }
+  /** All through a stroke or more */
+  const throughStroke = (state: GameState, look: () => void) =>
+    watch(stage, state, stepsPerSecond, look)
 
   it("leaves room for the head of a friend who helps, also from the same spot", () => {
     for (const room of rooms) {
@@ -199,38 +148,11 @@ describe("someone who unblocks a toilet", () => {
 
   it("keeps their body and head out of the toilet, through a stroke", () => {
     const [room] = rooms
-    const { width, height, ...corner } = toiletIn(room)
-    const { x, z } = toSpace(corner)
-    const size = { width: width / unitsPerTile, depth: height / unitsPerTile }
-    const toilet = new Mesh(join(FURNITURE.toilet({ x, z, ...size })))
-    const around = new Box3().setFromObject(toilet)
-    const down = new Vector3(0, -1, 0)
-    /** How far a point is under the top of the toilet there, if it is at all. */
-    const depthIn = (point: Vector3) => {
-      if (!around.containsPoint(point)) return 0
-      const above = point.clone().setY(around.max.y + 1)
-      const [top] = new Raycaster(above, down).intersectObject(toilet)
-      return top ? Math.max(0, top.point.y - point.y) : 0
-    }
-    const joints = ["body", "head"] as const
-    const own = new Set(joints.map((name) => JOINTS.indexOf(name)))
-    const cornersOf = (id: string) => {
-      const mesh = inn!.scene.getObjectByName(id) as SkinnedMesh
-      const { position, skinIndex, skinWeight } = mesh.geometry.attributes
-      return Array.from({ length: position.count }, (_, i) => i)
-        .filter((i) => {
-          const share = [0, 1, 2, 3]
-            .filter((by) => own.has(skinIndex.getComponent(i, by)))
-            .reduce((sum, by) => sum + skinWeight.getComponent(i, by), 0)
-          return share > 0.5
-        })
-        .map((i) => mesh.getVertexPosition(i, new Vector3()))
-        .map((point) => mesh.localToWorld(point))
-    }
+    const depthIn = depthsIn("toilet", toiletIn(room))
     const places = standsFor(room)
     throughStroke(working(room, [places[0], places[0]]), () => {
       for (const id of ["ann", "bob"]) {
-        const depths = cornersOf(id).map(depthIn)
+        const depths = stage.cornersOf(id).map(depthIn)
         expect(Math.max(...depths), id).toBeLessThan(0.01)
       }
     })

@@ -11,8 +11,9 @@ import { isOnPhone } from "@/src/sim/phone"
 import type { GameState, Guest, Player } from "@/src/sim/state"
 import { counterOf, isAtFrontDesk, isSaidBy } from "@/src/sim/talking"
 import { roomAt, type Point, type Rect, type World } from "@/src/sim/world"
-import { PLUNGES_FROM, type PoseName } from "./poses"
+import { FEEDS_FROM, FEEDS_IN, PLUNGES_FROM, type PoseName } from "./poses"
 import type { Side } from "./stance"
+import { stoveDoorOf } from "./stove"
 
 /*
  * What people are seen doing, from nothing but the state of the game: so it is
@@ -32,6 +33,10 @@ export type Deed = Readonly<{
   job: Point | null
   /** Where they are drawn while they do it, if not where they are. */
   from?: Point
+  /** The hand that does it, if only one does. */
+  hand?: Side
+  /** How many seconds ahead of others they are with it, if at all. */
+  ahead?: number
 }>
 
 /** The point of something that is nearest, unless one stands on it. */
@@ -47,6 +52,16 @@ const middleOf = ({ x, y, width, height }: Rect): Point => ({
   y: y + height / 2,
 })
 
+/** The door of a stove, on the floor. */
+const doorOf = (stove: Rect, { unitsPerTile }: Config): Point => {
+  const { x, y, width, height } = stove
+  const [west, north, wide, deep] = [x, y, width, height].map(
+    (each) => each / unitsPerTile,
+  )
+  const door = stoveDoorOf({ x: west, z: north, width: wide, depth: deep })
+  return { x: door.x * unitsPerTile, y: door.z * unitsPerTile }
+}
+
 type Doing = Omit<Deed, "holdsKey" | "holds">
 const STANDING: Doing = { pose: "stand", towards: null, job: null }
 
@@ -59,34 +74,54 @@ const jobOf = (
 ) =>
   player.workIn === 0 ? interactionsOf(world, state, player, config).hold : null
 
-/**
- * How far round a toilet from its front, to the east, there is room to plunge it:
- * a bit to the west of its front, so that the camera sees past them, and beside it.
- * Two who help each other have room there for their heads.
- */
-const ROUND = [-0.35, 1.5]
+/** Somewhere to do a job from, on the way round it from the south to the east. */
+type Spot = Readonly<{
+  round: number
+  /** The hand that does it, if only one does. */
+  hand?: Side
+  /** How many seconds they are ahead of others at it. */
+  ahead?: number
+}>
 
 /**
- * Where someone is drawn who plunges a toilet: up to it, wherever they reached it
- * from, for the plunger to get in the bowl. In the order of the state, each has
- * the nearest place that is left, so few are moved as a friend joins them.
+ * Where there is room to plunge a toilet: a bit to the west of its front, so that
+ * the camera sees past them, and beside it. Two who help each other have room there
+ * for their heads.
  */
-const plungesAt = (
+const PLUNGING: readonly Spot[] = [{ round: -0.35 }, { round: 1.5 }]
+
+/**
+ * The same for the door of a stove: to both sides of it, with the hand that the camera
+ * sees. Two who are there take turns with the wood and the poker.
+ */
+const FEEDING: readonly Spot[] = [
+  { round: -0.95, hand: "right" },
+  { round: 1.37, hand: "left", ahead: FEEDS_IN / 2 },
+]
+
+/**
+ * Where someone is drawn who works on something so many tiles from its middle: up to
+ * it, wherever they reached it from. In the order of the state, each has the nearest
+ * spot that is left, so few are moved as a friend joins them.
+ */
+const stepsUpTo = (
+  { x, y }: Point,
+  tiles: number,
+  spots: readonly Spot[],
   world: World,
   state: GameState,
   player: Player,
   job: Job,
   config: Config,
-): Point => {
-  const { x, y } = middleOf(job)
-  const far = PLUNGES_FROM * config.unitsPerTile
-  const all = ROUND.map((round) => ({
-    x: x + far * Math.sin(round),
-    y: y + far * Math.cos(round),
+): Pick<Doing, "from" | "hand" | "ahead"> => {
+  const far = tiles * config.unitsPerTile
+  const all = spots.map(({ round, ...how }) => ({
+    ...how,
+    from: { x: x + far * Math.sin(round), y: y + far * Math.cos(round) },
   }))
-  const nearestOf = (places: readonly Point[], { place }: Player) =>
+  const nearestOf = (places: typeof all, { place }: Player) =>
     places.toSorted(
-      (one, other) =>
+      ({ from: one }, { from: other }) =>
         Math.hypot(one.x - place.x, one.y - place.y) -
         Math.hypot(other.x - place.x, other.y - place.y),
     )[0]
@@ -128,8 +163,19 @@ const doneByPlayer = (
     return { pose: "refill", towards: edge, job: middle }
   }
   if (job.type === "toilet") {
-    const from = plungesAt(world, state, player, job, config)
-    return { pose: "plunge", towards: middle, job: middle, from }
+    const at = stepsUpTo(
+      ...([middle, PLUNGES_FROM, PLUNGING] as const),
+      ...([world, state, player, job, config] as const),
+    )
+    return { pose: "plunge", towards: middle, job: middle, ...at }
+  }
+  if (job.type === "fire") {
+    const door = doorOf(job, config)
+    const at = stepsUpTo(
+      ...([door, FEEDS_FROM, FEEDING] as const),
+      ...([world, state, player, job, config] as const),
+    )
+    return { pose: "feedFire", towards: door, job: door, ...at }
   }
   return { pose: "scrub", towards: edge && middle, job: middle }
 }

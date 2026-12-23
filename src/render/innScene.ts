@@ -84,6 +84,7 @@ import {
   wantsCoffeeSign,
   toolShapes,
 } from "./things"
+import { toolMeshes } from "./tools"
 import { buildWallThings } from "./wallThings"
 import { doorPlaces, isOnShared, sharedWalls } from "./walls"
 
@@ -310,11 +311,7 @@ export const createInnScene = (
     inn.add(group)
   }
 
-  const { mop, plunger } = toolShapes()
-  const toolOf = ({ foot, handle }: typeof mop, name: string) => ({
-    foot: meshOf(foot, name),
-    handle: meshOf(handle, "handle"),
-  })
+  const shapesOfTools = toolShapes()
   const phoneShapes = phoneInHand()
   const laptopShapes = openLaptop()
   const shutShape = shutLaptop()
@@ -337,10 +334,7 @@ export const createInnScene = (
         lights.light(cloth)
         return cloth
       },
-      tools: () => ({
-        mop: toolOf(mop, "mop"),
-        plunger: toolOf(plunger, "plunger"),
-      }),
+      tools: () => toolMeshes(shapesOfTools, meshOf),
       phone() {
         const phone = meshOf(phoneShapes.phone, "phone")
         const screen = new Mesh(phoneShapes.screen, shine.handScreen)

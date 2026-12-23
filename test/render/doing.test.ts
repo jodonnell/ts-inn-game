@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { carryingSide, deedOf } from "@/src/render/doing"
 import { CONFIG } from "@/src/sim/config"
+import { stoveIn } from "@/src/sim/fire"
 import { NO_INPUT } from "@/src/sim/input"
 import { toiletOf } from "@/src/sim/jobs"
 import { patienceOf } from "@/src/sim/personalities"
@@ -185,6 +186,27 @@ describe("what someone is seen doing", () => {
     expect(deed(state, "player", "ann")).toMatchObject({
       ...{ pose: "plunge", towards: middle, job: middle },
     })
+  })
+
+  it("is seeing to the fire, turned to the door of the stove, not mopping it", () => {
+    const { x, y, width, height } = stoveIn(innWorld.rooms.lobby)!
+    const place = {
+      x: x + width / 2,
+      y: y + height + CONFIG.playerHalfSize + 1,
+    }
+    const { startMinute, fire } = CONFIG
+    const state: GameState = {
+      ...withPlayers(place, apart),
+      players: [{ id: "ann", place, workIn: 0 }],
+      fire: { fed: startMinute - fire.lasts, work: 0 },
+    }
+    const { pose, towards, job } = deed(state, "player", "ann")
+    expect(pose).toBe("feedFire")
+    expect(job).toEqual(towards)
+    expect(towards!.x).toBeCloseTo(x + width / 2)
+    // In the front of it, on the side that they come from
+    expect(towards!.y).toBeGreaterThan(y + height / 2)
+    expect(towards!.y).toBeLessThan(y + height)
   })
 
   it("is at the same job as a friend who helps", () => {
