@@ -1,0 +1,33 @@
+import { isNight } from "./bedtime"
+import { dayOf, minutesAt, playStepAt } from "./clock"
+import { CONFIG, type Config } from "./config"
+import { isDripping } from "./leaks"
+import type { GameState } from "./state"
+import { roomAt, type World } from "./world"
+
+/*
+ * The first day gets more and more frantic, and its music with it. How much follows
+ * from the state alone, so it is the same for every player, and after loading.
+ */
+
+/**
+ * How frantic it is, from 0 to 1, or null for when there is no music at all: in the
+ * opening scene, at night, and on every later day.
+ */
+export const frenzyOf = (
+  world: World,
+  state: GameState,
+  config: Config = CONFIG,
+): number | null => {
+  const day = dayOf(minutesAt(playStepAt(state), config), config)
+  if (state.playFrom === null || day > 0 || isNight(state)) return null
+  const { guestSeen, leaking, leakFixed } = config.frenzy
+  const leaks = Object.values(state.leaks)
+  if (leaks.some(isDripping)) return leaking
+  if (leaks.includes("fixed")) return leakFixed
+  const lobby = roomAt(world, world.desk)
+  const isSeen = state.players.some(
+    ({ place }) => roomAt(world, place) === lobby,
+  )
+  return isSeen ? guestSeen : 0
+}

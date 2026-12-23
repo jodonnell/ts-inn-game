@@ -667,6 +667,18 @@ export type Config = Readonly<{
     /** How many steps before the first thunder its lightning is. */
     clapAfter: number
   }>
+  /**
+   * How frantic each moment of the first day is, from 0 to 1, which its music goes
+   * by: see frenzy.ts.
+   */
+  frenzy: Readonly<{
+    /** Once a player has seen the walk-in at the desk, */
+    guestSeen: number
+    /** while it drips in a guest's room, */
+    leaking: number
+    /** and once that is fixed. */
+    leakFixed: number
+  }>
   /** The storm of the first day: see storm.ts. */
   storm: Readonly<{
     /**
@@ -1052,6 +1064,7 @@ export const CONFIG: Config = {
     // 0.6 seconds, so it is right outside
     clapAfter: 12,
   },
+  frenzy: { guestSeen: 0.1, leaking: 0.35, leakFixed: 0.25 },
   storm: {
     // From the end of the first day, over 11 minutes of play in, to 4:30 AM: just
     // before it gets light, about 3 minutes later
