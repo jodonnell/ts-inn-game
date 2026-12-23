@@ -852,3 +852,9 @@ The plan is `list5.md`.
 - (2) The room that starts unmade on the first day has no used linen, so the opening is as it was. Default: so.
 - (2) SAVE_VERSION 58 and VERSION 74 (73 is for doors, which nobody can shut any more while touching the doorway).
   Default: so.
+- (3) The used towels lie in a heap on the used bed, and go to the closet with its linen. Who has made the bed has fresh
+  towels in hand at once, as if they came with the clean linen, and hangs them on the rail in the bathroom. So the bed
+  comes first and the towels last, with no second trip. Default: so.
+- (3) A guest who is given a room where only the towels lack says that its floor is wrong, as before with towels that were
+  somewhere else. Should they say that there are no towels? Default: no.
+- (3) SAVE_VERSION 59 and VERSION 75. Default: so.

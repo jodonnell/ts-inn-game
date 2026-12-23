@@ -886,7 +886,9 @@ describe.each([1, 2, 3])(
       for (const { room } of start.guests) {
         expect(gone.keys[room!]).toBe("rack")
         expect(isMade(gone, room!)).toBe(false)
-        expect(kindsOut(gone, room!)).toEqual(kindsOut(last, room!))
+        // Their towels are to be changed with their bed: see linen.test.ts.
+        const others = kindsOut(last, room!).filter((kind) => kind !== "towels")
+        expect(kindsOut(gone, room!)).toEqual(["towels", ...others])
       }
     })
 

@@ -117,19 +117,24 @@ export type Keys = Readonly<Record<string, KeyHolder>>
  * Where something is that lay on a floor at first. It is on a floor, with its
  * top left corner here, and its size as the world has it. Or it is in the hands
  * of the player with this id. Or it is put away, where it belongs, or gone for
- * good: nobody can get at it then.
+ * good: nobody can get at it then. The towels of a guest who has left are in the wash
+ * until their bed is made: see linen.ts.
  */
 export type Whereabouts =
   | Readonly<{ kind: "floor"; x: number; y: number }>
   | Readonly<{ kind: "carried"; by: string }>
   | Readonly<{ kind: "putAway" }>
+  | Readonly<{ kind: "inWash" }>
 
 /**
  * Where something is that is only there for a while, a bag of rubbish taken out
  * of a bin, a towel from the closet or a cup of coffee: on a floor, with its top left corner here
  * and its size as the config has it, or in a player's hands.
  */
-export type Loose = Exclude<Whereabouts, Readonly<{ kind: "putAway" }>>
+export type Loose = Exclude<
+  Whereabouts,
+  Readonly<{ kind: "putAway" | "inWash" }>
+>
 
 /** The linen of a bed that was stripped, or the clean linen it was swapped for. */
 export type Linen = Loose & Readonly<{ is: "used" | "clean" }>

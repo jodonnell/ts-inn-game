@@ -1,5 +1,6 @@
 import { moneyOf } from "./money"
 import {
+  bedOf,
   beforeUpset,
   isAsleep,
   isAtDesk,
@@ -675,14 +676,20 @@ export const stateOf = (
     kind: keyOf({ carried: 0 }),
     by: isId,
   })
-  /** On a floor, in hand, or put away. */
+  /** On a floor, in hand, or put away, or in the wash if it is towels. */
   const isWhereabouts = (thing: Litter): Is<Whereabouts> => {
     const isLying = isLyingOf(thing)
     const isPutAway = recordOf<Extract<Whereabouts, { kind: "putAway" }>>({
       kind: keyOf({ putAway: 0 }),
     })
+    const isInWash = recordOf<Extract<Whereabouts, { kind: "inWash" }>>({
+      kind: keyOf({ inWash: 0 }),
+    })
     return (data): data is Whereabouts =>
-      isLying(data) || isCarried(data) || isPutAway(data)
+      isLying(data) ||
+      isCarried(data) ||
+      isPutAway(data) ||
+      (thing.kind === "towels" && isInWash(data))
   }
   /** Bags, towels, cups or linen of this size by their ids, which no thing of the inn has. */
   const isLoose = (size: Size): Is<Readonly<Record<string, Loose>>> => {
@@ -995,6 +1002,12 @@ export const stateOf = (
     Object.keys(bags).every((id) => isIdOf(id, binRooms, bagIdOf)) &&
     Object.keys(linen).every((id) =>
       isIdOf(id, Object.keys(world.guestRooms), linenIdOf),
+    ) &&
+    // Towels only come out of the wash as their room's bed is made.
+    Object.entries(world.rooms).every(
+      ([room, { litter }]) =>
+        litter.every(({ id }) => data.litter[id].kind !== "inWash") ||
+        data.fixtures[bedOf(world, room)?.id ?? ""]?.linen !== undefined,
     ) &&
     // There is linen for every stripped bed, or it could never be made.
     Object.keys(world.rooms).flatMap((room) => strippedIn(world, data, room))

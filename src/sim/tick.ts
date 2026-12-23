@@ -16,7 +16,7 @@ import { tapKey, withoutKeyOf, type KeyTap } from "./keys"
 import { greet } from "./kindWords"
 import {
   tapLinen,
-  withLinenUsedUp,
+  withBedsMade,
   type NeedsTap,
   type StripTap,
   type SwapTap,
@@ -340,8 +340,7 @@ const stepPlay = (
     ] as const),
   )
   const settled = {
-    ...called,
-    linen: withLinenUsedUp(called, jobs.fixtures, workers),
+    ...withBedsMade(world, called, called.fixtures, jobs.fixtures, workers),
     guests: stepToilets(
       ...([
         world,
@@ -405,7 +404,8 @@ const stepPlay = (
     ...state,
     ...settled,
     ...jobs,
-    ...{ leaks: leaking.leaks, fixtures: left.fixtures, keys, payments },
+    ...{ leaks: leaking.leaks, fixtures: left.fixtures, litter: left.litter },
+    ...{ keys, payments },
     ...guests,
     ...{ arrivals, random },
     cups: withCupsLeft(

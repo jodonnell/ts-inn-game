@@ -11,6 +11,9 @@ import type { Fixture, Place, Rect, World } from "./world"
  * So there is always as much linen about as there are stripped beds, and nobody can
  * run out of it. A bed that was only slept in is made as it is.
  *
+ * The room's towels go along: they are `inWash` from when the guest leaves until the bed
+ * is made, and then in the hands of who made it, to be hung in the bathroom.
+ *
  * Linen is put down and picked up like all else: see litter.ts.
  */
 
@@ -22,19 +25,30 @@ const USED: FixtureState = { done: false, work: 0, linen: "used" }
 /** One without any linen. */
 const STRIPPED: FixtureState = { done: false, work: 0, linen: "none" }
 
+const towelsIn = ({ rooms }: World, room: string) =>
+  rooms[room].litter.filter(({ kind }) => kind === "towels")
+
 /**
- * The fixtures once a room's last guest is gone for good. If nobody had made their bed
- * after it was stripped, it still is.
+ * The state once a room's last guest is gone for good: their bed is used, and their
+ * towels are in a heap on it, unless a player has them in hand. If nobody had made
+ * their bed after it was stripped, it still is.
  */
-export const withBedUsed = (
+export const withLinenUsed = <T extends Fixtures & Pick<GameState, "litter">>(
   world: World,
-  fixtures: GameState["fixtures"],
+  state: T,
   room: string,
-): GameState["fixtures"] => {
+): T => {
+  const { fixtures, litter } = state
   const bed = bedOf(world, room)
-  return bed && fixtures[bed.id].linen !== "none"
-    ? { ...fixtures, [bed.id]: USED }
-    : fixtures
+  if (!bed || fixtures[bed.id].linen === "none") return state
+  const used = towelsIn(world, room)
+    .filter(({ id }) => litter[id].kind !== "carried")
+    .map(({ id }) => [id, { kind: "inWash" }] as const)
+  return {
+    ...state,
+    fixtures: { ...fixtures, [bed.id]: USED },
+    litter: { ...litter, ...Object.fromEntries(used) },
+  }
 }
 
 /** What a tap with empty hands does at a used bed. */
@@ -147,22 +161,40 @@ export const tapLinen = <T extends Fixtures & Linens>(
 export type Worked = Readonly<{ by: string; job: string }>
 
 /**
- * The linen after a step that made some beds: each stripped one has used up that of
- * one of those who made it.
+ * The state after a step that made some beds. Each that was stripped has used up the
+ * linen of one of those who made it, who then has the room's fresh towels in hand, if
+ * it lacks them: they came with the clean linen, and are hung up like any others.
  */
-export const withLinenUsedUp = (
-  { linen, fixtures }: Fixtures & Linens,
+export const withBedsMade = <T extends Linens & Pick<GameState, "litter">>(
+  world: World,
+  state: T,
+  before: GameState["fixtures"],
   after: GameState["fixtures"],
   worked: readonly Worked[],
-): GameState["linen"] =>
-  Object.keys(fixtures)
-    .filter((id) => fixtures[id].linen === "none" && after[id].done)
-    .reduce((all, id) => {
+): T =>
+  Object.keys(world.rooms)
+    .flatMap((room) =>
+      strippedIn(world, { fixtures: before }, room).map(({ id }) => ({
+        ...{ room, id },
+      })),
+    )
+    .filter(({ id }) => after[id].done)
+    .reduce((current, { room, id }) => {
       const maker = worked.find(
-        ({ by, job }) => job === id && hasSheets({ linen: all }, by),
+        ({ by, job }) => job === id && hasSheets(current, by),
       )
-      const used = maker && linenOf({ linen: all }, maker.by)?.[0]
-      return Object.fromEntries(
-        Object.entries(all).filter(([each]) => each !== used),
-      )
-    }, linen)
+      if (!maker) return current
+      const [used] = linenOf(current, maker.by)!
+      const fresh = towelsIn(world, room)
+        .filter((towels) => current.litter[towels.id].kind === "inWash")
+        .map(
+          (towels) => [towels.id, { kind: "carried", by: maker.by }] as const,
+        )
+      return {
+        ...current,
+        linen: Object.fromEntries(
+          Object.entries(current.linen).filter(([each]) => each !== used),
+        ),
+        litter: { ...current.litter, ...Object.fromEntries(fresh) },
+      }
+    }, state)

@@ -324,6 +324,10 @@ describe("a guest who checks out at the desk", () => {
     expect(dawn.fixtures[bed.id].done).toBe(true)
     const next = step(talking, { ann: pick("thankThem") })
     expect(wrongIn(world, next, ROOM)).toBe("bed")
+    const towels = world.rooms[ROOM].litter.find(
+      ({ kind }) => kind === "towels",
+    )!
+    expect(next.litter[towels.id]).toEqual({ kind: "inWash" })
     expect(next.fixtures[bed.id]).toEqual({
       ...{ done: false, work: 0, linen: "used" },
     })

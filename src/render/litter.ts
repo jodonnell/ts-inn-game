@@ -236,6 +236,15 @@ export const usedLinen = () =>
       .translate(-0.08, 0.13, 0.02),
   ]).translate(0, RUG_HEIGHT + 0.002, 0)
 
+/** The used towels of who has left, in a heap on their bed. */
+export const usedTowels = ({ x, z }: Area) =>
+  join([
+    towel([0.62, 0.46, 0.16], 1, [CLOTH.white, CLOTH.blue]).rotateY(0.4),
+    towel([0.46, 0.36, 0.13], 4, [CLOTH.white, CLOTH.blue])
+      .rotateY(-0.9)
+      .translate(0.06, 0.08, 0.03),
+  ]).translate(x + 0.56, 0.58, z + 1.12)
+
 /** Clean sheets from the supply closet, folded flat, one on another. */
 export const cleanLinen = () => {
   const [width, depth, fold] = [0.62, 0.44, 0.06]

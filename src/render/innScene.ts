@@ -61,6 +61,7 @@ import {
   litterShape,
   rubbishIn,
   usedLinen,
+  usedTowels,
 } from "./litter"
 import { openingAt } from "./opening"
 import { openLaptop, phoneInHand, screenShapes, shutLaptop } from "./ornaments"
@@ -434,7 +435,8 @@ export const createInnScene = (
     const made = meshOf(makeBed(area, lacking), `${id}: made`, own)
     const unmade = meshOf(unmakeBed(area, lacking), `${id}: unmade`, own)
     const bare = meshOf(stripBed(area, lacking), `${id}: stripped`, own)
-    rooms.get(map)!.add(made, unmade, bare)
+    const heap = meshOf(usedTowels(area), `${id}: used towels`, own)
+    rooms.get(map)!.add(made, unmade, bare, heap)
     const slept = sleptInFor(fixture, lacking)
     const sleptIn = {
       bed: meshOf(slept.bed, `${id}: with sleepers`, own),
@@ -463,6 +465,7 @@ export const createInnScene = (
       made.visible = !isSleptIn && done
       unmade.visible = !isSleptIn && !done && !isBare
       bare.visible = !isSleptIn && isBare
+      heap.visible = !isSleptIn && linen === "used"
     })
     if (pillow === undefined) return
     const pillows = {

@@ -189,13 +189,15 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   bin. A bin holds a few things, and the state keeps how full each is. E at a bin with empty hands takes out its
   bag, which the state keeps from then on. A bag goes out of the front door to the big bin on the street, which
   gets rid of it. Bags and towels from the closet are put down and picked up by the same rules (`litter.ts`).
-- **Linen** is changed once a room's last guest has gone down to check out (`linen.ts`). Their bed is `used`, and E
-  strips it, which leaves the used linen in hand. E at the shelves of the supply closet swaps that for clean linen, with
-  which any stripped bed can be made. So there is always as much linen about as there are stripped beds. A bed that was
-  only slept in, by a guest who is out, is made with the linen that it has.
   A guest who has anything lying near them for 2 seconds, in the same room, says so and is less happy, once a stay
   (`minding.ts`). What is in the street doesn't count. In their own room and its bathroom, nor do the things that belong
   there, or anything at all before they have settled in, which they complain of instead.
+- **Linen** is changed once a room's last guest has gone down to check out (`linen.ts`). Their bed is `used`, and E
+  strips it, which leaves the used linen in hand. E at the shelves of the supply closet swaps that for clean linen, with
+  which any stripped bed can be made. So there is always as much linen about as there are stripped beds. The room's
+  towels are `inWash` from when its guest goes until the bed is made: who has made it has them in hand then, fresh, and
+  hangs them on the rail like any others. A bed that was only slept in, by a guest who is out, is made with the linen
+  that it has.
 - **Conversations** are lines and choices by id in `dialogue.ts`. The words are in `src/ui/words.ts`.
 
 ## Two players: `src/net/` and `src/session/`

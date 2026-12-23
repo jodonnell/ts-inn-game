@@ -8,8 +8,8 @@ import { CONFIG } from "@/src/sim/config"
 import { wrongIn } from "@/src/sim/faults"
 import { NO_INPUT, type Inputs, type PlayerInput } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
-import { withBedUsed } from "@/src/sim/linen"
-import { litterIn } from "@/src/sim/litter"
+import { withLinenUsed } from "@/src/sim/linen"
+import { carriedBy, litterIn } from "@/src/sim/litter"
 import { isToMakeUp } from "@/src/sim/makingUp"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { FixtureState, GameState } from "@/src/sim/state"
@@ -94,7 +94,7 @@ const holdOn = (start: GameState, ...ids: string[]) => {
   }
   return state
 }
-const bedIn = ({ fixtures }: GameState, room = ROOM) =>
+const bedIn = ({ fixtures }: Pick<GameState, "fixtures">, room = ROOM) =>
   fixtures[bedOf(world, room)!.id]
 const linenIn = ({ linen }: GameState) => Object.values(linen)
 
@@ -308,21 +308,103 @@ describe("where linen goes", () => {
 })
 
 it("leaves a bed stripped that a guest had to do with, as its linen is still about", () => {
-  const { fixtures } = inn(
-    {},
-    { [ROOM]: BARE, [OTHER]: { done: true, work: 0 } },
-  )
+  const state = inn({}, { [ROOM]: BARE, [OTHER]: { done: true, work: 0 } })
   const linenOf = (room: string) =>
-    withBedUsed(world, fixtures, room)[bedOf(world, room)!.id].linen
+    bedIn(withLinenUsed(world, state, room), room).linen
   expect(linenOf(ROOM)).toBe("none")
   expect(linenOf(OTHER)).toBe("used")
 })
 
+describe("the towels of who has left", () => {
+  const TOWELS = world.rooms[ROOM].litter.find(({ kind }) => kind === "towels")!
+  const IN_WASH = { kind: "inWash" } as const
+  const beside = world.guestRooms[ROOM].guestDestination
+  const withTowels = (
+    state: GameState,
+    at: GameState["litter"][string] = IN_WASH,
+  ) => ({ ...state, litter: { ...state.litter, [TOWELS.id]: at } })
+  const inWash = (by: Readonly<Record<string, Place>>, is: Is = "clean") =>
+    withTowels(inn(by, { [ROOM]: BARE }, heldBy("ann", is)))
+
+  it("go in the wash with the linen, wherever they are but in a hand", () => {
+    const floor = { kind: "floor", x: beside.x, y: beside.y } as const
+    const held = { kind: "carried", by: "ann" } as const
+    const cases = [
+      [{ kind: "putAway" }, IN_WASH],
+      [floor, IN_WASH],
+      [held, held],
+    ] as const
+    for (const [before, after] of cases) {
+      const state = withTowels(inn({ ann: beside }), before)
+      const { litter } = withLinenUsed(world, state, ROOM)
+      expect(litter).toEqual({ ...state.litter, [TOWELS.id]: after })
+    }
+  })
+
+  it("aren't told of as lying on the floor, only the bed as not made", () => {
+    expect(wrongIn(world, inWash({ ann: BY_BED }), ROOM)).toBe("bed")
+  })
+
+  it("are in the hands of who has made the bed, fresh, to be hung on the rail", () => {
+    const made = holdOn(inWash({ ann: BY_BED }), "ann")
+    expect(bedIn(made).done).toBe(true)
+    expect(made.linen).toEqual({})
+    expect(made.litter[TOWELS.id]).toEqual({ kind: "carried", by: "ann" })
+    expect(stateOf(made, world)).toBe(made)
+    expect(isToMakeUp(world, made, ROOM)).toBe(true)
+    // Where they go is shown as for any others.
+    const { bathroom } = world.guestRooms[ROOM]
+    const { goals, door } = whereItGoes(world, made, made.players[0], CONFIG)
+    expect(goals).toEqual([])
+    expect(door).toBe(
+      world.rooms[ROOM].doors.find(({ to }) => to.room === bathroom)!.id,
+    )
+    const { rail } = world.rooms[bathroom!]
+    const at = { ...made, players: [{ id: "ann", place: below(rail!) }] }
+    const hung = press(at, "ann")
+    expect(hung.litter[TOWELS.id]).toEqual({ kind: "putAway" })
+    expect(isToMakeUp(world, hung, ROOM)).toBe(false)
+  })
+
+  it("go to one of two who make it, whose linen it took", () => {
+    const start = inWash({ ann: BY_BED, bob: BY_BED })
+    const linen = heldBy("bob", "clean")
+    const made = holdOn({ ...start, linen }, "ann", "bob")
+    expect(made.litter[TOWELS.id]).toEqual({ kind: "carried", by: "bob" })
+  })
+
+  it("are with whoever had them in hand all along, and nobody gets more", () => {
+    const held = { kind: "carried", by: "bob" } as const
+    const by = { ann: BY_BED, bob: BY_SHELVES }
+    const made = holdOn(withTowels(inWash(by), held), "ann")
+    expect(bedIn(made).done).toBe(true)
+    expect(made.litter[TOWELS.id]).toEqual(held)
+    expect(carriedBy(made, "ann")).toBeUndefined()
+  })
+
+  it("are kept in a save, and only in the wash while the bed isn't made", () => {
+    const start = inWash({ ann: beside })
+    expect(readSave(writeSave(start))).toEqual({ ok: true, state: start })
+    const isFine = (state: GameState) =>
+      stateOf(JSON.parse(JSON.stringify(state)), world) !== null
+    expect(isFine(start)).toBe(true)
+    expect(isFine(withTowels(inn({ ann: BY_BED })))).toBe(true)
+    const made = { [ROOM]: { done: true, work: 0 } }
+    expect(isFine(withTowels(inn({ ann: BY_BED }, made)))).toBe(false)
+    const other = world.rooms[ROOM].litter.find(({ kind }) => kind !== "towels")
+    const litter = { ...start.litter, [other!.id]: IN_WASH }
+    expect(isFine({ ...start, litter })).toBe(false)
+  })
+})
+
 describe("players who change the linen", () => {
   const LEFT = ["room-1", "room-4"]
-  const start = inn(
-    { ann: world.guestRooms["room-1"].hallwayEntrance, bob: BY_SHELVES },
-    Object.fromEntries(LEFT.map((room) => [room, USED])),
+  const start = LEFT.reduce(
+    (state, room) => ({ ...state, ...withLinenUsed(world, state, room) }),
+    inn(
+      { ann: world.guestRooms["room-1"].hallwayEntrance, bob: BY_SHELVES },
+      {},
+    ),
   )
   const storyOf = (...ids: string[]) => {
     const story = new Story(ids, world)
@@ -336,6 +418,7 @@ describe("players who change the linen", () => {
       expect(isToMakeUp(world, state, room)).toBe(false)
     }
     expect(state.linen).toEqual({})
+    expect(Object.values(state.litter)).not.toContainEqual({ kind: "inWash" })
   }
 
   it("do so alone in both rooms that are left on the first day, before anybody new comes", () => {

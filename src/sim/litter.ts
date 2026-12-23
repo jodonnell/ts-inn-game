@@ -179,13 +179,18 @@ export const litterIn = (
   ].filter((lying) => roomAt(world, middleOf(lying)) === room)
 }
 
-/** The things of a room, wherever they are now, that aren't put away. */
+/**
+ * The things of a room, wherever they are now, that aren't put away. What is in the
+ * wash isn't among them: nobody can get at it before the bed is made.
+ */
 export const outOfPlaceIn = (
   world: World,
   { litter }: Pick<GameState, "litter">,
   room: string,
 ): Litter[] =>
-  world.rooms[room].litter.filter(({ id }) => litter[id].kind !== "putAway")
+  world.rooms[room].litter.filter(
+    ({ id }) => !["putAway", "inWash"].includes(litter[id].kind),
+  )
 
 /** Where something that can be carried is now. */
 const whereIs = (things: Litters, id: string): Whereabouts => {
@@ -391,7 +396,7 @@ const lyingAt = (
 const withWhereabouts = (
   things: Litters,
   id: string,
-  at: Whereabouts,
+  at: Exclude<Whereabouts, Readonly<{ kind: "inWash" }>>,
 ): Litters => {
   const { litter, bags, towels, cups, linen } = things
   const all = { litter, bags, towels, cups, linen }
@@ -426,10 +431,10 @@ export const tapLitter = (
     return withWhereabouts(things, tap.id, { kind: "carried", by: playerId })
   }
   if (at.kind !== "carried" || at.by !== playerId) return things
-  const after: Whereabouts =
-    tap.kind === "putBack" || tap.kind === "hangBack"
-      ? { kind: "putAway" }
-      : lyingAt(world, things, tap.id, place, config)
+  const after: Exclude<Whereabouts, Readonly<{ kind: "inWash" }>> = tap.kind ===
+    "putBack" || tap.kind === "hangBack"
+    ? { kind: "putAway" }
+    : lyingAt(world, things, tap.id, place, config)
   return withWhereabouts(things, tap.id, after)
 }
 
