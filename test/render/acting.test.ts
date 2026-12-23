@@ -3,6 +3,8 @@ import { createActor, type Doing } from "@/src/render/acting"
 import {
   armTo,
   armTowards,
+  FEEDS_FROM,
+  PLUNGES_FROM,
   POSE_NAMES,
   poseAt,
   toolAt,
@@ -20,6 +22,7 @@ import {
   HEAD,
 } from "@/src/render/stance"
 import { strideOf, walkAt } from "@/src/render/stride"
+import { CONFIG } from "@/src/sim/config"
 
 const PACE = 3.75
 const IDLE: Doing = {
@@ -80,7 +83,13 @@ it("has jobs go on with the hands, talk with a gesture, and shivers", () => {
       }),
     )
   }
-  for (const pose of ["scrub", "makeBed", "refill"] as const) {
+  for (const pose of [
+    "scrub",
+    "plunge",
+    "feedFire",
+    "makeBed",
+    "refill",
+  ] as const) {
     expect(handsOver(pose)).toBeGreaterThan(0.15)
   }
   expect(handsOver("shiver")).toBeGreaterThan(0.02)
@@ -193,10 +202,87 @@ describe("the tools of a job", () => {
     }
   })
 
-  it("are in no other hands", () => {
-    for (const pose of POSE_NAMES) {
-      expect(at(pose, 1).tool !== null, pose).toBe(pose === "scrub")
+  it("are a plunger in both hands, going up and down in the bowl", () => {
+    const spots = times.map((seconds) => {
+      const job = { x: 0, z: PLUNGES_FROM }
+      const { stance, tool } = at("plunge", seconds, job)
+      if (!tool) throw new Error("There is no plunger")
+      const { foot, grip } = tool
+      // It stays over the middle of the bowl.
+      expect(Math.hypot(foot.x - job.x, foot.z - job.z)).toBeLessThan(0.02)
+      const way = new Vector3(grip.x, grip.y, grip.z).sub(foot)
+      for (const side of SIDES) {
+        const hand = new Vector3().copy(handOf(stance, side)).sub(foot)
+        const off = hand.clone().projectOnVector(way).distanceTo(hand)
+        expect(off, side).toBeLessThan(0.02)
+        expect(hand.length()).toBeLessThan(way.length())
+        expect(stance.arms[side].reach, side).toBeLessThan(1)
+      }
+      return { foot: foot.y, lean: stance.body.lean }
+    })
+    const highest = spots.toSorted((one, other) => other.foot - one.foot)[0]
+    const lowest = spots.toSorted((one, other) => one.foot - other.foot)[0]
+    expect(highest.foot - lowest.foot).toBeGreaterThan(0.15)
+    // They put their back into it.
+    expect(lowest.lean).toBeGreaterThan(highest.lean + 0.2)
+  })
+
+  it("are a log, which goes into the fire, and a poker to stir it, in one go", () => {
+    const steps = CONFIG.fire.workSteps
+    for (const hand of SIDES) {
+      const spots = Array.from({ length: steps }, (_, step) => {
+        const seconds = step / CONFIG.stepsPerSecond
+        const moment = { seconds, isCalm: false, hand }
+        const tool = toolAt("feedFire", moment)
+        if (!tool) throw new Error("There is nothing in their hand")
+        return { stance: poseAt("feedFire", moment), ...tool }
+      })
+      const logs = spots.filter(({ kind }) => kind === "log")
+      const pokers = spots.filter(({ kind }) => kind === "poker")
+      expect(logs.length + pokers.length).toBe(steps)
+      // Each is there for a good while.
+      expect(Math.min(logs.length, pokers.length)).toBeGreaterThan(steps / 4)
+
+      // It is seen before it goes in, and then all of it does.
+      expect(logs[0].foot.z).toBeLessThan(FEEDS_FROM)
+      expect(Math.max(...logs.map(({ grip }) => grip.z))).toBeGreaterThan(
+        FEEDS_FROM,
+      )
+      const isHeld = ({ kind, grip }: (typeof spots)[number]) =>
+        kind === "poker" || grip.z < FEEDS_FROM - 0.49
+      expect(logs.filter(isHeld).length).toBeGreaterThan(logs.length / 2)
+      for (const { stance, foot, grip } of spots.filter(isHeld)) {
+        const way = new Vector3().copy(grip).sub(foot)
+        const held = new Vector3().copy(handOf(stance, hand)).sub(foot)
+        const off = held.clone().projectOnVector(way).distanceTo(held)
+        expect(off, hand).toBeLessThan(0.02)
+        expect(held.length()).toBeLessThan(way.length())
+        expect(stance.arms[hand].reach, hand).toBeLessThan(1)
+      }
+      // It goes about in the embers.
+      const stirs = pokers.filter(({ foot }) => foot.z > FEEDS_FROM + 0.05)
+      expect(stirs.length).toBeGreaterThan(pokers.length / 2)
+      const aside = stirs.map(({ foot }) => foot.x)
+      expect(Math.max(...aside) - Math.min(...aside)).toBeGreaterThan(0.1)
+
+      for (const { stance } of spots) {
+        // Crouched, with both feet on the floor
+        expect(stance.body.rise).toBeLessThan(-0.1)
+        for (const side of SIDES) expect(stance.legs[side].up).toBe(0)
+      }
     }
+  })
+
+  it("are in no other hands", () => {
+    const tools = POSE_NAMES.flatMap((pose) => {
+      const tool = at(pose, 1).tool
+      return tool ? [[pose, tool.kind]] : []
+    })
+    expect(tools).toEqual([
+      ["scrub", "mop"],
+      ["plunge", "plunger"],
+      ["feedFire", "log"],
+    ])
   })
 })
 

@@ -1,6 +1,9 @@
+import { isDeepStrictEqual } from "node:util"
 import { describe, expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type Inputs } from "@/src/sim/input"
+import { isInDoorway } from "@/src/sim/doors"
+import { isNear, isWithin } from "@/src/sim/reach"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { interactionsOf } from "@/src/sim/interaction"
@@ -8,14 +11,17 @@ import {
   NO_SCENERY,
   box,
   doorIdOf,
+  findRoom,
   type Door,
+  type InnDoor,
   type Place,
   type World,
 } from "@/src/sim/world"
+import { isStuckIn } from "@/src/sim/walking"
 import { areasOf } from "./areas"
 import { frozenTick } from "./frozen"
 import { innBefore } from "./oldHallway"
-import { inRoom } from "../places"
+import { inFrontOf, inRoom } from "../places"
 
 const press = { ...NO_INPUT, interactPressed: true, interactHeld: true }
 
@@ -172,6 +178,122 @@ describe("the reach of a door", () => {
   })
 })
 
+/*
+ * An open door is closed from further away than it is opened, as its doorway has
+ * to be clear: what is left of the ordinary reach is hard to find.
+ */
+describe("the reach of an open door", () => {
+  const door = box(20000, 20000, 6400, 3200)
+  const world = worldWith([{ ...door, to: toLeft }])
+  const { closeReach } = CONFIG
+  const right = door.x + door.width
+  const bottom = door.y + door.height
+  const pressAt = (place: Place, isOpen: boolean) => {
+    const state = {
+      ...gameOf(world, { ann: place }),
+      doors: { [LEFT]: isOpen },
+    }
+    return openIn(frozenTick(world, state, { ann: press }))
+  }
+
+  it.each<[string, Place, Place]>([
+    ["below", inHall(23000, bottom + closeReach), { x: 0, y: 1 }],
+    ["above", inHall(23000, door.y - closeReach), { x: 0, y: -1 }],
+    ["to the left", inHall(door.x - closeReach, 21000), { x: -1, y: 0 }],
+    ["to the right", inHall(right + closeReach, 21000), { x: 1, y: 0 }],
+  ])("is as far %s as the config says, to close it only", (_, at, away) => {
+    expect(pressAt(at, true)).toEqual([])
+    const further = inHall(at.x + away.x, at.y + away.y)
+    expect(pressAt(further, true)).toEqual([LEFT])
+    expect(pressAt(at, false)).toEqual([])
+  })
+})
+
+/** Each door of the inn from each of its two rooms. */
+const DOOR_SIDES = Object.entries(innWorld.rooms).flatMap(([room, { doors }]) =>
+  doors.map((door) => ({ room, door, name: `${door.id} from ${room}` })),
+)
+
+/** Where one can stand in this room, near enough to a door to close it at most. */
+const spotsBy = (room: string, door: InnDoor, doors: GameState["doors"]) => {
+  const { closeReach } = CONFIG
+  const step = CONFIG.unitsPerTile / 4
+  const spots: Place[] = []
+  for (
+    let x = door.x - closeReach - step;
+    x <= door.x + door.width + closeReach + step;
+    x += step
+  )
+    for (
+      let y = door.y - closeReach - step;
+      y <= door.y + door.height + closeReach + step;
+      y += step
+    ) {
+      const isRoom = findRoom(innWorld, { x, y }) === room
+      if (isRoom && !isStuckIn(innWorld, doors, { x, y }, CONFIG))
+        spots.push({ x, y })
+    }
+  return spots
+}
+
+describe("closing each door of the inn", () => {
+  it.each(DOOR_SIDES)("is easy to aim: $name", ({ room, door }) => {
+    const state = gameOf(innWorld, {})
+    const open = { ...state, doors: { ...state.doors, [door.id]: true } }
+    /** What E does, with this as the reach for closing. */
+    const answerAt = (place: Place, closeReach: number) => {
+      const ann = { id: "ann", place }
+      const by = { ...open, players: [ann] }
+      return interactionsOf(innWorld, by, ann, { ...CONFIG, closeReach })
+    }
+    const closes = { kind: "door", door: door.id, opens: false }
+    const far = { ...closes, isFar: true }
+    const isInWay = (place: Place) =>
+      isInDoorway(door, { players: [{ id: "ann", place }], guests: [] }, CONFIG)
+    const { counter } = innWorld
+    const isAtCounter = (place: Place) =>
+      counter?.room === room && isWithin(place, counter.behind)
+    let [before, now] = [0, 0]
+    for (const spot of spotsBy(room, door, open.doors)) {
+      const ordinary = answerAt(spot, 0)
+      const isFree =
+        !ordinary.tap && !ordinary.hold && !isInWay(spot) && !isAtCounter(spot)
+      const answer = answerAt(spot, CONFIG.closeReach)
+      expect(answer).toEqual(
+        isFree && isNear(spot, door, CONFIG.closeReach)
+          ? { tap: far, hold: null }
+          : ordinary,
+      )
+      if (isDeepStrictEqual(ordinary.tap, closes)) before += 1
+      if (isDeepStrictEqual({ ...answer.tap, isFar: true }, far)) now += 1
+    }
+    expect(before).toBeGreaterThan(0)
+    // Most of the floor before the manager's door is behind the counter, where E
+    // is only for guests and the phone.
+    const isMostlyCounter =
+      counter?.room === room && door.to.room === "manager-room"
+    expect(now).toBeGreaterThan(isMostlyCounter ? before : 1.25 * before)
+  })
+
+  it("is nothing for who stands behind the counter, as all but guests", () => {
+    const { room, behind } = innWorld.counter!
+    const open = Object.fromEntries(
+      innWorld.rooms[room].doors.map(({ id }) => [id, true]),
+    )
+    const taps = innWorld.rooms[room].doors
+      .flatMap((door) => spotsBy(room, door, open))
+      .filter((spot) => isWithin(spot, behind))
+      .map((place) => {
+        const state = gameOf(innWorld, { ann: place })
+        const { doors } = state
+        const all = { ...state, doors: { ...doors, ...open } }
+        return interactionsOf(innWorld, all, all.players[0], CONFIG).tap
+      })
+    expect(taps).not.toEqual([])
+    expect(taps.filter(Boolean)).toEqual([])
+  })
+})
+
 describe("two doors in reach", () => {
   const leftDoor = { ...box(20000, 20000, 2000, 2000), to: toLeft }
   const rightDoor = { ...box(24000, 20000, 2000, 2000), to: toRight }
@@ -188,6 +310,61 @@ describe("two doors in reach", () => {
     const state = gameOf(world, { ann: inHall(x, 21000) })
     const next = frozenTick(world, state, { ann: press })
     expect(openIn(next)).toEqual([id])
+  })
+})
+
+describe("several open doors out of ordinary reach", () => {
+  const leftDoor = { ...box(20000, 20000, 2000, 2000), to: toLeft }
+  const rightDoor = { ...box(26000, 20000, 2000, 2000), to: toRight }
+  /** A bit nearer to the left one. */
+  const below = inHall(23500, 22000 + (CONFIG.reach + CONFIG.closeReach) / 2)
+  const openWith = (doors: readonly Door[], places: Record<string, Place>) => {
+    const world = worldWith(doors)
+    const state = gameOf(world, places)
+    return {
+      world,
+      state: { ...state, doors: { [LEFT]: true, [RIGHT]: true } },
+    }
+  }
+
+  it.each([[[leftDoor, rightDoor]], [[rightDoor, leftDoor]]])(
+    "are closed one by one, the nearest first: %#",
+    (doors) => {
+      const { world, state } = openWith(doors, { ann: below })
+      const next = frozenTick(world, state, { ann: press })
+      expect(openIn(next)).toEqual([RIGHT])
+      expect(openIn(frozenTick(world, next, { ann: press }))).toEqual([])
+    },
+  )
+
+  it("are left as they are while somebody stands in the nearest", () => {
+    const blocked = { ...leftDoor, doorway: leftDoor }
+    const { world, state } = openWith([blocked, rightDoor], {
+      ann: below,
+      bob: inHall(21000, 21000),
+    })
+    expect(openIn(frozenTick(world, state, { ann: press })).sort()).toEqual([
+      RIGHT,
+      LEFT,
+    ])
+    const free = { ...state, players: state.players.slice(0, 1) }
+    expect(openIn(frozenTick(world, free, { ann: press }))).toEqual([RIGHT])
+  })
+
+  it("are only those of one's own room, for each of two players", () => {
+    const [anns, bobs] = ["room-3", "room-1"].map((room) => {
+      const door = innWorld.rooms[room].doors.find(
+        ({ to }) => to.room === "hallway",
+      )!
+      const off = (CONFIG.reach + CONFIG.closeReach) / 2
+      return { id: door.id, place: inFrontOf(door, off) }
+    })
+    const state = gameOf(innWorld, { ann: anns.place, bob: bobs.place })
+    const open = { [anns.id]: true, [bobs.id]: true }
+    const both = { ...state, doors: { ...state.doors, ...open } }
+    const next = frozenTick(innWorld, both, { ann: press })
+    expect(openIn(next)).toEqual([bobs.id])
+    expect(openIn(frozenTick(innWorld, next, { bob: press }))).toEqual([])
   })
 })
 

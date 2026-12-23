@@ -13,6 +13,7 @@ import { createMenu } from "./session/menu"
 import type { FriendNews } from "./session/room"
 import { PLAYERS, startSeat, type Seat } from "./session/seat"
 import { createEars } from "./session/sounds"
+import { createZoom } from "./session/zoom"
 import { innWorld } from "./sim/rooms"
 import type { GameState } from "./sim/state"
 import { mountUi } from "./ui"
@@ -59,10 +60,12 @@ const showGame = (
   doorCards: DoorCards,
 ) => {
   const pictures = createPictures()
+  const zoom = createZoom()
   const view = createGameView({
     world: innWorld,
     playerId,
     getFrame: game.getFrame,
+    getZoom: zoom.level,
     ...{ container, doorCards },
     onDraw: pictures.show,
   })
@@ -108,6 +111,7 @@ const showGame = (
       game.stop()
       sounds?.dispose()
       view?.dispose()
+      zoom.dispose()
       delete window.__newGameTestApi
     },
   }

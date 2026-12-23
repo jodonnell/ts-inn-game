@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest"
 import { carryingSide, deedOf } from "@/src/render/doing"
 import { CONFIG } from "@/src/sim/config"
+import { stoveIn } from "@/src/sim/fire"
 import { NO_INPUT } from "@/src/sim/input"
+import { toiletOf } from "@/src/sim/jobs"
 import { patienceOf } from "@/src/sim/personalities"
 import { quietInn as innWorld } from "../quietInn"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
@@ -166,6 +168,45 @@ describe("what someone is seen doing", () => {
     const middle = { x: mud.x + 1200, y: mud.y + 600 }
     expect({ pose, towards }).toEqual({ pose: "scrub", towards: middle })
     expect(job).toEqual(middle)
+  })
+
+  it("is plunging a blocked toilet, not mopping it", () => {
+    const { x, y, width, height } = toiletOf(innWorld, "room-1")!
+    const middle = { x: x + width / 2, y: y + height / 2 }
+    const place = {
+      x: middle.x + 1,
+      y: y + height + CONFIG.playerHalfSize + 1,
+    }
+    const wants = { what: "toilet", since: 0 } as const
+    const state: GameState = {
+      ...withPlayers(place, apart),
+      players: [{ id: "ann", place, workIn: 0 }],
+      guests: [{ ...guest, room: "room-1", plan: "stay", wants }],
+    }
+    expect(deed(state, "player", "ann")).toMatchObject({
+      ...{ pose: "plunge", towards: middle, job: middle },
+    })
+  })
+
+  it("is seeing to the fire, turned to the door of the stove, not mopping it", () => {
+    const { x, y, width, height } = stoveIn(innWorld.rooms.lobby)!
+    const place = {
+      x: x + width / 2,
+      y: y + height + CONFIG.playerHalfSize + 1,
+    }
+    const { startMinute, fire } = CONFIG
+    const state: GameState = {
+      ...withPlayers(place, apart),
+      players: [{ id: "ann", place, workIn: 0 }],
+      fire: { fed: startMinute - fire.lasts, work: 0 },
+    }
+    const { pose, towards, job } = deed(state, "player", "ann")
+    expect(pose).toBe("feedFire")
+    expect(job).toEqual(towards)
+    expect(towards!.x).toBeCloseTo(x + width / 2)
+    // In the front of it, on the side that they come from
+    expect(towards!.y).toBeGreaterThan(y + height / 2)
+    expect(towards!.y).toBeLessThan(y + height)
   })
 
   it("is at the same job as a friend who helps", () => {

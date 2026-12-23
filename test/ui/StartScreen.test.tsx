@@ -73,7 +73,7 @@ describe("the menu", () => {
       expect(screen.getByRole("heading", { name: howTo })).toBeDefined()
       expect(
         [...document.querySelectorAll("kbd")].map((key) => key.textContent),
-      ).toEqual([..."WASD", "Shift", "E", "E", "Esc"])
+      ).toEqual([..."WASD", "Shift", "E", "E", ..."IOP", "Esc"])
 
       expect(menu.playAlone).not.toHaveBeenCalled()
       fireEvent.click(button(alone))

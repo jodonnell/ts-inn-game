@@ -26,7 +26,9 @@ import { roomAt, type World } from "./world"
  * towel by theirs, and all else by its room, which has one at most.
  */
 export type Goal = Readonly<{
-  kind: "bed" | "guest" | "bin" | "dumpster" | "rail" | "shelves" | TidiedInto
+  kind:
+    | ("bed" | "guest" | "bin" | "can" | "dumpster" | "rail" | "shelves")
+    | TidiedInto
   id: string
 }>
 
@@ -47,10 +49,13 @@ const goalOf = (tap: PlaceTap, room: string): Goal[] => {
       return [{ kind: tap.into, id: room }]
     case "throwAway":
       return [{ kind: "bin", id: room }]
+    case "putInCan":
+      return [{ kind: "can", id: room }]
     case "dump":
       return [{ kind: "dumpster", id: room }]
     case "swapLinen":
       return [{ kind: "shelves", id: room }]
+    case "canFull":
     case "binFull":
     case "needsLinen":
       return []

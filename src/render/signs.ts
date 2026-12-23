@@ -11,8 +11,8 @@ const INK = 0x35190f
 /** The towel on a sign: blue, to be seen on the enamel. */
 const TOWEL = { cloth: 0x3f86ad, stripe: 0xfdf9f0 }
 
-/** The plunger on another: its handle, and its cup. */
-const PLUNGER = { handle: 0xb07a45, cup: 0xa8322a }
+/** The plunger on another, and the one in use: its handle, and its cup. */
+export const PLUNGER = { handle: 0xb07a45, cup: 0xa8322a }
 
 /** The cup on another, what is in it, and its steam. */
 const CUP = { china: 0x3f86ad, coffee: 0x5a3220, steam: 0xb9a78c }

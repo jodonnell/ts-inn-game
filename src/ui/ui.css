@@ -225,6 +225,21 @@
   text-align: center;
 }
 
+/* Closer together on a phone, for all of it to fit in */
+@media (max-aspect-ratio: 4/5) {
+  .how-to h2 {
+    margin-bottom: 0.4em;
+  }
+
+  .how-to dl {
+    row-gap: 0.2em;
+  }
+
+  .how-to details {
+    margin-top: 0.5em;
+  }
+}
+
 .how-to summary {
   color: var(--paper);
   cursor: pointer;

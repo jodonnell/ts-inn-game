@@ -158,6 +158,7 @@ const SHAPES: Readonly<
 > = {
   bed: (area) => makeBed(area),
   bin: (area) => join(FURNITURE.bin(area)),
+  can: (area) => join(FURNITURE.can(area)),
   dumpster: (area) => join(FURNITURE.dumpster(area)),
   // With its towels, as only its bars would be many lines
   rail: (area) => join([...FURNITURE.rail(area), towelsOnRail(area)]),
@@ -170,12 +171,12 @@ const SHAPES: Readonly<
 /** Every thing of the inn that takes something, but for guests. */
 const goalsIn = (world: World) =>
   Object.entries(world.rooms).flatMap(([room, each]) => {
-    const { bin, dumpster, rail, furniture, fixtures } = each
+    const { bin, can, dumpster, rail, furniture, fixtures } = each
     const pieceOf = (kind: Furniture["kind"]) =>
       furniture.find((piece) => piece.kind === kind)
     const beds = fixtures.filter(({ type }) => type === "bed")
     const ofRoom = {
-      ...{ bin, dumpster, rail, shelves: pieceOf("linens") },
+      ...{ bin, can, dumpster, rail, shelves: pieceOf("linens") },
       // For what its guest forgot, in a guest room
       wardrobe: pieceOf("wardrobe"),
       "writing-desk": pieceOf("writing-desk"),

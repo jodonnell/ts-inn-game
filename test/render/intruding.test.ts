@@ -87,7 +87,12 @@ describe.each<[string, Partial<Guest>]>([
       world,
       {
         material: () => new MeshBasicMaterial(),
-        tools: () => ({ mop: part(), handle: part() }),
+        tools: () => ({
+          mop: { foot: part(), handle: part() },
+          plunger: { foot: part(), handle: part() },
+          log: { foot: part(), handle: part() },
+          poker: { foot: part(), handle: part() },
+        }),
         phone: part,
         laptop: () => ({ open: part(), shut: part() }),
         cup: part,

@@ -250,6 +250,23 @@ describe("the view of the game", () => {
         expect(drawnAnew()).toEqual(everything)
       }
     })
+
+    it("works out both at once closer up", () => {
+      reducedMotion = true
+      let zoom = 1
+      createGameView({
+        world: innWorld,
+        playerId: "ann",
+        getFrame: () => frame,
+        getZoom: () => zoom,
+        container: document.body,
+      })
+      for (const next of [0.9, 0.8]) {
+        drawnAnew()
+        zoom = next
+        expect(drawnAnew()).toEqual(everything)
+      }
+    })
   })
 
   it("has its player where viewFrom puts them, in a window of any size", () => {
@@ -322,6 +339,41 @@ describe("the view of the game", () => {
     goTo(from)
     drawFrame(1600)
     expect(views.at(-1)!.centre).toEqual(before.centre)
+  })
+
+  it("goes closer up as it is asked to, at once with reduced motion", () => {
+    const views: Picture["view"][] = []
+    let zoom = 1
+    createGameView({
+      world: innWorld,
+      playerId: "ann",
+      getFrame: () => frame,
+      getZoom: () => zoom,
+      container: document.body,
+      onDraw: (picture) => {
+        if (picture) views.push(picture.view)
+      },
+    })
+    const wanted = (zoom: number) =>
+      viewFrom(
+        innWorld,
+        state.players[0].place,
+        { width: 1280, height: 720 },
+        zoom,
+      )
+    drawFrame(performance.now() + 1000)
+    expect(views.at(-1)).toEqual(wanted(1))
+    zoom = 2
+    drawFrame(performance.now() + 1016)
+    const { pixelsPerTile } = views.at(-1)!
+    expect(pixelsPerTile).toBeGreaterThan(wanted(1).pixelsPerTile)
+    expect(pixelsPerTile).toBeLessThan(wanted(2).pixelsPerTile)
+    drawFrame(performance.now() + 3000)
+    expect(views.at(-1)).toEqual(wanted(2))
+    reducedMotion = true
+    zoom = 0.5
+    drawFrame(performance.now() + 3016)
+    expect(views.at(-1)).toEqual(wanted(0.5))
   })
 
   it("holds people still with reduced motion, from when it is asked for", () => {

@@ -35,6 +35,12 @@ const stoveOn = ({ x, z, width }: Area) => ({
   ...{ back: z + 0.12, face: z + 0.66 },
 })
 
+/** The middle of its door, which wood goes in by. */
+export const stoveDoorOf = (area: Area) => {
+  const { middle, face } = stoveOn(area)
+  return { x: middle, z: face }
+}
+
 /** To keep water hot in. */
 const kettle = (x: number, z: number) => {
   const at = (profile: readonly Corner[]) =>

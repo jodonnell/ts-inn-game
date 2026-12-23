@@ -361,6 +361,17 @@ describe("buildWorld", () => {
     expect(hall.dumpster).toBeUndefined()
   })
 
+  it("turns a can for bags into units, which stands among the furniture, and needs none", () => {
+    const { den, hall } = buildMaps({
+      den: room({ at: { x: 20, y: 0 }, can: box(2, 1, 1, 1) }),
+      hall: room(),
+    })
+    const units = box(DEN + 6400, 3200, 3200, 3200)
+    expect(den.can).toEqual(units)
+    expect(den.furniture).toEqual([{ ...units, kind: "can" }])
+    expect(hall.can).toBeUndefined()
+  })
+
   it("turns a towel rail into units, which stands among the furniture, and needs none", () => {
     const { den, hall } = buildMaps({
       den: room({ at: { x: 20, y: 0 }, rail: box(2, 1, 1, 1) }),
@@ -655,6 +666,17 @@ describe("buildWorld", () => {
     expect(problemsOf(inn)).toEqual([
       'Room "hall", big bin: it is outside the room',
       'Room "den", big bin: its size must be above zero',
+    ])
+  })
+
+  it("reports a can for bags outside its room, or of no size", () => {
+    const inn = smallInn()
+    const { hall, den } = inn.rooms
+    hall.can = box(9.5, 1, 1, 1)
+    den.can = box(4, 4, 0, 1)
+    expect(problemsOf(inn)).toEqual([
+      'Room "hall", can for bags: it is outside the room',
+      'Room "den", can for bags: its size must be above zero',
     ])
   })
 

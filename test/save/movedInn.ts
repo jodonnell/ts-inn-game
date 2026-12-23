@@ -1,4 +1,5 @@
 import { quietPlan as innPlan } from "../quietInn"
+import { bagSizeOf } from "@/src/sim/litter"
 import { CONFIG } from "@/src/sim/config"
 import type { GameState } from "@/src/sim/state"
 import {
@@ -86,7 +87,7 @@ export const movedInto = (
     bags: Object.fromEntries(
       Object.entries(state.bags).map(([id, at]) => {
         if (at.kind !== "floor") return [id, at]
-        return [id, moved(at, middleOf({ ...at, ...CONFIG.bagSize }))]
+        return [id, moved(at, middleOf({ ...at, ...bagSizeOf(id, CONFIG) }))]
       }),
     ),
     towels: Object.fromEntries(

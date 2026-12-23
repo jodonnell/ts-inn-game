@@ -146,6 +146,24 @@ describe("a guest's door that a player leaves open", () => {
     )
   })
 
+  it.each<[string, Places]>([
+    ["one player", {}],
+    [
+      "a friend in another room",
+      { bob: world.guestRooms["room-1"].guestDestination },
+    ],
+  ])("leaves 7 seconds to come back and shut it, with %s", (_, others) => {
+    const left = walkOut(gameWith({ ...INSIDE, ...others }))
+    const late = run(left, 7 * CONFIG.stepsPerSecond)
+    expect(hasNoticed(late)).toBe(false)
+    const shut = press(moved(late, { ann: hallwayEntrance }))
+    expect(isOpen(shut)).toBe(false)
+    const later = guestOf(run(shut, 2 * LONG))
+    expect(later).not.toHaveProperty("doorLeftOpen")
+    expect(later).not.toHaveProperty("tellsOfDoor")
+    expect(happinessOf(later)).toBe(happinessOf(guestOf(left)))
+  })
+
   it("isn't left yet while somebody is beside it", () => {
     const there = moved(cross(gameWith(INSIDE), OUT), { ann: hallwayEntrance })
     const waited = run(there, 2 * LONG)
@@ -153,6 +171,22 @@ describe("a guest's door that a player leaves open", () => {
     const off = moved(waited, { ann: FAR })
     expect(hasNoticed(run(off, LONG - 1))).toBe(false)
     expect(hasNoticed(run(off, LONG))).toBe(true)
+  })
+
+  it("isn't left yet while somebody could shut it from where they stand", () => {
+    const outside = world.rooms.hallway.doors.find(({ id }) => id === DOOR.id)!
+    const { x } = hallwayEntrance
+    const edge = OUT > 0 ? outside.y + outside.height : outside.y
+    const off = (distance: number) => ({
+      ann: { x, y: edge + OUT * distance },
+    })
+    const out = cross(gameWith(INSIDE), OUT)
+    const near = run(moved(out, off(CONFIG.closeReach)), 2 * LONG)
+    expect(hasNoticed(near)).toBe(false)
+    expect(isOpen(press(near))).toBe(false)
+    const far = run(moved(out, off(CONFIG.closeReach + 1)), LONG)
+    expect(hasNoticed(far)).toBe(true)
+    expect(isOpen(press(far))).toBe(true)
   })
 
   it("isn't left if somebody goes back in", () => {

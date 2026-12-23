@@ -22,7 +22,7 @@ import {
 import type { Outburst } from "./intruding"
 import { leakIdOf } from "./jobs"
 import { doorOf, isKeptByLeak, isUpForLeak, repliesUntil } from "./leaks"
-import { bagIdOf } from "./litter"
+import { bagIdOf, bagSizeOf, bigBagIdOf } from "./litter"
 import { isOut } from "./outings"
 import { isOnAWalk } from "./passingBy"
 import { patienceOf } from "./personalities"
@@ -691,15 +691,17 @@ export const stateOf = (
       isPutAway(data) ||
       (thing.kind === "towels" && isInWash(data))
   }
-  /** Bags, towels, cups or linen of this size by their ids, which no thing of the inn has. */
-  const isLoose = (size: Size): Is<Readonly<Record<string, Loose>>> => {
-    const isLying = isLyingOf(size)
+  /** Bags, towels, cups or linen of one of these sizes by their ids, which no thing of the inn has. */
+  const isLoose = (
+    sizeOf: (id: string) => Size,
+  ): Is<Readonly<Record<string, Loose>>> => {
+    const isLying = (id: string, at: unknown) => isLyingOf(sizeOf(id))(at)
     return (data): data is Readonly<Record<string, Loose>> =>
       isRecord(data) &&
       Object.keys(data).length <= MOST_IN_LIST &&
       Object.entries(data).every(
         ([id, at]) =>
-          isId(id) && !litterIds.has(id) && (isLying(at) || isCarried(at)),
+          isId(id) && !litterIds.has(id) && (isLying(id, at) || isCarried(at)),
       )
   }
   /** The same for linen, which says what it is too. */
@@ -710,7 +712,7 @@ export const stateOf = (
     const all = Object.entries(data)
     return (
       all.every(([, each]) => isRecord(each) && isLinenKind(each.is)) &&
-      isLoose(config.linen.size)(
+      isLoose(() => config.linen.size)(
         Object.fromEntries(
           all.map(([id, each]) => {
             const { is: _, ...at } = each as Linen
@@ -815,9 +817,16 @@ export const stateOf = (
         ),
       ),
     ),
-    bags: isLoose(config.bagSize),
-    towels: isLoose(config.towel.size),
-    cups: isLoose(config.coffee.cupSize),
+    cans: recordOf(
+      Object.fromEntries(
+        Object.entries(world.rooms).flatMap(([room, { can }]) =>
+          can ? [[room, whole(0, config.canHolds)]] : [],
+        ),
+      ),
+    ),
+    bags: isLoose((id) => bagSizeOf(id, config)),
+    towels: isLoose(() => config.towel.size),
+    cups: isLoose(() => config.coffee.cupSize),
     linen: isLinen,
     fire: recordOf<Fire>({
       fed: whole(0, MOST_DAYS * MINUTES_PER_DAY),
@@ -868,17 +877,15 @@ export const stateOf = (
     ...cupIdsOf(config),
     ...world.seats.map(({ id }) => usedCupIdOf(id)),
   ]
-  const binRooms = Object.keys(world.rooms).filter(
-    (room) => world.rooms[room].bin,
-  )
-  /** Taken out of one of these rooms at a step before this one: see `bagIdOf`. */
-  const isIdOf = (
-    id: string,
-    rooms: readonly string[],
-    idOf: (room: string, step: number) => string,
-  ) =>
-    rooms.some((room) => {
-      const before = idOf(room, 0).slice(0, -1)
+  /** The ids of bags out of a bin, and of big ones out of a can, at the first step. */
+  const bagIds = Object.entries(world.rooms).flatMap(([room, { bin, can }]) => [
+    ...(bin ? [bagIdOf(room, 0)] : []),
+    ...(can ? [bigBagIdOf(room, 0)] : []),
+  ])
+  /** Whether an id is one of these, but from a step before this one: see `bagIdOf`. */
+  const isIdOf = (id: string, firsts: readonly string[]) =>
+    firsts.some((first) => {
+      const before = first.slice(0, -1)
       const at = id.slice(before.length)
       return (
         id.startsWith(before) && /^(0|[1-9]\d*)$/.test(at) && Number(at) < step
@@ -999,9 +1006,12 @@ export const stateOf = (
           said.choice in OFFERS === (said.room !== undefined)),
     ) &&
     new Set(talkedTo).size === talkedTo.length &&
-    Object.keys(bags).every((id) => isIdOf(id, binRooms, bagIdOf)) &&
+    Object.keys(bags).every((id) => isIdOf(id, bagIds)) &&
     Object.keys(linen).every((id) =>
-      isIdOf(id, Object.keys(world.guestRooms), linenIdOf),
+      isIdOf(
+        id,
+        Object.keys(world.guestRooms).map((room) => linenIdOf(room, 0)),
+      ),
     ) &&
     // Towels only come out of the wash as their room's bed is made.
     Object.entries(world.rooms).every(

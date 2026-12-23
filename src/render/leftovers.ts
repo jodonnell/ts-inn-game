@@ -58,11 +58,11 @@ const newspaper = () => [
 ]
 
 /** An empty one, dented, on its side. */
-const can = () => {
+const tin = () => {
   const [half, wide] = [0.29, 0.135]
   const turned = (profile: readonly Corner[], color: number) =>
     spindle(ORIGIN, profile, color, 18)
-  const tin = 0xdfe5e8
+  const metal = 0xdfe5e8
   return [
     glazed(
       turned(
@@ -93,7 +93,7 @@ const can = () => {
           [wide * 0.8, -half],
           [wide, -half + 0.04],
         ],
-        tin,
+        metal,
       ),
     ),
     polished(
@@ -104,7 +104,7 @@ const can = () => {
           [wide * 0.76, half - 0.012],
           [0, half - 0.012],
         ],
-        tin,
+        metal,
       ),
     ),
     // The hole one drinks from
@@ -450,6 +450,6 @@ const cards = () => {
 }
 
 export const LEFTOVERS = {
-  ...{ newspaper, can, crisps, takeaway },
+  ...{ newspaper, tin, crisps, takeaway },
   ...{ shoe, sock, book, cards },
 } satisfies Record<string, () => BufferGeometry[]>

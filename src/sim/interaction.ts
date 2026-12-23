@@ -1,11 +1,12 @@
 import { bedtimeTapOf, freeBedIn, type BedtimeTap } from "./bedtime"
 import type { Config } from "./config"
 import { hasCup, machineIn, serveTapOf, type CupTap } from "./cups"
-import { doorTapOf, type DoorTap } from "./doors"
+import { doorTapOf, farCloseTapOf, type DoorTap } from "./doors"
 import { jobsIn, type Job } from "./jobs"
 import { keyTapAt, type KeyTap } from "./keys"
 import { greetTapOf, type GreetTap } from "./kindWords"
 import {
+  canToEmptyIn,
   carriedBy,
   litterIn,
   placesFor,
@@ -118,14 +119,16 @@ const isByTheirGuest = (
  * Then things on the floor go ahead, also with a key in hand: they are in hand
  * after one press, so they never hide anything for long. With something in hand,
  * nothing on the floor is for a tap, and where it goes goes ahead instead: a bed
- * for the pillow, a rail for the towels, a wardrobe or desk for what a guest forgot, a bin for rubbish, the big bin in the
- * street for a bag, the shelves of the closet for used linen, and whoever wants it for a
- * towel from the closet or a coffee. A full bin does too, and a stripped bed with used
- * linen in hand, though they take nothing, so that nothing is put down beside them by
+ * for the pillow, a rail for the towels, a wardrobe or desk for what a
+ * guest forgot, a bin for rubbish, the big bin in the
+ * street or the big can in the closet for a bag, the shelves of the closet for used
+ * linen, and whoever wants it for a towel from the closet or a coffee. A full bin does
+ * too, and a stripped bed with used linen in hand, though they take nothing, so that
+ * nothing is put down beside them by
  * mistake.
  *
  * Then come the rack, guests, and one who sings, who has soon walked on, and so
- * hides no door for long. Then doors with the shelves of the closet and the coffee
+ * hides no door for long. Then doors with the shelves of the closet, its big can and the coffee
  * machine, and in the evening the bed that players sleep in. What is in hand is put
  * down when there is nothing else to tap.
  */
@@ -180,6 +183,7 @@ const tapTarget = (
     held === undefined || isTowel
       ? shelvesIn(world, state, room, player, config)
       : []
+  const can = held === undefined ? canToEmptyIn(world, state, room) : []
   const isAnyCup = held !== undefined && Object.hasOwn(state.cups, held)
   const machine =
     held === undefined || isAnyCup
@@ -188,7 +192,7 @@ const tapTarget = (
   const bed = freeBedIn(world, state, room)
   const goToBed = bedtimeTapOf(world, state, place, config)
   const beds = bed && goToBed ? [{ ...bed, tap: goToBed }] : []
-  const near = [...doors, ...shelves, ...machine, ...beds]
+  const near = [...doors, ...shelves, ...can, ...machine, ...beds]
   const there = nearestInReach(place, near, config)
   if (there) return there.tap
   // Beside the guest who talks to them, a press is to answer.
@@ -213,8 +217,10 @@ export const canAct = (
  * it does all of this too, and answers only where it has nothing else to do:
  * see `answersWithInteract`. With the report
  * open it only closes that: see report.ts. With nothing at all to tap or hold,
- * they say something kind to a guest beside them: see kindWords.ts. During the
- * opening scene it only asks to skip that: see scene.ts.
+ * they say something kind to a guest beside them: see kindWords.ts. After that, but
+ * before what is in hand is put down, comes an open door a bit further off, to close
+ * it, though not from behind the counter. During the opening scene interact only asks
+ * to skip that: see scene.ts.
  */
 export const interactionsOf = (
   world: World,
@@ -235,8 +241,15 @@ export const interactionsOf = (
       !(isAtHook && type === "fire") && !lacksSheets.includes(id),
   )
   const hold = nearestInReach(player.place, jobs, config) ?? null
-  if (tap || hold || player.talk) return { tap, hold }
-  return { tap: greetTapOf(world, state, player.place, config), hold }
+  if (hold || (tap && tap.kind !== "putDown")) return { tap, hold }
+  // Beside the guest who talks to them, a press is to answer.
+  if (isByTheirGuest(world, state, player, config)) return { tap, hold }
+  const greet =
+    tap || player.talk ? null : greetTapOf(world, state, player.place, config)
+  const close = isBehindCounter(world, player.place)
+    ? null
+    : farCloseTapOf(world, state, player.place, config)
+  return { tap: greet ?? close ?? tap, hold }
 }
 
 /**

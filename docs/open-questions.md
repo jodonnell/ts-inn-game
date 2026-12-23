@@ -767,6 +767,8 @@ The plan is `list4.md`.
 
 - (1.1) A blocked toilet takes 4 seconds of holding E, with no tool to fetch, and nothing is seen of it but the plunger on
   the door's card. Should one fetch a plunger from the supply closet? Default: no.
+  **Since (things 3.1)** whoever works on it is seen with a plunger, which goes up and down in the bowl. It is still not
+  fetched from anywhere.
 - (1.1) A guest whose toilet is blocked isn't upset at who comes in, also with empty hands. Default: so.
 - (1.2) The phone rings for 45 minutes of the clock, which are 28 seconds of play: the longest walk to it takes 15. Too
   long to listen to? Default: so.
@@ -825,7 +827,7 @@ The plan is `list5.md`.
 - (3.2) SAVE_VERSION 50 and VERSION 61. Default: so.
 - (4) A guest's door counts as left open once it has stood so for 5 seconds after a player opened it or went out, with no
   player in the room or beside the door. It costs one star, once a stay, when the guest is there and awake to see it.
-  Default: so.
+  Default: so. **Since (things 2.1) 8 seconds.**
 - (4) Opening a guest's door and walking off without going in counts too. Default: so.
 - (4) Guests don't shut a door that they find open themselves. Default: so.
 - (4) Shutting the door of somebody asleep can wake them, as its noise always could, which costs two stars, and leaving it
@@ -859,6 +861,39 @@ The plan is `list5.md`.
   somewhere else. Should they say that there are no towels? Default: no.
 - (3) SAVE_VERSION 59 and VERSION 75. Default: so.
 
+## Things (things.md)
+
+- (1) Mud whose edge only touches other mud is left: overlapping is sharing some of the floor. Default: so.
+- (1) A patch that is being mopped still counts as there until it is gone. Default: so.
+- (1) VERSION 67. Default: so.
+- (2.1) A guest's door counts as left open after 8 seconds instead of 5. Default: 8 seconds.
+- (2.1) VERSION 68. Default: so.
+- (2.2) An open door can be closed from two tiles away instead of one. Default: 6400 units to its edge (`closeReach`).
+- (2.2) Behind the front desk E stays only for guests and the phone, so the manager's door is closed from the lobby only from the strip before it, as until now. Default: so, as a press that comes too late there is to do nothing.
+- (2.2) With something in hand near an open door, E closes the door first, and the next press puts the thing down. Default: so.
+- (2.2) If somebody stands in the nearest open door, E closes no other further off instead. Default: so.
+- (2.2) E held on after closing a door from further off works on the next job that comes in reach, as after a kind word. Default: so.
+- (2.2) A player up to two tiles outside a guest's open door, who could still close it from there, now holds up the 8 seconds after which it counts as left open. Before, it was one tile. Default: so.
+- (2.2) VERSION 69. Default: so.
+- (3.1) A blocked toilet can be reached from up to 1.7 tiles away, too far for any arm. So whoever plunges it is drawn stepping up to the nearer of two places, a bit to the left of its front or at its right side, and back again after. Where they are by the rules doesn't change. Default: so.
+- (3.1) Two who plunge it together have one of these places each. The host chooses first, so a friend who joins never moves the host. A host who joins a friend and is nearer to the friend's place takes it, and the friend is drawn going to the other: the state doesn't say who was there first. Default: so.
+- (3.1) Toilets are drawn with an open seat and water in the bowl, where they had a closed lid, for the plunger to get in: all of them, always, not only a blocked one. Default: so.
+- (3.1) With reduced motion the plunger is held still halfway down, as the mop is held still. Default: so.
+- (3.2) One go at the fire has two halves of 1.5 seconds: a log goes in, with a last push, and then a poker stirs the embers. The loop runs by the picture's time like that of every job, so it may begin with either. Neither is fetched from anywhere, and the log goes in through the bars of the door, which stays shut. Default: so.
+- (3.2) Whoever sees to the fire is drawn crouched at one of two places, to the left of the stove's door or to its right, with the tool in the hand nearer to the camera. Who gets which goes by the same rule as at a toilet. Two who help each other take turns: one has the log while the other stirs. Default: so.
+- (3.2) On the way there and back they are drawn walking round the stove, with nothing in hand. Plunging does the same now, where before they slid there bent over the plunger. Default: so.
+- (3.2) With reduced motion the poker is held still in the embers, and no log is seen. Default: so.
+- (3.2) Whoever sees to the fire with a key, a bag or anything else in hand holds that up in their other hand meanwhile, the one further from the camera. At the left place their head hides most of it until they are done, so that the log and the poker are seen. Default: so.
+- (merge of main) VERSION 72. Beside a guest who talks to them, E answers rather than closes a door further off. Default: so.
+- (4) The big can stands in the right front corner of the supply closet, by the toiletries. There it is never in reach together with the towels or the door, so none of them ever takes E from another. Default: there.
+- (4) It holds bags only: rubbish itself still goes in a room's bin first. A big bag goes in no can again, and E beside it puts it down, or first closes an open door that is near enough. Default: so.
+- (4) The big bag takes up a tile on the floor, where a bag takes up less than half of one, but it slows nobody down, and costs a guest who sees it lie there what a bag does. It is as large with one bag in it as with eight. Default: so.
+- (4) The way for a single bag is lit to the nearer of the can and the big bin on the street, counted in doors: to the can from the hallway and the rooms, and to the street from the lobby. Once the can is full it is lit to the street. Default: so.
+- (4) The can starts empty each game, and nothing tells of a full one but how it looks and the hint, neither the report nor a guest. Default: so.
+- (4) The words are "Put the bag in the trash can", "The trash can is full" and "Take out the big bag", in Spanish with "cubo de basura", as "papelera" is a room's bin. Default: these.
+- (4) That the can is full is said in the hint, which only screen readers tell, as all hints. On screen the bags are heaped over the rim, and the door towards the street is lit instead of the can. E does nothing there then, so the bag isn't put down by mistake. Default: so.
+- (4) SAVE_VERSION 57 and VERSION 73, no upgrade. Default: so.
+
 ## A run-down inn, and more that guests leave
 
 - (1) Guests also leave a newspaper, an empty can, a crisp packet and a takeaway box, which go in a bin, a shoe and a sock,
@@ -868,4 +903,4 @@ The plan is `list5.md`.
   and two of all the others. It is as much work as before, since the first day is tight already. Default: so.
 - (1) A guest who goes out leaves one or two things besides the towels on the first day, as before, and two or three on
   later days. Who checks out leaves nothing on the floor, as that morning has the linen to change. Default: so.
-- (1) SAVE_VERSION 60 and VERSION 77. Default: so.
+- (1) SAVE_VERSION 61 and VERSION 78, above main's 60 and 77. Default: so.

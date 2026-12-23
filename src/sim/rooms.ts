@@ -427,7 +427,7 @@ const bathroomOf = (
  */
 const LARGE = ["towels", "pillow", "bottle", "tray"] as const
 const SMALL = [
-  ...(["newspaper", "can", "crisps", "takeaway"] as const),
+  ...(["newspaper", "tin", "crisps", "takeaway"] as const),
   ...(["shoe", "sock", "book", "cards"] as const),
 ]
 const isLarge = (kind: Litter["kind"]): kind is (typeof LARGE)[number] =>
@@ -500,7 +500,7 @@ const SIZES: Readonly<
   bottle: { width: 0.8, height: 0.4 },
   tray: { width: 1.2, height: 0.8 },
   newspaper: { width: 0.85, height: 0.65 },
-  can: { width: 0.75, height: 0.45 },
+  tin: { width: 0.75, height: 0.45 },
   crisps: { width: 0.85, height: 0.7 },
   takeaway: { width: 0.8, height: 0.7 },
   shoe: { width: 0.9, height: 0.5 },
@@ -708,13 +708,16 @@ const supplyCloset: RoomPlan = {
     { ...box(1, 1, 3, 1), kind: "linens" },
     { ...box(8, 1, 2, 1), kind: "toiletries" },
   ],
+  // In the corner by the toiletries, where it is out of reach of who takes a towel
+  // or uses the door
+  can: box(9.05, 3.05, 0.9, 0.9),
   floors: [{ ...box(1, 1, 9, 3), kind: "hallway" }],
   // The hallway is behind it, and the lobby beside it.
   windows: [],
   lamps: [{ x: 1, y: 1.8, facing: "east", kind: "wall" }],
   scenery: {
-    // Along the shelves
-    rugs: [{ ...box(1.6, 2.3, 7.8, 0.9), kind: "runner" }],
+    // Along the shelves, up to the can
+    rugs: [{ ...box(1.6, 2.3, 7.1, 0.9), kind: "runner" }],
     standing: [],
     hanging: [
       { x: 1, y: 3, facing: "east", width: 1.4, kind: "shelf" },

@@ -14,8 +14,9 @@ import { clockAt, minuteOfDayAt, playStepAt } from "@/src/sim/clock"
 import { isAsleep, spotInBed, wayToDesk } from "@/src/sim/beds"
 import { isUsedCup } from "@/src/sim/cups"
 import { isFireLow } from "@/src/sim/fire"
-import { CONFIG } from "@/src/sim/config"
+import { CONFIG, type Config } from "@/src/sim/config"
 import { isDripping } from "@/src/sim/leaks"
+import { bagKindOf, bagSizeOf } from "@/src/sim/litter"
 import { isOnPhone } from "@/src/sim/phone"
 import { sceneStrikes } from "@/src/sim/scene"
 import type { GameState, KeyHolder, Loose, Whereabouts } from "@/src/sim/state"
@@ -56,6 +57,8 @@ import { createLights, shadeWindowLight } from "./lights"
 import { towelsOnRail } from "./bathroom"
 import {
   bagShape,
+  bagsIn,
+  bigBagShape,
   cleanLinen,
   foldedTowel,
   litterShape,
@@ -86,14 +89,14 @@ import {
   keyShape,
   makeUpRoomSign,
   frontDoorSign,
-  mop,
-  mopHandle,
   mudPatch,
   puddle,
   wantsTowelSign,
   blockedToiletSign,
   wantsCoffeeSign,
+  toolShapes,
 } from "./things"
+import { toolMeshes } from "./tools"
 import { buildWallThings } from "./wallThings"
 import { doorPlaces, isOnShared, sharedWalls } from "./walls"
 
@@ -129,6 +132,8 @@ export type RoomNames = Readonly<Record<string, string>>
  * it, so that both are seen.
  */
 const BELOW_HAND = new Vector3(0, -0.32, 0)
+/** A big bag hangs lower, with its knot in the hand. */
+const BIG_BAG_FROM_HAND = new Vector3(0, -0.53, 0)
 /** A cup is held by its side. */
 const CUP_FROM_HAND = new Vector3(0, -0.04, 0)
 
@@ -320,7 +325,7 @@ export const createInnScene = (
     inn.add(group)
   }
 
-  const tools = { mop: mop(), handle: mopHandle() }
+  const shapesOfTools = toolShapes()
   const phoneShapes = phoneInHand()
   const laptopShapes = openLaptop()
   const shutShape = shutLaptop()
@@ -343,10 +348,7 @@ export const createInnScene = (
         lights.light(cloth)
         return cloth
       },
-      tools: () => ({
-        mop: meshOf(tools.mop, "mop"),
-        handle: meshOf(tools.handle, "handle"),
-      }),
+      tools: () => toolMeshes(shapesOfTools, meshOf),
       phone() {
         const phone = meshOf(phoneShapes.phone, "phone")
         const screen = new Mesh(phoneShapes.screen, shine.handScreen)
@@ -607,6 +609,23 @@ export const createInnScene = (
     })
   }
 
+  /** The same for the bags in each big can. */
+  for (const [map, { can }] of Object.entries(world.rooms)) {
+    if (!can) continue
+    const area = areaOf(can, config)
+    const levels = Array.from({ length: config.canHolds }, (_, index) => {
+      const count = index + 1
+      const shape = bagsIn(area, count, config.canHolds)
+      return meshOf(shape, `${map}: ${count} in the can`, materialOf(map))
+    })
+    rooms.get(map)!.add(...levels)
+    fixtures.push(({ cans }) => {
+      levels.forEach((level, index) => {
+        level.visible = cans[map] === index + 1
+      })
+    })
+  }
+
   /**
    * The towels on each guest room's rail, while none of that room's towels is
    * anywhere else: always on one whose room had none on its floor.
@@ -651,31 +670,33 @@ export const createInnScene = (
     }),
   )
   /**
-   * The bags taken out of bins, by their ids. They are made during play, so
-   * each has a mesh only from when it is first seen, of one shape made now.
+   * The bags taken out of bins, and the big ones out of cans, by their ids. They are
+   * made during play, so each has a mesh only from when it is first seen, of one of two
+   * shapes made now.
    */
-  const bagShapeOf = (() => {
-    const { width, height } = config.bagSize
-    const { width: across, depth } = areaOf(
-      { x: 0, y: 0, width, height },
-      config,
-    )
-    return bagShape({ x: -across / 2, z: -depth / 2, width: across, depth })
-  })()
+  const around = ({ width, height }: Config["bagSize"]) => {
+    const size = areaOf({ x: 0, y: 0, width, height }, config)
+    return { ...size, x: -size.width / 2, z: -size.depth / 2 }
+  }
+  const shapeOfBag = bagShape(around(config.bagSize))
+  const shapeOfBigBag = bigBagShape(around(config.bigBagSize))
+  const isBig = (id: string) => bagKindOf(id) === "bigBag"
   const bags = new Map<string, Mesh>()
   /** The same for the towels that are out of the closet. */
   const towelShape = foldedTowel()
   const closetTowels = new Map<string, Mesh>()
-  /** And for the cups of coffee that players bring up. */
-  const pouredCups = new Map<string, Mesh>()
-  const usedCups = new Map<string, Mesh>()
-  /** And for the linen of beds, by what it is. */
+  /** And for the cups of coffee that players bring up, and the empty ones. */
+  const cups = new Map<string, Mesh>()
+  /** And for the linen of beds, by what it is: used linen is swapped for clean. */
   const linens = (
     [
       ["used", usedLinen()],
       ["clean", cleanLinen()],
     ] as const
-  ).map(([is, shape]) => ({ is, shape, meshes: new Map<string, Mesh>() }))
+  ).map(([is, shape]) => ({
+    ...{ is, meshes: new Map<string, Mesh>() },
+    kind: { shape, size: config.linen.size },
+  }))
 
   /**
    * Shows one thing or bag where it is. On a floor, by its room's light,
@@ -710,21 +731,35 @@ export const createInnScene = (
     mesh.position.copy(hand).add(fromHand)
   }
 
-  type LooseThings = Readonly<{
-    loose: Readonly<Record<string, Loose>>
-    /** Their meshes by their ids, */
-    meshes: Map<string, Mesh>
-    /** all of this one shape. */
+  /** What there can be several of, all of one shape. */
+  type LooseKind = Readonly<{
     shape: BufferGeometry
     size: Readonly<{ width: number; height: number }>
     fromHand?: Vector3
   }>
+  type LooseThings = Readonly<{
+    loose: Readonly<Record<string, Loose>>
+    /** Their meshes by their ids */
+    meshes: Map<string, Mesh>
+    kindOf: (id: string) => LooseKind
+  }>
+  const bagKind: LooseKind = { shape: shapeOfBag, size: config.bagSize }
+  const bigBagKind: LooseKind = {
+    ...{ shape: shapeOfBigBag, size: config.bigBagSize },
+    fromHand: BIG_BAG_FROM_HAND,
+  }
+  const towelKind: LooseKind = { shape: towelShape, size: config.towel.size }
+  const cupKind: LooseKind = {
+    ...{ shape: cupShape, size: config.coffee.cupSize },
+    fromHand: CUP_FROM_HAND,
+  }
+  const usedCupKind: LooseKind = { ...cupKind, shape: emptyShape }
   /**
    * Shows bags or towels where they are. Each gets a mesh when it is first seen,
    * and loses it once it is gone.
    */
   const showLoose = (
-    { loose, meshes, shape, size, fromHand }: LooseThings,
+    { loose, meshes, kindOf }: LooseThings,
     maps: readonly string[],
     own: string,
   ) => {
@@ -734,6 +769,7 @@ export const createInnScene = (
       meshes.delete(id)
     }
     for (const id in loose) {
+      const { shape, size, fromHand } = kindOf(id)
       let mesh = meshes.get(id)
       if (!mesh) {
         mesh = meshOf(shape, id)
@@ -756,43 +792,27 @@ export const createInnScene = (
     for (const { thing, mesh } of things) {
       showThing(mesh, state.litter[thing.id], thing, maps, own)
     }
-    const allBags = {
-      loose: state.bags,
-      meshes: bags,
-      shape: bagShapeOf,
-      size: config.bagSize,
-    }
-    const allTowels = {
-      loose: state.towels,
-      meshes: closetTowels,
-      shape: towelShape,
-      size: config.towel.size,
-    }
-    const cupsThat = (isUsed: boolean) =>
-      Object.fromEntries(
-        Object.entries(state.cups).filter(([id]) => isUsedCup(id) === isUsed),
-      )
-    const allCups = {
-      loose: cupsThat(false),
-      meshes: pouredCups,
-      shape: cupShape,
-      size: config.coffee.cupSize,
-      fromHand: CUP_FROM_HAND,
-    }
-    const allUsed = {
-      ...allCups,
-      loose: cupsThat(true),
-      meshes: usedCups,
-      shape: emptyShape,
-    }
-    const allLinen = linens.map(({ is, ...each }) => ({
-      ...{ ...each, size: config.linen.size },
-      loose: Object.fromEntries(
-        Object.entries(state.linen).filter(([, at]) => at.is === is),
-      ),
-    }))
-    for (const all of [allBags, allTowels, allCups, allUsed, ...allLinen])
-      showLoose(all, maps, own)
+    const all: readonly LooseThings[] = [
+      {
+        ...{ loose: state.bags, meshes: bags },
+        kindOf: (id) => (isBig(id) ? bigBagKind : bagKind),
+      },
+      {
+        ...{ loose: state.towels, meshes: closetTowels },
+        kindOf: () => towelKind,
+      },
+      {
+        ...{ loose: state.cups, meshes: cups },
+        kindOf: (id) => (isUsedCup(id) ? usedCupKind : cupKind),
+      },
+      ...linens.map(({ is, meshes, kind }) => ({
+        loose: Object.fromEntries(
+          Object.entries(state.linen).filter(([, at]) => at.is === is),
+        ),
+        ...{ meshes, kindOf: () => kind },
+      })),
+    ]
+    for (const each of all) showLoose(each, maps, own)
   }
 
   const clocks = Object.entries(world.rooms).flatMap(([map, room]) =>
@@ -963,8 +983,8 @@ export const createInnScene = (
         const at = state.litter[thing.id]
         return at.kind === "floor" ? [lying(at, thing)] : []
       }),
-      ...Object.values(state.bags).flatMap((bag) =>
-        bag.kind === "floor" ? [lying(bag, config.bagSize)] : [],
+      ...Object.entries(state.bags).flatMap(([id, bag]) =>
+        bag.kind === "floor" ? [lying(bag, bagSizeOf(id, config))] : [],
       ),
       ...Object.values(state.towels).flatMap((towel) =>
         towel.kind === "floor" ? [lying(towel, config.towel.size)] : [],
@@ -1184,7 +1204,7 @@ export const createInnScene = (
         if (isOurs) shapes.add(object.geometry)
       })
       // Bags come and go, and their shape is kept for the next.
-      shapes.add(bagShapeOf)
+      shapes.add(shapeOfBag).add(shapeOfBigBag)
       shapes.forEach((shape) => shape.dispose())
       const all = [surfaces, shine, lights, surroundings, crowd, goalMarks]
       for (const each of all) {

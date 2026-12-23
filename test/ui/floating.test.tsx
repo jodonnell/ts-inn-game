@@ -4,6 +4,8 @@ import { render } from "@testing-library/react"
 import { toScreen } from "@/src/render/camera"
 import { hookOf } from "@/src/render/handing"
 import { bedsIn } from "@/src/render/inBed"
+import { bagsIn } from "@/src/render/litter"
+import { areaOf } from "@/src/render/areas"
 import { toSpace } from "@/src/render/space"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
@@ -155,6 +157,15 @@ describe("a mark over what E would act on", () => {
     expect(MARK_HEIGHTS.leak).toBeLessThan(MARK_HEIGHTS.bed)
     expect(MARK_HEIGHTS.coffee).toBeGreaterThan(MARK_HEIGHTS.bed)
     expect(MARK_HEIGHTS.shelves).toBeGreaterThan(MARK_HEIGHTS.coffee)
+  })
+
+  it("is clear of the bags in the big can, for one to see how full it is", () => {
+    const { can } = Object.values(innWorld.rooms).find((room) => room.can)!
+    const holds = CONFIG.canHolds
+    const bags = bagsIn(areaOf(can!, CONFIG), holds, holds)
+    bags.computeBoundingBox()
+    // By more than half of the mark
+    expect(MARK_HEIGHTS.can).toBeGreaterThan(bags.boundingBox!.max.y + 0.1)
   })
 
   it("is just over the hook a key hangs on", () => {

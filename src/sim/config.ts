@@ -110,12 +110,21 @@ export type Config = Readonly<{
    * measured from their centre. Exactly this far is near enough.
    */
   reach: number
+  /**
+   * The same for closing an open door. It is further, as nobody may stand in the
+   * doorway then. All else that is in ordinary reach goes ahead of it.
+   */
+  closeReach: number
   /** How many steps one person takes to clean a patch of mud. */
   mudWorkSteps: number
   /** How many things a trash can holds. */
   binHolds: number
   /** How wide and deep a bag of rubbish is, taken out of a can. */
   bagSize: Readonly<{ width: number; height: number }>
+  /** How many bags the big can in the supply closet holds. */
+  canHolds: number
+  /** How wide and deep the big bag is that they come out of it as. */
+  bigBagSize: Readonly<{ width: number; height: number }>
   /**
    * Where interact could both tap and clean, holding it for this many steps
    * cleans, and letting go sooner taps.
@@ -637,11 +646,16 @@ export const CONFIG: Config = {
   playerHalfSize: 1600,
   // 32 px
   reach: 3200,
+  // 64 px
+  closeReach: 6400,
   // 2 seconds
   mudWorkSteps: 40,
   binHolds: 3,
   // 24 by 20 px
   bagSize: { width: 2400, height: 2000 },
+  canHolds: 8,
+  // A tile wide
+  bigBagSize: { width: 3200, height: 2800 },
   // A quarter of a second
   tapSteps: 5,
   // 32 px
@@ -836,8 +850,8 @@ export const CONFIG: Config = {
   fire: { lasts: 180, workSteps: 60 },
   // 2 seconds
   minds: { tiles: 5, steps: 40 },
-  // 5 seconds: time to turn round and shut it, also over a slow connection
-  leftOpenSteps: 100,
+  // 8 seconds: time to turn round and shut it, also over a slow connection
+  leftOpenSteps: 160,
   // 1.4 seconds
   riseSteps: 28,
   // About 6 seconds

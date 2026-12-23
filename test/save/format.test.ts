@@ -78,8 +78,15 @@ it("says which version of saves it is, and where everybody is by their room", ()
     place: inItsRoom(each.place),
   })
   // Of what there is none of, it says nothing.
-  const { bags: _, towels: __, cups: ___, linen: ____, ...there } = apart
-  void [_, __, ___, ____]
+  const {
+    cans: _,
+    bags: __,
+    towels: ___,
+    cups: ____,
+    linen: _____,
+    ...there
+  } = apart
+  void [_, __, ___, ____, _____]
   /** Without what is as it mostly is, which it says nothing of either. */
   const butUsual = (each: object, usual: Readonly<Record<string, unknown>>) =>
     Object.fromEntries(
@@ -358,6 +365,32 @@ it("keeps a bag in the same spot of the room it lies in, or in the same hands", 
   })
 })
 
+it("keeps a big bag where its middle is, as large as it is", () => {
+  // Where a smaller one's middle would be in the room beside this
+  const { width, height } = CONFIG.bigBagSize
+  const { x, y } = innWorld.rooms.hallway.floors[0]
+  const lying = { kind: "floor", x: x - width / 2 + 1, y } as const
+  const bags = { "big-bag-supply-closet-40": lying }
+  const state = { ...game, step: 90, bags }
+  const { state: saved } = JSON.parse(writeSave(state)) as {
+    state: GameState
+  }
+  expect(saved.bags["big-bag-supply-closet-40"]).toEqual(
+    inItsRoom(lying, middleOf({ ...lying, width, height })),
+  )
+  expect(readSave(writeSave(state))).toEqual({ ok: true, state })
+})
+
+it("says how full the big can is, and nothing of it while it is empty", () => {
+  const savedOf = (state: GameState) =>
+    (JSON.parse(writeSave(state)) as { state: object }).state
+  expect(savedOf(game)).not.toHaveProperty("cans")
+  const full = { ...game, cans: { "supply-closet": CONFIG.canHolds } }
+  expect(savedOf(full)).toMatchObject({ cans: full.cans })
+  for (const state of [game, full])
+    expect(readSave(writeSave(state))).toEqual({ ok: true, state })
+})
+
 describe("a game read back into an inn whose rooms have all moved", () => {
   const moved = innMovedBy({ x: 1, y: 1 })
   const alone = playAlone().history.find((state) => state.mud.length > 0)!
@@ -515,16 +548,19 @@ it.each([
   54,
   // The last before the shop
   55,
-  // The last before coffee was made every morning
+  // The last before coffee was made every morning, and before the big can in the
+  // supply closet
   56,
   // The last before beds were stripped
   57,
   // The last before towels were in the wash
   58,
-  // The last before guests left books and shoes about
+  // The last with either the linen of beds or the big can, but not both
   59,
+  // The last before guests left books and shoes about
+  60,
 ])("refuses a save of version %i", (version) => {
-  expect(SAVE_VERSION).toBe(60)
+  expect(SAVE_VERSION).toBe(61)
   expect(readSave(saveWith({ version }))).toEqual({
     ok: false,
     problem: "older",
@@ -613,6 +649,7 @@ it.each<[string, object]>([
       ...[{ "bed-1": null }, { "bed-1": 5 }, { "bed-1": { work: -1 } }],
     ],
     bins: [undefined, null, [], 5, { "room-1": null }, { cellar: 1 }],
+    cans: [null, [], 5, { "supply-closet": null }, { "room-1": 1 }],
     keys: [undefined, null, [], 5, { "room-1": null }, { cellar: "rack" }],
     payments: [
       ...[undefined, null, {}, [null], [5], [{}], [[]]],
