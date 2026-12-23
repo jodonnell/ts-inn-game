@@ -38,11 +38,8 @@ export type Score = Readonly<{
   steps: number
   sounds: readonly NoteSound[]
   parts: readonly Part[]
-  /**
-   * What is played alone at a sudden jump, for so many steps. What comes right at the
-   * end of them is played as the whole band comes in.
-   */
-  entrance: Readonly<{ steps: number; notes: readonly Note[] }>
+  /** What is played on top as the whole band comes in at a sudden jump. */
+  crash: readonly Note[]
 }>
 
 export const SCORE = scored as unknown as Score

@@ -789,11 +789,11 @@ The plan is `list4.md`.
   whose last cup is still about. Default: so.
 - (3.2) SAVE_VERSION 51 and VERSION 63. A game in which cups are left at every seat, and nothing else is ever cleaned either,
   may have a code a bit longer than the goal of 1800. Default: so.
-- (4) VERSION 64. Measured again over six games in which all is put right at once, with the fire lasting 3 hours of the clock instead of
-  4. On Friday about 16 things of six kinds come up from 7 AM to 10 PM, and the longest wait is 1.7 minutes of play. On
+- (4) VERSION 64. Measured again over six games in which all is put right at once, with the fire lasting 3 hours of the clock instead of 4. On Friday about 16 things of six kinds come up from 7 AM to 10 PM, and the longest wait is 1.7 minutes of play. On
   Saturday and Sunday, with one guest left, it is 1.9, about 12 things, and 5 of them are the fire. The goal was 1.5: a fire
   every 2.5 hours gets there, but would be the same thing again and again. New guests (`list5.md`) should fill the rest.
   Default: 3 hours.
+
 ## Guests come and go
 
 The plan is `list5.md`.
@@ -989,4 +989,16 @@ yet: that is for the script of the day, with `cutPower` in `src/sim/power.ts`.
 - The washer and the dryer stand still, and go on after. The phone rings and the coffee machine works as always, as
   guests would else wait at it. Default: so.
 - SAVE_VERSION 68 and VERSION 87, no upgrade. Default: so.
-- It has no sounds of its own yet but the thunder: the power going out, coming back, and somebody at the fuses.
+- Somebody at the fuses makes no sound yet. Default: later.
+
+## The end of the first day
+
+- At 8 PM everybody is put in the lobby at once, behind the desk, whatever they do and wherever they are, and again as
+  the children come. Walking there would take too long, and who isn't there would miss the joke. Default: so.
+- The master bedroom's price of 90 isn't part of the first day's money. A payment is of a guest who has checked out, with
+  stars and reasons, and the report would list Room 1 twice. Should the children pay after all? Default: no.
+- A game saved before this between 8 PM and 8:53 PM on the first day, with nobody in bed yet, comes in the middle of it. One in
+  which somebody is in bed, or that is later, goes on as before. Default: so.
+- If Room 1 is made up, they don't say anything of it, but go right on to get the kids. Default: so.
+- The title is the same in Spanish. Its words are `TITLE` in `src/sim/ending.ts`, and how long all of it takes is
+  `CONFIG.ending`. Default: so.

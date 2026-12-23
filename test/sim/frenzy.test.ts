@@ -1,6 +1,7 @@
 import { expect, it } from "vitest"
 import { MINUTES_PER_DAY, stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
+import { endingStartOf, type EndingPart } from "@/src/sim/ending"
 import { frenzyOf } from "@/src/sim/frenzy"
 import type { GameState, LeakState } from "@/src/sim/state"
 import { quietInn as innWorld } from "../quietInn"
@@ -55,4 +56,14 @@ it("is over with the first day", () => {
 it("is none while everybody sleeps", () => {
   const abed = { ann: { place: IN_MANAGER_ROOM, inBed: 0 } }
   expect(frenzyOf(innWorld, gameWith(abed))).toBeNull()
+})
+
+it("is still before the children, at its most with them, and none under the title", () => {
+  const during = (part: EndingPart) =>
+    frenzyWith({ step: endingStartOf(part) + 1 })
+  expect(during("getsKids")).not.toBeNull()
+  expect(during("quiet")).toBeNull()
+  expect(during("children")).toBe(1)
+  for (const part of ["black", "word1", "word2", "word3"] as const)
+    expect(during(part)).toBeNull()
 })

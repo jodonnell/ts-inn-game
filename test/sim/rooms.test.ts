@@ -954,7 +954,7 @@ describe("what a press does behind the desk", () => {
     expect(isStuck(place, lobby, CONFIG)).toBe(false)
     const ann = { id: "ann", place }
     const state = { ...started, ...change, players: [ann, ...others] }
-    return interactionsOf(innWorld, state, ann, CONFIG).tap
+    return interactionsOf(quietInn, state, ann, CONFIG).tap
   }
   const desk = lobby.furniture.find(({ kind }) => kind === "desk")!
   const [x, y] = [innWorld.desk.x / TILE, innWorld.desk.y / TILE]
@@ -1046,7 +1046,7 @@ describe("what a press does behind the desk", () => {
           }
           const [there] = state.players
           const name = `${area.x / TILE} and ${share}`
-          const { tap: found } = interactionsOf(innWorld, state, there, CONFIG)
+          const { tap: found } = interactionsOf(quietInn, state, there, CONFIG)
           expect(found, name).toEqual(tap)
         }
       }

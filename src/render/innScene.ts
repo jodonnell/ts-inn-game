@@ -19,6 +19,8 @@ import { isRunning } from "@/src/sim/laundry"
 import { isDripping } from "@/src/sim/leaks"
 import { bagKindOf, bagSizeOf } from "@/src/sim/litter"
 import { isOnPhone } from "@/src/sim/phone"
+import { endingAt } from "@/src/sim/ending"
+import { isReserved } from "@/src/sim/reserved"
 import { sceneStrikes } from "@/src/sim/scene"
 import type {
   GameState,
@@ -82,6 +84,8 @@ import {
   wetLinen,
   wetTowels,
 } from "./litter"
+import { createChildrenView } from "./children"
+import { withHeadlights } from "./headlights"
 import { openingAt } from "./opening"
 import { openLaptop, phoneInHand, screenShapes, shutLaptop } from "./ornaments"
 import type { Quality } from "./quality"
@@ -132,6 +136,7 @@ import {
   frontDoorSign,
   mudPatch,
   puddle,
+  reservedSign,
   wantsTowelSign,
   blockedToiletSign,
   wantsCoffeeSign,
@@ -209,6 +214,8 @@ export type DoorCards = Readonly<{
   doNotDisturb: string
   /** and of one who is out for a while, until their room is made up. */
   makeUpRoom: string
+  /** And the sign at the key of a room that is kept for somebody. */
+  reserved: string
 }>
 
 /** The whole inn in 3D. Everything is made here, and later only moved. */
@@ -219,6 +226,7 @@ export const createInnScene = (
   doorCards: DoorCards = {
     doNotDisturb: "Do not disturb",
     makeUpRoom: "Make up room",
+    reserved: "Reserved",
   },
   conditionIn = conditionOf,
 ): InnScene => {
@@ -273,7 +281,7 @@ export const createInnScene = (
     const played = playStepAt(current, alpha)
     const powered = poweredAt(current.power, step, isCalm, config)
     const flash = flashIn(frame, left, isCalm)
-    const daylight = madeOut(
+    const stormy = madeOut(
       inStorm(
         litBy(daylightAt(minuteOfDayAt(played, config)), powered),
         stormStrengthAt(played, config),
@@ -284,6 +292,8 @@ export const createInnScene = (
       powered,
       flash.room,
     )
+    const ending = endingAt(current, alpha, config)
+    const daylight = withHeadlights(stormy, ending, isCalm)
     lights.follow(daylight)
     outside.copy(daylight.outside)
     const seconds = isCalm ? 0 : step / config.stepsPerSecond
@@ -402,14 +412,16 @@ export const createInnScene = (
     return laptop
   }
   const smoked = cigaretteShapes()
+  /** Makes one for a person: see `makeMaterial`. */
+  const personMaterial = () => {
+    const cloth = surfaces.makeMaterial()
+    lights.light(cloth)
+    return cloth
+  }
   const crowd = createCrowd(
     world,
     {
-      material() {
-        const cloth = surfaces.makeMaterial()
-        lights.light(cloth)
-        return cloth
-      },
+      material: personMaterial,
       tools: () => toolMeshes(shapesOfTools, meshOf),
       phone() {
         const phone = meshOf(phoneShapes.phone, "phone")
@@ -433,6 +445,8 @@ export const createInnScene = (
     config,
   )
   inn.add(crowd.group, crowd.spares)
+  const children = createChildrenView(world, personMaterial, config)
+  inn.add(children.group)
 
   /** Draws each fixture as it is now, and each thing on a floor. */
   const fixtures: ((state: GameState) => void)[] = []
@@ -1020,6 +1034,15 @@ export const createInnScene = (
     rack.add(meshOf(keyRack(onWall), "key rack", materialOf(inRoom)))
     for (const hook of onWall) racks.set(hook.room, rack)
   }
+  /** The signs at the keys of rooms that are reserved, for as long as they are. */
+  const reservedSigns = hooks
+    .filter(({ room }) => world.guestRooms[room].reservedOn !== undefined)
+    .map((hook) => {
+      const shape = reservedSign(hook, doorCards.reserved)
+      const mesh = meshOf(shape, "reserved sign", materialOf(hook.inRoom))
+      racks.get(hook.room)!.add(mesh)
+      return { room: hook.room, mesh }
+    })
   /** Whether it is drawn, with everything it is in. */
   const isDrawn = (object: Object3D) => {
     for (let at: Object3D | null = object; at; at = at.parent) {
@@ -1421,6 +1444,7 @@ export const createInnScene = (
       showTime(frame)
       showBedding(frame, reducedMotion)
       crowd.show(frame, playerId, shown, reducedMotion)
+      children.show(current, alpha)
       // After the crowd, as it knows who has lain down
       fixtures.forEach((showFixture) => showFixture(current))
       showLeaks(frame, reducedMotion)
@@ -1431,6 +1455,8 @@ export const createInnScene = (
       showThings(current, shown, map)
       showTorches(frame, playerId, shown, reducedMotion)
       goalMarks.show(frame, playerId, seconds, reducedMotion)
+      for (const { room, mesh } of reservedSigns)
+        mesh.visible = isReserved(world, current, room, config)
       for (const { room, card, mesh } of cards)
         mesh.visible = doorCardOf(world, current, room) === card
       const before = previous.players.find(({ id }) => id === playerId)
@@ -1442,6 +1468,7 @@ export const createInnScene = (
       for (const each of inTheAir) each.visible = !isPlain
     },
     showEverything() {
+      children.prepare()
       seeThrough.showAll()
       // Which has the air of dark rooms in view until they are shown again.
       darkRooms = "all"
@@ -1461,7 +1488,10 @@ export const createInnScene = (
       shapes.add(shapeOfBag).add(shapeOfBigBag)
       shapes.add(torchShapes.body).add(torchShapes.glass)
       shapes.forEach((shape) => shape.dispose())
-      const all = [surfaces, shine, lights, surroundings, crowd, goalMarks]
+      const all = [
+        ...[surfaces, shine, lights, surroundings],
+        ...[crowd, children, goalMarks],
+      ]
       for (const each of all) {
         each.dispose()
       }

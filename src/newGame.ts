@@ -11,6 +11,7 @@ import { createKeyboard } from "./session/keyboard"
 import type { Game } from "./session/localGame"
 import { createMemory, type Memory, type MusicSetting } from "./session/memory"
 import { createMenu } from "./session/menu"
+import { createMouse } from "./session/mouse"
 import type { FriendNews } from "./session/room"
 import { PLAYERS, startSeat, type Seat } from "./session/seat"
 import { createEars } from "./session/sounds"
@@ -176,7 +177,11 @@ const showPoses = (page: number) => {
 export const startGame = (reload = () => window.location.reload()) => {
   const poses = searchParams().get("poses")
   if (poses !== null) return showPoses(Number(poses) || 1)
-  const controls = createControls([createKeyboard(), createGamepad()])
+  const controls = createControls([
+    createKeyboard(),
+    createMouse(),
+    createGamepad(),
+  ])
   const gate = createGate(controls)
   const memory = createMemory()
   // For it to be there as play begins. Without it, a game does without.

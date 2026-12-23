@@ -26,6 +26,7 @@ import {
   SWEEPS_FROM,
   type PoseName,
 } from "./poses"
+import { saidByVisitor, visitorAt } from "@/src/sim/visitor"
 import type { Side } from "./stance"
 import { stoveDoorOf } from "./stove"
 
@@ -35,7 +36,7 @@ import { stoveDoorOf } from "./stove"
  */
 
 export type Who = Readonly<{
-  kind: "player" | "guest" | "maid"
+  kind: "player" | "guest" | "maid" | "visitor"
   id: string
 }>
 
@@ -464,6 +465,16 @@ export const deedOf = (
   { kind, id }: Who,
   config: Config,
 ): Deed => {
+  if (kind === "visitor") {
+    const { place } = visitorAt(world, state, config) ?? {}
+    // Over the desk, to whoever is behind it
+    const towards = place && { x: place.x, y: place.y - config.unitsPerTile }
+    const isTalking = saidByVisitor(world, state, config) !== null
+    const doing = isTalking
+      ? { ...STANDING, pose: "talk" as const, towards: towards ?? null }
+      : STANDING
+    return { ...doing, holdsKey: false, holds: null }
+  }
   const holdsKey = Object.values(state.keys).some(
     (holder) => holder !== "rack" && holder.kind === kind && holder.id === id,
   )

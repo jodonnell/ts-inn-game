@@ -14,11 +14,13 @@ import { disturbGuests, stepGuests } from "./guests"
 import { inputOf, type Inputs, type PlayerInput } from "./input"
 import { answersWithInteract, interactionsOf } from "./interaction"
 import { startleGuests } from "./intruding"
+import { stepEnding } from "./stepEnding"
 import { stepFire, stepJobs } from "./jobs"
 import { tapKey, withoutKeyOf, type KeyTap } from "./keys"
 import { greet } from "./kindWords"
 import { stripBed, withBedsMade, type NeedsTap, type StripTap } from "./linen"
 import { tapLaundry, type LaundryTap } from "./laundry"
+import { isLookingOn } from "./ending"
 import { stepLeaks } from "./leaks"
 import { stepLeftOpen } from "./leftOpen"
 import {
@@ -365,7 +367,7 @@ const stepPlay = (
   const now = state.step + 1
   const asked = speakUp(
     world,
-    keepPromises(world, settle(world, state, stepped, config)),
+    keepPromises(world, settle(world, state, stepped, config), state),
     now,
     config,
   )
@@ -498,7 +500,8 @@ const stepPlay = (
  */
 export const tick: Tick = (world, state, inputs, config = CONFIG) => {
   if (state.playFrom === null) return stepScene(state, inputs, config)
-  let next = stepPlay(world, state, inputs, config)
+  const given = isLookingOn(state, config) ? onlyAway(inputs) : inputs
+  let next = stepEnding(world, stepPlay(world, state, given, config), config)
   if (!isNight(state)) return next
   for (let i = 1; i < config.bedtime.nightSteps && isNight(next); i += 1) {
     next = stepPlay(world, next, onlyAway(inputs), config)

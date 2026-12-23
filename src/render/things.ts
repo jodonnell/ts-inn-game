@@ -711,18 +711,46 @@ export const keyShape = (color: number, label: string) => {
 /** As wide as the sign of a room's name can be without being the next one's. */
 const SIGN_WIDTH = 1.5
 
+type Hook = Readonly<{ x: number; y: number; z: number }>
+/** How far the board of the keys goes below their hooks. */
+const BELOW_HOOKS = 0.62
+
+/** A sign that hangs from the board of the keys, below one of their hooks. */
+const hungSign = ({ x, y, z }: Hook, words: string, rim: number) => {
+  const bottom = y - BELOW_HOOKS
+  const top = bottom - 0.06
+  // Clear of the rail along the wall
+  const out = z + 0.07
+  return [
+    ...nameSign(words, { x, top, z: out, width: SIGN_WIDTH, rim }),
+    ...[-0.4, 0.4].map((aside) =>
+      polished(
+        rod(
+          [
+            [x + aside, top - 0.02, out + 0.02],
+            [x + aside, bottom, z + 0.06],
+          ],
+          ...([0.016, BRASS, 1] as const),
+        ),
+      ),
+    ),
+  ]
+}
+
+/** The one below the key of a room that is reserved, with a red rim. */
+export const reservedSign = (hook: Hook, words: string) =>
+  join(hungSign(hook, words, 0xa8322a))
+
 /**
  * A board on a wall that faces south, with a hook for each key, on a plate
  * under the number of its room. If the room has a name, that hangs below the
  * board on a sign, where there is more space for it.
  */
-export const keyRack = (
-  hooks: readonly (Signed & Readonly<{ x: number; y: number; z: number }>)[],
-) => {
+export const keyRack = (hooks: readonly (Signed & Hook)[]) => {
   const left = Math.min(...hooks.map(({ x }) => x)) - 0.43
   const right = Math.max(...hooks.map(({ x }) => x)) + 0.43
   const [{ y, z }] = hooks
-  const [bottom, top] = [y - 0.62, y + 0.45]
+  const [bottom, top] = [y - BELOW_HOOKS, y + 0.45]
   const wide = right - left
   const wood = (...args: Parameters<typeof block>) => varnished(block(...args))
   return join([
@@ -760,26 +788,9 @@ export const keyRack = (
         true,
       ),
     ),
-    ...hooks.flatMap(({ x, name, color }) => {
-      if (!name) return []
-      const top = bottom - 0.06
-      // Clear of the rail along the wall
-      const out = z + 0.07
-      return [
-        ...nameSign(name, { x, top, z: out, width: SIGN_WIDTH, rim: color }),
-        ...[-0.4, 0.4].map((aside) =>
-          polished(
-            rod(
-              [
-                [x + aside, top - 0.02, out + 0.02],
-                [x + aside, bottom, z + 0.06],
-              ],
-              ...([0.016, BRASS, 1] as const),
-            ),
-          ),
-        ),
-      ]
-    }),
+    ...hooks.flatMap(({ name, color, ...hook }) =>
+      name ? hungSign(hook, name, color) : [],
+    ),
     ...hooks.flatMap(({ x, color, label }) => [
       enamel(
         block(

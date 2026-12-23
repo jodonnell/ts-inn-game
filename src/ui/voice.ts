@@ -83,7 +83,10 @@ export const noteHeard = (
 }
 
 /** Someone who can speak. */
-type Speaker = Readonly<{ kind: "guest" | "player" | "maid"; id: string }>
+type Speaker = Readonly<{
+  kind: "guest" | "player" | "maid" | "visitor"
+  id: string
+}>
 
 /**
  * The pitches voices are spread over, as shares of the syllables' own. Guests
@@ -94,6 +97,8 @@ const PITCHES = {
   player: [0.75, 0.92],
   guest: [0.98, 1.5],
   maid: [0.62, 0.62],
+  // Bright and polite
+  visitor: [1.3, 1.3],
 } as const
 
 /** From 0 to 1, the same for the same text everywhere (FNV-1a). */

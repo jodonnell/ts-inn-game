@@ -17,6 +17,7 @@ import type { PlayerInput } from "./input"
 import { keyCarriedBy } from "./keys"
 import { moodOf, patienceOf, snubOf, type Mood } from "./personalities"
 import { isInReach, isWithin } from "./reach"
+import { isReserved, type When } from "./reserved"
 import { shared } from "./shared"
 import type { GameState, Guest, KeyHolder, Player } from "./state"
 import { feelingOf } from "./stays"
@@ -77,30 +78,27 @@ const isTaken = (
       guest.room === room && guest.plan !== "leave" && guest.id !== exceptBy,
   )
 
-/** A room that a guest could have instead of theirs, at once, if there is one. */
-export const otherRoomFor = (
-  world: World,
-  state: Pick<
+/** What tells which rooms are free, and which of them are ready. */
+type Rooms = When &
+  Pick<
     GameState,
     "guests" | "fixtures" | "litter" | "bags" | "towels" | "cups" | "linen"
-  >,
-): string | null =>
+  >
+
+/** A room that a guest could have instead of theirs, at once, if there is one. */
+export const otherRoomFor = (world: World, state: Rooms): string | null =>
   Object.keys(world.guestRooms).find(
     (room) =>
-      !isTaken(state.guests, room) && wrongIn(world, state, room) === null,
+      !isTaken(state.guests, room) &&
+      !isReserved(world, state, room) &&
+      wrongIn(world, state, room) === null,
   ) ?? null
 
 /**
  * The room to offer who asks for one, once somebody has Room 5: not the master
  * bedroom, which has an answer of its own. One that is ready comes first.
  */
-export const roomToOffer = (
-  world: World,
-  state: Pick<
-    GameState,
-    "guests" | "fixtures" | "litter" | "bags" | "towels" | "cups" | "linen"
-  >,
-): string | null => {
+export const roomToOffer = (world: World, state: Rooms): string | null => {
   if (!isTaken(state.guests, ROOM_5)) return null
   const free = Object.keys(world.guestRooms).filter(
     (room) => room !== MASTER_BEDROOM && !isTaken(state.guests, room),
@@ -110,8 +108,10 @@ export const roomToOffer = (
 }
 
 /** Whether no room is left for anybody. */
-const isFull = (world: World, guests: readonly Guest[]) =>
-  Object.keys(world.guestRooms).every((room) => isTaken(guests, room))
+const isFull = (world: World, guests: readonly Guest[], when: When) =>
+  Object.keys(world.guestRooms).every(
+    (room) => isTaken(guests, room) || isReserved(world, when, room),
+  )
 
 /** The answers that name a room, and which that is as they are given. */
 export const OFFERS: Partial<Record<SaidId, typeof roomToOffer>> = {
@@ -130,7 +130,10 @@ const isSo = (
   condition: Condition,
 ): boolean => {
   if (condition === "masterIsFree") {
-    return !isTaken(state.guests, MASTER_BEDROOM, guestId)
+    return (
+      !isTaken(state.guests, MASTER_BEDROOM, guestId) &&
+      !isReserved(world, state, MASTER_BEDROOM)
+    )
   }
   if (condition === "room5IsFree")
     return !isTaken(state.guests, ROOM_5, guestId)
@@ -554,9 +557,10 @@ export const answer = <T extends Pick<GameState, "guests">>(
 export const keepPromises = <T extends Pick<GameState, "guests" | "players">>(
   world: World,
   state: T,
+  when: When,
 ): T => {
   const { guests, players } = state
-  const [from, to] = isFull(world, guests)
+  const [from, to] = isFull(world, guests, when)
     ? (["given", "letDown"] as const)
     : (["letDown", "given"] as const)
   return {
@@ -713,13 +717,17 @@ const GOODBYES = {
  */
 const replyOf = (
   world: World,
-  guests: readonly Guest[],
+  state: GameState,
   guest: Guest | undefined,
   next: LineId,
   config: Config,
 ) => {
   if (!guest) return next
-  if (next === "turnedAway" && guest.cameLater && isFull(world, guests))
+  if (
+    next === "turnedAway" &&
+    guest.cameLater &&
+    isFull(world, state.guests, state)
+  )
     return "turnedAwayFull"
   if (next === "goodbye") return GOODBYES[feelingOf(guest, config)]
   return asSaidBy(guest, next)
@@ -811,7 +819,7 @@ export const stepTalk = (
     // The guest replies once the answer has been said.
     const next = {
       ...talk,
-      line: replyOf(world, state.guests, guest, picked.next, config),
+      line: replyOf(world, state, guest, picked.next, config),
       since: since + config.replySteps,
     }
     const room = OFFERS[picked.id]?.(world, state)

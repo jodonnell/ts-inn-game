@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest"
 import { act, render } from "@testing-library/react"
 import { createControls } from "@/src/session/controls"
-import { stepsIn } from "@/src/sim/clock"
+import { MINUTES_PER_DAY, stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import type { GameState, Player } from "@/src/sim/state"
 import { GameHud } from "@/src/ui/GameHud"
@@ -25,6 +25,8 @@ const evening = (
   gameWith(players, {
     step: stepsIn(from + later - CONFIG.startMinute, CONFIG),
   })
+/** To the second evening: the first day has an ending of its own. */
+const TOMORROW = MINUTES_PER_DAY
 const hudFor = (current: GameState, id = "ann") =>
   hudOf(inn, { previous: current, current, alpha: 1 }, id, CONFIG)!
 const inBed = { place: BY_BED, inBed: 0 }
@@ -63,10 +65,10 @@ describe("the bed in the evening", () => {
   it("is told of for a moment, to those who are up", () => {
     const tells = (later: number, change = {}) =>
       hudFor(evening({ ann: { place: IN_LOBBY, ...change } }, later)).isLate
-    expect(tells(-1)).toBe(false)
-    expect(tells(0)).toBe(true)
-    expect(tells(0, { inBed: 0 })).toBe(false)
-    expect(tells(60)).toBe(false)
+    expect(tells(TOMORROW - 1)).toBe(false)
+    expect(tells(TOMORROW)).toBe(true)
+    expect(tells(TOMORROW, { inBed: 1 })).toBe(false)
+    expect(tells(TOMORROW + 60)).toBe(false)
   })
 
   it.each([
@@ -74,7 +76,7 @@ describe("the bed in the evening", () => {
     ["es", "Se hace tarde. Puedes irte a la cama en tu habitación."],
   ] as const)("is told of in words: %s", async (locale, text) => {
     const container = await mount(
-      evening({ ann: { place: IN_LOBBY } }, 0),
+      evening({ ann: { place: IN_LOBBY } }, TOMORROW),
       locale,
     )
     expect(container.querySelector(".news")!.textContent).toBe(text)

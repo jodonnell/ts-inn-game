@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react"
 import type { Controls } from "@/src/session/controls"
 import { MUSIC_SETTINGS, type MusicSetting } from "@/src/session/memory"
+import { FullScreen } from "./FullScreen"
 import { HowToPlay } from "./HowToPlay"
 import { ONE_PRESS, useMenuKeys, useScreenFocus } from "./menuKeys"
 import type { MenuId, Words } from "./words"
@@ -165,6 +166,9 @@ export const GameMenu = ({
                 {words.menu("leaveGame")}
               </button>
             )}
+          </div>
+          <div className="moves">
+            <FullScreen words={words} />
           </div>
           <HowToPlay words={words} />
         </>

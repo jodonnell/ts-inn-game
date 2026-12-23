@@ -124,11 +124,11 @@ const LONG_AFTER = 100 * CONFIG.stepsPerDay
  * anything a test shows, so that nobody it had is left and nothing that moved
  * goes on from where it was.
  */
-const builtOnce = (roomNames?: RoomNames) => {
+const builtOnce = (roomNames?: RoomNames, world = innWorld) => {
   let inn: InnScene | undefined
   afterAll(() => inn?.dispose())
   return () => {
-    inn ??= createInnScene(innWorld, CONFIG, roomNames)
+    inn ??= createInnScene(world, CONFIG, roomNames)
     const nobody = "nobody of the tests"
     const elsewhere = game({ [nobody]: hall }, { step: LONG_AFTER })
     inn.show(still(elsewhere), nobody)
@@ -138,7 +138,15 @@ const builtOnce = (roomNames?: RoomNames) => {
 const builtInn = builtOnce()
 /** What a guest room is called in these tests that have one with a name */
 const NAMES: RoomNames = { "room-1": "Master bedroom" }
-const namedInn = builtOnce(NAMES)
+/** And one that is reserved on the first day */
+const RESERVED = "room-5"
+const namedInn = builtOnce(NAMES, {
+  ...innWorld,
+  guestRooms: {
+    ...innWorld.guestRooms,
+    [RESERVED]: { ...innWorld.guestRooms[RESERVED], reservedOn: 0 },
+  },
+})
 
 const sceneOf = (state: GameState, playerId = "ann") => {
   const inn = builtInn()
@@ -297,6 +305,19 @@ describe("the inn's scene", () => {
     expect(new Set(seenBelow(builtInn))).toEqual(new Set(["walls"]))
     const named = seenBelow(namedInn)
     expect(named).toEqual(Array(9).fill("key rack"))
+  })
+
+  it("has a sign at the key of a reserved room, for as long as it is", () => {
+    const { x, width } = innWorld.guestRooms[RESERVED].keySlot
+    const middle = (x + width / 2) / 3200
+    const { scene, show } = namedInn()
+    const seenOn = (step: number) => {
+      show(still(game({ ann: lobby }, { step })), "ann")
+      const y = 0.55
+      return seenAt(scene, { x: middle, y, z: cornerOf("lobby").z + 4.1 })
+    }
+    expect(seenOn(0)).toBe("reserved sign")
+    expect(seenOn(CONFIG.stepsPerDay)).toBe("walls")
   })
 
   it("has the number of each guest room over its door, and its name on it", () => {

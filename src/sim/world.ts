@@ -330,6 +330,8 @@ export type GuestRoomPlan = Readonly<{
   sleepers?: readonly Sleeper[]
   /** With its puddle in this room. */
   leak?: Leak
+  /** The day on which it is kept for somebody, from 0: see reserved.ts. */
+  reservedOn?: number
 }>
 
 export type InnPlan = Readonly<{
@@ -402,6 +404,7 @@ export type GuestRoom = Readonly<{
   bathroom?: string
   sleepers?: readonly Sleeper[]
   leak?: Leak
+  reservedOn?: number
 }>
 
 export type World = Readonly<{
@@ -963,6 +966,7 @@ export const buildWorld = (plan: InnPlan, config = CONFIG): World => {
       ...(room.leak && {
         leak: { ...room.leak, puddle: inRoom(name, room.leak.puddle) },
       }),
+      ...(room.reservedOn !== undefined && { reservedOn: room.reservedOn }),
     })),
   }
 }

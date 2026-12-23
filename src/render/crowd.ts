@@ -89,6 +89,7 @@ import { toSpace } from "./space"
 import { SIDES, signOf, type Side, type Stance } from "./stance"
 import { singing, swayAt, swayed } from "./swaying"
 import { SALLY } from "@/src/sim/housework"
+import { VISITOR, visitorAt } from "@/src/sim/visitor"
 import type { Cigarette } from "./cigarette"
 import { createTools, type MakeTools, type Tools } from "./tools"
 
@@ -290,6 +291,8 @@ export const createCrowd = (
   const guestLook = shapes.managers.length
   /** And then that of the maid, of whom there is one. */
   const maidLook = guestLook + 1
+  /** And that of who has reserved a room. */
+  const visitorLook = maidLook + 1
   const figures: Figure[] = []
   const toolsOf = new Map<Figure, Tools>()
   /** The phone of each guest, seen only while they read. */
@@ -299,7 +302,9 @@ export const createCrowd = (
   /** The cup of each, seen only while there is coffee in it. */
   const cupOf = new Map<Figure, Object3D>()
   const cigaretteOf = new Map<Figure, Cigarette>()
-  const unused: Figure[][] = [...shapes.managers, null, null].map(() => [])
+  const unused: Figure[][] = [...shapes.managers, null, null, null].map(
+    () => [],
+  )
   const group = new Group()
   const spares = new Group()
   const members = new Map<string, Member>()
@@ -335,6 +340,7 @@ export const createCrowd = (
   /** Someone who looks like this, and for a player all they work with too. */
   const makeFor = (look: number) => {
     if (look === guestLook) return makeGuest(shapes.guest.wet)
+    if (look === visitorLook) return makeFigure(shapes.visitor)
     const isMaid = look === maidLook
     const figure = makeFigure(isMaid ? shapes.maid : shapes.managers[look])
     if (isMaid) {
@@ -349,6 +355,7 @@ export const createCrowd = (
   }
   shapes.managers.forEach((_, look) => putAway(look, makeFor(look)))
   putAway(maidLook, makeFor(maidLook))
+  putAway(visitorLook, makeFor(visitorLook))
   // One of each, for the graphics card to take in: more than there are guests at
   // once, so that none is made during play. The last is used first.
   const { inBed, dry, wet } = shapes.guest
@@ -369,6 +376,7 @@ export const createCrowd = (
   const pickLook = ({ kind }: Who) => {
     if (kind === "guest") return guestLook
     if (kind === "maid") return maidLook
+    if (kind === "visitor") return visitorLook
     const taken = [...members.values()].map(({ look }) => look)
     const wearers = (look: number) =>
       taken.filter((each) => each === look).length
@@ -442,6 +450,7 @@ export const createCrowd = (
   /** The speed someone goes at who came so far in a step: walls can stop them. */
   const speedOf = ({ kind }: Who, person: Player | Guest, came: number) => {
     if (kind === "maid") return config.maid.speed
+    if (kind === "visitor") return came
     const { playerSpeed, running } = config
     if ("plan" in person) return paceOf(person, config)
     const [walks, runs] = [playerSpeed, running.speed].map((speed) =>
@@ -897,21 +906,34 @@ export const createCrowd = (
   }
 
   /** All but guests who are out, of whom nothing is to be seen. */
-  const everyoneIn = ({ players, guests, maid }: GameState) => [
-    // Like a player who only walks about, as far as drawing goes
-    ...(maid.here
-      ? [
-          {
-            kind: "maid" as const,
-            person: { id: SALLY, place: maid.here.place },
-          },
-        ]
-      : []),
-    ...players.map((person) => ({ kind: "player" as const, person })),
-    ...guests
-      .filter((guest) => !isOut(guest))
-      .map((person) => ({ kind: "guest" as const, person })),
-  ]
+  const everyoneIn = (state: GameState) => {
+    const { players, guests, maid } = state
+    const visitor = visitorAt(world, state, config)
+    return [
+      // Like a player who only walks about, as far as drawing goes
+      ...(maid.here
+        ? [
+            {
+              kind: "maid" as const,
+              person: { id: SALLY, place: maid.here.place },
+            },
+          ]
+        : []),
+      ...players.map((person) => ({ kind: "player" as const, person })),
+      ...guests
+        .filter((guest) => !isOut(guest))
+        .map((person) => ({ kind: "guest" as const, person })),
+      // And so is who has reserved a room.
+      ...(visitor
+        ? [
+            {
+              kind: "visitor" as const,
+              person: { id: VISITOR, place: visitor.place },
+            },
+          ]
+        : []),
+    ]
+  }
 
   const inHand = { left: new Vector3(), right: new Vector3() }
 
@@ -1022,6 +1044,7 @@ export const createCrowd = (
       const all = [
         ...shapes.managers,
         shapes.maid,
+        shapes.visitor,
         ...Object.values(shapes.guest),
         ...shapes.sleepers,
         ...shapes.dressed,

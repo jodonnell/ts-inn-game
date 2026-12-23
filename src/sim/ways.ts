@@ -30,7 +30,7 @@ export const turnAtDesk = (world: World): Place | null => {
 }
 
 /** Whether a straight way leads through an area, and not only along its edge. */
-const leadsThrough = (from: Place, to: Place, area: Rect) => {
+export const leadsThrough = (from: Place, to: Place, area: Rect) => {
   let [enters, leaves] = [0, 1]
   for (const [start, end, least, size] of [
     [from.x, to.x, area.x, area.width],
@@ -56,7 +56,7 @@ const isInside = ({ x, y }: Place, area: Rect) =>
   y < area.y + area.height
 
 /** An area with so much around it. */
-const widerBy = (off: number, { x, y, width, height }: Rect): Rect => ({
+export const widerBy = (off: number, { x, y, width, height }: Rect): Rect => ({
   ...{ x: x - off, y: y - off },
   ...{ width: width + 2 * off, height: height + 2 * off },
 })

@@ -2,6 +2,7 @@ import { isNight } from "./bedtime"
 import { dayOf, minutesAt, playStepAt } from "./clock"
 import { CONFIG, type Config } from "./config"
 import { isDripping } from "./leaks"
+import { endingAt, isLookingOn } from "./ending"
 import type { GameState } from "./state"
 import { roomAt, type World } from "./world"
 
@@ -12,7 +13,8 @@ import { roomAt, type World } from "./world"
 
 /**
  * How frantic it is, from 0 to 1, or null for when there is no music at all: in the
- * opening scene, at night, and on every later day.
+ * opening scene, at night, on every later day, and at the end of the first but for
+ * when the children run about.
  */
 export const frenzyOf = (
   world: World,
@@ -21,6 +23,8 @@ export const frenzyOf = (
 ): number | null => {
   const day = dayOf(minutesAt(playStepAt(state), config), config)
   if (state.playFrom === null || day > 0 || isNight(state)) return null
+  if (isLookingOn(state, config))
+    return endingAt(state, 0, config)?.part === "children" ? 1 : null
   const { guestSeen, leaking, leakFixed } = config.frenzy
   const leaks = Object.values(state.leaks)
   if (leaks.some(isDripping)) return leaking

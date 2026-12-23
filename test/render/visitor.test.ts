@@ -1,0 +1,43 @@
+import { afterAll, describe, expect, it } from "vitest"
+import { deedOf } from "@/src/render/doing"
+import { createInnScene } from "@/src/render/innScene"
+import { CONFIG } from "@/src/sim/config"
+import { endingStartOf, type EndingPart } from "@/src/sim/ending"
+import { VISITOR, visitorAt } from "@/src/sim/visitor"
+import { BEHIND_DESK, gameWith, IN_HALLWAY } from "../ui/inn"
+import { quietInn as inn } from "../quietInn"
+import { shownIn } from "./looking"
+
+const scene = createInnScene(inn)
+afterAll(() => scene.dispose())
+
+const stateIn = (part: EndingPart, place = BEHIND_DESK) =>
+  gameWith({ ann: { place } }, { step: endingStartOf(part) + 5, guests: [] })
+const shownAt = (...at: Parameters<typeof stateIn>) => {
+  const state = stateIn(...at)
+  scene.show({ previous: state, current: state, alpha: 0 }, "ann")
+  return shownIn(scene.scene)
+}
+
+describe("the one who has reserved a room", () => {
+  it("is seen from when they come in until they are gone", () => {
+    expect(shownAt("headlights")).not.toContain(VISITOR)
+    for (const part of ["comesIn", "asks", "getsKids", "goesOut"] as const)
+      expect(shownAt(part)).toContain(VISITOR)
+    expect(shownAt("quiet")).not.toContain(VISITOR)
+  })
+
+  it("isn't seen from another room", () => {
+    expect(shownAt("asks", IN_HALLWAY)).not.toContain(VISITOR)
+  })
+
+  it("faces who is behind the desk, and talks while they say something", () => {
+    const who = { kind: "visitor", id: VISITOR } as const
+    const asks = stateIn("asks")
+    const { place } = visitorAt(inn, asks, CONFIG)!
+    const deed = deedOf(inn, asks, who, CONFIG)
+    expect(deed.pose).toBe("talk")
+    expect(deed.towards!.y).toBeLessThan(place.y)
+    expect(deedOf(inn, stateIn("comesIn"), who, CONFIG).pose).toBe("stand")
+  })
+})
