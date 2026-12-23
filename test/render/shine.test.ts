@@ -214,6 +214,6 @@ describe("the fire in a stove", () => {
     const { uLevel } = shine.fire.uniforms
     shine.burn(3, true)
     expect(uLevel.value).toBeGreaterThan(0)
-    expect(uLevel.value).toBeLessThan(fireAt(3) / 2)
+    expect(uLevel.value).toBeLessThan(fireAt(3) / 5)
   })
 })

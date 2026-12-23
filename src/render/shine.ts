@@ -56,7 +56,7 @@ export const fireAt = (seconds: number) =>
   0.04 * Math.sin(2 * Math.PI * 0.47 * seconds + 1)
 
 /** How bright a fire is that has burned down, of what it was. */
-const EMBERS = 0.3
+const EMBERS = 0.12
 
 const WORLD_VERTEX = /* glsl */ `
   varying vec2 vUv;
