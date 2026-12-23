@@ -847,7 +847,7 @@ describe.each([
       "The master bedroom's bin wasn't emptied.",
       "Room 3's bin wasn't emptied.",
     ],
-    "Go on",
+    "Continue",
   ],
   [
     "es",
@@ -882,7 +882,7 @@ describe.each([
       "Falta vaciar la papelera de la habitación principal.",
       "Falta vaciar la papelera de la habitación 3.",
     ],
-    "Seguir",
+    "Continuar",
   ],
 ] as const)(
   "the report in %s",

@@ -60,7 +60,7 @@ const mount = async (state: GameState, locale: Locale = "en") => {
 }
 const dialog = () => screen.getByRole("dialog")
 const shoes = () => screen.getByRole("button", { name: /^Running shoes/ })
-const leave = () => screen.getByRole("button", { name: "Good night" })
+const leave = () => screen.getByRole("button", { name: "Goodnight" })
 const key = (name: string) => () => fireEvent.keyDown(window, { key: name })
 
 describe("the shop over the game", () => {

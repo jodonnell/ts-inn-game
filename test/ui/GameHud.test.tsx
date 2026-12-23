@@ -1201,7 +1201,7 @@ describe("what is shown over the game", () => {
       // The four answers, and Q
       expect(screen.getAllByRole("button")).toHaveLength(5)
       expect(marked()).toEqual(["Room 5, if you can wait. 50."])
-      expect(screen.queryByRole("button", { name: "Go on" })).toBeNull()
+      expect(screen.queryByRole("button", { name: "Continue" })).toBeNull()
       expect(answers.classList.contains("note")).toBe(false)
       // Beside their head, on the side away from the guest, whose words are
       // over theirs, and no higher than those end. Over the head is for what the player says.

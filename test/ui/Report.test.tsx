@@ -50,7 +50,7 @@ const mount = async (state: GameState, locale: Locale = "en") => {
   return { show }
 }
 const dialog = () => screen.queryByRole("dialog")
-const button = () => screen.getByRole("button", { name: "Go on" })
+const button = () => screen.getByRole("button", { name: "Continue" })
 
 describe("the report over the game", () => {
   const ways: [string, () => unknown][] = [
