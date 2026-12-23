@@ -2,11 +2,11 @@ import { readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 import { readSave, writeSave } from "@/src/save/format"
-import { isRising, isUpset, wayToDesk } from "@/src/sim/beds"
+import { isRising, isUpset } from "@/src/sim/beds"
 import { stateOf } from "@/src/sim/check"
 import { cravingAt, NO_COFFEE } from "@/src/sim/coffee"
 import { CONFIG, type Config } from "@/src/sim/config"
-import { type Inputs, NO_INPUT } from "@/src/sim/input"
+import { NO_INPUT } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { bedtimeOf, tirednessAt } from "@/src/sim/meters"
 import { innWorld as world } from "@/src/sim/rooms"
@@ -153,6 +153,8 @@ describe("nobody goes for a coffee", () => {
     expectNone(wanting(6, { minutes: coffee.until }))
   })
   it("before players have had the time to fill it, on the first day", () => {
+    // All that there is to do as the game starts is done by then.
+    expect(coffee.firstFrom).toBe(10 * HOUR)
     const early = coffee.firstFrom - HOUR
     const first = wanting(0, { minutes: early })
     const goes = untilSo(first, planIs("getCoffee"), NEVER).at(-1)!
@@ -161,20 +163,8 @@ describe("nobody goes for a coffee", () => {
     const later = untilSo(next, planIs("getCoffee"), NEVER).at(-1)!
     expect(minutesOf(later)).toBeLessThan(DAY + coffee.firstFrom)
   })
-  // Mud on the floor keeps the report from coming.
-  const { mud } = createGame(world, { seed: 1, players: ["ann"] })
-  it("before the report on the first morning has come", () => {
-    expectNone({ ...wanting(), report: 0, mud })
-  })
-  it("but from the second day on, also if it never comes", () => {
-    const next = wanting(6, {
-      ...{ minutes: DAY + 10 * HOUR, change: { decided: 1 } },
-    })
-    const states = untilSo({ ...next, report: 0, mud }, hasCup, NEVER)
-    expect(states.at(-1)!.report).toBe(0)
-  })
   it("with a towel to come", () => {
-    const start = wanting(6, { change: { calledOn: 0 } })
+    const start = wanting(6, { change: { calledAt: 10 * HOUR } })
     const wants = { what: "towel", since: start.step } as const
     const guests = start.guests.map((guest) => ({ ...guest, wants }))
     expectNone({ ...start, guests })
@@ -184,101 +174,6 @@ describe("nobody goes for a coffee", () => {
     const states = expectNone(wanting(6, { change: { outing } }))
     const gone = states.find(planIs("goOut"))!
     expect(minutesOf(gone) - outing.at).toBeLessThan(5)
-  })
-})
-
-describe("the report on the first morning", () => {
-  const start: GameState = { ...wanting(6, { minutes: 8 * HOUR }), report: 0 }
-  const close = { ...NO_INPUT, choice: "playOn" }
-  const gone = { ...NO_INPUT, away: "forGood" } as const
-  /** Who has just taken up their phone reads on for as long. */
-  const soon = coffee.afterReport + CONFIG.byDay.read.to
-  /** From when it comes until somebody goes, or for some hours. */
-  const play = (inputsAt: (since: number) => Inputs) => {
-    const states = [untilSo(start, ({ report }) => report !== 0, NEVER).at(-1)!]
-    let came: number | undefined
-    while (!planIs("getCoffee")(states.at(-1)!)) {
-      const last = states.at(-1)!
-      if (
-        came === undefined &&
-        last.players.some(({ reads }) => reads !== undefined)
-      )
-        came = minutesOf(last)
-      const since = came === undefined ? -1 : minutesOf(last) - came
-      if (since > 5 * HOUR) break
-      states.push(tick(world, last, inputsAt(since), NEVER))
-    }
-    const closed = states.findLast(({ players }) =>
-      players.some(({ reads, away }) => reads !== undefined && !away),
-    )
-    return {
-      states,
-      ...{ came: came!, closed: closed && minutesOf(closed) },
-      goes: planIs("getCoffee")(states.at(-1)!)
-        ? minutesOf(states.at(-1)!)
-        : null,
-    }
-  }
-
-  it("gives players an hour once the last of them has closed it", () => {
-    const { closed, goes, states } = play((since) => ({
-      ...(since > 5 && { ann: close }),
-      ...(since > 40 && { bob: close }),
-    }))
-    expect(goes! - closed!).toBeGreaterThanOrEqual(coffee.afterReport - 1)
-    expect(goes).not.toBeNull()
-    expect(goes! - closed!).toBeLessThan(soon + 5)
-    for (const state of states) expect(stateOf(state, world)).toBe(state)
-  })
-  it("has nobody at their desk go down for nothing as it is closed", () => {
-    const desk = wayToDesk(world, ROOM)!.down
-    const busy = {
-      doing: "working",
-      place: desk,
-      busyUntil: 20 * HOUR,
-    } as const
-    const guests = start.guests.map((guest) => ({ ...guest, ...busy }))
-    const opens = untilSo(
-      { ...start, guests },
-      ({ players }) => players.some(({ reads }) => reads !== undefined),
-      NEVER,
-    ).at(-1)!
-    let state = opens
-    while (minutesOf(state) < minutesOf(opens) + coffee.afterReport - 2) {
-      state = tick(world, state, { ann: close, bob: close }, NEVER)
-      expect(guestIn(state)).toMatchObject({ plan: "stay", doing: "working" })
-    }
-    expect(state.players.some(({ reads }) => reads !== undefined)).toBe(false)
-  })
-  it("has nobody go for a coffee while somebody reads it", () => {
-    expect(play(() => ({ ann: close })).goes).toBeNull()
-  })
-  it("holds nobody back if it comes on a later day", () => {
-    const from = DAY + 10 * HOUR
-    const next = wanting(6, {
-      ...{ minutes: from, change: { decided: 1, busyUntil: from + 10 } },
-    })
-    let state: GameState = { ...next, report: 0 }
-    const inputs = { ann: close, bob: close }
-    while (!planIs("getCoffee")(state)) {
-      expect(minutesOf(state)).toBeLessThan(from + coffee.afterReport / 2)
-      state = tick(world, state, inputs, NEVER)
-    }
-    expect(state.report).toBeTypeOf("object")
-    expect(state.players.some(({ reads }) => reads !== undefined)).toBe(false)
-  })
-  it("isn't waited for if who has it open is gone", () => {
-    const { closed, goes } = play((since) => ({
-      // It stays open for them, for when they are back.
-      bob: { ...NO_INPUT, away: "briefly" },
-      ...(since > 5 && { ann: close }),
-    }))
-    expect(goes).not.toBeNull()
-    expect(goes! - closed!).toBeLessThan(soon + 5)
-    const alone = play(() => ({ ann: gone, bob: gone }))
-    expect(alone.goes! - alone.came).toBeGreaterThanOrEqual(
-      coffee.afterReport - 1,
-    )
   })
 })
 
@@ -449,7 +344,7 @@ describe("the machine", () => {
       const last = states.at(-1)!
       // Each has had one.
       for (const { craving } of last.guests) expect(craving!.level).toBe(0)
-      expect(minutesOf(last)).toBeLessThan(12 * HOUR)
+      expect(minutesOf(last)).toBeLessThan(coffee.firstFrom + 4 * HOUR)
     }
   })
 

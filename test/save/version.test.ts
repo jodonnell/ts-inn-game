@@ -9,10 +9,14 @@ import { interactionsOf } from "@/src/sim/interaction"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
-import { quietInn } from "../quietInn"
 import { at, DAY, fridayNight, stayingFriday, until } from "../sim/saturday"
 import { cupsIn, MACHINE, wanting } from "../sim/coffeeTime"
-import { morning as quietMorning, NEVER, untilSo } from "../sim/downstairs"
+import {
+  EAGER,
+  morning as quietMorning,
+  NEVER,
+  untilSo,
+} from "../sim/downstairs"
 import { partyNight, singerOf } from "../sim/party"
 import { towelsOf } from "../sim/towelsOf"
 import { playTogether } from "./stories"
@@ -65,11 +69,12 @@ const plansIn = (states: readonly GameState[]) => [
 const numbers = () => {
   const { unitsPerTile, stepsPerSecond, tapSteps, inspectSteps } = CONFIG
   const { playerHalfSize, mudEvery, mudWorkSteps, mudPatch } = CONFIG
-  const { longWaitSteps, reportSteps, closeSteps, answerSteps } = CONFIG
+  const { longWaitSteps, closeSteps, answerSteps } = CONFIG
   const { replySteps, personalities, running, backToSleepMinutes } = CONFIG
-  const { riseSteps, leak, phone, towel, mudPatches, hallMud, minds } = CONFIG
+  const { riseSteps, leak, phone, towel, toilet, mudPatches, hallMud, minds } =
+    CONFIG
   const { tiredness, traits, purposes, hangover, singing, coffee } = CONFIG
-  const { restless, arrivals } = CONFIG
+  const { restless, fire, arrivals } = CONFIG
   const patience = Object.entries(personalities).map(([id, each]) => [
     id,
     each.patience,
@@ -78,7 +83,7 @@ const numbers = () => {
     ...{ unitsPerTile, stepsPerSecond, tapSteps, inspectSteps, longWaitSteps },
     ...{ playerHalfSize, mudEvery, mudWorkSteps, mudPatch, mudPatches },
     hallMudAlong: hallMud.along,
-    ...{ reportSteps, closeSteps, answerSteps, replySteps },
+    ...{ closeSteps, answerSteps, replySteps },
     ...{ backToSleepMinutes, riseSteps },
     ...{ full: tiredness.full, craves: [coffee.full, coffee.rises] },
     wantsOut: [restless.full, restless.rises],
@@ -92,7 +97,10 @@ const numbers = () => {
     leakPromises: leak.promises,
     ...{ runningSteps: running.steps, puffSteps: running.puffSteps },
     ...{ phoneRings: phone.ringMinutes, phoneTries: phone.tries },
-    ...{ towelLateAfter: towel.lateAfter, towelsOut: towel.mostOut },
+    ...{ wishLateAfter: phone.lateAfter, towelsOut: towel.mostOut },
+    cupsOut: coffee.mostOut,
+    toiletWorkSteps: toilet.workSteps,
+    fireWorkSteps: fire.workSteps,
     mindsSteps: minds.steps,
     newGuests: {
       ...{ onDays: arrivals.onDays, comes: arrivals.comes },
@@ -121,14 +129,22 @@ const SHAPE = [
   "arrivals.due[]: number",
   "bins.room-1: number",
   "bins.room-5: number",
+  "cups.cup-1.by: string",
+  "cups.cup-1.kind: string",
+  "cups.cup-1.room: string",
+  "cups.cup-1.x: number",
+  "cups.cup-1.y: number",
+  "cups.used-games-2.room: string",
+  "cups.used-games-2.x: number",
+  "cups.used-games-2.y: number",
   "doors.hallway/lobby: boolean",
   "doors.hallway/room-1: boolean",
   "doors.hallway/room-2: boolean",
   "doors.hallway/room-3: boolean",
   "doors.hallway/room-4: boolean",
-  "doors.hallway/room-5: boolean",
   "doors.lobby/manager-room: boolean",
   "doors.lobby/street: boolean",
+  "fire.fed: number",
   "fixtures.bed-1.done: boolean",
   "fixtures.bed-1.work: number",
   "fixtures.bed-2.done: boolean",
@@ -144,7 +160,7 @@ const SHAPE = [
   "guests[][12].alarm: number",
   "guests[][12].answer: string",
   "guests[][12].busyUntil: number",
-  "guests[][12].calledOn: number",
+  "guests[][12].calledAt: number",
   "guests[][12].cameLater: boolean",
   "guests[][12].checkOutAt: number",
   "guests[][12].cup: number",
@@ -165,7 +181,7 @@ const SHAPE = [
   "guests[][12].heardSinging: boolean",
   "guests[][12].hungover: boolean",
   "guests[][12].lastOutburst: string",
-  "guests[][12].lateTowel: boolean",
+  "guests[][12].lateWish: boolean",
   "guests[][12].leaked: number",
   "guests[][12].leavesMess: boolean",
   "guests[][12].looked: number",
@@ -231,7 +247,6 @@ const SHAPE = [
   "keys.room-3.kind: string",
   "leaks.room-3.work: number",
   "leaks.room-3: string",
-  "litter.bottle-1.kind: string",
   "litter.bottle-1.room: string",
   "litter.bottle-1.x: number",
   "litter.bottle-1.y: number",
@@ -240,43 +255,33 @@ const SHAPE = [
   "litter.pillow-1.room: string",
   "litter.pillow-1.x: number",
   "litter.pillow-1.y: number",
-  "litter.room-1-bottle.kind: string",
-  "litter.room-1-bottle.room: string",
-  "litter.room-1-bottle.x: number",
-  "litter.room-1-bottle.y: number",
-  "litter.room-1-towels.kind: string",
   "litter.room-1-towels.room: string",
   "litter.room-1-towels.x: number",
   "litter.room-1-towels.y: number",
-  "litter.room-3-pillow.kind: string",
-  "litter.room-3-pillow.room: string",
-  "litter.room-3-pillow.x: number",
-  "litter.room-3-pillow.y: number",
-  "litter.room-3-towels.kind: string",
+  "litter.room-1-tray.room: string",
+  "litter.room-1-tray.x: number",
+  "litter.room-1-tray.y: number",
+  "litter.room-3-bottle.room: string",
+  "litter.room-3-bottle.x: number",
+  "litter.room-3-bottle.y: number",
   "litter.room-3-towels.room: string",
   "litter.room-3-towels.x: number",
   "litter.room-3-towels.y: number",
-  "litter.room-3-tray.kind: string",
   "litter.room-3-tray.room: string",
   "litter.room-3-tray.x: number",
   "litter.room-3-tray.y: number",
-  "litter.room-4-bottle.kind: string",
   "litter.room-4-bottle.room: string",
   "litter.room-4-bottle.x: number",
   "litter.room-4-bottle.y: number",
-  "litter.room-4-towels.kind: string",
   "litter.room-4-towels.room: string",
   "litter.room-4-towels.x: number",
   "litter.room-4-towels.y: number",
-  "litter.room-4-tray.kind: string",
   "litter.room-4-tray.room: string",
   "litter.room-4-tray.x: number",
   "litter.room-4-tray.y: number",
-  "litter.towels-1.kind: string",
   "litter.towels-1.room: string",
   "litter.towels-1.x: number",
   "litter.towels-1.y: number",
-  "litter.tray-1.kind: string",
   "litter.tray-1.room: string",
   "litter.tray-1.x: number",
   "litter.tray-1.y: number",
@@ -290,11 +295,14 @@ const SHAPE = [
   "payments[][1]: string",
   "payments[][2]: number",
   "payments[][3]: number",
-  "payments[][4]: number",
+  "payments[][4][]: string",
+  "payments[][5]: number",
   "phone.calls[].at: number",
   "phone.calls[].by: string",
   "phone.calls[].missed: number",
+  "phone.calls[].what: string",
   "phone.day: number",
+  "phone.last: string",
   "phone.random: number",
   "phone.rings.by: string",
   "phone.rings.since: number",
@@ -302,6 +310,7 @@ const SHAPE = [
   "playFrom: number",
   "players[].away: boolean",
   "players[].id: string",
+  "players[].inBed: number",
   "players[].lastKindWord: string",
   "players[].place.room: string",
   "players[].place.x: number",
@@ -316,13 +325,6 @@ const SHAPE = [
   "players[].talk.since: number",
   "players[].workIn: number",
   "random: number",
-  "report.binsLeft[]: string",
-  "report.stay.reasons[]: string",
-  "report.stay.stars: number",
-  "report.toPay: number",
-  "report.undone[]: string",
-  "report: null",
-  "report: number",
   "step: number",
   "towels.towel-1.by: string",
   "towels.towel-1.kind: string",
@@ -405,15 +407,18 @@ it("has a new version whenever older saves may not fit any more", () => {
   const late = until(
     innWorld,
     { ...known, towels: towelsOf(known.players[0].id) },
-    ({ guests }) => guests.some(({ lateTowel }) => lateTowel),
+    ({ guests }) => guests.some(({ lateWish }) => lateWish),
     { latest: 2 * DAY },
   ).at(-1)!
+  // Or a coffee
+  const carried = { kind: "carried", by: known.players[0].id } as const
+  const serving = { ...known, cups: { "cup-1": carried } }
   // Or they leave it on the floor by whoever asked for it.
   const asked = known.guests.find(({ wants }) => wants !== undefined)!
   const lying = { kind: "floor", x: asked.place.x, y: asked.place.y } as const
   const minded = until(
     innWorld,
-    { ...known, towels: { "towel-1": lying } },
+    { ...known, towels: { "towel-1": lying }, cups: { "cup-1": lying } },
     ({ guests }) => guests.some(({ sawLitter }) => sawLitter),
     { latest: 2 * DAY },
   )
@@ -507,22 +512,12 @@ it("has a new version whenever older saves may not fit any more", () => {
       }),
     },
   ).at(-1)!
-  // Two have made up a room as the report comes, but not emptied its bin.
-  const together = playTogether().history
-  const last = together.find(({ report }) => report === CONFIG.reportSteps - 1)!
-  const unemptied = tick(
-    quietInn,
-    {
-      ...last,
-      fixtures: Object.fromEntries(
-        Object.keys(last.fixtures).map((id) => [id, { done: true, work: 0 }]),
-      ),
-      litter: Object.fromEntries(
-        Object.keys(last.litter).map((id) => [id, { kind: "putAway" }]),
-      ),
-    },
-    {},
-  )
+  // One of them has gone to bed.
+  const [first] = playTogether().history
+  const inBed = {
+    ...first,
+    players: first.players.map((each) => ({ ...each, inBed: 0, reads: 0 })),
+  }
   // Few walk-ins leave mud in the hallway.
   const muddy = Array.from({ length: 100 }, (_, seed) =>
     createGame(innWorld, { seed, players: ["ann"] }),
@@ -574,6 +569,12 @@ it("has a new version whenever older saves may not fit any more", () => {
     }),
   )
   expect(coffees.map(cupsIn)).toContain(1)
+  // One has sat in the lobby for a while, and goes back up.
+  const rested = untilSo(
+    quietMorning(),
+    ({ guests: [{ plan }] }) => plan === "goUp",
+    EAGER,
+  ).slice(-2)
   const sung = [singer, hush(), hush(CONFIG.singing.again.after.from), woken]
   // And somebody new comes in from the street.
   const start = createGame(innWorld, { seed: 1, players: ["ann"] })
@@ -583,10 +584,19 @@ it("has a new version whenever older saves may not fit any more", () => {
     ({ guests }) => guests.some(({ plan }) => plan === "comeIn"),
   ).at(-1)!
   const states = [
-    ...[comesIn, atWork, ...coffees, ...sung],
+    ...[comesIn, atWork, ...coffees, ...rested, ...sung],
     ...[muddy, kind, angry, ...left, bothered, leaving, ...finds],
-    ...[ringing, called[0], known, late, ...minded, shouts.at(-1)!, told],
-    ...[askedToSkip(), ...together, unemptied],
+    ...[
+      ringing,
+      called[0],
+      known,
+      late,
+      serving,
+      ...minded,
+      shouts.at(-1)!,
+      told,
+    ],
+    ...[askedToSkip(), ...playTogether().history, inBed],
     ...[...morning, ...outing].filter((_, i) => i % 10 === 0),
     ...[morning.at(-1)!, outing.at(-1)!],
   ]
@@ -611,7 +621,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 52,
+    version: 54,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -628,6 +638,7 @@ it("has a new version whenever older saves may not fit any more", () => {
     coffee: { machine: MACHINE, beside: { x: 206399, y: 52800 } },
     lines: [
       "anybodyCouldWalkIn",
+      "asksForCoffee",
       "asksForPromised",
       "asksForTowel",
       "asksIfReady",
@@ -659,6 +670,8 @@ it("has a new version whenever older saves may not fit any more", () => {
       "getOut",
       "getOutAgain",
       "getOutNow",
+      "getsCoffee",
+      "getsCoffeeLate",
       "getsTowel",
       "getsTowelLate",
       "givesUp",
@@ -707,6 +720,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "saidShortly",
       "saysHello",
       "saysSorry",
+      "saysToiletBlocked",
       "settledIn",
       "settledInToday",
       "sings",
@@ -720,7 +734,9 @@ it("has a new version whenever older saves may not fit any more", () => {
       "stillThere",
       "stretchesLegs",
       "tellsOfLeak",
-      "thanksForTowel",
+      "thanksOnPhone",
+      "toiletWorks",
+      "toiletWorksLate",
       "triesToSleep",
       "turnedAway",
       "turnedAwayFull",
@@ -764,7 +780,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       longWaitSteps: 2400,
       singsAgainAfter: { from: 80, to: 160 },
       hallMudAlong: { from: 10, to: 90 },
-      ...{ mindsSteps: 40, towelsOut: 6 },
+      ...{ mindsSteps: 40, towelsOut: 6, cupsOut: 3 },
       newGuests: {
         ...{ onDays: [3], comes: { from: 13 * 60, to: 17 * 60 } },
         apart: 45,
@@ -776,15 +792,15 @@ it("has a new version whenever older saves may not fit any more", () => {
       mudWorkSteps: 40,
       patience: { easygoing: 45, ordinary: 30, hurried: 20 },
       playerHalfSize: 1600,
-      ...{ phoneRings: 10, phoneTries: 3 },
+      ...{ phoneRings: 45, phoneTries: 3 },
       puffSteps: 50,
       replySteps: 30,
       riseSteps: 28,
-      reportSteps: 30,
       runningSteps: 100,
       stepsPerSecond: 20,
       tapSteps: 5,
-      towelLateAfter: 120,
+      ...{ wishLateAfter: 120, toiletWorkSteps: 80 },
+      fireWorkSteps: 60,
       unitsPerTile: 3200,
     },
     plans: [

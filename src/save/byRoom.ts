@@ -45,17 +45,16 @@ const sizeOf = (world: World, id: string) => {
   return { width, height }
 }
 
-/** Each thing, with what lies on a floor as `place` has it. */
+/** Each thing, with what lies on a floor as `place` has it: a room says that it does. */
 const withThingsPlaced = (
-  litter: Readonly<Record<string, unknown>>,
-  place: (id: string, lying: Place) => unknown,
+  things: Readonly<Record<string, Whereabouts>>,
+  place: (id: string, lying: Place) => RoomPlace,
 ) =>
   Object.fromEntries(
-    Object.entries(litter).map(([id, at]) => {
-      const whereabouts = at as Whereabouts
-      if (whereabouts.kind !== "floor") return [id, at]
-      return [id, place(id, whereabouts)]
-    }),
+    Object.entries(things).map(([id, at]) => [
+      id,
+      at.kind === "floor" ? place(id, at) : at,
+    ]),
   )
 
 /** Bags or towels of a size, by the room each lies in. */
@@ -64,10 +63,9 @@ const looseByRoom = (
   loose: Readonly<Record<string, Loose>>,
   size: Readonly<{ width: number; height: number }>,
 ) =>
-  withThingsPlaced(loose, (_, lying) => ({
-    kind: "floor",
-    ...byRoom(world, lying, middleOf({ ...lying, ...size })),
-  }))
+  withThingsPlaced(loose, (_, lying) =>
+    byRoom(world, lying, middleOf({ ...lying, ...size })),
+  )
 
 /** Without what is where it belongs, as most things are: that keeps codes short. */
 const notPutAway = (litter: GameState["litter"]) =>
@@ -92,6 +90,9 @@ const USUAL_GUEST = {
   ...{ asked: false, moved: false, wrong: null, looked: 0 },
   ...{ wet: false, sinceMud: 0, waited: 0, unanswered: 0 },
 } satisfies Partial<Guest>
+
+/** What is so for the fire while nobody puts wood on it. */
+const NOT_BEGUN = { work: 0 }
 
 /** What is so for most mud. */
 const USUAL_MUD = { ...CONFIG.mudPatch, work: 0 } satisfies Partial<Mud>
@@ -152,6 +153,7 @@ const PAYMENT_ROW = Object.keys({
   room: 0,
   amount: 0,
   stars: 0,
+  reasons: 0,
   paidAt: 0,
 } satisfies Record<keyof Payment, 0>) as (keyof Payment)[]
 
@@ -300,6 +302,7 @@ const unusualKeys = (world: World, { keys, guests }: GameState) => {
   )
 }
 
+/** The bins of this inn, each with nothing in it. */
 const noBins = ({ rooms }: World): GameState["bins"] =>
   Object.fromEntries(
     Object.entries(rooms).flatMap(([room, { bin }]) =>
@@ -350,13 +353,14 @@ export const placedByRoom = (world: World, state: GameState) => ({
     Object.fromEntries(Object.keys(state.doors).map((id) => [id, false])),
   ),
   // So is what lies on a floor.
-  litter: withThingsPlaced(notPutAway(state.litter), (id, lying) => ({
-    kind: "floor",
-    ...byRoom(world, lying, middleOf({ ...lying, ...sizeOf(world, id) })),
-  })),
+  litter: withThingsPlaced(notPutAway(state.litter), (id, lying) =>
+    byRoom(world, lying, middleOf({ ...lying, ...sizeOf(world, id) })),
+  ),
+  fire: butUsual(state.fire, NOT_BEGUN),
   // Mostly there are none.
   bags: orNothing(looseByRoom(world, state.bags, CONFIG.bagSize)),
   towels: orNothing(looseByRoom(world, state.towels, CONFIG.towel.size)),
+  cups: orNothing(looseByRoom(world, state.cups, CONFIG.coffee.cupSize)),
 })
 
 /** Where something kept by its room is in this inn. */
@@ -466,9 +470,15 @@ export const placedInInn =
       )
     }
     const thingsInInn = (things: unknown) =>
-      withThingsPlaced(
-        (things ?? {}) as Readonly<Record<string, unknown>>,
-        (_, lying) => inInn(world, lying as unknown as RoomPlace),
+      Object.fromEntries(
+        Object.entries(
+          (things ?? {}) as Readonly<Record<string, Partial<RoomPlace>>>,
+        ).map(([id, at]) => [
+          id,
+          at.room === undefined
+            ? at
+            : { kind: "floor", ...inInn(world, at as RoomPlace) },
+        ]),
       )
     const withPlace = <T extends Placed>(each: T) => ({
       ...each,
@@ -499,7 +509,9 @@ export const placedInInn =
       }),
       // What a save doesn't have is put away.
       litter: { ...allPutAway(world), ...thingsInInn(state.litter) },
+      fire: { ...NOT_BEGUN, ...(state.fire as Partial<GameState["fire"]>) },
       bags: thingsInInn(state.bags),
       towels: thingsInInn(state.towels),
+      cups: thingsInInn(state.cups),
     }
   }

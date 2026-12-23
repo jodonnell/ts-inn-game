@@ -25,7 +25,6 @@ const gameOf = (world: World, places: Record<string, Place>): GameState => ({
   guests: [],
   mud: [],
   // With them gone, it would come soon, and nobody could walk or tap.
-  report: null,
 })
 
 const placesIn = (state: GameState) =>

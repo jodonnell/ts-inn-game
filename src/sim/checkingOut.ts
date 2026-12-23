@@ -6,7 +6,7 @@ import { keyCarriedBy } from "./keys"
 import { patienceOf } from "./personalities"
 import { shared } from "./shared"
 import type { GameState, Guest, KeyHolder } from "./state"
-import { isStayingOn, starsOf } from "./stays"
+import { isStayingOn, reasonsOf, starsOf } from "./stays"
 import { isTalkedTo } from "./talking"
 import type { World } from "./world"
 
@@ -57,6 +57,7 @@ export const payBill = <
       {
         ...{ guest: guestId, room, amount: billOf(guest, config) },
         ...{ stars: starsOf(guest, config), paidAt: now },
+        reasons: reasonsOf(guest, config),
       },
     ],
   }
@@ -73,7 +74,7 @@ const goDown = (guest: Guest, now: number): Guest => {
   const going = headOut(guest, "bringKey")
   if (going.plan !== "bringKey") return going
   const { wants, ...left } = going
-  return { ...left, unanswered: 0, ...(wants && { lateTowel: true }) }
+  return { ...left, unanswered: 0, ...(wants && { lateWish: true }) }
 }
 
 /**

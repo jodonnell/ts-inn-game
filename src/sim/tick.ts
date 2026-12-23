@@ -1,16 +1,17 @@
 import { stepArrivals } from "./arrivals"
 import { comeBack, goAway } from "./away"
+import { goToBed, isNight, onlyAway, stepInBed, wakeUp } from "./bedtime"
 import { CONFIG, type Config } from "./config"
 import { payBill, stepCheckOuts } from "./checkingOut"
 import { minutesAt, playStepAt } from "./clock"
-import { holdOff, stepCoffee } from "./coffee"
+import { stepCoffee } from "./coffee"
 import { stepDays } from "./days"
 import { pressDoor, type DoorTap } from "./doors"
 import { disturbGuests, stepGuests } from "./guests"
 import { inputOf, type Inputs, type PlayerInput } from "./input"
 import { interactionsOf } from "./interaction"
 import { startleGuests } from "./intruding"
-import { stepJobs } from "./jobs"
+import { stepFire, stepJobs } from "./jobs"
 import { tapKey, withoutKeyOf, type KeyTap } from "./keys"
 import { greet } from "./kindWords"
 import { stepLeaks } from "./leaks"
@@ -30,7 +31,7 @@ import { stepOutings } from "./outings"
 import { stepPassing } from "./passingBy"
 import { stepPhone, takeCall, type PhoneTap } from "./phone"
 import { stepPress } from "./press"
-import { stepReader, stepReport } from "./report"
+import { stepReader } from "./report"
 import { turnRestless } from "./restless"
 import { go, rest } from "./running"
 import { stepScene } from "./scene"
@@ -53,7 +54,10 @@ import {
   type Outcome,
   type TalkTap,
 } from "./talking"
-import { stepTowels, tapTowel, type TowelTap } from "./towels"
+import { tapCup, withCupsLeft, type CupTap } from "./cups"
+import { stepToilets } from "./toilets"
+import { tapTowel, type TowelTap } from "./towels"
+import { stepWishes } from "./wishes"
 import { stepSitting } from "./sitting"
 import { stepSleepers } from "./waking"
 import type { World } from "./world"
@@ -83,6 +87,7 @@ type Stepped = Readonly<{
     | TalkTap
     | LitterTap
     | TowelTap
+    | CupTap
     | DoorTap
     | PhoneTap
     | HushTap
@@ -110,6 +115,9 @@ const stepPlayer = (
   if (player.reads !== undefined) {
     return { player: stepReader(rest(player), input), worked: null, did: null }
   }
+  if (player.inBed !== undefined) {
+    return { player: stepInBed(state, player, input), worked: null, did: null }
+  }
   const walked = go(world, state.doors, player, input, config)
   if (walked.talk) {
     const talked = stepTalk(world, state, walked, walked.talk, input, config)
@@ -128,6 +136,9 @@ const stepPlayer = (
     const player = greet(state, pressed, tap, config)
     return { player, worked: null, did: null }
   }
+  if (tap?.kind === "goToBed") {
+    return { player: goToBed(state, pressed, config), worked: null, did: null }
+  }
   const acts = tap?.kind === "hush" ? saysHush(pressed, state.step) : pressed
   return { player: acts, worked, did: tap }
 }
@@ -141,10 +152,12 @@ type Shared = Pick<
   | "bins"
   | "bags"
   | "towels"
+  | "cups"
   | "doors"
   | "guests"
   | "phone"
   | "payments"
+  | "fixtures"
 >
 
 /**
@@ -158,7 +171,7 @@ const settle = (
   stepped: readonly Stepped[],
   config: Config,
 ): Shared => {
-  const { step, keys, litter, bins, bags, towels } = state
+  const { step, keys, litter, bins, bags, towels, cups, fixtures } = state
   const { doors, guests, phone, payments } = state
   return stepped.reduce<Shared>(
     (current, { player, did }) => {
@@ -212,6 +225,11 @@ const settle = (
         case "giveTowel":
         case "leaveTowel":
           return tapTowel(world, current, did, player.id, step, config)
+        case "pourCoffee":
+        case "returnCup":
+        case "giveCoffee":
+        case "leaveCoffee":
+          return tapCup(world, current, did, player.id, state, config)
         case "door":
           return { ...current, doors: pressDoor(world, current, did, config) }
         // They hang up their key, and put down what they carry.
@@ -227,21 +245,23 @@ const settle = (
     },
     {
       ...{ keys, litter, bins, bags, towels, doors, guests, phone, payments },
+      ...{ cups, fixtures },
       players: stepped.map(({ player }) => player),
     },
   )
 }
 
 /**
- * Runs one step of the game. It returns a new state, sharing what didn't
- * change, and never writes to anything it is given.
- *
- * Everyone chooses what to do from the state as the step began, so their order
+ * One step of play. Everyone chooses what to do from the state as the step began, so their order
  * doesn't matter for walking, doors or work. It matters only when several act
  * on the same shared thing: see `settle`.
  */
-export const tick: Tick = (world, state, inputs, config = CONFIG) => {
-  if (state.playFrom === null) return stepScene(state, inputs, config)
+const stepPlay = (
+  world: World,
+  state: GameState,
+  inputs: Inputs,
+  config: Config,
+): GameState => {
   const stepped = state.players.map((player) =>
     stepPlayer(
       world,
@@ -261,11 +281,25 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
   )
   const called = callOut(world, asked, now, config)
   const minutes = minutesAt(playStepAt({ ...state, step: now }), config)
-  // Before anybody can go for a coffee, as the report may just have been closed
-  const { report } = state
-  const closed = holdOff(state, { ...called, report }, minutes, config)
-  const settled = { ...called, guests: closed }
-  const jobs = stepJobs(world, state, worked, config)
+  const settled = {
+    ...called,
+    guests: stepToilets(
+      ...([
+        world,
+        { step: state.step, guests: called.guests },
+        worked,
+        config,
+      ] as const),
+    ),
+  }
+  const jobs = stepJobs(
+    ...([
+      world,
+      { ...state, fixtures: settled.fixtures },
+      worked,
+      config,
+    ] as const),
+  )
   // Before guests use doors, which wakes nobody
   const sleepers = stepSleepers(world, state, settled, config)
   const { step, playFrom } = state
@@ -273,7 +307,7 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
   const down = stepSitting(
     world,
     {
-      ...{ step, playFrom, players, phone, report },
+      ...{ step, playFrom, players, phone },
       ...{ leaks: state.leaks, ...sleepers },
     },
     config,
@@ -323,6 +357,13 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
     ...{ leaks: leaking.leaks, fixtures: left.fixtures, keys, payments },
     ...guests,
     ...{ arrivals, random },
+    cups: withCupsLeft(
+      world,
+      state.guests,
+      { ...settled, guests: out },
+      config,
+    ),
+    fire: stepFire(state, worked, minutes, config),
     step: state.step + 1,
     players: shared(state.players, settled.players),
   }
@@ -346,10 +387,23 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
   const all = { ...met, guests: stepPassing(world, state, met, config) }
   const phoned = stepPhone(world, state.phone, all, config)
   const calling = { ...all, ...phoned }
-  const wanting = { ...calling, guests: stepTowels(calling, config) }
+  const wanting = { ...calling, guests: stepWishes(calling, config) }
   const rested = { ...wanting, guests: turnMeters(wanting, config) }
   const about = turnRestless(state.guests, rested, config)
-  const told = stepReport(world, { ...rested, guests: about }, config)
-  // Also if it comes while nobody is there to close it
-  return { ...told, guests: holdOff(state, told, minutes, config) }
+  return wakeUp({ ...rested, guests: about }, config)
+}
+
+/**
+ * Runs one step of the game, or many of a night that everybody sleeps through. It
+ * returns a new state, sharing what didn't change, and never writes to anything it
+ * is given.
+ */
+export const tick: Tick = (world, state, inputs, config = CONFIG) => {
+  if (state.playFrom === null) return stepScene(state, inputs, config)
+  let next = stepPlay(world, state, inputs, config)
+  if (!isNight(state)) return next
+  for (let i = 1; i < config.bedtime.nightSteps && isNight(next); i += 1) {
+    next = stepPlay(world, next, onlyAway(inputs), config)
+  }
+  return next
 }

@@ -95,5 +95,11 @@ export const movedInto = (
         return [id, moved(at, middleOf({ ...at, ...CONFIG.towel.size }))]
       }),
     ),
+    cups: Object.fromEntries(
+      Object.entries(state.cups).map(([id, at]) => {
+        if (at.kind !== "floor") return [id, at]
+        return [id, moved(at, middleOf({ ...at, ...CONFIG.coffee.cupSize }))]
+      }),
+    ),
   }
 }

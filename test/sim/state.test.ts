@@ -46,6 +46,8 @@ describe("createGame", () => {
       // None has been taken out of a bin yet.
       bags: {},
       towels: {},
+      cups: {},
+      fire: { fed: CONFIG.startMinute, work: 0 },
       keys: {
         ...{ "room-3": "rack", "room-1": "rack", "room-5": "rack" },
         ...{ "room-2": "rack", "room-4": "rack" },
@@ -98,7 +100,6 @@ describe("createGame", () => {
       },
       phone: { random: seedRandom(~7), day: -1, calls: [] },
       payments: [],
-      report: 0,
     })
   })
 

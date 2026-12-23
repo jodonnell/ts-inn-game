@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from "react"
+import { Fragment, useEffect, useId, useRef, type ReactNode } from "react"
 import type { Controls } from "@/src/session/controls"
 import { CONFIG } from "@/src/sim/config"
 import type { ReportHud } from "./hud"
@@ -14,18 +14,21 @@ const Stars = ({ stars, words }: Readonly<{ stars: number; words: Words }>) => (
   </span>
 )
 
-type ReportProps = Readonly<{
-  report: ReportHud
-  words: Words
+type NoteProps = Readonly<{
+  title: string
+  /** What the button says that closes it. */
+  close: string
   controls: Controls
+  children: ReactNode
 }>
 
-/** How the morning went, in a window over the game. */
-export const Report = ({
-  report: { toPay, stay, undone, binsLeft },
-  words,
+/** A report in a window over the game: headings, and what there is to say of each. */
+const ReportNote = ({
+  title: says,
+  close,
   controls: { confirm },
-}: ReportProps) => {
+  children,
+}: NoteProps) => {
   const [title, about] = [useId(), useId()]
   const screen = useRef<HTMLDivElement>(null)
   useFocusBack()
@@ -49,38 +52,74 @@ export const Report = ({
         aria-labelledby={title}
         aria-describedby={about}
       >
-        <h2 id={title}>{words.report("title")}</h2>
-        <dl id={about}>
-          <dt>{words.report("toPay")}</dt>
-          <dd className="to-pay">{toPay}</dd>
-          <dt>{words.report("stay")}</dt>
-          {stay ? (
-            <>
-              <dd>
-                <Stars stars={stay.stars} words={words} />
-              </dd>
-              {stay.reasons.length === 0 && <dd>{words.report("ready")}</dd>}
-              {stay.reasons.map((reason) => (
-                <dd key={reason}>{words.reason(reason)}</dd>
-              ))}
-            </>
-          ) : (
-            <dd>{words.report("leftWithout")}</dd>
-          )}
-          {undone.length + binsLeft.length > 0 && (
-            <dt>{words.report("undone")}</dt>
-          )}
-          {undone.map((each) => (
-            <dd key={each.room}>{words.notMadeUp(each)}</dd>
-          ))}
-          {binsLeft.map((each) => (
-            <dd key={each.room}>{words.binLeft(each)}</dd>
-          ))}
-        </dl>
+        <h2 id={title}>{says}</h2>
+        <dl id={about}>{children}</dl>
         <button type="button" data-focus onClick={confirm}>
-          {words.choice("playOn", null)}
+          {close}
         </button>
       </div>
     </div>
+  )
+}
+
+/** The rooms that aren't made up, and the bins that aren't empty, if any. */
+const LeftUndone = ({
+  report: { undone, binsLeft },
+  words,
+}: Readonly<{
+  report: Pick<ReportHud, "undone" | "binsLeft">
+  words: Words
+}>) => (
+  <>
+    {undone.length + binsLeft.length > 0 && <dt>{words.report("undone")}</dt>}
+    {undone.map((each) => (
+      <dd key={each.room}>{words.notMadeUp(each)}</dd>
+    ))}
+    {binsLeft.map((each) => (
+      <dd key={each.room}>{words.binLeft(each)}</dd>
+    ))}
+  </>
+)
+
+type ReportProps = Readonly<{
+  report: ReportHud
+  words: Words
+  controls: Controls
+}>
+
+/** How the day went, for who goes to bed. */
+export const Report = ({ report, words, controls }: ReportProps) => {
+  const { taken, takenInAll, checkedOut } = report
+  return (
+    <ReportNote
+      title={words.report("title")}
+      close={words.choice("goodNight", null)}
+      controls={controls}
+    >
+      <dt>{words.report("taken")}</dt>
+      <dd className="taken">{taken}</dd>
+      {takenInAll > taken && (
+        <>
+          <dt>{words.report("takenInAll")}</dt>
+          <dd>{takenInAll}</dd>
+        </>
+      )}
+      <dt>{words.report("checkedOut")}</dt>
+      {checkedOut.length === 0 && <dd>{words.report("nobody")}</dd>}
+      {checkedOut.map((each, index) => (
+        <Fragment key={index}>
+          <dd className="paid">
+            <span>{words.paid(each)}</span>
+            <Stars stars={each.stars} words={words} />
+          </dd>
+          {each.reasons.map((reason) => (
+            <dd key={reason} className="reason">
+              {words.reason(reason)}
+            </dd>
+          ))}
+        </Fragment>
+      ))}
+      <LeftUndone report={report} words={words} />
+    </ReportNote>
   )
 }

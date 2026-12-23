@@ -234,7 +234,10 @@ describe("a guest who checks out at the desk", () => {
       const next = step(talking, { ann: pick(choice) })
       expect(next.keys[ROOM]).toEqual({ kind: "player", id: "ann" })
       expect(next.payments).toEqual([
-        { ...PAID, stars: CONFIG.stars.ready, paidAt: next.step },
+        {
+          ...{ ...PAID, stars: CONFIG.stars.ready, reasons: [] },
+          paidAt: next.step,
+        },
       ])
       expect(stateOf(next, world)).toBe(next)
     },
@@ -306,7 +309,9 @@ describe("a guest who checks out at the desk", () => {
       return guest ? [roomAt(world, guest.place)] : []
     })
     expect([...new Set(rooms)]).toEqual(["lobby", "street"])
-    expect(going.at(-1)!.doors).toEqual(atDesk.doors)
+    // Those they went by: others may be on their way elsewhere.
+    for (const { id } of world.rooms.lobby.doors)
+      expect(going.at(-1)!.doors[id], id).toBe(atDesk.doors[id])
     // Nobody can stop them on their way.
     const ann = { id: "ann", place: guestOf(going[5], LEAVER)!.place }
     const { tap } = interactionsOf(world, going[5], ann, CONFIG)
@@ -396,6 +401,7 @@ describe("a guest whom nobody serves as they check out", () => {
       {
         ...PAID,
         stars: CONFIG.stars.ready + CONFIG.stars.longWait,
+        reasons: ["longWait"],
         paidAt: left.step,
       },
     ])

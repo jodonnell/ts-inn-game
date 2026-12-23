@@ -65,43 +65,12 @@ export const cravingAt = (
   { coffee }: Config,
 ): number => (craving ? levelAt(craving, now, coffee.full) : 0)
 
-type Told = Pick<GameState, "report" | "players">
-
-/** Whether the report is still to come, or is open for somebody who is there. */
-const isReportDue = ({ report, players }: Told): boolean =>
-  typeof report === "number" ||
-  players.some(({ reads, away }) => reads !== undefined && !away)
-
-/**
- * The guests after a step, who on the first day want no coffee for a while once players
- * have read the report: that is when they have the time to fill the machine.
- */
-export const holdOff = (
-  before: Told,
-  after: Told & Pick<GameState, "guests">,
-  now: number,
-  config: Config,
-): GameState["guests"] => {
-  const { guests } = after
-  const isRead = isReportDue(before) && !isReportDue(after)
-  if (!isRead || dayOf(now, config) > 0) return guests
-  const { fetchFrom, afterReport } = config.coffee
-  return guests.map((guest) => {
-    const { craving } = guest
-    if (!craving) return guest
-    const most = Math.max(0, fetchFrom - craving.rises * afterReport)
-    const level = Math.min(most, cravingAt(guest, now, config))
-    return { ...guest, craving: { ...craving, level, at: Math.floor(now) } }
-  })
-}
-
 /**
  * Whether somebody would go for a coffee at this time: not late in the day, nor on the
  * first before players have had the time to fill the machine.
  */
 export const wantsCoffee = (
   world: World,
-  told: Told,
   guest: Guest,
   now: number,
   config: Config,
@@ -110,7 +79,7 @@ export const wantsCoffee = (
   const today = dayOf(now, config)
   return (
     world.coffee !== undefined &&
-    (today > 0 || (now >= firstFrom && !isReportDue(told))) &&
+    (today > 0 || now >= firstFrom) &&
     now - today * MINUTES_PER_DAY < until &&
     cravingAt(guest, now, config) >= fetchFrom
   )
@@ -122,7 +91,7 @@ export const wantsCoffee = (
  */
 export const isMachineFree = (
   world: World,
-  around: Told & Pick<GameState, "guests">,
+  around: Pick<GameState, "guests">,
   { id }: Guest,
   now: number,
   config: Config,
@@ -134,7 +103,7 @@ export const isMachineFree = (
         (other.plan === "stay" &&
           other.seat !== undefined &&
           !isUpset(other.doing) &&
-          wantsCoffee(world, around, other, now, config))),
+          wantsCoffee(world, other, now, config))),
   )
 
 /** How many minutes it takes to a seat from somewhere, with a stop at the machine. */
@@ -170,6 +139,15 @@ type Served = Readonly<{
   random: number
 }>
 
+/** The machine once a cup is taken from it. After the last it is to be filled. */
+export const withCupTaken = (
+  { used = 0 }: FixtureState,
+  { coffee }: Config,
+): FixtureState =>
+  used + 1 < coffee.cups
+    ? { done: true, work: 0, used: used + 1 }
+    : { done: false, work: 0 }
+
 /** Somebody at the machine who takes a cup from it, and fills it. */
 const takeCup = (
   world: World,
@@ -178,14 +156,13 @@ const takeCup = (
   now: number,
   config: Config,
 ): Served => {
-  const { cups, pours, lasts, oneInPraises } = config.coffee
+  const { pours, lasts, oneInPraises } = config.coffee
   const at = Math.floor(now)
   const drinks = numberIn(lasts, random)
   const praises = randomBelow(drinks.random, oneInPraises)
   const seat = seatWith(world, guest.seat)
   const pace = paceOf(guest, config)
   const walks = seat ? minutesToWalk(guest.place, seat.beside, config, pace) : 0
-  const used = (machine.used ?? 0) + 1
   const line = PRAISES[step % PRAISES.length]
   return {
     guest: {
@@ -196,8 +173,7 @@ const takeCup = (
       cup: at + pours + walks + drinks.value,
       ...(praises.value === 0 && { says: { line, since: step } }),
     },
-    machine:
-      used < cups ? { done: true, work: 0, used } : { done: false, work: 0 },
+    machine: withCupTaken(machine, config),
     random: praises.random,
   }
 }

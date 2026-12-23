@@ -11,7 +11,6 @@ import {
   type GameState,
   type Guest,
   type LeakState,
-  type Report,
 } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { buildWorld, middleOf } from "@/src/sim/world"
@@ -38,7 +37,7 @@ const MUD = {
 /** By somebody who has left since. */
 const payment = {
   ...{ guest: "someone", room: "room-3", amount: 50 },
-  ...{ stars: 4, paidAt: 80 },
+  ...{ stars: 4, paidAt: 80, reasons: ["leak", "longWait"] as const },
 }
 
 /** A state with something in every field. */
@@ -299,28 +298,16 @@ describe("stateOf", () => {
     },
   )
 
-  const REPORT: Report = {
-    ...{ toPay: 50, undone: ["room-1"], binsLeft: ["room-3"] },
-    stay: {
-      ...{ stars: 1 },
-      reasons: ["couldChoose", "both", "longWait", "disturbed", "ignored"],
-    },
-  }
-  const reported = {
-    ...{ ...game, report: REPORT },
-    players: [{ ...ann, reads: CONFIG.closeSteps }, bob],
+  /** Ann is in bed, with the report open. */
+  const reading = {
+    ...game,
+    players: [{ ...ann, inBed: 0, reads: CONFIG.closeSteps }, bob],
   }
 
-  it("takes the report, before it comes, as it is read, and where there is none", () => {
-    const none = { ...REPORT, stay: null, undone: [], binsLeft: [] }
-    for (const each of [
-      reported,
-      { ...reported, report: none },
-      { ...reported, report: { ...REPORT, toPay: 90 } },
-      { ...game, report: CONFIG.reportSteps - 1 },
-      { ...game, report: null },
-    ])
-      expect(read(copy(each))).toEqual(each)
+  it("takes somebody in bed, with the report open or closed", () => {
+    expect(read(copy(reading))).toEqual(reading)
+    const closed = { ...game, players: [{ ...ann, inBed: 0 }, bob] }
+    expect(read(copy(closed))).toEqual(closed)
   })
 
   it.each([undefined, null, 1, "state", [], [state], {}, () => state])(
@@ -331,8 +318,9 @@ describe("stateOf", () => {
   it.each(Object.keys(state))("needs %s", (field) => {
     expect(read({ ...state, [field]: undefined })).toBeNull()
     expect(read({ ...state, [field]: "x" })).toBeNull()
-    // No bag has been taken out of a bin yet, and no towel out of the closet.
-    if (field !== "bags" && field !== "towels")
+    // No bag has been taken out of a bin yet, and no towel out of the
+    // closet, nor a coffee poured.
+    if (!["bags", "towels", "cups"].includes(field))
       expect(read({ ...state, [field]: {} })).toBeNull()
   })
 
@@ -455,7 +443,7 @@ describe("stateOf", () => {
     ["a line said from before any step", withTalk({ since: -1 })],
     ["a line said from between two steps", withTalk({ since: 1.5 })],
     ["an answer nobody gives", withSaid({ choice: "constructor" })],
-    ["the report's button as an answer", withSaid({ choice: "playOn" })],
+    ["the report's button as an answer", withSaid({ choice: "goodNight" })],
     ["an answer said from a step to come", withSaid({ since: state.step + 1 })],
     [
       "an answer said too long ago to be there",
@@ -753,6 +741,8 @@ describe("stateOf", () => {
     ["a payment of less than nothing", withPaid({ amount: -50 })],
     ["a payment of more than there is", withPaid({ amount: 1_000_001 })],
     ["a payment with no stars", withPaid({ stars: 0 })],
+    ["a payment for a reason nobody has", withPaid({ reasons: ["smell"] })],
+    ["a payment for one reason twice", withPaid({ reasons: ["leak", "leak"] })],
     ["a payment made at a later step", withPaid({ paidAt: 91 })],
     [
       "a guest who has paid, and doesn't leave",
@@ -791,47 +781,23 @@ describe("stateOf", () => {
     expect(read(left)).toBe(left)
   })
 
-  const withReport = (change: object) => ({
-    report: { ...REPORT, ...change },
-  })
-  const withStay = (change: object) =>
-    withReport({ stay: { ...REPORT.stay, ...change } })
-  const withReader = (change: object) => ({
-    players: [{ ...ann, reads: 0, ...change }, bob],
-  })
   const talk = { guest: guest.id, line: "assigned" }
-  // Or it would be refused for that alone.
-  const nobodyReads = { players: [ann, bob] }
 
   it.each<[string, object]>([
-    [
-      "that should be there by now",
-      { ...nobodyReads, report: CONFIG.reportSteps },
-    ],
-    ["that is further off than ever", { ...nobodyReads, report: -1 }],
-    ["of less than nothing earned", withReport({ toPay: -1 })],
-    ["of no stars", withStay({ stars: 0 })],
-    ["of too many stars", withStay({ stars: 6 })],
-    ["of half a star", withStay({ stars: 2.5 })],
-    ["for a reason nobody has", withStay({ reasons: ["smell"] })],
-    ["for one reason twice", withStay({ reasons: ["bed", "bed"] })],
-    ["of a room nobody can have", withReport({ undone: ["hallway"] })],
-    ["of one room twice", withReport({ undone: ["room-1", "room-1"] })],
-    ["of the bin of no guest room", withReport({ binsLeft: ["hallway"] })],
-    ["of one bin twice", withReport({ binsLeft: ["room-3", "room-3"] })],
-    ["of a room and its bin", withReport({ binsLeft: ["room-1"] })],
-    ["with something else in it", withReport({ tip: 5 })],
-    ["that can't be closed for too long", withReader({ reads: 15 })],
-    ["that could be closed long ago", withReader({ reads: -1 })],
-    ["that is read before it comes", { report: 3 }],
-    ["that is read where there is none", { report: null }],
-    ["that is read in a conversation", withReader({ talk })],
+    ["that can't be closed for too long", { reads: 15 }],
+    ["that could be closed long ago", { reads: -1 }],
+    ["out of bed", { inBed: undefined }],
+    ["in a conversation", { talk }],
+    ["with a hand at work", { workIn: 0 }],
+    ["on a day that is still to come", { inBed: 1 }],
+    ["on no day", { inBed: "friday" }],
   ])("refuses a report %s", (_, change) => {
     const { plan, room, waited } = guest
     const guests = [{ ...game.guests[0], plan, room, waited }]
-    const right = { ...reported, guests }
+    const right = { ...reading, guests }
     expect(read(right)).toBe(right)
-    expect(read({ ...right, ...change })).toBeNull()
+    const players = [{ ...reading.players[0], ...change }, bob]
+    expect(read(copy({ ...right, players }))).toBeNull()
   })
 })
 
@@ -1039,10 +1005,10 @@ describe("the phone, in a state from outside", () => {
   const [caller, other] = start.guests.filter(({ wasHere }) => wasHere)
   const day = Math.floor(minutesAt(0, CONFIG) / MINUTES_PER_DAY)
   const calls = [
-    { at: 600, by: caller.id, missed: 1 },
-    { at: 700, by: other.id },
+    { at: 600, by: caller.id, what: "towel", missed: 1 },
+    { at: 700, by: other.id, what: "toilet" },
     { at: 800 },
-  ]
+  ] as const
   const rings = { by: caller.id, since: 5 }
   const line = { guest: caller.id, line: "asksForTowel", since: 5 } as const
   const [one, two] = start.players
@@ -1066,7 +1032,11 @@ describe("the phone, in a state from outside", () => {
   it("can ring, be answered, and have been asked for something", () => {
     for (const each of [
       ...[start, base, ringing, onPhone],
-      withCaller({ wants, calledOn: day }),
+      withCaller({ wants, calledAt: 0 }),
+      withCaller({
+        wants: { ...wants, what: "toilet", work: 1 },
+        calledAt: 0,
+      }),
     ])
       expect(isTaken(each)).toBe(true)
   })
@@ -1081,11 +1051,35 @@ describe("the phone, in a state from outside", () => {
     ["no numbers to draw", withPhone({ random: undefined })],
     ["calls of a day to come", withPhone({ day: day + 1 })],
     ["a call at no whole minute", withPhone({ calls: [{ at: 0.5 }] })],
-    ["a call by nobody here", withPhone({ calls: [{ at: 1, by: "x" }] })],
+    [
+      "a call by nobody here",
+      withPhone({ calls: [{ at: 1, by: "x", what: "towel" }] }),
+    ],
     ["a call missed by nobody", withPhone({ calls: [{ at: 1, missed: 1 }] })],
     [
       "a call missed as often as they try",
-      withPhone({ calls: [{ at: 1, by: caller.id, missed: tries }] }),
+      withPhone({ calls: [{ ...calls[0], missed: tries }] }),
+    ],
+    ["a call about nothing", withPhone({ calls: [{ at: 1, by: caller.id }] })],
+    ["a call about the moon", withPhone({ last: "moon" })],
+    [
+      "a coffee for who drinks none",
+      withCaller({
+        wants: { ...wants, what: "coffee" },
+        calledAt: 0,
+        craving: undefined,
+      }),
+    ],
+    [
+      "a towel worked on",
+      withCaller({ wants: { ...wants, work: 1 }, calledAt: 0 }),
+    ],
+    [
+      "a toilet that is done",
+      withCaller({
+        wants: { ...wants, what: "toilet", work: CONFIG.toilet.workSteps },
+        calledAt: 0,
+      }),
     ],
     ["two calls by one", withPhone({ calls: [calls[0], calls[0]] })],
     ["ringing for no call", withPhone({ calls: [calls[1]], rings })],
@@ -1116,7 +1110,10 @@ describe("the phone, in a state from outside", () => {
       "a wish of who leaves",
       withCaller({ wants, doing: undefined, plan: "leave" }),
     ],
-    ["a call on a day to come", withCaller({ calledOn: day + 1 })],
+    [
+      "a call that is yet to come",
+      withCaller({ calledAt: (day + 1) * MINUTES_PER_DAY }),
+    ],
   ])("doesn't have %s", (_, data) => expect(isTaken(data)).toBe(false))
 
   it("neither rings nor is to where there is none", () => {
@@ -1133,12 +1130,12 @@ describe("towels from the closet, in a state from outside", () => {
   const start = createGame(realInn, { seed: 1, players: ["ann", "bob"] })
   const [one, two] = start.players
   const { id } = start.guests.find(({ wasHere }) => wasHere)!
-  const late = stepsIn(CONFIG.towel.lateAfter, CONFIG)
+  const late = stepsIn(CONFIG.phone.lateAfter, CONFIG)
   const withThem = (change: Partial<Guest>): GameState => ({
     ...{ ...start, step: late + 20 },
     guests: start.guests.map((each) =>
       each.id === id
-        ? fitting({ ...each, doing: "reading", calledOn: 0, ...change })
+        ? fitting({ ...each, doing: "reading", calledAt: 0, ...change })
         : each,
     ),
   })
@@ -1154,10 +1151,10 @@ describe("towels from the closet, in a state from outside", () => {
       holding,
       { ...holding, players: [{ ...one, away: true }, two] },
       withThem({ wants: wishFrom(21) }),
-      withThem({ wants: wishFrom(20), lateTowel: true }),
+      withThem({ wants: wishFrom(20), lateWish: true }),
       // From an earlier day
-      withThem({ wants: wishFrom(21), lateTowel: true }),
-      withThem({ lateTowel: true }),
+      withThem({ wants: wishFrom(21), lateWish: true }),
+      withThem({ lateWish: true }),
       withThem({ madeUp: true, notMadeUp: true }),
     ])
       expect(isTaken(each)).toBe(true)
@@ -1187,11 +1184,11 @@ describe("towels from the closet, in a state from outside", () => {
     ["a wish that is late unknown", withThem({ wants: wishFrom(20) })],
     [
       "a wish of who never called",
-      withThem({ wants: wishFrom(21), calledOn: undefined }),
+      withThem({ wants: wishFrom(21), calledAt: undefined }),
     ],
     [
       "a late towel of who never called",
-      withThem({ lateTowel: true, calledOn: undefined }),
+      withThem({ lateWish: true, calledAt: undefined }),
     ],
     [
       "a wish of who goes down to check out",
@@ -1520,7 +1517,7 @@ describe("somebody who comes down to sit in the lobby", () => {
       "waits for a towel",
       sits,
       {
-        ...{ calledOn: 0, wants: { what: "towel", since: sits.step } },
+        ...{ calledAt: 0, wants: { what: "towel", since: sits.step } },
       },
     ],
   ])("is refused who %s", (_, state, change) => {

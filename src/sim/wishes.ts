@@ -1,0 +1,127 @@
+import { bedOf, beforeUpset, isAsleep, isInBed } from "./beds"
+import { stepsIn } from "./clock"
+import type { Config } from "./config"
+import type { LineId } from "./dialogue"
+import { isBothered } from "./phone"
+import { isInReach } from "./reach"
+import { shared } from "./shared"
+import type { GameState, Guest, Want, Wish } from "./state"
+import { bodyOf, isSaidBy } from "./talking"
+import { roomAt, type Place, type World } from "./world"
+
+/*
+ * What guests have asked for on the phone, from then until it is done: a towel or a
+ * coffee is brought to them (see towels.ts and cups.ts), and a blocked toilet is worked on (see
+ * toilets.ts). Either way they thank whoever did it, and mind if it took too long.
+ */
+
+/** What they say once it is done, in time or late. */
+const THANKS = {
+  towel: { inTime: "getsTowel", late: "getsTowelLate" },
+  toilet: { inTime: "toiletWorks", late: "toiletWorksLate" },
+  coffee: { inTime: "getsCoffee", late: "getsCoffeeLate" },
+} as const satisfies Record<Want, Record<"inTime" | "late", LineId>>
+const ALL_THANKS: readonly LineId[] = Object.values(THANKS).flatMap(
+  ({ inTime, late }) => [inTime, late],
+)
+
+/** Whether a guest is in the room they have, and could be handed something. */
+const isUpIn = (world: World, guest: Guest, room: string): boolean =>
+  roomAt(world, guest.place) === room && !isAsleep(guest)
+
+/**
+ * Who something can be brought to in a room: everyone there who wants it, also
+ * while they sleep or are out, those who could be handed it, and the bed it can be
+ * left at, if anyone wants it.
+ */
+export const wantingIn = (
+  world: World,
+  { guests }: Pick<GameState, "guests">,
+  room: string,
+  what: Want,
+) => {
+  const wanting = guests.filter(
+    (guest) => guest.room === room && guest.wants?.what === what,
+  )
+  return {
+    wanting,
+    up: wanting.filter((guest) => isUpIn(world, guest, room)),
+    bed: wanting.length > 0 ? bedOf(world, room) : undefined,
+  }
+}
+
+/**
+ * Who of the room one is in gets what they want from here: it is handed to them, or
+ * left at their bed. That is there also while they sleep or are out, so it can
+ * always be brought.
+ */
+export const bringTo = (
+  world: World,
+  state: Pick<GameState, "guests">,
+  place: Place,
+  what: Want,
+  config: Config,
+): Readonly<{ guest: string; bed?: string }> | null => {
+  const { wanting, up, bed } = wantingIn(
+    ...([world, state, roomAt(world, place), what] as const),
+  )
+  const isByBed = bed !== undefined && isInReach(place, bed, config)
+  const near = up.find(
+    (guest) =>
+      (isByBed && isInBed(guest)) ||
+      isInReach(place, bodyOf(guest, config), config),
+  )
+  if (near) return { guest: near.id }
+  return isByBed ? { guest: wanting[0].id, bed: bed.id } : null
+}
+
+/** Whether what a guest wants has taken too long by this step. */
+export const isLate = (
+  { since }: Wish,
+  step: number,
+  config: Config,
+): boolean => step >= since + stepsIn(config.phone.lateAfter, config)
+
+/**
+ * A guest who gets what they want in the step after this one. They thank whoever
+ * did it if they are there and at ease, but coolly if it is late. Who was angry at
+ * somebody who walked in is at ease again with it.
+ */
+export const withWishGranted = (
+  world: World,
+  { wants, ...guest }: Guest,
+  step: number,
+  config: Config,
+): Guest => {
+  const { room } = guest
+  const doing = beforeUpset(guest.doing)
+  const isThere = room !== null && isUpIn(world, guest, room)
+  if (!wants || !isThere || isBothered(doing)) return guest
+  const line =
+    THANKS[wants.what][isLate(wants, step, config) ? "late" : "inTime"]
+  return {
+    ...guest,
+    ...(doing && { doing }),
+    says: { line, since: step + 1 },
+  }
+}
+
+/**
+ * The guests by this step: those for whom what they want is late by now, and those
+ * whose thanks are said.
+ */
+export const stepWishes = (
+  { step, guests }: Pick<GameState, "step" | "guests">,
+  config: Config,
+): GameState["guests"] =>
+  shared(
+    guests,
+    guests.map((guest): Guest => {
+      const { says, ...silent } = guest
+      const { wants, lateWish } = guest
+      if (wants && !lateWish && isLate(wants, step, config))
+        return { ...guest, lateWish: true }
+      const isThanks = says !== undefined && ALL_THANKS.includes(says.line)
+      return isThanks && isSaidBy(says, step, config) ? silent : guest
+    }),
+  )

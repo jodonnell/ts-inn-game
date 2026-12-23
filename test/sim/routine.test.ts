@@ -215,7 +215,7 @@ describe("a day in the inn", () => {
   const dayOf = (seed: number) => {
     const game = createGame(world, { seed, players: ["ann", "bob"] })
     const start = {
-      ...{ ...game, mud: [], report: null },
+      ...{ ...game, mud: [] },
       leaks: Object.fromEntries(
         Object.keys(game.leaks).map((room) => [room, "fixed" as const]),
       ),
@@ -258,10 +258,10 @@ describe("a day in the inn", () => {
     expect(evenings.filter((isSo) => isSo).length).toBeGreaterThan(2)
   })
 
-  it("brings nobody down before the times that it did on the first morning", () => {
+  it("brings nobody down before 7 AM on the first morning", () => {
     for (const states of days)
       for (const state of states)
-        if (minutesOf(state) < coffee.firstFrom)
+        if (minutesOf(state) < 7 * HOUR)
           expect(state.guests.some(isDownstairs)).toBe(false)
   })
 })

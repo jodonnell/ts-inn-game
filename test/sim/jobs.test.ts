@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
+import { workOn } from "@/src/sim/jobs"
 import { NO_INPUT, type Inputs, type PlayerInput } from "@/src/sim/input"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState, type Mud } from "@/src/sim/state"
@@ -85,8 +86,6 @@ const gameOf = (
   ...createGame(inWorld, { seed: 1, players: [] }),
   players: Object.entries(places).map(([id, place]) => ({ id, place })),
   guests: [],
-  // With them gone, it would come soon, and nobody could walk or tap.
-  report: null,
   mud,
 })
 
@@ -115,6 +114,13 @@ const workIn = ({ fixtures, mud }: GameState) =>
     }),
     ...mud.map(({ id, work }) => [id, work]),
   ])
+
+it("tells how much work a patch of mud has had, for its bar", () => {
+  const patch = { ...dirt, work: 7 }
+  const state = gameOf(world, {}, [patch])
+  expect(workOn(state, patch.id)).toBe(7)
+  expect(workOn({ ...state, mud: [] }, patch.id)).toBe(0)
+})
 
 describe("holding E at a job", () => {
   it("does a step of work from the step E goes down, until it's done", () => {

@@ -57,13 +57,6 @@ function* moveToRoom3(me: Person): Script {
   yield* me.cleanAllMud()
 }
 
-/** Their report comes, and they read and close it. */
-const closeReport = (me: Person) =>
-  me.waitUntil("the report is closed", ({ report, players }) => {
-    const isOpen = players.some(({ reads }) => reads !== undefined)
-    return typeof report !== "number" && !isOpen
-  })
-
 export const playAlone = (world?: World) => {
   const alone = new Story(["ann"], world)
   alone.play({
@@ -72,7 +65,6 @@ export const playAlone = (world?: World) => {
       yield* moveToRoom3(me)
       yield* me.goThroughDoorTo("room-1")
       yield* me.makeUpRoom()
-      yield* closeReport(me)
     },
   })
   return alone
@@ -93,7 +85,6 @@ export const playTogether = (world?: World) => {
         return keys["room-3"] === "rack"
       })
       yield* moveToRoom3(me)
-      yield* closeReport(me)
     },
     *bob(me) {
       // The guest asks him first, as he passes on his way.

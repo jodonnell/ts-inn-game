@@ -3,7 +3,7 @@ import { dayOf, MINUTES_PER_DAY, minutesAt, playStepAt, stepsIn } from "./clock"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import {
-  isBringing,
+  isExpected,
   isInSuite,
   stillThereAfter,
   toldToGetOut,
@@ -201,7 +201,7 @@ const getUp = (
 export const stepSleepers = (
   world: World,
   before: GameState,
-  after: Around & Pick<GameState, "guests" | "towels">,
+  after: Around & Pick<GameState, "guests" | "towels" | "cups">,
   config: Config,
 ): Pick<GameState, "guests" | "random"> => {
   const now = before.step + 1
@@ -228,7 +228,7 @@ export const stepSleepers = (
         (player) =>
           !player.away &&
           isInSuite(world, room, player.place) &&
-          !(doing.then && isBringing(after, player, guest)),
+          !(doing.then && isExpected(after, player, guest)),
       )
       return calmDown(guest, doing, isSomebodyThere, now, resting, config)
     }

@@ -77,7 +77,10 @@ const isTaken = (
 /** A room that a guest could have instead of theirs, at once, if there is one. */
 export const otherRoomFor = (
   world: World,
-  state: Pick<GameState, "guests" | "fixtures" | "litter" | "bags" | "towels">,
+  state: Pick<
+    GameState,
+    "guests" | "fixtures" | "litter" | "bags" | "towels" | "cups"
+  >,
 ): string | null =>
   Object.keys(world.guestRooms).find(
     (room) =>
@@ -90,7 +93,10 @@ export const otherRoomFor = (
  */
 export const roomToOffer = (
   world: World,
-  state: Pick<GameState, "guests" | "fixtures" | "litter" | "bags" | "towels">,
+  state: Pick<
+    GameState,
+    "guests" | "fixtures" | "litter" | "bags" | "towels" | "cups"
+  >,
 ): string | null => {
   if (!isTaken(state.guests, ROOM_5)) return null
   const free = Object.keys(world.guestRooms).filter(

@@ -13,7 +13,7 @@ import { doorTapOf, passageTowards } from "./doors"
 import { wrongIn } from "./faults"
 import {
   isAtEase,
-  isBringing,
+  isExpected,
   isComingIn,
   type Around as Met,
 } from "./intruding"
@@ -39,6 +39,7 @@ type Around = Pick<
   | "litter"
   | "bags"
   | "towels"
+  | "cups"
   | "doors"
   | "guests"
   | "mud"
@@ -459,7 +460,7 @@ export const disturbGuests = (
       const isWalkedInOn = players.some(
         (player) =>
           isComingIn(world, before, player, room) &&
-          !isBringing(after, player, guest),
+          !isExpected(after, player, guest),
       )
       return isWalkedInOn && !isAtEase(after, guest, config)
         ? {

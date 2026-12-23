@@ -41,7 +41,7 @@ const quiet = (
 ): GameState =>
   at(
     {
-      ...{ ...game, mud: [], report: null, guests },
+      ...{ ...game, mud: [], guests },
       litter: Object.fromEntries(
         Object.keys(game.litter).map((id) => [id, { kind: "putAway" }]),
       ),

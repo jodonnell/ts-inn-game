@@ -63,7 +63,7 @@ const settingOff = (
   }
   const quiet = {
     ...at(game, 9 * HOUR),
-    ...{ guests: [guest], mud: [], report: null },
+    ...{ guests: [guest], mud: [] },
     leaks: { ...game.leaks, [ROOM]: "fixed" as const },
     keys: Object.fromEntries(
       Object.keys(game.keys).map((room) => [

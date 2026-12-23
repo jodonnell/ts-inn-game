@@ -34,6 +34,7 @@ import { seatWith } from "./seats"
 import { isAtFrontDesk, OFFERS } from "./talking"
 import type {
   Arrivals,
+  Fire,
   Call,
   Doing,
   Errand,
@@ -48,11 +49,11 @@ import type {
   Payment,
   Phone,
   Player,
-  Report,
   Rising,
   Shift,
   Tipsy,
   Upset,
+  Want,
   Whereabouts,
   Wish,
   Wrong,
@@ -63,9 +64,10 @@ import {
   isOnOuting,
   isStayingOn,
   type Reason,
-  type Stay,
 } from "./stays"
-import { isLate, towelIdsOf } from "./towels"
+import { cupIdsOf, usedCupIdOf } from "./cups"
+import { towelIdsOf } from "./towels"
+import { isLate } from "./wishes"
 import {
   findRoom,
   middleOf,
@@ -209,12 +211,14 @@ const isReason = keyOf<Reason>({
     doorLeftOpen: 0,
     leak: 0,
     leakFixedAtOnce: 0,
-    lateTowel: 0,
+    lateWish: 0,
     madeUp: 0,
     notMadeUp: 0,
     noCoffee: 0,
   },
 })
+
+const isWant = keyOf<Want>({ towel: 0, toilet: 0, coffee: 0 })
 
 const isIn = ({ from, to }: TimeRange, number: number) =>
   number >= from && number < to
@@ -246,10 +250,10 @@ const isLikely = (guest: Guest) => {
   if (guest.wantedQuiet && !disturbed && !woken && !heardSinging) return false
   if (guest.tipsy && !(guest.hungover && plan === "comeBack")) return false
   if (heardSinging && room === null) return false
-  const hasAsked = guest.wants !== undefined || guest.lateTowel === true
+  const hasAsked = guest.wants !== undefined || guest.lateWish === true
   if (!isWorkLikely(guest) || !isCoffeeLikely(guest)) return false
   if ((guest.madeUp || guest.notMadeUp) && room === null) return false
-  if (hasAsked && (room === null || guest.calledOn === undefined)) return false
+  if (hasAsked && (room === null || guest.calledAt === undefined)) return false
   if (wasHere && guest.cameLater) return false
   if (plan === "comeIn")
     return (
@@ -311,6 +315,7 @@ const isWorkLikely = (guest: Guest) => {
 const isCoffeeLikely = (guest: Guest) => {
   const { craving, cup, noCoffee, plan, room } = guest
   const fetches = isFetchingCoffee(guest)
+  if (guest.wants?.what === "coffee" && craving === undefined) return false
   if (cup === undefined && !noCoffee && !fetches) return true
   if (craving === undefined || room === null) return false
   return (
@@ -398,6 +403,7 @@ export const stateOf = (
     ),
     lastKindWord: maybe(keyOf(KIND_WORDS)),
     reads: maybe(whole(0, config.closeSteps)),
+    inBed: maybe(whole(0, MOST_DAYS)),
     skips: maybe(isTrue),
     away: maybe(isTrue),
   })
@@ -497,16 +503,20 @@ export const stateOf = (
       }),
     ),
     wants: maybe(
-      recordOf<Wish>({
-        what: keyOf({ towel: 0 }),
-        since: whole(0, MOST_STEPS),
-      }),
+      where(
+        recordOf<Wish>({
+          what: isWant,
+          since: whole(0, MOST_STEPS),
+          work: maybe(whole(1, config.toilet.workSteps - 1)),
+        }),
+        ({ what, work }) => work === undefined || what === "toilet",
+      ),
     ),
-    lateTowel: maybe(isTrue),
+    lateWish: maybe(isTrue),
     madeUp: maybe(isTrue),
     notMadeUp: maybe(isTrue),
     leavesMess: maybe(isTrue),
-    calledOn: maybe(whole(0, MOST_DAYS)),
+    calledAt: maybe(whole(0, MOST_DAYS * MINUTES_PER_DAY)),
     woken: maybe(whole(1, MOST_STEPS)),
     wasHere: maybe(isTrue),
     cameLater: maybe(isTrue),
@@ -667,7 +677,7 @@ export const stateOf = (
     return (data): data is Whereabouts =>
       isLying(data) || isCarried(data) || isPutAway(data)
   }
-  /** Bags or towels of this size by their ids, which no thing of the inn has. */
+  /** Bags, towels or cups of this size by their ids, which no thing of the inn has. */
   const isLoose = (size: Size): Is<Readonly<Record<string, Loose>>> => {
     const isLying = isLyingOf(size)
     return (data): data is Readonly<Record<string, Loose>> =>
@@ -707,36 +717,25 @@ export const stateOf = (
     recordOf<Call>({
       at: whole(0, MOST_DAYS * MINUTES_PER_DAY),
       by: maybe(isId),
+      what: maybe(isWant),
       missed: maybe(whole(1, config.phone.tries - 1)),
     }),
-    ({ by, missed }) => by !== undefined || missed === undefined,
+    ({ by, what, missed }) =>
+      by === undefined
+        ? what === undefined && missed === undefined
+        : what !== undefined,
   )
   const isPhone = where(
     recordOf<Phone>({
       random: whole(0, 2 ** 32 - 1),
       day: whole(-1, MOST_DAYS),
       calls: listOf(isCall),
+      last: maybe(isWant),
       rings: maybe(recordOf({ by: isId, since: whole(0, MOST_STEPS) })),
     }),
     ({ calls }) => world.phone !== undefined || calls.length === 0,
   )
 
-  const isReport = where(
-    recordOf<Report>({
-      toPay: whole(0, MOST_MONEY),
-      stay: orNull(
-        recordOf<Stay>({
-          stars: whole(config.stars.least, config.stars.most),
-          reasons: setOf(isReason),
-        }),
-      ),
-      undone: setOf(isGuestRoom),
-      binsLeft: setOf(isGuestRoom),
-    }),
-    // A room is told of once.
-    ({ undone, binsLeft }) => !binsLeft.some((room) => undone.includes(room)),
-  )
-  const isUntil = whole(0, config.reportSteps - 1)
   /** Each comes at a time at which one does, one after another, and no more than ever do. */
   const isArrivals = ({ came, due }: Arrivals) => {
     const { onDays, comes, apart } = config.arrivals
@@ -784,6 +783,11 @@ export const stateOf = (
     ),
     bags: isLoose(config.bagSize),
     towels: isLoose(config.towel.size),
+    cups: isLoose(config.coffee.cupSize),
+    fire: recordOf<Fire>({
+      fed: whole(0, MOST_DAYS * MINUTES_PER_DAY),
+      work: whole(0, config.fire.workSteps - 1),
+    }),
     keys: recordOf(
       Object.fromEntries(
         Object.keys(world.guestRooms).map((room) => [room, isHolder]),
@@ -812,15 +816,19 @@ export const stateOf = (
         room: isGuestRoom,
         amount: whole(0, MOST_MONEY),
         stars: whole(config.stars.least, config.stars.most),
+        reasons: setOf(isReason),
         paidAt: whole(0, MOST_STEPS),
       }),
     ),
-    report: (data) => data === null || isUntil(data) || isReport(data),
   })
   if (!isState(data)) return null
 
   const { step, playFrom, players, keys, mud, guests, litter: things } = data
-  const { bags, towels } = data
+  const { bags, towels, cups } = data
+  const cupIds = [
+    ...cupIdsOf(config),
+    ...world.seats.map(({ id }) => usedCupIdOf(id)),
+  ]
   const binRooms = Object.keys(world.rooms).filter(
     (room) => world.rooms[room].bin,
   )
@@ -833,7 +841,7 @@ export const stateOf = (
         id.startsWith(before) && /^(0|[1-9]\d*)$/.test(at) && Number(at) < step
       )
     })
-  const { payments, report, leaks, arrivals } = data
+  const { payments, leaks, arrivals } = data
   /** Who came in during play is one of as many as have, by their number. */
   const newIds = new Set(
     Array.from({ length: arrivals.came }, (_, i) => newGuestId(i + 1)),
@@ -856,10 +864,9 @@ export const stateOf = (
     ...(rings ? [rings.by] : []),
     ...players.filter(isOnPhone).flatMap(({ talk }) => talk?.guest ?? []),
   ]
-  const hasReport = isReport(report)
   const ids = { player: idsOf(players), guest: idsOf(guests) }
   const talkedTo = players.flatMap(({ talk }) => talk?.guest ?? [])
-  const carriers = [things, bags, towels]
+  const carriers = [things, bags, towels, cups]
     .flatMap((all) => Object.values<Whereabouts>(all))
     .flatMap((at) => (at.kind === "carried" ? [at.by] : []))
   const payers = new Set(payments.map(({ guest }) => guest))
@@ -867,6 +874,7 @@ export const stateOf = (
   const isRight =
     (playFrom === null || playFrom <= step) &&
     players.length > 0 &&
+    data.fire.fed <= now &&
     ids.player.size === players.length &&
     ids.guest.size === guests.length &&
     idsOf([...jobs, ...mud]).size === jobs.length + mud.length &&
@@ -912,13 +920,13 @@ export const stateOf = (
           (doorLeft === "noticed" || doorLeft <= step)),
     ) &&
     guests.every(
-      ({ wants, calledOn = 0 }) =>
-        (wants === undefined || wants.since <= step) && calledOn <= today,
+      ({ wants, calledAt = 0 }) =>
+        (wants === undefined || wants.since <= step) && calledAt <= now,
     ) &&
     // It has cost them by the step on which it is late.
     guests.every(
-      ({ wants, lateTowel }) =>
-        !wants || lateTowel === true || !isLate(wants, step, config),
+      ({ wants, lateWish }) =>
+        !wants || lateWish === true || !isLate(wants, step, config),
     ) &&
     day <= today &&
     callers.every((id) => ids.guest.has(id)) &&
@@ -950,6 +958,7 @@ export const stateOf = (
     new Set(talkedTo).size === talkedTo.length &&
     Object.keys(bags).every(isBagIdOf) &&
     Object.keys(towels).every((id) => towelIdsOf(config).includes(id)) &&
+    Object.keys(cups).every((id) => cupIds.includes(id)) &&
     // Each carries one thing at a time.
     carriers.every((id) => ids.player.has(id)) &&
     new Set(carriers).size === carriers.length &&
@@ -968,10 +977,15 @@ export const stateOf = (
             id === talk.guest && leaked !== undefined && !promised,
         ),
     ) &&
-    // Who reads the report has one, and talks to nobody meanwhile.
+    // The report is for who goes to bed.
     players.every(
-      ({ talk, reads }) =>
-        reads === undefined || (talk === undefined && hasReport),
+      ({ reads, inBed }) => reads === undefined || inBed !== undefined,
+    ) &&
+    // Who is in bed does nothing else, and went there on a day that has come.
+    players.every(
+      ({ inBed, talk, workIn }) =>
+        inBed === undefined ||
+        (inBed <= today && talk === undefined && workIn === undefined),
     ) &&
     // Each pays once.
     payers.size === payments.length &&

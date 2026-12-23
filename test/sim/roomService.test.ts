@@ -1,0 +1,210 @@
+import { describe, expect, it } from "vitest"
+import { readSave, writeSave } from "@/src/save/format"
+import { swapPlayers } from "@/src/save/swap"
+import { bedOf, wayToBed } from "@/src/sim/beds"
+import { cravingAt } from "@/src/sim/coffee"
+import { CONFIG } from "@/src/sim/config"
+import { NO_INPUT, type Inputs, type PlayerInput } from "@/src/sim/input"
+import { interactionsOf } from "@/src/sim/interaction"
+import { innWorld as world } from "@/src/sim/rooms"
+import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import { whereItGoes } from "@/src/sim/whereTo"
+import type { Place } from "@/src/sim/world"
+import { cupsIn, dyingForOne, withCups } from "./coffeeTime"
+import { frozenTick } from "./frozen"
+import { at, DAY, HOUR, minutesOf, until } from "./saturday"
+import { asleepSince, awakeSince, onlyResting, outOfBed } from "./tired"
+import { towelsOf } from "./towelsOf"
+
+const ROOM = "room-3"
+const CALLER = "sleeper-room-3-1"
+const NOW = 9 * HOUR
+const { beside: BY_MACHINE } = world.coffee!
+const { hallwayEntrance, interiorEntrance } = world.guestRooms[ROOM]
+const PRESS: PlayerInput = {
+  ...NO_INPUT,
+  interactPressed: true,
+  interactHeld: true,
+}
+
+const guestOf = ({ guests }: GameState) =>
+  guests.find(({ id }) => id === CALLER)!
+const step = (state: GameState, inputs: Inputs = {}) =>
+  frozenTick(world, state, inputs)
+const tapOf = (state: GameState, id = "ann") =>
+  interactionsOf(
+    world,
+    state,
+    state.players.find((player) => player.id === id)!,
+    CONFIG,
+  ).tap
+const cupOf = (by: string): GameState["cups"] => ({
+  "cup-1": { kind: "carried", by },
+})
+
+/** Everybody reads in bed, and one has just asked for a coffee, or whatever is changed. */
+const inn = (
+  places: Readonly<Record<string, Place>>,
+  change: Partial<Guest> = {},
+): GameState => {
+  const game = createGame(world, { seed: 1, players: ["ann"] })
+  const state = at(
+    {
+      ...{ ...game, mud: [], leaks: { [ROOM]: "fixed" } },
+      phone: { ...game.phone, day: 0 },
+      guests: game.guests
+        .filter(({ wasHere }) => wasHere)
+        .map((guest) => ({
+          ...{ ...outOfBed(onlyResting(guest)), doing: "reading" },
+          busyUntil: DAY,
+          ...awakeSince(8 * HOUR),
+        })),
+      players: Object.entries(places).map(([id, place]) => ({ id, place })),
+    },
+    NOW,
+  )
+  const wants = { what: "coffee", since: state.step } as const
+  const asked = { wants, calledAt: 0, ...dyingForOne(NOW), ...change }
+  return withCups(
+    {
+      ...state,
+      guests: state.guests.map((each) =>
+        each.id === CALLER ? { ...each, ...asked } : each,
+      ),
+    },
+    CONFIG.coffee.cups,
+  )
+}
+const withoutWish = (state: GameState): GameState => ({
+  ...state,
+  guests: state.guests.map(({ wants: _, calledAt: __, ...guest }) => {
+    void [_, __]
+    return guest
+  }),
+})
+const { doors: SHUT } = inn({ ann: BY_MACHINE })
+const BY_BED = wayToBed(world, SHUT, ROOM, interiorEntrance, CONFIG)!.beside
+
+describe("the coffee machine, for who brings a cup up", () => {
+  it("gives a cup with E while somebody has asked for one", () => {
+    const start = inn({ ann: BY_MACHINE })
+    expect(tapOf(start)).toEqual({ kind: "pourCoffee" })
+    const taken = step(start, { ann: PRESS })
+    expect(taken.cups).toEqual(cupOf("ann"))
+    expect(cupsIn(taken)).toBe(CONFIG.coffee.cups - 1)
+    expect(tapOf(withoutWish(start))).toBeNull()
+  })
+
+  it("gives none once it is empty, or to whose hands are full", () => {
+    const start = inn({ ann: BY_MACHINE })
+    expect(tapOf(withCups(start, 0))).toBeNull()
+    const full = { ...start, towels: towelsOf("ann") }
+    expect(tapOf(full)?.kind).toBe("putDown")
+  })
+
+  it("gives its last cup to the first of two, and is then to be filled", () => {
+    const start = withCups(inn({ ann: BY_MACHINE, bob: BY_MACHINE }), 1)
+    const taken = step(start, { ann: PRESS, bob: PRESS })
+    expect(taken.cups).toEqual(cupOf("ann"))
+    expect(cupsIn(taken)).toBe(0)
+  })
+
+  it("takes a cup back that nobody wants, but not its coffee", () => {
+    const start = { ...inn({ ann: BY_MACHINE }), cups: cupOf("ann") }
+    expect(tapOf(start)).toEqual({ kind: "returnCup" })
+    const back = step(start, { ann: PRESS })
+    expect(back.cups).toEqual({})
+    expect(cupsIn(back)).toBe(cupsIn(start))
+  })
+})
+
+describe("a cup of coffee in hand", () => {
+  const start = { ...inn({ ann: BY_BED }), cups: cupOf("ann") }
+
+  it("is handed to who asked for it, who thanks, and wants none for a while", () => {
+    expect(tapOf(start)).toEqual({ kind: "giveCoffee", guest: CALLER })
+    const given = step(start, { ann: PRESS })
+    expect(given.cups).toEqual({})
+    expect(guestOf(given).wants).toBeUndefined()
+    expect(guestOf(given).says?.line).toBe("getsCoffee")
+    expect(cravingAt(guestOf(given), minutesOf(given), CONFIG)).toBeLessThan(
+      CONFIG.coffee.fetchFrom / 10,
+    )
+  })
+
+  it("is left by the bed of who sleeps", () => {
+    const asleep = {
+      ...inn({ ann: BY_BED }, { ...asleepSince(8 * HOUR) }),
+      cups: cupOf("ann"),
+    }
+    const bed = bedOf(world, ROOM)!.id
+    expect(tapOf(asleep)).toEqual({ kind: "leaveCoffee", guest: CALLER, bed })
+    expect(guestOf(step(asleep, { ann: PRESS })).wants).toBeUndefined()
+  })
+
+  it("is no towel, nor is a towel a coffee", () => {
+    const towel = { ...start, cups: {}, towels: towelsOf("ann") }
+    expect(tapOf(towel)?.kind).toBe("putDown")
+    const wants = { what: "towel", since: start.step } as const
+    const other = { ...inn({ ann: BY_BED }, { wants }), cups: cupOf("ann") }
+    expect(tapOf(other)?.kind).toBe("putDown")
+  })
+
+  it("can be put down, and taken up by anybody", () => {
+    const both = {
+      ...inn({ ann: hallwayEntrance, bob: hallwayEntrance }),
+      cups: cupOf("ann"),
+    }
+    const { x, y } = hallwayEntrance
+    const away = { x, y: y + 2 * CONFIG.unitsPerTile }
+    const apart = {
+      ...both,
+      players: both.players.map((player) => ({ ...player, place: away })),
+    }
+    expect(tapOf(apart)).toMatchObject({ kind: "putDown", thing: "cup" })
+    const down = step(apart, { ann: PRESS })
+    expect(down.cups["cup-1"].kind).toBe("floor")
+    expect(step(down, { bob: PRESS }).cups).toEqual(cupOf("bob"))
+  })
+
+  it("is shown the way to who wants it", () => {
+    const goals = whereItGoes(world, start, start.players[0], CONFIG)
+    expect(goals.goals).toContainEqual({
+      kind: "bed",
+      id: bedOf(world, ROOM)!.id,
+    })
+    const far = { ...inn({ ann: BY_MACHINE }), cups: cupOf("ann") }
+    expect(whereItGoes(world, far, far.players[0], CONFIG).door).not.toBeNull()
+  })
+
+  it("is kept by a save, on the floor too, and by who has the game after", () => {
+    const lying = { kind: "floor", ...hallwayEntrance } as const
+    for (const cups of [cupOf("ann"), { "cup-1": lying }]) {
+      const state = { ...start, cups }
+      const read = readSave(writeSave(state), { world })
+      if (!read.ok) throw new Error("It can't be read")
+      expect(read.state).toEqual(state)
+    }
+    const two = { ...inn({ ann: BY_BED, bob: BY_BED }), cups: cupOf("ann") }
+    expect(swapPlayers(two).cups).toEqual(cupOf("bob"))
+  })
+})
+
+it("is only asked for by those who drink coffee", () => {
+  const asks = (drinks: boolean) =>
+    [1, 2, 3, 4, 5, 6, 7, 8].map((random) => {
+      const start = withoutWish(inn({ ann: hallwayEntrance }))
+      const guests = start.guests.map(({ craving: _, ...guest }) => {
+        void _
+        return { ...guest, ...(drinks && dyingForOne(NOW)) }
+      })
+      const phone = { ...start.phone, random, calls: [{ at: NOW }] }
+      return until(
+        world,
+        { ...start, guests, phone },
+        ({ phone: { rings } }) => rings !== undefined,
+      ).at(-1)!.phone.calls[0].what
+    })
+  expect(asks(true)).toContain("coffee")
+  expect(asks(false)).not.toContain("coffee")
+})

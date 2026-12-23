@@ -11,13 +11,16 @@ type NewsProps = Readonly<{
   /** Somebody new waits at the desk, for a room. */
   isNewAtDesk: boolean
   checkedOut: readonly CheckedOut[]
+  /** It is late enough to go to bed. */
+  isLate: boolean
   words: Words
 }>
 
 /**
  * Tells the host in a corner that their friend is gone, and with what they or
  * somebody else can come in, and everybody who waits to check out, or has just
- * done so, and that somebody new is at the desk. It is there without any news too, or the first wouldn't be read out.
+ * done so, that somebody new is at the desk, and that they can go to bed. It is
+ * there without any news too, or the first wouldn't be read out.
  */
 export const News = ({
   news,
@@ -25,6 +28,7 @@ export const News = ({
   checkingOut,
   isNewAtDesk,
   checkedOut,
+  isLate,
   words,
 }: NewsProps) => (
   <div className="news" aria-live="polite">
@@ -43,6 +47,11 @@ export const News = ({
         <p>{words.checkedOut(each)}</p>
       </div>
     ))}
+    {isLate && (
+      <div className="note">
+        <p>{words.bedtime()}</p>
+      </div>
+    )}
     {news && (
       <div className="note">
         <p>{words.friend(news.kind, friend)}</p>

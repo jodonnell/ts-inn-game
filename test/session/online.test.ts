@@ -441,7 +441,7 @@ const wanderer = (
   const decide = (state: GameState): PlayerInput => {
     const me = state.players.find((each) => each.id === id)!
     // Nobody walks while a report is open: they close it, and go on.
-    if (me.reads !== undefined) return { ...NO_INPUT, choice: "playOn" }
+    if (me.reads !== undefined) return { ...NO_INPUT, choice: "goodNight" }
     const going = through.goingOn(state, me)
     if (going) return going
     // In each room they come to, they pick the next door, and walk about.

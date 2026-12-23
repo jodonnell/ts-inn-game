@@ -112,7 +112,6 @@ const gameOf = (
     keys: { ...game.keys, ...keys },
     guests: [],
     // With them gone, it would come soon, and nobody could walk or tap.
-    report: null,
   }
 }
 

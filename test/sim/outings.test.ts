@@ -52,7 +52,7 @@ const tidyGame = (
   const leaks = Object.fromEntries(
     Object.keys(game.leaks).map((room) => [room, "fixed" as const]),
   )
-  return { ...game, leaks, mud: [], report: null }
+  return { ...game, leaks, mud: [] }
 }
 
 const ROOM = "room-3"
@@ -371,7 +371,7 @@ describe("a guest held up outside all night, on whose last day it is", () => {
 
 describe("the leak and a guest who goes out", () => {
   const leaky = createGame(world, { seed: 1, players: ["ann", "bob"] })
-  const start = beforeOuting(2 * HOUR, { ...leaky, mud: [], report: null })
+  const start = beforeOuting(2 * HOUR, { ...leaky, mud: [] })
   const { id } = guestIn(start, ROOM)
   const { before } = world.guestRooms[ROOM].leak!
   const byDoor = world.guestRooms[before].hallwayEntrance

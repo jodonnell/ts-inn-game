@@ -1,0 +1,215 @@
+// @vitest-environment jsdom
+import { describe, expect, it } from "vitest"
+import { act, render } from "@testing-library/react"
+import { createControls } from "@/src/session/controls"
+import { stepsIn } from "@/src/sim/clock"
+import { CONFIG } from "@/src/sim/config"
+import type { GameState, Player } from "@/src/sim/state"
+import { GameHud } from "@/src/ui/GameHud"
+import { hudOf } from "@/src/ui/hud"
+import { createPictures } from "@/src/ui/pictures"
+import { createWords, type Locale } from "@/src/ui/words"
+import { quietInn as inn } from "../quietInn"
+import { gameWith, IN_LOBBY, pictureOf } from "./inn"
+
+const { from } = CONFIG.bedtime
+const BY_BED = inn.rooms["manager-room"].markers["by-bed"]
+const BY_DESK = inn.rooms["manager-room"].markers["by-desk"]
+type Someone = Omit<Player, "id">
+
+/** So many minutes after one can go to bed. */
+const evening = (
+  players: Readonly<Record<string, Someone>>,
+  later = 60,
+): GameState =>
+  gameWith(players, {
+    step: stepsIn(from + later - CONFIG.startMinute, CONFIG),
+  })
+const hudFor = (current: GameState, id = "ann") =>
+  hudOf(inn, { previous: current, current, alpha: 1 }, id, CONFIG)!
+const inBed = { place: BY_BED, inBed: 0 }
+
+const mount = async (
+  state: GameState,
+  locale: Locale = "en",
+  friend?: string,
+) => {
+  const pictures = createPictures()
+  const playing = {
+    ...{ world: inn, playerId: "ann", pictures, friend },
+    controls: createControls([]),
+  }
+  const { container } = render(
+    <GameHud words={createWords(locale)} playing={playing} />,
+  )
+  await act(async () => pictures.show(pictureOf(state)))
+  return container
+}
+
+describe("the bed in the evening", () => {
+  it("is marked, with what E does there", () => {
+    const bed = inn.rooms["manager-room"].furniture.find(
+      ({ kind }) => kind === "bed",
+    )!
+    const { x, y, width, height } = bed
+    expect(hudFor(evening({ ann: { place: BY_BED } }))).toMatchObject({
+      tap: { kind: "goToBed" },
+      marks: [{ kind: "bed", area: { x, y, width, height } }],
+    })
+    expect(createWords("en").tap({ kind: "goToBed" })).toBe("Go to bed")
+    expect(createWords("es").tap({ kind: "goToBed" })).toBe("Irse a la cama")
+  })
+
+  it("is told of for a moment, to those who are up", () => {
+    const tells = (later: number, change = {}) =>
+      hudFor(evening({ ann: { place: IN_LOBBY, ...change } }, later)).isLate
+    expect(tells(-1)).toBe(false)
+    expect(tells(0)).toBe(true)
+    expect(tells(0, { inBed: 0 })).toBe(false)
+    expect(tells(60)).toBe(false)
+  })
+
+  it.each([
+    ["en", "It's getting late. You can go to bed in your room."],
+    ["es", "Se hace tarde. Puedes irte a la cama en tu habitación."],
+  ] as const)("is told of in words: %s", async (locale, text) => {
+    const container = await mount(
+      evening({ ann: { place: IN_LOBBY } }, 0),
+      locale,
+    )
+    expect(container.querySelector(".news")!.textContent).toBe(text)
+  })
+})
+
+describe("the night", () => {
+  const dark = (container: HTMLElement) =>
+    container.querySelector<HTMLElement>(".night")!.dataset.isDark
+
+  it("is dark for who is in bed, with only the time to be seen", async () => {
+    const container = await mount(evening({ ann: inBed }))
+    expect(dark(container)).toBe("true")
+    expect(container.querySelector(".in-bed")!.textContent).toBe("21:00")
+    const up = await mount(evening({ ann: { place: BY_BED } }))
+    expect(dark(up)).toBe("false")
+    expect(up.querySelector(".in-bed")).toBeNull()
+  })
+
+  it("says who it waits for, and how to get up again", async () => {
+    const waiting = evening({ ann: inBed, bob: { place: BY_DESK } })
+    const said = async (locale: Locale, friend?: string) =>
+      [
+        ...(await mount(waiting, locale, friend)).querySelectorAll(".in-bed p"),
+      ].map((each) => each.textContent)
+    expect(await said("en", "Bob")).toEqual([
+      ...["21:00", "Waiting for Bob to go to bed", "E Get up"],
+    ])
+    expect(await said("en")).toContain(
+      "Waiting for the other player to go to bed",
+    )
+    expect(await said("es", "Bob")).toEqual([
+      ...["21:00", "Esperando a que Bob se acueste", "E Levantarse"],
+    ])
+  })
+
+  it("shows nothing that is said or going on around the bed", () => {
+    const talking = evening({
+      ann: inBed,
+      bob: { place: BY_DESK, said: { choice: "goodEvening", since: 0 } },
+    })
+    const state = {
+      ...talking,
+      players: talking.players.map((each) =>
+        each.said
+          ? { ...each, said: { ...each.said, since: talking.step } }
+          : each,
+      ),
+    }
+    expect(hudFor(state)).toMatchObject({
+      ...{ inBed: "waiting", tap: null, marks: [], saying: [] },
+    })
+    expect(hudFor(state, "bob").saying).toHaveLength(1)
+  })
+
+  it("tells who is up that the other is in bed", async () => {
+    const state = evening({ ann: { place: BY_DESK }, bob: inBed })
+    expect(hudFor(state).asleep).toEqual([{ kind: "player", id: "bob" }])
+    expect((await mount(state)).textContent).toContain("In bed")
+    expect((await mount(state, "es")).textContent).toContain("En la cama")
+  })
+})
+
+describe("the report at the end of the day", () => {
+  const reading = (payments: GameState["payments"] = []) => ({
+    ...evening({ ann: { ...inBed, reads: 0 } }),
+    payments,
+  })
+  const pat = {
+    guest: "pat",
+    room: "room-1",
+    amount: 180,
+    stars: 4,
+    reasons: [],
+  }
+  const kim = {
+    ...{ guest: "kim", room: "room-2", amount: 50, stars: 2 },
+    reasons: ["longWait", "leak"] as const,
+  }
+  const partsOf = (container: HTMLElement) =>
+    [...container.querySelectorAll(".report dt, .report dd")].map((each) =>
+      [
+        each.textContent,
+        each.querySelector("[aria-label]")?.getAttribute("aria-label"),
+      ]
+        .filter(Boolean)
+        .join(", "),
+    )
+
+  it("tells of the money and of each who checked out, with their stars", async () => {
+    const container = await mount(
+      reading([
+        { ...pat, paidAt: 10 },
+        { ...kim, paidAt: 20 },
+      ]),
+    )
+    expect(container.querySelector("h2")!.textContent).toBe("End of the day")
+    expect(partsOf(container).slice(0, 7)).toEqual([
+      ...["Taken in today", "230", "Checked out"],
+      "Room 1: 180, 4 out of 5 stars",
+      "Room 2: 50, 2 out of 5 stars",
+      "They waited a long time.",
+      "The ceiling of their room leaked.",
+    ])
+    expect(container.querySelector(".report button")!.textContent).toBe(
+      "Good night",
+    )
+  })
+
+  it("says so if nobody did", async () => {
+    const parts = partsOf(await mount(reading()))
+    expect(parts.slice(0, 4)).toEqual([
+      ...["Taken in today", "0", "Checked out", "Nobody today."],
+    ])
+  })
+
+  it("tells of the money of all days once there was more than one", async () => {
+    const state = reading([{ ...pat, paidAt: 10 }])
+    const tomorrow = {
+      ...state,
+      step: state.step + CONFIG.stepsPerDay,
+      players: state.players.map((each) => ({ ...each, inBed: 1 })),
+    }
+    const parts = partsOf(await mount(tomorrow))
+    expect(parts.slice(0, 4)).toEqual([
+      ...["Taken in today", "0", "In all so far", "180"],
+    ])
+  })
+
+  it("is in Spanish too", async () => {
+    const container = await mount(reading([{ ...pat, paidAt: 10 }]), "es")
+    expect(container.querySelector("h2")!.textContent).toBe("Fin del día")
+    expect(partsOf(container)[3]).toMatch(/^Habitación 1: 180/)
+    expect(container.querySelector(".report button")!.textContent).toBe(
+      "Buenas noches",
+    )
+  })
+})

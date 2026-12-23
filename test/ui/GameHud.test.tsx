@@ -12,7 +12,7 @@ import { DIALOGUE, type LineId } from "@/src/sim/dialogue"
 import { CONFIG } from "@/src/sim/config"
 import { quietInn as innWorld } from "../quietInn"
 import { sceneTexts } from "@/src/sim/scene"
-import type { GameState } from "@/src/sim/state"
+import { createGame, type GameState } from "@/src/sim/state"
 import { heardAt, toldTo } from "@/src/sim/talking"
 import { overDoor, overPerson, placeBy, sideAwayFrom } from "@/src/ui/Floating"
 import { GameHud } from "@/src/ui/GameHud"
@@ -202,7 +202,7 @@ describe("what is shown over the game", () => {
     "tells that a guest has checked out: %s",
     async (locale, text) => {
       const paid = { guest: "pat", room: "room-1", amount: 180 }
-      const payments = [{ ...paid, stars: 4, paidAt: 7 }]
+      const payments = [{ ...paid, stars: 4, reasons: [], paidAt: 7 }]
       const ann = { place: IN_HALLWAY }
       await mount(gameWith({ ann }, { payments, step: 8 }), locale)
       const news = document.querySelector(".news")!
@@ -521,6 +521,33 @@ describe("what is shown over the game", () => {
     await mount(fixing(0))
     await show(fixing(workSteps / 2), fixing(workSteps / 2 - 1))
     const bar = screen.getByRole("progressbar", { name: "Fixing the leak" })
+    expect(bar.getAttribute("aria-valuenow")).toBe("50")
+  })
+
+  it("shows how far the unblocking of a toilet is", async () => {
+    const [walkIn] = createGame(innWorld, { seed: 1, players: ["ann"] }).guests
+    const [room, { bathroom }] = Object.entries(innWorld.guestRooms).find(
+      ([, each]) => each.bathroom,
+    )!
+    const toilet = innWorld.rooms[bathroom!].furniture.find(
+      ({ kind }) => kind === "toilet",
+    )!
+    const { workSteps } = CONFIG.toilet
+    const unblocking = (work: number) => {
+      const wants = { what: "toilet", since: 0, work } as const
+      const { x, y, width, height } = toilet
+      const place = {
+        x: x + width / 2 + 1,
+        y: y + height + CONFIG.playerHalfSize + 1,
+      }
+      const guests = [{ ...walkIn, plan: "stay", room, wants } as const]
+      return gameWith({ ann: { place, workIn: 0 } }, { guests })
+    }
+    await mount(unblocking(1))
+    await show(unblocking(workSteps / 2), unblocking(workSteps / 2 - 1))
+    const bar = screen.getByRole("progressbar", {
+      name: "Unblocking the toilet",
+    })
     expect(bar.getAttribute("aria-valuenow")).toBe("50")
   })
 

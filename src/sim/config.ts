@@ -192,6 +192,15 @@ export type Config = Readonly<{
    * before to them.
    */
   newDay: number
+  /** When players sleep: see bedtime.ts. */
+  bedtime: Readonly<{
+    /** From when they can go to bed, until `newDay`, in minutes after midnight, */
+    from: number
+    /** and when they get up. */
+    wakeAt: number
+    /** How many steps of the night go by in one, once everybody is in bed. */
+    nightSteps: number
+  }>
   /**
    * Between which times the alarm of whoever checks out that day goes off, each at
    * one of their own, in minutes after midnight.
@@ -264,6 +273,9 @@ export type Config = Readonly<{
   coffee: Readonly<{
     /** How many cups a full machine holds. */
     cups: number
+    /** How many poured by players can be about at once, and how wide each is. */
+    mostOut: number
+    cupSize: Readonly<{ width: number; height: number }>
     /** How likely it is for each guest that they drink none, in percent. */
     none: number
     /** How much they want one, from 0 to this. They go for it from `fetchFrom` on. */
@@ -282,8 +294,6 @@ export type Config = Readonly<{
      */
     firstFrom: number
     until: number
-    /** Nor on the first day before so many minutes after players have read the report. */
-    afterReport: number
     /** For how many minutes one fills their cup, */
     pours: number
     /** and drinks from it once they sit. */
@@ -331,7 +341,7 @@ export type Config = Readonly<{
   phone: Readonly<{
     /** How many guests call on a day: any of these, as likely as another. */
     callsPerDay: TimeRange
-    /** Between which times each first does, in minutes after midnight. */
+    /** Between which times they first do, spread over it, in minutes after midnight. */
     comes: TimeRange
     /** From this time on it rings no more that day. */
     until: number
@@ -343,8 +353,12 @@ export type Config = Readonly<{
     again: TimeRange
     /** Nobody calls who goes out or checks out within so many minutes. */
     freeFor: number
+    /** Nor who has called within so many minutes. */
+    apart: number
     /** For how many minutes who calls waits for an answer before they hang up. */
     answerWithin: number
+    /** From how many minutes after they asked for something it is late. */
+    lateAfter: number
     /** How far from the phone someone can go who is on it, in tiles. */
     cordTiles: number
     /**
@@ -355,13 +369,18 @@ export type Config = Readonly<{
   }>
   /** The towels that guests ask for on it: see towels.ts. */
   towel: Readonly<{
-    /** From how many minutes of the clock after they asked one is late. */
-    lateAfter: number
     /** How many can be out of the closet at once, lying about or in hand. */
     mostOut: number
     /** How wide and deep one is that lies on a floor, folded. */
     size: Readonly<{ width: number; height: number }>
   }>
+  /** A toilet that they say is blocked: how many steps one person works on it. */
+  toilet: Readonly<{ workSteps: number }>
+  /**
+   * How many minutes the fire in the lobby burns well once there is wood on it, and
+   * how many steps one person takes to put some on: see fire.ts.
+   */
+  fire: Readonly<{ lasts: number; workSteps: number }>
   /**
    * From how many tiles a guest minds something lying on the floor, and once it has
    * been so near for how many steps: see minding.ts.
@@ -485,8 +504,8 @@ export type Config = Readonly<{
     leak: number
     /** It was fixed as soon as they were promised. */
     leakFixedAtOnce: number
-    /** A towel they asked for came late, or not at all. It counts once. */
-    lateTowel: number
+    /** What they asked for came late, or not at all. It counts once. */
+    lateWish: number
     /** They came for a coffee, and there was none. It counts once. */
     noCoffee: number
     /** Their room was made up while they were out, or their bed wasn't. Once each. */
@@ -536,8 +555,6 @@ export type Config = Readonly<{
   }>
   /** The same for an alarm: that is shouted along the hallway, to be heard. */
   alarmEarshot: Readonly<{ allTiles: number; noneTiles: number }>
-  /** For how many steps all must be done and quiet before the report comes. */
-  reportSteps: number
   /**
    * For how many steps the report can't be closed at first, so that a press that
    * was meant for something else doesn't.
@@ -699,6 +716,8 @@ export const CONFIG: Config = {
   },
   // 4 AM, and 6 to 8 AM
   newDay: 4 * 60,
+  // From 8 PM to 6 AM, which then takes 4 seconds
+  bedtime: { from: 20 * 60, wakeAt: 6 * 60, nightSteps: 100 },
   wakeToCheckOut: { from: 6 * 60, to: 8 * 60 },
   // From 8 to 10:45 AM, which are 100 seconds, and by 11. 20 minutes are 12 seconds,
   // so that of a full inn, 5 guests, each still finds a time.
@@ -731,13 +750,15 @@ export const CONFIG: Config = {
   // morning. Who found none looks again after about an hour or more.
   coffee: {
     ...{ cups: 6, none: 20, full: 100_000, fetchFrom: 80_000 },
+    // 8 by 8 px
+    ...{ mostOut: 3, cupSize: { width: 800, height: 800 } },
     ...{
       rises: { from: 110, to: 230 },
       atStart: { from: 70_000, to: 100_000 },
     },
     afterNone: 70_000,
-    // 7 AM and 5 PM
-    ...{ firstFrom: 7 * 60, until: 17 * 60, afterReport: 60 },
+    // 10 AM and 5 PM
+    ...{ firstFrom: 10 * 60, until: 17 * 60 },
     // 3 seconds, and 9 to 19
     ...{ pours: 5, lasts: { from: 15, to: 31 } },
     // 4%, which is about 11 minutes of the evening
@@ -758,22 +779,31 @@ export const CONFIG: Config = {
   },
   // One or two, besides the towels
   makingUp: { othersLeft: { from: 1, to: 3 } },
-  // One or two on a day. It rings for 6 seconds, and again 19 to 38 later.
+  // Four to six on a day, and one guest again after 75 seconds at the earliest. It
+  // rings for 28 seconds, for who is in the furthest room to walk to it, and again
+  // 19 to 38 later.
   phone: {
-    callsPerDay: { from: 1, to: 3 },
-    comes: { from: 8 * 60, to: 18 * 60 },
-    until: 20 * 60,
-    ringMinutes: 10,
+    callsPerDay: { from: 4, to: 7 },
+    comes: { from: 8 * 60, to: 20 * 60 },
+    until: 21 * 60,
+    apart: 120,
+    ringMinutes: 45,
     tries: 3,
     again: { from: 30, to: 60 },
     freeFor: 120,
     answerWithin: 60,
+    // 75 seconds
+    lateAfter: 120,
     cordTiles: 3,
     // The furthest bed is 55 tiles away, behind two doors.
     heard: { allTiles: 10, noneTiles: 120, throughDoor: 0.7 },
   },
-  // Late after 75 seconds, and 20 by 14 px
-  towel: { lateAfter: 120, mostOut: 6, size: { width: 2000, height: 1400 } },
+  // 20 by 14 px
+  towel: { mostOut: 6, size: { width: 2000, height: 1400 } },
+  // 4 seconds
+  toilet: { workSteps: 80 },
+  // A bit less than two minutes of play, and 3 seconds
+  fire: { lasts: 180, workSteps: 60 },
   // 2 seconds
   minds: { tiles: 5, steps: 40 },
   // 5 seconds: time to turn round and shut it, also over a slow connection
@@ -835,7 +865,7 @@ export const CONFIG: Config = {
       doorLeftOpen: -1,
       leak: -1,
       leakFixedAtOnce: 1,
-      lateTowel: -1,
+      lateWish: -1,
       noCoffee: -1,
       madeUp: 1,
       notMadeUp: -1,
@@ -862,8 +892,6 @@ export const CONFIG: Config = {
   shoutEarshot: { allTiles: 12, noneTiles: 17, throughDoor: 0.6 },
   // From the door of Room 3 still clear at that of Room 5, 17 tiles away
   alarmEarshot: { allTiles: 15, noneTiles: 22 },
-  // A second and a half
-  reportSteps: 30,
   // 0.7 seconds
   closeSteps: 14,
   // 15 minutes

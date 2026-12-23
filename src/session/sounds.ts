@@ -1,3 +1,4 @@
+import { isNight } from "@/src/sim/bedtime"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { playStepAt } from "@/src/sim/clock"
 import { roomsInView } from "@/src/sim/doors"
@@ -177,7 +178,8 @@ export const createEars = ({
     before = state
     rain(rainIn(state))
     ring(ringIn(state))
-    if (!last) return
+    // They sleep through it, and it goes by too fast to be heard.
+    if (!last || isNight(state)) return
     const isScene = state.playFrom === null
     if (!isScene && last.playFrom === null) hush()
     const room = roomIn(state)

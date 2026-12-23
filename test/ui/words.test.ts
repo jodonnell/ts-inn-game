@@ -48,8 +48,8 @@ describe.each(LOCALES)("the words in %s", (locale) => {
       ...lineIds.map((id) => words.line(id, ABOUT)),
       ...choiceIds.map((id) => words.choice(id, OTHER)),
     ]
-    expect(all).toHaveLength(122)
-    expect(new Set(all).size).toBe(122)
+    expect(all).toHaveLength(130)
+    expect(new Set(all).size).toBe(130)
     // A missing one would show its key.
     for (const text of all) expect(text).toMatch(/^\S.+[.?!♪…]$/)
   })
@@ -398,6 +398,74 @@ it("has a guest who gets their towel glad of it, but less so if it is late", () 
   ])
 })
 
+it("has a guest call about their toilet, and thank who unblocks it", () => {
+  const said = LOCALES.map((each) => {
+    const words = createWords(each)
+    return [
+      words.line("saysToiletBlocked", { ...ABOUT, room: "4" }),
+      words.choice("seeToIt", null),
+      words.line("toiletWorks", ABOUT),
+      words.line("toiletWorksLate", ABOUT),
+    ]
+  })
+  expect(said).toEqual([
+    [
+      "Hello, I'm in Room 4. I'm afraid the toilet is blocked.",
+      "Oh dear. I'll see to it.",
+      "Oh, it works again! Thank you so much.",
+      "Oh, it works again. That took a while.",
+    ],
+    [
+      "Hola, llamo de la habitación 4. Me temo que el váter está atascado.",
+      "Vaya. Ahora lo arreglo.",
+      "¡Ah, ya funciona! Muchísimas gracias.",
+      "Ah, ya funciona. Pues ha tardado lo suyo.",
+    ],
+  ])
+})
+
+it("has a guest call for a coffee, and thank who brings it", () => {
+  const said = LOCALES.map((each) => {
+    const words = createWords(each)
+    return [
+      words.line("asksForCoffee", { ...ABOUT, room: "4" }),
+      words.choice("bringCoffee", null),
+      words.line("getsCoffee", ABOUT),
+      words.line("getsCoffeeLate", ABOUT),
+      words.tap({ kind: "pourCoffee" }),
+      words.tap({ kind: "returnCup" }),
+      words.tap({ kind: "giveCoffee" }),
+      words.tap({ kind: "leaveCoffee" }),
+      words.tap({ kind: "pickUp", thing: "cup" }),
+      words.tap({ kind: "putDown", thing: "cup" }),
+      words.tap({ kind: "pickUp", thing: "emptyCup" }),
+      words.tap({ kind: "putDown", thing: "emptyCup" }),
+    ]
+  })
+  expect(said).toEqual([
+    [
+      "Hello, I'm in Room 4. Could you bring me up a coffee?",
+      "Of course, one coffee coming up.",
+      "Ah, my coffee! You're a lifesaver.",
+      "Oh, the coffee. It's nearly cold by now.",
+      ...["Pour a cup of coffee", "Put the cup back"],
+      ...["Hand over the coffee", "Leave the coffee by the bed"],
+      ...["Pick up the cup of coffee", "Put down the cup of coffee"],
+      ...["Pick up the empty cup", "Put down the empty cup"],
+    ],
+    [
+      "Hola, llamo de la habitación 4. ¿Me podría subir un café?",
+      "Claro, ahora le subo uno.",
+      "¡Ah, mi café! Me salva usted la vida.",
+      "Ah, el café. Ya está casi frío.",
+      ...["Servir una taza de café", "Devolver la taza"],
+      ...["Entregar el café", "Dejar el café junto a la cama"],
+      ...["Recoger la taza de café", "Dejar la taza de café"],
+      ...["Recoger la taza vacía", "Dejar la taza vacía"],
+    ],
+  ])
+})
+
 it("has a guest who has settled in speak of no key or money", () => {
   const said = LOCALES.map((each) => createWords(each).line("settledIn", ABOUT))
   expect(said).toEqual([
@@ -591,15 +659,16 @@ describe("the words of hints", () => {
   })
 
   it("say what holding does, how it goes, and what is left", () => {
-    const jobs = ["mud", "bed", "coffee", "leak"] as const
+    const jobs = ["mud", "bed", "coffee", "leak", "toilet", "fire"] as const
     expect([en.hold(), es.hold()]).toEqual(["Hold", "Mantén"])
     expect(jobs.map(en.job)).toEqual([
       ...["Clean up the mud", "Make the bed", "Refill the coffee machine"],
-      "Fix the leak",
+      ...["Fix the leak", "Unblock the toilet", "Put wood on the fire"],
     ])
     expect(jobs.map(en.working)).toEqual([
       ...["Cleaning up", "Making the bed", "Refilling the coffee machine"],
-      "Fixing the leak",
+      ...["Fixing the leak", "Unblocking the toilet"],
+      "Putting wood on the fire",
     ])
     expect(en.unfinished()).toBe("Unfinished")
   })
@@ -667,10 +736,9 @@ it("has every word in both languages, none of them the same", () => {
       ...FRIEND_IDS.map((id) => words.friend(id, "Ana")),
       words.away(),
       words.text("sick"),
-      ...(["mud", "bed", "coffee", "leak"] as const).flatMap((job) => [
-        words.job(job),
-        words.working(job),
-      ]),
+      ...(["mud", "bed", "coffee", "leak", "toilet", "fire"] as const).flatMap(
+        (job) => [words.job(job), words.working(job)],
+      ),
       ...(
         [
           ...(["talk", "openDoor", "closeDoor", "answerPhone"] as const),
@@ -748,8 +816,8 @@ it("shows a name just as it is, whatever is in it", () => {
 describe.each([
   [
     "en",
-    ["How it went", "To pay at check-out", "The guest's stay", "Left undone"],
-    ["Their room was ready.", "The guest left without a room."],
+    ["End of the day", "Taken in today", "Checked out", "Left undone"],
+    ["In all so far", "Nobody today."],
     [
       "They could choose their room.",
       "The bed wasn't made.",
@@ -765,7 +833,7 @@ describe.each([
       "The door of their room was left open.",
       "The ceiling of their room leaked.",
       "The leak in their room was fixed right away, as promised.",
-      "The towel they asked for came late, or not at all.",
+      "What they asked for came late, or not at all.",
       "They came for a coffee, and the machine was empty.",
       "Their room was made up while they were out.",
       "Nobody made up their room while they were out.",
@@ -779,17 +847,12 @@ describe.each([
       "The master bedroom's bin wasn't emptied.",
       "Room 3's bin wasn't emptied.",
     ],
-    "Play on",
+    "Good night",
   ],
   [
     "es",
-    [
-      "Cómo ha ido",
-      "A pagar al salir",
-      "La estancia del huésped",
-      "Quedó pendiente",
-    ],
-    ["Su habitación estaba lista.", "El huésped se fue sin habitación."],
+    ["Fin del día", "Ingresos de hoy", "Cuentas pagadas", "Quedó pendiente"],
+    ["En total hasta ahora", "Hoy, nadie."],
     [
       "Pudo elegir su habitación.",
       "La cama estaba sin hacer.",
@@ -805,7 +868,7 @@ describe.each([
       "Dejaron abierta la puerta de su habitación.",
       "Había una gotera en su habitación.",
       "La gotera de su habitación se arregló enseguida, como se le prometió.",
-      "La toalla que pidió llegó tarde o no llegó.",
+      "Lo que pidió llegó tarde o no llegó.",
       "Quiso tomarse un café y la cafetera estaba vacía.",
       "Arreglaron su habitación mientras estaba fuera.",
       "Nadie arregló su habitación mientras estaba fuera.",
@@ -819,20 +882,20 @@ describe.each([
       "Falta vaciar la papelera de la habitación principal.",
       "Falta vaciar la papelera de la habitación 3.",
     ],
-    "Seguir jugando",
+    "Buenas noches",
   ],
 ] as const)(
   "the report in %s",
-  (locale, headings, ends, reasons, stars, undone, binsLeft, playOn) => {
+  (locale, headings, ends, reasons, stars, undone, binsLeft, goodNight) => {
     const words = createWords(locale)
 
     it("says what each part of it is, and how it ended", () => {
-      const ids = ["title", "toPay", "stay", "undone"] as const
+      const ids = ["title", "taken", "checkedOut", "undone"] as const
       expect(ids.map(words.report)).toEqual(headings)
-      expect((["ready", "leftWithout"] as const).map(words.report)).toEqual(
+      expect((["takenInAll", "nobody"] as const).map(words.report)).toEqual(
         ends,
       )
-      expect(words.choice("playOn", null)).toBe(playOn)
+      expect(words.choice("goodNight", null)).toBe(goodNight)
     })
 
     it("gives each reason for the stars, and reads them out", () => {
@@ -848,7 +911,7 @@ describe.each([
           "sawLitter",
           "doorLeftOpen",
         ],
-        ...["leak", "leakFixedAtOnce", "lateTowel", "noCoffee"],
+        ...["leak", "leakFixedAtOnce", "lateWish", "noCoffee"],
         ...["madeUp", "notMadeUp"],
       ] as const
       expect(all.map(words.reason)).toEqual(reasons)

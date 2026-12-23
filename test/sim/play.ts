@@ -641,13 +641,13 @@ export class Story {
       ),
     }))
     for (;;) {
-      // Everyone decides from the state before the step. Who gets the report
-      // closes it, and then goes on with what they were doing.
+      // Everyone decides from the state before the step. Who has gone to bed closes
+      // the report, and then goes on with what they were doing.
       const turns = running.map(({ id, script }) => {
         const { reads } = this.state.players.find((each) => each.id === id)!
         return reads === undefined
           ? { id, ...script.next() }
-          : { id, done: false, value: { ...NO_INPUT, choice: "playOn" } }
+          : { id, done: false, value: { ...NO_INPUT, choice: "goodNight" } }
       })
       if (turns.every(({ done }) => done)) return
       if (this.state.step >= end) {

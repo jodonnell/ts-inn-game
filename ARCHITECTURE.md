@@ -73,8 +73,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   one in three begins again once, softly. That they sway is only in how they are drawn (`swaying.ts`).
   The purpose is as secret as the trait. While one is `out` they are kept at the end of the street, where nothing sees them nor they anything,
   and still have their room and key. Nobody goes while their room leaks, or is
-  still to leak: they go late then, or not at all, as does who sleeps past it. The report doesn't wait
-  for them.
+  still to leak: they go late then, or not at all, as does who sleeps past it.
   As they shut their door behind them, but for the evening, with nobody else of the room in it, they leave it to be made up
   (`makingUp.ts`): the bed, the towels and a thing or two on the floor, each in one of its places in `rooms.ts`. Only
   what is put away can land there again. Coming back they look at it: a room that is fully clean pleases them
@@ -107,8 +106,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   the machine on the way to it (`getCoffee`, `atMachine`), one guest at a time. As they begin to fill their `cup`, all of
   it happens in that one step: the machine has one less (`used`, and after the last it is to be filled again), they want
   none for hours, and are a little less tired. Who finds none says so, and minds once a stay (`noCoffee`). With a
-  hangover they come down for this alone. On the first day nobody goes until a while after players have closed the report
-  (`holdOff`).
+  hangover they come down for this alone. On the first day nobody goes before 10 AM (`firstFrom`), for
+  players to have had the time to fill the machine.
   What somebody up in their room does next is worked out in one place, `nextFor` in `routine.ts`: first what is due or
   keeps them there, then bed once they are tired enough, then what they want the most if they want it enough, a coffee or
   to get out, and else to go on reading and working by turns. To get out is a walk for who can go on one, and otherwise
@@ -164,10 +163,11 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   their door for as long as they want it, in place of the one not to disturb. Another asks to make up the room while
   they are out, or while nobody has it, until that is done. `doorCards.ts` in `src/render/` picks the one that hangs there.
   Each has a happiness (`happinessOf` in `stays.ts`), worked out from what the state keeps of what happened to
-  them, and the stars of their stay come from it. What moves it is one list there. The report only tells of the
-  walk-in: the others `wasHere` when the game started, or `cameLater`. It waits for nobody who came later, and it doesn't wait for those who have checked out and are on their way out, nor tell of a
-  room whose guest checks out that day. It says what the walk-in is to pay, and doesn't come any more
-  once they have checked out.
+  them, and the stars of their stay come from it. What moves it is one list there. Each payment keeps the stars
+  and the reasons for them.
+  From 8 PM on players can go to bed (`bedtime.ts`). That opens the report on their day (`report.ts`), which is worked
+  out from the state and never kept. Once everybody who is there is in bed and has closed it, each `tick` runs many
+  steps of the night, by the same rules, until they get up at 6 AM.
 - **`GameState`** is everything that changes, for all rooms at once: players, guests, who is still to come, keys, mud, leaks, things
   on the floor, bins, bags, payments, which doors are open. It is plain JSON, so it can be sent, saved and compared.
   Nothing derived and no words are in it.

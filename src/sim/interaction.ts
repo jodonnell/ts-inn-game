@@ -1,4 +1,6 @@
+import { bedtimeTapOf, freeBedIn, type BedtimeTap } from "./bedtime"
 import type { Config } from "./config"
+import { hasCup, machineIn, serveTapOf, type CupTap } from "./cups"
 import { doorTapOf, type DoorTap } from "./doors"
 import { jobsIn, type Job } from "./jobs"
 import { keyTapAt, type KeyTap } from "./keys"
@@ -25,10 +27,12 @@ export type TapTarget =
   | TalkTap
   | LitterTap
   | TowelTap
+  | CupTap
   | DoorTap
   | PhoneTap
   | HushTap
   | GreetTap
+  | BedtimeTap
 
 /**
  * What interact would do for one player. A tap and a hold are answered apart,
@@ -58,13 +62,14 @@ const hooksFor = (world: World, state: GameState, { id, place }: Player) =>
  * after one press, so they never hide anything for long. With something in hand,
  * nothing on the floor is for a tap, and where it goes goes ahead instead: a bed
  * for the pillow, a rail for the towels, a bin for rubbish, the big bin in the
- * street for a bag, and whoever wants it for a towel from the closet. A full bin
+ * street for a bag, and whoever wants it for a towel from the closet or a coffee. A full bin
  * does too, though it takes nothing, so that nothing is put down beside it by
  * mistake.
  *
  * Then come the rack, guests, and one who sings, who has soon walked on, and so
- * hides no door for long. Then doors with the shelves of the closet. What is in
- * hand is put down when there is nothing else to tap.
+ * hides no door for long. Then doors with the shelves of the closet and the coffee
+ * machine, and in the evening the bed that players sleep in. What is in hand is put
+ * down when there is nothing else to tap.
  */
 const tapTarget = (
   world: World,
@@ -81,7 +86,11 @@ const tapTarget = (
   if (isBehindCounter(world, place)) return guest?.tap ?? hush
   const held = carriedBy(state, player.id)
   const isTowel = hasTowel(state, player.id)
-  if (isTowel) {
+  const isCup = hasCup(state, player.id)
+  if (isCup) {
+    const serve = serveTapOf(world, state, place, config)
+    if (serve) return serve
+  } else if (isTowel) {
     const bring = bringTapOf(world, state, place, config)
     if (bring) return bring
   } else if (held === undefined) {
@@ -107,16 +116,25 @@ const tapTarget = (
     held === undefined || isTowel
       ? shelvesIn(world, state, room, player, config)
       : []
-  const there = nearestInReach(place, [...doors, ...shelves], config)
+  const isAnyCup = held !== undefined && Object.hasOwn(state.cups, held)
+  const machine =
+    held === undefined || isAnyCup
+      ? machineIn(world, state, room, player.id, config)
+      : []
+  const bed = freeBedIn(world, state, room)
+  const goToBed = bedtimeTapOf(world, state, place, config)
+  const beds = bed && goToBed ? [{ ...bed, tap: goToBed }] : []
+  const near = [...doors, ...shelves, ...machine, ...beds]
+  const there = nearestInReach(place, near, config)
   if (there) return there.tap
   return held === undefined ? null : putDownTapOf(world, state, held)
 }
 
-/** Whether a player has a hand free of talking, of reading and of the scene. */
+/** Whether a player is up, and has a hand free of talking, of reading and of the scene. */
 export const canAct = (
   { playFrom }: Pick<GameState, "playFrom">,
-  { talk, reads }: Player,
-) => !talk && reads === undefined && playFrom !== null
+  { talk, reads, inBed }: Player,
+) => !talk && reads === undefined && inBed === undefined && playFrom !== null
 
 /**
  * The one answer to what interact does for a player, from where they stand.
@@ -135,9 +153,13 @@ export const interactionsOf = (
   config: Config,
 ): Interactions => {
   if (!canAct(state, player)) return { tap: null, hold: null }
-  const jobs = jobsIn(world, state, roomAt(world, player.place), config)
-  const hold = nearestInReach(player.place, jobs, config) ?? null
   const tap = tapTarget(world, state, player, config)
+  // The stove stands beside the rack, where a key is to be had at once.
+  const isAtHook = tap?.kind === "takeKey" || tap?.kind === "returnKey"
+  const jobs = jobsIn(world, state, roomAt(world, player.place), config).filter(
+    ({ type }) => !(isAtHook && type === "fire"),
+  )
+  const hold = nearestInReach(player.place, jobs, config) ?? null
   if (tap || hold) return { tap, hold }
   return { tap: greetTapOf(world, state, player.place, config), hold }
 }

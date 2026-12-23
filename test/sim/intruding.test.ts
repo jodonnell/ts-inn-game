@@ -60,7 +60,7 @@ const gameWith = (
   }
   return {
     ...at(game, minutes),
-    ...{ guests: [guest], mud: [], report: null },
+    ...{ guests: [guest], mud: [] },
     players: Object.entries(places).map(([id, place]) => ({ id, place })),
     leaks: { ...game.leaks, [ROOM]: "fixed" },
     doors: { ...game.doors, [DOOR.id]: true },
@@ -485,7 +485,7 @@ describe("a guest who wants a towel", () => {
   const places = { ann: hallwayEntrance, bob: hallwayEntrance }
   const wants = { what: "towel", since: 1 } as const
   const wanting = (change: Partial<Guest> = IN_BED) => {
-    const state = gameWith(places, { ...change, wants, calledOn: 0 })
+    const state = gameWith(places, { ...change, wants, calledAt: 0 })
     const since = state.step - 1
     return {
       ...withGuest(state, { wants: { what: "towel", since } }),

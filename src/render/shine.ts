@@ -55,6 +55,9 @@ export const fireAt = (seconds: number) =>
   0.07 * Math.sin(2 * Math.PI * 0.19 * seconds) +
   0.04 * Math.sin(2 * Math.PI * 0.47 * seconds + 1)
 
+/** How bright a fire is that has burned down, of what it was. */
+const EMBERS = 0.12
+
 const WORLD_VERTEX = /* glsl */ `
   varying vec2 vUv;
   varying vec3 vPlace;
@@ -516,13 +519,14 @@ export const createShine = () => {
       fires.forEach((shape) => shape.dispose())
       return group
     },
-    /** Has fires look as they do after so many seconds. */
-    burn(seconds: number) {
+    /** Has fires look as they do after so many seconds, and once they are low. */
+    burn(seconds: number, isLow = false) {
+      const level = fireAt(seconds) * (isLow ? EMBERS : 1)
       fire.uniforms.uSeconds.value = seconds
-      fire.uniforms.uLevel.value = fireAt(seconds)
+      fire.uniforms.uLevel.value = level
       warmth.uniforms.uLight.value
         .set(WARMTH.color)
-        .multiplyScalar(WARMTH.strength * fireAt(seconds))
+        .multiplyScalar(WARMTH.strength * level)
     },
     /** `seconds` is how long it has rained, for the rain to fall by. */
     follow(daylight: Daylight, seconds = 0) {

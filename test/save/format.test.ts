@@ -13,6 +13,7 @@ import {
   type GameState,
   type Guest,
   type Mud,
+  type Payment,
 } from "@/src/sim/state"
 import { middleOf, roomAt, type Point } from "@/src/sim/world"
 import { innMovedBy, innWith, movedInto } from "./movedInn"
@@ -77,8 +78,8 @@ it("says which version of saves it is, and where everybody is by their room", ()
     place: inItsRoom(each.place),
   })
   // Of what there is none of, it says nothing.
-  const { bags: _, towels: __, ...there } = apart
-  void [_, __]
+  const { bags: _, towels: __, cups: ___, ...there } = apart
+  void [_, __, ___]
   /** Without what is as it mostly is, which it says nothing of either. */
   const butUsual = (each: object, usual: Readonly<Record<string, unknown>>) =>
     Object.fromEntries(
@@ -141,6 +142,7 @@ it("says which version of saves it is, and where everybody is by their room", ()
     doors: Object.fromEntries(
       Object.entries(apart.doors).filter(([, isOpen]) => isOpen),
     ),
+    fire: butUsual(apart.fire, { work: 0 }),
     // What isn't there is put away.
     litter: Object.fromEntries(
       Object.entries(apart.litter)
@@ -148,9 +150,15 @@ it("says which version of saves it is, and where everybody is by their room", ()
         .map(([id, at]) => {
           if (at.kind !== "floor") return [id, at]
           const { width, height } = thingOf(id)
+          // By its room it lies on a floor.
+          const { kind: _, ...lying } = at
+          void _
           return [
             id,
-            { ...at, ...inItsRoom(at, middleOf({ ...at, width, height })) },
+            {
+              ...lying,
+              ...inItsRoom(at, middleOf({ ...at, width, height })),
+            },
           ]
         }),
     ),
@@ -287,13 +295,13 @@ it("gives back a full inn that nobody cleans, as it was at any time", () => {
 })
 
 it("has a row for each payment", () => {
-  const paid = {
+  const paid: Payment = {
     ...{ guest: "gus", room: "room-1", amount: 90 },
-    ...{ stars: 4, paidAt: 0 },
+    ...{ stars: 4, reasons: ["leak"], paidAt: 0 },
   }
   const state = { ...game, payments: [paid] }
   const { state: saved } = JSON.parse(writeSave(state)) as { state: GameState }
-  expect(saved.payments).toEqual([["gus", "room-1", 90, 4, 0]])
+  expect(saved.payments).toEqual([["gus", "room-1", 90, 4, ["leak"], 0]])
   expect(readSave(writeSave(state))).toEqual({ ok: true, state })
 })
 
@@ -314,10 +322,9 @@ it("keeps a towel from the closet as it keeps a bag", () => {
   const { state: saved } = JSON.parse(writeSave(state)) as {
     state: GameState
   }
-  expect(saved.towels["towel-1"]).toEqual({
-    ...lying,
-    ...inItsRoom(lying, middleOf({ ...lying, width, height })),
-  })
+  expect(saved.towels["towel-1"]).toEqual(
+    inItsRoom(lying, middleOf({ ...lying, width, height })),
+  )
   const moved = innMovedBy({ x: 1, y: 2 })
   expect(readSave(writeSave(state), { world: moved })).toEqual({
     ok: true,
@@ -341,10 +348,9 @@ it("keeps a bag in the same spot of the room it lies in, or in the same hands", 
   const { state: saved } = JSON.parse(writeSave(state)) as {
     state: GameState
   }
-  expect(saved.bags["bag-room-1-40"]).toEqual({
-    ...lying,
-    ...inItsRoom(lying, middleOf({ ...lying, width, height })),
-  })
+  expect(saved.bags["bag-room-1-40"]).toEqual(
+    inItsRoom(lying, middleOf({ ...lying, width, height })),
+  )
   const moved = innMovedBy({ x: 1, y: 2 })
   expect(readSave(writeSave(state), { world: moved })).toEqual({
     ok: true,
@@ -501,20 +507,12 @@ it.each([
   44,
   // The last before they wanted to get out of their room
   45,
-  // The last while mud was quick to mop up
+  // The last before blocked toilets, and while mud was quick to mop up
   46,
-  // The last before two checked out on the first day
-  47,
-  // The last before new guests came in
-  48,
-  // The last before three did
-  49,
-  // The last in which saves said more of guests, mud and keys
-  50,
-  // The last before guests minded a door left open
-  51,
+  // Of two lines of work at once, each with some of what is in the next
+  47, 48, 49, 50, 51, 52, 53,
 ])("refuses a save of version %i", (version) => {
-  expect(SAVE_VERSION).toBe(52)
+  expect(SAVE_VERSION).toBe(54)
   expect(readSave(saveWith({ version }))).toEqual({
     ok: false,
     problem: "older",
@@ -636,4 +634,37 @@ it("refuses a save of any older version, as old saves don't open", () => {
       problem: "older",
     })
   }
+})
+
+it("says nothing of the bins that are empty, and has them all the same", () => {
+  const rooms = Object.keys(
+    createGame(innWorld, { seed: 1, players: ["ann"] }).bins,
+  )
+  const [full, ...others] = rooms
+  const game = createGame(innWorld, { seed: 1, players: ["ann"] })
+  const bins = {
+    ...Object.fromEntries(others.map((room) => [room, 0])),
+    [full]: 2,
+  }
+  const text = writeSave({ ...game, bins })
+  expect(JSON.parse(text).state.bins).toEqual({ [full]: 2 })
+  const read = readSave(text)
+  expect(read.ok && read.state.bins).toEqual(bins)
+})
+
+it("says nothing of work that nobody has begun, and has none again", () => {
+  const { fixtures } = game
+  const [begun, ...others] = Object.keys(fixtures)
+  const state: GameState = {
+    ...game,
+    fixtures: {
+      ...Object.fromEntries(others.map((id) => [id, { done: true, work: 0 }])),
+      [begun]: { done: false, work: 3 },
+    },
+  }
+  const saved = JSON.parse(writeSave(state)) as { state: GameState }
+  expect(saved.state.fixtures[begun]).toEqual({ work: 3 })
+  expect(saved.state.fixtures[others[0]]).toEqual({ done: true })
+  expect(saved.state.fire).toEqual({ fed: state.fire.fed })
+  expect(readSave(writeSave(state))).toEqual({ ok: true, state })
 })

@@ -37,7 +37,7 @@ const beforeAll = (
   players: readonly string[] = ["ann"],
 ): GameState => ({
   ...at(createGame(world, { seed, players }), comes.from - 1),
-  ...{ guests: [], mud: [], report: null },
+  ...{ guests: [], mud: [] },
 })
 /** The same with only the first to come. */
 const before = (seed = 1, players?: readonly string[]): GameState => {

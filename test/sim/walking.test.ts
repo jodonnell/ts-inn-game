@@ -58,7 +58,6 @@ const gameOf = (world: World, places: Record<string, Place>): GameState => ({
   players: Object.entries(places).map(([id, place]) => ({ id, place })),
   guests: [],
   // With them gone, it would come soon, and nobody could walk or tap.
-  report: null,
 })
 
 const walk = (moveX: Direction, moveY: Direction) => ({

@@ -21,7 +21,7 @@ export type Reason =
   | "doorLeftOpen"
   | "leak"
   | "leakFixedAtOnce"
-  | "lateTowel"
+  | "lateWish"
   | "noCoffee"
   | "madeUp"
   | "notMadeUp"
@@ -35,7 +35,7 @@ export type Stay = Readonly<{ stars: number; reasons: readonly Reason[] }>
  */
 const causesOf = (guest: Guest, config: Config) => {
   const { room, asked, wrong, waited, disturbed, ignored, sawLitter } = guest
-  const { woken = 0, wantedQuiet, lateTowel, madeUp, notMadeUp } = guest
+  const { woken = 0, wantedQuiet, lateWish, madeUp, notMadeUp } = guest
   const { heardSinging, noCoffee, doorLeftOpen } = guest
   const { longWaitSteps, stars } = config
   const leakCosts = leakCostsOf(guest, config)
@@ -55,7 +55,7 @@ const causesOf = (guest: Guest, config: Config) => {
     [doorLeftOpen === true && "doorLeftOpen", stars.doorLeftOpen],
     [leakCosts > 0 && "leak", leakCosts * stars.leak],
     [isFixedAtOnce(guest, config) && "leakFixedAtOnce", stars.leakFixedAtOnce],
-    [lateTowel === true && "lateTowel", stars.lateTowel],
+    [lateWish === true && "lateWish", stars.lateWish],
     [noCoffee === true && "noCoffee", stars.noCoffee],
     [madeUp === true && "madeUp", stars.madeUp],
     [notMadeUp === true && "notMadeUp", stars.notMadeUp],
@@ -130,11 +130,15 @@ export const isAtWork = (guest: Pick<Guest, "plan" | "shift">): boolean =>
 export const isStayingOn = (guest: Pick<Guest, "plan">): boolean =>
   guest.plan === "stay" || isOnOuting(guest) || isDownstairs(guest)
 
+/** What a guest would say made their stay better or worse, in the order it is told. */
+export const reasonsOf = (guest: Guest, config: Config): readonly Reason[] =>
+  causesOf(guest, config).map(({ reason }) => reason)
+
 /** How the stay of a guest went, or null before they have settled in. */
 export const stayOf = (guest: Guest, config: Config = CONFIG): Stay | null => {
   if (!isStayingOn(guest)) return null
   return {
     stars: starsOf(guest, config),
-    reasons: causesOf(guest, config).map(({ reason }) => reason),
+    reasons: reasonsOf(guest, config),
   }
 }

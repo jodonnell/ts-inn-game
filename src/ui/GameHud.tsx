@@ -2,9 +2,7 @@ import { useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react"
 import type { Frame } from "@/src/render/frame"
 import type { Controls } from "@/src/session/controls"
 import type { FriendNews } from "@/src/session/room"
-import { leakIdOf } from "@/src/sim/jobs"
-import { isDripping } from "@/src/sim/leaks"
-import type { GameState } from "@/src/sim/state"
+import { workOn } from "@/src/sim/jobs"
 import type { World } from "@/src/sim/world"
 import { Conversation } from "./Conversation"
 import {
@@ -17,6 +15,7 @@ import {
 import { GameMenu, useGameMenu, type GameMenuOptions } from "./GameMenu"
 import { createHud, type Hud, type StartedJob } from "./hud"
 import { News } from "./News"
+import { Night } from "./Night"
 import { useEachPicture, type Pictures } from "./pictures"
 import { Report } from "./Report"
 import { Said } from "./Said"
@@ -47,14 +46,8 @@ const shareDone = (
   { previous, current, alpha }: Frame,
   { id, workSteps }: StartedJob,
 ) => {
-  const workIn = ({ fixtures, leaks, mud }: GameState) => {
-    const room = Object.keys(leaks).find((each) => leakIdOf(each) === id)
-    const leak = room === undefined ? undefined : leaks[room]
-    if (isDripping(leak)) return leak.work
-    return fixtures[id]?.work ?? mud.find((patch) => patch.id === id)?.work ?? 0
-  }
-  const before = workIn(previous)
-  return (before + (workIn(current) - before) * alpha) / workSteps
+  const before = workOn(previous, id)
+  return (before + (workOn(current, id) - before) * alpha) / workSteps
 }
 
 /** How far a job is: only a bar, as its words are for screen readers. */
@@ -123,7 +116,8 @@ export const GameHud = ({
   const hud = useSyncExternalStore(pictures.watch, getHud)
   // The scene ends by itself, a conversation with its last line, and the report
   // with Escape too.
-  const canOpen = Boolean(menu && hud && !hud.scene && !hud.told && !hud.report)
+  const isReading = Boolean(hud?.report)
+  const canOpen = Boolean(menu && hud && !hud.scene && !hud.told && !isReading)
   const { isOpen, open, close } = useGameMenu(menu, canOpen)
   useLayoutEffect(() => {
     if (!isOpen) return
@@ -132,14 +126,15 @@ export const GameHud = ({
   }, [isOpen, onMenu])
   if (!hud) return null
   const over = (
-    <div className="hud" inert={isOpen || hud.report !== null}>
-      {hud.clock && (
+    <div className="hud" inert={isOpen || isReading}>
+      <Night hud={hud} words={words} friend={friend ?? ""} />
+      {hud.clock && !hud.inBed && (
         <p className="clock note">
           {words.date(hud.clock)} <time>{words.time(hud.clock)}</time>
         </p>
       )}
       {/* Under the report too, for the focus to go back to it. */}
-      {(canOpen || isOpen || (menu && hud.report)) && (
+      {(canOpen || isOpen || (menu && isReading)) && (
         <button
           type="button"
           className="open-menu"
@@ -156,6 +151,7 @@ export const GameHud = ({
         checkingOut={hud.checkingOut}
         isNewAtDesk={hud.isNewAtDesk}
         checkedOut={hud.checkedOut}
+        isLate={hud.isLate}
         words={words}
       />
       {hud.scene && (
@@ -224,6 +220,11 @@ export const GameHud = ({
       {hud.away.map((person) => (
         <Floating key={person.id} pictures={pictures} by={overPerson(person)}>
           <p className="away note">{words.away()}</p>
+        </Floating>
+      ))}
+      {hud.asleep.map((person) => (
+        <Floating key={person.id} pictures={pictures} by={overPerson(person)}>
+          <p className="away note">{words.asleep()}</p>
         </Floating>
       ))}
       <Hint hud={hud} words={words} />

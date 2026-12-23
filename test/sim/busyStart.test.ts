@@ -324,7 +324,7 @@ describe("the first guest", () => {
   })
 
   it.each(Object.keys(CONFIG.purposes) as PurposeId[])(
-    "has a first morning up to the report, whoever is there: %s",
+    "has a first morning in which all gets done, whoever is there: %s",
     (purpose) => {
       // Here for this is the one whose room leaks, or the walk-in.
       for (const isLeaking of [true, false]) {
@@ -348,14 +348,10 @@ describe("the first guest", () => {
             yield* me.waitUntil("the guest has settled in", isIn("stay"))
             yield* me.goThroughDoorTo("lobby")
             yield* me.cleanAllMud()
-            yield* me.serveUntil(
-              "the report has come",
-              ({ report }) => typeof report === "object",
-            )
           },
         })
-        expect(story.state.report).toMatchObject({
-          stay: { stars: CONFIG.stars.ready, reasons: [] },
+        expect(stayOf(walkIn(story.state))).toEqual({
+          ...{ stars: CONFIG.stars.ready, reasons: [] },
         })
       }
     },

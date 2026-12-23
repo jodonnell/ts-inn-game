@@ -39,7 +39,7 @@ const gameWith = (
   const hasKey = guest.plan !== "leave" && guest.room !== null
   return {
     ...at(game, minutes),
-    ...{ guests: [guest], mud: [], report: null },
+    ...{ guests: [guest], mud: [] },
     players: Object.entries(places).map(([id, place]) => ({ id, place })),
     leaks: { ...game.leaks, [ROOM]: "fixed" },
     keys: Object.fromEntries(
@@ -183,14 +183,6 @@ describe("E next to a guest with nothing to talk about", () => {
     }
   })
 
-  it("doesn't hold up the report", () => {
-    const start = gameWith({ ann: BED.beside }, IN_BED)
-    const tap = { ...NO_INPUT, interactPressed: true }
-    const next = step({ ...start, report: 3 }, { ann: tap })
-    expect(saidBy(next)).toBeDefined()
-    expect(next.report).toBe(4)
-  })
-
   it("isn't said again while they still say something", () => {
     const first = press(gameWith({ ann: HERE }, {}))
     const second = press(step(first))
@@ -271,7 +263,7 @@ describe("all else that E does", () => {
   it("goes ahead with a towel for them", () => {
     const start = gameWith(
       { ann: BED.beside },
-      { ...IN_BED, calledOn: 0, wants: { what: "towel", since: 0 } },
+      { ...IN_BED, calledAt: 0, wants: { what: "towel", since: 0 } },
     )
     const since = start.step - 1
     const guests = [
@@ -290,7 +282,7 @@ describe("all else that E does", () => {
     const since = start.step
     const phone = {
       ...{ ...start.phone, day: 0, rings: { by: "sam", since } },
-      calls: [{ at: 9 * HOUR, by: "sam" }],
+      calls: [{ at: 9 * HOUR, by: "sam", what: "towel" as const }],
     }
     const both = { ...start, guests: [guestOf(start), caller] }
     expect(saidBy(press(both))).toBeDefined()
