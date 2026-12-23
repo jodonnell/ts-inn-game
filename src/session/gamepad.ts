@@ -1,12 +1,21 @@
 import type { Action, InputDevice } from "./controls"
 
-const BUTTONS: ReadonlyMap<number, Action> = new Map([
-  [0, "interact"],
-  [1, "rightWithYou"],
-  [12, "answerUp"],
-  [13, "answerDown"],
-  [14, "left"],
-  [15, "right"],
+const BUTTONS = new Map<number, readonly Action[]>([
+  [0, ["interact"]],
+  // B goes back in a menu, and is for a guest otherwise.
+  [1, ["rightWithYou", "back"]],
+  // The bumpers, and the right stick pressed.
+  [4, ["zoomOut"]],
+  [5, ["zoomIn"]],
+  [11, ["zoomUsual"]],
+  // The right trigger.
+  [7, ["run"]],
+  // Start.
+  [9, ["menu"]],
+  [12, ["answerUp"]],
+  [13, ["answerDown"]],
+  [14, ["left"]],
+  [15, ["right"]],
 ])
 /** How far the stick must be pushed along an axis, where 1 is all the way. */
 const STICK_THRESHOLD = 0.5

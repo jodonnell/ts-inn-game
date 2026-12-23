@@ -6,8 +6,10 @@ import { isPage, type Asked } from "@/src/sim/report"
  * What a key or button does. Directions go by the screen. `answerUp` and
  * `answerDown` move the marked answer while there are answers, and walk
  * otherwise. `pick1` to `pick4` pick the answer of that number, and
- * `rightWithYou` says "I'll be right with you" instead. `fastForward` is for
- * trying things out, and nothing that the player does in the game.
+ * `rightWithYou` says "I'll be right with you" instead. `menu` opens and closes
+ * the menu over the game, `back` leaves a menu or a page as Escape does, and
+ * `zoomIn`, `zoomOut` and `zoomUsual` are for `zoom.ts`: see `watchPresses`. `fastForward` is for trying things out, and nothing that the
+ * player does in the game.
  */
 export type Action =
   | "up"
@@ -23,6 +25,11 @@ export type Action =
   | "pick3"
   | "pick4"
   | "rightWithYou"
+  | "menu"
+  | "back"
+  | "zoomIn"
+  | "zoomOut"
+  | "zoomUsual"
   | "fastForward"
 
 const PICKS: readonly Action[] = ["pick1", "pick2", "pick3", "pick4"]
@@ -72,6 +79,11 @@ export type Controls = InputSource &
     cursor: () => ChoiceId | null
     /** Calls back when the cursor moves. Returns a function that stops it. */
     watchCursor: (listener: () => void) => () => void
+    /**
+     * Calls back with each press as it is taken, for what is no part of the
+     * game. Returns a function that stops it.
+     */
+    watchPresses: (listener: (action: Action) => void) => () => void
     /** Moves the cursor, as a mouse over a choice does. */
     pointAt: (choice: ChoiceId) => void
     /** Picks the choice at the cursor, as interact does. */
@@ -96,6 +108,7 @@ export const createControls = (devices: readonly InputDevice[]): Controls => {
   /** Interact went down for something other than the question. */
   let acts = false
   const watchers = new Set<() => void>()
+  const pressWatchers = new Set<(action: Action) => void>()
 
   const moveCursor = (choice: ChoiceId | null) => {
     if (choice === cursor) return
@@ -103,7 +116,13 @@ export const createControls = (devices: readonly InputDevice[]): Controls => {
     watchers.forEach((watcher) => watcher())
   }
 
-  const takePresses = () => devices.flatMap((device) => device.takePressed())
+  const takePresses = () => {
+    const presses = devices.flatMap((device) => device.takePressed())
+    for (const action of presses) {
+      pressWatchers.forEach((watcher) => watcher(action))
+    }
+    return presses
+  }
 
   /**
    * Uses up the presses so far on the question, in the order they happened.
@@ -200,6 +219,10 @@ export const createControls = (devices: readonly InputDevice[]): Controls => {
     watchCursor(listener) {
       watchers.add(listener)
       return () => watchers.delete(listener)
+    },
+    watchPresses(listener) {
+      pressWatchers.add(listener)
+      return () => pressWatchers.delete(listener)
     },
     pointAt(choice) {
       catchUp()

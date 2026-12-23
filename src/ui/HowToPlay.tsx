@@ -1,6 +1,19 @@
+import { useSyncExternalStore } from "react"
 import type { Words } from "./words"
 
-/** The keys of the game, and how a room is cleaned. */
+/** Browsers tell of a gamepad once one of its buttons is pressed. */
+const watchGamepads = (listener: () => void) => {
+  window.addEventListener("gamepadconnected", listener)
+  window.addEventListener("gamepaddisconnected", listener)
+  return () => {
+    window.removeEventListener("gamepadconnected", listener)
+    window.removeEventListener("gamepaddisconnected", listener)
+  }
+}
+const hasGamepad = () =>
+  (navigator.getGamepads?.() ?? []).some((pad) => pad !== null)
+
+/** The keys of the game, what a gamepad does if there is one, and how a room is cleaned. */
 export const HowToPlay = ({ words }: Readonly<{ words: Words }>) => (
   <section className="how-to">
     <h2>{words.menu("howTo")}</h2>
@@ -35,6 +48,9 @@ export const HowToPlay = ({ words }: Readonly<{ words: Words }>) => (
       </dt>
       <dd>{words.menu("openMenu")}</dd>
     </dl>
+    {useSyncExternalStore(watchGamepads, hasGamepad) && (
+      <p className="gamepad">{words.menu("gamepad")}</p>
+    )}
     <details>
       <summary>{words.menu("cleanRoom")}</summary>
       <p>{words.menu("cleaning")}</p>

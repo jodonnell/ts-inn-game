@@ -15,7 +15,8 @@ const FIELDS = "button:not(:disabled), input"
 
 /**
  * Has the game's own controls work a screen of buttons, so that a gamepad does
- * too: up and down go from one to the next, and interact presses it.
+ * too: up and down go from one to the next, interact presses it, and a gamepad's
+ * B goes back.
  */
 export const useMenuKeys = (
   screen: Screen,
@@ -56,8 +57,12 @@ export const useMenuKeys = (
       look()
     }
     window.addEventListener("keydown", onKeyDown)
+    const stop = controls.watchPresses((action) => {
+      if (action === "back") onBack()
+    })
     return () => {
       cancelAnimationFrame(nextFrame)
+      stop()
       window.removeEventListener("keydown", onKeyDown)
     }
   }, [screen, controls, onBack])

@@ -119,7 +119,7 @@ export const GameHud = ({
   // the end of the day with Escape too.
   const isReading = Boolean(hud?.report ?? hud?.mortgage ?? hud?.shop)
   const canOpen = Boolean(menu && hud && !hud.scene && !hud.told && !isReading)
-  const { isOpen, open, close } = useGameMenu(menu, canOpen)
+  const { isOpen, open, close } = useGameMenu(menu, controls, canOpen)
   useLayoutEffect(() => {
     if (!isOpen) return
     onMenu?.(true)

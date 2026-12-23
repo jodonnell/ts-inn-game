@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
+import { createControls, type Action } from "@/src/session/controls"
 import { createZoom } from "@/src/session/zoom"
 
 const press = (
@@ -19,8 +20,23 @@ const roll = (deltaY: number, init: WheelEventInit = {}) =>
 
 describe("the zoom", () => {
   let zoom: ReturnType<typeof createZoom>
+  /** Presses a button of a gamepad. */
+  let push: (action: Action) => void
   beforeEach(() => {
-    zoom = createZoom()
+    const down: Action[] = []
+    const controls = createControls([
+      {
+        held: () => new Set(),
+        takePressed: () => down.splice(0),
+        release() {},
+        dispose() {},
+      },
+    ])
+    push = (action) => {
+      down.push(action)
+      controls.takeInput(null)
+    }
+    zoom = createZoom(controls)
   })
   afterEach(() => {
     zoom.dispose()
@@ -74,6 +90,15 @@ describe("the zoom", () => {
     expect(zoom.level()).toBeLessThan(1)
   })
 
+  it("goes closer, back to usual and further with a gamepad", () => {
+    push("zoomIn")
+    expect(zoom.level()).toBeGreaterThan(1)
+    push("zoomUsual")
+    expect(zoom.level()).toBe(1)
+    push("zoomOut")
+    expect(zoom.level()).toBeLessThan(1)
+  })
+
   it("ends somewhere both ways, and turns back from there at once", () => {
     for (const [on, back] of [
       [CLOSER, FURTHER],
@@ -107,6 +132,7 @@ describe("the zoom", () => {
     menu.setAttribute("aria-modal", "true")
     document.body.append(menu)
     press(CLOSER)
+    push("zoomIn")
     roll(-NOTCH)
     expect(zoom.level()).toBe(1)
     menu.remove()
@@ -126,6 +152,7 @@ describe("the zoom", () => {
   it("listens no more once it is disposed of", () => {
     zoom.dispose()
     press(CLOSER)
+    push("zoomIn")
     roll(-NOTCH)
     expect(zoom.level()).toBe(1)
   })

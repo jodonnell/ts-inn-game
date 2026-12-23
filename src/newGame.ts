@@ -75,7 +75,7 @@ const showGame = (
   memory: Memory,
 ) => {
   const pictures = createPictures()
-  const zoom = createZoom()
+  const zoom = createZoom(controls)
   const view = createGameView({
     world: innWorld,
     playerId,

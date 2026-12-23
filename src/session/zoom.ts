@@ -1,3 +1,5 @@
+import type { Action, Controls } from "./controls"
+
 /**
  * How close up a player looks at the inn. It is only for their own window, and
  * no part of the game.
@@ -24,6 +26,13 @@ const KEYS: ReadonlyMap<string, number | null> = new Map([
   ["KeyP", -1],
 ])
 
+/** The same for what a gamepad's buttons do. */
+const ACTIONS: ReadonlyMap<Action, number | null> = new Map([
+  ["zoomIn", 1],
+  ["zoomUsual", null],
+  ["zoomOut", -1],
+])
+
 /** How far a notch of a usual wheel scrolls, in pixels. */
 const NOTCH = 100
 /** How many pixels a line and a page count for: some wheels go by those. */
@@ -44,11 +53,17 @@ const pixelsOf = ({ deltaX, deltaY, deltaMode, shiftKey }: WheelEvent) => {
 const isCovered = () =>
   document.querySelector('[aria-modal="true"]:not([inert] *)') !== null
 
-/** Goes by the mouse wheel and the keys, from the usual zoom on. */
-export const createZoom = (): Zoom => {
+/** Goes by the mouse wheel, the keys and a gamepad, from the usual zoom on. */
+export const createZoom = ({
+  watchPresses,
+}: Pick<Controls, "watchPresses">): Zoom => {
   let level = USUAL
   const goCloser = (steps: number) => {
     level = Math.min(CLOSEST, Math.max(FURTHEST, level * STEP ** steps))
+  }
+  const take = (steps: number | null) => {
+    if (steps === null) level = USUAL
+    else goCloser(steps)
   }
   const onWheel = (event: WheelEvent) => {
     // With Ctrl, as when pinching a trackpad, it is the browser's own zoom.
@@ -60,15 +75,19 @@ export const createZoom = (): Zoom => {
     if (steps === undefined) return
     if (event.ctrlKey || event.metaKey || event.altKey) return
     if (event.target instanceof HTMLInputElement || isCovered()) return
-    if (steps === null) level = USUAL
-    else goCloser(steps)
+    take(steps)
   }
   window.addEventListener("wheel", onWheel, { passive: true })
   window.addEventListener("keydown", onKeyDown)
+  const stop = watchPresses((action) => {
+    const steps = ACTIONS.get(action)
+    if (steps !== undefined && !isCovered()) take(steps)
+  })
 
   return {
     level: () => level,
     dispose() {
+      stop()
       window.removeEventListener("wheel", onWheel)
       window.removeEventListener("keydown", onKeyDown)
     },

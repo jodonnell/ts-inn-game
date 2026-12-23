@@ -224,6 +224,12 @@
   margin: 0;
 }
 
+.how-to .gamepad {
+  max-width: 30em;
+  margin: 0.9em auto 0;
+  text-align: center;
+}
+
 .how-to details {
   max-width: 26em;
   margin: 0.9em auto 0;

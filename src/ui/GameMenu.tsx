@@ -48,11 +48,12 @@ const MusicButton = ({
 }
 
 /**
- * Whether the menu is open, and what opens it: Escape too, where nothing else is
- * going on.
+ * Whether the menu is open, and what opens it: Escape and a gamepad's Start too,
+ * where nothing else is going on.
  */
 export const useGameMenu = (
   menu: GameMenuOptions | undefined,
+  { watchPresses }: Controls,
   canOpen: boolean,
 ) => {
   const [isOpen, setIsOpen] = useState(false)
@@ -68,8 +69,14 @@ export const useGameMenu = (
       if (key === "Escape" && !repeat && !isComposing) open()
     }
     window.addEventListener("keydown", onKeyDown)
-    return () => window.removeEventListener("keydown", onKeyDown)
-  }, [canOpen, isOpen, open])
+    const stop = watchPresses((action) => {
+      if (action === "menu") open()
+    })
+    return () => {
+      window.removeEventListener("keydown", onKeyDown)
+      stop()
+    }
+  }, [canOpen, isOpen, open, watchPresses])
   useEffect(() => {
     if (!isOpen) return
     onOpen?.(true)
@@ -107,6 +114,13 @@ export const GameMenu = ({
   )
   const paused = isSaved ? "paused" : "pausedUnsaved"
   useMenuKeys(screen, controls, goBack)
+  useEffect(
+    () =>
+      controls.watchPresses((action) => {
+        if (action === "menu") onClose()
+      }),
+    [controls, onClose],
+  )
   useScreenFocus(screen, isAsking ? "asking" : "menu")
   return (
     <div
