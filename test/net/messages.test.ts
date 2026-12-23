@@ -50,8 +50,13 @@ it("reads no state that doesn't say which inputs it has used", () => {
 it("reads an input and its number", () => {
   const message = { kind: "input", number: 3, input }
   expect(inputIn(message)).toStrictEqual({ number: 3, input })
-  // To a guest, and to close the report
-  for (const choice of ["noRoomTonight", "rightWithYou", "goodNight"]) {
+  // To a guest, to close the report, and to pay the mortgage
+  for (const choice of [
+    "noRoomTonight",
+    "rightWithYou",
+    "goOn",
+    "payMortgage",
+  ]) {
     const answer = { ...input, choice }
     expect(inputIn({ ...message, input: answer })?.input).toEqual(answer)
   }

@@ -88,6 +88,9 @@ export type Undone = RoomName & Readonly<{ price: number }>
 type ReportId =
   "title" | "taken" | "takenInAll" | "checkedOut" | "nobody" | "undone"
 
+/** What is said of the mortgage besides numbers. */
+type MortgageId = "title" | "due" | "have" | "today" | "before" | "paid"
+
 /** What the staff text in the opening scene: one was too sick to clean. */
 export type TextId = "sick"
 
@@ -231,6 +234,8 @@ type Language = Readonly<{
   complaint: Said<Wrong>
   choice: Texts<SaidId>
   report: Texts<ReportId>
+  mortgage: Texts<MortgageId>
+  mortgageLeft: string
   /** Why a guest's stay has its stars. */
   reason: Texts<Reason>
   /** For screen readers: on screen they are drawn. */
@@ -531,7 +536,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       rightAway: "I'll get to it right away.",
       shortly: "I'll be with you shortly.",
       rightWithYou: "I'll be right with you.",
-      goodNight: "Good night",
+      goOn: "Go on",
+      payMortgage: "Pay {{amount}}",
       goodMorning: "Good morning!",
       goodAfternoon: "Good afternoon!",
       goodEvening: "Good evening!",
@@ -550,6 +556,16 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       checkedOut: "Checked out",
       nobody: "Nobody today.",
     },
+    mortgage: {
+      title: "The mortgage",
+      due: "To pay",
+      have: "You have",
+      today: "For today",
+      before: "From the days before",
+      paid: "It's all paid.",
+    },
+    mortgageLeft:
+      "That's all you have. The other {{amount}} will be added to tomorrow's.",
     reason: {
       couldChoose: "They could choose their room.",
       bed: "The bed wasn't made.",
@@ -1094,7 +1110,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       rightAway: "Me pongo con ello ahora mismo.",
       shortly: "Estaré con usted en un momento.",
       rightWithYou: "Enseguida estoy con usted.",
-      goodNight: "Buenas noches",
+      goOn: "Seguir",
+      payMortgage: "Pagar {{amount}}",
       goodMorning: "¡Buenos días!",
       goodAfternoon: "¡Buenas tardes!",
       goodEvening: "¡Buenas noches!",
@@ -1113,6 +1130,16 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       checkedOut: "Cuentas pagadas",
       nobody: "Hoy, nadie.",
     },
+    mortgage: {
+      title: "La hipoteca",
+      due: "A pagar",
+      have: "Tienes",
+      today: "De hoy",
+      before: "De los días anteriores",
+      paid: "Está todo pagado.",
+    },
+    mortgageLeft:
+      "No tienes más. Los otros {{amount}} se sumarán a lo de mañana.",
     reason: {
       couldChoose: "Pudo elegir su habitación.",
       bed: "La cama estaba sin hacer.",
@@ -1463,6 +1490,12 @@ export const createWords = (locale: Locale) => {
     choice: (id: SaidId, other: OtherRoom | null) =>
       i18n.t(`choice.${id}`, { ...other }),
     report: (id: ReportId) => i18n.t(`report.${id}`),
+    mortgage: (id: MortgageId) => i18n.t(`mortgage.${id}`),
+    /** What is left of it once all the money there is has gone into it. */
+    mortgageLeft: (amount: number) =>
+      i18n.t("mortgageLeft", { amount: money(amount) }),
+    payMortgage: (amount: number) =>
+      i18n.t("choice.payMortgage", { amount: money(amount) }),
     reason: (reason: Reason) => i18n.t(`reason.${reason}`),
     stars: (stars: number) => i18n.t("stars", { stars }),
     checkingOut: (room: string) => i18n.t("checkingOut", { room }),

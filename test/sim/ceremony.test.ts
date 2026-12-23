@@ -113,9 +113,7 @@ describe("who reads the report", () => {
     const { steps } = ceremonyOf(TWO, CONFIG)
     expect(readsOf(state)).toBe(steps)
     expect(askedOf(inn, after(state, steps - 1), "ann")?.choices).toEqual([])
-    expect(askedOf(inn, after(state, steps), "ann")?.choices).toEqual([
-      "goodNight",
-    ])
+    expect(askedOf(inn, after(state, steps), "ann")?.choices).toEqual(["goOn"])
   })
 
   it("skips to the end of it with a press, but closes nothing with that", () => {

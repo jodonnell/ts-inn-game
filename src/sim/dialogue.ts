@@ -186,7 +186,10 @@ export type ChoiceId =
    */
   | "rightWithYou"
   /** It closes the report, and is no answer to anybody: see report.ts. */
-  | "goodNight"
+  | PageChoiceId
+
+/** What closes a page that comes at the end of the day: see report.ts. */
+export type PageChoiceId = "goOn" | "payMortgage"
 
 /** What a player can promise a guest whose room leaks. */
 export type PromiseId = Extract<ChoiceId, "rightAway" | "shortly">

@@ -31,7 +31,8 @@ import { stepOutings } from "./outings"
 import { stepPassing } from "./passingBy"
 import { stepPhone, takeCall, type PhoneTap } from "./phone"
 import { stepPress } from "./press"
-import { stepReader } from "./report"
+import { payMortgage } from "./money"
+import { stepReader, type PageDeed } from "./report"
 import { turnRestless } from "./restless"
 import { go, rest } from "./running"
 import { stepScene } from "./scene"
@@ -97,11 +98,12 @@ type Did =
   | PhoneTap
   | HushTap
   | Outcome
+  | PageDeed
   | Readonly<{ kind: "leave" }>
 
 /**
  * Walks or runs, and then acts from where that took the player. Someone who talks
- * goes on with that meanwhile, and someone with the report open only reads.
+ * goes on with that meanwhile, and someone with a page open only reads.
  */
 const stepPlayer = (
   world: World,
@@ -116,8 +118,7 @@ const stepPlayer = (
   }
   const player = comeBack(before)
   if (player.reads !== undefined) {
-    const reader = stepReader(state, rest(player), input, config)
-    return { player: reader, worked: null, did: [] }
+    return { ...stepReader(state, rest(player), input, config), worked: null }
   }
   if (player.inBed !== undefined) {
     return { player: stepInBed(state, player, input), worked: null, did: [] }
@@ -179,6 +180,7 @@ type Shared = Pick<
   | "guests"
   | "phone"
   | "payments"
+  | "spent"
   | "fixtures"
 >
 
@@ -194,7 +196,7 @@ const settle = (
   config: Config,
 ): Shared => {
   const { step, keys, litter, bins, bags, towels, cups, fixtures } = state
-  const { doors, guests, phone, payments } = state
+  const { doors, guests, phone, payments, spent } = state
   const all = stepped.flatMap(({ player, did }) =>
     did.map((each) => ({ player, did: each })),
   )
@@ -256,6 +258,8 @@ const settle = (
           return tapCup(world, current, did, player.id, state, config)
         case "door":
           return { ...current, doors: pressDoor(world, current, did, config) }
+        case "payMortgage":
+          return payMortgage(current, did.day, config)
         // They hang up their key, and put down what they carry.
         case "leave":
           return {
@@ -269,7 +273,7 @@ const settle = (
     },
     {
       ...{ keys, litter, bins, bags, towels, doors, guests, phone, payments },
-      ...{ cups, fixtures },
+      ...{ cups, fixtures, spent },
       players: stepped.map(({ player }) => player),
     },
   )

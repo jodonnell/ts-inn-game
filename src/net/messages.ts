@@ -1,6 +1,7 @@
 import { stateOf } from "@/src/sim/check"
 import { DIALOGUE } from "@/src/sim/dialogue"
 import { readInput, type PlayerInput } from "@/src/sim/input"
+import { isPageChoice } from "@/src/sim/report"
 import { innWorld } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { isToken } from "./rooms"
@@ -82,9 +83,9 @@ export const stateIn = (message: unknown): Answer | null => {
     : null
 }
 
-/** An answer to a guest, "I'll be right with you", or closing the report. */
+/** An answer to a guest, "I'll be right with you", or what closes a page. */
 const isChoice = (choice: string) =>
-  choice === "goodNight" ||
+  isPageChoice(choice) ||
   choice === "rightWithYou" ||
   Object.values(DIALOGUE).some(({ choices }) =>
     choices.some(({ id }) => id === choice),

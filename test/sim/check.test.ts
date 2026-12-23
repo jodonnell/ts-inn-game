@@ -311,6 +311,27 @@ describe("stateOf", () => {
     expect(read(copy(closed))).toEqual(closed)
   })
 
+  it("takes somebody in bed with the mortgage open, while they can close it soon", () => {
+    const open = (change: object) => ({
+      ...game,
+      players: [{ ...ann, inBed: 0, page: "mortgage", ...change }, bob],
+    })
+    const { closeSteps } = CONFIG
+    expect(read(copy(open({ reads: closeSteps })))).not.toBeNull()
+    expect(read(open({ reads: closeSteps + 1 }))).toBeNull()
+    expect(read(open({}))).toBeNull()
+    expect(read(open({ reads: 0, page: "bills" }))).toBeNull()
+  })
+
+  it("takes no game in which more was spent than guests have paid", () => {
+    const { amount } = payment
+    const spending = (mortgage: number) =>
+      read({ ...state, spent: { mortgage } })
+    expect(spending(amount)).not.toBeNull()
+    expect(spending(amount + 1)).toBeNull()
+    expect(spending(-1)).toBeNull()
+  })
+
   it.each([undefined, null, 1, "state", [], [state], {}, () => state])(
     "takes %o for no state",
     (data) => expect(read(data)).toBeNull(),

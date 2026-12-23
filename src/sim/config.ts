@@ -560,6 +560,8 @@ export type Config = Readonly<{
    * was meant for something else doesn't.
    */
   closeSteps: number
+  /** What there is to pay for the inn, each day: see money.ts. */
+  mortgage: Readonly<{ perDay: number }>
   /** How the report on a day is revealed before that: see ceremony.ts. */
   ceremony: Readonly<{
     /** How many steps it has to come into view, before the first guest */
@@ -859,6 +861,7 @@ export const CONFIG: Config = {
   // 24 by 12 px
   mudPatch: { x: -1200, y: -800, width: 2400, height: 1200 },
   // Room 1 is the master bedroom
+  mortgage: { perDay: 100 },
   roomPrices: {
     ...{ "room-1": 90, "room-2": 50, "room-3": 50 },
     ...{ "room-4": 50, "room-5": 50 },

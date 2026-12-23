@@ -1,3 +1,4 @@
+import { moneyOf } from "@/src/sim/money"
 import { isNight } from "@/src/sim/bedtime"
 import { ceremonyOf, paidOn } from "@/src/sim/ceremony"
 import { CONFIG, type Config } from "@/src/sim/config"
@@ -157,12 +158,18 @@ export const createEars = ({
 
   /**
    * As the report on their day is revealed to them, each payment is rung up, and the
-   * bell of the desk rings once they can close it.
+   * bell of the desk rings once they can close it. What they spend after it is rung
+   * up too.
    */
   const revealed = (last: GameState, state: GameState): Sound | null => {
-    const [then, now] = [last, state].map(
-      ({ players }) => players.find(({ id }) => id === playerId)?.reads,
+    const [before, after] = [last, state].map(({ players }) =>
+      players.find(({ id }) => id === playerId),
     )
+    if (before?.page) {
+      return moneyOf(state) < moneyOf(last) ? "register" : null
+    }
+    if (after?.page) return null
+    const [then, now] = [before?.reads, after?.reads]
     if (then === undefined || now === undefined || now >= then) return null
     if (now === 0) return "bell"
     const day = state.players.find(({ id }) => id === playerId)?.inBed ?? 0

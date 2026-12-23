@@ -597,4 +597,21 @@ describe("the report at the end of the day", () => {
     const skipped = [reading(start), reading(shownAt), reading(shownAt + 1)]
     expect(heardBy("ann", skipped)).toEqual([[], ["register"], []])
   })
+
+  it("rings up the mortgage for who pays it, and rings no bell on its page", () => {
+    const on = (reads: number, mortgage = 0) => {
+      const state = reading(steps)
+      const [ann, bob] = state.players
+      const page = { page: "mortgage", reads } as const
+      return {
+        ...{ ...state, spent: { mortgage } },
+        players: [{ ...ann, ...page }, bob],
+      }
+    }
+    const { players: up } = reading(null)
+    const paid = { ...on(0, 100), players: up }
+    const all = [reading(steps), on(2), on(1), on(0), paid, paid]
+    expect(heardBy("ann", all).flat()).toEqual(["register"])
+    expect(heardBy("bob", all).flat()).toEqual([])
+  })
 })

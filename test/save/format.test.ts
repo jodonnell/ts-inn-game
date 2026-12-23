@@ -511,8 +511,10 @@ it.each([
   46,
   // Of two lines of work at once, each with some of what is in the next
   47, 48, 49, 50, 51, 52, 53,
+  // The last before the mortgage
+  54,
 ])("refuses a save of version %i", (version) => {
-  expect(SAVE_VERSION).toBe(54)
+  expect(SAVE_VERSION).toBe(55)
   expect(readSave(saveWith({ version }))).toEqual({
     ok: false,
     problem: "older",

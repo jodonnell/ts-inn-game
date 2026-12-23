@@ -1,6 +1,6 @@
 import { DIALOGUE, type ChoiceId } from "@/src/sim/dialogue"
 import type { Direction, PlayerInput } from "@/src/sim/input"
-import type { Asked } from "@/src/sim/report"
+import { isPage, type Asked } from "@/src/sim/report"
 
 /**
  * What a key or button does. Directions go by the screen. `answerUp` and
@@ -47,7 +47,7 @@ export type InputSource = Readonly<{
   update: () => void
   /**
    * What the player does in the next step, given what they are being told, if
-   * they are talking, or that they have the report open. Each press is given only
+   * they are talking, or that they have a page open. Each press is given only
    * once.
    */
   takeInput: (told: Asked | null) => PlayerInput
@@ -115,8 +115,8 @@ export const createControls = (devices: readonly InputDevice[]): Controls => {
       }
       if (!cursor || chosen) continue
       if (action === "interact") chosen = cursor
-      // Numbers and Q are for a guest's answers, not the report.
-      const isTalk = told?.line !== "report"
+      // Numbers and Q are for a guest's answers, not a page.
+      const isTalk = told !== null && !isPage(told.line)
       if (isTalk && action === "rightWithYou") chosen = action
       const picked = isTalk ? choices[PICKS.indexOf(action)] : undefined
       if (picked) {
@@ -149,7 +149,7 @@ export const createControls = (devices: readonly InputDevice[]): Controls => {
       // Q works while a guest still asks, before their answers show.
       const hasAnswers =
         next !== null &&
-        next.line !== "report" &&
+        !isPage(next.line) &&
         DIALOGUE[next.line].choices.length > 0
       if (!isAsked && hasAnswers && pressed.has("rightWithYou")) {
         chosen ??= "rightWithYou"
