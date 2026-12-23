@@ -109,7 +109,9 @@ export type Lamp = OnWall &
  * two: one from the back, and then the one whose east end it comes to.
  */
 export type Rug = Rect &
-  Readonly<{ kind: "runner" | "rug" | "mat" | "kilim" | "carpet" | "doormat" }>
+  Readonly<{
+    kind: "runner" | "rug" | "mat" | "kilim" | "carpet" | "doormat" | "welcome"
+  }>
 
 /**
  * It never blocks walking, so it must stand where nobody gets to: behind

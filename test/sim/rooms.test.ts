@@ -474,7 +474,7 @@ describe("the lobby", () => {
     expect(down.x + down.width).toBe(along.x + along.width)
     expect(isWithin(desk, along)).toBe(true)
     // It starts past the mat at the door.
-    const mat = rugs.find(({ kind }) => kind === "doormat")!
+    const mat = rugs.find(({ kind }) => kind === "welcome")!
     expect(isWithin({ x: middle, y: mat.y }, door)).toBe(true)
     expect(mat.y + mat.height).toBeLessThan(down.y)
     expect(onTop.some(({ kind }) => kind === "bell")).toBe(true)
