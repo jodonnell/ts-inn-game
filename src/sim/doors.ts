@@ -25,17 +25,18 @@ export type DoorTap = Readonly<{
  */
 export const isInDoorway = (
   { doorway }: InnDoor,
-  { players, guests }: Pick<GameState, "players" | "guests">,
+  { players, guests, maid }: Pick<GameState, "players" | "guests" | "maid">,
   { playerHalfSize }: Config,
 ) => {
   const half = playerHalfSize + 1
   return (
     doorway !== undefined &&
-    [...players, ...guests].some(({ place: { x, y } }) =>
-      isOverlapping(
-        { x: x - half, y: y - half, width: 2 * half, height: 2 * half },
-        doorway,
-      ),
+    [...players, ...guests, ...(maid.here ? [maid.here] : [])].some(
+      ({ place: { x, y } }) =>
+        isOverlapping(
+          { x: x - half, y: y - half, width: 2 * half, height: 2 * half },
+          doorway,
+        ),
     )
   )
 }
@@ -49,7 +50,7 @@ const isOverlapping = (one: Rect, other: Rect) =>
 /** What a press on a door would do, or null if nothing: nobody is shut in one. */
 export const doorTapOf = (
   door: InnDoor,
-  state: Pick<GameState, "doors" | "players" | "guests">,
+  state: Pick<GameState, "doors" | "players" | "guests" | "maid">,
   config: Config,
 ): DoorTap | null => {
   const isOpen = state.doors[door.id] ?? false
@@ -63,7 +64,7 @@ export const doorTapOf = (
  */
 export const farCloseTapOf = (
   world: World,
-  state: Pick<GameState, "doors" | "players" | "guests">,
+  state: Pick<GameState, "doors" | "players" | "guests" | "maid">,
   place: Place,
   config: Config,
 ): DoorTap | null => {
@@ -81,7 +82,7 @@ export const farCloseTapOf = (
  */
 export const pressDoor = (
   world: World,
-  state: Pick<GameState, "doors" | "players" | "guests">,
+  state: Pick<GameState, "doors" | "players" | "guests" | "maid">,
   { door, opens }: DoorTap,
   config: Config,
 ): GameState["doors"] => {

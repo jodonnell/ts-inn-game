@@ -578,8 +578,17 @@ export type Config = Readonly<{
   closeSteps: number
   /** What there is to pay for the inn, each day: see money.ts. */
   mortgage: Readonly<{ perDay: number }>
-  /** Sally, who cleans: what she is paid for a day, and the first on which she comes. */
-  maid: Readonly<{ wage: number; firstDay: number }>
+  /** Sally, who cleans: see maid.ts. */
+  maid: Readonly<{
+    /** What she is paid for a day, and the first on which she comes */
+    wage: number
+    firstDay: number
+    /** When she comes in, and when she goes, in minutes after midnight */
+    comes: TimeRange
+    goes: TimeRange
+    /** How far she walks in a step */
+    speed: number
+  }>
   /** What each thing in the shop costs, and does. */
   shop: Readonly<{
     /** For walking and running */
@@ -894,7 +903,14 @@ export const CONFIG: Config = {
   // Room 1 is the master bedroom
   mortgage: { perDay: 100 },
   // She misses the first day.
-  maid: { wage: 30, firstDay: 1 },
+  maid: {
+    ...{ wage: 30, firstDay: 1 },
+    // She is due at 9 AM, and to stay until 4 PM.
+    comes: { from: 9 * 60 + 30, to: 10 * 60 + 30 },
+    goes: { from: 14 * 60, to: 15 * 60 },
+    // 60 px a second, half as fast as a player
+    speed: 300,
+  },
   shop: { runningShoes: { price: 200, percentFaster: 15 } },
   roomPrices: {
     ...{ "room-1": 90, "room-2": 50, "room-3": 50 },

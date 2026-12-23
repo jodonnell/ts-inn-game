@@ -20,6 +20,7 @@ import { wanting } from "./coffeeTime"
 import { guestIn, morning, NEVER, untilSo } from "./downstairs"
 import { towelsOf } from "./towelsOf"
 import { partyNight, singerOf } from "./party"
+import { at, DAY, HOUR } from "./saturday"
 import { fitting } from "./tired"
 
 const game = createGame(innWorld, { seed: 1, players: ["ann", "bob"] })
@@ -1598,5 +1599,40 @@ describe("somebody who comes down to sit in the lobby", () => {
       expect(isTaken({ ...inRoom3, keys, leaks: { "room-3": leak } })).toBe(
         false,
       )
+  })
+})
+
+describe("Sally, in a state from outside", () => {
+  const { smokingSpot: place } = innWorld
+  const now = { ...at(game, DAY + 12 * HOUR), players: [ann] }
+  const [from, until] = [DAY + 10 * HOUR, DAY + 14 * HOUR]
+  const maid = { random: 1, day: 1, shift: { from, until }, here: { place } }
+  const through = { from: "street", to: "lobby", shut: true }
+
+  it.each([
+    ["before her first day", { random: 1, day: -1 }],
+    ["who is still to come", { ...maid, here: undefined }],
+    ["who has gone", { random: 1, day: 1 }],
+    ["out front", maid],
+    ["at the door", { ...maid, here: { place, through } }],
+  ])("is taken: %s", (_, maid) => {
+    const state = JSON.parse(JSON.stringify({ ...now, maid })) as unknown
+    expect(read(state)).toEqual(state)
+  })
+
+  it.each([
+    ["missing", undefined],
+    ["without random numbers", { ...maid, random: undefined }],
+    ["on a day to come", { ...maid, day: 2 }],
+    ["there on a day off", { ...maid, shift: undefined }],
+    ["gone before she comes", { ...maid, shift: { from: until, until: from } }],
+    ["nowhere", { ...maid, here: { place: { x: -1e9, y: 0 } } }],
+    ["without a place", { ...maid, here: { through } }],
+    [
+      "going through a wall",
+      { ...maid, here: { place, through: { ...through, to: "room-1" } } },
+    ],
+  ])("is refused: %s", (_, maid) => {
+    expect(read({ ...now, maid })).toBeNull()
   })
 })

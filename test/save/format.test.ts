@@ -17,7 +17,7 @@ import {
 } from "@/src/sim/state"
 import { middleOf, roomAt, type Point } from "@/src/sim/world"
 import { innMovedBy, innWith, movedInto } from "./movedInn"
-import { DAY, minutesOf } from "../sim/saturday"
+import { at, DAY, minutesOf } from "../sim/saturday"
 import { neglectedGame } from "./neglected"
 import { playAlone, playTogether } from "./stories"
 
@@ -339,6 +339,20 @@ it("keeps a towel from the closet as it keeps a bag", () => {
   })
 })
 
+it("keeps Sally in the same spot of the room she is in", () => {
+  const day = CONFIG.maid.firstDay
+  const from = day * DAY + CONFIG.maid.comes.from
+  const now = at(createGame(innWorld, { seed: 1, players: ["ann"] }), from)
+  const here = { place: innWorld.smokingSpot! }
+  const shift = { from, until: from + 60 }
+  const state = { ...now, maid: { random: 1, day, shift, here } }
+  const moved = innMovedBy({ x: 1, y: 2 })
+  expect(readSave(writeSave(state), { world: moved })).toEqual({
+    ok: true,
+    state: movedInto(innWorld, moved, state),
+  })
+})
+
 it("keeps a bag in the same spot of the room it lies in, or in the same hands", () => {
   const { width, height } = CONFIG.bagSize
   const hallway = middleOf(innWorld.rooms.hallway.floors[0])
@@ -563,8 +577,10 @@ it.each([
   61,
   // The last with only one of these two
   62,
+  // The last before Sally came in
+  63,
 ])("refuses a save of version %i", (version) => {
-  expect(SAVE_VERSION).toBe(63)
+  expect(SAVE_VERSION).toBe(64)
   expect(readSave(saveWith({ version }))).toEqual({
     ok: false,
     problem: "older",

@@ -602,6 +602,22 @@ export type Phone = Readonly<{
   rings?: Readonly<{ by: string; since: number }>
 }>
 
+/** Sally, who cleans the inn: see maid.ts. */
+export type Maid = Readonly<{
+  /** The state of her own random number generator. */
+  random: number
+  /** The last day for which it was drawn when she comes and goes, or -1 before her first. */
+  day: number
+  /** When she does on that day. It is missing until her first day, and once she has gone. */
+  shift?: Shift
+  /** Where she is, and what she does. It is missing while she isn't there. */
+  here?: Readonly<{
+    place: Place
+    /** The door she is going through, as for a guest. */
+    through?: Guest["through"]
+  }>
+}>
+
 /** Who is still to come in from the street, to ask for a room: see arrivals.ts. */
 export type Arrivals = Readonly<{
   /** How many have. */
@@ -673,6 +689,7 @@ export type GameState = Readonly<{
   guests: readonly Guest[]
   arrivals: Arrivals
   phone: Phone
+  maid: Maid
   /** Oldest first. */
   payments: readonly Payment[]
   /** What of that has been spent since the game began, and on what: see money.ts. */
@@ -762,6 +779,8 @@ export const createGame = (
     arrivals: arrivalsFor(world, seed),
     // Any other seed will do, so that it doesn't draw what the game does.
     phone: { random: seedRandom(~seed), day: -1, calls: [] },
+    // And another for her
+    maid: { random: seedRandom(~seed - 1), day: -1 },
     payments: [],
     spent: { mortgage: 0, shop: 0, wages: 0 },
   }

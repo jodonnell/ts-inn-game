@@ -47,6 +47,7 @@ import type {
   Guest,
   KeyHolder,
   LeakState,
+  Maid,
   Loose,
   Mud,
   Outing,
@@ -456,6 +457,21 @@ export const stateOf = (
   const isDoorLeft = (data: unknown): data is NonNullable<Guest["doorLeft"]> =>
     data === "noticed" || whole(0, MOST_STEPS)(data)
 
+  const isThrough = where(
+    recordOf<NonNullable<Guest["through"]>>({
+      from: keyOf(world.rooms),
+      to: keyOf(world.rooms),
+      shut: isBoolean,
+    }),
+    // Through a door there is
+    ({ from, to }) =>
+      world.rooms[from].doors.some((door) => door.to.room === to),
+  )
+  const isShift = recordOf<Shift>({
+    from: whole(0, MOST_DAYS * MINUTES_PER_DAY),
+    until: whole(0, MOST_DAYS * MINUTES_PER_DAY),
+  })
+
   const isGuest = recordOf<Guest>({
     id: isId,
     look: whole(0, config.arrivals.looks - 1),
@@ -504,12 +520,7 @@ export const stateOf = (
       }),
     ),
     walked: maybe(isTrue),
-    shift: maybe(
-      recordOf<Shift>({
-        from: whole(0, MOST_DAYS * MINUTES_PER_DAY),
-        until: whole(0, MOST_DAYS * MINUTES_PER_DAY),
-      }),
-    ),
+    shift: maybe(isShift),
     wants: maybe(
       where(
         recordOf<Wish>({
@@ -568,19 +579,23 @@ export const stateOf = (
         at: whole(0, mostLeaked(undefined, config)),
       }),
     ),
-    through: maybe(
-      where(
-        recordOf<NonNullable<Guest["through"]>>({
-          from: keyOf(world.rooms),
-          to: keyOf(world.rooms),
-          shut: isBoolean,
-        }),
-        // Through a door there is
-        ({ from, to }) =>
-          world.rooms[from].doors.some((door) => door.to.room === to),
-      ),
-    ),
+    through: maybe(isThrough),
   })
+  const isMaid = where(
+    recordOf<Maid>({
+      random: whole(0, 2 ** 32 - 1),
+      day: whole(-1, MOST_DAYS),
+      shift: maybe(where(isShift, ({ from, until }) => from < until)),
+      here: maybe(
+        recordOf<NonNullable<Maid["here"]>>({
+          place: isPlace,
+          through: maybe(isThrough),
+        }),
+      ),
+    }),
+    // She is only there on a day on which she comes.
+    ({ here, shift }) => here === undefined || shift !== undefined,
+  )
 
   /** In the room they do something in, or its doorway while it leaks. */
   const isWhereTheyStay = ({
@@ -854,6 +869,7 @@ export const stateOf = (
       isArrivals,
     ),
     phone: isPhone,
+    maid: isMaid,
     payments: listOf(
       recordOf<Payment>({
         guest: isId,
@@ -980,6 +996,7 @@ export const stateOf = (
         !wants || lateWish === true || !isLate(wants, step, config),
     ) &&
     day <= today &&
+    data.maid.day <= today &&
     callers.every((id) => ids.guest.has(id)) &&
     new Set(callers).size === callers.length &&
     (rings === undefined ||

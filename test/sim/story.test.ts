@@ -551,9 +551,12 @@ describe("a guest sent back to room 1 once it is made up", () => {
     const waited = CONFIG.longWaitSteps
     const guests = [{ ...guestIn(before), waited }]
     // Nobody was there who could have called on the phone.
-    const { phone } = story.state
+    const { phone, maid } = story.state
     expect(phone).toMatchObject({ calls: [] })
-    expect(story.state).toEqual({ ...before, step, random, guests, phone })
+    // Nor does it matter whether Sally's day has begun.
+    expect(story.state).toEqual({
+      ...{ ...before, step, random, guests, phone, maid },
+    })
     const [ann] = before.players
     // Just asked, so its answers show.
     const since = step - askedAt("complaint", 0)

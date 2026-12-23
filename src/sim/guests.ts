@@ -43,6 +43,7 @@ type Around = Pick<
   | "linen"
   | "doors"
   | "guests"
+  | "maid"
   | "mud"
 >
 
@@ -125,10 +126,10 @@ const walkInRoom = (
  * to shut behind them, once nobody stands in it. Where no way leads, they stay
  * where they are.
  */
-const walkToGoal = (
+export const walkToGoal = (
   world: World,
-  around: Around,
-  { place: from, through }: Guest,
+  around: Pick<Around, "doors" | "players" | "guests" | "maid">,
+  { place: from, through }: Pick<Guest, "place" | "through">,
   goal: Place,
   config: Config,
 ): Stepped => {

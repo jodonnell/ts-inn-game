@@ -249,7 +249,15 @@ describe("closing each door of the inn", () => {
     const closes = { kind: "door", door: door.id, opens: false }
     const far = { ...closes, isFar: true }
     const isInWay = (place: Place) =>
-      isInDoorway(door, { players: [{ id: "ann", place }], guests: [] }, CONFIG)
+      isInDoorway(
+        door,
+        {
+          players: [{ id: "ann", place }],
+          guests: [],
+          maid: { random: 0, day: -1 },
+        },
+        CONFIG,
+      )
     const { counter } = innWorld
     const isAtCounter = (place: Place) =>
       counter?.room === room && isWithin(place, counter.behind)

@@ -33,6 +33,7 @@ import {
   withoutLitterOf,
   type LitterTap,
 } from "./litter"
+import { stepMaid } from "./maid"
 import { stepRooms } from "./makingUp"
 import { turnMeters } from "./meters"
 import { stepMinding } from "./minding"
@@ -193,6 +194,7 @@ type Shared = Pick<
   | "linen"
   | "doors"
   | "guests"
+  | "maid"
   | "phone"
   | "payments"
   | "spent"
@@ -211,7 +213,7 @@ const settle = (
   config: Config,
 ): Shared => {
   const { step, keys, litter, bins, cans, bags, towels, cups, linen } = state
-  const { doors, guests, phone, payments, spent, fixtures } = state
+  const { doors, guests, maid, phone, payments, spent, fixtures } = state
   const all = stepped.flatMap(({ player, did }) =>
     did.map((each) => ({ player, did: each })),
   )
@@ -300,7 +302,7 @@ const settle = (
     },
     {
       ...{ keys, litter, bins, bags, towels, doors, guests, phone, payments },
-      ...{ cans, cups, linen, fixtures, spent },
+      ...{ cans, cups, linen, fixtures, maid, spent },
       players: stepped.map(({ player }) => player),
     },
   )
@@ -449,7 +451,8 @@ const stepPlay = (
   const wanting = { ...calling, guests: stepWishes(calling, config) }
   const rested = { ...wanting, guests: turnMeters(wanting, config) }
   const about = turnRestless(state.guests, rested, config)
-  return wakeUp({ ...rested, guests: about }, config)
+  const cleaned = stepMaid(world, { ...rested, guests: about }, config)
+  return wakeUp(cleaned, config)
 }
 
 /**

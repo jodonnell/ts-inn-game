@@ -313,6 +313,16 @@ const SHAPE = [
   "litter.tray-1.room: string",
   "litter.tray-1.x: number",
   "litter.tray-1.y: number",
+  "maid.day: number",
+  "maid.here.place.room: string",
+  "maid.here.place.x: number",
+  "maid.here.place.y: number",
+  "maid.here.through.from: string",
+  "maid.here.through.shut: boolean",
+  "maid.here.through.to: string",
+  "maid.random: number",
+  "maid.shift.from: number",
+  "maid.shift.until: number",
   "mud[][0]: number",
   "mud[][1]: number",
   "mud[][2]: number",
@@ -641,8 +651,23 @@ it("has a new version whenever older saves may not fit any more", () => {
   const linens = [held, { ...lying, is: "used" } as const].map((each) => ({
     ...{ ...known, linen: { "linen-room-1-1": each } },
   }))
+  // Sally comes in, goes through a door and is out front.
+  const sally = until(
+    innWorld,
+    at(start, DAY + CONFIG.maid.comes.from),
+    ({ maid }) => maid.here !== undefined,
+  ).at(-1)!
+  const [street] = innWorld.rooms.street.doors
+  const through = { from: "street", to: street.to.room, shut: true }
+  const maids = [
+    sally,
+    {
+      ...sally,
+      maid: { ...sally.maid, here: { ...sally.maid.here!, through } },
+    },
+  ]
   const states = [
-    ...linens,
+    ...[...linens, ...maids],
     ...[comesIn, atWork, ...coffees, ...rested, ...sung],
     ...[muddy, kind, angry, ...left, bothered, leaving, ...finds],
     ...[
@@ -680,7 +705,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 63,
+    version: 64,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },

@@ -335,6 +335,8 @@ export type InnPlan = Readonly<{
   desk: MarkerRef
   /** Where guests who leave are gone, if there is anywhere. */
   wayOut?: MarkerRef
+  /** Where Sally smokes, out front. She only comes to an inn that has one. */
+  smokingSpot?: MarkerRef
   /** The one at the desk, if it has any. */
   counter?: Counter
   /** The telephone, on the front desk, if there is one. */
@@ -398,6 +400,7 @@ export type World = Readonly<{
   playerStarts: readonly Place[]
   desk: Place
   wayOut?: Place
+  smokingSpot?: Place
   counter?: Counter
   /** The telephone on the front desk. */
   phone?: Rect
@@ -620,7 +623,15 @@ const isInside = (rect: Rect, room: RoomMap) =>
 /** What is wrong with the rooms that the types can't rule out. */
 const findProblems = (
   rooms: Record<string, RoomMap>,
-  { playerStarts, desk, wayOut, counter, phone, guestRooms }: InnPlan,
+  {
+    playerStarts,
+    desk,
+    wayOut,
+    smokingSpot,
+    counter,
+    phone,
+    guestRooms,
+  }: InnPlan,
   config: Config,
 ): string[] => {
   const problems: string[] = []
@@ -762,6 +773,7 @@ const findProblems = (
   )
   checkMarker("Desk", desk)
   if (wayOut) checkMarker("Way out", wayOut)
+  if (smokingSpot) checkMarker("Smoking spot", smokingSpot)
   if (counter) {
     checkRoomExists("Counter", counter.room)
     checkSize("Counter, behind it", counter.behind)
@@ -873,7 +885,7 @@ export const buildWorld = (plan: InnPlan, config = CONFIG): World => {
   )
   const problems = findProblems(rooms, plan, config)
   if (problems.length > 0) throw new Error(problems.join("\n"))
-  const { counter, phone } = plan
+  const { counter, phone, smokingSpot } = plan
   const moveTo = (room: string) => moveBy(rooms[room])
   const inRoom = (room: string, rect: Rect) =>
     moveTo(room)(rectToUnits(rect, config))
@@ -884,6 +896,7 @@ export const buildWorld = (plan: InnPlan, config = CONFIG): World => {
     playerStarts: plan.playerStarts.map((start) => placeOf(rooms, start)),
     desk: placeOf(rooms, plan.desk),
     ...(plan.wayOut && { wayOut: placeOf(rooms, plan.wayOut) }),
+    ...(smokingSpot && { smokingSpot: placeOf(rooms, smokingSpot) }),
     ...(counter && {
       counter: {
         room: counter.room,
