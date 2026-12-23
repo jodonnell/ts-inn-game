@@ -4,7 +4,7 @@ import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import { nearestInReach } from "./reach"
 import { shared } from "./shared"
-import type { Doing, GameState, Guest, MouseState } from "./state"
+import type { Doing, Fleeing, GameState, Guest, MouseState } from "./state"
 import { bodyOf } from "./talking"
 import { roomAt, type Place, type World } from "./world"
 
@@ -23,18 +23,21 @@ export const isLoose = (
   mouse: MouseState | undefined,
 ): mouse is Exclude<MouseState, string> => typeof mouse === "object"
 
+/** Whether a guest runs home from a mouse. */
+export const isFleeing = (doing: Doing | undefined): doing is Fleeing =>
+  typeof doing === "object" && "flees" in doing
+
 /** Whether a guest is up because of a mouse in their room, or is about to be. */
 export const isUpForMouse = (doing: Doing | undefined): boolean =>
   isRising(doing) ? doing.then === "toDoor" : isInScene(doing)
 
 /** Whether they are on their feet for it, and seen to by panic.ts alone. */
 export const isInScene = (doing: Doing | undefined): boolean =>
-  typeof doing === "object"
-    ? "flees" in doing
-    : doing === "toDoor" ||
-      doing === "panics" ||
-      doing === "trembles" ||
-      doing === "calmsDown"
+  isFleeing(doing) ||
+  doing === "toDoor" ||
+  doing === "panics" ||
+  doing === "trembles" ||
+  doing === "calmsDown"
 
 /**
  * Whether a guest doesn't leave their room for anything else: they are up for a mouse,

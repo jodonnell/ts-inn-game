@@ -7,6 +7,7 @@ import { doorOf } from "./doors"
 import { isLeftUndone } from "./faults"
 import { walkToGoal, walkTowards } from "./guests"
 import {
+  isFleeing,
   isGoneAtOnce,
   isInScene,
   isLoose,
@@ -17,7 +18,7 @@ import {
 import { randomBelow } from "./random"
 import { distance, stepMouse } from "./scurrying"
 import { shared } from "./shared"
-import type { Fleeing, GameState, Guest, Mouse, MouseState } from "./state"
+import type { GameState, Guest, Mouse, MouseState } from "./state"
 import { isSaidBy } from "./talking"
 import { roundThings } from "./ways"
 import { roomAt, type Place, type Rect, type World } from "./world"
@@ -265,8 +266,6 @@ const stepOut = (
   return runTo(world, around, guest, to, config)
 }
 
-const isFleeing = (doing: Guest["doing"]): doing is Fleeing =>
-  typeof doing === "object" && "flees" in doing
 const fleesOf = ({ doing }: Guest) => (isFleeing(doing) ? doing.flees : 0)
 
 /** One who runs home from the mouse, a step further. */

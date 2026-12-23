@@ -6,6 +6,7 @@ import { interactionsOf } from "@/src/sim/interaction"
 import { isInSuite, isOutburst } from "@/src/sim/intruding"
 import { carriedBy, kindOf, type Carried } from "@/src/sim/litter"
 import type { LineId } from "@/src/sim/dialogue"
+import { isFleeing } from "@/src/sim/mice"
 import { moodOf } from "@/src/sim/personalities"
 import type { Job } from "@/src/sim/jobs"
 import { isOnPhone } from "@/src/sim/phone"
@@ -399,8 +400,8 @@ const doneByGuest = (
       towards: fault ? middleOf(fault) : null,
     }
   }
-  if (doing === "panics" || doing === "trembles") {
-    const pose = doing === "panics" ? "dismay" : "shiver"
+  if (doing === "panics" || doing === "trembles" || isFleeing(doing)) {
+    const pose = doing === "trembles" ? "shiver" : "panic"
     return { ...STANDING, pose, towards: nearestTo(place, players) }
   }
   if (doing === "calmsDown") return { ...STANDING, pose: "relief" }

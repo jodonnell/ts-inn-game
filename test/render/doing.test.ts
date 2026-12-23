@@ -455,7 +455,8 @@ describe("someone with a mouse in their room", () => {
     )
 
   it("panics at whoever is nearest, and then shivers", () => {
-    expect(deedAs("panics")).toMatchObject({ pose: "dismay", towards: near })
+    expect(deedAs("panics")).toMatchObject({ pose: "panic", towards: near })
+    expect(deedAs({ flees: 1 }).pose).toBe("panic")
     expect(deedAs("trembles")).toMatchObject({ pose: "shiver", towards: near })
   })
 
