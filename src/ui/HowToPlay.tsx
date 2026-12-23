@@ -25,13 +25,11 @@ export const HowToPlay = ({ words }: Readonly<{ words: Words }>) => (
       </dt>
       <dd>{words.menu("work")}</dd>
       <dt>
-        {words.menu("wheel")} {words.menu("or")} <kbd>I</kbd> <kbd>P</kbd>
+        {[..."IOP"].map((key) => (
+          <kbd key={key}>{key}</kbd>
+        ))}
       </dt>
       <dd>{words.menu("zoom")}</dd>
-      <dt>
-        <kbd>O</kbd>
-      </dt>
-      <dd>{words.menu("usualZoom")}</dd>
       <dt>
         <kbd>Esc</kbd>
       </dt>
