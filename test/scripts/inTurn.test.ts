@@ -38,7 +38,7 @@ const run = (options: string[], command: string, ...rest: string[]) => {
   const done = new Promise<{ code: number | null; said: string }>((resolve) =>
     child.on("close", (code) => resolve({ code, said })),
   )
-  return { done }
+  return { done, stop: () => child.kill("SIGKILL") }
 }
 
 const inTurn = (command: string, ...rest: string[]) => run([], command, ...rest)
@@ -139,5 +139,36 @@ describe("in-turn.sh", () => {
     expect(logged()).toEqual(["quick starts", "inner runs"])
     writeFileSync(release, "")
     await quick.done
+  })
+
+  it("ends a command that is stopped, rather than letting it go on beside the next", async () => {
+    const release = join(folder, "release")
+    const first = inTurn(
+      'echo "first starts" >> "$LOG"; until [ -e "$1" ]; do sleep 0.02; done; echo "first goes on" >> "$LOG"',
+      release,
+    )
+    await untilLogged("first starts")
+    first.stop()
+    await inTurn('echo "second starts" >> "$LOG"').done
+    writeFileSync(release, "")
+    // Time for the first to go on, if it still could.
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    expect(logged()).toEqual(["first starts", "second starts"])
+  })
+
+  it("waits for what a stopped command left running", async () => {
+    const release = join(folder, "release")
+    const first = inTurn(
+      `sh -c 'echo "part starts" >> "$LOG"; until [ -e "$1" ]; do sleep 0.02; done; echo "part ends" >> "$LOG"' sh "$1"; true`,
+      release,
+    )
+    await untilLogged("part starts")
+    first.stop()
+    const second = inTurn('echo "second starts" >> "$LOG"')
+    // Time for the second to start, if nothing held it back.
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    writeFileSync(release, "")
+    await second.done
+    expect(logged()).toEqual(["part starts", "part ends", "second starts"])
   })
 })

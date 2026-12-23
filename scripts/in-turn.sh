@@ -8,8 +8,11 @@
 # test suite: at most one long and one quick command run at once.
 #
 # Two test suites at once need more memory than there may be, and then both take
-# far longer than one after the other. The system holds the lock, so it is let go
-# even when a run is killed.
+# far longer than one after the other.
+#
+# The command itself holds the lock, in the place of this script, as an open file.
+# So stopping a run stops the command, and what it may leave running keeps the
+# lock until it ends too: a killed run never goes on beside the next one.
 #
 # A run in turn may start another, as `in-turn.sh npm run test` does: that one is
 # part of its turn, and doesn't wait for it. IN_TURN_HELD is the lock it has.
@@ -25,15 +28,20 @@ esac
 export IN_TURN_HELD="$lock"
 
 if command -v lockf >/dev/null; then # macOS
-  is_free() { lockf -k -s -t 0 "$lock" true; }
-  set -- lockf -k "$lock" "$@"
+  take() { lockf -s "$@" 9; }
+  now="-t 0"
 elif command -v flock >/dev/null; then # Linux
-  is_free() { flock -n "$lock" true; }
-  set -- flock "$lock" "$@"
+  take() { flock "$@" 9; }
+  now=-n
 else
   echo "No lockf or flock here: not waiting for other test runs." >&2
   exec "$@"
 fi
 
-is_free || echo "Waiting for the tests or checks of another worktree to finish..." >&2
+exec 9>>"$lock" || exit 1
+# shellcheck disable=SC2086 # two words on macOS
+if ! take $now; then
+  echo "Waiting for the tests or checks of another worktree to finish..." >&2
+  take || exit 1
+fi
 exec "$@"
