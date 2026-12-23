@@ -1,4 +1,5 @@
 import type { PromiseId } from "./dialogue"
+import type { EndingPart } from "./ending"
 import type { ScenePart } from "./scene"
 import type { Tipsy } from "./state"
 import type { Strike } from "./storm"
@@ -667,6 +668,13 @@ export type Config = Readonly<{
     /** How many steps before the first thunder its lightning is. */
     clapAfter: number
   }>
+  /** The ending of the first day: see ending.ts. */
+  ending: Readonly<{
+    /** When it begins, in minutes after midnight. */
+    from: number
+    /** How many steps each of its parts takes. */
+    steps: Readonly<Record<EndingPart, number>>
+  }>
   /**
    * How frantic each moment of the first day is, from 0 to 1, which its music goes
    * by: see frenzy.ts.
@@ -1063,6 +1071,27 @@ export const CONFIG: Config = {
     ringsApart: 14,
     // 0.6 seconds, so it is right outside
     clapAfter: 12,
+  },
+  // 28 seconds in all, 45 minutes of the inn's
+  ending: {
+    from: 20 * 60,
+    steps: {
+      headlights: 50,
+      comesIn: 65,
+      asks: 50,
+      // Also when nothing is said, as if they had a look at the key
+      looks: 40,
+      getsKids: 50,
+      goesOut: 55,
+      // Two beats
+      quiet: 30,
+      children: 160,
+      black: 30,
+      word1: 30,
+      word2: 30,
+      // It stays for a while
+      word3: 70,
+    },
   },
   frenzy: { guestSeen: 0.1, leaking: 0.35, leakFixed: 0.25 },
   storm: {
