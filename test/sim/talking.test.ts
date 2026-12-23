@@ -1693,7 +1693,8 @@ describe("a guest who speaks first", () => {
     )!
     // Ann in the hallway, talking through the open door to a guest a little
     // into the lobby, and bob in front of the door, to shut it.
-    const ann = { x: door.x + door.width / 2, y: door.y + door.height / 2 }
+    // Both are a little off its doorway, as it can't be shut on them.
+    const ann = { x: door.x + door.width / 2 - 1, y: door.y + door.height / 2 }
     const place = { ...ann, x: ann.x + (allTiles - 1 / 2) * unitsPerTile }
     const game = createGame(innWorld, { seed: 1, players: ["ann", "bob"] })
     const talk = {
