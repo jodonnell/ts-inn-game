@@ -425,8 +425,8 @@ const MAKERS: Readonly<
 > = {
   ...{ books, case: luggage, lamp, bell, register, papers, mug, phone },
   ...{ post, newspapers },
-  flowers: (seed) => flowers(ORIGIN, 0, 0.62, 0x4f86a8, seed),
-  fern: (seed) => pottedPlant(ORIGIN, 0, 0.6, 0x4f86a8, seed),
+  flowers: (seed) => flowers(ORIGIN, 0, 0.62, undefined, seed),
+  fern: (seed) => pottedPlant(ORIGIN, 0, 0.6, undefined, seed),
 }
 
 const heightUnder = (room: RoomMap, { x, y }: OnTop) => {

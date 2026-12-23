@@ -64,3 +64,16 @@ describe("the patterns of floors and walls", () => {
     expect(mostBetween("plaster", 100, "y")).toBeLessThan(16)
   })
 })
+
+it("has white floor tiles with small olive ones, and none of blue", () => {
+  const tints = new Set<string>()
+  for (let x = 0; x < width; x += 3) {
+    for (let y = 0; y < height; y += 3) {
+      const [r, g, b] = pixelAt("tiles", x, y)
+      if (b > 1.1 * r) tints.add("blue")
+      if (r > 1.5 * b && g > 1.5 * b) tints.add("olive")
+      if (Math.min(r, g, b) > 200) tints.add("white")
+    }
+  }
+  expect([...tints].toSorted()).toEqual(["olive", "white"])
+})

@@ -168,9 +168,9 @@ const paintTile = (
 }
 
 const WHITE: Tint = [1, 1, 1]
-const BLUE: Tint = [0.4, 0.55, 0.66]
+const OLIVE: Tint = [0.5, 0.53, 0.3]
 
-/** Big white tiles on the floor, with a small blue one where four meet. */
+/** Big white tiles on the floor, with a small olive one where four meet. */
 const tiles = (): Painter => {
   const side = SIZE.width / ACROSS.tiles / 2
   const small = side * 0.19
@@ -182,7 +182,7 @@ const tiles = (): Painter => {
       const [sideX, sideY] = [fromSide(inX, side), fromSide(inY, side)]
       const fromSmall = (sideX + sideY - small) * Math.SQRT1_2
       const look = looks[Math.floor(y / side) * 4 + Math.floor(x / side)]
-      if (fromSmall < 0) paintTile(paint, -fromSmall, BLUE, look)
+      if (fromSmall < 0) paintTile(paint, -fromSmall, OLIVE, look)
       else paintTile(paint, Math.min(sideX, sideY, fromSmall), WHITE, look)
     },
   }

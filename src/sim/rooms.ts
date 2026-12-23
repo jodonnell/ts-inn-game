@@ -44,7 +44,7 @@ const lobby: RoomPlan = {
     { ...box(14, 4, 1, 1), kind: "coatstand" },
     { ...box(14, 10, 1, 3), kind: "games" },
     { ...box(14, 13, 1, 1), kind: "plant" },
-    { ...box(1, 13, 1, 1), kind: "plant" },
+    { ...box(1, 13, 1, 1), kind: "cart" },
   ],
   floors: [{ ...box(1, 4, 14, 10), kind: "lobby" }],
   windows: [

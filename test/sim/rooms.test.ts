@@ -480,6 +480,11 @@ describe("the lobby", () => {
     expect(onTop.some(({ kind }) => kind === "bell")).toBe(true)
   })
 
+  it("has one cart for luggage", () => {
+    const carts = lobby.furniture.filter(({ kind }) => kind === "cart")
+    expect(carts).toHaveLength(1)
+  })
+
   it("has all a reception needs on the desk, with a lamp at both ends", () => {
     const onDesk = lobby.scenery.onTop
       .filter((piece) => isWithin(piece, front))

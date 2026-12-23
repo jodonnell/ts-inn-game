@@ -10,9 +10,9 @@ import { bothSides, cover, join, rod, spindle, surface } from "./shapes"
 type Spot = Readonly<{ x: number; z: number }>
 
 const GREENS = {
-  dark: [0x23603a, 0x2c6b3d, 0x1f5a3c],
-  middle: [0x3c8446, 0x458c48, 0x35793f],
-  light: [0x62a552, 0x6fae58, 0x589b4e],
+  dark: [0x35652c, 0x3d7030, 0x2f5c2b],
+  middle: [0x4f8a38, 0x58943b, 0x467f35],
+  light: [0x74ab46, 0x80b54c, 0x689f41],
 }
 const EARTH = 0x3d2a20
 
@@ -117,15 +117,15 @@ const broadLeaf = (
 /** Broad leaves in rings, the upper ones lighter and steeper. */
 const LEAF_RINGS = [
   {
-    ...{ count: 7, pitch: 0.95, bend: 1.75, length: 0.56, width: 0.29 },
+    ...{ count: 6, pitch: 0.95, bend: 1.75, length: 0.56, width: 0.34 },
     greens: GREENS.dark,
   },
   {
-    ...{ count: 6, pitch: 1.2, bend: 1.5, length: 0.64, width: 0.28 },
+    ...{ count: 5, pitch: 1.2, bend: 1.5, length: 0.64, width: 0.32 },
     greens: GREENS.middle,
   },
   {
-    ...{ count: 4, pitch: 1.45, bend: 1.05, length: 0.62, width: 0.23 },
+    ...{ count: 3, pitch: 1.45, bend: 1.05, length: 0.62, width: 0.27 },
     greens: GREENS.light,
   },
 ]
@@ -134,7 +134,7 @@ export const pottedPlant = (
   spot: Spot,
   bottom: number,
   size: number,
-  pot = 0xf3e6cf,
+  pot = 0xd8c3a5,
   seed = seedAt(spot),
 ): BufferGeometry[] => {
   const random = randomFrom(seed + 1)
@@ -271,7 +271,7 @@ export const flowers = (
   spot: Spot,
   bottom: number,
   size: number,
-  vase = 0x4f86a8,
+  vase = 0xd8c3a5,
   seed = seedAt(spot),
 ): BufferGeometry[] => {
   const random = randomFrom(seed + 1)

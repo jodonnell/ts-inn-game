@@ -47,6 +47,7 @@ export type Furniture = Rect &
       | "nightstand"
       | "vase"
       | "plant"
+      | "cart"
       | "toilet"
       | "bath"
       | "basin"

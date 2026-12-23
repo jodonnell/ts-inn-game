@@ -126,6 +126,31 @@ describe("furniture", () => {
     },
   )
 
+  it("has a plant in a pot of pale clay", () => {
+    const { shape } = build("plant")
+    const colors = shape.getAttribute("color")
+    // First the pot, which is as light as the plaster behind it
+    const [r, g, b] = [colors.getX(0), colors.getY(0), colors.getZ(0)]
+    expect(Math.min(r, g, b)).toBeGreaterThan(0.3)
+    expect(r).toBeGreaterThan(b)
+  })
+
+  it("has a cart of brass for luggage, with none on it that one could carry", () => {
+    const { area, box, shape } = build("cart")
+    expect(box.max.y).toBeGreaterThan(1)
+    const places = shape.getAttribute("position")
+    const surface = shape.getAttribute("surface")
+    for (let i = 0; i < places.count; i += 1)
+      if (places.getY(i) > 0.3) expect(surface.getW(i)).toBe(POLISHED)
+    // One sees through its hoop, down to its deck.
+    const down = new Raycaster(
+      new Vector3(area.x + area.width / 2, 1, area.z + area.depth / 2),
+      new Vector3(0, -1, 0),
+    )
+    const [deck] = down.intersectObject(new Mesh(shape))
+    expect(deck.point.y).toBeLessThan(0.3)
+  })
+
   it("has a daybed to lie on, with its back and arms around it", () => {
     const { area, corners } = build("daybed")
     const middle = { x: area.x + area.width / 2, z: area.z + area.depth / 2 }

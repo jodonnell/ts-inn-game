@@ -332,6 +332,27 @@ describe("what else is only there to look at", () => {
     expect(mean(hollows![1])).toBeLessThan(mean(ridges))
   })
 
+  it.each(["lobby", "hallway", "room-1"])(
+    "has burgundy cloth with gold at the windows of %s",
+    (map) => {
+      const here = innWorld.rooms[map]
+      const hanging = here.scenery.hanging.filter(({ kind }) =>
+        ["curtains", "valance"].includes(kind),
+      )
+      const only = { ...here, scenery: { ...NO_SCENERY, hanging } }
+      const colors = meshOf(
+        buildRoom(only, plain),
+        "hangings",
+      ).geometry.getAttribute("color")
+      const all = Array.from({ length: colors.count }, (_, i) =>
+        new Color().fromBufferAttribute(colors as never, i),
+      )
+      const burgundy = all.filter(({ r, g, b }) => r > 3 * Math.max(g, b))
+      expect(burgundy.length).toBeGreaterThan(0.4 * all.length)
+      expect(all.some(({ r, g, b }) => r > 0.5 && g > 3 * b)).toBe(true)
+    },
+  )
+
   it.each(["landscape", "portrait"] as const)(
     "has no %s in the hallway that is like another",
     (wanted) => {

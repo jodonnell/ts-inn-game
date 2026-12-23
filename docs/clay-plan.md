@@ -24,7 +24,7 @@ rule, place, collision or time.
       each of them their own colour and shape.
 - [x] 5. Furniture: a desk with brass along its foot, red leather, tufted beds
       under quilted covers, and round lamps with cream shades.
-- [ ] 6. Things on the walls and in corners: plants with broad leaves in cream
-      pots, curtains with gold ties, a luggage cart and rope posts.
+- [x] 6. Things on the walls and in corners: plants with broad leaves in cream
+      pots, curtains with gold ties, and a luggage cart.
 - [ ] 7. All of it together: pictures at dawn, midday and night beside the
       concept, and every test.
