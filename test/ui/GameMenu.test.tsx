@@ -84,6 +84,19 @@ describe("the menu over a game", () => {
     expect(onLeave).not.toHaveBeenCalled()
   })
 
+  it("goes one step back with a gamepad's B, and then out", async () => {
+    await mount({ role: "host" })
+    escape()
+    fireEvent.click(button("Leave the game"))
+    down = ["back"]
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(button("Keep playing")),
+    )
+    down = ["back"]
+    await vi.waitFor(() => expect(dialog()).toBeNull())
+    expect(onLeave).not.toHaveBeenCalled()
+  })
+
   it("stays shut for a gamepad where Escape doesn't open it", async () => {
     const { step } = await mount(
       {},

@@ -104,6 +104,7 @@ describe("the shop over the game", () => {
 
   it.each<[string, () => unknown]>([
     ["Escape", key("Escape")],
+    ["the gamepad's B", () => down.push("back")],
     ["a click", () => fireEvent.click(leave())],
   ])("is left with %s, whatever is marked", async (_, press) => {
     const { show } = await mount(game(price))

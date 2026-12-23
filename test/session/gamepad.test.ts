@@ -38,7 +38,7 @@ describe("the gamepad", () => {
 
   it.each([
     ["the A button", padWith([A]), ["interact"]],
-    ["the B button", padWith([1]), ["rightWithYou"]],
+    ["the B button", padWith([1]), ["back", "rightWithYou"]],
     ["the right trigger", padWith([7]), ["run"]],
     ["the Start button", padWith([9]), ["menu"]],
     ["up on the pad", padWith([12]), ["answerUp"]],

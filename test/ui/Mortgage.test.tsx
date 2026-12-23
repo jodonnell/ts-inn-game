@@ -102,6 +102,7 @@ describe("the mortgage over the game", () => {
   const button = () => screen.getByRole("button", { name: "Pay $100" })
   const ways: [string, () => unknown][] = [
     ["E or the gamepad's button", () => down.push("interact")],
+    ["the gamepad's B", () => down.push("back")],
     ["Escape", () => fireEvent.keyDown(window, { key: "Escape" })],
     ["Enter", () => fireEvent.keyDown(window, { key: "Enter" })],
     ["a click or tap", () => fireEvent.click(button())],

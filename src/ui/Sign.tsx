@@ -89,7 +89,7 @@ export const Sign = ({
   const [title, about] = [useId(), useId()]
   // E and the gamepad go through the controls by themselves. Like them, nothing
   // here closes it before it can be: see `askedOf`.
-  const { confirm, skip } = controls
+  const { confirm, skip, watchPresses } = controls
   useEffect(() => {
     const onKeyDown = ({ key, repeat, isComposing }: KeyboardEvent) => {
       if (repeat || isComposing) return
@@ -99,8 +99,16 @@ export const Sign = ({
       else confirm()
     }
     window.addEventListener("keydown", onKeyDown)
-    return () => window.removeEventListener("keydown", onKeyDown)
-  }, [canClose, confirm, skip, onClose])
+    const stop = watchPresses((action) => {
+      if (action !== "back") return
+      if (canClose) onClose()
+      else skip()
+    })
+    return () => {
+      window.removeEventListener("keydown", onKeyDown)
+      stop()
+    }
+  }, [canClose, confirm, skip, watchPresses, onClose])
 
   const paper = list + 2 * SIGN.paperPadding
   const size = {
