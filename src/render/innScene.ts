@@ -19,6 +19,7 @@ import { isRunning } from "@/src/sim/laundry"
 import { isDripping } from "@/src/sim/leaks"
 import { bagKindOf, bagSizeOf } from "@/src/sim/litter"
 import { isOnPhone } from "@/src/sim/phone"
+import { endingAt } from "@/src/sim/ending"
 import { isReserved } from "@/src/sim/reserved"
 import { sceneStrikes } from "@/src/sim/scene"
 import type {
@@ -82,6 +83,7 @@ import {
   wetLinen,
   wetTowels,
 } from "./litter"
+import { withHeadlights } from "./headlights"
 import { openingAt } from "./opening"
 import { openLaptop, phoneInHand, screenShapes, shutLaptop } from "./ornaments"
 import type { Quality } from "./quality"
@@ -251,13 +253,15 @@ export const createInnScene = (
     const { lit, left, phone } = openingAt(current, alpha, config)
     const step = current.step + alpha
     const played = playStepAt(current, alpha)
-    const daylight = inStorm(
+    const stormy = inStorm(
       daylightAt(minuteOfDayAt(played, config)),
       stormStrengthAt(played, config),
       flashIn(frame, left, isCalm),
       lit,
       clockAt(played, config).night,
     )
+    const ending = endingAt(current, alpha, config)
+    const daylight = withHeadlights(stormy, ending, isCalm)
     lights.follow(daylight)
     outside.copy(daylight.outside)
     const seconds = isCalm ? 0 : step / config.stepsPerSecond
