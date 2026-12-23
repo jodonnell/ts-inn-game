@@ -32,8 +32,13 @@ const CALM_GLOWS: readonly Glow[] = [{ at: 0, rise: 0.9, fall: 2, size: 0.3 }]
 
 /** Strikes nearer than this light up the room, and fully from `full`. */
 const IN_ROOM = { from: 0.35, full: 0.85 }
+/** How much of a flash the furthest strike has in a room without power. */
+const UNLIT_ROOM = 0.8
 /** How much of the sky the furthest strike lights. */
 const FAR_SKY = 0.4
+
+const mix = (from: number, to: number, share: number) =>
+  from + (to - from) * share
 
 const glowAt = (seconds: number, { at, rise, fall, size }: Glow) => {
   const since = seconds - at
@@ -56,12 +61,16 @@ const flashesOf = (strikes: readonly Strike[], { stepsPerSecond } = CONFIG) =>
     return isTooSoon ? flashes : [...flashes, strike]
   }, [])
 
-/** What is seen of lightning at a step, which may be between two steps. */
+/**
+ * What is seen of lightning at a step, which may be between two steps. Without power, from
+ * `unlitFrom`, there is no lamp to outshine: every strike lights up the rooms.
+ */
 export const flashAt = (
   strikes: readonly Strike[],
   step: number,
   isCalm: boolean,
   config = CONFIG,
+  unlitFrom = Infinity,
 ): Flash => {
   const glows = isCalm ? CALM_GLOWS : GLOWS
   const { from, full } = IN_ROOM
@@ -69,6 +78,10 @@ export const flashAt = (
     const seconds = (step - strike.step) / config.stepsPerSecond
     const light = Math.max(...glows.map((glow) => glowAt(seconds, glow)))
     const near = nearnessOf(strike, config)
+    if (strike.step >= unlitFrom) {
+      const all = light * mix(UNLIT_ROOM, 1, near)
+      return { room: all, sky: all }
+    }
     return {
       room: light * smooth((near - from) / (full - from)),
       sky: light * (FAR_SKY + (1 - FAR_SKY) * near),
@@ -133,8 +146,6 @@ const LIGHTNING = {
 /** The way its light falls through the windows: well into the room. */
 const LIGHTNING_SHIFT = { x: 0.9, z: 1.35 }
 
-const mix = (from: number, to: number, share: number) =>
-  from + (to - from) * share
 const mixColors = (from: Color, to: Color, share: number) =>
   from.clone().lerp(to, share)
 const mixShines = (from: Shine, to: Shine, share: number): Shine => ({

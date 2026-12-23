@@ -113,7 +113,8 @@ import {
   torchGlass,
   torchOf,
 } from "./powerCut"
-import { cutSince, cutStrikes, isPowerOut } from "@/src/sim/power"
+import { strikesWith } from "@/src/sim/lightning"
+import { cutSince, isPowerOut } from "@/src/sim/power"
 import { placeBetween } from "./smoothing"
 import { toSpace, type SpacePoint } from "./space"
 import { flashAt, inStorm, litBy } from "./storm"
@@ -248,13 +249,12 @@ export const createInnScene = (
     isCalm: boolean,
   ) => {
     const played = playStepAt(current, alpha)
-    const [ofStorm, ofCut] = [strikes.play, cutStrikes(current)].map((each) =>
-      flashAt(each, played, isCalm, config),
+    const out = cutSince(current.power)
+    const own = flashAt(
+      strikesWith(strikes.play, current, config),
+      ...([played, isCalm, config] as const),
+      out === undefined ? undefined : out - (current.playFrom ?? 0),
     )
-    const own = {
-      room: Math.max(ofStorm.room, ofCut.room),
-      sky: Math.max(ofStorm.sky, ofCut.sky),
-    }
     if (left === 0) return own
     // Where the scene was cut, it strikes no more.
     const step = current.playFrom ?? current.step + alpha
@@ -272,15 +272,17 @@ export const createInnScene = (
     const step = current.step + alpha
     const played = playStepAt(current, alpha)
     const powered = poweredAt(current.power, step, isCalm, config)
+    const flash = flashIn(frame, left, isCalm)
     const daylight = madeOut(
       inStorm(
         litBy(daylightAt(minuteOfDayAt(played, config)), powered),
         stormStrengthAt(played, config),
-        flashIn(frame, left, isCalm),
+        flash,
         lit * powered,
         clockAt(played, config).night,
       ),
       powered,
+      flash.room,
     )
     lights.follow(daylight)
     outside.copy(daylight.outside)

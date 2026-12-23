@@ -1,4 +1,4 @@
-import { Vector3, type BufferGeometry } from "three"
+import { Color, Vector3, type BufferGeometry } from "three"
 import { CONFIG, type Config } from "@/src/sim/config"
 import type { Power } from "@/src/sim/state"
 import type { Rect } from "@/src/sim/world"
@@ -13,7 +13,7 @@ import {
   rod,
   type Corner,
 } from "./shapes"
-import type { Daylight } from "./daylight"
+import type { Daylight, Shine } from "./daylight"
 import { toSpace, type SpacePoint } from "./space"
 import { WALL_HEIGHT } from "./view"
 
@@ -70,20 +70,40 @@ export const poweredAt = (
  * to find their way in this.
  */
 const AROUND = { sky: 0.3, key: 0.25 }
-export const madeOut = (light: Daylight, powered: number): Daylight =>
-  powered === 1
-    ? light
-    : {
-        ...light,
-        sky: {
-          ...light.sky,
-          strength: light.sky.strength + AROUND.sky * (1 - powered),
-        },
-        key: {
-          ...light.key,
-          strength: light.key.strength + AROUND.key * (1 - powered),
-        },
-      }
+/**
+ * What a flash adds to that. It is as cold as light gets, and most of it casts shadows:
+ * for a moment one sees all of a room, however far its windows are.
+ */
+const FLASH = {
+  ...{ color: new Color(0x86b4ff), ground: new Color(0x4f7ddd) },
+  ...{ sky: 3.2, key: 9, sun: 26 },
+}
+
+/** The light with the lamps on for so much, and so much of a flash, from 0 to 1. */
+export const madeOut = (
+  light: Daylight,
+  powered: number,
+  flash = 0,
+): Daylight => {
+  if (powered === 1) return light
+  const unlit = 1 - powered
+  const struck = flash * unlit
+  const lit = ({ color, strength }: Shine, around: number, more: number) => {
+    const sum = strength + around * unlit + more * struck
+    const share = (more * struck) / sum
+    return { color: color.clone().lerp(FLASH.color, share), strength: sum }
+  }
+  return {
+    ...light,
+    sky: {
+      ...lit(light.sky, AROUND.sky, FLASH.sky),
+      ground: light.sky.ground.clone().lerp(FLASH.ground, struck),
+    },
+    key: lit(light.key, AROUND.key, FLASH.key),
+    // None in the dark, so as not to divide by it
+    sun: struck > 0 ? lit(light.sun, 0, FLASH.sun) : light.sun,
+  }
+}
 
 /** Seconds after the cut before torches come on, and how long that takes. */
 const TORCH_ON = { after: 0.5, takes: 0.7 }

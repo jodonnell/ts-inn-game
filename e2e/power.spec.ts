@@ -52,7 +52,8 @@ test("a power cut leaves it dark but for the torch, and makes no shader anew", a
   const before = await programs()
   expect(before).toBeGreaterThan(0)
 
-  const out = { out: lit.step - 10 * stepsPerSecond, work: 0 }
+  // Between two flashes, with the torch on
+  const out = { out: lit.step - 2.5 * stepsPerSecond, work: 0 }
   await showInn(page, { ...lit, power: out }, ALL_LIGHT)
   const [near, far] = await look()
   expect(far).toBeLessThan(0.6 * farOn)

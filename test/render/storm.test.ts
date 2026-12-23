@@ -95,6 +95,28 @@ describe("a flash of lightning", () => {
     expect(Math.min(...brightest)).toBe(0)
   })
 
+  it("lights every room without power, near or far, and softly too", () => {
+    const [near, far, calm] = [
+      { strike: NEAR, isCalm: false },
+      { strike: FAR, isCalm: false },
+      { strike: FAR, isCalm: true },
+    ].map(({ strike: { step }, isCalm }) =>
+      Array.from(
+        { length: 60 * 6 },
+        (_, i) =>
+          flashAt(
+            ...([strikes, step + (i / 60) * stepsPerSecond, isCalm] as const),
+            ...([CONFIG, step] as const),
+          ).room,
+      ),
+    )
+    expect(Math.max(...far)).toBeGreaterThan(0.7)
+    expect(Math.max(...near)).toBeGreaterThan(Math.max(...far))
+    expect(steepestOf(far)).toBeLessThan(0.2)
+    expect(Math.max(...calm)).toBeGreaterThan(0.1)
+    expect(Math.max(...calm)).toBeLessThan(0.4)
+  })
+
   it("is a dim, slow glow with reduced motion", () => {
     const calm = inRoom(NEAR, true)
     expect(peaksOf(calm)).toHaveLength(1)

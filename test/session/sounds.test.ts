@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest"
 import { CALLS } from "@/src/session/outdoors"
 import { createEars, type HowHeard, type Sound } from "@/src/session/sounds"
 import { ceremonyOf } from "@/src/sim/ceremony"
+import { strikesWith } from "@/src/sim/lightning"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { quietInn as innWorld } from "../quietInn"
 import { stepsIn } from "@/src/sim/clock"
@@ -682,6 +683,23 @@ describe("thunder", () => {
     const heard = heardBy("ann", states, { config }).flat()
     expect(heard).toEqual(["thunderclap"])
     expect(heardBy("ann", states.slice(50), { config }).flat()).toEqual([])
+  })
+
+  it("follows each flash while the power is out", () => {
+    const CUT = 200
+    const states = Array.from({ length: 1200 }, (_, i) => ({
+      ...at(CUT + i),
+      power: { out: CUT, work: 0 },
+    }))
+    const struck = strikesWith([], states.at(-1)!, config)
+    const last = struck.at(-1)!
+    const isHeard = last.step + last.thunderAfter <= states.at(-1)!.step
+    const heard = heardBy("ann", states, { config }).flat()
+    const thunder = heard.filter((sound) =>
+      ["thunderclap", "rumble"].includes(sound),
+    )
+    expect(thunder).toHaveLength(struck.length - (isHeard ? 0 : 1))
+    expect(new Set(thunder).size).toBe(2)
   })
 
   it("goes by the steps of play, after the opening scene", () => {

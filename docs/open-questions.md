@@ -980,7 +980,10 @@ yet: that is for the script of the day, with `cutPower` in `src/sim/power.ts`.
 - Every player has a torch on their belt, which comes on by itself half a second after the lamps go out. Default: so.
 - The lamp of the fuse box is green, and red and pulsing while the power is out, to find it by. With reduced motion it
   doesn't pulse, and the lamps come back on without a flicker. Default: so.
-- Every power cut comes with its own lightning and thunder. Default: so.
+- Lightning puts the power out, strikes again 3 to 4.5 seconds later, and then every 5 to 8 seconds until it is back, each
+  with its thunder, in turns near and further off. Every flash lights up all of the inn. The storm's own lightning waits
+  meanwhile. Default: so.
+- Whoever only stands about jumps at a near one, but not with reduced motion. Default: so.
 - Guests who are awake in their rooms shout about it, one every 6 seconds, and it costs no stars, however long it takes.
   Default: so.
 - The washer and the dryer stand still, and go on after. The phone rings and the coffee machine works as always, as

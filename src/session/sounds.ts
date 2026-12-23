@@ -18,7 +18,7 @@ import {
   type Strike,
 } from "@/src/sim/storm"
 import { roomAt, type Place, type World } from "@/src/sim/world"
-import { cutStrikes } from "@/src/sim/power"
+import { strikesWith } from "@/src/sim/lightning"
 import { birdBetween, outdoorsAt } from "./outdoors"
 import { isBellRung } from "./bell"
 
@@ -206,6 +206,7 @@ export const createEars = ({
       step: strike.step + strike.thunderAfter,
       sound: nearnessOf(strike, config) >= CRACKS ? "thunderclap" : "rumble",
     }))
+  const storm = strikesOf(config)
   const cues = {
     scene: [
       ...sceneRings(config).map((step): Cue => ({ step, sound: "bell" })),
@@ -213,7 +214,7 @@ export const createEars = ({
       // The phone, on the nightstand
       ...sceneTexts(config).map((step): Cue => ({ step, sound: "buzz" })),
     ],
-    play: thunderOf(strikesOf(config)),
+    play: thunderOf(storm),
   }
   const mostLate = LATE_SECONDS * config.stepsPerSecond
   /** What was due after one step and by another, if it isn't too late. */
@@ -268,7 +269,9 @@ export const createEars = ({
     const due = isScene
       ? dueIn(cues.scene, last.step, state.step)
       : dueIn(
-          [...thunderOf(cutStrikes(state)), ...cues.play],
+          state.power === null
+            ? cues.play
+            : thunderOf(strikesWith(storm, state, config)),
           ...([playStepAt(last), playStepAt(state)] as const),
         )
     // The whole inn hears thunder, and everyone in the scene the phone.

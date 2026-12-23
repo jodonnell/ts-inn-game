@@ -16,6 +16,7 @@ import { toSpace } from "@/src/render/space"
 import { lampSpots } from "@/src/render/wallThings"
 import { CONFIG } from "@/src/sim/config"
 import { minutesAt } from "@/src/sim/clock"
+import { strikesWith } from "@/src/sim/lightning"
 import { cutPower } from "@/src/sim/power"
 import { createGame, type GameState, type Power } from "@/src/sim/state"
 import { strikesOf } from "@/src/sim/storm"
@@ -137,7 +138,8 @@ describe("the inn with the power out", () => {
         .reduce((total, { intensity }) => total + intensity, 0)
     for (const step of steps) {
       const on = around(game({ ann: hall }, { step }))
-      const power = { out: step - LONG, work: 0 }
+      // Between two flashes
+      const power = { out: step - 2.5 * SECOND, work: 0 }
       const out = around(game({ ann: hall }, { step, power }))
       expect(out, `${minutesAt(step, CONFIG)}`).toBeLessThan(on)
       expect(out).toBeGreaterThan(0)
@@ -216,6 +218,33 @@ describe("the inn with the power out", () => {
     const cut = { ...cutPower(game({ ann: hall })), step: NOW + 2 }
     const still = game({ ann: hall }, { step: NOW + 2 })
     expect(sunOf(cut)).toBeGreaterThan(5 * sunOf(still))
+  })
+
+  it("is lit up by every flash, in every room, and dark between them", () => {
+    const around = (state: GameState, isCalm: boolean) =>
+      show(state, isCalm)
+        .lights.filter((light) => !(light instanceof PointLight))
+        .reduce((total, { intensity }) => total + intensity, 0)
+    const out = NOW
+    const cutAt = (step: number, place: Place) =>
+      game({ ann: place }, { step, power: { out, work: 0 } })
+    const strikes = strikesWith(
+      [],
+      cutAt(NOW + 40 * SECOND, hall),
+      CONFIG,
+    ).slice(1)
+    expect(strikes.length).toBeGreaterThan(4)
+    for (const place of [lobby, hall, at("room-3", 9, 10)])
+      for (const { step } of strikes) {
+        const [before, struck, over] = [-1, 3, 2 * SECOND].map((by) =>
+          around(cutAt(step + by, place), false),
+        )
+        expect(struck).toBeGreaterThan(6 * before)
+        expect(over).toBeLessThan(1.2 * before)
+        // Slow and gentle for those who asked for that
+        const calm = around(cutAt(step + 3, place), true)
+        expect(calm).toBeLessThan(0.4 * struck)
+      }
   })
 
   it("has the lamp of the fuse box red, which is green else", () => {
