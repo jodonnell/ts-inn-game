@@ -3,7 +3,7 @@ import type { Door, Floor, OnWall, Rect, RoomMap, World } from "@/src/sim/world"
 import { areaOf, around, inset, overlap, withoutAll } from "./areas"
 import { HIDDEN_PER_HEIGHT } from "./camera"
 import { stretches, type Span } from "./layout"
-import type { Area } from "./shapes"
+import type { Area, Corner } from "./shapes"
 import { WALL_HEIGHT, WALL_THICKNESS } from "./view"
 
 /*
@@ -71,7 +71,27 @@ const drawnParts = (walls: readonly Area[], floors: readonly Area[]) => {
 }
 
 /** Around a door, how wide its frame is to each side, and over it. */
-export const DOOR = { width: 1.3, height: 1.65, frame: 0.14 }
+export const DOOR = {
+  ...{ width: 1.3, height: 1.65, frame: 0.18 },
+  /** Its sides are straight up to here, and then it is an arch. */
+  spring: 1.1,
+}
+
+/**
+ * The arch of a door this much larger than it is, from its left end to its right
+ * one: so far to the side from its middle, and up.
+ */
+export const archOf = (by = 0, byTop = by): Corner[] => {
+  const bends = 18
+  const { width, height, spring } = DOOR
+  return Array.from({ length: bends + 1 }, (_, i): Corner => {
+    const turn = Math.PI * (1 - i / bends)
+    return [
+      (width / 2 + by) * Math.cos(turn),
+      spring + (height - spring + byTop) * Math.sin(turn),
+    ]
+  })
+}
 
 /** Where a door is with its frame. */
 export type DoorPlace = Span &
@@ -126,7 +146,7 @@ export const frontPanes = ({ middle }: Pick<DoorPlace, "middle">) => {
   return [
     { from: middle - half + 0.16, to: middle - 0.0175 },
     { from: middle + 0.0175, to: middle + half - 0.16 },
-  ].map((span) => ({ ...span, bottom: 0.72, top: 1.5, out: 0.036 }))
+  ].map((span) => ({ ...span, bottom: 0.72, top: 1.44, out: 0.036 }))
 }
 
 /** A part of a wall as it is drawn, and how tall it stands. */

@@ -4,10 +4,10 @@ import type { Floor, RoomMap } from "@/src/sim/world"
 import { areaOf, overlap } from "./areas"
 import { panelsAlong, stretches, type Span } from "./layout"
 import type { Pattern } from "./patterns"
-import { block, cover, raised, type Area } from "./shapes"
+import { block, cover, cutout, raised, type Area, type Corner } from "./shapes"
 import { WALL_HEIGHT } from "./view"
 import {
-  DOOR,
+  archOf,
   drawnWalls,
   RAIL,
   wallFaces,
@@ -87,6 +87,28 @@ const pieceOn = (
   facing === "south"
     ? { x: from, z: wall, width: to - from, depth: out }
     : { x: wall, z: from, width: out, depth: to - from }
+
+/** The outline of the plaster around the arch of a door, up to this height. */
+const roundDoor = (
+  { from, to }: Span,
+  top: number,
+  facing: WallFace["facing"],
+): Corner[] => {
+  // On a wall that faces east, what is to the north is to the right.
+  const [left, right] = facing === "south" ? [from, to] : [-to, -from]
+  const middle = (left + right) / 2
+  const { bottom } = RAIL
+  const arch = archOf().map(([aside, up]): Corner => [middle + aside, up])
+  return [
+    [left, bottom],
+    [arch[0][0], bottom],
+    ...arch,
+    [arch.at(-1)![0], bottom],
+    [right, bottom],
+    [right, top],
+    [left, top],
+  ]
+}
 
 const faceShapes = (face: WallFace): BufferGeometry[] => {
   const { height, facing, doors } = face
@@ -178,18 +200,25 @@ const faceShapes = (face: WallFace): BufferGeometry[] => {
       ? []
       : [
           // Not where a door is, which may be a way through the wall
-          ...[
-            ...free.map((span) => ({ span, bottom: RAIL.bottom })),
-            ...face.doors.map((span) => ({ span, bottom: DOOR.height })),
-          ].map(({ span, bottom }) =>
-            cover(
-              block(
-                pieceOn(face, span, 0.004),
-                ...([bottom, top - bottom, upper.color, 0] as const),
+          ...[...free.map((span) => ({ span, bottom: RAIL.bottom }))].map(
+            ({ span, bottom }) =>
+              cover(
+                block(
+                  pieceOn(face, span, 0.004),
+                  ...([bottom, top - bottom, upper.color, 0] as const),
+                ),
+                ...([upper.pattern, upper.gloss] as const),
               ),
-              ...([upper.pattern, upper.gloss] as const),
-            ),
           ),
+          ...face.doors.map((span) => {
+            const around = cutout(
+              roundDoor(span, top, facing),
+              ...([0, 0.004, upper.color] as const),
+            )
+            if (facing === "south") around.translate(0, 0, face.wall)
+            else around.rotateY(Math.PI / 2).translate(face.wall, 0, 0)
+            return cover(around, upper.pattern, upper.gloss)
+          }),
           // Under the cap
           strip(face, MOULDING, top, 0.035, TRIM),
         ]),

@@ -22,11 +22,12 @@ import { createCamera } from "./camera"
 import type { Frame } from "./frame"
 import { FURNITURE } from "./furniture"
 import { OUTLINE_REACH, outlineOf } from "./outline"
-import { ball, block, join, post, type Area } from "./shapes"
+import { ball, join, post, type Area } from "./shapes"
 import { placeBetween } from "./smoothing"
 import { toSpace } from "./space"
 import { WALL_THICKNESS } from "./view"
-import { DOOR, doorPlaces, type DoorPlace } from "./walls"
+import { doorSolid } from "./doors"
+import { doorPlaces, type DoorPlace } from "./walls"
 
 /*
  * What a player has in hand goes into or onto something: that has a warm line
@@ -161,7 +162,7 @@ const SHAPES: Readonly<
   // With its towels, as only its bars would be many lines
   rail: (area) => join([...FURNITURE.rail(area), towelsOnRail(area)]),
   shelves: (area) => join(FURNITURE.linens(area)),
-  door: (area) => block(area, 0, DOOR.height + DOOR.frame, 0, 0),
+  door: doorSolid,
 }
 
 /** Every thing of the inn that takes something, but for guests. */

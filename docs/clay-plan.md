@@ -17,7 +17,7 @@ rule, place, collision or time.
 
 - [x] 1. Rooms: narrow dark boards, plaster over mahogany panels, plum caps,
       and near black around them. Pale mud.
-- [ ] 2. Doors: round arches in thick frames, with a porthole and a big brass
+- [x] 2. Doors: round arches in thick frames, with a porthole and a big brass
       knob. The front door is the grandest.
 - [ ] 3. Rugs: burgundy, with double gold lines.
 - [x] 4. People: the heads, eyes, open mouths and thin bodies of the prototype,

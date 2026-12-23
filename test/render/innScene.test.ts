@@ -31,6 +31,7 @@ import type { Frame } from "@/src/render/frame"
 import { PLAINEST, QUALITY_STEPS } from "@/src/render/quality"
 import { toSpace, type SpacePoint } from "@/src/render/space"
 import { lampSpots, openingOf } from "@/src/render/wallThings"
+import { DOOR } from "@/src/render/walls"
 import { CONFIG } from "@/src/sim/config"
 import { roomsInView } from "@/src/sim/doors"
 import { quietInn as innWorld } from "../quietInn"
@@ -692,9 +693,9 @@ describe("the inn's scene", () => {
       ({ to }) => to.room === "room-1",
     )!
     const x = (door.x + door.width / 2) / 3200
-    // The upper part of the brass plate that the knob is on
-    const plate = { x: x + 0.51, y: 0.9, z: door.y / 3200 + 0.04 }
-    expect(seenAt(scene, plate)).toBe("leaf")
+    const [side, height] = [DOOR.width / 2 - 0.15, 0.7]
+    const knob = { x: x + side, y: height, z: door.y / 3200 + 0.19 }
+    expect(seenAt(scene, knob)).toBe("leaf")
   })
 
   it("asks on the door of a guest who has settled in not to disturb them", () => {
