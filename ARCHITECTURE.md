@@ -211,8 +211,11 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   If a room has changed, whoever can't stand where they were is put on its nearest spot where they can, and mud
   no longer in its room, or under furniture, is dropped. Nothing else is moved.
 - What is put away is left out of a save, which keeps save codes short: what a save doesn't have is where it belongs.
-  So are bags and towels while there are none about, shut doors, and what is as usual for guests and mud (`USUAL_GUEST`
-  and `USUAL_MUD`). The meters of a guest are only a row of numbers there (`meters`).
+  So are bags and towels while there are none about, shut doors, empty bins, keys with the guest of their room or on
+  the rack, and what is as usual for guests, mud and fixtures (`USUAL_GUEST` and so on). Guests, mud and payments are
+  rows of values there, without the names of their fields: a guest's (`GUEST_ROW`) has all else and the meters at its
+  end, and one of mud is counted from the one before. A code stays under the 2000 characters that a chat app takes,
+  also of a full inn that nobody cleans: `test/save/code.test.ts` checks that such games stay under 1800.
 
 ## Drawing and words: `src/render/` and `src/ui/`
 

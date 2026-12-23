@@ -795,5 +795,6 @@ The plan is `list5.md`.
 - (3.2) Who is told "I'll be right with you" waits without end, and no phone call comes meanwhile, as decided by default in
   "Guests who leave". It matters more with three who come. Should they lose patience after a while? Default: no, as before.
 - (3.2) Should new guests come from Saturday on too? Default: no, so the inn empties over the days.
-- (3.2) The longest save code is over 2000 characters if the inn is full and nobody ever mops. Default: make it shorter next.
+- (3.2) The longest save code is over 2000 characters if the inn is full and nobody ever mops. Done since: guests,
+  mud and payments are rows in a save, and such games stay under 1800. SAVE_VERSION 51.
 - (3.2) SAVE_VERSION 50 and VERSION 61. Default: so.

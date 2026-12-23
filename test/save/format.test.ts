@@ -8,9 +8,16 @@ import {
 } from "@/src/save/format"
 import { CONFIG } from "@/src/sim/config"
 import { innPlan, innWorld } from "@/src/sim/rooms"
-import { createGame, type GameState } from "@/src/sim/state"
+import {
+  createGame,
+  type GameState,
+  type Guest,
+  type Mud,
+} from "@/src/sim/state"
 import { middleOf, roomAt, type Point } from "@/src/sim/world"
 import { innMovedBy, innWith, movedInto } from "./movedInn"
+import { DAY, minutesOf } from "../sim/saturday"
+import { neglectedGame } from "./neglected"
 import { playAlone, playTogether } from "./stories"
 
 /** An id of a game, as it is made up for one. */
@@ -32,6 +39,12 @@ const saveWith = (change: object) => {
   const saved = JSON.parse(writeSave(game)) as object
   return JSON.stringify({ ...saved, ...change })
 }
+
+/** What a save of it says. */
+const savedGame = () =>
+  JSON.parse(writeSave(game)) as {
+    state: Readonly<{ guests: readonly (readonly unknown[])[] }>
+  }
 
 /** Two players in different rooms, a guest, and mud. */
 const apart = playTogether().history.find(
@@ -73,6 +86,18 @@ it("says which version of saves it is, and where everybody is by their room", ()
         ([field, value]) => !(field in usual) || usual[field] !== value,
       ),
     )
+  /** What a list has first of each guest, whoever they are. */
+  const rowOf = ({ place: at, ...guest }: GameState["guests"][number]) => {
+    const { id, look, personality, trait, purpose } = guest
+    const { cameOn, checksOut, plan, room } = guest
+    const { room: inRoom, x, y } = inItsRoom(at)
+    return [
+      ...[id, look, personality, trait, purpose],
+      ...[cameOn, checksOut, plan, room, inRoom, x, y],
+    ]
+  }
+  const inRow = ["id", "look", "personality", "trait", "purpose"]
+  inRow.push("cameOn", "checksOut", "plan", "room", "place")
   const usualGuest = {
     ...{ asked: false, moved: false, wrong: null, looked: 0 },
     ...{ wet: false, sinceMud: 0, waited: 0, unanswered: 0 },
@@ -80,20 +105,39 @@ it("says which version of saves it is, and where everybody is by their room", ()
   expect(state).toStrictEqual({
     ...there,
     players: apart.players.map(placed),
-    guests: apart.guests.map(({ tired, restless, craving, ...guest }) => ({
-      ...butUsual(placed(guest), usualGuest),
-      // All meters are in one row.
-      meters: [
+    // Each is a row, with all else there is to say of them, and then all their meters.
+    guests: apart.guests.map((each) => {
+      const { tired, restless, craving, ...guest } = each
+      const others = Object.entries(butUsual(guest, usualGuest)).filter(
+        ([field]) => !inRow.includes(field),
+      )
+      return [
+        ...[...rowOf(each), Object.fromEntries(others)],
         ...[tired.level, tired.at, tired.rises, tired.falls],
         ...[restless.level, restless.at, restless.rises],
         ...(craving ? [craving.level, craving.at, craving.rises] : []),
-      ],
-    })),
-    // Mud is in the room its middle is in, and so is what lies on a floor.
-    mud: apart.mud.map((mud) => ({
-      ...butUsual(mud, { ...CONFIG.mudPatch, work: 0 }),
-      ...inItsRoom(mud, middleOf(mud)),
-    })),
+      ]
+    }),
+    // Mud is in the room its middle is in, and so is what lies on a floor. What it
+    // looks like in a list is tested below.
+    mud: expect.any(Array) as unknown,
+    // Only what isn't as at first, of what can be done
+    fixtures: Object.fromEntries(
+      Object.entries(apart.fixtures)
+        .map(([id, each]) => [id, butUsual(each, { done: false, work: 0 })])
+        .filter(([, each]) => Object.keys(each).length > 0),
+    ),
+    bins: butUsual(
+      apart.bins,
+      Object.fromEntries(Object.keys(apart.bins).map((room) => [room, 0])),
+    ),
+    // Guests have the keys of their rooms, and the rest are on the rack.
+    keys: Object.fromEntries(
+      Object.entries(apart.keys).filter(
+        ([, holder]) => holder !== "rack" && holder.kind === "player",
+      ),
+    ),
+    payments: [],
     doors: Object.fromEntries(
       Object.entries(apart.doors).filter(([, isOpen]) => isOpen),
     ),
@@ -147,7 +191,8 @@ it("keeps nothing of what is put away, which it is again", () => {
 it("leaves out what is as usual, and has it again", () => {
   type Saved = Readonly<{ state: Readonly<Record<string, unknown>> }>
   const { state } = JSON.parse(writeSave(game)) as Saved
-  const [walkIn, sleeper] = state.guests as Record<string, unknown>[]
+  // What is said of each besides what all have: see above.
+  const [walkIn, sleeper] = (state.guests as unknown[][]).map((row) => row[12])
   const usual = ["asked", "moved", "wrong", "looked", "unanswered"]
   for (const field of usual) expect(sleeper).not.toHaveProperty(field)
   for (const field of ["wet", "sinceMud", "waited"])
@@ -155,8 +200,8 @@ it("leaves out what is as usual, and has it again", () => {
   // But what isn't usual is there, also if it is nothing.
   expect(walkIn).toMatchObject({ wet: true, waited: null })
   expect(state.doors).toEqual({})
-  for (const patch of state.mud as object[])
-    expect(patch).not.toHaveProperty("width")
+  // Of keys, whose guest is in their room, there is nothing to say.
+  expect(state.keys).toEqual({})
   expect(readSave(writeSave(game))).toEqual({ ok: true, state: game })
 
   const [door] = Object.keys(game.doors)
@@ -169,6 +214,87 @@ it("leaves out what is as usual, and has it again", () => {
     })),
   }
   expect(readSave(writeSave(other))).toEqual({ ok: true, state: other })
+})
+
+it("has a row for each patch of mud, with what is as for the one before left out", () => {
+  const [walkIn, other] = game.guests
+  const { lobby, hallway } = innWorld.rooms
+  const patchAt = (step: number, by: string, room: typeof lobby): Mud => ({
+    ...{ id: `mud-${step}-${by}`, work: 0 },
+    ...{ width: CONFIG.mudPatch.width, height: CONFIG.mudPatch.height },
+    ...{ x: room.x + 9000, y: room.y + 26000 },
+  })
+  const mud = [
+    // From before the game's first step
+    patchAt(-8, walkIn.id, lobby),
+    patchAt(7, walkIn.id, lobby),
+    { ...patchAt(9, walkIn.id, lobby), work: 3 },
+    patchAt(9, other.id, lobby),
+    { ...patchAt(30, other.id, hallway), width: 5 },
+    { ...patchAt(31, other.id, hallway), id: "mud-01-gus" },
+    { ...patchAt(32, other.id, hallway), id: "some mud" },
+    patchAt(35, other.id, hallway),
+  ]
+  const state = { ...game, mud }
+  const { state: saved } = JSON.parse(writeSave(state)) as {
+    state: { mud: unknown }
+  }
+  const [x, y] = [9000, 26000]
+  expect(saved.mud).toEqual([
+    [-8, x, y, "lobby", walkIn.id, {}],
+    [15, x, y],
+    [2, x, y, "lobby", walkIn.id, { work: 3 }],
+    [0, x, y, "lobby", other.id, {}],
+    [21, x, y, "hallway", other.id, { width: 5 }],
+    ["mud-01-gus", x, y, "hallway", {}],
+    ["some mud", x, y, "hallway", {}],
+    [5, x, y],
+  ])
+  expect(readSave(writeSave(state))).toEqual({ ok: true, state })
+})
+
+it("keeps a key that isn't with the guest of its room, or on the rack without one", () => {
+  const [guest] = game.guests.filter(({ room }) => room !== null)
+  const room = guest.room!
+  const player = { kind: "player", id: "bob" } as const
+  // On their way out, with their room to be let again
+  const { abed: _, doing: __, ...up } = guest
+  void [_, __]
+  const leaving: Guest = {
+    ...{ ...up, plan: "leave", place: innWorld.desk },
+    tired: { ...up.tired, isFalling: false },
+  }
+  const left = game.guests.map((each) => (each === guest ? leaving : each))
+  for (const [guests, holder] of [
+    [game.guests, "rack"],
+    [game.guests, player],
+    [left, "rack"],
+    [left, player],
+  ] as const) {
+    const state = { ...game, guests, keys: { ...game.keys, [room]: holder } }
+    expect(readSave(writeSave(state))).toEqual({ ok: true, state })
+  }
+})
+
+it("gives back a full inn that nobody cleans, as it was at any time", () => {
+  let step = 0
+  for (const state of neglectedGame(105)) {
+    if (minutesOf(state) >= 2 * DAY) break
+    step += 1
+    if (step % 1500 !== 0) continue
+    expect(readSave(writeSave(state))).toEqual({ ok: true, state })
+  }
+})
+
+it("has a row for each payment", () => {
+  const paid = {
+    ...{ guest: "gus", room: "room-1", amount: 90 },
+    ...{ stars: 4, paidAt: 0 },
+  }
+  const state = { ...game, payments: [paid] }
+  const { state: saved } = JSON.parse(writeSave(state)) as { state: GameState }
+  expect(saved.payments).toEqual([["gus", "room-1", 90, 4, 0]])
+  expect(readSave(writeSave(state))).toEqual({ ok: true, state })
 })
 
 it("says nothing of bags and towels while there are none about", () => {
@@ -381,8 +507,12 @@ it.each([
   47,
   // The last before new guests came in
   48,
+  // The last before three did
+  49,
+  // The last in which saves said more of guests, mud and keys
+  50,
 ])("refuses a save of version %i", (version) => {
-  expect(SAVE_VERSION).toBe(50)
+  expect(SAVE_VERSION).toBe(51)
   expect(readSave(saveWith({ version }))).toEqual({
     ok: false,
     problem: "older",
@@ -397,15 +527,18 @@ it("leaves a save of a newer version of the game alone", () => {
 it.each<[string, object]>([
   ["no game", { state: undefined }],
   ["a game that is nothing", { state: null }],
-  ["a field missing", { state: { ...game, keys: undefined } }],
-  ["a field it doesn't know", { state: { ...game, weather: "rain" } }],
-  ["a value out of range", { state: { ...game, step: -1 } }],
+  ["a field missing", { state: { ...savedGame().state, step: undefined } }],
+  [
+    "a field it doesn't know",
+    { state: { ...savedGame().state, weather: "rain" } },
+  ],
+  ["a value out of range", { state: { ...savedGame().state, step: -1 } }],
   [
     "a key held by nobody here",
     {
       state: {
-        ...game,
-        keys: { ...game.keys, "room-3": { kind: "player", id: "eve" } },
+        ...savedGame().state,
+        keys: { "room-3": { kind: "player", id: "eve" } },
       },
     },
   ],
@@ -413,7 +546,7 @@ it.each<[string, object]>([
     "somebody in a room this inn hasn't",
     {
       state: {
-        ...(JSON.parse(writeSave(game)) as { state: object }).state,
+        ...savedGame().state,
         players: [{ id: "ann", place: { room: "cellar", x: 0, y: 0 } }],
       },
     },
@@ -422,22 +555,63 @@ it.each<[string, object]>([
     `somebody at ${JSON.stringify(x)} across their room`,
     {
       state: {
-        ...(JSON.parse(writeSave(game)) as { state: object }).state,
+        ...savedGame().state,
         players: [{ id: "ann", place: { room: "lobby", x, y: x } }],
       },
     },
   ]),
   ...[undefined, [], [0, 0, 60, 170], ["0", 0, 60, 170, 0, 0, 200]].map(
     (meters): [string, object] => {
-      const { state } = JSON.parse(writeSave(game)) as {
-        state: { guests: readonly object[] }
-      }
-      const guests = state.guests.map((guest) => ({ ...guest, meters }))
+      const { state } = savedGame()
+      const guests = state.guests.map((row) => [
+        ...row.slice(0, 13),
+        ...(meters ?? []),
+      ])
       return [
         `guests whose meters are ${JSON.stringify(meters)}`,
         { state: { ...state, guests } },
       ]
     },
+  ),
+  ...Object.entries({
+    guests: [
+      ...[undefined, null, 5, "guests", {}, [null], [5], [{}], [[]]],
+      // Nobody has a room of that name.
+      [savedGame().state.guests[0].with(9, "cellar")],
+      [savedGame().state.guests[0].with(12, null)],
+      [savedGame().state.guests[0].with(12, ["wet"])],
+      [savedGame().state.guests[0].with(12, { plan: "wait" })],
+    ],
+    mud: [
+      ...[undefined, null, {}, [null], [5], [{}], [[]]],
+      // As the one before, but there is none
+      [[5, 9000, 26000]],
+      [[0.5, 9000, 26000, "lobby", "gus", {}]],
+      [["5", 9000]],
+      [[null, 9000, 26000, "lobby", "gus", {}]],
+      [[5, 9000, 26000, "lobby", null, {}]],
+      [[5, 9000, 26000, "lobby", "gus"]],
+      [[5, 9000, 26000, "lobby", "gus", null]],
+      [[5, 9000, 26000, "lobby", "gus", { id: "mud-1" }]],
+      [["mud-1", 9000, 26000, "lobby", "gus", {}, 1]],
+      [[5, "9000", 26000, "lobby", "gus", {}]],
+    ],
+    fixtures: [
+      ...[undefined, null, [], 5, { oven: { done: true } }],
+      ...[{ "bed-1": null }, { "bed-1": 5 }, { "bed-1": { work: -1 } }],
+    ],
+    bins: [undefined, null, [], 5, { "room-1": null }, { cellar: 1 }],
+    keys: [undefined, null, [], 5, { "room-1": null }, { cellar: "rack" }],
+    payments: [
+      ...[undefined, null, {}, [null], [5], [{}], [[]]],
+      [["gus", "room-1", 90, 4]],
+      [["gus", "room-1", 90, 4, 0, 0]],
+    ],
+  }).flatMap(([field, all]) =>
+    all.map((is): [string, object] => [
+      `${field} that are ${JSON.stringify(is)}`,
+      { state: { ...savedGame().state, [field]: is } },
+    ]),
   ),
 ])("refuses a save with %s as damaged", (_, change) =>
   expect(readSave(saveWith(change))).toEqual({ ok: false, problem: "damaged" }),

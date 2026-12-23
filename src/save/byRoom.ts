@@ -3,7 +3,15 @@ import { isMudPatch } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { thingOf } from "@/src/sim/litter"
 import { isWithin } from "@/src/sim/reach"
-import type { GameState, Guest, Loose, Mud, Whereabouts } from "@/src/sim/state"
+import type {
+  FixtureState,
+  GameState,
+  Guest,
+  Loose,
+  Mud,
+  Payment,
+  Whereabouts,
+} from "@/src/sim/state"
 import { isStuckIn } from "@/src/sim/walking"
 import {
   findRoom,
@@ -21,6 +29,8 @@ import {
 
 /** A place as a save keeps it. */
 export type RoomPlace = Readonly<{ room: string; x: number; y: number }>
+
+type Placed = Readonly<{ place: RoomPlace }>
 
 /** A place by its room, which is the one `at` is in. */
 const byRoom = (world: World, place: Place, at: Place = place): RoomPlace => {
@@ -100,35 +110,100 @@ const butUsual = <T extends object>(each: T, usual: Partial<T>): Partial<T> => {
   ) as Partial<T>
 }
 
-/**
- * How tired a guest is, how much they want to get out, and how much a coffee if they
- * drink any, as only the numbers one after another: that keeps codes short too.
+/** What is so for a fixture that nothing has been done to. */
+const USUAL_FIXTURE = { done: false, work: 0 } satisfies FixtureState
+
+/** Throws for what isn't a record, as what a save should have one of may be anything. */
+const asRecord = (data: unknown): Readonly<Record<string, unknown>> => {
+  if (typeof data !== "object" || data === null || Array.isArray(data))
+    throw new Error("No record")
+  return data as Readonly<Record<string, unknown>>
+}
+
+/** The same for a list, of so many things if it says how many. */
+const asList = (data: unknown, ...lengths: number[]): readonly unknown[] => {
+  if (!Array.isArray(data)) throw new Error("No list")
+  if (lengths.length > 0 && !lengths.includes(data.length))
+    throw new Error(`Not so many: ${data.length}`)
+  return data as readonly unknown[]
+}
+
+/** All else that is said of something. It throws if that has a field that is said elsewhere. */
+const othersIn = (data: unknown, elsewhere: readonly string[]) => {
+  const others = asRecord(data)
+  if (elsewhere.some((field) => Object.hasOwn(others, field)))
+    throw new Error("Said twice")
+  return others
+}
+
+/*
+ * What there may be many of is a row in a save: only its values, one after another, as
+ * the names of all its fields would take up half of a code.
  */
-const withMetersInARow = <T extends Pick<Guest, "tired" | "restless">>({
-  tired,
-  restless,
-  craving,
-  ...guest
-}: T & Pick<Guest, "craving">) => ({
-  ...guest,
-  meters: [
+
+/** What every guest has, in the order in which a save has it, */
+const GUEST_ROW = [
+  ...(["id", "look", "personality", "trait", "purpose"] as const),
+  ...(["cameOn", "checksOut", "plan", "room"] as const),
+] satisfies (keyof Guest)[]
+/** and all that a payment has: another field of one has to be added here. */
+const PAYMENT_ROW = Object.keys({
+  guest: 0,
+  room: 0,
+  amount: 0,
+  stars: 0,
+  paidAt: 0,
+} satisfies Record<keyof Payment, 0>) as (keyof Payment)[]
+
+/** The fields of these names, from the values of a row in the same order. */
+const named = (fields: readonly string[], row: readonly unknown[]) =>
+  Object.fromEntries(fields.map((field, i) => [field, row[i]]))
+
+/**
+ * A guest as what each has, where they are, all else there is to say, and then their
+ * meters: how tired they are, how much they want to get out, and how much a coffee if
+ * they drink any.
+ */
+const guestToRow = (world: World, guest: Guest) => {
+  const { place, tired, restless, craving, ...rest } = guest
+  const { room, x, y } = byRoom(world, place)
+  const others = Object.entries(butUsual(rest, USUAL_GUEST)).filter(
+    ([field]) => !(GUEST_ROW as readonly string[]).includes(field),
+  )
+  return [
+    ...GUEST_ROW.map((field) => guest[field]),
+    ...[room, x, y, Object.fromEntries(others)],
     ...[tired.level, tired.at, tired.rises, tired.falls],
     ...[restless, craving].flatMap((each) =>
       each ? [each.level, each.at, each.rises] : [],
     ),
-  ],
-})
+  ]
+}
 
-type Rowed = Pick<Guest, "doing"> & Readonly<{ meters: readonly unknown[] }>
-/** The same guest with each by its name. It throws if there are too few or too many. */
-const withMetersNamed = <T extends Rowed>({ meters, ...guest }: T) => {
-  if (meters.length !== 7 && meters.length !== 10)
-    throw new Error(`No meters: ${meters.length}`)
+const OF_GUEST = GUEST_ROW.length
+/** How long a row is for a guest who drinks no coffee, and for one who does. */
+const GUEST_LENGTHS = [OF_GUEST + 11, OF_GUEST + 14]
+
+/** What a row says of a guest elsewhere than among all else. */
+const NOT_OTHERS = [...GUEST_ROW, "place", "tired", "restless", "craving"]
+
+/** The same guest again, still by their room. It throws for a row of another length. */
+const guestOfRow = (saved: unknown) => {
+  const row = asList(saved, ...GUEST_LENGTHS)
+  const [room, x, y, others, ...meters] = row.slice(OF_GUEST)
   const [level, at, rises, falls] = meters
   const from = (first: number) => ({
     ...{ level: meters[first], at: meters[first + 1] },
     rises: meters[first + 2],
   })
+  const guest = {
+    ...{
+      ...USUAL_GUEST,
+      ...othersIn(others, NOT_OTHERS),
+      ...named(GUEST_ROW, row),
+    },
+    place: { room, x, y } as RoomPlace,
+  } as Partial<Guest> & Placed
   return {
     ...guest,
     // Who is asleep gets less tired.
@@ -136,6 +211,114 @@ const withMetersNamed = <T extends Rowed>({ meters, ...guest }: T) => {
     restless: from(4),
     ...(meters.length === 10 && { craving: from(7) }),
   }
+}
+
+/** The step and the guest in the id of a patch that one has left: see mud.ts. */
+const LEFT_BY = /^mud-(0|-?[1-9]\d{0,14})-(.+)$/s
+
+/** What is unusual about a patch, but for where it is. */
+const unusualOf = (patch: Omit<Mud, "id">) => {
+  const { x: _, y: __, ...others } = butUsual(patch, USUAL_MUD)
+  void [_, __]
+  return others
+}
+
+/**
+ * Each patch, the oldest first: how many steps after the one before it was left, or
+ * its id if that says no step. Then where it is, and the room, who left it, and what is
+ * unusual about it, but not if the first two are as before and there is nothing of that.
+ */
+const mudToRows = (world: World, mud: GameState["mud"]) => {
+  let last: Readonly<{ step: number; room?: string; by?: string }> = { step: 0 }
+  return mud.map(({ id, ...patch }) => {
+    const { room, x, y } = byRoom(world, patch, middleOf(patch))
+    const [, at, by] = LEFT_BY.exec(id) ?? []
+    if (at === undefined || by === undefined)
+      return [id, x, y, room, unusualOf(patch)]
+    const step = Number(at)
+    const after = step - last.step
+    const others = unusualOf(patch)
+    const isAsBefore = room === last.room && by === last.by
+    last = { step, room, by }
+    return isAsBefore && Object.keys(others).length === 0
+      ? [after, x, y]
+      : [after, x, y, room, by, others]
+  })
+}
+
+/** The same patches again, still by their room. It throws if a row says too little. */
+const mudOfRows = (saved: unknown): readonly RoomPlace[] => {
+  let last: Readonly<{ step: number; room?: unknown; by?: unknown }> = {
+    step: 0,
+  }
+  return asList(saved).map((each) => {
+    const [first, x, y, ...rest] = asList(each, 3, 5, 6)
+    const patch = (id: string, room: unknown, others: unknown) =>
+      ({
+        ...USUAL_MUD,
+        ...othersIn(others, ["id", "room", "x", "y"]),
+        id,
+        room,
+        x,
+        y,
+      }) as unknown
+    if (typeof first === "string") {
+      const [room, others] = asList(rest, 2)
+      return patch(first, room, others) as RoomPlace
+    }
+    if (!Number.isInteger(first)) throw new Error("No step")
+    const [room, by, others] =
+      rest.length > 0 ? asList(rest, 3) : [last.room, last.by, {}]
+    if (typeof by !== "string") throw new Error("Nobody left it")
+    last = { step: last.step + (first as number), room, by }
+    return patch(`mud-${last.step}-${by}`, room, others) as RoomPlace
+  })
+}
+
+/** Who has the key of each room, if it is nobody else: its guest, or it is on the rack. */
+const usualKeys = (
+  { guestRooms }: World,
+  guests: readonly Partial<Pick<Guest, "id" | "room" | "plan">>[],
+): Readonly<Record<string, unknown>> =>
+  Object.fromEntries(
+    Object.keys(guestRooms).map((each) => {
+      const has = guests.find(
+        ({ room, plan }) => room === each && plan !== "leave",
+      )
+      return [each, has ? { kind: "guest", id: has.id } : "rack"]
+    }),
+  )
+
+/** The keys that somebody else has. */
+const unusualKeys = (world: World, { keys, guests }: GameState) => {
+  const usual = usualKeys(world, guests)
+  return Object.fromEntries(
+    Object.entries(keys).filter(
+      ([room, holder]) =>
+        JSON.stringify(holder) !== JSON.stringify(usual[room]),
+    ),
+  )
+}
+
+const noBins = ({ rooms }: World): GameState["bins"] =>
+  Object.fromEntries(
+    Object.entries(rooms).flatMap(([room, { bin }]) =>
+      bin ? [[room, 0]] : [],
+    ),
+  )
+
+/** Every fixture of this inn, with what a save says of it. */
+const fixturesInInn = ({ rooms }: World, saved: unknown) => {
+  const said = asRecord(saved)
+  const ids = Object.values(rooms).flatMap(({ fixtures }) =>
+    fixtures.map(({ id }) => id),
+  )
+  return Object.fromEntries(
+    [...new Set([...ids, ...Object.keys(said)])].map((id) => [
+      id,
+      { ...USUAL_FIXTURE, ...(Object.hasOwn(said, id) && asRecord(said[id])) },
+    ]),
+  )
 }
 
 /**
@@ -148,15 +331,19 @@ export const placedByRoom = (world: World, state: GameState) => ({
     ...player,
     place: byRoom(world, player.place),
   })),
-  guests: state.guests.map((guest) => ({
-    ...butUsual(withMetersInARow(guest), USUAL_GUEST),
-    place: byRoom(world, guest.place),
-  })),
+  guests: state.guests.map((guest) => guestToRow(world, guest)),
   // Mud is in the room its middle is in.
-  mud: state.mud.map((mud) => ({
-    ...butUsual(mud, USUAL_MUD),
-    ...byRoom(world, mud, middleOf(mud)),
-  })),
+  mud: mudToRows(world, state.mud),
+  payments: state.payments.map((paid) =>
+    PAYMENT_ROW.map((field) => paid[field]),
+  ),
+  keys: unusualKeys(world, state),
+  bins: butUsual(state.bins, noBins(world)),
+  fixtures: Object.fromEntries(
+    Object.entries(state.fixtures)
+      .map(([id, each]) => [id, butUsual(each, USUAL_FIXTURE)] as const)
+      .filter(([, each]) => Object.keys(each).length > 0),
+  ),
   // One that isn't there is shut.
   doors: butUsual(
     state.doors,
@@ -183,8 +370,6 @@ const inInn = <T extends RoomPlace>(world: World, { room, ...rest }: T) => {
   const corner = world.rooms[room]
   return { ...rest, x: corner.x + rest.x, y: corner.y + rest.y }
 }
-
-type Placed = Readonly<{ place: RoomPlace }>
 
 /** Which doors of this inn are open in a save. One it doesn't have open is closed. */
 const openDoorsIn = (world: World, doors: unknown): GameState["doors"] => {
@@ -289,20 +474,27 @@ export const placedInInn =
       ...each,
       place: standingSpot(each.place.room, inInn(world, each.place)),
     })
+    const guests = asList(state.guests).map((saved) => {
+      const each = guestOfRow(saved)
+      // Nobody can stand there.
+      return isOffFeet(each)
+        ? { ...each, place: inInn(world, each.place) }
+        : withPlace(each)
+    })
     return {
       ...state,
+      fixtures: fixturesInInn(world, state.fixtures),
+      bins: { ...noBins(world), ...asRecord(state.bins) },
+      keys: { ...usualKeys(world, guests), ...asRecord(state.keys) },
+      payments: asList(state.payments).map((paid) =>
+        named(PAYMENT_ROW, asList(paid, PAYMENT_ROW.length)),
+      ),
       // Those of this inn: a new one is shut, and one there is no more is gone.
       doors,
       players: (state.players as readonly Placed[]).map(withPlace),
-      guests: (state.guests as readonly (Placed & Rowed)[]).map((saved) => {
-        const each = { ...USUAL_GUEST, ...withMetersNamed(saved) }
-        // Nobody can stand there.
-        return isOffFeet(each)
-          ? { ...each, place: inInn(world, each.place) }
-          : withPlace(each)
-      }),
-      mud: (state.mud as readonly RoomPlace[]).flatMap((each) => {
-        const placed = inInn(world, { ...USUAL_MUD, ...each })
+      guests,
+      mud: mudOfRows(state.mud).flatMap((each) => {
+        const placed = inInn(world, each)
         return isOnNothing(world, each.room, placed) ? [] : [placed]
       }),
       // What a save doesn't have is put away.
