@@ -18,6 +18,7 @@ import { buildWorld, middleOf, roomAt, type Place } from "@/src/sim/world"
 import { isInBedOf } from "../places"
 import { lyingOnly } from "./lying"
 import { awakeSince, outOfBed } from "./tired"
+import { dusted } from "../dusted"
 
 const { guestRooms, rooms } = innWorld
 /** The room that leaks, and the one whose door sets it off. */
@@ -32,6 +33,7 @@ const { shoutTiles, upTiles, workSteps, callMinutes } = CONFIG.leak
 
 const game: GameState = {
   ...createGame(innWorld, { seed: 1, players: ["ann", "bob"] }),
+  ...dusted(innWorld),
   // Which would come as soon as nothing is left to do
 }
 const FAR = game.players[1].place
@@ -464,7 +466,10 @@ describe("fixing the leak", () => {
   it("is a job for E, only while it drips", () => {
     expect(hold).toMatchObject({ type: "leak", workSteps, work: 0, ...puddle })
     for (const leaks of ["notYet", "fixed"] as const) {
-      const state = { ...waitingInside, leaks: { [ROOM]: leaks } }
+      const state = {
+        ...{ ...waitingInside, ...dusted(innWorld) },
+        leaks: { [ROOM]: leaks },
+      }
       expect(
         interactionsOf(innWorld, state, state.players[0], CONFIG).hold,
       ).toBeNull()
@@ -581,6 +586,7 @@ describe.each(Object.keys(CONFIG.traits) as TraitId[])(
     )
     const start: GameState = {
       ...createGame(innWorld, { seed: seeds[0], players: ["ann", "bob"] }),
+      ...dusted(innWorld),
     }
 
     it.each([0, 1, 2, 4])(

@@ -12,6 +12,7 @@ import { frozenTick } from "./frozen"
 import { at, DAY, HOUR } from "./saturday"
 import { towelsOf } from "./towelsOf"
 import { awakeSince, outOfBed } from "./tired"
+import { dusted } from "../dusted"
 
 const ROOM = "room-3"
 const ID = "pat"
@@ -39,7 +40,7 @@ const gameWith = (
   const hasKey = guest.plan !== "leave" && guest.room !== null
   return {
     ...at(game, minutes),
-    ...{ guests: [guest], mud: [] },
+    ...{ guests: [guest], mud: [], ...dusted(world) },
     players: Object.entries(places).map(([id, place]) => ({ id, place })),
     leaks: { ...game.leaks, [ROOM]: "fixed" },
     keys: Object.fromEntries(

@@ -1,4 +1,4 @@
-import { towelsOf } from "../sim/towelsOf"
+import { aTowel, towelsOf } from "../sim/towelsOf"
 import { describe, expect, it } from "vitest"
 import {
   LONGEST_SAVE,
@@ -84,9 +84,12 @@ it("says which version of saves it is, and where everybody is by their room", ()
     towels: ___,
     cups: ____,
     linen: _____,
+    laundry: ______,
+    webs: _______,
+    boards: ________,
     ...there
   } = apart
-  void [_, __, ___, ____, _____]
+  void [_, __, ___, ____, _____, ______, _______, ________]
   /** Without what is as it mostly is, which it says nothing of either. */
   const butUsual = (each: object, usual: Readonly<Record<string, unknown>>) =>
     Object.fromEntries(
@@ -324,14 +327,15 @@ it("keeps a towel from the closet as it keeps a bag", () => {
   // Over the edge of the room, which its middle is in
   const { x, y } = innWorld.rooms.hallway.floors[0]
   const lying = { kind: "floor", x: x - width / 2 + 1, y } as const
-  const towels = { ...towelsOf("ann", "bob"), "towel-1": lying }
+  const towels = { ...towelsOf("ann", "bob"), "towel-1": aTowel(lying) }
   const state = { ...game, towels }
   const { state: saved } = JSON.parse(writeSave(state)) as {
     state: GameState
   }
-  expect(saved.towels["towel-1"]).toEqual(
-    inItsRoom(lying, middleOf({ ...lying, width, height })),
-  )
+  expect(saved.towels["towel-1"]).toEqual({
+    ...inItsRoom(lying, middleOf({ ...lying, width, height })),
+    ...{ is: "clean", count: 1 },
+  })
   const moved = innMovedBy({ x: 1, y: 2 })
   expect(readSave(writeSave(state), { world: moved })).toEqual({
     ok: true,
@@ -557,7 +561,13 @@ it.each([
   // The last before blocked toilets, and while mud was quick to mop up
   46,
   // Of two lines of work at once, each with some of what is in the next
-  47, 48, 49, 50, 51, 52, 53,
+  47,
+  48,
+  49,
+  50,
+  51,
+  52,
+  53,
   // The last before the mortgage
   54,
   // The last before the shop
@@ -573,18 +583,15 @@ it.each([
   59,
   // The last before guests left books and shoes about
   60,
-  // The last before the standard rooms were small, and before Sally was paid
+  // The last before the standard rooms were small, the closet had a washer, and Sally
+  // was paid
   61,
-  // The last with only one of these two
-  62,
-  // The last before Sally came in
-  63,
-  // The last before she did any work
-  64,
-  // The last before she could be talked to
-  65,
+  // The last without one of these, in one branch or another: linen that is washed and
+  // dried, cobwebs that can be swept, floorboards that can be repaired, and Sally, who
+  // comes in, works and can be talked to
+  ...[62, 63, 64, 65, 66],
 ])("refuses a save of version %i", (version) => {
-  expect(SAVE_VERSION).toBe(66)
+  expect(SAVE_VERSION).toBe(67)
   expect(readSave(saveWith({ version }))).toEqual({
     ok: false,
     problem: "older",

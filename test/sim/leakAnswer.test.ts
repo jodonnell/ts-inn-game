@@ -14,6 +14,7 @@ import { happinessOf, stayOf } from "@/src/sim/stays"
 import { heardAt } from "@/src/sim/talking"
 import { tick } from "@/src/sim/tick"
 import { frozenTick } from "./frozen"
+import { dusted } from "../dusted"
 
 const { guestRooms } = innWorld
 const [ROOM, { leak, guestDestination }] = Object.entries(guestRooms).find(
@@ -68,6 +69,7 @@ const TAP: PlayerInput = { ...NO_INPUT, interactPressed: true }
 
 const game: GameState = {
   ...createGame(innWorld, { seed: 1, players: ["ann", "bob"] }),
+  ...dusted(innWorld),
 }
 const nearDoor = {
   x: guestRooms[before].hallwayEntrance.x + CONFIG.unitsPerTile,

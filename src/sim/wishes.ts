@@ -31,8 +31,8 @@ const isUpIn = (world: World, guest: Guest, room: string): boolean =>
 
 /**
  * Who something can be brought to in a room: everyone there who wants it, also
- * while they sleep or are out, those who could be handed it, and the bed it can be
- * left at, if anyone wants it.
+ * while they sleep or are out, those who could be handed it, who it can only be left
+ * for, and the bed that it is brought to: for them, or for who is awake in it.
  */
 export const wantingIn = (
   world: World,
@@ -43,17 +43,16 @@ export const wantingIn = (
   const wanting = guests.filter(
     (guest) => guest.room === room && guest.wants?.what === what,
   )
-  return {
-    wanting,
-    up: wanting.filter((guest) => isUpIn(world, guest, room)),
-    bed: wanting.length > 0 ? bedOf(world, room) : undefined,
-  }
+  const up = wanting.filter((guest) => isUpIn(world, guest, room))
+  const leftFor = wanting.find((guest) => !up.includes(guest))
+  const isAtBed = leftFor !== undefined || up.some(isInBed)
+  return { up, leftFor, bed: isAtBed ? bedOf(world, room) : undefined }
 }
 
 /**
  * Who of the room one is in gets what they want from here: it is handed to them, or
- * left at their bed. That is there also while they sleep or are out, so it can
- * always be brought.
+ * left at their bed while they sleep or are out, so it can always be brought. Who is
+ * up in the room gets it in their hands, and not at the bed.
  */
 export const bringTo = (
   world: World,
@@ -62,7 +61,7 @@ export const bringTo = (
   what: Want,
   config: Config,
 ): Readonly<{ guest: string; bed?: string }> | null => {
-  const { wanting, up, bed } = wantingIn(
+  const { up, leftFor, bed } = wantingIn(
     ...([world, state, roomAt(world, place), what] as const),
   )
   const isByBed = bed !== undefined && isInReach(place, bed, config)
@@ -72,7 +71,7 @@ export const bringTo = (
       isInReach(place, bodyOf(guest, config), config),
   )
   if (near) return { guest: near.id }
-  return isByBed ? { guest: wanting[0].id, bed: bed.id } : null
+  return isByBed && leftFor ? { guest: leftFor.id, bed: bed.id } : null
 }
 
 /** Whether what a guest wants has taken too long by this step. */

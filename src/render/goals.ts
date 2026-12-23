@@ -162,7 +162,10 @@ const SHAPES: Readonly<
   dumpster: (area) => join(FURNITURE.dumpster(area)),
   // With its towels, as only its bars would be many lines
   rail: (area) => join([...FURNITURE.rail(area), towelsOnRail(area)]),
-  shelves: (area) => join(FURNITURE.linens(area)),
+  linens: (area) => join(FURNITURE.linens(area)),
+  towels: (area) => join(FURNITURE.towels(area)),
+  washer: (area) => join(FURNITURE.washer(area)),
+  dryer: (area) => join(FURNITURE.dryer(area)),
   wardrobe: (area) => join(FURNITURE.wardrobe(area)),
   "writing-desk": (area) => join(FURNITURE["writing-desk"](area)),
   door: doorSolid,
@@ -176,7 +179,9 @@ const goalsIn = (world: World) =>
       furniture.find((piece) => piece.kind === kind)
     const beds = fixtures.filter(({ type }) => type === "bed")
     const ofRoom = {
-      ...{ bin, can, dumpster, rail, shelves: pieceOf("linens") },
+      ...{ bin, can, dumpster, rail },
+      ...{ linens: pieceOf("linens"), towels: pieceOf("towels") },
+      ...{ washer: pieceOf("washer"), dryer: pieceOf("dryer") },
       // For what its guest forgot, in a guest room
       wardrobe: pieceOf("wardrobe"),
       "writing-desk": pieceOf("writing-desk"),

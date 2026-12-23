@@ -131,7 +131,7 @@ describe("turning over a room", () => {
     expect(isClean(last, room)).toBe(true)
     expect(isHere(last)).toBe(false)
     // Nothing is left over anywhere.
-    expect({ ...last.bags, ...last.linen }).toEqual({})
+    expect({ ...last.bags, ...last.linen, ...last.towels }).toEqual({})
     for (const state of states)
       expect(isStuckIn(world, state.doors, placeOfHers(state), CONFIG)).toBe(
         false,
@@ -185,10 +185,9 @@ describe("turning over a room", () => {
     expect(after.maid.here?.room).toBeUndefined()
     expect(carriedBy(after, SALLY)).toBeUndefined()
     expect(strippedIn(world, after, room)).toHaveLength(1)
-    // So a player can go on with it.
-    expect(Object.values(after.linen)).toMatchObject([
-      { kind: "floor", is: "clean" },
-    ])
+    // The sheets are back on the shelf, so a player can go on with it.
+    expect(after.linen).toEqual({})
+    expect(after.laundry.sheets).toBe(states[0].laundry.sheets)
   })
 
   it("isn't begun while a guest stays there", () => {
@@ -217,6 +216,72 @@ describe("turning over a room", () => {
     const states = dayWith([room])
     const makes = states.filter(({ maid }) => maid.here?.busy?.id === bed.id)
     expect(makes.length).toBeGreaterThan(2 * bed.workSteps)
+  })
+})
+
+describe("the laundry", () => {
+  const [ROOM] = ROOMS
+  const closet = Object.keys(world.rooms).find((room) =>
+    world.rooms[room].furniture.some(({ kind }) => kind === "washer"),
+  )!
+  /** So many sheets and towels as there are in the closet, wherever they are there. */
+  const stockOf = ({ laundry, linen, towels }: GameState) => {
+    const loads = [laundry.washer, laundry.dryer]
+    const sum = (all: readonly number[]) => all.reduce((a, b) => a + b, 0)
+    return {
+      sheets:
+        laundry.sheets +
+        sum(loads.map((load) => load?.sheets ?? 0)) +
+        Object.keys(linen).length,
+      towels:
+        laundry.towels +
+        sum(loads.map((load) => load?.towels ?? 0)) +
+        sum(Object.values(towels).map(({ count }) => count)),
+    }
+  }
+  /** A day on which a room is to be done, with this in the closet. */
+  const dayFrom = (laundry: Partial<GameState["laundry"]>, rooms = [ROOM]) =>
+    dayWith(rooms, 1, (state, each) => {
+      const dirty = withMess(state, each)
+      return { ...dirty, laundry: { ...dirty.laundry, ...laundry } }
+    })
+  const DONE = { sheets: 1, towels: 1, until: 0 }
+  const NONE = { sheets: 0, towels: 0 }
+
+  it("has her put what she takes from a room in the washer, all at once", () => {
+    const states = dayFrom({})
+    const washes = states.find(({ laundry }) => laundry.washer)!
+    expect(washes.laundry.washer).toMatchObject({ sheets: 1, towels: 1 })
+    expect(stockOf(states.at(-1)!)).toEqual(stockOf(states[0]))
+  })
+
+  it.each(["washer", "dryer"] as const)(
+    "has her use what is done in the %s, with none on the shelves",
+    (machine) => {
+      const states = dayFrom({ ...NONE, [machine]: DONE })
+      expect(states.some((state) => isClean(state, ROOM))).toBe(true)
+    },
+  )
+
+  it("has her leave it by a washer that runs, for later", () => {
+    const until = firstDay * DAY + 24 * HOUR
+    const states = dayFrom({ washer: { sheets: 1, towels: 0, until } })
+    const last = states.at(-1)!
+    expect(isClean(last, ROOM)).toBe(true)
+    const left = [...Object.values(last.linen), ...Object.values(last.towels)]
+    expect(left).toHaveLength(2)
+    for (const at of left) {
+      expect(at).toMatchObject({ kind: "floor", is: "used" })
+      if (at.kind === "floor") expect(roomAt(world, at)).toBe(closet)
+    }
+  })
+
+  it("has her see to it with no room to do, until it is on the shelves", () => {
+    const states = dayFrom({ ...NONE, washer: DONE }, [])
+    const { laundry, linen, towels } = states.at(-1)!
+    expect(laundry).toMatchObject({ sheets: 1, towels: 1 })
+    expect([laundry.washer, laundry.dryer]).toEqual([null, null])
+    expect({ ...linen, ...towels }).toEqual({})
   })
 })
 

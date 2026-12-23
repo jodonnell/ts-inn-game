@@ -32,7 +32,7 @@ import {
   pictureOf,
 } from "./inn"
 import { inFrontOf, inRoom } from "../places"
-import { towelsOf } from "../sim/towelsOf"
+import { aTowel, towelsOf } from "../sim/towelsOf"
 
 const hudFor = (
   current: GameState,
@@ -298,7 +298,7 @@ describe("the hints", () => {
 
   it("offer a towel over the shelves of the closet, and then to who wants it or on their bed", () => {
     const shelves = innWorld.rooms["supply-closet"].furniture.find(
-      ({ kind }) => kind === "linens",
+      ({ kind }) => kind === "towels",
     )!
     const areaOf = ({ x, y, width, height }: Rect) => ({ x, y, width, height })
     const before = (thing: Rect) => ({
@@ -306,7 +306,7 @@ describe("the hints", () => {
       y: thing.y + thing.height + CONFIG.playerHalfSize + 1,
     })
     const place = before(shelves)
-    const mark = { kind: "shelves", id: "supply-closet", area: areaOf(shelves) }
+    const mark = { kind: "towels", id: "supply-closet", area: areaOf(shelves) }
     expect(hudFor(gameWith({ ann: { place } }))).toMatchObject({
       ...{ tap: { kind: "takeTowel" }, marks: [mark] },
     })
@@ -349,25 +349,28 @@ describe("the hints", () => {
     expect(hudFor(held)?.tap).toEqual({ kind: "putDown", thing: "towel" })
     const lying = { kind: "floor", ...place } as const
     expect(
-      hudFor(gameWith({ ann: { place } }, { towels: { "towel-1": lying } })),
+      hudFor(
+        gameWith({ ann: { place } }, { towels: { "towel-1": aTowel(lying) } }),
+      ),
     ).toMatchObject({
       tap: { kind: "pickUp", thing: "towel" },
       marks: [{ kind: "litter", id: "towel-1" }],
     })
   })
 
-  it("offer to strip a used bed, to swap its linen at the shelves, and to make it, over each", () => {
+  it("offer to strip a used bed, to wash and dry its linen, and to make it with clean linen, over each", () => {
     const areaOf = ({ x, y, width, height }: Rect) => ({ x, y, width, height })
     const bed = innWorld.rooms["room-1"].fixtures.find(
       ({ type }) => type === "bed",
     )!
-    const shelves = innWorld.rooms["supply-closet"].furniture.find(
-      ({ kind }) => kind === "linens",
-    )!
-    const byShelves = {
-      x: shelves.x + shelves.width / 2,
-      y: shelves.y + shelves.height + CONFIG.playerHalfSize + 1,
-    }
+    const before = ({ x, y, width, height }: Rect) => ({
+      x: x + width / 2,
+      y: y + height + CONFIG.playerHalfSize + 1,
+    })
+    const pieceOf = (kind: "washer" | "dryer" | "linens") =>
+      innWorld.rooms["supply-closet"].furniture.find(
+        (piece) => piece.kind === kind,
+      )!
     const hudWith = (
       place: Place,
       linen: "used" | "none",
@@ -377,7 +380,7 @@ describe("the hints", () => {
       const each = { done: false, work: 0, linen }
       return hudFor({
         ...{ ...state, fixtures: { ...state.fixtures, [bed.id]: each } },
-        linen: is ? { "linen-a": { kind: "carried", by: "ann", is } } : {},
+        linen: is ? { "linen-1": { kind: "carried", by: "ann", is } } : {},
       })
     }
     const overBed = [{ kind: "bed", id: bed.id, area: areaOf(bed) }]
@@ -387,9 +390,25 @@ describe("the hints", () => {
     expect(hudWith(BY_BED, "none", "used")).toMatchObject({
       ...{ tap: { kind: "needsLinen" }, hold: null, marks: overBed },
     })
-    expect(hudWith(byShelves, "none", "used")).toMatchObject({
-      ...{ tap: { kind: "swapLinen" }, hold: null },
-      marks: [{ kind: "shelves", id: "supply-closet", area: areaOf(shelves) }],
+    for (const [kind, is, tap] of [
+      ["washer", "used", "washLinen"],
+      ["dryer", "wet", "dryLinen"],
+    ] as const) {
+      const area = areaOf(pieceOf(kind))
+      expect(hudWith(before(area), "none", is)).toMatchObject({
+        ...{ tap: { kind: tap }, hold: null },
+        marks: [{ kind, id: "supply-closet", area }],
+      })
+    }
+    const linens = areaOf(pieceOf("linens"))
+    const mark = { kind: "linens", id: "supply-closet", area: linens }
+    expect(hudWith(before(linens), "none")).toMatchObject({
+      tap: { kind: "takeLinen" },
+      marks: [mark],
+    })
+    expect(hudWith(before(linens), "none", "clean")).toMatchObject({
+      tap: { kind: "shelveLinen" },
+      marks: [mark],
     })
     expect(hudWith(BY_BED, "none", "clean")).toMatchObject({
       ...{ tap: null, hold: "bed", marks: overBed },

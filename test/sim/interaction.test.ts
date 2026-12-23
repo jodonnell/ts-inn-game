@@ -17,9 +17,11 @@ import {
 import { areasOf } from "./areas"
 import { deepFreeze } from "./frozen"
 import { inRoom } from "../places"
+import { dusted } from "../dusted"
 
 const gameOf = (world: World, places: Record<string, Place>): GameState => ({
   ...createGame(world, { seed: 1, players: [] }),
+  ...dusted(world),
   players: Object.entries(places).map(([id, place]) => ({ id, place })),
   guests: [],
   mud: [],

@@ -64,7 +64,11 @@ const isMinded = (
 }
 
 /** Whether a guest is up in the inn, and sober, with nobody talking to them. */
-const isLooking = (world: World, { players }: Around, guest: Guest) =>
+export const isLooking = (
+  world: World,
+  { players }: Pick<GameState, "players">,
+  guest: Guest,
+) =>
   !isAsleep(guest) &&
   !isOut(guest) &&
   !guest.tipsy &&

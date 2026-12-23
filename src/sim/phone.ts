@@ -104,7 +104,8 @@ const canCall = (
 
 type Around = Pick<
   GameState,
-  "step" | "playFrom" | "phone" | "players" | "guests"
+  | ("step" | "playFrom" | "phone" | "players" | "guests")
+  | ("towels" | "laundry")
 >
 
 /**
@@ -141,10 +142,16 @@ export const stepPhone = (
     const isBlocked = guests.some(
       (each) => each.room === room && each.wants?.what === "toilet",
     )
+    // Nobody asks for a towel that players have no way to bring.
+    const towels = Object.values(after.towels)
+      .filter(({ is }) => is === "clean")
+      .reduce((sum, { count }) => sum + count, after.laundry.towels)
+    const wanted = guests.filter(({ wants }) => wants?.what === "towel").length
     const hasToilet = room !== null && toiletOf(world, room) !== undefined
     return WANTS.filter(
       (what) =>
         what !== last &&
+        (what !== "towel" || towels > wanted) &&
         (what !== "toilet" || (hasToilet && !isBlocked)) &&
         // Some never drink any.
         (what !== "coffee" ||

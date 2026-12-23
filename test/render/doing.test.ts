@@ -9,7 +9,7 @@ import { quietInn as innWorld } from "../quietInn"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import type { LineId } from "@/src/sim/dialogue"
 import { tick } from "@/src/sim/tick"
-import { roomAt, type Place, type Rect } from "@/src/sim/world"
+import { roomAt, type Place, type Point, type Rect } from "@/src/sim/world"
 import { inRoom } from "../places"
 import { lyingOnly } from "../sim/lying"
 import { towelsOf } from "../sim/towelsOf"
@@ -489,6 +489,20 @@ describe("someone whose room leaks", () => {
         ...{ pose, towards: near },
       })
     }
+  })
+
+  it("has a player sweep a cobweb, up close if there is room", () => {
+    const [web] = innWorld.rooms.lobby.webs!
+    const place = { x: web.x + web.width, y: web.y + web.height }
+    const state = {
+      ...{ ...started, guests: [], mud: [], leaks: {} },
+      players: [{ id: "ann", place, workIn: 0 }],
+    }
+    const { pose, from, job } = deed(state, "player", "ann")
+    expect(pose).toBe("sweep")
+    expect(job?.up).toBeGreaterThan(1)
+    const offOf = ({ x, y }: Point) => Math.hypot(x - web.on.x, y - web.on.y)
+    expect(offOf(from!)).toBeLessThanOrEqual(offOf(place))
   })
 
   it("has a player mop it up", () => {

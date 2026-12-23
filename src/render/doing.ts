@@ -11,8 +11,18 @@ import type { Job } from "@/src/sim/jobs"
 import { isOnPhone } from "@/src/sim/phone"
 import type { GameState, Guest, Player } from "@/src/sim/state"
 import { counterOf, isAtFrontDesk, isSaidBy } from "@/src/sim/talking"
+import { isStuckIn } from "@/src/sim/walking"
 import { roomAt, type Point, type Rect, type World } from "@/src/sim/world"
-import { FEEDS_FROM, FEEDS_IN, PLUNGES_FROM, type PoseName } from "./poses"
+import { sweptAt } from "./cobwebs"
+import {
+  FEEDS_FROM,
+  FEEDS_IN,
+  HAMMERS_FROM,
+  PLUNGES_FROM,
+  PLUNGES_IN,
+  SWEEPS_FROM,
+  type PoseName,
+} from "./poses"
 import type { Side } from "./stance"
 import { stoveDoorOf } from "./stove"
 
@@ -33,8 +43,8 @@ export type Deed = Readonly<{
   holdsKey: boolean
   /** What they carry besides a key, if anything. */
   holds: Carried | null
-  /** The middle of what they work on. */
-  job: Point | null
+  /** The middle of what they work on, and how many tiles up it is if not on the floor. */
+  job: (Point & Readonly<{ up?: number }>) | null
   /** Where they are drawn while they do it, if not where they are. */
   from?: Point
   /** The hand that does it, if only one does. */
@@ -90,9 +100,12 @@ type Spot = Readonly<{
 /**
  * Where there is room to plunge a toilet: a bit to the west of its front, so that
  * the camera sees past them, and beside it. Two who help each other have room there
- * for their heads.
+ * for their heads, and take turns, as there is one bowl for both plungers.
  */
-const PLUNGING: readonly Spot[] = [{ round: -0.35 }, { round: 1.5 }]
+const PLUNGING: readonly Spot[] = [
+  { round: -0.35 },
+  { round: 1.5, ahead: PLUNGES_IN / 2 },
+]
 
 /**
  * The same for the door of a stove: to both sides of it, with the hand that the camera
@@ -103,40 +116,113 @@ const FEEDING: readonly Spot[] = [
   { round: 1.37, hand: "left", ahead: FEEDS_IN / 2 },
 ]
 
-/**
- * Where someone is drawn who works on something so many tiles from its middle: up to
- * it, wherever they reached it from. In the order of the state, each has the nearest
- * spot that is left, so few are moved as a friend joins them.
- */
-const stepsUpTo = (
+/** How far apart two are who help each other, in tiles, if there is room. */
+const ELBOW_ROOM = 0.6
+
+type Stand = Readonly<{ from: Point }> & Omit<Spot, "round">
+
+/** Those spots, so many tiles from the middle of something. */
+const standsRound = (
   { x, y }: Point,
   tiles: number,
   spots: readonly Spot[],
+  { unitsPerTile }: Config,
+): readonly Stand[] =>
+  spots.map(({ round, ...how }) => ({
+    ...how,
+    from: {
+      x: x + tiles * unitsPerTile * Math.sin(round),
+      y: y + tiles * unitsPerTile * Math.cos(round),
+    },
+  }))
+
+const apart = (one: Point, other: Point) =>
+  Math.hypot(one.x - other.x, one.y - other.y)
+
+/**
+ * Where someone is drawn who works on something: up to it, wherever they reached it
+ * from. In the order of the state, each has the nearest of these that is left, so few are
+ * moved as a friend joins them.
+ */
+const stepsUpTo = <T extends Stand>(
+  stands: readonly T[],
   world: World,
   state: GameState,
   player: Player,
   job: Job,
   config: Config,
-): Pick<Doing, "from" | "hand" | "ahead"> => {
-  const far = tiles * config.unitsPerTile
-  const all = spots.map(({ round, ...how }) => ({
-    ...how,
-    from: { x: x + far * Math.sin(round), y: y + far * Math.cos(round) },
-  }))
-  const nearestOf = (places: typeof all, { place }: Player) =>
-    places.toSorted(
-      ({ from: one }, { from: other }) =>
-        Math.hypot(one.x - place.x, one.y - place.y) -
-        Math.hypot(other.x - place.x, other.y - place.y),
+): T | undefined => {
+  const nearestOf = (left: readonly T[], { place }: Player): T | undefined =>
+    left.toSorted(
+      (one, other) => apart(one.from, place) - apart(other.from, place),
     )[0]
-  let left = all
+  let left = stands
   for (const each of state.players) {
     if (each.id === player.id) break
     if (jobOf(world, state, each, config)?.id !== job.id) continue
     const taken = nearestOf(left, each)
-    left = left.filter((spot) => spot !== taken)
+    if (!taken) break
+    const offOf = ({ from }: T) => apart(from, taken.from)
+    const others = left.toSorted((one, other) => offOf(other) - offOf(one))
+    const roomy = others.filter(
+      (stand) => offOf(stand) > ELBOW_ROOM * config.unitsPerTile,
+    )
+    // In a tight place they are as far apart as they can be.
+    left = roomy.length > 0 ? roomy : others.slice(0, 1)
   }
-  return nearestOf(left.length > 0 ? left : all, player)
+  return nearestOf(left, player)
+}
+
+/** Where to kneel around a spot of a board. */
+const KNEELING: readonly Spot[] = Array.from({ length: 12 }, (_, i) => ({
+  round: (i * Math.PI) / 6,
+  // So that no two strike at once
+  ahead: (i % 2) * 0.28,
+}))
+
+/** Everywhere there is room to kneel at a board, with the spot of it to hammer on. */
+const standsAtBoard = (
+  { x, y, width, height }: Rect,
+  world: World,
+  { doors }: GameState,
+  config: Config,
+) =>
+  [0.5, 0.15, 0.85]
+    .map((share): Point => ({ x: x + share * width, y: y + height / 2 }))
+    .flatMap((nail) =>
+      standsRound(nail, HAMMERS_FROM, KNEELING, config).map((stand) => ({
+        ...stand,
+        nail,
+      })),
+    )
+    .filter(({ from }) => !isStuckIn(world, doors, from, config))
+
+/** So far apart are the places tried on the way to a web, in tiles. */
+const NEARER = 0.1
+
+/**
+ * Where someone is drawn who sweeps a web: straight on towards it from where they are,
+ * until they are near enough or something is in the way.
+ */
+const stepsNearTo = (
+  { x, y }: Point,
+  tiles: number,
+  world: World,
+  { doors }: GameState,
+  { place }: Player,
+  config: Config,
+): Point => {
+  const [east, south] = [x - place.x, y - place.y]
+  const far = Math.hypot(east, south) / config.unitsPerTile
+  const count = Math.max(0, Math.floor((far - tiles) / NEARER))
+  let from: Point = place
+  for (let i = 1; i <= count; i += 1) {
+    const share = (i * NEARER) / far
+    const next = { x: place.x + share * east, y: place.y + share * south }
+    if (isStuckIn(world, doors, next, config)) break
+    from = next
+  }
+  return from
 }
 
 const doneByPlayer = (
@@ -168,7 +254,7 @@ const doneByPlayer = (
   }
   if (job.type === "toilet") {
     const at = stepsUpTo(
-      ...([middle, PLUNGES_FROM, PLUNGING] as const),
+      standsRound(middle, PLUNGES_FROM, PLUNGING, config),
       ...([world, state, player, job, config] as const),
     )
     return { pose: "plunge", towards: middle, job: middle, ...at }
@@ -176,10 +262,29 @@ const doneByPlayer = (
   if (job.type === "fire") {
     const door = doorOf(job, config)
     const at = stepsUpTo(
-      ...([door, FEEDS_FROM, FEEDING] as const),
+      standsRound(door, FEEDS_FROM, FEEDING, config),
       ...([world, state, player, job, config] as const),
     )
     return { pose: "feedFire", towards: door, job: door, ...at }
+  }
+  if (job.type === "web") {
+    const { webs = [] } = world.rooms[roomAt(world, place)]
+    const web = webs.find(({ id }) => id === job.id)
+    if (web) {
+      const at = sweptAt(web, config)
+      const from = stepsNearTo(
+        ...([at, SWEEPS_FROM, world, state, player, config] as const),
+      )
+      return { pose: "sweep", towards: at, job: at, from }
+    }
+  }
+  if (job.type === "board") {
+    const stand = stepsUpTo(
+      standsAtBoard(job, world, state, config),
+      ...([world, state, player, job, config] as const),
+    )
+    const { nail = middle, ...at } = stand ?? {}
+    return { pose: "repair", towards: nail, job: nail, ...at }
   }
   return { pose: "scrub", towards: edge && middle, job: middle }
 }

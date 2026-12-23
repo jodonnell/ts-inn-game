@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
 import { openingOf } from "@/src/sim/opening"
 import { seedRandom } from "@/src/sim/random"
-import { createGame } from "@/src/sim/state"
+import { createGame, firstLaundry } from "@/src/sim/state"
 import { isStuck } from "@/src/sim/walking"
 import { box, roomAt, type Point } from "@/src/sim/world"
 import { inRoom } from "../places"
@@ -51,7 +51,10 @@ describe("createGame", () => {
       towels: {},
       cups: {},
       linen: {},
+      laundry: firstLaundry(CONFIG),
       fire: { fed: CONFIG.startMinute, work: 0 },
+      webs: {},
+      boards: {},
       keys: {
         ...{ "room-3": "rack", "room-1": "rack", "room-5": "rack" },
         ...{ "room-2": "rack", "room-4": "rack" },

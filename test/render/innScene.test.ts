@@ -185,6 +185,7 @@ const spotOf = (scene: Scene, name: string) => {
 const ROOM_PARTS = [
   ...["door hallway/room-3", "leaf"],
   ...["floor", "furniture", "walls"],
+  ...["cobwebs", "boards"],
   // The wall it shares with the hallway, and what is on it
   ...["side hallway/room-3", "wall hallway/room-3", "walls"],
   // The frame of the door in it, which stands taller than that wall
@@ -217,6 +218,8 @@ describe("the inn's scene", () => {
       [
         ...["ann", "beams", "door hallway/lobby", "door lobby/manager-room"],
         "coffee-machine: empty",
+        // On its own walls, and on two that it shares
+        ...["cobwebs", "cobwebs", "cobwebs", "boards"],
         ...["door lobby/street", "fire", "floor", "furniture"],
         ...["gus", "halos", "hangings", "hour hand"],
         ...Object.keys(ON_RACK).map((room) => `key of ${room}`),
@@ -643,8 +646,8 @@ describe("the inn's scene", () => {
       const x = (floor.x + share * floor.width) / 3200
       const spot = { x, y: 0, z: y / 3200 - 0.8 }
       show(still({ ...state, doors: { ...state.doors, [id]: true } }), "ann")
-      // Also where a board of it is loose
-      expect(seenAt(scene, spot), `${x}`).toBe("floor")
+      // Or a loose board of it
+      expect(["floor", "boards"], `${x}`).toContain(seenAt(scene, spot))
     }
   })
 
@@ -1711,29 +1714,6 @@ describe("what players judge a room by", () => {
     expect(shownIn(scene)).toContain("bed-1: unmade")
   })
 
-  it("is whether the towels of who has left are in a heap on their bed, off the rail", () => {
-    const withTowels = (linen?: "used" | "none") => {
-      const state = game({ ann: room1 })
-      const bed = {
-        done: linen === undefined,
-        work: 0,
-        ...(linen && { linen }),
-      }
-      const kind = linen ? ("inWash" as const) : ("putAway" as const)
-      const litter = { ...state.litter, "room-1-towels": { kind } }
-      return { ...state, litter, fixtures: { ...state.fixtures, "bed-1": bed } }
-    }
-    const { scene, show } = sceneOf(withTowels("used"))
-    const isOnBed = () => shownIn(scene).includes("bed-1: used towels")
-    expect(isOnBed()).toBe(true)
-    expect(shownIn(scene)).not.toContain("room-1-towels")
-    show(still(withTowels("none")), "ann")
-    expect(isOnBed()).toBe(false)
-    show(still(withTowels()), "ann")
-    expect(isOnBed()).toBe(false)
-    expect(shownIn(scene)).not.toContain("room-1-towels")
-  })
-
   it("is whether the bed of who has left is stripped, with its pillows straight", () => {
     const withLinen = (linen: "used" | "none") => {
       const state = game({ ann: room1 })
@@ -1749,9 +1729,7 @@ describe("what players judge a room by", () => {
       shownIn(scene)
         .filter((name) => name.startsWith("bed-1: "))
         .sort()
-    expect(bedParts()).toEqual([
-      ...["bed-1: pillow, unmade", "bed-1: unmade", "bed-1: used towels"],
-    ])
+    expect(bedParts()).toEqual([...["bed-1: pillow, unmade", "bed-1: unmade"]])
     show(still(withLinen("none")), "ann")
     expect(bedParts()).toEqual(["bed-1: pillow, made", "bed-1: stripped"])
   })
@@ -1919,7 +1897,7 @@ describe("what players judge a room by", () => {
     expect(shapes).toContain(meshOf(one).geometry)
 
     const { x, y } = at("room-1", 12, 11)
-    const lying = { kind: "floor", x, y } as const
+    const lying = { kind: "floor", x, y, is: "clean", count: 1 } as const
     const both = { ...towelsOf("ann", "bob"), [one]: lying }
     show(still(withTowels(both)), "ann")
     expect(shownIn(scene)).toEqual(expect.arrayContaining([one, two]))
@@ -1946,11 +1924,11 @@ describe("what players judge a room by", () => {
   it("is the linen of a bed in a hand or on a floor in view, unlike each other", () => {
     const { x, y } = at("room-1", 12, 11)
     const linen = {
-      "linen-room-1-1": { kind: "floor", x, y, is: "used" },
-      "linen-room-2-1": { kind: "carried", by: "bob", is: "clean" },
+      "linen-1": { kind: "floor", x, y, is: "used" },
+      "linen-2": { kind: "carried", by: "bob", is: "clean" },
     } as const
     const { scene, show } = sceneOf(game({ ann: room1, bob: room1 }))
-    const [lies, held] = ["linen-room-1-1", "linen-room-2-1"] as const
+    const [lies, held] = ["linen-1", "linen-2"] as const
     const shapeOf = (id: string) => (find(scene, id) as Mesh).geometry
     show(later(still(game({ ann: room1, bob: room1 }, { linen }))), "ann")
     expect(shownIn(scene)).toEqual(expect.arrayContaining([lies, held]))
@@ -1964,6 +1942,102 @@ describe("what players judge a room by", () => {
     expect(shownIn(scene)).not.toContain(held)
     show(still(game({ ann: room1, bob: room1 })), "ann")
     expect(shownIn(scene)).not.toContain(lies)
+  })
+
+  it("is sheets and towels in one hand, the towels on top, each as they are", () => {
+    const { scene, show } = sceneOf(game({ ann: room1, bob: room1 }))
+    const shapes = (["used", "wet", "clean"] as const).map((is) => {
+      const by = { kind: "carried", by: "bob", is } as const
+      const held = {
+        linen: { "linen-1": by },
+        towels: { "towel-1": { ...by, count: 1 } },
+      }
+      show(later(still(game({ ann: room1, bob: room1 }, held))), "ann")
+      expect(spotOf(scene, "towel-1").y).toBeGreaterThan(
+        spotOf(scene, "linen-1").y,
+      )
+      return ["linen-1", "towel-1"].map(
+        (id) => (find(scene, id) as Mesh).geometry,
+      )
+    })
+    expect(new Set(shapes.flat()).size).toBe(6)
+  })
+
+  describe("in the supply closet", () => {
+    const closet = at("supply-closet", 5, 3)
+    const withLaundry = (
+      laundry: Partial<GameState["laundry"]>,
+      place: Place = closet,
+    ) => {
+      const state = game({ ann: place })
+      return { ...state, laundry: { ...state.laundry, ...laundry } }
+    }
+    const { scene, show } = sceneOf(withLaundry({}))
+    const namesWith = (part: string) =>
+      shownIn(scene).filter((name) => name.includes(part))
+
+    it("is every sheet and towel on the shelves, one by one, in a place of its own", () => {
+      const all = Object.keys(innWorld.guestRooms).length + CONFIG.linen.spares
+      const counts = Array.from({ length: all + 1 }, (_, i) => i)
+      for (const count of counts) {
+        show(still(withLaundry({ sheets: count, towels: all - count })), "ann")
+        expect(namesWith("sheets on the shelf")).toHaveLength(count)
+        expect(namesWith("towels on the shelf")).toHaveLength(all - count)
+      }
+      show(still(withLaundry({ sheets: all, towels: all })), "ann")
+      scene.updateMatrixWorld()
+      const boxes = namesWith("on the shelf").map((name) =>
+        new Box3().setFromObject(find(scene, name)).expandByScalar(-0.005),
+      )
+      for (const [i, box] of boxes.entries())
+        for (const other of boxes.slice(i + 1))
+          expect(box.intersectsBox(other)).toBe(false)
+      // Each on its own piece of furniture
+      for (const [kind, part] of [
+        ["linens", "sheets on the shelf"],
+        ["towels", "towels on the shelf"],
+      ] as const) {
+        const { x, width } = innWorld.rooms["supply-closet"].furniture.find(
+          (piece) => piece.kind === kind,
+        )!
+        const [from, to] = [x, x + width].map(
+          (edge) => toSpace({ x: edge, y: 0 }).x,
+        )
+        for (const name of namesWith(part)) {
+          const box = new Box3().setFromObject(find(scene, name))
+          expect(box.min.x).toBeGreaterThan(from)
+          expect(box.max.x).toBeLessThan(to)
+        }
+      }
+    })
+
+    it("is what each machine does: nothing, running with a light on, or done with another", () => {
+      const load = { sheets: 1, towels: 1 }
+      for (const machine of ["washer", "dryer"] as const) {
+        const shown = (until: number | null) => {
+          const each = until === null ? null : { ...load, until }
+          show(still(withLaundry({ [machine]: each })), "ann")
+          return namesWith(`${machine}: `)
+        }
+        expect(shown(null)).toEqual([])
+        expect(shown(10 ** 6)).toEqual([
+          ...[`${machine}: laundry`, `${machine}: running`],
+        ])
+        expect(shown(0)).toEqual([`${machine}: done`, `${machine}: laundry`])
+      }
+    })
+
+    it("is the laundry going round while a machine runs, but not with reduced motion", () => {
+      const load = { sheets: 1, towels: 1 }
+      const turnAt = (until: number, steps: number, isCalm = false) => {
+        const state = withLaundry({ washer: { ...load, until } })
+        show(still({ ...state, step: state.step + steps }), "ann", isCalm)
+        return find(scene, "washer: laundry").rotation.z
+      }
+      expect(turnAt(10 ** 6, 5)).not.toBe(turnAt(10 ** 6, 0))
+      expect(turnAt(10 ** 6, 5, true)).toBe(turnAt(10 ** 6, 0, true))
+      expect(turnAt(0, 5)).toBe(turnAt(0, 0))
+    })
   })
 
   it("is the pillow back on its bed, made or not, once it is put back", () => {
@@ -2014,7 +2088,7 @@ describe("what players judge a room by", () => {
       const litter = { ...state.litter, [towels.id]: at }
       const { scene } = sceneOf({ ...state, litter })
       return shownIn(scene).filter((name) =>
-        name.endsWith("towels on the rail"),
+        name.includes(": towels on the rail"),
       )
     }
     const inRoom1 = at("room-1-bathroom", 3, 10)
@@ -2025,6 +2099,11 @@ describe("what players judge a room by", () => {
     const lying = { kind: "floor", x: towels.x, y: towels.y } as const
     expect(onRails(lying, inRoom1)).toEqual([])
     expect(onRails({ kind: "carried", by: "ann" }, inRoom1)).toEqual([])
+    // Those of who has left can be told from clean ones, until they are taken.
+    expect(onRails({ kind: "used" }, inRoom1)).toEqual([
+      "room-1-bathroom: towels on the rail, used",
+    ])
+    expect(onRails({ kind: "inWash" }, inRoom1)).toEqual([])
     expect(onRails(lying, at("room-3-bathroom", 3, 10))).toEqual([
       "room-3-bathroom: towels on the rail",
     ])
@@ -3236,5 +3315,29 @@ describe("the things the scene is made of", () => {
     const freed = [...parts].map((part) => vi.spyOn(part, "dispose"))
     inn.dispose()
     for (const spy of freed) expect(spy).toHaveBeenCalledOnce()
+  })
+})
+
+describe("the cobwebs of a room", () => {
+  const buildInn = builtOnce()
+
+  it("are drawn but for those that somebody swept", () => {
+    const inn = buildInn()
+    const { webs = [] } = innWorld.rooms.hallway
+    const cornersOf = (state: GameState) => {
+      inn.show(still(state), "ann")
+      const spots = new Set<string>()
+      inn.scene.traverse((each) => {
+        if (!(each instanceof Mesh) || each.name !== "cobwebs") return
+        const { array } = (each.geometry as BufferGeometry).attributes.position
+        for (let i = 0; i < array.length; i += 3)
+          spots.add([...array.slice(i, i + 3)].join())
+      })
+      return spots.size
+    }
+    const all = cornersOf(game({ ann: hall }))
+    const swept = { [webs[0].id]: { backAt: 1e6 } }
+    expect(cornersOf(game({ ann: hall }, { webs: swept }))).toBeLessThan(all)
+    expect(cornersOf(game({ ann: hall }))).toBe(all)
   })
 })

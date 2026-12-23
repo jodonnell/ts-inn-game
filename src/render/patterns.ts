@@ -1,4 +1,5 @@
-import { layBoards, randomFrom } from "./layout"
+import { BOARD, LAID_AGAIN, laidBoards } from "@/src/sim/floorBoards"
+import { randomFrom } from "@/src/sim/random"
 
 /*
  * Pictures of what floors and walls are covered with, painted pixel by pixel
@@ -25,14 +26,11 @@ export type Pattern = (typeof PATTERNS)[number]
 
 /** How many tiles each covers from side to side: half as many up and down. */
 export const ACROSS: Readonly<Record<Pattern, number>> = {
-  ...{ plain: 1, boards: 8, wood: 4 },
+  ...{ plain: 1, boards: LAID_AGAIN, wood: 4 },
   ...{ tiles: 4, glazed: 4, plaster: 4, sprigs: 4 },
-  ...{ cobbles: 4, wornBoards: 8, wornWood: 4 },
+  ...{ cobbles: 4, wornBoards: LAID_AGAIN, wornWood: 4 },
   ...{ stained: 4, wallpaper: 4, threadbare: 4 },
 }
-
-/** How wide boards are, in tiles. */
-export const BOARD = 0.2
 
 type Tint = readonly [red: number, green: number, blue: number]
 type Paint = (red: number, green: number, blue: number, gloss: number) => void
@@ -123,13 +121,6 @@ type Painter = Readonly<{
   height: number
   at: (x: number, y: number, paint: Paint) => void
 }>
-
-/** The boards of each row, which all go on again after `ACROSS.boards` tiles. */
-export const laidBoards = () =>
-  layBoards({
-    ...{ rows: ACROSS.boards / 2 / BOARD, length: ACROSS.boards },
-    ...{ shortest: 1, longest: 2.7 },
-  })
 
 /** For each pixel along each row: its board, and how far from an end it is. */
 const boardAtEach = () => {

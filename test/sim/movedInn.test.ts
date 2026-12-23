@@ -1,10 +1,13 @@
 import { beforeAll, describe, expect, it } from "vitest"
-import { quietInn as innWorld } from "../quietInn"
+import { quietInn } from "../quietInn"
 import type { GameState } from "@/src/sim/state"
 import type { World } from "@/src/sim/world"
 import { innMovedBy, movedInto } from "../save/movedInn"
 import { playAlone, playTogether } from "../save/stories"
 import { Story } from "./play"
+import { wellKept } from "../dusted"
+
+const innWorld = wellKept(quietInn)
 
 /*
  * Where the inn is changes no rule: the same story, played in the inn moved by
@@ -50,7 +53,7 @@ describe.each([
   it.each(Object.entries(MOVES))(
     "ends the same in the inn moved %s",
     (__, by) => {
-      const moved = innMovedBy(by)
+      const moved = wellKept(innMovedBy(by))
       expect(play(moved).state).toEqual(movedInto(innWorld, moved, inInn))
     },
   )

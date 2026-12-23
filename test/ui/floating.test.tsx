@@ -168,7 +168,7 @@ describe("a mark over what E would act on", () => {
     expect(MARK_HEIGHTS.mud).toBeLessThan(MARK_HEIGHTS.bed)
     expect(MARK_HEIGHTS.leak).toBeLessThan(MARK_HEIGHTS.bed)
     expect(MARK_HEIGHTS.coffee).toBeGreaterThan(MARK_HEIGHTS.bed)
-    expect(MARK_HEIGHTS.shelves).toBeGreaterThan(MARK_HEIGHTS.coffee)
+    expect(MARK_HEIGHTS.towels).toBeGreaterThan(MARK_HEIGHTS.coffee)
   })
 
   it("is clear of the bags in the big can, for one to see how full it is", () => {

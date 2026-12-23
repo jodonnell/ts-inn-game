@@ -20,6 +20,7 @@ import { frozenTick } from "./frozen"
 import { at, DAY, fridayNight, FREE, HOUR, minutesOf, until } from "./saturday"
 import { withoutSally } from "./withoutSally"
 import { fitting } from "./tired"
+import { dusted } from "../dusted"
 
 const { checkOut, wakeToCheckOut } = CONFIG
 /** Without Sally, who would go through doors and make up rooms meanwhile. */
@@ -326,11 +327,12 @@ describe("a guest who checks out at the desk", () => {
     const bed = world.rooms[ROOM].fixtures.find(({ type }) => type === "bed")!
     expect(dawn.fixtures[bed.id].done).toBe(true)
     const next = step(talking, { ann: pick("thankThem") })
-    expect(wrongIn(world, next, ROOM)).toBe("bed")
+    // The bed, and the towels in the bathroom
+    expect(wrongIn(world, next, ROOM)).toBe("both")
     const towels = world.rooms[ROOM].litter.find(
       ({ kind }) => kind === "towels",
     )!
-    expect(next.litter[towels.id]).toEqual({ kind: "inWash" })
+    expect(next.litter[towels.id]).toEqual({ kind: "used" })
     expect(next.fixtures[bed.id]).toEqual({
       ...{ done: false, work: 0, linen: "used" },
     })
@@ -616,11 +618,11 @@ describe("a whole Saturday morning", () => {
 })
 
 describe("the first morning", () => {
-  /** The whole inn as a game starts, with everybody in the lobby or up in Room 5. */
+  /** The whole inn as a game starts, but well kept, with everybody in the lobby or up in Room 5. */
   const newGame = (seed: number, players: readonly string[], place: Place) => {
     const game = createGame(world, { seed, players })
     return withPlayers(
-      game,
+      { ...game, ...dusted(world) },
       Object.fromEntries(players.map((id) => [id, { place }])),
     )
   }
@@ -657,7 +659,7 @@ describe("the first morning", () => {
         for (const { stars } of end.payments)
           expect(stars).toBe(isServed ? ready : ready + longWait)
         for (const { room } of goers) {
-          expect(wrongIn(world, end, room!)).toBe("bed")
+          expect(wrongIn(world, end, room!)).toBe("both")
           expect(end.keys[room!]).not.toMatchObject({ kind: "guest" })
         }
         expect(stateOf(end, world)).toBe(end)

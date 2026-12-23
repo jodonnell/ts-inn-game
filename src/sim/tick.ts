@@ -4,7 +4,9 @@ import { goToBed, isNight, onlyAway, stepInBed, wakeUp } from "./bedtime"
 import { CONFIG, type Config } from "./config"
 import { payBill, stepCheckOuts } from "./checkingOut"
 import { minutesAt, playStepAt } from "./clock"
+import { stepBoards } from "./boards"
 import { stepCoffee } from "./coffee"
+import { stepWebs } from "./cobwebs"
 import { stepDays } from "./days"
 import { pressDoor, type DoorTap } from "./doors"
 import { canChat, grumble, type ChatTap } from "./grumbling"
@@ -15,13 +17,8 @@ import { startleGuests } from "./intruding"
 import { stepFire, stepJobs } from "./jobs"
 import { tapKey, withoutKeyOf, type KeyTap } from "./keys"
 import { greet } from "./kindWords"
-import {
-  tapLinen,
-  withBedsMade,
-  type NeedsTap,
-  type StripTap,
-  type SwapTap,
-} from "./linen"
+import { stripBed, withBedsMade, type NeedsTap, type StripTap } from "./linen"
+import { tapLaundry, type LaundryTap } from "./laundry"
 import { stepLeaks } from "./leaks"
 import { stepLeftOpen } from "./leftOpen"
 import {
@@ -37,6 +34,7 @@ import {
 import { stepMaid } from "./maid"
 import { stepRooms } from "./makingUp"
 import { turnMeters } from "./meters"
+import { stepShabbiness } from "./shabbiness"
 import { stepMinding } from "./minding"
 import { stepOutings } from "./outings"
 import { stepPassing } from "./passingBy"
@@ -71,7 +69,7 @@ import {
 } from "./talking"
 import { tapCup, withCupsLeft, type CupTap } from "./cups"
 import { stepToilets } from "./toilets"
-import { tapTowel, type TowelTap } from "./towels"
+import { tapTowel, type NeedsTowelsTap, type TowelTap } from "./towels"
 import { stepWishes } from "./wishes"
 import { stepSitting } from "./sitting"
 import { stepSleepers } from "./waking"
@@ -107,8 +105,9 @@ type Did =
   | TowelTap
   | CupTap
   | StripTap
-  | SwapTap
+  | LaundryTap
   | NeedsTap
+  | NeedsTowelsTap
   | DoorTap
   | PhoneTap
   | HushTap
@@ -200,6 +199,7 @@ type Shared = Pick<
   | "towels"
   | "cups"
   | "linen"
+  | "laundry"
   | "doors"
   | "guests"
   | "maid"
@@ -222,6 +222,7 @@ const settle = (
 ): Shared => {
   const { step, keys, litter, bins, cans, bags, towels, cups, linen } = state
   const { doors, guests, maid, phone, payments, spent, fixtures } = state
+  const { laundry } = state
   const all = stepped.flatMap(({ player, did }) =>
     did.map((each) => ({ player, did: each })),
   )
@@ -272,21 +273,38 @@ const settle = (
         case "dump":
           return { ...current, bags: dumpBag(current.bags, did, player.id) }
         case "stripBed":
-        case "swapLinen":
-          return tapLinen(current, did, player.id, step)
+          return stripBed(world, current, did, player.id, config)
+        case "washLinen":
+        case "swapWash":
+        case "takeWash":
+        case "dryLinen":
+        case "swapDry":
+        case "takeDry":
+        case "shelveLinen":
+        case "takeLinen":
+        case "notClean":
+        case "noneClean": {
+          const now = { ...current, step, playFrom: state.playFrom }
+          const after = tapLaundry(world, now, did, player.id, config)
+          const { linen, towels, laundry } = after
+          return { ...current, linen, towels, laundry }
+        }
         case "putInCan":
           return { ...current, ...putInCan(current, did, player.id, config) }
         case "emptyCan":
           return { ...current, ...emptyCan(current, did, player.id, step) }
-        // A full one takes nothing, nor does a stripped bed take used linen.
+        // A full one takes nothing, nor does a stripped bed or a rail take what isn't clean.
         case "canFull":
         case "binFull":
         case "needsLinen":
+        case "needsTowels":
           return current
         case "takeTowel":
         case "returnTowel":
         case "giveTowel":
         case "leaveTowel":
+        case "takeUsedTowels":
+        case "hangTowels":
           return tapTowel(world, current, did, player.id, step, config)
         case "pourCoffee":
         case "returnCup":
@@ -312,7 +330,7 @@ const settle = (
     },
     {
       ...{ keys, litter, bins, bags, towels, doors, guests, phone, payments },
-      ...{ cans, cups, linen, fixtures, maid, spent },
+      ...{ cans, cups, linen, laundry, fixtures, maid, spent },
       players: stepped.map(({ player }) => player),
     },
   )
@@ -424,7 +442,8 @@ const stepPlay = (
     ...state,
     ...settled,
     ...jobs,
-    ...{ leaks: leaking.leaks, fixtures: left.fixtures, litter: left.litter },
+    ...{ leaks: leaking.leaks, fixtures: left.fixtures },
+    ...{ litter: left.litter, laundry: left.laundry },
     ...{ keys, payments },
     ...guests,
     ...{ arrivals, random },
@@ -461,8 +480,11 @@ const stepPlay = (
   const wanting = { ...calling, guests: stepWishes(calling, config) }
   const rested = { ...wanting, guests: turnMeters(wanting, config) }
   const about = turnRestless(state.guests, rested, config)
-  const cleaned = stepMaid(world, { ...rested, guests: about }, config)
-  return wakeUp(cleaned, config)
+  const swept = stepWebs(world, rested, worked, minutes, config)
+  const boards = stepBoards(world, rested, worked, config)
+  const seen = { ...rested, ...swept, boards, guests: about }
+  const shown = { ...seen, guests: stepShabbiness(world, seen, config) }
+  return wakeUp(stepMaid(world, shown, config), config)
 }
 
 /**

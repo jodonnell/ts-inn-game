@@ -1,5 +1,7 @@
 import { afterAll, describe, expect, it } from "vitest"
 import { Line3, Vector3 } from "three"
+import { SEAT_TOP } from "@/src/render/bathroom"
+import { PLUNGES_IN } from "@/src/render/poses"
 import { toSpace } from "@/src/render/space"
 import { HEAD } from "@/src/render/stance"
 import { CONFIG } from "@/src/sim/config"
@@ -16,6 +18,8 @@ import {
 import { seenAt, shownIn } from "./looking"
 
 const { stepsPerSecond, unitsPerTile } = CONFIG
+/** The steps of a go, from pump to pop. */
+const goSteps = PLUNGES_IN * stepsPerSecond
 const start = createGame(world, { seed: 1, players: ["ann", "bob"] })
 const [guest] = start.guests
 const rooms = Object.keys(world.guestRooms)
@@ -69,7 +73,7 @@ describe("someone who unblocks a toilet", () => {
         const heights: number[] = []
         const seen: (string | undefined)[] = []
         const names = shownIn(showAt(state, 0))
-        for (let i = 0; i < stepsPerSecond; i += 2) {
+        for (let i = 0; i < goSteps; i += 2) {
           const scene = showAt(state, 2)
           expect(fromBowl(room, "ann: plunger"), at).toBeLessThan(0.06)
           const foot = spotOf("ann: plunger")
@@ -127,15 +131,15 @@ describe("someone who unblocks a toilet", () => {
     expect(shownIn(showAt(resting, 0))).not.toContain("ann: plunger")
   })
 
-  /** All through a stroke or more */
-  const throughStroke = (state: GameState, look: () => void) =>
-    watch(stage, state, stepsPerSecond, look)
+  /** All through a go */
+  const throughGo = (state: GameState, look: () => void) =>
+    watch(stage, state, goSteps, look)
 
   it("leaves room for the head of a friend who helps, also from the same spot", () => {
     for (const room of rooms) {
       const places = standsFor(room)
       for (const place of places) {
-        throughStroke(working(room, [place, places[0]]), () => {
+        throughGo(working(room, [place, places[0]]), () => {
           const between = headOf("ann").distanceTo(headOf("bob"))
           expect(between).toBeGreaterThan(2 * HEAD.radius)
           for (const id of ["ann", "bob"]) {
@@ -146,11 +150,11 @@ describe("someone who unblocks a toilet", () => {
     }
   })
 
-  it("keeps their body and head out of the toilet, through a stroke", () => {
+  it("keeps their body and head out of the toilet, all through a go", () => {
     const [room] = rooms
     const depthIn = depthsIn("toilet", toiletIn(room))
     const places = standsFor(room)
-    throughStroke(working(room, [places[0], places[0]]), () => {
+    throughGo(working(room, [places[0], places[0]]), () => {
       for (const id of ["ann", "bob"]) {
         const depths = stage.cornersOf(id).map(depthIn)
         expect(Math.max(...depths), id).toBeLessThan(0.01)
@@ -177,6 +181,83 @@ describe("someone who unblocks a toilet", () => {
     const both = working(room, [west, east])
     const alone = drawnAt({ ...both, players: [both.players[1]] }, "bob")
     expect(drawnAt(both, "bob").distanceTo(alone)).toBeLessThan(0.01)
+  })
+
+  it("takes turns with a friend, as there is one bowl for both", () => {
+    const [room] = rooms
+    const places = standsFor(room)
+    const outOf = { ann: 0, bob: 0, both: 0 }
+    throughGo(working(room, [places[0], places[0]]), () => {
+      const [ann, bob] = ["ann", "bob"].map(
+        (id) => spotOf(`${id}: plunger`).y > SEAT_TOP,
+      )
+      outOf.ann += Number(ann)
+      outOf.bob += Number(bob)
+      outOf.both += Number(ann && bob)
+    })
+    expect(outOf.ann).toBeGreaterThan(0)
+    expect(outOf.bob).toBeGreaterThan(0)
+    expect(outOf.both).toBe(0)
+  })
+
+  it("squashes the rubber cup, and stretches it as it sticks", () => {
+    const [room] = rooms
+    const state = working(room, standsFor(room).slice(0, 1))
+    const inBowl: number[] = []
+    const lengths: number[] = []
+    throughGo(state, () => {
+      const cup = showAt(state, 0).getObjectByName("ann: plunger")!
+      if (spotOf("ann: plunger").y < SEAT_TOP) inBowl.push(cup.scale.y)
+      const [handle] = cup.children
+      const [foot, end] = [0, 1].map((y) =>
+        handle.localToWorld(new Vector3(0, y, 0)),
+      )
+      lengths.push(foot.distanceTo(end))
+    })
+    expect(Math.min(...inBowl)).toBeLessThan(0.7)
+    expect(Math.max(...inBowl)).toBeGreaterThan(1.2)
+    // Its handle is of wood.
+    expect(Math.max(...lengths) - Math.min(...lengths)).toBeLessThan(1e-6)
+  })
+
+  describe("splashes", () => {
+    const [room] = rooms
+    const state = working(room, standsFor(room).slice(0, 1))
+    /** Every drop that is seen now. */
+    const dropsIn = (scene: ReturnType<typeof showAt>) => {
+      const drops: Vector3[] = []
+      scene.traverseVisible((each) => {
+        if (each.name !== "ann: drop") return
+        drops.push(each.getWorldPosition(new Vector3()))
+      })
+      return drops
+    }
+
+    it("water about as the plunger pops out, which comes down again", () => {
+      const seen: { isOut: boolean; drops: Vector3[] }[] = []
+      throughGo(state, () => {
+        const isOut = spotOf("ann: plunger").y > SEAT_TOP
+        seen.push({ isOut, drops: dropsIn(showAt(state, 0)) })
+      })
+      const popping = seen.filter(({ isOut }) => isOut)
+      expect(
+        Math.max(...popping.map(({ drops }) => drops.length)),
+      ).toBeGreaterThan(5)
+      const all = seen.flatMap(({ drops }) => drops)
+      expect(Math.max(...all.map(({ y }) => y))).toBeGreaterThan(SEAT_TOP + 0.2)
+      expect(Math.min(...all.map(({ y }) => y))).toBeGreaterThan(0)
+      expect(seen.some(({ drops }) => drops.length === 0)).toBe(true)
+    })
+
+    it("no more once they stop, and none with reduced motion", () => {
+      const [ann] = state.players
+      const resting = { ...state, players: [{ ...ann, workIn: undefined }] }
+      showAt(resting, stepsPerSecond)
+      expect(dropsIn(showAt(resting, 0))).toEqual([])
+      for (let i = 0; i < goSteps; i += 1) {
+        expect(dropsIn(showAt(state, 1, true))).toEqual([])
+      }
+    })
   })
 
   it("holds the plunger still with reduced motion", () => {

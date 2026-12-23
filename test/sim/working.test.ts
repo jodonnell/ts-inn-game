@@ -17,6 +17,7 @@ import { roomAt, type World } from "@/src/sim/world"
 import { EAGER, guestIn, morning, NEVER, ROOM, untilSo } from "./downstairs"
 import { at, DAY, HOUR, minutesOf, stayingFriday } from "./saturday"
 import { asleepSince } from "./tired"
+import { dusted } from "../dusted"
 
 /*
  * Guests who are here for work and do it from the lobby: see sitting.ts.
@@ -34,7 +35,7 @@ const beforeWork = (seed: number, change: Partial<Guest> = {}): GameState => {
       ...change,
     }))
   const leaks = { "room-3": "fixed" } as const
-  return { ...game, guests, leaks, mud: [] }
+  return { ...game, guests, leaks, mud: [], ...dusted(world) }
 }
 const SEEDS = Array.from({ length: 12 }, (_, seed) => seed)
 

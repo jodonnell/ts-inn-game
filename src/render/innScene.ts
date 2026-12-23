@@ -15,11 +15,19 @@ import { isAsleep, spotInBed, wayToDesk } from "@/src/sim/beds"
 import { isUsedCup } from "@/src/sim/cups"
 import { isFireLow } from "@/src/sim/fire"
 import { CONFIG, type Config } from "@/src/sim/config"
+import { isRunning } from "@/src/sim/laundry"
 import { isDripping } from "@/src/sim/leaks"
 import { bagKindOf, bagSizeOf } from "@/src/sim/litter"
 import { isOnPhone } from "@/src/sim/phone"
 import { sceneStrikes } from "@/src/sim/scene"
-import type { GameState, KeyHolder, Loose, Whereabouts } from "@/src/sim/state"
+import type {
+  GameState,
+  KeyHolder,
+  Laundry,
+  Linen,
+  Loose,
+  Whereabouts,
+} from "@/src/sim/state"
 import { stormStrengthAt, strikesOf } from "@/src/sim/storm"
 import {
   middleOf,
@@ -57,7 +65,9 @@ import { asleepAt, atDeskAt, bedsIn, inBedAt, sittingUpAt } from "./inBed"
 import { roomsInView } from "@/src/sim/doors"
 import { partsByWall, setsInView } from "./inView"
 import { createLights, shadeWindowLight } from "./lights"
-import { towelsOnRail } from "./bathroom"
+import { towelsOnRail, usedTowelsOnRail } from "./bathroom"
+import { stockOf } from "./supplies"
+import { inDrum, inWashing, machineLamp } from "./washing"
 import {
   bagShape,
   bagsIn,
@@ -68,11 +78,19 @@ import {
   rubbishIn,
   usedLinen,
   usedTowels,
+  wetLinen,
+  wetTowels,
 } from "./litter"
 import { openingAt } from "./opening"
 import { openLaptop, phoneInHand, screenShapes, shutLaptop } from "./ornaments"
 import type { Quality } from "./quality"
-import { buildRoom, patternAt, showDoors, standingDoors } from "./room"
+import {
+  buildRoom,
+  patternAt,
+  showDisrepair,
+  showDoors,
+  standingDoors,
+} from "./room"
 import { createSeeThrough, type Spot } from "./seeThrough"
 import { createSwings } from "./swinging"
 import { join } from "./shapes"
@@ -135,7 +153,11 @@ export type RoomNames = Readonly<Record<string, string>>
  * Where something carried is from where a key would be in the same hand: under
  * it, so that both are seen.
  */
+/** How fast what is in a washer or a dryer goes round. */
+const TURNS_PER_SECOND = 0.6
 const BELOW_HAND = new Vector3(0, -0.32, 0)
+/** Towels are held a little higher, on top of any sheets. */
+const ON_LINEN = new Vector3(0, -0.12, 0)
 /** A big bag hangs lower, with its knot in the hand. */
 const BIG_BAG_FROM_HAND = new Vector3(0, -0.53, 0)
 /** A cup is held by its side. */
@@ -452,8 +474,7 @@ export const createInnScene = (
     const made = meshOf(makeBed(area, look), `${id}: made`, own)
     const unmade = meshOf(unmakeBed(area, look), `${id}: unmade`, own)
     const bare = meshOf(stripBed(area, look), `${id}: stripped`, own)
-    const heap = meshOf(usedTowels(area), `${id}: used towels`, own)
-    rooms.get(map)!.add(made, unmade, bare, heap)
+    rooms.get(map)!.add(made, unmade, bare)
     const slept = sleptInFor(fixture, look)
     const sleptIn = {
       bed: meshOf(slept.bed, `${id}: with sleepers`, own),
@@ -482,7 +503,6 @@ export const createInnScene = (
       made.visible = !isSleptIn && done
       unmade.visible = !isSleptIn && !done && !isBare
       bare.visible = !isSleptIn && isBare
-      heap.visible = !isSleptIn && linen === "used"
     })
     if (pillow === undefined) return
     const pillows = {
@@ -647,25 +667,80 @@ export const createInnScene = (
   }
 
   /**
-   * The towels on each guest room's rail, while none of that room's towels is
-   * anywhere else: always on one whose room had none on its floor.
+   * The towels on each guest room's rail, while they are nowhere else: clean, or used
+   * and left by who has checked out.
    */
   for (const [map, { bathroom }] of Object.entries(world.guestRooms)) {
     const rail = bathroom === undefined ? undefined : world.rooms[bathroom].rail
     if (bathroom === undefined || !rail) continue
-    const shape = towelsOnRail(areaOf(rail, config))
-    const mesh = meshOf(
-      shape,
-      `${bathroom}: towels on the rail`,
+    const place = areaOf(rail, config)
+    const name = `${bathroom}: towels on the rail`
+    const clean = meshOf(towelsOnRail(place), name, materialOf(bathroom))
+    const used = meshOf(
+      ...([usedTowelsOnRail(place), `${name}, used`] as const),
       materialOf(bathroom),
     )
-    rooms.get(bathroom)!.add(mesh)
+    rooms.get(bathroom)!.add(clean, used)
     const towels = world.rooms[map].litter.filter(
       ({ kind }) => kind === "towels",
     )
-    fixtures.push(({ litter }) => {
-      mesh.visible = towels.every(({ id }) => litter[id].kind === "putAway")
+    const areAll = (
+      { litter }: Pick<GameState, "litter">,
+      wanted: Whereabouts["kind"],
+    ) => towels.every(({ id }) => litter[id].kind === wanted)
+    fixtures.push((state) => {
+      clean.visible = areAll(state, "putAway")
+      used.visible = areAll(state, "used")
     })
+  }
+
+  /** The sheets and the towels on their shelves in the supply closet, one by one. */
+  for (const [map, { furniture }] of Object.entries(world.rooms))
+    for (const [kind, name, countIn] of [
+      ["linens", "sheets", ({ sheets }: Laundry) => sheets],
+      ["towels", "towels", ({ towels }: Laundry) => towels],
+    ] as const) {
+      const shelves = furniture.find((piece) => piece.kind === kind)
+      if (!shelves) continue
+      const stock = stockOf(kind, areaOf(shelves, config)).map((shape, i) =>
+        meshOf(shape, `${name} on the shelf, ${i + 1}`, materialOf(map)),
+      )
+      rooms.get(map)!.add(...stock)
+      fixtures.push(({ laundry }) => {
+        stock.forEach((mesh, i) => {
+          mesh.visible = i < countIn(laundry)
+        })
+      })
+    }
+
+  /** What the washer and the dryer have in them, and their lamps. */
+  const machines = Object.entries(world.rooms).flatMap(([map, { furniture }]) =>
+    (["washer", "dryer"] as const).flatMap((kind) => {
+      const piece = furniture.find((each) => each.kind === kind)
+      if (!piece) return []
+      const area = areaOf(piece, config)
+      const own = materialOf(map)
+      const load = meshOf(inWashing(), `${kind}: laundry`, own)
+      const { x, y, z } = inDrum(area)
+      load.position.set(x, y, z)
+      const running = meshOf(
+        ...([machineLamp(area, "running"), `${kind}: running`, own] as const),
+      )
+      const done = meshOf(machineLamp(area, "done"), `${kind}: done`, own)
+      rooms.get(map)!.add(load, running, done)
+      return [{ kind, load, running, done }]
+    }),
+  )
+  const showMachines = ({ current, alpha }: Frame, isCalm: boolean) => {
+    for (const { kind, load, running, done } of machines) {
+      const isOn = isRunning(current, kind, config)
+      load.visible = current.laundry[kind] !== null
+      running.visible = isOn
+      done.visible = load.visible && !isOn
+      const seconds = (current.step + alpha) / config.stepsPerSecond
+      load.rotation.z =
+        isOn && !isCalm ? -((seconds * TURNS_PER_SECOND) % 1) * 2 * Math.PI : 0
+    }
   }
 
   const thingShapes = new Map<string, BufferGeometry>()
@@ -702,21 +777,31 @@ export const createInnScene = (
   const shapeOfBigBag = bigBagShape(around(config.bigBagSize))
   const isBig = (id: string) => bagKindOf(id) === "bigBag"
   const bags = new Map<string, Mesh>()
-  /** The same for the towels that are out of the closet. */
-  const towelShape = foldedTowel()
-  const closetTowels = new Map<string, Mesh>()
   /** And for the cups of coffee that players bring up, and the empty ones. */
   const cups = new Map<string, Mesh>()
-  /** And for the linen of beds, by what it is: used linen is swapped for clean. */
-  const linens = (
-    [
-      ["used", usedLinen()],
-      ["clean", cleanLinen()],
-    ] as const
-  ).map(([is, shape]) => ({
-    ...{ is, meshes: new Map<string, Mesh>() },
-    kind: { shape, size: config.linen.size },
-  }))
+  /**
+   * And for sheets and towels that are out of the closet, by what they are, which the
+   * machines change.
+   */
+  const ofCloset = (
+    size: Readonly<{ width: number; height: number }>,
+    shapes: Readonly<Record<Linen["is"], BufferGeometry>>,
+    fromHand: Vector3,
+  ) =>
+    (["used", "wet", "clean"] as const).map((is) => ({
+      ...{ is, meshes: new Map<string, Mesh>() },
+      kind: { shape: shapes[is], size, fromHand },
+    }))
+  const linens = ofCloset(
+    config.linen.size,
+    { used: usedLinen(), wet: wetLinen(), clean: cleanLinen() },
+    BELOW_HAND,
+  )
+  const closetTowels = ofCloset(
+    config.towel.size,
+    { used: usedTowels(), wet: wetTowels(), clean: foldedTowel() },
+    ON_LINEN,
+  )
 
   /**
    * Shows one thing or bag where it is. On a floor, by its room's light,
@@ -769,7 +854,6 @@ export const createInnScene = (
     ...{ shape: shapeOfBigBag, size: config.bigBagSize },
     fromHand: BIG_BAG_FROM_HAND,
   }
-  const towelKind: LooseKind = { shape: towelShape, size: config.towel.size }
   const cupKind: LooseKind = {
     ...{ shape: cupShape, size: config.coffee.cupSize },
     fromHand: CUP_FROM_HAND,
@@ -819,19 +903,22 @@ export const createInnScene = (
         kindOf: (id) => (isBig(id) ? bigBagKind : bagKind),
       },
       {
-        ...{ loose: state.towels, meshes: closetTowels },
-        kindOf: () => towelKind,
-      },
-      {
         ...{ loose: state.cups, meshes: cups },
         kindOf: (id) => (isUsedCup(id) ? usedCupKind : cupKind),
       },
-      ...linens.map(({ is, meshes, kind }) => ({
-        loose: Object.fromEntries(
-          Object.entries(state.linen).filter(([, at]) => at.is === is),
-        ),
-        ...{ meshes, kindOf: () => kind },
-      })),
+      ...(
+        [
+          [linens, state.linen],
+          [closetTowels, state.towels],
+        ] as const
+      ).flatMap(([kinds, all]) =>
+        kinds.map(({ is, meshes, kind }) => ({
+          loose: Object.fromEntries(
+            Object.entries<Linen>(all).filter(([, at]) => at.is === is),
+          ),
+          ...{ meshes, kindOf: () => kind },
+        })),
+      ),
     ]
     for (const each of all) showLoose(each, maps, own)
   }
@@ -1092,8 +1179,13 @@ export const createInnScene = (
     })
   }
 
-  // One that nothing may be using yet.
-  crowd.spares.add(meshOf(mudShape, "spare"), meshOf(towelShape, "spare"))
+  // Those that nothing may be using yet.
+  crowd.spares.add(
+    meshOf(mudShape, "spare"),
+    ...[...linens, ...closetTowels].map(({ kind }) =>
+      meshOf(kind.shape, "spare"),
+    ),
+  )
 
   /**
    * Each guest room with its bathroom, which are dark while all who stay there
@@ -1181,6 +1273,7 @@ export const createInnScene = (
           return ownDoors.includes(id) ? "beyond" : "apart"
         }
         showDoors(rooms.get(name)!, current.doors, sideOf, openOf)
+        showDisrepair(rooms.get(name)!, current)
       }
       seeThrough.show(
         spotsToSee(current, CHEST),
@@ -1197,6 +1290,7 @@ export const createInnScene = (
       // After the crowd, as it knows who has lain down
       fixtures.forEach((showFixture) => showFixture(current))
       showLeaks(frame, reducedMotion)
+      showMachines(frame, reducedMotion)
       // After the crowd too, for whose hand it is in
       showPhone?.(frame, reducedMotion)
       showKeys(frame, map)

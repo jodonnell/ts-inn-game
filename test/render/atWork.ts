@@ -10,7 +10,7 @@ import { interactionsOf } from "@/src/sim/interaction"
 import type { Job } from "@/src/sim/jobs"
 import type { GameState } from "@/src/sim/state"
 import { isStuckIn } from "@/src/sim/walking"
-import type { Place, Rect, World } from "@/src/sim/world"
+import { findRoom, type Place, type Rect, type World } from "@/src/sim/world"
 
 /*
  * People at a job that they step up to, as they are drawn: for tests of how it looks.
@@ -41,6 +41,7 @@ export const standsFor = (
     along(y, height)
       .map((south) => ({ x: east, y: south }))
       .filter((place) => {
+        if (findRoom(world, place) === undefined) return false
         const state = working([place])
         if (isStuckIn(world, state.doors, place, CONFIG)) return false
         const { hold } = interactionsOf(world, state, state.players[0], CONFIG)
@@ -59,6 +60,10 @@ export const createStage = (world: World) => {
   }
   return {
     boneOf,
+    /** Back to the first morning, for the next test: what there is to do changes by night. */
+    startOver() {
+      step = 0
+    },
     /** Shows this so many steps after what was shown before. */
     showAt(state: GameState, passed: number, isCalm = false) {
       inn ??= createInnScene(world)

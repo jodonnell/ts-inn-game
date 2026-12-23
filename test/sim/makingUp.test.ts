@@ -28,9 +28,10 @@ import {
   NOBODY_COMES,
   until,
 } from "./saturday"
-import { towelsOf } from "./towelsOf"
+import { aTowel, towelsOf } from "./towelsOf"
 import { withoutSally } from "./withoutSally"
 import { atEase, awakeSince, onlyResting, outOfBed } from "./tired"
+import { dusted } from "../dusted"
 
 /** A room with its door in the front, and one with it in the back. */
 const FRONT = "room-3"
@@ -85,7 +86,7 @@ const beforeOuting = ({
     }))
   const isThere = (id: string) => guests.some((guest) => guest.id === id)
   const state: GameState = {
-    ...{ ...game, guests, mud: [] },
+    ...{ ...game, guests, mud: [], ...dusted(world) },
     keys: Object.fromEntries(
       Object.entries(game.keys).map(([room, holder]) => [
         room,
@@ -321,7 +322,14 @@ describe("the card on the door of a room that nobody has", () => {
     expect(doorCardOf(world, gone, room)).toBe("make up room")
     const { fixtures } = gone
     const made = { ...fixtures, [bed.id]: { done: true, work: 0 } }
-    expect(doorCardOf(world, { ...gone, fixtures: made }, room)).toBeNull()
+    const withBed = { ...gone, fixtures: made }
+    // Its towels are used too.
+    expect(doorCardOf(world, withBed, room)).toBe("make up room")
+    const towels = world.rooms[room].litter.find(
+      ({ kind }) => kind === "towels",
+    )!
+    const litter = { ...gone.litter, [towels.id]: { kind: "putAway" } } as const
+    expect(doorCardOf(world, { ...withBed, litter }, room)).toBeNull()
   })
 
   it("asks for the one that a game starts with", () => {
@@ -647,7 +655,8 @@ describe("the bed of a guest who has come back to it unmade", () => {
     expect(isMade(lies, FRONT)).toBe(false)
     expect(isJob(lies)).toBe(false)
     const player = { id: "ann", place: beside }
-    expect(interactionsOf(world, lies, player, CONFIG).hold).toBeNull()
+    const tidy = { ...lies, ...dusted(world) }
+    expect(interactionsOf(world, tidy, player, CONFIG).hold).toBeNull()
     const up = until(
       world,
       withGuestIn(lies, FRONT, { busyUntil: 0 }),
@@ -741,7 +750,9 @@ describe("a room to make up", () => {
     const lying = { kind: "floor", x, y } as const
     expect(undoneWith({})).not.toContain(FRONT)
     expect(undoneWith({ bags: { "bag-1": lying } })).toContain(FRONT)
-    expect(undoneWith({ towels: { "towel-1": lying } })).toContain(FRONT)
+    expect(undoneWith({ towels: { "towel-1": aTowel(lying) } })).toContain(
+      FRONT,
+    )
     expect(undoneWith({ litter: { ...litter, [other.id]: lying } })).toContain(
       FRONT,
     )

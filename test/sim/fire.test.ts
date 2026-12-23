@@ -10,6 +10,7 @@ import { createGame, type GameState } from "@/src/sim/state"
 import type { Place } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 import { at, HOUR, minutesOf } from "./saturday"
+import { dusted } from "../dusted"
 
 const { lasts, workSteps } = CONFIG.fire
 const NOW = 12 * HOUR
@@ -31,7 +32,7 @@ const inn = (ago: number, ids: readonly string[] = ["ann"]): GameState => {
   const game = createGame(world, { seed: 1, players: ids })
   return at(
     {
-      ...{ ...game, mud: [], guests: [] },
+      ...{ ...game, mud: [], guests: [], ...dusted(world) },
       phone: { ...game.phone, day: 0 },
       players: ids.map((id) => ({ id, place: BY_STOVE })),
       fire: { fed: NOW - ago, work: 0 },

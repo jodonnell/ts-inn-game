@@ -1,16 +1,17 @@
 import { isInBed } from "./beds"
 import type { Config } from "./config"
+import { isBroken } from "./disrepair"
 import { FIRE, isFireLow, stoveIn } from "./fire"
 import { shared } from "./shared"
 import { isDripping } from "./leaks"
 import type { FixtureState, GameState, LeakState, Mud } from "./state"
 import { middleOf, roomAt, type Fixture, type Rect, type World } from "./world"
 
-/** Something to work on: a fixture of the world, a leak, mud, a toilet, or the fire. */
+/** Something to work on: a fixture of the world, a leak, mud, a toilet, the fire, a cobweb, or a floorboard. */
 export type Job = Rect &
   Readonly<{
     id: string
-    type: Fixture["type"] | "leak" | "mud" | "toilet" | "fire"
+    type: Fixture["type"] | "leak" | "mud" | "toilet" | "fire" | "web" | "board"
     /** How many steps one person takes to finish it. */
     workSteps: number
     /** How many steps of work it has had. */
@@ -86,12 +87,48 @@ const firesIn = (
   ]
 }
 
+/** The cobwebs that hang in a room. */
+const websIn = (
+  { rooms }: World,
+  { webs }: GameState,
+  room: string,
+  { cobweb: { workSteps } }: Config,
+): Job[] =>
+  (rooms[room].webs ?? []).flatMap(({ id, x, y, width, height }): Job[] => {
+    const web = webs[id] ?? { work: 0 }
+    if ("backAt" in web) return []
+    const { work } = web
+    return [{ id, x, y, width, height, type: "web", workSteps, work }]
+  })
+
+/** The broken floorboards of a room. */
+const boardsIn = (
+  { rooms }: World,
+  { boards }: GameState,
+  room: string,
+  { board: { workSteps } }: Config,
+): Job[] =>
+  (rooms[room].boards ?? []).filter(isBroken).flatMap((each): Job[] => {
+    const { id, x, y, width, height } = each
+    const board = boards[id] ?? { work: 0 }
+    if (board === "mended") return []
+    const { work } = board
+    return [{ id, x, y, width, height, type: "board", workSteps, work }]
+  })
+
+/**
+ * What is done now and then, and never in the way of anything else that a press or a hold
+ * could do there: see `interactionsOf`.
+ */
+export const isChore = ({ type }: Pick<Job, "type">): boolean =>
+  type === "web" || type === "board"
+
 const isSleptIn = ({ guests }: GameState, room: string) =>
   guests.some((guest) => guest.room === room && isInBed(guest))
 
 /**
  * What still needs work in a room: its fixtures first, its leak,
- * its toilet, its fire, and its mud.
+ * its toilet, its fire, its mud, its cobwebs, and its broken boards.
  */
 export const jobsIn = (
   world: World,
@@ -116,6 +153,8 @@ export const jobsIn = (
       type: "mud" as const,
       workSteps: config.mudWorkSteps,
     })),
+  ...websIn(world, state, room, config),
+  ...boardsIn(world, state, room, config),
 ]
 
 /** How many steps of work a job has had, by its id: none if it is done. */
@@ -126,11 +165,20 @@ export const workOn = (
     guests,
     fire,
     mud,
-  }: Pick<GameState, "fixtures" | "leaks" | "guests" | "fire" | "mud">,
+    webs,
+    boards,
+  }: Pick<
+    GameState,
+    "fixtures" | "leaks" | "guests" | "fire" | "mud" | "webs" | "boards"
+  >,
   id: string,
 ): number => {
   if (id === FIRE) return fire.work
   if (Object.hasOwn(fixtures, id)) return fixtures[id].work
+  const web = Object.hasOwn(webs, id) ? webs[id] : undefined
+  if (web) return "work" in web ? web.work : 0
+  const board = Object.hasOwn(boards, id) ? boards[id] : undefined
+  if (board) return board === "mended" ? 0 : board.work
   const leak = Object.entries(leaks).find(
     ([room]) => leakIdOf(room) === id,
   )?.[1]

@@ -1,3 +1,4 @@
+import { brokenIn } from "@/src/sim/boards"
 import { isAsleep, isOffFeet } from "@/src/sim/beds"
 import { isMudPatch } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
@@ -12,6 +13,7 @@ import type {
   Payment,
   Whereabouts,
 } from "@/src/sim/state"
+import { firstLaundry } from "@/src/sim/state"
 import { isStuckIn } from "@/src/sim/walking"
 import {
   findRoom,
@@ -302,6 +304,21 @@ const unusualKeys = (world: World, { keys, guests }: GameState) => {
   )
 }
 
+const hasWeb = ({ rooms }: World, id: string) =>
+  Object.values(rooms).some(({ webs = [] }) =>
+    webs.some((web) => web.id === id),
+  )
+
+/** What is in the laundry, but for what is as at first. */
+const laundryToSave = ({ lent, ...others }: GameState["laundry"]) => {
+  const { lent: _, ...first } = firstLaundry(CONFIG)
+  void _
+  return {
+    ...butUsual(others, first),
+    ...(Object.keys(lent).length > 0 && { lent }),
+  }
+}
+
 /** The bins of this inn, each with nothing in it. */
 const noBins = ({ rooms }: World): GameState["bins"] =>
   Object.fromEntries(
@@ -374,12 +391,23 @@ export const placedByRoom = (world: World, state: GameState) => ({
     byRoom(world, lying, middleOf({ ...lying, ...sizeOf(world, id) })),
   ),
   fire: butUsual(state.fire, NOT_BEGUN),
+  webs: orNothing(state.webs),
+  boards: orNothing(state.boards),
   // Mostly there are none.
   cans: orNothing(butUsual(state.cans, emptyCans(world))),
   bags: orNothing(
     looseByRoom(world, state.bags, (id) => bagSizeOf(id, CONFIG)),
   ),
-  towels: orNothing(looseByRoom(world, state.towels, () => CONFIG.towel.size)),
+  towels: orNothing(
+    Object.fromEntries(
+      Object.entries(
+        looseByRoom(world, state.towels, () => CONFIG.towel.size),
+      ).map(([id, at]) => {
+        const { is, count } = state.towels[id]
+        return [id, { ...at, is, count }]
+      }),
+    ),
+  ),
   cups: orNothing(looseByRoom(world, state.cups, () => CONFIG.coffee.cupSize)),
   linen: orNothing(
     Object.fromEntries(
@@ -388,6 +416,7 @@ export const placedByRoom = (world: World, state: GameState) => ({
       ).map(([id, at]) => [id, { ...at, is: state.linen[id].is }]),
     ),
   ),
+  laundry: orNothing(laundryToSave(state.laundry)),
 })
 
 /** Where something kept by its room is in this inn. */
@@ -541,6 +570,17 @@ export const placedInInn =
       }),
       // What a save doesn't have is put away.
       litter: { ...allPutAway(world), ...thingsInInn(state.litter) },
+      // One that this inn doesn't have any more is forgotten.
+      webs: Object.fromEntries(
+        Object.entries((state.webs ?? {}) as object).filter(([id]) =>
+          hasWeb(world, id),
+        ),
+      ),
+      boards: Object.fromEntries(
+        Object.entries((state.boards ?? {}) as object).filter(([id]) =>
+          brokenIn(world).has(id),
+        ),
+      ),
       fire: { ...NOT_BEGUN, ...(state.fire as Partial<GameState["fire"]>) },
       cans: {
         ...emptyCans(world),
@@ -550,5 +590,9 @@ export const placedInInn =
       towels: thingsInInn(state.towels),
       cups: thingsInInn(state.cups),
       linen: thingsInInn(state.linen),
+      laundry: {
+        ...firstLaundry(CONFIG),
+        ...(state.laundry !== undefined && asRecord(state.laundry)),
+      },
     }
   }

@@ -1,3 +1,4 @@
+import type { GameState } from "@/src/sim/state"
 import {
   Group,
   Mesh,
@@ -7,9 +8,10 @@ import {
 } from "three"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { isWithin } from "@/src/sim/reach"
+import { isBroken, type LooseBoard, type Web } from "@/src/sim/disrepair"
 import type { Floor, Point, RoomMap } from "@/src/sim/world"
 import { areaOf, around, inset, overlap } from "./areas"
-import { cobwebsOn } from "./cobwebs"
+import { webShape } from "./cobwebs"
 import { GOOD, type Condition, type RoomCondition } from "./condition"
 import {
   doorwayFrame,
@@ -22,8 +24,9 @@ import {
 } from "./doors"
 import { furnitureShapes } from "./furniture"
 import { hangingShapes } from "./hangings"
-import { looseBoardShapes, looseBoardsIn } from "./looseBoards"
+import { looseBoardShapes } from "./looseBoards"
 import { ornamentShapes } from "./ornaments"
+import { createPatchwork } from "./patchwork"
 import { partsByWall } from "./inView"
 import { wallBodies, wallFaceShapes, wallShapes } from "./panelling"
 import type { Pattern } from "./patterns"
@@ -34,10 +37,9 @@ import { threadbare } from "./wear"
 import {
   DOOR,
   doorPlaces,
-  wallFaces,
+  isOnShared,
   wallPieces,
   type DoorPlace,
-  type DrawnWall,
   type SharedWall,
 } from "./walls"
 
@@ -76,12 +78,26 @@ const floorShape = (floor: Floor, config: Config, condition: Condition) => {
   return cover(block(areaOf(floor, config), -0.1, 0.1, color, 0), pattern, 0.95)
 }
 
-/** The boards that are loose, or gone, as light as where people walk. */
-const brokenFloor = (room: RoomMap, config: Config) =>
-  looseBoardShapes(
-    looseBoardsIn(room, config),
-    mixed(worn(FLOORS[room.floors[0].kind].color), 0xffffff, 0.08),
-  )
+/** What a board that was repaired goes by among the pieces that are drawn. */
+const mendedIdOf = (id: string) => `mended ${id}`
+
+/**
+ * The boards that are loose, or gone, as light as where people walk, and each of them as
+ * it is once it is repaired.
+ */
+const boardPieces = ({ boards = [], floors }: RoomMap, config: Config) => {
+  const color = mixed(worn(FLOORS[floors[0].kind].color), 0xffffff, 0.08)
+  const shapeOf = (board: LooseBoard) =>
+    facingCamera(join([...looseBoardShapes(board, color, config)]))
+  return boards.flatMap((board) => {
+    const { id } = board
+    const mended = { ...board, kind: "mended" } as const
+    return [
+      ...(isBroken(board) ? [{ id, shape: shapeOf(board) }] : []),
+      { id: mendedIdOf(id), shape: shapeOf(mended) },
+    ]
+  })
+}
 
 /** A low sill where a door is, or where one kind of floor meets another. */
 const SILL = { height: 0.02, reach: 0.09, color: 0x8a4a34 }
@@ -297,8 +313,37 @@ type SharedParts = Readonly<{
 
 const partsOf = new WeakMap<Group, readonly SharedParts[]>()
 
+type Patchwork = ReturnType<typeof createPatchwork>
+/** What comes and goes in each room that is built: its cobwebs, and its broken boards. */
+const disrepairOf = new WeakMap<
+  Group,
+  Readonly<{ cobwebs: Patchwork[]; boards: Patchwork | null; old: string[] }>
+>()
+
+/**
+ * Shows the cobwebs that hang in a room that was built, and none that is swept away, and
+ * its boards broken or repaired.
+ */
+export const showDisrepair = (
+  room: Group,
+  { webs, boards }: Pick<GameState, "webs" | "boards">,
+) => {
+  const has = disrepairOf.get(room)
+  if (!has) return
+  for (const each of has.cobwebs)
+    each.show((id) => !Object.hasOwn(webs, id) || !("backAt" in webs[id]))
+  const drawn = new Set([
+    ...has.old,
+    ...Object.keys(boards).filter((id) => boards[id] === "mended"),
+  ])
+  const mended = new Set([...drawn].map(mendedIdOf))
+  has.boards?.show((id) =>
+    id.startsWith(mendedIdOf("")) ? mended.has(id) : !drawn.has(id),
+  )
+}
+
 /** What lies or hangs so flat that its shadow would hardly be seen. */
-const SHADOWLESS = ["floor", "rugs", "hangings"]
+const SHADOWLESS = ["floor", "boards", "rugs", "hangings"]
 
 /**
  * Under a doorway, between the sills of its two rooms and a little lower, for
@@ -311,6 +356,19 @@ const thresholdShape = (doorway: Area) =>
     0.8,
     doorway.depth > doorway.width,
   )
+
+/** The id of the door in the wall that a web hangs on, if its room shares that one. */
+const sharedWallOf = (
+  { kind, on }: Web,
+  shared: readonly SharedWall[],
+  config: Config,
+): string | undefined => {
+  // A bit along the wall from its corner, which may be past the end of it
+  const by = { corner: 0.1, along: 0, end: -0.1 }[kind] * config.unitsPerTile
+  const at = on.facing === "south" ? { x: on.x + by } : { y: on.y + by }
+  return shared.find(({ areas }) => isOnShared(areas, { ...on, ...at }, config))
+    ?.id
+}
 
 /**
  * A room as it stands at any time, in meshes named for what they show. Each
@@ -335,11 +393,6 @@ export const buildRoom = (
   }))
   const { apart, on } = partsByWall(room, shared, config)
   const walls = wallPieces(room, shared, config)
-  /** Those on some of its walls, if nobody has dusted. */
-  const webs = (on: readonly DrawnWall[]) =>
-    condition.cobwebs === "worn"
-      ? cobwebsOn(room, config, wallFaces(room, config, on))
-      : []
   const isShared = (id?: string) => shared.some((each) => each.id === id)
   // What is in front comes first, so that little is drawn and then hidden.
   const parts = {
@@ -351,10 +404,7 @@ export const buildRoom = (
     doors: drawings
       .filter(({ door }) => !isShared(door.id))
       .flatMap(({ drawing }) => drawing.fixed),
-    walls: [
-      ...webs(walls.plain),
-      ...wallShapes(room, config, walls.plain, walls.plain, condition.walls),
-    ],
+    walls: wallShapes(room, config, walls.plain, walls.plain, condition.walls),
     rugs: rugsOf(
       scenery.rugs.map((rug) => ({
         ...{ kind: rug.kind, area: areaOf(rug, config) },
@@ -363,7 +413,6 @@ export const buildRoom = (
       condition.furniture === "worn" ? threadbare(rug, 0.18) : rug,
     ),
     floor: [
-      ...(condition.floor === "worn" ? brokenFloor(room, config) : []),
       ...room.floors.map((floor) => floorShape(floor, config, condition.floor)),
       ...sillShapes(room, config),
     ],
@@ -371,6 +420,15 @@ export const buildRoom = (
   const group = new Group()
   const leaves: HungLeaf[] = []
   doorsOf.set(group, leaves)
+  const addMesh = (to: Group, name: string, shape: BufferGeometry) => {
+    const mesh = new Mesh(shape, material)
+    mesh.name = name
+    mesh.castShadow = !SHADOWLESS.includes(name)
+    mesh.receiveShadow = true
+    // So that the graphics card can take it in before it is in view.
+    mesh.frustumCulled = false
+    to.add(mesh)
+  }
   const addParts = (
     to: Group,
     pieces: Readonly<Record<string, BufferGeometry[]>>,
@@ -379,16 +437,31 @@ export const buildRoom = (
       if (shapes.length === 0) continue
       const isFlat = SHADOWLESS.includes(name)
       const shape = join(shapes)
-      const mesh = new Mesh(isFlat ? facingCamera(shape) : shape, material)
-      mesh.name = name
-      mesh.castShadow = !isFlat
-      mesh.receiveShadow = true
-      // So that the graphics card can take it in before it is in view.
-      mesh.frustumCulled = false
-      to.add(mesh)
+      addMesh(to, name, isFlat ? facingCamera(shape) : shape)
     }
   }
+  const cobwebs: Patchwork[] = []
+  /** Those on the wall it shares by this door, or else on none, if nobody has dusted. */
+  const addWebs = (to: Group, wall?: string) => {
+    const here = (room.webs ?? []).filter(
+      (web) => sharedWallOf(web, shared, config) === wall,
+    )
+    if (condition.cobwebs === "good" || here.length === 0) return
+    const webs = createPatchwork(
+      here.map((web) => ({ id: web.id, shape: webShape(room, web, config) })),
+    )
+    cobwebs.push(webs)
+    addMesh(to, "cobwebs", webs.shape)
+  }
   addParts(group, parts)
+  const pieces = condition.floor === "worn" ? boardPieces(room, config) : []
+  const boards = pieces.length > 0 ? createPatchwork(pieces) : null
+  if (boards) addMesh(group, "boards", boards.shape)
+  const old = (room.boards ?? []).filter((board) => !isBroken(board))
+  disrepairOf.set(group, { cobwebs, boards, old: old.map(({ id }) => id) })
+  // Whoever builds one without a game sees it as it is at first.
+  showDisrepair(group, { webs: {}, boards: {} })
+  addWebs(group)
   const others = [...walls.plain, ...Object.values(walls.thin).flat()]
   const sharedParts: SharedParts[] = []
   for (const { id } of shared) {
@@ -405,11 +478,9 @@ export const buildRoom = (
       doors: drawings
         .filter(({ door }) => door.id === id)
         .flatMap(({ drawing }) => drawing.fixed),
-      walls: [
-        ...webs(walls.thin[id]),
-        ...wallFaceShapes(room, config, walls.thin[id], condition.walls),
-      ],
+      walls: wallFaceShapes(room, config, walls.thin[id], condition.walls),
     })
+    addWebs(side, id)
     const wall = named("wall")
     addParts(wall, {
       walls: wallBodies(room, config, walls.thin[id], others),

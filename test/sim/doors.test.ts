@@ -22,6 +22,7 @@ import { areasOf } from "./areas"
 import { frozenTick } from "./frozen"
 import { innBefore } from "./oldHallway"
 import { inFrontOf, inRoom } from "../places"
+import { dusted } from "../dusted"
 
 const press = { ...NO_INPUT, interactPressed: true, interactHeld: true }
 
@@ -238,7 +239,7 @@ const spotsBy = (room: string, door: InnDoor, doors: GameState["doors"]) => {
 
 describe("closing each door of the inn", () => {
   it.each(DOOR_SIDES)("is easy to aim: $name", ({ room, door }) => {
-    const state = gameOf(innWorld, {})
+    const state = { ...gameOf(innWorld, {}), ...dusted(innWorld) }
     const open = { ...state, doors: { ...state.doors, [door.id]: true } }
     /** What E does, with this as the reach for closing. */
     const answerAt = (place: Place, closeReach: number) => {

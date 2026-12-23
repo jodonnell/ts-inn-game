@@ -1,4 +1,5 @@
 import { CONFIG, type Config, type PersonalityId } from "./config"
+import { boardsIn, websIn, type LooseBoard, type Web } from "./disrepair"
 import { coffeeIn, seatsIn, type CoffeeSpot, type Seat } from "./seats"
 import { isStuck } from "./walking"
 
@@ -76,10 +77,12 @@ export type Furniture = Rect &
       | "can"
       // Where a guest room's towels hang, in its bathroom
       | "rail"
-      // Open shelves in the supply closet, stacked with towels, sheets and
-      // pillows, or with shampoo, soap and toilet rolls
+      // Open shelves in the supply closet, for the sheets of beds and for towels
       | "linens"
-      | "toiletries"
+      | "towels"
+      // Beside them, for used linen
+      | "washer"
+      | "dryer"
   }>
 
 /**
@@ -142,6 +145,8 @@ export type Hanging = OnWall &
       | "jacket"
       | "shelf"
       | "notes"
+      // A shelf with shampoo, lotion, soap and toilet rolls
+      | "toiletries"
       // It shows the game's time, and hangs only on walls that face south.
       | "clock"
   }>
@@ -381,6 +386,9 @@ export type RoomMap = Rect &
     dumpster?: Rect
     can?: Rect
     rail?: Rect
+    /** Where cobwebs hang in it, and which of its boards are broken, if any: see disrepair.ts. */
+    webs?: readonly Web[]
+    boards?: readonly LooseBoard[]
   }>
 
 export type GuestRoom = Readonly<{
@@ -885,6 +893,23 @@ export const buildWorld = (plan: InnPlan, config = CONFIG): World => {
   )
   const problems = findProblems(rooms, plan, config)
   if (problems.length > 0) throw new Error(problems.join("\n"))
+  const hooksIn = (name: string) => [
+    ...Object.values(plan.guestRooms)
+      .filter(({ keySlot }) => keySlot.room === name)
+      .map(({ keySlot }) => moveBy(rooms[name])(rectToUnits(keySlot, config))),
+    ...(plan.phone?.room === name
+      ? [moveBy(rooms[name])(rectToUnits(plan.phone, config))]
+      : []),
+  ]
+  const worn = mapValues(rooms, (room, name): RoomMap => {
+    const webs = websIn(name, room, hooksIn(name), config)
+    const boards = boardsIn(name, room, hooksIn(name), config)
+    return {
+      ...room,
+      ...(webs.length > 0 && { webs }),
+      ...(boards.length > 0 && { boards }),
+    }
+  })
   const { counter, phone, smokingSpot } = plan
   const moveTo = (room: string) => moveBy(rooms[room])
   const inRoom = (room: string, rect: Rect) =>
@@ -892,7 +917,7 @@ export const buildWorld = (plan: InnPlan, config = CONFIG): World => {
   const lobby = rooms[plan.desk.room]
   const coffee = coffeeIn(lobby, config)
   return {
-    rooms,
+    rooms: worn,
     playerStarts: plan.playerStarts.map((start) => placeOf(rooms, start)),
     desk: placeOf(rooms, plan.desk),
     ...(plan.wayOut && { wayOut: placeOf(rooms, plan.wayOut) }),

@@ -749,7 +749,9 @@ export const createCrowd = (
     }
 
     const job =
-      deed.job && !isOnFoot ? ownSpot(toSpace(deed.job, 0, config)) : null
+      deed.job && !isOnFoot
+        ? { ...ownSpot(toSpace(deed.job, 0, config)), y: deed.job.up }
+        : null
     let reach: Reach | null = null
     if (reachFor) {
       const { at, isHook, since } = reachFor

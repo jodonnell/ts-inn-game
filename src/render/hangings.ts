@@ -1,9 +1,9 @@
+import { randomFrom } from "@/src/sim/random"
 import { RingGeometry, type BufferGeometry } from "three"
 import { CONFIG } from "@/src/sim/config"
 import type { Floor, Hanging, RoomMap } from "@/src/sim/world"
 import { clockFace } from "./clocks"
 import type { Condition } from "./condition"
-import { randomFrom } from "./layout"
 import { faded } from "./wear"
 import {
   BRASS,
@@ -22,6 +22,7 @@ import {
 } from "./shapes"
 import { jacket, noticeboard, shelf } from "./managerThings"
 import { shade } from "./bodies"
+import { toiletries } from "./supplies"
 import { GLASS, putOnWall } from "./wallThings"
 
 /*
@@ -776,6 +777,8 @@ const shapesOf = (piece: Hanging, room: RoomMap, kind: Room) => {
       return shelf(width)
     case "notes":
       return noticeboard(width)
+    case "toiletries":
+      return toiletries(width)
     default:
       return picture(width, FRAMES[piece.kind], numberOf(piece, room))
   }

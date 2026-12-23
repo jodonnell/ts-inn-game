@@ -4,7 +4,7 @@ import { quietInn as innWorld } from "../quietInn"
 import { createGame, type GameState } from "@/src/sim/state"
 import { middleOf } from "@/src/sim/world"
 import { lyingOnly } from "./lying"
-import { towelsOf } from "./towelsOf"
+import { aTowel, towelsOf } from "./towelsOf"
 
 const game = createGame(innWorld, { seed: 1, players: ["ann"] })
 const madeUp = (litter: GameState["litter"]) => ({
@@ -67,7 +67,7 @@ it("has the floor wrong where a towel from the closet lies, but not for one in h
   const [bed] = innWorld.rooms["room-3"].fixtures
   const onFloor = { kind: "floor", x: bed.x, y: bed.y + bed.height } as const
   const clear = madeUp(lyingOnly(game.litter))
-  const lying = { ...clear, towels: { "towel-1": onFloor } }
+  const lying = { ...clear, towels: { "towel-1": aTowel(onFloor) } }
   expect(wrongIn(innWorld, lying, "room-3")).toBe("floor")
   expect(wrongIn(innWorld, lying, "room-1")).toBeNull()
   const held = { ...clear, towels: towelsOf("ann") }

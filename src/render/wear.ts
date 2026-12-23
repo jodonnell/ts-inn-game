@@ -1,5 +1,5 @@
+import { randomFrom } from "@/src/sim/random"
 import { Box3, Color, Vector3, type BufferGeometry } from "three"
-import { randomFrom } from "./layout"
 import { ACROSS, PATTERNS } from "./patterns"
 import { block, POLISHED, type Area } from "./shapes"
 

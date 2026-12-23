@@ -23,6 +23,7 @@ import {
   until,
 } from "./saturday"
 import { asleepSince, awakeSince, outOfBed, onlyResting } from "./tired"
+import { dusted } from "../dusted"
 
 const { phone: rules, playerHalfSize: half } = CONFIG
 const PHONE = world.phone!
@@ -75,7 +76,7 @@ const aboutToCall = (
 ): GameState => {
   const game = createGame(world, { seed: 1, players: ["ann"] })
   const state: GameState = {
-    ...{ ...game, mud: [] },
+    ...{ ...game, mud: [], ...dusted(world) },
     leaks: { "room-3": "fixed" },
     phone: {
       ...game.phone,

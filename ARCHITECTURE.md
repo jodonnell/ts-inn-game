@@ -160,8 +160,9 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   change nothing else that is drawn.
   What they want is a towel (`towels.ts`). Any player takes one from the shelves of the supply closet, and gives it to
   them in their room, or lays it on their bed, also while they sleep or are out. The state keeps the towels that are out
-  of the closet, a few at most, in hand or on a floor, as it keeps bags. One that goes to the guest or back to the
-  shelves is gone. Who comes in with it doesn't disturb them. If it takes
+  of the closet, a few at most, in hand or on a floor, as it keeps bags. They are from the same stock as those of the
+  beds. One that goes to the guest is `lent` to their room, and is among its used ones. Nobody asks for
+  one while there is none to bring. Who comes in with it doesn't disturb them. If it takes
   longer than two hours or never comes, that costs them happiness once (`lateTowel`). A card with a towel hangs on
   their door for as long as they want it, in place of the one not to disturb. Another asks to make up the room while
   they are out, or while nobody has it, until that is done. `doorCards.ts` in `src/render/` picks the one that hangs there.
@@ -169,7 +170,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   every other comes in late and leaves early, by times drawn for each day (`shift`) from random numbers of her own. The
   state only says where she is (`maid.here`) while she is at the inn. She walks as guests do, at her own speed.
   What she does is worked out on each step from what there is to do (`housework.ts`), a task at a time: she turns over
-  one guest room after another, with all that takes, and with none to do she mops up mud. Each task has the same rules as
+  one guest room after another, with all that takes, and with none to do she mops up mud, and sees to
+  what is in the washer and the dryer. She takes used sheets and towels there from each room, and leaves them on the floor by a machine that runs. Each task has the same rules as
   the tap or the work of a player, but takes her longer, and what she carries is carried by `SALLY`. She goes on with a
   room until it is done or its guest is back in it, also when it is time to go. After each she smokes out front, and now
   and then before it is done.
@@ -211,12 +213,19 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   A guest who has anything lying near them for 2 seconds, in the same room, says so and is less happy, once a stay
   (`minding.ts`). What is in the street doesn't count. In their own room and its bathroom, nor do the things that belong
   there, or anything at all before they have settled in, which they complain of instead.
-- **Linen** is changed once a room's last guest has gone down to check out (`linen.ts`). Their bed is `used`, and E
-  strips it, which leaves the used linen in hand. E at the shelves of the supply closet swaps that for clean linen, with
-  which any stripped bed can be made. So there is always as much linen about as there are stripped beds. The room's
-  towels are `inWash` from when its guest goes until the bed is made: who has made it has them in hand then, fresh, and
-  hangs them on the rail like any others. A bed that was only slept in, by a guest who is out, is made with the linen
-  that it has.
+- Guests who are up look around every few minutes for cobwebs and broken floorboards near them (`shabbiness.ts`). Once
+  they have been around either for about four hours in all, in a row or not, they are less happy for it: once a stay
+  for cobwebs, and once for floorboards. It is told in the report, and they say nothing of it.
+- **Sheets and towels** of a room are replaced once its last guest has gone down to check out. Their bed is `used`
+  (`linen.ts`), and E strips it. Their towels hang `used` on the rail in the bathroom (`towels.ts`), and E takes them
+  off, which leaves them `inWash`. One can have both sheets and towels in hand, and nothing else with them. Clean ones
+  come from two shelves in the supply closet, `linens` and `towels`: the sheets make any stripped bed, and the towels go
+  on any empty rail. A bed that was only slept in, by a guest who is out, is made with the sheets that it has.
+- **The laundry** (`laundry.ts`) is a washer, which runs for two hours, and a dryer, for one. E puts all in hand that is
+  used in the washer, and all that is wet in the dryer. A machine keeps it until someone takes it out, or swaps it for
+  what they hold. While it runs, what is for it can be put down before it. The state has how many sheets and towels are
+  on the shelves (`laundry`), two of each to begin with besides those in the rooms. All others are in a room, in a
+  machine, in hand or on a floor, so there are always enough for every bed and rail.
 - **Conversations** are lines and choices by id in `dialogue.ts`. The words are in `src/ui/words.ts`.
 
 ## Two players: `src/net/` and `src/session/`
@@ -243,7 +252,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   If a room has changed, whoever can't stand where they were is put on its nearest spot where they can, and mud
   no longer in its room, or under furniture, is dropped. Nothing else is moved.
 - What is put away is left out of a save, which keeps save codes short: what a save doesn't have is where it belongs.
-  So are bags and towels while there are none about, shut doors, empty bins, the big can while it is empty, keys with the guest of their room or on
+  So are bags and towels while there are none about, the laundry while it is as at first, shut doors, empty bins, the big can while it is empty, keys with the guest of their room or on
   the rack, and what is as usual for guests, mud and fixtures (`USUAL_GUEST` and so on). Guests, mud and payments are
   rows of values there, without the names of their fields: a guest's (`GUEST_ROW`) has all else and the meters at its
   end, and one of mud is counted from the one before. A code stays under the 2000 characters that a chat app takes,
@@ -259,8 +268,15 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   state. Shapes, textures and light are made in code: there are no model or image files.
 - The inn starts run down. `condition.ts` says for each part of a room (its cobwebs, its floor, its walls, its
   furniture) whether that is worn or good, and `room.ts` draws it so: for now all is worn. What the inn looks like with
-  a part mended is the good one, and tests build both. It is only looks, and nothing of it is in the state. Where
-  cobwebs hang and which boards are loose is worked out from the room, so a room that moves or changes keeps some.
+  a part mended is the good one, and tests build both. That is only looks, and nothing of it is in the state. Where
+  cobwebs hang and which boards are loose is up to the rules: `disrepair.ts` in `src/sim/` works it out from the room as
+  the world is built, so a room that moves or changes keeps some.
+- Cobwebs are swept by holding E (`cobwebs.ts` in `src/sim/`), and each is back a day or two later, once no player is in
+  its room. The state has only those that are swept or being swept. Broken floorboards are repaired
+  the same way, but for good (`boards.ts`). Both are nearly everywhere, so they are chores
+  (`isChore` in `jobs.ts`): they come after all other jobs, and never hide a tap. For that, `disrepair.ts` has each web
+  and board reached from somewhere with nothing to tap. A room draws its webs as one mesh, and its boards as another with
+  the good one for each: `patchwork.ts` hides those that aren't there.
 - The view lowers its quality by itself where drawing is slow. With reduced motion, little moves by itself.
 - What a player has in hand goes into or onto something, which glows in their own window for as long as they hold it, or
   else the door towards it, more faintly. `whereTo.ts` in `src/sim/` says what, by the rules that a tap beside it goes by,

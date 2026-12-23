@@ -1,4 +1,5 @@
 import { CONFIG } from "@/src/sim/config"
+import { dropsAt, type Drop, type Splash } from "./splash"
 import {
   BODY,
   SIDES,
@@ -24,8 +25,8 @@ export type Moment = Readonly<{
   seconds: number
   /** With reduced motion, poses are held still. */
   isCalm: boolean
-  /** The middle of what they work on, on the floor and in their own space. */
-  job?: Readonly<{ x: number; z: number }> | null
+  /** The middle of what they work on, in their own space: on the floor, or so high up. */
+  job?: Readonly<{ x: number; z: number; y?: number }> | null
   /** The hand that does it, if only one does. */
   hand?: Side
   /** How far someone has come who is waking up, from 0 to 1. */
@@ -83,7 +84,8 @@ const lerpSpot = (from: OwnSpot, to: OwnSpot, share: number): OwnSpot => ({
 
 /** The same names, with numbers some of the way from the one to the other. */
 export const mixParts = <
-  T extends Arm | Leg | Stance["body"] | Stance["head"] | Stance["face"],
+  T extends
+    Arm | Leg | Stance["body"] | Stance["head"] | Stance["face"] | Plunging,
 >(
   from: T,
   to: T,
@@ -160,7 +162,7 @@ const onPhone = (moment: Moment): Stance => {
 }
 
 /** Where a job is when there is none, as in the line-up. */
-const AHEAD = { x: 0, z: 0.8 }
+const AHEAD: NonNullable<Moment["job"]> = { x: 0, z: 0.8 }
 
 /** How near and how far a mop can be put to the floor. */
 const MOP = { near: 0.42, far: 1.3 }
@@ -202,46 +204,161 @@ const scrub = (moment: Moment): Stance => {
 /** How far from the middle of a toilet's bowl one stands to plunge it. */
 export const PLUNGES_FROM = 0.7
 
-/** How low and how high a plunger's cup goes, and how much its handle leans. */
-const PLUNGER = { low: 0.25, high: 0.46, leans: 0.92 }
 /** Where on its handle the hands are, up from the cup, and where that ends. */
-const PLUNGER_HELD = { left: 0.42, right: 0.52, end: 0.57 }
+const PLUNGER_HELD = { left: 0.46, right: 0.56, end: 0.61 }
 
-/** How far a plunger is pushed down: from 0, when it is up, to 1. */
-const pushAt = (moment: Moment) => 0.5 + 0.5 * sway(moment, 1.1)
+/** In so many seconds a toilet is plunged once, from pump to pop: twice at the job. */
+export const PLUNGES_IN = CONFIG.toilet.workSteps / CONFIG.stepsPerSecond / 2
 
-/** A plunger: its cup in the bowl, and spots up along its handle. */
+/** How a plunger is, and who has it, at some time of a go. */
+type Plunging = Readonly<{
+  /** How high its cup is, and how much its handle leans. */
+  cup: number
+  /** How far the rubber gives: 1 is squashed, and -1 is stretched. */
+  gives: number
+  leans: number
+  /** Of the body, and of the head. */
+  lean: number
+  twist: number
+  rise: number
+  nod: number
+  turn: number
+  /** How much they strain, and how much they start as it comes loose: from 0 to 1. */
+  strains: number
+  starts: number
+}>
+const PUMP = {
+  up: {
+    ...{
+      cup: 0.42,
+      gives: 0,
+      leans: 0.92,
+      lean: 0.2,
+      twist: 0.05,
+      rise: -0.02,
+    },
+    ...{ nod: 0, turn: 0, strains: 0.2, starts: 0 },
+  },
+  down: {
+    ...{
+      cup: 0.28,
+      gives: 0.5,
+      leans: 0.86,
+      lean: 0.42,
+      twist: -0.05,
+      rise: -0.07,
+    },
+    ...{ nod: -0.22, turn: 0, strains: 0.5, starts: 0 },
+  },
+} satisfies Record<string, Plunging>
+/** All their weight on it, which stays there. */
+const SHOVED: Plunging = {
+  ...{ cup: 0.24, gives: 1, leans: 0.82, lean: 0.46, twist: 0, rise: -0.09 },
+  ...{ nod: -0.36, turn: 0, strains: 1, starts: 0 },
+}
+/** Hanging back from it, and it won't come. */
+const HEAVES: Plunging = {
+  ...{
+    cup: 0.26,
+    gives: -0.7,
+    leans: 0.98,
+    lean: -0.08,
+    twist: 0,
+    rise: -0.09,
+  },
+  ...{ nod: 0.2, turn: 0, strains: 1, starts: 0 },
+}
+/** Out it comes, and they turn their face away. */
+const POPS: Plunging = {
+  ...{ cup: 0.62, gives: 0.3, leans: 1.12, lean: -0.1, twist: 0.1, rise: 0 },
+  ...{ nod: -0.1, turn: 0.35, strains: 0, starts: 1 },
+}
+/**
+ * One go, by how far on it is. Two pumps, a shove with a run-up, and a long pull
+ * until it gives.
+ */
+const PLUNGING: readonly (readonly [at: number, how: Plunging])[] = [
+  [0, PUMP.up],
+  [0.08, PUMP.down],
+  [0.16, PUMP.up],
+  [0.24, PUMP.down],
+  [0.35, { ...PUMP.up, lean: 0.1, rise: 0.01 }],
+  [0.44, SHOVED],
+  [0.51, SHOVED],
+  [0.63, HEAVES],
+  [0.76, { ...HEAVES, cup: 0.27, gives: -1, lean: -0.11 }],
+  [0.83, POPS],
+  [
+    0.91,
+    { ...POPS, cup: 0.59, gives: 0, lean: -0.05, twist: 0.04, starts: 0.7 },
+  ],
+  [1, PUMP.up],
+]
+/** A little water at each push, and a lot as it pops out. */
+const SPLASHES: readonly Splash[] = [
+  { at: 0.07 * PLUNGES_IN, drops: 3, up: 1, out: 0.2 },
+  { at: 0.23 * PLUNGES_IN, drops: 3, up: 1.1, out: 0.25 },
+  { at: 0.42 * PLUNGES_IN, drops: 5, up: 1.4, out: 0.35 },
+  { at: 0.78 * PLUNGES_IN, drops: 12, up: 2.3, out: 0.6 },
+]
+/** More of them than are ever in the air at once. */
+export const MOST_DROPS = 16
+
+/** How often they tremble in a second as they pull, and how far. */
+const TREMBLES = { perSecond: 9, far: 0.012 }
+
+const plungingAt = (moment: Moment): Plunging => {
+  // Calm, the plunger is held down.
+  const at = moment.isCalm ? 0.08 : (moment.seconds / PLUNGES_IN) % 1
+  const next = PLUNGING.findIndex(([from]) => from > at)
+  const [[from, before], [to, after]] = [PLUNGING[next - 1], PLUNGING[next]]
+  const share = smooth((at - from) / (to - from))
+  const how = mixParts(before, after, share)
+  const pulls = smooth((at - 0.51) / 0.08) * smooth((0.78 - at) / 0.04)
+  const shakes = pulls * TREMBLES.far * sway(moment, TREMBLES.perSecond)
+  return { ...how, lean: how.lean + shakes, twist: how.twist + 2 * shakes }
+}
+
+/** A plunger: its cup in the bowl or over it, and spots up along its handle. */
 const plungerAt = (moment: Moment) => {
   const { x } = moment.job ?? { x: 0 }
+  const { cup, gives, leans } = plungingAt(moment)
   const foot = {
     // While they turn to it, it is held out ahead of them.
     x: Math.min(0.1, Math.max(-0.1, x)),
-    y: between(PLUNGER.high, PLUNGER.low, pushAt(moment)),
+    y: cup,
     z: PLUNGES_FROM,
   }
   const up = (far: number): OwnSpot => ({
     x: foot.x,
-    y: foot.y + far * Math.cos(PLUNGER.leans),
-    z: foot.z - far * Math.sin(PLUNGER.leans),
+    y: foot.y + far * Math.cos(leans),
+    z: foot.z - far * Math.sin(leans),
   })
-  return { foot, up, grip: up(PLUNGER_HELD.end) }
+  const drops = moment.isCalm
+    ? []
+    : dropsAt(SPLASHES, moment.seconds, PLUNGES_IN, foot)
+  return { foot, up, grip: up(PLUNGER_HELD.end), gives, drops }
 }
 
-/** Bent over a toilet, with both hands and their back behind a plunger. */
+/** Over a toilet with a plunger, which gets stuck and comes loose with a pop. */
 const plunge = (moment: Moment): Stance => {
   const { up } = plungerAt(moment)
-  const push = pushAt(moment)
-  const body = {
-    lean: between(0.18, 0.45, push),
-    ...{ twist: 0, roll: 0, rise: -0.07 * push },
-  }
+  const how = plungingAt(moment)
+  const { lean, twist, rise, nod, turn, strains, starts } = how
+  const body = { lean, twist, roll: 0, rise }
   return {
     ...standing(),
     arms: bothArms(body, (side) => up(PLUNGER_HELD[side]), 0.9),
     legs: braced(0.09),
     body,
-    head: { turn: 0, nod: -0.25 * push, tilt: 0 },
-    face: { eyes: 0.8, brows: -0.3, worry: -0.5, smile: -0.5, open: 0 },
+    head: { turn, nod, tilt: 0 },
+    face: {
+      eyes: 1 - 0.6 * strains,
+      brows: 0.6 * starts - 0.25 * strains,
+      worry: 0.3 * starts - 0.5 * strains,
+      smile: -0.7 * strains,
+      open: 0.7 * starts,
+    },
   }
 }
 
@@ -343,6 +460,103 @@ const feedFire = (moment: Moment): Stance => {
     // They look at the fire, and keep their head off the stove.
     head: { turn: -twist, nod: 0.05 - lean, tilt: 0 },
     face: { eyes: 0.9, brows: 0.2, worry: 0, smile: 0.2, open: 0 },
+  }
+}
+
+/** How far before a cobweb one stands to sweep it away, if there is room. */
+export const SWEEPS_FROM = 1.15
+/** How high the duster goes if there is no web, and how wide it goes round. */
+const DUSTER = { high: 1.6, round: 0.1 }
+/** Where the lower hand has it, and how far up from there the other is. */
+const DUSTER_HELD = {
+  low: { x: -0.03, y: 0.61, z: 0.24 },
+  ...{ apart: 0.16, end: 0.1 },
+}
+
+/** A duster on a long handle, which goes round and round to wind up a web. */
+const dusterAt = (moment: Moment) => {
+  const { x, y = DUSTER.high, z } = moment.job ?? AHEAD
+  const foot = {
+    x: x + DUSTER.round * sway(moment, 1.1),
+    y: y + DUSTER.round * sway(moment, 1.1, 0.25),
+    z,
+  }
+  const { low, apart, end } = DUSTER_HELD
+  const far = Math.hypot(foot.x - low.x, foot.y - low.y, foot.z - low.z)
+  return {
+    ...{ foot, low, upper: lerpSpot(low, foot, apart / far) },
+    grip: lerpSpot(foot, low, 1 + end / far),
+  }
+}
+
+/** Looks up at a cobweb, with both hands on a duster that goes round in it. */
+const sweep = (moment: Moment): Stance => {
+  const { low, upper } = dusterAt(moment)
+  const round = sway(moment, 1.1)
+  const body = { lean: 0, twist: 0.08 * round, roll: 0, rise: 0 }
+  return {
+    ...standing(),
+    arms: bothArms(body, (side) => (side === "left" ? low : upper), 0.8),
+    legs: braced(0.09),
+    body,
+    head: { turn: 0.06 * round, nod: -0.32, tilt: 0.06 },
+    // Dust falls down on them.
+    face: { eyes: 0.7, brows: 0.3, worry: 0.3, smile: -0.3, open: 0 },
+  }
+}
+
+/** How far before the middle of a board one kneels to hammer on it. */
+export const HAMMERS_FROM = 0.78
+/** From the hand to the head of a hammer, how far it goes on behind it, and blows a second. */
+const HAMMER = { long: 0.32, behind: 0.05, perSecond: 1.8 }
+/** Where the hand has it at a blow and before the next one, and how far it points up then. */
+const BLOW = {
+  down: { hand: { x: -0.1, y: 0.17, z: 0.48 }, up: -0.32 },
+  raised: { hand: { x: -0.32, y: 0.42, z: 0.44 }, up: 1.1 },
+}
+
+/** How far a hammer is raised, from 0 to 1: up slowly, down at once, and a short rest. */
+const raisedAt = ({ seconds, isCalm }: Moment) => {
+  const at = isCalm ? 0 : (seconds * HAMMER.perSecond) % 1
+  return at < 0.62
+    ? smooth(at / 0.55)
+    : Math.max(0, 1 - ((at - 0.62) / 0.16) ** 2)
+}
+
+const hammerAt = (moment: Moment) => {
+  const { down, raised } = BLOW
+  const share = raisedAt(moment)
+  const hand = lerpSpot(down.hand, raised.hand, share)
+  const up = between(down.up, raised.up, share)
+  // Out to the side while it is up, clear of their head
+  const aside = between(0.06, -0.1, share)
+  const along = (far: number): OwnSpot => ({
+    x: hand.x + (far / HAMMER.long) * aside,
+    y: hand.y + far * Math.sin(up),
+    z: hand.z + far * Math.cos(up),
+  })
+  return { hand, foot: along(HAMMER.long), grip: along(-HAMMER.behind) }
+}
+
+/** Down on their knees at a board, with one hand on it and a hammer in the other. */
+const repair = (moment: Moment): Stance => {
+  const { hand } = hammerAt(moment)
+  const raised = raisedAt(moment)
+  const body = {
+    lean: between(0.8, 0.62, raised),
+    ...{ twist: -0.12 * raised, roll: 0, rise: -0.15 },
+  }
+  return {
+    ...standing(),
+    arms: bothArms(
+      body,
+      (side) => (side === "right" ? hand : { x: 0.16, y: 0.1, z: 0.42 }),
+      0.7,
+    ),
+    legs: braced(0.1),
+    body,
+    head: { turn: 0, nod: 0.05 - 0.5 * body.lean, tilt: 0 },
+    face: { eyes: 0.85, brows: -0.3, worry: -0.4, smile: 0, open: 0 },
   }
 }
 
@@ -941,7 +1155,7 @@ export const withCup = (
 const POSES = {
   ...{ stand, talk, onPhone },
   // Jobs
-  ...{ scrub, plunge, feedFire, makeBed, refill },
+  ...{ scrub, plunge, feedFire, sweep, repair, makeBed, refill },
   // Of Sally, who is old and smokes
   ...{ stoop, smoke },
   // Of guests at the coffee machine
@@ -966,21 +1180,30 @@ export const poseAt = (pose: PoseName, moment: Moment): Stance =>
 /** Something in someone's hands, in their own space, from its foot up. */
 type Held = Readonly<{ foot: OwnSpot; grip: OwnSpot }>
 
-export type ToolKind = "mop" | "plunger" | "log" | "poker"
-export type Tool = Held & Readonly<{ kind: ToolKind }>
+export type ToolKind = "mop" | "plunger" | "duster" | "hammer" | "log" | "poker"
+export type Tool = Held &
+  Readonly<{
+    kind: ToolKind
+    /** How far its foot is squashed, up to 1, or stretched, down to -1. */
+    gives?: number
+    /** Water that it throws about. */
+    drops?: readonly Drop[]
+  }>
 
 /** The tool that goes with a pose at some time, just where the hands of it are. */
 const TOOLS: Partial<Record<PoseName, (moment: Moment) => Tool>> = {
   scrub: (moment) => ({ kind: "mop", ...mopAt(moment) }),
   plunge: (moment) => ({ kind: "plunger", ...plungerAt(moment) }),
   feedFire: feedAt,
+  sweep: (moment) => ({ kind: "duster", ...dusterAt(moment) }),
+  repair: (moment) => ({ kind: "hammer", ...hammerAt(moment) }),
 }
 
 export const toolAt = (pose: PoseName, moment: Moment): Tool | null => {
   const tool = TOOLS[pose]?.(moment)
   if (!tool) return null
-  const { kind, foot, grip } = tool
-  return { kind, foot, grip }
+  const { kind, foot, grip, gives = 0, drops = [] } = tool
+  return { kind, foot, grip, gives, drops }
 }
 
 /** Any number of sides, for arms and legs. */

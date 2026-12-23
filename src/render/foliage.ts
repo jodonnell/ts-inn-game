@@ -1,5 +1,5 @@
+import { randomFrom } from "@/src/sim/random"
 import { Color, Matrix4, type BufferGeometry } from "three"
-import { randomFrom } from "./layout"
 import { bothSides, cover, join, rod, spindle, surface } from "./shapes"
 
 /*

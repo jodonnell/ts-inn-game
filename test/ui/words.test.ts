@@ -28,6 +28,19 @@ import {
   SAVE_PROBLEM_IDS,
 } from "@/src/ui/words"
 
+const ALL_LAUNDRY = [
+  ...(["usedLinen", "wetLinen", "cleanLinen"] as const),
+  ...(["usedTowels", "wetTowels"] as const),
+]
+/** All that E does with the linen of beds, from the bed to the shelves. */
+const ALL_LINEN_TAPS = [
+  ...(["stripBed", "needsLinen"] as const),
+  ...(["takeUsedTowels", "hangTowels", "needsTowels"] as const),
+  ...(["washLinen", "swapWash", "takeWash"] as const),
+  ...(["dryLinen", "swapDry", "takeDry"] as const),
+  ...(["shelveLinen", "takeLinen", "notClean", "noneClean"] as const),
+]
+
 const ABOUT = { bill: 50, wrong: "bed", room: "3" } as const
 const OTHER = { room: "3", price: 50 }
 const lineIds = Object.keys(DIALOGUE) as LineId[]
@@ -739,26 +752,58 @@ describe("the words of hints", () => {
 
   it("say what is done with the linen of a bed", () => {
     const hints = (words: typeof en) => [
-      ...(["stripBed", "needsLinen", "swapLinen"] as const).map((kind) =>
-        words.tap({ kind }),
-      ),
-      ...(["usedLinen", "cleanLinen"] as const).flatMap((thing) => [
+      ...ALL_LINEN_TAPS.map((kind) => words.tap({ kind })),
+      ...ALL_LAUNDRY.flatMap((thing) => [
         words.tap({ kind: "putDown", thing }),
         words.tap({ kind: "pickUp", thing }),
       ]),
     ]
     expect(hints(en)).toEqual([
-      ...["Strip the bed", "It needs clean linen from the supply closet"],
-      "Swap it for clean linen",
-      ...["Put down the used linen", "Pick up the used linen"],
-      ...["Put down the clean linen", "Pick up the clean linen"],
+      ...["Strip the bed", "It needs clean sheets from the supply closet"],
+      ...["Take the used towels", "Hang up clean towels"],
+      ...["It needs clean towels from the supply closet"],
+      ...["Put it in the washer", "Swap it for the washed laundry"],
+      ...["Take the wet laundry out of the washer", "Put it in the dryer"],
+      ...["Swap it for the dry laundry"],
+      ...["Take the clean laundry out of the dryer"],
+      ...["Put the clean sheets back", "Take clean sheets"],
+      ...["It has to be washed and dried first"],
+      ...["There are no clean ones left"],
+      ...["Put down the used sheets", "Pick up the used sheets"],
+      ...["Put down the wet sheets", "Pick up the wet sheets"],
+      ...["Put down the clean sheets", "Pick up the clean sheets"],
+      ...["Put down the used towels", "Pick up the used towels"],
+      ...["Put down the wet towels", "Pick up the wet towels"],
     ])
     expect(hints(es)).toEqual([
-      ...["Deshacer la cama", "Hace falta ropa blanca limpia del almacén"],
-      "Cambiarla por ropa blanca limpia",
-      ...["Dejar la ropa blanca usada", "Recoger la ropa blanca usada"],
-      ...["Dejar la ropa blanca limpia", "Recoger la ropa blanca limpia"],
+      ...["Deshacer la cama", "Hacen falta sábanas limpias del almacén"],
+      ...["Tomar las toallas usadas", "Colgar toallas limpias"],
+      ...["Hacen falta toallas limpias del almacén"],
+      ...["Meterla en la lavadora", "Cambiarla por la ropa lavada"],
+      ...["Sacar la ropa mojada de la lavadora"],
+      ...["Meterla en la secadora", "Cambiarla por la ropa seca"],
+      ...["Sacar la ropa limpia de la secadora"],
+      ...["Devolver las sábanas limpias a su sitio", "Tomar sábanas limpias"],
+      ...["Antes hay que lavarla y secarla", "No queda nada limpio"],
+      ...["Dejar las sábanas usadas", "Recoger las sábanas usadas"],
+      ...["Dejar las sábanas mojadas", "Recoger las sábanas mojadas"],
+      ...["Dejar las sábanas limpias", "Recoger las sábanas limpias"],
+      ...["Dejar las toallas usadas", "Recoger las toallas usadas"],
+      ...["Dejar las toallas mojadas", "Recoger las toallas mojadas"],
     ])
+    expect(
+      [en, es].map((words) =>
+        words.tap({ kind: "putDown", thing: "linenAndTowels" }),
+      ),
+    ).toEqual([
+      "Put down the sheets and towels",
+      "Dejar las sábanas y las toallas",
+    ])
+  })
+
+  it("tell in how to play that linen is washed, dried and put on the shelves", () => {
+    expect(en.menu("cleaning")).toMatch(/washer.*dryer.*shelves/)
+    expect(es.menu("cleaning")).toMatch(/lavadora.*secadora.*estantes/)
   })
 
   it("say the bag goes in the big bin in the street", () => {
@@ -886,10 +931,8 @@ it("has every word in both languages, none of them the same", () => {
       ...(["takeTowel", "returnTowel", "giveTowel", "leaveTowel"] as const).map(
         (kind) => words.tap({ kind }),
       ),
-      ...(["stripBed", "needsLinen", "swapLinen"] as const).map((kind) =>
-        words.tap({ kind }),
-      ),
-      ...(["usedLinen", "cleanLinen"] as const).flatMap((thing) => [
+      ...ALL_LINEN_TAPS.map((kind) => words.tap({ kind })),
+      ...ALL_LAUNDRY.flatMap((thing) => [
         words.tap({ kind: "putDown", thing }),
         words.tap({ kind: "pickUp", thing }),
       ]),
@@ -951,6 +994,8 @@ describe.each([
       "Somebody came home singing, and woke them up.",
       "You walked off while they were talking to you.",
       "They saw something left lying on the floor.",
+      "There were cobwebs wherever they looked.",
+      "They were around broken floorboards for hours.",
       "The door of their room was left open.",
       "The ceiling of their room leaked.",
       "The leak in their room was fixed right away, as promised.",
@@ -986,6 +1031,8 @@ describe.each([
       "Alguien volvió cantando y le despertó.",
       "Te fuiste mientras te estaba hablando.",
       "Vio algo tirado por el suelo.",
+      "Había telarañas por todas partes.",
+      "Pasó horas entre tablas rotas.",
       "Dejaron abierta la puerta de su habitación.",
       "Había una gotera en su habitación.",
       "La gotera de su habitación se arregló enseguida, como se le prometió.",
@@ -1030,6 +1077,8 @@ describe.each([
           "heardSinging",
           "ignored",
           "sawLitter",
+          "sawCobwebs",
+          "sawBrokenFloor",
           "doorLeftOpen",
         ],
         ...["leak", "leakFixedAtOnce", "lateWish", "noCoffee"],

@@ -592,6 +592,8 @@ The plan is `list.md`.
 - (15) A card with a towel hangs on the door of whoever wants one, in place of "Do not disturb". Default: so.
 - (15) Who brings the towel doesn't disturb the guest. If they are asleep or out, it is laid on their bed. The noise of the
   door can still wake them. Default: so.
+- (15) While who wants a towel or a coffee is up in their room, it is handed to them, and can't be left at their bed.
+  Default: so.
 - (15) A towel from the closet can't be put down: it goes to a guest or back to the shelves. With one that nobody wants
   any more in hand, nothing can be picked up, and no hint says why. Should it be put down like the rest? Default: no.
 - (15) SAVE_VERSION 31 and VERSION 41, as towels are kept. Default: so.
@@ -878,7 +880,8 @@ The plan is `list5.md`.
 - (3.1) A blocked toilet can be reached from up to 1.7 tiles away, too far for any arm. So whoever plunges it is drawn stepping up to the nearer of two places, a bit to the left of its front or at its right side, and back again after. Where they are by the rules doesn't change. Default: so.
 - (3.1) Two who plunge it together have one of these places each. The host chooses first, so a friend who joins never moves the host. A host who joins a friend and is nearer to the friend's place takes it, and the friend is drawn going to the other: the state doesn't say who was there first. Default: so.
 - (3.1) Toilets are drawn with an open seat and water in the bowl, where they had a closed lid, for the plunger to get in: all of them, always, not only a blocked one. Default: so.
-- (3.1) With reduced motion the plunger is held still halfway down, as the mop is held still. Default: so.
+- (3.1) With reduced motion the plunger is held still, pushed down in the bowl, as the mop is held still. Default: so.
+- (3.1) One go with the plunger takes 2 seconds, so there are two in a job: two pumps, a shove, a long pull as it sticks, and it pops out. The loop runs by the picture's time, as at the fire, so it may begin anywhere in it and the job needn't end with a pop. Two who help each other are half a go apart. Default: so.
 - (3.2) One go at the fire has two halves of 1.5 seconds: a log goes in, with a last push, and then a poker stirs the embers. The loop runs by the picture's time like that of every job, so it may begin with either. Neither is fetched from anywhere, and the log goes in through the bars of the door, which stays shut. Default: so.
 - (3.2) Whoever sees to the fire is drawn crouched at one of two places, to the left of the stove's door or to its right, with the tool in the hand nearer to the camera. Who gets which goes by the same rule as at a toilet. Two who help each other take turns: one has the log while the other stirs. Default: so.
 - (3.2) On the way there and back they are drawn walking round the stove, with nothing in hand. Plunging does the same now, where before they slid there bent over the plunger. Default: so.
@@ -926,3 +929,42 @@ The plan is `list5.md`.
 - Buying a larger room isn't built: that needs the sizes in the state and in saves, and the world and its scene built
   again from them. Default: later.
 - SAVE_VERSION 62 and VERSION 79, no upgrade. Default: so.
+
+## Laundry
+
+Asked for on 2026-12-23: the sheets and towels of a bed go to a washer in the supply closet, which takes a couple of
+hours, then to a dryer, and back on the shelves, which start with about two spare sets and show what is on them.
+
+- (1) The washer and the dryer stand where the shelves with the toiletries did, and those are on a shelf on the wall over
+  them. The washer is white and the dryer green, to be told apart. Default: so.
+- (1) SAVE_VERSION 62 and VERSION 79. Default: so.
+- (2) Sheets and towels are apart: each has a shelf, and one can hold both at once. After check-out the used towels hang
+  on the rail in the bathroom, and are replaced there, as the sheets are on the bed. Asked for.
+- (2) The washer runs for 2 hours of the clock (75 seconds) and the dryer for 1. Default: so.
+- (2) A machine takes what one player can hold, the sheets of one bed and some towels, in one press. What is done can be
+  swapped for what one holds. Default: so.
+- (2) A machine doesn't open while it runs. What is for it can be put down on the floor before it. Default: so.
+- (2) A room without clean towels isn't made up. A guest who is given it says that its floor is wrong, as with towels on
+  the floor. Should they say that there are no towels? Default: no.
+- (2) Alone, both rooms that are left on the first day take about 65 minutes of the clock, where a new guest can come
+  after 60. One room is ready long before that. Default: fine.
+- (2) The towels that guests ask for by phone are from the same shelf. They stay in the room, and are among its used ones
+  later. Nobody asks for one while there is none to bring. Default: so.
+- (2) Clean ones can go from the dryer straight to a room, without the shelves. Default: so.
+- (2) SAVE_VERSION 63 and VERSION 81, above main's 62 and 80, so saves from before are refused. Default: so.
+- (3) The shelves show every sheet and towel that is on them, one by one. The pillows and blankets over the sheets are only
+  there to be seen. Default: so.
+- (3) What is in a machine is seen through its door, and goes round while it runs, but not with reduced motion. An amber
+  lamp is on until it is done, and then a green one beside it. It makes no sound. Should it? Default: not yet.
+
+## Cobwebs and broken floorboards
+
+- Holding E for 1.5 seconds sweeps a cobweb away, and one is back 24 to 48 hours of the game later, by chance, but never
+  while a player is in the room. Default: so.
+- A repaired floorboard takes 3 seconds and never breaks again, for free. Those with a new plank from the start need
+  nothing. Default: so.
+- They come after anything else that E does, so they never hide a door or a job. Default: so.
+- A guest gives a star less for cobwebs, and another for broken floorboards, once they have been awake within 4 tiles of
+  some for 4 hours in all. The inn starts full of both, so those who spend a morning up in a room nobody has seen to
+  lose both stars. Default: so. The numbers are `shabby` and `stars` in `config.ts`.
+- Guests don't say anything about it: it is only in the report. Neither job has a sound yet. Default: later.

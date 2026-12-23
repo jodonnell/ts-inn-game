@@ -11,7 +11,7 @@ import {
   taskOf,
   type Task,
 } from "./housework"
-import { carriedBy, putDownTapOf, tapLitter } from "./litter"
+import { allCarriedBy, carriedBy, putDownTapOf, tapLitter } from "./litter"
 import { numberIn, randomBelow } from "./random"
 import type { GameState, Maid } from "./state"
 import type { Place, World } from "./world"
@@ -24,7 +24,7 @@ import type { Place, World } from "./world"
  * She turns over one room after another, by herself: see housework.ts. After each she
  * smokes out front, and now and then before it is done, but never with anything in
  * hand. When it is time to go she finishes the room she is on. With no room to do she
- * mops up mud, and with none of that either she smokes.
+ * mops up mud and sees to the laundry, and with none of that either she smokes.
  *
  * She has random numbers of her own, so that she changes nothing else that is drawn.
  */
@@ -139,12 +139,15 @@ const putDown = (
   world: World,
   state: GameState,
   { place }: Here,
-  id: string,
   config: Config,
 ): GameState => ({
   ...state,
   ...tapLitter(
-    ...([world, state, putDownTapOf(world, state, id)] as const),
+    ...([
+      world,
+      state,
+      putDownTapOf(world, state, allCarriedBy(state, SALLY)),
+    ] as const),
     ...([{ id: SALLY, place }, config] as const),
   ),
 })
@@ -200,7 +203,7 @@ const stepHere = (
   // Not in a doorway, where it would be in the way
   return here.through
     ? walk(world, state, here, spot, config)
-    : putDown(world, state, here, held, config)
+    : putDown(world, state, here, config)
 }
 
 /** The state after a step of Sally's, once everybody else has done theirs. */

@@ -314,8 +314,17 @@ export type Config = Readonly<{
     /** One in so many says something nice of it. */
     oneInPraises: number
   }>
-  /** The linen of a bed as it lies on a floor: see linen.ts. */
-  linen: Readonly<{ size: Readonly<{ width: number; height: number }> }>
+  /** The linen of beds: see linen.ts and laundry.ts. */
+  linen: Readonly<{
+    /** How wide and deep it is as it lies on a floor. */
+    size: Readonly<{ width: number; height: number }>
+    /** How many sheets and towels there are at first besides those in the rooms. */
+    spares: number
+    /** For how many minutes the washer runs, */
+    washes: number
+    /** and the dryer. */
+    dries: number
+  }>
   /** What a party leaves of somebody: see hangovers.ts. */
   hangover: Readonly<{
     /** How far they walk in a step, in place of `guestSpeed`. */
@@ -398,10 +407,23 @@ export type Config = Readonly<{
    */
   fire: Readonly<{ lasts: number; workSteps: number }>
   /**
+   * How many steps one person takes to sweep away a cobweb, and after how many minutes it
+   * can hang there again: see cobwebs.ts.
+   */
+  cobweb: Readonly<{ workSteps: number; comesBack: TimeRange }>
+  /** How many steps one person takes to repair a floorboard. */
+  board: Readonly<{ workSteps: number }>
+  /**
    * From how many tiles a guest minds something lying on the floor, and once it has
    * been so near for how many steps: see minding.ts.
    */
   minds: Readonly<{ tiles: number; steps: number }>
+  /**
+   * After how many steps each time guests look around for cobwebs and broken floorboards,
+   * from how many tiles they mind them, and once they have seen some how many times: see
+   * shabbiness.ts.
+   */
+  shabby: Readonly<{ every: number; tiles: number; looks: number }>
   /**
    * How many steps the door of a guest's room can stand open after the last player has
    * gone from it, before it counts as left open: see leftOpen.ts.
@@ -514,6 +536,10 @@ export type Config = Readonly<{
     ignored: number
     /** Something lay on a floor where they were: see minding.ts. It counts once. */
     sawLitter: number
+    /** They had cobwebs around them for hours: see shabbiness.ts. It counts once. */
+    sawCobwebs: number
+    /** The same for broken floorboards, on top of that. */
+    sawBrokenFloor: number
     /** Players left the door of their room open: see leftOpen.ts. It counts once. */
     doorLeftOpen: number
     /** A leak in their room, once for each time in `leak` that it lasted. */
@@ -866,14 +892,24 @@ export const CONFIG: Config = {
     heard: { allTiles: 10, noneTiles: 120, throughDoor: 0.7 },
   },
   // 20 by 14 px
-  linen: { size: { width: 2400, height: 1800 } },
-  towel: { mostOut: 6, size: { width: 2000, height: 1400 } },
+  // 24 by 18 px. Two hours are 75 seconds.
+  linen: {
+    ...{ size: { width: 2400, height: 1800 }, spares: 2 },
+    ...{ washes: 120, dries: 60 },
+  },
+  towel: { mostOut: 8, size: { width: 2000, height: 1400 } },
   // 4 seconds
   toilet: { workSteps: 80 },
   // A bit less than two minutes of play, and 3 seconds
   fire: { lasts: 180, workSteps: 60 },
+  // 1.5 seconds, as there are many, and a day or two
+  cobweb: { workSteps: 30, comesBack: { from: 24 * 60, to: 48 * 60 } },
+  // 3 seconds, as it is good for ever after
+  board: { workSteps: 60 },
   // 2 seconds
   minds: { tiles: 5, steps: 40 },
+  // 4 minutes of the game, 60 times: 4 hours in all
+  shabby: { every: 50, tiles: 4, looks: 60 },
   // 8 seconds: time to turn round and shut it, also over a slow connection
   leftOpenSteps: 160,
   // 1.4 seconds
@@ -946,6 +982,8 @@ export const CONFIG: Config = {
       heardSinging: -1,
       ignored: -1,
       sawLitter: -1,
+      sawCobwebs: -1,
+      sawBrokenFloor: -1,
       doorLeftOpen: -1,
       leak: -1,
       leakFixedAtOnce: 1,

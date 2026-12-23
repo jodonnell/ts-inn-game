@@ -1,7 +1,6 @@
 import { SALLY } from "./housework"
 import { moneyOf } from "./money"
 import {
-  bedOf,
   beforeUpset,
   isAsleep,
   isAtDesk,
@@ -9,6 +8,7 @@ import {
   isRising as getsUp,
   wayToDesk,
 } from "./beds"
+import { brokenIn } from "./boards"
 import { longestCeremony } from "./ceremony"
 import { dayOf, MINUTES_PER_DAY, minutesAt, playStepAt, stepsIn } from "./clock"
 import { newGuestId } from "./arrivals"
@@ -43,7 +43,10 @@ import type {
   Doing,
   Errand,
   FixtureState,
+  Laundry,
   Linen,
+  Load,
+  Towels,
   GameState,
   Guest,
   KeyHolder,
@@ -60,6 +63,8 @@ import type {
   Tipsy,
   Upset,
   Want,
+  WebState,
+  BoardState,
   Whereabouts,
   Wish,
   Wrong,
@@ -72,7 +77,7 @@ import {
   type Reason,
 } from "./stays"
 import { cupIdsOf, usedCupIdOf } from "./cups"
-import { linenIdOf, strippedIn } from "./linen"
+import { linenIdsOf, strippedIn } from "./linen"
 import { towelIdsOf } from "./towels"
 import { isLate } from "./wishes"
 import {
@@ -119,6 +124,13 @@ const recordOf =
     isRecord(data) &&
     Object.keys(data).every((key) => Object.hasOwn(fields, key)) &&
     Object.entries<Is<unknown>>(fields).every(([key, is]) => is(data[key]))
+
+/** Some of these ids, each with one of what it says. */
+const areOf =
+  <T>(ids: ReadonlySet<string>, is: Is<T>): Is<Readonly<Record<string, T>>> =>
+  (data): data is Readonly<Record<string, T>> =>
+    isRecord(data) &&
+    Object.entries(data).every(([id, each]) => ids.has(id) && is(each))
 
 const listOf =
   <T>(is: Is<T>): Is<readonly T[]> =>
@@ -215,6 +227,8 @@ const isReason = keyOf<Reason>({
     heardSinging: 0,
     ignored: 0,
     sawLitter: 0,
+    sawCobwebs: 0,
+    sawBrokenFloor: 0,
     doorLeftOpen: 0,
     leak: 0,
     leakFixedAtOnce: 0,
@@ -225,7 +239,7 @@ const isReason = keyOf<Reason>({
   },
 })
 
-const isLinenKind = keyOf<Linen["is"]>({ used: 0, clean: 0 })
+const isLinenKind = keyOf<Linen["is"]>({ used: 0, wet: 0, clean: 0 })
 const isWant = keyOf<Want>({ towel: 0, toilet: 0, coffee: 0 })
 
 const isIn = ({ from, to }: TimeRange, number: number) =>
@@ -250,6 +264,8 @@ const isLikely = (guest: Guest) => {
   if (answer && !isAtFrontDesk(guest)) return false
   if (answer === "letDown" && plan !== "wait") return false
   if (guest.seesLitter !== undefined && guest.sawLitter) return false
+  if (guest.nearWebs !== undefined && guest.sawCobwebs) return false
+  if (guest.nearBoards !== undefined && guest.sawBrokenFloor) return false
   if (guest.wants && !isStayingOn(guest)) return false
   if (!isDoorLikely(guest)) return false
   if ((guest.hungover || guest.wantedQuiet) && !isHereToParty(guest))
@@ -572,6 +588,10 @@ export const stateOf = (
     ignored: maybe(isTrue),
     seesLitter: maybe(whole(1, config.minds.steps - 1)),
     sawLitter: maybe(isTrue),
+    nearWebs: maybe(whole(1, config.shabby.looks - 1)),
+    nearBoards: maybe(whole(1, config.shabby.looks - 1)),
+    sawCobwebs: maybe(isTrue),
+    sawBrokenFloor: maybe(isTrue),
     doorLeft: maybe(isDoorLeft),
     doorLeftOpen: maybe(isTrue),
     tellsOfDoor: maybe(isTrue),
@@ -702,20 +722,24 @@ export const stateOf = (
     kind: keyOf({ carried: 0 }),
     by: isId,
   })
-  /** On a floor, in hand, or put away, or in the wash if it is towels. */
+  /** On a floor, in hand, or put away, or used or in the wash if it is towels. */
   const isWhereabouts = (thing: Litter): Is<Whereabouts> => {
     const isLying = isLyingOf(thing)
     const isPutAway = recordOf<Extract<Whereabouts, { kind: "putAway" }>>({
       kind: keyOf({ putAway: 0 }),
     })
-    const isInWash = recordOf<Extract<Whereabouts, { kind: "inWash" }>>({
-      kind: keyOf({ inWash: 0 }),
-    })
+    const isToReplace = (data: unknown) =>
+      recordOf<Extract<Whereabouts, { kind: "used" }>>({
+        kind: keyOf({ used: 0 }),
+      })(data) ||
+      recordOf<Extract<Whereabouts, { kind: "inWash" }>>({
+        kind: keyOf({ inWash: 0 }),
+      })(data)
     return (data): data is Whereabouts =>
       isLying(data) ||
       isCarried(data) ||
       isPutAway(data) ||
-      (thing.kind === "towels" && isInWash(data))
+      (thing.kind === "towels" && isToReplace(data))
   }
   /** Bags, towels, cups or linen of one of these sizes by their ids, which no thing of the inn has. */
   const isLoose = (
@@ -730,7 +754,27 @@ export const stateOf = (
           isId(id) && !litterIds.has(id) && (isLying(id, at) || isCarried(at)),
       )
   }
-  /** The same for linen, which says what it is too. */
+  /** As many sheets or towels as there can be: far fewer, but nobody counts on it. */
+  const isStock = whole(0, MOST_IN_LIST)
+  const isLoad = where(
+    recordOf<Load>({
+      ...{ sheets: whole(0, 1), towels: isStock },
+      until: whole(0, MOST_DAYS * MINUTES_PER_DAY),
+    }),
+    ({ sheets, towels }) => sheets + towels > 0,
+  )
+  /** Only of rooms that have any */
+  const isLent: Is<Laundry["lent"]> = (data): data is Laundry["lent"] =>
+    isRecord(data) &&
+    Object.entries(data).every(
+      ([room, count]) => isGuestRoom(room) && isStock(count) && count > 0,
+    )
+  const isLaundry = recordOf<Laundry>({
+    ...{ sheets: whole(0, linenIdsOf(world, config).length), towels: isStock },
+    lent: isLent,
+    ...{ washer: orNull(isLoad), dryer: orNull(isLoad) },
+  })
+  /** The same for linen, which says what it is too, */
   const isLinen: Is<GameState["linen"]> = (
     data,
   ): data is GameState["linen"] => {
@@ -743,6 +787,31 @@ export const stateOf = (
           all.map(([id, each]) => {
             const { is: _, ...at } = each as Linen
             void _
+            return [id, at]
+          }),
+        ),
+      )
+    )
+  }
+  /** and for towels, which say how many they are. */
+  const areTowels: Is<GameState["towels"]> = (
+    data,
+  ): data is GameState["towels"] => {
+    if (!isRecord(data)) return false
+    const all = Object.entries(data)
+    return (
+      all.every(
+        ([, each]) =>
+          isRecord(each) &&
+          isLinenKind(each.is) &&
+          isStock(each.count) &&
+          each.count > 0,
+      ) &&
+      isLoose(() => config.towel.size)(
+        Object.fromEntries(
+          all.map(([id, each]) => {
+            const { is: _, count: __, ...at } = each as Towels
+            void [_, __]
             return [id, at]
           }),
         ),
@@ -768,6 +837,24 @@ export const stateOf = (
   })
   const isLeak: Is<LeakState> = (data): data is LeakState =>
     data === "notYet" || data === "fixed" || isDripping(data)
+
+  const websOfInn = idsOf(
+    Object.values(world.rooms).flatMap(({ webs = [] }) => webs),
+  )
+  const isSwept = recordOf<Extract<WebState, { work: number }>>({
+    work: whole(1, config.cobweb.workSteps - 1),
+  })
+  const isGone = recordOf<Extract<WebState, { backAt: number }>>({
+    backAt: whole(0, MOST_DAYS * MINUTES_PER_DAY),
+  })
+  const isWeb: Is<WebState> = (data): data is WebState =>
+    isSwept(data) || isGone(data)
+
+  const isBegun = recordOf<Exclude<BoardState, string>>({
+    work: whole(1, config.board.workSteps - 1),
+  })
+  const isBoard: Is<BoardState> = (data): data is BoardState =>
+    data === "mended" || isBegun(data)
 
   const isPerson = recordOf<Exclude<KeyHolder, "rack">>({
     kind: keyOf({ player: 0, guest: 0 }),
@@ -851,13 +938,16 @@ export const stateOf = (
       ),
     ),
     bags: isLoose((id) => bagSizeOf(id, config)),
-    towels: isLoose(() => config.towel.size),
+    towels: areTowels,
     cups: isLoose(() => config.coffee.cupSize),
     linen: isLinen,
+    laundry: isLaundry,
     fire: recordOf<Fire>({
       fed: whole(0, MOST_DAYS * MINUTES_PER_DAY),
       work: whole(0, config.fire.workSteps - 1),
     }),
+    webs: areOf(websOfInn, isWeb),
+    boards: areOf(brokenIn(world), isBoard),
     keys: recordOf(
       Object.fromEntries(
         Object.keys(world.guestRooms).map((room) => [room, isHolder]),
@@ -900,7 +990,20 @@ export const stateOf = (
   if (!isState(data)) return null
 
   const { step, playFrom, players, keys, mud, guests, litter: things } = data
-  const { bags, towels, cups, linen } = data
+  const { bags, towels, cups, linen, laundry } = data
+  const linenIds = linenIdsOf(world, config)
+  /** All that are on no bed. */
+  const sheets =
+    laundry.sheets +
+    Object.keys(linen).length +
+    (laundry.washer?.sheets ?? 0) +
+    (laundry.dryer?.sheets ?? 0)
+  /** All that are neither on a rail nor on the floor of their room. */
+  const allTowels = [
+    ...Object.values(towels).map(({ count }) => count),
+    ...Object.values(laundry.lent),
+    ...[laundry.washer?.towels ?? 0, laundry.dryer?.towels ?? 0],
+  ].reduce((sum, count) => sum + count, laundry.towels)
   const cupIds = [
     ...cupIdsOf(config),
     ...world.seats.map(({ id }) => usedCupIdOf(id)),
@@ -944,9 +1047,10 @@ export const stateOf = (
   ]
   const ids = { player: idsOf(players), guest: idsOf(guests) }
   const talkedTo = players.flatMap(({ talk }) => talk?.guest ?? [])
-  const carriers = [things, bags, towels, cups, linen]
-    .flatMap((all) => Object.values<Whereabouts>(all))
-    .flatMap((at) => (at.kind === "carried" ? [at.by] : []))
+  const carriersOf = (all: Readonly<Record<string, Whereabouts>>) =>
+    Object.values(all).flatMap((at) => (at.kind === "carried" ? [at.by] : []))
+  const carriers = [things, bags, cups].flatMap(carriersOf)
+  const linenCarriers = [linen, towels].flatMap(carriersOf)
   const payers = new Set(payments.map(({ guest }) => guest))
   const content = idsOf(guests.filter(({ wrong }) => wrong === null))
   const isRight =
@@ -1038,29 +1142,27 @@ export const stateOf = (
     ) &&
     new Set(talkedTo).size === talkedTo.length &&
     Object.keys(bags).every((id) => isIdOf(id, bagIds)) &&
-    Object.keys(linen).every((id) =>
-      isIdOf(
-        id,
-        Object.keys(world.guestRooms).map((room) => linenIdOf(room, 0)),
-      ),
-    ) &&
-    // Towels only come out of the wash as their room's bed is made.
-    Object.entries(world.rooms).every(
-      ([room, { litter }]) =>
-        litter.every(({ id }) => data.litter[id].kind !== "inWash") ||
-        data.fixtures[bedOf(world, room)?.id ?? ""]?.linen !== undefined,
-    ) &&
+    Object.keys(linen).every((id) => linenIds.includes(id)) &&
+    // A machine is done after as long as it runs.
+    (laundry.washer?.until ?? 0) <= now + config.linen.washes &&
+    (laundry.dryer?.until ?? 0) <= now + config.linen.dries &&
     // There is linen for every stripped bed, or it could never be made.
     Object.keys(world.rooms).flatMap((room) => strippedIn(world, data, room))
-      .length <= Object.keys(linen).length &&
+      .length <= sheets &&
     Object.keys(towels).every((id) => towelIdsOf(config).includes(id)) &&
     Object.keys(cups).every((id) => cupIds.includes(id)) &&
-    // Each carries one thing at a time.
-    carriers.every(
+    // Nor are there fewer towels than rails without any.
+    Object.values(data.litter).filter(({ kind }) => kind === "inWash").length <=
+      allTowels &&
+    // Each carries one thing at a time, or sheets and towels.
+    [...carriers, ...linenCarriers].every(
       (id) =>
         ids.player.has(id) || (id === SALLY && data.maid.here !== undefined),
     ) &&
-    new Set(carriers).size === carriers.length &&
+    [
+      [...carriers, ...carriersOf(linen)],
+      [...carriers, ...carriersOf(towels)],
+    ].every((each) => new Set(each).size === each.length) &&
     // They say what was wrong, so something must have been.
     players.every(
       ({ talk }) =>

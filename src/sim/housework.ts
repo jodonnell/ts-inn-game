@@ -2,14 +2,31 @@ import { bedOf, offOf } from "./beds"
 import type { Config } from "./config"
 import { tapCup } from "./cups"
 import { isFullyClean } from "./faults"
-import { strippedIn, tapLinen, toStripIn, withBedsMade } from "./linen"
 import {
-  carriedBy,
+  isRunning,
+  placesForLaundry,
+  stockIn,
+  tapLaundry,
+  type LaundryTap,
+  type Machine,
+} from "./laundry"
+import {
+  linenOf,
+  strippedIn,
+  stripBed,
+  toStripIn,
+  withBedsMade,
+  type StripTap,
+} from "./linen"
+import {
+  allCarriedBy,
   dumpBag,
+  hasOnlyLaundry,
   isRubbish,
   kindOf,
   litterIn,
   placesFor,
+  putDownTapOf,
   putInCan,
   tapLitter,
   takeOut,
@@ -19,8 +36,16 @@ import {
 } from "./litter"
 import { isToMakeUp } from "./makingUp"
 import { isInReach } from "./reach"
-import type { GameState } from "./state"
-import { tapTowel } from "./towels"
+import type { GameState, Linen } from "./state"
+import {
+  isRailBare,
+  tapTowel,
+  towelsOfPlayer,
+  usedOnRailIn,
+  type HangTap,
+  type ShelfTap,
+  type TakeUsedTap,
+} from "./towels"
 import {
   findRoom,
   middleOf,
@@ -85,19 +110,16 @@ const tapped = (
       return { ...state, ...putInCan(state, tap, SALLY, config) }
     case "dump":
       return { ...state, bags: dumpBag(state.bags, tap, SALLY) }
-    case "swapLinen":
-      return tapLinen(state, tap, SALLY, lastStep(state))
     case "binFull":
     case "canFull":
-    case "needsLinen":
       return state
   }
 }
 
 /** Nothing comes of these: the place is for what she has, but not now. */
-const IDLE: readonly PlaceTap["kind"][] = ["binFull", "canFull", "needsLinen"]
+const IDLE: readonly PlaceTap["kind"][] = ["binFull", "canFull"]
 
-/** The task of taking this to where it goes, as seen from her room, if anywhere. */
+/** The task of taking this, which is no laundry, to where it goes, as seen from her room, if anywhere. */
 const taskFor = (
   world: World,
   state: GameState,
@@ -109,23 +131,6 @@ const taskFor = (
   const rooms = Object.keys(world.rooms)
   const kind = kindOf(world, state, id)
   const isMine = (room: string) => suiteOf(world, room) === own
-  if (kind === "cleanLinen") {
-    const bed = own && strippedIn(world, state, own)[0]
-    return bed ? bedTask(world, own, config) : undefined
-  }
-  if (kind === "towel")
-    return rooms.flatMap((room) =>
-      world.rooms[room].furniture
-        .filter((piece) => piece.kind === "linens")
-        .map((at): Task => ({
-          ...{ kind: "seeTo", id, at, room, steps },
-          done: (now) =>
-            tapTowel(
-              ...([world, now, { kind: "returnTowel" }] as const),
-              ...([SALLY, now.step, config] as const),
-            ),
-        })),
-    )[0]
   if (kind === "cup" || kind === "emptyCup") {
     const machine = world.coffee?.machine
     return rooms.flatMap((room) =>
@@ -188,20 +193,206 @@ const pickUpTask = (
   }),
 })
 
-/** Linen for a stripped bed that lies somewhere she can go, clean or not. */
-const linenTask = (
+/** What she does about sheets and towels with a tap at a place. */
+type WashTap = LaundryTap | ShelfTap | StripTap | TakeUsedTap | HangTap
+
+/** The task of such a tap. */
+const washTask = (
+  world: World,
+  tap: WashTap,
+  at: Rect,
+  room: string,
+  config: Config,
+): Task => ({
+  ...{ kind: "seeTo", id: tap.kind, at, room, steps: config.maid.tapSteps },
+  done: (now) => {
+    switch (tap.kind) {
+      case "stripBed":
+        return stripBed(world, now, tap, SALLY, config)
+      case "takeTowel":
+      case "returnTowel":
+      case "takeUsedTowels":
+      case "hangTowels":
+        return tapTowel(world, now, tap, SALLY, lastStep(now), config)
+      default: {
+        // A machine runs from the step after this one.
+        const before = { ...now, step: lastStep(now) }
+        const after = tapLaundry(world, before, tap, SALLY, config)
+        return { ...after, step: now.step }
+      }
+    }
+  },
+})
+
+/** The rooms where she sees to laundry: those of her own room, and those of no guest's. */
+const roomsFor = (world: World, own: string | undefined): readonly string[] =>
+  Object.keys(world.rooms).filter((room) =>
+    [own, undefined].includes(suiteOf(world, room)),
+  )
+
+/** The first of these taps that she can do there now, by what she has in hand. */
+const washTaskOf = (
+  world: World,
+  state: GameState,
+  own: string | undefined,
+  kinds: readonly WashTap["kind"][],
+  config: Config,
+): Task | undefined => {
+  const all = roomsFor(world, own).flatMap((room) =>
+    [
+      ...placesForLaundry(world, state, SALLY, room, config),
+      ...stockIn(world, state, SALLY, room, config),
+    ].map(({ tap, ...at }) => ({ tap, at, room })),
+  )
+  for (const kind of kinds) {
+    const found = all.find(({ tap }) => tap.kind === kind)
+    if (found) {
+      const tap = found.tap as WashTap
+      return washTask(world, tap, found.at, found.room, config)
+    }
+  }
+  return undefined
+}
+
+/** The used towels on the rail of a room's bathroom, to take off. */
+const railTask = (
   world: World,
   state: GameState,
   own: string,
   config: Config,
+): Task | undefined => {
+  const { bathroom } = world.guestRooms[own]
+  if (bathroom === undefined) return undefined
+  const [used] = usedOnRailIn(world, state, bathroom)
+  if (!used) return undefined
+  const { tap, ...at } = used
+  return washTask(world, tap, at, bathroom, config)
+}
+
+/** Whether a room is without sheets on its bed, and without towels on its rail. */
+const lackingIn = (world: World, state: GameState, own: string | undefined) => {
+  const bathroom = own && world.guestRooms[own].bathroom
+  return {
+    sheets: own !== undefined && strippedIn(world, state, own).length > 0,
+    towels: !!bathroom && isRailBare(world, state, bathroom),
+  }
+}
+
+/** The machine that sheets and towels like this go in next. */
+const machineFor = (is: Linen["is"]): Machine =>
+  is === "used" ? "washer" : "dryer"
+
+/** The task of leaving all she has in hand by a machine, as that runs. */
+const leaveTask = (
+  world: World,
+  machine: Machine,
+  config: Config,
 ): Task | undefined =>
-  Object.keys(world.rooms)
-    .filter((room) => [own, undefined].includes(suiteOf(world, room)))
-    .flatMap((room) =>
-      litterIn(world, state, room, config)
-        .filter(({ kind }) => kind === "usedLinen" || kind === "cleanLinen")
-        .map((lying) => pickUpTask(world, lying, room, config)),
-    )[0]
+  roomsFor(world, undefined).flatMap((room) =>
+    world.rooms[room].furniture
+      .filter(({ kind }) => kind === machine)
+      .map((at): Task => ({
+        ...{ kind: "seeTo", id: `by-${machine}`, at, room },
+        steps: config.maid.tapSteps,
+        done: (now, place) => {
+          const tap = putDownTapOf(world, now, allCarriedBy(now, SALLY))
+          const her = { id: SALLY, place }
+          return { ...now, ...tapLitter(world, now, tap, her, config) }
+        },
+      })),
+  )[0]
+
+/**
+ * What she does with sheets or towels in hand. What isn't clean goes in its machine,
+ * with the towels of her room if she has only used sheets. What is clean goes where her
+ * room lacks it, once she has both that it lacks, or on the shelves.
+ */
+const laundryInHand = (
+  world: World,
+  state: GameState,
+  own: string | undefined,
+  config: Config,
+): Task | undefined => {
+  const sheets = linenOf(state, SALLY)?.[1]
+  const towels = towelsOfPlayer(state, SALLY)?.[1]
+  const first = (...kinds: readonly WashTap["kind"][]) =>
+    washTaskOf(world, state, own, kinds, config)
+  const dirty = [sheets, towels].find((held) => held && held.is !== "clean")
+  if (dirty) {
+    const more =
+      own !== undefined && !towels && dirty.is === "used"
+        ? railTask(world, state, own, config)
+        : undefined
+    return (
+      more ??
+      first("washLinen", "swapWash", "dryLinen", "swapDry") ??
+      leaveTask(world, machineFor(dirty.is), config)
+    )
+  }
+  const lacks = lackingIn(world, state, own)
+  const other =
+    lacks.sheets && !sheets
+      ? first("takeLinen")
+      : lacks.towels && !towels
+        ? first("takeTowel")
+        : undefined
+  if (other) return other
+  if (own !== undefined && sheets && lacks.sheets)
+    return bedTask(world, own, config)
+  return (
+    (towels && lacks.towels ? first("hangTowels") : undefined) ??
+    (sheets ? first("shelveLinen") : first("returnTowel"))
+  )
+}
+
+/**
+ * How she gets at sheets and towels with empty hands: those that her room lacks, or with
+ * no room to do, all that is on its way through the machines.
+ */
+const laundryTask = (
+  world: World,
+  state: GameState,
+  own: string | undefined,
+  config: Config,
+): Task | undefined => {
+  const lacks = lackingIn(world, state, own)
+  const isIdle = own === undefined
+  if (!isIdle && !lacks.sheets && !lacks.towels) return undefined
+  const lying = roomsFor(world, own).flatMap((room) =>
+    litterIn(world, state, room, config).flatMap((thing) => {
+      const { id } = thing
+      const isSheets = Object.hasOwn(state.linen, id)
+      const all = isSheets ? state.linen : state.towels
+      if (!Object.hasOwn(all, id)) return []
+      const isWanted = isIdle || (isSheets ? lacks.sheets : lacks.towels)
+      return isWanted ? [{ thing, room, is: all[id].is }] : []
+    }),
+  )
+  const isUseful = (machine: Machine) => {
+    const load = state.laundry[machine]
+    return (
+      load !== null &&
+      (isIdle ||
+        (lacks.sheets && load.sheets > 0) ||
+        (lacks.towels && load.towels > 0))
+    )
+  }
+  const first = (kind: WashTap["kind"]) =>
+    washTaskOf(world, state, own, [kind], config)
+  const pickUp = (isSo: (is: Linen["is"]) => boolean) => {
+    const found = lying.find(({ is }) => isSo(is))
+    return found && pickUpTask(world, found.thing, found.room, config)
+  }
+  const isFree = (machine: Machine) => !isRunning(state, machine, config)
+  return (
+    (isIdle ? undefined : pickUp((is) => is === "clean")) ??
+    (lacks.sheets ? first("takeLinen") : undefined) ??
+    (lacks.towels ? first("takeTowel") : undefined) ??
+    (isUseful("dryer") ? first("takeDry") : undefined) ??
+    (isUseful("washer") && isFree("dryer") ? first("takeWash") : undefined) ??
+    pickUp((is) => is !== "clean" && isFree(machineFor(is)))
+  )
+}
 
 /** What there is to do for her in a guest room next, with empty hands. */
 const nextIn = (
@@ -213,19 +404,19 @@ const nextIn = (
   const [used] = toStripIn(world, state, own)
   if (used) {
     const { tap, ...at } = used
-    return {
-      ...{ kind: "seeTo", id: tap.bed, at, room: own },
-      steps: config.maid.tapSteps,
-      done: (now) => tapLinen(now, tap, SALLY, lastStep(now)),
-    }
+    return washTask(world, tap, at, own, config)
   }
   const bed = bedOf(world, own)
-  if (bed && !state.fixtures[bed.id].done) {
-    if (state.fixtures[bed.id].linen === undefined)
-      return bedTask(world, own, config)
-    const linen = linenTask(world, state, own, config)
-    if (linen) return linen
-  }
+  if (
+    bed &&
+    !state.fixtures[bed.id].done &&
+    state.fixtures[bed.id].linen === undefined
+  )
+    return bedTask(world, own, config)
+  const laundry =
+    railTask(world, state, own, config) ??
+    laundryTask(world, state, own, config)
+  if (laundry) return laundry
   const { bin } = world.rooms[own]
   const { bathroom } = world.guestRooms[own]
   const lying = [own, ...(bathroom ? [bathroom] : [])].flatMap((room) =>
@@ -250,8 +441,12 @@ const nextIn = (
   const isBinFull = state.bins[own] >= config.binHolds
   if (emptyBin && isBinFull && lying.some(({ thing }) => isRubbish(thing.kind)))
     return emptyBin
+  const isLaundry = ({ id }: Lying) =>
+    Object.hasOwn(state.linen, id) || Object.hasOwn(state.towels, id)
   const next = lying.find(
-    ({ thing }) => taskFor(world, state, thing.id, own, config) !== undefined,
+    ({ thing }) =>
+      isLaundry(thing) ||
+      taskFor(world, state, thing.id, own, config) !== undefined,
   )
   return next ? pickUpTask(world, next.thing, next.room, config) : emptyBin
 }
@@ -288,28 +483,30 @@ export const nextRoom = (
       isToMakeUp(world, state, room) && canGoOnIn(world, state, room, config),
   )
 
-/** What she does next: with what she has in hand, or else in her room, or else to mud. */
+/** What she does next: with what is in hand, or else in her room, or else to mud or laundry. */
 export const taskOf = (
   world: World,
   state: GameState,
   own: string | undefined,
   config: Config,
 ): Task | undefined => {
-  const held = carriedBy(state, SALLY)
-  if (held !== undefined) return taskFor(world, state, held, own, config)
+  const [held] = allCarriedBy(state, SALLY)
+  if (held !== undefined)
+    return hasOnlyLaundry(state, SALLY)
+      ? laundryInHand(world, state, own, config)
+      : taskFor(world, state, held, own, config)
   if (own !== undefined) return nextIn(world, state, own, config)
   const [mud] = state.mud
-  return (
-    mud && {
-      ...{ kind: "mop", id: mud.id, at: mud },
-      room: roomAt(world, middleOf(mud)),
-      steps: config.mudWorkSteps * config.maid.slowness,
-      done: (now) => ({
-        ...now,
-        mud: now.mud.filter(({ id }) => id !== mud.id),
-      }),
-    }
-  )
+  if (!mud) return laundryTask(world, state, undefined, config)
+  return {
+    ...{ kind: "mop", id: mud.id, at: mud },
+    room: roomAt(world, middleOf(mud)),
+    steps: config.mudWorkSteps * config.maid.slowness,
+    done: (now) => ({
+      ...now,
+      mud: now.mud.filter(({ id }) => id !== mud.id),
+    }),
+  }
 }
 
 /** Whether she can do a task from here. */
