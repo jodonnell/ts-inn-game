@@ -1,0 +1,77 @@
+import { expect, it } from "vitest"
+import { drift, fullnessOf, notesIn, SCORE, speedAt } from "@/src/ui/score"
+
+const partOf = (name: string) => SCORE.parts.find((part) => part.name === name)!
+/** From calm to as frantic as it gets. */
+const LEVELS = Array.from({ length: 21 }, (_, i) => i / 20)
+const SECOND = 1
+
+it("has only sounds that there are", () => {
+  for (const { notes } of SCORE.parts) {
+    expect(notes.length).toBeGreaterThan(0)
+    for (const [step, sound, loudness] of notes) {
+      expect(SCORE.sounds[sound]).toBeDefined()
+      expect(step).toBeGreaterThanOrEqual(0)
+      expect(step).toBeLessThan(SCORE.steps)
+      expect(loudness).toBeGreaterThan(0)
+    }
+  }
+})
+
+it("gives every note once each time round, however it is cut up", () => {
+  const { notes } = partOf("strings")
+  const count = 0.75
+  const found = Array.from({ length: (2 * SCORE.steps) / count }, (_, i) =>
+    notesIn(notes, i * count, count).map(({ note }) => note),
+  ).flat()
+  expect(found).toHaveLength(2 * notes.length)
+  expect(new Set(found).size).toBe(notes.length)
+})
+
+it("tells how many steps later each note comes", () => {
+  const { notes } = partOf("strings")
+  const [first, later] = [notes[0], notes.find(([step]) => step > 3)!]
+  const found = notesIn(notes, SCORE.steps - 2, later[0] + 3)
+  const afterOf = (which: typeof first) =>
+    found.find(({ note }) => note === which)!.after
+  expect(afterOf(first)).toBeCloseTo(2 + first[0])
+  expect(afterOf(later)).toBeCloseTo(2 + later[0])
+})
+
+it("has only the strings when all is calm, and everything at its most frantic", () => {
+  const heardAt = (frenzy: number) =>
+    SCORE.parts.filter((part) => fullnessOf(part, frenzy) > 0)
+  expect(heardAt(0).map(({ name }) => name)).toEqual(["strings"])
+  for (const part of SCORE.parts) expect(fullnessOf(part, 1)).toBe(1)
+})
+
+it("brings in one part after another, and takes none away", () => {
+  for (const part of SCORE.parts) {
+    const fullness = LEVELS.map((frenzy) => fullnessOf(part, frenzy))
+    expect(fullness).toEqual(fullness.toSorted((one, other) => one - other))
+  }
+  const counts = LEVELS.map(
+    (frenzy) =>
+      SCORE.parts.filter((part) => fullnessOf(part, frenzy) > 0).length,
+  )
+  // Never more than a few at once
+  counts.slice(1).forEach((count, i) => {
+    expect(count - counts[i]).toBeLessThanOrEqual(3)
+  })
+})
+
+it("gets faster all the way", () => {
+  const speeds = LEVELS.map(speedAt)
+  speeds.slice(1).forEach((speed, i) => {
+    expect(speed).toBeGreaterThan(speeds[i])
+  })
+})
+
+it("jumps up quickly, and calms down slowly, without going past", () => {
+  const up = drift(0.1, 0.35, SECOND) - 0.1
+  const down = 0.35 - drift(0.35, 0.1, SECOND)
+  expect(down).toBeGreaterThan(0)
+  expect(up).toBeGreaterThan(2 * down)
+  expect(drift(0.1, 0.35, 60 * SECOND)).toBe(0.35)
+  expect(drift(0.35, 0.1, 60 * SECOND)).toBe(0.1)
+})

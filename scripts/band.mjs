@@ -38,9 +38,10 @@ export const chordAt = (ch, s) => ch.filter((c) => c[0] <= s).at(-1)
 
 /**
  * `swing` is how late every second step is, as a share of a step, and `sway` how
- * many seconds late any step is, which must come round with the loop.
+ * many seconds late any step is, which must come round with the loop. With
+ * `onNote`, each note is told to it instead of being played.
  */
-export function createBand({ bpm, bars, swing = 0, sway = () => 0 }) {
+export function createBand({ bpm, bars, swing = 0, sway = () => 0, onNote }) {
   const S16 = 60 / bpm / 4
   const N = Math.round(bars * 16 * S16 * SR)
   let seed = 7
@@ -53,6 +54,7 @@ export function createBand({ bpm, bars, swing = 0, sway = () => 0 }) {
   const at = (s) => (s + (Math.floor(s) % 2 ? swing : 0)) * S16 + sway(s)
   // Tails wrap round to the start, so that the loop has no seam.
   function put(step, secs, gain, pan, send, f) {
+    if (onNote) return onNote({ step, secs, gain, pan, send, f })
     const from = Math.round(at(step) * SR),
       n = Math.round(secs * SR)
     const l = Math.cos(((pan + 1) * Math.PI) / 4),
@@ -283,6 +285,25 @@ export function createBand({ bpm, bars, swing = 0, sway = () => 0 }) {
     drums,
     stem,
   }
+}
+
+/** Writes samples from -1 to 1 to a file with one channel. */
+export function writeMono(file, x, rate) {
+  const p = Buffer.alloc(44 + x.length * 2)
+  p.write("RIFF", 0)
+  p.writeUInt32LE(36 + x.length * 2, 4)
+  p.write("WAVEfmt ", 8)
+  p.writeUInt32LE(16, 16)
+  p.writeUInt16LE(1, 20)
+  p.writeUInt16LE(1, 22)
+  p.writeUInt32LE(rate, 24)
+  p.writeUInt32LE(rate * 2, 28)
+  p.writeUInt16LE(2, 32)
+  p.writeUInt16LE(16, 34)
+  p.write("data", 36)
+  p.writeUInt32LE(x.length * 2, 40)
+  x.forEach((v, i) => p.writeInt16LE(Math.round(v * 32000), 44 + i * 2))
+  writeFileSync(file, p)
 }
 
 /** Writes left and right to a file, `gain` times as loud. */
