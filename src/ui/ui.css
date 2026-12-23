@@ -544,7 +544,7 @@
 }
 
 /* Over the black at the end of the first day, on one line where that fits */
-.title {
+.ending-title {
   position: absolute;
   inset: 0;
   display: flex;

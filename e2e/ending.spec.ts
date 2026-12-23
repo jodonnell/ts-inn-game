@@ -28,7 +28,7 @@ const writeDown = (page: Page) =>
   page.addInitScript(() => {
     const seen: string[] = (window.seen = [])
     new MutationObserver(() => {
-      for (const each of document.querySelectorAll(".sayings, .title")) {
+      for (const each of document.querySelectorAll(".sayings, .ending-title")) {
         const text = (each as HTMLElement).innerText.replace(/\s+/g, " ").trim()
         if (text && text !== seen.at(-1)) seen.push(text)
       }
@@ -50,7 +50,7 @@ test("the first day ends with somebody at the desk, the title, and then its repo
   )
   const report = page.getByRole("dialog", { name: "End of the day" })
   await expect(report).toContainText("Taken in today", { timeout: 60_000 })
-  await expect(page.locator(".title")).toHaveCount(0)
+  await expect(page.locator(".ending-title")).toHaveCount(0)
 
   const seen = (await page.evaluate(() => window.seen ?? [])).join("\n")
   const inOrder = [

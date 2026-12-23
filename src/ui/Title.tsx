@@ -10,7 +10,7 @@ export const Title = ({
   /** How many of its words have come. */
   come: number
 }>) => (
-  <p className="title" aria-live="assertive">
+  <p className="ending-title" aria-live="assertive">
     {TITLE.map(({ word }, i) => (
       <span key={word} style={{ visibility: i < come ? "visible" : "hidden" }}>
         {word}

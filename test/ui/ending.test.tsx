@@ -40,7 +40,7 @@ const mount = async (state: GameState, locale: Locale = "en") => {
 const menuButton = () => screen.queryByRole("button", { name: "Menu" })
 /** The words of the title that are seen now, in order. */
 const title = () =>
-  [...document.querySelectorAll<HTMLElement>(".title span")]
+  [...document.querySelectorAll<HTMLElement>(".ending-title span")]
     .filter(({ style }) => style.visibility !== "hidden")
     .map(({ textContent }) => textContent)
 
