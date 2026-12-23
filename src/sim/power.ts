@@ -17,6 +17,10 @@ const isOut = (power: Power | null): power is Extract<Power, { out: number }> =>
 export const isPowerOut = ({ power }: Pick<GameState, "power">): boolean =>
   isOut(power)
 
+/** The step since whose state the power is out, or nothing if it is on. */
+export const cutSince = (power: Power | null): number | undefined =>
+  isOut(power) ? power.out : undefined
+
 /** How many steps of work the fuse box has had, while the power is out. */
 export const workOnFuses = ({ power }: Pick<GameState, "power">): number =>
   isOut(power) ? power.work : 0

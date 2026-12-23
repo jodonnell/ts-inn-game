@@ -1,5 +1,6 @@
 import type { Config } from "./config"
 import { workAfter } from "./jobs"
+import { goesOn } from "./laundry"
 import { FUSES, isPowerOut, workOnFuses } from "./power"
 import type { GameState } from "./state"
 
@@ -8,16 +9,22 @@ import type { GameState } from "./state"
  * box.
  */
 
-/** The power at the end of a step, given the ids of the jobs worked on. */
+type Electric = Pick<GameState, "step" | "playFrom" | "power" | "laundry">
+
+/**
+ * The power at the end of a step, given the ids of the jobs worked on, and what runs on
+ * it.
+ */
 export const stepPower = (
-  after: Pick<GameState, "step" | "power">,
+  after: Electric,
   worked: readonly string[],
   config: Config,
-): GameState["power"] => {
-  const { step, power } = after
-  if (!isPowerOut(after)) return power
+): Pick<GameState, "power" | "laundry"> => {
+  const { step, power, laundry } = after
+  if (!isPowerOut(after)) return { power, laundry }
   const before = workOnFuses(after)
   const work = workAfter(worked, FUSES, before)
-  if (work >= config.power.workSteps) return { back: step }
-  return work === before ? power : { ...power!, work }
+  if (work >= config.power.workSteps)
+    return { power: { back: step }, laundry: goesOn(after, config) }
+  return { power: work === before ? power : { ...power!, work }, laundry }
 }

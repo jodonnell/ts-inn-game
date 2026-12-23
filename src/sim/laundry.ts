@@ -1,7 +1,8 @@
 import { minutesAt, playStepAt } from "./clock"
 import type { Config } from "./config"
 import { linenOf, nextLinenId, strippedIn, type NeedsTap } from "./linen"
-import type { GameState, Linen, Load, Towels } from "./state"
+import { cutSince } from "./power"
+import type { GameState, Laundry, Linen, Load, Towels } from "./state"
 import {
   hangingIn,
   nextTowelId,
@@ -71,21 +72,44 @@ export type LaundryTap = MachineTap | SheetsTap | NoShelfTap
 
 type Stocked = Pick<
   GameState,
-  "step" | "playFrom" | "linen" | "towels" | "laundry"
+  "step" | "playFrom" | "power" | "linen" | "towels" | "laundry"
 >
 type Around = Stocked & Pick<GameState, "fixtures" | "litter">
 
-const nowIn = (state: Pick<GameState, "step" | "playFrom">, config: Config) =>
-  minutesAt(playStepAt(state), config)
+/** What time it is for the machines, which stands still for them while the power is out. */
+const nowIn = (
+  { step, playFrom, power }: Pick<GameState, "step" | "playFrom" | "power">,
+  config: Config,
+) => minutesAt(playStepAt({ step: cutSince(power) ?? step, playFrom }), config)
 
 /** Whether a machine has something in it that isn't done yet. */
 export const isRunning = (
-  state: Pick<GameState, "step" | "playFrom" | "laundry">,
+  state: Pick<GameState, "step" | "playFrom" | "power" | "laundry">,
   machine: Machine,
   config: Config,
 ): boolean => {
   const load = state.laundry[machine]
   return load !== null && nowIn(state, config) < load.until
+}
+
+/**
+ * The laundry as the power comes back: what wasn't done yet as it went out still takes as
+ * long as it had to go then.
+ */
+export const goesOn = (
+  state: Pick<GameState, "step" | "playFrom" | "power" | "laundry">,
+  config: Config,
+): Laundry => {
+  const { laundry, step, playFrom } = state
+  const stood =
+    minutesAt(playStepAt({ step, playFrom }), config) - nowIn(state, config)
+  const later = (machine: Machine): Load | null => {
+    const load = laundry[machine]
+    return load && isRunning(state, machine, config)
+      ? { ...load, until: load.until + Math.floor(stood) }
+      : load
+  }
+  return { ...laundry, washer: later("washer"), dryer: later("dryer") }
 }
 
 const piecesIn = ({ rooms }: World, room: string, wanted: Furniture["kind"]) =>

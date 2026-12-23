@@ -285,7 +285,8 @@ const settle = (
         case "takeLinen":
         case "notClean":
         case "noneClean": {
-          const now = { ...current, step, playFrom: state.playFrom }
+          const { playFrom, power } = state
+          const now = { ...current, step, playFrom, power }
           const after = tapLaundry(world, now, did, player.id, config)
           const { linen, towels, laundry } = after
           return { ...current, linen, towels, laundry }
@@ -483,8 +484,8 @@ const stepPlay = (
   const about = turnRestless(state.guests, rested, config)
   const swept = stepWebs(world, rested, worked, minutes, config)
   const boards = stepBoards(world, rested, worked, config)
-  const power = stepPower(rested, worked, config)
-  const seen = { ...rested, ...swept, boards, power, guests: about }
+  const powered = stepPower(rested, worked, config)
+  const seen = { ...rested, ...swept, boards, ...powered, guests: about }
   const shown = { ...seen, guests: stepShabbiness(world, seen, config) }
   return wakeUp(stepMaid(world, shown, config), config)
 }
