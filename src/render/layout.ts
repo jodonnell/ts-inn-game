@@ -1,74 +1,7 @@
 /*
- * Where each piece goes of what floors and walls are made of: boards
- * and panels. Only numbers, all in tiles, and the same every time.
+ * Where each piece goes of what walls are made of. Only numbers, all in tiles, and the
+ * same every time.
  */
-
-/** Random numbers from 0 to 1 that are the same every time. */
-export const randomFrom = (seed: number) => {
-  let state = seed
-  return () => {
-    state = (Math.imul(state, 1664525) + 1013904223) >>> 0
-    return state / 0x100000000
-  }
-}
-
-/** `look` is from 0 to 1, for its colour and grain. */
-type Board = Readonly<{ from: number; to: number; look: number }>
-
-/** How far an end is from any in the row beside it, in tiles. */
-const APART = 0.2
-
-/**
- * Rows of boards that can be repeated: the first board of each row starts where
- * the last one ends, `length` further on.
- */
-export const layBoards = ({
-  rows,
-  length,
-  shortest,
-  longest,
-}: Readonly<{
-  rows: number
-  length: number
-  shortest: number
-  longest: number
-}>): Board[][] => {
-  const random = randomFrom(11)
-  const isClear = (ends: readonly number[], others: readonly number[]) =>
-    ends.every((end) =>
-      others.every((other) => {
-        const apart = Math.abs(end - other) % length
-        return Math.min(apart, length - apart) > APART
-      }),
-    )
-  const layRow = (): number[] => {
-    const start = random() * longest
-    const ends = [start]
-    for (;;) {
-      const left = start + length - ends[ends.length - 1]
-      if (left <= longest) return left >= shortest ? ends : layRow()
-      ends.push(
-        ends[ends.length - 1] + shortest + random() * (longest - shortest),
-      )
-    }
-  }
-  const laid: number[][] = []
-  while (laid.length < rows) {
-    const row = layRow()
-    const beside = [laid.at(-1), laid.length === rows - 1 ? laid[0] : undefined]
-    if (beside.every((ends) => !ends || isClear(row, ends))) laid.push(row)
-  }
-  return laid.map((row) =>
-    row.map((from, index) => ({
-      from,
-      to: row[index + 1] ?? row[0] + length,
-      look: random(),
-    })),
-  )
-}
-
-/** The remainder, above zero for numbers below it too. */
-export const wrap = (value: number, by: number) => ((value % by) + by) % by
 
 /** From one place to another along a wall. */
 export type Span = Readonly<{ from: number; to: number }>

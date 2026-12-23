@@ -1,16 +1,16 @@
+import { randomFrom } from "@/src/sim/random"
 import { BufferAttribute, BufferGeometry, Vector3 } from "three"
 import type { Config } from "@/src/sim/config"
+import type { Web } from "@/src/sim/disrepair"
 import type { RoomMap } from "@/src/sim/world"
 import { createCamera } from "./camera"
-import { randomFrom } from "./layout"
 import { MOULDING } from "./panelling"
 import { ball, join, paint, type Corner3 } from "./shapes"
-import { WALL_THICKNESS } from "./view"
-import { RAIL, wallFaces, type WallFace } from "./walls"
+import { doorPlaces } from "./walls"
 
 /*
- * Cobwebs in the corners of a room that nobody has dusted, only to be looked at. They
- * hang high up on the tall walls, far from all that is picked up or mopped.
+ * The cobwebs of a room, where the rules have them: see src/sim/disrepair.ts. They hang
+ * high up on the tall walls, far from all that is picked up or mopped.
  */
 
 const TO_CAMERA = createCamera().position.normalize()
@@ -128,136 +128,69 @@ const spider = (from: Vector3, down: number) => {
   ]
 }
 
-type Web = Readonly<{
-  shape: BufferGeometry
-  /** The wall it hangs on. */
-  at: Pick<WallFace, "facing" | "wall"> & Readonly<{ along: number }>
-}>
-
 /** How far threads go, at most and at least, and how far off the wall they are. */
 const REACH = { most: 0.95, least: 0.35 }
 const OFF = 0.02
-/** Along a wall there is one for about so many tiles, and each goes this far. */
-const ALONG = { each: 5, reach: 0.5 }
+/** How far one goes to both sides that hangs along a wall. */
+const ALONG = 0.5
+/** How far one goes out from a corner, across from wall to wall. */
+const ACROSS = 0.85
 
-/** The webs of a room: at both ends of its tall walls, and across its back corner. */
-export const cobwebsIn = (room: RoomMap, config: Config): Web[] => {
-  const tall = wallFaces(room, config).filter(
-    ({ height }) => height > RAIL.bottom + RAIL.height,
-  )
-  const goesOn = (face: WallFace, end: number) =>
-    tall.some(
-      (other) =>
-        other !== face &&
-        other.facing === face.facing &&
-        Math.abs(other.wall - face.wall) < 0.01 &&
-        Math.min(Math.abs(other.from - end), Math.abs(other.to - end)) < 0.1,
-    )
-  /** The wall that a face meets at its start, at the back of the room, if any. */
-  const besideOf = (face: WallFace) =>
-    tall.find(
-      (other) =>
-        other.facing !== face.facing &&
-        Math.abs(other.wall - face.from) < 2 * WALL_THICKNESS &&
-        Math.abs(other.from - face.wall) < 2 * WALL_THICKNESS,
-    )
-  const place = ({ facing, wall }: WallFace, along: number) =>
-    facing === "south"
+/** A cobweb of a room as it hangs there. The one in the corner has a spider. */
+export const webShape = (
+  room: RoomMap,
+  { kind, on }: Pick<Web, "kind" | "on">,
+  config: Config,
+): BufferGeometry => {
+  const [x, z] = [on.x / config.unitsPerTile, on.y / config.unitsPerTile]
+  const random = randomFrom(Math.round(x * 7 + z * 13) + 5)
+  random()
+  const doors = doorPlaces(room, config)
+  /** Down a wall from a point of it, and this way along it: as far as a door lets it. */
+  const onWall = (facing: Web["on"]["facing"], way: 1 | -1, most: number) => {
+    const isSouth = facing === "south"
+    const [along, wall] = isSouth ? [x, z] : [z, x]
+    const free = doors
+      .filter((door) => door.facing === facing && door.wall === wall)
+      .map(({ from, to }) => (way === 1 ? from - along : along - to))
+      .filter((far) => far > 0)
+    const reach = Math.min(most, ...free)
+    if (reach < REACH.least) return []
+    const corner = isSouth
       ? new Vector3(along, MOULDING, wall + OFF)
       : new Vector3(wall + OFF, MOULDING, along)
-  const random = randomFrom(
-    Math.round((room.x * 7 + room.y * 13) / config.unitsPerTile) + 5,
-  )
-  random()
-  const onWalls = tall.flatMap((face) =>
-    ([1, -1] as const).flatMap((way): Web[] => {
-      const end = way === 1 ? face.from : face.to
-      if (goesOn(face, end)) return []
-      const along = way === 1 ? Math.max(end, besideOf(face)?.wall ?? end) : end
-      const free = Math.min(
-        ...face.doors.map(({ from, to }) =>
-          way === 1 ? from - along : along - to,
-        ),
-        (face.to - face.from) / 2,
+    const aside = isSouth
+      ? new Vector3(way * reach, 0, 0)
+      : new Vector3(0, 0, way * reach)
+    const down = new Vector3(0, -reach * (0.75 + 0.2 * random()), 0)
+    return [web(corner, [aside, down], random)]
+  }
+  const long = () => REACH.most * (0.7 + 0.3 * random())
+  switch (kind) {
+    case "along":
+      return join(
+        ([1, -1] as const).flatMap((way) => onWall(on.facing, way, ALONG)),
       )
-      const reach = Math.min(free, REACH.most * (0.7 + 0.3 * random()))
-      if (reach < REACH.least) return []
-      const corner = place(face, along)
-      const aside = place(face, along + way * reach).sub(corner)
-      const down = new Vector3(0, -reach * (0.75 + 0.2 * random()), 0)
-      const { facing, wall } = face
-      return [
-        {
-          shape: web(corner, [aside, down], random),
-          at: { facing, wall, along },
-        },
-      ]
-    }),
-  )
-  // From the moulding of a long wall, to both sides
-  const between = tall.flatMap((face): Web[] => {
-    const long = face.to - face.from
-    const count = Math.floor(long / ALONG.each) - 1
-    return Array.from({ length: Math.max(0, count) }, (_, i): Web[] => {
-      const along =
-        face.from + ((i + 1 + 0.5 * (random() - 0.5)) * long) / (count + 1)
-      const { reach } = ALONG
-      const isAtDoor = face.doors.some(
-        ({ from, to }) => along > from - reach && along < to + reach,
+    case "end":
+      return join(onWall(on.facing, -1, long()))
+    case "corner": {
+      const corner = new Vector3(x + OFF, MOULDING, z + OFF)
+      const out = Math.min(
+        ACROSS,
+        ...doors
+          .filter(({ facing, wall }) => wall === (facing === "south" ? z : x))
+          .filter(({ facing }) => facing === "south" || facing === "east")
+          .map(({ facing, from }) => from - (facing === "south" ? x : z))
+          .filter((far) => far > REACH.least),
       )
-      if (isAtDoor) return []
-      const corner = place(face, along)
-      const down = new Vector3(0, -0.8 * reach, 0)
-      const sides = [-1, 1].map((way) => {
-        const aside = place(face, along + way * reach).sub(corner)
-        return web(corner, [aside, down], random)
-      })
-      const { facing, wall } = face
-      return [{ shape: join(sides), at: { facing, wall, along } }]
-    }).flat()
-  })
-  // Where two of them meet at the back, across from one to the other
-  const across = tall.flatMap((face): Web[] => {
-    if (face.facing !== "south") return []
-    const beside = besideOf(face)
-    if (!beside) return []
-    const corner = new Vector3(beside.wall + OFF, MOULDING, face.wall + OFF)
-    const doorsAway = [...face.doors, ...beside.doors].map(({ from }) =>
-      Math.min(Math.abs(from - corner.x), Math.abs(from - corner.z)),
-    )
-    const reach = Math.min(0.85, ...doorsAway.filter((each) => each > 0.3))
-    const [along, out] = [
-      new Vector3(reach, -0.05, 0),
-      new Vector3(0, -0.12, reach),
-    ]
-    const hangsAt = corner.clone().add(new Vector3(0.3, -0.16, 0.3))
-    return [
-      {
-        shape: join([
-          web(corner, [along, out], random),
-          ...spider(hangsAt, 0.18 + 0.2 * random()),
-        ]),
-        at: { facing: "south", wall: face.wall, along: corner.x },
-      },
-    ]
-  })
-  return [...onWalls, ...between, ...across]
+      const sides = [new Vector3(out, -0.05, 0), new Vector3(0, -0.12, out)]
+      const hangsAt = corner.clone().add(new Vector3(0.3, -0.16, 0.3))
+      return join([
+        ...onWall("south", 1, long()),
+        ...onWall("east", 1, long()),
+        web(corner, [sides[0], sides[1]], random),
+        ...spider(hangsAt, 0.18 + 0.2 * random()),
+      ])
+    }
+  }
 }
-
-/** Only those that hang on one of these faces of its walls. */
-export const cobwebsOn = (
-  room: RoomMap,
-  config: Config,
-  faces: readonly WallFace[],
-): BufferGeometry[] =>
-  cobwebsIn(room, config)
-    .filter(({ at }) =>
-      faces.some(
-        ({ facing, wall, from, to }) =>
-          facing === at.facing &&
-          Math.abs(wall - at.wall) < 0.01 &&
-          at.along > from - 0.1 &&
-          at.along < to + 0.1,
-      ),
-    )
-    .map(({ shape }) => shape)

@@ -1,7 +1,7 @@
+import { randomFrom } from "@/src/sim/random"
 import { TorusGeometry, type BufferGeometry } from "three"
 import type { Rect } from "@/src/sim/world"
 import { middleOf } from "./areas"
-import { randomFrom } from "./layout"
 import type { Pattern } from "./patterns"
 import { RUG_HEIGHT } from "./rugs"
 import {

@@ -1,7 +1,8 @@
+import { randomFrom } from "@/src/sim/random"
 import type { BufferGeometry } from "three"
 import type { Config } from "@/src/sim/config"
 import type { OnWall, RoomMap } from "@/src/sim/world"
-import { randomFrom, stretches, type Span } from "./layout"
+import { stretches, type Span } from "./layout"
 import {
   block,
   cover,

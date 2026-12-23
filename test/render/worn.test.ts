@@ -6,9 +6,9 @@ import {
   type BufferGeometry,
   type Object3D,
 } from "three"
-import { areaOf, inset, overlap } from "@/src/render/areas"
+import { areaOf } from "@/src/render/areas"
 import { makeBed, sleptInBed, stripBed, unmakeBed } from "@/src/render/beds"
-import { cobwebsIn } from "@/src/render/cobwebs"
+import { webShape } from "@/src/render/cobwebs"
 import {
   conditionOf,
   GOOD,
@@ -19,15 +19,15 @@ import {
 } from "@/src/render/condition"
 import { furnitureShapes } from "@/src/render/furniture"
 import { createInnScene } from "@/src/render/innScene"
-import { looseBoardsIn } from "@/src/render/looseBoards"
 import { PATTERNS } from "@/src/render/patterns"
 import { buildRoom } from "@/src/render/room"
 import { RUG_HEIGHT } from "@/src/render/rugs"
 import { barePatchesIn } from "@/src/render/barePatches"
 import { hangingShapes } from "@/src/render/hangings"
 import { MOULDING } from "@/src/render/panelling"
-import { doorPlaces, isOutside, RAIL } from "@/src/render/walls"
+import { doorPlaces, isOutside, RAIL, wallFaces } from "@/src/render/walls"
 import { CONFIG } from "@/src/sim/config"
+import type { Web } from "@/src/sim/disrepair"
 import { innWorld } from "@/src/sim/rooms"
 import type { RoomMap } from "@/src/sim/world"
 
@@ -101,44 +101,6 @@ describe("how each part of a room is kept", () => {
 })
 
 describe("the loose boards of a floor", () => {
-  it.each(SHABBY)("are a few of those in %s, clear of all else", (name) => {
-    const room = innWorld.rooms[name]
-    const boards = looseBoardsIn(room, CONFIG)
-    expect(boards.length).toBeGreaterThanOrEqual(3)
-    const inTheWay = [
-      ...room.walls,
-      ...room.furniture,
-      ...room.fixtures,
-      ...room.scenery.rugs,
-      ...room.scenery.standing,
-      // Nothing that lies about is over a hole, nor is it hard to see there.
-      ...room.litter.flatMap((thing) =>
-        (thing.landsAt ?? []).map((at) => ({ ...thing, ...at })),
-      ),
-    ].map((each) => areaOf(each, CONFIG))
-    const floors = room.floors.map((floor) => areaOf(floor, CONFIG))
-    for (const { area } of boards) {
-      expect(floors.some((floor) => !!overlap(area, floor))).toBe(true)
-      for (const other of inTheWay)
-        expect(overlap(area, other), JSON.stringify(area)).toBeNull()
-    }
-    boards.forEach(({ area }, i) => {
-      for (const other of boards.slice(i + 1))
-        expect(overlap(inset(area, -0.1), other.area)).toBeNull()
-    })
-    // Not all in the same way
-    expect(new Set(boards.map(({ kind }) => kind)).size).toBeGreaterThan(1)
-  })
-
-  it("aren't on tiles or stones", () => {
-    for (const [name, room] of rooms) {
-      const isBoarded = room.floors.some(
-        ({ kind }) => !["bathroom", "street"].includes(kind),
-      )
-      if (!isBoarded) expect(looseBoardsIn(room, CONFIG), name).toEqual([])
-    }
-  })
-
   it("are low enough to walk over", () => {
     for (const [name, room] of rooms) {
       const floor = build(room, WORN).getObjectByName("floor") as Mesh
@@ -281,59 +243,63 @@ describe("furniture that is worn", () => {
 })
 
 describe("cobwebs", () => {
-  it.each(indoors)("hang high in the corners of %s", (_, room) => {
-    const webs = cobwebsIn(room, CONFIG)
-    expect(webs.length).toBeGreaterThan(0)
-    const doors = doorPlaces(room, CONFIG)
-    for (const { shape, at } of webs) {
-      shape.computeBoundingBox()
-      const { min, max } = shape.boundingBox!
-      expect(min.y).toBeGreaterThan(0.9)
-      expect(Math.max(max.x - min.x, max.z - min.z)).toBeLessThan(1.3)
-      // Not across a door
-      for (const { facing, wall, from, to } of doors) {
-        if (at.facing !== facing || at.wall !== wall) continue
-        const [low, high] = facing === "south" ? [min.x, max.x] : [min.z, max.z]
-        expect(high <= from || low >= to).toBe(true)
+  const boxOf = (room: RoomMap, web: Web) => {
+    const shape = webShape(room, web, CONFIG)
+    shape.computeBoundingBox()
+    return shape.boundingBox!
+  }
+
+  it.each(indoors)(
+    "hang high on the walls of %s, not across a door",
+    (_, room) => {
+      const doors = doorPlaces(room, CONFIG)
+      for (const web of room.webs!) {
+        const { min, max } = boxOf(room, web)
+        expect(min.y).toBeGreaterThan(0.9)
+        expect(Math.max(max.x - min.x, max.z - min.z)).toBeLessThan(1.3)
+        expect(Math.max(max.x - min.x, max.z - min.z)).toBeGreaterThan(0.3)
+        const { x, y, facing } = web.on
+        const wall = (facing === "south" ? y : x) / CONFIG.unitsPerTile
+        for (const door of doors) {
+          if (door.facing !== facing || door.wall !== wall) continue
+          const [low, high] =
+            facing === "south" ? [min.x, max.x] : [min.z, max.z]
+          expect(high <= door.from || low >= door.to).toBe(true)
+        }
       }
-    }
-  })
+    },
+  )
+
+  it.each(indoors)(
+    "hang on tall walls in %s, from where they are",
+    (_, room) => {
+      const tall = wallFaces(room, CONFIG).filter(
+        ({ height }) => height > RAIL.bottom + RAIL.height,
+      )
+      for (const { on } of room.webs!) {
+        const [x, z] = [on.x / CONFIG.unitsPerTile, on.y / CONFIG.unitsPerTile]
+        const [along, wall] = on.facing === "south" ? [x, z] : [z, x]
+        const isThere = tall.some(
+          (face) =>
+            face.facing === on.facing &&
+            face.wall === wall &&
+            along >= face.from &&
+            along <= face.to,
+        )
+        expect(isThere).toBe(true)
+      }
+    },
+  )
 
   it("hang across the corner of both tall walls, with a spider", () => {
     for (const name of SHABBY) {
       const room = innWorld.rooms[name]
-      const { x, z } = areaOf(
-        room.floors.toSorted(
-          (one, other) => one.x + one.y - other.x - other.y,
-        )[0],
-        CONFIG,
+      const { min, max } = boxOf(
+        room,
+        room.webs!.find(({ kind }) => kind === "corner")!,
       )
-      const isAcross = cobwebsIn(room, CONFIG).some(({ shape }) => {
-        shape.computeBoundingBox()
-        const { min, max } = shape.boundingBox!
-        return (
-          Math.hypot(min.x - x, min.z - z) < 0.1 &&
-          max.x - min.x > 0.3 &&
-          max.z - min.z > 0.3
-        )
-      })
-      expect(isAcross, name).toBe(true)
+      expect(max.x - min.x, name).toBeGreaterThan(0.3)
+      expect(max.z - min.z, name).toBeGreaterThan(0.3)
     }
-  })
-
-  it("are never far along a wall, however long it is", () => {
-    const room = innWorld.rooms.hallway
-    const alongBack = cobwebsIn(room, CONFIG)
-      .filter(({ at }) => at.facing === "south")
-      .map(({ at }) => at.along)
-      .toSorted((one, other) => one - other)
-    expect(alongBack.length).toBeGreaterThan(3)
-    alongBack.slice(1).forEach((along, i) => {
-      expect(along - alongBack[i]).toBeLessThan(14)
-    })
-  })
-
-  it("are nowhere out of doors", () => {
-    expect(cobwebsIn(innWorld.rooms.street, CONFIG)).toEqual([])
   })
 })

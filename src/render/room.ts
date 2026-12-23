@@ -1,3 +1,4 @@
+import type { Web } from "@/src/sim/disrepair"
 import {
   Group,
   Mesh,
@@ -9,7 +10,7 @@ import { CONFIG, type Config } from "@/src/sim/config"
 import { isWithin } from "@/src/sim/reach"
 import type { Floor, Point, RoomMap } from "@/src/sim/world"
 import { areaOf, around, inset, overlap } from "./areas"
-import { cobwebsOn } from "./cobwebs"
+import { webShape } from "./cobwebs"
 import { GOOD, type Condition, type RoomCondition } from "./condition"
 import {
   doorwayFrame,
@@ -22,7 +23,7 @@ import {
 } from "./doors"
 import { furnitureShapes } from "./furniture"
 import { hangingShapes } from "./hangings"
-import { looseBoardShapes, looseBoardsIn } from "./looseBoards"
+import { looseBoardShapes } from "./looseBoards"
 import { ornamentShapes } from "./ornaments"
 import { partsByWall } from "./inView"
 import { wallBodies, wallFaceShapes, wallShapes } from "./panelling"
@@ -34,10 +35,9 @@ import { threadbare } from "./wear"
 import {
   DOOR,
   doorPlaces,
-  wallFaces,
+  isOnShared,
   wallPieces,
   type DoorPlace,
-  type DrawnWall,
   type SharedWall,
 } from "./walls"
 
@@ -77,11 +77,10 @@ const floorShape = (floor: Floor, config: Config, condition: Condition) => {
 }
 
 /** The boards that are loose, or gone, as light as where people walk. */
-const brokenFloor = (room: RoomMap, config: Config) =>
-  looseBoardShapes(
-    looseBoardsIn(room, config),
-    mixed(worn(FLOORS[room.floors[0].kind].color), 0xffffff, 0.08),
-  )
+const brokenFloor = ({ boards = [], floors }: RoomMap, config: Config) => {
+  const color = mixed(worn(FLOORS[floors[0].kind].color), 0xffffff, 0.08)
+  return boards.flatMap((board) => [...looseBoardShapes(board, color, config)])
+}
 
 /** A low sill where a door is, or where one kind of floor meets another. */
 const SILL = { height: 0.02, reach: 0.09, color: 0x8a4a34 }
@@ -312,6 +311,19 @@ const thresholdShape = (doorway: Area) =>
     doorway.depth > doorway.width,
   )
 
+/** The id of the door in the wall that a web hangs on, if its room shares that one. */
+const sharedWallOf = (
+  { kind, on }: Web,
+  shared: readonly SharedWall[],
+  config: Config,
+): string | undefined => {
+  // A bit along the wall from its corner, which may be past the end of it
+  const by = { corner: 0.1, along: 0, end: -0.1 }[kind] * config.unitsPerTile
+  const at = on.facing === "south" ? { x: on.x + by } : { y: on.y + by }
+  return shared.find(({ areas }) => isOnShared(areas, { ...on, ...at }, config))
+    ?.id
+}
+
 /**
  * A room as it stands at any time, in meshes named for what they show. Each
  * wall it shares with the room beyond a door has groups of its own, by the id
@@ -335,10 +347,12 @@ export const buildRoom = (
   }))
   const { apart, on } = partsByWall(room, shared, config)
   const walls = wallPieces(room, shared, config)
-  /** Those on some of its walls, if nobody has dusted. */
-  const webs = (on: readonly DrawnWall[]) =>
+  /** Those on the wall it shares by this door, or else on none, if nobody has dusted. */
+  const webs = (on?: string) =>
     condition.cobwebs === "worn"
-      ? cobwebsOn(room, config, wallFaces(room, config, on))
+      ? (room.webs ?? [])
+          .filter((web) => sharedWallOf(web, shared, config) === on)
+          .map((web) => webShape(room, web, config))
       : []
   const isShared = (id?: string) => shared.some((each) => each.id === id)
   // What is in front comes first, so that little is drawn and then hidden.
@@ -352,7 +366,7 @@ export const buildRoom = (
       .filter(({ door }) => !isShared(door.id))
       .flatMap(({ drawing }) => drawing.fixed),
     walls: [
-      ...webs(walls.plain),
+      ...webs(),
       ...wallShapes(room, config, walls.plain, walls.plain, condition.walls),
     ],
     rugs: rugsOf(
@@ -406,7 +420,7 @@ export const buildRoom = (
         .filter(({ door }) => door.id === id)
         .flatMap(({ drawing }) => drawing.fixed),
       walls: [
-        ...webs(walls.thin[id]),
+        ...webs(id),
         ...wallFaceShapes(room, config, walls.thin[id], condition.walls),
       ],
     })

@@ -1,4 +1,5 @@
 import { CONFIG, type Config, type PersonalityId } from "./config"
+import { boardsIn, websIn, type LooseBoard, type Web } from "./disrepair"
 import { coffeeIn, seatsIn, type CoffeeSpot, type Seat } from "./seats"
 import { isStuck } from "./walking"
 
@@ -379,6 +380,9 @@ export type RoomMap = Rect &
     dumpster?: Rect
     can?: Rect
     rail?: Rect
+    /** Where cobwebs hang in it, and which of its boards are broken, if any: see disrepair.ts. */
+    webs?: readonly Web[]
+    boards?: readonly LooseBoard[]
   }>
 
 export type GuestRoom = Readonly<{
@@ -873,6 +877,15 @@ export const buildWorld = (plan: InnPlan, config = CONFIG): World => {
   )
   const problems = findProblems(rooms, plan, config)
   if (problems.length > 0) throw new Error(problems.join("\n"))
+  const worn = mapValues(rooms, (room, name): RoomMap => {
+    const webs = websIn(name, room, config)
+    const boards = boardsIn(name, room, config)
+    return {
+      ...room,
+      ...(webs.length > 0 && { webs }),
+      ...(boards.length > 0 && { boards }),
+    }
+  })
   const { counter, phone } = plan
   const moveTo = (room: string) => moveBy(rooms[room])
   const inRoom = (room: string, rect: Rect) =>
@@ -880,7 +893,7 @@ export const buildWorld = (plan: InnPlan, config = CONFIG): World => {
   const lobby = rooms[plan.desk.room]
   const coffee = coffeeIn(lobby, config)
   return {
-    rooms,
+    rooms: worn,
     playerStarts: plan.playerStarts.map((start) => placeOf(rooms, start)),
     desk: placeOf(rooms, plan.desk),
     ...(plan.wayOut && { wayOut: placeOf(rooms, plan.wayOut) }),

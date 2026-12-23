@@ -1,9 +1,9 @@
+import { randomFrom } from "@/src/sim/random"
 import { RingGeometry, type BufferGeometry } from "three"
 import { CONFIG } from "@/src/sim/config"
 import type { Floor, Hanging, RoomMap } from "@/src/sim/world"
 import { clockFace } from "./clocks"
 import type { Condition } from "./condition"
-import { randomFrom } from "./layout"
 import { faded } from "./wear"
 import {
   BRASS,

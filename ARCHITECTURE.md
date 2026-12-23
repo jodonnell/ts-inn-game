@@ -246,7 +246,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
 - The inn starts run down. `condition.ts` says for each part of a room (its cobwebs, its floor, its walls, its
   furniture) whether that is worn or good, and `room.ts` draws it so: for now all is worn. What the inn looks like with
   a part mended is the good one, and tests build both. It is only looks, and nothing of it is in the state. Where
-  cobwebs hang and which boards are loose is worked out from the room, so a room that moves or changes keeps some.
+  cobwebs hang and which boards are loose is up to the rules: `disrepair.ts` in `src/sim/` works it out from the room as
+  the world is built, so a room that moves or changes keeps some.
 - The view lowers its quality by itself where drawing is slow. With reduced motion, little moves by itself.
 - What a player has in hand goes into or onto something, which glows in their own window for as long as they hold it, or
   else the door towards it, more faintly. `whereTo.ts` in `src/sim/` says what, by the rules that a tap beside it goes by,
