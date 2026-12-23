@@ -114,6 +114,7 @@ export type Doing = Readonly<{
   /** How many seconds ahead of others they are, so that not all move as one. */
   beat: number
   job: NonNullable<Moment["job"]> | null
+  hand?: Moment["hand"]
   /** They only reach out while they stand. */
   reach: Reach | null
   /** How they were in the picture before, if they got up in it from a bed or a seat. */
@@ -160,7 +161,7 @@ export const createActor = (): Actor => {
     act(doing, seconds, isCalm) {
       const { pose, carrying, isWalking, walked, pace, beat, job, reach } =
         doing
-      const { gotUpFrom } = doing
+      const { gotUpFrom, hand } = doing
       const isFirst = now === undefined
       // It can jump, as when another window's game is picked up again.
       const passed = isFirst || seconds < last ? Infinity : seconds - last
@@ -192,7 +193,7 @@ export const createActor = (): Actor => {
         shown = { ...mix(from, walk, share(starts)), legs: walk.legs }
       } else {
         strides = 0
-        const moment = { seconds: seconds + beat, isCalm, job }
+        const moment = { seconds: seconds + beat, isCalm, job, hand }
         shown = mix(from, poseAt(pose, moment), share(SETTLE))
       }
 

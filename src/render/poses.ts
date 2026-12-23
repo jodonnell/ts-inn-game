@@ -1,3 +1,4 @@
+import { CONFIG } from "@/src/sim/config"
 import {
   BODY,
   SIDES,
@@ -25,6 +26,8 @@ export type Moment = Readonly<{
   isCalm: boolean
   /** The middle of what they work on, on the floor and in their own space. */
   job?: Readonly<{ x: number; z: number }> | null
+  /** The hand that does it, if only one does. */
+  hand?: Side
   /** How far someone has come who is waking up, from 0 to 1. */
   share?: number
 }>
@@ -193,6 +196,153 @@ const scrub = (moment: Moment): Stance => {
     legs: braced(0.09),
     body,
     head: { turn: 0.1 * push, nod: 0.12, tilt: 0 },
+  }
+}
+
+/** How far from the middle of a toilet's bowl one stands to plunge it. */
+export const PLUNGES_FROM = 0.7
+
+/** How low and how high a plunger's cup goes, and how much its handle leans. */
+const PLUNGER = { low: 0.25, high: 0.46, leans: 0.92 }
+/** Where on its handle the hands are, up from the cup, and where that ends. */
+const PLUNGER_HELD = { left: 0.42, right: 0.52, end: 0.57 }
+
+/** How far a plunger is pushed down: from 0, when it is up, to 1. */
+const pushAt = (moment: Moment) => 0.5 + 0.5 * sway(moment, 1.1)
+
+/** A plunger: its cup in the bowl, and spots up along its handle. */
+const plungerAt = (moment: Moment) => {
+  const { x } = moment.job ?? { x: 0 }
+  const foot = {
+    // While they turn to it, it is held out ahead of them.
+    x: Math.min(0.1, Math.max(-0.1, x)),
+    y: between(PLUNGER.high, PLUNGER.low, pushAt(moment)),
+    z: PLUNGES_FROM,
+  }
+  const up = (far: number): OwnSpot => ({
+    x: foot.x,
+    y: foot.y + far * Math.cos(PLUNGER.leans),
+    z: foot.z - far * Math.sin(PLUNGER.leans),
+  })
+  return { foot, up, grip: up(PLUNGER_HELD.end) }
+}
+
+/** Bent over a toilet, with both hands and their back behind a plunger. */
+const plunge = (moment: Moment): Stance => {
+  const { up } = plungerAt(moment)
+  const push = pushAt(moment)
+  const body = {
+    lean: between(0.18, 0.45, push),
+    ...{ twist: 0, roll: 0, rise: -0.07 * push },
+  }
+  return {
+    ...standing(),
+    arms: bothArms(body, (side) => up(PLUNGER_HELD[side]), 0.9),
+    legs: braced(0.09),
+    body,
+    head: { turn: 0, nod: -0.25 * push, tilt: 0 },
+    face: { eyes: 0.8, brows: -0.3, worry: -0.5, smile: -0.5, open: 0 },
+  }
+}
+
+/** How far before the door of a stove one crouches to see to its fire. */
+export const FEEDS_FROM = 1.02
+/** In so many seconds wood goes in and the embers are stirred: in one go at the job. */
+export const FEEDS_IN = CONFIG.fire.workSteps / CONFIG.stepsPerSecond
+
+/**
+ * The hand is on a line that leads slantwise from before its shoulder to the door:
+ * how high and how far from the door, as it takes something up and as it reaches in.
+ */
+const FEEDING = {
+  ready: { y: 0.36, off: 0.75 },
+  log: { y: 0.45, off: 0.5, lean: 0.7 },
+  poker: { y: 0.5, off: 0.52, lean: 0.62 },
+}
+/** How much of that way is to the side. */
+const SLANT = 0.4
+/** How long a log is, how far from its end it is held, and how deep there is room for it. */
+const LOG = { long: 0.5, held: 0.05, deep: 0.28 }
+/** How far a poker goes ahead of the hand and behind it, and how far up when it is out. */
+const POKER = { ahead: 0.64, behind: 0.09, up: 0.9 }
+
+/** What is in the hand of someone who sees to a fire, and how far they reach in for it. */
+const feedAt = (moment: Moment) => {
+  // Calm, the poker is held in the embers.
+  const at = moment.isCalm ? 0.75 : (moment.seconds / FEEDS_IN) % 1
+  const sign = signOf(moment.hand ?? "right")
+  /** A spot on the line, so far from the door. */
+  const spot = (off: number, y: number): OwnSpot => ({
+    x: sign * SLANT * off,
+    y,
+    z: FEEDS_FROM - Math.sqrt(1 - SLANT ** 2) * off,
+  })
+  const { ready, log, poker } = FEEDING
+  if (at < 0.5) {
+    const pushed = smooth((at - 0.1) / 0.22)
+    const back = smooth((0.5 - at) / 0.1)
+    const y = between(ready.y, log.y, smooth(at / 0.12))
+    // With a last push it goes all the way in by itself.
+    const slides = 0.6 * smooth((at - 0.3) / 0.1)
+    const end = between(ready.off, log.off, pushed) + LOG.held - slides
+    return {
+      kind: "log" as const,
+      foot: spot(Math.max(end - LOG.long, -LOG.deep), y),
+      grip: spot(end, y),
+      lean: between(0.45, log.lean, pushed * back),
+      hand: spot(
+        between(ready.off, log.off, pushed * back),
+        between(ready.y, y, back),
+      ),
+    }
+  }
+  // It is levelled before it goes in, and comes up only once it is out: there is
+  // iron and a rail over the door.
+  const level = smooth((at - 0.5) / 0.08) * smooth((1 - at) / 0.08)
+  const reach = smooth((at - 0.555) / 0.08) * smooth((0.945 - at) / 0.08)
+  const stir = reach * Math.sin(2 * Math.PI * 6 * at)
+  const poke = reach * Math.sin(2 * Math.PI * 4 * at)
+  const pitch = between(POKER.up, -0.16, level)
+  const y = between(ready.y, poker.y, level)
+  const off = between(ready.off, poker.off + 0.04 * poke, reach)
+  /** A spot so far along it from the hand. */
+  const along = (far: number): OwnSpot => {
+    const { x, ...rest } = spot(
+      off - far * Math.cos(pitch),
+      y + far * Math.sin(pitch),
+    )
+    return { ...rest, x: x + 0.16 * stir * far }
+  }
+  return {
+    ...{ kind: "poker" as const, hand: along(0) },
+    ...{ foot: along(POKER.ahead), grip: along(-POKER.behind) },
+    lean: between(0.45, poker.lean, reach),
+  }
+}
+
+/**
+ * Crouched before a stove, with a hand on the knee: a log goes in, and then a poker
+ * stirs the embers.
+ */
+const feedFire = (moment: Moment): Stance => {
+  const { lean, hand } = feedAt(moment)
+  const works = moment.hand ?? "right"
+  // That shoulder is ahead of the other.
+  const twist = -0.25 * signOf(works)
+  const body = { lean, twist, roll: 0, rise: -0.15 }
+  return {
+    ...standing(),
+    arms: bothArms(
+      body,
+      (side) =>
+        side === works ? hand : { x: signOf(side) * 0.14, y: 0.27, z: 0.2 },
+      0.7,
+    ),
+    legs: braced(0.1),
+    body,
+    // They look at the fire, and keep their head off the stove.
+    head: { turn: -twist, nod: 0.05 - lean, tilt: 0 },
+    face: { eyes: 0.9, brows: 0.2, worry: 0, smile: 0.2, open: 0 },
   }
 }
 
@@ -734,7 +884,7 @@ export const withCup = (
 const POSES = {
   ...{ stand, talk, onPhone },
   // Jobs
-  ...{ scrub, makeBed, refill },
+  ...{ scrub, plunge, feedFire, makeBed, refill },
   // Of guests at the coffee machine
   ...{ fillCup },
   // After running for too long
@@ -754,12 +904,25 @@ export const POSE_NAMES = Object.keys(POSES) as PoseName[]
 export const poseAt = (pose: PoseName, moment: Moment): Stance =>
   POSES[pose](moment)
 
-/** A mop in someone's hands, in their own space. */
-export type Tool = Readonly<{ foot: OwnSpot; grip: OwnSpot }>
+/** Something in someone's hands, in their own space, from its foot up. */
+type Held = Readonly<{ foot: OwnSpot; grip: OwnSpot }>
 
-/** The tool that goes with a pose, just where the hands of it are. */
-export const toolAt = (pose: PoseName, moment: Moment): Tool | null =>
-  pose === "scrub" ? mopAt(moment) : null
+export type ToolKind = "mop" | "plunger" | "log" | "poker"
+export type Tool = Held & Readonly<{ kind: ToolKind }>
+
+/** The tool that goes with a pose at some time, just where the hands of it are. */
+const TOOLS: Partial<Record<PoseName, (moment: Moment) => Tool>> = {
+  scrub: (moment) => ({ kind: "mop", ...mopAt(moment) }),
+  plunge: (moment) => ({ kind: "plunger", ...plungerAt(moment) }),
+  feedFire: feedAt,
+}
+
+export const toolAt = (pose: PoseName, moment: Moment): Tool | null => {
+  const tool = TOOLS[pose]?.(moment)
+  if (!tool) return null
+  const { kind, foot, grip } = tool
+  return { kind, foot, grip }
+}
 
 /** Any number of sides, for arms and legs. */
 export const mixSides = <T extends Arm | Leg>(

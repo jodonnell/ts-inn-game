@@ -84,9 +84,9 @@ import {
 } from "./poses"
 import { putInHand } from "./phone"
 import { placeLaptop, type Laptop } from "./laptop"
-import { placeBetween, turnTowards } from "./smoothing"
+import { distance, goRound, placeBetween, turnTowards } from "./smoothing"
 import { toSpace } from "./space"
-import { signOf, type Side, type Stance } from "./stance"
+import { SIDES, signOf, type Side, type Stance } from "./stance"
 import { singing, swayAt, swayed } from "./swaying"
 import { createTools, type MakeTools, type Tools } from "./tools"
 
@@ -183,6 +183,9 @@ type Member = {
   /** Which way they face, and which way they are turning to. */
   heading: number
   wanted: number
+  /** Where they were by the rules when last drawn, and where they were drawn. */
+  own: Point
+  at: Point
   /** What they can have in their hands, if they are to work. */
   tools: Tools | undefined
   live: ReturnType<typeof createLife>
@@ -379,6 +382,7 @@ export const createCrowd = (
       },
       ...{ tools, live: createLife(rhythmOf(who.id)) },
       sitsWithCup: undefined,
+      ...{ own: seen, at: seen },
       ...{ stood: undefined, goesDown: undefined, lay: 0 },
       ...{ heading: 0, wanted: 0, inRight: 0, last: -Infinity },
     }
@@ -610,9 +614,9 @@ export const createCrowd = (
     const first = { ...way.previous, room: roomAt(world, before ?? place) }
     const member = members.get(nameOf(who)) ?? join(who, first)
     const { seen, figure } = member
-    const face = ({ x, y }: Point) => {
-      if (x === place.x && y === place.y) return
-      member.wanted = Math.atan2(x - place.x, y - place.y)
+    const face = ({ x, y }: Point, from: Point = place) => {
+      if (x === from.x && y === from.y) return
+      member.wanted = Math.atan2(x - from.x, y - from.y)
     }
     if (who.kind === "guest" && member.isLying && !isOffFeet(person as Guest)) {
       // They have just got up, and go on from how they stand.
@@ -645,7 +649,7 @@ export const createCrowd = (
     member.isKeyOut = who.kind === "player" || reaching !== null || isGivingBack
     if (!isWalking) {
       const { unitsPerTile } = config
-      if (towards) face(towards)
+      if (towards) face(towards, deed.from)
       else if (reachFor) {
         const { x, z } = reachFor.at
         face({ x: x * unitsPerTile, y: z * unitsPerTile })
@@ -655,9 +659,33 @@ export const createCrowd = (
     const seconds = (current.step + alpha) / config.stepsPerSecond
     const passed = Math.max(0, seconds - member.last)
     member.last = seconds
+
+    const own = placeBetween(before, place, along)
+    const from = isWalking ? own : (deed.from ?? own)
+    // They walk up to it and back, as fast as they can beside what they walk anyway.
+    const gone = distance(member.own, own)
+    const most = passed * config.stepsPerSecond * config.playerSpeed + gone
+    const wasBeside = distance(member.own, member.at) > 0
+    const at =
+      wasBeside || deed.from
+        ? goRound(world, member.at, from, most, config)
+        : own
+    // They turn that way, and have nothing in hand until they are there.
+    const isStepping = !isWalking && !reachFor && distance(at, from) > 0
+    if (isStepping) {
+      face(at, member.at)
+      member.walked += tilesBetween(member.at, at)
+    }
+    const isOnFoot = isWalking || isStepping
+    member.own = own
+    member.at = at
+
     member.heading = turnTowards(member.heading, member.wanted, passed)
 
-    const hand = carryingSide(member.wanted)
+    // Who works with one hand carries with the other.
+    const hand = deed.hand
+      ? SIDES.find((side) => side !== deed.hand)!
+      : carryingSide(member.wanted)
     const over = passed / HAND_OVER
     const to = hand === "right" ? 1 : 0
     member.inRight =
@@ -666,7 +694,6 @@ export const createCrowd = (
         : Math.max(to, member.inRight - over)
 
     const { mesh } = figure
-    const at = placeBetween(before, place, along)
     const walked = member.walked - (1 - along) * step
     const isDrunk = "tipsy" in person && person.tipsy !== undefined
     const sway =
@@ -685,17 +712,17 @@ export const createCrowd = (
 
     const [sin, cos] = [Math.sin(member.heading), Math.cos(member.heading)]
     /** Where a spot of the room is in their own space. */
-    const own = (spot: Readonly<{ x: number; z: number }>) => {
+    const ownSpot = (spot: Readonly<{ x: number; z: number }>) => {
       const [east, south] = [spot.x - x, spot.z - z]
       return { x: east * cos - south * sin, z: east * sin + south * cos }
     }
 
     const job =
-      deed.job && !isWalking ? own(toSpace(deed.job, 0, config)) : null
+      deed.job && !isOnFoot ? ownSpot(toSpace(deed.job, 0, config)) : null
     let reach: Reach | null = null
     if (reachFor) {
       const { at, isHook, since } = reachFor
-      const spot = own(at)
+      const spot = ownSpot(at)
       reach = {
         side: hand,
         share: reachedOut(seconds - since),
@@ -708,21 +735,23 @@ export const createCrowd = (
 
     // The way of who is ahead of the rest is always that of one step.
     const steps = ownWay ? 1 : Math.max(1, current.step - frame.previous.step)
-    const speed = speedOf(person, (step * config.unitsPerTile) / steps)
+    const speed = isStepping
+      ? config.playerSpeed
+      : speedOf(person, (step * config.unitsPerTile) / steps)
     const isUp = who.kind === "guest" && !isOffFeet(person as Guest)
     const gotUpFrom = isUp ? member.lying : undefined
-    // The two who talk take turns.
-    const beat = who.kind === "guest" ? TURN_SECONDS / 2 : 0
+    // The two who talk take turns, and so may two at the same job.
+    const beat = who.kind === "guest" ? TURN_SECONDS / 2 : (deed.ahead ?? 0)
     const stance = member.actor.act(
       {
         // A key and anything else are held up in the same hand.
         // With reduced motion, nobody jumps.
         pose: pose === "jolt" && reducedMotion ? "scold" : pose,
-        isWalking,
+        isWalking: isOnFoot,
         carrying: (holdsKey && member.isKeyOut) || holds !== null ? hand : null,
         walked,
         pace: (speed * config.stepsPerSecond) / config.unitsPerTile,
-        ...{ beat, job, reach, gotUpFrom },
+        ...{ beat, job, reach, gotUpFrom, hand: deed.hand },
       },
       seconds,
       reducedMotion,
@@ -799,7 +828,7 @@ export const createCrowd = (
     const isLookingRound =
       member.isSeated && member.reads === 0 && !hasLaptop && !hasCup
     const isAtRest =
-      isLookingRound || (pose === "stand" && !isWalking && !reach && !lying)
+      isLookingRound || (pose === "stand" && !isOnFoot && !reach && !lying)
     const laden = withLaptop(lying?.stance ?? stance, member.carries)
     const upheld = withCup(laden, { share: member.drinks, sip, fills })
     const steady = sway ? swayed(upheld, sway) : upheld
@@ -814,8 +843,11 @@ export const createCrowd = (
       cup.visible = hasCup
       if (hasCup) placeCup(figure, cup, sip)
     }
-    const moment = { seconds: seconds + beat, isCalm: reducedMotion, job }
-    member.tools?.show(isWalking ? null : toolAt(pose, moment))
+    const moment = {
+      ...{ seconds: seconds + beat, isCalm: reducedMotion, job },
+      hand: deed.hand,
+    }
+    member.tools?.show(isOnFoot ? null : toolAt(pose, moment))
     return mesh
   }
 

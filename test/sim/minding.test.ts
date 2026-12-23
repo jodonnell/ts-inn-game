@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { bigBagIdOf } from "@/src/sim/litter"
 import { CONFIG } from "@/src/sim/config"
 import { litterIn } from "@/src/sim/litter"
 import { MINDS } from "@/src/sim/minding"
@@ -64,12 +65,14 @@ const towelAt = (place: Place) => ({ towels: { "towel-1": lyingAt(place) } })
 const minds = (guest: Guest, change: Partial<GameState>) =>
   guestOf(after(steps + 1, quiet([guest], change)), guest.id).sawLitter === true
 
+const BIG_BAG = bigBagIdOf("supply-closet", 4)
 const IN_LOBBY = { x: DESK_X + 2 * TILE, y: DESK_Y }
 
 describe("a guest who sees something lying on the floor", () => {
   it.each<[string, Partial<GameState>]>([
     ["a towel from the closet", towelAt(IN_LOBBY)],
     ["a bag", { bags: { "bag-room-1-4": lyingAt(IN_LOBBY) } }],
+    ["a big bag", { bags: { [BIG_BAG]: lyingAt(IN_LOBBY) } }],
     [
       "a thing of some room",
       { litter: { ...quiet([]).litter, "tray-1": lyingAt(IN_LOBBY) } },

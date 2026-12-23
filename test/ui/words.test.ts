@@ -632,6 +632,32 @@ describe("the words of hints", () => {
     ])
   })
 
+  it("say what is done at the big can in the closet, and with its big bag", () => {
+    const hints = (words: typeof en) => [
+      words.tap({ kind: "putInCan" }),
+      words.tap({ kind: "canFull" }),
+      words.tap({ kind: "emptyCan" }),
+      words.tap({ kind: "putDown", thing: "bigBag" }),
+      words.tap({ kind: "pickUp", thing: "bigBag" }),
+    ]
+    expect(hints(en)).toEqual([
+      ...["Put the bag in the trash can", "The trash can is full"],
+      ...["Take out the big bag", "Put down the big bag"],
+      "Pick up the big bag",
+    ])
+    expect(hints(es)).toEqual([
+      ...["Echar la bolsa al cubo de basura", "El cubo de basura está lleno"],
+      ...["Sacar la bolsa grande", "Dejar la bolsa grande"],
+      "Recoger la bolsa grande",
+    ])
+  })
+
+  it("tell in How to play of the big can, and how many bags it holds", () => {
+    const { canHolds } = CONFIG
+    expect(en.menu("cleaning")).toContain(`holds ${canHolds} bags`)
+    expect(es.menu("cleaning")).toContain(`caben ${canHolds} bolsas`)
+  })
+
   it("say the towels are put down, or hung back on their rail", () => {
     const hints = (words: typeof en) => [
       words.tap({ kind: "putDown", thing: "towels" }),
@@ -802,6 +828,12 @@ it("has every word in both languages, none of them the same", () => {
       words.tap({ kind: "putDown", thing: "bag" }),
       words.tap({ kind: "pickUp", thing: "bag" }),
       words.tap({ kind: "dump" }),
+      ...(["putInCan", "canFull", "emptyCan"] as const).map((kind) =>
+        words.tap({ kind }),
+      ),
+      ...(["putDown", "pickUp"] as const).map((kind) =>
+        words.tap({ kind, thing: "bigBag" }),
+      ),
       words.tap({ kind: "putDown", thing: "towel" }),
       words.tap({ kind: "pickUp", thing: "towel" }),
       words.tap({ kind: "putDown", thing: "towels" }),

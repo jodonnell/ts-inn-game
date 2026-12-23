@@ -4,7 +4,7 @@ import { inset, middleOf } from "./areas"
 import { basin, bath, toilet, towelRail } from "./bathroom"
 import { ownBed } from "./beds"
 import { flowers, pottedPlant } from "./foliage"
-import { bigBin, trashCan } from "./litter"
+import { bagCan, bigBin, trashCan } from "./litter"
 import { coatStand, games, luggageCart, umbrella } from "./lobbyThings"
 import { armchair, chair, daybed, deskChair, settee } from "./seats"
 import {
@@ -685,7 +685,14 @@ export const FURNITURE: Readonly<
 > = {
   ...{ cabinet: chest, desk, wardrobe, nightstand, trunk, umbrellas },
   ...{ toilet, bath, basin, daybed, bureau, chair, settee, armchair, table },
-  ...{ stove, games, coatstand: coatStand, bin: trashCan, dumpster: bigBin },
+  ...{
+    stove,
+    games,
+    coatstand: coatStand,
+    bin: trashCan,
+    dumpster: bigBin,
+    can: bagCan,
+  },
   ...{ rail: towelRail, linens, toiletries },
   ...{ "writing-desk": writingDesk, "desk-chair": deskChair },
   bed: (area) => [ownBed(area)],

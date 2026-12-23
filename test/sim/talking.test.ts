@@ -285,6 +285,20 @@ describe("what interact would do for someone talking", () => {
     expect(answers(talkingAt(atGus))?.interactActs).toBe(true)
     expect(answers(talkingAt(far))?.interactActs).toBe(true)
   })
+
+  it("is to answer beside the guest, not to close a door further off", () => {
+    const place = inHall(atGus.x, door.y + door.height + CONFIG.closeReach)
+    const doors = { [door.id]: true }
+    const close = { kind: "door", door: door.id, opens: false }
+    expect(tapsIn(gameOf({ ann: place }, { doors, guests: [] })).ann).toEqual({
+      ...{ ...close, isFar: true },
+    })
+    expect(tapsIn(talkingAt(place, { doors })).ann).toBeNull()
+    const gone = { ...gus, place: inHall(5000, 5000) }
+    expect(tapsIn(talkingAt(place, { doors, guests: [gone] })).ann).toEqual({
+      ...{ ...close, isFar: true },
+    })
+  })
 })
 
 const press = { ...NO_INPUT, interactPressed: true, interactHeld: true }

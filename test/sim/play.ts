@@ -69,7 +69,7 @@ export const theGuest: Target = {
   maps: ({ guests }, world) => guests.map(({ place }) => roomAt(world, place)),
 }
 
-/** The door to a room, from the room it leads from, to open or close. */
+/** Right up to the door to a room, from the room it leads from, to open or close. */
 export const doorTo = (map: string): Target => {
   const maps = Object.keys(quietInn.rooms).filter((each) =>
     quietInn.rooms[each].doors.some(({ to }) => to.room === map),
@@ -79,7 +79,8 @@ export const doorTo = (map: string): Target => {
   )
   return {
     name: `the door to ${map}`,
-    isIt: ({ tap }) => tap?.kind === "door" && ids.includes(tap.door),
+    isIt: ({ tap }) =>
+      tap?.kind === "door" && ids.includes(tap.door) && !tap.isFar,
     maps: () => maps,
   }
 }

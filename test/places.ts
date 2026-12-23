@@ -1,6 +1,12 @@
 import { isWithin } from "@/src/sim/reach"
 import { innWorld } from "@/src/sim/rooms"
-import type { Place, Point, World } from "@/src/sim/world"
+import {
+  middleOf,
+  type Door,
+  type Place,
+  type Point,
+  type World,
+} from "@/src/sim/world"
 
 /**
  * A place in the inn, from where it is in a room: from the room's top left
@@ -11,6 +17,21 @@ export const inRoom = (
   { x, y }: Point,
   world: World = innWorld,
 ): Place => ({ x: world.rooms[room].x + x, y: world.rooms[room].y + y })
+
+/** Straight in front of a door, in its room, so far from the door's edge. */
+export const inFrontOf = (door: Door, distance: number): Place => {
+  const { x, y } = middleOf(door)
+  switch (door.facing ?? "south") {
+    case "south":
+      return { x, y: door.y + door.height + distance }
+    case "north":
+      return { x, y: door.y - distance }
+    case "east":
+      return { x: door.x + door.width + distance, y }
+    case "west":
+      return { x: door.x - distance, y }
+  }
+}
 
 /** Whether a place is in the bed of a guest room, for `toSatisfy`. */
 export const isInBedOf =

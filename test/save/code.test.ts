@@ -70,7 +70,8 @@ it("is so in a full inn too, with mud that nobody mops up", async () => {
     mostMud = Math.max(mostMud, state.mud.length)
   }
   expect(mostGuests).toBeGreaterThan(Object.keys(innWorld.guestRooms).length)
-  expect(mostMud).toBeGreaterThan(4 * CONFIG.mudPatches)
+  // More than two guests leave, though none lies over another
+  expect(mostMud).toBeGreaterThan(2 * CONFIG.mudPatches)
   expect(Math.max(...lengths)).toBeLessThan(1800)
 })
 

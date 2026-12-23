@@ -19,7 +19,8 @@ import {
   type Corner,
   type Corner3,
 } from "./shapes"
-import { cupSign, nameSign, plungerSign, towelSign } from "./signs"
+import { cupSign, nameSign, PLUNGER, plungerSign, towelSign } from "./signs"
+import type { ToolShapes } from "./tools"
 
 /*
  * What players use and look after, in a shape for each state it can be in. Beds
@@ -165,7 +166,7 @@ export const drop = () =>
   )
 
 /** The strings of a mop, as they lie on the floor. */
-export const mop = () => {
+const mop = () => {
   const strings = 9
   return join([
     ...Array.from({ length: strings }, (_, i) => {
@@ -193,17 +194,91 @@ export const mop = () => {
   ])
 }
 
-/** Its handle, from the floor to 1 above it. */
-export const mopHandle = () =>
+/** The rubber cup of a plunger, with its mouth down. */
+const plungerCup = () =>
+  cover(
+    spindle(
+      { x: 0, z: 0 },
+      [
+        [0.095, 0.015],
+        [0.12, 0],
+        [0.125, 0.025],
+        [0.105, 0.075],
+        [0.055, 0.1],
+        [0.04, 0.14],
+        [0, 0.145],
+      ],
+      ...([PLUNGER.cup, 18] as const),
+    ),
+    ...(["plain", 0.5] as const),
+  )
+
+/** The handle of a tool, from its foot to 1 above it. */
+const toolHandle = (color: number) =>
   varnished(
     rod(
       [
         [0, 0.06, 0],
         [0, 1, 0],
       ],
-      ...([0.02, 0xd09a5a, 1] as const),
+      ...([0.02, color, 1] as const),
     ),
   )
+
+/** A log for the fire. Its foot is the cut end ahead, and its handle all the rest. */
+const LOG = { radius: 0.055, bark: 0x7a5233, cut: 0xe2b77c }
+/** Something round that is as thick from 0 to so far up, and closed. */
+const stub = (radius: number, from: number, to: number, color: number) =>
+  spindle(
+    { x: 0, z: 0 },
+    [
+      [0, from],
+      [radius, from],
+      [radius, to],
+      [0, to],
+    ],
+    ...([color, 12] as const),
+  )
+const log = () => ({
+  foot: stub(LOG.radius * 0.9, -0.004, 0.02, LOG.cut).rotateX(Math.PI / 2),
+  handle: cover(
+    join([
+      stub(LOG.radius, 0.01, 0.99, LOG.bark),
+      stub(LOG.radius * 0.9, 0.98, 1, LOG.cut),
+    ]),
+    ...(["wood", 0.3] as const),
+  ),
+})
+
+/** An iron poker with a brass knob. Its foot is a hook, for the embers. */
+const IRON = 0x2b2f35
+const poker = () => ({
+  foot: rod(
+    [
+      [0, 0, 0],
+      [0, 0.03, 0.02],
+      [0, 0.07, 0],
+    ],
+    ...([0.016, IRON] as const),
+  ),
+  handle: join([
+    rod(
+      [
+        [0, 0, 0],
+        [0, 0.95, 0],
+      ],
+      ...([0.018, IRON, 1] as const),
+    ),
+    polished(stub(0.03, 0.93, 1, BRASS)),
+  ]),
+})
+
+/** What people work with, each in two parts: see `tools.ts`. */
+export const toolShapes = (): ToolShapes => ({
+  mop: { foot: mop(), handle: toolHandle(0xd09a5a) },
+  plunger: { foot: plungerCup(), handle: toolHandle(PLUNGER.handle) },
+  ...{ log: log(), poker: poker() },
+})
 
 /** The sole of a shoe that points east, from -1 to 1, and its heel. */
 const SOLE: readonly Corner[] = [

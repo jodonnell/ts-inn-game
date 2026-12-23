@@ -95,6 +95,10 @@ describe("the marks on where what one holds goes", () => {
       ...([`bin ${room}`, world.rooms[room].bin!] as const),
     ],
     ["a bag", inMiddleOf(street), BAG, `dumpster ${street}`, dumpster!],
+    [
+      ...(["a bag in the closet", inMiddleOf(closet), BAG] as const),
+      ...([`can ${closet}`, world.rooms[closet].can!] as const),
+    ],
     ["a towel", inMiddleOf(closet), TOWEL, `shelves ${closet}`, shelves],
   ]
 

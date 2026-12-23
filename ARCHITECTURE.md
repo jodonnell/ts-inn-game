@@ -49,7 +49,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   door as the carpet goes: along the desk, then up to the door.
 - **Who comes in from the rain** leaves a few patches of mud in the lobby on their way in, and seldom one in the
   hallway: drawn as they come in (`mud.ts`), the same for the walk-in and who was out. Nobody leaves any on the way out,
-  in a doorway or in a guest room.
+  in a doorway or in a guest room. None is left over other mud, nor made up for further on, so it never stacks.
 - **Guests** share one set of rules (`guests.ts`). What sets one apart is their `personality`: numbers in
   `config.ts`, which the rules ask for through `personalities.ts`. A new kind of guest is a new entry there. When they
   sleep goes by another thing, their `trait`: see below.
@@ -144,9 +144,9 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   `promised` (`promises.ts`): it sets how soon the leak costs them happiness, and right away pleases them if it is kept.
   That ends the talk at once, for the player to be free, and the guest replies by themselves.
   Until then no noise wakes them and nobody disturbs them.
-  Who leaves a guest's room is to shut its door (`leftOpen.ts`). It counts as left open once it has stood open for 5
-  seconds after a player opened it or went out of the room, with no player in there or beside it by then. A door that
-  only guests have used doesn't count. Once its guest is in the room and awake to see it, at once or as they
+  Who leaves a guest's room is to shut its door (`leftOpen.ts`). It counts as left open once it has stood open for 8
+  seconds after a player opened it or went out of the room, with no player in there or near enough to close it by
+  then. A door that only guests have used doesn't count. Once its guest is in the room and awake to see it, at once or as they
   wake or come back, it costs them happiness once a stay (`doorLeftOpen`), and the next player they pass hears of it.
   A guest on their way through the inn who comes near a player says something that fits how they feel, or hums a tune
   (`passingBy.ts`), once on each walk and without stopping. About every other time it is a clue instead to their trait, to
@@ -170,7 +170,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   money. How far it is follows from `reads`, the steps until it can be closed, and a press skips to its end. Once everybody who is there is in bed and has closed it, each `tick` runs many
   steps of the night, by the same rules, until they get up at 6 AM.
 - **`GameState`** is everything that changes, for all rooms at once: players, guests, who is still to come, keys, mud, leaks, things
-  on the floor, bins, bags, payments, which doors are open. It is plain JSON, so it can be sent, saved and compared.
+  on the floor, bins, the big can, bags, payments, which doors are open. It is plain JSON, so it can be sent, saved and compared.
   Nothing derived and no words are in it.
 - **`tick(world, state, inputs, config)`** is one step, 20 a second. It returns a new state and leaves the old
   one alone. The same inputs always give the same game: no clock, no `Math.random`, only seeded numbers.
@@ -180,15 +180,18 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   talks to a player never takes E from them: it picks an answer only beside that guest, with nothing else to use there. Last of all, with
   nothing to tap or hold, it has the player say something kind to a guest beside them who has nothing to talk about
   (`kindWords.ts`). One who comes home singing goes before a door, as they are soon gone. A kind word changes nothing for the guest, and only screen readers get a hint of it.
-- **Doors** open and close with E, and stay as they are left. Walls block everyone but where a door is open, and
-  nobody is moved from room to room: they walk. Guests open a closed door, go through and shut it behind them, but leave
-  one that they find open as it is.
+- **Doors** open and close with E, and stay as they are left. An open one can be closed from further away than anything
+  else is used (`closeReach`), but only where E has nothing else to do in ordinary reach than put down what is in hand,
+  and never from behind the counter. Walls block everyone but where a door is open, and nobody is moved from room to room: they walk. Guests open a closed
+  door, go through and shut it behind them, but leave one that they find open as it is.
 - **Things on the floor** of a guest room are carried to where they belong. The state keeps where each one is:
   on a floor, in someone's hands, or put away. Each player carries one thing at a time, and a key besides. The
   pillow goes back on its bed, the towels on the rail in their bathroom, and the bottle and the tray in a room's
   bin. A bin holds a few things, and the state keeps how full each is. E at a bin with empty hands takes out its
   bag, which the state keeps from then on. A bag goes out of the front door to the big bin on the street, which
-  gets rid of it. Bags and towels from the closet are put down and picked up by the same rules (`litter.ts`).
+  gets rid of it. On the way it can wait in the big can in the supply closet, of which the state keeps how many bags are
+  in it. E there with empty hands takes them all out as one big bag, which is one of the state's bags too: only its id
+  says that it is big. Bags and towels from the closet are put down and picked up by the same rules (`litter.ts`).
   A guest who has anything lying near them for 2 seconds, in the same room, says so and is less happy, once a stay
   (`minding.ts`). What is in the street doesn't count. In their own room and its bathroom, nor do the things that belong
   there, or anything at all before they have settled in, which they complain of instead.
@@ -224,7 +227,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   If a room has changed, whoever can't stand where they were is put on its nearest spot where they can, and mud
   no longer in its room, or under furniture, is dropped. Nothing else is moved.
 - What is put away is left out of a save, which keeps save codes short: what a save doesn't have is where it belongs.
-  So are bags and towels while there are none about, shut doors, empty bins, keys with the guest of their room or on
+  So are bags and towels while there are none about, shut doors, empty bins, the big can while it is empty, keys with the guest of their room or on
   the rack, and what is as usual for guests, mud and fixtures (`USUAL_GUEST` and so on). Guests, mud and payments are
   rows of values there, without the names of their fields: a guest's (`GUEST_ROW`) has all else and the meters at its
   end, and one of mud is counted from the one before. A code stays under the 2000 characters that a chat app takes,
@@ -234,7 +237,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
 
 - `gameView.ts` draws the room its player is in, and every room an open door joins to it, smoothed between the
   last two states. The camera frames the room they are in and glides to the next as they walk in. A room behind
-  a closed door isn't drawn. Shapes, textures and light are made in code: there are no model or image files.
+  a closed door isn't drawn. People are drawn where they are, but for who is in a bed or a seat, and who plunges a
+  toilet or sees to the fire: they walk up to it, round what stands there (`from` in `doing.ts`). Shapes, textures and light are made in code: there are no model or image files.
 - The view lowers its quality by itself where drawing is slow. With reduced motion, little moves by itself.
 - What a player has in hand goes into or onto something, which glows in their own window for as long as they hold it, or
   else the door towards it, more faintly. `whereTo.ts` in `src/sim/` says what, by the rules that a tap beside it goes by,

@@ -417,6 +417,7 @@ export type Mark =
         | "hook"
         | "litter"
         | "bin"
+        | "can"
         | "rail"
         | "phone"
         | "shelves"
@@ -463,6 +464,10 @@ const tapMarkOf = (
         ...{ kind: "bin", id: tap.room },
         area: areaOf(world.rooms[tap.room].bin!),
       }
+    case "putInCan":
+    case "canFull":
+    case "emptyCan":
+      return { kind: "can", id: room, area: areaOf(here.can!) }
     case "dump":
       return { kind: "bin", id: room, area: areaOf(here.dumpster!) }
     case "hangBack":
@@ -596,6 +601,9 @@ const hintFor = (
       return { kind: tap.kind, thing: tap.thing }
     case "binFull":
     case "takeOut":
+    case "putInCan":
+    case "canFull":
+    case "emptyCan":
     case "dump":
     case "hangBack":
     case "answerPhone":

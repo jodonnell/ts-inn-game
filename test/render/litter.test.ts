@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest"
-import { Box3, type BufferAttribute } from "three"
+import { Box3, Vector3, type BufferAttribute } from "three"
 import { areaOf } from "@/src/render/areas"
-import { BIN_RIM, bagShape, litterShape, rubbishIn } from "@/src/render/litter"
+import {
+  BIN_RIM,
+  CAN_RIM,
+  bagShape,
+  bagsIn,
+  bigBagShape,
+  litterShape,
+  rubbishIn,
+} from "@/src/render/litter"
 import { FURNITURE } from "@/src/render/furniture"
 import { join } from "@/src/render/shapes"
 import { RUG_HEIGHT } from "@/src/render/rugs"
@@ -103,5 +111,76 @@ describe("a bag of rubbish", () => {
     expect(max.y).toBeGreaterThan(0.3)
     expect(max.y).toBeLessThan(BIN_RIM)
     expect(places.count / 3).toBeLessThan(3000)
+  })
+})
+
+const sizedBox = (shape: ReturnType<typeof join>) =>
+  new Box3().setFromBufferAttribute(
+    shape.getAttribute("position") as BufferAttribute,
+  )
+
+describe("a big bag", () => {
+  const areaFor = ({ width, height }: { width: number; height: number }) =>
+    areaOf({ x: 0, y: 0, width, height }, CONFIG)
+  const area = areaFor(CONFIG.bigBagSize)
+  const shape = bigBagShape(area)
+  const { min, max } = sizedBox(shape)
+
+  it("fills its place, on the floor", () => {
+    for (const [low, high, from, size] of [
+      [min.x, max.x, area.x, area.width],
+      [min.z, max.z, area.z, area.depth],
+    ]) {
+      expect(low).toBeGreaterThanOrEqual(from)
+      expect(high).toBeLessThanOrEqual(from + size)
+      expect(high - low).toBeGreaterThan(0.75 * size)
+    }
+    expect(min.y).toBeGreaterThanOrEqual(RUG_HEIGHT)
+    expect(min.y).toBeLessThan(RUG_HEIGHT + 0.02)
+    expect(shape.getAttribute("position").count / 3).toBeLessThan(3000)
+  })
+
+  it("is clearly larger than a bag, every way", () => {
+    const small = sizedBox(bagShape(areaFor(CONFIG.bagSize)))
+    const [big, other] = [new Box3(min, max), small].map((box) =>
+      box.getSize(new Vector3()),
+    )
+    expect(big.x).toBeGreaterThan(1.25 * other.x)
+    expect(big.z).toBeGreaterThan(1.25 * other.z)
+    expect(big.y).toBeGreaterThan(1.4 * other.y)
+  })
+})
+
+describe("the big can in the supply closet", () => {
+  const { can: place } = innWorld.rooms["supply-closet"]
+  const area = areaOf(place!, CONFIG)
+  const can = sizedBox(join(FURNITURE.can(area)))
+  const tops = Array.from({ length: CONFIG.canHolds }, (_, index) =>
+    sizedBox(bagsIn(area, index + 1, CONFIG.canHolds)),
+  )
+
+  it("is much larger than a room's bin", () => {
+    const bin = sizedBox(
+      join(FURNITURE.bin(areaOf(innWorld.rooms["room-1"].bin!, CONFIG))),
+    )
+    const [large, small] = [can, bin].map((box) => box.getSize(new Vector3()))
+    expect(large.y).toBeGreaterThan(1.5 * small.y)
+    expect(large.x).toBeGreaterThan(1.7 * small.x)
+  })
+
+  it("shows the bags in it higher the more there are, up over its rim once it is full", () => {
+    tops.forEach((box, index) => {
+      expect(box.min.x).toBeGreaterThanOrEqual(can.min.x)
+      expect(box.max.x).toBeLessThanOrEqual(can.max.x)
+      expect(box.min.z).toBeGreaterThanOrEqual(can.min.z)
+      expect(box.max.z).toBeLessThanOrEqual(can.max.z)
+      if (index > 0)
+        expect(box.max.y).toBeGreaterThan(tops[index - 1].max.y + 0.01)
+    })
+    expect(tops[0].max.y).toBeLessThan(CAN_RIM)
+    // But high enough for the camera to see it in there
+    expect(tops[0].max.y).toBeGreaterThan(CAN_RIM / 2)
+    expect(tops.at(-1)!.max.y).toBeGreaterThan(CAN_RIM + 0.1)
+    expect(tops.at(-1)!.max.y).toBeLessThan(CAN_RIM + 0.4)
   })
 })

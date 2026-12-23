@@ -6,6 +6,7 @@ import { CONFIG } from "@/src/sim/config"
 import { DIALOGUE } from "@/src/sim/dialogue"
 import { NO_INPUT } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
+import { bigBagIdOf } from "@/src/sim/litter"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
@@ -97,6 +98,7 @@ const numbers = () => {
     ...{ runningSteps: running.steps, puffSteps: running.puffSteps },
     ...{ phoneRings: phone.ringMinutes, phoneTries: phone.tries },
     ...{ wishLateAfter: phone.lateAfter, towelsOut: towel.mostOut },
+    canHolds: CONFIG.canHolds,
     cupsOut: coffee.mostOut,
     toiletWorkSteps: toilet.workSteps,
     fireWorkSteps: fire.workSteps,
@@ -127,8 +129,12 @@ const rooms = () =>
 const SHAPE = [
   "arrivals.came: number",
   "arrivals.due[]: number",
+  "bags.big-bag-supply-closet-0.room: string",
+  "bags.big-bag-supply-closet-0.x: number",
+  "bags.big-bag-supply-closet-0.y: number",
   "bins.room-1: number",
   "bins.room-5: number",
+  "cans.supply-closet: number",
   "cups.cup-1.by: string",
   "cups.cup-1.kind: string",
   "cups.cup-1.room: string",
@@ -543,6 +549,19 @@ it("has a new version whenever older saves may not fit any more", () => {
       players: [{ ...owing, page: "shop", owns: ["runningShoes"] }],
     },
   }
+  // The big can has bags in it, and a big one lies by it.
+  const withBags: GameState = {
+    ...first,
+    cans: { "supply-closet": 3 },
+    bags: {
+      [bigBagIdOf("supply-closet", 0)]: {
+        ...{
+          kind: "floor",
+          ...innWorld.rooms["supply-closet"].markers.entrance,
+        },
+      },
+    },
+  }
   // Few walk-ins leave mud in the hallway.
   const muddy = Array.from({ length: 100 }, (_, seed) =>
     createGame(innWorld, { seed, players: ["ann"] }),
@@ -628,7 +647,7 @@ it("has a new version whenever older saves may not fit any more", () => {
     ],
     ...[askedToSkip(), ...playTogether().history, inBed, shops],
     ...[...morning, ...outing].filter((_, i) => i % 10 === 0),
-    ...[morning.at(-1)!, outing.at(-1)!],
+    ...[morning.at(-1)!, outing.at(-1)!, withBags],
   ]
   const { guestRooms, desk, counter, wayOut, seats, coffee } = innWorld
   expect(
@@ -651,7 +670,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 59,
+    version: 60,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -810,7 +829,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       longWaitSteps: 2400,
       singsAgainAfter: { from: 80, to: 160 },
       hallMudAlong: { from: 10, to: 90 },
-      ...{ mindsSteps: 40, towelsOut: 6, cupsOut: 3 },
+      ...{ mindsSteps: 40, towelsOut: 6, cupsOut: 3, canHolds: 8 },
       newGuests: {
         ...{ onDays: [3], comes: { from: 13 * 60, to: 17 * 60 } },
         apart: 45,
@@ -869,7 +888,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "room-4": "57600 x 32000 at 16000, 64000, 951e760408bc",
       "room-4-bathroom": "19200 x 41600 at 16000, 48000, ec3d023818ea",
       street: "41600 x 16000 at 192000, 25600, 42f0da679ddf",
-      "supply-closet": "38400 x 16000 at 124800, 64000, 5b9829da87e2",
+      "supply-closet": "38400 x 16000 at 124800, 64000, 679eece0bbd0",
     },
   })
 })
