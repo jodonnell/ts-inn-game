@@ -405,7 +405,8 @@ export const stateOf = (
     ),
     lastKindWord: maybe(keyOf(KIND_WORDS)),
     reads: maybe(whole(0, longestCeremony(config))),
-    page: maybe(keyOf<NonNullable<Player["page"]>>({ mortgage: 0 })),
+    page: maybe(keyOf<NonNullable<Player["page"]>>({ mortgage: 0, shop: 0 })),
+    owns: maybe(where(setOf(keyOf(config.shop)), (items) => items.length > 0)),
     inBed: maybe(whole(0, MOST_DAYS)),
     skips: maybe(isTrue),
     away: maybe(isTrue),
@@ -823,7 +824,10 @@ export const stateOf = (
         paidAt: whole(0, MOST_STEPS),
       }),
     ),
-    spent: recordOf<GameState["spent"]>({ mortgage: whole(0, MOST_MONEY) }),
+    spent: recordOf<GameState["spent"]>({
+      mortgage: whole(0, MOST_MONEY),
+      shop: whole(0, MOST_MONEY),
+    }),
   })
   if (!isState(data)) return null
 

@@ -1,11 +1,12 @@
 import { ceremonyOf, dayPaid, paidOn } from "./ceremony"
-import { CONFIG, type Config } from "./config"
+import { CONFIG, type Config, type ItemId } from "./config"
 import type { ChoiceId, LineId, PageChoiceId } from "./dialogue"
 import { leftUndoneIn } from "./faults"
 import type { PlayerInput } from "./input"
 import type { GameState, Payment, Player } from "./state"
 import { answersWithInteract } from "./interaction"
 import { sumOf } from "./money"
+import { buyableFor, itemsIn } from "./shop"
 import { toldTo } from "./talking"
 import type { World } from "./world"
 
@@ -61,8 +62,12 @@ export type PageId = "report" | NonNullable<Player["page"]>
 const CLOSES: Readonly<Record<PageId, PageChoiceId>> = {
   report: "goOn",
   mortgage: "payMortgage",
+  shop: "goodNight",
 }
-const PAGE_CHOICES: readonly string[] = Object.values(CLOSES)
+const PAGE_CHOICES: readonly string[] = [
+  ...Object.values(CLOSES),
+  ...itemsIn(CONFIG),
+]
 
 /** Whether it is picked on such a page, and is no answer to a guest. */
 export const isPageChoice = (choice: string): choice is PageChoiceId =>
@@ -103,19 +108,24 @@ export const askedOf = (
     const interactActs = !answersWithInteract(world, state, player, config)
     return { ...told, interactActs }
   }
-  return { line: page, choices: player.reads === 0 ? [CLOSES[page]] : [] }
+  if (player.reads !== 0) return { line: page, choices: [] }
+  // What closes it is first, as that is marked: nothing is bought by mistake.
+  const items = page === "shop" ? buyableFor(state, player, config) : []
+  return { line: page, choices: [CLOSES[page], ...items] }
 }
 
 /** What they do on a page that others share in, for `settle` in tick.ts. */
-export type PageDeed = Readonly<{ kind: "payMortgage"; day: number }>
+export type PageDeed =
+  | Readonly<{ kind: "payMortgage"; day: number }>
+  | Readonly<{ kind: "buy"; item: ItemId }>
 
 /**
- * A step of someone who has a page open: all they can do is close it, and skip the
- * reveal of the report. Neither can be done at once, as the press may be meant for
+ * A step of someone who has a page open: all they can do is close it, buy something
+ * in the shop, and skip the reveal of the report. None of it can be done at once, as the press may be meant for
  * something else.
  */
 export const stepReader = (
-  state: Pick<GameState, "playFrom" | "payments">,
+  state: Pick<GameState, "playFrom" | "payments" | "spent">,
   player: Player,
   { choice, interactPressed }: PlayerInput,
   config: Config,
@@ -129,11 +139,20 @@ export const stepReader = (
     if (steps - reads >= closeSteps) return stays(closeSteps)
   }
   if (reads > 0) return stays(reads - 1)
+  if (page === "shop") {
+    const item = buyableFor(state, player, config).find((id) => id === choice)
+    if (item) return { player, did: [{ kind: "buy", item }] }
+  }
   if (choice !== CLOSES[page ?? "report"]) return { player, did: [] }
-  if (!page)
-    return {
-      player: { ...closed, page: "mortgage", reads: closeSteps },
-      did: [],
-    }
-  return { player: closed, did: [{ kind: "payMortgage", day }] }
+  const opened = (page: Player["page"]) => ({
+    ...{ ...closed, page, reads: closeSteps },
+  })
+  switch (page) {
+    case undefined:
+      return { player: opened("mortgage"), did: [] }
+    case "mortgage":
+      return { player: opened("shop"), did: [{ kind: "payMortgage", day }] }
+    case "shop":
+      return { player: closed, did: [] }
+  }
 }

@@ -1,5 +1,6 @@
 import type { Config } from "./config"
 import type { PlayerInput } from "./input"
+import { speedInShoes } from "./shop"
 import type { GameState, Player } from "./state"
 import { walk } from "./walking"
 import type { World } from "./world"
@@ -47,11 +48,13 @@ export const go = (
   config: Config,
 ): Player => {
   if (player.puffs !== undefined) return rest(player)
-  if (!input.runs) return rest(walk(world, doors, player, input, config))
-  const ran = walk(world, doors, player, input, {
-    ...config,
-    playerSpeed: config.running.speed,
-  })
+  const goAt = (speed: number) =>
+    walk(world, doors, player, input, {
+      ...config,
+      playerSpeed: speedInShoes(player, speed, config),
+    })
+  if (!input.runs) return rest(goAt(config.playerSpeed))
+  const ran = goAt(config.running.speed)
   // Pushing against a wall is no running.
   return ran === player ? rest(player) : tire(ran, config)
 }

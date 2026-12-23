@@ -66,6 +66,9 @@ test("comes back after a reload until it is closed", async ({ page }) => {
   await expect(report(page)).toContainText("The mortgage")
   await canClose(page)
   await report(page).getByRole("button", { name: "Pay $100" }).click()
+  await expect(report(page)).toContainText("The shop")
+  await canClose(page)
+  await report(page).getByRole("button", { name: "Good night" }).click()
   await expect(report(page)).toBeHidden()
 })
 

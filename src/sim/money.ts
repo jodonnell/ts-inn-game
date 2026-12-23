@@ -15,7 +15,7 @@ export const moneyOf = ({
   payments,
   spent,
 }: Pick<GameState, "payments" | "spent">): number =>
-  sumOf(payments) - spent.mortgage
+  sumOf(payments) - spent.mortgage - spent.shop
 
 /** What there is to pay on an evening. */
 export type Mortgage = Readonly<{

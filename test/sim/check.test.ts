@@ -326,10 +326,18 @@ describe("stateOf", () => {
   it("takes no game in which more was spent than guests have paid", () => {
     const { amount } = payment
     const spending = (mortgage: number) =>
-      read({ ...state, spent: { mortgage } })
+      read({ ...state, spent: { mortgage, shop: 0 } })
     expect(spending(amount)).not.toBeNull()
     expect(spending(amount + 1)).toBeNull()
     expect(spending(-1)).toBeNull()
+  })
+
+  it("takes what a player owns if the shop has it, once each", () => {
+    const owning = (owns: unknown) =>
+      read({ ...game, players: [{ ...ann, owns }, bob] })
+    expect(owning(["runningShoes"])).not.toBeNull()
+    const wrong = [["runningShoes", "runningShoes"], ["wings"], [], "shoes"]
+    for (const owns of wrong) expect(owning(owns)).toBeNull()
   })
 
   it.each([undefined, null, 1, "state", [], [state], {}, () => state])(

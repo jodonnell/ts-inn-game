@@ -434,6 +434,20 @@ describe("the controls", () => {
       expect(controls.takeInput(report)).toEqual(NO_INPUT)
     })
 
+    it("starts on leaving the shop, and buys only what is marked", () => {
+      const shop = {
+        line: "shop",
+        choices: ["goodNight", "runningShoes"],
+      } as const
+      controls.takeInput(shop)
+      expect(controls.cursor()).toBe("goodNight")
+      tap("pick2")
+      expect(controls.takeInput(shop).choice).toBeNull()
+      tap("answerUp")
+      tap("interact")
+      expect(controls.takeInput(shop).choice).toBe("runningShoes")
+    })
+
     it("picks only the first of the numbers pressed within a step", () => {
       tap("pick2")
       tap("pick1")

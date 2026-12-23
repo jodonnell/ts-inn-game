@@ -83,7 +83,7 @@ describe("the mortgage over the game", () => {
   it("has who has nothing, or nothing to pay, just go on", async () => {
     const { show } = await mount(game(0))
     expect(dialog().querySelector("button")!.textContent).toBe("Go on")
-    const spent = { mortgage: perDay }
+    const spent = { mortgage: perDay, shop: 0 }
     await show({ ...game(3 * perDay), spent })
     expect(dialog().querySelector("button")!.textContent).toBe("Go on")
     expect(dialog().textContent).toContain("It's all paid.")

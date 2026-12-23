@@ -1,4 +1,11 @@
-import { useEffect, useId, type CSSProperties, type ReactNode } from "react"
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  type CSSProperties,
+  type ReactNode,
+} from "react"
 import type { Controls } from "@/src/session/controls"
 import { Gold, sizeFor } from "./brass"
 import { BUTTON, ReportSign, SIGN, signHeight } from "./ReportSign"
@@ -49,6 +56,12 @@ type SignProps = Readonly<{
   /** Whether it can be closed by now. */
   canClose: boolean
   controls: Controls
+  /** Closes it with its button or Escape, if not as interact does. */
+  onClose?: () => void
+  /** Called as the button gets the focus. */
+  onFocus?: () => void
+  /** Whether interact presses the button, and nothing else on the sign. */
+  isMarked?: boolean
   /** What is told on it, in a list of terms. */
   children: ReactNode
 }>
@@ -60,8 +73,19 @@ export const Sign = ({
   close,
   canClose,
   controls,
+  onClose = controls.confirm,
+  onFocus,
+  isMarked = true,
   children,
 }: SignProps) => {
+  const button = useRef<HTMLButtonElement>(null)
+  // The one with the focus is always the marked one. At first it is given to it by
+  // the screen, which has yet to see what had it before: see `useFocusBack`.
+  const wasMarked = useRef(isMarked)
+  useLayoutEffect(() => {
+    if (isMarked && !wasMarked.current) button.current?.focus()
+    wasMarked.current = isMarked
+  }, [isMarked])
   const [title, about] = [useId(), useId()]
   // E and the gamepad go through the controls by themselves. Like them, nothing
   // here closes it before it can be: see `askedOf`.
@@ -70,12 +94,13 @@ export const Sign = ({
     const onKeyDown = ({ key, repeat, isComposing }: KeyboardEvent) => {
       if (repeat || isComposing) return
       if (key !== "Escape" && key !== "Enter") return
-      if (canClose) confirm()
-      else skip()
+      if (!canClose) skip()
+      else if (key === "Escape") onClose()
+      else confirm()
     }
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
-  }, [canClose, confirm, skip])
+  }, [canClose, confirm, skip, onClose])
 
   const paper = list + 2 * SIGN.paperPadding
   const size = {
@@ -101,12 +126,14 @@ export const Sign = ({
       </h2>
       <dl id={about}>{children}</dl>
       <button
+        ref={button}
         type="button"
         className="close"
         data-focus
         // It keeps the focus meanwhile, as one that is disabled couldn't.
         aria-disabled={!canClose}
-        onClick={canClose ? confirm : undefined}
+        onFocus={onFocus}
+        onClick={canClose ? onClose : undefined}
       >
         <svg viewBox="0 0 680 164" aria-hidden="true">
           <path d={BUTTON} fill="url(#brass-red)" />

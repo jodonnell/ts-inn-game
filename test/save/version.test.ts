@@ -312,6 +312,7 @@ const SHAPE = [
   "players[].id: string",
   "players[].inBed: number",
   "players[].lastKindWord: string",
+  "players[].owns[]: string",
   "players[].page: string",
   "players[].place.room: string",
   "players[].place.x: number",
@@ -327,6 +328,7 @@ const SHAPE = [
   "players[].workIn: number",
   "random: number",
   "spent.mortgage: number",
+  "spent.shop: number",
   "step: number",
   "towels.towel-1.by: string",
   "towels.towel-1.kind: string",
@@ -520,10 +522,13 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...first,
     players: first.players.map((each) => ({ ...each, inBed: 0, reads: 0 })),
   }
-  // And has the mortgage open.
+  // And has the shop open, after buying something.
   const [owing] = inBed.players
-  const pays: GameState = {
-    ...{ ...first, players: [{ ...owing, page: "mortgage" }] },
+  const shops: GameState = {
+    ...{
+      ...first,
+      players: [{ ...owing, page: "shop", owns: ["runningShoes"] }],
+    },
   }
   // Few walk-ins leave mud in the hallway.
   const muddy = Array.from({ length: 100 }, (_, seed) =>
@@ -603,7 +608,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       shouts.at(-1)!,
       told,
     ],
-    ...[askedToSkip(), ...playTogether().history, inBed, pays],
+    ...[askedToSkip(), ...playTogether().history, inBed, shops],
     ...[...morning, ...outing].filter((_, i) => i % 10 === 0),
     ...[morning.at(-1)!, outing.at(-1)!],
   ]
@@ -628,7 +633,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 55,
+    version: 56,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },

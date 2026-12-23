@@ -36,6 +36,7 @@ import { stepReader, type PageDeed } from "./report"
 import { turnRestless } from "./restless"
 import { go, rest } from "./running"
 import { stepScene } from "./scene"
+import { buy } from "./shop"
 import { shared } from "./shared"
 import { askToHush, saysHush, stepSinging, type HushTap } from "./singing"
 import type { GameState, Player } from "./state"
@@ -260,6 +261,8 @@ const settle = (
           return { ...current, doors: pressDoor(world, current, did, config) }
         case "payMortgage":
           return payMortgage(current, did.day, config)
+        case "buy":
+          return buy(current, player.id, did.item, config)
         // They hang up their key, and put down what they carry.
         case "leave":
           return {

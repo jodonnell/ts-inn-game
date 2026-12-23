@@ -1133,6 +1133,71 @@
   text-align: center;
 }
 
+/* Something in the shop: a picture, what it is, and its price to press */
+.paper .item {
+  align-items: center;
+  align-content: center;
+  grid-template-columns: calc(var(--u) * 190) 1fr auto;
+  grid-auto-flow: column;
+  row-gap: calc(var(--u) * 10);
+}
+
+.item > svg {
+  width: calc(var(--u) * 160);
+  grid-row: 1 / span 3;
+}
+
+.item > dt,
+.item > .about,
+.item > .missing {
+  grid-column: 2;
+}
+
+.item > dt {
+  font-size: calc(var(--u) * 52);
+}
+
+.item > .about {
+  color: #6b4836;
+  font-size: calc(var(--u) * 34);
+}
+
+.item > .missing {
+  color: #7d2430;
+  font-size: calc(var(--u) * 34);
+}
+
+.item > .price {
+  grid-row: 1 / span 3;
+  grid-column: 3;
+}
+
+.item button {
+  min-width: calc(var(--u) * 180);
+  padding: calc(var(--u) * 16) calc(var(--u) * 24);
+  border: max(1px, var(--u) * 6) solid #b97a26;
+  border-radius: calc(var(--u) * 18);
+  background: #1d4a35;
+  color: #fbe3b8;
+  font: inherit;
+  font-size: calc(var(--u) * 48);
+  cursor: pointer;
+}
+
+.item button[aria-disabled="true"] {
+  background: #8d8068;
+  cursor: default;
+}
+
+.item button:not([aria-disabled="true"]):hover {
+  filter: brightness(1.18);
+}
+
+.item button:focus-visible {
+  outline: max(2px, var(--u) * 8) solid #85262c;
+  outline-offset: calc(var(--u) * 4);
+}
+
 /* Why, under it */
 .paper .reason {
   color: #6b4836;

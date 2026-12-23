@@ -117,7 +117,7 @@ export const GameHud = ({
   const hud = useSyncExternalStore(pictures.watch, getHud)
   // The scene ends by itself, a conversation with its last line, and what comes at
   // the end of the day with Escape too.
-  const isReading = Boolean(hud?.report ?? hud?.mortgage)
+  const isReading = Boolean(hud?.report ?? hud?.mortgage ?? hud?.shop)
   const canOpen = Boolean(menu && hud && !hud.scene && !hud.told && !isReading)
   const { isOpen, open, close } = useGameMenu(menu, canOpen)
   useLayoutEffect(() => {
