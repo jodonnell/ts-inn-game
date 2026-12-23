@@ -22,7 +22,7 @@ rule, place, collision or time.
 - [x] 3. Rugs: burgundy, with double gold lines.
 - [x] 4. People: the heads, eyes, open mouths and thin bodies of the prototype,
       each of them their own colour and shape.
-- [ ] 5. Furniture: a desk with brass along its foot, red leather, tufted beds
+- [x] 5. Furniture: a desk with brass along its foot, red leather, tufted beds
       under quilted covers, and round lamps with cream shades.
 - [ ] 6. Things on the walls and in corners: plants with broad leaves in cream
       pots, curtains with gold ties, a luggage cart and rope posts.

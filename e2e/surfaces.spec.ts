@@ -110,7 +110,8 @@ test("rooms have dark boards or tiles, under plastered and panelled walls", asyn
 
   // High walls and low ones all end in the same dark cap.
   const caps = [
-    hallway.at(pastDoor3(3, 10.17, 0.5)),
+    // Halfway to the door of Room 2, clear of the frames of both
+    hallway.at(pastDoor3(2, 10.17, 0.5)),
     hallway.at(pastDoor3(3, 5.83, 2)),
     bathroom.at(inBathroom(3, 12.17, 0.5)),
     room.at(inBedroom(12, 6.83, 2)),

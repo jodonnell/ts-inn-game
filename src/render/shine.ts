@@ -467,7 +467,7 @@ const warmthShape = (fires: readonly BufferGeometry[]) => {
 
 /** The colour of the light of lamps. */
 export const LAMPLIGHT = 0xffdab2
-const MILKY = 0xf6ecdc
+const MILKY = 0xffe2ac
 
 export const createShine = () => {
   const pane = createPane()

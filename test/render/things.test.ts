@@ -16,6 +16,7 @@ import {
   unmakeBed,
 } from "@/src/render/beds"
 import { PATTERNS } from "@/src/render/patterns"
+import { POLISHED } from "@/src/render/shapes"
 import { RUG_HEIGHT } from "@/src/render/rugs"
 import { daybed } from "@/src/render/seats"
 import {
@@ -56,14 +57,15 @@ describe("a bed", () => {
     ["unmade", unmakeBed],
   ] as const
 
-  it.each(states)("has matt cloth on varnished wood when %s", (_, bed) => {
+  it.each(states)("has matt cloth in wood and brass when %s", (_, bed) => {
     const covers = coversOf(bed(area))
     const glossesOf = (wanted: string) =>
       covers
         .filter(({ pattern }) => pattern === wanted)
         .map(({ gloss }) => gloss)
     expect(glossesOf("sprigs")).toEqual([0])
-    expect(glossesOf("plain")).toEqual([0])
+    // And its frame of brass
+    expect(glossesOf("plain").toSorted()).toEqual([0, POLISHED])
     expect(Math.min(...glossesOf("wood"))).toBeGreaterThan(0.3)
   })
 
@@ -159,6 +161,23 @@ describe("a bed", () => {
     )
     expect(panel - frame).toBeGreaterThan(0.008)
   })
+
+  it.each(states)(
+    "has a headboard with buttons in its padding when %s",
+    (_, bed) => {
+      const mesh = new Mesh(bed(area), new MeshBasicMaterial())
+      // Right under the arch of its top, over the pillows
+      const outs = Array.from({ length: 80 }, (_, i) => {
+        const from = new Vector3(area.x + 0.4 + (i / 79) * 1.2, 0.8, area.z + 1)
+        const ray = new Raycaster(from, new Vector3(0, 0, -1))
+        return ray.intersectObject(mesh)[0].point.z
+      })
+      const hollows = outs.filter(
+        (out, i) => i > 0 && i < 79 && out < outs[i - 1] && out <= outs[i + 1],
+      )
+      expect(hollows.length).toBeGreaterThanOrEqual(3)
+    },
+  )
 
   it("has a quilt that no mattress pokes through at its side, when made", () => {
     const mesh = new Mesh(makeBed(area), new MeshBasicMaterial())
@@ -378,7 +397,7 @@ it("has the pillow of the daybed lie on its seat, and not in it", () => {
     (shape) => new Mesh(shape, new MeshBasicMaterial()),
   )
   const isMustard = ({ geometry }: (typeof parts)[number]) =>
-    cornersOf(geometry).every(({ r, b }) => r > 0.5 && b < 0.2)
+    cornersOf(geometry).every(({ r, b }) => r > 0.72 && b < 0.2)
   const [pillow, ...others] = parts.filter(isMustard)
   expect(others).toEqual([])
   const { min, max } = new Box3().setFromObject(pillow)

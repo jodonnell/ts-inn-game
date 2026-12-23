@@ -22,14 +22,15 @@ import {
 
 const MUSTARD = 0xe0a63f
 const CREAM = 0xf4e6c8
-const RUST = 0xb5503a
+const RUST = 0x9a3a34
 
-const inCloth = (shape: BufferGeometry) => cover(shape, "plain", 0.1)
+const inCloth = (shape: BufferGeometry) => cover(shape, "plain", 0.4)
 const soft = (...args: Parameters<typeof block>) => inCloth(block(...args))
 
 type Cloth = Readonly<{ cloth: number; light: number; piping: number }>
-const GREEN: Cloth = { cloth: 0x4a7a5c, light: 0x578a69, piping: 0xe3c98c }
-const TEAL: Cloth = { cloth: 0x2f6f73, light: 0x3c8286, piping: 0xd9b978 }
+const OLIVE: Cloth = { cloth: 0x59622f, light: 0x6b753b, piping: 0xd9a24a }
+/** Red, and shiny where it is sat on. */
+const LEATHER: Cloth = { cloth: 0x86302b, light: 0xa03e35, piping: 0xd9a24a }
 
 const piping = (through: readonly Corner3[], color: number, steps?: number) =>
   inCloth(rod(through, 0.011, color, steps))
@@ -281,7 +282,7 @@ const couchToEast = ({ x, z, width, depth }: Area, how: Couch) =>
   )
 
 const IN_LOBBY = {
-  ...{ look: TEAL, armTop: 0.54, top: 0.8, plump: 0.02 },
+  ...{ look: LEATHER, armTop: 0.54, top: 0.8, plump: 0.02 },
   seat: LOW_SEAT,
 }
 
@@ -328,7 +329,7 @@ export const daybed = (area: Area): BufferGeometry[] => {
     ...couchToEast(
       { x: back, z: north, width: front - back, depth: south - north },
       // Nearly flat, as a blanket lies on it with someone under it
-      { look: GREEN, cushions: 2, armTop, top: 0.8, plump: 0.008 },
+      { look: OLIVE, cushions: 2, armTop, top: 0.8, plump: 0.008 },
     ),
     pillow(x + 0.58, north + arm + 0.2, {
       ...{ bottom: SEAT.top + 0.025, tip: 0.2 },
@@ -453,6 +454,6 @@ export const chair = (area: Area) =>
 
 /** One drawn up to the desk of a guest room, to its west. */
 export const deskChair = ({ x, z }: Area) =>
-  ladderBack(MAHOGANY, TEAL.cloth).map((shape) =>
+  ladderBack(MAHOGANY, LEATHER.cloth).map((shape) =>
     shape.rotateY(Math.PI / 2).translate(x + 0.26, 0, z + 0.5),
   )

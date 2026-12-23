@@ -94,21 +94,37 @@ describe("furniture", () => {
     },
   )
 
-  it("has only small brass on the front of the desk, unlike a key", () => {
+  it("has brass along the foot of the desk, and none on its front like a key", () => {
     const { area, shape } = build("desk")
     const places = shape.getAttribute("position")
     const surface = shape.getAttribute("surface")
-    const heights: number[] = []
-    for (let i = 0; i < places.count; i += 1) {
-      if (surface.getW(i) !== POLISHED) continue
-      // Not the gilt line around it, under its top
-      const isOnDoors = places.getY(i) < TOPS.desk - 0.13
-      if (isOnDoors) heights.push(places.getY(i))
-      if (isOnDoors) expect(places.getZ(i)).toBeGreaterThan(area.z + 0.8)
-    }
-    expect(heights.length).toBeGreaterThan(0)
-    expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(0.1)
+    const brass = Array.from({ length: places.count }, (_, i) => i)
+      .filter((i) => surface.getW(i) === POLISHED)
+      .map((i) => ({ x: places.getX(i), y: places.getY(i) }))
+    // Not the gilt line around it, under its top
+    const under = brass.filter(({ y }) => y < TOPS.desk - 0.13)
+    const along = under.map(({ x }) => x)
+    expect(Math.max(...along) - Math.min(...along)).toBeGreaterThan(
+      0.85 * area.width,
+    )
+    for (const { y } of under) expect(y).toBeLessThan(0.2)
   })
+
+  it.each(["settee", "armchair"] as const)(
+    "has a %s of red leather",
+    (piece) => {
+      const { shape } = build(piece)
+      const [colors, surface] = ["color", "surface"].map((name) =>
+        shape.getAttribute(name),
+      )
+      const red = Array.from({ length: colors.count }, (_, i) => i).filter(
+        (i) => colors.getX(i) > 3 * Math.max(colors.getY(i), colors.getZ(i)),
+      )
+      // Most of it, and it shines a little
+      expect(red.length).toBeGreaterThan(0.5 * colors.count)
+      expect(surface.getW(red[0])).toBeGreaterThan(0.2)
+    },
+  )
 
   it("has a daybed to lie on, with its back and arms around it", () => {
     const { area, corners } = build("daybed")

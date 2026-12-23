@@ -8,7 +8,6 @@ import { bigBin, trashCan } from "./litter"
 import { coatStand, games, umbrella } from "./lobbyThings"
 import { armchair, chair, daybed, deskChair, settee } from "./seats"
 import {
-  ball,
   BRASS,
   block,
   cutout,
@@ -238,24 +237,13 @@ const desk = (area: Area) => {
   const slot = (shelved - 0.06) / slots
   const letters = [0xf6ead2, 0xe9d3b0, 0xdfe6ea, 0xf3c9b8]
   return [
-    // The top, with leather let into it
+    // The top, thick and round at its edge
     wood(
       { x: x - 0.05, z, width: width + 0.1, depth: depth + 0.08 },
-      top - 0.06,
-      0.055,
+      top - 0.075,
+      0.075,
       pale,
-      0.025,
-    ),
-    cover(
-      block(
-        { x: x + 0.02, z: z + 0.26, width: width - 0.04, depth: depth - 0.26 },
-        top - 0.01,
-        0.008,
-        0x2f6454,
-        0,
-      ),
-      "plain",
-      0.3,
+      0.036,
     ),
     // A gilt line around the body
     polished(
@@ -281,13 +269,12 @@ const desk = (area: Area) => {
       return front(span, face, [0.17, top - 0.16], pale, true)
     }),
     side([z + 0.08, face - 0.06], x + width, [0.17, top - 0.16], pale),
-    // Small studs: anything like a key would be taken for a room's.
-    ...Array.from({ length: panels - 1 }, (_, i) =>
-      polished(
-        ball(
-          { x: x + 0.03 + (i + 1) * panel, z: face + 0.01 },
-          ...([0.5, 0.026, BRASS] as const),
-        ),
+    // Brass along its foot. None is higher up: anything like a key there would
+    // be taken for a room's.
+    polished(
+      block(
+        { x: x - 0.035, z, width: width + 0.07, depth: depth + 0.035 },
+        ...([0.095, 0.035, BRASS, 0.014] as const),
       ),
     ),
     // Letters in their slots
@@ -495,7 +482,7 @@ const pedestalDesk = (area: Area, { wood: look, top, out, knees }: Writing) => {
         { x: x + 0.1, z: z + 0.1, width: width - 0.2, depth: depth - 0.16 },
         top - 0.004,
         0.006,
-        0x2f6454,
+        0x7a2f38,
         0,
       ),
       "plain",

@@ -23,7 +23,6 @@ import {
   post,
   rod,
   spindle,
-  surface,
 } from "./shapes"
 import { toSpace, type SpacePoint } from "./space"
 
@@ -32,7 +31,7 @@ import { toSpace, type SpacePoint } from "./space"
  * that faces south, around the middle of it on the floor, and then put there.
  */
 
-const FRAME_COLOR = 0xf1dfc4
+const FRAME_COLOR = 0x7a4030
 const BRASS = 0xe3b552
 
 /** How tall the glass of a window is, in tiles, and the bars across it. */
@@ -249,33 +248,20 @@ const armShape = ({ kind, ...at }: Lamp) => {
   return putOnWall(cover(arm, "plain", POLISHED), at)
 }
 
-/** A glass bell from its rim up to its collar: how wide, and how high. */
-const BELL = [
-  [0.138, -0.09],
-  [0.116, -0.065],
-  [0.108, -0.01],
-  [0.092, 0.04],
-  [0.058, 0.08],
-] as const
-const FLUTES = 10
-
-/** The glass round the bulb: a fluted bell that opens downwards. */
-const bellShape = ({ x, z }: { x: number; z: number }, y: number, size = 1) =>
-  surface(
-    3 * FLUTES,
-    BELL.length - 1,
-    (u, v) => {
-      const [wide, rise] = BELL[Math.round(v * (BELL.length - 1))]
-      const turn = u * 2 * Math.PI
-      const flute = Math.cos(FLUTES * turn) * (1 - v)
-      const out = size * wide * (1 + 0.09 * flute)
-      return [
-        x + out * Math.sin(turn),
-        y + size * (rise - 0.012 * flute),
-        z + out * Math.cos(turn),
-      ]
-    },
-    0xffffff,
+/** The shade round the bulb: a drum of cream cloth, a little wider at its rim. */
+const drumShape = (spot: { x: number; z: number }, y: number, size = 1) =>
+  spindle(
+    spot,
+    (
+      [
+        [0.13, -0.1],
+        [0.138, -0.09],
+        [0.098, 0.085],
+        [0.085, 0.092],
+        [0.02, 0.09],
+      ] as const
+    ).map(([out, rise]) => [out * size, y + rise * size]),
+    ...([0xffffff, 20] as const),
   )
 
 const bulbShape = ({ kind, ...at }: Lamp) => {
@@ -285,7 +271,7 @@ const bulbShape = ({ kind, ...at }: Lamp) => {
   return putOnWall(
     isCaged
       ? ball(middle, height, BULB * size, 0xffffff)
-      : bellShape(middle, height, size),
+      : drumShape(middle, height, size),
     at,
   )
 }

@@ -192,7 +192,7 @@ describe("what hangs on the walls", () => {
     }
   })
 
-  it("has a fluted glass shade on each lamp in the hallway, wider at its rim", () => {
+  it("has a round cream shade on each lamp in the hallway, wider at its rim", () => {
     const things = build("hallway").children[1]
     const { geometry } = things.getObjectByName("shades") as Mesh
     const places = geometry.getAttribute("position")
@@ -207,7 +207,7 @@ describe("what hangs on the walls", () => {
         .map(({ x, z }) => Math.hypot(x - spot.x, z - spot.z))
     const rim = outs(-0.12, -0.06)
     expect(Math.min(...rim)).toBeGreaterThan(Math.max(...outs(0.05, 0.12)))
-    expect(Math.max(...rim) - Math.min(...rim)).toBeGreaterThan(0.008)
+    expect(Math.max(...rim) - Math.min(...rim)).toBeLessThan(0.03)
   })
 
   it("has lamps of brass, which shines more than anything painted", () => {
