@@ -14,6 +14,9 @@ const TOWEL = { cloth: 0x3f86ad, stripe: 0xfdf9f0 }
 /** The plunger on another: its handle, and its cup. */
 const PLUNGER = { handle: 0xb07a45, cup: 0xa8322a }
 
+/** The cup on another, what is in it, and its steam. */
+const CUP = { china: 0x3f86ad, coffee: 0x5a3220, steam: 0xb9a78c }
+
 /** How thick the strokes of a letter are, if it is 1 tall. */
 const STROKE = 0.17
 
@@ -166,6 +169,17 @@ export const plungerSign = (place: SignPlace): BufferGeometry[] =>
     [[-0.045, 0.34, 0.09, 0.4], 0.02, PLUNGER.handle],
     [[-0.16, 0.26, 0.32, 0.12], 0.025, PLUNGER.cup],
     [[-0.26, 0.12, 0.52, 0.16], 0.025, PLUNGER.cup],
+  ])
+
+/** A sign with a steaming cup on it. */
+export const cupSign = (place: SignPlace): BufferGeometry[] =>
+  pictureSign(place, [
+    [[-0.26, 0.2, 0.42, 0.3], 0.02, CUP.china],
+    [[-0.34, 0.12, 0.58, 0.05], 0.02, CUP.china],
+    [[-0.22, 0.45, 0.34, 0.05], 0.025, CUP.coffee],
+    [[0.16, 0.27, 0.12, 0.16], 0.015, CUP.china],
+    [[-0.16, 0.56, 0.05, 0.16], 0.015, CUP.steam],
+    [[0.01, 0.56, 0.05, 0.16], 0.015, CUP.steam],
   ])
 
 /** A sign of enamel with a name on it, a word to a line. */

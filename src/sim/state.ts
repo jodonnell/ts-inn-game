@@ -102,7 +102,7 @@ export type Whereabouts =
 
 /**
  * Where something is that is only there for a while, a bag of rubbish taken out
- * of a bin or a towel from the closet: on a floor, with its top left corner here
+ * of a bin, a towel from the closet or a cup of coffee: on a floor, with its top left corner here
  * and its size as the config has it, or in a player's hands.
  */
 export type Loose = Exclude<Whereabouts, Readonly<{ kind: "putAway" }>>
@@ -168,8 +168,8 @@ export type Outing = Readonly<{ at: number; lasts: number }>
  */
 export type Shift = Readonly<{ from: number; until: number }>
 
-/** What guests call about: a towel to be brought, or a toilet that is blocked. */
-export type Want = "towel" | "toilet"
+/** What guests call about: a towel or a coffee to be brought, or a blocked toilet. */
+export type Want = "towel" | "toilet" | "coffee"
 
 /**
  * What a guest wants, and since when: the step they said so. `work` is how many
@@ -586,6 +586,11 @@ export type GameState = Readonly<{
    * are none at first.
    */
   towels: Readonly<Record<string, Loose>>
+  /**
+   * Every cup of coffee that a player has poured for a guest, by its id: see cups.ts.
+   * There are none at first.
+   */
+  cups: Readonly<Record<string, Loose>>
   /** The only record of who holds a key: it isn't on the player too. */
   keys: Keys
   /** Whether each door is open, by its id. One door is listed in both rooms. */
@@ -666,6 +671,7 @@ export const createGame = (
     ),
     bags: {},
     towels: {},
+    cups: {},
     keys: Object.fromEntries(
       Object.keys(world.guestRooms).map((room) => [room, holderOf(room)]),
     ),

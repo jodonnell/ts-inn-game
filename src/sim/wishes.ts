@@ -1,16 +1,17 @@
-import { beforeUpset, isAsleep } from "./beds"
+import { bedOf, beforeUpset, isAsleep, isInBed } from "./beds"
 import { stepsIn } from "./clock"
 import type { Config } from "./config"
 import type { LineId } from "./dialogue"
 import { isBothered } from "./phone"
+import { isInReach } from "./reach"
 import { shared } from "./shared"
 import type { GameState, Guest, Want, Wish } from "./state"
-import { isSaidBy } from "./talking"
-import { roomAt, type World } from "./world"
+import { bodyOf, isSaidBy } from "./talking"
+import { roomAt, type Place, type World } from "./world"
 
 /*
- * What guests have asked for on the phone, from then until it is done: a towel is
- * brought to them (see towels.ts), and a blocked toilet is worked on (see
+ * What guests have asked for on the phone, from then until it is done: a towel or a
+ * coffee is brought to them (see towels.ts and cups.ts), and a blocked toilet is worked on (see
  * toilets.ts). Either way they thank whoever did it, and mind if it took too long.
  */
 
@@ -18,14 +19,61 @@ import { roomAt, type World } from "./world"
 const THANKS = {
   towel: { inTime: "getsTowel", late: "getsTowelLate" },
   toilet: { inTime: "toiletWorks", late: "toiletWorksLate" },
+  coffee: { inTime: "getsCoffee", late: "getsCoffeeLate" },
 } as const satisfies Record<Want, Record<"inTime" | "late", LineId>>
 const ALL_THANKS: readonly LineId[] = Object.values(THANKS).flatMap(
   ({ inTime, late }) => [inTime, late],
 )
 
 /** Whether a guest is in the room they have, and could be handed something. */
-export const isUpIn = (world: World, guest: Guest, room: string): boolean =>
+const isUpIn = (world: World, guest: Guest, room: string): boolean =>
   roomAt(world, guest.place) === room && !isAsleep(guest)
+
+/**
+ * Who something can be brought to in a room: everyone there who wants it, also
+ * while they sleep or are out, those who could be handed it, and the bed it can be
+ * left at, if anyone wants it.
+ */
+export const wantingIn = (
+  world: World,
+  { guests }: Pick<GameState, "guests">,
+  room: string,
+  what: Want,
+) => {
+  const wanting = guests.filter(
+    (guest) => guest.room === room && guest.wants?.what === what,
+  )
+  return {
+    wanting,
+    up: wanting.filter((guest) => isUpIn(world, guest, room)),
+    bed: wanting.length > 0 ? bedOf(world, room) : undefined,
+  }
+}
+
+/**
+ * Who of the room one is in gets what they want from here: it is handed to them, or
+ * left at their bed. That is there also while they sleep or are out, so it can
+ * always be brought.
+ */
+export const bringTo = (
+  world: World,
+  state: Pick<GameState, "guests">,
+  place: Place,
+  what: Want,
+  config: Config,
+): Readonly<{ guest: string; bed?: string }> | null => {
+  const { wanting, up, bed } = wantingIn(
+    ...([world, state, roomAt(world, place), what] as const),
+  )
+  const isByBed = bed !== undefined && isInReach(place, bed, config)
+  const near = up.find(
+    (guest) =>
+      (isByBed && isInBed(guest)) ||
+      isInReach(place, bodyOf(guest, config), config),
+  )
+  if (near) return { guest: near.id }
+  return isByBed ? { guest: wanting[0].id, bed: bed.id } : null
+}
 
 /** Whether what a guest wants has taken too long by this step. */
 export const isLate = (

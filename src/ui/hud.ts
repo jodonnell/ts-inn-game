@@ -328,6 +328,7 @@ const tapMarkOf = (
     case "greet":
       return null
     case "putBack":
+    case "leaveCoffee":
     case "leaveTowel": {
       const bed = here.fixtures.find(({ id }) => id === tap.bed)!
       return { kind: "bed", id: bed.id, area: areaOf(bed) }
@@ -346,11 +347,18 @@ const tapMarkOf = (
     case "talk":
     case "hush":
     case "giveTowel":
+    case "giveCoffee":
       return { kind: "guest", id: tap.guest }
     case "takeTowel":
     case "returnTowel": {
       const [shelves] = shelvesIn(world, state, room, player, CONFIG)
       return { kind: "shelves", id: room, area: areaOf(shelves) }
+    }
+    case "pourCoffee":
+    case "returnCup": {
+      const id = world.coffee!.machine
+      const machine = here.fixtures.find((fixture) => fixture.id === id)!
+      return { kind: "coffee", id, area: areaOf(machine) }
     }
     case "answerPhone":
       return { kind: "phone", id: "phone", area: areaOf(world.phone!) }
@@ -449,6 +457,10 @@ const hintFor = (
     case "returnTowel":
     case "giveTowel":
     case "leaveTowel":
+    case "pourCoffee":
+    case "returnCup":
+    case "giveCoffee":
+    case "leaveCoffee":
     case "greet":
     case "hush":
       return { kind: tap.kind }

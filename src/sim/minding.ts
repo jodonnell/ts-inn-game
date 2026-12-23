@@ -25,7 +25,7 @@ export const MINDS = [
 
 type Around = Pick<
   GameState,
-  "step" | "players" | "guests" | "litter" | "bags" | "towels"
+  "step" | "players" | "guests" | "litter" | "bags" | "towels" | "cups"
 >
 
 /** Whether a guest has a room, but hasn't settled in there yet. */

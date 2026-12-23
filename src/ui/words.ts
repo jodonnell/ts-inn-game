@@ -7,6 +7,7 @@ import type { Job } from "@/src/sim/jobs"
 import type { Wrong } from "@/src/sim/state"
 import type { Reason } from "@/src/sim/stays"
 import type { Carried, Lying, Rubbish } from "@/src/sim/litter"
+import type { CupTap } from "@/src/sim/cups"
 import type { TowelTap } from "@/src/sim/towels"
 import type { SaveProblem } from "@/src/save/format"
 import type { BringInProblem } from "@/src/session/menu"
@@ -33,6 +34,7 @@ export type TapHint =
         | "greet"
         | "hush"
         | TowelTap["kind"]
+        | CupTap["kind"]
     }>
   | Readonly<{
       kind: AboutRoom
@@ -439,6 +441,12 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       thanksOnPhone: ["Thank you!", "Bye."],
       getsTowel: ["Oh, the towel!", "Thank you so much."],
       getsTowelLate: ["Oh, the towel.", "I'd nearly given up on it."],
+      asksForCoffee: [
+        "Hello, I'm in Room {{room}}.",
+        "Could you bring me up a coffee?",
+      ],
+      getsCoffee: ["Ah, my coffee!", "You're a lifesaver."],
+      getsCoffeeLate: ["Oh, the coffee.", "It's nearly cold by now."],
       saysToiletBlocked: [
         "Hello, I'm in Room {{room}}.",
         "I'm afraid the toilet is blocked.",
@@ -483,6 +491,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       thankThem: "Thank you for staying with us.",
       wishWell: "Have a safe trip!",
       bringTowel: "Of course, I'll bring you one.",
+      bringCoffee: "Of course, one coffee coming up.",
       seeToIt: "Oh dear. I'll see to it.",
       onMyWay: "I'm on my way!",
       rightAway: "I'll get to it right away.",
@@ -551,6 +560,10 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       returnTowel: "Put the towel back",
       giveTowel: "Hand over the towel",
       leaveTowel: "Leave the towel on the bed",
+      pourCoffee: "Pour a cup of coffee",
+      returnCup: "Put the cup back",
+      giveCoffee: "Hand over the coffee",
+      leaveCoffee: "Leave the coffee by the bed",
     },
     tapMaster: {
       giveKey: "Give the Room {{room}} key, for the master bedroom",
@@ -568,6 +581,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       tray: "Pick up the tray",
       bag: "Pick up the bag",
       towel: "Pick up the towel",
+      cup: "Pick up the cup of coffee",
     },
     putDown: {
       towels: "Put down the towels",
@@ -576,6 +590,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       tray: "Put down the tray",
       bag: "Put down the bag",
       towel: "Put down the towel",
+      cup: "Put down the cup of coffee",
     },
     putBack: { pillow: "Put the pillow back" },
     throwAway: {
@@ -946,6 +961,12 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       thanksOnPhone: ["¡Muchas gracias!", "Hasta luego."],
       getsTowel: ["¡Ah, la toalla!", "Muchísimas gracias."],
       getsTowelLate: ["Ah, la toalla.", "Ya casi ni la esperaba."],
+      asksForCoffee: [
+        "Hola, llamo de la habitación {{room}}.",
+        "¿Me podría subir un café?",
+      ],
+      getsCoffee: ["¡Ah, mi café!", "Me salva usted la vida."],
+      getsCoffeeLate: ["Ah, el café.", "Ya está casi frío."],
       saysToiletBlocked: [
         "Hola, llamo de la habitación {{room}}.",
         "Me temo que el váter está atascado.",
@@ -990,6 +1011,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       thankThem: "Gracias por alojarse con nosotros.",
       wishWell: "¡Buen viaje!",
       bringTowel: "Claro, ahora mismo le llevo una.",
+      bringCoffee: "Claro, ahora le subo uno.",
       seeToIt: "Vaya. Ahora lo arreglo.",
       onMyWay: "¡Voy enseguida!",
       rightAway: "Me pongo con ello ahora mismo.",
@@ -1061,6 +1083,10 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       returnTowel: "Devolver la toalla a su sitio",
       giveTowel: "Entregar la toalla",
       leaveTowel: "Dejar la toalla en la cama",
+      pourCoffee: "Servir una taza de café",
+      returnCup: "Devolver la taza",
+      giveCoffee: "Entregar el café",
+      leaveCoffee: "Dejar el café junto a la cama",
     },
     tapMaster: {
       giveKey: "Dar la llave de la habitación {{room}}, la principal",
@@ -1078,6 +1104,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       tray: "Recoger la bandeja",
       bag: "Recoger la bolsa",
       towel: "Recoger la toalla",
+      cup: "Recoger la taza de café",
     },
     putDown: {
       towels: "Dejar las toallas",
@@ -1086,6 +1113,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       tray: "Dejar la bandeja",
       bag: "Dejar la bolsa",
       towel: "Dejar la toalla",
+      cup: "Dejar la taza de café",
     },
     putBack: { pillow: "Devolver la almohada a la cama" },
     throwAway: {

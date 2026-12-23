@@ -6,6 +6,7 @@ import { isDripping, isUpForLeak } from "./leaks"
 import { shared } from "./shared"
 import type { Doing, GameState, Guest, Player, Upset } from "./state"
 import { isSaidBy, isTalkedTo } from "./talking"
+import { hasCup } from "./cups"
 import { hasTowel } from "./towels"
 import { roomAt, type Place, type World } from "./world"
 
@@ -62,14 +63,17 @@ export const toldToGetOut = ({ woken = 0 }: Pick<Guest, "woken">): LineId =>
   woken === 0 ? "getOut" : "getOutAgain"
 
 /**
- * Whether a guest waits for this player to come in: they have the towel in hand that
- * the guest wants, or the guest's toilet is blocked, which anybody can see to.
+ * Whether a guest waits for this player to come in: they have in hand what the guest
+ * wants, or the guest's toilet is blocked, which anybody can see to.
  */
 export const isExpected = (
-  state: Pick<GameState, "towels">,
+  state: Pick<GameState, "towels" | "cups">,
   { id }: Player,
   { wants }: Guest,
-) => wants?.what === "toilet" || (wants !== undefined && hasTowel(state, id))
+) =>
+  wants?.what === "toilet" ||
+  (wants?.what === "towel" && hasTowel(state, id)) ||
+  (wants?.what === "coffee" && hasCup(state, id))
 
 /** What an angry guest goes back to. Who settles in is on their way to bed. */
 const goesBackTo = (doing: Doing | undefined): Upset["then"] | null => {
@@ -95,7 +99,7 @@ export const isComingIn = (
 
 export type Around = Pick<
   GameState,
-  "step" | "playFrom" | "players" | "guests" | "leaks" | "towels"
+  "step" | "playFrom" | "players" | "guests" | "leaks" | "towels" | "cups"
 >
 
 /** Whether a room drips, or somebody helped with that a little while ago. */

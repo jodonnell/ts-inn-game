@@ -1,10 +1,7 @@
-import { bedOf, isInBed } from "./beds"
 import type { Config } from "./config"
-import { isInReach } from "./reach"
 import type { GameState, Player } from "./state"
-import { bodyOf } from "./talking"
-import { isUpIn, withWishGranted } from "./wishes"
-import { roomAt, type Place, type Rect, type World } from "./world"
+import { bringTo, withWishGranted } from "./wishes"
+import type { Place, Rect, World } from "./world"
 
 /*
  * The towels that guests ask for on the phone. A player takes one from the shelves
@@ -69,48 +66,19 @@ export const shelvesIn = (
     }))
 }
 
-/**
- * Who a towel can be brought to in a room: everyone there who wants one, also
- * while they sleep or are out, those who could be handed it, and the bed it can be
- * laid on, if anyone wants it.
- */
-export const wantingIn = (
-  world: World,
-  { guests }: Pick<GameState, "guests">,
-  room: string,
-) => {
-  const wanting = guests.filter(
-    (guest) => guest.room === room && guest.wants?.what === "towel",
-  )
-  return {
-    wanting,
-    up: wanting.filter((guest) => isUpIn(world, guest, room)),
-    bed: wanting.length > 0 ? bedOf(world, room) : undefined,
-  }
-}
-
-/**
- * What a tap with a towel in hand would do for the guest of the room one is in who
- * wants it: hand it to them, or lay it on their bed. That is there also while they
- * sleep or are out, so it can always be brought.
- */
+/** What a tap with a towel in hand would do for a guest: see `bringTo`. */
 export const bringTapOf = (
   world: World,
   state: Pick<GameState, "guests">,
   place: Place,
   config: Config,
 ): GiveTap | LeaveTap | null => {
-  const { wanting, up, bed } = wantingIn(world, state, roomAt(world, place))
-  const isByBed = bed !== undefined && isInReach(place, bed, config)
-  const near = up.find(
-    (guest) =>
-      (isByBed && isInBed(guest)) ||
-      isInReach(place, bodyOf(guest, config), config),
-  )
-  if (near) return { kind: "giveTowel", guest: near.id }
-  return isByBed
-    ? { kind: "leaveTowel", guest: wanting[0].id, bed: bed.id }
-    : null
+  const to = bringTo(world, state, place, "towel", config)
+  if (!to) return null
+  const { guest, bed } = to
+  return bed === undefined
+    ? { kind: "giveTowel", guest }
+    : { kind: "leaveTowel", guest, bed }
 }
 
 /** The towels without the one a player has in hand. */

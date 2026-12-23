@@ -23,6 +23,7 @@ import { middleOf, roomAt, type Place, type World } from "./world"
 /** What guests call about, and what they say then. */
 const ASKS = {
   ...{ towel: "asksForTowel", toilet: "saysToiletBlocked" },
+  coffee: "asksForCoffee",
 } as const satisfies Record<Want, LineId>
 const WANTS = Object.keys(ASKS) as readonly Want[]
 
@@ -136,14 +137,18 @@ export const stepPhone = (
   }
   const guestWith = (id: string) => guests.find((guest) => guest.id === id)
   /** What a guest may call about: never what the last one wanted. */
-  const mayWant = ({ room }: Guest) => {
+  const mayWant = ({ room, craving }: Guest) => {
     const isBlocked = guests.some(
       (each) => each.room === room && each.wants?.what === "toilet",
     )
     const hasToilet = room !== null && toiletOf(world, room) !== undefined
     return WANTS.filter(
       (what) =>
-        what !== last && (what !== "toilet" || (hasToilet && !isBlocked)),
+        what !== last &&
+        (what !== "toilet" || (hasToilet && !isBlocked)) &&
+        // Some never drink any.
+        (what !== "coffee" ||
+          (craving !== undefined && world.coffee !== undefined)),
     )
   }
   const change = (id: string, changed: Partial<Guest>) => {

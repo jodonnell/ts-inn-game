@@ -3,7 +3,10 @@ import type { GameState, Wrong } from "./state"
 import { isStayingOn } from "./stays"
 import type { Rect, World } from "./world"
 
-type Around = Pick<GameState, "fixtures" | "litter" | "bags" | "towels">
+type Around = Pick<
+  GameState,
+  "fixtures" | "litter" | "bags" | "towels" | "cups"
+>
 
 const undoneIn = ({ rooms }: World, { fixtures }: Around, room: string) =>
   rooms[room].fixtures.filter(({ id }) => !fixtures[id].done)

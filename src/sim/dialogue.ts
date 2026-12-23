@@ -119,6 +119,7 @@ export type LineId =
   /** Said on the phone, from their room: see phone.ts. */
   | "asksForTowel"
   | "saysToiletBlocked"
+  | "asksForCoffee"
   | "thanksOnPhone"
   /** Said in their room, as a player brings what they asked for: see towels.ts. */
   | "getsTowel"
@@ -127,6 +128,9 @@ export type LineId =
   /** Said as a player has unblocked their toilet, in time or late: see toilets.ts. */
   | "toiletWorks"
   | "toiletWorksLate"
+  /** Said as a player brings their coffee, in time or late: see cups.ts. */
+  | "getsCoffee"
+  | "getsCoffeeLate"
   /** Said as they come back to their room, made up or not: see makingUp.ts. */
   | "findsRoomMadeUp"
   | "findsRoomNotMadeUp"
@@ -155,6 +159,7 @@ export type ChoiceId =
   | "wishWell"
   | "bringTowel"
   | "seeToIt"
+  | "bringCoffee"
   | "onMyWay"
   /** To fix a leak at once, or after something else: see promises.ts. */
   | "rightAway"
@@ -353,6 +358,13 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
     ],
     isByPhone: true,
   },
+  asksForCoffee: {
+    choices: [
+      { id: "bringCoffee", next: "thanksOnPhone" },
+      { id: "onMyWay", next: "thanksOnPhone" },
+    ],
+    isByPhone: true,
+  },
   saysToiletBlocked: {
     choices: [
       { id: "seeToIt", next: "thanksOnPhone" },
@@ -365,6 +377,8 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   getsTowelLate: { choices: [] },
   toiletWorks: { choices: [] },
   toiletWorksLate: { choices: [] },
+  getsCoffee: { choices: [] },
+  getsCoffeeLate: { choices: [] },
   findsRoomMadeUp: { choices: [] },
   findsRoomNotMadeUp: { choices: [] },
   isThatToLieThere: { choices: [] },
@@ -475,6 +489,9 @@ export const SENTENCE_LENGTHS: Readonly<Record<LineId, readonly number[]>> = {
   saysToiletBlocked: [31, 35],
   toiletWorks: [19, 18],
   toiletWorksLate: [16, 24],
+  asksForCoffee: [31, 25],
+  getsCoffee: [13, 23],
+  getsCoffeeLate: [15, 24],
   findsRoomMadeUp: [26],
   findsRoomNotMadeUp: [24],
   isThatToLieThere: [32],

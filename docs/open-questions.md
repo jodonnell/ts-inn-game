@@ -771,3 +771,6 @@ The plan is `list4.md`.
 - (1.1) A guest whose toilet is blocked isn't upset at who comes in, also with empty hands. Default: so.
 - (1.2) The phone rings for 45 minutes of the clock, which are 28 seconds of play: the longest walk to it takes 15. Too
   long to listen to? Default: so.
+- (1.3) A coffee is only poured while somebody has asked for one, and doesn't get cold. One that nobody wants any more goes
+  back to the machine, but not into it. Default: so.
+- (1.3) Who drinks no coffee, one in five, never asks for one. Default: so.

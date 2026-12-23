@@ -48,8 +48,8 @@ describe.each(LOCALES)("the words in %s", (locale) => {
       ...lineIds.map((id) => words.line(id, ABOUT)),
       ...choiceIds.map((id) => words.choice(id, OTHER)),
     ]
-    expect(all).toHaveLength(114)
-    expect(new Set(all).size).toBe(114)
+    expect(all).toHaveLength(118)
+    expect(new Set(all).size).toBe(118)
     // A missing one would show its key.
     for (const text of all) expect(text).toMatch(/^\S.+[.?!♪…]$/)
   })
@@ -415,6 +415,44 @@ it("has a guest call about their toilet, and thank who unblocks it", () => {
       "Vaya. Ahora lo arreglo.",
       "¡Ah, ya funciona! Muchísimas gracias.",
       "Ah, ya funciona. Pues ha tardado lo suyo.",
+    ],
+  ])
+})
+
+it("has a guest call for a coffee, and thank who brings it", () => {
+  const said = LOCALES.map((each) => {
+    const words = createWords(each)
+    return [
+      words.line("asksForCoffee", { ...ABOUT, room: "4" }),
+      words.choice("bringCoffee", null),
+      words.line("getsCoffee", ABOUT),
+      words.line("getsCoffeeLate", ABOUT),
+      words.tap({ kind: "pourCoffee" }),
+      words.tap({ kind: "returnCup" }),
+      words.tap({ kind: "giveCoffee" }),
+      words.tap({ kind: "leaveCoffee" }),
+      words.tap({ kind: "pickUp", thing: "cup" }),
+      words.tap({ kind: "putDown", thing: "cup" }),
+    ]
+  })
+  expect(said).toEqual([
+    [
+      "Hello, I'm in Room 4. Could you bring me up a coffee?",
+      "Of course, one coffee coming up.",
+      "Ah, my coffee! You're a lifesaver.",
+      "Oh, the coffee. It's nearly cold by now.",
+      ...["Pour a cup of coffee", "Put the cup back"],
+      ...["Hand over the coffee", "Leave the coffee by the bed"],
+      ...["Pick up the cup of coffee", "Put down the cup of coffee"],
+    ],
+    [
+      "Hola, llamo de la habitación 4. ¿Me podría subir un café?",
+      "Claro, ahora le subo uno.",
+      "¡Ah, mi café! Me salva usted la vida.",
+      "Ah, el café. Ya está casi frío.",
+      ...["Servir una taza de café", "Devolver la taza"],
+      ...["Entregar el café", "Dejar el café junto a la cama"],
+      ...["Recoger la taza de café", "Dejar la taza de café"],
     ],
   ])
 })

@@ -12,6 +12,7 @@ const madeUp = (litter: GameState["litter"]) => ({
   litter,
   bags: game.bags,
   towels: game.towels,
+  cups: game.cups,
 })
 
 const EMPTY = Object.fromEntries(
@@ -27,6 +28,7 @@ it("names what is wrong with a room: its bed, its floor, or both", () => {
         litter: lyingOnly(game.litter, (id) => lying.includes(id)),
         bags: game.bags,
         towels: game.towels,
+        cups: game.cups,
       },
       "room-1",
     )

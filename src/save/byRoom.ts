@@ -170,6 +170,7 @@ export const placedByRoom = (world: World, state: GameState) => ({
   // Mostly there are none.
   bags: orNothing(looseByRoom(world, state.bags, CONFIG.bagSize)),
   towels: orNothing(looseByRoom(world, state.towels, CONFIG.towel.size)),
+  cups: orNothing(looseByRoom(world, state.cups, CONFIG.coffee.cupSize)),
 })
 
 /** Where something kept by its room is in this inn. */
@@ -309,5 +310,6 @@ export const placedInInn =
       litter: { ...allPutAway(world), ...thingsInInn(state.litter) },
       bags: thingsInInn(state.bags),
       towels: thingsInInn(state.towels),
+      cups: thingsInInn(state.cups),
     }
   }

@@ -248,6 +248,9 @@ export type Config = Readonly<{
   coffee: Readonly<{
     /** How many cups a full machine holds. */
     cups: number
+    /** How many poured by players can be about at once, and how wide each is. */
+    mostOut: number
+    cupSize: Readonly<{ width: number; height: number }>
     /** How likely it is for each guest that they drink none, in percent. */
     none: number
     /** How much they want one, from 0 to this. They go for it from `fetchFrom` on. */
@@ -703,6 +706,8 @@ export const CONFIG: Config = {
   // morning. Who found none looks again after about an hour or more.
   coffee: {
     ...{ cups: 6, none: 20, full: 100_000, fetchFrom: 80_000 },
+    // 8 by 8 px
+    ...{ mostOut: 3, cupSize: { width: 800, height: 800 } },
     ...{
       rises: { from: 110, to: 230 },
       atStart: { from: 70_000, to: 100_000 },

@@ -39,6 +39,7 @@ type Around = Pick<
   | "litter"
   | "bags"
   | "towels"
+  | "cups"
   | "doors"
   | "guests"
   | "mud"

@@ -50,6 +50,7 @@ import {
   type Outcome,
   type TalkTap,
 } from "./talking"
+import { tapCup, type CupTap } from "./cups"
 import { stepToilets } from "./toilets"
 import { tapTowel, type TowelTap } from "./towels"
 import { stepWishes } from "./wishes"
@@ -82,6 +83,7 @@ type Stepped = Readonly<{
     | TalkTap
     | LitterTap
     | TowelTap
+    | CupTap
     | DoorTap
     | PhoneTap
     | HushTap
@@ -140,10 +142,12 @@ type Shared = Pick<
   | "bins"
   | "bags"
   | "towels"
+  | "cups"
   | "doors"
   | "guests"
   | "phone"
   | "payments"
+  | "fixtures"
 >
 
 /**
@@ -157,7 +161,7 @@ const settle = (
   stepped: readonly Stepped[],
   config: Config,
 ): Shared => {
-  const { step, keys, litter, bins, bags, towels } = state
+  const { step, keys, litter, bins, bags, towels, cups, fixtures } = state
   const { doors, guests, phone, payments } = state
   return stepped.reduce<Shared>(
     (current, { player, did }) => {
@@ -211,6 +215,11 @@ const settle = (
         case "giveTowel":
         case "leaveTowel":
           return tapTowel(world, current, did, player.id, step, config)
+        case "pourCoffee":
+        case "returnCup":
+        case "giveCoffee":
+        case "leaveCoffee":
+          return tapCup(world, current, did, player.id, state, config)
         case "door":
           return { ...current, doors: pressDoor(world, current, did, config) }
         // They hang up their key, and put down what they carry.
@@ -226,6 +235,7 @@ const settle = (
     },
     {
       ...{ keys, litter, bins, bags, towels, doors, guests, phone, payments },
+      ...{ cups, fixtures },
       players: stepped.map(({ player }) => player),
     },
   )
@@ -274,7 +284,14 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
       ] as const),
     ),
   }
-  const jobs = stepJobs(world, state, worked, config)
+  const jobs = stepJobs(
+    ...([
+      world,
+      { ...state, fixtures: settled.fixtures },
+      worked,
+      config,
+    ] as const),
+  )
   // Before guests use doors, which wakes nobody
   const sleepers = stepSleepers(world, state, settled, config)
   const { step, playFrom } = state

@@ -89,6 +89,7 @@ const numbers = () => {
     ...{ runningSteps: running.steps, puffSteps: running.puffSteps },
     ...{ phoneRings: phone.ringMinutes, phoneTries: phone.tries },
     ...{ wishLateAfter: phone.lateAfter, towelsOut: towel.mostOut },
+    cupsOut: coffee.mostOut,
     toiletWorkSteps: toilet.workSteps,
     mindsSteps: minds.steps,
   }
@@ -114,6 +115,11 @@ const SHAPE = [
   "bins.room-3: number",
   "bins.room-4: number",
   "bins.room-5: number",
+  "cups.cup-1.by: string",
+  "cups.cup-1.kind: string",
+  "cups.cup-1.room: string",
+  "cups.cup-1.x: number",
+  "cups.cup-1.y: number",
   "doors.hallway/lobby: boolean",
   "doors.hallway/room-1: boolean",
   "doors.hallway/room-2: boolean",
@@ -398,12 +404,15 @@ it("has a new version whenever older saves may not fit any more", () => {
     ({ guests }) => guests.some(({ lateWish }) => lateWish),
     { latest: 2 * DAY },
   ).at(-1)!
+  // Or a coffee
+  const carried = { kind: "carried", by: known.players[0].id } as const
+  const serving = { ...known, cups: { "cup-1": carried } }
   // Or they leave it on the floor by whoever asked for it.
   const asked = known.guests.find(({ wants }) => wants !== undefined)!
   const lying = { kind: "floor", x: asked.place.x, y: asked.place.y } as const
   const minded = until(
     innWorld,
-    { ...known, towels: { "towel-1": lying } },
+    { ...known, towels: { "towel-1": lying }, cups: { "cup-1": lying } },
     ({ guests }) => guests.some(({ sawLitter }) => sawLitter),
     { latest: 2 * DAY },
   )
@@ -552,7 +561,16 @@ it("has a new version whenever older saves may not fit any more", () => {
   const states = [
     ...[atWork, ...coffees, ...sung],
     ...[muddy, kind, angry, bothered, leaving, ...finds],
-    ...[ringing, called[0], known, late, ...minded, shouts.at(-1)!, told],
+    ...[
+      ringing,
+      called[0],
+      known,
+      late,
+      serving,
+      ...minded,
+      shouts.at(-1)!,
+      told,
+    ],
     ...[askedToSkip(), ...together, unemptied],
     ...[...morning, ...outing].filter((_, i) => i % 10 === 0),
     ...[morning.at(-1)!, outing.at(-1)!],
@@ -578,7 +596,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 47,
+    version: 48,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -594,6 +612,7 @@ it("has a new version whenever older saves may not fit any more", () => {
     ],
     coffee: { machine: MACHINE, beside: { x: 206399, y: 52800 } },
     lines: [
+      "asksForCoffee",
       "asksForTowel",
       "asksIfReady",
       "asksTheTime",
@@ -621,6 +640,8 @@ it("has a new version whenever older saves may not fit any more", () => {
       "getOut",
       "getOutAgain",
       "getOutNow",
+      "getsCoffee",
+      "getsCoffeeLate",
       "getsTowel",
       "getsTowelLate",
       "givesUp",
@@ -723,7 +744,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       longWaitSteps: 2400,
       singsAgainAfter: { from: 80, to: 160 },
       hallMudAlong: { from: 10, to: 90 },
-      ...{ mindsSteps: 40, towelsOut: 6 },
+      ...{ mindsSteps: 40, towelsOut: 6, cupsOut: 3 },
       mudEvery: 6000,
       mudPatches: 4,
       mudPatch: { height: 1200, width: 2400, x: -1200, y: -800 },

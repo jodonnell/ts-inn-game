@@ -17,7 +17,7 @@ New guests who come in are `list5.md`, which is being built in another worktree,
 - [x] 1.1 **A guest can call about a blocked toilet.** It is worked on in their bathroom, by holding E. Nobody asks for what
       the last caller asked for.
 - [x] 1.2 **The phone rings for longer.** Long enough to walk to it from the furthest bathroom of the inn.
-- [ ] 1.3 **A guest can ask for a cup of coffee to be brought up.** It is poured at the machine in the lobby, and takes one
+- [x] 1.3 **A guest can ask for a cup of coffee to be brought up.** It is poured at the machine in the lobby, and takes one
       of its cups.
 - [ ] 2 **They call more often.** Four to six times a day instead of one or two, spread over it, so that there is no long
       stretch with none. Only once item 1.3 is there, as it would only be more towels before.

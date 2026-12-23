@@ -64,6 +64,7 @@ import {
   type Reason,
   type Stay,
 } from "./stays"
+import { cupIdsOf } from "./cups"
 import { towelIdsOf } from "./towels"
 import { isLate } from "./wishes"
 import {
@@ -207,7 +208,7 @@ const isReason = keyOf<Reason>({
   },
 })
 
-const isWant = keyOf<Want>({ towel: 0, toilet: 0 })
+const isWant = keyOf<Want>({ towel: 0, toilet: 0, coffee: 0 })
 
 const isIn = ({ from, to }: TimeRange, number: number) =>
   number >= from && number < to
@@ -281,6 +282,7 @@ const isWorkLikely = (guest: Guest) => {
 const isCoffeeLikely = (guest: Guest) => {
   const { craving, cup, noCoffee, plan, room } = guest
   const fetches = isFetchingCoffee(guest)
+  if (guest.wants?.what === "coffee" && craving === undefined) return false
   if (cup === undefined && !noCoffee && !fetches) return true
   if (craving === undefined || room === null) return false
   return (
@@ -630,7 +632,7 @@ export const stateOf = (
     return (data): data is Whereabouts =>
       isLying(data) || isCarried(data) || isPutAway(data)
   }
-  /** Bags or towels of this size by their ids, which no thing of the inn has. */
+  /** Bags, towels or cups of this size by their ids, which no thing of the inn has. */
   const isLoose = (size: Size): Is<Readonly<Record<string, Loose>>> => {
     const isLying = isLyingOf(size)
     return (data): data is Readonly<Record<string, Loose>> =>
@@ -737,6 +739,7 @@ export const stateOf = (
     ),
     bags: isLoose(config.bagSize),
     towels: isLoose(config.towel.size),
+    cups: isLoose(config.coffee.cupSize),
     keys: recordOf(
       Object.fromEntries(
         Object.keys(world.guestRooms).map((room) => [room, isHolder]),
@@ -766,7 +769,7 @@ export const stateOf = (
   if (!isState(data)) return null
 
   const { step, playFrom, players, keys, mud, guests, litter: things } = data
-  const { bags, towels } = data
+  const { bags, towels, cups } = data
   const binRooms = Object.keys(world.rooms).filter(
     (room) => world.rooms[room].bin,
   )
@@ -801,7 +804,7 @@ export const stateOf = (
   const hasReport = isReport(report)
   const ids = { player: idsOf(players), guest: idsOf(guests) }
   const talkedTo = players.flatMap(({ talk }) => talk?.guest ?? [])
-  const carriers = [things, bags, towels]
+  const carriers = [things, bags, towels, cups]
     .flatMap((all) => Object.values<Whereabouts>(all))
     .flatMap((at) => (at.kind === "carried" ? [at.by] : []))
   const payers = new Set(payments.map(({ guest }) => guest))
@@ -878,6 +881,7 @@ export const stateOf = (
     new Set(talkedTo).size === talkedTo.length &&
     Object.keys(bags).every(isBagIdOf) &&
     Object.keys(towels).every((id) => towelIdsOf(config).includes(id)) &&
+    Object.keys(cups).every((id) => cupIdsOf(config).includes(id)) &&
     // Each carries one thing at a time.
     carriers.every((id) => ids.player.has(id)) &&
     new Set(carriers).size === carriers.length &&

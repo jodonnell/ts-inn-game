@@ -317,8 +317,9 @@ describe("stateOf", () => {
   it.each(Object.keys(state))("needs %s", (field) => {
     expect(read({ ...state, [field]: undefined })).toBeNull()
     expect(read({ ...state, [field]: "x" })).toBeNull()
-    // No bag has been taken out of a bin yet, and no towel out of the closet.
-    if (field !== "bags" && field !== "towels")
+    // No bag has been taken out of a bin yet, and no towel out of the
+    // closet, nor a coffee poured.
+    if (!["bags", "towels", "cups"].includes(field))
       expect(read({ ...state, [field]: {} })).toBeNull()
   })
 
@@ -1082,6 +1083,14 @@ describe("the phone, in a state from outside", () => {
     ],
     ["a call about nothing", withPhone({ calls: [{ at: 1, by: caller.id }] })],
     ["a call about the moon", withPhone({ last: "moon" })],
+    [
+      "a coffee for who drinks none",
+      withCaller({
+        wants: { ...wants, what: "coffee" },
+        calledOn: day,
+        craving: undefined,
+      }),
+    ],
     [
       "a towel worked on",
       withCaller({ wants: { ...wants, work: 1 }, calledOn: day }),
