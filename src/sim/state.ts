@@ -112,6 +112,19 @@ export type KeyHolder =
  */
 export type LeakState = "notYet" | Readonly<{ work: number }> | "fixed"
 
+/** A mouse that is about in the inn: see scurrying.ts. */
+export type Mouse = Readonly<{
+  place: Place
+  /** Its own random number generator, so that its ways change nothing else that is drawn. */
+  random: number
+  /** The corners of the way it runs, the next one first. It is missing while it sits. */
+  way?: readonly Place[]
+  /** It runs from a player, or has, and gets its breath back. It is missing otherwise. */
+  flees?: true
+  /** For how many steps it still sits. It is 0 while it runs. */
+  sits: number
+}>
+
 /**
  * A cobweb that is being swept, with how many steps of work it has had, or one that is
  * gone, with when it can be back, in minutes since the game's first midnight.

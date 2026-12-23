@@ -492,6 +492,28 @@ export type Config = Readonly<{
     /** How many steps there are from one drop landing to the next. */
     dripSteps: number
   }>
+  /** How a mouse gets about: see scurrying.ts. Distances are in tiles. */
+  mouse: Readonly<{
+    /** How far it runs in a step, about on its own, and from a player */
+    speed: number
+    fleeSpeed: number
+    /** How near a player frightens it, if there is no wall between */
+    frightTiles: number
+    /** How near one is that it would rather not run past, but does if it has to */
+    dodgeTiles: number
+    /** How far it runs in one go, about on its own, and from a player at most */
+    runs: TimeRange
+    fleesTiles: number
+    /**
+     * How much better it likes a place that is a door nearer to the street, counted as
+     * if it were so much further from the players: from a guest's room, which it would
+     * rather stay in, and from anywhere else.
+     */
+    outTiles: Readonly<{ fromRoom: number; fromElsewhere: number }>
+    /** How many steps it sits between two runs, and to catch its breath from a player */
+    sits: TimeRange
+    breath: TimeRange
+  }>
   /** How many steps at the desk, in all, are a long wait for a guest. */
   longWaitSteps: number
   /**
@@ -951,6 +973,14 @@ export const CONFIG: Config = {
     thankfulMinutes: 30,
     // 1.5 seconds
     dripSteps: 30,
+  },
+  // 140 px a second and 220, which is faster than anybody runs, but only for a moment
+  mouse: {
+    ...{ speed: 700, fleeSpeed: 1100, frightTiles: 3, dodgeTiles: 1.5 },
+    ...{ runs: { from: 2, to: 6 }, fleesTiles: 6 },
+    outTiles: { fromRoom: -1, fromElsewhere: 5 },
+    // 0.5 to 2 seconds, and about half a second
+    ...{ sits: { from: 10, to: 40 }, breath: { from: 6, to: 14 } },
   },
   // 2 minutes. Fixing the leak and making up Room 5 first takes 70 seconds without
   // a pause, and 100 for someone new who stops to think all the time.
