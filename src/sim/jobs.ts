@@ -4,14 +4,26 @@ import { isBroken } from "./disrepair"
 import { FIRE, isFireLow, stoveIn } from "./fire"
 import { shared } from "./shared"
 import { isDripping } from "./leaks"
+import { FUSES, isPowerOut, workOnFuses } from "./power"
 import type { FixtureState, GameState, LeakState, Mud } from "./state"
 import { middleOf, roomAt, type Fixture, type Rect, type World } from "./world"
 
-/** Something to work on: a fixture of the world, a leak, mud, a toilet, the fire, a cobweb, or a floorboard. */
+/**
+ * Something to work on: a fixture of the world, a leak, mud, a toilet, the fire, the fuse
+ * box, a cobweb, or a floorboard.
+ */
 export type Job = Rect &
   Readonly<{
     id: string
-    type: Fixture["type"] | "leak" | "mud" | "toilet" | "fire" | "web" | "board"
+    type:
+      | Fixture["type"]
+      | "leak"
+      | "mud"
+      | "toilet"
+      | "fire"
+      | "fuses"
+      | "web"
+      | "board"
     /** How many steps one person takes to finish it. */
     workSteps: number
     /** How many steps of work it has had. */
@@ -87,6 +99,20 @@ const firesIn = (
   ]
 }
 
+/** The fuse box, if it is in this room and the power is out. */
+const fusesIn = (
+  world: World,
+  state: GameState,
+  room: string,
+  { power: { workSteps } }: Config,
+): Job[] => {
+  const { fuseBox } = world
+  if (!fuseBox || !isPowerOut(state)) return []
+  if (roomAt(world, middleOf(fuseBox)) !== room) return []
+  const work = workOnFuses(state)
+  return [{ ...fuseBox, id: FUSES, type: "fuses", workSteps, work }]
+}
+
 /** The cobwebs that hang in a room. */
 const websIn = (
   { rooms }: World,
@@ -128,7 +154,7 @@ const isSleptIn = ({ guests }: GameState, room: string) =>
 
 /**
  * What still needs work in a room: its fixtures first, its leak,
- * its toilet, its fire, its mud, its cobwebs, and its broken boards.
+ * its toilet, its fire, its fuse box, its mud, its cobwebs, and its broken boards.
  */
 export const jobsIn = (
   world: World,
@@ -146,6 +172,7 @@ export const jobsIn = (
   ...leaksIn(world, state, room, config),
   ...toiletsIn(world, state, room, config),
   ...firesIn(world, state, room, config),
+  ...fusesIn(world, state, room, config),
   ...state.mud
     .filter((mud) => roomAt(world, middleOf(mud)) === room)
     .map(({ id, x, y, width, height, work }) => ({
@@ -164,16 +191,25 @@ export const workOn = (
     leaks,
     guests,
     fire,
+    power,
     mud,
     webs,
     boards,
   }: Pick<
     GameState,
-    "fixtures" | "leaks" | "guests" | "fire" | "mud" | "webs" | "boards"
+    | "fixtures"
+    | "leaks"
+    | "guests"
+    | "fire"
+    | "power"
+    | "mud"
+    | "webs"
+    | "boards"
   >,
   id: string,
 ): number => {
   if (id === FIRE) return fire.work
+  if (id === FUSES) return workOnFuses({ power })
   if (Object.hasOwn(fixtures, id)) return fixtures[id].work
   const web = Object.hasOwn(webs, id) ? webs[id] : undefined
   if (web) return "work" in web ? web.work : 0

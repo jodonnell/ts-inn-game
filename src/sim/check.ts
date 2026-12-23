@@ -56,6 +56,7 @@ import type {
   Mud,
   Outing,
   Payment,
+  Power,
   Phone,
   Player,
   Rising,
@@ -838,6 +839,18 @@ export const stateOf = (
   const isLeak: Is<LeakState> = (data): data is LeakState =>
     data === "notYet" || data === "fixed" || isDripping(data)
 
+  const isPowerCut = recordOf<Extract<Power, { out: number }>>({
+    out: whole(0, MOST_STEPS),
+    work: whole(0, config.power.workSteps - 1),
+  })
+  const isPowerBack = recordOf<Extract<Power, { back: number }>>({
+    back: whole(0, MOST_STEPS),
+  })
+  const isPower: Is<Power> = (data): data is Power =>
+    isPowerCut(data) || isPowerBack(data)
+  /** The step since whose state it is out, or back. */
+  const sinceOf = (power: Power) => ("out" in power ? power.out : power.back)
+
   const websOfInn = idsOf(
     Object.values(world.rooms).flatMap(({ webs = [] }) => webs),
   )
@@ -946,6 +959,7 @@ export const stateOf = (
       fed: whole(0, MOST_DAYS * MINUTES_PER_DAY),
       work: whole(0, config.fire.workSteps - 1),
     }),
+    power: orNull(isPower),
     webs: areOf(websOfInn, isWeb),
     boards: areOf(brokenIn(world), isBoard),
     keys: recordOf(
@@ -1057,6 +1071,7 @@ export const stateOf = (
     (playFrom === null || playFrom <= step) &&
     players.length > 0 &&
     data.fire.fed <= now &&
+    (data.power === null || sinceOf(data.power) <= step) &&
     ids.player.size === players.length &&
     ids.guest.size === guests.length &&
     idsOf([...jobs, ...mud]).size === jobs.length + mud.length &&

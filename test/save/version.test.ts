@@ -78,7 +78,7 @@ const numbers = () => {
   const { riseSteps, leak, phone, towel, toilet, mudPatches, hallMud, minds } =
     CONFIG
   const { tiredness, traits, purposes, hangover, singing, coffee } = CONFIG
-  const { restless, fire, arrivals, linen, cobweb, board } = CONFIG
+  const { restless, fire, power, arrivals, linen, cobweb, board } = CONFIG
   const patience = Object.entries(personalities).map(([id, each]) => [
     id,
     each.patience,
@@ -105,6 +105,7 @@ const numbers = () => {
     cupsOut: coffee.mostOut,
     toiletWorkSteps: toilet.workSteps,
     fireWorkSteps: fire.workSteps,
+    powerWorkSteps: power.workSteps,
     cobwebWorkSteps: cobweb.workSteps,
     boardWorkSteps: board.workSteps,
     mindsSteps: minds.steps,
@@ -392,6 +393,10 @@ const SHAPE = [
   "players[].talk.line: string",
   "players[].talk.since: number",
   "players[].workIn: number",
+  "power.back: number",
+  "power.out: number",
+  "power.work: number",
+  "power: null",
   "random: number",
   "spent.mortgage: number",
   "spent.shop: number",
@@ -726,8 +731,14 @@ it("has a new version whenever older saves may not fit any more", () => {
       ...{ washer: LOAD, dryer: LOAD },
     },
   }
+  // The power is out, and is back.
+  const { step } = known
+  const cuts = [{ out: step, work: 0 }, { back: step }].map((power) => ({
+    ...known,
+    power,
+  }))
   const states = [
-    ...[dusted, ...linens, washing, ...maids],
+    ...[dusted, ...linens, washing, ...maids, ...cuts],
     ...[comesIn, atWork, ...coffees, ...rested, ...sung],
     ...[muddy, kind, angry, ...left, bothered, leaving, ...finds],
     ...[
@@ -765,7 +776,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 67,
+    version: 68,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -962,6 +973,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       tapSteps: 5,
       ...{ wishLateAfter: 120, toiletWorkSteps: 80 },
       fireWorkSteps: 60,
+      powerWorkSteps: 70,
       cobwebWorkSteps: 30,
       boardWorkSteps: 60,
       unitsPerTile: 3200,

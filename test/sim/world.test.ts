@@ -447,6 +447,19 @@ describe("buildWorld", () => {
     expect(problemsOf(withPhone(box(3, 3, 0, 1)))).toHaveLength(1)
   })
 
+  it("puts the fuse box in its room, and reports one in no room or of no size", () => {
+    expect(buildWorld(smallInn())).not.toHaveProperty("fuseBox")
+    const withBox = (area: Rect, room = "den") => ({
+      ...smallInn(),
+      fuseBox: { ...area, room },
+    })
+    expect(buildWorld(withBox(box(3, 0, 1, 1))).fuseBox).toEqual(
+      box(DEN + 9600, 0, 3200, 3200),
+    )
+    expect(problemsOf(withBox(box(3, 0, 1, 1), "attic"))).toHaveLength(1)
+    expect(problemsOf(withBox(box(3, 0, 0, 1)))).toHaveLength(1)
+  })
+
   it("reports an inn where nobody can start", () => {
     expect(problemsOf({ ...smallInn(), playerStarts: [] })).toEqual([
       "There is no place for players to start",

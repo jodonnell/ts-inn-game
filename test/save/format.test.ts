@@ -590,8 +590,10 @@ it.each([
   // dried, cobwebs that can be swept, floorboards that can be repaired, and Sally, who
   // comes in, works and can be talked to
   ...[62, 63, 64, 65, 66],
+  // The last before the power could go out
+  67,
 ])("refuses a save of version %i", (version) => {
-  expect(SAVE_VERSION).toBe(67)
+  expect(SAVE_VERSION).toBe(68)
   expect(readSave(saveWith({ version }))).toEqual({
     ok: false,
     problem: "older",

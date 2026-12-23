@@ -238,6 +238,13 @@ export type Shift = Readonly<{ from: number; until: number }>
  */
 export type Fire = Readonly<{ fed: number; work: number }>
 
+/**
+ * The electricity: since which step's state it is out, and how many steps of work the fuse
+ * box has had, or since which it is back.
+ */
+export type Power =
+  Readonly<{ out: number; work: number }> | Readonly<{ back: number }>
+
 /** What guests call about: a towel or a coffee to be brought, or a blocked toilet. */
 export type Want = "towel" | "toilet" | "coffee"
 
@@ -729,6 +736,8 @@ export type GameState = Readonly<{
   linen: Readonly<Record<string, Linen>>
   laundry: Laundry
   fire: Fire
+  /** It is null until it goes out for the first time: see power.ts. */
+  power: Power | null
   /**
    * The cobwebs that don't simply hang there, by their ids: see cobwebs.ts. There are none
    * at first.
@@ -829,6 +838,7 @@ export const createGame = (
     linen: {},
     laundry: firstLaundry(CONFIG),
     fire: { fed: CONFIG.startMinute, work: 0 },
+    power: null,
     webs: {},
     boards: {},
     keys: Object.fromEntries(

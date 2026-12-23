@@ -53,6 +53,7 @@ describe("createGame", () => {
       linen: {},
       laundry: firstLaundry(CONFIG),
       fire: { fed: CONFIG.startMinute, work: 0 },
+      power: null,
       webs: {},
       boards: {},
       keys: {

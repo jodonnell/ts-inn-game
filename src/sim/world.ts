@@ -346,6 +346,8 @@ export type InnPlan = Readonly<{
   counter?: Counter
   /** The telephone, on the front desk, if there is one. */
   phone?: Rect & Readonly<{ room: string }>
+  /** The fuse box, on the wall at its back, if there is one. */
+  fuseBox?: Rect & Readonly<{ room: string }>
   /** The rooms guests can be given, by their names. */
   guestRooms: ByName<GuestRoomPlan>
 }>
@@ -412,6 +414,8 @@ export type World = Readonly<{
   counter?: Counter
   /** The telephone on the front desk. */
   phone?: Rect
+  /** The fuse box, in the wall it hangs on: see power.ts. */
+  fuseBox?: Rect
   /** Where guests can sit in the room of the desk: see seats.ts. */
   seats: readonly Seat[]
   /** The coffee machine of that room, if there is one. */
@@ -638,6 +642,7 @@ const findProblems = (
     smokingSpot,
     counter,
     phone,
+    fuseBox,
     guestRooms,
   }: InnPlan,
   config: Config,
@@ -791,6 +796,10 @@ const findProblems = (
     checkRoomExists("Phone", phone.room)
     checkSize("Phone", phone)
   }
+  if (fuseBox) {
+    checkRoomExists("Fuse box", fuseBox.room)
+    checkSize("Fuse box", fuseBox)
+  }
 
   for (const [name, room] of Object.entries(guestRooms)) {
     const roomName = `Guest room "${name}"`
@@ -897,9 +906,11 @@ export const buildWorld = (plan: InnPlan, config = CONFIG): World => {
     ...Object.values(plan.guestRooms)
       .filter(({ keySlot }) => keySlot.room === name)
       .map(({ keySlot }) => moveBy(rooms[name])(rectToUnits(keySlot, config))),
-    ...(plan.phone?.room === name
-      ? [moveBy(rooms[name])(rectToUnits(plan.phone, config))]
-      : []),
+    ...[plan.phone, plan.fuseBox].flatMap((thing) =>
+      thing?.room === name
+        ? [moveBy(rooms[name])(rectToUnits(thing, config))]
+        : [],
+    ),
   ]
   const worn = mapValues(rooms, (room, name): RoomMap => {
     const webs = websIn(name, room, hooksIn(name), config)
@@ -910,7 +921,7 @@ export const buildWorld = (plan: InnPlan, config = CONFIG): World => {
       ...(boards.length > 0 && { boards }),
     }
   })
-  const { counter, phone, smokingSpot } = plan
+  const { counter, phone, fuseBox, smokingSpot } = plan
   const moveTo = (room: string) => moveBy(rooms[room])
   const inRoom = (room: string, rect: Rect) =>
     moveTo(room)(rectToUnits(rect, config))
@@ -930,6 +941,7 @@ export const buildWorld = (plan: InnPlan, config = CONFIG): World => {
       },
     }),
     ...(phone && { phone: inRoom(phone.room, phone) }),
+    ...(fuseBox && { fuseBox: inRoom(fuseBox.room, fuseBox) }),
     seats: seatsIn(lobby, config),
     ...(coffee && { coffee }),
     guestRooms: mapValues(plan.guestRooms, (room, name) => ({
