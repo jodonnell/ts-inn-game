@@ -679,7 +679,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 61,
+    version: 62,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -897,7 +897,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "room-4": "57600 x 32000 at 16000, 64000, 951e760408bc",
       "room-4-bathroom": "19200 x 41600 at 16000, 48000, ec3d023818ea",
       street: "41600 x 16000 at 192000, 25600, 42f0da679ddf",
-      "supply-closet": "38400 x 16000 at 124800, 64000, 679eece0bbd0",
+      "supply-closet": "38400 x 16000 at 124800, 64000, c6f9ea221743",
     },
   })
 })

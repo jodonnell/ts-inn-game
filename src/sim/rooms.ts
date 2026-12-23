@@ -690,8 +690,8 @@ const managerRoom: RoomPlan = {
 
 /**
  * Off the front of the hallway, by the lobby: shelves of what guest rooms are
- * stocked with. Its back wall is the hallway's front wall, with the door in it.
- * No guest comes here, and nothing in it is a job yet.
+ * stocked with, and a washer and a dryer for their linen. Its back wall is the
+ * hallway's front wall, with the door in it. No guest comes here.
  */
 const supplyCloset: RoomPlan = {
   at: { x: 39, y: 20 },
@@ -706,9 +706,11 @@ const supplyCloset: RoomPlan = {
   furniture: [
     // Against the back wall, a tile from both sides of the door
     { ...box(1, 1, 3, 1), kind: "linens" },
-    { ...box(8, 1, 2, 1), kind: "toiletries" },
+    { ...box(7.5, 1, 1, 1), kind: "washer" },
+    // With room to stand before it, clear of the can
+    { ...box(8.5, 1, 1, 1), kind: "dryer" },
   ],
-  // In the corner by the toiletries, where it is out of reach of who takes a towel
+  // In the corner by the dryer, where it is out of reach of who takes a towel
   // or uses the door
   can: box(9.05, 3.05, 0.9, 0.9),
   floors: [{ ...box(1, 1, 9, 3), kind: "hallway" }],
@@ -721,8 +723,9 @@ const supplyCloset: RoomPlan = {
     standing: [],
     hanging: [
       { x: 1, y: 3, facing: "east", width: 1.4, kind: "shelf" },
-      // What it should hold, between the door and the toiletries
+      // What it should hold, by the door
       { x: 7.5, y: 1, facing: "south", width: 0.8, kind: "notes" },
+      { x: 8.7, y: 1, facing: "south", width: 1.5, kind: "toiletries" },
     ],
     onTop: [],
   },

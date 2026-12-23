@@ -11,8 +11,8 @@ import {
 } from "./shapes"
 
 /*
- * The supply closet's open shelves, and what is stocked on them. Each set of
- * shelves stands against the wall at the north of its area.
+ * The supply closet's open shelves, against the wall at the north of their area, and
+ * the toiletries on the wall, with what is stocked on them.
  */
 
 /** How high each shelf is, from the floor up: what is on it stands there. */
@@ -143,60 +143,67 @@ const bottle = (
   ]
 }
 
-/**
- * A pack of toilet rolls, three by two and two high, in clear wrap: the ends of
- * its front ones show as rings.
- */
-const pack = ({ x, width }: { x: number; width: number }, z: number) => {
-  const [deep, high] = [0.24, 0.24]
-  const wrap = { x: x - width / 2, z, width, depth: deep }
-  return [
-    glazed(block(wrap, SHELVES[0], high, CLOTH.white, 0)),
-    ...[0, 1].flatMap((up) =>
-      [-1, 0, 1].map((across) =>
-        block(
-          {
-            ...{ x: x + (across * width) / 3 - 0.02, z: z + deep },
-            ...{ width: 0.04, depth: 0.004 },
-          },
-          SHELVES[0] + 0.04 + up * 0.12,
-          0.04,
-          CARDBOARD,
-          0,
-        ),
-      ),
-    ),
-  ]
-}
+/** A toilet roll lying on its side, with its end to the front. */
+const roll = (x: number, bottom: number) =>
+  [
+    { out: 0.065, long: 0.13, color: CLOTH.white },
+    { out: 0.022, long: 0.134, color: CARDBOARD },
+  ].map(({ out, long, color }) =>
+    spindle(
+      { x: 0, z: 0 },
+      [
+        [out, 0],
+        [out, long],
+        [0, long],
+      ],
+      ...([color, 10] as const),
+    )
+      .rotateX(Math.PI / 2)
+      .translate(x, bottom + 0.065, 0.02),
+  )
+
+/** How high the two boards on the wall are that toiletries stand on. */
+const ON_WALL = [1.04, 1.44] as const
 
 /**
- * Packs of toilet rolls on the lowest shelf, shampoo on the next, lotion on the
- * one over that, and bars of soap on the top.
+ * On the wall over the washer and the dryer: shampoo and toilet rolls on the lower
+ * shelf, lotion and bars of soap on the upper. As if on a wall that faces south,
+ * around the middle of it.
  */
-export const toiletries = (area: Area): BufferGeometry[] => {
-  const [back, front] = [area.z + 0.14, area.z + 0.34]
-  const rows = (count: number, z: number) =>
-    placesAlong(area, count).map(({ x }, i) => ({ x, z, i }))
+export const toiletries = (width: number): BufferGeometry[] => {
+  const [low, high] = ON_WALL
+  const [left, z] = [-width / 2, 0.1]
   const SHAMPOO = [0x2f7f8f, 0xe0b04c, 0x8a5fa0, 0xd97a5c, 0x3f8f5a] as const
   const LOTION = [0x8fbf9a, 0xf0d8a8, 0xa9c8e0] as const
   const SOAP = [0xf3e9d2, 0xe8c4c4, 0xc9dcb8, 0xd8d0e8] as const
   const CAP = 0xf2efe6
+  const row = (count: number, from: number, apart: number) =>
+    Array.from({ length: count }, (_, i) => ({ x: left + from + i * apart, i }))
   return [
-    ...frame(area),
-    ...placesAlong(area, 4).flatMap((place) => pack(place, area.z + 0.1)),
-    ...rows(8, front).flatMap(({ x, z, i }) =>
-      bottle(x, z, SHELVES[1], [0.3, 0.17], [SHAMPOO[i % 5], CAP]),
+    ...ON_WALL.map((y) =>
+      varnished(
+        block(
+          { x: left, z: 0, width, depth: 0.19 },
+          ...([y - BOARD, BOARD, WALNUT.front, 0] as const),
+        ),
+      ),
     ),
+    ...row(4, 0.12, 0.16).flatMap(({ x, i }) =>
+      bottle(x, z, low, [0.27, 0.14], [SHAMPOO[i % 5], CAP]),
+    ),
+    ...row(5, 0.82, 0.14).flatMap(({ x }) => roll(x, low)),
+    // One on two others
+    ...row(4, 0.89, 0.14).flatMap(({ x }) => roll(x, low + 0.12)),
     // For the guest rooms' bathrooms
-    ...rows(9, front).flatMap(({ x, z, i }) =>
-      bottle(x, z, SHELVES[2], [0.3, 0.13], [LOTION[i % 3], CAP]),
+    ...row(5, 0.1, 0.14).flatMap(({ x, i }) =>
+      bottle(x, z, high, [0.26, 0.11], [LOTION[i % 3], CAP]),
     ),
     // In stacks of three
-    ...rows(SOAP.length, back + 0.05).flatMap(({ x, z, i }) =>
+    ...row(SOAP.length, 0.86, 0.17).flatMap(({ x, i }) =>
       [0, 1, 2].map((up) =>
         block(
-          { x: x - 0.07, z: z - 0.04, width: 0.14, depth: 0.09 },
-          SHELVES[3] + up * 0.045,
+          { x: x - 0.07, z: z - 0.045, width: 0.14, depth: 0.09 },
+          high + up * 0.045,
           0.04,
           SOAP[(i + up) % SOAP.length],
           0,

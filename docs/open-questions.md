@@ -914,3 +914,12 @@ The plan is `list5.md`.
   people use or clean looks as before: bins, the towel rail, the bathrooms, the stove and the linen, which is white.
   Rugs go along with the furniture. Default: so.
 - (1) SAVE_VERSION 61 and VERSION 78, above main's 60 and 77. Default: so.
+
+## Laundry
+
+Asked for on 2026-12-23: the sheets and towels of a bed go to a washer in the supply closet, which takes a couple of
+hours, then to a dryer, and back on the shelves, which start with about two spare sets and show what is on them.
+
+- (1) The washer and the dryer stand where the shelves with the toiletries did, and those are on a shelf on the wall over
+  them. The washer is white and the dryer green, to be told apart. Default: so.
+- (1) SAVE_VERSION 62 and VERSION 79. Default: so.

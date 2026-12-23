@@ -692,17 +692,15 @@ describe("the supply closet", () => {
     expect(closet.bin).toBeUndefined()
   })
 
-  it("has shelves of linens and of toiletries against its back wall", () => {
-    const shelves = closet.furniture.filter(({ kind }) =>
-      ["linens", "toiletries"].includes(kind),
-    )
-    expect(shelves.map(({ kind }) => kind).sort()).toEqual([
-      ...["linens", "toiletries"],
+  it("has shelves of linens, a washer and a dryer against its back wall", () => {
+    const pieces = closet.furniture.filter(({ kind }) => kind !== "can")
+    expect(pieces.map(({ kind }) => kind).sort()).toEqual([
+      ...["dryer", "linens", "washer"],
     ])
-    for (const { y } of shelves) expect(y).toBe(closet.floors[0].y)
+    for (const { y } of pieces) expect(y).toBe(closet.floors[0].y)
     // Each is in reach of somewhere one can stand.
     const { x, y } = closet.markers.entrance
-    for (const piece of shelves) {
+    for (const piece of pieces) {
       const inFront = {
         x: piece.x + piece.width / 2,
         y: piece.y + piece.height + CONFIG.playerHalfSize + 1,
@@ -711,6 +709,18 @@ describe("the supply closet", () => {
       expect(isInReach(inFront, piece, CONFIG), piece.kind).toBe(true)
     }
     expect(roomAt(innWorld, { x, y })).toBe("supply-closet")
+  })
+
+  it("has the washer and the dryer side by side, and the toiletries on the wall over them", () => {
+    const [washer, dryer] = (["washer", "dryer"] as const).map((kind) =>
+      closet.furniture.find((piece) => piece.kind === kind)!,
+    )
+    expect(washer.x + washer.width).toBe(dryer.x)
+    const shelf = closet.scenery.hanging.find(
+      ({ kind }) => kind === "toiletries",
+    )!
+    expect(shelf.x - shelf.width / 2).toBeGreaterThanOrEqual(washer.x)
+    expect(shelf.x + shelf.width / 2).toBeLessThanOrEqual(dryer.x + dryer.width)
   })
 
   /** Every place on its floor that one can walk to from its door. */
@@ -753,7 +763,7 @@ describe("the supply closet", () => {
       expect(places.some((at) => isInReach(at, thing, CONFIG))).toBe(true)
       expect(byCan.filter((at) => isInReach(at, thing, CONFIG))).toEqual([])
     }
-    // It is in the way of none of the shelves.
+    // It is in the way of none of the shelves, nor of the machines.
     for (const { x, y, width, height } of closet.furniture.filter(
       ({ kind }) => kind !== "can",
     )) {
