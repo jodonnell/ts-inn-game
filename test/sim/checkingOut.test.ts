@@ -753,15 +753,10 @@ describe("a Saturday morning on which more goes on", () => {
     const start = with2(both)
     const states = until(world, start, areOthersGone, { inputs: serve })
     const end = states.at(-1)!
+    // Nor does who complains pay, whether or not they have had enough by then.
     expect(end.payments.map(({ guest }) => guest).toSorted()).toEqual(
       others.map(({ id }) => id).toSorted(),
     )
-    expect(
-      guestOf(
-        end,
-        goers.find(({ wasHere }) => !wasHere)!,
-      )?.plan,
-    ).toBe("complain")
     const talksOf = ({ players }: GameState) =>
       players.flatMap(({ talk }) => (talk ? [talk.guest] : []))
     expect(states.some((state) => new Set(talksOf(state)).size === 2)).toBe(

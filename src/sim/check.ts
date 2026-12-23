@@ -261,7 +261,7 @@ const isIn = ({ from, to }: TimeRange, number: number) =>
  */
 const isLikely = (guest: Guest) => {
   const { plan, room, wrong, waited, answer, wasHere, doing } = guest
-  if (answer && !isAtFrontDesk(guest)) return false
+  if ((answer || guest.kept) && !isAtFrontDesk(guest)) return false
   if (answer === "letDown" && plan !== "wait") return false
   if (guest.seesLitter !== undefined && guest.sawLitter) return false
   if (guest.nearWebs !== undefined && guest.sawCobwebs) return false
@@ -579,6 +579,7 @@ export const stateOf = (
         ...{ none: 0, given: 0, told: 0, letDown: 0 },
       }),
     ),
+    kept: maybe(whole(1, stepsIn(config.keptWaitingMinutes, config) - 1)),
     says: maybe(isSaid),
     passed: maybe(isTrue),
     lastOutburst: maybe(isOutburst),

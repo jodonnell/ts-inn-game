@@ -492,6 +492,12 @@ export type Config = Readonly<{
     /** How many steps there are from one drop landing to the next. */
     dripSteps: number
   }>
+  /**
+   * How long a guest stands at the desk for a room they were promised, or to have
+   * a complaint settled, before they leave, in minutes of the clock. It must be
+   * longer than `longWaitSteps`.
+   */
+  keptWaitingMinutes: number
   /** How many steps at the desk, in all, are a long wait for a guest. */
   longWaitSteps: number
   /**
@@ -943,6 +949,8 @@ export const CONFIG: Config = {
   // 2 minutes. Fixing the leak and making up Room 5 first takes 70 seconds without
   // a pause, and 100 for someone new who stops to think all the time.
   longWaitSteps: 2400,
+  // 2.5 minutes: a bit over twice those 70 seconds
+  keptWaitingMinutes: 240,
   // 60 px, so about 9 tiles in all
   mudEvery: 6000,
   mudPatches: 4,

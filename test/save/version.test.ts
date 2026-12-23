@@ -88,6 +88,7 @@ const numbers = () => {
     ...{ playerHalfSize, mudEvery, mudWorkSteps, mudPatch, mudPatches },
     hallMudAlong: hallMud.along,
     ...{ closeSteps, answerSteps, replySteps },
+    keptWaitingMinutes: CONFIG.keptWaitingMinutes,
     ...{ backToSleepMinutes, riseSteps },
     ...{ full: tiredness.full, craves: [coffee.full, coffee.rises] },
     wantsOut: [restless.full, restless.rises],
@@ -197,6 +198,7 @@ const SHAPE = [
   "guests[][12].hallMud: number",
   "guests[][12].heardSinging: boolean",
   "guests[][12].hungover: boolean",
+  "guests[][12].kept: number",
   "guests[][12].lastOutburst: string",
   "guests[][12].lateWish: boolean",
   "guests[][12].leaked: number",
@@ -929,6 +931,7 @@ it("has a new version whenever older saves may not fit any more", () => {
         shortly: { costsAfter: 150, costsMoreAfter: 240 },
       },
       longWaitSteps: 2400,
+      keptWaitingMinutes: 240,
       singsAgainAfter: { from: 80, to: 160 },
       hallMudAlong: { from: 10, to: 90 },
       ...{

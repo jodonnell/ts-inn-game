@@ -686,8 +686,10 @@ describe("a player who is talking", () => {
       const [left] = run(untalked, { ann: away }).guests
       const { unanswered } = next.guests[0]
       expect(unanswered).toBeGreaterThan(left.unanswered)
+      const { kept: _, ...rest } = left
+      void _
       expect(next.guests).toStrictEqual([
-        { ...left, answer: "none", ignored: true, unanswered },
+        { ...rest, answer: "none", ignored: true, unanswered },
       ])
       expect(next.payments).toBe(start.payments)
     })
@@ -955,7 +957,10 @@ describe('"I\'ll be right with you"', () => {
       said: { choice: "rightWithYou", since: told.step },
     })
     expect(told.guests).toStrictEqual([
-      { ...asking, waited: told.guests[0].waited, answer: "told" },
+      {
+        ...{ ...asking, waited: told.guests[0].waited, answer: "told" },
+        kept: 1,
+      },
     ])
     const gone = run(told, ...idle(config.answerSteps))
     expect(gone.players[0]).toStrictEqual({ id: "ann", place: below })
@@ -1105,7 +1110,7 @@ describe("letting a guest choose", () => {
       ...start,
       step: start.step + 1,
       players: [{ id: "ann", place: below }, start.players[1]],
-      guests: [pat, { ...gus, asked: true, waited: 1 }],
+      guests: [pat, { ...gus, asked: true, waited: 1, kept: 1 }],
     })
   })
 })

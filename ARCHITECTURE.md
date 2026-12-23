@@ -47,6 +47,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   none to offer, and who is turned away then says that it is full. It costs nothing.
   An offer keeps no room: whoever gets the key first has it. Once others have all rooms, one who was offered one is `letDown`:
   they ask again, can be turned away and lose patience, until a room is free again (`keepPromises` in `talking.ts`).
+  Nobody waits at the desk for ever: who was offered a room, was told to wait or complains leaves once they were kept
+  waiting for `keptWaitingMinutes`, pays nothing, and their key goes back on the rack (`losePatience` in `guests.ts`).
   A guest's `look` is a number in the state, for `people.ts` in `src/render/`: a new one gets one that nobody there has.
 - **Guests walk round** what stands in a room, by the shortest way (`ways.ts`), and from the row at the desk to the front
   door as the carpet goes: along the desk, then up to the door.

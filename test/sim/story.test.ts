@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { clockAt } from "@/src/sim/clock"
+import { clockAt, stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { DIALOGUE } from "@/src/sim/dialogue"
 import { faultsIn } from "@/src/sim/faults"
@@ -544,20 +544,20 @@ describe("a guest sent back to room 1 once it is made up", () => {
     expectAllWell(story)
   })
 
-  it("is still there to be told after hours, with nothing new but a long wait", () => {
+  it("is still there to be told for a long time, with nothing new but the wait, and then leaves", () => {
     const story = new Story(["ann"])
     story.play({ ann: (me) => letDown(me, story) })
     const before = { ...story.state, ...NOBODY_COMES }
     story.state = before
     const alone = withoutSally(innWorld)
-    for (let i = 0; i < 4 * 60 * 60 * CONFIG.stepsPerSecond; i += 1)
-      story.state = tick(alone, story.state, {})
+    const kept = stepsIn(CONFIG.keptWaitingMinutes, CONFIG) - 1
+    for (let i = 0; i < kept; i += 1) story.state = tick(alone, story.state, {})
     const { step, random } = story.state
     const waited = CONFIG.longWaitSteps
-    const guests = [{ ...guestIn(before), waited }]
+    const guests = [{ ...guestIn(before), waited, kept }]
     // Nobody was there who could have called on the phone.
     const { phone, maid } = story.state
-    expect(phone).toMatchObject({ calls: [] })
+    expect(phone.rings).toBeUndefined()
     // Nor does it matter whether Sally's day has begun.
     expect(story.state).toEqual({
       ...{ ...before, step, random, guests, phone, maid },
@@ -570,6 +570,9 @@ describe("a guest sent back to room 1 once it is made up", () => {
     expect(toldTo(innWorld, state, "ann")?.choices).toEqual([
       ...["getItReady", "offerOther"],
     ])
+    const gone = tick(alone, story.state, {})
+    expect(guestIn(gone)).toMatchObject({ plan: "leave", room: null })
+    expect([gone.keys, gone.payments]).toEqual([ALL_HUNG, []])
   })
 
   it("looks again, and complains of what is wrong then", () => {

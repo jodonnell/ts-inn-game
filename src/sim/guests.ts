@@ -7,7 +7,7 @@ import {
   wayToDesk,
   type WayDown,
 } from "./beds"
-import { dayOf, MINUTES_PER_DAY, minutesAt, playStepAt } from "./clock"
+import { dayOf, MINUTES_PER_DAY, minutesAt, playStepAt, stepsIn } from "./clock"
 import type { Config } from "./config"
 import { doorTapOf, passageTowards } from "./doors"
 import { wrongIn } from "./faults"
@@ -42,6 +42,7 @@ type Around = Pick<
   | "cups"
   | "linen"
   | "doors"
+  | "keys"
   | "guests"
   | "maid"
   | "mud"
@@ -240,10 +241,21 @@ const stepWait = (
     : guest
 }
 
+/** A guest who has had enough, and leaves without a room. */
+const giveUp = (
+  { answer: _, kept: __, ...guest }: Guest,
+  step: number,
+): Guest => {
+  void [_, __]
+  const says = { line: "givesUp", since: step + 1 } as const
+  return { ...guest, plan: "leave", room: null, wrong: null, says }
+}
+
 /**
- * The guest, who may have wanted a room for another step with no answer, while
- * nobody talked to them. Once they have had enough, they leave. Who has been
- * told that somebody will be right with them has had an answer.
+ * The guest, who may have stood at the desk for another step while nobody talked
+ * to them. Once they have had enough, they leave: soon if they want a room and
+ * have no answer, and much later if they were promised one, were told that
+ * somebody will be right with them, or complain.
  */
 const losePatience = (
   guest: Guest,
@@ -251,15 +263,20 @@ const losePatience = (
   config: Config,
 ): Guest => {
   const { id, plan, answer } = guest
-  if (plan !== "wait" || answer === "given" || answer === "told") return guest
+  if (plan !== "wait" && plan !== "complain") return guest
   if (isTalkedTo(players, id)) return guest
+  if (plan === "complain" || answer === "given" || answer === "told") {
+    // As for `waited`, not before somebody has talked to them.
+    if (guest.waited === null) return guest
+    const kept = (guest.kept ?? 0) + 1
+    return kept < stepsIn(config.keptWaitingMinutes, config)
+      ? { ...guest, kept }
+      : giveUp(guest, step)
+  }
   const patience = patienceOf(guest, config)
   const unanswered = Math.min(guest.unanswered + 1, patience)
-  if (unanswered < patience) return { ...guest, unanswered }
-  const { answer: _, ...leaving } = guest
-  void _
-  const says = { line: "givesUp", since: step + 1 } as const
-  return { ...leaving, unanswered, plan: "leave", says }
+  const waiting = { ...guest, unanswered }
+  return unanswered < patience ? waiting : giveUp(waiting, step)
 }
 
 /** Where a guest walks to, or null if there is no such place. */
@@ -415,16 +432,30 @@ const stepGuest = (
   return { ...changeTo(tracked.guest), mud: tracked.mud, doors }
 }
 
+/** The keys, with those on the rack again whose guests have just given up. */
+const withKeysLeft = (
+  keys: GameState["keys"],
+  before: readonly Guest[],
+  after: readonly Guest[],
+): GameState["keys"] =>
+  before.reduce(
+    (left, { room }, i) =>
+      room !== null && after[i].room === null
+        ? { ...left, [room]: "rack" }
+        : left,
+    keys,
+  )
+
 /**
- * The guests and the mud after a step, given what is around them by its end.
- * Someone talking to a guest keeps them from walking. They go one at a time, so
- * two can't take the same spot at the desk.
+ * The guests, the mud, the doors and the keys after a step, given what is around
+ * them by its end. Someone talking to a guest keeps them from walking. They go one
+ * at a time, so two can't take the same spot at the desk.
  */
 export const stepGuests = (
   world: World,
   around: Around,
   config: Config,
-): Pick<GameState, "guests" | "mud" | "doors"> => {
+): Pick<GameState, "guests" | "mud" | "doors" | "keys"> => {
   const waiting = shared(
     around.guests,
     around.guests.map((guest) =>
@@ -435,7 +466,8 @@ export const stepGuests = (
     (state, guest) => stepGuest(world, state, guest, config),
     { ...around, guests: waiting },
   )
-  return { guests, mud, doors }
+  const keys = withKeysLeft(around.keys, around.guests, waiting)
+  return { guests, mud, doors, keys }
 }
 
 /**

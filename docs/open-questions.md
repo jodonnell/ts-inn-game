@@ -477,8 +477,16 @@ People sleep in every guest room but Room 5, at the end of the hallway, which no
 - Their patience holds while they talk to a player, also one who only stands there and doesn't answer, so that
   nobody is hurried as they read the choices. Default: so.
 - Walking off from their question costs 5 of those minutes. "I'll be right with you" is an answer: they then wait
-  as long as it takes, as before. Default: so.
-- A guest who has a room and complains never leaves, as they have paid. Default: so.
+  as long as it takes, as before. Default: so. **Since 2026-12-23 they leave in the end: see below.**
+- A guest who has a room and complains never leaves, as they have paid. Default: so. **Since 2026-12-23 they do too.**
+- Who was told that their room will be made ready leaves after 4 hours of the clock at the desk, 2.5 minutes, asked for as
+  about twice what a decent player needs: Room 5 with its leak takes 70 seconds without a pause. The same goes for who was
+  offered a room, was told "I'll be right with you", or complains with no answer. Default: so. The number is
+  `keptWaitingMinutes` in `config.ts`.
+- That time stands still while a player talks to them, and begins anew once they get a key or are sent back to their room,
+  but not with another promise. They pay nothing, and their key goes back on the rack. Default: so.
+- They give no sign before it but "please don't take too long". Should they call out first, as those with no answer do?
+  Default: not yet.
 - There are three personalities: easygoing, ordinary and hurried. The one guest is ordinary, and all say the same
   words. Default: so, until there are more guests.
 - A guest who is turned away still vanishes from the desk, while one who gives up walks out. Should both walk
@@ -823,6 +831,7 @@ The plan is `list5.md`.
 - (3.2) Turning somebody away from a full inn costs no money and no stars. Default: so.
 - (3.2) Who is told "I'll be right with you" waits without end, and no phone call comes meanwhile, as decided by default in
   "Guests who leave". It matters more with three who come. Should they lose patience after a while? Default: no, as before.
+  **Settled 2026-12-23: yes, after 2.5 minutes.**
 - (3.2) Should new guests come from Saturday on too? Default: no, so the inn empties over the days.
 - (3.2) The longest save code is over 2000 characters if the inn is full and nobody ever mops. Done since: guests,
   mud and payments are rows in a save, and such games stay under 1800. SAVE_VERSION 51.

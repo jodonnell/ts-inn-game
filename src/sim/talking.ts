@@ -315,10 +315,10 @@ const greetingOf = (guest: Guest, config: Config): LineId =>
  * the desk.
  */
 const setOff = (
-  { answer: _, ...guest }: Guest,
+  { answer: _, kept: __, ...guest }: Guest,
   plan: "walk" | "leave" = "walk",
 ): Guest => {
-  void _
+  void [_, __]
   return { ...guest, plan }
 }
 

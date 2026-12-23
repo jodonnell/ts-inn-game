@@ -503,6 +503,13 @@ export type Guest = Readonly<{
    */
   answer?: "none" | "given" | "told" | "letDown"
   /**
+   * How many steps they have been kept waiting at the desk, while nobody talked to
+   * them: for a room, once they were answered, or with a complaint. They leave
+   * after `keptWaitingMinutes`. It is missing before that, and again once they set
+   * off for a room.
+   */
+  kept?: number
+  /**
    * What they say with nobody talking to them, and since when: the step of the
    * first state with it. One who is impatient calls out, and one who gives up
    * says so. One who is upset shouts, until they are calm again, and so does
