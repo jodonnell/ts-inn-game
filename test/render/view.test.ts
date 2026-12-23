@@ -3,6 +3,7 @@ import { flatten, toScreen, type WindowSize } from "@/src/render/camera"
 import { toSpace } from "@/src/render/space"
 import {
   createGlide,
+  createZoomEase,
   GLIDE_SECONDS,
   viewFrom,
   WALL_HEIGHT,
@@ -90,6 +91,21 @@ describe("the view of a player", () => {
     // A tall window shows enough to its sides, and a wide one enough above.
     expect(zoom("big", { ...narrow, height: 2000 })).toBe(zoom("big", narrow))
     expect(zoom("big", { ...desktop, width: 4000 })).toBe(zoom("big", desktop))
+  })
+
+  it("goes closer up by the zoom, and still ends at the edges of the room", () => {
+    const closeUp = (zoom: number, place = at("big", 30, 30)) =>
+      viewFrom(world, place, desktop, zoom)
+    for (const zoom of [0.5, 2]) {
+      expect(closeUp(zoom).pixelsPerTile).toBeCloseTo(
+        closeUp(1).pixelsPerTile * zoom,
+      )
+      expect(closeUp(zoom).centre).toEqual(closeUp(1).centre)
+    }
+    // Close up, a room that fitted no longer does, so it follows them.
+    const [west, east] = [2, 6].map((x) => at("small", x, 3))
+    expect(closeUp(1, west).centre).toEqual(closeUp(1, east).centre)
+    expect(closeUp(4, west).centre.x).toBeLessThan(closeUp(4, east).centre.x)
   })
 
   /**
@@ -343,5 +359,28 @@ describe("the camera going into another room", () => {
     const glide = createGlide()
     glide(inHall, "hallway", 10)
     expect(glide(inRoom3, "room-3", 10, true)).toEqual(inRoom3)
+  })
+})
+
+describe("the camera going closer up", () => {
+  it("starts where it is asked to, and eases to the next without passing it", () => {
+    const ease = createZoomEase()
+    expect(ease(1, 10)).toBe(1)
+    let before = 1
+    for (let frame = 1; frame <= 60; frame += 1) {
+      const zoom = ease(2, 10 + frame / 60)
+      if (frame === 1) expect(zoom).toBeLessThan(1.5)
+      expect(zoom).toBeGreaterThanOrEqual(before)
+      expect(zoom).toBeLessThanOrEqual(2)
+      before = zoom
+    }
+    // Quite there, so that the picture stands still again.
+    expect(before).toBe(2)
+  })
+
+  it("cuts with reduced motion", () => {
+    const ease = createZoomEase()
+    ease(1, 10)
+    expect(ease(2, 10.01, true)).toBe(2)
   })
 })

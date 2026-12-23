@@ -52,17 +52,20 @@ const middleOf = (wanted: number, shown: number, start: number, end: number) =>
  * What a player sees in their window, from where they are drawn: the room they
  * are in, whole if it fits and otherwise following them up to its edges. It
  * depends on nothing before: see `createGlide` for going into another room.
+ * `zoom` is how many times as large as usual everything is.
  */
 export const viewFrom = (
   world: World,
   place: Place,
   window: WindowSize,
+  zoom = 1,
   config = CONFIG,
 ): View => {
   // A minimised window can have no size, which would leave nothing to divide by.
   const width = Math.max(1, window.width)
   const height = Math.max(1, window.height)
-  const pixelsPerTile = Math.min(width / SHOWN.width, height / SHOWN.height)
+  const pixelsPerTile =
+    zoom * Math.min(width / SHOWN.width, height / SHOWN.height)
   const room = drawnPart(world.rooms[roomAt(world, place)], config)
   const corner = (x: number, y: number, up = 0) =>
     flatten(toSpace({ x, y }, up, config))
@@ -153,5 +156,29 @@ export const createGlide = () => {
       },
       seconds,
     )
+  }
+}
+
+/** How long the zoom takes to go most of the way (63%) to where it is wanted. */
+const ZOOM_SECONDS = 0.07
+
+/** So near to the wanted zoom, as a share of it, that nobody sees the rest. */
+const ZOOM_REACHED = 0.001
+
+/**
+ * Has the zoom ease to where it is wanted, or cut there with reduced motion.
+ * `seconds` is any clock that goes on.
+ */
+export const createZoomEase = () => {
+  let last: Readonly<{ zoom: number; seconds: number }> | undefined
+  return (wanted: number, seconds: number, cut = false): number => {
+    const passed = last ? Math.max(0, seconds - last.seconds) : 0
+    const left = last
+      ? (last.zoom - wanted) * Math.exp(-passed / ZOOM_SECONDS)
+      : 0
+    const isThere = cut || Math.abs(left) < wanted * ZOOM_REACHED
+    const zoom = isThere ? wanted : wanted + left
+    last = { zoom, seconds }
+    return zoom
   }
 }

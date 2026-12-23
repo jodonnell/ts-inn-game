@@ -169,6 +169,7 @@ export const MENU_IDS = [
   "failed",
   "over",
   "menu",
+  "zoom",
   "openMenu",
   "paused",
   "pausedUnsaved",
@@ -812,6 +813,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       failed: "Not connected",
       over: "The game has stopped",
       menu: "Menu",
+      zoom: "Zoom (or mouse wheel)",
       openMenu: "Open the menu",
       paused:
         "The game is paused. It's saved, so you can leave and go on another time.",
@@ -1405,6 +1407,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       failed: "Sin conexión",
       over: "La partida se ha parado",
       menu: "Menú",
+      zoom: "Zoom (o rueda del ratón)",
       openMenu: "Abrir el menú",
       paused:
         "La partida está en pausa. Está guardada: puedes salir y seguir en otro momento.",

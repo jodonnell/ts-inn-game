@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, fireEvent, screen } from "@testing-library/react"
-import type { Mesh, Scene } from "three"
+import type { Mesh, OrthographicCamera, Scene } from "three"
 import { startGame } from "@/src/newGame"
 import { CONFIG } from "@/src/sim/config"
 import { createWords, LOCALES } from "@/src/ui/words"
@@ -490,6 +490,19 @@ describe("startGame", () => {
         expect.arrayContaining(["p1", "soaked-guest", "key rack"]),
       ),
     )
+  })
+
+  it("shows the inn closer up with the mouse wheel", async () => {
+    await start()
+    /** How much of the inn is seen from top to bottom. */
+    const shown = () => {
+      const { lastCall } = FakeRenderer.last.drawScene.mock
+      const { top, bottom } = lastCall![1] as OrthographicCamera
+      return top - bottom
+    }
+    const before = shown()
+    window.dispatchEvent(new WheelEvent("wheel", { deltaY: -100 }))
+    await vi.waitFor(() => expect(shown()).toBeLessThan(before))
   })
 
   it.each(LOCALES)("names no room on its key or door in %s", async (locale) => {
