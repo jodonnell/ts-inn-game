@@ -1028,7 +1028,7 @@ export const innPlanWith = (
   phone: { ...box(2.5, 7.32, 0.4, 0.36), room: "lobby" },
   // Two thirds of the hallway away from the lobby, between Room 3 and Room 5, which one
   // walks to from the start: so it can have been seen before it is looked for in the dark
-  fuseBox: { ...box(18.15, 5.5, 0.5, 0.5), room: "hallway" },
+  fuseBox: { ...box(17.85, 5.5, 0.5, 0.5), room: "hallway" },
   guestRooms: {
     "room-1": {
       hallwayEntrance: { room: "hallway", marker: "room-1-door" },

@@ -249,7 +249,7 @@ const doneByPlayer = (
   if (job.type === "bed") {
     return { pose: "makeBed", towards: edge, job: middle }
   }
-  if (job.type === "coffee") {
+  if (job.type === "coffee" || job.type === "fuses") {
     return { pose: "refill", towards: edge, job: middle }
   }
   if (job.type === "toilet") {

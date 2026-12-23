@@ -482,6 +482,9 @@ export const createShine = () => {
   const screen = createBulb()
   /** Of a phone in someone's hands or a laptop, on as long as it is seen. */
   const handScreen = createBulb()
+  /** The lamp of the fuse box, and the glass of torches. */
+  const fuseLamp = createBulb()
+  const torch = createBulb()
   const halo = createHalo()
   const fire = createFire()
   /** Its light. It has the shader of halos. */
@@ -495,6 +498,8 @@ export const createShine = () => {
     unlit,
     screen,
     handScreen,
+    fuseLamp,
+    torch,
     fire,
     /** The light in the air of a room. */
     inAir(room: RoomMap): Group {
@@ -552,6 +557,11 @@ export const createShine = () => {
         .copy(sun.color)
         .multiplyScalar((BEAM.strength * sun.strength) / 18)
     },
+    /** The same for the lamp of the fuse box, in this colour, and torches. */
+    lightFuses(color: number, level: number, torches: number) {
+      fuseLamp.uniforms.uLight.value.set(color).multiplyScalar(level)
+      torch.uniforms.uLight.value.set(LAMPLIGHT).multiplyScalar(2.6 * torches)
+    },
     /** How far the screens of phones are on, from 0 to 1. */
     lightScreens(level: number) {
       screen.uniforms.uLight.value.copy(screenLight).multiplyScalar(level)
@@ -563,6 +573,8 @@ export const createShine = () => {
         unlit,
         screen,
         handScreen,
+        fuseLamp,
+        torch,
         halo,
         beam,
         fire,

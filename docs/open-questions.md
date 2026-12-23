@@ -968,3 +968,22 @@ hours, then to a dryer, and back on the shelves, which start with about two spar
   some for 4 hours in all. The inn starts full of both, so those who spend a morning up in a room nobody has seen to
   lose both stars. Default: so. The numbers are `shabby` and `stars` in `config.ts`.
 - Guests don't say anything about it: it is only in the report. Neither job has a sound yet. Default: later.
+
+## Power cut
+
+The power goes out on the first day, and somebody has to find the fuse box in the dark. Nothing in the game puts it out
+yet: that is for the script of the day, with `cutPower` in `src/sim/power.ts`.
+
+- The fuse box hangs in the hallway, on the back wall between the doors of Room 3 and Room 5. That is a short walk from
+  the lobby, past the doors that guests shout from, and everybody has walked by it before. Default: so.
+- Holding E there for 3.5 seconds puts the power back on, or half of that for two. It isn't paid for. Default: so.
+- Every player has a torch on their belt, which comes on by itself half a second after the lamps go out. Default: so.
+- The lamp of the fuse box is green, and red and pulsing while the power is out, to find it by. With reduced motion it
+  doesn't pulse, and the lamps come back on without a flicker. Default: so.
+- Every power cut comes with its own lightning and thunder. Default: so.
+- Guests who are awake in their rooms shout about it, one every 6 seconds, and it costs no stars, however long it takes.
+  Default: so.
+- The washer and the dryer stand still, and go on after. The phone rings and the coffee machine works as always, as
+  guests would else wait at it. Default: so.
+- SAVE_VERSION 68 and VERSION 87, no upgrade. Default: so.
+- It has no sounds of its own yet but the thunder: the power going out, coming back, and somebody at the fuses.

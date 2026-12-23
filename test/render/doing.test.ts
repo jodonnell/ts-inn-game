@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { carryingSide, deedOf } from "@/src/render/doing"
 import { CONFIG } from "@/src/sim/config"
+import { cutPower } from "@/src/sim/power"
 import { stoveIn } from "@/src/sim/fire"
 import { NO_INPUT } from "@/src/sim/input"
 import { toiletOf } from "@/src/sim/jobs"
@@ -150,6 +151,20 @@ describe("what someone is seen doing", () => {
     }
     expect(deed(state, "player", "ann")).toMatchObject({
       ...{ pose: "refill", towards: { x, y: south } },
+    })
+  })
+
+  it("is seeing to the fuse box, with both hands up to it", () => {
+    const box = innWorld.fuseBox!
+    const x = box.x + box.width / 2
+    const wall = box.y + box.height
+    const place = { x, y: wall + CONFIG.playerHalfSize + 1 }
+    const state = cutPower({
+      ...started,
+      players: [{ id: "ann", place, workIn: 0 }],
+    })
+    expect(deed(state, "player", "ann")).toMatchObject({
+      ...{ pose: "refill", towards: { x, y: wall } },
     })
   })
 

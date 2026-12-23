@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { Color } from "three"
 import { daylightAt } from "@/src/render/daylight"
-import { flashAt, inStorm } from "@/src/render/storm"
+import { flashAt, inStorm, litBy } from "@/src/render/storm"
 import { minuteOfDayAt } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { stormStrengthAt, strikesOf } from "@/src/sim/storm"
@@ -216,6 +216,28 @@ describe("the light in a storm", () => {
       (off.key.strength + on.key.strength) / 2,
     )
     expect(on).toEqual(inStorm(day, 1, DARK))
+  })
+
+  it("is as dark at night with the lamps off, but for the sky", () => {
+    const day = daylightAt(23 * 60)
+    const [night, dark] = [1, 0].map((lit) => inStorm(day, 1, DARK, lit, 1))
+    expect(dark.lamps).toBe(0)
+    expect(dark.sky.strength).toBeLessThan(night.sky.strength)
+    expect(dark.pane).toEqual(night.pane)
+  })
+
+  it("is dark in no storm with the lamps off, but for the sun", () => {
+    const day = daylightAt(23 * 60)
+    expect(litBy(day, 1)).toEqual(day)
+    const noon = daylightAt(12 * 60)
+    for (const lit of [day, noon]) {
+      const dark = litBy(lit, 0)
+      expect(dark.lamps).toBe(0)
+      expect(dark.sun).toEqual(lit.sun)
+      expect(dark.key.strength).toBeLessThan(lit.key.strength)
+      expect(dark.sky.strength).toBeLessThan(lit.sky.strength)
+      expect(dark.key.strength).toBeGreaterThan(0)
+    }
   })
 
   it("is dark at night, darker than a clear one, with rain and the lamps on", () => {

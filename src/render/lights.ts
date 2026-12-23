@@ -11,7 +11,7 @@ import type { Floor, Lamp, RoomMap } from "@/src/sim/world"
 import type { Daylight } from "./daylight"
 import { replaceIn } from "./shaders"
 import { LAMPLIGHT } from "./shine"
-import { toSpace } from "./space"
+import { toSpace, type SpacePoint } from "./space"
 import { lampSpots, openingOf } from "./wallThings"
 import { createWindowLight } from "./windowLight"
 
@@ -66,6 +66,16 @@ const KEY_SHIFT = { x: 0.6, z: -0.55 }
  */
 const FILL = { share: 0.6, from: [1, 0.5, 0.8] } as const
 
+/** A light that isn't one of the lamps, in a room in view. */
+export type Glow = Readonly<{
+  at: SpacePoint
+  room: RoomMap
+  color: number
+  strength: number
+  /** How far it goes, in tiles. */
+  reach: number
+}>
+
 export type InnLights = Readonly<{
   group: Group
   /**
@@ -79,6 +89,11 @@ export type InnLights = Readonly<{
    */
   moveTo: (rooms: readonly RoomMap[]) => void
   follow: (daylight: Daylight) => void
+  /**
+   * Has the lamps shine as these for as long as they are off, until this is called with
+   * none. The first count most, if there are more than lamps.
+   */
+  carry: (glows: readonly Glow[]) => void
   /** Has it dark in these rooms, for those who sleep there, and nowhere else. */
   darken: (rooms: readonly RoomMap[]) => void
   /** Has only simple light, with no shadows, or all of it again. */
@@ -244,6 +259,9 @@ export const createLights = (
   /** The room that each is in, and those that are dark. */
   let owners: RoomMap[] = []
   let dark: readonly RoomMap[] = []
+  /** Puts the lamps back where they hang, after they have shone as something else. */
+  let hang = () => {}
+  let isCarried = false
   const aim = (
     light: DirectionalLight,
     { x, z }: Readonly<{ x: number; z: number }>,
@@ -291,17 +309,20 @@ export const createLights = (
       })
       strengths = all.map(({ look }) => look.strength)
       owners = all.map(({ room }) => room)
-      lamps.forEach((light, index) => {
-        const shining = all[index]
-        lampRooms[index].copy(shining?.bounds ?? NOWHERE)
-        if (!shining) return
-        const { x, y, z } = shining.spot
-        light.color.set(shining.look.color)
-        const isEast = shining.lamp.facing === "east"
-        light.position
-          .set(x, y, z)
-          .add({ x: isEast ? LAMP.off : 0, y: 0, z: isEast ? 0 : LAMP.off })
-      })
+      hang = () =>
+        lamps.forEach((light, index) => {
+          const shining = all[index]
+          lampRooms[index].copy(shining?.bounds ?? NOWHERE)
+          light.distance = LAMP.reach
+          if (!shining) return
+          const { x, y, z } = shining.spot
+          light.color.set(shining.look.color)
+          const isEast = shining.lamp.facing === "east"
+          light.position
+            .set(x, y, z)
+            .add({ x: isEast ? LAMP.off : 0, y: 0, z: isEast ? 0 : LAMP.off })
+        })
+      hang()
       windows.setOpenings(
         rooms.map((each) => ({
           room: each,
@@ -328,6 +349,24 @@ export const createLights = (
         lamp.intensity = isOff ? 0 : (strengths[index] ?? 0) * daylight.lamps
       })
       windows.follow(daylight)
+    },
+    carry(glows) {
+      if (glows.length === 0) {
+        if (isCarried) hang()
+        isCarried = false
+        return
+      }
+      isCarried = true
+      lamps.forEach((light, index) => {
+        const glow = glows[index]
+        light.intensity = glow?.strength ?? 0
+        lampRooms[index].copy(glow ? boundsOf(glow.room) : NOWHERE)
+        if (!glow) return
+        const { x, y, z } = glow.at
+        light.position.set(x, y, z)
+        light.color.set(glow.color)
+        light.distance = glow.reach
+      })
     },
     darken(rooms) {
       dark = rooms
