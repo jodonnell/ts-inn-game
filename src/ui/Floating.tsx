@@ -9,7 +9,7 @@ import { hookOf } from "@/src/render/handing"
 import { bedsIn, headOf, inBedAt } from "@/src/render/inBed"
 import { placeBetween } from "@/src/render/smoothing"
 import { toSpace } from "@/src/render/space"
-import { middleOf, type Rect, type World } from "@/src/sim/world"
+import { middleOf, type Place, type Rect, type World } from "@/src/sim/world"
 import { CONFIG } from "@/src/sim/config"
 import { placeOf, type Mark, type Person } from "./hud"
 import { useEachPicture, type Pictures } from "./pictures"
@@ -32,6 +32,12 @@ export const overPerson =
     const drawn = placeBetween(placeOf(previous, person), place, alpha)
     return toScreen(view, toSpace(drawn, HEAD_HEIGHT))
   }
+
+/** Over the head of who stands in a place. */
+export const overPlace = (place: Place): Anchor => {
+  const over = toSpace(place, HEAD_HEIGHT)
+  return ({ view }) => toScreen(view, over)
+}
 
 /** From the middle of the manager's head to just above it, in tiles. */
 const OVER_HEAD = 0.42

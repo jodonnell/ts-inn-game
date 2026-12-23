@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { endingOverAt, endingStartOf } from "@/src/sim/ending"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import {
   WebGLRenderTarget,
@@ -128,7 +129,7 @@ describe("the view of the game", () => {
   it("asks not to disturb on doors in the player's words", () => {
     const cardWith = (doNotDisturb?: string) => {
       const doorCards = doNotDisturb
-        ? { doNotDisturb, makeUpRoom: "Room" }
+        ? { doNotDisturb, makeUpRoom: "Room", reserved: "Reserved" }
         : undefined
       const options = { world: innWorld, playerId: "ann", doorCards }
       const container = document.body
@@ -189,6 +190,26 @@ describe("the view of the game", () => {
       drawFrame()
       expect(style.filter).toBe("")
     }
+  })
+
+  it("is black at once as the title of the ending comes", () => {
+    const at = (step: number): Frame => {
+      const current = { ...state, step, playFrom: 0 }
+      return { previous: current, current, alpha: 0 }
+    }
+    const black = endingStartOf("black")
+    frame = at(black - 1)
+    create()
+    const { style } = FakeRenderer.last.canvas
+    expect(style.filter).toBe("")
+    for (const step of [black, endingOverAt() - 1]) {
+      frame = at(step)
+      drawFrame()
+      expect(style.filter).toBe("brightness(0)")
+    }
+    frame = at(endingOverAt())
+    drawFrame()
+    expect(style.filter).toBe("")
   })
 
   describe("taking turns with shadows and the glow", () => {

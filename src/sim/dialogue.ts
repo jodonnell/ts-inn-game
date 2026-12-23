@@ -169,6 +169,10 @@ export type LineId =
   /** And of a cup from it, now and then. */
   | "smellsGood"
   | "justWhatINeeded"
+  /** Said by who has reserved a room, in the ending of the first day: see visitor.ts. */
+  | "roomReady"
+  | "wontMind"
+  | "getsTheKids"
 
 /** Something a player can answer. */
 export type ChoiceId =
@@ -444,6 +448,9 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   onlyWantedOne: { choices: [] },
   smellsGood: { choices: [] },
   justWhatINeeded: { choices: [] },
+  roomReady: { choices: [] },
+  wontMind: { choices: [] },
+  getsTheKids: { choices: [] },
 }
 
 /**
@@ -575,4 +582,7 @@ export const SENTENCE_LENGTHS: Readonly<Record<LineId, readonly number[]>> = {
   onlyWantedOne: [33],
   smellsGood: [22],
   justWhatINeeded: [28],
+  roomReady: [33],
+  wontMind: [21],
+  getsTheKids: [34],
 }

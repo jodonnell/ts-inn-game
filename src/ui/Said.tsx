@@ -5,7 +5,13 @@ import { CONFIG } from "@/src/sim/config"
 import { DIALOGUE } from "@/src/sim/dialogue"
 import { heardAt } from "@/src/sim/talking"
 import { middleOf, type World } from "@/src/sim/world"
-import { Floating, overDoor, overPerson, overPhone } from "./Floating"
+import {
+  Floating,
+  overDoor,
+  overPerson,
+  overPhone,
+  overPlace,
+} from "./Floating"
 import { placeOf, type Person, type SaidHud } from "./hud"
 import { useEachPicture, type Pictures } from "./pictures"
 import { lookHeard, sayingAt, typedAt } from "./saying"
@@ -79,15 +85,17 @@ export const Said = ({
   const sentences = sentencesOf(said, words)
   const lengths = sentences.map(({ length }) => length)
   const { kind, id } = speaker
-  const { door, phone } = said
+  const { door, phone, at } = said
   const by = useMemo(
     () =>
       door
         ? overDoor(door)
         : phone
           ? overPhone(phone)
-          : overPerson({ kind, id }),
-    [door, phone, kind, id],
+          : at
+            ? overPlace(at)
+            : overPerson({ kind, id } as Person),
+    [door, phone, at, kind, id],
   )
   const motion = useMemo(
     () => window.matchMedia?.("(prefers-reduced-motion: reduce)"),
@@ -98,7 +106,9 @@ export const Said = ({
   /** How it looks and sounds, as far as the player is from who says it. */
   const lookIn = (frame: Frame) => {
     const ears = drawnAt(frame, { kind: "player", id: playerId })
-    const mouth = phone ? middleOf(phone) : drawnAt(frame, speaker)
+    const mouth = phone
+      ? middleOf(phone)
+      : (at ?? drawnAt(frame, speaker as Person))
     const heard =
       ears && mouth
         ? heardAt(world, frame.current.doors, ears, mouth, CONFIG, line)

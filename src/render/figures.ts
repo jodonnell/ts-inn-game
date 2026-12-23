@@ -207,6 +207,8 @@ export const createFigure = (
   shape: BufferGeometry,
   /** For nobody but them, as it bends with their joints from now on. */
   material: Material,
+  /** How big their head is, as a share of its usual size. */
+  headSize = 1,
 ): Figure => {
   const mesh = new SkinnedMesh(shape, material)
   const { body, head, arms, legs, face, all, roots } = makeJoints()
@@ -214,6 +216,7 @@ export const createFigure = (
   mesh.updateMatrixWorld(true)
   const skeleton = new Skeleton(all)
   mesh.bind(skeleton)
+  head.scale.setScalar(headSize)
   // three.js would do so later, and put the joints in another list then.
   skeleton.computeBoneTexture()
   const joints = skeleton.boneMatrices!.subarray(0, 16 * JOINTS.length)

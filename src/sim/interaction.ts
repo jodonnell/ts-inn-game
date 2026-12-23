@@ -19,6 +19,7 @@ import {
 } from "./litter"
 import { isOnPhone, phoneTapOf, type PhoneTap } from "./phone"
 import { nearest, nearestInReach } from "./reach"
+import { isReserved } from "./reserved"
 import type { GameState, Player } from "./state"
 import { hushTapOf, type HushTap } from "./singing"
 import {
@@ -82,7 +83,8 @@ const hooksFor = (world: World, state: GameState, { id, place }: Player) =>
   Object.entries(world.guestRooms).flatMap(([room, { keySlot }]) => {
     const isHere = keySlot.room === roomAt(world, place)
     const tap = isHere ? keyTapAt(state.keys, room, id) : null
-    return tap ? [{ ...keySlot, tap }] : []
+    const isKept = tap?.kind === "takeKey" && isReserved(world, state, room)
+    return tap && !isKept ? [{ ...keySlot, tap }] : []
   })
 
 /**

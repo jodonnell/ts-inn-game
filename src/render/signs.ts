@@ -51,6 +51,7 @@ const LETTERS: Readonly<Record<string, readonly string[]>> = {
   S: ["56,84 42,100 14,100 0,86 0,66 14,54 42,46 56,34 56,14 42,0 14,0 0,16"],
   T: ["0,100 60,100", "30,100 30,0"],
   U: ["0,100 0,22 18,0 44,0 62,22 62,100"],
+  V: ["0,100 33,0 66,100"],
 }
 
 /** The strokes of a letter that is 1 tall. One that isn't here has none. */

@@ -1,4 +1,5 @@
 import type { PromiseId } from "./dialogue"
+import type { EndingPart } from "./ending"
 import type { ScenePart } from "./scene"
 import type { Tipsy } from "./state"
 import type { Strike } from "./storm"
@@ -667,6 +668,22 @@ export type Config = Readonly<{
     /** How many steps before the first thunder its lightning is. */
     clapAfter: number
   }>
+  /** The ending of the first day: see ending.ts. */
+  ending: Readonly<{
+    /** When it begins, in minutes after midnight. */
+    from: number
+    /** How many steps each of its parts takes. */
+    steps: Readonly<Record<EndingPart, number>>
+  }>
+  /** The children in it, who are only drawn: see children.ts. */
+  children: Readonly<{
+    count: number
+    /** So many steps from one to the next as they pour in. */
+    apart: number
+    /** How fast they run at first, in tiles a second, and how much faster each second. */
+    speed: number
+    faster: number
+  }>
   /**
    * How frantic each moment of the first day is, from 0 to 1, which its music goes
    * by: see frenzy.ts.
@@ -1064,6 +1081,29 @@ export const CONFIG: Config = {
     // 0.6 seconds, so it is right outside
     clapAfter: 12,
   },
+  // 33 seconds in all, 53 minutes of the inn's
+  ending: {
+    from: 20 * 60,
+    steps: {
+      headlights: 50,
+      comesIn: 65,
+      asks: 50,
+      // Also when nothing is said, as if they had a look at the key
+      looks: 40,
+      getsKids: 50,
+      goesOut: 55,
+      // Two beats
+      quiet: 30,
+      children: 160,
+      black: 30,
+      word1: 30,
+      word2: 30,
+      // It stays for a while
+      word3: 70,
+    },
+  },
+  // All are in after 3 seconds. A player walks at 3.75 tiles a second, and runs faster.
+  children: { count: 24, apart: 2.5, speed: 3.6, faster: 0.6 },
   frenzy: { guestSeen: 0.1, leaking: 0.35, leakFixed: 0.25 },
   storm: {
     // From the end of the first day, over 11 minutes of play in, to 4:30 AM: just
