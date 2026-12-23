@@ -87,6 +87,62 @@ describe("a game on this computer", () => {
     expect(game.getFrame().current).toMatchObject({ step: 1, playFrom: 1 })
   })
 
+  describe("whose player hits F in the opening scene", () => {
+    /** Holds F, which counts until it is forgotten, as on a keyboard. */
+    const holdingF = () => {
+      let isDown = false
+      return {
+        ...playerWho(),
+        isFastForward: () => isDown,
+        release: vi.fn(() => {
+          isDown = false
+        }),
+        press: () => {
+          isDown = true
+        },
+      }
+    }
+
+    it("skips it, and fast-forwards play only once F goes down anew", () => {
+      const ana = holdingF()
+      const game = newGame({ ana }, true)
+      game.start()
+      frame(STEP_MS)
+      expect(game.getFrame().current.playFrom).toBeNull()
+
+      ana.press()
+      frame(STEP_MS)
+      expect(game.getFrame().current).toMatchObject({ step: 2, playFrom: 2 })
+      frame(STEP_MS)
+      expect(game.getFrame().current.step).toBe(3)
+
+      ana.press()
+      frame(STEP_MS)
+      expect(game.getFrame().current.step).toBeGreaterThan(4)
+    })
+
+    it("skips it even if F is up again before the next step", () => {
+      const ana = holdingF()
+      const game = newGame({ ana }, true)
+      game.start()
+      ana.press()
+      frame(STEP_MS / 4)
+      expect(game.getFrame().current.step).toBe(0)
+      ana.release()
+      frame(STEP_MS)
+      expect(game.getFrame().current.playFrom).toBe(1)
+    })
+
+    it("shows all of it to two", () => {
+      const ana = holdingF()
+      const game = newGame({ ana, ben: playerWho() }, true)
+      game.start()
+      ana.press()
+      frame(STEP_MS)
+      expect(game.getFrame().current).toMatchObject({ step: 1, playFrom: null })
+    })
+  })
+
   describe("that was saved", () => {
     const start = createGame(innWorld, { seed: 5, players: ["ana", "ben"] })
     const input = { ...NO_INPUT, moveX: 1 } as const
