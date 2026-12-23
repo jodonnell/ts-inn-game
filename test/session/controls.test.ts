@@ -96,6 +96,16 @@ describe("the controls", () => {
     expect(controls.takeInput(null)).toEqual(NO_INPUT)
   })
 
+  it("fast-forwards while that is held, and does nothing else in the game", () => {
+    expect(controls.isFastForward?.()).toBe(false)
+    keyboard.press("fastForward")
+    expect(controls.isFastForward?.()).toBe(true)
+    expect(controls.takeInput(null)).toEqual(NO_INPUT)
+    expect(controls.isFastForward?.()).toBe(true)
+    keyboard.letGo("fastForward")
+    expect(controls.isFastForward?.()).toBe(false)
+  })
+
   it("combines what is down on every device", () => {
     keyboard.press("up")
     gamepad.press("right")

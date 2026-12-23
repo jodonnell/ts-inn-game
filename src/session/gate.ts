@@ -15,6 +15,7 @@ export const createGate = (source: InputSource) => {
     release() {
       if (!isShut) source.release()
     },
+    isFastForward: () => !isShut && (source.isFastForward?.() ?? false),
   }
   return {
     /** What to give to the game. */

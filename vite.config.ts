@@ -2,6 +2,13 @@ import react from "@vitejs/plugin-react"
 import { defineConfig } from "vite"
 import { fileURLToPath, URL } from "node:url"
 
+/**
+ * Other worktrees run tests and checks meanwhile: with a worker for every core,
+ * all of them get slow and time out. Both computers have 8 cores, but memory is
+ * short on the Mac. The PC, with WSL, has enough to leave only two cores free.
+ */
+const MAX_WORKERS = process.platform === "darwin" ? 3 : 6
+
 export default defineConfig({
   plugins: [react()],
   base: "./",
@@ -18,8 +25,6 @@ export default defineConfig({
     // The heaviest tests take 2 to 3 s alone, and twice that or more when the
     // computer is busy: past 5 s they fail with nothing wrong.
     testTimeout: 20_000,
-    // Other worktrees run tests and checks meanwhile, and memory is short: with
-    // a worker for nearly every core, all of them get slow and time out.
-    maxWorkers: 3,
+    maxWorkers: MAX_WORKERS,
   },
 })

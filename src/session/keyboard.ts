@@ -17,6 +17,8 @@ const KEYS: ReadonlyMap<string, Action> = new Map([
   ["ShiftRight", "run"],
   ["KeyE", "interact"],
   ["KeyQ", "rightWithYou"],
+  // The key that types U in Dvorak.
+  ["KeyF", "fastForward"],
   ["Digit1", "pick1"],
   ["Digit2", "pick2"],
   ["Digit3", "pick3"],

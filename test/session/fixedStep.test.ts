@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest"
 import { createFixedStepClock } from "@/src/session/fixedStep"
 
-const setup = () => {
+const setup = (speed?: () => number) => {
   let steps = 0
-  const clock = createFixedStepClock(50, () => {
-    steps += 1
-  })
+  const clock = createFixedStepClock(
+    50,
+    () => {
+      steps += 1
+    },
+    speed,
+  )
   return { clock, steps: () => steps }
 }
 
@@ -43,6 +47,31 @@ describe("the fixed-step clock", () => {
     expect(clock.alpha(60_020)).toBeCloseTo(0.4)
     clock.advance(60_050)
     expect(steps()).toBe(6)
+  })
+
+  it("runs more steps in the same time while it is sped up", () => {
+    let speed = 1
+    const { clock, steps } = setup(() => speed)
+    clock.reset(0)
+
+    clock.advance(50)
+    expect(steps()).toBe(1)
+    speed = 10
+    clock.advance(102)
+    expect(steps()).toBe(11)
+    expect(clock.alpha(102)).toBeCloseTo(0.4)
+    expect(clock.alpha(104)).toBeCloseTo(0.8)
+    speed = 1
+    clock.advance(132)
+    expect(steps()).toBe(12)
+  })
+
+  it("lets a sped-up stall catch up on as much time as any other", () => {
+    const { clock, steps } = setup(() => 10)
+    clock.reset(0)
+
+    clock.advance(60_000)
+    expect(steps()).toBe(50)
   })
 
   it("can start part of the way through a step", () => {
