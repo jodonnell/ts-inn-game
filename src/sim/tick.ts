@@ -1,8 +1,8 @@
 import { comeBack, goAway } from "./away"
+import { goToBed, isNight, onlyAway, stepInBed, wakeUp } from "./bedtime"
 import { CONFIG, type Config } from "./config"
 import { payBill, stepCheckOuts } from "./checkingOut"
-import { minutesAt, playStepAt } from "./clock"
-import { holdOff, stepCoffee } from "./coffee"
+import { stepCoffee } from "./coffee"
 import { stepDays } from "./days"
 import { pressDoor, type DoorTap } from "./doors"
 import { disturbGuests, stepGuests } from "./guests"
@@ -28,7 +28,7 @@ import { stepOutings } from "./outings"
 import { stepPassing } from "./passingBy"
 import { stepPhone, takeCall, type PhoneTap } from "./phone"
 import { stepPress } from "./press"
-import { stepReader, stepReport } from "./report"
+import { stepReader } from "./report"
 import { turnRestless } from "./restless"
 import { go, rest } from "./running"
 import { stepScene } from "./scene"
@@ -107,6 +107,9 @@ const stepPlayer = (
   if (player.reads !== undefined) {
     return { player: stepReader(rest(player), input), worked: null, did: null }
   }
+  if (player.inBed !== undefined) {
+    return { player: stepInBed(state, player, input), worked: null, did: null }
+  }
   const walked = go(world, state.doors, player, input, config)
   if (walked.talk) {
     const talked = stepTalk(world, state, walked, walked.talk, input, config)
@@ -124,6 +127,9 @@ const stepPlayer = (
   if (tap?.kind === "greet") {
     const player = greet(state, pressed, tap, config)
     return { player, worked: null, did: null }
+  }
+  if (tap?.kind === "goToBed") {
+    return { player: goToBed(state, pressed, config), worked: null, did: null }
   }
   const acts = tap?.kind === "hush" ? saysHush(pressed, state.step) : pressed
   return { player: acts, worked, did: tap }
@@ -230,15 +236,16 @@ const settle = (
 }
 
 /**
- * Runs one step of the game. It returns a new state, sharing what didn't
- * change, and never writes to anything it is given.
- *
- * Everyone chooses what to do from the state as the step began, so their order
+ * One step of play. Everyone chooses what to do from the state as the step began, so their order
  * doesn't matter for walking, doors or work. It matters only when several act
  * on the same shared thing: see `settle`.
  */
-export const tick: Tick = (world, state, inputs, config = CONFIG) => {
-  if (state.playFrom === null) return stepScene(state, inputs, config)
+const stepPlay = (
+  world: World,
+  state: GameState,
+  inputs: Inputs,
+  config: Config,
+): GameState => {
   const stepped = state.players.map((player) =>
     stepPlayer(
       world,
@@ -256,12 +263,7 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
     now,
     config,
   )
-  const called = callOut(world, asked, now, config)
-  const minutes = minutesAt(playStepAt({ ...state, step: now }), config)
-  // Before anybody can go for a coffee, as the report may just have been closed
-  const { report } = state
-  const closed = holdOff(state, { ...called, report }, minutes, config)
-  const settled = { ...called, guests: closed }
+  const settled = callOut(world, asked, now, config)
   const jobs = stepJobs(world, state, worked, config)
   // Before guests use doors, which wakes nobody
   const sleepers = stepSleepers(world, state, settled, config)
@@ -270,7 +272,7 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
   const down = stepSitting(
     world,
     {
-      ...{ step, playFrom, players, phone, report },
+      ...{ step, playFrom, players, phone },
       ...{ leaks: state.leaks, ...sleepers },
     },
     config,
@@ -333,7 +335,20 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
   const wanting = { ...calling, guests: stepTowels(calling, config) }
   const rested = { ...wanting, guests: turnMeters(wanting, config) }
   const about = turnRestless(state.guests, rested, config)
-  const told = stepReport(world, { ...rested, guests: about }, config)
-  // Also if it comes while nobody is there to close it
-  return { ...told, guests: holdOff(state, told, minutes, config) }
+  return wakeUp({ ...rested, guests: about }, config)
+}
+
+/**
+ * Runs one step of the game, or many of a night that everybody sleeps through. It
+ * returns a new state, sharing what didn't change, and never writes to anything it
+ * is given.
+ */
+export const tick: Tick = (world, state, inputs, config = CONFIG) => {
+  if (state.playFrom === null) return stepScene(state, inputs, config)
+  let next = stepPlay(world, state, inputs, config)
+  if (!isNight(state)) return next
+  for (let i = 1; i < config.bedtime.nightSteps && isNight(next); i += 1) {
+    next = stepPlay(world, next, onlyAway(inputs), config)
+  }
+  return next
 }

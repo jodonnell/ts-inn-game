@@ -28,7 +28,7 @@ const cleaned = (change: Partial<Guest>): GameState => {
     Object.keys(game.leaks).map((room) => [room, "fixed" as const]),
   )
   const guests = [{ ...game.guests[0], ...change }]
-  return { ...game, leaks, guests, mud: [], report: null }
+  return { ...game, leaks, guests, mud: [] }
 }
 const isThere = ({ guests: [guest] }: GameState) =>
   guest.plan !== "walk" && guest.plan !== "comeBack"

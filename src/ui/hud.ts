@@ -1,5 +1,7 @@
 import type { Frame } from "@/src/render/frame"
-import { clockAt, playStepAt, type Clock } from "@/src/sim/clock"
+import { dayReportOf, type DayReport } from "@/src/sim/report"
+import { freeBedIn, isBedtime, isNight } from "@/src/sim/bedtime"
+import { clockAt, playStepAt, stepsIn, type Clock } from "@/src/sim/clock"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { DIALOGUE, MASTER_BEDROOM } from "@/src/sim/dialogue"
 import { doorTowards, roomsInView, shutDoorBetween } from "@/src/sim/doors"
@@ -8,7 +10,7 @@ import { jobsIn, type Job } from "@/src/sim/jobs"
 import { litterIn } from "@/src/sim/litter"
 import { billOf } from "@/src/sim/checkingOut"
 import { sceneAt, sceneTexts } from "@/src/sim/scene"
-import type { GameState, Guest, Player, Report } from "@/src/sim/state"
+import type { GameState, Guest, Player } from "@/src/sim/state"
 import {
   heardAt,
   isSaidBy,
@@ -263,28 +265,77 @@ const checkedOutFor = (
       ...{ room: guestRooms[room].keySlot.label, amount, stars },
     }))
 
-/** The report, with each room by what it is called. */
-export type ReportHud = Omit<Report, "undone" | "binsLeft"> &
-  Readonly<{ undone: readonly Undone[]; binsLeft: readonly RoomName[] }>
-
-const reportFor = (
+/** What is left undone, with each room by what it is called. */
+const namedIn = (
   { guestRooms }: World,
-  { report }: GameState,
-  { reads }: Player,
+  { undone, binsLeft }: Pick<DayReport, "undone" | "binsLeft">,
   { roomPrices }: Config,
-): ReportHud | null => {
-  if (reads === undefined || report === null || typeof report === "number") {
-    return null
-  }
+) => {
   const nameOf = (room: string): RoomName => ({
     room: guestRooms[room].keySlot.label,
     isMaster: room === MASTER_BEDROOM,
   })
-  const undone = report.undone.map((room) => ({
-    ...nameOf(room),
-    price: roomPrices[room],
-  }))
-  return { ...report, undone, binsLeft: report.binsLeft.map(nameOf) }
+  return {
+    undone: undone.map((room) => ({
+      ...nameOf(room),
+      price: roomPrices[room],
+    })),
+    binsLeft: binsLeft.map(nameOf),
+  }
+}
+
+/** The report on the day, with each room by what it is called. */
+export type ReportHud = Pick<DayReport, "taken" | "takenInAll"> &
+  Readonly<{
+    checkedOut: readonly (CheckedOut &
+      Pick<DayReport["checkedOut"][number], "reasons">)[]
+    undone: readonly Undone[]
+    binsLeft: readonly RoomName[]
+  }>
+
+const reportFor = (
+  world: World,
+  state: GameState,
+  { reads, inBed }: Player,
+  config: Config,
+): ReportHud | null => {
+  if (reads === undefined || inBed === undefined) return null
+  const report = dayReportOf(world, state, inBed, config)
+  return {
+    ...{ ...report, ...namedIn(world, report, config) },
+    checkedOut: report.checkedOut.map((each) => ({
+      ...{ ...each, room: world.guestRooms[each.room].keySlot.label },
+    })),
+  }
+}
+
+/**
+ * - reading: they have the report on the day open
+ * - waiting: they are in bed, and somebody else isn't
+ * - night: everybody is, and it goes by
+ */
+export type InBedHud = "reading" | "waiting" | "night"
+
+const inBedFor = (
+  state: GameState,
+  { inBed, reads }: Player,
+): InBedHud | null => {
+  if (inBed === undefined) return null
+  if (reads !== undefined) return "reading"
+  return isNight(state) ? "night" : "waiting"
+}
+
+/** For how many minutes of the clock they are told that they can go to bed: 9 seconds. */
+const TELLS_BEDTIME = 15
+
+/** Whether one could go to bed since just now. */
+const isLateNow = (state: GameState, config: Config) => {
+  const before = { ...state, step: state.step - stepsIn(TELLS_BEDTIME, config) }
+  return (
+    state.playFrom !== null &&
+    isBedtime(state, config) &&
+    !isBedtime(before, config)
+  )
 }
 
 /** Something that E would act on, which is marked where it is. */
@@ -352,6 +403,10 @@ const tapMarkOf = (
       const [shelves] = shelvesIn(world, state, room, player, CONFIG)
       return { kind: "shelves", id: room, area: areaOf(shelves) }
     }
+    case "goToBed": {
+      const bed = freeBedIn(world, state, room)!
+      return { kind: "bed", id: bed.kind, area: areaOf(bed) }
+    }
     case "answerPhone":
       return { kind: "phone", id: "phone", area: areaOf(world.phone!) }
     case "door": {
@@ -390,7 +445,7 @@ export type Hud = Readonly<{
   told: ToldHud | null
   /** Who has just checked out, for everybody wherever they are. */
   checkedOut: readonly CheckedOut[]
-  /** The report on how it went, until they close it. */
+  /** The report on the day, for who has gone to bed, until they close it. */
   report: ReportHud | null
   /** What a tap and a hold would do, for the hint. Null while they work. */
   tap: TapHint | null
@@ -408,6 +463,12 @@ export type Hud = Readonly<{
   talking: readonly Person[]
   /** Everyone else in their room whose window is gone. */
   away: readonly Person[]
+  /** Everyone else in their room who is in bed. */
+  asleep: readonly Person[]
+  /** Whether they are in bed themselves: then they see none of the rest but the clock. */
+  inBed: InBedHud | null
+  /** They are told that it is late enough to go to bed. */
+  isLate: boolean
 }>
 
 const hintFor = (
@@ -451,6 +512,7 @@ const hintFor = (
     case "leaveTowel":
     case "greet":
     case "hush":
+    case "goToBed":
       return { kind: tap.kind }
     default:
       return { kind: tap.kind, ...named(tap.room) }
@@ -475,7 +537,9 @@ export const hudOf = (
     jobsIn(world, previous, map, config).map(({ id, work }) => [id, work]),
   )
   const scene = sceneFor(current, player)
-  const inView = roomsInView(world, current.doors, map)
+  const isInBed = player.inBed !== undefined
+  // Nothing is said to who sleeps.
+  const inView = isInBed ? [] : roomsInView(world, current.doors, map)
   const tapMark = tap && tapMarkOf(world, current, player, tap)
   return {
     clock: scene ? null : clock,
@@ -506,7 +570,7 @@ export const hudOf = (
       ...current.players.flatMap((each) =>
         saidBy(world, current, each, inView, config),
       ),
-      ...current.guests.flatMap((each) =>
+      ...(isInBed ? [] : current.guests).flatMap((each) =>
         calledBy(world, current, each, player, inView, config),
       ),
     ],
@@ -521,6 +585,16 @@ export const hudOf = (
         ? [{ kind: "player", id }]
         : [],
     ),
+    asleep: current.players.flatMap(({ id, place, away, inBed }): Person[] =>
+      inBed !== undefined &&
+      !away &&
+      id !== playerId &&
+      roomAt(world, place) === map
+        ? [{ kind: "player", id }]
+        : [],
+    ),
+    inBed: inBedFor(current, player),
+    isLate: !isInBed && isLateNow(current, config),
   }
 }
 

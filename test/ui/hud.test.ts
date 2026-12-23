@@ -966,34 +966,30 @@ it("shows who else in the room is away, but not in the opening scene", () => {
 })
 
 describe("the report", () => {
-  const report = {
-    toPay: 50,
-    stay: { stars: 4, reasons: [] },
-    undone: ["room-3", "room-1"],
-    binsLeft: ["room-2"],
-  }
-  it("is there for whoever has it open, with what is undone by its name and price", () => {
+  it("is there for who has gone to bed, with what is undone by its name and price", () => {
     const place = BY_GUEST
+    const { fixtures, bins } = gameWith({})
     const state = gameWith(
-      { ann: { place, reads: 3 }, bob: { place } },
-      { report },
-    )
-    expect(hudFor(state)).toMatchObject({
-      report: {
-        ...{ toPay: 50, stay: report.stay },
-        undone: [
-          { room: "3", isMaster: false, price: 50 },
-          { room: "1", isMaster: true, price: 90 },
-        ],
-        binsLeft: [{ room: "2", isMaster: false }],
+      { ann: { place, inBed: 0, reads: 3 }, bob: { place } },
+      {
+        fixtures: {
+          ...fixtures,
+          "bed-1": { done: false, work: 0 },
+          "bed-3": { done: false, work: 0 },
+        },
+        bins: { ...bins, "room-2": 1 },
       },
-    })
+    )
+    const { undone, binsLeft } = hudFor(state)!.report!
+    expect(undone).toContainEqual({ room: "3", isMaster: false, price: 50 })
+    expect(undone).toContainEqual({ room: "1", isMaster: true, price: 90 })
+    expect(binsLeft).toContainEqual({ room: "2", isMaster: false })
     expect(hudFor(state, "bob")!.report).toBeNull()
   })
 
   it("leaves nothing for E to do but to close it", () => {
     for (const place of [BY_GUEST, BY_BED]) {
-      const state = gameWith({ ann: { place, reads: 0 } }, { report })
+      const state = gameWith({ ann: { place, inBed: 0, reads: 0 } })
       expect(hudFor(state)).toMatchObject({ tap: null, hold: null })
     }
   })
@@ -1002,7 +998,7 @@ describe("the report", () => {
 describe("the news of who has checked out", () => {
   const payment = {
     ...{ guest: "pat", room: "room-1", amount: 180 },
-    ...{ stars: 4, paidAt: 100 },
+    ...{ stars: 4, reasons: [], paidAt: 100 },
   }
   const at = (step: number) =>
     hudFor(

@@ -50,7 +50,7 @@ export const fridayNight = (
   const guests = game.guests.map(settle)
   const { id } = guests.find(({ wasHere }) => !wasHere)!
   const settled: GameState = {
-    ...{ ...game, guests, mud: [], report: null },
+    ...{ ...game, guests, mud: [] },
     keys: { ...game.keys, [FREE]: { kind: "guest", id } },
     leaks: Object.fromEntries(
       Object.keys(game.leaks).map((room) => [room, "fixed"]),

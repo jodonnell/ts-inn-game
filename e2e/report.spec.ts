@@ -1,5 +1,4 @@
 import { writeSave } from "@/src/save/format"
-import { CONFIG } from "@/src/sim/config"
 import { quietInn as innWorld } from "../test/quietInn"
 import { createGame, type GameState } from "@/src/sim/state"
 import { expect, type Page } from "@playwright/test"
@@ -7,24 +6,26 @@ import { test } from "./helpers/fastGame"
 import { getState, hasStarted } from "./helpers/newGame"
 
 const game = createGame(innWorld, { seed: 1, players: ["p1"] })
-const [guest] = game.guests
 /**
- * The guest has had to complain and to wait, and went to room 3. Nobody has made
- * up the master bedroom, though its floor is clear, or emptied the bin of room 3.
- * There is seldom more to tell of, and then the list scrolls.
+ * On a busy day two have checked out, one of them with much to say of it. Nobody
+ * has made up the master bedroom, or emptied the bin of room 3. There is seldom
+ * more to tell of, and then the list scrolls.
  */
 const SAVED: GameState = {
-  ...{ ...game, step: 4000, mud: [] },
+  ...{ ...game, step: 4000, mud: [], guests: [] },
+  players: game.players.map((each) => ({ ...each, inBed: 0, reads: 0 })),
   bins: { ...game.bins, "room-3": 1 },
   litter: Object.fromEntries(
     Object.keys(game.litter).map((id) => [id, { kind: "putAway" }]),
   ),
-  guests: [
+  payments: [
     {
-      ...{ ...guest, plan: "stay", room: "room-3", moved: true, wrong: "both" },
-      place: innWorld.guestRooms["room-3"].guestDestination,
-      waited: CONFIG.longWaitSteps,
-      ignored: true,
+      ...{ guest: "pat", room: "room-3", amount: 50, stars: 1, paidAt: 10 },
+      reasons: ["both", "longWait"],
+    },
+    {
+      ...{ guest: "kim", room: "room-2", amount: 100, stars: 4, paidAt: 20 },
+      reasons: [],
     },
   ],
 }
@@ -52,25 +53,16 @@ const canClose = async (page: Page) => {
     .toBeGreaterThan(step)
 }
 
-test("comes back after a reload until it is closed, and then never", async ({
-  page,
-}) => {
+test("comes back after a reload until it is closed", async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 360 })
   await openSaved(page)
-  await expect(report(page)).toContainText("To pay at check-out50")
+  await expect(report(page)).toContainText("Taken in today150")
   await expect(report(page).getByRole("button")).toBeFocused()
 
   await goOn(page)
   await expect(report(page)).toBeVisible()
   await canClose(page)
-  await report(page).getByRole("button", { name: "Play on" }).click()
-  await expect(report(page)).toBeHidden()
-
-  await goOn(page)
-  const { step } = await getState(page)
-  await expect
-    .poll(async () => (await getState(page)).step)
-    .toBeGreaterThan(step + 2 * CONFIG.reportSteps)
+  await report(page).getByRole("button", { name: "Good night" }).click()
   await expect(report(page)).toBeHidden()
 })
 
@@ -107,7 +99,7 @@ test("only the stars they gave are solid in the colours of the system", async ({
 }) => {
   await page.emulateMedia({ forcedColors: "active" })
   await openSaved(page)
-  const stars = report(page).getByRole("img").locator("i")
+  const stars = report(page).getByRole("img").first().locator("i")
   await expect(stars).toHaveCount(5)
   // What is cut out of a star can't be pointed at either.
   const solid = await stars.evaluateAll((all) =>

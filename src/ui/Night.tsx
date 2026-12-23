@@ -1,0 +1,33 @@
+import type { Hud } from "./hud"
+import type { Words } from "./words"
+
+type NightProps = Readonly<{
+  hud: Pick<Hud, "clock" | "inBed">
+  words: Words
+  /** The other player's name, or nothing. */
+  friend: string
+}>
+
+/**
+ * The dark over the game for who is in bed, with how late it is, and who they wait
+ * for. It is there by day as well, for it to fade in and out.
+ */
+export const Night = ({ hud: { clock, inBed }, words, friend }: NightProps) => (
+  <div className="night" data-is-dark={inBed !== null}>
+    {inBed && inBed !== "reading" && clock && (
+      <div className="in-bed">
+        <p className="how-late">
+          <time>{words.time(clock)}</time>
+        </p>
+        {inBed === "waiting" && (
+          <>
+            <p role="status">{words.bedWaiting(friend)}</p>
+            <p>
+              <kbd>E</kbd> {words.getUp()}
+            </p>
+          </>
+        )}
+      </div>
+    )}
+  </div>
+)

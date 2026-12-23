@@ -17,6 +17,7 @@ import {
 import { GameMenu, useGameMenu, type GameMenuOptions } from "./GameMenu"
 import { createHud, type Hud, type StartedJob } from "./hud"
 import { News } from "./News"
+import { Night } from "./Night"
 import { useEachPicture, type Pictures } from "./pictures"
 import { Report } from "./Report"
 import { Said } from "./Said"
@@ -123,7 +124,8 @@ export const GameHud = ({
   const hud = useSyncExternalStore(pictures.watch, getHud)
   // The scene ends by itself, a conversation with its last line, and the report
   // with Escape too.
-  const canOpen = Boolean(menu && hud && !hud.scene && !hud.told && !hud.report)
+  const isReading = Boolean(hud?.report)
+  const canOpen = Boolean(menu && hud && !hud.scene && !hud.told && !isReading)
   const { isOpen, open, close } = useGameMenu(menu, canOpen)
   useLayoutEffect(() => {
     if (!isOpen) return
@@ -132,14 +134,15 @@ export const GameHud = ({
   }, [isOpen, onMenu])
   if (!hud) return null
   const over = (
-    <div className="hud" inert={isOpen || hud.report !== null}>
-      {hud.clock && (
+    <div className="hud" inert={isOpen || isReading}>
+      <Night hud={hud} words={words} friend={friend ?? ""} />
+      {hud.clock && !hud.inBed && (
         <p className="clock note">
           {words.date(hud.clock)} <time>{words.time(hud.clock)}</time>
         </p>
       )}
       {/* Under the report too, for the focus to go back to it. */}
-      {(canOpen || isOpen || (menu && hud.report)) && (
+      {(canOpen || isOpen || (menu && isReading)) && (
         <button
           type="button"
           className="open-menu"
@@ -154,6 +157,7 @@ export const GameHud = ({
         news={news ?? null}
         friend={friend ?? ""}
         checkedOut={hud.checkedOut}
+        isLate={hud.isLate}
         words={words}
       />
       {hud.scene && (
@@ -222,6 +226,11 @@ export const GameHud = ({
       {hud.away.map((person) => (
         <Floating key={person.id} pictures={pictures} by={overPerson(person)}>
           <p className="away note">{words.away()}</p>
+        </Floating>
+      ))}
+      {hud.asleep.map((person) => (
+        <Floating key={person.id} pictures={pictures} by={overPerson(person)}>
+          <p className="away note">{words.asleep()}</p>
         </Floating>
       ))}
       <Hint hud={hud} words={words} />

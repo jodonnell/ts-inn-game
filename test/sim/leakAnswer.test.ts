@@ -68,7 +68,6 @@ const TAP: PlayerInput = { ...NO_INPUT, interactPressed: true }
 
 const game: GameState = {
   ...createGame(innWorld, { seed: 1, players: ["ann", "bob"] }),
-  report: null,
 }
 const nearDoor = {
   x: guestRooms[before].hallwayEntrance.x + CONFIG.unitsPerTile,

@@ -494,7 +494,6 @@ describe("a guest who settles in and goes to bed", () => {
   const states: GameState[] = [
     {
       ...game,
-      report: null,
       fixtures: { ...game.fixtures, [bed.id]: { done: true, work: 0 } },
       players: [{ id: "ann", place }],
       guests: game.guests.map((guest) =>

@@ -1,4 +1,5 @@
 import type { Answer } from "@/src/net/messages"
+import { isNight } from "@/src/sim/bedtime"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
 import type { GameState, Player } from "@/src/sim/state"
@@ -72,6 +73,8 @@ export const createPrediction = (
   const stepOnce = (state: GameState, { input, number }: Sent): GameState => {
     // Nobody walks in the opening scene, and only the answer says it is over.
     if (answer.state.playFrom === null) return state
+    // Nor in a night, of which each step runs the rules many times.
+    if (isNight(state)) return state
     const next = tick(world, state, { [playerId]: input })
     const [before, after] = [playerIn(state), playerIn(next)]
     const door = doors.get(number)

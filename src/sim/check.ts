@@ -46,7 +46,6 @@ import type {
   Payment,
   Phone,
   Player,
-  Report,
   Rising,
   Shift,
   Tipsy,
@@ -61,7 +60,6 @@ import {
   isOnOuting,
   isStayingOn,
   type Reason,
-  type Stay,
 } from "./stays"
 import { isLate, towelIdsOf } from "./towels"
 import {
@@ -363,6 +361,7 @@ export const stateOf = (
     ),
     lastKindWord: maybe(keyOf(KIND_WORDS)),
     reads: maybe(whole(0, config.closeSteps)),
+    inBed: maybe(whole(0, MOST_DAYS)),
     skips: maybe(isTrue),
     away: maybe(isTrue),
   })
@@ -676,23 +675,6 @@ export const stateOf = (
     ({ calls }) => world.phone !== undefined || calls.length === 0,
   )
 
-  const isReport = where(
-    recordOf<Report>({
-      toPay: whole(0, MOST_MONEY),
-      stay: orNull(
-        recordOf<Stay>({
-          stars: whole(config.stars.least, config.stars.most),
-          reasons: setOf(isReason),
-        }),
-      ),
-      undone: setOf(isGuestRoom),
-      binsLeft: setOf(isGuestRoom),
-    }),
-    // A room is told of once.
-    ({ undone, binsLeft }) => !binsLeft.some((room) => undone.includes(room)),
-  )
-  const isUntil = whole(0, config.reportSteps - 1)
-
   const isState = recordOf<GameState>({
     step: whole(0, MOST_STEPS),
     playFrom: orNull(whole(0, MOST_STEPS)),
@@ -745,10 +727,10 @@ export const stateOf = (
         room: isGuestRoom,
         amount: whole(0, MOST_MONEY),
         stars: whole(config.stars.least, config.stars.most),
+        reasons: setOf(isReason),
         paidAt: whole(0, MOST_STEPS),
       }),
     ),
-    report: (data) => data === null || isUntil(data) || isReport(data),
   })
   if (!isState(data)) return null
 
@@ -766,7 +748,7 @@ export const stateOf = (
         id.startsWith(before) && /^(0|[1-9]\d*)$/.test(at) && Number(at) < step
       )
     })
-  const { payments, report, leaks } = data
+  const { payments, leaks } = data
   const jobs = [
     ...fixtures,
     ...Object.keys(leaks).map((room) => ({ id: leakIdOf(room) })),
@@ -785,7 +767,6 @@ export const stateOf = (
     ...(rings ? [rings.by] : []),
     ...players.filter(isOnPhone).flatMap(({ talk }) => talk?.guest ?? []),
   ]
-  const hasReport = isReport(report)
   const ids = { player: idsOf(players), guest: idsOf(guests) }
   const talkedTo = players.flatMap(({ talk }) => talk?.guest ?? [])
   const carriers = [things, bags, towels]
@@ -883,10 +864,15 @@ export const stateOf = (
             id === talk.guest && leaked !== undefined && !promised,
         ),
     ) &&
-    // Who reads the report has one, and talks to nobody meanwhile.
+    // The report is for who goes to bed.
     players.every(
-      ({ talk, reads }) =>
-        reads === undefined || (talk === undefined && hasReport),
+      ({ reads, inBed }) => reads === undefined || inBed !== undefined,
+    ) &&
+    // Who is in bed does nothing else, and went there on a day that has come.
+    players.every(
+      ({ inBed, talk, workIn }) =>
+        inBed === undefined ||
+        (inBed <= today && talk === undefined && workIn === undefined),
     ) &&
     // Each pays once.
     payers.size === payments.length &&

@@ -745,8 +745,8 @@ it("shows a name just as it is, whatever is in it", () => {
 describe.each([
   [
     "en",
-    ["How it went", "To pay at check-out", "The guest's stay", "Left undone"],
-    ["Their room was ready.", "The guest left without a room."],
+    ["End of the day", "Taken in today", "Checked out", "Left undone"],
+    ["In all so far", "Nobody today."],
     [
       "They could choose their room.",
       "The bed wasn't made.",
@@ -775,17 +775,12 @@ describe.each([
       "The master bedroom's bin wasn't emptied.",
       "Room 3's bin wasn't emptied.",
     ],
-    "Play on",
+    "Good night",
   ],
   [
     "es",
-    [
-      "Cómo ha ido",
-      "A pagar al salir",
-      "La estancia del huésped",
-      "Quedó pendiente",
-    ],
-    ["Su habitación estaba lista.", "El huésped se fue sin habitación."],
+    ["Fin del día", "Ingresos de hoy", "Cuentas pagadas", "Quedó pendiente"],
+    ["En total hasta ahora", "Hoy, nadie."],
     [
       "Pudo elegir su habitación.",
       "La cama estaba sin hacer.",
@@ -814,20 +809,20 @@ describe.each([
       "Falta vaciar la papelera de la habitación principal.",
       "Falta vaciar la papelera de la habitación 3.",
     ],
-    "Seguir jugando",
+    "Buenas noches",
   ],
 ] as const)(
   "the report in %s",
-  (locale, headings, ends, reasons, stars, undone, binsLeft, playOn) => {
+  (locale, headings, ends, reasons, stars, undone, binsLeft, goodNight) => {
     const words = createWords(locale)
 
     it("says what each part of it is, and how it ended", () => {
-      const ids = ["title", "toPay", "stay", "undone"] as const
+      const ids = ["title", "taken", "checkedOut", "undone"] as const
       expect(ids.map(words.report)).toEqual(headings)
-      expect((["ready", "leftWithout"] as const).map(words.report)).toEqual(
+      expect((["takenInAll", "nobody"] as const).map(words.report)).toEqual(
         ends,
       )
-      expect(words.choice("playOn", null)).toBe(playOn)
+      expect(words.choice("goodNight", null)).toBe(goodNight)
     })
 
     it("gives each reason for the stars, and reads them out", () => {

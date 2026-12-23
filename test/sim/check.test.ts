@@ -11,7 +11,6 @@ import {
   type GameState,
   type Guest,
   type LeakState,
-  type Report,
 } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { buildWorld, middleOf } from "@/src/sim/world"
@@ -38,7 +37,7 @@ const MUD = {
 /** By somebody who has left since. */
 const payment = {
   ...{ guest: "someone", room: "room-3", amount: 50 },
-  ...{ stars: 4, paidAt: 80 },
+  ...{ stars: 4, paidAt: 80, reasons: ["leak", "longWait"] as const },
 }
 
 /** A state with something in every field. */
@@ -285,28 +284,16 @@ describe("stateOf", () => {
     },
   )
 
-  const REPORT: Report = {
-    ...{ toPay: 50, undone: ["room-1"], binsLeft: ["room-3"] },
-    stay: {
-      ...{ stars: 1 },
-      reasons: ["couldChoose", "both", "longWait", "disturbed", "ignored"],
-    },
-  }
-  const reported = {
-    ...{ ...game, report: REPORT },
-    players: [{ ...ann, reads: CONFIG.closeSteps }, bob],
+  /** Ann is in bed, with the report open. */
+  const reading = {
+    ...game,
+    players: [{ ...ann, inBed: 0, reads: CONFIG.closeSteps }, bob],
   }
 
-  it("takes the report, before it comes, as it is read, and where there is none", () => {
-    const none = { ...REPORT, stay: null, undone: [], binsLeft: [] }
-    for (const each of [
-      reported,
-      { ...reported, report: none },
-      { ...reported, report: { ...REPORT, toPay: 90 } },
-      { ...game, report: CONFIG.reportSteps - 1 },
-      { ...game, report: null },
-    ])
-      expect(read(copy(each))).toEqual(each)
+  it("takes somebody in bed, with the report open or closed", () => {
+    expect(read(copy(reading))).toEqual(reading)
+    const closed = { ...game, players: [{ ...ann, inBed: 0 }, bob] }
+    expect(read(copy(closed))).toEqual(closed)
   })
 
   it.each([undefined, null, 1, "state", [], [state], {}, () => state])(
@@ -441,7 +428,7 @@ describe("stateOf", () => {
     ["a line said from before any step", withTalk({ since: -1 })],
     ["a line said from between two steps", withTalk({ since: 1.5 })],
     ["an answer nobody gives", withSaid({ choice: "constructor" })],
-    ["the report's button as an answer", withSaid({ choice: "playOn" })],
+    ["the report's button as an answer", withSaid({ choice: "goodNight" })],
     ["an answer said from a step to come", withSaid({ since: state.step + 1 })],
     [
       "an answer said too long ago to be there",
@@ -739,6 +726,8 @@ describe("stateOf", () => {
     ["a payment of less than nothing", withPaid({ amount: -50 })],
     ["a payment of more than there is", withPaid({ amount: 1_000_001 })],
     ["a payment with no stars", withPaid({ stars: 0 })],
+    ["a payment for a reason nobody has", withPaid({ reasons: ["smell"] })],
+    ["a payment for one reason twice", withPaid({ reasons: ["leak", "leak"] })],
     ["a payment made at a later step", withPaid({ paidAt: 91 })],
     [
       "a guest who has paid, and doesn't leave",
@@ -777,47 +766,23 @@ describe("stateOf", () => {
     expect(read(left)).toBe(left)
   })
 
-  const withReport = (change: object) => ({
-    report: { ...REPORT, ...change },
-  })
-  const withStay = (change: object) =>
-    withReport({ stay: { ...REPORT.stay, ...change } })
-  const withReader = (change: object) => ({
-    players: [{ ...ann, reads: 0, ...change }, bob],
-  })
   const talk = { guest: guest.id, line: "assigned" }
-  // Or it would be refused for that alone.
-  const nobodyReads = { players: [ann, bob] }
 
   it.each<[string, object]>([
-    [
-      "that should be there by now",
-      { ...nobodyReads, report: CONFIG.reportSteps },
-    ],
-    ["that is further off than ever", { ...nobodyReads, report: -1 }],
-    ["of less than nothing earned", withReport({ toPay: -1 })],
-    ["of no stars", withStay({ stars: 0 })],
-    ["of too many stars", withStay({ stars: 6 })],
-    ["of half a star", withStay({ stars: 2.5 })],
-    ["for a reason nobody has", withStay({ reasons: ["smell"] })],
-    ["for one reason twice", withStay({ reasons: ["bed", "bed"] })],
-    ["of a room nobody can have", withReport({ undone: ["hallway"] })],
-    ["of one room twice", withReport({ undone: ["room-1", "room-1"] })],
-    ["of the bin of no guest room", withReport({ binsLeft: ["hallway"] })],
-    ["of one bin twice", withReport({ binsLeft: ["room-3", "room-3"] })],
-    ["of a room and its bin", withReport({ binsLeft: ["room-1"] })],
-    ["with something else in it", withReport({ tip: 5 })],
-    ["that can't be closed for too long", withReader({ reads: 15 })],
-    ["that could be closed long ago", withReader({ reads: -1 })],
-    ["that is read before it comes", { report: 3 }],
-    ["that is read where there is none", { report: null }],
-    ["that is read in a conversation", withReader({ talk })],
+    ["that can't be closed for too long", { reads: 15 }],
+    ["that could be closed long ago", { reads: -1 }],
+    ["out of bed", { inBed: undefined }],
+    ["in a conversation", { talk }],
+    ["with a hand at work", { workIn: 0 }],
+    ["on a day that is still to come", { inBed: 1 }],
+    ["on no day", { inBed: "friday" }],
   ])("refuses a report %s", (_, change) => {
     const { plan, room, waited } = guest
     const guests = [{ ...game.guests[0], plan, room, waited }]
-    const right = { ...reported, guests }
+    const right = { ...reading, guests }
     expect(read(right)).toBe(right)
-    expect(read({ ...right, ...change })).toBeNull()
+    const players = [{ ...reading.players[0], ...change }, bob]
+    expect(read(copy({ ...right, players }))).toBeNull()
   })
 })
 

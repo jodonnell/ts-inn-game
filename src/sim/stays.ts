@@ -128,11 +128,15 @@ export const isAtWork = (guest: Pick<Guest, "plan" | "shift">): boolean =>
 export const isStayingOn = (guest: Pick<Guest, "plan">): boolean =>
   guest.plan === "stay" || isOnOuting(guest) || isDownstairs(guest)
 
+/** What a guest would say made their stay better or worse, in the order it is told. */
+export const reasonsOf = (guest: Guest, config: Config): readonly Reason[] =>
+  causesOf(guest, config).map(({ reason }) => reason)
+
 /** How the stay of a guest went, or null before they have settled in. */
 export const stayOf = (guest: Guest, config: Config = CONFIG): Stay | null => {
   if (!isStayingOn(guest)) return null
   return {
     stars: starsOf(guest, config),
-    reasons: causesOf(guest, config).map(({ reason }) => reason),
+    reasons: reasonsOf(guest, config),
   }
 }

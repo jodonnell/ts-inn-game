@@ -52,7 +52,7 @@ const setOff = (
   if (isUpset(guest.doing)) return guest
   if (!isFree(around, guest, now, config)) return withoutSeat(guest)
   const isForCoffee =
-    wantsCoffee(world, around, guest, now, config) &&
+    wantsCoffee(world, guest, now, config) &&
     isMachineFree(world, around, guest, now, config) &&
     hasTimeFor(world, guest, seat, now, config, true)
   // With a hangover they go for nothing else.

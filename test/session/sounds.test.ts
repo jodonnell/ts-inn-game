@@ -453,3 +453,30 @@ describe("the drip", () => {
     ).toEqual([[], ["drip"], []])
   })
 })
+
+describe("the night", () => {
+  /** Bob, who isn't there, opens nothing: the doors do it by themselves. */
+  const night = (step: number, isOpen: boolean, inBed?: number): GameState => {
+    const state = gameWith(
+      {
+        ann: { place: IN_MANAGER_ROOM, ...(inBed !== undefined && { inBed }) },
+      },
+      { step },
+    )
+    const doors = Object.fromEntries(
+      Object.keys(state.doors).map((id) => [id, isOpen]),
+    )
+    return { ...state, doors }
+  }
+
+  it("is slept through: nothing of it is heard", () => {
+    const through = (inBed?: number) =>
+      heardBy("ann", [
+        night(1000, false, inBed),
+        night(1100, true, inBed),
+        night(1200, false, inBed),
+      ]).flat()
+    expect(new Set(through())).toEqual(new Set(["unlatch", "latch"]))
+    expect(through(0)).toEqual([])
+  })
+})

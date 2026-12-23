@@ -193,8 +193,7 @@ it("has player 2 close the report once their own window shows it", () => {
   const [one, two] = fresh.players
   const reading: GameState = {
     ...fresh,
-    players: [one, { ...two, reads: 1 }],
-    report: { toPay: 0, stay: null, undone: [], binsLeft: [] },
+    players: [one, { ...two, inBed: 0, reads: 1 }],
   }
   const { game, admit } = host(reading)
   const { take, sent: states } = admit()
