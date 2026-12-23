@@ -1955,6 +1955,83 @@ describe("what players judge a room by", () => {
     expect(new Set(shapes.flat()).size).toBe(6)
   })
 
+  describe("in the supply closet", () => {
+    const closet = at("supply-closet", 5, 3)
+    const withLaundry = (
+      laundry: Partial<GameState["laundry"]>,
+      place: Place = closet,
+    ) => {
+      const state = game({ ann: place })
+      return { ...state, laundry: { ...state.laundry, ...laundry } }
+    }
+    const { scene, show } = sceneOf(withLaundry({}))
+    const namesWith = (part: string) =>
+      shownIn(scene).filter((name) => name.includes(part))
+
+    it("is every sheet and towel on the shelves, one by one, in a place of its own", () => {
+      const all = Object.keys(innWorld.guestRooms).length + CONFIG.linen.spares
+      const counts = Array.from({ length: all + 1 }, (_, i) => i)
+      for (const count of counts) {
+        show(still(withLaundry({ sheets: count, towels: all - count })), "ann")
+        expect(namesWith("sheets on the shelf")).toHaveLength(count)
+        expect(namesWith("towels on the shelf")).toHaveLength(all - count)
+      }
+      show(still(withLaundry({ sheets: all, towels: all })), "ann")
+      scene.updateMatrixWorld()
+      const boxes = namesWith("on the shelf").map((name) =>
+        new Box3().setFromObject(find(scene, name)).expandByScalar(-0.005),
+      )
+      for (const [i, box] of boxes.entries())
+        for (const other of boxes.slice(i + 1))
+          expect(box.intersectsBox(other)).toBe(false)
+      // Each on its own piece of furniture
+      for (const [kind, part] of [
+        ["linens", "sheets on the shelf"],
+        ["towels", "towels on the shelf"],
+      ] as const) {
+        const { x, width } = innWorld.rooms["supply-closet"].furniture.find(
+          (piece) => piece.kind === kind,
+        )!
+        const [from, to] = [x, x + width].map(
+          (edge) => toSpace({ x: edge, y: 0 }).x,
+        )
+        for (const name of namesWith(part)) {
+          const box = new Box3().setFromObject(find(scene, name))
+          expect(box.min.x).toBeGreaterThan(from)
+          expect(box.max.x).toBeLessThan(to)
+        }
+      }
+    })
+
+    it("is what each machine does: nothing, running with a light on, or done with another", () => {
+      const load = { sheets: 1, towels: 1 }
+      for (const machine of ["washer", "dryer"] as const) {
+        const shown = (until: number | null) => {
+          const each = until === null ? null : { ...load, until }
+          show(still(withLaundry({ [machine]: each })), "ann")
+          return namesWith(`${machine}: `)
+        }
+        expect(shown(null)).toEqual([])
+        expect(shown(10 ** 6)).toEqual([
+          ...[`${machine}: laundry`, `${machine}: running`],
+        ])
+        expect(shown(0)).toEqual([`${machine}: done`, `${machine}: laundry`])
+      }
+    })
+
+    it("is the laundry going round while a machine runs, but not with reduced motion", () => {
+      const load = { sheets: 1, towels: 1 }
+      const turnAt = (until: number, steps: number, isCalm = false) => {
+        const state = withLaundry({ washer: { ...load, until } })
+        show(still({ ...state, step: state.step + steps }), "ann", isCalm)
+        return find(scene, "washer: laundry").rotation.z
+      }
+      expect(turnAt(10 ** 6, 5)).not.toBe(turnAt(10 ** 6, 0))
+      expect(turnAt(10 ** 6, 5, true)).toBe(turnAt(10 ** 6, 0, true))
+      expect(turnAt(0, 5)).toBe(turnAt(0, 0))
+    })
+  })
+
   it("is the pillow back on its bed, made or not, once it is put back", () => {
     const back = { kind: "putAway" } as const
     const onBed = (done: boolean, at: GameState["litter"][string]) => {

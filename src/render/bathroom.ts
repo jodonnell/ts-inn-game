@@ -461,10 +461,13 @@ export const towelsOnRail = (area: Area): BufferGeometry => {
   ])
 }
 
+/** Grubby, so that one can tell them from clean ones on the white tiles. */
+const USED_TOWEL = 0xc2ab80
+
 /** The same once who used them has left: pulled askew, and bunched up over the bars. */
 export const usedTowelsOnRail = (area: Area): BufferGeometry => {
   const { x, z } = middleOf(area)
-  const width = 0.6 * area.width - 0.1
+  const width = 0.6 * area.width
   /** One side of it, down to a hem that hangs lower at one end. */
   const side = (by: number, low: number, color: number, stripe = 0) =>
     surface(
@@ -473,7 +476,7 @@ export const usedTowelsOnRail = (area: Area): BufferGeometry => {
       (u, v) => {
         const hem = low + stripe + 0.2 * (by > 0 ? u : 1 - u)
         const top = stripe ? hem + 0.04 : RAIL_TOP + 0.02
-        const bunched = 1 - 0.3 * (stripe ? 0 : v)
+        const bunched = 1 - 0.15 * (stripe ? 0 : v)
         return [
           x + (u - 0.5) * width * bunched * Math.sign(by),
           hem + v * (top - hem),
@@ -483,21 +486,21 @@ export const usedTowelsOnRail = (area: Area): BufferGeometry => {
       color,
     )
   return join([
-    side(0.1, 0.3, TOWEL),
-    side(-0.1, 0.55, TOWEL),
+    side(0.1, 0.3, USED_TOWEL),
+    side(-0.1, 0.55, USED_TOWEL),
     side(0.104, 0.3, STRIPE, 0.06),
     side(0.104, 0.3, STRIPE, 0.14),
     surface(
       8,
       4,
       (u, v) => [
-        x + (u - 0.5) * width * 0.7,
+        x + (u - 0.5) * width * 0.85,
         RAIL_TOP +
           0.02 +
           (0.05 + 0.02 * Math.sin(u * 14)) * Math.sin(Math.PI * v),
         z + 0.1 * Math.cos(Math.PI * v),
       ],
-      TOWEL,
+      USED_TOWEL,
     ),
   ])
 }

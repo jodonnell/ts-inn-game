@@ -2,6 +2,7 @@ import type { BufferGeometry } from "three"
 import {
   block,
   glazed,
+  join,
   polished,
   spindle,
   type Area,
@@ -10,7 +11,9 @@ import {
 
 /*
  * The washer and the dryer in the supply closet, with their backs to the north. They
- * were never bought together: one is white and the other green.
+ * were never bought together: one is white and the other green. What is in them turns
+ * behind the glass while they run. Of two lamps, one is on then, and the other once it
+ * is done.
  */
 
 /** How high they are: the shelf on the wall over them is clear of that. */
@@ -109,3 +112,58 @@ const machine =
 
 export const washer = machine("washer")
 export const dryer = machine("dryer")
+
+/** Where the lamps are on the panel, and how they look when they are on. */
+const LAMPS = {
+  running: { right: 0.12, color: 0xffb020 },
+  done: { right: 0.27, color: 0x4fe06a },
+} as const
+
+/** One of the lamps of a machine while it is on. */
+export const machineLamp = (area: Area, lamp: keyof typeof LAMPS) => {
+  const { right, color } = LAMPS[lamp]
+  return onFront(
+    ...([area, [right, 0.775]] as const),
+    [
+      [0.055, 0.01],
+      [0.045, 0.045],
+      [0, 0.055],
+    ],
+    ...([color, 14] as const),
+  )
+}
+
+/** Where the middle of what is in a machine is, seen through its door. */
+export const inDrum = ({ x, z, width }: Area) => ({
+  ...{ x: x + width / 2, y: DOOR.height, z: z + FRONT + 0.04 },
+})
+
+/**
+ * Sheets and towels pressed to the glass, around the middle of it, to turn about that. They are
+ * all to one side of it, so that one sees them turn.
+ */
+export const inWashing = (): BufferGeometry => {
+  const { glass } = DOOR
+  const lump = (angle: number, out: number, size: number, color: number) =>
+    spindle(
+      { x: 0, z: 0 },
+      [
+        [size, 0],
+        [0.8 * size, 0.012],
+        [0, 0.02],
+      ],
+      ...([color, 9] as const),
+    )
+      .rotateX(Math.PI / 2)
+      .translate(
+        out * glass * Math.cos(angle),
+        out * glass * Math.sin(angle),
+        0,
+      )
+  return join([
+    lump(-1.6, 0.42, 0.095, 0xf4f1e8),
+    lump(-0.6, 0.55, 0.075, 0xcfdfe8),
+    lump(-2.6, 0.55, 0.075, 0x3f78b0),
+    lump(0.3, 0.62, 0.05, 0xf4f1e8),
+  ])
+}

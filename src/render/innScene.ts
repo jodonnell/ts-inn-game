@@ -15,6 +15,7 @@ import { isAsleep, spotInBed, wayToDesk } from "@/src/sim/beds"
 import { isUsedCup } from "@/src/sim/cups"
 import { isFireLow } from "@/src/sim/fire"
 import { CONFIG, type Config } from "@/src/sim/config"
+import { isRunning } from "@/src/sim/laundry"
 import { isDripping } from "@/src/sim/leaks"
 import { bagKindOf, bagSizeOf } from "@/src/sim/litter"
 import { isOnPhone } from "@/src/sim/phone"
@@ -22,6 +23,7 @@ import { sceneStrikes } from "@/src/sim/scene"
 import type {
   GameState,
   KeyHolder,
+  Laundry,
   Linen,
   Loose,
   Whereabouts,
@@ -62,6 +64,8 @@ import { roomsInView } from "@/src/sim/doors"
 import { partsByWall, setsInView } from "./inView"
 import { createLights, shadeWindowLight } from "./lights"
 import { towelsOnRail, usedTowelsOnRail } from "./bathroom"
+import { stockOf } from "./supplies"
+import { inDrum, inWashing, machineLamp } from "./washing"
 import {
   bagShape,
   bagsIn,
@@ -141,6 +145,8 @@ export type RoomNames = Readonly<Record<string, string>>
  * Where something carried is from where a key would be in the same hand: under
  * it, so that both are seen.
  */
+/** How fast what is in a washer or a dryer goes round. */
+const TURNS_PER_SECOND = 0.6
 const BELOW_HAND = new Vector3(0, -0.32, 0)
 /** Towels are held a little higher, on top of any sheets. */
 const ON_LINEN = new Vector3(0, -0.12, 0)
@@ -672,6 +678,55 @@ export const createInnScene = (
       clean.visible = areAll(state, "putAway")
       used.visible = areAll(state, "used")
     })
+  }
+
+  /** The sheets and the towels on their shelves in the supply closet, one by one. */
+  for (const [map, { furniture }] of Object.entries(world.rooms))
+    for (const [kind, name, countIn] of [
+      ["linens", "sheets", ({ sheets }: Laundry) => sheets],
+      ["towels", "towels", ({ towels }: Laundry) => towels],
+    ] as const) {
+      const shelves = furniture.find((piece) => piece.kind === kind)
+      if (!shelves) continue
+      const stock = stockOf(kind, areaOf(shelves, config)).map((shape, i) =>
+        meshOf(shape, `${name} on the shelf, ${i + 1}`, materialOf(map)),
+      )
+      rooms.get(map)!.add(...stock)
+      fixtures.push(({ laundry }) => {
+        stock.forEach((mesh, i) => {
+          mesh.visible = i < countIn(laundry)
+        })
+      })
+    }
+
+  /** What the washer and the dryer have in them, and their lamps. */
+  const machines = Object.entries(world.rooms).flatMap(([map, { furniture }]) =>
+    (["washer", "dryer"] as const).flatMap((kind) => {
+      const piece = furniture.find((each) => each.kind === kind)
+      if (!piece) return []
+      const area = areaOf(piece, config)
+      const own = materialOf(map)
+      const load = meshOf(inWashing(), `${kind}: laundry`, own)
+      const { x, y, z } = inDrum(area)
+      load.position.set(x, y, z)
+      const running = meshOf(
+        ...([machineLamp(area, "running"), `${kind}: running`, own] as const),
+      )
+      const done = meshOf(machineLamp(area, "done"), `${kind}: done`, own)
+      rooms.get(map)!.add(load, running, done)
+      return [{ kind, load, running, done }]
+    }),
+  )
+  const showMachines = ({ current, alpha }: Frame, isCalm: boolean) => {
+    for (const { kind, load, running, done } of machines) {
+      const isOn = isRunning(current, kind, config)
+      load.visible = current.laundry[kind] !== null
+      running.visible = isOn
+      done.visible = load.visible && !isOn
+      const seconds = (current.step + alpha) / config.stepsPerSecond
+      load.rotation.z =
+        isOn && !isCalm ? -((seconds * TURNS_PER_SECOND) % 1) * 2 * Math.PI : 0
+    }
   }
 
   const thingShapes = new Map<string, BufferGeometry>()
@@ -1215,6 +1270,7 @@ export const createInnScene = (
       // After the crowd, as it knows who has lain down
       fixtures.forEach((showFixture) => showFixture(current))
       showLeaks(frame, reducedMotion)
+      showMachines(frame, reducedMotion)
       // After the crowd too, for whose hand it is in
       showPhone?.(frame, reducedMotion)
       showKeys(frame, map)

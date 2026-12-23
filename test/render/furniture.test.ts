@@ -389,25 +389,19 @@ describe("furniture", () => {
   })
 
   it.each(["linens", "towels"] as const)(
-    "has %s on open shelves, from low to high, in colours of their own",
+    "has open shelves for %s, on which nothing is that nobody can take",
     (piece) => {
-      const { area, shape, corners, box } = build(piece)
+      const { area, shape, box } = build(piece)
       expect(box.max.y).toBeGreaterThan(1.4)
-      // Seen from the front at every height, what is on each shelf is there.
-      const colors = shape.getAttribute("color")
-      const seen = new Set<string>()
-      for (const height of [0.3, 0.7, 1.1]) {
-        for (let share = 0.2; share < 0.85; share += 0.15) {
+      // Its back is seen between the shelves, wherever there is stock at times.
+      const back = area.z + 0.1
+      for (const height of [0.3, 0.7])
+        for (const share of [0.3, 0.7]) {
           const from = new Vector3(area.x + share * area.width, height, 9)
           const ray = new Raycaster(from, new Vector3(0, 0, -1))
           const [hit] = ray.intersectObject(new Mesh(shape))
-          expect(hit, `${share} along at ${height}`).toBeDefined()
-          const i = hit.face!.a
-          seen.add([colors.getX(i), colors.getY(i), colors.getZ(i)].join())
+          expect(hit.point.z).toBeLessThan(back)
         }
-      }
-      expect(seen.size).toBeGreaterThanOrEqual(2)
-      expect(corners.length).toBeGreaterThan(0)
     },
   )
 

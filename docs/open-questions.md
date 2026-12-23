@@ -937,3 +937,7 @@ hours, then to a dryer, and back on the shelves, which start with about two spar
   later. Nobody asks for one while there is none to bring. Default: so.
 - (2) Clean ones can go from the dryer straight to a room, without the shelves. Default: so.
 - (2) SAVE_VERSION 63 and VERSION 80, so saves from before are refused. Default: so.
+- (3) The shelves show every sheet and towel that is on them, one by one. The pillows and blankets over the sheets are only
+  there to be seen. Default: so.
+- (3) What is in a machine is seen through its door, and goes round while it runs, but not with reduced motion. An amber
+  lamp is on until it is done, and then a green one beside it. It makes no sound. Should it? Default: not yet.
