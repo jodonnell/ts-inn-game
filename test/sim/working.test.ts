@@ -3,7 +3,7 @@ import { readSave, writeSave } from "@/src/save/format"
 import { isAsleep, isRising, isUpset } from "@/src/sim/beds"
 import { stateOf } from "@/src/sim/check"
 import { stepsIn } from "@/src/sim/clock"
-import { CONFIG } from "@/src/sim/config"
+import { CONFIG, type Config } from "@/src/sim/config"
 import { isFullyClean, wrongIn } from "@/src/sim/faults"
 import { NO_INPUT } from "@/src/sim/input"
 import { isToMakeUp } from "@/src/sim/makingUp"
@@ -178,6 +178,18 @@ describe("a day of work in the lobby", () => {
   })
 })
 
+/** The same days in a quarter of the steps, in which guests do as much: many take long. */
+const QUICK: Config = {
+  ...NEVER,
+  stepsPerDay: NEVER.stepsPerDay / 4,
+  guestSpeed: NEVER.guestSpeed * 4,
+  riseSteps: NEVER.riseSteps / 4,
+}
+const quickly = (start: GameState): GameState => {
+  const played = Math.round((start.step - start.playFrom!) / 4)
+  return { ...start, step: start.playFrom! + played }
+}
+
 it("takes one break or two on any day of theirs, from any room", () => {
   const count = { 1: 0, 2: 0 } as Record<number, number>
   const { leaves, until } = hours
@@ -194,7 +206,7 @@ it("takes one break or two on any day of theirs, from any room", () => {
         const start = workday({
           ...{ rooms: [room], seed, minutes, from: minutes, until: to },
         })
-        const plans = planned(dayFrom(start), room)
+        const plans = planned(dayFrom(quickly(start), QUICK), room)
         const breaks = plans.filter(({ plan }) => plan === "goUp").length - 1
         count[breaks] = (count[breaks] ?? 0) + 1
       }
