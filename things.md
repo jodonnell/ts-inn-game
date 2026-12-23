@@ -1,0 +1,32 @@
+# Things: plan
+
+Made from the text at the bottom, which is in the user's own words and wins wherever the two differ. Commits are
+named `Things N: ...`. It builds on `list.md` to `list6.md` and `docs/trash-plan.md`, which are done.
+
+Every new number goes in `CONFIG`, and every chance comes from the seeded random numbers in the state.
+Items that change what is saved or sent raise `SAVE_VERSION` and `VERSION`, with no upgrade of old saves. An item that only
+changes how the game plays raises `VERSION`. All words are in English and Spanish.
+
+- [ ] 1 **Mud doesn't stack.** No patch of mud is ever left where it would overlap one that is there already, whoever left
+      that one. The guest leaves nothing there, and the patch counts as left: it isn't made up for further on, so a path
+      that is muddy already doesn't get worse. Where the floor is clean, all is as now.
+- [ ] 2 **More time to close a door.** A guest's door that a player leaves open counts as left open after 8 seconds instead
+      of 5 (`leftOpenSteps`). All else about it stays as it is.
+- [ ] 3.1 **Plunging looks like plunging.** Who unblocks a toilet has a pose of their own instead of the mop's: bent over the
+      bowl, both hands on the handle of a plunger, which is drawn like the mop is and goes up and down in the bowl. The
+      mop isn't seen. It fits every guest bathroom's toilet from wherever the job can be done.
+- [ ] 3.2 **Seeing to the fire looks like it.** Who puts wood on the fire in the lobby has a pose of their own instead of
+      the mop's: crouched before the stove, putting logs in and stirring the embers. What they hold is drawn, and no mop is.
+- [ ] 4 **A big trash can in the supply closet.** It stands on the closet's floor, is much larger than a room's bin, and
+      holds 8 bags. E at it with a bag in hand puts the bag in. When it is full it takes no more, and the hint says so. E at
+      it with empty hands takes all of its bags out as one big bag, if there is any, and it is empty again. The big bag is
+      carried, put down, picked up and minded by guests as a bag is, is drawn clearly larger, and goes in the big bin
+      on the street, but not back in the can. A single bag can still go straight to the street. How full the can is can be
+      seen. What is in hand makes the can glow as other places do. Getting towels from the shelves works as before.
+
+The user's text, word for word:
+
+> mud should not stack
+> make the window for closing doors a bit bigger
+> plunging should be a unique animation, lighting fire should be unique too.
+> there should be a large trash can in the supply closet that can hold many bags.  those can be then taken to th edumpster as a combined one.
