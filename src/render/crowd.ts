@@ -781,7 +781,7 @@ export const createCrowd = (
       {
         // A key and anything else are held up in the same hand.
         // With reduced motion, nobody jumps.
-        pose: pose === "jolt" && reducedMotion ? "scold" : pose,
+        pose: pose === "jolt" && reducedMotion ? (deed.calm ?? "scold") : pose,
         isWalking: isOnFoot,
         carrying: (holdsKey && member.isKeyOut) || holds !== null ? hand : null,
         walked,

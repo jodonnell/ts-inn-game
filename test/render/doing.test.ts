@@ -168,6 +168,18 @@ describe("what someone is seen doing", () => {
     })
   })
 
+  it("jumps at lightning right outside while the power is out, for a moment", () => {
+    const place = at("hallway", 10, 8)
+    const players = [{ id: "ann", place }]
+    const cut = cutPower({ ...started, players })
+    const poseAfter = (steps: number, state = cut) =>
+      deed({ ...state, step: cut.step + steps }, "player", "ann").pose
+    expect(poseAfter(2)).toBe("jolt")
+    expect(deed(cut, "player", "ann").calm).toBe("stand")
+    expect(poseAfter(CONFIG.stepsPerSecond)).toBe("stand")
+    expect(poseAfter(2, { ...started, players })).toBe("stand")
+  })
+
   it("is mopping mud, and faces its middle from anywhere beside it", () => {
     const mud = {
       ...{ id: "mud", work: 10, width: 2400, height: 1200 },

@@ -1,5 +1,8 @@
 import { isUpset } from "@/src/sim/beds"
 import type { Config } from "@/src/sim/config"
+import { playStepAt } from "@/src/sim/clock"
+import { cutStrikes } from "@/src/sim/lightning"
+import { nearnessOf } from "@/src/sim/storm"
 import { faultsIn } from "@/src/sim/faults"
 import { SALLY, taskOf, type Task } from "@/src/sim/housework"
 import { interactionsOf } from "@/src/sim/interaction"
@@ -49,6 +52,8 @@ export type Deed = Readonly<{
   from?: Point
   /** The hand that does it, if only one does. */
   hand?: Side
+  /** How they are with reduced motion in place of a pose that is too sudden. */
+  calm?: PoseName
   /** How many seconds ahead of others they are with it, if at all. */
   ahead?: number
 }>
@@ -331,6 +336,8 @@ const nearestTo = (from: Point, players: readonly Player[]): Point | null => {
 
 /** For how many seconds someone is startled who is walked in on. */
 export const STARTLED_SECONDS = 0.65
+/** People are startled by strikes at least this near. */
+const STARTLES = 0.75
 
 /** How somebody who walked in on a guest has made them angry. */
 export type Outrage = Readonly<{
@@ -341,6 +348,16 @@ export type Outrage = Readonly<{
   /** That was as somebody came in, which startles them. */
   isStart: boolean
 }>
+
+/** Who only stands about jumps at lightning right outside, while the power is out. */
+const startled = (doing: Doing, state: GameState, config: Config): Doing => {
+  if (doing.pose !== "stand" || state.power === null) return doing
+  const last = cutStrikes(state, config).at(-1)
+  if (!last || nearnessOf(last, config) < STARTLES) return doing
+  const seconds = (playStepAt(state) - last.step) / config.stepsPerSecond
+  if (seconds >= STARTLED_SECONDS) return doing
+  return { ...doing, pose: "jolt", calm: "stand" }
+}
 
 /** What a guest is angry about now, but not one who was woken: see inBed.ts. */
 export const outrageOf = (
@@ -456,11 +473,15 @@ export const deedOf = (
   }
   if (kind === "guest") {
     const guest = state.guests.find((each) => each.id === id)
-    const doing = guest ? doneByGuest(world, state, guest, config) : STANDING
+    const doing = guest
+      ? startled(doneByGuest(world, state, guest, config), state, config)
+      : STANDING
     return { ...doing, holdsKey, holds: null }
   }
   const player = state.players.find((each) => each.id === id)
-  const doing = player ? doneByPlayer(world, state, player, config) : STANDING
+  const doing = player
+    ? startled(doneByPlayer(world, state, player, config), state, config)
+    : STANDING
   return { ...doing, holdsKey, holds: heldBy(world, state, id) }
 }
 
