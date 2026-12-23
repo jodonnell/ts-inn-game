@@ -128,7 +128,7 @@ describe("the view of the game", () => {
   it("asks not to disturb on doors in the player's words", () => {
     const cardWith = (doNotDisturb?: string) => {
       const doorCards = doNotDisturb
-        ? { doNotDisturb, makeUpRoom: "Room" }
+        ? { doNotDisturb, makeUpRoom: "Room", reserved: "Reserved" }
         : undefined
       const options = { world: innWorld, playerId: "ann", doorCards }
       const container = document.body

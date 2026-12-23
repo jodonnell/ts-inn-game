@@ -19,6 +19,7 @@ import { isRunning } from "@/src/sim/laundry"
 import { isDripping } from "@/src/sim/leaks"
 import { bagKindOf, bagSizeOf } from "@/src/sim/litter"
 import { isOnPhone } from "@/src/sim/phone"
+import { isReserved } from "@/src/sim/reserved"
 import { sceneStrikes } from "@/src/sim/scene"
 import type {
   GameState,
@@ -112,6 +113,7 @@ import {
   frontDoorSign,
   mudPatch,
   puddle,
+  reservedSign,
   wantsTowelSign,
   blockedToiletSign,
   wantsCoffeeSign,
@@ -189,6 +191,8 @@ export type DoorCards = Readonly<{
   doNotDisturb: string
   /** and of one who is out for a while, until their room is made up. */
   makeUpRoom: string
+  /** And the sign at the key of a room that is kept for somebody. */
+  reserved: string
 }>
 
 /** The whole inn in 3D. Everything is made here, and later only moved. */
@@ -199,6 +203,7 @@ export const createInnScene = (
   doorCards: DoorCards = {
     doNotDisturb: "Do not disturb",
     makeUpRoom: "Make up room",
+    reserved: "Reserved",
   },
   conditionIn = conditionOf,
 ): InnScene => {
@@ -986,6 +991,15 @@ export const createInnScene = (
     rack.add(meshOf(keyRack(onWall), "key rack", materialOf(inRoom)))
     for (const hook of onWall) racks.set(hook.room, rack)
   }
+  /** The signs at the keys of rooms that are reserved, for as long as they are. */
+  const reservedSigns = hooks
+    .filter(({ room }) => world.guestRooms[room].reservedOn !== undefined)
+    .map((hook) => {
+      const shape = reservedSign(hook, doorCards.reserved)
+      const mesh = meshOf(shape, "reserved sign", materialOf(hook.inRoom))
+      racks.get(hook.room)!.add(mesh)
+      return { room: hook.room, mesh }
+    })
   /** Whether it is drawn, with everything it is in. */
   const isDrawn = (object: Object3D) => {
     for (let at: Object3D | null = object; at; at = at.parent) {
@@ -1296,6 +1310,8 @@ export const createInnScene = (
       showKeys(frame, map)
       showThings(current, shown, map)
       goalMarks.show(frame, playerId, seconds, reducedMotion)
+      for (const { room, mesh } of reservedSigns)
+        mesh.visible = isReserved(world, current, room, config)
       for (const { room, card, mesh } of cards)
         mesh.visible = doorCardOf(world, current, room) === card
       const before = previous.players.find(({ id }) => id === playerId)
