@@ -16,7 +16,7 @@
 #
 # A run in turn may start another, as `in-turn.sh npm run test` does: that one is
 # part of its turn, and doesn't wait for it. IN_TURN_HELD is the lock it has.
-lock=${IN_TURN_LOCK:-$(git rev-parse --path-format=absolute --git-common-dir)/in-turn.lock} || exit 1
+lock=${IN_TURN_LOCK:-$(git -C "$(dirname "$0")" rev-parse --path-format=absolute --git-common-dir)/in-turn.lock} || exit 1
 if [ "$1" = --quick ]; then
   shift
   lock=$lock.quick

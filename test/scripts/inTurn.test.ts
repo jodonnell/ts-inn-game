@@ -1,5 +1,12 @@
-import { type ChildProcess, spawn } from "node:child_process"
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { type ChildProcess, execFileSync, spawn } from "node:child_process"
+import {
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
@@ -170,5 +177,21 @@ describe("in-turn.sh", () => {
     writeFileSync(release, "")
     await second.done
     expect(logged()).toEqual(["part starts", "part ends", "second starts"])
+  })
+
+  it("takes its turn from any folder, for scripts kept outside the game", () => {
+    const game = join(folder, "game")
+    mkdirSync(game)
+    execFileSync("git", ["init", "-q", game])
+    copyFileSync("scripts/in-turn.sh", join(game, "in-turn.sh"))
+    const env = { ...process.env }
+    delete env.IN_TURN_LOCK
+    delete env.IN_TURN_HELD
+    const said = execFileSync(
+      "sh",
+      [join(game, "in-turn.sh"), "sh", "-c", 'echo "$IN_TURN_HELD"'],
+      { cwd: folder, env, encoding: "utf8", stdio: "pipe" },
+    )
+    expect(said).toMatch(/game\/\.git\/in-turn\.lock\n$/)
   })
 })
