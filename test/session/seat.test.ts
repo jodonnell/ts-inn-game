@@ -103,6 +103,7 @@ const openWindow = async (
         play: (sound) => heard.push(sound),
         rain: () => {},
         ring: () => {},
+        mop: () => {},
         hush: () => heard.push("hush"),
       })
       shown.watch(ears)

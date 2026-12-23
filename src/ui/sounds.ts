@@ -4,6 +4,7 @@ import buzz from "@/assets/sfx/buzz.wav"
 import drip from "@/assets/sfx/drip.wav"
 import hum from "@/assets/sfx/hum.wav"
 import latch from "@/assets/sfx/latch.wav"
+import mopping from "@/assets/sfx/mopping.wav"
 import rain from "@/assets/sfx/rain.wav"
 import register from "@/assets/sfx/register.wav"
 import ring from "@/assets/sfx/ring.wav"
@@ -121,6 +122,8 @@ const CUT_MS = 50
 const RAIN = { src: rain, volume: 0.35, fadeMs: 800 }
 /** The phone at the desk, made by scripts/make-ring.mjs: it is there or it isn't. */
 const RING = { src: ring, volume: 0.5, fadeMs: 0 }
+/** A mop on the floor, made by scripts/make-mopping.mjs: it stops with whoever mops. */
+const MOPPING = { src: mopping, volume: 0.25, fadeMs: 100 }
 
 /** Something that started, by Howler's id. A sound can overlap itself. */
 type Started = Readonly<{
@@ -142,7 +145,9 @@ export type Sounds = Readonly<{
   rain: (loudness: number) => void
   /** The same for the phone at the front desk, which starts and stops at once. */
   ring: (loudness: number) => void
-  /** Silences both, until they are told of again: for a game that stands still. */
+  /** And for a mop that goes over the floor. */
+  mop: (loudness: number) => void
+  /** Silences all of these, until they are told of again: for a game that stands still. */
   quiet: () => void
   /**
    * Breaks off a sound of one person at once, or what of it is still waiting to
@@ -150,8 +155,8 @@ export type Sounds = Readonly<{
    */
   cut: (sound: Sound, by: string) => void
   /**
-   * Fades them all out quickly, but for the rain and the phone. Those still waiting to start
-   * never do.
+   * Fades them all out quickly, but for those that go on by themselves. Those still
+   * waiting to start never do.
    */
   hush: () => void
   /** Stops and frees them all. */
@@ -309,7 +314,8 @@ export const createSounds = (): Sounds => {
 
   const raining = createLoop(RAIN)
   const ringing = createLoop(RING)
-  const loops = [raining, ringing]
+  const mopped = createLoop(MOPPING)
+  const loops = [raining, ringing, mopped]
 
   // Safari may allow sound only if it is asked within the press that starts the
   // game, and not at the first sound, a moment later. Blocked, it just waits.
@@ -352,6 +358,7 @@ export const createSounds = (): Sounds => {
     },
     rain: raining.tell,
     ring: ringing.tell,
+    mop: mopped.tell,
     quiet: () => loops.forEach(({ tell }) => tell(0)),
     cut(sound, by) {
       if (asked.get(sound)?.how.by === by) asked.delete(sound)

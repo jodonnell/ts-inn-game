@@ -4,6 +4,7 @@ import { ceremonyOf, paidOn } from "@/src/sim/ceremony"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { playStepAt } from "@/src/sim/clock"
 import { roomsInView } from "@/src/sim/doors"
+import { jobsIn, workOn, type Job } from "@/src/sim/jobs"
 import { isDripping } from "@/src/sim/leaks"
 import { litterIn } from "@/src/sim/litter"
 import { hearsBell } from "@/src/sim/opening"
@@ -44,6 +45,8 @@ const CRACKS = 0.5
 const HEARS_DOORS_WITHIN = 4
 /** How loud the rain is inside, as a share of how loud it is in the street. */
 const RAIN_INSIDE = 0.45
+/** What is mopped up. */
+const MOPPED: readonly Job["type"][] = ["mud", "leak"]
 
 /** With states skipped, what is from longer ago than this isn't heard. */
 const LATE_SECONDS = 0.5
@@ -64,6 +67,8 @@ type EarsOptions = Readonly<{
   rain: (loudness: number) => void
   /** The same for the phone at the front desk, which is 0 while it doesn't ring. */
   ring: (loudness: number) => void
+  /** The same for a mop, which is 0 while nobody in the room mops. */
+  mop: (loudness: number) => void
   /**
    * Ends every sound but the rain, also those still waiting to start. It is
    * called as play begins, for nothing of a skipped scene to be heard in it.
@@ -84,6 +89,7 @@ export const createEars = ({
   play,
   rain,
   ring,
+  mop,
   hush,
   config = CONFIG,
 }: EarsOptions) => {
@@ -140,6 +146,18 @@ export const createEars = ({
     return state.phone.rings && place
       ? ringHeardAt(world, state.doors, place, config)
       : 0
+  }
+
+  /** Whether more of a floor in their room is mopped than was in the state before. */
+  const isMopped = (last: GameState, state: GameState) => {
+    const room = roomIn(state)
+    return (
+      room !== undefined &&
+      jobsIn(world, state, room, config).some(
+        ({ id, type, work }) =>
+          MOPPED.includes(type) && work > workOn(last, id),
+      )
+    )
   }
 
   /**
@@ -205,6 +223,7 @@ export const createEars = ({
     before = state
     rain(rainIn(state))
     ring(ringIn(state))
+    mop(last && isMopped(last, state) ? 1 : 0)
     // They sleep through it, and it goes by too fast to be heard.
     if (!last || isNight(state)) return
     const isScene = state.playFrom === null

@@ -80,6 +80,7 @@ const openWindow = (seat: Seat) => {
             play: (sound) => heard.push(sound),
             rain: () => {},
             ring: () => {},
+            mop: () => {},
             hush: () => heard.push("hush"),
           }),
         )

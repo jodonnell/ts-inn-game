@@ -11,6 +11,7 @@ import {
   IN_HALLWAY,
   IN_MANAGER_ROOM,
   IN_ROOM_1,
+  MUD,
 } from "../ui/inn"
 import { lyingOnly } from "../sim/lying"
 
@@ -34,6 +35,7 @@ const heardBy = (
     play: (sound) => heard.push(sound),
     rain: () => {},
     ring: () => {},
+    mop: () => {},
   })
   return states.map((state) => {
     heard = []
@@ -206,7 +208,7 @@ describe("the bell", () => {
         const listen = createEars({
           ...{ world: innWorld, playerId, config: STILL, hush() {} },
           play: (_, how) => heard.push(how?.loudness ?? 1),
-          ...{ rain() {}, ring() {} },
+          ...{ rain() {}, ring() {}, mop() {} },
         })
         states.slice(0, 2).forEach(listen)
         return heard[0]
@@ -315,6 +317,7 @@ describe("rain", () => {
       ...{ world: innWorld, playerId, play: () => {}, hush: () => {} },
       rain: (now) => (loudness = now),
       ring: () => {},
+      mop: () => {},
     })
     return states.map((state) => {
       listen(state)
@@ -382,6 +385,7 @@ describe("the phone at the desk", () => {
       ...{ world: innWorld, playerId, play: () => {}, hush: () => {} },
       rain: () => {},
       ring: (now) => (loudness = now),
+      mop: () => {},
     })
     return states.map((state) => {
       listen(state)
@@ -414,6 +418,86 @@ describe("the phone at the desk", () => {
 
   it("is silent for someone who isn't in the game", () => {
     expect(ringFor("dan", [ringing])).toEqual([0])
+  })
+})
+
+describe("mopping", () => {
+  /** How loud it is for a player in each of these states. */
+  const mopFor = (playerId: string, states: readonly GameState[]) => {
+    let loudness: number | undefined
+    const listen = createEars({
+      ...{ world: innWorld, playerId, play: () => {}, hush: () => {} },
+      ...{ rain() {}, ring() {} },
+      mop: (now) => (loudness = now),
+    })
+    return states.map((state) => {
+      listen(state)
+      return loudness!
+    })
+  }
+  const players = {
+    ann: { place: IN_HALLWAY },
+    bob: { place: IN_HALLWAY },
+    cid: { place: IN_ROOM_1 },
+  }
+  /** Mud in the hallway that has had so many steps of work, or is gone. */
+  const when = (step: number, work: number | null) =>
+    gameWith(players, { step, mud: work === null ? [] : [{ ...MUD, work }] })
+
+  it("is heard while somebody mops, by all in the room, until they stop", () => {
+    const states = [
+      ...[when(1, 0), when(2, 1), when(3, 2)],
+      // They let go, and it dries.
+      ...[when(4, 1), when(5, 0), when(6, 0)],
+    ]
+    for (const id of ["ann", "bob"])
+      expect(mopFor(id, states)).toEqual([0, 1, 1, 0, 0, 0])
+    expect(mopFor("cid", states)).toEqual([0, 0, 0, 0, 0, 0])
+  })
+
+  it("stops once the floor is clean, also when states are skipped", () => {
+    const most = CONFIG.mudWorkSteps - 1
+    const states = [when(1, 0), when(most, most - 1), when(most + 2, null)]
+    expect(mopFor("ann", states)).toEqual([0, 1, 0])
+  })
+
+  it("isn't heard of mud that was worked on before they came", () => {
+    expect(mopFor("ann", [when(1, 5), when(2, 5)])).toEqual([0, 0])
+  })
+
+  it("is heard of the puddle under a leak, but not of a bed that is made", () => {
+    const [room, { guestDestination }] = Object.entries(
+      innWorld.guestRooms,
+    ).find(([, { leak }]) => leak)!
+    const puddle = [0, 1].map((work) =>
+      gameWith(
+        { ann: { place: guestDestination } },
+        { step: work, leaks: { [room]: { work } } },
+      ),
+    )
+    expect(mopFor("ann", puddle)).toEqual([0, 1])
+
+    const [where, bed] = Object.entries(innWorld.rooms).flatMap(
+      ([name, { fixtures }]) =>
+        fixtures
+          .filter(({ type }) => type === "bed")
+          .map(({ id }) => [name, id]),
+    )[0]
+    const { guestDestination: place } = innWorld.guestRooms[where]
+    const making = [0, 1].map((work) =>
+      gameWith(
+        { ann: { place } },
+        {
+          step: work,
+          fixtures: { ...newGame.fixtures, [bed]: { done: false, work } },
+        },
+      ),
+    )
+    expect(mopFor("ann", making)).toEqual([0, 0])
+  })
+
+  it("is silent for someone who isn't in the game", () => {
+    expect(mopFor("dan", [when(1, 0), when(2, 1)])).toEqual([0, 0])
   })
 })
 

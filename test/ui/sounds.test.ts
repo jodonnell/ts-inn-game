@@ -760,19 +760,53 @@ describe("createSounds", () => {
     })
   })
 
+  describe("mopping", () => {
+    const mopping = () => Howl.of("mopping")
+
+    it("goes on in one loop while somebody mops, and stops soon after", async () => {
+      sounds = createSounds()
+      expect(mopping().options.loop).toBe(true)
+      for (let i = 0; i < 20; i += 1) {
+        sounds.mop(1)
+        await wait(50)
+      }
+      expect(Howl.started).toEqual(["mopping"])
+      expect(mopping().volume(Howl.lastId)).toBeGreaterThan(0)
+      sounds.mop(0)
+      await wait(200)
+      expect(mopping().playing()).toBe(false)
+      sounds.mop(1)
+      expect(Howl.started).toEqual(["mopping", "mopping"])
+    })
+
+    it("is under the voices, as people talk beside it", async () => {
+      sounds = createSounds()
+      sounds.mop(1)
+      await wait(1000)
+      const loudest = (name: string, volume: number) =>
+        volume * Math.max(...loudnessOf(listenTo(name)))
+      const mop = mopping().volume(Howl.lastId)
+      expect(loudest("mopping", mop)).toBeLessThan(
+        loudest("voice", Howl.of("voice").options.volume!),
+      )
+    })
+  })
+
   it("quiets all that goes on by itself, until it is told of again", async () => {
     sounds = createSounds()
     sounds.rain(1)
     sounds.ring(1)
+    sounds.mop(1)
     await wait(2000)
     sounds.quiet()
     await wait(2000)
     const playing = () =>
-      ["rain", "ring"].map((name) => Howl.of(name).playing())
-    expect(playing()).toEqual([false, false])
+      ["rain", "ring", "mopping"].map((name) => Howl.of(name).playing())
+    expect(playing()).toEqual([false, false, false])
     sounds.rain(1)
     sounds.ring(1)
-    expect(playing()).toEqual([true, true])
+    sounds.mop(1)
+    expect(playing()).toEqual([true, true, true])
   })
 
   it("stops and unloads everything when it is disposed of", async () => {
@@ -785,7 +819,7 @@ describe("createSounds", () => {
     await setHidden(false)
     expect(Howl.started).toEqual([])
     expect(Howl.all.map(({ isUnloaded }) => isUnloaded)).toEqual(
-      Array(14).fill(true),
+      Array(15).fill(true),
     )
   })
 })

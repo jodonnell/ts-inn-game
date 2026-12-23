@@ -240,7 +240,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
 - Every word is in `words.ts`, in both languages. The language is the browser's, or `?locale=es`.
 - Sounds are in `assets/sfx/`. All but the bell and the drip are made by `scripts/make-*.mjs`. The rain is one loop,
   as loud as the storm is strong, and louder in the street than inside, and so is the phone at the desk, for as long
-  as it rings. Both are silent while the game stands still.
+  as it rings, and a mop, for as long as somebody in the room mops. All are silent while the game stands still.
   A door varies a little in pitch and loudness each time.
 
 ## Running and testing

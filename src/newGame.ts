@@ -85,9 +85,9 @@ const showGame = (
   // A game that can't be drawn doesn't run, so it loads no sounds either.
   const sounds = view && createSounds()
   if (sounds) {
-    const { play, rain, ring, hush } = sounds
+    const { play, rain, ring, mop, hush } = sounds
     game.watch(
-      createEars({ world: innWorld, playerId, play, rain, ring, hush }),
+      createEars({ world: innWorld, playerId, play, rain, ring, mop, hush }),
     )
   }
   /** For a game that stands still. Its next state has the rain and the phone back. */
