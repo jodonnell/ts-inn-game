@@ -763,3 +763,10 @@ The plan is `list4.md`.
 - (6) A guest walked in on just as they set off keeps their seat for as long as the player stays in their room. Default: later.
 - (6) SAVE_VERSION 46 and VERSION 57. The longest code of 30 games is 1772 characters of a goal of 1800, so what guests save next
   needs room made for it. Default: so.
+
+## Guests come and go
+
+The plan is `list5.md`.
+
+- (1) A patch of mud takes 2 seconds again, up from 0.3, and shows its progress bar again. Default: so.
+- (1) SAVE_VERSION 47 and VERSION 58, as more work can be on a patch. Default: so.

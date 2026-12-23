@@ -8,7 +8,7 @@ named `Arrivals N: ...`. It builds on `list.md` to `list4.md`, which are done, a
 Items that change what is saved or sent raise `SAVE_VERSION` and `VERSION`, with no upgrade of old saves.
 All words are in English and Spanish.
 
-- [ ] 1 **Mud takes as long to mop up as it used to.** 2 seconds for a patch, with its progress bar, as before `list2.md`.
+- [x] 1 **Mud takes as long to mop up as it used to.** 2 seconds for a patch, with its progress bar, as before `list2.md`.
 - [ ] 2 **Two guests check out on the first day.** Until now nobody did before Saturday, so check-out seemed not to work.
       Those of Rooms 1 and 4 leave on Friday morning. The guest of Room 3, with the leak, and the one of Room 2 stay.
 - [ ] 3.1 **New guests come in.** Somebody walks in from the street in the afternoon, goes to the desk, asks for a room and

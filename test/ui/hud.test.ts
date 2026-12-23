@@ -482,15 +482,13 @@ describe("jobs under way", () => {
 
   it("show on as nobody works on them, until nothing is left", () => {
     const jobsAt = (before: number, now: number) =>
-      hudFor(working(now), "ann", working(before))?.jobs
-    const [bed] = innWorld.rooms["room-1"].fixtures
-    expect(jobsAt(9, 8)).toEqual([{ ...bed, isWorkedOn: false }])
+      hudFor(working(0, now), "cat", working(0, before))?.jobs
+    const { work: _, ...area } = MUD
+    void _
+    const workSteps = CONFIG.mudWorkSteps
+    const mud = { ...area, type: "mud", workSteps }
+    expect(jobsAt(9, 8)).toEqual([{ ...mud, isWorkedOn: false }])
     expect(jobsAt(1, 0)).toEqual([])
-  })
-
-  it("leave out mud, whose bars would only flash up along a trail", () => {
-    expect(hudFor(working(0, 2), "cat", working(0, 1))?.jobs).toEqual([])
-    expect(hudFor(working(0, 1), "cat", working(0, 2))?.jobs).toEqual([])
   })
 })
 

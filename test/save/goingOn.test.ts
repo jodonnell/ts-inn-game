@@ -17,7 +17,7 @@ const reloaded = (state: GameState): GameState => {
   return read.state
 }
 
-const isCleaning: Moment = ({ mud }) => mud.some(({ work }) => work > 0)
+const isCleaning: Moment = ({ mud }) => mud.some(({ work }) => work > 5)
 const areApart: Moment = ({ players }) =>
   new Set(players.map(({ place }) => roomAt(innWorld, place))).size ===
   players.length

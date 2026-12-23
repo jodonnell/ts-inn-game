@@ -15,9 +15,6 @@ import type { RoomProblem } from "@/src/session/room"
 /** What a tap would do with a guest room's key. */
 type AboutRoom = "giveKey" | "takeKey" | "returnKey"
 
-/** A job that takes long enough to tell how far it is. */
-export type LongJob = Exclude<Job["type"], "mud">
-
 /** What a tap would do, with the number of the room it is about. */
 export type TapHint =
   | Readonly<{
@@ -253,7 +250,7 @@ type Language = Readonly<{
   /** What holding interact would do. */
   job: Texts<Job["type"]>
   /** What someone is doing who holds it. */
-  working: Texts<LongJob>
+  working: Texts<Job["type"]>
   weekday: Texts<Weekday>
   season: Texts<Season>
   date: string
@@ -582,6 +579,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       leak: "Fix the leak",
     },
     working: {
+      mud: "Cleaning up",
       bed: "Making the bed",
       coffee: "Refilling the coffee machine",
       leak: "Fixing the leak",
@@ -1083,6 +1081,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       leak: "Arreglar la gotera",
     },
     working: {
+      mud: "Limpiando",
       bed: "Haciendo la cama",
       coffee: "Rellenando la cafetera",
       leak: "Arreglando la gotera",
@@ -1340,7 +1339,7 @@ export const createWords = (locale: Locale) => {
       makeUpRoom: i18n.t("doorCards.makeUpRoom"),
     }),
     job: (type: Job["type"]) => i18n.t(`job.${type}`),
-    working: (type: LongJob) => i18n.t(`working.${type}`),
+    working: (type: Job["type"]) => i18n.t(`working.${type}`),
     date: ({ weekday, season, day }: Omit<Clock, "night">) =>
       i18n.t("date", {
         weekday: i18n.t(`weekday.${weekday}`),

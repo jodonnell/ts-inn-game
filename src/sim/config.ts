@@ -107,11 +107,7 @@ export type Config = Readonly<{
    * measured from their centre. Exactly this far is near enough.
    */
   reach: number
-  /**
-   * How many steps one person takes to clean a patch of mud. It must be no more
-   * than they take to walk from one to the next, `mudEvery` at `playerSpeed`, for
-   * a trail to be clean as they walk along it holding E.
-   */
+  /** How many steps one person takes to clean a patch of mud. */
   mudWorkSteps: number
   /** How many things a trash can holds. */
   binHolds: number
@@ -570,8 +566,8 @@ export const CONFIG: Config = {
   playerHalfSize: 1600,
   // 32 px
   reach: 3200,
-  // 0.3 seconds
-  mudWorkSteps: 6,
+  // 2 seconds
+  mudWorkSteps: 40,
   binHolds: 3,
   // 24 by 20 px
   bagSize: { width: 2400, height: 2000 },

@@ -24,7 +24,6 @@ import type { Pictures } from "./pictures"
 import type {
   AboutGuest,
   CheckedOut,
-  LongJob,
   OtherRoom,
   RoomName,
   TapHint,
@@ -35,13 +34,9 @@ import type {
 /** Someone in the inn. */
 export type Person = Readonly<{ kind: "player" | "guest"; id: string }>
 
-/**
- * A job that has had some work. How much of it changes all the time. Mud is left
- * out: it is gone so soon that its bars would only flash up along a trail.
- */
-export type StartedJob = Omit<Job, "work" | "type"> &
+/** A job that has had some work. How much of it changes all the time. */
+export type StartedJob = Omit<Job, "work"> &
   Readonly<{
-    type: LongJob
     /** Otherwise the work is slowly being lost. */
     isWorkedOn: boolean
   }>
@@ -496,12 +491,12 @@ export const hudOf = (
             ? [{ kind: hold.type, id: hold.id, area: areaOf(hold) }]
             : []),
         ],
-    jobs: jobsIn(world, current, map, config).flatMap(
-      ({ work, type, ...job }) =>
-        work > 0 && type !== "mud"
-          ? [{ ...job, type, isWorkedOn: work > (before.get(job.id) ?? 0) }]
-          : [],
-    ),
+    jobs: jobsIn(world, current, map, config)
+      .filter(({ work }) => work > 0)
+      .map(({ work, ...job }) => ({
+        ...job,
+        isWorkedOn: work > (before.get(job.id) ?? 0),
+      })),
     saying: [
       ...current.players.flatMap((each) =>
         saidBy(world, current, each, inView, config),

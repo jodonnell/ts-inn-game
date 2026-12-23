@@ -146,32 +146,6 @@ describe("holding E at a job", () => {
     expect(holdFor(world, start, almost + 1, ["ann"]).mud).toEqual([other])
   })
 
-  it("cleans a trail of mud in passing, with E down and no stop", () => {
-    // As a guest leaves it, one in the hall and one in the den
-    const trailFrom = (x: number) =>
-      Array.from({ length: 6 }, (_, i): Mud => ({
-        ...{ ...dirt, ...CONFIG.mudPatch, id: `${x}-${i}` },
-        ...{ x: x + i * CONFIG.mudEvery, y: dirt.y },
-      }))
-    const [inHall, inDen] = [30000, DEN_X + 30000].map(trailFrom)
-    // They set off and end out of reach of it.
-    const ahead = CONFIG.reach + CONFIG.playerSpeed
-    const before = (trail: Mud[]) => ({ ...nowhere, x: trail[0].x - ahead })
-    const isPast = ({ players }: GameState) =>
-      players[0].place.x > inHall.at(-1)!.x + CONFIG.mudPatch.width + ahead
-    const walkAlong = (places: Record<string, Place>) => {
-      let state = gameOf(world, places, [...inHall, ...inDen])
-      for (let input = press; !isPast(state); input = hold) {
-        const walking = { ...input, moveX: 1 as const }
-        state = frozenTick(world, state, { ann: walking, bob: walking })
-      }
-      return state.mud
-    }
-    expect(walkAlong({ ann: before(inHall) })).toEqual(inDen)
-    const both = { ann: before(inHall), bob: before(inDen) }
-    expect(walkAlong(both)).toEqual([])
-  })
-
   it("never has mud in the way of walking", () => {
     const start = gameOf(world, { ann: { ...nowhere, x: 57000 } }, [dirt])
     let state = start
