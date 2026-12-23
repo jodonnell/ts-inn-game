@@ -15,6 +15,10 @@
 - Always run them with these npm scripts. Don't call `vitest`, `playwright`, `eslint` or `tsc` directly, split a suite
   into parts that run side by side, or raise the number of workers: that goes around the lines, overloads the
   computer and makes tests of every worktree time out.
+- Your own scripts that open a browser, play the game for long or build it wait for their turn too, in the line of
+  the smaller runs: `npm run in-turn -- node look.mjs`, or from another folder
+  `<worktree>/scripts/in-turn.sh --quick node look.mjs`. Don't start several side by side with `&`. A dev server
+  that stays on isn't run in turn, as it would hold up everyone: stop it when you are done.
 - When a test times out, look at `uptime` before running it again. With a load far above the number of cores, wait
   for it to fall first.
 - We don't use pull requests: finished work is merged straight into `main`. Don't open one or offer to.
