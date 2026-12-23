@@ -5,12 +5,14 @@ import {
   armTowards,
   FEEDS_FROM,
   PLUNGES_FROM,
+  PLUNGES_IN,
   POSE_NAMES,
   poseAt,
   toolAt,
   type Moment,
   type PoseName,
 } from "@/src/render/poses"
+import { SEAT_TOP } from "@/src/render/bathroom"
 import { Euler, Vector3 } from "three"
 import {
   BODY,
@@ -225,6 +227,57 @@ describe("the tools of a job", () => {
     expect(highest.foot - lowest.foot).toBeGreaterThan(0.15)
     // They put their back into it.
     expect(lowest.lean).toBeGreaterThan(highest.lean + 0.2)
+  })
+
+  /** All of one go with a plunger, in pictures this often a second. */
+  const goWithPlunger = (perSecond = 60) => {
+    const count = Math.round(PLUNGES_IN * perSecond)
+    return Array.from({ length: count }, (_, i) => {
+      const seconds = (i / count) * PLUNGES_IN
+      const { stance, tool } = at("plunge", seconds, { x: 0, z: PLUNGES_FROM })
+      if (!tool) throw new Error("There is no plunger")
+      return { ...tool, stance }
+    })
+  }
+
+  it("are a plunger that pumps, is shoved down, sticks, and pops out", () => {
+    const go = goWithPlunger()
+    const heights = go.map(({ foot }) => foot.y)
+    const top = Math.max(...heights)
+    const popped = heights.indexOf(top)
+    const lows = heights.filter((height, i) => {
+      const [before, after] = [heights.at(i - 1)!, heights[(i + 1) % go.length]]
+      return height < before && height <= after && height < SEAT_TOP
+    })
+    expect(lows.length).toBeGreaterThanOrEqual(3)
+    // It comes clear of the seat, but only as it pops.
+    expect(top).toBeGreaterThan(SEAT_TOP + 0.05)
+    const isOut = heights.map((height) => height > SEAT_TOP)
+    const comesOut = isOut.filter((out, i) => out && !isOut.at(i - 1))
+    expect(comesOut).toHaveLength(1)
+
+    // They put all their weight on it, and then lean back to pull.
+    const deepest = heights.indexOf(Math.min(...heights))
+    expect(deepest).toBeLessThan(popped)
+    const pulls = go.slice(deepest, isOut.indexOf(true))
+    const leans = pulls.map(({ stance }) => stance.body.lean)
+    expect(leans[0]).toBeGreaterThan(0.4)
+    expect(Math.min(...leans)).toBeLessThan(0)
+    // It takes them a while, and then it is out at once.
+    expect(pulls.length).toBeGreaterThan(20)
+    expect(popped - isOut.indexOf(true)).toBeLessThan(10)
+  })
+
+  it("are held in both hands all the while, also as it pops out", () => {
+    for (const { foot, grip, stance } of goWithPlunger()) {
+      const way = new Vector3().copy(grip).sub(foot)
+      for (const side of SIDES) {
+        const hand = new Vector3().copy(handOf(stance, side)).sub(foot)
+        const off = hand.clone().projectOnVector(way).distanceTo(hand)
+        expect(off, side).toBeLessThan(0.02)
+        expect(stance.arms[side].reach, side).toBeLessThan(1)
+      }
+    }
   })
 
   it("are a log, which goes into the fire, and a poker to stir it, in one go", () => {
