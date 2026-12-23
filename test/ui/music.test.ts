@@ -81,7 +81,7 @@ describe("createMusic", () => {
     const metronome: Score = {
       ...{ bpm: 100, steps: 16, sounds: [["low", 0, 0.1, 0]] },
       parts: [{ name: "beat", from: -1, to: 0, notes: beats }],
-      entrance: { steps: 8, notes: [] },
+      crash: [],
     }
     for (const frenzy of [0, 0.5, 1]) {
       music.dispose()
@@ -99,7 +99,7 @@ describe("createMusic", () => {
 
   describe("as it changes", () => {
     /** By where each begins in the file */
-    const [TUNE, BEAT, BAND, ROLL, CRASH] = [0, 1, 2, 3, 4]
+    const [TUNE, BEAT, BAND, CRASH] = [0, 1, 2, 3]
     const everyBeat = Array.from({ length: 16 }, (_, i) => 4 * i)
     const noteAt = (step: number, sound: number): Note => [
       ...([step, sound, 1, 0.1] as const),
@@ -108,7 +108,7 @@ describe("createMusic", () => {
     /** The tune begins every four bars. The band has a part in what is frantic. */
     const small: Score = {
       ...{ bpm: 100, steps: 64 },
-      sounds: [TUNE, BEAT, BAND, ROLL, CRASH].map((at) => ["low", at, 0.1, 0]),
+      sounds: [TUNE, BEAT, BAND, CRASH].map((at) => ["low", at, 0.1, 0]),
       parts: [
         { name: "tune", from: -1, to: 0, notes: [noteAt(0, TUNE)] },
         {
@@ -120,15 +120,12 @@ describe("createMusic", () => {
           notes: everyBeat.map((step) => noteAt(step, BAND)),
         },
       ],
-      entrance: {
-        steps: 8,
-        notes: [0, 2, 4, 6]
-          .map((step) => noteAt(step, ROLL))
-          .concat([noteAt(8, CRASH)]),
-      },
+      crash: [noteAt(0, CRASH)],
     }
+    /** When it is heard, but for what was dropped before its time */
     const timesOf = (sound: number, after = 0) =>
       audio.started
+        .filter(({ stopsAt, when }) => stopsAt > when)
         .filter(({ offset, when }) => offset === sound && when > after)
         .map(({ when }) => when)
     /** So far in, in the middle of a bar */
@@ -149,57 +146,45 @@ describe("createMusic", () => {
       const first = beats.indexOf(timesOf(BAND)[0])
       expect(first).toBeGreaterThan(0)
       expect(first % 4).toBe(0)
-      expect(timesOf(ROLL)).toEqual([])
+      expect(timesOf(CRASH)).toEqual([])
     })
 
-    it("stops for a roll at a jump, within a beat or so, and then all begin the tune anew", async () => {
+    it("comes in at once at a jump, with a crash, and all begin the tune anew", async () => {
       const now = await begin(0)
+      const before = audio.started.length
       music.follow(0.6)
       await pass(6)
-      const roll = timesOf(ROLL)
-      expect(roll).toHaveLength(4)
-      expect(roll[0] - now).toBeLessThan(1.2)
       const [crash, ...more] = timesOf(CRASH)
       expect(more).toEqual([])
-      expect(crash).toBeGreaterThan(roll[3])
-      // Nothing else is heard in the roll.
+      expect(crash - now).toBeLessThan(0.1)
       for (const sound of [TUNE, BEAT, BAND]) {
-        const next = timesOf(sound, roll[0] - 0.01)[0]
-        expect(next).toBeCloseTo(crash)
+        const next = audio.started
+          .slice(before)
+          .find(({ offset }) => offset === sound)
+        expect(next?.when).toBeCloseTo(crash)
       }
-    })
-
-    it("gets faster in the roll, and goes on at the speed it leads to", async () => {
-      await begin(0)
-      music.follow(0.6)
-      await pass(8)
-      const roll = [...timesOf(ROLL), timesOf(CRASH)[0]]
-      const gaps = roll.slice(1).map((time, i) => time - roll[i])
-      expect(gaps.at(-1)).toBeLessThan(gaps[0])
-      const [one, other] = timesOf(BEAT, roll.at(-1)! - 0.01)
+      const [one, other] = timesOf(BEAT, crash - 0.01)
       expect(other - one).toBeCloseTo(60 / speedAt(0.6))
     })
 
-    it("needs no roll to calm down, which takes some bars", async () => {
+    it("lets nothing of before sound on after a jump", async () => {
+      await begin(0)
+      const before = [...audio.started]
+      music.follow(0.6)
+      await pass(1)
+      const [crash] = timesOf(CRASH)
+      for (const { when, stopsAt } of before)
+        if (when + 0.1 > crash) expect(stopsAt).toBeLessThanOrEqual(crash)
+    })
+
+    it("calms down without a crash, which takes some bars", async () => {
       const now = await begin(0.6)
       music.follow(0)
       await pass(5)
       expect(timesOf(BAND, now + 4).length).toBeGreaterThan(0)
       await pass(60)
       expect(timesOf(BAND, audio.currentTime - 5)).toEqual([])
-      expect(timesOf(ROLL)).toEqual([])
-    })
-
-    it("forgets a roll it was silenced in", async () => {
-      await begin(0)
-      music.follow(0.6)
-      await pass(0.9)
-      music.pause()
-      await pass(1)
-      const resumed = audio.currentTime
-      music.follow(0.6)
-      await pass(4)
-      expect(timesOf(BAND, resumed).length).toBeGreaterThan(0)
+      expect(timesOf(CRASH)).toEqual([])
     })
   })
 
