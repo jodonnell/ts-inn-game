@@ -30,6 +30,7 @@ beforeEach(() => {
   pretend(true)
 })
 afterEach(() => {
+  vi.unstubAllGlobals()
   for (const name of [
     "fullscreenEnabled",
     "fullscreenElement",
@@ -66,6 +67,16 @@ describe("the button for the full screen", () => {
     await press("Full screen")
     act(() => change(null))
     expect(button("Full screen")).toBeDefined()
+  })
+
+  it("asks for Escape to go on being the game's, where it can", async () => {
+    const lock = vi.fn(async () => {})
+    vi.stubGlobal("navigator", { keyboard: { lock } })
+    show()
+    await press("Full screen")
+    expect(lock).toHaveBeenCalledExactlyOnceWith(["Escape"])
+    await press("Leave full screen")
+    expect(lock).toHaveBeenCalledOnce()
   })
 
   it("stays as it is if the browser refuses", async () => {

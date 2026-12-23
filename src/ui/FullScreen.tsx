@@ -7,11 +7,18 @@ const watch = (listener: () => void) => {
 }
 const isFull = () => Boolean(document.fullscreenElement)
 
+/** Only some browsers have it, such as Chrome. */
+type WithKeyboard = Navigator &
+  Readonly<{ keyboard?: { lock?: (codes: string[]) => Promise<void> } }>
+
 const toggle = async () => {
   try {
-    if (isFull()) await document.exitFullscreen()
+    if (isFull()) return await document.exitFullscreen()
     // The whole page, as the menus and the words lie over the game.
-    else await document.documentElement.requestFullscreen()
+    await document.documentElement.requestFullscreen()
+    // Escape opens the menu then too. Held down, it still leaves the full screen.
+    // The browser forgets this as it does.
+    await (navigator as WithKeyboard).keyboard?.lock?.(["Escape"])
   } catch {
     // A browser may refuse, as for a gamepad's press. Then all stays as it is.
   }
