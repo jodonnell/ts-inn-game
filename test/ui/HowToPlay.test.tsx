@@ -37,8 +37,8 @@ it("tells that Enter does what E does", () => {
 })
 
 it.each([
-  ["en", "left mouse button"],
-  ["es", "botón izquierdo del ratón"],
+  ["en", "click"],
+  ["es", "clic"],
 ] as const)("tells that the mouse runs too, in %s", (locale, button) => {
   const words = createWords(locale)
   render(<HowToPlay words={words} />)
