@@ -248,6 +248,8 @@ export type Line = Readonly<{
    * in talking.ts.
    */
   isShouted?: true | "alarm"
+  /** It is screamed in a panic: its letters bounce up and down. */
+  isPanicked?: true
   /** It is a tune, hummed and not spoken. */
   isHummed?: true
   /**
@@ -287,6 +289,9 @@ const CHECKS_OUT: Line = {
     { id: "wishWell", next: "goodbye" },
   ],
 }
+
+/** Of a mouse, heard far through the hallway. */
+const SCREAM = { choices: [], isShouted: "alarm", isPanicked: true } as const
 
 export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   needsRoom: NEEDS_ROOM,
@@ -330,13 +335,13 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   getOutNow: { choices: [], isShouted: true },
   whyStillHere: { choices: [], isShouted: true },
   leaveMeAlone: { choices: [], isShouted: true },
-  mouse: { choices: [], isShouted: "alarm" },
-  mouseIsHuge: { choices: [], isShouted: "alarm" },
-  mouseLookedAtMe: { choices: [], isShouted: "alarm" },
-  mouseOnMyFoot: { choices: [], isShouted: "alarm" },
-  getItOut: { choices: [], isShouted: "alarm" },
-  mouseComes: { choices: [], isShouted: "alarm" },
-  sawMouse: { choices: [], isShouted: true },
+  mouse: SCREAM,
+  mouseIsHuge: SCREAM,
+  mouseLookedAtMe: SCREAM,
+  mouseOnMyFoot: SCREAM,
+  getItOut: SCREAM,
+  mouseComes: SCREAM,
+  sawMouse: { choices: [], isShouted: true, isPanicked: true },
   mouseOut: { choices: [], isShouted: true },
   mouseOutAtOnce: { choices: [], isShouted: true },
   checksOut: CHECKS_OUT,

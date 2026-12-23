@@ -847,6 +847,19 @@
   visibility: hidden;
 }
 
+/* Screamed in a panic */
+.sentence:has(.bouncing) {
+  padding: 0.35em 0.7em 0.3em;
+  color: #ffe27a;
+  font-size: 1.4em;
+  font-weight: 800;
+}
+
+.bouncing .letter {
+  display: inline-block;
+  white-space: pre;
+}
+
 /* For screen readers only, which skip what isn't displayed at all. */
 .aloud,
 .read-out,
@@ -1502,6 +1515,22 @@
 
   .skip button {
     animation: appears 0.6s ease-out;
+  }
+
+  /* One after another, so that a wave goes through the word */
+  .bouncing .letter {
+    animation: letter-bounces 0.26s ease-in-out infinite alternate;
+    animation-delay: calc(var(--turn) * 0.07s - 5s);
+  }
+
+  @keyframes letter-bounces {
+    from {
+      transform: translateY(0.16em) rotate(-4deg);
+    }
+
+    to {
+      transform: translateY(-0.2em) rotate(5deg) scaleY(1.12);
+    }
   }
 
   .shout {
