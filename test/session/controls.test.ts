@@ -230,6 +230,25 @@ describe("the controls", () => {
       expect(asked()).toEqual(NO_INPUT)
     })
 
+    it("leaves interact for what is in reach, and answers with the rest", () => {
+      const asked = { ...told("needsRoom"), interactActs: true }
+      controls.takeInput(asked)
+      keyboard.press("interact")
+      const acts = { interactPressed: true, choice: null }
+      expect(controls.takeInput(asked)).toMatchObject(acts)
+      expect(controls.takeInput(asked)).toMatchObject({
+        ...{ interactPressed: false, interactHeld: true, choice: null },
+      })
+      // Also with the mouse over an answer before the step
+      keyboard.press("interact")
+      controls.pointAt(asked.choices[1])
+      expect(controls.takeInput(asked)).toMatchObject(acts)
+      keyboard.press("pick2", "interact")
+      expect(controls.takeInput(asked)).toMatchObject({
+        ...{ interactPressed: true, choice: asked.choices[1] },
+      })
+    })
+
     it("moves once for each press within a step", () => {
       tap("answerDown")
       tap("answerDown")

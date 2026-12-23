@@ -61,7 +61,7 @@ export type InputSource = Readonly<{
 export type Controls = InputSource &
   Readonly<{
     /**
-     * The choice that interact would pick, or null if there is none to make.
+     * The choice that interact would pick where it does nothing else, or null if there is none to make.
      * Up and down move it. It starts on the first choice of each line, and goes
      * back there if the one it is on is no longer to be had.
      */
@@ -89,6 +89,8 @@ export const createControls = (devices: readonly InputDevice[]): Controls => {
   let cursor: ChoiceId | null = null
   let chosen: ChoiceId | null = null
   let skips = false
+  /** Interact went down for something other than the question. */
+  let acts = false
   const watchers = new Set<() => void>()
 
   const moveCursor = (choice: ChoiceId | null) => {
@@ -101,12 +103,17 @@ export const createControls = (devices: readonly InputDevice[]): Controls => {
 
   /**
    * Uses up the presses so far on the question, in the order they happened.
-   * Whatever comes after a pick does nothing, as the question is answered.
+   * Whatever comes after a pick does nothing, as the question is answered, but
+   * for interact where that is for something else.
    */
   const answerWith = (presses: readonly Action[]) => {
     const choices = told?.choices ?? []
     for (const action of presses) {
-      if (!cursor || chosen) return
+      if (action === "interact" && told?.interactActs) {
+        acts = true
+        continue
+      }
+      if (!cursor || chosen) continue
       if (action === "interact") chosen = cursor
       // Numbers and Q are for a guest's answers, not the report.
       const isTalk = told?.line !== "report"
@@ -163,14 +170,16 @@ export const createControls = (devices: readonly InputDevice[]): Controls => {
       const runs = held.has("run") && (moveX !== 0 || moveY !== 0)
       const choice = chosen
       const presses = pressed.has("interact") || skips
+      const interactPressed = acts || (!isAsked && presses)
       chosen = null
       skips = false
+      acts = false
       return {
         // The camera looks from the south-east: up the screen is north-west on
         // the map, and right is north-east.
         ...{ moveX, moveY },
         ...(runs && { runs: true }),
-        interactPressed: !isAsked && presses,
+        interactPressed,
         interactHeld: held.has("interact"),
         choice,
       }
@@ -179,6 +188,7 @@ export const createControls = (devices: readonly InputDevice[]): Controls => {
       devices.forEach((device) => device.release())
       chosen = null
       skips = false
+      acts = false
     },
     cursor: () => cursor,
     watchCursor(listener) {

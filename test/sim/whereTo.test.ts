@@ -237,7 +237,7 @@ describe("where what a player holds goes", () => {
     }
   })
 
-  it("is nothing while they talk, read the report or see the opening scene", () => {
+  it("is nothing while they read the report or see the opening scene, but is while they talk", () => {
     const { id, room } = firstOf("pillow")
     const state = gameOf(inMiddleOf(room), holding(id))
     expect(goalsOf(state).goals).not.toEqual([])
@@ -247,7 +247,7 @@ describe("where what a player holds goes", () => {
     })
     const nowhere = { goals: [], door: null }
     const talk = { guest: "gus", line: "needsRoom" as const, since: 0 }
-    expect(goalsOf(as({ talk }))).toEqual(nowhere)
+    expect(goalsOf(as({ talk }))).toEqual(goalsOf(state))
     expect(goalsOf(as({ reads: 0 }))).toEqual(nowhere)
     expect(goalsOf({ ...state, playFrom: null })).toEqual(nowhere)
   })

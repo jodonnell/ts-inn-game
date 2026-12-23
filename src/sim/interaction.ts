@@ -13,11 +13,18 @@ import {
   takeOutTapOf,
   type LitterTap,
 } from "./litter"
-import { phoneTapOf, type PhoneTap } from "./phone"
+import { isOnPhone, phoneTapOf, type PhoneTap } from "./phone"
 import { nearest, nearestInReach } from "./reach"
 import type { GameState, Player } from "./state"
 import { hushTapOf, type HushTap } from "./singing"
-import { isBehindCounter, talkTapsFrom, type TalkTap } from "./talking"
+import {
+  isBehindCounter,
+  isInTalkingReach,
+  keyToGive,
+  talkTapsFrom,
+  turnsAway,
+  type TalkTap,
+} from "./talking"
 import { bringTapOf, hasTowel, shelvesIn, type TowelTap } from "./towels"
 import { roomAt, type World } from "./world"
 
@@ -53,6 +60,44 @@ const hooksFor = (world: World, state: GameState, { id, place }: Player) =>
   })
 
 /**
+ * The guests that a tap would talk to. Who talks already can only give their
+ * guest a key, unless they have just turned them away.
+ */
+const guestsFor = (
+  world: World,
+  state: GameState,
+  { id, place, talk }: Player,
+  config: Config,
+) => {
+  const players = state.players.filter((player) => player.id !== id)
+  const taps = talkTapsFrom(world, { ...state, players }, place, config)
+  if (!talk) return taps
+  return taps.filter(
+    ({ tap: { guest } }) =>
+      guest === talk.guest &&
+      !turnsAway(talk) &&
+      keyToGive(state, id, guest) !== null,
+  )
+}
+
+/**
+ * Whether a player who talks is beside their guest, across the counter from
+ * them, or on the phone with them.
+ */
+const isByTheirGuest = (
+  world: World,
+  { guests }: GameState,
+  player: Player,
+  config: Config,
+) => {
+  if (isOnPhone(player)) return true
+  const guest = guests.find(({ id }) => id === player.talk?.guest)
+  return (
+    guest !== undefined && isInTalkingReach(world, player.place, guest, config)
+  )
+}
+
+/**
  * The phone goes ahead of all else while it rings, as that is soon over, and
  * also behind the counter. There a tap is otherwise only for guests, whether or
  * not there is one to talk to, so a press that comes too late never does
@@ -81,7 +126,7 @@ const tapTarget = (
   const phone = phoneTapOf(world, state, place, config)
   if (phone) return phone
   const room = roomAt(world, place)
-  const guest = nearest(place, talkTapsFrom(world, state, place, config))
+  const guest = nearest(place, guestsFor(world, state, player, config))
   const hush = hushTapOf(world, state, place, config)
   if (isBehindCounter(world, place)) return guest?.tap ?? hush
   const held = carriedBy(state, player.id)
@@ -127,21 +172,25 @@ const tapTarget = (
   const near = [...doors, ...shelves, ...machine, ...beds]
   const there = nearestInReach(place, near, config)
   if (there) return there.tap
-  return held === undefined ? null : putDownTapOf(world, state, held)
+  // Beside the guest who talks to them, a press is to answer.
+  if (held === undefined || isByTheirGuest(world, state, player, config))
+    return null
+  return putDownTapOf(world, state, held)
 }
 
-/** Whether a player is up, and has a hand free of talking, of reading and of the scene. */
+/** Whether a player is up, and has a hand free of reading and of the scene. */
 export const canAct = (
   { playFrom }: Pick<GameState, "playFrom">,
-  { talk, reads, inBed }: Player,
-) => !talk && reads === undefined && inBed === undefined && playFrom !== null
+  { reads, inBed }: Player,
+) => reads === undefined && inBed === undefined && playFrom !== null
 
 /**
  * The one answer to what interact does for a player, from where they stand.
  * The rules act on it and the hint tells it, so they agree for the same
  * state and place. A press is answered after that step's walk, which can give
  * a different answer from the hint the player last got. While they talk,
- * interact only goes on with the conversation: see talking.ts. With the report
+ * it does all of this too, and answers only where it has nothing else to do:
+ * see `answersWithInteract`. With the report
  * open it only closes that: see report.ts. With nothing at all to tap or hold,
  * they say something kind to a guest beside them: see kindWords.ts. During the
  * opening scene it only asks to skip that: see scene.ts.
@@ -160,6 +209,21 @@ export const interactionsOf = (
     ({ type }) => !(isAtHook && type === "fire"),
   )
   const hold = nearestInReach(player.place, jobs, config) ?? null
-  if (tap || hold) return { tap, hold }
+  if (tap || hold || player.talk) return { tap, hold }
   return { tap: greetTapOf(world, state, player.place, config), hold }
+}
+
+/**
+ * Whether interact picks an answer for a player who talks: beside their guest,
+ * with nothing else there to use. So it never answers instead of opening a door.
+ */
+export const answersWithInteract = (
+  world: World,
+  state: GameState,
+  player: Player,
+  config: Config,
+): boolean => {
+  if (!isByTheirGuest(world, state, player, config)) return false
+  const { tap, hold } = interactionsOf(world, state, player, config)
+  return !tap && !hold
 }

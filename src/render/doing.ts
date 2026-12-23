@@ -66,11 +66,11 @@ const doneByPlayer = (
   if (talk && world.phone && isOnPhone(player)) {
     return { ...STANDING, pose: "onPhone", towards: middleOf(world.phone) }
   }
-  if (talk) {
+  const job = jobOf(world, state, player, config)
+  if (talk && !job) {
     const guest = state.guests.find((each) => each.id === talk.guest)
     return { ...STANDING, pose: "talk", towards: guest?.place ?? null }
   }
-  const job = jobOf(world, state, player, config)
   if (!job) {
     const isPuffing = player.puffs !== undefined
     return isPuffing ? { ...STANDING, pose: "puff" } : STANDING

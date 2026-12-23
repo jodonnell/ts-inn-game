@@ -4,6 +4,7 @@ import type { ChoiceId, LineId } from "./dialogue"
 import { leftUndoneIn } from "./faults"
 import type { PlayerInput } from "./input"
 import type { GameState, Payment, Player } from "./state"
+import { answersWithInteract } from "./interaction"
 import { toldTo } from "./talking"
 import type { World } from "./world"
 
@@ -59,6 +60,8 @@ export const dayReportOf = (
 export type Asked = Readonly<{
   line: LineId | "report"
   choices: readonly ChoiceId[]
+  /** Interact does something else where they are, and doesn't pick an answer. */
+  interactActs?: boolean
 }>
 
 /**
@@ -72,8 +75,14 @@ export const askedOf = (
   playerId: string,
   config: Config = CONFIG,
 ): Asked | null => {
-  const reads = state.players.find(({ id }) => id === playerId)?.reads
-  if (reads === undefined) return toldTo(world, state, playerId, config)
+  const player = state.players.find(({ id }) => id === playerId)
+  const reads = player?.reads
+  if (reads === undefined) {
+    const told = toldTo(world, state, playerId, config)
+    if (!told || !player) return null
+    const interactActs = !answersWithInteract(world, state, player, config)
+    return { ...told, interactActs }
+  }
   return { line: "report", choices: reads === 0 ? ["goodNight"] : [] }
 }
 

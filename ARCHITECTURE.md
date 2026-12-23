@@ -175,7 +175,8 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   one alone. The same inputs always give the same game: no clock, no `Math.random`, only seeded numbers.
 - **Nobody is "the player".** Players and guests have ids, and each is in a room. The rules take any number.
 - **Units:** whole numbers, 3200 to a tile. All numbers that tune the game are in `config.ts`.
-- **What E does** is worked out in one place, `interaction.ts`, for both the action and its hint. Last of all, with
+- **What E does** is worked out in one place, `interaction.ts`, for both the action and its hint. A guest who
+  talks to a player never takes E from them: it picks an answer only beside that guest, with nothing else to use there. Last of all, with
   nothing to tap or hold, it has the player say something kind to a guest beside them who has nothing to talk about
   (`kindWords.ts`). One who comes home singing goes before a door, as they are soon gone. A kind word changes nothing for the guest, and only screen readers get a hint of it.
 - **Doors** open and close with E, and stay as they are left. Walls block everyone but where a door is open, and

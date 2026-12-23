@@ -160,13 +160,15 @@ describe("a game on this computer", () => {
     expect(ana.takeInput).toHaveBeenLastCalledWith(null)
     frame(STEP_MS)
     // The answers come once the guest has asked.
-    const asking = { line: "needsRoom", choices: [] }
+    const asking = expect.objectContaining({ line: "needsRoom", choices: [] })
     expect(ana.takeInput).toHaveBeenLastCalledWith(asking)
     const { since } = game.getFrame().current.players[0].talk!
     while (game.getFrame().current.step < askedAt("needsRoom", since))
       frame(STEP_MS)
     frame(STEP_MS)
-    expect(ana.takeInput).toHaveBeenLastCalledWith(told("needsRoom"))
+    expect(ana.takeInput).toHaveBeenLastCalledWith(
+      expect.objectContaining(told("needsRoom")),
+    )
     expect(ben.takeInput).toHaveBeenLastCalledWith(null)
   })
 

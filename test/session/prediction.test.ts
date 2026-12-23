@@ -279,7 +279,9 @@ describe("at a door", () => {
     const talk = { guest: "soaked-guest", line: "needsRoom", since: 0 } as const
     const state = stateWith(place)
     const [bob, self] = state.players
-    const guests = state.guests.map((guest) => ({ ...guest, place }))
+    const guests = state.guests.map((guest) =>
+      guest.id === talk.guest ? { ...guest, place } : guest,
+    )
     return { ...state, guests, players: [bob, { ...self, talk }] }
   }
   const runFrom = (state: GameState, ...inputs: PlayerInput[]) =>
@@ -397,13 +399,13 @@ describe("at a door", () => {
     expect(roomAt(innWorld, me.now())).toBe("room-3")
   })
 
-  it("opens none if an earlier press started a conversation", () => {
+  it("opens it too if an earlier press started a conversation", () => {
     const me = startAt(outOfReach)
     me.do(press, right, press, ...throughIt)
     expect(roomAt(innWorld, me.now())).toBe("room-3")
     const talking = talkingAt(outOfReach)
     me.receive(answerOf(talking, 1))
-    expect(roomAt(innWorld, me.now())).toBe("hallway")
+    expect(roomAt(innWorld, me.now())).toBe("room-3")
     expect(me.now()).toEqual(
       placeIn(runFrom(talking, right, press, ...throughIt)),
     )
