@@ -74,7 +74,18 @@ const spansFor = (world: World, doors: GameState["doors"], config: Config) => {
 /** By world, and then by which doors are open: it is the same every step. */
 const known = new WeakMap<World, Map<string, ReturnType<typeof spansOf>>>()
 
+/**
+ * What was found last for these very doors. They are never written to, and stay
+ * the same ones until one opens or closes, so mostly there is nothing to look up.
+ */
+const lastFor = new WeakMap<
+  GameState["doors"],
+  Readonly<{ world: World; config: Config; spans: ReturnType<typeof spansOf> }>
+>()
+
 const blockedIn = (world: World, doors: GameState["doors"], config: Config) => {
+  const last = lastFor.get(doors)
+  if (last?.world === world && last.config === config) return last.spans
   const byDoors =
     known.get(world) ?? new Map<string, ReturnType<typeof spansOf>>()
   known.set(world, byDoors)
@@ -83,6 +94,7 @@ const blockedIn = (world: World, doors: GameState["doors"], config: Config) => {
     .join()}`
   const spans = byDoors.get(key) ?? spansFor(world, doors, config)
   byDoors.set(key, spans)
+  lastFor.set(doors, { world, config, spans })
   return spans
 }
 

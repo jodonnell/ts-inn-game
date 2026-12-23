@@ -252,8 +252,9 @@ const routeTo = (
     }
     for (const way of WAYS) {
       const at = walk(world, state.doors, reached.at, way, CONFIG)
-      if (seen.has(spotOf(at))) continue
-      seen.add(spotOf(at))
+      const spot = spotOf(at)
+      if (seen.has(spot)) continue
+      seen.add(spot)
       queue.push({ at, way, from: reached })
     }
   }
