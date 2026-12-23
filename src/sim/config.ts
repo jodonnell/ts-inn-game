@@ -275,8 +275,6 @@ export type Config = Readonly<{
      */
     firstFrom: number
     until: number
-    /** Nor on the first day before so many minutes after players have read the report. */
-    afterReport: number
     /** For how many minutes one fills their cup, */
     pours: number
     /** and drinks from it once they sit. */
@@ -522,8 +520,6 @@ export type Config = Readonly<{
   }>
   /** The same for an alarm: that is shouted along the hallway, to be heard. */
   alarmEarshot: Readonly<{ allTiles: number; noneTiles: number }>
-  /** For how many steps all must be done and quiet before the report comes. */
-  reportSteps: number
   /**
    * For how many steps the report can't be closed at first, so that a press that
    * was meant for something else doesn't.
@@ -717,8 +713,8 @@ export const CONFIG: Config = {
       atStart: { from: 70_000, to: 100_000 },
     },
     afterNone: 70_000,
-    // 7 AM and 5 PM
-    ...{ firstFrom: 7 * 60, until: 17 * 60, afterReport: 60 },
+    // 10 AM and 5 PM
+    ...{ firstFrom: 10 * 60, until: 17 * 60 },
     // 3 seconds, and 9 to 19
     ...{ pours: 5, lasts: { from: 15, to: 31 } },
     // 4%, which is about 11 minutes of the evening
@@ -840,8 +836,6 @@ export const CONFIG: Config = {
   shoutEarshot: { allTiles: 12, noneTiles: 17, throughDoor: 0.6 },
   // From the door of Room 3 still clear at that of Room 5, 17 tiles away
   alarmEarshot: { allTiles: 15, noneTiles: 22 },
-  // A second and a half
-  reportSteps: 30,
   // 0.7 seconds
   closeSteps: 14,
   // 15 minutes

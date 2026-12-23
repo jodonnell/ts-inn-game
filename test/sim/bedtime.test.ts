@@ -35,7 +35,7 @@ const step = (state: GameState, inputs: Inputs = {}) =>
 /** They go to bed, and close the report on their day as soon as they can. */
 const toBed = (state: GameState, id: string, others: Inputs = {}) => {
   let next = step(state, { ...others, [id]: E })
-  const close = { ...others, [id]: { ...NO_INPUT, choice: "playOn" } }
+  const close = { ...others, [id]: { ...NO_INPUT, choice: "goodNight" } }
   for (let i = 0; i <= CONFIG.closeSteps; i += 1) next = step(next, close)
   return next
 }
@@ -161,7 +161,7 @@ describe("the night", () => {
 
 describe("the report at the end of the day", () => {
   const paid = (guest: string, room: string, minutes: number) => ({
-    ...{ guest, room, amount: 100, stars: 4 },
+    ...{ guest, room, amount: 100, stars: 4, reasons: ["leak"] as const },
     paidAt: stepsIn(minutes - CONFIG.startMinute, CONFIG),
   })
   const SATURDAY = 1
@@ -196,8 +196,8 @@ describe("the report at the end of the day", () => {
     expect(dayReportOf(inn, state, SATURDAY, CONFIG)).toMatchObject({
       ...{ taken: 200, takenInAll: 300 },
       checkedOut: [
-        { room: "room-2", amount: 100, stars: 4 },
-        { room: "room-3", amount: 100, stars: 4 },
+        { room: "room-2", amount: 100, stars: 4, reasons: ["leak"] },
+        { room: "room-3", amount: 100, stars: 4, reasons: ["leak"] },
       ],
     })
     expect(dayReportOf(inn, state, 0, CONFIG).taken).toBe(100)
@@ -215,11 +215,10 @@ describe("the report at the end of the day", () => {
     })
   })
 
-  it("isn't disturbed by the one on the morning, which waits until they are up", () => {
-    const opened = step({ ...evening(), report: 0 }, { ann: E })
-    let state = opened
-    for (let i = 0; i < 2 * CONFIG.reportSteps; i += 1) state = step(state)
-    expect(state.report).toBe(0)
-    expect(state.players[0].reads).toBe(0)
+  it("is the only one: none comes while they are up, however quiet it is", () => {
+    let state = evening({ ann: BY_BED }, 10 * HOUR)
+    for (let i = 0; i < 5 * CONFIG.stepsPerSecond; i += 1) state = step(state)
+    expect(state.players[0].reads).toBeUndefined()
+    expect(state).not.toHaveProperty("report")
   })
 })

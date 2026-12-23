@@ -2,8 +2,7 @@ import { comeBack, goAway } from "./away"
 import { goToBed, isNight, onlyAway, stepInBed, wakeUp } from "./bedtime"
 import { CONFIG, type Config } from "./config"
 import { payBill, stepCheckOuts } from "./checkingOut"
-import { minutesAt, playStepAt } from "./clock"
-import { holdOff, stepCoffee } from "./coffee"
+import { stepCoffee } from "./coffee"
 import { stepDays } from "./days"
 import { pressDoor, type DoorTap } from "./doors"
 import { disturbGuests, stepGuests } from "./guests"
@@ -29,7 +28,7 @@ import { stepOutings } from "./outings"
 import { stepPassing } from "./passingBy"
 import { stepPhone, takeCall, type PhoneTap } from "./phone"
 import { stepPress } from "./press"
-import { stepReader, stepReport } from "./report"
+import { stepReader } from "./report"
 import { turnRestless } from "./restless"
 import { go, rest } from "./running"
 import { stepScene } from "./scene"
@@ -264,12 +263,7 @@ const stepPlay = (
     now,
     config,
   )
-  const called = callOut(world, asked, now, config)
-  const minutes = minutesAt(playStepAt({ ...state, step: now }), config)
-  // Before anybody can go for a coffee, as the report may just have been closed
-  const { report } = state
-  const closed = holdOff(state, { ...called, report }, minutes, config)
-  const settled = { ...called, guests: closed }
+  const settled = callOut(world, asked, now, config)
   const jobs = stepJobs(world, state, worked, config)
   // Before guests use doors, which wakes nobody
   const sleepers = stepSleepers(world, state, settled, config)
@@ -278,7 +272,7 @@ const stepPlay = (
   const down = stepSitting(
     world,
     {
-      ...{ step, playFrom, players, phone, report },
+      ...{ step, playFrom, players, phone },
       ...{ leaks: state.leaks, ...sleepers },
     },
     config,
@@ -341,10 +335,7 @@ const stepPlay = (
   const wanting = { ...calling, guests: stepTowels(calling, config) }
   const rested = { ...wanting, guests: turnMeters(wanting, config) }
   const about = turnRestless(state.guests, rested, config)
-  const told = stepReport(world, { ...rested, guests: about }, config)
-  // Also if it comes while nobody is there to close it
-  const read = { ...told, guests: holdOff(state, told, minutes, config) }
-  return wakeUp(read, config)
+  return wakeUp({ ...rested, guests: about }, config)
 }
 
 /**

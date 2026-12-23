@@ -22,8 +22,6 @@ const { hallwayEntrance: OUTSIDE, interiorEntrance: INSIDE } =
 
 const newGame = (seed: number): GameState => ({
   ...createGame(world, { seed, players: ["ann", "bob"] }),
-  // It would keep them from walking.
-  report: null,
 })
 const game = newGame(1)
 const TRAITS = Object.keys(CONFIG.traits) as TraitId[]
@@ -466,16 +464,4 @@ describe("an alarm", () => {
     // It isn't their last day.
     expect(guestOf(up, ROOM).checkOutAt).toBeUndefined()
   })
-})
-
-it("has the report come as ever while guests are awake", () => {
-  const up = settledAt(12 * HOUR).guests.map((guest) => {
-    const doing = guest.wasHere && { doing: "reading" as const }
-    return { ...outOfBed(guest), ...awakeSince(11 * HOUR), ...doing }
-  })
-  const morning = { ...settledAt(12 * HOUR), guests: up }
-  const bed = inBed(run(morning, 5), FREE)
-  expect(sleepersOf(bed)).toEqual([])
-  const quiet = run({ ...bed, mud: [], report: 0 }, CONFIG.reportSteps)
-  expect(quiet.report).toMatchObject({ stay: { stars: CONFIG.stars.ready } })
 })

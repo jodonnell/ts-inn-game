@@ -10,7 +10,7 @@ import { jobsIn, type Job } from "@/src/sim/jobs"
 import { litterIn } from "@/src/sim/litter"
 import { billOf } from "@/src/sim/checkingOut"
 import { sceneAt, sceneTexts } from "@/src/sim/scene"
-import type { GameState, Guest, Player, Report } from "@/src/sim/state"
+import type { GameState, Guest, Player } from "@/src/sim/state"
 import {
   heardAt,
   isSaidBy,
@@ -265,14 +265,10 @@ const checkedOutFor = (
       ...{ room: guestRooms[room].keySlot.label, amount, stars },
     }))
 
-/** The report, with each room by what it is called. */
-export type ReportHud = Omit<Report, "undone" | "binsLeft"> &
-  Readonly<{ undone: readonly Undone[]; binsLeft: readonly RoomName[] }>
-
 /** What is left undone, with each room by what it is called. */
 const namedIn = (
   { guestRooms }: World,
-  { undone, binsLeft }: Pick<Report, "undone" | "binsLeft">,
+  { undone, binsLeft }: Pick<DayReport, "undone" | "binsLeft">,
   { roomPrices }: Config,
 ) => {
   const nameOf = (room: string): RoomName => ({
@@ -288,30 +284,21 @@ const namedIn = (
   }
 }
 
-const reportFor = (
-  world: World,
-  { report }: GameState,
-  { reads, inBed }: Player,
-  config: Config,
-): ReportHud | null =>
-  reads === undefined ||
-  inBed !== undefined ||
-  report === null ||
-  typeof report === "number"
-    ? null
-    : { ...report, ...namedIn(world, report, config) }
-
 /** The report on the day, with each room by what it is called. */
-export type DayReportHud = Pick<DayReport, "taken" | "takenInAll"> &
-  Pick<ReportHud, "undone" | "binsLeft"> &
-  Readonly<{ checkedOut: readonly CheckedOut[] }>
+export type ReportHud = Pick<DayReport, "taken" | "takenInAll"> &
+  Readonly<{
+    checkedOut: readonly (CheckedOut &
+      Pick<DayReport["checkedOut"][number], "reasons">)[]
+    undone: readonly Undone[]
+    binsLeft: readonly RoomName[]
+  }>
 
-const dayReportFor = (
+const reportFor = (
   world: World,
   state: GameState,
   { reads, inBed }: Player,
   config: Config,
-): DayReportHud | null => {
+): ReportHud | null => {
   if (reads === undefined || inBed === undefined) return null
   const report = dayReportOf(world, state, inBed, config)
   return {
@@ -458,10 +445,8 @@ export type Hud = Readonly<{
   told: ToldHud | null
   /** Who has just checked out, for everybody wherever they are. */
   checkedOut: readonly CheckedOut[]
-  /** The report on how it went, until they close it. */
+  /** The report on the day, for who has gone to bed, until they close it. */
   report: ReportHud | null
-  /** The one on the day, for who has gone to bed, until they close it. */
-  dayReport: DayReportHud | null
   /** What a tap and a hold would do, for the hint. Null while they work. */
   tap: TapHint | null
   hold: Job["type"] | null
@@ -564,7 +549,6 @@ export const hudOf = (
     told: toldFor(world, current, player, config),
     checkedOut: checkedOutFor(world, current, config),
     report: reportFor(world, current, player, config),
-    dayReport: dayReportFor(world, current, player, config),
     tap: tap && !isWorking ? hintFor(world, current, player, tap) : null,
     hold: hold && !isWorking ? hold.type : null,
     marks: isWorking

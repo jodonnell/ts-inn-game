@@ -630,7 +630,6 @@ describe("the street", () => {
       ...createGame(innWorld, { seed: 1, players: ["ann"] }),
       players: [{ id: "ann", place: from }],
       guests: [],
-      report: null,
     }
     const north = { ...NO_INPUT, moveY: -1 as const }
     const walk = (state: GameState) => {

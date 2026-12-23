@@ -85,16 +85,7 @@ export type Undone = RoomName & Readonly<{ price: number }>
 
 /** What the report says besides numbers and reasons: its headings come first. */
 type ReportId =
-  | ("title" | "toPay" | "stay" | "undone" | "ready" | "leftWithout")
-  // In the one on the day
-  | (
-      | "dayTitle"
-      | "taken"
-      | "takenInAll"
-      | "checkedOut"
-      | "nobody"
-      | "goodNight"
-    )
+  "title" | "taken" | "takenInAll" | "checkedOut" | "nobody" | "undone"
 
 /** What the staff text in the opening scene: one was too sick to clean. */
 export type TextId = "sick"
@@ -500,7 +491,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       rightAway: "I'll get to it right away.",
       shortly: "I'll be with you shortly.",
       rightWithYou: "I'll be right with you.",
-      playOn: "Play on",
+      goodNight: "Good night",
       goodMorning: "Good morning!",
       goodAfternoon: "Good afternoon!",
       goodEvening: "Good evening!",
@@ -512,18 +503,12 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       keepItDown: "Shh! People are sleeping.",
     },
     report: {
-      title: "How it went",
-      toPay: "To pay at check-out",
-      stay: "The guest's stay",
       undone: "Left undone",
-      dayTitle: "End of the day",
+      title: "End of the day",
       taken: "Taken in today",
       takenInAll: "In all so far",
       checkedOut: "Checked out",
       nobody: "Nobody today.",
-      goodNight: "Good night",
-      ready: "Their room was ready.",
-      leftWithout: "The guest left without a room.",
     },
     reason: {
       couldChoose: "They could choose their room.",
@@ -1011,7 +996,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       rightAway: "Me pongo con ello ahora mismo.",
       shortly: "Estaré con usted en un momento.",
       rightWithYou: "Enseguida estoy con usted.",
-      playOn: "Seguir jugando",
+      goodNight: "Buenas noches",
       goodMorning: "¡Buenos días!",
       goodAfternoon: "¡Buenas tardes!",
       goodEvening: "¡Buenas noches!",
@@ -1023,18 +1008,12 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       keepItDown: "¡Chis! Hay gente durmiendo.",
     },
     report: {
-      title: "Cómo ha ido",
-      toPay: "A pagar al salir",
-      stay: "La estancia del huésped",
       undone: "Quedó pendiente",
-      dayTitle: "Fin del día",
+      title: "Fin del día",
       taken: "Ingresos de hoy",
       takenInAll: "En total hasta ahora",
       checkedOut: "Cuentas pagadas",
       nobody: "Hoy, nadie.",
-      goodNight: "Buenas noches",
-      ready: "Su habitación estaba lista.",
-      leftWithout: "El huésped se fue sin habitación.",
     },
     reason: {
       couldChoose: "Pudo elegir su habitación.",

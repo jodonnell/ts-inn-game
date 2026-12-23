@@ -93,7 +93,6 @@ describe("createGame", () => {
       ],
       phone: { random: seedRandom(~7), day: -1, calls: [] },
       payments: [],
-      report: 0,
     })
   })
 

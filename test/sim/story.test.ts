@@ -751,8 +751,6 @@ describe("a guest given room 1 once it is made up", () => {
           return roomOf(guestIn(state).place) === "hallway"
         })
         yield* me.makeUpRoom()
-        // At once: its door is so far from the back of the room now that if
-        // he went last, the inn would be quiet long enough for the report.
         yield* me.goThroughDoorTo("hallway")
       },
       (me) => makeUpForIt(me, story),

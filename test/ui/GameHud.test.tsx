@@ -202,7 +202,7 @@ describe("what is shown over the game", () => {
     "tells that a guest has checked out: %s",
     async (locale, text) => {
       const paid = { guest: "pat", room: "room-1", amount: 180 }
-      const payments = [{ ...paid, stars: 4, paidAt: 7 }]
+      const payments = [{ ...paid, stars: 4, reasons: [], paidAt: 7 }]
       const ann = { place: IN_HALLWAY }
       await mount(gameWith({ ann }, { payments, step: 8 }), locale)
       const news = document.querySelector(".news")!

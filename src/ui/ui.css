@@ -895,7 +895,7 @@
   margin-top: 0.8em;
 }
 
-/* On how the morning went: in the middle, with the game still to be seen */
+/* On how the day went: in the middle, with the game still to be seen */
 .report {
   position: fixed;
   inset: 0;
@@ -946,7 +946,7 @@
   margin-top: 0.8em;
 }
 
-.report .to-pay {
+.report .taken {
   font-size: 1.5em;
   font-weight: 700;
   line-height: 1.15;
@@ -958,6 +958,12 @@
   gap: 1em;
   align-items: center;
   justify-content: space-between;
+}
+
+/* Why, under it */
+.report .reason {
+  color: var(--ink-soft);
+  font-size: 0.9em;
 }
 
 .report .paid .stars {
@@ -1025,7 +1031,7 @@
   }
 
   .report h2,
-  .report .to-pay,
+  .report .taken,
   .stars {
     font-size: 1.2em;
   }

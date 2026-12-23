@@ -45,7 +45,7 @@ const longStay = (seed: number): GameState => {
     Object.keys(game.leaks).map((room) => [room, "fixed" as const]),
   )
   const keys = { ...game.keys }
-  return { ...game, guests, leaks, keys, mud: [], report: null }
+  return { ...game, guests, leaks, keys, mud: [] }
 }
 /** The game with only one guest, changed so. */
 const only = (

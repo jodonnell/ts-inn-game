@@ -1,7 +1,7 @@
-import { useEffect, useId, useRef, type ReactNode } from "react"
+import { Fragment, useEffect, useId, useRef, type ReactNode } from "react"
 import type { Controls } from "@/src/session/controls"
 import { CONFIG } from "@/src/sim/config"
-import type { DayReportHud, ReportHud } from "./hud"
+import type { ReportHud } from "./hud"
 import { ONE_PRESS, useFocusBack, useScreenFocus } from "./menuKeys"
 import type { Words } from "./words"
 
@@ -81,53 +81,23 @@ const LeftUndone = ({
   </>
 )
 
-type ReportProps<R> = Readonly<{ report: R; words: Words; controls: Controls }>
-
-/** How the morning went. */
-export const Report = ({ report, words, controls }: ReportProps<ReportHud>) => {
-  const { toPay, stay } = report
-  return (
-    <ReportNote
-      title={words.report("title")}
-      close={words.choice("playOn", null)}
-      controls={controls}
-    >
-      <dt>{words.report("toPay")}</dt>
-      <dd className="to-pay">{toPay}</dd>
-      <dt>{words.report("stay")}</dt>
-      {stay ? (
-        <>
-          <dd>
-            <Stars stars={stay.stars} words={words} />
-          </dd>
-          {stay.reasons.length === 0 && <dd>{words.report("ready")}</dd>}
-          {stay.reasons.map((reason) => (
-            <dd key={reason}>{words.reason(reason)}</dd>
-          ))}
-        </>
-      ) : (
-        <dd>{words.report("leftWithout")}</dd>
-      )}
-      <LeftUndone report={report} words={words} />
-    </ReportNote>
-  )
-}
+type ReportProps = Readonly<{
+  report: ReportHud
+  words: Words
+  controls: Controls
+}>
 
 /** How the day went, for who goes to bed. */
-export const DayReport = ({
-  report,
-  words,
-  controls,
-}: ReportProps<DayReportHud>) => {
+export const Report = ({ report, words, controls }: ReportProps) => {
   const { taken, takenInAll, checkedOut } = report
   return (
     <ReportNote
-      title={words.report("dayTitle")}
-      close={words.report("goodNight")}
+      title={words.report("title")}
+      close={words.choice("goodNight", null)}
       controls={controls}
     >
       <dt>{words.report("taken")}</dt>
-      <dd className="to-pay">{taken}</dd>
+      <dd className="taken">{taken}</dd>
       {takenInAll > taken && (
         <>
           <dt>{words.report("takenInAll")}</dt>
@@ -137,10 +107,17 @@ export const DayReport = ({
       <dt>{words.report("checkedOut")}</dt>
       {checkedOut.length === 0 && <dd>{words.report("nobody")}</dd>}
       {checkedOut.map((each, index) => (
-        <dd key={index} className="paid">
-          <span>{words.paid(each)}</span>
-          <Stars stars={each.stars} words={words} />
-        </dd>
+        <Fragment key={index}>
+          <dd className="paid">
+            <span>{words.paid(each)}</span>
+            <Stars stars={each.stars} words={words} />
+          </dd>
+          {each.reasons.map((reason) => (
+            <dd key={reason} className="reason">
+              {words.reason(reason)}
+            </dd>
+          ))}
+        </Fragment>
       ))}
       <LeftUndone report={report} words={words} />
     </ReportNote>

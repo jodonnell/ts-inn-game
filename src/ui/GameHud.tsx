@@ -19,7 +19,7 @@ import { createHud, type Hud, type StartedJob } from "./hud"
 import { News } from "./News"
 import { Night } from "./Night"
 import { useEachPicture, type Pictures } from "./pictures"
-import { DayReport, Report } from "./Report"
+import { Report } from "./Report"
 import { Said } from "./Said"
 import type { Sounds } from "./sounds"
 import { SkipScene } from "./SkipScene"
@@ -124,7 +124,7 @@ export const GameHud = ({
   const hud = useSyncExternalStore(pictures.watch, getHud)
   // The scene ends by itself, a conversation with its last line, and the report
   // with Escape too.
-  const isReading = Boolean(hud?.report ?? hud?.dayReport)
+  const isReading = Boolean(hud?.report)
   const canOpen = Boolean(menu && hud && !hud.scene && !hud.told && !isReading)
   const { isOpen, open, close } = useGameMenu(menu, canOpen)
   useLayoutEffect(() => {
@@ -254,9 +254,6 @@ export const GameHud = ({
       {over}
       {hud.report && !isOpen && (
         <Report report={hud.report} words={words} controls={controls} />
-      )}
-      {hud.dayReport && !isOpen && (
-        <DayReport report={hud.dayReport} words={words} controls={controls} />
       )}
       {menu && isOpen && (
         <GameMenu

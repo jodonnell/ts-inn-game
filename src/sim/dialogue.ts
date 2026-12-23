@@ -160,7 +160,7 @@ export type ChoiceId =
    */
   | "rightWithYou"
   /** It closes the report, and is no answer to anybody: see report.ts. */
-  | "playOn"
+  | "goodNight"
 
 /** What a player can promise a guest whose room leaks. */
 export type PromiseId = Extract<ChoiceId, "rightAway" | "shortly">

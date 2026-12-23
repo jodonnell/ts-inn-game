@@ -17,12 +17,11 @@ const runWest: PlayerInput = { ...west, runs: true }
 const base = createGame(innWorld, { seed: 1, players: ["ann"] })
 /** The middle of the hallway, with room to run a step or two either way. */
 const start = innWorld.rooms.hallway.markers["room-2-door"]
-/** Ann there, with nobody else, and no report to stop her. */
+/** Ann there, with nobody else. */
 const gameOf = (ann: Partial<Player> = {}): GameState => ({
   ...base,
   players: [{ id: "ann", place: start, ...ann }],
   guests: [],
-  report: null,
 })
 const annIn = ({ players }: GameState) => players[0]
 

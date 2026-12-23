@@ -10,6 +10,7 @@ import { NO_INPUT } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { jobsIn } from "@/src/sim/jobs"
 import { carriedBy, litterIn } from "@/src/sim/litter"
+import { dayReportOf } from "@/src/sim/report"
 import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { happinessOf, isDownstairs, stayOf } from "@/src/sim/stays"
@@ -70,7 +71,7 @@ const beforeOuting = ({
     }))
   const isThere = (id: string) => guests.some((guest) => guest.id === id)
   const state: GameState = {
-    ...{ ...game, guests, mud: [], report: null },
+    ...{ ...game, guests, mud: [] },
     keys: Object.fromEntries(
       Object.entries(game.keys).map(([room, holder]) => [
         room,
@@ -587,27 +588,19 @@ describe("a room to make up", () => {
     expect(guestIn(next, leaking).doing).toMatchObject({ then: "toDoor" })
   })
 
+  /** What whoever goes to bed on the first day is told. */
+  const reportOn = (state: GameState) => dayReportOf(world, state, 0, CONFIG)
+
   it("is nothing the report tells of, as its guest pays for it", () => {
     const away = until(world, beforeOuting(), isOut(FRONT)).at(-1)!
-    const reported = until(
-      world,
-      { ...away, report: 0 },
-      ({ report }) => typeof report === "object",
-    ).at(-1)!
-    // Nor does it wait for it.
-    expect(isOut(FRONT)(reported)).toBe(true)
-    expect(reported.report).toMatchObject({ undone: ["room-5"] })
+    expect(reportOn(away)).toMatchObject({ undone: ["room-5"] })
   })
 
   /** What the report lists, with these things on the floor of a guest's room. */
   const undoneWith = (change: Partial<GameState>, cameOn = -1) => {
     const away = until(world, beforeOuting(), isOut(FRONT)).at(-1)!
-    const state = {
-      ...{ ...withGuestIn(away, FRONT, { cameOn }), ...change },
-      report: CONFIG.reportSteps - 1,
-    }
-    const { report } = frozenTick(world, state, {})
-    return typeof report === "object" ? report?.undone : undefined
+    return reportOn({ ...withGuestIn(away, FRONT, { cameOn }), ...change })
+      .undone
   }
   const { x, y } = world.guestRooms[FRONT].guestDestination
 
@@ -641,10 +634,9 @@ describe("a room to make up", () => {
       const { litter, fixtures, bins } = madeUp(away, FRONT)
       const state = {
         ...{ ...withGuestIn(away, FRONT, { cameOn }), litter, fixtures },
-        ...{ bins: { ...bins, [FRONT]: 1 }, report: CONFIG.reportSteps - 1 },
+        bins: { ...bins, [FRONT]: 1 },
       }
-      const { report } = frozenTick(world, state, {})
-      return typeof report === "object" ? report?.binsLeft : undefined
+      return reportOn(state).binsLeft
     }
     expect(binsLeftWith(-1)).toEqual([])
     expect(binsLeftWith(0)).toEqual([FRONT])
@@ -783,7 +775,7 @@ describe.each([1, 2, 3])(
   (seed) => {
     const game = createGame(world, { seed, players: ["ann"] })
     const start: GameState = {
-      ...{ ...game, mud: [], report: null, leaks: { "room-3": "fixed" } },
+      ...{ ...game, mud: [], leaks: { "room-3": "fixed" } },
       guests: game.guests
         .filter(({ wasHere }) => wasHere)
         .map((guest) => ({

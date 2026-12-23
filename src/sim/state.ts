@@ -4,7 +4,7 @@ import type { Outburst } from "./intruding"
 import type { Craving, Meter } from "./meters"
 import { openingOf } from "./opening"
 import { seedRandom } from "./random"
-import type { Stay } from "./stays"
+import type { Reason } from "./stays"
 import type { Place, Rect, World } from "./world"
 
 export type Player = Readonly<{
@@ -46,8 +46,8 @@ export type Player = Readonly<{
    */
   lastKindWord?: KindWordId
   /**
-   * They have the report open, and how many steps they can't close it for yet.
-   * It is missing when they don't, so also once they have closed it.
+   * They are in bed with the report on their day open, and how many steps they can't
+   * close it for yet. It is missing once they have closed it: see report.ts.
    */
   reads?: number
   /**
@@ -498,6 +498,8 @@ export type Payment = Readonly<{
   room: string
   amount: number
   stars: number
+  /** What made it better or worse than a room that was simply ready. */
+  reasons: readonly Reason[]
   paidAt: number
 }>
 
@@ -527,18 +529,6 @@ export type Phone = Readonly<{
    * the first state with it. It is missing while it doesn't.
    */
   rings?: Readonly<{ by: string; since: number }>
-}>
-
-/** How the morning went, as it was when the report came. */
-export type Report = Readonly<{
-  /** What the guest is to pay as they check out, or 0 if they left. */
-  toPay: number
-  /** How the guest's stay went, or null if they left without a room. */
-  stay: Stay | null
-  /** The guest rooms that weren't made up, by their names. */
-  undone: readonly string[]
-  /** Those that only lacked an empty bin to be fully clean. */
-  binsLeft: readonly string[]
 }>
 
 /**
@@ -588,12 +578,6 @@ export type GameState = Readonly<{
   phone: Phone
   /** Oldest first. */
   payments: readonly Payment[]
-  /**
-   * The report, once it has come. Until then, it is for how many steps in a row
-   * nothing has been in its way: see report.ts. It is null once it is too late
-   * for it, as the guest it is about has checked out.
-   */
-  report: number | Report | null
 }>
 
 export type GameOptions = Readonly<{
@@ -671,6 +655,5 @@ export const createGame = (
     // Any other seed will do, so that it doesn't draw what the game does.
     phone: { random: seedRandom(~seed), day: -1, calls: [] },
     payments: [],
-    report: 0,
   }
 }

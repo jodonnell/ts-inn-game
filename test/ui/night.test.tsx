@@ -143,8 +143,17 @@ describe("the report at the end of the day", () => {
     ...evening({ ann: { ...inBed, reads: 0 } }),
     payments,
   })
-  const pat = { guest: "pat", room: "room-1", amount: 180, stars: 4 }
-  const kim = { guest: "kim", room: "room-2", amount: 50, stars: 2 }
+  const pat = {
+    guest: "pat",
+    room: "room-1",
+    amount: 180,
+    stars: 4,
+    reasons: [],
+  }
+  const kim = {
+    ...{ guest: "kim", room: "room-2", amount: 50, stars: 2 },
+    reasons: ["longWait", "leak"] as const,
+  }
   const partsOf = (container: HTMLElement) =>
     [...container.querySelectorAll(".report dt, .report dd")].map((each) =>
       [
@@ -163,10 +172,12 @@ describe("the report at the end of the day", () => {
       ]),
     )
     expect(container.querySelector("h2")!.textContent).toBe("End of the day")
-    expect(partsOf(container).slice(0, 5)).toEqual([
+    expect(partsOf(container).slice(0, 7)).toEqual([
       ...["Taken in today", "230", "Checked out"],
       "Room 1: 180, 4 out of 5 stars",
       "Room 2: 50, 2 out of 5 stars",
+      "They waited a long time.",
+      "The ceiling of their room leaked.",
     ])
     expect(container.querySelector(".report button")!.textContent).toBe(
       "Good night",

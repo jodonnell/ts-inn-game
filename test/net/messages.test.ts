@@ -51,7 +51,7 @@ it("reads an input and its number", () => {
   const message = { kind: "input", number: 3, input }
   expect(inputIn(message)).toStrictEqual({ number: 3, input })
   // To a guest, and to close the report
-  for (const choice of ["noRoomTonight", "rightWithYou", "playOn"]) {
+  for (const choice of ["noRoomTonight", "rightWithYou", "goodNight"]) {
     const answer = { ...input, choice }
     expect(inputIn({ ...message, input: answer })?.input).toEqual(answer)
   }

@@ -194,7 +194,10 @@ describe("a guest who checks out at the desk", () => {
       const next = step(talking, { ann: pick(choice) })
       expect(next.keys[ROOM]).toEqual({ kind: "player", id: "ann" })
       expect(next.payments).toEqual([
-        { ...PAID, stars: CONFIG.stars.ready, paidAt: next.step },
+        {
+          ...{ ...PAID, stars: CONFIG.stars.ready, reasons: [] },
+          paidAt: next.step,
+        },
       ])
       expect(stateOf(next, world)).toBe(next)
     },
@@ -356,6 +359,7 @@ describe("a guest whom nobody serves as they check out", () => {
       {
         ...PAID,
         stars: CONFIG.stars.ready + CONFIG.stars.longWait,
+        reasons: ["longWait"],
         paidAt: left.step,
       },
     ])

@@ -15,12 +15,13 @@ const played = playTogether().history
 const states = [
   tick(innWorld, scene, { ann: { ...NO_INPUT, interactPressed: true } }),
   ...played,
-  /** One of them has closed the report. */
-  ...played
-    .filter(({ players }) => players.every(({ reads }) => reads === 0))
-    .map((state) =>
-      tick(innWorld, state, { ann: { ...NO_INPUT, choice: "playOn" } }),
+  /** One of them is in bed, and reads the report. */
+  {
+    ...played[0],
+    players: played[0].players.map((each, index) =>
+      index === 0 ? { ...each, inBed: 0, reads: 1 } : each,
     ),
+  },
 ]
 
 /** The same with each name in it changed for the other, wherever it stands. */

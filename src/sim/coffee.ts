@@ -63,47 +63,12 @@ export const cravingAt = (
   { coffee }: Config,
 ): number => (craving ? levelAt(craving, now, coffee.full) : 0)
 
-type Told = Pick<GameState, "report" | "players">
-
-/** Whether the report is still to come, or is open for somebody who is there. */
-const isReportDue = ({ report, players }: Told): boolean =>
-  typeof report === "number" ||
-  // In bed it is the one on the day.
-  players.some(
-    ({ reads, away, inBed }) =>
-      reads !== undefined && !away && inBed === undefined,
-  )
-
-/**
- * The guests after a step, who on the first day want no coffee for a while once players
- * have read the report: that is when they have the time to fill the machine.
- */
-export const holdOff = (
-  before: Told,
-  after: Told & Pick<GameState, "guests">,
-  now: number,
-  config: Config,
-): GameState["guests"] => {
-  const { guests } = after
-  const isRead = isReportDue(before) && !isReportDue(after)
-  if (!isRead || dayOf(now, config) > 0) return guests
-  const { fetchFrom, afterReport } = config.coffee
-  return guests.map((guest) => {
-    const { craving } = guest
-    if (!craving) return guest
-    const most = Math.max(0, fetchFrom - craving.rises * afterReport)
-    const level = Math.min(most, cravingAt(guest, now, config))
-    return { ...guest, craving: { ...craving, level, at: Math.floor(now) } }
-  })
-}
-
 /**
  * Whether somebody would go for a coffee at this time: not late in the day, nor on the
  * first before players have had the time to fill the machine.
  */
 export const wantsCoffee = (
   world: World,
-  told: Told,
   guest: Guest,
   now: number,
   config: Config,
@@ -112,7 +77,7 @@ export const wantsCoffee = (
   const today = dayOf(now, config)
   return (
     world.coffee !== undefined &&
-    (today > 0 || (now >= firstFrom && !isReportDue(told))) &&
+    (today > 0 || now >= firstFrom) &&
     now - today * MINUTES_PER_DAY < until &&
     cravingAt(guest, now, config) >= fetchFrom
   )
@@ -124,7 +89,7 @@ export const wantsCoffee = (
  */
 export const isMachineFree = (
   world: World,
-  around: Told & Pick<GameState, "guests">,
+  around: Pick<GameState, "guests">,
   { id }: Guest,
   now: number,
   config: Config,
@@ -136,7 +101,7 @@ export const isMachineFree = (
         (other.plan === "stay" &&
           other.seat !== undefined &&
           !isUpset(other.doing) &&
-          wantsCoffee(world, around, other, now, config))),
+          wantsCoffee(world, other, now, config))),
   )
 
 /** How many minutes it takes to a seat from somewhere, with a stop at the machine. */

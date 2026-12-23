@@ -60,7 +60,7 @@ const gameWith = (
   }
   return {
     ...at(game, minutes),
-    ...{ guests: [guest], mud: [], report: null },
+    ...{ guests: [guest], mud: [] },
     players: Object.entries(places).map(([id, place]) => ({ id, place })),
     leaks: { ...game.leaks, [ROOM]: "fixed" },
     doors: { ...game.doors, [DOOR.id]: true },
