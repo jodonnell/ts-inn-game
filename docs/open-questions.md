@@ -742,8 +742,7 @@ The plan is `list4.md`.
 - (4) The walk-in never works in the lobby, as nobody works on the day they come, and they leave on Saturday. Default: so.
 - (4) Somebody sits in the lobby for 41% of Friday from 8 AM to 9 PM now, and for 25% of both days. Default: so.
 - (4) SAVE_VERSION 44 and VERSION 55. Default: so.
-- (5) A full coffee machine holds 6 cups, and one filling a day is enough for the first guests. One in five drinks none.
-  Most have one a day, three of four before 1 PM. Nobody goes for one after 5 PM. Default: so.
+- (5) Coffee is made once a day, and then never runs out: see "Coffee every morning". One in five drinks none. Most have one a day, three of four before 1 PM. Nobody goes for one after 5 PM. Default: so.
 - (5) Who finds it empty says so and loses a star, once a stay. On the first day nobody comes until an hour of the inn after the
   report is closed, so the first one minds after 50 seconds at the earliest. Default: so.
 - (5) The report doesn't say that the machine is empty. Should it? Default: no.
@@ -771,8 +770,7 @@ The plan is `list4.md`.
 - (1.1) A guest whose toilet is blocked isn't upset at who comes in, also with empty hands. Default: so.
 - (1.2) The phone rings for 45 minutes of the clock, which are 28 seconds of play: the longest walk to it takes 15. Too
   long to listen to? Default: so.
-- (1.3) A coffee is only poured while somebody has asked for one, and doesn't get cold. One that nobody wants any more goes
-  back to the machine, but not into it. Default: so.
+- (1.3) A poured coffee doesn't get cold. One that nobody wants any more goes back to the machine. Default: so.
 - (1.3) Who drinks no coffee, one in five, never asks for one. Default: so.
 - (2) One guest may call again two hours of the clock after the last time, instead of once a day, as few are in at once.
   Default: so.
@@ -835,3 +833,28 @@ The plan is `list5.md`.
 - (4) That the door was left open is one of the reasons for the stars in the report of the evening. The note as they check out
   gives none. Default: so.
 - (4) SAVE_VERSION 52 and VERSION 62. Together with "More to do", which raised them too, they are 54 and 66. Default: so.
+
+## Coffee every morning, and fresh linen after check-out
+
+- (1) The coffee machine is empty at the start of every day, at 4 AM, and coffee is made by holding E for 3 seconds, as it
+  was filled before. Then there is some until the next morning, however many drink it. Default: so.
+- (1) Guests come down for a coffee from 7:30 AM on, a minute of play after players get up at 6. On the first day still from
+  10 AM. Who finds none loses a star, once a stay, as before. Default: so.
+- (1) Players can pour a cup at any time once it is made, also if nobody has asked. They can't drink it themselves: they can
+  give it to who asked, put it down or put it back. Should they get something of a cup, such as resting faster? Default: no.
+- (1) Three poured cups can be about. With so many, the next pour takes the one that has lain about the longest. Default: so.
+- (1) SAVE_VERSION 57 and VERSION 72. Default: so.
+- (2) A bed is to be stripped as the last guest of its room goes down to check out, not when they have paid. Default: so.
+- (2) Used linen goes to the shelves of the supply closet, and is swapped there for clean linen in one press. So it is one
+  trip to the closet for each room. A laundry basket or a washing machine could come later. Default: so.
+- (2) Any stripped bed can be made with any clean linen, and nobody can take clean linen without used linen to give for
+  it. Should players be able to have some ready before guests leave? Default: no.
+- (2) The room that starts unmade on the first day has no used linen, so the opening is as it was. Default: so.
+- (2) SAVE_VERSION 58 and VERSION 74 (73 is for doors, which nobody can shut any more while touching the doorway).
+  Default: so.
+- (3) The used towels lie in a heap on the used bed, and go to the closet with its linen. Who has made the bed has fresh
+  towels in hand at once, as if they came with the clean linen, and hangs them on the rail in the bathroom. So the bed
+  comes first and the towels last, with no second trip. Default: so.
+- (3) A guest who is given a room where only the towels lack says that its floor is wrong, as before with towels that were
+  somewhere else. Should they say that there are no towels? Default: no.
+- (3) SAVE_VERSION 59 and VERSION 75. Default: so.

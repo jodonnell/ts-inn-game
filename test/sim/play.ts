@@ -1,4 +1,5 @@
 import { expect } from "vitest"
+import { bedOf } from "@/src/sim/beds"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import type { ChoiceId, LineId } from "@/src/sim/dialogue"
@@ -161,6 +162,22 @@ export const aBin: Target = {
   isIt: ({ tap }) => tap?.kind === "throwAway",
   maps: ({ bins }) =>
     Object.keys(bins).filter((room) => bins[room] < CONFIG.binHolds),
+}
+
+/** A bed to strip of its used linen, or to make with clean linen. */
+const usedBedIn = (room: string): Target => ({
+  name: "the used bed",
+  isIt: ({ tap }) => tap?.kind === "stripBed",
+  maps: () => [room],
+})
+/** Where used linen goes, and clean linen comes from. */
+const theLinens: Target = {
+  name: "the shelves with the linen",
+  isIt: ({ tap }) => tap?.kind === "swapLinen",
+  maps: (_, { rooms }) =>
+    Object.keys(rooms).filter((room) =>
+      rooms[room].furniture.some(({ kind }) => kind === "linens"),
+    ),
 }
 
 /** The bin of a room, to take its bag out of. */
@@ -529,9 +546,18 @@ export class Person {
     yield* this.pickUpAll()
   }
 
-  /** The same in any room, whose guest may be out, and its bin too. */
-  *makeUp(room: string): Script {
+  /** Strips a used bed, and makes it with clean linen from the closet. */
+  *changeLinen(room: string): Script {
+    yield* this.goAndTap(usedBedIn(room))
+    yield* this.goAndTap(theLinens)
     yield* this.makeBed(room)
+  }
+
+  /** The same in any room, whose guest may be out or gone, and its bin too. */
+  *makeUp(room: string): Script {
+    const { id } = bedOf(this.world, room)!
+    const isUsed = this.story.state.fixtures[id].linen === "used"
+    yield* isUsed ? this.changeLinen(room) : this.makeBed(room)
     yield* this.putAwayAllOf(room)
     yield* this.emptyBin(room)
   }

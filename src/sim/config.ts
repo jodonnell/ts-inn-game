@@ -274,8 +274,6 @@ export type Config = Readonly<{
   }>
   /** The coffee that guests fetch in the lobby: see coffee.ts. */
   coffee: Readonly<{
-    /** How many cups a full machine holds. */
-    cups: number
     /** How many poured by players can be about at once, and how wide each is. */
     mostOut: number
     cupSize: Readonly<{ width: number; height: number }>
@@ -291,11 +289,12 @@ export type Config = Readonly<{
     /** and what is left of it once they have found the machine empty. */
     afterNone: number
     /**
-     * Nobody goes for one before this time on the first day, for players to have had
-     * the time to fill the machine, nor on any day from `until` on. In minutes after
-     * midnight.
+     * Nobody goes for one before `firstFrom` on the first day, or `from` on others, for
+     * players to have had the time to make it, nor on any day from `until` on. In
+     * minutes after midnight.
      */
     firstFrom: number
+    from: number
     until: number
     /** For how many minutes one fills their cup, */
     pours: number
@@ -306,6 +305,8 @@ export type Config = Readonly<{
     /** One in so many says something nice of it. */
     oneInPraises: number
   }>
+  /** The linen of a bed as it lies on a floor: see linen.ts. */
+  linen: Readonly<{ size: Readonly<{ width: number; height: number }> }>
   /** What a party leaves of somebody: see hangovers.ts. */
   hangover: Readonly<{
     /** How far they walk in a step, in place of `guestSpeed`. */
@@ -772,7 +773,7 @@ export const CONFIG: Config = {
   // 1000 to a percent. After a cup they want another in 6 to 12 hours, and any
   // morning. Who found none looks again after about an hour or more.
   coffee: {
-    ...{ cups: 6, none: 20, full: 100_000, fetchFrom: 80_000 },
+    ...{ none: 20, full: 100_000, fetchFrom: 80_000 },
     // 8 by 8 px
     ...{ mostOut: 3, cupSize: { width: 800, height: 800 } },
     ...{
@@ -780,8 +781,8 @@ export const CONFIG: Config = {
       atStart: { from: 70_000, to: 100_000 },
     },
     afterNone: 70_000,
-    // 10 AM and 5 PM
-    ...{ firstFrom: 10 * 60, until: 17 * 60 },
+    // 10 AM, 7:30 AM and 5 PM. Players get up at 6.
+    ...{ firstFrom: 10 * 60, from: 7 * 60 + 30, until: 17 * 60 },
     // 3 seconds, and 9 to 19
     ...{ pours: 5, lasts: { from: 15, to: 31 } },
     // 4%, which is about 11 minutes of the evening
@@ -822,6 +823,7 @@ export const CONFIG: Config = {
     heard: { allTiles: 10, noneTiles: 120, throughDoor: 0.7 },
   },
   // 20 by 14 px
+  linen: { size: { width: 2400, height: 1800 } },
   towel: { mostOut: 6, size: { width: 2000, height: 1400 } },
   // 4 seconds
   toilet: { workSteps: 80 },

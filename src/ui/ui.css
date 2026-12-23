@@ -463,6 +463,26 @@
   stroke-width: 8px;
 }
 
+/* It hangs from its top. Where nothing may move, it only hangs askew. */
+.clock .bell {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+}
+
+.clock .shakes {
+  rotate: 16deg;
+}
+
+@keyframes bell-shakes {
+  from {
+    rotate: -22deg;
+  }
+
+  to {
+    rotate: 22deg;
+  }
+}
+
 /* Over the inn, and under all else: for who is in bed */
 .night {
   position: absolute;
@@ -1369,6 +1389,10 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .clock .shakes {
+    animation: bell-shakes 0.09s ease-in-out infinite alternate;
+  }
+
   .mark {
     animation: mark-bob 1.6s ease-in-out infinite alternate;
   }

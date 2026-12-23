@@ -45,7 +45,8 @@ const openWindow = (seat: Seat) => {
           createEars({
             ...{ world: innWorld, playerId: `p${seat}` },
             play: (sound) => heard.push({ sound, step: last!.step }),
-            ...{ rain() {}, ring() {}, hush() {} },
+            ...{ rain() {}, ring() {}, mop() {}, hush() {} },
+            ...{ air() {}, crickets() {} },
           }),
         )
         next.game.start()

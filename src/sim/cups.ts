@@ -1,5 +1,4 @@
 import { minutesAt, playStepAt } from "./clock"
-import { withCupTaken } from "./coffee"
 import type { Config } from "./config"
 import { seatWith } from "./seats"
 import type { GameState } from "./state"
@@ -8,9 +7,10 @@ import type { Fixture, Place, World } from "./world"
 
 /*
  * The coffee that guests ask for on the phone. A player pours a cup at the machine in
- * the lobby, which takes one of those in it, and brings it up to whoever asked. Like
- * towels, cups are kept while they are in hand or lie about, `mostOut` at most. One
- * that goes to a guest or back to the machine is gone.
+ * the lobby, where there always is one once coffee is made, and brings it up to whoever
+ * asked. Like towels, cups are kept while they are in hand or lie about, `mostOut` at
+ * most: with so many about, the oldest that lies somewhere is the next. One that goes to
+ * a guest or back to the machine is gone.
  *
  * Who had a coffee in the lobby leaves their empty cup beside their seat, one for each
  * seat at most. A player clears it away to the machine. It can wait: nobody minds it.
@@ -67,8 +67,13 @@ export const withCupsLeft = (
     }
   }, cups)
 
+/** The id of the next cup. There is none only while players hold them all. */
 const nextCup = (cups: Cups, config: Config): string | undefined =>
-  cupIdsOf(config).find((id) => !Object.hasOwn(cups, id))
+  cupIdsOf(config).find((id) => !Object.hasOwn(cups, id)) ??
+  Object.keys(cups).find((id) => !isUsedCup(id) && cups[id].kind === "floor")
+
+const without = (cups: Cups, id: string | undefined): Cups =>
+  Object.fromEntries(Object.entries(cups).filter(([each]) => each !== id))
 
 /** What a tap at the machine does, with empty hands or with a cup. */
 export type MachineTap =
@@ -80,12 +85,12 @@ export type CupTap =
 
 /**
  * The coffee machine, if it is in this room, with what a tap there does for a player
- * who has nothing in hand but maybe a cup. One is only poured while it has any, and
- * somebody has asked for one.
+ * who has nothing in hand but maybe a cup. One can be poured whenever coffee is
+ * made.
  */
 export const machineIn = (
   world: World,
-  { cups, guests, fixtures }: Pick<GameState, "cups" | "guests" | "fixtures">,
+  { cups, fixtures }: Pick<GameState, "cups" | "fixtures">,
   room: string,
   playerId: string,
   config: Config,
@@ -97,9 +102,7 @@ export const machineIn = (
   if (cupOf(cups, playerId) !== undefined)
     return [{ ...machine, tap: { kind: "returnCup" } }]
   const canPour =
-    fixtures[machine.id].done &&
-    nextCup(cups, config) !== undefined &&
-    guests.some(({ wants }) => wants?.what === "coffee")
+    fixtures[machine.id].done && nextCup(cups, config) !== undefined
   return canPour ? [{ ...machine, tap: { kind: "pourCoffee" } }] : []
 }
 
@@ -118,18 +121,14 @@ export const serveTapOf = (
     : { kind: "leaveCoffee", guest, bed }
 }
 
-const withoutCupOf = (cups: Cups, playerId: string): Cups => {
-  const held = cupOf(cups, playerId)
-  return Object.fromEntries(Object.entries(cups).filter(([id]) => id !== held))
-}
+const withoutCupOf = (cups: Cups, playerId: string): Cups =>
+  without(cups, cupOf(cups, playerId))
 
 /**
  * The state after a player's tap with a cup or for one, in the step after `step`. It
- * changes nothing if someone settled before them has brought one, or taken the last.
+ * changes nothing if someone settled before them has brought one.
  */
-export const tapCup = <
-  T extends Pick<GameState, "cups" | "guests" | "fixtures">,
->(
+export const tapCup = <T extends Pick<GameState, "cups" | "guests">>(
   world: World,
   state: T,
   tap: CupTap,
@@ -137,19 +136,13 @@ export const tapCup = <
   { step, playFrom }: Pick<GameState, "step" | "playFrom">,
   config: Config,
 ): T => {
-  const { cups, guests, fixtures } = state
+  const { cups, guests } = state
   if (tap.kind === "pourCoffee") {
     const id = nextCup(cups, config)
-    const machine = world.coffee?.machine
-    if (id === undefined || machine === undefined || !fixtures[machine].done)
-      return state
+    if (id === undefined) return state
     return {
       ...state,
-      cups: { ...cups, [id]: { kind: "carried", by: playerId } },
-      fixtures: {
-        ...fixtures,
-        [machine]: withCupTaken(fixtures[machine], config),
-      },
+      cups: { ...without(cups, id), [id]: { kind: "carried", by: playerId } },
     }
   }
   if (tap.kind === "returnCup")

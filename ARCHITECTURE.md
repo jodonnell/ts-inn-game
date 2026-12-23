@@ -104,10 +104,10 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   laptop they have with them is only drawn (`laptop.ts` in `src/render`).
   Who wants a coffee enough comes down for one, by the same rules (`coffee.ts`): with a seat already theirs, they stop at
   the machine on the way to it (`getCoffee`, `atMachine`), one guest at a time. As they begin to fill their `cup`, all of
-  it happens in that one step: the machine has one less (`used`, and after the last it is to be filled again), they want
-  none for hours, and are a little less tired. Who finds none says so, and minds once a stay (`noCoffee`). With a
-  hangover they come down for this alone. On the first day nobody goes before 10 AM (`firstFrom`), for
-  players to have had the time to fill the machine.
+  it happens in that one step: they want none for hours, and are a little less tired. Who finds none says so, and minds
+  once a stay (`noCoffee`). With a hangover they come down for this alone. The machine is empty as each day begins, until a
+  player makes coffee, and then there is enough for everybody until the next: guests, and players at any time. Nobody
+  goes before 7:30 AM (`from`), nor before 10 AM on the first day (`firstFrom`), for players to have had the time to make it.
   What somebody up in their room does next is worked out in one place, `nextFor` in `routine.ts`: first what is due or
   keeps them there, then bed once they are tired enough, then what they want the most if they want it enough, a coffee or
   to get out, and else to go on reading and working by turns. To get out is a walk for who can go on one, and otherwise
@@ -192,6 +192,12 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   A guest who has anything lying near them for 2 seconds, in the same room, says so and is less happy, once a stay
   (`minding.ts`). What is in the street doesn't count. In their own room and its bathroom, nor do the things that belong
   there, or anything at all before they have settled in, which they complain of instead.
+- **Linen** is changed once a room's last guest has gone down to check out (`linen.ts`). Their bed is `used`, and E
+  strips it, which leaves the used linen in hand. E at the shelves of the supply closet swaps that for clean linen, with
+  which any stripped bed can be made. So there is always as much linen about as there are stripped beds. The room's
+  towels are `inWash` from when its guest goes until the bed is made: who has made it has them in hand then, fresh, and
+  hangs them on the rail like any others. A bed that was only slept in, by a guest who is out, is made with the linen
+  that it has.
 - **Conversations** are lines and choices by id in `dialogue.ts`. The words are in `src/ui/words.ts`.
 
 ## Two players: `src/net/` and `src/session/`
@@ -241,7 +247,9 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
 - Every word is in `words.ts`, in both languages. The language is the browser's, or `?locale=es`.
 - Sounds are in `assets/sfx/`. All but the bell and the drip are made by `scripts/make-*.mjs`. The rain is one loop,
   as loud as the storm is strong, and louder in the street than inside, and so is the phone at the desk, for as long
-  as it rings. Both are silent while the game stands still.
+  as it rings, and a mop, for as long as somebody in the room mops. When it is dry there
+  is air outdoors, with crickets at night and a bird's call now and then by day (`src/session/outdoors.ts`). All are
+  silent while the game stands still.
   A door varies a little in pitch and loudness each time.
 
 ## Running and testing

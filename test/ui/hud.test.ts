@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest"
 import { spotInBed } from "@/src/sim/beds"
+import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { quietInn as innWorld } from "../quietInn"
 import type { ChoiceId, LineId } from "@/src/sim/dialogue"
 import { NO_INPUT } from "@/src/sim/input"
 import { sceneTexts } from "@/src/sim/scene"
-import type { GameState, Guest } from "@/src/sim/state"
+import type { GameState, Guest, Linen } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { middleOf, roomAt, type Place, type Rect } from "@/src/sim/world"
 import { createHud, hudOf } from "@/src/ui/hud"
@@ -65,7 +66,7 @@ describe("the hints", () => {
     expect(hintsFor("eve")).toEqual([{ kind: "openDoor" }, null])
   })
 
-  it("are to refill the coffee machine, over it, until it is full", () => {
+  it("are to make coffee at the machine, and to pour one once it is made", () => {
     const machine = innWorld.rooms.lobby.fixtures.find(
       ({ type }) => type === "coffee",
     )!
@@ -81,7 +82,8 @@ describe("the hints", () => {
     })
     const fixtures = { ...empty.fixtures, [id]: { done: true, work: 0 } }
     expect(hudFor({ ...empty, fixtures })).toMatchObject({
-      ...{ tap: null, hold: null, marks: [] },
+      ...{ tap: { kind: "pourCoffee" }, hold: null },
+      marks: [{ kind: "coffee", id, area: { x, y, width, height } }],
     })
   })
 
@@ -312,6 +314,49 @@ describe("the hints", () => {
     ).toMatchObject({
       tap: { kind: "pickUp", thing: "towel" },
       marks: [{ kind: "litter", id: "towel-1" }],
+    })
+  })
+
+  it("offer to strip a used bed, to swap its linen at the shelves, and to make it, over each", () => {
+    const areaOf = ({ x, y, width, height }: Rect) => ({ x, y, width, height })
+    const bed = innWorld.rooms["room-1"].fixtures.find(
+      ({ type }) => type === "bed",
+    )!
+    const shelves = innWorld.rooms["supply-closet"].furniture.find(
+      ({ kind }) => kind === "linens",
+    )!
+    const byShelves = {
+      x: shelves.x + shelves.width / 2,
+      y: shelves.y + shelves.height + CONFIG.playerHalfSize + 1,
+    }
+    const hudWith = (
+      place: Place,
+      linen: "used" | "none",
+      is?: Linen["is"],
+    ) => {
+      const state = gameWith({ ann: { place } })
+      const each = { done: false, work: 0, linen }
+      return hudFor({
+        ...{ ...state, fixtures: { ...state.fixtures, [bed.id]: each } },
+        linen: is ? { "linen-a": { kind: "carried", by: "ann", is } } : {},
+      })
+    }
+    const overBed = [{ kind: "bed", id: bed.id, area: areaOf(bed) }]
+    expect(hudWith(BY_BED, "used")).toMatchObject({
+      ...{ tap: { kind: "stripBed" }, hold: null, marks: overBed },
+    })
+    expect(hudWith(BY_BED, "none", "used")).toMatchObject({
+      ...{ tap: { kind: "needsLinen" }, hold: null, marks: overBed },
+    })
+    expect(hudWith(byShelves, "none", "used")).toMatchObject({
+      ...{ tap: { kind: "swapLinen" }, hold: null },
+      marks: [{ kind: "shelves", id: "supply-closet", area: areaOf(shelves) }],
+    })
+    expect(hudWith(BY_BED, "none", "clean")).toMatchObject({
+      ...{ tap: null, hold: "bed", marks: overBed },
+    })
+    expect(hudWith(IN_HALLWAY, "none", "clean")?.tap).toEqual({
+      ...{ kind: "putDown", thing: "cleanLinen" },
     })
   })
 
@@ -901,6 +946,50 @@ describe("the HUD of a game", () => {
     pictures.show(null)
     expect(hud()).toBeNull()
     expect(show(13, BY_DOOR.x)).not.toBeNull()
+  })
+})
+
+describe("the bell of the plaque", () => {
+  const ann = { place: IN_HALLWAY }
+  const bell = () => {
+    const pictures = createPictures()
+    const hud = createHud(innWorld, pictures, "ann")
+    return (state: GameState) => {
+      pictures.show(pictureOf(state))
+      return hud()!.isBellShaking
+    }
+  }
+  const { room } = guest
+
+  it("shakes for as long as the phone rings, wherever they are", () => {
+    const isShaking = bell()
+    const quiet = gameWith({ ann })
+    const rings = { by: guest.id, since: 0 }
+    const ringing = { ...quiet, phone: { ...quiet.phone, rings } }
+    expect(isShaking(quiet)).toBe(false)
+    for (const step of [1, 10 * CONFIG.stepsPerSecond])
+      expect(isShaking({ ...ringing, step })).toBe(true)
+    expect(isShaking({ ...quiet, step: 300 })).toBe(false)
+  })
+
+  it("shakes for a moment as a guest rings at the desk, each time", () => {
+    const { impatientAt } = CONFIG.personalities[guest.personality]
+    const at = (step: number, change: Partial<Guest>) =>
+      gameWith({ ann }, { step, guests: [{ ...guest, room, ...change }] })
+    const waits = { plan: "checkOut" } as const
+    const isImpatient = {
+      ...{ ...waits, unanswered: stepsIn(impatientAt, CONFIG) },
+    }
+    const isShaking = bell()
+    const later = 5 * CONFIG.stepsPerSecond
+    expect(isShaking(at(1, { plan: "bringKey" }))).toBe(false)
+    expect(isShaking(at(2, waits))).toBe(true)
+    expect(isShaking(at(3, waits))).toBe(true)
+    expect(isShaking(at(later, waits))).toBe(false)
+    expect(isShaking(at(later + 1, isImpatient))).toBe(true)
+    expect(isShaking(at(2 * later + 1, isImpatient))).toBe(false)
+    // It has rung before they came into the game.
+    expect(bell()(at(2, waits))).toBe(false)
   })
 })
 

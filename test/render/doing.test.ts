@@ -135,7 +135,7 @@ describe("what someone is seen doing", () => {
     expect(job).toEqual({ x: bed.x + bed.width / 2, y: bed.y + bed.height / 2 })
   })
 
-  it("is refilling the coffee machine, facing it", () => {
+  it("is making coffee, facing the machine", () => {
     const machine = innWorld.rooms.lobby.fixtures.find(
       ({ type }) => type === "coffee",
     )!

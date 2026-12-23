@@ -319,11 +319,18 @@ describe("a guest who checks out at the desk", () => {
     expect(going.every(({ players }) => !players[0].talk)).toBe(true)
   })
 
-  it("leaves the bed to be made, and the room for somebody else", () => {
+  it("leaves the bed used, and the room for somebody else", () => {
     const bed = world.rooms[ROOM].fixtures.find(({ type }) => type === "bed")!
     expect(dawn.fixtures[bed.id].done).toBe(true)
     const next = step(talking, { ann: pick("thankThem") })
     expect(wrongIn(world, next, ROOM)).toBe("bed")
+    const towels = world.rooms[ROOM].litter.find(
+      ({ kind }) => kind === "towels",
+    )!
+    expect(next.litter[towels.id]).toEqual({ kind: "inWash" })
+    expect(next.fixtures[bed.id]).toEqual({
+      ...{ done: false, work: 0, linen: "used" },
+    })
     const made = {
       ...next,
       fixtures: { ...next.fixtures, [bed.id]: { done: true, work: 0 } },
@@ -556,7 +563,7 @@ describe("a whole Saturday morning", () => {
     },
   )
 
-  it("ends so too with one at the desk and one who makes up a room", () => {
+  it("ends so too with one at the desk and one who strips a bed", () => {
     const bed = world.rooms[ROOM].fixtures.find(({ type }) => type === "bed")!
     const place = { x: bed.x - CONFIG.playerHalfSize - 1, y: bed.y + 3200 }
     const start = withPlayers(dawn, {
@@ -566,14 +573,17 @@ describe("a whole Saturday morning", () => {
     const inputs = (state: GameState): Inputs => ({
       ...serve(state),
       bob: {
-        ...{ ...NO_INPUT, interactHeld: true },
-        interactPressed: !state.fixtures[bed.id].done && state.step % 100 === 0,
+        ...NO_INPUT,
+        interactPressed: state.fixtures[bed.id].linen === "used",
       },
     })
     const states = until(world, start, areGone, { inputs })
     expectDone(states)
-    expect(states.some((state) => !state.fixtures[bed.id].done)).toBe(true)
-    expect(wrongIn(world, states.at(-1)!, ROOM)).toBeNull()
+    const { fixtures, linen } = states.at(-1)!
+    expect(fixtures[bed.id].linen).toBe("none")
+    expect(Object.values(linen)).toEqual([
+      { kind: "carried", by: "bob", is: "used" },
+    ])
   })
 
   it.each([[["ann"]], [["ann", "bob"]]])(

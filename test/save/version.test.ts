@@ -10,7 +10,7 @@ import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { at, DAY, fridayNight, stayingFriday, until } from "../sim/saturday"
-import { cupsIn, MACHINE, wanting } from "../sim/coffeeTime"
+import { MACHINE, wanting } from "../sim/coffeeTime"
 import {
   EAGER,
   morning as quietMorning,
@@ -74,7 +74,7 @@ const numbers = () => {
   const { riseSteps, leak, phone, towel, toilet, mudPatches, hallMud, minds } =
     CONFIG
   const { tiredness, traits, purposes, hangover, singing, coffee } = CONFIG
-  const { restless, fire, arrivals } = CONFIG
+  const { restless, fire, arrivals, linen } = CONFIG
   const patience = Object.entries(personalities).map(([id, each]) => [
     id,
     each.patience,
@@ -87,7 +87,6 @@ const numbers = () => {
     ...{ backToSleepMinutes, riseSteps },
     ...{ full: tiredness.full, craves: [coffee.full, coffee.rises] },
     wantsOut: [restless.full, restless.rises],
-    cups: coffee.cups,
     hangoverUntil: hangover.until,
     singsAgainAfter: singing.again.after,
     purposes: Object.keys(purposes),
@@ -102,6 +101,7 @@ const numbers = () => {
     toiletWorkSteps: toilet.workSteps,
     fireWorkSteps: fire.workSteps,
     mindsSteps: minds.steps,
+    linenSize: linen.size,
     newGuests: {
       ...{ onDays: arrivals.onDays, comes: arrivals.comes },
       apart: arrivals.apart,
@@ -146,13 +146,16 @@ const SHAPE = [
   "doors.lobby/street: boolean",
   "fire.fed: number",
   "fixtures.bed-1.done: boolean",
+  "fixtures.bed-1.linen: string",
   "fixtures.bed-1.work: number",
   "fixtures.bed-2.done: boolean",
   "fixtures.bed-3.done: boolean",
+  "fixtures.bed-3.linen: string",
   "fixtures.bed-4.done: boolean",
+  "fixtures.bed-4.linen: string",
   "fixtures.bed-5.done: boolean",
+  "fixtures.bed-5.linen: string",
   "fixtures.coffee-machine.done: boolean",
-  "fixtures.coffee-machine.used: number",
   "guests[][0]: string",
   "guests[][10]: number",
   "guests[][11]: number",
@@ -247,6 +250,12 @@ const SHAPE = [
   "keys.room-3.kind: string",
   "leaks.room-3.work: number",
   "leaks.room-3: string",
+  "linen.linen-room-1-1.by: string",
+  "linen.linen-room-1-1.is: string",
+  "linen.linen-room-1-1.kind: string",
+  "linen.linen-room-1-1.room: string",
+  "linen.linen-room-1-1.x: number",
+  "linen.linen-room-1-1.y: number",
   "litter.bottle-1.room: string",
   "litter.bottle-1.x: number",
   "litter.bottle-1.y: number",
@@ -255,6 +264,7 @@ const SHAPE = [
   "litter.pillow-1.room: string",
   "litter.pillow-1.x: number",
   "litter.pillow-1.y: number",
+  "litter.room-1-towels.kind: string",
   "litter.room-1-towels.room: string",
   "litter.room-1-towels.x: number",
   "litter.room-1-towels.y: number",
@@ -264,6 +274,7 @@ const SHAPE = [
   "litter.room-3-bottle.room: string",
   "litter.room-3-bottle.x: number",
   "litter.room-3-bottle.y: number",
+  "litter.room-3-towels.kind: string",
   "litter.room-3-towels.room: string",
   "litter.room-3-towels.x: number",
   "litter.room-3-towels.y: number",
@@ -273,12 +284,14 @@ const SHAPE = [
   "litter.room-4-bottle.room: string",
   "litter.room-4-bottle.x: number",
   "litter.room-4-bottle.y: number",
+  "litter.room-4-towels.kind: string",
   "litter.room-4-towels.room: string",
   "litter.room-4-towels.x: number",
   "litter.room-4-towels.y: number",
   "litter.room-4-tray.room: string",
   "litter.room-4-tray.x: number",
   "litter.room-4-tray.y: number",
+  "litter.towels-1.kind: string",
   "litter.towels-1.room: string",
   "litter.towels-1.x: number",
   "litter.towels-1.y: number",
@@ -570,9 +583,9 @@ it("has a new version whenever older saves may not fit any more", () => {
   const works = { purpose: "work", worksHere: true, shift } as const
   const atWork = quietMorning({ change: works })
   // One fetches a coffee, and another finds none.
-  const coffees = [2, 0].flatMap((cups) =>
+  const coffees = [true, false].flatMap((isThere) =>
     untilSo(
-      wanting(cups),
+      wanting(isThere),
       ({ guests: [{ plan }] }) => plan === "goSit",
       NEVER,
     ).filter((state, i, all) => {
@@ -580,7 +593,6 @@ it("has a new version whenever older saves may not fit any more", () => {
       return state.guests[0].plan !== plan || i === all.length - 1
     }),
   )
-  expect(coffees.map(cupsIn)).toContain(1)
   // One has sat in the lobby for a while, and goes back up.
   const rested = untilSo(
     quietMorning(),
@@ -595,7 +607,13 @@ it("has a new version whenever older saves may not fit any more", () => {
     at(start, CONFIG.arrivals.comes.from),
     ({ guests }) => guests.some(({ plan }) => plan === "comeIn"),
   ).at(-1)!
+  // Linen lies about, and is in hand.
+  const held = { kind: "carried", by: "ann", is: "clean" } as const
+  const linens = [held, { ...lying, is: "used" } as const].map((each) => ({
+    ...{ ...known, linen: { "linen-room-1-1": each } },
+  }))
   const states = [
+    ...linens,
     ...[comesIn, atWork, ...coffees, ...rested, ...sung],
     ...[muddy, kind, angry, ...left, bothered, leaving, ...finds],
     ...[
@@ -633,7 +651,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 56,
+    version: 59,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -766,7 +784,7 @@ it("has a new version whenever older saves may not fit any more", () => {
     ],
     numbers: {
       wantsOut: [100_000, { from: 180, to: 480 }],
-      ...{ full: 100_000, craves: [100_000, { from: 110, to: 230 }], cups: 6 },
+      ...{ full: 100_000, craves: [100_000, { from: 110, to: 230 }] },
       hangoverUntil: 16 * 60,
       purposes: ["work", "vacation", "party", "rest"],
       // By trait: how fast they tire, and rest
@@ -797,6 +815,7 @@ it("has a new version whenever older saves may not fit any more", () => {
         ...{ onDays: [3], comes: { from: 13 * 60, to: 17 * 60 } },
         apart: 45,
       },
+      linenSize: { width: 2400, height: 1800 },
       looks: 9,
       mudEvery: 6000,
       mudPatches: 4,

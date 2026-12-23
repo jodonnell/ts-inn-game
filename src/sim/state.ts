@@ -79,12 +79,15 @@ export type Player = Readonly<{
 
 /** What can change about a bed or a coffee machine. */
 export type FixtureState = Readonly<{
-  /** It needs no work now: the bed is made, or the coffee machine is full. */
+  /** It needs no work now: the bed is made, or there is coffee in the machine. */
   done: boolean
   /** How many steps of work it has had towards being done, or 0 once it is. */
   work: number
-  /** How many cups are gone from a coffee machine. It is missing if none are. */
-  used?: number
+  /**
+   * That of a bed whose guest has left for good, until it has been stripped, and then
+   * that there is none on it: see linen.ts. It is missing for any other bed.
+   */
+  linen?: "used" | "none"
 }>
 
 /** Mud on the floor, to clean away. It never blocks walking. */
@@ -114,19 +117,27 @@ export type Keys = Readonly<Record<string, KeyHolder>>
  * Where something is that lay on a floor at first. It is on a floor, with its
  * top left corner here, and its size as the world has it. Or it is in the hands
  * of the player with this id. Or it is put away, where it belongs, or gone for
- * good: nobody can get at it then.
+ * good: nobody can get at it then. The towels of a guest who has left are in the wash
+ * until their bed is made: see linen.ts.
  */
 export type Whereabouts =
   | Readonly<{ kind: "floor"; x: number; y: number }>
   | Readonly<{ kind: "carried"; by: string }>
   | Readonly<{ kind: "putAway" }>
+  | Readonly<{ kind: "inWash" }>
 
 /**
  * Where something is that is only there for a while, a bag of rubbish taken out
  * of a bin, a towel from the closet or a cup of coffee: on a floor, with its top left corner here
  * and its size as the config has it, or in a player's hands.
  */
-export type Loose = Exclude<Whereabouts, Readonly<{ kind: "putAway" }>>
+export type Loose = Exclude<
+  Whereabouts,
+  Readonly<{ kind: "putAway" | "inWash" }>
+>
+
+/** The linen of a bed that was stripped, or the clean linen it was swapped for. */
+export type Linen = Loose & Readonly<{ is: "used" | "clean" }>
 
 /** What is wrong with a room that isn't ready: its bed, its floor, or both. */
 export type Wrong = "bed" | "floor" | "both"
@@ -641,6 +652,11 @@ export type GameState = Readonly<{
    * There are none at first.
    */
   cups: Readonly<Record<string, Loose>>
+  /**
+   * All linen on its way between a bed and the supply closet, by its id: see
+   * `linenIdOf` in linen.ts. There is none at first.
+   */
+  linen: Readonly<Record<string, Linen>>
   fire: Fire
   /** The only record of who holds a key: it isn't on the player too. */
   keys: Keys
@@ -720,6 +736,7 @@ export const createGame = (
     bags: {},
     towels: {},
     cups: {},
+    linen: {},
     fire: { fed: CONFIG.startMinute, work: 0 },
     keys: Object.fromEntries(
       Object.keys(world.guestRooms).map((room) => [room, holderOf(room)]),

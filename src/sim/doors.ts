@@ -11,19 +11,26 @@ import {
 /** What a press on a door does: open it, or close it. */
 export type DoorTap = Readonly<{ kind: "door"; door: string; opens: boolean }>
 
-/** Whether anyone's body is in the doorway: then the door can't be closed. */
+/**
+ * Whether anyone's body is in the doorway: then the door can't be closed. Touching it
+ * counts, as it does for walls: they couldn't walk away from the closed door.
+ */
 export const isInDoorway = (
   { doorway }: InnDoor,
   { players, guests }: Pick<GameState, "players" | "guests">,
-  { playerHalfSize: half }: Config,
-) =>
-  doorway !== undefined &&
-  [...players, ...guests].some(({ place: { x, y } }) =>
-    isOverlapping(
-      { x: x - half, y: y - half, width: 2 * half, height: 2 * half },
-      doorway,
-    ),
+  { playerHalfSize }: Config,
+) => {
+  const half = playerHalfSize + 1
+  return (
+    doorway !== undefined &&
+    [...players, ...guests].some(({ place: { x, y } }) =>
+      isOverlapping(
+        { x: x - half, y: y - half, width: 2 * half, height: 2 * half },
+        doorway,
+      ),
+    )
   )
+}
 
 const isOverlapping = (one: Rect, other: Rect) =>
   one.x < other.x + other.width &&

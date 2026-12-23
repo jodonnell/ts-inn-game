@@ -25,7 +25,7 @@ import { shownIn } from "./looking"
 
 const inn = createInnScene(world)
 afterAll(() => inn.dispose())
-const start = wanting(2, { players: { ann: world.desk } })
+const start = wanting(true, { players: { ann: world.desk } })
 const { id } = guestIn(start)
 const [cup, phone] = [`${id}: cup`, `${id}: phone`]
 
@@ -149,7 +149,7 @@ describe("someone at the coffee machine", () => {
     expect(there.length).toBeGreaterThan(20)
   })
   it("is cross with it, arms crossed and with no cup, if it is empty", () => {
-    const empty = wanting(0, { players: { ann: world.desk } })
+    const empty = wanting(false, { players: { ann: world.desk } })
     const all = untilSo(empty, planIs("goSit"), NEVER)
     const there = all.filter(planIs("atMachine")).slice(1)
     for (const state of there) {
@@ -215,7 +215,7 @@ describe("the hand that holds it", () => {
       return [...states, ...from(last, isLater).slice(1)]
     }
     const begin = (more: Partial<Guest>) =>
-      wanting(2, {
+      wanting(true, {
         players: { ann: world.desk },
         change: { ...change, ...more },
       })
@@ -257,7 +257,7 @@ describe("the hand that holds it", () => {
 it("is held by who works on their laptop, and typed beside", () => {
   const shift = { from: 10 * HOUR, until: 17 * HOUR }
   const change = { purpose: "work", worksHere: true, shift } as const
-  const works = wanting(2, { players: { ann: world.desk }, change })
+  const works = wanting(true, { players: { ann: world.desk }, change })
   const sat = untilSo(works, planIs("sit"), NEVER).at(-1)!
   const sits = untilSo(sat, ({ step }) => step > sat.step + 120, NEVER)
   forget()

@@ -14,7 +14,7 @@ import {
 
 /*
  * The lobby's coffee machine, on a low cupboard with its back to the north. One
- * sees from afar whether it is full: by the beans on top, and by the pot.
+ * sees from afar whether there is coffee: by the beans on top, and by the pot.
  */
 
 export const COFFEE = 0x3a2114

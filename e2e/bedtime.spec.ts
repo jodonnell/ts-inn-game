@@ -29,7 +29,7 @@ test("a day ends in bed, with its report, the mortgage and the shop, and the nex
   await page.keyboard.press("e")
   const report = page.getByRole("dialog", { name: "End of the day" })
   await expect(report).toContainText("Taken in today")
-  const close = report.getByRole("button", { name: "Go on" })
+  const close = report.getByRole("button", { name: "Continue" })
   await expect(close).toBeFocused()
   // Nothing can be closed at once, so that no press meant for something else does.
   const clickAway = (button: Locator) =>
@@ -40,12 +40,12 @@ test("a day ends in bed, with its report, the mortgage and the shop, and the nex
       })
       .toBe(0)
   await clickAway(close)
-  const mortgage = page.getByRole("dialog", { name: "The mortgage" })
+  const mortgage = page.getByRole("dialog", { name: "Mortgage" })
   await expect(mortgage).toContainText("To pay")
   await clickAway(mortgage.getByRole("button"))
   const shop = page.getByRole("dialog", { name: "The shop" })
   await expect(shop).toContainText("Running shoes")
-  await clickAway(shop.getByRole("button", { name: "Good night" }))
+  await clickAway(shop.getByRole("button", { name: "Goodnight" }))
   await expect
     .poll(async () => (await getState(page)).players[0].inBed)
     .toBeUndefined()

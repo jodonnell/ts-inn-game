@@ -1,8 +1,8 @@
-import { withBedUnmade } from "./beds"
 import { dayOf, MINUTES_PER_DAY, minutesAt, playStepAt } from "./clock"
 import { CONFIG, type Config } from "./config"
 import { headOut } from "./days"
 import { keyCarriedBy } from "./keys"
+import { withLinenUsed } from "./linen"
 import { patienceOf } from "./personalities"
 import { shared } from "./shared"
 import type { GameState, Guest, KeyHolder } from "./state"
@@ -95,9 +95,19 @@ const unansweredAfter = (
 
 type Around = Pick<
   GameState,
-  "step" | "playFrom" | "players" | "guests" | "keys" | "payments" | "fixtures"
+  | "step"
+  | "playFrom"
+  | "players"
+  | "guests"
+  | "keys"
+  | "payments"
+  | "fixtures"
+  | "litter"
 >
-type Left = Pick<GameState, "guests" | "keys" | "payments" | "fixtures">
+type Left = Pick<
+  GameState,
+  "guests" | "keys" | "payments" | "fixtures" | "litter"
+>
 
 const stepGuest = (
   world: World,
@@ -133,27 +143,26 @@ const stepGuest = (
     !state.guests.some(
       (each) => each !== guest && each.room === room && isStayingOn(each),
     )
-  return {
-    ...withGuest(going),
-    fixtures:
-      isEmpty && room !== null
-        ? withBedUnmade(world, state.fixtures, room)
-        : state.fixtures,
-  }
+  const after = withGuest(going)
+  return isEmpty && room !== null ? withLinenUsed(world, after, room) : after
 }
 
 /**
  * The guests after a step, some of them on their way to check out, and what they
- * leave behind: the bed they slept in, and at the desk their key and the money.
+ * leave behind: the bed they slept in, their towels, and at the desk their key and the money.
  */
 export const stepCheckOuts = (
   world: World,
   state: Around,
   config: Config,
 ): Left => {
-  const { guests, keys, payments, fixtures } = state.guests.reduce<Around>(
+  const { guests, ...left } = state.guests.reduce<Around>(
     (current, guest) => stepGuest(world, current, guest, config),
     state,
   )
-  return { guests: shared(state.guests, guests), keys, payments, fixtures }
+  const { keys, payments, fixtures, litter } = left
+  return {
+    guests: shared(state.guests, guests),
+    ...{ keys, payments, fixtures, litter },
+  }
 }

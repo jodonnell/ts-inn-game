@@ -1,0 +1,100 @@
+import { clockAt } from "@/src/sim/clock"
+import { CONFIG, type Config } from "@/src/sim/config"
+import { randomBelow, seedRandom } from "@/src/sim/random"
+import { stormStrengthAt } from "@/src/sim/storm"
+
+/*
+ * What is heard outdoors when it doesn't rain: air at any time, birds by day and
+ * crickets at night. Like the storm, it follows from the step of play alone, so
+ * players hear the same birds and nothing is kept in the state. All of it is as
+ * loud as in the street, from 0 to 1.
+ */
+
+/**
+ * The calls in assets/sfx/birds.wav, that scripts/make-birds.mjs makes: at how
+ * many milliseconds each starts, and how long it is.
+ */
+export const CALLS = Array.from({ length: 8 }, (_, i) => ({
+  at: i * 1000,
+  length: 950,
+}))
+
+/** One call of a bird: when, which of them, and how. */
+type Bird = Readonly<{
+  step: number
+  syllable: number
+  /** Each bird has its own, as a share of the usual. */
+  pitch: number
+  /** The further off, the softer. */
+  loudness: number
+}>
+
+/** In so many seconds comes one bird, at any moment of them, or none. */
+const BIRD_SECONDS = 4
+const NONE_ONE_IN = 4
+/** With less day than this, or more storm, birds don't sing. */
+const LEAST_DAY = 0.1
+
+/** How long each breeze takes to come and go: together they never repeat. */
+const BREEZE_SECONDS = [23, 37, 61]
+/** The least that is left of the air between two of them. */
+const LULL = 0.6
+
+/** How much of a breeze there is: slowly up and down between a lull and 1. */
+const breezeAt = (step: number, { stepsPerSecond }: Config) => {
+  const seconds = step / stepsPerSecond
+  const sum = BREEZE_SECONDS.reduce(
+    (total, each) => total + Math.sin((2 * Math.PI * seconds) / each),
+    0,
+  )
+  return LULL + ((1 - LULL) * (1 + sum / BREEZE_SECONDS.length)) / 2
+}
+
+/** How loud what goes on by itself is, after some steps of play. */
+export const outdoorsAt = (
+  step: number,
+  config: Config = CONFIG,
+): Readonly<{ air: number; crickets: number; birds: number }> => {
+  const dry = 1 - stormStrengthAt(step, config)
+  const { night } = clockAt(step, config)
+  return {
+    air: dry * breezeAt(step, config),
+    crickets: dry * night,
+    birds: dry * (1 - night),
+  }
+}
+
+/** The bird of one of the stretches that a day is cut into, if any calls then. */
+const birdIn = (stretch: number, config: Config): Bird | null => {
+  let random = seedRandom(stretch)
+  const below = (max: number) => {
+    const drawn = randomBelow(random, max)
+    random = drawn.random
+    return drawn.value
+  }
+  if (below(NONE_ONE_IN) === 0) return null
+  const steps = BIRD_SECONDS * config.stepsPerSecond
+  const step = stretch * steps + below(steps)
+  const day = outdoorsAt(step, config).birds
+  if (day < LEAST_DAY) return null
+  return {
+    step,
+    syllable: below(CALLS.length),
+    pitch: 0.88 + below(25) / 100,
+    loudness: day * (0.3 + below(71) / 100),
+  }
+}
+
+/** The last bird that called after one step of play and by another, if any did. */
+export const birdBetween = (
+  after: number,
+  by: number,
+  config: Config = CONFIG,
+): Bird | null => {
+  const last = Math.floor(by / (BIRD_SECONDS * config.stepsPerSecond))
+  for (const stretch of [last, last - 1]) {
+    const bird = birdIn(stretch, config)
+    if (bird && bird.step > after && bird.step <= by) return bird
+  }
+  return null
+}

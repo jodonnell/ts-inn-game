@@ -510,14 +510,38 @@ describe("a guest who wants a towel", () => {
     expect(guestOf(run(thanked, 2 * CONFIG.shoutEvery)).says).toBeUndefined()
   })
 
-  it("is at who comes without, but then thanks who brings it", () => {
-    const angry = enter(wanting(), "bob")
-    expect(burstsOut(angry)).toBe(true)
-    const both = enter(angry, "ann")
-    // Once the one without has gone, nobody there makes them angry.
-    const alone = run(leave(both, "bob"), CALM)
-    expect(guestOf(alone).doing).toBe("reading")
-    const thanked = given(both)
+  it("isn't at who comes to see them without it either", () => {
+    const inside = enter(wanting(), "bob")
+    expect(isUpset(guestOf(inside))).toBe(false)
+    expect(guestOf(inside).says).toBeUndefined()
+    expect(guestOf(inside).disturbed).toBeUndefined()
+  })
+
+  it("has who shares their room mind nobody who comes for it", () => {
+    const state = wanting()
+    const { wants: _, calledAt: __, ...guest } = guestOf(state)
+    void [_, __]
+    const other = { ...guest, ...AT_DESK, id: "sam" }
+    const inside = enter({ ...state, guests: [...state.guests, other] })
+    expect(inside.guests.some(isUpset)).toBe(false)
+    expect(inside.guests.map(({ says }) => says)).toEqual([
+      ...[undefined, undefined],
+    ])
+    expect(inside.guests.some(({ disturbed }) => disturbed)).toBe(false)
+  })
+
+  it("is again at who comes in once they have it", () => {
+    const thanked = given(enter(wanting()))
+    const outside = withPlayer(thanked, "ann", { place: FAR })
+    const later = run(outside, 2 * CONFIG.shoutEvery)
+    expect(burstsOut(enter(later, "bob"))).toBe(true)
+  })
+
+  it("thanks who brings it, if they were angry before they called", () => {
+    const { guests } = enter(gameWith(places), "bob")
+    const [{ doing, says }] = guests
+    const angry = withGuest(wanting(), { doing, says })
+    const thanked = given(enter(angry, "ann"))
     expect(guestOf(thanked)).toMatchObject({
       ...{ doing: "reading", says: { line: "getsTowel" } },
     })

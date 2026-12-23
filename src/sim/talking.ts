@@ -79,7 +79,7 @@ export const otherRoomFor = (
   world: World,
   state: Pick<
     GameState,
-    "guests" | "fixtures" | "litter" | "bags" | "towels" | "cups"
+    "guests" | "fixtures" | "litter" | "bags" | "towels" | "cups" | "linen"
   >,
 ): string | null =>
   Object.keys(world.guestRooms).find(
@@ -95,7 +95,7 @@ export const roomToOffer = (
   world: World,
   state: Pick<
     GameState,
-    "guests" | "fixtures" | "litter" | "bags" | "towels" | "cups"
+    "guests" | "fixtures" | "litter" | "bags" | "towels" | "cups" | "linen"
   >,
 ): string | null => {
   if (!isTaken(state.guests, ROOM_5)) return null

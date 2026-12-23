@@ -89,7 +89,7 @@ describe.each(LOCALES)("the words in %s", (locale) => {
   it("name the price of a room as it is offered", () => {
     const { "room-5": one, "room-1": two } = CONFIG.roomPrices
     expect(words.choice("offerRoom5", null)).toMatch(
-      new RegExp(` 5, .+\\. ${one}\\.$`),
+      new RegExp(` 5\\b.*\\. ${one}\\.$`),
     )
     expect(words.choice("offerMaster", null)).toMatch(
       new RegExp(` .+\\. ${two}\\.$`),
@@ -99,6 +99,19 @@ describe.each(LOCALES)("the words in %s", (locale) => {
     expect(words.choice("offerRoom", five)).toBe(
       words.choice("offerRoom5", null),
     )
+  })
+
+  it("never ask a guest to wait as a room is offered, which may be ready", () => {
+    const offers = ["offerRoom5", "offerRoom", "offerMaster"] as const
+    const about = { room: "5", price: 50 }
+    const said = [
+      ...offers.map((offer) => words.choice(offer, about)),
+      ...(["willWait", "willWaitLonger", "choosesMaster"] as const).map(
+        (line) => words.line(line, ABOUT),
+      ),
+    ]
+    for (const text of said)
+      expect(text).not.toMatch(/can wait|puede esperar|ready|lista/)
   })
 
   it("have a guest who is walked in on, or woken by a song, shout with three marks", () => {
@@ -238,8 +251,8 @@ it("has a guest who chose the master bedroom say what they wait for", () => {
     createWords(each).line("choosesMaster", ABOUT),
   )
   expect(said).toEqual([
-    "How kind of you to ask! Then I'd love the master bedroom. I can wait until it's ready.",
-    "¡Qué amable de su parte preguntarme! Entonces me encantaría la habitación principal. Puedo esperar hasta que esté lista.",
+    "How kind of you to ask! Then I'd love the master bedroom. I'll wait here for the key.",
+    "¡Qué amable de su parte preguntarme! Entonces me encantaría la habitación principal. Esperaré la llave aquí.",
   ])
 })
 
@@ -653,6 +666,30 @@ describe("the words of hints", () => {
     ])
   })
 
+  it("say what is done with the linen of a bed", () => {
+    const hints = (words: typeof en) => [
+      ...(["stripBed", "needsLinen", "swapLinen"] as const).map((kind) =>
+        words.tap({ kind }),
+      ),
+      ...(["usedLinen", "cleanLinen"] as const).flatMap((thing) => [
+        words.tap({ kind: "putDown", thing }),
+        words.tap({ kind: "pickUp", thing }),
+      ]),
+    ]
+    expect(hints(en)).toEqual([
+      ...["Strip the bed", "It needs clean linen from the supply closet"],
+      "Swap it for clean linen",
+      ...["Put down the used linen", "Pick up the used linen"],
+      ...["Put down the clean linen", "Pick up the clean linen"],
+    ])
+    expect(hints(es)).toEqual([
+      ...["Deshacer la cama", "Hace falta ropa blanca limpia del almacén"],
+      "Cambiarla por ropa blanca limpia",
+      ...["Dejar la ropa blanca usada", "Recoger la ropa blanca usada"],
+      ...["Dejar la ropa blanca limpia", "Recoger la ropa blanca limpia"],
+    ])
+  })
+
   it("say the bag goes in the big bin in the street", () => {
     expect(en.tap({ kind: "dump" })).toBe("Throw the bag in the big bin")
     expect(es.tap({ kind: "dump" })).toBe("Tirar la bolsa al contenedor")
@@ -662,11 +699,11 @@ describe("the words of hints", () => {
     const jobs = ["mud", "bed", "coffee", "leak", "toilet", "fire"] as const
     expect([en.hold(), es.hold()]).toEqual(["Hold", "Mantén"])
     expect(jobs.map(en.job)).toEqual([
-      ...["Clean up the mud", "Make the bed", "Refill the coffee machine"],
+      ...["Clean up the mud", "Make the bed", "Make coffee"],
       ...["Fix the leak", "Unblock the toilet", "Put wood on the fire"],
     ])
     expect(jobs.map(en.working)).toEqual([
-      ...["Cleaning up", "Making the bed", "Refilling the coffee machine"],
+      ...["Cleaning up", "Making the bed", "Making coffee"],
       ...["Fixing the leak", "Unblocking the toilet"],
       "Putting wood on the fire",
     ])
@@ -772,6 +809,13 @@ it("has every word in both languages, none of them the same", () => {
       ...(["takeTowel", "returnTowel", "giveTowel", "leaveTowel"] as const).map(
         (kind) => words.tap({ kind }),
       ),
+      ...(["stripBed", "needsLinen", "swapLinen"] as const).map((kind) =>
+        words.tap({ kind }),
+      ),
+      ...(["usedLinen", "cleanLinen"] as const).flatMap((thing) => [
+        words.tap({ kind: "putDown", thing }),
+        words.tap({ kind: "pickUp", thing }),
+      ]),
       ...[0, 1, 2, 3, 4, 5, 6].map((days) => date(days * day)),
       ...[1, 2, 3].map((seasons) => date(seasons * 31 * day)),
     ]
@@ -847,7 +891,7 @@ describe.each([
       "The master bedroom's bin wasn't emptied.",
       "Room 3's bin wasn't emptied.",
     ],
-    "Go on",
+    "Continue",
   ],
   [
     "es",
@@ -882,7 +926,7 @@ describe.each([
       "Falta vaciar la papelera de la habitación principal.",
       "Falta vaciar la papelera de la habitación 3.",
     ],
-    "Seguir",
+    "Continuar",
   ],
 ] as const)(
   "the report in %s",

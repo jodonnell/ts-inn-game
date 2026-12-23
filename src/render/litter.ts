@@ -24,7 +24,7 @@ import {
  * like something put there.
  */
 
-export const CLOTH = { white: 0xfdf9f0, blue: 0x4c86a3 }
+export const CLOTH = { white: 0xfdf9f0, blue: 0x4c86a3, pale: 0xb9d0de }
 const GLASS = 0x4cc274
 const CHINA = 0xfdfaf2
 /** How much larger than the rest the small things are, to be seen at night. */
@@ -225,6 +225,37 @@ export const foldedTowel = () => {
     layer(fold, 0.008),
     stripe.translate(0, 0.004, 0),
   ]).translate(0, RUG_HEIGHT + 0.002, 0)
+}
+
+/** The linen that a bed was stripped of: sheets in a heap. */
+export const usedLinen = () =>
+  join([
+    towel([1, 0.74, 0.3], 2, [CLOTH.white, CLOTH.pale]).rotateY(0.1),
+    towel([0.7, 0.5, 0.22], 5, [CLOTH.pale, CLOTH.white])
+      .rotateY(-0.7)
+      .translate(-0.08, 0.13, 0.02),
+  ]).translate(0, RUG_HEIGHT + 0.002, 0)
+
+/** The used towels of who has left, in a heap on their bed. */
+export const usedTowels = ({ x, z }: Area) =>
+  join([
+    towel([0.62, 0.46, 0.16], 1, [CLOTH.white, CLOTH.blue]).rotateY(0.4),
+    towel([0.46, 0.36, 0.13], 4, [CLOTH.white, CLOTH.blue])
+      .rotateY(-0.9)
+      .translate(0.06, 0.08, 0.03),
+  ]).translate(x + 0.56, 0.58, z + 1.12)
+
+/** Clean sheets from the supply closet, folded flat, one on another. */
+export const cleanLinen = () => {
+  const [width, depth, fold] = [0.62, 0.44, 0.06]
+  return join(
+    [CLOTH.white, CLOTH.pale, CLOTH.white, CLOTH.pale].map((color, i) =>
+      block(
+        { x: -width / 2, z: -depth / 2, width, depth: depth - 0.01 * (i % 2) },
+        ...([i * fold, fold - 0.004, color, 0.025] as const),
+      ),
+    ),
+  ).translate(0, RUG_HEIGHT + 0.002, 0)
 }
 
 /** The dark green of a bin bag, light enough to be seen at night. */

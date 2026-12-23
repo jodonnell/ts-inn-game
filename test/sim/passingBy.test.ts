@@ -106,10 +106,10 @@ const isInDoorway = ({ x, y }: Place) =>
     .flatMap(({ doors }) => doors.flatMap(({ doorway }) => doorway ?? []))
     .some(
       (doorway) =>
-        x > doorway.x - CONFIG.playerHalfSize &&
-        x < doorway.x + doorway.width + CONFIG.playerHalfSize &&
-        y > doorway.y - CONFIG.playerHalfSize &&
-        y < doorway.y + doorway.height + CONFIG.playerHalfSize,
+        x >= doorway.x - CONFIG.playerHalfSize &&
+        x <= doorway.x + doorway.width + CONFIG.playerHalfSize &&
+        y >= doorway.y - CONFIG.playerHalfSize &&
+        y <= doorway.y + doorway.height + CONFIG.playerHalfSize,
     )
 
 const MOODS = [

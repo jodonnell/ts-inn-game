@@ -12,6 +12,7 @@ import {
   makeBed,
   ownQuilt,
   smoothOn,
+  stripBed,
   unmadePillow,
   unmakeBed,
 } from "@/src/render/beds"
@@ -72,6 +73,7 @@ describe("a bed", () => {
   it.each([
     ["made", makeBed, madePillow],
     ["unmade", unmakeBed, unmadePillow],
+    ["stripped", stripBed, madePillow],
   ] as const)(
     "can be drawn without one pillow, which is drawn by itself, when %s",
     (_, bed, pillow) => {
@@ -91,20 +93,23 @@ describe("a bed", () => {
     },
   )
 
-  it.each(states)("keeps to its place when %s", (_, bed) => {
-    const box = boxOf(cornersOf(bed(area)))
-    expect(box.min.y).toBeCloseTo(0)
-    // Under the window over it
-    expect(box.max.y).toBeLessThan(1.1)
-    for (const [low, high, from] of [
-      [box.min.x, box.max.x, area.x],
-      [box.min.z, box.max.z, area.z],
-    ]) {
-      expect(low).toBeGreaterThanOrEqual(from)
-      expect(high).toBeLessThanOrEqual(from + 2)
-    }
-    expect(trianglesIn(bed(area))).toBeLessThan(6000)
-  })
+  it.each([...states, ["stripped", stripBed] as const])(
+    "keeps to its place when %s",
+    (_, bed) => {
+      const box = boxOf(cornersOf(bed(area)))
+      expect(box.min.y).toBeCloseTo(0)
+      // Under the window over it
+      expect(box.max.y).toBeLessThan(1.1)
+      for (const [low, high, from] of [
+        [box.min.x, box.max.x, area.x],
+        [box.min.z, box.max.z, area.z],
+      ]) {
+        expect(low).toBeGreaterThanOrEqual(from)
+        expect(high).toBeLessThanOrEqual(from + 2)
+      }
+      expect(trianglesIn(bed(area))).toBeLessThan(6000)
+    },
+  )
 
   /** The quilt where it lies on the mattress, away from the edges. */
   const quiltOn = (bed: typeof makeBed) =>
@@ -122,6 +127,24 @@ describe("a bed", () => {
     // In a heap at one side, with the sheet bare at the other
     expect(Math.min(...unmade.map(({ x }) => x))).toBeGreaterThan(13.6)
     expect(spread(unmade.map(({ y }) => y))).toBeGreaterThan(0.12)
+  })
+
+  it("shows its bare, striped mattress once it is stripped, unlike one to make", () => {
+    const colorsOf = (bed: typeof makeBed) =>
+      new Set(
+        cornersOf(bed(area))
+          .filter(
+            // Right on top of the mattress
+            ({ up, y, x }) =>
+              up > 0.99 && y > 0.565 && y < 0.57 && x > 13.3 && x < 14.7,
+          )
+          .map(({ r, g, b }) => [r, g, b].map((c) => c.toFixed(2)).join()),
+      )
+    expect(colorsOf(stripBed).size).toBeGreaterThan(1)
+    for (const color of colorsOf(stripBed))
+      expect(colorsOf(unmakeBed)).not.toContain(color)
+    // The quilt is folded up at its foot.
+    expect(quiltOn(stripBed)).toEqual([])
   })
 
   it("has a quilt with stuffing, which rises between its seams, when made", () => {

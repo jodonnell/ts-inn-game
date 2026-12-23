@@ -8,7 +8,7 @@ import { litterIn } from "@/src/sim/litter"
 import { innWorld as world } from "@/src/sim/rooms"
 import type { GameState } from "@/src/sim/state"
 import { roomAt } from "@/src/sim/world"
-import { cupsIn, wanting, withCups } from "./coffeeTime"
+import { isMade, wanting, withCoffee } from "./coffeeTime"
 import { EAGER, guestIn, untilSo } from "./downstairs"
 import { frozenTick } from "./frozen"
 import { HOUR } from "./saturday"
@@ -57,7 +57,7 @@ describe("the cup of who had a coffee in the lobby", () => {
 
   it("isn't left by who had none", () => {
     const none = untilSo(
-      wanting(0),
+      wanting(false),
       (state) => guestIn(state).plan === "goUp",
       EAGER,
       6 * HOUR,
@@ -65,17 +65,17 @@ describe("the cup of who had a coffee in the lobby", () => {
     expect(none.at(-1)!.cups).toEqual({})
   })
 
-  it("is picked up, and put back at the machine, full or not", () => {
+  it("is picked up, and put back at the machine, with coffee in it or not", () => {
     const start = withAnn(seat.beside, left.cups)
     expect(tapOf(start)).toEqual({ kind: "pickUp", id: CUP })
     const { cups } = press(start)
     expect(cups).toEqual({ [CUP]: { kind: "carried", by: "ann" } })
-    for (const holds of [0, 1, CONFIG.coffee.cups]) {
-      const there = withCups(withAnn(BY_MACHINE, cups), holds)
+    for (const isThere of [false, true]) {
+      const there = withCoffee(withAnn(BY_MACHINE, cups), isThere)
       expect(tapOf(there)).toEqual({ kind: "returnCup" })
       const back = press(there)
       expect(back.cups).toEqual({})
-      expect(cupsIn(back)).toBe(holds)
+      expect(isMade(back)).toBe(isThere)
     }
   })
 

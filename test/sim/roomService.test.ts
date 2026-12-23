@@ -4,13 +4,14 @@ import { swapPlayers } from "@/src/save/swap"
 import { bedOf, wayToBed } from "@/src/sim/beds"
 import { cravingAt } from "@/src/sim/coffee"
 import { CONFIG } from "@/src/sim/config"
+import { cupIdsOf } from "@/src/sim/cups"
 import { NO_INPUT, type Inputs, type PlayerInput } from "@/src/sim/input"
 import { interactionsOf } from "@/src/sim/interaction"
 import { innWorld as world } from "@/src/sim/rooms"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { whereItGoes } from "@/src/sim/whereTo"
 import type { Place } from "@/src/sim/world"
-import { cupsIn, dyingForOne, withCups } from "./coffeeTime"
+import { dyingForOne, isMade, withCoffee } from "./coffeeTime"
 import { frozenTick } from "./frozen"
 import { at, DAY, HOUR, minutesOf, until } from "./saturday"
 import { asleepSince, awakeSince, onlyResting, outOfBed } from "./tired"
@@ -65,15 +66,12 @@ const inn = (
   )
   const wants = { what: "coffee", since: state.step } as const
   const asked = { wants, calledAt: 0, ...dyingForOne(NOW), ...change }
-  return withCups(
-    {
-      ...state,
-      guests: state.guests.map((each) =>
-        each.id === CALLER ? { ...each, ...asked } : each,
-      ),
-    },
-    CONFIG.coffee.cups,
-  )
+  return withCoffee({
+    ...state,
+    guests: state.guests.map((each) =>
+      each.id === CALLER ? { ...each, ...asked } : each,
+    ),
+  })
 }
 const withoutWish = (state: GameState): GameState => ({
   ...state,
@@ -86,35 +84,55 @@ const { doors: SHUT } = inn({ ann: BY_MACHINE })
 const BY_BED = wayToBed(world, SHUT, ROOM, interiorEntrance, CONFIG)!.beside
 
 describe("the coffee machine, for who brings a cup up", () => {
-  it("gives a cup with E while somebody has asked for one", () => {
+  it("always gives a cup with E once coffee is made, whoever wants one", () => {
     const start = inn({ ann: BY_MACHINE })
     expect(tapOf(start)).toEqual({ kind: "pourCoffee" })
     const taken = step(start, { ann: PRESS })
     expect(taken.cups).toEqual(cupOf("ann"))
-    expect(cupsIn(taken)).toBe(CONFIG.coffee.cups - 1)
-    expect(tapOf(withoutWish(start))).toBeNull()
+    expect(tapOf(withoutWish(start))).toEqual({ kind: "pourCoffee" })
   })
 
-  it("gives none once it is empty, or to whose hands are full", () => {
+  it("gives none before it is made, or to whose hands are full", () => {
     const start = inn({ ann: BY_MACHINE })
-    expect(tapOf(withCups(start, 0))).toBeNull()
+    expect(tapOf(withCoffee(start, false))).toBeNull()
     const full = { ...start, towels: towelsOf("ann") }
     expect(tapOf(full)?.kind).toBe("putDown")
   })
 
-  it("gives its last cup to the first of two, and is then to be filled", () => {
-    const start = withCups(inn({ ann: BY_MACHINE, bob: BY_MACHINE }), 1)
-    const taken = step(start, { ann: PRESS, bob: PRESS })
-    expect(taken.cups).toEqual(cupOf("ann"))
-    expect(cupsIn(taken)).toBe(0)
+  it("gives two players one each, and never runs out", () => {
+    const start = inn({ ann: BY_MACHINE, bob: BY_MACHINE })
+    let state = start
+    for (let i = 0; i < 20; i += 1) {
+      state = step({ ...state, cups: {} }, { ann: PRESS, bob: PRESS })
+      const by = Object.values(state.cups).map(
+        (cup) => cup.kind === "carried" && cup.by,
+      )
+      expect(by).toEqual(["ann", "bob"])
+      expect(isMade(state)).toBe(true)
+      expect(tapOf({ ...state, cups: {} })).toEqual({ kind: "pourCoffee" })
+    }
   })
 
-  it("takes a cup back that nobody wants, but not its coffee", () => {
+  it("gives one also when many are left about, in place of the oldest", () => {
+    const start = inn({ ann: BY_MACHINE })
+    const { x, y } = world.desk
+    const ids = cupIdsOf(CONFIG)
+    const left = Object.fromEntries(
+      ids.map((id) => [id, { kind: "floor", x, y } as const]),
+    )
+    const state = { ...start, cups: left }
+    expect(tapOf(state)).toEqual({ kind: "pourCoffee" })
+    const { cups } = step(state, { ann: PRESS })
+    expect(cups[ids[0]]).toEqual({ kind: "carried", by: "ann" })
+    // It is the newest now.
+    expect(Object.keys(cups)).toEqual([...ids.slice(1), ids[0]])
+  })
+
+  it("takes a cup back that nobody wants", () => {
     const start = { ...inn({ ann: BY_MACHINE }), cups: cupOf("ann") }
     expect(tapOf(start)).toEqual({ kind: "returnCup" })
     const back = step(start, { ann: PRESS })
     expect(back.cups).toEqual({})
-    expect(cupsIn(back)).toBe(cupsIn(start))
   })
 })
 

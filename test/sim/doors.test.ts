@@ -250,6 +250,7 @@ describe("a door that someone stands in", () => {
   it.each([
     ["in the middle of it", { ...atDoor, y: doorway!.y + 1600 }],
     ["only just in it", below(half - 1)],
+    ["right against it", below(half)],
   ])("can't be closed on a player %s, and E offers nothing", (_, place) => {
     const state = open(gameOf(innWorld, { ann: atDoor, bob: place }))
     expect(
@@ -261,8 +262,28 @@ describe("a door that someone stands in", () => {
   })
 
   it("can be closed once they are out of it", () => {
-    const state = open(gameOf(innWorld, { ann: atDoor, bob: below(half) }))
+    const state = open(gameOf(innWorld, { ann: atDoor, bob: below(half + 1) }))
     expect(openIn(frozenTick(innWorld, state, { ann: press }))).toEqual([])
+  })
+
+  it("leaves whoever is right beside its doorway free to walk once it is closed", () => {
+    const { doorway } = innWorld.rooms.hallway.doors.find(
+      ({ id }) => id === "hallway/room-1",
+    )!
+    const { x, y, width, height } = doorway!
+    const { playerHalfSize: half } = CONFIG
+    // As close as one may come to a wall, and then a unit further off.
+    for (const off of [0, 1]) {
+      const place = { x: x + width / 2, y: y + height + half + off }
+      const start = gameOf(innWorld, { ann: place })
+      const open = { ...start, doors: { "hallway/room-1": true } }
+      const pressed = frozenTick(innWorld, open, { ann: press })
+      const away = { ...NO_INPUT, moveY: 1 } as const
+      const walked = frozenTick(innWorld, pressed, { ann: away })
+      expect(walked.players[0].place.y).toBeGreaterThan(place.y)
+      // It isn't kept open by who is further off, either.
+      expect(openIn(pressed)).toEqual(off === 0 ? ["hallway/room-1"] : [])
+    }
   })
 
   it("can't be closed on a guest either", () => {

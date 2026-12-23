@@ -5,7 +5,7 @@ import type { Rect, World } from "./world"
 
 type Around = Pick<
   GameState,
-  "fixtures" | "litter" | "bags" | "towels" | "cups"
+  "fixtures" | "litter" | "bags" | "towels" | "cups" | "linen"
 >
 
 const undoneIn = ({ rooms }: World, { fixtures }: Around, room: string) =>

@@ -1,4 +1,5 @@
 import type { Frame } from "@/src/render/frame"
+import { isBellRung } from "@/src/session/bell"
 import { ceremonyAt, type Revealed } from "@/src/sim/ceremony"
 import { moneyOf, mortgageOf, type Mortgage } from "@/src/sim/money"
 import { buyableFor, hasItem, itemsIn } from "@/src/sim/shop"
@@ -24,7 +25,6 @@ import {
   type Told,
 } from "@/src/sim/talking"
 import type { LineId, SaidId } from "@/src/sim/dialogue"
-import { shelvesIn } from "@/src/sim/towels"
 import { middleOf, roomAt, type Rect, type World } from "@/src/sim/world"
 import type { Pictures } from "./pictures"
 import type {
@@ -450,7 +450,9 @@ const tapMarkOf = (
       return null
     case "putBack":
     case "leaveCoffee":
-    case "leaveTowel": {
+    case "leaveTowel":
+    case "stripBed":
+    case "needsLinen": {
       const bed = here.fixtures.find(({ id }) => id === tap.bed)!
       return { kind: "bed", id: bed.id, area: areaOf(bed) }
     }
@@ -471,8 +473,9 @@ const tapMarkOf = (
     case "giveCoffee":
       return { kind: "guest", id: tap.guest }
     case "takeTowel":
-    case "returnTowel": {
-      const [shelves] = shelvesIn(world, state, room, player, CONFIG)
+    case "returnTowel":
+    case "swapLinen": {
+      const shelves = here.furniture.find(({ kind }) => kind === "linens")!
       return { kind: "shelves", id: room, area: areaOf(shelves) }
     }
     case "pourCoffee":
@@ -515,6 +518,8 @@ export type Hud = Readonly<{
   clock: Omit<Clock, "night"> | null
   /** All that guests have paid, less what has been spent. */
   money: number
+  /** The phone rings, or a guest has just rung the bell of the desk. */
+  isBellShaking: boolean
   /** The opening scene, or null once play has begun. */
   scene: SceneHud | null
   /** Whether the manager in bed shouts now, or just has. */
@@ -605,13 +610,19 @@ const hintFor = (
     case "greet":
     case "hush":
     case "goToBed":
+    case "stripBed":
+    case "swapLinen":
+    case "needsLinen":
       return { kind: tap.kind }
     default:
       return { kind: tap.kind, ...named(tap.room) }
   }
 }
 
-/** It is null for someone who isn't in the game. */
+/**
+ * It is null for someone who isn't in the game. That a guest has rung the bell is up
+ * to `createHud`, as one moment doesn't tell.
+ */
 export const hudOf = (
   world: World,
   { previous, current }: Frame,
@@ -636,6 +647,7 @@ export const hudOf = (
   return {
     clock: scene ? null : clock,
     money: moneyOf(current),
+    isBellShaking: current.phone.rings !== undefined,
     scene,
     shout: isShouting(current, config),
     texts: textsFor(current, config),
@@ -700,6 +712,9 @@ export const hudOf = (
   }
 }
 
+/** For how long the bell shakes once a guest has rung it. */
+const SHAKE_SECONDS = 1.2
+
 /**
  * What to show over the last picture. It is the same object for as long as it
  * says the same, so React has nothing to do for most pictures.
@@ -711,11 +726,20 @@ export const createHud = (
 ): (() => Hud | null) => {
   let seen: GameState | undefined
   let hud: Hud | null = null
+  let rungAt = -Infinity
+  const withBell = (hud: Hud, { step }: GameState): Hud => {
+    const since = step - rungAt
+    const isRung = since >= 0 && since < SHAKE_SECONDS * CONFIG.stepsPerSecond
+    return isRung ? { ...hud, isBellShaking: true } : hud
+  }
   return () => {
     const frame = pictures.latest()?.frame
     if (frame?.current === seen) return hud
+    if (seen && frame && isBellRung(seen, frame.current, CONFIG))
+      rungAt = frame.current.step
     seen = frame?.current
-    const next = frame ? hudOf(world, frame, playerId, CONFIG) : null
+    const now = frame && hudOf(world, frame, playerId, CONFIG)
+    const next = now ? withBell(now, frame.current) : null
     if (JSON.stringify(next) !== JSON.stringify(hud)) hud = next
     return hud
   }
