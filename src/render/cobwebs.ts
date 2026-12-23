@@ -2,7 +2,7 @@ import { randomFrom } from "@/src/sim/random"
 import { BufferAttribute, BufferGeometry, Vector3 } from "three"
 import type { Config } from "@/src/sim/config"
 import type { Web } from "@/src/sim/disrepair"
-import type { RoomMap } from "@/src/sim/world"
+import type { Point, RoomMap } from "@/src/sim/world"
 import { createCamera } from "./camera"
 import { MOULDING } from "./panelling"
 import { ball, join, paint, type Corner3 } from "./shapes"
@@ -135,6 +135,22 @@ const OFF = 0.02
 const ALONG = 0.5
 /** How far one goes out from a corner, across from wall to wall. */
 const ACROSS = 0.85
+
+/** Where to put a duster to sweep one away, on the floor under it, and how high up. */
+export const sweptAt = (
+  { kind, on }: Pick<Web, "kind" | "on">,
+  { unitsPerTile }: Config,
+): Point & { up: number } => {
+  const [off, aside] = [0.15, { corner: 0.2, end: -0.2, along: 0 }[kind]].map(
+    (tiles) => tiles * unitsPerTile,
+  )
+  const isSouth = on.facing === "south"
+  return {
+    x: on.x + (isSouth ? aside : off),
+    y: on.y + (isSouth ? off : aside),
+    up: MOULDING - 0.16,
+  }
+}
 
 /** A cobweb of a room as it hangs there. The one in the corner has a spider. */
 export const webShape = (

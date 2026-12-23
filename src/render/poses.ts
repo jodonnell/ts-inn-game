@@ -24,8 +24,8 @@ export type Moment = Readonly<{
   seconds: number
   /** With reduced motion, poses are held still. */
   isCalm: boolean
-  /** The middle of what they work on, on the floor and in their own space. */
-  job?: Readonly<{ x: number; z: number }> | null
+  /** The middle of what they work on, in their own space: on the floor, or so high up. */
+  job?: Readonly<{ x: number; z: number; y?: number }> | null
   /** The hand that does it, if only one does. */
   hand?: Side
   /** How far someone has come who is waking up, from 0 to 1. */
@@ -160,7 +160,7 @@ const onPhone = (moment: Moment): Stance => {
 }
 
 /** Where a job is when there is none, as in the line-up. */
-const AHEAD = { x: 0, z: 0.8 }
+const AHEAD: NonNullable<Moment["job"]> = { x: 0, z: 0.8 }
 
 /** How near and how far a mop can be put to the floor. */
 const MOP = { near: 0.42, far: 1.3 }
@@ -343,6 +343,48 @@ const feedFire = (moment: Moment): Stance => {
     // They look at the fire, and keep their head off the stove.
     head: { turn: -twist, nod: 0.05 - lean, tilt: 0 },
     face: { eyes: 0.9, brows: 0.2, worry: 0, smile: 0.2, open: 0 },
+  }
+}
+
+/** How far before a cobweb one stands to sweep it away, if there is room. */
+export const SWEEPS_FROM = 1.15
+/** How high the duster goes if there is no web, and how wide it goes round. */
+const DUSTER = { high: 1.6, round: 0.1 }
+/** Where the lower hand has it, and how far up from there the other is. */
+const DUSTER_HELD = {
+  low: { x: -0.03, y: 0.61, z: 0.24 },
+  ...{ apart: 0.16, end: 0.1 },
+}
+
+/** A duster on a long handle, which goes round and round to wind up a web. */
+const dusterAt = (moment: Moment) => {
+  const { x, y = DUSTER.high, z } = moment.job ?? AHEAD
+  const foot = {
+    x: x + DUSTER.round * sway(moment, 1.1),
+    y: y + DUSTER.round * sway(moment, 1.1, 0.25),
+    z,
+  }
+  const { low, apart, end } = DUSTER_HELD
+  const far = Math.hypot(foot.x - low.x, foot.y - low.y, foot.z - low.z)
+  return {
+    ...{ foot, low, upper: lerpSpot(low, foot, apart / far) },
+    grip: lerpSpot(foot, low, 1 + end / far),
+  }
+}
+
+/** Looks up at a cobweb, with both hands on a duster that goes round in it. */
+const sweep = (moment: Moment): Stance => {
+  const { low, upper } = dusterAt(moment)
+  const round = sway(moment, 1.1)
+  const body = { lean: 0, twist: 0.08 * round, roll: 0, rise: 0 }
+  return {
+    ...standing(),
+    arms: bothArms(body, (side) => (side === "left" ? low : upper), 0.8),
+    legs: braced(0.09),
+    body,
+    head: { turn: 0.06 * round, nod: -0.32, tilt: 0.06 },
+    // Dust falls down on them.
+    face: { eyes: 0.7, brows: 0.3, worry: 0.3, smile: -0.3, open: 0 },
   }
 }
 
@@ -884,7 +926,7 @@ export const withCup = (
 const POSES = {
   ...{ stand, talk, onPhone },
   // Jobs
-  ...{ scrub, plunge, feedFire, makeBed, refill },
+  ...{ scrub, plunge, feedFire, sweep, makeBed, refill },
   // Of guests at the coffee machine
   ...{ fillCup },
   // After running for too long
@@ -907,7 +949,7 @@ export const poseAt = (pose: PoseName, moment: Moment): Stance =>
 /** Something in someone's hands, in their own space, from its foot up. */
 type Held = Readonly<{ foot: OwnSpot; grip: OwnSpot }>
 
-export type ToolKind = "mop" | "plunger" | "log" | "poker"
+export type ToolKind = "mop" | "plunger" | "duster" | "log" | "poker"
 export type Tool = Held & Readonly<{ kind: ToolKind }>
 
 /** The tool that goes with a pose at some time, just where the hands of it are. */
@@ -915,6 +957,7 @@ const TOOLS: Partial<Record<PoseName, (moment: Moment) => Tool>> = {
   scrub: (moment) => ({ kind: "mop", ...mopAt(moment) }),
   plunge: (moment) => ({ kind: "plunger", ...plungerAt(moment) }),
   feedFire: feedAt,
+  sweep: (moment) => ({ kind: "duster", ...dusterAt(moment) }),
 }
 
 export const toolAt = (pose: PoseName, moment: Moment): Tool | null => {

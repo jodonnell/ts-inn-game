@@ -10,8 +10,16 @@ import type { Job } from "@/src/sim/jobs"
 import { isOnPhone } from "@/src/sim/phone"
 import type { GameState, Guest, Player } from "@/src/sim/state"
 import { counterOf, isAtFrontDesk, isSaidBy } from "@/src/sim/talking"
+import { isStuckIn } from "@/src/sim/walking"
 import { roomAt, type Point, type Rect, type World } from "@/src/sim/world"
-import { FEEDS_FROM, FEEDS_IN, PLUNGES_FROM, type PoseName } from "./poses"
+import { sweptAt } from "./cobwebs"
+import {
+  FEEDS_FROM,
+  FEEDS_IN,
+  PLUNGES_FROM,
+  SWEEPS_FROM,
+  type PoseName,
+} from "./poses"
 import type { Side } from "./stance"
 import { stoveDoorOf } from "./stove"
 
@@ -29,8 +37,8 @@ export type Deed = Readonly<{
   holdsKey: boolean
   /** What they carry besides a key, if anything. */
   holds: Carried | null
-  /** The middle of what they work on. */
-  job: Point | null
+  /** The middle of what they work on, and how many tiles up it is if not on the floor. */
+  job: (Point & Readonly<{ up?: number }>) | null
   /** Where they are drawn while they do it, if not where they are. */
   from?: Point
   /** The hand that does it, if only one does. */
@@ -135,6 +143,34 @@ const stepsUpTo = (
   return nearestOf(left.length > 0 ? left : all, player)
 }
 
+/** So far apart are the places tried on the way to a web, in tiles. */
+const NEARER = 0.1
+
+/**
+ * Where someone is drawn who sweeps a web: straight on towards it from where they are,
+ * until they are near enough or something is in the way.
+ */
+const stepsNearTo = (
+  { x, y }: Point,
+  tiles: number,
+  world: World,
+  { doors }: GameState,
+  { place }: Player,
+  config: Config,
+): Point => {
+  const [east, south] = [x - place.x, y - place.y]
+  const far = Math.hypot(east, south) / config.unitsPerTile
+  const count = Math.max(0, Math.floor((far - tiles) / NEARER))
+  let from: Point = place
+  for (let i = 1; i <= count; i += 1) {
+    const share = (i * NEARER) / far
+    const next = { x: place.x + share * east, y: place.y + share * south }
+    if (isStuckIn(world, doors, next, config)) break
+    from = next
+  }
+  return from
+}
+
 const doneByPlayer = (
   world: World,
   state: GameState,
@@ -176,6 +212,17 @@ const doneByPlayer = (
       ...([world, state, player, job, config] as const),
     )
     return { pose: "feedFire", towards: door, job: door, ...at }
+  }
+  if (job.type === "web") {
+    const { webs = [] } = world.rooms[roomAt(world, place)]
+    const web = webs.find(({ id }) => id === job.id)
+    if (web) {
+      const at = sweptAt(web, config)
+      const from = stepsNearTo(
+        ...([at, SWEEPS_FROM, world, state, player, config] as const),
+      )
+      return { pose: "sweep", towards: at, job: at, from }
+    }
   }
   return { pose: "scrub", towards: edge && middle, job: middle }
 }

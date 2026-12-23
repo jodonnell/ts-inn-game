@@ -5,6 +5,7 @@ import { middleOf } from "./areas"
 import type { Pattern } from "./patterns"
 import { RUG_HEIGHT } from "./rugs"
 import {
+  ball,
   block,
   cover,
   flat,
@@ -213,6 +214,24 @@ const plungerCup = () =>
     ...(["plain", 0.5] as const),
   )
 
+/** The soft head of a duster, the same from every side: tufts around a ball. */
+const dusterHead = () =>
+  join([
+    ball({ x: 0, z: 0 }, 0, 0.085, 0xe58a3a),
+    ...Array.from({ length: 26 }, (_, i) => {
+      // Spread evenly over it
+      const up = 1 - (2 * (i + 0.5)) / 26
+      const way = i * Math.PI * (3 - Math.sqrt(5))
+      const wide = Math.sqrt(1 - up * up)
+      const [x, z] = [wide * Math.cos(way), wide * Math.sin(way)]
+      const at = (far: number): Corner3 => [far * x, far * up, far * z]
+      return rod(
+        [at(0.06), at(0.15)],
+        ...([0.045, i % 3 ? 0xf2a14e : 0xffc27a, 4] as const),
+      )
+    }),
+  ])
+
 /** The handle of a tool, from its foot to 1 above it. */
 const toolHandle = (color: number) =>
   varnished(
@@ -277,6 +296,7 @@ const poker = () => ({
 export const toolShapes = (): ToolShapes => ({
   mop: { foot: mop(), handle: toolHandle(0xd09a5a) },
   plunger: { foot: plungerCup(), handle: toolHandle(PLUNGER.handle) },
+  duster: { foot: dusterHead(), handle: toolHandle(0xd09a5a) },
   ...{ log: log(), poker: poker() },
 })
 
