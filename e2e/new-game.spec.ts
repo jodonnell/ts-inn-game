@@ -4,7 +4,7 @@ import { innWorld } from "@/src/sim/rooms"
 import { createGame } from "@/src/sim/state"
 import { createWords, type AboutGuest } from "@/src/ui/words"
 import { expect, type Locator, type Page } from "@playwright/test"
-import { test } from "./helpers/fastGame"
+import { holdClock, test } from "./helpers/fastGame"
 import {
   betweenFlashes,
   differenceOf,
@@ -117,8 +117,7 @@ test("shows no words for what E does, only a light, and tells screen readers", a
   page,
 }) => {
   await page.setViewportSize({ width: 640, height: 360 })
-  await startAt(page, frontOf("manager-room", "lobby"))
-  await goToLobby(page)
+  await startAt(page, frontOf("lobby", "manager-room"))
   const hint = page.locator(".hint")
   await expect(hint).toHaveText("E Talk")
   const { width, height } = (await hint.boundingBox())!
@@ -134,7 +133,10 @@ test("shows no words for what E does, only a light, and tells screen readers", a
   const hiding = await page.addStyleTag({
     content: "canvas, .clock, .open-menu, .mark { visibility: hidden }",
   })
+  // The guest gives up, or says so over their head, if it takes long.
+  await holdClock([page], true)
   const picture = await getPicture(page)
+  await holdClock([page], false)
   await hiding.evaluate((style) => (style as Element).remove())
   await expect(hint).toHaveText("E Talk")
   expect(new Set(picture).size).toBe(1)
