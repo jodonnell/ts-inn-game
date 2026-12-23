@@ -375,8 +375,9 @@ test("says so when the browser can't draw in 3D", async ({ page }) => {
 /**
  * Keeps a list of the sounds that start in the page, by how many seconds each
  * lasts: the bell is 2.7, a rustle 0.3 and a door that opens 0.6. Thunder is left
- * out, as it comes when it likes, and the rain, which starts once and loops. Only
- * a file that loaded has a length. A voice's syllables are all parts of one file,
+ * out, as it comes when it likes, and the rain, which starts once and loops. So is the
+ * music, whose notes are parts of files longer than any other. Only a file that loaded
+ * has a length. A voice's syllables are all parts of one file,
  * of 0.9.
  */
 const listenToPage = (page: Page) =>
@@ -387,7 +388,8 @@ const listenToPage = (page: Page) =>
     AudioBufferSourceNode.prototype.start = function (...args) {
       // Howler also plays nothing at all for a moment, to wake the browser up.
       const { duration } = this.buffer!
-      if (duration > 0.01) started.push(Number(duration.toFixed(1)))
+      const isMusic = duration > 8
+      if (duration > 0.01 && !isMusic) started.push(Number(duration.toFixed(1)))
       return start.apply(this, args)
     }
   })

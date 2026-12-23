@@ -117,3 +117,11 @@ it("knows in every window of the browser which room it hosts", () => {
   // Each room has a code of its own, so an old one means nothing.
   expect(createMemory().isHostedHere("XYZ789")).toBe(false)
 })
+
+it("remembers how loud the music is to be, which is on until somebody says so", () => {
+  expect(createMemory().music()).toBe("on")
+  createMemory().keepMusic("off")
+  expect(createMemory().music()).toBe("off")
+  localStorage.setItem("inn-game/music", "deafening")
+  expect(createMemory().music()).toBe("on")
+})

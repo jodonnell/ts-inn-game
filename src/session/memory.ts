@@ -4,6 +4,11 @@ import { createToken, isToken } from "@/src/net/rooms"
 const NAME = "inn-game/name"
 const ROOM = "inn-game/room"
 const HOSTED = "inn-game/hosted"
+const MUSIC = "inn-game/music"
+
+/** How loud the player wants the music, the first being what it is until they say. */
+export const MUSIC_SETTINGS = ["on", "quiet", "off"] as const
+export type MusicSetting = (typeof MUSIC_SETTINGS)[number]
 
 /** Keeps texts in the browser, or only in this page where that isn't allowed. */
 const createStore = (open: () => Storage) => {
@@ -46,6 +51,10 @@ export const createMemory = () => {
   return {
     name: () => readName(browser.get(NAME)),
     keepName: (typed: string) => browser.set(NAME, readName(typed)),
+    music: (): MusicSetting =>
+      MUSIC_SETTINGS.find((each) => each === browser.get(MUSIC)) ??
+      MUSIC_SETTINGS[0],
+    keepMusic: (setting: MusicSetting) => browser.set(MUSIC, setting),
     /** The code of the last room that a window of this browser has opened. */
     keepHosted: (code: string) => browser.set(HOSTED, code),
     isHostedHere: (code: string) => browser.get(HOSTED) === code,

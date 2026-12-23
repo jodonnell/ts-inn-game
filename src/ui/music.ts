@@ -13,14 +13,14 @@ import {
 /** The two files that all notes are in. */
 type Notes = Readonly<Record<"low" | "high", AudioBuffer>>
 
-/** Beside the sounds of the inn, which must all be heard through it */
-const LOUDNESS = 0.5
+/** So that the strings at the start are about as loud as the rain indoors, */
+const LOUDNESS = 0.9
 /** and quieter still for who talks to somebody. */
 const WHILE_TALKING = 0.5
 
 /** How often notes are put in line, and how far ahead of when they are due. */
 const EVERY_MS = 25
-const AHEAD = 0.15
+const AHEAD = 0.3
 /** In steps: the speed can change as often as this. */
 const AT_ONCE = 0.25
 /** It starts this long after it is told to, for its first note to be in time. */

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react"
 import type { Controls } from "@/src/session/controls"
+import { MUSIC_SETTINGS, type MusicSetting } from "@/src/session/memory"
 import { HowToPlay } from "./HowToPlay"
 import { ONE_PRESS, useMenuKeys, useScreenFocus } from "./menuKeys"
-import type { Words } from "./words"
+import type { MenuId, Words } from "./words"
 
 /** What the menu over a game can do. */
 export type GameMenuOptions = Readonly<{
@@ -14,7 +15,37 @@ export type GameMenuOptions = Readonly<{
   onLeave: (() => void) | null
   /** Called as it opens and closes. It stays the same for as long as the game. */
   onOpen: (isOpen: boolean) => void
+  /** How loud the music is, and what is told of another choice. */
+  music?: Readonly<{
+    setting: () => MusicSetting
+    set: (setting: MusicSetting) => void
+  }>
 }>
+
+const MUSIC_WORDS = {
+  ...{ on: "musicOn", quiet: "musicQuiet", off: "musicOff" },
+} as const satisfies Record<MusicSetting, MenuId>
+
+/** Says how loud the music is, and goes on to the next choice when pressed. */
+const MusicButton = ({
+  words,
+  music: { setting, set },
+}: Readonly<{
+  words: Words
+  music: NonNullable<GameMenuOptions["music"]>
+}>) => {
+  const [now, setNow] = useState(setting)
+  const change = () => {
+    const next = (MUSIC_SETTINGS.indexOf(now) + 1) % MUSIC_SETTINGS.length
+    setNow(MUSIC_SETTINGS[next])
+    set(MUSIC_SETTINGS[next])
+  }
+  return (
+    <button type="button" onClick={change}>
+      {words.menu(MUSIC_WORDS[now])}
+    </button>
+  )
+}
 
 /**
  * Whether the menu is open, and what opens it: Escape too, where nothing else is
@@ -63,7 +94,7 @@ type GameMenuProps = Readonly<{
 export const GameMenu = ({
   words,
   controls,
-  menu: { role, isSaved, onLeave },
+  menu: { role, isSaved, onLeave, music },
   isLost,
   onClose,
 }: GameMenuProps) => {
@@ -111,6 +142,7 @@ export const GameMenu = ({
             <button type="button" data-focus onClick={onClose}>
               {words.menu("keepPlaying")}
             </button>
+            {music && <MusicButton words={words} music={music} />}
             {onLeave && (
               <button
                 type="button"

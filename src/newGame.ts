@@ -1,14 +1,16 @@
+import { Howler } from "howler"
 import type { Broker } from "./net/broker"
 import { createPeerTransport } from "./net/peers"
 import { createWindowTransport } from "./net/windows"
 import { createGameView } from "./render/gameView"
 import type { DoorCards } from "./render/innScene"
+import { createConductor } from "./session/conductor"
 import { createControls, type Controls } from "./session/controls"
 import { createGate, type Gate } from "./session/gate"
 import { createGamepad } from "./session/gamepad"
 import { createKeyboard } from "./session/keyboard"
 import type { Game } from "./session/localGame"
-import { createMemory } from "./session/memory"
+import { createMemory, type Memory, type MusicSetting } from "./session/memory"
 import { createMenu } from "./session/menu"
 import type { FriendNews } from "./session/room"
 import { PLAYERS, startSeat, type Seat } from "./session/seat"
@@ -19,6 +21,7 @@ import type { GameState } from "./sim/state"
 import { mountUi } from "./ui"
 import type { Notice } from "./ui/App"
 import type { GameMenuOptions } from "./ui/GameMenu"
+import { createMusic, preloadMusic } from "./ui/music"
 import { createPictures } from "./ui/pictures"
 import { createSounds } from "./ui/sounds"
 import { createWords, localeOf } from "./ui/words"
@@ -54,6 +57,11 @@ const seatOf = (text: string | null): Seat | null =>
 /** Window 1 runs the rules for both. */
 const roleOf = (seat: Seat) => (seat === 1 ? "host" : "guest")
 
+/** As shares of its usual loudness */
+const MUSIC_VOLUMES = {
+  ...{ on: 1, quiet: 0.4, off: 0 },
+} as const satisfies Record<MusicSetting, number>
+
 const newSeed = () => Math.floor(Math.random() * 2 ** 32)
 
 /** Draws a game, lets it be heard, and starts it, unless it can't be drawn. */
@@ -64,6 +72,7 @@ const showGame = (
   gate: Gate,
   container: HTMLElement,
   doorCards: DoorCards,
+  memory: Memory,
 ) => {
   const pictures = createPictures()
   const zoom = createZoom()
@@ -96,8 +105,20 @@ const showGame = (
   if (sounds) {
     game.watch(createEars({ world: innWorld, playerId, ...sounds }))
   }
+  // After the sounds, as Howler only then has the context it stays with. It has
+  // none in a browser without Web Audio.
+  const context = sounds && (Howler.ctx as AudioContext | null)
+  const music = context && createMusic({ context })
+  if (music) {
+    music.setVolume(MUSIC_VOLUMES[memory.music()])
+    const { follow } = music
+    game.watch(createConductor({ world: innWorld, playerId, follow }))
+  }
   /** For a game that stands still. Its next state has the rain and the phone back. */
-  const quiet = () => sounds?.quiet()
+  const quiet = () => {
+    sounds?.quiet()
+    music?.pause()
+  }
   // Last. Anything that must see the game's first state, like the bell, has to
   // call `game.watch` above, and not in a React effect: that may run later.
   if (view) game.start()
@@ -111,11 +132,21 @@ const showGame = (
     },
     /** For the menu over it. */
     onOpen,
+    music: music
+      ? {
+          setting: memory.music,
+          set(setting: MusicSetting) {
+            memory.keepMusic(setting)
+            music.setVolume(MUSIC_VOLUMES[setting])
+          },
+        }
+      : undefined,
     quiet,
     end() {
       hasEnded = true
       game.stop()
       sounds?.dispose()
+      music?.dispose()
       view?.dispose()
       zoom.dispose()
       delete window.__newGameTestApi
@@ -148,6 +179,9 @@ export const startGame = (reload = () => window.location.reload()) => {
   if (poses !== null) return showPoses(Number(poses) || 1)
   const controls = createControls([createKeyboard(), createGamepad()])
   const gate = createGate(controls)
+  const memory = createMemory()
+  // For it to be there as play begins. Without it, a game does without.
+  preloadMusic().catch(() => {})
   const stage = document.createElement("div")
   const root = document.createElement("div")
   document.body.append(stage, root)
@@ -164,20 +198,21 @@ export const startGame = (reload = () => window.location.reload()) => {
     friend?: string | null
     news?: FriendNews | null
     onLeave?: (() => void) | null
-    menu: Omit<GameMenuOptions, "onOpen">
+    menu: Omit<GameMenuOptions, "onOpen" | "music">
   }>
   /** Shows this game, if there is one, instead of the one before. */
   const show = ({ seat, game, notice, friend, news, onLeave, menu }: Shown) => {
     if (game !== (shown?.game ?? null)) {
       shown?.end()
       shown =
-        game && showGame(game, PLAYERS[seat], controls, gate, stage, doorCards)
+        game &&
+        showGame(game, PLAYERS[seat], controls, gate, stage, doorCards, memory)
     }
     if (notice?.kind === "lost") shown?.quiet()
     const playing = shown?.playing
       ? {
           ...{ ...shown.playing, friend, news },
-          menu: { ...menu, onOpen: shown.onOpen },
+          menu: { ...menu, onOpen: shown.onOpen, music: shown.music },
         }
       : null
     const cannotDraw = shown && !playing
@@ -190,7 +225,7 @@ export const startGame = (reload = () => window.location.reload()) => {
   /** Whether there is a game without a seat, and it is saved. */
   let isSaved = false
   const menu = createMenu({
-    ...{ controls: gate.game, seed: newSeed, memory: createMemory(), reload },
+    ...{ controls: gate.game, seed: newSeed, memory, reload },
     openTransport: (code) =>
       createPeerTransport({ code, broker: testBroker() }),
     onChange(view) {

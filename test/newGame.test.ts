@@ -37,6 +37,27 @@ vi.mock("peerjs", () => ({
   },
 }))
 
+/** What the music is told. */
+const music = vi.hoisted(() => ({
+  preloaded: 0,
+  followed: [] as (number | null)[],
+  isPaused: false,
+  volume: 1,
+  ended: 0,
+}))
+vi.mock("@/src/ui/music", () => ({
+  preloadMusic: async () => void (music.preloaded += 1),
+  createMusic: () => ({
+    follow(frenzy: number | null) {
+      music.isPaused = false
+      music.followed.push(frenzy)
+    },
+    pause: () => void (music.isPaused = true),
+    setVolume: (share: number) => void (music.volume = share),
+    dispose: () => void (music.ended += 1),
+  }),
+}))
+
 vi.mock("three", async (original) => ({
   ...(await original<typeof import("three")>()),
   WebGLRenderer: (await import("./render/fakeRenderer")).FakeRenderer,
@@ -96,6 +117,7 @@ describe("startGame", () => {
     FakeRenderer.canStart = true
     resetHowler()
     localStorage.clear()
+    Object.assign(music, { preloaded: 0, followed: [], volume: 1, ended: 0 })
   })
   afterEach(async () => {
     await stop()
@@ -241,6 +263,26 @@ describe("startGame", () => {
     expect(screen.queryByRole("button", { name: "Skip" })).toBeNull()
   })
 
+  describe("the music", () => {
+    it("is loaded on the first screen already", async () => {
+      await open()
+      expect(playButton()).not.toBeNull()
+      expect(music.preloaded).toBe(1)
+      expect(music.followed).toEqual([])
+    })
+
+    it("begins with play, after the opening scene, and ends with the game", async () => {
+      window.history.replaceState(null, "", "/?e2e")
+      await start()
+      await vi.waitFor(() => expect(music.followed).toContain(null))
+      expect(music.followed.every((frenzy) => frenzy === null)).toBe(true)
+      await skipScene()
+      await vi.waitFor(() => expect(music.followed.at(-1)).toBe(0))
+      await stop()
+      expect(music.ended).toBe(1)
+    })
+  })
+
   describe("the menu over the game", () => {
     beforeEach(() => {
       window.history.replaceState(null, "", "/?new&e2e=1")
@@ -283,6 +325,32 @@ describe("startGame", () => {
       await vi.waitFor(() => expect(isRaining()).toBe(false), { timeout: 3000 })
       await escape()
       await vi.waitFor(() => expect(isRaining()).toBe(true))
+    })
+
+    it("stops the music of a game alone, and is where it is turned down or off, for good", async () => {
+      await start()
+      await skipScene()
+      await escape()
+      expect(music.isPaused).toBe(true)
+      const press = (name: string) =>
+        act(async () => screen.getByRole("button", { name }).click())
+      expect(music.volume).toBe(1)
+      await press("Music: on")
+      expect(music.volume).toBeGreaterThan(0)
+      expect(music.volume).toBeLessThan(1)
+      await press("Music: quiet")
+      expect(music.volume).toBe(0)
+      await stop()
+      music.volume = 1
+      await open()
+      await act(async () =>
+        screen.getByRole("button", { name: /^Continue/ }).click(),
+      )
+      expect(music.volume).toBe(0)
+      await skipScene()
+      await escape()
+      await press("Music: off")
+      expect(music.volume).toBe(1)
     })
 
     it("leaves one loop of rain, after another game is started too", async () => {
