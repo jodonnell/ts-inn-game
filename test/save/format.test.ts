@@ -561,7 +561,7 @@ it.each([
   59,
   // The last before guests left books and shoes about
   60,
-  // The last before the washer and the dryer stood in the supply closet
+  // The last before the standard rooms were small, or the closet had a washer
   61,
   // The last before linen was washed and dried
   62,

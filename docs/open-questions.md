@@ -915,6 +915,18 @@ The plan is `list5.md`.
   Rugs go along with the furniture. Default: so.
 - (1) SAVE_VERSION 61 and VERSION 78, above main's 60 and 77. Default: so.
 
+## Small guest rooms
+
+- The four standard rooms are small: eight tiles wide inside rather than eleven, and as deep as before. The master bedroom
+  is as large as it was, which is what it costs more for. `src/sim/roomSizes.ts` says so for each. Default: so.
+- The right wall is the one that is further in, as the doors, the bathroom and the desk are at the left. The end of the
+  plot behind it is empty, so nothing else moves when a room gets larger. Default: so.
+- A small room keeps one plant and one trunk or none, and has no vase and less luggage. The bin is in the corner far
+  from the door. Fewer places are shared by what lies about, closer together, and none overlap. Default: so.
+- Buying a larger room isn't built: that needs the sizes in the state and in saves, and the world and its scene built
+  again from them. Default: later.
+- SAVE_VERSION 62 and VERSION 79, no upgrade. Default: so.
+
 ## Laundry
 
 Asked for on 2026-12-23: the sheets and towels of a bed go to a washer in the supply closet, which takes a couple of
@@ -936,7 +948,7 @@ hours, then to a dryer, and back on the shelves, which start with about two spar
 - (2) The towels that guests ask for by phone are from the same shelf. They stay in the room, and are among its used ones
   later. Nobody asks for one while there is none to bring. Default: so.
 - (2) Clean ones can go from the dryer straight to a room, without the shelves. Default: so.
-- (2) SAVE_VERSION 63 and VERSION 80, so saves from before are refused. Default: so.
+- (2) SAVE_VERSION 63 and VERSION 80, above main's 62 and 79, so saves from before are refused. Default: so.
 - (3) The shelves show every sheet and towel that is on them, one by one. The pillows and blankets over the sheets are only
   there to be seen. Default: so.
 - (3) What is in a machine is seen through its door, and goes round while it runs, but not with reduced motion. An amber

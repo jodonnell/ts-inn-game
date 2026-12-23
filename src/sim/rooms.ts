@@ -2,11 +2,14 @@ import {
   box,
   buildWorld,
   type Door,
+  type FixturePlan,
   type InnPlan,
   type Litter,
   type Point,
+  type Rect,
   type RoomPlan,
 } from "./world"
+import { sizeOfRoom, type RoomSize } from "./roomSizes"
 
 /*
  * The rooms of the inn, written by hand in tiles: x goes right and y goes down
@@ -215,11 +218,15 @@ const hallway: RoomPlan = {
   fixtures: [],
 }
 
+/** A guest room without what tells it from others of its shape. */
+type GuestRoomShape = Omit<RoomPlan, "at" | "doors" | "fixtures" | "litter"> &
+  Readonly<{ bed: Rect; landings: Landings }>
+
 /**
  * The guest rooms are built alike: a bedroom with the door in the front wall,
  * to the hallway, and one in the left wall, to its own bathroom.
  */
-const guestRoomShape: Omit<RoomPlan, "at" | "doors" | "fixtures"> = {
+const largeRoom: Omit<GuestRoomShape, "landings"> = {
   width: 18,
   height: 16,
   walls: [
@@ -279,6 +286,70 @@ const guestRoomShape: Omit<RoomPlan, "at" | "doors" | "fixtures"> = {
   // By the right wall, past the foot of the bed: out of the way, and far from
   // the door and where the guest settles
   bin: { ...box(16, 11, 1, 1), startsWith: 0 },
+  bed: box(13, 7, 2, 2),
+}
+
+/**
+ * The same with its right wall three tiles further in, so that all but that end of
+ * it is where it was: the doors, the bathroom and the desk. The rest of its plot is
+ * empty until it is large. There is less of what only stands about.
+ */
+const smallRoom: Omit<GuestRoomShape, "landings"> = {
+  width: 15,
+  height: 16,
+  walls: [
+    box(6, 4, 8, 3), // back wall
+    box(14, 4, 1, 11), // right wall
+    box(6, 15, 8, 1), // front wall
+    box(5, 5, 1, 10), // left wall, the bathroom's right wall
+  ],
+  furniture: [
+    { ...box(6, 7, 1, 2), kind: "writing-desk" },
+    { ...box(7, 8, 1, 1), kind: "desk-chair" },
+    // Just wide enough to stay clear of the bed
+    { ...box(8, 7, 1.65, 1), kind: "wardrobe" },
+    { ...box(9.7, 7, 1, 1), kind: "nightstand" },
+    { ...box(12.9, 7, 1, 1), kind: "nightstand" },
+    { ...box(6, 14, 1, 1), kind: "plant" },
+  ],
+  floors: [{ ...box(6, 7, 8, 8), kind: "bedroom" }],
+  windows: [
+    { x: 6.8, y: 7, facing: "south", width: 1, sill: 0.85 },
+    { x: 11.7, y: 7, facing: "south", width: 1.7, sill: 1.12 }, // over the bed
+  ],
+  lamps: [
+    // Past the bathroom's door, as the wardrobe would hide one behind it
+    { x: 6, y: 12.7, facing: "east", kind: "wall" },
+    { x: 10.3, y: 7, facing: "south", kind: "bedside" },
+    { x: 13.15, y: 7, facing: "south", kind: "bedside" },
+  ],
+  scenery: {
+    rugs: [{ ...box(9.5, 9.7, 2.9, 2.1), kind: "rug" }],
+    // Under the window, behind the chair
+    standing: [{ ...box(7.1, 7.1, 0.8, 0.8), kind: "trunk" }],
+    hanging: [
+      { x: 6.8, y: 7, facing: "south", width: 1.45, kind: "curtains" },
+      { x: 11.7, y: 7, facing: "south", width: 2.3, kind: "curtains" },
+      { x: 6, y: 13.3, facing: "east", width: 0.5, kind: "seascape" },
+      { x: 6, y: 13.9, facing: "east", width: 0.45, kind: "portrait" },
+    ],
+    onTop: [
+      { x: 6.35, y: 7.6, kind: "lamp" },
+      { x: 10.05, y: 7.35, kind: "flowers" },
+      { x: 10.42, y: 7.3, kind: "books" },
+      { x: 13.4, y: 7.4, kind: "books" },
+    ],
+  },
+  markers: {
+    entrance: { x: 9, y: 13 },
+    // Nearer to the wall, for things to land clear of them
+    "guest-spot": { x: 8.5, y: 10 },
+    "at-desk": { x: 8.8, y: 8.8 },
+    "bathroom-door": { x: 8, y: 11 },
+  },
+  // In the corner far from the door
+  bin: { ...box(13, 14, 1, 1), startsWith: 0 },
+  bed: box(10.7, 7, 2, 2),
 }
 
 /**
@@ -289,7 +360,7 @@ const guestRoomShape: Omit<RoomPlan, "at" | "doors" | "fixtures"> = {
  * no window, as the hallway is behind and the front wall is never seen, and
  * pictures hang where the windows would be.
  */
-const southGuestRoomShape: Omit<RoomPlan, "at" | "doors" | "fixtures"> = {
+const largeRoomInFront: Omit<GuestRoomShape, "landings"> = {
   width: 18,
   height: 10,
   walls: [
@@ -345,6 +416,59 @@ const southGuestRoomShape: Omit<RoomPlan, "at" | "doors" | "fixtures"> = {
   },
   // As in the other rooms: by the right wall, far from the door and the guest
   bin: { ...box(16, 5, 1, 1), startsWith: 0 },
+  bed: box(13, 1, 2, 2),
+}
+
+/** The same with its right wall further in, as in the small rooms behind. */
+const smallRoomInFront: Omit<GuestRoomShape, "landings"> = {
+  width: 15,
+  height: 10,
+  walls: [
+    box(6, 0, 8, 1), // back wall, the hallway's front wall
+    box(14, 0, 1, 10), // right wall
+    box(6, 9, 8, 1), // front wall
+    box(5, 0, 1, 10), // left wall, the bathroom's right wall
+  ],
+  furniture: [
+    { ...box(6, 7, 1, 2), kind: "writing-desk" },
+    { ...box(7, 8, 1, 1), kind: "desk-chair" },
+    // Along the left wall, behind the bathroom's door
+    { ...box(6, 1.9, 1, 2), kind: "wardrobe" },
+    { ...box(9.7, 1, 1, 1), kind: "nightstand" },
+    { ...box(12.9, 1, 1, 1), kind: "nightstand" },
+  ],
+  floors: [{ ...box(6, 1, 8, 8), kind: "bedroom" }],
+  windows: [],
+  lamps: [
+    { x: 6.55, y: 1, facing: "south", kind: "wall" },
+    { x: 10.3, y: 1, facing: "south", kind: "bedside" },
+    { x: 13.15, y: 1, facing: "south", kind: "bedside" },
+  ],
+  scenery: {
+    rugs: [{ ...box(9.5, 3.7, 2.9, 2.1), kind: "rug" }],
+    // In the corner between the door and the wardrobe
+    standing: [{ ...box(6.1, 1.05, 0.8, 0.8), kind: "plant" }],
+    hanging: [
+      { x: 9.45, y: 1, facing: "south", width: 0.5, kind: "seascape" },
+      { x: 11.7, y: 1, facing: "south", width: 1.3, kind: "landscape" },
+      { x: 13.65, y: 1, facing: "south", width: 0.45, kind: "portrait" },
+    ],
+    onTop: [
+      { x: 6.35, y: 7.6, kind: "lamp" },
+      { x: 10.05, y: 1.35, kind: "flowers" },
+      { x: 10.42, y: 1.3, kind: "books" },
+      { x: 13.4, y: 1.4, kind: "books" },
+    ],
+  },
+  markers: {
+    entrance: { x: 8, y: 3 },
+    "guest-spot": { x: 9, y: 5 },
+    "at-desk": { x: 8.8, y: 8.2 },
+    "bathroom-door": { x: 8, y: 6 },
+  },
+  // In the corner far from the door and the guest
+  bin: { ...box(13, 8, 1, 1), startsWith: 0 },
+  bed: box(10.7, 1, 2, 2),
 }
 
 /**
@@ -436,7 +560,7 @@ type Landings = Readonly<
   Record<(typeof LARGE)[number] | "small", readonly Point[]>
 >
 
-const landings: Landings = {
+const largeLandings: Landings = {
   towels: [
     { x: 8.2, y: 7.2 },
     { x: 14, y: 10.6 },
@@ -463,7 +587,7 @@ const landings: Landings = {
     { x: 12.05, y: 13.3 },
   ],
 }
-const southLandings: Landings = {
+const largeLandingsInFront: Landings = {
   towels: [
     { x: 12.1, y: 7.4 },
     { x: 14, y: 4.6 },
@@ -488,6 +612,60 @@ const southLandings: Landings = {
     { x: 12.1, y: 5.95 },
     { x: 13, y: 7.3 },
     { x: 11.1, y: 6.6 },
+  ],
+}
+
+/** Closer together, as all of them have to fit in a small room too. */
+const smallLandings: Landings = {
+  towels: [
+    { x: 12.4, y: 9.65 },
+    { x: 12.4, y: 11.15 },
+  ],
+  pillow: [
+    { x: 12.65, y: 9.1 },
+    { x: 11.65, y: 10.9 },
+  ],
+  bottle: [
+    { x: 10.8, y: 10.9 },
+    { x: 11.45, y: 12.2 },
+  ],
+  tray: [
+    { x: 11, y: 10.05 },
+    { x: 12.05, y: 12.65 },
+  ],
+  small: [
+    { x: 11.3, y: 9.25 },
+    { x: 12.4, y: 10.4 },
+    { x: 10.45, y: 11.35 },
+    { x: 11.4, y: 11.45 },
+    { x: 12.45, y: 11.9 },
+  ],
+}
+const smallLandingsInFront: Landings = {
+  towels: [
+    { x: 11.5, y: 3.25 },
+    { x: 9.25, y: 7.65 },
+  ],
+  pillow: [
+    { x: 11.5, y: 5.05 },
+    { x: 9.55, y: 7 },
+  ],
+  bottle: [
+    { x: 11.55, y: 4.05 },
+    { x: 11.55, y: 4.55 },
+  ],
+  tray: [
+    { x: 12, y: 6.65 },
+    { x: 11.25, y: 7.55 },
+  ],
+  small: [
+    { x: 12.45, y: 3.3 },
+    { x: 12.45, y: 4.1 },
+    { x: 12.45, y: 5.05 },
+    { x: 12.4, y: 5.85 },
+    { x: 11.3, y: 5.85 },
+    { x: 10.65, y: 6.75 },
+    { x: 10.25, y: 7.65 },
   ],
 }
 
@@ -524,91 +702,88 @@ const thingsOf = (
     }
   })
 
-const bed = {
-  ...box(13, 7, 2, 2),
-  type: "bed",
-  seconds: 4,
-  startsDone: true,
-} as const
-
-const room3: RoomPlan = {
-  ...guestRoomShape,
-  at: { x: 17, y: 0 },
-  doors: [
-    {
-      ...box(8, 14, 2, 1),
-      ...{ facing: "north", to: { room: "hallway", marker: "room-3-door" } },
-    },
-    toBathroom("room-3"),
-  ],
-  fixtures: [{ ...bed, id: "bed-3" }],
-  litter: thingsOf((kind) => `room-3-${kind}`, landings),
+/** Behind the hallway, and in front of it */
+const BEHIND: Readonly<Record<RoomSize, GuestRoomShape>> = {
+  small: { ...smallRoom, landings: smallLandings },
+  large: { ...largeRoom, landings: largeLandings },
+}
+const IN_FRONT: Readonly<Record<RoomSize, GuestRoomShape>> = {
+  small: { ...smallRoomInFront, landings: smallLandingsInFront },
+  large: { ...largeRoomInFront, landings: largeLandingsInFront },
 }
 
-const room1: RoomPlan = {
-  ...guestRoomShape,
-  at: { x: 34, y: 0 },
+const bedOf = (id: string, area: Rect, startsDone = true): FixturePlan => ({
+  ...{ ...area, type: "bed", seconds: 4, startsDone, id },
+})
+
+/** With its door in the front wall, to the hallway */
+const roomBehind = (
+  room: string,
+  at: Point,
+  { bed, landings, ...shape }: GuestRoomShape,
+): RoomPlan => ({
+  ...{ ...shape, at },
   doors: [
     {
       ...box(8, 14, 2, 1),
-      ...{ facing: "north", to: { room: "hallway", marker: "room-1-door" } },
+      ...{ facing: "north", to: { room: "hallway", marker: `${room}-door` } },
     },
-    toBathroom("room-1"),
+    toBathroom(room),
   ],
-  fixtures: [{ ...bed, id: "bed-1" }],
-  litter: thingsOf((kind) => `room-1-${kind}`, landings),
+  fixtures: [bedOf(room.replace("room", "bed"), bed)],
+  litter: thingsOf((kind) => `${room}-${kind}`, landings),
+})
+
+/** With its door in the back wall */
+const roomInFront = (
+  room: string,
+  at: Point,
+  { bed, landings, ...shape }: GuestRoomShape,
+): RoomPlan => ({
+  ...{ ...shape, at },
+  doors: [
+    { ...box(7, 1, 2, 1), to: { room: "hallway", marker: `${room}-door` } },
+    toBathroom(room, 5),
+  ],
+  fixtures: [bedOf(room.replace("room", "bed"), bed)],
+  litter: thingsOf((kind) => `${room}-${kind}`, landings),
+})
+
+/** Where the towels and the pillow lie at first in the room nobody got to clean. */
+const LEFT_LYING: Readonly<
+  Record<RoomSize, Partial<Record<Litter["kind"], Point>>>
+> = {
+  small: {
+    towels: smallLandings.towels[0],
+    pillow: smallLandings.pillow[0],
+  },
+  large: { towels: { x: 8.2, y: 7.2 }, pillow: { x: 12.1, y: 8.9 } },
 }
 
 /**
  * West of Room 3, at the far end of the hallway, and built as it is. It is the
  * only free room as a game starts, and nobody got to clean it.
  */
-const room5: RoomPlan = {
-  ...guestRoomShape,
-  at: { x: 0, y: 0 },
-  doors: [
-    {
-      ...box(8, 14, 2, 1),
-      ...{ facing: "north", to: { room: "hallway", marker: "room-5-door" } },
-    },
-    toBathroom("room-5"),
-  ],
-  fixtures: [{ ...bed, id: "bed-5", startsDone: false }],
-  // With room for two things, as many as are strewn. With 2, the story tests' times can't
-  // be met: docs/open-questions.md, "Trash plan"
-  bin: { ...guestRoomShape.bin!, startsWith: 1 },
-  litter: thingsOf((kind) => `${kind}-1`, landings, {
-    towels: { x: 8.2, y: 7.2 },
-    pillow: { x: 12.1, y: 8.9 },
-  }),
-  strewn: 2,
+const roomToClean = (at: Point, size: RoomSize): RoomPlan => {
+  const { bed, landings, bin } = BEHIND[size]
+  return {
+    ...roomBehind("room-5", at, BEHIND[size]),
+    fixtures: [bedOf("bed-5", bed, false)],
+    // With room for two things, as many as are strewn. With 2, the story tests' times can't
+    // be met: docs/open-questions.md, "Trash plan"
+    bin: { ...bin!, startsWith: 1 },
+    litter: thingsOf((kind) => `${kind}-1`, landings, LEFT_LYING[size]),
+    strewn: 2,
+  }
 }
 
-/**
- * In front of the hallway, west of the supply closet, with its bathroom
- * between it and Room 4.
- */
-const room2: RoomPlan = {
-  ...southGuestRoomShape,
-  at: { x: 22, y: 20 },
-  doors: [
-    { ...box(7, 1, 2, 1), to: { room: "hallway", marker: "room-2-door" } },
-    toBathroom("room-2", 5),
-  ],
-  fixtures: [{ ...bed, ...box(13, 1, 2, 2), id: "bed-2" }],
-  litter: thingsOf((kind) => `room-2-${kind}`, southLandings),
-}
-
-/** West of Room 2, across from Room 5. */
-const room4: RoomPlan = {
-  ...southGuestRoomShape,
-  at: { x: 5, y: 20 },
-  doors: [
-    { ...box(7, 1, 2, 1), to: { room: "hallway", marker: "room-4-door" } },
-    toBathroom("room-4", 5),
-  ],
-  fixtures: [{ ...bed, ...box(13, 1, 2, 2), id: "bed-4" }],
-  litter: thingsOf((kind) => `room-4-${kind}`, southLandings),
+/** Where the plot of each guest room is, whatever its size. */
+const PLOTS = {
+  ...{ "room-1": { x: 34, y: 0 }, "room-3": { x: 17, y: 0 } },
+  "room-5": { x: 0, y: 0 },
+  // In front of the hallway: Room 2 west of the supply closet, with its bathroom
+  // between it and Room 4, which is across from Room 5
+  ...{ "room-2": { x: 22, y: 20 }, "room-4": { x: 5, y: 20 } },
 }
 
 /**
@@ -785,20 +960,49 @@ const street: RoomPlan = {
   dumpster: box(9, 1, 2, 1),
 }
 
-export const innPlan: InnPlan = {
+/** Past the foot of the bed, off the ways between the bed, the desk and the door */
+const PUDDLES: Readonly<Record<RoomSize, Rect>> = {
+  small: box(11.4, 12.1, 1.8, 1.1),
+  large: box(12, 12.5, 1.8, 1.1),
+}
+
+/** The inn with each guest room as large as this says. All else stays where it is. */
+export const innPlanWith = (
+  sizeOf: (room: keyof typeof PLOTS) => RoomSize,
+): InnPlan => ({
   rooms: {
-    ...{ lobby, hallway, "room-3": room3, "room-1": room1, "room-5": room5 },
+    ...{ lobby, hallway },
+    "room-3": roomBehind("room-3", PLOTS["room-3"], BEHIND[sizeOf("room-3")]),
+    "room-1": roomBehind("room-1", PLOTS["room-1"], BEHIND[sizeOf("room-1")]),
+    "room-5": roomToClean(PLOTS["room-5"], sizeOf("room-5")),
     // No window, as Room 5 is on the other side of the wall
-    "room-3-bathroom": bathroomOf("room-3", room3.at, { hasWindow: false }),
-    // No window, as Room 3 is on the other side of the wall
-    "room-1-bathroom": bathroomOf("room-1", room1.at, { hasWindow: false }),
-    "room-5-bathroom": bathroomOf("room-5", room5.at, { hasWindow: true }),
-    ...{ "room-2": room2, "room-4": room4 },
-    // No window, as Room 4 is on the other side of the wall
-    "room-2-bathroom": bathroomInFront("room-2", room2.at, {
+    "room-3-bathroom": bathroomOf("room-3", PLOTS["room-3"], {
       hasWindow: false,
     }),
-    "room-4-bathroom": bathroomInFront("room-4", room4.at, { hasWindow: true }),
+    // No window, as Room 3 is on the other side of the wall
+    "room-1-bathroom": bathroomOf("room-1", PLOTS["room-1"], {
+      hasWindow: false,
+    }),
+    "room-5-bathroom": bathroomOf("room-5", PLOTS["room-5"], {
+      hasWindow: true,
+    }),
+    "room-2": roomInFront(
+      "room-2",
+      PLOTS["room-2"],
+      IN_FRONT[sizeOf("room-2")],
+    ),
+    "room-4": roomInFront(
+      "room-4",
+      PLOTS["room-4"],
+      IN_FRONT[sizeOf("room-4")],
+    ),
+    // No window, as Room 4 is on the other side of the wall
+    "room-2-bathroom": bathroomInFront("room-2", PLOTS["room-2"], {
+      hasWindow: false,
+    }),
+    "room-4-bathroom": bathroomInFront("room-4", PLOTS["room-4"], {
+      hasWindow: true,
+    }),
     "manager-room": managerRoom,
     "supply-closet": supplyCloset,
     street,
@@ -848,9 +1052,7 @@ export const innPlan: InnPlan = {
       keySlot: { ...box(6.2, 3.5, 0.5, 0.5), room: "lobby", label: "3" },
       bathroom: "room-3-bathroom",
       sleepers: [{ personality: "hurried", cameOn: -1, checksOut: 1 }],
-      // Past the foot of the bed and the rug: off the ways between the bed, the
-      // desk and the door
-      leak: { puddle: box(12, 12.5, 1.8, 1.1), before: "room-5" },
+      leak: { puddle: PUDDLES[sizeOf("room-3")], before: "room-5" },
     },
     "room-4": {
       hallwayEntrance: { room: "hallway", marker: "room-4-door" },
@@ -870,6 +1072,7 @@ export const innPlan: InnPlan = {
       bathroom: "room-5-bathroom",
     },
   },
-}
+})
 
+export const innPlan = innPlanWith(sizeOfRoom)
 export const innWorld = buildWorld(innPlan)

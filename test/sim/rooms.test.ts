@@ -27,6 +27,7 @@ import {
 } from "@/src/sim/world"
 import { inRoom } from "../places"
 import { quietInn } from "../quietInn"
+import { largeInn, SIZED_INNS } from "../sizedInns"
 import { askedAt, heardOut } from "./heard"
 
 const TILE = CONFIG.unitsPerTile
@@ -130,7 +131,7 @@ describe("the inn", () => {
 const sizeOf = ({ floors }: RoomMap) =>
   floors.reduce((sum, { width, height }) => sum + width * height, 0)
 
-describe("the inn's floor plan", () => {
+describe.each(SIZED_INNS)("the inn's floor plan with %s", (_, world) => {
   /** The gap in the wall that a door is in, a tile deep. */
   const doorwayOf = ({ x, y, width, height, facing = "south" }: Door) =>
     ({
@@ -141,9 +142,9 @@ describe("the inn's floor plan", () => {
     })[facing]
 
   it("has each door meet the one it leads to, through one wall", () => {
-    for (const [name, room] of Object.entries(innWorld.rooms)) {
+    for (const [name, room] of Object.entries(world.rooms)) {
       for (const door of room.doors) {
-        const back = innWorld.rooms[door.to.room].doors.find(
+        const back = world.rooms[door.to.room].doors.find(
           (each) => each.to.room === name,
         )!
         expect(doorwayOf(door), `${name} to ${door.to.room}`).toEqual(
@@ -154,13 +155,13 @@ describe("the inn's floor plan", () => {
   })
 
   it("has the guest rooms behind the hallway and in front of it, and the manager's behind the lobby", () => {
-    const { hallway, lobby } = innWorld.rooms
+    const { hallway, lobby } = world.rooms
     const southOf = (room: RoomMap) =>
       Math.max(...room.floors.map(({ y, height }) => y + height))
     const northOf = (room: RoomMap) =>
       Math.min(...room.floors.map(({ y }) => y))
-    const sides = Object.keys(innWorld.guestRooms).map((map) => {
-      const room = innWorld.rooms[map]
+    const sides = Object.keys(world.guestRooms).map((map) => {
+      const room = world.rooms[map]
       if (northOf(hallway) - southOf(room) === TILE) return "behind"
       if (northOf(room) - southOf(hallway) === TILE) return "in front"
       return `${map} is apart`
@@ -169,30 +170,30 @@ describe("the inn's floor plan", () => {
     expect(sides.toSorted()).toEqual([
       ...["behind", "behind", "behind", "in front", "in front"],
     ])
-    const manager = innWorld.rooms["manager-room"]
+    const manager = world.rooms["manager-room"]
     expect(northOf(lobby) - southOf(manager)).toBe(TILE)
   })
 
   it("has every floor in reach on foot from where players start, with the doors open", () => {
     const step = TILE / 8
     const doors = Object.fromEntries(
-      Object.values(innWorld.rooms).flatMap((room) =>
+      Object.values(world.rooms).flatMap((room) =>
         room.doors.map(({ id }) => [id, true]),
       ),
     )
     const seen = new Set<string>()
     const reached: Point[] = []
-    const next: Point[] = [innWorld.playerStarts[0]]
+    const next: Point[] = [world.playerStarts[0]]
     for (let at = next.pop(); at; at = next.pop()) {
       const key = `${at.x},${at.y}`
       if (seen.has(key)) continue
       seen.add(key)
-      if (isStuckIn(innWorld, doors, at, CONFIG)) continue
+      if (isStuckIn(world, doors, at, CONFIG)) continue
       reached.push(at)
       for (const by of [step, -step])
         next.push({ x: at.x + by, y: at.y }, { x: at.x, y: at.y + by })
     }
-    for (const [name, room] of Object.entries(innWorld.rooms))
+    for (const [name, room] of Object.entries(world.rooms))
       room.floors.forEach((floor, index) => {
         const isReached = reached.some((at) => isWithin(at, floor))
         expect(isReached, `floor ${index + 1} of ${name}`).toBe(true)
@@ -200,13 +201,13 @@ describe("the inn's floor plan", () => {
   })
 
   it("has no window that looks into another room, though one may look out on the street", () => {
-    for (const [name, room] of Object.entries(innWorld.rooms)) {
+    for (const [name, room] of Object.entries(world.rooms)) {
       for (const { x, y, facing } of room.windows) {
         // Just past a wall a tile thick
         const out = TILE * 1.5
         const outside =
           facing === "south" ? { x, y: y - out } : { x: x - out, y }
-        const into = Object.entries(innWorld.rooms).find(([, other]) =>
+        const into = Object.entries(world.rooms).find(([, other]) =>
           other.floors.some(
             (floor) => floor.kind !== "street" && isWithin(outside, floor),
           ),
@@ -778,7 +779,8 @@ describe("the supply closet", () => {
 
 describe("room 5", () => {
   const { hallway } = innWorld.rooms
-  const three = innWorld.rooms["room-5"]
+  // As wide as its plot
+  const three = largeInn.rooms["room-5"]
   const doorTo = (map: string) =>
     hallway.doors.find(({ to }) => to.room === map)!
 
@@ -843,8 +845,9 @@ describe("room 5", () => {
 describe("rooms 2 and 4", () => {
   const { hallway } = innWorld.rooms
   const closet = innWorld.rooms["supply-closet"]
-  const four = innWorld.rooms["room-2"]
-  const five = innWorld.rooms["room-4"]
+  // As wide as their plots
+  const four = largeInn.rooms["room-2"]
+  const five = largeInn.rooms["room-4"]
   const doorTo = (map: string) =>
     hallway.doors.find(({ to }) => to.room === map)!
   const westOf = ({ floors }: RoomMap) => Math.min(...floors.map(({ x }) => x))
@@ -1127,8 +1130,6 @@ describe("what a press does behind the desk", () => {
   })
 })
 
-const rooms = Object.entries(innWorld.rooms)
-
 /** What something covers along its wall, from where to where. */
 const spanOf = ({ x, y, facing }: OnWall, width: number) => {
   const middle = facing === "south" ? x : y
@@ -1140,8 +1141,8 @@ const isSameWall = (one: OnWall, other: OnWall) =>
   one.facing === other.facing &&
   (one.facing === "south" ? one.y === other.y : one.x === other.x)
 
-describe("the inn's windows and lamps", () => {
-  const onWalls = ({ windows, lamps }: (typeof innWorld.rooms)[string]) => [
+describe.each(SIZED_INNS)("the inn's windows and lamps with %s", (_, world) => {
+  const onWalls = ({ windows, lamps }: (typeof world.rooms)[string]) => [
     ...windows.map((each) => ({ each, span: spanOf(each, each.width) })),
     ...lamps.map((each) => ({ each, span: spanOf(each, 0.3 * TILE) })),
   ]
@@ -1169,7 +1170,7 @@ describe("the inn's windows and lamps", () => {
     // Outside, with no window of its own
     street: [],
   }
-  it.each(Object.entries(innWorld.rooms))("are there in %s", (name, room) => {
+  it.each(Object.entries(world.rooms))("are there in %s", (name, room) => {
     expect(room.windows.map(({ facing }) => facing)).toEqual(
       OUTSIDE[name as keyof typeof OUTSIDE],
     )
@@ -1180,7 +1181,7 @@ describe("the inn's windows and lamps", () => {
     expect(room.lamps.length).toBeGreaterThanOrEqual(lamps)
   })
 
-  it.each(Object.entries(innWorld.rooms))(
+  it.each(Object.entries(world.rooms))(
     "hang on a wall, beside a floor, in %s",
     (_, room) => {
       for (const { each, span } of onWalls(room)) {
@@ -1209,11 +1210,11 @@ describe("the inn's windows and lamps", () => {
     },
   )
 
-  it.each(Object.entries(innWorld.rooms))(
+  it.each(Object.entries(world.rooms))(
     "keep clear of doors, keys and each other in %s",
     (map, room) => {
       const all = onWalls(room)
-      const keys = Object.values(innWorld.guestRooms)
+      const keys = Object.values(world.guestRooms)
         .map(({ keySlot }) => keySlot)
         .filter((slot) => slot.room === map)
       for (const { each, span } of all) {
@@ -1241,7 +1242,7 @@ describe("the inn's windows and lamps", () => {
   )
 
   it("stand by both sides of every bed", () => {
-    for (const { lamps, fixtures } of Object.values(innWorld.rooms)) {
+    for (const { lamps, fixtures } of Object.values(world.rooms)) {
       for (const bed of fixtures.filter(({ type }) => type === "bed")) {
         const beside = lamps.filter(({ kind }) => kind === "bedside")
         expect(beside.map(({ y }) => y)).toEqual([bed.y, bed.y])
@@ -1255,7 +1256,8 @@ describe("the inn's windows and lamps", () => {
   })
 })
 
-describe("the inn's scenery", () => {
+describe.each(SIZED_INNS)("the inn's scenery with %s", (_, world) => {
+  const rooms = Object.entries(world.rooms)
   const isIn = (inner: Rect, outer: Rect) =>
     inner.x >= outer.x &&
     inner.y >= outer.y &&
@@ -1317,13 +1319,13 @@ describe("the inn's scenery", () => {
     }
   })
 
-  it.each(Object.keys(innWorld.guestRooms))(
+  it.each(Object.keys(world.guestRooms))(
     "has all that can lie on the floor of %s lie in the open, away from its doors",
     (map) => {
-      const room = innWorld.rooms[map]
+      const room = world.rooms[map]
       const { litter, furniture, fixtures, doors, scenery } = room
       const bodies = bodiesIn(room)
-      const { x, y } = innWorld.guestRooms[map].guestDestination
+      const { x, y } = world.guestRooms[map].guestDestination
       const size = CONFIG.guestSize
       // What they can be reached by
       const guest = {
@@ -1369,18 +1371,18 @@ describe("the inn's scenery", () => {
     },
   )
 
-  it.each(Object.keys(innWorld.guestRooms))(
+  it.each(Object.keys(world.guestRooms))(
     "has nothing land where the guest of %s walks",
     (map) => {
-      const room = innWorld.rooms[map]
+      const room = world.rooms[map]
       const { interiorEntrance, guestDestination, atDesk } =
-        innWorld.guestRooms[map]
-      const { doors } = createGame(innWorld, { seed: 1, players: [] })
+        world.guestRooms[map]
+      const { doors } = createGame(world, { seed: 1, players: [] })
       const from = [interiorEntrance, guestDestination, atDesk!]
       const spots = [
         ...from,
         ...from.map(
-          (each) => wayToBed(innWorld, doors, map, each, CONFIG)!.beside,
+          (each) => wayToBed(world, doors, map, each, CONFIG)!.beside,
         ),
       ]
       // As wide as their feet are apart
@@ -1404,10 +1406,10 @@ describe("the inn's scenery", () => {
     },
   )
 
-  it.each(Object.keys(innWorld.guestRooms))(
+  it.each(Object.keys(world.guestRooms))(
     "has a bin in the bedroom of %s, in the open and away from its door",
     (map) => {
-      const room = innWorld.rooms[map]
+      const room = world.rooms[map]
       const { bin, doors, litter, scenery } = room
       expect(bin).toBeDefined()
       const bedroom = room.floors.filter(({ kind }) => kind === "bedroom")
@@ -1416,7 +1418,7 @@ describe("the inn's scenery", () => {
       for (const other of [...lying, ...scenery.standing, ...doors]) {
         expect(overlap(bin!, other), JSON.stringify(other)).toBe(false)
       }
-      const { x, y } = innWorld.guestRooms[map].guestDestination
+      const { x, y } = world.guestRooms[map].guestDestination
       const size = CONFIG.guestSize
       const guest = { x: x - size / 2, y: y - size, width: size, height: size }
       const spots = bodiesIn(room)
@@ -1433,10 +1435,9 @@ describe("the inn's scenery", () => {
     },
   )
 
-  describe.each(Object.keys(innWorld.guestRooms))("the desk of %s", (map) => {
-    const room = innWorld.rooms[map]
-    const { interiorEntrance, guestDestination, atDesk } =
-      innWorld.guestRooms[map]
+  describe.each(Object.keys(world.guestRooms))("the desk of %s", (map) => {
+    const room = world.rooms[map]
+    const { interiorEntrance, guestDestination, atDesk } = world.guestRooms[map]
     const desks = room.furniture.filter(({ kind }) => kind === "writing-desk")
     const chairs = room.furniture.filter(({ kind }) => kind === "desk-chair")
     const isAt = (one: Point, other: Point) =>
@@ -1485,9 +1486,9 @@ describe("the inn's scenery", () => {
     })
 
     it("is, like all else, off the straight ways of guests between the door, their spot, the bathroom, the bed and it", () => {
-      const doors = { ...createGame(innWorld, { seed: 1, players: [] }).doors }
+      const doors = { ...createGame(world, { seed: 1, players: [] }).doors }
       const beside = [interiorEntrance, atDesk!].map(
-        (from) => wayToBed(innWorld, doors, map, from, CONFIG)!.beside,
+        (from) => wayToBed(world, doors, map, from, CONFIG)!.beside,
       )
       const toBathroom = room.markers["bathroom-door"]
       const spots = [
@@ -1567,7 +1568,7 @@ describe("the inn's scenery", () => {
         ...({ x: x + width / 2, y, facing: "south" } as const),
         width: 1.3 * TILE + 2 * frame,
       }))
-      const keys = Object.values(innWorld.guestRooms)
+      const keys = Object.values(world.guestRooms)
         .map(({ keySlot }) => keySlot)
         .filter((slot) => slot.room === map)
       const ofKeys = keys.map(({ x, width }) => ({
@@ -1679,6 +1680,7 @@ describe("a new game's guest rooms", () => {
   })
 })
 
+// Where all is in the rooms at their full size
 describe("the inn's layout", () => {
   /** The whole tiles that something stands on, also where it covers only part of one. */
   const onTiles = ({ x, y, width, height }: Rect): Rect => {
@@ -1729,8 +1731,8 @@ describe("the inn's layout", () => {
   it.each(NORTH_ROOMS)(
     "is that of a guest room in %s, behind the hallway",
     (map) => {
-      const room = innWorld.rooms[map]
-      const bathroom = innWorld.rooms[`${map}-bathroom`]
+      const room = largeInn.rooms[map]
+      const bathroom = largeInn.rooms[`${map}-bathroom`]
       const { width, height, doors, fixtures } = room
       expect([width, height]).toEqual([18 * 3200, 16 * 3200])
       const [walls, furniture] = [
@@ -1805,8 +1807,8 @@ describe("the inn's layout", () => {
   it.each(SOUTH_ROOMS)(
     "is that of a guest room in %s, in front of the hallway",
     (map) => {
-      const room = innWorld.rooms[map]
-      const bathroom = innWorld.rooms[`${map}-bathroom`]
+      const room = largeInn.rooms[map]
+      const bathroom = largeInn.rooms[`${map}-bathroom`]
       const { width, doors, fixtures } = room
       expect(width).toEqual(18 * TILE)
       const [walls, furniture] = [
@@ -1884,7 +1886,7 @@ describe("the inn's layout", () => {
       guestDestination: inRoom(map, { x: 28800, y: 35200 }),
       keySlot: { label, width: 1600, height: 1600 },
     })
-    expect(innWorld.guestRooms).toMatchObject({
+    expect(largeInn.guestRooms).toMatchObject({
       "room-3": roomOf("room-3", "3", 83200),
       "room-1": roomOf("room-1", "1", 137600),
       "room-5": roomOf("room-5", "5", 28800),
@@ -1893,12 +1895,12 @@ describe("the inn's layout", () => {
     // is in front of the door, and the guest's spot further in
     for (const map of SOUTH_ROOMS) {
       const { hallwayEntrance, interiorEntrance, guestDestination, keySlot } =
-        innWorld.guestRooms[map]
-      const door = innWorld.rooms.hallway.doors.find(
+        largeInn.guestRooms[map]
+      const door = largeInn.rooms.hallway.doors.find(
         ({ to }) => to.room === map,
       )!
       expect(hallwayEntrance).toEqual(
-        innWorld.rooms.hallway.markers[`${map}-door`],
+        largeInn.rooms.hallway.markers[`${map}-door`],
       )
       expect(hallwayEntrance.x).toBe(door.x + door.width / 2)
       expect(interiorEntrance).toEqual(

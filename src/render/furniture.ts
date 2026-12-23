@@ -39,7 +39,7 @@ import { aged, isInCloth, seedOf, threadbare, withered } from "./wear"
 
 /*
  * Everything that stands on the floor. Each piece keeps inside its area, with
- * its back to the north, where its wall is.
+ * its back to the north, where its wall is, or to the west if it says so.
  */
 
 export type Piece = Furniture["kind"] | Standing["kind"]
@@ -330,7 +330,7 @@ const desk = (area: Area) => {
 }
 
 /** Two tall doors of two panels each, under a cornice. */
-const wardrobe = (area: Area) => {
+const wardrobeAtBack = (area: Area) => {
   const { body, front: pale, dark }: Wood = MAHOGANY
   const x = area.x + 0.1
   const z = area.z + 0.04
@@ -426,6 +426,15 @@ const wardrobe = (area: Area) => {
       dark,
     ),
   ]
+}
+
+/** One that is deeper than it is wide has its back to the west. */
+const wardrobe = (area: Area) => {
+  const { x, z, width, depth } = area
+  if (width >= depth) return wardrobeAtBack(area)
+  return wardrobeAtBack({ x: 0, z: 0, width: depth, depth: width }).map(
+    (shape) => shape.rotateY(Math.PI / 2).translate(x, 0, z + depth),
+  )
 }
 
 /** A drawer over a low shelf, on four turned legs. */

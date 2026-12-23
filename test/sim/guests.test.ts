@@ -91,6 +91,14 @@ const belowDesk = (x: number): Place => ({ x, y: hallway.y + 28800 })
 /** So far along the hallway, from its left. */
 const along = (x: number) => hallway.x + x
 
+/** How many steps one takes from inside the door of room 3 to where they settle */
+const INSIDE = Math.ceil(
+  Math.hypot(
+    one.guestDestination.x - one.interiorEntrance.x,
+    one.guestDestination.y - one.interiorEntrance.y,
+  ) / CONFIG.guestSpeed,
+)
+
 describe("a guest with a room", () => {
   const placeAfter = (steps: number, guest = gus, config = CONFIG) =>
     after(steps, gameOf([guest]), innWorld, config).guests[0].place
@@ -99,11 +107,19 @@ describe("a guest with a room", () => {
     expect(placeAfter(1)).toEqual({ ...desk, x: along(54000) })
     expect(placeAfter(103)).toEqual(hall(13200, 25600))
     expect(placeAfter(104)).toEqual(one.interiorEntrance)
-    const { y } = rooms["room-3"]
-    // Up from the door in the front wall, 2 tiles to their spot
-    expect(placeAfter(105)).toEqual({ ...one.interiorEntrance, y: y + 41200 })
-    expect(placeAfter(119)).toEqual({ ...one.guestDestination, y: y + 35600 })
-    expect(placeAfter(120)).toEqual(one.guestDestination)
+    // From the door in the front wall straight to their spot
+    const { x, y } = one.guestDestination
+    const left = Array.from({ length: INSIDE + 1 }, (_, i) => {
+      const at = placeAfter(104 + i)
+      return Math.hypot(at.x - x, at.y - y)
+    })
+    expect(left).toEqual(left.toSorted((a, b) => b - a))
+    left.slice(1).forEach((far, i) => {
+      const step = Math.min(CONFIG.guestSpeed, left[i])
+      expect(Math.abs(left[i] - far - step)).toBeLessThan(2)
+    })
+    expect(left.at(-2)).toBeGreaterThan(0)
+    expect(placeAfter(104 + INSIDE)).toEqual(one.guestDestination)
   })
 
   it("goes to bed once they have settled in", () => {
@@ -203,8 +219,8 @@ describe("a guest inspecting their room", () => {
     const start = gameOf([gus], madeUp({ undone: ["bed-1"], lying }))
     expect(plansOver(400, start)).toEqual([
       [0, "walk"],
-      [120, "inspect"],
-      [121, "stay"],
+      [104 + INSIDE, "inspect"],
+      [105 + INSIDE, "stay"],
     ])
     expect(after(400, start).guests[0].doing).toBe("sleeping")
   })
@@ -611,9 +627,9 @@ describe("a guest moved to another room", () => {
     const inTwo: Guest = { ...gus, place: two.guestDestination }
     const start = gameOf([inTwo])
     expect(after(16, start).guests[0].place).toEqual(two.hallwayEntrance)
-    // 16 steps out, 64 along the hallway and 16 in.
-    expect(after(95, start).guests[0].plan).toBe("walk")
-    expect(after(96, start).guests[0]).toMatchObject({
+    // 16 steps out, 64 along the hallway, and then in.
+    expect(after(79 + INSIDE, start).guests[0].plan).toBe("walk")
+    expect(after(80 + INSIDE, start).guests[0]).toMatchObject({
       plan: "inspect",
       place: one.guestDestination,
     })
@@ -816,8 +832,8 @@ describe("a wet guest's whole trip", () => {
       [
         "0: walk in hallway",
         "103: walk in room-3",
-        "119: inspect in room-3",
-        "120: stay in room-3",
+        `${103 + INSIDE}: inspect in room-3`,
+        `${104 + INSIDE}: stay in room-3`,
       ],
     ],
     [

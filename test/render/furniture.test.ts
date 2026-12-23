@@ -42,6 +42,29 @@ describe("furniture", () => {
     expect(corners.length / 3).toBeLessThan(most)
   })
 
+  it("has a wardrobe along a wall on the left with its doors to the east", () => {
+    const [length, depth] = SIZES.wardrobe!
+    const area = { x: 3, z: 5, width: depth, depth: length }
+    const shape = join(FURNITURE.wardrobe(area))
+    shape.computeBoundingBox()
+    const { min, max } = shape.boundingBox!
+    expect(min.x).toBeGreaterThanOrEqual(area.x)
+    expect(max.x).toBeLessThanOrEqual(area.x + area.width)
+    expect(min.z).toBeGreaterThanOrEqual(area.z)
+    expect(max.z).toBeLessThanOrEqual(area.z + area.depth)
+    // As long along that wall as it is along the one at the back
+    const { min: left, max: right } = build("wardrobe").box
+    expect(max.z - min.z).toBeCloseTo(right.x - left.x)
+    // The brass of its doors is on the side to the room.
+    const [places, surface] = ["position", "surface"].map((name) =>
+      shape.getAttribute(name),
+    )
+    const middle = area.x + area.width / 2
+    for (let i = 0; i < places.count; i += 1)
+      if (surface.getW(i) === POLISHED)
+        expect(places.getX(i)).toBeGreaterThan(middle)
+  })
+
   it.each(["cabinet", "wardrobe", "nightstand", "bath"] as const)(
     "has a %s on feet, so that one sees under it",
     (piece) => {
