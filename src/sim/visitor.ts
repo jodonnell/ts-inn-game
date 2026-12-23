@@ -1,0 +1,89 @@
+import type { Config } from "./config"
+import { endingAt, type EndingPart } from "./ending"
+import type { GameState } from "./state"
+import { insideFrontDoor } from "./ways"
+import { roomAt, type InnDoor, type Place, type World } from "./world"
+
+/*
+ * Who has reserved the master bedroom, in the ending of the first day: see ending.ts.
+ * They are no guest: nobody can talk to them, and where they are follows from the step.
+ */
+
+/** Where they are. */
+export type Visitor = Readonly<{
+  place: Place
+  /** Whether they are on their way through the front door. */
+  isAtDoor: boolean
+}>
+
+/** The front door, in the room of the desk, if there is one. */
+export const frontDoorOf = (world: World): InnDoor | undefined => {
+  const { rooms, desk, wayOut } = world
+  const street = wayOut && roomAt(world, wayOut)
+  return rooms[roomAt(world, desk)].doors.find(({ to }) => to.room === street)
+}
+
+const lengthOf = (from: Place, to: Place) =>
+  Math.abs(to.x - from.x) + Math.abs(to.y - from.y)
+
+/** The way from the front door to the end of the desk, straight along the carpet. */
+const wayIn = (world: World, { guestSize }: Config): readonly Place[] => {
+  const door = frontDoorOf(world)
+  const inside = insideFrontDoor(world)
+  if (!door || !inside || !world.counter) return []
+  const { front } = world.counter
+  // Clear of the guests, who wait in a row from the other end
+  const atDesk = { x: front.x + front.width - guestSize / 2, y: world.desk.y }
+  return [
+    { x: inside.x, y: door.y },
+    inside,
+    { x: inside.x, y: atDesk.y },
+    atDesk,
+  ]
+}
+
+/** So far along a way, as a share of it, and how far that is. */
+const along = (way: readonly Place[], share: number) => {
+  const legs = way.slice(1).map((to, i) => ({ from: way[i], to }))
+  const whole = legs.reduce((sum, { from, to }) => sum + lengthOf(from, to), 0)
+  const far = share * whole
+  let left = far
+  for (const { from, to } of legs) {
+    const length = lengthOf(from, to)
+    if (left <= length) {
+      const part = length === 0 ? 0 : left / length
+      const place = {
+        x: from.x + (to.x - from.x) * part,
+        y: from.y + (to.y - from.y) * part,
+      }
+      return { place, far }
+    }
+    left -= length
+  }
+  return { place: way[way.length - 1], far: whole }
+}
+
+/** How much of the way in they have gone in each part they are there for. */
+const SHARES: Partial<Record<EndingPart, (share: number) => number>> = {
+  comesIn: (share) => share,
+  asks: () => 1,
+  looks: () => 1,
+  getsKids: () => 1,
+  goesOut: (share) => 1 - share,
+}
+
+type When = Pick<GameState, "step" | "playFrom" | "players">
+
+export const visitorAt = (
+  world: World,
+  state: When,
+  config: Config,
+): Visitor | null => {
+  const now = endingAt(state, 0, config)
+  const shareOf = now && SHARES[now.part]
+  const way = shareOf ? wayIn(world, config) : []
+  if (!now || !shareOf || way.length === 0) return null
+  const { place, far } = along(way, shareOf(now.share))
+  // From the threshold to right inside
+  return { place, isAtDoor: far < lengthOf(way[0], way[1]) }
+}

@@ -57,9 +57,11 @@ const untilUp = (start: GameState, inputs: Inputs = {}) => {
 
 describe("going to bed", () => {
   it("is what E does at the manager's bed from the evening until the new day", () => {
-    expect(tapOf(evening({ ann: BY_BED }, from))).toEqual({ kind: "goToBed" })
-    expect(tapOf(evening({ ann: BY_BED }, from - 1))).toBeNull()
-    const lastMinute = DAY + CONFIG.newDay - 1
+    // The first day has an ending of its own: see stepEnding.test.ts.
+    const begins = DAY + from
+    expect(tapOf(evening({ ann: BY_BED }, begins))).toEqual({ kind: "goToBed" })
+    expect(tapOf(evening({ ann: BY_BED }, begins - 1))).toBeNull()
+    const lastMinute = 2 * DAY + CONFIG.newDay - 1
     expect(tapOf(evening({ ann: BY_BED }, lastMinute))).not.toBeNull()
     expect(tapOf(evening({ ann: BY_BED }, lastMinute + 1))).toBeNull()
   })
