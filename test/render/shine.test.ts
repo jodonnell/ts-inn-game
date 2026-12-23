@@ -208,4 +208,12 @@ describe("the fire in a stove", () => {
     shine.burn(4.3)
     expect(uLight.value.r).not.toBeCloseTo(before.r, 3)
   })
+
+  it("only glows once it has burned down", () => {
+    const shine = createShine()
+    const { uLevel } = shine.fire.uniforms
+    shine.burn(3, true)
+    expect(uLevel.value).toBeGreaterThan(0)
+    expect(uLevel.value).toBeLessThan(fireAt(3) / 2)
+  })
 })

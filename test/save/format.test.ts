@@ -100,6 +100,13 @@ it("says which version of saves it is, and where everybody is by their room", ()
     bins: Object.fromEntries(
       Object.entries(apart.bins).filter(([, count]) => count > 0),
     ),
+    fixtures: Object.fromEntries(
+      Object.entries(apart.fixtures).map(([id, each]) => [
+        id,
+        butUsual(each, { work: 0 }),
+      ]),
+    ),
+    fire: butUsual(apart.fire, { work: 0 }),
     // What isn't there is put away.
     litter: Object.fromEntries(
       Object.entries(apart.litter)
@@ -107,9 +114,15 @@ it("says which version of saves it is, and where everybody is by their room", ()
         .map(([id, at]) => {
           if (at.kind !== "floor") return [id, at]
           const { width, height } = thingOf(id)
+          // By its room it lies on a floor.
+          const { kind: _, ...lying } = at
+          void _
           return [
             id,
-            { ...at, ...inItsRoom(at, middleOf({ ...at, width, height })) },
+            {
+              ...lying,
+              ...inItsRoom(at, middleOf({ ...at, width, height })),
+            },
           ]
         }),
     ),
@@ -191,10 +204,9 @@ it("keeps a towel from the closet as it keeps a bag", () => {
   const { state: saved } = JSON.parse(writeSave(state)) as {
     state: GameState
   }
-  expect(saved.towels["towel-1"]).toEqual({
-    ...lying,
-    ...inItsRoom(lying, middleOf({ ...lying, width, height })),
-  })
+  expect(saved.towels["towel-1"]).toEqual(
+    inItsRoom(lying, middleOf({ ...lying, width, height })),
+  )
   const moved = innMovedBy({ x: 1, y: 2 })
   expect(readSave(writeSave(state), { world: moved })).toEqual({
     ok: true,
@@ -218,10 +230,9 @@ it("keeps a bag in the same spot of the room it lies in, or in the same hands", 
   const { state: saved } = JSON.parse(writeSave(state)) as {
     state: GameState
   }
-  expect(saved.bags["bag-room-1-40"]).toEqual({
-    ...lying,
-    ...inItsRoom(lying, middleOf({ ...lying, width, height })),
-  })
+  expect(saved.bags["bag-room-1-40"]).toEqual(
+    inItsRoom(lying, middleOf({ ...lying, width, height })),
+  )
   const moved = innMovedBy({ x: 1, y: 2 })
   expect(readSave(writeSave(state), { world: moved })).toEqual({
     ok: true,
@@ -384,8 +395,10 @@ it.each([
   47,
   // The last in which each called once a day
   48,
+  // The last in which the fire never burned down
+  49,
 ])("refuses a save of version %i", (version) => {
-  expect(SAVE_VERSION).toBe(49)
+  expect(SAVE_VERSION).toBe(50)
   expect(readSave(saveWith({ version }))).toEqual({
     ok: false,
     problem: "older",
@@ -479,4 +492,21 @@ it("says nothing of the bins that are empty, and has them all the same", () => {
   expect(JSON.parse(text).state.bins).toEqual({ [full]: 2 })
   const read = readSave(text)
   expect(read.ok && read.state.bins).toEqual(bins)
+})
+
+it("says nothing of work that nobody has begun, and has none again", () => {
+  const { fixtures } = game
+  const [begun, ...others] = Object.keys(fixtures)
+  const state: GameState = {
+    ...game,
+    fixtures: {
+      ...Object.fromEntries(others.map((id) => [id, { done: true, work: 0 }])),
+      [begun]: { done: false, work: 3 },
+    },
+  }
+  const saved = JSON.parse(writeSave(state)) as { state: GameState }
+  expect(saved.state.fixtures[begun]).toEqual({ done: false, work: 3 })
+  expect(saved.state.fixtures[others[0]]).toEqual({ done: true })
+  expect(saved.state.fire).toEqual({ fed: state.fire.fed })
+  expect(readSave(writeSave(state))).toEqual({ ok: true, state })
 })

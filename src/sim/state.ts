@@ -1,4 +1,9 @@
-import type { PersonalityId, PurposeId, TraitId } from "./config"
+import {
+  CONFIG,
+  type PersonalityId,
+  type PurposeId,
+  type TraitId,
+} from "./config"
 import type { KindWordId, LineId, PromiseId, SaidId } from "./dialogue"
 import type { Outburst } from "./intruding"
 import type { Craving, Meter } from "./meters"
@@ -167,6 +172,12 @@ export type Outing = Readonly<{ at: number; lasts: number }>
  * when they stay, in minutes since the game's first midnight.
  */
 export type Shift = Readonly<{ from: number; until: number }>
+
+/**
+ * The fire in the lobby: when somebody last put wood on it, in minutes since the game's
+ * first midnight, and how many steps of work it has had since it burned down.
+ */
+export type Fire = Readonly<{ fed: number; work: number }>
 
 /** What guests call about: a towel or a coffee to be brought, or a blocked toilet. */
 export type Want = "towel" | "toilet" | "coffee"
@@ -591,6 +602,7 @@ export type GameState = Readonly<{
    * There are none at first.
    */
   cups: Readonly<Record<string, Loose>>
+  fire: Fire
   /** The only record of who holds a key: it isn't on the player too. */
   keys: Keys
   /** Whether each door is open, by its id. One door is listed in both rooms. */
@@ -672,6 +684,7 @@ export const createGame = (
     bags: {},
     towels: {},
     cups: {},
+    fire: { fed: CONFIG.startMinute, work: 0 },
     keys: Object.fromEntries(
       Object.keys(world.guestRooms).map((room) => [room, holderOf(room)]),
     ),

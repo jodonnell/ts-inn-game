@@ -650,16 +650,20 @@ describe("the words of hints", () => {
   })
 
   it("say what holding does, how it goes, and what is left", () => {
-    const longJobs = ["bed", "coffee", "leak", "toilet"] as const
+    const longJobs = ["bed", "coffee", "leak", "toilet", "fire"] as const
     const jobs = ["mud", ...longJobs] as const
     expect([en.hold(), es.hold()]).toEqual(["Hold", "Mantén"])
     expect(jobs.map(en.job)).toEqual([
       ...["Clean up the mud", "Make the bed", "Refill the coffee machine"],
-      ...["Fix the leak", "Unblock the toilet"],
+      ...["Fix the leak", "Unblock the toilet", "Put wood on the fire"],
     ])
     expect(longJobs.map(en.working)).toEqual([
       ...["Making the bed", "Refilling the coffee machine"],
-      ...["Fixing the leak", "Unblocking the toilet"],
+      ...[
+        "Fixing the leak",
+        "Unblocking the toilet",
+        "Putting wood on the fire",
+      ],
     ])
     expect(en.unfinished()).toBe("Unfinished")
   })
@@ -728,10 +732,9 @@ it("has every word in both languages, none of them the same", () => {
       words.away(),
       words.text("sick"),
       words.job("mud"),
-      ...(["bed", "coffee", "leak", "toilet"] as const).flatMap((job) => [
-        words.job(job),
-        words.working(job),
-      ]),
+      ...(["bed", "coffee", "leak", "toilet", "fire"] as const).flatMap(
+        (job) => [words.job(job), words.working(job)],
+      ),
       ...(
         [
           ...(["talk", "openDoor", "closeDoor", "answerPhone"] as const),

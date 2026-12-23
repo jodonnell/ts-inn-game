@@ -1,15 +1,16 @@
 import { isInBed } from "./beds"
 import type { Config } from "./config"
+import { FIRE, isFireLow, stoveIn } from "./fire"
 import { shared } from "./shared"
 import { isDripping } from "./leaks"
 import type { FixtureState, GameState, LeakState, Mud } from "./state"
 import { middleOf, roomAt, type Fixture, type Rect, type World } from "./world"
 
-/** Something to work on: a fixture of the world, a leak, mud, or a toilet. */
+/** Something to work on: a fixture of the world, a leak, mud, a toilet, or the fire. */
 export type Job = Rect &
   Readonly<{
     id: string
-    type: Fixture["type"] | "leak" | "mud" | "toilet"
+    type: Fixture["type"] | "leak" | "mud" | "toilet" | "fire"
     /** How many steps one person takes to finish it. */
     workSteps: number
     /** How many steps of work it has had. */
@@ -66,12 +67,31 @@ const toiletsIn = (
     ]
   })
 
+/** The fire of a room, if it has burned down. */
+const firesIn = (
+  { rooms }: World,
+  state: GameState,
+  room: string,
+  config: Config,
+): Job[] => {
+  const stove = stoveIn(rooms[room])
+  if (!stove || !isFireLow(state, config)) return []
+  const { x, y, width, height } = stove
+  const { workSteps } = config.fire
+  return [
+    {
+      ...{ x, y, width, height, id: FIRE, type: "fire", workSteps },
+      work: state.fire.work,
+    },
+  ]
+}
+
 const isSleptIn = ({ guests }: GameState, room: string) =>
   guests.some((guest) => guest.room === room && isInBed(guest))
 
 /**
  * What still needs work in a room: its fixtures first, its leak,
- * its toilet, and its mud.
+ * its toilet, its fire, and its mud.
  */
 export const jobsIn = (
   world: World,
@@ -86,6 +106,7 @@ export const jobsIn = (
     .map((fixture) => ({ ...fixture, work: state.fixtures[fixture.id].work })),
   ...leaksIn(world, state, room, config),
   ...toiletsIn(world, state, room, config),
+  ...firesIn(world, state, room, config),
   ...state.mud
     .filter((mud) => roomAt(world, middleOf(mud)) === room)
     .map(({ id, x, y, width, height, work }) => ({
@@ -97,9 +118,15 @@ export const jobsIn = (
 
 /** How many steps of work a job has had, by its id: none if it is done, or mud. */
 export const workOn = (
-  { fixtures, leaks, guests }: Pick<GameState, "fixtures" | "leaks" | "guests">,
+  {
+    fixtures,
+    leaks,
+    guests,
+    fire,
+  }: Pick<GameState, "fixtures" | "leaks" | "guests" | "fire">,
   id: string,
 ): number => {
+  if (id === FIRE) return fire.work
   if (Object.hasOwn(fixtures, id)) return fixtures[id].work
   const leak = Object.entries(leaks).find(
     ([room]) => leakIdOf(room) === id,
@@ -174,4 +201,18 @@ export const stepJobs = (
       mud.map(stepMud).filter(({ work }) => work < config.mudWorkSteps),
     ),
   }
+}
+
+/** The fire after a step that began at `state`, by the ids of the jobs worked on. */
+export const stepFire = (
+  state: Pick<GameState, "step" | "playFrom" | "fire">,
+  worked: readonly string[],
+  now: number,
+  config: Config,
+): GameState["fire"] => {
+  const { fire } = state
+  if (!isFireLow(state, config)) return fire
+  const work = workAfter(worked, FIRE, fire.work)
+  if (work >= config.fire.workSteps) return { fed: Math.floor(now), work: 0 }
+  return work === fire.work ? fire : { ...fire, work }
 }

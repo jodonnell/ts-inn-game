@@ -12,6 +12,7 @@ import {
 } from "three"
 import { clockAt, minuteOfDayAt, playStepAt } from "@/src/sim/clock"
 import { isAsleep, spotInBed, wayToDesk } from "@/src/sim/beds"
+import { isFireLow } from "@/src/sim/fire"
 import { CONFIG } from "@/src/sim/config"
 import { isDripping } from "@/src/sim/leaks"
 import { isOnPhone } from "@/src/sim/phone"
@@ -214,7 +215,7 @@ export const createInnScene = (
     outside.copy(daylight.outside)
     const seconds = isCalm ? 0 : step / config.stepsPerSecond
     shine.follow(daylight, seconds)
-    shine.burn(seconds)
+    shine.burn(seconds, isFireLow(current, config))
     surroundings.follow(daylight, seconds)
     shine.lightScreens(phone)
     screens.forEach((screen) => {

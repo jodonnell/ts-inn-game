@@ -9,7 +9,7 @@ import { disturbGuests, stepGuests } from "./guests"
 import { inputOf, type Inputs, type PlayerInput } from "./input"
 import { interactionsOf } from "./interaction"
 import { startleGuests } from "./intruding"
-import { stepJobs } from "./jobs"
+import { stepFire, stepJobs } from "./jobs"
 import { tapKey, withoutKeyOf, type KeyTap } from "./keys"
 import { greet } from "./kindWords"
 import { stepLeaks } from "./leaks"
@@ -339,6 +339,7 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
     ...jobs,
     ...{ leaks: leaking.leaks, fixtures: left.fixtures, keys, payments },
     ...guests,
+    fire: stepFire(state, worked, minutes, config),
     random,
     step: state.step + 1,
     players: shared(state.players, settled.players),

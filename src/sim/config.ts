@@ -354,6 +354,11 @@ export type Config = Readonly<{
   /** A toilet that they say is blocked: how many steps one person works on it. */
   toilet: Readonly<{ workSteps: number }>
   /**
+   * How many minutes the fire in the lobby burns well once there is wood on it, and
+   * how many steps one person takes to put some on: see fire.ts.
+   */
+  fire: Readonly<{ lasts: number; workSteps: number }>
+  /**
    * From how many tiles a guest minds something lying on the floor, and once it has
    * been so near for how many steps: see minding.ts.
    */
@@ -760,6 +765,8 @@ export const CONFIG: Config = {
   towel: { mostOut: 6, size: { width: 2000, height: 1400 } },
   // 4 seconds
   toilet: { workSteps: 80 },
+  // Two and a half minutes of play, and 3 seconds
+  fire: { lasts: 240, workSteps: 60 },
   // 2 seconds
   minds: { tiles: 5, steps: 40 },
   // 1.4 seconds

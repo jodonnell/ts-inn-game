@@ -778,3 +778,7 @@ The plan is `list4.md`.
   Default: so.
 - (2) On Friday, with four guests, 4 to 6 calls come. On Saturday and Sunday only one guest stays on, who is often asleep or
   out, so there are 0 to 4 until new guests arrive (`list5.md`). Default: left to that list.
+- (3.1) The fire burns well for four hours of the clock, two and a half minutes of play, and then only glows. Nobody minds, it
+  never goes out, and wood needn't be fetched. Default: so.
+- (3.1) SAVE_VERSION 50 and VERSION 62. The longest code of 30 games is 1792 characters of a goal of 1800, though a save no
+  longer writes empty bins, work not begun, or that what has a room lies on its floor. Default: so.

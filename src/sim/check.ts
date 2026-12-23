@@ -32,6 +32,7 @@ import { SONG } from "./singing"
 import { seatWith } from "./seats"
 import { isAtFrontDesk } from "./talking"
 import type {
+  Fire,
   Call,
   Doing,
   Errand,
@@ -740,6 +741,10 @@ export const stateOf = (
     bags: isLoose(config.bagSize),
     towels: isLoose(config.towel.size),
     cups: isLoose(config.coffee.cupSize),
+    fire: recordOf<Fire>({
+      fed: whole(0, MOST_DAYS * MINUTES_PER_DAY),
+      work: whole(0, config.fire.workSteps - 1),
+    }),
     keys: recordOf(
       Object.fromEntries(
         Object.keys(world.guestRooms).map((room) => [room, isHolder]),
@@ -812,6 +817,7 @@ export const stateOf = (
   const isRight =
     (playFrom === null || playFrom <= step) &&
     players.length > 0 &&
+    data.fire.fed <= now &&
     ids.player.size === players.length &&
     ids.guest.size === guests.length &&
     idsOf([...jobs, ...mud]).size === jobs.length + mud.length &&

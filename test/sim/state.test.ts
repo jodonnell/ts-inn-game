@@ -47,6 +47,7 @@ describe("createGame", () => {
       bags: {},
       towels: {},
       cups: {},
+      fire: { fed: CONFIG.startMinute, work: 0 },
       keys: {
         ...{ "room-3": "rack", "room-1": "rack", "room-5": "rack" },
         ...{ "room-2": "rack", "room-4": "rack" },

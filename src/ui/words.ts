@@ -603,12 +603,14 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       coffee: "Refill the coffee machine",
       leak: "Fix the leak",
       toilet: "Unblock the toilet",
+      fire: "Put wood on the fire",
     },
     working: {
       bed: "Making the bed",
       coffee: "Refilling the coffee machine",
       leak: "Fixing the leak",
       toilet: "Unblocking the toilet",
+      fire: "Putting wood on the fire",
     },
     weekday: {
       friday: "Friday",
@@ -1126,12 +1128,14 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       coffee: "Rellenar la cafetera",
       leak: "Arreglar la gotera",
       toilet: "Desatascar el váter",
+      fire: "Echar leña al fuego",
     },
     working: {
       bed: "Haciendo la cama",
       coffee: "Rellenando la cafetera",
       leak: "Arreglando la gotera",
       toilet: "Desatascando el váter",
+      fire: "Echando leña al fuego",
     },
     weekday: {
       friday: "Viernes",
