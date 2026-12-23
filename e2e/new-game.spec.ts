@@ -133,8 +133,14 @@ test("shows no words for what E does, only a light, and tells screen readers", a
   const hiding = await page.addStyleTag({
     content: "canvas, .clock, .open-menu, .mark { visibility: hidden }",
   })
-  // The guest gives up, or says so over their head, if it takes long.
-  await holdClock([page], true)
+  // The guest gives up if it takes long. Before that they say so over their
+  // head, which is no word for E: so at a moment when they say nothing.
+  await expect(async () => {
+    await holdClock([page], true)
+    const isQuiet = (await page.locator(".said").count()) === 0
+    if (!isQuiet) await holdClock([page], false)
+    expect(isQuiet).toBe(true)
+  }).toPass()
   const picture = await getPicture(page)
   await holdClock([page], false)
   await hiding.evaluate((style) => (style as Element).remove())

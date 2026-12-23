@@ -28,6 +28,13 @@ const stateKept = async (page: Page): Promise<GameState> => {
   return read.state
 }
 
+/** Played up to there, as guests aren't the same at another time of day. */
+const playedTo = (from: GameState, step: number) => {
+  let state = from
+  while (state.step < step) state = tick(innWorld, state, {})
+  return state
+}
+
 test("the friend hosts the game again, and each is who they were", async ({
   openPage,
   openElsewhere,
@@ -67,11 +74,10 @@ test("the friend hosts the game again, and each is who they were", async ({
   for (const page of [ana, bo]) await press(page, "Ready")
   for (const page of [ana, bo]) await hasStarted(page)
   await expect(bo.getByText("Put back the Room 5 key")).toBeVisible()
-  const { step, ...now } = await getState(bo)
-  expect(step - bos.step).toBeLessThan(200)
-  expect(withoutPatience({ ...now, step: bos.step })).toEqual(
-    withoutPatience(bos),
-  )
+  // It has gone on since, and a guest may have had enough by now.
+  const now = await getState(bo)
+  expect(now.step - bos.step).toBeLessThan(200)
+  expect(withoutPatience(now)).toEqual(withoutPatience(playedTo(bos, now.step)))
 
   // Ana is the one by the bed still, and can walk away from it.
   expect(await getPlace(ana, "p2")).toEqual(bos.players[1].place)
@@ -82,12 +88,6 @@ test("the friend hosts the game again, and each is who they were", async ({
 test.describe("a friend whose copy of the game is further on", () => {
   const players = ["p1", "p2"]
   const begun = { ...createGame(innWorld, { seed: 1, players }), playFrom: 0 }
-  // Played up to there, as guests aren't the same at another time of day.
-  const playedTo = (from: GameState, step: number) => {
-    let state = from
-    while (state.step < step) state = tick(innWorld, state, {})
-    return state
-  }
   const older = playedTo(begun, 8500)
   const later = playedTo(older, 12_000)
   const timeOf = ({ step }: GameState) => {
