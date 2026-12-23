@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { CONFIG } from "@/src/sim/config"
+import { innWorld } from "@/src/sim/rooms"
 import { isInReach, isWithin } from "@/src/sim/reach"
 import { isStuckIn } from "@/src/sim/walking"
 import {
@@ -115,6 +116,12 @@ describe.each(SIZED_INNS)("the inn with %s", (_, world) => {
         ).toBe(true)
     },
   )
+})
+
+describe("the inn as it is now", () => {
+  it("has small standard rooms, and a large master bedroom", () => {
+    expect(innWorld).toEqual(smallInn)
+  })
 })
 
 describe("a standard room that is small", () => {

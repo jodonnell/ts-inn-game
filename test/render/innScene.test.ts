@@ -195,6 +195,8 @@ const ROOM_PARTS = [
   ...["walls", "walls"],
   ...["hangings", "ornaments", "rugs"],
   ...["beams", "halos", "lamps", "panes", "shades", "windows"],
+  // The lamp on the wall it shares with its bathroom
+  ...["halos", "lamps", "shades"],
   // Always drawn, though seen only while the street is in view
   "rain on the street",
 ]
