@@ -1,3 +1,14 @@
+import {
+  add,
+  createMoods,
+  createStrides,
+  footAt,
+  once,
+  sway,
+  timeOf,
+  within,
+  type Moment,
+} from "./animalMoves"
 import { chance } from "./life"
 import { smooth } from "./poses"
 import { type Leg, type Side } from "./stance"
@@ -71,26 +82,6 @@ export type GooseDoing = Readonly<{
   towards: number | null
 }>
 
-/** A mood at one moment. */
-type Moment = Readonly<{
-  /** For how many seconds it has been in this mood. */
-  since: number
-  seconds: number
-  isCalm: boolean
-  towards: number | null
-}>
-
-const PARTS = Object.keys(UPRIGHT) as (keyof Upper)[]
-
-/** From -1 to 1 and back, so many times a second. */
-const sway = (
-  { seconds, isCalm }: Pick<Moment, "seconds" | "isCalm">,
-  perSecond: number,
-  late = 0,
-) => (isCalm ? 0 : Math.sin(2 * Math.PI * (seconds * perSecond - late)))
-
-const within = (most: number, angle: number) =>
-  Math.min(most, Math.max(-most, angle))
 /** Where its neck starts, ahead of its middle. */
 const NECK_FROM = 0.11
 /** As far as its head turns, and its neck when it reaches for somebody. */
@@ -174,16 +165,8 @@ const BREATHS = 0.4
 
 /** What a goose does that has nothing else to do, to be added to how it stands. */
 const idleAt = (rhythm: number, seconds: number) => {
-  /** Which time it is, and for how long it has been going on. */
-  const turnOf = ({ every }: { every: number }, what: number) => {
-    const turn = Math.floor(seconds / every)
-    const from = chance(rhythm, turn, what) * 0.6 * every
-    return { turn, into: seconds - turn * every - from }
-  }
-  /** From 0 to 1 and back to 0 again. */
-  const once = (into: number, lasts: number) =>
-    smooth((3 * into) / lasts) * smooth((3 * (lasts - into)) / lasts)
-
+  const turnOf = ({ every }: { every: number }, what: number) =>
+    timeOf(rhythm, seconds, every, what)
   const look = turnOf(LOOK, 10)
   const looksTo = (turn: number) => {
     const way = 2 * chance(rhythm, turn, 11) - 1
@@ -219,20 +202,8 @@ const waddleAt = (strides: number, pace: number) => {
   const running = smooth((pace - RUNS.from) / (RUNS.to - RUNS.from))
   const step = STEP.walks + (STEP.runs - STEP.walks) * running
   const down = Math.min(0.75, (2 * step) / strideOf(pace))
-  // At whole numbers the left foot is halfway through its step.
-  const legAt = (at: number): Leg => {
-    const through = at + down / 2 - Math.floor(at + down / 2)
-    if (through < down) {
-      return { ahead: step * (1 - (2 * through) / down), up: 0, toes: 0 }
-    }
-    const swing = (through - down) / (1 - down)
-    const lifted = Math.sin(Math.PI * swing)
-    return {
-      ahead: -step * Math.cos(Math.PI * swing),
-      up: (0.045 + 0.025 * running) * lifted,
-      toes: lifted * (0.9 - 1.3 * swing),
-    }
-  }
+  const lift = 0.045 + 0.025 * running
+  const legAt = (at: number) => footAt(at, { step, down, lift })
   // Over the left foot at 1, and over the right one at -1
   const over = Math.cos(2 * Math.PI * strides)
   return {
@@ -247,18 +218,6 @@ const waddleAt = (strides: number, pace: number) => {
   }
 }
 
-/** How many seconds it takes to go into another mood, and to get going. */
-const SETTLE = 0.24
-const GET_GOING = 0.2
-/** Who jumps further than this between two pictures didn't walk there. */
-const JUMP = 1
-
-const add = (to: Upper, more: Partial<Upper>, share: number): Upper => {
-  const sum: Record<keyof Upper, number> = { ...to }
-  for (const part of PARTS) sum[part] += share * (more[part] ?? 0)
-  return sum
-}
-
 /**
  * A goose with this rhythm: how it holds itself in the picture of this time. It
  * has to be asked for every picture, as it goes on from the one before.
@@ -266,65 +225,26 @@ const add = (to: Upper, more: Partial<Upper>, share: number): Upper => {
 export const createGooseActor = (rhythm: number) => {
   /** No two geese start at the same point. */
   const ahead = 60 * chance(rhythm, 0, 0)
-  /** How much of each mood there is, from 0 to 1, and when it began. */
-  const share = { calm: 0, flee: 0, hiss: 0, honk: 0 }
-  const began = { calm: 0, flee: 0, hiss: 0, honk: 0 }
-  let mood: GooseMood | null = null
-  let last = -Infinity
-  let before = 0
-  let strides = 0
-  let going = 0
-  /** Of its last steps, for while it comes to a stand. */
-  let pace = 0
+  const inMood = createMoods(MOODS)
+  const walk = createStrides()
 
   return (doing: GooseDoing, seconds: number, isCalm: boolean): GooseStance => {
-    // Time can jump, as when another window's game is picked up again.
-    const passed = mood === null || seconds < last ? Infinity : seconds - last
-    if (doing.mood !== mood || passed === Infinity) began[doing.mood] = seconds
-    mood = doing.mood
-    last = seconds
-    const towards = (from: number, to: 0 | 1, takes: number) =>
-      to
-        ? Math.min(1, from + passed / takes)
-        : Math.max(0, from - passed / takes)
-    for (const each of GOOSE_MOODS) {
-      share[each] = towards(share[each], each === mood ? 1 : 0, SETTLE)
-    }
-
-    const come = doing.walked - before
-    before = doing.walked
-    if (doing.pace > 0) {
-      pace = doing.pace
-      if (going === 0) strides = 0
-      else if (Math.abs(come) < JUMP) strides += come / strideOf(pace)
-    }
-    going = towards(going, doing.pace > 0 ? 1 : 0, GET_GOING)
-    const moving = smooth(going)
-
-    const now = seconds + ahead
-    const total = GOOSE_MOODS.reduce(
-      (sum, each) => sum + smooth(share[each]),
-      0,
-    )
-    const upper: Record<keyof Upper, number> = { ...UPRIGHT }
-    for (const part of PARTS) upper[part] = 0
-    for (const each of GOOSE_MOODS) {
-      const part = smooth(share[each]) / total
-      if (part === 0) continue
-      const held = MOODS[each]({
-        ...{ since: seconds - began[each], seconds: now, isCalm },
-        towards: doing.towards,
-      })
-      for (const name of PARTS) upper[name] += part * held[name]
-    }
+    const { mood, towards } = doing
+    const {
+      held: upper,
+      passed,
+      partOf,
+    } = inMood(mood, seconds, {
+      ...{ ahead, isCalm, towards },
+    })
+    const { strides, pace, moving } = walk(doing, passed, strideOf)
 
     let held: Upper = upper
     if (!isCalm) {
-      const { turn, tilt, ...idle } = idleAt(rhythm, now)
-      const rest = smooth(share.calm) / total
-      held = add(held, idle, rest * (1 - moving))
-      const isFree = doing.towards === null ? 1 : 0
-      held = add(held, { turn, tilt }, rest * (1 - moving) * isFree)
+      const { turn, tilt, ...idle } = idleAt(rhythm, seconds + ahead)
+      const rest = partOf("calm") * (1 - moving)
+      held = add(held, idle, rest)
+      if (towards === null) held = add(held, { turn, tilt }, rest)
     }
     const { legs } = gooseStanding()
     if (moving === 0) return { ...held, legs }
