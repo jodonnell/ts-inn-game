@@ -6,7 +6,8 @@ import type { Asked } from "@/src/sim/report"
  * What a key or button does. Directions go by the screen. `answerUp` and
  * `answerDown` move the marked answer while there are answers, and walk
  * otherwise. `pick1` to `pick4` pick the answer of that number, and
- * `rightWithYou` says "I'll be right with you" instead.
+ * `rightWithYou` says "I'll be right with you" instead. `fastForward` is for
+ * trying things out, and nothing that the player does in the game.
  */
 export type Action =
   | "up"
@@ -22,6 +23,7 @@ export type Action =
   | "pick3"
   | "pick4"
   | "rightWithYou"
+  | "fastForward"
 
 const PICKS: readonly Action[] = ["pick1", "pick2", "pick3", "pick4"]
 
@@ -56,6 +58,8 @@ export type InputSource = Readonly<{
    * take it does nothing. What is still down counts once it goes down anew.
    */
   release: () => void
+  /** Whether the game is to go by faster now. If it is missing, it never is. */
+  isFastForward?: () => boolean
 }>
 
 export type Controls = InputSource &
@@ -190,6 +194,8 @@ export const createControls = (devices: readonly InputDevice[]): Controls => {
       skips = false
       acts = false
     },
+    isFastForward: () =>
+      devices.some((device) => device.held().has("fastForward")),
     cursor: () => cursor,
     watchCursor(listener) {
       watchers.add(listener)

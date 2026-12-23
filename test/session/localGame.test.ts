@@ -194,6 +194,33 @@ describe("a game on this computer", () => {
     expect(ana.takeInput).not.toHaveBeenCalled()
   })
 
+  it("goes faster while its only player fast-forwards", () => {
+    let isFast = false
+    const ana = { ...playerWho(), isFastForward: () => isFast }
+    const game = newGame({ ana })
+    game.start()
+    frame(STEP_MS)
+    const { step } = game.getFrame().current
+    expect(step).toBe(1)
+
+    isFast = true
+    frame(STEP_MS)
+    const later = game.getFrame().current.step
+    expect(later).toBeGreaterThan(step + 1)
+
+    isFast = false
+    frame(STEP_MS)
+    expect(game.getFrame().current.step).toBe(later + 1)
+  })
+
+  it("keeps its pace for two, whoever would fast-forward", () => {
+    const ana = { ...playerWho(), isFastForward: () => true }
+    const game = newGame({ ana, ben: playerWho() })
+    game.start()
+    frame(STEP_MS)
+    expect(game.getFrame().current.step).toBe(1)
+  })
+
   it("tells how far it is between the last two states", () => {
     const game = newGame({ ana: playerWho() })
     game.start()

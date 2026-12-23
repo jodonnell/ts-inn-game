@@ -36,6 +36,9 @@ export type Game = Readonly<{
   stop: () => void
 }>
 
+/** How many times as fast the game goes by while its player fast-forwards. */
+const FAST_FORWARD = 10
+
 type LocalGameOptions = LoopTime &
   Readonly<{
     seed: number
@@ -69,8 +72,12 @@ export const createLocalGame = ({
   const watchers = createWatchers(() => current)
   const sources = Object.values(players)
 
+  /** Only alone: a friend's window couldn't keep up with a faster game. */
+  const isFast = () => sources.length === 1 && sources[0].isFastForward?.()
+
   const loop = createLoop({
     ...time,
+    speed: () => (isFast() ? FAST_FORWARD : 1),
     onRun: () => sources.forEach((source) => source.release()),
     onFrame: () => sources.forEach((source) => source.update()),
     step() {
