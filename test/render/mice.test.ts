@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it } from "vitest"
-import { Vector3 } from "three"
+import { Box3, Vector3, type SkinnedMesh } from "three"
 import { createInnScene } from "@/src/render/innScene"
 import { toSpace } from "@/src/render/space"
 import { CONFIG } from "@/src/sim/config"
@@ -59,6 +59,45 @@ describe("a mouse", () => {
       show({ ...mouseAt(to), step: 100 + i }, mouseAt(from), 0.5)
     const ahead = new Vector3(0, 0, 1).applyQuaternion(mouse().quaternion)
     expect(ahead.x).toBeCloseTo(1, 1)
+  })
+
+  /** How it holds itself in a few pictures, one after another. */
+  const heldIn = (states: readonly GameState[]) =>
+    states.map((state, i) => {
+      show(state, states[Math.max(0, i - 1)], 1)
+      const { bones } = (mouse() as SkinnedMesh).skeleton
+      return bones.map((bone) => bone.matrix.elements.map((n) => +n.toFixed(4)))
+    })
+
+  it("runs on its paws, and only sits up once it has sat down", () => {
+    const running = Array.from({ length: 5 }, (_, i) => ({
+      ...withMouse(
+        {
+          place: {
+            x: guestDestination.x + i * STEP,
+            y: guestDestination.y,
+          },
+          ...{ random: 1, sits: 0, way: [guestDestination] },
+        },
+        { step: 200 + i },
+      ),
+    }))
+    const strides = heldIn(running).map((each) => JSON.stringify(each))
+    expect(new Set(strides).size).toBe(running.length)
+    const headOf = (state: GameState) => {
+      const later = Array.from({ length: 40 }, (_, i) => ({
+        ...state,
+        step: 300 + i,
+      }))
+      heldIn(later)
+      const box = new Box3().setFromObject(mouse(), true)
+      return box.max.y
+    }
+    const calm = mouseAt(guestDestination)
+    const scared = withMouse({
+      ...{ place: guestDestination, random: 1, sits: 9, flees: true },
+    })
+    expect(headOf(calm)).toBeGreaterThan(headOf(scared))
   })
 })
 
