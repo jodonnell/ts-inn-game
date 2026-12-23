@@ -61,8 +61,8 @@ describe.each(LOCALES)("the words in %s", (locale) => {
       ...lineIds.map((id) => words.line(id, ABOUT)),
       ...choiceIds.map((id) => words.choice(id, OTHER)),
     ]
-    expect(all).toHaveLength(137)
-    expect(new Set(all).size).toBe(137)
+    expect(all).toHaveLength(138)
+    expect(new Set(all).size).toBe(138)
     // A missing one would show its key.
     for (const text of all) expect(text).toMatch(/^\S.+[.?!♪…]$/)
   })
@@ -981,6 +981,7 @@ describe.each([
       "The door of their room was left open.",
       "There was a mouse in their room.",
       "The mouse was chased out of their room in no time.",
+      "They saw a mouse running about the inn.",
       "What they asked for came late, or not at all.",
       "They came for a coffee, and the machine was empty.",
       "Their room was made up while they were out.",
@@ -1018,6 +1019,7 @@ describe.each([
       "Dejaron abierta la puerta de su habitación.",
       "Había un ratón en su habitación.",
       "Echaron al ratón de su habitación enseguida.",
+      "Vio un ratón suelto por la posada.",
       "Lo que pidió llegó tarde o no llegó.",
       "Quiso tomarse un café y la cafetera estaba vacía.",
       "Arreglaron su habitación mientras estaba fuera.",
@@ -1063,7 +1065,7 @@ describe.each([
           "sawBrokenFloor",
           "doorLeftOpen",
         ],
-        ...["mouse", "mouseGoneAtOnce", "lateWish", "noCoffee"],
+        ...["mouse", "mouseGoneAtOnce", "sawMouse", "lateWish", "noCoffee"],
         ...["madeUp", "notMadeUp"],
       ] as const
       expect(all.map(words.reason)).toEqual(reasons)

@@ -79,8 +79,8 @@ export const isLooking = (
  * Whether a guest is in the middle of saying something else, or of shouting. What
  * they say in passing can be cut short: nobody hums at what they mind.
  */
-const isBusy = (
-  { step, players }: Around,
+export const isBusy = (
+  { step, players }: Pick<GameState, "step" | "players">,
   { id, says, doing }: Guest,
   config: Config,
 ) =>

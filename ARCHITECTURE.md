@@ -147,6 +147,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   (`scurrying.ts`) runs from players along ways on the grid of `ways.ts`, and through open doors only. Once it is out
   of the room the guest runs home, away from it for as long as they dare, shuts the door behind them and goes on
   with their day. They do so at their bedtime too. The mouse is gone for good in the street, or at the end of the day.
+  Any other guest who is awake and sees it near them in the inn shrieks and minds it, once a stay (`mouseSeen.ts`).
   Until then no noise wakes them and nobody disturbs them.
   Who leaves a guest's room is to shut its door (`leftOpen.ts`). It counts as left open once it has stood open for 8
   seconds after a player opened it or went out of the room, with no player in there or near enough to close it by

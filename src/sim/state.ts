@@ -561,6 +561,8 @@ export type Guest = Readonly<{
   seesLitter?: number
   /** They have minded something that lay there. It is missing until they have. */
   sawLitter?: true
+  /** They have seen a mouse about, other than that in their room. */
+  sawMouse?: true
   /**
    * How many times they have looked around with a cobweb near them, and with a broken
    * floorboard: see shabbiness.ts. Each is missing until they have, and once they mind.

@@ -39,6 +39,7 @@ import { turnMeters } from "./meters"
 import { stepShabbiness } from "./shabbiness"
 import { stepMinding } from "./minding"
 import { stepOutings } from "./outings"
+import { stepMouseSeen } from "./mouseSeen"
 import { stepMice } from "./panic"
 import { stepPassing } from "./passingBy"
 import { stepPhone, takeCall, type PhoneTap } from "./phone"
@@ -474,7 +475,8 @@ const stepPlay = (
   )
   const upset = { ...next, guests: startled }
   const near = { ...upset, ...stepSinging(world, state.guests, upset, config) }
-  const minded = { ...near, guests: stepMinding(world, near, config) }
+  const shrieked = { ...near, guests: stepMouseSeen(world, near, config) }
+  const minded = { ...shrieked, guests: stepMinding(world, shrieked, config) }
   const met = {
     ...minded,
     guests: stepLeftOpen(world, state, settled.doors, minded, config),

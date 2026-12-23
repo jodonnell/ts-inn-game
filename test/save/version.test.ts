@@ -226,6 +226,7 @@ const SHAPE = [
   "guests[][12].sawBrokenFloor: boolean",
   "guests[][12].sawCobwebs: boolean",
   "guests[][12].sawLitter: boolean",
+  "guests[][12].sawMouse: boolean",
   "guests[][12].says.line: string",
   "guests[][12].says.since: number",
   "guests[][12].seat: string",
@@ -598,11 +599,18 @@ it("has a new version whenever older saves may not fit any more", () => {
     { ...game, players: [{ id: "ann", place: door }] },
     isUp("panics"),
   )
+  const screamed = panics.at(-1)!
+  const shrieks: GameState = {
+    ...screamed,
+    guests: screamed.guests.map((guest) =>
+      guest.plan === "wait" ? { ...guest, sawMouse: true } : guest,
+    ),
+  }
   const { hallwayEntrance: elsewhere } = innWorld.guestRooms[mouse!.before]
   const flees = until(
     innWorld,
     {
-      ...panics.at(-1)!,
+      ...screamed,
       mice: { [mousy]: { place: elsewhere, random: 1, sits: 1 } },
     },
     isUp("calmsDown"),
@@ -746,16 +754,7 @@ it("has a new version whenever older saves may not fit any more", () => {
     ...[dusted, ...linens, washing, ...maids],
     ...[comesIn, atWork, ...coffees, ...rested, ...sung],
     ...[muddy, kind, angry, ...left, bothered, leaving, ...finds],
-    ...[
-      ringing,
-      called[0],
-      known,
-      late,
-      serving,
-      ...minded,
-      panics.at(-1)!,
-      ...flees,
-    ],
+    ...[ringing, called[0], known, late, serving, ...minded, shrieks, ...flees],
     ...[askedToSkip(), ...playTogether().history, inBed, shops],
     ...[...morning, ...outing].filter((_, i) => i % 10 === 0),
     ...[morning.at(-1)!, outing.at(-1)!, withBags],
@@ -885,6 +884,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "reassignedToday",
       "regretsComing",
       "roomReady",
+      "sawMouse",
       "saysHello",
       "saysSorry",
       "saysToiletBlocked",

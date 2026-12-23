@@ -34,7 +34,7 @@ describe("the dialogue", () => {
       ...OUTBURSTS,
       ...shoutsWhileThere(),
       ...MOUSE_SCREAMS,
-      ...["getItOut", "mouseComes", "mouseOut", "mouseOutAtOnce"],
+      ...["getItOut", "mouseComes", "sawMouse", "mouseOut", "mouseOutAtOnce"],
       ...["asksForTowel", "getsTowel", "getsTowelLate"],
       ...["saysToiletBlocked", "toiletWorks", "toiletWorksLate"],
       ...["asksForCoffee", "getsCoffee", "getsCoffeeLate"],

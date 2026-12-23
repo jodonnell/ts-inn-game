@@ -8,7 +8,7 @@ import { isLoose } from "@/src/sim/mice"
 import { carriedBy, litterIn, outOfPlaceIn } from "@/src/sim/litter"
 import { innWorld } from "@/src/sim/rooms"
 import { middleOf, roomAt, type Point, type Rect } from "@/src/sim/world"
-import { createGame, type GameState } from "@/src/sim/state"
+import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import { stayOf } from "@/src/sim/stays"
 import { toldTo } from "@/src/sim/talking"
 import { tick } from "@/src/sim/tick"
@@ -201,6 +201,12 @@ const isIn =
   (state: GameState): boolean =>
     walkIn(state).plan === plan
 
+/** How their stay goes apart from a mouse that they see. Where it runs is up to chance. */
+const stayApart = ({ sawMouse: _, ...guest }: Guest) => {
+  void _
+  return stayOf(guest)
+}
+
 describe("the first guest", () => {
   it("can have the last room, or none", () => {
     const talk = { guest: WALK_IN, line: "needsRoom", since: 0 } as const
@@ -223,7 +229,7 @@ describe("the first guest", () => {
     })
     const guest = walkIn(story.state)
     expect(guest).toMatchObject({ plan: "stay", room: LAST })
-    expect(stayOf(guest)).toEqual({ stars: CONFIG.stars.ready, reasons: [] })
+    expect(stayApart(guest)).toEqual({ stars: CONFIG.stars.ready, reasons: [] })
     for (const room of OTHERS) {
       // Some may be up by then, or out.
       const guests = story.state.guests.filter((each) => each.room === room)
@@ -271,7 +277,7 @@ describe("the first guest", () => {
         yield* me.waitUntil("the guest has settled in", isIn("stay"))
       },
     })
-    expect(stayOf(walkIn(story.state))?.reasons).toEqual([])
+    expect(stayApart(walkIn(story.state))?.reasons).toEqual([])
     const [guest] = sleepersIn(story.state, MOUSY)
     expect(stayOf(guest)?.reasons).not.toContain("mouse")
   })
@@ -295,7 +301,7 @@ describe("the first guest", () => {
           yield* me.waitUntil("the guest has settled in", isIn("stay"))
         },
       })
-      expect(stayOf(walkIn(story.state))?.reasons).toEqual([])
+      expect(stayApart(walkIn(story.state))?.reasons).toEqual([])
       const [guest] = sleepersIn(story.state, MOUSY)
       expect(stayOf(guest)?.stars).toBe(stars)
     }
@@ -321,7 +327,7 @@ describe("the first guest", () => {
       roomAt(innWorld, ann.place) === LAST &&
       roomAt(innWorld, bob.place) === MOUSY
     expect(story.history.some(isApart)).toBe(true)
-    expect(stayOf(walkIn(story.state))?.reasons).toEqual([])
+    expect(stayApart(walkIn(story.state))?.reasons).toEqual([])
     const [guest] = sleepersIn(story.state, MOUSY)
     expect(guest.mouseSteps).toBeGreaterThan(0)
     expect(stayOf(guest)?.reasons).not.toContain("mouse")
@@ -354,7 +360,7 @@ describe("the first guest", () => {
             yield* me.cleanAllMud()
           },
         })
-        expect(stayOf(walkIn(story.state))).toEqual({
+        expect(stayApart(walkIn(story.state))).toEqual({
           ...{ stars: CONFIG.stars.ready, reasons: [] },
         })
       }

@@ -439,6 +439,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       mouseOnMyFoot: ["IT RAN OVER MY FOOT!"],
       getItOut: ["GET IT OUT! GET IT OUT!"],
       mouseComes: ["AAAAH! IT'S AFTER ME!"],
+      sawMouse: ["EEEEEK! A MOUSE!"],
       mouseOut: ["Is it gone?", "Finally. Thank you."],
       mouseOutAtOnce: ["You're my hero!", "I wasn't scared, of course."],
       checksOut: [
@@ -628,6 +629,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       doorLeftOpen: "The door of their room was left open.",
       mouse: "There was a mouse in their room.",
       mouseGoneAtOnce: "The mouse was chased out of their room in no time.",
+      sawMouse: "They saw a mouse running about the inn.",
       lateWish: "What they asked for came late, or not at all.",
       noCoffee: "They came for a coffee, and the machine was empty.",
       madeUp: "Their room was made up while they were out.",
@@ -1101,6 +1103,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       mouseOnMyFoot: ["¡ME HA PISADO EL PIE!"],
       getItOut: ["¡SÁQUELO! ¡SÁQUELO!"],
       mouseComes: ["¡AAAAH! ¡VIENE A POR MÍ!"],
+      sawMouse: ["¡AAAH! ¡UN RATÓN!"],
       mouseOut: ["¿Se ha ido?", "Por fin. Gracias."],
       mouseOutAtOnce: ["¡Me ha salvado la vida!", "Yo no tenía miedo, claro."],
       checksOut: [
@@ -1287,6 +1290,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       doorLeftOpen: "Dejaron abierta la puerta de su habitación.",
       mouse: "Había un ratón en su habitación.",
       mouseGoneAtOnce: "Echaron al ratón de su habitación enseguida.",
+      sawMouse: "Vio un ratón suelto por la posada.",
       lateWish: "Lo que pidió llegó tarde o no llegó.",
       noCoffee: "Quiso tomarse un café y la cafetera estaba vacía.",
       madeUp: "Arreglaron su habitación mientras estaba fuera.",

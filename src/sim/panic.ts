@@ -15,7 +15,7 @@ import {
   mostMouseSteps,
 } from "./mice"
 import { randomBelow } from "./random"
-import { stepMouse } from "./scurrying"
+import { distance, stepMouse } from "./scurrying"
 import { shared } from "./shared"
 import type { Fleeing, GameState, Guest, Mouse, MouseState } from "./state"
 import { isSaidBy } from "./talking"
@@ -50,9 +50,6 @@ type Around = Pick<
   | "linen"
 >
 type Changed = Pick<GameState, "guests" | "doors" | "mice">
-
-const distance = (one: Place, other: Place) =>
-  Math.sqrt((one.x - other.x) ** 2 + (one.y - other.y) ** 2)
 
 /** A guest who gets up to go to their door, from whatever they do. */
 const called = ({ says: _, busyUntil: __, ...guest }: Guest): Guest => {

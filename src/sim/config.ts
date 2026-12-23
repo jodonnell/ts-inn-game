@@ -476,6 +476,8 @@ export type Config = Readonly<{
     fleeSpeed: number
     /** How near a player frightens it, if there is no wall between */
     frightTiles: number
+    /** How near a guest has to be to see it */
+    seenTiles: number
     /** How near one is that it would rather not run past, but does if it has to */
     dodgeTiles: number
     /** How far it runs in one go, about on its own, and from a player at most */
@@ -545,6 +547,8 @@ export type Config = Readonly<{
     mouse: number
     /** It was out again in no time. */
     mouseGoneAtOnce: number
+    /** They saw one about in the inn, other than that in their room. It counts once. */
+    sawMouse: number
     /** What they asked for came late, or not at all. It counts once. */
     lateWish: number
     /** They came for a coffee, and there was none. It counts once. */
@@ -962,6 +966,7 @@ export const CONFIG: Config = {
   // 140 px a second and 220, which is faster than anybody runs, but only for a moment
   mouse: {
     ...{ speed: 700, fleeSpeed: 1100, frightTiles: 3, dodgeTiles: 1.5 },
+    seenTiles: 5,
     ...{ runs: { from: 2, to: 6 }, fleesTiles: 6 },
     outTiles: { fromRoom: -1, fromElsewhere: 5 },
     // 0.5 to 2 seconds, and about half a second
@@ -1014,6 +1019,7 @@ export const CONFIG: Config = {
       doorLeftOpen: -1,
       mouse: -1,
       mouseGoneAtOnce: 1,
+      sawMouse: -1,
       lateWish: -1,
       noCoffee: -1,
       madeUp: 1,

@@ -73,6 +73,7 @@ export type LineId =
   | "getItOut"
   /** and as the mouse comes out to them. */
   | "mouseComes"
+  | "sawMouse"
   /** And said through their door once they are rid of it, and if that was at once. */
   | "mouseOut"
   | "mouseOutAtOnce"
@@ -335,6 +336,7 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   mouseOnMyFoot: { choices: [], isShouted: "alarm" },
   getItOut: { choices: [], isShouted: "alarm" },
   mouseComes: { choices: [], isShouted: "alarm" },
+  sawMouse: { choices: [], isShouted: true },
   mouseOut: { choices: [], isShouted: true },
   mouseOutAtOnce: { choices: [], isShouted: true },
   checksOut: CHECKS_OUT,
@@ -486,6 +488,7 @@ export const SENTENCE_LENGTHS: Readonly<Record<LineId, readonly number[]>> = {
   mouseOnMyFoot: [21],
   getItOut: [23],
   mouseComes: [24],
+  sawMouse: [17],
   mouseOut: [11, 19],
   mouseOutAtOnce: [23, 25],
   checksOut: [28, 42],

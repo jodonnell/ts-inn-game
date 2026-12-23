@@ -221,13 +221,16 @@ describe("stateOf", () => {
     expect(read(both)).toBeNull()
   })
 
-  it("takes a guest who saw something there, but no other word of it", () => {
-    const saw = { ...state, guests: [{ ...guest, sawLitter: true }] }
-    expect(read(copy(saw))).toEqual(saw)
-    expect(
-      read({ ...state, guests: [{ ...guest, sawLitter: false }] }),
-    ).toBeNull()
-  })
+  it.each(["sawLitter", "sawMouse"])(
+    "takes a guest who saw something there, but no other word of it: %s",
+    (sight) => {
+      const saw = { ...state, guests: [{ ...guest, [sight]: true }] }
+      expect(read(copy(saw))).toEqual(saw)
+      expect(
+        read({ ...state, guests: [{ ...guest, [sight]: false }] }),
+      ).toBeNull()
+    },
+  )
 
   it("takes a guest going through a door", () => {
     const through = { from: "lobby", to: "hallway", shut: true }
