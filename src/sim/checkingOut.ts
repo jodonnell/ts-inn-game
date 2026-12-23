@@ -1,8 +1,8 @@
-import { withBedUnmade } from "./beds"
 import { dayOf, MINUTES_PER_DAY, minutesAt, playStepAt } from "./clock"
 import { CONFIG, type Config } from "./config"
 import { headOut } from "./days"
 import { keyCarriedBy } from "./keys"
+import { withBedUsed } from "./linen"
 import { patienceOf } from "./personalities"
 import { shared } from "./shared"
 import type { GameState, Guest, KeyHolder } from "./state"
@@ -137,7 +137,7 @@ const stepGuest = (
     ...withGuest(going),
     fixtures:
       isEmpty && room !== null
-        ? withBedUnmade(world, state.fixtures, room)
+        ? withBedUsed(world, state.fixtures, room)
         : state.fixtures,
   }
 }

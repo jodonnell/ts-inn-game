@@ -5,6 +5,7 @@ import { canAct } from "./interaction"
 import { carriedBy, placesFor, thingOf, type PlaceTap } from "./litter"
 import type { GameState, Player, Want } from "./state"
 import { hasCup } from "./cups"
+import { hasSheets, strippedIn } from "./linen"
 import { hasTowel, shelvesIn } from "./towels"
 import { wantingIn } from "./wishes"
 import { roomAt, type World } from "./world"
@@ -40,7 +41,10 @@ const goalOf = (tap: PlaceTap, room: string): Goal[] => {
       return [{ kind: "bin", id: room }]
     case "dump":
       return [{ kind: "dumpster", id: room }]
+    case "swapLinen":
+      return [{ kind: "shelves", id: room }]
     case "binFull":
+    case "needsLinen":
       return []
   }
 }
@@ -86,6 +90,10 @@ export const whereItGoes = (
     if (isTowel)
       return shelvesIn(world, state, room, player, config).map(() => ({
         ...{ kind: "shelves", id: room },
+      }))
+    if (hasSheets(state, player.id))
+      return strippedIn(world, state, room).map(({ id }) => ({
+        ...{ kind: "bed", id },
       }))
     return placesFor(world, state, held, room, config).flatMap(({ tap }) =>
       goalOf(tap, room),

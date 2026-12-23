@@ -844,3 +844,11 @@ The plan is `list5.md`.
   give it to who asked, put it down or put it back. Should they get something of a cup, such as resting faster? Default: no.
 - (1) Three poured cups can be about. With so many, the next pour takes the one that has lain about the longest. Default: so.
 - (1) SAVE_VERSION 57 and VERSION 72. Default: so.
+- (2) A bed is to be stripped as the last guest of its room goes down to check out, not when they have paid. Default: so.
+- (2) Used linen goes to the shelves of the supply closet, and is swapped there for clean linen in one press. So it is one
+  trip to the closet for each room. A laundry basket or a washing machine could come later. Default: so.
+- (2) Any stripped bed can be made with any clean linen, and nobody can take clean linen without used linen to give for
+  it. Should players be able to have some ready before guests leave? Default: no.
+- (2) The room that starts unmade on the first day has no used linen, so the opening is as it was. Default: so.
+- (2) SAVE_VERSION 58 and VERSION 74 (73 is for doors, which nobody can shut any more while touching the doorway).
+  Default: so.

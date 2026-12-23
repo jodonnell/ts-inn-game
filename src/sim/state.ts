@@ -83,6 +83,11 @@ export type FixtureState = Readonly<{
   done: boolean
   /** How many steps of work it has had towards being done, or 0 once it is. */
   work: number
+  /**
+   * That of a bed whose guest has left for good, until it has been stripped, and then
+   * that there is none on it: see linen.ts. It is missing for any other bed.
+   */
+  linen?: "used" | "none"
 }>
 
 /** Mud on the floor, to clean away. It never blocks walking. */
@@ -125,6 +130,9 @@ export type Whereabouts =
  * and its size as the config has it, or in a player's hands.
  */
 export type Loose = Exclude<Whereabouts, Readonly<{ kind: "putAway" }>>
+
+/** The linen of a bed that was stripped, or the clean linen it was swapped for. */
+export type Linen = Loose & Readonly<{ is: "used" | "clean" }>
 
 /** What is wrong with a room that isn't ready: its bed, its floor, or both. */
 export type Wrong = "bed" | "floor" | "both"
@@ -639,6 +647,11 @@ export type GameState = Readonly<{
    * There are none at first.
    */
   cups: Readonly<Record<string, Loose>>
+  /**
+   * All linen on its way between a bed and the supply closet, by its id: see
+   * `linenIdOf` in linen.ts. There is none at first.
+   */
+  linen: Readonly<Record<string, Linen>>
   fire: Fire
   /** The only record of who holds a key: it isn't on the player too. */
   keys: Keys
@@ -718,6 +731,7 @@ export const createGame = (
     bags: {},
     towels: {},
     cups: {},
+    linen: {},
     fire: { fed: CONFIG.startMinute, work: 0 },
     keys: Object.fromEntries(
       Object.keys(world.guestRooms).map((room) => [room, holderOf(room)]),

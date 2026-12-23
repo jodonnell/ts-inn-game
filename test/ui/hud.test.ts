@@ -5,7 +5,7 @@ import { quietInn as innWorld } from "../quietInn"
 import type { ChoiceId, LineId } from "@/src/sim/dialogue"
 import { NO_INPUT } from "@/src/sim/input"
 import { sceneTexts } from "@/src/sim/scene"
-import type { GameState, Guest } from "@/src/sim/state"
+import type { GameState, Guest, Linen } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
 import { middleOf, roomAt, type Place, type Rect } from "@/src/sim/world"
 import { createHud, hudOf } from "@/src/ui/hud"
@@ -313,6 +313,49 @@ describe("the hints", () => {
     ).toMatchObject({
       tap: { kind: "pickUp", thing: "towel" },
       marks: [{ kind: "litter", id: "towel-1" }],
+    })
+  })
+
+  it("offer to strip a used bed, to swap its linen at the shelves, and to make it, over each", () => {
+    const areaOf = ({ x, y, width, height }: Rect) => ({ x, y, width, height })
+    const bed = innWorld.rooms["room-1"].fixtures.find(
+      ({ type }) => type === "bed",
+    )!
+    const shelves = innWorld.rooms["supply-closet"].furniture.find(
+      ({ kind }) => kind === "linens",
+    )!
+    const byShelves = {
+      x: shelves.x + shelves.width / 2,
+      y: shelves.y + shelves.height + CONFIG.playerHalfSize + 1,
+    }
+    const hudWith = (
+      place: Place,
+      linen: "used" | "none",
+      is?: Linen["is"],
+    ) => {
+      const state = gameWith({ ann: { place } })
+      const each = { done: false, work: 0, linen }
+      return hudFor({
+        ...{ ...state, fixtures: { ...state.fixtures, [bed.id]: each } },
+        linen: is ? { "linen-a": { kind: "carried", by: "ann", is } } : {},
+      })
+    }
+    const overBed = [{ kind: "bed", id: bed.id, area: areaOf(bed) }]
+    expect(hudWith(BY_BED, "used")).toMatchObject({
+      ...{ tap: { kind: "stripBed" }, hold: null, marks: overBed },
+    })
+    expect(hudWith(BY_BED, "none", "used")).toMatchObject({
+      ...{ tap: { kind: "needsLinen" }, hold: null, marks: overBed },
+    })
+    expect(hudWith(byShelves, "none", "used")).toMatchObject({
+      ...{ tap: { kind: "swapLinen" }, hold: null },
+      marks: [{ kind: "shelves", id: "supply-closet", area: areaOf(shelves) }],
+    })
+    expect(hudWith(BY_BED, "none", "clean")).toMatchObject({
+      ...{ tap: null, hold: "bed", marks: overBed },
+    })
+    expect(hudWith(IN_HALLWAY, "none", "clean")?.tap).toEqual({
+      ...{ kind: "putDown", thing: "cleanLinen" },
     })
   })
 

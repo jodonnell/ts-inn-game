@@ -14,6 +14,13 @@ import { startleGuests } from "./intruding"
 import { stepFire, stepJobs } from "./jobs"
 import { tapKey, withoutKeyOf, type KeyTap } from "./keys"
 import { greet } from "./kindWords"
+import {
+  tapLinen,
+  withLinenUsedUp,
+  type NeedsTap,
+  type StripTap,
+  type SwapTap,
+} from "./linen"
 import { stepLeaks } from "./leaks"
 import { stepLeftOpen } from "./leftOpen"
 import {
@@ -95,6 +102,9 @@ type Did =
   | LitterTap
   | TowelTap
   | CupTap
+  | StripTap
+  | SwapTap
+  | NeedsTap
   | DoorTap
   | PhoneTap
   | HushTap
@@ -177,11 +187,13 @@ type Shared = Pick<
   | "bags"
   | "towels"
   | "cups"
+  | "linen"
   | "doors"
   | "guests"
   | "phone"
   | "payments"
   | "spent"
+  | "fixtures"
 >
 
 /**
@@ -195,7 +207,8 @@ const settle = (
   stepped: readonly Stepped[],
   config: Config,
 ): Shared => {
-  const { step, keys, litter, bins, bags, towels, cups } = state
+  const { step, keys, litter, bins, bags, towels, cups, linen, fixtures } =
+    state
   const { doors, guests, phone, payments, spent } = state
   const all = stepped.flatMap(({ player, did }) =>
     did.map((each) => ({ player, did: each })),
@@ -243,8 +256,12 @@ const settle = (
           return { ...current, ...takeOut(current, did, player.id, step) }
         case "dump":
           return { ...current, bags: dumpBag(current.bags, did, player.id) }
-        // A full bin takes nothing.
+        case "stripBed":
+        case "swapLinen":
+          return tapLinen(current, did, player.id, step)
+        // A full bin takes nothing, nor does a stripped bed take used linen.
         case "binFull":
+        case "needsLinen":
           return current
         case "takeTowel":
         case "returnTowel":
@@ -275,7 +292,7 @@ const settle = (
     },
     {
       ...{ keys, litter, bins, bags, towels, doors, guests, phone, payments },
-      ...{ cups, spent },
+      ...{ cups, linen, fixtures, spent },
       players: stepped.map(({ player }) => player),
     },
   )
@@ -302,6 +319,9 @@ const stepPlay = (
     ),
   )
   const worked = stepped.flatMap(({ worked }) => worked ?? [])
+  const workers = stepped.flatMap(({ player, worked }) =>
+    worked === null ? [] : [{ by: player.id, job: worked }],
+  )
   const now = state.step + 1
   const asked = speakUp(
     world,
@@ -311,8 +331,17 @@ const stepPlay = (
   )
   const called = callOut(world, asked, now, config)
   const minutes = minutesAt(playStepAt({ ...state, step: now }), config)
+  const jobs = stepJobs(
+    ...([
+      world,
+      { ...state, fixtures: called.fixtures },
+      worked,
+      config,
+    ] as const),
+  )
   const settled = {
     ...called,
+    linen: withLinenUsedUp(called, jobs.fixtures, workers),
     guests: stepToilets(
       ...([
         world,
@@ -322,7 +351,6 @@ const stepPlay = (
       ] as const),
     ),
   }
-  const jobs = stepJobs(...([world, state, worked, config] as const))
   // Before guests use doors, which wakes nobody
   const sleepers = stepSleepers(world, state, settled, config)
   const { step, playFrom } = state

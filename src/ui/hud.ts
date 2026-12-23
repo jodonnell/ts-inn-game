@@ -24,7 +24,6 @@ import {
   type Told,
 } from "@/src/sim/talking"
 import type { LineId, SaidId } from "@/src/sim/dialogue"
-import { shelvesIn } from "@/src/sim/towels"
 import { middleOf, roomAt, type Rect, type World } from "@/src/sim/world"
 import type { Pictures } from "./pictures"
 import type {
@@ -450,7 +449,9 @@ const tapMarkOf = (
       return null
     case "putBack":
     case "leaveCoffee":
-    case "leaveTowel": {
+    case "leaveTowel":
+    case "stripBed":
+    case "needsLinen": {
       const bed = here.fixtures.find(({ id }) => id === tap.bed)!
       return { kind: "bed", id: bed.id, area: areaOf(bed) }
     }
@@ -471,8 +472,9 @@ const tapMarkOf = (
     case "giveCoffee":
       return { kind: "guest", id: tap.guest }
     case "takeTowel":
-    case "returnTowel": {
-      const [shelves] = shelvesIn(world, state, room, player, CONFIG)
+    case "returnTowel":
+    case "swapLinen": {
+      const shelves = here.furniture.find(({ kind }) => kind === "linens")!
       return { kind: "shelves", id: room, area: areaOf(shelves) }
     }
     case "pourCoffee":
@@ -605,6 +607,9 @@ const hintFor = (
     case "greet":
     case "hush":
     case "goToBed":
+    case "stripBed":
+    case "swapLinen":
+    case "needsLinen":
       return { kind: tap.kind }
     default:
       return { kind: tap.kind, ...named(tap.room) }

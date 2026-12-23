@@ -29,6 +29,8 @@ const BURGUNDY = { padding: 0x8b2f3a, quilt: [0x8c303d, 0x933542, 0x852b38] }
 const OLIVE = { padding: 0x66703a, quilt: [0x68723b, 0x6f7941, 0x616b36] }
 const GOLD = 0xcf9a45
 const LINING = 0xf3dfb6
+/** The cloth of a bare mattress, and its stripes. */
+const TICKING = { cloth: 0xe6dcc3, stripe: 0x7388a6 }
 
 /** How high the mattress is, and how far in from the area its sides are. */
 const MATTRESS = { top: 0.56, side: 0.13, head: 0.14, foot: 0.16 }
@@ -350,6 +352,45 @@ export const makeBed = (area: Area, { lacking = false }: Lacking = {}) => {
       bottom: MATTRESS.top + 0.04,
     }),
     ...quiltShapes(area, GUEST_QUILT, smoothOn(area)),
+  ])
+}
+
+/**
+ * A guest's bed without its linen: the striped mattress, the pillows straight, and the
+ * quilt folded over the foot.
+ */
+export const stripBed = (area: Area, { lacking = false }: Lacking = {}) => {
+  const { x, z, width, depth } = area
+  const { top, side, head, foot } = MATTRESS
+  const [wide, long] = [width - 2 * side - 0.08, depth - head - foot - 0.08]
+  const stripes = 27
+  const south = z + depth - foot
+  const fold = (index: number, color: number) =>
+    block(
+      {
+        ...{ x: x + side + 0.05 + 0.02 * index, z: south - 0.46 },
+        ...{ width: width - 2 * side - 0.1 - 0.04 * index, depth: 0.4 },
+      },
+      ...([top + 0.01 + 0.065 * index, 0.065, color, 0.03] as const),
+    )
+  return join([
+    ...frame(area, BURGUNDY.padding),
+    surface(
+      stripes,
+      1,
+      (u, v) => [
+        x + side + 0.04 + u * wide,
+        top + 0.008,
+        south - 0.04 - v * long,
+      ],
+      (u) =>
+        Math.floor(u * stripes) % 3 === 1 ? TICKING.stripe : TICKING.cloth,
+    ),
+    pillow(x + 0.55, z + 0.37),
+    ...(lacking ? [] : [madePillow(area)]),
+    fold(0, BURGUNDY.quilt[0]),
+    fold(1, BURGUNDY.quilt[1]),
+    fold(2, GOLD),
   ])
 }
 

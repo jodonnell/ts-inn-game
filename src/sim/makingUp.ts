@@ -34,6 +34,7 @@ type Rooms = Pick<
   | "bags"
   | "towels"
   | "cups"
+  | "linen"
   | "random"
 >
 
@@ -63,7 +64,14 @@ export const isToMakeUp = (
   world: World,
   state: Pick<
     GameState,
-    "guests" | "fixtures" | "litter" | "bins" | "bags" | "towels" | "cups"
+    | "guests"
+    | "fixtures"
+    | "litter"
+    | "bins"
+    | "bags"
+    | "towels"
+    | "cups"
+    | "linen"
   >,
   room: string,
 ): boolean => {

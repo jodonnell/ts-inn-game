@@ -101,6 +101,8 @@ export const jobsIn = (
 ): Job[] => [
   ...world.rooms[room].fixtures
     .filter(({ id }) => !state.fixtures[id].done)
+    // A used one is stripped first: see linen.ts.
+    .filter(({ id }) => state.fixtures[id].linen !== "used")
     // Nobody makes a bed that somebody lies in.
     .filter(({ type }) => type !== "bed" || !isSleptIn(state, room))
     .map((fixture) => ({ ...fixture, work: state.fixtures[fixture.id].work })),

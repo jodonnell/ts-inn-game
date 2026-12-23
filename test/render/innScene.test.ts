@@ -1704,6 +1704,26 @@ describe("what players judge a room by", () => {
     expect(shownIn(scene)).toContain("bed-1: unmade")
   })
 
+  it("is whether the bed of who has left is stripped, with its pillows straight", () => {
+    const withLinen = (linen: "used" | "none") => {
+      const state = game({ ann: room1 })
+      const bed = { done: false, work: 0, linen }
+      const litter = {
+        ...state.litter,
+        "pillow-1": { kind: "putAway" } as const,
+      }
+      return { ...state, litter, fixtures: { ...state.fixtures, "bed-1": bed } }
+    }
+    const { scene, show } = sceneOf(withLinen("used"))
+    const bedParts = () =>
+      shownIn(scene)
+        .filter((name) => name.startsWith("bed-1: "))
+        .sort()
+    expect(bedParts()).toEqual(["bed-1: pillow, unmade", "bed-1: unmade"])
+    show(still(withLinen("none")), "ann")
+    expect(bedParts()).toEqual(["bed-1: pillow, made", "bed-1: stripped"])
+  })
+
   it("is whether there is coffee in the lobby", () => {
     const { id } = innWorld.rooms.lobby.fixtures.find(
       ({ type }) => type === "coffee",
@@ -1887,6 +1907,29 @@ describe("what players judge a room by", () => {
     expect(shownIn(scene)).not.toContain(two)
     show(still(withTowels({})), "ann")
     expect(shownIn(scene)).not.toContain(one)
+  })
+
+  it("is the linen of a bed in a hand or on a floor in view, unlike each other", () => {
+    const { x, y } = at("room-1", 12, 11)
+    const linen = {
+      "linen-room-1-1": { kind: "floor", x, y, is: "used" },
+      "linen-room-2-1": { kind: "carried", by: "bob", is: "clean" },
+    } as const
+    const { scene, show } = sceneOf(game({ ann: room1, bob: room1 }))
+    const [lies, held] = ["linen-room-1-1", "linen-room-2-1"] as const
+    const shapeOf = (id: string) => (find(scene, id) as Mesh).geometry
+    show(later(still(game({ ann: room1, bob: room1 }, { linen }))), "ann")
+    expect(shownIn(scene)).toEqual(expect.arrayContaining([lies, held]))
+    const cleanShape = shapeOf(held)
+    expect(shapeOf(lies)).not.toBe(cleanShape)
+    // Once it is swapped it looks like the other.
+    const clean = { [lies]: { ...linen[lies], is: "clean" } } as const
+    show(still(game({ ann: room1, bob: room1 }, { linen: clean })), "ann")
+    expect(shapeOf(lies)).toBe(cleanShape)
+    expect(shownIn(scene)).toContain(lies)
+    expect(shownIn(scene)).not.toContain(held)
+    show(still(game({ ann: room1, bob: room1 })), "ann")
+    expect(shownIn(scene)).not.toContain(lies)
   })
 
   it("is the pillow back on its bed, made or not, once it is put back", () => {

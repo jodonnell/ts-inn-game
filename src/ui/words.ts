@@ -9,6 +9,7 @@ import type { Wrong } from "@/src/sim/state"
 import type { Reason } from "@/src/sim/stays"
 import type { Carried, Lying, Rubbish } from "@/src/sim/litter"
 import type { CupTap } from "@/src/sim/cups"
+import type { NeedsTap, StripTap, SwapTap } from "@/src/sim/linen"
 import type { TowelTap } from "@/src/sim/towels"
 import type { SaveProblem } from "@/src/save/format"
 import type { BringInProblem } from "@/src/session/menu"
@@ -34,6 +35,9 @@ export type TapHint =
         | "goToBed"
         | TowelTap["kind"]
         | CupTap["kind"]
+        | StripTap["kind"]
+        | SwapTap["kind"]
+        | NeedsTap["kind"]
     }>
   | Readonly<{
       kind: AboutRoom
@@ -633,6 +637,9 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       returnCup: "Put the cup back",
       giveCoffee: "Hand over the coffee",
       leaveCoffee: "Leave the coffee by the bed",
+      stripBed: "Strip the bed",
+      swapLinen: "Swap it for clean linen",
+      needsLinen: "It needs clean linen from the supply closet",
     },
     tapMaster: {
       giveKey: "Give the Room {{room}} key, for the master bedroom",
@@ -652,6 +659,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       towel: "Pick up the towel",
       cup: "Pick up the cup of coffee",
       emptyCup: "Pick up the empty cup",
+      usedLinen: "Pick up the used linen",
+      cleanLinen: "Pick up the clean linen",
     },
     putDown: {
       towels: "Put down the towels",
@@ -662,6 +671,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       towel: "Put down the towel",
       cup: "Put down the cup of coffee",
       emptyCup: "Put down the empty cup",
+      usedLinen: "Put down the used linen",
+      cleanLinen: "Put down the clean linen",
     },
     putBack: { pillow: "Put the pillow back" },
     throwAway: {
@@ -1215,6 +1226,9 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       returnCup: "Devolver la taza",
       giveCoffee: "Entregar el café",
       leaveCoffee: "Dejar el café junto a la cama",
+      stripBed: "Deshacer la cama",
+      swapLinen: "Cambiarla por ropa blanca limpia",
+      needsLinen: "Hace falta ropa blanca limpia del almacén",
     },
     tapMaster: {
       giveKey: "Dar la llave de la habitación {{room}}, la principal",
@@ -1234,6 +1248,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       towel: "Recoger la toalla",
       cup: "Recoger la taza de café",
       emptyCup: "Recoger la taza vacía",
+      usedLinen: "Recoger la ropa blanca usada",
+      cleanLinen: "Recoger la ropa blanca limpia",
     },
     putDown: {
       towels: "Dejar las toallas",
@@ -1244,6 +1260,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       towel: "Dejar la toalla",
       cup: "Dejar la taza de café",
       emptyCup: "Dejar la taza vacía",
+      usedLinen: "Dejar la ropa blanca usada",
+      cleanLinen: "Dejar la ropa blanca limpia",
     },
     putBack: { pillow: "Devolver la almohada a la cama" },
     throwAway: {

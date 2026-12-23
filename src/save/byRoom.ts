@@ -361,6 +361,13 @@ export const placedByRoom = (world: World, state: GameState) => ({
   bags: orNothing(looseByRoom(world, state.bags, CONFIG.bagSize)),
   towels: orNothing(looseByRoom(world, state.towels, CONFIG.towel.size)),
   cups: orNothing(looseByRoom(world, state.cups, CONFIG.coffee.cupSize)),
+  linen: orNothing(
+    Object.fromEntries(
+      Object.entries(looseByRoom(world, state.linen, CONFIG.linen.size)).map(
+        ([id, at]) => [id, { ...at, is: state.linen[id].is }],
+      ),
+    ),
+  ),
 })
 
 /** Where something kept by its room is in this inn. */
@@ -513,5 +520,6 @@ export const placedInInn =
       bags: thingsInInn(state.bags),
       towels: thingsInInn(state.towels),
       cups: thingsInInn(state.cups),
+      linen: thingsInInn(state.linen),
     }
   }

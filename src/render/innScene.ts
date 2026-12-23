@@ -45,6 +45,7 @@ import {
   madePillow,
   makeBed,
   sleptInBed,
+  stripBed,
   unmadePillow,
   unmakeBed,
 } from "./beds"
@@ -53,7 +54,14 @@ import { roomsInView } from "@/src/sim/doors"
 import { partsByWall, setsInView } from "./inView"
 import { createLights, shadeWindowLight } from "./lights"
 import { towelsOnRail } from "./bathroom"
-import { bagShape, foldedTowel, litterShape, rubbishIn } from "./litter"
+import {
+  bagShape,
+  cleanLinen,
+  foldedTowel,
+  litterShape,
+  rubbishIn,
+  usedLinen,
+} from "./litter"
 import { openingAt } from "./opening"
 import { openLaptop, phoneInHand, screenShapes, shutLaptop } from "./ornaments"
 import type { Quality } from "./quality"
@@ -425,7 +433,8 @@ export const createInnScene = (
     const lacking = { lacking: pillow !== undefined }
     const made = meshOf(makeBed(area, lacking), `${id}: made`, own)
     const unmade = meshOf(unmakeBed(area, lacking), `${id}: unmade`, own)
-    rooms.get(map)!.add(made, unmade)
+    const bare = meshOf(stripBed(area, lacking), `${id}: stripped`, own)
+    rooms.get(map)!.add(made, unmade, bare)
     const slept = sleptInFor(fixture, lacking)
     const sleptIn = {
       bed: meshOf(slept.bed, `${id}: with sleepers`, own),
@@ -449,8 +458,11 @@ export const createInnScene = (
       isSleptIn = both.some((how) => how !== null)
       if (isSleptIn) sleptIn.quilt.geometry = slept.quilts.get(quiltName(both))!
       sleptIn.bed.visible = sleptIn.quilt.visible = isSleptIn
-      made.visible = !isSleptIn && states[id].done
-      unmade.visible = !isSleptIn && !states[id].done
+      const { done, linen } = states[id]
+      const isBare = linen === "none"
+      made.visible = !isSleptIn && done
+      unmade.visible = !isSleptIn && !done && !isBare
+      bare.visible = !isSleptIn && isBare
     })
     if (pillow === undefined) return
     const pillows = {
@@ -460,7 +472,8 @@ export const createInnScene = (
     rooms.get(map)!.add(pillows.made, pillows.unmade)
     fixtures.push(({ fixtures: states, litter }) => {
       const isBack = litter[pillow].kind === "putAway"
-      const isStraight = isSleptIn || states[id].done
+      const { done, linen } = states[id]
+      const isStraight = isSleptIn || done || linen === "none"
       pillows.made.visible = isBack && isStraight
       pillows.unmade.visible = isBack && !isStraight
     })
@@ -653,6 +666,13 @@ export const createInnScene = (
   /** And for the cups of coffee that players bring up. */
   const pouredCups = new Map<string, Mesh>()
   const usedCups = new Map<string, Mesh>()
+  /** And for the linen of beds, by what it is. */
+  const linens = (
+    [
+      ["used", usedLinen()],
+      ["clean", cleanLinen()],
+    ] as const
+  ).map(([is, shape]) => ({ is, shape, meshes: new Map<string, Mesh>() }))
 
   /**
    * Shows one thing or bag where it is. On a floor, by its room's light,
@@ -762,7 +782,13 @@ export const createInnScene = (
       meshes: usedCups,
       shape: emptyShape,
     }
-    for (const all of [allBags, allTowels, allCups, allUsed])
+    const allLinen = linens.map(({ is, ...each }) => ({
+      ...{ ...each, size: config.linen.size },
+      loose: Object.fromEntries(
+        Object.entries(state.linen).filter(([, at]) => at.is === is),
+      ),
+    }))
+    for (const all of [allBags, allTowels, allCups, allUsed, ...allLinen])
       showLoose(all, maps, own)
   }
 
@@ -942,6 +968,9 @@ export const createInnScene = (
       ),
       ...Object.values(state.cups).flatMap((cup) =>
         cup.kind === "floor" ? [lying(cup, config.coffee.cupSize)] : [],
+      ),
+      ...Object.values(state.linen).flatMap((linen) =>
+        linen.kind === "floor" ? [lying(linen, config.linen.size)] : [],
       ),
     ]
   }

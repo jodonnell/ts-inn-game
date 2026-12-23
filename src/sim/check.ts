@@ -41,6 +41,7 @@ import type {
   Doing,
   Errand,
   FixtureState,
+  Linen,
   GameState,
   Guest,
   KeyHolder,
@@ -68,6 +69,7 @@ import {
   type Reason,
 } from "./stays"
 import { cupIdsOf, usedCupIdOf } from "./cups"
+import { linenIdOf, strippedIn } from "./linen"
 import { towelIdsOf } from "./towels"
 import { isLate } from "./wishes"
 import {
@@ -220,6 +222,7 @@ const isReason = keyOf<Reason>({
   },
 })
 
+const isLinenKind = keyOf<Linen["is"]>({ used: 0, clean: 0 })
 const isWant = keyOf<Want>({ towel: 0, toilet: 0, coffee: 0 })
 
 const isIn = ({ from, to }: TimeRange, number: number) =>
@@ -681,7 +684,7 @@ export const stateOf = (
     return (data): data is Whereabouts =>
       isLying(data) || isCarried(data) || isPutAway(data)
   }
-  /** Bags, towels or cups of this size by their ids, which no thing of the inn has. */
+  /** Bags, towels, cups or linen of this size by their ids, which no thing of the inn has. */
   const isLoose = (size: Size): Is<Readonly<Record<string, Loose>>> => {
     const isLying = isLyingOf(size)
     return (data): data is Readonly<Record<string, Loose>> =>
@@ -692,13 +695,37 @@ export const stateOf = (
           isId(id) && !litterIds.has(id) && (isLying(at) || isCarried(at)),
       )
   }
-  const isFixture = ({ workSteps }: (typeof fixtures)[number]) =>
+  /** The same for linen, which says what it is too. */
+  const isLinen: Is<GameState["linen"]> = (
+    data,
+  ): data is GameState["linen"] => {
+    if (!isRecord(data)) return false
+    const all = Object.entries(data)
+    return (
+      all.every(([, each]) => isRecord(each) && isLinenKind(each.is)) &&
+      isLoose(config.linen.size)(
+        Object.fromEntries(
+          all.map(([id, each]) => {
+            const { is: _, ...at } = each as Linen
+            void _
+            return [id, at]
+          }),
+        ),
+      )
+    )
+  }
+  const isFixture = ({ type, workSteps }: (typeof fixtures)[number]) =>
     where(
       recordOf<FixtureState>({
         done: isBoolean,
         work: whole(0, workSteps - 1),
+        linen: maybe(keyOf({ used: 0, none: 0 })),
       }),
-      ({ done, work }) => !(done && work > 0),
+      // Only a bed has linen, and a used one isn't made before it is stripped.
+      ({ done, work, linen }) =>
+        !(done && work > 0) &&
+        (linen === undefined || (type === "bed" && !done)) &&
+        !(linen === "used" && work > 0),
     )
 
   const isDripping = recordOf<Exclude<LeakState, string>>({
@@ -784,6 +811,7 @@ export const stateOf = (
     bags: isLoose(config.bagSize),
     towels: isLoose(config.towel.size),
     cups: isLoose(config.coffee.cupSize),
+    linen: isLinen,
     fire: recordOf<Fire>({
       fed: whole(0, MOST_DAYS * MINUTES_PER_DAY),
       work: whole(0, config.fire.workSteps - 1),
@@ -828,7 +856,7 @@ export const stateOf = (
   if (!isState(data)) return null
 
   const { step, playFrom, players, keys, mud, guests, litter: things } = data
-  const { bags, towels, cups } = data
+  const { bags, towels, cups, linen } = data
   const cupIds = [
     ...cupIdsOf(config),
     ...world.seats.map(({ id }) => usedCupIdOf(id)),
@@ -836,10 +864,14 @@ export const stateOf = (
   const binRooms = Object.keys(world.rooms).filter(
     (room) => world.rooms[room].bin,
   )
-  /** Taken out of a room's bin at a step before this one: see `bagIdOf`. */
-  const isBagIdOf = (id: string) =>
-    binRooms.some((room) => {
-      const before = bagIdOf(room, 0).slice(0, -1)
+  /** Taken out of one of these rooms at a step before this one: see `bagIdOf`. */
+  const isIdOf = (
+    id: string,
+    rooms: readonly string[],
+    idOf: (room: string, step: number) => string,
+  ) =>
+    rooms.some((room) => {
+      const before = idOf(room, 0).slice(0, -1)
       const at = id.slice(before.length)
       return (
         id.startsWith(before) && /^(0|[1-9]\d*)$/.test(at) && Number(at) < step
@@ -870,7 +902,7 @@ export const stateOf = (
   ]
   const ids = { player: idsOf(players), guest: idsOf(guests) }
   const talkedTo = players.flatMap(({ talk }) => talk?.guest ?? [])
-  const carriers = [things, bags, towels, cups]
+  const carriers = [things, bags, towels, cups, linen]
     .flatMap((all) => Object.values<Whereabouts>(all))
     .flatMap((at) => (at.kind === "carried" ? [at.by] : []))
   const payers = new Set(payments.map(({ guest }) => guest))
@@ -960,7 +992,13 @@ export const stateOf = (
           said.choice in OFFERS === (said.room !== undefined)),
     ) &&
     new Set(talkedTo).size === talkedTo.length &&
-    Object.keys(bags).every(isBagIdOf) &&
+    Object.keys(bags).every((id) => isIdOf(id, binRooms, bagIdOf)) &&
+    Object.keys(linen).every((id) =>
+      isIdOf(id, Object.keys(world.guestRooms), linenIdOf),
+    ) &&
+    // There is linen for every stripped bed, or it could never be made.
+    Object.keys(world.rooms).flatMap((room) => strippedIn(world, data, room))
+      .length <= Object.keys(linen).length &&
     Object.keys(towels).every((id) => towelIdsOf(config).includes(id)) &&
     Object.keys(cups).every((id) => cupIds.includes(id)) &&
     // Each carries one thing at a time.

@@ -149,6 +149,11 @@ describe.each([FRONT, BACK])("as the guest of %s goes out", (room) => {
         expect(wrongIn(world, last, other), other).toBeNull()
   })
 
+  it("their bed only wants making, with the linen that it has", () => {
+    const { fixtures } = states.at(-1)!
+    expect(fixtures[bedOf(world, room)!.id]).toEqual({ done: false, work: 0 })
+  })
+
   it("others take the state", () => {
     for (const state of states) expect(stateOf(state, world)).toBe(state)
   })

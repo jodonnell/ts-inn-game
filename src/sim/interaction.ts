@@ -25,6 +25,15 @@ import {
   turnsAway,
   type TalkTap,
 } from "./talking"
+import {
+  hasSheets,
+  isToMake,
+  strippedIn,
+  toStripIn,
+  type NeedsTap,
+  type StripTap,
+  type SwapTap,
+} from "./linen"
 import { bringTapOf, hasTowel, shelvesIn, type TowelTap } from "./towels"
 import { roomAt, type World } from "./world"
 
@@ -35,6 +44,9 @@ export type TapTarget =
   | LitterTap
   | TowelTap
   | CupTap
+  | StripTap
+  | SwapTap
+  | NeedsTap
   | DoorTap
   | PhoneTap
   | HushTap
@@ -107,8 +119,9 @@ const isByTheirGuest = (
  * after one press, so they never hide anything for long. With something in hand,
  * nothing on the floor is for a tap, and where it goes goes ahead instead: a bed
  * for the pillow, a rail for the towels, a bin for rubbish, the big bin in the
- * street for a bag, and whoever wants it for a towel from the closet or a coffee. A full bin
- * does too, though it takes nothing, so that nothing is put down beside it by
+ * street for a bag, the shelves of the closet for used linen, and whoever wants it for a
+ * towel from the closet or a coffee. A full bin does too, and a stripped bed with used
+ * linen in hand, though they take nothing, so that nothing is put down beside them by
  * mistake.
  *
  * Then come the rack, guests, and one who sings, who has soon walked on, and so
@@ -142,8 +155,14 @@ const tapTarget = (
     const lying = litterIn(world, state, room, config)
     const thing = nearestInReach(place, lying, config)
     if (thing) return { kind: "pickUp", id: thing.id }
+    const { bin } = world.rooms[room]
     const bag = takeOutTapOf(world, state, place, config)
-    if (bag) return bag
+    const toEmpty = [
+      ...(bin && bag ? [{ ...bin, tap: bag }] : []),
+      ...toStripIn(world, state, room),
+    ]
+    const full = nearestInReach(place, toEmpty, config)
+    if (full) return full.tap
   } else {
     const places = placesFor(world, state, held, room, config)
     const back = nearestInReach(place, places, config)
@@ -175,6 +194,8 @@ const tapTarget = (
   // Beside the guest who talks to them, a press is to answer.
   if (held === undefined || isByTheirGuest(world, state, player, config))
     return null
+  // Nor is linen dropped by who is about to make a bed with it.
+  if (isToMake(world, state, player, room, config)) return null
   return putDownTapOf(world, state, held)
 }
 
@@ -205,8 +226,13 @@ export const interactionsOf = (
   const tap = tapTarget(world, state, player, config)
   // The stove stands beside the rack, where a key is to be had at once.
   const isAtHook = tap?.kind === "takeKey" || tap?.kind === "returnKey"
-  const jobs = jobsIn(world, state, roomAt(world, player.place), config).filter(
-    ({ type }) => !(isAtHook && type === "fire"),
+  const room = roomAt(world, player.place)
+  const lacksSheets = hasSheets(state, player.id)
+    ? []
+    : strippedIn(world, state, room).map(({ id }) => id)
+  const jobs = jobsIn(world, state, room, config).filter(
+    ({ id, type }) =>
+      !(isAtHook && type === "fire") && !lacksSheets.includes(id),
   )
   const hold = nearestInReach(player.place, jobs, config) ?? null
   if (tap || hold || player.talk) return { tap, hold }

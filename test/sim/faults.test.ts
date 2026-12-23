@@ -13,6 +13,7 @@ const madeUp = (litter: GameState["litter"]) => ({
   bags: game.bags,
   towels: game.towels,
   cups: game.cups,
+  linen: game.linen,
 })
 
 const EMPTY = Object.fromEntries(
@@ -29,6 +30,7 @@ it("names what is wrong with a room: its bed, its floor, or both", () => {
         bags: game.bags,
         towels: game.towels,
         cups: game.cups,
+        linen: game.linen,
       },
       "room-1",
     )
