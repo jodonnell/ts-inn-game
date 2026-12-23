@@ -176,6 +176,8 @@ export const MENU_IDS = [
   "menu",
   "zoom",
   "openMenu",
+  "fullScreen",
+  "leaveFullScreen",
   "gamepad",
   "paused",
   "pausedUnsaved",
@@ -884,6 +886,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       menu: "Menu",
       zoom: "Zoom (or mouse wheel)",
       openMenu: "Open the menu",
+      fullScreen: "Full screen",
+      leaveFullScreen: "Leave full screen",
       gamepad:
         "Gamepad: walk with the left stick and run with RT. A is for E, B goes back, LB and RB zoom, and Start opens the menu.",
       paused:
@@ -1541,6 +1545,8 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       menu: "Menú",
       zoom: "Zoom (o rueda del ratón)",
       openMenu: "Abrir el menú",
+      fullScreen: "Pantalla completa",
+      leaveFullScreen: "Salir de pantalla completa",
       gamepad:
         "Mando: camina con el stick izquierdo y corre con RT. A hace de E, B vuelve atrás, LB y RB cambian el zoom y Start abre el menú.",
       paused:
