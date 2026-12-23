@@ -351,8 +351,6 @@ describe("walking in the inn", () => {
         "1,1": "68240,29840 then 78399,30399",
       },
     ],
-    ["room-3", "entrance", fromDoor],
-    ["room-3", "guest-spot", fromSpot],
     ["room-1", "entrance", fromDoor],
     ["room-1", "guest-spot", fromSpot],
   ])("in %s from %s", (name, marker, expected) => {
@@ -406,14 +404,20 @@ describe("walking through a door", () => {
     expect(northAfter(before, closed)).toEqual({ ...before, y: atBackWall })
   })
 
-  it("goes on into the room beyond when it is open, as far as that room's back wall", () => {
+  it("goes on into the room beyond when it is open, as far as what stands at its back wall", () => {
     const end = northAfter(before, open)
     expect(roomAt(innWorld, end)).toBe("room-3")
-    const { entrance } = innWorld.rooms["room-3"].markers
-    expect(end).toEqual({
-      ...before,
-      y: atBackWallFrom("room-3", { ...entrance, x: before.x }),
-    })
+    const { markers, furniture } = innWorld.rooms["room-3"]
+    const { playerHalfSize } = CONFIG
+    const wall = atBackWallFrom("room-3", { ...markers.entrance, x: before.x })
+    const inTheWay = furniture
+      .filter(
+        ({ x, width }) =>
+          x - playerHalfSize <= before.x &&
+          before.x <= x + width + playerHalfSize,
+      )
+      .map(({ y, height }) => y + height + playerHalfSize + 1)
+    expect(end).toEqual({ ...before, y: Math.max(wall, ...inTheWay) })
   })
 
   it("is only through its doorway, and not through the wall beside it", () => {

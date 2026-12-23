@@ -1,12 +1,12 @@
 import { PLAINEST } from "@/src/render/quality"
 import type { SpacePoint } from "@/src/render/space"
 import { lampSpots } from "@/src/render/wallThings"
+import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { expect, test } from "@playwright/test"
 import {
   DAWN,
   getDrawing,
-  inRoomSpace,
   lookAt,
   MIDDAY,
   momentAt,
@@ -23,11 +23,23 @@ test("the finish shades corners and has lamps glow, at the same brightness", asy
   page,
 }) => {
   await openEmptyPage(page)
-  const bedside = lampSpots(innWorld.rooms[room])[2]
+  // The one nearer to the middle of the view, whose edges the finish darkens
+  const bedside = lampSpots(innWorld.rooms[room])[1]
+  const { furniture, scenery } = innWorld.rooms[room]
+  const wardrobe = furniture.find(({ kind }) => kind === "wardrobe")!
+  const [rug] = scenery.rugs
+  const onFloor = (x: number, y: number): SpacePoint => ({
+    x: x / CONFIG.unitsPerTile,
+    y: 0,
+    z: y / CONFIG.unitsPerTile,
+  })
   const spots: SpacePoint[] = [
     // The floor right at the foot of the wardrobe, and in the open
-    inRoomSpace(room, { x: 11, y: 0, z: 8.02 }),
-    inRoomSpace(room, { x: 11, y: 0, z: 11 }),
+    onFloor(
+      wardrobe.x + wardrobe.width / 2,
+      wardrobe.y + wardrobe.height + 0.02 * CONFIG.unitsPerTile,
+    ),
+    onFloor(rug.x + rug.width / 2, rug.y + rug.height / 2),
     // Over the end of the wall behind a lamp
     { ...bedside, y: bedside.y + 1.3 },
   ]

@@ -449,9 +449,13 @@ test("carries a bag out of the front door, and throws it in the big bin in the s
     ),
   })
   // Room 5's bin has something in it from the start. Beside its lower end, as
-  // the tray is in reach of its upper one.
-  const bin = innWorld.rooms["room-5"].bin!
-  const byBin = { x: bin.x - CONFIG.reach / 2, y: bin.y + 0.9 * bin.height }
+  // the tray is in reach of its upper one, but no further than one can walk.
+  const { bin, floors } = innWorld.rooms["room-5"]
+  const byWall = floors[0].y + floors[0].height - CONFIG.playerHalfSize - 1
+  const byBin = {
+    x: bin!.x - CONFIG.reach / 2,
+    y: Math.min(bin!.y + 0.9 * bin!.height, byWall),
+  }
   await walkUpTo(page, byBin, "Take out the bag")
   await page.keyboard.press("e")
   const bags = async () => Object.values((await getState(page)).bags)
