@@ -968,3 +968,16 @@ hours, then to a dryer, and back on the shelves, which start with about two spar
   some for 4 hours in all. The inn starts full of both, so those who spend a morning up in a room nobody has seen to
   lose both stars. Default: so. The numbers are `shabby` and `stars` in `config.ts`.
 - Guests don't say anything about it: it is only in the report. Neither job has a sound yet. Default: later.
+
+## The end of the first day
+
+- At 8 PM everybody is put in the lobby at once, behind the desk, whatever they do and wherever they are, and again as
+  the children come. Walking there would take too long, and who isn't there would miss the joke. Default: so.
+- The master bedroom's price of 90 isn't part of the first day's money. A payment is of a guest who has checked out, with
+  stars and reasons, and the report would list Room 1 twice. Should the children pay after all? Default: no.
+- A game saved before this between 8 PM and 8:53 PM on the first day, with nobody in bed yet, comes in the middle of it. One in
+  which somebody is in bed, or that is later, goes on as before. Default: so.
+- If Room 1 is made up, they don't say anything of it, but go right on to get the kids. Default: so.
+- The title is the same in Spanish. Its words are `TITLE` in `src/sim/ending.ts`, and how long all of it takes is
+  `CONFIG.ending`. Default: so.
+- There is no sound yet of the car, of the children, or of the crashes with the title. Default: they come with the music.

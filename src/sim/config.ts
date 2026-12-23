@@ -1081,7 +1081,7 @@ export const CONFIG: Config = {
     // 0.6 seconds, so it is right outside
     clapAfter: 12,
   },
-  // 28 seconds in all, 45 minutes of the inn's
+  // 33 seconds in all, 53 minutes of the inn's
   ending: {
     from: 20 * 60,
     steps: {
