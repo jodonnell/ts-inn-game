@@ -2,7 +2,13 @@ import { isInBed } from "./beds"
 import type { Config } from "./config"
 import { doorTowards, roomsInView } from "./doors"
 import { canAct } from "./interaction"
-import { carriedBy, placesFor, thingOf, type PlaceTap } from "./litter"
+import {
+  carriedBy,
+  placesFor,
+  thingOf,
+  type PlaceTap,
+  type TidiedInto,
+} from "./litter"
 import type { GameState, Player, Want } from "./state"
 import { hasCup } from "./cups"
 import { hasSheets, strippedIn } from "./linen"
@@ -20,7 +26,9 @@ import { roomAt, type World } from "./world"
  * towel by theirs, and all else by its room, which has one at most.
  */
 export type Goal = Readonly<{
-  kind: "bed" | "guest" | "bin" | "can" | "dumpster" | "rail" | "shelves"
+  kind:
+    | ("bed" | "guest" | "bin" | "can" | "dumpster" | "rail" | "shelves")
+    | TidiedInto
   id: string
 }>
 
@@ -37,6 +45,8 @@ const goalOf = (tap: PlaceTap, room: string): Goal[] => {
       return [{ kind: "bed", id: tap.bed }]
     case "hangBack":
       return [{ kind: "rail", id: room }]
+    case "tidyAway":
+      return [{ kind: tap.into, id: room }]
     case "throwAway":
       return [{ kind: "bin", id: room }]
     case "putInCan":

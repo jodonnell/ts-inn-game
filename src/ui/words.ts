@@ -7,7 +7,7 @@ import type { LineId, SaidId } from "@/src/sim/dialogue"
 import type { Job } from "@/src/sim/jobs"
 import type { Wrong } from "@/src/sim/state"
 import type { Reason } from "@/src/sim/stays"
-import type { Carried, Lying, Rubbish } from "@/src/sim/litter"
+import type { Carried, Forgotten, Lying, Rubbish } from "@/src/sim/litter"
 import type { CupTap } from "@/src/sim/cups"
 import type { NeedsTap, StripTap, SwapTap } from "@/src/sim/linen"
 import type { TowelTap } from "@/src/sim/towels"
@@ -51,10 +51,11 @@ export type TapHint =
   | Readonly<{ kind: "pickUp"; thing: Lying["kind"] }>
   | Readonly<{ kind: "putDown"; thing: Carried }>
   | Readonly<{ kind: "putBack"; thing: "pillow" }>
+  | Readonly<{ kind: "tidyAway"; thing: Forgotten }>
   | Readonly<{ kind: "throwAway"; thing: Rubbish }>
 
 /** What a tap would do with a thing, which it names. */
-type OfThing = "pickUp" | "putDown" | "putBack" | "throwAway"
+type OfThing = "pickUp" | "putDown" | "putBack" | "tidyAway" | "throwAway"
 
 /** What a guest can speak of. */
 export type AboutGuest = Readonly<{
@@ -276,6 +277,8 @@ type Language = Readonly<{
   putDown: Texts<Carried>
   /** And with it in hand where it belongs. */
   putBack: Texts<"pillow">
+  /** The same with something that a guest forgot. */
+  tidyAway: Texts<Forgotten>
   /** And with rubbish in hand at a bin. */
   throwAway: Texts<Rubbish>
   /** What holding interact would do. */
@@ -663,6 +666,14 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       pillow: "Pick up the pillow",
       bottle: "Pick up the bottle",
       tray: "Pick up the tray",
+      newspaper: "Pick up the newspaper",
+      tin: "Pick up the empty can",
+      crisps: "Pick up the crisp packet",
+      takeaway: "Pick up the takeaway box",
+      shoe: "Pick up the shoe",
+      sock: "Pick up the sock",
+      book: "Pick up the book",
+      cards: "Pick up the cards",
       bag: "Pick up the bag",
       bigBag: "Pick up the big bag",
       towel: "Pick up the towel",
@@ -676,6 +687,14 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       pillow: "Put down the pillow",
       bottle: "Put down the bottle",
       tray: "Put down the tray",
+      newspaper: "Put down the newspaper",
+      tin: "Put down the empty can",
+      crisps: "Put down the crisp packet",
+      takeaway: "Put down the takeaway box",
+      shoe: "Put down the shoe",
+      sock: "Put down the sock",
+      book: "Put down the book",
+      cards: "Put down the cards",
       bag: "Put down the bag",
       bigBag: "Put down the big bag",
       towel: "Put down the towel",
@@ -685,9 +704,19 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       cleanLinen: "Put down the clean linen",
     },
     putBack: { pillow: "Put the pillow back" },
+    tidyAway: {
+      shoe: "Put the shoe in the wardrobe",
+      sock: "Put the sock in the wardrobe",
+      book: "Put the book on the desk",
+      cards: "Put the cards on the desk",
+    },
     throwAway: {
       bottle: "Put the bottle in the bin",
       tray: "Put the tray in the bin",
+      newspaper: "Put the newspaper in the bin",
+      tin: "Put the empty can in the bin",
+      crisps: "Put the crisp packet in the bin",
+      takeaway: "Put the takeaway box in the bin",
     },
     job: {
       mud: "Clean up the mud",
@@ -781,7 +810,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       work: "Clean and fix",
       cleanRoom: "Cleaning a room",
       cleaning:
-        "Pick things up with E and carry them where they go: the pillow back on the bed, the towels on the rail in the bathroom, rubbish in the room's bin. A room is only clean once its bin is empty too: its bag goes out of the front door, to the big bin on the street. The trash can in the supply closet holds 8 bags, and they come out of it as one big bag. The place for what you have in your hands glows, or else the door towards it. Anything left on the floor where a guest sees it costs a star.",
+        "Pick things up with E and carry them where they go: the pillow back on the bed, the towels on the rail in the bathroom, a lost shoe or sock in the wardrobe, a book or cards on the desk, rubbish in the room's bin. A room is only clean once its bin is empty too: its bag goes out of the front door, to the big bin on the street. The trash can in the supply closet holds 8 bags, and they come out of it as one big bag. The place for what you have in your hands glows, or else the door towards it. Anything left on the floor where a guest sees it costs a star.",
       yourName: "Your name",
       optional: "optional",
       host: "Host a game",
@@ -1258,6 +1287,14 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       pillow: "Recoger la almohada",
       bottle: "Recoger la botella",
       tray: "Recoger la bandeja",
+      newspaper: "Recoger el periódico",
+      tin: "Recoger la lata vacía",
+      crisps: "Recoger la bolsa de patatas",
+      takeaway: "Recoger la caja de comida",
+      shoe: "Recoger el zapato",
+      sock: "Recoger el calcetín",
+      book: "Recoger el libro",
+      cards: "Recoger las cartas",
       bag: "Recoger la bolsa",
       bigBag: "Recoger la bolsa grande",
       towel: "Recoger la toalla",
@@ -1271,6 +1308,14 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       pillow: "Dejar la almohada",
       bottle: "Dejar la botella",
       tray: "Dejar la bandeja",
+      newspaper: "Dejar el periódico",
+      tin: "Dejar la lata vacía",
+      crisps: "Dejar la bolsa de patatas",
+      takeaway: "Dejar la caja de comida",
+      shoe: "Dejar el zapato",
+      sock: "Dejar el calcetín",
+      book: "Dejar el libro",
+      cards: "Dejar las cartas",
       bag: "Dejar la bolsa",
       bigBag: "Dejar la bolsa grande",
       towel: "Dejar la toalla",
@@ -1280,9 +1325,19 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       cleanLinen: "Dejar la ropa blanca limpia",
     },
     putBack: { pillow: "Devolver la almohada a la cama" },
+    tidyAway: {
+      shoe: "Guardar el zapato en el armario",
+      sock: "Guardar el calcetín en el armario",
+      book: "Dejar el libro en el escritorio",
+      cards: "Dejar las cartas en el escritorio",
+    },
     throwAway: {
       bottle: "Echar la botella a la papelera",
       tray: "Echar la bandeja a la papelera",
+      newspaper: "Echar el periódico a la papelera",
+      tin: "Echar la lata vacía a la papelera",
+      crisps: "Echar la bolsa de patatas a la papelera",
+      takeaway: "Echar la caja de comida a la papelera",
     },
     job: {
       mud: "Limpiar el barro",
@@ -1376,7 +1431,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       work: "Limpiar y arreglar",
       cleanRoom: "Limpiar una habitación",
       cleaning:
-        "Con E recoges las cosas y las llevas a su sitio: la almohada a la cama, las toallas al toallero del baño, la basura a la papelera de la habitación. Una habitación solo está limpia si su papelera también está vacía: la bolsa sale por la puerta de la calle, al contenedor. En el cubo de basura del cuarto de suministros caben 8 bolsas, y salen de él como una sola, grande. El sitio de lo que llevas en las manos brilla, o si no la puerta que lleva allí. Cualquier cosa que un huésped vea tirada por el suelo cuesta una estrella.",
+        "Con E recoges las cosas y las llevas a su sitio: la almohada a la cama, las toallas al toallero del baño, un zapato o un calcetín al armario, un libro o unas cartas al escritorio, la basura a la papelera de la habitación. Una habitación solo está limpia si su papelera también está vacía: la bolsa sale por la puerta de la calle, al contenedor. En el cubo de basura del cuarto de suministros caben 8 bolsas, y salen de él como una sola, grande. El sitio de lo que llevas en las manos brilla, o si no la puerta que lleva allí. Cualquier cosa que un huésped vea tirada por el suelo cuesta una estrella.",
       yourName: "Tu nombre",
       optional: "opcional",
       host: "Crear una partida",

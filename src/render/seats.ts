@@ -2,6 +2,7 @@ import type { BufferGeometry } from "three"
 import { pillow } from "./beds"
 import { middleOf } from "./areas"
 import {
+  ball,
   block,
   cover,
   cutout,
@@ -292,24 +293,85 @@ const IN_LOBBY = {
  */
 const SPARE = { side: 0.06, back: 0.05, front: 0.2 }
 
-export const settee = ({ x, z, width, depth }: Area) =>
-  couch(
-    {
-      ...{ x: x + SPARE.side, width: width - 2 * SPARE.side },
-      ...{ z: z + SPARE.back, depth: depth - SPARE.back - SPARE.front },
-    },
-    { ...IN_LOBBY, cushions: 2 },
-  )
+const setteeOn = ({ x, z, width, depth }: Area): Area => ({
+  ...{ x: x + SPARE.side, width: width - 2 * SPARE.side },
+  ...{ z: z + SPARE.back, depth: depth - SPARE.back - SPARE.front },
+})
+const armchairOn = ({ x, z, width, depth }: Area): Area => ({
+  ...{ x: x + SPARE.back, width: width - SPARE.back - SPARE.front },
+  ...{ z: z + SPARE.side, depth: depth - 2 * SPARE.side },
+})
+
+export const settee = (area: Area) =>
+  couch(setteeOn(area), { ...IN_LOBBY, cushions: 2 })
 
 /** It looks east. */
-export const armchair = ({ x, z, width, depth }: Area) =>
-  couchToEast(
-    {
-      ...{ x: x + SPARE.back, width: width - SPARE.back - SPARE.front },
-      ...{ z: z + SPARE.side, depth: depth - 2 * SPARE.side },
-    },
-    { ...IN_LOBBY, cushions: 1 },
-  )
+export const armchair = (area: Area) =>
+  couchToEast(armchairOn(area), { ...IN_LOBBY, cushions: 1 })
+
+const PATCHES = [0x6f7a4a, 0xb58a4e, 0x55707a]
+const THREAD = 0xf0dfb8
+const STUFFING = 0xe9dcc0
+
+/** A patch of other cloth with big stitches, which lies turned on this spot. */
+const patch = (
+  [x, y, z]: Corner3,
+  size: number,
+  turn: number,
+  color: number,
+): BufferGeometry[] => {
+  const half = size / 2
+  const stitch = (along: number, side: number, isAcross: boolean) => {
+    const [wide, deep] = isAcross ? [0.012, 0.045] : [0.045, 0.012]
+    const [right, down] = isAcross ? [along, side] : [side, along]
+    return block(
+      { x: right - wide / 2, z: down - deep / 2, width: wide, depth: deep },
+      ...([0.004, 0.004, THREAD, 0] as const),
+    )
+  }
+  return [
+    block(
+      { x: -half, z: -half, width: size, depth: size },
+      ...([-0.02, 0.026, color, 0] as const),
+    ),
+    ...[-0.3, 0, 0.3].flatMap((share) =>
+      [-half, half].flatMap((side) => [
+        stitch(share * size, side, true),
+        stitch(share * size, side, false),
+      ]),
+    ),
+  ].map((shape) => shape.rotateY(turn).translate(x, y, z))
+}
+
+/** Where an old seat was mended, and where its stuffing comes out. */
+export const seatPatches = (kind: string, area: Area): BufferGeometry[] => {
+  if (kind !== "settee" && kind !== "armchair") return []
+  const isWide = kind === "settee"
+  const { x, z, width, depth } = isWide ? setteeOn(area) : armchairOn(area)
+  const top = LOW_SEAT.top + IN_LOBBY.plump - 0.002
+  const middle = { x: x + width / 2, z: z + depth / 2 }
+  const color = PATCHES[Math.round(x + z) % PATCHES.length]
+  const tuft = (right: number, down: number, up: number, size: number) =>
+    ball({ x: right, z: down }, up, size, STUFFING, 0.7)
+  const front = LOW_SEAT.cushion + 0.03
+  return isWide
+    ? [
+        ...patch([x + 0.3 * width, top, middle.z + 0.12], 0.2, 0.25, color),
+        ...patch(
+          [x + 0.68 * width, top, middle.z + 0.02],
+          ...([0.15, -0.4, PATCHES[1]] as const),
+        ),
+        ...[0, 0.05, 0.09].map((by, i) =>
+          tuft(x + 0.6 * width + by, z + depth - 0.02, front, 0.03 - 0.005 * i),
+        ),
+      ]
+    : [
+        ...patch([middle.x + 0.12, top, middle.z + 0.04], 0.19, 0.3, color),
+        ...[0, 0.05].map((by, i) =>
+          tuft(x + width - 0.02, middle.z - 0.12 + by, front, 0.03 - 0.006 * i),
+        ),
+      ]
+}
 
 /** Where the parts of a daybed are that others go by. */
 const daybedOn = ({ x, z, width, depth }: Area) => ({

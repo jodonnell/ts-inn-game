@@ -194,13 +194,26 @@ export type Litter = Rect &
   Readonly<{
     /** Unique in the whole inn. */
     id: string
-    kind: "towels" | "pillow" | "bottle" | "tray"
+    kind:
+      | "towels"
+      | "pillow"
+      | "bottle"
+      | "tray"
+      | "newspaper"
+      | "tin"
+      | "crisps"
+      | "takeaway"
+      | "shoe"
+      | "sock"
+      | "book"
+      | "cards"
     /** It isn't on the floor as a game starts, but where it belongs. */
     startsAway?: true
     /**
      * Where its top left corner can be once the guest of its room has gone out for
      * a while and left it on the floor: see makingUp.ts. They leave it there
-     * only if there is any such place.
+     * only if there is any such place. Several things may have one place among
+     * theirs: only one lands in it at a time.
      */
     landsAt?: readonly Point[]
   }>
@@ -254,6 +267,8 @@ export type RoomPlan = Readonly<{
   frontDoor?: Rect
   fixtures: readonly FixturePlan[]
   litter?: readonly Litter[]
+  /** How many more of it lie on the floor as a game starts, drawn by its seed. */
+  strewn?: number
   bin?: Bin
   /**
    * The big bin that bags of rubbish are thrown in, for good. It is listed among
@@ -359,6 +374,7 @@ export type RoomMap = Rect &
     frontDoor?: Rect
     fixtures: readonly Fixture[]
     litter: readonly Litter[]
+    strewn?: number
     bin?: Bin
     dumpster?: Rect
     can?: Rect
@@ -567,6 +583,7 @@ const buildRoom = (plan: RoomPlan, config: Config): RoomMap => {
       move(buildFixture(fixture, config)),
     ),
     litter: (plan.litter ?? []).map(lying),
+    ...(plan.strewn && { strewn: plan.strewn }),
     ...(bin && { bin }),
     ...(dumpster && { dumpster }),
     ...(can && { can }),

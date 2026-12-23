@@ -569,6 +569,9 @@ it.each(DELAYS)(
   },
 )
 
+const awayFrom = (from: Place, { x, y }: Point) =>
+  Math.hypot(x - from.x, y - from.y)
+
 it("has the player in window 2 hear what is in the room they see", async () => {
   const { two } = await openPlaying(400)
   let apart = 0
@@ -576,13 +579,13 @@ it("has the player in window 2 hear what is in the room they see", async () => {
   two.follow((state) => {
     const input = wander(state)
     const me = state.players[1]
-    // In room 1, they first pick up what lies not far from the door.
-    const [bottle] = litterIn(innWorld, state, roomOf(me.place)).filter(
-      ({ kind }) => kind === "bottle",
+    // In room 5, they first pick up what lies nearest.
+    const [nearest] = litterIn(innWorld, state, roomOf(me.place)).toSorted(
+      (one, other) => awayFrom(me.place, one) - awayFrom(me.place, other),
     )
-    if (!bottle) return input
+    if (!nearest) return input
     const { tap } = interactionsOf(innWorld, state, me, CONFIG)
-    const way = stepTo(bottle, me.place)
+    const way = stepTo(nearest, me.place)
     return { ...way, interactPressed: tap?.kind === "pickUp" }
   })
   // The guest asks them on the way, and they stop to turn them away.

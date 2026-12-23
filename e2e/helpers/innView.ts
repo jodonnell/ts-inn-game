@@ -19,6 +19,7 @@ const SIZE = { width: 800, height: 500 }
 /** What `showInn` leaves in the page. */
 type Shown = {
   quality: number
+  isGood: boolean
   state: GameState
   room: string
   /** How far its clock is ahead of the page's. */
@@ -129,17 +130,23 @@ export const openEmptyPage = async (page: Page, size = SIZE) => {
 }
 
 /**
- * Draws this moment, in place of the one before. It takes time only for the
+ * Draws this moment, in place of the one before, in the inn as it is, or with all of
+ * it mended if that `isGood`. It takes time only for the
  * first at a quality, as nothing goes on by itself in between.
  */
-export const showInn = (page: Page, state: GameState, quality = PLAINEST) =>
+export const showInn = (
+  page: Page,
+  state: GameState,
+  quality = PLAINEST,
+  { isGood = false } = {},
+) =>
   page.evaluate(
-    async ({ state, quality, plain, room, glide }) => {
+    async ({ state, quality, isGood, plain, room, glide }) => {
       const inPage = window as unknown as {
         shown?: Shown
         onScreen?: typeof requestAnimationFrame
       }
-      if (inPage.shown?.quality === quality) {
+      if (inPage.shown?.quality === quality && inPage.shown.isGood === isGood) {
         inPage.shown.state = state
         await inPage.shown.drawNext()
         // The view glides into another room: it is drawn once it is there,
@@ -158,6 +165,9 @@ export const showInn = (page: Page, state: GameState, quality = PLAINEST) =>
       const load = (path: string) => import(/* @vite-ignore */ path)
       const { createGameView } = await load("/src/render/gameView.ts")
       const { innWorld } = await load("/src/sim/rooms.ts")
+      const { createInnScene } = await load("/src/render/innScene.ts")
+      const { CONFIG } = await load("/src/sim/config.ts")
+      const { GOOD } = await load("/src/render/condition.ts")
       // The browser's own, which the first view has replaced below.
       const onScreen = (inPage.onScreen ??=
         window.requestAnimationFrame.bind(window))
@@ -167,7 +177,7 @@ export const showInn = (page: Page, state: GameState, quality = PLAINEST) =>
         return 1
       }
       const shown: Shown = {
-        ...{ quality, state, room, ahead: 0 },
+        ...{ quality, isGood, state, room, ahead: 0 },
         drawNext: () =>
           new Promise((resolve) =>
             onScreen((now) => {
@@ -202,11 +212,15 @@ export const showInn = (page: Page, state: GameState, quality = PLAINEST) =>
         }),
         container: document.body,
         quality,
+        ...(isGood && {
+          createScene: (inn: unknown) =>
+            createInnScene(inn, CONFIG, undefined, undefined, () => GOOD),
+        }),
       })
       inPage.shown = shown
     },
     {
-      ...{ state, quality, plain: quality === PLAINEST },
+      ...{ state, quality, isGood, plain: quality === PLAINEST },
       room: roomOfViewer(state),
       glide: GLIDE_SECONDS * 1000 + 100,
     },

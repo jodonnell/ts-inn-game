@@ -186,8 +186,10 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   door, go through and shut it behind them, but leave one that they find open as it is.
 - **Things on the floor** of a guest room are carried to where they belong. The state keeps where each one is:
   on a floor, in someone's hands, or put away. Each player carries one thing at a time, and a key besides. The
-  pillow goes back on its bed, the towels on the rail in their bathroom, and the bottle and the tray in a room's
-  bin. A bin holds a few things, and the state keeps how full each is. E at a bin with empty hands takes out its
+  pillow goes back on its bed, the towels on the rail in their bathroom, and rubbish in a room's bin. What a guest
+  forgot goes in the wardrobe of its room (a shoe, a sock) or on its desk (a book, cards). What comes to lie on a
+  floor, and in which of the places for it, is drawn (`strewing.ts`): small things share theirs, one in each at a time.
+  A bin holds a few things, and the state keeps how full each is. E at a bin with empty hands takes out its
   bag, which the state keeps from then on. A bag goes out of the front door to the big bin on the street, which
   gets rid of it. On the way it can wait in the big can in the supply closet, of which the state keeps how many bags are
   in it. E there with empty hands takes them all out as one big bag, which is one of the state's bags too: only its id
@@ -241,6 +243,10 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   toilet or sees to the fire: they walk up to it, round what stands there (`from` in `doing.ts`). The mouse wheel and
   the keys I, O and P zoom, each player for themselves (`zoom.ts` in `src/session/`), and nothing of it is in the
   state. Shapes, textures and light are made in code: there are no model or image files.
+- The inn starts run down. `condition.ts` says for each part of a room (its cobwebs, its floor, its walls, its
+  furniture) whether that is worn or good, and `room.ts` draws it so: for now all is worn. What the inn looks like with
+  a part mended is the good one, and tests build both. It is only looks, and nothing of it is in the state. Where
+  cobwebs hang and which boards are loose is worked out from the room, so a room that moves or changes keeps some.
 - The view lowers its quality by itself where drawing is slow. With reduced motion, little moves by itself.
 - What a player has in hand goes into or onto something, which glows in their own window for as long as they hold it, or
   else the door towards it, more faintly. `whereTo.ts` in `src/sim/` says what, by the rules that a tap beside it goes by,

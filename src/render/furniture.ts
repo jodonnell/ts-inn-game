@@ -3,10 +3,18 @@ import type { Fixture, Furniture, Standing } from "@/src/sim/world"
 import { inset, middleOf } from "./areas"
 import { basin, bath, toilet, towelRail } from "./bathroom"
 import { ownBed } from "./beds"
+import type { Condition } from "./condition"
 import { flowers, pottedPlant } from "./foliage"
 import { bagCan, bigBin, trashCan } from "./litter"
 import { coatStand, games, luggageCart, umbrella } from "./lobbyThings"
-import { armchair, chair, daybed, deskChair, settee } from "./seats"
+import {
+  armchair,
+  chair,
+  daybed,
+  deskChair,
+  seatPatches,
+  settee,
+} from "./seats"
 import {
   BRASS,
   block,
@@ -26,6 +34,7 @@ import {
 
 import { stove } from "./stove"
 import { linens, toiletries } from "./supplies"
+import { aged, isInCloth, seedOf, threadbare, withered } from "./wear"
 
 /*
  * Everything that stands on the floor. Each piece keeps inside its area, with
@@ -678,6 +687,42 @@ const table = (area: Area) => {
     wood(under, top - 0.12, 0.075, body, 0),
     ...feet(inset(area, 0.13), top - 0.04, 0.045, dark),
   ]
+}
+
+/**
+ * What people use or clean stays as it is, so that it is plain what it is and how
+ * it is.
+ */
+const KEPT: readonly Piece[] = [
+  ...(["bin", "can", "dumpster", "rail", "toilet", "bath", "basin"] as const),
+  ...(["stove", "games"] as const),
+]
+const CUSHIONED: readonly Piece[] = ["settee", "armchair", "daybed"]
+
+/** A piece of furniture as it was new, or as it has become. */
+export const furnitureShapes = (
+  kind: Piece,
+  area: Area,
+  condition: Condition,
+): BufferGeometry[] => {
+  const shapes = FURNITURE[kind](area)
+  if (condition === "good" || KEPT.includes(kind)) return shapes
+  const seed = seedOf(area)
+  if (kind === "plant") return withered(shapes, seed)
+  if (kind === "vase" || kind === "umbrellas") return shapes
+  if (CUSHIONED.includes(kind)) {
+    // Its feet are of wood, and all the rest is cloth.
+    const old = aged(shapes, seed, { isOdd: false }).map((shape) =>
+      isInCloth(shape) ? threadbare(shape, 0.16) : shape,
+    )
+    return [...old, ...seatPatches(kind, area)]
+  }
+  // Nothing odd about shelves, as it would look like something on them
+  // A chair is moved about, and every other piece has a foot that is too short.
+  return aged(shapes, seed, {
+    isOdd: kind in TOPS || kind === "desk-chair",
+    isPropped: kind in TOPS && (kind === "wardrobe" || seed % 2 === 0),
+  })
 }
 
 export const FURNITURE: Readonly<

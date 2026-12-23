@@ -12,6 +12,13 @@ export const SIZE = { width: 1024, height: 512 }
 export const PATTERNS = [
   ...(["plain", "boards", "wood", "tiles"] as const),
   ...(["glazed", "plaster", "sprigs", "cobbles"] as const),
+  ...([
+    "wornBoards",
+    "wornWood",
+    "stained",
+    "wallpaper",
+    "threadbare",
+  ] as const),
 ] as const
 
 export type Pattern = (typeof PATTERNS)[number]
@@ -20,11 +27,12 @@ export type Pattern = (typeof PATTERNS)[number]
 export const ACROSS: Readonly<Record<Pattern, number>> = {
   ...{ plain: 1, boards: 8, wood: 4 },
   ...{ tiles: 4, glazed: 4, plaster: 4, sprigs: 4 },
-  cobbles: 4,
+  ...{ cobbles: 4, wornBoards: 8, wornWood: 4 },
+  ...{ stained: 4, wallpaper: 4, threadbare: 4 },
 }
 
 /** How wide boards are, in tiles. */
-const BOARD = 0.2
+export const BOARD = 0.2
 
 type Tint = readonly [red: number, green: number, blue: number]
 type Paint = (red: number, green: number, blue: number, gloss: number) => void
@@ -116,15 +124,17 @@ type Painter = Readonly<{
   at: (x: number, y: number, paint: Paint) => void
 }>
 
-const boards = (grain: Float32Array): Painter => {
-  const perTile = SIZE.width / ACROSS.boards
-  const rows = layBoards({
-    ...{ rows: SIZE.height / perTile / BOARD, length: ACROSS.boards },
+/** The boards of each row, which all go on again after `ACROSS.boards` tiles. */
+export const laidBoards = () =>
+  layBoards({
+    ...{ rows: ACROSS.boards / 2 / BOARD, length: ACROSS.boards },
     ...{ shortest: 1, longest: 2.7 },
   })
-  const deep = BOARD * perTile
-  /** For each pixel along each row: its board, and how far from an end it is. */
-  const laid = rows.map((row) =>
+
+/** For each pixel along each row: its board, and how far from an end it is. */
+const boardAtEach = () => {
+  const perTile = SIZE.width / ACROSS.boards
+  return laidBoards().map((row) =>
     Array.from({ length: SIZE.width }, (_, x) => {
       const place = (x + 0.5) / perTile
       const along = place < row[0].from ? place + ACROSS.boards : place
@@ -132,6 +142,13 @@ const boards = (grain: Float32Array): Painter => {
       return { look, inside: fromSide(along - from, to - from) * perTile }
     }),
   )
+}
+
+const DEEP = (BOARD * SIZE.width) / ACROSS.boards
+
+const boards = (grain: Float32Array): Painter => {
+  const laid = boardAtEach()
+  const deep = DEEP
   return {
     ...SIZE,
     at(x, y, paint) {
@@ -151,6 +168,88 @@ const wood = (grain: Float32Array): Painter => ({
     paint(light, light * 0.99, light * 0.97, 0.75 + 0.25 * light)
   },
 })
+
+/** What a picture is like in one of its pixels, before it is worn. */
+const sample = (painter: Painter, x: number, y: number) => {
+  let seen: [Tint, number] = [[1, 1, 1], 0]
+  painter.at(x, y, (red, green, blue, gloss) => {
+    seen = [[red, green, blue], gloss]
+  })
+  return seen
+}
+
+/**
+ * Boards that were never varnished again: grey and pale where people walk, dark where
+ * something was spilt, with gaps between them and a nail or two at their ends.
+ */
+const wornBoards = (grain: Float32Array): Painter => {
+  const laid = boardAtEach()
+  const fresh = boards(grain)
+  const [walked, spilt, scuffs] = [
+    swells(10, 5, 51),
+    swells(7, 4, 57),
+    swells(24, 40, 61),
+  ]
+  return {
+    ...SIZE,
+    at(x, y, paint) {
+      const [across, up] = [(x + 0.5) / SIZE.width, (y + 0.5) / SIZE.height]
+      const { look, inside } = laid[Math.floor((y + 0.5) / DEEP)][x]
+      const inRow = (y + 0.5) % DEEP
+      const [[red, green, blue], gloss] = sample(fresh, x, y)
+      const fromGap = Math.min(inside, fromSide(inRow, DEEP))
+      const gap = smooth(1, 3.4, fromGap)
+      const pale =
+        0.75 * smooth(0.42, 0.72, walked(across, up)) +
+        0.3 * smooth(0.55, 0.8, scuffs(across, up))
+      const dark = smooth(0.62, 0.78, spilt(across, up))
+      const isNail =
+        Math.hypot(inside - 7, fromSide(inRow, DEEP) - 6.5) < 1.7 &&
+        (look * 29) % 1 < 0.7
+      // Some boards are of another wood than those beside them.
+      const own = 0.86 + 0.32 * ((look * 17) % 1)
+      const light =
+        own * (1 - 0.18 * dark) * mix(0.3, 1, gap) * (isNail ? 0.3 : 1)
+      const worn = Math.min(1, pale) * 0.6 * (1 - dark)
+      const grey = 0.92 + 0.12 * (red - 0.8)
+      paint(
+        mix(red, grey, worn) * light,
+        mix(green, grey * 0.97, worn) * light,
+        mix(blue, grey * 0.92, worn) * light,
+        gloss * 0.3 * (1 - worn),
+      )
+    },
+  }
+}
+
+/** Wood with scratches along its grain, and spots where the varnish has come off. */
+const wornWood = (grain: Float32Array): Painter => {
+  const fresh = wood(grain)
+  const [spots, edges, scratches] = [
+    swells(15, 23, 71),
+    swells(47, 61, 73),
+    swells(4, 64, 79),
+  ]
+  return {
+    ...{ width: GRAIN, height: GRAIN },
+    at(x, y, paint) {
+      const [across, up] = [(x + 0.5) / GRAIN, (y + 0.5) / GRAIN]
+      const [[red, green, blue], gloss] = sample(fresh, x, y)
+      const chipped = smooth(
+        ...([0.76, 0.79] as const),
+        0.75 * spots(across, up) + 0.25 * edges(across, up),
+      )
+      const scratched = smooth(0.8, 0.95, scratches(across, up))
+      const light = 0.9 - 0.22 * scratched
+      paint(
+        mix(red * light, 1.05, chipped),
+        mix(green * light, 1.02, chipped),
+        mix(blue * light, 0.95, chipped),
+        gloss * 0.5 * (1 - chipped),
+      )
+    },
+  }
+}
 
 /** Porcelain with a soft edge, and grout around it. */
 const paintTile = (
@@ -247,6 +346,142 @@ const plaster = (): Painter => {
   }
 }
 
+/** How wide a crack is, in pixels, and between which heights each goes, in tiles. */
+const CRACK = 1.3
+const CRACKS = [
+  { at: 0.09, from: 1, to: 1.85, lean: 0.11 },
+  { at: 0.37, from: 0.7, to: 1.3, lean: -0.08 },
+  { at: 0.58, from: 1.35, to: 1.9, lean: -0.12 },
+  { at: 0.83, from: 0.75, to: 1.6, lean: 0.07 },
+]
+
+/**
+ * What has come over a wall in years, `up` in tiles from the floor: damp from its
+ * top, in runs, brown rings where it dried, and cracks. It gives what is left of the
+ * light, and how brown it is.
+ */
+const oldWall = () => {
+  const [runs, blots, wobble, dirt] = [
+    swells(26, 1, 83),
+    swells(7, 4, 89),
+    swells(1, 26, 97),
+    swells(5, 3, 101),
+  ]
+  const height = SIZE.height / (SIZE.width / 4)
+  return (x: number, y: number) => {
+    const [across, share] = [(x + 0.5) / SIZE.width, (y + 0.5) / SIZE.height]
+    const up = share * height
+    const long = 0.2 + 0.85 * runs(across, 0) ** 2
+    const run =
+      smooth(1.88 - long, 1.8, up) *
+      (1 - smooth(1.9, 1.99, up)) *
+      (0.25 + 0.75 * runs(across, 0))
+    const blot = blots(across, share)
+    // Only here and there, as the same ones come again along a wall
+    const ring =
+      (1 - smooth(0.008, 0.035, Math.abs(blot - 0.7))) *
+      smooth(0.5, 0.75, dirt(across + 0.3, share))
+    const inRing = smooth(0.68, 0.74, blot)
+    // Grubby over the rail, where hands and backs of chairs were
+    const low = smooth(0.62, 0.7, up) * (1 - smooth(0.75, 1.1, up))
+    const crack = CRACKS.some(({ at, from, to, lean }) => {
+      if (up < from || up > to) return false
+      const middle = at + lean * (up - from) + 0.02 * wobble(0, share)
+      const away = Math.abs(across - middle) * SIZE.width
+      return away < CRACK * (0.4 + 0.6 * Math.min(1, 4 * (to - up)))
+    })
+    const brown = Math.min(
+      1,
+      0.45 * run +
+        0.35 * ring +
+        0.16 * inRing +
+        0.3 * low * dirt(across, share),
+    )
+    return { brown, light: crack ? 0.5 : 1 - 0.1 * dirt(across, share) }
+  }
+}
+
+/** A colour with some of these brown stains on it. */
+const paintStained = (
+  paint: Paint,
+  [red, green, blue]: Tint,
+  { brown, light }: Readonly<{ brown: number; light: number }>,
+) =>
+  paint(
+    red * light * mix(1, 0.72, brown),
+    green * light * mix(1, 0.66, brown),
+    blue * light * mix(1, 0.52, brown),
+    0.3,
+  )
+
+/** Plaster that nobody has painted for years. */
+const stained = (): Painter => {
+  const fresh = plaster()
+  const age = oldWall()
+  return {
+    ...SIZE,
+    at(x, y, paint) {
+      const [tint] = sample(fresh, x % fresh.width, y % fresh.height)
+      paintStained(paint, tint, age(x, y))
+    },
+  }
+}
+
+/** Old striped paper with a flower in every other stripe, and all of that on it. */
+const wallpaper = (): Painter => {
+  const age = oldWall()
+  const wide = SIZE.width / 16
+  const faded = swells(6, 3, 103)
+  return {
+    ...SIZE,
+    at(x, y, paint) {
+      const stripe = Math.floor(x / wide) % 2
+      const inStripe = ((x % wide) + 0.5) / wide - 0.5
+      const row = ((y % (2 * wide)) + 0.5) / wide - 1
+      const away = Math.hypot(inStripe, row)
+      const petals = 0.15 + 0.07 * Math.cos(5 * Math.atan2(row, inStripe))
+      const flower = stripe * (1 - smooth(-0.02, 0.04, away - petals))
+      const line = smooth(0.42, 0.45, Math.abs(inStripe))
+      const left =
+        1 - 0.6 * faded((x + 0.5) / SIZE.width, (y + 0.5) / SIZE.height)
+      const by = (color: number, bloom: number) =>
+        mix(
+          1,
+          mix(stripe ? 1 : color, bloom, Math.max(flower, 0.5 * line)),
+          left,
+        )
+      paintStained(
+        paint,
+        [by(0.74, 0.8), by(0.84, 0.52), by(0.66, 0.42)],
+        age(x, y),
+      )
+    },
+  }
+}
+
+/** Cloth that is walked or sat thin in places, down to the threads across it. */
+const threadbare = (): Painter => {
+  const [thin, edges, dirt] = [
+    swells(9, 5, 107),
+    swells(53, 29, 109),
+    swells(7, 4, 113),
+  ]
+  return {
+    ...SIZE,
+    at(x, y, paint) {
+      const [across, down] = [(x + 0.5) / SIZE.width, (y + 0.5) / SIZE.height]
+      const bare = smooth(
+        ...([0.66, 0.9] as const),
+        0.8 * thin(across, down) + 0.2 * edges(across, down),
+      )
+      const thread = 0.94 + 0.06 * Math.sin((y * Math.PI) / 4)
+      const light = 1 - 0.16 * dirt(across, down)
+      const by = (of: number) => mix(light, of * thread, 0.45 * bare)
+      paint(by(1.3), by(1.36), by(1.3), 0)
+    },
+  }
+}
+
 /** Small flowers in a lattice of fine lines. */
 const sprigs = (): Painter => {
   const side = SIZE.width / ACROSS.sprigs / 2
@@ -310,7 +545,10 @@ const cobbles = (): Painter => {
 
 const PAINTERS: Readonly<
   Record<Exclude<Pattern, "plain">, (grain: Float32Array) => Painter>
-> = { boards, wood, tiles, glazed, plaster, sprigs, cobbles }
+> = {
+  ...{ boards, wood, tiles, glazed, plaster, sprigs, cobbles },
+  ...{ wornBoards, wornWood, stained, wallpaper, threadbare },
+}
 
 /**
  * How much light a tint leaves, where tints go as eyes see them. In amounts of

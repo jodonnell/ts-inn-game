@@ -216,6 +216,29 @@ describe("the hints", () => {
     })
   })
 
+  it("offer to put what a guest forgot in the wardrobe or on the desk", () => {
+    const { litter, furniture } = innWorld.rooms["room-1"]
+    for (const [thing, into] of [
+      ["shoe", "wardrobe"],
+      ["book", "writing-desk"],
+    ] as const) {
+      const { id } = litter.find(({ kind }) => kind === thing)!
+      const { x, y, width, height } = furniture.find(
+        ({ kind }) => kind === into,
+      )!
+      const below = y + height + CONFIG.playerHalfSize + 1
+      const place = { x: x + width / 2, y: below }
+      const state = gameWith({ ann: { place } })
+      const held = { [id]: { kind: "carried", by: "ann" } } as const
+      expect(
+        hudFor({ ...state, litter: { ...state.litter, ...held } }),
+      ).toMatchObject({
+        tap: { kind: "tidyAway", thing },
+        marks: [{ kind: into, id: "room-1", area: { x, y, width, height } }],
+      })
+    }
+  })
+
   it("name what goes in the bin, and say when it is full", () => {
     const bin = innWorld.rooms["room-1"].bin!
     const besideBin = { x: bin.x - CONFIG.reach / 2, y: bin.y + bin.height / 2 }

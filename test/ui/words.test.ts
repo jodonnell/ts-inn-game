@@ -596,6 +596,51 @@ describe("the words of hints", () => {
     ])
   })
 
+  it("say what else guests leave, and where it goes", () => {
+    const rubbish = ["newspaper", "tin", "crisps", "takeaway"] as const
+    const things = ["shoe", "sock", "book", "cards"] as const
+    const hints = (words: typeof en) => [
+      ...[...rubbish, ...things].flatMap((thing) => [
+        words.tap({ kind: "pickUp", thing }),
+        words.tap({ kind: "putDown", thing }),
+      ]),
+      ...rubbish.map((thing) => words.tap({ kind: "throwAway", thing })),
+      ...things.map((thing) => words.tap({ kind: "tidyAway", thing })),
+    ]
+    expect(hints(en)).toEqual([
+      ...["Pick up the newspaper", "Put down the newspaper"],
+      ...["Pick up the empty can", "Put down the empty can"],
+      ...["Pick up the crisp packet", "Put down the crisp packet"],
+      ...["Pick up the takeaway box", "Put down the takeaway box"],
+      ...["Pick up the shoe", "Put down the shoe"],
+      ...["Pick up the sock", "Put down the sock"],
+      ...["Pick up the book", "Put down the book"],
+      ...["Pick up the cards", "Put down the cards"],
+      ...["Put the newspaper in the bin", "Put the empty can in the bin"],
+      ...["Put the crisp packet in the bin", "Put the takeaway box in the bin"],
+      ...["Put the shoe in the wardrobe", "Put the sock in the wardrobe"],
+      ...["Put the book on the desk", "Put the cards on the desk"],
+    ])
+    expect(hints(es)).toEqual([
+      ...["Recoger el periódico", "Dejar el periódico"],
+      ...["Recoger la lata vacía", "Dejar la lata vacía"],
+      ...["Recoger la bolsa de patatas", "Dejar la bolsa de patatas"],
+      ...["Recoger la caja de comida", "Dejar la caja de comida"],
+      ...["Recoger el zapato", "Dejar el zapato"],
+      ...["Recoger el calcetín", "Dejar el calcetín"],
+      ...["Recoger el libro", "Dejar el libro"],
+      ...["Recoger las cartas", "Dejar las cartas"],
+      "Echar el periódico a la papelera",
+      "Echar la lata vacía a la papelera",
+      "Echar la bolsa de patatas a la papelera",
+      "Echar la caja de comida a la papelera",
+      "Guardar el zapato en el armario",
+      "Guardar el calcetín en el armario",
+      "Dejar el libro en el escritorio",
+      "Dejar las cartas en el escritorio",
+    ])
+  })
+
   it("say what there is to put in the bin, and when it is full", () => {
     const hints = (words: typeof en) => [
       ...(["bottle", "tray"] as const).map((thing) =>

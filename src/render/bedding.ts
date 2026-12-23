@@ -1,4 +1,5 @@
 import { Vector3, type BufferAttribute, type BufferGeometry } from "three"
+import type { Condition } from "./condition"
 import { guestQuilt, ownQuilt, quiltOn, smoothOn } from "./beds"
 import type { Bed, Cover } from "./inBed"
 import { smooth } from "./poses"
@@ -181,8 +182,11 @@ const PUSHED = { from: BESIDE, to: 0.62 }
 export type GuestQuilt = Readonly<{ shape: BufferGeometry; weave: Weave }>
 
 /** For all the ways it lies on a bed of this area, as it takes long to make. */
-export const makeGuestQuilt = (area: Area): GuestQuilt => ({
-  shape: guestQuilt(area, smoothOn(area)),
+export const makeGuestQuilt = (
+  area: Area,
+  condition?: Condition,
+): GuestQuilt => ({
+  shape: guestQuilt(area, smoothOn(area), condition),
   weave: weaveOf(guestQuilt(area, (aside, down, lift) => [aside, lift, down])),
 })
 

@@ -15,8 +15,8 @@ import {
 /*
  * Things that lay on a floor at first. They are picked up into someone's
  * hands, one at a time and a key besides, and put down at their feet or where
- * they belong: the pillow back on its bed, the towels back on their rail, and
- * rubbish in a bin. A bin's bag is taken out of it, and goes in the big bin in the
+ * they belong: the pillow back on its bed, the towels back on their rail, what a
+ * guest forgot in their wardrobe or on their desk, and rubbish in a bin. A bin's bag is taken out of it, and goes in the big bin in the
  * street, or in the big can in the supply closet, to come out with the others as one
  * big bag. A towel out of the supply closet (see towels.ts), a cup of coffee (see
  * cups.ts) or the linen of a bed (see linen.ts) are carried and put down like them.
@@ -41,10 +41,24 @@ export type Carried =
 export type Lying = Rect & Readonly<{ id: string; kind: Carried }>
 
 /** What goes in a bin. */
-export type Rubbish = "bottle" | "tray"
+const RUBBISH = [
+  ...(["bottle", "tray", "newspaper"] as const),
+  ...(["tin", "crisps", "takeaway"] as const),
+]
+export type Rubbish = (typeof RUBBISH)[number]
 
 export const isRubbish = (kind: Lying["kind"]): kind is Rubbish =>
-  kind === "bottle" || kind === "tray"
+  RUBBISH.some((each) => each === kind)
+
+/** What a guest forgot, and which piece of furniture of their room it goes in or on. */
+const TIDIED_INTO = {
+  shoe: "wardrobe",
+  sock: "wardrobe",
+  book: "writing-desk",
+  cards: "writing-desk",
+} as const
+export type Forgotten = keyof typeof TIDIED_INTO
+export type TidiedInto = (typeof TIDIED_INTO)[Forgotten]
 
 /** What a tap at something on the floor does. */
 export type PickUpTap = Readonly<{ kind: "pickUp"; id: string }>
@@ -68,6 +82,14 @@ export type PutBackTap = Readonly<{
 export type HangBackTap = Readonly<{
   kind: "hangBack"
   id: string
+  room: string
+}>
+/** What a tap does with something that a guest forgot, where it goes in its room. */
+export type TidyAwayTap = Readonly<{
+  kind: "tidyAway"
+  id: string
+  thing: Forgotten
+  into: TidiedInto
   room: string
 }>
 /** What a tap with rubbish in hand does at the bin of the room it is in. */
@@ -98,6 +120,7 @@ export type LitterTap =
   | PutDownTap
   | PutBackTap
   | HangBackTap
+  | TidyAwayTap
   | ThrowAwayTap
   | BinFullTap
   | TakeOutTap
@@ -278,6 +301,7 @@ export const putDownTapOf = (
 export type PlaceTap =
   | PutBackTap
   | HangBackTap
+  | TidyAwayTap
   | ThrowAwayTap
   | BinFullTap
   | PutInCanTap
@@ -289,8 +313,8 @@ export type PlaceTap =
 /**
  * The places of a room that are for what somebody has in hand, each with what a
  * tap beside it does: a bed of its own room for the pillow, the rail of their
- * room's bathroom for the towels, any bin for rubbish, though a full one takes
- * nothing, and the big bin, which never fills, for a bag. A big can is for a bag too,
+ * room's bathroom for the towels, a piece of its furniture for what a guest
+ * forgot, any bin for rubbish, though a full one takes nothing, and the big bin, which never fills, for a bag. A big can is for a bag too,
  * but for no big one. For linen see linen.ts.
  */
 export const placesFor = (
@@ -302,7 +326,7 @@ export const placesFor = (
 ): (Rect & Readonly<{ tap: PlaceTap }>)[] => {
   if (isLinen(state, id)) return placesForLinen(world, state, id, room)
   const { bins, cans, bags } = state
-  const { bin, dumpster, can, rail, fixtures } = world.rooms[room]
+  const { bin, dumpster, can, rail, fixtures, furniture } = world.rooms[room]
   if (isBag({ bags }, id)) {
     const tap: PlaceTap =
       cans[room] < canHolds
@@ -333,6 +357,15 @@ export const placesFor = (
       : []
   }
   if (room !== found.room) return []
+  if (kind !== "pillow") {
+    const into = TIDIED_INTO[kind]
+    return furniture
+      .filter((piece) => piece.kind === into)
+      .map((piece) => ({
+        ...piece,
+        tap: { kind: "tidyAway", id, thing: kind, into, room },
+      }))
+  }
   return fixtures
     .filter(({ type }) => type === "bed")
     .map((bed) => ({
@@ -520,7 +553,7 @@ const withWhereabouts = (
 export const tapLitter = (
   world: World,
   { litter, bags, towels, cups, linen }: Litters,
-  tap: PickUpTap | PutDownTap | PutBackTap | HangBackTap,
+  tap: PickUpTap | PutDownTap | PutBackTap | HangBackTap | TidyAwayTap,
   { id: playerId, place }: Player,
   config: Config,
 ): Litters => {
@@ -533,9 +566,9 @@ export const tapLitter = (
   }
   if (at.kind !== "carried" || at.by !== playerId) return things
   const after: Exclude<Whereabouts, Readonly<{ kind: "inWash" }>> = tap.kind ===
-    "putBack" || tap.kind === "hangBack"
-    ? { kind: "putAway" }
-    : lyingAt(world, things, tap.id, place, config)
+  "putDown"
+    ? lyingAt(world, things, tap.id, place, config)
+    : { kind: "putAway" }
   return withWhereabouts(things, tap.id, after)
 }
 

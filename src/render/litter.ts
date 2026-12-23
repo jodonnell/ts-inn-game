@@ -1,6 +1,7 @@
 import type { BufferGeometry } from "three"
 import type { Litter } from "@/src/sim/world"
 import { middleOf } from "./areas"
+import { LEFTOVERS } from "./leftovers"
 import { RUG_HEIGHT } from "./rugs"
 import {
   ball,
@@ -194,6 +195,7 @@ const tray = () => {
 
 const SHAPES: Readonly<Record<Litter["kind"], () => BufferGeometry[]>> = {
   ...{ towels, pillow, bottle, tray },
+  ...LEFTOVERS,
 }
 
 /** What lies in an area, by its kind: on top of any rug. */

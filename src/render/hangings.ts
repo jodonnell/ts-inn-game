@@ -2,6 +2,9 @@ import { RingGeometry, type BufferGeometry } from "three"
 import { CONFIG } from "@/src/sim/config"
 import type { Floor, Hanging, RoomMap } from "@/src/sim/world"
 import { clockFace } from "./clocks"
+import type { Condition } from "./condition"
+import { randomFrom } from "./layout"
+import { faded } from "./wear"
 import {
   BRASS,
   block,
@@ -788,13 +791,36 @@ const kindOf = ({ floors }: RoomMap, { x, y }: Hanging) =>
       y <= floor.y + floor.height,
   )?.kind ?? "hallway"
 
+/** How far off straight a picture hangs, one way or the other, in radians. */
+const ASKEW = { least: 0.045, most: 0.13 }
+/** What it hangs from, over its middle. */
+const HOOK = EYES + 0.36
+
+/** As it is once nobody looks after it: a picture is askew, and cloth has faded. */
+const neglected = (shape: BufferGeometry, { kind, x, y }: Hanging) => {
+  if (kind === "curtains" || kind === "valance") return faded(shape)
+  if (!(kind in FRAMES)) return shape
+  const turn = randomFrom(Math.round((x + 3 * y) / 100))
+  turn()
+  const { least, most } = ASKEW
+  const side = turn() < 0.5 ? -1 : 1
+  return shape
+    .translate(0, -HOOK, 0)
+    .rotateZ(side * (least + turn() * (most - least)))
+    .translate(0, HOOK, 0)
+}
+
 /** What hangs in a room, or in a part of it, which is of the `whole` room. */
 export const hangingShapes = (
   room: RoomMap,
   whole: RoomMap = room,
+  condition: Condition = "good",
 ): BufferGeometry[] =>
-  room.scenery.hanging.flatMap((piece) =>
-    shapesOf(piece, whole, kindOf(room, piece)).map((shape) =>
-      putOnWall(shape, piece),
-    ),
-  )
+  room.scenery.hanging.flatMap((piece) => {
+    const shapes = shapesOf(piece, whole, kindOf(room, piece))
+    const worn =
+      condition === "worn"
+        ? shapes.map((each) => neglected(each, piece))
+        : shapes
+    return worn.map((shape) => putOnWall(shape, piece))
+  })

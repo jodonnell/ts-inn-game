@@ -347,8 +347,11 @@ export type Config = Readonly<{
   }>
   /** What is to be done in the room of who has gone out: see makingUp.ts. */
   makingUp: Readonly<{
-    /** How many things lie on its floor besides the towels: any of these. */
-    othersLeft: TimeRange
+    /**
+     * How many things lie on its floor besides the towels, on the first day and on
+     * those after it: any of these.
+     */
+    othersLeft: Readonly<Record<"firstDay" | "later", TimeRange>>
   }>
   /** The phone at the front desk, on which guests call: see phone.ts. */
   phone: Readonly<{
@@ -815,8 +818,10 @@ export const CONFIG: Config = {
     // From the end of the hallway to the lobby, and through the manager's door
     heard: { allTiles: 10, noneTiles: 60, throughDoor: 0.6, softly: 0.4 },
   },
-  // One or two, besides the towels
-  makingUp: { othersLeft: { from: 1, to: 3 } },
+  // One or two on the first day, which has much else to do, and then two or three
+  makingUp: {
+    othersLeft: { firstDay: { from: 1, to: 3 }, later: { from: 2, to: 4 } },
+  },
   // Four to six on a day, and one guest again after 75 seconds at the earliest. It
   // rings for 28 seconds, for who is in the furthest room to walk to it, and again
   // 19 to 38 later.

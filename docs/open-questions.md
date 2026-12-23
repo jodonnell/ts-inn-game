@@ -893,3 +893,24 @@ The plan is `list5.md`.
 - (4) The words are "Put the bag in the trash can", "The trash can is full" and "Take out the big bag", in Spanish with "cubo de basura", as "papelera" is a room's bin. Default: these.
 - (4) That the can is full is said in the hint, which only screen readers tell, as all hints. On screen the bags are heaped over the rim, and the door towards the street is lit instead of the can. E does nothing there then, so the bag isn't put down by mistake. Default: so.
 - (4) SAVE_VERSION 57 and VERSION 73, no upgrade. Default: so.
+
+## A run-down inn, and more that guests leave
+
+- (1) Guests also leave a newspaper, an empty can, a crisp packet and a takeaway box, which go in a bin, a shoe and a sock,
+  which go in the wardrobe of the room, and a book and cards, which go on its desk. They belong to the room, as the towels
+  do: whose they are is not kept, and nobody asks for them. Default: so.
+- (1) What lies about in the room that starts unmade is drawn by the seed of the game: the towels and the pillow always,
+  and two of all the others. It is as much work as before, since the first day is tight already. Default: so.
+- (1) A guest who goes out leaves one or two things besides the towels on the first day, as before, and two or three on
+  later days. Who checks out leaves nothing on the floor, as that morning has the linen to change. Default: so.
+- (2) Cobwebs and loose, bent, missing and mended boards are only looks: nobody trips, and nothing is to be done about
+  them. No hole is where something can come to lie. Each room has a small spider in its back corner. Default: so.
+- (2) They are everywhere indoors, the bathrooms, the closet and the manager's room too, and not on the street.
+  `src/render/condition.ts` says so for each part of each room. Default: so.
+- (3) Walls that are worn are stained and cracked, with bare laths here and there or planks over them, panels with
+  chipped paint, faded curtains and pictures that hang askew. Guest rooms have old striped paper then, and plain
+  plaster, as they had, once they are good. Default: so.
+- (3) Worn furniture is chipped and doesn't match, some of it stands on a book, and seats and quilts are patched. What
+  people use or clean looks as before: bins, the towel rail, the bathrooms, the stove and the linen, which is white.
+  Rugs go along with the furniture. Default: so.
+- (1) SAVE_VERSION 61 and VERSION 78, above main's 60 and 77. Default: so.

@@ -154,6 +154,13 @@ const railOf = (room?: string): Target => ({
 })
 export const itsRail = railOf()
 
+/** The wardrobe or the desk that a guest's things go in or on. */
+const itsPlaceIn = (room: string): Target => ({
+  name: "where it goes",
+  isIt: ({ tap }) => tap?.kind === "tidyAway",
+  maps: () => [room],
+})
+
 /**
  * A bin with room in it, for the rubbish one carries: the one of the room they
  * are in if it has room, and else the first that has.
@@ -532,7 +539,8 @@ export class Person {
     const { thing, room } = thingOf(this.world, held)
     const { kind } = thing
     if (kind === "towels") return yield* this.goAndTap(railOf(room))
-    yield* this.goAndTap(isRubbish(kind) ? aBin : ownBedIn(room))
+    if (isRubbish(kind)) return yield* this.goAndTap(aBin)
+    yield* this.goAndTap(kind === "pillow" ? ownBedIn(room) : itsPlaceIn(room))
   }
 
   /** Nobody else may do it meanwhile, or the last one is gone before them. */

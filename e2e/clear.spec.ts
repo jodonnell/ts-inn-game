@@ -11,7 +11,12 @@ import { innWorld as drawnInn } from "@/src/sim/rooms"
 import { minuteOfDayAt } from "@/src/sim/clock"
 import type { GameState, Guest } from "@/src/sim/state"
 import { strikesOf } from "@/src/sim/storm"
-import type { Place, Rect } from "@/src/sim/world"
+import {
+  isOverlapping,
+  type Litter,
+  type Place,
+  type Rect,
+} from "@/src/sim/world"
 import { expect, test } from "@playwright/test"
 import {
   ALL_LIGHT,
@@ -40,7 +45,9 @@ import { spotIn } from "./helpers/newGame"
 const CLEAR = 12
 /** Small things need more, above all in the dark. */
 const CLEAR_SMALL = 30
-const SMALL = ["the bottle", "the tray"]
+/** Also at the peak of a flash of lightning, which whitens all for an instant. */
+const CLEAR_SMALL_IN_FLASH = 25
+const LARGER = ["towels", "pillow"]
 
 /** How light the face of a guest is at least, of 255. */
 const CLEAR_FACE = 75
@@ -80,7 +87,20 @@ const at = ({ x, y }: Place, up = 0): SpacePoint => ({
 
 const spot = spotIn
 const [bed] = innWorld.rooms["room-1"].fixtures
-const { litter } = innWorld.rooms["room-1"]
+
+/** All that can lie there, each in a place that is free, though not always its own. */
+const { litter: canLie } = innWorld.rooms["room-1"]
+const places = canLie.flatMap(({ landsAt = [] }) => landsAt)
+const litter = canLie.reduce<Litter[]>((laid, thing) => {
+  const free = places
+    .map((place) => ({ ...thing, ...place }))
+    .find((each) => laid.every((other) => !isOverlapping(each, other)))
+  if (!free) throw new Error(`No place is left for ${thing.id}`)
+  return [...laid, free]
+}, [])
+const SMALL = litter
+  .filter(({ kind }) => !LARGER.includes(kind))
+  .map(({ kind }) => `the ${kind}`)
 const inRoom = innWorld.guestRooms["room-1"].guestDestination
 const guestSpots: Record<string, Place> = {
   "room-1": spot("room-1", 10.3, 11.2),
@@ -241,6 +261,7 @@ for (const { name, place, undone, things } of ROOMS) {
         quality,
       )
       const gone = await getDrawing(page)
+      const clearSmall = step === FLASH ? CLEAR_SMALL_IN_FLASH : CLEAR_SMALL
       for (const [thing, point] of Object.entries({
         ...things,
         mud: at(mudSpot),
@@ -252,7 +273,7 @@ for (const { name, place, undone, things } of ROOMS) {
             contrast,
             `${thing} at ${hour} (step ${step}), quality ${quality}`,
           )
-          .toBeGreaterThan(SMALL.includes(thing) ? CLEAR_SMALL : CLEAR)
+          .toBeGreaterThan(SMALL.includes(thing) ? clearSmall : CLEAR)
       }
     }
   })

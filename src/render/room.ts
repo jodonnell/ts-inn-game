@@ -9,6 +9,8 @@ import { CONFIG, type Config } from "@/src/sim/config"
 import { isWithin } from "@/src/sim/reach"
 import type { Floor, Point, RoomMap } from "@/src/sim/world"
 import { areaOf, around, inset, overlap } from "./areas"
+import { cobwebsOn } from "./cobwebs"
+import { GOOD, type Condition, type RoomCondition } from "./condition"
 import {
   doorwayFrame,
   frameShapes,
@@ -18,20 +20,24 @@ import {
   type KnobSide,
   type LeafKind,
 } from "./doors"
-import { FURNITURE } from "./furniture"
+import { furnitureShapes } from "./furniture"
 import { hangingShapes } from "./hangings"
+import { looseBoardShapes, looseBoardsIn } from "./looseBoards"
 import { ornamentShapes } from "./ornaments"
 import { partsByWall } from "./inView"
 import { wallBodies, wallFaceShapes, wallShapes } from "./panelling"
 import type { Pattern } from "./patterns"
 import { rugsOf } from "./rugs"
-import { block, cover, facingCamera, join, type Area } from "./shapes"
+import { block, cover, facingCamera, join, mixed, type Area } from "./shapes"
 import { WALL_THICKNESS } from "./view"
+import { threadbare } from "./wear"
 import {
   DOOR,
   doorPlaces,
+  wallFaces,
   wallPieces,
   type DoorPlace,
+  type DrawnWall,
   type SharedWall,
 } from "./walls"
 
@@ -56,10 +62,26 @@ export const patternAt = ({ floors }: RoomMap, point: Point): Pattern =>
   FLOORS[(floors.find((floor) => isWithin(point, floor)) ?? floors[0]).kind]
     .pattern
 
-const floorShape = (floor: Floor, config: Config) => {
-  const { pattern, color } = FLOORS[floor.kind]
+/** What is left of the colour of boards that are worn, and of tiles. */
+const worn = (color: number) => mixed(color, 0x6d625a, 0.4)
+
+const lookOf = ({ kind }: Floor, condition: Condition) => {
+  const look = FLOORS[kind]
+  if (condition === "good" || look.pattern !== "boards") return look
+  return { pattern: "wornBoards", color: worn(look.color) } as const
+}
+
+const floorShape = (floor: Floor, config: Config, condition: Condition) => {
+  const { pattern, color } = lookOf(floor, condition)
   return cover(block(areaOf(floor, config), -0.1, 0.1, color, 0), pattern, 0.95)
 }
+
+/** The boards that are loose, or gone, as light as where people walk. */
+const brokenFloor = (room: RoomMap, config: Config) =>
+  looseBoardShapes(
+    looseBoardsIn(room, config),
+    mixed(worn(FLOORS[room.floors[0].kind].color), 0xffffff, 0.08),
+  )
 
 /** A low sill where a door is, or where one kind of floor meets another. */
 const SILL = { height: 0.02, reach: 0.09, color: 0x8a4a34 }
@@ -304,6 +326,7 @@ export const buildRoom = (
   config = CONFIG,
   shared: readonly SharedWall[] = [],
   pane: Material = material,
+  condition: RoomCondition = GOOD,
 ): Group => {
   const { scenery } = room
   const drawings = doorPlaces(room, config).map((door) => ({
@@ -312,25 +335,36 @@ export const buildRoom = (
   }))
   const { apart, on } = partsByWall(room, shared, config)
   const walls = wallPieces(room, shared, config)
+  /** Those on some of its walls, if nobody has dusted. */
+  const webs = (on: readonly DrawnWall[]) =>
+    condition.cobwebs === "worn"
+      ? cobwebsOn(room, config, wallFaces(room, config, on))
+      : []
   const isShared = (id?: string) => shared.some((each) => each.id === id)
   // What is in front comes first, so that little is drawn and then hidden.
   const parts = {
     furniture: [...room.furniture, ...scenery.standing].flatMap((piece) =>
-      FURNITURE[piece.kind](areaOf(piece, config)),
+      furnitureShapes(piece.kind, areaOf(piece, config), condition.furniture),
     ),
     ornaments: ornamentShapes(room),
-    hangings: hangingShapes(apart, room),
+    hangings: hangingShapes(apart, room, condition.walls),
     doors: drawings
       .filter(({ door }) => !isShared(door.id))
       .flatMap(({ drawing }) => drawing.fixed),
-    walls: wallShapes(room, config, walls.plain),
+    walls: [
+      ...webs(walls.plain),
+      ...wallShapes(room, config, walls.plain, walls.plain, condition.walls),
+    ],
     rugs: rugsOf(
       scenery.rugs.map((rug) => ({
         ...{ kind: rug.kind, area: areaOf(rug, config) },
       })),
+    ).map((rug) =>
+      condition.furniture === "worn" ? threadbare(rug, 0.18) : rug,
     ),
     floor: [
-      ...room.floors.map((floor) => floorShape(floor, config)),
+      ...(condition.floor === "worn" ? brokenFloor(room, config) : []),
+      ...room.floors.map((floor) => floorShape(floor, config, condition.floor)),
       ...sillShapes(room, config),
     ],
   }
@@ -367,11 +401,14 @@ export const buildRoom = (
     const doorway = room.doors.find((door) => door.id === id)?.doorway
     const side = named("side")
     addParts(side, {
-      hangings: hangingShapes(on[id], room),
+      hangings: hangingShapes(on[id], room, condition.walls),
       doors: drawings
         .filter(({ door }) => door.id === id)
         .flatMap(({ drawing }) => drawing.fixed),
-      walls: wallFaceShapes(room, config, walls.thin[id]),
+      walls: [
+        ...webs(walls.thin[id]),
+        ...wallFaceShapes(room, config, walls.thin[id], condition.walls),
+      ],
     })
     const wall = named("wall")
     addParts(wall, {

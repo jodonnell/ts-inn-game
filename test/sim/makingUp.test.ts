@@ -53,10 +53,12 @@ type Options = Readonly<{
   players?: readonly string[]
   rooms?: readonly string[]
   lasts?: number
+  /** Counted from 0. */
+  day?: number
 }>
 
 /**
- * Just before 9 AM of the first day, with the guests of some rooms about to go
+ * Just before 9 AM of the first day, or another, with the guests of some rooms about to go
  * out and all others gone, and nothing to do in the inn.
  */
 const beforeOuting = ({
@@ -64,18 +66,21 @@ const beforeOuting = ({
   players = ["ann"],
   rooms = [FRONT],
   lasts = 2 * HOUR,
+  day = 0,
 }: Options = {}): GameState => {
   const game = createGame(world, { seed, players })
+  const midnight = day * DAY
   const guests = game.guests
     .filter(({ room }) => room !== null && rooms.includes(room))
     .map((guest): Guest => ({
       ...outOfBed(onlyResting(guest)),
       doing: "reading",
-      busyUntil: DAY,
-      ...awakeSince(8 * HOUR),
-      restless: { ...atEase.restless, at: 8 * HOUR },
-      decided: 0,
-      outing: { at: 9 * HOUR, lasts },
+      busyUntil: midnight + DAY,
+      ...awakeSince(midnight + 8 * HOUR),
+      restless: { ...atEase.restless, at: midnight + 8 * HOUR },
+      decided: day,
+      outing: { at: midnight + 9 * HOUR, lasts },
+      ...(day > 0 && { checksOut: day + 1, alarm: midnight + 2 * DAY }),
     }))
   const isThere = (id: string) => guests.some((guest) => guest.id === id)
   const state: GameState = {
@@ -90,7 +95,7 @@ const beforeOuting = ({
       Object.keys(game.leaks).map((room) => [room, "fixed"]),
     ),
   }
-  return at(state, 9 * HOUR - 1)
+  return at(state, midnight + 9 * HOUR - 1)
 }
 
 const isOut =
@@ -160,7 +165,7 @@ describe.each([FRONT, BACK])("as the guest of %s goes out", (room) => {
 })
 
 describe("what a guest who goes out leaves on the floor", () => {
-  const messes = Array.from({ length: 24 }, (_, seed) => {
+  const messes = Array.from({ length: 80 }, (_, seed) => {
     const start = beforeOuting({ seed })
     return until(world, start, isOut(FRONT)).at(-1)!
   })
@@ -176,8 +181,66 @@ describe("what a guest who goes out leaves on the floor", () => {
             .map(({ x, y }) => `${x}, ${y}`),
         ),
       )
-    for (const { kind, landsAt } of world.rooms[FRONT].litter)
-      expect(placesOf(kind).size, kind).toBe(landsAt!.length)
+    // Of all there is, over so many days, and in every place there is
+    for (const { kind } of world.rooms[FRONT].litter)
+      expect(placesOf(kind).size, kind).toBeGreaterThan(1)
+    const { litter } = world.rooms[FRONT]
+    const all = new Set(litter.flatMap(({ kind }) => [...placesOf(kind)]))
+    const places = litter.flatMap(({ landsAt = [] }) =>
+      landsAt.map(({ x, y }) => `${x}, ${y}`),
+    )
+    expect(all).toEqual(new Set(places))
+  })
+
+  it("is more from the second day on, as there is more time for it", () => {
+    const { firstDay, later } = CONFIG.makingUp.othersLeft
+    const countsOn = (day: number) =>
+      Array.from({ length: 20 }, (_, seed) => {
+        const start = beforeOuting({ seed, day })
+        const latest = day * DAY + 13 * HOUR
+        const left = until(world, start, isOut(FRONT), { latest }).at(-1)!
+        // Besides the towels
+        return kindsOut(left, FRONT).length - 1
+      })
+    for (const [day, { from, to }] of [
+      [0, firstDay],
+      [1, later],
+      [2, later],
+    ] as const)
+      expect(new Set(countsOn(day)), `day ${day}`).toEqual(
+        new Set(Array.from({ length: to - from }, (_, i) => from + i)),
+      )
+    expect(later.from).toBeGreaterThan(firstDay.from)
+  })
+
+  it("lies apart, however much of it there is", () => {
+    for (const state of messes) {
+      const lying = litterIn(world, state, FRONT)
+      lying.forEach((one, i) => {
+        for (const other of lying.slice(i + 1)) {
+          const isApart =
+            one.x >= other.x + other.width ||
+            other.x >= one.x + one.width ||
+            one.y >= other.y + other.height ||
+            other.y >= one.y + one.height
+          expect(isApart, `${one.id} and ${other.id}`).toBe(true)
+        }
+      })
+    }
+  })
+
+  it("isn't left on what already lies there", () => {
+    const start = beforeOuting()
+    // Room for nothing but the towels: something of another room on every place
+    const { litter } = world.rooms[FRONT]
+    const [towels] = litter
+    const spots = litter.filter(({ kind }) => kind !== "towels")
+    const places = spots.flatMap(({ landsAt = [] }) => landsAt)
+    const bags = Object.fromEntries(
+      places.map(({ x, y }, i) => [`bag-${i}`, { kind: "floor", x, y }]),
+    ) as GameState["bags"]
+    const after = until(world, { ...start, bags }, isOut(FRONT)).at(-1)!
+    expect(kindsOut(after, FRONT)).toEqual([towels.kind])
   })
 
   it("is only what is put away: what a player has, or put down elsewhere, stays there", () => {

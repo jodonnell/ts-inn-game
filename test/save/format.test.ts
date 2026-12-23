@@ -557,8 +557,10 @@ it.each([
   58,
   // The last with either the linen of beds or the big can, but not both
   59,
+  // The last before guests left books and shoes about
+  60,
 ])("refuses a save of version %i", (version) => {
-  expect(SAVE_VERSION).toBe(60)
+  expect(SAVE_VERSION).toBe(61)
   expect(readSave(saveWith({ version }))).toEqual({
     ok: false,
     problem: "older",

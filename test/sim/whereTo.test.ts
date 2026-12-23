@@ -75,7 +75,7 @@ const goalsOf = (state: GameState, id = "ann") =>
 /** Each way of having something in hand, by what it is. */
 const HELD: Readonly<Record<string, Partial<GameState>>> = {
   ...Object.fromEntries(
-    ["pillow", "towels", "bottle", "tray"].map((kind) => [
+    ["pillow", "towels", "bottle", "shoe", "book"].map((kind) => [
       kind,
       holding(firstOf(kind).id),
     ]),
@@ -112,6 +112,11 @@ const containersOf = ({ guests }: GameState): Container[] => [
       ...furniture
         .filter(({ kind }) => kind === "linens")
         .map((area): Container => ({ kind: "shelves", id: room, room, area })),
+      ...(["wardrobe", "writing-desk"] as const).flatMap((kind) =>
+        furniture
+          .filter((piece) => piece.kind === kind)
+          .map((area): Container => ({ kind, id: room, room, area })),
+      ),
       ...fixtures
         .filter(({ type }) => type === "bed")
         .map((area): Container => ({ kind: "bed", id: area.id, room, area })),
@@ -137,6 +142,8 @@ const putsIn = (tap: TapTarget | null, { kind, id, room }: Container) => {
       return kind === "can" && tap.room === id
     case "hangBack":
       return kind === "rail" && tap.room === id
+    case "tidyAway":
+      return kind === tap.into && tap.room === id
     case "returnTowel":
       return kind === "shelves" && id === room
     case "putBack":

@@ -1,4 +1,5 @@
 import type { BufferGeometry } from "three"
+import type { Condition } from "./condition"
 import {
   block,
   BRASS,
@@ -14,6 +15,8 @@ import {
   type Corner,
   type Corner3,
 } from "./shapes"
+
+import { aged } from "./wear"
 
 /*
  * A bed, with its head to the north: made, or as someone left it. Whether it
@@ -207,6 +210,24 @@ export const pillow = (
 const patchwork = (column: number, row: number) =>
   BURGUNDY.quilt[(column + 2 * row) % BURGUNDY.quilt.length]
 
+/** What an old quilt was mended with. */
+const REMNANTS = [0x66713f, 0xb0813c, 0x55707c]
+/** The same, once some of its parts were replaced with whatever there was. */
+const mendedPatchwork = (column: number, row: number) => {
+  const which = (5 * column + 11 * row + column * row) % 13
+  return REMNANTS[which] ?? patchwork(column, row)
+}
+const patchworkOf = (condition?: Condition) =>
+  condition === "worn" ? mendedPatchwork : patchwork
+
+/**
+ * All of a bed in one. An old one has a book under a foot and dull brass, while its
+ * linen is as white as any: that is seen to.
+ */
+const joinBed = (shapes: readonly BufferGeometry[], condition?: Condition) =>
+  // They are the same in every state of a bed.
+  join(condition === "worn" ? aged(shapes, 4, { isOdd: false }) : shapes)
+
 /** How deep the seams of a quilt are: not down to the mattress. */
 const SEAM = 0.02
 
@@ -312,8 +333,8 @@ const quiltShapes = (area: Area, look: Cover, lie: Lay) => {
   ]
 }
 
-/** Whether a bed lacks the pillow that is drawn by itself. */
-type Lacking = Readonly<{ lacking?: boolean }>
+/** Whether a bed lacks the pillow that is drawn by itself, and how it is kept. */
+type Look = Readonly<{ lacking?: boolean; condition?: Condition }>
 
 /** The pillow of a made bed that can be out of it: the one on the right. */
 export const madePillow = ({ x, z, width }: Area) =>
@@ -324,42 +345,61 @@ export const unmadePillow = ({ x, z }: Area) =>
   pillow(x + 0.62, z + 1.12, { turn: -0.95, tip: -0.06 })
 
 /** The quilt of a guest's bed. */
-const GUEST_QUILT: Cover = {
-  ...{ patches: [7, 4], patch: patchwork, blanket: GOLD, hem: 0x7a2733 },
-}
+const quiltOf = (condition?: Condition): Cover => ({
+  ...{ patches: [7, 4], patch: patchworkOf(condition) },
+  ...{ blanket: GOLD, hem: 0x7a2733 },
+})
 
 /** A guest's bed that people sleep in. Its quilt is apart, as it lies over them. */
-export const sleptInBed = (area: Area, { lacking = false }: Lacking = {}) =>
-  join([
-    ...frame(area, BURGUNDY.padding),
-    pillow(area.x + 0.55, area.z + 0.37),
-    ...(lacking ? [] : [madePillow(area)]),
-  ])
+export const sleptInBed = (
+  area: Area,
+  { lacking = false, condition }: Look = {},
+) =>
+  joinBed(
+    [
+      ...frame(area, BURGUNDY.padding),
+      pillow(area.x + 0.55, area.z + 0.37),
+      ...(lacking ? [] : [madePillow(area)]),
+    ],
+    condition,
+  )
 
 /** The quilt of a guest's bed, to lie over whoever is under it. */
-export const guestQuilt = (area: Area, lie: Lay) =>
-  join(quiltShapes(area, { ...GUEST_QUILT, isSoft: true, strips: 8 }, lie))
+export const guestQuilt = (area: Area, lie: Lay, condition?: Condition) =>
+  joinBed(
+    quiltShapes(area, { ...quiltOf(condition), isSoft: true, strips: 8 }, lie),
+    condition,
+  )
 
 /** A guest's bed, as it should be, with its pillows straight. */
-export const makeBed = (area: Area, { lacking = false }: Lacking = {}) => {
+export const makeBed = (
+  area: Area,
+  { lacking = false, condition }: Look = {},
+) => {
   const { x, z, width } = area
-  return join([
-    ...frame(area, BURGUNDY.padding),
-    pillow(x + 0.55, z + 0.37),
-    ...(lacking ? [] : [madePillow(area)]),
-    pillow(x + width / 2, z + 0.57, {
-      ...{ tip: 0.5, color: GOLD, size: [0.42, 0.34, 0.15] },
-      bottom: MATTRESS.top + 0.04,
-    }),
-    ...quiltShapes(area, GUEST_QUILT, smoothOn(area)),
-  ])
+  return joinBed(
+    [
+      ...frame(area, BURGUNDY.padding),
+      pillow(x + 0.55, z + 0.37),
+      ...(lacking ? [] : [madePillow(area)]),
+      pillow(x + width / 2, z + 0.57, {
+        ...{ tip: 0.5, color: GOLD, size: [0.42, 0.34, 0.15] },
+        bottom: MATTRESS.top + 0.04,
+      }),
+      ...quiltShapes(area, quiltOf(condition), smoothOn(area)),
+    ],
+    condition,
+  )
 }
 
 /**
  * A guest's bed without its linen: the striped mattress, the pillows straight, and the
  * quilt folded over the foot.
  */
-export const stripBed = (area: Area, { lacking = false }: Lacking = {}) => {
+export const stripBed = (
+  area: Area,
+  { lacking = false, condition }: Look = {},
+) => {
   const { x, z, width, depth } = area
   const { top, side, head, foot } = MATTRESS
   const [wide, long] = [width - 2 * side - 0.08, depth - head - foot - 0.08]
@@ -373,25 +413,28 @@ export const stripBed = (area: Area, { lacking = false }: Lacking = {}) => {
       },
       ...([top + 0.01 + 0.065 * index, 0.065, color, 0.03] as const),
     )
-  return join([
-    ...frame(area, BURGUNDY.padding),
-    surface(
-      stripes,
-      1,
-      (u, v) => [
-        x + side + 0.04 + u * wide,
-        top + 0.008,
-        south - 0.04 - v * long,
-      ],
-      (u) =>
-        Math.floor(u * stripes) % 3 === 1 ? TICKING.stripe : TICKING.cloth,
-    ),
-    pillow(x + 0.55, z + 0.37),
-    ...(lacking ? [] : [madePillow(area)]),
-    fold(0, BURGUNDY.quilt[0]),
-    fold(1, BURGUNDY.quilt[1]),
-    fold(2, GOLD),
-  ])
+  return joinBed(
+    [
+      ...frame(area, BURGUNDY.padding),
+      surface(
+        stripes,
+        1,
+        (u, v) => [
+          x + side + 0.04 + u * wide,
+          top + 0.008,
+          south - 0.04 - v * long,
+        ],
+        (u) =>
+          Math.floor(u * stripes) % 3 === 1 ? TICKING.stripe : TICKING.cloth,
+      ),
+      pillow(x + 0.55, z + 0.37),
+      ...(lacking ? [] : [madePillow(area)]),
+      fold(0, BURGUNDY.quilt[0]),
+      fold(1, BURGUNDY.quilt[1]),
+      fold(2, GOLD),
+    ],
+    condition,
+  )
 }
 
 /** The manager's, for one. Its quilt is apart, as they sleep under it. */
@@ -417,7 +460,10 @@ export const ownQuilt = (area: Area, lie: Lay) => {
  * As someone left it: the quilt thrown back in a heap, which slides off to the
  * floor, the sheet creased and bare, and the pillows anywhere.
  */
-export const unmakeBed = (area: Area, { lacking = false }: Lacking = {}) => {
+export const unmakeBed = (
+  area: Area,
+  { lacking = false, condition }: Look = {},
+) => {
   const { x, z, width, depth } = area
   const { top } = MATTRESS
   const edge = x + width - MATTRESS.side
@@ -467,32 +513,35 @@ export const unmakeBed = (area: Area, { lacking = false }: Lacking = {}) => {
         0.12 * u * v,
     ] as const
   }
-  return join([
-    ...frame(area, BURGUNDY.padding),
-    sheet,
-    pillow(x + 0.58, z + 0.42, { turn: 0.5, tip: 0.1 }),
-    ...(lacking ? [] : [unmadePillow(area)]),
-    quilted(
-      surface(30, 24, heap, (u, v) =>
-        patchwork(Math.floor(u * 6), Math.floor(v * 5)),
+  return joinBed(
+    [
+      ...frame(area, BURGUNDY.padding),
+      sheet,
+      pillow(x + 0.58, z + 0.42, { turn: 0.5, tip: 0.1 }),
+      ...(lacking ? [] : [unmadePillow(area)]),
+      quilted(
+        surface(30, 24, heap, (u, v) =>
+          patchworkOf(condition)(Math.floor(u * 6), Math.floor(v * 5)),
+        ),
       ),
-    ),
-    // Its lining, where the end at the head is turned back
-    ...[0, 1].map((layer) =>
-      surface(
-        24,
-        5,
-        (u, v) => {
-          const [right, up, down] = heap(u * 0.97, 0.99 - 0.17 * (1 - v))
-          const roll = Math.sin(Math.PI * (0.12 + 0.88 * v))
-          return [
-            right,
-            up + 0.012 + (0.075 - 0.03 * layer) * roll,
-            down - 0.02 + 0.03 * layer,
-          ]
-        },
-        layer ? LINING : 0xf8ecd2,
+      // Its lining, where the end at the head is turned back
+      ...[0, 1].map((layer) =>
+        surface(
+          24,
+          5,
+          (u, v) => {
+            const [right, up, down] = heap(u * 0.97, 0.99 - 0.17 * (1 - v))
+            const roll = Math.sin(Math.PI * (0.12 + 0.88 * v))
+            return [
+              right,
+              up + 0.012 + (0.075 - 0.03 * layer) * roll,
+              down - 0.02 + 0.03 * layer,
+            ]
+          },
+          layer ? LINING : 0xf8ecd2,
+        ),
       ),
-    ),
-  ])
+    ],
+    condition,
+  )
 }
