@@ -13,6 +13,7 @@ import {
 } from "./dialogue"
 import { roomsInView, shutDoorBetween, shutDoorsBetween } from "./doors"
 import { wrongIn } from "./faults"
+import { isFirstWaiting } from "./firstGuest"
 import type { PlayerInput } from "./input"
 import { keyCarriedBy } from "./keys"
 import { moodOf, patienceOf, snubOf, type Mood } from "./personalities"
@@ -129,6 +130,13 @@ const isSo = (
   guestId: string,
   condition: Condition,
 ): boolean => {
+  // The first guest waits for whichever room is made ready, while there is any.
+  const mustStay =
+    state.guests.some((each) => each.id === guestId && isFirstWaiting(each)) &&
+    !isFull(world, state.guests)
+  if (condition === "mustStay") return mustStay
+  if (condition === "mayLeave") return !mustStay
+  if (mustStay) return false
   if (condition === "masterIsFree") {
     return !isTaken(state.guests, MASTER_BEDROOM, guestId)
   }
@@ -173,6 +181,21 @@ export const toldTo = (
     ? choicesFor(world, state, talk).map(({ id }) => id)
     : []
   return { line: talk.line, choices }
+}
+
+/**
+ * Whether "I'll be right with you" can be said to a line, with the answers that
+ * there are to it: not on the phone or for a promise, and the first guest is only
+ * told that their room is to be cleaned.
+ */
+export const canPutOff = ({ line, choices }: Told) => {
+  const { isByPhone, asksPromise } = DIALOGUE[line]
+  return (
+    !isByPhone &&
+    !asksPromise &&
+    choices.length > 0 &&
+    !choices.includes("cleanFirst")
+  )
 }
 
 /** Whether a guest stands at the desk in need of something. */
@@ -787,8 +810,8 @@ export const stepTalk = (
   if (isByPhone && isOffCord(world, player.place, config)) return ended
   // Somebody has fixed it meanwhile.
   if (asksPromise && guest && !isToBePromised(guest)) return ended
-  const canPutOff = !isByPhone && !asksPromise && choices.length > 0
-  if (choice === "rightWithYou" && canPutOff) {
+  const told = { line: talk.line, choices: choices.map(({ id }) => id) }
+  if (choice === "rightWithYou" && canPutOff(told)) {
     const said = { choice, since: state.step + 1 } as const
     const told = { kind: "told", guest: talk.guest } as const
     return { player: { ...withoutTalk(player), said }, outcome: told }

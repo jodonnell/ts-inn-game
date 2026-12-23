@@ -7,7 +7,7 @@ import {
   type KeyboardEvent,
 } from "react"
 import type { Controls } from "@/src/session/controls"
-import { DIALOGUE } from "@/src/sim/dialogue"
+import { canPutOff } from "@/src/sim/talking"
 import type { Picture } from "@/src/render/gameView"
 import { Floating, overPerson, overPhone, sideAwayFrom } from "./Floating"
 import type { ToldHud } from "./hud"
@@ -29,7 +29,7 @@ type ConversationProps = Readonly<{
  * of those words, each
  * with the number that picks it, and under them Q, for "I'll be right with
  * you", which is no answer and is never marked. There is no Q where they are asked
- * for a promise, nor on the phone, where the guest's words are over that. The keys go through the
+ * for a promise, nor for the first guest, nor on the phone, where the guest's words are over that. The keys go through the
  * controls, as they do for the rest of the game: see `cursor`.
  */
 export const Conversation = ({
@@ -111,7 +111,7 @@ export const Conversation = ({
             </li>
           ))}
         </ul>
-        {!phone && !DIALOGUE[line].asksPromise && (
+        {canPutOff({ line, choices }) && (
           <button
             type="button"
             className="later"

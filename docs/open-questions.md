@@ -3,7 +3,7 @@
 ## Current Questions
 
 - Is day 1 meant to cover a full inn day, or a smaller playable slice such as the early morning through breakfast?
-- Should the player be able to turn the walk-in away outright, or should the game strongly steer them into making room somehow?
+- Should the player be able to turn the walk-in away outright, or should the game strongly steer them into making room somehow? **Answered 2026-12-23: they can't. All there is to say is that the room has to be cleaned first, and the walk-in rings until somebody comes, but never leaves.**
 - How much manual leak response or room triage should the player do before it starts to feel like busywork? **Settled 2026-12-20: the leak is gone.**
 - How much cleanup from muddy footprints or tracked-in water should be manual before it starts to feel repetitive?
 - Is the leaking room fully unusable, temporarily salvageable, or sellable at reduced quality? **Settled 2026-12-20: the leak is gone.**
@@ -108,7 +108,7 @@
 - (3.4) When player 2's connection stalls, player 2 is put right afterwards: up to two tiles slide over in about a second, and more than that jumps. Right? Default: yes.
   - They now slide in an open doorway too, where they used to jump, as the doorway counts as floor there as it
     does for walking. A stall as they go through a door still puts them back twice when the two windows see them
-    in different rooms, so "puts the player right ... with half seconds lost" uses wanderer seed 11 (talking 9
+    in different rooms, so "puts the player right ... with half seconds lost" uses wanderer seed 5 (talking 9
     below). Default: so.
 - (3.5) Are names all right as they are? A name is at most 20 characters and optional. Without one, the other player reads "Your friend". Two with the same name are allowed. Default: so.
 - (3.5) A friend whose link is lost has a minute in which nobody else can take their place. If they come back in another window or browser within it, they are told that the room is full. Default: a minute, as it's rare, and their own window gets in at once. **Eased 2026-12-19: after closing the page, the next window of the same browser gets in too. Only after a crash, or in another browser, must they wait.**
@@ -334,10 +334,10 @@
   Default: 1.5 seconds.
 - (9) E at a guest who has been answered gets a short line that needs no answer: "I'll wait here for my key." or,
   after a complaint, "Is my room ready yet?". Default: so.
-- (9) `test/session/online.test.ts`: "Puts the player right ... with half seconds lost" uses wanderer seed 11.
+- (9) `test/session/online.test.ts`: "Puts the player right ... with half seconds lost" uses wanderer seed 5.
   Whatever the seed, about half of its runs are put back twice within a second, or five times or more, when a
-  stall comes as player 2 goes through a door or is stopped by a guest (3.4 above): of seeds 1 to 17, only 11
-  misses that at all four delays, with the five rooms and player 2 eased back into place in an open doorway. So the
+  stall comes as player 2 goes through a door or is stopped by a guest (3.4 above): of seeds 1 to 17, only 5, 13
+  and 17 miss that at all four delays, with the five rooms and player 2 eased back into place in an open doorway. So the
   seed is one that misses it. Default: so, until stalls at doors are put right in one go. Its walker no longer gets
   stuck behind the settee, beside the stove, at the side of a doorway in the hallway's front wall or with a report
   open, and a player is not counted stuck one step out of a doorway, or in that of a door they have just opened and
@@ -459,6 +459,7 @@ People sleep in every guest room but Room 5, at the end of the hallway, which no
 
 - Sleepers never wake, and walking in on them costs nothing: they tell of no stay in the report. Should it?
   Default: no.
+- The first guest is only told that the room has to be cleaned (2026-12-23), unless others have all the rooms: then there is none, and they can be turned away. Default: so.
 - The first guest can only be offered Room 5, or no room. The answers with the master bedroom are left out while
   somebody has it, and are kept for when it is free. Default: so.
 - Only Nora texts in the opening scene, and Hugo no longer quits. It is 3 seconds shorter: 20.5 in all. Default: so.

@@ -10,6 +10,7 @@ import {
 import { dayOf, MINUTES_PER_DAY, minutesAt, playStepAt } from "./clock"
 import type { Config } from "./config"
 import { doorTapOf, passageTowards } from "./doors"
+import { isFirstWaiting } from "./firstGuest"
 import { wrongIn } from "./faults"
 import {
   isAtEase,
@@ -243,7 +244,8 @@ const stepWait = (
 /**
  * The guest, who may have wanted a room for another step with no answer, while
  * nobody talked to them. Once they have had enough, they leave. Who has been
- * told that somebody will be right with them has had an answer.
+ * told that somebody will be right with them has had an answer. The first guest
+ * has nowhere else to go, and stays however long it takes.
  */
 const losePatience = (
   guest: Guest,
@@ -255,7 +257,8 @@ const losePatience = (
   if (isTalkedTo(players, id)) return guest
   const patience = patienceOf(guest, config)
   const unanswered = Math.min(guest.unanswered + 1, patience)
-  if (unanswered < patience) return { ...guest, unanswered }
+  if (unanswered < patience || isFirstWaiting(guest))
+    return unanswered === guest.unanswered ? guest : { ...guest, unanswered }
   const { answer: _, ...leaving } = guest
   void _
   const says = { line: "givesUp", since: step + 1 } as const

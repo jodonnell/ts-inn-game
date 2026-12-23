@@ -183,12 +183,12 @@ describe("the mud the walk-in brought in", () => {
   })
 })
 
-/** Hears the guest at the desk, and promises them the last room. */
+/** Hears the guest at the desk, and tells them that the last room is to be cleaned. */
 function* promise(me: Person): Script {
   yield* me.meetTheGuest()
   yield* me.hear("needsRoom")
-  yield* me.answer("offerRoom5")
-  yield* me.hearOut("willWait")
+  yield* me.answer("cleanFirst")
+  yield* me.hearOut("coldAndTired")
 }
 function* giveTheKey(me: Person): Script {
   yield* me.goAndTap(hookOf(LAST))
@@ -222,11 +222,11 @@ const isIn =
     walkIn(state).plan === plan
 
 describe("the first guest", () => {
-  it("can have the last room, or none", () => {
+  it("can only be told that the last room is to be cleaned", () => {
     const talk = { guest: WALK_IN, line: "needsRoom", since: 0 } as const
     const players = [{ id: "ann", place: walkIn(start).place, talk }]
     const told = toldTo(innWorld, { ...start, step: 1000, players }, "ann")!
-    expect(told.choices).toEqual(["offerRoom5", "noRoomTonight"])
+    expect(told.choices).toEqual(["cleanFirst"])
   })
 
   it("settles in once one player has cleaned it, without a long wait, and fixed the leak first", () => {

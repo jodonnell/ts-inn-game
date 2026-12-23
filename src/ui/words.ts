@@ -344,6 +344,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
         "and haven't slept all night.",
         "Do you have a room?",
       ],
+      coldAndTired: ["Great, but please hurry.", "I'm so cold and tired."],
       needsRoomAgain: ["A room, please?"],
       needsRoomImpatient: ["Hellooo??", "Do you have a room or not?"],
       needsRoomAngry: [
@@ -554,6 +555,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       ],
     },
     choice: {
+      cleanFirst: "Yes, I just need to go clean the room real quick.",
       offerRoom5: "I have room 5 for you. 50.",
       offerRoom: "I have room {{room}} for you. {{price}}.",
       offerMaster: "I have the master bedroom for you. 90.",
@@ -998,6 +1000,10 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
         "y no he dormido en toda la noche.",
         "¿Tiene una habitación?",
       ],
+      coldAndTired: [
+        "Estupendo, pero dese prisa.",
+        "Tengo mucho frío y sueño.",
+      ],
       needsRoomAgain: ["¿Una habitación, por favor?"],
       needsRoomImpatient: ["¿Holaaa?", "¿Tiene alguna habitación o no?"],
       needsRoomAngry: [
@@ -1211,6 +1217,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       ],
     },
     choice: {
+      cleanFirst: "Sí, solo tengo que limpiar la habitación un momento.",
       offerRoom5: "Tengo la habitación 5 para usted. 50.",
       offerRoom: "Tengo la habitación {{room}} para usted. {{price}}.",
       offerMaster: "Tengo la habitación principal para usted. 90.",

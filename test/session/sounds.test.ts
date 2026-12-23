@@ -147,6 +147,40 @@ describe("the bell", () => {
     expect(heardBy("cid", states)).toEqual([[], []])
   })
 
+  describe("as nobody comes to the first guest", () => {
+    const { impatientBell, personalities, stepsPerSecond } = CONFIG
+    const [first] = newGame.guests
+    const { impatientAt } = personalities[first.personality]
+    /** Every step of play for a minute, in which they are left to wait. */
+    const waiting = (change: Partial<Guest> = {}, player = {}) =>
+      Array.from({ length: 60 * stepsPerSecond }, (_, step) =>
+        gameWith(
+          { ann: { place: IN_MANAGER_ROOM, ...player } },
+          { step, guests: [{ ...first, unanswered: step, ...change }] },
+        ),
+      )
+    const ringsIn = (states: readonly GameState[]) =>
+      heardBy("ann", states).flatMap((heard, step) =>
+        heard.includes("bell") ? [step] : [],
+      )
+
+    it("rings twice, over and over, from 10 to 20 seconds in", () => {
+      const [one, two, three, four] = ringsIn(waiting())
+      expect(one).toBeGreaterThanOrEqual(stepsIn(impatientAt, CONFIG))
+      expect(one).toBeGreaterThanOrEqual(10 * stepsPerSecond)
+      expect(one).toBeLessThanOrEqual(20 * stepsPerSecond)
+      expect(two - one).toBe(impatientBell.apart)
+      expect(three - one).toBe(impatientBell.every)
+      expect(four - two).toBe(impatientBell.every)
+    })
+
+    it("stops once somebody talks to them, or has answered them", () => {
+      const talk = { guest: first.id, line: "needsRoom", since: 0 } as const
+      expect(ringsIn(waiting({}, { talk }))).toEqual([])
+      expect(ringsIn(waiting({ answer: "given" }))).toEqual([])
+    })
+  })
+
   describe("as a guest checks out", () => {
     const { personality } = newGame.guests[0]
     const { impatientAt, angryAt } = CONFIG.personalities[personality]

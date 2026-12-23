@@ -301,9 +301,9 @@ const SHAPE = [
   "litter.room-1-towels.room: string",
   "litter.room-1-towels.x: number",
   "litter.room-1-towels.y: number",
-  "litter.room-3-bottle.room: string",
-  "litter.room-3-bottle.x: number",
-  "litter.room-3-bottle.y: number",
+  "litter.room-3-cards.room: string",
+  "litter.room-3-cards.x: number",
+  "litter.room-3-cards.y: number",
   "litter.room-3-shoe.room: string",
   "litter.room-3-shoe.x: number",
   "litter.room-3-shoe.y: number",
@@ -714,6 +714,11 @@ it("has a new version whenever older saves may not fit any more", () => {
   const [good, loose] = innWorld.rooms.hallway.boards!.filter(isBroken)
   const dusted = {
     ...known,
+    // Somebody has seen those.
+    guests: known.guests.map((each) => ({
+      ...each,
+      sawCobwebs: true as const,
+    })),
     webs: { [gone.id]: { backAt: 3 * DAY }, [begun.id]: { work: 1 } },
     boards: { [good.id]: "mended" as const, [loose.id]: { work: 1 } },
   }
@@ -796,6 +801,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "checksOut",
       "checksOutAgain",
       "choosesMaster",
+      "coldAndTired",
       "comeBackLater",
       "complaint",
       "complaintAgain",
