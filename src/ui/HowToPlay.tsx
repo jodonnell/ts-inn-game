@@ -26,7 +26,8 @@ export const HowToPlay = ({ words }: Readonly<{ words: Words }>) => (
       </dt>
       <dd>{words.menu("move")}</dd>
       <dt>
-        {words.hold()} <kbd>Shift</kbd>
+        {words.hold()} <kbd>Shift</kbd> {words.menu("or")}{" "}
+        {words.menu("mouseButton")}
       </dt>
       <dd>{words.menu("run")}</dd>
       <dt>

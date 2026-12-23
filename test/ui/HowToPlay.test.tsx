@@ -35,3 +35,14 @@ it("tells that Enter does what E does", () => {
   expect(keysOf(words.menu("act"))).toEqual(["E", "Enter"])
   expect(keysOf(words.menu("work"))).toEqual(["E", "Enter"])
 })
+
+it.each([
+  ["en", "left mouse button"],
+  ["es", "botón izquierdo del ratón"],
+] as const)("tells that the mouse runs too, in %s", (locale, button) => {
+  const words = createWords(locale)
+  render(<HowToPlay words={words} />)
+  const keys = screen.getByText(words.menu("run")).previousElementSibling
+  expect(keys?.textContent).toContain("Shift")
+  expect(keys?.textContent).toContain(button)
+})
