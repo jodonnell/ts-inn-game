@@ -632,11 +632,14 @@ describe("the inn's scene", () => {
     const state = game({ ann: room3 })
     const id = "hallway/room-3"
     const { scene, show } = builtInn()
-    const { y } = innWorld.rooms["room-3"].doors[0].doorway!
+    const { doors, floors } = innWorld.rooms["room-3"]
+    const { y } = doors[0].doorway!
+    const [floor] = floors
     // In Room 3, by its front wall, where the hallway's tall wall would be
     // in front of it, with its lamps and pictures.
-    for (const x of [11, 12, 13, 14]) {
-      const spot = { x: cornerOf("room-3").x + x, y: 0, z: y / 3200 - 0.8 }
+    for (const share of [0.52, 0.6, 0.68, 0.75]) {
+      const x = (floor.x + share * floor.width) / 3200
+      const spot = { x, y: 0, z: y / 3200 - 0.8 }
       show(still({ ...state, doors: { ...state.doors, [id]: true } }), "ann")
       // Also where a board of it is loose
       expect(seenAt(scene, spot), `${x}`).toBe("floor")

@@ -484,8 +484,9 @@ describe("a room", () => {
     expect(seenAt(hallway, inHallway({ x: 10.1, y: 1.8, z: 6 }))).toBe("walls")
     expect(seenAt(hallway, inHallway({ x: 1, y: 1.8, z: 8 }))).toBe("walls")
     const bedroom = build("room-3")
-    const inBedroom = (spot: SpacePoint) => inRoomSpace("room-3", spot)
-    expect(seenAt(bedroom, inBedroom({ x: 15.6, y: 1.8, z: 7 }))).toBe("walls")
+    const [floor] = innWorld.rooms["room-3"].floors
+    const east = { x: floor.x + 0.87 * floor.width, y: floor.y }
+    expect(seenAt(bedroom, toSpace(east, 1.8))).toBe("walls")
     const bathroom = build("room-3-bathroom")
     const inBathroom = (spot: SpacePoint) =>
       inRoomSpace("room-3-bathroom", spot)
@@ -565,13 +566,11 @@ describe("a room", () => {
       ).toBe("walls")
     }
     const bedroom = build("room-3")
-    const inBedroom = (spot: SpacePoint) => inRoomSpace("room-3", spot)
-    expect(seenAt(bedroom, inBedroom({ x: 17.2, y: 0.4, z: 15.2 }))).toBe(
-      "walls",
-    )
-    expect(seenAt(bedroom, inBedroom({ x: 5.8, y: 0.4, z: 15.2 }))).toBe(
-      "walls",
-    )
+    const [floor] = innWorld.rooms["room-3"].floors
+    const past = 0.2 * CONFIG.unitsPerTile
+    const y = floor.y + floor.height + past
+    for (const x of [floor.x - past, floor.x + floor.width + past])
+      expect(seenAt(bedroom, toSpace({ x, y }, 0.4))).toBe("walls")
   })
 
   it.each(Object.keys(innWorld.guestRooms))(
