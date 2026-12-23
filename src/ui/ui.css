@@ -186,6 +186,31 @@
   color: var(--ink);
 }
 
+/* In the corner, as the rows of the first menu leave no room for one more */
+.start .full-screen {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  /* Enough for a finger */
+  width: 44px;
+  height: 44px;
+  padding: 8px;
+  border-color: transparent;
+  background: none;
+  color: var(--paper);
+}
+
+.start .full-screen:hover {
+  color: var(--ink);
+}
+
+.full-screen svg {
+  display: block;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+}
+
 /* Why there is no game to go on with, or why one has ended */
 .start .about-save {
   box-sizing: border-box;

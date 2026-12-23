@@ -71,8 +71,8 @@ const MainScreen = ({
       <button type="button" onClick={menu.enterSaveCode}>
         {words.menu("bringIn")}
       </button>
-      <FullScreen words={words} />
     </div>
+    <FullScreen words={words} inCorner />
     <HowToPlay words={words} />
     {builtAt && <small className="built-at">{words.builtAt(builtAt)}</small>}
   </>
