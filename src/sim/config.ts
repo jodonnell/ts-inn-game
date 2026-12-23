@@ -318,7 +318,7 @@ export type Config = Readonly<{
   phone: Readonly<{
     /** How many guests call on a day: any of these, as likely as another. */
     callsPerDay: TimeRange
-    /** Between which times each first does, in minutes after midnight. */
+    /** Between which times they first do, spread over it, in minutes after midnight. */
     comes: TimeRange
     /** From this time on it rings no more that day. */
     until: number
@@ -330,6 +330,8 @@ export type Config = Readonly<{
     again: TimeRange
     /** Nobody calls who goes out or checks out within so many minutes. */
     freeFor: number
+    /** Nor who has called within so many minutes. */
+    apart: number
     /** For how many minutes who calls waits for an answer before they hang up. */
     answerWithin: number
     /** From how many minutes after they asked for something it is late. */
@@ -735,12 +737,14 @@ export const CONFIG: Config = {
   },
   // One or two, besides the towels
   makingUp: { othersLeft: { from: 1, to: 3 } },
-  // One or two on a day. It rings for 28 seconds, for who is in the
-  // furthest room to walk to it, and again 19 to 38 later.
+  // Four to six on a day, and one guest again after 75 seconds at the earliest. It
+  // rings for 28 seconds, for who is in the furthest room to walk to it, and again
+  // 19 to 38 later.
   phone: {
-    callsPerDay: { from: 1, to: 3 },
-    comes: { from: 8 * 60, to: 18 * 60 },
-    until: 20 * 60,
+    callsPerDay: { from: 4, to: 7 },
+    comes: { from: 8 * 60, to: 20 * 60 },
+    until: 21 * 60,
+    apart: 120,
     ringMinutes: 45,
     tries: 3,
     again: { from: 30, to: 60 },

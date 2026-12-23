@@ -356,10 +356,10 @@ export type Guest = Readonly<{
    */
   leavesMess?: true
   /**
-   * The last day on which they got through on the phone, or gave up on it, counted
-   * as `cameOn` is. They don't call again on that day. It is missing until then.
+   * When they last got through on the phone, or gave up on it, in minutes since the
+   * game's first midnight. They don't call again for a while. It is missing until then.
    */
-  calledOn?: number
+  calledAt?: number
   /** How often noise of players has woken them. It is missing until it has. */
   woken?: number
   /**

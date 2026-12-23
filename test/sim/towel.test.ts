@@ -86,7 +86,7 @@ const wanting = (...somebody: Somebody[]): GameState => {
   const wants = { what: "towel", since: state.step } as const
   const holders = somebody.filter((each) => each.hasTowel)
   return {
-    ...withGuest(state, { wants, calledOn: 0 }),
+    ...withGuest(state, { wants, calledAt: 0 }),
     players: somebody.map(({ id, place }) => ({ id, place })),
     towels: towelsOf(...holders.map(({ id }) => id)),
   }
@@ -503,7 +503,7 @@ describe("from the ring to the thanks", () => {
     places: Readonly<Record<string, Place>>,
   ): GameState => {
     const state = wanting()
-    const { wants: _, calledOn: __, ...guest } = guestOf(state)
+    const { wants: _, calledAt: __, ...guest } = guestOf(state)
     void [_, __]
     const calls = [{ at: 10 * HOUR + 1, by: WANTS }]
     return {

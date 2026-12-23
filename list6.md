@@ -19,7 +19,7 @@ New guests who come in are `list5.md`, which is being built in another worktree,
 - [x] 1.2 **The phone rings for longer.** Long enough to walk to it from the furthest bathroom of the inn.
 - [x] 1.3 **A guest can ask for a cup of coffee to be brought up.** It is poured at the machine in the lobby, and takes one
       of its cups.
-- [ ] 2 **They call more often.** Four to six times a day instead of one or two, spread over it, so that there is no long
+- [x] 2 **They call more often.** Four to six times a day instead of one or two, spread over it, so that there is no long
       stretch with none. Only once item 1.3 is there, as it would only be more towels before.
 - [ ] 3 **The lobby needs looking after.** Who had a coffee there leaves the cup, to be cleared away, and the fire burns
       down and wants wood. Both can wait, so they fill the time between calls.

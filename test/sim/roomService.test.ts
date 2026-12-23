@@ -64,7 +64,7 @@ const inn = (
     NOW,
   )
   const wants = { what: "coffee", since: state.step } as const
-  const asked = { wants, calledOn: 0, ...dyingForOne(NOW), ...change }
+  const asked = { wants, calledAt: 0, ...dyingForOne(NOW), ...change }
   return withCups(
     {
       ...state,
@@ -77,7 +77,7 @@ const inn = (
 }
 const withoutWish = (state: GameState): GameState => ({
   ...state,
-  guests: state.guests.map(({ wants: _, calledOn: __, ...guest }) => {
+  guests: state.guests.map(({ wants: _, calledAt: __, ...guest }) => {
     void [_, __]
     return guest
   }),

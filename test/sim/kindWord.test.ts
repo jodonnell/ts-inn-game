@@ -271,7 +271,7 @@ describe("all else that E does", () => {
   it("goes ahead with a towel for them", () => {
     const start = gameWith(
       { ann: BED.beside },
-      { ...IN_BED, calledOn: 0, wants: { what: "towel", since: 0 } },
+      { ...IN_BED, calledAt: 0, wants: { what: "towel", since: 0 } },
     )
     const since = start.step - 1
     const guests = [

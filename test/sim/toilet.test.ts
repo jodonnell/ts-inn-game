@@ -84,7 +84,7 @@ const blocked = (
 ): GameState => {
   const state = inn(places)
   const wants = { what: "toilet", since: state.step - ago } as const
-  return withGuest(state, { wants, calledOn: 0 })
+  return withGuest(state, { wants, calledAt: 0 })
 }
 /** Holds E for as long as there is work, and says how many steps that took. */
 const unblock = (start: GameState, ids: readonly string[]) => {

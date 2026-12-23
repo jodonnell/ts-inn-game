@@ -174,7 +174,7 @@ describe("nobody goes for a coffee", () => {
     expect(states.at(-1)!.report).toBe(0)
   })
   it("with a towel to come", () => {
-    const start = wanting(6, { change: { calledOn: 0 } })
+    const start = wanting(6, { change: { calledAt: 10 * HOUR } })
     const wants = { what: "towel", since: start.step } as const
     const guests = start.guests.map((guest) => ({ ...guest, wants }))
     expectNone({ ...start, guests })
@@ -258,7 +258,7 @@ describe("the report on the first morning", () => {
     const next = wanting(6, {
       minutes: from,
       // Who has called already isn't kept by the phone.
-      change: { decided: 1, busyUntil: from + 10, calledOn: 1 },
+      change: { decided: 1, busyUntil: from + 10, calledAt: from },
     })
     let state: GameState = { ...next, report: 0 }
     const inputs = { ann: close, bob: close }

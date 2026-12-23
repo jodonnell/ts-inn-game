@@ -1053,10 +1053,10 @@ describe("the phone, in a state from outside", () => {
   it("can ring, be answered, and have been asked for something", () => {
     for (const each of [
       ...[start, base, ringing, onPhone],
-      withCaller({ wants, calledOn: day }),
+      withCaller({ wants, calledAt: 0 }),
       withCaller({
         wants: { ...wants, what: "toilet", work: 1 },
-        calledOn: day,
+        calledAt: 0,
       }),
     ])
       expect(isTaken(each)).toBe(true)
@@ -1087,19 +1087,19 @@ describe("the phone, in a state from outside", () => {
       "a coffee for who drinks none",
       withCaller({
         wants: { ...wants, what: "coffee" },
-        calledOn: day,
+        calledAt: 0,
         craving: undefined,
       }),
     ],
     [
       "a towel worked on",
-      withCaller({ wants: { ...wants, work: 1 }, calledOn: day }),
+      withCaller({ wants: { ...wants, work: 1 }, calledAt: 0 }),
     ],
     [
       "a toilet that is done",
       withCaller({
         wants: { ...wants, what: "toilet", work: CONFIG.toilet.workSteps },
-        calledOn: day,
+        calledAt: 0,
       }),
     ],
     ["two calls by one", withPhone({ calls: [calls[0], calls[0]] })],
@@ -1131,7 +1131,10 @@ describe("the phone, in a state from outside", () => {
       "a wish of who leaves",
       withCaller({ wants, doing: undefined, plan: "leave" }),
     ],
-    ["a call on a day to come", withCaller({ calledOn: day + 1 })],
+    [
+      "a call that is yet to come",
+      withCaller({ calledAt: (day + 1) * MINUTES_PER_DAY }),
+    ],
   ])("doesn't have %s", (_, data) => expect(isTaken(data)).toBe(false))
 
   it("neither rings nor is to where there is none", () => {
@@ -1153,7 +1156,7 @@ describe("towels from the closet, in a state from outside", () => {
     ...{ ...start, step: late + 20 },
     guests: start.guests.map((each) =>
       each.id === id
-        ? fitting({ ...each, doing: "reading", calledOn: 0, ...change })
+        ? fitting({ ...each, doing: "reading", calledAt: 0, ...change })
         : each,
     ),
   })
@@ -1202,11 +1205,11 @@ describe("towels from the closet, in a state from outside", () => {
     ["a wish that is late unknown", withThem({ wants: wishFrom(20) })],
     [
       "a wish of who never called",
-      withThem({ wants: wishFrom(21), calledOn: undefined }),
+      withThem({ wants: wishFrom(21), calledAt: undefined }),
     ],
     [
       "a late towel of who never called",
-      withThem({ lateWish: true, calledOn: undefined }),
+      withThem({ lateWish: true, calledAt: undefined }),
     ],
     [
       "a wish of who goes down to check out",
@@ -1535,7 +1538,7 @@ describe("somebody who comes down to sit in the lobby", () => {
       "waits for a towel",
       sits,
       {
-        ...{ calledOn: 0, wants: { what: "towel", since: sits.step } },
+        ...{ calledAt: 0, wants: { what: "towel", since: sits.step } },
       },
     ],
   ])("is refused who %s", (_, state, change) => {

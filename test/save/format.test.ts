@@ -97,6 +97,9 @@ it("says which version of saves it is, and where everybody is by their room", ()
     doors: Object.fromEntries(
       Object.entries(apart.doors).filter(([, isOpen]) => isOpen),
     ),
+    bins: Object.fromEntries(
+      Object.entries(apart.bins).filter(([, count]) => count > 0),
+    ),
     // What isn't there is put away.
     litter: Object.fromEntries(
       Object.entries(apart.litter)
@@ -379,8 +382,10 @@ it.each([
   46,
   // The last before they asked for coffee
   47,
+  // The last in which each called once a day
+  48,
 ])("refuses a save of version %i", (version) => {
-  expect(SAVE_VERSION).toBe(48)
+  expect(SAVE_VERSION).toBe(49)
   expect(readSave(saveWith({ version }))).toEqual({
     ok: false,
     problem: "older",
@@ -458,4 +463,20 @@ it("refuses a save of any older version, as old saves don't open", () => {
       problem: "older",
     })
   }
+})
+
+it("says nothing of the bins that are empty, and has them all the same", () => {
+  const rooms = Object.keys(
+    createGame(innWorld, { seed: 1, players: ["ann"] }).bins,
+  )
+  const [full, ...others] = rooms
+  const game = createGame(innWorld, { seed: 1, players: ["ann"] })
+  const bins = {
+    ...Object.fromEntries(others.map((room) => [room, 0])),
+    [full]: 2,
+  }
+  const text = writeSave({ ...game, bins })
+  expect(JSON.parse(text).state.bins).toEqual({ [full]: 2 })
+  const read = readSave(text)
+  expect(read.ok && read.state.bins).toEqual(bins)
 })

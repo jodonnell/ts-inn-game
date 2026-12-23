@@ -186,9 +186,9 @@ describe("a call", () => {
       expect(playerOf(states.at(-1)!).talk).toBeUndefined()
       expect(states.at(-1)!.phone.calls).toEqual([])
       // Nothing else has become of them.
-      const { wants, calledOn, ...same } = guestOf(states.at(-1)!)
+      const { wants, calledAt, ...same } = guestOf(states.at(-1)!)
       expect(wants).toBeDefined()
-      expect(calledOn).toBe(0)
+      expect(calledAt).toBe(Math.floor(minutesOf(asked(taken))))
       expect(same).toEqual(guestOf(taken))
     }
   })
@@ -314,8 +314,8 @@ describe("a call that nobody takes", () => {
       expect(apart).toBeLessThan(rules.ringMinutes + rules.again.to + 2)
     })
     // It costs them nothing.
-    const { calledOn, ...same } = guestOf(states.at(-1)!)
-    expect(calledOn).toBe(0)
+    const { calledAt, ...same } = guestOf(states.at(-1)!)
+    expect(calledAt).toBeDefined()
     expect(same).toEqual(guestOf(start))
   })
 
@@ -371,7 +371,7 @@ describe("a guest who is to call", () => {
       },
     ],
     ["in want of something already", { wants: { what: "towel", since: 1 } }],
-    ["one who has called that day", { calledOn: 0 }],
+    ["one who has just called", { calledAt: CALLS - 1 }],
   ])("doesn't while they are %s", (_, change) => {
     const start = aboutToCall({ ann: APART })
     expect(ringsWithin(start)).toBe(true)
@@ -389,6 +389,41 @@ describe("a guest who is to call", () => {
     expect(
       ringsWithin({ ...start, guests: [settled, ...start.guests] }, 10),
     ).toBe(true)
+  })
+})
+
+describe("the calls of a day", () => {
+  const morning = at(aboutToCall({ ann: APART }), rules.comes.from - 5)
+  const drawn = (random: number) => {
+    const start = { ...morning, phone: { random, day: -1, calls: [] } }
+    return until(world, start, ({ phone }) => phone.day === 0).at(-1)!.phone
+      .calls
+  }
+
+  it("are several, and spread over it, so that no part of it has none", () => {
+    for (const random of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      const calls = drawn(random)
+      expect(calls.length).toBeGreaterThanOrEqual(4)
+      const times = [
+        ...[rules.comes.from, ...calls.map((call) => call.at)],
+        rules.comes.to,
+      ]
+      const waits = times.slice(1).map((time, i) => time - times[i])
+      const each = (rules.comes.to - rules.comes.from) / calls.length
+      expect(Math.max(...waits)).toBeLessThanOrEqual(2 * each)
+      expect(Math.min(...waits)).toBeGreaterThanOrEqual(0)
+    }
+  })
+
+  it("can be by one guest twice, but not soon after", () => {
+    const start = aboutToCall({ ann: APART })
+    const ringsAfter = (minutes: number) =>
+      after(
+        withGuest(start, { calledAt: CALLS - minutes }),
+        stepsIn(20, CONFIG),
+      ).some(rings)
+    expect(ringsAfter(rules.apart + 1)).toBe(true)
+    expect(ringsAfter(rules.apart - 30)).toBe(false)
   })
 })
 
@@ -511,13 +546,9 @@ describe.each([
     (state, i) => i > 0 && rings(state) && !rings(states[i - 1]),
   )
 
-  it("have a call or two on the first, by day, from who can call", () => {
-    const callers = starts
-      .filter((state) => minutesOf(state) < DAY)
-      .map(({ phone }) => phone.rings!.by)
-    const count = new Set(callers).size
-    expect(count).toBeGreaterThanOrEqual(1)
-    expect(count).toBeLessThan(rules.callsPerDay.to)
+  it("have several calls on the first, by day, from who can call", () => {
+    const first = starts.filter((state) => minutesOf(state) < DAY)
+    expect(first.length).toBeGreaterThanOrEqual(4)
     for (const state of starts) {
       const minute = minutesOf(state) % DAY
       expect(minute).toBeGreaterThanOrEqual(rules.comes.from)
@@ -528,17 +559,19 @@ describe.each([
     }
   })
 
-  it("have nobody get through twice a day, or on two lines at once", () => {
+  it("have nobody get through twice in a row, or on two lines at once", () => {
     const wishes = states.flatMap((state, i) =>
-      state.guests.filter(
-        ({ id, wants }) =>
-          i > 0 &&
-          wants &&
-          !states[i - 1].guests.some((was) => was.id === id && was.wants),
-      ),
+      state.guests.flatMap(({ id, wants }) => {
+        const was = i > 0 && guestOf(states[i - 1], id)?.wants
+        return wants && !was ? [{ id, wants, at: minutesOf(state) }] : []
+      }),
     )
     expect(wishes.length > 0).toBe(takes)
-    expect(new Set(wishes.map(({ id }) => id)).size).toBe(wishes.length)
+    wishes.slice(1).forEach(({ wants, id, at: then }, i) => {
+      expect(wants.what).not.toBe(wishes[i].wants.what)
+      const before = wishes.slice(0, i + 1).findLast((wish) => wish.id === id)
+      if (before) expect(then - before.at).toBeGreaterThanOrEqual(rules.apart)
+    })
     for (const state of states)
       if (rings(state)) expect(state.players.some(isOnPhone)).toBe(false)
   })

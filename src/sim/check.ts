@@ -240,7 +240,7 @@ const isLikely = (guest: Guest) => {
   const hasAsked = guest.wants !== undefined || guest.lateWish === true
   if (!isWorkLikely(guest) || !isCoffeeLikely(guest)) return false
   if ((guest.madeUp || guest.notMadeUp) && room === null) return false
-  if (hasAsked && (room === null || guest.calledOn === undefined)) return false
+  if (hasAsked && (room === null || guest.calledAt === undefined)) return false
   if (plan === "wait" || (plan === "leave" && room === null))
     return room === null && wrong === null
   const isGoing = plan === "bringKey" || plan === "checkOut" || plan === "leave"
@@ -477,7 +477,7 @@ export const stateOf = (
     madeUp: maybe(isTrue),
     notMadeUp: maybe(isTrue),
     leavesMess: maybe(isTrue),
-    calledOn: maybe(whole(0, MOST_DAYS)),
+    calledAt: maybe(whole(0, MOST_DAYS * MINUTES_PER_DAY)),
     woken: maybe(whole(1, MOST_STEPS)),
     wasHere: maybe(isTrue),
     room: orNull(isGuestRoom),
@@ -845,8 +845,8 @@ export const stateOf = (
     ) &&
     guests.every(({ says }) => says === undefined || says.since <= step) &&
     guests.every(
-      ({ wants, calledOn = 0 }) =>
-        (wants === undefined || wants.since <= step) && calledOn <= today,
+      ({ wants, calledAt = 0 }) =>
+        (wants === undefined || wants.since <= step) && calledAt <= now,
     ) &&
     // It has cost them by the step on which it is late.
     guests.every(

@@ -774,3 +774,7 @@ The plan is `list4.md`.
 - (1.3) A coffee is only poured while somebody has asked for one, and doesn't get cold. One that nobody wants any more goes
   back to the machine, but not into it. Default: so.
 - (1.3) Who drinks no coffee, one in five, never asks for one. Default: so.
+- (2) One guest may call again two hours of the clock after the last time, instead of once a day, as few are in at once.
+  Default: so.
+- (2) On Friday, with four guests, 4 to 6 calls come. On Saturday and Sunday only one guest stays on, who is often asleep or
+  out, so there are 0 to 4 until new guests arrive (`list5.md`). Default: left to that list.

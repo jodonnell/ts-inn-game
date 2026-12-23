@@ -538,7 +538,7 @@ describe("the bed of a guest who has come back to it unmade", () => {
 
   it("takes a towel they want, also while they are out", () => {
     const wants = { what: "towel", since: away.step } as const
-    const state = withGuestIn(away, FRONT, { wants, calledOn: 0 })
+    const state = withGuestIn(away, FRONT, { wants, calledAt: 0 })
     const players = [{ id: "ann", place: beside }]
     const towels = towelsOf("ann")
     const held = { ...NO_INPUT, interactPressed: true, interactHeld: true }

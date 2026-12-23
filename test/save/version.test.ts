@@ -12,7 +12,12 @@ import { tick } from "@/src/sim/tick"
 import { quietInn } from "../quietInn"
 import { at, DAY, fridayNight, until } from "../sim/saturday"
 import { cupsIn, MACHINE, wanting } from "../sim/coffeeTime"
-import { morning as quietMorning, NEVER, untilSo } from "../sim/downstairs"
+import {
+  EAGER,
+  morning as quietMorning,
+  NEVER,
+  untilSo,
+} from "../sim/downstairs"
 import { partyNight, singerOf } from "../sim/party"
 import { towelsOf } from "../sim/towelsOf"
 import { playTogether } from "./stories"
@@ -111,9 +116,6 @@ const rooms = () =>
 /** Of version 14, as a save writes it */
 const SHAPE = [
   "bins.room-1: number",
-  "bins.room-2: number",
-  "bins.room-3: number",
-  "bins.room-4: number",
   "bins.room-5: number",
   "cups.cup-1.by: string",
   "cups.cup-1.kind: string",
@@ -125,7 +127,6 @@ const SHAPE = [
   "doors.hallway/room-2: boolean",
   "doors.hallway/room-3: boolean",
   "doors.hallway/room-4: boolean",
-  "doors.hallway/room-5: boolean",
   "doors.lobby/manager-room: boolean",
   "doors.lobby/street: boolean",
   "fixtures.bed-1.done: boolean",
@@ -145,7 +146,7 @@ const SHAPE = [
   "guests[].alarm: number",
   "guests[].answer: string",
   "guests[].busyUntil: number",
-  "guests[].calledOn: number",
+  "guests[].calledAt: number",
   "guests[].cameOn: number",
   "guests[].checkOutAt: number",
   "guests[].checksOut: number",
@@ -240,10 +241,6 @@ const SHAPE = [
   "litter.pillow-1.room: string",
   "litter.pillow-1.x: number",
   "litter.pillow-1.y: number",
-  "litter.room-1-pillow.kind: string",
-  "litter.room-1-pillow.room: string",
-  "litter.room-1-pillow.x: number",
-  "litter.room-1-pillow.y: number",
   "litter.room-1-towels.kind: string",
   "litter.room-1-towels.room: string",
   "litter.room-1-towels.x: number",
@@ -260,6 +257,10 @@ const SHAPE = [
   "litter.room-3-towels.room: string",
   "litter.room-3-towels.x: number",
   "litter.room-3-towels.y: number",
+  "litter.room-3-tray.kind: string",
+  "litter.room-3-tray.room: string",
+  "litter.room-3-tray.x: number",
+  "litter.room-3-tray.y: number",
   "litter.room-4-bottle.kind: string",
   "litter.room-4-bottle.room: string",
   "litter.room-4-bottle.x: number",
@@ -557,9 +558,15 @@ it("has a new version whenever older saves may not fit any more", () => {
     }),
   )
   expect(coffees.map(cupsIn)).toContain(1)
+  // One has sat in the lobby for a while, and goes back up.
+  const rested = untilSo(
+    quietMorning(),
+    ({ guests: [{ plan }] }) => plan === "goUp",
+    EAGER,
+  ).slice(-2)
   const sung = [singer, hush(), hush(CONFIG.singing.again.after.from), woken]
   const states = [
-    ...[atWork, ...coffees, ...sung],
+    ...[atWork, ...coffees, ...rested, ...sung],
     ...[muddy, kind, angry, bothered, leaving, ...finds],
     ...[
       ringing,
@@ -596,7 +603,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 48,
+    version: 49,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },

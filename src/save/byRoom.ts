@@ -73,6 +73,12 @@ const allPutAway = ({ rooms }: World): GameState["litter"] =>
     ),
   )
 
+/** The bins of this inn, each with nothing in it. */
+const noneFull = ({ rooms }: World): GameState["bins"] =>
+  Object.fromEntries(
+    Object.entries(rooms).flatMap(([id, { bin }]) => (bin ? [[id, 0]] : [])),
+  )
+
 /** What JSON leaves out if there is nothing in it, which keeps codes short too. */
 const orNothing = <T extends object>(things: T): T | undefined =>
   Object.keys(things).length > 0 ? things : undefined
@@ -167,6 +173,8 @@ export const placedByRoom = (world: World, state: GameState) => ({
     kind: "floor",
     ...byRoom(world, lying, middleOf({ ...lying, ...sizeOf(world, id) })),
   })),
+  // One that isn't there is empty.
+  bins: butUsual(state.bins, noneFull(world)),
   // Mostly there are none.
   bags: orNothing(looseByRoom(world, state.bags, CONFIG.bagSize)),
   towels: orNothing(looseByRoom(world, state.towels, CONFIG.towel.size)),
@@ -308,6 +316,7 @@ export const placedInInn =
       }),
       // What a save doesn't have is put away.
       litter: { ...allPutAway(world), ...thingsInInn(state.litter) },
+      bins: { ...noneFull(world), ...(state.bins as GameState["bins"]) },
       bags: thingsInInn(state.bags),
       towels: thingsInInn(state.towels),
       cups: thingsInInn(state.cups),

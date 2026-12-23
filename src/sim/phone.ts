@@ -90,14 +90,14 @@ export const canBeOnPhone = ({ plan, doing }: Guest): boolean =>
 
 /** Whether a guest could ring the desk now: nothing else is on their mind. */
 const canCall = (
-  { plan, doing, wants, calledOn, outing, shift, checkOutAt }: Guest,
+  { plan, doing, wants, calledAt, outing, shift, checkOutAt }: Guest,
   now: number,
   config: Config,
 ) =>
   plan === "stay" &&
   (doing === "reading" || doing === "working") &&
   !wants &&
-  calledOn !== dayOf(now, config) &&
+  (calledAt === undefined || now - calledAt >= config.phone.apart) &&
   [outing?.at, shift?.from, checkOutAt].every(
     (goes) => goes === undefined || goes - now > config.phone.freeFor,
   )
@@ -156,14 +156,14 @@ export const stepPhone = (
       guest.id === id ? { ...guest, ...changed } : guest,
     )
   }
-  /** Nobody has heard out who called: they try again, or give up for the day. */
+  /** Nobody has heard out who called: they try again, or give up for now. */
   const miss = (by: string) => {
     calls = calls.flatMap((call): Call[] => {
       if (call.by !== by) return [call]
       const missed = (call.missed ?? 0) + 1
       if (missed < tries)
         return [{ ...call, at: Math.floor(now) + draw(again), missed }]
-      change(by, { calledOn: today })
+      change(by, { calledAt: Math.floor(now) })
       return []
     })
   }
@@ -171,9 +171,16 @@ export const stepPhone = (
   if (day < today && minuteOfDay >= comes.from) {
     day = today
     rings = undefined
-    calls = Array.from({ length: draw(callsPerDay) }, () => ({
-      at: today * MINUTES_PER_DAY + draw(comes),
-    })).toSorted((one, other) => one.at - other.at)
+    // Each in a part of the day of its own, so that none of it goes without
+    const count = draw(callsPerDay)
+    const lasts = Math.floor((comes.to - comes.from) / count)
+    calls = Array.from({ length: count }, (_, i) => ({
+      at:
+        today * MINUTES_PER_DAY +
+        comes.from +
+        i * lasts +
+        draw({ from: 0, to: lasts }),
+    }))
   }
 
   if (before.rings && !rings) miss(before.rings.by)
@@ -197,7 +204,10 @@ export const stepPhone = (
       isAsked(talk, step, config) &&
       !isAsked(talk, step - 1, config)
     if (isNewlyAsked) {
-      change(caller.id, { wants: { what, since: step }, calledOn: today })
+      change(caller.id, {
+        wants: { what, since: step },
+        calledAt: Math.floor(now),
+      })
       last = what
       calls = calls.filter(({ by }) => by !== caller.id)
     }
