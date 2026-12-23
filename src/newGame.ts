@@ -41,6 +41,12 @@ const isBrowserTest = () =>
 const testBroker = () =>
   isBrowserTest() ? window.__newGameTestBroker : undefined
 
+/** Vite puts the time in as it builds, see vite.config.ts. */
+const timeOfBuild = () => {
+  const time: unknown = import.meta.env.VITE_BUILT_AT
+  return typeof time === "string" ? new Date(time) : null
+}
+
 /** The seat asked for, or null to play alone. */
 const seatOf = (text: string | null): Seat | null =>
   text === "1" ? 1 : text === "2" ? 2 : null
@@ -202,7 +208,7 @@ export const startGame = (reload = () => window.location.reload()) => {
       }
       shown?.end()
       shown = null
-      const start = { view, menu, controls }
+      const start = { view, menu, controls, builtAt: timeOfBuild() }
       ui.update({ locale, playing: null, notice: null, start })
     },
   })

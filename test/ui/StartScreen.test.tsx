@@ -42,10 +42,14 @@ beforeEach(() => {
 afterEach(() => void vi.unstubAllGlobals())
 
 const controls = createControls([device])
-const show = (view: MenuView, locale: "en" | "es" = "en") => {
+const show = (
+  view: MenuView,
+  locale: "en" | "es" = "en",
+  builtAt: Date | null = null,
+) => {
   const app = (view: MenuView) => {
     if (view.kind === "playing") throw new Error("That is no menu")
-    const start = { view, menu, controls }
+    const start = { view, menu, controls, builtAt }
     return <App locale={locale} playing={null} notice={null} start={start} />
   }
   const { rerender, ...rest } = render(app(view))
@@ -133,6 +137,20 @@ describe("the menu", () => {
       for (const part of parts) expect(cleaning.textContent).toMatch(part)
     },
   )
+
+  it.each([
+    ["en", /^Updated .*Dec.* 9:05/],
+    ["es", /^Actualizado .*dic.* 9:05/],
+  ] as const)("says when it was built, in %s", (locale, text) => {
+    // On the player's own clock
+    show({ kind: "main" }, locale, new Date(2026, 11, 3, 9, 5))
+    expect(screen.getByText(text)).toBeDefined()
+  })
+
+  it("says nothing of when it was built if it wasn't", () => {
+    show({ kind: "main" })
+    expect(screen.queryByText(/Updated/)).toBeNull()
+  })
 
   it("keeps a button in focus when something beside it is clicked", () => {
     show({ kind: "main" })

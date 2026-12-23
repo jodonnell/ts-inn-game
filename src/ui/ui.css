@@ -190,6 +190,11 @@
   text-wrap: balance;
 }
 
+/* Tells whether a new version is there yet */
+.start .built-at {
+  color: rgb(253 243 223 / 60%);
+}
+
 .how-to {
   color: rgb(253 243 223 / 78%);
 }
