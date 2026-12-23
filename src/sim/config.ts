@@ -765,8 +765,8 @@ export const CONFIG: Config = {
   towel: { mostOut: 6, size: { width: 2000, height: 1400 } },
   // 4 seconds
   toilet: { workSteps: 80 },
-  // Two and a half minutes of play, and 3 seconds
-  fire: { lasts: 240, workSteps: 60 },
+  // A bit less than two minutes of play, and 3 seconds
+  fire: { lasts: 180, workSteps: 60 },
   // 2 seconds
   minds: { tiles: 5, steps: 40 },
   // 1.4 seconds

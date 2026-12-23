@@ -23,7 +23,7 @@ New guests who come in are `list5.md`, which is being built in another worktree,
       stretch with none. Only once item 1.3 is there, as it would only be more towels before.
 - [x] 3.1 **The fire in the lobby burns down and wants wood.** It can wait, so it fills the time between calls.
 - [x] 3.2 **Who had a coffee in the lobby leaves the cup**, to be cleared away. It can wait too.
-- [ ] 4 **Measure again.** The same count as above. No wait by day should be longer than about a minute and a half of
+- [x] 4 **Measure again.** The same count as above. No wait by day should be longer than about a minute and a half of
       play; if one is, change the numbers of items 2 and 3.
 
 The user's text, word for word:

@@ -786,3 +786,8 @@ The plan is `list4.md`.
   whose last cup is still about. Default: so.
 - (3.2) SAVE_VERSION 51 and VERSION 63. A game in which cups are left at every seat, and nothing else is ever cleaned either,
   may have a code a bit longer than the goal of 1800. Default: so.
+- (4) VERSION 64. Measured again over six games in which all is put right at once, with the fire lasting 3 hours of the clock instead of
+  4. On Friday about 16 things of six kinds come up from 7 AM to 10 PM, and the longest wait is 1.7 minutes of play. On
+  Saturday and Sunday, with one guest left, it is 1.9, about 12 things, and 5 of them are the fire. The goal was 1.5: a fire
+  every 2.5 hours gets there, but would be the same thing again and again. New guests (`list5.md`) should fill the rest.
+  Default: 3 hours.
