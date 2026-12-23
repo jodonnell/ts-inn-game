@@ -592,6 +592,8 @@ The plan is `list.md`.
 - (15) A card with a towel hangs on the door of whoever wants one, in place of "Do not disturb". Default: so.
 - (15) Who brings the towel doesn't disturb the guest. If they are asleep or out, it is laid on their bed. The noise of the
   door can still wake them. Default: so.
+- (15) While who wants a towel or a coffee is up in their room, it is handed to them, and can't be left at their bed.
+  Default: so.
 - (15) A towel from the closet can't be put down: it goes to a guest or back to the shelves. With one that nobody wants
   any more in hand, nothing can be picked up, and no hint says why. Should it be put down like the rest? Default: no.
 - (15) SAVE_VERSION 31 and VERSION 41, as towels are kept. Default: so.
@@ -949,7 +951,7 @@ hours, then to a dryer, and back on the shelves, which start with about two spar
 - (2) The towels that guests ask for by phone are from the same shelf. They stay in the room, and are among its used ones
   later. Nobody asks for one while there is none to bring. Default: so.
 - (2) Clean ones can go from the dryer straight to a room, without the shelves. Default: so.
-- (2) SAVE_VERSION 63 and VERSION 80, above main's 62 and 79, so saves from before are refused. Default: so.
+- (2) SAVE_VERSION 63 and VERSION 81, above main's 62 and 80, so saves from before are refused. Default: so.
 - (3) The shelves show every sheet and towel that is on them, one by one. The pillows and blankets over the sheets are only
   there to be seen. Default: so.
 - (3) What is in a machine is seen through its door, and goes round while it runs, but not with reduced motion. An amber
