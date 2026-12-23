@@ -83,6 +83,7 @@ import {
   wetLinen,
   wetTowels,
 } from "./litter"
+import { createChildrenView } from "./children"
 import { withHeadlights } from "./headlights"
 import { openingAt } from "./opening"
 import { openLaptop, phoneInHand, screenShapes, shutLaptop } from "./ornaments"
@@ -380,14 +381,16 @@ export const createInnScene = (
     return laptop
   }
   const smoked = cigaretteShapes()
+  /** Makes one for a person: see `makeMaterial`. */
+  const personMaterial = () => {
+    const cloth = surfaces.makeMaterial()
+    lights.light(cloth)
+    return cloth
+  }
   const crowd = createCrowd(
     world,
     {
-      material() {
-        const cloth = surfaces.makeMaterial()
-        lights.light(cloth)
-        return cloth
-      },
+      material: personMaterial,
       tools: () => toolMeshes(shapesOfTools, meshOf),
       phone() {
         const phone = meshOf(phoneShapes.phone, "phone")
@@ -411,6 +414,8 @@ export const createInnScene = (
     config,
   )
   inn.add(crowd.group, crowd.spares)
+  const children = createChildrenView(world, personMaterial, config)
+  inn.add(children.group)
 
   /** Draws each fixture as it is now, and each thing on a floor. */
   const fixtures: ((state: GameState) => void)[] = []
@@ -1305,6 +1310,7 @@ export const createInnScene = (
       showTime(frame)
       showBedding(frame, reducedMotion)
       crowd.show(frame, playerId, shown, reducedMotion)
+      children.show(current, alpha)
       // After the crowd, as it knows who has lain down
       fixtures.forEach((showFixture) => showFixture(current))
       showLeaks(frame, reducedMotion)
@@ -1327,6 +1333,7 @@ export const createInnScene = (
       for (const each of inTheAir) each.visible = !isPlain
     },
     showEverything() {
+      children.prepare()
       seeThrough.showAll()
       // Which has the air of dark rooms in view until they are shown again.
       darkRooms = "all"
@@ -1345,7 +1352,10 @@ export const createInnScene = (
       // Bags come and go, and their shape is kept for the next.
       shapes.add(shapeOfBag).add(shapeOfBigBag)
       shapes.forEach((shape) => shape.dispose())
-      const all = [surfaces, shine, lights, surroundings, crowd, goalMarks]
+      const all = [
+        ...[surfaces, shine, lights, surroundings],
+        ...[crowd, children, goalMarks],
+      ]
       for (const each of all) {
         each.dispose()
       }

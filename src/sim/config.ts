@@ -675,6 +675,15 @@ export type Config = Readonly<{
     /** How many steps each of its parts takes. */
     steps: Readonly<Record<EndingPart, number>>
   }>
+  /** The children in it, who are only drawn: see children.ts. */
+  children: Readonly<{
+    count: number
+    /** So many steps from one to the next as they pour in. */
+    apart: number
+    /** How fast they run at first, in tiles a second, and how much faster each second. */
+    speed: number
+    faster: number
+  }>
   /**
    * How frantic each moment of the first day is, from 0 to 1, which its music goes
    * by: see frenzy.ts.
@@ -1093,6 +1102,8 @@ export const CONFIG: Config = {
       word3: 70,
     },
   },
+  // All are in after 3 seconds. A player walks at 3.75 tiles a second, and runs faster.
+  children: { count: 24, apart: 2.5, speed: 3.6, faster: 0.6 },
   frenzy: { guestSeen: 0.1, leaking: 0.35, leakFixed: 0.25 },
   storm: {
     // From the end of the first day, over 11 minutes of play in, to 4:30 AM: just
