@@ -248,20 +248,20 @@ const armShape = ({ kind, ...at }: Lamp) => {
   return putOnWall(cover(arm, "plain", POLISHED), at)
 }
 
-/** The shade round the bulb: a drum of cream cloth, a little wider at its rim. */
-const drumShape = (spot: { x: number; z: number }, y: number, size = 1) =>
+/** How big the globe of glass round a bulb is, and how far under its cap. */
+const GLOBE = { radius: 0.125, down: 0.03 }
+
+const globeShape = (spot: { x: number; z: number }, y: number, size: number) =>
   spindle(
     spot,
-    (
-      [
-        [0.13, -0.1],
-        [0.138, -0.09],
-        [0.098, 0.085],
-        [0.085, 0.092],
-        [0.02, 0.09],
+    Array.from({ length: 9 }, (_, i) => {
+      const turn = (Math.PI * i) / 8 - Math.PI / 2
+      return [
+        GLOBE.radius * size * Math.cos(turn),
+        y + size * (GLOBE.radius * Math.sin(turn) - GLOBE.down),
       ] as const
-    ).map(([out, rise]) => [out * size, y + rise * size]),
-    ...([0xffffff, 20] as const),
+    }),
+    ...([0xffffff, 18] as const),
   )
 
 const bulbShape = ({ kind, ...at }: Lamp) => {
@@ -271,7 +271,7 @@ const bulbShape = ({ kind, ...at }: Lamp) => {
   return putOnWall(
     isCaged
       ? ball(middle, height, BULB * size, 0xffffff)
-      : drumShape(middle, height, size),
+      : globeShape(middle, height, size),
     at,
   )
 }

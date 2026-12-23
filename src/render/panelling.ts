@@ -23,7 +23,7 @@ import {
 /** What the caps of walls are painted with. */
 export const CAPS = 0x8d6a60
 /** What rails and the frames of doors are made of. */
-export const TRIM = 0x8a4636
+export const TRIM = 0x7e4c40
 
 type Look = Readonly<{
   /** Over the rail, and then under it. */
@@ -39,12 +39,12 @@ type Look = Readonly<{
 const LOOKS: Readonly<Record<Floor["kind"], Look>> = {
   hallway: {
     upper: { color: 0xf0dcb8, pattern: "plaster", gloss: 0.15 },
-    lower: { color: 0x6e352c, isTiled: false },
+    lower: { color: 0x64403a, isTiled: false },
     ...{ rail: TRIM, outside: 0x664845 },
   },
   bedroom: {
     upper: { color: 0xecdcb9, pattern: "plaster", gloss: 0.15 },
-    lower: { color: 0x703a2c, isTiled: false },
+    lower: { color: 0x68443a, isTiled: false },
     ...{ rail: TRIM, outside: 0x6a4b47 },
   },
   bathroom: {
@@ -54,12 +54,12 @@ const LOOKS: Readonly<Record<Floor["kind"], Look>> = {
   },
   manager: {
     upper: { color: 0xe8cf9f, pattern: "plaster", gloss: 0.15 },
-    lower: { color: 0x6a3a2a, isTiled: false },
+    lower: { color: 0x624238, isTiled: false },
     ...{ rail: TRIM, outside: 0x64463c },
   },
   lobby: {
     upper: { color: 0xf4e2c0, pattern: "plaster", gloss: 0.15 },
-    lower: { color: 0x72322c, isTiled: false },
+    lower: { color: 0x663e39, isTiled: false },
     ...{ rail: TRIM, outside: 0x6c4a46 },
   },
   // Low walls of old brown stone, wet with rain

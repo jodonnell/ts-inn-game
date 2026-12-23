@@ -26,5 +26,5 @@ rule, place, collision or time.
       under quilted covers, and round lamps with cream shades.
 - [x] 6. Things on the walls and in corners: plants with broad leaves in cream
       pots, curtains with gold ties, and a luggage cart.
-- [ ] 7. All of it together: pictures at dawn, midday and night beside the
+- [x] 7. All of it together: pictures at dawn, midday and night beside the
       concept, and every test.
