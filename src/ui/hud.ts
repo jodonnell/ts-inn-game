@@ -11,7 +11,7 @@ import { DIALOGUE, MASTER_BEDROOM } from "@/src/sim/dialogue"
 import { doorTowards, roomsInView, shutDoorBetween } from "@/src/sim/doors"
 import { interactionsOf, type TapTarget } from "@/src/sim/interaction"
 import { jobsIn, type Job } from "@/src/sim/jobs"
-import { litterIn } from "@/src/sim/litter"
+import { litterIn, type TidiedInto } from "@/src/sim/litter"
 import { billOf } from "@/src/sim/checkingOut"
 import { sceneAt, sceneTexts } from "@/src/sim/scene"
 import type { GameState, Guest, Player } from "@/src/sim/state"
@@ -420,6 +420,7 @@ export type Mark =
         | "rail"
         | "phone"
         | "shelves"
+        | TidiedInto
         | Job["type"]
       id: string
       area: Rect
@@ -465,6 +466,10 @@ const tapMarkOf = (
       }
     case "dump":
       return { kind: "bin", id: room, area: areaOf(here.dumpster!) }
+    case "tidyAway": {
+      const piece = here.furniture.find(({ kind }) => kind === tap.into)!
+      return { kind: tap.into, id: room, area: areaOf(piece) }
+    }
     case "hangBack":
       return { kind: "rail", id: room, area: areaOf(here.rail!) }
     case "talk":
@@ -591,6 +596,8 @@ const hintFor = (
     case "putDown":
       return { kind: tap.kind, thing: tap.thing }
     case "putBack":
+      return { kind: tap.kind, thing: tap.thing }
+    case "tidyAway":
       return { kind: tap.kind, thing: tap.thing }
     case "throwAway":
       return { kind: tap.kind, thing: tap.thing }

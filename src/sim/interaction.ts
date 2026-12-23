@@ -118,7 +118,7 @@ const isByTheirGuest = (
  * Then things on the floor go ahead, also with a key in hand: they are in hand
  * after one press, so they never hide anything for long. With something in hand,
  * nothing on the floor is for a tap, and where it goes goes ahead instead: a bed
- * for the pillow, a rail for the towels, a bin for rubbish, the big bin in the
+ * for the pillow, a rail for the towels, a wardrobe or desk for what a guest forgot, a bin for rubbish, the big bin in the
  * street for a bag, the shelves of the closet for used linen, and whoever wants it for a
  * towel from the closet or a coffee. A full bin does too, and a stripped bed with used
  * linen in hand, though they take nothing, so that nothing is put down beside them by

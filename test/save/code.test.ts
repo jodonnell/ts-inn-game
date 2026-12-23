@@ -54,7 +54,10 @@ it("is so after two days on which nobody cleans or makes up a room", async () =>
     mostLying = Math.max(mostLying, lying.length)
   }
   // More than Room 5 alone has
-  expect(mostLying).toBeGreaterThan(innWorld.rooms["room-5"].litter.length)
+  const atFirst = Object.values(game.litter).filter(
+    ({ kind }) => kind === "floor",
+  )
+  expect(mostLying).toBeGreaterThan(atFirst.length)
   expect(Math.max(...lengths)).toBeLessThan(1800)
 })
 

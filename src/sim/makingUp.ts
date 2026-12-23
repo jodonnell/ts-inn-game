@@ -6,11 +6,12 @@ import { isFullyClean, wrongIn } from "./faults"
 import { isInSuite } from "./intruding"
 import { offWork } from "./outings"
 import { isHereToParty } from "./purposes"
-import { numberIn, randomBelow } from "./random"
+import { numberIn } from "./random"
 import type { GameState, Guest } from "./state"
 import { isAtWork, isOnOuting } from "./stays"
+import { looseIn, strew, strewSome } from "./strewing"
 import { isSaidBy } from "./talking"
-import { roomAt, type Litter, type World } from "./world"
+import { roomAt, type World } from "./world"
 
 /*
  * A guest who goes out for a while leaves their room to be made up: the bed, the
@@ -96,33 +97,19 @@ const leftToMakeUp = <T extends Rooms>(
   world: World,
   state: T,
   room: string,
-  { makingUp }: Config,
+  config: Config,
 ): T => {
-  let { random } = state
-  const draw = (below: number) => {
-    const drawn = randomBelow(random, below)
-    random = drawn.random
-    return drawn.value
-  }
-  const away = world.rooms[room].litter.filter(
-    ({ id, landsAt = [] }) =>
-      landsAt.length > 0 && state.litter[id].kind === "putAway",
+  const towels = looseIn(world, state, room).filter(
+    ({ kind }) => kind === "towels",
   )
-  const others = away.filter(({ kind }) => kind !== "towels")
-  const count = numberIn(makingUp.othersLeft, random)
-  random = count.random
-  const some: Litter[] = []
-  while (some.length < count.value && others.length > 0)
-    some.push(...others.splice(draw(others.length), 1))
-  const landed = [...away.filter(({ kind }) => kind === "towels"), ...some].map(
-    ({ id, landsAt = [] }) =>
-      [id, { kind: "floor", ...landsAt[draw(landsAt.length)] }] as const,
+  const { value: count, random } = numberIn(
+    config.makingUp.othersLeft,
+    state.random,
   )
+  const left = strew(world, { ...state, random }, room, towels, config)
   return {
-    ...state,
+    ...strewSome(world, left, room, count, config),
     fixtures: withBedUnmade(world, state.fixtures, room),
-    litter: { ...state.litter, ...Object.fromEntries(landed) },
-    random,
   }
 }
 

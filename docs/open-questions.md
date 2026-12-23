@@ -858,3 +858,9 @@ The plan is `list5.md`.
 - (3) A guest who is given a room where only the towels lack says that its floor is wrong, as before with towels that were
   somewhere else. Should they say that there are no towels? Default: no.
 - (3) SAVE_VERSION 59 and VERSION 75. Default: so.
+
+## A run-down inn, and more that guests leave
+
+- (1) Guests also leave a newspaper, an empty can, a crisp packet and a takeaway box, which go in a bin, a shoe and a sock,
+  which go in the wardrobe of the room, and a book and cards, which go on its desk. They belong to the room, as the towels
+  do: whose they are is not kept, and nobody asks for them. Default: so.

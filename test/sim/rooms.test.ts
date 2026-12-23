@@ -1278,7 +1278,9 @@ describe("the inn's scenery", () => {
             room.floors.some((floor) => isIn(place, floor)),
             name,
           ).toBe(true)
-          for (const other of others)
+          // Small things share places, and only one is ever left in each.
+          const isShared = ({ x, y }: Rect) => x === place.x && y === place.y
+          for (const other of others.filter((other) => !isShared(other)))
             expect(
               overlap(place, other),
               `${name} and ${JSON.stringify(other)}`,
@@ -1562,16 +1564,21 @@ describe("a new game's guest rooms", () => {
   const bedOf = (room: RoomMap) =>
     room.fixtures.find(({ type }) => type === "bed")!
 
-  it("have the same four things each, on the floor in room 5 only", () => {
+  it("have the same things each, on the floor in room 5 only", () => {
     const { litter } = createGame(innWorld, { seed: 1, players: [] })
     for (const map of Object.keys(innWorld.guestRooms)) {
       const things = innWorld.rooms[map].litter
       const kinds = things.map(({ kind }) => kind)
-      expect(kinds.sort()).toEqual(["bottle", "pillow", "towels", "tray"])
-      for (const { id, x, y } of things)
-        expect(litter[id], id).toEqual(
-          map === "room-5" ? { kind: "floor", x, y } : { kind: "putAway" },
-        )
+      expect(new Set(kinds).size).toBe(kinds.length)
+      expect(kinds).toEqual(
+        innWorld.rooms["room-1"].litter.map(({ kind }) => kind),
+      )
+      const lying = things.filter(({ id }) => litter[id].kind === "floor")
+      expect(lying.map(({ kind }) => kind)).toEqual(
+        map === "room-5" ? ["towels", "pillow", "bottle", "tray"] : [],
+      )
+      for (const { id, x, y } of lying)
+        expect(litter[id], id).toEqual({ kind: "floor", x, y })
     }
   })
 

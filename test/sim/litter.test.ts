@@ -274,6 +274,49 @@ const withBins = (state: GameState, bins: Record<string, number>) => ({
   bins: { ...state.bins, ...bins },
 })
 
+/** What a guest forgot, and where in their room it goes. */
+const FORGOTTEN = [
+  ["shoe", "wardrobe"],
+  ["sock", "wardrobe"],
+  ["book", "writing-desk"],
+  ["cards", "writing-desk"],
+] as const
+
+describe.each(FORGOTTEN)("the %s that a guest forgot", (kind, into) => {
+  const { id } = innWorld.rooms["room-1"].litter.find(
+    (thing) => thing.kind === kind,
+  )!
+  /** At the front of what it goes in, in reach of it and of nothing else. */
+  const beside = (room: string): Place => {
+    const { furniture } = innWorld.rooms[room]
+    const it = furniture.find((piece) => piece.kind === into)!
+    const below = it.y + it.height + CONFIG.playerHalfSize + 1
+    return { x: it.x + it.width / 2, y: below }
+  }
+
+  it(`goes in or on the ${into} of its room with a press there, and nothing else`, () => {
+    const start = holding(gameOf({ ann: beside("room-1") }), { ann: id })
+    const [ann] = start.players
+    expect(interactionsOf(innWorld, start, ann, CONFIG).tap).toEqual({
+      ...{ kind: "tidyAway", id, thing: kind, into, room: "room-1" },
+    })
+    expect(frozenTick(innWorld, start, pressing("ann"))).toEqual({
+      ...start,
+      step: 1,
+      litter: { ...start.litter, [id]: putAway },
+    })
+  })
+
+  it("goes in no other room's, and in no bin", () => {
+    for (const place of [beside("room-3"), besideBin("room-1")]) {
+      const start = holding(gameOf({ ann: place }), { ann: id })
+      const next = frozenTick(innWorld, start, pressing("ann"))
+      expect(next.litter[id]).not.toEqual(putAway)
+      expect(next.bins).toBe(start.bins)
+    }
+  })
+})
+
 describe("the towels", () => {
   /** Below a guest room's towel rail, in reach of it, in its bathroom. */
   const belowRail = (room: string): Place => {

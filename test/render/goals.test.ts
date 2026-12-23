@@ -20,9 +20,15 @@ const things = Object.entries(world.rooms).flatMap(([room, { litter }]) =>
 const pillow = things.find(({ kind }) => kind === "pillow")!
 const towels = things.find(({ kind }) => kind === "towels")!
 const bottle = things.find(({ kind }) => kind === "bottle")!
+const [shoe, book] = ["shoe", "book"].map((each) =>
+  things.find(({ kind }) => kind === each)!,
+)
 const { room } = pillow
 const bed = bedOf(world, room)!
 const bathroom = world.guestRooms[towels.room].bathroom!
+const [wardrobe, desk] = ["wardrobe", "writing-desk"].map((each) =>
+  world.rooms[room].furniture.find(({ kind }) => kind === each)!,
+)
 const lobby = roomAt(world, world.desk)
 const [street, { dumpster }] = Object.entries(world.rooms).find(
   ([, each]) => each.dumpster,
@@ -93,6 +99,14 @@ describe("the marks on where what one holds goes", () => {
     [
       ...(["rubbish", inMiddleOf(room), holding(bottle.id)] as const),
       ...([`bin ${room}`, world.rooms[room].bin!] as const),
+    ],
+    [
+      ...(["a shoe", inMiddleOf(room), holding(shoe.id)] as const),
+      ...([`wardrobe ${room}`, wardrobe] as const),
+    ],
+    [
+      ...(["a book", inMiddleOf(room), holding(book.id)] as const),
+      ...([`writing-desk ${room}`, desk] as const),
     ],
     ["a bag", inMiddleOf(street), BAG, `dumpster ${street}`, dumpster!],
     ["a towel", inMiddleOf(closet), TOWEL, `shelves ${closet}`, shelves],

@@ -30,9 +30,11 @@ describe("createGame", () => {
       litter: Object.fromEntries(
         // Only room 1 is to be made up.
         Object.entries(innWorld.rooms).flatMap(([room, { litter }]) =>
-          litter.map(({ id, x, y }) => [
+          litter.map(({ id, x, y, startsAway }) => [
             id,
-            room === "room-1" ? { kind: "floor", x, y } : { kind: "putAway" },
+            room === "room-1" && !startsAway
+              ? { kind: "floor", x, y }
+              : { kind: "putAway" },
           ]),
         ),
       ),

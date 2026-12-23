@@ -1764,8 +1764,10 @@ describe("what players judge a room by", () => {
   })
 
   it("is what lies on its floor, until it is picked up", () => {
-    const { litter } = innWorld.rooms["room-1"]
     const state = game({ ann: room1, bob: room3 })
+    const litter = innWorld.rooms["room-1"].litter.filter(
+      ({ id }) => state.litter[id].kind === "floor",
+    )
     const { scene, show } = sceneOf(state)
     const ids = litter.map(({ id }) => id)
     const isLying = (id: string) => shownIn(scene).includes(id)
@@ -2084,7 +2086,7 @@ describe("what players judge a room by", () => {
 
   it("is things of a kind all of one shape", () => {
     const { scene } = builtInn()
-    for (const kind of ["towels", "pillow", "bottle", "tray"]) {
+    for (const kind of ["towels", "pillow", "bottle", "sock", "book"]) {
       const shapes = Object.values(innWorld.rooms)
         .flatMap(({ litter }) => litter)
         .filter((thing) => thing.kind === kind)

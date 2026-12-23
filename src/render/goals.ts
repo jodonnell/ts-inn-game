@@ -14,7 +14,7 @@ import {
 import type { Config } from "@/src/sim/config"
 import type { GameState } from "@/src/sim/state"
 import { whereItGoes, type Goal } from "@/src/sim/whereTo"
-import { roomAt, type Rect, type World } from "@/src/sim/world"
+import { roomAt, type Furniture, type Rect, type World } from "@/src/sim/world"
 import { areaOf } from "./areas"
 import { towelsOnRail } from "./bathroom"
 import { makeBed } from "./beds"
@@ -162,6 +162,8 @@ const SHAPES: Readonly<
   // With its towels, as only its bars would be many lines
   rail: (area) => join([...FURNITURE.rail(area), towelsOnRail(area)]),
   shelves: (area) => join(FURNITURE.linens(area)),
+  wardrobe: (area) => join(FURNITURE.wardrobe(area)),
+  "writing-desk": (area) => join(FURNITURE["writing-desk"](area)),
   door: doorSolid,
 }
 
@@ -169,12 +171,18 @@ const SHAPES: Readonly<
 const goalsIn = (world: World) =>
   Object.entries(world.rooms).flatMap(([room, each]) => {
     const { bin, dumpster, rail, furniture, fixtures } = each
-    const shelves = furniture.find(({ kind }) => kind === "linens")
+    const pieceOf = (kind: Furniture["kind"]) =>
+      furniture.find((piece) => piece.kind === kind)
     const beds = fixtures.filter(({ type }) => type === "bed")
-    const ofRoom = { bin, dumpster, rail, shelves }
+    const ofRoom = {
+      ...{ bin, dumpster, rail, shelves: pieceOf("linens") },
+      // For what its guest forgot, in a guest room
+      wardrobe: pieceOf("wardrobe"),
+      "writing-desk": pieceOf("writing-desk"),
+    }
     return [
       ...beds.map((bed) => ({ kind: "bed" as const, id: bed.id, area: bed })),
-      ...(["bin", "dumpster", "rail", "shelves"] as const).flatMap((kind) => {
+      ...(Object.keys(ofRoom) as (keyof typeof ofRoom)[]).flatMap((kind) => {
         const area: Rect | undefined = ofRoom[kind]
         return area ? [{ kind, id: room, area }] : []
       }),

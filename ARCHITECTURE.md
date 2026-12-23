@@ -185,8 +185,10 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   one that they find open as it is.
 - **Things on the floor** of a guest room are carried to where they belong. The state keeps where each one is:
   on a floor, in someone's hands, or put away. Each player carries one thing at a time, and a key besides. The
-  pillow goes back on its bed, the towels on the rail in their bathroom, and the bottle and the tray in a room's
-  bin. A bin holds a few things, and the state keeps how full each is. E at a bin with empty hands takes out its
+  pillow goes back on its bed, the towels on the rail in their bathroom, and rubbish in a room's bin. What a guest
+  forgot goes in the wardrobe of its room (a shoe, a sock) or on its desk (a book, cards). What comes to lie on a
+  floor, and in which of the places for it, is drawn (`strewing.ts`): small things share theirs, one in each at a time.
+  A bin holds a few things, and the state keeps how full each is. E at a bin with empty hands takes out its
   bag, which the state keeps from then on. A bag goes out of the front door to the big bin on the street, which
   gets rid of it. Bags and towels from the closet are put down and picked up by the same rules (`litter.ts`).
   A guest who has anything lying near them for 2 seconds, in the same room, says so and is less happy, once a stay

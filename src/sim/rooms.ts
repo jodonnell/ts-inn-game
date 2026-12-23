@@ -419,13 +419,23 @@ const bathroomOf = (
   fixtures: [],
 })
 
-/** Where each thing of a guest room may land, from its top left corner. */
-type Landings = Readonly<Record<Litter["kind"], readonly Point[]>>
-
 /*
- * Two places for each, and none on another's. All are in the open, out of the
- * guest's way, and never in reach together with a door or where they settle.
+ * Where each thing of a guest room may land, from its top left corner: two places
+ * for each of the large ones, and all of these for any small one. Each is clear of
+ * every other. All are in the open, out of the guest's way, and never in reach
+ * together with a door or where they settle.
  */
+const LARGE = ["towels", "pillow", "bottle", "tray"] as const
+const SMALL = [
+  ...(["newspaper", "can", "crisps", "takeaway"] as const),
+  ...(["shoe", "sock", "book", "cards"] as const),
+]
+const isLarge = (kind: Litter["kind"]): kind is (typeof LARGE)[number] =>
+  LARGE.some((each) => each === kind)
+type Landings = Readonly<
+  Record<(typeof LARGE)[number] | "small", readonly Point[]>
+>
+
 const landings: Landings = {
   towels: [
     { x: 8.2, y: 7.2 },
@@ -442,6 +452,15 @@ const landings: Landings = {
   tray: [
     { x: 14.95, y: 9.6 },
     { x: 12.95, y: 9.4 },
+  ],
+  small: [
+    { x: 15.1, y: 8.2 },
+    { x: 13.95, y: 13.35 },
+    { x: 13.05, y: 10.35 },
+    { x: 13.1, y: 11.9 },
+    { x: 12.1, y: 11.95 },
+    { x: 13, y: 13.3 },
+    { x: 12.05, y: 13.3 },
   ],
 }
 const southLandings: Landings = {
@@ -461,8 +480,18 @@ const southLandings: Landings = {
     { x: 14.95, y: 3.6 },
     { x: 12.95, y: 3.4 },
   ],
+  small: [
+    { x: 15.1, y: 2.2 },
+    { x: 13.95, y: 7.35 },
+    { x: 13.05, y: 4.35 },
+    { x: 13.1, y: 5.9 },
+    { x: 12.1, y: 5.95 },
+    { x: 13, y: 7.3 },
+    { x: 11.1, y: 6.6 },
+  ],
 }
 
+/** Of the small ones, none is larger than 0.9 by 0.7. */
 const SIZES: Readonly<
   Record<Litter["kind"], Readonly<{ width: number; height: number }>>
 > = {
@@ -470,16 +499,30 @@ const SIZES: Readonly<
   pillow: { width: 0.7, height: 0.5 },
   bottle: { width: 0.8, height: 0.4 },
   tray: { width: 1.2, height: 0.8 },
+  newspaper: { width: 0.85, height: 0.65 },
+  can: { width: 0.75, height: 0.45 },
+  crisps: { width: 0.85, height: 0.7 },
+  takeaway: { width: 0.8, height: 0.7 },
+  shoe: { width: 0.9, height: 0.5 },
+  sock: { width: 0.75, height: 0.5 },
+  book: { width: 0.75, height: 0.6 },
+  cards: { width: 0.9, height: 0.65 },
 }
 
-/**
- * What the guest of a room can leave on its floor, put away as a game starts.
- */
-const thingsOf = (room: string, landsAt: Landings): Litter[] =>
-  (["towels", "pillow", "bottle", "tray"] as const).map((kind) => ({
-    ...{ ...landsAt[kind][0], ...SIZES[kind], kind },
-    ...{ id: `${room}-${kind}`, startsAway: true, landsAt: landsAt[kind] },
-  }))
+/** What can lie on the floor of a room, put away as a game starts but for some. */
+const thingsOf = (
+  idOf: (kind: Litter["kind"]) => string,
+  places: Landings,
+  startsAt: Partial<Record<Litter["kind"], Point>> = {},
+): Litter[] =>
+  [...LARGE, ...SMALL].map((kind) => {
+    const landsAt = isLarge(kind) ? places[kind] : places.small
+    return {
+      ...{ ...(startsAt[kind] ?? landsAt[0]), ...SIZES[kind], kind, landsAt },
+      id: idOf(kind),
+      ...(!startsAt[kind] && { startsAway: true as const }),
+    }
+  })
 
 const bed = {
   ...box(13, 7, 2, 2),
@@ -499,7 +542,7 @@ const room3: RoomPlan = {
     toBathroom("room-3"),
   ],
   fixtures: [{ ...bed, id: "bed-3" }],
-  litter: thingsOf("room-3", landings),
+  litter: thingsOf((kind) => `room-3-${kind}`, landings),
 }
 
 const room1: RoomPlan = {
@@ -513,7 +556,7 @@ const room1: RoomPlan = {
     toBathroom("room-1"),
   ],
   fixtures: [{ ...bed, id: "bed-1" }],
-  litter: thingsOf("room-1", landings),
+  litter: thingsOf((kind) => `room-1-${kind}`, landings),
 }
 
 /**
@@ -534,16 +577,12 @@ const room5: RoomPlan = {
   // With room for the bottle and the tray. With 2, the story tests' times can't
   // be met: docs/open-questions.md, "Trash plan"
   bin: { ...guestRoomShape.bin!, startsWith: 1 },
-  // In the open, and never in reach together with the door or the settled guest
-  litter: [
-    { x: 8.2, y: 7.2, id: "towels-1", kind: "towels" as const },
-    { x: 12.1, y: 8.9, id: "pillow-1", kind: "pillow" as const },
-    { x: 13.1, y: 12.8, id: "bottle-1", kind: "bottle" as const },
-    { x: 14.95, y: 9.6, id: "tray-1", kind: "tray" as const },
-  ].map((thing) => ({
-    ...{ ...thing, ...SIZES[thing.kind] },
-    landsAt: landings[thing.kind],
-  })),
+  litter: thingsOf((kind) => `${kind}-1`, landings, {
+    towels: { x: 8.2, y: 7.2 },
+    pillow: { x: 12.1, y: 8.9 },
+    bottle: { x: 13.1, y: 12.8 },
+    tray: { x: 14.95, y: 9.6 },
+  }),
 }
 
 /**
@@ -558,7 +597,7 @@ const room2: RoomPlan = {
     toBathroom("room-2", 5),
   ],
   fixtures: [{ ...bed, ...box(13, 1, 2, 2), id: "bed-2" }],
-  litter: thingsOf("room-2", southLandings),
+  litter: thingsOf((kind) => `room-2-${kind}`, southLandings),
 }
 
 /** West of Room 2, across from Room 5. */
@@ -570,7 +609,7 @@ const room4: RoomPlan = {
     toBathroom("room-4", 5),
   ],
   fixtures: [{ ...bed, ...box(13, 1, 2, 2), id: "bed-4" }],
-  litter: thingsOf("room-4", southLandings),
+  litter: thingsOf((kind) => `room-4-${kind}`, southLandings),
 }
 
 /**
