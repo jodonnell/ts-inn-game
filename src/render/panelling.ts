@@ -2,9 +2,19 @@ import type { BufferGeometry } from "three"
 import type { Config } from "@/src/sim/config"
 import type { Floor, RoomMap } from "@/src/sim/world"
 import { areaOf, overlap } from "./areas"
+import { barePatchShapes } from "./barePatches"
+import type { Condition } from "./condition"
 import { panelsAlong, stretches, type Span } from "./layout"
 import type { Pattern } from "./patterns"
-import { block, cover, cutout, raised, type Area, type Corner } from "./shapes"
+import {
+  block,
+  cover,
+  cutout,
+  mixed,
+  raised,
+  type Area,
+  type Corner,
+} from "./shapes"
 import { WALL_HEIGHT } from "./view"
 import {
   archOf,
@@ -34,6 +44,8 @@ type Look = Readonly<{
   outside: number
   /** Of stone, outside, under a cap of this colour: it has no panels or plaster. */
   stone?: Readonly<{ cap: number }>
+  /** Its paint is chipped. */
+  isWorn?: boolean
 }>
 
 const LOOKS: Readonly<Record<Floor["kind"], Look>> = {
@@ -70,6 +82,30 @@ const LOOKS: Readonly<Record<Floor["kind"], Look>> = {
     stone: { cap: 0xa39a8e },
   },
 }
+
+/**
+ * What they look like once nobody has painted them for years. Guest rooms have old
+ * paper then, in place of plaster.
+ */
+const wornLook = (kind: Floor["kind"]): Look => {
+  const look = LOOKS[kind]
+  if (look.stone) return look
+  const { upper, lower } = look
+  const isPapered = kind === "bedroom"
+  return {
+    ...look,
+    upper: {
+      color: isPapered ? 0xdfd0ac : mixed(upper.color, 0xb9a888, 0.4),
+      ...({ pattern: isPapered ? "wallpaper" : "stained", gloss: 0 } as const),
+    },
+    lower: { ...lower, color: mixed(lower.color, 0xa08a78, 0.22) },
+    rail: mixed(look.rail, 0xa08a78, 0.15),
+    isWorn: true,
+  }
+}
+
+const lookOf = (kind: Floor["kind"], condition: Condition) =>
+  condition === "worn" ? wornLook(kind) : LOOKS[kind]
 
 const SATIN = 0.5
 const CAP = 0.07
@@ -110,9 +146,13 @@ const roundDoor = (
   ]
 }
 
-const faceShapes = (face: WallFace): BufferGeometry[] => {
+const faceShapes = (face: WallFace, condition: Condition): BufferGeometry[] => {
   const { height, facing, doors } = face
-  const { upper, lower, rail } = LOOKS[face.kind]
+  const { upper, lower, rail, stone, isWorn } = lookOf(face.kind, condition)
+  /** What wood that is painted is covered with. */
+  const painted: readonly [Pattern, number] = isWorn
+    ? ["wornWood", 0.15]
+    : ["plain", SATIN]
   const top = height - CAP
   const isLow = height < RAIL.bottom
   const lowerTop = isLow ? top : RAIL.bottom
@@ -123,8 +163,7 @@ const faceShapes = (face: WallFace): BufferGeometry[] => {
   ) =>
     cover(
       block(pieceOn(face, span, out), bottom, to - bottom, color, 0),
-      "plain",
-      SATIN,
+      ...painted,
     )
 
   const panels = (span: Span) => {
@@ -151,7 +190,7 @@ const faceShapes = (face: WallFace): BufferGeometry[] => {
         const area = pieceOn(face, inner, 0.034)
         return cover(
           raised(area, bottom, tall, lower.color, facing, 0.035),
-          ...(["plain", SATIN] as const),
+          ...painted,
         )
       }),
     ]
@@ -162,7 +201,7 @@ const faceShapes = (face: WallFace): BufferGeometry[] => {
       ...(["glazed", 1] as const),
     )
 
-  if (LOOKS[face.kind].stone) {
+  if (stone) {
     return free.map((span) =>
       cover(
         block(pieceOn(face, span, 0.012), 0, top, lower.color, 0),
@@ -271,7 +310,21 @@ export const wallFaceShapes = (
   room: RoomMap,
   config: Config,
   walls: readonly DrawnWall[] = drawnWalls(room, config),
-) => wallFaces(room, config, walls).flatMap(faceShapes).reverse()
+  condition: Condition = "good",
+) => {
+  const faces = wallFaces(room, config, walls)
+  return [
+    ...(condition === "worn"
+      ? barePatchShapes(
+          room,
+          config,
+          faces,
+          (kind) => wornLook(kind).upper.color,
+        )
+      : []),
+    ...faces.flatMap((face) => faceShapes(face, condition)).reverse(),
+  ]
+}
 
 /** Those in front come first, so that little is drawn and then hidden. */
 export const wallShapes = (
@@ -279,7 +332,8 @@ export const wallShapes = (
   config: Config,
   walls: readonly DrawnWall[] = drawnWalls(room, config),
   others: readonly DrawnWall[] = walls,
+  condition: Condition = "good",
 ) => [
-  ...wallFaceShapes(room, config, walls),
+  ...wallFaceShapes(room, config, walls, condition),
   ...wallBodies(room, config, walls, others),
 ]

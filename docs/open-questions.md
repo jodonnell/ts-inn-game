@@ -907,4 +907,7 @@ The plan is `list5.md`.
   them. No hole is where something can come to lie. Each room has a small spider in its back corner. Default: so.
 - (2) They are everywhere indoors, the bathrooms, the closet and the manager's room too, and not on the street.
   `src/render/condition.ts` says so for each part of each room. Default: so.
+- (3) Walls that are worn are stained and cracked, with bare laths here and there or planks over them, panels with
+  chipped paint, faded curtains and pictures that hang askew. Guest rooms have old striped paper then, and plain
+  plaster, as they had, once they are good. Default: so.
 - (1) SAVE_VERSION 61 and VERSION 78, above main's 60 and 77. Default: so.

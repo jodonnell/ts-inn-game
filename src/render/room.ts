@@ -346,11 +346,14 @@ export const buildRoom = (
       FURNITURE[piece.kind](areaOf(piece, config)),
     ),
     ornaments: ornamentShapes(room),
-    hangings: hangingShapes(apart, room),
+    hangings: hangingShapes(apart, room, condition.walls),
     doors: drawings
       .filter(({ door }) => !isShared(door.id))
       .flatMap(({ drawing }) => drawing.fixed),
-    walls: [...webs(walls.plain), ...wallShapes(room, config, walls.plain)],
+    walls: [
+      ...webs(walls.plain),
+      ...wallShapes(room, config, walls.plain, walls.plain, condition.walls),
+    ],
     rugs: rugsOf(
       scenery.rugs.map((rug) => ({
         ...{ kind: rug.kind, area: areaOf(rug, config) },
@@ -395,13 +398,13 @@ export const buildRoom = (
     const doorway = room.doors.find((door) => door.id === id)?.doorway
     const side = named("side")
     addParts(side, {
-      hangings: hangingShapes(on[id], room),
+      hangings: hangingShapes(on[id], room, condition.walls),
       doors: drawings
         .filter(({ door }) => door.id === id)
         .flatMap(({ drawing }) => drawing.fixed),
       walls: [
         ...webs(walls.thin[id]),
-        ...wallFaceShapes(room, config, walls.thin[id]),
+        ...wallFaceShapes(room, config, walls.thin[id], condition.walls),
       ],
     })
     const wall = named("wall")

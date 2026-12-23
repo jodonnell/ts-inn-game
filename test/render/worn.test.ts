@@ -7,13 +7,17 @@ import {
   GOOD,
   PARTS,
   WORN,
+  type Condition,
   type RoomCondition,
 } from "@/src/render/condition"
 import { createInnScene } from "@/src/render/innScene"
 import { looseBoardsIn } from "@/src/render/looseBoards"
 import { buildRoom } from "@/src/render/room"
 import { RUG_HEIGHT } from "@/src/render/rugs"
-import { doorPlaces, isOutside } from "@/src/render/walls"
+import { barePatchesIn } from "@/src/render/barePatches"
+import { hangingShapes } from "@/src/render/hangings"
+import { MOULDING } from "@/src/render/panelling"
+import { doorPlaces, isOutside, RAIL } from "@/src/render/walls"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import type { RoomMap } from "@/src/sim/world"
@@ -71,7 +75,7 @@ describe("how each part of a room is kept", () => {
       )
       expect(changed.length, part).toBeGreaterThan(0)
       // Cobwebs are drawn along with the walls they hang on.
-      if (part !== "cobwebs")
+      if (part !== "cobwebs" && part !== "walls")
         for (const name of changed)
           expect(mended.get(name), `${part}: ${name}`).toEqual(good.get(name))
     }
@@ -133,6 +137,65 @@ describe("the loose boards of a floor", () => {
       expect(max.y, name).toBeLessThan(0.1)
       expect(max.y, name).toBeGreaterThan(RUG_HEIGHT)
     }
+  })
+})
+
+describe("the walls of a worn room", () => {
+  it.each(SHABBY)(
+    "have some of their plaster gone in %s, in the open",
+    (name) => {
+      const room = innWorld.rooms[name]
+      const patches = barePatchesIn(room, CONFIG)
+      expect(patches.length).toBeGreaterThan(0)
+      const { windows, lamps, scenery } = room
+      const tile = CONFIG.unitsPerTile
+      const onWall = [
+        ...windows.map(({ width, ...at }) => ({ ...at, half: width / 2 })),
+        ...scenery.hanging.map(({ width, ...at }) => ({
+          ...at,
+          half: width / 2,
+        })),
+        ...lamps.map((at) => ({ ...at, half: 0 })),
+      ]
+      for (const { facing, wall, from, to, bottom, top } of patches) {
+        expect(bottom).toBeGreaterThan(RAIL.bottom + RAIL.height)
+        expect(top).toBeLessThan(MOULDING)
+        for (const { x, y, half, ...other } of onWall) {
+          const [along, at] = facing === "south" ? [x, y] : [y, x]
+          if (other.facing !== facing || Math.abs(at / tile - wall) > 0.01)
+            continue
+          const isClear =
+            to <= (along - half) / tile || from >= (along + half) / tile
+          expect(isClear, JSON.stringify({ from, to, along })).toBe(true)
+        }
+        for (const door of doorPlaces(room, CONFIG)) {
+          if (door.facing !== facing || door.wall !== wall) continue
+          expect(to <= door.from || from >= door.to).toBe(true)
+        }
+      }
+    },
+  )
+
+  it("have their pictures askew, but never by much", () => {
+    const spots = (condition: Condition) => {
+      const { hallway } = innWorld.rooms
+      const picture = hallway.scenery.hanging.find(
+        ({ kind }) => kind === "landscape",
+      )!
+      const only = {
+        ...hallway,
+        scenery: { ...hallway.scenery, hanging: [picture] },
+      }
+      return hangingShapes(only, only, condition).map((shape) => {
+        shape.computeBoundingBox()
+        return shape.boundingBox!
+      })
+    }
+    const [good, worn] = [spots("good"), spots("worn")]
+    expect(worn.length).toBe(good.length)
+    const moved = good.map((box, i) => box.min.distanceTo(worn[i].min))
+    expect(Math.max(...moved)).toBeGreaterThan(0.02)
+    expect(Math.max(...moved)).toBeLessThan(0.15)
   })
 })
 
