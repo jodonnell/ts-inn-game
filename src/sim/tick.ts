@@ -14,6 +14,7 @@ import { stepJobs } from "./jobs"
 import { tapKey, withoutKeyOf, type KeyTap } from "./keys"
 import { greet } from "./kindWords"
 import { stepLeaks } from "./leaks"
+import { stepLeftOpen } from "./leftOpen"
 import {
   dumpBag,
   tapLitter,
@@ -337,7 +338,11 @@ export const tick: Tick = (world, state, inputs, config = CONFIG) => {
   )
   const upset = { ...next, guests: startled }
   const near = { ...upset, ...stepSinging(world, state.guests, upset, config) }
-  const met = { ...near, guests: stepMinding(world, near, config) }
+  const minded = { ...near, guests: stepMinding(world, near, config) }
+  const met = {
+    ...minded,
+    guests: stepLeftOpen(world, state, settled.doors, minded, config),
+  }
   const all = { ...met, guests: stepPassing(world, state, met, config) }
   const phoned = stepPhone(world, state.phone, all, config)
   const calling = { ...all, ...phoned }

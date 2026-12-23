@@ -16,7 +16,7 @@ All words are in English and Spanish.
       then on, with a trait, a reason and a day to check out.
 - [x] 3.2 **Three come on the first day, for two rooms.** After the two have left, three people try to check in, one after
       another. If the inn is full once two have a room, the last must be turned away.
-- [ ] 4 **Close their door when you leave.** Who leaves a guest's room and doesn't shut its door may lose a star for it, and
+- [x] 4 **Close their door when you leave.** Who leaves a guest's room and doesn't shut its door may lose a star for it, and
       the guest says something about it when they pass a player.
 
 The user's text, word for word:

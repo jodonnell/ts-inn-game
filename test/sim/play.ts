@@ -10,6 +10,7 @@ import {
   type PlayerInput,
 } from "@/src/sim/input"
 import { interactionsOf, type Interactions } from "@/src/sim/interaction"
+import { isInSuite } from "@/src/sim/intruding"
 import { isDripping } from "@/src/sim/leaks"
 import { carriedBy, isRubbish, outOfPlaceIn, thingOf } from "@/src/sim/litter"
 import { createGame, type GameState, type Player } from "@/src/sim/state"
@@ -405,8 +406,9 @@ export class Person {
 
   /**
    * Through every door on the way to a room, opening each that is closed, and
-   * leaving it open. Who sees a door open, as someone else opens it, doesn't
-   * press E on it, but walks through. One shut on the way is opened again.
+   * leaving it open, but for that of a guest's room they come out of. Who sees a
+   * door open, as someone else opens it, doesn't press E on it, but walks through.
+   * One shut on the way is opened again.
    */
   *goThroughDoorTo(map: string): Script {
     const roomOf = () => roomAt(this.world, this.self.place)
@@ -433,7 +435,22 @@ export class Person {
         yield* this.pause(REACTION_STEPS)
         if (!isOpen()) yield* this.pressNow(null)
       }
+      if (Object.hasOwn(this.world.guestRooms, here)) yield* this.shut(id, here)
     }
+  }
+
+  /** Shuts the door of a room behind them, unless a friend is still in there. */
+  private *shut(id: string, room: string): Script {
+    const wouldShut = () => {
+      const { tap } = this.can()
+      const isShared = this.story.state.players.some(({ place }) =>
+        isInSuite(this.world, room, place),
+      )
+      return !isShared && tap?.kind === "door" && tap.door === id && !tap.opens
+    }
+    if (!wouldShut()) return
+    yield* this.pause(REACTION_STEPS)
+    if (wouldShut()) yield* this.pressNow(null)
   }
 
   /** What E would do for them now. */

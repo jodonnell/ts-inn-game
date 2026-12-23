@@ -256,7 +256,9 @@ describe("a guest who is awake in bed", () => {
     }
     const opened = run(outside, 1, { ann: PRESS }, DOORS)
     expect(opened.doors).not.toEqual(outside.doors)
-    expect(guestOf(opened, ROOM)).toEqual(guestOf(outside, ROOM))
+    expect(guestOf(opened, ROOM)).toEqual({
+      ...{ ...guestOf(outside, ROOM), doorLeft: opened.step },
+    })
     const moveY = Math.sign(INSIDE.y - OUTSIDE.y) as -1 | 1
     const walk: Inputs = { ann: { ...NO_INPUT, moveY } }
     const inside = run(opened, CONFIG.stepsPerSecond, walk, DOORS)

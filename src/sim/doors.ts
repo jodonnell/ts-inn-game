@@ -12,7 +12,7 @@ import {
 export type DoorTap = Readonly<{ kind: "door"; door: string; opens: boolean }>
 
 /** Whether anyone's body is in the doorway: then the door can't be closed. */
-const isInDoorway = (
+export const isInDoorway = (
   { doorway }: InnDoor,
   { players, guests }: Pick<GameState, "players" | "guests">,
   { playerHalfSize: half }: Config,

@@ -48,8 +48,8 @@ describe.each(LOCALES)("the words in %s", (locale) => {
       ...lineIds.map((id) => words.line(id, ABOUT)),
       ...choiceIds.map((id) => words.choice(id, OTHER)),
     ]
-    expect(all).toHaveLength(119)
-    expect(new Set(all).size).toBe(119)
+    expect(all).toHaveLength(122)
+    expect(new Set(all).size).toBe(122)
     // A missing one would show its key.
     for (const text of all) expect(text).toMatch(/^\S.+[.?!♪…]$/)
   })
@@ -762,6 +762,7 @@ describe.each([
       "Somebody came home singing, and woke them up.",
       "You walked off while they were talking to you.",
       "They saw something left lying on the floor.",
+      "The door of their room was left open.",
       "The ceiling of their room leaked.",
       "The leak in their room was fixed right away, as promised.",
       "The towel they asked for came late, or not at all.",
@@ -801,6 +802,7 @@ describe.each([
       "Alguien volvió cantando y le despertó.",
       "Te fuiste mientras te estaba hablando.",
       "Vio algo tirado por el suelo.",
+      "Dejaron abierta la puerta de su habitación.",
       "Había una gotera en su habitación.",
       "La gotera de su habitación se arregló enseguida, como se le prometió.",
       "La toalla que pidió llegó tarde o no llegó.",
@@ -844,6 +846,7 @@ describe.each([
           "heardSinging",
           "ignored",
           "sawLitter",
+          "doorLeftOpen",
         ],
         ...["leak", "leakFixedAtOnce", "lateTowel", "noCoffee"],
         ...["madeUp", "notMadeUp"],

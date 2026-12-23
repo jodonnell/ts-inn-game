@@ -91,6 +91,9 @@ export type LineId =
   | "isMiserable"
   | "regretsComing"
   | "longsToLeave"
+  | "asksToShutDoor"
+  | "doorWasOpen"
+  | "anybodyCouldWalkIn"
   | "saysHello"
   | "asksToPass"
   | "isNoBother"
@@ -338,6 +341,9 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   isMiserable: { choices: [] },
   regretsComing: { choices: [] },
   longsToLeave: { choices: [] },
+  asksToShutDoor: { choices: [] },
+  doorWasOpen: { choices: [] },
+  anybodyCouldWalkIn: { choices: [] },
   saysHello: { choices: [] },
   asksToPass: { choices: [] },
   isNoBother: { choices: [] },
@@ -459,6 +465,9 @@ export const SENTENCE_LENGTHS: Readonly<Record<LineId, readonly number[]>> = {
   isMiserable: [25],
   regretsComing: [37],
   longsToLeave: [32],
+  asksToShutDoor: [38],
+  doorWasOpen: [31],
+  anybodyCouldWalkIn: [39],
   saysHello: [15],
   asksToPass: [12],
   isNoBother: [22],

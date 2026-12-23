@@ -158,6 +158,9 @@ const SHAPE = [
   "guests[][12].doing.then: string",
   "guests[][12].doing.upset: number",
   "guests[][12].doing: string",
+  "guests[][12].doorLeft: number",
+  "guests[][12].doorLeft: string",
+  "guests[][12].doorLeftOpen: boolean",
   "guests[][12].hallMud: number",
   "guests[][12].heardSinging: boolean",
   "guests[][12].hungover: boolean",
@@ -184,6 +187,7 @@ const SHAPE = [
   "guests[][12].shift.from: number",
   "guests[][12].shift.until: number",
   "guests[][12].sinceMud: number",
+  "guests[][12].tellsOfDoor: boolean",
   "guests[][12].through.from: string",
   "guests[][12].through.shut: boolean",
   "guests[][12].through.to: string",
@@ -445,6 +449,22 @@ it("has a new version whenever older saves may not fit any more", () => {
     ({ guests }) => guests.some(({ doing }) => isUpset(doing)),
     { inputs: () => ({ ann: { ...NO_INPUT, moveY } }) },
   ).at(-1)!
+  // They go out again and leave the door open, which its guest finds so.
+  const back = -moveY as -1 | 1
+  const left = until(
+    innWorld,
+    {
+      ...angry,
+      players: [{ ...angry.players[0], place: interiorEntrance }],
+    },
+    ({ guests }) => guests.some(({ doorLeftOpen }) => doorLeftOpen),
+    {
+      inputs: ({ guests }) => {
+        const isOut = guests.some(({ doorLeft }) => doorLeft !== undefined)
+        return { ann: { ...NO_INPUT, moveY: back, moveX: isOut ? 1 : 0 } }
+      },
+    },
+  ).slice(-2)
   // Or on one with a hangover, who wanted quiet.
   const ill = game.guests.find(({ hungover }) => hungover)!
   const theirs = innWorld.guestRooms[ill.room!]
@@ -564,7 +584,7 @@ it("has a new version whenever older saves may not fit any more", () => {
   ).at(-1)!
   const states = [
     ...[comesIn, atWork, ...coffees, ...sung],
-    ...[muddy, kind, angry, bothered, leaving, ...finds],
+    ...[muddy, kind, angry, ...left, bothered, leaving, ...finds],
     ...[ringing, called[0], known, late, ...minded, shouts.at(-1)!, told],
     ...[askedToSkip(), ...together, unemptied],
     ...[...morning, ...outing].filter((_, i) => i % 10 === 0),
@@ -591,7 +611,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 51,
+    version: 52,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -607,11 +627,13 @@ it("has a new version whenever older saves may not fit any more", () => {
     ],
     coffee: { machine: MACHINE, beside: { x: 206399, y: 52800 } },
     lines: [
+      "anybodyCouldWalkIn",
       "asksForPromised",
       "asksForTowel",
       "asksIfReady",
       "asksTheTime",
       "asksToPass",
+      "asksToShutDoor",
       "assigned",
       "assignedToday",
       "callsOut",
@@ -628,6 +650,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "doneForToday",
       "dontWaitUp",
       "dontYouKnock",
+      "doorWasOpen",
       "dressedToDance",
       "dutyCalls",
       "findsRoomMadeUp",

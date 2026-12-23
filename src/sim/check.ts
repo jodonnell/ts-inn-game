@@ -206,6 +206,7 @@ const isReason = keyOf<Reason>({
     heardSinging: 0,
     ignored: 0,
     sawLitter: 0,
+    doorLeftOpen: 0,
     leak: 0,
     leakFixedAtOnce: 0,
     lateTowel: 0,
@@ -238,6 +239,7 @@ const isLikely = (guest: Guest) => {
   if (answer === "letDown" && plan !== "wait") return false
   if (guest.seesLitter !== undefined && guest.sawLitter) return false
   if (guest.wants && !isStayingOn(guest)) return false
+  if (!isDoorLikely(guest)) return false
   if ((guest.hungover || guest.wantedQuiet) && !isHereToParty(guest))
     return false
   const { disturbed, woken, heardSinging } = guest
@@ -271,6 +273,17 @@ const isLikely = (guest: Guest) => {
   if (wasHere && wrong !== null) return false
   const isBack = plan === "return" || plan === "complain"
   return room !== null && waited !== null && !(isBack && wrong === null)
+}
+
+/**
+ * Whether only the door of somebody who has a room is left open, and has cost them
+ * once they have noticed.
+ */
+const isDoorLikely = (guest: Guest) => {
+  const { doorLeft, doorLeftOpen, tellsOfDoor, room } = guest
+  if (doorLeft !== undefined && !isStayingOn(guest)) return false
+  if ((doorLeft === "noticed" || tellsOfDoor) && !doorLeftOpen) return false
+  return !doorLeftOpen || room !== null
 }
 
 /**
@@ -426,6 +439,9 @@ export const stateOf = (
       !(tipsy.voice === "softly" && tipsy.again !== undefined),
   )
 
+  const isDoorLeft = (data: unknown): data is NonNullable<Guest["doorLeft"]> =>
+    data === "noticed" || whole(0, MOST_STEPS)(data)
+
   const isGuest = recordOf<Guest>({
     id: isId,
     look: whole(0, config.arrivals.looks - 1),
@@ -523,6 +539,9 @@ export const stateOf = (
     ignored: maybe(isTrue),
     seesLitter: maybe(whole(1, config.minds.steps - 1)),
     sawLitter: maybe(isTrue),
+    doorLeft: maybe(isDoorLeft),
+    doorLeftOpen: maybe(isTrue),
+    tellsOfDoor: maybe(isTrue),
     helpedAt: maybe(whole(0, MOST_STEPS)),
     leaked: maybe(isWhole),
     promised: maybe(
@@ -884,6 +903,14 @@ export const stateOf = (
         hushed <= step && step < hushed + again,
     ) &&
     guests.every(({ says }) => says === undefined || says.since <= step) &&
+    // Only an open door is left so.
+    guests.every(
+      ({ room, doorLeft }) =>
+        doorLeft === undefined ||
+        (room !== null &&
+          data.doors[doorOf(world, room)?.id ?? ""] &&
+          (doorLeft === "noticed" || doorLeft <= step)),
+    ) &&
     guests.every(
       ({ wants, calledOn = 0 }) =>
         (wants === undefined || wants.since <= step) && calledOn <= today,

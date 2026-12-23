@@ -46,6 +46,8 @@ import { asleepSince, atEase, wornOut } from "./tired"
 const size = { y: 0, width: 60000, height: 60000 }
 /** The den is to the right of the hall, with a gap. */
 const DEN_X = 100000
+/** And the loft to the right of that. */
+const LOFT_X = 2 * DEN_X
 const inHall = (x: number, y: number): Place => ({ x, y })
 /** A spot in the den, from its top left corner. */
 const inDen = (x: number, y: number): Place => ({ x: DEN_X + x, y })
@@ -84,6 +86,20 @@ const world: World = {
     den: {
       ...size,
       x: DEN_X,
+      walls: [],
+      furniture: [],
+      floors: [],
+      windows: [],
+      lamps: [],
+      scenery: NO_SCENERY,
+      litter: [],
+      markers: { inside },
+      doors: [],
+      fixtures: [],
+    },
+    loft: {
+      ...size,
+      x: LOFT_X,
       walls: [],
       furniture: [],
       floors: [],

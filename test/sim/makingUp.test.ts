@@ -18,7 +18,15 @@ import { tick } from "@/src/sim/tick"
 import { middleOf, roomAt, type Place } from "@/src/sim/world"
 import { frozenTick } from "./frozen"
 import { Story } from "./play"
-import { at, DAY, fridayNight, HOUR, minutesOf, until } from "./saturday"
+import {
+  at,
+  DAY,
+  fridayNight,
+  HOUR,
+  minutesOf,
+  NOBODY_COMES,
+  until,
+} from "./saturday"
 import { towelsOf } from "./towelsOf"
 import { atEase, awakeSince, onlyResting, outOfBed } from "./tired"
 
@@ -707,7 +715,7 @@ const whileOut = (rooms: readonly string[], players: readonly string[]) => {
   const place = world.rooms.lobby.markers["hallway-door"]
   const story = new Story(players, world)
   story.state = {
-    ...gone,
+    ...{ ...gone, ...NOBODY_COMES },
     players: players.map((id) => ({ id, place })),
   }
   return story

@@ -475,6 +475,16 @@ export type Guest = Readonly<{
   /** They have minded something that lay there. It is missing until they have. */
   sawLitter?: true
   /**
+   * A player has left the door of their room open: see leftOpen.ts. It is the step of
+   * the last state in which somebody was by it, and `noticed` once they have found it
+   * so. It is missing otherwise, and again once the door has been shut.
+   */
+  doorLeft?: number | "noticed"
+  /** They have found it so. It is missing until they have, and stays. */
+  doorLeftOpen?: true
+  /** They are still to say so to a player they pass. It is missing otherwise. */
+  tellsOfDoor?: true
+  /**
    * How many steps the ceiling of their room has leaked, from their first shout
    * about it until it was fixed, or until it costs them no more. It is missing if
    * it hasn't.

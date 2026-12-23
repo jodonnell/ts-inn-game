@@ -798,3 +798,13 @@ The plan is `list5.md`.
 - (3.2) The longest save code is over 2000 characters if the inn is full and nobody ever mops. Done since: guests,
   mud and payments are rows in a save, and such games stay under 1800. SAVE_VERSION 51.
 - (3.2) SAVE_VERSION 50 and VERSION 61. Default: so.
+- (4) A guest's door counts as left open once it has stood so for 5 seconds after a player opened it or went out, with no
+  player in the room or beside the door. It costs one star, once a stay, when the guest is there and awake to see it.
+  Default: so.
+- (4) Opening a guest's door and walking off without going in counts too. Default: so.
+- (4) Guests don't shut a door that they find open themselves. Default: so.
+- (4) Shutting the door of somebody asleep can wake them, as its noise always could, which costs two stars, and leaving it
+  open one. Should shutting a door be quieter? Default: no change.
+- (4) Only the report on the walk-in gives reasons for the stars. For other guests, what they say in passing is all that
+  tells of the door. Should the note as they check out give reasons too? Default: no.
+- (4) SAVE_VERSION 52 and VERSION 62. Default: so.

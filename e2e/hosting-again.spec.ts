@@ -4,6 +4,7 @@ import { clockAt } from "@/src/sim/clock"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { expect, type Page } from "@playwright/test"
+import { holdClock } from "./helpers/fastGame"
 import { host, press, status, test } from "./helpers/friends"
 import {
   getPlace,
@@ -65,6 +66,8 @@ test("the friend hosts the game again, and each is who they were", async ({
   await press(ana, "Join")
   if (anas.step > bos.step) await press(ana, "Join")
   await expect(status(ana)).toHaveText(/^Bo is here/)
+  // The game stands still from the start, however long it takes to look at it.
+  await holdClock([ana, bo], true)
   for (const page of [ana, bo]) await press(page, "Ready")
   for (const page of [ana, bo]) await hasStarted(page)
   await expect(bo.getByText("Put back the Room 5 key")).toBeVisible()
@@ -73,6 +76,7 @@ test("the friend hosts the game again, and each is who they were", async ({
   expect(withoutPatience(now)).toEqual(
     withoutPatience(playedOnTo(now.step, bos)),
   )
+  await holdClock([ana, bo], false)
 
   // Ana is the one by the bed still, and can walk away from it.
   expect(await getPlace(ana, "p2")).toEqual(bos.players[1].place)

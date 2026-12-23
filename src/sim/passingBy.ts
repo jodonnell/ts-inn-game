@@ -21,8 +21,9 @@ import { roomAt, type Place, type World } from "./world"
  * A guest on their way through the inn who passes by a player says something that
  * fits how they feel about it, or hums a tune, without stopping for it. About every
  * other time it is a clue to what they are like instead, unless they are unhappy here:
- * see clues.ts. They do once on each walk, so nobody hears it again and again. Who is
- * drunk sings instead: see singing.ts.
+ * see clues.ts. If a player has left their door open, they say so first. They do once
+ * on each walk, so nobody hears it again and again. Who is drunk sings instead: see
+ * singing.ts.
  */
 
 /** What guests say in passing, by how they feel. */
@@ -32,8 +33,14 @@ export const REMARKS = {
   unhappy: ["isMiserable", "regretsComing", "longsToLeave"],
 } as const satisfies Record<ReturnType<typeof feelingOf>, readonly LineId[]>
 
+/** What they say instead if a player has left their door open: see leftOpen.ts. */
+export const DOOR_REMARKS = [
+  ...(["asksToShutDoor", "doorWasOpen", "anybodyCouldWalkIn"] as const),
+] as const satisfies readonly LineId[]
+
 const LINES: readonly LineId[] = [
   ...Object.values(REMARKS),
+  DOOR_REMARKS,
   ...Object.values(CLUES),
 ].flat()
 export const isRemark = (line: LineId): boolean => LINES.includes(line)
@@ -111,7 +118,8 @@ const endOf = (
 /**
  * What a guest could say now and be done with before they are there, as it would
  * be cut short then. The way is at least as long as straight there. Who leaves
- * for good has just said goodbye, and doesn't say hello.
+ * for good has just said goodbye, and doesn't say hello. That their door was left
+ * open goes before all else, but who gives up the room asks for nothing.
  */
 const remarksOf = (
   world: World,
@@ -125,6 +133,13 @@ const remarksOf = (
   const isDoneInTime = (line: LineId) =>
     dx * dx + dy * dy >=
     ((lineSteps(line, config) + 1) * paceOf(guest, config)) ** 2
+  if (guest.tellsOfDoor) {
+    const isGoing = guest.plan === "bringKey" || guest.plan === "leave"
+    const ofDoor = DOOR_REMARKS.filter(
+      (line) => isDoneInTime(line) && !(isGoing && line === "asksToShutDoor"),
+    )
+    if (ofDoor.length > 0) return ofDoor
+  }
   const feeling = feelingOf(guest, config)
   const clues = feeling === "unhappy" ? [] : cluesOf(guest, now, config)
   // Twice as likely each, as often enough there is none to give
@@ -170,7 +185,12 @@ export const stepPassing = (
       if (lines.length === 0) return guest
       // As good as by chance, as nobody comes by at a set step
       const line = lines[step % lines.length]
-      return { ...guest, passed: true, says: { line, since: step } }
+      const { tellsOfDoor, ...others } = guest
+      const isTold = DOOR_REMARKS.some((each) => each === line)
+      return {
+        ...{ ...others, ...(tellsOfDoor && !isTold && { tellsOfDoor }) },
+        ...{ passed: true, says: { line, since: step } },
+      }
     }),
   )
 }

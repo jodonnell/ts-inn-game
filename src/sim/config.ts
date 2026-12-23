@@ -367,6 +367,11 @@ export type Config = Readonly<{
    * been so near for how many steps: see minding.ts.
    */
   minds: Readonly<{ tiles: number; steps: number }>
+  /**
+   * How many steps the door of a guest's room can stand open after the last player has
+   * gone from it, before it counts as left open: see leftOpen.ts.
+   */
+  leftOpenSteps: number
   /** How many steps a guest takes to get up from their bed or chair. */
   riseSteps: number
   /**
@@ -474,6 +479,8 @@ export type Config = Readonly<{
     ignored: number
     /** Something lay on a floor where they were: see minding.ts. It counts once. */
     sawLitter: number
+    /** Players left the door of their room open: see leftOpen.ts. It counts once. */
+    doorLeftOpen: number
     /** A leak in their room, once for each time in `leak` that it lasted. */
     leak: number
     /** It was fixed as soon as they were promised. */
@@ -769,6 +776,8 @@ export const CONFIG: Config = {
   towel: { lateAfter: 120, mostOut: 6, size: { width: 2000, height: 1400 } },
   // 2 seconds
   minds: { tiles: 5, steps: 40 },
+  // 5 seconds: time to turn round and shut it, also over a slow connection
+  leftOpenSteps: 100,
   // 1.4 seconds
   riseSteps: 28,
   // About 6 seconds
@@ -823,6 +832,7 @@ export const CONFIG: Config = {
       heardSinging: -1,
       ignored: -1,
       sawLitter: -1,
+      doorLeftOpen: -1,
       leak: -1,
       leakFixedAtOnce: 1,
       lateTowel: -1,
