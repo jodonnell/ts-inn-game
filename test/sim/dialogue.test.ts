@@ -6,6 +6,7 @@ import { GRUMBLES } from "@/src/sim/grumbling"
 import { OUTBURSTS, stillThereAfter } from "@/src/sim/intruding"
 import { NO_COFFEE, PRAISES } from "@/src/sim/coffee"
 import { MINDS } from "@/src/sim/minding"
+import { SHOUTS } from "@/src/sim/outage"
 import { DOOR_REMARKS, REMARKS } from "@/src/sim/passingBy"
 import { SONG, WOKEN_BY_SONG } from "@/src/sim/singing"
 
@@ -41,6 +42,7 @@ describe("the dialogue", () => {
       ...["asksForCoffee", "getsCoffee", "getsCoffeeLate"],
       ...["findsRoomMadeUp", "findsRoomNotMadeUp"],
       ...MINDS,
+      ...SHOUTS,
       ...[...NO_COFFEE, ...PRAISES],
       ...["checksOut", "checksOutAgain", "leavesKey"],
       // In place of a plain goodbye

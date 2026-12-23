@@ -68,6 +68,11 @@ export type LineId =
   | "leak"
   /** Said by them to a player who talks to them about it. */
   | "tellsOfLeak"
+  /** Shouted by guests in their rooms while the power is out: see outage.ts. */
+  | "whoTurnedOffTheLights"
+  | "cannotSeeMyHand"
+  | "stubbedMyToe"
+  | "tryTheFuseBox"
   /** What they say to each promise. */
   | "pleaseHurry"
   | "notTooLong"
@@ -341,6 +346,10 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   whyStillHere: { choices: [], isShouted: true },
   leaveMeAlone: { choices: [], isShouted: true },
   leak: { choices: [], isShouted: "alarm" },
+  whoTurnedOffTheLights: { choices: [], isShouted: true },
+  cannotSeeMyHand: { choices: [], isShouted: true },
+  stubbedMyToe: { choices: [], isShouted: true },
+  tryTheFuseBox: { choices: [], isShouted: true },
   tellsOfLeak: {
     choices: [
       { id: "rightAway", next: "pleaseHurry" },
@@ -496,6 +505,10 @@ export const SENTENCE_LENGTHS: Readonly<Record<LineId, readonly number[]>> = {
   whyStillHere: [25],
   leaveMeAlone: [19],
   leak: [33],
+  whoTurnedOffTheLights: [27],
+  cannotSeeMyHand: [24],
+  stubbedMyToe: [41],
+  tryTheFuseBox: [34],
   tellsOfLeak: [33],
   pleaseHurry: [9, 22],
   notTooLong: [35],

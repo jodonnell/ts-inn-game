@@ -36,7 +36,7 @@ import { stepRooms } from "./makingUp"
 import { turnMeters } from "./meters"
 import { stepShabbiness } from "./shabbiness"
 import { stepMinding } from "./minding"
-import { stepPower } from "./outage"
+import { stepPower, stepShouts } from "./outage"
 import { stepOutings } from "./outings"
 import { stepPassing } from "./passingBy"
 import { stepPhone, takeCall, type PhoneTap } from "./phone"
@@ -487,7 +487,8 @@ const stepPlay = (
   const powered = stepPower(rested, worked, config)
   const seen = { ...rested, ...swept, boards, ...powered, guests: about }
   const shown = { ...seen, guests: stepShabbiness(world, seen, config) }
-  return wakeUp(stepMaid(world, shown, config), config)
+  const loud = { ...shown, guests: stepShouts(world, shown, config) }
+  return wakeUp(stepMaid(world, loud, config), config)
 }
 
 /**

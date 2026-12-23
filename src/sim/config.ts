@@ -407,7 +407,13 @@ export type Config = Readonly<{
    */
   fire: Readonly<{ lasts: number; workSteps: number }>
   /** How many steps one person takes at the fuse box to put the power back: see power.ts. */
-  power: Readonly<{ workSteps: number }>
+  power: Readonly<{
+    workSteps: number
+    /** How many steps after it went out a guest first shouts about it, */
+    firstShout: number
+    /** and how many steps are between one shout and the next. */
+    shoutEvery: number
+  }>
   /**
    * How many steps one person takes to sweep away a cobweb, and after how many minutes it
    * can hang there again: see cobwebs.ts.
@@ -916,8 +922,8 @@ export const CONFIG: Config = {
   toilet: { workSteps: 80 },
   // A bit less than two minutes of play, and 3 seconds
   fire: { lasts: 180, workSteps: 60 },
-  // 3.5 seconds
-  power: { workSteps: 70 },
+  // 3.5 seconds, and a shout after 2 and then every 6
+  power: { workSteps: 70, firstShout: 40, shoutEvery: 120 },
   // 1.5 seconds, as there are many, and a day or two
   cobweb: { workSteps: 30, comesBack: { from: 24 * 60, to: 48 * 60 } },
   // 3 seconds, as it is good for ever after
