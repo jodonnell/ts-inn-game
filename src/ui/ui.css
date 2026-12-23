@@ -951,6 +951,14 @@
   place-items: center;
 }
 
+/* Browsers don't paint what has no opacity at all: see ReportWarmUp */
+.warm-up {
+  position: fixed;
+  inset: 0;
+  opacity: 0.001;
+  pointer-events: none;
+}
+
 /* As large as the window lets it be. All on it is measured in --u: see Report.tsx */
 .brass-sign {
   --u: min(
