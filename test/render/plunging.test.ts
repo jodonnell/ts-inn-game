@@ -200,6 +200,66 @@ describe("someone who unblocks a toilet", () => {
     expect(outOf.both).toBe(0)
   })
 
+  it("squashes the rubber cup, and stretches it as it sticks", () => {
+    const [room] = rooms
+    const state = working(room, standsFor(room).slice(0, 1))
+    const inBowl: number[] = []
+    const lengths: number[] = []
+    throughGo(state, () => {
+      const cup = showAt(state, 0).getObjectByName("ann: plunger")!
+      if (spotOf("ann: plunger").y < SEAT_TOP) inBowl.push(cup.scale.y)
+      const [handle] = cup.children
+      const [foot, end] = [0, 1].map((y) =>
+        handle.localToWorld(new Vector3(0, y, 0)),
+      )
+      lengths.push(foot.distanceTo(end))
+    })
+    expect(Math.min(...inBowl)).toBeLessThan(0.7)
+    expect(Math.max(...inBowl)).toBeGreaterThan(1.2)
+    // Its handle is of wood.
+    expect(Math.max(...lengths) - Math.min(...lengths)).toBeLessThan(1e-6)
+  })
+
+  describe("splashes", () => {
+    const [room] = rooms
+    const state = working(room, standsFor(room).slice(0, 1))
+    /** Every drop that is seen now. */
+    const dropsIn = (scene: ReturnType<typeof showAt>) => {
+      const drops: Vector3[] = []
+      scene.traverseVisible((each) => {
+        if (each.name !== "ann: drop") return
+        drops.push(each.getWorldPosition(new Vector3()))
+      })
+      return drops
+    }
+
+    it("water about as the plunger pops out, which comes down again", () => {
+      const seen: { isOut: boolean; drops: Vector3[] }[] = []
+      throughGo(state, () => {
+        const isOut = spotOf("ann: plunger").y > SEAT_TOP
+        seen.push({ isOut, drops: dropsIn(showAt(state, 0)) })
+      })
+      const popping = seen.filter(({ isOut }) => isOut)
+      expect(
+        Math.max(...popping.map(({ drops }) => drops.length)),
+      ).toBeGreaterThan(5)
+      const all = seen.flatMap(({ drops }) => drops)
+      expect(Math.max(...all.map(({ y }) => y))).toBeGreaterThan(SEAT_TOP + 0.2)
+      expect(Math.min(...all.map(({ y }) => y))).toBeGreaterThan(0)
+      expect(seen.some(({ drops }) => drops.length === 0)).toBe(true)
+    })
+
+    it("no more once they stop, and none with reduced motion", () => {
+      const [ann] = state.players
+      const resting = { ...state, players: [{ ...ann, workIn: undefined }] }
+      showAt(resting, stepsPerSecond)
+      expect(dropsIn(showAt(resting, 0))).toEqual([])
+      for (let i = 0; i < goSteps; i += 1) {
+        expect(dropsIn(showAt(state, 1, true))).toEqual([])
+      }
+    })
+  })
+
   it("holds the plunger still with reduced motion", () => {
     const [room] = rooms
     const state = working(room, standsFor(room).slice(0, 1))
