@@ -293,7 +293,8 @@ describe("offering a room to a guest", () => {
     const talk = { guest: id, line: "needsRoom", since: 0 } as const
     const state = {
       ...game,
-      step: 1000,
+      // The day after, as it is reserved on the first
+      step: CONFIG.stepsPerDay,
       players: [{ id: "ann", place, talk }],
       guests: [...game.guests.filter((guest) => !isAsleep(guest)), ...others],
     }

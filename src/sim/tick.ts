@@ -363,7 +363,7 @@ const stepPlay = (
   const now = state.step + 1
   const asked = speakUp(
     world,
-    keepPromises(world, settle(world, state, stepped, config)),
+    keepPromises(world, settle(world, state, stepped, config), state),
     now,
     config,
   )
