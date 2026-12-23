@@ -3,6 +3,8 @@ import type { Action, InputDevice } from "./controls"
 const BUTTONS: ReadonlyMap<number, Action> = new Map([
   [0, "interact"],
   [1, "rightWithYou"],
+  // The right trigger.
+  [7, "run"],
   [12, "answerUp"],
   [13, "answerDown"],
   [14, "left"],
