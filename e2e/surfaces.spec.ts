@@ -4,7 +4,7 @@ import { lampSpots } from "@/src/render/wallThings"
 import { RAIL } from "@/src/render/walls"
 import { CONFIG } from "@/src/sim/config"
 import { quietInn as innWorld } from "../test/quietInn"
-import { expect, test } from "@playwright/test"
+import { expect, test, type Page } from "@playwright/test"
 import {
   ALL_LIGHT,
   BEHIND_DESK,
@@ -23,6 +23,13 @@ import {
 import { spotIn } from "./helpers/newGame"
 
 const inRoom = innWorld.guestRooms["room-1"].guestDestination
+
+/** The inn as it is once all of it is mended, with varnish and plain plaster. */
+const showGood = (
+  page: Page,
+  state: Parameters<typeof showInn>[1],
+  quality?: number,
+) => showInn(page, state, quality, { isGood: true })
 
 type Look = Awaited<ReturnType<typeof lookAround>>
 
@@ -58,13 +65,13 @@ test("rooms have dark boards or tiles, under plastered and panelled walls", asyn
   page,
 }) => {
   await openEmptyPage(page)
-  await showInn(page, momentAt(MIDDAY, IN_HALLWAY))
+  await showGood(page, momentAt(MIDDAY, IN_HALLWAY))
   const hallway = await lookAround(page, IN_HALLWAY)
-  await showInn(page, momentAt(MIDDAY, BEHIND_DESK))
+  await showGood(page, momentAt(MIDDAY, BEHIND_DESK))
   const lobby = await lookAround(page, BEHIND_DESK)
-  await showInn(page, momentAt(MIDDAY, inRoom))
+  await showGood(page, momentAt(MIDDAY, inRoom))
   const room = await lookAround(page, inRoom)
-  await showInn(page, momentAt(MIDDAY, IN_BATHROOM))
+  await showGood(page, momentAt(MIDDAY, IN_BATHROOM))
   const bathroom = await lookAround(page, IN_BATHROOM)
 
   // Narrow boards along the hallway: many to cross, and few ends
@@ -127,43 +134,45 @@ test("rooms have dark boards or tiles, under plastered and panelled walls", asyn
 const meanOf = (values: readonly number[]) =>
   values.reduce((sum, each) => sum + each, 0) / values.length
 
-test("patterns stay still as the view moves along with a player", async ({
-  page,
-}) => {
-  // Small, as that is the hardest, and too narrow for the hallway to fit
-  const size = { width: 320, height: 400 }
-  await openEmptyPage(page, size)
-  // Bare boards on both sides of the runner, clear of the lines along its edges
-  const spots = [
-    ...[pastDoor3(0.3, 7.1), pastDoor3(0.8, 8.7)],
-    ...[pastDoor3(5.2, 7.1), pastDoor3(6.1, 8.7)],
-  ]
-  // On the plaster, on both sides of the mirror
-  spots.push(pastDoor3(3.4, 6, 1.75), pastDoor3(1.3, 6, 1.3))
-  const seen: number[][] = []
-  for (let i = 0; i < 6; i += 1) {
-    // Each time a fraction of a pixel further
-    const { x: door } = innWorld.rooms.hallway.markers["room-3-door"]
-    const x = door + 3.6 * CONFIG.unitsPerTile + i * 310
-    const place = { ...IN_HALLWAY, x }
-    await showInn(page, momentAt(MIDDAY, place))
-    const look = await lookAround(page, place, size)
-    seen.push(
-      spots.map((spot) => {
-        // Over several spots of the plaster
-        const across = [0, 0.1, 0.2, 0.3, 0.4]
-        return meanOf(
-          across.map((by) => look.at({ ...spot, x: spot.x + by }).light),
-        )
-      }),
-    )
-  }
-  spots.forEach((spot, i) => {
-    const light = seen.map((each) => each[i])
-    const sway = Math.max(...light) - Math.min(...light)
-    expect.soft(sway, JSON.stringify(spot)).toBeLessThan(6)
+for (const isGood of [true, false]) {
+  test(`patterns stay still as the view moves along with a player, ${isGood ? "mended" : "worn"}`, async ({
+    page,
+  }) => {
+    // Small, as that is the hardest, and too narrow for the hallway to fit
+    const size = { width: 320, height: 400 }
+    await openEmptyPage(page, size)
+    // Bare boards on both sides of the runner, clear of the lines along its edges
+    const spots = [
+      ...[pastDoor3(0.3, 7.1), pastDoor3(0.8, 8.7)],
+      ...[pastDoor3(5.2, 7.1), pastDoor3(6.1, 8.7)],
+    ]
+    // On the plaster, on both sides of the mirror. Worn, it has cracks to go by.
+    if (isGood) spots.push(pastDoor3(3.4, 6, 1.75), pastDoor3(1.3, 6, 1.3))
+    const seen: number[][] = []
+    for (let i = 0; i < 6; i += 1) {
+      // Each time a fraction of a pixel further
+      const { x: door } = innWorld.rooms.hallway.markers["room-3-door"]
+      const x = door + 3.6 * CONFIG.unitsPerTile + i * 310
+      const place = { ...IN_HALLWAY, x }
+      await showInn(page, momentAt(MIDDAY, place), undefined, { isGood })
+      const look = await lookAround(page, place, size)
+      seen.push(
+        spots.map((spot) => {
+          // Over several spots of the plaster
+          const across = [0, 0.1, 0.2, 0.3, 0.4]
+          return meanOf(
+            across.map((by) => look.at({ ...spot, x: spot.x + by }).light),
+          )
+        }),
+      )
+    }
+    spots.forEach((spot, i) => {
+      const light = seen.map((each) => each[i])
+      const sway = Math.max(...light) - Math.min(...light)
+      expect.soft(sway, JSON.stringify(spot)).toBeLessThan(6)
+    })
   })
-})
+}
 
 test("the seams of boards are lines and not dots", async ({ page }) => {
   // Large enough for a seam to be as thin as a pixel
@@ -198,7 +207,7 @@ test("varnish catches the light of lamps and windows", async ({ page }) => {
   // Small, as so much light is slow to draw
   const size = { width: 560, height: 350 }
   await openEmptyPage(page, size)
-  await showInn(page, momentAt(NIGHT, IN_HALLWAY), ALL_LIGHT)
+  await showGood(page, momentAt(NIGHT, IN_HALLWAY), ALL_LIGHT)
   const night = await lookAround(page, IN_HALLWAY, size)
   const { z } = inHallway(0, 9)
   // The two last before the player
@@ -216,7 +225,7 @@ test("varnish catches the light of lamps and windows", async ({ page }) => {
     const inFront = floorAround(night, { x, y: 0, z })
     expect.soft(gleam.light).toBeGreaterThan(inFront.light * 1.12)
   }
-  await showInn(page, momentAt(CALM_DAWN, BY_HALLWAY_WINDOW), ALL_LIGHT)
+  await showGood(page, momentAt(CALM_DAWN, BY_HALLWAY_WINDOW), ALL_LIGHT)
   const dawn = await lookAround(page, BY_HALLWAY_WINDOW, size)
   // The blue of the early sky, where a mirror would show the window
   const gleam = floorAround(dawn, inHallway(2.1, 9.1))

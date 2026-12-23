@@ -33,7 +33,7 @@ import {
 import { areaOf } from "./areas"
 import { coffeeMachine, cupInHand } from "./coffee"
 import { clockHands, clocksIn, handsAt } from "./clocks"
-import { conditionOf } from "./condition"
+import { conditionOf, type Condition } from "./condition"
 import { createCrowd } from "./crowd"
 import { daylightAt } from "./daylight"
 import { DOOR_CARDS, doorCardOf, type DoorCard } from "./doorCards"
@@ -98,6 +98,7 @@ import {
   toolShapes,
 } from "./things"
 import { toolMeshes } from "./tools"
+import { aged, seedOf } from "./wear"
 import { buildWallThings } from "./wallThings"
 import { doorPlaces, isOnShared, sharedWalls } from "./walls"
 
@@ -389,9 +390,9 @@ export const createInnScene = (
   >()
   const sleptInFor = (
     { width, height }: Fixture,
-    lacking: Readonly<{ lacking: boolean }>,
+    look: Readonly<{ lacking: boolean; condition: Condition }>,
   ) => {
-    const size = `${width} x ${height}, ${lacking.lacking}`
+    const size = `${width} x ${height}, ${look.lacking}, ${look.condition}`
     const known = sleptInOf.get(size)
     if (known) return known
     const bed = { x: 0, y: 0, width, height }
@@ -402,7 +403,7 @@ export const createInnScene = (
         ? asleepAt(spotInBed(bed, side), moment, config)
         : sittingUpAt(spotInBed(bed, side), {}, moment, config)
       ).cover
-    const plain = makeGuestQuilt(area)
+    const plain = makeGuestQuilt(area, look.condition)
     const quilts = new Map(
       IN_QUILT.flatMap((left) =>
         IN_QUILT.flatMap((right) => {
@@ -422,7 +423,7 @@ export const createInnScene = (
         }),
       ),
     )
-    const shapes = { bed: sleptInBed(area, lacking), quilts }
+    const shapes = { bed: sleptInBed(area, look), quilts }
     // So that the graphics card can take in each before any is in use.
     for (const quilt of shapes.quilts.values())
       crowd.spares.add(meshOf(quilt, "spare"))
@@ -438,13 +439,14 @@ export const createInnScene = (
     const { id } = fixture
     const area = areaOf(fixture, config)
     const own = materialOf(map)
-    const lacking = { lacking: pillow !== undefined }
-    const made = meshOf(makeBed(area, lacking), `${id}: made`, own)
-    const unmade = meshOf(unmakeBed(area, lacking), `${id}: unmade`, own)
-    const bare = meshOf(stripBed(area, lacking), `${id}: stripped`, own)
+    const condition = conditionIn(map).furniture
+    const look = { lacking: pillow !== undefined, condition }
+    const made = meshOf(makeBed(area, look), `${id}: made`, own)
+    const unmade = meshOf(unmakeBed(area, look), `${id}: unmade`, own)
+    const bare = meshOf(stripBed(area, look), `${id}: stripped`, own)
     const heap = meshOf(usedTowels(area), `${id}: used towels`, own)
     rooms.get(map)!.add(made, unmade, bare, heap)
-    const slept = sleptInFor(fixture, lacking)
+    const slept = sleptInFor(fixture, look)
     const sleptIn = {
       bed: meshOf(slept.bed, `${id}: with sleepers`, own),
       quilt: meshOf(
@@ -492,8 +494,13 @@ export const createInnScene = (
     const { id } = fixture
     const area = areaOf(fixture, config)
     const own = materialOf(map)
-    const empty = meshOf(join(coffeeMachine(area, false)), `${id}: empty`, own)
-    const full = meshOf(join(coffeeMachine(area, true)), `${id}: full`, own)
+    const isOld = conditionIn(map).furniture === "worn"
+    const shapeOf = (isFull: boolean) => {
+      const shapes = coffeeMachine(area, isFull)
+      return join(isOld ? aged(shapes, seedOf(area), { isOdd: false }) : shapes)
+    }
+    const empty = meshOf(shapeOf(false), `${id}: empty`, own)
+    const full = meshOf(shapeOf(true), `${id}: full`, own)
     rooms.get(map)!.add(empty, full)
     fixtures.push(({ fixtures: states }) => {
       empty.visible = !states[id].done

@@ -243,10 +243,10 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   toilet or sees to the fire: they walk up to it, round what stands there (`from` in `doing.ts`). The mouse wheel and
   the keys I, O and P zoom, each player for themselves (`zoom.ts` in `src/session/`), and nothing of it is in the
   state. Shapes, textures and light are made in code: there are no model or image files.
-- The inn starts run down. `condition.ts` says for each part of a room (its cobwebs, its floor, its walls) whether that
-  is worn or good, and `room.ts` draws it so: for now all is worn. What the inn looks like with a part mended is the
-  good one, and tests build both. It is only looks, and nothing of it is in the state. Where cobwebs hang and which
-  boards are loose is worked out from the room, so a room that moves or changes keeps some.
+- The inn starts run down. `condition.ts` says for each part of a room (its cobwebs, its floor, its walls, its
+  furniture) whether that is worn or good, and `room.ts` draws it so: for now all is worn. What the inn looks like with
+  a part mended is the good one, and tests build both. It is only looks, and nothing of it is in the state. Where
+  cobwebs hang and which boards are loose is worked out from the room, so a room that moves or changes keeps some.
 - The view lowers its quality by itself where drawing is slow. With reduced motion, little moves by itself.
 - What a player has in hand goes into or onto something, which glows in their own window for as long as they hold it, or
   else the door towards it, more faintly. `whereTo.ts` in `src/sim/` says what, by the rules that a tap beside it goes by,

@@ -910,4 +910,7 @@ The plan is `list5.md`.
 - (3) Walls that are worn are stained and cracked, with bare laths here and there or planks over them, panels with
   chipped paint, faded curtains and pictures that hang askew. Guest rooms have old striped paper then, and plain
   plaster, as they had, once they are good. Default: so.
+- (3) Worn furniture is chipped and doesn't match, some of it stands on a book, and seats and quilts are patched. What
+  people use or clean looks as before: bins, the towel rail, the bathrooms, the stove and the linen, which is white.
+  Rugs go along with the furniture. Default: so.
 - (1) SAVE_VERSION 61 and VERSION 78, above main's 60 and 77. Default: so.

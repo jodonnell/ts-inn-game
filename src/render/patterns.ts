@@ -12,7 +12,13 @@ export const SIZE = { width: 1024, height: 512 }
 export const PATTERNS = [
   ...(["plain", "boards", "wood", "tiles"] as const),
   ...(["glazed", "plaster", "sprigs", "cobbles"] as const),
-  ...(["wornBoards", "wornWood", "stained", "wallpaper"] as const),
+  ...([
+    "wornBoards",
+    "wornWood",
+    "stained",
+    "wallpaper",
+    "threadbare",
+  ] as const),
 ] as const
 
 export type Pattern = (typeof PATTERNS)[number]
@@ -22,7 +28,7 @@ export const ACROSS: Readonly<Record<Pattern, number>> = {
   ...{ plain: 1, boards: 8, wood: 4 },
   ...{ tiles: 4, glazed: 4, plaster: 4, sprigs: 4 },
   ...{ cobbles: 4, wornBoards: 8, wornWood: 4 },
-  ...{ stained: 4, wallpaper: 4 },
+  ...{ stained: 4, wallpaper: 4, threadbare: 4 },
 }
 
 /** How wide boards are, in tiles. */
@@ -450,6 +456,29 @@ const wallpaper = (): Painter => {
   }
 }
 
+/** Cloth that is walked or sat thin in places, down to the threads across it. */
+const threadbare = (): Painter => {
+  const [thin, edges, dirt] = [
+    swells(9, 11, 107),
+    swells(37, 41, 109),
+    swells(5, 7, 113),
+  ]
+  return {
+    ...SIZE,
+    at(x, y, paint) {
+      const [across, down] = [(x + 0.5) / SIZE.width, (y + 0.5) / SIZE.height]
+      const bare = smooth(
+        ...([0.62, 0.78] as const),
+        0.8 * thin(across, down) + 0.2 * edges(across, down),
+      )
+      const thread = 0.94 + 0.06 * Math.sin((y * Math.PI) / 4)
+      const light = 1 - 0.16 * dirt(across, down)
+      const by = (of: number) => mix(light, of * thread, 0.55 * bare)
+      paint(by(1.3), by(1.36), by(1.3), 0)
+    },
+  }
+}
+
 /** Small flowers in a lattice of fine lines. */
 const sprigs = (): Painter => {
   const side = SIZE.width / ACROSS.sprigs / 2
@@ -515,7 +544,7 @@ const PAINTERS: Readonly<
   Record<Exclude<Pattern, "plain">, (grain: Float32Array) => Painter>
 > = {
   ...{ boards, wood, tiles, glazed, plaster, sprigs, cobbles },
-  ...{ wornBoards, wornWood, stained, wallpaper },
+  ...{ wornBoards, wornWood, stained, wallpaper, threadbare },
 }
 
 /**

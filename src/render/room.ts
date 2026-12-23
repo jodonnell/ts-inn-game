@@ -20,7 +20,7 @@ import {
   type KnobSide,
   type LeafKind,
 } from "./doors"
-import { FURNITURE } from "./furniture"
+import { furnitureShapes } from "./furniture"
 import { hangingShapes } from "./hangings"
 import { looseBoardShapes, looseBoardsIn } from "./looseBoards"
 import { ornamentShapes } from "./ornaments"
@@ -30,6 +30,7 @@ import type { Pattern } from "./patterns"
 import { rugsOf } from "./rugs"
 import { block, cover, facingCamera, join, mixed, type Area } from "./shapes"
 import { WALL_THICKNESS } from "./view"
+import { threadbare } from "./wear"
 import {
   DOOR,
   doorPlaces,
@@ -343,7 +344,7 @@ export const buildRoom = (
   // What is in front comes first, so that little is drawn and then hidden.
   const parts = {
     furniture: [...room.furniture, ...scenery.standing].flatMap((piece) =>
-      FURNITURE[piece.kind](areaOf(piece, config)),
+      furnitureShapes(piece.kind, areaOf(piece, config), condition.furniture),
     ),
     ornaments: ornamentShapes(room),
     hangings: hangingShapes(apart, room, condition.walls),
@@ -358,6 +359,8 @@ export const buildRoom = (
       scenery.rugs.map((rug) => ({
         ...{ kind: rug.kind, area: areaOf(rug, config) },
       })),
+    ).map((rug) =>
+      condition.furniture === "worn" ? threadbare(rug, 0.18) : rug,
     ),
     floor: [
       ...(condition.floor === "worn" ? brokenFloor(room, config) : []),

@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest"
-import { Box3, Mesh, MeshLambertMaterial, type Object3D } from "three"
+import {
+  Box3,
+  Mesh,
+  MeshLambertMaterial,
+  type BufferGeometry,
+  type Object3D,
+} from "three"
 import { areaOf, inset, overlap } from "@/src/render/areas"
+import { makeBed, sleptInBed, stripBed, unmakeBed } from "@/src/render/beds"
 import { cobwebsIn } from "@/src/render/cobwebs"
 import {
   conditionOf,
@@ -10,8 +17,10 @@ import {
   type Condition,
   type RoomCondition,
 } from "@/src/render/condition"
+import { furnitureShapes } from "@/src/render/furniture"
 import { createInnScene } from "@/src/render/innScene"
 import { looseBoardsIn } from "@/src/render/looseBoards"
+import { PATTERNS } from "@/src/render/patterns"
 import { buildRoom } from "@/src/render/room"
 import { RUG_HEIGHT } from "@/src/render/rugs"
 import { barePatchesIn } from "@/src/render/barePatches"
@@ -196,6 +205,78 @@ describe("the walls of a worn room", () => {
     const moved = good.map((box, i) => box.min.distanceTo(worn[i].min))
     expect(Math.max(...moved)).toBeGreaterThan(0.02)
     expect(Math.max(...moved)).toBeLessThan(0.15)
+  })
+})
+
+describe("furniture that is worn", () => {
+  const boxOf = (shapes: readonly BufferGeometry[]) => {
+    const box = new Box3()
+    for (const shape of shapes) {
+      shape.computeBoundingBox()
+      box.union(shape.boundingBox!)
+    }
+    return box
+  }
+  const pieces = rooms.flatMap(([, { furniture, scenery }]) =>
+    [...furniture, ...scenery.standing].map((piece) => ({
+      kind: piece.kind,
+      area: areaOf(piece, CONFIG),
+    })),
+  )
+
+  it("is as high as when it was good, so that things stand on it", () => {
+    for (const { kind, area } of pieces) {
+      const [worn, good] = (["worn", "good"] as const).map((condition) =>
+        boxOf(furnitureShapes(kind, area, condition)),
+      )
+      expect(Math.abs(worn.max.y - good.max.y), kind).toBeLessThan(0.01)
+      expect(worn.min.y, kind).toBeGreaterThan(-0.01)
+      // Nobody walks into it where it wasn't before.
+      const more = good.clone().expandByScalar(0.12)
+      expect(more.containsBox(worn), kind).toBe(true)
+    }
+  })
+
+  it("has its cloth faded, and not only its wood", () => {
+    const { kind, area } = pieces.find((piece) => piece.kind === "settee")!
+    const patternsIn = (condition: Condition) =>
+      new Set(
+        furnitureShapes(kind, area, condition).map(
+          (shape) => PATTERNS[shape.getAttribute("surface").getZ(0)],
+        ),
+      )
+    expect(patternsIn("good")).not.toContain("threadbare")
+    expect(patternsIn("worn")).toContain("threadbare")
+  })
+
+  it("leaves alone what is to be used or cleaned", () => {
+    for (const { kind, area } of pieces) {
+      if (!["bin", "can", "dumpster", "rail", "toilet"].includes(kind)) continue
+      const [worn, good] = (["worn", "good"] as const).map((condition) =>
+        furnitureShapes(kind, area, condition).map((shape) => [
+          ...shape.getAttribute("color").array,
+        ]),
+      )
+      expect(worn, kind).toEqual(good)
+    }
+  })
+
+  it.each([
+    ["made", makeBed],
+    ["unmade", unmakeBed],
+    ["stripped", stripBed],
+    ["slept in", sleptInBed],
+  ])("has a bed that is %s take as much room as a good one", (_, bed) => {
+    const area = { x: 1, z: 2, width: 2, depth: 2 }
+    const [worn, good] = (["worn", "good"] as const).map((condition) =>
+      bed(area, { condition }),
+    )
+    const [of, as] = [boxOf([worn]), boxOf([good])]
+    expect(of.max.y).toBeCloseTo(as.max.y, 5)
+    expect(as.expandByScalar(0.12).containsBox(of)).toBe(true)
+    expect(String(worn.getAttribute("color").array)).not.toBe(
+      String(good.getAttribute("color").array),
+    )
   })
 })
 
