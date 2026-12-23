@@ -256,7 +256,9 @@ describe("the report on the first morning", () => {
   it("holds nobody back if it comes on a later day", () => {
     const from = DAY + 10 * HOUR
     const next = wanting(6, {
-      ...{ minutes: from, change: { decided: 1, busyUntil: from + 10 } },
+      minutes: from,
+      // Who has called already isn't kept by the phone.
+      change: { decided: 1, busyUntil: from + 10, calledOn: 1 },
     })
     let state: GameState = { ...next, report: 0 }
     const inputs = { ann: close, bob: close }

@@ -730,12 +730,13 @@ export const CONFIG: Config = {
   },
   // One or two, besides the towels
   makingUp: { othersLeft: { from: 1, to: 3 } },
-  // One or two on a day. It rings for 6 seconds, and again 19 to 38 later.
+  // One or two on a day. It rings for 28 seconds, for who is in the
+  // furthest room to walk to it, and again 19 to 38 later.
   phone: {
     callsPerDay: { from: 1, to: 3 },
     comes: { from: 8 * 60, to: 18 * 60 },
     until: 20 * 60,
-    ringMinutes: 10,
+    ringMinutes: 45,
     tries: 3,
     again: { from: 30, to: 60 },
     freeFor: 120,

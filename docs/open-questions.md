@@ -769,3 +769,5 @@ The plan is `list4.md`.
 - (1.1) A blocked toilet takes 4 seconds of holding E, with no tool to fetch, and nothing is seen of it but the plunger on
   the door's card. Should one fetch a plunger from the supply closet? Default: no.
 - (1.1) A guest whose toilet is blocked isn't upset at who comes in, also with empty hands. Default: so.
+- (1.2) The phone rings for 45 minutes of the clock, which are 28 seconds of play: the longest walk to it takes 15. Too
+  long to listen to? Default: so.

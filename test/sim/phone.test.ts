@@ -108,6 +108,19 @@ describe("the phone at the front desk", () => {
     expect(rings(states.at(-1)!)).toBe(false)
   })
 
+  it("rings long enough to walk to it from the furthest room of the inn", () => {
+    const places = Object.values(world.rooms).flatMap(({ markers }) =>
+      Object.values(markers),
+    )
+    const walks = places.map(({ x, y }) => {
+      const far = Math.abs(x - IN_FRONT.x) + Math.abs(y - IN_FRONT.y)
+      return far / CONFIG.playerSpeed
+    })
+    // With time to open the doors on the way, and to put down what one does
+    const pause = 3 * CONFIG.stepsPerSecond
+    expect(RING_STEPS).toBeGreaterThan(Math.max(...walks) + pause)
+  })
+
   it("is answered with E, from both sides of the desk", () => {
     for (const place of [BEHIND, IN_FRONT]) {
       const state = ringing({ ann: place })
