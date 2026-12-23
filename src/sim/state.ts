@@ -615,6 +615,12 @@ export type Maid = Readonly<{
     place: Place
     /** The door she is going through, as for a guest. */
     through?: Guest["through"]
+    /** The guest room she is turning over. */
+    room?: string
+    /** What she is busy with, and for how many steps she has been: see housework.ts. */
+    busy?: Readonly<{ id: string; steps: number }>
+    /** That she goes out to smoke, and once she does, until when by the clock. */
+    smokes?: "onWay" | number
   }>
 }>
 

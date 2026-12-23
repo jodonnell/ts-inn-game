@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest"
 import { stateOf } from "@/src/sim/check"
 import { MINUTES_PER_DAY, minutesAt, stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
+import { SALLY } from "@/src/sim/housework"
 import type { LineId } from "@/src/sim/dialogue"
 import { patienceOf } from "@/src/sim/personalities"
 import { innPlan, innWorld as realInn } from "@/src/sim/rooms"
@@ -1615,6 +1616,12 @@ describe("Sally, in a state from outside", () => {
     ["who has gone", { random: 1, day: 1 }],
     ["out front", maid],
     ["at the door", { ...maid, here: { place, through } }],
+    ["on her way to smoke", { ...maid, here: { place, smokes: "onWay" } }],
+    ["smoking", { ...maid, here: { place, smokes: until } }],
+    [
+      "at work",
+      { ...maid, here: { place, room: "room-1", busy: { id: "a", steps: 1 } } },
+    ],
   ])("is taken: %s", (_, maid) => {
     const state = JSON.parse(JSON.stringify({ ...now, maid })) as unknown
     expect(read(state)).toEqual(state)
@@ -1628,11 +1635,21 @@ describe("Sally, in a state from outside", () => {
     ["gone before she comes", { ...maid, shift: { from: until, until: from } }],
     ["nowhere", { ...maid, here: { place: { x: -1e9, y: 0 } } }],
     ["without a place", { ...maid, here: { through } }],
+    ["in no guest room", { ...maid, here: { place, room: "lobby" } }],
+    ["busy with nothing", { ...maid, here: { place, busy: { steps: 1 } } }],
+    ["smoking for no time", { ...maid, here: { place, smokes: "long" } }],
     [
       "going through a wall",
       { ...maid, here: { place, through: { ...through, to: "room-1" } } },
     ],
   ])("is refused: %s", (_, maid) => {
     expect(read({ ...now, maid })).toBeNull()
+  })
+  it("has things in hand only while she is there", () => {
+    const [id] = Object.keys(now.litter)
+    const litter = { ...now.litter, [id]: { kind: "carried", by: SALLY } }
+    expect(read({ ...now, litter, maid })).not.toBeNull()
+    const away = { ...maid, here: undefined }
+    expect(read({ ...now, litter, maid: away })).toBeNull()
   })
 })

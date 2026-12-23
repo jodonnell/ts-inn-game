@@ -7,7 +7,9 @@ import type { GameState, KeyHolder, Whereabouts } from "@/src/sim/state"
  */
 export const swapPlayers = (state: GameState): GameState => {
   const [one, two] = state.players
-  const other = (id: string) => (id === one.id ? two.id : one.id)
+  /** Sally keeps what she has. */
+  const other = (id: string) =>
+    id === one.id ? two.id : id === two.id ? one.id : id
   const carriedBy = <T extends Whereabouts>(at: T): T =>
     at.kind === "carried" ? { ...at, by: other(at.by) } : at
   const swappedAll = <T extends Whereabouts>(

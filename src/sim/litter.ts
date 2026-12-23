@@ -554,7 +554,7 @@ export const tapLitter = (
   world: World,
   { litter, bags, towels, cups, linen }: Litters,
   tap: PickUpTap | PutDownTap | PutBackTap | HangBackTap | TidyAwayTap,
-  { id: playerId, place }: Player,
+  { id: playerId, place }: Pick<Player, "id" | "place">,
   config: Config,
 ): Litters => {
   const things = { litter, bags, towels, cups, linen }

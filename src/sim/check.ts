@@ -1,3 +1,4 @@
+import { SALLY } from "./housework"
 import { moneyOf } from "./money"
 import {
   bedOf,
@@ -581,6 +582,9 @@ export const stateOf = (
     ),
     through: maybe(isThrough),
   })
+  const isMinute = whole(0, MOST_DAYS * MINUTES_PER_DAY)
+  const isSmoking: Is<"onWay" | number> = (data) =>
+    data === "onWay" || isMinute(data)
   const isMaid = where(
     recordOf<Maid>({
       random: whole(0, 2 ** 32 - 1),
@@ -590,6 +594,9 @@ export const stateOf = (
         recordOf<NonNullable<Maid["here"]>>({
           place: isPlace,
           through: maybe(isThrough),
+          room: maybe(keyOf(world.guestRooms)),
+          busy: maybe(recordOf({ id: isId, steps: whole(1, MOST_STEPS) })),
+          smokes: maybe(isSmoking),
         }),
       ),
     }),
@@ -1043,7 +1050,10 @@ export const stateOf = (
     Object.keys(towels).every((id) => towelIdsOf(config).includes(id)) &&
     Object.keys(cups).every((id) => cupIds.includes(id)) &&
     // Each carries one thing at a time.
-    carriers.every((id) => ids.player.has(id)) &&
+    carriers.every(
+      (id) =>
+        ids.player.has(id) || (id === SALLY && data.maid.here !== undefined),
+    ) &&
     new Set(carriers).size === carriers.length &&
     // They say what was wrong, so something must have been.
     players.every(

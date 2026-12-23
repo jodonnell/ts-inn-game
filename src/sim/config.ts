@@ -588,6 +588,19 @@ export type Config = Readonly<{
     goes: TimeRange
     /** How far she walks in a step */
     speed: number
+    /** How many times as long as others she takes to make a bed or mop up mud */
+    slowness: number
+    /** How many steps anything else takes her that others do with a tap */
+    tapSteps: number
+    /**
+     * How many minutes before she goes she begins no other room any more, nor stops to
+     * smoke in the middle of one
+     */
+    windsDown: number
+    /** How many minutes she smokes each time */
+    smokes: TimeRange
+    /** How often she stops to smoke after a part of a room, out of 100 */
+    stopsPercent: number
   }>
   /** What each thing in the shop costs, and does. */
   shop: Readonly<{
@@ -910,6 +923,11 @@ export const CONFIG: Config = {
     goes: { from: 14 * 60, to: 15 * 60 },
     // 60 px a second, half as fast as a player
     speed: 300,
+    slowness: 3,
+    tapSteps: 25,
+    windsDown: 90,
+    smokes: { from: 30, to: 46 },
+    stopsPercent: 10,
   },
   shop: { runningShoes: { price: 200, percentFaster: 15 } },
   roomPrices: {

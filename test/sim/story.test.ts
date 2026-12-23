@@ -31,6 +31,7 @@ import {
 import { isInBed } from "@/src/sim/beds"
 import { isInBedOf } from "../places"
 import { askedAt } from "./heard"
+import { withoutSally } from "./withoutSally"
 import { NOBODY_COMES } from "./saturday"
 
 const { desk, guestRooms } = innWorld
@@ -545,8 +546,9 @@ describe("a guest sent back to room 1 once it is made up", () => {
     story.play({ ann: (me) => letDown(me, story) })
     const before = { ...story.state, ...NOBODY_COMES }
     story.state = before
+    const alone = withoutSally(innWorld)
     for (let i = 0; i < 4 * 60 * 60 * CONFIG.stepsPerSecond; i += 1)
-      story.state = tick(innWorld, story.state, {})
+      story.state = tick(alone, story.state, {})
     const { step, random } = story.state
     const waited = CONFIG.longWaitSteps
     const guests = [{ ...guestIn(before), waited }]

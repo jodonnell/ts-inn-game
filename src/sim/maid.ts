@@ -1,7 +1,18 @@
 import { dayOf, MINUTES_PER_DAY, minutesAt, playStepAt } from "./clock"
 import type { Config } from "./config"
 import { walkToGoal } from "./guests"
-import { numberIn } from "./random"
+import {
+  canGoOnIn,
+  isAtTask,
+  isGuestIn,
+  nextRoom,
+  SALLY,
+  spotFor,
+  taskOf,
+  type Task,
+} from "./housework"
+import { carriedBy, putDownTapOf, tapLitter } from "./litter"
+import { numberIn, randomBelow } from "./random"
 import type { GameState, Maid } from "./state"
 import type { Place, World } from "./world"
 
@@ -9,6 +20,11 @@ import type { Place, World } from "./world"
  * Sally, the old maid whom the inn employs. She misses the first day. On every other
  * she comes in later than she should and leaves earlier, by times that are drawn for
  * each day, and is slow at everything. What she is paid is in money.ts.
+ *
+ * She turns over one room after another, by herself: see housework.ts. After each she
+ * smokes out front, and now and then before it is done, but never with anything in
+ * hand. When it is time to go she finishes the room she is on. With no room to do she
+ * mops up mud, and with none of that either she smokes.
  *
  * She has random numbers of her own, so that she changes nothing else that is drawn.
  */
@@ -50,10 +66,141 @@ const walk = (
 ): GameState => {
   const pace = { ...config, guestSpeed: config.maid.speed }
   const { place, through, doors } = walkToGoal(world, state, here, goal, pace)
-  const { through: _, ...rest } = here
-  void _
+  const { through: _, busy: __, ...rest } = here
+  void [_, __]
   const walked = { ...rest, place, ...(through && { through }) }
   return { ...state, doors, maid: { ...state.maid, here: walked } }
+}
+
+/** The state with something else about her. */
+const withHer = (state: GameState, here: Here): GameState => ({
+  ...state,
+  maid: { ...state.maid, here },
+})
+
+/** The state after a step of smoking out front, or of the way there. */
+const smoke = (
+  world: World,
+  state: GameState,
+  here: Here,
+  spot: Place,
+  now: number,
+  config: Config,
+): GameState => {
+  const { smokes, ...rest } = here
+  if (here.through || !isAt(here.place, spot))
+    return walk(world, state, here, spot, config)
+  if (smokes === "onWay") {
+    const { value, random } = numberIn(config.maid.smokes, state.maid.random)
+    const until = Math.floor(now) + value
+    const maid = { ...state.maid, random, here: { ...here, smokes: until } }
+    return { ...state, maid }
+  }
+  return smokes !== undefined && now >= smokes ? withHer(state, rest) : state
+}
+
+/** Whether she feels like smoking before she has done all of a room. */
+const mayStop = (state: GameState, here: Here, { maid }: Config): GameState => {
+  const { value, random } = randomBelow(state.maid.random, 100)
+  const stops = value < maid.stopsPercent
+  return {
+    ...state,
+    maid: {
+      ...{ ...state.maid, random },
+      here: stops ? { ...here, smokes: "onWay" } : here,
+    },
+  }
+}
+
+/** The state after a step of a task, or of the way to it. */
+const work = (
+  world: World,
+  state: GameState,
+  before: Here,
+  task: Task,
+  mayRest: boolean,
+  config: Config,
+): GameState => {
+  const { busy, ...here } = before
+  if (here.through || !isAtTask(world, here.place, task, config))
+    return walk(world, state, here, spotFor(world, task, config), config)
+  const steps = (busy?.id === task.id ? busy.steps : 0) + 1
+  if (steps < task.steps)
+    return withHer(state, { ...here, busy: { id: task.id, steps } })
+  const done = withHer(task.done(state, here.place), here)
+  const isFree = carriedBy(done, SALLY) === undefined
+  return isFree && mayRest && here.room !== undefined
+    ? mayStop(done, here, config)
+    : done
+}
+
+/** The state once she has put down what she has in hand, as there is no place for it. */
+const putDown = (
+  world: World,
+  state: GameState,
+  { place }: Here,
+  id: string,
+  config: Config,
+): GameState => ({
+  ...state,
+  ...tapLitter(
+    ...([world, state, putDownTapOf(world, state, id)] as const),
+    ...([{ id: SALLY, place }, config] as const),
+  ),
+})
+
+/** The state after a step of hers at the inn, or null once she is gone. */
+const stepHere = (
+  world: World,
+  state: GameState,
+  before: Here,
+  now: number,
+  {
+    spot,
+    wayOut,
+    until,
+  }: Readonly<{ spot: Place; wayOut: Place; until: number }>,
+  config: Config,
+): GameState => {
+  const held = carriedBy(state, SALLY)
+  const { room, ...others } = before
+  // With a room done, or its guest back in it, she has earned a cigarette.
+  const isOver =
+    room !== undefined &&
+    (held === undefined
+      ? !canGoOnIn(world, state, room, config)
+      : isGuestIn(world, state, room))
+  const here: Here = isOver ? { ...others, smokes: "onWay" } : before
+  const isLate = now >= until
+  const isLastRoom = now >= until - config.maid.windsDown
+  if (held === undefined && here.smokes !== undefined && !isLate)
+    return smoke(world, state, here, spot, now, config)
+  if (held === undefined && here.room === undefined && isLate) {
+    const { smokes: _, busy: __, ...leaving } = here
+    void [_, __]
+    return !here.through && isAt(here.place, wayOut)
+      ? { ...state, maid: gone(state.maid) }
+      : walk(world, state, leaving, wayOut, config)
+  }
+  const { smokes, ...working } = here
+  const own =
+    here.room ??
+    (held === undefined && !isLastRoom
+      ? nextRoom(world, state, config)
+      : undefined)
+  const begun: Here = {
+    ...working,
+    ...(own !== undefined && { room: own }),
+    // She still wants to once her hands are free.
+    ...(held !== undefined && smokes !== undefined && { smokes }),
+  }
+  const task = taskOf(world, state, own, config)
+  if (task) return work(world, state, begun, task, !isLastRoom, config)
+  if (held === undefined) return withHer(state, { ...begun, smokes: "onWay" })
+  // Not in a doorway, where it would be in the way
+  return here.through
+    ? walk(world, state, here, spot, config)
+    : putDown(world, state, here, held, config)
 }
 
 /** The state after a step of Sally's, once everybody else has done theirs. */
@@ -62,23 +209,16 @@ export const stepMaid = (
   before: GameState,
   config: Config,
 ): GameState => {
-  const { wayOut, smokingSpot } = world
+  const { wayOut, smokingSpot: spot } = world
   const now = minutesAt(playStepAt(before), config)
   const maid = planDay(before.maid, now, config)
   const state = maid === before.maid ? before : { ...before, maid }
   const { here, shift } = maid
-  if (!shift || !wayOut || !smokingSpot) return state
-  if (!here) {
-    const comes = now >= shift.from && now < shift.until
-    return comes
-      ? { ...state, maid: { ...maid, here: { place: wayOut } } }
+  if (!shift || !wayOut || !spot) return state
+  if (!here)
+    return now >= shift.from && now < shift.until
+      ? withHer(state, { place: wayOut })
       : state
-  }
-  if (now >= shift.until)
-    return isAt(here.place, wayOut)
-      ? { ...state, maid: gone(maid) }
-      : walk(world, state, here, wayOut, config)
-  return isAt(here.place, smokingSpot)
-    ? state
-    : walk(world, state, here, smokingSpot, config)
+  const { until } = shift
+  return stepHere(world, state, here, now, { spot, wayOut, until }, config)
 }

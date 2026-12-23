@@ -2,6 +2,7 @@ import { towelsOf } from "../sim/towelsOf"
 import { expect, it } from "vitest"
 import { swapPlayers } from "@/src/save/swap"
 import { stateOf } from "@/src/sim/check"
+import { SALLY } from "@/src/sim/housework"
 import { NO_INPUT } from "@/src/sim/input"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
@@ -61,4 +62,10 @@ it("swaps who carries a bag, or a towel from the closet", () => {
   expect(swapPlayers({ ...game, bags }).bags).toEqual({
     "bag-a": { kind: "carried", by: "bob" },
   })
+})
+
+it("leaves Sally what she has in hand", () => {
+  const [game] = played
+  const bags = { "bag-a": { kind: "carried", by: SALLY } } as const
+  expect(swapPlayers({ ...game, bags }).bags).toEqual(bags)
 })

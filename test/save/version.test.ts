@@ -150,6 +150,7 @@ const SHAPE = [
   "doors.hallway/room-4: boolean",
   "doors.lobby/manager-room: boolean",
   "doors.lobby/street: boolean",
+  "doors.room-1/room-1-bathroom: boolean",
   "fire.fed: number",
   "fixtures.bed-1.done: boolean",
   "fixtures.bed-1.linen: string",
@@ -314,9 +315,14 @@ const SHAPE = [
   "litter.tray-1.x: number",
   "litter.tray-1.y: number",
   "maid.day: number",
+  "maid.here.busy.id: string",
+  "maid.here.busy.steps: number",
   "maid.here.place.room: string",
   "maid.here.place.x: number",
   "maid.here.place.y: number",
+  "maid.here.room: string",
+  "maid.here.smokes: number",
+  "maid.here.smokes: string",
   "maid.here.through.from: string",
   "maid.here.through.shut: boolean",
   "maid.here.through.to: string",
@@ -665,6 +671,12 @@ it("has a new version whenever older saves may not fit any more", () => {
       ...sally,
       maid: { ...sally.maid, here: { ...sally.maid.here!, through } },
     },
+    // Or she is at work, or smokes.
+    ...(["onWay", 1] as const).map((smokes) => {
+      const busy = { id: "bed-1", steps: 1 }
+      const here = { ...sally.maid.here!, room: "room-1", busy, smokes }
+      return { ...sally, maid: { ...sally.maid, here } }
+    }),
   ]
   const states = [
     ...[...linens, ...maids],
@@ -705,7 +717,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 64,
+    version: 65,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
