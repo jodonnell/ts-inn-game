@@ -638,7 +638,8 @@ describe("the inn's scene", () => {
     for (const x of [11, 12, 13, 14]) {
       const spot = { x: cornerOf("room-3").x + x, y: 0, z: y / 3200 - 0.8 }
       show(still({ ...state, doors: { ...state.doors, [id]: true } }), "ann")
-      expect(isInSight(scene, spot), `${x}`).toBe(true)
+      // Also where a board of it is loose
+      expect(seenAt(scene, spot), `${x}`).toBe("floor")
     }
   })
 

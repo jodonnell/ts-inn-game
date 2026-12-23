@@ -903,4 +903,8 @@ The plan is `list5.md`.
   and two of all the others. It is as much work as before, since the first day is tight already. Default: so.
 - (1) A guest who goes out leaves one or two things besides the towels on the first day, as before, and two or three on
   later days. Who checks out leaves nothing on the floor, as that morning has the linen to change. Default: so.
+- (2) Cobwebs and loose, bent, missing and mended boards are only looks: nobody trips, and nothing is to be done about
+  them. No hole is where something can come to lie. Each room has a small spider in its back corner. Default: so.
+- (2) They are everywhere indoors, the bathrooms, the closet and the manager's room too, and not on the street.
+  `src/render/condition.ts` says so for each part of each room. Default: so.
 - (1) SAVE_VERSION 61 and VERSION 78, above main's 60 and 77. Default: so.

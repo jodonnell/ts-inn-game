@@ -66,6 +66,10 @@ export const paint = (geometry: BufferGeometry, color: number) => {
   )
 }
 
+/** A colour, with this share of it, from 0 to 1, of another. */
+export const mixed = (color: number, other: number, share: number) =>
+  new Color(color).lerp(new Color(other), share).getHex()
+
 /** How much polished brass shines. */
 export const POLISHED = 4
 

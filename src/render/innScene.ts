@@ -33,6 +33,7 @@ import {
 import { areaOf } from "./areas"
 import { coffeeMachine, cupInHand } from "./coffee"
 import { clockHands, clocksIn, handsAt } from "./clocks"
+import { conditionOf } from "./condition"
 import { createCrowd } from "./crowd"
 import { daylightAt } from "./daylight"
 import { DOOR_CARDS, doorCardOf, type DoorCard } from "./doorCards"
@@ -174,6 +175,7 @@ export const createInnScene = (
     doNotDisturb: "Do not disturb",
     makeUpRoom: "Make up room",
   },
+  conditionIn = conditionOf,
 ): InnScene => {
   const scene = new Scene()
   const surfaces = createSurfaces()
@@ -284,7 +286,10 @@ export const createInnScene = (
   }
   for (const [map, room] of Object.entries(world.rooms)) {
     const shared = sharedWalls(world, map, config)
-    const group = buildRoom(room, materialOf(map), config, shared, shine.pane)
+    const group = buildRoom(
+      ...([room, materialOf(map), config, shared, shine.pane] as const),
+      conditionIn(map),
+    )
     rooms.set(map, group)
     const furniture = group.getObjectByName("furniture")
     if (furniture) shadeWindowLight(furniture)
