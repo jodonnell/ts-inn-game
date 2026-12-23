@@ -40,7 +40,7 @@ import { stepOutings } from "./outings"
 import { stepPassing } from "./passingBy"
 import { stepPhone, takeCall, type PhoneTap } from "./phone"
 import { stepPress } from "./press"
-import { payMortgage } from "./money"
+import { payEvening } from "./money"
 import { stepReader, type PageDeed } from "./report"
 import { turnRestless } from "./restless"
 import { go, rest } from "./running"
@@ -284,7 +284,7 @@ const settle = (
         case "door":
           return { ...current, doors: pressDoor(world, current, did, config) }
         case "payMortgage":
-          return payMortgage(current, did.day, config)
+          return payEvening(current, did.day, config)
         case "buy":
           return buy(current, player.id, did.item, config)
         // They hang up their key, and put down what they carry.

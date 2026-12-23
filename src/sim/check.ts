@@ -867,6 +867,7 @@ export const stateOf = (
     spent: recordOf<GameState["spent"]>({
       mortgage: whole(0, MOST_MONEY),
       shop: whole(0, MOST_MONEY),
+      wages: whole(0, MOST_MONEY),
     }),
   })
   if (!isState(data)) return null

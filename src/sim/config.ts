@@ -578,6 +578,8 @@ export type Config = Readonly<{
   closeSteps: number
   /** What there is to pay for the inn, each day: see money.ts. */
   mortgage: Readonly<{ perDay: number }>
+  /** Sally, who cleans: what she is paid for a day, and the first on which she comes. */
+  maid: Readonly<{ wage: number; firstDay: number }>
   /** What each thing in the shop costs, and does. */
   shop: Readonly<{
     /** For walking and running */
@@ -891,6 +893,8 @@ export const CONFIG: Config = {
   mudPatch: { x: -1200, y: -800, width: 2400, height: 1200 },
   // Room 1 is the master bedroom
   mortgage: { perDay: 100 },
+  // She misses the first day.
+  maid: { wage: 30, firstDay: 1 },
   shop: { runningShoes: { price: 200, percentFaster: 15 } },
   roomPrices: {
     ...{ "room-1": 90, "room-2": 50, "room-3": 50 },

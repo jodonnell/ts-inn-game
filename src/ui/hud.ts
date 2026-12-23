@@ -1,7 +1,7 @@
 import type { Frame } from "@/src/render/frame"
 import { isBellRung } from "@/src/session/bell"
 import { ceremonyAt, type Revealed } from "@/src/sim/ceremony"
-import { moneyOf, mortgageOf, type Mortgage } from "@/src/sim/money"
+import { moneyOf, mortgageOf, wagesOf } from "@/src/sim/money"
 import { buyableFor, hasItem, itemsIn } from "@/src/sim/shop"
 import { dayReportOf, pageOf, type DayReport } from "@/src/sim/report"
 import { freeBedIn, isBedtime, isNight } from "@/src/sim/bedtime"
@@ -326,21 +326,38 @@ const reportFor = (
   }
 }
 
-/** What is due for the inn, and what there is to pay it with. */
-export type MortgageHud = Mortgage &
-  Readonly<{ money: number; canClose: boolean }>
+/** What the inn costs on an evening, and what there is to pay it with. */
+export type MortgageHud = Readonly<{
+  /** For that day, for the inn and for Sally, and what is left from those before it. */
+  mortgage: number
+  wages: number
+  before: number
+  /** All of that, how much of it is paid now, and what is left then. */
+  due: number
+  pays: number
+  left: number
+  money: number
+  canClose: boolean
+}>
 
 const mortgageFor = (
   state: GameState,
   player: Player,
   config: Config,
-): MortgageHud | null =>
-  pageOf(player) === "mortgage"
-    ? {
-        ...mortgageOf(state, player.inBed ?? 0, config),
-        ...{ money: moneyOf(state), canClose: player.reads === 0 },
-      }
-    : null
+): MortgageHud | null => {
+  if (pageOf(player) !== "mortgage") return null
+  const day = player.inBed ?? 0
+  const mortgage = mortgageOf(state, day, config)
+  const wages = wagesOf(state, day, config)
+  return {
+    ...{ mortgage: mortgage.today, wages: wages.today },
+    before: mortgage.before + wages.before,
+    due: mortgage.due + wages.due,
+    pays: mortgage.pays + wages.pays,
+    left: mortgage.left + wages.left,
+    ...{ money: moneyOf(state), canClose: player.reads === 0 },
+  }
+}
 
 /** Something in the shop. */
 export type ItemHud = Readonly<{
@@ -546,7 +563,7 @@ export type Hud = Readonly<{
   checkedOut: readonly CheckedOut[]
   /** The report on the day, for who has gone to bed, until they close it. */
   report: ReportHud | null
-  /** The mortgage, which comes after it. */
+  /** What the day cost, which comes after it. */
   mortgage: MortgageHud | null
   /** The shop, which comes after that. */
   shop: ShopHud | null

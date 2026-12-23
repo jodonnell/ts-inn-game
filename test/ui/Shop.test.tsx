@@ -120,7 +120,7 @@ describe("the shop over the game", () => {
     const owns = ["runningShoes"] as const
     await show({
       ...game(2 * price, { owns }),
-      spent: { mortgage: 0, shop: price },
+      spent: { mortgage: 0, shop: price, wages: 0 },
     })
     expect(shoes().textContent).toBe("Yours")
     expect(shoes().getAttribute("aria-disabled")).toBe("true")

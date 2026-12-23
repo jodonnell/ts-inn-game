@@ -40,7 +40,7 @@ test("a day ends in bed, with its report, the mortgage and the shop, and the nex
       })
       .toBe(0)
   await clickAway(close)
-  const mortgage = page.getByRole("dialog", { name: "Mortgage" })
+  const mortgage = page.getByRole("dialog", { name: "Expenses" })
   await expect(mortgage).toContainText("To pay")
   await clickAway(mortgage.getByRole("button"))
   const shop = page.getByRole("dialog", { name: "The shop" })

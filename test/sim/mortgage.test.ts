@@ -3,7 +3,7 @@ import { isNight } from "@/src/sim/bedtime"
 import { stateOf } from "@/src/sim/check"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
-import { moneyOf, mortgageOf } from "@/src/sim/money"
+import { moneyOf, mortgageOf, payEvening, wagesOf } from "@/src/sim/money"
 import { askedOf } from "@/src/sim/report"
 import type { GameState } from "@/src/sim/state"
 import { quietInn as inn } from "../quietInn"
@@ -11,6 +11,7 @@ import { frozenTick } from "./frozen"
 import { at, DAY, fridayNight } from "./saturday"
 
 const { perDay } = CONFIG.mortgage
+const { wage, firstDay } = CONFIG.maid
 const { markers } = inn.rooms["manager-room"]
 const E: PlayerInput = { ...NO_INPUT, interactPressed: true }
 
@@ -128,5 +129,47 @@ describe("the mortgage", () => {
     const away = step(opened, { ...NO_INPUT, away: "briefly" })
     const back = step(away, NO_INPUT)
     expect(askedOf(inn, back, "ann")?.line).toBe("mortgage")
+  })
+})
+
+describe("what Sally is paid", () => {
+  /** An evening with so much money, on which all from before has been paid. */
+  const onDay = (day: number, money: number) => ({
+    ...evening(perDay * day + money),
+    spent: { mortgage: perDay * day, shop: 0, wages: 0 },
+  })
+
+  it("is nothing on the first day, as she doesn't come", () => {
+    expect(firstDay).toBe(1)
+    const { due, pays } = wagesOf(onDay(0, 5 * perDay), 0, CONFIG)
+    expect({ due, pays }).toEqual({ due: 0, pays: 0 })
+  })
+
+  it("is the same on each day after that", () => {
+    const state = onDay(firstDay, 5 * perDay)
+    expect(wagesOf(state, firstDay, CONFIG)).toEqual({
+      ...{ today: wage, before: 0, due: wage, pays: wage, left: 0 },
+    })
+  })
+
+  it("is paid along with the mortgage, once", () => {
+    const state = onDay(firstDay, 5 * perDay)
+    const paid = payEvening(state, firstDay, CONFIG)
+    expect(moneyOf(paid)).toBe(4 * perDay - wage)
+    expect(payEvening(paid, firstDay, CONFIG)).toEqual(paid)
+  })
+
+  it("comes before the mortgage if there isn't enough for both", () => {
+    const paid = payEvening(onDay(firstDay, wage + 5), firstDay, CONFIG)
+    expect(moneyOf(paid)).toBe(0)
+    expect(wagesOf(paid, firstDay, CONFIG).due).toBe(0)
+    expect(mortgageOf(paid, firstDay, CONFIG).due).toBe(perDay - 5)
+  })
+
+  it("is added to the next day's as far as there is no money for it", () => {
+    const paid = payEvening(onDay(firstDay, wage - 10), firstDay, CONFIG)
+    expect(wagesOf(paid, firstDay + 1, CONFIG)).toMatchObject({
+      ...{ today: wage, before: 10, due: wage + 10 },
+    })
   })
 })

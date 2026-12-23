@@ -833,7 +833,7 @@ describe("the report at the end of the day", () => {
       const [ann, bob] = state.players
       const page = { page: "mortgage", reads } as const
       return {
-        ...{ ...state, spent: { mortgage, shop: 0 } },
+        ...{ ...state, spent: { mortgage, shop: 0, wages: 0 } },
         players: [{ ...ann, ...page }, bob],
       }
     }

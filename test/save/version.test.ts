@@ -357,6 +357,7 @@ const SHAPE = [
   "random: number",
   "spent.mortgage: number",
   "spent.shop: number",
+  "spent.wages: number",
   "step: number",
   "towels.towel-1.by: string",
   "towels.towel-1.kind: string",
@@ -679,7 +680,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 61,
+    version: 62,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },

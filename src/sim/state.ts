@@ -676,7 +676,7 @@ export type GameState = Readonly<{
   /** Oldest first. */
   payments: readonly Payment[]
   /** What of that has been spent since the game began, and on what: see money.ts. */
-  spent: Readonly<{ mortgage: number; shop: number }>
+  spent: Readonly<{ mortgage: number; shop: number; wages: number }>
 }>
 
 export type GameOptions = Readonly<{
@@ -763,7 +763,7 @@ export const createGame = (
     // Any other seed will do, so that it doesn't draw what the game does.
     phone: { random: seedRandom(~seed), day: -1, calls: [] },
     payments: [],
-    spent: { mortgage: 0, shop: 0 },
+    spent: { mortgage: 0, shop: 0, wages: 0 },
   }
   // Drawn by themselves too, for the rest of the game to be the same without them
   const strewn = Object.entries(world.rooms).reduce(

@@ -97,8 +97,9 @@ export type Undone = RoomName & Readonly<{ price: number }>
 type ReportId =
   "title" | "taken" | "takenInAll" | "checkedOut" | "nobody" | "undone"
 
-/** What is said of the mortgage besides numbers. */
-type MortgageId = "title" | "due" | "have" | "today" | "before" | "paid"
+/** What is said of what a day costs besides numbers. */
+type MortgageId =
+  "title" | "due" | "have" | "today" | "wages" | "before" | "paid"
 
 /** What is said in the shop besides its things. */
 type ShopId = "title" | "have" | "yours"
@@ -579,10 +580,11 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       nobody: "Nobody today.",
     },
     mortgage: {
-      title: "Mortgage",
+      title: "Expenses",
       due: "To pay",
       have: "You have",
-      today: "For today",
+      today: "Mortgage",
+      wages: "Staff: Sally",
       before: "From the days before",
       paid: "It's all paid.",
     },
@@ -1197,10 +1199,11 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       nobody: "Hoy, nadie.",
     },
     mortgage: {
-      title: "Hipoteca",
+      title: "Gastos",
       due: "A pagar",
       have: "Tienes",
-      today: "De hoy",
+      today: "Hipoteca",
+      wages: "Personal: Sally",
       before: "De los días anteriores",
       paid: "Está todo pagado.",
     },
@@ -1601,6 +1604,8 @@ export const createWords = (locale: Locale) => {
     report: (id: ReportId) => i18n.t(`report.${id}`),
     mortgage: (id: MortgageId) => i18n.t(`mortgage.${id}`),
     /** What is left of it once all the money there is has gone into it. */
+    /** Money that is to be spent. */
+    cost: (amount: number) => (amount > 0 ? `-${money(amount)}` : money(0)),
     mortgageLeft: (amount: number) =>
       i18n.t("mortgageLeft", { amount: money(amount) }),
     shop: (id: ShopId) => i18n.t(`shop.${id}`),
