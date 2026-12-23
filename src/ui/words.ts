@@ -342,12 +342,12 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       willWaitLonger: [
         "The master bedroom?",
         "That sounds lovely.",
-        "I don't mind waiting here until it's ready.",
+        "I'll wait here for the key.",
       ],
       choosesMaster: [
         "How kind of you to ask!",
         "Then I'd love the master bedroom.",
-        "I can wait until it's ready.",
+        "I'll wait here for the key.",
       ],
       turnedAway: [
         "I understand.",
@@ -527,9 +527,9 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       ],
     },
     choice: {
-      offerRoom5: "Room 5, if you can wait. 50.",
-      offerRoom: "Room {{room}}, if you can wait. {{price}}.",
-      offerMaster: "The master bedroom, if you can wait. 90.",
+      offerRoom5: "I have room 5 for you. 50.",
+      offerRoom: "I have room {{room}} for you. {{price}}.",
+      offerMaster: "I have the master bedroom for you. 90.",
       letThemChoose: "You can choose.",
       noRoomTonight: "I'm sorry, we have no room.",
       getItReady: "I'll get it ready.",
@@ -917,14 +917,13 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       willWaitLonger: [
         "¿La habitación principal?",
         "Suena de maravilla.",
-        "No me importa esperar aquí",
-        "hasta que esté lista.",
+        "Esperaré la llave aquí.",
       ],
       choosesMaster: [
         "¡Qué amable de su parte preguntarme!",
         "Entonces me encantaría",
         "la habitación principal.",
-        "Puedo esperar hasta que esté lista.",
+        "Esperaré la llave aquí.",
       ],
       turnedAway: [
         "Entiendo.",
@@ -1106,9 +1105,9 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       ],
     },
     choice: {
-      offerRoom5: "La habitación 5, si puede esperar. 50.",
-      offerRoom: "La habitación {{room}}, si puede esperar. {{price}}.",
-      offerMaster: "La habitación principal, si puede esperar. 90.",
+      offerRoom5: "Tengo la habitación 5 para usted. 50.",
+      offerRoom: "Tengo la habitación {{room}} para usted. {{price}}.",
+      offerMaster: "Tengo la habitación principal para usted. 90.",
       letThemChoose: "Puede elegir usted.",
       noRoomTonight: "Lo siento, no nos queda ninguna habitación.",
       getItReady: "Voy a prepararla.",

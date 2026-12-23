@@ -150,13 +150,13 @@ test("shows no words for what E does, only a light, and tells screen readers", a
   // Nor is there any on the answers of a conversation, and nothing ends it.
   await page.keyboard.press("e")
   await expect(marked(page)).toHaveAccessibleName(
-    "Room 5, if you can wait. 50.",
+    "I have room 5 for you. 50.",
     {
       timeout: ASKED_MS,
     },
   )
   await expect(saysOnlyE).toHaveCount(0)
-  await answersWithE(page, "Room 5, if you can wait. 50.")
+  await answersWithE(page, "I have room 5 for you. 50.")
   await expect(page.getByRole("button")).toHaveCount(0)
   await expect(saysOnlyE).toHaveCount(0)
 })
@@ -250,14 +250,12 @@ test("greets the guest and gives them a key, by keyboard", async ({ page }) => {
   await page.setViewportSize({ width: 960, height: 540 })
   await greetGuest(page)
   // The E that opened it has picked nothing.
-  await expect(marked(page)).toContainText("Room 5, if you can wait. 50.")
+  await expect(marked(page)).toContainText("I have room 5 for you. 50.")
 
   await page.keyboard.press("ArrowDown")
   await expect(marked(page)).toHaveAccessibleName("I'm sorry, we have no room.")
   await page.keyboard.press("ArrowUp")
-  await expect(marked(page)).toHaveAccessibleName(
-    "Room 5, if you can wait. 50.",
-  )
+  await expect(marked(page)).toHaveAccessibleName("I have room 5 for you. 50.")
 
   const other = page.locator("button[aria-current=false]").first()
   // With the colours of the system, as in Windows High Contrast
@@ -267,7 +265,7 @@ test("greets the guest and gives them a key, by keyboard", async ({ page }) => {
   )
   await page.emulateMedia({ forcedColors: "none" })
 
-  await answersWithE(page, "Room 5, if you can wait. 50.")
+  await answersWithE(page, "I have room 5 for you. 50.")
   await standStillAt(page, [".aloud", sentencesOf("willWait")], () =>
     holdClock([page], false),
   )
@@ -301,7 +299,7 @@ test("picks the marked choice with Tab, Down and Enter", async ({ page }) => {
   await greetGuest(page)
   await page.keyboard.press("Tab")
   await expect(marked(page)).toBeFocused()
-  await expect(marked(page)).toContainText("Room 5, if you can wait. 50.")
+  await expect(marked(page)).toContainText("I have room 5 for you. 50.")
   await page.keyboard.press("ArrowDown")
   await expect(marked(page)).toContainText("I'm sorry")
   await expect(marked(page)).toBeFocused()
@@ -328,7 +326,7 @@ test("turns the guest away with the mouse, leaving nothing in focus", async ({
   await expect(no).toBeVisible()
   expect(await no.boundingBox()).toEqual({ x, y, width, height })
   await page.waitForTimeout(300)
-  await expect(marked(page)).toContainText("Room 5, if you can wait. 50.")
+  await expect(marked(page)).toContainText("I have room 5 for you. 50.")
   await page.mouse.move(middle.x + 4, middle.y + 1)
   await expect(marked(page)).toContainText("I'm sorry")
   await no.click()
