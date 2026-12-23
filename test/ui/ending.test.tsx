@@ -56,6 +56,17 @@ describe("the ending of the first day, over the inn", () => {
     }
   })
 
+  it("shuts the menu, which a friend's game goes on under", async () => {
+    const { container, show } = await mount(stateIn("getsKids"))
+    await act(async () => menuButton()!.click())
+    expect(screen.queryByRole("dialog")).not.toBeNull()
+    await show(stateIn("children"))
+    expect(screen.queryByRole("dialog")).toBeNull()
+    expect(container.textContent).toBe("")
+    await show({ ...stateIn("black"), step: endingOverAt() })
+    expect(screen.queryByRole("dialog")).toBeNull()
+  })
+
   it.each(LOCALES)(
     "has the title come a word at a time: %s",
     async (locale) => {
