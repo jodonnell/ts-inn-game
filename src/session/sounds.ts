@@ -3,6 +3,7 @@ import { isNight } from "@/src/sim/bedtime"
 import { ceremonyOf, paidOn } from "@/src/sim/ceremony"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { playStepAt } from "@/src/sim/clock"
+import { isCutToBlack } from "@/src/sim/ending"
 import { roomsInView } from "@/src/sim/doors"
 import { jobsIn, workOn, type Job } from "@/src/sim/jobs"
 import { isDripping } from "@/src/sim/leaks"
@@ -86,7 +87,8 @@ type EarsOptions = Readonly<{
   crickets: (loudness: number) => void
   /**
    * Ends every sound but the rain, also those still waiting to start. It is
-   * called as play begins, for nothing of a skipped scene to be heard in it.
+   * called as play begins, for nothing of a skipped scene to be heard in it, and as
+   * the first day is cut to black.
    */
   hush: () => void
   config?: Config
@@ -223,13 +225,19 @@ export const createEars = ({
   return (state: GameState) => {
     const last = before
     before = state
-    const weather = weatherIn(state)
+    const isBlack = isCutToBlack(state, config)
+    const weather = isBlack ? 0 : weatherIn(state)
     const outdoors = outdoorsAt(playStepAt(state), config)
     rain(weather * stormStrengthAt(playStepAt(state), config))
     air(weather * outdoors.air)
     crickets(weather * outdoors.crickets)
-    ring(ringIn(state))
+    ring(isBlack ? 0 : ringIn(state))
     mop(last && isMopped(last, state) ? 1 : 0)
+    // Not a sound at the cut to black, nor under the title
+    if (isBlack) {
+      if (last && !isCutToBlack(last, config)) hush()
+      return
+    }
     // They sleep through it, and it goes by too fast to be heard.
     if (!last || isNight(state)) return
     const isScene = state.playFrom === null

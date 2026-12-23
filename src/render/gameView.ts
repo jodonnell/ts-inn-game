@@ -1,5 +1,6 @@
 import { NeutralToneMapping, PCFShadowMap, WebGLRenderer } from "three"
 import { CONFIG } from "@/src/sim/config"
+import { isCutToBlack } from "@/src/sim/ending"
 import { roomAt, type World } from "@/src/sim/world"
 import { aimCamera, createCamera, type View, type WindowSize } from "./camera"
 import { createFinish, EXPOSURE } from "./finish"
@@ -200,7 +201,9 @@ export const createGameView = ({
     const now = own && roomAt(world, own)
     if (now !== room) anew = true
     room = now
-    const { seen } = openingAt(frame.current, frame.alpha)
+    const seen = isCutToBlack(frame.current)
+      ? 0
+      : openingAt(frame.current, frame.alpha).seen
     // Over the finished picture, so that nothing in it can shine through.
     canvas.style.filter = seen < 1 ? `brightness(${seen})` : ""
     const place = inn.show(frame, playerId, motion.matches)

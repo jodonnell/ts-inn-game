@@ -5,7 +5,7 @@ import { ceremonyOf } from "@/src/sim/ceremony"
 import { CONFIG, type Config } from "@/src/sim/config"
 import { quietInn as innWorld } from "../quietInn"
 import { stepsIn } from "@/src/sim/clock"
-import { endingStartOf } from "@/src/sim/ending"
+import { endingOverAt, endingStartOf } from "@/src/sim/ending"
 import { createGame, type GameState, type Guest } from "@/src/sim/state"
 import {
   at as inRoomAt,
@@ -315,6 +315,42 @@ describe("a door", () => {
     const nearBy = states.map((state) => ({ ...state, players: near.players }))
     expect(heardBy("dan", nearBy)).toEqual([[], ["unlatch"]])
     expect(heardBy("ann", states).flat()).toEqual([])
+  })
+})
+
+describe("the cut to black at the end of the first day", () => {
+  const black = endingStartOf("black")
+  const by = (step: number, change: Partial<GameState> = {}) =>
+    gameWith({ ann: { place: innWorld.desk } }, { step, ...change })
+
+  it("ends every sound, and nothing is heard until it is over", () => {
+    const hush = vi.fn()
+    const opened = { doors: { ...newGame.doors, "lobby/manager-room": true } }
+    const states = [by(black - 1), by(black), by(black + 1, opened)]
+    const heard = heardBy("ann", states, { hush })
+    expect(heard.flat()).toEqual([])
+    expect(hush).toHaveBeenCalledTimes(1)
+  })
+
+  it("has no rain and no phone in it", () => {
+    const loud: Record<string, number> = {}
+    const listen = createEars({
+      ...{ world: innWorld, playerId: "ann", play() {}, hush() {} },
+      rain: (now) => (loud.rain = now),
+      ring: (now) => (loud.ring = now),
+      ...{ mop() {}, air() {}, crickets() {} },
+    })
+    const phone = {
+      ...newGame.phone,
+      rings: { since: 0, tries: 0 },
+    } as unknown as GameState["phone"]
+    listen(by(black - 1, { phone }))
+    expect(loud.rain).toBeGreaterThan(0)
+    expect(loud.ring).toBeGreaterThan(0)
+    listen(by(black, { phone }))
+    expect(loud).toEqual({ rain: 0, ring: 0 })
+    listen(by(endingOverAt(), { phone }))
+    expect(loud.rain).toBeGreaterThan(0)
   })
 })
 

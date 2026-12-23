@@ -28,6 +28,13 @@ import {
   type Told,
 } from "@/src/sim/talking"
 import type { LineId, SaidId } from "@/src/sim/dialogue"
+import {
+  endingAt,
+  isCutToBlack,
+  isFrom,
+  isLookingOn,
+  TITLE,
+} from "@/src/sim/ending"
 import { saidByVisitor, VISITOR, visitorAt } from "@/src/sim/visitor"
 import {
   middleOf,
@@ -487,6 +494,19 @@ const isLateNow = (state: GameState, config: Config) => {
   )
 }
 
+/** What is shown over the inn in the ending of the first day: nothing but its title. */
+export type EndingHud = Readonly<{
+  /** How many words of it have come, or null before the cut to black. */
+  title: number | null
+}>
+
+const endingFor = (state: GameState, config: Config): EndingHud | null => {
+  if (!isLookingOn(state, config)) return null
+  if (!isCutToBlack(state, config)) return { title: null }
+  const now = endingAt(state, 0, config)
+  return { title: TITLE.filter(({ part }) => isFrom(now, part)).length }
+}
+
 /** Something that E would act on, which is marked where it is. */
 export type Mark =
   | Readonly<{ kind: "guest" | "maid"; id: string }>
@@ -673,6 +693,8 @@ export type Hud = Readonly<{
   inBed: InBedHud | null
   /** They are told that it is late enough to go to bed. */
   isLate: boolean
+  /** The ending of the first day, from when players only look on until it is over. */
+  ending: EndingHud | null
 }>
 
 const hintFor = (
@@ -840,6 +862,7 @@ export const hudOf = (
     ),
     inBed: inBedFor(current, player),
     isLate: !isInBed && isLateNow(current, config),
+    ending: endingFor(current, config),
   }
 }
 
