@@ -856,7 +856,6 @@ describe("a guest who comes to a door", () => {
       ...game,
       doors: { ...game.doors, ...doors },
       guests: [{ ...gus, place: inn.desk }],
-      report: null,
     }
   }
   /** What happens to the doors, and where the guest ends, in so many steps. */

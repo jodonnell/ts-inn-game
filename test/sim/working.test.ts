@@ -34,7 +34,7 @@ const beforeWork = (seed: number, change: Partial<Guest> = {}): GameState => {
       ...change,
     }))
   const leaks = { "room-3": "fixed" } as const
-  return { ...game, guests, leaks, mud: [], report: null }
+  return { ...game, guests, leaks, mud: [] }
 }
 const SEEDS = Array.from({ length: 12 }, (_, seed) => seed)
 

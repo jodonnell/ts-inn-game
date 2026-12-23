@@ -30,7 +30,6 @@ const world = buildWorld({
 })
 const game: GameState = {
   ...createGame(world, { seed: 1, players: ["ann", "bob"] }),
-  report: null,
 }
 const FAR = world.guestRooms[WALK_IN].interiorEntrance
 

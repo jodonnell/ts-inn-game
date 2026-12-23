@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import type { Answer } from "@/src/net/messages"
 import { createPrediction } from "@/src/session/prediction"
+import { stepsIn } from "@/src/sim/clock"
 import { CONFIG } from "@/src/sim/config"
 import { NO_INPUT, type PlayerInput } from "@/src/sim/input"
 import { innWorld } from "@/src/sim/rooms"
@@ -509,4 +510,24 @@ it("stays where it is in the opening scene, whatever it thinks comes next", () =
   expect(me.now().x).toBeGreaterThan(start.x)
   for (let i = 0; i < 30; i += 1) me.do(NO_INPUT)
   expect(me.now().x).toBe(start.x + 3 * playerSpeed)
+})
+
+it("leaves the night to the window that runs the game", () => {
+  const { from, nightSteps } = CONFIG.bedtime
+  const bed = innWorld.rooms["manager-room"].markers["by-bed"]
+  const step = stepsIn(from - CONFIG.startMinute, CONFIG)
+  const { players } = stateWith(bed)
+  const asleep = {
+    ...stateWith(bed, { step }),
+    players: players.map((each) => ({ ...each, inBed: 0 })),
+  }
+  const guests = new Proxy(asleep.guests, {
+    get() {
+      throw new Error("It ran the rules")
+    },
+  })
+  const me = createPrediction(innWorld, answerOf({ ...asleep, guests }), "me")
+  me.step({ input: right, number: 1 })
+  expect(me.shown().current).toEqual(bed)
+  expect(tick(innWorld, asleep, {}).step).toBe(step + nightSteps)
 })

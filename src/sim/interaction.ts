@@ -1,3 +1,4 @@
+import { bedtimeTapOf, freeBedIn, type BedtimeTap } from "./bedtime"
 import type { Config } from "./config"
 import { hasCup, machineIn, serveTapOf, type CupTap } from "./cups"
 import { doorTapOf, type DoorTap } from "./doors"
@@ -31,6 +32,7 @@ export type TapTarget =
   | PhoneTap
   | HushTap
   | GreetTap
+  | BedtimeTap
 
 /**
  * What interact would do for one player. A tap and a hold are answered apart,
@@ -65,9 +67,9 @@ const hooksFor = (world: World, state: GameState, { id, place }: Player) =>
  * mistake.
  *
  * Then come the rack, guests, and one who sings, who has soon walked on, and so
- * hides no door for long. Then doors with the shelves of the closet
- * and the coffee machine. What is in
- * hand is put down when there is nothing else to tap.
+ * hides no door for long. Then doors with the shelves of the closet and the coffee
+ * machine, and in the evening the bed that players sleep in. What is in hand is put
+ * down when there is nothing else to tap.
  */
 const tapTarget = (
   world: World,
@@ -119,20 +121,20 @@ const tapTarget = (
     held === undefined || isAnyCup
       ? machineIn(world, state, room, player.id, config)
       : []
-  const there = nearestInReach(
-    place,
-    [...doors, ...shelves, ...machine],
-    config,
-  )
+  const bed = freeBedIn(world, state, room)
+  const goToBed = bedtimeTapOf(world, state, place, config)
+  const beds = bed && goToBed ? [{ ...bed, tap: goToBed }] : []
+  const near = [...doors, ...shelves, ...machine, ...beds]
+  const there = nearestInReach(place, near, config)
   if (there) return there.tap
   return held === undefined ? null : putDownTapOf(world, state, held)
 }
 
-/** Whether a player has a hand free of talking, of reading and of the scene. */
+/** Whether a player is up, and has a hand free of talking, of reading and of the scene. */
 export const canAct = (
   { playFrom }: Pick<GameState, "playFrom">,
-  { talk, reads }: Player,
-) => !talk && reads === undefined && playFrom !== null
+  { talk, reads, inBed }: Player,
+) => !talk && reads === undefined && inBed === undefined && playFrom !== null
 
 /**
  * The one answer to what interact does for a player, from where they stand.

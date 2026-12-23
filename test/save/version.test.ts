@@ -9,7 +9,6 @@ import { interactionsOf } from "@/src/sim/interaction"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
-import { quietInn } from "../quietInn"
 import { at, DAY, fridayNight, until } from "../sim/saturday"
 import { cupsIn, MACHINE, wanting } from "../sim/coffeeTime"
 import {
@@ -65,7 +64,7 @@ const plansIn = (states: readonly GameState[]) => [
 const numbers = () => {
   const { unitsPerTile, stepsPerSecond, tapSteps, inspectSteps } = CONFIG
   const { playerHalfSize, mudEvery, mudWorkSteps, mudPatch } = CONFIG
-  const { longWaitSteps, reportSteps, closeSteps, answerSteps } = CONFIG
+  const { longWaitSteps, closeSteps, answerSteps } = CONFIG
   const { replySteps, personalities, running, backToSleepMinutes } = CONFIG
   const { riseSteps, leak, phone, towel, toilet, mudPatches, hallMud, minds } =
     CONFIG
@@ -79,7 +78,7 @@ const numbers = () => {
     ...{ unitsPerTile, stepsPerSecond, tapSteps, inspectSteps, longWaitSteps },
     ...{ playerHalfSize, mudEvery, mudWorkSteps, mudPatch, mudPatches },
     hallMudAlong: hallMud.along,
-    ...{ reportSteps, closeSteps, answerSteps, replySteps },
+    ...{ closeSteps, answerSteps, replySteps },
     ...{ backToSleepMinutes, riseSteps },
     ...{ full: tiredness.full, craves: [coffee.full, coffee.rises] },
     wantsOut: [restless.full, restless.rises],
@@ -278,6 +277,7 @@ const SHAPE = [
   "payments[].amount: number",
   "payments[].guest: string",
   "payments[].paidAt: number",
+  "payments[].reasons[]: string",
   "payments[].room: string",
   "payments[].stars: number",
   "phone.calls[].at: number",
@@ -293,6 +293,7 @@ const SHAPE = [
   "playFrom: number",
   "players[].away: boolean",
   "players[].id: string",
+  "players[].inBed: number",
   "players[].lastKindWord: string",
   "players[].place.room: string",
   "players[].place.x: number",
@@ -306,13 +307,6 @@ const SHAPE = [
   "players[].talk.since: number",
   "players[].workIn: number",
   "random: number",
-  "report.binsLeft[]: string",
-  "report.stay.reasons[]: string",
-  "report.stay.stars: number",
-  "report.toPay: number",
-  "report.undone[]: string",
-  "report: null",
-  "report: number",
   "step: number",
   "towels.towel-1.by: string",
   "towels.towel-1.kind: string",
@@ -480,22 +474,12 @@ it("has a new version whenever older saves may not fit any more", () => {
       }),
     },
   ).at(-1)!
-  // Two have made up a room as the report comes, but not emptied its bin.
-  const together = playTogether().history
-  const last = together.find(({ report }) => report === CONFIG.reportSteps - 1)!
-  const unemptied = tick(
-    quietInn,
-    {
-      ...last,
-      fixtures: Object.fromEntries(
-        Object.keys(last.fixtures).map((id) => [id, { done: true, work: 0 }]),
-      ),
-      litter: Object.fromEntries(
-        Object.keys(last.litter).map((id) => [id, { kind: "putAway" }]),
-      ),
-    },
-    {},
-  )
+  // One of them has gone to bed.
+  const [first] = playTogether().history
+  const inBed = {
+    ...first,
+    players: first.players.map((each) => ({ ...each, inBed: 0, reads: 0 })),
+  }
   // Few walk-ins leave mud in the hallway.
   const muddy = Array.from({ length: 100 }, (_, seed) =>
     createGame(innWorld, { seed, players: ["ann"] }),
@@ -567,7 +551,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       shouts.at(-1)!,
       told,
     ],
-    ...[askedToSkip(), ...together, unemptied],
+    ...[askedToSkip(), ...playTogether().history, inBed],
     ...[...morning, ...outing].filter((_, i) => i % 10 === 0),
     ...[morning.at(-1)!, outing.at(-1)!],
   ]
@@ -592,7 +576,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 51,
+    version: 53,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -751,7 +735,6 @@ it("has a new version whenever older saves may not fit any more", () => {
       puffSteps: 50,
       replySteps: 30,
       riseSteps: 28,
-      reportSteps: 30,
       runningSteps: 100,
       stepsPerSecond: 20,
       tapSteps: 5,

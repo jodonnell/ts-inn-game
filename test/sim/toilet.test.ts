@@ -59,7 +59,7 @@ const canOf = (state: GameState, id = "ann") =>
 const inn = (places: Readonly<Record<string, Place>>): GameState => {
   const game = createGame(world, { seed: 1, players: ["ann"] })
   const state: GameState = {
-    ...{ ...game, mud: [], report: null, leaks: { [ROOM]: "fixed" } },
+    ...{ ...game, mud: [], leaks: { [ROOM]: "fixed" } },
     phone: { ...game.phone, day: 0 },
     guests: game.guests
       .filter(({ wasHere }) => wasHere)

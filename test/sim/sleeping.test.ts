@@ -131,28 +131,6 @@ describe("guests who are asleep as a game starts", () => {
     for (const sleeper of sleepers)
       expect(stayOf(sleeper)).toEqual({ stars: ready, reasons: [] })
   })
-
-  it("don't keep the report from coming, which isn't of their stay", () => {
-    const quiet = { ...game, mud: [], guests: sleepers }
-    let state: GameState = quiet
-    for (let i = 0; i < CONFIG.reportSteps; i += 1)
-      state = tick(world, state, {})
-    expect(state.report).toMatchObject({ stay: null })
-  })
-
-  it("don't stand in for the guest at the desk in the report", () => {
-    const [walkIn] = game.guests.filter((guest) => !isAsleep(guest))
-    const { guestDestination: place } = world.guestRooms["room-5"]
-    const settled = { ...walkIn, plan: "stay", room: "room-5", place } as const
-    let state: GameState = {
-      ...game,
-      mud: [],
-      guests: [...sleepers, { ...settled, waited: 0 }],
-    }
-    for (let i = 0; i < CONFIG.reportSteps; i += 1)
-      state = tick(world, state, {})
-    expect(state.report).toMatchObject({ stay: { stars: CONFIG.stars.ready } })
-  })
 })
 
 describe("a guest who has settled in", () => {
@@ -162,8 +140,7 @@ describe("a guest who has settled in", () => {
   const { guestDestination, hallwayEntrance } = world.guestRooms[room]
   const door = world.rooms.hallway.doors.find(({ to }) => to.room === room)!
   /**
-   * In their room, which was ready, with Ann in the hallway and Bob far off, and
-   * no report to come that would keep them from walking.
+   * In their room, which was ready, with Ann in the hallway and Bob far off.
    */
   const settled: GameState = {
     ...game,
@@ -171,7 +148,6 @@ describe("a guest who has settled in", () => {
     litter: Object.fromEntries(
       Object.keys(game.litter).map((id) => [id, { kind: "putAway" }]),
     ),
-    report: null,
     players: [
       { id: "ann", place: hallwayEntrance },
       { id: "bob", place: world.desk },
@@ -248,12 +224,11 @@ describe("a guest who has settled in", () => {
   })
 
   it("sleeps on, and still has their key, room and stay", () => {
-    let state: GameState = { ...inBed, mud: [], report: 0 }
+    let state: GameState = { ...inBed, mud: [] }
     for (let i = 0; i < 100; i += 1) state = tick(world, state, {})
     expect(guestIn(state)).toEqual(guestIn(inBed))
     expect(state.keys[room]).toEqual({ kind: "guest", id: walkIn.id })
     expect(stayOf(guestIn(state))).toEqual(stayOf(guestIn(settled)))
-    expect(state.report).toMatchObject({ stay: { stars: CONFIG.stars.ready } })
   })
 
   it("stays up while somebody talks to them", () => {

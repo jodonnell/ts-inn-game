@@ -31,7 +31,7 @@ const inn = (ago: number, ids: readonly string[] = ["ann"]): GameState => {
   const game = createGame(world, { seed: 1, players: ids })
   return at(
     {
-      ...{ ...game, mud: [], report: null, guests: [] },
+      ...{ ...game, mud: [], guests: [] },
       phone: { ...game.phone, day: 0 },
       players: ids.map((id) => ({ id, place: BY_STOVE })),
       fire: { fed: NOW - ago, work: 0 },

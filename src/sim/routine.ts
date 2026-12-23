@@ -38,14 +38,7 @@ export type Next =
 
 export type Around = Pick<
   GameState,
-  | "step"
-  | "playFrom"
-  | "players"
-  | "guests"
-  | "leaks"
-  | "phone"
-  | "random"
-  | "report"
+  "step" | "playFrom" | "players" | "guests" | "leaks" | "phone" | "random"
 >
 
 /** Whether somebody is to be down at work now, but for breaks. */
@@ -166,8 +159,7 @@ export const nextFor = (
   const urge = restlessnessAt(guest, now, config)
   const wantsOut = !guest.hungover && urge >= goFrom && (isDone || urge >= full)
   const isThirsty =
-    (isDone || doing === "working") &&
-    wantsCoffee(world, around, guest, now, config)
+    (isDone || doing === "working") && wantsCoffee(world, guest, now, config)
   if (!isThirsty && !wantsOut && !(shift && isDone)) return { does: "staysIn" }
 
   const free = seatsFor(world, guest, around.guests, config)

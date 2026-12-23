@@ -1062,8 +1062,6 @@ describe("turning a guest away", () => {
       step: said,
       players: [{ id: "ann", place: below }, start.players[1]],
       guests: [],
-      // That comes soon now.
-      report: 1,
     })
   })
 

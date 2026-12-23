@@ -33,7 +33,6 @@ const { shoutTiles, upTiles, workSteps, callMinutes } = CONFIG.leak
 const game: GameState = {
   ...createGame(innWorld, { seed: 1, players: ["ann", "bob"] }),
   // Which would come as soon as nothing is left to do
-  report: null,
 }
 const FAR = game.players[1].place
 const guestIn = ({ guests }: GameState, room = ROOM) =>
@@ -323,7 +322,7 @@ describe("the leak", () => {
     })
     const start = createGame(world, { seed: 1, players: ["ann", "bob"] })
     expect(start.leaks).toEqual({})
-    let state = withPlayers({ ...start, report: null }, away(shoutTiles))
+    let state = withPlayers({ ...start }, away(shoutTiles))
     for (let i = 0; i < 5 * SECOND; i += 1) state = tick(world, state, {})
     expect(isAsleep(guestIn(state))).toBe(true)
   })
@@ -572,22 +571,6 @@ describe("what the leak costs its guest", () => {
   })
 })
 
-describe("the report", () => {
-  /** All is done, but for the leak. */
-  const doneIn = (state: GameState): GameState => ({
-    ...{ ...state, mud: [], report: 0 },
-    guests: state.guests.filter(({ wasHere }) => wasHere),
-    players: state.players.map(({ id, place }) => ({ id, place })),
-  })
-
-  it("waits until a leak that has started is fixed", () => {
-    const steps = 2 * CONFIG.reportSteps
-    expect(run(doneIn(atDoor), steps).report).toBe(0)
-    expect(run(doneIn(game), steps).report).toBeTypeOf("object")
-    expect(run(doneIn(fixed), steps).report).toBeTypeOf("object")
-  })
-})
-
 describe.each(Object.keys(CONFIG.traits) as TraitId[])(
   "the first morning, whose guest in the room that leaks is secretly: %s",
   (trait) => {
@@ -598,7 +581,6 @@ describe.each(Object.keys(CONFIG.traits) as TraitId[])(
     )
     const start: GameState = {
       ...createGame(innWorld, { seed: seeds[0], players: ["ann", "bob"] }),
-      report: null,
     }
 
     it.each([0, 1, 2, 4])(
@@ -628,14 +610,6 @@ describe.each(Object.keys(CONFIG.traits) as TraitId[])(
       const { level } = guestIn(start).tired
       const isTired = level > CONFIG.tiredness.nearlyRestedAt
       expect(guestIn(calm).doing).toBe(isTired ? "sleeping" : "reading")
-    })
-
-    it("has the report come once all is done, with everybody settled in", () => {
-      const done: GameState = {
-        ...{ ...start, mud: [], report: 0 },
-        guests: start.guests.filter(({ wasHere }) => wasHere),
-      }
-      expect(run(done, 2 * CONFIG.reportSteps).report).toBeTypeOf("object")
     })
   },
 )

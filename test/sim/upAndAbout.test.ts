@@ -27,7 +27,6 @@ const ROOM = "room-3"
 
 const newGame = (world: World, seed = 1): GameState => ({
   ...createGame(world, { seed, players: ["ann", "bob"] }),
-  report: null,
 })
 const minutesOf = (state: GameState) => minutesAt(playStepAt(state), CONFIG)
 const at = (state: GameState, minutes: number): GameState => ({

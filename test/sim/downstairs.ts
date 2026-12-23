@@ -72,7 +72,7 @@ export const morning = ({
   )
   return at(
     {
-      ...{ ...game, guests, keys, leaks, mud: [], report: null },
+      ...{ ...game, guests, keys, leaks, mud: [] },
       // No call comes unless a test wants one.
       phone: { ...game.phone, day: 0, calls: [] },
       players: game.players.map((player) => ({

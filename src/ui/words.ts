@@ -33,6 +33,7 @@ export type TapHint =
         | "answerPhone"
         | "greet"
         | "hush"
+        | "goToBed"
         | TowelTap["kind"]
         | CupTap["kind"]
     }>
@@ -85,7 +86,8 @@ export type RoomName = Readonly<{
 export type Undone = RoomName & Readonly<{ price: number }>
 
 /** What the report says besides numbers and reasons: its headings come first. */
-type ReportId = "title" | "toPay" | "stay" | "undone" | "ready" | "leftWithout"
+type ReportId =
+  "title" | "taken" | "takenInAll" | "checkedOut" | "nobody" | "undone"
 
 /** What the staff text in the opening scene: one was too sick to clean. */
 export type TextId = "sick"
@@ -235,6 +237,8 @@ type Language = Readonly<{
   /** For screen readers: on screen they are drawn. */
   stars: string
   checkedOut: string
+  /** The same in the report on the day, with the stars drawn beside it. */
+  paid: string
   notMadeUp: string
   masterNotMadeUp: string
   binLeft: string
@@ -264,6 +268,12 @@ type Language = Readonly<{
   unfinished: string
   talking: string
   away: string
+  asleep: string
+  /** That it is late enough to go to bed. */
+  bedtime: string
+  bedWaiting: string
+  bedWaitingFor: string
+  getUp: string
   needsWebGL: string
   waitingFor: string
   taken: string
@@ -497,7 +507,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       rightAway: "I'll get to it right away.",
       shortly: "I'll be with you shortly.",
       rightWithYou: "I'll be right with you.",
-      playOn: "Play on",
+      goodNight: "Good night",
       goodMorning: "Good morning!",
       goodAfternoon: "Good afternoon!",
       goodEvening: "Good evening!",
@@ -509,12 +519,12 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       keepItDown: "Shh! People are sleeping.",
     },
     report: {
-      title: "How it went",
-      toPay: "To pay at check-out",
-      stay: "The guest's stay",
       undone: "Left undone",
-      ready: "Their room was ready.",
-      leftWithout: "The guest left without a room.",
+      title: "End of the day",
+      taken: "Taken in today",
+      takenInAll: "In all so far",
+      checkedOut: "Checked out",
+      nobody: "Nobody today.",
     },
     reason: {
       couldChoose: "They could choose their room.",
@@ -538,6 +548,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     },
     stars: "{{stars}} out of 5 stars",
     checkedOut: "Room {{room}} checked out: {{amount}}, {{stars}} of 5 stars",
+    paid: "Room {{room}}: {{amount}}",
     notMadeUp: "Room {{room}} isn't made up. It pays {{price}}.",
     masterNotMadeUp: "The master bedroom isn't made up. It pays {{price}}.",
     binLeft: "Room {{room}}'s bin wasn't emptied.",
@@ -550,6 +561,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       openDoor: "Open the door",
       closeDoor: "Close the door",
       answerPhone: "Answer the phone",
+      goToBed: "Go to bed",
       greet: "Say something kind",
       hush: "Ask them to keep it down",
       binFull: "The bin is full",
@@ -635,6 +647,11 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     unfinished: "Unfinished",
     talking: "Talking",
     away: "Away",
+    asleep: "In bed",
+    bedtime: "It's getting late. You can go to bed in your room.",
+    bedWaiting: "Waiting for the other player to go to bed",
+    bedWaitingFor: "Waiting for {{name}} to go to bed",
+    getUp: "Get up",
     needsWebGL:
       "This game needs 3D graphics (WebGL), and your browser can't start them. Try updating it, turning on hardware acceleration in its settings, or using another browser.",
     waitingFor:
@@ -1021,7 +1038,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       rightAway: "Me pongo con ello ahora mismo.",
       shortly: "Estaré con usted en un momento.",
       rightWithYou: "Enseguida estoy con usted.",
-      playOn: "Seguir jugando",
+      goodNight: "Buenas noches",
       goodMorning: "¡Buenos días!",
       goodAfternoon: "¡Buenas tardes!",
       goodEvening: "¡Buenas noches!",
@@ -1033,12 +1050,12 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       keepItDown: "¡Chis! Hay gente durmiendo.",
     },
     report: {
-      title: "Cómo ha ido",
-      toPay: "A pagar al salir",
-      stay: "La estancia del huésped",
       undone: "Quedó pendiente",
-      ready: "Su habitación estaba lista.",
-      leftWithout: "El huésped se fue sin habitación.",
+      title: "Fin del día",
+      taken: "Ingresos de hoy",
+      takenInAll: "En total hasta ahora",
+      checkedOut: "Cuentas pagadas",
+      nobody: "Hoy, nadie.",
     },
     reason: {
       couldChoose: "Pudo elegir su habitación.",
@@ -1063,6 +1080,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     stars: "{{stars}} de 5 estrellas",
     checkedOut:
       "Habitación {{room}}, cuenta pagada: {{amount}}, {{stars}} de 5 estrellas",
+    paid: "Habitación {{room}}: {{amount}}",
     notMadeUp:
       "La habitación {{room}} está sin hacer. Por ella se pagan {{price}}.",
     masterNotMadeUp:
@@ -1077,6 +1095,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       openDoor: "Abrir la puerta",
       closeDoor: "Cerrar la puerta",
       answerPhone: "Contestar el teléfono",
+      goToBed: "Irse a la cama",
       greet: "Decir algo amable",
       hush: "Pedirle que baje la voz",
       binFull: "La papelera está llena",
@@ -1162,6 +1181,11 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     unfinished: "Sin terminar",
     talking: "Hablando",
     away: "Ausente",
+    asleep: "En la cama",
+    bedtime: "Se hace tarde. Puedes irte a la cama en tu habitación.",
+    bedWaiting: "Esperando a que el otro jugador se acueste",
+    bedWaitingFor: "Esperando a que {{name}} se acueste",
+    getUp: "Levantarse",
     needsWebGL:
       "Este juego necesita gráficos 3D (WebGL) y tu navegador no puede iniciarlos. Prueba a actualizarlo, a activar la aceleración por hardware en sus ajustes o a usar otro navegador.",
     waitingFor:
@@ -1376,6 +1400,7 @@ export const createWords = (locale: Locale) => {
     reason: (reason: Reason) => i18n.t(`reason.${reason}`),
     stars: (stars: number) => i18n.t("stars", { stars }),
     checkedOut: (about: CheckedOut) => i18n.t("checkedOut", about),
+    paid: (about: CheckedOut) => i18n.t("paid", about),
     notMadeUp: ({ isMaster, ...about }: Undone) =>
       i18n.t(isMaster ? "masterNotMadeUp" : "notMadeUp", about),
     binLeft: ({ isMaster, room }: RoomName) =>
@@ -1412,6 +1437,13 @@ export const createWords = (locale: Locale) => {
     talking: () => i18n.t("talking"),
     /** Over a player whose window is gone. */
     away: () => i18n.t("away"),
+    /** Over a player who is in bed. */
+    asleep: () => i18n.t("asleep"),
+    bedtime: () => i18n.t("bedtime"),
+    /** Said to who is in bed, while the other player is still up. */
+    bedWaiting: (name: string) =>
+      i18n.t(name ? "bedWaitingFor" : "bedWaiting", { name }),
+    getUp: () => i18n.t("getUp"),
     needsWebGL: () => i18n.t("needsWebGL"),
     /** The window of the player in the other seat isn't there. */
     waitingFor: (seat: Seat) => i18n.t("waitingFor", { seat, own: 3 - seat }),

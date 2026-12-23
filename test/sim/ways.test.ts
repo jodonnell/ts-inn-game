@@ -63,7 +63,6 @@ describe("the ways of guests through the lobby", () => {
 describe("a guest who goes out into the street", () => {
   const leaving = (place: Place): GameState => ({
     ...game,
-    report: null,
     keys: Object.fromEntries(
       Object.keys(game.keys).map((room) => [room, "rack" as const]),
     ),

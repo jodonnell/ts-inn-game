@@ -40,6 +40,10 @@ afterAll(() => inn.dispose())
 const WAKES = 8 * 60
 const guestIn = ({ guests }: GameState, room: string) =>
   guests.find((guest) => guest.room === room)!
+const withoutCraving = ({ craving: _, ...guest }: Guest): Guest => {
+  void _
+  return guest
+}
 const startIn = (room: string): GameState => {
   const game = createGame(world, { seed: 1, players: ["ann"] })
   const { guestDestination } = world.guestRooms[room]
@@ -48,8 +52,9 @@ const startIn = (room: string): GameState => {
     ...game,
     step: game.playFrom! + stepsIn(WAKES - CONFIG.startMinute, CONFIG),
     players: [{ id: "ann", place: guestDestination }],
-    // Whoever shares the bed sleeps on. Who came that day doesn't go out.
-    guests: game.guests.map((guest): Guest => ({
+    // Whoever shares the bed sleeps on. Who came that day doesn't go out, and
+    // nobody goes down for a coffee.
+    guests: game.guests.map(withoutCraving).map((guest): Guest => ({
       ...{ ...guest, cameOn: 0 },
       ...(guest.id === id ? asleepUntil(WAKES) : asleepSince(WAKES)),
     })),

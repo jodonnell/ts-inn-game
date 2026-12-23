@@ -44,7 +44,7 @@ export const partyNight = (
   const leaks = Object.fromEntries(
     Object.keys(game.leaks).map((room) => [room, "fixed" as const]),
   )
-  return at({ ...game, guests, leaks, mud: [], report: null }, now)
+  return at({ ...game, guests, leaks, mud: [] }, now)
 }
 
 export const singerOf = ({ guests }: GameState): Guest =>

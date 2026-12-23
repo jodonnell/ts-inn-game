@@ -39,7 +39,7 @@ const gameWith = (
   const hasKey = guest.plan !== "leave" && guest.room !== null
   return {
     ...at(game, minutes),
-    ...{ guests: [guest], mud: [], report: null },
+    ...{ guests: [guest], mud: [] },
     players: Object.entries(places).map(([id, place]) => ({ id, place })),
     leaks: { ...game.leaks, [ROOM]: "fixed" },
     keys: Object.fromEntries(
@@ -181,14 +181,6 @@ describe("E next to a guest with nothing to talk about", () => {
       state = step(beside(state), { ann: HOLD })
       expect(saidBy(state)).toBeUndefined()
     }
-  })
-
-  it("doesn't hold up the report", () => {
-    const start = gameWith({ ann: BED.beside }, IN_BED)
-    const tap = { ...NO_INPUT, interactPressed: true }
-    const next = step({ ...start, report: 3 }, { ann: tap })
-    expect(saidBy(next)).toBeDefined()
-    expect(next.report).toBe(4)
   })
 
   it("isn't said again while they still say something", () => {

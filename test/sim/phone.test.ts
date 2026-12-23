@@ -67,7 +67,7 @@ const aboutToCall = (
 ): GameState => {
   const game = createGame(world, { seed: 1, players: ["ann"] })
   const state: GameState = {
-    ...{ ...game, mud: [], report: null },
+    ...{ ...game, mud: [] },
     leaks: { "room-3": "fixed" },
     phone: {
       ...game.phone,
@@ -518,7 +518,7 @@ describe.each([
 ])("the first days with seed $seed, calls taken: $takes", ({ seed, takes }) => {
   const game = createGame(world, { seed, players: ["ann", "bob"] })
   const start: GameState = {
-    ...{ ...game, mud: [], report: null, leaks: { "room-3": "fixed" } },
+    ...{ ...game, mud: [], leaks: { "room-3": "fixed" } },
     // The walk-in has gone elsewhere.
     guests: game.guests.filter(({ wasHere }) => wasHere),
     players: [

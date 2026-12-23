@@ -196,6 +196,15 @@ export type Config = Readonly<{
    * before to them.
    */
   newDay: number
+  /** When players sleep: see bedtime.ts. */
+  bedtime: Readonly<{
+    /** From when they can go to bed, until `newDay`, in minutes after midnight, */
+    from: number
+    /** and when they get up. */
+    wakeAt: number
+    /** How many steps of the night go by in one, once everybody is in bed. */
+    nightSteps: number
+  }>
   /**
    * Between which times the alarm of whoever checks out that day goes off, each at
    * one of their own, in minutes after midnight.
@@ -269,8 +278,6 @@ export type Config = Readonly<{
      */
     firstFrom: number
     until: number
-    /** Nor on the first day before so many minutes after players have read the report. */
-    afterReport: number
     /** For how many minutes one fills their cup, */
     pours: number
     /** and drinks from it once they sit. */
@@ -525,8 +532,6 @@ export type Config = Readonly<{
   }>
   /** The same for an alarm: that is shouted along the hallway, to be heard. */
   alarmEarshot: Readonly<{ allTiles: number; noneTiles: number }>
-  /** For how many steps all must be done and quiet before the report comes. */
-  reportSteps: number
   /**
    * For how many steps the report can't be closed at first, so that a press that
    * was meant for something else doesn't.
@@ -688,6 +693,8 @@ export const CONFIG: Config = {
   },
   // 4 AM, and 6 to 8 AM
   newDay: 4 * 60,
+  // From 8 PM to 6 AM, which then takes 4 seconds
+  bedtime: { from: 20 * 60, wakeAt: 6 * 60, nightSteps: 100 },
   wakeToCheckOut: { from: 6 * 60, to: 8 * 60 },
   // From 8 to 10:45 AM, which are 100 seconds, and by 11
   checkOut: { from: 8 * 60, to: 10 * 60 + 45, until: 11 * 60 },
@@ -720,8 +727,8 @@ export const CONFIG: Config = {
       atStart: { from: 70_000, to: 100_000 },
     },
     afterNone: 70_000,
-    // 7 AM and 5 PM
-    ...{ firstFrom: 7 * 60, until: 17 * 60, afterReport: 60 },
+    // 10 AM and 5 PM
+    ...{ firstFrom: 10 * 60, until: 17 * 60 },
     // 3 seconds, and 9 to 19
     ...{ pours: 5, lasts: { from: 15, to: 31 } },
     // 4%, which is about 11 minutes of the evening
@@ -852,8 +859,6 @@ export const CONFIG: Config = {
   shoutEarshot: { allTiles: 12, noneTiles: 17, throughDoor: 0.6 },
   // From the door of Room 3 still clear at that of Room 5, 17 tiles away
   alarmEarshot: { allTiles: 15, noneTiles: 22 },
-  // A second and a half
-  reportSteps: 30,
   // 0.7 seconds
   closeSteps: 14,
   // 15 minutes
