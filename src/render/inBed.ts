@@ -285,7 +285,8 @@ const gettingUp = (bed: Bed, waking: Waking, config: Config): Lying => {
 }
 
 /** How far south the chin is of who lies with their hips here, and bent so far. */
-const chinOf = (hip: OwnSpot, lean: number) => hip.z - 0.47 * Math.cos(lean)
+const chinOf = (hip: OwnSpot, lean: number) =>
+  hip.z - (HEAD.y - HEAD.radius - BODY.hip.y) * Math.cos(lean)
 
 const coverFor = (
   { kind, area }: Bed,

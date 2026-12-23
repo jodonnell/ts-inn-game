@@ -1,697 +1,775 @@
 import { type BufferGeometry } from "three"
-import { block, BRASS, cover, join, polished, rod, spindle } from "./shapes"
-import { HEAD, onFace, SIDES, signOf } from "./stance"
 import {
-  shade,
-  blend,
-  lump,
-  type Cut,
-  onCut,
-  bodice,
-  piece,
-  between,
-  SUIT,
-  face,
-  mouth,
-  withCorners,
-  combed,
-  headOfHair,
-  lock,
   ARM,
-  limbs,
-  HAND,
-  sleeve,
-  hand,
-  trouserLegs,
-  shoes,
-  withBody,
-  withHead,
-  withCoat,
   badge,
+  between,
+  bodice,
+  cuff,
+  HAND,
+  hand,
+  limbs,
+  lump,
   neckline,
+  onCut,
+  piece,
+  shade,
+  shoes,
+  sleeve,
+  SUIT,
+  trouserLegs,
+  withBody,
+  withCoat,
+  withHead,
+  type Cut,
 } from "./bodies"
+import {
+  brows,
+  makeHead,
+  strokes,
+  wisps,
+  type Head,
+  type HeadLook,
+} from "./heads"
+import {
+  ball,
+  BRASS,
+  cover,
+  join,
+  polished,
+  rod,
+  spindle,
+  type Corner3,
+} from "./shapes"
+import { SIDES, signOf } from "./stance"
 
 /*
- * What people look like: big heads, small hands and feet, and clothes that tell
- * who is who from afar. They stand with their feet at the middle of the floor,
- * facing south, with their arms straight down.
+ * What people look like: great lumpy heads of clay, each its own colour, on thin
+ * little bodies whose clothes tell who is who from afar. They stand with their
+ * feet at the middle of the floor, facing south, with their arms straight down.
  */
+
+const GLOVE = 0xf3e6d6
+const LEGS = 0x45434c
+const SHOE = 0x2d292d
+const GOLD = 0xe0a52c
 
 /** The flap over a pocket, so far round to their left and so high. */
 const pocket = (cut: Cut, round: number, top: number, color: number) =>
   piece(
     cut,
     [2, 1],
-    (u, v) => [round + (u - 0.5) * 0.5, between(top - 0.036, top, v)],
-    0.01,
+    (u, v) => [round + (u - 0.5) * 0.6, between(top - 0.032, top, v)],
+    0.008,
     color,
   )
 
-/** The colours of the manager's suit. */
-export const MANAGER_SUIT = { navy: 0x325292, lapel: 0x4a69ad, tie: 0xc9982f }
+/** Buttons of brass down the front, at these heights. */
+const buttons = (cut: Cut, heights: readonly number[], round = 0) =>
+  heights.map((y) =>
+    polished(
+      lump(onCut(cut, round, y, 0.004), [0.017, 0.017, 0.012], GOLD, {
+        ...{ turn: round, sides: 8, rings: 6 },
+      }),
+    ),
+  )
 
-/** The manager: a moustache, a navy suit, and not a hair out of place. */
-const firstManager = () => {
-  const [skin, hair] = [0xf0bd95, 0x3d2619]
-  const { navy, lapel, tie } = MANAGER_SUIT
-  const shirt = 0xfdf8ee
-  const lapels = SIDES.map((side) => {
-    const sign = signOf(side)
-    // Wide at the collar, and down to the button
-    return piece(
-      SUIT,
-      [2, 5],
-      (u, v) => {
-        const inner = 0.02 + 0.5 * v
-        const outer =
-          inner + 0.06 + 0.34 * Math.sin(Math.PI * Math.min(1, v * 0.62))
-        const round =
-          sign > 0 ? between(inner, outer, u) : -between(outer, inner, u)
-        return [round, between(0.475, 0.785, v)]
-      },
-      ...([0.012, lapel] as const),
-    )
-  })
-  const moustache = SIDES.flatMap((side) => {
-    const sign = signOf(side)
-    return [
-      lump(onFace(sign * 0.13, -0.3, 0.012), [0.062, 0.034, 0.03], hair, {
-        turn: sign * 0.13,
-        tilt: sign * -0.22,
-      }),
-      lump(onFace(sign * 0.33, -0.315, 0.012), [0.042, 0.022, 0.022], hair, {
-        turn: sign * 0.33,
-        tilt: sign * 0.5,
-        sides: 8,
-        rings: 6,
-      }),
-    ]
-  })
-  return join([
-    ...withBody([
-      bodice(SUIT, navy),
-      neckline(SUIT, 0.49, 0.79, 0.56, 0.006, shirt),
-      ...lapels,
-      // The tie: a knot, and down into the jacket
-      piece(
-        SUIT,
-        [2, 4],
-        (u, v) => [
-          (2 * u - 1) *
-            (0.06 + 0.1 * Math.sin(Math.PI * Math.min(1, 1.15 * (1 - v)))),
-          between(0.5, 0.765, v),
-        ],
-        ...([0.014, tie] as const),
-      ),
-      lump([0, 0.775, 0.125], [0.034, 0.028, 0.02], shade(tie, 0.85), {
-        rings: 5,
-      }),
-      ...[0.45, 0.385].map((y) =>
-        polished(
-          lump(onCut(SUIT, 0, y, 0.004), [0.015, 0.015, 0.01], BRASS, {
-            sides: 6,
-            rings: 5,
-          }),
-        ),
-      ),
-      badge(SUIT),
-      // Pockets, and a handkerchief in the one on the chest
-      ...SIDES.map((side) =>
-        pocket(SUIT, signOf(side) * 0.82, 0.425, shade(navy, 0.72)),
-      ),
-      piece(
-        SUIT,
-        [2, 1],
-        (u, v) => [
-          between(-0.76, -0.5, u),
-          0.625 + v * (u === 0.5 ? 0.05 : 0.028),
-        ],
-        ...([0.016, shirt] as const),
-      ),
-      // The seam down the back, which opens at the hem
-      piece(
-        SUIT,
-        [1, 4],
-        (u, v) => [
-          Math.PI + (u - 0.5) * between(0.13, 0.03, v),
-          between(0.275, 0.7, v),
-        ],
-        ...([0.004, shade(navy, 0.66)] as const),
-      ),
-      // The collar
-      ...SIDES.map((side) =>
-        lump(
-          [signOf(side) * 0.062, 0.808, 0.088],
-          [0.055, 0.022, 0.03],
-          shirt,
-          {
-            ...{
-              turn: signOf(side) * 0.5,
-              tilt: signOf(side) * 0.5,
-              sides: 8,
-              rings: 5,
-            },
-          },
-        ),
-      ),
-    ]),
-    ...limbs(ARM, (x, sign) => [
-      sleeve(x, 0.066, navy),
-      // A shirt cuff
-      spindle(
-        { x, z: 0 },
-        [
-          [0.045, HAND + 0.03],
-          [0.054, HAND + 0.034],
-          [0.054, HAND + 0.06],
-        ],
-        shirt,
-        10,
-      ),
-      ...hand(x, sign, skin),
-    ]),
-    ...trouserLegs(shade(navy, 0.62)),
-    ...shoes(0x2a1c1a, 0.8),
-    ...withHead([
-      ...face(skin, hair, 0.03),
-      ...moustache.map((shape) => withCorners(shape, 0.1)),
-      headOfHair(hair, {
-        ...{ thick: 0.032, tip: 0.62, covers: 0.53 },
-        ...{ locks: 18, deep: 0.02 },
-      }),
-      // Combed up and over to one side, from a parting
-      ...(
-        [
-          [[0.5, 0.86], [0.02, 0.8], [-0.66, 0.5], 0.062, 0],
-          [[0.42, 0.74], [-0.05, 0.68], [-0.8, 0.32], 0.058, 1],
-          [[0.5, 0.98], [-0.2, 1], [-0.95, 0.58], 0.065, 1],
-          [[0.48, 0.66], [0.1, 0.56], [-0.45, 0.42], 0.045, 2],
-          [[0.55, 0.8], [0.8, 0.62], [1.12, 0.2], 0.052, 1],
-          [[0.5, 0.68], [0.7, 0.52], [0.92, 0.3], 0.038, 0],
-        ] as const
-      ).map(([from, over, to, wide, tone]) =>
-        lock(
-          [
-            [...from, -0.005],
-            [...over, 0.026],
-            [...to, 0],
-          ],
-          wide,
-          shade(hair, [1, 1.35, 0.82][tone]),
-        ),
-      ),
-      // In front of the ears
-      ...SIDES.map((side) =>
-        lump(
-          onFace(signOf(side) * 1.22, -0.02, -0.004),
-          [0.03, 0.075, 0.035],
-          hair,
-          { turn: signOf(side) * 1.22, sides: 7, rings: 5 },
-        ),
-      ),
-    ]),
-  ])
-}
-
-/** Only what shows of it over a waistcoat. */
-const SHIRT: Cut = [[0.1, 0.4], ...SUIT.slice(4)]
-
-/** The colleague: a red waistcoat, rolled up sleeves, and hair in a bun. */
-const secondManager = () => {
-  const [skin, hair] = [0xc98a5e, 0x7a2f16]
-  const [red, shirt, dark] = [0xc23a34, 0xfaf3e6, 0x3a3340]
-  return join([
-    ...withBody([
-      bodice(SHIRT, shirt),
-      // Closed below a deep neckline, and open over the arms
-      piece(
-        SUIT,
-        [18, 4],
-        (u, v) => {
-          const round = (2 * u - 1) * Math.PI
-          const front = Math.max(0, 1 - Math.abs(round) / 0.62)
-          return [round, between(0.268, 0.765 - 0.25 * front, v)]
-        },
-        ...([0.016, red] as const),
-      ),
-      // Its edge along the neckline
-      rod(
-        [-0.6, -0.3, 0, 0.3, 0.6].map((round) =>
-          onCut(
-            SUIT,
-            round,
-            0.765 - 0.25 * Math.max(0, 1 - Math.abs(round) / 0.62),
-            0.014,
-          ),
-        ),
-        ...([0.009, shade(red, 0.7), 8] as const),
-      ),
-      // A strap across its back, with a buckle
-      piece(
-        SUIT,
-        [6, 1],
-        (u, v) => [Math.PI + (u - 0.5) * 1.5, between(0.455, 0.49, v)],
-        ...([0.022, shade(red, 0.66)] as const),
-      ),
-      polished(
-        piece(
-          SUIT,
-          [1, 1],
-          (u, v) => [Math.PI + (u - 0.5) * 0.22, between(0.448, 0.497, v)],
-          ...([0.027, BRASS] as const),
-        ),
-      ),
-      ...[0.47, 0.405, 0.34].map((y) =>
-        polished(
-          lump(onCut(SUIT, 0, y, 0.016), [0.015, 0.015, 0.01], BRASS, {
-            sides: 6,
-            rings: 5,
-          }),
-        ),
-      ),
-      badge(SUIT),
-      // A bow tie
-      ...SIDES.map((side) =>
-        lump([signOf(side) * 0.042, 0.772, 0.13], [0.042, 0.03, 0.018], dark, {
-          turn: signOf(side) * 0.3,
-          sides: 8,
-          rings: 5,
-        }),
-      ),
-      lump([0, 0.772, 0.14], [0.016, 0.018, 0.014], shade(dark, 0.8), {
-        sides: 6,
-        rings: 5,
-      }),
-      ...SIDES.map((side) =>
-        lump([signOf(side) * 0.062, 0.81, 0.085], [0.055, 0.022, 0.03], shirt, {
-          ...{
-            turn: signOf(side) * 0.5,
-            tilt: signOf(side) * 0.5,
-            sides: 8,
-            rings: 5,
-          },
-        }),
-      ),
-    ]),
-    ...limbs(ARM, (x, sign) => [
-      sleeve(x, 0.068, shirt, ARM.bends - 0.045),
-      // Rolled up
-      spindle(
-        { x, z: 0 },
-        [
-          [0.05, ARM.bends - 0.06],
-          [0.072, ARM.bends - 0.055],
-          [0.072, ARM.bends - 0.02],
-          [0.055, ARM.bends - 0.015],
-        ],
-        ...([shade(shirt, 0.88), 10] as const),
-      ),
-      spindle(
-        { x, z: 0 },
-        [
-          [0.036, HAND + 0.02],
-          [0.04, HAND + 0.06],
-          [0.048, ARM.bends - 0.04],
-        ],
-        skin,
-        8,
-      ),
-      ...hand(x, sign, skin),
-    ]),
-    ...trouserLegs(dark),
-    ...shoes(0x4a2a1e, 0.8),
-    ...withHead([
-      ...face(skin, shade(hair, 0.7), -0.02),
-      ...mouth(skin, 0.1),
-      // All of it goes up to the bun.
-      headOfHair(hair, {
-        ...{ thick: 0.034, tip: 0.7, covers: 0.57 },
-        ...{ locks: 20, deep: 0.02 },
-      }),
-      // A fringe swept to one side
-      ...(
-        [
-          [[0.62, 0.9], [0.1, 0.72], [-0.72, 0.4], 0.062, 0],
-          [[0.55, 0.78], [0.1, 0.56], [-0.45, 0.34], 0.052, 1],
-          [[0.6, 1.02], [-0.2, 0.9], [-1, 0.42], 0.062, 1],
-          [[0.6, 0.86], [0.85, 0.6], [1.08, 0.16], 0.05, 0],
-        ] as const
-      ).map(([from, over, to, wide, tone]) =>
-        lock(
-          [
-            [...from, 0],
-            [...over, 0.024],
-            [...to, 0.004],
-          ],
-          wide,
-          shade(hair, [1, 1.3][tone]),
-        ),
-      ),
-      // A lock on each side, down to the jaw
-      ...SIDES.map((side) =>
-        lump(
-          onFace(signOf(side) * 1.08, -0.16, -0.005),
-          [0.034, 0.12, 0.05],
-          hair,
-          { turn: signOf(side) * 1.08, sides: 8, rings: 6 },
-        ),
-      ),
-      // The bun, high at the back
-      combed(blend(hair, 0xc0603a, 0.15), {
-        ...{ radius: 0.125, covers: 1, locks: 9, deep: 0.022 },
-        ...{ swirl: 2.4, rows: 7 },
-      })
-        .rotateX(-0.6)
-        .translate(0, HEAD.y + 0.235, -0.2),
-      lump([0, HEAD.y + 0.185, -0.165], [0.1, 0.06, 0.1], red, {
-        sides: 10,
-        rings: 6,
-      }),
-    ]),
-  ])
-}
-
-const COAT: Cut = [
-  [0, 0.17],
-  [0.215, 0.15],
-  [0.238, 0.16],
-  [0.226, 0.26],
-  [0.208, 0.4],
-  [0.2, 0.55],
-  [0.196, 0.67],
-  [0.165, 0.745],
-  [0.11, 0.8],
-  [0.08, 0.85],
+const bowTie = (color: number) => [
+  ...SIDES.map((side) =>
+    lump([signOf(side) * 0.038, 0.738, 0.082], [0.036, 0.028, 0.018], color, {
+      ...{ tilt: signOf(side) * 0.25, sides: 8, rings: 6 },
+    }),
+  ),
+  lump([0, 0.738, 0.09], [0.015, 0.018, 0.015], shade(color, 0.75), {
+    ...{ sides: 7, rings: 5 },
+  }),
 ]
 
-/** The skin and hair of someone from out in the storm, once they are dry. */
-const GUEST = { skin: 0xedc4a6, hair: 0x4b3a30 } as const
+/** One soft stroke over each eye, raised in the middle of the face or not. */
+const softBrow = (lift: number, inner: number) =>
+  [
+    [
+      [0.06, lift + inner],
+      [0.1, lift + 0.6 * inner + 0.016],
+      [0.145, lift + 0.018],
+      [0.19, lift - 0.008],
+    ],
+  ] as const
+
+/** Hairs that stick up from a brow drawn down towards the nose. */
+const scratchyBrow = [-0.5, -0.25, 0, 0.25, 0.5].map((by, i) => {
+  const wild = [0.02, -0.012, 0.016, -0.02, 0.01][i]
+  return [
+    [0.032 + 0.03 * Math.abs(by), 0.128 + 0.034 * by],
+    [0.1, 0.168 + 0.036 * by + 0.3 * wild],
+    [0.17, 0.194 + 0.04 * by + 0.6 * wild],
+    [0.25 + wild, 0.206 + 0.05 * by + wild],
+  ] as const
+})
+
+/** The colours of the manager's jacket. */
+export const MANAGER_SUIT = { cloth: 0xb2403a, lapel: 0x93312d, tie: GOLD }
+
+/** A little round hat that sits aslant on a head. */
+const pageHat = ({ on }: Head) => {
+  const [x, y, z] = on([-0.22, 1, 0.12])
+  const felt = 0xbd423b
+  return [
+    spindle(
+      { x: 0, z: 0 },
+      [
+        [0, 0],
+        [0.112, 0],
+        [0.114, 0.014],
+        [0.104, 0.08],
+        [0.098, 0.115],
+        [0.084, 0.126],
+        [0, 0.128],
+      ],
+      ...([felt, 20] as const),
+    ),
+    polished(
+      spindle(
+        { x: 0, z: 0 },
+        [
+          [0.113, 0.024],
+          [0.117, 0.028],
+          [0.115, 0.05],
+          [0.109, 0.054],
+        ],
+        ...([GOLD, 20] as const),
+      ),
+    ),
+    polished(ball({ x: 0, z: 0 }, 0.13, 0.016, GOLD)),
+  ].map((shape) =>
+    shape
+      .rotateX(0.12)
+      .rotateZ(0.2)
+      .translate(x, y - 0.035, z),
+  )
+}
+
+/** The manager: a bellhop who worries, in a red jacket under a little hat. */
+const firstManager = () => {
+  const { cloth, lapel } = MANAGER_SUIT
+  const head = makeHead({
+    ...{ skin: 0x7ba6d6, size: [0.375, 0.33, 0.33], pear: 0.03 },
+    lumps: [
+      [1, -0.4, 0.3, 0.05, 0.06],
+      [-1, -0.3, 0.2, 0.05, 0.08],
+      [0.8, 0.7, 0, 0.035, 0.05],
+      [-0.8, 0.6, -0.3, 0.03, 0.06],
+      [0.4, -0.3, -1, 0.05, 0.08],
+    ],
+    ...{ eye: 0.172, pupil: 0.185 },
+    mouth: { wide: 0.15, open: 0.142, hang: 0.045 },
+    teeth: [
+      [-0.034, 0.062, 0.076, 0.04],
+      [0.032, 0.06, 0.08, -0.05],
+    ],
+  })
+  return join([
+    ...withBody([
+      bodice(SUIT, cloth),
+      // The edge it is done up along
+      piece(
+        SUIT,
+        [1, 5],
+        (u, v) => [between(-0.12, 0.3, u), between(0.335, 0.74, v)],
+        ...([0.005, lapel] as const),
+      ),
+      ...buttons(SUIT, [0.68, 0.59, 0.5, 0.41], 0.09),
+      // On its shoulders
+      ...SIDES.map((side) =>
+        polished(
+          lump([signOf(side) * 0.086, 0.744, 0], [0.042, 0.03, 0.044], GOLD, {
+            ...{ sides: 10, rings: 7 },
+          }),
+        ),
+      ),
+      // Two buttons over the vent at the back
+      ...[-0.3, 0.3].flatMap((by) => buttons(SUIT, [0.45], Math.PI + by)),
+      piece(
+        SUIT,
+        [1, 2],
+        (u, v) => [Math.PI + (u - 0.5) * 0.16, between(0.335, 0.44, v)],
+        ...([0.004, shade(cloth, 0.6)] as const),
+      ),
+    ]),
+    ...limbs(ARM, (x, sign) => [
+      sleeve(x, 0.036, cloth),
+      polished(cuff(x, 0.041, GOLD, 0.018)),
+      ...hand(x, sign, GLOVE),
+    ]),
+    ...trouserLegs(LEGS),
+    ...shoes(SHOE, 0.8),
+    ...withHead([
+      ...head.shapes,
+      ...brows(head, softBrow(0.206, 0.03), 0.0125),
+      ...wisps(head, [
+        [[-0.66, 0.85, 0], -0.15, 0.1],
+        [[-0.5, 0.95, -0.1], -0.09, 0.12],
+        [[0.3, 0.98, 0], 0.05, 0.1],
+        [[0.5, 0.9, -0.05], 0.13, 0.1],
+      ]),
+      ...pageHat(head),
+    ]),
+  ])
+}
+
+/** The colleague: a cross maître d' in tails, who lets nothing pass. */
+const secondManager = () => {
+  const [coat, lapel, shirt] = [0x77734a, 0x5f5c38, 0xf4ead8]
+  const head = makeHead({
+    ...{ skin: 0xe8924c, size: [0.375, 0.335, 0.33], pear: -0.02 },
+    lumps: [
+      [1, -0.15, 0.2, 0.05, 0.05],
+      [0.8, 0.75, 0, 0.035, 0.05],
+      [-1, 0.35, 0.1, 0.035, 0.07],
+      [-0.6, -0.9, 0.2, 0.04, 0.08],
+      [-0.3, 0.3, -1, 0.05, 0.08],
+    ],
+    ...{ eye: 0.168, pupil: 0.185 },
+    mouth: { wide: 0.148, open: 0.13, hang: 0.045 },
+    teeth: [[0.036, 0.074, 0.052, -0.08]],
+  })
+  return join([
+    ...withBody([
+      bodice(SUIT, coat),
+      neckline(SUIT, 0.5, 0.75, 0.62, 0.004, shirt),
+      ...SIDES.map((side) => {
+        const sign = signOf(side)
+        return piece(
+          SUIT,
+          [2, 5],
+          (u, v) => {
+            const inner = 0.02 + 0.58 * v
+            const outer =
+              inner + 0.08 + 0.4 * Math.sin(Math.PI * Math.min(1, v * 0.62))
+            return [
+              sign > 0 ? between(inner, outer, u) : -between(outer, inner, u),
+              between(0.48, 0.745, v),
+            ]
+          },
+          ...([0.009, lapel] as const),
+        )
+      }),
+      ...[-0.2, 0.2].flatMap((by) => buttons(SUIT, [0.455], by)),
+      ...bowTie(0x3a3033),
+      badge(SUIT),
+      ...[-0.36, 0.36].flatMap((by) => buttons(SUIT, [0.46], Math.PI + by)),
+    ]),
+    ...withCoat(
+      // Its tails, to a point behind each leg
+      SIDES.map((side) => {
+        const sign = signOf(side)
+        return piece(
+          [
+            [0.15, 0.14],
+            [0.125, 0.3],
+            [0.108, 0.46],
+          ],
+          [4, 6],
+          (u, v) => {
+            const wide = between(0.16, 1.25, Math.min(1, v * 1.5) ** 0.8)
+            const from = Math.PI - sign * 0.04
+            const to = from - sign * wide
+            return [
+              sign > 0 ? between(to, from, u) : between(from, to, u),
+              between(0.15, 0.46, v),
+            ]
+          },
+          ...([0, coat] as const),
+        )
+      }),
+    ),
+    ...limbs(ARM, (x, sign) => [
+      sleeve(x, 0.038, coat),
+      cuff(x, 0.04, shirt, 0.016),
+      ...hand(x, sign, GLOVE),
+    ]),
+    ...trouserLegs(0x3f3c42),
+    ...shoes(SHOE, 0.8),
+    ...withHead([
+      ...head.shapes,
+      ...brows(head, scratchyBrow, 0.0085),
+      ...wisps(head, [
+        [[-0.5, 0.9, 0], -0.17, 0.08],
+        [[-0.25, 1, 0], -0.09, 0.11],
+        [[0.02, 1, 0], 0.04, 0.11],
+        [[0.25, 1, 0], 0.12, 0.1],
+        [[0.5, 0.92, 0], 0.16, 0.08],
+      ]),
+    ]),
+  ])
+}
+
+/** Wide at its hem, like a bell. */
+const COAT: Cut = [
+  [0, 0.17],
+  [0.175, 0.15],
+  [0.192, 0.162],
+  [0.176, 0.26],
+  [0.146, 0.4],
+  [0.12, 0.54],
+  [0.104, 0.66],
+  [0.074, 0.735],
+  [0.05, 0.77],
+  [0.046, 0.8],
+]
+
+const GUEST_HEAD: HeadLook = {
+  ...{ skin: 0xe9c640, size: [0.37, 0.335, 0.33], pear: 0.08 },
+  lumps: [
+    [1, -0.5, 0.2, 0.06, 0.07],
+    [-1, 0, 0.2, 0.045, 0.06],
+    [0.6, 0.8, 0.2, 0.05, 0.06],
+    [-0.5, 0.85, 0, 0.03, 0.05],
+    [0.2, 0, -1, 0.05, 0.1],
+  ],
+  ...{ eye: 0.17, pupil: 0.2 },
+  mouth: { wide: 0.152, open: 0.14, hang: 0.03 },
+  teeth: [
+    [-0.036, 0.06, 0.07, 0.03],
+    [0.034, 0.064, 0.078, -0.06],
+  ],
+}
+const guestHair = (head: Head) =>
+  wisps(head, [
+    [[-0.45, 0.95, 0], -0.17, 0.1],
+    [[-0.22, 1, 0], -0.05, 0.12],
+    [[0, 1, 0], 0.03, 0.12],
+    [[0.24, 1, 0], 0.09, 0.12],
+    [[0.46, 0.95, 0], 0.18, 0.08],
+  ])
+
+const DRIP = 0xcdeefa
 
 /** Someone from out in the storm: a raincoat with its hood down, and boots. */
 const guest = (isWet: boolean) => {
-  const skin = isWet ? 0xe6c6b4 : GUEST.skin
-  const [hair, coat, boots] = isWet
-    ? [0x2a1d18, 0xba871c, 0x1f4038]
-    : [GUEST.hair, 0xf4c84c, 0x2f5f52]
-  const [dark, soaked] = [shade(coat, 0.6), shade(coat, isWet ? 0.5 : 0.9)]
+  const [coat, boots] = isWet ? [0x24504a, 0x8a3a30] : [0x3f7d73, 0xc05a48]
+  const [dark, soaked] = [shade(coat, 0.6), shade(coat, isWet ? 0.55 : 0.88)]
   const gloss = isWet ? 1.5 : 0.15
   const shiny = (shapes: readonly BufferGeometry[]) =>
     shapes.map((shape) => cover(shape, "plain", gloss))
-  /** Locks stuck to the forehead when it is wet, and a loose fringe otherwise. */
-  const fringe = isWet
-    ? (
-        [
-          [-0.84, 0.3, 0.12, 0.3],
-          [-0.56, 0.52, 0.1, 0.2],
-          [-0.26, 0.5, 0.13, -0.12],
-          [0.04, 0.6, 0.1, 0.15],
-          [0.3, 0.52, 0.115, -0.2],
-          [0.6, 0.56, 0.09, 0.1],
-          [0.86, 0.3, 0.12, -0.3],
-        ] as const
-      ).map(([turn, up, long, tilt]) =>
-        lump(onFace(turn, up, -0.006), [0.04, long, 0.022], hair, {
-          turn,
-          tilt,
-          back: up,
-          sides: 7,
-        }),
-      )
-    : (
-        [
-          [-0.1, -0.95, 0.24, 0.055],
-          [0.0, -0.5, 0.36, 0.058],
-          [0.1, -0.12, 0.44, 0.05],
-          [0.15, 0.3, 0.36, 0.056],
-          [0.2, 0.72, 0.38, 0.055],
-          [0.3, 1.08, 0.2, 0.05],
-        ] as const
-      ).map(([from, to, down, wide], i) =>
-        lock(
-          [
-            [from, 1.05, 0],
-            [between(from, to, 0.6), 0.78, 0.034],
-            [to, down, 0.012],
-          ],
-          wide,
-          shade(hair, i % 2 ? 1.3 : 1),
-        ),
-      )
-  const drips = (
-    [
-      [0.6, 0.2],
-      [-0.4, 0.27],
-      [1.3, 0.22],
-      [-1.1, 0.42],
-      [0.75, 0.5],
-      [2.6, 0.21],
-    ] as const
-  ).map(([round, y]) =>
-    lump(onCut(COAT, round, y, 0.004), [0.011, 0.02, 0.009], 0xbfe6f5, {
-      turn: round,
-      sides: 6,
-      rings: 5,
-    }),
-  )
+  const head = makeHead({
+    ...GUEST_HEAD,
+    skin: isWet ? 0xd9b83e : GUEST_HEAD.skin,
+  })
+  const drop = (at: Corner3, size = 1) =>
+    lump(at, [0.011 * size, 0.021 * size, 0.01 * size], DRIP, {
+      ...{ sides: 6, rings: 5 },
+    })
   return join([
     ...withCoat([
       ...shiny([
         bodice(COAT, coat),
-        // Flaps over its pockets
-        ...SIDES.map((side) => pocket(COAT, signOf(side) * 0.85, 0.4, soaked)),
+        ...SIDES.map((side) => pocket(COAT, signOf(side) * 0.8, 0.4, soaked)),
         // Where the water runs down to
         piece(
           COAT,
           [18, 2],
-          (u, v) => [(2 * u - 1) * Math.PI, between(0.16, 0.255, v)],
-          0.007,
-          soaked,
+          (u, v) => [(2 * u - 1) * Math.PI, between(0.165, 0.25, v)],
+          ...([0.005, soaked] as const),
         ),
-        // Over the shoulders, soaked first
-        piece(
-          COAT,
-          [20, 3],
-          (u, v) => {
-            const round = (2 * u - 1) * Math.PI
-            return [round, between(0.63 + 0.04 * Math.cos(5 * round), 0.8, v)]
-          },
-          ...([0.013, soaked] as const),
-        ),
-        // The edge it is done up along, with its toggles
+        // The edge it is done up along
         piece(
           COAT,
           [1, 5],
-          (u, v) => [between(-0.03, 0.16, u), between(0.165, 0.79, v)],
-          0.008,
-          shade(coat, 0.86),
+          (u, v) => [between(-0.06, 0.24, u), between(0.17, 0.76, v)],
+          ...([0.007, shade(coat, 0.82)] as const),
         ),
         // The collar, up, and the hood behind
         spindle(
-          { x: 0, z: -0.005 },
+          { x: 0, z: -0.004 },
           [
-            [0.1, 0.77],
-            [0.135, 0.8],
-            [0.145, 0.85],
-            [0.12, 0.865],
-            [0.09, 0.82],
+            [0.06, 0.725],
+            [0.09, 0.75],
+            [0.1, 0.785],
+            [0.08, 0.795],
+            [0.055, 0.76],
           ],
-          dark,
-          18,
+          ...([dark, 16] as const),
         ),
-        lump([0, 0.775, -0.165], [0.15, 0.075, 0.085], dark, {
-          sides: 10,
-          rings: 7,
+        lump([0, 0.71, -0.115], [0.105, 0.062, 0.062], dark, {
+          ...{ sides: 10, rings: 7 },
         }),
       ]),
-      ...[0.3, 0.42, 0.54, 0.66].map((y) =>
-        block(
-          { x: -0.026, z: -0.01, width: 0.052, depth: 0.02 },
-          -0.01,
-          0.02,
-          0x3a2a1c,
-          0,
-        ).translate(...onCut(COAT, 0.06, y, 0.014)),
-      ),
-      ...(isWet ? drips : []),
+      ...buttons(COAT, [0.3, 0.42, 0.54, 0.66], 0.09),
+      ...(isWet
+        ? (
+            [
+              [0.6, 0.2],
+              [-0.4, 0.27],
+              [1.3, 0.22],
+              [-1.1, 0.42],
+              [0.75, 0.5],
+              [2.6, 0.21],
+            ] as const
+          ).map(([round, y]) => drop(onCut(COAT, round, y, 0.004)))
+        : []),
     ]),
     ...limbs(ARM, (x, sign) => [
-      ...shiny([
-        sleeve(x, 0.074, coat),
-        spindle(
-          { x, z: 0 },
-          [
-            [0.06, HAND + 0.042],
-            [0.073, HAND + 0.045],
-            [0.073, HAND + 0.085],
-            [0.06, HAND + 0.088],
-          ],
-          dark,
-          10,
-        ),
-      ]),
-      ...hand(x, sign, skin),
-      ...(isWet
-        ? [
-            lump(
-              [x + sign * 0.02, HAND + 0.025, 0.05],
-              [0.011, 0.02, 0.011],
-              0xbfe6f5,
-              { sides: 6, rings: 5 },
-            ),
-          ]
-        : []),
+      ...shiny([sleeve(x, 0.042, coat), cuff(x, 0.047, dark, 0.03)]),
+      ...hand(x, sign, shade(GUEST_HEAD.skin, isWet ? 0.85 : 1)),
+      ...(isWet ? [drop([x + sign * 0.03, HAND, 0.05])] : []),
     ]),
-    ...trouserLegs(isWet ? 0x2b2f3a : 0x444a5a, 0.068),
-    ...shoes(boots, isWet ? 1.2 : 0.5, 1.06),
+    ...trouserLegs(isWet ? 0x2b2a33 : LEGS),
+    ...shoes(boots, isWet ? 1.2 : 0.5),
     ...withHead([
-      ...face(skin, shade(hair, isWet ? 1 : 0.7), 0.05),
-      ...mouth(skin, -0.02),
-      ...shiny([
-        headOfHair(hair, {
-          ...(isWet
-            ? { thick: 0.03, locks: 20, deep: 0.016 }
-            : { thick: 0.044, locks: 14, deep: 0.03, swirl: 0.7 }),
-          ...{ tip: 0.6, covers: 0.56 },
-        }),
-        ...fringe,
-        // Down the neck, and before the ears
-        ...SIDES.map((side) =>
-          lump(
-            onFace(signOf(side) * 1.15, -0.12, -0.012),
-            [0.035, 0.14, 0.05],
-            hair,
-            { turn: signOf(side) * 1.15, sides: 8, rings: 6 },
-          ),
-        ),
-      ]),
+      ...head.shapes,
+      ...brows(head, softBrow(0.2, 0.034), 0.0115),
       ...(isWet
         ? [
-            lump(onFace(-0.36, 0.12, 0.018), [0.011, 0.02, 0.01], 0xbfe6f5, {
-              sides: 6,
-              rings: 5,
+            // Stuck to it, down over the brow
+            ...(
+              [
+                [-0.55, -0.16],
+                [-0.2, -0.05],
+                [0.15, 0.06],
+                [0.5, 0.16],
+              ] as const
+            ).map(([from, aside]) => {
+              const [top, over, end] = [
+                head.on([from * 0.5, 1, -0.1], 0.004),
+                head.on([from * 0.8, 0.85, 0.35], 0.012),
+                head.on([from + aside, 0.75, 0.68], 0.004),
+              ]
+              return rod([top, over, end], 0.0105, 0x2a1f20, 6)
             }),
+            drop(head.on([-0.75, 0.45, 0.55], 0.008), 1.3),
+            drop(head.on([0.5, 0.85, 0.35], 0.008), 1.3),
+            drop(head.on([0.75, -0.45, 0.6], 0.008), 1.3),
           ]
-        : []),
+        : guestHair(head)),
     ]),
   ])
 }
 
-type Lodger = Readonly<{ skin: number; hair: number; isLong: boolean }>
-/** What they have on, of these colours. */
-type Outfit = Readonly<{
-  top: number
-  trousers: number
-  shoes: number
-  /** Of the shoes. */
-  gloss: number
-  /** Buttons for pyjamas, or the collar of a shirt under a jumper. */
-  trim: number
-  isDressed: boolean
+type Lodger = Readonly<{
+  head: HeadLook
+  /** Their brows, hair and whatever else they never take off. */
+  top: (head: Head) => BufferGeometry[]
+  /** Of their pyjamas. */
+  night: number
+  /** What they have on by day, from the neck to the shoes. */
+  day: (skin: number) => BufferGeometry[]
 }>
 
-/** Pyjamas and socks of one cloth. */
-const pyjamas = (cloth: number): Outfit => ({
-  ...{ top: cloth, trousers: cloth, isDressed: false },
-  ...{ shoes: shade(cloth, 1.25), gloss: 0, trim: shade(cloth, 1.25) },
-})
-const clothes = (top: number, trousers: number, shoes: number): Outfit => ({
-  ...{ top, trousers, shoes, isDressed: true },
-  ...{ gloss: 0.6, trim: 0xf3ead8 },
-})
-
-/** What each who sleeps at the inn from the start looks like, in bed and by day. */
-const SLEEPERS: readonly (Lodger & Readonly<{ inBed: Outfit; up: Outfit }>)[] =
-  [
-    {
-      ...{ skin: 0xf0c6a0, hair: 0x8c8378, isLong: false },
-      ...{
-        inBed: pyjamas(0x7f9cc4),
-        up: clothes(0x2f5d50, 0x5a4a3c, 0x3a2418),
-      },
-    },
-    {
-      ...{ skin: 0xa86a44, hair: 0x261a18, isLong: true },
-      ...{
-        inBed: pyjamas(0xd98c8c),
-        up: clothes(0xc8862c, 0x33415c, 0x4a2a1c),
-      },
-    },
-    {
-      ...{ skin: 0xf3cfb2, hair: 0xb5652e, isLong: true },
-      ...{
-        inBed: pyjamas(0x86a87c),
-        up: clothes(0x3f6c9c, 0x40404a, 0x2a2020),
-      },
-    },
-    {
-      ...{ skin: 0x7d4c30, hair: 0x1d1715, isLong: false },
-      ...{
-        inBed: pyjamas(0xd9c48a),
-        up: clothes(0xa8453a, 0x3c4a44, 0x2c1c14),
-      },
-    },
+/** Pyjamas and socks of one cloth, buttoned down the front. */
+const pyjamas = (cloth: number, skin: number) => {
+  const trim = shade(cloth, 1.3)
+  return [
+    ...withBody([
+      bodice(SUIT, cloth),
+      neckline(SUIT, 0.64, 0.75, 0.5, 0.005, trim),
+      ...[0.59, 0.5, 0.41].map((y) =>
+        lump(onCut(SUIT, 0, y, 0.003), [0.014, 0.014, 0.01], trim, {
+          ...{ sides: 7, rings: 5 },
+        }),
+      ),
+    ]),
+    ...limbs(ARM, (x, sign) => [
+      sleeve(x, 0.042, cloth),
+      cuff(x, 0.045, trim),
+      ...hand(x, sign, skin),
+    ]),
+    ...trouserLegs(cloth, 0.043),
+    ...shoes(trim, 0, 0.92),
   ]
+}
 
-/** Someone who stays at the inn, in their pyjamas or dressed. */
-const lodger = ({ skin, hair, isLong }: Lodger, outfit: Outfit) => {
-  const { top, trousers, trim, isDressed } = outfit
-  return join([
+/** A jumper or jacket over a shirt, trousers and shoes. */
+const plainClothes =
+  (top: number, trousers: number, collar: number) => (skin: number) => [
     ...withBody([
       bodice(SUIT, top),
-      ...(isDressed
-        ? [
-            neckline(SUIT, 0.64, 0.8, 0.62, 0.006, trim),
-            neckline(SUIT, 0.7, 0.81, 0.36, 0.01, skin),
-          ]
-        : [
-            neckline(SUIT, 0.62, 0.79, 0.4, 0.006, skin),
-            ...[0.56, 0.47, 0.38].map((y) =>
-              lump(onCut(SUIT, 0, y, 0.004), [0.014, 0.014, 0.01], trim, {
-                ...{ sides: 6, rings: 5 },
-              }),
-            ),
-          ]),
+      neckline(SUIT, 0.6, 0.75, 0.62, 0.005, collar),
+      neckline(SUIT, 0.69, 0.76, 0.3, 0.008, skin),
+      // Its hem, knitted closer
+      spindle(
+        { x: 0, z: 0 },
+        [
+          [0.113, 0.325],
+          [0.118, 0.34],
+          [0.113, 0.37],
+        ],
+        ...([shade(top, 0.75), 18] as const),
+      ).scale(1, 1, 0.86),
     ]),
-    ...limbs(ARM, (x, sign) => [sleeve(x, 0.066, top), ...hand(x, sign, skin)]),
+    ...limbs(ARM, (x, sign) => [
+      sleeve(x, 0.04, top),
+      cuff(x, 0.044, shade(top, 0.75)),
+      ...hand(x, sign, skin),
+    ]),
     ...trouserLegs(trousers),
-    ...shoes(outfit.shoes, outfit.gloss),
-    ...withHead([
-      ...face(skin, shade(hair, 0.8), 0.02),
-      ...mouth(skin, 0),
-      headOfHair(hair, {
-        ...{ thick: 0.034, locks: 14, deep: 0.026, swirl: 0.5 },
-        ...{ tip: 0.6, covers: isLong ? 0.58 : 0.5 },
-      }),
-      // A fringe, fallen to one side
+    ...shoes(0x4a2f26, 0.6),
+  ]
+
+/** Wide from its waist down, to over the knees. */
+const DRESS: Cut = [
+  [0, 0.245],
+  [0.178, 0.235],
+  [0.186, 0.25],
+  [0.15, 0.36],
+  [0.112, 0.48],
+  [0.084, 0.6],
+  [0.074, 0.69],
+  [0.05, 0.735],
+  [0.034, 0.755],
+]
+
+/** A dress with big spots, a string of pearls and heels. */
+const spottedDress = (skin: number) => {
+  const [cloth, spot, ink] = [0xf0d8ae, 0xdf7566, 0x4a3336]
+  return [
+    ...withCoat([
+      bodice(DRESS, cloth),
       ...(
         [
-          [-0.05, -0.8, 0.32, 0.055],
-          [0.05, -0.35, 0.42, 0.056],
-          [0.15, 0.15, 0.44, 0.055],
-          [0.2, 0.65, 0.36, 0.055],
+          [0.2, 0.32, 0.034],
+          [-0.55, 0.4, 0.03],
+          [0.85, 0.42, 0.03],
+          [-1.25, 0.3, 0.034],
+          [1.5, 0.31, 0.034],
+          [0.15, 0.5, 0.026],
+          [-0.8, 0.56, 0.024],
+          [1.1, 0.57, 0.024],
+          [2.3, 0.4, 0.032],
+          [-2.2, 0.42, 0.032],
+          [3.1, 0.31, 0.034],
+          [3, 0.52, 0.026],
         ] as const
-      ).map(([from, to, down, wide], i) =>
-        lock(
-          [
-            [from, 1.05, 0],
-            [between(from, to, 0.6), 0.78, 0.03],
-            [to, down, 0.012],
-          ],
-          wide,
-          shade(hair, i % 2 ? 1.25 : 1),
+      ).map(([round, height, size]) =>
+        piece(
+          DRESS,
+          [8, 1],
+          (u, v) => {
+            const turn = u * 2 * Math.PI
+            const far = (1 - v) * size
+            const wide = onCut(DRESS, Math.PI / 2, height)[0]
+            return [
+              round + (far * Math.cos(turn)) / wide,
+              height + far * Math.sin(turn),
+            ]
+          },
+          ...([0.004, spot] as const),
         ),
       ),
-      ...(isLong
-        ? SIDES.map((side) =>
-            lump(
-              onFace(signOf(side) * 1.15, -0.2, -0.01),
-              ...([[0.045, 0.17, 0.07], hair] as const),
-              { turn: signOf(side) * 1.15, sides: 8, rings: 6 },
-            ),
-          )
-        : []),
+      ...Array.from({ length: 9 }, (_, i) => {
+        const turn = (i / 9) * 2 * Math.PI
+        return cover(
+          lump(
+            [0.062 * Math.sin(turn), 0.748, 0.006 + 0.06 * Math.cos(turn)],
+            ...([[0.021, 0.021, 0.021], 0xf6ead8] as const),
+            { sides: 8, rings: 6 },
+          ),
+          ...(["plain", 1] as const),
+        )
+      }),
     ]),
-  ])
+    ...limbs(ARM, (x, sign) => [sleeve(x, 0.03, ink), ...hand(x, sign, skin)]),
+    ...trouserLegs(ink, 0.03),
+    ...shoes(spot, 0.8, 0.88),
+  ]
+}
+
+const LODGERS: readonly Lodger[] = [
+  {
+    // An old gentleman in green, all brows and moustache
+    head: {
+      ...{ skin: 0x9fae58, size: [0.36, 0.335, 0.33], pear: 0.12 },
+      lumps: [
+        [1, -0.6, 0.2, 0.05, 0.07],
+        [-1, -0.6, 0.2, 0.05, 0.07],
+        [0.2, 1, 0.1, 0.05, 0.08],
+        [0.3, 0.2, -1, 0.05, 0.1],
+      ],
+      ...{ eye: 0.158, pupil: 0.2 },
+      mouth: { wide: 0.142, open: 0.13, hang: 0.05 },
+      teeth: [[-0.03, 0.07, 0.055, 0.06]],
+    },
+    top: (head) => [
+      ...brows(
+        head,
+        scratchyBrow.map((stroke) =>
+          stroke.map(([x, up]) => [x, up + 0.03 - 0.12 * (x - 0.1)] as const),
+        ),
+        ...([0.01, 0xf1e8d6] as const),
+      ),
+      ...wisps(
+        head,
+        [
+          [[-0.85, 0.6, -0.1], -0.035, 0.05],
+          [[-0.75, 0.75, -0.2], -0.05, 0.07],
+          [[0.85, 0.6, -0.1], 0.035, 0.05],
+          [[0.75, 0.75, -0.2], 0.05, 0.07],
+          [[0.05, 1, 0], 0.08, 0.1],
+        ],
+        0xf1e8d6,
+      ),
+      // Over the upper lip, along with its ends
+      ...SIDES.map((side) => {
+        const sign = signOf(side)
+        const [x, y, z] = head.before(sign * 0.062, -0.138, 0.01)
+        return lump([x, y, z], [0.084, 0.03, 0.028], 0xf1e8d6, {
+          ...{ turn: sign * 0.35, tilt: sign * -0.2, sides: 10, rings: 7 },
+        })
+      }),
+    ],
+    night: 0x7d94ae,
+    day: plainClothes(0x5b3a34, 0x4a453f, 0xf1e6cf),
+  },
+  {
+    // A lady in coral, with lashes and pearls
+    head: {
+      ...{ skin: 0xe2685a, size: [0.37, 0.33, 0.33], pear: 0.05 },
+      lumps: [
+        [1, -0.3, 0.3, 0.055, 0.06],
+        [-1, -0.45, 0.2, 0.06, 0.07],
+        [-0.7, 0.75, 0, 0.04, 0.06],
+        [0.7, 0.7, -0.2, 0.03, 0.06],
+        [-0.3, 0, -1, 0.05, 0.1],
+      ],
+      ...{ eye: 0.17, pupil: 0.2 },
+      mouth: { wide: 0.155, open: 0.146, hang: 0.03 },
+      teeth: [
+        [-0.034, 0.06, 0.07, 0.03],
+        [0.032, 0.062, 0.076, -0.04],
+      ],
+    },
+    top: (head) => [
+      ...brows(head, softBrow(0.21, 0.01), 0.0075),
+      // Lashes, at the outer corners of her eyes
+      ...strokes(
+        head,
+        [
+          [
+            [0.27, 0.14],
+            [0.3, 0.175],
+            [0.315, 0.22],
+          ],
+          [
+            [0.23, 0.175],
+            [0.255, 0.215],
+            [0.262, 0.262],
+          ],
+          [
+            [0.18, 0.2],
+            [0.196, 0.243],
+            [0.196, 0.29],
+          ],
+        ],
+        0.0105,
+      ),
+      ...wisps(head, [
+        [[-0.6, 0.85, 0], -0.13, 0.05],
+        [[-0.4, 0.95, 0], -0.13, 0.09],
+        [[0, 1, 0], -0.05, 0.12],
+        [[0.3, 1, 0], 0.13, 0.11],
+        [[0.45, 0.95, 0], 0.16, 0.06],
+      ]),
+    ],
+    night: 0xe6c7a0,
+    day: spottedDress,
+  },
+  {
+    // Someone in lilac with round glasses, their hair up in a knot
+    head: {
+      ...{ skin: 0xa58cc4, size: [0.355, 0.335, 0.33], pear: -0.08 },
+      lumps: [
+        [0.9, 0.6, 0.2, 0.06, 0.07],
+        [-0.9, 0.5, 0.2, 0.05, 0.07],
+        [0.2, -1, 0.3, 0.05, 0.08],
+        [0, 0.3, -1, 0.05, 0.1],
+      ],
+      ...{ eye: 0.156, pupil: 0.21 },
+      mouth: { wide: 0.125, open: 0.13, hang: 0.03 },
+      teeth: [[0.0, 0.085, 0.06, 0.02]],
+    },
+    top: (head) => {
+      const [x, y, z] = head.on([0.05, 1, -0.25])
+      const hair = 0x4a2f3a
+      const ring = (sign: number) =>
+        polished(
+          rod(
+            Array.from({ length: 13 }, (_, i) => {
+              const turn = (i / 12) * 2 * Math.PI
+              return head.before(
+                sign * 0.15 + 0.125 * Math.cos(turn),
+                0.035 + 0.125 * Math.sin(turn),
+                0.012,
+              )
+            }),
+            ...([0.009, BRASS, 18] as const),
+          ),
+        )
+      return [
+        ...brows(head, softBrow(0.205, 0.012), 0.011),
+        ring(1),
+        ring(-1),
+        lump([x, y + 0.035, z], [0.085, 0.066, 0.08], hair, {
+          ...{ sides: 12, rings: 8 },
+        }),
+        lump([x, y - 0.012, z], [0.13, 0.04, 0.125], hair, {
+          ...{ sides: 14, rings: 7 },
+        }),
+        ...wisps(
+          head,
+          [
+            [[-0.35, 0.95, 0.1], -0.1, 0.06],
+            [[0.4, 0.95, 0.1], 0.1, 0.05],
+          ],
+          hair,
+        ),
+      ]
+    },
+    night: 0x8fa57a,
+    day: plainClothes(0xc9963c, 0x4b4a5c, 0xf1e6cf),
+  },
+  {
+    // A tall mint one with a single curl
+    head: {
+      ...{ skin: 0x6fb3a0, size: [0.345, 0.345, 0.33], pear: 0.02 },
+      lumps: [
+        [0.5, 1, 0.1, 0.06, 0.08],
+        [-1, -0.2, 0.2, 0.06, 0.06],
+        [1, 0.1, 0, 0.04, 0.06],
+        [0.7, -0.7, 0.3, 0.05, 0.07],
+        [0.3, 0, -1, 0.05, 0.1],
+      ],
+      ...{ eye: 0.164, pupil: 0.18 },
+      mouth: { wide: 0.135, open: 0.15, hang: 0.025 },
+      teeth: [
+        [-0.045, 0.05, 0.06, 0.08],
+        [0.04, 0.056, 0.072, -0.03],
+      ],
+    },
+    top: (head) => {
+      const [x, y, z] = head.on([0.05, 1, 0.1], -0.01)
+      return [
+        ...brows(head, softBrow(0.206, -0.02), 0.0145),
+        rod(
+          Array.from({ length: 9 }, (_, i) => {
+            const turn = (i / 8) * 1.6 * Math.PI
+            const far = 0.05 * (1 - 0.06 * i)
+            return [
+              x + 0.05 - far * Math.cos(turn),
+              y + 0.045 * Math.min(1, i / 3) + far * Math.sin(turn),
+              z + 0.004 * i,
+            ] as const
+          }),
+          ...([0.013, 0x2a1f20, 18] as const),
+        ),
+      ]
+    },
+    night: 0xc98a7a,
+    day: plainClothes(0x8a3340, 0x3f4a48, 0xe9d9b4),
+  },
+]
+
+const headOf = ({ head: look, top }: Lodger) => {
+  const head = makeHead(look)
+  return withHead([...head.shapes, ...top(head)])
 }
 
 export type PeopleShapes = Readonly<{
@@ -709,12 +787,26 @@ export type PeopleShapes = Readonly<{
   dressed: readonly BufferGeometry[]
 }>
 
+/** The one from the storm, once they are in bed. */
+const guestInBed = () => {
+  const head = makeHead(GUEST_HEAD)
+  return join([
+    ...pyjamas(0x8a77a8, GUEST_HEAD.skin),
+    ...withHead([
+      ...head.shapes,
+      ...brows(head, softBrow(0.2, 0.034), 0.0115),
+      ...guestHair(head),
+    ]),
+  ])
+}
+
 export const makePeopleShapes = (): PeopleShapes => ({
   managers: [firstManager(), secondManager()],
-  guest: {
-    ...{ wet: guest(true), dry: guest(false) },
-    inBed: lodger({ ...GUEST, isLong: false }, pyjamas(0x9a7fb0)),
-  },
-  sleepers: SLEEPERS.map((each) => lodger(each, each.inBed)),
-  dressed: SLEEPERS.map((each) => lodger(each, each.up)),
+  guest: { wet: guest(true), dry: guest(false), inBed: guestInBed() },
+  sleepers: LODGERS.map((each) =>
+    join([...pyjamas(each.night, each.head.skin), ...headOf(each)]),
+  ),
+  dressed: LODGERS.map((each) =>
+    join([...each.day(each.head.skin), ...headOf(each)]),
+  ),
 })

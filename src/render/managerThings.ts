@@ -49,7 +49,7 @@ export const jacket = (width: number): BufferGeometry[] => {
           0.02 + 0.085 * Math.sqrt(1 - 0.96 * across ** 2),
         ]
       },
-      shade(MANAGER_SUIT.navy, 0.94),
+      shade(MANAGER_SUIT.cloth, 0.94),
     )
   const lapel = (side: 1 | -1) =>
     surface(
@@ -121,21 +121,21 @@ export const jacket = (width: number): BufferGeometry[] => {
         6,
       ),
     ),
-    surface(16, 12, (u, v) => at(2 * u - 1, v), MANAGER_SUIT.navy),
+    surface(16, 12, (u, v) => at(2 * u - 1, v), MANAGER_SUIT.cloth),
     ...([1, -1] as const).flatMap((side) => [sleeve(side), lapel(side)]),
     // Where it closes, and a pocket on each side
     surface(
       1,
       4,
       (u, v) => at(-0.02 + 0.05 * u, 0.02 + 0.42 * v, 0.004),
-      shade(MANAGER_SUIT.navy, 0.75),
+      shade(MANAGER_SUIT.cloth, 0.75),
     ),
     ...([-1, 1] as const).map((side) =>
       surface(
         2,
         1,
         (u, v) => at(side * 0.52 + 0.36 * (u - 0.5), 0.24 + 0.05 * v, 0.006),
-        shade(MANAGER_SUIT.navy, 0.78),
+        shade(MANAGER_SUIT.cloth, 0.78),
       ),
     ),
     ...[1.0, 1.08].map(button),

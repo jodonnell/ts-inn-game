@@ -247,7 +247,7 @@ describe("what else is only there to look at", () => {
     const only = { ...here, scenery: { ...NO_SCENERY, hanging } }
     const { geometry } = meshOf(buildRoom(only, plain), "hangings")
     const colors = geometry.getAttribute("color")
-    const blue = new Color(MANAGER_SUIT.navy)
+    const blue = new Color(MANAGER_SUIT.cloth)
     const isBlue = (i: number) =>
       Math.hypot(
         colors.getX(i) - blue.r,

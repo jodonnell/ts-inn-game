@@ -15,12 +15,12 @@ rule, place, collision or time.
 
 ## Items
 
-- [ ] 1. Rooms: narrow dark boards, plaster over mahogany panels, plum caps,
+- [x] 1. Rooms: narrow dark boards, plaster over mahogany panels, plum caps,
       and near black around them. Pale mud.
 - [ ] 2. Doors: round arches in thick frames, with a porthole and a big brass
       knob. The front door is the grandest.
 - [ ] 3. Rugs: burgundy, with double gold lines.
-- [ ] 4. People: the heads, eyes, open mouths and thin bodies of the prototype,
+- [x] 4. People: the heads, eyes, open mouths and thin bodies of the prototype,
       each of them their own colour and shape.
 - [ ] 5. Furniture: a desk with brass along its foot, red leather, tufted beds
       under quilted covers, and round lamps with cream shades.

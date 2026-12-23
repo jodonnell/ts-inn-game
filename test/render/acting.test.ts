@@ -17,6 +17,7 @@ import {
   type OwnSpot,
   type Side,
   type Stance,
+  HEAD,
 } from "@/src/render/stance"
 import { strideOf, walkAt } from "@/src/render/stride"
 
@@ -282,7 +283,7 @@ describe("a guest's feelings", () => {
     for (const side of SIDES) {
       const { x, y, z } = handOf(of("dismay"), side)
       expect(y).toBeGreaterThan(0.9)
-      expect(Math.hypot(x, y - BODY.head.y, z)).toBeGreaterThan(0.26)
+      expect(Math.hypot(x, y - HEAD.y, z)).toBeGreaterThan(0.26)
     }
   })
 
@@ -292,7 +293,7 @@ describe("a guest's feelings", () => {
       const { x, y, z } = handOf(stance, "right")
       expect(y).toBeGreaterThan(0.9)
       expect(x).toBeLessThan(-0.2)
-      expect(Math.hypot(x, y - BODY.head.y, z)).toBeGreaterThan(0.26)
+      expect(Math.hypot(x, y - HEAD.y, z)).toBeGreaterThan(0.26)
       expect(handOf(stance, "left").y).toBeLessThan(0.7)
     }
   })

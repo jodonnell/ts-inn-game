@@ -20,7 +20,7 @@ import {
   type Vector4,
 } from "three"
 import { TURN_SECONDS } from "@/src/render/poses"
-import { JOINTS } from "@/src/render/figures"
+import { JOINTS, LID } from "@/src/render/figures"
 import { BODY } from "@/src/render/stance"
 import {
   createInnScene,
@@ -1419,7 +1419,7 @@ describe("people at work", () => {
 })
 
 describe("someone with nothing to do", () => {
-  const [eyes, head] = ["eyes", "head"].map((name) =>
+  const [lid, head] = ["leftLid", "head"].map((name) =>
     JOINTS.indexOf(name as (typeof JOINTS)[number]),
   )
   const watch = (reducedMotion = false) => {
@@ -1431,7 +1431,7 @@ describe("someone with nothing to do", () => {
       show(still(state), "ann", reducedMotion)
       for (const [name, list] of Object.entries(seen)) {
         const { bones } = (find(scene, name) as SkinnedMesh).skeleton
-        list.push(bones[eyes].scale.y + 10 * bones[head].rotation.y)
+        list.push(bones[lid].rotation.x + 10 * bones[head].rotation.y)
       }
     }
     return Object.values(seen)
@@ -1490,7 +1490,7 @@ describe("people in bed in the opening scene", () => {
       expect(Math.abs(neck.x - x)).toBeLessThan(0.1)
       expect(Math.abs(neck.z - z)).toBeLessThan(0.1)
       expect(neck.y - hips.y).toBeLessThan(0.15)
-      expect(jointOf(id, "eyes").scale.y).toBeLessThan(0.1)
+      expect(jointOf(id, "leftLid").rotation.x).toBeCloseTo(-LID.shut)
     }
     expect(spotOf(inn.scene, "cat").y).toBe(0)
     expect(
