@@ -3,7 +3,7 @@ import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
 import { createGame, type GameState } from "@/src/sim/state"
 import { tick } from "@/src/sim/tick"
-import { expect } from "@playwright/test"
+import { expect, type Locator } from "@playwright/test"
 import { test } from "./helpers/fastGame"
 import { getState, startAt } from "./helpers/newGame"
 
@@ -21,7 +21,7 @@ const evening = () => {
   return inn
 }
 
-test("a day ends in bed, with its report, and the next begins at 6 AM", async ({
+test("a day ends in bed, with its report, the mortgage and the shop, and the next begins at 6 AM", async ({
   page,
 }) => {
   await startAt(page, BY_BED, evening())
@@ -29,15 +29,23 @@ test("a day ends in bed, with its report, and the next begins at 6 AM", async ({
   await page.keyboard.press("e")
   const report = page.getByRole("dialog", { name: "End of the day" })
   await expect(report).toContainText("Taken in today")
-  const close = report.getByRole("button", { name: "Good night" })
+  const close = report.getByRole("button", { name: "Go on" })
   await expect(close).toBeFocused()
-  // It can't be closed at once, so that no press meant for something else does.
-  await expect
-    .poll(async () => {
-      if (await close.isVisible()) await close.click()
-      return report.count()
-    })
-    .toBe(0)
+  // Nothing can be closed at once, so that no press meant for something else does.
+  const clickAway = (button: Locator) =>
+    expect
+      .poll(async () => {
+        if (await button.isVisible()) await button.click()
+        return button.count()
+      })
+      .toBe(0)
+  await clickAway(close)
+  const mortgage = page.getByRole("dialog", { name: "The mortgage" })
+  await expect(mortgage).toContainText("To pay")
+  await clickAway(mortgage.getByRole("button"))
+  const shop = page.getByRole("dialog", { name: "The shop" })
+  await expect(shop).toContainText("Running shoes")
+  await clickAway(shop.getByRole("button", { name: "Good night" }))
   await expect
     .poll(async () => (await getState(page)).players[0].inBed)
     .toBeUndefined()

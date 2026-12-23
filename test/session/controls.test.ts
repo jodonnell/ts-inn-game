@@ -429,7 +429,7 @@ describe("the controls", () => {
     })
 
     it("does nothing with Q where there is nothing to answer", () => {
-      const report = { line: "report", choices: ["goodNight"] } as const
+      const report = { line: "report", choices: ["goOn"] } as const
       for (const each of [told("willWait"), report, null]) {
         controls.takeInput(each)
         tap("rightWithYou")
@@ -438,10 +438,24 @@ describe("the controls", () => {
     })
 
     it("doesn't close the report with a number", () => {
-      const report = { line: "report", choices: ["goodNight"] } as const
+      const report = { line: "report", choices: ["goOn"] } as const
       controls.takeInput(report)
       tap("pick1")
       expect(controls.takeInput(report)).toEqual(NO_INPUT)
+    })
+
+    it("starts on leaving the shop, and buys only what is marked", () => {
+      const shop = {
+        line: "shop",
+        choices: ["goodNight", "runningShoes"],
+      } as const
+      controls.takeInput(shop)
+      expect(controls.cursor()).toBe("goodNight")
+      tap("pick2")
+      expect(controls.takeInput(shop).choice).toBeNull()
+      tap("answerUp")
+      tap("interact")
+      expect(controls.takeInput(shop).choice).toBe("runningShoes")
     })
 
     it("picks only the first of the numbers pressed within a step", () => {

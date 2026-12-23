@@ -5,7 +5,12 @@ import { JOINTS } from "@/src/render/figures"
 import { swayAt } from "@/src/render/swaying"
 import { CONFIG } from "@/src/sim/config"
 import { innWorld } from "@/src/sim/rooms"
-import { createGame, type GameState, type Guest } from "@/src/sim/state"
+import {
+  createGame,
+  type GameState,
+  type Guest,
+  type Player,
+} from "@/src/sim/state"
 
 const { playerSpeed, running } = CONFIG
 const start = innWorld.rooms.hallway.markers["room-2-door"]
@@ -39,6 +44,8 @@ describe("how far someone leans into it as they go", () => {
     apart = 1,
     /** Of a guest instead of a player, who is like this */
     guest?: Partial<Guest>,
+    /** What a player has bought */
+    owns: Player["owns"] = [],
   ) => {
     const stateAt = (step: number): GameState => {
       const place = { ...start, x: start.x + speed * step }
@@ -46,7 +53,7 @@ describe("how far someone leans into it as they go", () => {
       return {
         ...{ ...base, step },
         guests: guest ? [walks as Guest] : [],
-        players: guest ? [] : [{ id, place }],
+        players: guest ? [] : [{ id, place, owns }],
       }
     }
     for (let step = apart; step <= 20; step += apart) {
@@ -61,6 +68,17 @@ describe("how far someone leans into it as they go", () => {
     expect(leanAt("runner", running.speed)).toBeGreaterThan(
       1.3 * leanAt("walker", playerSpeed),
     )
+  })
+
+  it("is still a walker's in running shoes, and a runner's when they run", () => {
+    const { percentFaster } = CONFIG.shop.runningShoes
+    const faster = (speed: number) => speed * (1 + percentFaster / 100)
+    const shoes = [undefined, ["runningShoes"]] as const
+    const walks = leanAt("shod", faster(playerSpeed), 1, ...shoes)
+    const runs = leanAt("shod runner", faster(running.speed), 1, ...shoes)
+    expect(walks).toBeGreaterThan(leanAt("walker", playerSpeed))
+    expect(runs).toBeGreaterThan(leanAt("runner", running.speed))
+    expect(runs).toBeGreaterThan(1.3 * walks)
   })
 
   it("is as slow as they walk for a guest with a hangover", () => {

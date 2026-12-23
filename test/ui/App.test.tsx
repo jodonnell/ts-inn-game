@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { expect, it, vi } from "vitest"
+import { afterEach, expect, it, vi } from "vitest"
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import { createControls } from "@/src/session/controls"
 import { innWorld } from "@/src/sim/rooms"
@@ -7,6 +7,31 @@ import { mountUi } from "@/src/ui"
 import { App, type Notice } from "@/src/ui/App"
 import { createPictures } from "@/src/ui/pictures"
 import { BY_DOOR, gameWith, pictureOf } from "./inn"
+
+afterEach(() => vi.unstubAllGlobals())
+
+it("has the browser paint the report's sign as it starts, for nobody to notice", () => {
+  let draw: FrameRequestCallback = () => {}
+  vi.stubGlobal("requestAnimationFrame", (next: FrameRequestCallback) => {
+    draw = next
+    return 1
+  })
+  render(<App locale="en" playing={null} notice={null} />)
+  const sign = document.querySelector(".brass-sign")!
+  // Stars take the browser as long as the sign itself.
+  expect(sign.querySelector('[data-is-given="true"]')).not.toBeNull()
+  expect(sign.closest(".warm-up")!.hasAttribute("inert")).toBe(true)
+  expect(screen.queryByRole("dialog")).toBeNull()
+  expect(document.activeElement).toBe(document.body)
+
+  // While the inn is built nothing is painted, however long that takes.
+  act(() => [0, 9000].forEach((now) => draw(now)))
+  expect(document.querySelector(".brass-sign")).not.toBeNull()
+  act(() => {
+    for (let now = 9000; now < 14_000; now += 16) draw(now)
+  })
+  expect(document.querySelector(".brass-sign")).toBeNull()
+})
 
 it("shows the game's HUD, with no message", () => {
   const pictures = createPictures()
@@ -117,7 +142,7 @@ it("can be given something else to show", async () => {
   const ui = await act(async () =>
     mountUi(root, { locale: "en", playing: null, notice: null }),
   )
-  expect(root.textContent).toBe("")
+  expect(root.querySelector(".message")).toBeNull()
   const notice = { kind: "taken", seat: 2 } as const
   await act(async () => ui.update({ locale: "en", playing: null, notice }))
   expect(root.textContent).toMatch(/^Player 2/)

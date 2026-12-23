@@ -9,6 +9,7 @@ import {
 } from "three"
 import type { Config } from "@/src/sim/config"
 import type { GameState, Guest, KeyHolder, Player } from "@/src/sim/state"
+import { speedInShoes } from "@/src/sim/shop"
 import {
   beforeUpset,
   isAsleep,
@@ -406,9 +407,10 @@ export const createCrowd = (
   const speedOf = (person: Player | Guest, came: number) => {
     const { playerSpeed, running } = config
     if ("plan" in person) return paceOf(person, config)
-    return came > (playerSpeed + running.speed) / 2
-      ? running.speed
-      : playerSpeed
+    const [walks, runs] = [playerSpeed, running.speed].map((speed) =>
+      speedInShoes(person, speed, config),
+    )
+    return came > (walks + runs) / 2 ? runs : walks
   }
 
   const beds = bedsIn(world, config)

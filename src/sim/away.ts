@@ -7,16 +7,18 @@ import type { Player } from "./state"
  */
 
 /**
- * The player while they are away: they stand still, and do nothing. The report
- * stays open for them, and they stay in bed, unless they are gone for good: whoever
- * comes in their place wasn't there for that.
+ * The player while they are away: they stand still, and do nothing. The page
+ * they read stays open for them, and they stay in bed, unless they are gone for good: whoever
+ * comes in their place wasn't there for that. What they have bought stays theirs.
  */
 export const goAway = (player: Player, how: Away): Player => {
-  const { id, place, away, reads, inBed } = player
+  const { id, place, away, reads, page, inBed, owns } = player
   const keeps = how === "briefly"
   const gone: Player = {
     ...{ id, place, away: true },
+    ...(owns && { owns }),
     ...(keeps && reads !== undefined && { reads }),
+    ...(keeps && page !== undefined && { page }),
     ...(keeps && inBed !== undefined && { inBed }),
   }
   const isStill =

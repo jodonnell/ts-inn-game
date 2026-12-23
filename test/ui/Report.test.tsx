@@ -50,7 +50,7 @@ const mount = async (state: GameState, locale: Locale = "en") => {
   return { show }
 }
 const dialog = () => screen.queryByRole("dialog")
-const button = () => screen.getByRole("button", { name: "Good night" })
+const button = () => screen.getByRole("button", { name: "Go on" })
 
 describe("the report over the game", () => {
   const ways: [string, () => unknown][] = [
@@ -67,7 +67,7 @@ describe("the report over the game", () => {
     expect(await show(game(0))).toBeNull()
     expect(dialog()).not.toBeNull()
     press()
-    expect(await show(game(0))).toBe("goodNight")
+    expect(await show(game(0))).toBe("goOn")
     await show(game())
     expect(dialog()).toBeNull()
   })

@@ -1,0 +1,130 @@
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, it, vi } from "vitest"
+import { act, fireEvent, render, screen } from "@testing-library/react"
+import {
+  createControls,
+  type Action,
+  type Controls,
+} from "@/src/session/controls"
+import { CONFIG } from "@/src/sim/config"
+import { askedOf } from "@/src/sim/report"
+import { innWorld } from "@/src/sim/rooms"
+import type { GameState } from "@/src/sim/state"
+import { GameHud } from "@/src/ui/GameHud"
+import { createPictures } from "@/src/ui/pictures"
+import { createWords, type Locale } from "@/src/ui/words"
+import { gameWith, IN_HALLWAY, pictureOf } from "./inn"
+
+const { perDay } = CONFIG.mortgage
+
+let down: Action[]
+let controls: Controls
+beforeEach(() => {
+  down = []
+  controls = createControls([
+    {
+      held: () => new Set(),
+      takePressed: () => down.splice(0),
+      release() {},
+      dispose() {},
+    },
+  ])
+})
+
+/** Ann has the mortgage open on this evening, with so much money. */
+const game = (money: number, { reads = 0, day = 0 } = {}): GameState => ({
+  ...gameWith({
+    ann: { place: IN_HALLWAY, inBed: day, page: "mortgage", reads },
+  }),
+  payments: [
+    {
+      ...{ guest: "pat", room: "room-1", amount: money, stars: 4 },
+      ...{ reasons: [], paidAt: 0 },
+    },
+  ],
+})
+
+const mount = async (state: GameState, locale: Locale = "en") => {
+  const pictures = createPictures()
+  const playing = { world: innWorld, playerId: "ann", pictures, controls }
+  const menu = { role: "host", onLeave: null, onOpen: vi.fn() } as const
+  render(<GameHud words={createWords(locale)} playing={{ ...playing, menu }} />)
+  /** The game's next step, and what it has for the player to do. */
+  const show = async (state: GameState) => {
+    await act(async () => pictures.show(pictureOf(state)))
+    return controls.takeInput(askedOf(innWorld, state, "ann")).choice
+  }
+  await show(state)
+  return { show }
+}
+const dialog = () => screen.getByRole("dialog")
+
+describe("the mortgage over the game", () => {
+  it("tells what is due, and what there is to pay it with", async () => {
+    await mount(game(3 * perDay))
+    expect(dialog().querySelector("h2")!.textContent).toBe("The mortgage")
+    expect(dialog().textContent).toContain("To pay$100")
+    expect(dialog().textContent).toContain("You have$300")
+    expect(dialog().textContent).not.toContain("days before")
+    expect(screen.getByRole("button", { name: "Pay $100" })).not.toBeNull()
+  })
+
+  it("tells what is left from the days before, and what will be", async () => {
+    await mount(game(120, { day: 1 }))
+    expect(dialog().textContent).toContain("To pay$200")
+    expect(dialog().textContent).toContain("For today$100")
+    expect(dialog().textContent).toContain("From the days before$100")
+    expect(dialog().textContent).toContain(
+      "That's all you have. The other $80 will be added to tomorrow's.",
+    )
+    expect(screen.getByRole("button", { name: "Pay $120" })).not.toBeNull()
+  })
+
+  it("has who has nothing, or nothing to pay, just go on", async () => {
+    const { show } = await mount(game(0))
+    expect(dialog().querySelector("button")!.textContent).toBe("Go on")
+    const spent = { mortgage: perDay, shop: 0 }
+    await show({ ...game(3 * perDay), spent })
+    expect(dialog().querySelector("button")!.textContent).toBe("Go on")
+    expect(dialog().textContent).toContain("It's all paid.")
+  })
+
+  const button = () => screen.getByRole("button", { name: "Pay $100" })
+  const ways: [string, () => unknown][] = [
+    ["E or the gamepad's button", () => down.push("interact")],
+    ["Escape", () => fireEvent.keyDown(window, { key: "Escape" })],
+    ["Enter", () => fireEvent.keyDown(window, { key: "Enter" })],
+    ["a click or tap", () => fireEvent.click(button())],
+  ]
+  it.each(ways)("is paid with %s, but not at once", async (_, press) => {
+    const { show } = await mount(game(300, { reads: 2 }))
+    press()
+    expect(await show(game(300, { reads: 1 }))).toBeNull()
+    expect(await show(game(300))).toBeNull()
+    press()
+    expect(await show(game(300))).toBe("payMortgage")
+  })
+
+  it("takes the focus from the report, and gives it back in the end", async () => {
+    const [ann] = game(300).players
+    const { inBed: _, page: __, reads: ___, ...up } = ann
+    void [_, __, ___]
+    const { show } = await mount({ ...game(300), players: [up] })
+    const before = screen.getByRole("button", { name: "Menu" })
+    before.focus()
+    const { page: ____, ...reading } = ann
+    void ____
+    await show({ ...game(300), players: [reading] })
+    await show(game(300))
+    expect(document.activeElement).toBe(button())
+    await show({ ...game(300), players: [up] })
+    expect(document.activeElement).toBe(before)
+  })
+
+  it("is in Spanish too", async () => {
+    await mount(game(120, { day: 1 }), "es")
+    expect(dialog().querySelector("h2")!.textContent).toBe("La hipoteca")
+    expect(dialog().textContent).toContain("De los días anteriores$100")
+    expect(screen.getByRole("button", { name: "Pagar $120" })).not.toBeNull()
+  })
+})

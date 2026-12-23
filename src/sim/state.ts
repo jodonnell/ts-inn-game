@@ -1,5 +1,6 @@
 import {
   CONFIG,
+  type ItemId,
   type PersonalityId,
   type PurposeId,
   type TraitId,
@@ -57,6 +58,14 @@ export type Player = Readonly<{
    * close it for yet. It is missing once they have closed it: see report.ts.
    */
   reads?: number
+  /**
+   * What they have open there in place of the report, which came before it. `reads` is
+   * for how long they can't close that. It is missing while they read the report, and
+   * once all is closed.
+   */
+  page?: "mortgage" | "shop"
+  /** What they have bought, in that order: see shop.ts. It is missing until they have. */
+  owns?: readonly ItemId[]
   /**
    * They have gone to bed, at the end of this day, counted as `dayOf` does: see
    * bedtime.ts. It is missing while they are up.
@@ -644,6 +653,8 @@ export type GameState = Readonly<{
   phone: Phone
   /** Oldest first. */
   payments: readonly Payment[]
+  /** What of that has been spent since the game began, and on what: see money.ts. */
+  spent: Readonly<{ mortgage: number; shop: number }>
 }>
 
 export type GameOptions = Readonly<{
@@ -724,5 +735,6 @@ export const createGame = (
     // Any other seed will do, so that it doesn't draw what the game does.
     phone: { random: seedRandom(~seed), day: -1, calls: [] },
     payments: [],
+    spent: { mortgage: 0, shop: 0 },
   }
 }

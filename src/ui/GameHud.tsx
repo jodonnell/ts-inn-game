@@ -13,12 +13,12 @@ import {
   underJob,
 } from "./Floating"
 import { GameMenu, useGameMenu, type GameMenuOptions } from "./GameMenu"
+import { Evening } from "./Evening"
 import { createHud, type Hud, type StartedJob } from "./hud"
 import { News } from "./News"
 import { Night } from "./Night"
 import { useEachPicture, type Pictures } from "./pictures"
 import { Plaque } from "./Plaque"
-import { Report } from "./Report"
 import { Said } from "./Said"
 import type { Sounds } from "./sounds"
 import { SkipScene } from "./SkipScene"
@@ -115,9 +115,9 @@ export const GameHud = ({
   )
   const overShout = useMemo(() => overManager(world), [world])
   const hud = useSyncExternalStore(pictures.watch, getHud)
-  // The scene ends by itself, a conversation with its last line, and the report
-  // with Escape too.
-  const isReading = Boolean(hud?.report)
+  // The scene ends by itself, a conversation with its last line, and what comes at
+  // the end of the day with Escape too.
+  const isReading = Boolean(hud?.report ?? hud?.mortgage ?? hud?.shop)
   const canOpen = Boolean(menu && hud && !hud.scene && !hud.told && !isReading)
   const { isOpen, open, close } = useGameMenu(menu, canOpen)
   useLayoutEffect(() => {
@@ -245,8 +245,8 @@ export const GameHud = ({
   return (
     <>
       {over}
-      {hud.report && !isOpen && (
-        <Report report={hud.report} words={words} controls={controls} />
+      {isReading && !isOpen && (
+        <Evening hud={hud} words={words} controls={controls} />
       )}
       {menu && isOpen && (
         <GameMenu

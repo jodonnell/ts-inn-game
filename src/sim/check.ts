@@ -1,3 +1,4 @@
+import { moneyOf } from "./money"
 import {
   beforeUpset,
   isAsleep,
@@ -153,7 +154,7 @@ const keyOf =
   (data): data is K =>
     typeof data === "string" && Object.hasOwn(record, data)
 
-/** The answers a player can give a guest, which closing the report is not. */
+/** The answers a player can give a guest, which closing a page is not. */
 const ANSWERS: Readonly<Record<string, true>> = Object.fromEntries([
   ...Object.values(DIALOGUE).flatMap(({ choices }) =>
     choices.map(({ id }) => [id, true]),
@@ -404,6 +405,8 @@ export const stateOf = (
     ),
     lastKindWord: maybe(keyOf(KIND_WORDS)),
     reads: maybe(whole(0, longestCeremony(config))),
+    page: maybe(keyOf<NonNullable<Player["page"]>>({ mortgage: 0, shop: 0 })),
+    owns: maybe(where(setOf(keyOf(config.shop)), (items) => items.length > 0)),
     inBed: maybe(whole(0, MOST_DAYS)),
     skips: maybe(isTrue),
     away: maybe(isTrue),
@@ -821,6 +824,10 @@ export const stateOf = (
         paidAt: whole(0, MOST_STEPS),
       }),
     ),
+    spent: recordOf<GameState["spent"]>({
+      mortgage: whole(0, MOST_MONEY),
+      shop: whole(0, MOST_MONEY),
+    }),
   })
   if (!isState(data)) return null
 
@@ -982,6 +989,13 @@ export const stateOf = (
     players.every(
       ({ reads, inBed }) => reads === undefined || inBed !== undefined,
     ) &&
+    // What comes after it is closed as it is.
+    players.every(
+      ({ page, reads = Infinity }) =>
+        page === undefined || reads <= config.closeSteps,
+    ) &&
+    // Nobody lends them any.
+    moneyOf(data) >= 0 &&
     // Who is in bed does nothing else, and went there on a day that has come.
     players.every(
       ({ inBed, talk, workIn }) =>
