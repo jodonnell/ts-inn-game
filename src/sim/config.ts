@@ -676,6 +676,8 @@ export type Config = Readonly<{
     /** How many steps before the first thunder its lightning is. */
     clapAfter: number
   }>
+  /** When each thing goes wrong on the first day, in minutes after midnight: see firstDay.ts. */
+  firstDay: Readonly<{ powerOut: number }>
   /** The ending of the first day: see ending.ts. */
   ending: Readonly<{
     /** When it begins, in minutes after midnight. */
@@ -703,6 +705,10 @@ export type Config = Readonly<{
     leaking: number
     /** and once that is fixed. */
     leakFixed: number
+    /** While the power is out, */
+    powerOut: number
+    /** and once it is back. */
+    powerBack: number
   }>
   /** The storm of the first day: see storm.ts. */
   storm: Readonly<{
@@ -1092,6 +1098,7 @@ export const CONFIG: Config = {
     clapAfter: 12,
   },
   // 33 seconds in all, 53 minutes of the inn's
+  firstDay: { powerOut: 15 * 60 + 30 },
   ending: {
     from: 20 * 60,
     steps: {
@@ -1115,7 +1122,13 @@ export const CONFIG: Config = {
   },
   // All are in after 3 seconds. A player walks at 3.75 tiles a second, and runs faster.
   children: { count: 24, apart: 2.5, speed: 3.6, faster: 0.6 },
-  frenzy: { guestSeen: 0.1, leaking: 0.35, leakFixed: 0.25 },
+  frenzy: {
+    guestSeen: 0.1,
+    leaking: 0.35,
+    leakFixed: 0.25,
+    powerOut: 0.7,
+    powerBack: 0.45,
+  },
   storm: {
     // From the end of the first day, over 11 minutes of play in, to 4:30 AM: just
     // before it gets light, about 3 minutes later

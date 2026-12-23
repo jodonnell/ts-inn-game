@@ -3,6 +3,7 @@ import { dayOf, minutesAt, playStepAt } from "./clock"
 import { CONFIG, type Config } from "./config"
 import { isDripping } from "./leaks"
 import { endingAt, isLookingOn } from "./ending"
+import { isPowerOut } from "./power"
 import type { GameState } from "./state"
 import { roomAt, type World } from "./world"
 
@@ -25,7 +26,8 @@ export const frenzyOf = (
   if (state.playFrom === null || day > 0 || isNight(state)) return null
   if (isLookingOn(state, config))
     return endingAt(state, 0, config)?.part === "children" ? 1 : null
-  const { guestSeen, leaking, leakFixed } = config.frenzy
+  const { guestSeen, leaking, leakFixed, powerOut, powerBack } = config.frenzy
+  if (state.power) return isPowerOut(state) ? powerOut : powerBack
   const leaks = Object.values(state.leaks)
   if (leaks.some(isDripping)) return leaking
   if (leaks.includes("fixed")) return leakFixed

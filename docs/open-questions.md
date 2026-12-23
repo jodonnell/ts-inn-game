@@ -971,8 +971,8 @@ hours, then to a dryer, and back on the shelves, which start with about two spar
 
 ## Power cut
 
-The power goes out on the first day, and somebody has to find the fuse box in the dark. Nothing in the game puts it out
-yet: that is for the script of the day, with `cutPower` in `src/sim/power.ts`.
+The power goes out at 3:30 PM on the first day (`CONFIG.firstDay`), and somebody has to find the fuse box in the dark. If
+nobody does, it comes back by itself at 8 PM, for the end of the day to be seen. Default: so.
 
 - The fuse box hangs in the hallway, on the back wall between the doors of Room 3 and Room 5. That is a short walk from
   the lobby, past the doors that guests shout from, and everybody has walked by it before. Default: so.

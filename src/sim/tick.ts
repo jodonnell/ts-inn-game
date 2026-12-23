@@ -21,6 +21,7 @@ import { greet } from "./kindWords"
 import { stripBed, withBedsMade, type NeedsTap, type StripTap } from "./linen"
 import { tapLaundry, type LaundryTap } from "./laundry"
 import { isLookingOn } from "./ending"
+import { stepFirstDay } from "./firstDay"
 import { stepLeaks } from "./leaks"
 import { stepLeftOpen } from "./leftOpen"
 import {
@@ -501,7 +502,8 @@ const stepPlay = (
 export const tick: Tick = (world, state, inputs, config = CONFIG) => {
   if (state.playFrom === null) return stepScene(state, inputs, config)
   const given = isLookingOn(state, config) ? onlyAway(inputs) : inputs
-  let next = stepEnding(world, stepPlay(world, state, given, config), config)
+  const played = stepPlay(world, state, given, config)
+  let next = stepEnding(world, stepFirstDay(played, config), config)
   if (!isNight(state)) return next
   for (let i = 1; i < config.bedtime.nightSteps && isNight(next); i += 1) {
     next = stepPlay(world, next, onlyAway(inputs), config)

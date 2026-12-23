@@ -67,3 +67,13 @@ it("is still before the children, at its most with them, and none under the titl
   for (const part of ["black", "word1", "word2", "word3"] as const)
     expect(during(part)).toBeNull()
 })
+
+it("jumps as the power goes out, and eases once it is back, but not to where it was", () => {
+  const leaks = { "room-3": "fixed" } as const
+  const [before, out, back] = [null, { out: 0, work: 0 }, { back: 0 }].map(
+    (power) => frenzyWith({ leaks, power })!,
+  )
+  expect(out - before).toBeGreaterThan(0.15)
+  expect(back).toBeLessThan(out)
+  expect(back).toBeGreaterThan(before)
+})
