@@ -1,6 +1,7 @@
 import { isUpset } from "@/src/sim/beds"
 import type { Config } from "@/src/sim/config"
 import { faultsIn } from "@/src/sim/faults"
+import { SALLY, taskOf, type Task } from "@/src/sim/housework"
 import { interactionsOf } from "@/src/sim/interaction"
 import { isInSuite, isOutburst } from "@/src/sim/intruding"
 import { carriedBy, kindOf, type Carried } from "@/src/sim/litter"
@@ -30,7 +31,10 @@ import { stoveDoorOf } from "./stove"
  * the same on every screen.
  */
 
-export type Who = Readonly<{ kind: "player" | "guest"; id: string }>
+export type Who = Readonly<{
+  kind: "player" | "guest" | "maid"
+  id: string
+}>
 
 export type Deed = Readonly<{
   pose: PoseName
@@ -415,6 +419,28 @@ const doneByGuest = (
   return STANDING
 }
 
+const POSE_FOR: Readonly<Record<Task["kind"], PoseName>> = {
+  ...{ makeBed: "makeBed", mop: "scrub", pickUp: "stoop", seeTo: "refill" },
+}
+
+const doneByMaid = (world: World, state: GameState, config: Config): Doing => {
+  const { here } = state.maid
+  if (typeof here?.smokes === "number") return { ...STANDING, pose: "smoke" }
+  const task = here?.busy && taskOf(world, state, here.room, config)
+  if (!task) return STANDING
+  const pose = POSE_FOR[task.kind]
+  return {
+    ...{ pose, job: middleOf(task.at) },
+    towards: edgeOf(task.at, here.place),
+  }
+}
+
+/** What someone has in hand besides a key, if anything. */
+const heldBy = (world: World, state: GameState, id: string) => {
+  const held = carriedBy(state, id)
+  return held === undefined ? null : kindOf(world, state, held)
+}
+
 export const deedOf = (
   world: World,
   state: GameState,
@@ -424,6 +450,10 @@ export const deedOf = (
   const holdsKey = Object.values(state.keys).some(
     (holder) => holder !== "rack" && holder.kind === kind && holder.id === id,
   )
+  if (kind === "maid") {
+    const holds = heldBy(world, state, SALLY)
+    return { ...doneByMaid(world, state, config), holdsKey, holds }
+  }
   if (kind === "guest") {
     const guest = state.guests.find((each) => each.id === id)
     const doing = guest ? doneByGuest(world, state, guest, config) : STANDING
@@ -431,9 +461,7 @@ export const deedOf = (
   }
   const player = state.players.find((each) => each.id === id)
   const doing = player ? doneByPlayer(world, state, player, config) : STANDING
-  const held = carriedBy(state, id)
-  const holds = held === undefined ? null : kindOf(world, state, held)
-  return { ...doing, holdsKey, holds }
+  return { ...doing, holdsKey, holds: heldBy(world, state, id) }
 }
 
 /** How much it counts which hand is further from the wall behind, if at all. */

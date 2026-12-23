@@ -604,6 +604,30 @@ export type Config = Readonly<{
   closeSteps: number
   /** What there is to pay for the inn, each day: see money.ts. */
   mortgage: Readonly<{ perDay: number }>
+  /** Sally, who cleans: see maid.ts. */
+  maid: Readonly<{
+    /** What she is paid for a day, and the first on which she comes */
+    wage: number
+    firstDay: number
+    /** When she comes in, and when she goes, in minutes after midnight */
+    comes: TimeRange
+    goes: TimeRange
+    /** How far she walks in a step */
+    speed: number
+    /** How many times as long as others she takes to make a bed or mop up mud */
+    slowness: number
+    /** How many steps anything else takes her that others do with a tap */
+    tapSteps: number
+    /**
+     * How many minutes before she goes she begins no other room any more, nor stops to
+     * smoke in the middle of one
+     */
+    windsDown: number
+    /** How many minutes she smokes each time */
+    smokes: TimeRange
+    /** How often she stops to smoke after a part of a room, out of 100 */
+    stopsPercent: number
+  }>
   /** What each thing in the shop costs, and does. */
   shop: Readonly<{
     /** For walking and running */
@@ -927,6 +951,20 @@ export const CONFIG: Config = {
   mudPatch: { x: -1200, y: -800, width: 2400, height: 1200 },
   // Room 1 is the master bedroom
   mortgage: { perDay: 100 },
+  // She misses the first day.
+  maid: {
+    ...{ wage: 30, firstDay: 1 },
+    // She is due at 9 AM, and to stay until 4 PM.
+    comes: { from: 9 * 60 + 30, to: 10 * 60 + 30 },
+    goes: { from: 14 * 60, to: 15 * 60 },
+    // 60 px a second, half as fast as a player
+    speed: 300,
+    slowness: 3,
+    tapSteps: 25,
+    windsDown: 90,
+    smokes: { from: 30, to: 46 },
+    stopsPercent: 10,
+  },
   shop: { runningShoes: { price: 200, percentFaster: 15 } },
   roomPrices: {
     ...{ "room-1": 90, "room-2": 50, "room-3": 50 },

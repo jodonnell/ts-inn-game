@@ -17,7 +17,7 @@ import {
 } from "@/src/sim/state"
 import { middleOf, roomAt, type Point } from "@/src/sim/world"
 import { innMovedBy, innWith, movedInto } from "./movedInn"
-import { DAY, minutesOf } from "../sim/saturday"
+import { at, DAY, minutesOf } from "../sim/saturday"
 import { neglectedGame } from "./neglected"
 import { playAlone, playTogether } from "./stories"
 
@@ -343,6 +343,20 @@ it("keeps a towel from the closet as it keeps a bag", () => {
   })
 })
 
+it("keeps Sally in the same spot of the room she is in", () => {
+  const day = CONFIG.maid.firstDay
+  const from = day * DAY + CONFIG.maid.comes.from
+  const now = at(createGame(innWorld, { seed: 1, players: ["ann"] }), from)
+  const here = { place: innWorld.smokingSpot! }
+  const shift = { from, until: from + 60 }
+  const state = { ...now, maid: { random: 1, day, shift, here } }
+  const moved = innMovedBy({ x: 1, y: 2 })
+  expect(readSave(writeSave(state), { world: moved })).toEqual({
+    ok: true,
+    state: movedInto(innWorld, moved, state),
+  })
+})
+
 it("keeps a bag in the same spot of the room it lies in, or in the same hands", () => {
   const { width, height } = CONFIG.bagSize
   const hallway = middleOf(innWorld.rooms.hallway.floors[0])
@@ -569,14 +583,15 @@ it.each([
   59,
   // The last before guests left books and shoes about
   60,
-  // The last before the standard rooms were small, or the closet had a washer
+  // The last before the standard rooms were small, the closet had a washer, and Sally
+  // was paid
   61,
-  // The last before linen was washed and dried
-  62,
-  // The last before cobwebs could be swept, and floorboards repaired, in an inn with laundry
-  ...[63, 64],
+  // The last without one of these, in one branch or another: linen that is washed and
+  // dried, cobwebs that can be swept, floorboards that can be repaired, and Sally, who
+  // comes in, works and can be talked to
+  ...[62, 63, 64, 65, 66],
 ])("refuses a save of version %i", (version) => {
-  expect(SAVE_VERSION).toBe(65)
+  expect(SAVE_VERSION).toBe(67)
   expect(readSave(saveWith({ version }))).toEqual({
     ok: false,
     problem: "older",

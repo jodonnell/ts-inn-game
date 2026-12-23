@@ -31,6 +31,7 @@ import {
 import { isInBed } from "@/src/sim/beds"
 import { isInBedOf } from "../places"
 import { askedAt } from "./heard"
+import { withoutSally } from "./withoutSally"
 import { NOBODY_COMES } from "./saturday"
 import { wellKept } from "../dusted"
 
@@ -548,15 +549,19 @@ describe("a guest sent back to room 1 once it is made up", () => {
     story.play({ ann: (me) => letDown(me, story) })
     const before = { ...story.state, ...NOBODY_COMES }
     story.state = before
+    const alone = withoutSally(innWorld)
     for (let i = 0; i < 4 * 60 * 60 * CONFIG.stepsPerSecond; i += 1)
-      story.state = tick(innWorld, story.state, {})
+      story.state = tick(alone, story.state, {})
     const { step, random } = story.state
     const waited = CONFIG.longWaitSteps
     const guests = [{ ...guestIn(before), waited }]
     // Nobody was there who could have called on the phone.
-    const { phone } = story.state
+    const { phone, maid } = story.state
     expect(phone).toMatchObject({ calls: [] })
-    expect(story.state).toEqual({ ...before, step, random, guests, phone })
+    // Nor does it matter whether Sally's day has begun.
+    expect(story.state).toEqual({
+      ...{ ...before, step, random, guests, phone, maid },
+    })
     const [ann] = before.players
     // Just asked, so its answers show.
     const since = step - askedAt("complaint", 0)

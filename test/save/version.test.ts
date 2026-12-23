@@ -334,6 +334,23 @@ const SHAPE = [
   "litter.tray-1.room: string",
   "litter.tray-1.x: number",
   "litter.tray-1.y: number",
+  "maid.day: number",
+  "maid.here.busy.id: string",
+  "maid.here.busy.steps: number",
+  "maid.here.place.room: string",
+  "maid.here.place.x: number",
+  "maid.here.place.y: number",
+  "maid.here.room: string",
+  "maid.here.says.line: string",
+  "maid.here.says.since: number",
+  "maid.here.smokes: number",
+  "maid.here.smokes: string",
+  "maid.here.through.from: string",
+  "maid.here.through.shut: boolean",
+  "maid.here.through.to: string",
+  "maid.random: number",
+  "maid.shift.from: number",
+  "maid.shift.until: number",
   "mud[][0]: number",
   "mud[][1]: number",
   "mud[][2]: number",
@@ -378,6 +395,7 @@ const SHAPE = [
   "random: number",
   "spent.mortgage: number",
   "spent.shop: number",
+  "spent.wages: number",
   "step: number",
   "towels.towel-1.by: string",
   "towels.towel-1.count: number",
@@ -669,6 +687,28 @@ it("has a new version whenever older saves may not fit any more", () => {
   const linens = [held, { ...lying, is: "used" } as const].map((each) => ({
     ...{ ...known, linen: { "linen-1": each } },
   }))
+  // Sally comes in, goes through a door and is out front.
+  const sally = until(
+    innWorld,
+    at(start, DAY + CONFIG.maid.comes.from),
+    ({ maid }) => maid.here !== undefined,
+  ).at(-1)!
+  const [street] = innWorld.rooms.street.doors
+  const through = { from: "street", to: street.to.room, shut: true }
+  const maids = [
+    sally,
+    {
+      ...sally,
+      maid: { ...sally.maid, here: { ...sally.maid.here!, through } },
+    },
+    // Or she is at work, or smokes, and grumbles.
+    ...(["onWay", 1] as const).map((smokes) => {
+      const busy = { id: "bed-1", steps: 1 }
+      const says = { line: "ohMyBack", since: 1 } as const
+      const here = { ...sally.maid.here!, room: "room-1", busy, smokes, says }
+      return { ...sally, maid: { ...sally.maid, here } }
+    }),
+  ]
   // One cobweb is gone, and another is being swept, and so it is with floorboards.
   const [gone, begun] = innWorld.rooms.hallway.webs!
   const [good, loose] = innWorld.rooms.hallway.boards!.filter(isBroken)
@@ -687,7 +727,7 @@ it("has a new version whenever older saves may not fit any more", () => {
     },
   }
   const states = [
-    ...[dusted, ...linens, washing],
+    ...[dusted, ...linens, washing, ...maids],
     ...[comesIn, atWork, ...coffees, ...rested, ...sung],
     ...[muddy, kind, angry, ...left, bothered, leaving, ...finds],
     ...[
@@ -725,7 +765,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "which player it is about, or list one thing for each in their order? " +
       "Then swap it in src/save/swap.ts. Then put what is new here",
   ).toEqual({
-    version: 65,
+    version: 67,
     shape: SHAPE,
     counter: {
       behind: { height: 6400, width: 22400, x: 166400, y: 44800 },
@@ -770,6 +810,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "dutyCalls",
       "findsRoomMadeUp",
       "findsRoomNotMadeUp",
+      "fiveMoreMinutes",
       "forgetsHome",
       "getOut",
       "getOutAgain",
@@ -779,10 +820,12 @@ it("has a new version whenever older saves may not fit any more", () => {
       "getsTowel",
       "getsTowelLate",
       "givesUp",
+      "goesAsFastAsSheCan",
       "goodbye",
       "goodbyeHappy",
       "goodbyeUnhappy",
       "hadToGetOut",
+      "hasBusToCatch",
       "headHurts",
       "hums",
       "humsAgain",
@@ -790,6 +833,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "isBetterToday",
       "isMiserable",
       "isNoBother",
+      "isOnHerBreak",
       "isThatToLieThere",
       "isTooBright",
       "justWhatINeeded",
@@ -814,6 +858,7 @@ it("has a new version whenever older saves may not fit any more", () => {
       "nobodyBeforeCoffee",
       "notTiredYet",
       "notTooLong",
+      "ohMyBack",
       "onlyWantedOne",
       "pleaseHurry",
       "putsFeetUp",
@@ -850,11 +895,13 @@ it("has a new version whenever older saves may not fit any more", () => {
       "whatAreYouDoing",
       "whatKindOfInn",
       "whyStillHere",
+      "willBeDirtyTomorrow",
       "willLookAgain",
       "willWait",
       "willWaitLonger",
       "willWaitUntilReady",
       "yawns",
+      "youShouldSeeWhatTheyLeave",
     ],
     numbers: {
       wantsOut: [100_000, { from: 180, to: 480 }],

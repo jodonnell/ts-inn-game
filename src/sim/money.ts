@@ -3,7 +3,8 @@ import type { GameState, Payment } from "./state"
 
 /*
  * What the inn has: all that guests have paid, less what has been spent. The mortgage
- * is due each evening. What there isn't enough for is added to the next day's.
+ * is due each evening, and before it what Sally is paid for each day from her first on.
+ * What there isn't enough for is added to the next day's.
  */
 
 /** The money in some payments. */
@@ -15,10 +16,10 @@ export const moneyOf = ({
   payments,
   spent,
 }: Pick<GameState, "payments" | "spent">): number =>
-  sumOf(payments) - spent.mortgage - spent.shop
+  sumOf(payments) - spent.mortgage - spent.shop - spent.wages
 
-/** What there is to pay on an evening. */
-export type Mortgage = Readonly<{
+/** What there is to pay for one thing on an evening. */
+export type Bill = Readonly<{
   /** For that day alone, and what is left from those before it. */
   today: number
   before: number
@@ -29,25 +30,48 @@ export type Mortgage = Readonly<{
   left: number
 }>
 
-/** The mortgage on the evening of a day, counted as `dayOf` does. */
-export const mortgageOf = (
-  state: Pick<GameState, "payments" | "spent">,
-  day: number,
-  { mortgage: { perDay } }: Config,
-): Mortgage => {
-  const due = Math.max(0, perDay * (day + 1) - state.spent.mortgage)
+type Money = Pick<GameState, "payments" | "spent">
+
+/** What is due after so many days at so much each, of which some has been paid. */
+const billOf = (
+  days: number,
+  perDay: number,
+  paid: number,
+  money: number,
+): Bill => {
+  const due = Math.max(0, perDay * days - paid)
   const today = Math.min(perDay, due)
-  const pays = Math.min(due, moneyOf(state))
+  const pays = Math.min(due, money)
   return { today, before: due - today, due, pays, left: due - pays }
 }
 
-/** The same once it is paid, as far as there is money. */
-export const payMortgage = <T extends Pick<GameState, "payments" | "spent">>(
+/** What Sally is owed on the evening of a day, counted as `dayOf` does. */
+export const wagesOf = (
+  state: Money,
+  day: number,
+  { maid: { wage, firstDay } }: Config,
+): Bill =>
+  billOf(
+    Math.max(0, day + 1 - firstDay),
+    ...([wage, state.spent.wages, moneyOf(state)] as const),
+  )
+
+/** The mortgage on that evening, for which there is what she leaves. */
+export const mortgageOf = (state: Money, day: number, config: Config): Bill =>
+  billOf(
+    day + 1,
+    ...([config.mortgage.perDay, state.spent.mortgage] as const),
+    moneyOf(state) - wagesOf(state, day, config).pays,
+  )
+
+/** The same once both are paid, as far as there is money. */
+export const payEvening = <T extends Money>(
   state: T,
   day: number,
   config: Config,
 ): T => {
-  const { pays } = mortgageOf(state, day, config)
   const { spent } = state
-  return { ...state, spent: { ...spent, mortgage: spent.mortgage + pays } }
+  const wages = spent.wages + wagesOf(state, day, config).pays
+  const mortgage = spent.mortgage + mortgageOf(state, day, config).pays
+  return { ...state, spent: { ...spent, wages, mortgage } }
 }

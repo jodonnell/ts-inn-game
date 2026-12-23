@@ -9,6 +9,7 @@ import { stepCoffee } from "./coffee"
 import { stepWebs } from "./cobwebs"
 import { stepDays } from "./days"
 import { pressDoor, type DoorTap } from "./doors"
+import { canChat, grumble, type ChatTap } from "./grumbling"
 import { disturbGuests, stepGuests } from "./guests"
 import { inputOf, type Inputs, type PlayerInput } from "./input"
 import { answersWithInteract, interactionsOf } from "./interaction"
@@ -30,6 +31,7 @@ import {
   withoutLitterOf,
   type LitterTap,
 } from "./litter"
+import { stepMaid } from "./maid"
 import { stepRooms } from "./makingUp"
 import { turnMeters } from "./meters"
 import { stepShabbiness } from "./shabbiness"
@@ -38,7 +40,7 @@ import { stepOutings } from "./outings"
 import { stepPassing } from "./passingBy"
 import { stepPhone, takeCall, type PhoneTap } from "./phone"
 import { stepPress } from "./press"
-import { payMortgage } from "./money"
+import { payEvening } from "./money"
 import { stepReader, type PageDeed } from "./report"
 import { turnRestless } from "./restless"
 import { go, rest } from "./running"
@@ -109,6 +111,7 @@ type Did =
   | DoorTap
   | PhoneTap
   | HushTap
+  | ChatTap
   | Outcome
   | PageDeed
   | Readonly<{ kind: "leave" }>
@@ -161,6 +164,12 @@ const stepPlayer = (
     const player = greet(state, pressed, tap, config)
     return { player, worked: null, did: said }
   }
+  if (tap?.kind === "chat") {
+    if (!canChat(state, pressed, config))
+      return { player: pressed, worked: null, did: said }
+    const player = greet(state, pressed, tap, config)
+    return { player, worked: null, did: [...said, tap] }
+  }
   const isBedtime = tap?.kind === "goToBed"
   // These cut short what a guest is saying, and what comes of that still does.
   const isCut = isBedtime || tap?.kind === "answerPhone" || tap?.kind === "talk"
@@ -193,6 +202,7 @@ type Shared = Pick<
   | "laundry"
   | "doors"
   | "guests"
+  | "maid"
   | "phone"
   | "payments"
   | "spent"
@@ -211,7 +221,8 @@ const settle = (
   config: Config,
 ): Shared => {
   const { step, keys, litter, bins, cans, bags, towels, cups, linen } = state
-  const { doors, guests, phone, payments, spent, fixtures, laundry } = state
+  const { doors, guests, maid, phone, payments, spent, fixtures } = state
+  const { laundry } = state
   const all = stepped.flatMap(({ player, did }) =>
     did.map((each) => ({ player, did: each })),
   )
@@ -244,6 +255,8 @@ const settle = (
             ...current,
             guests: askToHush(current.guests, did, step + 1),
           }
+        case "chat":
+          return { ...current, maid: grumble(state, current.maid, config) }
         case "pickUp":
         case "putDown":
         case "putBack":
@@ -301,7 +314,7 @@ const settle = (
         case "door":
           return { ...current, doors: pressDoor(world, current, did, config) }
         case "payMortgage":
-          return payMortgage(current, did.day, config)
+          return payEvening(current, did.day, config)
         case "buy":
           return buy(current, player.id, did.item, config)
         // They hang up their key, and put down what they carry.
@@ -317,7 +330,7 @@ const settle = (
     },
     {
       ...{ keys, litter, bins, bags, towels, doors, guests, phone, payments },
-      ...{ cans, cups, linen, laundry, fixtures, spent },
+      ...{ cans, cups, linen, laundry, fixtures, maid, spent },
       players: stepped.map(({ player }) => player),
     },
   )
@@ -471,7 +484,7 @@ const stepPlay = (
   const boards = stepBoards(world, rested, worked, config)
   const seen = { ...rested, ...swept, boards, guests: about }
   const shown = { ...seen, guests: stepShabbiness(world, seen, config) }
-  return wakeUp(shown, config)
+  return wakeUp(stepMaid(world, shown, config), config)
 }
 
 /**

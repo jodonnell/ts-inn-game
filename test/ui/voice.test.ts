@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { PLAYERS } from "@/src/session/seat"
+import { SALLY } from "@/src/sim/housework"
 import { openingOf } from "@/src/sim/opening"
 import { innWorld } from "@/src/sim/rooms"
 import {
@@ -47,6 +48,16 @@ describe("each person's pitch", () => {
     const [one, two] = pitchesOf("player", Object.values(PLAYERS))
     expect(Math.max(one, two) / Math.min(one, two)).toBeGreaterThan(1.05)
   })
+})
+
+it("gives Sally a voice lower than anyone's, from all that smoking", () => {
+  const others = [
+    ...pitchesOf("player", Object.values(PLAYERS)),
+    ...pitchesOf("guest", guests),
+  ]
+  const hers = pitchOf({ kind: "maid", id: SALLY })
+  expect(hers).toBeGreaterThan(0.5)
+  expect(hers).toBeLessThan(Math.min(...others))
 })
 
 describe("the blips of a sentence", () => {

@@ -35,6 +35,7 @@ export type TapHint =
         | "hangBack"
         | "answerPhone"
         | "greet"
+        | "chat"
         | "hush"
         | "goToBed"
         | TowelTap["kind"]
@@ -99,13 +100,14 @@ export type Undone = RoomName & Readonly<{ price: number }>
 type ReportId =
   "title" | "taken" | "takenInAll" | "checkedOut" | "nobody" | "undone"
 
-/** What is said of the mortgage besides numbers. */
-type MortgageId = "title" | "due" | "have" | "today" | "before" | "paid"
+/** What is said of what a day costs besides numbers. */
+type MortgageId =
+  "title" | "due" | "have" | "today" | "wages" | "before" | "paid"
 
 /** What is said in the shop besides its things. */
 type ShopId = "title" | "have" | "yours"
 
-/** What the staff text in the opening scene: one was too sick to clean. */
+/** What the staff text in the opening scene: Sally isn't coming in, and hasn't cleaned. */
 export type TextId = "sick"
 
 /** What the menu says, and the lobby. */
@@ -494,6 +496,13 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
         "♪ …good night, good night… ♪",
       ],
       saysSorry: ["Shhh… sorry!"],
+      ohMyBack: ["Oh, my back."],
+      goesAsFastAsSheCan: ["I'm going as fast as I can, hon."],
+      youShouldSeeWhatTheyLeave: ["You should see what they leave behind."],
+      isOnHerBreak: ["I'm on my break, hon."],
+      fiveMoreMinutes: ["Five more minutes."],
+      hasBusToCatch: ["I've got a bus to catch."],
+      willBeDirtyTomorrow: ["It'll still be dirty tomorrow, hon."],
       asksForTowel: [
         "Hello, I'm in Room {{room}}.",
         "Could I get an extra towel?",
@@ -581,10 +590,11 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       nobody: "Nobody today.",
     },
     mortgage: {
-      title: "Mortgage",
+      title: "Expenses",
       due: "To pay",
       have: "You have",
-      today: "For today",
+      today: "Mortgage",
+      wages: "Staff: Sally",
       before: "From the days before",
       paid: "It's all paid.",
     },
@@ -636,6 +646,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       answerPhone: "Answer the phone",
       goToBed: "Go to bed",
       greet: "Say something kind",
+      chat: "Talk to Sally",
       hush: "Ask them to keep it down",
       binFull: "The bin is full",
       takeOut: "Take out the bag",
@@ -963,7 +974,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     skip: "Skip",
     shout: "One minute!",
     text: {
-      sick: "Sorry, I didn't get to clean the open room last night. It's Room 5, at the end of the hall.",
+      sick: "Not coming in today, hon. My back. Didn't get to the open room either: Room 5, end of the hall.",
     },
     skipWaiting: "Waiting for the other player",
     skipWaitedFor: "The other player wants to skip",
@@ -1137,6 +1148,13 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
         "♪ …noches, noches… ♪",
       ],
       saysSorry: ["Shhh… ¡perdón!"],
+      ohMyBack: ["Ay, mi espalda."],
+      goesAsFastAsSheCan: ["Voy todo lo rápido que puedo, cielo."],
+      youShouldSeeWhatTheyLeave: ["Si vieras cómo lo dejan todo."],
+      isOnHerBreak: ["Estoy en mi descanso, cielo."],
+      fiveMoreMinutes: ["Cinco minutitos más."],
+      hasBusToCatch: ["Se me va el autobús."],
+      willBeDirtyTomorrow: ["Mañana seguirá sucio, cielo."],
       asksForTowel: [
         "Hola, llamo de la habitación {{room}}.",
         "¿Podría traerme otra toalla?",
@@ -1224,10 +1242,11 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       nobody: "Hoy, nadie.",
     },
     mortgage: {
-      title: "Hipoteca",
+      title: "Gastos",
       due: "A pagar",
       have: "Tienes",
-      today: "De hoy",
+      today: "Hipoteca",
+      wages: "Personal: Sally",
       before: "De los días anteriores",
       paid: "Está todo pagado.",
     },
@@ -1282,6 +1301,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
       answerPhone: "Contestar el teléfono",
       goToBed: "Irse a la cama",
       greet: "Decir algo amable",
+      chat: "Hablar con Sally",
       hush: "Pedirle que baje la voz",
       binFull: "La papelera está llena",
       takeOut: "Sacar la bolsa",
@@ -1610,7 +1630,7 @@ const LANGUAGES: Readonly<Record<Locale, Language>> = {
     skip: "Saltar",
     shout: "¡Un momento!",
     text: {
-      sick: "Perdón, anoche no me dio tiempo a limpiar la habitación libre. Es la 5, al final del pasillo.",
+      sick: "Hoy no voy, cielo. La espalda. Tampoco limpié la habitación libre: la 5, al final del pasillo.",
     },
     skipWaiting: "Esperando al otro jugador",
     skipWaitedFor: "El otro jugador quiere saltar",
@@ -1653,6 +1673,8 @@ export const createWords = (locale: Locale) => {
     report: (id: ReportId) => i18n.t(`report.${id}`),
     mortgage: (id: MortgageId) => i18n.t(`mortgage.${id}`),
     /** What is left of it once all the money there is has gone into it. */
+    /** Money that is to be spent. */
+    cost: (amount: number) => (amount > 0 ? `-${money(amount)}` : money(0)),
     mortgageLeft: (amount: number) =>
       i18n.t("mortgageLeft", { amount: money(amount) }),
     shop: (id: ShopId) => i18n.t(`shop.${id}`),

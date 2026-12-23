@@ -166,6 +166,17 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   longer than two hours or never comes, that costs them happiness once (`lateTowel`). A card with a towel hangs on
   their door for as long as they want it, in place of the one not to disturb. Another asks to make up the room while
   they are out, or while nobody has it, until that is done. `doorCards.ts` in `src/render/` picks the one that hangs there.
+  Sally, the old maid, is no player and no guest (`maid.ts`), and there is one at most. She misses the first day, and on
+  every other comes in late and leaves early, by times drawn for each day (`shift`) from random numbers of her own. The
+  state only says where she is (`maid.here`) while she is at the inn. She walks as guests do, at her own speed.
+  What she does is worked out on each step from what there is to do (`housework.ts`), a task at a time: she turns over
+  one guest room after another, with all that takes, and with none to do she mops up mud, and sees to
+  what is in the washer and the dryer. She takes used sheets and towels there from each room, and leaves them on the floor by a machine that runs. Each task has the same rules as
+  the tap or the work of a player, but takes her longer, and what she carries is carried by `SALLY`. She goes on with a
+  room until it is done or its guest is back in it, also when it is time to go. After each she smokes out front, and now
+  and then before it is done.
+  In `src/render/` she is one of the crowd like everybody else, with poses and a cigarette of her own (`cigarette.ts`).
+  What she is paid a day, `CONFIG.maid.wage`, is on the page after the report, before the mortgage (`money.ts`).
   Each has a happiness (`happinessOf` in `stays.ts`), worked out from what the state keeps of what happened to
   them, and the stars of their stay come from it. What moves it is one list there. Each payment keeps the stars
   and the reasons for them.
@@ -184,6 +195,7 @@ All but `sim` may import `assets/` too. Lint enforces this (`inn/folder-imports`
   talks to a player never takes E from them: it picks an answer only beside that guest, with nothing else to use there. Last of all, with
   nothing to tap or hold, it has the player say something kind to a guest beside them who has nothing to talk about
   (`kindWords.ts`). One who comes home singing goes before a door, as they are soon gone. A kind word changes nothing for the guest, and only screen readers get a hint of it.
+  Said to Sally it is marked, as there is one of her, and goes before a door that is further away. She grumbles something back (`grumbling.ts`), which changes nothing about what she does.
 - **Doors** open and close with E, and stay as they are left. An open one can be closed from further away than anything
   else is used (`closeReach`), but only where E has nothing else to do in ordinary reach than put down what is in hand,
   and never from behind the counter. Walls block everyone but where a door is open, and nobody is moved from room to room: they walk. Guests open a closed

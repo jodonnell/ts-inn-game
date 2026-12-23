@@ -8,7 +8,7 @@ export const STAFF_TEXTS: Readonly<
     Readonly<{ from: string; at: Readonly<{ hour: number; minute: number }> }>
   >
 > = {
-  sick: { from: "Nora", at: { hour: 5, minute: 11 } },
+  sick: { from: "Sally", at: { hour: 5, minute: 11 } },
 }
 
 type StaffTextsProps = Readonly<{ texts: TextsHud | null; words: Words }>

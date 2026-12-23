@@ -920,6 +920,138 @@ const LODGERS: readonly Lodger[] = [
   },
 ]
 
+/** A black dress to under her knees, with a white collar and a long apron. */
+const maidsDress = (skin: number) => {
+  const [cloth, white, tights] = [0x3a3a4c, 0xf3eee2, 0x8d7f78]
+  const apron = shade(white, 0.97)
+  return [
+    ...withCoat([
+      bodice(DRESS, cloth),
+      // The apron, over the front of the skirt and up to its bib
+      piece(
+        DRESS,
+        [8, 6],
+        (u, v) => [(2 * u - 1) * 0.95, between(0.265, 0.49, v)],
+        ...([0.012, apron] as const),
+      ),
+      piece(
+        DRESS,
+        [5, 3],
+        (u, v) => [
+          (2 * u - 1) * between(0.72, 0.62, v),
+          between(0.48, 0.65, v),
+        ],
+        ...([0.01, apron] as const),
+      ),
+      // Its band, and the bow at the back
+      piece(
+        DRESS,
+        [18, 1],
+        (u, v) => [(2 * u - 1) * Math.PI, between(0.47, 0.5, v)],
+        ...([0.015, shade(white, 0.86)] as const),
+      ),
+      ...SIDES.map((side) => {
+        const [x, y, z] = onCut(DRESS, Math.PI + signOf(side) * 0.35, 0.485)
+        return lump([x, y, z - 0.02], [0.05, 0.03, 0.02], white, {
+          ...{ tilt: signOf(side) * 0.3, sides: 8, rings: 6 },
+        })
+      }),
+      // A pocket, for her cigarettes
+      piece(
+        DRESS,
+        [2, 1],
+        (u, v) => [0.15 + 0.4 * u, between(0.34, 0.41, v)],
+        ...([0.02, shade(white, 0.86)] as const),
+      ),
+      neckline(DRESS, 0.66, 0.735, 0.9, 0.01, white),
+    ]),
+    ...limbs(ARM, (x, sign) => [
+      sleeve(x, 0.038, cloth),
+      cuff(x, 0.043, white),
+      ...hand(x, sign, skin),
+    ]),
+    ...trouserLegs(tights, 0.032),
+    ...shoes(0x3a2d2a, 0.3, 0.92),
+  ]
+}
+
+const SALLYS_HEAD: HeadLook = {
+  ...{ skin: 0xdcae92, size: [0.35, 0.33, 0.33], pear: 0.14 },
+  lumps: [
+    // Her cheeks hang.
+    [1, -0.65, 0.3, 0.06, 0.06],
+    [-1, -0.65, 0.3, 0.06, 0.06],
+    [0, -1, 0.5, 0.04, 0.05],
+    [0.2, 0.3, -1, 0.05, 0.1],
+  ],
+  ...{ eye: 0.15, pupil: 0.19 },
+  mouth: { wide: 0.12, open: 0.1, hang: 0.05 },
+  teeth: [[0.03, 0.05, 0.05, 0.08]],
+}
+
+/** Sally, who is old: white hair, put up in a bun, and lines in her face. */
+const sally = () => {
+  const head = makeHead(SALLYS_HEAD)
+  const [hair, strands] = [0xf2efe8, 0xd6d1c6]
+  const [x, y, z] = head.on([0, 1, -0.45])
+  const line = shade(SALLYS_HEAD.skin, 0.68)
+  return join([
+    ...maidsDress(SALLYS_HEAD.skin),
+    ...withHead([
+      ...head.shapes,
+      ...brows(head, softBrow(0.196, -0.018), 0.0125, hair),
+      // Bags under her eyes, and lines from her nose down
+      ...strokes(
+        head,
+        [
+          [
+            [0.075, -0.115],
+            [0.14, -0.135],
+            [0.205, -0.112],
+          ],
+          [
+            [0.12, -0.15],
+            [0.15, -0.195],
+            [0.155, -0.24],
+          ],
+        ],
+        0.006,
+        line,
+      ),
+      // Combed back all over, up to the bun
+      ...[-0.86, -0.45, 0, 0.45, 0.86].map((from, i) =>
+        rod(
+          [
+            head.on([from, 0.62 + 0.3 * (1 - from * from), 0.62], -0.006),
+            head.on([0.86 * from, 1, 0.12], 0.008),
+            head.on([0.4 * from, 1, -0.3], 0.004),
+          ],
+          ...([0.05, i % 2 ? strands : hair, 6] as const),
+        ),
+      ),
+      // Down behind, and over the ears
+      lump(head.on([0, 0.35, -1], -0.1), [0.3, 0.24, 0.14], hair, {
+        ...{ sides: 12, rings: 7 },
+      }),
+      lump([x, y + 0.06, z], [0.108, 0.08, 0.104], hair, {
+        ...{ sides: 12, rings: 7 },
+      }),
+      lump([x, y + 0.004, z], [0.082, 0.03, 0.08], shade(strands, 0.8), {
+        ...{ sides: 12, rings: 5 },
+      }),
+      ...wisps(
+        head,
+        [
+          [[-0.75, 0.8, 0.1], -0.09, 0.05],
+          [[0.7, 0.85, 0.1], 0.1, 0.06],
+          [[0.2, 1, -0.1], 0.09, 0.07],
+        ],
+        hair,
+      ),
+    ]),
+  ])
+}
+
 const headOf = ({ head: look, top }: Lodger) => {
   const head = makeHead(look)
   return withHead([...head.shapes, ...top(head)])
@@ -938,6 +1070,8 @@ export type PeopleShapes = Readonly<{
   sleepers: readonly BufferGeometry[]
   /** The same, dressed. */
   dressed: readonly BufferGeometry[]
+  /** Sally, who cleans. */
+  maid: BufferGeometry
 }>
 
 /** The one from the storm, once they are in bed. */
@@ -955,6 +1089,7 @@ const guestInBed = () => {
 
 export const makePeopleShapes = (): PeopleShapes => ({
   managers: [firstManager(), secondManager()],
+  maid: sally(),
   guest: { wet: guest(true), dry: guest(false), inBed: guestInBed() },
   sleepers: LODGERS.map((each) =>
     join([...pyjamas(each.night, each.head.skin), ...headOf(each)]),

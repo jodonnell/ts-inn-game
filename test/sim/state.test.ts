@@ -106,8 +106,9 @@ describe("createGame", () => {
         due: Array.from({ length: 3 }, () => expect.any(Number) as unknown),
       },
       phone: { random: seedRandom(~7), day: -1, calls: [] },
+      maid: { random: seedRandom(~7 - 1), day: -1 },
       payments: [],
-      spent: { mortgage: 0, shop: 0 },
+      spent: { mortgage: 0, shop: 0, wages: 0 },
     })
   })
 

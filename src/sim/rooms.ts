@@ -945,6 +945,8 @@ const street: RoomPlan = {
   },
   markers: {
     "front-door": { x: 3, y: 2.5 },
+    // By the wall across the street, out of the way to the door and the bin
+    "smoking-spot": { x: 5.3, y: 1.6 },
     // Before the bin, at the far end
     "way-out": { x: 11.3, y: 3 },
   },
@@ -1015,6 +1017,7 @@ export const innPlanWith = (
   ],
   desk: { room: "lobby", marker: "desk" },
   wayOut: { room: "street", marker: "way-out" },
+  smokingSpot: { room: "street", marker: "smoking-spot" },
   counter: {
     room: "lobby",
     // Not right at the wall, where one reaches for keys and the manager's door

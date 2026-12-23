@@ -132,6 +132,14 @@ export type LineId =
   | "singsSoftlyOn"
   /** Said by them as a player asks that. */
   | "saysSorry"
+  /** Grumbled by Sally, the maid, to a player who talks to her: see grumbling.ts. */
+  | "ohMyBack"
+  | "goesAsFastAsSheCan"
+  | "youShouldSeeWhatTheyLeave"
+  | "isOnHerBreak"
+  | "fiveMoreMinutes"
+  | "hasBusToCatch"
+  | "willBeDirtyTomorrow"
   /** Said on the phone, from their room: see phone.ts. */
   | "asksForTowel"
   | "saysToiletBlocked"
@@ -391,6 +399,13 @@ export const DIALOGUE: Readonly<Record<LineId, Line>> = {
   singsSoftly: { choices: [], sung: { phrase: 0, isSoft: true } },
   singsSoftlyOn: { choices: [], sung: { phrase: 3, isSoft: true } },
   saysSorry: { choices: [] },
+  ohMyBack: { choices: [] },
+  goesAsFastAsSheCan: { choices: [] },
+  youShouldSeeWhatTheyLeave: { choices: [] },
+  isOnHerBreak: { choices: [] },
+  fiveMoreMinutes: { choices: [] },
+  hasBusToCatch: { choices: [] },
+  willBeDirtyTomorrow: { choices: [] },
   asksForTowel: {
     choices: [
       { id: "bringTowel", next: "thanksOnPhone" },
@@ -533,6 +548,13 @@ export const SENTENCE_LENGTHS: Readonly<Record<LineId, readonly number[]>> = {
   singsSoftly: [30, 24],
   singsSoftlyOn: [32, 28],
   saysSorry: [14],
+  ohMyBack: [15],
+  goesAsFastAsSheCan: [36],
+  youShouldSeeWhatTheyLeave: [38],
+  isOnHerBreak: [28],
+  fiveMoreMinutes: [20],
+  hasBusToCatch: [24],
+  willBeDirtyTomorrow: [35],
   asksForTowel: [31, 28],
   thanksOnPhone: [16, 12],
   getsTowel: [15, 19],

@@ -6,6 +6,7 @@ import {
   Vector3,
   type SkinnedMesh,
 } from "three"
+import { createCigarette } from "@/src/render/cigarette"
 import { createCrowd, type Crowd } from "@/src/render/crowd"
 import { deedOf } from "@/src/render/doing"
 import { JOINTS } from "@/src/render/figures"
@@ -101,6 +102,7 @@ describe.each<[string, Partial<Guest>]>([
         phone: part,
         laptop: () => ({ open: part(), shut: part() }),
         cup: part,
+        cigarette: () => createCigarette(part(), [part()]),
       },
       CONFIG,
     )

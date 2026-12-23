@@ -62,28 +62,38 @@ const dialog = () => screen.getByRole("dialog")
 describe("the mortgage over the game", () => {
   it("tells what is due, and what there is to pay it with", async () => {
     await mount(game(3 * perDay))
-    expect(dialog().querySelector("h2")!.textContent).toBe("Mortgage")
+    expect(dialog().querySelector("h2")!.textContent).toBe("Expenses")
     expect(dialog().textContent).toContain("To pay$100")
     expect(dialog().textContent).toContain("You have$300")
+    expect(dialog().textContent).toContain("Mortgage-$100")
     expect(dialog().textContent).not.toContain("days before")
+    expect(dialog().textContent).not.toContain("Sally")
     expect(screen.getByRole("button", { name: "Pay $100" })).not.toBeNull()
   })
 
   it("tells what is left from the days before, and what will be", async () => {
     await mount(game(120, { day: 1 }))
-    expect(dialog().textContent).toContain("To pay$200")
-    expect(dialog().textContent).toContain("For today$100")
-    expect(dialog().textContent).toContain("From the days before$100")
+    expect(dialog().textContent).toContain("To pay$230")
+    expect(dialog().textContent).toContain("Mortgage-$100")
+    expect(dialog().textContent).toContain("From the days before-$100")
     expect(dialog().textContent).toContain(
-      "That's all you have. The other $80 will be added to tomorrow's.",
+      "That's all you have. The other $110 will be added to tomorrow's.",
     )
     expect(screen.getByRole("button", { name: "Pay $120" })).not.toBeNull()
+  })
+
+  it("tells what Sally costs from the day on which she comes", async () => {
+    const paid = { mortgage: perDay, shop: 0, wages: 0 }
+    await mount({ ...game(4 * perDay, { day: 1 }), spent: paid })
+    expect(dialog().textContent).toContain("Staff: Sally-$30")
+    expect(dialog().textContent).toContain("To pay$130")
+    expect(screen.getByRole("button", { name: "Pay $130" })).not.toBeNull()
   })
 
   it("has who has nothing, or nothing to pay, just go on", async () => {
     const { show } = await mount(game(0))
     expect(dialog().querySelector("button")!.textContent).toBe("Continue")
-    const spent = { mortgage: perDay, shop: 0 }
+    const spent = { mortgage: perDay, shop: 0, wages: 0 }
     await show({ ...game(3 * perDay), spent })
     expect(dialog().querySelector("button")!.textContent).toBe("Continue")
     expect(dialog().textContent).toContain("It's all paid.")
@@ -123,8 +133,9 @@ describe("the mortgage over the game", () => {
 
   it("is in Spanish too", async () => {
     await mount(game(120, { day: 1 }), "es")
-    expect(dialog().querySelector("h2")!.textContent).toBe("Hipoteca")
-    expect(dialog().textContent).toContain("De los días anteriores$100")
+    expect(dialog().querySelector("h2")!.textContent).toBe("Gastos")
+    expect(dialog().textContent).toContain("Personal: Sally-$30")
+    expect(dialog().textContent).toContain("De los días anteriores-$100")
     expect(screen.getByRole("button", { name: "Pagar $120" })).not.toBeNull()
   })
 })

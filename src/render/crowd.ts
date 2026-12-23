@@ -88,6 +88,8 @@ import { distance, goRound, placeBetween, turnTowards } from "./smoothing"
 import { toSpace } from "./space"
 import { SIDES, signOf, type Side, type Stance } from "./stance"
 import { singing, swayAt, swayed } from "./swaying"
+import { SALLY } from "@/src/sim/housework"
+import type { Cigarette } from "./cigarette"
 import { createTools, type MakeTools, type Tools } from "./tools"
 
 /*
@@ -188,6 +190,8 @@ type Member = {
   at: Point
   /** What they can have in their hands, if they are to work. */
   tools: Tools | undefined
+  /** How far one who is old walks bent over, from 0 to 1. */
+  bends: number
   live: ReturnType<typeof createLife>
   /** How far their key is from the left hand to the right, from 0 to 1. */
   inRight: number
@@ -250,6 +254,16 @@ const withLaptop = (stance: Stance, share: number): Stance => {
   return { ...stance, arms: { ...stance.arms, left } }
 }
 
+/** Someone old, who walks bent over so far and looks up from there. */
+const bentBy = (share: number, stance: Stance): Stance => {
+  const { body, head } = stance
+  return {
+    ...stance,
+    body: { ...body, lean: body.lean + 0.2 * share },
+    head: { ...head, nod: head.nod - 0.12 * share },
+  }
+}
+
 const nameOf = ({ kind, id }: Who) => `${kind} ${id}`
 
 export const createCrowd = (
@@ -264,12 +278,16 @@ export const createCrowd = (
     laptop: () => Laptop
     /** A cup of coffee, from the middle of its underside. */
     cup: () => Object3D
+    /** A cigarette and its smoke, for who smokes. */
+    cigarette: () => Cigarette
   }>,
   config: Config,
 ): Crowd => {
   const shapes = makePeopleShapes()
   /** After those of the managers: guests share their figures, which change clothes. */
   const guestLook = shapes.managers.length
+  /** And then that of the maid, of whom there is one. */
+  const maidLook = guestLook + 1
   const figures: Figure[] = []
   const toolsOf = new Map<Figure, Tools>()
   /** The phone of each guest, seen only while they read. */
@@ -278,7 +296,8 @@ export const createCrowd = (
   const laptopOf = new Map<Figure, Laptop>()
   /** The cup of each, seen only while there is coffee in it. */
   const cupOf = new Map<Figure, Object3D>()
-  const unused: Figure[][] = [...shapes.managers, null].map(() => [])
+  const cigaretteOf = new Map<Figure, Cigarette>()
+  const unused: Figure[][] = [...shapes.managers, null, null].map(() => [])
   const group = new Group()
   const spares = new Group()
   const members = new Map<string, Member>()
@@ -314,13 +333,20 @@ export const createCrowd = (
   /** Someone who looks like this, and for a player all they work with too. */
   const makeFor = (look: number) => {
     if (look === guestLook) return makeGuest(shapes.guest.wet)
-    const figure = makeFigure(shapes.managers[look])
+    const isMaid = look === maidLook
+    const figure = makeFigure(isMaid ? shapes.maid : shapes.managers[look])
+    if (isMaid) {
+      const cigarette = make.cigarette()
+      figure.mesh.add(cigarette.group)
+      cigaretteOf.set(figure, cigarette)
+    }
     const tools = createTools(make.tools)
     figure.mesh.add(tools.group)
     toolsOf.set(figure, tools)
     return figure
   }
   shapes.managers.forEach((_, look) => putAway(look, makeFor(look)))
+  putAway(maidLook, makeFor(maidLook))
   // One of each, for the graphics card to take in: more than there are guests at
   // once, so that none is made during play. The last is used first.
   const { inBed, dry, wet } = shapes.guest
@@ -340,6 +366,7 @@ export const createCrowd = (
    */
   const pickLook = ({ kind }: Who) => {
     if (kind === "guest") return guestLook
+    if (kind === "maid") return maidLook
     const taken = [...members.values()].map(({ look }) => look)
     const wearers = (look: number) =>
       taken.filter((each) => each === look).length
@@ -364,6 +391,8 @@ export const createCrowd = (
     }
     const cup = cupOf.get(figure)
     if (cup) cup.name = `${who.id}: cup`
+    const cigarette = cigaretteOf.get(figure)
+    if (cigarette) cigarette.group.name = `${who.id}: cigarette`
     const member: Member = {
       ...{ look, figure, actor: createActor(), seen, walked: 0 },
       ...{ isWalking: false, isLying: false, isKeyOut: false },
@@ -380,6 +409,7 @@ export const createCrowd = (
         anger: 0,
         glance: 0,
       },
+      bends: 0,
       ...{ tools, live: createLife(rhythmOf(who.id)) },
       sitsWithCup: undefined,
       ...{ own: seen, at: seen },
@@ -408,7 +438,8 @@ export const createCrowd = (
   }
 
   /** The speed someone goes at who came so far in a step: walls can stop them. */
-  const speedOf = (person: Player | Guest, came: number) => {
+  const speedOf = ({ kind }: Who, person: Player | Guest, came: number) => {
+    if (kind === "maid") return config.maid.speed
     const { playerSpeed, running } = config
     if ("plan" in person) return paceOf(person, config)
     const [walks, runs] = [playerSpeed, running.speed].map((speed) =>
@@ -646,7 +677,7 @@ export const createCrowd = (
     // Guests put a key away once they have been handed it, until they are at the
     // desk to give it back.
     const isGivingBack = "plan" in person && person.plan === "checkOut"
-    member.isKeyOut = who.kind === "player" || reaching !== null || isGivingBack
+    member.isKeyOut = who.kind !== "guest" || reaching !== null || isGivingBack
     if (!isWalking) {
       const { unitsPerTile } = config
       if (towards) face(towards, deed.from)
@@ -739,7 +770,7 @@ export const createCrowd = (
     const steps = ownWay ? 1 : Math.max(1, current.step - frame.previous.step)
     const speed = isStepping
       ? config.playerSpeed
-      : speedOf(person, (step * config.unitsPerTile) / steps)
+      : speedOf(who, person, (step * config.unitsPerTile) / steps)
     const isUp = who.kind === "guest" && !isOffFeet(person as Guest)
     const gotUpFrom = isUp ? member.lying : undefined
     // The two who talk take turns, and so may two at the same job.
@@ -831,7 +862,11 @@ export const createCrowd = (
       member.isSeated && member.reads === 0 && !hasLaptop && !hasCup
     const isAtRest =
       isLookingRound || (pose === "stand" && !isOnFoot && !reach && !lying)
-    const laden = withLaptop(lying?.stance ?? stance, member.carries)
+    const isBent = who.kind === "maid" && (isOnFoot || pose === "stand")
+    const bendsIn = reducedMotion ? 0 : TAKE_PHONE
+    member.bends = nearing(member.bends, isBent ? 1 : 0, passed, bendsIn)
+    const bent = bentBy(smooth(member.bends), lying?.stance ?? stance)
+    const laden = withLaptop(bent, member.carries)
     const upheld = withCup(laden, { share: member.drinks, sip, fills })
     const steady = sway ? swayed(upheld, sway) : upheld
     const isSinging =
@@ -845,6 +880,12 @@ export const createCrowd = (
       cup.visible = hasCup
       if (hasCup) placeCup(figure, cup, sip)
     }
+    const cigarette = cigaretteOf.get(figure)
+    if (cigarette) {
+      cigarette.group.visible = pose === "smoke" && !isOnFoot
+      if (cigarette.group.visible)
+        cigarette.show(figure, seconds, reducedMotion)
+    }
     const moment = {
       ...{ seconds: seconds + beat, isCalm: reducedMotion, job },
       hand: deed.hand,
@@ -854,7 +895,16 @@ export const createCrowd = (
   }
 
   /** All but guests who are out, of whom nothing is to be seen. */
-  const everyoneIn = ({ players, guests }: GameState) => [
+  const everyoneIn = ({ players, guests, maid }: GameState) => [
+    // Like a player who only walks about, as far as drawing goes
+    ...(maid.here
+      ? [
+          {
+            kind: "maid" as const,
+            person: { id: SALLY, place: maid.here.place },
+          },
+        ]
+      : []),
     ...players.map((person) => ({ kind: "player" as const, person })),
     ...guests
       .filter((guest) => !isOut(guest))
@@ -964,6 +1014,7 @@ export const createCrowd = (
     dispose() {
       const all = [
         ...shapes.managers,
+        shapes.maid,
         ...Object.values(shapes.guest),
         ...shapes.sleepers,
         ...shapes.dressed,

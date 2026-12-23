@@ -13,11 +13,12 @@ type MortgageProps = Readonly<{
   controls: Controls
 }>
 
-/** What is due for the inn on an evening, on the same sign as the report. */
+/** What is due for the inn and its staff on an evening, on the same sign as the report. */
 export const Mortgage = ({ mortgage, words, controls }: MortgageProps) => {
-  const { money, today, before, due, pays, left, canClose } = mortgage
+  const { money, wages, before, due, pays, left, canClose } = mortgage
   const sums = [
-    ["today", today],
+    ["today", mortgage.mortgage],
+    ...(wages > 0 ? [["wages", wages] as const] : []),
     ...(before > 0 ? [["before", before] as const] : []),
   ] as const
   const all = words.money(due)
@@ -45,7 +46,7 @@ export const Mortgage = ({ mortgage, words, controls }: MortgageProps) => {
         {sums.map(([id, amount]) => (
           <div key={id} className="sum" style={{ height: units(HIGH.sum) }}>
             <dt>{words.mortgage(id)}</dt>
-            <dd>{words.money(amount)}</dd>
+            <dd>{words.cost(amount)}</dd>
           </div>
         ))}
         {(left > 0 || due === 0) && (

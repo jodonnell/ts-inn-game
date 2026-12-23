@@ -360,6 +360,15 @@ export const placedByRoom = (world: World, state: GameState) => ({
     place: byRoom(world, player.place),
   })),
   guests: state.guests.map((guest) => guestToRow(world, guest)),
+  maid: {
+    ...state.maid,
+    ...(state.maid.here && {
+      here: {
+        ...state.maid.here,
+        place: byRoom(world, state.maid.here.place),
+      },
+    }),
+  },
   // Mud is in the room its middle is in.
   mud: mudToRows(world, state.mud),
   payments: state.payments.map((paid) =>
@@ -538,8 +547,13 @@ export const placedInInn =
         ? { ...each, place: inInn(world, each.place) }
         : withPlace(each)
     })
+    const { here, ...maid } = asRecord(state.maid)
     return {
       ...state,
+      maid: {
+        ...maid,
+        ...(here !== undefined && { here: withPlace(here as Placed) }),
+      },
       fixtures: fixturesInInn(world, state.fixtures),
       bins: { ...noBins(world), ...asRecord(state.bins) },
       keys: { ...usualKeys(world, guests), ...asRecord(state.keys) },

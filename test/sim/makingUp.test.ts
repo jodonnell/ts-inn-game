@@ -29,6 +29,7 @@ import {
   until,
 } from "./saturday"
 import { aTowel, towelsOf } from "./towelsOf"
+import { withoutSally } from "./withoutSally"
 import { atEase, awakeSince, onlyResting, outOfBed } from "./tired"
 import { dusted } from "../dusted"
 
@@ -903,6 +904,7 @@ describe("players who make up the room of who is out", () => {
 describe.each([1, 2, 3])(
   "days on which nobody makes up a room, seed %i",
   (seed) => {
+    const alone = withoutSally(world)
     const game = createGame(world, { seed, players: ["ann"] })
     const start: GameState = {
       ...{ ...game, mud: [], leaks: { "room-3": "fixed" } },
@@ -914,7 +916,7 @@ describe.each([1, 2, 3])(
         })),
     }
     const states = until(
-      world,
+      alone,
       start,
       (state) => minutesOf(state) >= 3 * DAY + CONFIG.newDay,
       { latest: 4 * DAY },
@@ -954,7 +956,7 @@ describe.each([1, 2, 3])(
 
     it("has all of them check out on their day, from rooms as they are", () => {
       const last = states.at(-1)!
-      const gone = until(world, last, ({ guests }) => guests.length === 0, {
+      const gone = until(alone, last, ({ guests }) => guests.length === 0, {
         latest: 4 * DAY,
       }).at(-1)!
       for (const { room } of start.guests) {
