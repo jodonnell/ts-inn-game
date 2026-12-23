@@ -100,4 +100,23 @@ describe("the fire in the lobby", () => {
     const read = readSave(writeSave(state))
     expect(read.ok && read.state.fire).toEqual(state.fire)
   })
+
+  it("is not for who can reach a key's hook, who gets the key at once", () => {
+    const { x, y, width, height } = world.rooms.lobby
+    const start = inn(lasts)
+    const tile = CONFIG.unitsPerTile
+    const places = Array.from({ length: (width / tile) * 4 }, (_, i) =>
+      Array.from({ length: (height / tile) * 4 }, (__, j) => ({
+        x: x + (i * tile) / 4,
+        y: y + (j * tile) / 4,
+      })),
+    ).flat()
+    const taps = places.map((place) =>
+      interactionsOf(world, start, { id: "ann", place }, CONFIG),
+    )
+    const atHooks = taps.filter(({ tap }) => tap?.kind === "takeKey")
+    expect(atHooks.length).toBeGreaterThan(0)
+    for (const { hold } of atHooks) expect(hold).toBeNull()
+    expect(taps.some(({ hold }) => hold?.type === "fire")).toBe(true)
+  })
 })

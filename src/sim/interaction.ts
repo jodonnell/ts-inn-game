@@ -151,9 +151,13 @@ export const interactionsOf = (
   config: Config,
 ): Interactions => {
   if (!canAct(state, player)) return { tap: null, hold: null }
-  const jobs = jobsIn(world, state, roomAt(world, player.place), config)
-  const hold = nearestInReach(player.place, jobs, config) ?? null
   const tap = tapTarget(world, state, player, config)
+  // The stove stands beside the rack, where a key is to be had at once.
+  const isAtHook = tap?.kind === "takeKey" || tap?.kind === "returnKey"
+  const jobs = jobsIn(world, state, roomAt(world, player.place), config).filter(
+    ({ type }) => !(isAtHook && type === "fire"),
+  )
+  const hold = nearestInReach(player.place, jobs, config) ?? null
   if (tap || hold) return { tap, hold }
   return { tap: greetTapOf(world, state, player.place, config), hold }
 }
