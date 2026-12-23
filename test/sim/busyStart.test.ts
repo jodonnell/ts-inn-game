@@ -401,7 +401,8 @@ describe("the first guest", () => {
         yield* me.meetTheGuest()
         yield* me.hear("asksIfReady")
         yield* me.answer("roomIsReady")
-        yield* me.hearOut("willLookAgain")
+        // Whoever checks out by then may talk to her next.
+        yield* me.hear("willLookAgain")
         yield* me.waitUntil("the guest has settled in", isIn("stay"))
       },
     })
