@@ -392,7 +392,10 @@ const oldWall = () => {
     })
     const brown = Math.min(
       1,
-      0.6 * run + 0.35 * ring + 0.16 * inRing + 0.3 * low * dirt(across, share),
+      0.45 * run +
+        0.35 * ring +
+        0.16 * inRing +
+        0.3 * low * dirt(across, share),
     )
     return { brown, light: crack ? 0.5 : 1 - 0.1 * dirt(across, share) }
   }
@@ -406,8 +409,8 @@ const paintStained = (
 ) =>
   paint(
     red * light * mix(1, 0.72, brown),
-    green * light * mix(1, 0.58, brown),
-    blue * light * mix(1, 0.4, brown),
+    green * light * mix(1, 0.66, brown),
+    blue * light * mix(1, 0.52, brown),
     0.3,
   )
 
@@ -459,21 +462,21 @@ const wallpaper = (): Painter => {
 /** Cloth that is walked or sat thin in places, down to the threads across it. */
 const threadbare = (): Painter => {
   const [thin, edges, dirt] = [
-    swells(9, 11, 107),
-    swells(37, 41, 109),
-    swells(5, 7, 113),
+    swells(9, 5, 107),
+    swells(53, 29, 109),
+    swells(7, 4, 113),
   ]
   return {
     ...SIZE,
     at(x, y, paint) {
       const [across, down] = [(x + 0.5) / SIZE.width, (y + 0.5) / SIZE.height]
       const bare = smooth(
-        ...([0.62, 0.78] as const),
+        ...([0.66, 0.9] as const),
         0.8 * thin(across, down) + 0.2 * edges(across, down),
       )
       const thread = 0.94 + 0.06 * Math.sin((y * Math.PI) / 4)
       const light = 1 - 0.16 * dirt(across, down)
-      const by = (of: number) => mix(light, of * thread, 0.55 * bare)
+      const by = (of: number) => mix(light, of * thread, 0.45 * bare)
       paint(by(1.3), by(1.36), by(1.3), 0)
     },
   }

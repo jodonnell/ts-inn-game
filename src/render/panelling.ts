@@ -95,7 +95,7 @@ const wornLook = (kind: Floor["kind"]): Look => {
   return {
     ...look,
     upper: {
-      color: isPapered ? 0xdfd0ac : mixed(upper.color, 0xb9a888, 0.4),
+      color: isPapered ? 0xdfd0ac : mixed(upper.color, 0xb9a888, 0.25),
       ...({ pattern: isPapered ? "wallpaper" : "stained", gloss: 0 } as const),
     },
     lower: { ...lower, color: mixed(lower.color, 0xa08a78, 0.22) },

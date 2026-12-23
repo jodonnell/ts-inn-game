@@ -229,7 +229,8 @@ test("the bedroom is dark until the lamps come on, but for the windows", async (
     daybed: inside({ x: 1.6, y: 0.45, z: 7.1 }),
     // In the low front wall, beside the wall itself
     door: inside({ x: 3, y: 0.3, z: 8.6 }),
-    wall: inside({ x: 3.1, y: 1.75, z: 4 }),
+    // Lower than where damp has run down it, and clear of its cracks
+    wall: inside({ x: 5, y: 1.3, z: 4 }),
     farWall: inside({ x: 8.8, y: 1.75, z: 4 }),
     floor: inside({ x: 3, y: 0, z: 5.8 }),
     farFloor: inside({ x: 6, y: 0, z: 5.6 }),
