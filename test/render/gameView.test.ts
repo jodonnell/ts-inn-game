@@ -491,10 +491,14 @@ describe("the view of the game", () => {
     const view = create()
     const { drawScene, dispose, forceContextLoss } = FakeRenderer.last
     drawFrame()
+    const [[scene]] = drawScene.mock.calls
+    const furniture = scene.getObjectByName("furniture") as Mesh
+    const freed = vi.spyOn(furniture.geometry, "dispose")
     drawScene.mockClear()
 
     view?.dispose()
 
+    expect(freed).toHaveBeenCalled()
     expect(frames).toEqual([])
     expect(drawScene).not.toHaveBeenCalled()
     expect(document.body.childElementCount).toBe(0)

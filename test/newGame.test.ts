@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, fireEvent, screen } from "@testing-library/react"
 import type { Mesh, Scene } from "three"
 import { startGame } from "@/src/newGame"
-import { createInnScene } from "@/src/render/innScene"
 import { CONFIG } from "@/src/sim/config"
 import { createWords, LOCALES } from "@/src/ui/words"
 import { createWindowTransport } from "@/src/net/windows"
@@ -42,6 +41,31 @@ vi.mock("three", async (original) => ({
   ...(await original<typeof import("three")>()),
   WebGLRenderer: (await import("./render/fakeRenderer")).FakeRenderer,
 }))
+
+/**
+ * Building the inn takes most of a second, so games here share one for each way
+ * it is asked for, and leave it whole as they end. That a game disposes of its
+ * inn is tested in `render/gameView.test.ts`.
+ */
+vi.mock("@/src/render/innScene", async (original) => {
+  const real = await original<typeof import("@/src/render/innScene")>()
+  type Build = typeof real.createInnScene
+  const built = new Map<string, ReturnType<Build>>()
+  const createInnScene: Build = (...how) => {
+    const key = JSON.stringify(how)
+    const inn = built.get(key) ?? {
+      ...real.createInnScene(...how),
+      dispose: () => {},
+    }
+    built.set(key, inn)
+    return inn
+  }
+  return { ...real, createInnScene }
+})
+/** One of its own, to compare with what a game draws. */
+const { createInnScene: buildInnScene } = await vi.importActual<
+  typeof import("@/src/render/innScene")
+>("@/src/render/innScene")
 
 describe("startGame", () => {
   let stopGame: (() => void) | undefined
@@ -476,7 +500,7 @@ describe("startGame", () => {
         "position",
       ).array
     const [[scene]] = FakeRenderer.last.drawScene.mock.calls
-    const wanted = createInnScene(innWorld, CONFIG, {})
+    const wanted = buildInnScene(innWorld, CONFIG, {})
     expect(placesOn(scene)).toEqual(placesOn(wanted.scene))
     wanted.dispose()
   })
@@ -493,7 +517,7 @@ describe("startGame", () => {
       )
     const [[scene]] = FakeRenderer.last.drawScene.mock.calls
     const words = createWords(locale).doorCards()
-    const wanted = createInnScene(innWorld, CONFIG, {}, words)
+    const wanted = buildInnScene(innWorld, CONFIG, {}, words)
     expect(placesOn(scene)).toEqual(placesOn(wanted.scene))
     wanted.dispose()
   })
