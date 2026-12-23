@@ -17,7 +17,7 @@ import {
   PLAINEST,
   QUALITY_STEPS,
 } from "./quality"
-import { createGlide, viewFrom } from "./view"
+import { createGlide, createZoomEase, viewFrom } from "./view"
 
 /** More pixels than this to a CSS pixel can't be told apart. */
 const SHARPEST = 2
@@ -47,6 +47,8 @@ type Options = Readonly<{
   /** Whose room is shown. */
   playerId: string
   getFrame: () => Frame
+  /** How many times as large as usual to draw everything. Without it, once. */
+  getZoom?: () => number
   /** The canvas goes in here. */
   container: HTMLElement
   /**
@@ -95,6 +97,7 @@ export const createGameView = ({
   world,
   playerId,
   getFrame,
+  getZoom = () => 1,
   container,
   onDraw,
   quality,
@@ -184,9 +187,10 @@ export const createGameView = ({
     anew = false
   }
   let room: string | undefined
-  /** Where the player and the middle of the picture were in the last one. */
+  /** Where the player and the middle of the last picture were, and its zoom. */
   let before: readonly number[] = []
   const glide = createGlide()
+  const easeZoom = createZoomEase()
   /** `at` is when it is drawn, in ms. */
   const draw = (at = performance.now()) => {
     fitWindow()
@@ -200,14 +204,17 @@ export const createGameView = ({
     // Over the finished picture, so that nothing in it can shine through.
     canvas.style.filter = seen < 1 ? `brightness(${seen})` : ""
     const place = inn.show(frame, playerId, motion.matches)
+    const zoom = easeZoom(getZoom(), at / 1000, motion.matches)
     const view =
       place &&
       glide(
-        viewFrom(world, place, size),
+        viewFrom(world, place, size, zoom),
         ...([roomAt(world, place), at / 1000, motion.matches] as const),
       )
     if (view) aimCamera(camera, view)
-    const spots = view ? [place.x, place.y, view.centre.x, view.centre.y] : []
+    const spots = view
+      ? [place.x, place.y, view.centre.x, view.centre.y, view.pixelsPerTile]
+      : []
     if (spots.some((spot, index) => spot !== before[index])) anew = true
     before = spots
     drawScene()
